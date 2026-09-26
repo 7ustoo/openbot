@@ -28,6 +28,16 @@ export async function normalizeAvatarFile(file: File): Promise<AvatarImageInput>
   throw new Error(currentText().t("app.avatar.tooLarge"));
 }
 
+/** A `data:` URL for a preview. The CSP `img-src` allows `data:` but not `blob:`. */
+export function avatarImageDataUrl(image: AvatarImageInput): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < image.bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...image.bytes.subarray(offset, offset + chunkSize));
+  }
+  return `data:${image.mimeType};base64,${btoa(binary)}`;
+}
+
 function avatarCrop(width: number, height: number): { sourceX: number; sourceY: number; sourceSize: number } {
   const sourceSize = Math.min(width, height);
   return {
