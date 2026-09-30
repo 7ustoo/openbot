@@ -12,3 +12,7 @@
   "settings.logoColor.beige": "Bej",
   "settings.logoColor.gray": "Gri",
   "settings.logoColor.white": "Beyaz",
+  "settings.hostedSites.title": "Yayınlanan siteler",
+  "settings.hostedSites.usage": { one: "{count} siteden {used} tanesi", other: "{count} siteden {used} tanesi" },
+  "settings.hostedSites.empty": "Bu sunucunun henüz barındırılan bir sitesi yok. Bir ajandan yayınlamasını isteyin.",
+  "settings.hostedSites.unlinked": "Bir sunucuya bağlı değil",
