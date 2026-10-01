@@ -492,7 +492,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         );
       case "model/list":
         await this.#ensureInitialized();
-        if (this.#signedIn) this.#models = await this.#discoverModels(timeoutMs);
+            if (this.provider !== "opencode" || this.#models.length === 0) throw error;
         return decoder({
           data: this.#models.map((model) => ({
             model: model.id,
