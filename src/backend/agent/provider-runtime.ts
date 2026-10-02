@@ -2139,6 +2139,9 @@ export class ProviderRuntime implements ProviderPort {
             const sorted = [...models].sort(
               (left, right) => rank(left) - rank(right) || compareModelVersions(left, right),
             );
+            // A response that the stored-key filter emptied is a real answer: restoring the last
+            // catalog would bring back the models that the key cannot use.
+            if (client.provider === "opencode" && serverModels.size === 0) {
             return { provider, models: sorted, fresh: true };
           } catch {
             return { provider, models: previous, fresh: false };
