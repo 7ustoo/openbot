@@ -1,3 +1,5 @@
+  "provider.lastError": "Son hata: {detail}",
+  "provider.action.copyDiagnostics": "Tanılama bilgilerini kopyala",
   "provider.aria.download": "{name} sağlayıcısını indir",
   "provider.aria.cancel": "{name} için işlemi iptal et",
   "provider.aria.connect": "{name} sağlayıcısına bağlan",
