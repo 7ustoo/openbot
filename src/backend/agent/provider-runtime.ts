@@ -2045,6 +2045,8 @@ export class ProviderRuntime implements ProviderPort {
         async ({ id: provider }): Promise<{ provider: AgentProvider; models: AgentModelOption[]; fresh: boolean }> => {
           const previous = this.#models.filter((model) => model.provider === provider);
           const client = this.#clients.get(provider);
+          // in the map has an account: activation refreshes the catalog before it marks the
+          // provider available, so the old status alone does not mean signed out.
           if (!client) return { provider, models: previous, fresh: false };
           // Read once per pass, not per model: a stored key cannot change inside one refresh, and
           // a model is unusable only because OpenBot is what put that key in the environment.

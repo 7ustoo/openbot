@@ -314,6 +314,27 @@ describe.sequential("ProviderRuntime: account checks and login", () => {
     expect(service.listModels().filter((model) => model.provider === "opencode")).toEqual([]);
   });
 
+  it("discovers OpenCode models when a reconnect signs in after sign-in-required", async () => {
+    let opencodeClients = 0;
+    const { service: agentService } = await startService(root, {
+        if (provider === "opencode") opencodeClients += 1;
+        return new FakeAgentClient(provider, "DONE", false, provider !== "opencode" || opencodeClients > 1);
+      },
+      preferredProvider: "opencode",
+    });
+    service = agentService;
+      expect.objectContaining({ id: "opencode", state: "sign-in-required" }),
+    );
+    await service.connectProvider("opencode", vi.fn());
+    );
+    expect(
+      service
+        .listModels()
+        .filter((model) => model.provider === "opencode")
+        .map((model) => model.id),
+    ).toEqual(["opencode/example-model"]);
+  });
+
   it("restarts OpenCode on a changed key before it reports the change", async () => {
     process.env.OPENBOT_OPENCODE_PATH = await createFakeOpencode(root);
     let storedKey: string | null = null;
