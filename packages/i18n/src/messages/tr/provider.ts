@@ -1,0 +1,8 @@
+  "provider.aria.download": "{name} sağlayıcısını indir",
+  "provider.aria.cancel": "{name} için işlemi iptal et",
+  "provider.aria.connect": "{name} sağlayıcısına bağlan",
+  "provider.aria.reconnect": "{name} sağlayıcısına yeniden bağlan",
+  "provider.aria.restart": "{name} sağlayıcısını yeniden başlat",
+  "provider.aria.retry": "{name} için tekrar dene",
+  "provider.aria.install": "{name} sağlayıcısını yükle",
+  "provider.picker.downloading": "{percent} indiriliyor",

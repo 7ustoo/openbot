@@ -1,0 +1,7 @@
+  "server.join.never": "Süresiz",
+  "server.add.choosePlan": "{plan} planını seçin",
+  "server.rail.moved": "Sunucu {position}/{total} konumuna taşındı.",
+  "server.import.skillSaveFailed": "Beceri kaydedilmedi",
+  "server.import.tryAgain": "Tekrar deneyin.",
+  "server.settings.publish": "Bu sunucuyu yayımla",
+  "server.settings.published": "Sunucu yayımlandı",
