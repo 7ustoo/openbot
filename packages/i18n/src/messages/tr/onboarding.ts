@@ -1,3 +1,5 @@
   "onboarding.provider.cursorPlan": "Cursor planı veya API anahtarı",
   "onboarding.provider.clineAccount": "Cline hesabıyla ücretsiz modeller",
   "onboarding.next.downloadErrorReason": "{provider} kurulamadı: {reason}",
+  "onboarding.sounds.title": "Seslerinizi seçin",
+  "onboarding.sounds.description": "Kısa sesler, mesaj göndermek gibi işlemlerinizi onaylar.",
