@@ -47,6 +47,21 @@ export function assertOwnerOnlyDirectory(
   }
 }
 
+const WINDOWS_ADMINISTRATORS_SID = "S-1-5-32-544";
+      {
+        encoding: "utf8",
+        env: { ...process.env, OPENBOT_REGISTRY_DIRECTORY: directory },
+        timeout: 5_000,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    )
+      .trim()
+      .split(/\s+/);
+      { cause: error },
+    );
+  }
+  if (!owner || !currentUser || (owner !== currentUser && owner !== WINDOWS_ADMINISTRATORS_SID)) {
+    );
 export function assertRegistryDirectoryOwnership(directory: string): void {
   const stats = lstatSync(directory);
   assertOwnerOnlyDirectory(directory, {
@@ -184,6 +199,15 @@ export function verifyRecordedProcess(
   return isRecordedProcess(entry, startedAt) ? "live" : "gone";
 }
 
+// Windows has no process groups. An orphan keeps its ParentProcessId, so the
+// nearest question is whether a process the leader started still runs. Windows
+// reuses pids soon: when another process holds the pid now, only children
+// older than that process can be the leader's.
+        `$parent = Get-CimInstance Win32_Process -Filter "ProcessId = ${pid}"; ` +
+          `$children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = ${pid}"); ` +
+          "if ($parent) { $children = @($children | Where-Object { $_.CreationDate -lt $parent.CreationDate }) }; " +
+          "$children.Count",
+    return Number(reported) > 0;
 // Whether *anything* is left in the process group a detached child leads. A
 // group outlives its leader: electron-vite exits, and the Electron it started
 // keeps the renderer port. Signal 0 to the negated pid asks about the group,
