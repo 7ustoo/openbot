@@ -1,3 +1,5 @@
+  "mobile.chat.question.privateAnswer": "Gizli yanıt",
+  "mobile.chat.question.privatePlaceholder": "Gizli bir yanıt girin",
   "mobile.chat.attachment.uploadingPercent": "Yükleniyor · {percent}",
   "mobile.chat.attachment.remove": "{name} adlı eki kaldır",
   "mobile.chat.composer.stop": "{name} ajanını durdur",
