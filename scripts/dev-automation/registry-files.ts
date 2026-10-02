@@ -47,7 +47,25 @@ export function assertOwnerOnlyDirectory(
   }
 }
 
+// SIDs that may own or write the registry on Windows besides this user:
+// BUILTIN\Administrators, which owns what an elevated shell creates, and
 const WINDOWS_ADMINISTRATORS_SID = "S-1-5-32-544";
+// Rights that let an account replace a record: write and append data, write
+// attributes, delete, change permissions, take ownership, and the generic
+// write and all bits.
+const WINDOWS_WRITE_RIGHTS = "0x500D0156";
+
+// The Windows form of the uid and mode checks: the owner, then every allow
+function assertWindowsOwnerOnlyDirectory(directory: string): void {
+  let lines: string[];
+    lines = execFileSync(
+        "$sid = [System.Security.Principal.SecurityIdentifier]; " +
+          "$acl = Get-Acl -LiteralPath $env:OPENBOT_REGISTRY_DIRECTORY; " +
+          "$acl.GetOwner($sid).Value; " +
+          "[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value; " +
+          "$acl.GetAccessRules($true, $true, $sid) | Where-Object { " +
+          "$_.AccessControlType -eq 'Allow' -and " +
+          `([int]$_.FileSystemRights -band ${WINDOWS_WRITE_RIGHTS}) } | ForEach-Object { $_.IdentityReference.Value }`,
       {
         encoding: "utf8",
         env: { ...process.env, OPENBOT_REGISTRY_DIRECTORY: directory },
@@ -57,13 +75,24 @@ const WINDOWS_ADMINISTRATORS_SID = "S-1-5-32-544";
     )
       .trim()
       .split(/\s+/);
+      `Could not read the permissions of ${directory}, so dev instances will not be published there. ` +
       { cause: error },
     );
   }
+  const [owner, currentUser, ...writers] = lines;
   if (!owner || !currentUser || (owner !== currentUser && owner !== WINDOWS_ADMINISTRATORS_SID)) {
     );
+  const otherWriters = writers.filter((sid) => sid !== currentUser && !WINDOWS_TRUSTED_WRITER_SIDS.includes(sid));
+  if (otherWriters.length > 0) {
+    throw new Error(
+      `${directory} is writable by other accounts (${otherWriters.join(", ")}). ` +
+        "Remove it and start `bun run dev` again: a registry another account can write lets it choose " +
+        "which app an automation command drives.",
+    );
+  }
 export function assertRegistryDirectoryOwnership(directory: string): void {
   const stats = lstatSync(directory);
+    assertWindowsOwnerOnlyDirectory(directory);
   assertOwnerOnlyDirectory(directory, {
     uid: stats.uid,
     mode: stats.mode,
