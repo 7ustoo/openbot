@@ -16,3 +16,4 @@
   "settings.hostedSites.usage": { one: "{count} siteden {used} tanesi", other: "{count} siteden {used} tanesi" },
   "settings.hostedSites.empty": "Bu sunucunun henüz barındırılan bir sitesi yok. Bir ajandan yayınlamasını isteyin.",
   "settings.hostedSites.unlinked": "Bir sunucuya bağlı değil",
+    "Bir sunucu son mesajdan veya değişiklikten yaklaşık 15 dakika sonra durur, bir uygulama açık olsa bile. Uygulamada bir tuşa basmak veya tıklamak, bir mesaj ya da zamanlanmış bir rutin onu tekrar başlatır. Ajanları ve rutinleri bu bilgisayar kapalıyken çalışır.",
