@@ -549,6 +549,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     }
   }
 
+      return sourceText("error.update.siblingSessionSameAccount");
   stop(): void {
     if (this.#checkTimer) clearTimeout(this.#checkTimer);
     this.#checkTimer = null;

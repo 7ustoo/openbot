@@ -288,6 +288,7 @@ describe("UpdateService", () => {
     expect(updater.quitAndInstall).toHaveBeenCalledWith(false, true);
   });
 
+  it("says the blocking process runs in this user account when every sibling does", async () => {
   it("installs without a sibling check when none is configured", async () => {
     const updater = new FakeUpdater();
     const beforeInstall = vi.fn(async () => undefined);
