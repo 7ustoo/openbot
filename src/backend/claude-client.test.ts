@@ -1171,6 +1171,10 @@ fi
     await client.stop();
   });
 
+  it("does not restore a context summary, an interrupt marker, or a local command as user messages", async () => {
+      // A slash command the user ran, and its output. The mailbox holds the command as the user sent it.
+      entry("user", "command", "<command-name>/compact</command-name>\n<command-message>compact</command-message>"),
+      entry("user", "command-output", "<local-command-stdout>Compacted </local-command-stdout>"),
   it("restores a turn whose last text gave way to thinking as commentary", async () => {
     const turnId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
     const history: SessionMessage[] = [];

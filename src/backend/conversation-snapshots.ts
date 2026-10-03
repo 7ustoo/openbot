@@ -125,8 +125,7 @@ export function mergeProviderHistory(
   provider?: AgentProviderId,
 ): ConversationSnapshot {
   if (provider === "claude") {
-    // Earlier builds imported Claude's task notifications as user messages. Nobody sent those.
-    const kept = { ...stored, messages: stored.messages.filter((message) => !isStoredClaudeTaskNotification(message)) };
+    const kept = { ...stored, messages: stored.messages.filter((message) => !isStoredClaudeNotice(message)) };
     return mergeConversationSnapshots(kept, reconcileClaudeHistory(kept, imported));
   }
   const importedIds = new Set(imported.messages.map((message) => message.id));
@@ -269,9 +268,25 @@ export function isClaudeTaskNotification(text: string): boolean {
   return text.startsWith("<task-notification>");
 }
 
-/** A message sent through the mailbox keeps its delivery. An imported notification has none. */
-function isStoredClaudeTaskNotification(message: ConversationMessage): boolean {
-  return message.author === "user" && !message.delivery && isClaudeTaskNotification(message.text);
+
+/** Claude records a slash command that it runs itself, and the command's output, as user entries in these tags. */
+export function isClaudeLocalCommand(text: string): boolean {
+  return /^<(?:command-name|local-command-stdout|local-command-stderr)>/.test(text.trimStart());
+}
+
+
+/* Earlier builds imported Claude's notices as user messages. Nobody sent those. The reply that
+   followed a compaction summary stays: no stored field proves which live answer it repeats.
+   A message sent through the mailbox keeps its delivery. An imported notice has none. */
+function isStoredClaudeNotice(message: ConversationMessage): boolean {
+  return (
+    message.author === "user" &&
+    !message.delivery &&
+    (isClaudeTaskNotification(message.text) ||
+      isClaudeLocalCommand(message.text) ||
+      isClaudeInterruptMarker(message.text) ||
+      isClaudeCompactionSummary(message.text))
+  );
 }
 
 function isProviderAssistantMessage(message: ConversationMessage): boolean {
