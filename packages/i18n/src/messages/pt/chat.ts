@@ -9,3 +9,4 @@
   },
   "chat.marker.groupMessages": "Mensagens com agentes",
   "chat.marker.accessible.messageGroup": "{label} {agents}",
+  "chat.row.unavailable": "Não foi possível mostrar esta mensagem",

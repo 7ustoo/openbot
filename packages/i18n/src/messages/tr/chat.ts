@@ -6,3 +6,4 @@
   "chat.marker.hideMessages": { one: "{agents} ile {count} mesajı gizle", other: "{agents} ile {count} mesajı gizle" },
   "chat.marker.groupMessages": "Ajanlarla mesajlar",
   "chat.marker.accessible.messageGroup": "{label} {agents}",
+  "chat.row.unavailable": "Bu mesaj gösterilemiyor",
