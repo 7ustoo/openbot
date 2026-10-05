@@ -1,0 +1,13 @@
+  "error.connector.onePasswordCliMissing":
+    "O OpenBot não encontrou a CLI do 1Password. Instale-a e ative a integração no app do 1Password, ou use um token de conta de serviço.",
+  "error.connector.onePasswordCliInstallFailed":
+    "O OpenBot não conseguiu instalar a CLI do 1Password. Verifique a conexão com a internet e tente novamente.",
+  "error.connector.onePasswordCliSignedOut":
+    "A CLI do 1Password não está conectada. Ative a integração no app do 1Password e conecte novamente.",
+  "error.connector.onePasswordCliFailed": "A CLI do 1Password falhou: {detail}",
+  "error.connector.onePasswordUnexpected": "O 1Password enviou uma resposta inesperada: {detail}",
+  "error.connector.onePasswordTokenRejected": "O 1Password não aceitou o token da conta de serviço.",
+  "error.connector.onePasswordNoVault":
+    "A conta de serviço não consegue ler nenhum cofre. Dê acesso a um cofre e tente novamente.",
+  "error.connector.onePasswordFileUnreadable": "O arquivo de conexão com o 1Password não pode ser lido.",
+  "error.connector.onePasswordFileTooLarge": "O arquivo de conexão com o 1Password é muito grande.",
