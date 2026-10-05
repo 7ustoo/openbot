@@ -52,6 +52,8 @@ import {
 import {
   createAgentToolSchema,
   listModelsToolSchema,
+  PROFILE_TOOL_NAMES,
+  profileToolErrorMessage,
   readAgentToolSchema,
   updateProfileToolSchema,
 } from "./profile-tools";
@@ -227,7 +229,12 @@ export class OpenBotToolRouter {
               await this.#attention.surfaceHostedSiteApproval(client, request, request.params, request.params.tool);
               return;
             }
-            client.respond(request.id, await this.#handleOpenBotTool(request.params));
+            const tool = request.params.tool;
+            const response = await this.#handleOpenBotTool(request.params).catch((error: unknown) => {
+              // The calling agent can correct a profile request, so it gets the reason as a failed tool result.
+              if (!PROFILE_TOOL_NAMES.has(tool)) throw error;
+            });
+            client.respond(request.id, response);
             return;
           }
           throw new Error(`Unsupported dynamic tool namespace: ${request.params.namespace}`);

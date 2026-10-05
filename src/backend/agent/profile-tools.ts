@@ -109,3 +109,11 @@ export const readAgentToolSchema = z
       .optional(),
   })
   .strict();
+export const PROFILE_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "list_models",
+  "read_agent",
+  "create_agent",
+  "update_profile",
+]);
+
+  if (!(error instanceof z.ZodError)) return error instanceof Error ? error.message : String(error);
