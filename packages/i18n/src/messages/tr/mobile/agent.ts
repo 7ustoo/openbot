@@ -1,6 +1,7 @@
   "mobile.agent.pin.pinNamed": "{name} ajanını sabitle",
   "mobile.agent.files.removeNamed": "{name} adlı dosyayı kaldır",
   "mobile.agent.files.deleteNamed": "{name} adlı dosyayı sil",
+  "mobile.agent.usage.custom": "Özel",
   "mobile.agent.info.skills.title": "Beceriler",
   "mobile.agent.info.skills.retry": "Becerileri tekrar dene",
   "mobile.agent.info.noSkills": "Henüz beceri yok.",
@@ -31,6 +32,8 @@
   "mobile.agent.record.problem.invalidDate": "Bu ayda bu gün yok.",
   "mobile.agent.access.autoApproveLocked":
   "mobile.agent.usage.tokens": "Token'lar",
+  "mobile.agent.usage.chartTokens": "Günlük token",
+  "mobile.agent.usage.chartCost": "Günlük maliyet",
   "mobile.agent.usage.tokenCount": "{tokens} token",
   "mobile.agent.usage.selectedDay": "{date} · {tokens} token · {cost} · {sessions} oturum",
   "mobile.agent.usage.tokenBreakdown": "Token dökümü",

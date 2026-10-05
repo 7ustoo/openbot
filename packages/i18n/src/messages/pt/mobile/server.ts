@@ -1,4 +1,5 @@
   "mobile.server.drawer.routines": "Rotinas",
+  "mobile.server.drawer.usage": "Uso",
   "mobile.server.join.paste": "Colar",
   "mobile.server.join.scanShort": "Escanear QR code",
   "mobile.server.routines.timeZone": "Horários em {zone}",
@@ -30,6 +31,12 @@
   "mobile.server.routines.status.paused": "Pausada",
   "mobile.server.routines.status.failed": "Falhou",
   "mobile.server.routines.status.completed": "Concluída",
+  "mobile.server.usage.agents": "Agentes",
+  "mobile.server.usage.agentLine": "{tokens} tokens · {cost} · {percent}",
+  "mobile.server.usage.noAgents": "Nenhum uso de agente registrado neste período.",
+  "mobile.server.usage.agent": "Agente",
+  "mobile.server.usage.unsupported":
+    "Este computador anfitrião não oferece análises de uso. Atualize o anfitrião para usar esta tela.",
   "mobile.server.hosted.loading": "Carregando planos…",
   "mobile.server.hosted.loadFailed": "Não foi possível carregar os planos. Tente novamente.",
   "mobile.server.hosted.createFailed": "Não foi possível criar o servidor. Tente novamente.",

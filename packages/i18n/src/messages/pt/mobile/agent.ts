@@ -1,3 +1,4 @@
+  "mobile.agent.usage.custom": "Datas",
   "mobile.agent.record.repeat": "Repetir",
   "mobile.agent.record.repeat.once": "Uma vez",
   "mobile.agent.record.repeat.hourly": "De hora em hora",
@@ -23,3 +24,5 @@
   "mobile.agent.record.problem.endBeforeStart": "O horário final deve ser depois do inicial.",
   "mobile.agent.record.problem.invalidDate": "Este mês não tem este dia.",
   "mobile.agent.record.problem.cronTooLong": "A expressão cron é muito longa.",
+  "mobile.agent.usage.chartTokens": "Tokens por dia",
+  "mobile.agent.usage.chartCost": "Custo por dia",
