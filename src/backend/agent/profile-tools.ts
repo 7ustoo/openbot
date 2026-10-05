@@ -116,4 +116,10 @@ export const PROFILE_TOOL_NAMES: ReadonlySet<string> = new Set([
   "update_profile",
 ]);
 
+/**
+ * Describe a failed profile tool call. Schema failures omit submitted instructions and unknown field
+ * names. A schema parsed with `reportInput` gives the checked value, so a trimmed field reports its
+ * trimmed length.
+ */
+export function profileToolErrorMessage(error: unknown): string {
   if (!(error instanceof z.ZodError)) return error instanceof Error ? error.message : String(error);
