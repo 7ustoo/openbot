@@ -158,6 +158,17 @@ describe("QuestionPromptBubble", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ outcome: ["A working prototype"] }));
   });
 
+  it("submits a custom answer with the button in modifier mode, for a software keyboard", async () => {
+      { id: "token", header: "Token", question: "Which token?", isSecret: true, options: null },
+    ];
+    render(() => <QuestionPromptBubble questions={customQuestion} sendShortcut="ctrl-enter" onSubmit={onSubmit} />);
+
+    await fireEvent.input(screen.getByLabelText(/Custom answer/), { target: { value: "secret-value" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Submit answer" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ token: ["secret-value"] }));
+  });
+
   it("blocks all prompt interaction while an answer is pending", async () => {
     const onSubmit = vi.fn(async () => true);
     render(() => <QuestionPromptBubble questions={questions} pending onSubmit={onSubmit} />);
