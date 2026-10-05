@@ -2386,6 +2386,9 @@ describe.sequential("AgentService: queue", () => {
     });
   });
 
+    expect(failure).toContain(`at most ${INPUT_LIMITS.agentDescription} characters`);
+    expect(failure).toContain(`received ${description.length}`);
+    expect(openBotToolPayload(creation.result).error).toContain(`received ${description.length}`);
   it("lists complete local profiles and updates a selected agent profile", async () => {
     process.env.OPENBOT_FAKE_AGENT_TOOL_CALLS = JSON.stringify([
       { tool: "list_agents", arguments: {} },
