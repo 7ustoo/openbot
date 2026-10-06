@@ -7,4 +7,6 @@
   "provider.aria.restart": "{name} sağlayıcısını yeniden başlat",
   "provider.aria.retry": "{name} için tekrar dene",
   "provider.aria.install": "{name} sağlayıcısını yükle",
+  "provider.codeLogin.linkTitle": "{name} hesabına başka bir cihazda giriş yapın",
+  "provider.codeLogin.linkStep": "{name} hesabına giriş yapın. OpenBot kendiliğinden devam eder.",
   "provider.picker.downloading": "{percent} indiriliyor",
