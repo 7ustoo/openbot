@@ -12,6 +12,9 @@
   "settings.logoColor.beige": "Bej",
   "settings.logoColor.gray": "Gri",
   "settings.logoColor.white": "Beyaz",
+  "settings.busyMessage.title": "Ajanları çalışırken yönlendir",
+  "settings.busyMessage.description":
+    "Ajan çalışırken gönderdiğiniz mesaj, kuyrukta beklemek yerine bir sonraki adımda mevcut işe eklenir. ChatGPT ve Claude yönlendirebilir; diğer sağlayıcılar mesajı kuyruğa alır.",
   "settings.soundFeedback.title": "İşlem sesleri",
   "settings.soundFeedback.description": "Mesaj göndermek gibi işlemleri onaylamak için kısa sesler kullanın.",
   "settings.soundTheme.label": "Ses teması",
@@ -30,6 +33,3 @@
   "settings.hostedSites.empty": "Bu sunucunun henüz barındırılan bir sitesi yok. Bir ajandan yayınlamasını isteyin.",
   "settings.hostedSites.unlinked": "Bir sunucuya bağlı değil",
     "Bir sunucu son mesajdan veya değişiklikten yaklaşık 15 dakika sonra durur, bir uygulama açık olsa bile. Uygulamada bir tuşa basmak veya tıklamak, bir mesaj ya da zamanlanmış bir rutin onu tekrar başlatır. Ajanları ve rutinleri bu bilgisayar kapalıyken çalışır.",
-  "settings.busyMessage.title": "Ajanları çalışırken yönlendir",
-  "settings.busyMessage.description":
-    "Ajan çalışırken gönderdiğiniz mesaj, kuyrukta beklemek yerine bir sonraki adımda mevcut işe eklenir. ChatGPT ve Claude yönlendirebilir; diğer sağlayıcılar mesajı kuyruğa alır.",
