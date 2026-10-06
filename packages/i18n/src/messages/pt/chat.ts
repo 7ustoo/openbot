@@ -23,3 +23,6 @@
   "chat.preview.zoomOut": "Reduzir",
   "chat.preview.zoomFit": "{zoom}, ajustar à tela",
   "chat.row.unavailable": "Não foi possível mostrar esta mensagem",
+  "chat.scrollRail.label": "Nesta conversa",
+  "chat.scrollRail.earlier": "Mensagens anteriores",
+  "chat.scrollRail.earlierSince": "Anteriores, desde {date}",

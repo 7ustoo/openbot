@@ -20,3 +20,6 @@
   "chat.preview.zoomOut": "Uzaklaştır",
   "chat.preview.zoomFit": "{zoom}, görünüme sığdır",
   "chat.row.unavailable": "Bu mesaj gösterilemiyor",
+  "chat.scrollRail.label": "Bu sohbette",
+  "chat.scrollRail.earlier": "Daha eski mesajlar",
+  "chat.scrollRail.earlierSince": "{date} tarihinden beri daha eski",
