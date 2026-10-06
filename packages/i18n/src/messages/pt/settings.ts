@@ -12,3 +12,6 @@
   "settings.soundTheme.press": "Teclado",
   "settings.soundTheme.pressHint": "Teclas mecânicas",
     "Um servidor para cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Uma tecla ou um clique no app, uma mensagem ou uma rotina agendada o inicia novamente. Seus agentes e rotinas funcionam quando este computador está desligado.",
+  "settings.busyMessage.title": "Redirecionar agentes enquanto trabalham",
+  "settings.busyMessage.description":
+    "Uma mensagem enviada enquanto um agente trabalha entra no trabalho atual na próxima etapa, em vez de esperar na fila. ChatGPT e Claude podem redirecionar; os outros provedores colocam a mensagem na fila.",

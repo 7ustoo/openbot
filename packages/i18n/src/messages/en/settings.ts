@@ -35,6 +35,9 @@ export const messages = defineMessages("settings", {
   // The two link targets. The saved value stays in English; only the label is translated.
   "settings.externalLinks.defaultBrowser": "Default browser",
   "settings.externalLinks.openbot": "OpenBot",
+  "settings.busyMessage.title": "Steer agents while they work",
+  "settings.busyMessage.description":
+    "A message you send while an agent works joins its current work at the next step, instead of waiting in the queue. ChatGPT and Claude can steer; other providers queue the message.",
   "settings.autonomy.title": "Agent autonomy",
   "settings.turbo.title": "Turbo mode",
   "settings.turbo.description":
