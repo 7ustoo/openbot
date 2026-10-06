@@ -1,3 +1,4 @@
+  "mobile.app.route.support": "Destek",
   "mobile.app.route.hostedServerPlans": "Bulut sunucusu",
   "mobile.app.route.hostedServerSetup": "Kurulum",
   "mobile.app.route.routines": "Rutinler",
