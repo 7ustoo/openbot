@@ -1,2 +1,6 @@
+  "composer.update.body": "Atualize {provider} para continuar.",
+  "composer.update.manual": "Atualize {provider} no computador em que ele é executado para continuar.",
+  "composer.update.pending": "Atualizando…",
+  "composer.update.action": "Atualizar",
   "composer.picker.noSkills": "Este agente não tem habilidades.",
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
