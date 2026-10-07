@@ -11,3 +11,5 @@
   "mobile.chat.preview.code": "Código",
   "mobile.chat.preview.wrapLines": "Quebrar linhas",
   "mobile.chat.preview.selectHint": "Toque e segure para selecionar parte do código.",
+  "mobile.chat.voice.listening": "Ouvindo…",
+  "mobile.chat.voice.continue": "Continuar ditado",

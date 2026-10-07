@@ -17,5 +17,7 @@
   "mobile.chat.attachment.remove": "{name} adlı eki kaldır",
   "mobile.chat.composer.stop": "{name} ajanını durdur",
   "mobile.chat.composer.mention": "{name} ajanından bahset",
+  "mobile.chat.voice.listening": "Dinleniyor…",
+  "mobile.chat.voice.continue": "Dikteye devam et",
   "mobile.chat.imageViewer.share": "{name} adlı görseli paylaş",
   "mobile.chat.imageViewer.save": "{name} adlı görseli Fotoğraflar'a kaydet",
