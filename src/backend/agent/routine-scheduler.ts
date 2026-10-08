@@ -187,6 +187,14 @@ export class RoutineScheduler implements RoutineDueSource {
     return this.#routines.runForDelivery(deliveryId);
   }
 
+    return entry ? { previous: entry.previous, shown: entry.shown } : null;
+  #rememberPreviewBeforeRun(deliveryId: string, agentId: string, preview: string, shown: string): void {
+    // A run queued while an earlier run of the agent still shows its task keeps the preview from
+    // before that run, so the last quiet run puts that one back, not the earlier task.
+    let previous = preview;
+    for (const entry of this.#previewsBeforeRun.values()) {
+      if (entry.agentId === agentId && entry.shown === preview) previous = entry.previous;
+    }
   duplicate(sourceAgentId: string, targetAgentId: string, now: Date): Map<string, Routine> {
     return this.#routines.duplicate(sourceAgentId, targetAgentId, now);
   }
@@ -800,6 +808,10 @@ export class RoutineScheduler implements RoutineDueSource {
         this.#hooks.syncMailboxMessages(current);
         return current;
       });
+        this.#rememberPreviewBeforeRun(
+          deliveryId,
+          agent.id,
+        );
       yield* this.#store.updatePreview(agent.id, run.instruction).pipe(toRoutineOperationFailed);
       yield* routineStep(() => {
         this.#hooks.emit({ type: "agents-changed", agents: this.#hooks.listAgents() });

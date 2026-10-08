@@ -54,6 +54,7 @@ export interface ProviderHistoryImportInput {
   cwd?: string;
   findDelivery(deliveryId: string): DeliveryContext | null;
   findMessageDelivery(messageId: string): DeliveryContext | null;
+  quietRoutineDelivery(deliveryId: string): boolean;
 }
 
 export interface ProviderHistoryImportResult {
@@ -160,6 +161,11 @@ function importCompletedTurn(
   fragment: ProviderHistoryFragment,
 ): Effect.Effect<number, ProviderClientOperationError> {
   return Effect.gen(function* () {
+    // Only a completed turn can end quiet; a failed or interrupted turn keeps its answers.
+    const routine =
+      fragment.status === undefined || fragment.status === "completed"
+        ? yield* routineTurnAnswers(input, fragment.turnId)
+        : "none";
     let importedCount = 0;
     let afterIndex = -1;
     let complete = false;
@@ -242,6 +248,9 @@ function importCompletedTurn(
   });
 }
 
+ * script or webhook run keeps its answers, as the turn completion does. Decided from the staged
+          routine =
+            input.quietRoutineDelivery(item.clientId);
 function readStoredTurnMessages(
   database: ProviderHistoryImportDatabase,
   threadId: string,

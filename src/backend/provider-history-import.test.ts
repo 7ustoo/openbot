@@ -121,6 +121,7 @@ describe("bounded provider history import", () => {
         publicThreadId: "openbot-thread",
         findDelivery: () => null,
         findMessageDelivery: () => null,
+        quietRoutineDelivery: () => false,
       }),
     );
 
@@ -182,6 +183,7 @@ describe("bounded provider history import", () => {
         publicThreadId: "openbot-thread",
         findDelivery: () => null,
         findMessageDelivery: () => null,
+        quietRoutineDelivery: () => false,
       }),
     );
 
@@ -240,6 +242,7 @@ describe("bounded provider history import", () => {
         publicThreadId: "openbot-thread",
         findDelivery: () => null,
         findMessageDelivery: () => null,
+        quietRoutineDelivery: () => false,
       }),
     );
 
@@ -294,6 +297,7 @@ describe("bounded provider history import", () => {
         publicThreadId: "openbot-thread",
         findDelivery: () => null,
         findMessageDelivery: () => null,
+        quietRoutineDelivery: () => false,
       }),
     );
 
@@ -337,6 +341,7 @@ describe("bounded provider history import", () => {
           publicThreadId: "openbot-thread",
           findDelivery: () => null,
           findMessageDelivery: () => null,
+          quietRoutineDelivery: () => false,
         }),
       ),
     ).rejects.toBeDefined();
@@ -353,6 +358,7 @@ describe("bounded provider history import", () => {
         publicThreadId: "openbot-thread",
         findDelivery: () => null,
         findMessageDelivery: () => null,
+        quietRoutineDelivery: () => false,
       }),
     );
     expect(database.state).toBe("complete");
@@ -389,6 +395,7 @@ describe("bounded provider history import", () => {
       publicThreadId: "openbot-thread",
       findDelivery: () => null,
       findMessageDelivery: () => null,
+      quietRoutineDelivery: () => false,
     };
     await Effect.runPromise(importProviderHistory(input));
     expect(database.state).toBe("complete");
@@ -425,6 +432,7 @@ describe("bounded provider history import", () => {
       publicThreadId: "openbot-thread",
       findDelivery: () => null,
       findMessageDelivery: () => null,
+      quietRoutineDelivery: () => false,
     };
 
     await Effect.runPromise(importProviderHistory(input));
@@ -434,3 +442,11 @@ describe("bounded provider history import", () => {
     database.close();
   });
 });
+    kind: "routine" | "test" | "user",
+      findDelivery: (id: string) =>
+        id === "delivery-1" ? routineDelivery(id, kind === "user" ? "user" : "routine") : null,
+      quietRoutineDelivery: () => kind === "routine",
+  it("imports the marker answer of a Test run, which the chat keeps", async () => {
+    ]);
+  });
+
