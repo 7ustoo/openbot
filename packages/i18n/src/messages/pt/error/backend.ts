@@ -1,4 +1,17 @@
   "error.backend.iceServerNoPort": "O servidor ICE da área de trabalho remota não recebeu uma porta.",
+  "error.backend.mcpSignInRequired":
+    "Este servidor pede que você se autentique. Escolha Entrar para continuar no navegador.",
+  "error.backend.mcpSignInOnHost": "Este servidor pede autenticação. Entre nele pelo OpenBot no computador anfitrião.",
+  "error.backend.mcpSignInNeedsHttps":
+    "Este servidor pede autenticação, e o OpenBot só se autentica por https. Altere a URL para {url}.",
+  "error.backend.mcpSignInCancelled": "A autenticação foi cancelada.",
+  "error.backend.mcpSignInTimedOut": "A autenticação não foi concluída no navegador.",
+  "error.backend.mcpSignInResponseTimedOut": "A resposta da autenticação não chegou a tempo.",
+  "error.backend.mcpServerExited":
+    "O servidor parou antes de responder. Execute o comando em um terminal para ver o erro.",
+  "error.backend.mcpServerUnreachable": "O OpenBot não conseguiu acessar o servidor. Verifique a URL e sua rede.",
+  "error.backend.mcpRemoteBridge":
+    "{reason} Este comando executa a ponte mcp-remote. Escolha Streamable HTTP com a URL {url} e o OpenBot faz a autenticação para você.",
   "error.backend.workspacePathNotDirectory": "O caminho do espaço de trabalho não é uma pasta.",
   "error.backend.workspacePathMissing": "Nada existe em {path} no espaço de trabalho do agente {root}.",
   "error.backend.workspacePathMissingForMember": "Nada existe em {path} no espaço de trabalho do agente.",
