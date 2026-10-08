@@ -28,6 +28,8 @@
   "settings.soundTheme.bubbleHint": "Damla ve baloncuk",
   "settings.soundTheme.press": "Tuşlu",
   "settings.soundTheme.pressHint": "Klavye tuşları",
+  "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
+    "Oturum açmış tüm sunucu üyeleri, bu bilgisayar boştayken güncelleme isteyebilir. Sahipler ve yöneticiler ayrıca yeniden başlatmayı zorlayabilir.",
   "settings.hostedSites.title": "Yayınlanan siteler",
   "settings.hostedSites.usage": { one: "{count} siteden {used} tanesi", other: "{count} siteden {used} tanesi" },
   "settings.hostedSites.empty": "Bu sunucunun henüz barındırılan bir sitesi yok. Bir ajandan yayınlamasını isteyin.",

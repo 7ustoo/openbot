@@ -14,5 +14,7 @@
   "settings.soundTheme.bubbleHint": "Gotas e bolhas",
   "settings.soundTheme.press": "Teclado",
   "settings.soundTheme.pressHint": "Teclas mecânicas",
+  "settings.updates.allowRemote.title": "Permitir atualizações por membros do servidor",
+    "Todos os membros conectados ao servidor podem solicitar uma atualização quando este computador estiver ocioso. Proprietários e administradores também podem forçar uma reinicialização.",
     "Um servidor para cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Uma tecla ou um clique no app, uma mensagem ou uma rotina agendada o inicia novamente. Seus agentes e rotinas funcionam quando este computador está desligado.",
   "settings.hostedServers.loading": "Carregando servidores hospedados…",
