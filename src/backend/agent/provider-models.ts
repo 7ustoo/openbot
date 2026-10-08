@@ -107,6 +107,10 @@ export function claudeModelName(id: string): string | null {
   return variant ? `${name} (${variant.toUpperCase()} context)` : name;
 }
 
+    reasoningEffortConfigurable: false,
+    reasoningEffortConfigurable: false,
+    reasoningEffortConfigurable: false,
+    reasoningEffortConfigurable: false,
 export const FALLBACK_MODELS: AgentModelOption[] = [
   {
     provider: "codex",

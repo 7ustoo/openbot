@@ -1,3 +1,4 @@
+  "agentSettings.runtime.reasoningSetByProvider": "Definido pelo {provider}",
   "agentSettings.runtime.busyMessage": "Durante o trabalho",
   "agentSettings.runtime.busyMessageLabel": "Mensagens enquanto o agente trabalha",
   "agentSettings.busyMessage.appDefaultQueue": "Padrão do app (Fila)",
