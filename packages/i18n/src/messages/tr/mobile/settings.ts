@@ -18,3 +18,19 @@
   "mobile.settings.support.recent": "Son olaylar",
   "mobile.settings.support.recentFooter": "En yeniler önce gösterilir. Kaydedilen dosya tüm olayları içerir.",
   "mobile.settings.support.empty": "Henüz olay yok.",
+  "mobile.settings.animations.title": "Animasyonlar",
+  "mobile.settings.animations.footer":
+    "Uygulamanın tamamında hareketi azaltmak için Animasyonlar’ı kapatın. Telefon ayarlarında Hareketi Azalt açıkken uygulama da hareketi azaltır. Bu durumda aşağıdaki animasyonlar kapalı kalır.",
+  "mobile.settings.animations.all": "Animasyonlar",
+  "mobile.settings.animations.chatZoom": "Sohbetlere yakınlaştır",
+  "mobile.settings.animations.chatZoomFooter":
+    "Sohbet, listedeki avatarından açılır ve kapanınca ona geri döner. Kapalıyken sohbet yandan kayarak açılır.",
+  "mobile.settings.animations.agentFaces": "Hareketli ajan yüzleri",
+  "mobile.settings.animations.agentFacesFooter":
+    "Ajanlar çalışırken ve dinlenirken avatarlarının yüzleri hareket eder. Kapalıyken yüzler sabit kalır.",
+  "mobile.settings.animations.composerResize": "Kompakt mesaj alanı",
+  "mobile.settings.animations.composerResizeFooter":
+    "Klavye kapalıyken mesaj alanı küçük bir çubuğa dönüşür. Kapalıyken alan tam boyutunda kalır.",
+  "mobile.settings.animations.textReveal": "Yanıtları canlandır",
+  "mobile.settings.animations.textRevealFooter":
+    "Yanıt kelime kelime yazılır ve balonu yumuşakça büyür. Kapalıyken metin geldiği anda görünür.",
