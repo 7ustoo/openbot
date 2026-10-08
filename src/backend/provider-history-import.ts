@@ -54,6 +54,10 @@ export interface ProviderHistoryImportInput {
   cwd?: string;
   findDelivery(deliveryId: string): DeliveryContext | null;
   findMessageDelivery(messageId: string): DeliveryContext | null;
+  /**
+   * Whether this routine delivery can have ended quiet: a scheduled run, or a run of a deleted
+   * routine, whose record is gone. A Test, script or webhook run cannot.
+   */
   quietRoutineDelivery(deliveryId: string): boolean;
 }
 
