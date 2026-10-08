@@ -249,6 +249,8 @@ function importCompletedTurn(
 }
 
  * script or webhook run keeps its answers, as the turn completion does. Decided from the staged
+        // Every delivery of the turn must be a scheduled run, as at the turn completion: a message
+        // steered into the turn waits for the answer.
           routine =
             input.quietRoutineDelivery(item.clientId);
 function readStoredTurnMessages(
