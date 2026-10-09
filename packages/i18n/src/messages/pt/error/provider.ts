@@ -1,6 +1,12 @@
   "error.provider.requestFailed": "O OpenBot não conseguiu baixar {url}. {reason}",
   "error.provider.opencodeCredentialsRejected":
     "O provedor do modelo recusou a chave de API. Corrija a chave do OpenCode em Configurações, ou a chave do provedor com `opencode auth login`. Depois, tente novamente ou escolha outro modelo.\n{detail}",
+  "error.provider.antigravityRateLimited":
+    "O Gemini recusou a solicitação porque um limite de taxa ou a cota do plano foi atingido. Aguarde alguns minutos ou escolha outro modelo e tente novamente.\n{detail}",
+  "error.provider.antigravityModelUnavailable":
+    "O Gemini não pode usar este modelo agora. Escolha outro modelo e tente novamente.\n{detail}",
+  "error.provider.antigravityServiceFailure":
+    "O serviço Gemini do Google não concluiu a solicitação. Tente novamente em alguns minutos.\n{detail}",
   "error.provider.clineArchivePath": "O arquivo compactado do Cline tem um caminho inesperado.",
   "error.provider.clinePackageMismatch": "O pacote do Cline não corresponde ao catálogo de ambientes de execução.",
   "error.provider.clineChecksum": "A soma de verificação do ambiente de execução do Cline não corresponde.",

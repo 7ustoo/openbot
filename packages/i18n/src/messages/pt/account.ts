@@ -1,6 +1,10 @@
+  "account.dock.usageNotReported": "Uso não informado",
   "account.usage.value.loading": "Carregando…",
   "account.usage.value.unavailable": "Indisponível",
   "account.usage.notReported": "Nenhum limite informado",
+  "account.usage.value.notReported": "Não informado",
+  "account.usage.providerNotReported": "Sem dados de uso",
+  "account.usage.row.notReported": "{name}, uso não informado",
   "account.usage.row.loading": "{name}, carregando",
   "account.login.signInDescription":
     "Use seu e-mail para entrar ou criar uma conta. Enviaremos um código de uso único.",

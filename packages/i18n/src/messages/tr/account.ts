@@ -1,5 +1,9 @@
+  "account.dock.usageNotReported": "Kullanım bildirilmedi",
   "account.usage.value.loading": "Yükleniyor…",
   "account.usage.notReported": "Limit bildirilmedi",
+  "account.usage.value.notReported": "Bildirilmedi",
+  "account.usage.providerNotReported": "Kullanım verisi yok",
+  "account.usage.row.notReported": "{name}, kullanım bildirilmedi",
   "account.usage.row.loading": "{name}, yükleniyor",
   "account.usage.row.resets": "{time} tarihinde sıfırlanır",
   "account.login.signInDescription":
