@@ -80,4 +80,30 @@ describe("Team protocol v6", () => {
       event,
     });
   });
+  it("keeps the released completion shape when the local event is quiet", () => {
+    const event = {
+      type: "turn-completed" as const,
+      agentId: "agent-1",
+      threadId: "thread-1",
+      turnId: "turn-1",
+      status: "completed",
+      origin: "routine" as const,
+      quiet: true as const,
+    };
+    const { quiet: _quiet, ...released } = event;
+    const encoded = encodeTeamProtocolV6BaseCurrentEvent(event);
+    expect(encoded).not.toBeNull();
+    expect(JSON.parse(encoded ?? "null")).toEqual({
+      type: "turn-completed",
+      botId: event.agentId,
+      threadId: event.threadId,
+      turnId: event.turnId,
+      status: event.status,
+      origin: event.origin,
+    expect(decodeTeamProtocolV6BaseCurrentEvent(JSON.parse(encoded ?? "null"))).toEqual({
+      kind: "known",
+      event: released,
+    expect(decodeTeamProtocolV6CurrentEvent(createTeamProtocolV6Event(1, JSON.parse(encoded ?? "null")))).toEqual({
+      status: "known",
+      event: released,
 });

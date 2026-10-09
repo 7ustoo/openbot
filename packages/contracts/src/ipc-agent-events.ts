@@ -67,6 +67,8 @@ export type AgentEvent =
       turnId: string;
       status: string;
       origin?: AgentTurnOrigin;
+       * no notification. The Team API carries it through the optional `quiet-turn-v1` capability.
+       * Peers without that capability receive the released completion event.
     }
   | {
       type: "prompt";
