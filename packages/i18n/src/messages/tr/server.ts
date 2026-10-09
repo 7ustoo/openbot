@@ -1,4 +1,7 @@
   "server.join.never": "Süresiz",
+  "server.add.title": "OpenBot'u harici bir sunucuda 7/24 çalıştırın",
+  "server.add.description":
+    "OpenBot Sunucuları, bilgisayarınız kapalıyken bile ajanlarınızı ve rutinlerinizi çalışır durumda tutar. Altyapı ve bakımla biz ilgileniriz; sunucunuz teknik bir kurulum gerektirmeden kullanıma hazır olur.",
   "server.add.choosePlan": "{plan} planını seçin",
   "server.rail.moved": "Sunucu {position}/{total} konumuna taşındı.",
   "server.rail.delete": "Sunucuyu sil",

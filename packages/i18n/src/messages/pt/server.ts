@@ -1,3 +1,6 @@
+  "server.add.title": "Execute o OpenBot 24/7 em um servidor externo",
+  "server.add.description":
+    "Os servidores do OpenBot mantêm seus agentes e rotinas em execução, mesmo com o computador desligado. Cuidamos da infraestrutura e da manutenção, para que seu servidor esteja pronto sem nenhuma configuração técnica.",
   "server.rail.delete": "Excluir servidor",
   "server.compatibility.versionMismatchUpdateHostDescription":
     "Atualize o OpenBot em {name} para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
