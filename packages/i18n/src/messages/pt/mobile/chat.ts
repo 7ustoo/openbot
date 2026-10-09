@@ -13,6 +13,16 @@
   "mobile.chat.preview.selectHint": "Toque e segure para selecionar parte do código.",
   "mobile.chat.voice.listening": "Ouvindo…",
   "mobile.chat.voice.continue": "Continuar ditado",
+  "mobile.chat.exchange.agentCount": { one: "{count} agente", other: "{count} agentes" },
+  "mobile.chat.exchange.group": { one: "{count} mensagem com", other: "{count} mensagens com" },
+  "mobile.chat.exchange.showMessages": {
+    one: "Mostrar {count} mensagem com {agents}",
+    other: "Mostrar {count} mensagens com {agents}",
+  },
+  "mobile.chat.exchange.hideMessages": {
+    one: "Ocultar {count} mensagem com {agents}",
+    other: "Ocultar {count} mensagens com {agents}",
+  },
   "mobile.chat.approval.from": "{name} pede aprovação",
   "mobile.chat.approval.files": "Arquivos",
   "mobile.chat.approval.network": "Acesso à rede",

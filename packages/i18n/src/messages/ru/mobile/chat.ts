@@ -1,3 +1,11 @@
+  "mobile.chat.exchange.agentCount": {
+  },
+  "mobile.chat.exchange.group": {
+  },
+  "mobile.chat.exchange.showMessages": {
+  },
+  "mobile.chat.exchange.hideMessages": {
+  },
   "mobile.chat.activity.waitingForApproval": "Ждём вашего подтверждения",
   "mobile.chat.approval.from": "{name} просит подтверждения",
   "mobile.chat.approval.title.fileChange": "Изменить файлы",
