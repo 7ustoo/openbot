@@ -18,6 +18,7 @@ import {
   emitAgentEvent,
   emitDynamicIslandAction,
   emitPresence,
+  emitServers,
   installOpenbotStub,
   presenceMember,
   testConversationPage,
@@ -26,6 +27,7 @@ import {
 import { AGENT_SELECTION_STORAGE_KEY } from "./features/agents/agent-selection";
 import { useAgents } from "./features/agents/agents-context";
 import { useConversation } from "./features/conversation/conversation-context";
+import { useServerScope } from "./features/servers/server-scope";
 import { useServers } from "./features/servers/servers-context";
 import { SIDEBAR_PINS_STORAGE_KEY } from "./features/sidebar/sidebar-pins-storage";
 import { SIDEBAR_COLLAPSED_STORAGE_KEY } from "./features/sidebar/sidebar-sections-storage";
@@ -138,19 +140,40 @@ describe("OpenBot connected desktop shell", () => {
     expect(JSON.parse(window.localStorage.getItem(AGENT_SELECTION_STORAGE_KEY) ?? "{}")).toEqual({ team: "other" });
   });
 
+    const local = testServer("local", false);
+    const remote = testServer("remote-1", true);
+    vi.mocked(window.openbot.servers.list).mockResolvedValue([local, { ...remote, state: "offline" }]);
+    const status = await window.openbot.agent.getStatus();
+    const agentsRead = new Promise<AgentSummary[]>((resolve) => {
+      resolveAgents = resolve;
+    });
+    vi.mocked(window.openbot.agent.listAgents).mockReturnValue(agentsRead);
+    // The host answers the status read over the same connection, so it waits too.
+    let resolveStatus: ((status: AgentStatus) => void) | undefined;
+    vi.mocked(window.openbot.agent.getStatus).mockReturnValue(
+        resolveStatus = resolve;
+    expect(screen.queryByRole("textbox", { name: "Message Chief" })).not.toBeInTheDocument();
+    emitServers?.([local, remote]);
+    await waitFor(() => expect(window.openbot.agent.listAgents).toHaveBeenCalledOnce());
+    await agentsRead;
+    expect(screen.queryByRole("heading", { name: "Chief" })).not.toBeInTheDocument();
+    resolveStatus?.(status);
   it("keeps a saved selection after a failed agent load and restores it on retry", async () => {
     window.localStorage.setItem(AGENT_SELECTION_STORAGE_KEY, JSON.stringify({ local: "sales-outbound" }));
     vi.mocked(window.openbot.agent.listAgents).mockRejectedValueOnce(new Error("Offline"));
     function LoadStatus() {
-      const { agentStatus } = useAgents();
-      return <output aria-label="Agent load status">{agentStatus().message}</output>;
+      const { connection } = useServerScope();
+      return <output aria-label="Agent load status">{connection.failed ? "Failed" : "Loading"}</output>;
     }
     const view = render(() => (
       <AppProviders>
         <LoadStatus />
       </AppProviders>
     ));
-    await waitFor(() => expect(screen.getByLabelText("Agent load status")).toHaveTextContent("Offline"));
+    await waitFor(() => expect(screen.getByLabelText("Agent load status")).toHaveTextContent("Failed"));
+    expect(JSON.parse(window.localStorage.getItem(AGENT_SELECTION_STORAGE_KEY) ?? "{}")).toEqual({
+      local: "sales-outbound",
+    });
     view.unmount();
     render(() => <App />);
     expect(await screen.findByRole("heading", { name: "Sales Outbound" })).toBeVisible();

@@ -70,6 +70,7 @@ const Agents = createSimpleContext({
     const { uiErrors, setUiErrors, appendUiError } = useUiErrors();
 
     const [agentList, setAgentList] = createSignal<AgentProfile[]>([]);
+    /** The first roster read of this scope succeeded. */
     const [duplicatingAgentIds, setDuplicatingAgentIds] = createSignal<Set<string>>(new Set());
     const [modelOptions, setModelOptions] = createSignal<AgentModelOption[]>([]);
     const selectionServerId = untrack(activeServerId);
@@ -98,6 +99,10 @@ const Agents = createSimpleContext({
         serverSetupChoice() === null &&
         remoteAdminServer(activeServer(), "providers-v1") !== undefined,
     );
+     * A server whose roster has not come back yet. A remote host answers over the remote connection,
+     * counts as connecting too. A failed connection reports `error` or an issue, and an incompatible
+     * or sleeping server keeps its own state. Only a successful read can settle the roster.
+      if (!server || server.kind === "local") return true;
     const [settingsRequest, setSettingsRequest] = createSignal<AgentSettingsRequest | null>(null);
     const [agentStatus, setAgentStatus] = createSignal<AgentStatus>(FALLBACK_STATUS);
     let openedAgentChatId: string | null = null;
@@ -253,6 +258,7 @@ const Agents = createSimpleContext({
     return {
       agentList,
       setAgentList,
+      agentListSettled,
       duplicatingAgentIds,
       setDuplicatingAgentIds,
       modelOptions,

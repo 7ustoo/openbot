@@ -5,6 +5,7 @@ import { useTurns } from "../../turns";
 import { useAuth } from "../account/account-context";
 import { useBrowserTabs } from "../browser/browser-context";
 import { serverCanAdminister } from "../servers/server-capabilities";
+import { useServerScope } from "../servers/server-scope";
 import { useServers } from "../servers/servers-context";
 import { isReaderAuthor } from "../team/reader-identity";
 import { usePresence } from "../team/team-context";
@@ -12,6 +13,7 @@ import { ChannelConversation } from "./ChannelConversation";
 
 /** The desktop's open channel: the reader, the waiting requests and the browser tabs come from its contexts. */
 export function WorkspaceChannelConversation() {
+  const scope = useServerScope();
   const { selectAgent } = useNavigation();
   const { centralAuth } = useAuth();
   const { currentTeamMember } = usePresence();
@@ -26,6 +28,7 @@ export function WorkspaceChannelConversation() {
   });
   return (
     <ChannelConversation
+      connectionReady={scope.loaded()}
       isOwnMessage={(authorId) => {
         const auth = centralAuth();
         return isReaderAuthor(authorId, {

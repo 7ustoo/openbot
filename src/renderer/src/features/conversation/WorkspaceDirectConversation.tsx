@@ -3,6 +3,7 @@ import { unloadedHistory } from "@openbot/ui/features/conversation/ChatScrollRai
 import { useText } from "@openbot/ui/text";
 import { Loading } from "solid-js";
 import { DirectConversation } from "../../lazy-views";
+import { useServerScope } from "../servers/server-scope";
 import { useServers } from "../servers/servers-context";
 import { usePresence } from "../team/team-context";
 import { useDirectMessages } from "./direct-messages-context";
@@ -15,6 +16,7 @@ import { useDirectMessages } from "./direct-messages-context";
  * screen.
  */
 export function WorkspaceDirectConversation(props: { member: TeamPresenceMember }) {
+  const scope = useServerScope();
   const { activeServerSupportsCapability } = useServers();
   const { currentTeamMember } = usePresence();
   const {
@@ -44,6 +46,7 @@ export function WorkspaceDirectConversation(props: { member: TeamPresenceMember 
       }
     >
       <DirectConversation
+        connectionReady={scope.loaded()}
         member={props.member}
         currentMemberId={currentTeamMember()?.id ?? ""}
         snapshot={directConversations()[props.member.id]}

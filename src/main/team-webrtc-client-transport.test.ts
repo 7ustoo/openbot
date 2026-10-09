@@ -163,6 +163,32 @@ function sentRequestId(send: { mock: { calls: unknown[][] } }): string | null {
 }
 
 describe("TeamWebRtcClientTransport", () => {
+  it("ends a required read at its deadline while the bridge send is blocked", async () => {
+        queueMicrotask(() => bridge.emit("connected", peerId, channelBinding));
+      }),
+    );
+    vi.spyOn(bridge, "disconnect").mockReturnValue(Effect.void);
+    const { send } = mockAuthenticatedSend(bridge);
+    const transport = createTransport(bridge);
+    transport.pinHostKey("host-1", hostKeys.publicKey);
+    await runCauseEffect(transport.connect("host-1"));
+    const interrupted = vi.fn();
+    send.mockClear().mockReturnValue(Effect.never.pipe(Effect.ensuring(Effect.sync(interrupted))));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const request = runCauseEffect(transport.request("host-1", "/v1/agents"));
+      const rejected = expect(request).rejects.toMatchObject({ code: "remote_timeout" });
+      await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+      await vi.advanceTimersByTimeAsync(15_000);
+      await rejected;
+      expect(interrupted).toHaveBeenCalledOnce();
+      expect(send).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      await runCauseEffect(transport.stop());
+    }
+  });
+
   it("ends a pending mutation on stop without replaying it", async () => {
     const bridge = new TeamWebRtcBridge();
     vi.spyOn(bridge, "connect").mockImplementation(({ peerId }) =>
