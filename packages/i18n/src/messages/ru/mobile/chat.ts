@@ -1,3 +1,4 @@
+  "mobile.chat.contextReset": "Начат новый чат",
   "mobile.chat.exchange.agentCount": {
   },
   "mobile.chat.exchange.group": {
