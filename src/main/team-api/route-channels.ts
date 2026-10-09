@@ -79,7 +79,8 @@ export async function routeChannels(
     throw new HttpError(403, sourceText("error.team.membersCannotArchiveChannels"));
   return json(
     200,
-    await runCauseEffect(channels.command(input, { id: member.id, name: member.name ?? "Team member" })),
+    await runCauseEffect(
+      ),
   );
 }
 

@@ -1,6 +1,6 @@
 import { decodeChannelPage } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { stores } from "../backend/agent-service-test-harness";
 import { ChannelService } from "../backend/channel-service";
 import { createTeamApiFixture, stopTeamApiFixtures } from "./team-api-server-test-harness";
@@ -114,4 +114,38 @@ describe("Team API channel access", () => {
       capabilities: expect.not.arrayContaining(["channel-chats-v1"]),
     });
   });
+      await Effect.runPromise(data.store.initialize());
+      await Effect.runPromise(data.mailbox.initialize());
+        generate: () => Effect.sync(() => ""),
+        interrupt: () => Effect.sync(() => undefined),
+        await Effect.runPromise(channels.stop());
+      await Effect.runPromise(
+        channels.command(
+          {
+          },
+        ),
+      await Effect.runPromise(
+        channels.command(
+          {
+          },
+        ),
+    await Effect.runPromise(data.store.initialize());
+    await Effect.runPromise(data.mailbox.initialize());
+      generate: () => Effect.sync(() => ""),
+      interrupt: () => Effect.sync(() => undefined),
+      await Effect.runPromise(channels.stop());
+    await Effect.runPromise(
+      channels.command(
+        {
+        },
+        owner,
+      ),
+    const command = channels.command;
+    vi.spyOn(channels, "command").mockImplementation((input, actor, beforeApply) => {
+        desktopSave = Effect.runPromise(
+          command(
+            {
+            },
+            owner,
+          ),
 });

@@ -132,8 +132,9 @@ export class ChannelService {
   }
 
   readonly command = Effect.fn("ChannelService.command")(
-    (command: ChannelCommand, actor: { id: string; name: string }) => {
-      const operation = this.apply(command, actor);
+    (
+    ) => {
+      const operation = Effect.suspend(() => this.apply(beforeApply(command), actor));
       return command.type === "stop" || command.type === "archive"
         ? operation
         : this.#serialize(command.channelId, operation);
