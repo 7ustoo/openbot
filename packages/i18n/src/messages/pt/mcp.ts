@@ -1,3 +1,4 @@
+  "mcp.signIn.pageDescription": "Esta página está aberta no navegador de {host}. Autentique-se aqui.",
   "mcp.status.signedIn": "Autenticado",
   "mcp.status.signingIn": "Autenticando…",
   "mcp.status.signInNeeded": "Requer autenticação",
@@ -14,4 +15,8 @@
   "mcp.panel.signInWaiting": {
     one: "Conclua a autenticação no navegador. O OpenBot para de esperar após {count} minuto.",
     other: "Conclua a autenticação no navegador. O OpenBot para de esperar após {count} minutos.",
+  },
+  "mcp.panel.signInWaitingOn": {
+    one: "Abrindo a página de autenticação em {host}. O OpenBot para de esperar após {count} minuto.",
+    other: "Abrindo a página de autenticação em {host}. O OpenBot para de esperar após {count} minutos.",
   },

@@ -1,4 +1,5 @@
   "mcp.connect.close": "{name} bağlantı penceresini kapat",
+  "mcp.signIn.pageDescription": "Bu sayfa {host} üzerindeki tarayıcıda açık. Burada oturum açın.",
   "mcp.status.signedIn": "Oturum açık",
   "mcp.status.signingIn": "Oturum açılıyor…",
   "mcp.status.signInNeeded": "Oturum açılmalı",
@@ -16,4 +17,8 @@
   "mcp.panel.signInWaiting": {
     one: "Oturum açmayı tarayıcınızda tamamlayın. OpenBot {count} dakika sonra beklemeyi bırakır.",
     other: "Oturum açmayı tarayıcınızda tamamlayın. OpenBot {count} dakika sonra beklemeyi bırakır.",
+  },
+  "mcp.panel.signInWaitingOn": {
+    one: "Oturum açma sayfası {host} üzerinde açılıyor. OpenBot {count} dakika sonra beklemeyi bırakır.",
+    other: "Oturum açma sayfası {host} üzerinde açılıyor. OpenBot {count} dakika sonra beklemeyi bırakır.",
   },

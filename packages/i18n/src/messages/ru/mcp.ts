@@ -1,3 +1,4 @@
+  "mcp.signIn.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
   "mcp.status.signedIn": "Вход выполнен",
   "mcp.status.signingIn": "Выполняется вход…",
   "mcp.status.signInNeeded": "Нужен вход",
@@ -16,4 +17,10 @@
     few: "Завершите вход в браузере. OpenBot ждёт не дольше {count} минут.",
     many: "Завершите вход в браузере. OpenBot ждёт не дольше {count} минут.",
     other: "Завершите вход в браузере. OpenBot ждёт не дольше {count} минуты.",
+  },
+  "mcp.panel.signInWaitingOn": {
+    one: "Открываем страницу входа на {host}. OpenBot ждёт не дольше {count} минуты.",
+    few: "Открываем страницу входа на {host}. OpenBot ждёт не дольше {count} минут.",
+    many: "Открываем страницу входа на {host}. OpenBot ждёт не дольше {count} минут.",
+    other: "Открываем страницу входа на {host}. OpenBot ждёт не дольше {count} минуты.",
   },
