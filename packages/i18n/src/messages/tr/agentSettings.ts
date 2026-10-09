@@ -1,7 +1,4 @@
   "agentSettings.backToSettings": "Ayarlara dön",
-  "agentSettings.profile.title": "Profil",
-  "agentSettings.profile.open": "{name} profilini düzenle",
-  "agentSettings.instructionsEdit": "Talimatları düzenle",
   "agentSettings.permissions.title": "İzinler",
   "agentSettings.advanced.title": "Gelişmiş",
   "agentSettings.groups.brain": "Beyin",

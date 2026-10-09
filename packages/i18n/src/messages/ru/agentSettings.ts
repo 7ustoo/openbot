@@ -1,6 +1,3 @@
-  "agentSettings.profile.title": "Профиль",
-  "agentSettings.profile.open": "Изменить профиль {name}",
-  "agentSettings.instructionsEdit": "Изменить инструкции",
   "agentSettings.permissions.title": "Разрешения",
   "agentSettings.advanced.title": "Дополнительно",
   "agentSettings.groups.brain": "Мозг",

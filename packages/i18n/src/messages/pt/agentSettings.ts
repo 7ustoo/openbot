@@ -1,6 +1,3 @@
-  "agentSettings.profile.title": "Perfil",
-  "agentSettings.profile.open": "Editar perfil de {name}",
-  "agentSettings.instructionsEdit": "Editar instruções",
   "agentSettings.permissions.title": "Permissões",
   "agentSettings.advanced.title": "Avançado",
   "agentSettings.groups.brain": "Cérebro",
