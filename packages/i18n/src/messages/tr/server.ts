@@ -13,6 +13,13 @@
   "server.import.tryAgain": "Tekrar deneyin.",
   "server.settings.publish": "Bu sunucuyu yayımla",
   "server.settings.published": "Sunucu yayımlandı",
+  "server.settings.removeDescription":
+    "Bu sunucuyu tüm üyeler için hesap hizmetinden kaldırın. Bilgisayarı artık kullanılamadığında bunu kullanın.",
+  "server.settings.removeConfirmTitle": "{name} kaldırılsın mı?",
+  "server.settings.removeConfirmDescription":
+    "Bu işlem sunucuyu tüm üyeler için hesap hizmetinden kaldırır ve uzaktan erişimi sonlandırır. Bilgisayarındaki dosyalar ve sohbetler olduğu gibi kalır. Yeniden kullanmak için o bilgisayardan kaydedin.",
+  "server.settings.removing": "Kaldırılıyor…",
+  "server.settings.removedTitle": "{name} kaldırıldı",
   "server.members.makeAdminTitle": "{name} yönetici yapılsın mı?",
   "server.members.makeMemberTitle": "{name} üye yapılsın mı?",
   "server.members.roleChangeDescription":

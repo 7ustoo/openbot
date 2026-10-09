@@ -90,6 +90,9 @@
   "mobile.server.routines.status.paused": "Pausada",
   "mobile.server.routines.status.failed": "Falhou",
   "mobile.server.routines.status.completed": "Concluída",
+  "mobile.server.settings.removeTitle": "Remover {name}?",
+  "mobile.server.settings.removeBody":
+    "Isto remove o servidor do serviço de contas para todos os membros. Os arquivos e conversas no computador dele continuam. Para usá-lo de novo, registre-o naquele computador.",
   "mobile.server.usage.agents": "Agentes",
   "mobile.server.usage.agentLine": "{tokens} tokens · {cost} · {percent}",
   "mobile.server.usage.noAgents": "Nenhum uso de agente registrado neste período.",

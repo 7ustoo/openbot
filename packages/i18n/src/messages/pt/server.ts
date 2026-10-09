@@ -6,6 +6,13 @@
     "Atualize o OpenBot em {name} para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
   "server.compatibility.versionMismatchUpdateClientDescription":
     "Atualize este app OpenBot para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
+  "server.settings.removeDescription":
+    "Remova este servidor do serviço de contas para todos os membros. Use quando o computador dele não estiver mais disponível.",
+  "server.settings.removeConfirmTitle": "Remover {name}?",
+  "server.settings.removeConfirmDescription":
+    "Isto remove o servidor do serviço de contas para todos os membros e encerra o acesso remoto. Os arquivos e conversas no computador dele continuam intactos. Para usá-lo de novo, registre-o naquele computador.",
+  "server.settings.removing": "Removendo…",
+  "server.settings.removedTitle": "{name} removido",
   "server.members.makeMemberTitle": "Tornar {name} membro?",
   "server.members.roleChangeDescription":
     "{name} pode ser desconectado deste servidor e precisará se conectar de novo.",
