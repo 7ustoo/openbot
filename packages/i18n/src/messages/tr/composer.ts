@@ -4,3 +4,4 @@
   "composer.update.action": "Güncelle",
   "composer.picker.noSkills": "Bu ajanın becerisi yok.",
   "composer.picker.noSkillMatch": "“{query}” ile eşleşen beceri yok.",
+  "composer.voice.cancel": "Ses kaydını iptal et",

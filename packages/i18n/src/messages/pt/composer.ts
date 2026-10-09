@@ -4,3 +4,4 @@
   "composer.update.action": "Atualizar",
   "composer.picker.noSkills": "Este agente não tem habilidades.",
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
+  "composer.voice.cancel": "Cancelar gravação de voz",
