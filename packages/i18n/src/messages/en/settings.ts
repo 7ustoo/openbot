@@ -39,6 +39,9 @@ export const messages = defineMessages("settings", {
   "settings.busyMessage.title": "Steer agents while they work",
   "settings.busyMessage.description":
     "New messages join the agent’s current work, not the queue. Works with ChatGPT and Claude.",
+  "settings.agentMemoryLimit.title": "Memories per agent",
+  "settings.agentMemoryLimit.description":
+    "How many memories each agent on this computer can keep. A larger number makes each prompt longer.",
   "settings.permissions.title": "Permissions",
   "settings.turbo.title": "Turbo mode",
   "settings.turbo.description":

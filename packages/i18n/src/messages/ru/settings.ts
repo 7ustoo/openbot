@@ -2,6 +2,9 @@
   "settings.conversations.title": "Диалоги",
   "settings.sendShortcut.description": "Выберите клавиши для отправки сообщения на этом устройстве и в этом браузере.",
     "Новые сообщения присоединяются к текущей работе агента, а не встают в очередь. Работает с ChatGPT и Claude.",
+  "settings.agentMemoryLimit.title": "Записей памяти на агента",
+  "settings.agentMemoryLimit.description":
+    "Сколько записей памяти может хранить каждый агент на этом компьютере. Чем больше число, тем длиннее каждый промпт.",
   "settings.permissions.title": "Разрешения",
   "settings.alerts.title": "Оповещения",
   "settings.sounds.title": "Звуки",
