@@ -1,1 +1,21 @@
+  "mobile.chat.activity.waitingForApproval": "Ждём вашего подтверждения",
+  "mobile.chat.approval.from": "{name} просит подтверждения",
+  "mobile.chat.approval.title.fileChange": "Изменить файлы",
+  "mobile.chat.approval.files": "Файлы",
+  "mobile.chat.approval.network": "Доступ к сети",
+  "mobile.chat.approval.read": "Чтение: {path}",
+  "mobile.chat.approval.write": "Запись: {path}",
+  "mobile.chat.approval.effect.command":
+    "«Разрешить» выполнит эту команду на {server}. «Отклонить» — {name} не будет её выполнять.",
+  "mobile.chat.approval.effect.fileChange":
+    "«Разрешить» — {name} изменит эти файлы на {server}. «Отклонить» — файлы останутся без изменений.",
+  "mobile.chat.approval.effect.permissions":
+    "«Разрешить» даст {name} эти разрешения на {server}. «Отклонить» сохранит текущие разрешения.",
+  "mobile.chat.approval.partial":
+    "Этот запрос слишком длинный для телефона. Чтобы разрешить его, откройте OpenBot на {server}. Отклонить его можно здесь.",
+  "mobile.chat.approval.allow": "Разрешить",
+  "mobile.chat.approval.deny": "Отклонить",
+  "mobile.chat.approval.reconnect": "Подключитесь к {server}, чтобы ответить на этот запрос.",
+  "mobile.chat.approval.sendFailed": "Не удалось отправить решение. Повторите попытку.",
+  "mobile.chat.approval.inactiveTitle": "Запрос закрыт",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",

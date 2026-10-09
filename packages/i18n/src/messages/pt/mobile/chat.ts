@@ -13,3 +13,21 @@
   "mobile.chat.preview.selectHint": "Toque e segure para selecionar parte do código.",
   "mobile.chat.voice.listening": "Ouvindo…",
   "mobile.chat.voice.continue": "Continuar ditado",
+  "mobile.chat.approval.from": "{name} pede aprovação",
+  "mobile.chat.approval.files": "Arquivos",
+  "mobile.chat.approval.network": "Acesso à rede",
+  "mobile.chat.approval.read": "Ler {path}",
+  "mobile.chat.approval.write": "Gravar {path}",
+  "mobile.chat.approval.effect.command":
+    "Permitir executa este comando em {server}. Negar diz a {name} para não executá-lo.",
+  "mobile.chat.approval.effect.fileChange":
+    "Permitir deixa {name} alterar estes arquivos em {server}. Negar mantém os arquivos como estão.",
+  "mobile.chat.approval.effect.permissions":
+    "Permitir dá a {name} estas permissões em {server}. Negar mantém as permissões atuais.",
+  "mobile.chat.approval.partial":
+    "Esta solicitação é longa demais para aparecer no celular. Para permiti-la, abra o OpenBot em {server}. Você pode negá-la aqui.",
+  "mobile.chat.approval.allow": "Permitir",
+  "mobile.chat.approval.deny": "Negar",
+  "mobile.chat.approval.reconnect": "Conecte-se a {server} para responder a esta solicitação.",
+  "mobile.chat.approval.sendFailed": "Não foi possível enviar sua decisão. Tente novamente.",
+  "mobile.chat.approval.inactiveTitle": "Solicitação encerrada",
