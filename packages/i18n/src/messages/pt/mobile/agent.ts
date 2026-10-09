@@ -24,3 +24,11 @@
   "mobile.agent.record.problem.cronTooLong": "A expressão cron é muito longa.",
   "mobile.agent.usage.chartTokens": "Tokens por dia",
   "mobile.agent.usage.chartCost": "Custo por dia",
+  "mobile.agent.list.withState": "{label}. {state}",
+  "mobile.agent.list.waiting.title": "Precisa de você",
+  "mobile.agent.list.waiting.label": {
+    one: "Precisa de você, {count} agente",
+    other: "Precisam de você, {count} agentes",
+  },
+  "mobile.agent.list.waiting.action.question": "Responder",
+  "mobile.agent.list.waiting.action.approval": "Revisar",

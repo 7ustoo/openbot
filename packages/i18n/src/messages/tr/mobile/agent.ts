@@ -40,4 +40,12 @@
   "mobile.agent.usage.never": "hiçbir zaman",
   "mobile.agent.section.expand": "{name} bölümünü genişlet",
   "mobile.agent.section.collapse": "{name} bölümünü daralt",
+  "mobile.agent.list.withState": "{label}. {state}",
+  "mobile.agent.list.waiting.label": {
+    one: "Size ihtiyacı var, {count} ajan",
+    other: "Size ihtiyacı var, {count} ajan",
+  },
+  "mobile.agent.list.waiting.action.question": "Yanıtla",
+  "mobile.agent.list.waiting.action.approval": "İncele",
+  "mobile.agent.list.waiting.action.takeover": "Devral",
   "mobile.agent.hidden.showNamed": "{name} sohbetini göster",
