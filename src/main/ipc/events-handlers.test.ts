@@ -78,3 +78,4 @@ describe("eventsIpcHandlers", () => {
     ]);
   });
 });
+            "OpenBot-Protocol-Version": "7",
