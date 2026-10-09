@@ -1,1 +1,5 @@
+  "island.action.stopAgent": "Остановить {name}",
   "island.action.failed": "Не получилось. Попробуйте снова.",
+  "island.reply.placeholder": "Ответить {name}",
+  "island.reply.answerPlaceholder": "Введите ответ",
+  "island.reply.send": "Отправить",

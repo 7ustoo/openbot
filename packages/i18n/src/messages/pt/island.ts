@@ -1,2 +1,6 @@
   "island.action.dismiss": "Dispensar",
+  "island.action.stopAgent": "Parar {name}",
   "island.action.failed": "Não funcionou. Tente novamente.",
+  "island.reply.placeholder": "Responder a {name}",
+  "island.reply.answerPlaceholderWithOptions": "Ou digite sua própria resposta",
+  "island.reply.send": "Enviar",
