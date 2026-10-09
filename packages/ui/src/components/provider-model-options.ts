@@ -27,6 +27,7 @@ export interface PickerModelGroup {
   models: PickerModel[];
 }
 
+  "github-copilot": "GitHub Copilot",
 /** Free tier first; id says nothing about locality. */
 function modelTier(model: PickerModel): 0 | 1 {
   return model.free ? 0 : 1;
@@ -97,7 +98,10 @@ export function groupPickerModels(models: PickerModel[], search: string): Picker
     tiers.set(model.service, Math.min(tiers.get(model.service) ?? modelTier(model), modelTier(model)));
   }
   for (const group of groups.values()) group.models.sort((left, right) => modelTier(left) - modelTier(right));
-  return [...groups.values()].sort((left, right) => (tiers.get(left.name) ?? 0) - (tiers.get(right.name) ?? 0));
+  // Tiers are keyed by service: an ACP group name is a label that differs from its key.
+  return [...groups.entries()]
+    .sort(([left], [right]) => (tiers.get(left) ?? 0) - (tiers.get(right) ?? 0))
+    .map(([, group]) => group);
 }
 
 export function customProviderIds(providers: readonly CustomProviderSummary[]): ReadonlySet<string> {
