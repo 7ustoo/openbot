@@ -22,6 +22,7 @@ import {
   type ProviderHistoryFragment,
   type ProviderHistoryRequest,
 } from "./provider-history";
+import { registerProviderProcess } from "./provider-processes";
 import { createDiagnosticStream } from "./stderr-diagnostics";
 
 interface PendingRequest {
@@ -82,6 +83,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
       windowsHide: true,
     });
     this.#process = child;
+    registerProviderProcess(child, "codex");
 
     child.stdin.on("error", (error) => this.#fail(error, child));
     child.stdout.on("data", (chunk: Buffer) => {
