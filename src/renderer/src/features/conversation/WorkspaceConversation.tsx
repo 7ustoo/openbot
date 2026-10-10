@@ -69,6 +69,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const { agentStatus, agentList, activeAgent, modelOptions, settingsRequest, updateAgent, setAgentAvatar } =
     useAgents();
   const {
+    contextStates,
     activeQueue,
     activeRoutineIds,
     activeRoutines,
@@ -231,6 +232,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
 
   return (
     <Conversation
+      contextState={contextStates()[activeAgent()?.id ?? ""]}
       platform={platform.appInfo()?.platform}
       onOpenMarketplace={() => setSkillsMarketplaceOpen(true)}
       onOpenMarketplaceApp={(request) => {
