@@ -10,3 +10,7 @@
   "account.login.signInDescription":
     "Войдите или создайте аккаунт по электронной почте. Мы отправим вам одноразовый код.",
   "account.login.localData": "Ваши чаты и файлы остаются на компьютере, где работает OpenBot.",
+  "account.language.title": "Выберите язык",
+  "account.language.previous": "Предыдущий язык",
+  "account.language.next": "Следующий язык",
+  "account.language.continue": "Продолжить",

@@ -14,3 +14,7 @@
   "account.login.signInDescription":
     "Use seu e-mail para entrar ou criar uma conta. Enviaremos um código de uso único.",
   "account.login.localData": "Suas conversas e arquivos ficam no computador que executa o OpenBot.",
+  "account.language.title": "Escolha seu idioma",
+  "account.language.previous": "Idioma anterior",
+  "account.language.next": "Próximo idioma",
+  "account.language.continue": "Continuar",

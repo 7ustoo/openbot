@@ -14,3 +14,7 @@
   "account.login.signInDescription":
     "Oturum açmak veya hesap oluşturmak için e-postanızı kullanın. Size tek kullanımlık bir kod göndereceğiz.",
   "account.login.localData": "Sohbetleriniz ve dosyalarınız OpenBot'u çalıştıran bilgisayarda kalır.",
+  "account.language.title": "Dilinizi seçin",
+  "account.language.previous": "Önceki dil",
+  "account.language.next": "Sonraki dil",
+  "account.language.continue": "Devam et",
