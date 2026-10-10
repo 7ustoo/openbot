@@ -1,3 +1,11 @@
+  "agentSettings.session.title": "Настройки провайдера",
+  "agentSettings.session.readFailed": "Не удалось прочитать настройки провайдера.",
+  "agentSettings.session.pending": "Сохранённые изменения вступят в силу перед следующим ходом.",
+  "agentSettings.session.unavailable":
+    "Сохранённое значение {value} недоступно. Выберите другое значение или сбросьте его.",
+  "agentSettings.session.effective": "Текущее значение у провайдера: {value}",
+  "agentSettings.session.reset": "Сбросить параметр",
+  "agentSettings.session.resetNamed": "Сбросить {name}",
   "agentSettings.permissions.title": "Разрешения",
   "agentSettings.advanced.title": "Дополнительно",
   "agentSettings.groups.brain": "Мозг",

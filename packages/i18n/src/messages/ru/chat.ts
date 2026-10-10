@@ -6,3 +6,8 @@
   "chat.reference.open.mcp": "Открыть сервер MCP {name}",
   "chat.reference.open.plugin": "Открыть плагин {name}",
   "chat.reference.open.skill": "Открыть навык {name}",
+  "chat.compaction.running": "Сжатие контекста",
+  "chat.compaction.completed": "Контекст сжат",
+  "chat.compaction.failed": "Не удалось сжать контекст",
+  "chat.compaction.tokens": "{before} → {after} токенов",
+  "chat.compaction.continues": "Сообщения в очереди продолжат отправляться.",

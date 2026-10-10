@@ -1,3 +1,12 @@
+  "customProvider.registry.title": "ACP kayıt defteri",
+  "customProvider.registry.description":
+    "Bu ana makineye ajan yükleyin. Çalışma zamanını kaldırmak ajan ayarlarını, kimlik bilgilerini ve konuşmaları korur.",
+  "customProvider.registry.search": "Kayıt defterinde ara",
+  "customProvider.registry.agentId": "Özel ajan kimliği",
+  "customProvider.registry.install": "Yükle",
+  "customProvider.registry.update": "Güncelle",
+  "customProvider.registry.remove": "Çalışma zamanını kaldır",
+  "customProvider.registry.failed": "Kayıt defteri işlemi başarısız oldu.",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.detected.hide": "{name} sağlayıcısını gizle",

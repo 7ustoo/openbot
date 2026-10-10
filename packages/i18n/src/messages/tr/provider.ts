@@ -1,4 +1,7 @@
   "provider.status.ready": "Çalışma zamanı yüklendi",
+  "provider.status.off": "Kapalı",
+  "provider.gemini.hostSignIn":
+    "Gemini'yi bağlamak için ana makinede OpenBot'u açın ve Ayarlar > Sağlayıcılar bölümünde Bağlan'ı seçin. Google ile oturum açmak için o ana makinede bir tarayıcı gerekir. Uzaktan oturum açma desteklenmez.",
   "provider.lastError": "Son hata: {detail}",
   "provider.action.copyDiagnostics": "Tanılama bilgilerini kopyala",
   "provider.aria.download": "{name} sağlayıcısını indir",
@@ -8,6 +11,15 @@
   "provider.aria.restart": "{name} sağlayıcısını yeniden başlat",
   "provider.aria.retry": "{name} için tekrar dene",
   "provider.aria.install": "{name} sağlayıcısını yükle",
+  "provider.aria.use": "OpenBot'ta {name} kullan",
+  "provider.use.inUse": {
+    one: "{agents}, {name} kullanıyor. Bu ajanın modelini değiştirin, ardından {name} sağlayıcısını kapatın.",
+    other: "{agents}, {name} kullanıyor. Bu ajanların modelini değiştirin, ardından {name} sağlayıcısını kapatın.",
+  },
   "provider.codeLogin.linkTitle": "{name} hesabına başka bir cihazda giriş yapın",
   "provider.codeLogin.linkStep": "{name} hesabına giriş yapın. OpenBot kendiliğinden devam eder.",
   "provider.picker.downloading": "{percent} indiriliyor",
+  "provider.museKey.title": "Muse için Meta API anahtarı",
+  "provider.museKey.description":
+    "Ana makineye bir Meta API anahtarı kaydedin veya oturum açmak için Muse CLI'yi kullanın.",
+  "provider.museKey.label": "Meta API anahtarı",

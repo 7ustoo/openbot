@@ -1,6 +1,8 @@
   "island.action.dismiss": "Kapat",
   "island.action.stopAgent": "Durdur: {name}",
   "island.action.failed": "Bu işlem başarısız oldu. Tekrar deneyin.",
+  "island.action.expand": "{label} ögesini genişlet",
+  "island.action.collapse": "{label} ögesini daralt",
   "island.reply.placeholder": "Yanıtla: {name}",
   "island.reply.answerPlaceholderWithOptions": "Ya da kendi yanıtınızı yazın",
   "island.reply.send": "Gönder",

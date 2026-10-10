@@ -1,4 +1,5 @@
   "prompt.question.privateAnswer": "Gizli yanıt",
   "prompt.question.privatePlaceholder": "Gizli bir yanıt girin",
+  "prompt.question.submitAnswer": "Yanıtı gönder",
   "prompt.approval.read": "Okuma: {path}",
   "prompt.approval.write": "Yazma: {path}",

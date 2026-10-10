@@ -1,3 +1,9 @@
+  "error.backend.memoryEssentialBudget":
+    "Важные записи памяти превышают лимит промпта. Переведите какую-либо запись в режим «Искать при необходимости» и повторите попытку.",
+  "error.backend.memorySelectionConflict": "Память изменилась. Перезагрузите её и повторите попытку.",
+  "error.backend.memorySelectionUserControlled": "Этот выбор памяти задаёт пользователь. Сохраните выбор пользователя.",
+  "error.backend.memorySearchQuery": "Введите одно или несколько слов для поиска, не более 256 символов.",
+  "error.backend.memoryOperationFailed": "Операция с памятью не удалась. Повторите попытку.",
   "error.backend.agentMemoryLimitReached":
     "У вас {saved} из {limit} записей памяти. Чтобы освободить место, обновите одну запись по её memoryId объединённым текстом двух связанных записей и забудьте другую или забудьте запись, которая больше не верна. Затем повторите попытку.",
   "error.backend.agentMemoryLimitExceeded":
@@ -20,3 +26,5 @@
     "По этому адресу что-то ответило, но не как сервер MCP через Streamable HTTP. Проверьте URL и обновите приложение, которое запускает сервер.",
   "error.backend.mcpRemoteBridge":
     "{reason} Эта команда запускает мост mcp-remote. Выберите вместо него Streamable HTTP с URL {url}, и OpenBot выполнит вход.",
+  "error.backend.steerUnsupported":
+    "Этот провайдер не умеет направлять выполняемый ход. Ваше сообщение остаётся в очереди.",
