@@ -5,7 +5,12 @@
   "account.usage.providerNotReported": "Kullanım verisi yok",
   "account.usage.row.notReported": "{name}, kullanım bildirilmedi",
   "account.usage.row.loading": "{name}, yükleniyor",
+  "account.usage.row.window": "{window} %{percent} kaldı",
   "account.usage.row.resets": "{time} tarihinde sıfırlanır",
+  "account.usage.resetsAt": "{time} tarihinde sıfırlanır",
+  "account.usage.resetIn.minutes": "{minutes} dk",
+  "account.usage.resetIn.hours": "{hours} sa {minutes} dk",
+  "account.usage.resetIn.days": "{days} g {hours} sa",
   "account.login.signInDescription":
     "Oturum açmak veya hesap oluşturmak için e-postanızı kullanın. Size tek kullanımlık bir kod göndereceğiz.",
   "account.login.localData": "Sohbetleriniz ve dosyalarınız OpenBot'u çalıştıran bilgisayarda kalır.",

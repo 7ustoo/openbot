@@ -6,6 +6,11 @@
   "account.usage.providerNotReported": "Sem dados de uso",
   "account.usage.row.notReported": "{name}, uso não informado",
   "account.usage.row.loading": "{name}, carregando",
+  "account.usage.row.window": "{window} {percent}% restante",
+  "account.usage.resetsAt": "Renova {time}",
+  "account.usage.resetIn.minutes": "{minutes} min",
+  "account.usage.resetIn.hours": "{hours} h {minutes} min",
+  "account.usage.resetIn.days": "{days} d {hours} h",
   "account.login.signInDescription":
     "Use seu e-mail para entrar ou criar uma conta. Enviaremos um código de uso único.",
   "account.login.localData": "Suas conversas e arquivos ficam no computador que executa o OpenBot.",

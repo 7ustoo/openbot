@@ -2,6 +2,11 @@
   "account.usage.value.notReported": "Не сообщается",
   "account.usage.providerNotReported": "Нет данных об использовании",
   "account.usage.row.notReported": "{name}, использование не сообщается",
+  "account.usage.row.window": "{window}: осталось {percent}%",
+  "account.usage.resetsAt": "Сброс: {time}",
+  "account.usage.resetIn.minutes": "{minutes} мин",
+  "account.usage.resetIn.hours": "{hours} ч {minutes} мин",
+  "account.usage.resetIn.days": "{days} д {hours} ч",
   "account.login.signInDescription":
     "Войдите или создайте аккаунт по электронной почте. Мы отправим вам одноразовый код.",
   "account.login.localData": "Ваши чаты и файлы остаются на компьютере, где работает OpenBot.",
