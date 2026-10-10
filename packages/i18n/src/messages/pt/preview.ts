@@ -1,3 +1,4 @@
+  "preview.panel.copy": "Copiar texto do arquivo",
   "preview.panel.back": "Voltar",
   "preview.panel.rawMarkdown": "Mostrar código Markdown",
   "preview.panel.rawHtml": "Mostrar código HTML",

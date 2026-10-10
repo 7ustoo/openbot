@@ -1,3 +1,4 @@
+  "preview.panel.copy": "Dosya metnini kopyala",
   "preview.panel.back": "Geri",
   "preview.panel.rawMarkdown": "Markdown kaynağını göster",
   "preview.panel.rawHtml": "HTML kaynağını göster",
