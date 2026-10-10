@@ -33,6 +33,17 @@ expired handle cannot answer a later provider request. Pending details are not t
 snapshot budget. The HTTP boundary redacts outgoing values. Browser takeovers and secret questions
 are notices only and direct the person to OpenBot. Messages and routine runs share the rate limit.
 
+A scheduled run of an agent routine can end without a message, in two ways. The agent calls the
+`routine_no_update` tool, which the scheduled-run prompt names, or the user asks in the routine task
+for an answer of only `[[no-update]]`. Models often write a short sentence instead of an exact
+token, so the tool is the main path. There is no setting or column. The tool and the marker do not
+depend on the language of the answer (`src/backend/agent/routine-quiet-runs.ts`). The tool call is
+held in memory until the turn completes; the history import finds it again by the tool name, as
+it finds the marker by its text. When a turn that ran only scheduled routine runs completes and every
+answer is the marker, or the agent called the tool and the turn gave no file, image or question, the
+turn drops its answers, thinking and plan from the conversation, puts back the agent preview from
+before the run (the run start shows the task there; memory only, so after a restart the task stays),
+and its `turn-completed`
 ## Routine calendar feed
 
 `src/main/routine-feed-server.ts` is a loopback HTTP listener that serves the routines of this

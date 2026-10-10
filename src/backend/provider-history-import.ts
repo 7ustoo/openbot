@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { AgentProviderId, ConversationMessage } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
+import { isNoUpdateAnswer, isNoUpdateToolCall, isTextAnswer } from "./agent/routine-quiet-runs";
 import { mergeProviderHistoryMessages, messagesFromThreadItems, threadTurnBaseTime } from "./conversation-snapshots";
 import { databaseRow, decodeConversationMessageJson, requiredStringColumn } from "./database/database-rows";
 import type { DeliveryContext } from "./mailbox-store";
@@ -252,11 +253,24 @@ function importCompletedTurn(
   });
 }
 
- * script or webhook run keeps its answers, as the turn completion does. Decided from the staged
+ * no-update marker, or the agent called the no-update tool and generated no image, so the turn
+ * completion dropped all of them with the turn's thinking; `image` when the agent called the tool
+ * and generated an image, so the completion dropped only the text answers; `answered` for any
+ * other such turn, and `none` for a turn that no scheduled routine run started. A Test, script or
+ * webhook run keeps its answers, as the turn completion does. Decided from the staged items alone,
+ * one bounded page at a time, so it needs no stored state.
+type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
+    let noUpdateCalled = false;
+    let imageGenerated = false;
         // Every delivery of the turn must be a scheduled run, as at the turn completion: a message
         // steered into the turn waits for the answer.
           routine =
             input.quietRoutineDelivery(item.clientId);
+        if (isImageGenerationItem(item)) imageGenerated = true;
+        if (isNoUpdateToolCall(item)) noUpdateCalled = true;
+    if (noUpdateCalled) return imageGenerated ? "image" : "quiet";
+    return markers > 0 && !reported && !imageGenerated ? "quiet" : "answered";
+    if (routine === "image") return !isTextAnswer(message);
 function readStoredTurnMessages(
   database: ProviderHistoryImportDatabase,
   threadId: string,
