@@ -4,8 +4,7 @@
   "settings.busyMessage.description":
     "Novas mensagens entram no trabalho atual do agente, não na fila. Funciona com ChatGPT e Claude.",
   "settings.agentMemoryLimit.title": "Memórias por agente",
-  "settings.agentMemoryLimit.description":
-    "Quantas memórias cada agente neste computador pode guardar. Um número maior deixa cada prompt mais longo.",
+  "settings.agentMemoryLimit.description": "Quantas memórias cada agente neste computador pode guardar.",
   "settings.permissions.title": "Permissões",
   "settings.alerts.title": "Alertas",
   "settings.sounds.title": "Sons",
