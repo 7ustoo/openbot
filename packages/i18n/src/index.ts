@@ -5,6 +5,7 @@ import { type AppMessages, en } from "./messages/en/index";
 import { es } from "./messages/es/index";
 import { fr } from "./messages/fr/index";
 import { ja } from "./messages/ja/index";
+import { pl } from "./messages/pl/index";
 
 export { APP_LANGUAGES, type AppLanguage, DEFAULT_APP_LANGUAGE } from "@openbot/contracts/app-language";
 export { type AppFormat, createFormat } from "./format";
@@ -20,9 +21,9 @@ export {
 } from "./message";
 export type { AppMessages } from "./messages/en/index";
 export { localizeSourceText, matchingSourceKeys, type SourceMessages, sourceText } from "./source-text";
-export { de, en, es, fr, ja, pt, ru, tr };
+export { de, en, es, fr, ja, pl, pt, ru, tr };
 
-const catalogs = { en, de, es, fr, ja, pt, ru, tr } as const;
+const catalogs = { en, de, es, fr, ja, pl, pt, ru, tr } as const;
 
 /** The desktop translator: every key of the desktop catalog, including shared and source keys. */
 export type AppTranslate = Translate<AppMessages>;

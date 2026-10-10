@@ -5,6 +5,7 @@ import { type AppMobileMessages, enMobile } from "./messages/en/mobile";
 import { esMobile } from "./messages/es/mobile";
 import { frMobile } from "./messages/fr/mobile";
 import { jaMobile } from "./messages/ja/mobile";
+import { plMobile } from "./messages/pl/mobile";
 
 /**
  * The mobile entry. It carries the shared keys, the source text and the mobile areas only, so the
@@ -22,6 +23,7 @@ const catalogs = {
   en: enMobile,
   fr: frMobile,
   ja: jaMobile,
+  pl: plMobile,
   pt: ptMobile,
   ru: ruMobile,
   tr: trMobile,

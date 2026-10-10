@@ -1,0 +1,8 @@
+  "chat.reference.kind.agent": "Агент",
+  "chat.reference.kind.mcp": "Сервер MCP",
+  "chat.reference.kind.plugin": "Плагин",
+  "chat.reference.kind.skill": "Навык",
+  "chat.reference.open.agent": "Открыть агента {name}",
+  "chat.reference.open.mcp": "Открыть сервер MCP {name}",
+  "chat.reference.open.plugin": "Открыть плагин {name}",
+  "chat.reference.open.skill": "Открыть навык {name}",
