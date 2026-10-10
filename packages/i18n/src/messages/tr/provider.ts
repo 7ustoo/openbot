@@ -1,3 +1,4 @@
+  "provider.status.ready": "Çalışma zamanı yüklendi",
   "provider.lastError": "Son hata: {detail}",
   "provider.action.copyDiagnostics": "Tanılama bilgilerini kopyala",
   "provider.aria.download": "{name} sağlayıcısını indir",

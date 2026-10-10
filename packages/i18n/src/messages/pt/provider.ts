@@ -1,3 +1,4 @@
+  "provider.status.ready": "Ambiente de execução instalado",
   "provider.lastError": "Último erro: {detail}",
   "provider.action.copyDiagnostics": "Copiar diagnóstico",
   "provider.codeLogin.linkTitle": "Entre em {name} em outro dispositivo",
