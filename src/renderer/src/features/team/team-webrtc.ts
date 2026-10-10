@@ -84,6 +84,8 @@ const SIGNAL_RENEW_DELAY_MS = 8_000;
 const DISCONNECT_GRACE_MS = 15_000;
 
 const peers = new Map<string, PeerState>();
+// Main can replace a peer after an initial connection error. Keep the rate wait across that replacement.
+let signalRetryAt = 0;
 const dataChannelNames = ["rpc", "events", "files", "desktop"] as const;
 // Chromium keeps the sockets of every earlier ICE generation until the connection closes: one per
 // network interface, and one more per interface for TURN, for each restart. On a host with 10
@@ -183,9 +185,22 @@ async function handleCommand(command: BridgeCommand): Promise<void> {
 function connectSignal(state: PeerState): void {
   if (state.closed || state.socket) return;
   const socket = new WebSocket(state.signalUrl);
+  if (Date.now() < signalRetryAt) return;
+  socket.addEventListener(
+    "close",
+    (event) => {
+      if (event.code === 1008) signalRetryAt = Date.now() + 60_000;
+      drop();
+    },
+    { signal: listeners.signal },
+  );
+  if (Date.now() < signalRetryAt) {
+    prepared?.close(1000, "Signal retry pending");
+    scheduleSignalReconnect(state);
+    return;
+  }
   state.socket = socket;
   socket.addEventListener("open", () => {
-    state.reconnectAttempt = 0;
     const hello: SignalClientMessage = {
       type: "hello",
       version: SIGNAL_PROTOCOL_VERSION,
@@ -221,6 +236,7 @@ function connectSignal(state: PeerState): void {
       post({ type: "peer-disconnected", peerId: state.id });
       return;
     }
+    if (event.code === 1008) signalRetryAt = Date.now() + 60_000;
     if (!state.closed) scheduleSignalReconnect(state);
   });
   socket.addEventListener("error", () => socket.close());
@@ -248,6 +264,10 @@ async function handleSignal(state: PeerState, message: SignalServerMessage): Pro
     return;
   }
   if (message.type === "error") {
+    if (message.code === "rate_limited") {
+      signalRetryAt = Date.now() + 60_000;
+      state.socket?.close();
+    }
     post({
       type: "peer-error",
       peerId: state.id,
@@ -270,6 +290,7 @@ async function handleSignal(state: PeerState, message: SignalServerMessage): Pro
     return;
   }
   if (message.type === "ready") {
+    state.reconnectAttempt = 0;
     // The host replaces a connection after 10 ICE restarts, so a socket that comes back while the
     // path is still connected keeps the path. A TURN refresh still restarts ICE, so a relayed path
     // moves to the new credentials.
@@ -699,7 +720,6 @@ function replaceSignal(state: PeerState): void {
   if (state.closed) return;
   if (state.reconnectTimer !== null) clearTimeout(state.reconnectTimer);
   state.reconnectTimer = null;
-  state.reconnectAttempt = 0;
   state.restartIceOnReady = true;
   const socket = state.socket;
   state.socket = null;
@@ -709,7 +729,7 @@ function replaceSignal(state: PeerState): void {
 
 function scheduleSignalReconnect(state: PeerState): void {
   if (state.reconnectTimer !== null) return;
-  const delay = Math.min(30_000, 500 * 2 ** state.reconnectAttempt++);
+  const delay = Math.max(signalRetryAt - Date.now(), Math.min(30_000, 500 * 2 ** state.reconnectAttempt++));
   state.reconnectTimer = window.setTimeout(() => {
     state.reconnectTimer = null;
     connectSignal(state);
