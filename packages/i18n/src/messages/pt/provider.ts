@@ -2,6 +2,9 @@
   "provider.lastError": "Último erro: {detail}",
   "provider.action.copyDiagnostics": "Copiar diagnóstico",
   "provider.codeLogin.linkTitle": "Entre em {name} em outro dispositivo",
+  "provider.codeLogin.pageTitle": "Entrar em {name}",
+  "provider.codeLogin.pageDescription": "Esta página está aberta no navegador de {host}. Entre aqui.",
+  "provider.codeLogin.pageOpening": "Abrindo a página de entrada de {name} em {host}…",
   "provider.codeLogin.linkStep": "Entre em {name}. O OpenBot continua sozinho.",
   "provider.geminiKey.title": "Chave de API do Gemini",
   "provider.geminiKey.description":
