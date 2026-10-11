@@ -18,4 +18,5 @@
     "{name} pode ser desconectado deste servidor e precisará se conectar de novo.",
   "server.invite.revokeTitle": "Revogar este convite?",
   "server.invite.revokeDescription": "O convite deixa de funcionar. Quem entrou com ele continua como membro.",
+  "server.update.status.downloadingUnknown": "Baixando {version}…",
     "O usuário de {name} desativou as atualizações por membros do servidor. Peça que atualize o OpenBot ou ative a opção.",

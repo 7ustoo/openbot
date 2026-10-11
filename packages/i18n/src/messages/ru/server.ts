@@ -36,3 +36,4 @@
   "server.invite.revokeTitle": "Отозвать это приглашение?",
   "server.invite.revokeDescription":
     "Приглашение перестанет работать. Те, кто присоединился по нему, останутся участниками.",
+  "server.update.status.downloadingUnknown": "Скачивание {version}…",
