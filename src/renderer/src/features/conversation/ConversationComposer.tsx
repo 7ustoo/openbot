@@ -40,6 +40,8 @@ import { voiceButtonLabel, voiceSupported } from "./voice-status";
 
 // Module scope: the composer remounts on navigation, and a dismissed notice must stay dismissed.
 const [dismissedCompactions, setDismissedCompactions] = createSignal<Record<string, string>>({});
+// Keyed by provider account, then by chat: a recovered window clears every chat of that account.
+const [dismissedUsageLimits, setDismissedUsageLimits] = createStore<Record<string, Record<string, string>>>({});
 
 /** @internal Stable HMR boundary for conversation composer. */
 export function ConversationComposer() {
@@ -157,6 +159,11 @@ export function ConversationComposer() {
     }
     return null;
   });
+  const usageNoticeAccount = () =>
+      dismissedUsageLimits[usageNoticeAccount()]?.[currentChatConversationKey() ?? ""] !== spent.key
+      account: usageNoticeAccount(),
+    ({ account, spent, loaded }) => {
+          delete state[account];
   // The card has to leave on its own. Nothing else reads usage again until the next turn, and the
   // user waiting for the reset is the one least likely to send one.
   createEffect(
@@ -344,6 +351,9 @@ export function ConversationComposer() {
           <ComposerUsageLimitNotice
             provider={spent().provider}
             resetsAt={spent().resetsAt}
+              const account = usageNoticeAccount();
+              const chat = currentChatConversationKey() ?? "";
+                state[account] = { ...state[account], [chat]: window };
             onShown={() =>
               reportNotification({
                 operation: "turn",
