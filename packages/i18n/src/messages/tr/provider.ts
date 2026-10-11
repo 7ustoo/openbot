@@ -11,6 +11,7 @@
   "provider.aria.restart": "{name} sağlayıcısını yeniden başlat",
   "provider.aria.retry": "{name} için tekrar dene",
   "provider.aria.install": "{name} sağlayıcısını yükle",
+  "provider.aria.codeFallback": "{name} için kod ile giriş yap",
   "provider.aria.use": "OpenBot'ta {name} kullan",
   "provider.use.inUse": {
     one: "{agents}, {name} kullanıyor. Bu ajanın modelini değiştirin, ardından {name} sağlayıcısını kapatın.",
@@ -23,3 +24,7 @@
   "provider.museKey.description":
     "Ana makineye bir Meta API anahtarı kaydedin veya oturum açmak için Muse CLI'yi kullanın.",
   "provider.museKey.label": "Meta API anahtarı",
+  "provider.geminiKey.title": "Gemini API anahtarı",
+  "provider.geminiKey.description":
+    "Ana makineye bir Gemini API anahtarı kaydedin veya Google ile oturum açmak için Bağlan'ı seçin.",
+  "provider.geminiKey.label": "Gemini API anahtarı",
