@@ -50,7 +50,8 @@
   "settings.tab.notifications.title": "Bildirimler",
   "settings.tab.notifications.description": "OpenBot'un sizi nasıl uyaracağını seçin.",
   "settings.tab.voice.title": "Ses",
-  "settings.tab.voice.description": "Mesaj kutusunda dikte. Bu bilgisayarda çalışır.",
+  "settings.tab.voice.description":
+    "Mesaj kutusunda dikte. Yerel modeller bu bilgisayarda, ElevenLabs ise bulutta çalışır.",
   "settings.mobileConnect.install.title": "Uygulamayı yükleyin",
   "settings.mobileConnect.install.description": "Telefonunuzu seçin ve kodu telefonun kamerasıyla tarayın.",
   "settings.mobileConnect.install.platformLabel": "Telefon",
@@ -91,9 +92,16 @@
   "settings.voice.language.title": "Dikte dili",
   "settings.voice.language.description": "Konuştuğunuz dil. Otomatik, dili kayıttan bulur.",
   "settings.voice.language.modelDetects":
-    "Parakeet konuşulan dili kendisi bulur. Bir dil belirlemek için Whisper'ı kullanın.",
+    "Parakeet konuşulan dili kendisi bulur. Bir dil belirlemek için Whisper'ı veya ElevenLabs'i kullanın.",
   "settings.voice.language.automatic": "Otomatik",
   "settings.voice.loadFailed": "Ses modelleri okunamadı.",
   "settings.voice.saveFailed": "Ses ayarı kaydedilemedi. Yeniden deneyin.",
   "settings.voice.downloadFailed": "İndirme başlatılamadı. Yeniden deneyin.",
   "settings.voice.cancelFailed": "İndirme durdurulamadı.",
+  "settings.voice.model.elevenlabs.description":
+    "Sesinizi ElevenLabs'e gönderir. Metin siz konuşurken görünür ve değişmez. Kendi API anahtarınızı kullanır ve ElevenLabs her kullanımı ücretlendirir.",
+  "settings.voice.model.keyMissing": "ElevenLabs API anahtarı gerekir",
+  "settings.voice.apiKey.label": "ElevenLabs API anahtarı",
+  "settings.voice.apiKey.placeholder": "Anahtarı yapıştırın",
+  "settings.voice.apiKey.saveFailed": "API anahtarı kaydedilemedi. Yeniden deneyin.",
+  "settings.voice.apiKey.removeFailed": "API anahtarı kaldırılamadı. Yeniden deneyin.",
