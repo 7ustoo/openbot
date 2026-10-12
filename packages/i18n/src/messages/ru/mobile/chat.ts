@@ -7,6 +7,15 @@
   },
   "mobile.chat.exchange.hideMessages": {
   },
+  "mobile.chat.outbox.sendsWhenOnline": "Отправится, когда сервер будет в сети",
+  "mobile.chat.outbox.failed": "Не отправлено",
+  "mobile.chat.outbox.failedHold": "Не отправлено. Нажмите и удерживайте сообщение, чтобы повторить.",
+  "mobile.chat.outbox.cancelSend": "Не отправлять",
+  "mobile.chat.outbox.menuHint": "Показывает действия для этого сообщения.",
+  "mobile.chat.outbox.unconfirmed": "Не подтверждено. Проверьте чат, прежде чем отправлять сообщение снова.",
+  "mobile.chat.outbox.editFailed": "Не удалось открыть сообщение для изменения.",
+  "mobile.chat.outbox.saveFailed":
+    "Не удалось сохранить ожидающие сообщения на этом телефоне. Не закрывайте приложение, пока они не будут отправлены.",
   "mobile.chat.activity.waitingForApproval": "Ждём вашего подтверждения",
   "mobile.chat.approval.from": "{name} просит подтверждения",
   "mobile.chat.approval.title.fileChange": "Изменить файлы",
