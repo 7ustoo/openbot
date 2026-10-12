@@ -197,10 +197,11 @@ function connectSignal(state: PeerState): void {
   if (state.closed || state.socket) return;
   const socket = new WebSocket(state.signalUrl);
   if (Date.now() < signalRetryAt) return;
+    (event) => {
   socket.addEventListener(
     "close",
     (event) => {
-      if (event.code === 1008) signalRetryAt = Date.now() + 60_000;
+      holdSignalAfterClose(event.code, refusal);
       drop();
     },
     { signal: listeners.signal },
@@ -251,7 +252,7 @@ function connectSignal(state: PeerState): void {
       post({ type: "peer-disconnected", peerId: state.id });
       return;
     }
-    if (event.code === 1008) signalRetryAt = Date.now() + 60_000;
+    holdSignalAfterClose(event.code, refusal);
     if (!state.closed) scheduleSignalReconnect(state);
   });
   socket.addEventListener("error", () => socket.close());
@@ -847,6 +848,13 @@ function failPeer(state: PeerState): void {
     message: sourceText("error.remote.webRtcFailed"),
   });
 }
+
+/**
+ */
+function holdSignalAfterClose(code: number, refusal: string | null): void {
+}
+
+  if (!isString(data)) return null;
 
 function requirePeer(peerId: string): PeerState {
   const state = peers.get(peerId);
