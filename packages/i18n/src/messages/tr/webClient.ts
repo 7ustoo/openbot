@@ -1,0 +1,1 @@
+  "webClient.pane.routines": "Rutinler",
