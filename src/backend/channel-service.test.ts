@@ -1773,6 +1773,47 @@ describe("shared channel coordination", () => {
     expect(service.mayDrain("agent-b")).toBe(true);
   });
 
+  it("lets a waiting task that its own channel skips hold back no task of another channel", async () => {
+    for (const [channelId, title] of [
+      ["channel-1", draft.title],
+      ["channel-2", "Second channel"],
+    ] as const)
+          { type: "save", channelId, operationId: operationId(), draft: { ...draft, members, title } },
+          actor,
+        ),
+      );
+    const root = await send("Lead the work");
+    const deliveryId = required(required(service.store.assignments("channel-1")[0]).deliveryId);
+    await runChannel(data.mailbox.markRunning(deliveryId, "root-turn"));
+    await runChannel(service.accepted(deliveryId, "session-root", "root-turn"));
+    // The child waits behind the host that its root holds, so it takes a place in the queue.
+    busy.mockClear();
+    await runChannel(
+      service.tool("channel-1", "agent-a", "root-turn", "child-1", "channel_assign", {
+        recipientAgentId: "agent-b",
+        task: "Inspect project B",
+        expectedResult: "Findings B",
+        sourceMessageIds: [root.requestMessageId],
+        resources: ["workspace:/work/b"],
+      }),
+    );
+    await vi.waitFor(() => expect(busy).toHaveBeenCalledWith("agent-b"));
+
+    // Only the root stops. Its child stays queued, and its pump skips it while the root is paused.
+    service.deliveryUncertain(deliveryId);
+      turnId: "root-turn",
+    });
+        {
+          text: "Other work",
+          recipientAgentId: "agent-c",
+        },
+        actor,
+      ),
+    );
+
+    expect(service.store.tasks("channel-1").find((item) => item.parentTaskId === root.id)?.state).toBe("queued");
+  });
+
   it("keeps channel deliveries ahead of normal messages queued during attachment copying", async () => {
     await runChannel(
       service.command(
