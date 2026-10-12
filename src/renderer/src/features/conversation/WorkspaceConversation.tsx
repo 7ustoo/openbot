@@ -79,6 +79,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const {
     contextStates,
     activeQueue,
+    activeWaits,
     activeRoutineIds,
     activeRoutines,
     pendingPrompts,
@@ -90,6 +91,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     respondToApprovalRequest,
     respondToBrowserTakeover,
     cancelQueuedMessage,
+    cancelWait,
     steerQueuedMessage,
     updateQueuedMessage,
     reorderQueue,
@@ -373,6 +375,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         onClearAgentContext={clearActiveAgentContext()}
         onRespondToBrowserTakeover={respondToBrowserTakeover}
         onCancelQueuedMessage={cancelQueuedMessage}
+        waits={activeWaits()}
+        onCancelWait={cancelWait}
         onSteerQueuedMessage={steerQueuedMessage}
         onUpdateQueuedMessage={updateQueuedMessage}
         onReorderQueue={reorderQueue}
