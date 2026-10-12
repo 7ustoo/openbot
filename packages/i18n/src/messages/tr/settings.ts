@@ -28,6 +28,8 @@
     "Katıldığınız sunuculara olan bağlantıyı açılışlar arasında koruyun. OpenBot yaklaşık bir saniye daha hızlı başlar. OpenBot'tan çıktığınızda OpenBot hizmeti bağlantıyı kapatmaz.",
   "settings.permissions.title": "İzinler",
   "settings.alerts.title": "Uyarılar",
+  "settings.notificationPreview.title": "Mesaj önizlemesini göster",
+  "settings.notificationPreview.description": "Bildirimlerde ajanın yanıtının veya sorusunun başını gösterin.",
   "settings.sounds.title": "Sesler",
   "settings.soundFeedback.title": "İşlem sesleri",
   "settings.soundFeedback.description": "Mesaj göndermek gibi işlemleri onaylamak için kısa sesler kullanın.",

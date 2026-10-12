@@ -7,6 +7,8 @@
   "settings.agentMemoryLimit.description": "Quantas memórias cada agente neste computador pode guardar.",
   "settings.permissions.title": "Permissões",
   "settings.alerts.title": "Alertas",
+  "settings.notificationPreview.title": "Mostrar prévia da mensagem",
+  "settings.notificationPreview.description": "Mostre nas notificações o início da resposta ou da pergunta do agente.",
   "settings.sounds.title": "Sons",
   "settings.soundFeedback.title": "Sons das ações",
   "settings.soundFeedback.description": "Use sons curtos para confirmar o que você faz, como enviar uma mensagem.",

@@ -6,6 +6,8 @@
   "settings.agentMemoryLimit.description": "Сколько записей памяти может хранить каждый агент на этом компьютере.",
   "settings.permissions.title": "Разрешения",
   "settings.alerts.title": "Оповещения",
+  "settings.notificationPreview.title": "Показывать текст сообщения",
+  "settings.notificationPreview.description": "Показывать в уведомлениях начало ответа или вопроса агента.",
   "settings.sounds.title": "Звуки",
   "settings.tab.notifications.title": "Уведомления",
   "settings.tab.notifications.description": "Выберите, как OpenBot сообщает вам о событиях.",
