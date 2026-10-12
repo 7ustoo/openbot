@@ -1,3 +1,19 @@
+  // The same text for the connection of a joined server. {host} is the server name, such as Studio.
+  "connector.github.descriptionHost":
+    "Каждый агент на сервере {host} может работать с вашими репозиториями, задачами и пул-реквестами GitHub, а также с gh и git.",
+  "connector.github.connectedSummaryHost": {
+    one: "{count} репозиторий · все агенты на сервере {host}",
+    few: "{count} репозитория · все агенты на сервере {host}",
+    many: "{count} репозиториев · все агенты на сервере {host}",
+    other: "{count} репозитория · все агенты на сервере {host}",
+  },
+  "connector.github.disconnectConfirmDescriptionHost": "При отключении вход @{login} будет удалён с сервера {host}.",
+  "connector.github.disconnectEffectKeptHost": "Чаты, файлы и память агентов останутся на сервере {host}.",
+  "connector.hub.onHost": "На {host}",
+  "connector.slack.disconnectDescriptionHost":
+    "OpenBot перестанет отвечать в {workspace} и удалит свой токен Slack с {host}.",
+  "connector.discord.disconnectDescriptionHost":
+    "OpenBot перестанет отвечать в {workspace} и удалит подключение к Discord с {host}.",
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
     "Добавьте бота OpenBot в группу Telegram или откройте с ним личный чат. Оркестратор Telegram спрашивает нужного агента и отвечает.",
@@ -29,6 +45,8 @@
   "connector.telegram.helpRemoved": "Бота OpenBot больше нет в этом чате. Отключите чат, затем снова добавьте бота.",
   "connector.telegram.helpRelayUnavailable":
     "OpenBot не может получать сообщения Telegram на этом компьютере. Войдите в аккаунт, задайте компьютеру имя в настройках сервера и не закрывайте OpenBot.",
+  "connector.telegram.helpRelayUnavailableHost":
+    "OpenBot на {host} не может получать сообщения Telegram. На {host} войдите в аккаунт, задайте серверу имя в настройках сервера и не закрывайте OpenBot.",
   "connector.telegram.helpError": "OpenBot не может связаться с этим чатом. Подключите его заново или отключите чат.",
   "connector.telegram.retryAt": "Telegram попросил OpenBot подождать. Следующая попытка в {time}.",
   "connector.telegram.pause": "Приостановить",

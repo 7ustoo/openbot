@@ -1,3 +1,15 @@
+  // The same text for the connection of a joined server. {host} is the server name, such as Studio.
+  "connector.github.descriptionHost":
+    "Todos os agentes em {host} podem usar seus repositórios, issues e pull requests do GitHub, além de gh e git.",
+  "connector.github.connectedSummaryHost": {
+    one: "{count} repositório · todos os agentes em {host}",
+    other: "{count} repositórios · todos os agentes em {host}",
+  },
+  "connector.github.disconnectConfirmDescriptionHost": "Desconectar remove o acesso de @{login} de {host}.",
+  "connector.github.disconnectEffectKeptHost": "Os chats, arquivos e a memória dos agentes continuam em {host}.",
+  "connector.hub.onHost": "Em {host}",
+  "connector.slack.disconnectDescriptionHost":
+    "O OpenBot para de responder em {workspace} e remove o token do Slack de {host}.",
   "connector.discord.title": "Discord",
   "connector.discord.description":
     "As pessoas mencionam @OpenBot em um canal de um servidor do Discord. O Orquestrador do Discord consulta o agente certo e responde.",
@@ -44,6 +56,8 @@
   "connector.discord.disconnectTitle": "Desconectar {workspace}?",
   "connector.discord.disconnectDescription":
     "O OpenBot para de responder em {workspace} e remove a conexão do Discord deste computador.",
+  "connector.discord.disconnectDescriptionHost":
+    "O OpenBot para de responder em {workspace} e remove a conexão do Discord de {host}.",
   "connector.discord.removeEffectKept": "As conversas e o Orquestrador do Discord continuam no OpenBot.",
   "connector.discord.close": "Fechar",
   "connector.telegram.title": "Telegram",
@@ -71,6 +85,8 @@
     "O bot do OpenBot não está mais neste chat. Desconecte o chat e adicione o bot novamente.",
   "connector.telegram.helpRelayUnavailable":
     "O OpenBot não consegue receber mensagens do Telegram neste computador. Entre na sua conta, dê um nome a este computador nas Configurações do servidor e mantenha o OpenBot aberto.",
+  "connector.telegram.helpRelayUnavailableHost":
+    "O OpenBot em {host} não consegue receber mensagens do Telegram. Em {host}, entre na sua conta, dê um nome ao servidor nas Configurações do servidor e mantenha o OpenBot aberto.",
   "connector.telegram.helpError": "O OpenBot não consegue acessar este chat. Reconecte ou desconecte o chat.",
   "connector.telegram.retryAt": "O Telegram pediu para o OpenBot aguardar. Ele tentará novamente às {time}.",
   "connector.telegram.pause": "Pausar",

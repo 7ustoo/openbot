@@ -1,1 +1,9 @@
   "error.team.workspaceDirectoryUnsupported": "Esta conexão não oferece suporte à exibição de pastas.",
+  "error.team.signInRelayUnsupported": "Este servidor não pode retransmitir autenticações. Atualize o OpenBot no host.",
+  "error.team.connectorsUnsupported":
+    "As conexões deste servidor não podem ser gerenciadas daqui. Atualize o OpenBot no host.",
+  "error.team.connectorPageRefused": "O servidor enviou uma página que o OpenBot não abre.",
+  "error.team.signInRelayUnknown": "Esta autenticação terminou ou não existe.",
+  "error.team.signInRelayUsed": "Esta autenticação já foi enviada.",
+  "error.team.signInRelayMismatch": "Este endereço não é desta autenticação.",
+  "error.team.signInRelayLinkUnknown": "Nenhum agente deste servidor mostrou este link de entrada.",
