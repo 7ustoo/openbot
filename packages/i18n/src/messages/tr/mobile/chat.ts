@@ -52,3 +52,4 @@
   "mobile.chat.approval.reconnect": "Bu isteği yanıtlamak için {server} sunucusuna bağlanın.",
   "mobile.chat.approval.sendFailed": "Kararınız gönderilemedi. Lütfen tekrar deneyin.",
   "mobile.chat.approval.inactiveTitle": "İstek kapandı",
+  "mobile.chat.activity.waitingForBrowser": "Tarayıcıda işleminiz bekleniyor",

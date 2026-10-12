@@ -41,3 +41,4 @@
   "mobile.chat.approval.reconnect": "Conecte-se a {server} para responder a esta solicitação.",
   "mobile.chat.approval.sendFailed": "Não foi possível enviar sua decisão. Tente novamente.",
   "mobile.chat.approval.inactiveTitle": "Solicitação encerrada",
+  "mobile.chat.activity.waitingForBrowser": "Aguardando sua ação no navegador",

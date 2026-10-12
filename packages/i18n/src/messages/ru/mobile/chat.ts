@@ -27,4 +27,5 @@
   "mobile.chat.approval.reconnect": "Подключитесь к {server}, чтобы ответить на этот запрос.",
   "mobile.chat.approval.sendFailed": "Не удалось отправить решение. Повторите попытку.",
   "mobile.chat.approval.inactiveTitle": "Запрос закрыт",
+  "mobile.chat.activity.waitingForBrowser": "Ждём вашего действия в браузере",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",
