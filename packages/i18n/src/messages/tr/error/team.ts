@@ -4,6 +4,7 @@
     "Bu sunucu rutin akışlarını desteklemiyor. Sunucuyu çalıştıran bilgisayardaki OpenBot'u güncelleyin.",
   "error.team.routineCanvasTooLarge":
     "Bu rutin tuvali bu cihaza gönderilemeyecek kadar büyük. Sunucuyu çalıştıran bilgisayarda rutin talimatlarını kısaltın.",
+  "error.team.pushNotificationsUnsupported": "Bu ana makine bir telefona bildirim gönderemez.",
   "error.team.signInRelayUnsupported": "Bu sunucu oturum açmaları aktaramaz. Ana bilgisayardaki OpenBot'u güncelleyin.",
   "error.team.connectorsUnsupported":
     "Bu sunucunun bağlantıları buradan yönetilemez. Ana bilgisayardaki OpenBot'u güncelleyin.",

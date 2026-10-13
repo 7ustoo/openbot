@@ -38,3 +38,35 @@
   "mobile.settings.animations.searchTransitions": "Arama sonuçlarını canlandır",
   "mobile.settings.animations.searchTransitionsFooter":
     "Arama sonuçları ve arama mesajları değiştiğinde kısa bir bulanıklıkla belirip kaybolur. Hareket azaltıldığında yalnızca solarak değişir. Bu kapalıyken hemen değişir.",
+  "mobile.settings.notifications.title": "Bildirimler",
+  "mobile.settings.notifications.toggle": "Bildirimlere izin ver",
+  "mobile.settings.notifications.footer":
+    "Ajanlar işi bitirdiğinde, bir hatayla durduğunda veya girdine, bir onaya ya da tarayıcıda bir adıma ihtiyaç duyduğunda sana haber verir. OpenBot’u kullanırken bildirim gelmez. Masaüstü uygulamasını kullanırken yalnızca sana ihtiyaç duyanlar gelir. Canlı Etkinlik gösterilirken olayı o gösterir.",
+  "mobile.settings.notifications.denied": "OpenBot bildirimleri iOS Ayarlar’da kapalı.",
+  "mobile.settings.notifications.openSettings": "iOS Ayarlar’ı aç",
+  "mobile.settings.notifications.preview": "Yanıt önizlemesini göster",
+  "mobile.settings.notifications.previewFooter":
+    "Bir yanıtın başını, bir soruyu veya onaylanacak işlemi gösterir. Apple ve OpenBot hesap hizmeti bunu okuyamaz.",
+  "mobile.settings.notifications.sound": "Ses",
+  "mobile.settings.notifications.playSound": "Ses çal",
+  "mobile.settings.notifications.sound.openbot": "OpenBot",
+  "mobile.settings.notifications.sound.warm": "Sıcak",
+  "mobile.settings.notifications.sound.mech": "Mekanik",
+  "mobile.settings.notifications.sound.bubble": "Köpüklü",
+  "mobile.settings.notifications.sound.press": "Tuşlu",
+  "mobile.settings.notifications.sound.default": "iOS varsayılanı",
+  "mobile.settings.notifications.soundFooter":
+    "Bildirimler ve Canlı Etkinlik bu sesi çalar. Canlı Etkinlik ekranı da açar. OpenBot sesi, masaüstü uygulamasının bir görev bittiğinde çaldığı sestir. Sonraki dört ses, masaüstü uygulamasının ses temalarının sesleridir.",
+  "mobile.settings.notifications.level.nothing": "Hiçbir şey",
+  "mobile.settings.notifications.mute": "Sessize al",
+  "mobile.settings.notifications.mute.off": "Kapalı",
+  "mobile.settings.notifications.mute.for15Minutes": "15 dakika boyunca",
+  "mobile.settings.notifications.mute.for1Hour": "1 saat boyunca",
+  "mobile.settings.notifications.mute.for3Hours": "3 saat boyunca",
+  "mobile.settings.notifications.mute.for8Hours": "8 saat boyunca",
+  "mobile.settings.notifications.mute.for24Hours": "24 saat boyunca",
+  "mobile.settings.notifications.mute.until": "{time} saatine kadar",
+  "mobile.settings.notifications.serverFooter":
+    "Bu sunucunun bu telefona bildirdiği olaylar. Masaüstü uygulamasının kendi ayarları vardır.",
+  "mobile.settings.notifications.serverUnsupported":
+    "Bu sunucu bildirim gönderemez. OpenBot’u sunucuyu çalıştıran bilgisayarda güncelle.",
