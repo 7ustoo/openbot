@@ -6,6 +6,7 @@
   "mobile.server.hosted.loading": "Planlar yükleniyor…",
   "mobile.server.hosted.loadFailed": "Planlar yüklenemedi. Tekrar deneyin.",
   "mobile.server.hosted.wakeFailed": "Sunucu başlatılamadı. Tekrar deneyin.",
+  "mobile.server.hosted.restartFailed": "Sunucu yeniden başlatılamadı. Tekrar deneyin.",
   "mobile.server.hosted.unavailable": "Bulut sunucuları bu hesap için kullanılamıyor.",
   "mobile.server.hosted.defaultName": "Bulut sunucusu",
   "mobile.server.hosted.monthly": "Aylık",
@@ -84,6 +85,11 @@
   "mobile.server.routines.status.paused": "Duraklatıldı",
   "mobile.server.routines.status.failed": "Başarısız",
   "mobile.server.routines.status.completed": "Tamamlandı",
+  "mobile.server.settings.restart": "Sunucuyu yeniden başlat",
+  "mobile.server.settings.restartTitle": "{name} yeniden başlatılsın mı?",
+  "mobile.server.settings.restartBody":
+    "Sunucu durur ve yeniden başlar. Bu yaklaşık bir dakika sürer. Çalışan ajan turları durur ve üyeler sunucu geri gelene kadar bağlantıyı kaybeder. Dosyalar ve sohbetler korunur.",
+  "mobile.server.settings.restartConfirm": "Yeniden başlat",
   "mobile.server.settings.removeTitle": "{name} kaldırılsın mı?",
   "mobile.server.settings.removeBody":
     "Bu işlem sunucuyu tüm üyeler için hesap hizmetinden kaldırır. Bilgisayarındaki dosyalar ve sohbetler kalır. Yeniden kullanmak için o bilgisayardan kaydedin.",

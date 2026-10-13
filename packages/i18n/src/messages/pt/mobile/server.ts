@@ -5,6 +5,7 @@
   "mobile.server.hosted.loading": "Carregando planos…",
   "mobile.server.hosted.loadFailed": "Não foi possível carregar os planos. Tente novamente.",
   "mobile.server.hosted.wakeFailed": "Não foi possível iniciar o servidor. Tente novamente.",
+  "mobile.server.hosted.restartFailed": "Não foi possível reiniciar o servidor. Tente novamente.",
   "mobile.server.hosted.unavailable": "Servidores na nuvem não estão disponíveis para esta conta.",
   "mobile.server.hosted.monthly": "Mensal",
   "mobile.server.hosted.yearly": "Anual",
@@ -85,6 +86,13 @@
   "mobile.server.routines.status.paused": "Pausada",
   "mobile.server.routines.status.failed": "Falhou",
   "mobile.server.routines.status.completed": "Concluída",
+  "mobile.server.settings.restart": "Reiniciar servidor",
+  "mobile.server.settings.restarting": "Reiniciando…",
+  "mobile.server.settings.restartTitle": "Reiniciar {name}?",
+  "mobile.server.settings.restartBody":
+    "O servidor para e inicia novamente. Isso leva cerca de um minuto. Os turnos de agentes em andamento param, e os membros perdem a conexão até o servidor voltar. Arquivos e conversas são mantidos.",
+  "mobile.server.settings.restartConfirm": "Reiniciar",
+  "mobile.server.settings.restarted": "{name} está reiniciando",
   "mobile.server.settings.removeTitle": "Remover {name}?",
   "mobile.server.settings.removeBody":
     "Isto remove o servidor do serviço de contas para todos os membros. Os arquivos e conversas no computador dele continuam. Para usá-lo de novo, registre-o naquele computador.",

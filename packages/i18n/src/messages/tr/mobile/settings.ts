@@ -18,6 +18,7 @@
   "mobile.settings.support.recent": "Son olaylar",
   "mobile.settings.support.recentFooter": "En yeniler önce gösterilir. Kaydedilen dosya tüm olayları içerir.",
   "mobile.settings.support.empty": "Henüz olay yok.",
+  "mobile.settings.sessions.kindHostedServer": "barındırılan sunucu",
   "mobile.settings.animations.title": "Animasyonlar",
   "mobile.settings.animations.footer":
     "Uygulamanın tamamında hareketi azaltmak için Animasyonlar’ı kapatın. Telefon ayarlarında Hareketi Azalt açıkken uygulama da hareketi azaltır. Bu durumda aşağıdaki animasyonlar kapalı kalır.",

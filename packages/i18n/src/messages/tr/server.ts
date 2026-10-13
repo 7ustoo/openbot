@@ -24,6 +24,7 @@
     "OpenBot Sunucuları, bilgisayarınız kapalıyken bile ajanlarınızı ve rutinlerinizi çalışır durumda tutar. Altyapı ve bakımla biz ilgileniriz; sunucunuz teknik bir kurulum gerektirmeden kullanıma hazır olur.",
   "server.add.choosePlan": "{plan} planını seçin",
   "server.rail.moved": "Sunucu {position}/{total} konumuna taşındı.",
+  "server.rail.restart": "Sunucuyu yeniden başlat",
   "server.rail.delete": "Sunucuyu sil",
   "server.compatibility.versionMismatchUpdateHostDescription":
     "Tüm özellikleri kullanmak için {name} üzerindeki OpenBot'u güncelleyin. Bağlantı {protocol} protokolünü kullanıyor. İstemci {clientVersion}; ana makine {hostVersion}.",
@@ -56,6 +57,10 @@
     "Bu işlem sunucuyu tüm üyeler için hesap hizmetinden kaldırır ve uzaktan erişimi sonlandırır. Bilgisayarındaki dosyalar ve sohbetler olduğu gibi kalır. Yeniden kullanmak için o bilgisayardan kaydedin.",
   "server.settings.removing": "Kaldırılıyor…",
   "server.settings.removedTitle": "{name} kaldırıldı",
+  "server.settings.restartConfirmTitle": "{name} yeniden başlatılsın mı?",
+  "server.settings.restartConfirmDescription":
+    "Sunucu durur ve yeniden başlar. Bu yaklaşık bir dakika sürer. Çalışan ajan turları durur ve üyeler sunucu geri gelene kadar bağlantıyı kaybeder. Dosyalar ve sohbetler korunur.",
+  "server.settings.restartTitle": "Yeniden başlat",
   "server.members.makeAdminTitle": "{name} yönetici yapılsın mı?",
   "server.members.makeMemberTitle": "{name} üye yapılsın mı?",
   "server.members.roleChangeDescription":

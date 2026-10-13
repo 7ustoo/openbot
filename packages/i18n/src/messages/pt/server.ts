@@ -1,6 +1,7 @@
   "server.add.title": "Execute o OpenBot 24/7 em um servidor externo",
   "server.add.description":
     "Os servidores do OpenBot mantêm seus agentes e rotinas em execução, mesmo com o computador desligado. Cuidamos da infraestrutura e da manutenção, para que seu servidor esteja pronto sem nenhuma configuração técnica.",
+  "server.rail.restart": "Reiniciar servidor",
   "server.rail.delete": "Excluir servidor",
   "server.compatibility.versionMismatchUpdateHostDescription":
     "Atualize o OpenBot em {name} para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
@@ -13,6 +14,12 @@
     "Isto remove o servidor do serviço de contas para todos os membros e encerra o acesso remoto. Os arquivos e conversas no computador dele continuam intactos. Para usá-lo de novo, registre-o naquele computador.",
   "server.settings.removing": "Removendo…",
   "server.settings.removedTitle": "{name} removido",
+  "server.settings.restartConfirmTitle": "Reiniciar {name}?",
+  "server.settings.restartConfirmDescription":
+    "O servidor para e inicia novamente. Isso leva cerca de um minuto. Os turnos de agentes em andamento param, e os membros perdem a conexão até o servidor voltar. Arquivos e conversas são mantidos.",
+  "server.settings.restartTitle": "Reiniciar",
+  "server.settings.restarting": "Reiniciando…",
+  "server.settings.restartedTitle": "{name} está reiniciando",
   "server.members.makeMemberTitle": "Tornar {name} membro?",
   "server.members.roleChangeDescription":
     "{name} pode ser desconectado deste servidor e precisará se conectar de novo.",

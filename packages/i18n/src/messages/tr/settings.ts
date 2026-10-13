@@ -87,6 +87,9 @@
   "settings.mobileConnect.link.error.revoke": "Kalıcı bağlantı iptal edilemedi.",
   "settings.mobileConnect.devices.column.via": "Yöntem",
   "settings.mobileConnect.error.cancel": "Kod iptal edilemedi.",
+  "settings.profile.sessions.kind.hostedServer": "Barındırılan sunucu",
+  "settings.profile.sessions.hostedServerNote":
+    "Bağlantıyı kesmek sunucunun oturumunu kapatır. Yeniden oturum açması için sunucuyu yeniden başlatın.",
   "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
     "Oturum açmış tüm sunucu üyeleri, bu bilgisayar boştayken güncelleme isteyebilir. Sahipler ve yöneticiler ayrıca yeniden başlatmayı zorlayabilir.",
   "settings.hostedSites.title": "Yayınlanan siteler",

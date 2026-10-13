@@ -50,6 +50,8 @@
   "settings.mobileConnect.link.error.revoke": "Не удалось отозвать постоянную ссылку.",
   "settings.mobileConnect.devices.column.via": "Способ",
   "settings.mobileConnect.error.cancel": "Не удалось отменить код.",
+  "settings.profile.sessions.hostedServerNote":
+    "Отключение завершает сеанс сервера. Перезапустите сервер, чтобы он снова вошёл.",
   // The Voice tab: dictation models and the dictation language.
   "settings.voice.models.title": "Модель диктовки",
   "settings.voice.model.parakeet.description": "Быстрая. Сама определяет язык речи, 25 европейских языков.",

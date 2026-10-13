@@ -1,3 +1,4 @@
+  "mobile.server.hosted.restartFailed": "Не удалось перезапустить сервер. Повторите попытку.",
   "mobile.server.hosted.intro.title": "Ваши агенты всегда на связи",
   "mobile.server.hosted.intro.description":
     "Облачный сервер выполняет ваших агентов и регулярные задачи, когда компьютер выключен. OpenBot настраивает его и поддерживает в рабочем состоянии.",
@@ -23,6 +24,13 @@
   "mobile.server.hosted.paymentTitle": "Ожидание оплаты",
   "mobile.server.hosted.paymentDescription": "Настройка начнётся, когда оплата будет подтверждена.",
   "mobile.server.hosted.expiredDescription": "Сервер не был оплачен, поэтому он удалён.",
+  "mobile.server.settings.restart": "Перезапустить сервер",
+  "mobile.server.settings.restarting": "Перезапуск…",
+  "mobile.server.settings.restartTitle": "Перезапустить {name}?",
+  "mobile.server.settings.restartBody":
+    "Сервер остановится и запустится снова. Это займёт около минуты. Текущие ходы агентов остановятся, а участники потеряют соединение, пока сервер не вернётся. Файлы и чаты сохранятся.",
+  "mobile.server.settings.restartConfirm": "Перезапустить",
+  "mobile.server.settings.restarted": "{name} перезапускается",
   "mobile.server.settings.removeTitle": "Удалить «{name}»?",
   "mobile.server.settings.removeBody":
     "Сервер будет удалён из сервиса аккаунтов для всех участников. Файлы и чаты на его компьютере останутся. Чтобы снова использовать сервер, зарегистрируйте его с того компьютера.",

@@ -22,6 +22,7 @@
   "server.add.description":
     "Серверы OpenBot поддерживают работу ваших агентов и регулярных задач, даже когда компьютер выключен. Мы берём на себя инфраструктуру и обслуживание, поэтому сервер готов к работе без технической настройки.",
   "server.rail.remove": "Удалить сервер",
+  "server.rail.restart": "Перезапустить сервер",
   "server.rail.delete": "Удалить сервер",
   "server.settings.removeTitle": "Удалить сервер",
   "server.settings.removeDescription":
@@ -31,6 +32,12 @@
     "Сервер будет удалён из сервиса аккаунтов для всех участников, удалённый доступ прекратится. Файлы и чаты на его компьютере останутся. Чтобы снова использовать сервер, зарегистрируйте его с того компьютера.",
   "server.settings.removing": "Удаление…",
   "server.settings.removedTitle": "{name} удалён",
+  "server.settings.restartConfirmTitle": "Перезапустить {name}?",
+  "server.settings.restartConfirmDescription":
+    "Сервер остановится и запустится снова. Это займёт около минуты. Текущие ходы агентов остановятся, а участники потеряют соединение, пока сервер не вернётся. Файлы и чаты сохранятся.",
+  "server.settings.restartTitle": "Перезапустить",
+  "server.settings.restarting": "Перезапуск…",
+  "server.settings.restartedTitle": "{name} перезапускается",
   "server.members.roleChangeDescription":
     "{name} может быть отключён от этого сервера, и тогда нужно будет подключиться снова.",
   "server.invite.revokeTitle": "Отозвать это приглашение?",

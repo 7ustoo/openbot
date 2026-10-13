@@ -67,6 +67,9 @@
   "settings.mobileConnect.link.error.revoke": "Não foi possível revogar o link permanente.",
   "settings.mobileConnect.devices.column.via": "Via",
   "settings.mobileConnect.error.cancel": "Não foi possível cancelar o código.",
+  "settings.profile.sessions.kind.hostedServer": "Servidor hospedado",
+  "settings.profile.sessions.hostedServerNote":
+    "Desconectar encerra a sessão do servidor. Reinicie o servidor para conectá-lo de novo.",
   "settings.updates.allowRemote.title": "Permitir atualizações por membros do servidor",
     "Todos os membros conectados ao servidor podem solicitar uma atualização quando este computador estiver ocioso. Proprietários e administradores também podem forçar uma reinicialização.",
     "Um servidor para cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Uma tecla ou um clique no app, uma mensagem ou uma rotina agendada o inicia novamente. Seus agentes e rotinas funcionam quando este computador está desligado.",

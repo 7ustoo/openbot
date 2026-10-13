@@ -18,6 +18,7 @@
   "mobile.settings.support.recent": "Eventos recentes",
   "mobile.settings.support.recentFooter": "Mais recentes primeiro. O arquivo salvo tem todos os eventos.",
   "mobile.settings.support.empty": "Nenhum evento ainda.",
+  "mobile.settings.sessions.kindHostedServer": "servidor hospedado",
   "mobile.settings.animations.title": "Animações",
   "mobile.settings.animations.footer":
     "Desative Animações para reduzir o movimento em todo o app. Quando Reduzir Movimento está ativado nos ajustes do celular, o app também reduz o movimento. As animações abaixo ficam desativadas.",
