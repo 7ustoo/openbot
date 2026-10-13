@@ -61,6 +61,19 @@
   "server.settings.restartConfirmDescription":
     "Sunucu durur ve yeniden başlar. Bu yaklaşık bir dakika sürer. Çalışan ajan turları durur ve üyeler sunucu geri gelene kadar bağlantıyı kaybeder. Dosyalar ve sohbetler korunur.",
   "server.settings.restartTitle": "Yeniden başlat",
+  "server.settings.restartHiddenDescription": "Sunucu geri geldiğinde OpenBot otomatik olarak yeniden bağlanır.",
+  "server.settings.restartHide": "Gizle",
+  "server.settings.restartProgressDescription":
+    "{time} · genellikle yaklaşık bir dakika. Bu pencereyi gizleyebilirsin.",
+  "server.settings.restartDoneTitle": "{name} yeniden çevrimiçi",
+  "server.settings.restartDoneDescription": "Yeniden başlatma {time} sürdü.",
+  "server.settings.restartFailedTitle": "{name} başlamadı",
+  "server.settings.restartFailedDescription": "Sunucu durdu ama yeniden başlamadı.",
+  "server.settings.restartSteps": "Yeniden başlatma adımları",
+  "server.settings.restartStepStop": "Sunucuyu durdur",
+  "server.settings.restartStepStopDetail": "Devam eden işler durur. Üyelerin bağlantısı kesilir.",
+  "server.settings.restartStepStart": "Sunucuyu başlat",
+  "server.settings.restartStepStartDetail": "Dosyalar, sohbetler ve ajanlar olduğu gibi kalır.",
   "server.members.makeAdminTitle": "{name} yönetici yapılsın mı?",
   "server.members.makeMemberTitle": "{name} üye yapılsın mı?",
   "server.members.roleChangeDescription":
