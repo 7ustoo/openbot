@@ -1,3 +1,5 @@
+  "chat.marker.hideRunMessages": "Скрыть сообщения: {name}",
+  "chat.marker.showRunMessages": "Показать сообщения: {name}",
   "chat.reference.kind.agent": "Агент",
   "chat.reference.kind.mcp": "Сервер MCP",
   "chat.reference.kind.plugin": "Плагин",

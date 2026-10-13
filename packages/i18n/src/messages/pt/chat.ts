@@ -1,3 +1,5 @@
+  "chat.marker.hideRunMessages": "Ocultar as mensagens de {name}",
+  "chat.marker.showRunMessages": "Mostrar as mensagens de {name}",
   "chat.marker.messageGroup": { one: "{count} mensagem com", other: "{count} mensagens com" },
   "chat.marker.showMessages": {
     one: "Mostrar {count} mensagem com {agents}",

@@ -63,6 +63,8 @@ export interface AgentMessageMarkerModel {
   expectsReply: boolean;
 }
 
+  /** Set when the run has messages in the chat: whether they show under the run. */
+  expanded?: boolean;
 export type ChatActionMarkerModel =
   | (SkillConversationEvent & { kind: "skill-lifecycle"; timestamp: string })
   | AgentMessageMarkerModel
@@ -92,6 +94,8 @@ export type ChatActionMarkerModel =
       routineName: string;
       status: "queued" | RoutineRunConversationEvent["status"];
       timestamp: string;
+      /** Set when the timeline shows the runs as rows under the group: whether they show. */
+      expanded?: boolean;
       previousTransitions?: RoutineRunMarkerTransition[];
     }
   | {

@@ -42,6 +42,8 @@ interface ChatActionMarkerProps {
   onSelectAgent: (agentId: string) => void;
   onOpenRoutine?: ((routine: { routineId: string; name: string }) => void) | undefined;
   onOpenHostedSite?: ((url: string) => void) | undefined;
+  /** Opens or closes the messages of a run, or the runs of a group, whose marker sets `expanded`. */
+  onToggleRoutineRun?: ((marker: RoutineRunToggleMarkerModel) => void) | undefined;
 }
 
 const STATUS_LABELS = {
@@ -58,6 +60,7 @@ const STATUS_LABELS = {
 
 type SingleChatActionMarkerModel = Exclude<ChatActionMarkerModel, { kind: "agent-message-group" }>;
 type AgentMessageGroupMarkerModel = Extract<ChatActionMarkerModel, { kind: "agent-message-group" }>;
+export type RoutineRunToggleMarkerModel = Extract<ChatActionMarkerModel, { kind: "routine-run" | "routine-run-group" }>;
 
 function agentMessageGroup(marker: ChatActionMarkerModel): AgentMessageGroupMarkerModel | undefined {
   return marker.kind === "agent-message-group" ? marker : undefined;
@@ -84,12 +87,14 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
           {(marker) => (
             <SingleChatActionMarker
               marker={marker()}
+                  onToggleRoutineRun={props.onToggleRoutineRun}
               agents={props.agents}
               announce={props.announce}
               onOpenSkill={props.onOpenSkill}
               routineAvailable={props.routineAvailable}
               onSelectAgent={props.onSelectAgent}
               onOpenRoutine={props.onOpenRoutine}
+              onToggle={props.onToggleRoutineRun ? () => props.onToggleRoutineRun?.(group()) : undefined}
               onOpenHostedSite={props.onOpenHostedSite}
             />
           )}
@@ -108,26 +113,48 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
   );
 }
 
+  /** Absent when the timeline draws the entries as rows of their own. */
+  listId: string | undefined;
 /**
  * Consecutive messages to and from other agents, drawn as one row. The row names how many messages
  * and agents there are, and opens to show each message's own marker.
+ * it, and the live text that announces an entry that joins the group. With `onToggle`, the host owns
+ * the open state and draws the entries as rows under the group, so the group draws no list.
  */
 function AgentMessageGroupMarker(props: {
   group: AgentMessageGroupMarkerModel;
   agents: AgentProfile[];
   drawnMessageCount: number;
   onSelectAgent: (agentId: string) => void;
+  expanded?: boolean | undefined;
+  onToggle?: (() => void) | undefined;
 }) {
   const { t, format } = useText();
-  const [expanded, setExpanded] = createSignal(false);
+  const [listExpanded, setListExpanded] = createSignal(false);
+  const expanded = () => (props.onToggle ? props.expanded === true : listExpanded());
   // Same exit rule as the routine history: the list stays mounted until its closing animation ends.
   const [mounted, setMounted] = createSignal(false);
   const toggle = (): void => {
-    const opening = !expanded();
-    setExpanded(opening);
+    if (props.onToggle) {
+      props.onToggle();
+      return;
+    }
+    const opening = !listExpanded();
+    setListExpanded(opening);
     if (opening || prefersReducedMotion()) setMounted(opening);
   };
-  const listId = createUniqueId();
+  const createdListId = createUniqueId();
+  const listId = () => (props.onToggle ? undefined : createdListId);
+        <MarkerContent class="chat-action-marker-content">
+          {props.summary({
+            expanded,
+            get listId() {
+              return listId();
+            },
+            toggle,
+          })}
+        </MarkerContent>
+              <ol id={createdListId} class="chat-action-history chat-action-group-list" aria-label={props.listLabel}>
   const agentIds = () => [
     ...new Set(
       props.group.messages.flatMap(({ marker }) =>
@@ -219,6 +246,9 @@ function AgentMessageGroupMarker(props: {
         </For>
       </span>
     </Marker>
+  onToggle?: (() => void) | undefined;
+      expanded={props.group.expanded}
+      onToggle={props.group.expanded === undefined ? undefined : props.onToggle}
   );
 }
 
@@ -239,6 +269,16 @@ function SingleChatActionMarker(
   const routineHistory = () => (props.marker.kind === "routine-run" ? props.marker.previousTransitions : undefined);
   const historyId = () =>
     props.marker.kind === "routine-run" ? `routine-run-history-${props.marker.runId}` : undefined;
+  // A run with messages in the chat opens and closes them with its toggle. An open run also shows its
+  // earlier states, with no animation, because its messages also show with none.
+  const messagesRun = () =>
+    props.marker.kind === "routine-run" && props.marker.expanded !== undefined && props.onToggleRoutineRun
+      ? props.marker
+      : undefined;
+  const historyShown = () => {
+    const run = messagesRun();
+    return (run ? run.expanded === true : historyMounted()) && (routineHistory()?.length ?? 0) > 0;
+  };
   return (
     <Marker
       class={`chat-action-marker chat-action-marker-${props.marker.kind}`}
@@ -300,7 +340,25 @@ function SingleChatActionMarker(
           <time class="chat-action-marker-time" datetime={props.marker.timestamp}>
             {formatMarkerTime(props.marker.timestamp, t, format)}
           </time>
-          <Show when={(routineHistory()?.length ?? 0) > 0}>
+          <Show when={messagesRun()}>
+            {(run) => (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                class="chat-action-history-toggle"
+                type="button"
+                aria-expanded={run().expanded ? "true" : "false"}
+                aria-label={t(run().expanded ? "chat.marker.hideRunMessages" : "chat.marker.showRunMessages", {
+                  name: run().routineName,
+                })}
+                data-cuelume-tap={run().expanded ? "close" : "open"}
+                onClick={() => props.onToggleRoutineRun?.(run())}
+              >
+                <ChevronDown aria-hidden="true" />
+              </Button>
+            )}
+          </Show>
+          <Show when={!messagesRun() && (routineHistory()?.length ?? 0) > 0}>
             <Button
               variant="ghost"
               size="icon-xs"
@@ -324,12 +382,12 @@ function SingleChatActionMarker(
             </Button>
           </Show>
         </MarkerContent>
-        <Show when={historyMounted() && routineHistory()}>
+        <Show when={historyShown() && routineHistory()}>
           {(transitions) => (
             <RoutineRunHistory
               id={historyId()}
               transitions={transitions()}
-              open={historyExpanded()}
+              open={messagesRun() !== undefined || historyExpanded()}
               onClosed={() => setHistoryMounted(historyExpanded())}
             />
           )}

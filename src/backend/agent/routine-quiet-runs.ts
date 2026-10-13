@@ -1,6 +1,9 @@
+  ROUTINE_QUIET_ANSWER_ITEM_TYPE,
+  type RoutineRun,
 import { bridgedToolName, getString, type ThreadItem } from "../protocol";
+ * The whole answer of a quiet routine run that has nothing to report. The user asks for it in
 /**
- * The OpenBot tool that a scheduled routine run calls when it has nothing to report. A model often
+ * The OpenBot tool that a quiet routine run calls when it has nothing to report. A model often
  * writes a short sentence instead of the exact marker; a tool call does not depend on the wording or
  * the language. It has no arguments, so the provider history shows the decision by the tool name.
  */
@@ -20,10 +23,20 @@ export function isNoUpdateToolCall(item: ThreadItem): boolean {
   );
 }
 
+/**
+ * Whether a run may end without a message. A scheduled, script or webhook run is quiet: no person
+ * waits for its answer. A Test run, and a manual run from before the source was stored, is not.
+ */
+export function quietRoutineRun(run: Pick<RoutineRun, "kind" | "source">): boolean {
+  return run.kind === "scheduled" || run.source === "script" || run.source === "webhook";
+}
+
+ * Settles the answers of a completed turn that ran only quiet routine runs. Each answer that is only
  * the marker goes: the user never needs to see it. After a call to the no-update tool, each text answer
- * goes. When nothing else in the turn tells the user anything, the turn is quiet, and its thinking and
- * plan go too, so the run leaves only its run marker. A file, an image or a question is a report, also
- * after the tool call. Returns whether the turn is quiet.
+ * is a quiet answer. When nothing else in the turn tells the user anything, the turn is quiet: its
+ * thinking and plan go, and each quiet answer stays as a `ROUTINE_QUIET_ANSWER_ITEM_TYPE` message that
+ * the chat shows inside the collapsed run. A file, an image or a question is a report, also after the
+ * tool call, and then the quiet answers go. Returns whether the turn is quiet.
 export function settleQuietRoutineTurn(
   snapshot: ConversationSnapshot,
   turnId: string,
@@ -33,6 +46,17 @@ export function settleQuietRoutineTurn(
     turnMessages.filter((message) => isTextAnswer(message) && (noUpdateCalled || isNoUpdateAnswer(message.text))),
   );
   if (markers.size === 0 && !noUpdateCalled) return false;
+  const dropped = reported ? markers : new Set(turnMessages.filter((message) => !keptQuietAnswer(message)));
+    if (!message) continue;
+    if (dropped.has(message)) snapshot.messages.splice(index, 1);
+    else if (!reported && message.turnId === turnId && message.author === "assistant") {
+      snapshot.messages[index] = { ...message, itemType: ROUTINE_QUIET_ANSWER_ITEM_TYPE };
+    }
+/** A text answer of a quiet turn that says more than the marker. */
+export function keptQuietAnswer(message: ConversationMessage): boolean {
+  return isTextAnswer(message) && message.text.trim() !== "" && !isNoUpdateAnswer(message.text);
+}
+
 /** An answer that is text alone: no file, image or question. */
 export function isTextAnswer(message: ConversationMessage): boolean {
     !message.imageGeneration

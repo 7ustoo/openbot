@@ -1,3 +1,5 @@
+  "routine.history.scriptRun": "Script · {time}",
+  "routine.history.webhookRun": "Webhook · {time}",
   "routine.history.skipped": {
     one: "Pulada: o OpenBot estava fechado",
     other: "{count} puladas: o OpenBot estava fechado",

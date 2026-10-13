@@ -1,3 +1,5 @@
+  "routine.history.scriptRun": "Скрипт · {time}",
+  "routine.history.webhookRun": "Вебхук · {time}",
   "routine.history.skipped": {
     one: "Пропущено {count}: OpenBot был закрыт",
     few: "Пропущено {count}: OpenBot был закрыт",

@@ -1,3 +1,5 @@
+  "chat.marker.hideRunMessages": "{name} mesajlarını gizle",
+  "chat.marker.showRunMessages": "{name} mesajlarını göster",
   "chat.marker.marketplaceSuggestion": "Bir Marketplace uygulaması önerildi",
   "chat.marker.messageGroup": { one: "{count} mesaj:", other: "{count} mesaj:" },
   "chat.marker.showMessages": {

@@ -5,6 +5,8 @@
   "routine.summary.hourly": "Her saat, {minute}. dakikada",
   "routine.picker.on": "Gün:",
   "routine.picker.at": "saat",
+  "routine.history.scriptRun": "Betik · {time}",
+  "routine.history.webhookRun": "Webhook · {time}",
   "routine.history.openRun": "{run} çalıştırmasını sohbette aç",
   "routine.history.ignored": "Yok sayıldı",
   "routine.history.ignored.eventType": "Yok sayıldı: başka olay türü",
