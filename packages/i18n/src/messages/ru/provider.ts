@@ -2,6 +2,7 @@
   "provider.gemini.hostSignIn":
     "Чтобы подключить Gemini, откройте OpenBot на хосте и нажмите «Подключить» в разделе «Настройки» > «Провайдеры». Для входа в Google на этом хосте нужен браузер. Удалённый вход не поддерживается.",
   "provider.action.apiKey": "Ключ API",
+  "provider.action.pasteAddress": "Вставить адрес",
   "provider.aria.cancelSignIn": "Отменить вход в {name}",
   "provider.aria.apiKey": "Ключ API {name}",
   "provider.connecting.browserHint": "Завершите вход, если откроется страница в браузере.",
@@ -11,6 +12,10 @@
   "provider.codeLogin.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
   "provider.codeLogin.relayStarting": "Запуск входа в {name} на {host}…",
   "provider.codeLogin.pageOpening": "Открываем страницу входа {name} на {host}…",
+  "provider.useApp.title": "Подключите {name} в приложении OpenBot",
+  "provider.useApp.description":
+    "Вход в {name} возвращается на компьютер, который его начал, а вкладка браузера не может его принять. Подключите {name} в приложении OpenBot. Приложение завершит вход само.",
+  "provider.useApp.download": "Скачать приложение",
   "provider.museKey.title": "Ключ API Meta для Muse",
   "provider.museKey.description": "Сохраните ключ API Meta на хосте или войдите через CLI Muse.",
   "provider.museKey.label": "Ключ API Meta",

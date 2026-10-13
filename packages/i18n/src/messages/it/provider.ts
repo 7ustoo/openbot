@@ -1,4 +1,5 @@
   "provider.action.apiKey": "Chiave API",
+  "provider.action.pasteAddress": "Incolla l’indirizzo",
   "provider.aria.cancelSignIn": "Annulla l'accesso a {name}",
   "provider.aria.apiKey": "Chiave API di {name}",
   "provider.connecting.browserHint": "Completa l'accesso se si apre una pagina del browser.",
@@ -7,6 +8,10 @@
   "provider.codeLogin.pageDescription": "Questa pagina è aperta nel browser su {host}. Accedi da qui.",
   "provider.codeLogin.relayStarting": "Avvio dell'accesso a {name} su {host}…",
   "provider.codeLogin.pageOpening": "Apertura della pagina di accesso di {name} su {host}…",
+  "provider.useApp.title": "Collega {name} nell’app OpenBot",
+  "provider.useApp.description":
+    "L’accesso a {name} torna al computer che lo ha avviato, e una scheda del browser non può riceverlo. Collega {name} nell’app OpenBot. L’app completa l’accesso da sola.",
+  "provider.useApp.download": "Scarica l’app",
   "provider.geminiKey.title": "Chiave API di Gemini",
   "provider.geminiKey.description":
     "Salva una chiave API di Gemini sull'host, oppure seleziona Connetti per accedere con Google.",

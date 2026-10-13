@@ -5,6 +5,7 @@
   "provider.lastError": "Son hata: {detail}",
   "provider.action.copyDiagnostics": "Tanılama bilgilerini kopyala",
   "provider.action.apiKey": "API anahtarı",
+  "provider.action.pasteAddress": "Adresi yapıştır",
   "provider.aria.download": "{name} sağlayıcısını indir",
   "provider.aria.cancel": "{name} için işlemi iptal et",
   "provider.aria.connect": "{name} sağlayıcısına bağlan",
@@ -28,6 +29,10 @@
   "provider.codeLogin.relayStarting": "{name} oturum açma işlemi {host} üzerinde başlatılıyor…",
   "provider.codeLogin.pageOpening": "{name} oturum açma sayfası {host} üzerinde açılıyor…",
   "provider.codeLogin.linkStep": "{name} hesabına giriş yapın. OpenBot kendiliğinden devam eder.",
+  "provider.useApp.title": "{name} bağlantısını OpenBot uygulamasında yapın",
+  "provider.useApp.description":
+    "{name} girişi onu başlatan bilgisayara döner ve bir tarayıcı sekmesi bunu alamaz. {name} bağlantısını OpenBot uygulamasında yapın. Uygulama girişi kendiliğinden tamamlar.",
+  "provider.useApp.download": "Uygulamayı indir",
   "provider.picker.downloading": "{percent} indiriliyor",
   "provider.museKey.title": "Muse için Meta API anahtarı",
   "provider.museKey.description":

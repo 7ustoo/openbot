@@ -2,6 +2,7 @@
   "provider.lastError": "Último erro: {detail}",
   "provider.action.copyDiagnostics": "Copiar diagnóstico",
   "provider.action.apiKey": "Chave de API",
+  "provider.action.pasteAddress": "Colar o endereço",
   "provider.aria.cancelSignIn": "Cancelar a entrada no {name}",
   "provider.aria.apiKey": "Chave de API do {name}",
   "provider.connecting.browserHint": "Conclua a entrada se uma página do navegador abrir.",
@@ -12,6 +13,10 @@
   "provider.codeLogin.relayStarting": "Iniciando a autenticação do {name} em {host}…",
   "provider.codeLogin.pageOpening": "Abrindo a página de entrada de {name} em {host}…",
   "provider.codeLogin.linkStep": "Entre em {name}. O OpenBot continua sozinho.",
+  "provider.useApp.title": "Conecte {name} no app OpenBot",
+  "provider.useApp.description":
+    "O login em {name} volta para o computador que o iniciou, e uma aba do navegador não consegue recebê-lo. Conecte {name} no app OpenBot. O app conclui o login sozinho.",
+  "provider.useApp.download": "Baixar o app",
   "provider.geminiKey.title": "Chave de API do Gemini",
   "provider.geminiKey.description":
     "Salve uma chave de API do Gemini neste computador. Uma chave salva é usada no lugar da sua conta Google. Para entrar com o Google, remova a chave e selecione Conectar na linha do Gemini.",
