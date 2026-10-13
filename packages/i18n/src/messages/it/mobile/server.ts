@@ -1,3 +1,6 @@
+  "mobile.server.drawer.makeDefault": "Imposta come predefinito",
+  "mobile.server.drawer.removeDefault": "Rimuovi come predefinito",
+  "mobile.server.drawer.orderHint": "OpenBot si apre sul primo server. L'ordine è salvato su questo dispositivo.",
   "mobile.server.hosted.restartFailed": "Impossibile riavviare il server. Riprova.",
   "mobile.server.hosted.intro.title": "I tuoi agenti, sempre attivi",
   "mobile.server.hosted.intro.description":

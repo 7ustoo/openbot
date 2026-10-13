@@ -1,5 +1,8 @@
   "mobile.server.drawer.routines": "Rutinler",
   "mobile.server.drawer.usage": "Kullanım",
+  "mobile.server.drawer.makeDefault": "Varsayılan yap",
+  "mobile.server.drawer.removeDefault": "Varsayılanı kaldır",
+  "mobile.server.drawer.orderHint": "OpenBot ilk sunucuda açılır. Sıra bu cihazda kaydedilir.",
   "mobile.server.drawer.add": "Sunucu ekle",
   "mobile.server.join.paste": "Yapıştır",
   "mobile.server.join.scanShort": "QR kodunu tara",

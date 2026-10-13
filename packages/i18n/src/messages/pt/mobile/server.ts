@@ -1,5 +1,8 @@
   "mobile.server.drawer.routines": "Rotinas",
   "mobile.server.drawer.usage": "Uso",
+  "mobile.server.drawer.makeDefault": "Definir como padrão",
+  "mobile.server.drawer.removeDefault": "Remover como padrão",
+  "mobile.server.drawer.orderHint": "O OpenBot abre no primeiro servidor. A ordem é salva neste dispositivo.",
   "mobile.server.join.paste": "Colar",
   "mobile.server.join.scanShort": "Escanear QR code",
   "mobile.server.hosted.loading": "Carregando planos…",
