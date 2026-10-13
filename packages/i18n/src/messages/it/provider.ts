@@ -1,3 +1,8 @@
+  "provider.action.apiKey": "Chiave API",
+  "provider.aria.cancelSignIn": "Annulla l'accesso a {name}",
+  "provider.aria.apiKey": "Chiave API di {name}",
+  "provider.connecting.browserHint": "Completa l'accesso se si apre una pagina del browser.",
+  "provider.connecting.cancelFailed": "OpenBot non è riuscito ad annullare l'accesso a {name}. Riprova.",
   "provider.codeLogin.pageTitle": "Accedi a {name}",
   "provider.codeLogin.pageDescription": "Questa pagina è aperta nel browser su {host}. Accedi da qui.",
   "provider.codeLogin.relayStarting": "Avvio dell'accesso a {name} su {host}…",
