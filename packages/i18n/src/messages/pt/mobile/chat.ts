@@ -33,7 +33,6 @@
   "mobile.chat.outbox.editFailed": "Não foi possível abrir a mensagem para editá-la.",
   "mobile.chat.outbox.saveFailed":
     "Não foi possível salvar as mensagens em espera neste telefone. Mantenha o app aberto até que sejam enviadas.",
-  "mobile.chat.approval.from": "{name} pede aprovação",
   "mobile.chat.approval.files": "Arquivos",
   "mobile.chat.approval.network": "Acesso à rede",
   "mobile.chat.approval.read": "Ler {path}",

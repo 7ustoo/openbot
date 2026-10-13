@@ -17,7 +17,6 @@
   "mobile.chat.outbox.saveFailed":
     "Не удалось сохранить ожидающие сообщения на этом телефоне. Не закрывайте приложение, пока они не будут отправлены.",
   "mobile.chat.activity.waitingForApproval": "Ждём вашего подтверждения",
-  "mobile.chat.approval.from": "{name} просит подтверждения",
   "mobile.chat.approval.title.fileChange": "Изменить файлы",
   "mobile.chat.approval.files": "Файлы",
   "mobile.chat.approval.network": "Доступ к сети",

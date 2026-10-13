@@ -43,7 +43,6 @@
     "Bekleyen mesajlar bu telefona kaydedilemedi. Gönderilene kadar uygulamayı açık tutun.",
   "mobile.chat.activity.waitingForApproval": "Onayınız bekleniyor",
   "mobile.chat.approval.label": "Ajan onayı",
-  "mobile.chat.approval.from": "{name} onay istiyor",
   "mobile.chat.approval.title.permissions": "İzinleri ver",
   "mobile.chat.approval.files": "Dosyalar",
   "mobile.chat.approval.network": "Ağ erişimi",
