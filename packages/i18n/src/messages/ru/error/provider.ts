@@ -3,6 +3,7 @@
   "error.provider.requestFailed": "OpenBot не удалось загрузить {url}. {reason}",
   "error.provider.keyInvalidCharacters": "Ключ провайдера содержит пробел или символ, который не может быть в ключе.",
   "error.provider.hostSignInEnded": "Вход в {provider} не завершён. Повторите попытку.",
+  "error.provider.signInExpired": "Срок входа в {provider} истёк. Войдите снова, чтобы продолжить.",
   "error.provider.antigravityRateLimited":
     "Gemini отклонил запрос: достигнут лимит частоты запросов или квота тарифа. Подождите несколько минут или выберите другую модель и повторите попытку.\n{detail}",
   "error.provider.antigravityModelUnavailable":
