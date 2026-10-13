@@ -28,6 +28,28 @@
   "settings.mobileConnect.androidApp.step.install": "В Google Play нажмите «Установить».",
   "settings.mobileConnect.signIn.title": "Войдите на телефоне",
     "Откройте OpenBot на телефоне и отсканируйте одноразовый код. Код действует две минуты и срабатывает только один раз.",
+  "settings.mobileConnect.code.copy": "Копировать одноразовую ссылку",
+  "settings.mobileConnect.code.cancel": "Отменить код",
+  "settings.mobileConnect.link.description":
+    "Входите на телефоне в любое время по одной и той же ссылке. Она работает, пока вы её не отзовёте или не выйдете из аккаунта на этом компьютере. Любой, у кого есть ссылка, может войти в ваш аккаунт, поэтому не передавайте её другим.",
+  "settings.mobileConnect.link.create": "Создать ссылку",
+  "settings.mobileConnect.link.revoke": "Отозвать",
+  "settings.mobileConnect.link.show": "Показать ссылку",
+  "settings.mobileConnect.link.hide": "Скрыть ссылку",
+  "settings.mobileConnect.link.copy": "Копировать постоянную ссылку",
+  "settings.mobileConnect.link.qrLabel": "QR-код постоянного Mobile Connect",
+  "settings.mobileConnect.link.created": "Создана {date}",
+  "settings.mobileConnect.link.replaceConfirm.title": "Заменить постоянную ссылку?",
+  "settings.mobileConnect.link.revokeConfirm.title": "Отозвать постоянную ссылку?",
+  "settings.mobileConnect.link.revokeConfirm.description":
+    "Ссылка перестанет работать, а телефоны, вошедшие по постоянной ссылке, будут отключены.",
+  "settings.mobileConnect.link.confirm.description":
+    "Текущая ссылка перестанет работать. Уже подключённые телефоны останутся подключёнными.",
+  "settings.mobileConnect.link.error.load": "Не удалось загрузить постоянную ссылку.",
+  "settings.mobileConnect.link.error.create": "Не удалось создать постоянную ссылку.",
+  "settings.mobileConnect.link.error.revoke": "Не удалось отозвать постоянную ссылку.",
+  "settings.mobileConnect.devices.column.via": "Способ",
+  "settings.mobileConnect.error.cancel": "Не удалось отменить код.",
   // The Voice tab: dictation models and the dictation language.
   "settings.voice.models.title": "Модель диктовки",
   "settings.voice.model.parakeet.description": "Быстрая. Сама определяет язык речи, 25 европейских языков.",
