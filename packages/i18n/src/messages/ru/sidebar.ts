@@ -1,3 +1,4 @@
+  "sidebar.new.menu": "Новый агент или раздел",
   "sidebar.view.routines": "Задачи",
   "sidebar.mobileApp.title": "OpenBot для телефона",
   "sidebar.mobileApp.body": "Приложение теперь доступно для iPhone и Android.",

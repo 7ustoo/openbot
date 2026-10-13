@@ -1,5 +1,4 @@
-  "error.agent.historyUnavailable":
-    "История недоступна для этого запроса. Прочитайте недавнюю историю ещё раз или используйте channel_history для работы с каналом.",
+  "error.agent.historyUnavailable": "История недоступна для этого запроса. Прочитайте недавнюю историю ещё раз.",
   "error.agent.toolRequestInvalid":
     "Некорректные аргументы поиска инструментов. Используйте объявленную схему и исходное полное имя инструмента.",
   "error.agent.noStartingModelInSettings":

@@ -1,3 +1,4 @@
+  "sidebar.new.menu": "Yeni ajan veya bölüm",
   "sidebar.view.label": "Kenar çubuğu görünümü",
   "sidebar.view.agents": "Ajanlar",
   "sidebar.view.routines": "Rutinler",

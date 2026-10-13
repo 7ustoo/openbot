@@ -1,5 +1,5 @@
   "error.agent.historyUnavailable":
-    "O histórico está indisponível para esta solicitação. Leia o histórico recente novamente ou use channel_history para trabalho em canais.",
+    "O histórico está indisponível para esta solicitação. Leia o histórico recente novamente.",
   "error.agent.toolRequestInvalid":
     "Argumentos de descoberta de ferramentas inválidos. Use o esquema declarado e um nome de ferramenta qualificado original.",
   "error.agent.modelProviderNotConnected":
