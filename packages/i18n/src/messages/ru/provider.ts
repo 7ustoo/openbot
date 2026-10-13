@@ -1,6 +1,11 @@
   "provider.status.ready": "Среда выполнения установлена",
   "provider.gemini.hostSignIn":
     "Чтобы подключить Gemini, откройте OpenBot на хосте и нажмите «Подключить» в разделе «Настройки» > «Провайдеры». Для входа в Google на этом хосте нужен браузер. Удалённый вход не поддерживается.",
+  "provider.action.apiKey": "Ключ API",
+  "provider.aria.cancelSignIn": "Отменить вход в {name}",
+  "provider.aria.apiKey": "Ключ API {name}",
+  "provider.connecting.browserHint": "Завершите вход, если откроется страница в браузере.",
+  "provider.connecting.cancelFailed": "OpenBot не удалось отменить вход в {name}. Попробуйте ещё раз.",
   "provider.aria.codeFallback": "Войти в {name} по коду",
   "provider.codeLogin.pageTitle": "Вход в {name}",
   "provider.codeLogin.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
@@ -11,5 +16,5 @@
   "provider.museKey.label": "Ключ API Meta",
   "provider.geminiKey.title": "Ключ API Gemini",
   "provider.geminiKey.description":
-    "Сохраните ключ API Gemini на хосте или нажмите «Подключить», чтобы войти через Google.",
+    "Сохраните ключ API Gemini на этом компьютере. Сохранённый ключ используется вместо аккаунта Google. Чтобы войти через Google, удалите ключ и нажмите «Подключить» в строке Gemini.",
   "provider.geminiKey.label": "Ключ API Gemini",

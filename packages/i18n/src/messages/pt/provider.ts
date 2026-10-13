@@ -1,6 +1,11 @@
   "provider.status.ready": "Ambiente de execução instalado",
   "provider.lastError": "Último erro: {detail}",
   "provider.action.copyDiagnostics": "Copiar diagnóstico",
+  "provider.action.apiKey": "Chave de API",
+  "provider.aria.cancelSignIn": "Cancelar a entrada no {name}",
+  "provider.aria.apiKey": "Chave de API do {name}",
+  "provider.connecting.browserHint": "Conclua a entrada se uma página do navegador abrir.",
+  "provider.connecting.cancelFailed": "O OpenBot não conseguiu cancelar a entrada em {name}. Tente novamente.",
   "provider.codeLogin.linkTitle": "Entre em {name} em outro dispositivo",
   "provider.codeLogin.pageTitle": "Entrar em {name}",
   "provider.codeLogin.pageDescription": "Esta página está aberta no navegador de {host}. Entre aqui.",
@@ -9,5 +14,5 @@
   "provider.codeLogin.linkStep": "Entre em {name}. O OpenBot continua sozinho.",
   "provider.geminiKey.title": "Chave de API do Gemini",
   "provider.geminiKey.description":
-    "Salve uma chave de API do Gemini no host ou selecione Conectar para entrar com o Google.",
+    "Salve uma chave de API do Gemini neste computador. Uma chave salva é usada no lugar da sua conta Google. Para entrar com o Google, remova a chave e selecione Conectar na linha do Gemini.",
   "provider.geminiKey.label": "Chave de API do Gemini",
