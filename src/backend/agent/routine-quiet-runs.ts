@@ -2,6 +2,7 @@
   type RoutineRun,
 import { bridgedToolName, getString, type ThreadItem } from "../protocol";
  * The whole answer of a quiet routine run that has nothing to report. The user asks for it in
+const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
 /**
  * The OpenBot tool that a quiet routine run calls when it has nothing to report. A model often
  * writes a short sentence instead of the exact marker; a tool call does not depend on the wording or
