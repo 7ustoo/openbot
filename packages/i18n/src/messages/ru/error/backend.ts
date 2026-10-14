@@ -6,6 +6,7 @@
   "error.backend.memorySelectionUserControlled": "Этот выбор памяти задаёт пользователь. Сохраните выбор пользователя.",
   "error.backend.memorySearchQuery": "Введите одно или несколько слов для поиска, не более 256 символов.",
   "error.backend.memoryOperationFailed": "Операция с памятью не удалась. Повторите попытку.",
+  "error.backend.turnNotStarted": "Провайдер не начал этот ход.",
   "error.backend.routineResultConnectionOff":
     "Это подключение к мессенджеру выключено или удалено. Выберите другое место.",
   "error.backend.routineResultNoDelivery": "У этого запуска нет ответа для повторной отправки.",
