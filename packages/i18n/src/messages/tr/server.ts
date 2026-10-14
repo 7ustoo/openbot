@@ -117,3 +117,43 @@
   "server.update.path.unavailable":
     "Bu bir geliştirme derlemesidir. Güncellemeleri kontrol etmek için yüklü bir OpenBot sürümü kullanın.",
     "{name} kullanıcısı sunucu üyelerinin güncelleme yapmasını kapattı. OpenBot uygulamasını güncellemesini veya ayarı açmasını isteyin.",
+  // Güncelleme iletişim kutusu: indirme, yeniden başlatma ve sunucunun tekrar çevrim içi olması.
+  "server.update.dialog.offerTitle": "{name} sunucusunu OpenBot {version} sürümüne güncelle",
+  "server.update.dialog.offerDescription":
+    "{name}, OpenBot {current} kullanıyor. Önce güncellemeyi indirir, ardından yeniden başlar.",
+  "server.update.dialog.offerReadyDescription":
+    "{name}, OpenBot {current} kullanıyor. Güncelleme indirildi. {name}, güncellemeyi yüklemek için yeniden başlar.",
+  "server.update.dialog.progressTitle": "{name} güncelleniyor",
+  "server.update.dialog.progressDescription": "{time} · Bu pencereyi gizleyebilirsiniz.",
+  "server.update.dialog.doneTitle": "{name}, OpenBot {version} sürümünde",
+  "server.update.dialog.doneDescription": "Güncelleme {time} sürdü.",
+  "server.update.dialog.failedTitle": "{name} güncellenmedi",
+  "server.update.dialog.restartFailed":
+    "{name} tekrar çevrim içi olmadı. Ana makineyi kontrol edin, ardından tekrar deneyin.",
+  "server.update.dialog.notInstalled": "{name}, OpenBot {current} ile yeniden başladı. Güncellemeyi tekrar deneyin.",
+  "server.update.dialog.steps": "Güncelleme adımları",
+  "server.update.dialog.downloadStep": "OpenBot {version} sürümünü indir",
+  "server.update.dialog.downloadPending": "İndirme sırasında ajanlar çalışmaya devam eder.",
+  "server.update.dialog.downloadPreparing": "İndirme hazırlanıyor…",
+  "server.update.dialog.downloadRunning": "{progress} · Ajanlar çalışmaya devam ediyor.",
+  "server.update.dialog.downloadDone": "İndirildi.",
+  "server.update.dialog.restartStep": "{name} sunucusunu yeniden başlat",
+  "server.update.dialog.restartPending": "Üyelerin bağlantısı yaklaşık bir dakika kesilir.",
+  "server.update.dialog.restartWaiting": "Bitmesi beklenen işler: {reasons}.",
+  "server.update.dialog.restartSoon": "Yeniden başlatma birazdan başlıyor.",
+  "server.update.dialog.onlinePending": "Üyeler otomatik olarak tekrar bağlanır.",
+  "server.update.dialog.onlineDone": "{time} sonra OpenBot {version} sürümünde.",
+  "server.update.dialog.waitIdle": "Ajanlar boşta olana kadar bekle",
+  "server.update.dialog.waitIdleDescription":
+    "Yeniden başlatma, ajan turlarının ve rutin çalıştırmalarının bitmesini bekler.",
+  "server.update.dialog.updateNow": "Şimdi güncelle",
+  "server.update.dialog.restartWhenIdle": "Boşta olduğunda yeniden başlat",
+  "server.update.dialog.starting": "Başlatılıyor…",
+  "server.update.dialog.downloading": "İndiriliyor…",
+  "server.update.dialog.downloadingProgress": "İndiriliyor… {progress}",
+  "server.update.dialog.waiting": "Bekleniyor…",
+  "server.update.dialog.later": "Daha sonra",
+  "server.update.dialog.hide": "Gizle",
+  // Kullanıcının gizlediği bir güncelleme iletişim kutusunun bildirimi.
+  "server.update.dialog.hiddenTitle": "{name} için güncelleme",
+  "server.update.dialog.show": "Göster",
