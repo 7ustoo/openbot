@@ -1,6 +1,10 @@
   "error.provider.requestFailed": "O OpenBot não conseguiu baixar {url}. {reason}",
   "error.provider.keyInvalidCharacters":
     "A chave do provedor contém um espaço ou um caractere que uma chave não pode conter.",
+  "error.provider.startStopped":
+    "{provider} não iniciou várias vezes seguidas, então o OpenBot parou de tentar. Atualize os provedores para tentar de novo.",
+  "error.provider.tempDiskSpace":
+    "{provider} precisa de pelo menos 1 GB de espaço livre em disco para iniciar. Libere espaço e depois atualize os provedores.",
   "error.provider.hostSignInEnded": "A entrada em {provider} não foi concluída. Tente novamente.",
   "error.provider.signInExpired": "Seu login no {provider} expirou. Entre novamente para continuar.",
   "error.provider.opencodeCredentialsRejected":
