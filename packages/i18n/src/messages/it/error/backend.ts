@@ -1,5 +1,8 @@
   "error.backend.channelsRetired":
     "I canali non sono più supportati. Metti gli agenti in una sezione della barra laterale per farli lavorare insieme.",
+  "error.backend.routineResultConnectionOff":
+    "Questa connessione di messaggistica è disattivata o rimossa. Scegli un altro luogo.",
+  "error.backend.routineResultNoDelivery": "Questa esecuzione non ha una risposta da inviare di nuovo.",
   "error.backend.agentWaitLimit":
     "Questo agente ha già {count} attese aperte. Chiudi un'attesa con openbot.close_wait prima di aprirne un'altra.",
   "error.backend.agentWaitGone": "Questa attesa non è aperta. L'agente l'ha chiusa, oppure qualcuno l'ha annullata.",

@@ -6,6 +6,9 @@
   "error.backend.memorySelectionUserControlled": "Этот выбор памяти задаёт пользователь. Сохраните выбор пользователя.",
   "error.backend.memorySearchQuery": "Введите одно или несколько слов для поиска, не более 256 символов.",
   "error.backend.memoryOperationFailed": "Операция с памятью не удалась. Повторите попытку.",
+  "error.backend.routineResultConnectionOff":
+    "Это подключение к мессенджеру выключено или удалено. Выберите другое место.",
+  "error.backend.routineResultNoDelivery": "У этого запуска нет ответа для повторной отправки.",
   "error.backend.agentMemoryLimitReached":
     "У вас {saved} из {limit} записей памяти. Чтобы освободить место, обновите одну запись по её memoryId объединённым текстом двух связанных записей и забудьте другую или забудьте запись, которая больше не верна. Затем повторите попытку.",
   "error.backend.agentMemoryLimitExceeded":
