@@ -1,3 +1,12 @@
+  "mobile.chat.message.react": "Reagisci con {emoji}",
+  "mobile.chat.message.moreEmoji": "Altre emoji",
+  "mobile.chat.message.agentReaction": "{name} ha reagito con {emoji}",
+  "mobile.chat.message.reactionFailed": "Impossibile aggiornare la reazione",
+  "mobile.chat.selection.explain": "Spiega",
+  "mobile.chat.selection.improve": "Migliora",
+  "mobile.chat.selection.shorten": "Accorcia",
+  "mobile.chat.selection.tone": "Tono",
+  "mobile.chat.selection.grammar": "Grammatica",
   "mobile.chat.outbox.sendsWhenOnline": "Verrà inviato quando il server sarà online",
   "mobile.chat.outbox.failed": "Non inviato",
   "mobile.chat.outbox.failedHold": "Non inviato. Tieni premuto il messaggio per riprovare.",
@@ -7,3 +16,4 @@
   "mobile.chat.outbox.saveFailed":
     "Impossibile salvare su questo telefono i messaggi in attesa. Tieni l'app aperta finché non vengono inviati.",
   "mobile.chat.activity.waitingForBrowser": "In attesa del tuo intervento nel browser",
+  "mobile.chat.queue.itemHint": "Mostra le opzioni per questo messaggio.",

@@ -1,4 +1,15 @@
   "mobile.chat.contextReset": "Начат новый чат",
+  "mobile.chat.message.selectText": "Выделить текст",
+  "mobile.chat.message.react": "Отреагировать: {emoji}",
+  "mobile.chat.message.moreEmoji": "Ещё эмодзи",
+  "mobile.chat.message.agentReaction": "{name} отреагировал: {emoji}",
+  "mobile.chat.message.reactionFailed": "Не удалось обновить реакцию",
+  "mobile.chat.selection.describe": "Опишите правки",
+  "mobile.chat.selection.explain": "Объяснить",
+  "mobile.chat.selection.improve": "Улучшить",
+  "mobile.chat.selection.shorten": "Сократить",
+  "mobile.chat.selection.tone": "Тон",
+  "mobile.chat.selection.grammar": "Грамматика",
   "mobile.chat.exchange.agentCount": {
   },
   "mobile.chat.exchange.group": {
@@ -36,4 +47,6 @@
   "mobile.chat.approval.sendFailed": "Не удалось отправить решение. Повторите попытку.",
   "mobile.chat.approval.inactiveTitle": "Запрос закрыт",
   "mobile.chat.activity.waitingForBrowser": "Ждём вашего действия в браузере",
+  "mobile.chat.queue.steering": "Направляется",
+  "mobile.chat.queue.itemHint": "Показывает действия для этого сообщения.",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",
