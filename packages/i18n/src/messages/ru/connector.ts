@@ -90,4 +90,10 @@
     "Люди из {chat} больше не смогут обращаться к вашим агентам через бота OpenBot.",
   "connector.telegram.removeEffectKept": "Диалоги и Оркестратор Telegram останутся в OpenBot.",
   "connector.telegram.close": "Закрыть",
+  "connector.onePassword.descriptionHost":
+    "Предоставьте OpenBot на {host} доступ к отдельному сейфу 1Password через сервисный аккаунт, чтобы агенты на {host} могли входить на сайты в его браузере.",
+  "connector.onePassword.howItWorksHost":
+    "{host} подключается по токену сервисного аккаунта. На 1Password.com создайте сервисный аккаунт, который может читать только сейф, открытый для OpenBot, и вставьте сюда его токен. {host} проверяет токен и хранит его; этот компьютер его не хранит. Агенты никогда не видят пароль.",
+  "connector.onePassword.disconnectSummaryHost":
+    "{host} забывает токен. Сейф и сервисный аккаунт остаются в 1Password; удалите их там, если они больше не нужны.",
   "connector.bitwarden.actionFailed": "OpenBot не удалось изменить подключение к Bitwarden.",

@@ -14,4 +14,10 @@
     "OpenBot smette di rispondere in {workspace} e rimuove da {host} la connessione a Discord.",
   "connector.telegram.helpRelayUnavailableHost":
     "OpenBot su {host} non può ricevere i messaggi di Telegram. Su {host}, accedi, dai un nome al server nelle impostazioni del server e tieni OpenBot aperto.",
+  "connector.onePassword.descriptionHost":
+    "Condividi una cassaforte 1Password dedicata con OpenBot su {host} tramite un account di servizio, così gli agenti su {host} possono accedere ai siti nel suo browser.",
+  "connector.onePassword.howItWorksHost":
+    "{host} si connette con un token di account di servizio. Su 1Password.com, crea un account di servizio che può leggere solo la cassaforte che condividi con OpenBot, poi incolla qui il suo token. {host} verifica il token e lo conserva; questo computer no. Gli agenti non vedono mai una password.",
+  "connector.onePassword.disconnectSummaryHost":
+    "{host} dimentica il token. La cassaforte e l’account di servizio restano in 1Password; rimuovili lì se non ti servono più.",
   "connector.bitwarden.actionFailed": "OpenBot non è riuscito a cambiare la connessione a Bitwarden.",
