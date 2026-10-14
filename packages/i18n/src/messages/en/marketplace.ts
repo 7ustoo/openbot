@@ -114,6 +114,14 @@ export const messages = defineMessages("marketplace", {
   "marketplace.app.remove.confirmTitle": "Remove {name}?",
   "marketplace.app.remove.keep": "Keep",
 
+  "marketplace.plugin.vercel.tagline": "Deployments, build logs and projects",
+  "marketplace.plugin.vercel.description":
+    "Vercel lets agents list projects and recent deployments, read build and runtime logs, and find why a build failed. Each user signs in to their own Vercel account through the browser and chooses the teams that agents can use. In those teams, agents get the same rights as the user's account. They can also change environment variables, domains, DNS records and deployments, and buy domains.",
+  "marketplace.plugin.vercel.app":
+    "Projects, deployments, build logs, and runtime logs, over Vercel's MCP server with browser sign-in.",
+  "marketplace.plugin.vercel.prompt.failedBuild": "Why did the last production deployment fail?",
+  "marketplace.plugin.vercel.prompt.recentDeployments": "List the deployments from today and their status.",
+  "marketplace.plugin.vercel.prompt.runtimeErrors": "Which routes had runtime errors in the last hour?",
   // Skills. {label} is the install button text: an agent name, "All agents" or "2 agents".
   "marketplace.skill.installMenu.install": "Install",
   "marketplace.skill.installMenu.installNamed": "Install {name}",
