@@ -1,5 +1,7 @@
   "mobile.server.drawer.makeDefault": "Сделать основным",
   "mobile.server.drawer.removeDefault": "Убрать основной",
+  "mobile.server.drawer.leaveFailed": "Не удалось покинуть {name}",
+  "mobile.server.drawer.actionFailed": "OpenBot не смог выполнить это действие. Попробуйте ещё раз.",
   "mobile.server.drawer.orderHint": "OpenBot открывается на первом сервере. Порядок сохраняется на этом устройстве.",
   "mobile.server.hosted.restartFailed": "Не удалось перезапустить сервер. Повторите попытку.",
   "mobile.server.hosted.intro.title": "Ваши агенты всегда на связи",
