@@ -129,7 +129,7 @@ function AgentMessageGroupMarker(props: {
   expanded?: boolean | undefined;
   onToggle?: (() => void) | undefined;
 }) {
-  const { t, format } = useText();
+  const { t, sourceText } = useText();
   const [listExpanded, setListExpanded] = createSignal(false);
   const expanded = () => (props.onToggle ? props.expanded === true : listExpanded());
   // Same exit rule as the routine history: the list stays mounted until its closing animation ends.
@@ -155,6 +155,7 @@ function AgentMessageGroupMarker(props: {
           })}
         </MarkerContent>
               <ol id={createdListId} class="chat-action-history chat-action-group-list" aria-label={props.listLabel}>
+          {(entry) => <span>{markerAccessibleLabel(entry().marker, props.agents, t, sourceText)}</span>}
   const agentIds = () => [
     ...new Set(
       props.group.messages.flatMap(({ marker }) =>
@@ -255,8 +256,8 @@ function AgentMessageGroupMarker(props: {
 function SingleChatActionMarker(
   props: Omit<ChatActionMarkerProps, "marker"> & { marker: SingleChatActionMarkerModel },
 ) {
-  const { t, format } = useText();
-  const label = () => markerLabel(props.marker, t);
+  const { t, format, sourceText } = useText();
+  const label = () => markerLabel(props.marker, t, sourceText);
   const [historyExpanded, setHistoryExpanded] = createSignal(false);
   /* The list leaves with an animation of its own, so it stays mounted until that
      animation ends. Without motion there is nothing to wait for. */
@@ -284,7 +285,7 @@ function SingleChatActionMarker(
       class={`chat-action-marker chat-action-marker-${props.marker.kind}`}
       role={props.announce ? "status" : "group"}
       aria-live={props.announce ? "polite" : "off"}
-      aria-label={markerAccessibleLabel(props.marker, props.agents, t)}
+      aria-label={markerAccessibleLabel(props.marker, props.agents, t, sourceText)}
     >
       <div class="chat-action-marker-summary">
         <MarkerContent class="chat-action-marker-content">
@@ -661,8 +662,13 @@ const SKILL_ACTION_LABELS = {
   installed: "chat.marker.skill.installed",
 } as const satisfies Record<Extract<ChatActionMarkerModel, { kind: "skill-lifecycle" }>["action"], AppTextKey>;
 
-function markerLabel(marker: SingleChatActionMarkerModel, t: AppTranslate): string {
+function markerLabel(
+  marker: SingleChatActionMarkerModel,
+  t: AppTranslate,
+  sourceText: (text: string) => string,
+): string {
   if (marker.kind === "unavailable") return marker.label;
+  if (marker.kind === "model-switch") return sourceText(marker.text);
   if (marker.kind === "context-reset") return t("chat.marker.contextReset");
   if (marker.kind === "marketplace-suggestion") return t("chat.marker.marketplaceSuggestion");
   if (marker.kind === "skill-lifecycle") return t(SKILL_ACTION_LABELS[marker.action]);
@@ -724,9 +730,19 @@ function agentTargetsStyle(agents: Array<AgentProfile | undefined>): string | un
   return mixedColor ? `--chat-action-agent-color: ${mixedColor}` : undefined;
 }
 
-function markerAccessibleLabel(marker: SingleChatActionMarkerModel, agents: AgentProfile[], t: AppTranslate): string {
-  const label = markerLabel(marker, t);
-  if (marker.kind === "unavailable" || marker.kind === "context-reset" || marker.kind === "marketplace-suggestion")
+function markerAccessibleLabel(
+  marker: SingleChatActionMarkerModel,
+  agents: AgentProfile[],
+  t: AppTranslate,
+  sourceText: (text: string) => string,
+): string {
+  const label = markerLabel(marker, t, sourceText);
+  if (
+    marker.kind === "unavailable" ||
+    marker.kind === "context-reset" ||
+    marker.kind === "marketplace-suggestion" ||
+    marker.kind === "model-switch"
+  )
     return label;
   if (marker.kind === "skill-lifecycle") return t("chat.marker.accessible.named", { label, name: marker.skillName });
   const unavailable = t("chat.marker.unavailableAgent");

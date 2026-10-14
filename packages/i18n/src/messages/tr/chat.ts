@@ -11,6 +11,14 @@
   "chat.waits.cancel": "Beklemeyi iptal et",
   "chat.marker.hideRunMessages": "{name} mesajlarını gizle",
   "chat.marker.showRunMessages": "{name} mesajlarını göster",
+  "chat.usageLimit.onHold": "Mesaj beklemede",
+  "chat.usageLimit.bodyReset":
+    "Mesajınız başlamadı. Şimdi başka bir modele gönderin veya {reset} zamanına kadar bekleyin.",
+  "chat.usageLimit.body": "Mesajınız başlamadı. Şimdi başka bir modele gönderin veya sınır bitene kadar bekleyin.",
+  "chat.usageLimit.sendTo": "Şuraya gönder",
+  "chat.usageLimit.remember": "Bir dahaki sefere sormadan değiştir",
+  "chat.usageLimit.wait": "Sıfırlanmayı bekle",
+  "chat.usageLimit.send": "{model} modeline gönder",
   "chat.marker.marketplaceSuggestion": "Bir Marketplace uygulaması önerildi",
   "chat.marker.messageGroup": { one: "{count} mesaj:", other: "{count} mesaj:" },
   "chat.marker.showMessages": {

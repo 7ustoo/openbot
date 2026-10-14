@@ -21,6 +21,16 @@
   "chat.waits.cancel": "Отменить ожидание",
   "chat.marker.hideRunMessages": "Скрыть сообщения: {name}",
   "chat.marker.showRunMessages": "Показать сообщения: {name}",
+  "chat.usageLimit.onHold": "Сообщение отложено",
+  "chat.usageLimit.bodyReset":
+    "Ваше сообщение ещё не запущено. Отправьте его другой модели сейчас или подождите до {reset}.",
+  "chat.usageLimit.body":
+    "Ваше сообщение ещё не запущено. Отправьте его другой модели сейчас или подождите, пока лимит сбросится.",
+  "chat.usageLimit.sendTo": "Отправить в",
+  "chat.usageLimit.remember": "В следующий раз переключать без вопросов",
+  "chat.usageLimit.wait": "Дождаться сброса",
+  "chat.usageLimit.send": "Отправить в {model}",
+  "chat.usageLimit.failed": "Не удалось изменить модель. Повторите попытку.",
   "chat.reference.kind.agent": "Агент",
   "chat.reference.kind.mcp": "Сервер MCP",
   "chat.reference.kind.plugin": "Плагин",
