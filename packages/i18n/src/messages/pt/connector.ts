@@ -8,6 +8,7 @@
   "connector.github.disconnectConfirmDescriptionHost": "Desconectar remove o acesso de @{login} de {host}.",
   "connector.github.disconnectEffectKeptHost": "Os chats, arquivos e a memória dos agentes continuam em {host}.",
   "connector.hub.onHost": "Em {host}",
+  "connector.hub.localOnly": "Somente seu computador",
   "connector.slack.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove o token do Slack de {host}.",
   "connector.discord.title": "Discord",
@@ -178,3 +179,4 @@
   "connector.onePassword.actionFailed": "O OpenBot não conseguiu alterar a conexão com o 1Password.",
   "connector.onePassword.statusConnected": "Conectado",
   "connector.onePassword.statusConnecting": "Conectando",
+  "connector.bitwarden.actionFailed": "O OpenBot não conseguiu alterar a conexão com o Bitwarden.",

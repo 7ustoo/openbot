@@ -17,3 +17,5 @@
   "chat.waits.cancel": "Annulla l'attesa",
   "chat.marker.hideRunMessages": "Nascondi i messaggi di {name}",
   "chat.marker.showRunMessages": "Mostra i messaggi di {name}",
+  "chat.suggestion.localOnly": "Connetti {name} in OpenBot sul tuo computer.",
+  "chat.suggestion.unavailable": "Questo server non può connettere {name}.",

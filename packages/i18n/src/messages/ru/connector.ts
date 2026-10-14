@@ -10,6 +10,7 @@
   "connector.github.disconnectConfirmDescriptionHost": "При отключении вход @{login} будет удалён с сервера {host}.",
   "connector.github.disconnectEffectKeptHost": "Чаты, файлы и память агентов останутся на сервере {host}.",
   "connector.hub.onHost": "На {host}",
+  "connector.hub.localOnly": "Только ваш компьютер",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит свой токен Slack с {host}.",
   "connector.discord.disconnectDescriptionHost":
@@ -89,3 +90,4 @@
     "Люди из {chat} больше не смогут обращаться к вашим агентам через бота OpenBot.",
   "connector.telegram.removeEffectKept": "Диалоги и Оркестратор Telegram останутся в OpenBot.",
   "connector.telegram.close": "Закрыть",
+  "connector.bitwarden.actionFailed": "OpenBot не удалось изменить подключение к Bitwarden.",

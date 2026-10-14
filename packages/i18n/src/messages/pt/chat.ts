@@ -57,6 +57,8 @@
   "chat.send.unconfirmed": "Não confirmada. Verifique o chat antes de enviar de novo.",
   "chat.send.edit": "Editar",
   "chat.send.dismiss": "Dispensar",
+  "chat.suggestion.localOnly": "Conecte {name} no OpenBot do seu próprio computador.",
+  "chat.suggestion.unavailable": "Este servidor não pode conectar {name}.",
   "chat.compaction.running": "Compactando o contexto",
   "chat.compaction.completed": "Contexto compactado",
   "chat.compaction.failed": "Não foi possível compactar o contexto",

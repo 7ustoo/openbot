@@ -9,6 +9,7 @@
     "Bağlantıyı kesmek @{login} oturumunu {host} sunucusundan kaldırır.",
   "connector.github.disconnectEffectKeptHost": "Sohbetler, dosyalar ve ajan hafızası {host} sunucusunda kalır.",
   "connector.hub.onHost": "{host} üzerinde",
+  "connector.hub.localOnly": "Yalnızca kendi bilgisayarınız",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot {workspace} içinde yanıt vermeyi durdurur ve Slack token'ını {host} üzerinden kaldırır.",
 
@@ -215,4 +216,4 @@
   "connector.bitwarden.disconnect": "Bitwarden Bağlantısını Kes",
   "connector.bitwarden.connected": "Bağlandı",
   "connector.bitwarden.disconnected": "Bağlı değil",
-  "connector.bitwarden.failed": "Bitwarden'a bağlanılamadı.",
+  "connector.bitwarden.actionFailed": "OpenBot Bitwarden bağlantısını değiştiremedi.",

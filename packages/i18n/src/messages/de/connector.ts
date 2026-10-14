@@ -81,6 +81,7 @@ export const messages = {
   "connector.hub.onHost": "Auf {host}",
   "connector.hub.notSetUp": "Nicht eingerichtet",
   "connector.hub.available": "Verfügbar",
+  "connector.hub.localOnly": "Nur dein Computer",
   "connector.hub.open": "{name} öffnen",
   "connector.hub.setUp": "Einrichten",
   "connector.hub.usedBy": "Verwendet von {names}",
@@ -356,5 +357,5 @@ export const messages = {
   "connector.bitwarden.disconnect": "Bitwarden trennen",
   "connector.bitwarden.connected": "Verbunden",
   "connector.bitwarden.disconnected": "Nicht verbunden",
-  "connector.bitwarden.failed": "Die Verbindung mit Bitwarden konnte nicht hergestellt werden.",
+  "connector.bitwarden.actionFailed": "OpenBot konnte die Bitwarden-Verbindung nicht ändern.",
 } as const satisfies PartialTranslation<typeof source>;
