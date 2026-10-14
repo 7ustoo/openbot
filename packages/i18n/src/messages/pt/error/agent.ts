@@ -13,3 +13,5 @@
   "error.agent.noStartingModelInSettings":
     "{provider} não tem nenhum modelo disponível, e nenhum outro provedor conectado tem um. Entre em um provedor ou altere o provedor padrão em Configurações do servidor → Provedores.",
   "error.agent.backupModelsLocalOnly": "Os modelos de reserva só podem ser definidos no computador que roda o agente.",
+  "error.agent.lowMemoryServer":
+    "Este servidor está com pouca memória. Sua mensagem aguarda na fila e começa quando houver memória livre.",
