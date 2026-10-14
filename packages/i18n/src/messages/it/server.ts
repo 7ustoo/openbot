@@ -15,6 +15,12 @@
   "server.status.stepLoadDetail": "Agenti e chat vengono caricati dal server.",
   "server.status.elapsed": "Tempo trascorso: {time}",
   "server.rail.restart": "Riavvia il server",
+  "server.settings.agents": "Agenti",
+  "server.settings.timezone": "Fuso orario",
+  "server.settings.timezoneDescription":
+    "Le nuove routine usano questo fuso orario quando il messaggio non indica quello del mittente.",
+  "server.settings.timezoneAutomatic": "Automatico ({zone})",
+  "server.settings.timezoneLoadFailed": "Impossibile caricare il fuso orario del server.",
   "server.settings.restartConfirmTitle": "Riavviare {name}?",
   "server.settings.restartConfirmDescription":
     "Il server si arresta e si avvia di nuovo. Ci vuole circa un minuto. I turni degli agenti in corso si interrompono e i membri perdono la connessione finché il server non torna disponibile. File e chat restano.",

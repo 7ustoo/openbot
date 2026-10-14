@@ -4,6 +4,7 @@
   "error.team.routineCanvasTooLarge":
     "La tela di questa routine è troppo grande per essere inviata a questo dispositivo. Accorcia le istruzioni della routine sul computer che esegue il server.",
   "error.team.pushNotificationsUnsupported": "Questo host non può inviare notifiche a un telefono.",
+  "error.team.hostTimezoneUnsupported": "Questa connessione non supporta il fuso orario del server.",
   "error.team.signInRelayUnsupported": "Questo server non può inoltrare gli accessi. Aggiorna OpenBot sull'host.",
   "error.team.connectorsUnsupported":
     "Questo server non può gestire le proprie connessioni da qui. Aggiorna OpenBot sull'host.",

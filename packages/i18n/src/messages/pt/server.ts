@@ -24,6 +24,12 @@
     "Atualize o OpenBot em {name} para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
   "server.compatibility.versionMismatchUpdateClientDescription":
     "Atualize este app OpenBot para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
+  "server.settings.agents": "Agentes",
+  "server.settings.timezone": "Fuso horário",
+  "server.settings.timezoneDescription":
+    "As novas rotinas usam este fuso horário quando a mensagem não informa o fuso horário do remetente.",
+  "server.settings.timezoneAutomatic": "Automático ({zone})",
+  "server.settings.timezoneLoadFailed": "Não foi possível carregar o fuso horário do servidor.",
   "server.settings.removeDescription":
     "Remova este servidor do serviço de contas para todos os membros. Use quando o computador dele não estiver mais disponível.",
   "server.settings.removeConfirmTitle": "Remover {name}?",

@@ -68,6 +68,12 @@
   "server.routineFeed.turnOff": "Kapat",
   "server.settings.publish": "Bu sunucuyu yayımla",
   "server.settings.published": "Sunucu yayımlandı",
+  "server.settings.agents": "Ajanlar",
+  "server.settings.timezone": "Saat dilimi",
+  "server.settings.timezoneDescription":
+    "Mesaj gönderenin saat dilimini belirtmediğinde yeni rutinler bu saat dilimini kullanır.",
+  "server.settings.timezoneAutomatic": "Otomatik ({zone})",
+  "server.settings.timezoneLoadFailed": "Sunucunun saat dilimi yüklenemedi.",
   "server.settings.removeDescription":
     "Bu sunucuyu tüm üyeler için hesap hizmetinden kaldırın. Bilgisayarı artık kullanılamadığında bunu kullanın.",
   "server.settings.removeConfirmTitle": "{name} kaldırılsın mı?",

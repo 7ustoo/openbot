@@ -5,6 +5,7 @@
   "error.team.routineCanvasTooLarge":
     "Este quadro de rotinas é grande demais para ser enviado a este dispositivo. Encurte as instruções das rotinas no computador que executa o servidor.",
   "error.team.pushNotificationsUnsupported": "Este host não pode enviar notificações para um telefone.",
+  "error.team.hostTimezoneUnsupported": "Esta conexão não oferece suporte ao fuso horário do servidor.",
   "error.team.signInRelayUnsupported": "Este servidor não pode retransmitir autenticações. Atualize o OpenBot no host.",
   "error.team.connectorsUnsupported":
     "As conexões deste servidor não podem ser gerenciadas daqui. Atualize o OpenBot no host.",

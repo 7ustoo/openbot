@@ -454,6 +454,7 @@ function registerIpcHandlers({
   notificationPreference,
   busyMessageMode,
   agentMemoryLimit,
+  serverTimezone,
   agentInitialization,
   sidebarLayout,
   host,
@@ -583,7 +584,7 @@ function registerIpcHandlers({
       agentTemplates,
       remoteServers,
     }),
-    ...hostAdminIpcHandlers({ host, remoteServers }),
+    ...hostAdminIpcHandlers({ host, remoteServers, serverTimezone }),
     ...providerAdminIpcHandlers({
       service,
       credentials: providerCredentials,

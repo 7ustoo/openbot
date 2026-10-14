@@ -42,6 +42,12 @@
   "server.rail.remove": "Удалить сервер",
   "server.rail.restart": "Перезапустить сервер",
   "server.rail.delete": "Удалить сервер",
+  "server.settings.agents": "Агенты",
+  "server.settings.timezone": "Часовой пояс",
+  "server.settings.timezoneDescription":
+    "Новые рутины используют этот часовой пояс, если в сообщении нет часового пояса отправителя.",
+  "server.settings.timezoneAutomatic": "Автоматически ({zone})",
+  "server.settings.timezoneLoadFailed": "Не удалось загрузить часовой пояс сервера.",
   "server.settings.removeTitle": "Удалить сервер",
   "server.settings.removeDescription":
     "Удалить этот сервер из сервиса аккаунтов для всех участников. Используйте, когда его компьютер больше недоступен.",
