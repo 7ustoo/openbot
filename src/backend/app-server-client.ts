@@ -61,10 +61,14 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   #nextId = 1;
   #stopping = false;
 
-  constructor(executable: string, requestTimeoutMs = 30_000) {
+  /** Added to the inherited environment, such as the `CODEX_HOME` of an account after the first. */
+  readonly #extraEnv: Readonly<Record<string, string>> | undefined;
+
+  constructor(executable: string, requestTimeoutMs = 30_000, extraEnv?: Readonly<Record<string, string>>) {
     super();
     this.#executable = executable;
     this.#requestTimeoutMs = requestTimeoutMs;
+    this.#extraEnv = extraEnv;
   }
 
   get running(): boolean {
@@ -78,7 +82,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
     this.#decoder = new JsonLineDecoder();
     const child = spawn(this.#executable, ["app-server", "--listen", "stdio://"], {
       stdio: ["pipe", "pipe", "pipe"],
-      env: process.env,
+      env: this.#extraEnv ? { ...process.env, ...this.#extraEnv } : process.env,
       shell: process.platform === "win32",
       windowsHide: true,
     });

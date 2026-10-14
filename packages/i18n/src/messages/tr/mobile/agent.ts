@@ -95,6 +95,9 @@
   "mobile.agent.groups.rules": "Kurallar",
   "mobile.agent.permissions.title": "İzinler",
   "mobile.agent.advanced.title": "Gelişmiş",
+  "mobile.agent.runtime.account": "Hesap",
+  "mobile.agent.runtime.accountNumbered": "Hesap {number}",
+  "mobile.agent.runtime.accountUnsupported": "Bu ana makine uzak bir cihazdan ajan hesabını değiştiremez.",
   "mobile.agent.access.autoApproveLocked":
   "mobile.agent.host.computerUse": "Computer Use",
   "mobile.agent.host.computerUseFooter": "Bu ajanın ana makinedeki uygulamaları kontrol etmesine izin verin.",

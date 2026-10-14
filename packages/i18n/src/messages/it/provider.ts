@@ -16,3 +16,13 @@
   "provider.geminiKey.description":
     "Salva una chiave API di Gemini sull'host, oppure seleziona Connetti per accedere con Google.",
   "provider.geminiKey.label": "Chiave API di Gemini",
+  "provider.account.add": "Aggiungi account",
+  "provider.account.addLabel": "Aggiungi un altro account {name}",
+  "provider.account.count": { one: "{count} account", other: "{count} account" },
+  "provider.account.numbered": "Account {number}",
+  "provider.account.listLabel": "Account {name}",
+  "provider.account.usedBy": "Usato da {agents}",
+  "provider.account.renameLabel": "Nome di {name}",
+  "provider.account.signInAgain": "Accedi di nuovo",
+  "provider.account.remove": "Rimuovi account",
+  "provider.account.actionFailed": "Impossibile modificare l'account {name}.",

@@ -11,3 +11,13 @@
   "error.provider.httpsSignInLinkOnly": "Solo i link di accesso HTTPS possono aprirsi nel browser.",
   "error.provider.geminiKeyRefused":
     "Gemini ha rifiutato la chiave API salvata. Sostituisci o rimuovi la chiave nelle Impostazioni, poi connettiti di nuovo.",
+  "error.provider.accountsUnsupported": "{provider} può avere un solo account.",
+  "error.provider.accountNeedsConnection": "Connetti {provider} prima di aggiungere un altro account.",
+  "error.provider.accountLimit": "{provider} può avere al massimo {limit} account.",
+  "error.provider.accountNotFound": "Questo account {provider} non è su questo computer. Aggiorna e riprova.",
+  "error.provider.accountAlreadyAdded": "Questo account {provider} è già connesso.",
+  "error.provider.accountDefault": "Il primo account {provider} non può essere rimosso.",
+  "error.provider.accountInUse": "Un agente che usa questo account è al lavoro. Riprova quando l'agente si ferma.",
+  "error.provider.accountsReadOnly":
+    "Gli account salvati dei provider non sono leggibili. Aggiorna OpenBot prima di modificarli.",
+  "error.provider.accountSignedOut": "Questo account {provider} è disconnesso. Accedi di nuovo.",

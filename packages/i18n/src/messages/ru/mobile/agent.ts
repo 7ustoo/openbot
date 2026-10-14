@@ -12,6 +12,9 @@
   "mobile.agent.groups.rules": "Правила",
   "mobile.agent.permissions.title": "Разрешения",
   "mobile.agent.advanced.title": "Дополнительно",
+  "mobile.agent.runtime.account": "Аккаунт",
+  "mobile.agent.runtime.accountNumbered": "Аккаунт {number}",
+  "mobile.agent.runtime.accountUnsupported": "Этот хост не позволяет менять аккаунт агента с удалённого устройства.",
   "mobile.agent.host.computerUse": "Computer Use",
   "mobile.agent.host.computerUseFooter": "Разрешить этому агенту управлять приложениями на компьютере-хосте.",
   "mobile.agent.host.automationFooter":

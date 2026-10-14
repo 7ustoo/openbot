@@ -28,6 +28,10 @@
   "mobile.agent.groups.rules": "Regras",
   "mobile.agent.permissions.title": "Permissões",
   "mobile.agent.advanced.title": "Avançado",
+  "mobile.agent.runtime.account": "Conta",
+  "mobile.agent.runtime.accountNumbered": "Conta {number}",
+  "mobile.agent.runtime.accountUnsupported":
+    "Este computador anfitrião não pode alterar a conta do agente a partir de um dispositivo remoto.",
   "mobile.agent.host.computerUse": "Computer Use",
   "mobile.agent.host.computerUseFooter": "Permitir que este agente controle aplicativos no computador anfitrião.",
   "mobile.agent.host.automation": "Scripts locais",
