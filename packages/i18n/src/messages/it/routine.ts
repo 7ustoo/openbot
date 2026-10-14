@@ -15,6 +15,7 @@
   "routine.delivery.resend": "Invia di nuovo",
   "routine.delivery.resending": "Invio…",
   "routine.delivery.resendFailed": "Impossibile inviare di nuovo la risposta.",
+  "routine.settings.completed": "Completata · {schedule}",
   "routine.settings.resultDestination": "Invia le risposte a",
   "routine.settings.resultDestination.none": "Solo questa chat",
   "routine.settings.resultDestination.place": "{connection} · {place}",

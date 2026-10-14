@@ -35,6 +35,7 @@
   "routine.delivery.resend": "Yeniden gönder",
   "routine.delivery.resending": "Gönderiliyor…",
   "routine.delivery.resendFailed": "Yanıt yeniden gönderilemedi.",
+  "routine.settings.completed": "Tamamlandı · {schedule}",
   "routine.settings.triggerWebhook": "Webhook",
   "routine.settings.webhookSummary": "{eventType} geldiğinde",
   "routine.settings.webhookSummaryAny": "Bir webhook geldiğinde",

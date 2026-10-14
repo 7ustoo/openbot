@@ -29,6 +29,7 @@
   "routine.delivery.resend": "Отправить снова",
   "routine.delivery.resending": "Отправка…",
   "routine.delivery.resendFailed": "Не удалось снова отправить ответ.",
+  "routine.settings.completed": "Завершена · {schedule}",
   "routine.settings.instructionNoUpdateHint":
     "Чтобы агент молчал, когда сообщать нечего, попросите его отвечать [[no-update]].",
   "routine.settings.missedPolicy": "Если OpenBot был закрыт в запланированное время",
