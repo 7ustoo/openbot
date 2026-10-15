@@ -14,6 +14,8 @@
   "server.status.stepLoad": "Carica il workspace",
   "server.status.stepLoadDetail": "Agenti e chat vengono caricati dal server.",
   "server.status.elapsed": "Tempo trascorso: {time}",
+  "server.add.custom.title": "Ti serve più potenza o una soluzione su misura?",
+    "Ottieni un’infrastruttura dedicata, spazio di archiviazione aggiuntivo o funzionalità su misura per il tuo modo di lavorare.",
   "server.rail.restart": "Riavvia il server",
   "server.settings.agents": "Agenti",
   "server.settings.timezone": "Fuso orario",

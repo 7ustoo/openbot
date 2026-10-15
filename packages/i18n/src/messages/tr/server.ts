@@ -41,6 +41,8 @@
   "server.add.description":
     "OpenBot Sunucuları, bilgisayarınız kapalıyken bile ajanlarınızı ve rutinlerinizi çalışır durumda tutar. Altyapı ve bakımla biz ilgileniriz; sunucunuz teknik bir kurulum gerektirmeden kullanıma hazır olur.",
   "server.add.choosePlan": "{plan} planını seçin",
+  "server.add.custom.title": "Daha fazla güce veya özel bir çözüme mi ihtiyacınız var?",
+    "Özel altyapı, ek depolama alanı veya iş akışınıza göre uyarlanmış özellikler edinin.",
   "server.rail.moved": "Sunucu {position}/{total} konumuna taşındı.",
   "server.rail.restart": "Sunucuyu yeniden başlat",
   "server.rail.delete": "Sunucuyu sil",
