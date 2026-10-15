@@ -361,10 +361,12 @@ const TEARDOWN_ORDER = {
   analytics: 112,
   // After all account consumers have stopped.
   centralAuth: 115,
-  // Last, so the turns that end while the services stop are still written.
+  // After the service, so the turns that end while the services stop are still written.
   trace: 120,
   // After the service, so the lines its providers write while they stop are kept.
   providerLog: 121,
+  // Last: every step above can still write.
+  database: 130,
 } as const;
 
 export interface ApplicationServiceContext {
@@ -818,6 +820,8 @@ export async function createApplicationServices({
   });
   const store = new AgentStore(app.getPath("userData"), homedir());
   await runCauseEffect(store.initialize());
+  // Closing copies the write-ahead log into the database file and removes it.
+  teardown.push(TEARDOWN_ORDER.database, "the database", () => store.database.close());
   const managedSkills = new ManagedSkillService(
     app.isPackaged
       ? join(process.resourcesPath, "managed-skills", "openbot-site-hosting", "SKILL.md")

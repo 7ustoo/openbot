@@ -1,3 +1,4 @@
+  "error.backend.databaseIntegrity": "Il database di OpenBot non ha superato il controllo di integrità.",
   "error.backend.channelsRetired":
     "I canali non sono più supportati. Metti gli agenti in una sezione della barra laterale per farli lavorare insieme.",
   "error.backend.turnNotStarted": "Il provider non ha avviato questo turno.",

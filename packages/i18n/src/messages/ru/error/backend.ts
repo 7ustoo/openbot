@@ -1,3 +1,4 @@
+  "error.backend.databaseIntegrity": "База данных OpenBot не прошла проверку целостности.",
   "error.backend.channelsRetired":
     "Каналы больше не поддерживаются. Поместите агентов в один раздел боковой панели, чтобы они работали вместе.",
   "error.backend.memoryEssentialBudget":
