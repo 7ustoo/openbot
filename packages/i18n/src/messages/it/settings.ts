@@ -1,6 +1,9 @@
   "settings.notificationPreview.title": "Mostra l'anteprima del messaggio",
   "settings.notificationPreview.description":
     "Mostra nelle notifiche l'inizio della risposta o della domanda dell'agente.",
+  "settings.notch.servers.title": "Server",
+  "settings.notch.servers.description": "Scegli i server di cui l'isola mostra gli elementi.",
+  "settings.notch.servers.later": "Mostra i server aggiunti in seguito",
   "settings.tab.voice.title": "Voce",
   "settings.tab.voice.description":
     "Dettatura nella casella del messaggio. I modelli locali funzionano su questo computer; ElevenLabs funziona nel cloud.",

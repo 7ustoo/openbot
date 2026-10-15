@@ -44,6 +44,9 @@
   "settings.soundTheme.bubbleHint": "Damla ve baloncuk",
   "settings.soundTheme.press": "Tuşlu",
   "settings.soundTheme.pressHint": "Klavye tuşları",
+  "settings.notch.servers.title": "Sunucular",
+  "settings.notch.servers.description": "Adanın öğelerini gösterdiği sunucuları seçin.",
+  "settings.notch.servers.later": "Daha sonra eklediğiniz sunucuları göster",
   "settings.analytics.webTitle": "Hata raporlarını paylaş",
   "settings.analytics.webDescription":
     "Hata ve uyarı kodlarını hesap kimliğinizle birlikte OpenBot’un analiz hizmetine gönderin. Bu ayar bu tarayıcı için geçerlidir.",
