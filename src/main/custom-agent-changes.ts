@@ -141,7 +141,9 @@ export function createCustomAgentChanges({
             cause: new Error(sourceText("error.provider.customAgentNotFound", { command: input.command })),
           });
         yield* runtimeSync(() => assertWindowsScriptArgs(executable, input.args));
-        return yield* check({ executable, args: input.args, env }).pipe(toProviderRuntimeFailure);
+        // The same `PATH` the agent starts with.
+        const path = yield* agentLaunchPath().pipe(toProviderRuntimeFailure);
+        return yield* check({ executable, args: input.args, env, path }).pipe(toProviderRuntimeFailure);
       })().pipe(Effect.uninterruptible),
   };
 }

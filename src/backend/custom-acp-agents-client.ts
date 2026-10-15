@@ -508,6 +508,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
           cause: new Error(sourceText("error.provider.customAgentNotFound", { command: config.command })),
         });
       yield* customStep(() => assertWindowsScriptArgs(executable, config.args));
+      const launchPath = yield* agentLaunchPath().pipe(toProviderClientOperationError);
       const prefix = folder === null ? agentId : `${agentId}:${folderTag(folder)}`;
       let child: AgentClient | null = null;
       const history =

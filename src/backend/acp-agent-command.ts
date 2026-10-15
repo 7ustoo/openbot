@@ -127,6 +127,8 @@ const searchPath = Effect.fn("AcpAgentCommand.searchPath")(function* () {
   return yield* exit;
 }, Effect.uninterruptible);
 
+  // A relative folder such as `.` would be read in the agent's working folder, which is a workspace.
+  const folders = (yield* searchPath()).filter((folder) => isAbsolute(folder));
 const whereExe = Effect.fn("AcpAgentCommand.whereExe")((command: string) =>
   providerCall(() => execFileAsync("where.exe", [command], { timeout: 5_000, maxBuffer: 64 * 1024 })).pipe(
     Effect.map(({ stdout }) => pickWindowsExecutable(stdout, process.env.PATHEXT)),
