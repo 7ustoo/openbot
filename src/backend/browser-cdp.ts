@@ -615,11 +615,16 @@ export class BrowserCdpEngine {
                   Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "invalid_target")),
                 ),
               );
+              // verify() requires the same value at dispatch, so this is the value that input replaces.
+              const preflightEmpty = JSON.parse(fingerprint)[1] === "";
                   const current = yield* this.#targetFingerprint(send, resolved.backendNodeId).pipe(
                     Effect.catch(() =>
                       Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "target_changed")),
                     ),
                   );
+                      if (field.text.length > 0) yield* send("Input.insertText", { text: field.text });
+                      // An empty field needs no input. A Backspace there still runs page key handlers.
+                      else if (!preflightEmpty) yield* dispatchShortcut(send, "Backspace");
   // An application that draws its own surface -- a spreadsheet grid on a canvas, a code editor, a
   // map -- has no element to focus and no value to set: it reads the keystrokes the page already
   // has focus for. So this path sends the key events a person produces rather than an insertion
