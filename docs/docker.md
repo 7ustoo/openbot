@@ -312,6 +312,11 @@ OpenBot does not update itself in a container. A new image replaces it. An insta
 [Updates from the app](#updates-from-the-app). Do not go back to an older tag: an older OpenBot cannot
 open a database that a newer one migrated, so it does not start.
 
+   instance of `docker/instances`, run `openbot-instance backup <name> --verify`, see
+   [Backups](#backups). For a container from `docker/compose.yaml` or `docker run`, stop the
+   instance of `docker/instances`, set `OPENBOT_TAG` in its env file and run
+   `openbot-instance upgrade <name>`. This command takes the lock of the instance, so no backup,
+   restore or update from the app runs at the same time. A manual replacement does not take the
 ## Memory
 
 The container uses the memory guards of a hosted server (see [Memory](hosted-servers.md#memory)).
