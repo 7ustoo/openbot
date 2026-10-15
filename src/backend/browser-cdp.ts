@@ -609,6 +609,17 @@ export class BrowserCdpEngine {
     );
   });
 
+              // A hidden or changed ref fails here before any input. Report a fixed reason code.
+              const resolved = yield* this.#resolveElementEffect(send, target, deadline).pipe(
+                Effect.catch(() =>
+                  Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "invalid_target")),
+                ),
+              );
+                  const current = yield* this.#targetFingerprint(send, resolved.backendNodeId).pipe(
+                    Effect.catch(() =>
+                      Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "target_changed")),
+                    ),
+                  );
   // An application that draws its own surface -- a spreadsheet grid on a canvas, a code editor, a
   // map -- has no element to focus and no value to set: it reads the keystrokes the page already
   // has focus for. So this path sends the key events a person produces rather than an insertion
