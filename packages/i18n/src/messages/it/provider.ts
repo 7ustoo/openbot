@@ -1,3 +1,5 @@
+  "provider.status.updateFailed": "Aggiornamento non riuscito",
+  "provider.status.setupFailed": "Configurazione non riuscita",
   "provider.action.apiKey": "Chiave API",
   "provider.action.pasteAddress": "Incolla l’indirizzo",
   "provider.aria.cancelSignIn": "Annulla l'accesso a {name}",

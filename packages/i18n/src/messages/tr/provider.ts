@@ -1,3 +1,5 @@
+  "provider.status.updateFailed": "Güncelleme başarısız",
+  "provider.status.setupFailed": "Kurulum başarısız",
   "provider.status.ready": "Çalışma zamanı yüklendi",
   "provider.status.off": "Kapalı",
   "provider.gemini.hostSignIn":

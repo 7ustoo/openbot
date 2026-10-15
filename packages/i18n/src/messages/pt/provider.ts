@@ -1,3 +1,5 @@
+  "provider.status.updateFailed": "Falha na atualização",
+  "provider.status.setupFailed": "Falha na configuração",
   "provider.status.ready": "Ambiente de execução instalado",
   "provider.lastError": "Último erro: {detail}",
   "provider.action.copyDiagnostics": "Copiar diagnóstico",

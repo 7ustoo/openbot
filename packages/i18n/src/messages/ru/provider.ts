@@ -1,3 +1,5 @@
+  "provider.status.updateFailed": "Ошибка обновления",
+  "provider.status.setupFailed": "Ошибка настройки",
   "provider.status.ready": "Среда выполнения установлена",
   "provider.gemini.hostSignIn":
     "Чтобы подключить Gemini, откройте OpenBot на хосте и нажмите «Подключить» в разделе «Настройки» > «Провайдеры». Для входа в Google на этом хосте нужен браузер. Удалённый вход не поддерживается.",
