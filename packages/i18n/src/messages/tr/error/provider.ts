@@ -5,6 +5,10 @@
   "error.provider.requestFailed": "OpenBot {url} adresini indiremedi. {reason}",
   "error.provider.keyInvalidCharacters":
     "Sağlayıcı anahtarı, bir anahtarda bulunamayacak bir boşluk veya karakter içeriyor.",
+  "error.provider.acpStartTimedOut":
+    "{provider} {seconds} sn içinde başlatmayı tamamlamadı. Bilgisayar meşgul olabilir.",
+  "error.provider.acpModelsTimedOut":
+    "{provider} {seconds} sn içinde modellerini listelemedi. Bilgisayar meşgul olabilir.",
   "error.provider.startStopped":
     "{provider} art arda birkaç kez başlamadı, bu yüzden OpenBot denemeyi bıraktı. Tekrar denemek için sağlayıcıları yenileyin.",
   "error.provider.tempDiskSpace":

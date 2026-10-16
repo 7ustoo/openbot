@@ -1,6 +1,10 @@
   "error.provider.requestFailed": "O OpenBot não conseguiu baixar {url}. {reason}",
   "error.provider.keyInvalidCharacters":
     "A chave do provedor contém um espaço ou um caractere que uma chave não pode conter.",
+  "error.provider.acpStartTimedOut":
+    "{provider} não terminou de iniciar em {seconds} s. O computador pode estar ocupado.",
+  "error.provider.acpModelsTimedOut":
+    "{provider} não listou seus modelos em {seconds} s. O computador pode estar ocupado.",
   "error.provider.startStopped":
     "{provider} não iniciou várias vezes seguidas, então o OpenBot parou de tentar. Atualize os provedores para tentar de novo.",
   "error.provider.tempDiskSpace":

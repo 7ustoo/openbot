@@ -1,5 +1,9 @@
   "error.provider.keyInvalidCharacters":
     "La chiave del provider contiene uno spazio o un carattere che una chiave non può contenere.",
+  "error.provider.acpStartTimedOut":
+    "{provider} non ha finito di avviarsi entro {seconds} s. Il computer potrebbe essere occupato.",
+  "error.provider.acpModelsTimedOut":
+    "{provider} non ha elencato i suoi modelli entro {seconds} s. Il computer potrebbe essere occupato.",
   "error.provider.startStopped":
     "{provider} non si è avviato più volte di seguito, quindi OpenBot ha smesso di provare. Aggiorna i provider per riprovare.",
   "error.provider.tempDiskSpace":
