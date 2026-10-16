@@ -1,3 +1,6 @@
+  "server.connection.startProgress": "{step} · {time}",
+  "server.connection.providerLimit":
+    "O provedor de nuvem está limitando novas inicializações agora. O OpenBot tentará de novo em breve.",
   "server.connection.updating": "Atualizando {name}",
   "server.connection.details": "Detalhes",
 

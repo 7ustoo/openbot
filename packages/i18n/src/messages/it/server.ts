@@ -1,3 +1,5 @@
+  "server.connection.startProgress": "{step} · {time}",
+  "server.connection.providerLimit": "Il provider cloud limita ora i nuovi avvii. OpenBot riproverà a breve.",
   "server.connection.details": "Dettagli",
 
   "server.status.steps": "Passaggi di connessione",
