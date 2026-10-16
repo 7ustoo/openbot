@@ -3,6 +3,8 @@
     "Questo server non supporta i flussi di routine. Aggiorna OpenBot sul computer che lo esegue.",
   "error.team.routineCanvasTooLarge":
     "La tela di questa routine è troppo grande per essere inviata a questo dispositivo. Accorcia le istruzioni della routine sul computer che esegue il server.",
+  "error.team.conversationPageTooLarge":
+    "Un messaggio di questa conversazione è troppo grande per essere inviato a questo dispositivo. Apri la conversazione sul computer che esegue il server.",
   "error.team.pushNotificationsUnsupported": "Questo host non può inviare notifiche a un telefono.",
   "error.team.hostTimezoneUnsupported": "Questa connessione non supporta il fuso orario del server.",
   "error.team.signInRelayUnsupported": "Questo server non può inoltrare gli accessi. Aggiorna OpenBot sull'host.",
