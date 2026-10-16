@@ -39,7 +39,7 @@ export function markdownListLineBreak(text: string, caret: number): MarkdownList
   }
   const nextMarker = bullet ?? `${Number(number) + 1}${delimiter}`;
   const insert = `\n${indent}${nextMarker}${spacing}${task ? "[ ] " : ""}`;
-  return { text: text.slice(0, caret) + insert + text.slice(caret), caret: caret + insert.length };
+    ...(renumbered.replacements.length > 0 ? { replacements: renumbered.replacements } : {}),
 }
 
 /*
