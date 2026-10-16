@@ -179,6 +179,11 @@ app.setName("OpenBot");
 app.enableSandbox();
 if (process.platform === "win32") app.setAppUserModelId("app.openbot.desktop");
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
+configureLinuxGpu({
+  userDataPath: app.getPath("userData"),
+  ownsInstance: hasSingleInstanceLock,
+  server: hostedServer !== null || serverMode !== null,
+});
 const appVariant = readAppVariant(process.env.OPENBOT_APP_VARIANT, app.isPackaged);
 if (!app.isPackaged) guardDevelopmentOutput([process.stdout, process.stderr], () => app.quit());
 const appIconPath = resolveAppIconPath({
