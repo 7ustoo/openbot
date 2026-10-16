@@ -26,6 +26,7 @@
   "routine.delivery.resending": "Enviando…",
   "routine.delivery.resendFailed": "Não foi possível enviar a resposta de novo.",
   "routine.calendar.title": "Agenda",
+  "routine.calendar.open": "Abrir agenda",
   "routine.calendar.previousMonth": "Mês anterior",
   "routine.calendar.nextMonth": "Próximo mês",
   "routine.calendar.viewMonth": "Mês",

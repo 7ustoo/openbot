@@ -30,6 +30,7 @@
   "routine.delivery.resending": "Отправка…",
   "routine.delivery.resendFailed": "Не удалось снова отправить ответ.",
   "routine.calendar.title": "Расписание",
+  "routine.calendar.open": "Открыть расписание",
   "routine.calendar.viewMonth": "Месяц",
   "routine.settings.completed": "Завершена · {schedule}",
   "routine.settings.instructionNoUpdateHint":

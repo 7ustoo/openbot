@@ -23,7 +23,6 @@
     "Os servidores do OpenBot mantêm seus agentes e rotinas em execução, mesmo com o computador desligado. Cuidamos da infraestrutura e da manutenção, para que seu servidor esteja pronto sem nenhuma configuração técnica.",
   "server.add.custom.title": "Precisa de mais desempenho ou de uma solução personalizada?",
     "Tenha infraestrutura dedicada, armazenamento adicional ou recursos adaptados ao seu fluxo de trabalho.",
-  "server.rail.schedule": "Agenda",
   "server.rail.restart": "Reiniciar servidor",
   "server.rail.delete": "Excluir servidor",
   "server.compatibility.versionMismatchUpdateHostDescription":

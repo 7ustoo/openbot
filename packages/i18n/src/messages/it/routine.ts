@@ -15,6 +15,7 @@
   "routine.delivery.resend": "Invia di nuovo",
   "routine.delivery.resending": "Invio…",
   "routine.delivery.resendFailed": "Impossibile inviare di nuovo la risposta.",
+  "routine.calendar.open": "Apri la pianificazione",
   "routine.calendar.viewMonth": "Mese",
   "routine.settings.completed": "Completata · {schedule}",
   "routine.settings.resultDestination": "Invia le risposte a",
