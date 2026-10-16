@@ -1,2 +1,7 @@
   "agent.deleteUndo.title": "{name} silindi",
   "agent.deleteUndo.action": "Geri al",
+  "agent.hideUndo.title": "{name} gizlendi",
+  "agent.hideUndo.action": "Geri al",
+  "agent.error.hideFailed": "Ajan gizlenemedi",
+  "agent.error.restoreFailed": "Ajan geri yüklenemedi",
+  "agent.error.hiddenFailed": "Değişiklik kaydedilmedi. Tekrar deneyin.",

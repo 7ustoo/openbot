@@ -1,3 +1,4 @@
+  "error.team.agentHideUnsupported": "Ajan gizleme bu bağlantı tarafından desteklenmiyor.",
   "error.team.workspaceDirectoryUnsupported": "Klasörleri gösterme bu bağlantı tarafından desteklenmiyor.",
   "error.team.conversationFileSearchUnsupported": "Dosya arama bu bağlantı tarafından desteklenmiyor.",
   "error.team.routineFlowsUnsupported":
@@ -8,6 +9,7 @@
     "Bu konuşmadaki bir mesaj bu cihaza gönderilemeyecek kadar büyük. Konuşmayı sunucuyu çalıştıran bilgisayarda açın.",
   "error.team.pushNotificationsUnsupported": "Bu ana makine bir telefona bildirim gönderemez.",
   "error.team.hostTimezoneUnsupported": "Bu bağlantı sunucunun saat dilimini desteklemiyor.",
+  "error.team.membersCannotHideAgents": "Üyeler ajanları gizleyemez veya geri yükleyemez.",
   "error.team.signInRelayUnsupported": "Bu sunucu oturum açmaları aktaramaz. Ana bilgisayardaki OpenBot'u güncelleyin.",
   "error.team.connectorsUnsupported":
     "Bu sunucunun bağlantıları buradan yönetilemez. Ana bilgisayardaki OpenBot'u güncelleyin.",

@@ -1,3 +1,4 @@
+  "error.team.agentHideUnsupported": "Esta conexão não oferece suporte à ocultação de agentes.",
   "error.team.workspaceDirectoryUnsupported": "Esta conexão não oferece suporte à exibição de pastas.",
   "error.team.conversationFileSearchUnsupported": "Esta conexão não oferece suporte à pesquisa de arquivos.",
   "error.team.routineFlowsUnsupported":
@@ -8,6 +9,7 @@
     "Uma mensagem desta conversa é grande demais para ser enviada a este dispositivo. Abra a conversa no computador que executa o servidor.",
   "error.team.pushNotificationsUnsupported": "Este host não pode enviar notificações para um telefone.",
   "error.team.hostTimezoneUnsupported": "Esta conexão não oferece suporte ao fuso horário do servidor.",
+  "error.team.membersCannotHideAgents": "Membros não podem ocultar nem restaurar agentes.",
   "error.team.signInRelayUnsupported": "Este servidor não pode retransmitir autenticações. Atualize o OpenBot no host.",
   "error.team.connectorsUnsupported":
     "As conexões deste servidor não podem ser gerenciadas daqui. Atualize o OpenBot no host.",

@@ -1,2 +1,7 @@
   "agent.deleteUndo.title": "{name} удалён",
   "agent.deleteUndo.action": "Отменить",
+  "agent.hideUndo.title": "{name} скрыт",
+  "agent.hideUndo.action": "Отменить",
+  "agent.error.hideFailed": "Не удалось скрыть агента",
+  "agent.error.restoreFailed": "Не удалось восстановить агента",
+  "agent.error.hiddenFailed": "Изменение не сохранено. Повторите попытку.",

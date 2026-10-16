@@ -5,6 +5,7 @@
   "error.backend.routineResultConnectionOff":
     "Questa connessione di messaggistica è disattivata o rimossa. Scegli un altro luogo.",
   "error.backend.routineResultNoDelivery": "Questa esecuzione non ha una risposta da inviare di nuovo.",
+  "error.backend.recipientHidden": "Questo agente è nascosto. Ripristinalo per inviare messaggi.",
   "error.backend.routineOncePassed":
     "L’ora di questa routine singola è già passata. Scegli una data o un’ora successiva.",
   "error.backend.agentWaitLimit":

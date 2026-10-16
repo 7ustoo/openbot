@@ -6,6 +6,7 @@
   "mobile.agent.session.unavailable":
     "Сохранённое значение {value} недоступно. Выберите другое значение или сбросьте его.",
   "mobile.agent.session.pending": "Изменения вступят в силу на следующем ходе.",
+  "mobile.agent.menu.hideFailed": "Не удалось скрыть агента",
   "mobile.agent.groups.brain": "Мозг",
   "mobile.agent.groups.knows": "Знает",
   "mobile.agent.groups.does": "Делает",
@@ -83,6 +84,9 @@
   },
   "mobile.agent.list.waiting.action.question": "Ответить",
   "mobile.agent.list.waiting.action.approval": "Проверить",
+  "mobile.agent.hidden.bodySynced":
+    "Скрытый чат сохраняет историю. Его агент не выполняет регулярные задачи и не получает новые сообщения. Чат скрыт на всех устройствах этого сервера.",
+  "mobile.agent.hidden.showFailed": "Не удалось показать агента",
   "mobile.agent.info.memory.inclusion.label": "Использование памяти",
   "mobile.agent.info.memory.inclusion.essential": "Всегда включать",
   "mobile.agent.info.memory.inclusion.searchable": "Искать при необходимости",

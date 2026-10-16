@@ -1,1 +1,8 @@
   "sidebar.new.menu": "Nuovo agente o sezione",
+  "sidebar.agentMenu.hide": "Nascondi agente",
+  "sidebar.agentMenu.restore": "Ripristina",
+  "sidebar.agentMenu.restoreTo": "Ripristina in {section}",
+  "sidebar.hidden.title": "Nascosti",
+  "sidebar.hidden.count": { one: "({count})", other: "({count})" },
+  "sidebar.hidden.label": { one: "Nascosti, {count} agente", other: "Nascosti, {count} agenti" },
+  "sidebar.hidden.since": "In pausa dal {date}",

@@ -1,3 +1,4 @@
+  "mobile.agent.menu.hideFailed": "Não foi possível ocultar o agente",
   "mobile.agent.usage.custom": "Datas",
   "mobile.agent.record.repeat.once": "Uma vez",
   "mobile.agent.record.repeat.hourly": "De hora em hora",
@@ -108,3 +109,6 @@
   },
   "mobile.agent.list.waiting.action.question": "Responder",
   "mobile.agent.list.waiting.action.approval": "Revisar",
+  "mobile.agent.hidden.bodySynced":
+    "Um chat oculto mantém o histórico. O agente dele não executa rotinas nem recebe novas mensagens. Todos os dispositivos deste servidor o ocultam.",
+  "mobile.agent.hidden.showFailed": "Não foi possível mostrar o agente",

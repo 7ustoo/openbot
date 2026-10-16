@@ -95,6 +95,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const { agentStatus, agentList, activeAgent, modelOptions, settingsRequest, updateAgent, setAgentAvatar } =
     useAgents();
     hostAccountLimits,
+    userHiddenAgentIds,
   const {
     contextStates,
     activeQueue,
@@ -382,6 +383,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         onManageProviders={manageProviders() ? openProviderSettings : undefined}
         agent={conversationAgent()}
         agents={agentList()}
+        mentionAgents={agentList().filter((agent) => !userHiddenAgentIds().has(agent.id))}
         availableRoutineIds={activeRoutineIds()}
         routines={activeRoutines()}
         modelOptions={modelOptions()}

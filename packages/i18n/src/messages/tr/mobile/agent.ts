@@ -6,6 +6,7 @@
   "mobile.agent.session.unavailable": "Kayıtlı {value} değeri kullanılamıyor. Başka bir değer seçin veya sıfırlayın.",
   "mobile.agent.session.pending": "Değişiklikler sonraki turda uygulanır.",
   "mobile.agent.pin.pinNamed": "{name} ajanını sabitle",
+  "mobile.agent.menu.hideFailed": "Ajan gizlenemedi",
   "mobile.agent.files.removeNamed": "{name} adlı dosyayı kaldır",
   "mobile.agent.files.deleteNamed": "{name} adlı dosyayı sil",
   "mobile.agent.usage.custom": "Özel",
@@ -184,7 +185,10 @@
   "mobile.agent.list.waiting.action.question": "Yanıtla",
   "mobile.agent.list.waiting.action.approval": "İncele",
   "mobile.agent.list.waiting.action.takeover": "Devral",
+  "mobile.agent.hidden.bodySynced":
+    "Gizli bir sohbet geçmişini korur. Ajanı rutin çalıştırmaz ve yeni mesaj almaz. Bu sunucudaki her cihaz onu gizler.",
   "mobile.agent.hidden.showNamed": "{name} sohbetini göster",
+  "mobile.agent.hidden.showFailed": "Ajan gösterilemedi",
   "mobile.agent.info.memory.inclusion.label": "Hafıza kullanımı",
   "mobile.agent.info.memory.inclusion.essential": "Her zaman dahil",
   "mobile.agent.info.memory.inclusion.searchable": "Gerektiğinde ara",

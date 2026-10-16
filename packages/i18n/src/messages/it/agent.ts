@@ -1,2 +1,7 @@
   "agent.deleteUndo.title": "{name} eliminato",
   "agent.deleteUndo.action": "Annulla",
+  "agent.hideUndo.title": "{name} è nascosto",
+  "agent.hideUndo.action": "Annulla",
+  "agent.error.hideFailed": "Impossibile nascondere l’agente",
+  "agent.error.restoreFailed": "Impossibile ripristinare l’agente",
+  "agent.error.hiddenFailed": "La modifica non è stata salvata. Riprova.",
