@@ -19,6 +19,10 @@ const THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/u;
 // Any indent, and a list marker before it, so a fence inside a list item counts too.
 const CODE_FENCE = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(`{3,}|~{3,})(.*)$/u;
 
+    if (!line.trim() || line.length - line.trimStart().length > indent.length) {
+      lineStart += line.length + 1;
+      continue;
+    }
 /** The edit for a line break typed at `caret` in `text`, or null when the line break is plain. */
 export function markdownListLineBreak(text: string, caret: number): MarkdownListEdit | null {
   const lineStart = text.lastIndexOf("\n", caret - 1) + 1;
