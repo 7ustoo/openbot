@@ -1,3 +1,5 @@
+  "connector.github.copyCode": "Копировать код",
+  "connector.github.cancelConnecting": "Отменить подключение к GitHub",
   // The same text for the connection of a joined server. {host} is the server name, such as Studio.
   "connector.github.descriptionHost":
     "Каждый агент на сервере {host} может работать с вашими репозиториями, задачами и пул-реквестами GitHub, а также с gh и git.",
@@ -11,9 +13,14 @@
   "connector.github.disconnectEffectKeptHost": "Чаты, файлы и память агентов останутся на сервере {host}.",
   "connector.hub.onHost": "На {host}",
   "connector.hub.localOnly": "Только ваш компьютер",
+    one: "{count} рабочее пространство требует внимания",
+    few: "{count} рабочих пространства требуют внимания",
+    many: "{count} рабочих пространств требуют внимания",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит свой токен Slack с {host}.",
   "connector.slack.removeEffectDeleted": "Оркестратор Slack и его диалоги будут удалены из OpenBot.",
+    one: "{count} сервер Discord требует внимания",
+    many: "{count} серверов Discord требуют внимания",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит подключение к Discord с {host}.",
   "connector.discord.removeEffectDeleted": "Оркестратор Discord и его диалоги будут удалены из OpenBot.",
@@ -35,9 +42,9 @@
     other: "{count} чата · пока никто не отвечает",
   },
   "connector.telegram.attentionTitle": {
-    one: "{count} чату нужно внимание",
-    few: "{count} чатам нужно внимание",
-    many: "{count} чатам нужно внимание",
+    one: "{count} чат требует внимания",
+    few: "{count} чата требуют внимания",
+    many: "{count} чатов требуют внимания",
     other: "{count} чата требуют внимания",
   },
   "connector.telegram.connect": "Подключить Telegram",
@@ -94,9 +101,9 @@
     "Это последний чат, поэтому Оркестратор Telegram и его диалоги будут удалены из OpenBot.",
   "connector.telegram.close": "Закрыть",
   "connector.onePassword.descriptionHost":
-    "Предоставьте OpenBot на {host} доступ к отдельному сейфу 1Password через сервисный аккаунт, чтобы агенты на {host} могли входить на сайты в его браузере.",
+    "Предоставьте OpenBot на {host} доступ к отдельному хранилищу 1Password через сервисный аккаунт, чтобы агенты на {host} могли входить на сайты в его браузере.",
   "connector.onePassword.howItWorksHost":
-    "{host} подключается по токену сервисного аккаунта. На 1Password.com создайте сервисный аккаунт, который может читать только сейф, открытый для OpenBot, и вставьте сюда его токен. {host} проверяет токен и хранит его; этот компьютер его не хранит. Агенты никогда не видят пароль.",
+    "{host} подключается по токену сервисного аккаунта. На 1Password.com создайте сервисный аккаунт, который может читать только хранилище, открытое для OpenBot, и вставьте сюда его токен. {host} проверяет токен и хранит его; этот компьютер его не хранит. Агенты никогда не видят пароль.",
   "connector.onePassword.disconnectSummaryHost":
-    "{host} забывает токен. Сейф и сервисный аккаунт остаются в 1Password; удалите их там, если они больше не нужны.",
+    "{host} забудет токен. Хранилище и сервисный аккаунт останутся в 1Password; если они больше не нужны, удалите их там.",
   "connector.bitwarden.actionFailed": "OpenBot не удалось изменить подключение к Bitwarden.",

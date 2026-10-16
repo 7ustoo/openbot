@@ -1,3 +1,6 @@
+    "O OpenBot não conseguiu registrar o Uso do computador na configuração do Codex. Verifique se seu config.toml do Codex é válido e gravável, depois reinicie o OpenBot. Você pode desativar o Uso do computador nas configurações do agente para continuar sem ele.",
+    "O endereço aponta para outro servidor ou outra porta. Digite a chave de API e os cabeçalhos novamente para evitar que os dados salvos sejam enviados a ele.",
+    "Não foi possível instalar o ambiente de execução porque outro programa está com os arquivos dele abertos. Feche esse programa e tente de novo.",
   "error.provider.requestFailed": "O OpenBot não conseguiu baixar {url}. {reason}",
   "error.provider.keyInvalidCharacters":
     "A chave do provedor contém um espaço ou um caractere que uma chave não pode conter.",
@@ -9,8 +12,13 @@
     "{provider} não iniciou várias vezes seguidas, então o OpenBot parou de tentar. Atualize os provedores para tentar de novo.",
   "error.provider.tempDiskSpace":
     "{provider} precisa de pelo menos 1 GB de espaço livre em disco para iniciar. Libere espaço e depois atualize os provedores.",
-  "error.provider.hostSignInEnded": "A entrada em {provider} não foi concluída. Tente novamente.",
-  "error.provider.signInExpired": "Seu login no {provider} expirou. Entre novamente para continuar.",
+  "error.provider.codeLoginNoLink": "O provedor não mostrou um link de login. Tente novamente.",
+  "error.provider.hostSignInEnded": "O login em {provider} não foi concluído. Tente novamente.",
+  "error.provider.codeLoginNotWaiting": "Nenhum login está aguardando um código. Inicie o login novamente.",
+  "error.provider.codeLoginBadCode": "Cole o código mostrado na página de login.",
+  "error.provider.codeLoginRefused": "O provedor não aceitou o código. Inicie o login novamente.",
+  "error.provider.cliSigningIn": "A CLI de {provider} está entrando na conta. Conclua ou cancele o login e atualize.",
+  "error.provider.signInExpired": "Seu login em {provider} expirou. Entre novamente para continuar.",
   "error.provider.opencodeCredentialsRejected":
     "O provedor do modelo recusou a chave de API. Corrija a chave do OpenCode em Configurações, ou a chave do provedor com `opencode auth login`. Depois, tente novamente ou escolha outro modelo.\n{detail}",
     "O provedor de modelos do OpenCode reportou uma requisição de upload inválida. Escolha outro modelo e continue. Verifique as rotinas salvas antes de recriá-las.\n{detail}",
@@ -18,8 +26,9 @@
     "O modelo do OpenCode encerrou o turno sem resposta. Tente novamente ou escolha outro modelo.",
   "error.provider.opencodeReasoningWithoutAnswer":
     "O modelo do OpenCode encerrou o turno depois do raciocínio, sem resposta. Tente novamente ou escolha outro modelo.",
+  "error.provider.codexLoginRequired": "O Codex exige login com uma assinatura do ChatGPT. Execute `codex login`.",
   "error.provider.antigravityRateLimited":
-    "O Gemini recusou a solicitação porque um limite de taxa ou a cota do plano foi atingido. Aguarde alguns minutos ou escolha outro modelo e tente novamente.\n{detail}",
+    "O Gemini recusou a solicitação porque um limite de requisições ou a cota do plano foi atingido. Aguarde alguns minutos ou escolha outro modelo e tente novamente.\n{detail}",
   "error.provider.antigravityModelUnavailable":
     "O Gemini não pode usar este modelo agora. Escolha outro modelo e tente novamente.\n{detail}",
   "error.provider.antigravityServiceFailure":
@@ -33,11 +42,16 @@
   "error.provider.clineNotStarted": "Não foi possível iniciar o Cline. Execute `cline --version` em um terminal.",
   "error.provider.clineVersionUnreadable": "Não foi possível ler a versão da CLI do Cline.",
   "error.provider.clineSignIn": "Entre com o Cline ou defina CLINE_API_KEY para usar o Cline.",
+  "error.provider.acpSignInTimedOut": "O tempo do login esgotou.",
+  "error.provider.acpSignInStopped": "O login parou antes de terminar.",
+    "O Gemini não conseguiu abrir a página de login. Instale um navegador e o xdg-utils, depois conecte a partir de uma sessão de área de trabalho neste computador anfitrião. Um servidor sem área de trabalho não consegue concluir este login.",
+  "error.provider.acpSignInFailed": "O login não foi concluído.",
+  "error.provider.acpSignInFailedReason": "O login não foi concluído: {reason}",
   "error.provider.acpSignInMethodMissing":
-    "Este provedor não oferece esta forma de entrada neste computador. Atualize o provedor e tente novamente.",
-  "error.provider.httpsSignInLinkOnly": "Só links de entrada HTTPS podem abrir no navegador.",
+    "Este provedor não oferece esta forma de login neste computador. Atualize o provedor e tente novamente.",
+  "error.provider.httpsSignInLinkOnly": "Somente links de login HTTPS podem abrir no navegador.",
   "error.provider.geminiKeyRefused":
-    "O Gemini recusou a chave de API salva. Substitua ou remova a chave nos Ajustes e conecte novamente.",
+    "O Gemini recusou a chave de API salva. Substitua ou remova a chave nas Configurações e conecte novamente.",
   "error.provider.accountsUnsupported": "{provider} aceita apenas uma conta.",
   "error.provider.accountNeedsConnection": "Conecte {provider} antes de adicionar outra conta.",
   "error.provider.accountLimit": "{provider} aceita no máximo {limit} contas.",
@@ -49,3 +63,9 @@
   "error.provider.accountsReadOnly":
     "As contas salvas do provedor não podem ser lidas. Atualize o OpenBot antes de alterá-las.",
   "error.provider.accountSignedOut": "A sessão desta conta de {provider} foi encerrada. Entre novamente.",
+  "error.provider.piSignIn": "Use /login no Pi no computador anfitrião. Feche o Pi quando o login terminar.",
+  "error.provider.museNoActiveTurn": "O Muse não tem um turno ativo para orientar.",
+    "A autenticação do Muse não está verificada. Conecte-se no computador anfitrião ou defina uma chave de API da Meta.",
+  "error.provider.museSignIn": "Entre no Muse no computador anfitrião para continuar.",
+    "O terminal de login não pôde abrir. Abra a CLI do provedor neste computador anfitrião e entre por lá, depois atualize os provedores.",
+  "error.provider.registryPrerequisite": "Instale {tool} no computador anfitrião antes de instalar este agente.",

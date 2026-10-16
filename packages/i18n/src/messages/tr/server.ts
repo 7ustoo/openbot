@@ -10,7 +10,7 @@
   "server.connection.loading": "{name} yükleniyor",
   "server.connection.connecting": "{name} sunucusuna bağlanılıyor",
   "server.connection.reconnecting": "{name} sunucusuna yeniden bağlanılıyor",
-  "server.connection.blocked": "{name} ilginizi bekliyor",
+  "server.connection.blocked": "{name} için işleminiz gerekiyor",
   "server.connection.nextRetry": "Sonraki deneme {seconds} saniye içinde.",
   "server.connection.wakeHint": "Sunucuyu başlatmak için bu çalışma alanını kullanın veya Tekrar dene'yi seçin.",
   "server.connection.planHint": "Sunucu planını kontrol etmek için hesap ayarlarını açın.",
@@ -43,9 +43,15 @@
   "server.add.title": "OpenBot'u harici bir sunucuda 7/24 çalıştırın",
   "server.add.description":
     "OpenBot Sunucuları, bilgisayarınız kapalıyken bile ajanlarınızı ve rutinlerinizi çalışır durumda tutar. Altyapı ve bakımla biz ilgileniriz; sunucunuz teknik bir kurulum gerektirmeden kullanıma hazır olur.",
-  "server.add.choosePlan": "{plan} planını seçin",
+  "server.add.billing.save": "%{percent} tasarruf",
+  "server.add.yearlySaving": "{amount} tasarruf",
+  "server.add.choosePlan": "{plan} planını seç",
   "server.add.custom.title": "Daha fazla güce veya özel bir çözüme mi ihtiyacınız var?",
     "Özel altyapı, ek depolama alanı veya iş akışınıza göre uyarlanmış özellikler edinin.",
+  "server.add.join.action": "Sunucuya katıl",
+  "server.hosted.step.connect": "Hesaba bağlan",
+  "server.hosted.detail.create.key": "Tek seferlik oturum açma anahtarı ekleniyor",
+  "server.hosted.detail.connect.signIn": "Sizin adınıza oturum açılıyor",
   "server.rail.moved": "Sunucu {position}/{total} konumuna taşındı.",
   "server.rail.restart": "Sunucuyu yeniden başlat",
   "server.rail.delete": "Sunucuyu sil",
@@ -55,6 +61,9 @@
     "Tüm özellikleri kullanmak için bu OpenBot uygulamasını güncelleyin. Bağlantı {protocol} protokolünü kullanıyor. İstemci {clientVersion}; ana makine {hostVersion}.",
   "server.import.skillSaveFailed": "Beceri kaydedilmedi",
   "server.import.tryAgain": "Tekrar deneyin.",
+  "server.settings.transferTitle": "Aktarım",
+  "server.settings.transferDescription":
+    "Bu sunucunun ajanlarını ve sunucu ayarlarını bir dosyaya veya bir dosyadan taşıyın.",
   "server.settings.routinesTitle": "Rutinler",
   "server.settings.routinesDescription": "Bu bilgisayarın rutin programını bir takvim uygulamasında gösterin.",
   "server.routineFeed.title": "Takvim akışı",
@@ -73,12 +82,14 @@
   "server.routineFeed.turnOff": "Kapat",
   "server.settings.publish": "Bu sunucuyu yayımla",
   "server.settings.published": "Sunucu yayımlandı",
+  "server.settings.private": "Özel",
   "server.settings.agents": "Ajanlar",
   "server.settings.timezone": "Saat dilimi",
   "server.settings.timezoneDescription":
     "Mesaj gönderenin saat dilimini belirtmediğinde yeni rutinler bu saat dilimini kullanır.",
   "server.settings.timezoneAutomatic": "Otomatik ({zone})",
   "server.settings.timezoneLoadFailed": "Sunucunun saat dilimi yüklenemedi.",
+  "server.settings.reachable": "Çevrim içi erişilebilir. Yalnızca davet edilen kişiler oturum açabilir.",
   "server.settings.removeDescription":
     "Bu sunucuyu tüm üyeler için hesap hizmetinden kaldırın. Bilgisayarı artık kullanılamadığında bunu kullanın.",
   "server.settings.removeConfirmTitle": "{name} kaldırılsın mı?",
@@ -93,8 +104,8 @@
   "server.settings.restartHiddenDescription": "Sunucu geri geldiğinde OpenBot otomatik olarak yeniden bağlanır.",
   "server.settings.restartHide": "Gizle",
   "server.settings.restartProgressDescription":
-    "{time} · genellikle yaklaşık bir dakika. Bu pencereyi gizleyebilirsin.",
-  "server.settings.restartDoneTitle": "{name} yeniden çevrimiçi",
+    "{time} · genellikle yaklaşık bir dakika. Bu pencereyi gizleyebilirsiniz.",
+  "server.settings.restartDoneTitle": "{name} yeniden çevrim içi",
   "server.settings.restartDoneDescription": "Yeniden başlatma {time} sürdü.",
   "server.settings.restartFailedTitle": "{name} başlamadı",
   "server.settings.restartFailedDescription": "Sunucu durdu ama yeniden başlamadı.",
@@ -106,10 +117,13 @@
   "server.members.makeAdminTitle": "{name} yönetici yapılsın mı?",
   "server.members.makeMemberTitle": "{name} üye yapılsın mı?",
   "server.members.roleChangeDescription":
-    "{name} adlı kişinin bu sunucuyla bağlantısı kesilebilir ve yeniden bağlanması gerekebilir.",
+    "{name} adlı kişinin bu sunucuyla bağlantısı kesilebilir. Bu durumda yeniden bağlanması gerekir.",
   "server.invite.revokeTitle": "Bu davet iptal edilsin mi?",
   "server.invite.revokeDescription": "Davet artık çalışmaz. Bu davetle katılanlar üye olarak kalır.",
+  "server.settings.providersSwitchNote": "Yapay zeka sağlayıcılarını yönetmek için {name} sunucusuna geçin.",
+  "server.update.status.idle": "En son sürümü bulmak için güncellemeleri denetleyin.",
   "server.update.status.downloadingUnknown": "{version} indiriliyor…",
+  "server.update.status.checkFailed": "{name} güncellemeleri denetleyemedi. Tekrar deneyin.",
   "server.update.releaseCheckFailed":
     "{name} sürüm akışını okuyamadı. Ana makinenin ağ bağlantısını kontrol edin, ardından tekrar deneyin.",
   "server.update.releaseUnavailable":
@@ -126,8 +140,10 @@
   "server.update.path.manual":
     "Bu kurulum kendini değiştiremez. Ana makine yöneticisinden uyumlu sürümü github.com/nightly-labs/openbot/releases adresinden yüklemesini isteyin. Mevcut OpenBot verilerini saklayın.",
   "server.update.path.unavailable":
-    "Bu bir geliştirme derlemesidir. Güncellemeleri kontrol etmek için yüklü bir OpenBot sürümü kullanın.",
+    "Bu bir geliştirme derlemesidir. Güncellemeleri denetlemek için yüklü bir OpenBot sürümü kullanın.",
     "{name} kullanıcısı sunucu üyelerinin güncelleme yapmasını kapattı. OpenBot uygulamasını güncellemesini veya ayarı açmasını isteyin.",
+  "server.update.managedTitle": "Güncellemeleri OpenBot Host Manager yönetiyor",
+    "OpenBot Host Manager, {name} sunucusunu günceller. Ana makine yöneticisiyle iletişime geçin.",
   // Güncelleme iletişim kutusu: indirme, yeniden başlatma ve sunucunun tekrar çevrim içi olması.
   "server.update.dialog.offerTitle": "{name} sunucusunu OpenBot {version} sürümüne güncelle",
   "server.update.dialog.offerDescription":

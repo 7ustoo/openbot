@@ -1,6 +1,12 @@
+  "marketplace.filter.installed": "Kurulu",
+  "marketplace.filter.notInstalled": "Kurulu değil",
+  "marketplace.agent.addNamed": "Ekle: {name}",
+  "marketplace.app.reconnect": "Yeniden bağlan",
   "marketplace.app.onePasswordTagline": "Paylaştığınız oturum bilgileriyle sitelerde oturum açın",
   // The category row in the 1Password page's information.
-  "marketplace.app.onePasswordCategory": "Oturum Açma ve Kimlik Bilgisi Yönetimi",
+  "marketplace.app.onePasswordCategory": "Oturum açma ve kimlik bilgisi yönetimi",
+  "marketplace.app.disconnect.title": "Bağlantıyı kes",
+  "marketplace.app.disconnect.action": "Bağlantıyı kes",
   // The catalog apps' listing text, by slug. Each English text is the catalog's own text, byte for
   // byte: a key whose English no longer matches the catalog is not used. The prompts are requests that
   // the user sends to an agent.
@@ -53,9 +59,9 @@
   "marketplace.plugin.figma.prompt.assets": "Pazarlama simgelerini uygulama paketi için 2x boyutunda dışa aktar.",
   "marketplace.plugin.paper.tagline": "HTML ve CSS üzerine kurulu tasarım tuvali",
   "marketplace.plugin.paper.description":
-    "Paper, ajanların Paper Desktop'ta açık olan tasarım dosyasını okuyup yazmasına olanak tanır: çizim yüzeylerini, seçimleri, hesaplanan stilleri, JSX'i ve token'ları inceler; çerçeveler, metinler ve stiller oluşturur veya değiştirir. Başlamadan önce Paper Desktop'u yükleyin, bir kez açın ve bir dosya açın. OpenBot, Paper Desktop'un yüklediği Paper CLI'ı başlatır. Paper anahtar gerektirmez. Yazma araçları açık dosyayı değiştirir, bu yüzden her yazmayı onaylamadan önce inceleyin.",
+    "Paper, ajanların Paper Desktop'ta açık olan tasarım dosyasını okuyup yazmasına olanak tanır: çizim yüzeylerini, seçimleri, hesaplanan stilleri, JSX'i ve token'ları inceler; çerçeveler, metinler ve stiller oluşturur veya değiştirir. Başlamadan önce Paper Desktop'u yükleyin, bir kez açın ve bir dosya açın. OpenBot, Paper Desktop'un yüklediği Paper CLI'yi başlatır. Paper anahtar gerektirmez. Yazma araçları açık dosyayı değiştirir, bu yüzden her yazmayı onaylamadan önce inceleyin.",
   "marketplace.plugin.paper.app":
-    "Açık Paper Desktop dosyasını, Paper CLI'ın aktardığı yerel MCP sunucusu üzerinden okur ve yazar. Bir dosyası açık Paper Desktop gerektirir.",
+    "Açık Paper Desktop dosyasını, Paper CLI'nin aktardığı yerel MCP sunucusu üzerinden okur ve yazar. Bir dosyası açık Paper Desktop gerektirir.",
   "marketplace.plugin.paper.prompt.implement":
     "Seçili Paper çerçevesini bu kod tabanında, kod kurallarımıza uygun olarak uygula.",
   "marketplace.plugin.paper.prompt.codeToDesign":
@@ -110,7 +116,7 @@
   "marketplace.plugin.airtable.prompt.bases": "Hangi tabanlara erişimim var?",
   "marketplace.plugin.airtable.prompt.records": "Lansman takip tablosunu özetle.",
   "marketplace.plugin.airtable.prompt.update":
-    "Yol haritası tabanında yayınlanan özellikleri tamamlandı olarak işaretle.",
+    "Yol haritası tabanında yayımlanan özellikleri tamamlandı olarak işaretle.",
   "marketplace.plugin.firecrawl.tagline": "Web'den veri çıkarma ve arama",
   "marketplace.plugin.firecrawl.description":
     "Firecrawl, ajanların tek bir API üzerinden sayfaları kazımasına, yapılandırılmış veri çıkarmasına ve web'de arama yapmasına olanak tanır. Firecrawl panosundaki API anahtarı yerel sunucuya tek bir ortam değişkeni olarak aktarılır.",
@@ -119,7 +125,7 @@
   "marketplace.plugin.firecrawl.prompt.scrape": "Bu sayfadaki fiyat tablosunu yapılandırılmış veri olarak çıkar.",
   "marketplace.plugin.firecrawl.prompt.research": "Rakiplerin fiyatlarını araştır ve her kaynak sayfayı belirt.",
   "marketplace.plugin.firecrawl.prompt.monitor": "Bu ay değişiklik günlüğü sayfamızda ne değişti?",
-  "marketplace.plugin.braveSearch.tagline": "Gizli web araması",
+  "marketplace.plugin.braveSearch.tagline": "Gizlilik odaklı web araması",
   "marketplace.plugin.braveSearch.description":
     "Brave Search, ajanların izleme olmadan web'de ve yerel sonuçlarda arama yapmasına olanak tanır. Brave Search API panosundaki API anahtarı yerel sunucuya tek bir ortam değişkeni olarak aktarılır.",
   "marketplace.plugin.braveSearch.app": "Web ve yerel arama, Brave API anahtarıyla yerel bir MCP sunucusu üzerinden.",
@@ -144,3 +150,5 @@
   "marketplace.plugin.composio.prompt.handoff": "Bu çekme isteğinin özetini ekip kanalımıza gönder.",
   "marketplace.plugin.composio.prompt.apps": "Composio üzerinden hangi uygulamaları ve eylemleri kullanabilirsin?",
 
+  "marketplace.skill.installMenu.installNamed": "Kur: {name}",
+    "{name} uygulamasını bu ajanları çalıştıran bilgisayara yükleyin: uygulaması tarayıcıda oturum açmayı gerektirir.",

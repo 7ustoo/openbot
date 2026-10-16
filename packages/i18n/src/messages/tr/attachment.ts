@@ -1,2 +1,5 @@
-  "attachment.loadMedia": "{name} oynat",
+  "attachment.preview": "{name} dosyasını önizle",
+  "attachment.download": "{name} dosyasını indir",
+  "attachment.open": "{name} dosyasını aç",
+  "attachment.loadMedia": "{name} dosyasını oynat",
   "attachment.error.fileNotFound": "“{name}” bu konumda bulunamadı. Taşınmış veya silinmiş olabilir.",

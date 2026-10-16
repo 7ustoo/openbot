@@ -1,3 +1,4 @@
+  "error.team.bindFailed": "Impossibile mettere in ascolto l'API del team.",
   "error.team.agentHideUnsupported": "Nascondere gli agenti non è supportato da questa connessione.",
   "error.team.conversationFileSearchUnsupported": "Questa connessione non supporta la ricerca nei file.",
   "error.team.routineFlowsUnsupported":
@@ -6,8 +7,11 @@
     "La tela di questa routine è troppo grande per essere inviata a questo dispositivo. Accorcia le istruzioni della routine sul computer che esegue il server.",
   "error.team.conversationPageTooLarge":
     "Un messaggio di questa conversazione è troppo grande per essere inviato a questo dispositivo. Apri la conversazione sul computer che esegue il server.",
+  "error.team.instanceTransferUnsupported": "Questa connessione non supporta il trasferimento degli agenti.",
   "error.team.pushNotificationsUnsupported": "Questo host non può inviare notifiche a un telefono.",
   "error.team.hostTimezoneUnsupported": "Questa connessione non supporta il fuso orario del server.",
+  "error.team.browserViewUnavailable": "La vista in diretta del browser non è disponibile.",
+  "error.team.searchQueryRequired": "Serve un testo di ricerca valido.",
   "error.team.membersCannotHideAgents": "I membri non possono nascondere né ripristinare gli agenti.",
   "error.team.signInRelayUnsupported": "Questo server non può inoltrare gli accessi. Aggiorna OpenBot sull'host.",
   "error.team.connectorsUnsupported":

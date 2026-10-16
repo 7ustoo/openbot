@@ -1,4 +1,10 @@
-  "queue.item.notSteered": "Não redirecionada",
+  "queue.item.steerLabel": "Orientar com a mensagem na fila {position}",
+  "queue.item.steerTooltip": "Orientar com a mensagem",
+  "queue.item.steering": "Orientando",
+  "queue.item.steer": "Orientar",
+  "queue.item.notSteered": "Não orientada",
   "queue.item.steerFallback.providerUnsupported":
-    "Este provedor não pode redirecionar um turno em andamento, então a mensagem espera na fila.",
-  "queue.item.steerFallback.steerFailed": "O redirecionamento falhou, então a mensagem espera na fila.",
+    "Este provedor não pode orientar um turno em andamento, então a mensagem espera na fila.",
+  "queue.item.steerFallback.steerFailed": "A orientação falhou, então a mensagem espera na fila.",
+  "queue.item.runAsTask": "Executar como tarefa",
+  "queue.item.runAsTaskLabel": "Executar a mensagem na fila {position} como tarefa",

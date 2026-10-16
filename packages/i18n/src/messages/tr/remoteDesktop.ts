@@ -1,2 +1,5 @@
-  "remoteDesktop.streamNotReady":
-    "Ana bilgisayar akışı başlatmadı. Sunshine ana bilgisayarda durmuş olabilir. Yeniden deneyin.",
+  "remoteDesktop.backToOpenBot": "OpenBot'a dön",
+  "remoteDesktop.streamNotReady": "Ana makine akışı başlatmadı. Sunshine ana makinede durmuş olabilir. Tekrar deneyin.",
+  "remoteDesktop.setup.grantAccess": "{name} için erişim izni ver",
+    "Sunshine hesabını Mac'te açık tutun. Bu hesapta Sistem Ayarları → Gizlilik ve Güvenlik bölümünden erişim izni verin. İzin ver düğmesi bir yardımcı pencere açar. Sunshine.app uygulamasını izin listesine sürükleyin.",
+  "remoteDesktop.setup.testSummary": "Video: {video} · Görüntü: {picture} · Fare: {mouse} · Klavye: {keyboard}",

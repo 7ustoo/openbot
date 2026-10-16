@@ -1,3 +1,7 @@
+  "composer.signIn.pending": "Accesso…",
+  "composer.picker.badge.workspace": "Workspace",
+  "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
+  "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
   "composer.context.breakdown": "Cosa occupa il contesto",
   "composer.context.category.systemPrompt": "Prompt di sistema",
   "composer.context.category.memoryFiles": "File di memoria",

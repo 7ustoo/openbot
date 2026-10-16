@@ -4,4 +4,4 @@
   "mobile.workspace.error.approvalOffline": "Conecte-se ao servidor para responder a esta solicitação.",
   "mobile.workspace.alert.markAllReadTitle": "Não foi possível marcar tudo como lido",
   "mobile.workspace.alert.markAllReadBody":
-    "Algumas conversas continuam não lidas. Conecte-se novamente ao servidor e tente de novo.",
+    "Alguns chats continuam não lidos. Conecte-se novamente ao servidor e tente de novo.",

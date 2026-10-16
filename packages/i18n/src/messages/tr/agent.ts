@@ -1,3 +1,5 @@
+  "agent.setup.titleAdditional": "Yeni bir ajan oluşturun",
+  "agent.setup.purposePlaceholder": "Seyahat planlamak, seçenekleri karşılaştırmak veya günlük işlere yardım etmek.",
   "agent.deleteUndo.title": "{name} silindi",
   "agent.deleteUndo.action": "Geri al",
   "agent.hideUndo.title": "{name} gizlendi",

@@ -1,1 +1,1 @@
-  "webClient.pane.routines": "Задачи",
+  "webClient.pane.routines": "Автозадачи",

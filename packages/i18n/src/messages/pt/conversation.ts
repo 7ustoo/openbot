@@ -1,4 +1,4 @@
-  "conversation.globalSearch.failed": "A pesquisa não terminou. Alguns resultados podem estar faltando.",
+  "conversation.globalSearch.failed": "A busca não terminou. Alguns resultados podem estar faltando.",
   "conversation.sidePanel.label": "Painel lateral",
   "conversation.sidePanel.open": "Abrir painel lateral",
   "conversation.sidePanel.close": "Fechar painel lateral",

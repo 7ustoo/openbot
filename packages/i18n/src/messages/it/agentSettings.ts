@@ -1,3 +1,4 @@
+  "agentSettings.session.reset": "Reimposta",
   "agentSettings.backupModels.title": "Modelli di riserva",
   "agentSettings.backupModels.valueAsk": "Chiedi prima",
   "agentSettings.backupModels.valueAutomatic": "Automatico",
@@ -19,3 +20,13 @@
   "agentSettings.backupModels.withAccount": "{model} · {account}",
   "agentSettings.backupModels.note":
     "{name} non cambia mai dopo aver iniziato a scrivere. Torna a {model} quando il limite termina.",
+  "agentSettings.groups.knows": "Cosa sa",
+  "agentSettings.groups.does": "Cosa fa",
+  "agentSettings.avatar.autoColor": "Colore automatico dell'avatar",
+  "agentSettings.runtime.reasoningSetByProvider": "Da {provider}",
+  "agentSettings.runtime.taskLimit": "Attività parallele",
+  "agentSettings.runtime.taskLimitLabel": "Attività eseguite contemporaneamente",
+  "agentSettings.taskLimit.default": "Predefinito ({count})",
+  "agentSettings.taskLimit.oneTurn":
+    "{provider} esegue un turno alla volta. Le attività e la chat di questo agente si aspettano a vicenda.",
+  "agentSettings.fullAccess.confirm": "Consenti accesso completo",

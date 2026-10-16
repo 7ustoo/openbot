@@ -1,3 +1,10 @@
+  "mcp.connect.notConnected": "Non connesso",
+  "mcp.connect.close": "Chiudi la finestra di connessione di {name}",
+    "{name} esegue questo server nella sua app desktop, su questo computer. Attivalo lì, poi connettilo.",
+  "mcp.status.signedIn": "Autenticato",
+  "mcp.panel.headers": "Header",
+  "mcp.panel.headerKey": "Chiave dell'header {position}",
+  "mcp.panel.removeHeader": "Rimuovi header {position}",
   "mcp.panel.appTitle": "App di accesso",
   "mcp.panel.appDescription":
     "Usa un'app OAuth che hai registrato presso il provider del server. OpenBot la usa quando il server non può registrare OpenBot da solo. Lascia vuoto per far registrare OpenBot.",

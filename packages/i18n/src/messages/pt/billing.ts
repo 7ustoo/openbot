@@ -1,0 +1,5 @@
+    "Este servidor funciona até o fim do período pago. Depois ele para. Seus agentes, conversas e arquivos são mantidos. Outros servidores não são afetados.",
+    "A renovação automática será retomada para este servidor. Seus agentes, conversas e arquivos são mantidos.",
+  "billing.lifecycle.dataStays": "A renovação está desligada. Seus dados são mantidos quando o plano termina.",
+  "billing.lifecycle.deletesOn": "Exclusão em {date}",
+    "Seu servidor e seus dados são mantidos. A exclusão agendada será interrompida e a renovação automática será retomada.",

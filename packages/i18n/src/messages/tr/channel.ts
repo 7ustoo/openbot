@@ -1,3 +1,5 @@
   "channel.composer.removeAttachment": "{name} adlı eki kaldır",
-  "channel.settings.memories": "Hafıza",
+  "channel.settings.memories": "Bellekler",
+  "channel.settings.memoryCount": { one: "{count} kayıtlı", other: "{count} kayıtlı" },
+  "channel.settings.routineCount": { one: "{count} yapılandırılmış", other: "{count} yapılandırılmış" },
   "channel.members.remove": "{name} ajanını kaldır",

@@ -1,3 +1,5 @@
+  "connector.github.statusExpired": "Expirado",
+  "connector.github.disconnectConfirmDescription": "Desconectar remove o login de @{login} deste computador.",
   // The same text for the connection of a joined server. {host} is the server name, such as Studio.
   "connector.github.descriptionHost":
     "Todos os agentes em {host} podem usar seus repositórios, issues e pull requests do GitHub, além de gh e git.",
@@ -5,10 +7,11 @@
     one: "{count} repositório · todos os agentes em {host}",
     other: "{count} repositórios · todos os agentes em {host}",
   },
-  "connector.github.disconnectConfirmDescriptionHost": "Desconectar remove o acesso de @{login} de {host}.",
+  "connector.github.disconnectConfirmDescriptionHost": "Desconectar remove o login de @{login} de {host}.",
   "connector.github.disconnectEffectKeptHost": "Os chats, arquivos e a memória dos agentes continuam em {host}.",
   "connector.hub.onHost": "Em {host}",
   "connector.hub.localOnly": "Somente seu computador",
+    "Este agente recebe todas as solicitações do Slack. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e publica a resposta na conversa.",
   "connector.slack.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove o token do Slack de {host}.",
   "connector.slack.removeEffectDeleted": "O Orquestrador do Slack e as conversas dele são excluídos do OpenBot.",
@@ -34,7 +37,7 @@
   "connector.discord.rowAction": "{action}: {name}",
   "connector.discord.orchestratorTitle": "Orquestrador do Discord",
   "connector.discord.orchestratorDescription":
-    "Este agente recebe todas as solicitações do Discord. Ele responde às mais curtas, encaminha o restante do trabalho ao agente certo e responde no canal.",
+    "Este agente recebe todas as solicitações do Discord. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e responde no canal.",
   "connector.discord.orchestratorNoneDescription":
     "Adicione o Orquestrador do Discord para que o Discord receba respostas.",
   "connector.discord.channelsNote": "O OpenBot vê os canais que a função dele pode visualizar.",
@@ -105,7 +108,7 @@
   "connector.telegram.openDirectChat": "Abrir um chat direto",
   "connector.telegram.orchestratorTitle": "Orquestrador do Telegram",
   "connector.telegram.orchestratorDescription":
-    "Este agente recebe as mensagens para o OpenBot de todos os seus chats do Telegram. Ele responde às mais curtas, encaminha o restante do trabalho ao agente certo e publica a resposta no chat.",
+    "Este agente recebe as mensagens para o OpenBot de todos os seus chats do Telegram. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e publica a resposta no chat.",
   "connector.telegram.orchestratorNoneDescription":
     "Adicione o Orquestrador do Telegram para que o Telegram receba respostas.",
   "connector.telegram.mentionNote":
@@ -116,7 +119,7 @@
   "connector.telegram.connectDescription":
     "Adicione o bot do OpenBot a um grupo ou abra um chat direto com ele. Um único bot atende todos os seus chats.",
   "connector.telegram.connectStepBrowser": "O Telegram abre no seu navegador",
-  "connector.telegram.connectStepPick": "Selecione o grupo ou toque em Iniciar no chat direto",
+  "connector.telegram.connectStepPick": "Selecione o grupo ou clique em Iniciar no chat direto",
   "connector.telegram.connectStepReturn": "Esta janela continua quando o chat estiver vinculado",
   "connector.telegram.connectWaiting": "Aguardando o Telegram. Selecione o chat no Telegram.",
   "connector.telegram.agentStepTitle": "Adicionar o Orquestrador do Telegram",

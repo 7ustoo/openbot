@@ -1,1 +1,5 @@
+  "error.host.iceServersMissing": "Remote Signal ICE sunucularını sağlamadı.",
+  "error.host.nameBeforePublish": "Yayımlamadan önce bu OpenBot'a bir ad verin.",
+  "error.host.publishFailed": "Bu OpenBot yayımlanamadı.",
+  "error.host.mobileConnectPublishFailed": "Bu OpenBot Mobile Connect için yayımlanamadı.",
   "error.host.timezoneInvalid": "Bu saat dilimi bilinmiyor.",

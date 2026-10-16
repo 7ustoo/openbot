@@ -1,6 +1,12 @@
   "composer.queueEdit.body":
     "Вы редактируете сообщение в очереди. Сохраните или отмените правку, чтобы разрешить его выполнение.",
   "composer.voice.cancel": "Отменить запись голоса",
+  "composer.error.cancelEdit": "Не удалось отменить редактирование сообщения в очереди. Повторите попытку.",
+  "composer.error.updateQueued": "Не удалось обновить сообщение в очереди. Повторите попытку.",
+  "composer.voice.prepareFailed": "Не удалось подготовить голосовую модель. Повторите попытку.",
+  "composer.error.saveEditTryAgain": "Не удалось сохранить это изменение на этом компьютере. Повторите попытку.",
+  "composer.error.changeModel": "Не удалось сменить модель. Повторите попытку.",
+  "composer.error.changeEffort": "Не удалось изменить уровень усилий. Повторите попытку.",
   "composer.context.label": "Контекст заполнен на {percent}",
   "composer.context.labelEstimated": "Контекст заполнен примерно на {percent}",
   "composer.context.labelCompacting": "Сжатие контекста",

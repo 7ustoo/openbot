@@ -1,13 +1,18 @@
   "error.backend.databaseIntegrity": "Il database di OpenBot non ha superato il controllo di integrità.",
+  "error.backend.browserViewRemoteOnly": "La vista in diretta del browser è disponibile solo per un host remoto.",
+  "error.backend.browserViewUnsupported": "Questo host remoto non supporta la vista in diretta del browser.",
+  "error.backend.browserViewEnded": "La vista in diretta di questa pagina è terminata.",
+  "error.backend.browserViewFailed": "La vista in diretta di questa pagina non è riuscita.",
   "error.backend.channelsRetired":
     "I canali non sono più supportati. Metti gli agenti in una sezione della barra laterale per farli lavorare insieme.",
   "error.backend.turnNotStarted": "Il provider non ha avviato questo turno.",
   "error.backend.routineResultConnectionOff":
     "Questa connessione di messaggistica è disattivata o rimossa. Scegli un altro luogo.",
   "error.backend.routineResultNoDelivery": "Questa esecuzione non ha una risposta da inviare di nuovo.",
+    "Lo stato della casella è danneggiato o proviene da una versione più recente di OpenBot; non viene sovrascritto.",
   "error.backend.recipientHidden": "Questo agente è nascosto. Ripristinalo per inviare messaggi.",
   "error.backend.routineOncePassed":
-    "L’ora di questa routine singola è già passata. Scegli una data o un’ora successiva.",
+    "L'ora di questa routine singola è già passata. Scegli una data o un'ora successiva.",
   "error.backend.agentWaitLimit":
     "Questo agente ha già {count} attese aperte. Chiudi un'attesa con openbot.close_wait prima di aprirne un'altra.",
   "error.backend.agentWaitGone": "Questa attesa non è aperta. L'agente l'ha chiusa, oppure qualcuno l'ha annullata.",
@@ -21,6 +26,7 @@
     "Solo un'esecuzione di una delle tue routine risveglia un'attesa, e non hai routine. Creane una con openbot.create_routine, poi apri l'attesa.",
   "error.backend.agentWaitRemoteUnsupported":
     "Le attese aperte sono disponibili solo per gli agenti su questo computer.",
+  "error.backend.takeoverInactive": "Questo intervento nel browser non è più attivo.",
   "error.backend.mcpSignInAppUrl": "L'app di accesso richiede un URL del server valido.",
   "error.backend.mcpSignInAppClientId": "Inserisci l'ID client dell'app di accesso.",
   "error.backend.mcpSignInAppIssuerChanged":
@@ -28,3 +34,20 @@
   "error.backend.mcpSignInAppNoServer":
     "Salva questo server MCP come server con URL prima di aggiungere un'app di accesso.",
   "error.backend.mcpSignInAppUnavailable": "Questo computer non può conservare un'app di accesso.",
+  "error.backend.taskMoveRefused":
+    "Solo un messaggio che hai inviato soltanto a questo agente può essere eseguito come attività.",
+  "error.backend.taskNotFound": "Questa attività non è disponibile.",
+  "error.backend.taskClosed": "Questa attività è chiusa. Riaprila per inviare un messaggio.",
+  "error.backend.taskStillRunning": "Questa attività è ancora in corso. Attendi che si fermi, poi chiudila.",
+  "error.backend.taskTitleRequired": "Dai all'attività un titolo breve.",
+  "error.backend.taskToolInvalid":
+    "Dai all'attività un titolo di al massimo 120 caratteri e una descrizione che dica cosa fare.",
+  "error.backend.taskOwnChatOnly":
+    "Avvia un'attività solo dalla tua chat. Un canale, una conversazione di messaggistica o un'altra attività non possono avviarne una.",
+  "error.backend.taskOpenLimit":
+    "Questo agente ha già {count} attività aperte. Attendi che l'utente ne chiuda una prima di avviare un'altra attività.",
+  "error.backend.taskOpenLimitReached":
+    "Questo agente ha {count} attività aperte. Chiudi un'attività, poi avviane o aprine un'altra.",
+  "error.backend.taskRemoteUnsupported": "Le attività sono disponibili solo per gli agenti su questo computer.",
+  "error.backend.taskStartFailed":
+    "OpenBot non è riuscito ad avviare l'attività. Esegui invece il lavoro in questo turno.",

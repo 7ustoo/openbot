@@ -1,7 +1,10 @@
+  "error.backend.eventsUnavailable": "Os eventos não estão disponíveis neste computador anfitrião.",
   "error.backend.databaseIntegrity": "O banco de dados do OpenBot falhou na verificação de integridade.",
+  "error.backend.webhookRouteLimit": "Um computador anfitrião pode ter no máximo {limit} rotinas de webhook.",
+    "A rota pública do webhook não está pronta. Verifique a conexão do computador anfitrião e tente de novo.",
   "error.backend.iceServerNoPort": "O servidor ICE da área de trabalho remota não recebeu uma porta.",
   "error.backend.channelsRetired":
-    "Os canais não são mais compatíveis. Coloque os agentes em uma seção da barra lateral para que trabalhem juntos.",
+    "Os canais não têm mais suporte. Coloque os agentes em uma seção da barra lateral para que trabalhem juntos.",
   "error.backend.turnNotStarted": "O provedor não iniciou este turno.",
   "error.backend.routineResultConnectionOff":
     "Esta conexão de mensagens está desativada ou foi removida. Escolha outro lugar.",
@@ -23,14 +26,21 @@
   "error.backend.agentWaitNoRoutine":
     "Somente uma execução de uma das suas rotinas desperta uma espera, e você não tem nenhuma rotina. Crie uma com openbot.create_routine e depois abra a espera.",
   "error.backend.agentWaitRemoteUnsupported": "As esperas abertas só estão disponíveis para agentes neste computador.",
+  "error.backend.mcpSignInNotAccepted": "O servidor não aceitou esse login.",
+    "O servidor de login ainda não aceita o OpenBot como aplicativo. Sua conta não é a causa. Use outra forma de conexão, como um servidor MCP local.",
+  "error.backend.mcpSignInAbandonedGeneric": "O login foi abandonado.",
+  "error.backend.mcpSignInForgotten": "O login MCP foi esquecido enquanto estava em andamento.",
+  "error.backend.mcpSignInAbandoned": "O login MCP foi abandonado.",
+  "error.backend.mcpSignInNoBrowser": "Este login MCP não consegue abrir um navegador.",
+  "error.backend.mcpSignInNotWebPage": "O endereço de login não é uma página da web.",
   "error.backend.mcpSignInRequired":
     "Este servidor pede que você se autentique. Escolha Entrar para continuar no navegador.",
-  "error.backend.mcpSignInOnHost": "Este servidor pede autenticação. Entre nele pelo OpenBot no computador anfitrião.",
+  "error.backend.mcpSignInOnHost": "Este servidor pede login. Entre nele pelo OpenBot no computador anfitrião.",
   "error.backend.mcpSignInNeedsHttps":
-    "Este servidor pede autenticação, e o OpenBot só se autentica por https. Altere a URL para {url}.",
-  "error.backend.mcpSignInCancelled": "A autenticação foi cancelada.",
-  "error.backend.mcpSignInTimedOut": "A autenticação não foi concluída no navegador.",
-  "error.backend.mcpSignInResponseTimedOut": "A resposta da autenticação não chegou a tempo.",
+    "Este servidor pede login, e o OpenBot só faz login por https. Altere a URL para {url}.",
+  "error.backend.mcpSignInCancelled": "O login foi cancelado.",
+  "error.backend.mcpSignInTimedOut": "O login não foi concluído no navegador.",
+  "error.backend.mcpSignInResponseTimedOut": "A resposta do login não chegou a tempo.",
   "error.backend.mcpServerExited":
     "O servidor parou antes de responder. Execute o comando em um terminal para ver o erro.",
   "error.backend.mcpServerUnreachable": "O OpenBot não conseguiu acessar o servidor. Verifique a URL e sua rede.",
@@ -41,14 +51,35 @@
   "error.backend.mcpServerIncompatible":
     "Algo respondeu neste endereço, mas não como um servidor MCP por Streamable HTTP. Verifique a URL e atualize o app que executa o servidor.",
   "error.backend.mcpRemoteBridge":
-    "{reason} Este comando executa a ponte mcp-remote. Escolha Streamable HTTP com a URL {url} e o OpenBot faz a autenticação para você.",
+    "{reason} Este comando executa a ponte mcp-remote. Escolha Streamable HTTP com a URL {url} e o OpenBot faz o login para você.",
   "error.backend.workspacePathNotDirectory": "O caminho do espaço de trabalho não é uma pasta.",
   "error.backend.workspacePathMissing": "Nada existe em {path} no espaço de trabalho do agente {root}.",
   "error.backend.workspacePathMissingForMember": "Nada existe em {path} no espaço de trabalho do agente.",
-  "error.backend.mcpSignInAppUrl": "O app de autenticação precisa de uma URL de servidor válida.",
-  "error.backend.mcpSignInAppClientId": "Digite o ID do cliente do app de autenticação.",
+  "error.backend.steerTurnChanged": "O turno ativo mudou antes que esta mensagem pudesse orientá-lo.",
+  "error.backend.steerUnsupported": "Este provedor não pode orientar um turno em execução. Sua mensagem fica na fila.",
+  "error.backend.steerQueuedOnly": "Somente mensagens na fila podem orientar o turno ativo.",
+    "Este tipo de pop-up não é compatível. Use um link normal ou um botão de login na página.",
+    "Este pop-up usa um endereço incompatível. Use uma opção de login HTTP ou HTTPS na página.",
+  "error.backend.mcpSignInAppUrl": "O app de login precisa de uma URL de servidor válida.",
+  "error.backend.mcpSignInAppClientId": "Digite o ID do cliente do app de login.",
   "error.backend.mcpSignInAppIssuerChanged":
-    "O servidor de autenticação deste servidor MCP mudou, então o OpenBot não enviou o app de autenticação a ele. Se a mudança estiver correta, remova o app de autenticação e adicione-o de novo.",
+    "O servidor de login deste servidor MCP mudou, então o OpenBot não enviou o app de login a ele. Se a mudança estiver correta, remova o app de login e adicione-o de novo.",
   "error.backend.mcpSignInAppNoServer":
-    "Salve este servidor MCP como servidor de URL antes de adicionar um app de autenticação.",
-  "error.backend.mcpSignInAppUnavailable": "Este computador não consegue guardar um app de autenticação.",
+    "Salve este servidor MCP como servidor de URL antes de adicionar um app de login.",
+  "error.backend.mcpSignInAppUnavailable": "Este computador não consegue guardar um app de login.",
+  "error.backend.taskMoveRefused":
+    "Só uma mensagem que você enviou apenas para este agente pode ser executada como tarefa.",
+  "error.backend.taskNotFound": "Esta tarefa não está disponível.",
+  "error.backend.taskClosed": "Esta tarefa está fechada. Abra-a de novo para enviar uma mensagem.",
+  "error.backend.taskStillRunning": "Esta tarefa ainda está em execução. Aguarde até ela parar e depois feche-a.",
+  "error.backend.taskTitleRequired": "Dê um título curto à tarefa.",
+  "error.backend.taskToolInvalid":
+    "Dê à tarefa um título de no máximo 120 caracteres e uma instrução que diga o que fazer.",
+  "error.backend.taskOwnChatOnly":
+    "Inicie uma tarefa só a partir do seu próprio chat. Um canal, uma conversa de mensagens ou outra tarefa não pode iniciar uma.",
+  "error.backend.taskOpenLimit":
+    "Este agente já tem {count} tarefas abertas. Aguarde até o usuário fechar uma antes de iniciar outra tarefa.",
+  "error.backend.taskOpenLimitReached":
+    "Este agente tem {count} tarefas abertas. Feche uma tarefa e depois inicie ou abra outra.",
+  "error.backend.taskRemoteUnsupported": "As tarefas só estão disponíveis para agentes neste computador.",
+  "error.backend.taskStartFailed": "O OpenBot não conseguiu iniciar a tarefa. Faça o trabalho neste turno.",

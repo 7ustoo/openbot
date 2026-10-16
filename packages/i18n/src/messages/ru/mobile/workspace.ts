@@ -1,3 +1,4 @@
+  "mobile.workspace.error.leaveOwnServer": "Выйти можно только из удалённых серверов, к которым вы присоединились.",
   "mobile.workspace.error.removeOwnedServerOnly": "Удалить этот сервер может только владелец.",
   "mobile.workspace.error.approvalInactive":
     "Этот запрос больше не ждёт ответа. Другое устройство уже ответило, или задача остановилась.",

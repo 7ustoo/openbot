@@ -1,9 +1,10 @@
   "mobile.server.drawer.makeDefault": "Сделать основным",
   "mobile.server.drawer.removeDefault": "Убрать основной",
   "mobile.server.drawer.leaveFailed": "Не удалось покинуть {name}",
-  "mobile.server.drawer.actionFailed": "OpenBot не смог выполнить это действие. Попробуйте ещё раз.",
+  "mobile.server.drawer.actionFailed": "OpenBot не смог выполнить это действие. Повторите попытку.",
   "mobile.server.drawer.orderHint": "OpenBot открывается на первом сервере. Порядок сохраняется на этом устройстве.",
   "mobile.server.hosted.restartFailed": "Не удалось перезапустить сервер. Повторите попытку.",
+  "mobile.server.hosted.speedFaster": "{factor}× быстрее",
   "mobile.server.hosted.intro.title": "Ваши агенты всегда на связи",
   "mobile.server.hosted.intro.description":
     "Облачный сервер выполняет ваших агентов и регулярные задачи, когда компьютер выключен. OpenBot настраивает его и поддерживает в рабочем состоянии.",
@@ -11,9 +12,9 @@
   "mobile.server.hosted.computer.title": "На компьютере",
   "mobile.server.hosted.computer.add": "Добавить облачный сервер",
   "mobile.server.hosted.computer.addHint":
-    "В OpenBot откройте Настройки → Облачные серверы и выберите Добавить сервер.",
+    "В OpenBot откройте «Настройки» → «Облачные серверы» и выберите «Добавить сервер».",
   "mobile.server.hosted.computer.change": "Сменить тариф",
-  "mobile.server.hosted.computer.changeHint": "В OpenBot откройте Настройки → Оплата.",
+  "mobile.server.hosted.computer.changeHint": "В OpenBot откройте «Настройки» → «Оплата».",
   "mobile.server.hosted.yourServers": "Ваши серверы",
   "mobile.server.hosted.plans": "Тарифы",
   "mobile.server.hosted.currentPlan": "Ваш тариф",

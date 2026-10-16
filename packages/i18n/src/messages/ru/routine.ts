@@ -1,3 +1,4 @@
+  "routine.days.everyDay": "Ежедневно",
   "routine.history.scriptRun": "Скрипт · {time}",
   "routine.history.webhookRun": "Вебхук · {time}",
   "routine.history.skipped": {
@@ -33,9 +34,12 @@
   "routine.calendar.open": "Открыть расписание",
   "routine.calendar.viewMonth": "Месяц",
   "routine.settings.completed": "Завершена · {schedule}",
+  "routine.settings.copyRunCommand": "Копировать команду запуска",
   "routine.settings.instructionNoUpdateHint":
     "Чтобы агент молчал, когда сообщать нечего, попросите его отвечать [[no-update]].",
+  "routine.settings.limitPolicy.skip": "Пропустить запуск",
   "routine.settings.missedPolicy": "Если OpenBot был закрыт в запланированное время",
+  "routine.settings.missedPolicy.skip": "Пропустить запуск",
   "routine.settings.missedPolicy.runOnce": "Запустить один раз при открытии OpenBot",
   "routine.settings.resultDestination": "Отправлять ответы в",
   "routine.settings.resultDestination.none": "Только этот чат",
@@ -45,3 +49,4 @@
   "routine.settings.resultDestination.loadFailed": "Не удалось загрузить места в мессенджерах.",
   "routine.settings.resultDestination.saveFailed":
     "Регулярная задача сохранена, но место в мессенджере — нет. Повторите попытку.",
+  "routine.settings.keepEditing": "Продолжить правку",

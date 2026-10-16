@@ -9,7 +9,7 @@ export const messages = {} as const satisfies PartialTranslation<typeof source>;
   "status.messaging.discordOrchestratorName": "Discord Düzenleyicisi",
   "status.messaging.discordOrchestratorTitle": "Discord'da yanıt verir ve ekibe sorar",
   "status.messaging.telegramNoAgent":
-    "Burada henüz yanıt verebilecek bir ajan yok. OpenBot'ta Telegram Düzenleyicisi'ni ekleyin.",
+    "Henüz burada yanıt verebilecek bir ajan yok. OpenBot'ta Telegram Düzenleyicisini ekleyin.",
   "status.messaging.telegramLinked":
     "OpenBot bu sohbete bağlandı. Ajanlara sormak için {bot} adını anın veya OpenBot'un bir mesajını yanıtlayın.",
   "status.messaging.telegramOrchestratorName": "Telegram Düzenleyicisi",

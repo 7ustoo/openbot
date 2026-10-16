@@ -1,0 +1,7 @@
+  "island.surface.label": "Notch di OpenBot sul MacBook",
+  "island.label.question": "Domanda dell'IA in OpenBot",
+  "island.label.takeover": "Intervento nel browser di OpenBot",
+  "island.badge.takeover": "Intervieni",
+  "island.status.failed": "ha avuto un errore",
+  "island.action.takeOver": "Intervieni",
+  "island.approval.workspace": "Workspace dell'agente",

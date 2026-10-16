@@ -1,5 +1,6 @@
   "app.errorStatus.waitsLoad": "Açık beklemeler yüklenemedi",
   "app.errorStatus.waitCancel": "Bekleme iptal edilemedi",
+  "app.provider.signedInAs": "{account} olarak oturum açıldı.",
   "app.rail.label": "Sayfalar",
   "app.rail.agents": "Ajanlar",
   "app.rail.schedule": "Zamanlama",

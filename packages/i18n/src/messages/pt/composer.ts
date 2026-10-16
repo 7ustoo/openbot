@@ -4,6 +4,7 @@
   "composer.update.manual": "Atualize {provider} no computador em que ele é executado para continuar.",
   "composer.update.pending": "Atualizando…",
   "composer.update.action": "Atualizar",
+  "composer.usageLimit.resets": "Você usou todo o seu limite de {provider}. Ele será renovado em {reset}.",
   "composer.picker.noSkills": "Este agente não tem habilidades.",
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
   "composer.voice.cancel": "Cancelar gravação de voz",

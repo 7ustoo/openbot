@@ -1,4 +1,7 @@
   "error.auth.networkBlocked":
     "Um firewall ou proxy desta rede impediu o OpenBot de acessar {host}. Peça ao administrador da rede para permitir {host} e tente novamente.",
+  "error.auth.codeNotVerified": "Não foi possível verificar o código de login.",
   "error.auth.serviceTimeout": "O serviço de contas não respondeu a tempo. Tente novamente.",
   "error.auth.serviceStatus": "O serviço de contas retornou um erro ({status}). Tente novamente mais tarde.",
+  "error.auth.codeNotSent": "O OpenBot não conseguiu enviar o código de login.",
+    "O OpenBot não conseguiu confirmar se o código de login foi enviado. Verifique a entrega antes de enviar novamente.",

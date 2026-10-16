@@ -1,0 +1,5 @@
+  "import.review.channelWithout": "Será importado sem {names}.",
+  "import.result.importedAgents": "Importação de {agents} concluída",
+  "import.result.importedBoth": "Importação de {agents} e {channels} concluída",
+  "import.result.notImported": "Não foi possível importar {items}.",
+  "import.result.notImportedBoth": "Não foi possível importar {agents} e {channels}.",

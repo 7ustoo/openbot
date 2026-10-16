@@ -1,0 +1,7 @@
+  "account.usage.row.window": "{window}: {percent}% rimanente",
+  "account.usage.row.resets": "si azzera il {time}",
+  "account.usage.resetsAt": "Si azzera il {time}",
+  "account.login.checkAgainIn": "Ricontrolla tra {time}",
+  "account.login.sendCode": "Invia codice di accesso",
+  "account.login.resend": "Reinvia codice",
+  "account.login.resendIn": "Reinvia tra {time}",

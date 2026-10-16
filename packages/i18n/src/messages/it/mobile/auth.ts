@@ -20,3 +20,4 @@
   "mobile.auth.email.error.codeExpired": "Questo codice è scaduto. Invia un nuovo codice.",
   "mobile.auth.email.error.tooManyAttempts": "Troppi codici errati. Invia un nuovo codice.",
   "mobile.auth.email.error.verifyFailed": "OpenBot non è riuscito a verificare il codice. Riprova.",
+  "mobile.auth.error.sessionEnded": "La sessione è terminata. Accedi di nuovo.",

@@ -1,4 +1,5 @@
   "conversation.globalSearch.failed": "Поиск не завершён. Некоторые результаты могут отсутствовать.",
+  "conversation.header.grantFailed": "Не удалось сохранить постоянное подтверждение для {name}. Повторите попытку.",
   "conversation.sidePanel.label": "Боковая панель",
   "conversation.sidePanel.open": "Открыть боковую панель",
   "conversation.sidePanel.close": "Закрыть боковую панель",
@@ -61,3 +62,4 @@
   "conversation.tasks.error.stop": "Не удалось остановить задачу.",
   "conversation.tasks.error.close": "Не удалось закрыть задачу.",
   "conversation.tasks.error.reopen": "Не удалось снова открыть задачу.",
+  "conversation.panels.openWorkspaceFailed": "Не удалось открыть папку рабочего пространства",

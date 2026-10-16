@@ -1,1 +1,6 @@
   "attachment.loadMedia": "Воспроизвести {name}",
+  "attachment.error.preview": "Не удалось показать предпросмотр «{name}». Повторите попытку.",
+  "attachment.error.download": "Не удалось скачать вложения. Повторите попытку.",
+  "attachment.error.open": "Не удалось открыть или сохранить это вложение. Повторите попытку.",
+  "attachment.error.openFile": "Не удалось открыть этот файл. Повторите попытку.",
+  "attachment.error.previewFile": "Не удалось показать предпросмотр «{name}». Повторите попытку.",

@@ -1,3 +1,5 @@
+  "error.connector.githubDenied": "O login no GitHub foi recusado.",
+  "error.connector.githubDeviceFlowDisabled": "O GitHub App não permite login por dispositivo.",
   "error.connector.onePasswordCliMissing":
     "O OpenBot não encontrou a CLI do 1Password. Instale-a e ative a integração no app do 1Password, ou use um token de conta de serviço.",
   "error.connector.onePasswordCliInstallFailed":

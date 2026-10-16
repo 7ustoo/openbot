@@ -1,0 +1,7 @@
+  "browser.action.open": "Apertura pagina…",
+  "browser.action.listTabs": "Controllo schede…",
+  "browser.action.back": "Indietro…",
+  "browser.action.forward": "Avanti…",
+  "browser.action.recordingStop": "Salvataggio registrazione…",
+  "browser.action.closeTab": "Chiusura scheda…",
+  "browser.secret.takeOver": "Intervieni",

@@ -7,6 +7,7 @@
   "customProvider.registry.update": "Güncelle",
   "customProvider.registry.remove": "Çalışma zamanını kaldır",
   "customProvider.registry.failed": "Kayıt defteri işlemi başarısız oldu.",
+  "customProvider.removeFailed": "OpenBot {name} öğesini kaldıramadı.",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.detected.hide": "{name} sağlayıcısını gizle",

@@ -47,6 +47,7 @@
   "mobile.chat.approval.sendFailed": "Не удалось отправить решение. Повторите попытку.",
   "mobile.chat.approval.inactiveTitle": "Запрос закрыт",
   "mobile.chat.activity.waitingForBrowser": "Ждём вашего действия в браузере",
+  "mobile.chat.queue.repliesWaitForAll": "{name} прочитает ответы, когда закончат все агенты.",
   "mobile.chat.queue.steering": "Направляется",
   "mobile.chat.queue.itemHint": "Показывает действия для этого сообщения.",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",

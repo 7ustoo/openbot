@@ -1,12 +1,13 @@
+  "error.connector.githubDenied": "GitHub oturum açma isteği reddedildi.",
   "error.connector.onePasswordCliMissing":
-    "OpenBot 1Password CLI'yi bulamıyor. Yükleyin ve 1Password uygulamasında entegrasyonunu açın ya da bir hizmet hesabı token'ı kullanın.",
+    "OpenBot 1Password CLI'yi bulamıyor. Yükleyin ve 1Password uygulamasında entegrasyonunu açın ya da bir hizmet hesabı belirteci kullanın.",
   "error.connector.onePasswordCliInstallFailed":
     "OpenBot 1Password CLI'yi yükleyemedi. İnternet bağlantısını kontrol edin, ardından tekrar deneyin.",
   "error.connector.onePasswordCliSignedOut":
     "1Password CLI'de oturum açılmamış. 1Password uygulamasında entegrasyonunu açın, ardından yeniden bağlanın.",
   "error.connector.onePasswordCliFailed": "1Password CLI başarısız oldu: {detail}",
   "error.connector.onePasswordUnexpected": "1Password beklenmeyen bir yanıt gönderdi: {detail}",
-  "error.connector.onePasswordTokenRejected": "1Password hizmet hesabı token'ını kabul etmedi.",
+  "error.connector.onePasswordTokenRejected": "1Password hizmet hesabı belirtecini kabul etmedi.",
   "error.connector.onePasswordNoVault":
     "Hizmet hesabı bir kasayı okuyamıyor. Ona bir kasaya erişim verin, ardından tekrar deneyin.",
   "error.connector.onePasswordFileUnreadable": "1Password bağlantı dosyası okunamıyor.",

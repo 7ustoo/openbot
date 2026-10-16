@@ -1,2 +1,6 @@
   "agentTemplate.install.title": "{name} adlı ajanı ekle",
   "agentTemplate.publish.title": "{name} adlı ajanı yayımla",
+    "Bu ajanı bir şablon olarak paylaşın. Talimatları, becerileri ve rutinleri yayımlanır. Dosyalar ve bellekler yayımlanmaz.",
+  "agentTemplate.publish.filesNotPublished": "Dosyalar ve bellekler yayımlanmaz.",
+    one: "{name} ve {count} rutin daha",
+    other: "{name} ve {count} rutin daha",

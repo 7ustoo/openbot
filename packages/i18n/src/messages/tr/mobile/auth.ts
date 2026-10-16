@@ -1,3 +1,6 @@
+  "mobile.auth.scanner.verifying": "Tek kullanımlık kod doğrulanıyor.",
+    "OpenBot kamerayı yalnızca masaüstü uygulamasında gösterilen tek kullanımlık QR kodunu taramak için kullanır.",
+  "mobile.auth.signIn.helpStep3": "3. “QR kodu oluştur” seçeneğini seçin, ardından kodu buradan tarayın.",
   "mobile.auth.signIn.emailButton": "E-posta ile devam et",
   "mobile.auth.email.title": "E-posta ile oturum açın",
   "mobile.auth.email.description": "E-posta adresinizi girin. Size tek kullanımlık bir kod göndereceğiz.",
@@ -20,3 +23,8 @@
   "mobile.auth.email.error.tooManyAttempts": "Çok fazla yanlış kod. Yeni bir kod gönderin.",
   "mobile.auth.email.error.verifyFailed": "OpenBot kodu doğrulayamadı. Tekrar deneyin.",
   "mobile.auth.error.sessionEnded": "Oturumunuz sona erdi. Tekrar oturum açın.",
+  "mobile.auth.error.alreadySignedIn": "Zaten oturum açtınız. Başka bir hesap bağlamadan önce oturumu kapatın.",
+    "OpenBot hesap hizmetine ulaşamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+  "mobile.auth.error.useSignOut": "Bu cihazın bağlantısını kesmek için “Oturumu kapat” seçeneğini kullanın.",
+  "mobile.auth.error.signOutUnconfirmed":
+    "Oturumun kapatıldığı doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin.",

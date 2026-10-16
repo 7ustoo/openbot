@@ -1,0 +1,7 @@
+  "billing.action.cancel": "Annulla piano",
+  "billing.action.renew": "Rinnova piano",
+  "billing.action.updatePayment": "Aggiorna metodo di pagamento",
+  "billing.lifecycle.cancelRenewal": "Annulla rinnovo",
+  "billing.lifecycle.deleteServer": "Elimina server…",
+  "billing.lifecycle.keep": "Mantieni server",
+    "Usa il tuo server per il resto del periodo pagato. Poi i suoi agenti, le conversazioni e i file verranno eliminati in modo permanente. Prima di quella data puoi fermare l'eliminazione con «Mantieni server».",

@@ -1,3 +1,7 @@
+    "Sağlayıcıya göre günlük tahmini maliyet (USD). Kesin değerleri görmek için “Günlük verileri gör” seçeneğini kullanın.",
+    "Sağlayıcıya göre günlük işlenen token'lar. Kesin değerleri görmek için “Günlük verileri gör” seçeneğini kullanın.",
   "usage.provider.shareOfCost": "Bilinen maliyetin payı: {share}",
   "usage.provider.shareOfTokens": "Bilinen token'ların payı: {share}",
+  "usage.viewDailyData": "Günlük verileri gör",
+  "usage.footer": "Veri toplama başladı: {started} · Güncellendi: {updated}",
   "usage.updatedNever": "hiçbir zaman",

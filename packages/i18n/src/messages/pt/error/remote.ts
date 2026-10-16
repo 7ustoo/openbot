@@ -1,15 +1,19 @@
   "error.remote.sunshineStartFailed":
-    "O Sunshine não iniciou no host. Verifique os logs da área de trabalho remota no host e tente de novo.",
+    "O Sunshine não iniciou no computador anfitrião. Verifique os logs da área de trabalho remota no computador anfitrião e tente novamente.",
   "error.remote.moonlightStartFailed":
-    "O Moonlight Web não iniciou no host. Verifique os logs da área de trabalho remota no host e tente de novo.",
+    "O Moonlight Web não iniciou no computador anfitrião. Verifique os logs da área de trabalho remota no computador anfitrião e tente novamente.",
   "error.remote.pairingFailed":
-    "O Moonlight não conseguiu parear com o Sunshine no host. Tente de novo. Se o problema continuar, reinicie o OpenBot no host.",
+    "O Moonlight não conseguiu parear com o Sunshine no computador anfitrião. Tente novamente. Se o problema continuar, reinicie o OpenBot no computador anfitrião.",
   "error.remote.runtimeStartFailed":
-    "O ambiente de execução da área de trabalho remota não iniciou no host. Verifique os logs da área de trabalho remota no host e tente de novo.",
+    "O ambiente de execução da área de trabalho remota não iniciou no computador anfitrião. Verifique os logs da área de trabalho remota no computador anfitrião e tente novamente.",
   "error.remote.ownerOnlyRemove": "Somente o proprietário pode remover este servidor.",
   "error.remote.responseTooLarge":
     "A resposta do computador anfitrião é grande demais para ser enviada a este dispositivo.",
+  "error.remote.selectedServerOffline": "O servidor selecionado está offline.",
+  "error.remote.hostConnectionOffline": "A conexão com o computador anfitrião está offline.",
+  "error.remote.desktopOffline": "O computador ficou offline.",
   "error.remote.connectionDropped": "O servidor não tem mais esta conexão. Conectando novamente.",
+  "error.remote.signalOffline": "O Signal está offline.",
   "error.remote.selfHostedInviteNoEmail":
     "Um convite de um serviço de conta auto-hospedado não pode ser enviado por e-mail. Copie o link.",
   "error.remote.hostBusy": "O computador anfitrião está ocupado com outra conexão. Tente novamente em instantes.",
@@ -17,7 +21,7 @@
     "Sua conta não tem acesso a este computador anfitrião. Peça acesso ao proprietário.",
   "error.remote.signalRateLimited": "Muitas tentativas de conexão. O OpenBot tenta novamente em {seconds} segundos.",
   "error.remote.signalProtocolError":
-    "O Signal e este aplicativo não concordam sobre o protocolo de conexão. Atualize o OpenBot e tente novamente.",
+    "O Signal e este aplicativo usam protocolos de conexão incompatíveis. Atualize o OpenBot e tente novamente.",
   "error.remote.signalRefused": "O Signal recusou a conexão.",
   "error.remote.signalClosed": "A conexão com o Signal foi fechada antes de o computador anfitrião responder.",
   "error.remote.relayUnavailable":

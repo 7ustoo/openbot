@@ -4,5 +4,5 @@
   "marketplace.plugin.vercel.app":
     "Проекты, деплои, логи сборки и выполнения через сервер MCP Vercel со входом через браузер.",
   "marketplace.plugin.vercel.prompt.failedBuild": "Почему не удался последний продакшен-деплой?",
-  "marketplace.plugin.vercel.prompt.recentDeployments": "Покажи сегодняшние деплои и их статус.",
+  "marketplace.plugin.vercel.prompt.recentDeployments": "Покажите сегодняшние деплои и их статус.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "На каких маршрутах были ошибки выполнения за последний час?",

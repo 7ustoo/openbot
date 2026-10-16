@@ -1,1 +1,5 @@
+  "webClient.login.failed": "Oturum açılamadı.",
   "webClient.pane.routines": "Rutinler",
+  "webClient.connect.stepSignIn": "E-posta adresinizle oturum açın.",
+  "webClient.notice.download": "OpenBot'u indir",
+  "webClient.error.duplication": "Bu ana makine ajan çoğaltmayı desteklemiyor.",

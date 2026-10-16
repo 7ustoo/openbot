@@ -1,3 +1,7 @@
+  "onboarding.error.connect": "OpenBot не удалось подключить {provider}. Повторите попытку.",
+  "onboarding.error.download": "OpenBot не удалось скачать {provider}. Повторите попытку.",
+  "onboarding.error.cancelDownload": "OpenBot не удалось отменить загрузку {provider}. Повторите попытку.",
+  "onboarding.error.refresh": "OpenBot не удалось обновить ваших локальных провайдеров ИИ. Повторите попытку.",
   "onboarding.choice.title": "Соберите свою ИИ-команду.",
   "onboarding.choice.description": "Выберите вариант. Позже это можно изменить.",
   "onboarding.choice.startFree": "Начать бесплатно",

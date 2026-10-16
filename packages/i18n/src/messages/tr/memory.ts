@@ -1,3 +1,4 @@
+  "memory.manual": "Elle eklendi",
   "memory.inclusion.label": "Bellek kullanımı",
   "memory.inclusion.essential": "Her zaman dahil",
   "memory.inclusion.searchable": "Gerektiğinde ara",

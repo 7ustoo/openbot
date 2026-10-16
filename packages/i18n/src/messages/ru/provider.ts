@@ -8,7 +8,7 @@
   "provider.aria.cancelSignIn": "Отменить вход в {name}",
   "provider.aria.apiKey": "Ключ API {name}",
   "provider.connecting.browserHint": "Завершите вход, если откроется страница в браузере.",
-  "provider.connecting.cancelFailed": "OpenBot не удалось отменить вход в {name}. Попробуйте ещё раз.",
+  "provider.connecting.cancelFailed": "OpenBot не удалось отменить вход в {name}. Повторите попытку.",
   "provider.aria.codeFallback": "Войти в {name} по коду",
   "provider.codeLogin.pageTitle": "Вход в {name}",
   "provider.codeLogin.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
@@ -18,6 +18,8 @@
   "provider.useApp.description":
     "Вход в {name} возвращается на компьютер, который его начал, а вкладка браузера не может его принять. Подключите {name} в приложении OpenBot. Приложение завершит вход само.",
   "provider.useApp.download": "Скачать приложение",
+  "provider.picker.effortLabel": "Уровень усилий агента",
+  "provider.picker.selectEffort": "Выбрать уровень усилий",
   "provider.museKey.title": "Ключ API Meta для Muse",
   "provider.museKey.description": "Сохраните ключ API Meta на хосте или войдите через CLI Muse.",
   "provider.museKey.label": "Ключ API Meta",

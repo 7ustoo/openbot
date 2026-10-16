@@ -2,6 +2,7 @@
     "O histórico está indisponível para esta solicitação. Leia o histórico recente novamente.",
   "error.agent.toolRequestInvalid":
     "Argumentos de descoberta de ferramentas inválidos. Use o esquema declarado e um nome de ferramenta qualificado original.",
+  "error.agent.profileGenerationBusy": "A geração de perfil já está em andamento. Tente novamente em instantes.",
   "error.agent.modelProviderNotConnected":
     'O modelo selecionado para o agente, "{model}", está indisponível: {provider} não está conectado.',
   "error.agent.modelListEmpty":
@@ -12,6 +13,32 @@
     'O modelo selecionado para o agente, "{model}", está indisponível: {provider} não o lista.',
   "error.agent.noStartingModelInSettings":
     "{provider} não tem nenhum modelo disponível, e nenhum outro provedor conectado tem um. Entre em um provedor ou altere o provedor padrão em Configurações do servidor → Provedores.",
-  "error.agent.backupModelsLocalOnly": "Os modelos de reserva só podem ser definidos no computador que roda o agente.",
+  "error.agent.waitForTasksBeforeProviderChange":
+    "Há tarefas deste agente em execução. Aguarde que terminem ou pare-as antes de trocar de provedor.",
+  "error.agent.waitBeforeDuplicate": "Aguarde o agente terminar e esvaziar a fila antes de duplicá-lo.",
+  "error.agent.automationLocalOnly": "Scripts locais só podem ser permitidos no computador que executa o agente.",
+    "O que as mensagens fazem enquanto o agente trabalha só pode ser definido no computador que executa o agente.",
+  "error.agent.backupModelsLocalOnly":
+    "Os modelos de reserva só podem ser definidos no computador que executa o agente.",
+  "error.agent.taskLimitLocalOnly": "O limite de tarefas só pode ser definido no computador que executa o agente.",
+    "Para este provedor, o acesso Somente o espaço de trabalho existe apenas no macOS. Escolha Acesso completo nas configurações do agente.",
   "error.agent.lowMemoryServer":
     "Este servidor está com pouca memória. Sua mensagem aguarda na fila e começa quando houver memória livre.",
+    "O acesso Somente o espaço de trabalho exige {tool}, que o OpenBot não encontrou. Instale a ferramenta ou escolha Acesso completo nas configurações do agente.",
+  "error.agent.screenCaptureOff":
+    "A captura de tela está desativada para este agente. O usuário pode ativar o Uso do computador nas configurações do agente.",
+  "error.agent.screenCaptureUnavailable": "A captura de tela não está disponível neste computador.",
+  "error.agent.screenCaptureShared":
+    "A captura de tela não funciona em um canal nem em uma conversa do Slack, Discord ou Telegram, porque outras pessoas recebem os arquivos dela.",
+  "error.agent.screenCaptureDeclined": "O usuário não permitiu esta captura de tela. Nada foi capturado.",
+  "error.agent.screenCaptureWindowMissing":
+    "Essa janela não está aberta agora. Chame list_capture_sources para obter os ids atuais das janelas.",
+  "error.agent.screenCaptureDisplayMissing":
+    "Esse monitor não está conectado agora. Chame list_capture_sources para obter os ids atuais dos monitores.",
+  "error.agent.screenCaptureRegionOutside":
+    "A região não está dentro de um único monitor. Use pontos da área de trabalho dentro dos limites de um monitor de list_capture_sources.",
+  "error.agent.screenCapturePermissionMissing":
+    "O OpenBot não tem a permissão de Gravação de Tela. Peça ao usuário para abrir Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e Áudio do Sistema, ativar o OpenBot e depois sair e abrir o OpenBot de novo.",
+  "error.agent.screenCaptureEmptyWindows":
+    "O Windows retornou uma imagem vazia. Peça ao usuário para desbloquear o computador e fechar o conteúdo protegido. Uma política da organização também pode impedir a captura de tela.",
+  "error.agent.screenCaptureFailed": "A captura de tela falhou. Tente de novo.",

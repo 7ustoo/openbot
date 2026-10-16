@@ -28,5 +28,6 @@
   "chat.usageLimit.wait": "Attendi il ripristino",
   "chat.usageLimit.send": "Invia a {model}",
   "chat.usageLimit.failed": "Non è stato possibile cambiare il modello. Riprova.",
+  "chat.errorStatus.readState": "Aggiornamento dello stato di lettura non riuscito",
   "chat.suggestion.localOnly": "Connetti {name} in OpenBot sul tuo computer.",
   "chat.suggestion.unavailable": "Questo server non può connettere {name}.",
