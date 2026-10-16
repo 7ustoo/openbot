@@ -12,6 +12,7 @@
   "mobile.agent.groups.rules": "Правила",
   "mobile.agent.permissions.title": "Разрешения",
   "mobile.agent.advanced.title": "Дополнительно",
+  "mobile.agent.runtime.hostDefault": "По умолчанию на хосте",
   "mobile.agent.runtime.account": "Аккаунт",
   "mobile.agent.runtime.accountNumbered": "Аккаунт {number}",
   "mobile.agent.runtime.accountUnsupported": "Этот хост не позволяет менять аккаунт агента с удалённого устройства.",

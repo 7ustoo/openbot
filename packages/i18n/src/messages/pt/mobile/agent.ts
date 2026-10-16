@@ -27,6 +27,7 @@
   "mobile.agent.groups.rules": "Regras",
   "mobile.agent.permissions.title": "Permissões",
   "mobile.agent.advanced.title": "Avançado",
+  "mobile.agent.runtime.hostDefault": "Padrão do computador anfitrião",
   "mobile.agent.runtime.account": "Conta",
   "mobile.agent.runtime.accountNumbered": "Conta {number}",
   "mobile.agent.runtime.accountUnsupported":

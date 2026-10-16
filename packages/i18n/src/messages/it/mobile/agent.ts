@@ -1,3 +1,4 @@
+  "mobile.agent.runtime.hostDefault": "Predefinito dell'host",
   "mobile.agent.runtime.account": "Account",
   "mobile.agent.runtime.accountNumbered": "Account {number}",
   "mobile.agent.runtime.accountUnsupported":
