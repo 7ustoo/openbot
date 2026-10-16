@@ -19,3 +19,9 @@
   "app.settingsPage.searchPlaceholder": "Поиск в настройках…",
   "app.settingsPage.results": "Результаты поиска в настройках",
   "app.settingsPage.noResults": "Подходящих настроек нет.",
+  "app.settingsPage.resultCount": {
+    one: "{count} подходящая настройка.",
+    few: "{count} подходящие настройки.",
+    many: "{count} подходящих настроек.",
+    other: "{count} подходящей настройки.",
+  },

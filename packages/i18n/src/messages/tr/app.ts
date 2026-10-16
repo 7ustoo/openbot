@@ -19,3 +19,7 @@
   "app.settingsPage.searchPlaceholder": "Ayarlarda ara…",
   "app.settingsPage.results": "Ayar arama sonuçları",
   "app.settingsPage.noResults": "Eşleşen ayar yok.",
+  "app.settingsPage.resultCount": {
+    one: "{count} eşleşen ayar.",
+    other: "{count} eşleşen ayar.",
+  },
