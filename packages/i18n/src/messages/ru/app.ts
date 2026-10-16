@@ -10,6 +10,7 @@
   "app.help.label": "Справка",
   "app.help.whatsNew": "Что нового",
   "app.help.guides": "Руководства",
+  "app.help.discord": "Присоединиться к Discord",
   "app.rail.usageRings": "Использование {name}: {windows}. Открыть использование",
   "app.settingsPage.title": "Настройки",
   "app.settingsPage.search": "Поиск в настройках",
