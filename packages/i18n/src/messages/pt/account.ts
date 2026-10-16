@@ -1,4 +1,3 @@
-  "account.dock.usageNotReported": "Uso não informado",
   "account.usage.value.loading": "Carregando…",
   "account.usage.value.unavailable": "Indisponível",
   "account.usage.notReported": "Nenhum limite informado",

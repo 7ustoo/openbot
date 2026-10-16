@@ -25,6 +25,7 @@
   "routine.delivery.resend": "Enviar de novo",
   "routine.delivery.resending": "Enviando…",
   "routine.delivery.resendFailed": "Não foi possível enviar a resposta de novo.",
+  "routine.calendar.title": "Agenda",
   "routine.settings.completed": "Concluída · {schedule}",
   "routine.settings.missedPolicy": "Se o OpenBot estava fechado no horário agendado",
   "routine.settings.missedPolicy.runOnce": "Executar uma vez quando o OpenBot abrir",

@@ -1,4 +1,3 @@
-  "account.dock.usageNotReported": "Использование не сообщается",
   "account.usage.value.notReported": "Не сообщается",
   "account.usage.providerNotReported": "Нет данных об использовании",
   "account.usage.row.notReported": "{name}, использование не сообщается",

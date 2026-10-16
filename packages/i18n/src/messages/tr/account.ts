@@ -1,4 +1,3 @@
-  "account.dock.usageNotReported": "Kullanım bildirilmedi",
   "account.usage.value.loading": "Yükleniyor…",
   "account.usage.notReported": "Limit bildirilmedi",
   "account.usage.value.notReported": "Bildirilmedi",
