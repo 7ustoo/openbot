@@ -14,7 +14,12 @@ function resolveLinuxGpuMode(input: LinuxGpuModeInput): LinuxGpuMode {
   const chromiumMajor = process.versions.chrome?.split(".")[0] ?? "";
     server: options.server,
     chromiumMajor,
+    // A second instance can read the start file of a first instance that is still new.
+    if (options.ownsInstance && (mode.reason === "gpu-process-crash" || mode.reason === "unfinished-start")) {
   writeGpuFailure(startPath, chromiumMajor);
+  // Not `will-quit`: it fires only after the teardown, which can take longer than a stop allows
+  // (the shutdown deadline ends with `app.exit`, and `dev:stop` sends SIGKILL after a few seconds).
+  app.once("before-quit", confirmStart);
     writeGpuFailure(crashPath, chromiumMajor);
     return { chromium: parsed.chromium };
 function writeGpuFailure(path: string, chromiumMajor: string): void {
