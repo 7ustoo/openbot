@@ -5,7 +5,6 @@
   "settings.agentMemoryLimit.title": "Записей памяти на агента",
   "settings.agentMemoryLimit.description": "Сколько записей памяти может хранить каждый агент на этом компьютере.",
   "settings.permissions.title": "Разрешения",
-    "Не удалось отозвать постоянное подтверждение для {name}. Оно по-прежнему действует. Повторите попытку.",
   "settings.alerts.title": "Оповещения",
   "settings.notificationPreview.title": "Показывать текст сообщения",
   "settings.notificationPreview.description": "Показывать в уведомлениях начало ответа или вопроса агента.",
@@ -19,8 +18,6 @@
   "settings.tab.voice.title": "Голос",
   "settings.tab.voice.description":
     "Диктовка в поле сообщения. Локальные модели работают на этом компьютере, ElevenLabs — в облаке.",
-  "settings.turbo.turnOffFailed": "Не удалось выключить режим Turbo. Он по-прежнему включён. Повторите попытку.",
-  "settings.turbo.turnOnFailed": "Не удалось включить режим Turbo. Повторите попытку.",
   "settings.mobileConnect.install.title": "Установите приложение",
   "settings.mobileConnect.install.description": "Выберите телефон и отсканируйте код его камерой.",
   "settings.mobileConnect.install.platformLabel": "Телефон",

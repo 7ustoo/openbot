@@ -1,5 +1,4 @@
   "conversation.globalSearch.failed": "Поиск не завершён. Некоторые результаты могут отсутствовать.",
-  "conversation.header.grantFailed": "Не удалось сохранить постоянное подтверждение для {name}. Повторите попытку.",
   "conversation.sidePanel.label": "Боковая панель",
   "conversation.sidePanel.open": "Открыть боковую панель",
   "conversation.sidePanel.close": "Закрыть боковую панель",

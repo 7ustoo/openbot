@@ -18,7 +18,16 @@
   "mobile.agent.runtime.account": "Аккаунт",
   "mobile.agent.runtime.accountNumbered": "Аккаунт {number}",
   "mobile.agent.runtime.accountUnsupported": "Этот хост не позволяет менять аккаунт агента с удалённого устройства.",
+  "mobile.agent.access.ask": "Сначала спрашивать",
     "На этом хосте включён режим Turbo, поэтому все агенты получают подтверждение автоматически.",
+  "mobile.agent.access.workspaceNote": "Агент работает в своём рабочем пространстве и общей папке на хосте.",
+  "mobile.agent.access.askNote":
+    "Агент спрашивает вас, прежде чем использовать инструмент OpenBot или опубликовать сайт, а также когда его провайдер запрашивает одобрение.",
+  "mobile.agent.access.fullNote": "Агент действует без подтверждения, кроме вопросов, которые он задаёт вам.",
+  "mobile.agent.access.askTitle": "Разрешить этому агенту работать за пределами рабочего пространства?",
+  "mobile.agent.access.noApproval":
+    "Тогда агент будет выполнять команды, изменять файлы, использовать инструменты и публиковать сайты, не спрашивая вас.",
+  "mobile.agent.access.askConfirm": "Сначала спрашивать",
   "mobile.agent.host.computerUse": "Computer Use",
   "mobile.agent.host.computerUseFooter": "Разрешить этому агенту управлять приложениями на компьютере-хосте.",
   "mobile.agent.host.automationFooter":

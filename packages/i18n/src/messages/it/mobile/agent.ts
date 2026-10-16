@@ -7,6 +7,15 @@
   "mobile.agent.runtime.accountNumbered": "Account {number}",
   "mobile.agent.runtime.accountUnsupported":
     "Questo host non può modificare l'account dell'agente da un dispositivo remoto.",
+  "mobile.agent.access.ask": "Chiedi prima",
+  "mobile.agent.access.workspaceNote": "L'agente lavora nel suo workspace e nella cartella condivisa sull'host.",
+  "mobile.agent.access.askNote":
+    "L'agente ti chiede prima di usare un tool di OpenBot o pubblicare un sito, e quando il suo provider chiede un'approvazione.",
+  "mobile.agent.access.fullNote": "L'agente agisce senza chiedere, tranne per le domande che ti pone.",
+  "mobile.agent.access.askTitle": "Far lavorare questo agente fuori dal suo workspace?",
+  "mobile.agent.access.noApproval":
+    "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",
+  "mobile.agent.access.askConfirm": "Usa Chiedi prima",
   "mobile.agent.publish.unpublish": "Annulla pubblicazione",
   "mobile.agent.publish.unpublishing": "Annullamento…",
   "mobile.agent.publish.unpublishTitle": "Annullare la pubblicazione di questo agente?",

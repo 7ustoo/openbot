@@ -28,8 +28,6 @@
   "settings.keepRemoteSessions.description":
     "Katıldığınız sunuculara olan bağlantıyı açılışlar arasında koruyun. OpenBot yaklaşık bir saniye daha hızlı başlar. OpenBot'tan çıktığınızda OpenBot hizmeti bağlantıyı kapatmaz.",
   "settings.permissions.title": "İzinler",
-    "Her ajanın sormadan komut ve MCP aracı çalıştırmasına, dosyaları değiştirmesine, kendi dosya sistemi ve ağ erişimini genişletmesine ve herkese açık siteleri yayımlamasına, güncellemesine veya silmesine izin verin.",
-    "Ajanlar önce size sormadan komutlar ve MCP araçları çalıştıracak, dosyaları değiştirecek, bu bilgisayardaki erişimlerini genişletecek ve herkese açık siteler yayımlayacak, güncelleyecek veya silecektir. Bunu istediğiniz zaman buradan kapatabilirsiniz.",
   "settings.alerts.title": "Uyarılar",
   "settings.desktopNotifications.description": "Bir ajan sizden işlem beklediğinde bildirim gösterin.",
   "settings.notificationPreview.title": "Mesaj önizlemesini göster",

@@ -13,7 +13,6 @@ export interface SettingsPort {
   onOpenSettings: OpenBotDesktopApi["onOpenSettings"];
   setAgentMemoryLimitPreference: OpenBotDesktopApi["setAgentMemoryLimitPreference"];
   setAnalyticsPreference: OpenBotDesktopApi["setAnalyticsPreference"];
-  setApprovalAutomation: OpenBotDesktopApi["setApprovalAutomation"];
   setBusyMessageModePreference: OpenBotDesktopApi["setBusyMessageModePreference"];
   dynamicIsland: Pick<
     OpenBotDesktopApi["dynamicIsland"],

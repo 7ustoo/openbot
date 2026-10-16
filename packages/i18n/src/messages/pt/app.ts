@@ -25,3 +25,5 @@
     one: "{count} configuração correspondente.",
     other: "{count} configurações correspondentes.",
   },
+    "{name} passa para Acesso completo. Executará comandos e ferramentas, alterará arquivos, publicará sites e ampliará seu próprio acesso ao sistema de arquivos e à rede no computador em que é executado, sem perguntar novamente. Você pode mudar isso nas configurações de Permissões do agente.",
+    "Este agente passa para Acesso completo. Executará comandos e ferramentas, alterará arquivos, publicará sites e ampliará seu próprio acesso ao sistema de arquivos e à rede no computador em que é executado, sem perguntar novamente. Você pode mudar isso nas configurações de Permissões do agente.",

@@ -40,6 +40,10 @@
   "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",
   "agentSettings.runtime.taskLimit": "Eş zamanlı görev",
   "agentSettings.runtime.taskLimitLabel": "Aynı anda çalışan görevler",
+  "agentSettings.runtime.askNote":
+    "Bir OpenBot aracı kullanmadan veya bir site yayımlamadan önce ve sağlayıcısı onay istediğinde size sorar.",
+  "agentSettings.runtime.fullNote": "Size sorduğu sorular hariç, sormadan hareket eder.",
+  "agentSettings.access.ask": "Önce sor",
   "agentSettings.busyMessage.appDefaultQueue": "Uygulama varsayılanı (Kuyruk)",
   "agentSettings.busyMessage.appDefaultSteer": "Uygulama varsayılanı (Yönlendir)",
   "agentSettings.busyMessage.queue": "Kuyruk",
@@ -49,9 +53,15 @@
   "agentSettings.taskLimit.default": "Varsayılan ({count})",
   "agentSettings.taskLimit.oneTurn":
     "{provider} aynı anda bir tur çalıştırır. Bu ajanın görevleri ve sohbeti birbirini bekler.",
+  "agentSettings.fullAccess.askTitle": "Bu ajan çalışma alanının dışında çalışabilsin mi?",
+  "agentSettings.fullAccess.noApproval":
+    "Ajan bundan sonra size önce sormadan komut çalıştırır, dosyaları değiştirir, araç kullanır ve site yayımlar.",
+  "agentSettings.fullAccess.askConfirm": "Önce sor",
   "agentSettings.links.memoriesCount": { one: "{count} kayıtlı", other: "{count} kayıtlı" },
   "agentSettings.links.skillsCount": { one: "{count} atanmış", other: "{count} atanmış" },
   "agentSettings.links.routinesCount": { one: "{count} yapılandırılmış", other: "{count} yapılandırılmış" },
+  "agentSettings.runtime.workspaceEnforcedCommand": "Dışarıya yazması gereken bir komut önce size sorar.",
+    "Dışarıdaki bir dosya düzenlemesi önce size sorar. Bir komut dışarıya yazamaz.",
     "Ana makinedeki betiklerin mesaj göndermesine, rutinleri çalıştırmasına, soruları yanıtlamasına ve onay isteklerini kabul etmesine veya reddetmesine izin verin",
   "agentSettings.runtime.busyMessage": "Çalışırken",
   "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",

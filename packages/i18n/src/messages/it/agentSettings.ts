@@ -26,7 +26,17 @@
   "agentSettings.runtime.reasoningSetByProvider": "Da {provider}",
   "agentSettings.runtime.taskLimit": "Attività parallele",
   "agentSettings.runtime.taskLimitLabel": "Attività eseguite contemporaneamente",
+  "agentSettings.runtime.askNote":
+    "Ti chiede prima di usare un tool di OpenBot o pubblicare un sito, e quando il suo provider chiede un'approvazione.",
+  "agentSettings.runtime.fullNote": "Agisce senza chiedere, tranne per le domande che ti pone.",
+  "agentSettings.access.ask": "Chiedi prima",
   "agentSettings.taskLimit.default": "Predefinito ({count})",
   "agentSettings.taskLimit.oneTurn":
     "{provider} esegue un turno alla volta. Le attività e la chat di questo agente si aspettano a vicenda.",
+  "agentSettings.fullAccess.askTitle": "Far lavorare questo agente fuori dal suo workspace?",
+  "agentSettings.fullAccess.noApproval":
+    "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",
   "agentSettings.fullAccess.confirm": "Consenti accesso completo",
+  "agentSettings.fullAccess.askConfirm": "Usa Chiedi prima",
+  "agentSettings.runtime.workspaceEnforcedCommand": "Un comando che deve scrivere all'esterno te lo chiede prima.",
+    "Una modifica a un file all'esterno te la chiede prima. Un comando non può scrivere all'esterno.",

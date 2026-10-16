@@ -1,5 +1,3 @@
-    "Consenti a ogni agente di eseguire comandi e tool MCP, modificare file, ampliare il proprio accesso al file system e alla rete, e pubblicare, aggiornare o eliminare siti pubblici senza chiedere.",
-    "Gli agenti eseguiranno comandi e tool MCP, modificheranno file, amplieranno il proprio accesso su questo computer e pubblicheranno, aggiorneranno o elimineranno siti pubblici senza chiederti prima. Puoi disattivarla qui in qualsiasi momento.",
   "settings.notificationPreview.title": "Mostra l'anteprima del messaggio",
   "settings.notificationPreview.description":
     "Mostra nelle notifiche l'inizio della risposta o della domanda dell'agente.",

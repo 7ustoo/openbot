@@ -114,7 +114,16 @@
   "mobile.agent.runtime.account": "Hesap",
   "mobile.agent.runtime.accountNumbered": "Hesap {number}",
   "mobile.agent.runtime.accountUnsupported": "Bu ana makine uzak bir cihazdan ajan hesabını değiştiremez.",
+  "mobile.agent.access.ask": "Önce sor",
   "mobile.agent.access.autoApproveLocked":
+  "mobile.agent.access.workspaceNote": "Ajan, ana makinedeki çalışma alanında ve paylaşılan klasörde çalışır.",
+  "mobile.agent.access.askNote":
+    "Ajan bir OpenBot aracı kullanmadan veya bir site yayımlamadan önce ve sağlayıcısı onay istediğinde size sorar.",
+  "mobile.agent.access.fullNote": "Ajan, size sorduğu sorular hariç, sormadan hareket eder.",
+  "mobile.agent.access.askTitle": "Bu ajan çalışma alanının dışında çalışabilsin mi?",
+  "mobile.agent.access.noApproval":
+    "Ajan bundan sonra size önce sormadan komut çalıştırır, dosyaları değiştirir, araç kullanır ve site yayımlar.",
+  "mobile.agent.access.askConfirm": "Önce sor",
   "mobile.agent.host.computerUse": "Computer Use",
   "mobile.agent.host.computerUseFooter": "Bu ajanın ana makinedeki uygulamaları kontrol etmesine izin verin.",
   "mobile.agent.host.automation": "Yerel betikler",
