@@ -30,6 +30,7 @@
   "routine.delivery.resending": "Отправка…",
   "routine.delivery.resendFailed": "Не удалось снова отправить ответ.",
   "routine.calendar.title": "Расписание",
+  "routine.calendar.viewMonth": "Месяц",
   "routine.settings.completed": "Завершена · {schedule}",
   "routine.settings.instructionNoUpdateHint":
     "Чтобы агент молчал, когда сообщать нечего, попросите его отвечать [[no-update]].",
