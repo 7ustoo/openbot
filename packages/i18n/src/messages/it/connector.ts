@@ -10,10 +10,16 @@
   "connector.hub.localOnly": "Solo il tuo computer",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot smette di rispondere in {workspace} e rimuove da {host} il suo token Slack.",
+  "connector.slack.removeEffectDeleted": "Lo Slack Orchestrator e le sue conversazioni vengono eliminati da OpenBot.",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot smette di rispondere in {workspace} e rimuove da {host} la connessione a Discord.",
+  "connector.discord.removeEffectDeleted":
+    "Il Discord Orchestrator e le sue conversazioni vengono eliminati da OpenBot.",
   "connector.telegram.helpRelayUnavailableHost":
     "OpenBot su {host} non può ricevere i messaggi di Telegram. Su {host}, accedi, dai un nome al server nelle impostazioni del server e tieni OpenBot aperto.",
+  "connector.telegram.leaveDescription": "Il bot OpenBot esce da {chat} e OpenBot smette di rispondere lì.",
+  "connector.telegram.removeEffectDeleted":
+    "È l’ultima chat, quindi il Telegram Orchestrator e le sue conversazioni vengono eliminati da OpenBot.",
   "connector.onePassword.descriptionHost":
     "Condividi una cassaforte 1Password dedicata con OpenBot su {host} tramite un account di servizio, così gli agenti su {host} possono accedere ai siti nel suo browser.",
   "connector.onePassword.howItWorksHost":

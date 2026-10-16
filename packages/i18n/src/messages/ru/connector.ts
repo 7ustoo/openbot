@@ -13,8 +13,10 @@
   "connector.hub.localOnly": "Только ваш компьютер",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит свой токен Slack с {host}.",
+  "connector.slack.removeEffectDeleted": "Оркестратор Slack и его диалоги будут удалены из OpenBot.",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит подключение к Discord с {host}.",
+  "connector.discord.removeEffectDeleted": "Оркестратор Discord и его диалоги будут удалены из OpenBot.",
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
     "Добавьте бота OpenBot в группу Telegram или откройте с ним личный чат. Оркестратор Telegram спрашивает нужного агента и отвечает.",
@@ -84,11 +86,12 @@
   "connector.telegram.orchestratorModel": "Модель",
   "connector.telegram.done": "Готово",
   "connector.telegram.disconnectTitle": "Отключить {chat}?",
-  "connector.telegram.disconnectDescription":
-    "Бот OpenBot покинет {chat}, и OpenBot перестанет там отвечать. Диалоги останутся в OpenBot.",
+  "connector.telegram.leaveDescription": "Бот OpenBot покинет {chat}, и OpenBot перестанет там отвечать.",
   "connector.telegram.disconnectEffect":
     "Люди из {chat} больше не смогут обращаться к вашим агентам через бота OpenBot.",
   "connector.telegram.removeEffectKept": "Диалоги и Оркестратор Telegram останутся в OpenBot.",
+  "connector.telegram.removeEffectDeleted":
+    "Это последний чат, поэтому Оркестратор Telegram и его диалоги будут удалены из OpenBot.",
   "connector.telegram.close": "Закрыть",
   "connector.onePassword.descriptionHost":
     "Предоставьте OpenBot на {host} доступ к отдельному сейфу 1Password через сервисный аккаунт, чтобы агенты на {host} могли входить на сайты в его браузере.",

@@ -11,6 +11,7 @@
   "connector.hub.localOnly": "Somente seu computador",
   "connector.slack.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove o token do Slack de {host}.",
+  "connector.slack.removeEffectDeleted": "O Orquestrador do Slack e as conversas dele são excluídos do OpenBot.",
   "connector.discord.title": "Discord",
   "connector.discord.description":
     "As pessoas mencionam @OpenBot em um canal de um servidor do Discord. O Orquestrador do Discord consulta o agente certo e responde.",
@@ -60,6 +61,7 @@
   "connector.discord.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove a conexão do Discord de {host}.",
   "connector.discord.removeEffectKept": "As conversas e o Orquestrador do Discord continuam no OpenBot.",
+  "connector.discord.removeEffectDeleted": "O Orquestrador do Discord e as conversas dele são excluídos do OpenBot.",
   "connector.discord.close": "Fechar",
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
@@ -127,11 +129,12 @@
   "connector.telegram.orchestratorModel": "Modelo",
   "connector.telegram.done": "Concluir",
   "connector.telegram.disconnectTitle": "Desconectar {chat}?",
-  "connector.telegram.disconnectDescription":
-    "O bot do OpenBot sai de {chat} e o OpenBot para de responder lá. As conversas ficam no OpenBot.",
+  "connector.telegram.leaveDescription": "O bot do OpenBot sai de {chat} e o OpenBot para de responder lá.",
   "connector.telegram.disconnectEffect":
     "As pessoas em {chat} não poderão mais acessar seus agentes por meio do bot do OpenBot.",
   "connector.telegram.removeEffectKept": "As conversas e o Orquestrador do Telegram continuam no OpenBot.",
+  "connector.telegram.removeEffectDeleted":
+    "Este é o último chat, então o Orquestrador do Telegram e as conversas dele são excluídos do OpenBot.",
   "connector.telegram.close": "Fechar",
   "connector.onePassword.title": "1Password",
   "connector.onePassword.description":
