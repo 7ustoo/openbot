@@ -1,0 +1,1 @@
+- A form can ask for a password or key. The agent can still repeat it in its reply or its thinking.

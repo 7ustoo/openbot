@@ -428,6 +428,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         remoteDesktopVisible={remoteDesktopWorkspaceVisible()}
         remoteDesktopEnabled={!platform.landingPreview && activeServerSupportsCapability("remote-desktop")}
         prompt={activePrompt()}
+        promptUiBlock={activePromptUiBlock()}
         approval={activeApproval()}
         usageLimitAsk={usageLimitAsk()}
         usageLimited={activeServer()?.kind === "local" ? usageLimited : undefined}

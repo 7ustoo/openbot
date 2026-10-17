@@ -88,6 +88,12 @@ export const htmlPreviewToolSchema = z.object({
   appearance: z.enum(["dark", "light"]).optional().describe("The app theme to draw with. The default is dark."),
 });
 
+  confirm: z
+    .boolean()
+    .optional()
+    .describe(
+      "The desktop and web apps ask the user again before they send this action. An app that shows only the plain question does not.",
+    ),
 /** Shared declarations for Codex, Grok, and Claude. Service handlers enforce execution rules. */
 // Channel tools are left out: channels are deprecated and archived at start.
 export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
@@ -346,6 +352,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
         .max(3),
     },
   },
+      "A text field with secret: true asks for a password or a key: you get the value, but OpenBot does not store it with the block. Never repeat the value in a message or a thought.",
   {
     name: "suggest_marketplace_app",
     description:

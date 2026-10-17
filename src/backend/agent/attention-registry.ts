@@ -41,7 +41,7 @@ import {
   type HostedSiteMutationContext,
 } from "./hosted-site-coordinator";
 import type { HostedSiteMutationTool } from "./hosted-site-events";
-import { InactiveAttentionRequest } from "./inactive-attention-request";
+import { ForbiddenAttentionAnswer, InactiveAttentionRequest } from "./inactive-attention-request";
 import {
   approvalPermissions,
   browserTakeoverError,
@@ -304,36 +304,7 @@ export class AttentionRegistry {
     return { attentionComplete, pendingPrompts, pendingApprovals, pendingBrowserTakeovers };
   }
 
-  readonly respondToPrompt = Effect.fn("AttentionRegistry.respondToPrompt")((input: RespondToPromptInput) =>
-    attentionStep(() => {
-      const pending = this.#prompts.get(input.requestId);
-      if (!pending) throw new InactiveAttentionRequest(sourceText("error.backend.promptInactive"));
-      const questionIds = new Set(pending.questions.map((question) => question.id));
-      if (Object.keys(input.answers).some((id) => !questionIds.has(id))) {
-        throw new Error(sourceText("error.backend.promptAnswerMismatch"));
-      }
-      this.#routines.markRunningForTurn(getString(pending.params, "turnId"));
-
-      const result =
-        pending.responseKind === "dynamic-tool"
-          ? dynamicPromptResult(input.answers)
-          : pending.responseKind === "mcp-elicitation"
-            ? mcpElicitationResult(pending.params, input.answers)
-            : {
-                answers: Object.fromEntries(
-                  Object.entries(input.answers).map(([id, values]) => [id, { answers: values }]),
-                ),
-              };
-      pending.client.respond(pending.id, result);
-      this.#prompts.delete(input.requestId);
-      this.#emitInputResolved("prompt", input.requestId, pending.agentId);
-      try {
-        this.#resolvePersistedPrompt(pending, promptResolution(pending.questions, input.answers));
-      } catch (error) {
-        this.#emitError("prompt_persistence_failed", error, pending.agentId);
-      }
-      this.#emitRuntimeSnapshot();
-    }),
+        if (!pending) throw new InactiveAttentionRequest(sourceText("error.backend.promptInactive"));
   ).bind(this);
 
   readonly respondToApproval = Effect.fn("AttentionRegistry.respondToApproval")(function* (
@@ -935,7 +906,7 @@ export class AttentionRegistry {
     this.#emitInputResolved("prompt", requestId, pending.agentId);
     if (pending.client.running) {
       try {
-        pending.client.respond(pending.id, expiredPromptResult(pending.responseKind));
+            : expiredPromptResult(pending.responseKind),
       } catch (error) {
         logger.warn("Unable to answer an expired prompt", { error: toLogValue(error) });
       }
@@ -1105,6 +1076,7 @@ export class AttentionRegistry {
   }
 }
 
+    throw new ForbiddenAttentionAnswer(sourceText("error.backend.uiBlockActionNotAllowed"));
 class AttentionOperationFailed extends Schema.TaggedError<AttentionOperationFailed>()("AttentionOperationFailed", {
   cause: Schema.Defect(),
 }) {}

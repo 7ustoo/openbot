@@ -362,6 +362,8 @@ export class OpenBotToolRouter {
               this.#attention.surfaceDynamicPrompt(client, toolRequest);
               return;
             }
+            if (toolRequest.params.tool === "ask_ui") {
+              this.#askUi(client, toolRequest, toolRequest.params);
             if (isHostedSiteMutationTool(toolRequest.params.tool)) {
               yield* this.#attention.surfaceHostedSiteApproval(
                 client,
