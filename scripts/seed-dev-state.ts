@@ -647,6 +647,60 @@ async function seedAgents(agentStore: AgentStore, agentModel: SeededAgentModel):
   return agents;
 }
 
+const spreadsheetNumberFormatCases: { id: string; value: number; format: string }[] = [
+  { id: "dollar-prefix", value: 1234.5, format: '"$"#,##0.00' },
+  { id: "negative-dollar-prefix", value: -1234.5, format: '"$"#,##0.00' },
+  { id: "spaced-prefix", value: 1234.5, format: '"USD "0.00' },
+  { id: "prefix-and-percent", value: 0.125, format: '"Gain "0.0%' },
+  { id: "suffix", value: 2.5, format: '0.00" kg"' },
+  { id: "text-only", value: 1234.5, format: '"Total"' },
+];
+
+const escapeXmlAttribute = (value: string): string => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+
+/** A one-sheet workbook with a Case column and a styled Value column. */
+function caseWorkbookXlsx(input: {
+  sheetName: string;
+  date1904: boolean;
+  /** Format codes for the custom IDs 164 and up. */
+  formats: string[];
+  /** The numFmtId of each cell style. */
+  styles: number[];
+  cases: { id: string; value: number; style: number }[];
+}): Uint8Array {
+    "xl/workbook.xml": `<workbook xmlns="${NS}" xmlns:r="${REL}">${input.date1904 ? '<workbookPr date1904="1"/>' : ""}<sheets><sheet name="${input.sheetName}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      ${input.formats.length ? `<numFmts count="${input.formats.length}">${input.formats.map((code, index) => `<numFmt numFmtId="${164 + index}" formatCode="${escapeXmlAttribute(code)}"/>`).join("")}</numFmts>` : ""}
+      <cellXfs count="${input.styles.length}">${input.styles.map((id) => `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>`).join("")}</cellXfs>
+      ${input.cases
+            `<row r="${index + 2}"><c r="A${index + 2}" t="inlineStr"><is><t>${entry.id}</t></is></c><c r="B${index + 2}" s="${entry.style}"><v>${entry.value}</v></c></row>`,
+function spreadsheetDatesXlsx(system: "1900" | "1904"): Uint8Array {
+  const workbook = spreadsheetDateWorkbooks.find((entry) => entry.system === system);
+  if (!workbook) throw new Error("Missing spreadsheet date fixture.");
+  return caseWorkbookXlsx({
+    sheetName: `Dates ${workbook.system}`,
+    // No workbookPr in the 1900 fixture: Excel uses that system by default.
+    date1904: workbook.system === "1904",
+    formats: [],
+    styles: [0, 14, 22, 21],
+    cases: workbook.cases.map((entry) => ({ id: entry.id, value: entry.serial, style: entry.style })),
+  });
+}
+
+function spreadsheetNumberFormatsXlsx(): Uint8Array {
+  const formats = [...new Set(spreadsheetNumberFormatCases.map((entry) => entry.format))];
+  return caseWorkbookXlsx({
+    sheetName: "Number formats",
+    date1904: false,
+    formats,
+    styles: [0, ...formats.map((_format, index) => 164 + index)],
+    cases: spreadsheetNumberFormatCases.map((entry) => ({
+      id: entry.id,
+      value: entry.value,
+      style: formats.indexOf(entry.format) + 1,
+    })),
+  });
+}
+
 async function seedAttachments(
   mailbox: MailboxStore,
   agents: Map<string, AgentSummary>,
@@ -654,6 +708,8 @@ async function seedAttachments(
 ): Promise<
   Record<
     "brief" | "metrics" | "evidence" | "image" | "log" | "svg" | "pdf" | "audio" | "spreadsheet",
+    | "spreadsheetDates1904"
+    | "spreadsheetNumberFormats",
     AttachmentSummary
   >
 > {
@@ -734,6 +790,11 @@ async function seedAttachments(
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       bytes: previewXlsx(),
     }),
+    spreadsheetNumberFormats: await store(chief, {
+      name: "spreadsheet-number-formats.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      bytes: spreadsheetNumberFormatsXlsx(),
+    }),
   };
 }
 
@@ -743,6 +804,8 @@ async function seedConversations(
   agents: Map<string, AgentSummary>,
   attachments: Record<
     "brief" | "metrics" | "evidence" | "image" | "log" | "svg" | "pdf" | "audio" | "spreadsheet",
+    | "spreadsheetDates1904"
+    | "spreadsheetNumberFormats",
     AttachmentSummary
   >,
   clock: SeedClock,
@@ -865,6 +928,13 @@ async function seedConversations(
           attachments.spreadsheet,
         ],
       },
+            "Open these workbooks to check spreadsheet dates and number formats:",
+            `- ${file(attachments.spreadsheetNumberFormats)}`,
+        attachments: [
+          attachments.spreadsheetDates1900,
+          attachments.spreadsheetDates1904,
+          attachments.spreadsheetNumberFormats,
+        ],
       message(
         "chief-assistant-rich-previews",
         "assistant",
