@@ -1,3 +1,5 @@
+  "error.team.directMessageSelf": "Вы не можете открыть личное сообщение с самим собой.",
+  "error.team.directRecipientUnavailable": "Этот участник команды недоступен.",
   "error.team.tooManySignInAttempts": "Слишком много попыток входа. Повторите попытку позже.",
   "error.team.agentHideUnsupported": "Это подключение не поддерживает скрытие агентов.",
   "error.team.conversationFileSearchUnsupported": "Это подключение не поддерживает поиск файлов.",

@@ -1,4 +1,6 @@
   "error.team.loginIncorrect": "O nome de usuário ou a senha estão incorretos.",
+  "error.team.directMessageSelf": "Você não pode abrir uma mensagem direta com você mesmo.",
+  "error.team.directRecipientUnavailable": "Este membro da equipe está indisponível.",
   "error.team.tooManySignInAttempts": "Muitas tentativas de login. Tente novamente mais tarde.",
   "error.team.agentHideUnsupported": "Esta conexão não oferece suporte à ocultação de agentes.",
   "error.team.workspaceDirectoryUnsupported": "Esta conexão não oferece suporte à exibição de pastas.",

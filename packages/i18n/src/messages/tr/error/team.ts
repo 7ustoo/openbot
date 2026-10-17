@@ -1,3 +1,5 @@
+  "error.team.directMessageSelf": "Kendinizle doğrudan mesaj açamazsınız.",
+  "error.team.directRecipientUnavailable": "Bu ekip üyesi kullanılamıyor.",
   "error.team.agentHideUnsupported": "Ajan gizleme bu bağlantı tarafından desteklenmiyor.",
   "error.team.workspaceDirectoryUnsupported": "Klasörleri gösterme bu bağlantı tarafından desteklenmiyor.",
   "error.team.conversationFileSearchUnsupported": "Dosya arama bu bağlantı tarafından desteklenmiyor.",
