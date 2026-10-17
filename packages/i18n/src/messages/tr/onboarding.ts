@@ -1,3 +1,7 @@
+  "onboarding.readFailed.title": "OpenBot kurulumunuzu okuyamadı.",
+  "onboarding.readFailed.description":
+    "Yerel verileriniz değişmedi. Yeniden deneyin. Sorun devam ederse OpenBot'u yeniden kurun.",
+  "onboarding.readFailed.setUpAgain": "Yeniden kur",
   "onboarding.provider.cursorPlan": "Cursor planı veya API anahtarı",
   "onboarding.provider.clineAccount": "Cline hesabıyla ücretsiz modeller",
   "onboarding.provider.noSignIn": "Oturum açmak gerekmez",

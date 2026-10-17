@@ -9,8 +9,11 @@
   },
   "connector.github.disconnectConfirmDescriptionHost": "Desconectar remove o login de @{login} de {host}.",
   "connector.github.disconnectEffectKeptHost": "Os chats, arquivos e a memória dos agentes continuam em {host}.",
+  "connector.statusUnknown": "Desconhecido",
+  "connector.readFailed": "O OpenBot não conseguiu ler o estado desta conexão.",
   "connector.hub.onHost": "Em {host}",
   "connector.hub.localOnly": "Somente seu computador",
+  "connector.slack.pause": "Pausar",
     "Este agente recebe todas as solicitações do Slack. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e publica a resposta na conversa.",
   "connector.slack.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove o token do Slack de {host}.",
@@ -33,6 +36,7 @@
     "O OpenBot não tem estas permissões no Discord: {scopes}. Desconecte o servidor do Discord e conecte-o novamente.",
   "connector.discord.retryAt": "O Discord pediu para o OpenBot aguardar. Ele tentará novamente às {time}.",
   "connector.discord.reconnect": "Reconectar",
+  "connector.discord.pause": "Pausar",
   "connector.discord.resume": "Retomar",
   "connector.discord.rowAction": "{action}: {name}",
   "connector.discord.orchestratorTitle": "Orquestrador do Discord",
@@ -160,6 +164,7 @@
     "No app do 1Password, abra Ajustes > Desenvolvedor e ative “Integrar com a CLI do 1Password”.",
   "connector.onePassword.stepAppReady": "O app do 1Password permite que a CLI crie o cofre compartilhado.",
   "connector.onePassword.openApp": "Abrir o 1Password",
+  "connector.onePassword.openAppFailed": "O OpenBot não conseguiu abrir o 1Password.",
   "connector.onePassword.checkAgain": "Verificar de novo",
   "connector.onePassword.stepVaultTitle": "Criar o cofre compartilhado",
   "connector.onePassword.stepVaultDescription":

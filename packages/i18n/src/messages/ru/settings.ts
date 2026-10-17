@@ -18,6 +18,8 @@
   "settings.tab.voice.title": "Голос",
   "settings.tab.voice.description":
     "Диктовка в поле сообщения. Локальные модели работают на этом компьютере, ElevenLabs — в облаке.",
+  "settings.preferences.loadFailed": "Не удалось загрузить настройки.",
+  "settings.preferences.saveFailed": "Не удалось сохранить эту настройку. Повторите попытку.",
   "settings.mobileConnect.install.title": "Установите приложение",
   "settings.mobileConnect.install.description": "Выберите телефон и отсканируйте код его камерой.",
   "settings.mobileConnect.install.platformLabel": "Телефон",
@@ -112,6 +114,9 @@
   "settings.profile.sessions.hostedServerNote":
     "Отключение завершает сеанс сервера. Перезапустите сервер, чтобы он снова вошёл.",
   "settings.profile.sessions.disconnectFailed": "Не удалось отключить этот сеанс. Повторите попытку.",
+  "settings.profile.sessions.disconnectConfirm.title": "Отключить этот сеанс?",
+  "settings.profile.sessions.disconnectConfirm.description":
+    "Это устройство выйдет из аккаунта. Чтобы подключиться, ему нужно снова войти.",
   "settings.updates.status.checkFailed": "OpenBot не удалось проверить обновления. Повторите попытку.",
   "settings.hostedServers.state.planEnded": "Тариф истёк",
   "settings.hostedServers.errorDescription": "Не удалось запустить сервер. Запустите его, чтобы повторить попытку.",

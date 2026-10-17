@@ -2,3 +2,4 @@
   "update.managedByHost": "Gerenciado pelo anfitrião",
   "update.idleRestart.cancel": "Não reiniciar",
   "update.whatsNew.changelog": "Todas as alterações",
+  "update.whatsNew.changelogFailed": "O OpenBot não conseguiu abrir o registro de alterações.",

@@ -2,6 +2,8 @@
   "browser.tab.controlledBy": "{title}, {name} denetiminde",
   "browser.pip.open": "Tarayıcıyı Resim içinde Resim olarak aç",
   "browser.pip.window": "Tarayıcı (Resim içinde Resim)",
+  "browser.pip.reattachFailed": "OpenBot tarayıcıyı kenar çubuğuna geri ekleyemedi.",
+  "browser.pip.closeFailed": "OpenBot tarayıcı açılır penceresini kapatamadı.",
   "browser.liveView.clipboardUnsupported": "Bu sayfada kopyalayıp yapıştırmak için sunucuyu güncelleyin.",
   "browser.liveView.pasteTooLong": "Bu metin yapıştırmak için çok uzun. 100.000 karakterden az yapıştırın.",
   "browser.liveView.copyTooLarge": "Seçim kopyalamak için çok uzun. Daha az metin seçin.",

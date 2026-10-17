@@ -1,3 +1,7 @@
+  "onboarding.readFailed.title": "O OpenBot não conseguiu ler sua configuração.",
+  "onboarding.readFailed.description":
+    "Seus dados locais não mudaram. Tente novamente. Se o problema continuar, configure o OpenBot de novo.",
+  "onboarding.readFailed.setUpAgain": "Configurar de novo",
   "onboarding.setup.remoteDescription": "Use um convite da pessoa que gerencia o seu computador anfitrião do OpenBot.",
   "onboarding.setup.connect": "Conectar ao anfitrião",
   "onboarding.provider.clineAccount": "Modelos gratuitos com uma conta Cline",

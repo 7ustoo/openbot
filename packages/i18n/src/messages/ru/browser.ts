@@ -1,3 +1,5 @@
+  "browser.pip.reattachFailed": "OpenBot не удалось вернуть браузер в боковую панель.",
+  "browser.pip.closeFailed": "OpenBot не удалось закрыть окно браузера.",
   "browser.liveView.label": "Страница на хосте в реальном времени",
   "browser.liveView.failed": "Не удалось показать эту страницу в реальном времени.",
   "browser.liveView.clipboardUnsupported": "Обновите сервер, чтобы копировать и вставлять на этой странице.",

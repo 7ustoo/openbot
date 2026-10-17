@@ -1,3 +1,7 @@
+  "onboarding.readFailed.title": "OpenBot не удалось прочитать вашу настройку.",
+  "onboarding.readFailed.description":
+    "Ваши локальные данные не изменились. Повторите попытку. Если проблема не исчезнет, настройте OpenBot заново.",
+  "onboarding.readFailed.setUpAgain": "Настроить заново",
   "onboarding.error.connect": "OpenBot не удалось подключить {provider}. Повторите попытку.",
   "onboarding.error.download": "OpenBot не удалось скачать {provider}. Повторите попытку.",
   "onboarding.error.cancelDownload": "OpenBot не удалось отменить загрузку {provider}. Повторите попытку.",

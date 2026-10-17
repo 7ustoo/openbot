@@ -61,6 +61,7 @@
   "settings.tab.voice.description":
     "Mesaj kutusunda dikte. Yerel modeller bu bilgisayarda, ElevenLabs ise bulutta çalışır.",
   "settings.tab.dynamicIsland.title": "Dynamic Island",
+  "settings.preferences.loadFailed": "Ayarlarınız yüklenemedi.",
   "settings.mobileConnect.install.title": "Uygulamayı yükleyin",
   "settings.mobileConnect.install.description": "Telefonunuzu seçin ve kodu telefonun kamerasıyla tarayın.",
   "settings.mobileConnect.install.platformLabel": "Telefon",
@@ -152,6 +153,9 @@
   "settings.profile.sessions.hostedServerNote":
     "Bağlantıyı kesmek sunucunun oturumunu kapatır. Yeniden oturum açması için sunucuyu yeniden başlatın.",
   "settings.profile.sessions.details": "{kind} · Oturum açıldı: {signedIn} · Son etkinlik: {lastActive}",
+  "settings.profile.sessions.disconnectConfirm.title": "Bu oturumun bağlantısı kesilsin mi?",
+  "settings.profile.sessions.disconnectConfirm.description":
+    "Bu cihazın hesabınızdaki oturumu kapatılır. Bağlanmak için yeniden oturum açması gerekir.",
     "Ajanlar boştayken OpenBot yeniden başlar ve indirilen güncellemeyi yükler. Sunucularınızın üyelerinin bağlantısı kısa bir süre kesilir.",
   "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
     "Oturum açmış tüm sunucu üyeleri, bu bilgisayar boştayken güncelleme isteyebilir. Sahipler ve yöneticiler ayrıca yeniden başlatmayı zorlayabilir.",

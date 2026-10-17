@@ -1,8 +1,11 @@
   "memory.manual": "Elle eklendi",
+  "memory.deleteUndo.title": "Bellek silindi",
+  "memory.deleteUndo.action": "Geri al",
   "memory.inclusion.label": "Bellek kullanımı",
   "memory.inclusion.essential": "Her zaman dahil",
   "memory.inclusion.searchable": "Gerektiğinde ara",
   "memory.inclusion.automatic": "Ajan karar versin",
+  "memory.inclusion.automaticCurrent": "Ajan karar versin. Şu an: {current}",
   "memory.inclusion.userControlled": "Sizin seçiminiz",
   "memory.inclusion.agentControlled": "Ajan bunu değiştirebilir",
   "memory.inclusion.explanation":

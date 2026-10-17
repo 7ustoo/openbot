@@ -35,6 +35,8 @@
   "settings.tab.voice.title": "Voz",
   "settings.tab.voice.description":
     "Ditado na caixa de mensagem. Os modelos locais rodam neste computador; o ElevenLabs roda na nuvem.",
+  "settings.preferences.loadFailed": "Não foi possível carregar suas configurações.",
+  "settings.preferences.saveFailed": "Não foi possível salvar esta configuração. Tente de novo.",
   "settings.mobileConnect.install.title": "Instale o app",
   "settings.mobileConnect.install.description": "Escolha seu celular e escaneie o código com a câmera dele.",
   "settings.mobileConnect.install.platformLabel": "Celular",
@@ -128,6 +130,9 @@
   "settings.profile.sessions.kind.hostedServer": "Servidor hospedado",
   "settings.profile.sessions.hostedServerNote":
     "Desconectar encerra a sessão do servidor. Reinicie o servidor para conectá-lo de novo.",
+  "settings.profile.sessions.disconnectConfirm.title": "Desconectar esta sessão?",
+  "settings.profile.sessions.disconnectConfirm.description":
+    "Este dispositivo sai da sua conta. Ele precisa entrar de novo para se conectar.",
   "settings.updates.allowRemote.title": "Permitir atualizações por membros do servidor",
     "Todos os membros conectados ao servidor podem solicitar uma atualização quando este computador estiver ocioso. Proprietários e administradores também podem forçar uma reinicialização.",
     "Um servidor para cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Uma tecla ou um clique no app, uma mensagem ou uma rotina agendada o inicia novamente. Seus agentes e rotinas funcionam quando este computador está desligado.",

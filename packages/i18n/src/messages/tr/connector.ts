@@ -16,6 +16,8 @@
     "Bağlantıyı kesmek @{login} oturumunu {host} sunucusundan kaldırır.",
   "connector.github.disconnectEffectKeptHost": "Sohbetler, dosyalar ve ajan belleği {host} sunucusunda kalır.",
   "connector.github.keepConnected": "Bağlı tut",
+  "connector.statusUnknown": "Bilinmiyor",
+  "connector.readFailed": "OpenBot bu bağlantının durumunu okuyamadı.",
   "connector.hub.onHost": "{host} üzerinde",
   "connector.hub.localOnly": "Yalnızca kendi bilgisayarınız",
     one: "{count} çalışma alanı için işlem gerekiyor",
@@ -23,6 +25,7 @@
   "connector.slack.connect": "Slack'e bağlan",
   "connector.slack.disconnectWorkspace": "Bağlantıyı kes",
   "connector.slack.reconnect": "Yeniden bağlan",
+  "connector.slack.pause": "Duraklat",
     "Bu ajan Slack'ten gelen her isteği alır. Kısa olanları kendisi yanıtlar, diğer işleri doğru ajana iletir ve yanıtı ileti dizisinde paylaşır.",
   "connector.slack.connectInSlack": "Slack'te bağlan",
   "connector.slack.orchestratorDoesAnswer": "Yanıtı Slack ileti dizisinde paylaşır",
@@ -55,6 +58,7 @@
     "OpenBot Discord'da şu izinlere sahip değil: {scopes}. Discord sunucusu bağlantısını kesin, ardından tekrar bağlayın.",
   "connector.discord.retryAt": "Discord OpenBot'tan beklemesini istedi. {time} saatinde tekrar deneyecek.",
   "connector.discord.reconnect": "Yeniden bağlan",
+  "connector.discord.pause": "Duraklat",
   "connector.discord.resume": "Sürdür",
   // {action} Pause gibi bir düğmedir; {name} Discord sunucusunun adıdır.
   "connector.discord.rowAction": "{action}: {name}",
@@ -195,6 +199,7 @@
     "1Password uygulamasında Settings > Developer bölümünü açın ve “Integrate with 1Password CLI” seçeneğini açın.",
   "connector.onePassword.stepAppReady": "1Password uygulaması, CLI'nin paylaşılan kasayı oluşturmasına izin veriyor.",
   "connector.onePassword.openApp": "1Password'ü aç",
+  "connector.onePassword.openAppFailed": "OpenBot, 1Password'ü açamadı.",
   "connector.onePassword.checkAgain": "Tekrar denetle",
   "connector.onePassword.stepVaultTitle": "Paylaşılan kasayı oluşturun",
   "connector.onePassword.stepVaultDescription":

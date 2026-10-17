@@ -4,4 +4,6 @@
   "browser.action.forward": "Avanti…",
   "browser.action.recordingStop": "Salvataggio registrazione…",
   "browser.action.closeTab": "Chiusura scheda…",
+  "browser.pip.reattachFailed": "OpenBot non è riuscito a riagganciare il browser.",
+  "browser.pip.closeFailed": "OpenBot non è riuscito a chiudere il popup del browser.",
   "browser.secret.takeOver": "Intervieni",

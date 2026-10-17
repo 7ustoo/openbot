@@ -8,6 +8,7 @@
   "settings.tab.voice.description":
     "Dettatura nella casella del messaggio. I modelli locali funzionano su questo computer; ElevenLabs funziona nel cloud.",
   "settings.tab.computerUse.title": "Controllo PC",
+  "settings.preferences.loadFailed": "Impossibile caricare le tue impostazioni.",
   "settings.mobileConnect.code.copy": "Copia il link monouso",
   "settings.mobileConnect.code.cancel": "Annulla codice",
   "settings.mobileConnect.scan.description":
@@ -87,6 +88,9 @@
   "settings.profile.sessions.kind.hostedServer": "Server ospitato",
   "settings.profile.sessions.hostedServerNote":
     "«Disconnetti» fa uscire il server dall'account. Riavvia il server per farlo accedere di nuovo.",
+  "settings.profile.sessions.disconnectConfirm.title": "Disconnettere questa sessione?",
+  "settings.profile.sessions.disconnectConfirm.description":
+    "Questo dispositivo esce dal tuo account. Per connettersi deve accedere di nuovo.",
   "settings.hostedServers.plan.recommended": "Più conveniente",
   "settings.voice.models.title": "Modello di dettatura",
   "settings.voice.model.parakeet.description": "Veloce. Riconosce da solo la lingua parlata, in 25 lingue europee.",

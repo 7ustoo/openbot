@@ -11,16 +11,20 @@
   },
   "connector.github.disconnectConfirmDescriptionHost": "При отключении вход @{login} будет удалён с сервера {host}.",
   "connector.github.disconnectEffectKeptHost": "Чаты, файлы и память агентов останутся на сервере {host}.",
+  "connector.statusUnknown": "Неизвестно",
+  "connector.readFailed": "OpenBot не смог прочитать состояние этого подключения.",
   "connector.hub.onHost": "На {host}",
   "connector.hub.localOnly": "Только ваш компьютер",
     one: "{count} рабочее пространство требует внимания",
     few: "{count} рабочих пространства требуют внимания",
     many: "{count} рабочих пространств требуют внимания",
+  "connector.slack.pause": "Приостановить",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит свой токен Slack с {host}.",
   "connector.slack.removeEffectDeleted": "Оркестратор Slack и его диалоги будут удалены из OpenBot.",
     one: "{count} сервер Discord требует внимания",
     many: "{count} серверов Discord требуют внимания",
+  "connector.discord.pause": "Приостановить",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит подключение к Discord с {host}.",
   "connector.discord.removeEffectDeleted": "Оркестратор Discord и его диалоги будут удалены из OpenBot.",
@@ -100,6 +104,7 @@
   "connector.telegram.removeEffectDeleted":
     "Это последний чат, поэтому Оркестратор Telegram и его диалоги будут удалены из OpenBot.",
   "connector.telegram.close": "Закрыть",
+  "connector.onePassword.openAppFailed": "OpenBot не смог открыть 1Password.",
   "connector.onePassword.descriptionHost":
     "Предоставьте OpenBot на {host} доступ к отдельному хранилищу 1Password через сервисный аккаунт, чтобы агенты на {host} могли входить на сайты в его браузере.",
   "connector.onePassword.howItWorksHost":

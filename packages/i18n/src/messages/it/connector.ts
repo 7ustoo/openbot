@@ -8,15 +8,19 @@
   },
   "connector.github.disconnectConfirmDescriptionHost": "«Disconnetti» rimuove l'accesso di @{login} da {host}.",
   "connector.github.disconnectEffectKeptHost": "Chat, file e memoria degli agenti restano su {host}.",
+  "connector.statusUnknown": "Sconosciuto",
+  "connector.readFailed": "OpenBot non è riuscito a leggere lo stato di questa connessione.",
   "connector.hub.onHost": "Su {host}",
   "connector.hub.localOnly": "Solo il tuo computer",
   "connector.slack.workspaceTitle": "Workspace",
   "connector.slack.retryAt": "Slack ha chiesto a OpenBot di aspettare. Nuovo tentativo alle {time}.",
+  "connector.slack.pause": "Pausa",
   "connector.slack.stepWorkspace": "Workspace",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot smette di rispondere in {workspace} e rimuove da {host} il suo token Slack.",
   "connector.slack.removeEffectDeleted": "Lo Slack Orchestrator e le sue conversazioni vengono eliminati da OpenBot.",
   "connector.discord.retryAt": "Discord ha chiesto a OpenBot di aspettare. Nuovo tentativo alle {time}.",
+  "connector.discord.pause": "Pausa",
     "Questo agente riceve ogni richiesta da Discord. Risponde da solo a quelle brevi, passa il resto all'agente giusto e invia la risposta nel canale.",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot smette di rispondere in {workspace} e rimuove da {host} la connessione a Discord.",
@@ -28,6 +32,7 @@
   "connector.telegram.leaveDescription": "Il bot OpenBot esce da {chat} e OpenBot smette di rispondere lì.",
   "connector.telegram.removeEffectDeleted":
     "È l’ultima chat, quindi il Telegram Orchestrator e le sue conversazioni vengono eliminati da OpenBot.",
+  "connector.onePassword.openAppFailed": "OpenBot non è riuscito ad aprire 1Password.",
   "connector.onePassword.checkAgain": "Ricontrolla",
   "connector.onePassword.descriptionHost":
     "Condividi con OpenBot su {host} un vault 1Password dedicato tramite un account di servizio, così gli agenti su {host} possono accedere ai siti nel suo browser.",

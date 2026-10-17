@@ -1,7 +1,10 @@
+  "memory.deleteUndo.title": "Запись удалена",
+  "memory.deleteUndo.action": "Отменить",
   "memory.inclusion.label": "Использование памяти",
   "memory.inclusion.essential": "Всегда включать",
   "memory.inclusion.searchable": "Искать при необходимости",
   "memory.inclusion.automatic": "Решает агент",
+  "memory.inclusion.automaticCurrent": "Решает агент. Сейчас: {current}",
   "memory.inclusion.userControlled": "Выбрано вами",
   "memory.inclusion.agentControlled": "Агент может это изменить",
   "memory.inclusion.explanation":
