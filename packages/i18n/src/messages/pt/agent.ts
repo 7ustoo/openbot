@@ -27,6 +27,8 @@
   "agent.deleteUndo.action": "Desfazer",
   "agent.hideUndo.title": "{name} está oculto",
   "agent.hideUndo.action": "Desfazer",
+  "agent.error.createFailed": "Não foi possível criar o agente. Tente novamente.",
   "agent.error.hideFailed": "Não foi possível ocultar o agente",
   "agent.error.restoreFailed": "Não foi possível restaurar o agente",
   "agent.error.hiddenFailed": "A alteração não foi salva. Tente novamente.",
+  "agent.error.avatarFailed": "Não foi possível atualizar o avatar",

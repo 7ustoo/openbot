@@ -117,6 +117,8 @@
   "settings.profile.sessions.disconnectConfirm.title": "Отключить этот сеанс?",
   "settings.profile.sessions.disconnectConfirm.description":
     "Это устройство выйдет из аккаунта. Чтобы подключиться, ему нужно снова войти.",
+  "settings.updates.managed.title": "Управляется Host Manager",
+  "settings.updates.host.failed": "Не удалось выполнить управляемое обновление. Обратитесь к администратору этого Mac.",
   "settings.updates.status.checkFailed": "OpenBot не удалось проверить обновления. Повторите попытку.",
   "settings.hostedServers.state.planEnded": "Тариф истёк",
   "settings.hostedServers.errorDescription": "Не удалось запустить сервер. Запустите его, чтобы повторить попытку.",

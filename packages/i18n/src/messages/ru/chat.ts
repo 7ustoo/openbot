@@ -51,6 +51,8 @@
   "chat.selection.quote": "Цитировать",
   "chat.selection.quoteShortcutMac": "⌘⇧.",
   "chat.selection.quoteShortcutOther": "Ctrl+Shift+.",
+  "chat.errorStatus.readState": "Не удалось отметить диалог как прочитанный",
+  "chat.errorStatus.send": "Не удалось отправить сообщение",
   "chat.actions.reactionFailed": "Не удалось обновить реакцию. Повторите попытку.",
   "chat.suggestion.localOnly": "Подключите {name} в OpenBot на своём компьютере.",
   "chat.suggestion.unavailable": "Этот сервер не может подключить {name}.",

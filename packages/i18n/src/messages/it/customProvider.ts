@@ -1,0 +1,7 @@
+    "Installa gli agenti su questo server. «Rimuovi runtime» mantiene impostazioni, credenziali e conversazioni dell'agente.",
+  "customProvider.registry.searchFailed": "Impossibile cercare nel registro. Riprova.",
+  "customProvider.registry.statusFailed": "Impossibile controllare l'avanzamento dell'installazione. OpenBot riprova.",
+  "customProvider.registry.installFailed": "Impossibile installare l'agente. Riprova.",
+  "customProvider.registry.updateFailed": "Impossibile aggiornare l'agente. Riprova.",
+  "customProvider.registry.removeFailed": "Impossibile rimuovere il runtime. Riprova.",
+  "customProvider.registry.cancelFailed": "Impossibile annullare l'installazione. Riprova.",

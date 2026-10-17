@@ -1,4 +1,7 @@
   "sidebar.new.menu": "Nuovo agente o sezione",
+  "sidebar.topbar.localServer": "Locale",
+  "sidebar.resizer.compactWidth": "Compatta ({width}px)",
+  "sidebar.section.layoutUnsupported": "Questo server non supporta le modifiche al layout della barra laterale.",
   "sidebar.agentMenu.hide": "Nascondi agente",
   "sidebar.agentMenu.restore": "Ripristina",
   "sidebar.agentMenu.restoreTo": "Ripristina in {section}",

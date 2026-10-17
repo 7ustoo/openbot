@@ -30,6 +30,8 @@
   "agent.deleteUndo.action": "Geri al",
   "agent.hideUndo.title": "{name} gizlendi",
   "agent.hideUndo.action": "Geri al",
+  "agent.error.createFailed": "Ajan oluşturulamadı. Tekrar deneyin.",
   "agent.error.hideFailed": "Ajan gizlenemedi",
   "agent.error.restoreFailed": "Ajan geri yüklenemedi",
   "agent.error.hiddenFailed": "Değişiklik kaydedilmedi. Tekrar deneyin.",
+  "agent.error.avatarFailed": "Avatar güncellenemedi",

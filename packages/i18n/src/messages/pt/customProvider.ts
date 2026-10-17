@@ -1,4 +1,11 @@
-    "Instale agentes neste computador anfitrião. Remover o runtime mantém as configurações, as credenciais e as conversas do agente.",
+    "Instale agentes neste servidor. Remover o runtime mantém as configurações, as credenciais e as conversas do agente.",
   "customProvider.registry.search": "Buscar no registro",
+  "customProvider.registry.searchFailed": "Não foi possível buscar no registro. Tente novamente.",
+  "customProvider.registry.statusFailed":
+    "Não foi possível verificar o progresso da instalação. O OpenBot tentará de novo.",
+  "customProvider.registry.installFailed": "Não foi possível instalar o agente. Tente novamente.",
+  "customProvider.registry.updateFailed": "Não foi possível atualizar o agente. Tente novamente.",
+  "customProvider.registry.removeFailed": "Não foi possível remover o runtime. Tente novamente.",
+  "customProvider.registry.cancelFailed": "Não foi possível cancelar a instalação. Tente novamente.",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
   "customProvider.agents.cancelRestart": "Não reiniciar",

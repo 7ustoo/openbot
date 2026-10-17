@@ -1,4 +1,10 @@
   "remoteDesktop.streamNotReady":
-    "O computador anfitrião não iniciou a transmissão. O Sunshine pode ter parado no computador anfitrião. Tente de novo.",
+    "O servidor não iniciou a transmissão. O Sunshine pode ter parado no servidor. Tente de novo.",
+  "remoteDesktop.hostOfflineTitle": "O servidor está offline",
+  "remoteDesktop.hostOfflineMessage": "Reconecte-se ao servidor antes de abrir sua área de trabalho.",
+    "O servidor impede o OpenBot de gravar a tela. Nesse servidor, abra Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela, ative o OpenBot e tente novamente aqui.",
+    "Atualize o OpenBot no servidor para verificar as permissões e testar a área de trabalho remota.",
     "Mantenha a sessão da conta do Sunshine aberta no Mac. Nessa conta, conceda acesso em Ajustes do Sistema → Privacidade e Segurança. O botão Conceder abre uma janela auxiliar. Arraste Sunshine.app para a lista de permissões.",
     "O Sunshine precisa ser reiniciado. Encerre as sessões ativas de área de trabalho remota e verifique novamente. As sessões ativas não serão reiniciadas.",
+    "O teste abre um painel temporário no servidor. Encerre as outras sessões remotas primeiro. Os comandos ficam limitados ao painel.",
+    "Clique no alvo do painel de teste e digite {code}. Mouse: {mouse}. Teclado: {keyboard}.",

@@ -6,4 +6,6 @@
   "browser.action.closeTab": "Chiusura scheda…",
   "browser.pip.reattachFailed": "OpenBot non è riuscito a riagganciare il browser.",
   "browser.pip.closeFailed": "OpenBot non è riuscito a chiudere il popup del browser.",
+  "browser.liveView.label": "Vista in diretta della pagina sul server",
+  "browser.liveView.connecting": "Connessione alla pagina sul server…",
   "browser.secret.takeOver": "Intervieni",

@@ -37,6 +37,7 @@
   "chat.selection.quote": "Cita",
   "chat.selection.quoteShortcutMac": "⌘⇧.",
   "chat.selection.quoteShortcutOther": "Ctrl+Maiusc+.",
-  "chat.errorStatus.readState": "Aggiornamento dello stato di lettura non riuscito",
+  "chat.errorStatus.readState": "Impossibile segnare la conversazione come letta",
+  "chat.errorStatus.send": "Impossibile inviare il messaggio",
   "chat.suggestion.localOnly": "Connetti {name} in OpenBot sul tuo computer.",
   "chat.suggestion.unavailable": "Questo server non può connettere {name}.",

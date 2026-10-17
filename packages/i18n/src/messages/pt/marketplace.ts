@@ -6,6 +6,15 @@
     "O Notion permite que agentes leiam e escrevam páginas, pesquisem o espaço de trabalho e mantenham notas de reunião e especificações onde a equipe já trabalha. Cada usuário entra com a própria conta Notion pelo navegador.",
     "Busca, leitura e escrita de páginas e navegação no espaço de trabalho, através do servidor MCP do Notion com login pelo navegador.",
     "Transforme estes tópicos em uma nota de reunião estruturada no espaço da minha equipe.",
+  "marketplace.plugin.cobrain.tagline": "Memória compartilhada para seus agentes de IA",
+  "marketplace.plugin.cobrain.description":
+    "O Cobrain é uma memória em Markdown que toda IA conectada pode ler e escrever. Os agentes carregam o contexto de um cliente ou projeto antes de trabalhar, buscam notas e decisões anteriores e salvam o que aprendem, para que a próxima conversa comece onde a última terminou. Cada usuário entra na própria conta do Cobrain.",
+  "marketplace.plugin.cobrain.app": "Leitura, busca e escrita de notas no seu cérebro do Cobrain, por um servidor MCP.",
+  "marketplace.plugin.cobrain.prompt.startSession":
+    "Carregue meu contexto do Cobrain para este projeto antes de começarmos.",
+  "marketplace.plugin.cobrain.prompt.searchDecision":
+    "Busque nas minhas notas do Cobrain o que decidimos sobre preços.",
+  "marketplace.plugin.cobrain.prompt.saveNote": "Salve uma nota no Cobrain com o que fizemos hoje e o que falta.",
     "O Figma permite que agentes leiam arquivos de design, inspecionem componentes, estilos e variáveis, e entreguem especificações de produção a engenheiros. Ele se conecta ao servidor MCP no app de desktop do Figma, neste computador. O servidor só lê designs por enquanto; suporte de escrita está em andamento.",
     "O Paper permite que agentes leiam e escrevam o arquivo de design aberto no Paper Desktop: inspecionar artboards, seleções, estilos computados, JSX e tokens, e criar ou mudar frames, textos e estilos. Instale o Paper Desktop, abra-o uma vez e abra um arquivo antes de começar. O OpenBot inicia a CLI do Paper que o Paper Desktop instala. O Paper não precisa de chave. As ferramentas de escrita alteram o arquivo aberto, então revise cada escrita antes de aprová-la.",
     "O Sentry permite que agentes pesquisem erros recentes, inspecionem stack traces e releases afetados, e resumam o que quebrou depois de um deploy. Cada usuário entra com a própria conta Sentry pelo navegador.",
@@ -20,4 +29,12 @@
     "O Stripe permite que agentes consultem pagamentos, clientes e faturas, e rascunhem links de pagamento, na conta a que o usuário conectado tem acesso. Cada usuário entra com a própria conta Stripe pelo navegador.",
   "marketplace.plugin.braveSearch.prompt.search": "O que os avaliadores estão dizendo sobre esta versão do framework?",
   "marketplace.plugin.composio.prompt.handoff": "Publique um resumo deste pull request no canal da nossa equipe.",
+  "marketplace.plugin.composio.hint.url": "O URL de um servidor MCP na sua conta Composio",
+  "marketplace.plugin.composio.hint.apiKey":
+    "Só se o seu servidor exigir uma. Ela fica nas configurações da sua conta Composio.",
+  "marketplace.auth.apiKey": "Chave de API",
+  "marketplace.auth.personalApiKey": "Chave de API pessoal",
+  "marketplace.auth.mcpUrl": "URL do MCP",
+  "marketplace.auth.createKey": "Criar uma chave",
+  "marketplace.auth.createServer": "Criar um servidor",
     "Instale {name} no computador que executa estes agentes: o app precisa de login pelo navegador.",

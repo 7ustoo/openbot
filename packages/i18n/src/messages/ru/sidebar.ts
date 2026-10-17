@@ -1,5 +1,8 @@
   "sidebar.new.menu": "Новый агент или раздел",
+  "sidebar.topbar.localServer": "Локальный",
+  "sidebar.resizer.compactWidth": "Компактная ({width}px)",
   "sidebar.view.routines": "Автозадачи",
+  "sidebar.section.layoutUnsupported": "Этот сервер не поддерживает изменение структуры боковой панели.",
   "sidebar.agentMenu.hide": "Скрыть агента",
   "sidebar.agentMenu.restore": "Восстановить",
   "sidebar.agentMenu.restoreTo": "Восстановить в «{section}»",

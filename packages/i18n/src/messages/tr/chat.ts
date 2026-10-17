@@ -87,7 +87,7 @@
   "chat.scrollRail.label": "Bu sohbette",
   "chat.scrollRail.earlier": "Daha eski mesajlar",
   "chat.scrollRail.earlierSince": "Daha eski, {date} tarihinden itibaren",
-  "chat.errorStatus.readState": "Okundu bilgisi güncellenemedi",
+  "chat.errorStatus.readState": "Konuşma okundu olarak işaretlenemedi",
   "chat.send.sending": "Gönderiliyor…",
   "chat.send.waiting": "Gönderilmeyi bekliyor",
   "chat.send.failed": "Gönderilmedi",

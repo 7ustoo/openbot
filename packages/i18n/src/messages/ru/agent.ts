@@ -27,6 +27,7 @@
   "agent.deleteUndo.action": "Отменить",
   "agent.hideUndo.title": "{name} скрыт",
   "agent.hideUndo.action": "Отменить",
+  "agent.error.createFailed": "Не удалось создать агента. Повторите попытку.",
   "agent.error.duplicateFailed": "Не удалось дублировать этого агента. Повторите попытку.",
   "agent.error.hideFailed": "Не удалось скрыть агента",
   "agent.error.restoreFailed": "Не удалось восстановить агента",

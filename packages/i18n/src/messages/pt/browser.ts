@@ -1,6 +1,8 @@
   "browser.action.hover": "Passando o cursor…",
   "browser.pip.reattachFailed": "O OpenBot não conseguiu reanexar o navegador.",
   "browser.pip.closeFailed": "O OpenBot não conseguiu fechar a janela flutuante do navegador.",
+  "browser.liveView.label": "Visualização ao vivo da página no servidor",
+  "browser.liveView.connecting": "Conectando à página no servidor…",
   "browser.liveView.clipboardUnsupported": "Atualize o servidor para copiar e colar nesta página.",
   "browser.liveView.pasteTooLong": "Este texto é longo demais para colar. Cole menos de 100.000 caracteres.",
   "browser.liveView.copyTooLarge": "A seleção é longa demais para copiar. Selecione menos texto.",
