@@ -13,6 +13,7 @@
   "app.provider.newCode": "Nuovo codice",
   "app.rail.label": "Pagine",
   "app.rail.agents": "Agenti",
+  "app.rail.tasks": "Attività",
   "app.rail.usage": "Utilizzo",
   "app.rail.marketplace": "Marketplace",
   "app.rail.settings": "Impostazioni",
