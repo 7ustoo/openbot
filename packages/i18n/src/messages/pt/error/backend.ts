@@ -3,6 +3,12 @@
   "error.backend.webhookRouteLimit": "Um computador anfitrião pode ter no máximo {limit} rotinas de webhook.",
     "A rota pública do webhook não está pronta. Verifique a conexão do computador anfitrião e tente de novo.",
   "error.backend.iceServerNoPort": "O servidor ICE da área de trabalho remota não recebeu uma porta.",
+  "error.backend.browserUserControlBusy":
+    "Esta aba do navegador está esperando um segredo. Responda primeiro ao pedido do segredo.",
+  "error.backend.browserUserControlUnsupported":
+    "Este computador anfitrião remoto não oferece suporte para assumir o controle de uma aba do navegador.",
+  "error.backend.browserStopUnsupported":
+    "Este computador anfitrião remoto não consegue parar o carregamento de uma página.",
   "error.backend.channelsRetired":
     "Os canais não têm mais suporte. Coloque os agentes em uma seção da barra lateral para que trabalhem juntos.",
   "error.backend.turnNotStarted": "O provedor não iniciou este turno.",

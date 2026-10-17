@@ -3,6 +3,11 @@
   "error.backend.browserViewUnsupported": "Questo host remoto non supporta la vista in diretta del browser.",
   "error.backend.browserViewEnded": "La vista in diretta di questa pagina è terminata.",
   "error.backend.browserViewFailed": "La vista in diretta di questa pagina non è riuscita.",
+  "error.backend.browserUserControlBusy":
+    "Questa scheda del browser attende un segreto. Rispondi prima alla richiesta del segreto.",
+  "error.backend.browserUserControlUnsupported":
+    "Questo host remoto non supporta il controllo di una scheda del browser.",
+  "error.backend.browserStopUnsupported": "Questo host remoto non può interrompere il caricamento di una pagina.",
   "error.backend.channelsRetired":
     "I canali non sono più supportati. Metti gli agenti in una sezione della barra laterale per farli lavorare insieme.",
   "error.backend.turnNotStarted": "Il provider non ha avviato questo turno.",
