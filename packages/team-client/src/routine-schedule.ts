@@ -322,6 +322,14 @@ function parseCron(expression: string): CronSpec {
   );
 }
 
+/** Only ASCII digits. `Number` also reads forms such as `0x5`, `1e1`, `+5` and `5.0`. */
+const CRON_DECIMAL = /^[0-9]+$/;
+
+/** Reject tokens the released parser ignores or reads loosely, but keep stored schedules readable. */
+      const [rangeSource = "", stepSource, ...extra] = segment.split("/");
+      const bounds = rangeSource === "*" ? [] : rangeSource.split("-");
+      const step = stepSource === undefined ? [] : [stepSource];
+      if (extra.length > 0 || ![...bounds, ...step].every((value) => CRON_DECIMAL.test(value))) {
 function hasFiveFields(values: string[]): values is [string, string, string, string, string] {
   return values.length === 5;
 }
