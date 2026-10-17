@@ -28,6 +28,15 @@
   "server.settings.transferTitle": "Trasferimento",
   "server.settings.transferDescription":
     "Sposta gli agenti e le impostazioni di questo server in un file o da un file.",
+  "server.routineFeed.loading": "Caricamento del feed del calendario",
+  "server.routineFeed.regenerateTitle": "Creare un nuovo URL?",
+  "server.routineFeed.regenerateDescription":
+    "L'URL attuale smette di funzionare. I calendari che lo usano non si aggiornano finché non ti iscrivi di nuovo con il nuovo URL.",
+  "server.routineFeed.regenerateConfirm": "Crea URL",
+  "server.routineFeed.turnOffTitle": "Disattivare il feed del calendario?",
+  "server.routineFeed.turnOffDescription":
+    "L'URL attuale smette di funzionare. Se riattivi il feed, avrà un nuovo URL.",
+  "server.routineFeed.agentsLoadFailed": "Impossibile caricare gli agenti.",
   "server.settings.agents": "Agenti",
   "server.settings.timezone": "Fuso orario",
   "server.settings.timezoneDescription":

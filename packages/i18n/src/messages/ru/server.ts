@@ -58,6 +58,15 @@
   "server.settings.transferTitle": "Перенос",
   "server.settings.transferDescription": "Перенос агентов и настроек этого сервера в файл или из файла.",
   "server.routineFeed.copy": "Копировать URL",
+  "server.routineFeed.loading": "Загрузка ленты календаря",
+  "server.routineFeed.regenerateTitle": "Создать новый URL?",
+  "server.routineFeed.regenerateDescription":
+    "Текущий URL перестанет работать. Календари, которые его используют, перестанут обновляться, пока вы не подпишетесь на новый URL.",
+  "server.routineFeed.regenerateConfirm": "Создать URL",
+  "server.routineFeed.turnOffTitle": "Отключить ленту календаря?",
+  "server.routineFeed.turnOffDescription":
+    "Текущий URL перестанет работать. Если вы снова включите ленту, она получит новый URL.",
+  "server.routineFeed.agentsLoadFailed": "Не удалось загрузить агентов.",
   "server.settings.copyAddress": "Копировать адрес сервера",
   "server.settings.agents": "Агенты",
   "server.settings.timezone": "Часовой пояс",

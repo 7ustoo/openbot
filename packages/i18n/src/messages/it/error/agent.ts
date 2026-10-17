@@ -1,6 +1,9 @@
   "error.agent.searchQueryRequired": "Serve un testo di ricerca.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
+  "error.agent.sideQuestionLocalOnly": "Le domande a parte funzionano solo sul computer che esegue l'agente.",
+  "error.agent.sideQuestionBusy": "Ci sono troppe domande a parte in corso. Riprova tra poco.",
+  "error.agent.sideQuestionFailed": "L'agente non è riuscito a rispondere alla domanda a parte. Riprova.",
   "error.agent.backupModelsLocalOnly":
     "I modelli di riserva si possono impostare solo sul computer che esegue l'agente.",
   "error.agent.taskLimitLocalOnly": "Il limite di attività si può impostare solo sul computer che esegue l'agente.",

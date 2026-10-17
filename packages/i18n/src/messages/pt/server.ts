@@ -44,6 +44,15 @@
   "server.settings.transferTitle": "Transferência",
   "server.settings.transferDescription":
     "Mova os agentes e as configurações deste servidor para um arquivo ou de um arquivo.",
+  "server.routineFeed.loading": "Carregando o feed de calendário",
+  "server.routineFeed.regenerateTitle": "Criar uma nova URL?",
+  "server.routineFeed.regenerateDescription":
+    "A URL atual para de funcionar. Os calendários que a usam param de atualizar até você assinar de novo com a nova URL.",
+  "server.routineFeed.regenerateConfirm": "Criar URL",
+  "server.routineFeed.turnOffTitle": "Desligar o feed de calendário?",
+  "server.routineFeed.turnOffDescription":
+    "A URL atual para de funcionar. Se você ligar o feed de novo, ele terá uma nova URL.",
+  "server.routineFeed.agentsLoadFailed": "Não foi possível carregar os agentes.",
   "server.settings.agents": "Agentes",
   "server.settings.timezone": "Fuso horário",
   "server.settings.timezoneDescription":
