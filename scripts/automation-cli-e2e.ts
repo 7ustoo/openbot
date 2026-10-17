@@ -1,0 +1,106 @@
+import type { AgentModelOption, QueueDelivery, QueuedMessageReceipt, UpdateAgentInput } from "@openbot/contracts/ipc";
+import { AgentSettingsRefused } from "../src/backend/agent/agent-settings-refused";
+type Outcome = "completed" | "failed" | "person" | "forever" | "behind" | "restart";
+  {
+    id: "agent-ada",
+    name: "Ada",
+    allowAutomation: true,
+    provider: "claude",
+    model: "claude-sonnet-5-5",
+    reasoningEffort: "high",
+  },
+  {
+    id: "agent-bo",
+    name: "Bo",
+    allowAutomation: false,
+    provider: "claude",
+    model: "claude-sonnet-5-5",
+    reasoningEffort: "high",
+  },
+] as const;
+function model(
+  provider: AgentModelOption["provider"],
+  id: string,
+  defaultReasoningEffort: AgentModelOption["defaultReasoningEffort"],
+  supportedReasoningEfforts: AgentModelOption["supportedReasoningEfforts"],
+): AgentModelOption {
+  return { provider, id, name: id, description: "", defaultReasoningEffort, supportedReasoningEfforts };
+}
+const models = [
+  model("claude", "claude-sonnet-5-5", "high", ["low", "medium", "high"]),
+  model("claude", "claude-opus-5-5", "high", ["low", "medium", "high", "max"]),
+  model("codex", "gpt-5.5", "medium", ["low", "medium"]),
+  if (delivery.reads === 1 || delivery.outcome === "behind") return { ...base, status: "queued", error: null };
+  // OpenBot restarts while the CLI waits: the next read comes through a new port and token.
+  if (delivery.reads === 2 && delivery.outcome === "restart") restarted = restart();
+const options: ConstructorParameters<typeof AutomationServer>[0] = {
+  listModels: () => models,
+            : input.text === "behind a question"
+              ? "behind"
+              : input.text === "restart"
+                ? "restart"
+                : "completed";
+    // Only the newest delivery can wait: an earlier question is gone once the next test starts. A
+    // delivery that stays queued waits behind an earlier turn's question.
+    const waiting = newest?.agentId === agentId && (newest.outcome === "person" || newest.outcome === "behind");
+    if (busy) return Effect.fail({ cause: new AgentSettingsRefused("Wait until the agent is idle.") });
+    if (input.providerAccountId === "a0000000000000000") return Effect.fail({ cause: new Error("disk full") });
+};
+let server = new AutomationServer(options);
+let restarted: Promise<void> | null = null;
+function restart(): Promise<void> {
+  const old = server;
+  server = new AutomationServer(options);
+  return Effect.runPromise(Effect.andThen(old.stop(), server.sync()));
+}
+  await check(
+    "a task queued behind a question exits 3",
+    ["run", "Ada", "behind a question", "--wait", "--json"],
+    3,
+    (run) => parsed(run).state === "needs-person",
+  );
+  await check("status of an unknown delivery exits 1", ["status", "Ada", "delivery-404"], 1, (run) => {
+    return run.stderr.length > 0;
+  });
+  const sent = deliveries.size;
+  await check(
+    "a wrong --timeout exits 2 and sends nothing",
+    ["run", "Ada", "hello", "--wait", "--timeout", "soon"],
+    2,
+    (run) => {
+      return run.stderr.length > 0 && deliveries.size === sent;
+    },
+  );
+  const oldUrl = readFileSync(join(root, "url"), "utf8");
+  await check(
+    "run --wait continues after OpenBot restarts",
+    ["run", "Ada", "restart", "--wait", "--json"],
+    0,
+    (run) => {
+      return parsed(run).status === "completed" && readFileSync(join(root, "url"), "utf8") !== oldUrl;
+    },
+  );
+  await restarted;
+  const newToken = readFileSync(join(root, "token"), "utf8").trim();
+  await check("set-model takes the provider from the model", ["agent", "set-model", "Ada", "gpt-5.5"], 0, () => {
+    const update = updates.at(-1);
+    // The agent's `high` is not supported by gpt-5.5, so the model's default replaces it.
+    return update?.provider === "codex" && update.model === "gpt-5.5" && update.reasoningEffort === "medium";
+  });
+  const updateCount = updates.length;
+  await check(
+    "an effort that the model does not support exits 1",
+    ["agent", "set-model", "Ada", "claude-sonnet-5-5", "--effort", "max"],
+    1,
+    (run) => run.stderr.includes("max") && updates.length === updateCount,
+  );
+  await check(
+    "an unexpected update failure exits 1 without its detail",
+    ["agent", "set-account", "Ada", "a0000000000000000"],
+    1,
+    (run) => run.stderr.includes("internal error") && !run.stderr.includes("disk full"),
+  );
+  await check("a wrong command line exits 2 also when the app is stopped", ["agent", "foo", "Ada"], 2, (run) =>
+    run.stderr.includes("Usage:"),
+  );
+    passed: outputs.every((text) => !text.includes(token) && !text.includes(newToken)),

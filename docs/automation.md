@@ -13,6 +13,10 @@ long-job; curl -sS -X POST "$(cat "$OPENBOT_AUTOMATION/url")/v1/agents/<agentId>
 
 `$OPENBOT_AUTOMATION` is not set by OpenBot. It stands for the folder below.
 
+| 1 | The turn failed, was stopped or was cancelled, OpenBot refused the request, or the delivery is unknown. |
+| 3 | The agent waits for a person: a question, an approval or a browser takeover, also of an earlier turn that this task waits behind. Answer it in OpenBot or through the routes below, then use `status`. |
+The command reads the files below each time and sends the token only in a request header. When
+OpenBot restarts during a wait, the command reads the new files and continues the wait.
 ## Turn it on
 
 The setting is per agent and is off by default. Open the agent's settings, select **Permissions**,
@@ -110,6 +114,12 @@ Keep `clientMessageId` (1–128 characters) stable when you retry the same messa
 returns the first receipt for that agent and key for 24 hours, including after a restart. Use a new
 key for new work. Attachments are not supported by this route.
 
+**Settings > Providers**, `default` for the provider's own sign-in, or `null`. A `model` without
+`provider` uses the provider that lists the model, and a `provider` without `model` uses the
+provider's default model. When the new model does not support the agent's effort, the effort
+becomes the model's default. A model or an effort that the providers do not list gives `409` with the
+valid values. A change of provider or account waits until the agent is idle: while it works, the
+answer is `409` with the reason. A
 ### `GET /v1/agents/:agentId/pending`
 
 Poll this route for requests that need a person. No conversation history or browser content is

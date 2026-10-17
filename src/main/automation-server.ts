@@ -3,13 +3,15 @@ import { chmod, mkdir, rm } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
-import { type AgentSummary, agentAutomationAllowed, type Routine, type RoutineRun } from "@openbot/contracts/ipc";
+  type AgentModelOption,
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, registerSecretValue, toLogValue } from "@openbot/logging";
 import { RoutineInputError } from "@openbot/team-client/routine-schedule";
 import { Effect, Exit, Schema, Scope, Semaphore } from "effect";
+import { AgentSettingsRefused } from "../backend/agent/agent-settings-refused";
 import { InactiveAttentionRequest } from "../backend/agent/inactive-attention-request";
+import { type ModelRequest, requestedRuntime } from "../backend/agent/model-tools";
 import type { AgentLifecycleFailed, AgentService } from "../backend/agent-service";
 import { writeFileAtomically } from "../backend/atomic-json-file";
 import { AUTOMATION_HEADERS_FILE, AUTOMATION_TOKEN_FILE, AUTOMATION_URL_FILE } from "../backend/automation-command";
@@ -39,7 +41,12 @@ const { io: automationIO, rewrap: toAutomationServerFailed } = causeHelpers(Auto
 export interface AutomationServerOptions {
   /** The folder that holds the URL and token files. Only the user can read it. */
   root: string;
-  listAgents: () => readonly Pick<AgentSummary, "id" | "name" | "allowAutomation" | "hiddenAt">[];
+  listAgents: () => readonly Pick<
+    AgentSummary,
+    "id" | "name" | "allowAutomation" | "hiddenAt" | "provider" | "model" | "reasoningEffort"
+  >[];
+  /** The models that the provider CLIs list now. */
+  listModels: () => AgentModelOption[];
   listRoutines: (agentId: string) => readonly Pick<Routine, "id" | "name" | "active">[];
   runRoutine: (input: {
     agentId: string;
@@ -197,6 +204,7 @@ export class AutomationServer {
     } catch (error) {
       if (error instanceof HttpError) return send(response, error.status, { error: error.message });
       if (error instanceof InactiveAttentionRequest) return send(response, 409, { error: error.message });
+      if (error instanceof AgentSettingsRefused) return send(response, 409, { error: error.message });
       logger.warn("An automation request failed.", error);
       if (!response.headersSent) send(response, 500, { error: "internal error" });
     }
@@ -226,7 +234,16 @@ export class AutomationServer {
     if (request.method !== "POST") return send(response, 405, { error: "method not allowed" });
     const value = await readJson(request);
     // The setting can change while the script uploads its body.
-    this.#requireAgent(agentId);
+    const agent = this.#requireAgent(agentId);
+      const { runtime, providerAccountId } = settingsRequest(value);
+      // The same resolution as the agent's `update_profile` tool: a model names its provider, and an
+      // effort that the new model does not support is refused or replaced by the model's default.
+      const input: UpdateAgentInput = {
+        agentId,
+        ...requestedRuntime(agent, runtime, this.#options.listModels()),
+        ...(providerAccountId === undefined ? {} : { providerAccountId }),
+      };
+      const updated = await runCauseEffect(this.#options.updateAgent(input));
     if (route === "messages") {
       const text = requiredString(value, "text", INPUT_LIMITS.messageText);
       const clientMessageId = requiredString(value, "clientMessageId", INPUT_LIMITS.identifier);
@@ -261,7 +278,7 @@ export class AutomationServer {
       throw new HttpError(409, sourceText("error.backend.recipientHidden"));
   }
 
-  #requireAgent(agentId: string, routine = false): void {
+  #requireAgent(agentId: string, routine = false) {
     const agent = this.#options.listAgents().find((candidate) => candidate.id === agentId);
     if (!agent) throw new HttpError(404, "not found");
     if (!agentAutomationAllowed(agent))
@@ -269,6 +286,7 @@ export class AutomationServer {
         403,
         routine ? sourceText("error.agent.automationOff") : sourceText("error.agent.localScriptsOff"),
       );
+    return agent;
   }
 
   async #run(request: IncomingMessage, response: ServerResponse, agentId: string, routineId: string): Promise<void> {
@@ -387,6 +405,13 @@ async function readJson(request: IncomingMessage): Promise<DynamicRecord> {
   }
   if (!isDynamicRecord(value)) throw new HttpError(400, "The request body must be an object.");
   return value;
+}
+
+function settingsRequest(value: DynamicRecord): {
+  runtime: ModelRequest;
+  providerAccountId: UpdateAgentInput["providerAccountId"];
+} {
+  return { runtime: { provider, model, reasoningEffort }, providerAccountId };
 }
 
 function requiredString(value: DynamicRecord, key: string, limit: number): string {
