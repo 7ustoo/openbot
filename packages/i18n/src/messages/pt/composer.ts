@@ -7,6 +7,7 @@
   "composer.usageLimit.resets": "Você usou todo o seu limite de {provider}. Ele será renovado em {reset}.",
   "composer.picker.noSkills": "Este agente não tem habilidades.",
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
+  "composer.token.quote": "Citação {name}",
   "composer.voice.cancel": "Cancelar gravação de voz",
   "composer.context.label": "Contexto: {percent} usado",
   "composer.context.labelEstimated": "Contexto: cerca de {percent} usado",

@@ -1,4 +1,7 @@
 import { Marked, type Token, type Tokens } from "marked";
+        // A one-line preview has no room for a block quote, so the quoted text stands in marks.
+        const text = reference.kind === "quote" ? `“${reference.name}”` : expandChatTagReferences(raw);
+        return { type: "chatTag", raw, text };
 /** The text a reader sees in a token, without the Markdown marks. A line break becomes `lineBreak`. */
 function plainText(token: Token, lineBreak = " "): string {
       return lineBreak;

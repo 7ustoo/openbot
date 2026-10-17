@@ -1,5 +1,6 @@
   "composer.signIn.pending": "Accesso…",
   "composer.picker.badge.workspace": "Workspace",
+  "composer.token.quote": "Citazione {name}",
   "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
   "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
   "composer.context.breakdown": "Cosa occupa il contesto",

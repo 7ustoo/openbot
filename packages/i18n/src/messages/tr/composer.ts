@@ -15,6 +15,7 @@
   "composer.picker.badge.workspace": "Çalışma alanı",
   "composer.picker.noSkills": "Bu ajanın becerisi yok.",
   "composer.picker.noSkillMatch": "“{query}” ile eşleşen beceri yok.",
+  "composer.token.quote": "Alıntı {name}",
   "composer.voice.cancel": "Ses kaydını iptal et",
   "composer.attachment.remove": "{name} öğesini kaldır",
   "composer.send.hint.enter": "Gönder (Enter). Shift+Enter yeni satır ekler.",
