@@ -2064,12 +2064,6 @@ const promptBlocksEffect = Effect.fn("AcpAgentClient.promptBlocks")(function* (p
   return blocks;
 });
 
-function imageMimeType(path: string): "image/jpeg" | "image/webp" | "image/png" {
-  if (/\.jpe?g$/i.test(path)) return "image/jpeg";
-  if (/\.webp$/i.test(path)) return "image/webp";
-  return "image/png";
-}
-
 function printableInput(value: unknown): string | null {
   if (isString(value)) return value;
   if (value === undefined || value === null) return null;
