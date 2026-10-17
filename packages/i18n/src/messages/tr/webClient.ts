@@ -2,4 +2,5 @@
   "webClient.pane.routines": "Rutinler",
   "webClient.connect.stepSignIn": "E-posta adresinizle oturum açın.",
   "webClient.notice.download": "OpenBot'u indir",
+  "webClient.notice.createServer": "Barındırılan sunucu oluştur",
   "webClient.error.duplication": "Bu ana makine ajan çoğaltmayı desteklemiyor.",
