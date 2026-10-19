@@ -10,6 +10,11 @@
   "mobile.chat.selection.shorten": "Сократить",
   "mobile.chat.selection.tone": "Тон",
   "mobile.chat.selection.grammar": "Грамматика",
+  "mobile.chat.video.play": "Воспроизвести: {name}",
+  "mobile.chat.video.retry": "Повторить загрузку видео",
+  "mobile.chat.video.share": "Поделиться: {name}",
+  "mobile.chat.video.photosPermission": "Разрешите OpenBot добавлять фото в Настройках, чтобы сохранить это видео.",
+  "mobile.chat.video.saveFailed": "Не удалось сохранить видео",
   "mobile.chat.exchange.agentCount": {
   },
   "mobile.chat.exchange.group": {

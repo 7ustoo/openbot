@@ -8,6 +8,13 @@
   "mobile.chat.selection.shorten": "Accorcia",
   "mobile.chat.selection.tone": "Tono",
   "mobile.chat.selection.grammar": "Grammatica",
+  "mobile.chat.video.play": "Riproduci {name}",
+  "mobile.chat.video.retry": "Riprova a caricare il video",
+  "mobile.chat.video.share": "Condividi {name}",
+  "mobile.chat.video.save": "Salva {name} in Foto",
+  "mobile.chat.video.photosPermission":
+    "Consenti a OpenBot di aggiungere foto in Impostazioni per salvare questo video.",
+  "mobile.chat.video.saveFailed": "Impossibile salvare il video",
   "mobile.chat.browserSecret.takeoverTitle": "Intervento nel browser",
   "mobile.chat.browserSecret.takeoverReload": "Poi ricarica la pagina prima di scegliere «Ho finito».",
   "mobile.chat.browserSecret.done": "Ho finito",
