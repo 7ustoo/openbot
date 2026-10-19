@@ -13,7 +13,7 @@ export const IMAGE_GENERATION_ASPECT_RATIOS = ["square", "portrait", "landscape"
 export type ImageGenerationAspectRatio = (typeof IMAGE_GENERATION_ASPECT_RATIOS)[number];
 
 export interface ImageGenerationInfo {
-  prompt?: string;
+  prompt?: string | undefined;
   resolution: string;
   aspectRatio: ImageGenerationAspectRatio;
   error?: string;
@@ -181,32 +181,35 @@ export function conversationMessageSender(id: string, name: string): Conversatio
 
 export interface ConversationMessage {
   id: string;
-  turnId?: string;
+  turnId?: string | undefined;
   author: ConversationMessageAuthor;
   text: string;
   createdAt: string;
   status: "streaming" | "completed" | "failed" | "interrupted";
-  itemType?: string;
-  source?: "user" | "assistant" | "agent" | "system" | "routine";
-  senderAgentId?: string;
+  itemType?: string | undefined;
+  source?: "user" | "assistant" | "agent" | "system" | "routine" | undefined;
+  senderAgentId?: string | undefined;
   /** Absent on a message from before senders were kept, and on one from an older host. */
-  senderMember?: ConversationMessageSender;
-  replyToMessageId?: string | null;
-  attachments?: AttachmentSummary[];
-  imageGeneration?: ImageGenerationInfo;
-  delivery?: Pick<QueueDelivery, "id" | "status" | "position">;
-  exchange?: AgentExchangeSummary;
-  reaction?: MessageReaction | null;
-  reactions?: ConversationReaction[];
-  routine?: {
-    routineId: string;
-    runId: string;
-    name: string;
-    scheduledFor: string;
-  };
-  questionPrompt?: ConversationQuestionPrompt;
+  senderMember?: ConversationMessageSender | undefined;
+  replyToMessageId?: string | null | undefined;
+  attachments?: AttachmentSummary[] | undefined;
+  imageGeneration?: ImageGenerationInfo | undefined;
+  delivery?: Pick<QueueDelivery, "id" | "status" | "position"> | undefined;
+  exchange?: AgentExchangeSummary | undefined;
+  reaction?: MessageReaction | null | undefined;
+  reactions?: ConversationReaction[] | undefined;
+  routine?:
+    | {
+        routineId: string;
+        runId: string;
+        name: string;
+        scheduledFor: string;
+      }
+    | undefined;
+  questionPrompt?: ConversationQuestionPrompt | undefined;
   /** Set on the one `plan` message of a turn. The text holds the same plan as a checklist. */
-  plan?: ConversationPlan;
+  plan?: ConversationPlan | undefined;
+  uiBlock?: ConversationUiBlock | undefined;
 }
 
 export function isConversationMessage(value: unknown): value is ConversationMessage {
