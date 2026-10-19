@@ -245,6 +245,8 @@ export interface AcpProviderOptions {
    * session starts.
    */
   discoveryCwd?: () => string;
+  /** Models the agent runs but does not list, added after its own (`AcpModel.unlisted`). */
+  additionalModels?: () => Effect.Effect<AcpModel[]>;
   /**
    * Values to mask in every diagnostic and error this client emits, read at each use: the custom
    * agent's environment values, which have no secret name that `redactText` could know them by.
@@ -739,7 +741,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         }
       case "model/list":
         yield* this.#ensureInitializedEffect();
-            this.#models = providerResult(yield* Effect.result(this.#configuration.discoverModels(timeoutMs)));
+            this.#models = providerResult(yield* Effect.result(this.#discoverModels(timeoutMs)));
             if (this.provider !== "opencode" || this.#models.length === 0) return yield* providerFailure(error);
         return yield* providerSync(() =>
           decoder({
@@ -901,6 +903,21 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
   });
 
+  /** The agent's own models, then the additional ones it does not list itself. */
+  readonly #discoverModels = Effect.fn("AcpAgentClient.discoverModels")(function* (
+    this: AcpAgentClient,
+    timeoutMs?: number,
+  ): Effect.fn.Return<AcpModel[], ProviderClientOperationError> {
+    const [listed, additional] = yield* Effect.all(
+      [this.#configuration.discoverModels(timeoutMs), this.options.additionalModels?.() ?? Effect.succeed([])],
+      { concurrency: "unbounded" },
+    );
+    // An agent that lists no model still reports that: the additional models must not hide it.
+    if (listed.length === 0) return listed;
+    const ids = new Set(listed.map((model) => model.id));
+    return [...listed, ...additional.filter((model) => !ids.has(model.id))];
+  });
+
   readonly #initialize = Effect.fn("AcpAgentClient.initialize")(function* (
     this: AcpAgentClient,
     timeoutMs: number,
@@ -934,7 +951,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     try {
       providerResult(yield* Effect.result(this.options.authenticate?.(connection, initialization) ?? Effect.void));
       const discovery = yield* Effect.raceFirst(
-        Effect.result(this.#configuration.discoverModels(timeoutMs)),
+        Effect.result(this.#discoverModels(timeoutMs)),
         Deferred.await(signInPrompt).pipe(Effect.as(null)),
       );
       if (!discovery) {
