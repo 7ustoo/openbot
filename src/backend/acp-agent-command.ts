@@ -127,6 +127,11 @@ const searchPath = Effect.fn("AcpAgentCommand.searchPath")(function* () {
   return yield* exit;
 }, Effect.uninterruptible);
 
+ * The `PATH` that a custom agent's process and a Claude session start with, or null where none is
+ * needed. It is the folders `resolveAgentCommand` looks in, so a command found there can find its
+ * own interpreter: an app that Finder, the Dock or a login item starts has a short `PATH`, and
+ * `#!/usr/bin/env node` fails with exit code 127 without the login shell's folders. Windows has no
+ * login shell.
   // A relative folder such as `.` would be read in the agent's working folder, which is a workspace.
   const folders = (yield* searchPath()).filter((folder) => isAbsolute(folder));
 const whereExe = Effect.fn("AcpAgentCommand.whereExe")((command: string) =>
