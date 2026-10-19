@@ -1,4 +1,5 @@
   "provider.status.updateFailed": "Aggiornamento non riuscito",
+  "provider.status.updateWaiting": "In attesa",
   "provider.status.setupFailed": "Configurazione non riuscita",
   "provider.action.apiKey": "Chiave API",
   "provider.action.pasteAddress": "Incolla l'indirizzo",

@@ -1,4 +1,5 @@
   "provider.status.updateFailed": "Ошибка обновления",
+  "provider.status.updateWaiting": "Ожидание",
   "provider.status.setupFailed": "Ошибка настройки",
   "provider.status.ready": "Среда выполнения установлена",
   "provider.gemini.hostSignIn":

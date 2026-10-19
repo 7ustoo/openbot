@@ -1,5 +1,6 @@
   "update.action.retryDownload": "Baixar de novo",
   "update.managedByHost": "Gerenciado pelo anfitrião",
+  "update.provider.waiting": "Atualização de {name} aguardando",
   "update.idleRestart.cancel": "Não reiniciar",
   "update.whatsNew.changelog": "Todas as alterações",
   "update.whatsNew.changelogFailed": "O OpenBot não conseguiu abrir o registro de alterações.",
