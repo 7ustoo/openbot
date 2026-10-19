@@ -29,5 +29,6 @@
   "provider.account.usedBy": "Usato da {agents}",
   "provider.account.renameLabel": "Nome di {name}",
   "provider.account.signInAgain": "Accedi di nuovo",
+  "provider.account.finishSignIn": "Completa l'accesso nel browser.",
   "provider.account.remove": "Rimuovi account",
   "provider.account.actionFailed": "Impossibile modificare l'account {name}.",

@@ -42,5 +42,7 @@
   "provider.account.failed": "Ошибка входа",
   "provider.account.renameLabel": "Имя: {name}",
   "provider.account.signInAgain": "Войти снова",
+  "provider.account.cancelSignIn": "Отменить вход",
+  "provider.account.finishSignIn": "Завершите вход в браузере.",
   "provider.account.remove": "Удалить аккаунт",
   "provider.account.actionFailed": "Не удалось изменить аккаунт {name}.",
