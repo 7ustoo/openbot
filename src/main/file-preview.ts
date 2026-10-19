@@ -4,7 +4,7 @@ import { ATTACHMENT_LIMITS } from "@openbot/contracts/input-limits";
 import { type FilePreview, filePreviewKindForFile } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
-import { attachmentCall, attachmentFailure } from "../backend/attachment-effects";
+import { attachmentCall } from "../backend/attachment-effects";
 
 export function mimeTypeForName(name: string) {
   return attachmentMimeTypeForName(name);
@@ -18,10 +18,9 @@ export function filePreviewFromBytes(name: string, bytes: Uint8Array): FilePrevi
 }
 
 export const localFilePreview = Effect.fn("FilePreview.local")(function* (path: string, name: string, size: number) {
-  if (size > ATTACHMENT_LIMITS.fileBytes)
-    return yield* Effect.fail(attachmentFailure(new Error(sourceText("error.attachment.previewTooLarge"))));
   const mimeType = mimeTypeForName(name);
-  const kind = filePreviewKindForFile(name, mimeType);
+  // A file over the limit is not read. The panel still opens, reveals and saves it by its path.
+  const kind = size > ATTACHMENT_LIMITS.fileBytes ? "none" : filePreviewKindForFile(name, mimeType);
   return {
     name,
     size,
