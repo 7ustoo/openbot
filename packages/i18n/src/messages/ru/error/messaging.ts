@@ -1,3 +1,4 @@
+  "error.messaging.discordRolesUnsupported": "OpenBot пока не может показать роли Discord. Повторите попытку позже.",
   "error.messaging.telegramNotConnected": "Этот чат Telegram не подключён.",
   "error.messaging.telegramUnsupported": "Этот компьютер не может подключиться к Telegram.",
   "error.messaging.telegramRelayUnavailable":

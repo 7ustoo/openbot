@@ -19,6 +19,15 @@
   "connector.slack.disconnectDescriptionHost":
     "OpenBot smette di rispondere in {workspace} e rimuove da {host} il suo token Slack.",
   "connector.slack.removeEffectDeleted": "Lo Slack Orchestrator e le sue conversazioni vengono eliminati da OpenBot.",
+  "connector.slack.addWorkspace": "Aggiungi workspace",
+  "connector.slack.limitReached": {
+    one: "Puoi connettere al massimo {count} workspace.",
+    other: "Puoi connettere al massimo {count} workspace.",
+  },
+  "connector.slack.summaryMany": {
+    one: "{count} workspace · Lo Slack Orchestrator risponde",
+    other: "{count} workspace · Lo Slack Orchestrator risponde",
+  },
   "connector.discord.retryAt": "Discord ha chiesto a OpenBot di aspettare. Nuovo tentativo alle {time}.",
   "connector.discord.pause": "Pausa",
     "Questo agente riceve ogni richiesta da Discord. Risponde da solo a quelle brevi, passa il resto all'agente giusto e invia la risposta nel canale.",
@@ -26,6 +35,30 @@
     "OpenBot smette di rispondere in {workspace} e rimuove da {host} la connessione a Discord.",
   "connector.discord.removeEffectDeleted":
     "Il Discord Orchestrator e le sue conversazioni vengono eliminati da OpenBot.",
+  "connector.discord.addWorkspace": "Aggiungi server Discord",
+  "connector.discord.limitReached": {
+    one: "Puoi connettere al massimo {count} server Discord.",
+    other: "Puoi connettere al massimo {count} server Discord.",
+  },
+  "connector.discord.summaryMany": {
+    one: "{count} server Discord · Il Discord Orchestrator risponde",
+    other: "{count} server Discord · Il Discord Orchestrator risponde",
+  },
+  "connector.discord.accessTitle": "Chi può usare OpenBot",
+  "connector.discord.accessDescription": "OpenBot risponde solo a queste persone. Ignora le menzioni degli altri.",
+  "connector.discord.accessEveryone": "Tutti nel server",
+  "connector.discord.accessEveryoneDescription":
+    "Chiunque possa scrivere in un canale che OpenBot vede può menzionarlo.",
+  "connector.discord.accessRoles": "Membri con {roles}",
+  "connector.discord.accessChoose": "Scegli ruoli",
+  "connector.discord.accessDialogTitle": "Chi può usare OpenBot in {workspace}?",
+  "connector.discord.accessDialogDescription": "Senza ruoli selezionati, tutti possono menzionare OpenBot.",
+  "connector.discord.accessLoading": "Caricamento ruoli…",
+  "connector.discord.accessLoadFailed": "I ruoli Discord non sono stati caricati",
+  "connector.discord.accessNoRoles": "Questo server non ha ruoli da scegliere.",
+  "connector.discord.accessRoleDeleted": "{role} (eliminato)",
+  "connector.discord.accessSave": "Salva",
+  "connector.discord.accessHostUpdate": "Aggiorna OpenBot su {host} per scegliere i ruoli.",
   "connector.telegram.helpRelayUnavailableHost":
     "OpenBot su {host} non può ricevere i messaggi di Telegram. Su {host}, accedi, dai un nome al server nelle impostazioni del server e tieni OpenBot aperto.",
   "connector.telegram.retryAt": "Telegram ha chiesto a OpenBot di aspettare. Nuovo tentativo alle {time}.",

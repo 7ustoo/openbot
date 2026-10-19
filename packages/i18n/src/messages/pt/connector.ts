@@ -18,6 +18,15 @@
   "connector.slack.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove o token do Slack de {host}.",
   "connector.slack.removeEffectDeleted": "O Orquestrador do Slack e as conversas dele são excluídos do OpenBot.",
+  "connector.slack.addWorkspace": "Adicionar espaço de trabalho",
+  "connector.slack.limitReached": {
+    one: "Você pode conectar no máximo {count} espaço de trabalho.",
+    other: "Você pode conectar no máximo {count} espaços de trabalho.",
+  },
+  "connector.slack.summaryMany": {
+    one: "{count} espaço de trabalho · O Orquestrador do Slack responde",
+    other: "{count} espaços de trabalho · O Orquestrador do Slack responde",
+  },
   "connector.discord.title": "Discord",
   "connector.discord.description":
     "As pessoas mencionam @OpenBot em um canal de um servidor do Discord. O Orquestrador do Discord consulta o agente certo e responde.",
@@ -70,6 +79,30 @@
   "connector.discord.removeEffectKept": "As conversas e o Orquestrador do Discord continuam no OpenBot.",
   "connector.discord.removeEffectDeleted": "O Orquestrador do Discord e as conversas dele são excluídos do OpenBot.",
   "connector.discord.close": "Fechar",
+  "connector.discord.addWorkspace": "Adicionar servidor do Discord",
+  "connector.discord.limitReached": {
+    one: "Você pode conectar no máximo {count} servidor do Discord.",
+    other: "Você pode conectar no máximo {count} servidores do Discord.",
+  },
+  "connector.discord.summaryMany": {
+    one: "{count} servidor do Discord · O Orquestrador do Discord responde",
+    other: "{count} servidores do Discord · O Orquestrador do Discord responde",
+  },
+  "connector.discord.accessTitle": "Quem pode usar o OpenBot",
+  "connector.discord.accessDescription": "O OpenBot responde só a essas pessoas. Ele ignora menções de outras pessoas.",
+  "connector.discord.accessEveryone": "Todos no servidor",
+  "connector.discord.accessEveryoneDescription":
+    "Qualquer pessoa que pode postar em um canal que o OpenBot vê pode mencioná-lo.",
+  "connector.discord.accessRoles": "Membros com {roles}",
+  "connector.discord.accessChoose": "Escolher funções",
+  "connector.discord.accessDialogTitle": "Quem pode usar o OpenBot em {workspace}?",
+  "connector.discord.accessDialogDescription": "Sem nenhuma função selecionada, todos podem mencionar o OpenBot.",
+  "connector.discord.accessLoading": "Carregando funções…",
+  "connector.discord.accessLoadFailed": "As funções do Discord não carregaram",
+  "connector.discord.accessNoRoles": "Este servidor não tem funções para escolher.",
+  "connector.discord.accessRoleDeleted": "{role} (excluída)",
+  "connector.discord.accessSave": "Salvar",
+  "connector.discord.accessHostUpdate": "Atualize o OpenBot em {host} para escolher funções.",
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
     "Adicione o bot do OpenBot a um grupo do Telegram ou abra um chat direto com ele. O Orquestrador do Telegram consulta o agente certo e responde.",
