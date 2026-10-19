@@ -74,6 +74,9 @@
     "Новые регулярные задачи используют этот часовой пояс, если в сообщении нет часового пояса отправителя.",
   "server.settings.timezoneAutomatic": "Автоматически ({zone})",
   "server.settings.timezoneLoadFailed": "Не удалось загрузить часовой пояс сервера.",
+  "server.settings.memoryLimit": "Записей памяти на агента",
+  "server.settings.memoryLimitDescription": "Сколько записей памяти может хранить каждый агент на этом сервере.",
+  "server.settings.memoryLimitLoadFailed": "Не удалось загрузить лимит памяти этого сервера.",
   "server.settings.removeTitle": "Удалить сервер",
   "server.settings.removeDescription":
     "Удалить этот сервер из сервиса аккаунтов для всех участников. Используйте, когда его компьютер больше недоступен.",

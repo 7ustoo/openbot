@@ -43,6 +43,8 @@
     "Le nuove routine usano questo fuso orario quando il messaggio non indica quello del mittente.",
   "server.settings.timezoneAutomatic": "Automatico ({zone})",
   "server.settings.timezoneLoadFailed": "Impossibile caricare il fuso orario del server.",
+  "server.settings.memoryLimitDescription": "Quante memorie può conservare ogni agente su questo server.",
+  "server.settings.memoryLimitLoadFailed": "Impossibile caricare il limite di memorie di questo server.",
   "server.settings.restartConfirmTitle": "Riavviare {name}?",
   "server.settings.restartConfirmDescription":
     "Il server si arresta e si avvia di nuovo. Ci vuole circa un minuto. I turni degli agenti in corso si interrompono e i membri perdono la connessione finché il server non torna disponibile. File e chat restano.",

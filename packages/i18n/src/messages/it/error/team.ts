@@ -12,6 +12,7 @@
   "error.team.instanceTransferUnsupported": "Questa connessione non supporta il trasferimento degli agenti.",
   "error.team.pushNotificationsUnsupported": "Questo host non può inviare notifiche a un telefono.",
   "error.team.hostTimezoneUnsupported": "Questa connessione non supporta il fuso orario del server.",
+  "error.team.agentMemoryLimitUnsupported": "Questa connessione non supporta il limite di memorie degli agenti.",
   "error.team.browserViewUnavailable": "La vista in diretta del browser non è disponibile.",
   "error.team.searchQueryRequired": "Serve un testo di ricerca valido.",
   "error.team.membersCannotHideAgents": "I membri non possono nascondere né ripristinare gli agenti.",

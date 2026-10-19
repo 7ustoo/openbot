@@ -107,7 +107,11 @@ import { TeamChatStore } from "../backend/team-chat-store";
 import { AgentImportService } from "./agent-import-service";
 import { AgentInitializationGate } from "./agent-initialization";
 import { AgentMarketplaceService } from "./agent-marketplace-service";
-import { AgentMemoryLimitPreferenceStore } from "./agent-memory-limit-preference-store";
+import {
+  AgentMemoryLimitPreferenceStore,
+  type AgentMemoryLimitSetting,
+  reloadingAgentMemoryLimit,
+} from "./agent-memory-limit-preference-store";
 import { AgentTemplateService } from "./agent-template-service";
 import { HostAnalytics } from "./analytics";
 import { analyticsInventoryDayStore, collectAnalyticsInventory } from "./analytics-inventory";
@@ -450,7 +454,7 @@ export interface ApplicationServices {
   logoColor: LogoColorService;
   notificationPreference: NotificationPreferenceStore;
   busyMessageMode: BusyMessageModePreferenceStore;
-  agentMemoryLimit: AgentMemoryLimitPreferenceStore;
+  agentMemoryLimit: AgentMemoryLimitSetting;
   serverTimezone: ServerTimezonePreferenceStore;
   agentInitialization: AgentInitializationGate<AgentLifecycleFailed>;
   sidebarLayout: SidebarLayoutStore;
@@ -1444,6 +1448,7 @@ export async function createApplicationServices({
     tables,
   });
   teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
+  const agentMemoryLimitSetting = reloadingAgentMemoryLimit(agentMemoryLimit, service);
   // Listens only while an agent allows local scripts; see `AutomationServer`.
   const automation = new AutomationServer({
     root: store.automationRoot,
@@ -1938,6 +1943,7 @@ export async function createApplicationServices({
         changeSettings: (change) => scheduledUpdate().changeSettings(change),
       },
       timezone: serverTimezone,
+      memoryLimit: agentMemoryLimitSetting,
     },
     // The host's Team API routes share the IPC handlers' runtime preparation: a first server
     // saved, enabled, or tested remotely must start and await the managed download like a local one.
@@ -2559,7 +2565,7 @@ export async function createApplicationServices({
     logoColor,
     notificationPreference,
     busyMessageMode,
-    agentMemoryLimit,
+    agentMemoryLimit: agentMemoryLimitSetting,
     serverTimezone,
     agentInitialization,
     hostUpdateCoordinator,

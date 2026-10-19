@@ -59,6 +59,9 @@
     "As novas rotinas usam este fuso horário quando a mensagem não informa o fuso horário do remetente.",
   "server.settings.timezoneAutomatic": "Automático ({zone})",
   "server.settings.timezoneLoadFailed": "Não foi possível carregar o fuso horário do servidor.",
+  "server.settings.memoryLimit": "Memórias por agente",
+  "server.settings.memoryLimitDescription": "Quantas memórias cada agente neste servidor pode manter.",
+  "server.settings.memoryLimitLoadFailed": "Não foi possível carregar o limite de memórias deste servidor.",
   "server.settings.removeDescription":
     "Remova este servidor do serviço de contas para todos os membros. Use quando o computador dele não estiver mais disponível.",
   "server.settings.removeConfirmTitle": "Remover {name}?",
