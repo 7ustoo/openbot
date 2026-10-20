@@ -69,6 +69,3 @@
   "mobile.chat.approval.inactiveTitle": "Solicitação encerrada",
   "mobile.chat.activity.waitingForBrowser": "Aguardando sua ação no navegador",
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
-  "mobile.chat.queue.steering": "Orientando",
-  "mobile.chat.queue.steerLabel": "Orientar com a mensagem na fila {position}",
-  "mobile.chat.queue.itemHint": "Mostra as opções desta mensagem.",

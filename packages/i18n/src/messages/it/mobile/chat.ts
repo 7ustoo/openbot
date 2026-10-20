@@ -32,4 +32,3 @@
   "mobile.chat.approval.write": "Scrittura di {path}",
   "mobile.chat.activity.waitingForBrowser": "In attesa del tuo intervento nel browser",
   "mobile.chat.activity.thinking": "Sta pensando…",
-  "mobile.chat.queue.itemHint": "Mostra le opzioni per questo messaggio.",
