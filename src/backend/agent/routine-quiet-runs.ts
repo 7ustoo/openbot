@@ -1,3 +1,4 @@
+  CONVERSATION_SUBAGENTS_ITEM_TYPE,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
   type RoutineRun,
 import { bridgedToolName, getString, type ThreadItem } from "../protocol";
@@ -61,3 +62,9 @@ export function keptQuietAnswer(message: ConversationMessage): boolean {
 /** An answer that is text alone: no file, image or question. */
 export function isTextAnswer(message: ConversationMessage): boolean {
     !message.imageGeneration
+/** Thinking, the plan and the subagents: how the agent worked, not what it reports. */
+  return (
+    message.itemType === "commentary" ||
+    message.itemType === CONVERSATION_PLAN_ITEM_TYPE ||
+    message.itemType === CONVERSATION_SUBAGENTS_ITEM_TYPE
+  );
