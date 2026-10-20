@@ -1,4 +1,5 @@
   "composer.signIn.pending": "Accesso…",
+  "composer.updateKey.action": "Cambia chiave",
   "composer.picker.badge.workspace": "Workspace",
   "composer.token.quote": "Citazione {name}",
   "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
