@@ -3,6 +3,7 @@
   "error.team.bindFailed": "Impossibile mettere in ascolto l'API del team.",
   "error.team.agentHideUnsupported": "Nascondere gli agenti non è supportato da questa connessione.",
   "error.team.conversationFileSearchUnsupported": "Questa connessione non supporta la ricerca nei file.",
+  "error.team.sideQuestionUnsupported": "Questa connessione non supporta le domande a parte.",
   "error.team.routineFlowsUnsupported":
     "Questo server non supporta i flussi di routine. Aggiorna OpenBot sul computer che lo esegue.",
   "error.team.routineCanvasTooLarge":
