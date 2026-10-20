@@ -17,6 +17,8 @@
   "provider.useApp.description":
     "L'accesso a {name} torna al computer che lo ha avviato, e una scheda del browser non può riceverlo. Connetti {name} nell'app OpenBot. L'app completa l'accesso da sola.",
   "provider.useApp.download": "Scarica l'app",
+  "provider.picker.fast": "Veloce",
+  "provider.picker.fastLabel": "Modalità veloce",
   "provider.geminiKey.title": "Chiave API di Gemini",
   "provider.geminiKey.description":
     "Salva una chiave API di Gemini su questo computer. Una chiave salvata viene usata al posto del tuo account Google. Per accedere con Google, rimuovi la chiave e seleziona «Connetti» nella riga di Gemini.",

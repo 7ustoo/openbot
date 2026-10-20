@@ -48,6 +48,8 @@
   "provider.useApp.download": "Uygulamayı indir",
   "provider.picker.downloading": "{percent} indiriliyor",
   "provider.picker.download": "{name} indirmesi",
+  "provider.picker.fast": "Hızlı",
+  "provider.picker.fastLabel": "Hızlı mod",
   "provider.status.signInRequired": "Oturum açılmalı",
   "provider.museKey.title": "Muse için Meta API anahtarı",
   "provider.museKey.description":

@@ -20,6 +20,8 @@
     "Вход в {name} возвращается на компьютер, который его начал, а вкладка браузера не может его принять. Подключите {name} в приложении OpenBot. Приложение завершит вход само.",
   "provider.useApp.download": "Скачать приложение",
   "provider.picker.effortLabel": "Уровень усилий агента",
+  "provider.picker.fast": "Быстро",
+  "provider.picker.fastLabel": "Быстрый режим",
   "provider.picker.selectEffort": "Выбрать уровень усилий",
   "provider.museKey.title": "Ключ API Meta для Muse",
   "provider.museKey.description": "Сохраните ключ API Meta на хосте или войдите через CLI Muse.",

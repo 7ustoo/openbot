@@ -28,6 +28,8 @@
   "provider.useApp.description":
     "O login em {name} volta para o computador que o iniciou, e uma aba do navegador não consegue recebê-lo. Conecte {name} no app OpenBot. O app conclui o login sozinho.",
   "provider.useApp.download": "Baixar o app",
+  "provider.picker.fast": "Rápido",
+  "provider.picker.fastLabel": "Modo rápido",
   "provider.status.signInRequired": "Login necessário",
   "provider.museKey.description":
     "Salve uma chave de API da Meta no computador anfitrião ou use a CLI do Muse para entrar.",

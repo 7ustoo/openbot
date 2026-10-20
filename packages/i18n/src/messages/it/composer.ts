@@ -5,6 +5,7 @@
   "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
   "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
   "composer.voice.readFailed": "Impossibile leggere la risposta ad alta voce.",
+  "composer.error.changeFastMode": "Impossibile cambiare la modalità veloce. Riprova.",
   "composer.context.breakdown": "Cosa occupa il contesto",
   "composer.context.category.systemPrompt": "Prompt di sistema",
   "composer.context.category.memoryFiles": "File di memoria",
