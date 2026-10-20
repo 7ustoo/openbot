@@ -109,6 +109,8 @@ const Settings = createSimpleContext({
     let notificationPreferenceChanged = false;
     let busyMessageModeChanged = false;
     let agentMemoryLimitChanged = false;
+    let launchAtLoginChanged = false;
+    let keepRunningInBackgroundChanged = false;
 
     createEffect(
       () => ({
@@ -232,6 +234,26 @@ const Settings = createSimpleContext({
           "busyMessageMode",
           settingsPort().setBusyMessageModePreference({ mode: value.busyMessageMode }),
           (preference) => preference.mode,
+        );
+      }
+      // A hidden switch is null and cannot change.
+      if (value.launchAtLogin !== null && previous.launchAtLogin !== value.launchAtLogin) {
+        launchAtLoginChanged = true;
+        persistField(
+          "launchAtLogin",
+          settingsPort().setAppBehaviorPreference({ launchAtLogin: value.launchAtLogin }),
+          (preference) => preference.launchAtLogin,
+        );
+      }
+      if (
+        value.keepRunningInBackground !== null &&
+        previous.keepRunningInBackground !== value.keepRunningInBackground
+      ) {
+        keepRunningInBackgroundChanged = true;
+        persistField(
+          "keepRunningInBackground",
+          settingsPort().setAppBehaviorPreference({ keepRunningInBackground: value.keepRunningInBackground }),
+          (preference) => preference.keepRunningInBackground,
         );
       }
       if (
@@ -395,6 +417,17 @@ const Settings = createSimpleContext({
           .then((preference) => {
             if (agentMemoryLimitChanged) return;
             setGeneralSettings((current) => ({ ...current, agentMemoryLimit: preference.limit }));
+          }),
+        settingsPort()
+          .getAppBehaviorPreference()
+          .then((preference) => {
+            setGeneralSettings((current) => ({
+              ...current,
+              launchAtLogin: launchAtLoginChanged ? current.launchAtLogin : preference.launchAtLogin,
+              keepRunningInBackground: keepRunningInBackgroundChanged
+                ? current.keepRunningInBackground
+                : preference.keepRunningInBackground,
+            }));
           }),
         settingsPort()
           }),

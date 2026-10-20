@@ -28,6 +28,7 @@ import {
 import { runCauseEffect } from "../backend/effect-boundary";
 import { readAppVariant, resolveAppIconPath, resolveLogoColorIconPath } from "./app-icon";
 import { type ApplicationServices, createApplicationServices } from "./application-services";
+import { type BackgroundTray, createBackgroundTray } from "./background-tray";
 import { type DeepLink, findDeepLink, parseDeepLink } from "./deep-link-router";
 import { requestNotificationPermission, showRetainedNotification } from "./desktop-notifications";
 import { guardDevelopmentOutput } from "./development-output";
@@ -336,6 +337,7 @@ const windows = createMainWindowController({
   developmentRemoteRole,
   developmentTestClientEnabled,
   isQuitting: () => isQuitting,
+  keepRunningInBackground: () => services?.appBehavior.keepRunningInBackground ?? false,
   getServices: () => services,
   getTranslate: () => services?.language.translate ?? translateFor(resolveLocale("system", app.getLocale())),
   forwardAgentEvent,
@@ -351,6 +353,7 @@ const windows = createMainWindowController({
 });
 
 let appIconColorImage: NativeImage | undefined;
+let backgroundTray: BackgroundTray | null = null;
 
 /**
  * Shows the chosen logo color on the Dock icon, or on each window icon where there is no Dock. A dev
@@ -380,10 +383,12 @@ function applyAppIconColor(color: AppLogoColor): void {
     app.on("browser-window-created", (_event, window) => window.setIcon(appIconColorImage ?? icon));
   appIconColorImage = icon;
   for (const window of BrowserWindow.getAllWindows()) window.setIcon(icon);
+  backgroundTray?.setIcon(icon);
 }
 
 /**
- * Outside macOS, closing the main window ends OpenBot.
+ * Outside macOS, closing the main window ends OpenBot, unless the user chose to keep it running in
+ * the background. The window is then hidden, not closed, so this event does not come.
  *
  * `window-all-closed` cannot carry that on its own any more. The Computer Use overlays are hidden
  * between actions and closed only after a minute of idle, and a hidden window is still a window,
@@ -470,6 +475,7 @@ function registerIpcHandlers({
   busyMessageMode,
   agentMemoryLimit,
   serverTimezone,
+  appBehavior,
   agentInitialization,
   sidebarLayout,
   host,
@@ -525,6 +531,7 @@ function registerIpcHandlers({
       approvalAutomation,
       busyMessageMode,
       agentMemoryLimit,
+      appBehavior,
       language,
       logoColor,
       initializeAgent: () => runCauseEffect(agentInitialization.start()),
@@ -999,6 +1006,7 @@ if (!hasSingleInstanceLock) {
         language,
         logoColor,
         trace,
+        appBehavior,
       } = built;
 
       crashTrace = trace;
@@ -1097,11 +1105,26 @@ if (!hasSingleInstanceLock) {
         logger.warn("Unable to ask for notification permission:", toLogValue(error)),
       );
       configureApplicationMenu(service, updater, language.translate);
+      // The way back to a window hidden in the background on Windows and Linux.
+      backgroundTray = createBackgroundTray({
+        icon: appIconColorImage ?? nativeImage.createFromPath(appIconPath),
+        translate: language.translate,
+        open: reopenMainWindow,
+        quit: () => app.quit(),
+      });
+      const tray = backgroundTray;
+      tray.sync(appBehavior.keepRunningInBackground);
+      const unsubscribeBackgroundTray = appBehavior.subscribe(tray.sync);
+      teardown.push(0, "background tray", () => {
+        unsubscribeBackgroundTray();
+        tray.destroy();
+      });
       // One place turns a language change into every visible consequence: the menu is built again
       // because a native label cannot be changed in place, and every window is told, including the
       // Dynamic Island, which has no Settings of its own to read the new value from.
       language.subscribe((preference) => {
         configureApplicationMenu(service, updater, language.translate);
+        tray.relabel();
         for (const window of BrowserWindow.getAllWindows()) {
           sendToRenderer(window, IPC_ENDPOINTS.app.appLanguagePreference, preference);
         }

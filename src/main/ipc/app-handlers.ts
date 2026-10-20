@@ -18,6 +18,7 @@ import type { BrowserHost } from "../../backend/browser-host";
 import type { MailboxStore } from "../../backend/mailbox-store";
 import type { AgentMemoryLimitSetting } from "../agent-memory-limit-preference-store";
 import { readAnalyticsPreference, writeAnalyticsPreference } from "../analytics-preference-store";
+import type { AppBehaviorService } from "../app-behavior-service";
 import type { ApprovalAutomation } from "../approval-automation-store";
 import type { BusyMessageModePreferenceStore } from "../busy-message-mode-preference-store";
 import type { LanguageService } from "../language-service";
@@ -28,6 +29,7 @@ import { readSetupState, writeSetupState } from "../setup-store";
 import type { UpdateService } from "../update-service";
 import {
   parseAnalyticsPreference,
+  parseAppBehaviorPreferenceChange,
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
   parseBusyMessageModePreference,
@@ -79,6 +81,7 @@ export interface AppIpcDependencies {
   approvalAutomation: ApprovalAutomation;
   busyMessageMode: BusyMessageModePreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
+  appBehavior: AppBehaviorService;
   language: LanguageService;
   logoColor: LogoColorService;
   initializeAgent: () => Promise<void>;
@@ -100,6 +103,7 @@ export function appIpcHandlers({
   approvalAutomation,
   busyMessageMode,
   agentMemoryLimit,
+  appBehavior,
   language,
   logoColor,
   initializeAgent,
@@ -147,6 +151,10 @@ export function appIpcHandlers({
         runCauseEffect(busyMessageMode.set(parsed)),
       ),
       getAgentMemoryLimitPreference: handler(() => agentMemoryLimit.get()),
+      getAppBehaviorPreference: handler(() => runCauseEffect(appBehavior.get())),
+      setAppBehaviorPreference: payloadHandler(parseAppBehaviorPreferenceChange, (parsed) =>
+        runCauseEffect(appBehavior.set(parsed)),
+      ),
       getAppLanguagePreference: handler(() => language.preference),
       setAppLanguagePreference: payloadHandler(parseAppLanguagePreference, (parsed) =>
         runCauseEffect(language.set(parsed)),
