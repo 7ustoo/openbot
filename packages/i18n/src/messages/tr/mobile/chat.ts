@@ -91,3 +91,5 @@
   "mobile.chat.queue.discard": "At",
   "mobile.chat.queue.saveUnconfirmed":
     "Kaydetme onaylanmadı. Sonucu kontrol etmek için “Kaydet” düğmesine tekrar dokunun.",
+  "mobile.chat.tasks.open": "{title} görevini aç, {status}",
+  "mobile.chat.tasks.close": "{title} görevini kapat",

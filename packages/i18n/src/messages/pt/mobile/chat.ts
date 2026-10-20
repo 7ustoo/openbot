@@ -69,3 +69,5 @@
   "mobile.chat.approval.inactiveTitle": "Solicitação encerrada",
   "mobile.chat.activity.waitingForBrowser": "Aguardando sua ação no navegador",
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
+  "mobile.chat.tasks.open": "Abrir a tarefa {title}, {status}",
+  "mobile.chat.tasks.close": "Fechar tarefa {title}",

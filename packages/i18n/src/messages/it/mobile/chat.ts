@@ -32,3 +32,5 @@
   "mobile.chat.approval.write": "Scrittura di {path}",
   "mobile.chat.activity.waitingForBrowser": "In attesa del tuo intervento nel browser",
   "mobile.chat.activity.thinking": "Sta pensando…",
+  "mobile.chat.tasks.open": "Apri l'attività {title}, {status}",
+  "mobile.chat.tasks.close": "Chiudi l'attività {title}",

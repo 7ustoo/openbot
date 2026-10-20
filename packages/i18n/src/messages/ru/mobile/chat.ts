@@ -54,3 +54,5 @@
   "mobile.chat.activity.waitingForBrowser": "Ждём вашего действия в браузере",
   "mobile.chat.queue.repliesWaitForAll": "{name} прочитает ответы, когда закончат все агенты.",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",
+  "mobile.chat.tasks.open": "Открыть задачу {title}, {status}",
+  "mobile.chat.tasks.close": "Закрыть задачу {title}",
