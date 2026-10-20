@@ -13,3 +13,8 @@
   "sidebar.hidden.label": { one: "Nascosti, {count} agente", other: "Nascosti, {count} agenti" },
   "sidebar.hidden.since": "In pausa dal {date}",
     "Questo rimuove l'agente e la sua conversazione OpenBot dall'app. Coda, memorie, routine e workspace vengono eliminati. La cronologia salvata separatamente dalla CLI del provider connesso non viene eliminata.",
+  "sidebar.community.title": "Accomodati.",
+  "sidebar.community.body": "C'è un posto per te nel futuro dell'IA. Unisciti alla community su Discord e X.",
+  "sidebar.community.joinDiscord": "Entra su Discord",
+  "sidebar.community.followX": "Segui OpenBot su X",
+  "sidebar.community.dismiss": "Chiudi l'invito alla community",

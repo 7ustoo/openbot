@@ -15,3 +15,8 @@
   "sidebar.mobileApp.title": "OpenBot para celular",
   "sidebar.mobileApp.body": "O aplicativo já está disponível para iPhone e Android.",
   "sidebar.mobileApp.dismiss": "Dispensar anúncio do aplicativo para celular",
+  "sidebar.community.title": "Puxe uma cadeira.",
+  "sidebar.community.body": "Há um lugar para você no futuro da IA. Participe da comunidade no Discord e no X.",
+  "sidebar.community.joinDiscord": "Entrar no Discord",
+  "sidebar.community.followX": "Seguir o OpenBot no X",
+  "sidebar.community.dismiss": "Dispensar o convite para a comunidade",
