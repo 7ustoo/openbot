@@ -12,3 +12,4 @@
   "composer.context.category.messages": "Messaggi",
   "composer.context.category.other": "Altro",
   "composer.context.category.free": "Spazio libero",
+  "composer.newChat.action": "Nuova chat",

@@ -40,3 +40,6 @@
   "agentSettings.fullAccess.askConfirm": "Usa Chiedi prima",
   "agentSettings.runtime.workspaceEnforcedCommand": "Un comando che deve scrivere all'esterno te lo chiede prima.",
     "Una modifica a un file all'esterno te la chiede prima. Un comando non può scrivere all'esterno.",
+  "agentSettings.agentNewChat.title": "L'agente avvia nuove chat",
+  "agentSettings.agentNewChat.description":
+    "L'agente può avviare una nuova chat quando la sua diventa lunga. Prima salva delle note.",

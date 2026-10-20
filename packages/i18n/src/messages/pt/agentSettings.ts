@@ -53,3 +53,6 @@
     "Um comando que precise gravar fora desses locais pede sua aprovação.",
     "A edição de um arquivo fora desses locais pede sua aprovação. Um comando não pode gravar fora desses locais.",
     "Permitir que scripts no computador anfitrião enviem mensagens, executem rotinas, respondam perguntas e aceitem ou recusem aprovações",
+  "agentSettings.agentNewChat.title": "O agente inicia novos chats",
+  "agentSettings.agentNewChat.description":
+    "Permite que o agente inicie um novo chat quando o chat dele ficar longo. Ele salva notas antes.",
