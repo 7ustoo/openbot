@@ -212,6 +212,7 @@
     "Gizli bir sohbet geçmişini korur. Ajanı rutin çalıştırmaz ve yeni mesaj almaz. Bu sunucudaki her cihaz onu gizler.",
   "mobile.agent.hidden.showNamed": "{name} sohbetini göster",
   "mobile.agent.hidden.showFailed": "Ajan gösterilemedi",
+  "mobile.agent.home.serverTitle": "{name}, sunucuları aç",
   "mobile.agent.info.memory.inclusion.label": "Bellek kullanımı",
   "mobile.agent.info.memory.inclusion.essential": "Her zaman dahil",
   "mobile.agent.info.memory.inclusion.searchable": "Gerektiğinde ara",
