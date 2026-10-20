@@ -41,8 +41,6 @@ export const messages = {
   "settings.busyMessage.title": "Agenten während der Arbeit steuern",
   "settings.busyMessage.description":
     "Neue Nachrichten fließen in die aktuelle Arbeit des Agenten ein, nicht in die Warteschlange. Funktioniert mit ChatGPT und Claude.",
-  "settings.agentMemoryLimit.title": "Erinnerungen pro Agent",
-  "settings.agentMemoryLimit.description": "Wie viele Erinnerungen jeder Agent auf diesem Computer behalten kann.",
   "settings.permissions.title": "Berechtigungen",
   "settings.notifications.title": "Benachrichtigungen",
   "settings.alerts.title": "Hinweise",

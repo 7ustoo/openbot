@@ -27,7 +27,6 @@ import { exportDiagnostics, exportOpenBotData } from "../maintenance-service";
 import { readSetupState, writeSetupState } from "../setup-store";
 import type { UpdateService } from "../update-service";
 import {
-  parseAgentMemoryLimitPreference,
   parseAnalyticsPreference,
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
@@ -148,9 +147,6 @@ export function appIpcHandlers({
         runCauseEffect(busyMessageMode.set(parsed)),
       ),
       getAgentMemoryLimitPreference: handler(() => agentMemoryLimit.get()),
-      setAgentMemoryLimitPreference: payloadHandler(parseAgentMemoryLimitPreference, (parsed) =>
-        runCauseEffect(agentMemoryLimit.set(parsed)),
-      ),
       getAppLanguagePreference: handler(() => language.preference),
       setAppLanguagePreference: payloadHandler(parseAppLanguagePreference, (parsed) =>
         runCauseEffect(language.set(parsed)),

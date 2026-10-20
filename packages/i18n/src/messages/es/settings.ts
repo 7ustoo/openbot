@@ -40,8 +40,6 @@ export const messages = {
   "settings.busyMessage.title": "Orientar a los agentes mientras trabajan",
   "settings.busyMessage.description":
     "Los mensajes nuevos se incorporan al trabajo actual del agente, no a la cola. Funciona con ChatGPT y Claude.",
-  "settings.agentMemoryLimit.title": "Recuerdos por agente",
-  "settings.agentMemoryLimit.description": "Cuántos recuerdos puede guardar cada agente en este equipo.",
   "settings.permissions.title": "Permisos",
   "settings.notifications.title": "Notificaciones",
   "settings.alerts.title": "Avisos",
