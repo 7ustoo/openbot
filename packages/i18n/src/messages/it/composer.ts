@@ -4,6 +4,7 @@
   "composer.token.quote": "Citazione {name}",
   "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
   "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
+  "composer.voice.readFailed": "Impossibile leggere la risposta ad alta voce.",
   "composer.context.breakdown": "Cosa occupa il contesto",
   "composer.context.category.systemPrompt": "Prompt di sistema",
   "composer.context.category.memoryFiles": "File di memoria",

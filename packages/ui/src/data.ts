@@ -164,6 +164,8 @@ export interface AgentMessage {
   senderMember?: ConversationMessageSender | undefined;
   replyToMessageId?: string | null | undefined;
   attachments?: AttachmentSummary[] | undefined;
+  /** The user's own recording of a spoken message. It stays on this computer; the agent gets the text. */
+  voiceRecording?: AttachmentSummary | undefined;
   imageGeneration?: ImageGenerationInfo | undefined;
   questionPrompt?: ConversationQuestionPrompt | undefined;
   citations?: MessageCitation[];

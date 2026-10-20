@@ -25,6 +25,7 @@
   "composer.save.hint.enter": "Kaydet (Enter). Shift+Enter yeni satır ekler.",
   "composer.save.hint.modEnterMac": "Kaydet (⌘Enter). Enter yeni satır ekler.",
   "composer.save.hint.modEnterWin": "Kaydet (Ctrl+Enter). Enter yeni satır ekler.",
+  "composer.voice.readFailed": "Yanıt sesli okunamadı.",
   "composer.error.saveUnconfirmed": "Kaydetme doğrulanmadı. Sonucu kontrol etmek için Kaydet'i tekrar deneyin.",
   "composer.error.changeEffort": "Efor değiştirilemedi. Tekrar deneyin.",
   "composer.context.label": "Bağlam {percent} dolu",

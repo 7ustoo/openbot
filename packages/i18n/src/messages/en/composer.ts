@@ -85,6 +85,7 @@ export const messages = defineMessages("composer", {
   "composer.voice.prepareFailed": "Could not prepare the voice model. Try again.",
   "composer.voice.noSpeechRecorded": "No speech was recorded.",
   "composer.voice.noSpeechDetected": "No speech was detected.",
+  "composer.voice.readFailed": "Could not read the reply aloud.",
   "composer.error.saveEditTryAgain": "Could not save this edit on this computer. Try again.",
   "composer.error.changeModel": "Could not change model. Try again.",
   "composer.error.changeEffort": "Could not change effort. Try again.",

@@ -10,6 +10,7 @@
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
   "composer.token.quote": "Citação {name}",
   "composer.voice.cancel": "Cancelar gravação de voz",
+  "composer.voice.readFailed": "Não foi possível ler a resposta em voz alta.",
   "composer.context.label": "Contexto: {percent} usado",
   "composer.context.labelEstimated": "Contexto: cerca de {percent} usado",
   "composer.context.labelCompacting": "Compactando o contexto",
