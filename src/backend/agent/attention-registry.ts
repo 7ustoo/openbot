@@ -15,6 +15,8 @@ import type {
 } from "@openbot/contracts/ipc";
 import { AGENT_RUNTIME_ATTENTION_LIMIT } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+  type UiBlockAutoAnswer,
+  uiBlockAnswersFromResponse,
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText, toLogValue } from "@openbot/logging";
 import { Deferred, Effect, Result, Schema } from "effect";
@@ -71,7 +73,13 @@ interface PendingPrompt {
   turnId: string;
   messageId: string;
   questions: AgentPromptQuestion[];
+  /** The block's own answer, and the timer that gives it. Removing the prompt clears the timer. */
+  autoAnswer?: { state: UiBlockAutoAnswer; timer: ReturnType<typeof setTimeout> };
+  /** The host gave the block's auto answer: nobody answered in time. */
+  automatic?: boolean;
 }
+
+const AUTOMATIC_RESPONDER: PromptResponder = { privileged: true, automatic: true };
 
 interface PendingApproval {
   client: AgentClient;
@@ -305,6 +313,8 @@ export class AttentionRegistry {
   }
 
         if (!pending) throw new InactiveAttentionRequest(sourceText("error.backend.promptInactive"));
+        clearTimeout(pending.autoAnswer?.timer);
+              answeredUiBlockState(pending.uiBlock.spec, uiBlockResponse, responder, pending.autoAnswer?.state),
   ).bind(this);
 
   readonly respondToApproval = Effect.fn("AttentionRegistry.respondToApproval")(function* (
@@ -741,6 +751,41 @@ export class AttentionRegistry {
     });
   }
 
+   * caller has checked the spec and refused a channel. With `autoAnswer`, the host answers that action
+   * itself after `afterMs` when nobody answered first.
+  surfaceUiBlock(
+    client: AgentClient,
+    request: AppServerRequest,
+    block: { blockId: string; spec: UiBlockSpec },
+    autoAnswer?: { actionId: string; afterMs: number },
+  ): void {
+    const auto: UiBlockAutoAnswer | undefined = autoAnswer && {
+      actionId: autoAnswer.actionId,
+      at: new Date(Date.now() + autoAnswer.afterMs).toISOString(),
+    };
+      state: auto ? { status: "pending", autoAnswer: auto } : { status: "pending" },
+    let autoAnswerTimer: PendingPrompt["autoAnswer"];
+    if (auto && autoAnswer) {
+      const timer = setTimeout(() => this.#answerAutomatically(request.id), autoAnswer.afterMs);
+      timer.unref?.();
+      autoAnswerTimer = { state: auto, timer };
+    }
+      ...(autoAnswerTimer ? { autoAnswer: autoAnswerTimer } : {}),
+  /** Nobody answered the block before its time, so the host presses its auto answer action. */
+  #answerAutomatically(requestId: RequestId): void {
+    const pending = this.#prompts.get(requestId);
+    if (!pending?.uiBlock || !pending.autoAnswer) return;
+    const answers = uiBlockAnswersFromResponse(pending.uiBlock.spec, { actionId: pending.autoAnswer.state.actionId });
+    const report = (error: unknown) =>
+      Effect.sync(() => logger.warn("Unable to give a block its auto answer", { error: toLogValue(error) }));
+    Effect.runFork(
+      this.respondToPrompt({ requestId, answers }, AUTOMATIC_RESPONDER).pipe(
+        Effect.catch((failure) => report(failure)),
+        Effect.catchDefect(report),
+      ),
+    );
+  }
+
   surfacePrompt(client: AgentClient, request: AppServerRequest): void {
     const threadId = getString(request.params, "threadId");
     const turnId = getString(request.params, "turnId");
@@ -903,6 +948,7 @@ export class AttentionRegistry {
    */
   #expirePrompt(requestId: RequestId, pending: PendingPrompt): void {
     this.#prompts.delete(requestId);
+    clearTimeout(pending.autoAnswer?.timer);
     this.#emitInputResolved("prompt", requestId, pending.agentId);
     if (pending.client.running) {
       try {
@@ -1077,6 +1123,9 @@ export class AttentionRegistry {
 }
 
     throw new ForbiddenAttentionAnswer(sourceText("error.backend.uiBlockActionNotAllowed"));
+  autoAnswer: UiBlockAutoAnswer | undefined,
+  // The frozen block says that the host chose, not a person.
+  if (autoAnswer && responder?.automatic) state.autoAnswer = { ...autoAnswer, done: true };
 class AttentionOperationFailed extends Schema.TaggedError<AttentionOperationFailed>()("AttentionOperationFailed", {
   cause: Schema.Defect(),
 }) {}

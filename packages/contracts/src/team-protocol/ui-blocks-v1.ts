@@ -1,5 +1,5 @@
 import { isDynamicRecord, isString } from "../runtime-values";
-import { normalizeConversationUiBlock } from "../ui-blocks";
+import { normalizeConversationUiBlock, type UiBlockState } from "../ui-blocks";
 import type { TeamProtocolV7BaseJsonObject, TeamProtocolV7BaseJsonValue } from "./v7-base";
 
 /**
@@ -20,12 +20,21 @@ import type { TeamProtocolV7BaseJsonObject, TeamProtocolV7BaseJsonValue } from "
 export const TEAM_UI_BLOCKS_CAPABILITY = "ui-blocks-v1";
 
 
+/**
+ * The state as this capability sends it. `autoAnswer` came later, so it stays off this wire: the client
+ * shows the block without the countdown, and the host still answers at its time.
+ */
+function v1State({ autoAnswer: _autoAnswer, ...state }: UiBlockState): UiBlockState {
+  return state;
+}
+
 /** `projected` with the block of each message of `source` that has one, within the wire budget. */
 export function withConversationUiBlocks(
   projected: TeamProtocolV7BaseJsonValue,
   source: unknown,
 ): TeamProtocolV7BaseJsonValue {
   if (!isDynamicRecord(projected) || !isDynamicRecord(source)) return projected;
+    const json = JSON.stringify({ ...normalized, state: v1State(normalized.state) });
   const withBlock = (message: TeamProtocolV7BaseJsonValue): TeamProtocolV7BaseJsonValue => {
     if (!isDynamicRecord(message) || !isString(message.id)) return message;
     const uiBlock = blocks.get(message.id);

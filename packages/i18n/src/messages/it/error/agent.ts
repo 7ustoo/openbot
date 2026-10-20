@@ -2,6 +2,8 @@
   "error.agent.waitForTasksBeforeProviderChange":
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
   "error.agent.newChatLocalOnly": "Solo il computer che esegue l'agente può consentirgli di avviare nuove chat.",
+  "error.agent.quickAcknowledgementLocalOnly":
+    "Solo il computer che esegue l'agente può modificare questa impostazione.",
   "error.agent.sideQuestionBusy": "Ci sono troppe domande a parte in corso. Riprova tra poco.",
   "error.agent.sideQuestionFailed": "L'agente non è riuscito a rispondere alla domanda a parte. Riprova.",
   "error.agent.backupModelsLocalOnly":
