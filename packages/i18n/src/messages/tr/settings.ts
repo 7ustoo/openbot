@@ -61,6 +61,7 @@
   "settings.tab.voice.description":
     "Mesaj kutusunda dikte. Yerel modeller bu bilgisayarda, ElevenLabs ise bulutta çalışır.",
   "settings.tab.dynamicIsland.title": "Dynamic Island",
+  "settings.tab.billing.description": "Lisans, sunucu planları, ödeme yöntemi ve faturalar.",
   "settings.preferences.loadFailed": "Ayarlarınız yüklenemedi.",
   "settings.mobileConnect.install.title": "Uygulamayı yükleyin",
   "settings.mobileConnect.install.description": "Telefonunuzu seçin ve kodu telefonun kamerasıyla tarayın.",

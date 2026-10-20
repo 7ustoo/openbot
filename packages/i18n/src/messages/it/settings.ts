@@ -8,6 +8,7 @@
   "settings.tab.voice.description":
     "Dettatura nella casella del messaggio. I modelli locali funzionano su questo computer; ElevenLabs funziona nel cloud.",
   "settings.tab.computerUse.title": "Controllo PC",
+  "settings.tab.billing.description": "Licenza, piani dei server, metodo di pagamento e fatture.",
   "settings.preferences.loadFailed": "Impossibile caricare le tue impostazioni.",
   "settings.mobileConnect.code.copy": "Copia il link monouso",
   "settings.mobileConnect.code.cancel": "Annulla codice",

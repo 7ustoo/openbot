@@ -18,6 +18,7 @@
   "settings.tab.voice.title": "Голос",
   "settings.tab.voice.description":
     "Диктовка в поле сообщения. Локальные модели работают на этом компьютере, ElevenLabs — в облаке.",
+  "settings.tab.billing.description": "Лицензия, тарифы серверов, способ оплаты и счета.",
   "settings.preferences.loadFailed": "Не удалось загрузить настройки.",
   "settings.preferences.saveFailed": "Не удалось сохранить эту настройку. Повторите попытку.",
   "settings.mobileConnect.install.title": "Установите приложение",
