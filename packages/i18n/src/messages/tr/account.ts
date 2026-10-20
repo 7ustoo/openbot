@@ -13,6 +13,7 @@
   "account.usage.resetIn.minutes": "{minutes} dk",
   "account.usage.resetIn.hours": "{hours} sa {minutes} dk",
   "account.usage.resetIn.days": "{days} g {hours} sa",
+  "account.update.managedByHost": "Ana makine yönetiyor",
   "account.login.signedInTitle": "Oturum açtınız",
   "account.login.signInTitle": "OpenBot'ta oturum açın",
   "account.login.connectingDescription": "Hesap hizmeti başlatılıyor. Bu genellikle kısa sürer.",
