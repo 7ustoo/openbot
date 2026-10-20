@@ -5,6 +5,8 @@
   "webClient.notice.findingHosts": "Buscando seus servidores",
   "webClient.notice.connectComputer": "Conecte um servidor",
     "Execute o OpenBot no seu computador para conversar com seus agentes neste navegador. Você também pode entrar em um servidor com um convite.",
+  "webClient.connect.descriptionHosted":
+    "Crie um servidor hospedado para conversar com seus agentes neste navegador. Você também pode executar o OpenBot no seu computador ou entrar em um servidor com um convite.",
   "webClient.notice.createServer": "Criar servidor hospedado",
   "webClient.notice.refreshHosts": "Atualizar servidores",
   "webClient.agent.modelsFailed": "Não foi possível carregar os modelos do servidor.",

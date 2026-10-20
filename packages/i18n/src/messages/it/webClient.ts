@@ -6,6 +6,8 @@
   "webClient.notice.findingHosts": "Ricerca dei tuoi server",
   "webClient.notice.connectComputer": "Connetti un server",
     "Esegui OpenBot sul tuo computer per chattare con i tuoi agenti da questo browser. Puoi anche unirti a un server con un invito.",
+  "webClient.connect.descriptionHosted":
+    "Crea un server ospitato per chattare con i tuoi agenti da questo browser. Puoi anche eseguire OpenBot sul tuo computer o unirti a un server con un invito.",
   "webClient.notice.createServer": "Crea un server ospitato",
   "webClient.notice.refreshHosts": "Aggiorna i server",
   "webClient.agent.modelsFailed": "Impossibile caricare i modelli del server.",
