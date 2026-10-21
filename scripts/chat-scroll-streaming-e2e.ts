@@ -71,6 +71,8 @@ interface StoryResult {
   longScrollUp?: HoldResult;
   followsAgain?: Position;
   arrowKeyScrollUp?: HoldResult;
+  followsBeforeRailJump?: Position;
+  railJump?: HoldResult;
   newMessageCounts?: number[];
   followsAfterJump?: Position;
   followsAfterSend?: Position;
@@ -193,6 +195,12 @@ async function assertFollows(page: Page, story: StoryCase, name: string): Promis
 }
 
 /*
+ * While a turn runs, growth must not bounce the chat off the bottom. The sampling stops after about 30
+ * seconds of frames, as `waitForGrowth` does, so a chat that stops growing fails and writes the report.
+ */
+  const { samples, grew } = await page.evaluate(
+          if (grew || samples.length > 1_800) done({ samples, grew });
+/*
  * Focus on the last control above the view that does not have the focus, then two painted frames. Tab
  * or a screen reader scrolls to the control; a closed dialog or menu gives the focus back with
  * `preventScroll`.
@@ -210,14 +218,36 @@ async function focusAbove(page: Page, preventScroll = false): Promise<void> {
     },
     { scrollSelector: SCROLL, preventScroll },
   );
+/* A jump with the scroll rail to the fifth section from the end, then the frames until the smooth scroll stops. */
+async function railJump(page: Page): Promise<void> {
+  await page.evaluate((scrollSelector) => {
+    const link = [...document.querySelectorAll<HTMLElement>(".chat-scroll-rail-link")].at(-5);
+    if (!link) throw new Error("The scroll rail has no section to jump to.");
+    link.click();
+    return new Promise((done) => {
+      let last = scroll.scrollTop;
+      let still = 0;
+      const step = () => {
+        still = scroll.scrollTop === last ? still + 1 : 0;
+        last = scroll.scrollTop;
+        if (still >= 6) done(undefined);
+      };
+    });
+  }, SCROLL);
+}
+
 async function newMessageCount(page: Page): Promise<number> {
   const label = await page.locator(".scroll-to-latest-count").textContent();
   return Number(label?.match(/\d+/)?.[0] ?? 0);
 }
 
-async function checkStory(page: Page, story: StoryCase, result: StoryResult): Promise<void> {
+async function openStory(page: Page, story: StoryCase): Promise<void> {
   await page.goto(`${storybook}/iframe.html?id=${story.id}&viewMode=story`);
   await page.locator(`${SCROLL} [data-index]`).first().waitFor();
+}
+
+async function checkStory(page: Page, story: StoryCase, result: StoryResult): Promise<void> {
+  await openStory(page, story);
   const box = await page.locator(SCROLL).boundingBox();
   assert.ok(box, `${story.id}: the conversation has no box.`);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -275,12 +305,24 @@ async function checkStory(page: Page, story: StoryCase, result: StoryResult): Pr
   // A focus move to a control above the view scrolls the chat with no reader input; the chat holds still.
   result.focusAbove = await holds(page, story, () => focusAbove(page));
   assertHolds(story.id, "a focus move up", result.focusAbove);
+/*
+ * A smooth jump up from the bottom with the scroll rail holds the chat at the section. Its first scroll
+ * events are still near the bottom. The other checks turn smooth scrolling off, which makes this jump
+ * instant, so it runs in a second browser.
+ */
+async function checkRailJump(page: Page, story: StoryCase, result: StoryResult): Promise<void> {
+  await openStory(page, story);
+  result.followsBeforeRailJump = await assertFollows(page, story, "new content before a rail jump");
+  result.railJump = await holds(page, story, () => railJump(page));
+  assertHolds(story.id, "a jump with the scroll rail", result.railJump);
 }
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", args: ["--disable-smooth-scrolling"] });
+const smoothBrowser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 860 } });
+  const smoothPage = await smoothBrowser.newPage({ viewport: { width: 1200, height: 860 } });
   for (const story of STORIES.filter(
     (candidate) => !filters || filters.some((filter) => candidate.id.includes(filter)),
   )) {
@@ -289,6 +331,7 @@ try {
     // Each story is checked, so one run shows every chat that fails.
     try {
       await checkStory(page, story, result);
+      await checkRailJump(smoothPage, story, result);
     } catch (cause) {
       result.error = cause instanceof Error ? cause.message : String(cause);
     }
@@ -300,4 +343,5 @@ try {
   writeFileSync(resolve(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
   process.stdout.write(`${JSON.stringify(report)}\n`);
   await browser.close();
+  await smoothBrowser.close();
 }
