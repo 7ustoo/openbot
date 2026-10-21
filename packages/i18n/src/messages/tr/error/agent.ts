@@ -1,4 +1,5 @@
-  "error.agent.historyUnavailable": "Bu istek için geçmiş kullanılamıyor. Son geçmişi tekrar okuyun.",
+  "error.agent.historyUnavailable":
+    "Bu istek için geçmiş kullanılamıyor. Son geçmişi tekrar okuyun veya kanal çalışması için channel_history kullanın.",
   "error.agent.toolRequestInvalid":
     "Geçersiz araç keşfi bağımsız değişkenleri. Bildirilen şemayı ve özgün nitelikli araç adını kullanın.",
   "error.agent.duplicateCleanupFailed": "Ajan çoğaltma başarısız oldu ve tamamlanmamış kopya kaldırılamadı.",

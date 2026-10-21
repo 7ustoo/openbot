@@ -1,3 +1,4 @@
+    "La cronologia non è disponibile per questa richiesta. Rileggi la cronologia recente o usa channel_history per il lavoro nei canali.",
   "error.agent.searchQueryRequired": "Serve un testo di ricerca.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
