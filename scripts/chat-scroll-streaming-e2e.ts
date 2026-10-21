@@ -2,11 +2,9 @@
 // that arrive in a burst, in a running Storybook that renders the real agent chat against the
 // preview mock. Read-only. Pass the URL that `bun run storybook` reports:
 // `bun scripts/chat-scroll-streaming-e2e.ts --storybook=http://localhost:6006 [--stories=burst,channel]`.
-// The chat must follow new content while the reader is at the bottom, also after a sideways swipe, hold
-// still after a short scroll up and after a long one, follow again when the reader goes back to the
-// bottom, and hold still after a scroll up with the arrow key. In a burst, the jump button must count
-// the new messages and return to the latest one, and a message the reader sends while scrolled up
-// must return the chat to the bottom.
+// control above the view, as Tab or a screen reader makes, must hold the chat still. A focus that
+// returns to a control above the view without a scroll, as a closed dialog or menu gives it, must not
+// stop the follow.
 // It checks histories of 40 rows, which the chats draw whole, and of 120, which they virtualize.
 // Writes .openbot-build/chat-scroll-streaming-e2e/report.json and one screenshot per story.
 import assert from "node:assert/strict";
@@ -76,6 +74,7 @@ interface StoryResult {
   newMessageCounts?: number[];
   followsAfterJump?: Position;
   followsAfterSend?: Position;
+  followsAfterFocusReturn?: Position;
   focusAbove?: HoldResult;
   error?: string;
 }
@@ -193,6 +192,24 @@ async function assertFollows(page: Page, story: StoryCase, name: string): Promis
   return result;
 }
 
+/*
+ * Focus on the last control above the view that does not have the focus, then two painted frames. Tab
+ * or a screen reader scrolls to the control; a closed dialog or menu gives the focus back with
+ * `preventScroll`.
+ */
+async function focusAbove(page: Page, preventScroll = false): Promise<void> {
+  await page.evaluate(
+    ({ scrollSelector, preventScroll }) => {
+      const top = scroll.getBoundingClientRect().top;
+      const control = [...scroll.querySelectorAll<HTMLElement>("button")]
+        .filter((element) => element !== document.activeElement && element.getBoundingClientRect().bottom < top - 200)
+        .at(-1);
+      if (!control) throw new Error("No control above the view.");
+      control.focus({ preventScroll });
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(undefined))));
+    },
+    { scrollSelector: SCROLL, preventScroll },
+  );
 async function newMessageCount(page: Page): Promise<number> {
   const label = await page.locator(".scroll-to-latest-count").textContent();
   return Number(label?.match(/\d+/)?.[0] ?? 0);
@@ -251,6 +268,10 @@ async function checkStory(page: Page, story: StoryCase, result: StoryResult): Pr
   await page.keyboard.type("Thanks, keep going.");
   await page.keyboard.press("Enter");
   result.followsAfterSend = await assertFollows(page, story, "new content after a send");
+  // A focus that returns to a control above the view without a scroll does not stop the follow.
+  await focusAbove(page, true);
+  result.followsAfterFocusReturn = await assertFollows(page, story, "new content after a focus return");
+
   // A focus move to a control above the view scrolls the chat with no reader input; the chat holds still.
   result.focusAbove = await holds(page, story, () => focusAbove(page));
   assertHolds(story.id, "a focus move up", result.focusAbove);
