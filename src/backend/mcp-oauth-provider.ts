@@ -453,10 +453,18 @@ export class McpOAuth implements McpOAuthAuthority {
           return yield* withTimeout(
             Effect.gen(function* () {
               // A server that answers without a sign-in and names no authorization server takes none:
-              // the SDK would otherwise guess `/authorize` at the server's own origin.
+              // the SDK would otherwise guess `/authorize` at the server's own origin. Any answer
+              // below 500 is such a server: a 404, a refusal, or a page that is not metadata. No
+              let metadataStatus: number | null = null;
+              const metadataFetch: FetchLike = async (input, init) => {
+                metadataStatus = null;
+                const response = await fetchFn(input, init);
+                metadataStatus = response.status;
+                return response;
+              };
               const metadata = yield* mcpCall(() =>
-                discoverOAuthProtectedResourceMetadata(resource, undefined, fetchFn),
-              ).pipe(Effect.catch(() => Effect.succeed(null)));
+                discoverOAuthProtectedResourceMetadata(resource, undefined, metadataFetch),
+                Effect.catch(() => {
               if (!metadata?.authorization_servers?.length) return false;
               return (yield* mcpCall(() => auth(provider, { serverUrl: resource, fetchFn }))) === "REDIRECT";
             }),

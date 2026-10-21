@@ -64,9 +64,13 @@ async function fakeServer(publishMetadata: boolean): Promise<FakeServer> {
   const server: Server = createServer((request, response) => {
     void (async () => {
       const path = new URL(request.url ?? "/", base).pathname;
-      if (request.method === "GET" && path === "/.well-known/oauth-protected-resource/mcp" && publishMetadata)
-        return json(response, 200, { resource: `${base}/mcp`, authorization_servers: [`${base}/`] });
-      if (request.method === "GET" && path === "/.well-known/oauth-authorization-server" && publishMetadata)
+      // A refusal at the path and at the root is an answer: the server takes no sign-in.
+      if (
+        request.method === "GET" &&
+        path.startsWith("/.well-known/oauth-protected-resource") &&
+        metadata === "refused"
+      )
+        return json(response, 403, { error: "forbidden" });
         return json(response, 200, {
           issuer: `${base}/`,
           authorization_endpoint: `${base}/authorize`,
@@ -219,7 +223,13 @@ async function main(): Promise<void> {
     check(noMetadata, noMetadata.tokenRequests === 0, "a server with no OAuth metadata got a token request");
     report.cases.push(noMetadata);
 
-    const test = await runCase("test-public-tools", true, false);
+    const refused = await runCase("sign-in-metadata-refused", "refused", true);
+    check(refused, refused.result.error === null, `the connection failed: ${refused.result.error}`);
+    check(refused, refused.result.toolCount === 4, "the connection did not count 4 tools");
+    check(refused, refused.pagesOpened === 0, "a server that refused the metadata read opened a page");
+    check(refused, refused.tokenRequests === 0, "a server that refused the metadata read got a token request");
+    report.cases.push(refused);
+
     check(test, test.result.error === null, `the test failed: ${test.result.error}`);
     check(test, test.pagesOpened === 0, "a test opened a page");
     check(test, !test.signedIn, "a test stored a token");
