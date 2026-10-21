@@ -43,3 +43,4 @@
   "error.provider.accountSignedOut": "Hai effettuato l'uscita da questo account {provider}. Accedi di nuovo.",
   "error.provider.piStopped": "Pi non è in esecuzione. Connetti Pi e riprova.",
     "L'autenticazione di Muse non è verificata. Connettiti sul computer host, oppure imposta una chiave API di Meta.",
+  "error.provider.inceptionSignIn": "Per continuare, aggiungi una chiave API di Inception.",
