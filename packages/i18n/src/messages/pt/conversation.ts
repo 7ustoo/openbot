@@ -1,4 +1,7 @@
   "conversation.globalSearch.failed": "A busca não terminou. Alguns resultados podem estar faltando.",
+  "conversation.header.providerBusy": "Aguarde o trabalho atual terminar antes de trocar de provedor ou conta.",
+  "conversation.header.modelNextTurn": "Após este turno",
+  "conversation.header.modelNextTurnDetail": "{running} termina este turno. {next} começa no próximo.",
   "conversation.sidePanel.label": "Painel lateral",
   "conversation.sidePanel.open": "Abrir painel lateral",
   "conversation.sidePanel.close": "Fechar painel lateral",

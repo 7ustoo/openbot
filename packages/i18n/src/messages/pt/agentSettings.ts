@@ -28,6 +28,7 @@
   "agentSettings.groups.knows": "Sabe",
   "agentSettings.groups.does": "Faz",
   "agentSettings.groups.rules": "Regras",
+  "agentSettings.runtime.providerBusy": "Aguarde o trabalho atual terminar antes de trocar de provedor ou conta.",
   "agentSettings.runtime.reasoningSetByProvider": "Pelo {provider}",
   "agentSettings.runtime.busyMessage": "Durante o trabalho",
   "agentSettings.runtime.busyMessageLabel": "Mensagens enquanto o agente trabalha",

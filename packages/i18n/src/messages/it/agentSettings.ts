@@ -23,6 +23,7 @@
   "agentSettings.groups.knows": "Cosa sa",
   "agentSettings.groups.does": "Cosa fa",
   "agentSettings.avatar.autoColor": "Colore automatico dell'avatar",
+  "agentSettings.runtime.providerBusy": "Aspetta che il lavoro in corso finisca prima di cambiare provider o account.",
   "agentSettings.runtime.reasoningSetByProvider": "Da {provider}",
   "agentSettings.runtime.taskLimit": "Attività parallele",
   "agentSettings.runtime.taskLimitLabel": "Attività eseguite contemporaneamente",

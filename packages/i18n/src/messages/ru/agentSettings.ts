@@ -36,6 +36,8 @@
   "agentSettings.groups.knows": "Знает",
   "agentSettings.groups.does": "Делает",
   "agentSettings.groups.rules": "Правила",
+  "agentSettings.runtime.providerBusy":
+    "Дождитесь завершения текущей работы, прежде чем менять провайдера или аккаунт.",
   "agentSettings.runtime.selectReasoning": "Выберите уровень рассуждения",
   "agentSettings.runtime.reasoningSetByProvider": "Как в {provider}",
   "agentSettings.runtime.taskLimit": "Задач одновременно",

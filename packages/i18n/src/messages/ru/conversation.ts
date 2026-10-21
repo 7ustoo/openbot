@@ -1,4 +1,7 @@
   "conversation.globalSearch.failed": "Поиск не завершён. Некоторые результаты могут отсутствовать.",
+  "conversation.header.providerBusy": "Дождитесь завершения текущей работы, прежде чем менять провайдера или аккаунт.",
+  "conversation.header.modelNextTurn": "После этого хода",
+  "conversation.header.modelNextTurnDetail": "{running} завершит этот ход. {next} начнёт со следующего.",
   "conversation.sidePanel.label": "Боковая панель",
   "conversation.sidePanel.open": "Открыть боковую панель",
   "conversation.sidePanel.close": "Закрыть боковую панель",

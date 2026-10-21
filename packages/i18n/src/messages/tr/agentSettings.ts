@@ -34,6 +34,8 @@
   "agentSettings.groups.knows": "Bilgi",
   "agentSettings.groups.does": "Görevler",
   "agentSettings.groups.rules": "Kurallar",
+  "agentSettings.runtime.providerBusy":
+    "Sağlayıcıyı veya hesabı değiştirmeden önce mevcut çalışmanın bitmesini bekleyin.",
   "agentSettings.runtime.reasoning": "Akıl yürütme",
   "agentSettings.runtime.reasoningSetByProvider": "{provider} belirler",
   "agentSettings.runtime.busyMessage": "Çalışırken",

@@ -19,6 +19,10 @@
   "conversation.direct.online": "Çevrim içi",
   "conversation.direct.offline": "Çevrim dışı",
   "conversation.header.publish": "Ajanı yayımla",
+  "conversation.header.providerBusy":
+    "Sağlayıcıyı veya hesabı değiştirmeden önce mevcut çalışmanın bitmesini bekleyin.",
+  "conversation.header.modelNextTurn": "Bu turdan sonra",
+  "conversation.header.modelNextTurnDetail": "{running} bu turu bitirir. {next} bir sonrakiyle başlar.",
   "conversation.sidePanel.label": "Yan panel",
   "conversation.sidePanel.open": "Yan paneli aç",
   "conversation.sidePanel.close": "Yan paneli kapat",
