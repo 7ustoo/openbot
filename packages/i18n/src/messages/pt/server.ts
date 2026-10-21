@@ -39,6 +39,8 @@
     "Atualize o OpenBot em {name} para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
   "server.compatibility.versionMismatchUpdateClientDescription":
     "Atualize este app OpenBot para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
+  "server.settings.generalDescription": "Gerencie o nome, o logotipo e as preferências deste servidor.",
+  "server.settings.membersDescription": "Publique este servidor, convide pessoas e gerencie o acesso.",
   "server.settings.mcpDescription":
     "Conecte servidores MCP e escolha quais deles os agentes deste servidor podem usar.",
   "server.settings.transferTitle": "Transferência",
@@ -63,6 +65,8 @@
   "server.settings.memoryLimit": "Memórias por agente",
   "server.settings.memoryLimitDescription": "Quantas memórias cada agente neste servidor pode manter.",
   "server.settings.memoryLimitLoadFailed": "Não foi possível carregar o limite de memórias deste servidor.",
+  "server.settings.notPublished": "Não acessível online.",
+  "server.settings.generatedName": "Servidor de {name}",
   "server.settings.removeDescription":
     "Remova este servidor do serviço de contas para todos os membros. Use quando o computador dele não estiver mais disponível.",
   "server.settings.removeConfirmTitle": "Remover {name}?",

@@ -53,6 +53,8 @@
   "server.rail.delete": "Удалить сервер",
   "server.select.failedDescription": "Не удалось переключить сервер. Повторите попытку.",
     "Не удалось подключиться к этому серверу. Убедитесь, что хост в сети, и повторите попытку.",
+  "server.settings.generalDescription": "Название, логотип и настройки этого сервера.",
+  "server.settings.membersDescription": "Публикуйте сервер, приглашайте людей и управляйте доступом.",
   "server.settings.desktopTitle": "Рабочий стол",
   "server.settings.storageDescription": "Посмотрите, что OpenBot хранит на диске этого сервера, и освободите место.",
   "server.settings.transferTitle": "Перенос",
@@ -67,7 +69,6 @@
   "server.routineFeed.turnOffDescription":
     "Текущий URL перестанет работать. Если вы снова включите ленту, она получит новый URL.",
   "server.routineFeed.agentsLoadFailed": "Не удалось загрузить агентов.",
-  "server.settings.copyAddress": "Копировать адрес сервера",
     "Прекратить уведомления на рабочем столе, звуки и обновления в вырезе MacBook от этого сервера.",
   "server.settings.agents": "Агенты",
   "server.settings.timezone": "Часовой пояс",
@@ -78,6 +79,8 @@
   "server.settings.memoryLimit": "Записей памяти на агента",
   "server.settings.memoryLimitDescription": "Сколько записей памяти может хранить каждый агент на этом сервере.",
   "server.settings.memoryLimitLoadFailed": "Не удалось загрузить лимит памяти этого сервера.",
+  "server.settings.notPublished": "Недоступен из интернета.",
+  "server.settings.generatedName": "Сервер: {name}",
   "server.settings.removeTitle": "Удалить сервер",
   "server.settings.removeDescription":
     "Удалить этот сервер из сервиса аккаунтов для всех участников. Используйте, когда его компьютер больше недоступен.",

@@ -61,6 +61,8 @@
     "Tüm özellikleri kullanmak için bu OpenBot uygulamasını güncelleyin. Bağlantı {protocol} protokolünü kullanıyor. İstemci {clientVersion}; ana makine {hostVersion}.",
   "server.import.skillSaveFailed": "Beceri kaydedilmedi",
   "server.import.tryAgain": "Tekrar deneyin.",
+  "server.settings.generalDescription": "Bu sunucunun adını, logosunu ve tercihlerini yönetin.",
+  "server.settings.membersDescription": "Bu sunucuyu yayımlayın, kişileri davet edin ve erişimi yönetin.",
   "server.settings.transferTitle": "Aktarım",
   "server.settings.transferDescription":
     "Bu sunucunun ajanlarını ve sunucu ayarlarını bir dosyaya veya bir dosyadan taşıyın.",
@@ -90,7 +92,6 @@
   "server.routineFeed.agentsLoadFailed": "Ajanlar yüklenemedi.",
   "server.settings.publish": "Bu sunucuyu yayımla",
   "server.settings.published": "Sunucu yayımlandı",
-  "server.settings.private": "Özel",
     "Bu sunucudan gelen masaüstü bildirimlerini, sesleri ve MacBook çentik güncellemelerini durdurun.",
   "server.settings.agents": "Ajanlar",
   "server.settings.timezone": "Saat dilimi",
@@ -102,6 +103,8 @@
   "server.settings.memoryLimitDescription": "Bu sunucudaki her ajanın tutabileceği bellek sayısı.",
   "server.settings.memoryLimitLoadFailed": "Bu sunucunun bellek sınırı yüklenemedi.",
   "server.settings.reachable": "Çevrim içi erişilebilir. Yalnızca davet edilen kişiler oturum açabilir.",
+  "server.settings.notPublished": "Çevrim içi erişilemez.",
+  "server.settings.generatedName": "{name} sunucusu",
   "server.settings.removeDescription":
     "Bu sunucuyu tüm üyeler için hesap hizmetinden kaldırın. Bilgisayarı artık kullanılamadığında bunu kullanın.",
   "server.settings.removeConfirmTitle": "{name} kaldırılsın mı?",

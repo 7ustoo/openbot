@@ -24,6 +24,8 @@
   "server.rail.mute": "Silenzia server",
   "server.rail.settings": "Impostazioni server",
   "server.rail.restart": "Riavvia il server",
+  "server.settings.generalDescription": "Gestisci nome, logo e preferenze di questo server.",
+  "server.settings.membersDescription": "Pubblica questo server, invita persone e gestisci l'accesso.",
   "server.settings.desktopDescription": "Configura il desktop di questo server o connettiti a esso.",
   "server.settings.transferTitle": "Trasferimento",
   "server.settings.transferDescription":
@@ -46,6 +48,8 @@
   "server.settings.timezoneLoadFailed": "Impossibile caricare il fuso orario del server.",
   "server.settings.memoryLimitDescription": "Quante memorie può conservare ogni agente su questo server.",
   "server.settings.memoryLimitLoadFailed": "Impossibile caricare il limite di memorie di questo server.",
+  "server.settings.notPublished": "Non raggiungibile online.",
+  "server.settings.generatedName": "Server di {name}",
   "server.settings.restartConfirmTitle": "Riavviare {name}?",
   "server.settings.restartConfirmDescription":
     "Il server si arresta e si avvia di nuovo. Ci vuole circa un minuto. I turni degli agenti in corso si interrompono e i membri perdono la connessione finché il server non torna disponibile. File e chat restano.",
