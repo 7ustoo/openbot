@@ -12,7 +12,6 @@ import { Effect } from "effect";
 
 import { join } from "node:path";
 import {
-  type AgentEvent,
   type AppVariant,
   type ComputerUseHighlightPlacement,
   IPC_ENDPOINTS,
@@ -64,7 +63,6 @@ import type { UpdateService } from "./update-service";
  * module without this module importing it back.
  */
 interface MainWindowApplicationServices {
-  service: AgentService;
   browser: BrowserHost;
   remoteServers: RemoteServerManager;
   interfaceSize: InterfaceSizeService;
@@ -95,7 +93,6 @@ export interface MainWindowContext {
   getServices: () => MainWindowApplicationServices | null;
   /** A function, not a value: the saved language is read after the first window opens. */
   getTranslate: () => AppTranslate;
-  forwardAgentEvent: (serverId: string, event: AgentEvent) => void;
   /** The renderer is about to be replaced, so a queued invitation has nobody to receive it. */
   onRendererLoadStarted: () => void;
   /** Where the entry point attaches the Windows session-end handlers, which read its own flags. */
@@ -123,7 +120,6 @@ export function createMainWindowController({
   keepRunningInBackground,
   getServices,
   getTranslate,
-  forwardAgentEvent,
   onRendererLoadStarted,
   onMainWindowCreated,
   reportError,
@@ -308,7 +304,6 @@ export function createMainWindowController({
     window.webContents.on("did-finish-load", () => {
       const services = getServices();
       if (services) {
-        forwardAgentEvent("local", { type: "runtime-snapshot", snapshot: services.service.getRuntimeSnapshot() });
         Effect.runFork(services.remoteServers.refreshRuntimeSnapshots());
       }
     });
