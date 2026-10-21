@@ -13,6 +13,7 @@
   "customProvider.registry.removeFailed": "Çalışma zamanı kaldırılamadı. Tekrar deneyin.",
   "customProvider.registry.cancelFailed": "Yükleme iptal edilemedi. Tekrar deneyin.",
   "customProvider.removeFailed": "OpenBot {name} öğesini kaldıramadı.",
+  "customProvider.form.editTitle": "Özel sağlayıcıyı düzenle",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.detected.hide": "{name} sağlayıcısını gizle",
@@ -22,4 +23,5 @@
   },
   "customProvider.agents.editLabel": "{name} ajanını düzenle",
   "customProvider.agents.deleteLabel": "{name} ajanını sil",
+  "customProvider.list.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.list.deleteLabel": "{name} sağlayıcısını sil",
