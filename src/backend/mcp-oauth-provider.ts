@@ -455,6 +455,7 @@ export class McpOAuth implements McpOAuthAuthority {
               // A server that answers without a sign-in and names no authorization server takes none:
               // the SDK would otherwise guess `/authorize` at the server's own origin. Any answer
               // below 500 is such a server: a 404, a refusal, or a page that is not metadata. No
+              // answer, a server error, or a busy server (408, 429) says nothing about the server. It
               let metadataStatus: number | null = null;
               const metadataFetch: FetchLike = async (input, init) => {
                 metadataStatus = null;
@@ -465,6 +466,13 @@ export class McpOAuth implements McpOAuthAuthority {
               const metadata = yield* mcpCall(() =>
                 discoverOAuthProtectedResourceMetadata(resource, undefined, metadataFetch),
                 Effect.catch(() => {
+                  if (
+                    metadataStatus !== null &&
+                    metadataStatus < 500 &&
+                    metadataStatus !== 408 &&
+                    metadataStatus !== 429
+                  )
+                    return Effect.succeed(null);
               if (!metadata?.authorization_servers?.length) return false;
               return (yield* mcpCall(() => auth(provider, { serverUrl: resource, fetchFn }))) === "REDIRECT";
             }),

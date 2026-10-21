@@ -58,7 +58,7 @@ function json(response: ServerResponse, status: number, value: unknown): void {
   response.end(JSON.stringify(value));
 }
 
-async function fakeServer(publishMetadata: boolean): Promise<FakeServer> {
+type Metadata = "published" | "absent" | "refused" | "unreadable" | "busy" | "unanswered";
   const state: Omit<FakeServer, "url" | "close"> = { toolLists: [], tokenRequests: 0 };
   let base = "";
   const server: Server = createServer((request, response) => {
@@ -71,6 +71,13 @@ async function fakeServer(publishMetadata: boolean): Promise<FakeServer> {
         metadata === "refused"
       )
         return json(response, 403, { error: "forbidden" });
+      if (request.method === "GET" && path.startsWith("/.well-known/oauth-protected-resource") && metadata === "busy")
+        return json(response, 429, { error: "too many requests" });
+      // The path is not found, and the root gives no answer: the 404 must not count for the root.
+      if (request.method === "GET" && path === "/.well-known/oauth-protected-resource" && metadata === "unanswered") {
+        request.socket.destroy();
+        return;
+      }
         return json(response, 200, {
           issuer: `${base}/`,
           authorization_endpoint: `${base}/authorize`,
@@ -230,6 +237,16 @@ async function main(): Promise<void> {
     check(refused, refused.tokenRequests === 0, "a server that refused the metadata read got a token request");
     report.cases.push(refused);
 
+    // A server error, a busy server, and no answer say nothing about the sign-in.
+    for (const metadata of ["unreadable", "busy", "unanswered"] as const) {
+      const unreadable = await runCase(`sign-in-metadata-${metadata}`, metadata, true);
+      check(
+      );
+      check(
+      );
+      check(
+      );
+    }
     check(test, test.result.error === null, `the test failed: ${test.result.error}`);
     check(test, test.pagesOpened === 0, "a test opened a page");
     check(test, !test.signedIn, "a test stored a token");
