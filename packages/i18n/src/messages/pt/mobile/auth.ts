@@ -1,4 +1,6 @@
   "mobile.auth.signIn.emailButton": "Continuar com e-mail",
+  "mobile.auth.done.title": "Conectado",
+  "mobile.auth.done.body": "Você entrou na sua conta.",
   "mobile.auth.email.title": "Entrar com e-mail",
   "mobile.auth.email.description": "Digite seu e-mail. Enviaremos um código de uso único.",
   "mobile.auth.email.label": "E-mail",

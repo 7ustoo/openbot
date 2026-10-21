@@ -2,6 +2,8 @@
     "OpenBot kamerayı yalnızca masaüstü uygulamasında gösterilen tek kullanımlık QR kodunu taramak için kullanır.",
   "mobile.auth.signIn.helpStep3": "3. “QR kodu oluştur” seçeneğini seçin, ardından kodu buradan tarayın.",
   "mobile.auth.signIn.emailButton": "E-posta ile devam et",
+  "mobile.auth.done.title": "Bağlandı",
+  "mobile.auth.done.body": "Oturum açtınız.",
   "mobile.auth.email.title": "E-posta ile oturum açın",
   "mobile.auth.email.description": "E-posta adresinizi girin. Size tek kullanımlık bir kod göndereceğiz.",
   "mobile.auth.email.label": "E-posta",

@@ -1,4 +1,5 @@
   "mobile.auth.signIn.emailButton": "Continua con l'email",
+  "mobile.auth.done.title": "Connesso",
   "mobile.auth.email.title": "Accedi con l'email",
   "mobile.auth.email.description": "Inserisci il tuo indirizzo email. Ti invieremo un codice monouso.",
   "mobile.auth.email.label": "Email",
