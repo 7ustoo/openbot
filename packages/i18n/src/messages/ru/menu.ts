@@ -1,2 +1,5 @@
+  "menu.actualSize": "Фактический размер",
+  "menu.zoomIn": "Увеличить",
+  "menu.zoomOut": "Уменьшить",
   "menu.trayQuit": "Выйти из OpenBot",
   "menu.trayTooltip": "OpenBot",

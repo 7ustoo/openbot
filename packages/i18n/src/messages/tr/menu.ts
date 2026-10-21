@@ -1,3 +1,6 @@
+  "menu.actualSize": "Gerçek Boyut",
+  "menu.zoomIn": "Yakınlaştır",
+  "menu.zoomOut": "Uzaklaştır",
   "menu.trayOpen": "OpenBot'u aç",
   "menu.trayQuit": "OpenBot'tan çık",
   "menu.trayTooltip": "OpenBot",

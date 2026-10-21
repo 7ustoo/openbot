@@ -1,3 +1,6 @@
+  "menu.actualSize": "Dimensioni effettive",
+  "menu.zoomIn": "Ingrandisci",
+  "menu.zoomOut": "Riduci",
   "menu.trayOpen": "Apri OpenBot",
   "menu.trayQuit": "Esci da OpenBot",
   "menu.trayTooltip": "OpenBot",

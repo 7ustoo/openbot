@@ -1,3 +1,5 @@
+  "settings.interfaceSize.title": "Размер интерфейса",
+  "settings.interfaceSize.description": "Размер текста и элементов управления в OpenBot.",
   "settings.logoColor.description": "Отображается в Dock, на панели задач и в Dynamic Island.",
   "settings.conversations.title": "Диалоги",
   "settings.sendShortcut.description": "Выберите клавиши для отправки сообщения на этом устройстве и в этом браузере.",

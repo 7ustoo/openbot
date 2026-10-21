@@ -1,3 +1,5 @@
+  "settings.interfaceSize.title": "Dimensione dell'interfaccia",
+  "settings.interfaceSize.description": "La dimensione di testo e controlli in OpenBot.",
   "settings.notificationPreview.title": "Mostra l'anteprima del messaggio",
   "settings.notificationPreview.description":
     "Mostra nelle notifiche l'inizio della risposta o della domanda dell'agente.",
