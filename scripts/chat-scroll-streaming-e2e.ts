@@ -76,6 +76,7 @@ interface StoryResult {
   newMessageCounts?: number[];
   followsAfterJump?: Position;
   followsAfterSend?: Position;
+  focusAbove?: HoldResult;
   error?: string;
 }
 
@@ -250,6 +251,9 @@ async function checkStory(page: Page, story: StoryCase, result: StoryResult): Pr
   await page.keyboard.type("Thanks, keep going.");
   await page.keyboard.press("Enter");
   result.followsAfterSend = await assertFollows(page, story, "new content after a send");
+  // A focus move to a control above the view scrolls the chat with no reader input; the chat holds still.
+  result.focusAbove = await holds(page, story, () => focusAbove(page));
+  assertHolds(story.id, "a focus move up", result.focusAbove);
 }
 
 mkdirSync(OUT, { recursive: true });
