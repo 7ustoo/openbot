@@ -1,3 +1,5 @@
   "notification.needsBrowserStep": "Ha bisogno che tu completi un passaggio nel browser.",
+  "notification.channelTitle": "{agent} in {channel}",
+  "notification.channelMessage": "Ha inviato un messaggio.",
     one: "{count} agente è in attesa. Il limite si azzera {reset}.",
     other: "{count} agenti sono in attesa. Il limite si azzera {reset}.",

@@ -1,3 +1,5 @@
   "notification.needsBrowserStep": "Precisa que você conclua uma etapa no navegador.",
+  "notification.channelTitle": "{agent} em {channel}",
+  "notification.channelMessage": "Enviou uma mensagem.",
     one: "{count} agente aguarda. O limite é renovado {reset}.",
     other: "{count} agentes aguardam. O limite é renovado {reset}.",
