@@ -43,6 +43,7 @@
   "server.settings.membersDescription": "Publique este servidor, convide pessoas e gerencie o acesso.",
   "server.settings.mcpDescription":
     "Conecte servidores MCP e escolha quais deles os agentes deste servidor podem usar.",
+  "server.settings.importDescription": "Mova seus agentes do Grok Bot ou do Hermes Agent para este servidor.",
   "server.settings.transferTitle": "Transferência",
   "server.settings.transferDescription":
     "Mova os agentes e as configurações deste servidor para um arquivo ou de um arquivo.",

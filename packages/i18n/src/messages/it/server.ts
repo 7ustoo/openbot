@@ -27,6 +27,7 @@
   "server.settings.generalDescription": "Gestisci nome, logo e preferenze di questo server.",
   "server.settings.membersDescription": "Pubblica questo server, invita persone e gestisci l'accesso.",
   "server.settings.desktopDescription": "Configura il desktop di questo server o connettiti a esso.",
+  "server.settings.importDescription": "Sposta i tuoi agenti da Grok Bot o Hermes Agent a questo server.",
   "server.settings.transferTitle": "Trasferimento",
   "server.settings.transferDescription":
     "Sposta gli agenti e le impostazioni di questo server in un file o da un file.",

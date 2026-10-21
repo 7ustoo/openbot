@@ -63,6 +63,7 @@
   "server.import.tryAgain": "Tekrar deneyin.",
   "server.settings.generalDescription": "Bu sunucunun adını, logosunu ve tercihlerini yönetin.",
   "server.settings.membersDescription": "Bu sunucuyu yayımlayın, kişileri davet edin ve erişimi yönetin.",
+  "server.settings.importDescription": "Ajanlarınızı Grok Bot'tan veya Hermes Agent'tan bu sunucuya taşıyın.",
   "server.settings.transferTitle": "Aktarım",
   "server.settings.transferDescription":
     "Bu sunucunun ajanlarını ve sunucu ayarlarını bir dosyaya veya bir dosyadan taşıyın.",
