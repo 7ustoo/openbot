@@ -25,6 +25,7 @@ import { Deferred, Effect, Exit } from "effect";
 import { assertAgentArgs, assertWindowsScriptArgs, resolveAgentCommand } from "./acp-agent-command";
 import type { AcpHistoryPersistence } from "./acp-client";
 import type { AgentClient, DiagnosticOrigin } from "./agent-client";
+import { agentLaunchPath } from "./cli";
 import { causeHelpers } from "./effect-boundary";
 import {
   type AppServerNotification,

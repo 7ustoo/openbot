@@ -4,6 +4,10 @@
   "error.provider.requestFailed": "O OpenBot não conseguiu baixar {url}. {reason}",
   "error.provider.keyInvalidCharacters":
     "A chave do provedor contém um espaço ou um caractere que uma chave não pode conter.",
+  "error.provider.codexManagedNotStarted":
+    "O ChatGPT foi baixado, mas não foi possível iniciá-lo. Baixe-o novamente no OpenBot.",
+  "error.provider.claudeManagedNotStarted":
+    "O Claude foi baixado, mas não foi possível iniciá-lo. Baixe-o novamente no OpenBot.",
   "error.provider.acpStartTimedOut":
     "{provider} não terminou de iniciar em {seconds} s. O computador pode estar ocupado.",
   "error.provider.acpModelsTimedOut":
