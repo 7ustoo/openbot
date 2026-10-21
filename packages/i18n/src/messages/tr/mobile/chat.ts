@@ -17,6 +17,7 @@
   "mobile.chat.attachment.uploadingPercent": "Yükleniyor · {percent}",
   "mobile.chat.attachment.openOrSave": "Aç veya kaydet: {name}",
   "mobile.chat.attachment.remove": "{name} adlı eki kaldır",
+    "{name}: görsel, MP3 ses, MOV video, ZIP arşivleri, PDF, Office belgeleri, EML, metin, Markdown, veri veya kaynak dosyaları seçin.",
     "{name}: ana makine {type} dosyalarını kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
     "{name}: ana makine bu dosyaları kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
   "mobile.chat.composer.stop": "{name} ajanını durdur",

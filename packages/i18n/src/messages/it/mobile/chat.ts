@@ -1,4 +1,5 @@
   "mobile.chat.attachment.retryImage": "Riprova a caricare l'immagine",
+    "{name}: scegli immagini, audio MP3, video MOV, archivi ZIP, PDF, documenti Office, EML, testo, Markdown, dati o file di codice sorgente.",
   "mobile.chat.message.react": "Reagisci con {emoji}",
   "mobile.chat.message.moreEmoji": "Altre emoji",
   "mobile.chat.message.agentReaction": "{name} ha reagito con {emoji}",

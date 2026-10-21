@@ -1,4 +1,5 @@
   "mobile.chat.contextReset": "Начат новый чат",
+    "{name}: выберите изображения, аудио MP3, видео MOV, архивы ZIP, PDF, документы Office, EML, текстовые файлы, Markdown, данные или исходный код.",
   "mobile.chat.message.selectText": "Выделить текст",
   "mobile.chat.message.react": "Отреагировать: {emoji}",
   "mobile.chat.message.moreEmoji": "Ещё эмодзи",

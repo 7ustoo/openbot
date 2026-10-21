@@ -12,6 +12,7 @@
   "mobile.chat.preview.wrapLines": "Quebrar linhas",
   "mobile.chat.preview.selectHint": "Toque e segure para selecionar parte do código.",
   "mobile.chat.attachment.retryImage": "Recarregar imagem",
+    "{name}: escolha imagens, áudio MP3, vídeo MOV, arquivos ZIP, PDF, documentos do Office, EML, texto, Markdown, dados ou arquivos de código-fonte.",
   "mobile.chat.voice.listening": "Ouvindo…",
   "mobile.chat.voice.continue": "Continuar ditado",
   "mobile.chat.message.react": "Reagir com {emoji}",
