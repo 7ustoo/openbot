@@ -19,6 +19,7 @@
   "provider.useApp.description":
     "Вход в {name} возвращается на компьютер, который его начал, а вкладка браузера не может его принять. Подключите {name} в приложении OpenBot. Приложение завершит вход само.",
   "provider.useApp.download": "Скачать приложение",
+  "provider.picker.updateToUse": "Обновите OpenBot, чтобы использовать {name}",
   "provider.picker.effortLabel": "Уровень усилий агента",
   "provider.picker.fast": "Быстро",
   "provider.picker.fastLabel": "Быстрый режим",

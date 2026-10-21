@@ -2,6 +2,7 @@
   "mobile.agent.files.category.workspaces": "Workspace",
   "mobile.agent.info.memory.retry": "Riprova ad aggiornare la memoria",
   "mobile.agent.info.routine.retry": "Riprova ad aggiornare la routine",
+  "mobile.agent.runtime.updateToUse": "Aggiorna OpenBot per usare {name}",
   "mobile.agent.runtime.hostDefault": "Predefinito dell'host",
   "mobile.agent.runtime.account": "Account",
   "mobile.agent.runtime.accountNumbered": "Account {number}",

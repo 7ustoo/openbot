@@ -110,6 +110,7 @@
   "mobile.agent.groups.rules": "Kurallar",
   "mobile.agent.permissions.title": "İzinler",
   "mobile.agent.advanced.title": "Gelişmiş",
+  "mobile.agent.runtime.updateToUse": "{name} kullanmak için OpenBot'u güncelleyin",
   "mobile.agent.runtime.hostDefault": "Ana makine varsayılanı",
   "mobile.agent.runtime.account": "Hesap",
   "mobile.agent.runtime.accountNumbered": "Hesap {number}",

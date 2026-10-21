@@ -14,6 +14,7 @@
   "mobile.agent.groups.rules": "Правила",
   "mobile.agent.permissions.title": "Разрешения",
   "mobile.agent.advanced.title": "Дополнительно",
+  "mobile.agent.runtime.updateToUse": "Обновите OpenBot, чтобы использовать {name}",
   "mobile.agent.runtime.hostDefault": "По умолчанию на хосте",
   "mobile.agent.runtime.account": "Аккаунт",
   "mobile.agent.runtime.accountNumbered": "Аккаунт {number}",

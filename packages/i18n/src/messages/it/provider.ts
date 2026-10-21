@@ -17,6 +17,7 @@
   "provider.useApp.description":
     "L'accesso a {name} torna al computer che lo ha avviato, e una scheda del browser non può riceverlo. Connetti {name} nell'app OpenBot. L'app completa l'accesso da sola.",
   "provider.useApp.download": "Scarica l'app",
+  "provider.picker.updateToUse": "Aggiorna OpenBot per usare {name}",
   "provider.picker.fast": "Veloce",
   "provider.picker.fastLabel": "Modalità veloce",
   "provider.geminiKey.title": "Chiave API di Gemini",
