@@ -1,4 +1,5 @@
   "sidebar.new.menu": "Новый агент или раздел",
+  "sidebar.new.menuWithChannel": "Новый агент, канал или раздел",
   "sidebar.topbar.localServer": "Локальный",
   "sidebar.resizer.compactWidth": "Компактная ({width}px)",
   "sidebar.view.routines": "Автозадачи",
@@ -6,6 +7,7 @@
   "sidebar.agentMenu.hide": "Скрыть агента",
   "sidebar.agentMenu.restore": "Восстановить",
   "sidebar.agentMenu.restoreTo": "Восстановить в «{section}»",
+  "sidebar.channelMenu.restore": "Восстановить канал",
   "sidebar.hidden.title": "Скрытые",
   "sidebar.hidden.count": { one: "({count})", few: "({count})", many: "({count})", other: "({count})" },
   "sidebar.hidden.label": {
@@ -15,6 +17,7 @@
     other: "Скрытые: {count} агента",
   },
   "sidebar.hidden.since": "Приостановлен с {date}",
+    "Канал будет остановлен. Его история останется в разделе «Удалённые каналы» только для просмотра. Оттуда канал можно восстановить. Агенты-участники сохранятся.",
   "sidebar.delete.failed": "Не удалось удалить. Повторите попытку.",
   "sidebar.announce.updateFailed": "Не удалось обновить боковую панель. Повторите попытку.",
   "sidebar.mobileApp.title": "OpenBot для телефона",
