@@ -15,11 +15,11 @@
   "marketplace.plugin.vercel.prompt.failedBuild": "Почему не удался последний продакшен-деплой?",
   "marketplace.plugin.vercel.prompt.recentDeployments": "Покажите сегодняшние деплои и их статус.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "На каких маршрутах были ошибки выполнения за последний час?",
+    "Composio подключает агентов к Gmail, Slack, GitHub и сотням других приложений через один сервер MCP. Подключите нужные приложения в своём аккаунте Composio и вставьте сюда его URL MCP и ключ API.",
   "marketplace.plugin.composio.hint.url": "URL сервера MCP в вашем аккаунте Composio",
   "marketplace.plugin.composio.hint.apiKey":
-    "Только если ваш сервер его требует. Он находится в настройках аккаунта Composio.",
+    "Он находится в аккаунте Composio, в разделе Settings > Sessions & API Key.",
   "marketplace.auth.apiKey": "API-ключ",
   "marketplace.auth.personalApiKey": "Личный API-ключ",
   "marketplace.auth.mcpUrl": "URL MCP",
   "marketplace.auth.createKey": "Создать ключ",
-  "marketplace.auth.createServer": "Создать сервер",

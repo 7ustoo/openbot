@@ -37,10 +37,8 @@ const AUTH_TEXT: Readonly<Record<string, AppTextKey>> = {
   "MCP URL": "marketplace.auth.mcpUrl",
   "Get a key": "mcp.connect.getKey",
   "Create a key": "marketplace.auth.createKey",
-  "Create a server": "marketplace.auth.createServer",
   "The URL of an MCP server in your Composio account": "marketplace.plugin.composio.hint.url",
-  "Only if your server requires one. Find it in your Composio account settings.":
-    "marketplace.plugin.composio.hint.apiKey",
+  "Find it in your Composio account, in Settings > Sessions & API Key.": "marketplace.plugin.composio.hint.apiKey",
 };
 
 /** Connect form text in the reader's language, if the text is a catalog text that has a key. */
