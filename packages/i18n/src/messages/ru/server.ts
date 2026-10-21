@@ -68,6 +68,7 @@
     "Текущий URL перестанет работать. Если вы снова включите ленту, она получит новый URL.",
   "server.routineFeed.agentsLoadFailed": "Не удалось загрузить агентов.",
   "server.settings.copyAddress": "Копировать адрес сервера",
+    "Прекратить уведомления на рабочем столе, звуки и обновления в вырезе MacBook от этого сервера.",
   "server.settings.agents": "Агенты",
   "server.settings.timezone": "Часовой пояс",
   "server.settings.timezoneDescription":

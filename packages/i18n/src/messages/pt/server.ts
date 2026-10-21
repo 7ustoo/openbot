@@ -53,6 +53,7 @@
   "server.routineFeed.turnOffDescription":
     "A URL atual para de funcionar. Se você ligar o feed de novo, ele terá uma nova URL.",
   "server.routineFeed.agentsLoadFailed": "Não foi possível carregar os agentes.",
+    "Interrompa as notificações da área de trabalho, os sons e as atualizações no recorte da tela do MacBook deste servidor.",
   "server.settings.agents": "Agentes",
   "server.settings.timezone": "Fuso horário",
   "server.settings.timezoneDescription":
