@@ -27,7 +27,7 @@
   "settings.notch.servers.title": "Servidores",
   "settings.notch.servers.description": "Escolha os servidores cujos itens a ilha mostra.",
   "settings.notch.servers.later": "Mostrar servidores adicionados depois",
-    "Envie códigos de erro e aviso com o ID da sua conta para as análises do OpenBot. Esta configuração se aplica a este navegador.",
+    "Envie metadados de uso e confiabilidade com o ID e o e-mail da sua conta para o serviço de análise hospedado pelo próprio OpenBot. Esta configuração se aplica a este navegador.",
   "settings.tab.notifications.title": "Notificações",
   "settings.tab.notifications.description": "Escolha como o OpenBot avisa você.",
   "settings.tab.voice.title": "Voz",

@@ -50,9 +50,8 @@
   "settings.notch.servers.title": "Sunucular",
   "settings.notch.servers.description": "Adanın öğelerini gösterdiği sunucuları seçin.",
   "settings.notch.servers.later": "Daha sonra eklediğiniz sunucuları göster",
-  "settings.analytics.webTitle": "Hata raporlarını paylaş",
   "settings.analytics.webDescription":
-    "Hata ve uyarı kodlarını hesap kimliğinizle birlikte OpenBot'un analiz hizmetine gönderin. Bu ayar bu tarayıcı için geçerlidir.",
+    "Hesap kimliğiniz ve e-postanız ile birlikte kullanım ve güvenilirlik meta verilerini OpenBot'un kendi barındırdığı analizlerine gönderin. Bu ayar bu tarayıcı için geçerlidir.",
   "settings.tab.notifications.title": "Bildirimler",
   "settings.tab.notifications.description": "OpenBot'un sizi nasıl uyaracağını seçin.",
   "settings.tab.voice.title": "Ses",

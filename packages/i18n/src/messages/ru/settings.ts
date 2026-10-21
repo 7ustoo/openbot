@@ -11,6 +11,7 @@
   "settings.notch.servers.description": "Выберите серверы, элементы которых показывает панель.",
   "settings.notch.servers.later": "Показывать серверы, добавленные позже",
   "settings.notch.size.reset": "Сбросить размер",
+    "Отправлять метаданные об использовании и надёжности вместе с ID аккаунта и почтой в собственную аналитику OpenBot. Настройка действует для этого браузера.",
   "settings.tab.notifications.title": "Уведомления",
   "settings.tab.notifications.description": "Выберите, как OpenBot сообщает вам о событиях.",
   "settings.tab.voice.title": "Голос",
