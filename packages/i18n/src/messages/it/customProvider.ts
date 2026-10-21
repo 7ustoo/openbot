@@ -5,3 +5,7 @@
   "customProvider.registry.updateFailed": "Impossibile aggiornare l'agente. Riprova.",
   "customProvider.registry.removeFailed": "Impossibile rimuovere il runtime. Riprova.",
   "customProvider.registry.cancelFailed": "Impossibile annullare l'installazione. Riprova.",
+  "customProvider.acp.checkModels": {
+    one: "{count} modello: {models}",
+    other: "{count} modelli: {models}",
+  },

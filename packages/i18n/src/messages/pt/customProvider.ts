@@ -8,4 +8,8 @@
   "customProvider.registry.removeFailed": "Não foi possível remover o runtime. Tente novamente.",
   "customProvider.registry.cancelFailed": "Não foi possível cancelar a instalação. Tente novamente.",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
+  "customProvider.acp.checkModels": {
+    one: "{count} modelo: {models}",
+    other: "{count} modelos: {models}",
+  },
   "customProvider.agents.cancelRestart": "Não reiniciar",

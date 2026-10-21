@@ -13,3 +13,9 @@
   "customProvider.registry.updateFailed": "Не удалось обновить агента. Повторите попытку.",
   "customProvider.registry.removeFailed": "Не удалось удалить среду выполнения. Повторите попытку.",
   "customProvider.registry.cancelFailed": "Не удалось отменить установку. Повторите попытку.",
+  "customProvider.acp.checkModels": {
+    one: "{count} модель: {models}",
+    few: "{count} модели: {models}",
+    many: "{count} моделей: {models}",
+    other: "{count} модели: {models}",
+  },

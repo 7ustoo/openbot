@@ -16,6 +16,10 @@
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.detected.hide": "{name} sağlayıcısını gizle",
+  "customProvider.acp.checkModels": {
+    one: "{count} model: {models}",
+    other: "{count} model: {models}",
+  },
   "customProvider.agents.editLabel": "{name} ajanını düzenle",
   "customProvider.agents.deleteLabel": "{name} ajanını sil",
   "customProvider.list.deleteLabel": "{name} sağlayıcısını sil",
