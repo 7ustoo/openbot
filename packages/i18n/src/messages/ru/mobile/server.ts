@@ -185,3 +185,21 @@
   "mobile.server.settings.memoryLimitSaveFailed": "Не удалось сохранить лимит воспоминаний. Повторите попытку.",
   "mobile.server.settings.memoryLimitUnsupported":
     "Обновите OpenBot на этом сервере, чтобы изменить здесь его лимит воспоминаний.",
+  "mobile.server.route.sites": "Сайты",
+  "mobile.server.settings.sites": "Сайты",
+  "mobile.server.settings.siteCount": {
+    one: "{count} из {limit}",
+    few: "{count} из {limit}",
+    many: "{count} из {limit}",
+    other: "{count} из {limit}",
+  },
+  "mobile.server.sites.usage": {
+  },
+  "mobile.server.sites.loading": "Загрузка сайтов…",
+  "mobile.server.sites.retry": "Повторить",
+  "mobile.server.sites.expires": "Истекает {date}",
+  "mobile.server.sites.blocked": "Заблокирован",
+  "mobile.server.sites.deleteTitle": "Удалить {hostname}?",
+  "mobile.server.sites.openFailed": "Не удалось открыть сайт.",
+  "mobile.server.sites.unsupported": "Обновите OpenBot на этом сервере, чтобы видеть его сайты здесь.",
+  "mobile.server.sites.offline": "Подключитесь к серверу, чтобы увидеть его сайты.",
