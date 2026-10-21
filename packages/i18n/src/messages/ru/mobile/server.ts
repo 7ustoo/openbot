@@ -185,6 +185,46 @@
   "mobile.server.settings.memoryLimitSaveFailed": "Не удалось сохранить лимит воспоминаний. Повторите попытку.",
   "mobile.server.settings.memoryLimitUnsupported":
     "Обновите OpenBot на этом сервере, чтобы изменить здесь его лимит воспоминаний.",
+  "mobile.server.settings.updates": "Обновления",
+  "mobile.server.route.updates": "Обновления",
+  "mobile.server.update.hostTitle": "OpenBot · {name}",
+  "mobile.server.update.version": "OpenBot {version}",
+  "mobile.server.update.status.downloading": "Скачивание {version} · {progress}",
+  "mobile.server.update.status.downloadingUnknown": "Скачивание {version}…",
+  "mobile.server.update.status.ready": "Версия {version} скачана.",
+  "mobile.server.update.status.downloadFailed": "{name} не удалось скачать обновление. Повторите попытку.",
+  "mobile.server.update.status.installFailed":
+    "{name} не удалось установить обновление. Убедитесь, что другие пользователи этого компьютера не запускают OpenBot, и повторите попытку.",
+  "mobile.server.update.releaseCheckFailed":
+    "{name} не удалось прочитать ленту релизов. Проверьте сетевое подключение хоста и повторите попытку.",
+  "mobile.server.update.releaseUnavailable":
+    "Для этой сборки проверка релизов недоступна. Попросите администратора хоста проверить совместимый релиз.",
+  "mobile.server.update.externalTitle": "Установкой управляет хост",
+  "mobile.server.update.path.hosted":
+    "Облачный сервис скачивает обновления в фоне. Скачанное обновление ставится при следующем запуске сервера. Дождитесь окончания текущей работы, прежде чем остановить и снова запустить сервер. Если версия не меняется, свяжитесь с администратором хоста.",
+  "mobile.server.update.path.system":
+    "На хосте выполните sudo openbot update, чтобы поставить последний релиз. Команда останавливает OpenBot, поэтому сначала дождитесь окончания текущей работы. Автоматически скачанные обновления ставятся при следующей загрузке.",
+  "mobile.server.update.path.manual":
+    "Эта установка не может обновить себя сама. Попросите администратора хоста поставить совместимый релиз с github.com/nightly-labs/openbot/releases. Сохраните существующие данные OpenBot.",
+  "mobile.server.update.autoInstallDescription":
+    "{name} перезапустится со скачанным обновлением, когда его агенты простаивают. Участники ненадолго отключатся и подключатся снова автоматически.",
+  "mobile.server.update.waitingFor": "Ожидание: {reasons}.",
+  "mobile.server.update.restarting": "Перезапуск…",
+  "mobile.server.update.dialog.offerTitle": "Обновить {name} до OpenBot {version}",
+  "mobile.server.update.dialog.offerDescription":
+    "{name} использует OpenBot {current}. Сначала скачивается обновление, затем сервер перезапускается.",
+  "mobile.server.update.dialog.offerReadyDescription":
+    "{name} использует OpenBot {current}. Обновление скачано. {name} перезапустится, чтобы установить его.",
+  "mobile.server.update.dialog.waitIdleDescription":
+    "Перезапуск ждёт завершения ходов агентов и запусков регулярных задач.",
+  "mobile.server.update.dialog.updateNow": "Обновить сейчас",
+  "mobile.server.update.reason.agentTurn": "ход агента",
+  "mobile.server.update.reason.channelWork": "работа канала",
+  "mobile.server.update.reason.fileTransfer": "передача файла",
+  "mobile.server.update.reason.initialization": "запуск OpenBot",
+  "mobile.server.update.reason.other": "другая работа",
+  "mobile.server.update.unavailable": "Подключитесь к этому серверу, чтобы увидеть его обновления OpenBot.",
+  "mobile.server.update.loading": "Загрузка обновлений…",
   "mobile.server.route.sites": "Сайты",
   "mobile.server.settings.sites": "Сайты",
   "mobile.server.settings.siteCount": {

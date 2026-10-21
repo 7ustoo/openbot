@@ -230,6 +230,51 @@
   "mobile.server.usage.agent": "Ajan",
   "mobile.server.usage.unsupported":
     "Bu ana makine kullanım analizlerini desteklemiyor. Bu görünümü kullanmak için ana makineyi güncelleyin.",
+  "mobile.server.settings.updates": "Güncellemeler",
+  "mobile.server.settings.updateAvailable": "Güncelleme var",
+  "mobile.server.route.updates": "Güncellemeler",
+  "mobile.server.update.version": "OpenBot {version}",
+  "mobile.server.update.status.idle": "En son sürümü bulmak için güncellemeleri denetleyin.",
+  "mobile.server.update.status.available": "{version} sürümü mevcut.",
+  "mobile.server.update.status.downloading": "{version} indiriliyor · {progress}",
+  "mobile.server.update.status.downloadingUnknown": "{version} indiriliyor…",
+  "mobile.server.update.status.ready": "{version} indirildi.",
+  "mobile.server.update.status.checkFailed": "{name} güncellemeleri denetleyemedi. Tekrar deneyin.",
+  "mobile.server.update.releaseCheckFailed":
+    "{name} sürüm akışını okuyamadı. Ana makinenin ağ bağlantısını kontrol edin, ardından tekrar deneyin.",
+  "mobile.server.update.releaseUnavailable":
+    "Bu derleme için sürüm denetimleri kullanılamıyor. Ana makine yöneticisinden uyumlu bir sürümü kontrol etmesini isteyin.",
+  "mobile.server.update.externalTitle": "Kurulumu ana makine yönetir",
+  "mobile.server.update.path.hostManager":
+    "OpenBot Host Manager, tüm kullanıcılar boştayken güncellemeleri yükler. Bir güncelleme başlamazsa ana makine yöneticisinden Host Manager durumunu kontrol etmesini isteyin.",
+  "mobile.server.update.path.hosted":
+    "Barındırılan hizmet güncellemeleri arka planda indirir. İndirilen bir güncelleme, sunucu bir sonraki başlatılışında başlar. Sunucuyu durdurup sürdürmeden önce etkin çalışmanın bitmesini bekleyin. Sunucu eski bir sürümde kalırsa ana makine yöneticisiyle iletişime geçin.",
+  "mobile.server.update.path.system":
+    "En son sürümü yüklemek için ana makinede sudo openbot update komutunu çalıştırın. Bu komut OpenBot'u durdurur. Önce etkin çalışmanın bitmesini bekleyin. Otomatik indirmeler bir sonraki önyüklemede yüklenir.",
+  "mobile.server.update.path.container":
+    "Docker ana makinesinde yeni OpenBot görüntüsünü çekin ve kapsayıcıyı aynı veri birimleriyle yeniden oluşturun. Önce etkin çalışmanın bitmesini bekleyin. Verilerinizi korumak için mevcut birimleri saklayın.",
+  "mobile.server.update.path.manual":
+    "Bu kurulum kendini değiştiremez. Ana makine yöneticisinden uyumlu sürümü github.com/nightly-labs/openbot/releases adresinden yüklemesini isteyin. Mevcut OpenBot verilerini saklayın.",
+  "mobile.server.update.path.unavailable":
+    "Bu bir geliştirme derlemesidir. Güncellemeleri denetlemek için yüklü bir OpenBot sürümü kullanın.",
+  "mobile.server.update.waitingFor": "{reasons} bekleniyor.",
+  "mobile.server.update.disabledDescription":
+    "{name} kullanıcısı sunucu üyelerinin güncelleme yapmasını kapattı. OpenBot uygulamasını güncellemesini veya ayarı açmasını isteyin.",
+  "mobile.server.update.managedTitle": "Güncellemeleri OpenBot Host Manager yönetiyor",
+  "mobile.server.update.managedDescription":
+    "OpenBot Host Manager, {name} sunucusunu günceller. Ana makine yöneticisiyle iletişime geçin.",
+  "mobile.server.update.dialog.offerTitle": "{name} sunucusunu OpenBot {version} sürümüne güncelle",
+  "mobile.server.update.dialog.offerDescription":
+    "{name}, OpenBot {current} kullanıyor. Önce güncellemeyi indirir, ardından yeniden başlar.",
+  "mobile.server.update.dialog.offerReadyDescription":
+    "{name}, OpenBot {current} kullanıyor. Güncelleme indirildi. {name}, güncellemeyi yüklemek için yeniden başlar.",
+  "mobile.server.update.dialog.waitIdleDescription":
+    "Yeniden başlatma, ajan turlarının ve rutin çalıştırmalarının bitmesini bekler.",
+  "mobile.server.update.dialog.updateNow": "Şimdi güncelle",
+  "mobile.server.update.dialog.restartWhenIdle": "Boşta olduğunda yeniden başlat",
+  "mobile.server.update.reason.agentTurn": "bir ajan turu",
+  "mobile.server.update.unavailable": "OpenBot güncellemelerini görmek için bu sunucuya bağlanın.",
+  "mobile.server.update.loading": "Güncellemeler yükleniyor…",
   "mobile.server.route.sites": "Siteler",
   "mobile.server.settings.sites": "Siteler",
   "mobile.server.settings.siteCount": { one: "{count} / {limit}", other: "{count} / {limit}" },

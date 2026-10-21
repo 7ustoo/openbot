@@ -228,6 +228,44 @@
   "mobile.server.usage.agent": "Agente",
   "mobile.server.usage.unsupported":
     "Este computador anfitrião não oferece análises de uso. Atualize-o para usar esta tela.",
+  "mobile.server.settings.updates": "Atualizações",
+  "mobile.server.route.updates": "Atualizações",
+  "mobile.server.update.hostTitle": "OpenBot em {name}",
+  "mobile.server.update.version": "OpenBot {version}",
+  "mobile.server.update.status.downloading": "Baixando {version} · {progress}",
+  "mobile.server.update.status.downloadingUnknown": "Baixando {version}…",
+  "mobile.server.update.status.ready": "{version} foi baixada.",
+  "mobile.server.update.releaseCheckFailed":
+    "{name} não conseguiu ler o feed de versões. Verifique a conexão de rede do computador anfitrião e tente de novo.",
+  "mobile.server.update.releaseUnavailable":
+    "A verificação de versões não está disponível nesta compilação. Peça ao administrador do computador anfitrião para buscar uma versão compatível.",
+  "mobile.server.update.externalTitle": "O computador anfitrião controla a instalação",
+  "mobile.server.update.path.hostManager":
+    "O OpenBot Host Manager instala atualizações quando todos os usuários estão ociosos. Se uma atualização não iniciar, peça ao administrador do computador anfitrião para verificar o status do Host Manager.",
+  "mobile.server.update.path.hosted":
+    "O serviço hospedado baixa atualizações em segundo plano. Uma atualização baixada inicia na próxima inicialização do servidor. Aguarde o trabalho ativo terminar antes de parar e retomar o servidor. Se ele continuar em uma versão antiga, contate o administrador do computador anfitrião.",
+  "mobile.server.update.path.system":
+    "No computador anfitrião, execute sudo openbot update para instalar a versão mais recente. Este comando interrompe o OpenBot. Aguarde o trabalho ativo terminar primeiro. Downloads automáticos são instalados na próxima inicialização.",
+  "mobile.server.update.path.container":
+    "No computador anfitrião do Docker, baixe a nova imagem do OpenBot e crie o contêiner de novo com os mesmos volumes de dados. Aguarde o trabalho ativo terminar primeiro. Mantenha os volumes existentes para preservar seus dados.",
+  "mobile.server.update.path.manual":
+    "Esta instalação não pode se substituir. Peça ao administrador do computador anfitrião para instalar a versão compatível de github.com/nightly-labs/openbot/releases. Mantenha os dados existentes do OpenBot.",
+  "mobile.server.update.path.unavailable":
+    "Esta é uma compilação de desenvolvimento. Use uma versão instalada do OpenBot para verificar atualizações.",
+  "mobile.server.update.waitingFor": "Aguardando {reasons}.",
+  "mobile.server.update.disabledDescription":
+    "O usuário de {name} desativou as atualizações por membros do servidor. Peça que atualize o OpenBot ou ative a opção.",
+  "mobile.server.update.restarting": "Reiniciando…",
+  "mobile.server.update.dialog.offerTitle": "Atualizar {name} para o OpenBot {version}",
+  "mobile.server.update.dialog.offerDescription":
+    "{name} usa o OpenBot {current}. Primeiro ele baixa a atualização e depois reinicia.",
+  "mobile.server.update.dialog.offerReadyDescription":
+    "{name} usa o OpenBot {current}. A atualização foi baixada. {name} reinicia para instalá-la.",
+  "mobile.server.update.dialog.waitIdleDescription":
+    "A reinicialização aguarda a conclusão dos turnos de agente e das execuções de rotina.",
+  "mobile.server.update.dialog.updateNow": "Atualizar agora",
+  "mobile.server.update.unavailable": "Conecte-se a este servidor para ver as atualizações do OpenBot.",
+  "mobile.server.update.loading": "Carregando atualizações…",
   "mobile.server.route.sites": "Sites",
   "mobile.server.settings.sites": "Sites",
   "mobile.server.settings.siteCount": { one: "{count} de {limit}", other: "{count} de {limit}" },
