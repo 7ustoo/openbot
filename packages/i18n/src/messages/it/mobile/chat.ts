@@ -35,3 +35,4 @@
   "mobile.chat.activity.thinking": "Sta pensando…",
   "mobile.chat.tasks.open": "Apri l'attività {title}, {status}",
   "mobile.chat.tasks.close": "Chiudi l'attività {title}",
+  "mobile.chat.tasks.status": "Attività · {status}",

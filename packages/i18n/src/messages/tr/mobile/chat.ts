@@ -94,3 +94,4 @@
     "Kaydetme onaylanmadı. Sonucu kontrol etmek için “Kaydet” düğmesine tekrar dokunun.",
   "mobile.chat.tasks.open": "{title} görevini aç, {status}",
   "mobile.chat.tasks.close": "{title} görevini kapat",
+  "mobile.chat.tasks.status": "Görev · {status}",

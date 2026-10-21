@@ -72,3 +72,4 @@
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
   "mobile.chat.tasks.open": "Abrir a tarefa {title}, {status}",
   "mobile.chat.tasks.close": "Fechar tarefa {title}",
+  "mobile.chat.tasks.status": "Tarefa · {status}",
