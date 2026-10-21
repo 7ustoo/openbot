@@ -1,3 +1,5 @@
+  "error.voice.removeBusy": "Attendi la fine della trascrizione vocale, poi rimuovi il modello.",
+  "error.voice.removeFailed": "Impossibile rimuovere il modello vocale. Riprova.",
   "error.voice.cloud.keyRequired": "Aggiungi la tua chiave API di ElevenLabs in Impostazioni → Voce.",
   "error.voice.cloud.keyRejected":
     "ElevenLabs non ha accettato la chiave API. Controlla la chiave in Impostazioni → Voce.",

@@ -1,3 +1,5 @@
+  "error.voice.removeBusy": "Дождитесь окончания расшифровки голоса, затем удалите модель.",
+  "error.voice.removeFailed": "Не удалось удалить голосовую модель. Повторите попытку.",
   "error.voice.cloud.keyRequired": "Добавьте API-ключ ElevenLabs в разделе «Настройки» → «Голос».",
   "error.voice.cloud.keyRejected": "ElevenLabs не принял API-ключ. Проверьте ключ в разделе «Настройки» → «Голос».",
   "error.voice.cloud.quotaExceeded": "Квота ElevenLabs исчерпана.",

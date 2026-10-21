@@ -1,3 +1,5 @@
+  "error.voice.removeBusy": "Aguarde o fim da transcrição de voz e depois remova o modelo.",
+  "error.voice.removeFailed": "Não foi possível remover o modelo de voz. Tente novamente.",
   "error.voice.cloud.keyRequired": "Adicione sua chave de API da ElevenLabs em Configurações → Voz.",
   "error.voice.cloud.keyRejected": "A ElevenLabs não aceitou a chave de API. Confira a chave em Configurações → Voz.",
   "error.voice.cloud.quotaExceeded": "Sua cota da ElevenLabs acabou.",
