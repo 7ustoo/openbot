@@ -12,9 +12,12 @@ import { ComposerNotice } from "./ComposerNotice";
  *
  * `ComposerSignInNotice` and `ComposerUsageLimitNotice` carry no dismiss because they name a block
  * the user cannot act past. Every other error banner uses this component.
+ * a provider error here. `tone` is `warning` for an error that a model change fixes; it defaults to
+ * `danger`.
  */
 export function ComposerErrorBanner(props: {
   message: string;
+  tone?: "warning" | "danger";
   /** The code of the failure behind the message. */
   reference?: string | null | undefined;
   onShown?: () => void;
@@ -28,7 +31,7 @@ export function ComposerErrorBanner(props: {
   );
   return (
     <ComposerNotice
-      tone="danger"
+      tone={props.tone ?? "danger"}
       body={props.message}
       reference={props.reference}
       conversationKey={props.conversationKey}
