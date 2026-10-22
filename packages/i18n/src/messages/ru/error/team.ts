@@ -15,6 +15,7 @@
   "error.team.instanceTransferUnsupported": "Это подключение не поддерживает перенос агентов.",
   "error.team.pushNotificationsUnsupported": "Этот хост не может отправлять уведомления на телефон.",
   "error.team.hostTimezoneUnsupported": "Это подключение не поддерживает часовой пояс сервера.",
+  "error.team.routineResultsUnsupported": "Это подключение не поддерживает места отправки рутин.",
   "error.team.agentMemoryLimitUnsupported": "Это подключение не поддерживает лимит памяти агентов.",
   "error.team.browserViewUnavailable": "Просмотр браузера в реальном времени недоступен.",
   "error.team.membersCannotHideAgents": "Участники не могут скрывать или восстанавливать агентов.",

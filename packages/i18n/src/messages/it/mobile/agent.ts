@@ -2,6 +2,18 @@
   "mobile.agent.files.category.workspaces": "Workspace",
   "mobile.agent.info.memory.retry": "Riprova ad aggiornare la memoria",
   "mobile.agent.info.routine.retry": "Riprova ad aggiornare la routine",
+  "mobile.agent.record.missedPolicy": "Se il server era spento all'ora pianificata",
+  "mobile.agent.record.missedPolicy.runOnce": "Esegui una volta al ritorno del server",
+  "mobile.agent.record.resultDestination": "Invia le risposte a",
+  "mobile.agent.record.resultDestination.none": "Solo questa chat",
+  "mobile.agent.record.resultDestination.unavailable": "{place} (disattivato)",
+  "mobile.agent.record.resultDestination.placesFailed": "Impossibile caricare i luoghi di {connection}.",
+  "mobile.agent.record.resultDestination.loadFailed": "Impossibile caricare i luoghi di messaggistica.",
+  "mobile.agent.record.resultDestination.saveFailed": "Impossibile salvare il luogo di messaggistica. Riprova.",
+  "mobile.agent.record.resultDestination.createFailed":
+    "La routine è salvata, ma il suo luogo di messaggistica no. Apri la routine per scegliere di nuovo il luogo.",
+  "mobile.agent.record.resultDestinationUnsupported":
+    "Questo host non può inviare le risposte delle routine a un luogo di messaggistica. Aggiorna OpenBot sull'host.",
   "mobile.agent.runtime.updateToUse": "Aggiorna OpenBot per usare {name}",
   "mobile.agent.runtime.hostDefault": "Predefinito dell'host",
   "mobile.agent.runtime.account": "Account",

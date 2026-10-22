@@ -17,6 +17,7 @@
   "error.team.instanceTransferUnsupported": "Esta conexão não oferece suporte à transferência de agentes.",
   "error.team.pushNotificationsUnsupported": "Este computador anfitrião não pode enviar notificações para um celular.",
   "error.team.hostTimezoneUnsupported": "Esta conexão não oferece suporte ao fuso horário do servidor.",
+  "error.team.routineResultsUnsupported": "Esta conexão não oferece suporte a destinos de rotinas.",
   "error.team.agentMemoryLimitUnsupported": "Esta conexão não oferece suporte ao limite de memórias dos agentes.",
   "error.team.membersCannotHideAgents": "Membros não podem ocultar nem restaurar agentes.",
   "error.team.signInRelayUnsupported":

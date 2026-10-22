@@ -36,6 +36,18 @@
   "mobile.agent.record.problem.endBeforeStart": "O horário final deve ser depois do inicial.",
   "mobile.agent.record.problem.invalidDate": "Este mês não tem este dia.",
   "mobile.agent.record.problem.cronTooLong": "A expressão cron é muito longa.",
+  "mobile.agent.record.missedPolicy": "Se o servidor estava desligado no horário agendado",
+  "mobile.agent.record.missedPolicy.runOnce": "Executar uma vez quando o servidor voltar",
+  "mobile.agent.record.resultDestination": "Enviar respostas para",
+  "mobile.agent.record.resultDestination.none": "Somente este chat",
+  "mobile.agent.record.resultDestination.unavailable": "{place} (desativado)",
+  "mobile.agent.record.resultDestination.placesFailed": "Não foi possível carregar os lugares de {connection}.",
+  "mobile.agent.record.resultDestination.loadFailed": "Não foi possível carregar os lugares de mensagens.",
+  "mobile.agent.record.resultDestination.saveFailed": "Não foi possível salvar o lugar de mensagens. Tente de novo.",
+  "mobile.agent.record.resultDestination.createFailed":
+    "A rotina foi salva, mas o lugar de mensagens não. Abra a rotina para escolher o lugar de novo.",
+  "mobile.agent.record.resultDestinationUnsupported":
+    "Este host não pode enviar respostas de rotinas para um lugar de mensagens. Atualize o OpenBot no host.",
   "mobile.agent.record.testRun": "Testar",
   "mobile.agent.groups.brain": "Cérebro",
   "mobile.agent.groups.knows": "Sabe",
