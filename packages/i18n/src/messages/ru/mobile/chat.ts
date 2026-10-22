@@ -1,4 +1,7 @@
   "mobile.chat.contextReset": "Начат новый чат",
+  "mobile.chat.preview.markdownTitle": "Markdown",
+  "mobile.chat.preview.markdownCode": "Исходный Markdown",
+  "mobile.chat.preview.share": "Поделиться",
     "{name}: выберите изображения, аудио MP3, видео MOV, архивы ZIP, PDF, документы Office, EML, текстовые файлы, Markdown, данные или исходный код.",
   "mobile.chat.message.selectText": "Выделить текст",
   "mobile.chat.message.react": "Отреагировать: {emoji}",
@@ -16,6 +19,14 @@
   "mobile.chat.video.share": "Поделиться: {name}",
   "mobile.chat.video.photosPermission": "Разрешите OpenBot добавлять фото в Настройках, чтобы сохранить это видео.",
   "mobile.chat.video.saveFailed": "Не удалось сохранить видео",
+  "mobile.chat.audio.play": "Воспроизвести: {name}",
+  "mobile.chat.audio.pause": "Пауза: {name}",
+  "mobile.chat.audio.position": "Позиция воспроизведения",
+  "mobile.chat.audio.positionValue": "{elapsed} из {duration}",
+  "mobile.chat.audio.speed": "Скорость воспроизведения",
+  "mobile.chat.audio.speedValue": "{speed}×",
+  "mobile.chat.audio.retry": "Загрузить аудио",
+  "mobile.chat.audio.unplayable": "Не удается воспроизвести этот аудиофайл.",
   "mobile.chat.exchange.agentCount": {
   },
   "mobile.chat.exchange.group": {
