@@ -30,6 +30,11 @@
   "routine.delivery.resend": "Отправить снова",
   "routine.delivery.resending": "Отправка…",
   "routine.delivery.resendFailed": "Не удалось снова отправить ответ.",
+  "routine.card.webhookCreated": "Создана регулярная задача с вебхуком",
+  "routine.card.webhookSecretNote": "Чтобы получить секрет подписи, создайте его заново. Агент не получает секрет.",
+  "routine.card.webhookUpdated": "Обновлена регулярная задача с вебхуком",
+  "routine.card.webhookSaveFailed": "Не удалось сохранить события.",
+  "routine.card.webhookFiltersInvalid": "У фильтра недопустимый JSON Pointer.",
   "routine.timezoneMove.title": "Ваш часовой пояс теперь {zone}",
   "routine.timezoneMove.description": {
     one: "{count} регулярная задача на {server} идёт по времени {from}. Перенести на {zone}? Время на часах не изменится.",

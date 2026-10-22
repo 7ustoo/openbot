@@ -39,6 +39,11 @@
   "routine.delivery.resending": "Gönderiliyor…",
   "routine.delivery.resendFailed": "Yanıt yeniden gönderilemedi.",
   "routine.card.showLatest": "Sonuncuyu göster",
+  "routine.card.webhookCreated": "Webhook rutini oluşturuldu",
+  "routine.card.webhookSecretNote": "İmza sırrını almak için yeniden oluşturun. Ajan sırrı almaz.",
+  "routine.card.webhookUpdated": "Webhook rutini güncellendi",
+  "routine.card.webhookSaveFailed": "Olaylar kaydedilemedi.",
+  "routine.card.webhookFiltersInvalid": "Bir filtrenin JSON Pointer değeri geçersiz.",
   "routine.timezoneMove.title": "Saat diliminiz artık {zone}",
   "routine.timezoneMove.description": {
     one: "{server} üzerindeki {count} rutin {from} saatine göre çalışıyor. {zone} saatine taşınsın mı? Saati aynı kalır.",

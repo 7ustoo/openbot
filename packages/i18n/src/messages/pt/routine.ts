@@ -29,6 +29,12 @@
   "routine.delivery.resending": "Enviando…",
   "routine.delivery.resendFailed": "Não foi possível enviar a resposta de novo.",
   "routine.card.showLatest": "Ver a mais recente",
+  "routine.card.webhookCreated": "Rotina de webhook criada",
+  "routine.card.webhookSecretNote":
+    "Para obter o segredo de assinatura, gere-o novamente. O agente não recebe o segredo.",
+  "routine.card.webhookUpdated": "Rotina de webhook atualizada",
+  "routine.card.webhookSaveFailed": "Não foi possível salvar os eventos.",
+  "routine.card.webhookFiltersInvalid": "Um filtro tem um JSON Pointer inválido.",
 
   "routine.timezoneMove.title": "Seu fuso horário agora é {zone}",
   "routine.timezoneMove.description": {

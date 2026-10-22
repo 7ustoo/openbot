@@ -15,6 +15,11 @@
   "routine.delivery.resend": "Invia di nuovo",
   "routine.delivery.resending": "Invio…",
   "routine.delivery.resendFailed": "Impossibile inviare di nuovo la risposta.",
+  "routine.card.webhookCreated": "Routine webhook creata",
+  "routine.card.webhookSecretNote": "Per ottenere il segreto di firma, rigeneralo. L'agente non riceve il segreto.",
+  "routine.card.webhookUpdated": "Routine webhook aggiornata",
+  "routine.card.webhookSaveFailed": "Impossibile salvare gli eventi.",
+  "routine.card.webhookFiltersInvalid": "Un filtro ha un JSON Pointer non valido.",
   "routine.timezoneMove.title": "Il tuo fuso orario ora è {zone}",
   "routine.timezoneMove.description": {
     one: "{count} routine su {server} usa l’ora di {from}. Spostarla su {zone}? L’orario resta uguale.",
