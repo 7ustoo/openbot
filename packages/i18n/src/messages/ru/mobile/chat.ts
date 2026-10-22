@@ -14,6 +14,7 @@
   "mobile.chat.selection.shorten": "Сократить",
   "mobile.chat.selection.tone": "Тон",
   "mobile.chat.selection.grammar": "Грамматика",
+  "mobile.chat.imageViewer.position": "{current} из {total}",
   "mobile.chat.video.play": "Воспроизвести: {name}",
   "mobile.chat.video.retry": "Повторить загрузку видео",
   "mobile.chat.video.share": "Поделиться: {name}",

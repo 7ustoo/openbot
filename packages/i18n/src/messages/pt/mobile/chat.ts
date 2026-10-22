@@ -27,6 +27,7 @@
   "mobile.chat.selection.shorten": "Encurtar",
   "mobile.chat.selection.tone": "Tom",
   "mobile.chat.selection.grammar": "Gramática",
+  "mobile.chat.imageViewer.position": "{current} de {total}",
   "mobile.chat.video.play": "Reproduzir {name}",
   "mobile.chat.video.retry": "Recarregar vídeo",
   "mobile.chat.video.share": "Compartilhar {name}",

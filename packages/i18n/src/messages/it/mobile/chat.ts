@@ -12,6 +12,7 @@
   "mobile.chat.selection.shorten": "Accorcia",
   "mobile.chat.selection.tone": "Tono",
   "mobile.chat.selection.grammar": "Grammatica",
+  "mobile.chat.imageViewer.position": "{current} di {total}",
   "mobile.chat.video.play": "Riproduci {name}",
   "mobile.chat.video.retry": "Riprova a caricare il video",
   "mobile.chat.video.share": "Condividi {name}",
