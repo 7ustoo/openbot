@@ -54,6 +54,7 @@ interface Fixture {
     const events: AgentEvent[] = [];
     const timer = new RoutineTimer(
       () => [],
+      hooks: { emit: () => {}, ownsRoutine: () => true, hasRoutine: () => true, requireKnownAgent: () => {} },
       timer,
       waits,
       timezone: () => "UTC",
