@@ -73,6 +73,8 @@
   "error.backend.sharedPathIsFolder": "Общий путь — это папка, а не файл.",
   "error.backend.steerUnsupported":
     "Этот провайдер не умеет направлять выполняемый ход. Ваше сообщение остаётся в очереди.",
+  "error.backend.steerRoutineRun":
+    "Сейчас выполняется регулярная задача. Ваше сообщение остаётся в очереди и начнётся после неё.",
   "error.backend.mcpSignInAppUrl": "Для приложения входа нужен правильный URL сервера.",
   "error.backend.mcpSignInAppClientId": "Введите ID клиента приложения входа.",
   "error.backend.mcpSignInAppIssuerChanged":
