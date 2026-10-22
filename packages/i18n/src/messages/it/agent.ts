@@ -1,4 +1,7 @@
   "agent.setup.colorAutomatic": "Colore automatico dell'agente",
+  "agent.instructions.length": "{length} / {limit}",
+  "agent.instructions.tooLong":
+    "Accorcia le istruzioni a {limit} caratteri. Le istruzioni più lunghe non vengono salvate.",
   "agent.setup.suggestion.label": "{name}. {description}",
   "agent.setup.suggestion.inboxHelper.name": "Assistente email",
   "agent.setup.suggestion.inboxHelper.description": "Scrive bozze di risposta e tiene traccia dei follow-up.",

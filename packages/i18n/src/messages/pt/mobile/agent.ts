@@ -142,6 +142,9 @@
   "mobile.agent.list.waiting.action.question": "Responder",
   "mobile.agent.list.waiting.action.approval": "Revisar",
   "mobile.agent.list.waiting.action.takeover": "Assumir",
+  "mobile.agent.instructions.length": "{length} / {limit}",
+  "mobile.agent.instructions.tooLong":
+    "Encurte as instruções para {limit} caracteres. Instruções mais longas não são salvas.",
   "mobile.agent.hidden.bodySynced":
     "Um chat oculto mantém o histórico. O agente dele não executa rotinas nem recebe novas mensagens. Todos os dispositivos deste servidor o ocultam.",
   "mobile.agent.hidden.showFailed": "Não foi possível mostrar o agente",

@@ -1,5 +1,7 @@
   "agent.setup.titleAdditional": "Yeni bir ajan oluşturun",
   "agent.setup.purposePlaceholder": "Seyahat planlamak, seçenekleri karşılaştırmak veya günlük işlere yardım etmek.",
+  "agent.instructions.length": "{length} / {limit}",
+  "agent.instructions.tooLong": "Talimatları {limit} karaktere kısaltın. Daha uzun talimatlar kaydedilmez.",
   "agent.setup.suggestion.label": "{name}. {description}",
   "agent.setup.suggestion.inboxHelper.name": "E-posta yardımcısı",
   "agent.setup.suggestion.inboxHelper.description": "Yanıt taslakları hazırlar ve takipleri kaçırmaz.",

@@ -1,3 +1,5 @@
+  "agent.instructions.length": "{length} / {limit}",
+  "agent.instructions.tooLong": "Сократите инструкции до {limit} символов. Более длинные инструкции не сохраняются.",
   "agent.setup.suggestion.label": "{name}. {description}",
   "agent.setup.suggestion.inboxHelper.name": "Помощник по почте",
   "agent.setup.suggestion.inboxHelper.description": "Готовит черновики ответов и следит, чтобы ничего не забылось.",

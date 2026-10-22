@@ -212,6 +212,8 @@
   "mobile.agent.list.waiting.action.question": "Yanıtla",
   "mobile.agent.list.waiting.action.approval": "İncele",
   "mobile.agent.list.waiting.action.takeover": "Devral",
+  "mobile.agent.instructions.length": "{length} / {limit}",
+  "mobile.agent.instructions.tooLong": "Talimatları {limit} karaktere kısaltın. Daha uzun talimatlar kaydedilmez.",
   "mobile.agent.hidden.bodySynced":
     "Gizli bir sohbet geçmişini korur. Ajanı rutin çalıştırmaz ve yeni mesaj almaz. Bu sunucudaki her cihaz onu gizler.",
   "mobile.agent.hidden.showNamed": "{name} sohbetini göster",

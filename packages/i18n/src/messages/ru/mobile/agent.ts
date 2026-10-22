@@ -99,6 +99,9 @@
   },
   "mobile.agent.list.waiting.action.question": "Ответить",
   "mobile.agent.list.waiting.action.approval": "Проверить",
+  "mobile.agent.instructions.length": "{length} / {limit}",
+  "mobile.agent.instructions.tooLong":
+    "Сократите инструкции до {limit} символов. Более длинные инструкции не сохраняются.",
   "mobile.agent.hidden.bodySynced":
     "Скрытый чат сохраняет историю. Его агент не выполняет регулярные задачи и не получает новые сообщения. Чат скрыт на всех устройствах этого сервера.",
   "mobile.agent.hidden.showFailed": "Не удалось показать агента",

@@ -27,6 +27,9 @@
     one: "Ha bisogno di te, {count} agente",
     other: "Hanno bisogno di te, {count} agenti",
   "mobile.agent.list.waiting.action.takeover": "Intervieni",
+  "mobile.agent.instructions.length": "{length} / {limit}",
+  "mobile.agent.instructions.tooLong":
+    "Accorcia le istruzioni a {limit} caratteri. Le istruzioni più lunghe non vengono salvate.",
   "mobile.agent.hidden.bodySynced":
     "Una chat nascosta conserva la sua cronologia. Il suo agente non esegue routine e non riceve nuovi messaggi. Tutti i dispositivi di questo server la nascondono.",
   "mobile.agent.hidden.showFailed": "Impossibile mostrare l'agente",
