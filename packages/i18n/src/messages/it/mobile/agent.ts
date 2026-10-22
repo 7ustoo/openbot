@@ -20,6 +20,9 @@
   "mobile.agent.publish.unpublish": "Annulla pubblicazione",
   "mobile.agent.publish.unpublishing": "Annullamento…",
   "mobile.agent.publish.unpublishTitle": "Annullare la pubblicazione di questo agente?",
+  "mobile.agent.usage.tokensWithoutCacheReads": "Token senza letture dalla cache",
+  "mobile.agent.usage.tokensNote":
+    "I conteggi dei token non includono le letture dalla cache. Ogni richiesta al modello in un turno rilegge la conversazione in cache, quindi le letture dalla cache possono essere molte volte superiori agli altri token. Il dettaglio dei token le mostra come «Input in cache».",
   "mobile.agent.list.waiting.title": "Ha bisogno di te",
     one: "Ha bisogno di te, {count} agente",
     other: "Hanno bisogno di te, {count} agenti",

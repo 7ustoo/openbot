@@ -128,8 +128,11 @@
   "mobile.agent.publish.failedBody": "O computador anfitrião não conseguiu concluir esta ação.",
   "mobile.agent.publish.unsupported":
     "Este computador anfitrião não pode publicar agentes a partir de um dispositivo remoto.",
+  "mobile.agent.usage.tokensWithoutCacheReads": "Tokens sem leituras de cache",
   "mobile.agent.usage.chartTokens": "Tokens por dia",
   "mobile.agent.usage.chartCost": "Custo por dia",
+  "mobile.agent.usage.tokensNote":
+    "As contagens de tokens não incluem leituras de cache. Cada solicitação ao modelo em um turno lê de novo a conversa em cache, então as leituras de cache podem ser muitas vezes maiores que os outros tokens. O detalhamento dos tokens as mostra como Entrada em cache.",
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.waiting.title": "Precisa de você",
   "mobile.agent.list.waiting.label": {

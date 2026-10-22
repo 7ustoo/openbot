@@ -90,6 +90,9 @@
   "mobile.agent.publish.unpublishBody": "Ссылка больше не будет работать.",
   "mobile.agent.publish.failedBody": "Хосту не удалось завершить это действие.",
   "mobile.agent.publish.unsupported": "Этот хост не позволяет публиковать агентов с удалённого устройства.",
+  "mobile.agent.usage.tokensWithoutCacheReads": "Токены без чтения из кэша",
+  "mobile.agent.usage.tokensNote":
+    "Счётчики токенов не включают чтение из кэша. Каждый запрос к модели в рамках одного ответа заново читает кэшированный разговор, поэтому чтение из кэша может во много раз превышать остальные токены. В разбивке токенов оно показано как «Ввод из кэша».",
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.waiting.title": "Нужны вы",
   "mobile.agent.list.waiting.label": {

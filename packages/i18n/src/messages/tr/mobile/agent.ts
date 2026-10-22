@@ -190,6 +190,7 @@
   "mobile.agent.publish.unpublishBody": "Bağlantı artık çalışmaz.",
   "mobile.agent.publish.failedBody": "Ana makine bu eylemi tamamlayamadı.",
   "mobile.agent.publish.unsupported": "Bu ana makine uzak bir cihazdan ajan yayımlayamaz.",
+  "mobile.agent.usage.tokensWithoutCacheReads": "Önbellek okumaları hariç token'lar",
   "mobile.agent.usage.tokens": "Token'lar",
   "mobile.agent.usage.chartTokens": "Günlük token",
   "mobile.agent.usage.chartCost": "Günlük maliyet",
@@ -198,6 +199,8 @@
   "mobile.agent.usage.tokenBreakdown": "Token dökümü",
   "mobile.agent.usage.modelLine": "{provider} · {tokens} token · {cost}",
   "mobile.agent.usage.share": "Bilinen token'ların payı: {percent}",
+  "mobile.agent.usage.tokensNote":
+    "Token sayıları önbellek okumalarını içermez. Bir turdaki her model isteği önbellekteki konuşmayı yeniden okur, bu yüzden önbellek okumaları diğer token'ların katları kadar olabilir. Token dökümü bunları “Önbelleğe alınmış girdi” olarak gösterir.",
   "mobile.agent.usage.never": "hiçbir zaman",
   "mobile.agent.section.expand": "{name} bölümünü genişlet",
   "mobile.agent.section.collapse": "{name} bölümünü daralt",
