@@ -16,3 +16,5 @@
   "composer.context.category.other": "Altro",
   "composer.context.category.free": "Spazio libero",
   "composer.newChat.action": "Nuova chat",
+  "composer.context.compact": "Compatta ora",
+  "composer.context.compactFailed": "Impossibile compattare il contesto. Riprova.",

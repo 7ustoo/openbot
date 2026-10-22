@@ -52,3 +52,5 @@
   "composer.context.lastCompaction": "Son sıkıştırma: {before} → {after} token",
   "composer.compaction.elapsed": "{minutes}:{seconds}",
   "composer.newChat.action": "Yeni sohbet",
+  "composer.context.compact": "Şimdi sıkıştır",
+  "composer.context.compactFailed": "Bağlam sıkıştırılamadı. Tekrar deneyin.",

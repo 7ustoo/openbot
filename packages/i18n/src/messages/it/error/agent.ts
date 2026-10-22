@@ -2,6 +2,9 @@
   "error.agent.searchQueryRequired": "Serve un testo di ricerca.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
+  "error.agent.waitBeforeCompactContext":
+    "Attendi la fine del turno attivo e della coda prima di compattare il contesto.",
+  "error.agent.compactContextUnavailable": "Questo agente non può compattare il suo contesto ora.",
   "error.agent.newChatLocalOnly": "Solo il computer che esegue l'agente può consentirgli di avviare nuove chat.",
   "error.agent.quickAcknowledgementLocalOnly":
     "Solo il computer che esegue l'agente può modificare questa impostazione.",
