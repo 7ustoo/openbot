@@ -19,6 +19,7 @@
   "mobile.search.task.tryAgain": "Повторить",
   "mobile.search.filter.all": "Все",
   "mobile.search.filter.agents": "Агенты",
+  "mobile.search.filter.channels": "Каналы",
   "mobile.search.filter.messages": "Сообщения",
   "mobile.search.filter.files": "Файлы",
   "mobile.search.filter.settings": "Настройки",

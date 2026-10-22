@@ -63,6 +63,7 @@
   "mobile.chat.outbox.editFailed": "Não foi possível abrir a mensagem para editá-la.",
   "mobile.chat.outbox.saveFailed":
     "Não foi possível salvar as mensagens em espera neste celular. Mantenha o app aberto até que sejam enviadas.",
+  "mobile.chat.approval.from": "{name} pede aprovação",
   "mobile.chat.approval.files": "Arquivos",
   "mobile.chat.approval.network": "Acesso à rede",
   "mobile.chat.approval.read": "Ler {path}",
@@ -85,4 +86,7 @@
   "mobile.chat.tasks.open": "Abrir a tarefa {title}, {status}",
   "mobile.chat.tasks.close": "Fechar tarefa {title}",
   "mobile.chat.tasks.status": "Tarefa · {status}",
+  "mobile.chat.channelWork.working": "Trabalhando em {channel}",
+  "mobile.chat.channelWork.waiting": "Esperando por você em {channel}",
+  "mobile.chat.channelWork.open": "{label}. Abre o canal.",
   "mobile.chat.viewOnly": "Você só pode visualizar este agente.",

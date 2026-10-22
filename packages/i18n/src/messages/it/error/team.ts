@@ -1,6 +1,7 @@
   "error.team.directMessageSelf": "Non puoi aprire un messaggio diretto con te stesso.",
   "error.team.directRecipientUnavailable": "Questo membro del team non è disponibile.",
   "error.team.bindFailed": "Impossibile mettere in ascolto l'API del team.",
+  "error.team.membersCannotRestoreChannels": "I membri non possono ripristinare i canali.",
   "error.team.agentHideUnsupported": "Nascondere gli agenti non è supportato da questa connessione.",
   "error.team.contextCompactUnsupported": "Questa connessione non supporta la compattazione del contesto.",
   "error.team.conversationFileSearchUnsupported": "Questa connessione non supporta la ricerca nei file.",

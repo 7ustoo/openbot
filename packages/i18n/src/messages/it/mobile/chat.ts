@@ -48,4 +48,7 @@
   "mobile.chat.tasks.open": "Apri l'attività {title}, {status}",
   "mobile.chat.tasks.close": "Chiudi l'attività {title}",
   "mobile.chat.tasks.status": "Attività · {status}",
+  "mobile.chat.channelWork.working": "Lavora in {channel}",
+  "mobile.chat.channelWork.waiting": "Ti aspetta in {channel}",
+  "mobile.chat.channelWork.open": "{label}. Apre il canale.",
   "mobile.chat.viewOnly": "Puoi solo visualizzare questo agente.",

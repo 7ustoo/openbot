@@ -1,6 +1,7 @@
   "error.team.directMessageSelf": "Вы не можете открыть личное сообщение с самим собой.",
   "error.team.directRecipientUnavailable": "Этот участник команды недоступен.",
   "error.team.tooManySignInAttempts": "Слишком много попыток входа. Повторите попытку позже.",
+  "error.team.membersCannotRestoreChannels": "Участники не могут восстанавливать каналы.",
   "error.team.agentHideUnsupported": "Это подключение не поддерживает скрытие агентов.",
   "error.team.contextCompactUnsupported": "Это подключение не поддерживает сжатие контекста.",
   "error.team.conversationFileSearchUnsupported": "Это подключение не поддерживает поиск файлов.",
