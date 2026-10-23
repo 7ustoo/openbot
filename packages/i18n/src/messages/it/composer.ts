@@ -2,6 +2,9 @@
   "composer.updateKey.action": "Cambia chiave",
   "composer.picker.badge.workspace": "Workspace",
   "composer.token.quote": "Citazione {name}",
+  "composer.voice.limitSoon": "La registrazione si ferma tra {seconds} secondi.",
+  "composer.voice.limitReached":
+    "La registrazione si è fermata al limite di 2 minuti. Quello che hai detto è nel messaggio.",
   "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
   "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
   "composer.voice.readFailed": "Impossibile leggere la risposta ad alta voce.",

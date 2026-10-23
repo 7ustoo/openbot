@@ -3,6 +3,8 @@
   "composer.updateKey.action": "Сменить ключ",
   "composer.token.quote": "Цитата {name}",
   "composer.voice.cancel": "Отменить запись голоса",
+  "composer.voice.limitSoon": "Запись остановится через {seconds} секунд.",
+  "composer.voice.limitReached": "Запись остановлена: достигнут лимит в 2 минуты. Сказанное уже в сообщении.",
   "composer.error.cancelEdit": "Не удалось отменить редактирование сообщения в очереди. Повторите попытку.",
   "composer.error.updateQueued": "Не удалось обновить сообщение в очереди. Повторите попытку.",
   "composer.voice.prepareFailed": "Не удалось подготовить голосовую модель. Повторите попытку.",

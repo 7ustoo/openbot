@@ -19,6 +19,8 @@
   "composer.token.quote": "Alıntı {name}",
   "composer.voice.cancel": "Ses kaydını iptal et",
   "composer.attachment.remove": "{name} öğesini kaldır",
+  "composer.voice.limitSoon": "Kayıt {seconds} saniye içinde duracak.",
+  "composer.voice.limitReached": "Kayıt 2 dakika sınırında durdu. Söyledikleriniz mesajda.",
   "composer.send.hint.enter": "Gönder (Enter). Shift+Enter yeni satır ekler.",
   "composer.send.hint.modEnterMac": "Gönder (⌘Enter). Enter yeni satır ekler.",
   "composer.send.hint.modEnterWin": "Gönder (Ctrl+Enter). Enter yeni satır ekler.",

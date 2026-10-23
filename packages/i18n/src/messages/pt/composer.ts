@@ -10,6 +10,8 @@
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
   "composer.token.quote": "Citação {name}",
   "composer.voice.cancel": "Cancelar gravação de voz",
+  "composer.voice.limitSoon": "A gravação para em {seconds} segundos.",
+  "composer.voice.limitReached": "A gravação parou no limite de 2 minutos. O que você disse está na mensagem.",
   "composer.voice.readFailed": "Não foi possível ler a resposta em voz alta.",
   "composer.error.changeFastMode": "Não foi possível alterar o modo rápido. Tente novamente.",
   "composer.context.label": "Contexto: {percent} usado",
