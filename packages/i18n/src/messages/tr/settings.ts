@@ -97,6 +97,19 @@
   "settings.mobileConnect.link.error.load": "Kalıcı bağlantı yüklenemedi.",
   "settings.mobileConnect.link.error.create": "Kalıcı bağlantı oluşturulamadı.",
   "settings.mobileConnect.link.error.revoke": "Kalıcı bağlantı iptal edilemedi.",
+  "settings.mobileConnect.route.title": "Cihazlar nasıl bağlanır",
+  "settings.mobileConnect.route.description":
+    "Bu bilgisayara bağlanan telefonlar, diğer bilgisayarlar ve ekip üyeleri için.",
+  "settings.mobileConnect.route.openbot.title": "OpenBot üzerinden",
+  "settings.mobileConnect.route.openbot.badge": "Önerilen",
+  "settings.mobileConnect.route.openbot.description":
+    "Her ağda çalışır. Sohbetler ve dosyalar cihazlarınız arasında şifrelenir.",
+  "settings.mobileConnect.route.private.title": "Özel ağ",
+  "settings.mobileConnect.route.private.tailscale": "Tailscale bulundu",
+  "settings.mobileConnect.route.private.description":
+    "Tailscale veya bu Wi-Fi. Cihazlar yine OpenBot ile oturum açar. Sohbetler ve dosyalar asla OpenBot sunucularından geçmez ve cihazlar yalnızca o ağda bağlanır.",
+  "settings.mobileConnect.route.error.load": "Cihazların nasıl bağlandığı yüklenemedi.",
+  "settings.mobileConnect.route.error.save": "Cihazların nasıl bağlandığı değiştirilemedi.",
   "settings.mobileConnect.devices.column.via": "Yöntem",
   "settings.mobileConnect.error.cancel": "Kod iptal edilemedi.",
   "settings.profile.header.label": "Profiliniz",

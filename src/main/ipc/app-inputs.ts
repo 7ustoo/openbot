@@ -21,6 +21,7 @@ import type {
   MarketplaceSkillQuery,
   NotificationPreference,
   PublishHostedSiteInput,
+  RemoteNetworkRoutePreference,
   ReplaceHostedSiteInput,
   SaveSetupInput,
   SetAnalyticsPreferenceInput,
@@ -51,6 +52,7 @@ import {
   isDynamicIslandInteractive,
   isDynamicIslandPreference,
   isDynamicIslandPresentation,
+  isRemoteNetworkRoute,
   isSkillCategory,
 } from "@openbot/contracts/ipc";
 import {
@@ -94,6 +96,11 @@ export function parseBusyMessageModePreference(input: unknown): BusyMessageModeP
 export function parseAgentMemoryLimitPreference(input: unknown): AgentMemoryLimitPreference {
   if (!isDynamicRecord(input) || !isAgentMemoryLimit(input.limit)) throw new Error("Agent memory limit is required.");
   return { limit: input.limit };
+}
+
+export function parseRemoteNetworkRoutePreference(input: unknown): RemoteNetworkRoutePreference {
+  if (!isDynamicRecord(input) || !isRemoteNetworkRoute(input.route)) throw new Error("The network route is required.");
+  return { route: input.route };
 }
 
 export function parseAppLanguagePreference(input: unknown): SetAppLanguagePreferenceInput {

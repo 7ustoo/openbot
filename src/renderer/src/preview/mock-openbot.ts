@@ -54,6 +54,7 @@ import {
   DEFAULT_DYNAMIC_ISLAND_PREFERENCE,
   DEFAULT_PROVIDER_ACCOUNT_ID,
   DEFAULT_PROVIDER_DETECTION_SETTINGS,
+  DEFAULT_REMOTE_NETWORK_ROUTE,
   type DirectConversationSnapshot,
   type DirectMessageRealtimeEvent,
   type DirectTypingRealtimeEvent,
@@ -80,6 +81,7 @@ import {
   type QueuedMessageReceipt,
   type QueueSnapshot,
   type RemoteDesktopSession,
+  type RemoteNetworkRouteState,
   type ReorderQueueInput,
   type RespondToPromptInput,
   type Routine,
@@ -299,6 +301,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
   let agentMemoryLimit: AgentMemoryLimitPreference = { limit: DEFAULT_AGENT_MEMORY_LIMIT };
   let agentAccess: AgentAccessChange = { revision: 0, everyone: {}, roles: [] };
   const agentMemoryLimitListeners = new Set<(preference: AgentMemoryLimitPreference) => void>();
+  // The preview computer has Tailscale, so the private route shows what it finds.
+  let remoteNetworkRoute: RemoteNetworkRouteState = { route: DEFAULT_REMOTE_NETWORK_ROUTE, tailscaleConnected: true };
   let appBehavior: AppBehaviorPreference = { launchAtLogin: false, keepRunningInBackground: false };
   let languagePreference = clone<AppLanguagePreference>(options.languagePreference ?? { language: "system" });
   const languageListeners = new Set<(preference: AppLanguagePreference) => void>();
@@ -804,6 +808,11 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     setAppBehaviorPreference: async (change) => {
       appBehavior = { ...appBehavior, ...change };
       return clone(appBehavior);
+    },
+    getRemoteNetworkRoute: async () => clone(remoteNetworkRoute),
+    setRemoteNetworkRoute: async ({ route }) => {
+      remoteNetworkRoute = { ...remoteNetworkRoute, route };
+      return clone(remoteNetworkRoute);
     },
     setBusyMessageModePreference: async ({ mode }) => {
       busyMessageMode = { mode };

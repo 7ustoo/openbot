@@ -26,6 +26,8 @@ import type { LanguageService } from "../language-service";
 import type { LogoColorService } from "../logo-color-service";
 import { MAC_PERMISSION_URLS } from "../mac-permission-urls";
 import { exportDiagnostics, exportOpenBotData } from "../maintenance-service";
+import { isTailscaleConnected } from "../private-network-detection";
+import type { RemoteNetworkRoutePreferenceStore } from "../remote-network-route-preference-store";
 import { readSetupState, writeSetupState } from "../setup-store";
 import type { UpdateService } from "../update-service";
 import {
@@ -36,6 +38,7 @@ import {
   parseAppLogoColorPreference,
   parseBusyMessageModePreference,
   parseExternalDestination,
+  parseRemoteNetworkRoutePreference,
   parseSetup,
 } from "./app-inputs";
 import { stringPayload } from "./validation";
@@ -84,6 +87,9 @@ export interface AppIpcDependencies {
   approvalAutomation: ApprovalAutomation;
   busyMessageMode: BusyMessageModePreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
+  remoteNetworkRoute: RemoteNetworkRoutePreferenceStore;
+  /** Applies a changed network route to the devices that are connected to this computer now. */
+  applyRemoteNetworkRoute: () => Promise<void>;
   appBehavior: AppBehaviorService;
   language: LanguageService;
   logoColor: LogoColorService;
@@ -107,6 +113,8 @@ export function appIpcHandlers({
   approvalAutomation,
   busyMessageMode,
   agentMemoryLimit,
+  remoteNetworkRoute,
+  applyRemoteNetworkRoute,
   appBehavior,
   language,
   logoColor,
@@ -156,6 +164,21 @@ export function appIpcHandlers({
         runCauseEffect(busyMessageMode.set(parsed)),
       ),
       getAgentMemoryLimitPreference: handler(() => agentMemoryLimit.get()),
+      getRemoteNetworkRoute: handler(() => ({
+        ...remoteNetworkRoute.get(),
+        tailscaleConnected: isTailscaleConnected(),
+      })),
+      // The private route drops the connected devices, so each connects again without the relay.
+      setRemoteNetworkRoute: payloadHandler(parseRemoteNetworkRoutePreference, async (parsed) => {
+        const previous = remoteNetworkRoute.get();
+        const saved = await runCauseEffect(remoteNetworkRoute.set(parsed));
+        // A route that the host did not apply must not stay saved: the next connection would read it.
+        await applyRemoteNetworkRoute().catch(async (error: unknown) => {
+          await runCauseEffect(remoteNetworkRoute.set(previous));
+          throw error;
+        });
+        return { ...saved, tailscaleConnected: isTailscaleConnected() };
+      }),
       getAppBehaviorPreference: handler(() => runCauseEffect(appBehavior.get())),
       setAppBehaviorPreference: payloadHandler(parseAppBehaviorPreferenceChange, (parsed) =>
         runCauseEffect(appBehavior.set(parsed)),

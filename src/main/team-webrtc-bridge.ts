@@ -94,7 +94,9 @@ type BridgeCommand =
       token: string;
       peer: "host" | "client";
       iceTransportPolicy: "all" | "relay";
+      privateNetwork?: boolean;
     }
+  | { type: "set-private-network"; peerId: string; privateNetwork: boolean }
   | { type: "disconnect" | "disconnect-peer" | "restart-ice" | "close"; peerId: string }
   | { type: "send"; peerId: string; channel: TeamWebRtcChannel; data: string | ArrayBuffer };
 
@@ -132,10 +134,22 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
 
   readonly connect = Effect.fn("TeamWebRtcBridge.connect")(function* (
     this: TeamWebRtcBridge,
-    input: { peerId: string; signalUrl: string; token: string; peer: "host" | "client" },
+    input: { peerId: string; signalUrl: string; token: string; peer: "host" | "client"; privateNetwork?: boolean },
   ) {
     yield* this.start();
     yield* this.#command({ type: "connect", ...input, iceTransportPolicy: this.#options.iceTransportPolicy ?? "all" });
+  }).bind(this);
+
+  /**
+   * Turns the private network route on or off for a connected host. When it turns on, the bridge
+   * closes every device connection, and each device connects again over a private network only.
+   */
+  readonly setPrivateNetwork = Effect.fn("TeamWebRtcBridge.setPrivateNetwork")(function* (
+    this: TeamWebRtcBridge,
+    peerId: string,
+    privateNetwork: boolean,
+  ) {
+    if (this.#port) yield* this.#command({ type: "set-private-network", peerId, privateNetwork });
   }).bind(this);
 
   readonly disconnect = Effect.fn("TeamWebRtcBridge.disconnect")(function* (this: TeamWebRtcBridge, peerId: string) {

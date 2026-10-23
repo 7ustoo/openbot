@@ -76,6 +76,19 @@
   "settings.mobileConnect.link.error.load": "Não foi possível carregar o link permanente.",
   "settings.mobileConnect.link.error.create": "Não foi possível criar um link permanente.",
   "settings.mobileConnect.link.error.revoke": "Não foi possível revogar o link permanente.",
+  "settings.mobileConnect.route.title": "Como os dispositivos se conectam",
+  "settings.mobileConnect.route.description":
+    "Para celulares, outros computadores e membros da equipe que se conectam a este computador.",
+  "settings.mobileConnect.route.openbot.title": "Pelo OpenBot",
+  "settings.mobileConnect.route.openbot.badge": "Recomendado",
+  "settings.mobileConnect.route.openbot.description":
+    "Funciona em qualquer rede. Chats e arquivos são criptografados entre seus dispositivos.",
+  "settings.mobileConnect.route.private.title": "Rede privada",
+  "settings.mobileConnect.route.private.tailscale": "Tailscale encontrado",
+  "settings.mobileConnect.route.private.description":
+    "Tailscale ou este Wi-Fi. Os dispositivos ainda entram com o OpenBot. Chats e arquivos nunca passam pelos servidores do OpenBot, e os dispositivos só se conectam nessa rede.",
+  "settings.mobileConnect.route.error.load": "Não foi possível carregar como os dispositivos se conectam.",
+  "settings.mobileConnect.route.error.save": "Não foi possível alterar como os dispositivos se conectam.",
   "settings.mobileConnect.devices.column.via": "Via",
   "settings.mobileConnect.error.cancel": "Não foi possível cancelar o código.",
   "settings.profile.header.label": "Seu perfil",
