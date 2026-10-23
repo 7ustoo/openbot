@@ -60,3 +60,6 @@
   "agentSettings.quickAcknowledgement.title": "Mostrar o plano antes de tarefas longas",
   "agentSettings.quickAcknowledgement.description":
     "Antes de uma tarefa longa, o agente mostra o plano. Ele começa após 10 s ou quando você toca em Iniciar.",
+  "agentSettings.ownBrowserSession.title": "Sessão de navegador própria",
+  "agentSettings.ownBrowserSession.description":
+    "As abas do agente mantêm logins e cookies próprios. Uma mudança fecha as abas abertas do agente.",
