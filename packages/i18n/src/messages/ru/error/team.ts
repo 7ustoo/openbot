@@ -1,3 +1,4 @@
+  "error.team.keyRotationMissing": "Нет ожидающей смены ключа сервера.",
   "error.team.directMessageSelf": "Вы не можете открыть личное сообщение с самим собой.",
   "error.team.directRecipientUnavailable": "Этот участник команды недоступен.",
   "error.team.tooManySignInAttempts": "Слишком много попыток входа. Повторите попытку позже.",

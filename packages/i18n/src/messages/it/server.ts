@@ -51,6 +51,16 @@
   "server.settings.memoryLimitLoadFailed": "Impossibile caricare il limite di memorie di questo server.",
   "server.settings.notPublished": "Non raggiungibile online.",
   "server.settings.generatedName": "Server di {name}",
+  "server.settings.hostKeyTitle": "Chiave del server",
+  "server.settings.hostKeyRotate": "Cambia la chiave del server",
+  "server.settings.hostKeyDescription":
+    "Crea una nuova chiave di identità per questo server. I computer e i telefoni associati e le route webhook restano connessi.",
+  "server.settings.hostKeyRotateAction": "Cambia",
+  "server.settings.hostKeyConfirmTitle": "Cambiare la chiave del server?",
+  "server.settings.hostKeyConfirmDescription":
+    "La chiave attuale e quella nuova firmano un passaggio. Le app dei membri passano alla nuova chiave alla prossima connessione. Fallo se il file della chiave è stato copiato o esposto.",
+  "server.settings.hostKeyRotated": "Chiave del server cambiata",
+  "server.settings.hostKeyLocalOnly": "Qui solo il server su questo computer può cambiare la sua chiave.",
   "server.settings.restartConfirmTitle": "Riavviare {name}?",
   "server.settings.restartConfirmDescription":
     "Il server si arresta e si avvia di nuovo. Ci vuole circa un minuto. I turni degli agenti in corso si interrompono e i membri perdono la connessione finché il server non torna disponibile. File e chat restano.",

@@ -1,3 +1,4 @@
+  "error.team.keyRotationMissing": "Bekleyen bir sunucu anahtarı değişikliği yok.",
   "error.team.directMessageSelf": "Kendinizle doğrudan mesaj açamazsınız.",
   "error.team.directRecipientUnavailable": "Bu ekip üyesi kullanılamıyor.",
   "error.team.membersCannotRestoreChannels": "Üyeler kanalları geri yükleyemez.",

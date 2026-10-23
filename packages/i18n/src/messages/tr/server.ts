@@ -106,6 +106,16 @@
   "server.settings.reachable": "Çevrim içi erişilebilir. Yalnızca davet edilen kişiler oturum açabilir.",
   "server.settings.notPublished": "Çevrim içi erişilemez.",
   "server.settings.generatedName": "{name} sunucusu",
+  "server.settings.hostKeyTitle": "Sunucu anahtarı",
+  "server.settings.hostKeyRotate": "Sunucu anahtarını değiştir",
+  "server.settings.hostKeyDescription":
+    "Bu sunucu için yeni bir kimlik anahtarı oluşturur. Eşlenmiş bilgisayarlar, telefonlar ve webhook yolları bağlı kalır.",
+  "server.settings.hostKeyRotateAction": "Değiştir",
+  "server.settings.hostKeyConfirmTitle": "Sunucu anahtarı değiştirilsin mi?",
+  "server.settings.hostKeyConfirmDescription":
+    "Mevcut anahtar ve yeni anahtar bir devri birlikte imzalar. Üyelerin uygulamaları yeniden bağlandığında yeni anahtara geçer. Anahtar dosyası kopyalandıysa veya açığa çıktıysa bunu yapın.",
+  "server.settings.hostKeyRotated": "Sunucu anahtarı değiştirildi",
+  "server.settings.hostKeyLocalOnly": "Burada yalnızca bu bilgisayardaki sunucu anahtarını değiştirebilir.",
   "server.settings.removeDescription":
     "Bu sunucuyu tüm üyeler için hesap hizmetinden kaldırın. Bilgisayarı artık kullanılamadığında bunu kullanın.",
   "server.settings.removeConfirmTitle": "{name} kaldırılsın mı?",

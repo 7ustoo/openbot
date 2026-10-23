@@ -1,3 +1,4 @@
+  "error.team.keyRotationMissing": "Nessun cambio della chiave del server è in attesa.",
   "error.team.directMessageSelf": "Non puoi aprire un messaggio diretto con te stesso.",
   "error.team.directRecipientUnavailable": "Questo membro del team non è disponibile.",
   "error.team.bindFailed": "Impossibile mettere in ascolto l'API del team.",

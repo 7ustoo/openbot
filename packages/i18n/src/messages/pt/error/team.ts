@@ -1,3 +1,4 @@
+  "error.team.keyRotationMissing": "Nenhuma alteração de chave do servidor está pendente.",
   "error.team.loginIncorrect": "O nome de usuário ou a senha estão incorretos.",
   "error.team.directMessageSelf": "Você não pode abrir uma mensagem direta com você mesmo.",
   "error.team.directRecipientUnavailable": "Este membro da equipe está indisponível.",
