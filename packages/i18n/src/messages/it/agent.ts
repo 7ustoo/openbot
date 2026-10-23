@@ -37,3 +37,4 @@
   "agent.error.restoreFailed": "Impossibile ripristinare l’agente",
   "agent.error.hiddenFailed": "La modifica non è stata salvata. Riprova.",
   "agent.error.avatarFailed": "Impossibile aggiornare l'avatar",
+  "agent.error.providerNamed": "Errore di {provider}",
