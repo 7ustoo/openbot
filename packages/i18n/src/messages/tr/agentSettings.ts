@@ -71,9 +71,15 @@
   "agentSettings.quickAcknowledgement.title": "Uzun görevlerden önce planı göster",
   "agentSettings.quickAcknowledgement.description":
     "Uzun bir görevden önce ajan planını gösterir. 10 sn sonra veya Başlat'a bastığınızda başlar.",
-  "agentSettings.ownBrowserSession.title": "Kendi tarayıcı oturumu",
-  "agentSettings.ownBrowserSession.description":
-    "Ajanın sekmeleri kendi oturum açma bilgilerini ve çerezlerini tutar. Bir değişiklik ajanın açık sekmelerini kapatır.",
+  "agentSettings.browserProfile.label": "Tarayıcı profili",
+  "agentSettings.browserProfile.shared": "Paylaşılan",
+  "agentSettings.browserProfile.agent": "Yalnızca bu ajan",
+  "agentSettings.browserProfile.missing": "Silinmiş profil",
+  "agentSettings.browserProfile.new": "Yeni profil",
+  "agentSettings.browserProfile.manageTitle": "Tarayıcı profilleri",
+  "agentSettings.browserProfile.manageDescription":
+    "Her profil kendi oturum açma bilgilerini ve çerezlerini tutar. Bir değişiklik ajanın açık sekmelerini kapatır.",
+  "agentSettings.browserProfile.manage": "Yönet",
   "agentSettings.runtime.busyMessage": "Çalışırken",
   "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",
   "agentSettings.busyMessage.appDefaultQueue": "Uygulama varsayılanı (Kuyruk)",

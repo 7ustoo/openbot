@@ -12,7 +12,7 @@ try {
     join(projectRoot, "scripts/browser-agent-session-electron.ts"),
     "--target=node",
       status: z.literal("passed"),
-      cases: z.array(z.string()).length(9),
+      cases: z.array(z.string()).length(16),
       runId: z.literal(runId),
       sourceSha: z.literal(sourceSha),
     })

@@ -85,6 +85,12 @@
   "error.backend.apiKeySaveFailed": "OpenBot не удалось сохранить ключ API. Повторите попытку.",
   "error.backend.apiKeyNotAllowed": "Ввести ключ API может только владелец или админ сервера.",
   "error.backend.apiKeySaving": "Ключ API уже сохраняется.",
+  "error.backend.browserProfileMissing":
+    "Профиль браузера этого агента больше не существует. Выберите другой профиль в настройках агента.",
+  "error.backend.browserProfileNotFound": "Этот профиль браузера больше не существует.",
+  "error.backend.browserProfileNameTaken": "Профиль браузера с таким названием уже существует.",
+  "error.backend.browserSessionInUse": "Вкладка всё ещё использует этот сеанс браузера. Повторите попытку.",
+  "error.backend.browserProfileLimit": "Можно создать не более {limit} профилей браузера.",
   "error.backend.mcpSignInAppUrl": "Для приложения входа нужен правильный URL сервера.",
   "error.backend.mcpSignInAppClientId": "Введите ID клиента приложения входа.",
   "error.backend.mcpSignInAppIssuerChanged":

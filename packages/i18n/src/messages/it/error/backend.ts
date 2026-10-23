@@ -52,6 +52,12 @@
   "error.backend.apiKeySaveFailed": "OpenBot non è riuscito a salvare la chiave API. Riprova.",
   "error.backend.apiKeyNotAllowed": "Solo il proprietario del server o un amministratore può inserire una chiave API.",
   "error.backend.apiKeySaving": "La chiave API è già in fase di salvataggio.",
+  "error.backend.browserProfileMissing":
+    "Il profilo browser di questo agente non esiste più. Scegli un altro profilo nelle impostazioni dell’agente.",
+  "error.backend.browserProfileNotFound": "Questo profilo browser non esiste più.",
+  "error.backend.browserProfileNameTaken": "Esiste già un profilo browser con questo nome.",
+  "error.backend.browserSessionInUse": "Una scheda usa ancora questa sessione del browser. Riprova.",
+  "error.backend.browserProfileLimit": "Puoi avere fino a {limit} profili browser.",
   "error.backend.mcpSignInAppUrl": "L'app di accesso richiede un URL del server valido.",
   "error.backend.mcpSignInAppClientId": "Inserisci l'ID client dell'app di accesso.",
   "error.backend.mcpSignInAppIssuerChanged":

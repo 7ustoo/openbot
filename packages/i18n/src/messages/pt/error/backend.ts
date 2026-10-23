@@ -84,6 +84,12 @@
   "error.backend.apiKeyNotAllowed":
     "Somente o proprietário do servidor ou um administrador pode inserir uma chave de API.",
   "error.backend.apiKeySaving": "A chave de API já está sendo salva.",
+  "error.backend.browserProfileMissing":
+    "O perfil de navegador deste agente não existe mais. Escolha outro perfil nas configurações do agente.",
+  "error.backend.browserProfileNotFound": "Este perfil de navegador não existe mais.",
+  "error.backend.browserProfileNameTaken": "Já existe um perfil de navegador com este nome.",
+  "error.backend.browserSessionInUse": "Uma aba ainda usa esta sessão do navegador. Tente novamente.",
+  "error.backend.browserProfileLimit": "Você pode ter até {limit} perfis de navegador.",
     "Este tipo de pop-up não é compatível. Use um link normal ou um botão de login na página.",
     "Este pop-up usa um endereço incompatível. Use uma opção de login HTTP ou HTTPS na página.",
   "error.backend.mcpSignInAppUrl": "O app de login precisa de uma URL de servidor válida.",
