@@ -387,6 +387,7 @@ export function ConversationTimeline() {
     activeTurnId: () => props.activeTurnId,
   });
   const showAgentSteps = useShowAgentSteps();
+  const channelWorkingSteps = createMemo(() => (channel ? turnSteps.workingSteps(channel.workingTurns()) : []));
   let cachedPrompt: { key: string; prompt: NonNullable<ConversationProps["prompt"]> } | null = null;
   const keyedPrompt = createMemo(() => {
     const prompt = props.prompt;
@@ -1021,7 +1022,7 @@ export function ConversationTimeline() {
                         }}
                       />
                     </Show>
-                    <Show when={channel ? undefined : turnSteps.stepsAbove(message()?.id)}>
+                    <Show when={turnSteps.stepsAbove(message()?.id)}>
                       {(steps) => (
                         <ChatRowBoundary>
                           <AgentStepsDisclosure steps={steps()} defaultOpen={showAgentSteps()} />
@@ -1182,7 +1183,11 @@ export function ConversationTimeline() {
               when={!channel}
               fallback={
                 <Show when={channel && channel.workers().length > 0}>
-                  <ChannelActivityIndicator workers={channel?.workers() ?? []} />
+                  <ChannelActivityIndicator
+                    workers={channel?.workers() ?? []}
+                    steps={channelWorkingSteps()}
+                    stepsOpenByDefault={showAgentSteps()}
+                  />
                 </Show>
               }
             >
