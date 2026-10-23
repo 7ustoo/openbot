@@ -53,6 +53,8 @@
   "chat.reference.open.quote": "Mostra il testo citato {name}",
   "chat.actions.readAloud": "Leggi ad alta voce",
   "chat.actions.stopReading": "Interrompi lettura",
+  "chat.menu.reply": "Rispondi",
+  "chat.menu.react": "Reagisci",
   "chat.voice.play": "Riproduci messaggio vocale",
   "chat.voice.pause": "Metti in pausa il messaggio vocale",
   "chat.voice.pauseReading": "Metti in pausa la lettura",

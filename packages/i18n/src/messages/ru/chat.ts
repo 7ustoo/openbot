@@ -87,6 +87,8 @@
   "chat.reference.open.skill": "Открыть навык {name}",
   "chat.actions.readAloud": "Прочитать вслух",
   "chat.actions.stopReading": "Остановить чтение",
+  "chat.menu.reply": "Ответить",
+  "chat.menu.react": "Реакция",
   "chat.voice.play": "Воспроизвести голосовое сообщение",
   "chat.voice.pause": "Приостановить голосовое сообщение",
   "chat.voice.pauseReading": "Приостановить чтение",

@@ -82,6 +82,8 @@
   "chat.reference.open.quote": "Mostrar o texto citado {name}",
   "chat.actions.readAloud": "Ler em voz alta",
   "chat.actions.stopReading": "Parar leitura",
+  "chat.menu.reply": "Responder",
+  "chat.menu.react": "Reagir",
   "chat.voice.play": "Reproduzir mensagem de voz",
   "chat.voice.pause": "Pausar mensagem de voz",
   "chat.voice.pauseReading": "Pausar leitura",
