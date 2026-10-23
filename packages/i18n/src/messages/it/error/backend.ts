@@ -8,6 +8,11 @@
   "error.backend.browserUserControlUnsupported":
     "Questo host remoto non supporta il controllo di una scheda del browser.",
   "error.backend.browserStopUnsupported": "Questo host remoto non può interrompere il caricamento di una pagina.",
+  "error.backend.channelRoutingFailed": "L'instradamento non è riuscito. Scegli un membro o riprova.",
+  "error.backend.channelLeadTimedOut":
+    "Il responsabile del canale non ha risposto in tempo. Scegli un membro o riprova.",
+  "error.backend.channelLeadFailed":
+    "Il responsabile del canale non è riuscito a instradare questo messaggio. Scegli un membro o riprova.",
   "error.backend.turnNotStarted": "Il provider non ha avviato questo turno.",
   "error.backend.routineResultConnectionOff":
     "Questa connessione di messaggistica è disattivata o rimossa. Scegli un altro luogo.",
