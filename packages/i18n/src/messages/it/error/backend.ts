@@ -7,6 +7,9 @@
     "Questa scheda del browser attende un segreto. Rispondi prima alla richiesta del segreto.",
   "error.backend.browserUserControlUnsupported":
     "Questo host remoto non supporta il controllo di una scheda del browser.",
+  "error.backend.browserSignInUnsupported": "Questo host remoto non può ricevere un accesso da questo computer.",
+  "error.backend.browserSignInOpenFailed": "OpenBot non è riuscito ad aprire la finestra di accesso.",
+  "error.backend.browserSignInReadFailed": "OpenBot non è riuscito a leggere l’accesso dalla finestra.",
   "error.backend.browserStopUnsupported": "Questo host remoto non può interrompere il caricamento di una pagina.",
   "error.backend.channelRoutingFailed": "L'instradamento non è riuscito. Scegli un membro o riprova.",
   "error.backend.channelLeadTimedOut":

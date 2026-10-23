@@ -2,3 +2,11 @@
   "prompt.browser.label.complete": "Intervento nel browser completato",
   "prompt.browser.label.cancelled": "Intervento nel browser annullato",
   "prompt.browser.label.pending": "Intervento nel browser",
+  "prompt.browser.signInBlocked.label": "Accesso bloccato",
+  "prompt.browser.signInBlocked.title": "{host} ha bloccato l’accesso da {server}",
+  "prompt.browser.signInBlocked.cancelledTitle": "Accesso a {host} annullato",
+  "prompt.browser.signInBlocked.body":
+    "Accedi su questo computer. OpenBot invia solo l’accesso a {host} a {server}, e {name} continua.",
+  "prompt.browser.signInBlocked.waiting": "In attesa dell’accesso",
+  "prompt.browser.signInBlocked.waitingButton": "In attesa dell’accesso…",
+  "prompt.browser.signInBlocked.page": "{host} su {server}",

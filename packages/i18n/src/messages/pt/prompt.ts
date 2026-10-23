@@ -1,2 +1,11 @@
     "Conclua o login e recarregue a página do navegador antes de escolher “Terminei”. A inspeção da página continua bloqueada até que a página seja recarregada.",
     "Abra a página para concluir o login, a verificação ou o consentimento. Depois, deixe {name} continuar.",
+  "prompt.browser.signInBlocked.label": "Login bloqueado",
+  "prompt.browser.signInBlocked.title": "{host} bloqueou o login a partir de {server}",
+  "prompt.browser.signInBlocked.cancelledTitle": "Login em {host} cancelado",
+  "prompt.browser.signInBlocked.body":
+    "Entre neste computador. O OpenBot envia apenas o login de {host} para {server}, e {name} continua.",
+  "prompt.browser.signInBlocked.cancelledBody": "O login foi cancelado.",
+  "prompt.browser.signInBlocked.waiting": "Aguardando o login",
+  "prompt.browser.signInBlocked.waitingButton": "Aguardando o login…",
+  "prompt.browser.signInBlocked.page": "{host} em {server}",
