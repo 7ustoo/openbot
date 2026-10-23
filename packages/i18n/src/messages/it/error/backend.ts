@@ -49,6 +49,9 @@
   "error.backend.sharedPathIsFolder": "Il percorso condiviso è una cartella, non un file.",
   "error.backend.steerRoutineRun": "È in corso una routine. Il tuo messaggio resta in coda e parte dopo la routine.",
   "error.backend.takeoverInactive": "Questo intervento nel browser non è più attivo.",
+  "error.backend.apiKeySaveFailed": "OpenBot non è riuscito a salvare la chiave API. Riprova.",
+  "error.backend.apiKeyNotAllowed": "Solo il proprietario del server o un amministratore può inserire una chiave API.",
+  "error.backend.apiKeySaving": "La chiave API è già in fase di salvataggio.",
   "error.backend.mcpSignInAppUrl": "L'app di accesso richiede un URL del server valido.",
   "error.backend.mcpSignInAppClientId": "Inserisci l'ID client dell'app di accesso.",
   "error.backend.mcpSignInAppIssuerChanged":

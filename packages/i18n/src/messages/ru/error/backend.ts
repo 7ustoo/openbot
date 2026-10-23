@@ -82,6 +82,9 @@
     "Этот провайдер не умеет направлять выполняемый ход. Ваше сообщение остаётся в очереди.",
   "error.backend.steerRoutineRun":
     "Сейчас выполняется регулярная задача. Ваше сообщение остаётся в очереди и начнётся после неё.",
+  "error.backend.apiKeySaveFailed": "OpenBot не удалось сохранить ключ API. Повторите попытку.",
+  "error.backend.apiKeyNotAllowed": "Ввести ключ API может только владелец или админ сервера.",
+  "error.backend.apiKeySaving": "Ключ API уже сохраняется.",
   "error.backend.mcpSignInAppUrl": "Для приложения входа нужен правильный URL сервера.",
   "error.backend.mcpSignInAppClientId": "Введите ID клиента приложения входа.",
   "error.backend.mcpSignInAppIssuerChanged":

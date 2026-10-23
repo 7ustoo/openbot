@@ -80,6 +80,10 @@
   "error.backend.steerUnsupported": "Este provedor não pode orientar um turno em execução. Sua mensagem fica na fila.",
   "error.backend.steerRoutineRun": "Uma rotina está em execução. Sua mensagem fica na fila e começa depois da rotina.",
   "error.backend.steerQueuedOnly": "Somente mensagens na fila podem orientar o turno ativo.",
+  "error.backend.apiKeySaveFailed": "O OpenBot não conseguiu salvar a chave de API. Tente novamente.",
+  "error.backend.apiKeyNotAllowed":
+    "Somente o proprietário do servidor ou um administrador pode inserir uma chave de API.",
+  "error.backend.apiKeySaving": "A chave de API já está sendo salva.",
     "Este tipo de pop-up não é compatível. Use um link normal ou um botão de login na página.",
     "Este pop-up usa um endereço incompatível. Use uma opção de login HTTP ou HTTPS na página.",
   "error.backend.mcpSignInAppUrl": "O app de login precisa de uma URL de servidor válida.",
