@@ -123,6 +123,8 @@
     "{name} может быть отключён от этого сервера, и тогда нужно будет подключиться снова.",
   "server.invite.link": "Ссылка",
   "server.invite.send": "Пригласить",
+  "server.invite.emptyTitle": "Отправьте первое {word}.",
+  "server.invite.emptyWord": "приглашение",
   "server.invite.revokeTitle": "Отозвать это приглашение?",
   "server.invite.revokeDescription":
     "Приглашение перестанет работать. Те, кто присоединился по нему, останутся участниками.",

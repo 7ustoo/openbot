@@ -80,6 +80,8 @@
   "server.settings.restartStepStopDetail": "Il lavoro in corso si ferma. I membri perdono la connessione.",
   "server.settings.restartStepStart": "Avvia il server",
   "server.settings.restartStepStartDetail": "File, chat e agenti restano come sono.",
+  "server.invite.emptyTitle": "Invia il primo {word}.",
+  "server.invite.emptyWord": "invito",
   "server.update.status.downloadingUnknown": "Download di {version}…",
   "server.update.start": "Aggiorna se inattivo",
   "server.update.dialog.offerTitle": "Aggiorna {name} a OpenBot {version}",

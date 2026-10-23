@@ -108,6 +108,8 @@
   "server.members.makeMemberTitle": "Tornar {name} membro?",
   "server.members.roleChangeDescription":
     "{name} pode ser desconectado deste servidor e precisará se conectar de novo.",
+  "server.invite.emptyTitle": "Envie o primeiro {word}.",
+  "server.invite.emptyWord": "convite",
   "server.invite.revokeTitle": "Revogar este convite?",
   "server.invite.revokeDescription": "O convite deixa de funcionar. Quem entrou com ele continua como membro.",
   "server.desktop.componentInstalled": "Componente instalado",

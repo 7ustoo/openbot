@@ -144,6 +144,8 @@
   "server.members.makeMemberTitle": "{name} üye yapılsın mı?",
   "server.members.roleChangeDescription":
     "{name} adlı kişinin bu sunucuyla bağlantısı kesilebilir. Bu durumda yeniden bağlanması gerekir.",
+  "server.invite.emptyTitle": "İlk {word} gönderin.",
+  "server.invite.emptyWord": "daveti",
   "server.invite.revokeTitle": "Bu davet iptal edilsin mi?",
   "server.invite.revokeDescription": "Davet artık çalışmaz. Bu davetle katılanlar üye olarak kalır.",
   "server.settings.providersSwitchNote": "Yapay zeka sağlayıcılarını yönetmek için {name} sunucusuna geçin.",
