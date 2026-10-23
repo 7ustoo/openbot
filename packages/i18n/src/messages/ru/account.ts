@@ -7,6 +7,8 @@
   "account.usage.resetIn.hours": "{hours} ч {minutes} мин",
   "account.usage.resetIn.days": "{days} д {hours} ч",
   "account.usage.window.weekly": "Неделя",
+  "account.usage.window.cursorModels": "Модели Cursor",
+  "account.usage.window.otherModels": "Другие модели",
   "account.update.restartLabel": "Перезапустить и обновить. Обновление готово.",
   "account.login.signInDescription":
     "Войдите или создайте аккаунт по электронной почте. Мы отправим вам одноразовый код.",
