@@ -95,6 +95,8 @@
   "chat.usageLimit.send": "Отправить в {model}",
   "chat.usageLimit.failed": "Не удалось изменить модель. Повторите попытку.",
   "chat.marker.run.needsAttention": "Регулярная задача требует внимания",
+  "chat.visual.fullScreen": "Во весь экран",
+  "chat.visual.exitFullScreen": "Выйти из полноэкранного режима",
   "chat.reply.showOriginal": "Показать исходное сообщение",
   "chat.reply.originalUnavailable": "Исходное сообщение недоступно",
   "chat.reply.back": "Вернуться к ответу",

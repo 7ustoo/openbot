@@ -56,6 +56,8 @@
   "chat.usageLimit.wait": "Attendi il ripristino",
   "chat.usageLimit.send": "Invia a {model}",
   "chat.usageLimit.failed": "Non è stato possibile cambiare il modello. Riprova.",
+  "chat.visual.fullScreen": "Schermo intero",
+  "chat.visual.exitFullScreen": "Esci da schermo intero",
   "chat.reply.showOriginal": "Mostra il messaggio originale",
   "chat.reply.originalUnavailable": "Messaggio originale non disponibile",
   "chat.reply.back": "Torna alla risposta",

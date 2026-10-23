@@ -61,6 +61,8 @@
   "chat.marker.groupMessages": "Mensagens com agentes",
   "chat.marker.accessible.messageGroup": "{label} {agents}",
   "chat.visual.loadFailed": "Não é possível carregar {title}",
+  "chat.visual.fullScreen": "Tela cheia",
+  "chat.visual.exitFullScreen": "Sair da tela cheia",
   "chat.preview.switchLabel": "Prévia ou código",
   "chat.preview.code": "Código",
   "chat.preview.preview": "Prévia",
