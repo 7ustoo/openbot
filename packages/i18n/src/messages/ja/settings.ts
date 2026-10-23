@@ -34,6 +34,9 @@ export const messages = {
   "settings.externalLinks.defaultBrowser": "既定のブラウザー",
   "settings.externalLinks.openbot": "OpenBot",
   "settings.sendShortcut.description": "このデバイスとこのブラウザーでメッセージを送信するキーを選びます。",
+  "settings.showAgentSteps.title": "エージェントのステップを表示",
+  "settings.showAgentSteps.description":
+    "このデバイスとこのブラウザーで、各ターンの思考、ツールのステップ、メモリーの変更を既定で開きます。",
   "settings.busyMessage.title": "作業中のエージェントの方向を修正",
   "settings.busyMessage.description":
     "新しいメッセージはキューに入らず、エージェントの現在の作業に加わります。ChatGPT と Claude で使えます。",

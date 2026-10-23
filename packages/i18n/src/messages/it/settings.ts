@@ -1,5 +1,8 @@
   "settings.interfaceSize.title": "Dimensione dell'interfaccia",
   "settings.interfaceSize.description": "La dimensione di testo e controlli in OpenBot.",
+  "settings.showAgentSteps.title": "Mostra i passaggi dell'agente",
+  "settings.showAgentSteps.description":
+    "Apre per impostazione predefinita il ragionamento, i passaggi degli strumenti e le modifiche alle memorie di ogni turno su questo dispositivo e browser.",
   "settings.notificationPreview.title": "Mostra l'anteprima del messaggio",
   "settings.notificationPreview.description":
     "Mostra nelle notifiche l'inizio della risposta o della domanda dell'agente.",

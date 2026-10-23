@@ -37,6 +37,9 @@ export const messages = defineMessages("settings", {
   "settings.externalLinks.defaultBrowser": "Default browser",
   "settings.externalLinks.openbot": "OpenBot",
   "settings.sendShortcut.description": "Choose the keys that send a message on this device and browser.",
+  "settings.showAgentSteps.title": "Show agent steps",
+  "settings.showAgentSteps.description":
+    "Open the thinking, tool steps and memory changes of each turn by default on this device and browser.",
   "settings.busyMessage.title": "Steer agents while they work",
   "settings.busyMessage.description":
     "New messages join the agent’s current work, not the queue. Works with ChatGPT and Claude.",

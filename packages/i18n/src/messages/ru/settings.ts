@@ -3,6 +3,9 @@
   "settings.logoColor.description": "Отображается в Dock, на панели задач и в Dynamic Island.",
   "settings.conversations.title": "Диалоги",
   "settings.sendShortcut.description": "Выберите клавиши для отправки сообщения на этом устройстве и в этом браузере.",
+  "settings.showAgentSteps.title": "Показывать шаги агента",
+  "settings.showAgentSteps.description":
+    "По умолчанию раскрывать размышления, шаги инструментов и изменения памяти в каждом ходе на этом устройстве и в этом браузере.",
     "Новые сообщения присоединяются к текущей работе агента, а не встают в очередь. Работает с ChatGPT и Claude.",
   "settings.permissions.title": "Разрешения",
   "settings.alerts.title": "Оповещения",

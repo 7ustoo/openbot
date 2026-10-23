@@ -29,6 +29,8 @@ export interface GeneralSettingsValue {
   /** Whether the island shows a server with no choice of its own, such as a server added later. */
   macBookNotchNewServers: boolean;
   taskCompletionSound: boolean;
+  /** The steps of an agent's turn (thinking, progress, memory changes) are open at first. */
+  showAgentSteps: boolean;
   /** What a message sent to a busy agent does, unless the agent or the message sets its own. */
   busyMessageMode: BusyMessageMode;
   /** How many memories one agent on this computer can hold. Read only here: Server settings set it. */
@@ -60,6 +62,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettingsValue = {
   macBookNotchServers: {},
   macBookNotchNewServers: true,
   taskCompletionSound: true,
+  showAgentSteps: false,
   busyMessageMode: "queue",
   agentMemoryLimit: DEFAULT_AGENT_MEMORY_LIMIT,
   soundFeedback: false,

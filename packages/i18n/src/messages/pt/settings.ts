@@ -4,6 +4,9 @@
   "settings.logoColor.buildNote":
     "Esta compilação mantém sua própria cor de logotipo. A escolha vale para o app de produção.",
   "settings.conversations.title": "Conversas",
+  "settings.showAgentSteps.title": "Mostrar etapas do agente",
+  "settings.showAgentSteps.description":
+    "Abre por padrão o raciocínio, as etapas de ferramentas e as mudanças de memória de cada turno neste dispositivo e navegador.",
   "settings.busyMessage.title": "Orientar agentes enquanto trabalham",
   "settings.busyMessage.description":
     "Novas mensagens entram no trabalho atual do agente, não na fila. Funciona com ChatGPT e Claude.",

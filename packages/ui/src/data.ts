@@ -8,6 +8,7 @@ import type {
   AvatarHue,
   ChannelRoutingConversationEvent,
   ClientAgentSummary,
+  ConversationMemoryChange,
   ConversationMessageSender,
   ConversationPlan,
   ConversationQuestionPrompt,
@@ -37,6 +38,7 @@ export type MessageKind =
   | "action-marker"
   | "plan"
   | "subagents"
+  | "memory-changes"
   | "error";
 
 /** The plan of one turn. `stopped` is true when the turn was stopped or failed before it ended. */
@@ -188,9 +190,16 @@ export interface AgentMessage {
   actionMarker?: ChatActionMarkerModel | undefined;
   items?: string[];
   itemIds?: string[];
+  /** When the host wrote each of `items`, to place them between a turn's progress lines. */
+  itemCreatedAt?: string[];
   plan?: AgentMessagePlan | undefined;
   /** The subagents that the agent started in this turn, on a `subagents` message. */
   subagents?: ConversationSubagent[] | undefined;
+  /**
+   * The memory changes that the turn committed, on a `memory-changes` message. Absent from a host
+   * that sends only the text, such as a Team API host.
+   */
+  memoryChanges?: ConversationMemoryChange[] | undefined;
 }
 
 export interface AgentProfile {
