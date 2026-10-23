@@ -1,6 +1,7 @@
 // bun scripts/spreadsheet-preview-e2e.ts --phase=before|after --allow-mutations --instance=<id>
 // Reports and panel screenshots go to .openbot-build/spreadsheet-preview-e2e/<phase>.
 const OUT = resolve(ROOT, ".openbot-build/spreadsheet-preview-e2e");
+const SOURCE = resolve(ROOT, "packages/contracts/src/spreadsheet-workbook.ts");
 interface PreviewCase {
   filename: string;
   sheet: string;
@@ -26,6 +27,7 @@ interface PreviewCase {
   },
 interface CaseResult extends PreviewCase {
   filename: string;
+  source: "packages/contracts/src/spreadsheet-workbook.ts",
       filename: workbook.filename,
     command: "spreadsheet-preview-e2e",
   session = await connectToDevApp(instance.remoteDebuggingPort, createOpenBotLogger("spreadsheet-preview-e2e"), {

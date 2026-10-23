@@ -15,6 +15,7 @@
   "mobile.chat.preview.wrapLines": "Satırları kaydır",
   "mobile.chat.preview.selectHint": "Kodun bir bölümünü seçmek için basılı tutun.",
   "mobile.chat.preview.share": "Paylaş",
+  "mobile.chat.preview.pdfFailed": "Bu PDF gösterilemedi.",
   "mobile.chat.question.privateAnswer": "Gizli yanıt",
   "mobile.chat.question.privatePlaceholder": "Gizli bir yanıt girin",
   "mobile.chat.attachment.uploadingPercent": "Yükleniyor · {percent}",
