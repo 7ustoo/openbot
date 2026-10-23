@@ -12,6 +12,7 @@
   "app.errorStatus.acknowledge": "Não foi possível dispensar o aviso de falha",
   "app.provider.signedInElsewhere": "O login foi concluído no outro dispositivo.",
   "app.rail.label": "Páginas",
+  "app.rail.website": "Site do OpenBot",
   "app.rail.agents": "Agentes",
   "app.rail.schedule": "Agenda",
   "app.rail.tasks": "Tarefas",

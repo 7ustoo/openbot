@@ -12,6 +12,7 @@
   "app.errorStatus.acknowledge": "Hata bildirimi kapatılamadı",
   "app.provider.signedInAs": "{account} olarak oturum açıldı.",
   "app.rail.label": "Sayfalar",
+  "app.rail.website": "OpenBot web sitesi",
   "app.rail.agents": "Ajanlar",
   "app.rail.schedule": "Zamanlama",
   "app.rail.tasks": "Görevler",

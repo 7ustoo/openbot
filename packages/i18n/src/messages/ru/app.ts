@@ -10,6 +10,7 @@
   "app.errorStatus.acknowledge": "Не удалось закрыть уведомление об ошибке",
   "app.avatar.tooLarge": "OpenBot не смог достаточно уменьшить это изображение. Выберите более простое изображение.",
   "app.rail.label": "Страницы",
+  "app.rail.website": "Сайт OpenBot",
   "app.rail.agents": "Агенты",
   "app.rail.schedule": "Расписание",
   "app.rail.tasks": "Задачи",

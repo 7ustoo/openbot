@@ -12,6 +12,7 @@
   "app.errorStatus.acknowledge": "Impossibile chiudere l'avviso di errore",
   "app.provider.newCode": "Nuovo codice",
   "app.rail.label": "Pagine",
+  "app.rail.website": "Sito web di OpenBot",
   "app.rail.agents": "Agenti",
   "app.rail.tasks": "Attività",
   "app.rail.usage": "Utilizzo",
