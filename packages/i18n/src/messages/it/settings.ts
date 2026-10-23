@@ -1,3 +1,8 @@
+  "settings.appearance.theme.title": "Tema",
+  "settings.appearance.theme.description": "Colori chiari o scuri. «Sistema» segue l'impostazione del dispositivo.",
+  "settings.appearance.theme.system": "Sistema",
+  "settings.appearance.theme.light": "Chiaro",
+  "settings.appearance.theme.dark": "Scuro",
   "settings.interfaceSize.title": "Dimensione dell'interfaccia",
   "settings.interfaceSize.description": "La dimensione di testo e controlli in OpenBot.",
   "settings.showAgentSteps.title": "Mostra i passaggi dell'agente",

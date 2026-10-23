@@ -1,3 +1,8 @@
+  "settings.appearance.theme.title": "Тема",
+  "settings.appearance.theme.description": "Светлые или тёмные цвета. «Системная» следует настройке устройства.",
+  "settings.appearance.theme.system": "Системная",
+  "settings.appearance.theme.light": "Светлая",
+  "settings.appearance.theme.dark": "Тёмная",
   "settings.interfaceSize.title": "Размер интерфейса",
   "settings.interfaceSize.description": "Размер текста и элементов управления в OpenBot.",
   "settings.logoColor.description": "Отображается в Dock, на панели задач и в Dynamic Island.",

@@ -1,3 +1,8 @@
+  "settings.appearance.theme.title": "Tema",
+  "settings.appearance.theme.description": "Cores claras ou escuras. “Sistema” segue o ajuste do seu dispositivo.",
+  "settings.appearance.theme.system": "Sistema",
+  "settings.appearance.theme.light": "Claro",
+  "settings.appearance.theme.dark": "Escuro",
   "settings.interfaceSize.title": "Tamanho da interface",
   "settings.interfaceSize.description": "O tamanho do texto e dos controles no OpenBot.",
   "settings.logoColor.description": "Aparece no Dock, na barra de tarefas e na Dynamic Island.",
