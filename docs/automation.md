@@ -13,6 +13,8 @@ long-job; curl -sS -X POST "$(cat "$OPENBOT_AUTOMATION/url")/v1/agents/<agentId>
 
 `$OPENBOT_AUTOMATION` is not set by OpenBot. It stands for the folder below.
 
+- Windows: `resources\cli\openbot-cli.mjs` in the install folder. The default folder is
+  `%LOCALAPPDATA%\Programs\OpenBot`.
 | 1 | The turn failed, was stopped or was cancelled, OpenBot refused the request, or the delivery is unknown. |
 | 3 | The agent waits for a person: a question, an approval or a browser takeover, also of an earlier turn that this task waits behind. Answer it in OpenBot or through the routes below, then use `status`. |
 The command reads the files below each time and sends the token only in a request header. When
