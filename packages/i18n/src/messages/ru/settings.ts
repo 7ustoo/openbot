@@ -125,6 +125,7 @@
   "settings.hostedServers.state.planEnded": "Тариф истёк",
   "settings.hostedServers.errorDescription": "Не удалось запустить сервер. Запустите его, чтобы повторить попытку.",
   "settings.hostedServers.plan.recommended": "Самый выгодный",
+  "settings.hostedServers.plan.soldOut": "Распродано",
   "settings.hostedServers.plan.speed.faster": "{factor}× быстрее",
   // The Voice tab: dictation models and the dictation language.
   "settings.voice.models.title": "Модель диктовки",

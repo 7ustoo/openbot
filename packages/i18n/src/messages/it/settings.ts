@@ -98,6 +98,7 @@
   "settings.updates.managed.title": "Gestito da Host Manager",
   "settings.updates.host.failed": "L'aggiornamento gestito non è riuscito. Contatta l'amministratore di questo Mac.",
   "settings.hostedServers.plan.recommended": "Più conveniente",
+  "settings.hostedServers.plan.soldOut": "Esaurito",
   "settings.voice.models.title": "Modello di dettatura",
   "settings.voice.model.parakeet.description": "Veloce. Riconosce da solo la lingua parlata, in 25 lingue europee.",
   "settings.voice.model.bark.description":

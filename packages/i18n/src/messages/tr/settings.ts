@@ -173,6 +173,7 @@
   "settings.hostedServers.wakeLabel": "Başlat: {name}",
   "settings.hostedServers.deleteLabel": "Sil: {name}",
   "settings.hostedServers.plan.recommended": "En avantajlı",
+  "settings.hostedServers.plan.soldOut": "Tükendi",
   // The Voice tab: dictation models and the dictation language.
   "settings.voice.models.title": "Dikte modeli",
   "settings.voice.model.parakeet.description": "Hızlı. Konuşulan dili 25 Avrupa dili arasında kendisi bulur.",

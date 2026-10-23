@@ -40,6 +40,7 @@
   "mobile.server.hosted.yourServers": "Sunucularınız",
   "mobile.server.hosted.plans": "Planlar",
   "mobile.server.hosted.currentPlan": "Planınız",
+  "mobile.server.hosted.soldOut": "Tükendi",
   "mobile.server.hosted.serverPlan": "{plan} · {interval}",
   "mobile.server.hosted.state.setup": "Kuruluyor",
   "mobile.server.hosted.state.starting": "Başlatılıyor",
