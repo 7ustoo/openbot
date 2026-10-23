@@ -112,8 +112,6 @@
   "chat.scrollRail.earlierSince": "Anteriores, desde {date}",
   "chat.errorStatus.readState": "Não foi possível marcar a conversa como lida",
   "chat.errorStatus.send": "Não foi possível enviar a mensagem",
-  "chat.send.sending": "Enviando…",
-  "chat.send.waiting": "Aguardando envio",
   "chat.send.failed": "Não enviada",
   "chat.send.unconfirmed": "Não confirmada. Verifique o chat antes de enviar de novo.",
   "chat.send.edit": "Editar",

@@ -129,8 +129,6 @@
   "chat.scrollRail.earlier": "Daha eski mesajlar",
   "chat.scrollRail.earlierSince": "Daha eski, {date} tarihinden itibaren",
   "chat.errorStatus.readState": "Konuşma okundu olarak işaretlenemedi",
-  "chat.send.sending": "Gönderiliyor…",
-  "chat.send.waiting": "Gönderilmeyi bekliyor",
   "chat.send.failed": "Gönderilmedi",
   "chat.send.unconfirmed": "Onaylanmadı. Yeniden göndermeden önce sohbeti kontrol edin.",
   "chat.send.edit": "Düzenle",
