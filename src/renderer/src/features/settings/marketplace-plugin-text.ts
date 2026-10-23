@@ -1,8 +1,8 @@
+import type { McpConnectFlow } from "@openbot/contracts/mcp-connect-flows";
 import type {
   MarketplacePluginDetail,
   MarketplacePluginServer,
 } from "@openbot/ui/features/settings/marketplace-plugins";
-import type { McpConnectFlow } from "@openbot/ui/features/settings/mcp-connect-auth";
   cobrain: {
     tagline: "marketplace.plugin.cobrain.tagline",
     description: "marketplace.plugin.cobrain.description",

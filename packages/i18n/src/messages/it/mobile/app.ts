@@ -1,5 +1,6 @@
   "mobile.app.route.share": "Condividi",
   "mobile.app.route.tasks": "Attività",
   "mobile.app.route.task": "Attività",
+  "mobile.app.route.marketplace": "Marketplace",
   "mobile.app.quickAction.routines": "Routine",
   "mobile.app.quickAction.search": "Cerca",
