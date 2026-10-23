@@ -1,5 +1,7 @@
   "status.agent.modelSwitchedForLimit": "Лимит использования исчерпан. Переключено на {model}.",
   "status.agent.modelReturnedAfterLimit": "Лимит использования обновился. Снова используется {model}.",
+  "status.agent.modelSwitchedForError": "Ошибка провайдера. Переключено на {model}.",
+  "status.agent.modelReturnedAfterError": "После ошибки провайдера снова используется {model}.",
   "status.agent.screenCaptureScreen": "Сделать снимок главного экрана и отправить изображение модели агента.",
   "status.agent.screenCaptureChannel":
     "Изображение появится в канале {channel}, и его увидит каждый участник этого сервера, который читает канал.",
