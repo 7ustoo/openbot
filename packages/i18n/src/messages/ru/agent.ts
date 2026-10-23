@@ -35,3 +35,4 @@
   "agent.error.restoreFailed": "Не удалось восстановить агента",
   "agent.error.hiddenFailed": "Изменение не сохранено. Повторите попытку.",
   "agent.error.continueFailed": "Агент не смог продолжить. Повторите попытку.",
+  "agent.error.run": "{provider} · {model}",
