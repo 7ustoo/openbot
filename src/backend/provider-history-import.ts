@@ -271,13 +271,19 @@ function importCompletedTurn(
  * one bounded page at a time, so it needs no stored state.
 type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
     let noUpdateCalled = false;
+    let failureReported = false;
     let imageGenerated = false;
         // Every delivery of the turn must be a scheduled run, as at the turn completion: a message
         // steered into the turn waits for the answer.
-          routine =
-            input.quietRoutineDelivery(item.clientId);
+        if (routine !== false && item.type === "userMessage" && typeof item.clientId === "string") {
+          const delivery = input.findDelivery(item.clientId)?.delivery;
+          routine = delivery?.sender.kind === "routine" && input.quietRoutineDelivery(item.clientId);
+          // A completed delivery with an error is a run whose agent reported a failure: never quiet.
+          if (delivery?.status === "completed" && delivery.error !== null) failureReported = true;
+        }
         if (isImageGenerationItem(item)) imageGenerated = true;
         if (isNoUpdateToolCall(item)) noUpdateCalled = true;
+    if (failureReported) return "answered";
     if (noUpdateCalled) return imageGenerated ? "image" : "quiet";
     return markers > 0 && !reported && !imageGenerated ? "quiet" : "answered";
   return (message: ConversationMessage): ConversationMessage[] => {
