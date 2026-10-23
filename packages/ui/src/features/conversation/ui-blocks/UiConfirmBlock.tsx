@@ -25,5 +25,6 @@ import { createEffect, createSignal, createUniqueId, For, flush, Match, Show, Sw
       : state().outcome;
       outcome={outcome()}
       onSkip={props.disabled || autoAnswer() ? undefined : props.onSkip}
+          <section class="ui-block-preview" aria-label={t("uiBlock.confirm.previewLabel")} tabindex="0">
         <div class={cx("ui-block-actions", autoAnswer() && "ui-block-actions-auto")}>
                     {actionLabel(action)}

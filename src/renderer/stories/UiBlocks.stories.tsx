@@ -13,6 +13,19 @@ const planSpec: UiConfirmSpec = {
   ],
 };
 
+/** A draft taller than the preview box scrolls inside it. */
+export const ConfirmLongPreview: Story = {
+  render: (args) => (
+    <LiveConfirm
+      spec={{
+        ...confirmSpec,
+        preview: Array.from({ length: 6 }, () => confirmSpec.preview).join("\n\n"),
+      }}
+      onRespond={args.onRespond}
+    />
+  ),
+};
+
 /** Start counts down to the time the host answers. Cancel sits at the far end, and there is no Skip. */
 export const PlanCountdown: Story = {
   render: (args) => (

@@ -3,3 +3,6 @@
   margin-inline-start: auto;
 }
 
+/* A long draft scrolls, so the user can read all of it before an answer. */
+  max-height: 16em;
+  overflow-y: auto;
