@@ -15,6 +15,8 @@
   "sidebar.agentMenu.hide": "Скрыть агента",
   "sidebar.agentMenu.restore": "Восстановить",
   "sidebar.agentMenu.restoreTo": "Восстановить в «{section}»",
+  "sidebar.agentMenu.openWindow": "Открыть в новом окне",
+  "sidebar.agentMenu.inWindow": "Открыт в отдельном окне",
   "sidebar.channelMenu.restore": "Восстановить канал",
   "sidebar.hidden.title": "Скрытые",
   "sidebar.hidden.count": { one: "({count})", few: "({count})", many: "({count})", other: "({count})" },

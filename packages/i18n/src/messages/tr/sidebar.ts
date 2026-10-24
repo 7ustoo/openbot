@@ -19,6 +19,8 @@
   "sidebar.agentMenu.hide": "Ajanı gizle",
   "sidebar.agentMenu.restore": "Geri yükle",
   "sidebar.agentMenu.restoreTo": "{section} bölümüne geri yükle",
+  "sidebar.agentMenu.openWindow": "Yeni pencerede aç",
+  "sidebar.agentMenu.inWindow": "Kendi penceresinde açık",
   "sidebar.channelMenu.restore": "Kanalı geri yükle",
   "sidebar.people.offline": "Çevrim dışı",
   "sidebar.hidden.title": "Gizli",

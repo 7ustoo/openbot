@@ -14,6 +14,8 @@
   "sidebar.agentMenu.hide": "Ocultar agente",
   "sidebar.agentMenu.restore": "Restaurar",
   "sidebar.agentMenu.restoreTo": "Restaurar em {section}",
+  "sidebar.agentMenu.openWindow": "Abrir em nova janela",
+  "sidebar.agentMenu.inWindow": "Aberto em uma janela própria",
   "sidebar.channelMenu.restore": "Restaurar canal",
   "sidebar.waiting.action.takeover": "Assumir",
   "sidebar.hidden.title": "Ocultos",
