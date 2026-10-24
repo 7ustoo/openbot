@@ -17,10 +17,14 @@
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.detected.hide": "{name} sağlayıcısını gizle",
+  "customProvider.acp.usagePrompt": "Kullanım komutu",
+  "customProvider.acp.usagePromptHint":
+    "OpenBot bunu en fazla 5 dakikada bir gönderir ve son yanıtı gösterir. Ajanın kendisinin yanıtladığı bir komut kullanın, örneğin /usage.",
   "customProvider.acp.checkModels": {
     one: "{count} model: {models}",
     other: "{count} model: {models}",
   },
+  "customProvider.acp.error.usagePromptInvalid": "En fazla {max} karakterlik tek bir satır kullanın.",
   "customProvider.agents.editLabel": "{name} ajanını düzenle",
   "customProvider.agents.deleteLabel": "{name} ajanını sil",
   "customProvider.list.editLabel": "{name} sağlayıcısını düzenle",

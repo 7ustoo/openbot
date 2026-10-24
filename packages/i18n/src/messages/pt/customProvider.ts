@@ -9,9 +9,13 @@
   "customProvider.registry.cancelFailed": "Não foi possível cancelar a instalação. Tente novamente.",
   "customProvider.form.editTitle": "Editar um provedor personalizado",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
+  "customProvider.acp.usagePrompt": "Comando de uso",
+  "customProvider.acp.usagePromptHint":
+    "O OpenBot o envia no máximo a cada 5 minutos e mostra a última resposta. Use um comando que o agente responda sozinho, como /usage.",
   "customProvider.acp.checkModels": {
     one: "{count} modelo: {models}",
     other: "{count} modelos: {models}",
   },
+  "customProvider.acp.error.usagePromptInvalid": "Use uma única linha com no máximo {max} caracteres.",
   "customProvider.agents.cancelRestart": "Não reiniciar",
   "customProvider.list.editLabel": "Editar {name}",

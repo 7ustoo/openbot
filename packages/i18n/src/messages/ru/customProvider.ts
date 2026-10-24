@@ -14,10 +14,14 @@
   "customProvider.registry.removeFailed": "Не удалось удалить среду выполнения. Повторите попытку.",
   "customProvider.registry.cancelFailed": "Не удалось отменить установку. Повторите попытку.",
   "customProvider.form.editTitle": "Изменить своего провайдера",
+  "customProvider.acp.usagePrompt": "Команда использования",
+  "customProvider.acp.usagePromptHint":
+    "OpenBot отправляет её не чаще чем раз в 5 минут и показывает последний ответ. Используйте команду, на которую агент отвечает сам, например /usage.",
   "customProvider.acp.checkModels": {
     one: "{count} модель: {models}",
     few: "{count} модели: {models}",
     many: "{count} моделей: {models}",
     other: "{count} модели: {models}",
   },
+  "customProvider.acp.error.usagePromptInvalid": "Используйте одну строку не длиннее {max} символов.",
   "customProvider.list.editLabel": "Изменить: {name}",

@@ -6,8 +6,12 @@
   "customProvider.registry.removeFailed": "Impossibile rimuovere il runtime. Riprova.",
   "customProvider.registry.cancelFailed": "Impossibile annullare l'installazione. Riprova.",
   "customProvider.form.editTitle": "Modifica un provider personalizzato",
+  "customProvider.acp.usagePrompt": "Comando di utilizzo",
+  "customProvider.acp.usagePromptHint":
+    "OpenBot lo invia al massimo ogni 5 minuti e mostra l'ultima risposta. Usa un comando a cui l'agente risponde da solo, come /usage.",
   "customProvider.acp.checkModels": {
     one: "{count} modello: {models}",
     other: "{count} modelli: {models}",
   },
+  "customProvider.acp.error.usagePromptInvalid": "Usa una sola riga di massimo {max} caratteri.",
   "customProvider.list.editLabel": "Modifica {name}",
