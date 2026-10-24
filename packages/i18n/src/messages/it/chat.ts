@@ -49,6 +49,10 @@
   "chat.waits.cancel": "Annulla l'attesa",
   "chat.marker.hideRunMessages": "Nascondi i messaggi di {name}",
   "chat.marker.showRunMessages": "Mostra i messaggi di {name}",
+  "chat.marker.hideMessageTo": "Nascondi il messaggio a {name}",
+  "chat.marker.showMessageTo": "Mostra il messaggio a {name}",
+  "chat.marker.hideMessageFrom": "Nascondi il messaggio di {name}",
+  "chat.marker.showMessageFrom": "Mostra il messaggio di {name}",
   "chat.usageLimit.title": "Limite di utilizzo di {provider} raggiunto",
   "chat.usageLimit.onHold": "Messaggio in attesa",
   "chat.usageLimit.bodyReset":

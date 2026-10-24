@@ -43,6 +43,10 @@
   "chat.waits.cancel": "Beklemeyi iptal et",
   "chat.marker.hideRunMessages": "{name} mesajlarını gizle",
   "chat.marker.showRunMessages": "{name} mesajlarını göster",
+  "chat.marker.hideMessageTo": "{name} için mesajı gizle",
+  "chat.marker.showMessageTo": "{name} için mesajı göster",
+  "chat.marker.hideMessageFrom": "{name} mesajını gizle",
+  "chat.marker.showMessageFrom": "{name} mesajını göster",
   "chat.usageLimit.onHold": "Mesaj beklemede",
   "chat.usageLimit.bodyReset":
     "Mesajınız başlamadı. Şimdi başka bir modele gönderin veya {reset} zamanına kadar bekleyin.",

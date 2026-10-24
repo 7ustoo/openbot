@@ -23,6 +23,7 @@ import { Dynamic } from "@solidjs/web";
 import { createSignal, createUniqueId, For, Show, untrack } from "solid-js";
 import { avatarHeadColor } from "../../bloub-avatar";
 import type {
+  AgentMessageMarkerModel,
   AgentProfile,
   ChatActionMarkerModel,
   ChatActionMarkerStatus,
@@ -44,7 +45,14 @@ interface ChatActionMarkerProps {
   onOpenHostedSite?: ((url: string) => void) | undefined;
   /** Opens or closes the messages of a run, or the runs of a group, whose marker sets `expanded`. */
   onToggleRoutineRun?: ((marker: RoutineRunToggleMarkerModel) => void) | undefined;
+  /** Opens or closes the text of an agent message whose marker sets `expanded`, by its `messageId`. */
+  onToggleAgentMessage?: ((messageId: string) => void) | undefined;
+  /** Draws the text of an open agent message under its marker, by its `messageId`. */
+  agentMessageText?: ((messageId: string) => JSX.Element) | undefined;
 }
+
+/** The parts of a marker that open the text of an agent message, for the markers in a group. */
+type AgentMessageTextProps = Pick<ChatActionMarkerProps, "onToggleAgentMessage" | "agentMessageText">;
 
 const STATUS_LABELS = {
   queued: "chat.marker.status.queued",
@@ -88,6 +96,8 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
             <SingleChatActionMarker
               marker={marker()}
                   onToggleRoutineRun={props.onToggleRoutineRun}
+                  onToggleAgentMessage={props.onToggleAgentMessage}
+                  agentMessageText={props.agentMessageText}
               agents={props.agents}
               announce={props.announce}
               onOpenSkill={props.onOpenSkill}
@@ -107,6 +117,8 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
           agents={props.agents}
           drawnMessageCount={drawnMessageCount}
           onSelectAgent={props.onSelectAgent}
+          onToggleAgentMessage={props.onToggleAgentMessage}
+          agentMessageText={props.agentMessageText}
         />
       )}
     </Show>
@@ -121,14 +133,17 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
  * it, and the live text that announces an entry that joins the group. With `onToggle`, the host owns
  * the open state and draws the entries as rows under the group, so the group draws no list.
  */
-function AgentMessageGroupMarker(props: {
-  group: AgentMessageGroupMarkerModel;
-  agents: AgentProfile[];
-  drawnMessageCount: number;
-  onSelectAgent: (agentId: string) => void;
-  expanded?: boolean | undefined;
-  onToggle?: (() => void) | undefined;
-}) {
+function MarkerGroup(
+  props: AgentMessageTextProps & {
+    agents: AgentProfile[];
+    routineAvailable?: boolean | undefined;
+    onSelectAgent: (agentId: string) => void;
+    onOpenRoutine?: ((routine: { routineId: string; name: string }) => void) | undefined;
+    expanded?: boolean | undefined;
+    onToggle?: (() => void) | undefined;
+    summary: (control: MarkerGroupToggle) => JSX.Element;
+  },
+) {
   const { t, sourceText } = useText();
   const [listExpanded, setListExpanded] = createSignal(false);
   const expanded = () => (props.onToggle ? props.expanded === true : listExpanded());
@@ -155,7 +170,17 @@ function AgentMessageGroupMarker(props: {
           })}
         </MarkerContent>
               <ol id={createdListId} class="chat-action-history chat-action-group-list" aria-label={props.listLabel}>
+                        onToggleAgentMessage={props.onToggleAgentMessage}
+                        agentMessageText={props.agentMessageText}
           {(entry) => <span>{markerAccessibleLabel(entry().marker, props.agents, t, sourceText)}</span>}
+function AgentMessageGroupMarker(
+  props: AgentMessageTextProps & {
+    group: AgentMessageGroupMarkerModel;
+    agents: AgentProfile[];
+    drawnMessageCount: number;
+    onSelectAgent: (agentId: string) => void;
+  },
+) {
   const agentIds = () => [
     ...new Set(
       props.group.messages.flatMap(({ marker }) =>
@@ -184,6 +209,8 @@ function AgentMessageGroupMarker(props: {
     >
       <div class="chat-action-marker-summary">
         <MarkerContent class="chat-action-marker-content">
+      onToggleAgentMessage={props.onToggleAgentMessage}
+      agentMessageText={props.agentMessageText}
           <span class="chat-action-marker-label">{label()}</span>
           <Button
             variant="ghost"
@@ -280,6 +307,18 @@ function SingleChatActionMarker(
     const run = messagesRun();
     return (run ? run.expanded === true : historyMounted()) && (routineHistory()?.length ?? 0) > 0;
   };
+  // An agent message whose text the chat has opens it under the marker with its toggle.
+  const textMessage = () =>
+    props.marker.kind === "agent-message" &&
+    props.marker.expanded !== undefined &&
+    props.onToggleAgentMessage &&
+    props.agentMessageText
+      ? props.marker
+      : undefined;
+  const openTextMessage = () => {
+    const marker = textMessage();
+    return marker?.expanded === true ? marker : undefined;
+  };
   return (
     <Marker
       class={`chat-action-marker chat-action-marker-${props.marker.kind}`}
@@ -359,6 +398,15 @@ function SingleChatActionMarker(
               </Button>
             )}
           </Show>
+          <Show when={textMessage()}>
+            {(marker) => (
+              <AgentMessageTextToggle
+                marker={marker()}
+                agents={props.agents}
+                onToggle={() => props.onToggleAgentMessage?.(marker().messageId)}
+              />
+            )}
+          </Show>
           <Show when={!messagesRun() && (routineHistory()?.length ?? 0) > 0}>
             <Button
               variant="ghost"
@@ -394,9 +442,58 @@ function SingleChatActionMarker(
             />
           )}
         </Show>
+        {/* Keyed on the id: each timeline update makes a new marker, which would build the text again. */}
+        <Show when={openTextMessage()?.messageId}>
+          {(messageId) => <div class="chat-action-message-text">{props.agentMessageText?.(messageId())}</div>}
+        </Show>
       </div>
     </Marker>
   );
+}
+
+/** The chevron that opens the text of an agent message under its marker. */
+function AgentMessageTextToggle(props: {
+  marker: AgentMessageMarkerModel;
+  agents: AgentProfile[];
+  onToggle: () => void;
+}) {
+  const { t } = useText();
+  const expanded = () => props.marker.expanded === true;
+  const name = () => counterpartName(props.marker, props.agents, t);
+  const label = () => {
+    if (props.marker.direction === "incoming") {
+      return t(expanded() ? "chat.marker.hideMessageFrom" : "chat.marker.showMessageFrom", { name: name() });
+    }
+    return t(expanded() ? "chat.marker.hideMessageTo" : "chat.marker.showMessageTo", { name: name() });
+  };
+  const expandedState = () => (expanded() ? "true" : "false");
+  const tap = () => (expanded() ? "close" : "open");
+  return (
+    <Button
+      variant="ghost"
+      size="icon-xs"
+      class="chat-action-history-toggle"
+      type="button"
+      aria-expanded={expandedState()}
+      aria-label={label()}
+      data-cuelume-tap={tap()}
+      onClick={() => props.onToggle()}
+    >
+      <ChevronDown aria-hidden="true" />
+    </Button>
+  );
+}
+
+function agentName(agents: AgentProfile[], agentId: string | undefined, t: AppTranslate): string {
+  return agents.find((agent) => agent.id === agentId)?.name ?? t("chat.marker.unavailableAgent");
+}
+
+/** The agent on the other end: the sender of a message that arrived, or the recipients of one sent. */
+function counterpartName(marker: AgentMessageMarkerModel, agents: AgentProfile[], t: AppTranslate): string {
+  if (marker.direction === "incoming") return agentName(agents, marker.sourceAgentId, t);
+  const recipients = marker.targetDeliveries;
+  if (recipients.length !== 1) return t("chat.marker.agentCount", { count: recipients.length });
+  return agentName(agents, recipients[0]?.agentId, t);
 }
 
 function RoutineRunHistory(props: {
@@ -755,12 +852,7 @@ function markerAccessibleLabel(
   if (marker.kind === "skill-lifecycle") return t("chat.marker.accessible.named", { label, name: marker.skillName });
   const unavailable = t("chat.marker.unavailableAgent");
   if (marker.kind === "agent-message") {
-    const agent =
-      marker.direction === "incoming"
-        ? (agents.find((candidate) => candidate.id === marker.sourceAgentId)?.name ?? unavailable)
-        : marker.targetDeliveries.length === 1
-          ? (agents.find((candidate) => candidate.id === marker.targetDeliveries[0]?.agentId)?.name ?? unavailable)
-          : t("chat.marker.agentCount", { count: marker.targetDeliveries.length });
+    const agent = counterpartName(marker, agents, t);
     return t("chat.marker.accessible.message", { label, agent, status: t(STATUS_LABELS[marker.status]) });
   }
   if (marker.kind === "channel-routing") {

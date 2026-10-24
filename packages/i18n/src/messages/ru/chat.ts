@@ -87,6 +87,10 @@
   "chat.waits.cancel": "Отменить ожидание",
   "chat.marker.hideRunMessages": "Скрыть сообщения: {name}",
   "chat.marker.showRunMessages": "Показать сообщения: {name}",
+  "chat.marker.hideMessageTo": "Скрыть сообщение для: {name}",
+  "chat.marker.showMessageTo": "Показать сообщение для: {name}",
+  "chat.marker.hideMessageFrom": "Скрыть сообщение от: {name}",
+  "chat.marker.showMessageFrom": "Показать сообщение от: {name}",
   "chat.usageLimit.onHold": "Сообщение отложено",
   "chat.usageLimit.bodyReset":
     "Ваше сообщение ещё не запущено. Отправьте его другой модели сейчас или подождите до {reset}.",
