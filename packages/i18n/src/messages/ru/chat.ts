@@ -1,3 +1,5 @@
+  "chat.activity.waitingFor": "Ожидание {provider}…",
+  "chat.activity.waitingStatus": "{name} ожидает {provider}",
   "chat.steps.show": "Показать шаги",
   "chat.steps.hide": "Скрыть шаги",
   "chat.steps.list": "Шаги агента",

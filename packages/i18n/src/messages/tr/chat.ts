@@ -1,3 +1,5 @@
+  "chat.activity.waitingFor": "{provider} bekleniyor…",
+  "chat.activity.waitingStatus": "{name}, {provider} için bekliyor",
   "chat.steps.show": "Adımları göster",
   "chat.steps.hide": "Adımları gizle",
   "chat.steps.list": "Ajan adımları",

@@ -1,3 +1,6 @@
+  "composer.providerWait.offlineTitle": "Nessuna connessione a Internet",
+  "composer.providerWait.offline": "{provider} non può rispondere finché questo computer non torna online.",
+  "composer.providerWait.silent": "{provider} non invia nulla da {duration}.",
   "composer.signIn.pending": "Accesso…",
   "composer.updateKey.action": "Cambia chiave",
   "composer.picker.badge.workspace": "Workspace",

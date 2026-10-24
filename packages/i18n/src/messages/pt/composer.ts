@@ -1,5 +1,8 @@
   "composer.queueEdit.body":
     "Você está editando uma mensagem na fila. Salve ou cancele a edição para permitir a execução.",
+  "composer.providerWait.offlineTitle": "Sem conexão com a internet",
+  "composer.providerWait.offline": "{provider} não pode responder até que este computador volte a ficar online.",
+  "composer.providerWait.silent": "{provider} não envia nada há {duration}.",
   "composer.updateKey.action": "Trocar chave",
   "composer.update.body": "Atualize {provider} para continuar.",
   "composer.update.manual": "Atualize {provider} no computador em que ele é executado para continuar.",
