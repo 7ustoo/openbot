@@ -10,6 +10,12 @@
   "settings.interfaceSize.description": "Размер текста и элементов управления в OpenBot.",
   "settings.logoColor.description": "Отображается в Dock, на панели задач и в Dynamic Island.",
   "settings.conversations.title": "Диалоги",
+  "settings.keepAwake.title": "Не переводить компьютер в сон",
+  "settings.keepAwake.description":
+    "Регулярные задачи запускаются вовремя, пока компьютер подключён к сети. Экран всё равно может выключаться.",
+  "settings.keepAwakeOnBattery.title": "И от батареи",
+  "settings.keepAwakeOnBattery.description":
+    "Не давать компьютеру засыпать и при работе от батареи. Батарея разряжается быстрее.",
   "settings.sendShortcut.description": "Выберите клавиши для отправки сообщения на этом устройстве и в этом браузере.",
   "settings.showAgentSteps.title": "Показывать шаги агента",
   "settings.showAgentSteps.description":

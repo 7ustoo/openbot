@@ -122,6 +122,8 @@ const Settings = createSimpleContext({
     let agentMemoryLimitChanged = false;
     let launchAtLoginChanged = false;
     let keepRunningInBackgroundChanged = false;
+    let keepAwakeChanged = false;
+    let keepAwakeOnBatteryChanged = false;
 
     createEffect(
       () => ({
@@ -268,6 +270,22 @@ const Settings = createSimpleContext({
           "keepRunningInBackground",
           settingsPort().setAppBehaviorPreference({ keepRunningInBackground: value.keepRunningInBackground }),
           (preference) => preference.keepRunningInBackground,
+        );
+      }
+      if (value.keepAwake !== null && previous.keepAwake !== value.keepAwake) {
+        keepAwakeChanged = true;
+        persistField(
+          "keepAwake",
+          settingsPort().setAppBehaviorPreference({ keepAwake: value.keepAwake }),
+          (preference) => preference.keepAwake,
+        );
+      }
+      if (value.keepAwakeOnBattery !== null && previous.keepAwakeOnBattery !== value.keepAwakeOnBattery) {
+        keepAwakeOnBatteryChanged = true;
+        persistField(
+          "keepAwakeOnBattery",
+          settingsPort().setAppBehaviorPreference({ keepAwakeOnBattery: value.keepAwakeOnBattery }),
+          (preference) => preference.keepAwakeOnBattery,
         );
       }
       if (
@@ -441,6 +459,10 @@ const Settings = createSimpleContext({
               keepRunningInBackground: keepRunningInBackgroundChanged
                 ? current.keepRunningInBackground
                 : preference.keepRunningInBackground,
+              keepAwake: keepAwakeChanged ? current.keepAwake : preference.keepAwake,
+              keepAwakeOnBattery: keepAwakeOnBatteryChanged
+                ? current.keepAwakeOnBattery
+                : preference.keepAwakeOnBattery,
             }));
           }),
         settingsPort()

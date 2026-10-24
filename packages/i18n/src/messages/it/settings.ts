@@ -8,6 +8,12 @@
     "Mostra la scrivania sfocata dietro la finestra. Siti e menu usano allora il tema dell’app.",
   "settings.interfaceSize.title": "Dimensione dell'interfaccia",
   "settings.interfaceSize.description": "La dimensione di testo e controlli in OpenBot.",
+  "settings.keepAwake.title": "Mantieni attivo il computer",
+  "settings.keepAwake.description":
+    "Le routine partono in orario finché il computer è collegato alla corrente. Lo schermo può comunque spegnersi.",
+  "settings.keepAwakeOnBattery.title": "Anche a batteria",
+  "settings.keepAwakeOnBattery.description":
+    "Mantieni il computer attivo anche a batteria. La batteria si scarica più in fretta.",
   "settings.showAgentSteps.title": "Mostra i passaggi dell'agente",
   "settings.showAgentSteps.description":
     "Apre per impostazione predefinita il ragionamento, i passaggi degli strumenti e le modifiche alle memorie di ogni turno su questo dispositivo e browser.",

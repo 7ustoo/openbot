@@ -24,6 +24,11 @@
   "settings.logoColor.white": "Beyaz",
   "settings.conversations.title": "Konuşmalar",
   "settings.launchAtLogin.title": "Oturum açıldığında OpenBot'u başlat",
+  "settings.keepAwake.title": "Bilgisayarı uyanık tut",
+  "settings.keepAwake.description":
+    "Bilgisayar prize takılıyken rutinler zamanında çalışır. Ekran yine de kapanabilir.",
+  "settings.keepAwakeOnBattery.title": "Pildeyken de",
+  "settings.keepAwakeOnBattery.description": "Bilgisayarı pildeyken de uyanık tut. Pil daha hızlı biter.",
   "settings.sendShortcut.title": "Gönderme kısayolu",
   "settings.sendShortcut.description": "Bu cihazda ve tarayıcıda mesaj gönderen tuşları seçin.",
   "settings.sendShortcut.enter": "Göndermek için Enter",

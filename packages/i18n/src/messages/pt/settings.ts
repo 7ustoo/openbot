@@ -12,6 +12,12 @@
   "settings.logoColor.buildNote":
     "Esta compilação mantém sua própria cor de logotipo. A escolha vale para o app de produção.",
   "settings.conversations.title": "Conversas",
+  "settings.keepAwake.title": "Manter o computador ativo",
+  "settings.keepAwake.description":
+    "As rotinas rodam no horário enquanto o computador está ligado na tomada. A tela ainda pode desligar.",
+  "settings.keepAwakeOnBattery.title": "Também na bateria",
+  "settings.keepAwakeOnBattery.description":
+    "Mantenha o computador acordado também na bateria. A bateria descarrega mais rápido.",
   "settings.showAgentSteps.title": "Mostrar etapas do agente",
   "settings.showAgentSteps.description":
     "Abre por padrão o raciocínio, as etapas de ferramentas e as mudanças de memória de cada turno neste dispositivo e navegador.",
