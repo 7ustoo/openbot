@@ -285,15 +285,6 @@ const ICE_RESTART_DELAY_MS = 2_000;
 const SIGNAL_RENEW_DELAY_MS = 8_000;
 /** A socket that waits for the host is renewed with its resume token, so a dead socket does not wait forever. */
 const HOST_WAIT_RENEW_MS = 60_000;
-const COMPATIBILITY_REQUEST_TIMEOUT_MS = 3_000;
-/** The first read on a new peer also waits for a slow relay path, such as TURN over TLS on mobile data. */
-const FIRST_COMPATIBILITY_REQUEST_TIMEOUT_MS = 10_000;
-/**
- * A host whose main process is busy answers the check late, but its WebRTC process still receives
- * and acknowledges the request. While the path receives data, the check waits this long in total
- * before it replaces the peer, so a busy host does not cause a reconnect loop.
- */
-const BUSY_HOST_COMPATIBILITY_TIMEOUT_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 10 * 60_000 + 30_000;
 /**
  * The host gets no answer to its ICE consent checks while the phone is suspended, and stops using a
@@ -1332,9 +1323,6 @@ export function createRemoteTeamPeer(actions: ActionsRef, options: { waitForHost
               );
         const requestId = createTeamRequestId((size) => crypto.getRandomValues(new Uint8Array(size)));
         const checksConnection = method === "GET" && path === TEAM_API_ROUTES.compatibility;
-        const compatibilityTimeout = state.answeredRequest
-          ? COMPATIBILITY_REQUEST_TIMEOUT_MS
-          : FIRST_COMPATIBILITY_REQUEST_TIMEOUT_MS;
         const payload = yield* peerDecode(() =>
           encodeTeamProtocolV2Frame({
             version: 2,
@@ -1352,7 +1340,8 @@ export function createRemoteTeamPeer(actions: ActionsRef, options: { waitForHost
         );
         // Read before the send, so the acknowledgement of this request counts as an answer of the path.
         const connection = state.connection;
-        let pathReceived = checksConnection && connection ? yield* receivedOnPath(connection) : null;
+          bytesReceived: sent.bytesReceived,
+          limitMs: timeoutMs,
         const answer = Deferred.makeUnsafe<{ status: number; body: TeamProtocolV2Json }, RemotePeerError>();
         const response = yield* Effect.acquireUseRelease(
           // Registered before the send, so a fast response finds its request.
@@ -1388,7 +1377,7 @@ export function createRemoteTeamPeer(actions: ActionsRef, options: { waitForHost
               reject,
               timer: setTimeout(
                 checksConnection ? checkPath : expire,
-                checksConnection ? Math.min(compatibilityTimeout, timeoutMs) : timeoutMs,
+                  ? Math.min(arm ? PATH_CHECK_INTERVAL_MS : unmeasuredProbeMs(!state.answeredRequest), timeoutMs)
               ),
             };
             pendingRequests.set(requestId, pending);
