@@ -18,6 +18,7 @@
   "error.team.hostTimezoneUnsupported": "Questa connessione non supporta il fuso orario del server.",
   "error.team.routineResultsUnsupported": "Questa connessione non supporta le destinazioni delle routine.",
   "error.team.agentMemoryLimitUnsupported": "Questa connessione non supporta il limite di memorie degli agenti.",
+  "error.team.promptCacheTtlUnsupported": "Questa connessione non supporta la durata della cache dei prompt.",
   "error.team.browserViewUnavailable": "La vista in diretta del browser non è disponibile.",
   "error.team.searchQueryRequired": "Serve un testo di ricerca valido.",
   "error.team.membersCannotHideAgents": "I membri non possono nascondere né ripristinare gli agenti.",
