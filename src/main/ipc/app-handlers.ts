@@ -17,6 +17,7 @@ import { version as developmentVersion } from "../../../package.json";
 import type { AgentService } from "../../backend/agent-service";
 import type { BrowserHost } from "../../backend/browser-host";
 import type { MailboxStore } from "../../backend/mailbox-store";
+import type { AgentDefaultsPreferenceStore } from "../agent-defaults-preference-store";
 import type { AgentMemoryLimitSetting } from "../agent-memory-limit-preference-store";
 import { readAnalyticsPreference, writeAnalyticsPreference } from "../analytics-preference-store";
 import type { AppBehaviorService } from "../app-behavior-service";
@@ -33,6 +34,7 @@ import type { RemoteNetworkRoutePreferenceStore } from "../remote-network-route-
 import { readSetupState, writeSetupState } from "../setup-store";
 import type { UpdateService } from "../update-service";
 import {
+  parseAgentDefaults,
   parseAnalyticsPreference,
   parseAppAppearancePreference,
   parseAppBehaviorPreferenceChange,
@@ -90,6 +92,7 @@ export interface AppIpcDependencies {
   analyticsPreferenceFile: string;
   approvalAutomation: ApprovalAutomation;
   busyMessageMode: BusyMessageModePreferenceStore;
+  agentDefaults: AgentDefaultsPreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
   remoteNetworkRoute: RemoteNetworkRoutePreferenceStore;
   /** Applies a changed network route to the devices that are connected to this computer now. */
@@ -119,6 +122,7 @@ export function appIpcHandlers({
   analyticsPreferenceFile,
   approvalAutomation,
   busyMessageMode,
+  agentDefaults,
   agentMemoryLimit,
   remoteNetworkRoute,
   applyRemoteNetworkRoute,
@@ -173,6 +177,14 @@ export function appIpcHandlers({
       setBusyMessageModePreference: payloadHandler(parseBusyMessageModePreference, (parsed) =>
         runCauseEffect(busyMessageMode.set(parsed)),
       ),
+      getAgentDefaults: handler(() => agentDefaults.get()),
+      // The agents that follow a changed default get it at once: see `AgentService.agentDefaultsChanged`.
+      setAgentDefaults: payloadHandler(parseAgentDefaults, async (parsed) => {
+        const previous = agentDefaults.get();
+        const saved = await runCauseEffect(agentDefaults.set(parsed));
+        service.agentDefaultsChanged(previous);
+        return saved;
+      }),
       getAgentMemoryLimitPreference: handler(() => agentMemoryLimit.get()),
       getRemoteNetworkRoute: handler(() => ({
         ...remoteNetworkRoute.get(),

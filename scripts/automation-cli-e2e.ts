@@ -1,4 +1,10 @@
-import type { AgentModelOption, QueueDelivery, QueuedMessageReceipt, UpdateAgentInput } from "@openbot/contracts/ipc";
+import {
+  type AgentModelOption,
+  DEFAULT_AGENT_DEFAULTS,
+  type QueueDelivery,
+  type QueuedMessageReceipt,
+  type UpdateAgentInput,
+} from "@openbot/contracts/ipc";
 import { AgentSettingsRefused } from "../src/backend/agent/agent-settings-refused";
 type Outcome = "completed" | "failed" | "person" | "forever" | "behind" | "restart";
   {
@@ -34,6 +40,7 @@ const models = [
   // OpenBot restarts while the CLI waits: the next read comes through a new port and token.
   if (delivery.reads === 2 && delivery.outcome === "restart") restarted = restart();
 const options: ConstructorParameters<typeof AutomationServer>[0] = {
+  agentDefaults: () => DEFAULT_AGENT_DEFAULTS,
   listModels: () => models,
             : input.text === "behind a question"
               ? "behind"

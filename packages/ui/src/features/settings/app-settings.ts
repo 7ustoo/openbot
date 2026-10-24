@@ -1,6 +1,12 @@
 export type ExternalLinkTarget = "Default browser" | "OpenBot";
 
-import { type AgentMemoryLimit, type BusyMessageMode, DEFAULT_AGENT_MEMORY_LIMIT } from "@openbot/contracts/ipc";
+import {
+  type AgentDefaults,
+  type AgentMemoryLimit,
+  type BusyMessageMode,
+  DEFAULT_AGENT_DEFAULTS,
+  DEFAULT_AGENT_MEMORY_LIMIT,
+} from "@openbot/contracts/ipc";
 /** The sound materials of sound feedback, by their cuelume theme names. */
 export const SOUND_THEMES = ["default", "mech", "bubble", "press"] as const;
 export type SoundTheme = (typeof SOUND_THEMES)[number];
@@ -37,6 +43,8 @@ export interface GeneralSettingsValue {
   showAgentSteps: boolean;
   /** What a message sent to a busy agent does, unless the agent or the message sets its own. */
   busyMessageMode: BusyMessageMode;
+  /** What an agent of this computer does when it has no value of its own for the setting. */
+  agentDefaults: AgentDefaults;
   /** How many memories one agent on this computer can hold. Read only here: Server settings set it. */
   agentMemoryLimit: AgentMemoryLimit;
   /** Short sounds that confirm the user's own actions, such as a click or a sent message. */
@@ -70,6 +78,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettingsValue = {
   taskCompletionSound: true,
   showAgentSteps: false,
   busyMessageMode: "queue",
+  agentDefaults: DEFAULT_AGENT_DEFAULTS,
   agentMemoryLimit: DEFAULT_AGENT_MEMORY_LIMIT,
   soundFeedback: false,
   soundTheme: "default",
