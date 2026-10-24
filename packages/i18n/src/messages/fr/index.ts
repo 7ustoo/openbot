@@ -46,6 +46,7 @@ import { messages as startup } from "./startup";
 import { messages as team } from "./team";
 import { messages as update } from "./update";
 import { messages as usage } from "./usage";
+import { messages as vault } from "./vault";
 import { messages as webClient } from "./webClient";
 import { messages as window } from "./window";
 
@@ -109,5 +110,6 @@ export const fr = {
   ...island,
   ...computerUse,
   ...connector,
+  ...vault,
   ...sitePage,
 } as const satisfies PartialTranslation<AppMessages>;
