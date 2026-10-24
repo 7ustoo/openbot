@@ -7,6 +7,8 @@
   "provider.aria.apiKey": "Chiave API di {name}",
   "provider.connecting.browserHint": "Completa l'accesso se si apre una pagina del browser.",
   "provider.connecting.cancelFailed": "OpenBot non è riuscito ad annullare l'accesso a {name}. Riprova.",
+    one: "{count} agente usa {name}. Cambia il modello di questo agente, poi disattiva {name}.",
+    other: "{count} agenti usano {name}. Cambia il modello di questi agenti, poi disattiva {name}.",
   "provider.codeLogin.expiresIn": "In attesa. Il codice scade tra {time}.",
   "provider.codeLogin.pasteExpiresIn": "In attesa. Questo accesso si interrompe tra {time}.",
   "provider.codeLogin.pageTitle": "Accedi a {name}",

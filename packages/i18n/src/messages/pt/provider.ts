@@ -12,6 +12,8 @@
   "provider.aria.apiKey": "Chave de API do {name}",
   "provider.connecting.browserHint": "Conclua o login se uma página do navegador abrir.",
   "provider.connecting.cancelFailed": "O OpenBot não conseguiu cancelar o login em {name}. Tente novamente.",
+    one: "{count} agente usa {name}. Mude o modelo deste agente e depois desligue {name}.",
+    other: "{count} agentes usam {name}. Mude o modelo destes agentes e depois desligue {name}.",
   "provider.codeLogin.qrLabel": "Código QR da página de login de {name}",
   "provider.codeLogin.codeLabel": "Código de login {code}",
   "provider.codeLogin.verifying": "Código aceito. Concluindo o login em {name}…",
