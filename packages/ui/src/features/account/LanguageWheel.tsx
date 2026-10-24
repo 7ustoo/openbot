@@ -37,6 +37,7 @@ const FLAG_REGION: Record<TranslatedLocale, string> = {
   es: "ES",
   fr: "FR",
   ja: "JP",
+  ko: "KR",
   pl: "PL",
   pt: "BR",
   ru: "RU",
