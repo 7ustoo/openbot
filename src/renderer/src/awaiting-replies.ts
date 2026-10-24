@@ -1,6 +1,7 @@
 import { type ChannelTask, isQueuedAgentReply, type QueueDelivery, type QueueSnapshot } from "@openbot/contracts/ipc";
 import type { AgentMessage, AgentProfile } from "@openbot/ui/data";
 import type { AwaitingReplyItem, AwaitingReplyState } from "@openbot/ui/features/conversation/AwaitingReplies";
+import type { SidebarAgentWait } from "@openbot/ui/features/sidebar/sidebar-agent-states";
 import { currentText } from "@openbot/ui/text";
 
 /**
@@ -19,6 +20,8 @@ export interface AgentAwaitingInput {
   agents: readonly AgentProfile[];
   /** The agent of this conversation. It reads each queued answer after its turn. */
   self: AgentProfile | undefined;
+  /** What stops each agent in its own chat. An agent that was asked and waits shows the wait. */
+  waits?: Record<string, SidebarAgentWait> | undefined;
 }
 
 export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyItem[] {
@@ -58,7 +61,8 @@ export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyIt
       }
       const state = deliveryState(delivery.status);
       if (!state || (state === "failed" && index < lastUserIndex)) continue;
-      rows.push(rowFor(delivery.recipientAgentId, state, id));
+      const wait = state === "failed" ? undefined : input.waits?.[delivery.recipientAgentId];
+      rows.push({ ...rowFor(delivery.recipientAgentId, state, id), ...(wait ? { wait } : {}) });
     }
     // The answers wait until every teammate of this request is done, so none is read next yet.
     const exchangeRows = rows.slice(firstRow);

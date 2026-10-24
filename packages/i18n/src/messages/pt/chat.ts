@@ -28,6 +28,8 @@
   "chat.subagents.seconds": "{seconds} s",
   "chat.subagents.minutes": "{minutes} min {seconds} s",
   "chat.subagents.open": "{title}, {state}. Abrir ao lado.",
+  "chat.awaiting.needsYou": "{name} precisa de você",
+  "chat.awaiting.limited": "{name} aguarda um limite de uso",
   "chat.waits.label": "Esperas abertas",
   "chat.waits.title": { one: "{count} espera aberta", other: "{count} esperas abertas" },
   "chat.waits.active": "{state}: {note}",

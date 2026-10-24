@@ -63,6 +63,7 @@
   "chat.subagents.seconds": "{seconds} с",
   "chat.subagents.minutes": "{minutes} мин {seconds} с",
   "chat.subagents.open": "{title}, {state}. Открыть сбоку.",
+  "chat.awaiting.needsYou": "{name} ждёт вас",
   "chat.waits.label": "Открытые ожидания",
   "chat.waits.title": {
     one: "{count} открытое ожидание",
