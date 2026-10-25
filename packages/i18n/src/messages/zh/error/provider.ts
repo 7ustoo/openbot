@@ -16,4 +16,6 @@
   "error.provider.usageResetUnsupported": "{provider} 无法重置用量上限。",
   "error.provider.usageResetNotConnected": "重置用量前，请先重新登录该 {provider} 账号。",
   "error.provider.accountAlreadyAdded": "该 {provider} 账号已连接。",
+  "error.provider.accountUsesKey":
+    "此 {provider} 账号使用已保存的 API 密钥，没有登录。请在服务器设置 → 服务商中更改密钥。",
   "error.provider.inceptionSignIn": "请添加 Inception API 密钥以继续。",
