@@ -1,3 +1,17 @@
+ * Codex's text record of a completed fallback, as Codex 0.163 writes it when `LOG_FORMAT` is not
+ * `json`: `<time>  WARN codex_otel::auth_storage: credential storage file fallback completed
+ * credential_kind="codex" … outcome="not_found" … secure_error="none" …`.
+ */
+const CODEX_FALLBACK_LINE =
+  /^(?:\S+\s+)?(?:TRACE|DEBUG|INFO|WARN)\s+codex_otel::auth_storage: credential storage file fallback completed\s/u;
+
+/**
+ * Codex writes the record only when `RUST_LOG` lets warnings through, as text or, with
+ * `LOG_FORMAT=json`, as JSON. Keep only this completed, non-error fallback in the log. Failed
+  if (CODEX_FALLBACK_LINE.test(message)) {
+    // A space before the name, so `secure_outcome` is not read as `outcome`.
+    return /\ssecure_error="none"(?:\s|$)/u.test(message) && /\soutcome="(?:success|not_found)"(?:\s|$)/u.test(message);
+  }
 /**
  * Whether a provider diagnostic is about an MCP server rather than about the agent's work.
  *
