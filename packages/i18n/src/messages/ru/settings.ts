@@ -16,6 +16,13 @@
   "settings.keepAwakeOnBattery.title": "И от батареи",
   "settings.keepAwakeOnBattery.description":
     "Не давать компьютеру засыпать и при работе от батареи. Батарея разряжается быстрее.",
+  "settings.externalLinks.description": "Здесь открываются ссылки из чатов, страниц входа и оплаты.",
+  "settings.externalLinks.otherApp": "Другое приложение…",
+  "settings.externalLinks.command": "Команда…",
+  "settings.externalLinks.commandLabel": "Команда браузера",
+  "settings.externalLinks.commandPlaceholder": "Путь к программе или команда",
+  "settings.externalLinks.useCommand": "Применить",
+  "settings.externalLinks.fallback.description": "Ссылка открылась в основном браузере.",
   "settings.sendShortcut.description": "Выберите клавиши для отправки сообщения на этом устройстве и в этом браузере.",
   "settings.showAgentSteps.title": "Показывать шаги агента",
   "settings.showAgentSteps.description":

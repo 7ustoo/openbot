@@ -14,6 +14,13 @@
   "settings.keepAwakeOnBattery.title": "Anche a batteria",
   "settings.keepAwakeOnBattery.description":
     "Mantieni il computer attivo anche a batteria. La batteria si scarica più in fretta.",
+  "settings.externalLinks.description": "I link nelle chat, nelle pagine di accesso e di fatturazione si aprono qui.",
+  "settings.externalLinks.otherApp": "Altra app…",
+  "settings.externalLinks.command": "Comando…",
+  "settings.externalLinks.commandLabel": "Comando del browser",
+  "settings.externalLinks.commandPlaceholder": "Percorso del programma o comando",
+  "settings.externalLinks.useCommand": "Usa",
+  "settings.externalLinks.fallback.description": "Il link si è aperto nel browser predefinito.",
   "settings.showAgentSteps.title": "Mostra i passaggi dell'agente",
   "settings.showAgentSteps.description":
     "Apre per impostazione predefinita il ragionamento, i passaggi degli strumenti e le modifiche alle memorie di ogni turno su questo dispositivo e browser.",
