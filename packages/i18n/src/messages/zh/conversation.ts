@@ -1,4 +1,3 @@
-  "conversation.header.providerBusy": "请等当前工作完成后，再更改服务商或账号。",
   "conversation.header.modelNextTurn": "本轮结束后",
   "conversation.header.modelNextTurnDetail": "{running} 将完成本轮。{next} 从下一轮开始。",
   "conversation.sidePanel.pane.voice": "语音",

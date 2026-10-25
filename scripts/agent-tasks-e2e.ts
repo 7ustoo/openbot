@@ -22,7 +22,6 @@ import {
   isAgentSummary,
   type OpenBotDesktopApi,
 } from "@openbot/contracts/ipc";
-import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { assertMutationAllowed, connectToDevApp } from "./dev-automation/cdp-client";
 import { readDevInstanceRecords } from "./dev-automation/instance-registry";

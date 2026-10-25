@@ -1,4 +1,3 @@
-  "conversation.header.providerBusy": "Aspetta che il lavoro in corso finisca prima di cambiare provider o account.",
   "conversation.header.modelNextTurn": "Dopo questo turno",
   "conversation.header.modelNextTurnDetail": "{running} completa questo turno. {next} inizia dal prossimo.",
   "conversation.sidePanel.label": "Pannello laterale",

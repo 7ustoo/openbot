@@ -18,6 +18,7 @@ import {
   agentBrowserProfile,
   agentComputerUseEnabled,
   agentNewChatAllowed,
+  agentNextProviderAccountId,
   agentPermissionLevel,
   agentPermissionLevels,
   agentPermissionUpdate,
@@ -1217,7 +1218,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                       : t("agentSettings.runtime.modelUnavailable")
                   }
                   accountChoice
-                  providerAccountId={props.agent.providerAccountId}
+                  providerAccountId={agentNextProviderAccountId(props.agent)}
                   onChange={(nextModel, provider, accountId) => void selectModel(nextModel, provider, accountId)}
                 />
                 <Select<AgentReasoningEffort>

@@ -1,6 +1,5 @@
   "agentSettings.backupModels.note":
   "agentSettings.avatar.imageHint": "PNG、JPEG、GIF 或 WebP · 方形裁切",
-  "agentSettings.runtime.providerBusy": "请等当前工作结束后，再更改服务商或账号。",
   "agentSettings.agentNewChat.title": "助手自行开始新对话",
   "agentSettings.agentNewChat.description": "对话变长时，让助手自行开始新对话。它会先保存笔记。",
   "agentSettings.quickAcknowledgement.title": "长任务开始前显示计划",
