@@ -378,6 +378,15 @@ export const MOBILE_PLUGINS: readonly MobilePlugin[] = [
     ],
   },
   {
+    ],
+    featured: false,
+    apps: [
+      {
+        },
+      },
+    ],
+  },
+  {
     slug: "context7",
     name: "Context7",
     tagline: "Current library documentation",

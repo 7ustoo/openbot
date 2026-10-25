@@ -5,6 +5,13 @@
   "marketplace.plugin.cobrain.prompt.startSession": "开始之前，请先加载我在 Cobrain 中的这个项目的上下文。",
   "marketplace.plugin.cobrain.prompt.searchDecision": "在我的 Cobrain 笔记中搜索我们关于定价的决定。",
   "marketplace.plugin.cobrain.prompt.saveNote": "在 Cobrain 中保存一条笔记，记下我们今天做了什么、还剩什么。",
+  "marketplace.plugin.cloudflare.tagline": "Workers、DNS、存储与日志",
+  "marketplace.plugin.cloudflare.description":
+    "Cloudflare 让助手通过 Cloudflare API 列出并管理 Workers、DNS 记录、R2、D1 和 KV，查询 Workers 日志，并搜索 Cloudflare 文档。每位用户通过浏览器登录自己的 Cloudflare 账号。在 Cloudflare 的授权页面上，请选择 Read only：默认的 Minimal 不允许助手查看 Workers、日志或 DNS 记录。拥有写入权限时，助手可以部署和删除 Workers、修改 DNS 记录以及修改其他账号设置。",
+  "marketplace.plugin.cloudflare.app": "通过 Cloudflare 的 API MCP 服务器和浏览器登录，提供 Workers、DNS、存储与日志。",
+  "marketplace.plugin.cloudflare.prompt.workers": "我的 Cloudflare 账号中部署了哪些 Workers？",
+  "marketplace.plugin.cloudflare.prompt.errors": "过去一小时哪些 Cloudflare Workers 记录了错误？",
+  "marketplace.plugin.cloudflare.prompt.dns": "列出我的 Cloudflare 账号中每个区域的 DNS 记录。",
   // The connect form text of the catalog listings. Each English text is the catalog's own text, byte for byte.
   "marketplace.plugin.composio.hint.url": "你的 Composio 账号中某个 MCP 服务器的链接",
   "marketplace.plugin.composio.hint.apiKey": "可在你的 Composio 账号的 Settings > Sessions & API Key 中找到。",
