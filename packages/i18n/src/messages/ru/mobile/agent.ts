@@ -31,6 +31,7 @@
   "mobile.agent.runtime.hostDefault": "По умолчанию на хосте",
   "mobile.agent.runtime.account": "Аккаунт",
   "mobile.agent.runtime.accountNumbered": "Аккаунт {number}",
+  "mobile.agent.runtime.accountApiKey": "API-ключ",
   "mobile.agent.runtime.accountUnsupported": "Этот хост не позволяет менять аккаунт агента с удалённого устройства.",
   "mobile.agent.access.ask": "Сначала спрашивать",
     "На этом хосте включён режим Turbo, поэтому все агенты получают подтверждение автоматически.",
