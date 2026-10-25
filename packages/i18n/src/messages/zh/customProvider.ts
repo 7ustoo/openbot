@@ -1,0 +1,15 @@
+  "customProvider.registry.searchFailed": "无法搜索注册表，请重试。",
+  "customProvider.registry.statusFailed": "无法检查安装进度，OpenBot 会重试。",
+  "customProvider.registry.installFailed": "无法安装该助手，请重试。",
+  "customProvider.registry.updateFailed": "无法更新该助手，请重试。",
+  "customProvider.registry.removeFailed": "无法移除运行时，请重试。",
+  "customProvider.registry.cancelFailed": "无法取消安装，请重试。",
+  "customProvider.form.editTitle": "编辑自定义服务商",
+  "customProvider.acp.usagePrompt": "用量命令",
+  "customProvider.acp.usagePromptHint":
+    "OpenBot 最多每 5 分钟发送一次，并显示最近一次的回答。请使用助手自己能回答的命令，例如 /usage。",
+  "customProvider.acp.checkModels": {
+    other: "{count} 个模型：{models}",
+  },
+  "customProvider.acp.error.usagePromptInvalid": "请填写一行，最多 {max} 个字符。",
+  "customProvider.list.editLabel": "编辑 {name}",

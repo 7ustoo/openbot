@@ -1,0 +1,8 @@
+  "error.remote.signInToHostAgain": "请重新登录该主机。",
+  "error.remote.connectionStepFailed": "无法完成该连接步骤。",
+  "error.remote.licenseUsersFull": "服务器所有者的许可证已没有空闲用户名额。请让所有者为许可证添加用户。",
+  // Channel actions on mobile.
+  "error.remote.channelsUnsupported": "请更新这台桌面服务器以使用频道。",
+  "error.remote.channelDeleteUnsupported": "请更新这台桌面服务器以删除频道。",
+  "error.remote.historyRefreshFailed": "消息已发送，但无法刷新对话历史。",
+  "error.remote.taskHistoryRefreshFailed": "任务已更改，但无法刷新对话历史。",

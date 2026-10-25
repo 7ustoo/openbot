@@ -1,0 +1,6 @@
+  "mobile.app.route.actionsNeeded": "待处理事项",
+  "mobile.app.route.newChannel": "新建频道",
+  "mobile.app.route.deletedChannels": "已删除的频道",
+  "mobile.app.route.tasks": "任务",
+  "mobile.app.route.task": "任务",
+  "mobile.app.route.marketplace": "市场",

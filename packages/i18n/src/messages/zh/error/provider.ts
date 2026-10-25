@@ -1,0 +1,19 @@
+  "error.provider.codexManagedNotStarted": "ChatGPT 已下载，但无法启动。请在 OpenBot 中重新下载。",
+  "error.provider.claudeManagedNotStarted": "Claude 已下载，但无法启动。请在 OpenBot 中重新下载。",
+  "error.provider.opencodeAuthRequired":
+    "OpenCode 尚未登录模型服务商“{provider}”。请选择带“免费”标签的模型，或连接该服务商：在 OpenCode 设置中粘贴 OpenCode Go 密钥，或在终端中运行 `opencode auth login`。然后重试。",
+  "error.provider.opencodeAuthRequiredUnknown":
+    "OpenCode 尚未登录该模型的服务商。请选择带“免费”标签的模型，或连接该服务商：在 OpenCode 设置中粘贴 OpenCode Go 密钥，或在终端中运行 `opencode auth login`。然后重试。",
+  "error.provider.opencodeKeyExpired":
+    "你的 OpenCode API 密钥已过期。请在 OpenCode Console 中创建新密钥，粘贴到 OpenCode 设置中，然后重试。",
+  "error.provider.opencodeUnreadableContent":
+    "该模型无法读取该对话中的文件或图片。请选择能读取文件的模型，然后重新发送消息。",
+  "error.provider.opencodeDatabaseNewer":
+    "OpenCode 无法打开它的数据库，因为较新的 OpenCode 版本已更改了数据库。请把 OpenCode 更新到版本 2 或更高，然后重试。",
+  "error.provider.antigravityQuotaReached":
+    "Google 提示已达到 Gemini 用量上限。上限可能只针对某一个模型，因此你的套餐用量页面可能显示还有剩余。请选择其他 Gemini 模型，或等待重置。\n{detail}",
+  "error.provider.customAgentUsagePromptInvalid": "用量命令必须是一行，最多 256 个字符。",
+  "error.provider.usageResetUnsupported": "{provider} 无法重置用量上限。",
+  "error.provider.usageResetNotConnected": "重置用量前，请先重新登录该 {provider} 账号。",
+  "error.provider.accountAlreadyAdded": "该 {provider} 账号已连接。",
+  "error.provider.inceptionSignIn": "请添加 Inception API 密钥以继续。",

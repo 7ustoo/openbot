@@ -1,0 +1,11 @@
+  "error.agent.historyUnavailable":
+  "error.agent.waitBeforeCompactContext": "请等当前轮次和队列结束后再压缩上下文。",
+  "error.agent.compactContextUnavailable": "该助手现在无法压缩上下文。",
+  "error.agent.turnStalled": "{provider} 已停止响应，因此 OpenBot 结束了该轮次。请重新发送消息，或选择其他模型。",
+  "error.agent.newChatLocalOnly": "只有运行该助手的电脑才能让它开始新对话。",
+  "error.agent.quickAcknowledgementLocalOnly": "只有运行该助手的电脑才能更改该设置。",
+  "error.agent.mcpServerDeclined": "用户未允许这次 MCP 服务器更改，未做任何更改。",
+  "error.agent.mcpServerNotSaved": "该 MCP 服务器没有响应，因此未保存。{error}",
+  "error.agent.mcpServerKeysMove":
+    "MCP 服务器 {name} 保存着当前服务器的密钥。请让用户在“服务器设置 → MCP”中更改它的地址、命令、参数或传输方式。",
+  "error.agent.mcpServerUnknown": "没有名为 {name} 的 MCP 服务器。请调用 list_mcp_servers 查看名称。",

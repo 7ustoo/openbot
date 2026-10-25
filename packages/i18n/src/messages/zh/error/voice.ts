@@ -1,0 +1,7 @@
+  "error.voice.removeBusy": "请等语音转写结束后再移除该模型。",
+  "error.voice.removeFailed": "无法移除语音模型，请重试。",
+  "error.voice.speech.runtimeUnavailable": "该平台不支持本地语音。",
+  "error.voice.speech.modelRequired": "请在“设置 → 语音”中下载语音模型。",
+  "error.voice.speech.timedOut": "朗读回复超时。",
+  "error.voice.speech.failed": "OpenBot 无法朗读该回复。",
+  "error.voice.recordingNotKept": "OpenBot 无法保留该录音。",

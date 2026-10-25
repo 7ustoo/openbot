@@ -1,0 +1,21 @@
+  "mobile.agent.trigger.webhookDescription": "当该 Webhook 收到请求时",
+  "mobile.agent.record.missedPolicy": "如果计划时间服务器处于关闭状态",
+  "mobile.agent.record.missedPolicy.skip": "跳过这次运行",
+  "mobile.agent.record.missedPolicy.runOnce": "服务器恢复后运行一次",
+  "mobile.agent.record.resultDestination": "回答发送到",
+  "mobile.agent.record.resultDestination.none": "仅该对话",
+  "mobile.agent.record.resultDestination.unavailable": "{place}（已断开）",
+  "mobile.agent.record.resultDestination.saveFailed": "无法保存消息发送位置，请重试。",
+  "mobile.agent.record.resultDestination.createFailed":
+    "自动化任务已保存，但消息发送位置未保存。请打开该自动化任务，重新选择位置。",
+  "mobile.agent.record.resultDestinationUnsupported":
+    "这台主机无法把自动化任务的回答发送到消息位置。请更新主机上的 OpenBot。",
+  "mobile.agent.runtime.updateToUse": "更新 OpenBot 以使用 {name}",
+  "mobile.agent.notifications.failedBody": "主机无法保存该更改。",
+  "mobile.agent.usage.tokensWithoutCacheReads": "不含缓存读取的 token",
+  "mobile.agent.usage.tokensNote":
+    "token 数不含缓存读取。一轮中的每次模型请求都会重新读取已缓存的对话，因此缓存读取量可能是其他 token 的许多倍。Token 明细中将其显示为“缓存输入”。",
+  "mobile.agent.section.empty": "该分区中没有对话",
+  "mobile.agent.instructions.length": "{length} / {limit}",
+  "mobile.agent.instructions.tooLong": "请把指令缩短到 {limit} 个字符以内，更长的指令不会保存。",
+  "mobile.agent.home.newChannel": "新建频道",

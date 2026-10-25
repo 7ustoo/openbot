@@ -12,7 +12,7 @@ import { pt } from "./messages/pt/index";
 import { ru } from "./messages/ru/index";
 import { tr } from "./messages/tr/index";
 
-const catalogs = { en, de, es, fr, it, ja, ko, pl, pt, ru, tr } as const;
+const catalogs = { en, de, es, fr, it, ja, ko, pl, pt, ru, tr, zh } as const;
 
 /**
  * The desktop catalog of `locale`, or `undefined` while it is not loaded.
