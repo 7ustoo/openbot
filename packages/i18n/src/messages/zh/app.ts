@@ -14,4 +14,6 @@
   "app.rail.website": "OpenBot 网站",
   "app.rail.tasks": "任务",
   "app.rail.workflows": "工作流",
+  "app.rail.more": "更多",
+  "app.rail.pinPage": "将{name}固定到侧栏",
   "app.rail.customAgentUsage": "{name} 用量。打开用量",
