@@ -1,2 +1,6 @@
   "notification.needsBrowserStep": "Нужно, чтобы вы завершили шаг в браузере.",
+  // A workflow step that waits for a person to approve or reject it.
+  "notification.workflowApproval": "Шаг ждет вашего одобрения.",
+  // A workflow output step that tells the user its result.
+  "notification.workflowOutput": "У рабочего процесса есть новый результат.",
   "notification.channelTitle": "{agent} в канале {channel}",

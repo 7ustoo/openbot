@@ -13,4 +13,5 @@
   "app.errorStatus.acknowledge": "无法关闭失败提示",
   "app.rail.website": "OpenBot 网站",
   "app.rail.tasks": "任务",
+  "app.rail.workflows": "工作流",
   "app.rail.customAgentUsage": "{name} 用量。打开用量",

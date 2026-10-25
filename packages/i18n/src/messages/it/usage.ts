@@ -7,3 +7,4 @@
   "usage.totals.processedTokens": "Token elaborati con letture dalla cache",
   "usage.about.tokens":
     "I conteggi dei token non includono le letture dalla cache. Ogni richiesta al modello in un turno rilegge la conversazione in cache, quindi le letture dalla cache possono essere molte volte superiori agli altri token. I totali le mostrano come «Input in cache».",
+  "usage.panel.workflows": "Flussi di lavoro",

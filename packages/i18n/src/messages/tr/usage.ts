@@ -11,3 +11,4 @@
   "usage.updatedNever": "hiçbir zaman",
   "usage.about.tokens":
     "Token sayıları önbellek okumalarını içermez. Bir turdaki her model isteği önbellekteki konuşmayı yeniden okur, bu yüzden önbellek okumaları diğer token'ların katları kadar olabilir. Toplamlar bunları “Önbelleğe alınan girdi” olarak gösterir.",
+  "usage.panel.workflows": "İş akışları",

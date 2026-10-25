@@ -49,6 +49,7 @@ import { messages as usage } from "./usage";
 import { messages as vault } from "./vault";
 import { messages as webClient } from "./webClient";
 import { messages as window } from "./window";
+import { messages as workflow } from "./workflow";
 
 export const de = {
   ...shared,
@@ -91,6 +92,7 @@ export const de = {
   ...sidebar,
   ...channel,
   ...diagram,
+  ...workflow,
   ...agent,
   ...agentTemplate,
   ...importAgent,

@@ -5,3 +5,4 @@
   "usage.totals.processedTokens": "Tokens processados com leituras de cache",
   "usage.about.tokens":
     "As contagens de tokens não incluem leituras de cache. Cada solicitação ao modelo em um turno lê de novo a conversa em cache, então as leituras de cache podem ser muitas vezes maiores que os outros tokens. Os totais as mostram como Entrada em cache.",
+  "usage.panel.workflows": "Fluxos de trabalho",
