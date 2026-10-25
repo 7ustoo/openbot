@@ -15,6 +15,7 @@
   "account.usage.resetIn.days": "{days} g {hours} sa",
   "account.usage.window.cursorModels": "Cursor modelleri",
   "account.usage.window.otherModels": "Diğer modeller",
+  "account.usage.window.group": "{group} · {window}",
   "account.update.managedByHost": "Ana makine yönetiyor",
   "account.login.signedInTitle": "Oturum açtınız",
   "account.login.signInTitle": "OpenBot'ta oturum açın",

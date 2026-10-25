@@ -5,6 +5,7 @@ import {
   accountUsageCoversModel,
   canPreviewAttachment,
   type QueueSnapshot,
+  usageQuotaForModel,
 } from "@openbot/contracts/ipc";
 import {
   TEAM_EML_ATTACHMENTS_CAPABILITY,
@@ -218,15 +219,24 @@ export function ConversationComposer() {
     if (!provider || !isKnownAgentProvider(provider)) return null;
     for (const limit of props.accountUsage?.limits ?? []) {
       if (limit.id !== provider) continue;
+      // A provider that names quota groups limits each group apart: only the agent's model's group
+      // can stop it, and a model that no group lists has no notice.
+      const model = props.agent?.model;
+      const quota = usageQuotaForModel(limit, model);
+      if (!quota) continue;
       for (const plan of [limit.primary, limit.secondary]) {
+        const plan = quota[window];
         if (!plan || plan.usedPercent < 100) continue;
         if (plan.resetsAt !== null && plan.resetsAt * 1_000 <= now()) continue;
         return { provider, resetsAt: plan.resetsAt };
+          // A named group is the model's own quota.
+          covers: quota !== limit || accountUsageCoversModel(provider, model),
       }
     }
     return null;
   });
   const usageNoticeAccount = () =>
+      spent.covers &&
       dismissedUsageLimits[usageNoticeAccount()]?.[currentChatConversationKey() ?? ""] !== spent.key
       account: usageNoticeAccount(),
     ({ account, spent, loaded }) => {

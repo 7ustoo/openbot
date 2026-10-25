@@ -3,6 +3,7 @@
   "account.usage.resetsAt": "Si azzera il {time}",
   "account.usage.window.cursorModels": "Modelli Cursor",
   "account.usage.window.otherModels": "Altri modelli",
+  "account.usage.window.group": "{group} · {window}",
   "account.login.checkAgainIn": "Ricontrolla tra {time}",
   "account.login.sendCode": "Invia codice di accesso",
   "account.login.resend": "Reinvia codice",

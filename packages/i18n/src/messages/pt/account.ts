@@ -13,6 +13,7 @@
   "account.usage.resetIn.days": "{days} d {hours} h",
   "account.usage.window.cursorModels": "Modelos do Cursor",
   "account.usage.window.otherModels": "Outros modelos",
+  "account.usage.window.group": "{group} · {window}",
   "account.update.managedByHost": "Gerenciada pelo anfitrião",
   "account.login.signInDescription":
     "Use seu e-mail para entrar ou criar uma conta. Enviaremos um código de uso único.",
