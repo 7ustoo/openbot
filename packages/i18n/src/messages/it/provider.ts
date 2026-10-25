@@ -34,6 +34,10 @@
   "provider.inceptionKey.description":
     "Salva una chiave API di Inception su questo computer per usare i modelli Mercury. OpenBot li esegue nella CLI di Pi che scarica.",
   "provider.inceptionKey.label": "Chiave API di Inception",
+  "provider.deepseekKey.title": "Chiave API di DeepSeek",
+  "provider.deepseekKey.description":
+    "Salva una chiave API di DeepSeek su questo computer per usare i modelli DeepSeek. OpenBot li esegue nella CLI di Pi che scarica.",
+  "provider.deepseekKey.label": "Chiave API di DeepSeek",
   "provider.account.add": "Aggiungi account",
   "provider.account.addLabel": "Aggiungi un altro account {name}",
   "provider.account.count": { one: "{count} account", other: "{count} account" },

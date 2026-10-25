@@ -3,6 +3,7 @@
     "Ваши локальные данные не изменились. Повторите попытку. Если проблема не исчезнет, настройте OpenBot заново.",
   "onboarding.readFailed.setUpAgain": "Настроить заново",
   "onboarding.provider.inceptionKey": "Модели Mercury с ключом API Inception",
+  "onboarding.provider.deepseekKey": "Модели DeepSeek с ключом API DeepSeek",
   "onboarding.error.connect": "OpenBot не удалось подключить {provider}. Повторите попытку.",
   "onboarding.error.download": "OpenBot не удалось скачать {provider}. Повторите попытку.",
   "onboarding.error.cancelDownload": "OpenBot не удалось отменить загрузку {provider}. Повторите попытку.",

@@ -5,6 +5,7 @@
   "onboarding.provider.cursorPlan": "Cursor planı veya API anahtarı",
   "onboarding.provider.clineAccount": "Cline hesabıyla ücretsiz modeller",
   "onboarding.provider.inceptionKey": "Inception API anahtarıyla Mercury modelleri",
+  "onboarding.provider.deepseekKey": "DeepSeek API anahtarıyla DeepSeek modelleri",
   "onboarding.provider.noSignIn": "Oturum açmak gerekmez",
   "onboarding.next.downloadErrorReason": "{provider} kurulamadı: {reason}",
   "onboarding.next.notDownloaded": "Devam etmek için {provider} sağlayıcısını indirin.",

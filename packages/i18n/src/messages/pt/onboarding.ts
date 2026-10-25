@@ -6,6 +6,7 @@
   "onboarding.setup.connect": "Conectar ao anfitrião",
   "onboarding.provider.clineAccount": "Modelos gratuitos com uma conta Cline",
   "onboarding.provider.inceptionKey": "Modelos Mercury com uma chave de API da Inception",
+  "onboarding.provider.deepseekKey": "Modelos da DeepSeek com uma chave de API da DeepSeek",
   "onboarding.next.downloadErrorReason": "Não foi possível configurar {provider}: {reason}",
   "onboarding.error.signInGuide": "O OpenBot não conseguiu abrir o guia de login de {provider}.",
   "onboarding.toast.connecting": "Conectando {provider}. Conclua o login se uma janela do navegador abrir.",

@@ -45,6 +45,10 @@
   "error.provider.httpsSignInLinkOnly": "Solo i link di accesso HTTPS possono aprirsi nel browser.",
   "error.provider.geminiKeyRefused":
     "Gemini ha rifiutato la chiave API salvata. Sostituisci o rimuovi la chiave nelle Impostazioni, poi connettiti di nuovo.",
+  "error.provider.keyProviderRefused":
+    "{provider} ha rifiutato la chiave API salvata. Sostituisci o rimuovi la chiave nelle Impostazioni, poi riprova.",
+  "error.provider.keyProviderNoBalance":
+    "L’account {provider} della chiave API salvata non ha credito. Aggiungi credito all’account, poi riprova.",
   "error.provider.customAgentUsagePromptInvalid":
     "Un comando di utilizzo deve essere una sola riga di massimo 256 caratteri.",
   "error.provider.accountsUnsupported": "{provider} può avere un solo account.",
@@ -64,3 +68,4 @@
   "error.provider.piStopped": "Pi non è in esecuzione. Connetti Pi e riprova.",
     "L'autenticazione di Muse non è verificata. Connettiti sul computer host, oppure imposta una chiave API di Meta.",
   "error.provider.inceptionSignIn": "Per continuare, aggiungi una chiave API di Inception.",
+  "error.provider.deepseekSignIn": "Aggiungi una chiave API di DeepSeek per continuare.",

@@ -14,6 +14,8 @@
     "OpenCode 无法打开它的数据库，因为较新的 OpenCode 版本已更改了数据库。请把 OpenCode 更新到版本 2 或更高，然后重试。",
   "error.provider.antigravityQuotaReached":
     "Google 提示已达到 Gemini 用量上限。上限可能只针对某一个模型，因此你的套餐用量页面可能显示还有剩余。请选择其他 Gemini 模型，或等待重置。\n{detail}",
+  "error.provider.keyProviderRefused": "{provider} 拒绝了已保存的 API 密钥。请在设置中更换或移除该密钥，然后重试。",
+  "error.provider.keyProviderNoBalance": "已保存 API 密钥的 {provider} 账户没有余额。请为账户充值，然后重试。",
   "error.provider.customAgentUsagePromptInvalid": "用量命令必须是一行，最多 256 个字符。",
   "error.provider.usageResetUnsupported": "{provider} 无法重置用量上限。",
   "error.provider.usageResetNotConnected": "重置用量前，请先重新登录该 {provider} 账号。",
@@ -21,3 +23,4 @@
   "error.provider.accountUsesKey":
     "此 {provider} 账号使用已保存的 API 密钥，没有登录。请在服务器设置 → 服务商中更改密钥。",
   "error.provider.inceptionSignIn": "请添加 Inception API 密钥以继续。",
+  "error.provider.deepseekSignIn": "请添加 DeepSeek API 密钥以继续。",
