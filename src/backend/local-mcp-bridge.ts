@@ -51,9 +51,18 @@ export interface LocalMcpSession {
  */
 const LOCAL_MCP_PROGRESS_INTERVAL_MS = 20_000;
 
+/**
+ * The `_meta` key in which OpenCode 2.1.4 names the session that makes a tool call. Its ACP session
+ * id is that session id, so a call on a token that a directory's sessions share finds its own thread.
+ */
+const OPENCODE_SESSION_META = "ai.opencode/sessionID";
+
 interface BridgeRoute {
   namespace: DynamicToolNamespace;
-  threadId: string;
+  /**
+   * The sessions in the order they opened. A call goes to the one that the client names, else to the
+   * one in a turn, else to the last.
+   */
   /**
    * `signal` aborts when the client abandons the call: it sent `notifications/cancelled` (an MCP
    * client does this when its own timeout ends) or closed the response stream. Nothing reads the
