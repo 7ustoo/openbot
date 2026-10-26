@@ -45,6 +45,9 @@ extraResources:
     to: plugin-catalog
   - from: resources/agent-import
     to: agent-import
+  # `cpu-limit.cjs` makes os.cpus() follow the CPU limit for the Node programs of agents on a server.
+  - from: resources/agent-runtime
+    to: agent-runtime
   - from: build/icon-production.png
     to: icons/icon-production.png
   - from: build/icon-dev.png
