@@ -18,6 +18,10 @@
   "sidebar.agentMenu.openWindow": "Открыть в новом окне",
   "sidebar.agentMenu.inWindow": "Открыт в отдельном окне",
   "sidebar.channelMenu.restore": "Восстановить канал",
+    one: "Нужны вы: {count} чат",
+    few: "Нужны вы: {count} чата",
+    many: "Нужны вы: {count} чатов",
+    other: "Нужны вы: {count} чата",
   "sidebar.hidden.title": "Скрытые",
   "sidebar.hidden.count": { one: "({count})", few: "({count})", many: "({count})", other: "({count})" },
   "sidebar.hidden.label": {
