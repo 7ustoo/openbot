@@ -89,6 +89,7 @@ export function ConversationComposer() {
     quoteRequest,
     openQuote,
     queuePanelVisible,
+    releaseCutAttachments,
     removeAttachment,
     reorderPresentedQueue,
     replyTarget,
@@ -626,8 +627,10 @@ export function ConversationComposer() {
               sendShortcut={deviceSendShortcut(props.platform)}
               onPickerOpenChange={setPickerOpen}
               dictation={{ text: voiceLiveText(), final: voicePhase() === "transcribing" }}
-              onPasteFiles={(files) => {
-                if (props.runtime?.importFiles) void props.runtime.importFiles(files);
+              onCopyAttachments={(clipboard, text, attachments, remaining) => {
+                const copied = copyComposerSelection(clipboard, text, attachments, props.runtime?.previewAttachment);
+                if (remaining !== undefined) releaseCutAttachments(attachments, remaining, copied);
+              }}
               }}
               onOpenAttachment={(attachment) =>
                 canPreviewAttachment(attachment)

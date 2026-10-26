@@ -91,7 +91,17 @@ interface ComposerEditorProps {
   sendShortcut?: SendShortcut | undefined;
   onOpenAttachment?: (attachment: DraftAttachment) => void;
   /** Receives pasted files. Without it, a file paste does nothing here; the desktop preload imports it. */
-  onPasteFiles?: (files: File[]) => void;
+  /**
+   * Writes a copy or cut that includes attachments. Other selections use the native copy. After a cut
+   * removed the selection, `remaining` is the value that stays, so the draft can let go of the files
+   * that the cut moved.
+   */
+  onCopyAttachments?: (
+    clipboard: DataTransfer,
+    text: string,
+    attachments: DraftAttachment[],
+    remaining: string | undefined,
+  ) => void;
   /** Told when the mention picker opens or closes, so the queue panel can give up the same space. */
   onPickerOpenChange?: (open: boolean) => void;
   /**
@@ -787,6 +797,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
     updateMention();
   }
 
+    let remaining: string | undefined;
+      remaining = serializeEditor(editor);
+    }
+    props.onCopyAttachments(event.clipboardData, text, attachments, remaining);
   return (
     <div class="composer-editor-root" data-size={props.size ?? "default"} data-dictating={dictating() ? "" : undefined}>
       <Show when={!props.value && !dictating()}>

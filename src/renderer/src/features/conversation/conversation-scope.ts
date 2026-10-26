@@ -677,6 +677,7 @@ export function createConversationViewScope(props: ConversationProps) {
   const {
     updateTeamTyping,
     addAttachments,
+    releaseCutAttachments,
     openAttachmentPicker,
     openAttachmentPickerFromKey,
     editQueuedMessage,
@@ -1673,6 +1674,7 @@ export function createConversationViewScope(props: ConversationProps) {
     composerHasContent,
     copiedMessageId,
     copyMessage,
+    releaseCutAttachments,
     clearSubmittedDraft,
     currentDraft,
     currentTarget,

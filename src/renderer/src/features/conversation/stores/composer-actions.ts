@@ -1,4 +1,11 @@
+import {
+  attachmentReferenceIds,
+  expandAttachmentReferences,
+  rewriteAttachmentReferences,
+  serializeAttachmentReference,
+} from "@openbot/contracts/attachment-references";
 import { fileQuoteTarget } from "@openbot/contracts/chat-tag-references";
+import { ATTACHMENT_LIMITS, INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { type DraftAttachment, LOCAL_SERVER_ID, type QueueDelivery } from "@openbot/contracts/ipc";
 import { TEAM_MESSAGE_CLIENT_ID_CAPABILITY } from "@openbot/contracts/team-protocol/current";
 import { isQueueEditRejected, TEAM_QUEUE_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/queue-edit-v1";
@@ -175,6 +182,80 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     }));
     if (selected.length > accepted.length) deps.setComposerError("You can attach at most 10 files.", target);
     deps.setShowComposerActions(false);
+    const key = composerDraftKey(target);
+    // Puts `text` at the selection. A view can unmount during import, so newer edits stay and the
+    // text goes at the end. Returns undefined when the message would be too long.
+    const insert = (text: string): ComposerPasteResult | undefined => {
+      const current = deps.drafts()[key] ?? EMPTY_DRAFT;
+      if (next.length > INPUT_LIMITS.messageText) return;
+    };
+      const draft = deps.drafts()[key] ?? EMPTY_DRAFT;
+      // Check the sizes before the bytes come into memory, as the path import does.
+      if (originals.some((file) => file.size > ATTACHMENT_LIMITS.fileBytes))
+        throw new Error(t("error.attachment.fileTooLarge"));
+      if (originals.reduce((total, file) => total + file.size, 0) > ATTACHMENT_LIMITS.totalBytes)
+        throw new Error(t("error.attachment.totalTooLarge"));
+          // A pasted folder has no bytes to read.
+          bytes: new Uint8Array(
+            await file.arrayBuffer().catch(() => {
+              throw new Error(t("error.attachment.unavailable"));
+            }),
+          ),
+      // The draft refused the files and shows why. The text of a copy still comes, with their names.
+      if (!accepted.length) return copy?.text ? insert(expandAttachmentReferences(copy.text)) : undefined;
+      const result = insert(text);
+      // The files stay in the row, so a paste that does not fit loses no file.
+      if (!result) throw new Error(t("error.agent.messageTooLong"));
+      return result;
+      // When the files of a copy cannot come, its text comes with their names, as in another app.
+      return copy?.text ? insert(expandAttachmentReferences(copy.text)) : undefined;
+  }
+
+  /**
+   * A cut moves its files with the text. The draft drops each one that `remaining` no longer names, and
+   * discards it after the copy has read its bytes. A file that the copy could not read comes back. A
+   * pending Save keeps its attachments, as in removal.
+   */
+  function releaseCutAttachments(
+    attachments: readonly DraftAttachment[],
+    remaining: string,
+    copied: Promise<ReadonlySet<string>>,
+  ): void {
+    const target = deps.currentTarget();
+    if (!target) return;
+    if (
+      deps.editingPendingSave() &&
+      deps.editingAgentId() === target.agentId &&
+      deps.editingServerId() === target.serverId &&
+      deps.editingDeliveryId()
+    )
+      return;
+    const key = composerDraftKey(target);
+    // The draft can still hold the text from before the cut: Solid batches the write.
+    const referenced = attachmentReferenceIds(remaining);
+    const released = new Set(attachments.map((attachment) => attachment.id).filter((id) => !referenced.has(id)));
+    if (!released.size) return;
+    deps.setDrafts((drafts) => {
+      const draft = drafts[key] ?? EMPTY_DRAFT;
+      return {
+        ...drafts,
+        [key]: { ...draft, attachments: draft.attachments.filter((attachment) => !released.has(attachment.id)) },
+      };
+    });
+    const runtime = conversationRuntime(deps.props);
+    void copied.then((read) => {
+      // A file that the copy could not read goes back to the draft, so the cut loses no file.
+      const unread = attachments.filter((attachment) => released.has(attachment.id) && !read.has(attachment.id));
+      if (unread.length)
+        deps.setDrafts((drafts) => {
+          const draft = drafts[key] ?? EMPTY_DRAFT;
+          const present = new Set(draft.attachments.map((attachment) => attachment.id));
+          const restored = unread.filter((attachment) => !present.has(attachment.id));
+          return { ...drafts, [key]: { ...draft, attachments: [...draft.attachments, ...restored] } };
+        });
+      for (const id of released)
+        if (read.has(id)) void runtime.agent.discardDraftAttachment(id, target.serverId).catch(() => {});
+    });
   }
 
   function openAttachmentPicker() {
@@ -686,6 +767,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     updateTeamTyping,
     stopTeamTyping,
     addAttachments,
+    releaseCutAttachments,
     openAttachmentPicker,
     openAttachmentPickerFromKey,
     editQueuedMessage,
