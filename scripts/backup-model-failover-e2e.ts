@@ -459,7 +459,37 @@ try {
     return { notes };
   });
 
-  report.passed = report.checks.length === 5;
+  // In the chain, the first backup's plan refuses the continuation before any work.
+  for (const { mode, caseId, models } of [
+    { mode: "tool-only", caseId: "channel", models: [PRIMARY] },
+    { mode: "chain-empty", caseId: "channel-chain", models: [PRIMARY, BACKUP] },
+  ]) {
+      mode === "tool-only"
+        : "a channel keeps its completed work when a backup refuses before work",
+        const agent = await createCodex(`Channel ${mode}`, automaticBackups);
+            {
+              },
+            },
+            actor,
+          ),
+        );
+            {
+              text: `usage-${mode} case:${caseId}`,
+            },
+            actor,
+          ),
+        );
+          service.channels.store
+            .tasks(channelId)
+            .find((task) => ["completed", "failed", "paused"].includes(task.state)),
+        );
+            task,
+          }),
+        );
+          models,
+        );
+        return { taskId: task.id, state: task.state };
+      },
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
   process.exitCode = 1;

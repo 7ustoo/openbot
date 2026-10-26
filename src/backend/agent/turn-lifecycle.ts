@@ -890,7 +890,10 @@ export class TurnLifecycle {
       // instead: an assignment that waited here would hold its agent until the reset.
       const repeatable = limited && running !== undefined && !running.acted && deliveries.length > 0;
       const channelTurn = !taskTurn && this.#conversation.isExecutionThread(snapshot.threadId);
-      const requeue = repeatable && !channelTurn;
+      // before work keeps the earlier provider's work.
+      const carriesWork =
+        running !== undefined &&
+        (running.acted || deliveries.some((context) => context.resumeAfterUsageLimit !== undefined));
       // The limit belongs to the model the turn ran on, which the agent may have left since.
       const model = this.#hooks.turnModel(agentId, turnId);
       // The same for a provider error, when the agent moves to a backup model. Only the agent's own
