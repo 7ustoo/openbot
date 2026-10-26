@@ -121,6 +121,15 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.cobrain.prompt.startSession": "Load my Cobrain context for this project before we start.",
   "marketplace.plugin.cobrain.prompt.searchDecision": "Search my Cobrain notes for what we decided about pricing.",
   "marketplace.plugin.cobrain.prompt.saveNote": "Save a note in Cobrain with what we did today and what is left.",
+  "marketplace.plugin.appleApps.tagline": "Mail, Calendar and more on your Mac",
+  "marketplace.plugin.appleApps.description":
+    "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. OpenBot starts mcp-icloud, a community server that is not made by Apple or OpenBot. The server controls the apps through AppleScript, on this computer, and needs no account and no key. The first time an agent uses an app, macOS asks if OpenBot can control it. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
+  "marketplace.plugin.appleApps.app":
+    "Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari, over the local mcp-icloud server. Needs macOS and Automation access.",
+  "marketplace.plugin.appleApps.prompt.unread": "Summarize my unread email in Apple Mail from today.",
+  "marketplace.plugin.appleApps.prompt.today": "What is on my Apple Calendar today and tomorrow?",
+  "marketplace.plugin.appleApps.prompt.schedule":
+    "Find the latest email about the project meeting and add the meeting to my calendar.",
   "marketplace.plugin.vercel.tagline": "Deployments, build logs and projects",
   "marketplace.plugin.vercel.description":
     "Vercel lets agents list projects and recent deployments, read build and runtime logs, and find why a build failed. Each user signs in to their own Vercel account through the browser and chooses the teams that agents can use. In those teams, agents get the same rights as the user's account. They can also change environment variables, domains, DNS records and deployments, and buy domains.",

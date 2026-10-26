@@ -15,6 +15,18 @@ import type {
       "prompt-save-note": "marketplace.plugin.cobrain.prompt.saveNote",
     },
   },
+  "apple-apps": {
+    tagline: "marketplace.plugin.appleApps.tagline",
+    description: "marketplace.plugin.appleApps.description",
+    apps: {
+      "app-apple-apps-mcp": "marketplace.plugin.appleApps.app",
+    },
+    prompts: {
+      "prompt-unread": "marketplace.plugin.appleApps.prompt.unread",
+      "prompt-today": "marketplace.plugin.appleApps.prompt.today",
+      "prompt-schedule": "marketplace.plugin.appleApps.prompt.schedule",
+    },
+  },
   vercel: {
     tagline: "marketplace.plugin.vercel.tagline",
     description: "marketplace.plugin.vercel.description",
