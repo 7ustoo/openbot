@@ -138,6 +138,14 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.vercel.prompt.failedBuild": "Why did the last production deployment fail?",
   "marketplace.plugin.vercel.prompt.recentDeployments": "List the deployments from today and their status.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "Which routes had runtime errors in the last hour?",
+  "marketplace.plugin.supabase.tagline": "Databases, logs and edge functions",
+  "marketplace.plugin.supabase.description":
+    "Supabase lets agents list projects, run SQL, read table schemas and logs, check security and performance advisors, manage edge functions and branches, and search the Supabase docs. Each user signs in to their own Supabase account through the browser and chooses an organization. Agents get full access: they can run SQL that changes or deletes data, apply migrations, deploy edge functions, and create or pause projects.",
+  "marketplace.plugin.supabase.app":
+    "Databases, logs, and edge functions, over Supabase's MCP server with browser sign-in.",
+  "marketplace.plugin.supabase.prompt.projects": "Which projects are in my Supabase organization?",
+  "marketplace.plugin.supabase.prompt.tables": "List the tables and columns of my Supabase database.",
+  "marketplace.plugin.supabase.prompt.errors": "Which errors did my Supabase project log in the last hour?",
     "Composio connects agents to Gmail, Slack, GitHub, and hundreds of other apps through one MCP server. Connect the apps you want in your Composio account, then paste its MCP URL and API key here.",
   // The connect form text of the catalog listings. Each English text is the catalog's own text, byte for byte.
   "marketplace.plugin.composio.hint.url": "The URL of an MCP server in your Composio account",

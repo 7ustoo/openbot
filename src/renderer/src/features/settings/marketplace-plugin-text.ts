@@ -39,6 +39,18 @@ import type {
       "prompt-runtime-errors": "marketplace.plugin.vercel.prompt.runtimeErrors",
     },
   },
+  supabase: {
+    tagline: "marketplace.plugin.supabase.tagline",
+    description: "marketplace.plugin.supabase.description",
+    apps: {
+      "app-supabase-mcp": "marketplace.plugin.supabase.app",
+    },
+    prompts: {
+      "prompt-projects": "marketplace.plugin.supabase.prompt.projects",
+      "prompt-tables": "marketplace.plugin.supabase.prompt.tables",
+      "prompt-errors": "marketplace.plugin.supabase.prompt.errors",
+    },
+  },
 /**
  * The keys of the connect form text, by its catalog English: the field labels and hints, and the
  * label of the page that gives a key. Text that is not here shows as the catalog has it.

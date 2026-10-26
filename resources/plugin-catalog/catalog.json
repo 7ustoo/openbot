@@ -63,6 +63,12 @@
       "detailSha256": "7e5ead435028c8e74d1e4bf84e7e61bc4216de8d0636a862d160e48391589253"
     },
     {
+      "slug": "supabase",
+      "version": "1.0.0",
+      "featured": false,
+      "detailSha256": "21f1fecbcc8f302097e05319492ae5fd5bb0ae72a1b0f4a4b8a1dc334bccb30c"
+    },
+    {
       "slug": "context7",
       "version": "1.0.0",
       "featured": false,
