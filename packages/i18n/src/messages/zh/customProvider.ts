@@ -4,6 +4,8 @@
   "customProvider.registry.updateFailed": "无法更新该助手，请重试。",
   "customProvider.registry.removeFailed": "无法移除运行时，请重试。",
   "customProvider.registry.cancelFailed": "无法取消安装，请重试。",
+  "customProvider.saved.skippedBusy": "已保存。当前任务结束后 OpenCode 会读取该列表。",
+  "customProvider.removed.skippedBusy": "已移除。当前任务结束后 OpenCode 会读取该列表。",
   "customProvider.form.editTitle": "编辑自定义服务商",
   "customProvider.acp.usagePrompt": "用量命令",
   "customProvider.acp.usagePromptHint":

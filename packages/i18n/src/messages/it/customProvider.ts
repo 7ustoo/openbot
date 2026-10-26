@@ -5,6 +5,8 @@
   "customProvider.registry.updateFailed": "Impossibile aggiornare l'agente. Riprova.",
   "customProvider.registry.removeFailed": "Impossibile rimuovere il runtime. Riprova.",
   "customProvider.registry.cancelFailed": "Impossibile annullare l'installazione. Riprova.",
+  "customProvider.saved.skippedBusy": "Salvato. OpenCode legge l'elenco dopo la fine dell'attività in corso.",
+  "customProvider.removed.skippedBusy": "Rimosso. OpenCode legge l'elenco dopo la fine dell'attività in corso.",
   "customProvider.form.editTitle": "Modifica un provider personalizzato",
   "customProvider.acp.usagePrompt": "Comando di utilizzo",
   "customProvider.acp.usagePromptHint":

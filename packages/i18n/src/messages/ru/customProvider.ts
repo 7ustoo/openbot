@@ -13,6 +13,8 @@
   "customProvider.registry.updateFailed": "Не удалось обновить агента. Повторите попытку.",
   "customProvider.registry.removeFailed": "Не удалось удалить среду выполнения. Повторите попытку.",
   "customProvider.registry.cancelFailed": "Не удалось отменить установку. Повторите попытку.",
+  "customProvider.saved.skippedBusy": "Сохранено. OpenCode прочитает список, когда завершится текущая задача.",
+  "customProvider.removed.skippedBusy": "Удалено. OpenCode прочитает список, когда завершится текущая задача.",
   "customProvider.form.editTitle": "Изменить своего провайдера",
   "customProvider.acp.usagePrompt": "Команда использования",
   "customProvider.acp.usagePromptHint":

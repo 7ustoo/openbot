@@ -12,6 +12,8 @@
   "customProvider.registry.updateFailed": "Ajan güncellenemedi. Tekrar deneyin.",
   "customProvider.registry.removeFailed": "Çalışma zamanı kaldırılamadı. Tekrar deneyin.",
   "customProvider.registry.cancelFailed": "Yükleme iptal edilemedi. Tekrar deneyin.",
+  "customProvider.saved.skippedBusy": "Kaydedildi. OpenCode listeyi geçerli görev durduktan sonra okur.",
+  "customProvider.removed.skippedBusy": "Kaldırıldı. OpenCode listeyi geçerli görev durduktan sonra okur.",
   "customProvider.removeFailed": "OpenBot {name} öğesini kaldıramadı.",
   "customProvider.form.editTitle": "Özel sağlayıcıyı düzenle",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
