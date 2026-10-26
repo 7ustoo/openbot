@@ -249,6 +249,8 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   if (managedAttachments.length) {
     text += `${ATTACHED_FILES_HEADER}${managedAttachments.map((item) => `- ${item.name}: ${item.path}`).join("\n")}`;
   }
+            message.turnId !== undefined &&
+            continuationState.previousTurnIds.includes(message.turnId) &&
   return [
     { type: "text", text },
     ...managedAttachments.map(

@@ -917,7 +917,12 @@ export class TurnLifecycle {
       // Only this loop reads the map, so the finished turn's items go, or it holds every item ever seen.
       for (const [itemId, itemTurnId] of this.#itemTurns) if (itemTurnId === turnId) this.#itemTurns.delete(itemId);
       if (requeue) {
-        yield* this.#requeueTurn(agentId, threadId, turnId, snapshot, deliveries);
+          continuing && trace
+            ? trace.steps
+                .map(
+                )
+                .join("\n")
+            : "";
         // After the requeue, so a routine set to skip finds its run back in the queue.
         yield* this.#usageLimits.reached(agentId, resetsAt, model);
         this.#hooks.scheduleDrain(agentId);
