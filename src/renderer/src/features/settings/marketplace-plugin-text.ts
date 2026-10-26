@@ -51,6 +51,18 @@ import type {
       "prompt-errors": "marketplace.plugin.supabase.prompt.errors",
     },
   },
+  obsidian: {
+    tagline: "marketplace.plugin.obsidian.tagline",
+    description: "marketplace.plugin.obsidian.description",
+    apps: {
+      "app-obsidian-mcp": "marketplace.plugin.obsidian.app",
+    },
+    prompts: {
+      "prompt-recall": "marketplace.plugin.obsidian.prompt.recall",
+      "prompt-save": "marketplace.plugin.obsidian.prompt.save",
+      "prompt-log": "marketplace.plugin.obsidian.prompt.log",
+    },
+  },
 /**
  * The keys of the connect form text, by its catalog English: the field labels and hints, and the
  * label of the page that gives a key. Text that is not here shows as the catalog has it.
@@ -63,6 +75,8 @@ const AUTH_TEXT: Readonly<Record<string, AppTextKey>> = {
   "Create a key": "marketplace.auth.createKey",
   "The URL of an MCP server in your Composio account": "marketplace.plugin.composio.hint.url",
   "Find it in your Composio account, in Settings > Sessions & API Key.": "marketplace.plugin.composio.hint.apiKey",
+  'In Obsidian, open Settings > Local REST API. Copy the API key and turn on "Enable non-encrypted (HTTP) server".':
+    "marketplace.plugin.obsidian.hint.apiKey",
 };
 
 /** Connect form text in the reader's language, if the text is a catalog text that has a key. */

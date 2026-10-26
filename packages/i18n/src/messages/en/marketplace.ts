@@ -146,6 +146,16 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.supabase.prompt.projects": "Which projects are in my Supabase organization?",
   "marketplace.plugin.supabase.prompt.tables": "List the tables and columns of my Supabase database.",
   "marketplace.plugin.supabase.prompt.errors": "Which errors did my Supabase project log in the last hour?",
+  "marketplace.plugin.obsidian.tagline": "Notes in your vault",
+  "marketplace.plugin.obsidian.description":
+    "Obsidian lets agents search, read and write the notes in your vault, so the vault can be their memory. The local server connects to the Local REST API plugin in the Obsidian app on this computer. The plugin's API key is passed to the local server as one environment variable. Keep Obsidian open while agents use it.",
+  "marketplace.plugin.obsidian.app":
+    "Note search, reading and editing, over a local MCP server with the Local REST API plugin key.",
+  "marketplace.plugin.obsidian.prompt.recall": "What do my notes say about the decisions on this project?",
+  "marketplace.plugin.obsidian.prompt.save": "Save this decision as a new note in my vault.",
+  "marketplace.plugin.obsidian.prompt.log": "Add a summary of today's work to my Work log note.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'In Obsidian, open Settings > Local REST API. Copy the API key and turn on "Enable non-encrypted (HTTP) server".',
     "Composio connects agents to Gmail, Slack, GitHub, and hundreds of other apps through one MCP server. Connect the apps you want in your Composio account, then paste its MCP URL and API key here.",
   // The connect form text of the catalog listings. Each English text is the catalog's own text, byte for byte.
   "marketplace.plugin.composio.hint.url": "The URL of an MCP server in your Composio account",

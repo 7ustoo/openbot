@@ -27,6 +27,15 @@
   "marketplace.plugin.supabase.prompt.projects": "我的 Supabase 组织中有哪些项目？",
   "marketplace.plugin.supabase.prompt.tables": "列出我的 Supabase 数据库中的表和列。",
   "marketplace.plugin.supabase.prompt.errors": "我的 Supabase 项目在过去一小时记录了哪些错误？",
+  "marketplace.plugin.obsidian.tagline": "你仓库中的笔记",
+  "marketplace.plugin.obsidian.description":
+    "Obsidian 让助手搜索、阅读和写入你仓库中的笔记，让仓库成为它们的记忆。本地服务器连接这台电脑上 Obsidian 应用中的 Local REST API 插件。插件的 API 密钥作为一个环境变量传给本地服务器。助手使用期间请保持 Obsidian 打开。",
+  "marketplace.plugin.obsidian.app": "通过使用 Local REST API 插件密钥的本地 MCP 服务器，搜索、阅读和编辑笔记。",
+  "marketplace.plugin.obsidian.prompt.recall": "我的笔记里关于这个项目的决定是怎么写的？",
+  "marketplace.plugin.obsidian.prompt.save": "把这个决定作为新笔记保存到我的仓库。",
+  "marketplace.plugin.obsidian.prompt.log": "把今天工作的总结添加到我的“工作日志”笔记中。",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    '在 Obsidian 中打开 Settings > Local REST API。复制 API 密钥并开启 "Enable non-encrypted (HTTP) server"。',
   // The connect form text of the catalog listings. Each English text is the catalog's own text, byte for byte.
   "marketplace.plugin.composio.hint.url": "你的 Composio 账号中某个 MCP 服务器的链接",
   "marketplace.plugin.composio.hint.apiKey": "可在你的 Composio 账号的 Settings > Sessions & API Key 中找到。",

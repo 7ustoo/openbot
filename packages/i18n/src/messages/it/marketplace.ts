@@ -41,6 +41,17 @@
   "marketplace.plugin.supabase.prompt.tables": "Elenca le tabelle e le colonne del mio database Supabase.",
   "marketplace.plugin.supabase.prompt.errors": "Quali errori ha registrato il mio progetto Supabase nell'ultima ora?",
     "Brave Search permette agli agenti di cercare sul web e tra i risultati locali senza tracciamento. Una chiave API presa dalla dashboard di Brave Search API viene passata al server locale come variabile d'ambiente.",
+  "marketplace.plugin.obsidian.tagline": "Note del tuo vault",
+  "marketplace.plugin.obsidian.description":
+    "Obsidian consente agli agenti di cercare, leggere e scrivere le note del tuo vault, che può così fare da loro memoria. Il server locale si collega al plugin Local REST API nell'app Obsidian su questo computer. La chiave API del plugin viene passata al server locale come variabile d'ambiente. Tieni Obsidian aperto mentre gli agenti lo usano.",
+  "marketplace.plugin.obsidian.app":
+    "Ricerca, lettura e modifica delle note, tramite un server MCP locale con la chiave del plugin Local REST API.",
+  "marketplace.plugin.obsidian.prompt.recall": "Cosa dicono le mie note sulle decisioni di questo progetto?",
+  "marketplace.plugin.obsidian.prompt.save": "Salva questa decisione come nuova nota nel mio vault.",
+  "marketplace.plugin.obsidian.prompt.log":
+    "Aggiungi un riepilogo del lavoro di oggi alla mia nota Registro di lavoro.",
+  "marketplace.plugin.obsidian.hint.apiKey":
+    'In Obsidian, apri Settings > Local REST API. Copia la chiave API e attiva "Enable non-encrypted (HTTP) server".',
     "Composio collega gli agenti a Gmail, Slack, GitHub e centinaia di altre app tramite un solo server MCP. Collega le app che vuoi nel tuo account Composio, poi incolla qui il suo URL MCP e la sua chiave API.",
   "marketplace.plugin.composio.hint.url": "L'URL di un server MCP nel tuo account Composio",
   "marketplace.plugin.composio.hint.apiKey": "La trovi nel tuo account Composio, in Settings > Sessions & API Key.",
