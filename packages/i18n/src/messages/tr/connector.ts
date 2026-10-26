@@ -18,12 +18,16 @@
   "connector.github.keepConnected": "Bağlı tut",
   "connector.statusUnknown": "Bilinmiyor",
   "connector.readFailed": "OpenBot bu bağlantının durumunu okuyamadı.",
-  "connector.hub.onHost": "{host} üzerinde",
-  "connector.hub.localOnly": "Yalnızca kendi bilgisayarınız",
     one: "{count} çalışma alanı için işlem gerekiyor",
     other: "{count} çalışma alanı için işlem gerekiyor",
   "connector.slack.connect": "Slack'e bağlan",
+  "connector.slack.workspaceTitle": "Çalışma alanları",
   "connector.slack.disconnectWorkspace": "Bağlantıyı kes",
+  "connector.slack.disconnectAllTitle": "Slack bağlantısını kes",
+  "connector.slack.disconnectAllSummary":
+    "Tüm çalışma alanlarının bağlantısı kesilir. Kimse ajanlarınıza artık @OpenBot üzerinden ulaşamaz.",
+  "connector.slack.disconnectAllSummaryOrchestrator":
+    "Tüm çalışma alanlarının bağlantısı kesilir. Slack Düzenleyicisi ve sohbetleri OpenBot'tan silinir.",
   "connector.slack.reconnect": "Yeniden bağlan",
   "connector.slack.pause": "Duraklat",
     "Bu ajan Slack'ten gelen her isteği alır. Kısa olanları kendisi yanıtlar, diğer işleri doğru ajana iletir ve yanıtı ileti dizisinde paylaşır.",
@@ -48,7 +52,6 @@
   "connector.discord.title": "Discord",
   "connector.discord.description":
     "Kullanıcılar bir Discord sunucusunun kanalında @OpenBot'tan bahseder. Discord Düzenleyicisi doğru ajana sorar ve yanıtlar.",
-  "connector.discord.statusNotSetUp": "Ayarlanmadı",
   "connector.discord.statusConnected": "Bağlandı",
   // {workspace} Discord sunucusunun adıdır.
   "connector.discord.summaryConnected": "{workspace} · Discord Düzenleyicisi yanıtlıyor",
@@ -59,10 +62,15 @@
   "connector.discord.connect": "Discord'a bağlan",
   "connector.discord.addAgent": "Ajan ekle",
   "connector.discord.actionFailed": "Discord değişikliği kabul etmedi",
-  "connector.discord.workspaceTitle": "Discord sunucusu",
+  "connector.discord.workspaceTitle": "Discord sunucuları",
   "connector.discord.workspaceDescription":
     "Bir kanalda @OpenBot'tan bahsedin. Devam etmek için OpenBot'a yanıt verin.",
   "connector.discord.disconnectWorkspace": "Bağlantıyı kes",
+  "connector.discord.disconnectAllTitle": "Discord bağlantısını kes",
+  "connector.discord.disconnectAllSummary":
+    "Tüm sunucuların bağlantısı kesilir. Kimse ajanlarınıza artık @OpenBot üzerinden ulaşamaz.",
+  "connector.discord.disconnectAllSummaryOrchestrator":
+    "Tüm sunucuların bağlantısı kesilir. Discord Düzenleyicisi ve sohbetleri OpenBot'tan silinir.",
   "connector.discord.missingScopes":
     "OpenBot Discord'da şu izinlere sahip değil: {scopes}. Discord sunucusu bağlantısını kesin, ardından tekrar bağlayın.",
   "connector.discord.retryAt": "Discord OpenBot'tan beklemesini istedi. {time} saatinde tekrar deneyecek.",
@@ -134,7 +142,6 @@
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
     "OpenBot botunu bir Telegram grubuna ekleyin veya botla doğrudan bir sohbet açın. Telegram Düzenleyicisi doğru ajana sorar ve yanıtlar.",
-  "connector.telegram.statusNotSetUp": "Ayarlanmadı",
   "connector.telegram.statusConnected": "Bağlandı",
   // {count} bağlı Telegram sohbetlerinin sayısıdır.
   "connector.telegram.summaryConnected": {
@@ -167,11 +174,14 @@
   "connector.telegram.resume": "Sürdür",
   "connector.telegram.reconnect": "Yeniden bağlan",
   "connector.telegram.disconnectChat": "Bağlantıyı kes",
+  "connector.telegram.disconnectAllTitle": "Telegram bağlantısını kes",
+  "connector.telegram.disconnectAllSummary":
+    "Tüm sohbetlerin bağlantısı kesilir. Kimse ajanlarınıza artık OpenBot botu üzerinden ulaşamaz.",
+  "connector.telegram.disconnectAllSummaryOrchestrator":
+    "Tüm sohbetlerin bağlantısı kesilir. Telegram Düzenleyicisi ve sohbetleri OpenBot'tan silinir.",
   // {action} Pause gibi bir düğmedir; {name} sohbet adıdır.
   "connector.telegram.rowAction": "{action}: {name}",
-  "connector.telegram.linkTitle": "Başka bir sohbet bağlayın",
-  "connector.telegram.linkDescription": "Telegram tarayıcınızda açılır. Sohbet bağlandığında burada görünür.",
-  "connector.telegram.linkWaiting": "Telegram bekleniyor. Telegram'da sohbeti seçin.",
+  "connector.telegram.linkChat": "Sohbet bağla",
   "connector.telegram.addToGroup": "Bir gruba ekle",
   "connector.telegram.openDirectChat": "Doğrudan sohbet aç",
   "connector.telegram.orchestratorTitle": "Telegram Düzenleyicisi",
@@ -237,7 +247,9 @@
   "connector.onePassword.stepVaultTitle": "Paylaşılan kasayı oluşturun",
   "connector.onePassword.stepVaultDescription":
     "OpenBot, “Shared with OpenBot” kasasını ve yalnızca onu okuyabilen bir hizmet hesabı oluşturur. 1Password sizden onay ister.",
-  "connector.onePassword.useToken": "Bunun yerine bir hizmet hesabı belirteci kullan",
+  "connector.onePassword.useTokenDescription":
+    "Bu adımlar yerine 1Password.com'dan bir hizmet hesabı belirteci yapıştırın.",
+  "connector.onePassword.useTokenAction": "Belirteç kullan",
   "connector.onePassword.tokenLabel": "Hizmet hesabı belirteci",
   "connector.onePassword.tokenPlaceholder": "ops_…",
   "connector.onePassword.connectWithToken": "Bağlan",
@@ -261,7 +273,6 @@
   "connector.onePassword.actionFailed": "OpenBot 1Password bağlantısını değiştiremedi.",
   "connector.onePassword.statusConnected": "Bağlandı",
   "connector.onePassword.statusConnecting": "Bağlanıyor",
-  "connector.onePassword.statusNotSetUp": "Ayarlanmadı",
   "connector.onePassword.descriptionHost":
     "Ayrı bir 1Password kasasını bir hizmet hesabıyla {host} üzerindeki OpenBot ile paylaşın; böylece {host} üzerindeki ajanlar onun tarayıcısında sitelere oturum açabilir.",
   "connector.onePassword.howItWorksHost":
@@ -279,8 +290,12 @@
   "connector.bitwarden.sessionKey": "Bitwarden oturum anahtarı",
   "connector.bitwarden.connect": "Bitwarden'a bağlan",
   "connector.bitwarden.disconnect": "Bitwarden bağlantısını kes",
+  "connector.bitwarden.disconnectAction": "Bağlantıyı kes",
+  "connector.bitwarden.disconnectSummary":
+    "OpenBot oturum anahtarını unutur. Ajanlar artık Bitwarden'dan giriş bilgisi dolduramaz. Diğer Bitwarden istemcilerinin kilidi açık kalır.",
+  "connector.bitwarden.disconnectSummaryHost":
+    "{host} API anahtarını ve ana parolayı kaldırır. {host} üzerindeki ajanlar artık Bitwarden'dan giriş bilgisi dolduramaz.",
   "connector.bitwarden.connected": "Bağlandı",
-  "connector.bitwarden.disconnected": "Bağlı değil",
   "connector.bitwarden.actionFailed": "OpenBot Bitwarden bağlantısını değiştiremedi.",
   "connector.bitwarden.descriptionHost":
     "{host} üzerindeki tarayıcı girişlerini Bitwarden veya Vaultwarden'dan doldurun.",
@@ -291,8 +306,12 @@
   "connector.bitwarden.sessionHost":
     "{host}, yeniden başlatmadan sonra kilidi tekrar açabilmek için API anahtarını ve ana parolayı şifreli olarak saklar. Bu bilgisayar bunları saklamaz. Bağlantıyı kesmek bunları {host} üzerinden kaldırır. {host} sunucu adresine HTTPS ile ulaşabilmelidir.",
   "connector.bitwarden.serverUrl": "Sunucu adresi",
+  "connector.bitwarden.folderTitle": "Paylaşılan klasör",
+  "connector.bitwarden.folderDescription":
+    "Ajanların bir girişle oturum açmasına izin vermek için girişi Bitwarden'da bu klasöre taşıyın. Durdurmak için kaldırın.",
+  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderKind": "Bitwarden'daki klasör",
   "connector.bitwarden.clientId": "API anahtarı client_id",
   "connector.bitwarden.clientSecret": "API anahtarı client_secret",
   "connector.bitwarden.masterPassword": "Ana parola",
   "connector.bitwarden.connecting": "Bağlanıyor",
-  "connector.bitwarden.connectedServer": "{server} sunucusuna bağlı.",

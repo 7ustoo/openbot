@@ -13,11 +13,15 @@
   "connector.github.disconnectEffectKeptHost": "Чаты, файлы и память агентов останутся на сервере {host}.",
   "connector.statusUnknown": "Неизвестно",
   "connector.readFailed": "OpenBot не смог прочитать состояние этого подключения.",
-  "connector.hub.onHost": "На {host}",
-  "connector.hub.localOnly": "Только ваш компьютер",
     one: "{count} рабочее пространство требует внимания",
     few: "{count} рабочих пространства требуют внимания",
     many: "{count} рабочих пространств требуют внимания",
+  "connector.slack.workspaceTitle": "Рабочие пространства",
+  "connector.slack.disconnectAllTitle": "Отключить Slack",
+  "connector.slack.disconnectAllSummary":
+    "Все рабочие пространства будут отключены. Связаться с вашими агентами через @OpenBot будет нельзя.",
+  "connector.slack.disconnectAllSummaryOrchestrator":
+    "Все рабочие пространства будут отключены. Оркестратор Slack и его разговоры будут удалены из OpenBot.",
   "connector.slack.pause": "Приостановить",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит свой токен Slack с {host}.",
@@ -37,6 +41,12 @@
   },
     one: "{count} сервер Discord требует внимания",
     many: "{count} серверов Discord требуют внимания",
+  "connector.discord.workspaceTitle": "Серверы Discord",
+  "connector.discord.disconnectAllTitle": "Отключить Discord",
+  "connector.discord.disconnectAllSummary":
+    "Все серверы будут отключены. Связаться с вашими агентами через @OpenBot будет нельзя.",
+  "connector.discord.disconnectAllSummaryOrchestrator":
+    "Все серверы будут отключены. Оркестратор Discord и его разговоры будут удалены из OpenBot.",
   "connector.discord.pause": "Приостановить",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит подключение к Discord с {host}.",
@@ -72,7 +82,6 @@
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
     "Добавьте бота OpenBot в группу Telegram или откройте с ним личный чат. Оркестратор Telegram спрашивает нужного агента и отвечает.",
-  "connector.telegram.statusNotSetUp": "Не настроено",
   "connector.telegram.statusConnected": "Подключено",
   "connector.telegram.summaryConnected": {
     one: "{count} чат · отвечает Оркестратор Telegram",
@@ -107,10 +116,13 @@
   "connector.telegram.pause": "Приостановить",
   "connector.telegram.resume": "Возобновить",
   "connector.telegram.disconnectChat": "Отключить",
+  "connector.telegram.disconnectAllTitle": "Отключить Telegram",
+  "connector.telegram.disconnectAllSummary":
+    "Все чаты будут отключены. Связаться с вашими агентами через бота OpenBot будет нельзя.",
+  "connector.telegram.disconnectAllSummaryOrchestrator":
+    "Все чаты будут отключены. Оркестратор Telegram и его разговоры будут удалены из OpenBot.",
   "connector.telegram.rowAction": "{action}: {name}",
-  "connector.telegram.linkTitle": "Привязать ещё один чат",
-  "connector.telegram.linkDescription": "Telegram откроется в браузере. Чат появится здесь, когда будет привязан.",
-  "connector.telegram.linkWaiting": "Ожидание Telegram. Выберите чат в Telegram.",
+  "connector.telegram.linkChat": "Привязать чат",
   "connector.telegram.addToGroup": "Добавить в группу",
   "connector.telegram.openDirectChat": "Открыть личный чат",
   "connector.telegram.orchestratorTitle": "Оркестратор Telegram",
@@ -146,12 +158,19 @@
     "Это последний чат, поэтому Оркестратор Telegram и его диалоги будут удалены из OpenBot.",
   "connector.telegram.close": "Закрыть",
   "connector.onePassword.openAppFailed": "OpenBot не смог открыть 1Password.",
+  "connector.onePassword.useTokenDescription": "Вместо этих шагов вставьте токен сервисного аккаунта с 1Password.com.",
+  "connector.onePassword.useTokenAction": "Использовать токен",
   "connector.onePassword.descriptionHost":
     "Предоставьте OpenBot на {host} доступ к отдельному хранилищу 1Password через сервисный аккаунт, чтобы агенты на {host} могли входить на сайты в его браузере.",
   "connector.onePassword.howItWorksHost":
     "{host} подключается по токену сервисного аккаунта. На 1Password.com создайте сервисный аккаунт, который может читать только хранилище, открытое для OpenBot, и вставьте сюда его токен. {host} проверяет токен и хранит его; этот компьютер его не хранит. Агенты никогда не видят пароль.",
   "connector.onePassword.disconnectSummaryHost":
     "{host} забудет токен. Хранилище и сервисный аккаунт останутся в 1Password; если они больше не нужны, удалите их там.",
+  "connector.bitwarden.disconnectAction": "Отключить",
+  "connector.bitwarden.disconnectSummary":
+    "OpenBot забудет ключ сеанса. Агенты больше не смогут подставлять логины из Bitwarden. Другие клиенты Bitwarden останутся разблокированными.",
+  "connector.bitwarden.disconnectSummaryHost":
+    "{host} удалит ключ API и мастер-пароль. Агенты на {host} больше не смогут подставлять логины из Bitwarden.",
   "connector.bitwarden.actionFailed": "OpenBot не удалось изменить подключение к Bitwarden.",
   "connector.bitwarden.descriptionHost": "Заполнять логины в браузере на {host} из Bitwarden или Vaultwarden.",
   "connector.bitwarden.setupHost":
@@ -161,8 +180,12 @@
   "connector.bitwarden.sessionHost":
     "{host} хранит ключ API и мастер-пароль в зашифрованном виде, чтобы снова разблокировать хранилище после перезапуска. Этот компьютер их не хранит. Отключение удаляет их с {host}. {host} должен подключаться к адресу сервера по HTTPS.",
   "connector.bitwarden.serverUrl": "Адрес сервера",
+  "connector.bitwarden.folderTitle": "Общая папка",
+  "connector.bitwarden.folderDescription":
+    "Переместите логин в эту папку в Bitwarden, чтобы агенты могли входить с его помощью. Уберите его оттуда, чтобы прекратить доступ.",
+  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderKind": "Папка в Bitwarden",
   "connector.bitwarden.clientId": "client_id ключа API",
   "connector.bitwarden.clientSecret": "client_secret ключа API",
   "connector.bitwarden.masterPassword": "Мастер-пароль",
   "connector.bitwarden.connecting": "Подключение",
-  "connector.bitwarden.connectedServer": "Подключено к {server}.",

@@ -11,8 +11,12 @@
   "connector.github.disconnectEffectKeptHost": "Os chats, arquivos e a memória dos agentes continuam em {host}.",
   "connector.statusUnknown": "Desconhecido",
   "connector.readFailed": "O OpenBot não conseguiu ler o estado desta conexão.",
-  "connector.hub.onHost": "Em {host}",
-  "connector.hub.localOnly": "Somente seu computador",
+  "connector.slack.workspaceTitle": "Espaços de trabalho",
+  "connector.slack.disconnectAllTitle": "Desconectar Slack",
+  "connector.slack.disconnectAllSummary":
+    "Todos os workspaces são desconectados. Ninguém poderá falar com seus agentes pelo @OpenBot.",
+  "connector.slack.disconnectAllSummaryOrchestrator":
+    "Todos os workspaces são desconectados. O Orquestrador do Slack e as conversas dele são excluídos do OpenBot.",
   "connector.slack.pause": "Pausar",
     "Este agente recebe todas as solicitações do Slack. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e publica a resposta na conversa.",
   "connector.slack.disconnectDescriptionHost":
@@ -38,9 +42,14 @@
   },
   "connector.discord.connect": "Conectar Discord",
   "connector.discord.actionFailed": "O Discord não aceitou a alteração",
-  "connector.discord.workspaceTitle": "Servidor do Discord",
+  "connector.discord.workspaceTitle": "Servidores do Discord",
   "connector.discord.workspaceDescription": "Mencione @OpenBot em um canal. Responda ao OpenBot para continuar.",
   "connector.discord.disconnectWorkspace": "Desconectar",
+  "connector.discord.disconnectAllTitle": "Desconectar Discord",
+  "connector.discord.disconnectAllSummary":
+    "Todos os servidores são desconectados. Ninguém poderá falar com seus agentes pelo @OpenBot.",
+  "connector.discord.disconnectAllSummaryOrchestrator":
+    "Todos os servidores são desconectados. O Orquestrador do Discord e as conversas dele são excluídos do OpenBot.",
   "connector.discord.missingScopes":
     "O OpenBot não tem estas permissões no Discord: {scopes}. Desconecte o servidor do Discord e conecte-o novamente.",
   "connector.discord.retryAt": "O Discord pediu para o OpenBot aguardar. Ele tentará novamente às {time}.",
@@ -136,11 +145,13 @@
   "connector.telegram.resume": "Retomar",
   "connector.telegram.reconnect": "Reconectar",
   "connector.telegram.disconnectChat": "Desconectar",
+  "connector.telegram.disconnectAllTitle": "Desconectar Telegram",
+  "connector.telegram.disconnectAllSummary":
+    "Todos os chats são desconectados. Ninguém poderá falar com seus agentes pelo bot do OpenBot.",
+  "connector.telegram.disconnectAllSummaryOrchestrator":
+    "Todos os chats são desconectados. O Orquestrador do Telegram e as conversas dele são excluídos do OpenBot.",
   "connector.telegram.rowAction": "{action}: {name}",
-  "connector.telegram.linkTitle": "Vincular outro chat",
-  "connector.telegram.linkDescription":
-    "O Telegram abre no seu navegador. O chat aparece aqui quando estiver vinculado.",
-  "connector.telegram.linkWaiting": "Aguardando o Telegram. Selecione o chat no Telegram.",
+  "connector.telegram.linkChat": "Vincular um chat",
   "connector.telegram.addToGroup": "Adicionar a um grupo",
   "connector.telegram.openDirectChat": "Abrir um chat direto",
   "connector.telegram.orchestratorTitle": "Orquestrador do Telegram",
@@ -202,7 +213,9 @@
   "connector.onePassword.stepVaultTitle": "Criar o cofre compartilhado",
   "connector.onePassword.stepVaultDescription":
     "O OpenBot cria o cofre “Shared with OpenBot” e uma conta de serviço que só consegue lê-lo. O 1Password pede sua aprovação.",
-  "connector.onePassword.useToken": "Usar um token de conta de serviço",
+  "connector.onePassword.useTokenDescription":
+    "Em vez destes passos, cole um token de conta de serviço do 1Password.com.",
+  "connector.onePassword.useTokenAction": "Usar token",
   "connector.onePassword.tokenLabel": "Token da conta de serviço",
   "connector.onePassword.tokenPlaceholder": "ops_…",
   "connector.onePassword.connectWithToken": "Conectar",
@@ -229,6 +242,11 @@
     "{host} se conecta com um token de conta de serviço. No 1Password.com, crie uma conta de serviço que possa ler apenas o cofre que você compartilha com o OpenBot e cole o token dela aqui. {host} verifica o token e o guarda; este computador não. Os agentes nunca veem uma senha.",
   "connector.onePassword.disconnectSummaryHost":
     "{host} esquece o token. O cofre e a conta de serviço continuam no 1Password; remova-os lá se não precisar mais deles.",
+  "connector.bitwarden.disconnectAction": "Desconectar",
+  "connector.bitwarden.disconnectSummary":
+    "O OpenBot esquece a chave de sessão. Os agentes não podem mais preencher logins do Bitwarden. Os outros clientes do Bitwarden continuam desbloqueados.",
+  "connector.bitwarden.disconnectSummaryHost":
+    "{host} remove a chave de API e a senha mestra. Os agentes em {host} não podem mais preencher logins do Bitwarden.",
   "connector.bitwarden.actionFailed": "O OpenBot não conseguiu alterar a conexão com o Bitwarden.",
   "connector.bitwarden.descriptionHost":
     "Preencha logins do navegador em {host} a partir do Bitwarden ou do Vaultwarden.",
@@ -238,8 +256,12 @@
     "Todos os agentes em {host} podem usar os logins correspondentes em Shared with OpenBot. O OpenBot usa origens HTTPS exatas. Ele não usa itens que pedem a senha mestra nem itens com uma regra personalizada de correspondência de URI.",
   "connector.bitwarden.sessionHost":
     "{host} guarda a chave de API e a senha mestra criptografadas, para desbloquear de novo depois de reiniciar. Este computador não as guarda. Desconectar as remove de {host}. {host} precisa acessar o endereço do servidor por HTTPS.",
+  "connector.bitwarden.folderTitle": "Pasta compartilhada",
+  "connector.bitwarden.folderDescription":
+    "Mova um login para esta pasta no Bitwarden para que os agentes possam usá-lo. Remova-o para parar.",
+  "connector.bitwarden.folderName": "Shared with OpenBot",
+  "connector.bitwarden.folderKind": "Pasta no Bitwarden",
   "connector.bitwarden.clientId": "client_id da chave de API",
   "connector.bitwarden.clientSecret": "client_secret da chave de API",
   "connector.bitwarden.masterPassword": "Senha mestra",
   "connector.bitwarden.connecting": "Conectando",
-  "connector.bitwarden.connectedServer": "Conectado a {server}.",
