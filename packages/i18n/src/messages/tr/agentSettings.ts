@@ -38,8 +38,8 @@
   "agentSettings.runtime.reasoningSetByProvider": "{provider} belirler",
   "agentSettings.runtime.busyMessage": "Çalışırken",
   "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",
-  "agentSettings.runtime.taskLimit": "Eş zamanlı görev",
-  "agentSettings.runtime.taskLimitLabel": "Aynı anda çalışan görevler",
+  "agentSettings.runtime.taskLimit": "Paralel mesaj dizileri",
+  "agentSettings.runtime.taskLimitLabel": "Aynı anda çalışan mesaj dizileri",
   "agentSettings.runtime.askNote":
     "Bir OpenBot aracı kullanmadan veya bir site yayımlamadan önce ve sağlayıcısı onay istediğinde size sorar.",
   "agentSettings.runtime.fullNote": "Size sorduğu sorular hariç, sormadan hareket eder.",
@@ -52,7 +52,7 @@
     "{provider} çalışan bir turu yönlendiremez. Çalışırken gönderilen mesajlar kuyrukta bekler.",
   "agentSettings.taskLimit.default": "Varsayılan ({count})",
   "agentSettings.taskLimit.oneTurn":
-    "{provider} aynı anda bir tur çalıştırır. Bu ajanın görevleri ve sohbeti birbirini bekler.",
+    "{provider} aynı anda tek tur çalıştırır. Bu ajanın mesaj dizileri birbirini bekler.",
   "agentSettings.fullAccess.askTitle": "Bu ajan çalışma alanının dışında çalışabilsin mi?",
   "agentSettings.fullAccess.noApproval":
     "Ajan bundan sonra size önce sormadan komut çalıştırır, dosyaları değiştirir, araç kullanır ve site yayımlar.",

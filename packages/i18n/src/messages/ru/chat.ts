@@ -29,9 +29,16 @@
     many: "забыто {count}",
     other: "забыто {count}",
   },
+  "chat.steps.memoryNotChanged": {
+    one: "не изменено {count}",
+    few: "не изменено {count}",
+    many: "не изменено {count}",
+    other: "не изменено {count}",
+  },
   "chat.steps.saved": "Сохранено",
   "chat.steps.updated": "Обновлено",
   "chat.steps.forgotten": "Забыто",
+  "chat.steps.notChanged": "Не изменено: другая ветка изменила это раньше",
   "chat.subagents.label": "Субагенты",
   "chat.subagents.running": {
     one: "Работает {count} субагент",

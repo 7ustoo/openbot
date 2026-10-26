@@ -31,8 +31,8 @@
   "agentSettings.runtime.reasoningSetByProvider": "Pelo {provider}",
   "agentSettings.runtime.busyMessage": "Durante o trabalho",
   "agentSettings.runtime.busyMessageLabel": "Mensagens enquanto o agente trabalha",
-  "agentSettings.runtime.taskLimit": "Tarefas paralelas",
-  "agentSettings.runtime.taskLimitLabel": "Tarefas executadas ao mesmo tempo",
+  "agentSettings.runtime.taskLimit": "Tópicos em paralelo",
+  "agentSettings.runtime.taskLimitLabel": "Tópicos executados ao mesmo tempo",
   "agentSettings.runtime.askNote":
     "Ele pergunta antes de usar uma ferramenta do OpenBot ou publicar um site, e quando o provedor pede aprovação.",
   "agentSettings.runtime.fullNote": "Ele age sem perguntar, exceto pelas perguntas que faz a você.",
@@ -45,7 +45,7 @@
     "{provider} não pode orientar um turno em andamento. As mensagens enviadas enquanto ele trabalha esperam na fila.",
   "agentSettings.taskLimit.default": "Padrão ({count})",
   "agentSettings.taskLimit.oneTurn":
-    "{provider} executa um turno por vez. As tarefas e o chat deste agente esperam uns pelos outros.",
+    "{provider} executa um turno por vez. Os tópicos deste agente esperam uns pelos outros.",
   "agentSettings.fullAccess.askTitle": "Deixar este agente trabalhar fora do espaço de trabalho?",
   "agentSettings.fullAccess.noApproval":
     "O agente executará comandos, alterará arquivos, usará ferramentas e publicará sites sem perguntar a você antes.",

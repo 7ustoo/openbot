@@ -38,8 +38,8 @@
   "agentSettings.groups.rules": "Правила",
   "agentSettings.runtime.selectReasoning": "Выберите уровень рассуждения",
   "agentSettings.runtime.reasoningSetByProvider": "Как в {provider}",
-  "agentSettings.runtime.taskLimit": "Задач одновременно",
-  "agentSettings.runtime.taskLimitLabel": "Сколько задач выполняется одновременно",
+  "agentSettings.runtime.taskLimit": "Параллельные ветки",
+  "agentSettings.runtime.taskLimitLabel": "Ветки, которые работают одновременно",
   "agentSettings.runtime.askNote":
     "Агент спрашивает вас, прежде чем использовать инструмент OpenBot или опубликовать сайт, а также когда его провайдер запрашивает одобрение.",
   "agentSettings.runtime.fullNote": "Агент действует без подтверждения, кроме вопросов, которые он задаёт вам.",
@@ -47,7 +47,7 @@
   "agentSettings.busyMessage.appDefaultQueue": "По умолчанию (очередь)",
   "agentSettings.busyMessage.appDefaultSteer": "По умолчанию (направлять)",
   "agentSettings.taskLimit.default": "По умолчанию ({count})",
-  "agentSettings.taskLimit.oneTurn": "{provider} выполняет один ход за раз. Задачи и чат этого агента ждут друг друга.",
+  "agentSettings.taskLimit.oneTurn": "{provider} выполняет один ход за раз. Ветки этого агента ждут друг друга.",
   "agentSettings.fullAccess.askTitle": "Разрешить этому агенту работать за пределами рабочего пространства?",
   "agentSettings.fullAccess.noApproval":
     "Тогда агент будет выполнять команды, изменять файлы, использовать инструменты и публиковать сайты, не спрашивая вас.",

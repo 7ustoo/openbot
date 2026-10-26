@@ -1,5 +1,8 @@
   "agentSettings.backupModels.note":
   "agentSettings.avatar.imageHint": "PNG、JPEG、GIF 或 WebP · 方形裁切",
+  "agentSettings.runtime.taskLimit": "并行话题数",
+  "agentSettings.runtime.taskLimitLabel": "同时运行的话题",
+  "agentSettings.taskLimit.oneTurn": "{provider} 一次只运行一轮。该助手的话题会互相等待。",
   "agentSettings.agentNewChat.title": "助手自行开始新对话",
   "agentSettings.agentNewChat.description": "对话变长时，让助手自行开始新对话。它会先保存笔记。",
   "agentSettings.quickAcknowledgement.title": "长任务开始前显示计划",
