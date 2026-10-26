@@ -1,2 +1,7 @@
   "mobile.browser.switchAgent": "{name}。切换到其他助手的浏览器",
+  "mobile.browser.share": "分享",
+  "mobile.browser.address.field": "地址",
+  "mobile.browser.address.placeholder": "搜索或输入地址",
+  "mobile.browser.address.clear": "清除地址",
+  "mobile.browser.tabs.closeNamed": "关闭 {title}",
   "mobile.browser.tabs.openedInBackground": "已打开新标签页",
