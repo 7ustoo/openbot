@@ -70,3 +70,4 @@
     "L'autenticazione di Muse non è verificata. Connettiti sul computer host, oppure imposta una chiave API di Meta.",
   "error.provider.inceptionSignIn": "Per continuare, aggiungi una chiave API di Inception.",
   "error.provider.deepseekSignIn": "Aggiungi una chiave API di DeepSeek per continuare.",
+  "error.provider.openrouterSignIn": "Aggiungi una chiave API di OpenRouter per continuare.",

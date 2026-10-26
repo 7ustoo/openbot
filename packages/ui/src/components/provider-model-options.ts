@@ -29,6 +29,25 @@ export interface PickerModelGroup {
 }
 
   "github-copilot": "GitHub Copilot",
+/**
+ * The lab of an OpenRouter model: its id starts `<lab>/`. Most names start `<Lab>: `, which gives the
+ * heading for the lab's other models too.
+ */
+function openRouterLab(id: string): string {
+  return id.split("/", 1)[0] ?? "";
+}
+
+function openRouterLabNames(options: readonly ClientAgentModelOption[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const model of options) {
+    if (model.provider !== "openrouter") continue;
+    const separator = model.name.indexOf(": ");
+    const lab = openRouterLab(model.id);
+    if (separator > 0 && !names.has(lab)) names.set(lab, model.name.slice(0, separator));
+  }
+  return names;
+}
+
 /** Free tier first; id says nothing about locality. */
 function modelTier(model: PickerModel): 0 | 1 {
   return model.free ? 0 : 1;
@@ -51,6 +70,7 @@ export function pickerModels(options: ClientAgentModelOption[]): PickerModel[] {
     variants.set(base.id, [...(variants.get(base.id) ?? []), { id: model.id, name }]);
     variantIds.add(model.id);
   }
+  const labNames = openRouterLabNames(options);
   // A model of a provider that this build does not know has no tab here; the picker shows it alone.
   return options
     .filter((model) => !variantIds.has(model.id))
@@ -74,13 +94,21 @@ export function pickerModels(options: ClientAgentModelOption[]): PickerModel[] {
       // OpenCode and custom agent models are named `<service>/<model>`; the service is the group.
       const separator = model.provider === "opencode" || model.provider === "acp" ? model.name.indexOf("/") : -1;
       const name = (separator < 0 ? model.name : model.name.slice(separator + 1)).replace(/^[\s:–—-]+/, "") || model.id;
+      // OpenRouter serves hundreds of models, so its tab has one group per lab.
+      if (model.provider === "openrouter") {
+        const lab = openRouterLab(model.id);
+        service = labNames.get(lab) ?? providerLabel(lab);
+        if (name.startsWith(`${service}: `)) name = name.slice(service.length + 2);
+      }
       return {
         id: model.id,
         provider: model.provider,
         name,
         service: separator < 0 ? "" : model.name.slice(0, separator),
         // Free-tier label only; shared with catalog order so badge and default agree.
-        free: model.provider === "opencode" && isFreeOpencodeModel(model.id, name),
+        free:
+          (model.provider === "opencode" && isFreeOpencodeModel(model.id, name)) ||
+          (model.provider === "openrouter" && model.id.endsWith(":free")),
         variants: variants.has(model.id)
           ? [{ id: model.id, name: t("app.modelVariant.default") }, ...(variants.get(model.id) ?? [])]
           : [],

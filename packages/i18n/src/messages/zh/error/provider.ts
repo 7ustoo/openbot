@@ -25,3 +25,4 @@
     "此 {provider} 账号使用已保存的 API 密钥，没有登录。请在服务器设置 → 服务商中更改密钥。",
   "error.provider.inceptionSignIn": "请添加 Inception API 密钥以继续。",
   "error.provider.deepseekSignIn": "请添加 DeepSeek API 密钥以继续。",
+  "error.provider.openrouterSignIn": "请添加 OpenRouter API 密钥以继续。",

@@ -52,6 +52,10 @@
   "provider.deepseekKey.description":
     "Salve uma chave de API da DeepSeek neste computador para usar os modelos da DeepSeek. O OpenBot os executa na CLI do Pi que ele baixa.",
   "provider.deepseekKey.label": "Chave de API da DeepSeek",
+  "provider.openrouterKey.title": "Chave de API do OpenRouter",
+  "provider.openrouterKey.description":
+    "Salve uma chave de API do OpenRouter neste computador para usar os modelos do OpenRouter. O OpenBot os executa na CLI do Pi que ele baixa.",
+  "provider.openrouterKey.label": "Chave de API do OpenRouter",
   "provider.account.add": "Adicionar conta",
   "provider.account.addLabel": "Adicionar outra conta de {name}",
   "provider.account.count": { one: "{count} conta", other: "{count} contas" },

@@ -4,3 +4,4 @@
   "onboarding.readFailed.setUpAgain": "重新设置",
   "onboarding.provider.inceptionKey": "使用 Inception API 密钥的 Mercury 模型",
   "onboarding.provider.deepseekKey": "使用 DeepSeek API 密钥的 DeepSeek 模型",
+  "onboarding.provider.openrouterKey": "使用 OpenRouter API 密钥的众多模型",
