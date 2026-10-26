@@ -41,6 +41,8 @@
   "settings.agentDefaults.loadFailed": "无法读取助手。",
   "settings.tab.agents.title": "助手",
   "settings.tab.agents.description": "选择这台电脑上的助手在你未单独设置时可以做什么。",
+  "settings.tab.computerUse.description":
+    "允许这台电脑上 OpenBot 的助手查看并操作这台电脑上的应用。其他服务器上的助手使用那台服务器的电脑。",
   "settings.tab.billing.description": "许可证、服务器套餐、支付方式和发票。",
   // A failed read or save of the app preferences on the General, Notifications, Dynamic Island and Updates tabs.
   "settings.preferences.loadFailed": "无法加载你的设置。",

@@ -84,6 +84,7 @@
   "settings.tab.voice.title": "Ses",
   "settings.tab.voice.description":
     "Mesaj kutusunda dikte. Yerel modeller bu bilgisayarda, ElevenLabs ise bulutta çalışır.",
+    "Bu bilgisayardaki OpenBot ajanlarının buradaki uygulamaları görmesine ve kullanmasına izin verin. Başka bir sunucudaki ajanlar o sunucunun bilgisayarını kullanır.",
   "settings.tab.dynamicIsland.title": "Dynamic Island",
   "settings.tab.billing.description": "Lisans, sunucu planları, ödeme yöntemi ve faturalar.",
   "settings.preferences.loadFailed": "Ayarlarınız yüklenemedi.",

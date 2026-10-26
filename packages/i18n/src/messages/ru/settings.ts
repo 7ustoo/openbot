@@ -43,6 +43,8 @@
   "settings.tab.voice.title": "Голос",
   "settings.tab.voice.description":
     "Диктовка в поле сообщения. Локальные модели работают на этом компьютере, ElevenLabs — в облаке.",
+  "settings.tab.computerUse.description":
+    "Разрешите агентам OpenBot на этом компьютере видеть его приложения и работать с ними. Агенты на другом сервере используют компьютер этого сервера.",
   "settings.tab.billing.description": "Лицензия, тарифы серверов, способ оплаты и счета.",
   "settings.preferences.loadFailed": "Не удалось загрузить настройки.",
   "settings.preferences.saveFailed": "Не удалось сохранить эту настройку. Повторите попытку.",

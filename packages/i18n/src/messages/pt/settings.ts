@@ -59,6 +59,8 @@
   "settings.tab.voice.title": "Voz",
   "settings.tab.voice.description":
     "Ditado na caixa de mensagem. Os modelos locais rodam neste computador; o ElevenLabs roda na nuvem.",
+  "settings.tab.computerUse.description":
+    "Permita que os agentes do OpenBot deste computador vejam e usem os apps dele. Agentes de outro servidor usam o computador desse servidor.",
   "settings.tab.billing.description": "Licença, planos dos servidores, forma de pagamento e faturas.",
   "settings.preferences.loadFailed": "Não foi possível carregar suas configurações.",
   "settings.preferences.saveFailed": "Não foi possível salvar esta configuração. Tente de novo.",

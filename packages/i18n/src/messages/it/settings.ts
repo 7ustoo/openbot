@@ -35,6 +35,8 @@
   "settings.tab.voice.description":
     "Dettatura nella casella del messaggio. I modelli locali funzionano su questo computer; ElevenLabs funziona nel cloud.",
   "settings.tab.computerUse.title": "Controllo PC",
+  "settings.tab.computerUse.description":
+    "Consenti agli agenti dell'OpenBot di questo computer di vedere e usare le sue app. Gli agenti su un altro server usano il computer di quel server.",
   "settings.tab.billing.description": "Licenza, piani dei server, metodo di pagamento e fatture.",
   "settings.preferences.loadFailed": "Impossibile caricare le tue impostazioni.",
   "settings.mobileConnect.code.copy": "Copia il link monouso",
