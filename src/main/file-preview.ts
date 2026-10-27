@@ -18,9 +18,10 @@ export function filePreviewFromBytes(name: string, bytes: Uint8Array): FilePrevi
 }
 
 export const localFilePreview = Effect.fn("FilePreview.local")(function* (path: string, name: string, size: number) {
+  maxBytes: number = ATTACHMENT_LIMITS.fileBytes,
   const mimeType = mimeTypeForName(name);
   // A file over the limit is not read. The panel still opens, reveals and saves it by its path.
-  const kind = size > ATTACHMENT_LIMITS.fileBytes ? "none" : filePreviewKindForFile(name, mimeType);
+  const kind = size > Math.min(maxBytes, ATTACHMENT_LIMITS.fileBytes) ? "none" : filePreviewKindForFile(name, mimeType);
   return {
     name,
     size,
