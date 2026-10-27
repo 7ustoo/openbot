@@ -26,6 +26,7 @@ const LABELS: Record<AppLanguage, AppLanguageOption> = {
   fr: { id: "fr", label: "Français", lang: "fr" },
   ja: { id: "ja", label: "日本語", lang: "ja" },
   ko: { id: "ko", label: "한국어", lang: "ko" },
+  nl: { id: "nl", label: "Nederlands", lang: "nl" },
   pl: { id: "pl", label: "Polski", lang: "pl" },
 };
 
