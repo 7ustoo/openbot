@@ -3,6 +3,7 @@ import {
   agentPermissionLevel,
   agentPermissionUpdate,
   type ConversationMessage,
+  type ConversationSnapshot,
   type RespondToApprovalInput,
   type RespondToPromptInput,
 } from "@openbot/contracts/ipc";
@@ -26,6 +27,8 @@ export function createWebConversationView(options: {
   remoteAgentAdmin: Pick<ReturnType<typeof createRemoteAgentAdmin>, "settings" | "update">;
   /** True when the agent form or a channel covers the conversation. */
   hidden: () => boolean;
+  /** The open side thread's conversation, null when it has none, or undefined for the agent's own chat. */
+  thread: () => ConversationSnapshot | null | undefined;
 }) {
   const { workspace, remoteAgentAdmin } = options;
   const approval = createMemo(() =>
@@ -63,9 +66,14 @@ export function createWebConversationView(options: {
     () => ({ agentId: workspace.state.selectedId, hidden: options.hidden() }),
     () => setAnsweredPrompt(undefined),
   );
+  /** The conversation whose question shows: the open side thread, or the agent's own chat. */
+  const promptPage = () => {
+    const thread = options.thread();
+    return thread === undefined ? workspace.conversation()?.page : thread;
+  };
   const prompt = createMemo<PromptEvent | undefined>(() => {
     if (workspace.state.status !== "online") return;
-    const page = workspace.conversation()?.page;
+    const page = promptPage();
     if (!page?.threadId) return;
     const pending = workspace.state.prompts.find(
       (item) =>
@@ -121,6 +129,7 @@ export function createWebConversationView(options: {
     [],
     { key: "id" },
   );
+    const page = promptPage();
   /** The replied-to messages that are not on the loaded pages. The host sends them with each page. */
   const messageReferences = createMemo(() => {
     const page = workspace.conversation()?.page;
