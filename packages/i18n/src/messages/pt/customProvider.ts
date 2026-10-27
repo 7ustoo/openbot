@@ -10,6 +10,7 @@
   "customProvider.saved.skippedBusy": "Salvo. O OpenCode lê a lista após a tarefa atual parar.",
   "customProvider.removed.skippedBusy": "Removido. O OpenCode lê a lista após a tarefa atual parar.",
   "customProvider.form.editTitle": "Editar um provedor personalizado",
+  "customProvider.field.apiKeyKeptHint": "Há uma chave salva. Deixe em branco para mantê-la.",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
   "customProvider.acp.usagePrompt": "Comando de uso",
   "customProvider.acp.usagePromptHint":

@@ -8,6 +8,7 @@
   "customProvider.saved.skippedBusy": "Salvato. OpenCode legge l'elenco dopo la fine dell'attività in corso.",
   "customProvider.removed.skippedBusy": "Rimosso. OpenCode legge l'elenco dopo la fine dell'attività in corso.",
   "customProvider.form.editTitle": "Modifica un provider personalizzato",
+  "customProvider.field.apiKeyKeptHint": "Una chiave è già salvata. Lascia vuoto per mantenerla.",
   "customProvider.acp.usagePrompt": "Comando di utilizzo",
   "customProvider.acp.usagePromptHint":
     "OpenBot lo invia al massimo ogni 5 minuti e mostra l'ultima risposta. Usa un comando a cui l'agente risponde da solo, come /usage.",

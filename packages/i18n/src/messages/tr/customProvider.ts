@@ -16,6 +16,7 @@
   "customProvider.removed.skippedBusy": "Kaldırıldı. OpenCode listeyi geçerli görev durduktan sonra okur.",
   "customProvider.removeFailed": "OpenBot {name} öğesini kaldıramadı.",
   "customProvider.form.editTitle": "Özel sağlayıcıyı düzenle",
+  "customProvider.field.apiKeyKeptHint": "Bir anahtar kayıtlı. Korumak için burayı boş bırakın.",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.detected.hide": "{name} sağlayıcısını gizle",

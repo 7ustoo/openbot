@@ -7,6 +7,7 @@
   "customProvider.saved.skippedBusy": "已保存。当前任务结束后 OpenCode 会读取该列表。",
   "customProvider.removed.skippedBusy": "已移除。当前任务结束后 OpenCode 会读取该列表。",
   "customProvider.form.editTitle": "编辑自定义服务商",
+  "customProvider.field.apiKeyKeptHint": "已保存密钥。留空将保留该密钥。",
   "customProvider.acp.usagePrompt": "用量命令",
   "customProvider.acp.usagePromptHint":
     "OpenBot 最多每 5 分钟发送一次，并显示最近一次的回答。请使用助手自己能回答的命令，例如 /usage。",

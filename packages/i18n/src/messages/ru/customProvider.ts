@@ -16,6 +16,7 @@
   "customProvider.saved.skippedBusy": "Сохранено. OpenCode прочитает список, когда завершится текущая задача.",
   "customProvider.removed.skippedBusy": "Удалено. OpenCode прочитает список, когда завершится текущая задача.",
   "customProvider.form.editTitle": "Изменить своего провайдера",
+  "customProvider.field.apiKeyKeptHint": "Ключ сохранён. Оставьте поле пустым, чтобы сохранить его.",
   "customProvider.acp.usagePrompt": "Команда использования",
   "customProvider.acp.usagePromptHint":
     "OpenBot отправляет её не чаще чем раз в 5 минут и показывает последний ответ. Используйте команду, на которую агент отвечает сам, например /usage.",
