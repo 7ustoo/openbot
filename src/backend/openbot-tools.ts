@@ -7,6 +7,7 @@ import {
 } from "@openbot/contracts/chat-visual";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { z } from "zod";
+import { advertisedJsonSchema } from "./agent/advertised-json-schema";
 import { interruptAgentToolSchema } from "./agent/agent-interrupt-tool";
 import { DATA_TOOL_DEFINITIONS } from "./agent/data-tools";
 import { HISTORY_TOOL_DEFINITIONS } from "./agent/history-tools";
@@ -570,6 +571,6 @@ export const OPENBOT_DYNAMIC_TOOLS = {
     type: "function" as const,
     name: definition.name,
     description: definition.description,
-    inputSchema: z.toJSONSchema(z.strictObject(definition.shape), { target: "draft-7" }),
+    inputSchema: advertisedJsonSchema(z.strictObject(definition.shape)),
   })),
 } as const;

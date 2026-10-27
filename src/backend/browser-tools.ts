@@ -1,6 +1,7 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { BROWSER_TAKEOVER_REASONS, VAULT_TEXT_LIMIT, type VaultContactFields } from "@openbot/contracts/ipc";
 import { z } from "zod";
+import { advertisedJsonSchema } from "./agent/advertised-json-schema";
 
 export const OPENBOT_BROWSER_NAMESPACE = "openbot_browser";
 
@@ -411,7 +412,7 @@ export const BROWSER_DYNAMIC_TOOLS = [
       type: "function" as const,
       name: definition.name,
       description: definition.description,
-      inputSchema: z.toJSONSchema(definition.schema, { target: "draft-7", unrepresentable: "any" }),
+      inputSchema: advertisedJsonSchema(definition.schema),
     })),
   },
 ];
