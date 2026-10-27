@@ -1,3 +1,4 @@
+  "conversation.header.mainChat": "打开主聊天",
   "conversation.header.modelNextTurn": "本轮结束后",
   "conversation.header.modelNextTurnDetail": "{running} 将完成本轮。{next} 从下一轮开始。",
   "conversation.threads.new": "新话题",

@@ -1,4 +1,5 @@
   "conversation.globalSearch.failed": "A busca não terminou. Alguns resultados podem estar faltando.",
+  "conversation.header.mainChat": "Abrir o chat principal",
   "conversation.header.modelNextTurn": "Após este turno",
   "conversation.header.modelNextTurnDetail": "{running} termina este turno. {next} começa no próximo.",
   "conversation.sidePanel.label": "Painel lateral",

@@ -18,6 +18,7 @@
   "conversation.globalSearch.hint.escapeKey": "Esc",
   "conversation.direct.online": "Çevrim içi",
   "conversation.direct.offline": "Çevrim dışı",
+  "conversation.header.mainChat": "Ana sohbeti aç",
   "conversation.header.publish": "Ajanı yayımla",
   "conversation.header.modelNextTurn": "Bu turdan sonra",
   "conversation.header.modelNextTurnDetail": "{running} bu turu bitirir. {next} bir sonrakiyle başlar.",

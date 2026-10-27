@@ -16,6 +16,7 @@
   "sidebar.agentMenu.restore": "Ripristina",
   "sidebar.agentMenu.restoreTo": "Ripristina in {section}",
   "sidebar.agentMenu.openWindow": "Apri in nuova finestra",
+  "sidebar.agentMenu.newThread": "Nuovo thread",
   "sidebar.agentMenu.inWindow": "Aperto in una finestra a parte",
   "sidebar.channelMenu.restore": "Ripristina canale",
   "sidebar.state.working": "Sta pensando",

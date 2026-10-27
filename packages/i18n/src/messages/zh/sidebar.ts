@@ -11,6 +11,7 @@
   "sidebar.section.duplicateFailed": "无法复制该分组，请重试。",
   "sidebar.pinned.channelWithState": "{name}，已置顶的频道。{state}",
   "sidebar.agentMenu.openWindow": "在新窗口中打开",
+  "sidebar.agentMenu.newThread": "新话题",
   "sidebar.agentMenu.inWindow": "在独立窗口中打开",
   "sidebar.channelMenu.restore": "恢复频道",
   "sidebar.waiting.label": { one: "需要你，{count} 个聊天", other: "需要你，{count} 个聊天" },

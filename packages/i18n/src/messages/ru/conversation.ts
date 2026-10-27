@@ -1,4 +1,5 @@
   "conversation.globalSearch.failed": "Поиск не завершён. Некоторые результаты могут отсутствовать.",
+  "conversation.header.mainChat": "Открыть основной чат",
   "conversation.header.modelNextTurn": "После этого хода",
   "conversation.header.modelNextTurnDetail": "{running} завершит этот ход. {next} начнёт со следующего.",
   "conversation.sidePanel.label": "Боковая панель",

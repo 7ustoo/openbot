@@ -1,3 +1,4 @@
+  "conversation.header.mainChat": "Apri la chat principale",
   "conversation.header.modelNextTurn": "Dopo questo turno",
   "conversation.header.modelNextTurnDetail": "{running} completa questo turno. {next} inizia dal prossimo.",
   "conversation.sidePanel.label": "Pannello laterale",
