@@ -45,3 +45,22 @@ type Choose = (card: Card) => Record<string, string[]> | null;
   record(
     "tool set to ask every time, auto approve off: card without Always allow",
     await rig.call("manual", "probe/echo_a", deny),
+  // Full access covers Computer Use too; Ask first still shows its card.
+  record("Computer Use tool, auto approve on: no card", await rig.call("auto", "computer_use/echo_a"), (o) => {
+    noCard(o);
+  record(
+    "Computer Use tool, auto approve off: card",
+    await rig.call("manual", "computer_use/echo_b", allowOnce),
+    (o) => {
+      oneCard(o);
+      ran(o, "computer_use/echo_b");
+    },
+  );
+  record(
+    "Computer Use tool, auto approve on but Workspace only: card",
+    await rig.call("boxed", "computer_use/echo_a", allowOnce),
+    (o) => {
+      oneCard(o);
+      ran(o, "computer_use/echo_a");
+    },
+  );
