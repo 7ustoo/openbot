@@ -1,4 +1,7 @@
   "error.provider.codexUnresponsive": "Codex 停止响应，OpenBot 已结束其进程。",
+  "error.provider.removeWhileOn": "请先关闭服务商，再移除其下载。",
+  "error.provider.removeWhileDownloading": "请等待下载完成，然后再移除。",
+  "error.provider.removeIncomplete": "有程序正在使用此 CLI 的文件。请关闭该程序，然后重试。",
   "error.provider.headerValueMissing": "请填写请求头 {name} 的值。",
   "error.provider.codexManagedNotStarted": "ChatGPT 已下载，但无法启动。请在 OpenBot 中重新下载。",
   "error.provider.claudeManagedNotStarted": "Claude 已下载，但无法启动。请在 OpenBot 中重新下载。",

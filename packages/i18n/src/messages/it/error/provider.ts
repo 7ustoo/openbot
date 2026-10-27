@@ -1,5 +1,8 @@
     "OpenBot non è riuscito a registrare il Controllo del computer nella configurazione di Codex. Controlla che il config.toml di Codex sia valido e scrivibile, poi riavvia OpenBot. Puoi disattivare il Controllo del computer nelle impostazioni dell'agente per continuare senza.",
   "error.provider.codexUnresponsive": "Codex ha smesso di rispondere, quindi OpenBot ha terminato il suo processo.",
+  "error.provider.removeWhileOn": "Disattiva il provider prima di rimuoverne il download.",
+  "error.provider.removeWhileDownloading": "Attendi la fine del download, poi rimuovilo.",
+  "error.provider.removeIncomplete": "Un programma usa alcuni file di questa CLI. Chiudilo e riprova.",
   "error.provider.keyInvalidCharacters":
     "La chiave del provider contiene uno spazio o un carattere che una chiave non può contenere.",
   "error.provider.codexManagedNotStarted":
