@@ -43,6 +43,7 @@ import {
   readDevelopmentRemoteDebuggingPort,
   shouldAutoStartHost,
 } from "./development-profile";
+import { stopStuckExitAfterLimit } from "./exit-watchdog";
 import { hostAllowsTenantLaunch } from "./host-update-coordinator";
 import { takeHostedServerEnvironment } from "./hosted-server-bootstrap";
 import { takeHostingDeveloperKey } from "./hosted-server-service";
@@ -219,6 +220,8 @@ if (hasSingleInstanceLock) {
   crashReporter.start({ uploadToServer: false });
   // Linux AppImage: the handler must stop before the AppImage unmounts (#3066).
   stopAppImageCrashpadHandlerAtExit();
+  // A file request that never finishes must not keep the process and its lock after an exit.
+  stopStuckExitAfterLimit(join(app.getPath("userData"), "logs"));
 }
 configureLinuxGpu({
   userDataPath: app.getPath("userData"),
