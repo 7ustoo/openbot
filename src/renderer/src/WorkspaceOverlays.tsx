@@ -902,6 +902,7 @@ function RemoteDesktop() {
     remoteDesktopConnectionError,
     remoteDesktopConnectionErrorCode,
     hideRemoteDesktopWorkspace,
+    reportRemoteDesktopViewerFailed,
     disconnectRemoteDesktopWorkspace,
     retryRemoteDesktopWorkspace,
     selectRemoteDesktopDisplay,
@@ -926,6 +927,7 @@ function RemoteDesktop() {
           />
         </Loading>
       )}
+              onViewerState={(state) => reportRemoteDesktopViewerFailed(state === "error")}
     </Show>
   );
 }
