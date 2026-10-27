@@ -39,6 +39,12 @@
     "Consenti agli agenti dell'OpenBot di questo computer di vedere e usare le sue app. Gli agenti su un altro server usano il computer di quel server.",
   "settings.tab.billing.description": "Licenza, piani dei server, metodo di pagamento e fatture.",
   "settings.preferences.loadFailed": "Impossibile caricare le tue impostazioni.",
+  "settings.mobileConnect.iosApp.badge": "Disponibile",
+  "settings.mobileConnect.iosApp.description": "Su App Store. Per iOS 16.4 o successivo.",
+  "settings.mobileConnect.iosApp.qrLabel": "Codice QR di App Store",
+  "settings.mobileConnect.iosApp.step.scan":
+    "Inquadra questo codice QR con la fotocamera dell'iPhone, oppure copia il link e aprilo sul tuo iPhone.",
+  "settings.mobileConnect.iosApp.step.install": "In App Store, tocca «Ottieni».",
   "settings.mobileConnect.code.copy": "Copia il link monouso",
   "settings.mobileConnect.code.cancel": "Annulla codice",
   "settings.mobileConnect.scan.description":

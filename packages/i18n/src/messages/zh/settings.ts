@@ -46,6 +46,11 @@
   "settings.tab.billing.description": "许可证、服务器套餐、支付方式和发票。",
   // A failed read or save of the app preferences on the General, Notifications, Dynamic Island and Updates tabs.
   "settings.preferences.loadFailed": "无法加载你的设置。",
+  "settings.mobileConnect.iosApp.badge": "已上线",
+  "settings.mobileConnect.iosApp.description": "在 App Store 上提供，需要 iOS 16.4 或更高版本。",
+  "settings.mobileConnect.iosApp.qrLabel": "App Store 二维码",
+  "settings.mobileConnect.iosApp.step.scan": "用 iPhone 相机扫描该二维码，或复制链接在 iPhone 上打开。",
+  "settings.mobileConnect.iosApp.step.install": "在 App Store 中点“获取”。",
   "settings.mobileConnect.route.title": "设备连接方式",
   "settings.mobileConnect.route.description": "适用于连接到这台电脑的手机、其他电脑和团队成员。",
   "settings.mobileConnect.route.openbot.title": "通过 OpenBot",
