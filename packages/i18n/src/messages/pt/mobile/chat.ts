@@ -17,7 +17,7 @@
   "mobile.chat.preview.pdfFailed": "Não foi possível mostrar este PDF.",
   "mobile.chat.attachment.retryImage": "Recarregar imagem",
   "mobile.chat.attachment.useSkill": "Usar habilidade ou app",
-    "{name}: escolha imagens, áudio MP3, vídeo MOV, arquivos ZIP, PDF, documentos do Office, EML, texto, Markdown, dados ou arquivos de código-fonte.",
+    "{name}: escolha imagens, áudio MP3, vídeo MOV ou MP4, arquivos ZIP, PDF, documentos do Office, EML, texto, Markdown, dados ou arquivos de código-fonte.",
   "mobile.chat.composer.skills": "Habilidades",
   "mobile.chat.composer.useSkill": "Usar a habilidade {name}",
   "mobile.chat.composer.apps": "Apps",
