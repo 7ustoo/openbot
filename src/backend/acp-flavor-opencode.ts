@@ -155,4 +155,9 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   // OpenCode 1.18.31 and 2.1.4 pass on the reasoning that an endpoint streams between answer tokens.
   // Ending the answer at each thought cut words in two, such as "B aca" (#3351).
   thoughtsInsideAnswer: true,
+  // OpenCode 2.2.0 sends updates only for the execution that a prompt starts. The turn that a
+  // finished background subagent starts reaches only its store, so the chat never showed it (#3406).
+  unsentBackgroundTurns: true,
+  // OpenCode 2.2.0 gives each step's message its own ID. Text of two steps was joined into one line.
+  messagePerId: true,
 };

@@ -62,6 +62,14 @@ export interface AcpFlavor {
    * stalled and OpenBot does not end it (`ACP_TURN_STALL_MS`).
    */
   promptOpenForBackgroundTasks?: true;
+  /**
+   * The agent answers a finished background task in a turn of its own and sends no session update
+   * for it. Only its `session/load` replays that turn. A tool call that leaves a task running ends
+   * with `rawOutput.metadata.status` "running" and the task's `sessionID`.
+   */
+  unsentBackgroundTurns?: true;
+  /** Each answer message has its own `messageId`, so text of a new ID is a new message, not more text. */
+  messagePerId?: true;
   /** OpenBot compacts by replacing the session, for an agent that reports `usage_update` and has no compact request. */
   contextCompaction?: "handoff";
   /** A whole answer chunk that is the agent's own transport error, not answer text. OpenBot drops it. */
