@@ -6,3 +6,7 @@
   "notification.channelTitle": "{channel} 中的 {agent}",
   // The body of a channel reply notification when the preview of agent words is off.
   "notification.channelMessage": "发来一条消息。",
+  "notification.machineAlert.disk": "{server}：磁盘已用 {percent}",
+  "notification.machineAlert.memory": "{server}：内存已用 {percent}",
+  "notification.machineAlert.cpu": "{server}：CPU 占用 {percent}",
+  "notification.machineAlert.body": "已超过 {level} 的警报阈值。请查看“服务器设置 > 存储”。",

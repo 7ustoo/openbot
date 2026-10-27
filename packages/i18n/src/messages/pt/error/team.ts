@@ -22,6 +22,9 @@
   "error.team.agentMemoryLimitUnsupported": "Esta conexão não oferece suporte ao limite de memórias dos agentes.",
   "error.team.promptCacheTtlUnsupported": "Esta conexão não oferece suporte à duração do cache de prompts.",
   "error.team.providerDefaultUnsupported": "Esta conexão não oferece suporte ao provedor padrão.",
+  "error.team.machineResourcesUnsupported": "Esta conexão não oferece suporte ao uso da máquina.",
+  "error.team.machineAlertMemberInvalid":
+    "Só um proprietário ou administrador deste servidor pode receber alertas da máquina.",
   "error.team.membersCannotHideAgents": "Membros não podem ocultar nem restaurar agentes.",
   "error.team.signInRelayUnsupported":
     "Este servidor não pode retransmitir logins. Atualize o OpenBot no computador anfitrião.",

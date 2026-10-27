@@ -21,6 +21,9 @@
   "error.team.promptCacheTtlUnsupported": "Questa connessione non supporta la durata della cache dei prompt.",
   "error.team.providerDefaultUnsupported": "Questa connessione non supporta il provider predefinito.",
   "error.team.browserViewUnavailable": "La vista in diretta del browser non è disponibile.",
+  "error.team.machineResourcesUnsupported": "L'uso della macchina non è supportato da questa connessione.",
+  "error.team.machineAlertMemberInvalid":
+    "Solo un proprietario o un amministratore di questo server può ricevere gli avvisi della macchina.",
   "error.team.searchQueryRequired": "Serve un testo di ricerca valido.",
   "error.team.membersCannotHideAgents": "I membri non possono nascondere né ripristinare gli agenti.",
   "error.team.signInRelayUnsupported": "Questo server non può inoltrare gli accessi. Aggiorna OpenBot sull'host.",

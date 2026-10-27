@@ -21,6 +21,9 @@
   "error.team.promptCacheTtlUnsupported": "Это подключение не поддерживает время кэша промптов.",
   "error.team.providerDefaultUnsupported": "Это подключение не поддерживает провайдера по умолчанию.",
   "error.team.browserViewUnavailable": "Просмотр браузера в реальном времени недоступен.",
+  "error.team.machineResourcesUnsupported": "Это подключение не поддерживает данные о машине.",
+  "error.team.machineAlertMemberInvalid":
+    "Оповещения о машине может получать только владелец или администратор этого сервера.",
   "error.team.membersCannotHideAgents": "Участники не могут скрывать или восстанавливать агентов.",
   "error.team.signInRelayUnsupported": "Этот сервер не может передавать входы. Обновите OpenBot на хосте.",
   "error.team.connectorsUnsupported": "Подключениями этого сервера нельзя управлять отсюда. Обновите OpenBot на хосте.",

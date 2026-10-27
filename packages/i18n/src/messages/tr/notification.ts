@@ -14,3 +14,7 @@
     one: "{count} ajan bekliyor. Sıfırlanma: {reset}.",
     other: "{count} ajan bekliyor. Sıfırlanma: {reset}.",
   },
+  "notification.machineAlert.disk": "{server}: disk {percent} dolu",
+  "notification.machineAlert.memory": "{server}: bellek {percent} kullanımda",
+  "notification.machineAlert.cpu": "{server}: CPU {percent} meşgul",
+  "notification.machineAlert.body": "{level} uyarı seviyesi aşıldı. Sunucu ayarları > Depolama bölümüne bakın.",
