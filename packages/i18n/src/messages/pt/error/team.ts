@@ -21,6 +21,7 @@
   "error.team.routineResultsUnsupported": "Esta conexão não oferece suporte a destinos de rotinas.",
   "error.team.agentMemoryLimitUnsupported": "Esta conexão não oferece suporte ao limite de memórias dos agentes.",
   "error.team.promptCacheTtlUnsupported": "Esta conexão não oferece suporte à duração do cache de prompts.",
+  "error.team.providerDefaultUnsupported": "Esta conexão não oferece suporte ao provedor padrão.",
   "error.team.membersCannotHideAgents": "Membros não podem ocultar nem restaurar agentes.",
   "error.team.signInRelayUnsupported":
     "Este servidor não pode retransmitir logins. Atualize o OpenBot no computador anfitrião.",

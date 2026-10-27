@@ -452,6 +452,10 @@
   "mobile.server.settings.providers": "Sağlayıcılar",
   "mobile.server.settings.providersConnected": { one: "{count} bağlı", other: "{count} bağlı" },
   "mobile.server.providers.description": "Bu sunucuyu çalıştıran bilgisayarın yapay zekâ sağlayıcıları.",
+  "mobile.server.providers.connectedTitle": "Bağlandı",
+  "mobile.server.providers.otherTitle": "Bağlı değil",
+  "mobile.server.providers.defaultProviderHint":
+    "Bu sunucudaki yeni bir ajan bu sağlayıcıyla başlar. Daha sonra her ajan için değiştirebilirsiniz.",
   "mobile.server.providers.loading": "Sağlayıcılar yükleniyor…",
   "mobile.server.providers.loadFailed": "Bu sunucunun sağlayıcıları yüklenemedi.",
   "mobile.server.providers.runtimesFailed": "Bu sunucunun indirmeleri yüklenemedi.",
