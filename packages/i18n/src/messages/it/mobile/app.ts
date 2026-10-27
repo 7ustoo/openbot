@@ -1,4 +1,7 @@
   "mobile.app.route.share": "Condividi",
+  "mobile.app.route.workflows": "Flussi di lavoro",
+  "mobile.app.route.workflow": "Flusso di lavoro",
+  "mobile.app.route.workflowRun": "Esecuzione",
   "mobile.app.route.tasks": "Attività",
   "mobile.app.route.task": "Attività",
   "mobile.app.route.marketplace": "Marketplace",
