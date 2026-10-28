@@ -66,6 +66,12 @@
   "server.settings.memoryLimit": "Memórias por agente",
   "server.settings.memoryLimitDescription": "Quantas memórias cada agente neste servidor pode manter.",
   "server.settings.memoryLimitLoadFailed": "Não foi possível carregar o limite de memórias deste servidor.",
+  "server.settings.memoryReview": "Revisão de memórias",
+  "server.settings.memoryReviewDescription":
+    "Com que frequência os agentes deste servidor guardam em segundo plano fatos duradouros das conversas.",
+  "server.settings.memoryReviewOff": "Desativada",
+  "server.settings.memoryReviewTurns": { one: "A cada {count} turno", other: "A cada {count} turnos" },
+  "server.settings.memoryReviewLoadFailed": "Não foi possível carregar a configuração de revisão de memórias.",
   "server.settings.notPublished": "Não acessível online.",
   "server.settings.generatedName": "Servidor de {name}",
   "server.settings.hostKeyTitle": "Chave do servidor",
