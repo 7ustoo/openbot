@@ -1,5 +1,6 @@
   "chat.activity.waitingFor": "Aguardando {provider}…",
   "chat.activity.waitingStatus": "{name} está aguardando {provider}",
+  "chat.activity.waitingForBrowser": "Aguardando sua ação no navegador",
   "chat.steps.show": "Mostrar etapas",
   "chat.steps.hide": "Ocultar etapas",
   "chat.steps.list": "Etapas do agente",

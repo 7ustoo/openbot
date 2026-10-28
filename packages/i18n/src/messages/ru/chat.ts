@@ -1,5 +1,7 @@
   "chat.activity.waitingFor": "Ожидание {provider}…",
   "chat.activity.waitingStatus": "{name} ожидает {provider}",
+  "chat.activity.waitingForApproval": "Ждём вашего подтверждения",
+  "chat.activity.waitingForBrowser": "Ждём вашего действия в браузере",
   "chat.steps.show": "Показать шаги",
   "chat.steps.hide": "Скрыть шаги",
   "chat.steps.list": "Шаги агента",

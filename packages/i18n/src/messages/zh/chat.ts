@@ -1,5 +1,7 @@
   "chat.activity.waitingFor": "正在等待 {provider}…",
   "chat.activity.waitingStatus": "{name} 正在等待 {provider}",
+  "chat.activity.waitingForAnswer": "等待你的回答",
+  "chat.activity.waitingForApproval": "等待你的批准",
   "chat.steps.show": "显示步骤",
   "chat.steps.hide": "隐藏步骤",
   "chat.steps.list": "助手步骤",
