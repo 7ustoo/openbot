@@ -13,4 +13,10 @@ export const messages = {
   "mobile.share.lastUsed": "Последний использованный",
   "mobile.share.noAgents": "Нет агентов",
   "mobile.share.action": "Поделиться: {name}",
+  "mobile.share.extension.send": "Отправить",
+  "mobile.share.extension.footer": "OpenBot сейчас отправит это агенту. Приложение не откроется.",
+  "mobile.share.extension.sending": "Отправка: {name}…",
+  "mobile.share.extension.sent": "Отправлено: {name}",
+  "mobile.share.extension.failed": "OpenBot не смог это отправить. Откройте приложение и отправьте оттуда.",
+  "mobile.share.extension.unconfirmed": "Сервер не подтвердил сообщение. Проверьте чат, прежде чем отправлять снова.",
 } as const satisfies PartialTranslation<typeof source>;
