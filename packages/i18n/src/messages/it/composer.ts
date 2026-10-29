@@ -3,7 +3,10 @@
   "composer.providerWait.silent": "{provider} non invia nulla da {duration}.",
   "composer.signIn.pending": "Accesso…",
   "composer.updateKey.action": "Cambia chiave",
+  "composer.picker.everyone": "Tutti",
+  "composer.picker.everyoneDescription": "Ogni agente del canale risponde",
   "composer.picker.badge.workspace": "Workspace",
+  "composer.picker.badge.channel": "Canale",
   "composer.token.quote": "Citazione {name}",
   "composer.voice.limitSoon": "La registrazione si ferma tra {seconds} secondi.",
   "composer.voice.limitReached":
