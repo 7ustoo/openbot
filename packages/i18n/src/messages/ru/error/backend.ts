@@ -13,6 +13,8 @@
   "error.backend.channelLeadTimedOut": "Ведущий канала не ответил вовремя. Выберите участника или повторите попытку.",
   "error.backend.channelLeadFailed":
     "Ведущему канала не удалось направить это сообщение. Выберите участника или повторите попытку.",
+  "error.backend.channelAssigneeRemoved": "Назначенный участник удалён.",
+  "error.backend.channelAssigneeReassign": "Назначенный участник недоступен. Переназначьте эту задачу.",
   "error.backend.memoryEssentialBudget":
     "Важные записи памяти превышают лимит промпта. Переведите какую-либо запись в режим «Искать при необходимости» и повторите попытку.",
   "error.backend.memorySelectionConflict": "Память изменилась. Перезагрузите её и повторите попытку.",
