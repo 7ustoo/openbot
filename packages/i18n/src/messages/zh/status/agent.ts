@@ -35,3 +35,4 @@
   "status.agent.vaultAdded": "已保存到保险库：{name}",
   "status.agent.vaultUpdated": "已在保险库中修改：{name}",
   "status.agent.vaultDeleted": "已从保险库删除：{name}",
+  "status.agent.planContinues": "计划还有未完成的步骤。助手继续工作（{current}/{limit}）。",
