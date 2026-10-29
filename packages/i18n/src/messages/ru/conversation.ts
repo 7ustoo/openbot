@@ -83,3 +83,4 @@
   "conversation.speech.label": "{name} читает ответ вслух",
   "conversation.speech.stop": "Остановить чтение",
   "conversation.panels.openWorkspaceFailed": "Не удалось открыть папку рабочего пространства",
+  "conversation.view.dropFolder": "Перетащите папку, чтобы агент {agent} мог изменять в ней файлы",

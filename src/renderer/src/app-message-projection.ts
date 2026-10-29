@@ -50,6 +50,7 @@ export function toAgentProfile(stored: ClientAgentSummary): AgentProfile {
     ...(stored.busyMessageMode === undefined ? {} : { busyMessageMode: stored.busyMessageMode }),
     ...(stored.taskLimit === undefined ? {} : { taskLimit: stored.taskLimit }),
     ...(stored.backupModels === undefined ? {} : { backupModels: stored.backupModels }),
+    ...(stored.additionalFolders === undefined ? {} : { additionalFolders: stored.additionalFolders }),
     ...(stored.usageLimitReturn === undefined ? {} : { usageLimitReturn: stored.usageLimitReturn }),
     threadId: stored.threadId,
     workspacePath: stored.workspacePath,
@@ -226,6 +227,7 @@ export function agentProfilesEqual(left: AgentProfile, right: AgentProfile): boo
     left.reasoningEffort === right.reasoningEffort &&
     left.providerAccountId === right.providerAccountId &&
     JSON.stringify(left.backupModels) === JSON.stringify(right.backupModels) &&
+    (left.additionalFolders ?? []).join("\n") === (right.additionalFolders ?? []).join("\n") &&
     JSON.stringify(left.usageLimitReturn) === JSON.stringify(right.usageLimitReturn) &&
     left.access === right.access &&
     left.computerUse === right.computerUse &&

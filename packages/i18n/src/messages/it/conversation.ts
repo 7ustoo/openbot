@@ -81,3 +81,4 @@
   "conversation.voice.offline": "Il server non è connesso. La conversazione riprende quando si riconnette.",
   "conversation.speech.label": "{name} legge la risposta ad alta voce",
   "conversation.speech.stop": "Interrompi lettura",
+  "conversation.view.dropFolder": "Rilascia una cartella per permettere a {agent} di modificarne i file",

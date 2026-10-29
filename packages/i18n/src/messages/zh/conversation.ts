@@ -54,3 +54,4 @@
   "conversation.voice.offline": "服务器未连接。重新连接后，对话会继续。",
   "conversation.speech.label": "{name} 正在朗读回复",
   "conversation.speech.stop": "停止朗读",
+  "conversation.view.dropFolder": "拖入文件夹，让 {agent} 可以更改其中的文件",

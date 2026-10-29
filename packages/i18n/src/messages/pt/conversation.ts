@@ -81,3 +81,4 @@
   "conversation.voice.offline": "O servidor não está conectado. A conversa continua quando ele se conectar de novo.",
   "conversation.speech.label": "{name} lê a resposta em voz alta",
   "conversation.speech.stop": "Parar leitura",
+  "conversation.view.dropFolder": "Solte uma pasta para que {agent} possa alterar os arquivos nela",

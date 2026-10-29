@@ -103,3 +103,4 @@
   "conversation.voice.offline": "Sunucu bağlı değil. Yeniden bağlandığında konuşma devam eder.",
   "conversation.speech.label": "{name} yanıtı sesli okuyor",
   "conversation.speech.stop": "Okumayı durdur",
+  "conversation.view.dropFolder": "{agent} ajanının içindeki dosyaları değiştirebilmesi için bir klasör bırakın",
