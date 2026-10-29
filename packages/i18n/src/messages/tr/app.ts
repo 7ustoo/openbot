@@ -15,6 +15,7 @@
   "app.rail.website": "OpenBot web sitesi",
   "app.rail.agents": "Ajanlar",
   "app.rail.schedule": "Zamanlama",
+  "app.rail.tasks": "Görevler",
   "app.rail.workflows": "İş akışları",
   "app.rail.usage": "Kullanım",
   "app.rail.marketplace": "Pazar yeri",
