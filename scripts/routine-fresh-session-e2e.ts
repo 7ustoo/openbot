@@ -358,6 +358,8 @@ try {
     .filter((entry) => entry.method === "thread/unsubscribe")
     .map((entry) => entry.threadId);
   const routineStarts = report.threadStarts.filter((entry) => entry.ephemeral === true);
+    "Discovered browser guidance reports only a sign-in that needs the user",
+      .every((entry) => JSON.stringify(entry.result).includes("report a sign-in that needs the user, not a takeover")),
   pass("Each routine run starts one new session", routineStarts.length === 2);
   pass(
     "Routine sessions are ephemeral and not saved",

@@ -16,6 +16,7 @@ import { redactText } from "@openbot/logging";
 import { automationRunCommand } from "../automation-command";
 import type { HomeSkill } from "../home-skills";
 
+const ROUTINE_SIGN_IN_RULE =
 export interface VaultContents {
   available: boolean;
   /** A saved card replaces payment-field takeover with `fill_card`. */
