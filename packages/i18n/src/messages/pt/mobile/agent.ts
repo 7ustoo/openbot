@@ -161,3 +161,6 @@
     "Um chat oculto mantém o histórico. O agente dele não executa rotinas nem recebe novas mensagens. Todos os dispositivos deste servidor o ocultam.",
   "mobile.agent.hidden.showFailed": "Não foi possível mostrar o agente",
   "mobile.agent.home.retrySections": "Recarregar seções",
+  "mobile.agent.home.noChatOpen": "Nenhum chat aberto",
+  "mobile.agent.home.noChatOpenBody": "Escolha um chat na lista.",
+  "mobile.agent.home.chatListWidth": "Largura da lista de chats",

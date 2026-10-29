@@ -119,6 +119,9 @@
   "mobile.agent.hidden.bodySynced":
     "Скрытый чат сохраняет историю. Его агент не выполняет регулярные задачи и не получает новые сообщения. Чат скрыт на всех устройствах этого сервера.",
   "mobile.agent.hidden.showFailed": "Не удалось показать агента",
+  "mobile.agent.home.noChatOpen": "Чат не открыт",
+  "mobile.agent.home.noChatOpenBody": "Выберите чат в списке.",
+  "mobile.agent.home.chatListWidth": "Ширина списка чатов",
   "mobile.agent.info.memory.inclusion.label": "Использование памяти",
   "mobile.agent.info.memory.inclusion.essential": "Всегда включать",
   "mobile.agent.info.memory.inclusion.searchable": "Искать при необходимости",

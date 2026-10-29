@@ -46,4 +46,7 @@
   "mobile.agent.hidden.bodySynced":
     "Una chat nascosta conserva la sua cronologia. Il suo agente non esegue routine e non riceve nuovi messaggi. Tutti i dispositivi di questo server la nascondono.",
   "mobile.agent.hidden.showFailed": "Impossibile mostrare l'agente",
+  "mobile.agent.home.noChatOpen": "Nessuna chat aperta",
+  "mobile.agent.home.noChatOpenBody": "Scegli una chat nell'elenco.",
+  "mobile.agent.home.chatListWidth": "Larghezza elenco chat",
   "mobile.agent.home.serverTitle": "{name}, apri i server",

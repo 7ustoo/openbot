@@ -19,3 +19,6 @@
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong": "请把指令缩短到 {limit} 个字符以内，更长的指令不会保存。",
   "mobile.agent.home.newChannel": "新建频道",
+  "mobile.agent.home.noChatOpen": "未打开聊天",
+  "mobile.agent.home.noChatOpenBody": "请在列表中选择一个聊天。",
+  "mobile.agent.home.chatListWidth": "聊天列表宽度",
