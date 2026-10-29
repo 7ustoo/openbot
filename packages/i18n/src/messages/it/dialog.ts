@@ -1,4 +1,5 @@
   "dialog.chooseAgentFolder": "Scegli una cartella per {agent}",
+  "dialog.chooseAgentExclusion": "Scegli una cartella che {agent} non deve modificare",
   "dialog.saveTransfer": "Salva il file di trasferimento",
   "dialog.chooseTransfer": "Scegli un file di trasferimento",
   "dialog.filter.transfer": "File di trasferimento OpenBot",
