@@ -1,4 +1,5 @@
   "mobile.app.route.share": "Поделиться",
+  "mobile.app.route.thinking": "Размышления",
   "mobile.app.route.workflows": "Рабочие процессы",
   "mobile.app.route.workflow": "Рабочий процесс",
   "mobile.app.route.workflowRun": "Запуск",

@@ -1,4 +1,5 @@
   "mobile.app.route.share": "Condividi",
+  "mobile.app.route.thinking": "Ragionamento",
   "mobile.app.route.workflows": "Flussi di lavoro",
   "mobile.app.route.workflow": "Flusso di lavoro",
   "mobile.app.route.workflowRun": "Esecuzione",

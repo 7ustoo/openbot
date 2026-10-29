@@ -1,5 +1,6 @@
   "mobile.app.route.support": "Suporte",
   "mobile.app.route.share": "Compartilhar",
+  "mobile.app.route.thinking": "Raciocínio",
   "mobile.app.route.hostedServerSetup": "Configuração",
   "mobile.app.route.routines": "Rotinas",
   "mobile.app.route.workflows": "Fluxos de trabalho",
