@@ -9,6 +9,7 @@
   "composer.picker.badge.channel": "Канал",
   "composer.token.quote": "Цитата {name}",
   "composer.voice.cancel": "Отменить запись голоса",
+  "composer.placeholder.answer": "Введите ответ",
   "composer.voice.limitSoon": "Запись остановится через {seconds} секунд.",
   "composer.voice.limitReached": "Запись остановлена: достигнут лимит в 2 минуты. Сказанное уже в сообщении.",
   "composer.error.cancelEdit": "Не удалось отменить редактирование сообщения в очереди. Повторите попытку.",
