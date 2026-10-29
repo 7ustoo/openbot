@@ -107,6 +107,8 @@
   "agentSettings.access.ask": "Сначала спрашивать",
   "agentSettings.busyMessage.appDefaultQueue": "По умолчанию (очередь)",
   "agentSettings.busyMessage.appDefaultSteer": "По умолчанию (направлять)",
+  "agentSettings.busyMessage.hostDefaultQueue": "Очередь (по умолчанию на хосте)",
+  "agentSettings.busyMessage.hostDefaultSteer": "Направлять (по умолчанию на хосте)",
   "agentSettings.taskLimit.default": "По умолчанию ({count})",
   "agentSettings.taskLimit.oneTurn": "{provider} выполняет один ход за раз. Ветки этого агента ждут друг друга.",
   "agentSettings.fullAccess.askTitle": "Разрешить этому агенту работать за пределами рабочего пространства?",
