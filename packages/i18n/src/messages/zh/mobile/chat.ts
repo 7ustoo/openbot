@@ -72,6 +72,7 @@
   "mobile.chat.thinking.openHint": "显示此轮的每个想法",
   "mobile.chat.thinking.empty": "此轮没有可显示的想法。",
   "mobile.chat.thinking.latest": "最新",
+  "mobile.chat.queue.repliesNeedsYou": "{name} 需要你处理",
   "mobile.chat.threads.open": "打开话题 {title}，{status}",
   "mobile.chat.threads.menu": "{name}，话题",
   "mobile.chat.threads.menuAttention": { other: "{name}，话题。{count} 个需要你" },

@@ -90,6 +90,7 @@
   "mobile.chat.thinking.openHint": "Mostra ogni pensiero di questo turno",
   "mobile.chat.thinking.empty": "Nessun pensiero da mostrare per questo turno.",
   "mobile.chat.thinking.latest": "Ultimi",
+  "mobile.chat.queue.repliesNeedsYou": "{name} ha bisogno di te",
   "mobile.chat.threads.open": "Apri il thread {title}, {status}",
   "mobile.chat.threads.menu": "{name}, thread",
   "mobile.chat.threads.menuAttention": {

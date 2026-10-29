@@ -148,6 +148,7 @@
   "mobile.chat.history.retryOlder": "Eski mesajları tekrar yükle",
     one: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
     other: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
+  "mobile.chat.queue.repliesNeedsYou": "{name} sizi bekliyor",
   "mobile.chat.queue.discard": "At",
   "mobile.chat.queue.saveUnconfirmed":
     "Kaydetme onaylanmadı. Sonucu kontrol etmek için “Kaydet” düğmesine tekrar dokunun.",

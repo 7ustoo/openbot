@@ -128,6 +128,7 @@
   "mobile.chat.thinking.empty": "Nenhum pensamento para mostrar neste turno.",
   "mobile.chat.thinking.latest": "Mais recente",
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
+  "mobile.chat.queue.repliesNeedsYou": "{name} precisa de você",
   "mobile.chat.threads.open": "Abrir tópico {title}, {status}",
   "mobile.chat.threads.menu": "{name}, tópicos",
   "mobile.chat.threads.menuAttention": {

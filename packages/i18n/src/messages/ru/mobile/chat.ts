@@ -115,6 +115,7 @@
   "mobile.chat.thinking.empty": "Для этого хода нет мыслей.",
   "mobile.chat.thinking.latest": "Новое",
   "mobile.chat.queue.repliesWaitForAll": "{name} прочитает ответы, когда закончат все агенты.",
+  "mobile.chat.queue.repliesNeedsYou": "{name} ждёт вас",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",
   "mobile.chat.threads.open": "Открыть ветку {title}, {status}",
   "mobile.chat.threads.menu": "{name}, ветки",
