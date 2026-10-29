@@ -44,6 +44,13 @@
   "server.add.description":
     "OpenBot Sunucuları, bilgisayarınız kapalıyken bile ajanlarınızı ve rutinlerinizi çalışır durumda tutar. Altyapı ve bakımla biz ilgileniriz; sunucunuz teknik bir kurulum gerektirmeden kullanıma hazır olur.",
   "server.add.billing.save": "%{percent} tasarruf",
+  "server.add.use.label": "Kullanım",
+  "server.add.use.personal": "Kişisel",
+  "server.add.use.work": "İş",
+  "server.add.license.people": "İşteki kişiler",
+  "server.add.license.bundle": "Paket −%{percent}",
+  "server.add.license.included": "Dahil: {license}",
+  "server.add.license.includedTrial": "Dahil: {license}, {date} tarihine kadar ücretsiz",
   "server.add.yearlySaving": "{amount} tasarruf",
   "server.add.choosePlan": "{plan} planını seç",
   "server.add.custom.title": "Daha fazla güce veya özel bir çözüme mi ihtiyacınız var?",
@@ -150,6 +157,10 @@
   "server.members.makeMemberTitle": "{name} üye yapılsın mı?",
   "server.members.roleChangeDescription":
     "{name} adlı kişinin bu sunucuyla bağlantısı kesilebilir. Bu durumda yeniden bağlanması gerekir.",
+  "server.invite.full": {
+    one: "Bu sunucu {count} üye sınırına ulaştı. Yeni bir kişiyi davet etmek için bir üyeyi kaldırın.",
+    other: "Bu sunucu {count} üye sınırına ulaştı. Yeni bir kişiyi davet etmek için bir üyeyi kaldırın.",
+  },
   "server.invite.emptyTitle": "İlk {word} gönderin.",
   "server.invite.emptyWord": "daveti",
   "server.invite.revokeTitle": "Bu davet iptal edilsin mi?",

@@ -144,6 +144,9 @@
   "settings.updates.managed.title": "由 Host Manager 管理",
   "settings.updates.host.failed": "托管更新失败，请联系这台 Mac 的管理员。",
   "settings.hostedServers.plan.soldOut": "已售罄",
+  // Work at a company needs a commercial license. With a Starter server, the 1-user license costs less.
+  "settings.hostedServers.plan.license.starter": "商业许可证：{price} / 月",
+  "settings.hostedServers.plan.license.team": "工作需要团队版许可证",
   "settings.voice.model.bark.description": "速度快，仅支持英语。输出多为小写，标点很少。",
   "settings.voice.model.removeLabel": "从这台电脑移除 {name}",
   "settings.voice.language.englishOnly": "Bark 只能识别英语。要指定语言，请使用 Whisper 或 ElevenLabs。",

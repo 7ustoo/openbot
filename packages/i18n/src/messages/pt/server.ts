@@ -25,6 +25,13 @@
   "server.add.title": "Execute o OpenBot 24/7 em um servidor externo",
   "server.add.description":
     "Os servidores do OpenBot mantêm seus agentes e rotinas em execução, mesmo com o computador desligado. Cuidamos da infraestrutura e da manutenção, para que seu servidor esteja pronto sem nenhuma configuração técnica.",
+  "server.add.use.label": "Uso",
+  "server.add.use.personal": "Pessoal",
+  "server.add.use.work": "Trabalho",
+  "server.add.license.people": "Pessoas no trabalho",
+  "server.add.license.bundle": "Pacote −{percent}%",
+  "server.add.license.included": "Inclui: {license}",
+  "server.add.license.includedTrial": "Inclui: {license}, grátis até {date}",
   "server.add.custom.title": "Precisa de mais desempenho ou de uma solução personalizada?",
     "Tenha infraestrutura dedicada, armazenamento adicional ou recursos adaptados ao seu fluxo de trabalho.",
   "server.hosted.detail.create.key": "Adicionando uma chave de login de uso único",
@@ -114,6 +121,9 @@
   "server.members.makeMemberTitle": "Tornar {name} membro?",
   "server.members.roleChangeDescription":
     "{name} pode ser desconectado deste servidor e precisará se conectar de novo.",
+  "server.invite.full": {
+    one: "Este servidor atingiu o máximo de {count} membro. Remova um membro para convidar uma nova pessoa.",
+  },
   "server.invite.emptyTitle": "Envie o primeiro {word}.",
   "server.invite.emptyWord": "convite",
   "server.invite.revokeTitle": "Revogar este convite?",

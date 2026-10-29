@@ -170,6 +170,8 @@
   "settings.updates.host.failed": "L'aggiornamento gestito non è riuscito. Contatta l'amministratore di questo Mac.",
   "settings.hostedServers.plan.recommended": "Più conveniente",
   "settings.hostedServers.plan.soldOut": "Esaurito",
+  "settings.hostedServers.plan.license.starter": "Licenza commerciale: {price} / mese",
+  "settings.hostedServers.plan.license.team": "Il lavoro richiede una licenza Team",
   "settings.voice.models.title": "Modello di dettatura",
   "settings.voice.model.parakeet.description": "Veloce. Riconosce da solo la lingua parlata, in 25 lingue europee.",
   "settings.voice.model.bark.description":

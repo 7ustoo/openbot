@@ -1,5 +1,16 @@
   "server.status.connectCause": "该应用正在连接 {name}。",
   "server.compatibility.updateClientTitle": "更新该 OpenBot 应用",
+  // The switch left of the billing period, when the account has no license. Work adds a license to the server.
+  "server.add.use.label": "用途",
+  "server.add.use.personal": "个人",
+  "server.add.use.work": "工作",
+  // The row under the plans that sets the users of the license. It is disabled for personal use.
+  "server.add.license.people": "工作人数",
+  // On each plan that the people fit, for work. {percent} is a whole number, such as 20.
+  "server.add.license.bundle": "组合 −{percent}%",
+  // The plan summary for work. {license} is the license line, such as "Team license, 5 members".
+  "server.add.license.included": "包含{license}",
+  "server.add.license.includedTrial": "包含{license}，{date} 前免费",
   // The offer of a hosted server after a new routine that depends on the user's computer.
   "server.upsell.modal.title": "电脑休眠时，自动化任务会停止",
   // {name} is the routine.
@@ -75,6 +86,8 @@
   "server.agentAccess.level.view": "可查看",
   "server.agentAccess.level.chat": "可对话",
   "server.agentAccess.level.manage": "可管理",
+  "server.invite.full": {
+  },
   // The empty pending list. {word} is the one handwritten word of the title.
   "server.invite.emptyTitle": "发出第一份{word}。",
   "server.invite.emptyWord": "邀请",

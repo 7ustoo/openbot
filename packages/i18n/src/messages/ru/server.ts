@@ -43,6 +43,13 @@
   "server.add.title": "Запустите OpenBot 24/7 на внешнем сервере",
   "server.add.description":
     "Серверы OpenBot поддерживают работу ваших агентов и регулярных задач, даже когда компьютер выключен. Мы берём на себя инфраструктуру и обслуживание, поэтому сервер готов к работе без технической настройки.",
+  "server.add.use.label": "Использование",
+  "server.add.use.personal": "Личное",
+  "server.add.use.work": "Рабочее",
+  "server.add.license.people": "Сотрудники",
+  "server.add.license.bundle": "Комплект −{percent}%",
+  "server.add.license.included": "Включено: {license}",
+  "server.add.license.includedTrial": "Включено: {license}, бесплатно до {date}",
   "server.add.custom.title": "Нужно больше мощности или индивидуальное решение?",
     "Получите выделенную инфраструктуру, дополнительное хранилище или функции под ваш рабочий процесс.",
   "server.hosted.failedDescription": "Повторите попытку. Если снова не получится, удалите сервер в настройках.",
@@ -134,6 +141,9 @@
     "{name} может быть отключён от этого сервера, и тогда нужно будет подключиться снова.",
   "server.invite.link": "Ссылка",
   "server.invite.send": "Пригласить",
+  "server.invite.full": {
+    other:
+  },
   "server.invite.emptyTitle": "Отправьте первое {word}.",
   "server.invite.emptyWord": "приглашение",
   "server.invite.revokeTitle": "Отозвать это приглашение?",

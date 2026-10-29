@@ -205,6 +205,8 @@
   "settings.hostedServers.loading": "Carregando servidores hospedados…",
   "settings.hostedServers.plan.recommended": "Mais vantajoso",
   "settings.hostedServers.plan.soldOut": "Esgotado",
+  "settings.hostedServers.plan.license.starter": "Licença comercial: {price} / mês",
+  "settings.hostedServers.plan.license.team": "O trabalho precisa de uma licença Team",
   // The Voice tab: dictation models and the dictation language.
   "settings.voice.models.title": "Modelo de ditado",
   "settings.voice.model.parakeet.description": "Rápido. Detecta sozinho o idioma falado, em 25 idiomas europeus.",
