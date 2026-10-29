@@ -8,6 +8,8 @@
   "error.provider.removeWhileDownloading": "İndirmenin bitmesini bekleyin, sonra kaldırın.",
   "error.provider.removeIncomplete": "Bir program bu CLI'nin dosyalarını kullanıyor. Kapatın ve yeniden deneyin.",
   "error.provider.requestFailed": "OpenBot {url} adresini indiremedi. {reason}",
+  "error.provider.contextWindowInvalid":
+    "Bir modelin bağlam penceresi {min} ile {max} arasında tam sayı bir token sayısı olmalıdır.",
   "error.provider.headerValueMissing": "{name} başlığı için bir değer girin.",
   "error.provider.keyInvalidCharacters":
     "Sağlayıcı anahtarı, bir anahtarda bulunamayacak bir boşluk veya karakter içeriyor.",

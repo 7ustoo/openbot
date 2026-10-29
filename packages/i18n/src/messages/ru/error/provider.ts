@@ -7,6 +7,7 @@
   "error.provider.removeWhileDownloading": "Дождитесь окончания загрузки, затем удалите её.",
   "error.provider.removeIncomplete": "Программа использует файлы этого CLI. Закройте её и повторите попытку.",
   "error.provider.requestFailed": "OpenBot не удалось загрузить {url}. {reason}",
+  "error.provider.contextWindowInvalid": "Контекстное окно модели должно быть целым числом токенов от {min} до {max}.",
   "error.provider.keyInvalidCharacters": "Ключ провайдера содержит пробел или символ, который не может быть в ключе.",
   "error.provider.codexManagedNotStarted":
     "ChatGPT загружен, но запустить его не удалось. Загрузите его заново в OpenBot.",

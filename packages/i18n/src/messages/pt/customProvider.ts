@@ -7,10 +7,13 @@
   "customProvider.registry.updateFailed": "Não foi possível atualizar o agente. Tente novamente.",
   "customProvider.registry.removeFailed": "Não foi possível remover o runtime. Tente novamente.",
   "customProvider.registry.cancelFailed": "Não foi possível cancelar a instalação. Tente novamente.",
+  "customProvider.error.contextWindowInvalid": "Digite um número inteiro de tokens entre {min} e {max}.",
   "customProvider.saved.skippedBusy": "Salvo. O OpenCode lê a lista após a tarefa atual parar.",
   "customProvider.removed.skippedBusy": "Removido. O OpenCode lê a lista após a tarefa atual parar.",
   "customProvider.form.editTitle": "Editar um provedor personalizado",
   "customProvider.field.apiKeyKeptHint": "Há uma chave salva. Deixe em branco para mantê-la.",
+  "customProvider.model.contextWindow": "Janela de contexto do modelo {number}",
+  "customProvider.model.contextWindowPlaceholder": "Tokens",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
   "customProvider.acp.usagePrompt": "Comando de uso",
   "customProvider.acp.usagePromptHint":

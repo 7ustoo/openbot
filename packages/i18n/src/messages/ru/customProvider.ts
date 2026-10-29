@@ -13,10 +13,13 @@
   "customProvider.registry.updateFailed": "Не удалось обновить агента. Повторите попытку.",
   "customProvider.registry.removeFailed": "Не удалось удалить среду выполнения. Повторите попытку.",
   "customProvider.registry.cancelFailed": "Не удалось отменить установку. Повторите попытку.",
+  "customProvider.error.contextWindowInvalid": "Введите целое число токенов от {min} до {max}.",
   "customProvider.saved.skippedBusy": "Сохранено. OpenCode прочитает список, когда завершится текущая задача.",
   "customProvider.removed.skippedBusy": "Удалено. OpenCode прочитает список, когда завершится текущая задача.",
   "customProvider.form.editTitle": "Изменить своего провайдера",
   "customProvider.field.apiKeyKeptHint": "Ключ сохранён. Оставьте поле пустым, чтобы сохранить его.",
+  "customProvider.model.contextWindow": "Контекстное окно модели {number}",
+  "customProvider.model.contextWindowPlaceholder": "Токены",
   "customProvider.acp.usagePrompt": "Команда использования",
   "customProvider.acp.usagePromptHint":
     "OpenBot отправляет её не чаще чем раз в 5 минут и показывает последний ответ. Используйте команду, на которую агент отвечает сам, например /usage.",

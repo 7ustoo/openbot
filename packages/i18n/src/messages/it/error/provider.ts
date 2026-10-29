@@ -4,6 +4,8 @@
   "error.provider.removeWhileOn": "Disattiva il provider prima di rimuoverne il download.",
   "error.provider.removeWhileDownloading": "Attendi la fine del download, poi rimuovilo.",
   "error.provider.removeIncomplete": "Un programma usa alcuni file di questa CLI. Chiudilo e riprova.",
+  "error.provider.contextWindowInvalid":
+    "La finestra di contesto di un modello deve essere un numero intero di token tra {min} e {max}.",
   "error.provider.keyInvalidCharacters":
     "La chiave del provider contiene uno spazio o un carattere che una chiave non può contenere.",
   "error.provider.codexManagedNotStarted":

@@ -7,6 +7,8 @@
   "error.provider.removeIncomplete": "Um programa usa arquivos desta CLI. Feche-o e tente de novo.",
     "Não foi possível instalar o ambiente de execução porque outro programa está com os arquivos dele abertos. Feche esse programa e tente de novo.",
   "error.provider.requestFailed": "O OpenBot não conseguiu baixar {url}. {reason}",
+  "error.provider.contextWindowInvalid":
+    "A janela de contexto de um modelo deve ser um número inteiro de tokens entre {min} e {max}.",
   "error.provider.headerValueMissing": "Digite um valor para o cabeçalho {name}.",
   "error.provider.keyInvalidCharacters":
     "A chave do provedor contém um espaço ou um caractere que uma chave não pode conter.",
