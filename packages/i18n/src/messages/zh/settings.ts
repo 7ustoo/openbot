@@ -70,6 +70,8 @@
   "settings.notificationMatrix.updateServer": "请在该服务器上更新 OpenBot 以选择助手",
   "settings.notificationMatrix.loading": "正在加载助手…",
   "settings.notificationMatrix.loadFailed": "无法加载该服务器的助手。",
+  "settings.soundTheme.classic": "经典",
+  "settings.soundTheme.play": "播放{name}",
   "settings.tab.agents.title": "助手",
   "settings.tab.agents.description": "选择这台电脑上的助手在你未单独设置时可以做什么。",
   "settings.tab.computerUse.description":

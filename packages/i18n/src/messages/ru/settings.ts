@@ -67,6 +67,8 @@
   "settings.notificationMatrix.loadFailed": "Не удалось загрузить агентов этого сервера.",
   "settings.notificationPreview.title": "Показывать текст сообщения",
   "settings.notificationPreview.description": "Показывать в уведомлениях начало ответа или вопроса агента.",
+  "settings.soundTheme.classic": "Классическая",
+  "settings.soundTheme.play": "Воспроизвести: {name}",
   "settings.notch.servers.title": "Серверы",
   "settings.notch.servers.description": "Выберите серверы, элементы которых показывает панель.",
   "settings.notch.servers.later": "Показывать серверы, добавленные позже",

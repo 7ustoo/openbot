@@ -12,7 +12,7 @@ import { isActionSoundEnabled, readActionSoundTheme, setActionSoundChoice } from
 import { actionToast } from "../../action-toast";
 import { readShowAgentSteps, setShowAgentSteps, useShowAgentSteps } from "../../agent-steps-preference";
 import { desktopAnalytics } from "../../analytics";
-import { isCompletionSoundEnabled, setCompletionSoundEnabled } from "../../completion-sound";
+import { playSoundChoice, readTaskSound, setTaskSound } from "../../completion-sound";
 import { usePlatform } from "../../platform";
 import { createSimpleContext } from "../../simple-context";
 import { useAuth } from "../account/account-context";
@@ -109,7 +109,7 @@ const Settings = createSimpleContext({
     let hostedServerDeleteNonce = 0;
     const [generalSettings, setGeneralSettings] = createSignal<GeneralSettingsValue>({
       ...DEFAULT_GENERAL_SETTINGS,
-      taskCompletionSound: isCompletionSoundEnabled(),
+      taskSound: readTaskSound(),
       showAgentSteps: readShowAgentSteps(),
       soundFeedback: isActionSoundEnabled(),
       soundTheme: readActionSoundTheme(),
@@ -201,8 +201,9 @@ const Settings = createSimpleContext({
       }
 
       setGeneralSettings(value);
-      if (previous.taskCompletionSound !== value.taskCompletionSound) {
-        setCompletionSoundEnabled(value.taskCompletionSound);
+      if (previous.taskSound !== value.taskSound) {
+        setTaskSound(value.taskSound);
+        playSoundChoice(value.taskSound);
       }
       if (previous.showAgentSteps !== value.showAgentSteps) {
         setShowAgentSteps(value.showAgentSteps);
