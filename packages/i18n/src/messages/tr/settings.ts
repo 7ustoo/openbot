@@ -265,6 +265,10 @@
   "settings.hostedServers.deleteLabel": "Sil: {name}",
   "settings.hostedServers.plan.recommended": "En avantajlı",
   "settings.hostedServers.plan.soldOut": "Tükendi",
+  "settings.hostedServers.plan.sites": {
+    one: "{count} barındırılan siteye kadar",
+    other: "{count} barındırılan siteye kadar",
+  },
   "settings.hostedServers.plan.license.starter": "Ticari lisans: {price} / ay",
   "settings.hostedServers.plan.license.team": "İş için Team lisansı gerekir",
   // The Voice tab: dictation models and the dictation language.

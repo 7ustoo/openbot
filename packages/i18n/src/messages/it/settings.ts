@@ -201,6 +201,7 @@
   "settings.updates.host.failed": "L'aggiornamento gestito non è riuscito. Contatta l'amministratore di questo Mac.",
   "settings.hostedServers.plan.recommended": "Più conveniente",
   "settings.hostedServers.plan.soldOut": "Esaurito",
+  "settings.hostedServers.plan.sites": { one: "Fino a {count} sito ospitato", other: "Fino a {count} siti ospitati" },
   "settings.hostedServers.plan.license.starter": "Licenza commerciale: {price} / mese",
   "settings.hostedServers.plan.license.team": "Il lavoro richiede una licenza Team",
   "settings.voice.models.title": "Modello di dettatura",

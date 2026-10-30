@@ -175,6 +175,7 @@
   "settings.updates.managed.title": "由 Host Manager 管理",
   "settings.updates.host.failed": "托管更新失败，请联系这台 Mac 的管理员。",
   "settings.hostedServers.plan.soldOut": "已售罄",
+  "settings.hostedServers.plan.sites": { one: "最多 {count} 个托管站点", other: "最多 {count} 个托管站点" },
   // Work at a company needs a commercial license. With a Starter server, the 1-user license costs less.
   "settings.hostedServers.plan.license.starter": "商业许可证：{price} / 月",
   "settings.hostedServers.plan.license.team": "工作需要团队版许可证",

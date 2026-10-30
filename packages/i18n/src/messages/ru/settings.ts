@@ -226,6 +226,12 @@
   "settings.hostedServers.errorDescription": "Не удалось запустить сервер. Запустите его, чтобы повторить попытку.",
   "settings.hostedServers.plan.recommended": "Самый выгодный",
   "settings.hostedServers.plan.soldOut": "Распродано",
+  "settings.hostedServers.plan.sites": {
+    one: "До {count} размещённого сайта",
+    few: "До {count} размещённых сайтов",
+    many: "До {count} размещённых сайтов",
+    other: "До {count} размещённого сайта",
+  },
   "settings.hostedServers.plan.license.starter": "Коммерческая лицензия: {price} / мес.",
   "settings.hostedServers.plan.license.team": "Для работы нужна лицензия Team",
   "settings.hostedServers.plan.speed.faster": "{factor}× быстрее",

@@ -2,6 +2,9 @@
   "mobile.server.drawer.serverListHint": "显示或隐藏服务器",
   "mobile.server.drawer.kindMembers": "{kind} · {members}",
   "mobile.server.drawer.memberCount": { other: "{count} 名成员" },
+  "mobile.server.hosted.sites": { one: "最多 {count} 个托管站点", other: "最多 {count} 个托管站点" },
+  // {members}, {storage}, {sites} and {speed} are the texts of the four facts of a plan.
+  "mobile.server.hosted.planFacts": "{members} · {storage} · {sites} · {speed}",
   "mobile.server.hosted.soldOut": "已售罄",
   "mobile.server.threads.unsupported": "此主机不支持话题。请在主机上更新 OpenBot。",
   "mobile.server.threads.ask": "你想让助手做什么？",

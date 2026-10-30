@@ -233,6 +233,7 @@
   "settings.hostedServers.loading": "Carregando servidores hospedados…",
   "settings.hostedServers.plan.recommended": "Mais vantajoso",
   "settings.hostedServers.plan.soldOut": "Esgotado",
+  "settings.hostedServers.plan.sites": { one: "Até {count} site hospedado", other: "Até {count} sites hospedados" },
   "settings.hostedServers.plan.license.starter": "Licença comercial: {price} / mês",
   "settings.hostedServers.plan.license.team": "O trabalho precisa de uma licença Team",
   // The Voice tab: dictation models and the dictation language.
