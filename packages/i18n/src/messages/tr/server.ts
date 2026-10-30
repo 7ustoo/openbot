@@ -60,6 +60,20 @@
   "server.add.custom.title": "Daha fazla güce veya özel bir çözüme mi ihtiyacınız var?",
     "Özel altyapı, ek depolama alanı veya iş akışınıza göre uyarlanmış özellikler edinin.",
   "server.add.join.action": "Sunucuya katıl",
+  "server.add.otherOptions": "Diğer seçenekler",
+  "server.local.createTitle": "Bu bilgisayarda yeni sunucu",
+  "server.local.createDescription":
+    "Sunucunun kendi ajanları, sohbetleri ve dosyaları vardır. Bu bilgisayarda çalışır.",
+  "server.local.nameLabel": "Sunucu adı",
+  "server.local.create": "Sunucu oluştur",
+  "server.local.creating": "Sunucu oluşturuluyor…",
+  "server.local.limitReached":
+    "Bu bilgisayarda en fazla {limit} sunucunuz olabilir. Yeni bir sunucu oluşturmak için birini silin.",
+  "server.local.deleteConfirmTitle": "{name} silinsin mi?",
+  "server.local.deleteConfirmDescription":
+    "OpenBot sunucuyu durdurur ve ajanlarını, sohbetlerini ve dosyalarını çöp kutusuna taşır.",
+  "server.local.deleting": "Sunucu siliniyor…",
+  "server.local.deletedTitle": "{name} silindi",
   "server.hosted.step.connect": "Hesaba bağlan",
   "server.hosted.detail.create.key": "Tek seferlik oturum açma anahtarı ekleniyor",
   "server.hosted.detail.connect.signIn": "Sizin adınıza oturum açılıyor",

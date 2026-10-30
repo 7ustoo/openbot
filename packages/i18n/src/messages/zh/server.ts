@@ -12,6 +12,18 @@
   // The plan summary for work. {license} is the license line, such as "Team license, 5 members".
   "server.add.license.included": "包含{license}",
   "server.add.license.includedTrial": "包含{license}，{date} 前免费",
+  "server.add.otherOptions": "其他选项",
+  "server.local.createTitle": "这台电脑上的新服务器",
+  "server.local.createDescription": "该服务器有自己的助手、对话和文件，在这台电脑上运行。",
+  "server.local.nameLabel": "服务器名称",
+  "server.local.create": "创建服务器",
+  "server.local.creating": "正在创建服务器…",
+  "server.local.createFailed": "无法创建该服务器。",
+  "server.local.limitReached": "这台电脑上最多可以有 {limit} 个服务器。请删除一个后再创建。",
+  "server.local.deleteConfirmTitle": "删除 {name}？",
+  "server.local.deleteConfirmDescription": "OpenBot 会停止该服务器，并将其助手、对话和文件移到回收站。",
+  "server.local.deleting": "正在删除服务器…",
+  "server.local.deletedTitle": "已删除 {name}",
   // The offer of a hosted server after a new routine that depends on the user's computer.
   "server.upsell.modal.title": "电脑休眠时，自动化任务会停止",
   // {name} is the routine.
@@ -28,6 +40,7 @@
   "server.upsell.offline": "OpenBot 服务器始终在线，自动化任务会持续运行。",
   "server.upsell.seePlans": "查看套餐",
   "server.upsell.notNow": "暂不",
+  "server.rail.thisComputer": "在这台电脑上",
   "server.settings.generalDescription": "管理该服务器的名称、标志和偏好设置。",
   "server.settings.vaultTitle": "保险库",
   "server.settings.vaultDescription": "保存登录信息、银行卡和联系方式，该服务器上的每个助手都可以填写。",

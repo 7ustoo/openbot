@@ -38,6 +38,19 @@
   "server.add.license.includedTrial": "Inclui: {license}, grátis até {date}",
   "server.add.custom.title": "Precisa de mais desempenho ou de uma solução personalizada?",
     "Tenha infraestrutura dedicada, armazenamento adicional ou recursos adaptados ao seu fluxo de trabalho.",
+  "server.add.otherOptions": "Outras opções",
+  "server.local.createTitle": "Novo servidor neste computador",
+  "server.local.createDescription":
+    "O servidor tem seus próprios agentes, chats e arquivos. Ele é executado neste computador.",
+  "server.local.create": "Criar servidor",
+  "server.local.creating": "Criando servidor…",
+  "server.local.limitReached":
+    "Você pode ter no máximo {limit} servidores neste computador. Exclua um para criar outro.",
+  "server.local.deleteConfirmTitle": "Excluir {name}?",
+  "server.local.deleteConfirmDescription":
+    "O OpenBot para o servidor e move os agentes, chats e arquivos dele para a lixeira.",
+  "server.local.deleting": "Excluindo servidor…",
+  "server.local.deletedTitle": "{name} excluído",
   "server.hosted.detail.create.key": "Adicionando uma chave de login de uso único",
   "server.hosted.tryAgain": "Tentar de novo",
   "server.menu.layout": "Exibição",
