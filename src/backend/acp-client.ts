@@ -50,6 +50,7 @@ import {
   type McpEndpointSource,
   type McpServerSource,
   type McpToolRuntimeSource,
+  mcpAgentParam,
   providerMcpServerName,
   usableMcpServers,
 } from "./mcp-provider-shapes";
@@ -212,6 +213,8 @@ interface AcpThread {
   workspaceRoots: string[];
   /** Whether the session got the Computer Use server. Its MCP servers are fixed when it opens. */
   computerUse: boolean;
+  /** The agent whose session this is, named to the MCP servers that OpenBot signed in to. */
+  agentId: string | null;
   idleRelease: ReturnType<typeof setTimeout> | null;
   /** Also set when the session was loaded only for a read. */
   idleSince: number;
@@ -232,7 +235,7 @@ interface AcpThread {
 /** What a closed idle session needs to be loaded again. Completed history lives in storage. */
 type ReleasedAcpThread = Pick<
   AcpThread,
-  "cwd" | "developerInstructions" | "dynamicTools" | "workspaceRoots" | "computerUse"
+  "cwd" | "developerInstructions" | "dynamicTools" | "workspaceRoots" | "computerUse" | "agentId"
 >;
 
 /** Persistence hooks for provider history. The database owns the data; ACP only streams it. */
@@ -443,12 +446,13 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       this.#loadsSessions &&
       (thread.transport !== null || Boolean(this.#initialization?.agentCapabilities?.sessionCapabilities?.close)) &&
       thread.backgroundUntil === 0,
-    snapshot: ({ cwd, developerInstructions, dynamicTools, workspaceRoots, computerUse }) => ({
+    snapshot: ({ cwd, developerInstructions, dynamicTools, workspaceRoots, computerUse, agentId }) => ({
       cwd,
       developerInstructions,
       dynamicTools,
       workspaceRoots,
       computerUse,
+      agentId,
     }),
     dispose: (thread) => this.#closeSession(thread),
     reopen: (threadId, released) =>
@@ -460,6 +464,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           dynamicTools: released.dynamicTools,
           runtimeWorkspaceRoots: released.workspaceRoots,
           computerUse: released.computerUse,
+          openbotAgentId: released.agentId ?? undefined,
         },
         true,
       ),
@@ -1297,6 +1302,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         dynamicTools: thread.dynamicTools,
         runtimeWorkspaceRoots: thread.workspaceRoots,
         computerUse: thread.computerUse,
+        openbotAgentId: thread.agentId ?? undefined,
         model: thread.currentModelId,
       },
       true,
@@ -1368,6 +1374,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     // the turn that follows must not run on the settings of whoever loaded the session first.
     else if (held && !recovering) {
       held.developerInstructions = getString(params, "developerInstructions") ?? held.developerInstructions;
+      // A session loaded for a read has no agent. Its MCP servers keep that until it opens again.
+      held.agentId ??= mcpAgentParam(params);
       yield* this.#configuration.applyConfig(
         held,
         getString(params, "model"),
@@ -1409,6 +1417,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const cwd = yield* providerSync(() => requiredString(params, "cwd"));
     const dynamicTools = getArray(params, "dynamicTools").filter(isDynamicToolNamespace);
     const computerUse = computerUseParam(params);
+    const agentId = mcpAgentParam(params);
     let threadRef: AcpThread | null = null;
     let transport: AcpConnection | null = null;
     let retained = false;
@@ -1445,6 +1454,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
                     agentMcpServers(this.options.mcpServers?.() ?? [], computerUse),
                     this.options.mcpToolRuntimes?.(),
                     this.options.mcpEndpoint,
+                    agentId,
                   ).pipe(toProviderClientOperationError),
                 ),
               ),
@@ -1489,6 +1499,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
               dynamicTools,
               workspaceRoots: additionalDirectories,
               computerUse,
+              agentId,
               idleRelease: null,
               idleSince: 0,
               restore: { cwd, ...directories, mcpServers },
