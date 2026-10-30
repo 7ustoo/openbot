@@ -71,6 +71,7 @@
   "agentSettings.groups.knows": "Sabe",
   "agentSettings.groups.does": "Faz",
   "agentSettings.groups.rules": "Regras",
+  "agentSettings.instructionsResize": "Redimensionar instruções",
   "agentSettings.runtime.reasoningSetByProvider": "Pelo {provider}",
   "agentSettings.runtime.busyMessage": "Durante o trabalho",
   "agentSettings.runtime.busyMessageLabel": "Mensagens enquanto o agente trabalha",

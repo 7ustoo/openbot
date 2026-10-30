@@ -82,6 +82,7 @@
   "agentSettings.groups.knows": "Bilgi",
   "agentSettings.groups.does": "Görevler",
   "agentSettings.groups.rules": "Kurallar",
+  "agentSettings.instructionsResize": "Talimatları yeniden boyutlandır",
   "agentSettings.runtime.reasoning": "Akıl yürütme",
   "agentSettings.runtime.reasoningSetByProvider": "{provider} belirler",
   "agentSettings.runtime.busyMessage": "Çalışırken",

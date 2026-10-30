@@ -97,6 +97,7 @@
   "agentSettings.groups.knows": "Знает",
   "agentSettings.groups.does": "Делает",
   "agentSettings.groups.rules": "Правила",
+  "agentSettings.instructionsResize": "Изменить размер инструкций",
   "agentSettings.runtime.selectReasoning": "Выберите уровень рассуждения",
   "agentSettings.runtime.reasoningSetByProvider": "Как в {provider}",
   "agentSettings.runtime.taskLimit": "Параллельные ветки",

@@ -43,6 +43,7 @@
     other: "最多可以排除 {count} 个文件夹",
   },
   "agentSettings.backupModels.note":
+  "agentSettings.instructionsResize": "调整指令大小",
   "agentSettings.avatar.imageHint": "PNG、JPEG、GIF 或 WebP · 方形裁切",
   "agentSettings.runtime.taskLimit": "并行话题数",
   "agentSettings.runtime.taskLimitLabel": "同时运行的话题",
