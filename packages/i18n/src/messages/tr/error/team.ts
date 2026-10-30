@@ -3,6 +3,8 @@
   "error.team.directRecipientUnavailable": "Bu ekip üyesi kullanılamıyor.",
   "error.team.membersCannotRestoreChannels": "Üyeler kanalları geri yükleyemez.",
   "error.team.agentHideUnsupported": "Ajan gizleme bu bağlantı tarafından desteklenmiyor.",
+  "error.team.agentNotificationLevelsUnsupported":
+    "Bu sunucu her ajan için kendi bildirim düzeyinizi saklayamıyor. Sunucuyu çalıştıran bilgisayarda OpenBot'u güncelleyin.",
   "error.team.contextCompactUnsupported": "Bu bağlantı bağlamı sıkıştırmayı desteklemiyor.",
   "error.team.workspaceDirectoryUnsupported": "Klasörleri gösterme bu bağlantı tarafından desteklenmiyor.",
   "error.team.conversationFileSearchUnsupported": "Dosya arama bu bağlantı tarafından desteklenmiyor.",

@@ -118,7 +118,6 @@
   "server.routineFeed.agentsLoadFailed": "Ajanlar yüklenemedi.",
   "server.settings.publish": "Bu sunucuyu yayımla",
   "server.settings.published": "Sunucu yayımlandı",
-    "Bu sunucudan gelen masaüstü bildirimlerini, sesleri ve MacBook çentik güncellemelerini durdurun.",
   "server.settings.agents": "Ajanlar",
   "server.settings.timezone": "Saat dilimi",
   "server.settings.timezoneDescription":

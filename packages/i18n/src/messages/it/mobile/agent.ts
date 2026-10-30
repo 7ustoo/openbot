@@ -30,6 +30,12 @@
   "mobile.agent.access.noApproval":
     "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",
   "mobile.agent.access.askConfirm": "Usa Chiedi prima",
+  "mobile.agent.notificationLevel.title": "Avvisami per",
+  "mobile.agent.notificationLevel.server": "Impostazione del server",
+  "mobile.agent.notificationLevel.serverValue": "Impostazione del server ({level})",
+  "mobile.agent.notificationLevel.footer": "«Avvisami per» vale solo per te, su tutti i tuoi dispositivi.",
+  "mobile.agent.notificationLevel.unsupported":
+    "Questo server non può salvare il tuo livello di notifiche per un agente. Aggiorna OpenBot sul computer che lo esegue.",
   "mobile.agent.publish.unpublish": "Annulla pubblicazione",
   "mobile.agent.publish.unpublishing": "Annullamento…",
   "mobile.agent.publish.unpublishTitle": "Annullare la pubblicazione di questo agente?",

@@ -49,6 +49,11 @@
   "agentSettings.busyMessage.hostDefaultQueue": "主机默认（排队）",
   "agentSettings.busyMessage.hostDefaultSteer": "主机默认（引导）",
   "agentSettings.taskLimit.oneTurn": "{provider} 一次只运行一轮。该助手的话题会互相等待。",
+  "agentSettings.notificationLevel.title": "通知我",
+  "agentSettings.notificationLevel.server": "服务器默认（{level}）",
+  "agentSettings.notificationLevel.note":
+    "此选择仅对你生效，并应用于你的所有设备。服务器已静音或设为“不提醒”时，此助手也不会提醒。",
+  "agentSettings.notificationLevel.sharedOff": "此助手的通知已对所有成员关闭。",
   "agentSettings.agentNewChat.title": "助手自行开始新对话",
   "agentSettings.agentNewChat.description": "对话变长时，让助手自行开始新对话。它会先保存笔记。",
   "agentSettings.quickAcknowledgement.title": "长任务开始前显示计划",

@@ -103,6 +103,11 @@
   "agentSettings.taskLimit.default": "Varsayılan ({count})",
   "agentSettings.taskLimit.oneTurn":
     "{provider} aynı anda tek tur çalıştırır. Bu ajanın mesaj dizileri birbirini bekler.",
+  "agentSettings.notificationLevel.title": "Bana bildir",
+  "agentSettings.notificationLevel.server": "Sunucu varsayılanı ({level})",
+  "agentSettings.notificationLevel.note":
+    "Bu seçim yalnızca sizin için geçerlidir ve tüm cihazlarınızda uygulanır. Sunucu sessize alınmışsa veya “Hiçbir şey” seçiliyse bu ajan da sessiz kalır.",
+  "agentSettings.notificationLevel.sharedOff": "Bu ajanın bildirimleri tüm üyeler için kapalı.",
   "agentSettings.fullAccess.askTitle": "Bu ajan çalışma alanının dışında çalışabilsin mi?",
   "agentSettings.fullAccess.noApproval":
     "Ajan bundan sonra size önce sormadan komut çalıştırır, dosyaları değiştirir, araç kullanır ve site yayımlar.",

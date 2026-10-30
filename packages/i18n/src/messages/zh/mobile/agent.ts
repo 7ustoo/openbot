@@ -12,6 +12,12 @@
     "这台主机无法把自动化任务的回答发送到消息位置。请更新主机上的 OpenBot。",
   "mobile.agent.runtime.updateToUse": "更新 OpenBot 以使用 {name}",
   "mobile.agent.notifications.failedBody": "主机无法保存该更改。",
+  "mobile.agent.notificationLevel.title": "通知我",
+  "mobile.agent.notificationLevel.server": "跟随服务器",
+  "mobile.agent.notificationLevel.serverValue": "跟随服务器（{level}）",
+  "mobile.agent.notificationLevel.footer": "“通知我”只对你生效，并应用到你的所有设备。",
+  "mobile.agent.notificationLevel.unsupported":
+    "此服务器无法为助手保存你自己的通知级别。请在运行它的电脑上更新 OpenBot。",
   "mobile.agent.usage.tokensWithoutCacheReads": "不含缓存读取的 token",
   "mobile.agent.usage.tokensNote":
     "token 数不含缓存读取。一轮中的每次模型请求都会重新读取已缓存的对话，因此缓存读取量可能是其他 token 的许多倍。Token 明细中将其显示为“缓存输入”。",

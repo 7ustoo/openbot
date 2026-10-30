@@ -3,6 +3,8 @@
   "error.team.directMessageSelf": "你不能与自己开始私信。",
   "error.team.directRecipientUnavailable": "该团队成员不可用。",
   "error.team.membersCannotRestoreChannels": "成员不能恢复频道。",
+  "error.team.agentNotificationLevelsUnsupported":
+    "此服务器无法为每个助手保存你自己的通知级别。请在运行它的电脑上更新 OpenBot。",
   "error.team.contextCompactUnsupported": "当前连接不支持压缩上下文。",
   "error.team.sideQuestionUnsupported": "当前连接不支持旁问。",
   "error.team.routineResultsUnsupported": "当前连接不支持自动化任务的结果去向。",

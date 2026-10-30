@@ -4,6 +4,8 @@
   "error.team.tooManySignInAttempts": "Слишком много попыток входа. Повторите попытку позже.",
   "error.team.membersCannotRestoreChannels": "Участники не могут восстанавливать каналы.",
   "error.team.agentHideUnsupported": "Это подключение не поддерживает скрытие агентов.",
+  "error.team.agentNotificationLevelsUnsupported":
+    "Этот сервер не может хранить ваш уровень уведомлений для каждого агента. Обновите OpenBot на компьютере, где он работает.",
   "error.team.contextCompactUnsupported": "Это подключение не поддерживает сжатие контекста.",
   "error.team.conversationFileSearchUnsupported": "Это подключение не поддерживает поиск файлов.",
   "error.team.sideQuestionUnsupported": "Это подключение не поддерживает побочные вопросы.",

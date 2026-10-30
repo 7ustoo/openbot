@@ -111,6 +111,11 @@
   "agentSettings.busyMessage.hostDefaultSteer": "Направлять (по умолчанию на хосте)",
   "agentSettings.taskLimit.default": "По умолчанию ({count})",
   "agentSettings.taskLimit.oneTurn": "{provider} выполняет один ход за раз. Ветки этого агента ждут друг друга.",
+  "agentSettings.notificationLevel.title": "Уведомлять меня",
+  "agentSettings.notificationLevel.server": "{level} (по умолчанию на сервере)",
+  "agentSettings.notificationLevel.note":
+    "Этот выбор действует только для вас, на всех ваших устройствах. Если у сервера отключены уведомления или выбрано «Ничего», этот агент тоже молчит.",
+  "agentSettings.notificationLevel.sharedOff": "Уведомления этого агента отключены для всех участников.",
   "agentSettings.fullAccess.askTitle": "Разрешить этому агенту работать за пределами рабочего пространства?",
   "agentSettings.fullAccess.noApproval":
     "Тогда агент будет выполнять команды, изменять файлы, использовать инструменты и публиковать сайты, не спрашивая вас.",
