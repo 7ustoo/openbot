@@ -41,6 +41,8 @@ export interface LocalMcpSession {
     headers: Array<{ name: string; value: string }>;
   }>;
   setThreadId(threadId: string): void;
+  /** Whether the client sent a request to each of `servers` since the session opened. */
+  reached(): boolean;
   close(): void;
 }
 
@@ -87,6 +89,8 @@ interface BridgeRoute {
    * carries `notifications/cancelled` cannot reach the call through the SDK and finds it here.
    */
   running: Map<RequestId, AbortController>;
+  /** Whether the client sent a request with this token. */
+  reached: boolean;
 }
 
 export class LocalMcpBridge {
@@ -118,6 +122,7 @@ export class LocalMcpBridge {
     const servers = namespaces.map((namespace) => {
       const token = randomBytes(32).toString("base64url");
         // The server takes the name and description of the session that opened last.
+        this.#routes.set(token, { namespace, members: [member], shareKey, call, running: new Map(), reached: false });
       tokens.push(token);
       this.#routes.set(token, { namespace, threadId, activeTurnId, call, running: new Map() });
       return {
@@ -130,6 +135,7 @@ export class LocalMcpBridge {
     return {
       servers,
       setThreadId: (nextThreadId) => {
+      reached: () => tokens.every((token) => this.#routes.get(token)?.reached === true),
         for (const token of tokens) {
           const route = this.#routes.get(token);
           if (route) route.threadId = nextThreadId;
@@ -227,6 +233,7 @@ export class LocalMcpBridge {
       response.end(JSON.stringify({ error: "unauthorized" }));
       return;
     }
+    route.reached = true;
     if (request.method !== "POST") {
       response.writeHead(405, { allow: "POST" });
       response.end();
