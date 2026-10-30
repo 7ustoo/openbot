@@ -10,7 +10,10 @@
   "mcp.status.noAnswer": "Yanıt yok",
   "mcp.status.didNotStart": "Başlamadı",
   "mcp.status.unreachable": "Ulaşılamıyor",
+  "mcp.server.providerLimitNote":
+    "Yalnızca Claude ve Codex: Çalışma dizini olan bir sunucu diğer sağlayıcılara verilmez.",
   "mcp.panel.enable": "{name} sunucusunu etkinleştir",
+    "Claude ve Codex ajanları ve bağlantı testi sunucuyu burada başlatır. Bu sunucuyu her sağlayıcıya vermek için boş bırakın: diğer sağlayıcılar bir dizin ayarlayamaz, bu yüzden dizin belirten bir sunucuyu atlarlar.",
   "mcp.panel.removeDescription": "Araçları artık bu sunucunun ajanlarına sunulmaz. Yapılandırma tutulmaz.",
   "mcp.panel.signIn": "Oturum aç",
   "mcp.panel.signOut": "Oturumu kapat",

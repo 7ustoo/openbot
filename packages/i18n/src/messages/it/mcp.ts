@@ -2,6 +2,8 @@
   "mcp.connect.close": "Chiudi la finestra di connessione di {name}",
     "{name} esegue questo server nella sua app desktop, su questo computer. Attivalo lì, poi connettilo.",
   "mcp.status.signedIn": "Autenticato",
+    "Solo Claude e Codex: un server con una cartella di lavoro non viene dato agli altri provider.",
+    "Gli agenti Claude e Codex e il test di connessione avviano il server qui. Lascia vuoto per dare questo server a ogni provider: gli altri provider non possono impostare una cartella, quindi saltano un server che ne indica una.",
   "mcp.panel.headers": "Header",
   "mcp.panel.headerKey": "Chiave dell'header {position}",
   "mcp.panel.removeHeader": "Rimuovi header {position}",
