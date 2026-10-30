@@ -23,6 +23,9 @@
   "files.machine.readFailed": "Makine kullanımı okunamadı.",
   "files.machine.saveFailed": "Uyarı ayarları kaydedilemedi.",
   "files.cleanup.description.runtimes":
-    "Hiçbir ajanın kullanmadığı eski sağlayıcı CLI sürümleri. OpenBot kullanılan sürümü ve çalışan bir eski sürümü tutar.",
+    "Hiçbir ajanın kullanmadığı eski sağlayıcı CLI sürümleri. OpenBot kullanılan sürümü tutar.",
+  "files.cleanup.description.runtimeDownloads":
+    "Şu sağlayıcıların CLI indirmeleri: {providers}; varsa eski CLI sürümleri de. Hiçbir ajan bunları kullanmıyor: bu sağlayıcılar kapalı ya da yüklediğiniz CLI'yi kullanıyor. Bir sağlayıcı ihtiyaç duyduğunda OpenBot CLI'yi yeniden indirir.",
   "files.cleanup.clearCategory": "Temizle: {category}",
   "files.cleanup.confirm.runtimes": "Eski sağlayıcı CLI sürümleri kaldırılsın mı?",
+  "files.cleanup.confirm.runtimeDownloads": "Sağlayıcı CLI indirmeleri kaldırılsın mı?",

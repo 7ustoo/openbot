@@ -27,5 +27,8 @@
   "files.machine.readFailed": "Não foi possível ler o uso da máquina.",
   "files.machine.saveFailed": "Não foi possível salvar as configurações de alerta.",
   "files.cleanup.description.runtimes":
-    "Versões anteriores da CLI dos provedores que nenhum agente usa. O OpenBot mantém a versão em uso e uma versão anterior que funciona.",
+    "Versões anteriores da CLI dos provedores que nenhum agente usa. O OpenBot mantém a versão em uso.",
+  "files.cleanup.description.runtimeDownloads":
+    "Os downloads da CLI de {providers} e as versões anteriores da CLI, se houver. Nenhum agente os usa: esses provedores estão desativados ou usam a CLI que você instalou. O OpenBot baixa uma CLI de novo quando um provedor precisa dela.",
   "files.cleanup.confirm.runtimes": "Remover versões anteriores da CLI dos provedores?",
+  "files.cleanup.confirm.runtimeDownloads": "Remover os downloads da CLI dos provedores?",
