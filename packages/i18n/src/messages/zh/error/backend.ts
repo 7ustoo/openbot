@@ -6,6 +6,8 @@
   "error.backend.browserSignInOpenFailed": "OpenBot 无法打开登录窗口。",
   "error.backend.browserSignInReadFailed": "OpenBot 无法从窗口读取登录信息。",
   "error.backend.browserStopUnsupported": "该远程主机无法停止页面加载。",
+  "error.backend.channelTaskStopped": "已停止。请继续或重新分派该任务。",
+  "error.backend.channelRoutingUnreadable": "负责人无法分派这条消息。请将其分派给一位成员。",
   "error.backend.channelRoutingFailed": "分派失败。请选择一位成员，或重试。",
   "error.backend.channelLeadTimedOut": "频道主责没有及时回答。请选择一位成员，或重试。",
   "error.backend.channelLeadFailed": "频道主责无法分派这条消息。请选择一位成员，或重试。",
