@@ -41,6 +41,8 @@
   "server.upsell.seePlans": "查看套餐",
   "server.upsell.notNow": "暂不",
   "server.rail.thisComputer": "在这台电脑上",
+  "server.rail.hide": "隐藏服务器",
+  "server.rail.showLocal": "显示 {name}",
   "server.settings.generalDescription": "管理该服务器的名称、标志和偏好设置。",
   "server.settings.vaultTitle": "保险库",
   "server.settings.vaultDescription": "保存登录信息、银行卡和联系方式，该服务器上的每个助手都可以填写。",

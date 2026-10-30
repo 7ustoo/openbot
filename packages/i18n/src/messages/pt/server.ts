@@ -59,6 +59,8 @@
   "server.rail.unmute": "Reativar notificações",
   "server.rail.restart": "Reiniciar servidor",
   "server.rail.delete": "Excluir servidor",
+  "server.rail.hide": "Ocultar servidor",
+  "server.rail.showLocal": "Mostrar {name}",
   "server.compatibility.versionMismatchUpdateHostDescription":
     "Atualize o OpenBot em {name} para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
   "server.compatibility.versionMismatchUpdateClientDescription":

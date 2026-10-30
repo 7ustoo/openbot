@@ -75,6 +75,8 @@
   "server.rail.remove": "Удалить сервер",
   "server.rail.restart": "Перезапустить сервер",
   "server.rail.delete": "Удалить сервер",
+  "server.rail.hide": "Скрыть сервер",
+  "server.rail.showLocal": "Показать {name}",
   "server.select.failedDescription": "Не удалось переключить сервер. Повторите попытку.",
     "Не удалось подключиться к этому серверу. Убедитесь, что хост в сети, и повторите попытку.",
   "server.settings.generalDescription": "Название, логотип и настройки этого сервера.",

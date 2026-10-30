@@ -47,6 +47,8 @@
   "server.rail.mute": "Silenzia server",
   "server.rail.settings": "Impostazioni server",
   "server.rail.restart": "Riavvia il server",
+  "server.rail.hide": "Nascondi il server",
+  "server.rail.showLocal": "Mostra {name}",
   "server.settings.generalDescription": "Gestisci nome, logo e preferenze di questo server.",
   "server.settings.membersDescription": "Pubblica questo server, invita persone e gestisci l'accesso.",
   "server.settings.desktopDescription": "Configura il desktop di questo server o connettiti a esso.",
