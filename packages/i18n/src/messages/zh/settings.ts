@@ -39,6 +39,17 @@
   "settings.agentDefaults.setAllLabel": "为所有助手设置{setting}",
   "settings.agentDefaults.agentLabel": "{agent}的{setting}",
   "settings.agentDefaults.loadFailed": "无法读取助手。",
+  "settings.backgroundProcesses.title": "后台进程",
+  "settings.backgroundProcesses.description":
+    "助手启动后仍在运行的程序，例如开发服务器。聊天结束后、退出 OpenBot 后，它们仍会继续运行。",
+  "settings.backgroundProcesses.empty": "没有正在运行的助手程序。",
+  "settings.backgroundProcesses.loadFailed": "无法读取后台进程。",
+  "settings.backgroundProcesses.noAgent": "无助手",
+  "settings.backgroundProcesses.started": "启动于 {time}",
+  "settings.backgroundProcesses.ports": { other: "端口 {ports}" },
+  "settings.backgroundProcesses.stop": "停止",
+  "settings.backgroundProcesses.stopLabel": "停止进程 {pid}",
+  "settings.backgroundProcesses.stopFailed": "无法停止该进程。",
   "settings.tab.agents.title": "助手",
   "settings.tab.agents.description": "选择这台电脑上的助手在你未单独设置时可以做什么。",
   "settings.tab.computerUse.description":

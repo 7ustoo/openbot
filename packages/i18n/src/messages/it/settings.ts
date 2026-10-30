@@ -24,6 +24,17 @@
   "settings.showAgentSteps.title": "Mostra i passaggi dell'agente",
   "settings.showAgentSteps.description":
     "Apre per impostazione predefinita il ragionamento, i passaggi degli strumenti e le modifiche alle memorie di ogni turno su questo dispositivo e browser.",
+  "settings.backgroundProcesses.title": "Processi in background",
+  "settings.backgroundProcesses.description":
+    "Programmi che gli agenti hanno avviato e lasciato in esecuzione, come i server di sviluppo. Restano attivi dopo la fine della chat e dopo la chiusura di OpenBot.",
+  "settings.backgroundProcesses.empty": "Nessun programma degli agenti è in esecuzione.",
+  "settings.backgroundProcesses.loadFailed": "Impossibile leggere i processi in background.",
+  "settings.backgroundProcesses.noAgent": "Nessun agente",
+  "settings.backgroundProcesses.started": "Avviato {time}",
+  "settings.backgroundProcesses.ports": { one: "Porta {ports}", other: "Porte {ports}" },
+  "settings.backgroundProcesses.stop": "Arresta",
+  "settings.backgroundProcesses.stopLabel": "Arresta il processo {pid}",
+  "settings.backgroundProcesses.stopFailed": "Impossibile arrestare il processo.",
   "settings.notificationPreview.title": "Mostra l'anteprima del messaggio",
   "settings.notificationPreview.description":
     "Mostra nelle notifiche l'inizio della risposta o della domanda dell'agente.",
