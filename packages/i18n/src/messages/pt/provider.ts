@@ -2,7 +2,7 @@
   "provider.status.updateWaiting": "Aguardando",
   "provider.status.setupFailed": "Falha na configuração",
   "provider.status.ready": "Ambiente de execução instalado",
-    "Para conectar o Gemini, abra o OpenBot no computador anfitrião e selecione Conectar em Configurações > Provedores. O login do Google precisa de um navegador nesse computador anfitrião. Login remoto não é suportado.",
+    "Para conectar o Gemini, abra o OpenBot no computador anfitrião e selecione Conectar em Configurações do servidor > Provedores. O login do Google precisa de um navegador nesse computador anfitrião. Login remoto não é suportado.",
   "provider.lastError": "Último erro: {detail}",
   "provider.action.copyDiagnostics": "Copiar diagnóstico",
   "provider.action.cancelRestart": "Não reiniciar",
