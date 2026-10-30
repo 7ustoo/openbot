@@ -524,6 +524,7 @@ async function main(): Promise<void> {
           await runToolBoundaryScenario(browser, origin);
         } else if (scenario === "redirect-navigation") {
           await runRedirectNavigationScenario(browser, origin);
+          await runTypingFocusScenario(browser, origin);
         } else {
           const { tab, contents } = await openTabWithContents(browser, `${origin}/v2`, "smoke-thread", "smoke-bot");
           try {
@@ -551,6 +552,7 @@ async function main(): Promise<void> {
       }
       return;
     }
+    await runTypingFocusScenario(browser, origin);
     const documentChangedTabs: string[] = [];
     const retainedDocumentChanges: Array<{ tabId: string; documentIds: ReadonlySet<string> }> = [];
     browser.onDocumentChanged((tabId, documentIds) => {
@@ -1954,6 +1956,29 @@ async function main(): Promise<void> {
     if (server.listening) server.close();
     if (!configuredRoot) await rm(temporaryRoot, { recursive: true, force: true });
     app.quit();
+  }
+}
+
+async function runTypingFocusScenario(browser: BrowserHost, origin: string): Promise<void> {
+      if (surface === "cross-origin frame") names.push("frame focus transfer");
+            ${
+              frameTransfer
+                ? surface === "cross-origin frame"
+                  ? // The page in the other process takes focus while this handler still runs.
+                    `intended.addEventListener('input', () => {
+                      parent.postMessage('move-typing-focus', '*');
+                      for (const end = Date.now() + 500; Date.now() < end;);
+                    });`
+                  : `intended.addEventListener('input', () => parent.moveTypingFocus());`
+                : ""
+            }
+              globalThis.onmessage = event => { if (event.data === 'move-typing-focus') outside.focus(); };
+        // The error tells the agent whether the text is already in the field.
+        const expectedError = expectedSuccess ? "" : changedBeforeInput ? "Nothing was typed" : "Enter was not sent";
+          (result.success || toolError(result).includes(expectedError)) &&
+      // CI keeps no report file, so the message carries the failed cases.
+      JSON.stringify(cases.filter((item) => !item.safe)),
+    await runCauseEffect(browser.close(tab.id));
   }
 }
 
