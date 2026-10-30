@@ -96,7 +96,6 @@
   "agentSettings.notificationLevel.server": "Padrão do servidor ({level})",
   "agentSettings.notificationLevel.note":
     "Esta escolha vale só para você, em todos os seus dispositivos. Se o servidor estiver silenciado ou em “Nada”, este agente também fica em silêncio.",
-  "agentSettings.notificationLevel.sharedOff": "As notificações deste agente estão desativadas para todos os membros.",
   "agentSettings.fullAccess.askTitle": "Deixar este agente trabalhar fora do espaço de trabalho?",
   "agentSettings.fullAccess.noApproval":
     "O agente executará comandos, alterará arquivos, usará ferramentas e publicará sites sem perguntar a você antes.",
