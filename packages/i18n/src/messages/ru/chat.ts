@@ -171,6 +171,7 @@
   "chat.actions.stopReading": "Остановить чтение",
   "chat.menu.reply": "Ответить",
   "chat.menu.react": "Реакция",
+  "chat.menu.markUnread": "Не прочитано",
   "chat.voice.play": "Воспроизвести голосовое сообщение",
   "chat.voice.pause": "Приостановить голосовое сообщение",
   "chat.voice.pauseReading": "Приостановить чтение",
