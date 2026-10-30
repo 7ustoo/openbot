@@ -16,6 +16,13 @@
   "onboarding.choice.subscription": "У меня есть подписка",
   "onboarding.choice.subscriptionDetail": "ChatGPT, Claude или Grok",
   "onboarding.choice.startFreeInstead": "Лучше начать бесплатно",
+  "onboarding.consent.notice": "Продолжая, вы принимаете {terms}. Подробнее о данных: {privacy}.",
+  "onboarding.consent.analyticsTitle": "Помогите улучшить OpenBot",
+  "onboarding.consent.analyticsDetail":
+    "Делитесь тем, какими функциями вы пользуетесь. Ваши чаты, файлы и промпты — никогда.",
+  "onboarding.consent.thanksTitle": "Спасибо! Команда у вас в долгу.",
+  "onboarding.consent.thanksToast": "Спасибо, что помогаете улучшать OpenBot 💜",
+  "onboarding.consent.thanksToastDetail": "Это можно изменить в любой момент в настройках.",
   "onboarding.plan.title": "Подключите подписку",
   "onboarding.plan.description": "Войдите один раз. Агенты будут использовать вашу подписку.",
   "onboarding.launch.downloading": "Загружаем бесплатные модели…",

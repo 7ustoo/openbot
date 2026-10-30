@@ -19,6 +19,7 @@ export interface SettingsPort {
   onExternalLinkFallback: OpenBotDesktopApi["onExternalLinkFallback"];
   getRemoteNetworkRoute: OpenBotDesktopApi["getRemoteNetworkRoute"];
   onAgentMemoryLimitPreference: OpenBotDesktopApi["onAgentMemoryLimitPreference"];
+  onAnalyticsPreference: OpenBotDesktopApi["onAnalyticsPreference"];
   onApprovalAutomation: OpenBotDesktopApi["onApprovalAutomation"];
   onOpenSettings: OpenBotDesktopApi["onOpenSettings"];
   onOpenUpdateSettings: OpenBotDesktopApi["onOpenUpdateSettings"];

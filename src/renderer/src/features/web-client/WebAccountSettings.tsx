@@ -31,7 +31,7 @@ import { setShowAgentSteps, useShowAgentSteps } from "../../agent-steps-preferen
 import { isCompletionSoundEnabled, setCompletionSoundEnabled } from "../../completion-sound";
 import { webReportsEnabled } from "../../error-reports";
 import type { WebAccountCalls } from "./web-account";
-import { setWebAnalyticsEnabled } from "./web-analytics";
+import { sendWebAnalyticsChoice, setWebAnalyticsEnabled } from "./web-analytics";
 import type { WebNotificationSettings } from "./web-notification-settings";
 
 const TABS = ["profile", "preferences"] as const;
@@ -225,6 +225,9 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                 checked={reportsEnabled()}
                 onChange={(value) => {
                   setReportsEnabled(setWebAnalyticsEnabled(value));
+                  sendWebAnalyticsChoice(props.calls)
+                    .then(() => setReportsEnabled(webReportsEnabled()))
+                    .catch(() => undefined);
                 }}
                 label={t("settings.analytics.title")}
                 description={t("settings.analytics.webDescription")}
