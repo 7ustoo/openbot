@@ -12,6 +12,7 @@
   "error.backend.browserSignInReadFailed": "O OpenBot não conseguiu ler o login da janela.",
   "error.backend.browserStopUnsupported":
     "Este computador anfitrião remoto não consegue parar o carregamento de uma página.",
+  "error.backend.channelTaskNotStopped": "Só é possível cancelar uma tarefa parada ou com falha.",
   "error.backend.channelTaskStopped": "Parada. Continue ou reatribua esta tarefa.",
   "error.backend.channelRoutingUnreadable": "O líder não conseguiu encaminhar esta mensagem. Reatribua-a a um membro.",
   "error.backend.channelRoutingFailed": "O encaminhamento falhou. Escolha um membro ou tente novamente.",

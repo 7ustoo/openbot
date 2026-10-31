@@ -2,6 +2,7 @@
   "error.team.keyRotationMissing": "没有待处理的服务器密钥更改。",
   "error.team.directMessageSelf": "你不能与自己开始私信。",
   "error.team.directRecipientUnavailable": "该团队成员不可用。",
+  "error.team.channelTaskCancelUnsupported": "当前连接不支持取消频道任务。",
   "error.team.membersCannotRestoreChannels": "成员不能恢复频道。",
   "error.team.agentNotificationLevelsUnsupported":
     "此服务器无法为每个助手保存你自己的通知级别。请在运行它的电脑上更新 OpenBot。",

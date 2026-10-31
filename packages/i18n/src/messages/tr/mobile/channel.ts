@@ -3,6 +3,7 @@ import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
   },
+  "mobile.channel.task.cancel": "Görevi iptal et",
     "Silinen kanallar yalnızca önizleme için kullanılabilir. Yeniden kullanmak için bir kanalı geri yükleyin.",
   "mobile.channel.deleted.restore": "Geri yükle",
   "mobile.channel.deleted.restoreNamed": "Geri yükle: {name}",

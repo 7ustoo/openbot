@@ -3,6 +3,7 @@ import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
   },
+  "mobile.channel.task.cancel": "Отменить задачу",
   "mobile.channel.deleted.note":
     "Удалённые каналы доступны только для просмотра. Восстановите канал, чтобы снова им пользоваться.",
   "mobile.channel.deleted.restore": "Восстановить",
