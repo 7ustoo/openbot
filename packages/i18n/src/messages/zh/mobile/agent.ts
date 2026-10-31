@@ -11,6 +11,10 @@
   "mobile.agent.record.resultDestinationUnsupported":
     "这台主机无法把自动化任务的回答发送到消息位置。请更新主机上的 OpenBot。",
   "mobile.agent.runtime.updateToUse": "更新 OpenBot 以使用 {name}",
+  "mobile.agent.taskLimit.label": "并行话题数",
+  "mobile.agent.taskLimit.footer": "同时运行的话题",
+  "mobile.agent.taskLimit.default": "默认（{count}）",
+  "mobile.agent.taskLimit.oneTurn": "{provider} 一次只运行一轮。该助手的话题会互相等待。",
   "mobile.agent.notifications.failedBody": "主机无法保存该更改。",
   "mobile.agent.notificationLevel.title": "通知我",
   "mobile.agent.notificationLevel.server": "跟随服务器",

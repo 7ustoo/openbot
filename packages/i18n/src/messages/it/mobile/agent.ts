@@ -30,6 +30,11 @@
   "mobile.agent.access.noApproval":
     "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",
   "mobile.agent.access.askConfirm": "Usa Chiedi prima",
+  "mobile.agent.taskLimit.label": "Thread in parallelo",
+  "mobile.agent.taskLimit.footer": "Thread eseguiti contemporaneamente",
+  "mobile.agent.taskLimit.default": "Predefinito ({count})",
+  "mobile.agent.taskLimit.oneTurn":
+    "{provider} esegue un turno alla volta. I thread di questo agente si aspettano a vicenda.",
   "mobile.agent.notificationLevel.title": "Avvisami per",
   "mobile.agent.notificationLevel.server": "Impostazione del server",
   "mobile.agent.notificationLevel.serverValue": "Impostazione del server ({level})",
