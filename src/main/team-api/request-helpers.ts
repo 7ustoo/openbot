@@ -186,6 +186,10 @@ export function requireAdmin(member: TeamMemberSummary): void {
   if (!canAdministerServer(member.role)) throw new HttpError(403, sourceText("error.team.adminRequired"));
 }
 
+export function requireOwner(member: TeamMemberSummary): void {
+  if (member.role !== "owner") throw new HttpError(403, sourceText("error.team.ownerRequired"));
+}
+
 /**
  * The router checks the agent ID in the path and the query. A module that reads it from the body
  * checks it here: an agent hidden from the caller answers as a missing agent does.

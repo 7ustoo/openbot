@@ -20,6 +20,7 @@
   "error.team.instanceTransferUnsupported": "Esta conexão não oferece suporte à transferência de agentes.",
   "error.team.pushNotificationsUnsupported": "Este computador anfitrião não pode enviar notificações para um celular.",
   "error.team.hostTimezoneUnsupported": "Esta conexão não oferece suporte ao fuso horário do servidor.",
+  "error.team.hostKeyRotationUnsupported": "Esta conexão não oferece suporte à alteração da chave do servidor.",
   "error.team.routineResultsUnsupported": "Esta conexão não oferece suporte a destinos de rotinas.",
   "error.team.agentMemoryLimitUnsupported": "Esta conexão não oferece suporte ao limite de memórias dos agentes.",
   "error.team.agentFoldersUnsupported": "Esta conexão não oferece suporte às pastas dos agentes.",
@@ -31,6 +32,7 @@
   "error.team.machineAlertMemberInvalid":
     "Só um proprietário ou administrador deste servidor pode receber alertas da máquina.",
   "error.team.membersCannotHideAgents": "Membros não podem ocultar nem restaurar agentes.",
+  "error.team.ownerRequired": "Só o proprietário deste servidor pode fazer isso.",
   "error.team.signInRelayUnsupported":
     "Este servidor não pode retransmitir logins. Atualize o OpenBot no computador anfitrião.",
   "error.team.connectorsUnsupported":

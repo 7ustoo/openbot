@@ -18,6 +18,7 @@
   "error.team.instanceTransferUnsupported": "Questa connessione non supporta il trasferimento degli agenti.",
   "error.team.pushNotificationsUnsupported": "Questo host non può inviare notifiche a un telefono.",
   "error.team.hostTimezoneUnsupported": "Questa connessione non supporta il fuso orario del server.",
+  "error.team.hostKeyRotationUnsupported": "Questa connessione non supporta il cambio della chiave del server.",
   "error.team.routineResultsUnsupported": "Questa connessione non supporta le destinazioni delle routine.",
   "error.team.agentMemoryLimitUnsupported": "Questa connessione non supporta il limite di memorie degli agenti.",
   "error.team.agentFoldersUnsupported": "Questa connessione non supporta le cartelle degli agenti.",
@@ -31,6 +32,7 @@
     "Solo un proprietario o un amministratore di questo server può ricevere gli avvisi della macchina.",
   "error.team.searchQueryRequired": "Serve un testo di ricerca valido.",
   "error.team.membersCannotHideAgents": "I membri non possono nascondere né ripristinare gli agenti.",
+  "error.team.ownerRequired": "Solo il proprietario di questo server può farlo.",
   "error.team.signInRelayUnsupported": "Questo server non può inoltrare gli accessi. Aggiorna OpenBot sull'host.",
   "error.team.connectorsUnsupported":
     "Questo server non può gestire le proprie connessioni da qui. Aggiorna OpenBot sull'host.",

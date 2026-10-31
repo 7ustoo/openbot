@@ -18,6 +18,7 @@
   "error.team.instanceTransferUnsupported": "Это подключение не поддерживает перенос агентов.",
   "error.team.pushNotificationsUnsupported": "Этот хост не может отправлять уведомления на телефон.",
   "error.team.hostTimezoneUnsupported": "Это подключение не поддерживает часовой пояс сервера.",
+  "error.team.hostKeyRotationUnsupported": "Это подключение не поддерживает смену ключа сервера.",
   "error.team.routineResultsUnsupported": "Это подключение не поддерживает места отправки рутин.",
   "error.team.agentMemoryLimitUnsupported": "Это подключение не поддерживает лимит памяти агентов.",
   "error.team.agentFoldersUnsupported": "Это подключение не поддерживает папки агентов.",
@@ -30,6 +31,7 @@
   "error.team.machineAlertMemberInvalid":
     "Оповещения о машине может получать только владелец или администратор этого сервера.",
   "error.team.membersCannotHideAgents": "Участники не могут скрывать или восстанавливать агентов.",
+  "error.team.ownerRequired": "Это может сделать только владелец сервера.",
   "error.team.signInRelayUnsupported": "Этот сервер не может передавать входы. Обновите OpenBot на хосте.",
   "error.team.connectorsUnsupported": "Подключениями этого сервера нельзя управлять отсюда. Обновите OpenBot на хосте.",
   "error.team.discordAccessUnsupported": "Этот сервер не может задать роли Discord. Обновите на нём OpenBot.",
