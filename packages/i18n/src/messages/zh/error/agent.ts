@@ -1,4 +1,9 @@
   "error.agent.historyUnavailable":
+  "error.agent.instructionsTooLarge": "指令文件太大，无法在这里打开。请在文本编辑器中缩短它。",
+  "error.agent.instructionsOutside": "指令文件指向助手工作区之外的位置，因此 OpenBot 不会打开它。",
+  "error.agent.instructionsReadFailed": "无法读取指令文件。",
+  "error.agent.instructionsSaveFailed": "无法保存指令文件。",
+  "error.agent.instructionsChanged": "智能体已更改指令文件。你的最后一次更改未保存。请重新更改。",
   "error.agent.waitBeforeCompactContext": "请等当前轮次和队列结束后再压缩上下文。",
   "error.agent.compactContextUnavailable": "该助手现在无法压缩上下文。",
   "error.agent.turnStalled": "{provider} 已停止响应，因此 OpenBot 结束了该轮次。请重新发送消息，或选择其他模型。",

@@ -350,9 +350,9 @@ function AgentForm({
             onChangeText={(value) => change({ title: value })}
           />
           <SheetFormField label="Role" maxLength={240} value={description} onChangeText={setDescription} />
-            label={t("mobile.agent.edit.instructions")}
+            label={t("mobile.agent.edit.description")}
             appearance="soft"
-            placeholder={t("mobile.agent.edit.instructionsPlaceholder")}
+            placeholder={t("mobile.agent.edit.descriptionPlaceholder")}
             multiline
             editable={!saving}
             onChangeText={(value) => change({ description: value })}

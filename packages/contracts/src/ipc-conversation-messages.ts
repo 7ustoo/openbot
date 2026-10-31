@@ -1,6 +1,7 @@
 import emojiRegex from "emoji-regex";
 
 import { INPUT_LIMITS } from "./input-limits";
+import { type AgentInstructionsChange, isAgentInstructionsChange } from "./ipc-agent-instructions";
 import { type AttachmentSummary, isAttachmentSummary } from "./ipc-attachments";
 import { isBoundedString, isIdentifier, isRequestId } from "./ipc-bounded-values";
 import { type ConversationMemoryChange, isConversationMemoryChanges } from "./ipc-conversation-memory-changes";
@@ -231,6 +232,8 @@ export interface ConversationMessage {
   subagents?: ConversationSubagent[] | undefined;
   /** Set on the one `memory-changes` message of a turn. The text counts the same changes. */
   memoryChanges?: ConversationMemoryChange[] | undefined;
+  /** Set on an `instructions-change` message. */
+  instructionsChange?: AgentInstructionsChange | undefined;
   uiBlock?: ConversationUiBlock | undefined;
   /**
    * The timing, tokens and cost of the turn, on one message of a finished turn (see
@@ -283,6 +286,7 @@ export function isConversationMessage(value: unknown): value is ConversationMess
     (value.plan === undefined || isConversationPlan(value.plan))
     (value.subagents === undefined || isConversationSubagents(value.subagents)) &&
     (value.memoryChanges === undefined || isConversationMemoryChanges(value.memoryChanges)) &&
+    (value.instructionsChange === undefined || isAgentInstructionsChange(value.instructionsChange)) &&
     (value.uiBlock === undefined || isConversationUiBlock(value.uiBlock)) &&
     (value.trace === undefined || isConversationTurnTrace(value.trace))
   );

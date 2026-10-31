@@ -4,6 +4,14 @@
     "Geçersiz araç keşfi bağımsız değişkenleri. Bildirilen şemayı ve özgün nitelikli araç adını kullanın.",
   "error.agent.duplicateCleanupFailed": "Ajan çoğaltma başarısız oldu ve tamamlanmamış kopya kaldırılamadı.",
   "error.agent.commitEffectsFailed": "İşlem kaydedildi, ancak kaydedilen etkileri başarısız oldu.",
+  "error.agent.instructionsTooLarge":
+    "Talimat dosyası burada açılamayacak kadar büyük. Bir metin düzenleyicide kısaltın.",
+  "error.agent.instructionsOutside":
+    "Talimat dosyası ajanın çalışma alanı dışındaki bir yeri gösteriyor, bu yüzden OpenBot onu açmıyor.",
+  "error.agent.instructionsReadFailed": "Talimat dosyası okunamadı.",
+  "error.agent.instructionsSaveFailed": "Talimat dosyası kaydedilemedi.",
+  "error.agent.instructionsChanged":
+    "Ajan talimat dosyasını değiştirdi. Son değişikliğiniz kaydedilmedi. Lütfen tekrar yapın.",
   "error.agent.modelProviderNotConnected": 'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} bağlı değil.',
   "error.agent.modelListEmpty":
     'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} hiç model listelemedi. Son hata: {detail}',

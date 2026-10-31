@@ -270,6 +270,7 @@
   "mobile.agent.list.waiting.action.question": "Yanıtla",
   "mobile.agent.list.waiting.action.approval": "İncele",
   "mobile.agent.list.waiting.action.takeover": "Devral",
+  "mobile.agent.edit.description": "Açıklama",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong": "Talimatları {limit} karaktere kısaltın. Daha uzun talimatlar kaydedilmez.",
   "mobile.agent.hidden.bodySynced":

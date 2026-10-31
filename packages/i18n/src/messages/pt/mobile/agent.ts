@@ -197,6 +197,7 @@
   "mobile.agent.list.waiting.action.question": "Responder",
   "mobile.agent.list.waiting.action.approval": "Revisar",
   "mobile.agent.list.waiting.action.takeover": "Assumir",
+  "mobile.agent.edit.description": "Descrição",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong":
     "Encurte as instruções para {limit} caracteres. Instruções mais longas não são salvas.",

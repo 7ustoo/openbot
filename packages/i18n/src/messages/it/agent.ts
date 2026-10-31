@@ -1,4 +1,6 @@
   "agent.setup.colorAutomatic": "Colore automatico dell'agente",
+  "agent.description.tooLong":
+    "Accorcia la descrizione a {limit} caratteri. Una descrizione più lunga non viene salvata.",
   "agent.instructions.length": "{length} / {limit}",
   "agent.instructions.tooLong":
     "Accorcia le istruzioni a {limit} caratteri. Le istruzioni più lunghe non vengono salvate.",

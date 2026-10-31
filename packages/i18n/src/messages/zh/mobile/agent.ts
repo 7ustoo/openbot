@@ -56,6 +56,7 @@
   "mobile.agent.usage.tokensNote":
     "token 数不含缓存读取。一轮中的每次模型请求都会重新读取已缓存的对话，因此缓存读取量可能是其他 token 的许多倍。Token 明细中将其显示为“缓存输入”。",
   "mobile.agent.section.empty": "该分区中没有对话",
+  "mobile.agent.edit.description": "描述",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong": "请把指令缩短到 {limit} 个字符以内，更长的指令不会保存。",
   "mobile.agent.home.newChannel": "新建频道",

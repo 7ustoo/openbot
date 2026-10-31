@@ -1,5 +1,13 @@
     "La cronologia non è disponibile per questa richiesta. Rileggi la cronologia recente o usa channel_history per il lavoro nei canali.",
   "error.agent.searchQueryRequired": "Serve un testo di ricerca.",
+  "error.agent.instructionsTooLarge":
+    "Il file delle istruzioni è troppo grande per aprirlo qui. Accorcialo in un editor di testo.",
+  "error.agent.instructionsOutside":
+    "Il file delle istruzioni rimanda a una posizione fuori dallo spazio di lavoro dell'agente, quindi OpenBot non lo apre.",
+  "error.agent.instructionsReadFailed": "Impossibile leggere il file delle istruzioni.",
+  "error.agent.instructionsSaveFailed": "Impossibile salvare il file delle istruzioni.",
+  "error.agent.instructionsChanged":
+    "L'agente ha modificato il file delle istruzioni. L'ultima modifica non è stata salvata. Ripetila.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
   "error.agent.waitBeforeCompactContext":

@@ -1,3 +1,4 @@
+  "agent.description.tooLong": "Сократите описание до {limit} символов. Более длинное описание не сохраняется.",
   "agent.instructions.length": "{length} / {limit}",
   "agent.instructions.tooLong": "Сократите инструкции до {limit} символов. Более длинные инструкции не сохраняются.",
   "agent.setup.suggestion.label": "{name}. {description}",

@@ -44,7 +44,12 @@
   },
   "agentSettings.backupModels.empty": "未设置顺序。{name} 会列出每个可用模型供你选择。",
   "agentSettings.backupModels.note":
-  "agentSettings.instructionsResize": "调整指令大小",
+  "agentSettings.description": "描述",
+  "agentSettings.descriptionLabel": "助手描述",
+  "agentSettings.descriptionResize": "调整描述大小",
+  "agentSettings.instructionsEdit": "编辑指令",
+  "agentSettings.instructionsChangedWhileEditing": "你编辑时，代理更改了它的指令。再次保存即可替换它的版本。",
+  "agentSettings.instructionsPlaceholder": "这个助手始终遵守的规则",
   "agentSettings.avatar.imageHint": "PNG、JPEG、GIF 或 WebP · 方形裁切",
   "agentSettings.runtime.taskLimit": "并行话题数",
   "agentSettings.runtime.taskLimitLabel": "同时运行的话题",

@@ -87,6 +87,7 @@
     one: "Ha bisogno di te, {count} agente",
     other: "Hanno bisogno di te, {count} agenti",
   "mobile.agent.list.waiting.action.takeover": "Intervieni",
+  "mobile.agent.edit.description": "Descrizione",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong":
     "Accorcia le istruzioni a {limit} caratteri. Le istruzioni più lunghe non vengono salvate.",

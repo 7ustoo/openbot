@@ -160,6 +160,7 @@
   },
   "mobile.agent.list.waiting.action.question": "Ответить",
   "mobile.agent.list.waiting.action.approval": "Проверить",
+  "mobile.agent.edit.description": "Описание",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong":
     "Сократите инструкции до {limit} символов. Более длинные инструкции не сохраняются.",

@@ -1,5 +1,6 @@
   "agent.setup.titleAdditional": "Yeni bir ajan oluşturun",
   "agent.setup.purposePlaceholder": "Seyahat planlamak, seçenekleri karşılaştırmak veya günlük işlere yardım etmek.",
+  "agent.description.tooLong": "Açıklamayı {limit} karaktere kısaltın. Daha uzun bir açıklama kaydedilmez.",
   "agent.instructions.length": "{length} / {limit}",
   "agent.instructions.tooLong": "Talimatları {limit} karaktere kısaltın. Daha uzun talimatlar kaydedilmez.",
   "agent.setup.suggestion.label": "{name}. {description}",

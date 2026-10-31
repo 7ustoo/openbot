@@ -89,6 +89,9 @@
   "chat.marker.showMessageTo": "Mostra il messaggio a {name}",
   "chat.marker.hideMessageFrom": "Nascondi il messaggio di {name}",
   "chat.marker.showMessageFrom": "Mostra il messaggio di {name}",
+  "chat.marker.instructionsView": "Visualizza",
+  "chat.marker.instructionsUndo": "Annulla",
+  "chat.marker.instructionsUndone": "Annullato",
   "chat.usageLimit.title": "Limite di utilizzo di {provider} raggiunto",
   "chat.usageLimit.onHold": "Messaggio in attesa",
   "chat.usageLimit.bodyReset":

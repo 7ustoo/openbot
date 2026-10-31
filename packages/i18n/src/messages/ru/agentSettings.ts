@@ -97,7 +97,12 @@
   "agentSettings.groups.knows": "Знает",
   "agentSettings.groups.does": "Делает",
   "agentSettings.groups.rules": "Правила",
-  "agentSettings.instructionsResize": "Изменить размер инструкций",
+  "agentSettings.description": "Описание",
+  "agentSettings.descriptionResize": "Изменить размер описания",
+  "agentSettings.instructionsEdit": "Изменить инструкции",
+  "agentSettings.instructionsChangedWhileEditing":
+    "Агент изменил свои инструкции, пока вы их редактировали. Сохраните снова, чтобы заменить его версию.",
+  "agentSettings.instructionsPlaceholder": "Правила, которым этот агент всегда следует",
   "agentSettings.runtime.selectReasoning": "Выберите уровень рассуждения",
   "agentSettings.runtime.reasoningSetByProvider": "Как в {provider}",
   "agentSettings.runtime.taskLimit": "Параллельные ветки",
