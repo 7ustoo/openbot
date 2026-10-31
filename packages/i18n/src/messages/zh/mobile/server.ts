@@ -453,6 +453,7 @@
   "mobile.server.mcp.removeTitle": "移除 {name}？",
   "mobile.server.mcp.removeBody": "该服务器的助手将不再获得它的工具，设置不会保留。",
   "mobile.server.mcp.remove": "移除 MCP 服务器",
+  "mobile.server.usage.planLimitsNote": "各提供商的当前限额。下方的时间范围不会改变它们。",
   // The plan limits of the host's providers: the rings in the home header and their sheet. {time} is a date.
   "mobile.server.planLimits.title": "套餐额度",
   "mobile.server.planLimits.button": "套餐额度：{summary}",

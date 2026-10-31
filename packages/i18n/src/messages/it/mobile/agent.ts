@@ -1,5 +1,6 @@
   "mobile.agent.menu.hideFailed": "Impossibile nascondere l'agente",
   "mobile.agent.files.category.workspaces": "Workspace",
+  "mobile.agent.info.usage.agentTitle": "Utilizzo · {name}",
   "mobile.agent.info.memory.retry": "Riprova ad aggiornare la memoria",
   "mobile.agent.info.routine.retry": "Riprova ad aggiornare la routine",
   "mobile.agent.record.missedPolicy": "Se il server era spento all'ora pianificata",

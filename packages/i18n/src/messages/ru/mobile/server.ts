@@ -607,6 +607,7 @@
   "mobile.server.mcp.removeTitle": "Удалить {name}?",
   "mobile.server.mcp.removeBody": "Агенты этого сервера перестают получать его инструменты. Настройки не сохраняются.",
   "mobile.server.mcp.remove": "Удалить сервер MCP",
+  "mobile.server.usage.planLimitsNote": "Текущие лимиты каждого провайдера. Период ниже на них не влияет.",
   "mobile.server.planLimits.title": "Лимиты тарифа",
   "mobile.server.planLimits.button": "Лимиты тарифа: {summary}",
   "mobile.server.planLimits.left": "Осталось {percent}%",

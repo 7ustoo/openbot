@@ -1,6 +1,7 @@
   "mobile.agent.session.unsupported": "Este computador anfitrião não aceita configurações de provedor.",
   "mobile.agent.menu.hideFailed": "Não foi possível ocultar o agente",
   "mobile.agent.usage.custom": "Datas",
+  "mobile.agent.info.usage.agentTitle": "Uso · {name}",
   "mobile.agent.info.usage.retry": "Recarregar uso",
   "mobile.agent.info.memories.retry": "Recarregar memórias",
   "mobile.agent.info.routines.retry": "Recarregar rotinas",

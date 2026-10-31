@@ -534,6 +534,7 @@
   "mobile.server.mcp.removeBody":
     "Gli agenti di questo server non ricevono più i suoi strumenti. Le impostazioni non vengono conservate.",
   "mobile.server.mcp.remove": "Rimuovi server MCP",
+  "mobile.server.usage.planLimitsNote": "I limiti attuali di ogni provider. Il periodo qui sotto non li cambia.",
   "mobile.server.planLimits.title": "Limiti del piano",
   "mobile.server.planLimits.button": "Limiti del piano: {summary}",
   "mobile.server.planLimits.left": "{percent}% rimanente",

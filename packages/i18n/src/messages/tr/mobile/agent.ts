@@ -10,6 +10,7 @@
   "mobile.agent.files.removeNamed": "{name} adlı dosyayı kaldır",
   "mobile.agent.files.deleteNamed": "{name} adlı dosyayı sil",
   "mobile.agent.usage.custom": "Özel",
+  "mobile.agent.info.usage.agentTitle": "Kullanım · {name}",
   "mobile.agent.info.memories.title": "Bellekler",
   "mobile.agent.info.memories.reconnect": "Bellekleri yüklemek için yeniden bağlanın.",
   "mobile.agent.info.memories.retry": "Bellekleri tekrar dene",
