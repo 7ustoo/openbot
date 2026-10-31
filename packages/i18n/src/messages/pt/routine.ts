@@ -28,7 +28,6 @@
   "routine.delivery.resend": "Enviar de novo",
   "routine.delivery.resending": "Enviando…",
   "routine.delivery.resendFailed": "Não foi possível enviar a resposta de novo.",
-  "routine.card.showLatest": "Ver a mais recente",
   "routine.card.webhookCreated": "Rotina de webhook criada",
   "routine.card.webhookSecretNote":
     "Para obter o segredo de assinatura, gere-o novamente. O agente não recebe o segredo.",

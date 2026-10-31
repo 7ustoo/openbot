@@ -38,7 +38,6 @@
   "routine.delivery.resend": "Yeniden gönder",
   "routine.delivery.resending": "Gönderiliyor…",
   "routine.delivery.resendFailed": "Yanıt yeniden gönderilemedi.",
-  "routine.card.showLatest": "Sonuncuyu göster",
   "routine.card.webhookCreated": "Webhook rutini oluşturuldu",
   "routine.card.webhookSecretNote": "İmza sırrını almak için yeniden oluşturun. Ajan sırrı almaz.",
   "routine.card.webhookUpdated": "Webhook rutini güncellendi",
