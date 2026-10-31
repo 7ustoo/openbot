@@ -40,6 +40,9 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "Alla chiave ElevenLabs manca un permesso. Controllalo in Impostazioni > Voce.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs richiede una connessione di rete.",
+  "mobile.chat.message.readAloud": "Leggi ad alta voce",
+  "mobile.chat.message.stopReading": "Interrompi lettura",
+  "mobile.chat.message.readAloudFailed": "Impossibile leggere il messaggio ad alta voce",
   "mobile.chat.message.react": "Reagisci con {emoji}",
   "mobile.chat.message.moreEmoji": "Altre emoji",
   "mobile.chat.message.agentReaction": "{name} ha reagito con {emoji}",

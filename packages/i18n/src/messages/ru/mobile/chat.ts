@@ -38,6 +38,9 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "У ключа ElevenLabs нет нужного разрешения. Проверьте его в Настройки > Голос.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs нужно подключение к сети.",
+  "mobile.chat.message.readAloud": "Прочитать вслух",
+  "mobile.chat.message.stopReading": "Остановить чтение",
+  "mobile.chat.message.readAloudFailed": "Не удалось прочитать сообщение вслух",
   "mobile.chat.message.selectText": "Выделить текст",
   "mobile.chat.message.react": "Отреагировать: {emoji}",
   "mobile.chat.message.moreEmoji": "Ещё эмодзи",
