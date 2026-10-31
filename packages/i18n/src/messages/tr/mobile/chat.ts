@@ -25,6 +25,8 @@
   "mobile.chat.preview.share": "Paylaş",
   "mobile.chat.preview.pdfFailed": "Bu PDF gösterilemedi.",
   "mobile.chat.question.privateAnswer": "Gizli yanıt",
+  "mobile.chat.question.autoAction": "{action} · {seconds} sn",
+  "mobile.chat.question.autoAnswered": "{outcome} (kimse zamanında yanıtlamadı)",
   "mobile.chat.question.privatePlaceholder": "Gizli bir yanıt girin",
   "mobile.chat.attachment.uploadingPercent": "Yükleniyor · {percent}",
   "mobile.chat.attachment.openOrSave": "Aç veya kaydet: {name}",

@@ -123,6 +123,9 @@
   "mobile.agent.browserProfile.footer":
     "Cada perfil guarda seus próprios logins e cookies. Uma alteração fecha as abas abertas do agente.",
   "mobile.agent.browserProfile.saveFailed": "O OpenBot não conseguiu alterar o perfil do navegador do agente.",
+  "mobile.agent.planCard.label": "Mostrar o plano antes de tarefas longas",
+  "mobile.agent.planCard.footer":
+    "Antes de uma tarefa longa, o agente mostra o plano. Ele começa após 10 s ou quando você toca em Iniciar.",
   "mobile.agent.workspace.footer": "A pasta deste agente no computador anfitrião.",
   "mobile.agent.notifications.failed": "Não foi possível alterar as notificações",
   "mobile.agent.notifications.failedBody": "O computador anfitrião não conseguiu salvar esta alteração.",

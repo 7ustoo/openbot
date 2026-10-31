@@ -11,6 +11,8 @@
   "mobile.chat.preview.spreadsheetFailed": "无法读取该电子表格。",
   "mobile.chat.preview.spreadsheetTruncated": "预览仅显示前 {rows} 行和 {columns} 列。",
   "mobile.chat.question.answerForm": "回答表单",
+  "mobile.chat.question.autoAction": "{action} · {seconds} 秒",
+  "mobile.chat.question.autoAnswered": "{outcome}（无人及时回答）",
   "mobile.chat.attachment.displayFailed": "无法显示该图片。",
   "mobile.chat.attachment.useSkill": "使用技能或应用",
     "{name}：请选择图片、MP3 音频、MOV 或 MP4 视频、ZIP 压缩包、PDF、Office 文档、EML、文本、Markdown、数据或源代码文件。",
