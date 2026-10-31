@@ -42,6 +42,7 @@
     one: "最多可以排除 {count} 个文件夹",
     other: "最多可以排除 {count} 个文件夹",
   },
+  "agentSettings.backupModels.empty": "未设置顺序。{name} 会列出每个可用模型供你选择。",
   "agentSettings.backupModels.note":
   "agentSettings.instructionsResize": "调整指令大小",
   "agentSettings.avatar.imageHint": "PNG、JPEG、GIF 或 WebP · 方形裁切",
