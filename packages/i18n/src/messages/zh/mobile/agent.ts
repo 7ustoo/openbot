@@ -22,6 +22,8 @@
   "mobile.agent.notificationLevel.footer": "“通知我”只对你生效，并应用到你的所有设备。",
   "mobile.agent.notificationLevel.unsupported":
     "此服务器无法为助手保存你自己的通知级别。请在运行它的电脑上更新 OpenBot。",
+  "mobile.agent.agentNewChat.title": "助手自行开始新对话",
+  "mobile.agent.agentNewChat.footer": "对话变长时，让助手自行开始新对话。它会先保存笔记。",
   "mobile.agent.usage.tokensWithoutCacheReads": "不含缓存读取的 token",
   "mobile.agent.usage.tokensNote":
     "token 数不含缓存读取。一轮中的每次模型请求都会重新读取已缓存的对话，因此缓存读取量可能是其他 token 的许多倍。Token 明细中将其显示为“缓存输入”。",

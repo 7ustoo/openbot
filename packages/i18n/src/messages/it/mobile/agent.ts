@@ -41,6 +41,9 @@
   "mobile.agent.notificationLevel.footer": "«Avvisami per» vale solo per te, su tutti i tuoi dispositivi.",
   "mobile.agent.notificationLevel.unsupported":
     "Questo server non può salvare il tuo livello di notifiche per un agente. Aggiorna OpenBot sul computer che lo esegue.",
+  "mobile.agent.agentNewChat.title": "L'agente avvia nuove chat",
+  "mobile.agent.agentNewChat.footer":
+    "L'agente può avviare una nuova chat quando la sua diventa lunga. Prima salva delle note.",
   "mobile.agent.publish.unpublish": "Annulla pubblicazione",
   "mobile.agent.publish.unpublishing": "Annullamento…",
   "mobile.agent.publish.unpublishTitle": "Annullare la pubblicazione di questo agente?",
