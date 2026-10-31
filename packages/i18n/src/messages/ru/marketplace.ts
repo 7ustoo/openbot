@@ -1,6 +1,19 @@
   "marketplace.description.apps": "Подключите инструменты и сервисы, с которыми работают ваши агенты.",
   "marketplace.description.agents": "Готовые агенты со своими инструкциями и навыками.",
   "marketplace.description.skills": "Инструкции, которые учат агента задаче или инструменту.",
+  "marketplace.agents.by": "автор: {name}",
+  "marketplace.agents.routineCount": {
+  },
+  "marketplace.agents.yours": "Ваши агенты",
+  "marketplace.agents.all": "Все агенты",
+  "marketplace.agents.missing": "Этого агента нет в каталоге.",
+  "marketplace.agents.trust.reviewed": "Создан другим пользователем OpenBot. OpenBot проверил его перед публикацией.",
+  "marketplace.agents.trust.reviewedBeforeAdd":
+    "Создан другим пользователем OpenBot. OpenBot проверил его перед публикацией. После добавления он может действовать от вашего имени.",
+  "marketplace.agents.trust.pending": "Автор поделился им до проверки OpenBot.",
+  "marketplace.agents.trust.pendingBeforeAdd":
+    "Автор поделился им до проверки OpenBot. После добавления он может действовать от вашего имени.",
+  "marketplace.agents.source.pending": "Ещё не проверен",
   "marketplace.app.partialTitle": "{name}: установка не завершена",
   "marketplace.app.partialDescription": "Часть приложений или навыков не установлена. «Переподключить» установит их.",
   "marketplace.app.slackTagline": "Упоминания и личные сообщения в Slack",
@@ -170,7 +183,7 @@
   "marketplace.skills.source.verified": "Проверенные",
   "marketplace.skills.source.public": "Публичные",
   "marketplace.skills.source.verifiedLong": "Проверен OpenBot",
-  "marketplace.skills.source.publicLong": "Публичный: OpenBot его не проверял",
+  "marketplace.skills.source.publicLong": "Одобрен OpenBot",
   "marketplace.skills.sortLabel": "Сортировка",
   "marketplace.skills.sortName": "Сортировка: {name}",
   "marketplace.skills.sort.installs": "Популярные",
@@ -181,6 +194,7 @@
   "marketplace.skills.count": {
   },
   "marketplace.skills.searchIn": "Поиск: {name}",
+  "marketplace.skills.missing": "Этого навыка нет в каталоге.",
   "marketplace.skills.state.off": "Выключен",
   "marketplace.skills.state.update": "Есть обновление",
   "marketplace.skills.state.modified": "Изменён вами",
