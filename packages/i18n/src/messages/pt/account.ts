@@ -26,3 +26,4 @@
   "account.language.previous": "Idioma anterior",
   "account.language.next": "Próximo idioma",
   "account.language.continue": "Continuar",
+  "account.language.change": "Alterar idioma",

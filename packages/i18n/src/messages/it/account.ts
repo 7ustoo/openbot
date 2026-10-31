@@ -8,3 +8,4 @@
   "account.login.sendCode": "Invia codice di accesso",
   "account.login.resend": "Reinvia codice",
   "account.login.resendIn": "Reinvia tra {time}",
+  "account.language.change": "Cambia lingua",

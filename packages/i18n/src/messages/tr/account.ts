@@ -30,3 +30,4 @@
   "account.language.previous": "Önceki dil",
   "account.language.next": "Sonraki dil",
   "account.language.continue": "Devam et",
+  "account.language.change": "Dili değiştir",
