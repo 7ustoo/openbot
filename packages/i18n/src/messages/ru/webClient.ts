@@ -10,6 +10,9 @@
     "Создайте размещённый сервер, чтобы общаться с агентами из этого браузера. Также можно запустить OpenBot на своём компьютере или присоединиться к серверу по приглашению.",
   "webClient.notice.createServer": "Создать облачный сервер",
   "webClient.notice.refreshHosts": "Обновить серверы",
+  "webClient.otherTab.title": "{name} открыт в другой вкладке",
+  "webClient.otherTab.description": "OpenBot может использовать сервер только в одной вкладке одновременно.",
+  "webClient.otherTab.useHere": "Использовать здесь",
   "webClient.agent.modelsFailed": "Не удалось загрузить модели сервера.",
   "webClient.agent.unconfirmed":
     "Результат не подтверждён. Закройте эту форму и проверьте сервер, прежде чем повторять.",
