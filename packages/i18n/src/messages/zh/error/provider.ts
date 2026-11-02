@@ -46,6 +46,7 @@
   "error.provider.keyProviderRefused": "{provider} 拒绝了已保存的 API 密钥。请在设置中更换或移除该密钥，然后重试。",
   "error.provider.keyProviderNoBalance": "已保存 API 密钥的 {provider} 账户没有余额。请为账户充值，然后重试。",
   "error.provider.customAgentUsagePromptInvalid": "用量命令必须是一行，最多 256 个字符。",
+  "error.provider.customAgentWorkspaceOnly": "{reason}。“仅工作区”阻止了此操作。请尝试“完全访问”。",
   "error.provider.usageResetUnsupported": "{provider} 无法重置用量上限。",
   "error.provider.signOutUnsupported": "OpenBot 无法断开 {provider} 的登录。",
   "error.provider.usageResetNotConnected": "重置用量前，请先重新登录该 {provider} 账号。",
