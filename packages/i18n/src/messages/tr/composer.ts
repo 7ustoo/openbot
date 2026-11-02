@@ -25,6 +25,7 @@
   "composer.token.quote": "Alıntı {name}",
   "composer.voice.cancel": "Ses kaydını iptal et",
   "composer.attachment.remove": "{name} öğesini kaldır",
+  "composer.attachment.adding": "{name} ekleniyor",
   "composer.voice.limitSoon": "Kayıt {seconds} saniye içinde duracak.",
   "composer.voice.limitReached": "Kayıt 2 dakika sınırında durdu. Söyledikleriniz mesajda.",
   "composer.send.answer": "Yanıtı gönder",

@@ -8,6 +8,7 @@
   "composer.picker.badge.workspace": "Workspace",
   "composer.picker.badge.channel": "Canale",
   "composer.token.quote": "Citazione {name}",
+  "composer.attachment.adding": "Aggiunta di {name}",
   "composer.voice.limitSoon": "La registrazione si ferma tra {seconds} secondi.",
   "composer.voice.limitReached":
     "La registrazione si è fermata al limite di 2 minuti. Quello che hai detto è nel messaggio.",

@@ -5,6 +5,7 @@
   "composer.picker.everyone": "所有人",
   "composer.picker.everyoneDescription": "此频道的每个助手都会回答",
   "composer.picker.badge.channel": "频道",
+  "composer.attachment.adding": "正在添加 {name}",
   "composer.voice.limitSoon": "录音将在 {seconds} 秒后停止。",
   "composer.voice.limitReached": "录音已在 2 分钟上限处停止，你说的内容已放入消息。",
   "composer.voice.readFailed": "无法朗读回复。",
