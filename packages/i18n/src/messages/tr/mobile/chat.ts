@@ -154,6 +154,11 @@
     one: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
     other: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
   "mobile.chat.queue.repliesNeedsYou": "{name} sizi bekliyor",
+  "mobile.chat.queue.more": { one: "{count} tane daha", other: "{count} tane daha" },
+  "mobile.chat.queue.nextLabel": "Kuyruktaki sonraki mesaj: {text}. Kuyruktaki mesajları göster",
+  "mobile.chat.queue.editNext": "Kuyruktaki sonraki mesajı düzenle",
+  "mobile.chat.queue.steerNext": "Kuyruktaki sonraki mesajla yönlendir",
+  "mobile.chat.queue.deleteNext": "Kuyruktaki sonraki mesajı sil",
   "mobile.chat.queue.discard": "At",
   "mobile.chat.queue.saveUnconfirmed":
     "Kaydetme onaylanmadı. Sonucu kontrol etmek için “Kaydet” düğmesine tekrar dokunun.",

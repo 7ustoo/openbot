@@ -134,6 +134,11 @@
   "mobile.chat.thinking.latest": "Mais recente",
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
   "mobile.chat.queue.repliesNeedsYou": "{name} precisa de você",
+  "mobile.chat.queue.more": { one: "Mais {count}", other: "Mais {count}" },
+  "mobile.chat.queue.nextLabel": "Próxima mensagem na fila: {text}. Mostrar mensagens na fila",
+  "mobile.chat.queue.editNext": "Editar a próxima mensagem na fila",
+  "mobile.chat.queue.steerNext": "Orientar a próxima mensagem na fila",
+  "mobile.chat.queue.deleteNext": "Excluir a próxima mensagem na fila",
   "mobile.chat.threads.open": "Abrir tópico {title}, {status}",
   "mobile.chat.threads.menu": "{name}, tópicos",
   "mobile.chat.threads.menuAttention": {
