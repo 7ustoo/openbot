@@ -1,3 +1,4 @@
+  "mobile.app.route.newSection": "Nuova cartella",
   "mobile.app.route.share": "Condividi",
   "mobile.app.route.thinking": "Ragionamento",
   "mobile.app.route.workflows": "Flussi di lavoro",

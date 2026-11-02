@@ -1,3 +1,5 @@
+  "mobile.workspace.error.sectionsLoadFailed": "Klasörler yüklenemedi. Tekrar deneyin.",
+  "mobile.workspace.error.sectionsUnsupported": "Bu ana makine klasör değişikliklerini desteklemiyor.",
   "mobile.workspace.error.removeOwnedServerOnly": "Bu sunucuyu yalnızca sahibi kaldırabilir.",
   "mobile.workspace.error.approvalInactive": "Bu istek artık beklemiyor. Başka bir cihaz yanıtladı veya görev durdu.",
   "mobile.workspace.error.approvalOffline": "Bu isteği yanıtlamak için sunucuya bağlanın.",

@@ -58,6 +58,8 @@
   "error.backend.oauthResponseUnreadable": "Impossibile leggere la risposta dell'endpoint OAuth {origin}.",
   "error.backend.mcpOAuthPrivateEndpoint":
     "L'endpoint OAuth {origin} è su una rete privata, ma il server MCP è pubblico, quindi le credenziali non sono state inviate.",
+  "error.backend.sidebarFolderTooDeep": "Le cartelle possono avere solo tre livelli.",
+  "error.backend.sidebarFolderMoveInvalid": "Questa cartella non può essere spostata lì.",
   "error.backend.sharedPathIsFolder": "Il percorso condiviso è una cartella, non un file.",
   "error.backend.steerRoutineRun": "È in corso una routine. Il tuo messaggio resta in coda e parte dopo la routine.",
   "error.backend.takeoverInactive": "Questo intervento nel browser non è più attivo.",

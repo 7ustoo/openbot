@@ -155,6 +155,12 @@
   "mobile.agent.usage.tokensWithoutCacheReads": "Токены без чтения из кэша",
   "mobile.agent.usage.tokensNote":
     "Счётчики токенов не включают чтение из кэша. Каждый запрос к модели в рамках одного ответа заново читает кэшированный разговор, поэтому чтение из кэша может во много раз превышать остальные токены. В разбивке токенов оно показано как «Ввод из кэша».",
+  "mobile.agent.section.changeFailed": "Не удалось изменить папку",
+  "mobile.agent.section.delete": "Удалить папку",
+  "mobile.agent.section.deleteBody": "Чаты и папки из этой папки переместятся на уровень выше.",
+  "mobile.agent.section.options": "Параметры папки «{name}»",
+  "mobile.agent.section.empty": "В этой папке нет чатов",
+  "mobile.agent.section.moveTo": "Переместить в папку",
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.waiting.title": "Нужны вы",
   "mobile.agent.list.waiting.label": {
@@ -165,9 +171,17 @@
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong":
     "Сократите инструкции до {limit} символов. Более длинные инструкции не сохраняются.",
+  "mobile.agent.sectionForm.saveFailed": "Не удалось сохранить папку. Повторите попытку.",
+  "mobile.agent.sectionForm.renameTitle": "Переименовать папку",
+  "mobile.agent.sectionForm.newTitle": "Новая папка",
+  "mobile.agent.sectionForm.save": "Сохранить папку",
+  "mobile.agent.sectionForm.create": "Создать папку",
+  "mobile.agent.sectionForm.name": "Название папки",
+  "mobile.agent.sectionForm.unavailable": "Эта папка недоступна. Переподключитесь к серверу или закройте форму.",
   "mobile.agent.hidden.bodySynced":
     "Скрытый чат сохраняет историю. Его агент не выполняет регулярные задачи и не получает новые сообщения. Чат скрыт на всех устройствах этого сервера.",
   "mobile.agent.hidden.showFailed": "Не удалось показать агента",
+  "mobile.agent.home.retrySections": "Повторить загрузку папок",
   "mobile.agent.home.noChatOpen": "Чат не открыт",
   "mobile.agent.home.noChatOpenBody": "Выберите чат в списке.",
   "mobile.agent.home.chatListWidth": "Ширина списка чатов",

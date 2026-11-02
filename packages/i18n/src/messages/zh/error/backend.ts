@@ -25,6 +25,8 @@
   "error.backend.oauthResponseUnreadable": "无法读取 OAuth 端点 {origin} 的响应。",
   "error.backend.mcpOAuthPrivateEndpoint":
     "OAuth 端点 {origin} 位于专用网络，而该 MCP 服务器是公开的，因此未发送凭据。",
+  "error.backend.sidebarFolderTooDeep": "文件夹最多只能有三层。",
+  "error.backend.sidebarFolderMoveInvalid": "无法将此文件夹移到那里。",
   "error.backend.sharedPathIsFolder": "共享路径是文件夹，不是文件。",
   "error.backend.steerRoutineRun": "自动化任务正在运行。你的消息会留在队列中，在该任务结束后开始处理。",
   "error.backend.approvalOwnerOnly": "只有服务器所有者可以批准该操作。",

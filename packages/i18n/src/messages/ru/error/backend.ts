@@ -88,6 +88,8 @@
   "error.backend.oauthResponseUnreadable": "Не удалось прочитать ответ эндпоинта OAuth {origin}.",
   "error.backend.mcpOAuthPrivateEndpoint":
     "Эндпоинт OAuth {origin} находится в частной сети, а MCP-сервер публичный, поэтому учётные данные не отправлены.",
+  "error.backend.sidebarFolderTooDeep": "Папки могут иметь только три уровня вложенности.",
+  "error.backend.sidebarFolderMoveInvalid": "Эту папку нельзя туда переместить.",
   "error.backend.sharedPathIsFolder": "Общий путь — это папка, а не файл.",
   "error.backend.steerUnsupported":
     "Этот провайдер не умеет направлять выполняемый ход. Ваше сообщение остаётся в очереди.",

@@ -1,3 +1,4 @@
+  "mobile.app.route.newSection": "Nova pasta",
   "mobile.app.route.support": "Suporte",
   "mobile.app.route.share": "Compartilhar",
   "mobile.app.route.thinking": "Raciocínio",

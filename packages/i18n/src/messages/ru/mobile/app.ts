@@ -1,3 +1,4 @@
+  "mobile.app.route.newSection": "Новая папка",
   "mobile.app.route.share": "Поделиться",
   "mobile.app.route.thinking": "Размышления",
   "mobile.app.route.workflows": "Рабочие процессы",

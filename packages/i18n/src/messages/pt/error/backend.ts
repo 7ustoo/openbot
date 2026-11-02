@@ -83,6 +83,8 @@
   "error.backend.oauthResponseUnreadable": "Não foi possível ler a resposta do endpoint OAuth {origin}.",
   "error.backend.mcpOAuthPrivateEndpoint":
     "O endpoint OAuth {origin} está em uma rede privada, mas o servidor MCP é público, por isso as credenciais não foram enviadas.",
+  "error.backend.sidebarFolderTooDeep": "As pastas só podem ter três níveis.",
+  "error.backend.sidebarFolderMoveInvalid": "Esta pasta não pode ser movida para lá.",
   "error.backend.sharedPathIsFolder": "O caminho compartilhado é uma pasta, não um arquivo.",
   "error.backend.workspacePathNotDirectory": "O caminho do espaço de trabalho não é uma pasta.",
   "error.backend.workspacePathMissing": "Nada existe em {path} no espaço de trabalho do agente {root}.",

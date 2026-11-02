@@ -1,3 +1,5 @@
+  "mobile.workspace.error.sectionsLoadFailed": "Не удалось загрузить папки. Повторите попытку.",
+  "mobile.workspace.error.sectionsUnsupported": "Этот хост не поддерживает изменение папок.",
   "mobile.workspace.error.leaveOwnServer": "Выйти можно только из удалённых серверов, к которым вы присоединились.",
   "mobile.workspace.error.removeOwnedServerOnly": "Удалить этот сервер может только владелец.",
   "mobile.workspace.error.approvalInactive":

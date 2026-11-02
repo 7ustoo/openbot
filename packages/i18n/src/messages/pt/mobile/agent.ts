@@ -190,6 +190,12 @@
   "mobile.agent.usage.chartCost": "Custo por dia",
   "mobile.agent.usage.tokensNote":
     "As contagens de tokens não incluem leituras de cache. Cada solicitação ao modelo em um turno lê de novo a conversa em cache, então as leituras de cache podem ser muitas vezes maiores que os outros tokens. O detalhamento dos tokens as mostra como Entrada em cache.",
+  "mobile.agent.section.changeFailed": "Não foi possível alterar a pasta",
+  "mobile.agent.section.delete": "Excluir pasta",
+  "mobile.agent.section.deleteBody": "Os chats e as pastas desta pasta sobem um nível.",
+  "mobile.agent.section.options": "Opções da pasta {name}",
+  "mobile.agent.section.empty": "Nenhum chat nesta pasta",
+  "mobile.agent.section.moveTo": "Mover para pasta",
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.waiting.title": "Precisa de você",
   "mobile.agent.list.waiting.label": {
@@ -203,10 +209,17 @@
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong":
     "Encurte as instruções para {limit} caracteres. Instruções mais longas não são salvas.",
+  "mobile.agent.sectionForm.saveFailed": "Não foi possível salvar a pasta. Tente novamente.",
+  "mobile.agent.sectionForm.renameTitle": "Renomear pasta",
+  "mobile.agent.sectionForm.newTitle": "Nova pasta",
+  "mobile.agent.sectionForm.save": "Salvar pasta",
+  "mobile.agent.sectionForm.create": "Criar pasta",
+  "mobile.agent.sectionForm.name": "Nome da pasta",
+    "Esta pasta está indisponível. Reconecte-se ao servidor ou feche este formulário.",
   "mobile.agent.hidden.bodySynced":
     "Um chat oculto mantém o histórico. O agente dele não executa rotinas nem recebe novas mensagens. Todos os dispositivos deste servidor o ocultam.",
   "mobile.agent.hidden.showFailed": "Não foi possível mostrar o agente",
-  "mobile.agent.home.retrySections": "Recarregar seções",
+  "mobile.agent.home.retrySections": "Recarregar pastas",
   "mobile.agent.home.noChatOpen": "Nenhum chat aberto",
   "mobile.agent.home.noChatOpenBody": "Escolha um chat na lista.",
   "mobile.agent.home.chatListWidth": "Largura da lista de chats",
