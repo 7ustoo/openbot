@@ -74,6 +74,13 @@
   "agentSettings.instructionsChangedWhileEditing":
     "L'agente ha cambiato le sue istruzioni mentre le modificavi. Salva di nuovo per sostituire la sua versione.",
   "agentSettings.instructionsPlaceholder": "Regole che questo agente segue sempre",
+  "agentSettings.avatar.shape": "Forma",
+  "agentSettings.avatar.shuffle": "Volto casuale",
+  "agentSettings.avatar.shapes": "Forme dell’avatar",
+  "agentSettings.avatar.shapeOption": "Forma {number}",
+  "agentSettings.avatar.eyes": "Occhi",
+  "agentSettings.avatar.eyesLabel": "Occhi dell’avatar",
+  "agentSettings.avatar.eyesOption": "Occhi {number}",
   "agentSettings.avatar.autoColor": "Colore automatico dell'avatar",
   "agentSettings.runtime.reasoningSetByProvider": "Da {provider}",
   "agentSettings.runtime.taskLimit": "Thread in parallelo",

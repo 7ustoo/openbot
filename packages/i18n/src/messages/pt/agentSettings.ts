@@ -78,6 +78,13 @@
   "agentSettings.instructionsChangedWhileEditing":
     "O agente mudou suas instruções enquanto você as editava. Salve de novo para substituir a versão dele.",
   "agentSettings.instructionsPlaceholder": "Regras que este agente sempre segue",
+  "agentSettings.avatar.shape": "Forma",
+  "agentSettings.avatar.shuffle": "Rosto aleatório",
+  "agentSettings.avatar.shapes": "Formas do avatar",
+  "agentSettings.avatar.shapeOption": "Forma {number}",
+  "agentSettings.avatar.eyes": "Olhos",
+  "agentSettings.avatar.eyesLabel": "Olhos do avatar",
+  "agentSettings.avatar.eyesOption": "Olhos {number}",
   "agentSettings.runtime.reasoningSetByProvider": "Pelo {provider}",
   "agentSettings.runtime.busyMessage": "Durante o trabalho",
   "agentSettings.runtime.busyMessageLabel": "Mensagens enquanto o agente trabalha",

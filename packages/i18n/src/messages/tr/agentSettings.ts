@@ -89,6 +89,13 @@
   "agentSettings.instructionsChangedWhileEditing":
     "Sen düzenlerken ajan talimatlarını değiştirdi. Onun sürümünü değiştirmek için yeniden kaydet.",
   "agentSettings.instructionsPlaceholder": "Bu ajanın her zaman uyduğu kurallar",
+  "agentSettings.avatar.shape": "Şekil",
+  "agentSettings.avatar.shuffle": "Rastgele yüz",
+  "agentSettings.avatar.shapes": "Avatar şekilleri",
+  "agentSettings.avatar.shapeOption": "Şekil {number}",
+  "agentSettings.avatar.eyes": "Gözler",
+  "agentSettings.avatar.eyesLabel": "Avatar gözleri",
+  "agentSettings.avatar.eyesOption": "Gözler {number}",
   "agentSettings.runtime.reasoning": "Akıl yürütme",
   "agentSettings.runtime.reasoningSetByProvider": "{provider} belirler",
   "agentSettings.runtime.busyMessage": "Çalışırken",

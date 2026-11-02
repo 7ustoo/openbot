@@ -103,6 +103,13 @@
   "agentSettings.instructionsChangedWhileEditing":
     "Агент изменил свои инструкции, пока вы их редактировали. Сохраните снова, чтобы заменить его версию.",
   "agentSettings.instructionsPlaceholder": "Правила, которым этот агент всегда следует",
+  "agentSettings.avatar.shape": "Форма",
+  "agentSettings.avatar.shuffle": "Случайное лицо",
+  "agentSettings.avatar.shapes": "Формы аватара",
+  "agentSettings.avatar.shapeOption": "Форма {number}",
+  "agentSettings.avatar.eyes": "Глаза",
+  "agentSettings.avatar.eyesLabel": "Глаза аватара",
+  "agentSettings.avatar.eyesOption": "Глаза {number}",
   "agentSettings.runtime.selectReasoning": "Выберите уровень рассуждения",
   "agentSettings.runtime.reasoningSetByProvider": "Как в {provider}",
   "agentSettings.runtime.taskLimit": "Параллельные ветки",
