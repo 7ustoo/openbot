@@ -19,6 +19,8 @@
     'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} hiç model listelemedi.',
   "error.agent.modelNotInProviderList":
     'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} bu modeli listelemiyor.',
+  "error.agent.modelVariantNotListed":
+    'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} bu modeli listelemiyor. {provider} bu model için şu değerleri listeliyor: {models}.',
   "error.agent.noStartingModelInSettings":
     "{provider} için kullanılabilir model yok ve oturum açılmış diğer sağlayıcılarda da yok. Bir sağlayıcıda oturum açın veya Sunucu ayarları → Sağlayıcılar bölümünden varsayılan sağlayıcıyı değiştirin.",
   "error.agent.waitForTasksBeforeProviderChange":

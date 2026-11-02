@@ -51,6 +51,7 @@
   "provider.picker.downloading": "{percent} indiriliyor",
   "provider.picker.updateToUse": "{name} kullanmak için OpenBot'u güncelleyin",
   "provider.picker.download": "{name} indirmesi",
+  "provider.picker.effortFixed": "{effort}, {provider} tarafından sabit",
   "provider.picker.fast": "Hızlı",
   "provider.picker.fastLabel": "Hızlı mod",
   "provider.status.signInRequired": "Oturum açılmalı",

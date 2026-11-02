@@ -26,6 +26,7 @@
   "provider.useApp.download": "Скачать приложение",
   "provider.picker.updateToUse": "Обновите OpenBot, чтобы использовать {name}",
   "provider.picker.effortLabel": "Уровень усилий агента",
+  "provider.picker.effortFixed": "{effort}, задаёт {provider}",
   "provider.picker.fast": "Быстро",
   "provider.picker.fastLabel": "Быстрый режим",
   "provider.picker.selectEffort": "Выбрать уровень усилий",
