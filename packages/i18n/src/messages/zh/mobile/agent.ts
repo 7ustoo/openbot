@@ -1,3 +1,4 @@
+  "mobile.agent.drag.pinHere": "拖到这里以置顶",
   "mobile.agent.info.usage.agentTitle": "用量 · {name}",
   "mobile.agent.trigger.webhookDescription": "当该 Webhook 收到请求时",
   "mobile.agent.record.missedPolicy": "如果计划时间服务器处于关闭状态",

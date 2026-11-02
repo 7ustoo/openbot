@@ -1,3 +1,4 @@
+  "mobile.agent.drag.pinHere": "Rilascia qui per fissare",
   "mobile.agent.menu.hideFailed": "Impossibile nascondere l'agente",
   "mobile.agent.files.category.workspaces": "Workspace",
   "mobile.agent.info.usage.agentTitle": "Utilizzo · {name}",

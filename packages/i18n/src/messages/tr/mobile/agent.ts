@@ -6,6 +6,7 @@
   "mobile.agent.session.unavailable": "Kayıtlı {value} değeri kullanılamıyor. Başka bir değer seçin veya sıfırlayın.",
   "mobile.agent.session.pending": "Değişiklikler sonraki turda uygulanır.",
   "mobile.agent.pin.pinNamed": "{name} ajanını sabitle",
+  "mobile.agent.drag.pinHere": "Sabitlemek için buraya bırakın",
   "mobile.agent.menu.hideFailed": "Ajan gizlenemedi",
   "mobile.agent.files.removeNamed": "{name} adlı dosyayı kaldır",
   "mobile.agent.files.deleteNamed": "{name} adlı dosyayı sil",
