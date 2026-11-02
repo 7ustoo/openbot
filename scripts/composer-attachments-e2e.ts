@@ -16,6 +16,12 @@ async function removeImages(editor: Locator, name = "image.png"): Promise<void> 
 }
 
   await removeImages(editor);
+  // The copy of the app gives the text and HTML without the app styles, not the native rich text.
+  const textCopy = await copy(source);
+  assert.equal(textCopy["text/plain"], "Before  after");
+  assert.ok(textCopy["text/html"]?.includes("Before"));
+  assert.ok(!/style=|class=|data-openbot-composer-fragment/u.test(textCopy["text/html"] ?? ""));
+  results.push("A selection without attachments copies its text without the app styles.");
   await removeImages(source);
   // A list in the right shape, with a path in place of the bytes.
   const pathItem = await page.evaluate(

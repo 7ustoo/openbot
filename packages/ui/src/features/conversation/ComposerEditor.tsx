@@ -827,6 +827,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
     updateMention();
   }
 
+    // Without an attachment, the copy goes to the next listeners, as any page text does.
     let remaining: string | undefined;
       remaining = serializeEditor(editor);
     }
