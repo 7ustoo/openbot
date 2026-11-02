@@ -41,7 +41,10 @@ export interface VoiceSend {
 export interface ComposerActionsDeps {
   props: ConversationProps;
   agentReady: () => boolean;
-  attachmentBusy: () => boolean;
+  /** True while a file import for the chat, the current one by default, waits. */
+  attachmentBusy: (target?: ConversationTarget) => boolean;
+  /** Reads the chats that wait for an import again from `attachmentImports`. */
+  syncAttachmentImports: () => void;
   drafts: () => Record<string, ComposerDraft>;
   setDrafts: (update: (current: Record<string, ComposerDraft>) => Record<string, ComposerDraft>) => void;
   editingAgentId: () => string | null;
@@ -236,6 +239,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
       const current = deps.drafts()[key] ?? EMPTY_DRAFT;
       if (next.length > INPUT_LIMITS.messageText) return;
     };
+    deps.syncAttachmentImports();
       const imported = await importPastedFiles(
         files,
         () => (deps.drafts()[key] ?? EMPTY_DRAFT).attachments.length,
@@ -248,6 +252,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
       return result;
       // When the files of a copy cannot come, its text comes with their names, as in another app.
       return copy?.text ? insert(expandAttachmentReferences(copy.text)) : undefined;
+      deps.syncAttachmentImports();
   }
 
   /**
@@ -459,7 +464,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     const serverId = target?.serverId ?? deps.editingServerId() ?? deps.props.server?.id ?? "local";
     const deliveryId = target?.deliveryId ?? deps.editingDeliveryId();
     const draft = draftOverride ?? deps.currentDraft();
-    if (!agentId || !deliveryId || deps.submitting() || deps.attachmentBusy()) return false;
+    if (!agentId || !deliveryId || deps.submitting() || deps.attachmentBusy({ agentId, serverId })) return false;
     const editId = deps.editingEditId();
     if (
       !editId &&
@@ -664,7 +669,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     voice?: VoiceSend,
     steer = false,
   ): Promise<boolean> {
-    if (deps.attachmentBusy()) return false;
+    if (deps.attachmentBusy(targetOverride)) return false;
     if (!draftOverride && deps.currentEditingDeliveryId()) {
       return saveQueuedMessageEdit();
     }
