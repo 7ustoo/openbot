@@ -63,6 +63,9 @@
   "mobile.agent.runtime.accountApiKey": "Chave de API",
   "mobile.agent.runtime.accountUnsupported":
     "Este computador anfitrião não pode alterar a conta do agente a partir de um dispositivo remoto.",
+  "mobile.agent.runtime.effort.none": "Nenhum",
+  "mobile.agent.runtime.effort.minimal": "Mínimo",
+  "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.retryModels": "Recarregar modelos",
   "mobile.agent.access.ask": "Perguntar antes",
   "mobile.agent.access.workspaceNote":

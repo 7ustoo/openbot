@@ -55,6 +55,9 @@
   "provider.picker.fast": "Hızlı",
   "provider.picker.fastLabel": "Hızlı mod",
   "provider.status.signInRequired": "Oturum açılmalı",
+  "provider.effort.none": "Yok",
+  "provider.effort.minimal": "Minimum",
+  "provider.effort.ultra": "Ultra",
   "provider.museKey.title": "Muse için Meta API anahtarı",
   "provider.museKey.description":
     "Ana makineye bir Meta API anahtarı kaydedin veya oturum açmak için Muse CLI'yi kullanın.",

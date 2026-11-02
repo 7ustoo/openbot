@@ -130,6 +130,9 @@
   "mobile.agent.runtime.accountNumbered": "Hesap {number}",
   "mobile.agent.runtime.accountApiKey": "API anahtarı",
   "mobile.agent.runtime.accountUnsupported": "Bu ana makine uzak bir cihazdan ajan hesabını değiştiremez.",
+  "mobile.agent.runtime.effort.none": "Yok",
+  "mobile.agent.runtime.effort.minimal": "Minimum",
+  "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.access.ask": "Önce sor",
   "mobile.agent.access.autoApproveLocked":
   "mobile.agent.access.workspaceNote": "Ajan, ana makinedeki çalışma alanında ve paylaşılan klasörde çalışır.",

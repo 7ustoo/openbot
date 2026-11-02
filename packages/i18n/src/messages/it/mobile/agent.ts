@@ -23,6 +23,9 @@
   "mobile.agent.runtime.accountApiKey": "Chiave API",
   "mobile.agent.runtime.accountUnsupported":
     "Questo host non può modificare l'account dell'agente da un dispositivo remoto.",
+  "mobile.agent.runtime.effort.none": "Nessuno",
+  "mobile.agent.runtime.effort.minimal": "Minimo",
+  "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.access.ask": "Chiedi prima",
   "mobile.agent.access.workspaceNote": "L'agente lavora nel suo workspace e nella cartella condivisa sull'host.",
   "mobile.agent.access.askNote":

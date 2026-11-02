@@ -24,6 +24,9 @@
   "provider.picker.effortFixed": "{effort}, fissato da {provider}",
   "provider.picker.fast": "Veloce",
   "provider.picker.fastLabel": "Modalità veloce",
+  "provider.effort.none": "Nessuno",
+  "provider.effort.minimal": "Minimo",
+  "provider.effort.ultra": "Ultra",
   "provider.geminiKey.title": "Chiave API di Gemini",
   "provider.geminiKey.description":
     "Salva una chiave API di Gemini su questo computer. Una chiave salvata viene usata al posto del tuo account Google. Per accedere con Google, rimuovi la chiave e seleziona «Connetti» nella riga di Gemini.",

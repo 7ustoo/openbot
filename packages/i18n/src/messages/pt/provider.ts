@@ -35,6 +35,9 @@
   "provider.picker.fast": "Rápido",
   "provider.picker.fastLabel": "Modo rápido",
   "provider.status.signInRequired": "Login necessário",
+  "provider.effort.none": "Nenhum",
+  "provider.effort.minimal": "Mínimo",
+  "provider.effort.ultra": "Ultra",
   "provider.museKey.description":
     "Salve uma chave de API da Meta no computador anfitrião ou use a CLI do Muse para entrar.",
   "provider.geminiKey.title": "Chave de API do Gemini",

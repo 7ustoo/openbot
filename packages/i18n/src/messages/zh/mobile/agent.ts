@@ -13,6 +13,9 @@
   "mobile.agent.record.resultDestinationUnsupported":
     "这台主机无法把自动化任务的回答发送到消息位置。请更新主机上的 OpenBot。",
   "mobile.agent.runtime.updateToUse": "更新 OpenBot 以使用 {name}",
+  "mobile.agent.runtime.effort.none": "无",
+  "mobile.agent.runtime.effort.minimal": "最低",
+  "mobile.agent.runtime.effort.ultra": "超高",
   "mobile.agent.backupModels.title": "备用模型",
   "mobile.agent.backupModels.valueAsk": "先询问",
   "mobile.agent.backupModels.valueAutomatic": "自动",

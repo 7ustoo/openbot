@@ -5,6 +5,9 @@
   "provider.picker.effortFixed": "{effort}（由 {provider} 固定）",
   "provider.picker.fast": "快速",
   "provider.picker.fastLabel": "快速模式",
+  "provider.effort.none": "无",
+  "provider.effort.minimal": "最低",
+  "provider.effort.ultra": "超高",
   "provider.inceptionKey.title": "Inception API 密钥",
   "provider.inceptionKey.description":
     "在这台电脑上保存 Inception API 密钥，即可使用 Mercury 模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
