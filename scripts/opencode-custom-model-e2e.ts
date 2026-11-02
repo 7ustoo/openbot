@@ -4,6 +4,9 @@
 // the model that each request names, so every request must name the agent's model.
 // A second endpoint needs an API key: a turn must send the saved key, and a refused or missing key
 // must name the endpoint, not an OpenCode sign-in.
+// Three more models carry #4234's shapes: a saved output cap must reach the request verbatim, a
+// blank cap on a 128K window (the corrected repro) must get the 16,384 guess rather than OpenCode's
+// 32,000, and a small window must get half the window.
 // `OPENCODE_CLI=<opencode> bun run test:opencode-custom-model`.
 // Writes .openbot-build/opencode-custom-model/report.json.
 import assert from "node:assert/strict";
@@ -30,6 +33,9 @@ const AGENT_MODEL = "agent-model";
 const KEYED_ENDPOINT = "vault";
 const KEYED_PATH = "/keyed/v1";
 const KEY = "e2e-endpoint-key";
+/** #4234's corrected repro with the cap saved: a 128K window whose real output cap is 16K. */
+/** The same 128K window with the cap left blank: the guess must not exceed 16,384. */
+const WIDE_MODEL = "wide-model";
 
 interface Request {
   path: string;
@@ -74,11 +80,11 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
   void (async () => {
     const { model, stream } = await readRequest(request);
     const path = request.url ?? "";
-    if (!path.startsWith(KEYED_PATH)) report.requests.push({ path, model, stream });
+    if (!path.startsWith(KEYED_PATH)) report.requests.push({ path, model, stream, maxCompletionTokens });
     else {
       const header = request.headers.authorization;
       const auth = header === `Bearer ${KEY}` ? "key" : header ? "other" : "none";
-      report.requests.push({ path, model, stream, auth });
+      report.requests.push({ path, model, stream, maxCompletionTokens, auth });
       if (auth !== "key") {
         // TokenMe's answer to a missing or refused key, which OpenCode 2.2.5 reports as `-32000`.
         response.writeHead(401, { "content-type": "application/json" });
@@ -166,6 +172,7 @@ try {
     models: [
       { id: DEFAULT_MODEL, name: "Default model" },
       { id: AGENT_MODEL, name: "Agent model" },
+      { id: WIDE_MODEL, name: "Wide model", contextWindow: 131_072 },
     ],
   };
 
@@ -194,9 +201,10 @@ try {
     assert.equal(turn.error, null, `The turn failed: ${turn.error}`);
   }
 
+    [WIDE_MODEL, 16_384],
   assert.ok(report.requests.length > 0, "The endpoint got no request.");
   const others = report.requests.filter(
-    (request) => request.auth === undefined && request.model !== null && request.model !== AGENT_MODEL,
+    (request) => request.auth === undefined && request.model !== null && !known.has(request.model),
   );
   assert.deepEqual(others, [], "Each request must name the agent's model.");
 

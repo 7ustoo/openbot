@@ -52,6 +52,9 @@ export interface CustomProviderModel {
    * 2.1.4. This computer only: a Team API list and save keep their released model fields.
    */
   contextWindow?: number;
+   * The largest completion the model returns, in tokens (#4234). Absent: OpenBot writes a guess of
+   * at most 16,384, or half a small window. The form asks for a `contextWindow` with it, because the
+   * OpenCode entry writes no limit without a window. This computer only, like `contextWindow`.
 }
 
 /** A context window that OpenCode can use for a model. */
