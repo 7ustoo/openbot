@@ -1519,6 +1519,8 @@ export class AttentionRegistry {
     }
   }
 
+   * A client that no longer runs has nobody to answer, for a hosted site too: its write fails.
+    if (pending.decide || !pending.client.running) return;
   /**
    * Drops the approvals of one lost provider client, or of all clients when none is given. The other
    * clients are still running and wait for an answer, so their approvals stay.
