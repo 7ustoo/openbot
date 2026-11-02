@@ -24,6 +24,9 @@
   "settings.logoColor.white": "Beyaz",
   "settings.conversations.title": "Konuşmalar",
   "settings.launchAtLogin.title": "Oturum açıldığında OpenBot'u başlat",
+  "settings.menuBar.title": "OpenBot’u menü çubuğunda göster",
+  "settings.menuBar.description":
+    "Pencereyi kapattıktan sonra Dock simgesini gizle. Etkin görevler çalışmaya devam eder.",
   "settings.keepAwake.title": "Bilgisayarı uyanık tut",
   "settings.keepAwake.description":
     "Bilgisayar prize takılıyken rutinler zamanında çalışır. Ekran yine de kapanabilir.",

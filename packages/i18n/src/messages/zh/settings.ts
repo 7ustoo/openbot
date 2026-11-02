@@ -7,6 +7,8 @@
   "settings.appearance.transparentWindow.description": "在窗口后显示模糊的桌面。此时网站和菜单会使用应用主题。",
   "settings.interfaceSize.title": "界面大小",
   "settings.interfaceSize.description": "OpenBot 里文字和控件的大小。",
+  "settings.menuBar.title": "在菜单栏中显示 OpenBot",
+  "settings.menuBar.description": "关闭窗口后隐藏 Dock 图标。正在进行的任务会继续运行。",
   "settings.keepAwake.title": "保持这台电脑唤醒",
   "settings.keepAwake.description": "电脑接通电源时，自动化任务会准时运行。屏幕仍可关闭。",
   "settings.keepAwakeOnBattery.title": "使用电池时也保持",

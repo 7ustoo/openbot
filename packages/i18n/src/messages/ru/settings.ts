@@ -10,6 +10,8 @@
   "settings.interfaceSize.description": "Размер текста и элементов управления в OpenBot.",
   "settings.logoColor.description": "Отображается в Dock, на панели задач и в Dynamic Island.",
   "settings.conversations.title": "Диалоги",
+  "settings.menuBar.title": "Показывать OpenBot в строке меню",
+  "settings.menuBar.description": "Скрывать значок в Dock после закрытия окна. Активные задачи продолжают работать.",
   "settings.keepAwake.title": "Не переводить компьютер в сон",
   "settings.keepAwake.description":
     "Регулярные задачи запускаются вовремя, пока компьютер подключён к сети. Экран всё равно может выключаться.",
