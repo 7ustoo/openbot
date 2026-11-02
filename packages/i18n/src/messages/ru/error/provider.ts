@@ -54,6 +54,14 @@
     "Gemini сейчас не может использовать эту модель. Выберите другую модель и повторите попытку.\n{detail}",
   "error.provider.antigravityServiceFailure":
     "Сервис Gemini от Google не выполнил запрос. Повторите попытку через несколько минут.\n{detail}",
+  "error.provider.kimiArchivePath": "В архиве Kimi неожиданный путь.",
+  "error.provider.kimiChecksum": "Контрольная сумма среды выполнения Kimi не совпадает.",
+  "error.provider.kimiLicenseChecksum": "Контрольная сумма лицензии Kimi не совпадает.",
+  "error.provider.kimiMissing": "Kimi не загружен. Загрузите его в OpenBot, чтобы продолжить.",
+  "error.provider.kimiOutdated": "Kimi CLI {version} слишком старый. OpenBot требует версию 1.52.0 или новее.",
+  "error.provider.kimiNotStarted": "Kimi не удалось запустить. Выполните `kimi --version` в терминале.",
+  "error.provider.kimiVersionUnreadable": "Не удалось прочитать версию Kimi CLI.",
+  "error.provider.kimiSignIn": "Войдите через Kimi Code, чтобы использовать Kimi.",
   "error.provider.opencodeSessionRejected":
     "OpenCode отклонил запрос и не указал причину. Это может произойти в длинном чате или после смены модели. OpenBot начал новый сеанс OpenCode с историей чата. Повторите попытку. Если ошибка не исчезнет, выберите другую модель или меньший уровень усилий.",
   "error.provider.museMcpStartupFault":

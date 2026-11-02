@@ -77,6 +77,14 @@
   "error.provider.clineNotStarted": "Não foi possível iniciar o Cline. Execute `cline --version` em um terminal.",
   "error.provider.clineVersionUnreadable": "Não foi possível ler a versão da CLI do Cline.",
   "error.provider.clineSignIn": "Entre com o Cline ou defina CLINE_API_KEY para usar o Cline.",
+  "error.provider.kimiArchivePath": "O arquivo compactado do Kimi tem um caminho inesperado.",
+  "error.provider.kimiChecksum": "A soma de verificação do ambiente de execução do Kimi não corresponde.",
+  "error.provider.kimiLicenseChecksum": "A soma de verificação da licença do Kimi não corresponde.",
+  "error.provider.kimiMissing": "O Kimi não foi baixado. Baixe-o no OpenBot para continuar.",
+  "error.provider.kimiOutdated": "A CLI do Kimi {version} é muito antiga. O OpenBot exige 1.52.0 ou posterior.",
+  "error.provider.kimiNotStarted": "Não foi possível iniciar o Kimi. Execute `kimi --version` em um terminal.",
+  "error.provider.kimiVersionUnreadable": "Não foi possível ler a versão da CLI do Kimi.",
+  "error.provider.kimiSignIn": "Entre com o Kimi Code para usar o Kimi.",
   "error.provider.opencodeSessionRejected":
     "O OpenCode recusou a solicitação e não informou a causa. Isso pode acontecer em um chat longo ou depois de trocar de modelo. O OpenBot iniciou uma nova sessão do OpenCode com o histórico do chat. Tente novamente. Se o erro continuar, escolha outro modelo ou um esforço menor.",
   "error.provider.museMcpStartupFault":

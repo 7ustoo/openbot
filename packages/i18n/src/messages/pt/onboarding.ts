@@ -5,6 +5,7 @@
   "onboarding.setup.remoteDescription": "Use um convite da pessoa que gerencia o seu computador anfitrião do OpenBot.",
   "onboarding.setup.connect": "Conectar ao anfitrião",
   "onboarding.provider.clineAccount": "Modelos gratuitos com uma conta Cline",
+  "onboarding.provider.kimiAccount": "Modelos Kimi com uma conta Kimi Code",
   "onboarding.provider.inceptionKey": "Modelos Mercury com uma chave de API da Inception",
   "onboarding.provider.deepseekKey": "Modelos da DeepSeek com uma chave de API da DeepSeek",
   "onboarding.provider.openrouterKey": "Muitos modelos com uma chave de API do OpenRouter",

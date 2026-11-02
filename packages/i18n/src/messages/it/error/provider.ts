@@ -50,6 +50,15 @@
     "Il modello OpenCode ha terminato il turno dopo il ragionamento, senza risposta. Riprova o scegli un altro modello.",
   "error.provider.antigravityQuotaReached":
     "Google segnala che è stato raggiunto un limite di utilizzo di Gemini. Il limite può valere per un solo modello, quindi la pagina di utilizzo del piano può mostrare altro disponibile. Scegli un altro modello Gemini o attendi il ripristino.\n{detail}",
+  "error.provider.kimiArchivePath": "L'archivio di Kimi ha un percorso inatteso.",
+  "error.provider.kimiChecksum": "Checksum del runtime di Kimi non corrispondente.",
+  "error.provider.kimiLicenseChecksum": "Checksum della licenza di Kimi non corrispondente.",
+  "error.provider.kimiMissing": "Kimi non è scaricato. Scaricalo in OpenBot per continuare.",
+  "error.provider.kimiOutdated":
+    "La CLI di Kimi {version} è troppo vecchia. OpenBot richiede la versione 1.52.0 o successiva.",
+  "error.provider.kimiNotStarted": "Impossibile avviare Kimi. Esegui `kimi --version` in un terminale.",
+  "error.provider.kimiVersionUnreadable": "Impossibile leggere la versione della CLI di Kimi.",
+  "error.provider.kimiSignIn": "Accedi con Kimi Code per usare Kimi.",
   "error.provider.opencodeSessionRejected":
     "OpenCode ha rifiutato la richiesta senza indicarne la causa. Può succedere in una chat lunga o dopo un cambio di modello. OpenBot ha avviato una nuova sessione OpenCode con la cronologia della chat. Riprova. Se l’errore continua, scegli un altro modello o un impegno minore.",
   "error.provider.museMcpStartupFault":
