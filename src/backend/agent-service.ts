@@ -1285,6 +1285,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         emitError: (code, error, agentId) => this.#emitError(code, error, agentId),
         redactMcp: (text) => this.#mcp.redact(text),
         isStopping: () => this.#stopping,
+        isDeleting: (agentId) => this.#removal.deleting().has(agentId),
         servesModel: (model, provider) => this.#endpoints.serves(model, provider),
         mayFailOver: (agentId) => this.#usageLimitBackup(agentId) !== undefined,
         turnEnded: (turnId) => this.#turn.hasEnded(turnId),
@@ -1455,6 +1456,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#providers
             .stopAgentProcess(agentId)
             .pipe(Effect.mapError((failure) => new AgentRemovalFailed({ cause: failure.cause }))),
+        usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId),
+        // Both moves run under this lock and check the deletion there.
+        settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
       },
     });
     this.#tools = new OpenBotToolRouter({
@@ -3035,6 +3039,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const threadId = this.#store.list().find((candidate) => candidate.id === agentId)?.threadId;
       this.#conversation.workingTaskSnapshots(agentId).length > 0 ||
       (threadId ? this.#store.database.readActiveTurnId(agentId, threadId) !== null : false)
+          if (!pending || this.#runtimeHandoverBusy(agentId) || this.#removal.deleting().has(agentId)) return false;
             "next-turn",
           Effect.gen({ self: this }, function* () {
             // A change that fails on an idle agent, such as a provider that is now off, would fail again
@@ -3050,7 +3055,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return yield* this.#endpoints
       .runExclusive(() =>
         Effect.gen({ self: this }, function* () {
-          const move = this.#usageLimitMove(agentId);
+          const move = this.#removal.deleting().has(agentId) ? null : this.#usageLimitMove(agentId);
           if (!move) return false;
           yield* this.#applyAgentUpdate(move.input, undefined, move.move);
           return true;
