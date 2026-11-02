@@ -1338,6 +1338,8 @@ const COMPOSIO: MarketplacePluginDetail = {
   shareUrl: "https://openbot.run/plugins/composio",
 };
 
+    "ClickUp lets agents search tasks, docs, comments and chat, create and update tasks, lists and docs, post comments, send chat messages and track time. Each user signs in to their own ClickUp account through the browser. Agents get the same permissions as the user. They can move tasks to the trash and delete comments.",
+      description: "Tasks, docs, comments, chat and time tracking, over ClickUp's MCP server with browser sign-in.",
 export const MARKETPLACE_PLUGINS: MarketplacePluginDetail[] = [
   AAVE,
   CANVA,
