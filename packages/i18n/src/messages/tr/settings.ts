@@ -99,8 +99,10 @@
   "settings.notch.servers.title": "Sunucular",
   "settings.notch.servers.description": "Adanın öğelerini gösterdiği sunucuları seçin.",
   "settings.notch.servers.later": "Daha sonra eklediğiniz sunucuları göster",
+  "settings.analytics.title": "Analizleri hesabıma bağla",
+    "Açık: kullanım ve güvenilirlik meta verileri, sizin ve ajanlarınızın ziyaret ettiği web siteleri, araç kullanımı ve günlük kurulum özetiyle birlikte hesap kimliğiniz ve e-postanızla OpenBot'un kendi barındırdığı analizlerine gönderilir. Kapalı: yalnızca turlar ve token sayıları gibi temel kullanım, rastgele bir kurulum kimliğiyle gönderilir. Sohbetler, dosyalar ve istemler asla gönderilmez.",
   "settings.analytics.webDescription":
-    "Hesap kimliğiniz ve e-postanız ile birlikte kullanım ve güvenilirlik meta verilerini OpenBot'un kendi barındırdığı analizlerine gönderin. Bu ayar bu tarayıcı için geçerlidir.",
+    "Açık: kullanım ve güvenilirlik meta verileri hesap kimliğiniz ve e-postanızla birlikte OpenBot'un kendi barındırdığı analizlerine gönderilir. Kapalı: aynı meta veriler yalnızca rastgele bir kurulum kimliğiyle gönderilir. Sohbetler, dosyalar ve istemler asla gönderilmez. Bu ayar bu tarayıcı için geçerlidir.",
   "settings.tab.notifications.title": "Bildirimler",
   "settings.tab.notifications.description": "OpenBot'un sizi nasıl uyaracağını seçin.",
   "settings.tab.voice.title": "Ses",

@@ -16,6 +16,9 @@
   "mobile.settings.notifications.agentsUnsupported": "在此服务器上更新 OpenBot 后即可选择助手。",
   "mobile.settings.notifications.agentsOffline": "此服务器在线时会显示助手。",
   "mobile.settings.notifications.scopeFooter": "你的选择会应用到你的所有设备。静音只对这台手机生效。",
+  "mobile.settings.privacy.footer":
+    "这台手机的功能使用情况与连接结果始终会发送到 OpenBot 的分析服务。开启：连同你的账号 ID 和邮箱。关闭：仅随一个随机安装 ID。不会发送消息内容和文件。",
+  "mobile.settings.privacy.analytics": "将分析数据关联到我的账号",
   "mobile.settings.voice.title": "语音",
   "mobile.settings.voice.sample": "你好。我会这样为你朗读回复。",
   "mobile.settings.voice.voice": "声音",

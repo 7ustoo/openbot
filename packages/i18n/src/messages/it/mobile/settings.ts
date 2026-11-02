@@ -66,6 +66,8 @@
     "Le tue scelte valgono su tutti i tuoi dispositivi. Il silenzio vale solo per questo telefono.",
   "mobile.settings.notifications.channel": "Notifiche degli agenti ({sound})",
   "mobile.settings.notifications.channelSilent": "Notifiche degli agenti (senza suono)",
+    "L'uso delle funzioni e i risultati delle connessioni di questo telefono vanno sempre alle analisi di OpenBot. Attivo: con l'ID del tuo account e l'email. Disattivo: solo con un ID di installazione casuale. Il contenuto dei messaggi e i file non vengono inviati.",
+  "mobile.settings.privacy.analytics": "Collega le analisi al mio account",
   "mobile.settings.voice.title": "Voce",
   "mobile.settings.voice.sample": "Ciao. Ti leggerò le mie risposte così.",
   "mobile.settings.voice.voice": "Voce",

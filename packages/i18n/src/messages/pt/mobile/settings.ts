@@ -101,6 +101,8 @@
     "Suas escolhas valem em todos os seus dispositivos. Silenciar vale só para este celular.",
   "mobile.settings.notifications.channel": "Notificações dos agentes ({sound})",
   "mobile.settings.notifications.channelSilent": "Notificações dos agentes (sem som)",
+    "O uso de recursos e os resultados de conexão deste celular sempre vão para a análise do OpenBot. Ativado: com o ID e o e-mail da sua conta. Desativado: só com um ID de instalação aleatório. O conteúdo das mensagens e os arquivos não são enviados.",
+  "mobile.settings.privacy.analytics": "Vincular a análise à minha conta",
   "mobile.settings.privacy.retry": "Tentar salvar a privacidade de novo",
   "mobile.settings.voice.title": "Voz",
   "mobile.settings.voice.sample": "Olá. É assim que vou ler minhas respostas.",

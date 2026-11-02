@@ -99,6 +99,8 @@
     "Seçimlerin tüm cihazlarında geçerlidir. Sessize alma yalnızca bu telefonda geçerlidir.",
   "mobile.settings.notifications.channel": "Ajan bildirimleri ({sound})",
   "mobile.settings.notifications.channelSilent": "Ajan bildirimleri (sessiz)",
+    "Bu telefondaki özellik kullanımı ve bağlantı sonuçları her zaman OpenBot analizlerine gönderilir. Açık: hesap kimliğiniz ve e-postanızla birlikte. Kapalı: yalnızca rastgele bir kurulum kimliğiyle. Mesaj içerikleri ve dosyalar gönderilmez.",
+  "mobile.settings.privacy.analytics": "Analizleri hesabıma bağla",
   "mobile.settings.voice.title": "Ses",
   "mobile.settings.voice.sample": "Merhaba. Yanıtlarımı sana böyle okuyacağım.",
   "mobile.settings.voice.voice": "Ses",

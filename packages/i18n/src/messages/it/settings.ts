@@ -60,7 +60,9 @@
   "settings.notch.servers.title": "Server",
   "settings.notch.servers.description": "Scegli i server di cui l'isola mostra gli elementi.",
   "settings.notch.servers.later": "Mostra i server aggiunti in seguito",
-    "Invia metadati di utilizzo e affidabilità, con l'ID del tuo account e l'email, alle analisi self-hosted di OpenBot. Questa impostazione vale per questo browser.",
+  "settings.analytics.title": "Collega le analisi al mio account",
+    "Attivo: i metadati di utilizzo e affidabilità vanno alle analisi self-hosted di OpenBot con l'ID del tuo account e l'email, insieme ai siti web che visitate tu e i tuoi agenti, all'uso degli strumenti e a un riepilogo giornaliero della tua configurazione. Disattivo: va solo l'uso di base, come turni e conteggi dei token, con un ID di installazione casuale. Chat, file e prompt non vengono mai inviati.",
+    "Attivo: i metadati di utilizzo e affidabilità vanno alle analisi self-hosted di OpenBot con l'ID del tuo account e l'email. Disattivo: gli stessi metadati vanno solo con un ID di installazione casuale. Chat, file e prompt non vengono mai inviati. Questa impostazione vale per questo browser.",
   "settings.tab.voice.title": "Voce",
   "settings.tab.voice.description":
     "Dettatura nella casella del messaggio. I modelli locali funzionano su questo computer; ElevenLabs funziona nel cloud.",
