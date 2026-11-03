@@ -459,6 +459,30 @@ try {
     return { notes };
   });
 
+  await check("without a backup, partial work fails without replay", async () => {
+    await restart();
+    const agent = await createCodex("No fallback", { automatic: true, order: [] });
+  });
+
+  await check("ask before switching continues partial work on the saved backup", async () => {
+    await restart();
+    const agent = await createCodex("Ask fallback", { automatic: false, order: automaticBackups.order });
+    const since = events.length;
+    const beforeClaude = turns().length;
+    const beforeCodex = readLog<CodexTurn>(codexLog).length;
+    const outcome = await send(agent.id, "usage-partial case:ask");
+    assert.equal(outcome.status, "completed", `The work completes on its backup: ${outcome.error}`);
+    assert.equal(readLog<CodexTurn>(codexLog).length, beforeCodex + 1, "The spent provider is not run again.");
+    const backups = turns().slice(beforeClaude);
+    assert.deepEqual(
+      backups.map((turn) => turn.model),
+      [PRIMARY],
+    assert.ok(backups[0]?.input.includes("Continue the unfinished task"), "The backup gets a continuation request.");
+    assert.equal(agentOf(agent.id).provider, "claude");
+    assert.equal(agentOf(agent.id).usageLimitReturn?.provider, "codex", "The agent goes back at the reset.");
+    assert.deepEqual(errorsFor(agent.id, since), []);
+    return { outcome, backups: backups.map((turn) => turn.model) };
+  });
   // In the chain, the first backup's plan refuses the continuation before any work.
   for (const { mode, caseId, models } of [
     { mode: "tool-only", caseId: "channel", models: [PRIMARY] },
