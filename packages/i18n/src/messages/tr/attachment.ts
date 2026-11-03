@@ -1,5 +1,8 @@
   "attachment.preview": "{name} dosyasını önizle",
   "attachment.download": "{name} dosyasını indir",
+  "attachment.downloadProgress": "{received} / {total}",
+  "attachment.stopDownload": "{name} indirmesini durdur, %{percent}",
+  "attachment.retryDownload": "{name} indirmesini yeniden dene",
   "attachment.open": "{name} dosyasını aç",
   "attachment.loadMedia": "{name} dosyasını oynat",
   "attachment.error.fileNotFound": "“{name}” bu konumda bulunamadı. Taşınmış veya silinmiş olabilir.",

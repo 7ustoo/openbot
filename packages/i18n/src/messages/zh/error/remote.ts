@@ -1,4 +1,5 @@
   "error.remote.signInToHostAgain": "请重新登录该主机。",
+  "error.remote.downloadStopped": "下载已停止。",
   "error.remote.connectionStepFailed": "无法完成该连接步骤。",
   "error.remote.licenseUsersFull": "服务器所有者的许可证已没有空闲用户名额。请让所有者为许可证添加用户。",
   // Channel actions on mobile.

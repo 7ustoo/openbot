@@ -1,3 +1,7 @@
+  "attachment.downloadProgress": "{received} из {total}",
+  "attachment.stopDownload": "Остановить скачивание {name}, {percent} %",
+  "attachment.downloadFailed": "Не удалось скачать",
+  "attachment.retryDownload": "Повторить скачивание {name}",
   "attachment.loadMedia": "Воспроизвести {name}",
   "attachment.error.preview": "Не удалось показать предпросмотр «{name}». Повторите попытку.",
   "attachment.error.download": "Не удалось скачать вложения. Повторите попытку.",
