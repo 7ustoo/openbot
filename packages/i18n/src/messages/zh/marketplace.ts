@@ -17,6 +17,7 @@
   "marketplace.app.slackTagline": "Slack 中的提及和私信",
   "marketplace.app.discordTagline": "Discord 中的提及和私信",
   "marketplace.app.telegramTagline": "Telegram 中的群组和私聊",
+  "marketplace.app.whatsappTagline": "WhatsApp 中你自己的聊天和你允许的人",
   "marketplace.app.bitwardenTagline": "用共享文件夹中的登录信息登录网站",
   "marketplace.app.addCustom": "添加自定义项",
   "marketplace.app.disconnect.title": "断开 {name}",

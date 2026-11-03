@@ -1,4 +1,9 @@
   "error.messaging.discordRolesUnsupported": "OpenBot non può ancora elencare i ruoli di Discord. Riprova più tardi.",
   "error.messaging.telegramServiceUnavailable":
     "OpenBot non può collegare Telegram in questo momento. Riprova più tardi.",
+  "error.messaging.whatsappNotConnected": "Questo numero WhatsApp non è collegato.",
+  "error.messaging.whatsappUnsupported": "Questo computer non può collegarsi a WhatsApp.",
+  "error.messaging.whatsappTooManySenders": "Un numero WhatsApp può autorizzare al massimo 200 contatti e gruppi.",
+  "error.messaging.whatsappRequestEnded":
+    "Questa richiesta è terminata. Chiedi alla persona di scrivere di nuovo per ricevere un nuovo codice.",
   "error.messaging.memoryLimit": "Un workspace collegato può avere al massimo {limit} memorie. Eliminane prima una.",
