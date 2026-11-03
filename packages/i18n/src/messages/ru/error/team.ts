@@ -32,6 +32,7 @@
   "error.team.folderUnavailable": "Эта папка недоступна на компьютере хоста.",
   "error.team.memoryReviewUnsupported": "Это подключение не поддерживает проверку памяти.",
   "error.team.promptCacheTtlUnsupported": "Это подключение не поддерживает время кэша промптов.",
+  "error.team.modelVisibilityUnsupported": "Это подключение не поддерживает список моделей.",
   "error.team.providerDefaultUnsupported": "Это подключение не поддерживает провайдера по умолчанию.",
   "error.team.browserViewUnavailable": "Просмотр браузера в реальном времени недоступен.",
   "error.team.machineResourcesUnsupported": "Это подключение не поддерживает данные о машине.",
