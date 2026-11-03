@@ -1,5 +1,8 @@
   "channel.stoppedTask.cancel": "Görevi iptal et",
   "channel.settings.memories": "Bellekler",
+  "channel.settings.isolated": "Bellekleri bu kanalda tut",
+  "channel.settings.isolatedDescription":
+    "Ajanlar burada öğrendiklerini kanal belleği olarak kaydeder. Diğer sohbetleri bunları görmez.",
   "channel.settings.memoryCount": { one: "{count} kayıtlı", other: "{count} kayıtlı" },
   "channel.settings.routineCount": { one: "{count} yapılandırılmış", other: "{count} yapılandırılmış" },
   "channel.form.instructionsResize": "Talimatları yeniden boyutlandır",

@@ -1,4 +1,7 @@
   "channel.stoppedTask.cancel": "Cancelar tarefa",
+  "channel.settings.isolated": "Manter as memórias neste canal",
+  "channel.settings.isolatedDescription":
+    "Os agentes guardam o que aprendem aqui como memórias do canal. As outras conversas deles não as veem.",
   "channel.form.instructionsResize": "Redimensionar instruções",
   "channel.picture.edit": "Editar imagem do canal",
   "channel.picture.editor": "Imagem do canal",

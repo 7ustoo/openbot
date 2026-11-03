@@ -1,4 +1,6 @@
   "channel.stoppedTask.cancel": "取消任务",
+  "channel.settings.isolated": "将记忆保留在此频道",
+  "channel.settings.isolatedDescription": "智能体在此学到的内容会保存为频道记忆，它们的其他聊天看不到这些内容。",
   "channel.form.instructionsResize": "调整指令大小",
   "channel.picture.edit": "编辑频道图片",
   "channel.picture.editor": "频道图片",

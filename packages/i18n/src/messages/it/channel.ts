@@ -1,4 +1,7 @@
   "channel.stoppedTask.cancel": "Annulla attività",
+  "channel.settings.isolated": "Tieni le memorie in questo canale",
+  "channel.settings.isolatedDescription":
+    "Gli agenti salvano ciò che imparano qui come memorie del canale. Le loro altre chat non le vedono.",
   "channel.form.instructionsResize": "Ridimensiona le istruzioni",
   "channel.picture.edit": "Modifica immagine del canale",
   "channel.picture.editor": "Immagine del canale",

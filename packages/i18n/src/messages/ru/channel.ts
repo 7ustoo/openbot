@@ -1,4 +1,7 @@
   "channel.stoppedTask.cancel": "Отменить задачу",
+  "channel.settings.isolated": "Хранить память в этом канале",
+  "channel.settings.isolatedDescription":
+    "Агенты сохраняют то, что узнали здесь, как память канала. Их другие чаты её не видят.",
   "channel.form.instructionsResize": "Изменить размер инструкций",
   "channel.picture.edit": "Изменить изображение канала",
   "channel.picture.editor": "Изображение канала",
