@@ -50,3 +50,4 @@
   "error.backend.branchMessageNotFound": "只能从助手已完成的回答创建分支。",
   "error.backend.branchRemoteUnsupported": "分支仅适用于本电脑上的助手。",
   "error.backend.threadMoveRefused": "只有你单独发给该助手的消息才能在新话题中运行。",
+  "error.backend.taskUnfinishedLimit": "该助手已有 {count} 个未完成的任务。请等其中一个结束后再启动新任务。",
