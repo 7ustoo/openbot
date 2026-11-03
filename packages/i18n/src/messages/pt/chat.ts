@@ -146,6 +146,8 @@
   "chat.menu.reply": "Responder",
   "chat.menu.react": "Reagir",
   "chat.menu.branch": "Ramificar daqui",
+  "chat.menu.sendToChannel": "Enviar para o canal",
+  "chat.menu.chooseChannel": "Escolha um canal",
   "chat.voice.play": "Reproduzir mensagem de voz",
   "chat.voice.pause": "Pausar mensagem de voz",
   "chat.voice.pauseReading": "Pausar leitura",

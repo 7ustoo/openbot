@@ -641,6 +641,10 @@ export class MailboxStore {
       messageId: string;
       text: string;
       draftIds: string[];
+      /** Local files that an agent gives with a request from another conversation. */
+      sourcePaths?: string[];
+      /** The user by default; the agent of a request from another conversation. */
+      sender?: StoredMessage["sender"];
     },
   ): Effect.fn.Return<{ text: string; attachments: AttachmentSummary[] }, StoredStateFailure> {
     try {
@@ -652,19 +656,13 @@ export class MailboxStore {
         if (draft.ownerEditId) throw new Error(sourceText("error.backend.attachmentInQueueEdit"));
         return draft;
       });
-      if (drafts.length > MAX_ATTACHMENTS)
+      const sourcePaths = [...drafts.map((draft) => draft.path), ...(input.sourcePaths ?? [])];
+      if (sourcePaths.length > MAX_ATTACHMENTS)
         throw new Error(sourceText("error.backend.attachLimit", { limit: MAX_ATTACHMENTS }));
-      const sender: StoredMessage["sender"] = { kind: "user" };
+      const sender: StoredMessage["sender"] = input.sender ?? { kind: "user" };
       const createdAt = new Date().toISOString();
       const attachments = yield* this.#files
-        .commitMessageTransfer(
-          input.messageId,
-          sender,
-          [],
-          input.messageId,
-          createdAt,
-          drafts.map((draft) => draft.path),
-        )
+        .commitMessageTransfer(input.messageId, sender, [], input.messageId, createdAt, sourcePaths)
         .pipe(Effect.mapError(({ cause }) => new StoredStateFailure({ cause })));
       const committedByDraftId = new Map(drafts.map((draft, index) => [draft.id, attachments[index]] as const));
       const message: StoredMessage = {

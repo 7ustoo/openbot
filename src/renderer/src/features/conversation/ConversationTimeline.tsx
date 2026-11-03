@@ -124,6 +124,7 @@ export function ConversationTimeline() {
     editingDeliveryId,
     editPendingSend,
     copyMessage,
+    messageText,
     expandedEmojiMessageId,
     installedSkills,
     scrollFades,
@@ -210,6 +211,19 @@ export function ConversationTimeline() {
     const onMarkUnread = props.onMarkUnread;
     if (channel || !onMarkUnread || !isIncomingAgentMessage(message) || message.streaming) return;
     return () => void onMarkUnread(message.id);
+  };
+  /** A finished message of an agent chat can start work in a channel. A channel message stays where it is. */
+  const sendToChannelAction = (message: AgentMessage) => {
+    const target = props.sendToChannel;
+    if (
+      channel ||
+      !target ||
+      message.streaming ||
+      !message.body.trim() ||
+      message.id.startsWith(PENDING_SEND_ID_PREFIX)
+    )
+      return;
+    return { channels: target.channels, onSend: (channelId: string) => target.onSend(channelId, messageText(message)) };
   };
   /** The answers of the agent that end a finished turn. Each one offers a branch. */
   const branchPoints = createMemo(() =>
@@ -1308,6 +1322,7 @@ export function ConversationTimeline() {
                                       {...messageActions}
                                       readAloud={messageReadAloud()}
                                       onMarkUnread={markUnreadAction(message() ?? initialMessage)}
+                                      sendToChannel={sendToChannelAction(message() ?? initialMessage)}
                                       onBranch={branchAction(message() ?? initialMessage)}
                                       branchDisabled={Boolean(props.activeTurnId)}
                                     />
