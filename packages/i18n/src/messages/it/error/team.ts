@@ -16,6 +16,7 @@
   "error.team.agentInstructionsUnsupported":
     "La modifica delle istruzioni degli agenti non è supportata da questa connessione.",
   "error.team.contextCompactUnsupported": "Questa connessione non supporta la compattazione del contesto.",
+  "error.team.messageDeleteUnsupported": "Questa connessione non supporta l’eliminazione dei messaggi.",
   "error.team.conversationFileSearchUnsupported": "Questa connessione non supporta la ricerca nei file.",
   "error.team.sideQuestionUnsupported": "Questa connessione non supporta le domande a parte.",
   "error.team.routineFlowsUnsupported":

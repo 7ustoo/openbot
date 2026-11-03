@@ -22,6 +22,10 @@
   "error.backend.channelAssigneeRemoved": "被派的成员已被移除。",
   "error.backend.channelAssigneeReassign": "被派的成员不可用。请重新分派此任务。",
   "error.backend.markUnreadRemoteUnsupported": "仅本电脑上的助手可以将消息标为未读。",
+  "error.backend.messageDeleteUnsupported": "此服务器不支持删除消息。",
+  "error.backend.messageDeleteNotFound": "这条消息不在聊天中。",
+  "error.backend.messageDeleteBusy": "这条消息属于正在运行的回合。请在回合结束后删除。",
+  "error.backend.messageDeleteForbidden": "你只能删除自己发送的消息。",
   "error.backend.mcpServerInvalid": "OpenBot 无法保存此 MCP 服务器配置。",
   "error.backend.mcpSignInClientRefused":
     "完成登录时，登录服务器未接受 OpenBot。请重新登录，OpenBot 会重新向服务器注册。",

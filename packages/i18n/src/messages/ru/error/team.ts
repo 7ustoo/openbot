@@ -14,6 +14,7 @@
     "Этот сервер не может хранить закреплённые чаты для всех ваших устройств. Обновите OpenBot на компьютере, на котором он работает.",
   "error.team.agentInstructionsUnsupported": "Это подключение не поддерживает редактирование инструкций агентов.",
   "error.team.contextCompactUnsupported": "Это подключение не поддерживает сжатие контекста.",
+  "error.team.messageDeleteUnsupported": "Это подключение не поддерживает удаление сообщений.",
   "error.team.conversationFileSearchUnsupported": "Это подключение не поддерживает поиск файлов.",
   "error.team.sideQuestionUnsupported": "Это подключение не поддерживает побочные вопросы.",
   "error.team.routineFlowsUnsupported":

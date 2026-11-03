@@ -52,6 +52,11 @@
   "error.backend.agentWaitRemoteUnsupported": "As esperas abertas só estão disponíveis para agentes neste computador.",
   "error.backend.markUnreadRemoteUnsupported":
     "Marcar uma mensagem como não lida só está disponível para agentes neste computador.",
+  "error.backend.messageDeleteUnsupported": "Este servidor não permite excluir mensagens.",
+  "error.backend.messageDeleteNotFound": "Esta mensagem não está no chat.",
+  "error.backend.messageDeleteBusy":
+    "Esta mensagem faz parte de um turno em andamento. Exclua-a quando o turno terminar.",
+  "error.backend.messageDeleteForbidden": "Você só pode excluir as mensagens que enviou.",
   "error.backend.mcpServerInvalid": "O OpenBot não pode salvar esta configuração de servidor MCP.",
   "error.backend.mcpSignInNotAccepted": "O servidor não aceitou esse login.",
   "error.backend.mcpSignInClientRefused":

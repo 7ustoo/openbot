@@ -12,6 +12,7 @@
   "error.team.sidebarPinsUnsupported": "此服务器无法为你的所有设备保存已置顶的聊天。请在运行它的电脑上更新 OpenBot。",
   "error.team.agentInstructionsUnsupported": "当前连接不支持编辑助手指令。",
   "error.team.contextCompactUnsupported": "当前连接不支持压缩上下文。",
+  "error.team.messageDeleteUnsupported": "此连接不支持删除消息。",
   "error.team.sideQuestionUnsupported": "当前连接不支持旁问。",
   "error.team.hostKeyRotationUnsupported": "当前连接不支持更改服务器密钥。",
   "error.team.localServersUnsupported": "当前连接不支持此电脑上的服务器。",
