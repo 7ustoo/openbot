@@ -30,6 +30,23 @@
   "settings.showAgentSteps.description":
     "По умолчанию раскрывать размышления, шаги инструментов и изменения памяти в каждом ходе на этом устройстве и в этом браузере.",
     "Новые сообщения присоединяются к текущей работе агента, а не встают в очередь. Работает с ChatGPT и Claude.",
+  "settings.agentDefaults.title": "По умолчанию",
+  "settings.agentDefaults.description": "Агенты следуют этим настройкам, если вы не измените их для агента.",
+  "settings.agentDefaults.value": "По умолчанию: {value}",
+  "settings.agentDefaults.on": "Вкл.",
+  "settings.agentDefaults.off": "Выкл.",
+  "settings.agentDefaults.followDefault": "По умолчанию ({value})",
+  "settings.agentDefaults.count": "Вкл.: {on} из {total}",
+  "settings.agentDefaults.open": "Открыть: {name}",
+  "settings.agentDefaults.agentList": "Вкл. для: {names}",
+  "settings.agentDefaults.defaultTitle": "По умолчанию",
+  "settings.agentDefaults.defaultDescription":
+    "Новые агенты используют это значение. Агенты с вариантом «По умолчанию» следуют ему.",
+  "settings.agentDefaults.agents": "Агенты",
+  "settings.agentDefaults.setAll": "Задать всем",
+  "settings.agentDefaults.setAllLabel": "{setting}: задать всем агентам",
+  "settings.agentDefaults.agentLabel": "{setting}: {agent}",
+  "settings.agentDefaults.loadFailed": "Не удалось загрузить агентов.",
   "settings.backgroundProcesses.title": "Фоновые процессы",
   "settings.backgroundProcesses.description":
     "Программы, которые агенты запустили и оставили работать, например dev-серверы. Они работают и после конца чата, и после выхода из OpenBot.",
@@ -75,6 +92,9 @@
   "settings.analytics.title": "Связывать аналитику с моим аккаунтом",
     "Вкл.: метаданные об использовании и надёжности отправляются в собственную аналитику OpenBot вместе с ID аккаунта и почтой, а также сайты, которые посещаете вы и ваши агенты, использование инструментов и ежедневная сводка настройки. Выкл.: отправляется только базовое использование, например ходы и число токенов, со случайным ID установки. Чаты, файлы и промпты никогда не отправляются.",
     "Вкл.: метаданные об использовании и надёжности отправляются в собственную аналитику OpenBot вместе с ID аккаунта и почтой. Выкл.: те же метаданные отправляются только со случайным ID установки. Чаты, файлы и промпты никогда не отправляются. Настройка действует для этого браузера.",
+  "settings.tab.agents.title": "Агенты",
+  "settings.tab.agents.description":
+    "Выберите, что могут делать агенты на этом компьютере, если вы не задали это для агента.",
   "settings.tab.notifications.title": "Уведомления",
   "settings.tab.notifications.description": "Выберите, как OpenBot сообщает вам о событиях.",
   "settings.tab.voice.title": "Голос",

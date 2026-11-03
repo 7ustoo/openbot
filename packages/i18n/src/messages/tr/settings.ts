@@ -51,6 +51,22 @@
   "settings.busyMessage.title": "Ajanları çalışırken yönlendir",
   "settings.busyMessage.description":
     "Yeni mesajlar kuyruğa değil, ajanın mevcut işine eklenir. ChatGPT ve Claude ile çalışır.",
+  "settings.agentDefaults.title": "Varsayılanlar",
+  "settings.agentDefaults.description": "Bir ajan için değiştirmediğiniz sürece ajanlar bu varsayılanları izler.",
+  "settings.agentDefaults.value": "Varsayılan: {value}",
+  "settings.agentDefaults.on": "Açık",
+  "settings.agentDefaults.off": "Kapalı",
+  "settings.agentDefaults.followDefault": "Varsayılan ({value})",
+  "settings.agentDefaults.count": "{total} içinden {on} açık",
+  "settings.agentDefaults.open": "Aç: {name}",
+  "settings.agentDefaults.agentList": "Açık: {names}",
+  "settings.agentDefaults.defaultTitle": "Varsayılan",
+  "settings.agentDefaults.defaultDescription": "Yeni ajanlar bunu kullanır. Varsayılan'daki ajanlar buna uyar.",
+  "settings.agentDefaults.agents": "Ajanlar",
+  "settings.agentDefaults.setAll": "Tümünü ayarla",
+  "settings.agentDefaults.setAllLabel": "{setting}: tüm ajanlar için ayarla",
+  "settings.agentDefaults.agentLabel": "{setting}: {agent}",
+  "settings.agentDefaults.loadFailed": "Ajanlar okunamadı.",
   "settings.backgroundProcesses.title": "Arka plan işlemleri",
   "settings.backgroundProcesses.description":
     "Ajanların başlatıp çalışır bıraktığı programlar, örneğin geliştirme sunucuları. Sohbet bittiğinde ve OpenBot'tan çıktığınızda da çalışmaya devam ederler.",
@@ -105,6 +121,9 @@
     "Açık: kullanım ve güvenilirlik meta verileri, sizin ve ajanlarınızın ziyaret ettiği web siteleri, araç kullanımı ve günlük kurulum özetiyle birlikte hesap kimliğiniz ve e-postanızla OpenBot'un kendi barındırdığı analizlerine gönderilir. Kapalı: yalnızca turlar ve token sayıları gibi temel kullanım, rastgele bir kurulum kimliğiyle gönderilir. Sohbetler, dosyalar ve istemler asla gönderilmez.",
   "settings.analytics.webDescription":
     "Açık: kullanım ve güvenilirlik meta verileri hesap kimliğiniz ve e-postanızla birlikte OpenBot'un kendi barındırdığı analizlerine gönderilir. Kapalı: aynı meta veriler yalnızca rastgele bir kurulum kimliğiyle gönderilir. Sohbetler, dosyalar ve istemler asla gönderilmez. Bu ayar bu tarayıcı için geçerlidir.",
+  "settings.tab.agents.title": "Ajanlar",
+  "settings.tab.agents.description":
+    "Bir ajan için ayarlamadığınızda bu bilgisayardaki ajanların neler yapabileceğini seçin.",
   "settings.tab.notifications.title": "Bildirimler",
   "settings.tab.notifications.description": "OpenBot'un sizi nasıl uyaracağını seçin.",
   "settings.tab.voice.title": "Ses",

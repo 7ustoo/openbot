@@ -26,6 +26,23 @@
   "settings.showAgentSteps.title": "Mostra i passaggi dell'agente",
   "settings.showAgentSteps.description":
     "Apre per impostazione predefinita il ragionamento, i passaggi degli strumenti e le modifiche alle memorie di ogni turno su questo dispositivo e browser.",
+  "settings.agentDefaults.title": "Predefiniti",
+  "settings.agentDefaults.description":
+    "Gli agenti seguono queste impostazioni, a meno che tu non le cambi per un agente.",
+  "settings.agentDefaults.value": "Predefinito: {value}",
+  "settings.agentDefaults.on": "Attivato",
+  "settings.agentDefaults.off": "Disattivato",
+  "settings.agentDefaults.followDefault": "Predefinito ({value})",
+  "settings.agentDefaults.count": "Attivo per {on} su {total}",
+  "settings.agentDefaults.open": "Apri {name}",
+  "settings.agentDefaults.agentList": "Attivo per {names}",
+  "settings.agentDefaults.defaultTitle": "Predefinito",
+  "settings.agentDefaults.defaultDescription": "I nuovi agenti lo usano. Gli agenti su Predefinito lo seguono.",
+  "settings.agentDefaults.agents": "Agenti",
+  "settings.agentDefaults.setAll": "Imposta tutti",
+  "settings.agentDefaults.setAllLabel": "Imposta {setting} per tutti gli agenti",
+  "settings.agentDefaults.agentLabel": "{setting} per {agent}",
+  "settings.agentDefaults.loadFailed": "Impossibile leggere gli agenti.",
   "settings.backgroundProcesses.title": "Processi in background",
   "settings.backgroundProcesses.description":
     "Programmi che gli agenti hanno avviato e lasciato in esecuzione, come i server di sviluppo. Restano attivi dopo la fine della chat e dopo la chiusura di OpenBot.",
@@ -65,6 +82,9 @@
   "settings.analytics.title": "Collega le analisi al mio account",
     "Attivo: i metadati di utilizzo e affidabilità vanno alle analisi self-hosted di OpenBot con l'ID del tuo account e l'email, insieme ai siti web che visitate tu e i tuoi agenti, all'uso degli strumenti e a un riepilogo giornaliero della tua configurazione. Disattivo: va solo l'uso di base, come turni e conteggi dei token, con un ID di installazione casuale. Chat, file e prompt non vengono mai inviati.",
     "Attivo: i metadati di utilizzo e affidabilità vanno alle analisi self-hosted di OpenBot con l'ID del tuo account e l'email. Disattivo: gli stessi metadati vanno solo con un ID di installazione casuale. Chat, file e prompt non vengono mai inviati. Questa impostazione vale per questo browser.",
+  "settings.tab.agents.title": "Agenti",
+  "settings.tab.agents.description":
+    "Scegli cosa possono fare gli agenti su questo computer quando non lo imposti per un agente.",
   "settings.tab.voice.title": "Voce",
   "settings.tab.voice.description":
     "Dettatura nella casella del messaggio. I modelli locali funzionano su questo computer; ElevenLabs funziona nel cloud.",
