@@ -2,3 +2,4 @@
   "uiBlock.confirm.autoActionLabel": "{action} · {seconds} s",
   "uiBlock.confirm.showFullPreview": "Show all",
   "uiBlock.confirm.hideFullPreview": "Show less",
+  "uiBlock.form.hiddenValue": "Hidden",

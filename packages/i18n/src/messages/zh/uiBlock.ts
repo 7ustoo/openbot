@@ -3,3 +3,4 @@
   "uiBlock.confirm.showFullPreview": "显示全部",
   "uiBlock.confirm.hideFullPreview": "收起",
   "uiBlock.form.required": "该项为必填",
+  "uiBlock.form.hiddenValue": "已隐藏",
