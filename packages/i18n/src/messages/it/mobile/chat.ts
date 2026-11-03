@@ -41,6 +41,8 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "Alla chiave ElevenLabs manca un permesso. Controllalo in Impostazioni > Voce.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs richiede una connessione di rete.",
+  "mobile.chat.message.branch": "Ramifica da qui",
+  "mobile.chat.message.branchFailed": "Impossibile ramificare la chat.",
   "mobile.chat.message.readAloud": "Leggi ad alta voce",
   "mobile.chat.message.stopReading": "Interrompi lettura",
   "mobile.chat.message.readAloudFailed": "Impossibile leggere il messaggio ad alta voce",
@@ -122,6 +124,8 @@
     other: "{name}, thread. {count} thread hanno bisogno di te",
   },
   "mobile.chat.threads.main": "Chat principale",
+  "mobile.chat.threads.branchedFrom": "Ramificato da {title}",
+  "mobile.chat.threads.branchedFromDeleted": "Ramificato da un thread eliminato",
   "mobile.chat.threads.new": "Nuovo thread",
   "mobile.chat.threads.all": "Tutti i thread",
   "mobile.chat.threads.agentInfo": "Info agente",

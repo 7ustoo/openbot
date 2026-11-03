@@ -39,6 +39,8 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "У ключа ElevenLabs нет нужного разрешения. Проверьте его в Настройки > Голос.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs нужно подключение к сети.",
+  "mobile.chat.message.branch": "Ответвить отсюда",
+  "mobile.chat.message.branchFailed": "Не удалось создать ответвление чата.",
   "mobile.chat.message.readAloud": "Прочитать вслух",
   "mobile.chat.message.stopReading": "Остановить чтение",
   "mobile.chat.message.readAloudFailed": "Не удалось прочитать сообщение вслух",
@@ -151,6 +153,8 @@
     other: "{name}, ветки. {count} ветки ждут вас",
   },
   "mobile.chat.threads.main": "Основной чат",
+  "mobile.chat.threads.branchedFrom": "Ответвление от: {title}",
+  "mobile.chat.threads.branchedFromDeleted": "Ответвление от удалённой ветки",
   "mobile.chat.threads.new": "Новая ветка",
   "mobile.chat.threads.all": "Все ветки",
   "mobile.chat.threads.agentInfo": "Об агенте",

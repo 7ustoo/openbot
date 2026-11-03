@@ -66,6 +66,8 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "ElevenLabs anahtarında bir izin eksik. Ayarlar > Ses bölümünden kontrol et.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs için ağ bağlantısı gerekir.",
+  "mobile.chat.message.branch": "Buradan dallandır",
+  "mobile.chat.message.branchFailed": "Sohbet dallandırılamadı.",
   "mobile.chat.message.copy": "Mesajı kopyala",
   "mobile.chat.message.readAloud": "Sesli oku",
   "mobile.chat.message.stopReading": "Okumayı durdur",
@@ -182,6 +184,8 @@
     other: "{name}, mesaj dizileri. {count} dizi sizi bekliyor",
   },
   "mobile.chat.threads.main": "Ana sohbet",
+  "mobile.chat.threads.branchedFrom": "Dallandırıldığı yer: {title}",
+  "mobile.chat.threads.branchedFromDeleted": "Silinmiş bir mesaj dizisinden dallandırıldı",
   "mobile.chat.threads.new": "Yeni mesaj dizisi",
   "mobile.chat.threads.all": "Tüm mesaj dizileri",
   "mobile.chat.threads.agentInfo": "Ajan bilgisi",
