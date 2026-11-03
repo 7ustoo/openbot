@@ -84,6 +84,8 @@
   "chat.marker.showMessageTo": "{name} için mesajı göster",
   "chat.marker.hideMessageFrom": "{name} mesajını gizle",
   "chat.marker.showMessageFrom": "{name} mesajını göster",
+  "chat.marker.openRoutineThread": "Diziyi aç",
+  "chat.marker.openRoutineThreadOf": "{name} mesaj dizisini aç",
   "chat.marker.instructionsView": "Görüntüle",
   "chat.marker.instructionsUndo": "Geri al",
   "chat.marker.instructionsUndone": "Geri alındı",

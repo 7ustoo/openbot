@@ -19,6 +19,8 @@ const INVALID = Object.keys(RELEASED_NEXT_RUN);
 // Leading zeros are plain decimal digits, so saves keep them.
 const VALID = ["*/10 * * * *", "0,10 * * * *", "0-50/10 * * * *", "00-50/010 * * * *"];
       hooks: { emit: () => {}, ownsRoutine: () => true, hasRoutine: () => true, requireKnownAgent: () => {} },
+        routineThread: () => null,
+        routineDeleted: () => Effect.void,
   const expectedNext = RELEASED_NEXT_RUN[expression];
   assert.ok(expectedNext, "Each released stored case needs its next run.");
   await delivery(fixture, row, edited, expectedNext);

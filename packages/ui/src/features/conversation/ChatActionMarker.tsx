@@ -44,6 +44,11 @@ interface ChatActionMarkerProps {
   routineAvailable?: boolean | undefined;
   onSelectAgent: (agentId: string) => void;
   onOpenRoutine?: ((routine: { routineId: string; name: string }) => void) | undefined;
+  /**
+   * The action that opens the side thread where a routine runs, by routine id. Absent, or undefined
+   * for a routine, when the routine has no thread: its runs then show in the chat.
+   */
+  openRoutineThread?: ((routineId: string) => (() => void) | undefined) | undefined;
   onOpenHostedSite?: ((url: string) => void) | undefined;
   /** Opens or closes the messages of a run, or the runs of a group, whose marker sets `expanded`. */
   onToggleRoutineRun?: ((marker: RoutineRunToggleMarkerModel) => void) | undefined;
@@ -101,6 +106,7 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
           {(marker) => (
             <SingleChatActionMarker
               marker={marker()}
+                  openRoutineThread={props.openRoutineThread}
                   onToggleRoutineRun={props.onToggleRoutineRun}
                   onToggleAgentMessage={props.onToggleAgentMessage}
                   agentMessageText={props.agentMessageText}
@@ -112,6 +118,7 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
               routineAvailable={props.routineAvailable}
               onSelectAgent={props.onSelectAgent}
               onOpenRoutine={props.onOpenRoutine}
+              openRoutineThread={props.openRoutineThread}
               onToggle={props.onToggleRoutineRun ? () => props.onToggleRoutineRun?.(group()) : undefined}
               onOpenHostedSite={props.onOpenHostedSite}
             />
@@ -282,9 +289,14 @@ function AgentMessageGroupMarker(
         </For>
       </span>
     </Marker>
+  openRoutineThread?: ((routineId: string) => (() => void) | undefined) | undefined;
   onToggle?: (() => void) | undefined;
       expanded={props.group.expanded}
       onToggle={props.group.expanded === undefined ? undefined : props.onToggle}
+            <RoutineThreadLink
+              routineName={props.group.routineName}
+              open={props.openRoutineThread?.(props.group.routineId)}
+            />
   );
 }
 
@@ -398,6 +410,14 @@ function SingleChatActionMarker(
           <time class="chat-action-marker-time" datetime={props.marker.timestamp}>
             {formatMarkerTime(props.marker.timestamp, t, format)}
           </time>
+          <Show when={props.marker.kind === "routine-run" && props.marker}>
+            {(marker) => (
+              <RoutineThreadLink
+                routineName={marker().routineName}
+                open={props.openRoutineThread?.(marker().routineId)}
+              />
+            )}
+          </Show>
           <Show when={messagesRun()}>
             {(run) => (
               <Button
@@ -702,6 +722,27 @@ function AgentButton(props: {
         >
           <AgentAvatar agent={agent()} class="chat-action-agent-avatar" />
           <span>{agent().name}</span>
+        </Button>
+      )}
+    </Show>
+  );
+}
+
+/** Opens the side thread where the routine runs, with the run's answer and work. */
+function RoutineThreadLink(props: { routineName: string; open: (() => void) | undefined }) {
+  const { t } = useText();
+  return (
+    <Show when={props.open}>
+      {(open) => (
+        <Button
+          variant="ghost"
+          size="xs"
+          class="chat-action-routine-thread"
+          type="button"
+          aria-label={t("chat.marker.openRoutineThreadOf", { name: props.routineName })}
+          onClick={() => open()()}
+        >
+          {t("chat.marker.openRoutineThread")}
         </Button>
       )}
     </Show>

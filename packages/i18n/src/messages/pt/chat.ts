@@ -83,6 +83,8 @@
   "chat.marker.showMessageTo": "Mostrar a mensagem para {name}",
   "chat.marker.hideMessageFrom": "Ocultar a mensagem de {name}",
   "chat.marker.showMessageFrom": "Mostrar a mensagem de {name}",
+  "chat.marker.openRoutineThread": "Abrir tópico",
+  "chat.marker.openRoutineThreadOf": "Abrir o tópico de {name}",
   "chat.marker.instructionsView": "Ver",
   "chat.marker.instructionsUndo": "Desfazer",
   "chat.marker.instructionsUndone": "Desfeito",

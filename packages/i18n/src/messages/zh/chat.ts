@@ -71,6 +71,8 @@
   "chat.marker.showMessageTo": "显示发给 {name} 的消息",
   "chat.marker.hideMessageFrom": "隐藏来自 {name} 的消息",
   "chat.marker.showMessageFrom": "显示来自 {name} 的消息",
+  "chat.marker.openRoutineThread": "打开话题",
+  "chat.marker.openRoutineThreadOf": "打开 {name} 的话题",
   "chat.marker.instructionsView": "查看",
   "chat.marker.instructionsUndo": "撤销",
   "chat.marker.instructionsUndone": "已撤销",

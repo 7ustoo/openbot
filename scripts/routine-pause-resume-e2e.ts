@@ -70,6 +70,8 @@ interface Fixture {
         excludedAgents: () => new Set(),
         isRunning: () => false,
         usageLimited: () => false,
+        routineThread: () => null,
+        routineDeleted: () => Effect.void,
       },
     });
     return {

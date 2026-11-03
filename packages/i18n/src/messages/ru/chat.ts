@@ -138,6 +138,8 @@
   "chat.marker.showMessageTo": "Показать сообщение для: {name}",
   "chat.marker.hideMessageFrom": "Скрыть сообщение от: {name}",
   "chat.marker.showMessageFrom": "Показать сообщение от: {name}",
+  "chat.marker.openRoutineThread": "Открыть ветку",
+  "chat.marker.openRoutineThreadOf": "Открыть ветку {name}",
   "chat.marker.instructionsView": "Показать",
   "chat.marker.instructionsUndo": "Отменить",
   "chat.marker.instructionsUndone": "Отменено",

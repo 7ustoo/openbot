@@ -6,6 +6,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 const OUTPUT_BYTES = 256 * 1024;
       hooks: { emit: () => {}, ownsRoutine: () => true, hasRoutine: () => true, requireKnownAgent: () => {} },
+        routineThread: () => null,
+        routineDeleted: () => Effect.void,
 async function crashChild(root: string, kind: ScheduleKind): Promise<never> {
 const cases: CaseResult[] = [];
   cases.push(row);

@@ -1883,6 +1883,8 @@ export async function createApplicationServices({
     modelsChanged: () => service.notifyModelsChanged(),
   });
   await runCauseEffect(modelVisibility.load());
+  const turnAnswer = (agentId: string, turnId: string): string | null =>
+    latestTurnAnswer(store.database.readTurnAssistantMessages(agentId, turnId), turnId)?.text ?? null;
   // Listens only while an agent allows local scripts; see `AutomationServer`.
   const automation = new AutomationServer({
     root: store.automationRoot,
