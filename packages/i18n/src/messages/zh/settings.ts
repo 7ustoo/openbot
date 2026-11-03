@@ -8,7 +8,7 @@
   "settings.interfaceSize.title": "界面大小",
   "settings.interfaceSize.description": "OpenBot 里文字和控件的大小。",
   "settings.menuBar.title": "在菜单栏中显示 OpenBot",
-  "settings.menuBar.description": "关闭窗口后隐藏 Dock 图标。正在进行的任务会继续运行。",
+  "settings.menuBar.description": "通过菜单栏图标打开或退出 OpenBot。",
   "settings.keepAwake.title": "保持这台电脑唤醒",
   "settings.keepAwake.description": "电脑接通电源时，自动化任务会准时运行。屏幕仍可关闭。",
   "settings.keepAwakeOnBattery.title": "使用电池时也保持",

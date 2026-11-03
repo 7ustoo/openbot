@@ -9,8 +9,7 @@
   "settings.interfaceSize.title": "Dimensione dell'interfaccia",
   "settings.interfaceSize.description": "La dimensione di testo e controlli in OpenBot.",
   "settings.menuBar.title": "Mostra OpenBot nella barra dei menu",
-  "settings.menuBar.description":
-    "Nasconde l’icona nel Dock dopo la chiusura della finestra. Le attività in corso continuano.",
+  "settings.menuBar.description": "Apri o chiudi OpenBot da un’icona nella barra dei menu.",
   "settings.keepAwake.title": "Mantieni attivo il computer",
   "settings.keepAwake.description":
     "Le routine partono in orario finché il computer è collegato alla corrente. Lo schermo può comunque spegnersi.",

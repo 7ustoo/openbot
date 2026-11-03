@@ -13,7 +13,7 @@
     "Esta compilação mantém sua própria cor de logotipo. A escolha vale para o app de produção.",
   "settings.conversations.title": "Conversas",
   "settings.menuBar.title": "Mostrar o OpenBot na barra de menus",
-  "settings.menuBar.description": "Oculta o ícone do Dock depois que você fecha a janela. As tarefas ativas continuam.",
+  "settings.menuBar.description": "Abra ou encerre o OpenBot por um ícone na barra de menus.",
   "settings.keepAwake.title": "Manter o computador ativo",
   "settings.keepAwake.description":
     "As rotinas rodam no horário enquanto o computador está ligado na tomada. A tela ainda pode desligar.",
