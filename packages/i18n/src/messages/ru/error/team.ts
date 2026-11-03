@@ -2,6 +2,7 @@
   "error.team.directMessageSelf": "Вы не можете открыть личное сообщение с самим собой.",
   "error.team.directRecipientUnavailable": "Этот участник команды недоступен.",
   "error.team.tooManySignInAttempts": "Слишком много попыток входа. Повторите попытку позже.",
+  "error.team.channelPictureUnsupported": "Это подключение не поддерживает изображения каналов.",
   "error.team.channelTaskCancelUnsupported": "Это подключение не поддерживает отмену задач каналов.",
   "error.team.membersCannotRestoreChannels": "Участники не могут восстанавливать каналы.",
   "error.team.agentHideUnsupported": "Это подключение не поддерживает скрытие агентов.",

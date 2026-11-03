@@ -2,6 +2,7 @@
   "error.team.keyRotationMissing": "没有待处理的服务器密钥更改。",
   "error.team.directMessageSelf": "你不能与自己开始私信。",
   "error.team.directRecipientUnavailable": "该团队成员不可用。",
+  "error.team.channelPictureUnsupported": "当前连接不支持频道图片。",
   "error.team.channelTaskCancelUnsupported": "当前连接不支持取消频道任务。",
   "error.team.membersCannotRestoreChannels": "成员不能恢复频道。",
   "error.team.sidebarFoldersUnsupported": "当前连接不支持文件夹嵌套。",

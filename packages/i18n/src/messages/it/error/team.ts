@@ -2,6 +2,7 @@
   "error.team.directMessageSelf": "Non puoi aprire un messaggio diretto con te stesso.",
   "error.team.directRecipientUnavailable": "Questo membro del team non è disponibile.",
   "error.team.bindFailed": "Impossibile mettere in ascolto l'API del team.",
+  "error.team.channelPictureUnsupported": "Le immagini dei canali non sono supportate da questa connessione.",
   "error.team.channelTaskCancelUnsupported":
     "L'annullamento delle attività dei canali non è supportato da questa connessione.",
   "error.team.membersCannotRestoreChannels": "I membri non possono ripristinare i canali.",
