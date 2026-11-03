@@ -48,3 +48,5 @@
   "error.remote.hostRefused": "Ana makine isteği reddetti ({status}).",
   // Channel actions on mobile.
   "error.remote.hostedServerRemoval": "Barındırılan bir sunucuyu silmek için Faturalandırma'yı kullanın.",
+  "error.remote.localServerAccountRemovalFailed":
+    "Sunucu kendi bilgisayarında silindi ancak hesap onu hâlâ listeliyor. Hesaptan kaldırmak için yeniden silin.",

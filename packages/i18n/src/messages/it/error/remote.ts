@@ -5,3 +5,5 @@
   "error.remote.eventStreamGap": "Lo stream di eventi dell'host presenta un'interruzione.",
   "error.remote.licenseUsersFull":
     "La licenza del proprietario del server non ha utenti liberi. Chiedi al proprietario di aggiungere un utente alla licenza.",
+  "error.remote.localServerAccountRemovalFailed":
+    "Il server è eliminato sul suo computer, ma l’account lo elenca ancora. Eliminalo di nuovo per rimuoverlo dall’account.",

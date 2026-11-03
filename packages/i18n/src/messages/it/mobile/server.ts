@@ -1,5 +1,6 @@
   "mobile.server.drawer.leaveFailed": "Impossibile uscire da {name}",
   "mobile.server.drawer.removeFailed": "Impossibile rimuovere {name}",
+  "mobile.server.drawer.deleteFailed": "Impossibile eliminare {name}",
   "mobile.server.drawer.actionFailed": "OpenBot non ha potuto completare questa azione. Riprova.",
   "mobile.server.drawer.orderHint": "OpenBot si apre sul primo server. L'ordine è salvato su questo dispositivo.",
   "mobile.server.drawer.serverSettings": "Impostazioni server",
@@ -8,6 +9,26 @@
   "mobile.server.drawer.memberCount": { one: "{count} membro", other: "{count} membri" },
   "mobile.server.hosted.restartFailed": "Impossibile riavviare il server. Riprova.",
   "mobile.server.hosted.sites": { one: "Fino a {count} sito ospitato", other: "Fino a {count} siti ospitati" },
+  "mobile.server.local.option": "Nuovo server locale sul computer",
+  "mobile.server.local.optionHint": "Sul computer che esegue {name}, con agenti, chat e file propri.",
+  "mobile.server.local.title": "Nuovo server",
+  "mobile.server.local.description":
+    "Il server è in esecuzione sul computer che esegue {name}, con agenti, chat e file propri. È disponibile finché OpenBot è in esecuzione su quel computer.",
+  "mobile.server.local.nameLabel": "Nome del server",
+  "mobile.server.local.create": "Crea",
+  "mobile.server.local.creating": "Creazione…",
+  "mobile.server.local.limitReached":
+    "Il computer che esegue {name} ha il numero massimo di {limit} server. Eliminane uno su quel computer per crearne un altro.",
+  "mobile.server.local.created": "Server creato",
+  "mobile.server.local.createdOn": "{name} è in esecuzione sullo stesso computer di {computer}.",
+  "mobile.server.local.waiting": "In attesa che {name} sia online…",
+  "mobile.server.local.notPublished":
+    "{name} è in esecuzione, ma questo telefono non può ancora aprirlo. Verifica che OpenBot sul computer che esegue {computer} abbia eseguito l’accesso e sia online.",
+  "mobile.server.local.open": "Apri server",
+  "mobile.server.local.ownerOnly": "Solo il proprietario può creare un server su questo computer.",
+  "mobile.server.local.unsupported": "Aggiorna OpenBot su questo computer per creare un server qui.",
+  "mobile.server.local.deleteOffline":
+    "Solo il computer di questo server può eliminarlo. Apri OpenBot su quel computer, poi riprova.",
   "mobile.server.hosted.intro.title": "I tuoi agenti, sempre attivi",
   "mobile.server.hosted.intro.description":
     "Un server cloud esegue i tuoi agenti e le tue routine quando il computer è spento. OpenBot lo configura e lo mantiene in funzione.",
@@ -93,6 +114,10 @@
     "Il server si arresta e si avvia di nuovo. Ci vuole circa un minuto. I turni degli agenti in corso si interrompono e i membri perdono la connessione finché il server non torna disponibile. File e chat restano.",
   "mobile.server.settings.restartConfirm": "Riavvia",
   "mobile.server.settings.restarted": "{name} si sta riavviando",
+  "mobile.server.settings.deleteTitle": "Eliminare {name}?",
+  "mobile.server.settings.deleteBody":
+    "OpenBot arresta il server sul suo computer e sposta agenti, chat e file nel cestino di quel computer. Il server esce dall’elenco dei server su tutti i tuoi dispositivi.",
+  "mobile.server.settings.delete": "Elimina server",
   "mobile.server.route.settings": "Impostazioni server",
   "mobile.server.route.invite": "Invita persone",
   "mobile.server.route.member": "Membro",
