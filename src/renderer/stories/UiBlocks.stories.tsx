@@ -13,7 +13,7 @@ const planSpec: UiConfirmSpec = {
   ],
 };
 
-/** A draft taller than the preview box scrolls inside it, and "Show all" under it opens the rest. */
+/** A draft taller than the preview box fades out at its end, and "Show all" under it opens the rest. */
 export const ConfirmLongPreview: Story = {
   render: (args) => (
     <LiveConfirm
