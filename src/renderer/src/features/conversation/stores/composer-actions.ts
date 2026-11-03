@@ -25,6 +25,7 @@ import {
   copyComposerDraft,
   EMPTY_DRAFT,
   insertAtSelection,
+  insertPastedText,
   QUEUE_EDIT_STORAGE_KEY,
   type StoredQueueEdit,
 } from "../composer-draft";
@@ -302,6 +303,11 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     }));
     if (selected.length > accepted.length) deps.setComposerError("You can attach at most 10 files.", target);
     deps.setShowComposerActions(false);
+  /**
+   * Imports pasted files and puts their references at the selection. `text` is the text of a long paste
+   * that `files` holds: when no file comes, that text goes at the selection, so the paste loses nothing.
+   */
+    text?: string,
     const key = composerDraftKey(target);
     // Puts `text` at the selection. A view can unmount during import, so newer edits stay and the
     // text goes at the end. Returns undefined when the message would be too long.
@@ -311,6 +317,15 @@ export function createComposerActions(deps: ComposerActionsDeps) {
       deps.setDrafts((drafts) => ({ ...drafts, [key]: { ...(drafts[key] ?? EMPTY_DRAFT), text: result.value } }));
       return result;
     };
+    // When no file comes, the text of a copy comes with their names, as in another app.
+    const fallback = (): ComposerPasteResult | undefined => {
+      if (copy?.text) return insert(expandAttachmentReferences(copy.text));
+      if (text === undefined) return;
+      const result = insertPastedText((deps.drafts()[key] ?? EMPTY_DRAFT).text, text, { before, selection });
+      if (result)
+        deps.setDrafts((drafts) => ({ ...drafts, [key]: { ...(drafts[key] ?? EMPTY_DRAFT), text: result.value } }));
+      return result;
+    };
     deps.syncAttachmentImports();
     const previews = pastePreviewTracker(key, deps.setPastePreviews);
       const imported = await importPastedFiles(
@@ -318,15 +333,18 @@ export function createComposerActions(deps: ComposerActionsDeps) {
         () => (deps.drafts()[key] ?? EMPTY_DRAFT).attachments.length,
         (data) => runtime.agent.importAttachmentData(data, target.serverId),
         previews.onAccepted,
-      // The draft refused the files and shows why. The text of a copy still comes, with their names.
-      if (!accepted.length) return copy?.text ? insert(expandAttachmentReferences(copy.text)) : undefined;
+      // The draft refused the files and shows why. The pasted text still comes.
+      if (!accepted.length) return fallback();
       // Each file goes in the text where it was pasted. An image also shows in the thumbnail row.
-      const result = insert(text);
-      // The files stay in the row, so a paste that does not fit loses no file.
-      if (!result) throw new Error(t("error.agent.messageTooLong"));
-      return result;
-      // When the files of a copy cannot come, its text comes with their names, as in another app.
-      return copy?.text ? insert(expandAttachmentReferences(copy.text)) : undefined;
+      const inserted =
+      const result = insert(inserted);
+      if (result) return result;
+      // The files stay in the row, so a paste that does not fit loses no file. The text of a long paste
+      // is in its file, so it does not also go in the message.
+      if (text === undefined) throw new Error(t("error.agent.messageTooLong"));
+      deps.setConversationError(target, t("error.agent.messageTooLong"));
+      return;
+      return fallback();
       previews.stop();
       deps.syncAttachmentImports();
   }
