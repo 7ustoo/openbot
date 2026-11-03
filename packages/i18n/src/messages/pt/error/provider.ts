@@ -34,6 +34,7 @@
   "error.provider.codeLoginRefused": "O provedor não aceitou o código. Inicie o login novamente.",
   "error.provider.cliSigningIn": "A CLI de {provider} está entrando na conta. Conclua ou cancele o login e atualize.",
   "error.provider.signInExpired": "Seu login em {provider} expirou. Entre novamente para continuar.",
+  "error.provider.noMainlandChinaSignIn": "{provider} não tem login para a China continental.",
   "error.provider.cliNewVersionNotStarted": "A nova versão não foi iniciada.",
   "error.provider.cliBusySignOut":
     "A CLI do {provider} está processando um turno. Aguarde terminar e depois desconecte.",

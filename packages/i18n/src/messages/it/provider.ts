@@ -3,6 +3,7 @@
   "provider.status.setupFailed": "Configurazione non riuscita",
     "Per connettere Gemini, apri OpenBot sull'host e seleziona «Connetti» in Impostazioni server > Provider. L'accesso a Google richiede un browser su quell'host. L'accesso remoto non è supportato.",
   "provider.action.apiKey": "Chiave API",
+  "provider.action.signInMainlandChina": "Accedi con {site} (Cina)",
   "provider.action.pasteAddress": "Incolla l'indirizzo",
   "provider.aria.cancelSignIn": "Annulla l'accesso a {name}",
   "provider.aria.apiKey": "Chiave API di {name}",

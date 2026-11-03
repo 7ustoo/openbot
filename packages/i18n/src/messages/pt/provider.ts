@@ -7,6 +7,7 @@
   "provider.action.copyDiagnostics": "Copiar diagnóstico",
   "provider.action.cancelRestart": "Não reiniciar",
   "provider.action.apiKey": "Chave de API",
+  "provider.action.signInMainlandChina": "Entrar com {site} (China)",
   "provider.action.pasteAddress": "Colar o endereço",
   "provider.aria.cancelSignIn": "Cancelar o login em {name}",
   "provider.aria.apiKey": "Chave de API do {name}",

@@ -5,6 +5,7 @@
   "provider.gemini.hostSignIn":
     "Чтобы подключить Gemini, откройте OpenBot на хосте и нажмите «Подключить» в разделе «Настройки сервера» > «Провайдеры». Для входа в Google на этом хосте нужен браузер. Удалённый вход не поддерживается.",
   "provider.action.apiKey": "Ключ API",
+  "provider.action.signInMainlandChina": "Войти через {site} (Китай)",
   "provider.action.pasteAddress": "Вставить адрес",
   "provider.aria.cancelSignIn": "Отменить вход в {name}",
   "provider.aria.apiKey": "Ключ API {name}",

@@ -1,5 +1,6 @@
   "provider.status.updateWaiting": "等待中",
     "要连接 Gemini，请在主机上打开 OpenBot，然后在“服务器设置 > 服务商”中选择“连接”。Google 登录需要该主机上有浏览器，不支持远程登录。",
+  "provider.action.signInMainlandChina": "用 {site} 登录（中国大陆）",
   // switch stays on and a toast names the agent, or counts the agents when there are more.
   "provider.picker.updateToUse": "更新 OpenBot 以使用 {name}",
   "provider.picker.effortFixed": "{effort}（由 {provider} 固定）",
