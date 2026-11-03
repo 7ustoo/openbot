@@ -6,6 +6,13 @@
   "mobile.agent.session.unavailable":
     "Сохранённое значение {value} недоступно. Выберите другое значение или сбросьте его.",
   "mobile.agent.session.pending": "Изменения вступят в силу на следующем ходе.",
+  "mobile.agent.appearance.hue.pink": "Розовый",
+  "mobile.agent.appearance.hue.sky": "Небесный",
+  "mobile.agent.appearance.hue.navy": "Тёмно-синий",
+  "mobile.agent.appearance.hue.wine": "Бордовый",
+  "mobile.agent.appearance.hue.brown": "Коричневый",
+  "mobile.agent.appearance.hue.sand": "Песочный",
+  "mobile.agent.appearance.hue.grey": "Серый",
   "mobile.agent.menu.hideFailed": "Не удалось скрыть агента",
   "mobile.agent.info.usage.agentTitle": "Использование · {name}",
     "Пять полей: минута, час, день месяца, месяц и день недели. Например, 0 9 * * 1-5 — запуск в 9:00 по будням.",

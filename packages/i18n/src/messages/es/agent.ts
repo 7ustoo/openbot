@@ -72,4 +72,11 @@ export const messages = {
   "agent.color.lime": "Lima",
   "agent.color.green": "Verde",
   "agent.color.cyan": "Cian",
+  "agent.color.grey": "Gris",
+  "agent.color.pink": "Rosa",
+  "agent.color.sky": "Celeste",
+  "agent.color.navy": "Azul marino",
+  "agent.color.wine": "Vino",
+  "agent.color.brown": "Marrón",
+  "agent.color.sand": "Arena",
 } as const satisfies PartialTranslation<typeof source>;
