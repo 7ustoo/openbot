@@ -1,3 +1,4 @@
+  "error.backend.webhookSenderSecretInvalid": "请粘贴发送方提供的完整签名密钥。它包含 16 到 1024 个字符，且没有空格。",
   "error.backend.webhookTestUnavailable": "主机现在无法接收测试事件。请确认它已登录，然后重试。",
   "error.backend.webhookTestFailed": "测试事件没有送达该自动化任务，请重试。",
   "error.backend.browserUserControlBusy": "该浏览器标签页正在等待一个密钥。请先回答密钥请求。",

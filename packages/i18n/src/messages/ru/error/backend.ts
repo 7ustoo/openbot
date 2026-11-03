@@ -1,4 +1,6 @@
   "error.backend.databaseIntegrity": "База данных OpenBot не прошла проверку целостности.",
+  "error.backend.webhookSenderSecretInvalid":
+    "Вставьте полный секрет подписи отправителя. В нём от 16 до 1024 символов и нет пробелов.",
   "error.backend.browserViewRemoteOnly": "Просмотр браузера в реальном времени доступен только для удалённого хоста.",
   "error.backend.browserViewUnsupported": "Этот удалённый хост не поддерживает просмотр браузера в реальном времени.",
   "error.backend.browserViewEnded": "Показ этой страницы в реальном времени завершён.",

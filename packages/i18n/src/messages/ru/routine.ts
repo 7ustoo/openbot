@@ -83,6 +83,13 @@
   "routine.settings.resumeFailed": "Не удалось возобновить эту регулярную задачу.",
   "routine.settings.deleting": "Удаление…",
   "routine.settings.copyRunCommand": "Копировать команду запуска",
+  "routine.webhook.useSenderSecret": "Использовать секрет отправителя",
+  "routine.webhook.senderSecretTitle": "Использовать секрет подписи отправителя?",
+  "routine.webhook.senderSecretDescription":
+    "Некоторые отправители, например Composio и Svix, создают свой секрет подписи. Вставьте его сюда. Текущий секрет сразу перестанет работать.",
+  "routine.webhook.senderSecretLabel": "Секрет отправителя",
+  "routine.webhook.senderSecretConfirm": "Использовать",
+  "routine.webhook.senderSecretFailed": "Не удалось сохранить секрет отправителя.",
   "routine.webhook.statusFailed": "Не удалось проверить, подключён ли хост к ретранслятору.",
   "routine.settings.instructionNoUpdateHint":
     "Чтобы агент молчал, когда сообщать нечего, попросите его отвечать [[no-update]].",

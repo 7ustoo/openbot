@@ -84,6 +84,13 @@
   "routine.webhook.urlPendingOffline": "Aparece quando o computador anfitrião se conectar ao relay.",
   "routine.webhook.relayOffline":
     "O computador anfitrião está offline. Requisições a este endpoint falham até que ele se conecte.",
+  "routine.webhook.useSenderSecret": "Usar o segredo do remetente",
+  "routine.webhook.senderSecretTitle": "Usar o segredo de assinatura do remetente?",
+  "routine.webhook.senderSecretDescription":
+    "Alguns remetentes, como Composio e Svix, criam o próprio segredo de assinatura. Cole-o aqui. O segredo atual para de funcionar imediatamente.",
+  "routine.webhook.senderSecretLabel": "Segredo do remetente",
+  "routine.webhook.senderSecretConfirm": "Usar segredo",
+  "routine.webhook.senderSecretFailed": "Não foi possível salvar o segredo do remetente.",
   "routine.webhook.statusFailed": "Não foi possível verificar se o computador anfitrião está conectado ao relay.",
   "routine.settings.limitPolicy.wait": "Aguardar e executar após a renovação do limite",
   "routine.settings.missedPolicy": "Se o OpenBot estava fechado no horário agendado",

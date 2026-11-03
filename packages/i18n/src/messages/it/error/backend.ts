@@ -1,4 +1,6 @@
   "error.backend.databaseIntegrity": "Il database di OpenBot non ha superato il controllo di integrità.",
+  "error.backend.webhookSenderSecretInvalid":
+    "Incolla il segreto di firma completo del mittente. Ha da 16 a 1024 caratteri e nessuno spazio.",
   "error.backend.browserViewRemoteOnly": "La vista in diretta del browser è disponibile solo per un host remoto.",
   "error.backend.browserViewUnsupported": "Questo host remoto non supporta la vista in diretta del browser.",
   "error.backend.browserViewEnded": "La vista in diretta di questa pagina è terminata.",
