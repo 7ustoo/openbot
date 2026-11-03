@@ -57,6 +57,17 @@
   "mobile.chat.selection.tone": "Тон",
   "mobile.chat.selection.grammar": "Грамматика",
   "mobile.chat.imageViewer.position": "{current} из {total}",
+  "mobile.chat.imageGallery.count": {
+  },
+  "mobile.chat.imageGallery.options": "Параметры галереи",
+  "mobile.chat.imageGallery.saveAll": "Сохранить все",
+  "mobile.chat.imageGallery.shareAll": "Поделиться всеми",
+  "mobile.chat.imageGallery.photosPermission":
+    "Разрешите OpenBot добавлять фото в Настройках, чтобы сохранить эти изображения.",
+  "mobile.chat.imageGallery.saveFailed": "Не удалось сохранить изображения",
+  "mobile.chat.imageGallery.shareFailed": "Не удалось поделиться изображениями",
+  "mobile.chat.imageGallery.shareNeedsUpdate":
+    "Чтобы поделиться несколькими изображениями, нужна последняя версия приложения.",
   "mobile.chat.video.play": "Воспроизвести: {name}",
   "mobile.chat.video.retry": "Повторить загрузку видео",
   "mobile.chat.video.share": "Поделиться: {name}",
