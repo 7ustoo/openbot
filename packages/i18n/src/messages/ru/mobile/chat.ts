@@ -12,6 +12,7 @@
   "mobile.chat.preview.pdfFailed": "Не удалось показать этот PDF.",
   "mobile.chat.question.autoAction": "{action} · {seconds} с",
   "mobile.chat.question.autoAnswered": "{outcome} (никто не ответил вовремя)",
+  "mobile.chat.question.secretBelow": "Введите его ниже, в личном поле.",
   "mobile.chat.attachment.useSkill": "Использовать навык или приложение",
     "{name}: выберите изображения, аудио MP3, видео MOV или MP4, архивы ZIP, PDF, документы Office, EML, текстовые файлы, Markdown, данные или исходный код.",
   "mobile.chat.composer.skills": "Навыки",

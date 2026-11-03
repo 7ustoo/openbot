@@ -11,6 +11,7 @@
   "mobile.chat.preview.pdfFailed": "Impossibile mostrare questo PDF.",
   "mobile.chat.question.autoAction": "{action} · {seconds} s",
   "mobile.chat.question.autoAnswered": "{outcome} (nessuno ha risposto in tempo)",
+  "mobile.chat.question.secretBelow": "Scrivila qui sotto, nel campo privato.",
   "mobile.chat.attachment.retryImage": "Riprova a caricare l'immagine",
   "mobile.chat.attachment.useSkill": "Usa skill o app",
     "{name}: scegli immagini, audio MP3, video MOV o MP4, archivi ZIP, PDF, documenti Office, EML, testo, Markdown, dati o file di codice sorgente.",
