@@ -199,6 +199,11 @@
   "mobile.agent.section.options": "Opções da pasta {name}",
   "mobile.agent.section.empty": "Nenhum chat nesta pasta",
   "mobile.agent.section.moveTo": "Mover para pasta",
+  "mobile.agent.section.newInside": "Nova subpasta",
+  "mobile.agent.section.moveFolder": "Mover para",
+  "mobile.agent.section.topLevel": "Nível superior",
+  "mobile.agent.section.newFolder": "Nova pasta",
+  "mobile.agent.section.unread": { one: "{count} não lida", other: "{count} não lidas" },
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.waiting.title": "Precisa de você",
   "mobile.agent.list.waiting.label": {

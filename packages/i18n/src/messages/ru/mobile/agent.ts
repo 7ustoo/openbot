@@ -164,6 +164,12 @@
   "mobile.agent.section.options": "Параметры папки «{name}»",
   "mobile.agent.section.empty": "В этой папке нет чатов",
   "mobile.agent.section.moveTo": "Переместить в папку",
+  "mobile.agent.section.newInside": "Новая вложенная папка",
+  "mobile.agent.section.moveFolder": "Переместить в",
+  "mobile.agent.section.topLevel": "Верхний уровень",
+  "mobile.agent.section.newFolder": "Новая папка",
+  "mobile.agent.section.unread": {
+  },
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.waiting.title": "Нужны вы",
   "mobile.agent.list.waiting.label": {

@@ -273,6 +273,11 @@
   "mobile.agent.section.options": "{name} klasörü seçenekleri",
   "mobile.agent.section.empty": "Bu klasörde sohbet yok",
   "mobile.agent.section.moveTo": "Klasöre taşı",
+  "mobile.agent.section.newInside": "Yeni alt klasör",
+  "mobile.agent.section.moveFolder": "Şuraya taşı",
+  "mobile.agent.section.topLevel": "En üst düzey",
+  "mobile.agent.section.newFolder": "Yeni klasör",
+  "mobile.agent.section.unread": { one: "{count} okunmamış", other: "{count} okunmamış" },
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.waiting.label": {
     one: "Size ihtiyacı var, {count} ajan",
