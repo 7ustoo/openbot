@@ -9,6 +9,10 @@
   "composer.picker.badge.channel": "Canale",
   "composer.token.quote": "Citazione {name}",
   "composer.attachment.adding": "Aggiunta di {name}",
+  "composer.upload.uploading": "Caricamento di {name}",
+  "composer.upload.progress": "{sent} di {total}",
+  "composer.upload.failed": "Caricamento non riuscito",
+  "composer.upload.retry": "Riprova {name}",
   "composer.voice.limitSoon": "La registrazione si ferma tra {seconds} secondi.",
   "composer.voice.limitReached":
     "La registrazione si è fermata al limite di 2 minuti. Quello che hai detto è nel messaggio.",
