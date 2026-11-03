@@ -69,6 +69,13 @@
   "server.local.deleteConfirmDescription": "OpenBot остановит сервер и переместит его агентов, чаты и файлы в корзину.",
   "server.local.deleting": "Удаление сервера…",
   "server.local.deletedTitle": "{name} удалён",
+  "server.upgrade.title": "У ваших агентов заканчивается место",
+  "server.upgrade.description":
+    "На {server} осталось мало свободного места. Перейдите на старший план, чтобы агенты работали без перерывов.",
+  "server.upgrade.used": "Занято {used} из {total}",
+  "server.upgrade.current": "{plan} (сейчас)",
+  "server.upgrade.price": "Цена",
+  "server.upgrade.action": "Перейти на {plan}",
   "server.hosted.failedDescription": "Повторите попытку. Если снова не получится, удалите сервер в настройках.",
   "server.menu.layout": "Вид серверов",
   "server.rail.unmute": "Включить уведомления",

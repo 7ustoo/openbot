@@ -74,6 +74,13 @@
     "OpenBot sunucuyu durdurur ve ajanlarını, sohbetlerini ve dosyalarını çöp kutusuna taşır.",
   "server.local.deleting": "Sunucu siliniyor…",
   "server.local.deletedTitle": "{name} silindi",
+  "server.upgrade.title": "Ajanlarınızın alanı tükeniyor",
+  "server.upgrade.description":
+    "{server} üzerinde az boş alan kaldı. Ajanlarınızın kesintisiz çalışmaya devam etmesi için planınızı yükseltin.",
+  "server.upgrade.used": "{total} alanın {used} kadarı kullanılıyor",
+  "server.upgrade.current": "{plan} (şu anki)",
+  "server.upgrade.price": "Fiyat",
+  "server.upgrade.action": "{plan} planına yükselt",
   "server.hosted.step.connect": "Hesaba bağlan",
   "server.hosted.detail.create.key": "Tek seferlik oturum açma anahtarı ekleniyor",
   "server.hosted.detail.connect.signIn": "Sizin adınıza oturum açılıyor",

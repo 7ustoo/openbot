@@ -41,6 +41,13 @@
   "server.local.deleteConfirmDescription": "OpenBot arresta il server e sposta i suoi agenti, chat e file nel cestino.",
   "server.local.deleting": "Eliminazione del server…",
   "server.local.deletedTitle": "{name} eliminato",
+  "server.upgrade.title": "I tuoi agenti stanno esaurendo lo spazio",
+  "server.upgrade.description":
+    "{server} ha poco spazio libero. Esegui l’upgrade per far lavorare i tuoi agenti senza interruzioni.",
+  "server.upgrade.used": "{used} di {total} usati",
+  "server.upgrade.current": "{plan} (attuale)",
+  "server.upgrade.price": "Prezzo",
+  "server.upgrade.action": "Passa a {plan}",
   "server.hosted.step.connect": "Connetti al tuo account",
   "server.state.connecting": "in connessione",
   "server.rail.unmute": "Riattiva le notifiche",
