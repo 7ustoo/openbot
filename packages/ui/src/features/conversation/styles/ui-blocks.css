@@ -16,6 +16,11 @@
   margin-top: calc(var(--openbot-space-2) * -1);
 }
 
+/* The hold fill grows from the start side. */
+:dir(rtl) .ui-block-hold-fill {
+  transform-origin: right;
+}
+
 /* An answered form that asked for a secret: a key before the title, and the answer as rows in one
    inset group, not as disabled inputs. */
 .ui-block-header:has(> .ui-block-icon) {

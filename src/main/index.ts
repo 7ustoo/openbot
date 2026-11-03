@@ -7,7 +7,7 @@ import {
   type HostStatus,
   IPC_ENDPOINTS,
 } from "@openbot/contracts/ipc";
-import { createFormat, resolveLocale, translateFor } from "@openbot/i18n";
+import { createFormat, localeDirection, resolveLocale, translateFor } from "@openbot/i18n";
 import { localizeSourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { createRemoteDirectoryRefresh } from "@openbot/team-client/remote-directory";
@@ -134,6 +134,7 @@ import type { TraceFile } from "./trace-file";
 import { setIpcCallObserver } from "./trusted-ipc";
 import { UPDATE_INSTALL_TIMEOUT_MS } from "./update-service";
 import { setWindowAppearance } from "./window-appearance";
+import { placeWindowButtons } from "./window-buttons";
 
 const logger = createOpenBotLogger("main");
 
@@ -457,6 +458,7 @@ const windows = createMainWindowController({
   keepRunningInBackground: () => services?.appBehavior.keepRunningInBackground ?? false,
   getServices: () => services,
   getTranslate: () => services?.language.translate ?? translateFor(resolveLocale("system", app.getLocale())),
+  getLayoutDirection: () => localeDirection(services?.language.locale ?? resolveLocale("system", app.getLocale())),
   onRendererLoadStarted: () => {
     deepLinkReceiverReady = false;
     services?.browser.releaseUserControlHeldBy({ kind: "local" });
@@ -1229,6 +1231,8 @@ if (!hasSingleInstanceLock) {
       });
       services = built;
       performance.mark("openbot:services-built");
+      // The first window opens before the saved language is read, with the system's direction.
+      placeWindowButtons(BrowserWindow.getAllWindows());
       // A server has nobody to read the warning; a development build runs no `app.asar`.
       if (app.isPackaged && !serverMode && !hostedServer && !localServerChild) {
         teardown.push(0, "app archive watch", watchAppArchive(process.resourcesPath, built.language.translate));
@@ -1440,6 +1444,7 @@ if (!hasSingleInstanceLock) {
         for (const window of BrowserWindow.getAllWindows()) {
           sendToRenderer(window, IPC_ENDPOINTS.app.appLanguagePreference, preference);
         }
+        placeWindowButtons(BrowserWindow.getAllWindows());
       });
       applyAppIconColor(logoColor.preference.color);
       logoColor.subscribe((preference) => {
