@@ -3,6 +3,8 @@
   "notification.workflowApproval": "Uma etapa aguarda sua aprovação.",
   // A workflow output step that tells the user its result.
   "notification.workflowOutput": "Um fluxo de trabalho tem um novo resultado.",
+  "notification.subagentFailed": "Um subagente parou com um erro.",
+  "notification.subagentFailedFor": "Um subagente parou com um erro: {task}",
   "notification.channelTitle": "{agent} em {channel}",
   "notification.channelMessage": "Enviou uma mensagem.",
     one: "{count} agente aguarda. O limite é renovado {reset}.",

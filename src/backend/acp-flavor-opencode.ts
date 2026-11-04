@@ -170,4 +170,7 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   unsentBackgroundTurns: true,
   // OpenCode 2.2.0 gives each step's message its own ID. Text of two steps was joined into one line.
   messagePerId: true,
+  // OpenCode 2.2.5 sends each subagent's session as `opencode/session/child_update` when the client
+  // asks. Without it, the subagent's tool calls showed as the parent's, and nothing told when it ended.
+  childSessionUpdates: true,
 };
