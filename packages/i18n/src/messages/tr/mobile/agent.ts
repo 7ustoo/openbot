@@ -140,6 +140,8 @@
   "mobile.agent.runtime.effort.none": "Yok",
   "mobile.agent.runtime.effort.minimal": "Minimum",
   "mobile.agent.runtime.effort.ultra": "Ultra",
+  "mobile.agent.runtime.usageLimitWindow": "{window} sınırı",
+  "mobile.agent.runtime.usageLimitResets": "{limit} · {time} tarihinde sıfırlanır",
   "mobile.agent.access.ask": "Önce sor",
   "mobile.agent.access.autoApproveLocked":
   "mobile.agent.access.workspaceNote": "Ajan, ana makinedeki çalışma alanında ve paylaşılan klasörde çalışır.",
