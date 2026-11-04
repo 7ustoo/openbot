@@ -4,6 +4,8 @@
   "mobile.settings.language.restartFailed": "无法重启 OpenBot。下次打开 OpenBot 时，界面会切换方向。",
   "mobile.settings.dictation.footer":
     "在语音对话和听写中，你对手机语音识别说的语言。“自动”会使用手机设置中第一个受支持的语言。",
+  "mobile.settings.animations.agentFacesFooter":
+    "助手工作时和休息时，头像上的表情会动。关闭该选项后表情保持静止，欢迎页和空白主页上的角色也不再漂浮。",
   "mobile.settings.notifications.thisPhone": "这台手机",
   "mobile.settings.notifications.whatYouHear": "你会收到什么",
   "mobile.settings.notifications.wholeServer": "整个服务器",

@@ -6,6 +6,7 @@
     "Impossibile riavviare OpenBot. Le schermate cambiano direzione la prossima volta che apri OpenBot.",
   "mobile.settings.sessions.kindHostedServer": "server ospitato",
     "La lingua che parli al riconoscimento del telefono, in una conversazione vocale e durante la dettatura. «Automatica» usa la prima lingua nelle impostazioni del telefono che supporta.",
+    "Gli avatar degli agenti muovono il volto mentre gli agenti lavorano e riposano. Se è disattivato, i volti restano fermi e i personaggi della schermata di benvenuto e della home vuota smettono di fluttuare.",
   "mobile.settings.animations.searchTransitions": "Anima i risultati di ricerca",
   "mobile.settings.animations.searchTransitionsFooter":
     "Quando cambiano, i risultati e i messaggi di ricerca compaiono e scompaiono con una breve sfocatura. Con il movimento ridotto, si dissolvono soltanto. Quando l'opzione è disattivata, cambiano subito.",
