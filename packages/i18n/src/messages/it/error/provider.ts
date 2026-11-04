@@ -112,3 +112,6 @@
   "error.provider.inceptionSignIn": "Per continuare, aggiungi una chiave API di Inception.",
   "error.provider.deepseekSignIn": "Aggiungi una chiave API di DeepSeek per continuare.",
   "error.provider.openrouterSignIn": "Aggiungi una chiave API di OpenRouter per continuare.",
+  "error.provider.hermesInstallFailed":
+    "Hermes Agent non è stato installato. Riprova o usa la guida all'installazione.",
+  "error.provider.hermesNeedsGitCurl": "Hermes Agent richiede git e curl. Installali, poi riprova.",
