@@ -10,6 +10,7 @@
   "status.agent.screenCaptureChannel": "图像会显示在频道 {channel} 中，该服务器上每位阅读该频道的成员都能看到。",
   "status.agent.vaultCardFill":
     "在 {site} 上填入已保存的银行卡 {card}。批准后，助手可以在该网站上免批准填入这张卡。可在“服务器设置 > 保险库”中移除该网站。",
+  "status.agent.workflowDelete": "删除工作流 {title} 及其运行记录和版本。其未完成的步骤会停止。",
   "status.agent.vaultCardFillFrames": "银行卡字段位于来自 {origins} 的框架中。",
   "status.agent.browserOpening": "正在打开网页…",
   "status.agent.browserReading": "正在读取网页…",
