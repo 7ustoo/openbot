@@ -12,3 +12,5 @@
   "usage.about.tokens":
     "Token sayıları önbellek okumalarını içermez. Bir turdaki her model isteği önbellekteki konuşmayı yeniden okur, bu yüzden önbellek okumaları diğer token'ların katları kadar olabilir. Toplamlar bunları “Önbelleğe alınan girdi” olarak gösterir.",
   "usage.panel.workflows": "İş akışları",
+  "usage.machine.label": "Makine kullanımı. CPU: {cpu}, bellek: {memory}",
+  "usage.machine.openStorage": "Depolamayı aç. Disk: {percent}, {detail}",
