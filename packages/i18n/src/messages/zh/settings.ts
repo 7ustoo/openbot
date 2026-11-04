@@ -204,6 +204,7 @@
   // Work at a company needs a commercial license. With a Starter server, the 1-user license costs less.
   "settings.hostedServers.plan.license.starter": "商业许可证：{price} / 月",
   "settings.hostedServers.plan.license.team": "工作需要团队版许可证",
+  "settings.voice.dictation.section": "听写",
   "settings.voice.model.bark.description": "速度快，仅支持英语。输出多为小写，标点很少。",
   "settings.voice.model.removeLabel": "从这台电脑移除 {name}",
   "settings.voice.language.englishOnly": "Bark 只能识别英语。要指定语言，请使用 Whisper 或 ElevenLabs。",
@@ -212,6 +213,9 @@
   "settings.voice.speech.model.description": "在这台电脑上朗读回复，支持 31 种语言。",
   "settings.voice.speech.readReplies.title": "朗读回复",
   "settings.voice.speech.readReplies.description": "你用听写发送消息时，会朗读回复。再次听写即可停止朗读。",
+  "settings.voice.speech.codexLive.title": "Codex 实时语音",
+  "settings.voice.speech.codexLive.description":
+    "与 Codex 智能体的语音对话会通过你的 Codex 登录使用 OpenAI 实时语音。你的语音会发送给 OpenAI。",
   "settings.voice.speech.speed.title": "语速",
   "settings.voice.speech.voice.title": "声音",
   "settings.voice.speech.voice.female": "女声 {number}",
@@ -220,3 +224,5 @@
   "settings.voice.speech.voice.stop": "停止",
   "settings.voice.speech.sample": "你好，你的回复听起来就是这样。",
   "settings.voice.speech.listenFailed": "无法播放示例。",
+  "settings.voice.live.section": "实时语音",
+  "settings.voice.live.signIn": "请用 ChatGPT 账号登录 Codex 以使用实时语音。",
