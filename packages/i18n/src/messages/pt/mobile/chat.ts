@@ -114,6 +114,8 @@
   "mobile.chat.audio.retry": "Recarregar áudio",
   "mobile.chat.audio.unplayable": "Não é possível reproduzir este arquivo de áudio.",
   "mobile.chat.browserSecret.takeOver": "Assumir",
+  "mobile.chat.starter.body":
+    "Descreva um objetivo, faça uma pergunta ou anexe um arquivo. Envie uma mensagem abaixo para começar.",
   "mobile.chat.exchange.agentCount": { one: "{count} agente", other: "{count} agentes" },
   "mobile.chat.exchange.group": { one: "{count} mensagem com", other: "{count} mensagens com" },
   "mobile.chat.exchange.showMessages": {

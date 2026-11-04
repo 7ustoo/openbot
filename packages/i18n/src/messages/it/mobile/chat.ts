@@ -102,6 +102,8 @@
   "mobile.chat.browserSecret.takeoverReload": "Poi ricarica la pagina prima di scegliere «Ho finito».",
   "mobile.chat.browserSecret.done": "Ho finito",
   "mobile.chat.browserSecret.takeOver": "Intervieni",
+  "mobile.chat.starter.body":
+    "Descrivi un obiettivo, fai una domanda o allega un file. Invia un messaggio qui sotto per iniziare.",
   "mobile.chat.outbox.sendsWhenOnline": "Verrà inviato quando il server sarà online",
   "mobile.chat.outbox.failed": "Non inviato",
   "mobile.chat.outbox.failedHold": "Non inviato. Tieni premuto il messaggio per riprovare.",

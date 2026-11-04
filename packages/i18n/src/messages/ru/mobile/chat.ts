@@ -96,6 +96,8 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "Загрузить аудио",
   "mobile.chat.audio.unplayable": "Не удается воспроизвести этот аудиофайл.",
+  "mobile.chat.starter.body":
+    "Опишите цель, задайте вопрос или прикрепите файл. Отправьте сообщение ниже, чтобы начать.",
   "mobile.chat.exchange.agentCount": {
   },
   "mobile.chat.exchange.group": {

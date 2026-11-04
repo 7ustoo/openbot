@@ -88,6 +88,7 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "重试音频",
   "mobile.chat.audio.unplayable": "无法播放该音频文件。",
+  "mobile.chat.starter.body": "描述一个目标、提出问题或附加文件。在下方发送消息即可开始。",
   "mobile.chat.exchange.assignedTo": "已分配给",
   "mobile.chat.speaker.superseded": "{name} · 已被取代",
   "mobile.chat.exchange.continuingWith": "继续交给",

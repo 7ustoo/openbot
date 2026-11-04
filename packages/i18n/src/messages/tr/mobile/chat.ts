@@ -126,6 +126,8 @@
   "mobile.chat.audio.retry": "Sesi yeniden yükle",
   "mobile.chat.audio.unplayable": "Bu ses dosyası oynatılamıyor.",
   "mobile.chat.browserSecret.takeoverReload": "Ardından “Bitirdim” seçeneğini seçmeden önce sayfayı yeniden yükleyin.",
+  "mobile.chat.starter.body":
+    "Bir hedef anlatın, soru sorun veya dosya ekleyin. Başlamak için aşağıdan bir mesaj gönderin.",
   "mobile.chat.exchange.agentCount": { one: "{count} ajan", other: "{count} ajan" },
   "mobile.chat.exchange.group": { one: "{count} mesaj:", other: "{count} mesaj:" },
   "mobile.chat.exchange.showMessages": {
