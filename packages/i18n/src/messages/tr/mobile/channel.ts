@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
+  "mobile.channel.avatar.more": "+{count}",
   },
   "mobile.channel.task.cancel": "Görevi iptal et",
     "Silinen kanallar yalnızca önizleme için kullanılabilir. Yeniden kullanmak için bir kanalı geri yükleyin.",
