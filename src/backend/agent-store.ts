@@ -428,6 +428,7 @@ export class AgentStore {
       record.avatarSeed = source.avatarSeed;
       record.avatarHue = source.avatarHue;
       if (source.avatarColor) record.avatarColor = source.avatarColor;
+      if (source.chatColor) record.chatColor = source.chatColor;
 
       const stagedWorkspace = `${record.workspacePath}.openbot-stage`;
       const avatarDirectory = join(this.#avatarsRoot, record.id);
@@ -815,6 +816,11 @@ export class AgentStore {
         const hue = input.avatarHue === undefined ? next.avatarHue : input.avatarHue;
         applyAvatarColor(next, hue, input.avatarColor, hue !== next.avatarHue);
       }
+      if (input.chatColor === null) delete next.chatColor;
+      else if (input.chatColor !== undefined) {
+        if (!isAvatarColor(input.chatColor)) throw new Error("Invalid chat color.");
+        next.chatColor = input.chatColor;
+      }
       // A model the user picks ends the way back from a usage limit.
       if (
         input.usageLimitReturn === null ||
@@ -858,6 +864,7 @@ export class AgentStore {
       if (next.allowNewChat === undefined) delete agent.allowNewChat;
       if (next.quickAcknowledgement === undefined) delete agent.quickAcknowledgement;
       if (next.avatarColor === undefined) delete agent.avatarColor;
+      if (next.chatColor === undefined) delete agent.chatColor;
       try {
         this.#persist(modelChange ? "agent.model-changed" : "agent.updated", modelChange);
       } catch (error) {
@@ -874,6 +881,7 @@ export class AgentStore {
         if (previous.allowNewChat === undefined) delete agent.allowNewChat;
         if (previous.quickAcknowledgement === undefined) delete agent.quickAcknowledgement;
         if (previous.avatarColor === undefined) delete agent.avatarColor;
+        if (previous.chatColor === undefined) delete agent.chatColor;
         throw error;
       }
       return { ...agent };
@@ -1879,6 +1887,7 @@ function isStoredAgent(value: unknown): value is PersistedStoredAgent {
     isAvatarSeed(record.avatarSeed) &&
     (record.avatarHue === null || isAvatarHue(record.avatarHue)) &&
     (record.avatarColor === undefined || isAvatarColor(record.avatarColor)) &&
+    (record.chatColor === undefined || isAvatarColor(record.chatColor)) &&
     isMarketplaceSource(record.marketplaceSource)
   );
 }
@@ -1997,6 +2006,8 @@ function readStoredAgent(value: unknown): ReadStoredAgent | UnreadableStoredAgen
     value.avatarColor === undefined || isAvatarColor(value.avatarColor)
       ? value.avatarColor
       : reset("avatarColor", undefined);
+  const chatColor =
+    value.chatColor === undefined || isAvatarColor(value.chatColor) ? value.chatColor : reset("chatColor", undefined);
   let marketplaceSource: StoredAgent["marketplaceSource"];
   if (value.marketplaceSource !== undefined) {
     if (isMarketplaceSource(value.marketplaceSource)) {
@@ -2035,6 +2046,8 @@ function readStoredAgent(value: unknown): ReadStoredAgent | UnreadableStoredAgen
     // A released build reads only the fields it knows, so its next write removes the colour. A stored
     // colour is thus always the newest choice, and it stays even if the nearest hue changes later.
     ...(avatarColor === undefined ? {} : { avatarColor }),
+    // Only a build with chat colours keeps it. It is separate from the avatar colour.
+    ...(chatColor === undefined ? {} : { chatColor }),
     avatarUrl: isString(value.avatarUrl) ? value.avatarUrl : null,
     ...(provider === undefined ? {} : { provider }),
     ...(access === undefined ? {} : { access }),
