@@ -53,6 +53,8 @@
   "mobile.chat.message.branchFailed": "Impossibile ramificare la chat.",
   "mobile.chat.message.readAloud": "Leggi ad alta voce",
   "mobile.chat.message.stopReading": "Interrompi lettura",
+  "mobile.chat.message.readAloudSpeed": "Velocità di riproduzione: {speed}×",
+  "mobile.chat.message.readAloudSpeedValue": "{speed}×",
   "mobile.chat.message.readAloudFailed": "Impossibile leggere il messaggio ad alta voce",
   "mobile.chat.message.react": "Reagisci con {emoji}",
   "mobile.chat.message.moreEmoji": "Altre emoji",

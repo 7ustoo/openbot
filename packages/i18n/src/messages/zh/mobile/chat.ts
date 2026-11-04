@@ -55,6 +55,8 @@
   "mobile.chat.message.branchFailed": "无法为聊天创建分支。",
   "mobile.chat.message.readAloud": "朗读",
   "mobile.chat.message.stopReading": "停止朗读",
+  "mobile.chat.message.readAloudSpeed": "播放速度：{speed}×",
+  "mobile.chat.message.readAloudSpeedValue": "{speed}×",
   "mobile.chat.message.readAloudFailed": "无法朗读消息",
   "mobile.chat.message.deleteTitle": "删除这条消息？",
   "mobile.chat.message.deleteBody": "此聊天中的所有人都将看不到这条消息。智能体仍可能记得它。",
