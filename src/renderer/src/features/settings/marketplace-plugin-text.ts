@@ -51,6 +51,18 @@ import type {
       "prompt-errors": "marketplace.plugin.supabase.prompt.errors",
     },
   },
+  revenuecat: {
+    tagline: "marketplace.plugin.revenuecat.tagline",
+    description: "marketplace.plugin.revenuecat.description",
+    apps: {
+      "app-revenuecat-mcp": "marketplace.plugin.revenuecat.app",
+    },
+    prompts: {
+      "prompt-offerings": "marketplace.plugin.revenuecat.prompt.offerings",
+      "prompt-revenue": "marketplace.plugin.revenuecat.prompt.revenue",
+      "prompt-customer": "marketplace.plugin.revenuecat.prompt.customer",
+    },
+  },
   obsidian: {
     tagline: "marketplace.plugin.obsidian.tagline",
     description: "marketplace.plugin.obsidian.description",
@@ -219,6 +231,8 @@ const AUTH_TEXT: Readonly<Record<string, AppTextKey>> = {
   "Create a key": "marketplace.auth.createKey",
   "The URL of an MCP server in your Composio account": "marketplace.plugin.composio.hint.url",
   "Find it in your Composio account, in Settings > Sessions & API Key.": "marketplace.plugin.composio.hint.apiKey",
+  "In the RevenueCat dashboard, open API keys in your project and create a secret API key. A read-only key is enough to view data.":
+    "marketplace.plugin.revenuecat.hint.apiKey",
   'In Obsidian, open Settings > Local REST API. Copy the API key and turn on "Enable non-encrypted (HTTP) server".':
     "marketplace.plugin.obsidian.hint.apiKey",
 };

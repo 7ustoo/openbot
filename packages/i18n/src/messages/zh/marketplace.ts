@@ -76,6 +76,16 @@
   "marketplace.plugin.supabase.prompt.projects": "我的 Supabase 组织中有哪些项目？",
   "marketplace.plugin.supabase.prompt.tables": "列出我的 Supabase 数据库中的表和列。",
   "marketplace.plugin.supabase.prompt.errors": "我的 Supabase 项目在过去一小时记录了哪些错误？",
+  "marketplace.plugin.revenuecat.tagline": "订阅、产品和付费墙",
+  "marketplace.plugin.revenuecat.description":
+    "RevenueCat 让智能体读取和更改应用内订阅的设置：应用、产品、权益、Offering、套餐、付费墙和实验。智能体还可以查找客户及其购买记录，并读取图表和指标。RevenueCat 密钥 API 密钥放在一个 Authorization 请求头中。该密钥可访问一个项目。使用只读密钥时，智能体只能读取。使用写入密钥时，智能体可以将产品提交到 App Store 审核、向客户授予权益，并删除套餐、定向规则和 Webhook。",
+  "marketplace.plugin.revenuecat.app":
+    "通过 RevenueCat 的 MCP 服务器和密钥 API 密钥使用产品、权益、Offering、付费墙和指标。",
+  "marketplace.plugin.revenuecat.prompt.offerings": "我的 RevenueCat 项目有哪些 Offering 和套餐？",
+  "marketplace.plugin.revenuecat.prompt.revenue": "本月我在 RevenueCat 的收入和活跃订阅有什么变化？",
+  "marketplace.plugin.revenuecat.prompt.customer": "这位 RevenueCat 客户有哪些权益，什么时候到期？",
+  "marketplace.plugin.revenuecat.hint.apiKey":
+    "在 RevenueCat 控制台中，打开项目的 API keys，并创建一个密钥 API 密钥。只读密钥就足以查看数据。",
   "marketplace.plugin.obsidian.tagline": "你仓库中的笔记",
   "marketplace.plugin.obsidian.description":
     "Obsidian 让助手搜索、阅读和写入你仓库中的笔记，让仓库成为它们的记忆。本地服务器连接这台电脑上 Obsidian 应用中的 Local REST API 插件。插件的 API 密钥作为一个环境变量传给本地服务器。助手使用期间请保持 Obsidian 打开。",

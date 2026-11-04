@@ -205,6 +205,18 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.supabase.prompt.projects": "Which projects are in my Supabase organization?",
   "marketplace.plugin.supabase.prompt.tables": "List the tables and columns of my Supabase database.",
   "marketplace.plugin.supabase.prompt.errors": "Which errors did my Supabase project log in the last hour?",
+  "marketplace.plugin.revenuecat.tagline": "Subscriptions, products and paywalls",
+  "marketplace.plugin.revenuecat.description":
+    "RevenueCat lets agents read and change the setup of your in-app subscriptions: apps, products, entitlements, offerings, packages, paywalls and experiments. Agents can also look up customers and their purchases, and read charts and metrics. A RevenueCat secret API key goes into one Authorization header. The key reaches one project. With a read-only key, agents can only read. With a write key, agents can submit products to the App Store for review, grant entitlements to customers, and delete packages, targeting rules and webhooks.",
+  "marketplace.plugin.revenuecat.app":
+    "Products, entitlements, offerings, paywalls and metrics, over RevenueCat's MCP server with a secret API key.",
+  "marketplace.plugin.revenuecat.prompt.offerings": "Which offerings and packages does my RevenueCat project have?",
+  "marketplace.plugin.revenuecat.prompt.revenue":
+    "How did my RevenueCat revenue and active subscriptions change this month?",
+  "marketplace.plugin.revenuecat.prompt.customer":
+    "Which entitlements does this RevenueCat customer have, and when do they expire?",
+  "marketplace.plugin.revenuecat.hint.apiKey":
+    "In the RevenueCat dashboard, open API keys in your project and create a secret API key. A read-only key is enough to view data.",
   "marketplace.plugin.obsidian.tagline": "Notes in your vault",
   "marketplace.plugin.obsidian.description":
     "Obsidian lets agents search, read and write the notes in your vault, so the vault can be their memory. The local server connects to the Local REST API plugin in the Obsidian app on this computer. The plugin's API key is passed to the local server as one environment variable. Keep Obsidian open while agents use it.",

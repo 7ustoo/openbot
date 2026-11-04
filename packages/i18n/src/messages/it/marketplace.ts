@@ -92,6 +92,17 @@
   "marketplace.plugin.supabase.prompt.projects": "Quali progetti ci sono nella mia organizzazione Supabase?",
   "marketplace.plugin.supabase.prompt.tables": "Elenca le tabelle e le colonne del mio database Supabase.",
   "marketplace.plugin.supabase.prompt.errors": "Quali errori ha registrato il mio progetto Supabase nell'ultima ora?",
+  "marketplace.plugin.revenuecat.tagline": "Abbonamenti, prodotti e paywall",
+  "marketplace.plugin.revenuecat.description":
+    "RevenueCat consente agli agenti di leggere e modificare la configurazione dei tuoi abbonamenti in-app: app, prodotti, entitlement, offering, pacchetti, paywall ed esperimenti. Gli agenti possono anche cercare clienti e acquisti, e leggere grafici e metriche. Una chiave API segreta di RevenueCat va in un'intestazione Authorization. La chiave dà accesso a un progetto. Con una chiave di sola lettura, gli agenti possono solo leggere. Con una chiave di scrittura, gli agenti possono inviare prodotti alla revisione dell'App Store, concedere entitlement ai clienti ed eliminare pacchetti, regole di targeting e webhook.",
+  "marketplace.plugin.revenuecat.app":
+    "Prodotti, entitlement, offering, paywall e metriche, tramite il server MCP di RevenueCat con una chiave API segreta.",
+  "marketplace.plugin.revenuecat.prompt.offerings": "Quali offering e pacchetti ha il mio progetto RevenueCat?",
+  "marketplace.plugin.revenuecat.prompt.revenue":
+    "Come sono cambiati questo mese i miei ricavi e gli abbonamenti attivi su RevenueCat?",
+  "marketplace.plugin.revenuecat.prompt.customer": "Quali entitlement ha questo cliente RevenueCat e quando scadono?",
+  "marketplace.plugin.revenuecat.hint.apiKey":
+    "Nella dashboard di RevenueCat, apri API keys nel tuo progetto e crea una chiave API segreta. Una chiave di sola lettura basta per vedere i dati.",
     "Brave Search permette agli agenti di cercare sul web e tra i risultati locali senza tracciamento. Una chiave API presa dalla dashboard di Brave Search API viene passata al server locale come variabile d'ambiente.",
   "marketplace.plugin.obsidian.tagline": "Note del tuo vault",
   "marketplace.plugin.obsidian.description":
