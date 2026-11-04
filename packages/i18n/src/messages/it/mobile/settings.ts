@@ -1,3 +1,9 @@
+  "mobile.settings.language.restartTitle": "Riavviare OpenBot?",
+  "mobile.settings.language.restartBody":
+    "Questa lingua si legge nell’altra direzione. Le schermate cambiano direzione al prossimo avvio di OpenBot. Se dopo il riavvio le schermate non sono ancora corrette, chiudi OpenBot dal selettore delle app e aprilo di nuovo.",
+  "mobile.settings.language.restartNow": "Riavvia ora",
+  "mobile.settings.language.restartFailed":
+    "Impossibile riavviare OpenBot. Le schermate cambiano direzione la prossima volta che apri OpenBot.",
   "mobile.settings.sessions.kindHostedServer": "server ospitato",
     "La lingua che parli al riconoscimento del telefono, in una conversazione vocale e durante la dettatura. «Automatica» usa la prima lingua nelle impostazioni del telefono che supporta.",
   "mobile.settings.animations.searchTransitions": "Anima i risultati di ricerca",

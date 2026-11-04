@@ -1,3 +1,7 @@
+  "mobile.settings.language.restartBody":
+    "该语言的阅读方向相反。OpenBot 下次启动时，界面会切换方向。如果重启后界面仍不正常，请在应用切换器中关闭 OpenBot，然后重新打开。",
+  "mobile.settings.language.restartNow": "立即重启",
+  "mobile.settings.language.restartFailed": "无法重启 OpenBot。下次打开 OpenBot 时，界面会切换方向。",
   "mobile.settings.dictation.footer":
     "在语音对话和听写中，你对手机语音识别说的语言。“自动”会使用手机设置中第一个受支持的语言。",
   "mobile.settings.notifications.thisPhone": "这台手机",
