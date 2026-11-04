@@ -28,6 +28,8 @@
   "provider.picker.updateToUse": "Обновите OpenBot, чтобы использовать {name}",
   "provider.picker.olderModels": "Старые модели",
   "provider.picker.olderModelsList": "Старые модели {name}",
+  "provider.picker.customPending":
+    "Модели ваших эндпоинтов ещё не загружены. Провайдер прочитает их, когда завершится текущая задача.",
   "provider.picker.usageLimitWindow": "Лимит ({window})",
   "provider.picker.usageLimitResets": "{limit} · Сброс: {time}",
   "provider.picker.usageLimitResetsLabel": "{name}, лимит использования исчерпан, сброс: {time}",

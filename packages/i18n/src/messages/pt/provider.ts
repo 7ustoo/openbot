@@ -34,6 +34,8 @@
   "provider.picker.updateToUse": "Atualize o OpenBot para usar {name}",
   "provider.picker.olderModels": "Modelos anteriores",
   "provider.picker.olderModelsList": "Modelos anteriores de {name}",
+  "provider.picker.customPending":
+    "Os modelos dos seus endpoints ainda não foram carregados. O provedor os lê após a tarefa atual parar.",
   "provider.picker.usageLimitWindow": "Limite ({window})",
   "provider.picker.usageLimitResets": "{limit} · Renova em {time}",
   "provider.picker.usageLimitResetsLabel": "{name}, limite de uso atingido, renova em {time}",
