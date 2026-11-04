@@ -1,3 +1,11 @@
+/* Only an open block warns: a closed one has nothing left to press. */
+.ui-block-card[data-danger][data-status="pending"] {
+/* One quiet line: the answer, or why there is none. The icon carries the color. */
+  color: var(--openbot-text-secondary);
+.ui-block-outcome-check {
+  color: var(--openbot-success-text);
+}
+
 /* A block that answers itself has no Skip, so its last button, such as Cancel, sits at the far end. */
 .ui-block-actions-auto > button:last-of-type {
   margin-inline-start: auto;
