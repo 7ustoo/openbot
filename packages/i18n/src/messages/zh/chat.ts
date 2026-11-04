@@ -120,3 +120,7 @@
   "chat.mcpSignIn.continueNamed": "让助手再次测试 {name}",
   "chat.mcpSignIn.message": "我已登录 MCP 服务器 {name}，请再测试一次。",
   "chat.mcpSignIn.unavailable": "请在你电脑上的 OpenBot 中登录 {name}：服务器设置，MCP。",
+  "chat.reference.kind.tab": "浏览器标签页",
+  "chat.reference.kind.thread": "话题",
+  "chat.reference.open.tab": "显示浏览器标签页 {name}",
+  "chat.reference.open.thread": "打开话题 {name}",

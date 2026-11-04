@@ -151,3 +151,7 @@
   "chat.errorStatus.send": "Impossibile inviare il messaggio",
   "chat.suggestion.localOnly": "Connetti {name} in OpenBot sul tuo computer.",
   "chat.suggestion.unavailable": "Questo server non può connettere {name}.",
+  "chat.reference.kind.tab": "Scheda del browser",
+  "chat.reference.kind.thread": "Thread",
+  "chat.reference.open.tab": "Mostra la scheda del browser {name}",
+  "chat.reference.open.thread": "Apri il thread {name}",

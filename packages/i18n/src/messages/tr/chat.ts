@@ -217,3 +217,7 @@
   "chat.compaction.failed": "Bağlam sıkıştırılamadı",
   "chat.compaction.tokens": "{before} → {after} token",
   "chat.compaction.continues": "Kuyruktaki mesajlar devam ediyor.",
+  "chat.reference.kind.tab": "Tarayıcı sekmesi",
+  "chat.reference.kind.thread": "Mesaj dizisi",
+  "chat.reference.open.tab": "{name} tarayıcı sekmesini göster",
+  "chat.reference.open.thread": "{name} mesaj dizisini aç",
