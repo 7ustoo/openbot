@@ -7,6 +7,7 @@
   "status.agent.channelRoutineCreated": "{agent} 已创建自动化任务 {routine}，这是 {person} 的请求。",
   "status.agent.channelRoutineUpdated": "{agent} 已修改自动化任务 {routine}，这是 {person} 的请求。",
   "status.agent.channelRoutineDeleted": "{agent} 已删除自动化任务 {routine}，这是 {person} 的请求。",
+  "status.agent.channelTaskCancelled": "{agent} 已取消任务“{task}”及其子任务，这是 {person} 的请求。",
   "status.agent.screenCaptureChannel": "图像会显示在频道 {channel} 中，该服务器上每位阅读该频道的成员都能看到。",
   "status.agent.vaultCardFill":
     "在 {site} 上填入已保存的银行卡 {card}。批准后，助手可以在该网站上免批准填入这张卡。可在“服务器设置 > 保险库”中移除该网站。",

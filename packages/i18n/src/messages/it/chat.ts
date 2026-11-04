@@ -66,6 +66,7 @@
   "chat.trace.expand": "Mostra i passaggi di {name}",
   "chat.awaiting.needsYou": "{name} ha bisogno di te",
   "chat.awaiting.limited": "{name} attende un limite di utilizzo",
+  "chat.awaiting.stop": "Interrompi",
   "chat.waits.label": "Attese aperte",
   "chat.waits.title": {
     one: "{count} attesa aperta",

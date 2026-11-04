@@ -67,6 +67,7 @@
   "chat.trace.expand": "显示 {name} 的步骤",
   "chat.awaiting.needsYou": "{name} 需要你处理",
   "chat.awaiting.limited": "{name} 正在等待用量限额恢复",
+  "chat.awaiting.stop": "停止",
   "chat.marker.hideMessageTo": "隐藏发给 {name} 的消息",
   "chat.marker.showMessageTo": "显示发给 {name} 的消息",
   "chat.marker.hideMessageFrom": "隐藏来自 {name} 的消息",

@@ -111,6 +111,7 @@
   "chat.trace.collapse": "Скрыть шаги: {name}",
   "chat.trace.expand": "Показать шаги: {name}",
   "chat.awaiting.needsYou": "{name} ждёт вас",
+  "chat.awaiting.stop": "Остановить",
   "chat.waits.label": "Открытые ожидания",
   "chat.waits.title": {
     one: "{count} открытое ожидание",

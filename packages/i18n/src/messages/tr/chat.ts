@@ -67,6 +67,7 @@
   "chat.trace.expand": "{name} adımlarını göster",
   "chat.awaiting.needsYou": "{name} sizi bekliyor",
   "chat.awaiting.limited": "{name} kullanım sınırını bekliyor",
+  "chat.awaiting.stop": "Durdur",
   "chat.waits.label": "Açık beklemeler",
   "chat.waits.title": { one: "{count} açık bekleme", other: "{count} açık bekleme" },
   "chat.waits.active": "{state}: {note}",
