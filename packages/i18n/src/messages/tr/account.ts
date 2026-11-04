@@ -22,6 +22,8 @@
   "account.login.connectingDescription": "Hesap hizmeti başlatılıyor. Bu genellikle kısa sürer.",
   "account.login.signInDescription":
     "Oturum açmak veya hesap oluşturmak için e-postanızı kullanın. Size tek kullanımlık bir kod göndereceğiz.",
+  "account.login.keyringChangedDescription":
+    "Sistem anahtarlığı son oturumunuzu kaybetti. OpenBot artık oturumları bu bilgisayardaki kendi dosyasında saklıyor. Bir kez daha oturum açın.",
   "account.login.localData": "Sohbetleriniz ve dosyalarınız OpenBot'u çalıştıran bilgisayarda kalır.",
   "account.login.resetFailed": "OpenBot oturum açmayı yeniden başlatamadı. Tekrar deneyin.",
   "account.login.developmentCode": "Geliştirme kodu: {code}",

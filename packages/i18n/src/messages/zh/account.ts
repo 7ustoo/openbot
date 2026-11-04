@@ -1,4 +1,6 @@
   "account.usage.window.cursorModels": "Cursor 模型",
   "account.usage.window.otherModels": "其他模型",
   "account.usage.window.group": "{group} · {window}",
+  "account.login.keyringChangedDescription":
+    "系统密钥环丢失了你上次的登录。OpenBot 现在把登录信息保存在这台电脑上的专用文件中。请再登录一次。",
   "account.language.change": "更改语言",

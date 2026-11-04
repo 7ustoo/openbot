@@ -4,6 +4,8 @@
   "account.usage.window.cursorModels": "Modelli Cursor",
   "account.usage.window.otherModels": "Altri modelli",
   "account.usage.window.group": "{group} · {window}",
+  "account.login.keyringChangedDescription":
+    "Il portachiavi di sistema ha perso il tuo ultimo accesso. Ora OpenBot conserva gli accessi in un proprio file su questo computer. Accedi ancora una volta.",
   "account.login.checkAgainIn": "Ricontrolla tra {time}",
   "account.login.sendCode": "Invia codice di accesso",
   "account.login.resend": "Reinvia codice",

@@ -13,6 +13,8 @@
   "account.update.restartLabel": "Перезапустить и обновить. Обновление готово.",
   "account.login.signInDescription":
     "Войдите или создайте аккаунт по электронной почте. Мы отправим вам одноразовый код.",
+  "account.login.keyringChangedDescription":
+    "Связка ключей системы потеряла ваш последний вход. Теперь OpenBot хранит входы в собственном файле на этом компьютере. Войдите ещё раз.",
   "account.login.localData": "Ваши чаты и файлы остаются на компьютере, где работает OpenBot.",
   "account.language.title": "Выберите язык",
   "account.language.previous": "Предыдущий язык",
