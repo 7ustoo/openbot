@@ -1,3 +1,6 @@
+  "prompt.question.next": "Далее",
+  "prompt.question.chooseAll": "Выберите все подходящие варианты.",
+  "prompt.question.somethingElse": "Другое",
   "prompt.browser.hostFallback": "странице браузера",
   "prompt.browser.signInBlocked.label": "Вход заблокирован",
   "prompt.browser.signInBlocked.title": "{host} заблокировал вход с {server}",

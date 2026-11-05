@@ -1,3 +1,6 @@
+  "prompt.question.next": "下一步",
+  "prompt.question.chooseAll": "选择所有适用项。",
+  "prompt.question.somethingElse": "其他",
   "prompt.browser.signInBlocked.label": "登录被拦截",
   "prompt.browser.signInBlocked.title": "{host} 拦截了来自 {server} 的登录",
   "prompt.browser.signInBlocked.cancelledTitle": "已取消登录 {host}",

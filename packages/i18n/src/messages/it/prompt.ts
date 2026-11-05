@@ -1,3 +1,6 @@
+  "prompt.question.next": "Avanti",
+  "prompt.question.chooseAll": "Scegli tutte le opzioni valide.",
+  "prompt.question.somethingElse": "Altro",
   "prompt.approval.agentWorkspace": "Workspace dell'agente",
   "prompt.browser.label.complete": "Intervento nel browser completato",
   "prompt.browser.label.cancelled": "Intervento nel browser annullato",
