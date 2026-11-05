@@ -111,8 +111,6 @@
   "agentSettings.avatar.eyes": "Gözler",
   "agentSettings.avatar.eyesLabel": "Avatar gözleri",
   "agentSettings.avatar.eyesOption": "Gözler {number}",
-  "agentSettings.runtime.reasoning": "Akıl yürütme",
-  "agentSettings.runtime.reasoningSetByProvider": "{provider} belirler",
   "agentSettings.runtime.busyMessage": "Çalışırken",
   "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",
   "agentSettings.runtime.taskLimit": "Paralel mesaj dizileri",

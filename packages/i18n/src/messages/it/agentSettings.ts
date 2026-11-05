@@ -97,7 +97,6 @@
   "agentSettings.avatar.eyesLabel": "Occhi dell’avatar",
   "agentSettings.avatar.eyesOption": "Occhi {number}",
   "agentSettings.avatar.autoColor": "Colore automatico dell'avatar",
-  "agentSettings.runtime.reasoningSetByProvider": "Da {provider}",
   "agentSettings.runtime.taskLimit": "Thread in parallelo",
   "agentSettings.runtime.taskLimitLabel": "Thread eseguiti contemporaneamente",
   "agentSettings.runtime.askNote":

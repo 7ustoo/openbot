@@ -127,8 +127,6 @@
   "agentSettings.avatar.eyes": "Глаза",
   "agentSettings.avatar.eyesLabel": "Глаза аватара",
   "agentSettings.avatar.eyesOption": "Глаза {number}",
-  "agentSettings.runtime.selectReasoning": "Выберите уровень рассуждения",
-  "agentSettings.runtime.reasoningSetByProvider": "Как в {provider}",
   "agentSettings.runtime.taskLimit": "Параллельные ветки",
   "agentSettings.runtime.taskLimitLabel": "Ветки, которые работают одновременно",
   "agentSettings.runtime.askNote":
