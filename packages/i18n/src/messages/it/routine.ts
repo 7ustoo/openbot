@@ -73,6 +73,7 @@
   "routine.webhook.senderSecretConfirm": "Usa segreto",
   "routine.webhook.senderSecretFailed": "Impossibile salvare il segreto del mittente.",
   "routine.webhook.statusFailed": "Impossibile verificare se l'host è connesso al relay.",
+  "routine.settings.runInThread": "Esegui in un thread separato",
   "routine.settings.resultDestination": "Invia le risposte a",
   "routine.settings.resultDestination.none": "Solo questa chat",
   "routine.settings.resultDestination.place": "{connection} · {place}",

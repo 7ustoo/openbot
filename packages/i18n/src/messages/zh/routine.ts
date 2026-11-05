@@ -65,3 +65,4 @@
   "routine.webhook.testIgnoredFilter": "测试事件与筛选条件不匹配，因此没有启动运行。",
   "routine.webhook.testFailed": "无法发送测试事件。",
   "routine.webhook.pointerInvalid": "指针需以“/”开头，例如 /order/status。",
+  "routine.settings.runInThread": "在单独的话题中运行",
