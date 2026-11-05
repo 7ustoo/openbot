@@ -1,6 +1,11 @@
+  "usage.column.loads": "加载次数",
+  "usage.column.agents": "助手",
   "usage.knownTokens": "已知 token（不含缓存读取）",
   "usage.totals.tokens": "不含缓存读取的 token",
   "usage.totals.processedTokens": "含缓存读取的 token",
+  "usage.breakdown.skill": "技能",
+  "usage.breakdown.bySkill": "按技能统计",
+  "usage.breakdown.skillEmpty": "此期间没有加载技能。",
   "usage.about.tokens":
     "token 数不含缓存读取。一轮中的每次模型请求都会重新读取已缓存的对话，因此缓存读取量可能是其他 token 的许多倍。合计中将其显示为“缓存输入”。",
   "usage.panel.workflows": "工作流",
