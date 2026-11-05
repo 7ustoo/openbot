@@ -36,11 +36,13 @@ const models = [
   model("claude", "claude-sonnet-5-5", "high", ["low", "medium", "high"]),
   model("claude", "claude-opus-5-5", "high", ["low", "medium", "high", "max"]),
   model("codex", "gpt-5.5", "medium", ["low", "medium"]),
+/** The account default "Requests an hour" of Settings › Agents › Local scripts. */
+let automationRunsPerHour = DEFAULT_AGENT_DEFAULTS.automationRunsPerHour;
   if (delivery.reads === 1 || delivery.outcome === "behind") return { ...base, status: "queued", error: null };
   // OpenBot restarts while the CLI waits: the next read comes through a new port and token.
   if (delivery.reads === 2 && delivery.outcome === "restart") restarted = restart();
 const options: ConstructorParameters<typeof AutomationServer>[0] = {
-  agentDefaults: () => DEFAULT_AGENT_DEFAULTS,
+  agentDefaults: () => ({ ...DEFAULT_AGENT_DEFAULTS, automationRunsPerHour }),
   listModels: () => models,
             : input.text === "behind a question"
               ? "behind"
@@ -107,6 +109,18 @@ function restart(): Promise<void> {
     1,
     (run) => run.stderr.includes("internal error") && !run.stderr.includes("disk full"),
   );
+  // The restarted server has no runs yet, so the agent gets exactly the limit from the account default.
+  automationRunsPerHour = 2;
+  await check("a message under the limit is accepted", ["run", "Ada", "hello"], 0, () => true);
+  await check("a message at the limit is accepted", ["run", "Ada", "hello"], 0, () => true);
+  const beforeLimit = deliveries.size;
+  await check("a message over the account limit exits 1 with the limit", ["run", "Ada", "hello"], 1, (run) => {
+    return run.stderr.includes("2 message or routine requests") && deliveries.size === beforeLimit;
+  });
+  automationRunsPerHour = 3;
+  await check("a raised limit accepts the next message at once", ["run", "Ada", "hello"], 0, () => {
+    return deliveries.size === beforeLimit + 1;
+  });
   await check("a wrong command line exits 2 also when the app is stopped", ["agent", "foo", "Ada"], 2, (run) =>
     run.stderr.includes("Usage:"),
   );
