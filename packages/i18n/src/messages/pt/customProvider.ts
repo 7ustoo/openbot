@@ -18,6 +18,12 @@
   "customProvider.field.apiKeyKeptHint": "Há uma chave salva. Deixe em branco para mantê-la.",
   "customProvider.model.contextWindow": "Janela de contexto do modelo {number}",
   "customProvider.model.contextWindowPlaceholder": "Tokens",
+  "customProvider.model.efforts": "Esforço do modelo {number}",
+  "customProvider.model.effortsLabel": "Esforço",
+  "customProvider.model.effortsHintOpenCode":
+    "Selecione os níveis de esforço que cada modelo aceita. Sem seleção, o OpenCode oferece Baixo, Médio e Alto.",
+  "customProvider.model.effortsHintPi":
+    "Selecione os níveis de esforço que cada modelo aceita. Sem seleção, o modelo não raciocina.",
   "customProvider.preset.subtitle": "Modelos para o OpenCode ou o Pi, ou um agente independente.",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
   "customProvider.acp.usagePrompt": "Comando de uso",

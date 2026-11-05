@@ -16,6 +16,10 @@
   "customProvider.field.apiKeyKeptHint": "已保存密钥。留空将保留该密钥。",
   "customProvider.model.contextWindow": "模型 {number} 的上下文窗口",
   "customProvider.model.contextWindowPlaceholder": "Token",
+  "customProvider.model.efforts": "模型 {number} 的推理强度",
+  "customProvider.model.effortsLabel": "推理强度",
+  "customProvider.model.effortsHintOpenCode": "选择每个模型接受的推理强度。如果不选择，OpenCode 提供低、中、高。",
+  "customProvider.model.effortsHintPi": "选择每个模型接受的推理强度。如果不选择，模型不进行推理。",
   "customProvider.preset.subtitle": "供 OpenCode 或 Pi 使用的模型，或独立的助手。",
   "customProvider.acp.usagePrompt": "用量命令",
   "customProvider.acp.usagePromptHint":

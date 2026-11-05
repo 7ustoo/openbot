@@ -78,6 +78,12 @@ export const messages = {
   "customProvider.model.namePlaceholder": "表示名",
   "customProvider.model.contextWindow": "モデル {number} のコンテキストウィンドウ",
   "customProvider.model.contextWindowPlaceholder": "トークン",
+  "customProvider.model.efforts": "モデル {number} の推論の強さ",
+  "customProvider.model.effortsLabel": "推論の強さ",
+  "customProvider.model.effortsHintOpenCode":
+    "各モデルが受け付ける推論の強さを選択します。何も選択しないと、OpenCode は低・中・高を表示します。",
+  "customProvider.model.effortsHintPi":
+    "各モデルが受け付ける推論の強さを選択します。何も選択しないと、モデルは推論しません。",
   "customProvider.model.remove": "モデル {number} を削除",
   "customProvider.model.add": "モデルを追加",
   "customProvider.headers": "ヘッダー",

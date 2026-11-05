@@ -24,6 +24,12 @@
   "customProvider.field.apiKeyKeptHint": "Ключ сохранён. Оставьте поле пустым, чтобы сохранить его.",
   "customProvider.model.contextWindow": "Контекстное окно модели {number}",
   "customProvider.model.contextWindowPlaceholder": "Токены",
+  "customProvider.model.efforts": "Уровень усилий модели {number}",
+  "customProvider.model.effortsLabel": "Уровень усилий",
+  "customProvider.model.effortsHintOpenCode":
+    "Выберите уровни усилий, которые принимает каждая модель. Без выбора OpenCode предлагает Низкое, Среднее и Высокое.",
+  "customProvider.model.effortsHintPi":
+    "Выберите уровни усилий, которые принимает каждая модель. Без выбора модель не рассуждает.",
   "customProvider.preset.subtitle": "Модели для OpenCode или Pi либо собственный агент.",
   "customProvider.acp.usagePrompt": "Команда использования",
   "customProvider.acp.usagePromptHint":

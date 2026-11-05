@@ -16,6 +16,12 @@
   "customProvider.field.apiKeyKeptHint": "Una chiave è già salvata. Lascia vuoto per mantenerla.",
   "customProvider.model.contextWindow": "Finestra di contesto del modello {number}",
   "customProvider.model.contextWindowPlaceholder": "Token",
+  "customProvider.model.efforts": "Impegno del modello {number}",
+  "customProvider.model.effortsLabel": "Impegno",
+  "customProvider.model.effortsHintOpenCode":
+    "Seleziona i livelli di impegno che ogni modello accetta. Senza selezione, OpenCode offre Basso, Medio e Alto.",
+  "customProvider.model.effortsHintPi":
+    "Seleziona i livelli di impegno che ogni modello accetta. Senza selezione, il modello non ragiona.",
   "customProvider.preset.subtitle": "Modelli per OpenCode o Pi, o un agente tutto suo.",
   "customProvider.acp.usagePrompt": "Comando di utilizzo",
   "customProvider.acp.usagePromptHint":

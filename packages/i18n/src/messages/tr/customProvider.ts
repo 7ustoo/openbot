@@ -24,6 +24,12 @@
   "customProvider.field.apiKeyKeptHint": "Bir anahtar kayıtlı. Korumak için burayı boş bırakın.",
   "customProvider.model.contextWindow": "Model {number} bağlam penceresi",
   "customProvider.model.contextWindowPlaceholder": "Token'lar",
+  "customProvider.model.efforts": "Model {number} eforu",
+  "customProvider.model.effortsLabel": "Efor",
+  "customProvider.model.effortsHintOpenCode":
+    "Her modelin kabul ettiği efor düzeylerini seçin. Seçim yoksa OpenCode Düşük, Orta ve Yüksek sunar.",
+  "customProvider.model.effortsHintPi":
+    "Her modelin kabul ettiği efor düzeylerini seçin. Seçim yoksa model akıl yürütmez.",
   "customProvider.preset.subtitle": "OpenCode veya Pi için modeller ya da kendine ait bir ajan.",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",

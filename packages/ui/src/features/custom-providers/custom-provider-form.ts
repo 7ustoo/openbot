@@ -5,6 +5,7 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   CustomProviderHarness,
+  CustomProviderReasoningEffort,
   CustomProviderSummary,
   SaveCustomProviderInput,
   UpdateCustomProviderInput,
@@ -13,6 +14,7 @@ import {
   AGENT_PROVIDERS,
   CUSTOM_PROVIDER_ID_PATTERN,
   CUSTOM_PROVIDER_LIMITS,
+  CUSTOM_PROVIDER_REASONING_EFFORTS,
   composedCustomModelId,
   isAgentModel,
   isCustomProviderContextWindow,
@@ -26,6 +28,8 @@ export interface CustomModelDraft {
   name: string;
   /** Tokens, as typed. Blank keeps OpenCode's default. */
   contextWindow?: string;
+  /** The checked efforts, in any order. None keeps the harness's own efforts. */
+  reasoningEfforts?: CustomProviderReasoningEffort[];
 }
 
 export interface CustomHeaderDraft {
@@ -92,6 +96,7 @@ export function savedCustomProviderDraft(provider: CustomProviderSummary): Custo
             id: model.id,
             name: model.name,
             contextWindow: model.contextWindow?.toString() ?? "",
+            ...(model.reasoningEfforts ? { reasoningEfforts: [...model.reasoningEfforts] } : {}),
           }))
         : [{ id: "", name: "" }],
     headers: savedHeaderDrafts(provider.headerNames),
@@ -101,7 +106,13 @@ export function savedCustomProviderDraft(provider: CustomProviderSummary): Custo
 
 /** A row the user has not filled in yet: carried by the form, ignored by validation and submit. */
 export function blankModel(model: CustomModelDraft): boolean {
-  return !model.id.trim() && !model.name.trim() && !model.contextWindow?.trim();
+  return (
+    !model.id.trim() &&
+    !model.name.trim() &&
+    !model.contextWindow?.trim() &&
+    !model.maxOutput?.trim() &&
+    !model.reasoningEfforts?.length
+  );
 }
 
 /**
@@ -282,6 +293,11 @@ export function customProviderValue(draft: CustomProviderDraft): SaveCustomProvi
       const name = model.name.trim() || id;
       const contextWindow = contextWindowValue(model);
       return typeof contextWindow === "number" ? { id, name, contextWindow } : { id, name };
+      // The contract wants each effort one time, in its own order.
+      const reasoningEfforts = CUSTOM_PROVIDER_REASONING_EFFORTS.filter((effort) =>
+        model.reasoningEfforts?.includes(effort),
+      );
+        ...(reasoningEfforts.length > 0 ? { reasoningEfforts } : {}),
     });
   return {
     id: draft.providerId.trim(),
@@ -332,6 +348,8 @@ export interface DiscoveredModel {
   contextWindow?: number;
   /** For a saved model: the max output the user set, which Edit must keep. */
   maxOutput?: number;
+  /** For a saved model: the efforts the user set, which Edit must keep. */
+  reasoningEfforts?: CustomProviderReasoningEffort[];
 }
 
 /** The state of one `GET {baseUrl}/models` request, owned by the host that makes it. */
