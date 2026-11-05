@@ -26,6 +26,7 @@
   "mobile.chat.preview.pdfFailed": "Bu PDF gösterilemedi.",
   "mobile.chat.question.privateAnswer": "Gizli yanıt",
   "mobile.chat.question.autoAction": "{action} · {seconds} sn",
+  "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome} (kimse zamanında yanıtlamadı)",
   "mobile.chat.question.secretBelow": "Aşağıdaki gizli alana yazın.",
   "mobile.chat.question.privatePlaceholder": "Gizli bir yanıt girin",

@@ -11,6 +11,7 @@
   "mobile.chat.preview.share": "Поделиться",
   "mobile.chat.preview.pdfFailed": "Не удалось показать этот PDF.",
   "mobile.chat.question.autoAction": "{action} · {seconds} с",
+  "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome} (никто не ответил вовремя)",
   "mobile.chat.question.secretBelow": "Введите его ниже, в личном поле.",
   "mobile.chat.question.confirmAction": "Подтвердить: {action}?",

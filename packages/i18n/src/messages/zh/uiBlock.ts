@@ -1,5 +1,6 @@
   "uiBlock.outcome.autoAnswered": "{outcome}（无人及时回答）",
   "uiBlock.confirm.autoActionLabel": "{action} · {seconds} 秒",
+  "uiBlock.confirm.autoActionClock": "{action} · {time}",
   "uiBlock.confirm.showFullPreview": "显示全部",
   "uiBlock.confirm.hideFullPreview": "收起",
   "uiBlock.form.required": "该项为必填",

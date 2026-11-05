@@ -12,6 +12,7 @@
   "mobile.chat.preview.spreadsheetTruncated": "预览仅显示前 {rows} 行和 {columns} 列。",
   "mobile.chat.question.answerForm": "回答表单",
   "mobile.chat.question.autoAction": "{action} · {seconds} 秒",
+  "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome}（无人及时回答）",
   "mobile.chat.question.secretBelow": "请在下方的私密输入框中输入。",
   "mobile.chat.question.confirmAction": "确认：{action}？",

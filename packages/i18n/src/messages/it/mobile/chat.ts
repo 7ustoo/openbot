@@ -10,6 +10,7 @@
   "mobile.chat.preview.share": "Condividi",
   "mobile.chat.preview.pdfFailed": "Impossibile mostrare questo PDF.",
   "mobile.chat.question.autoAction": "{action} · {seconds} s",
+  "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome} (nessuno ha risposto in tempo)",
   "mobile.chat.question.secretBelow": "Scrivila qui sotto, nel campo privato.",
   "mobile.chat.question.confirmAction": "Confermare: {action}?",
