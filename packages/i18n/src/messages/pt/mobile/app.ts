@@ -1,5 +1,6 @@
   "mobile.app.route.newSection": "Nova pasta",
   "mobile.app.route.support": "Suporte",
+  "mobile.app.route.supportLog": "Registro de suporte",
   "mobile.app.route.share": "Compartilhar",
   "mobile.app.route.thinking": "Raciocínio",
   "mobile.app.route.hostedServerSetup": "Configuração",

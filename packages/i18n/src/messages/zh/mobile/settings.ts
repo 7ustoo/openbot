@@ -2,6 +2,13 @@
     "该语言的阅读方向相反。OpenBot 下次启动时，界面会切换方向。如果重启后界面仍不正常，请在应用切换器中关闭 OpenBot，然后重新打开。",
   "mobile.settings.language.restartNow": "立即重启",
   "mobile.settings.language.restartFailed": "无法重启 OpenBot。下次打开 OpenBot 时，界面会切换方向。",
+  "mobile.settings.support.discord": "在 Discord 上提交工单",
+  "mobile.settings.support.discordHint": "获得帮助的最快方式",
+  "mobile.settings.support.helpFooter":
+    "请说明发生了什么以及发生时间，并把支持日志文件附在 Discord 工单或 GitHub 问题上。",
+  "mobile.settings.support.show": "查看日志",
+  "mobile.settings.support.newestFirst": "最新的在最前面。",
+  "mobile.settings.support.showOlder": "显示更早的事件",
   "mobile.settings.dictation.footer":
     "在语音对话和听写中，你对手机语音识别说的语言。“自动”会使用手机设置中第一个受支持的语言。",
   "mobile.settings.animations.agentFacesFooter":

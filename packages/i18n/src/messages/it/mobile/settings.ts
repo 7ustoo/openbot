@@ -4,6 +4,12 @@
   "mobile.settings.language.restartNow": "Riavvia ora",
   "mobile.settings.language.restartFailed":
     "Impossibile riavviare OpenBot. Le schermate cambiano direzione la prossima volta che apri OpenBot.",
+  "mobile.settings.support.discord": "Apri un ticket su Discord",
+  "mobile.settings.support.discordHint": "Il modo più rapido per ricevere aiuto",
+    "Raccontaci cosa è successo e quando. Allega il file del log di assistenza al tuo ticket su Discord o alla tua segnalazione su GitHub.",
+  "mobile.settings.support.show": "Mostra log",
+  "mobile.settings.support.newestFirst": "Prima i più recenti.",
+  "mobile.settings.support.showOlder": "Mostra eventi precedenti",
   "mobile.settings.sessions.kindHostedServer": "server ospitato",
     "La lingua che parli al riconoscimento del telefono, in una conversazione vocale e durante la dettatura. «Automatica» usa la prima lingua nelle impostazioni del telefono che supporta.",
     "Gli avatar degli agenti muovono il volto mentre gli agenti lavorano e riposano. Se è disattivato, i volti restano fermi e i personaggi della schermata di benvenuto e della home vuota smettono di fluttuare.",

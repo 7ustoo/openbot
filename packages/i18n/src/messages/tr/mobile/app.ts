@@ -1,5 +1,6 @@
   "mobile.app.route.newSection": "Yeni klasör",
   "mobile.app.route.support": "Destek",
+  "mobile.app.route.supportLog": "Destek günlüğü",
   "mobile.app.route.share": "Paylaş",
   "mobile.app.route.thinking": "Düşünme",
   "mobile.app.route.hostedServerPlans": "Bulut sunucusu",

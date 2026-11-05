@@ -1,6 +1,7 @@
   "mobile.app.route.actionsNeeded": "待处理事项",
   "mobile.app.route.newChannel": "新建频道",
   "mobile.app.route.newSection": "新建文件夹",
+  "mobile.app.route.supportLog": "支持日志",
   "mobile.app.route.deletedChannels": "已删除的频道",
   "mobile.app.route.thinking": "思考过程",
   "mobile.app.route.workflows": "工作流",
