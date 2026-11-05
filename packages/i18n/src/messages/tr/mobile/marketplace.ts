@@ -21,6 +21,7 @@ export const messages = {
   "mobile.marketplace.app.whatsappTagline": "WhatsApp'ta kendi sohbetiniz ve izin verdiğiniz kişiler",
   "mobile.marketplace.app.onePasswordTagline": "Paylaştığınız oturum bilgileriyle sitelerde oturum açın",
   "mobile.marketplace.app.bitwardenTagline": "Paylaşılan bir klasördeki oturum bilgileriyle sitelerde oturum açın",
+  "mobile.marketplace.app.protonPassTagline": "Paylaşılan bir kasadaki oturum bilgileriyle sitelerde oturum açın",
   "mobile.marketplace.search.close": "Aramayı kapat",
   "mobile.marketplace.filter.title": "Filtre",
   "mobile.marketplace.filter.allKinds": "Tüm türler",

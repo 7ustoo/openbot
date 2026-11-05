@@ -26,6 +26,7 @@
   "marketplace.app.telegramTagline": "Gruppi e chat dirette in Telegram",
   "marketplace.app.whatsappTagline": "La tua chat personale e le persone che autorizzi in WhatsApp",
   "marketplace.app.bitwardenTagline": "Accedi ai siti con le credenziali di una cartella condivisa",
+  "marketplace.app.protonPassTagline": "Accedi ai siti con le credenziali di una cassaforte condivisa",
   "marketplace.app.addCustom": "Aggiungi personalizzata",
   "marketplace.app.disconnect.title": "Disconnetti {name}",
     "Rimuovi {name} e le sue skill da questo computer. Potrai connetterla di nuovo più tardi.",

@@ -18,6 +18,7 @@ export const messages = {
   "mobile.marketplace.app.telegramTagline": "Группы и личные чаты в Telegram",
   "mobile.marketplace.app.whatsappTagline": "Свой чат и разрешённые люди в WhatsApp",
   "mobile.marketplace.app.bitwardenTagline": "Вход на сайты с учётными данными из общей папки",
+  "mobile.marketplace.app.protonPassTagline": "Вход на сайты с учётными данными из общего хранилища",
   "mobile.marketplace.search.clear": "Очистить поиск",
   "mobile.marketplace.search.close": "Закрыть поиск",
   "mobile.marketplace.filter.title": "Фильтр",

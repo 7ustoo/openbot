@@ -20,6 +20,7 @@ export const messages = {
   "mobile.marketplace.app.telegramTagline": "Gruppi e chat dirette in Telegram",
   "mobile.marketplace.app.whatsappTagline": "La tua chat personale e le persone che autorizzi in WhatsApp",
   "mobile.marketplace.app.bitwardenTagline": "Accedi ai siti con le credenziali di una cartella condivisa",
+  "mobile.marketplace.app.protonPassTagline": "Accedi ai siti con le credenziali di una cassaforte condivisa",
   "mobile.marketplace.search.close": "Chiudi ricerca",
   "mobile.marketplace.filter.title": "Filtra",
   "mobile.marketplace.filter.allKinds": "Tutti i tipi",

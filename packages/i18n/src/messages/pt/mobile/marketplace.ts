@@ -22,6 +22,7 @@ export const messages = {
   "mobile.marketplace.app.whatsappTagline": "Seu próprio chat e as pessoas que você permitir no WhatsApp",
   "mobile.marketplace.app.onePasswordTagline": "Entre em sites com os logins que você compartilha",
   "mobile.marketplace.app.bitwardenTagline": "Entre em sites com logins de uma pasta compartilhada",
+  "mobile.marketplace.app.protonPassTagline": "Entre em sites com logins de um cofre compartilhado",
   "mobile.marketplace.search.placeholder": "Buscar na loja",
   "mobile.marketplace.search.clear": "Limpar busca",
   "mobile.marketplace.search.close": "Fechar busca",
