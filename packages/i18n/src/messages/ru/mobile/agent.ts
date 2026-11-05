@@ -180,6 +180,8 @@
   "mobile.agent.section.unread": {
   },
   "mobile.agent.list.withState": "{label}. {state}",
+  "mobile.agent.list.unread": {
+  },
   "mobile.agent.list.waiting.title": "Нужны вы",
   "mobile.agent.list.waiting.label": {
   },

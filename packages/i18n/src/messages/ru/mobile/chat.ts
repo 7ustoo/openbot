@@ -49,6 +49,8 @@
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs нужно подключение к сети.",
   "mobile.chat.message.branch": "Ответвить отсюда",
   "mobile.chat.message.branchFailed": "Не удалось создать ответвление чата.",
+  "mobile.chat.message.markUnread": "Не прочитано",
+  "mobile.chat.unread.line": "НОВОЕ",
   "mobile.chat.message.readAloud": "Прочитать вслух",
   "mobile.chat.message.stopReading": "Остановить чтение",
   "mobile.chat.message.readAloudSpeed": "Скорость воспроизведения: {speed}×",

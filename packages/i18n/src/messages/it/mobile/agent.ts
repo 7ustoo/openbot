@@ -108,6 +108,7 @@
   "mobile.agent.section.topLevel": "Livello principale",
   "mobile.agent.section.newFolder": "Nuova cartella",
   "mobile.agent.section.unread": { one: "{count} non letto", other: "{count} non letti" },
+  "mobile.agent.list.unread": { one: "{count} messaggio non letto", other: "{count} messaggi non letti" },
   "mobile.agent.list.waiting.title": "Ha bisogno di te",
     one: "Ha bisogno di te, {count} agente",
     other: "Hanno bisogno di te, {count} agenti",

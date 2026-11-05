@@ -288,6 +288,8 @@
   "mobile.agent.section.newFolder": "Yeni klasör",
   "mobile.agent.section.unread": { one: "{count} okunmamış", other: "{count} okunmamış" },
   "mobile.agent.list.withState": "{label}. {state}",
+  "mobile.agent.list.unread": {
+  },
   "mobile.agent.list.waiting.label": {
     one: "Size ihtiyacı var, {count} ajan",
     other: "Size ihtiyacı var, {count} ajan",

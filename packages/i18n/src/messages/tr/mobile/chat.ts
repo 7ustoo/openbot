@@ -76,6 +76,8 @@
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs için ağ bağlantısı gerekir.",
   "mobile.chat.message.branch": "Buradan dallandır",
   "mobile.chat.message.branchFailed": "Sohbet dallandırılamadı.",
+  "mobile.chat.unread.line": "YENİ",
+  "mobile.chat.unread.lineLabel": "Yeni mesajlar",
   "mobile.chat.message.copy": "Mesajı kopyala",
   "mobile.chat.message.readAloud": "Sesli oku",
   "mobile.chat.message.stopReading": "Okumayı durdur",

@@ -66,6 +66,7 @@
   "mobile.chat.liveVoice.networkNeeded": "A ElevenLabs precisa de conexão de rede.",
   "mobile.chat.message.branch": "Ramificar daqui",
   "mobile.chat.message.branchFailed": "Não foi possível ramificar o chat.",
+  "mobile.chat.unread.line": "NOVAS",
   "mobile.chat.message.readAloud": "Ler em voz alta",
   "mobile.chat.message.stopReading": "Parar leitura",
   "mobile.chat.message.readAloudSpeed": "Velocidade de reprodução: {speed}×",
