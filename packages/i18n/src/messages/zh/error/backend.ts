@@ -33,6 +33,10 @@
     "完成登录时，登录服务器未接受 OpenBot。请重新登录，OpenBot 会重新向服务器注册。",
   "error.backend.mcpSignInMetadataUnreadable": "OpenBot 无法读取该服务器的登录信息。请检查服务器地址后重试。",
   "error.backend.mcpServerFailedToStart": "服务器没有启动：{reason}",
+  "error.backend.mcpServerSignInForProvider":
+    "{provider} 无法使用 MCP 服务器 {name}，因为该服务器要求登录。请打开 MCP 设置并选择“登录”。",
+  "error.backend.mcpServerFailedForProvider":
+    "{provider} 无法启动 MCP 服务器 {name}。请打开 MCP 设置并选择“测试连接”查看原因。",
   "error.backend.oauthTimedOut": "OAuth 端点 {origin} 没有及时响应。",
   "error.backend.oauthResponseTooLarge": "OAuth 端点 {origin} 返回的响应过大。",
   "error.backend.oauthResponseUnreadable": "无法读取 OAuth 端点 {origin} 的响应。",

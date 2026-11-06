@@ -23,6 +23,7 @@
   "agent.setup.suggestion.learningCoach.purpose": "把难懂的主题讲清楚，并制定符合我的节奏和目标的学习计划。",
   "agent.error.deleteFailed": "无法删除助手",
   "agent.error.avatarFailed": "无法更新头像",
+  "agent.error.openMcpSettings": "打开 MCP 设置",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "{provider} 错误",
   "agent.color.grey": "灰色",
