@@ -125,6 +125,7 @@
   "server.routineFeed.turnOffTitle": "Takvim akışı kapatılsın mı?",
   "server.routineFeed.turnOffDescription": "Geçerli URL çalışmayı durdurur. Akışı yeniden açarsanız yeni bir URL alır.",
   "server.routineFeed.agentsLoadFailed": "Ajanlar yüklenemedi.",
+  "server.companySignIn.desktopOnly": "Çoklu oturum açmayı OpenBot masaüstü uygulamasında ayarlayın.",
   "server.settings.publish": "Bu sunucuyu yayımla",
   "server.settings.published": "Sunucu yayımlandı",
   "server.settings.agents": "Ajanlar",

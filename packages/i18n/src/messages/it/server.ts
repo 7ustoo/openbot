@@ -72,6 +72,7 @@
   "server.routineFeed.turnOffDescription":
     "L'URL attuale smette di funzionare. Se riattivi il feed, avrà un nuovo URL.",
   "server.routineFeed.agentsLoadFailed": "Impossibile caricare gli agenti.",
+  "server.companySignIn.desktopOnly": "Configura il single sign-on nell’app desktop di OpenBot.",
   "server.settings.agents": "Agenti",
   "server.settings.timezone": "Fuso orario",
   "server.settings.timezoneDescription":
