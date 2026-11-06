@@ -6,3 +6,13 @@
     "Aggiorna OpenBot sul server per controllare i permessi e testare il desktop remoto.",
     "Il test apre un pannello temporaneo sul server. Prima devono terminare le altre sessioni remote. L'input resta dentro il pannello.",
     "Clicca il bersaglio nel pannello di test, poi digita {code}. Mouse: {mouse}. Tastiera: {keyboard}.",
+  "remoteDesktop.host.questionTitle": "{name} vuole controllare questo computer",
+  "remoteDesktop.host.questionDetail":
+    "{name} vedrà il tuo schermo e potrà usare mouse e tastiera. Se non rispondi entro 30 secondi, OpenBot rifiuta la richiesta.",
+  "remoteDesktop.host.allow": "Consenti",
+  "remoteDesktop.host.deny": "Rifiuta",
+  "remoteDesktop.host.startedTitle": "Controllo remoto avviato",
+  "remoteDesktop.host.startedBody": "{name} ora controlla questo computer.",
+  "remoteDesktop.host.trayTooltip": "OpenBot: controllo remoto attivo",
+  "remoteDesktop.host.trayControlledBy": "{name} controlla questo computer",
+  "remoteDesktop.host.stopAll": "Interrompi tutto il controllo remoto",

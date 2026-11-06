@@ -1,3 +1,5 @@
+  "error.remote.controlNotAllowed": "Владелец этого компьютера не разрешает вашей роли управлять им.",
+  "error.remote.controlDeclined": "Человек за этим компьютером не разрешил удалённое управление.",
   "error.remote.testActive": "Идёт проверка удалённого рабочего стола. Повторите попытку, когда она закончится.",
   "error.remote.ownerOnlyRemove": "Удалить этот сервер может только владелец.",
   "error.remote.downloadStopped": "Загрузка остановлена.",

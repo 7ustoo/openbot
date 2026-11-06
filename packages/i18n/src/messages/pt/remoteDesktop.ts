@@ -8,3 +8,13 @@
     "O Sunshine precisa ser reiniciado. Encerre as sessões ativas de área de trabalho remota e verifique novamente. As sessões ativas não serão reiniciadas.",
     "O teste abre um painel temporário no servidor. Encerre as outras sessões remotas primeiro. Os comandos ficam limitados ao painel.",
     "Clique no alvo do painel de teste e digite {code}. Mouse: {mouse}. Teclado: {keyboard}.",
+  "remoteDesktop.host.questionTitle": "{name} quer controlar este computador",
+  "remoteDesktop.host.questionDetail":
+    "{name} verá sua tela e poderá usar seu mouse e teclado. Se você não responder em 30 segundos, o OpenBot recusará a solicitação.",
+  "remoteDesktop.host.allow": "Permitir",
+  "remoteDesktop.host.deny": "Negar",
+  "remoteDesktop.host.startedTitle": "Controle remoto iniciado",
+  "remoteDesktop.host.startedBody": "{name} está controlando este computador agora.",
+  "remoteDesktop.host.trayTooltip": "OpenBot: controle remoto ativo",
+  "remoteDesktop.host.trayControlledBy": "{name} está controlando este computador",
+  "remoteDesktop.host.stopAll": "Parar todo o controle remoto",

@@ -7,3 +7,13 @@
     "Обновите OpenBot на сервере, чтобы проверить разрешения и удалённый рабочий стол.",
     "Проверка открывает временную панель на сервере. Сначала нужно завершить другие удалённые сессии. Ввод остаётся внутри панели.",
     "Нажмите на цель в тестовой панели, затем введите {code}. Мышь: {mouse}. Клавиатура: {keyboard}.",
+  "remoteDesktop.host.questionTitle": "{name} хочет управлять этим компьютером",
+  "remoteDesktop.host.questionDetail":
+    "{name} увидит ваш экран и сможет пользоваться мышью и клавиатурой. Если вы не ответите в течение 30 секунд, OpenBot отклонит запрос.",
+  "remoteDesktop.host.allow": "Разрешить",
+  "remoteDesktop.host.deny": "Отклонить",
+  "remoteDesktop.host.startedTitle": "Удалённое управление началось",
+  "remoteDesktop.host.startedBody": "{name} сейчас управляет этим компьютером.",
+  "remoteDesktop.host.trayTooltip": "OpenBot: удалённое управление включено",
+  "remoteDesktop.host.trayControlledBy": "{name} управляет этим компьютером",
+  "remoteDesktop.host.stopAll": "Остановить всё удалённое управление",

@@ -126,6 +126,23 @@
   },
   "server.invite.emptyTitle": "Invia il primo {word}.",
   "server.invite.emptyWord": "invito",
+  "server.desktop.gatewayPolicyDescription":
+    "Non c'è una password separata per il desktop remoto. Le impostazioni qui sotto scelgono chi può controllare questo computer.",
+  "server.desktop.accessLabel": "Chi può controllare questo computer",
+  "server.desktop.accessDescription":
+    "I membri che possono aprire il desktop di questo computer da un altro dispositivo.",
+  "server.desktop.accessOwner": "Solo il proprietario",
+  "server.desktop.accessAdmins": "Proprietario e amministratori",
+  "server.desktop.accessMembers": "Tutti i membri",
+  "server.desktop.askLabel": "Chiedi su questo computer",
+  "server.desktop.askDescription":
+    "Ogni sessione attende che una persona a questo computer la consenta. Senza risposta entro 30 secondi, OpenBot la rifiuta.",
+  "server.desktop.activeTitle": "Sessioni di desktop remoto attive: {active}",
+  "server.desktop.activeDescription": "Termina subito ogni sessione. I membri possono chiedere di nuovo.",
+  "server.desktop.stopAll": "Interrompi tutto il controllo remoto",
+  "server.desktop.policyLoadFailed": "Impossibile caricare le impostazioni del controllo remoto.",
+  "server.desktop.policySaveFailed": "Impossibile salvare le impostazioni del controllo remoto.",
+  "server.desktop.stopFailed": "Impossibile interrompere il controllo remoto.",
   "server.update.status.downloadingUnknown": "Download di {version}…",
   "server.update.start": "Aggiorna se inattivo",
   "server.update.dialog.offerTitle": "Aggiorna {name} a OpenBot {version}",

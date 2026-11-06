@@ -177,6 +177,23 @@
   "server.invite.revokeTitle": "Отозвать это приглашение?",
   "server.invite.revokeDescription":
     "Приглашение перестанет работать. Те, кто присоединился по нему, останутся участниками.",
+  "server.desktop.gatewayPolicyDescription":
+    "Отдельного пароля для удалённого рабочего стола нет. Настройки ниже определяют, кто может управлять этим компьютером.",
+  "server.desktop.accessLabel": "Кто может управлять этим компьютером",
+  "server.desktop.accessDescription":
+    "Участники, которые могут открыть рабочий стол этого компьютера с другого устройства.",
+  "server.desktop.accessOwner": "Только владелец",
+  "server.desktop.accessAdmins": "Владелец и администраторы",
+  "server.desktop.accessMembers": "Все участники",
+  "server.desktop.askLabel": "Спрашивать на этом компьютере",
+  "server.desktop.askDescription":
+    "Каждый сеанс ждёт, пока человек за этим компьютером его разрешит. Если ответа нет 30 секунд, OpenBot его отклоняет.",
+  "server.desktop.activeTitle": "Активные сеансы удалённого рабочего стола: {active}",
+  "server.desktop.activeDescription": "Сразу завершает каждый сеанс. Участники могут запросить снова.",
+  "server.desktop.stopAll": "Остановить всё удалённое управление",
+  "server.desktop.policyLoadFailed": "Не удалось загрузить настройки удалённого управления.",
+  "server.desktop.policySaveFailed": "Не удалось сохранить настройки удалённого управления.",
+  "server.desktop.stopFailed": "Не удалось остановить удалённое управление.",
   "server.update.status.downloadingUnknown": "Скачивание {version}…",
   "server.update.status.downloadFailed": "{name} не удалось скачать обновление. Повторите попытку.",
     "{name} не удалось установить обновление. Убедитесь, что другие пользователи этого компьютера не запускают OpenBot, и повторите попытку.",

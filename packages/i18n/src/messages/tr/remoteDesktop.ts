@@ -9,3 +9,13 @@
     "Test, sunucuda geçici bir panel açar. Önce diğer uzak oturumlar sonlandırılmalıdır. Girdi panelin içinde kalır.",
   "remoteDesktop.setup.testSummary": "Video: {video} · Görüntü: {picture} · Fare: {mouse} · Klavye: {keyboard}",
     "Test panelindeki hedefe tıklayın, ardından {code} yazın. Fare: {mouse}. Klavye: {keyboard}.",
+  "remoteDesktop.host.questionTitle": "{name} bu bilgisayarı kontrol etmek istiyor",
+  "remoteDesktop.host.questionDetail":
+    "{name} ekranınızı görecek ve farenizi ve klavyenizi kullanabilecek. 30 saniye içinde yanıt vermezseniz OpenBot isteği reddeder.",
+  "remoteDesktop.host.allow": "İzin ver",
+  "remoteDesktop.host.deny": "Reddet",
+  "remoteDesktop.host.startedTitle": "Uzaktan kontrol başladı",
+  "remoteDesktop.host.startedBody": "{name} şu anda bu bilgisayarı kontrol ediyor.",
+  "remoteDesktop.host.trayTooltip": "OpenBot: uzaktan kontrol açık",
+  "remoteDesktop.host.trayControlledBy": "{name} bu bilgisayarı kontrol ediyor",
+  "remoteDesktop.host.stopAll": "Tüm uzaktan kontrolü durdur",
