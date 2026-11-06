@@ -5,6 +5,11 @@
   "mobile.chat.dictation.elevenLabsQuota": "Il tuo account ElevenLabs non ha più quota.",
   "mobile.chat.dictation.elevenLabsBusy": "ElevenLabs è occupato. Riprova tra un momento.",
   "mobile.chat.dictation.elevenLabsTerms": "Accetta i termini di Speech to Text sul sito di ElevenLabs, poi riprova.",
+  "mobile.chat.routine.runGroup.count": { one: "{count} esecuzione", other: "{count} esecuzioni" },
+  "mobile.chat.routine.runGroup.show": {
+  },
+  "mobile.chat.routine.runGroup.hide": {
+  },
   "mobile.chat.preview.markdownTitle": "Markdown",
   "mobile.chat.preview.markdownCode": "Sorgente Markdown",
   "mobile.chat.preview.share": "Condividi",

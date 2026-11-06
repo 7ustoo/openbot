@@ -5,6 +5,12 @@
   "mobile.chat.dictation.elevenLabsQuota": "В вашем аккаунте ElevenLabs закончилась квота.",
   "mobile.chat.dictation.elevenLabsBusy": "ElevenLabs занят. Повторите попытку чуть позже.",
   "mobile.chat.dictation.elevenLabsTerms": "Примите условия Speech to Text на сайте ElevenLabs и повторите попытку.",
+  "mobile.chat.routine.runGroup.count": {
+  },
+  "mobile.chat.routine.runGroup.show": {
+  },
+  "mobile.chat.routine.runGroup.hide": {
+  },
   "mobile.chat.contextReset": "Начат новый чат",
   "mobile.chat.preview.markdownTitle": "Markdown",
   "mobile.chat.preview.markdownCode": "Исходный Markdown",
