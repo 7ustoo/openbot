@@ -1,3 +1,4 @@
+import { Button, NativeSelect } from "@openbot/ui";
 import { createEffect, createSignal, createUniqueId, For, flush, Match, onSettled, Show, Switch } from "solid-js";
 /**
  * A long draft stops at a fixed height and fades out. It does not scroll, so the chat is the only
@@ -108,9 +109,43 @@ function countdownClock(totalSeconds: number): string {
     autoAnswer()?.done && state().outcome
       ? t("uiBlock.outcome.autoAnswered", { outcome: state().outcome ?? "" })
       : state().outcome;
+  /**
+   * The footer buttons. An agent lists the main action first; the footer shows it last, at the end of
+   * the row, as the main button of a question. The step that asks again shows its own buttons, so the
+   * footer has none then.
+   */
+  function actionButtonsOrNone(): JSX.Element | undefined {
+    if (confirming()) return undefined;
+    return (
+      <For each={props.spec.actions.toReversed()}>
+        {(action) => (
+          <Switch>
+            </Match>
+            <Match when={true}>
+              <Button
+                type="button"
+                size="sm"
+              >
+                {actionLabel(action)}
+              </Button>
+            </Match>
+          </Switch>
+        )}
+      </For>
+    );
+  }
+
       outcome={outcome()}
-      onSkip={props.disabled || autoAnswer() ? undefined : props.onSkip}
+      // The step that asks again has its own Cancel, so it has no Skip.
+      onSkip={props.disabled || autoAnswer() || confirming() ? undefined : props.onSkip}
+      actions={actionButtonsOrNone()}
           <UiConfirmPreview>
           </UiConfirmPreview>
-        <div class={cx("ui-block-actions", autoAnswer() && "ui-block-actions-auto")}>
-                    {actionLabel(action)}
+              <Button type="button" size="sm" variant="secondary" disabled={props.busy === true} onClick={stopAsking}>
+                {t("common.cancel")}
+              </Button>
+                size="sm"
+      <Show when={!frozen() && !confirming() && anyHeld()}>
+        <p id={hintId} class="ui-block-hint">
+          {t("uiBlock.confirm.holdHint")}
+        </p>

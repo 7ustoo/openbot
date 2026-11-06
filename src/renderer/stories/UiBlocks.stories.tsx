@@ -1,3 +1,4 @@
+import { UI_API_KEY_SCOPE_FIELD_ID, uiBlockOutcomeText } from "@openbot/contracts/ui-blocks";
 /** The plan card of `acknowledge_request`. The host presses Start when nobody answers in 10 s. */
 const planSpec: UiConfirmSpec = {
   type: "confirm",
@@ -13,6 +14,10 @@ const planSpec: UiConfirmSpec = {
   ],
 };
 
+  onSkip?: () => void;
+  footerFieldId?: string | undefined;
+        footerFieldId={props.footerFieldId}
+        onSkip={() => setState({ status: "closed" })}
 /** A draft taller than the preview box fades out at its end, and "Show all" under it opens the rest. */
 export const ConfirmLongPreview: Story = {
   render: (args) => (
@@ -78,5 +83,27 @@ export const SecretFormAnswered: Story = {
       onRespond={args.onRespond}
     />
   ),
+};
+
+/** The form of `request_api_key` with `vault`: the key, and who can use it, small next to the submit button. */
+const apiKeySpec: UiFormSpec = {
+  type: "form",
+  title: "PrivateMail app password for the CRM sync",
+  fields: [
+    { id: "key", kind: "text", label: "PRIVATEMAIL_APP_PASSWORD", required: true, secret: true },
+    {
+      id: UI_API_KEY_SCOPE_FIELD_ID,
+      kind: "segmented",
+      label: "Save for",
+      options: ["All agents (Vault)", "Only this agent"],
+      required: true,
+      value: "All agents (Vault)",
+    },
+  ],
+  submit: "Save securely",
+};
+
+export const ApiKeyPending: Story = {
+  render: (args) => <LiveForm spec={apiKeySpec} footerFieldId={UI_API_KEY_SCOPE_FIELD_ID} onRespond={args.onRespond} />,
 };
 

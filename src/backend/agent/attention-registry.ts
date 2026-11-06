@@ -1561,6 +1561,8 @@ export class AttentionRegistry {
     };
       state: auto ? { status: "pending", autoAnswer: auto } : { status: "pending" },
       ...(block.vault ? { vault: { kind: block.vault.kind } } : {}),
+      // The app draws the choice of who can use the key small, next to the submit button.
+      ...(block.apiKey?.vault ? { apiKey: true } : {}),
     // A block with an automatic answer does not wait for the user.
     if (!auto && this.#messagingRequestTurn(agentId, turnId)) {
       client.respond(request.id, {

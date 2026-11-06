@@ -34,8 +34,8 @@ export function withConversationUiBlocks(
   source: unknown,
 ): TeamProtocolV7BaseJsonValue {
   if (!isDynamicRecord(projected) || !isDynamicRecord(source)) return projected;
-    // `vault` came later, so it stays off this wire: a remote client shows the form of the block.
-    const { vault: _vault, ...v1Block } = normalized;
+    // `vault` and `apiKey` came later, so they stay off this wire: a remote client shows the form of the block.
+    const { vault: _vault, apiKey: _apiKey, ...v1Block } = normalized;
     const json = JSON.stringify({ ...v1Block, state: v1State(v1Block.state) });
   const withBlock = (message: TeamProtocolV7BaseJsonValue): TeamProtocolV7BaseJsonValue => {
     if (!isDynamicRecord(message) || !isString(message.id)) return message;
