@@ -5,6 +5,14 @@
   "mobile.server.drawer.kindMembers": "{kind} · {members}",
   "mobile.server.drawer.memberCount": {
   },
+  "mobile.server.drawer.editSidebar": "Изменить боковую панель",
+  "mobile.server.drawer.unpinTool": "Открепить",
+  "mobile.server.drawer.pinToolNamed": "Закрепить {name}",
+  "mobile.server.drawer.unpinToolNamed": "Открепить {name}",
+  "mobile.server.drawer.unpinnedTool": "{name}, откреплено",
+  "mobile.server.drawer.toolsHint":
+    "Перетащите маркеры, чтобы переместить инструменты. Откреплённые инструменты видны только при изменении. Порядок сохраняется на этом устройстве.",
+  "mobile.server.drawer.doneEditingSidebar": "Завершить изменение",
   "mobile.server.hosted.restartFailed": "Не удалось перезапустить сервер. Повторите попытку.",
   "mobile.server.hosted.sites": {
     one: "До {count} размещённого сайта",

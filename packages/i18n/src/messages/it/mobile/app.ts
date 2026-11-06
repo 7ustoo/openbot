@@ -6,7 +6,6 @@
   "mobile.app.route.workflowRun": "Esecuzione",
   "mobile.app.route.threads": "Thread",
   "mobile.app.route.marketplace": "Marketplace",
-  "mobile.app.quickAction.routines": "Routine",
   "mobile.app.quickAction.search": "Cerca",
   "mobile.app.update.title": "OpenBot {version} è qui",
   "mobile.app.update.readyTitle": "Un nuovo OpenBot è pronto",

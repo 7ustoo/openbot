@@ -4,6 +4,7 @@
   "mobile.app.route.supportLog": "支持日志",
   "mobile.app.route.deletedChannels": "已删除的频道",
   "mobile.app.route.thinking": "思考过程",
+  "mobile.app.route.schedule": "日程",
   "mobile.app.route.workflows": "工作流",
   "mobile.app.route.workflow": "工作流",
   "mobile.app.route.workflowRun": "运行",

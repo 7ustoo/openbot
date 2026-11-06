@@ -1,4 +1,3 @@
-  "mobile.server.drawer.routines": "Rutinler",
   "mobile.server.drawer.usage": "Kullanım",
   "mobile.server.drawer.leaveFailed": "{name} sunucusundan ayrılınamadı",
   "mobile.server.drawer.removeFailed": "{name} kaldırılamadı",
@@ -9,6 +8,12 @@
   "mobile.server.drawer.kindMembers": "{kind} · {members}",
   "mobile.server.drawer.memberCount": { one: "{count} üye", other: "{count} üye" },
   "mobile.server.drawer.doneEditing": "Sıra düzenlemeyi bitir",
+  "mobile.server.drawer.editSidebar": "Kenar çubuğunu düzenle",
+  "mobile.server.drawer.pinToolNamed": "{name} öğesini sabitle",
+  "mobile.server.drawer.unpinnedTool": "{name}, sabitlenmemiş",
+  "mobile.server.drawer.toolsHint":
+    "Araçları taşımak için tutamaçları sürükleyin. Sabitlenmemiş araçlar yalnızca düzenlerken görünür. Sıra bu cihazda kaydedilir.",
+  "mobile.server.drawer.doneEditingSidebar": "Düzenlemeyi bitir",
   "mobile.server.drawer.add": "Sunucu ekle",
   "mobile.server.join.paste": "Yapıştır",
   "mobile.server.join.scanShort": "QR kodunu tara",
