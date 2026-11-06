@@ -99,6 +99,18 @@ import type {
       "prompt-log": "marketplace.plugin.obsidian.prompt.log",
     },
   },
+  omnisend: {
+    tagline: "marketplace.plugin.omnisend.tagline",
+    description: "marketplace.plugin.omnisend.description",
+    apps: {
+      "app-omnisend-mcp": "marketplace.plugin.omnisend.app",
+    },
+    prompts: {
+      "prompt-last-campaign": "marketplace.plugin.omnisend.prompt.lastCampaign",
+      "prompt-segment": "marketplace.plugin.omnisend.prompt.segment",
+      "prompt-draft-campaign": "marketplace.plugin.omnisend.prompt.draftCampaign",
+    },
+  },
   neon: {
     tagline: "marketplace.plugin.neon.tagline",
     description: "marketplace.plugin.neon.description",

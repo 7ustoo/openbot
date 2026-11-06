@@ -135,6 +135,16 @@
   "marketplace.plugin.obsidian.prompt.log": "Adicione um resumo do trabalho de hoje à minha nota Registro de trabalho.",
   "marketplace.plugin.obsidian.hint.apiKey":
     'No Obsidian, abra Settings > Local REST API. Copie a chave de API e ative "Enable non-encrypted (HTTP) server".',
+  "marketplace.plugin.omnisend.tagline": "Marketing por e-mail e SMS",
+  "marketplace.plugin.omnisend.description":
+    "O Omnisend permite que os agentes leiam relatórios de campanhas e formulários, encontrem contatos e segmentos, e criem e editem campanhas, automações, modelos de e-mail, formulários e produtos. Cada usuário entra na própria conta do Omnisend pelo navegador e escolhe o nível de acesso na tela de consentimento. Com acesso de escrita, os agentes também podem enviar campanhas e excluir dados. Escolha acesso somente leitura quando os agentes só precisarem de relatórios.",
+  "marketplace.plugin.omnisend.app":
+    "Campanhas, automações, contatos, segmentos, formulários e relatórios, pelo servidor MCP do Omnisend com login no navegador.",
+  "marketplace.plugin.omnisend.prompt.lastCampaign":
+    "Como foram as campanhas da semana passada em comparação com a semana anterior?",
+  "marketplace.plugin.omnisend.prompt.segment": "Quantos contatos há no segmento VIP e como ele mudou este mês?",
+  "marketplace.plugin.omnisend.prompt.draftCampaign":
+    "Crie um rascunho de campanha para a nova coleção, mas não a envie.",
     "O Composio conecta agentes ao Gmail, Slack, GitHub e centenas de outros apps por um único servidor MCP. Conecte os apps que quiser na sua conta Composio e cole aqui a URL do MCP e a chave de API dela.",
   "marketplace.plugin.composio.prompt.handoff": "Publique um resumo deste pull request no canal da nossa equipe.",
   "marketplace.plugin.composio.hint.url": "O URL de um servidor MCP na sua conta Composio",
