@@ -49,5 +49,6 @@
   "error.remote.hostOtherAccount": "Este computador anfitrião pertence a outra conta.",
   "error.remote.remoteNotConfigured": "As conexões remotas não estão configuradas neste serviço do OpenBot.",
   "error.remote.hostRefused": "O computador anfitrião recusou a solicitação ({status}).",
+  "error.remote.hostRemoved": "O proprietário removeu este servidor da conta.",
   "error.remote.localServerAccountRemovalFailed":
     "O servidor foi excluído no computador dele, mas a conta ainda o mostra. Exclua de novo para removê-lo da conta.",
