@@ -2,6 +2,7 @@
   "error.import.exportClosed": "L'esportazione non è più aperta. Sceglila di nuovo.",
   "error.import.exportChanged": "L'esportazione è cambiata dopo il controllo. Sceglila di nuovo.",
   "error.import.routineSkipped": "{name}: la routine «{routine}» viene saltata. {reason}",
+  "error.import.remoteExpandedTooLarge":
     "Per importare in un server a cui ti sei unito, l'esportazione deve essere un file .zip sotto i 100 MB.",
     "{name}: il server ha già la skill «{skill}», quindi l'agente usa quella skill. Chiedi a un amministratore di aggiornarla.",
   "error.import.transferRemoteTooLarge":
