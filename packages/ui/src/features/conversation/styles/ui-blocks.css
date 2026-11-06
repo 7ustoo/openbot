@@ -47,6 +47,10 @@
   transform-origin: right;
 }
 
+  /* A long meta wraps in its own column; it never takes the label's width. */
+  grid-template-columns: var(--openbot-control-xs) minmax(0, 1fr) fit-content(40%);
+  min-width: 0;
+  overflow-wrap: anywhere;
 /* An answered form that asked for a secret: a key before the title, and the answer as rows in one
    inset group, not as disabled inputs. */
 .ui-block-header:has(> .ui-block-icon) {
