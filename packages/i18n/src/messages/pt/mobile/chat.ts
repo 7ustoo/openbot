@@ -41,6 +41,9 @@
   "mobile.chat.composer.useSkill": "Usar a habilidade {name}",
   "mobile.chat.composer.apps": "Apps",
   "mobile.chat.composer.useApp": "Usar o app {name}",
+  "mobile.chat.composer.browserTab": "Aba do navegador {name}",
+  "mobile.chat.composer.threads": "Tópicos",
+  "mobile.chat.composer.thread": "Tópico {name}",
   "mobile.chat.voice.listening": "Ouvindo…",
   "mobile.chat.voice.continue": "Continuar ditado",
   "mobile.chat.liveVoice.start": "Iniciar conversa por voz",
@@ -65,6 +68,7 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "Falta uma permissão na chave da ElevenLabs. Verifique em Ajustes > Voz.",
   "mobile.chat.liveVoice.networkNeeded": "A ElevenLabs precisa de conexão de rede.",
+  "mobile.chat.markdown.openBrowserTab": "Mostrar aba do navegador {name}",
   "mobile.chat.message.branch": "Ramificar daqui",
   "mobile.chat.message.branchFailed": "Não foi possível ramificar o chat.",
   "mobile.chat.unread.line": "NOVAS",

@@ -51,6 +51,9 @@
   "mobile.chat.composer.useSkill": "{name} becerisini kullan",
   "mobile.chat.composer.apps": "Uygulamalar",
   "mobile.chat.composer.useApp": "{name} uygulamasını kullan",
+  "mobile.chat.composer.browserTab": "{name} tarayıcı sekmesi",
+  "mobile.chat.composer.threads": "Mesaj dizileri",
+  "mobile.chat.composer.thread": "{name} mesaj dizisi",
   "mobile.chat.voice.listening": "Dinleniyor…",
   "mobile.chat.voice.continue": "Dikteye devam et",
   "mobile.chat.liveVoice.start": "Sesli konuşma başlat",
@@ -75,6 +78,7 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "ElevenLabs anahtarında bir izin eksik. Ayarlar > Ses bölümünden kontrol et.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs için ağ bağlantısı gerekir.",
+  "mobile.chat.markdown.openBrowserTab": "{name} tarayıcı sekmesini göster",
   "mobile.chat.message.branch": "Buradan dallandır",
   "mobile.chat.message.branchFailed": "Sohbet dallandırılamadı.",
   "mobile.chat.unread.line": "YENİ",

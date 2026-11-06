@@ -27,6 +27,9 @@
   "mobile.chat.composer.skills": "Навыки",
   "mobile.chat.composer.apps": "Приложения",
   "mobile.chat.composer.useApp": "Использовать приложение: {name}",
+  "mobile.chat.composer.browserTab": "Вкладка браузера {name}",
+  "mobile.chat.composer.threads": "Ветки",
+  "mobile.chat.composer.thread": "Ветка {name}",
   "mobile.chat.liveVoice.start": "Начать голосовой разговор",
   "mobile.chat.liveVoice.status": "{name} · {phase}",
   "mobile.chat.liveVoice.phase.starting": "Запуск",
@@ -48,6 +51,7 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "У ключа ElevenLabs нет нужного разрешения. Проверьте его в Настройки > Голос.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs нужно подключение к сети.",
+  "mobile.chat.markdown.openBrowserTab": "Показать вкладку браузера {name}",
   "mobile.chat.message.branch": "Ответвить отсюда",
   "mobile.chat.message.branchFailed": "Не удалось создать ответвление чата.",
   "mobile.chat.message.markUnread": "Не прочитано",
