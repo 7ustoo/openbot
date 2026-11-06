@@ -12,6 +12,7 @@
   "error.provider.contextWindowInvalid":
     "La finestra di contesto di un modello deve essere un numero intero di token tra {min} e {max}.",
   "error.provider.reasoningEffortsInvalid": "I livelli di impegno di un modello non sono validi.",
+  "error.provider.inputsInvalid": "I tipi di input di un modello non sono validi.",
   "error.provider.keyInvalidCharacters":
     "La chiave del provider contiene uno spazio o un carattere che una chiave non può contenere.",
   "error.provider.codexManagedNotStarted":

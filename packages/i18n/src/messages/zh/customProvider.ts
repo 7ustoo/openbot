@@ -20,6 +20,12 @@
   "customProvider.model.effortsLabel": "推理强度",
   "customProvider.model.effortsHintOpenCode": "选择每个模型接受的推理强度。如果不选择，OpenCode 提供低、中、高。",
   "customProvider.model.effortsHintPi": "选择每个模型接受的推理强度。如果不选择，模型不进行推理。",
+  "customProvider.model.inputs": "模型 {number} 的输入",
+  "customProvider.model.inputsLabel": "接受",
+  "customProvider.model.inputImage": "图片",
+  "customProvider.model.inputPdf": "PDF",
+  "customProvider.model.inputsHint": "选择每个模型除文本外可以读取的内容。",
+  "customProvider.model.foundValuesHint": "部分值来自该端点。你可以更改它们。",
   "customProvider.preset.subtitle": "供 OpenCode 或 Pi 使用的模型，或独立的助手。",
   "customProvider.acp.usagePrompt": "用量命令",
   "customProvider.acp.usagePromptHint":

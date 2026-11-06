@@ -78,6 +78,7 @@ function modelsRow(server: DetectedModelServer, saved: CustomProviderSummary | u
     added: true,
     savedModels: saved.models.map((model) => ({
       ...(model.reasoningEfforts !== undefined ? { reasoningEfforts: [...model.reasoningEfforts] } : {}),
+      ...(model.inputs !== undefined ? { inputs: [...model.inputs] } : {}),
     })),
     keyStored: saved.hasApiKey,
     savedHeaderNames: saved.headerNames ?? [],

@@ -24,6 +24,12 @@
     "Selecione os níveis de esforço que cada modelo aceita. Sem seleção, o OpenCode oferece Baixo, Médio e Alto.",
   "customProvider.model.effortsHintPi":
     "Selecione os níveis de esforço que cada modelo aceita. Sem seleção, o modelo não raciocina.",
+  "customProvider.model.inputs": "Entradas do modelo {number}",
+  "customProvider.model.inputsLabel": "Aceita",
+  "customProvider.model.inputImage": "Imagens",
+  "customProvider.model.inputPdf": "PDF",
+  "customProvider.model.inputsHint": "Selecione o que cada modelo pode ler além de texto.",
+  "customProvider.model.foundValuesHint": "Alguns valores vêm do endpoint. Você pode alterá-los.",
   "customProvider.preset.subtitle": "Modelos para o OpenCode ou o Pi, ou um agente independente.",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
   "customProvider.acp.usagePrompt": "Comando de uso",

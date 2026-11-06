@@ -12,6 +12,7 @@ import type {
   CustomProviderHarness,
   CustomProviderHeader,
   CustomProviderHeaderInput,
+  CustomProviderInputKind,
   CustomProviderModel,
   CustomProviderReasoningEffort,
   CustomProviderSummary,
@@ -22,6 +23,7 @@ import {
   CUSTOM_PROVIDER_HARNESSES,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   isCustomProviderContextWindow,
+  isCustomProviderInputs,
   isCustomProviderReasoningEfforts,
   sameCustomProviderOrigin,
 } from "@openbot/contracts/ipc";
@@ -45,8 +47,8 @@ export interface CustomProviderCipher {
 }
 
 /**
- * `contextWindow`, `maxOutput` and `reasoningEfforts` were added in later releases: a file without them
- * still reads, and an older build drops them. A value out of range is dropped, not refused, so that it cannot hide every
+ * `contextWindow`, `maxOutput`, `reasoningEfforts` and `inputs` were added in later releases: a file
+ * without them still reads, and an older build drops them. A value out of range is dropped, not refused, so that it cannot hide every
  */
 const modelSchema = z.object({
   id: z.string(),
@@ -56,6 +58,7 @@ const modelSchema = z.object({
     .custom<CustomProviderReasoningEffort[]>(isCustomProviderReasoningEfforts)
     .optional()
     .catch(undefined),
+  inputs: z.custom<CustomProviderInputKind[]>(isCustomProviderInputs).optional().catch(undefined),
 });
 const headerSchema = z.object({ name: z.string(), value: z.string() });
 
@@ -362,12 +365,13 @@ function storedHarness(harness: CustomProviderHarness | undefined): { harness?: 
   return harness && harness !== DEFAULT_CUSTOM_PROVIDER_HARNESS ? { harness } : {};
 }
 
-/** The parse keeps an invalid `contextWindow`, `maxOutput` or `reasoningEfforts` key as undefined. The copy drops that key. */
+/** The parse keeps an invalid `contextWindow`, `maxOutput`, `reasoningEfforts` or `inputs` key as undefined. The copy drops that key. */
 function copyModel(model: z.infer<typeof modelSchema>): CustomProviderModel {
   return model.contextWindow === undefined
     ? { id: model.id, name: model.name }
     : { id: model.id, name: model.name, contextWindow: model.contextWindow };
     ...(model.reasoningEfforts !== undefined ? { reasoningEfforts: [...model.reasoningEfforts] } : {}),
+    ...(model.inputs !== undefined ? { inputs: [...model.inputs] } : {}),
 }
 
 /** The same names in the same order, each with its saved value. */

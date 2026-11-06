@@ -16,6 +16,7 @@
   "error.provider.contextWindowInvalid":
     "Bir modelin bağlam penceresi {min} ile {max} arasında tam sayı bir token sayısı olmalıdır.",
   "error.provider.reasoningEffortsInvalid": "Bir modelin efor düzeyleri geçerli değil.",
+  "error.provider.inputsInvalid": "Bir modelin girdi türleri geçerli değil.",
   "error.provider.headerValueMissing": "{name} başlığı için bir değer girin.",
   "error.provider.keyInvalidCharacters":
     "Sağlayıcı anahtarı, bir anahtarda bulunamayacak bir boşluk veya karakter içeriyor.",

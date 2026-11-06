@@ -30,6 +30,12 @@
     "Her modelin kabul ettiği efor düzeylerini seçin. Seçim yoksa OpenCode Düşük, Orta ve Yüksek sunar.",
   "customProvider.model.effortsHintPi":
     "Her modelin kabul ettiği efor düzeylerini seçin. Seçim yoksa model akıl yürütmez.",
+  "customProvider.model.inputs": "Model {number} girdileri",
+  "customProvider.model.inputsLabel": "Kabul eder",
+  "customProvider.model.inputImage": "Görseller",
+  "customProvider.model.inputPdf": "PDF",
+  "customProvider.model.inputsHint": "Her modelin metin dışında okuyabileceklerini seçin.",
+  "customProvider.model.foundValuesHint": "Bazı değerler uç noktadan geliyor. Bunları değiştirebilirsiniz.",
   "customProvider.preset.subtitle": "OpenCode veya Pi için modeller ya da kendine ait bir ajan.",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
