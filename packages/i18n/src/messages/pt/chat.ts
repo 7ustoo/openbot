@@ -143,6 +143,8 @@
   "chat.reference.open.mcp": "Abrir MCP {name}",
   "chat.reference.open.plugin": "Abrir plugin {name}",
   "chat.reference.open.quote": "Mostrar o texto citado {name}",
+  "chat.message.showFull": "Mostrar mensagem inteira",
+  "chat.message.showLess": "Mostrar menos",
   "chat.actions.branch": "Ramificar em novo tópico",
   "chat.actions.readAloud": "Ler em voz alta",
   "chat.actions.stopReading": "Parar leitura",

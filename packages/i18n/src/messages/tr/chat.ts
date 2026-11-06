@@ -159,6 +159,8 @@
   "chat.reference.open.skill": "{name} becerisini aç",
   "chat.image.preview": "{name} görselini önizle",
   "chat.image.download": "{name} görselini indir",
+  "chat.message.showFull": "Mesajın tamamını göster",
+  "chat.message.showLess": "Daha az göster",
   "chat.actions.branch": "Yeni mesaj dizisine dallandır",
   "chat.actions.readAloud": "Sesli oku",
   "chat.actions.stopReading": "Okumayı durdur",

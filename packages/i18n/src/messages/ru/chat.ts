@@ -173,6 +173,8 @@
   "chat.reference.open.plugin": "Открыть плагин {name}",
   "chat.reference.open.quote": "Показать цитируемый текст {name}",
   "chat.reference.open.skill": "Открыть навык {name}",
+  "chat.message.showFull": "Показать всё сообщение",
+  "chat.message.showLess": "Свернуть",
   "chat.actions.branch": "Ответвить в новую ветку",
   "chat.actions.readAloud": "Прочитать вслух",
   "chat.actions.stopReading": "Остановить чтение",

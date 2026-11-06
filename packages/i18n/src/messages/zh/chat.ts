@@ -80,6 +80,8 @@
   "chat.marker.mcpSignIn": "请你登录 MCP 服务器",
   "chat.visual.fullScreen": "全屏",
   "chat.visual.exitFullScreen": "退出全屏",
+  "chat.message.showFull": "显示完整消息",
+  "chat.message.showLess": "收起",
   "chat.actions.branch": "在新话题中分支",
   "chat.actions.readAloud": "朗读",
   "chat.actions.stopReading": "停止朗读",

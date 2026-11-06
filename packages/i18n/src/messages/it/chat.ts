@@ -114,6 +114,8 @@
   "chat.reply.stay": "Resta qui",
   "chat.reference.kind.quote": "Citazione",
   "chat.reference.open.quote": "Mostra il testo citato {name}",
+  "chat.message.showFull": "Mostra tutto il messaggio",
+  "chat.message.showLess": "Mostra meno",
   "chat.actions.branch": "Ramifica in un nuovo thread",
   "chat.actions.readAloud": "Leggi ad alta voce",
   "chat.actions.stopReading": "Interrompi lettura",
