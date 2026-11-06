@@ -51,6 +51,7 @@
     one: "最多可以排除 {count} 个文件夹",
     other: "最多可以排除 {count} 个文件夹",
   },
+    "如果 {model} 用完了额度，{name} 会按顺序切换到第一个可用模型。如果 {model} 在 {name} 开始输出之前出现服务商错误，{name} 也会切换。",
   "agentSettings.backupModels.empty": "未设置顺序。{name} 会列出每个可用模型供你选择。",
   "agentSettings.backupModels.note":
     "{name} 开始工作后若因用量上限停止，会用顺序中第一个可用的模型继续同一项工作。额度重置后会回到 {model}；出现服务商错误时，则在 10 分钟后回到 {model}。",

@@ -42,7 +42,7 @@
   "mobile.agent.backupModels.valueAutomatic": "自动",
   "mobile.agent.backupModels.valueCount": { one: "{mode} · {count}", other: "{mode} · {count}" },
   "mobile.agent.backupModels.introAutomatic":
-    "如果 {model} 在 {name} 开始输出之前就用完了额度或出现服务商错误，{name} 会按顺序切换到第一个可用模型。",
+    "如果 {model} 用完了额度，{name} 会按顺序切换到第一个可用模型。如果 {model} 在 {name} 开始输出之前出现服务商错误，{name} 也会切换。",
   "mobile.agent.backupModels.ask": "切换前询问",
   "mobile.agent.backupModels.order": "顺序",
   "mobile.agent.backupModels.empty": "未设置顺序。{name} 会列出每个可用模型供你选择。",
