@@ -71,6 +71,13 @@
   "marketplace.plugin.appleApps.prompt.unread": "总结我今天在 Apple 邮件中的未读邮件。",
   "marketplace.plugin.appleApps.prompt.today": "我今天和明天的 Apple 日历上有什么安排？",
   "marketplace.plugin.appleApps.prompt.schedule": "找到关于项目会议的最新邮件，并把这个会议添加到我的日历中。",
+  "marketplace.plugin.gitlab.tagline": "Issue、合并请求和流水线",
+  "marketplace.plugin.gitlab.description":
+    "GitLab 让助手在 GitLab.com 上搜索项目、阅读和创建 Issue、审查和更新合并请求、阅读仓库文件和提交，并检查 CI 流水线和作业。每位用户通过浏览器登录自己的 GitLab 账号。助手拥有与用户相同的权限：可以推送提交、修改 Issue 和合并请求，并执行合并。对于自托管的 GitLab，请在 MCP 服务器设置中添加一个服务器，地址为你的 GitLab 地址加上 /api/v4/mcp，然后在那里登录。",
+  "marketplace.plugin.gitlab.app":
+    "通过 GitLab 的 MCP 服务器和浏览器登录，提供项目、Issue、合并请求、仓库和 CI 流水线。",
+  "marketplace.plugin.gitlab.prompt.reviewQueue": "哪些合并请求在等我审查？",
+  "marketplace.plugin.gitlab.prompt.failedPipeline": "默认分支上最近一次流水线为什么失败了？",
   "marketplace.plugin.cloudflare.tagline": "Workers、DNS、存储与日志",
   "marketplace.plugin.cloudflare.description":
     "Cloudflare 让助手通过 Cloudflare API 列出并管理 Workers、DNS 记录、R2、D1 和 KV，查询 Workers 日志，并搜索 Cloudflare 文档。每位用户通过浏览器登录自己的 Cloudflare 账号。在 Cloudflare 的授权页面上，请选择 Read only：默认的 Minimal 不允许助手查看 Workers、日志或 DNS 记录。拥有写入权限时，助手可以部署和删除 Workers、修改 DNS 记录以及修改其他账号设置。",
