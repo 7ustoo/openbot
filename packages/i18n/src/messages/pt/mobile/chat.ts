@@ -69,6 +69,8 @@
     "Falta uma permissão na chave da ElevenLabs. Verifique em Ajustes > Voz.",
   "mobile.chat.liveVoice.networkNeeded": "A ElevenLabs precisa de conexão de rede.",
   "mobile.chat.markdown.openBrowserTab": "Mostrar aba do navegador {name}",
+  "mobile.chat.markdown.openFile": "Abrir arquivo {name}",
+  "mobile.chat.markdown.openFileFailed": "Não foi possível abrir o arquivo",
   "mobile.chat.message.branch": "Ramificar daqui",
   "mobile.chat.message.branchFailed": "Não foi possível ramificar o chat.",
   "mobile.chat.unread.line": "NOVAS",

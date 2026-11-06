@@ -57,6 +57,8 @@
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs 需要网络连接。",
   "mobile.chat.header.actionsNeeded": "需要处理",
   "mobile.chat.markdown.openBrowserTab": "显示浏览器标签页 {name}",
+  "mobile.chat.markdown.openFile": "打开文件 {name}",
+  "mobile.chat.markdown.openFileFailed": "无法打开文件",
   "mobile.chat.message.branch": "从这里分支",
   "mobile.chat.message.branchFailed": "无法为聊天创建分支。",
   "mobile.chat.message.markUnread": "标为未读",

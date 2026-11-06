@@ -79,6 +79,8 @@
     "ElevenLabs anahtarında bir izin eksik. Ayarlar > Ses bölümünden kontrol et.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs için ağ bağlantısı gerekir.",
   "mobile.chat.markdown.openBrowserTab": "{name} tarayıcı sekmesini göster",
+  "mobile.chat.markdown.openFile": "{name} dosyasını aç",
+  "mobile.chat.markdown.openFileFailed": "Dosya açılamadı",
   "mobile.chat.message.branch": "Buradan dallandır",
   "mobile.chat.message.branchFailed": "Sohbet dallandırılamadı.",
   "mobile.chat.unread.line": "YENİ",
