@@ -15,6 +15,8 @@ interface TeamWebRtcBridgeEvents {
   accountProfileChanged: [peerId: string];
   accountServersChanged: [peerId: string];
   signalReady: [peerId: string];
+  /** Signal holds a client attempt with `waitForHost` until the offline host connects. */
+  hostWaiting: [peerId: string];
   /** A host's own Signal socket closed. `terminal`: the peer does not connect it again. */
   signalClosed: [peerId: string, code: string, terminal: boolean];
   incoming: [
@@ -107,6 +109,7 @@ type BridgeCommand =
       peer: "host" | "client";
       iceTransportPolicy: "all" | "relay";
       privateNetwork?: boolean;
+      waitForHost?: boolean;
     }
   | { type: "set-private-network"; peerId: string; privateNetwork: boolean }
   | {
@@ -157,7 +160,14 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
 
   readonly connect = Effect.fn("TeamWebRtcBridge.connect")(function* (
     this: TeamWebRtcBridge,
-    input: { peerId: string; signalUrl: string; token: string; peer: "host" | "client"; privateNetwork?: boolean },
+    input: {
+      peerId: string;
+      signalUrl: string;
+      token: string;
+      peer: "host" | "client";
+      privateNetwork?: boolean;
+      waitForHost?: boolean;
+    },
   ) {
     yield* this.start();
     yield* this.#command({ type: "connect", ...input, iceTransportPolicy: this.#options.iceTransportPolicy ?? "all" });
@@ -388,6 +398,7 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
     } else if (message.type === "account-profile-changed") this.emit("accountProfileChanged", message.peerId);
     else if (message.type === "account-servers-changed") this.emit("accountServersChanged", message.peerId);
     else if (message.type === "signal-ready") this.emit("signalReady", message.peerId);
+    else if (message.type === "host-waiting") this.emit("hostWaiting", message.peerId);
     else if (message.type === "signal-closed" && message.code)
       this.emit("signalClosed", message.peerId, message.code, message.terminal === true);
     else if (message.type === "peer-connected" && message.localFingerprint && message.remoteFingerprint)
