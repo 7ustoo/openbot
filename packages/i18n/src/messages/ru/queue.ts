@@ -1,2 +1,5 @@
+  "queue.item.sendNowLabel": "Остановить агента и отправить сейчас сообщение {position} из очереди",
+  "queue.item.sendNowTooltip": "Остановить агента и отправить это сообщение сейчас",
+  "queue.item.sendNow": "Отправить сейчас",
   "queue.item.runAsTask": "Запустить в новой ветке",
   "queue.item.runAsTaskLabel": "Запустить сообщение в очереди {position} в новой ветке",

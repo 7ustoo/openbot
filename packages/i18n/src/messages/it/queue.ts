@@ -1,2 +1,5 @@
+  "queue.item.sendNowLabel": "Ferma l’agente e invia ora il messaggio in coda {position}",
+  "queue.item.sendNowTooltip": "Ferma l’agente e invia ora questo messaggio",
+  "queue.item.sendNow": "Invia ora",
   "queue.item.runAsTask": "Esegui in un nuovo thread",
   "queue.item.runAsTaskLabel": "Esegui il messaggio in coda {position} in un nuovo thread",
