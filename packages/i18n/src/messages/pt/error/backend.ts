@@ -140,6 +140,8 @@
   "error.backend.browserProxySignInRefused": "O proxy {name} recusou o início de sessão, por isso a página não abriu.",
   "error.backend.browserProxyComputerUnreachable":
     "O computador que este perfil usa não responde, por isso a página não abriu.",
+  "error.backend.browserCertificateUntrusted":
+    "O certificado de segurança deste site não é confiável, por isso a página não abriu.",
     "Este tipo de pop-up não é compatível. Use um link normal ou um botão de login na página.",
     "Este pop-up usa um endereço incompatível. Use uma opção de login HTTP ou HTTPS na página.",
   "error.backend.mcpSignInAppUrl": "O app de login precisa de uma URL de servidor válida.",

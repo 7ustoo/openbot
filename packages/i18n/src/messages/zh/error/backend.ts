@@ -71,6 +71,7 @@
   "error.backend.browserProxyUnreachable": "代理 {name} 没有响应，因此页面没有打开。",
   "error.backend.browserProxySignInRefused": "代理 {name} 拒绝了登录，因此页面没有打开。",
   "error.backend.browserProxyComputerUnreachable": "此配置文件使用的计算机没有响应，因此页面没有打开。",
+  "error.backend.browserCertificateUntrusted": "此网站的安全证书不受信任，因此页面没有打开。",
   "error.backend.threadNotFound": "该话题不可用。",
   "error.backend.threadStillRunning": "该话题仍在运行。请先停止它，然后重试。",
   "error.backend.threadArchived": "该话题已归档，请恢复后再发送消息。",
