@@ -107,6 +107,7 @@
   "chat.usageLimit.send": "Invia a {model}",
   "chat.usageLimit.failed": "Non è stato possibile cambiare il modello. Riprova.",
   "chat.visual.fullScreen": "Schermo intero",
+  "chat.visual.openInSidePanel": "Apri nel pannello laterale",
   "chat.visual.exitFullScreen": "Esci da schermo intero",
   "chat.reply.showOriginal": "Mostra il messaggio originale",
   "chat.reply.originalUnavailable": "Messaggio originale non disponibile",

@@ -79,6 +79,7 @@
   "chat.marker.instructionsUndone": "已撤销",
   "chat.marker.mcpSignIn": "请你登录 MCP 服务器",
   "chat.visual.fullScreen": "全屏",
+  "chat.visual.openInSidePanel": "在侧边面板中打开",
   "chat.visual.exitFullScreen": "退出全屏",
   "chat.message.showFull": "显示完整消息",
   "chat.message.showLess": "收起",
