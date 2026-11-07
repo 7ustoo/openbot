@@ -14,6 +14,7 @@
   "app.rail.website": "OpenBot 网站",
   "app.rail.tasks": "任务",
   "app.rail.workflows": "工作流",
+  "app.rail.library": "资料库",
   "app.rail.more": "更多",
   "app.rail.pinPage": "将{name}固定到侧栏",
   "app.githubStar.title": "喜欢 OpenBot 吗？",
