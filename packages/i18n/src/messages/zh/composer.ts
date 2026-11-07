@@ -7,6 +7,7 @@
   "composer.picker.everyoneDescription": "此频道的每个助手都会回答",
   "composer.picker.badge.channel": "频道",
   "composer.attachment.adding": "正在添加 {name}",
+  "composer.add.files": "附加文件",
   "composer.upload.uploading": "正在上传 {name}",
   "composer.upload.progress": "{sent} / {total}",
   "composer.upload.failed": "上传失败",

@@ -27,6 +27,7 @@
   "composer.voice.cancel": "Ses kaydını iptal et",
   "composer.attachment.remove": "{name} öğesini kaldır",
   "composer.attachment.adding": "{name} ekleniyor",
+  "composer.add.files": "Dosya ekle",
   "composer.upload.uploading": "{name} yükleniyor",
   "composer.upload.progress": "{sent} / {total}",
   "composer.upload.retry": "{name} için yeniden dene",
