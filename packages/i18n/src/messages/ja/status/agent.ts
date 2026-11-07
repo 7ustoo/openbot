@@ -42,7 +42,7 @@ export const messages = {
   "status.agent.memoriesUpdating": "メモリーを更新しています…",
   "status.agent.skillUsing": "スキル {name} を使用しています…",
   "status.agent.skillReading": "スキルを読み込んでいます…",
-  "status.agent.commandRunning": "コマンドを実行しています…",
+  "status.agent.commandRunningUnnamed": "コマンドを実行しています…",
   "status.agent.webSearching": "Web で「{query}」を検索しています…",
   "status.agent.urlFetching": "{host} を開いています…",
   "status.agent.fileReading": "{name} を読んでいます…",

@@ -43,7 +43,7 @@ export const messages = {
   "status.agent.memoriesUpdating": "메모리를 업데이트하는 중…",
   "status.agent.skillUsing": "스킬 {name}을(를) 사용하는 중…",
   "status.agent.skillReading": "스킬을 읽는 중…",
-  "status.agent.commandRunning": "명령을 실행하는 중…",
+  "status.agent.commandRunningUnnamed": "명령을 실행하는 중…",
   "status.agent.webSearching": "웹에서 “{query}” 검색 중…",
   "status.agent.urlFetching": "{host} 여는 중…",
   "status.agent.fileReading": "{name} 읽는 중…",

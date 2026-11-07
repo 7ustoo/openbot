@@ -36,7 +36,7 @@
   "status.agent.memoriesUpdating": "Atualizando suas memórias…",
   "status.agent.skillUsing": "Usando a habilidade {name}…",
   "status.agent.skillReading": "Lendo uma habilidade…",
-  "status.agent.commandRunning": "Executando um comando…",
+  "status.agent.commandRunningUnnamed": "Executando um comando…",
   "status.agent.webSearching": "Pesquisando na web por “{query}”…",
   "status.agent.urlFetching": "Abrindo {host}…",
   "status.agent.fileReading": "Lendo {name}…",

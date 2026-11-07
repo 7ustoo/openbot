@@ -43,7 +43,7 @@ export const messages = {
   "status.agent.memoriesUpdating": "Actualizando sus recuerdos…",
   "status.agent.skillUsing": "Usando la habilidad {name}…",
   "status.agent.skillReading": "Leyendo una habilidad…",
-  "status.agent.commandRunning": "Ejecutando un comando…",
+  "status.agent.commandRunningUnnamed": "Ejecutando un comando…",
   "status.agent.webSearching": "Buscando en la web «{query}»…",
   "status.agent.urlFetching": "Abriendo {host}…",
   "status.agent.fileReading": "Leyendo {name}…",

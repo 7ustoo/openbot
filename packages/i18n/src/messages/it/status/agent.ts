@@ -40,7 +40,7 @@
   "status.agent.memoriesUpdating": "Aggiornamento delle sue memorie…",
   "status.agent.skillUsing": "Uso della skill {name}…",
   "status.agent.skillReading": "Lettura di una skill…",
-  "status.agent.commandRunning": "Esecuzione di un comando…",
+  "status.agent.commandRunningUnnamed": "Esecuzione di un comando…",
   "status.agent.webSearching": "Ricerca sul web di «{query}»…",
   "status.agent.urlFetching": "Apertura di {host}…",
   "status.agent.fileReading": "Lettura di {name}…",

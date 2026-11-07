@@ -37,7 +37,7 @@
   "status.agent.memoriesUpdating": "Обновление памяти…",
   "status.agent.skillUsing": "Использование навыка {name}…",
   "status.agent.skillReading": "Чтение навыка…",
-  "status.agent.commandRunning": "Выполнение команды…",
+  "status.agent.commandRunningUnnamed": "Выполнение команды…",
   "status.agent.webSearching": "Поиск в интернете: «{query}»…",
   "status.agent.urlFetching": "Открытие {host}…",
   "status.agent.fileReading": "Чтение {name}…",
