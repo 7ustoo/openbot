@@ -2,6 +2,7 @@
   "composer.providerWait.offline": "这台电脑重新联网前，{provider} 无法回复。",
   "composer.providerWait.silent": "{provider} 已有 {duration} 没有更新。",
   "composer.updateKey.action": "更新密钥",
+  "composer.verifyAccount.action": "验证账号",
   "composer.picker.everyone": "所有人",
   "composer.picker.everyoneDescription": "此频道的每个助手都会回答",
   "composer.picker.badge.channel": "频道",

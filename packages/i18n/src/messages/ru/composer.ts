@@ -4,6 +4,7 @@
   "composer.providerWait.offline": "{provider} не сможет ответить, пока этот компьютер не подключится к сети.",
   "composer.providerWait.silent": "Время без обновлений от {provider}: {duration}.",
   "composer.updateKey.action": "Сменить ключ",
+  "composer.verifyAccount.action": "Подтвердить аккаунт",
   "composer.picker.everyone": "Все",
   "composer.picker.everyoneDescription": "Отвечает каждый агент канала",
   "composer.picker.badge.channel": "Канал",

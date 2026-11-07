@@ -3,6 +3,7 @@
   "composer.providerWait.silent": "{provider} non invia nulla da {duration}.",
   "composer.signIn.pending": "Accesso…",
   "composer.updateKey.action": "Cambia chiave",
+  "composer.verifyAccount.action": "Verifica account",
   "composer.picker.everyone": "Tutti",
   "composer.picker.everyoneDescription": "Ogni agente del canale risponde",
   "composer.picker.badge.workspace": "Workspace",
