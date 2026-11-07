@@ -18,6 +18,7 @@
   "error.team.contextCompactUnsupported": "当前连接不支持压缩上下文。",
   "error.team.messageDeleteUnsupported": "此连接不支持删除消息。",
   "error.team.sideQuestionUnsupported": "当前连接不支持旁问。",
+  "error.team.liveVoiceUnsupported": "该服务器不支持 Codex 实时语音，请更新运行它的电脑上的 OpenBot。",
   "error.team.hostKeyRotationUnsupported": "当前连接不支持更改服务器密钥。",
   "error.team.localServersUnsupported": "当前连接不支持此电脑上的服务器。",
   "error.team.routineResultsUnsupported": "当前连接不支持自动化任务的结果去向。",

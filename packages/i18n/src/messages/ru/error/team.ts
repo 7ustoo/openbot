@@ -21,6 +21,8 @@
   "error.team.messageDeleteUnsupported": "Это подключение не поддерживает удаление сообщений.",
   "error.team.conversationFileSearchUnsupported": "Это подключение не поддерживает поиск файлов.",
   "error.team.sideQuestionUnsupported": "Это подключение не поддерживает побочные вопросы.",
+  "error.team.liveVoiceUnsupported":
+    "Этот сервер не поддерживает живой голос Codex. Обновите OpenBot на компьютере, где он работает.",
   "error.team.routineFlowsUnsupported":
     "Этот сервер не поддерживает цепочки регулярных задач. Обновите OpenBot на компьютере, где он работает.",
   "error.team.routineCanvasTooLarge":
