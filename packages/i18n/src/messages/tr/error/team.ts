@@ -42,6 +42,7 @@
   "error.team.machineAlertMemberInvalid": "Makine uyarılarını yalnızca bu sunucunun sahibi veya yöneticisi alabilir.",
   "error.team.inviteServiceUnavailable": "Davet hizmeti kullanılamıyor.",
   "error.team.membersCannotHideAgents": "Üyeler ajanları gizleyemez veya geri yükleyemez.",
+  "error.team.mcpServerNotYours": "Bu MCP sunucusunu yalnızca onu ekleyen kişi veya bir yönetici değiştirebilir.",
   "error.team.ownerRequired": "Bunu yalnızca bu sunucunun sahibi yapabilir.",
   "error.team.signInRelayUnsupported": "Bu sunucu oturum açmaları aktaramaz. Ana makinedeki OpenBot'u güncelleyin.",
   "error.team.connectorsUnsupported":

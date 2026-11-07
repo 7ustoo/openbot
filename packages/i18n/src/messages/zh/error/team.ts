@@ -33,6 +33,7 @@
   "error.team.agentManageDenied": "你无权更改该助手。",
   "error.team.machineResourcesUnsupported": "当前连接不支持机器使用情况。",
   "error.team.machineAlertMemberInvalid": "只有该服务器的所有者或管理员可以接收机器警报。",
+  "error.team.mcpServerNotYours": "只有添加此 MCP 服务器的人或管理员可以更改它。",
   "error.team.ownerRequired": "只有此服务器的所有者可以执行此操作。",
   "error.team.vaultUnsupported": "无法从这里打开该服务器的保险库，请更新主机上的 OpenBot。",
   "error.team.vaultResetReadable": "该服务器上的保险库可以读取，因此未重置。",

@@ -46,6 +46,8 @@
     "Solo un proprietario o un amministratore di questo server può ricevere gli avvisi della macchina.",
   "error.team.searchQueryRequired": "Serve un testo di ricerca valido.",
   "error.team.membersCannotHideAgents": "I membri non possono nascondere né ripristinare gli agenti.",
+  "error.team.mcpServerNotYours":
+    "Solo la persona che ha aggiunto questo server MCP, o un amministratore, può modificarlo.",
   "error.team.ownerRequired": "Solo il proprietario di questo server può farlo.",
   "error.team.signInRelayUnsupported": "Questo server non può inoltrare gli accessi. Aggiorna OpenBot sull'host.",
   "error.team.connectorsUnsupported":

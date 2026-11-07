@@ -1,2 +1,5 @@
   "mcp.server.providerLimitNote": "仅限 Claude 和 Codex：带工作目录的服务器不会提供给其他服务商。",
     "Claude 和 Codex 助手和连接测试会在该目录启动服务器。留空可把该服务器提供给所有服务商：其他服务商无法设置目录，所以会跳过指定了目录的服务器。",
+  "mcp.signIn.relayDescription": "在浏览器中登录 {page}。完成后，OpenBot 会把登录结果发送到 {host}。",
+    "在浏览器中登录 {page}。完成后，把浏览器显示的地址粘贴到这里，OpenBot 会把登录结果发送到 {host}。",
+  "mcp.signIn.relayDeviceDescription": "在浏览器中登录 {page} 并完成。{host} 会自动获取登录结果。",
