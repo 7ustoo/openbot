@@ -14,6 +14,8 @@
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
   "error.agent.waitBeforeCompactContext":
     "Attendi la fine del turno attivo e della coda prima di compattare il contesto.",
+  "error.agent.waitBeforeDeleteHistory":
+    "Aspetta che il turno attivo e la coda finiscano prima di eliminare la cronologia.",
   "error.agent.compactContextUnavailable": "Questo agente non può compattare il suo contesto ora.",
   "error.agent.turnStalled":
     "{provider} ha smesso di rispondere, quindi OpenBot ha terminato questo turno. Invia di nuovo il messaggio o scegli un altro modello.",

@@ -110,6 +110,15 @@
   "agentSettings.notificationLevel.server": "Predefinita del server ({level})",
   "agentSettings.notificationLevel.note":
     "Questa scelta vale solo per te, su tutti i tuoi dispositivi. Se il server è silenziato o impostato su «Niente», anche questo agente resta in silenzio.",
+  "agentSettings.deleteHistory.title": "Elimina cronologia",
+  "agentSettings.deleteHistory.description":
+    "I messaggi di questa chat vengono eliminati e l'agente li dimentica. La sua configurazione resta.",
+  "agentSettings.deleteHistory.button": "Elimina",
+  "agentSettings.deleteHistory.confirmTitle": "Eliminare la cronologia della chat con {name}?",
+  "agentSettings.deleteHistory.confirmDescription":
+    "Tutti i messaggi e i file di questa chat vengono eliminati da OpenBot e l'agente li dimentica. Non puoi annullare. Thread secondari, istruzioni, modello, strumenti, memorie, spazio di lavoro e browser non cambiano.",
+  "agentSettings.deleteHistory.confirm": "Elimina cronologia",
+  "agentSettings.deleteHistory.failed": "Impossibile eliminare la cronologia.",
   "agentSettings.fullAccess.askTitle": "Far lavorare questo agente fuori dal suo workspace?",
   "agentSettings.fullAccess.noApproval":
     "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",

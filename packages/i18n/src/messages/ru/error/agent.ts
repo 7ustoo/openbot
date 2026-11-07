@@ -21,6 +21,8 @@
   "error.agent.waitForTasksBeforeProviderChange":
     "Задачи этого агента выполняются. Дождитесь их завершения или остановите их, прежде чем менять провайдера.",
   "error.agent.waitBeforeCompactContext": "Дождитесь завершения активного хода и очереди, прежде чем сжимать контекст.",
+  "error.agent.waitBeforeDeleteHistory":
+    "Дождитесь, пока завершатся текущий ход и очередь, прежде чем удалять историю.",
   "error.agent.compactContextUnavailable": "Этот агент сейчас не может сжать свой контекст.",
   "error.agent.turnStalled":
     "{provider} перестал отвечать, поэтому OpenBot завершил этот ход. Отправьте сообщение ещё раз или выберите другую модель.",

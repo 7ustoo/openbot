@@ -14,6 +14,15 @@
   "channel.settings.compact.title": "Compactar contexto",
   "channel.settings.compact.description": "Os membros mantêm um resumo curto da sessão do canal e usam menos tokens.",
   "channel.settings.compact.failed": "Não foi possível compactar o contexto do canal.",
+  "channel.settings.deleteHistory.title": "Excluir histórico",
+  "channel.settings.deleteHistory.description":
+    "As mensagens são excluídas e os membros as esquecem. A configuração do canal continua.",
+  "channel.settings.deleteHistory.button": "Excluir",
+  "channel.settings.deleteHistory.confirmTitle": "Excluir o histórico de {name}?",
+  "channel.settings.deleteHistory.confirmDescription":
+    "Todas as mensagens e arquivos deste canal são excluídos do OpenBot e os membros os esquecem. Não é possível desfazer. Membros, instruções, memórias, rotinas e tarefas não mudam.",
+  "channel.settings.deleteHistory.confirm": "Excluir histórico",
+  "channel.settings.deleteHistory.failed": "Não foi possível excluir o histórico.",
   "channel.form.instructionsResize": "Redimensionar instruções",
   "channel.picture.edit": "Editar imagem do canal",
   "channel.picture.editor": "Imagem do canal",

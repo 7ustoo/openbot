@@ -4,6 +4,7 @@
   "error.team.directRecipientUnavailable": "该团队成员不可用。",
   "error.team.channelContextUnsupported": "此连接不支持在频道中开始新对话或压缩。",
   "error.team.channelPictureUnsupported": "当前连接不支持频道图片。",
+  "error.team.historyDeleteUnsupported": "当前连接不支持删除历史记录。",
   "error.team.channelTaskCancelUnsupported": "当前连接不支持取消频道任务。",
   "error.team.membersCannotRestoreChannels": "成员不能恢复频道。",
   "error.team.agentColorsUnsupported": "当前连接不支持助手颜色。",

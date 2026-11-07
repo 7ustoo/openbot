@@ -81,6 +81,14 @@
   "agentSettings.notificationLevel.server": "服务器默认（{level}）",
   "agentSettings.notificationLevel.note":
     "此选择仅对你生效，并应用于你的所有设备。服务器已静音或设为“不提醒”时，此助手也不会提醒。",
+  "agentSettings.deleteHistory.title": "删除历史记录",
+  "agentSettings.deleteHistory.description": "此对话的消息会被删除，智能体也会忘记它们。设置保持不变。",
+  "agentSettings.deleteHistory.button": "删除",
+  "agentSettings.deleteHistory.confirmTitle": "删除与 {name} 的对话历史记录？",
+  "agentSettings.deleteHistory.confirmDescription":
+    "此对话的所有消息和文件都会从 OpenBot 中删除，智能体也会忘记它们。此操作无法撤销。侧边线程、指令、模型、工具、记忆、工作区和浏览器不会改变。",
+  "agentSettings.deleteHistory.confirm": "删除历史记录",
+  "agentSettings.deleteHistory.failed": "无法删除历史记录。",
   "agentSettings.agentNewChat.title": "助手自行开始新对话",
   "agentSettings.agentNewChat.description": "对话变长时，让助手自行开始新对话。它会先保存笔记。",
   "agentSettings.quickAcknowledgement.title": "长任务开始前显示计划",

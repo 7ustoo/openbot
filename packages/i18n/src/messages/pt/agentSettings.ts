@@ -123,6 +123,15 @@
   "agentSettings.notificationLevel.server": "Padrão do servidor ({level})",
   "agentSettings.notificationLevel.note":
     "Esta escolha vale só para você, em todos os seus dispositivos. Se o servidor estiver silenciado ou em “Nada”, este agente também fica em silêncio.",
+  "agentSettings.deleteHistory.title": "Excluir histórico",
+  "agentSettings.deleteHistory.description":
+    "As mensagens deste chat são excluídas e o agente as esquece. A configuração continua.",
+  "agentSettings.deleteHistory.button": "Excluir",
+  "agentSettings.deleteHistory.confirmTitle": "Excluir o histórico do chat com {name}?",
+  "agentSettings.deleteHistory.confirmDescription":
+    "Todas as mensagens e arquivos deste chat são excluídos do OpenBot e o agente os esquece. Não é possível desfazer. Threads paralelas, instruções, modelo, ferramentas, memórias, espaço de trabalho e navegador não mudam.",
+  "agentSettings.deleteHistory.confirm": "Excluir histórico",
+  "agentSettings.deleteHistory.failed": "Não foi possível excluir o histórico.",
   "agentSettings.fullAccess.askTitle": "Deixar este agente trabalhar fora do espaço de trabalho?",
   "agentSettings.fullAccess.noApproval":
     "O agente executará comandos, alterará arquivos, usará ferramentas e publicará sites sem perguntar a você antes.",
