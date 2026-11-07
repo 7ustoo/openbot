@@ -12,6 +12,9 @@ export interface RoutineWakeOptions {
   maxWaitMs?: number;
 }
 
+/** Awake time after a suspend with no resume event, before routines resume without one. */
+const LOST_RESUME_MS = 10 * 60_000;
+
 export class RoutineWake {
   readonly #routines: RoutineWakeOptions["routines"];
   readonly #isOnline: () => boolean;
@@ -31,6 +34,9 @@ export class RoutineWake {
   suspend(): void {
     this.dispose();
     this.#routines.suspendRoutines();
+    // The timer does not advance while the computer sleeps, so it ends only after a wake that macOS
+    // or Electron did not report. Without it, every routine would stay held until a restart.
+    this.#lostResume = setTimeout(() => this.resume(), LOST_RESUME_MS);
   }
 
   resume(): void {
