@@ -148,6 +148,7 @@
   "chat.actions.branch": "Ramificar em novo tópico",
   "chat.actions.readAloud": "Ler em voz alta",
   "chat.actions.stopReading": "Parar leitura",
+  "chat.actions.more": "Mais ações",
   "chat.menu.reply": "Responder",
   "chat.menu.react": "Reagir",
   "chat.menu.branch": "Ramificar daqui",

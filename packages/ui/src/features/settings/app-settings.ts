@@ -45,6 +45,8 @@ export interface GeneralSettingsValue {
   taskSound: TaskSoundChoice;
   /** The steps of an agent's turn (thinking, progress, memory changes) are open at first. */
   showAgentSteps: boolean;
+  /** A message shows React, Reply and More beside it, and the agent chat shows the time between messages. */
+  compactMessageActions: boolean;
   /** What a message sent to a busy agent does, unless the agent or the message sets its own. */
   busyMessageMode: BusyMessageMode;
   /** What an agent of this computer does when it has no value of its own for the setting. */
@@ -81,6 +83,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettingsValue = {
   macBookNotchNewServers: true,
   taskSound: "classic",
   showAgentSteps: false,
+  compactMessageActions: true,
   busyMessageMode: "queue",
   agentDefaults: DEFAULT_AGENT_DEFAULTS,
   agentMemoryLimit: DEFAULT_AGENT_MEMORY_LIMIT,

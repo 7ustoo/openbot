@@ -156,3 +156,11 @@
   "server.desktop.policySaveFailed": "无法保存远程控制设置。",
   "server.desktop.stopFailed": "无法停止远程控制。",
   "server.update.requestedBy": "该更新由 {member} 发起。",
+  "server.settings.personalityTitle": "个性",
+  "server.settings.personalityDescription": "选择此服务器上的助手如何与你交流。",
+  "server.settings.responseStyle": "回复风格",
+  "server.settings.responseStyleDescription":
+    "自然：助手在工作时发送简短进度，并显示在聊天中。经典：助手完成后只回复一次。",
+  "server.settings.responseStyleNatural": "自然",
+  "server.settings.responseStyleClassic": "经典",
+  "server.settings.personalityLoadFailed": "无法加载服务器个性。",

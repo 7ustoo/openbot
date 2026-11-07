@@ -37,3 +37,4 @@
   "error.team.vaultUnsupported": "无法从这里打开该服务器的保险库，请更新主机上的 OpenBot。",
   "error.team.vaultResetReadable": "该服务器上的保险库可以读取，因此未重置。",
   "error.team.discordAccessUnsupported": "该服务器无法设置 Discord 角色。请更新其上的 OpenBot。",
+  "error.team.hostPersonalityUnsupported": "此连接不支持服务器个性。",

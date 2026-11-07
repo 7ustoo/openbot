@@ -181,3 +181,11 @@
   "server.update.dialog.hide": "Nascondi",
   "server.update.dialog.hiddenTitle": "Aggiornamento per {name}",
   "server.update.dialog.show": "Mostra",
+  "server.settings.personalityTitle": "Personalità",
+  "server.settings.personalityDescription": "Scegli come ti parlano gli agenti di questo server.",
+  "server.settings.responseStyle": "Stile di risposta",
+  "server.settings.responseStyleDescription":
+    "Naturale: gli agenti inviano brevi aggiornamenti mentre lavorano e la chat li mostra. Classico: gli agenti rispondono una sola volta, alla fine.",
+  "server.settings.responseStyleNatural": "Naturale",
+  "server.settings.responseStyleClassic": "Classico",
+  "server.settings.personalityLoadFailed": "Impossibile caricare la personalità del server.",

@@ -43,6 +43,9 @@
   "settings.externalLinks.fallback.description": "链接已在默认浏览器中打开。",
   "settings.showAgentSteps.title": "显示助手步骤",
   "settings.showAgentSteps.description": "在这台设备和浏览器上，默认展开每一轮的思考、工具步骤和记忆变更。",
+  "settings.compactMessageActions.title": "紧凑的消息操作",
+  "settings.compactMessageActions.description":
+    "在消息旁显示“回应”“回复”和“更多”，并在消息之间显示时间。关闭后，所有操作和时间都显示在每条消息下方。",
   // The Agents tab: the defaults of the agents on this computer.
   "settings.agentDefaults.title": "默认值",
   "settings.agentDefaults.description": "助手会遵循这些默认值，除非你为某个助手单独更改。",
