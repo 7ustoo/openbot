@@ -66,3 +66,4 @@
   "routine.webhook.testFailed": "无法发送测试事件。",
   "routine.webhook.pointerInvalid": "指针需以“/”开头，例如 /order/status。",
   "routine.settings.runInThread": "在单独的话题中运行",
+  "routine.settings.runInSaveFailed": "自动化任务已保存，但单独话题设置未保存，请重试。",
