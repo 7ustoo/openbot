@@ -35,6 +35,12 @@
   "settings.keepAwakeOnBattery.title": "Anche a batteria",
   "settings.keepAwakeOnBattery.description":
     "Mantieni il computer attivo anche a batteria. La batteria si scarica più in fretta.",
+  "settings.quitGuard.title": "Tieni premuto ⌘Q per uscire",
+  "settings.quitGuard.description":
+    "Tieni premuto ⌘Q o premilo due volte per uscire. Con «Mai», un solo ⌘Q esce e ferma gli agenti.",
+  "settings.quitGuard.working": "Mentre gli agenti lavorano",
+  "settings.quitGuard.always": "Sempre",
+  "settings.quitGuard.never": "Mai",
   "settings.externalLinks.description": "I link nelle chat, nelle pagine di accesso e di fatturazione si aprono qui.",
   "settings.externalLinks.otherApp": "Altra app…",
   "settings.externalLinks.command": "Comando…",

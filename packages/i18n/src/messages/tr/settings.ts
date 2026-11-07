@@ -50,6 +50,12 @@
     "Bilgisayar prize takılıyken rutinler zamanında çalışır. Ekran yine de kapanabilir.",
   "settings.keepAwakeOnBattery.title": "Pildeyken de",
   "settings.keepAwakeOnBattery.description": "Bilgisayarı pildeyken de uyanık tut. Pil daha hızlı biter.",
+  "settings.quitGuard.title": "Çıkmak için ⌘Q'yu basılı tut",
+  "settings.quitGuard.description":
+    "Çıkmak için ⌘Q'yu basılı tutun veya iki kez basın. “Asla” seçiliyken tek bir ⌘Q çıkar ve ajanları durdurur.",
+  "settings.quitGuard.working": "Ajanlar çalışırken",
+  "settings.quitGuard.always": "Her zaman",
+  "settings.quitGuard.never": "Asla",
   "settings.externalLinks.description":
     "Sohbetlerdeki, oturum açma ve faturalandırma sayfalarındaki bağlantılar burada açılır.",
   "settings.externalLinks.otherApp": "Başka uygulama…",
