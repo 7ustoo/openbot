@@ -46,6 +46,7 @@ export const messages = defineMessages("status.agent", {
   "status.agent.memoriesUpdating": "Updating its memories…",
   "status.agent.skillUsing": "Using the skill {name}…",
   "status.agent.skillReading": "Reading a skill…",
+  "status.agent.commandRunning": "Running a command…",
   "status.agent.webSearching": "Searching the web for “{query}”…",
   "status.agent.urlFetching": "Visiting {host}…",
   "status.agent.fileReading": "Reading the file {name}…",

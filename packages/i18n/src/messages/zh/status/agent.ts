@@ -24,6 +24,7 @@
   "status.agent.memoriesUpdating": "正在更新记忆…",
   "status.agent.skillUsing": "正在使用技能 {name}…",
   "status.agent.skillReading": "正在读取技能…",
+  "status.agent.commandRunning": "正在运行命令…",
   "status.agent.webSearching": "正在网上搜索“{query}”…",
   "status.agent.urlFetching": "正在打开 {host}…",
   "status.agent.fileReading": "正在读取 {name}…",

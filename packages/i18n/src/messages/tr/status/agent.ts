@@ -37,6 +37,7 @@
   "status.agent.memoriesUpdating": "Belleklerini güncelliyor…",
   "status.agent.skillUsing": "{name} becerisini kullanıyor…",
   "status.agent.skillReading": "Bir beceri okuyor…",
+  "status.agent.commandRunning": "Bir komut çalıştırılıyor…",
   "status.agent.webSearching": "Web’de “{query}” aranıyor…",
   "status.agent.urlFetching": "{host} açılıyor…",
   "status.agent.fileReading": "{name} okunuyor…",
