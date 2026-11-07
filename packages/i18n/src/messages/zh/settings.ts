@@ -155,6 +155,7 @@
     "开启：使用情况和可靠性元数据连同你的账号 ID 和邮箱发送到 OpenBot 自托管的分析服务。关闭：相同的元数据仅随一个随机安装 ID 发送。绝不发送聊天、文件和提示词。该设置仅对该浏览器生效。",
   "settings.tab.agents.title": "助手",
   "settings.tab.agents.description": "选择这台电脑上的助手在你未单独设置时可以做什么。",
+  "settings.tab.voice.description": "消息框中的听写。本地模型在本机运行，ElevenLabs 和 Groq 在云端运行。",
   "settings.tab.computerUse.description":
     "允许这台电脑上 OpenBot 的助手查看并操作这台电脑上的应用。其他服务器上的助手使用那台服务器的电脑。",
   "settings.tab.agentDock.title": "智能体停靠栏",
@@ -276,6 +277,10 @@
   "settings.voice.language.parakeetUnifiedEnglishOnly":
     "Parakeet Unified 只能识别英语。要指定语言，请使用 Whisper、Cohere 或 ElevenLabs。",
   "settings.voice.removeFailed": "无法移除该模型，请重试。",
+  "settings.voice.model.groqTurbo.description":
+    "停止后将每段录音发送给 Groq。速度快，支持多种语言。使用你自己的 API 密钥，Groq 会按次计费。",
+  "settings.voice.model.groqLarge.description":
+    "停止后将每段录音发送给 Groq。比 turbo 更准确，但更慢。使用你自己的 API 密钥，Groq 会按次计费。",
   "settings.voice.speech.section": "语音回复",
   "settings.voice.speech.model.description": "在这台电脑上朗读回复，支持 31 种语言。",
   "settings.voice.speech.readReplies.title": "朗读回复",
