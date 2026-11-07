@@ -11,6 +11,12 @@
   "settings.logoColor.description": "Aparece no Dock, na barra de tarefas e na Dynamic Island.",
   "settings.logoColor.buildNote":
     "Esta compilação mantém sua própria cor de logotipo. A escolha vale para o app de produção.",
+  "settings.chatBackground.title": "Fundo do chat",
+  "settings.chatBackground.description":
+    "Cada tema mantém a sua própria cor. Uma cor que dificulta a leitura do texto fica mais escura ou mais clara.",
+  "settings.chatBackground.light": "Fundo do chat no tema Claro",
+  "settings.chatBackground.dark": "Fundo do chat no tema Escuro",
+  "settings.chatBackground.default": "Padrão",
   "settings.chatColor.title": "Cor do chat",
   "settings.chatColor.description":
     "Dá um tom aos balões das suas mensagens. As pessoas dos seus servidores também a veem.",

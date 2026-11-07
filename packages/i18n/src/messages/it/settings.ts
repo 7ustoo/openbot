@@ -8,6 +8,12 @@
     "Mostra la scrivania sfocata dietro la finestra. Siti e menu usano allora il tema dell’app.",
   "settings.interfaceSize.title": "Dimensione dell'interfaccia",
   "settings.interfaceSize.description": "La dimensione di testo e controlli in OpenBot.",
+  "settings.chatBackground.title": "Sfondo della chat",
+  "settings.chatBackground.description":
+    "Ogni tema mantiene il proprio colore. Un colore che rende il testo difficile da leggere diventa più scuro o più chiaro.",
+  "settings.chatBackground.light": "Sfondo della chat nel tema Chiaro",
+  "settings.chatBackground.dark": "Sfondo della chat nel tema Scuro",
+  "settings.chatBackground.default": "Predefinito",
   "settings.chatColor.title": "Colore della chat",
   "settings.chatColor.description": "Colora le bolle dei tuoi messaggi. Anche le persone sui tuoi server lo vedono.",
   "settings.chatColor.yours": "Il tuo colore della chat",
