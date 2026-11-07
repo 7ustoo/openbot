@@ -26,6 +26,7 @@ export interface ConversationTraceStep {
   endedAt: string | null;
   /** Set when the provider reported the item as failed or declined. */
   failed?: true | undefined;
+  /** On a failed tool step: the start of its error text, or the end of a command's output, with known secrets removed. */
 }
 
 export interface ConversationTurnTrace {
