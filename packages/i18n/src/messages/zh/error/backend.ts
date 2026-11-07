@@ -15,6 +15,10 @@
     "提供方已 {attempts} 次未能完成这个请求，正在重试。如果智能体没有继续，请停止本轮。",
   "error.backend.providerRetryingLargeContext":
     "提供方已 {attempts} 次未能完成这个请求，正在重试。这个聊天占用模型上下文窗口的 {percent}%。如果智能体没有继续，请停止本轮：OpenBot 会在下一条消息前压缩聊天。",
+  "error.backend.channelWaitBeforeNewConversation": "请等此频道中的工作停止后再开始新对话。",
+  "error.backend.channelWaitBeforeCompact": "请等此频道中的工作停止后再压缩。",
+  "error.backend.channelCompactUnavailable":
+    "此频道现在没有成员可以压缩上下文。成员必须先在频道中回答,且其提供方必须支持压缩。",
   "error.backend.channelTaskNotStopped": "只能取消已停止或失败的任务。",
   "error.backend.channelTaskStopped": "已停止。请继续或重新分派该任务。",
   "error.backend.channelRoutingUnreadable": "负责人无法分派这条消息。请将其分派给一位成员。",

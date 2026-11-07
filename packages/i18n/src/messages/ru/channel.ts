@@ -2,6 +2,17 @@
   "channel.settings.isolated": "Хранить память в этом канале",
   "channel.settings.isolatedDescription":
     "Агенты сохраняют то, что узнали здесь, как память канала. Их другие чаты её не видят.",
+  "channel.settings.newConversation.title": "Новый разговор",
+  "channel.settings.newConversation.description": "Участники забывают прежние сообщения. Настройки канала сохраняются.",
+  "channel.settings.newConversation.button": "Начать",
+  "channel.settings.newConversation.confirmTitle": "Начать новый разговор в {name}?",
+  "channel.settings.newConversation.confirmDescription":
+    "Участники забывают прежние сообщения этого канала. Сообщения остаются видны над разделителем. Участники, инструкции, воспоминания и рутины не меняются.",
+  "channel.settings.newConversation.confirm": "Начать новый разговор",
+  "channel.settings.newConversation.failed": "Не удалось начать новый разговор.",
+  "channel.settings.compact.title": "Сжать контекст",
+  "channel.settings.compact.description": "Участники сохраняют краткую сводку сессии канала и тратят меньше токенов.",
+  "channel.settings.compact.failed": "Не удалось сжать контекст канала.",
   "channel.form.instructionsResize": "Изменить размер инструкций",
   "channel.picture.edit": "Изменить изображение канала",
   "channel.picture.editor": "Изображение канала",
