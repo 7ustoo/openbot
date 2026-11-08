@@ -1,4 +1,9 @@
 import { Marked, type Token, type Tokens } from "marked";
+import { attachmentReferenceAt } from "./attachment-references";
+      // A mention (`@[Chief](agent:chief)`) or a file (`@[notes.md](attachment:<id>)`) would otherwise
+      // read as `@` and a link. A file shows its name.
+        const file = attachmentReferenceAt(source);
+        if (file) return { type: "chatTag", raw: file.marker, text: file.name };
         // A one-line preview has no room for a block quote, so the quoted text stands in marks.
         const text = reference.kind === "quote" ? `“${reference.name}”` : expandChatTagReferences(raw);
         return { type: "chatTag", raw, text };
