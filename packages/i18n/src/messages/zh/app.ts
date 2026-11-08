@@ -17,6 +17,7 @@
   "app.rail.library": "资料库",
   "app.rail.more": "更多",
   "app.rail.pinPage": "将{name}固定到侧栏",
+  "app.help.reportProblem": "反馈问题",
   "app.githubStar.title": "喜欢 OpenBot 吗？",
   "app.githubStar.description": "在 GitHub 上加星，能帮助更多人发现 OpenBot。",
   "app.githubStar.star": "在 GitHub 上加星",
