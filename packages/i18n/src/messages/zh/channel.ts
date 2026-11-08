@@ -1,4 +1,6 @@
   "channel.stoppedTask.cancel": "取消任务",
+  "channel.stoppedTask.assignmentLoop": "{names} 互相传递这个任务的次数过多。为防止循环，任务已停止。",
+  "channel.stoppedTask.assignmentLoopMembers": "成员互相传递这个任务的次数过多。为防止循环，任务已停止。",
   "channel.settings.isolated": "将记忆保留在此频道",
   "channel.settings.isolatedDescription": "智能体在此学到的内容会保存为频道记忆，它们的其他聊天看不到这些内容。",
   "channel.settings.newConversation.title": "新对话",
