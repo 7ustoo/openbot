@@ -10,6 +10,7 @@ import type {
   QueueDelivery,
   RoutineRun,
 } from "@openbot/contracts/ipc";
+import { redactSecrets, redactText } from "@openbot/logging";
 import { wokenWaitsPromptText } from "../agent-waits/agent-waits";
 import { homeSkillRoot, homeSkillTagSlug } from "../home-skills";
 import type { DeliveryContext } from "../mailbox-store";
@@ -334,6 +335,7 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   if (managedAttachments.length) {
     text += `${ATTACHED_FILES_HEADER}${managedAttachments.map((item) => `- ${item.name}: ${item.path}`).join("\n")}`;
   }
+    const progress = redactSecrets(
             message.turnId !== undefined &&
             continuationState.previousTurnIds.includes(message.turnId) &&
   return [
