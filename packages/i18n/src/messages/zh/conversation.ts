@@ -94,6 +94,7 @@
   "conversation.tasks.panel.answerInChat": "在聊天中回答",
   "conversation.tasks.panel.answerTitle": "{name} 在聊天中等待你的回答",
   "conversation.tasks.panel.openInChat": "在聊天中打开",
+  "conversation.tasks.panel.resize": "调整任务面板大小",
   "conversation.tasks.section.needsYou": "需要你",
   "conversation.tasks.section.waiting": "等待中",
   "conversation.tasks.section.unread": "未读",
