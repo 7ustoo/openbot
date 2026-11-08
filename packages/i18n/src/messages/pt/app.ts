@@ -58,7 +58,7 @@
   "app.socialFollow.redditTitle": "Como eu uso o OpenBot",
   "app.rail.usageRings": "Uso de {name}: {windows}. Abrir uso",
   "app.rail.customAgentUsage": "Uso de {name}. Abrir uso",
-  "app.settingsPage.title": "Configurações",
+  "app.settingsPage.title": "Suas configurações",
   "app.settingsPage.search": "Pesquisar configurações",
   "app.settingsPage.searchPlaceholder": "Pesquisar configurações…",
   "app.settingsPage.results": "Resultados da pesquisa de configurações",

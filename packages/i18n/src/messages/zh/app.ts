@@ -44,3 +44,5 @@
     "我的 AI 智能体现在借助 OpenBot 在我自己的电脑上工作。我的聊天和文件都留在我身边。试试看：{site}",
   "app.socialFollow.redditTitle": "我如何使用 OpenBot",
   "app.rail.customAgentUsage": "{name} 用量。打开用量",
+  "app.settingsPage.title": "个人设置",
+  "app.settingsPage.serverSettings": "{server} 服务器设置",

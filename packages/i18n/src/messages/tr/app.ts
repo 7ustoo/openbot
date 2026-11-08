@@ -58,7 +58,7 @@
   "app.socialFollow.redditTitle": "OpenBot'u nasıl kullanıyorum",
   "app.rail.usageRings": "{name} kullanımı: {windows}. Kullanımı aç",
   "app.rail.customAgentUsage": "{name} kullanımı. Kullanımı aç",
-  "app.settingsPage.title": "Ayarlar",
+  "app.settingsPage.title": "Ayarlarınız",
   "app.settingsPage.search": "Ayarlarda ara",
   "app.settingsPage.searchPlaceholder": "Ayarlarda ara…",
   "app.settingsPage.results": "Ayar arama sonuçları",
