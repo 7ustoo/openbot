@@ -53,7 +53,6 @@
   "agent.error.hideFailed": "Ajan gizlenemedi",
   "agent.error.restoreFailed": "Ajan geri yüklenemedi",
   "agent.error.hiddenFailed": "Değişiklik kaydedilmedi. Tekrar deneyin.",
-  "agent.error.avatarFailed": "Avatar güncellenemedi",
   "agent.error.openMcpSettings": "MCP ayarlarını aç",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "{provider} hatası",

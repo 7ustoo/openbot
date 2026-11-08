@@ -54,7 +54,6 @@
   "agent.error.hideFailed": "Impossibile nascondere l’agente",
   "agent.error.restoreFailed": "Impossibile ripristinare l’agente",
   "agent.error.hiddenFailed": "La modifica non è stata salvata. Riprova.",
-  "agent.error.avatarFailed": "Impossibile aggiornare l'avatar",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "Errore di {provider}",
   "agent.color.grey": "Grigio",

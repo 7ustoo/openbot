@@ -38,7 +38,6 @@
   "agent.dock.finished.result": "{label}，来自 {name}",
   "agent.dock.finished.more": { one: "另外 {count} 项", other: "另外 {count} 项" },
   "agent.error.deleteFailed": "无法删除助手",
-  "agent.error.avatarFailed": "无法更新头像",
   "agent.error.openMcpSettings": "打开 MCP 设置",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "{provider} 错误",
