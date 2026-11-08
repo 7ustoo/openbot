@@ -483,8 +483,15 @@ try {
   );
     "Routine browser tabs belong to the routine thread",
     tab?.ownerThreadId === buildThread.threadId && tab.ownerAgentId === agent.id,
+  // Codex gets the saved-login rules with the first user turn, not in the developer instructions.
+  const firstTurnText = (threadId: unknown) =>
+    entries.find((entry) => entry.method === "turn/start" && entry.threadId === threadId)?.text ?? "";
+    routineStarts.every(
+      (entry) => firstTurnText(entry.threadId).includes(routineRule) && !entry.instructions?.includes(routineRule),
+    ),
     "Discovered browser guidance reports only a sign-in that needs the user",
       .every((entry) => JSON.stringify(entry.result).includes("report a sign-in that needs the user, not a takeover")),
+      firstTurnText(entry.threadId).includes("do not call request_takeover or submit_secret without loginId"),
   pass("Each routine run starts one new session", routineStarts.length === 3);
   pass(
     "Each routine run gets Computer Use",
