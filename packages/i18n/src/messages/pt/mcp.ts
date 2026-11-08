@@ -1,4 +1,6 @@
   "mcp.connect.close": "Fechar janela de conexão de {name}",
+  "mcp.connect.useKey": "Usar uma chave de API em vez disso",
+  "mcp.connect.useSignIn": "Entrar em vez disso",
   "mcp.signIn.pageDescription": "Esta página está aberta no navegador de {host}. Entre aqui.",
   "mcp.status.signedIn": "Conectado",
   "mcp.status.signingIn": "Entrando…",

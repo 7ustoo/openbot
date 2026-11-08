@@ -153,8 +153,9 @@
     "Quanti contatti ci sono nel segmento VIP e come è cambiato questo mese?",
   "marketplace.plugin.omnisend.prompt.draftCampaign":
     "Prepara una bozza di campagna per la nuova collezione, ma non inviarla.",
-    "Composio collega gli agenti a Gmail, Slack, GitHub e centinaia di altre app tramite un solo server MCP. Collega le app che vuoi nel tuo account Composio, poi incolla qui il suo URL MCP e la sua chiave API.",
-  "marketplace.plugin.composio.hint.url": "L'URL di un server MCP nel tuo account Composio",
+  "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub e oltre 1.000 altre app",
+    "Composio collega i tuoi agenti a Gmail, Slack, GitHub e oltre 1.000 altre app tramite un solo server MCP. Accedi con il tuo account Composio. Quando un agente ha bisogno di un'app, ti chiede di collegarla.",
+    "Le app che colleghi nel tuo account Composio. Un agente ti chiede di collegare un'app quando ne ha bisogno.",
   "marketplace.plugin.composio.hint.apiKey": "La trovi nel tuo account Composio, in Settings > Sessions & API Key.",
   "marketplace.plugin.neon.tagline": "Progetti, branch e migrazioni Postgres",
   "marketplace.plugin.neon.description":
@@ -271,7 +272,6 @@
   "marketplace.plugin.huggingface.prompt.dataset": "Trova un dataset di serie temporali meteo e mostrane le colonne.",
   "marketplace.auth.apiKey": "Chiave API",
   "marketplace.auth.personalApiKey": "Chiave API personale",
-  "marketplace.auth.mcpUrl": "URL MCP",
   "marketplace.auth.createKey": "Crea una chiave",
   "marketplace.skills.yours": "Le tue skill",
   "marketplace.skills.seeAll": "Mostra tutto",

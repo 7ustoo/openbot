@@ -1,5 +1,7 @@
   "mcp.connect.notConnected": "Non connesso",
   "mcp.connect.close": "Chiudi la finestra di connessione di {name}",
+  "mcp.connect.useKey": "Usa invece una chiave API",
+  "mcp.connect.useSignIn": "Accedi invece",
     "{name} esegue questo server nella sua app desktop, su questo computer. Attivalo lì, poi connettilo.",
   "mcp.status.signedIn": "Autenticato",
     "Solo Claude e Codex: un server con una cartella di lavoro non viene dato agli altri provider.",

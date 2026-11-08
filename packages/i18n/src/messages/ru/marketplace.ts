@@ -143,8 +143,9 @@
   "marketplace.plugin.omnisend.prompt.segment": "Сколько контактов в сегменте VIP и как он изменился за этот месяц?",
   "marketplace.plugin.omnisend.prompt.draftCampaign":
     "Подготовь черновик кампании для новой коллекции, но не отправляй его.",
-    "Composio подключает агентов к Gmail, Slack, GitHub и сотням других приложений через один сервер MCP. Подключите нужные приложения в своём аккаунте Composio и вставьте сюда его URL MCP и ключ API.",
-  "marketplace.plugin.composio.hint.url": "URL сервера MCP в вашем аккаунте Composio",
+  "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub и ещё более 1000 приложений",
+    "Composio подключает ваших агентов к Gmail, Slack, GitHub и ещё более чем 1000 приложений через один сервер MCP. Войдите с аккаунтом Composio. Когда агенту нужно приложение, он попросит вас подключить его.",
+    "Приложения, которые вы подключаете в аккаунте Composio. Агент попросит подключить приложение, когда оно ему понадобится.",
   "marketplace.plugin.composio.hint.apiKey":
     "Он находится в аккаунте Composio, в разделе Settings > Sessions & API Key.",
   "marketplace.plugin.neon.tagline": "Проекты, ветки и миграции Postgres",
@@ -257,7 +258,6 @@
   "marketplace.plugin.huggingface.prompt.dataset": "Найди датасет с временными рядами погоды и покажи его столбцы.",
   "marketplace.auth.apiKey": "API-ключ",
   "marketplace.auth.personalApiKey": "Личный API-ключ",
-  "marketplace.auth.mcpUrl": "URL MCP",
   "marketplace.auth.createKey": "Создать ключ",
   "marketplace.skills.yours": "Ваши навыки",
   "marketplace.skills.seeAll": "Показать все",

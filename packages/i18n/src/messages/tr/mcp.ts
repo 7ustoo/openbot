@@ -1,4 +1,6 @@
   "mcp.connect.close": "{name} bağlantı penceresini kapat",
+  "mcp.connect.useKey": "Bunun yerine API anahtarı kullan",
+  "mcp.connect.useSignIn": "Bunun yerine oturum aç",
     "{name} hesabınızda oturum açın. OpenBot, bu hesabın erişebildiği araçları alır ve şifre almaz.",
   "mcp.signIn.pageDescription": "Bu sayfa {host} üzerindeki tarayıcıda açık. Burada oturum açın.",
   "mcp.status.failed": "Başarısız",
