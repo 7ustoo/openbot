@@ -1,5 +1,6 @@
   "queue.item.sendNowLabel": "停止代理并立即发送队列中的消息 {position}",
   "queue.item.sendNowTooltip": "停止代理并立即发送此消息",
   "queue.item.sendNow": "立即发送",
+  "queue.item.steerFallback.routineRun": "自动化任务正在运行，消息会留在队列中等待。",
   "queue.item.runAsTask": "在新话题中运行",
   "queue.item.runAsTaskLabel": "在新话题中运行排队消息 {position}",
