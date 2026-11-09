@@ -6,6 +6,7 @@
   "error.team.channelPictureUnsupported": "Это подключение не поддерживает изображения каналов.",
   "error.team.historyDeleteUnsupported": "Это подключение не поддерживает удаление истории.",
   "error.team.channelTaskCancelUnsupported": "Это подключение не поддерживает отмену задач каналов.",
+  "error.team.membersCannotDeleteChannelHistory": "Участники не могут удалять историю канала.",
   "error.team.membersCannotRestoreChannels": "Участники не могут восстанавливать каналы.",
   "error.team.agentHideUnsupported": "Это подключение не поддерживает скрытие агентов.",
   "error.team.agentColorsUnsupported": "Это подключение не поддерживает цвета агентов.",

@@ -6,6 +6,7 @@
   "error.team.channelPictureUnsupported": "当前连接不支持频道图片。",
   "error.team.historyDeleteUnsupported": "当前连接不支持删除历史记录。",
   "error.team.channelTaskCancelUnsupported": "当前连接不支持取消频道任务。",
+  "error.team.membersCannotDeleteChannelHistory": "成员不能删除频道历史记录。",
   "error.team.membersCannotRestoreChannels": "成员不能恢复频道。",
   "error.team.agentColorsUnsupported": "当前连接不支持助手颜色。",
   "error.team.chatColorsUnsupported": "当前连接不支持聊天颜色。",
