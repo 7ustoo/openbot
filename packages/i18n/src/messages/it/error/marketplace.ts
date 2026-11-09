@@ -1,6 +1,5 @@
     "La skill «{name}» non può essere pubblicata. Controlla il suo nome e il suo SKILL.md.",
     one: "La routine «{name}» ha bisogno di un nome di massimo {count} caratteri e di un'istruzione.",
     other: "La routine «{name}» ha bisogno di un nome di massimo {count} caratteri e di un'istruzione.",
-    "Hai già una skill locale diversa chiamata «{name}». Rinominala o rimuovila, poi aggiungi di nuovo questo agente.",
     "Rimuovi il segreto o l'indirizzo email dalla routine «{name}» prima di pubblicare.",
   "error.marketplace.secretInSkill": "Rimuovi il segreto o l'indirizzo email dalla skill «{name}» prima di pubblicare.",
