@@ -58,6 +58,14 @@
   "mobile.chat.liveVoice.elevenLabsPermission":
     "Alla chiave ElevenLabs manca un permesso. Controllalo in Impostazioni > Voce.",
   "mobile.chat.liveVoice.networkNeeded": "ElevenLabs richiede una connessione di rete.",
+  "mobile.chat.liveVoice.voiceServerFailed":
+    "Il tuo server vocale non è riuscito a leggere la risposta. Controllalo in Impostazioni > Voce.",
+  "mobile.chat.liveVoice.gptUnsupported":
+    "Questo server non supporta GPT Live Voice. Aggiorna OpenBot sul computer che lo esegue.",
+  "mobile.chat.liveVoice.gptFailed": "Impossibile avviare GPT Live Voice. Riattiva il microfono per riprovare.",
+  "mobile.chat.liveVoice.gptEnded": "GPT Live Voice si è fermato. Riattiva il microfono per avviarlo di nuovo.",
+  "mobile.chat.liveVoice.gptMicrophoneOff":
+    "Consenti a OpenBot di usare il microfono in Impostazioni. Poi riattiva il microfono per riprovare.",
   "mobile.chat.markdown.openBrowserTab": "Mostra la scheda del browser {name}",
   "mobile.chat.markdown.openFile": "Apri il file {name}",
   "mobile.chat.markdown.openFileFailed": "Impossibile aprire il file",
