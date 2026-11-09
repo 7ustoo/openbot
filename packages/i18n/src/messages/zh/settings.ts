@@ -130,6 +130,11 @@
   "settings.soundTheme.classic": "经典",
   "settings.soundTheme.play": "播放{name}",
   "settings.notch.show.titleTopOfScreen": "在屏幕顶部显示状态",
+  "settings.notch.xwayland.title": "需要重新启动",
+  "settings.notch.xwayland.description":
+    "在 Wayland 上，OpenBot 必须使用 XWayland 才能在其他应用上方显示灵动岛。在此之前，灵动岛不会显示。",
+  "settings.notch.xwayland.unsupported": "在没有 XWayland 的 Wayland 上，灵动岛无法显示在其他应用上方。",
+  "settings.notch.xwayland.restart": "重新启动",
   "settings.agentDock.title": "行为",
   "settings.agentDock.show.title": "显示智能体停靠栏",
   "settings.agentDock.show.description": "在屏幕边缘显示你的智能体，随时可以快速聊天。",
@@ -137,6 +142,12 @@
   "settings.agentDock.placement.description": "选择“在其他应用上方”后，OpenBot 在后台时停靠栏也会显示在屏幕上。",
   "settings.agentDock.placement.screen": "在其他应用上方",
   "settings.agentDock.placement.window": "在 OpenBot 窗口中",
+  "settings.agentDock.xwayland.title": "需要重新启动",
+  "settings.agentDock.xwayland.description":
+    "在 Wayland 上，OpenBot 必须使用 XWayland 才能在其他应用上方显示停靠栏。在此之前，停靠栏显示在 OpenBot 窗口中。",
+  "settings.agentDock.xwayland.unsupported":
+    "在没有 XWayland 的 Wayland 上，停靠栏无法显示在其他应用上方。它显示在 OpenBot 窗口中。",
+  "settings.agentDock.xwayland.restart": "重新启动",
   "settings.agentDock.display.title": "显示器",
   "settings.agentDock.display.description": "如果该显示器未连接，停靠栏会移到 OpenBot 窗口所在的显示器。",
   "settings.agentDock.display.window": "跟随 OpenBot 窗口",

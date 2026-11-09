@@ -144,6 +144,12 @@
   "settings.soundTheme.classic": "Классическая",
   "settings.soundTheme.play": "Воспроизвести: {name}",
   "settings.notch.show.titleTopOfScreen": "Показывать статус вверху экрана",
+  "settings.notch.xwayland.title": "Нужен перезапуск",
+  "settings.notch.xwayland.description":
+    "В Wayland OpenBot должен использовать XWayland, чтобы показать Dynamic Island поверх других приложений. До этого остров не показан.",
+  "settings.notch.xwayland.unsupported":
+    "В Wayland без XWayland Dynamic Island не может быть поверх других приложений.",
+  "settings.notch.xwayland.restart": "Перезапустить",
   "settings.notch.servers.title": "Серверы",
   "settings.notch.servers.description": "Выберите серверы, элементы которых показывает панель.",
   "settings.notch.servers.later": "Показывать серверы, добавленные позже",
@@ -156,6 +162,12 @@
     "«Поверх других приложений» оставляет док на экране, когда OpenBot в фоне.",
   "settings.agentDock.placement.screen": "Поверх других приложений",
   "settings.agentDock.placement.window": "В окне OpenBot",
+  "settings.agentDock.xwayland.title": "Нужен перезапуск",
+  "settings.agentDock.xwayland.description":
+    "В Wayland OpenBot должен использовать XWayland, чтобы показать док поверх других приложений. До этого док показан в окне OpenBot.",
+  "settings.agentDock.xwayland.unsupported":
+    "В Wayland без XWayland док не может быть поверх других приложений. Он показан в окне OpenBot.",
+  "settings.agentDock.xwayland.restart": "Перезапустить",
   "settings.agentDock.display.title": "Дисплей",
   "settings.agentDock.display.description": "Если этот дисплей не подключён, док переходит на дисплей окна OpenBot.",
   "settings.agentDock.display.window": "Вместе с окном OpenBot",

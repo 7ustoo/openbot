@@ -150,6 +150,12 @@
   "settings.soundTheme.press": "Teclado",
   "settings.soundTheme.play": "Tocar {name}",
   "settings.notch.show.titleTopOfScreen": "Mostrar o status no topo da tela",
+  "settings.notch.xwayland.title": "Reinício necessário",
+  "settings.notch.xwayland.description":
+    "No Wayland, o OpenBot precisa usar o XWayland para mostrar a Dynamic Island acima de outros apps. Até lá, a ilha não aparece.",
+  "settings.notch.xwayland.unsupported":
+    "No Wayland sem XWayland, a Dynamic Island não pode aparecer acima de outros apps.",
+  "settings.notch.xwayland.restart": "Reiniciar",
   "settings.notch.servers.title": "Servidores",
   "settings.notch.servers.description": "Escolha os servidores cujos itens a ilha mostra.",
   "settings.notch.servers.later": "Mostrar servidores adicionados depois",
@@ -161,6 +167,12 @@
     "“Sobre outros apps” mantém o dock na tela quando o OpenBot está em segundo plano.",
   "settings.agentDock.placement.screen": "Sobre outros apps",
   "settings.agentDock.placement.window": "Na janela do OpenBot",
+  "settings.agentDock.xwayland.title": "Reinício necessário",
+  "settings.agentDock.xwayland.description":
+    "No Wayland, o OpenBot precisa usar o XWayland para mostrar o dock acima de outros apps. Até lá, o dock aparece na janela do OpenBot.",
+  "settings.agentDock.xwayland.unsupported":
+    "No Wayland sem XWayland, o dock não pode aparecer acima de outros apps. Ele aparece na janela do OpenBot.",
+  "settings.agentDock.xwayland.restart": "Reiniciar",
   "settings.agentDock.display.title": "Tela",
   "settings.agentDock.display.description":
     "Se essa tela não estiver conectada, o dock vai para a tela da janela do OpenBot.",
