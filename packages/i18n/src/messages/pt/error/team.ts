@@ -44,6 +44,8 @@
   "error.team.promptCacheTtlUnsupported": "Esta conexão não oferece suporte à duração do cache de prompts.",
   "error.team.modelVisibilityUnsupported": "Esta conexão não oferece suporte à lista de modelos.",
   "error.team.providerDefaultUnsupported": "Esta conexão não oferece suporte ao provedor padrão.",
+  "error.team.mcpServerListNeedsUpdate":
+    "Atualize o OpenBot neste dispositivo para usar mais de {limit} servidores MCP neste servidor.",
   "error.team.machineResourcesUnsupported": "Esta conexão não oferece suporte ao uso da máquina.",
   "error.team.machineAlertMemberInvalid":
     "Só um proprietário ou administrador deste servidor pode receber alertas da máquina.",

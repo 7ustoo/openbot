@@ -34,6 +34,7 @@
   "error.team.serverAuditUnsupported": "此连接不支持审计日志。",
   "error.team.agentViewOnly": "你只能查看该助手。",
   "error.team.agentManageDenied": "你无权更改该助手。",
+  "error.team.mcpServerListNeedsUpdate": "请在此设备上更新 OpenBot，才能在此服务器上使用超过 {limit} 个 MCP 服务器。",
   "error.team.machineResourcesUnsupported": "当前连接不支持机器使用情况。",
   "error.team.machineAlertMemberInvalid": "只有该服务器的所有者或管理员可以接收机器警报。",
   "error.team.mcpServerNotYours": "只有添加此 MCP 服务器的人或管理员可以更改它。",

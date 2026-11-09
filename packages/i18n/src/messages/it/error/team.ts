@@ -46,6 +46,8 @@
   "error.team.modelVisibilityUnsupported": "Questa connessione non supporta l'elenco dei modelli.",
   "error.team.providerDefaultUnsupported": "Questa connessione non supporta il provider predefinito.",
   "error.team.browserViewUnavailable": "La vista in diretta del browser non è disponibile.",
+  "error.team.mcpServerListNeedsUpdate":
+    "Aggiorna OpenBot su questo dispositivo per usare più di {limit} server MCP su questo server.",
   "error.team.machineResourcesUnsupported": "L'uso della macchina non è supportato da questa connessione.",
   "error.team.machineAlertMemberInvalid":
     "Solo un proprietario o un amministratore di questo server può ricevere gli avvisi della macchina.",
