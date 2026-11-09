@@ -65,4 +65,6 @@
   "status.agent.nextStepContinues":
     "L'agente si è fermato prima del passaggio successivo. Continua ({current} di {limit}).",
   "status.agent.planContinues": "Il piano ha passaggi aperti. L'agente continua ({current} di {limit}).",
+  "status.agent.compactionContinues":
+    "La connessione si è interrotta mentre l'agente compattava il contesto. L'agente continua.",
   "status.agent.branchTitle": "Chat ramificata",
