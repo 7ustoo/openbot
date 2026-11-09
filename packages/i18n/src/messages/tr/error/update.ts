@@ -6,3 +6,5 @@
   "error.update.managedByNix": "Bu OpenBot kopyasının güncellemelerini Nix yükler. Nix ile güncelleyin.",
   "error.update.siblingSessionSameAccount":
     "Bu kullanıcı hesabında başka bir OpenBot işlemi hâlâ çalışıyor. Bu işlemi kapatın, ardından güncellemeyi tekrar yükleyin.",
+  "error.update.readOnlyLocation":
+    "OpenBot bu konumdan güncelleme yükleyemez. OpenBot'tan çıkın. Finder'da OpenBot'u Uygulamalar klasörüne sürükleyin (zaten oradaysa dışarı sürükleyip geri koyun). Ardından OpenBot'u açın ve güncellemeyi yeniden yükleyin.",
