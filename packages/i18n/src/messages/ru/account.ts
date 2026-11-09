@@ -9,6 +9,7 @@
   "account.usage.window.weekly": "Неделя",
   "account.usage.window.cursorModels": "Модели Cursor",
   "account.usage.window.otherModels": "Другие модели",
+  "account.usage.window.total": "Всего",
   "account.usage.window.group": "{group} · {window}",
   "account.update.restartLabel": "Перезапустить и обновить. Обновление готово.",
   "account.login.signInDescription":

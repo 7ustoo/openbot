@@ -3,6 +3,7 @@
   "account.usage.resetsAt": "Si azzera il {time}",
   "account.usage.window.cursorModels": "Modelli Cursor",
   "account.usage.window.otherModels": "Altri modelli",
+  "account.usage.window.total": "Totale",
   "account.usage.window.group": "{group} · {window}",
   "account.login.keyringChangedDescription":
     "Il portachiavi di sistema ha perso il tuo ultimo accesso. Ora OpenBot conserva gli accessi in un proprio file su questo computer. Accedi ancora una volta.",
