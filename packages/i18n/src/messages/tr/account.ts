@@ -17,6 +17,7 @@
   "account.usage.window.otherModels": "Diğer modeller",
   "account.usage.window.total": "Toplam",
   "account.usage.window.group": "{group} · {window}",
+  "account.usage.window.remaining": "{percent} kaldı",
   "account.update.managedByHost": "Ana makine yönetiyor",
   "account.login.signedInTitle": "Oturum açtınız",
   "account.login.signInTitle": "OpenBot'ta oturum açın",

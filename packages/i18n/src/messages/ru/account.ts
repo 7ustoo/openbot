@@ -11,6 +11,7 @@
   "account.usage.window.otherModels": "Другие модели",
   "account.usage.window.total": "Всего",
   "account.usage.window.group": "{group} · {window}",
+  "account.usage.window.remaining": "осталось {percent}",
   "account.update.restartLabel": "Перезапустить и обновить. Обновление готово.",
   "account.login.signInDescription":
     "Войдите или создайте аккаунт по электронной почте. Мы отправим вам одноразовый код.",
