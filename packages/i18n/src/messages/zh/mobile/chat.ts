@@ -6,6 +6,8 @@
   "mobile.chat.routine.runGroup.count": { one: "{count} 次运行", other: "{count} 次运行" },
   "mobile.chat.routine.runGroup.show": { one: "显示 {name} 的 {count} 次运行", other: "显示 {name} 的 {count} 次运行" },
   "mobile.chat.routine.runGroup.hide": { one: "隐藏 {name} 的 {count} 次运行", other: "隐藏 {name} 的 {count} 次运行" },
+  "mobile.chat.table.copyCsv": "复制为 CSV",
+  "mobile.chat.table.copyFailed": "无法复制表格",
   "mobile.chat.preview.markdownTitle": "Markdown",
   "mobile.chat.preview.markdownCode": "Markdown 源码",
   "mobile.chat.preview.share": "分享",

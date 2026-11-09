@@ -10,6 +10,8 @@
   },
   "mobile.chat.routine.runGroup.hide": {
   },
+  "mobile.chat.table.copyCsv": "Copia come CSV",
+  "mobile.chat.table.copyFailed": "Impossibile copiare la tabella",
   "mobile.chat.preview.markdownTitle": "Markdown",
   "mobile.chat.preview.markdownCode": "Sorgente Markdown",
   "mobile.chat.preview.share": "Condividi",

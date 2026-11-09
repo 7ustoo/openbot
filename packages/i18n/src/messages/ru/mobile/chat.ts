@@ -12,6 +12,9 @@
   "mobile.chat.routine.runGroup.hide": {
   },
   "mobile.chat.contextReset": "Начат новый чат",
+  "mobile.chat.table.copyMarkdown": "Копировать Markdown",
+  "mobile.chat.table.copyCsv": "Копировать CSV",
+  "mobile.chat.table.copyFailed": "Не удалось скопировать таблицу",
   "mobile.chat.preview.markdownTitle": "Markdown",
   "mobile.chat.preview.markdownCode": "Исходный Markdown",
   "mobile.chat.preview.share": "Поделиться",

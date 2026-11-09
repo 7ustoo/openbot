@@ -10,6 +10,9 @@
   },
   "mobile.chat.routine.runGroup.hide": {
   },
+  "mobile.chat.table.copyMarkdown": "Copiar como Markdown",
+  "mobile.chat.table.copyCsv": "Copiar como CSV",
+  "mobile.chat.table.copyFailed": "Não foi possível copiar a tabela",
   "mobile.chat.preview.htmlTitle": "Prévia HTML",
   "mobile.chat.preview.mermaidTitle": "Diagrama Mermaid",
   "mobile.chat.preview.htmlCode": "Código HTML",
