@@ -166,6 +166,7 @@
   "settings.soundTheme.bubble": "Köpüklü",
   "settings.soundTheme.press": "Tuşlu",
   "settings.soundTheme.play": "{name} sesini çal",
+  "settings.notch.show.titleTopOfScreen": "Durumu ekranın üst kısmında göster",
   "settings.notch.show.description": "Ajan etkinliğini ve dikkat gerektiren öğeleri her ekranın üst kısmında gösterin.",
   "settings.notch.displays.description": "Bağlı harici ekranlarda Dynamic Island'ı gösterin.",
     "Dynamic Island etkileşimlerini onaylamak için Force Touch izleme dörtgenini kullanın.",

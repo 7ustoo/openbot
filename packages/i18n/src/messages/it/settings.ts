@@ -131,6 +131,7 @@
     "Mostra nelle notifiche l'inizio della risposta o della domanda dell'agente.",
   "settings.soundTheme.classic": "Classico",
   "settings.soundTheme.play": "Riproduci {name}",
+  "settings.notch.show.titleTopOfScreen": "Mostra lo stato nella parte superiore dello schermo",
   "settings.notch.servers.title": "Server",
   "settings.notch.servers.description": "Scegli i server di cui l'isola mostra gli elementi.",
   "settings.notch.servers.later": "Mostra i server aggiunti in seguito",

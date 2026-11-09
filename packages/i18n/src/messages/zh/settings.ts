@@ -126,6 +126,7 @@
   "settings.notificationMatrix.loadFailed": "无法加载该服务器的助手。",
   "settings.soundTheme.classic": "经典",
   "settings.soundTheme.play": "播放{name}",
+  "settings.notch.show.titleTopOfScreen": "在屏幕顶部显示状态",
   "settings.agentDock.title": "行为",
   "settings.agentDock.show.title": "显示智能体停靠栏",
   "settings.agentDock.show.description": "在屏幕边缘显示你的智能体，随时可以快速聊天。",

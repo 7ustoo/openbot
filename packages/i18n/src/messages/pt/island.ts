@@ -1,3 +1,4 @@
+  "island.surface.labelIsland": "Dynamic Island do OpenBot",
   "island.badge.takeover": "Assumir",
   "island.action.takeOver": "Assumir",
   "island.action.dismiss": "Dispensar",

@@ -1,3 +1,4 @@
+  "island.surface.labelIsland": "Dynamic Island OpenBot",
     one: "ещё {count} запрос",
     few: "ещё {count} запроса",
     many: "ещё {count} запросов",

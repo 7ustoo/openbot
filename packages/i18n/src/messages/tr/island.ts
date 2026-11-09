@@ -1,3 +1,4 @@
+  "island.surface.labelIsland": "OpenBot Dynamic Island",
   "island.label.idle": "OpenBot'u aç",
   "island.badge.failed": "Başarısız",
   "island.status.needsApproval": "onay bekliyor",

@@ -145,6 +145,7 @@
   "settings.soundTheme.bubble": "Borbulhante",
   "settings.soundTheme.press": "Teclado",
   "settings.soundTheme.play": "Tocar {name}",
+  "settings.notch.show.titleTopOfScreen": "Mostrar o status no topo da tela",
   "settings.notch.servers.title": "Servidores",
   "settings.notch.servers.description": "Escolha os servidores cujos itens a ilha mostra.",
   "settings.notch.servers.later": "Mostrar servidores adicionados depois",

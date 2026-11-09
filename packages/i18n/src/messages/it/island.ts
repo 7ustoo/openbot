@@ -1,4 +1,5 @@
   "island.surface.label": "Notch di OpenBot sul MacBook",
+  "island.surface.labelIsland": "Dynamic Island di OpenBot",
   "island.label.question": "Domanda dell'IA in OpenBot",
   "island.label.takeover": "Intervento nel browser di OpenBot",
   "island.badge.takeover": "Intervieni",

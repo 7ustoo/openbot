@@ -140,6 +140,7 @@
   "settings.notificationPreview.description": "Показывать в уведомлениях начало ответа или вопроса агента.",
   "settings.soundTheme.classic": "Классическая",
   "settings.soundTheme.play": "Воспроизвести: {name}",
+  "settings.notch.show.titleTopOfScreen": "Показывать статус вверху экрана",
   "settings.notch.servers.title": "Серверы",
   "settings.notch.servers.description": "Выберите серверы, элементы которых показывает панель.",
   "settings.notch.servers.later": "Показывать серверы, добавленные позже",
