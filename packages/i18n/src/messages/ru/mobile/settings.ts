@@ -9,6 +9,19 @@
   "mobile.settings.support.newestFirst": "Сначала новые.",
   "mobile.settings.support.showOlder": "Показать более ранние события",
     "Язык, на котором вы говорите с распознаванием телефона, в голосовом разговоре и при диктовке. Вариант «Автоматически» берёт первый поддерживаемый язык из настроек телефона.",
+  "mobile.settings.appearance.textSize": "Размер текста",
+  "mobile.settings.appearance.textSizeFooter":
+    "Меняет размер текста в приложении, в дополнение к размеру текста в настройках телефона. Части, которые рисует система, например меню, панели вкладок и панели навигации, используют только настройку телефона.",
+  "mobile.settings.appearance.messageColor": "Цвет сообщений",
+  "mobile.settings.appearance.messageColorNone": "Без цвета",
+  "mobile.settings.appearance.messageColorAgent": "Цвет агента",
+  "mobile.settings.appearance.messageColorCustom": "Свой цвет",
+  "mobile.settings.appearance.messageColorPick": "Цвет",
+  "mobile.settings.appearance.messageColorHue": "Оттенок",
+  "mobile.settings.appearance.messageColorSaturation": "Насыщенность",
+  "mobile.settings.appearance.messageColorLightness": "Светлота",
+  "mobile.settings.appearance.messageColorFooter":
+    "С цветом агента ваши сообщения в чате с агентом окрашиваются в цвет этого агента. Со своим цветом ваши сообщения во всех чатах окрашиваются в выбранный цвет. Цвет текста меняется, чтобы текст оставался читаемым.",
     "Аватары агентов двигаются, пока агенты работают и отдыхают. Если выключить, лица останутся неподвижными, а персонажи на экране приветствия и на пустом главном экране перестанут парить.",
   "mobile.settings.animations.searchTransitions": "Анимация результатов поиска",
   "mobile.settings.animations.searchTransitionsFooter":

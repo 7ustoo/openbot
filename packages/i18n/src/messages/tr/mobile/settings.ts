@@ -29,6 +29,19 @@
   "mobile.settings.sessions.kindHostedServer": "barındırılan sunucu",
   "mobile.settings.sessions.title": "Oturum açılmış cihazlar",
     "Sesli konuşmada ve dikte ederken telefonun tanıyıcısına konuştuğun dil. Otomatik, telefon ayarlarındaki desteklenen ilk dili kullanır.",
+  "mobile.settings.appearance.textSize": "Metin boyutu",
+  "mobile.settings.appearance.textSizeFooter":
+    "Uygulamadaki metin boyutunu, telefon ayarlarındaki metin boyutuna ek olarak değiştirir. Menüler, sekme çubukları ve gezinme çubukları gibi sistemin çizdiği bölümler yalnızca telefon ayarını kullanır.",
+  "mobile.settings.appearance.messageColor": "Mesaj rengi",
+  "mobile.settings.appearance.messageColorNone": "Renk yok",
+  "mobile.settings.appearance.messageColorAgent": "Ajan rengi",
+  "mobile.settings.appearance.messageColorCustom": "Özel renk",
+  "mobile.settings.appearance.messageColorPick": "Renk",
+  "mobile.settings.appearance.messageColorHue": "Ton",
+  "mobile.settings.appearance.messageColorSaturation": "Doygunluk",
+  "mobile.settings.appearance.messageColorLightness": "Açıklık",
+  "mobile.settings.appearance.messageColorFooter":
+    "Ajan rengi ile bir ajan sohbetindeki mesajlarınız o ajanın rengini kullanır. Özel renk ile tüm sohbetlerdeki mesajlarınız seçtiğiniz rengi kullanır. Metin rengi okunaklı kalması için değişir.",
   "mobile.settings.animations.title": "Animasyonlar",
   "mobile.settings.animations.footer":
     "Uygulamanın tamamında hareketi azaltmak için “Animasyonlar” ayarını kapatın. Telefon ayarlarında “Hareketi Azalt” açıkken uygulama da hareketi azaltır. Bu durumda aşağıdaki animasyonlar kapalı kalır.",

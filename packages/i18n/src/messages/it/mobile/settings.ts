@@ -12,6 +12,18 @@
   "mobile.settings.support.showOlder": "Mostra eventi precedenti",
   "mobile.settings.sessions.kindHostedServer": "server ospitato",
     "La lingua che parli al riconoscimento del telefono, in una conversazione vocale e durante la dettatura. «Automatica» usa la prima lingua nelle impostazioni del telefono che supporta.",
+  "mobile.settings.appearance.textSize": "Dimensione del testo",
+  "mobile.settings.appearance.textSizeFooter":
+    "Cambia la dimensione del testo nell'app, in aggiunta alla dimensione del testo nelle impostazioni del telefono. Le parti che disegna il sistema, come menu, barre delle schede e barre di navigazione, usano solo l'impostazione del telefono.",
+  "mobile.settings.appearance.messageColor": "Colore dei messaggi",
+  "mobile.settings.appearance.messageColorNone": "Nessun colore",
+  "mobile.settings.appearance.messageColorCustom": "Colore personalizzato",
+  "mobile.settings.appearance.messageColorPick": "Colore",
+  "mobile.settings.appearance.messageColorHue": "Tonalità",
+  "mobile.settings.appearance.messageColorSaturation": "Saturazione",
+  "mobile.settings.appearance.messageColorLightness": "Luminosità",
+  "mobile.settings.appearance.messageColorFooter":
+    "Con Colore dell'agente, i tuoi messaggi in una chat con un agente usano il colore di quell'agente. Con Colore personalizzato, i tuoi messaggi in tutte le chat usano il colore che scegli. Il colore del testo cambia per restare leggibile.",
     "Gli avatar degli agenti muovono il volto mentre gli agenti lavorano e riposano. Se è disattivato, i volti restano fermi e i personaggi della schermata di benvenuto e della home vuota smettono di fluttuare.",
   "mobile.settings.animations.searchTransitions": "Anima i risultati di ricerca",
   "mobile.settings.animations.searchTransitionsFooter":
