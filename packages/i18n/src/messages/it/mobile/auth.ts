@@ -14,6 +14,9 @@
   "mobile.auth.email.codeResent": "Abbiamo inviato un nuovo codice.",
   "mobile.auth.email.changeEmail": "Cambia email",
   "mobile.auth.email.useQrCode": "Scansiona invece un codice QR",
+  "mobile.auth.email.companyNotice": "Questa email accede con il tuo account aziendale.",
+  "mobile.auth.email.companyContinue": "Continua con l’accesso aziendale",
+  "mobile.auth.email.companyWaiting": "In attesa dell’accesso aziendale…",
   "mobile.auth.email.error.wait": "Aspetta prima di richiedere un altro codice.",
   "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot non è riuscito a confermare l'invio del codice. Controlla la consegna prima di inviare un altro codice.",

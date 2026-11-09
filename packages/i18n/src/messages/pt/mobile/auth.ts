@@ -14,6 +14,9 @@
   "mobile.auth.email.codeResent": "Enviamos um novo código.",
   "mobile.auth.email.changeEmail": "Alterar e-mail",
   "mobile.auth.email.useQrCode": "Ler um código QR",
+  "mobile.auth.email.companyNotice": "Este e-mail entra com sua conta da empresa.",
+  "mobile.auth.email.companyContinue": "Continuar com o login da empresa",
+  "mobile.auth.email.companyWaiting": "Aguardando o login da empresa…",
   "mobile.auth.email.error.invalidEmail": "Digite um e-mail válido.",
   "mobile.auth.email.error.wait": "Aguarde antes de pedir outro código.",
   "mobile.auth.email.error.deliveryUnconfirmed":

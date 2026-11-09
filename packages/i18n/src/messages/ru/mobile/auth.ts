@@ -14,6 +14,9 @@
   "mobile.auth.email.resending": "Отправка нового кода…",
   "mobile.auth.email.codeResent": "Мы отправили новый код.",
   "mobile.auth.email.changeEmail": "Изменить адрес",
+  "mobile.auth.email.companyNotice": "Этот адрес входит через аккаунт компании.",
+  "mobile.auth.email.companyContinue": "Продолжить со входом через компанию",
+  "mobile.auth.email.companyWaiting": "Ожидание входа через компанию…",
   "mobile.auth.email.error.invalidEmail": "Введите действительный адрес эл. почты.",
   "mobile.auth.email.error.wait": "Подождите, прежде чем запросить новый код.",
   "mobile.auth.email.error.deliveryUnconfirmed":

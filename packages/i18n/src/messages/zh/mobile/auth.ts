@@ -1,3 +1,6 @@
   "mobile.auth.done.title": "已连接",
   "mobile.auth.done.body": "你已登录。",
+  "mobile.auth.email.companyNotice": "此邮箱使用公司账户登录。",
+  "mobile.auth.email.companyContinue": "继续使用公司登录",
+  "mobile.auth.email.companyWaiting": "正在等待公司登录…",
   "mobile.auth.error.verifyFailed": "OpenBot 无法验证该手机会话。",

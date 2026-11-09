@@ -17,6 +17,9 @@
   "mobile.auth.email.codeResent": "Yeni bir kod gönderdik.",
   "mobile.auth.email.sendNewCode": "Yeni kod gönder",
   "mobile.auth.email.useQrCode": "Bunun yerine QR kodu tara",
+  "mobile.auth.email.companyNotice": "Bu e-posta şirket hesabınızla oturum açar.",
+  "mobile.auth.email.companyContinue": "Şirket oturumuyla devam et",
+  "mobile.auth.email.companyWaiting": "Şirket oturumu bekleniyor…",
   "mobile.auth.email.developmentCode": "Geliştirme kodu: {code}",
   "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot kodun gönderildiğini doğrulayamadı. Başka bir kod göndermeden önce teslimatı kontrol edin.",
