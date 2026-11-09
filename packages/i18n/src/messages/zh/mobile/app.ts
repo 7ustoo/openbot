@@ -10,6 +10,7 @@
   "mobile.app.route.workflowRun": "运行",
   "mobile.app.route.threads": "话题",
   "mobile.app.route.marketplace": "市场",
+  "mobile.app.route.library": "资料库",
   "mobile.app.update.title": "OpenBot {version} 来了",
   "mobile.app.update.readyTitle": "新版 OpenBot 已就绪",
   "mobile.app.update.storeBody": "获取最新功能和修复。",
