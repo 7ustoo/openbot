@@ -10,7 +10,18 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
+import BookBookmark from "lucide-react-native/icons/book-bookmark";
+import CalendarClock from "lucide-react-native/icons/calendar-clock";
+import Cpu from "lucide-react-native/icons/cpu";
+import FileText from "lucide-react-native/icons/file-text";
+import Folder from "lucide-react-native/icons/folder";
+import Gauge from "lucide-react-native/icons/gauge";
 import Pencil from "lucide-react-native/icons/pencil";
+import Puzzle from "lucide-react-native/icons/puzzle";
+import ShieldCheck from "lucide-react-native/icons/shield-check";
+import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
+import Table2 from "lucide-react-native/icons/table-2";
+import Upload from "lucide-react-native/icons/upload";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import {
@@ -49,6 +60,7 @@ import { AgentTasksRow } from "@/features/agents/components/agent-tasks-row";
 import { BloubAvatarPreview } from "@/features/agents/components/bloub-avatar";
 import { InstructionsLimit, instructionsTooLong } from "@/features/agents/components/instructions-limit";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
+import { RowIcon } from "@/features/settings/components/settings-row-icon";
 import {
   type MobileAgent,
   type MobileServer,
@@ -501,6 +513,7 @@ function AgentForm({
         <>
           <SettingsSection title={t("mobile.agent.groups.brain")}>
             <SettingsRow
+              leading={<RowIcon icon={Cpu} />}
               supportingText={agent.model}
               onPress={() =>
                 router.push({
@@ -517,6 +530,7 @@ function AgentForm({
             {/* First, as in the desktop group. */}
             {canManageAgentInstructions(agent.serverId) ? (
               <SettingsRow
+                leading={<RowIcon icon={FileText} />}
                 onPress={() =>
                   router.push({
                     pathname: "/agent-info/[agentId]/instructions",
@@ -528,6 +542,7 @@ function AgentForm({
               </SettingsRow>
             ) : null}
             <SettingsRow
+              leading={<RowIcon icon={BookBookmark} />}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/memories",
@@ -538,6 +553,7 @@ function AgentForm({
               <Typography.Paragraph>{t("mobile.agent.info.memories.title")}</Typography.Paragraph>
             </SettingsRow>
             <SettingsRow
+              leading={<RowIcon icon={Puzzle} />}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/skills",
@@ -548,6 +564,7 @@ function AgentForm({
               <Typography.Paragraph>{t("mobile.agent.info.skills.title")}</Typography.Paragraph>
             </SettingsRow>
             <SettingsRow
+              leading={<RowIcon icon={Folder} />}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/files",
@@ -559,6 +576,7 @@ function AgentForm({
             </SettingsRow>
             {canManageSharedTables(agent.serverId) ? (
               <SettingsRow
+                leading={<RowIcon icon={Table2} />}
                 onPress={() =>
                   router.push({
                     pathname: "/agent-info/[agentId]/tables",
@@ -573,6 +591,7 @@ function AgentForm({
           <SettingsSection title={t("mobile.agent.groups.does")}>
             <AgentTasksRow agent={agent} />
             <SettingsRow
+              leading={<RowIcon icon={CalendarClock} />}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/routines",
@@ -583,6 +602,7 @@ function AgentForm({
               <Typography.Paragraph>{t("mobile.agent.info.routines.title")}</Typography.Paragraph>
             </SettingsRow>
             <SettingsRow
+              leading={<RowIcon icon={Gauge} />}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/usage",
@@ -594,6 +614,7 @@ function AgentForm({
             </SettingsRow>
             {canPublishAgent(agent.serverId) ? (
               <SettingsRow
+                leading={<RowIcon icon={Upload} />}
                 onPress={() =>
                   router.push({
                     pathname: "/agent-info/[agentId]/publish",
@@ -615,6 +636,7 @@ function AgentForm({
             >
               {showPermissions ? (
                 <SettingsRow
+                  leading={<RowIcon icon={ShieldCheck} />}
                   supportingText={adminSettings ? t(PERMISSION_LABEL[agentPermissionLevel(adminSettings)]) : undefined}
                   onPress={() =>
                     router.push({
@@ -630,6 +652,7 @@ function AgentForm({
               {showNotificationLevel ? <AgentNotificationLevelRow agent={agent} /> : null}
               {showAdvanced ? (
                 <SettingsRow
+                  leading={<RowIcon icon={SlidersHorizontal} />}
                   onPress={() =>
                     router.push({
                       pathname: "/agent-info/[agentId]/advanced",
