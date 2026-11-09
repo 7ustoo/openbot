@@ -26,6 +26,10 @@
   "composer.voice.limitReached": "A gravação parou no limite de 2 minutos. O que você disse está na mensagem.",
   "composer.voice.readFailed": "Não foi possível ler a resposta em voz alta.",
   "composer.error.changeFastMode": "Não foi possível alterar o modo rápido. Tente novamente.",
+  "composer.fastMode.confirmTitle": "Ativar o modo rápido?",
+  "composer.fastMode.confirmDescription":
+    "O Claude responde mais rápido, mas cada token custa mais. Com uma assinatura do Claude, o modo rápido sempre usa créditos de uso, mesmo quando o seu plano ainda tem uso disponível.",
+  "composer.fastMode.confirm": "Ativar",
   "composer.context.label": "Contexto: {percent} usado",
   "composer.context.labelEstimated": "Contexto: cerca de {percent} usado",
   "composer.context.labelCompacting": "Compactando o contexto",

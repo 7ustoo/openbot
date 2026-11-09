@@ -16,6 +16,10 @@
   "composer.voice.limitReached": "录音已在 2 分钟上限处停止，你说的内容已放入消息。",
   "composer.voice.readFailed": "无法朗读回复。",
   "composer.error.changeFastMode": "无法更改快速模式，请重试。",
+  "composer.fastMode.confirmTitle": "开启快速模式？",
+  "composer.fastMode.confirmDescription":
+    "Claude 回答更快，但每个令牌的费用更高。使用 Claude 订阅时，即使套餐仍有剩余用量，快速模式也始终使用用量额度。",
+  "composer.fastMode.confirm": "开启",
   "composer.newChat.action": "新对话",
   "composer.context.compact": "立即压缩",
   "composer.context.compactFailed": "无法压缩上下文，请重试。",

@@ -23,6 +23,10 @@
   "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
   "composer.voice.readFailed": "Impossibile leggere la risposta ad alta voce.",
   "composer.error.changeFastMode": "Impossibile cambiare la modalità veloce. Riprova.",
+  "composer.fastMode.confirmTitle": "Attivare la modalità veloce?",
+  "composer.fastMode.confirmDescription":
+    "Claude risponde più velocemente, ma ogni token costa di più. Con un abbonamento Claude, la modalità veloce usa sempre i crediti di utilizzo, anche quando il tuo piano ha ancora utilizzo disponibile.",
+  "composer.fastMode.confirm": "Attiva",
   "composer.context.breakdown": "Cosa occupa il contesto",
   "composer.context.category.systemPrompt": "Prompt di sistema",
   "composer.context.category.memoryFiles": "File di memoria",
