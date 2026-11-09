@@ -5,7 +5,6 @@
   "prompt.approval.report.ideaHeadline": "有想法？我们来实现它。",
   "prompt.approval.report.dontSend": "暂不",
   "prompt.approval.report.send": "发送给 OpenBot 团队",
-  "prompt.browser.signInBlocked.label": "登录被拦截",
   "prompt.browser.signInBlocked.title": "{host} 拦截了来自 {server} 的登录",
   "prompt.browser.signInBlocked.cancelledTitle": "已取消登录 {host}",
   "prompt.browser.signInBlocked.body":

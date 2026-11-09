@@ -14,10 +14,12 @@ const planSpec: UiConfirmSpec = {
   ],
 };
 
+// Agents no longer get quick replies; a stored or remote one shows as a choice.
   onSkip?: () => void;
   footerFieldId?: string | undefined;
         footerFieldId={props.footerFieldId}
         onSkip={() => setState({ status: "closed" })}
+const LiveQuick = live<UiQuickRepliesSpec>(UiChoiceBlock);
 /** A draft taller than the preview box fades out at its end, and "Show all" under it opens the rest. */
 export const ConfirmLongPreview: Story = {
   render: (args) => (

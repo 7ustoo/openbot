@@ -136,6 +136,7 @@ function countdownClock(totalSeconds: number): string {
   }
 
       outcome={outcome()}
+      waiting={props.disabled !== true}
       // The step that asks again has its own Cancel, so it has no Skip.
       onSkip={props.disabled || autoAnswer() || confirming() ? undefined : props.onSkip}
       actions={actionButtonsOrNone()}

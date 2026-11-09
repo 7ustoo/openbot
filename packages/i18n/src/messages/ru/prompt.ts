@@ -6,7 +6,6 @@
   "prompt.approval.report.dontSend": "Не сейчас",
   "prompt.approval.report.send": "Отправить команде OpenBot",
   "prompt.browser.hostFallback": "странице браузера",
-  "prompt.browser.signInBlocked.label": "Вход заблокирован",
   "prompt.browser.signInBlocked.title": "{host} заблокировал вход с {server}",
   "prompt.browser.signInBlocked.cancelledTitle": "Вход в {host} отменён",
   "prompt.browser.signInBlocked.body":

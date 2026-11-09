@@ -6,10 +6,6 @@
   "prompt.approval.report.ideaHeadline": "Hai un'idea? Realizziamola.",
   "prompt.approval.report.dontSend": "Non ora",
   "prompt.approval.report.send": "Invia al team di OpenBot",
-  "prompt.browser.label.complete": "Intervento nel browser completato",
-  "prompt.browser.label.cancelled": "Intervento nel browser annullato",
-  "prompt.browser.label.pending": "Intervento nel browser",
-  "prompt.browser.signInBlocked.label": "Accesso bloccato",
   "prompt.browser.signInBlocked.title": "{host} ha bloccato l’accesso da {server}",
   "prompt.browser.signInBlocked.cancelledTitle": "Accesso a {host} annullato",
   "prompt.browser.signInBlocked.body":

@@ -146,6 +146,7 @@ export function UiFormBlock(props: UiFormBlockProps) {
 
       icon={<SecretFormIcon shown={summarized()} />}
       outcome={outcome()}
+      waiting={props.disabled !== true}
       error={cardError()}
       footerStart={footerSelectOrNone()}
       actions={

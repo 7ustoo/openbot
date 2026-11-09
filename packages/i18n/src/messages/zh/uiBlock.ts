@@ -1,3 +1,4 @@
+  "uiBlock.status.waiting": "等待你操作",
   "uiBlock.outcome.autoAnswered": "{outcome}（无人及时回答）",
   "uiBlock.confirm.autoActionLabel": "{action} · {seconds} 秒",
   "uiBlock.confirm.autoActionClock": "{action} · {time}",
