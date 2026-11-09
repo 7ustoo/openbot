@@ -26,6 +26,8 @@
   "provider.picker.updateToUse": "Aggiorna OpenBot per usare {name}",
   "provider.picker.olderModels": "Modelli precedenti",
   "provider.picker.olderModelsList": "Modelli {name} precedenti",
+  "provider.picker.museNoModels":
+    "Muse non ha inviato modelli per questo account. Muse potrebbe non essere disponibile nel paese in cui viene eseguito questo agente. Scegli un modello di un altro provider.",
   "provider.picker.customPending":
     "I modelli dei tuoi endpoint non sono ancora caricati. Il provider li legge dopo la fine della sua attività in corso.",
   "provider.picker.usageLimitWindow": "Limite ({window})",

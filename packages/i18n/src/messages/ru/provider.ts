@@ -30,6 +30,8 @@
   "provider.picker.updateToUse": "Обновите OpenBot, чтобы использовать {name}",
   "provider.picker.olderModels": "Старые модели",
   "provider.picker.olderModelsList": "Старые модели {name}",
+  "provider.picker.museNoModels":
+    "Muse не прислал моделей для этой учётной записи. Возможно, Muse недоступен в стране, где работает этот агент. Выберите модель другого провайдера.",
   "provider.picker.customPending":
     "Модели ваших эндпоинтов ещё не загружены. Провайдер прочитает их, когда завершится текущая задача.",
   "provider.picker.usageLimitWindow": "Лимит ({window})",
