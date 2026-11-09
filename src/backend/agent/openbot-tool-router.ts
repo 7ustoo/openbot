@@ -682,8 +682,9 @@ export class OpenBotToolRouter {
               return;
             }
             const tool = toolRequest.params.tool;
-            // The calling agent can correct a profile request, so it gets the reason as a failed tool result.
-            const profileFailure = (error: unknown) =>
+            // The calling agent can correct a profile request, an attachment path or a refused channel call, so
+            // it gets the reason as a failed tool result. Codex replaces a JSON-RPC error with "dynamic tool
+            // request failed" (#1728, #6011).
               Effect.sync(() => {
                 const message = this.#hooks.redactMcp(profileToolErrorMessage(error));
                 if (!(error instanceof z.ZodError)) logger.warn("A profile tool failed.", { tool, error: message });
@@ -692,6 +693,7 @@ export class OpenBotToolRouter {
             const correctableTool =
               PROFILE_TOOL_NAMES.has(tool) ||
               CHANNEL_AGENT_TOOL_NAMES.has(tool) ||
+              tool.startsWith("channel_") ||
               tool === "list_channels" ||
               tool === "attach_files_to_response" ||
               tool === "messaging_post" ||
