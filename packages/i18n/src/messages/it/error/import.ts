@@ -2,7 +2,13 @@
   "error.import.exportClosed": "L'esportazione non è più aperta. Sceglila di nuovo.",
   "error.import.exportChanged": "L'esportazione è cambiata dopo il controllo. Sceglila di nuovo.",
   "error.import.routineSkipped": "{name}: la routine «{routine}» viene saltata. {reason}",
+  "error.import.tooManyFiles": "L'esportazione deve contenere al massimo {limit} file.",
+  "error.import.diskSpace":
+    "{name}: i suoi file richiedono {size} GB di spazio libero su disco e ne sono liberi {free} GB. Libera spazio, poi importa di nuovo l'agente.",
   "error.import.remoteExpandedTooLarge":
+  "error.import.entryDamaged": "Il file è danneggiato nell'esportazione.",
+  "error.import.foldersSkipped":
+    "{number} file nelle cartelle .git e node_modules sono esclusi. Uno strumento può ricrearli.",
     "Per importare in un server a cui ti sei unito, l'esportazione deve essere un file .zip sotto i 100 MB.",
     "{name}: il server ha già la skill «{skill}», quindi l'agente usa quella skill. Chiedi a un amministratore di aggiornarla.",
   "error.import.transferRemoteTooLarge":

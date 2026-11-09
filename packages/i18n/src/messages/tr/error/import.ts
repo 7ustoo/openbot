@@ -1,3 +1,9 @@
+  "error.import.tooManyFiles": "Dışa aktarım en fazla {limit} dosya içermelidir.",
+  "error.import.diskSpace":
+    "{name}: dosyaları için {size} GB boş disk alanı gerekiyor, boş alan {free} GB. Yer açın, ardından ajanı yeniden içe aktarın.",
+  "error.import.entryDamaged": "Dosya, dışa aktarımda bozuk.",
+  "error.import.foldersSkipped":
+    ".git ve node_modules klasörlerindeki {number} dosya dışarıda bırakıldı. Bir araç bunları yeniden oluşturabilir.",
   "error.import.transferRemoteTooLarge":
     "Katılınan bir sunucu için aktarım dosyası 100 MB'tan küçük olmalıdır. Çalışma alanı dosyalarını kapatın veya daha az ajan dışa aktarın.",
   "error.import.transferNotFile": "Bu dosya bir OpenBot aktarım dosyası değil.",
