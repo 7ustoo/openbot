@@ -102,6 +102,7 @@
   "chat.usageLimit.failed": "Não foi possível trocar o modelo. Tente novamente.",
   "chat.marker.marketplaceSuggestion": "Sugeriu um app da loja",
   "chat.marker.skillSuggestion": "Sugeriu uma habilidade",
+  "chat.marker.serverInstall": "Criou um comando para instalar um servidor",
   "chat.marker.messageGroup": { one: "{count} mensagem com", other: "{count} mensagens com" },
   "chat.marker.showMessages": {
     one: "Mostrar {count} mensagem com {agents}",
@@ -204,6 +205,8 @@
   "chat.suggestion.dismissed": "Sugestão de {name} dispensada.",
   "chat.suggestion.localOnly": "Conecte {name} no OpenBot do seu próprio computador.",
   "chat.suggestion.unavailable": "Este servidor não pode conectar {name}.",
+  "chat.serverInstall.title": "Novo servidor",
+  "chat.serverInstall.expired": "O comando expirou. Peça um novo ao agente.",
   "chat.compaction.running": "Compactando o contexto",
   "chat.compaction.completed": "Contexto compactado",
   "chat.compaction.failed": "Não foi possível compactar o contexto",

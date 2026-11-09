@@ -102,6 +102,7 @@
   "chat.usageLimit.send": "{model} modeline gönder",
   "chat.marker.marketplaceSuggestion": "Bir Pazaryeri uygulaması önerildi",
   "chat.marker.skillSuggestion": "Bir beceri önerildi",
+  "chat.marker.serverInstall": "Sunucu kurmak için bir komut oluşturdu",
   "chat.marker.messageGroup": { one: "{count} mesaj:", other: "{count} mesaj:" },
   "chat.marker.showMessages": {
     one: "{agents} ile {count} mesajı göster",
@@ -226,6 +227,8 @@
   "chat.suggestion.undo": "Geri al",
   "chat.suggestion.localOnly": "{name} bağlantısını kendi bilgisayarınızdaki OpenBot'ta kurun.",
   "chat.suggestion.unavailable": "Bu sunucu {name} uygulamasını bağlayamaz.",
+  "chat.serverInstall.title": "Yeni sunucu",
+  "chat.serverInstall.expired": "Komutun süresi doldu. Ajandan yenisini isteyin.",
   "chat.compaction.running": "Bağlam sıkıştırılıyor",
   "chat.compaction.completed": "Bağlam sıkıştırıldı",
   "chat.compaction.failed": "Bağlam sıkıştırılamadı",
