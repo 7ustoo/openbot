@@ -86,6 +86,8 @@ try {
   const hooks = {
     listAgents: () => store.list(),
     listModels: () => models,
+    agentModels: () => models,
+    providerAccounts: () => undefined,
     // AgentService refuses a provider or model change while the agent has a turn or queued messages.
     updateAgent: (input: UpdateAgentInput, initiatingAgentId: string) =>
       busyAgentIds.has(input.agentId) && input.model !== undefined
