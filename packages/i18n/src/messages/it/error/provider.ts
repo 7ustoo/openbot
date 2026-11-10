@@ -66,6 +66,8 @@
     "Il server di Gemini in OPENBOT_ANTIGRAVITY_PATH non esiste o non è eseguibile. Correggi il percorso o rimuovi la variabile, poi riavvia OpenBot.",
   "error.provider.antigravityQuotaReached":
     "Google segnala che è stato raggiunto un limite di utilizzo di Gemini. Il limite può valere per un solo modello, quindi la pagina di utilizzo del piano può mostrare altro disponibile. Scegli un altro modello Gemini o attendi il ripristino.\n{detail}",
+  "error.provider.antigravityConnectionLost":
+    "Gemini ha perso la connessione con il suo agente e si è fermato. Invia un messaggio per continuare.",
   "error.provider.kimiArchivePath": "L'archivio di Kimi ha un percorso inatteso.",
   "error.provider.kimiChecksum": "Checksum del runtime di Kimi non corrispondente.",
   "error.provider.kimiLicenseChecksum": "Checksum della licenza di Kimi non corrispondente.",

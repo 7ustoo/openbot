@@ -41,6 +41,7 @@
     "OPENBOT_ANTIGRAVITY_PATH 中的 Gemini 服务器不存在或不可执行。请更正路径或删除该变量，然后重启 OpenBot。",
   "error.provider.antigravityQuotaReached":
     "Google 提示已达到 Gemini 用量上限。上限可能只针对某一个模型，因此你的套餐用量页面可能显示还有剩余。请选择其他 Gemini 模型，或等待重置。\n{detail}",
+  "error.provider.antigravityConnectionLost": "Gemini 与其代理的连接已断开，已停止。请发送一条消息以继续。",
   "error.provider.kimiArchivePath": "Kimi 压缩包中包含异常的路径。",
   "error.provider.kimiChecksum": "Kimi 运行时校验和不匹配。",
   "error.provider.kimiLicenseChecksum": "Kimi 许可证校验和不匹配。",
