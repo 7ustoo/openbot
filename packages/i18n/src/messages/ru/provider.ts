@@ -34,6 +34,8 @@
     "Muse не прислал моделей для этой учётной записи. Возможно, Muse недоступен в стране, где работает этот агент. Выберите модель другого провайдера.",
   "provider.picker.customPending":
     "Модели ваших эндпоинтов ещё не загружены. Провайдер прочитает их, когда завершится текущая задача.",
+  "provider.picker.customUnlisted": "{name} не показывает модели ваших эндпоинтов.",
+  "provider.picker.editEndpoints": "Изменить эндпоинты",
   "provider.picker.usageLimitWindow": "Лимит ({window})",
   "provider.picker.usageLimitResets": "{limit} · Сброс: {time}",
   "provider.picker.usageLimitResetsLabel": "{name}, лимит использования исчерпан, сброс: {time}",

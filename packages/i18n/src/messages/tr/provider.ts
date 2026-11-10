@@ -60,6 +60,8 @@
     "Muse bu hesap için model göndermedi. Muse, bu ajanın çalıştığı ülkede kullanılamıyor olabilir. Başka bir sağlayıcıdan model seçin.",
   "provider.picker.customPending":
     "Uç noktalarınızın modelleri henüz yüklenmedi. Sağlayıcı bunları geçerli görevi durduktan sonra okur.",
+  "provider.picker.customUnlisted": "{name}, uç noktalarınızın modellerini listelemiyor.",
+  "provider.picker.editEndpoints": "Uç noktaları düzenle",
   "provider.picker.usageLimitWindow": "{window} sınırı",
   "provider.picker.usageLimitResets": "{limit} · {time} tarihinde sıfırlanır",
   "provider.picker.usageLimitResetsLabel": "{name}, kullanım sınırına ulaşıldı, {time} tarihinde sıfırlanır",

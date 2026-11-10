@@ -40,6 +40,8 @@
     "O Muse não enviou modelos para esta conta. O Muse pode não estar disponível no país onde este agente é executado. Escolha um modelo de outro provedor.",
   "provider.picker.customPending":
     "Os modelos dos seus endpoints ainda não foram carregados. O provedor os lê após a tarefa atual parar.",
+  "provider.picker.customUnlisted": "{name} não lista os modelos dos seus endpoints.",
+  "provider.picker.editEndpoints": "Editar endpoints",
   "provider.picker.usageLimitWindow": "Limite ({window})",
   "provider.picker.usageLimitResets": "{limit} · Renova em {time}",
   "provider.picker.usageLimitResetsLabel": "{name}, limite de uso atingido, renova em {time}",

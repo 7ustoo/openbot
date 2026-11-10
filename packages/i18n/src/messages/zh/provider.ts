@@ -10,6 +10,8 @@
   "provider.picker.museNoModels":
     "Muse 没有为此账号返回任何模型。Muse 可能在此智能体运行的国家或地区不可用。请选择其他提供商的模型。",
   "provider.picker.customPending": "端点的模型尚未加载。当前任务结束后服务商会读取这些模型。",
+  "provider.picker.customUnlisted": "{name} 未列出你的端点的模型。",
+  "provider.picker.editEndpoints": "编辑端点",
   "provider.picker.usageLimit": "已达用量上限",
   "provider.picker.usageLimitWindow": "{window}上限",
   "provider.picker.usageLimitResets": "{limit} · {time} 重置",
