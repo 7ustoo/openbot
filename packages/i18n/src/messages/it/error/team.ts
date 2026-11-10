@@ -58,6 +58,8 @@
   "error.team.promptCacheTtlUnsupported": "Questa connessione non supporta la durata della cache dei prompt.",
   "error.team.claudeUserSetupUnsupported":
     "Questa connessione non supporta l’interruttore della configurazione di Claude Code.",
+  "error.team.claudeCompactWindowUnsupported":
+    "Questa connessione non supporta la dimensione di compattazione di Claude.",
   "error.team.modelVisibilityUnsupported": "Questa connessione non supporta l'elenco dei modelli.",
   "error.team.providerDefaultUnsupported": "Questa connessione non supporta il provider predefinito.",
   "error.team.browserViewUnavailable": "La vista in diretta del browser non è disponibile.",
