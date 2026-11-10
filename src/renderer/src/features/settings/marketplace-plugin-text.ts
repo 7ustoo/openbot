@@ -15,6 +15,30 @@ import type {
       "prompt-save-note": "marketplace.plugin.cobrain.prompt.saveNote",
     },
   },
+  honcho: {
+    tagline: "marketplace.plugin.honcho.tagline",
+    description: "marketplace.plugin.honcho.description",
+    apps: {
+      "app-honcho-mcp": "marketplace.plugin.honcho.app",
+    },
+    prompts: {
+      "prompt-recall": "marketplace.plugin.honcho.prompt.recall",
+      "prompt-save": "marketplace.plugin.honcho.prompt.save",
+      "prompt-preferences": "marketplace.plugin.honcho.prompt.preferences",
+    },
+  },
+  hindsight: {
+    tagline: "marketplace.plugin.hindsight.tagline",
+    description: "marketplace.plugin.hindsight.description",
+    apps: {
+      "app-hindsight-mcp": "marketplace.plugin.hindsight.app",
+    },
+    prompts: {
+      "prompt-recall": "marketplace.plugin.hindsight.prompt.recall",
+      "prompt-retain": "marketplace.plugin.hindsight.prompt.retain",
+      "prompt-reflect": "marketplace.plugin.hindsight.prompt.reflect",
+    },
+  },
   higgsfield: {
     tagline: "marketplace.plugin.higgsfield.tagline",
     description: "marketplace.plugin.higgsfield.description",
@@ -305,6 +329,8 @@ const AUTH_TEXT: Readonly<Record<string, AppTextKey>> = {
     "marketplace.plugin.revenuecat.hint.apiKey",
   'In Obsidian, open Settings > Local REST API. Copy the API key and turn on "Enable non-encrypted (HTTP) server".':
     "marketplace.plugin.obsidian.hint.apiKey",
+  "Create a key at app.honcho.dev.": "marketplace.plugin.honcho.hint.apiKey",
+  "Create a key on the Connect page of Hindsight Cloud.": "marketplace.plugin.hindsight.hint.apiKey",
 };
 
 /** Connect form text in the reader's language, if the text is a catalog text that has a key. */
