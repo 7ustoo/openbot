@@ -148,6 +148,10 @@
   "server.settings.skillLearningAsk": "Сначала спросить",
   "server.settings.skillLearningOff": "Выкл.",
   "server.settings.skillLearningLoadFailed": "Не удалось загрузить настройку обучения навыкам.",
+  "server.settings.browsingMemory": "Учиться на моём браузинге",
+  "server.settings.browsingMemoryDescription":
+    "Когда вы управляете браузером агента, агент узнаёт, как работают сайты, по страницам и кнопкам, которые вы используете. Введённый текст не сохраняется.",
+  "server.settings.browsingMemoryLoadFailed": "Не удалось загрузить настройку браузинга.",
   "server.settings.notPublished": "Недоступен из интернета.",
   "server.settings.generatedName": "Сервер: {name}",
   "server.settings.hostKeyTitle": "Ключ сервера",

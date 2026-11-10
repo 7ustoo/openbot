@@ -168,6 +168,10 @@
   "server.settings.skillLearningAsk": "Önce sor",
   "server.settings.skillLearningOff": "Kapalı",
   "server.settings.skillLearningLoadFailed": "Beceri öğrenme ayarı yüklenemedi.",
+  "server.settings.browsingMemory": "Gezinmemden öğren",
+  "server.settings.browsingMemoryDescription":
+    "Bir ajanın tarayıcısını kontrol ettiğinizde, ajan kullandığınız sayfalardan ve düğmelerden sitelerin nasıl çalıştığını öğrenir. Yazdığınız metin saklanmaz.",
+  "server.settings.browsingMemoryLoadFailed": "Gezinme ayarı yüklenemedi.",
   "server.settings.reachable": "Çevrim içi erişilebilir. Yalnızca davet edilen kişiler oturum açabilir.",
   "server.settings.notPublished": "Çevrim içi erişilemez.",
   "server.settings.generatedName": "{name} sunucusu",
