@@ -111,7 +111,7 @@
   "server.settings.hostKeyRotated": "服务器密钥已更换",
   "server.settings.hostKeyChanged": "上次更改",
   "server.settings.hostKeyChangedDescription": "{date}。之前的密钥和新密钥都为这次更改签了名。",
-  "server.settings.hostKeyLocalOnly": "只有这台电脑上的服务器可以在此更换其密钥。",
+  "server.settings.hostKeyOwnerOnly": "只有所有者可以更改服务器密钥。",
   "server.members.serverRole": "服务器角色",
   "server.members.roles": "角色",
   "server.members.rolesOf": "{name} 的角色：{roles}",

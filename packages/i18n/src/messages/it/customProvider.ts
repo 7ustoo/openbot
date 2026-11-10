@@ -29,6 +29,10 @@
   "customProvider.model.inputsHint": "Seleziona cosa può leggere ogni modello oltre al testo.",
   "customProvider.model.foundValuesHint": "Alcuni valori vengono dall'endpoint. Puoi cambiarli.",
   "customProvider.preset.subtitle": "Modelli per OpenCode o Pi, o un agente tutto suo.",
+  "customProvider.detected.titleServer": "Trovati sul server",
+  "customProvider.detection.enabledDescriptionServer":
+    "Il server controlla gli indirizzi predefiniti di Ollama e LM Studio e cerca gli agenti ACP noti nel suo PATH.",
+  "customProvider.acp.commandHintServer": "Il programma da avviare. Il server lo cerca nel proprio PATH.",
   "customProvider.acp.usagePrompt": "Comando di utilizzo",
   "customProvider.acp.usagePromptHint":
     "OpenBot lo invia al massimo ogni 5 minuti e mostra l'ultima risposta. Usa un comando a cui l'agente risponde da solo, come /usage.",
@@ -36,6 +40,10 @@
     one: "{count} modello: {models}",
     other: "{count} modelli: {models}",
   },
+  "customProvider.acp.hostTrustTitle": "Questo comando viene eseguito sul server",
+  "customProvider.acp.hostTrustDescription":
+    "OpenBot lo avvia con l'account utente del server. L'agente può leggere e modificare file sul server ed eseguire comandi lì. Aggiungi solo un agente di cui ti fidi.",
   "customProvider.acp.error.usagePromptInvalid": "Usa una sola riga di massimo {max} caratteri.",
+  "customProvider.agents.hostDescription": "Agenti ACP che OpenBot avvia sul computer del server.",
   "customProvider.list.runsOn": "Usa {name}",
   "customProvider.list.editLabel": "Modifica {name}",

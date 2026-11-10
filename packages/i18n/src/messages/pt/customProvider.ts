@@ -31,7 +31,11 @@
   "customProvider.model.inputsHint": "Selecione o que cada modelo pode ler além de texto.",
   "customProvider.model.foundValuesHint": "Alguns valores vêm do endpoint. Você pode alterá-los.",
   "customProvider.preset.subtitle": "Modelos para o OpenCode ou o Pi, ou um agente independente.",
+  "customProvider.detected.titleServer": "Encontrados no servidor",
+  "customProvider.detection.enabledDescriptionServer":
+    "O servidor verifica os endereços padrão do Ollama e do LM Studio e busca agentes ACP conhecidos no PATH dele.",
   "customProvider.acp.commandHint": "O programa que será iniciado. O OpenBot o busca no seu PATH.",
+  "customProvider.acp.commandHintServer": "O programa a iniciar. O servidor o procura no próprio PATH.",
   "customProvider.acp.usagePrompt": "Comando de uso",
   "customProvider.acp.usagePromptHint":
     "O OpenBot o envia no máximo a cada 5 minutos e mostra a última resposta. Use um comando que o agente responda sozinho, como /usage.",
@@ -39,7 +43,11 @@
     one: "{count} modelo: {models}",
     other: "{count} modelos: {models}",
   },
+  "customProvider.acp.hostTrustTitle": "Este comando é executado no servidor",
+  "customProvider.acp.hostTrustDescription":
+    "O OpenBot o inicia com a conta de usuário do servidor. O agente pode ler e alterar arquivos no servidor e executar comandos nele. Adicione somente um agente em que você confia.",
   "customProvider.acp.error.usagePromptInvalid": "Use uma única linha com no máximo {max} caracteres.",
+  "customProvider.agents.hostDescription": "Agentes ACP que o OpenBot inicia no computador do servidor.",
   "customProvider.agents.cancelRestart": "Não reiniciar",
   "customProvider.list.runsOn": "Executa em {name}",
   "customProvider.list.editLabel": "Editar {name}",

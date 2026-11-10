@@ -37,6 +37,10 @@
   "customProvider.model.inputsHint": "Выберите, что каждая модель может читать помимо текста.",
   "customProvider.model.foundValuesHint": "Некоторые значения получены от эндпоинта. Вы можете их изменить.",
   "customProvider.preset.subtitle": "Модели для OpenCode или Pi либо собственный агент.",
+  "customProvider.detected.titleServer": "Найдено на сервере",
+  "customProvider.detection.enabledDescriptionServer":
+    "Сервер проверяет адреса Ollama и LM Studio по умолчанию и ищет известных агентов ACP в своём PATH.",
+  "customProvider.acp.commandHintServer": "Программа для запуска. Сервер ищет её в своём PATH.",
   "customProvider.acp.usagePrompt": "Команда использования",
   "customProvider.acp.usagePromptHint":
     "OpenBot отправляет её не чаще чем раз в 5 минут и показывает последний ответ. Используйте команду, на которую агент отвечает сам, например /usage.",
@@ -46,6 +50,10 @@
     many: "{count} моделей: {models}",
     other: "{count} модели: {models}",
   },
+  "customProvider.acp.hostTrustTitle": "Эта команда выполняется на сервере",
+  "customProvider.acp.hostTrustDescription":
+    "OpenBot запускает её от имени учётной записи сервера. Агент может читать и изменять файлы на сервере и выполнять там команды. Добавляйте только того агента, которому доверяете.",
   "customProvider.acp.error.usagePromptInvalid": "Используйте одну строку не длиннее {max} символов.",
+  "customProvider.agents.hostDescription": "Агенты ACP, которые OpenBot запускает на компьютере сервера.",
   "customProvider.list.runsOn": "Работает через {name}",
   "customProvider.list.editLabel": "Изменить: {name}",

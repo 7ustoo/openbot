@@ -37,9 +37,13 @@
   "customProvider.model.inputsHint": "Her modelin metin dışında okuyabileceklerini seçin.",
   "customProvider.model.foundValuesHint": "Bazı değerler uç noktadan geliyor. Bunları değiştirebilirsiniz.",
   "customProvider.preset.subtitle": "OpenCode veya Pi için modeller ya da kendine ait bir ajan.",
+  "customProvider.detected.titleServer": "Sunucuda bulundu",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",
   "customProvider.detected.editLabel": "{name} sağlayıcısını düzenle",
   "customProvider.detected.hide": "{name} sağlayıcısını gizle",
+  "customProvider.detection.enabledDescriptionServer":
+    "Sunucu, Ollama ve LM Studio'nun varsayılan adreslerini kontrol eder ve kendi PATH'inde bilinen ACP ajanlarını arar.",
+  "customProvider.acp.commandHintServer": "Başlatılacak program. Sunucu onu kendi PATH'inde arar.",
   "customProvider.acp.usagePrompt": "Kullanım komutu",
   "customProvider.acp.usagePromptHint":
     "OpenBot bunu en fazla 5 dakikada bir gönderir ve son yanıtı gösterir. Ajanın kendisinin yanıtladığı bir komut kullanın, örneğin /usage.",
@@ -47,7 +51,11 @@
     one: "{count} model: {models}",
     other: "{count} model: {models}",
   },
+  "customProvider.acp.hostTrustTitle": "Bu komut sunucuda çalışır",
+  "customProvider.acp.hostTrustDescription":
+    "OpenBot bunu sunucunun kullanıcı hesabıyla başlatır. Ajan sunucudaki dosyaları okuyabilir, değiştirebilir ve orada komutlar çalıştırabilir. Yalnızca güvendiğiniz bir ajanı ekleyin.",
   "customProvider.acp.error.usagePromptInvalid": "En fazla {max} karakterlik tek bir satır kullanın.",
+  "customProvider.agents.hostDescription": "OpenBot'un sunucunun bilgisayarında başlattığı ACP ajanları.",
   "customProvider.agents.editLabel": "{name} ajanını düzenle",
   "customProvider.agents.deleteLabel": "{name} ajanını sil",
   "customProvider.list.editLabel": "{name} sağlayıcısını düzenle",

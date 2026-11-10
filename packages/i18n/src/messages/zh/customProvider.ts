@@ -27,12 +27,20 @@
   "customProvider.model.inputsHint": "选择每个模型除文本外可以读取的内容。",
   "customProvider.model.foundValuesHint": "部分值来自该端点。你可以更改它们。",
   "customProvider.preset.subtitle": "供 OpenCode 或 Pi 使用的模型，或独立的助手。",
+  "customProvider.detected.titleServer": "在服务器上发现",
+  "customProvider.detection.enabledDescriptionServer":
+    "服务器会检查 Ollama 和 LM Studio 的默认地址，并在其 PATH 中查找已知的 ACP 助手。",
+  "customProvider.acp.commandHintServer": "要启动的程序。服务器会在它自己的 PATH 中查找。",
   "customProvider.acp.usagePrompt": "用量命令",
   "customProvider.acp.usagePromptHint":
     "OpenBot 最多每 5 分钟发送一次，并显示最近一次的回答。请使用助手自己能回答的命令，例如 /usage。",
   "customProvider.acp.checkModels": {
     other: "{count} 个模型：{models}",
   },
+  "customProvider.acp.hostTrustTitle": "该命令会在服务器上运行",
+  "customProvider.acp.hostTrustDescription":
+    "OpenBot 会以服务器的用户账号启动它。该助手可以读取和修改服务器上的文件，并在那里执行命令。只添加你信任的助手。",
   "customProvider.acp.error.usagePromptInvalid": "请填写一行，最多 {max} 个字符。",
+  "customProvider.agents.hostDescription": "OpenBot 在服务器的电脑上启动的 ACP 助手。",
   "customProvider.list.runsOn": "运行于 {name}",
   "customProvider.list.editLabel": "编辑 {name}",
