@@ -4,6 +4,8 @@
   "error.import.entryDamaged": "O arquivo está danificado na exportação.",
   "error.import.foldersSkipped":
     "{number} arquivos nas pastas .git e node_modules ficam de fora. Uma ferramenta pode criá-los de novo.",
+  "error.import.skillRenamed":
+    '{name}: o nome da habilidade "{skill}" é parecido demais com o de outra habilidade, por isso ela é salva como "{renamed}".',
   "error.import.transferRemoteTooLarge":
     "Um arquivo de transferência para um servidor ao qual você se conectou deve ter menos de 100 MB. Desative os arquivos do espaço de trabalho ou exporte menos agentes.",
   "error.import.transferNotFile": "Este arquivo não é um arquivo de transferência do OpenBot.",

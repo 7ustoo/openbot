@@ -6,6 +6,8 @@
   "error.import.foldersSkipped":
     "Файлы в папках .git и node_modules не импортируются: {number}. Инструмент может создать их снова.",
   "error.import.hostBusy": "Сервер читает другие экспорты. Повторите попытку через несколько минут.",
+  "error.import.skillRenamed":
+    "{name}: имя навыка «{skill}» слишком похоже на имя другого навыка, поэтому он сохранён как «{renamed}».",
   "error.import.transferRemoteTooLarge":
     "Файл переноса для присоединённого сервера должен быть меньше 100 МБ. Выключите файлы рабочих пространств или экспортируйте меньше агентов.",
   "error.import.transferNotFile": "Это не файл переноса OpenBot.",

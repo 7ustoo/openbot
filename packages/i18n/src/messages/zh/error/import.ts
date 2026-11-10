@@ -3,6 +3,7 @@
     "{name}：其文件需要 {size} GB 可用磁盘空间，当前可用 {free} GB。请释放空间，然后重新导入该助手。",
   "error.import.entryDamaged": "导出中的该文件已损坏。",
   "error.import.foldersSkipped": ".git 和 node_modules 文件夹中的 {number} 个文件不会导入，工具可以重新生成它们。",
+  "error.import.skillRenamed": "{name}：技能“{skill}”的名称与另一个技能的名称过于相似，因此保存为“{renamed}”。",
   // Hermes Agent import from a folder on this computer.
   "error.import.hermesNoProfiles": "该文件夹中没有 Hermes 配置。请选择包含 config.yaml 或 SOUL.md 的 Hermes 文件夹。",
   "error.import.hermesClosed": "这些 Hermes 配置已不再打开，请重新读取。",

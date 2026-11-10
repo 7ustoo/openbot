@@ -11,6 +11,8 @@
     "{number} file nelle cartelle .git e node_modules sono esclusi. Uno strumento può ricrearli.",
     "Per importare in un server a cui ti sei unito, l'esportazione deve essere un file .zip sotto i 100 MB.",
     "{name}: il server ha già la skill «{skill}», quindi l'agente usa quella skill. Chiedi a un amministratore di aggiornarla.",
+  "error.import.skillRenamed":
+    "{name}: il nome della skill «{skill}» è troppo simile a quello di un'altra skill, quindi viene salvata come «{renamed}».",
   "error.import.transferRemoteTooLarge":
     "Un file di trasferimento per un server a cui ti sei unito deve pesare meno di 100 MB. Disattiva i file del workspace o esporta meno agenti.",
   "error.import.transferNotFile": "Questo file non è un file di trasferimento OpenBot.",
