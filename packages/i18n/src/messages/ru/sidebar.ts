@@ -29,6 +29,7 @@
   "sidebar.folder.topLevel": "Верхний уровень",
   "sidebar.folder.unread": {
   },
+  "sidebar.agentMenu.markUnread": "Отметить непрочитанным",
   "sidebar.agentMenu.hide": "Скрыть агента",
   "sidebar.agentMenu.restore": "Восстановить",
   "sidebar.agentMenu.restoreTo": "Восстановить в «{section}»",
