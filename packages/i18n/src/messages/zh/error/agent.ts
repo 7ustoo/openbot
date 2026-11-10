@@ -1,6 +1,8 @@
   "error.agent.historyUnavailable":
   "error.agent.historyArgumentsInvalid":
     "历史记录参数不正确：{detail} 请更正参数后重试。openbot.tool_describe 可提供架构。",
+  "error.agent.toolCallArgumentsNotObject":
+    "工具未运行。在 tool_call 中，arguments 必须是 JSON 对象，而不是文本。请将 arguments 作为对象，再次发送调用。",
   "error.agent.instructionsTooLarge": "指令文件太大，无法在这里打开。请在文本编辑器中缩短它。",
   "error.agent.instructionsOutside": "指令文件指向助手工作区之外的位置，因此 OpenBot 不会打开它。",
   "error.agent.instructionsReadFailed": "无法读取指令文件。",
