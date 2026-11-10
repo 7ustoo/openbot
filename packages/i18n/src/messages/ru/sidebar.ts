@@ -32,6 +32,7 @@
   "sidebar.agentMenu.newThread": "Новая ветка",
   "sidebar.agentMenu.inWindow": "Открыт в отдельном окне",
   "sidebar.channelMenu.restore": "Восстановить канал",
+  "sidebar.state.unreadThreads": "Новые ответы в ветках",
     one: "Нужны вы: {count} чат",
     few: "Нужны вы: {count} чата",
     many: "Нужны вы: {count} чатов",

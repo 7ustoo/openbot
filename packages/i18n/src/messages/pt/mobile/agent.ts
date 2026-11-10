@@ -226,6 +226,7 @@
   "mobile.agent.section.unread": { one: "{count} não lida", other: "{count} não lidas" },
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.unread": { one: "{count} mensagem não lida", other: "{count} mensagens não lidas" },
+  "mobile.agent.list.unreadThreads": "Mensagens não lidas em tópicos",
   "mobile.agent.list.waiting.title": "Precisa de você",
   "mobile.agent.list.waiting.label": {
     one: "Precisa de você, {count} agente",

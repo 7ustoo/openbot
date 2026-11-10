@@ -35,6 +35,7 @@
   "sidebar.agentMenu.inWindow": "Kendi penceresinde açık",
   "sidebar.channelMenu.restore": "Kanalı geri yükle",
   "sidebar.people.offline": "Çevrim dışı",
+  "sidebar.state.unreadThreads": "Mesaj dizilerinde yeni yanıtlar",
   "sidebar.waiting.label": { one: "Size ihtiyacı var, {count} sohbet", other: "Size ihtiyacı var, {count} sohbet" },
   "sidebar.hidden.title": "Gizli",
   "sidebar.hidden.count": { one: "({count})", other: "({count})" },

@@ -30,6 +30,7 @@
   "sidebar.agentMenu.newThread": "Novo tópico",
   "sidebar.agentMenu.inWindow": "Aberto em uma janela própria",
   "sidebar.channelMenu.restore": "Restaurar canal",
+  "sidebar.state.unreadThreads": "Novas respostas em tópicos",
   "sidebar.waiting.label": { one: "Precisa de você, {count} conversa", other: "Precisam de você, {count} conversas" },
   "sidebar.waiting.action.takeover": "Assumir",
   "sidebar.hidden.title": "Ocultos",

@@ -31,6 +31,7 @@
   "sidebar.agentMenu.inWindow": "Aperto in una finestra a parte",
   "sidebar.channelMenu.restore": "Ripristina canale",
   "sidebar.state.working": "Sta pensando",
+  "sidebar.state.unreadThreads": "Nuove risposte nei thread",
   "sidebar.waiting.label": { one: "Ha bisogno di te, {count} chat", other: "Hanno bisogno di te, {count} chat" },
   "sidebar.waiting.action.takeover": "Intervieni",
   "sidebar.waiting.hint.takeover": "Seleziona per intervenire",

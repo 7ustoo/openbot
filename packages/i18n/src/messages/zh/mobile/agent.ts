@@ -93,6 +93,7 @@
   "mobile.agent.section.newFolder": "新建文件夹",
   "mobile.agent.section.unread": { one: "{count} 条未读", other: "{count} 条未读" },
   "mobile.agent.list.unread": { other: "{count} 条未读消息" },
+  "mobile.agent.list.unreadThreads": "话题中有未读消息",
   "mobile.agent.edit.description": "描述",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong": "请把指令缩短到 {limit} 个字符以内，更长的指令不会保存。",
