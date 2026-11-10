@@ -1,6 +1,7 @@
   "menu.actualSize": "Tamanho real",
   "menu.zoomIn": "Ampliar",
   "menu.zoomOut": "Reduzir",
+  "menu.copyImage": "Copiar imagem",
   "menu.quit": "Sair do OpenBot",
   "menu.quitConfirmTitle": "Sair do OpenBot?",
   "menu.quitConfirmBody": "Os agentes e as rotinas param até você abrir o OpenBot de novo.",
