@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
 /** The case count of `browser-ambiguous-targets-electron.ts`. A case that stops running fails the check. */
-const AMBIGUOUS_TARGET_CASES = 7;
+const AMBIGUOUS_TARGET_CASES = 11;
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const buildRoot = await mkdtemp(join(tmpdir(), "openbot-ambiguous-targets-"));
@@ -11,11 +11,15 @@ const runId = randomUUID();
 let sourceSha: string | undefined;
 try {
   await mkdir(dirname(reportPath), { recursive: true });
-  const entry = join(buildRoot, "browser-ambiguous-targets.mjs");
+  // run_script loads the QuickJS WebAssembly from node_modules, so the entry sits in the project to
+  // resolve it.
+  const entry = join(dirname(reportPath), "browser-ambiguous-targets.mjs");
   await run(process.execPath, [
     "build",
     join(projectRoot, "scripts/browser-ambiguous-targets-electron.ts"),
     "--target=node",
+    "--external=quickjs-emscripten-core",
+    "--external=@jitl/quickjs-wasmfile-release-sync",
       status: z.literal("passed"),
       cases: z.array(z.string()).min(AMBIGUOUS_TARGET_CASES),
       runId: z.literal(runId),
