@@ -7,15 +7,8 @@
   "mobile.chat.dictation.elevenLabsTerms":
     "ElevenLabs web sitesinde Speech to Text koşullarını kabul et ve yeniden dene.",
   "mobile.chat.dictation.openSettings": "Ayarları aç",
-  "mobile.chat.routine.runGroup.count": { one: "{count} çalıştırma", other: "{count} çalıştırma" },
-  "mobile.chat.routine.runGroup.show": {
-    one: "{name} için {count} çalıştırmayı göster",
-    other: "{name} için {count} çalıştırmayı göster",
-  },
-  "mobile.chat.routine.runGroup.hide": {
-    one: "{name} için {count} çalıştırmayı gizle",
-    other: "{name} için {count} çalıştırmayı gizle",
-  },
+  "mobile.chat.routine.group.title": "Rutin etkinliği",
+  "mobile.chat.routine.group.count": { one: "{count} olay", other: "{count} olay" },
   "mobile.chat.table.copyMarkdown": "Markdown kopyala",
   "mobile.chat.table.copyCsv": "CSV olarak kopyala",
   "mobile.chat.table.copyFailed": "Tablo kopyalanamadı",

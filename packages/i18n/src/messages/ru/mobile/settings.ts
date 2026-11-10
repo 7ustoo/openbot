@@ -22,6 +22,9 @@
   "mobile.settings.appearance.messageColorLightness": "Светлота",
   "mobile.settings.appearance.messageColorFooter":
     "С цветом агента ваши сообщения в чате с агентом окрашиваются в цвет этого агента. Со своим цветом ваши сообщения во всех чатах окрашиваются в выбранный цвет. Цвет текста меняется, чтобы текст оставался читаемым.",
+  "mobile.settings.appearance.collapseRoutines": "Сворачивать активность регулярных задач",
+  "mobile.settings.appearance.collapseRoutinesFooter":
+    "Идущие подряд события регулярных задач в чате показываются одной свёрнутой строкой. Коснитесь строки, чтобы показать их.",
     "Аватары агентов двигаются, пока агенты работают и отдыхают. Если выключить, лица останутся неподвижными, а персонажи на экране приветствия и на пустом главном экране перестанут парить.",
   "mobile.settings.animations.searchTransitions": "Анимация результатов поиска",
   "mobile.settings.animations.searchTransitionsFooter":

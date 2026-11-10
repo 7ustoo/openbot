@@ -24,6 +24,9 @@
   "mobile.settings.appearance.messageColorLightness": "亮度",
   "mobile.settings.appearance.messageColorFooter":
     "选择助手颜色时，助手对话中你的消息使用该助手的颜色。选择自定义颜色时，所有对话中你的消息使用你选的颜色。文字颜色会自动调整，保持清晰可读。",
+  "mobile.settings.appearance.collapseRoutines": "折叠自动化任务动态",
+  "mobile.settings.appearance.collapseRoutinesFooter":
+    "聊天中连续的自动化任务事件会显示为一行折叠的条目。轻点该行即可展开。",
   "mobile.settings.animations.agentFacesFooter":
     "助手工作时和休息时，头像上的表情会动。关闭该选项后表情保持静止，欢迎页和空白主页上的角色也不再漂浮。",
   "mobile.settings.notifications.thisPhone": "这台手机",

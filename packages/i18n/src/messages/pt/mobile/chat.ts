@@ -5,11 +5,8 @@
   "mobile.chat.dictation.elevenLabsQuota": "Sua conta da ElevenLabs não tem mais cota.",
   "mobile.chat.dictation.elevenLabsBusy": "A ElevenLabs está ocupada. Tente de novo em instantes.",
   "mobile.chat.dictation.elevenLabsTerms": "Aceite os termos de Speech to Text no site da ElevenLabs e tente de novo.",
-  "mobile.chat.routine.runGroup.count": { one: "{count} execução", other: "{count} execuções" },
-  "mobile.chat.routine.runGroup.show": {
-  },
-  "mobile.chat.routine.runGroup.hide": {
-  },
+  "mobile.chat.routine.group.title": "Atividade de rotinas",
+  "mobile.chat.routine.group.count": { one: "{count} evento", other: "{count} eventos" },
   "mobile.chat.table.copyMarkdown": "Copiar como Markdown",
   "mobile.chat.table.copyCsv": "Copiar como CSV",
   "mobile.chat.table.copyFailed": "Não foi possível copiar a tabela",
