@@ -85,6 +85,7 @@
   "mobile.agent.runtime.effort.minimal": "Mínimo",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.retryModels": "Recarregar modelos",
+  "mobile.agent.runtime.searchModels": "Buscar modelos",
   "mobile.agent.runtime.usageLimitWindow": "Limite ({window})",
   "mobile.agent.runtime.usageLimitResets": "{limit} · Renova em {time}",
   "mobile.agent.access.ask": "Perguntar antes",

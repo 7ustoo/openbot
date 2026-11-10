@@ -34,6 +34,7 @@
   "mobile.agent.runtime.effort.none": "无",
   "mobile.agent.runtime.effort.minimal": "最低",
   "mobile.agent.runtime.effort.ultra": "超高",
+  "mobile.agent.runtime.searchModels": "搜索模型",
   "mobile.agent.runtime.usageLimit": "已达用量上限",
   "mobile.agent.runtime.usageLimitWindow": "{window}上限",
   "mobile.agent.runtime.usageLimitResets": "{limit} · {time} 重置",

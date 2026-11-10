@@ -151,6 +151,7 @@
   "mobile.agent.runtime.effort.none": "Yok",
   "mobile.agent.runtime.effort.minimal": "Minimum",
   "mobile.agent.runtime.effort.ultra": "Ultra",
+  "mobile.agent.runtime.searchModels": "Modellerde ara",
   "mobile.agent.runtime.usageLimitWindow": "{window} sınırı",
   "mobile.agent.runtime.usageLimitResets": "{limit} · {time} tarihinde sıfırlanır",
   "mobile.agent.access.ask": "Önce sor",

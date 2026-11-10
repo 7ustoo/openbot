@@ -45,6 +45,7 @@
   "mobile.agent.runtime.effort.none": "Nessuno",
   "mobile.agent.runtime.effort.minimal": "Minimo",
   "mobile.agent.runtime.effort.ultra": "Ultra",
+  "mobile.agent.runtime.searchModels": "Cerca modelli",
   "mobile.agent.runtime.usageLimitWindow": "Limite ({window})",
   "mobile.agent.runtime.usageLimitResets": "{limit} · Si azzera il {time}",
   "mobile.agent.access.ask": "Chiedi prima",

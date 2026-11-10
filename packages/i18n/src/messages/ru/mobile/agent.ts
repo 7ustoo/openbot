@@ -56,6 +56,7 @@
   "mobile.agent.runtime.effort.none": "Нет",
   "mobile.agent.runtime.effort.minimal": "Минимальное",
   "mobile.agent.runtime.effort.ultra": "Ультра",
+  "mobile.agent.runtime.searchModels": "Поиск моделей",
   "mobile.agent.runtime.usageLimitWindow": "Лимит ({window})",
   "mobile.agent.runtime.usageLimitResets": "{limit} · Сброс: {time}",
   "mobile.agent.access.ask": "Сначала спрашивать",
