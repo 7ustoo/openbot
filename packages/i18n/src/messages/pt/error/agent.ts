@@ -25,6 +25,8 @@
     'O modelo selecionado para o agente, "{model}", está indisponível: {provider} não o lista.',
   "error.agent.modelVariantNotListed":
     'O modelo selecionado para o agente, "{model}", está indisponível: {provider} não o lista. Use um destes valores que {provider} lista para este modelo: {models}.',
+  "error.agent.reasoningEffortNotConfigurable":
+    'O modelo "{model}" não tem configuração de esforço de raciocínio, então não é possível alterá-lo.',
   "error.agent.noStartingModelInSettings":
     "{provider} não tem nenhum modelo disponível, e nenhum outro provedor conectado tem um. Entre em um provedor ou altere o provedor padrão em Configurações do servidor → Provedores.",
   "error.agent.waitForTasksBeforeProviderChange":

@@ -14,6 +14,8 @@
     "L'agente ha modificato il file delle istruzioni. L'ultima modifica non è stata salvata. Ripetila.",
   "error.agent.modelVariantNotListed":
     "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} non lo elenca. Usa uno di questi valori che {provider} elenca per questo modello: {models}.",
+  "error.agent.reasoningEffortNotConfigurable":
+    "Il modello «{model}» non ha un'impostazione del livello di impegno, quindi non puoi modificarlo.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
   "error.agent.waitBeforeCompactContext":
