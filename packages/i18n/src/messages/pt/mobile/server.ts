@@ -1106,7 +1106,7 @@
     "Ele pergunta quais perfis exportar e salva o arquivo .zip em Downloads. Chaves e servidores MCP ficam no Hermes.",
   "mobile.server.import.sending": "Enviando a exportação… {percent}%",
   "mobile.server.import.chooseNote":
-    "Primeiro coloque o arquivo neste celular, por exemplo no app Arquivos. Ele precisa ter menos de 100 MB. Você vê os agentes antes de qualquer alteração.",
+    "Primeiro coloque o arquivo neste celular, por exemplo no app Arquivos. Você vê os agentes antes de qualquer alteração.",
   "mobile.server.import.reviewTitle": "Exportação de {source}",
   "mobile.server.import.exported": "Exportado em {date}",
   "mobile.server.import.fileSize": "{size} de arquivos",

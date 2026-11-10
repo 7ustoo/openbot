@@ -10,6 +10,10 @@
   "error.import.foldersSkipped":
     "{number} file nelle cartelle .git e node_modules sono esclusi. Uno strumento può ricrearli.",
     "Per importare in un server a cui ti sei unito, l'esportazione deve essere un file .zip sotto i 100 MB.",
+  "error.import.uploadDiskSpace":
+    "L'esportazione richiede {size} GB di spazio libero sul server, e ne sono liberi {free} GB. Libera spazio sul server, poi scegli di nuovo l'esportazione.",
+  "error.import.remoteZipTooLargeOldHost":
+    "Questo server accetta un'esportazione fino a 100 MB. Aggiorna OpenBot sul server per importare un'esportazione più grande.",
     "{name}: il server ha già la skill «{skill}», quindi l'agente usa quella skill. Chiedi a un amministratore di aggiornarla.",
   "error.import.skillRenamed":
     "{name}: il nome della skill «{skill}» è troppo simile a quello di un'altra skill, quindi viene salvata come «{renamed}».",

@@ -978,7 +978,7 @@
     "Ti chiede quali profili esportare, poi salva il file .zip in Download. Le chiavi e i server MCP restano in Hermes.",
   "mobile.server.import.sending": "Invio dell'esportazione… {percent}%",
   "mobile.server.import.chooseNote":
-    "Prima metti il file su questo telefono, per esempio in File. Deve essere inferiore a 100 MB. Vedi i suoi agenti prima che cambi qualcosa.",
+    "Prima metti il file su questo telefono, per esempio in File. Vedi i suoi agenti prima che cambi qualcosa.",
   "mobile.server.import.exported": "Esportato {date}",
   "mobile.server.import.fileSize": "{size} di file",
   "mobile.server.import.chooseAnother": "Scegli un'altra esportazione",

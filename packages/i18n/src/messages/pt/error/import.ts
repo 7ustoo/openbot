@@ -4,6 +4,10 @@
   "error.import.entryDamaged": "O arquivo está danificado na exportação.",
   "error.import.foldersSkipped":
     "{number} arquivos nas pastas .git e node_modules ficam de fora. Uma ferramenta pode criá-los de novo.",
+  "error.import.uploadDiskSpace":
+    "A exportação precisa de {size} GB de espaço livre no servidor, e há {free} GB livres. Libere espaço no servidor e escolha a exportação novamente.",
+  "error.import.remoteZipTooLargeOldHost":
+    "Este servidor aceita uma exportação de até 100 MB. Atualize o OpenBot no servidor para importar uma exportação maior.",
   "error.import.skillRenamed":
     '{name}: o nome da habilidade "{skill}" é parecido demais com o de outra habilidade, por isso ela é salva como "{renamed}".',
   "error.import.transferRemoteTooLarge":
