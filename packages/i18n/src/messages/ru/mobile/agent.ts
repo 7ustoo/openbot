@@ -215,6 +215,8 @@
   "mobile.agent.sectionForm.unavailable": "Эта папка недоступна. Переподключитесь к серверу или закройте форму.",
   "mobile.agent.hidden.bodySynced":
     "Скрытый чат сохраняет историю. Его агент не выполняет регулярные задачи и не получает новые сообщения. Чат скрыт на всех устройствах этого сервера.",
+  "mobile.agent.hidden.bodySyncedWorking":
+    "Скрытый чат продолжает работать. Чат скрыт на всех устройствах этого сервера.",
   "mobile.agent.hidden.showFailed": "Не удалось показать агента",
   "mobile.agent.home.retrySections": "Повторить загрузку папок",
   "mobile.agent.home.noChatOpen": "Чат не открыт",

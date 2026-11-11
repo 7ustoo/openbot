@@ -142,6 +142,8 @@
     "Questa cartella non è disponibile. Riconnettiti al server o chiudi questo modulo.",
   "mobile.agent.hidden.bodySynced":
     "Una chat nascosta conserva la sua cronologia. Il suo agente non esegue routine e non riceve nuovi messaggi. Tutti i dispositivi di questo server la nascondono.",
+  "mobile.agent.hidden.bodySyncedWorking":
+    "Una chat nascosta continua a funzionare. Tutti i dispositivi di questo server la nascondono.",
   "mobile.agent.hidden.showFailed": "Impossibile mostrare l'agente",
   "mobile.agent.home.retrySections": "Riprova a caricare le cartelle",
   "mobile.agent.home.noChatOpen": "Nessuna chat aperta",

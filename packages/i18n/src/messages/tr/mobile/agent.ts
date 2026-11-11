@@ -324,6 +324,7 @@
   "mobile.agent.sectionForm.unavailable": "Bu klasör kullanılamıyor. Sunucuya yeniden bağlanın veya bu formu kapatın.",
   "mobile.agent.hidden.bodySynced":
     "Gizli bir sohbet geçmişini korur. Ajanı rutin çalıştırmaz ve yeni mesaj almaz. Bu sunucudaki her cihaz onu gizler.",
+  "mobile.agent.hidden.bodySyncedWorking": "Gizli bir sohbet çalışmaya devam eder. Bu sunucudaki her cihaz onu gizler.",
   "mobile.agent.hidden.showNamed": "{name} sohbetini göster",
   "mobile.agent.hidden.showFailed": "Ajan gösterilemedi",
   "mobile.agent.home.retrySections": "Klasörleri tekrar dene",

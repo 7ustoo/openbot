@@ -251,6 +251,8 @@
     "Esta pasta está indisponível. Reconecte-se ao servidor ou feche este formulário.",
   "mobile.agent.hidden.bodySynced":
     "Um chat oculto mantém o histórico. O agente dele não executa rotinas nem recebe novas mensagens. Todos os dispositivos deste servidor o ocultam.",
+  "mobile.agent.hidden.bodySyncedWorking":
+    "Um chat oculto continua funcionando. Todos os dispositivos deste servidor o ocultam.",
   "mobile.agent.hidden.showFailed": "Não foi possível mostrar o agente",
   "mobile.agent.home.retrySections": "Recarregar pastas",
   "mobile.agent.home.noChatOpen": "Nenhum chat aberto",

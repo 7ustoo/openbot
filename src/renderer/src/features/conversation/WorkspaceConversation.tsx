@@ -123,7 +123,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const { agentStatus, agentList, activeAgent, modelOptions, settingsRequest, updateAgent, setAgentAvatar } =
     useAgents();
     hostAccountLimits,
-    userHiddenAgentIds,
+    userPausedAgentIds,
   const {
     contextStates,
     threadContextStates,
@@ -556,7 +556,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         onOpenNotificationSettings={openNotificationLevels}
         agent={conversationAgent()}
         agents={agentList()}
-        mentionAgents={agentList().filter((agent) => !userHiddenAgentIds().has(agent.id))}
+        mentionAgents={agentList().filter((agent) => !userPausedAgentIds().has(agent.id))}
         availableRoutineIds={activeRoutineIds()}
         routines={activeRoutines()}
         modelOptions={modelOptions()}

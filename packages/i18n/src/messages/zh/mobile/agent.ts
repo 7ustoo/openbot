@@ -107,6 +107,7 @@
   "mobile.agent.sectionForm.create": "创建文件夹",
   "mobile.agent.sectionForm.name": "文件夹名称",
   "mobile.agent.sectionForm.unavailable": "该文件夹不可用。请重新连接服务器，或关闭该表单。",
+  "mobile.agent.hidden.bodySyncedWorking": "隐藏的对话仍会继续工作。该服务器的所有设备都会隐藏它。",
   "mobile.agent.home.newChannel": "新建频道",
   "mobile.agent.home.retrySections": "重试加载文件夹",
   "mobile.agent.home.noChatOpen": "未打开聊天",
