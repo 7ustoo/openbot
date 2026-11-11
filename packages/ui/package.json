@@ -146,6 +146,7 @@
     "./features/conversation/ComposerErrorBanner": "./src/features/conversation/ComposerErrorBanner.tsx",
     "./features/conversation/VoiceRecordingMorph": "./src/features/conversation/VoiceRecordingMorph.tsx",
     "./features/conversation/ComposerNotice": "./src/features/conversation/ComposerNotice.tsx",
+    "./features/conversation/ComposerStackCard": "./src/features/conversation/ComposerStackCard.tsx",
     "./features/conversation/ComposerReplyPreview": "./src/features/conversation/ComposerReplyPreview.tsx",
     "./features/conversation/ContextUsage": "./src/features/conversation/ContextUsage.tsx",
     "./features/conversation/ConversationIcons": "./src/features/conversation/ConversationIcons.tsx",
