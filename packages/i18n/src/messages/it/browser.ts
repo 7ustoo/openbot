@@ -10,6 +10,7 @@
   "browser.liveView.label": "Vista in diretta della pagina sul server",
   "browser.liveView.connecting": "Connessione alla pagina sul server…",
   "browser.secret.takeOver": "Intervieni",
+  "browser.error.channelNoBrowserMember": "Nessun membro può aprire una nuova scheda in questo canale.",
   "browser.error.stopLoading": "Impossibile interrompere il caricamento della pagina.",
   "browser.error.takeControl": "Impossibile prendere il controllo della scheda del browser.",
   "browser.error.releaseControl": "Impossibile restituire la scheda del browser all’agente.",

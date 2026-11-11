@@ -11,6 +11,7 @@
   "browser.liveView.pasteTooLong": "Bu metin yapıştırmak için çok uzun. 100.000 karakterden az yapıştırın.",
   "browser.liveView.copyTooLarge": "Seçim kopyalamak için çok uzun. Daha az metin seçin.",
   "browser.liveView.copyFailed": "Metin kopyalanamadı. Sayfaya tıklayıp yeniden deneyin.",
+  "browser.error.channelNoBrowserMember": "Bu kanalda hiçbir üye yeni sekme açamaz.",
   "browser.error.stopLoading": "Sayfanın yüklenmesi durdurulamadı.",
   "browser.error.takeControl": "Tarayıcı sekmesinin denetimi alınamadı.",
   "browser.error.releaseControl": "Tarayıcı sekmesi ajana geri verilemedi.",

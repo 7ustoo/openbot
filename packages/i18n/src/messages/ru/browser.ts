@@ -8,6 +8,7 @@
   "browser.liveView.pasteTooLong": "Этот текст слишком длинный для вставки. Вставьте меньше 100 000 символов.",
   "browser.liveView.copyTooLarge": "Выделение слишком длинное для копирования. Выделите меньше текста.",
   "browser.liveView.copyFailed": "Не удалось скопировать текст. Нажмите на страницу и повторите попытку.",
+  "browser.error.channelNoBrowserMember": "Ни один участник не может открыть новую вкладку в этом канале.",
   "browser.error.stopLoading": "Не удалось остановить загрузку страницы.",
   "browser.error.takeControl": "Не удалось взять управление вкладкой браузера.",
   "browser.error.releaseControl": "Не удалось вернуть вкладку браузера агенту.",

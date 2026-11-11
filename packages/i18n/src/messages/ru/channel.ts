@@ -6,6 +6,9 @@
   "channel.settings.isolated": "Хранить память в этом канале",
   "channel.settings.isolatedDescription":
     "Агенты сохраняют то, что узнали здесь, как память канала. Их другие чаты её не видят.",
+  "channel.settings.browser": "Браузер",
+  "channel.settings.browserEveryone": "Все участники",
+  "channel.settings.browserNone": "Никто",
   "channel.settings.newConversation.title": "Новый разговор",
   "channel.settings.newConversation.description": "Участники забывают прежние сообщения. Настройки канала сохраняются.",
   "channel.settings.newConversation.button": "Начать",

@@ -11,6 +11,7 @@
   "browser.secret.signInPage": "Página de login",
   "browser.secret.openSignInPage": "Abrir página de login no navegador",
   "browser.secret.takeOver": "Assumir",
+  "browser.error.channelNoBrowserMember": "Nenhum membro pode abrir uma nova aba neste canal.",
   "browser.error.stopLoading": "Não foi possível parar o carregamento da página.",
   "browser.error.takeControl": "Não foi possível assumir o controle da aba do navegador.",
   "browser.error.releaseControl": "Não foi possível devolver a aba do navegador ao agente.",

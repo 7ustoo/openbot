@@ -7,6 +7,7 @@
   "browser.secret.saveHintRemote": "密码保存在 {server} 上。之后，它的助手无需询问你即可登录。",
   "browser.secret.saveBlockedRole": "只有 {server} 的所有者或管理员可以保存到其保险库。",
   "browser.secret.saveBlockedVersion": "请更新 {server} 上的 OpenBot，才能将密码保存到其保险库。",
+  "browser.error.channelNoBrowserMember": "此频道中没有成员可以打开新标签页。",
   "browser.error.stopLoading": "无法停止加载页面。",
   "browser.error.takeControl": "无法接管浏览器标签页。",
   "browser.error.releaseControl": "无法把浏览器标签页交还给助手。",
