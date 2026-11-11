@@ -897,6 +897,13 @@ of the account that the agent uses. A model that is not in the list has no known
 account, so the menu keeps the speeds of the shared model list. Only owners and admins can use it (else
 403). The host names the part `speeds` in `provider-accounts-changed` when they change.
 
+The optional `provider-account-missing-models-v1` capability (protocol 10 only) adds
+`POST /v1/admin/providers/accounts/missing-models` (empty request). It gives, for each account after the
+first, the IDs of the models that the provider's own sign-in serves and the plan of the account does not
+(#6903). The model pickers hide them for that account. A client without it shows them, as before, and the
+host still skips them for backups and in the pool. Only owners and admins can use it (else 403). The host
+names the part `missingModels` in `provider-accounts-changed` when they change.
+
 The optional `provider-model-source-v1` capability (protocol 9 only) adds
 `POST /v1/providers/model-sources` (empty request). It lists, for each provider whose own settings give
 its models from another source than the provider's own list, that source: `{ kind: "provider", name }`

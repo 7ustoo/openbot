@@ -62,7 +62,11 @@ const CATALOG = [
   ...EXTRA_MODELS.map((model, index) => ({ model, displayName: `GPT-6 Extra ${index + 1}` })),
   { model: OTHER_MODEL, displayName: "GPT-6 Sol" },
 ];
-const ACCOUNT_CATALOG = [...CATALOG, { model: ACCOUNT_MODEL, displayName: "GPT-6.1 Sol" }];
+const OWN_ONLY_MODEL = "gpt-6-extra-10";
+const ACCOUNT_CATALOG = [
+  ...CATALOG.filter(({ model }) => model !== OWN_ONLY_MODEL),
+  { model: ACCOUNT_MODEL, displayName: "GPT-6.1 Sol" },
+];
 const ENDPOINT = {
   id: "gateway",
   name: "Gateway",
@@ -207,7 +211,13 @@ interface ProfileToolBody {
     models?: { id: string }[];
     omittedModels?: number;
     turnedOffModels?: { models: string[]; omittedModels?: number; reason: string };
-    accounts?: { id: string; label: string | null; state: string; models?: { id: string }[] }[];
+    accounts?: {
+      id: string;
+      label: string | null;
+      state: string;
+      models?: { id: string }[];
+      missingModels?: string[];
+    }[];
   }[];
   model?: string;
   name?: string;
@@ -1004,7 +1014,55 @@ try {
     report.deletedAgent.workspaceRemoved && !store.list().some((candidate) => candidate.id === worker.id),
   );
 
+  const statusAccounts = agents.getStatus().providers?.find((row) => row.id === "codex")?.accounts ?? [];
+  pass(
+    "The status names the model that the plan of the second account does not have (#6903)",
+    statusAccounts.length === 2 &&
+      statusAccounts[0]?.missingModels === undefined &&
+      statusAccounts[1]?.missingModels?.join(",") === OWN_ONLY_MODEL,
+    JSON.stringify(statusAccounts.map(({ id, missingModels }) => ({ id, missingModels }))),
+  );
+  const listedMissing = await callTool("list a missing model", coordinator.id, "list_models", { query: "extra 10" });
+  pass(
+    "list_models names the listed models that an account cannot run",
+    codexModels(listedMissing)?.accounts?.[1]?.missingModels?.join(",") === OWN_ONLY_MODEL &&
+      codexModels(listedMissing)?.accounts?.[0]?.missingModels === undefined,
+    listedMissing.text,
+  );
+  const planned = await create("Planned");
+  await waitFor("the planned agent's first turn to end", () => idle(planned.id));
+  const missingBackup = await callTool("back up on a missing model", coordinator.id, "update_profile", {
+    agentId: planned.id,
+    backupModels: {
+      automatic: true,
+      order: [{ provider: "codex", model: OWN_ONLY_MODEL, providerAccountId: second.id }],
+    },
+  });
+  pass(
+    "update_profile refuses a backup on an account whose plan does not have the model",
+    !missingBackup.success && missingBackup.text.includes(OWN_ONLY_MODEL) && !storedAgent(planned.id).backupModels,
+    missingBackup.text,
+  );
+  await runCauseEffect(agents.updateAgent({ agentId: planned.id, model: OWN_ONLY_MODEL }));
+  await callTool("move to the account without the model", coordinator.id, "update_profile", {
+    agentId: planned.id,
+    providerAccountId: second.id,
+  });
+  pass(
+    "An agent that moves to an account without its model gets a model of that account",
+    storedAgent(planned.id).providerAccountId === second.id && storedAgent(planned.id).model === MODEL,
+    storedAgent(planned.id).model,
+  );
+
   await runCauseEffect(accounts.setPool("codex", { leftOut: [] }));
+  await runCauseEffect(agents.updateAgent({ agentId: planned.id, model: OWN_ONLY_MODEL }));
+  await callTool("run the pooled agent on the missing model", planned.id, "list_models", { provider: "codex" });
+  pass(
+    "With Pool accounts on, a turn on a model that the agent's account does not have runs on another account",
+    storedAgent(planned.id).providerAccountId === undefined && storedAgent(planned.id).model === OWN_ONLY_MODEL,
+    JSON.stringify(agents.listAgents().find((agent) => agent.id === planned.id)),
+  );
+  await runCauseEffect(agents.deleteAgent(planned.id));
   const pooled = await create("Pooled");
   await waitFor("the pooled agent's first turn to end", () => idle(pooled.id));
   const pinnedSecond = await callTool("pin the second account", coordinator.id, "update_profile", {

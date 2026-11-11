@@ -5,6 +5,7 @@ import {
   type CustomProviderSummary,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   type HostProviderAccounts,
+  modelsMissingOnAll,
 } from "@openbot/contracts/ipc";
 import { create } from "zustand";
 import { isPlanlessAccount } from "@/features/servers/model/provider-admin";
@@ -64,6 +65,22 @@ export function currentProviderFirst(
     ...options.filter((option) => option.provider === provider),
     ...options.filter((option) => option.provider !== provider),
   ];
+}
+
+export function missingAccountModels(
+  host: HostProviderAccounts | null,
+  provider: AgentProviderId,
+  accountId: string,
+  usesPool: boolean,
+): ReadonlySet<string> {
+  const accounts = host?.providers.find((entry) => entry.provider === provider)?.accounts ?? [];
+  const pool = usesPool ? host?.pools?.find((entry) => entry.provider === provider)?.pool : undefined;
+  const member = (id: string) => !isPlanlessAccount(provider, { id }) && !pool?.leftOut.includes(id);
+  return modelsMissingOnAll(
+    pool && member(accountId)
+      ? accounts.filter((account) => account.state === "connected" && member(account.id))
+      : accounts.filter((account) => account.id === accountId),
+  );
 }
 
 export function poolAccountModels(

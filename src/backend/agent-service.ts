@@ -4774,9 +4774,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #agentModels(agent: { provider: AgentProvider; providerAccountId?: string | undefined }): AgentModelOption[] {
-    const models = this.#endpoints.available();
+    const { provider, providerAccountId } = agent;
+    const missing = new Set(this.#providers.missingAccountModels(provider, providerAccountId));
+    const models = this.#endpoints.available().filter((model) => model.provider !== provider || !missing.has(model.id));
     const own = this.#providers
-      .accountModels(agent.provider, agent.providerAccountId)
+      .accountModels(provider, providerAccountId)
       .filter((option) => !models.some((model) => model.provider === option.provider && model.id === option.id));
     return own.length ? [...models, ...own] : models;
   }
@@ -5956,7 +5958,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const lists = (models: AgentModelOption[]) =>
       models.some((model) => model.provider === choice.provider && model.id === choice.model);
     const models = this.#agentModels({ provider: choice.provider, providerAccountId: accountId });
-    if (lists(models) || !lists(this.#providers.accountModels(choice.provider, choice.providerAccountId))) return null;
+    if (lists(models) || !lists(this.#agentModels(choice))) return null;
     const model = this.#offeredStartingModel(
       choice.provider,
       models,
