@@ -25,6 +25,7 @@ import { LanguageSelect } from "@openbot/ui/features/settings/LanguageSelect";
 import { NotificationMatrix, NotificationScopeTitle } from "@openbot/ui/features/settings/NotificationMatrix";
 import { SettingsDialogShell, type SettingsPagePlacement } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { SettingsProfileTab } from "@openbot/ui/features/settings/SettingsProfileTab";
+import { SidebarChatOrderSelect } from "@openbot/ui/features/settings/SidebarChatOrderSelect";
 import { SoundChoiceSelect } from "@openbot/ui/features/settings/SoundChoiceSelect";
 import { createSettingsProfileStore } from "@openbot/ui/features/settings/stores/profile-store";
 import { useText } from "@openbot/ui/text";
@@ -34,6 +35,7 @@ import { setShowAgentSteps, useShowAgentSteps } from "../../agent-steps-preferen
 import { setCompactMessageActions, useCompactMessageActions } from "../../compact-message-actions-preference";
 import { playSoundChoice, readTaskSound, setTaskSound } from "../../completion-sound";
 import { webReportsEnabled } from "../../error-reports";
+import { useLayout } from "../../layout";
 import type { WebAccountCalls } from "./web-account";
 import { sendWebAnalyticsChoice, setWebAnalyticsEnabled } from "./web-analytics";
 import { setWebLiveVoice, useWebLiveVoice } from "./web-live-voice";
@@ -92,6 +94,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
       .catch((error: unknown) => toast.error(errorMessage(error, t("settings.preferences.saveFailed")), { error }));
   const [activeTab, setActiveTab] = createSignal<WebAccountSettingsTab>("profile");
   const [taskSound, setTaskSoundChoice] = createSignal(readTaskSound());
+  const layout = useLayout();
   const showAgentSteps = useShowAgentSteps();
   const compactMessageActions = useCompactMessageActions();
   const webLiveVoice = useWebLiveVoice();
@@ -196,6 +199,19 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
         <Tabs.Content value="preferences" class="settings-modal-tab-panel" data-tab="preferences">
           <SettingsSection title={t("settings.appBehavior.title")}>
             <ItemGroup class="settings-modal-card">
+              <Item class="settings-modal-row">
+                <ItemContent>
+                  <ItemTitle>{t("sidebar.order.title")}</ItemTitle>
+                  <ItemDescription>{t("settings.chatOrder.description")}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <SidebarChatOrderSelect
+                    value={layout.sidebarChatOrder()}
+                    onChange={layout.setSidebarChatOrder}
+                    {...(modalElement ? { mount: modalElement } : {})}
+                  />
+                </ItemActions>
+              </Item>
               <SwitchField
                 checked={showAgentSteps()}
                 onChange={(checked) => setShowAgentSteps(checked)}

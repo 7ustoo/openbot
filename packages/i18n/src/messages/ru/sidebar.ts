@@ -49,6 +49,8 @@
     many: "Непрочитанные: {count} чатов",
     other: "Непрочитанные: {count} чата",
   },
+  "sidebar.unread.actions": "Действия с непрочитанными",
+  "sidebar.unread.turnOff": "Отключить группу «Непрочитанные»",
   "sidebar.hidden.title": "Скрытые",
   "sidebar.hidden.count": { one: "({count})", few: "({count})", many: "({count})", other: "({count})" },
   "sidebar.hidden.label": {

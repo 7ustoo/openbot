@@ -94,6 +94,8 @@ export const messages = {
   "settings.externalLinks.fallback.title": "{name} を開けませんでした",
   "settings.externalLinks.fallback.description": "リンクは既定のブラウザーで開きました。",
   "settings.sendShortcut.description": "このデバイスとこのブラウザーでメッセージを送信するキーを選びます。",
+  "settings.chatOrder.description":
+    "このデバイスのサイドバーで未読チャットを表示する場所を選びます。手動にすると未読グループはオフになります。",
   "settings.showAgentSteps.title": "エージェントのステップを表示",
   "settings.showAgentSteps.description":
     "このデバイスとこのブラウザーで、各ターンの思考、ツールのステップ、メモリーの変更を既定で開きます。",

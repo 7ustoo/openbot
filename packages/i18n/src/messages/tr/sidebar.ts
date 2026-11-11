@@ -43,6 +43,8 @@
   "sidebar.waiting.label": { one: "Size ihtiyacı var, {count} sohbet", other: "Size ihtiyacı var, {count} sohbet" },
   "sidebar.unread.title": "Okunmamış",
   "sidebar.unread.label": { one: "Okunmamış, {count} sohbet", other: "Okunmamış, {count} sohbet" },
+  "sidebar.unread.actions": "Okunmamış işlemleri",
+  "sidebar.unread.turnOff": "Okunmamış grubunu kapat",
   "sidebar.hidden.title": "Gizli",
   "sidebar.hidden.count": { one: "({count})", other: "({count})" },
   "sidebar.hidden.label": { one: "Gizli, {count} ajan", other: "Gizli, {count} ajan" },

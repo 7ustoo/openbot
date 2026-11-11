@@ -36,6 +36,8 @@
   "sidebar.waiting.label": { one: "需要你，{count} 个聊天", other: "需要你，{count} 个聊天" },
   "sidebar.unread.title": "未读",
   "sidebar.unread.label": { one: "未读，{count} 个聊天", other: "未读，{count} 个聊天" },
+  "sidebar.unread.actions": "未读操作",
+  "sidebar.unread.turnOff": "关闭未读分组",
   "sidebar.delete.sectionDescription": "该文件夹内的对话和文件夹会上移一级，不会删除任何助手或频道。",
   "sidebar.storage.lowTitle": "存储空间即将用尽",
   "sidebar.storage.fullTitle": "存储空间已满",

@@ -39,6 +39,8 @@
   "sidebar.waiting.label": { one: "Ha bisogno di te, {count} chat", other: "Hanno bisogno di te, {count} chat" },
   "sidebar.unread.title": "Non lette",
   "sidebar.unread.label": { one: "Non lette, {count} chat", other: "Non lette, {count} chat" },
+  "sidebar.unread.actions": "Azioni per Non lette",
+  "sidebar.unread.turnOff": "Disattiva il gruppo Non lette",
   "sidebar.waiting.action.takeover": "Intervieni",
   "sidebar.waiting.hint.takeover": "Seleziona per intervenire",
   "sidebar.hidden.title": "Nascosti",
