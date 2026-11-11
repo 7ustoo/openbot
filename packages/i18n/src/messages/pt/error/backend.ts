@@ -75,6 +75,8 @@
   "error.backend.messageDeleteBusy":
     "Esta mensagem faz parte de um turno em andamento. Exclua-a quando o turno terminar.",
   "error.backend.messageDeleteForbidden": "Você só pode excluir as mensagens que enviou.",
+  "error.backend.messagePinNotFound": "Esta mensagem não está no chat.",
+  "error.backend.messagePinLimit": "Este chat tem 50 mensagens fixadas. Desafixe uma antes de fixar outra.",
   "error.backend.mcpServerInvalid": "O OpenBot não pode salvar esta configuração de servidor MCP.",
   "error.backend.mcpSignInNotAccepted": "O servidor não aceitou esse login.",
   "error.backend.mcpSignInClientRefused":

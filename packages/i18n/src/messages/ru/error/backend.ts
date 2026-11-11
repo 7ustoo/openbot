@@ -85,6 +85,9 @@
   "error.backend.messageDeleteNotFound": "Этого сообщения нет в чате.",
   "error.backend.messageDeleteBusy": "Это сообщение входит в выполняемый ход. Удалите его, когда ход закончится.",
   "error.backend.messageDeleteForbidden": "Вы можете удалять только отправленные вами сообщения.",
+  "error.backend.messagePinNotFound": "Этого сообщения нет в чате.",
+  "error.backend.messagePinLimit":
+    "В этом чате 50 закреплённых сообщений. Открепите одно, прежде чем закрепить другое.",
   "error.backend.routineFlowHandoffFailed": "Регулярной задаче не удалось передать работу этому агенту.",
   "error.backend.mcpServerInvalid": "OpenBot не может сохранить эту конфигурацию сервера MCP.",
   "error.backend.mcpSignInClientRefused":

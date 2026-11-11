@@ -17,6 +17,7 @@ export interface ConversationPort {
     | "deleteConversationMessage"
     | "deleteTable"
     | "listMemories"
+    | "listPinnedMessages"
     | "listRoutines"
     | "listTables"
     | "markConversationRead"
@@ -24,6 +25,7 @@ export interface ConversationPort {
     | "readConversationPage"
     | "searchConversationMessages"
     | "sendMessage"
+    | "setMessagePinned"
   >;
   browser: Pick<
     OpenBotDesktopApi["browser"],

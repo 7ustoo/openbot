@@ -40,6 +40,8 @@
   "error.backend.messageDeleteNotFound": "这条消息不在聊天中。",
   "error.backend.messageDeleteBusy": "这条消息属于正在运行的回合。请在回合结束后删除。",
   "error.backend.messageDeleteForbidden": "你只能删除自己发送的消息。",
+  "error.backend.messagePinNotFound": "此消息不在聊天中。",
+  "error.backend.messagePinLimit": "此聊天已有 50 条置顶消息。请先取消置顶一条，再置顶其他消息。",
   "error.backend.mcpServerInvalid": "OpenBot 无法保存此 MCP 服务器配置。",
   "error.backend.mcpSignInClientRefused":
     "完成登录时，登录服务器未接受 OpenBot。请重新登录，OpenBot 会重新向服务器注册。",
