@@ -1,3 +1,4 @@
+  "error.billing.restartUnavailable": "此服务器无法从这里重启，请联系支持团队。",
   "error.billing.planSoldOut": "该套餐已售罄，请选择其他套餐。",
   // License errors.
   "error.billing.licenseExists": "该账号已有许可证，请改为更改其用户数。",

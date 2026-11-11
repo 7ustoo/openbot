@@ -1,4 +1,5 @@
   "error.billing.restartBusy": "O servidor não pode reiniciar agora. Tente de novo em um minuto.",
+  "error.billing.restartUnavailable": "Este servidor não pode reiniciar por aqui. Fale com o suporte.",
   "error.billing.planRequired": "O plano deste servidor terminou. Renove-o para iniciar o servidor.",
   "error.billing.planSoldOut": "Este plano está esgotado. Escolha outro plano.",
   "error.billing.licenseExists": "Esta conta já tem uma licença. Altere os usuários dela em vez disso.",
