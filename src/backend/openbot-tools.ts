@@ -16,7 +16,7 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { API_KEY_NAME_PATTERN, CONNECTOR_IDS, VAULT_API_KEY_LIMIT, VAULT_NOTES_LIMIT } from "@openbot/contracts/ipc";
 import { z } from "zod";
 import pluginCatalog from "../../resources/plugin-catalog/catalog.json";
-import { ADVERTISE_AS_UNION, advertisedJsonSchema } from "./agent/advertised-json-schema";
+import { advertisedJsonSchema } from "./agent/advertised-json-schema";
 import { interruptAgentToolSchema } from "./agent/agent-interrupt-tool";
 import { createChannelToolSchema, listChannelsToolSchema, updateChannelToolSchema } from "./agent/channel-agent-tools";
 import { DATA_TOOL_DEFINITIONS } from "./agent/data-tools";
@@ -161,24 +161,13 @@ export const acknowledgeRequestToolSchema = z.object({
     .describe("A smaller option that the user may prefer, such as Only find the cause."),
 });
 
-  // Each type has its own fields: one merged object would offer `preview` to a form, which then fails.
-  block: z
-    .discriminatedUnion("type", [
-          .array(
-              id: uiBlockIdSchema,
-              meta: uiTextSchema(UI_BLOCK_LIMITS.meta).optional(),
-              selected: z.boolean().optional(),
-          )
-        fields: z
-          .array(
-                label: uiLabelSchema,
-                value: z
-                  .string()
-                  .regex(/^\d{4}-\d{2}-\d{2}$/)
-                  .optional()
-      }),
-    ])
-    .meta(ADVERTISE_AS_UNION),
+/**
+ * Agents get only the confirm block: an approval, such as of a draft in its preview. A question with
+ * options goes to `ask_user`, which costs less context in each request. The choice and form blocks
+ * stay in the contract: OpenBot makes forms itself, and older chats show both.
+ */
+  block: z.strictObject({
+  }),
 const apiKeyNameSchema = z
   .string()
   .regex(API_KEY_NAME_PATTERN)
@@ -618,9 +607,8 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
     ].join(" "),
     shape: acknowledgeRequestToolSchema.shape,
   },
-      "Types: confirm (details, an optional preview, up to 4 buttons), choice (one option, or several with multiple), form (a few text, select, segmented or date fields).",
-      "A text field with secret: true asks for a password or a key: you get the value, OpenBot does not store it with the block, and you never repeat it. For an API key or token that a command uses, use request_api_key.",
-      'Result JSON: {"status":"answered","blockId","actionId","values"}: actionId is the button or option id, or "submit" for choice and form; values has the option ids under "selected" or the form values by field id;',
+      "Show the user a confirm card in this conversation and wait for the answer: an approval of an action or of a draft in its preview, with up to 4 buttons. For a question or a choice, use ask_user.",
+      'Result JSON: {"status":"answered","blockId","actionId","values"}: actionId is the button id; values has the option of each select field by its select key;',
       'actionId "_text" with "text" when the user answered in words. Or {"status":"skipped"}, or {"status":"expired"} when the turn ended first.',
       "Only the server owner or an admin can press a danger button or a button with confirm. A confirmed block is information, not a permission: provider approvals still apply.",
       "Ids: letters, digits and _ . : -, up to 64 characters, not starting with _. Write every field as plain text. In a channel, each member who reads the channel sees it.",

@@ -846,6 +846,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bun run test:grok-steer
 
+      - name: Run the Grok question E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:grok-question
+
       - name: Run the Pi steer E2E test
         if: ${{ !cancelled() }}
         run: bun run test:pi-steer
@@ -919,6 +923,7 @@ jobs:
             .openbot-build/acp-instructions-once-e2e/
             .openbot-build/acp-audio-input-e2e/
             .openbot-build/grok-steer-e2e/
+            .openbot-build/grok-question-e2e/
             .openbot-build/pi-steer-e2e/
             .openbot-build/pi-idle-release-e2e/
             .openbot-build/muse-instructions-once-e2e/

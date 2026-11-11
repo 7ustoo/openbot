@@ -1,4 +1,3 @@
-import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
   AgentApproval,
   BrowserPreview,
@@ -7,7 +6,7 @@ import type {
   LocalBrowserSecretResponse,
 } from "@openbot/contracts/ipc";
 import { classifyFailure } from "@openbot/telemetry";
-import { Badge, Button, Input, LoaderCircle, LogIn, Maximize2, Monitor, RadioGroup, toast } from "@openbot/ui";
+import { Button, LogIn, Maximize2, Monitor, toast } from "@openbot/ui";
 import { StandingApprovalConfirmation } from "@openbot/ui/components/StandingApprovalConfirmation";
 import { BrowserSecretCard, type BrowserSecretVault } from "@openbot/ui/features/conversation/BrowserSecretCard";
 import { BrowserTakeoverPreview } from "@openbot/ui/features/conversation/BrowserTakeoverPreview";
@@ -15,89 +14,6 @@ import { type TextValue, useText } from "@openbot/ui/text";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { type FeedbackApproval, feedbackApproval } from "./feedback-approval";
 import { UiBlockCard } from "./ui-blocks/UiBlockCard";
-
-export function ChoiceCard(props: {
-  title: string;
-  hint?: string;
-  choices: string[];
-  customChoice?: string;
-  pending?: boolean;
-  onSubmit: (answer: string) => Promise<boolean>;
-}) {
-  const { t } = useText();
-  const [answer, setAnswer] = createSignal("");
-  const [customSelected, setCustomSelected] = createSignal(false);
-  let customInput: HTMLInputElement | undefined;
-  const selectedChoice = () => (customSelected() ? (props.customChoice ?? "") : answer());
-  const submit = async () => {
-    const value = answer().trim();
-    if (value && !props.pending) await props.onSubmit(value);
-  };
-  return (
-    <div class="choice-card conversation-interaction-card" aria-busy={props.pending ? "true" : undefined}>
-      <header class="conversation-interaction-header">
-        <strong>{props.title}</strong>
-        <Badge variant="warning-light" class="conversation-interaction-status" role="status">
-          <LoaderCircle class="conversation-interaction-spinner" data-icon="inline-start" aria-hidden="true" />
-          {props.pending ? t("common.sending") : t("prompt.inputRequired")}
-        </Badge>
-      </header>
-      <p class="choice-card-hint">{props.hint ?? t("prompt.choice.hint")}</p>
-      <RadioGroup.Root
-        class="choice-options"
-        aria-label={props.title}
-        value={selectedChoice()}
-        disabled={props.pending ?? false}
-        onChange={(choice) => {
-          if (choice === props.customChoice) {
-            setAnswer("");
-            setCustomSelected(true);
-            queueMicrotask(() => customInput?.focus());
-            return;
-          }
-          setCustomSelected(false);
-          setAnswer(choice);
-          void props.onSubmit(choice);
-        }}
-      >
-        <For each={props.choices}>
-          {(choice, index) => (
-            <RadioGroup.Item class="choice-option-item" value={choice} disabled={props.pending ?? false}>
-              <RadioGroup.ItemInput aria-label={choice} />
-              <RadioGroup.ItemControl
-                class={[
-                  "choice-option",
-                  {
-                    "choice-option-selected": choice === props.customChoice ? customSelected() : answer() === choice,
-                  },
-                ]}
-              >
-                <span class="choice-key">{String.fromCharCode(65 + index())}</span>
-                <span>{choice}</span>
-              </RadioGroup.ItemControl>
-            </RadioGroup.Item>
-          )}
-        </For>
-      </RadioGroup.Root>
-      <Input
-        ref={(element) => (customInput = element)}
-        class="choice-input"
-        value={answer()}
-        placeholder={t("prompt.customPlaceholder")}
-        aria-label={t("prompt.choice.customLabel")}
-        maxlength={INPUT_LIMITS.promptAnswerText}
-        disabled={props.pending}
-        onValueChange={(value) => {
-          setCustomSelected(true);
-          setAnswer(value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") void submit();
-        }}
-      />
-    </div>
-  );
-}
 
 export function ApprovalCard(props: {
   approval: AgentApproval;

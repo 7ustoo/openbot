@@ -884,6 +884,7 @@ export class OpenBotToolRouter {
     return codexDeferredMcpServers(this.#mcpServers?.list() ?? []).length > 0 ? CODEX_DEFERRED_MCP_NOTE : null;
   }
 
+        "The block breaks a rule: ids and option labels must be unique, an id must not be botId or a similar name, and a value must be one of its options. Correct the block and retry.",
   /**
    * The API key tools. `request_api_key` shows a form with one secret field, and the attention registry
    * answers it with the path of the saved key, so it returns null. The others answer at once. No result
