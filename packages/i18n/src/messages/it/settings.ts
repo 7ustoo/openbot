@@ -337,6 +337,7 @@
     "Questo dispositivo esce dal tuo account. Per connettersi deve accedere di nuovo.",
   "settings.updates.managed.title": "Gestito da Host Manager",
   "settings.updates.host.failed": "L'aggiornamento gestito non è riuscito. Contatta l'amministratore di questo Mac.",
+  "settings.updates.status.staged": "{target} è in distribuzione graduale. Cerca aggiornamenti per ottenerlo ora.",
   "settings.hostedServers.plan.recommended": "Più conveniente",
   "settings.hostedServers.plan.soldOut": "Esaurito",
   "settings.hostedServers.plan.sites": { one: "Fino a {count} sito ospitato", other: "Fino a {count} siti ospitati" },

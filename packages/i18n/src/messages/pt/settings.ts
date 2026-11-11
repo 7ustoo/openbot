@@ -360,6 +360,7 @@
     "Este dispositivo sai da sua conta. Ele precisa entrar de novo para se conectar.",
   "settings.updates.managed.title": "Gerenciadas pelo Host Manager",
   "settings.updates.host.failed": "A atualização gerenciada falhou. Entre em contato com o administrador deste Mac.",
+  "settings.updates.status.staged": "{target} está sendo liberado em etapas. Busque atualizações para obtê-lo agora.",
   "settings.updates.allowRemote.title": "Permitir atualizações por membros do servidor",
     "Todos os membros conectados ao servidor podem solicitar uma atualização quando este computador estiver ocioso. Proprietários e administradores também podem forçar uma reinicialização.",
     "Um servidor para cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Uma tecla ou um clique no app, uma mensagem ou uma rotina agendada o inicia novamente. Seus agentes e rotinas funcionam quando este computador está desligado.",

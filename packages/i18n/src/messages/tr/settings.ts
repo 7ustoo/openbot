@@ -379,6 +379,7 @@
     "Bu cihazın hesabınızdaki oturumu kapatılır. Bağlanmak için yeniden oturum açması gerekir.",
   "settings.updates.managed.title": "Host Manager tarafından yönetiliyor",
   "settings.updates.host.failed": "Yönetilen güncelleme başarısız oldu. Bu Mac'in yöneticisiyle iletişime geçin.",
+  "settings.updates.status.staged": "{target} aşamalı olarak dağıtılıyor. Hemen almak için güncellemeleri denetleyin.",
     "Ajanlar boştayken OpenBot yeniden başlar ve indirilen güncellemeyi yükler. Sunucularınızın üyelerinin bağlantısı kısa bir süre kesilir.",
   "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
     "Oturum açmış tüm sunucu üyeleri, bu bilgisayar boştayken güncelleme isteyebilir. Sahipler ve yöneticiler ayrıca yeniden başlatmayı zorlayabilir.",

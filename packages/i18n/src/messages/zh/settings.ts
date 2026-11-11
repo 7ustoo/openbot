@@ -289,6 +289,7 @@
   "settings.profile.sessions.disconnectConfirm.description": "这台设备将退出你的账号登录，必须重新登录才能连接。",
   "settings.updates.managed.title": "由 Host Manager 管理",
   "settings.updates.host.failed": "托管更新失败，请联系这台 Mac 的管理员。",
+  "settings.updates.status.staged": "{target} 正在分批推送。检查更新即可立即获取。",
   "settings.hostedServers.plan.soldOut": "已售罄",
   "settings.hostedServers.plan.sites": { one: "最多 {count} 个托管站点", other: "最多 {count} 个托管站点" },
   // Work at a company needs a commercial license. With a Starter server, the 1-user license costs less.
