@@ -9,6 +9,8 @@
 //   3. A turn that did nothing yet runs again on the backup model, with a note and no error.
 //   4. read_agent shows the backup model, and the model to go back to with the provider error as cause.
 //   5. After a restart, the agent goes back to its own model, with a note.
+// Also checks continuation after a usage limit interrupts partial work: on a backup, or with no
+// ready backup on the same model when its limit ends (#6660).
 // `bun run test:backup-model-failover`. Writes .openbot-build/backup-model-failover-e2e/report.json.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -20,6 +22,7 @@ import {
   AGENT_PROVIDERS,
   type AgentEvent,
   type AgentModelId,
+  DEFAULT_PROVIDER_ACCOUNT_ID,
   defaultProviderModel,
   MODEL_SWITCH_ITEM_TYPES,
 } from "@openbot/contracts/ipc";
@@ -117,6 +120,15 @@ process.stdin.on("data", (chunk) => {
 process.stdin.on("end", () => process.exit(0));
 `;
 
+// A spent reset credit ends the limit, so later turns run.
+let reset = false;
+    case "account/rateLimits/read": return reply({ rateLimits: { limitId: "codex", primary: { usedPercent: reset ? 0 : 100, windowDurationMins: 300, resetsAt: Math.floor(Date.now() / 1000) + 3600 }, secondary: null }, rateLimitsByLimitId: null });
+    case "account/rateLimitResetCredit/consume": reset = true; return reply({ outcome: "reset" });
+      const limited = current.includes("usage-") && !reset;
+          if (caseId !== "no-case") {
+            const continued = input.includes("Continue the unfinished task") && input.includes("checkpoint-result=" + caseId);
+            fs.appendFileSync(${JSON.stringify(workLog)}, JSON.stringify({ caseId, step: continued ? "final" : "repeated-checkpoint" }) + "\\n");
+          }
 interface ClientEvents {
   notification: [notification: AppServerNotification];
   request: [request: AppServerRequest];
@@ -462,9 +474,47 @@ try {
     return { notes };
   });
 
-  await check("without a backup, partial work fails without replay", async () => {
+  await check("without a backup, partial work waits and continues when the limit ends", async () => {
     await restart();
     const agent = await createCodex("No fallback", { automatic: true, order: [] });
+    const since = events.length;
+    const beforeWork = readLog<{ caseId: string; step: string }>(workLog).length;
+    const receipt = await runCauseEffect(
+      service.sendMessage({ agentId: agent.id, text: "usage-partial case:stopped" }),
+    );
+    const deliveryId = receipt.deliveries[0]?.id;
+    assert.ok(deliveryId, "The message has a delivery.");
+    const continuation = await waitFor(
+      "the stopped work to wait in the queue",
+      () =>
+        mailbox.getDelivery(deliveryId)?.delivery.status === "queued" &&
+        mailbox.getDelivery(deliveryId)?.resumeAfterUsageLimit,
+    );
+    assert.ok(continuation.workSteps.includes("checkpoint-result=stopped"), "The completed action is kept.");
+    await waitFor("the limit to hold the agent", () =>
+      service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
+    );
+    assert.equal(readLog<CodexTurn>(codexLog).length, beforeCodex + 1, "The held work does not run again.");
+    // A spent reset credit ends the limit as its reset time does.
+    await runCauseEffect(service.resetProviderUsage("codex", DEFAULT_PROVIDER_ACCOUNT_ID));
+    const status = await waitFor("the work to continue", () => {
+      const value = mailbox.getDelivery(deliveryId)?.delivery.status;
+      return value === "completed" || value === "failed" ? value : null;
+    });
+    assert.equal(status, "completed", `The work completes: ${mailbox.getDelivery(deliveryId)?.delivery.error}`);
+    const attempts = readLog<CodexTurn>(codexLog).slice(beforeCodex);
+    assert.equal(attempts.length, 2, "The same model continues the work once.");
+    assert.ok(attempts[1]?.input.includes("Continue the unfinished task"), "The model gets a continuation request.");
+    assert.deepEqual(
+      readLog<{ caseId: string; step: string }>(workLog).slice(beforeWork),
+      [
+        { caseId: "stopped", step: "checkpoint" },
+        { caseId: "stopped", step: "final" },
+      ],
+      "The completed action runs once; the continuation runs only the remaining action.",
+    );
+    assert.deepEqual(errorsFor(agent.id, since), [], "Work that waited for the limit shows no failure.");
+    return { deliveryId, status, models: attempts.map((turn) => turn.model) };
   });
 
   await check("ask before switching continues partial work on the saved backup", async () => {
@@ -486,6 +536,23 @@ try {
     assert.deepEqual(errorsFor(agent.id, since), []);
     return { outcome, backups: backups.map((turn) => turn.model) };
   });
+  await check("an exhausted backup chain waits for a reset without cycling", async () => {
+    const receipt = await runCauseEffect(
+      service.sendMessage({ agentId: agent.id, text: "usage-exhausted case:exhausted" }),
+    );
+    const deliveryId = receipt.deliveries[0]?.id;
+    assert.ok(deliveryId, "The message has a delivery.");
+    await waitFor(
+      "the last backup's limit to hold the work",
+      () =>
+        mailbox.getDelivery(deliveryId)?.delivery.status === "queued" &&
+        turns().length - before === 2 &&
+        service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
+    );
+    assert.ok(mailbox.getDelivery(deliveryId)?.resumeAfterUsageLimit, "The waiting work keeps its continuation.");
+    // The user can remove waiting work from the queue. Later checks start with no work held here.
+    await runCauseEffect(service.cancelQueuedMessage(agent.id, deliveryId));
+    return { deliveryId, status: mailbox.getDelivery(deliveryId)?.delivery.status };
   // In the chain, the first backup's plan refuses the continuation before any work.
   for (const { mode, caseId, models } of [
     { mode: "tool-only", caseId: "channel", models: [PRIMARY] },
