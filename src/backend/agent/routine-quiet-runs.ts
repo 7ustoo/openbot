@@ -6,6 +6,12 @@ import { bridgedToolName, getString, type ThreadItem } from "../protocol";
  * The whole answer of a quiet routine run that has nothing to report. The user asks for it in
 const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
 /**
+ * The quiet token of Hermes Agent cron jobs. The Hermes import copies job prompts as they are, and a
+ * model trained on Hermes writes it, so the whole answer `[SILENT]` is also the marker (#6909).
+ */
+const HERMES_SILENT_MARKER = "[silent]";
+
+/**
  * The OpenBot tool that a quiet routine run calls when it has nothing to report. A model often
  * writes a short sentence instead of the exact marker; a tool call does not depend on the wording or
  * the language. It has no arguments, so the provider history shows the decision by the tool name.
@@ -56,6 +62,8 @@ export function quietTeammateDelivery(delivery: QueueDelivery): boolean {
   );
 }
 
+  const answer = text.trim();
+  return answer === ROUTINE_NO_UPDATE_MARKER || answer.toLowerCase() === HERMES_SILENT_MARKER;
  * Settles the answers of a completed turn that ran only quiet routine runs and teammate updates
  * (`quietTeammateDelivery`). Each answer that is only
  * the marker goes: the user never needs to see it. After a call to the no-update tool, each text answer
