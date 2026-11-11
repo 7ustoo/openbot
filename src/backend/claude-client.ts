@@ -1703,6 +1703,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         sourceText("status.provider.retryRecovered", { provider: "Claude" }),
       );
     }
+      // When the work ends, the CLI starts a turn of its own to answer the result. Until that turn shows
+      // output, the idle limit must not close the thread (#6557).
+        else if (before > 0 && runtime.backgroundTasks === 0) this.#threads.awaitOwnTurn(runtime);
     if (message.type === "system" && message.subtype?.startsWith("task_")) {
       this.#emitSubagents(runtime, foldClaudeTaskMessage(runtime.subagents, message, new Date().toISOString()));
       return;
