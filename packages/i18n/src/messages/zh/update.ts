@@ -1,3 +1,6 @@
+  "update.provider.downloading": "正在下载 {name}",
+  "update.provider.downloaded": "{name} 已下载",
+  "update.provider.downloadFailed": "{name} 下载失败",
   "update.provider.waiting": "正在等待更新 {name}",
   "update.whatsNew.empty.title": "该版本没有新功能",
   "update.whatsNew.changelogFailed": "OpenBot 无法打开更新日志。",
