@@ -8,6 +8,7 @@
   "menu.quitConfirm": "退出",
   "menu.quitHint": "按住 ⌘Q 或按两次以退出",
   "menu.trayQuit": "退出 OpenBot",
+  "menu.hideDynamicIsland": "隐藏灵动岛",
   "menu.undo": "撤销",
   "menu.redo": "重做",
   "menu.cut": "剪切",

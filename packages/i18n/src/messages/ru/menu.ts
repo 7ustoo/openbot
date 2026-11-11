@@ -9,6 +9,7 @@
   "menu.quitHint": "Удерживайте ⌘Q или нажмите дважды, чтобы выйти",
   "menu.trayQuit": "Выйти из OpenBot",
   "menu.trayTooltip": "OpenBot",
+  "menu.hideDynamicIsland": "Скрыть Dynamic Island",
   "menu.undo": "Отменить",
   "menu.redo": "Повторить",
   "menu.cut": "Вырезать",
