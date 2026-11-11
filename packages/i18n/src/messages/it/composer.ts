@@ -11,6 +11,7 @@
   "composer.token.quote": "Citazione {name}",
   "composer.attachment.adding": "Aggiunta di {name}",
   "composer.add.files": "Allega file",
+  "composer.add.teach": "Insegna un’attività",
   "composer.upload.uploading": "Caricamento di {name}",
   "composer.upload.progress": "{sent} di {total}",
   "composer.upload.failed": "Caricamento non riuscito",

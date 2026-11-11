@@ -12,6 +12,7 @@
   "composer.voice.cancel": "Отменить запись голоса",
   "composer.attachment.adding": "Добавление {name}",
   "composer.placeholder.answer": "Введите ответ",
+  "composer.add.teach": "Научить задаче",
   "composer.upload.uploading": "Загрузка {name}",
   "composer.upload.progress": "{sent} из {total}",
   "composer.upload.retry": "Повторить {name}",

@@ -8,6 +8,7 @@
   "composer.picker.badge.channel": "频道",
   "composer.attachment.adding": "正在添加 {name}",
   "composer.add.files": "附加文件",
+  "composer.add.teach": "教一项任务",
   "composer.upload.uploading": "正在上传 {name}",
   "composer.upload.progress": "{sent} / {total}",
   "composer.upload.failed": "上传失败",

@@ -18,6 +18,7 @@
   "composer.token.quote": "Citação {name}",
   "composer.voice.cancel": "Cancelar gravação de voz",
   "composer.attachment.adding": "Adicionando {name}",
+  "composer.add.teach": "Ensinar uma tarefa",
   "composer.upload.uploading": "Enviando {name}",
   "composer.upload.progress": "{sent} de {total}",
   "composer.upload.failed": "Falha no envio",
