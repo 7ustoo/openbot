@@ -50,6 +50,7 @@
   "error.team.mcpServerListNeedsUpdate": "请在此设备上更新 OpenBot，才能在此服务器上使用超过 {limit} 个 MCP 服务器。",
   "error.team.machineResourcesUnsupported": "当前连接不支持机器使用情况。",
   "error.team.machineAlertMemberInvalid": "只有该服务器的所有者或管理员可以接收机器警报。",
+  "error.team.mcpAccessStale": "有人更改了此 MCP 服务器的访问权限。请重新进行更改。",
   "error.team.mcpServerNotYours": "只有添加此 MCP 服务器的人或管理员可以更改它。",
   "error.team.ownerRequired": "只有此服务器的所有者可以执行此操作。",
   "error.team.vaultUnsupported": "无法从这里打开该服务器的保险库，请更新主机上的 OpenBot。",

@@ -62,6 +62,7 @@
   "error.team.machineAlertMemberInvalid":
     "Оповещения о машине может получать только владелец или администратор этого сервера.",
   "error.team.membersCannotHideAgents": "Участники не могут скрывать или восстанавливать агентов.",
+  "error.team.mcpAccessStale": "Кто-то изменил доступ к этому MCP-серверу. Внесите изменение ещё раз.",
   "error.team.mcpServerNotYours": "Изменить этот MCP-сервер может только тот, кто его добавил, или администратор.",
   "error.team.ownerRequired": "Это может сделать только владелец сервера.",
   "error.team.signInRelayUnsupported": "Этот сервер не может передавать входы. Обновите OpenBot на хосте.",

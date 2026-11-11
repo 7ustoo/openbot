@@ -64,6 +64,7 @@
   "error.team.machineAlertMemberInvalid":
     "Só um proprietário ou administrador deste servidor pode receber alertas da máquina.",
   "error.team.membersCannotHideAgents": "Membros não podem ocultar nem restaurar agentes.",
+  "error.team.mcpAccessStale": "Alguém alterou o acesso a este servidor MCP. Faça a alteração novamente.",
   "error.team.mcpServerNotYours": "Só a pessoa que adicionou este servidor MCP, ou um administrador, pode alterá-lo.",
   "error.team.ownerRequired": "Só o proprietário deste servidor pode fazer isso.",
   "error.team.signInRelayUnsupported":
