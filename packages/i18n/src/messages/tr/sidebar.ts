@@ -8,6 +8,7 @@
   "sidebar.order.unreadFirst": "Klasörlerde önce okunmamışlar",
   "sidebar.topbar.localServer": "Yerel",
   "sidebar.resizer.compactWidth": "Kompakt ({width}px)",
+  "sidebar.topbar.collapse": "Kenar çubuğunu daralt",
   "sidebar.topbar.openMarketplace": "Pazaryerini aç",
   "sidebar.topbar.back": "Geri",
   "sidebar.topbar.backTo": "{name} sohbetine dön",

@@ -7,6 +7,7 @@
   "sidebar.order.unreadFirst": "Non lette prima nelle cartelle",
   "sidebar.topbar.localServer": "Locale",
   "sidebar.resizer.compactWidth": "Compatta ({width}px)",
+  "sidebar.topbar.collapse": "Comprimi la barra laterale",
   "sidebar.topbar.back": "Indietro",
   "sidebar.topbar.backTo": "Torna a {name}",
   "sidebar.topbar.forward": "Avanti",

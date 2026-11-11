@@ -116,7 +116,6 @@
   "conversation.tasks.page.agents": "Агенты",
   "conversation.tasks.page.ask": "Что нужно сделать?",
   "conversation.tasks.page.dismiss": "Скрыть",
-  "conversation.tasks.page.hideAgents": "Скрыть агентов",
   "conversation.tasks.page.noAgent": "Нет агента с именем «{query}»",
   "conversation.tasks.page.reassign": "Передать «{title}»: {name}",
   "conversation.tasks.page.row": "{title}, {agent}, {status}",

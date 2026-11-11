@@ -7,6 +7,7 @@
   "sidebar.order.unreadFirst": "Непрочитанные первыми в папках",
   "sidebar.topbar.localServer": "Локальный",
   "sidebar.resizer.compactWidth": "Компактная ({width}px)",
+  "sidebar.topbar.collapse": "Свернуть боковую панель",
   "sidebar.topbar.back": "Назад",
   "sidebar.topbar.backTo": "Назад к {name}",
   "sidebar.topbar.forward": "Вперёд",

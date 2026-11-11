@@ -7,6 +7,7 @@
   "sidebar.order.unreadFirst": "Não lidas primeiro nas pastas",
   "sidebar.topbar.localServer": "Local",
   "sidebar.resizer.compactWidth": "Compacta ({width}px)",
+  "sidebar.topbar.collapse": "Recolher barra lateral",
   "sidebar.topbar.back": "Voltar",
   "sidebar.topbar.backTo": "Voltar para {name}",
   "sidebar.topbar.forward": "Avançar",

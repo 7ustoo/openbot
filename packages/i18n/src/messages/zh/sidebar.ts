@@ -7,6 +7,7 @@
   "sidebar.order.unreadFirst": "文件夹内未读优先",
   "sidebar.topbar.localServer": "本地",
   "sidebar.resizer.compactWidth": "紧凑（{width}px）",
+  "sidebar.topbar.collapse": "收起侧边栏",
   "sidebar.topbar.back": "后退",
   "sidebar.topbar.backTo": "后退到 {name}",
   "sidebar.topbar.forward": "前进",
