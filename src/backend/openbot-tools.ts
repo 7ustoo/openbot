@@ -16,7 +16,7 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { API_KEY_NAME_PATTERN, CONNECTOR_IDS, VAULT_API_KEY_LIMIT, VAULT_NOTES_LIMIT } from "@openbot/contracts/ipc";
 import { z } from "zod";
 import pluginCatalog from "../../resources/plugin-catalog/catalog.json";
-import { advertisedJsonSchema } from "./agent/advertised-json-schema";
+import { ADVERTISE_AS_UNION, advertisedJsonSchema } from "./agent/advertised-json-schema";
 import { interruptAgentToolSchema } from "./agent/agent-interrupt-tool";
 import { createChannelToolSchema, listChannelsToolSchema, updateChannelToolSchema } from "./agent/channel-agent-tools";
 import { DATA_TOOL_DEFINITIONS } from "./agent/data-tools";
@@ -161,6 +161,24 @@ export const acknowledgeRequestToolSchema = z.object({
     .describe("A smaller option that the user may prefer, such as Only find the cause."),
 });
 
+  // Each type has its own fields: one merged object would offer `preview` to a form, which then fails.
+  block: z
+    .discriminatedUnion("type", [
+          .array(
+              id: uiBlockIdSchema,
+              meta: uiTextSchema(UI_BLOCK_LIMITS.meta).optional(),
+              selected: z.boolean().optional(),
+          )
+        fields: z
+          .array(
+                label: uiLabelSchema,
+                value: z
+                  .string()
+                  .regex(/^\d{4}-\d{2}-\d{2}$/)
+                  .optional()
+      }),
+    ])
+    .meta(ADVERTISE_AS_UNION),
 const apiKeyNameSchema = z
   .string()
   .regex(API_KEY_NAME_PATTERN)
