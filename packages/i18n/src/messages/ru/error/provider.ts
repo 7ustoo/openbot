@@ -121,6 +121,10 @@
     "{provider} отклонил сохранённый ключ API. Замените или удалите ключ в настройках, затем повторите попытку.",
   "error.provider.keyProviderNoBalance":
     "На аккаунте {provider} для сохранённого ключа API нет средств. Пополните баланс аккаунта, затем повторите попытку.",
+  "error.provider.modelServiceRefused":
+    "Сервис модели отклонил запрос. Выберите другую модель или проверьте свой доступ к этой модели в сервисе.",
+  "error.provider.modelServiceRefusedReason":
+    "Сервис модели отклонил запрос: {reason}. Выберите другую модель или проверьте свой доступ к этой модели в сервисе.",
   "error.provider.customAgentUsagePromptInvalid":
     "Команда использования должна быть одной строкой не длиннее 256 символов.",
   "error.provider.customAgentWorkspaceOnly":
