@@ -1,6 +1,6 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type { AgentModelOption } from "@openbot/contracts/ipc";
-import { isFreeOpencodeModel } from "@openbot/contracts/ipc";
+import { isFreeOpencodeModel, OPENCODE_RECOMMENDED_FREE_MODELS } from "@openbot/contracts/ipc";
 import type { AgentProvider } from "./../agent-client";
 import type { ModelListResponse } from "./../protocol";
 
@@ -42,20 +42,25 @@ export function isOpencodeModelUnusableWithStoredKey(id: string, name: string): 
  * its own, so that fallback used to land on `openai/gpt-5.3-codex-spark` and the agent's first
  * message failed with "Token refresh failed: 401" although the free models needed no account.
  *
- * The order is free first, Muse ahead of the rest of the free tier, so nobody is billed for a model
- * they did not choose. Below the free tier come OpenCode's own paid models -- the `opencode-go/`
- * family the stored key buys, and any `opencode/` model behind the user's own OpenCode sign-in --
- * and last the models behind a separate sign-in, whose token OpenBot can neither see nor refresh. That tail matters only for a catalog with no free tier
- * at all; it is the difference between a bad default and an unusable one.
+ * The order is free first, so nobody is billed for a model they did not choose, and inside the free
+ * tier the recommended models lead, in their own order. Below the free tier come OpenCode's own paid
+ * models -- the `opencode-go/` family the stored key buys, and any `opencode/` model behind the
+ * user's own OpenCode sign-in -- and last the models behind a separate sign-in, whose token OpenBot
+ * can neither see nor refresh. That tail matters only for a catalog with no free tier at all; it is
+ * the difference between a bad default and an unusable one.
  * Inside one tier the newest version leads, which still keeps a free model first.
  */
-function opencodeModelRank(model: AgentModelOption): 0 | 1 | 2 | 3 {
+function opencodeModelRank(model: AgentModelOption): number {
+  const recommended = OPENCODE_RECOMMENDED_FREE_MODELS.length;
   // Names, not ids, because the price is a naming convention and `isFreeOpencodeModel` is what
   // the picker badges a model with. An id reaches here as the name anyway when the CLI sends no
   // display name, and both spellings carry the same two words.
-  if (isFreeOpencodeModel(model.id, model.name)) return /\bmuse\b/i.test(model.name) ? 0 : 1;
+  if (isFreeOpencodeModel(model.id, model.name)) {
+    const place = OPENCODE_RECOMMENDED_FREE_MODELS.indexOf(model.id.toLowerCase());
+    return place >= 0 ? place : recommended;
+  }
   const id = model.id.toLowerCase();
-  return id.startsWith("opencode/") || id.startsWith("opencode-go/") ? 2 : 3;
+  return id.startsWith("opencode/") || id.startsWith("opencode-go/") ? recommended + 1 : recommended + 2;
 }
 
 export const PREFERRED_MODEL_ORDER: ReadonlyMap<AgentProvider, (model: AgentModelOption) => number> = new Map([
@@ -173,10 +178,62 @@ export function claudeModelName(id: string): string | null {
   return variant ? `${name} (${variant.toUpperCase()} context)` : name;
 }
 
+ * The free tier on 2026-11-11. The recommended models come first, in their order, because this list
+ * is not sorted again: its first model is the one a new agent starts on.
+  {
+    provider: "opencode",
+    id: "opencode/beam-free",
+    name: "Beam Free",
+    description: "Free OpenCode model.",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+  },
     reasoningEffortConfigurable: false,
+    id: "opencode/glm-5.3-flash-free",
+    name: "GLM-5.3-Flash Free",
+    defaultReasoningEffort: "low",
+    supportedReasoningEfforts: ["low", "high", "max"],
+    id: "opencode/deepseek-v4.1-flash-free",
+    name: "DeepSeek V4.1 Flash Free",
+    description: "Free OpenCode model.",
+    defaultReasoningEffort: "low",
+    supportedReasoningEfforts: ["low", "high", "max"],
+  },
+  {
+    provider: "opencode",
+    id: "opencode/flint-40b-free",
+    name: "Flint 40B Free",
+    supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    id: "opencode/iceman-free",
+    name: "Iceman Free",
     reasoningEffortConfigurable: false,
+    id: "opencode/inkling-2-small-free",
+    name: "Inkling 2 Small Free",
+    supportedReasoningEfforts: ["none", "minimal", "low", "medium", "high", "max"],
+    id: "opencode/longcat-2.5-free",
+    name: "LongCat 2.5 Free",
     reasoningEffortConfigurable: false,
+  {
+    provider: "opencode",
+    id: "opencode/mimo-v2.6-flash-free",
+    name: "MiMo-V2.6-Flash Free",
+    description: "Free OpenCode model.",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: ["medium"],
     reasoningEffortConfigurable: false,
+  },
+  {
+    provider: "opencode",
+    id: "opencode/minimax-m3.1-flash-free",
+    name: "MiniMax M3.1 Flash Free",
+    description: "Free OpenCode model.",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+  },
+    reasoningEffortConfigurable: false,
+    id: "opencode/nemotron-3.5-super-vl-free",
+    name: "Nemotron 3.5 Super VL Free",
+    supportedReasoningEfforts: ["none", "minimal", "low", "medium", "high", "xhigh"],
 export const FALLBACK_MODELS: AgentModelOption[] = [
   {
     provider: "codex",
