@@ -29,6 +29,9 @@
   "error.backend.channelLeadFailed": "频道主责无法分派这条消息。请选择一位成员，或重试。",
   "error.backend.channelAssigneeRemoved": "被派的成员已被移除。",
   "error.backend.channelAssigneeReassign": "被派的成员不可用。请重新分派此任务。",
+  "error.backend.agentIdUnknown": "没有 ID 为 {id} 的助手。请用 openbot.list_agents 获取 ID，然后重试。",
+  "error.backend.agentIdNear":
+    "没有 ID 为 {id} 的助手。助手 {name} 的 ID {nearId} 几乎相同。如果你指的是该助手，请用它的 ID 重试。",
   "error.backend.markUnreadRemoteUnsupported": "仅本电脑上的助手可以将消息标为未读。",
   "error.backend.messageDeleteUnsupported": "此服务器不支持删除消息。",
   "error.backend.messageDeleteNotFound": "这条消息不在聊天中。",

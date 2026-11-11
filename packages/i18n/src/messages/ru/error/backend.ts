@@ -54,6 +54,9 @@
   "error.backend.messageBeingSaved": "Это сообщение сохраняется. Повторите попытку после завершения.",
   "error.backend.recipientDeleting": "Получатель удаляется. Повторите попытку, когда удаление завершится.",
   "error.backend.recipientHidden": "Этот агент скрыт. Восстановите его, чтобы отправлять сообщения.",
+  "error.backend.agentIdUnknown": "Нет агента с ID {id}. Получите ID через openbot.list_agents и повторите попытку.",
+  "error.backend.agentIdNear":
+    "Нет агента с ID {id}. У агента {name} почти такой же ID: {nearId}. Если вы имели в виду этого агента, повторите попытку с его ID.",
   "error.backend.routineOncePassed":
     "Время этой однократной регулярной задачи уже прошло. Выберите более позднюю дату или время.",
   "error.backend.routineRunStarting":
