@@ -26,6 +26,8 @@
   "mobile.agent.appearance.hue.sand": "Kum",
   "mobile.agent.appearance.hue.grey": "Gri",
   "mobile.agent.menu.hideFailed": "Ajan gizlenemedi",
+  "mobile.agent.menu.mute": "Sessize al",
+  "mobile.agent.menu.unmute": "Sesi aç",
   "mobile.agent.files.removeNamed": "{name} adlı dosyayı kaldır",
   "mobile.agent.files.deleteNamed": "{name} adlı dosyayı sil",
   "mobile.agent.usage.custom": "Özel",

@@ -19,6 +19,8 @@
   "mobile.agent.appearance.hue.sand": "Sabbia",
   "mobile.agent.appearance.hue.grey": "Grigio",
   "mobile.agent.menu.hideFailed": "Impossibile nascondere l'agente",
+  "mobile.agent.menu.mute": "Silenzia",
+  "mobile.agent.menu.unmute": "Riattiva le notifiche",
   "mobile.agent.files.category.workspaces": "Workspace",
   "mobile.agent.info.usage.agentTitle": "Utilizzo · {name}",
   "mobile.agent.info.memory.retry": "Riprova ad aggiornare la memoria",

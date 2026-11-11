@@ -57,6 +57,7 @@
   "agent.error.hideFailed": "Не удалось скрыть агента",
   "agent.error.restoreFailed": "Не удалось восстановить агента",
   "agent.error.hiddenFailed": "Изменение не сохранено. Повторите попытку.",
+  "agent.error.muteFailed": "Не удалось изменить уведомления",
   "agent.error.continueFailed": "Агент не смог продолжить. Повторите попытку.",
   "agent.error.run": "{provider} · {model}",
   "agent.color.grey": "Серый",

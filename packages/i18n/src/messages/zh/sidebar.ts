@@ -28,6 +28,8 @@
   "sidebar.pinned.channelWithState": "{name}，已置顶的频道。{state}",
   "sidebar.agentMenu.markRead": "标为已读",
   "sidebar.agentMenu.markUnread": "标为未读",
+  "sidebar.agentMenu.mute": "静音助手",
+  "sidebar.agentMenu.unmute": "取消静音",
   "sidebar.agentMenu.openWindow": "在新窗口中打开",
   "sidebar.agentMenu.newThread": "新话题",
   "sidebar.agentMenu.inWindow": "在独立窗口中打开",

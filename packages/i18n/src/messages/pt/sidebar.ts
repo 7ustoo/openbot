@@ -27,6 +27,8 @@
   "sidebar.folder.topLevel": "Nível superior",
   "sidebar.folder.unread": { one: "{count} não lida", other: "{count} não lidas" },
   "sidebar.pinned.channelWithState": "{name}, canal fixado. {state}",
+  "sidebar.agentMenu.mute": "Silenciar agente",
+  "sidebar.agentMenu.unmute": "Reativar notificações",
   "sidebar.agentMenu.hide": "Ocultar agente",
   "sidebar.agentMenu.restore": "Restaurar",
   "sidebar.agentMenu.restoreTo": "Restaurar em {section}",

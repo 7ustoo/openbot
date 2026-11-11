@@ -31,6 +31,8 @@
   "sidebar.folder.newInside": "Yeni alt klasör",
   "sidebar.folder.topLevel": "En üst düzey",
   "sidebar.folder.unread": { one: "{count} okunmamış", other: "{count} okunmamış" },
+  "sidebar.agentMenu.mute": "Ajanı sessize al",
+  "sidebar.agentMenu.unmute": "Ajanın sesini aç",
   "sidebar.agentMenu.hide": "Ajanı gizle",
   "sidebar.agentMenu.restore": "Geri yükle",
   "sidebar.agentMenu.restoreTo": "{section} bölümüne geri yükle",

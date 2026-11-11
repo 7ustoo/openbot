@@ -19,6 +19,8 @@
   "mobile.agent.appearance.hue.sand": "Areia",
   "mobile.agent.appearance.hue.grey": "Cinza",
   "mobile.agent.menu.hideFailed": "Não foi possível ocultar o agente",
+  "mobile.agent.menu.mute": "Silenciar",
+  "mobile.agent.menu.unmute": "Reativar notificações",
   "mobile.agent.usage.custom": "Datas",
   "mobile.agent.info.usage.agentTitle": "Uso · {name}",
   "mobile.agent.info.usage.retry": "Recarregar uso",

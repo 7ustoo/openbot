@@ -17,6 +17,8 @@
   "mobile.agent.appearance.hue.brown": "棕色",
   "mobile.agent.appearance.hue.sand": "沙色",
   "mobile.agent.appearance.hue.grey": "灰色",
+  "mobile.agent.menu.mute": "静音",
+  "mobile.agent.menu.unmute": "取消静音",
   "mobile.agent.info.usage.agentTitle": "用量 · {name}",
   "mobile.agent.trigger.webhookDescription": "当该 Webhook 收到请求时",
   "mobile.agent.record.missedPolicy": "如果计划时间服务器处于关闭状态",

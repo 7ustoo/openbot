@@ -27,6 +27,8 @@
   "sidebar.folder.topLevel": "Livello principale",
   "sidebar.folder.unread": { one: "{count} non letto", other: "{count} non letti" },
   "sidebar.pinned.channelWithState": "{name}, canale fissato. {state}",
+  "sidebar.agentMenu.mute": "Silenzia agente",
+  "sidebar.agentMenu.unmute": "Riattiva le notifiche",
   "sidebar.agentMenu.hide": "Nascondi agente",
   "sidebar.agentMenu.restore": "Ripristina",
   "sidebar.agentMenu.restoreTo": "Ripristina in {section}",

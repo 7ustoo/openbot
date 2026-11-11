@@ -30,6 +30,7 @@
   "sidebar.folder.unread": {
   },
   "sidebar.agentMenu.markUnread": "Отметить непрочитанным",
+  "sidebar.agentMenu.unmute": "Включить уведомления",
   "sidebar.agentMenu.hide": "Скрыть агента",
   "sidebar.agentMenu.restore": "Восстановить",
   "sidebar.agentMenu.restoreTo": "Восстановить в «{section}»",

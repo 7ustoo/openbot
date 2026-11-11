@@ -26,6 +26,7 @@
   "mobile.agent.appearance.hue.sand": "Песочный",
   "mobile.agent.appearance.hue.grey": "Серый",
   "mobile.agent.menu.hideFailed": "Не удалось скрыть агента",
+  "mobile.agent.menu.unmute": "Включить уведомления",
   "mobile.agent.info.usage.agentTitle": "Использование · {name}",
     "Пять полей: минута, час, день месяца, месяц и день недели. Например, 0 9 * * 1-5 — запуск в 9:00 по будням.",
   "mobile.agent.record.missedPolicy": "Если сервер был выключен в запланированное время",
