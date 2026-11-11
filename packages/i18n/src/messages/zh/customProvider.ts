@@ -26,6 +26,11 @@
   "customProvider.model.inputPdf": "PDF",
   "customProvider.model.inputsHint": "选择每个模型除文本外可以读取的内容。",
   "customProvider.model.foundValuesHint": "部分值来自该端点。你可以更改它们。",
+  "customProvider.discovery.choose": "选择模型",
+  "customProvider.discovery.search": "搜索模型",
+  "customProvider.discovery.selectAll": "全选",
+  "customProvider.discovery.deselectAll": "取消全选",
+  "customProvider.discovery.noMatch": "没有与搜索匹配的模型。",
   "customProvider.preset.subtitle": "供 OpenCode 或 Pi 使用的模型，或独立的助手。",
   "customProvider.detected.titleServer": "在服务器上发现",
   "customProvider.detection.enabledDescriptionServer":

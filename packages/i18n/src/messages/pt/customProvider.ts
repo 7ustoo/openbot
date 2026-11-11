@@ -30,6 +30,11 @@
   "customProvider.model.inputPdf": "PDF",
   "customProvider.model.inputsHint": "Selecione o que cada modelo pode ler além de texto.",
   "customProvider.model.foundValuesHint": "Alguns valores vêm do endpoint. Você pode alterá-los.",
+  "customProvider.discovery.choose": "Escolher modelos",
+  "customProvider.discovery.search": "Buscar modelos",
+  "customProvider.discovery.selectAll": "Selecionar tudo",
+  "customProvider.discovery.deselectAll": "Desmarcar tudo",
+  "customProvider.discovery.noMatch": "Nenhum modelo corresponde à busca.",
   "customProvider.preset.subtitle": "Modelos para o OpenCode ou o Pi, ou um agente independente.",
   "customProvider.detected.titleServer": "Encontrados no servidor",
   "customProvider.detection.enabledDescriptionServer":

@@ -36,6 +36,11 @@
   "customProvider.model.inputPdf": "PDF",
   "customProvider.model.inputsHint": "Выберите, что каждая модель может читать помимо текста.",
   "customProvider.model.foundValuesHint": "Некоторые значения получены от эндпоинта. Вы можете их изменить.",
+  "customProvider.discovery.choose": "Выбрать модели",
+  "customProvider.discovery.search": "Поиск моделей",
+  "customProvider.discovery.selectAll": "Выбрать все",
+  "customProvider.discovery.deselectAll": "Снять выбор",
+  "customProvider.discovery.noMatch": "Нет моделей по вашему запросу.",
   "customProvider.preset.subtitle": "Модели для OpenCode или Pi либо собственный агент.",
   "customProvider.detected.titleServer": "Найдено на сервере",
   "customProvider.detection.enabledDescriptionServer":
