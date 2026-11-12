@@ -2,6 +2,7 @@
   "mobile.app.route.support": "Suporte",
   "mobile.app.route.supportLog": "Registro de suporte",
   "mobile.app.route.share": "Compartilhar",
+  "mobile.app.route.pinnedMessages": "Mensagens fixadas",
   "mobile.app.route.thinking": "Raciocínio",
   "mobile.app.route.hostedServerSetup": "Configuração",
   "mobile.app.route.schedule": "Agenda",

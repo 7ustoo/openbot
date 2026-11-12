@@ -2,6 +2,7 @@
   "mobile.app.route.support": "Destek",
   "mobile.app.route.supportLog": "Destek günlüğü",
   "mobile.app.route.share": "Paylaş",
+  "mobile.app.route.pinnedMessages": "Sabitlenen mesajlar",
   "mobile.app.route.thinking": "Düşünme",
   "mobile.app.route.hostedServerPlans": "Bulut sunucusu",
   "mobile.app.route.hostedServerSetup": "Kurulum",

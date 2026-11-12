@@ -1,5 +1,6 @@
   "mobile.app.route.newSection": "Новая папка",
   "mobile.app.route.share": "Поделиться",
+  "mobile.app.route.pinnedMessages": "Закреплённые сообщения",
   "mobile.app.route.thinking": "Размышления",
   "mobile.app.route.schedule": "Расписание",
   "mobile.app.route.workflows": "Рабочие процессы",
