@@ -80,3 +80,4 @@ export function countableTimelineMessage(message: AgentMessage): boolean {
   if (message.actionMarker && !message.exchange) return false;
   return true;
 }
+    !message.videoGeneration &&

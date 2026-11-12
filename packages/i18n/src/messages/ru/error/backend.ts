@@ -61,6 +61,10 @@
   "error.backend.agentIdUnknown": "Нет агента с ID {id}. Получите ID через openbot.list_agents и повторите попытку.",
   "error.backend.agentIdNear":
     "Нет агента с ID {id}. У агента {name} почти такой же ID: {nearId}. Если вы имели в виду этого агента, повторите попытку с его ID.",
+  "error.backend.generatedVideoTooLarge": "Созданное видео превышает лимит 100 МБ.",
+  "error.backend.videoGenerationFailed": "Не удалось создать видео.",
+  "error.backend.videoGenerationNoVideo": "Создание видео не вернуло видео.",
+  "error.backend.videoGenerationInterrupted": "Создание видео прервано.",
   "error.backend.routineOncePassed":
     "Время этой однократной регулярной задачи уже прошло. Выберите более позднюю дату или время.",
   "error.backend.routineRunStarting":

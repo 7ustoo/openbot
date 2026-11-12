@@ -57,6 +57,10 @@
     "Nenhum agente tem o ID {id}. Obtenha os IDs com openbot.list_agents e tente novamente.",
   "error.backend.agentIdNear":
     "Nenhum agente tem o ID {id}. O agente {name} tem o ID {nearId}, quase igual. Se você quer esse agente, tente novamente com o ID dele.",
+  "error.backend.generatedVideoTooLarge": "O vídeo gerado excede o limite de 100 MB.",
+  "error.backend.videoGenerationFailed": "A geração do vídeo falhou.",
+  "error.backend.videoGenerationNoVideo": "A geração do vídeo não retornou nenhum vídeo.",
+  "error.backend.videoGenerationInterrupted": "A geração do vídeo foi interrompida.",
   "error.backend.routineOncePassed": "O horário desta rotina única já passou. Escolha uma data ou hora posterior.",
   "error.backend.agentWaitLimit":
     "Este agente já tem {count} esperas abertas. Feche uma espera com openbot.close_wait antes de abrir outra.",

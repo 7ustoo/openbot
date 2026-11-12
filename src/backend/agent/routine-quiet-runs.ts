@@ -112,10 +112,13 @@ export function keptQuietAnswer(message: ConversationMessage): boolean {
 
 /** An answer that is text alone: no file, image or question. */
 export function isTextAnswer(message: ConversationMessage): boolean {
-    !message.imageGeneration
+    !message.imageGeneration &&
+    !message.videoGeneration
 /** Thinking, the plan and the subagents: how the agent worked, not what it reports. */
   return (
     message.itemType === "commentary" ||
     message.itemType === CONVERSATION_PLAN_ITEM_TYPE ||
     message.itemType === CONVERSATION_SUBAGENTS_ITEM_TYPE
   );
+    Boolean(message.imageGeneration) ||
+    Boolean(message.videoGeneration)

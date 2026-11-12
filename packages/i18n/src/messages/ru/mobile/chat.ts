@@ -69,6 +69,11 @@
   "mobile.chat.liveVoice.gptEnded": "GPT Live Voice остановлен. Включите микрофон, чтобы запустить его снова.",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Разрешите OpenBot использовать микрофон в Настройках. Затем включите микрофон, чтобы повторить.",
+  "mobile.chat.videoGeneration.failed": "Не удалось создать видео",
+  "mobile.chat.videoGeneration.interrupted": "Создание видео прервано",
+  "mobile.chat.videoGeneration.generating": "Создаём видео",
+  "mobile.chat.videoGeneration.didNotComplete": "Создание видео не завершено.",
+  "mobile.chat.videoGeneration.wasInterrupted": "Создание видео было прервано.",
   "mobile.chat.markdown.openBrowserTab": "Показать вкладку браузера {name}",
   "mobile.chat.markdown.openFile": "Открыть файл {name}",
   "mobile.chat.markdown.openFileFailed": "Не удалось открыть файл",

@@ -68,6 +68,11 @@
   "mobile.chat.liveVoice.gptEnded": "GPT Live Voice si è fermato. Riattiva il microfono per avviarlo di nuovo.",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Consenti a OpenBot di usare il microfono in Impostazioni. Poi riattiva il microfono per riprovare.",
+  "mobile.chat.videoGeneration.failed": "Generazione del video non riuscita",
+  "mobile.chat.videoGeneration.interrupted": "Generazione del video interrotta",
+  "mobile.chat.videoGeneration.generating": "Generazione del video",
+  "mobile.chat.videoGeneration.didNotComplete": "La generazione del video non è stata completata.",
+  "mobile.chat.videoGeneration.wasInterrupted": "La generazione del video è stata interrotta.",
   "mobile.chat.markdown.openBrowserTab": "Mostra la scheda del browser {name}",
   "mobile.chat.markdown.openFile": "Apri il file {name}",
   "mobile.chat.markdown.openFileFailed": "Impossibile aprire il file",

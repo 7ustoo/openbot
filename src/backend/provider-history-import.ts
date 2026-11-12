@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type AgentProviderId, type ConversationMessage, ROUTINE_QUIET_ANSWER_ITEM_TYPE } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
+import { generatedMediaKind } from "./agent/image-generation";
 import {
   isNoUpdateAnswer,
   isNoUpdateToolCall,
@@ -296,7 +297,7 @@ type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
           // A completed delivery with an error is a run whose agent reported a failure: never quiet.
           if (delivery?.status === "completed" && delivery.error !== null) failureReported = true;
         }
-        if (isImageGenerationItem(item)) imageGenerated = true;
+        if (generatedMediaKind(item)) imageGenerated = true;
         if (isNoUpdateToolCall(item)) noUpdateCalled = true;
     if (failureReported) return "answered";
     if (noUpdateCalled) return imageGenerated ? "image" : "quiet";

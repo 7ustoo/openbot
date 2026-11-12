@@ -30,6 +30,7 @@ import type {
   RoutineRunConversationEvent,
   SkillConversationEvent,
   SkillSuggestionEvent,
+  VideoGenerationInfo,
 } from "@openbot/contracts/ipc";
 
 /**
@@ -225,6 +226,7 @@ export interface AgentMessage {
   /** The user's own recording of a spoken message. It stays on this computer; the agent gets the text. */
   voiceRecording?: AttachmentSummary | undefined;
   imageGeneration?: ImageGenerationInfo | undefined;
+  videoGeneration?: VideoGenerationInfo | undefined;
   questionPrompt?: ConversationQuestionPrompt | undefined;
   citations?: MessageCitation[];
   exchange?: AgentExchangeSummary | undefined;

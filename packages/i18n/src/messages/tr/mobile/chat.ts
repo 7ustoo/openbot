@@ -93,6 +93,11 @@
   "mobile.chat.liveVoice.gptEnded": "GPT Live Voice durdu. Yeniden başlatmak için mikrofonun sesini açın.",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Ayarlar'da OpenBot'un mikrofonu kullanmasına izin verin. Sonra yeniden denemek için mikrofonun sesini açın.",
+  "mobile.chat.videoGeneration.failed": "Video oluşturma başarısız oldu",
+  "mobile.chat.videoGeneration.interrupted": "Video oluşturma kesintiye uğradı",
+  "mobile.chat.videoGeneration.generating": "Video oluşturuluyor",
+  "mobile.chat.videoGeneration.didNotComplete": "Video oluşturma tamamlanamadı.",
+  "mobile.chat.videoGeneration.wasInterrupted": "Video oluşturma kesintiye uğradı.",
   "mobile.chat.markdown.openBrowserTab": "{name} tarayıcı sekmesini göster",
   "mobile.chat.markdown.openFile": "{name} dosyasını aç",
   "mobile.chat.markdown.openFileFailed": "Dosya açılamadı",
