@@ -3,3 +3,12 @@
   "error.skill.localNotFound": "Questa skill locale non esiste. Controlla il suo ID nell’elenco delle skill locali.",
   "error.skill.localRevisionNotFound":
     "Questa skill locale non ha la revisione {revision}. La sua ultima revisione è {latest}.",
+  "error.skill.githubLinkInvalid": "Incolla un link a un repository o a una cartella di GitHub.",
+  "error.skill.githubNotFound": "OpenBot non può aprire {repository}. Il repository è privato o non esiste.",
+  "error.skill.githubNoSkills": "Non c'è nessun SKILL.md in {folder}.",
+  "error.skill.githubUnavailable": "OpenBot non può leggere GitHub ora. Riprova più tardi.",
+  "error.skill.githubRateLimited":
+    "GitHub limita quanto spesso OpenBot può leggerlo senza un account. Riprova tra un'ora.",
+  "error.skill.githubTooLarge": "OpenBot non può leggere tutti i file di {repository}. Il repository è troppo grande.",
+  "error.skill.githubHostTooOld": "Aggiorna questo server per aggiungere skill da GitHub.",
+  "error.skill.publishGithub": "{name} proviene da GitHub. Puoi pubblicare solo le skill che hai creato.",
