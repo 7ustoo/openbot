@@ -60,6 +60,7 @@
   "agent.error.hideFailed": "Impossibile nascondere l’agente",
   "agent.error.restoreFailed": "Impossibile ripristinare l’agente",
   "agent.error.hiddenFailed": "La modifica non è stata salvata. Riprova.",
+  "agent.error.copyDetails": "Copia dettagli",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "Errore di {provider}",
   "agent.color.grey": "Grigio",

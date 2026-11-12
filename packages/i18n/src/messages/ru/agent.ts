@@ -59,6 +59,7 @@
   "agent.error.hiddenFailed": "Изменение не сохранено. Повторите попытку.",
   "agent.error.muteFailed": "Не удалось изменить уведомления",
   "agent.error.continueFailed": "Агент не смог продолжить. Повторите попытку.",
+  "agent.error.copyDetails": "Копировать подробности",
   "agent.error.run": "{provider} · {model}",
   "agent.color.grey": "Серый",
   "agent.color.pink": "Розовый",

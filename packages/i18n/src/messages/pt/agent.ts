@@ -57,6 +57,7 @@
   "agent.error.restoreFailed": "Não foi possível restaurar o agente",
   "agent.error.hiddenFailed": "A alteração não foi salva. Tente novamente.",
   "agent.error.muteFailed": "Não foi possível alterar as notificações",
+  "agent.error.copyDetails": "Copiar detalhes",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "Erro de {provider}",
   "agent.color.grey": "Cinza",
