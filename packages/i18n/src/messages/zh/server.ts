@@ -78,6 +78,7 @@
   "server.routineFeed.turnOffDescription": "当前链接将失效。如果再次开启订阅，会得到新的链接。",
   "server.routineFeed.agentsLoadFailed": "无法加载助手。",
   "server.companySignIn.desktopOnly": "请在 OpenBot 桌面应用中设置单点登录。",
+  "server.settings.agentsDescription": "选择在你未单独设置时，此服务器上的助手可以做什么。",
   "server.settings.memoryLimit": "每个助手的记忆数",
   "server.settings.memoryLimitDescription": "该服务器上每个助手最多可保留多少条记忆。",
   "server.settings.memoryLimitLoadFailed": "无法加载该服务器的记忆上限。",

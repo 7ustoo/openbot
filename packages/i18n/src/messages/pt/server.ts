@@ -109,6 +109,8 @@
   "server.routineFeed.agentsLoadFailed": "Não foi possível carregar os agentes.",
   "server.companySignIn.desktopOnly": "Configure o login único no app OpenBot para computador.",
   "server.settings.agents": "Agentes",
+  "server.settings.agentsDescription":
+    "Escolha o que os agentes deste servidor podem fazer quando você não define isso para um agente.",
   "server.settings.timezone": "Fuso horário",
   "server.settings.timezoneDescription":
     "As novas rotinas usam este fuso horário quando a mensagem não informa o fuso horário do remetente.",

@@ -123,6 +123,8 @@
   "server.routineFeed.agentsLoadFailed": "Не удалось загрузить агентов.",
   "server.companySignIn.desktopOnly": "Настройте единый вход в настольном приложении OpenBot.",
   "server.settings.agents": "Агенты",
+  "server.settings.agentsDescription":
+    "Выберите, что могут делать агенты на этом сервере, если вы не задали это для агента.",
   "server.settings.timezone": "Часовой пояс",
   "server.settings.timezoneDescription":
     "Новые регулярные задачи используют этот часовой пояс, если в сообщении нет часового пояса отправителя.",
