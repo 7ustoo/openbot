@@ -1096,6 +1096,10 @@
   "mobile.server.roles.memberCount": {
   },
   "mobile.server.roles.agentLevel": "Доступ роли {role} к агенту {agent}",
+  "mobile.server.roles.changeInEveryone": "Изменить в «Все»",
+  "mobile.server.roles.setAll": "Задать всем",
+  "mobile.server.roles.setAllLabel": "Задать всем: доступ {role} ко всем агентам",
+  "mobile.server.roles.mixed": "Разный",
   "mobile.server.roles.delete": "Удалить роль",
   "mobile.server.roles.deleteTitle": "Удалить {name}?",
   "mobile.server.roles.deleteBody": "Участники с этой ролью потеряют агентов, которых она им даёт.",
