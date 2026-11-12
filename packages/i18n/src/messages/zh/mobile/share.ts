@@ -1,3 +1,4 @@
+  "mobile.share.sendFooter": "OpenBot 会把这些发送给助手，然后打开对话。",
   "mobile.share.extension.send": "发送",
   "mobile.share.extension.footer": "OpenBot 现在会把这些内容发送给代理，不会打开应用。",
   "mobile.share.extension.message": "添加消息",
