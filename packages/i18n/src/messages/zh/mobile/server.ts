@@ -81,6 +81,7 @@
   "mobile.server.threads.error.stop": "无法停止话题。",
   "mobile.server.threads.error.close": "无法归档话题。",
   "mobile.server.threads.error.reopen": "无法恢复话题。",
+  "mobile.server.settings.restartUnsupported": "请更新此服务器上的 OpenBot，以便在此处重启它。",
   "mobile.server.settings.deleteTitle": "删除 {name}？",
   "mobile.server.settings.deleteBody":
     "OpenBot 会在其电脑上停止该服务器，并将其智能体、聊天和文件移到该电脑的废纸篓。该服务器会从你所有设备的服务器列表中移除。",

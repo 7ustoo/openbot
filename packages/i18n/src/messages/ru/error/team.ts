@@ -41,6 +41,7 @@
   "error.team.instanceTransferUnsupported": "Это подключение не поддерживает перенос агентов.",
   "error.team.pushNotificationsUnsupported": "Этот хост не может отправлять уведомления на телефон.",
   "error.team.hostTimezoneUnsupported": "Это подключение не поддерживает часовой пояс сервера.",
+  "error.team.hostRestartUnsupported": "Это подключение не поддерживает перезапуск сервера.",
   "error.team.hostKeyRotationUnsupported": "Это подключение не поддерживает смену ключа сервера.",
   "error.team.localServersUnsupported": "Это подключение не поддерживает серверы на этом компьютере.",
   "error.team.routineResultsUnsupported": "Это подключение не поддерживает места отправки рутин.",
