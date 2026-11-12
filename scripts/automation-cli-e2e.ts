@@ -36,7 +36,7 @@ const models = [
   model("claude", "claude-sonnet-5-5", "high", ["low", "medium", "high"]),
   model("claude", "claude-opus-5-5", "high", ["low", "medium", "high", "max"]),
   model("codex", "gpt-5.5", "medium", ["low", "medium"]),
-/** The account default "Requests an hour" of Settings › Agents › Local scripts. */
+/** The account default "Requests an hour" of Server Settings › Agents › Local scripts. */
 let automationRunsPerHour = DEFAULT_AGENT_DEFAULTS.automationRunsPerHour;
   if (delivery.reads === 1 || delivery.outcome === "behind") return { ...base, status: "queued", error: null };
   // OpenBot restarts while the CLI waits: the next read comes through a new port and token.
