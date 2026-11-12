@@ -2,4 +2,5 @@
   "error.host.keyRotationRefused": "账号服务没有接受新的服务器密钥，仍继续使用当前密钥。",
   "error.host.nameBeforePublish": "发布前请先为该 OpenBot 命名。",
   "error.host.publishFailed": "无法发布该 OpenBot。",
+  "error.host.turnLimitInvalid": "此线程数上限无效。",
   "error.host.personalityInvalid": "此回复风格未知。",

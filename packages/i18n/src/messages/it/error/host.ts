@@ -2,4 +2,5 @@
   "error.host.keyRotationRefused":
     "Il servizio account non ha accettato la nuova chiave del server. La chiave attuale resta in uso.",
   "error.host.timezoneInvalid": "Questo fuso orario non è noto.",
+  "error.host.turnLimitInvalid": "Questo limite di thread non è valido.",
   "error.host.personalityInvalid": "Questo stile di risposta non è noto.",

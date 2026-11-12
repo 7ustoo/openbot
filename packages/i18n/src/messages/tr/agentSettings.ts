@@ -113,8 +113,6 @@
   "agentSettings.avatar.eyesOption": "Gözler {number}",
   "agentSettings.runtime.busyMessage": "Çalışırken",
   "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",
-  "agentSettings.runtime.taskLimit": "Paralel mesaj dizileri",
-  "agentSettings.runtime.taskLimitLabel": "Aynı anda çalışan mesaj dizileri",
   "agentSettings.runtime.askNote":
     "Bir OpenBot aracı kullanmadan veya bir site yayımlamadan önce ve sağlayıcısı onay istediğinde size sorar.",
   "agentSettings.runtime.fullNote": "Size sorduğu sorular hariç, sormadan hareket eder.",
@@ -127,9 +125,6 @@
   "agentSettings.busyMessage.steer": "Yönlendir",
   "agentSettings.busyMessage.steerUnsupported":
     "{provider} çalışan bir turu yönlendiremez. Çalışırken gönderilen mesajlar kuyrukta bekler.",
-  "agentSettings.taskLimit.default": "Varsayılan ({count})",
-  "agentSettings.taskLimit.oneTurn":
-    "{provider} aynı anda tek tur çalıştırır. Bu ajanın mesaj dizileri birbirini bekler.",
   "agentSettings.notificationLevel.title": "Bana bildir",
   "agentSettings.notificationLevel.server": "Sunucu varsayılanı ({level})",
   "agentSettings.notificationLevel.note":

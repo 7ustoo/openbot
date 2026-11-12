@@ -6,4 +6,5 @@
   "error.host.publishFailed": "Bu OpenBot yayımlanamadı.",
   "error.host.mobileConnectPublishFailed": "Bu OpenBot Mobile Connect için yayımlanamadı.",
   "error.host.timezoneInvalid": "Bu saat dilimi bilinmiyor.",
+  "error.host.turnLimitInvalid": "Bu iş parçacığı sınırı geçerli değil.",
   "error.host.personalityInvalid": "Bu yanıt stili bilinmiyor.",

@@ -102,8 +102,6 @@
   "agentSettings.avatar.eyesOption": "Olhos {number}",
   "agentSettings.runtime.busyMessage": "Durante o trabalho",
   "agentSettings.runtime.busyMessageLabel": "Mensagens enquanto o agente trabalha",
-  "agentSettings.runtime.taskLimit": "Tópicos em paralelo",
-  "agentSettings.runtime.taskLimitLabel": "Tópicos executados ao mesmo tempo",
   "agentSettings.runtime.askNote":
     "Ele pergunta antes de usar uma ferramenta do OpenBot ou publicar um site, e quando o provedor pede aprovação.",
   "agentSettings.runtime.fullNote": "Ele age sem perguntar, exceto pelas perguntas que faz a você.",
@@ -116,9 +114,6 @@
   "agentSettings.busyMessage.steer": "Orientar",
   "agentSettings.busyMessage.steerUnsupported":
     "{provider} não pode orientar um turno em andamento. As mensagens enviadas enquanto ele trabalha esperam na fila.",
-  "agentSettings.taskLimit.default": "Padrão ({count})",
-  "agentSettings.taskLimit.oneTurn":
-    "{provider} executa um turno por vez. Os tópicos deste agente esperam uns pelos outros.",
   "agentSettings.notificationLevel.title": "Me notificar",
   "agentSettings.notificationLevel.server": "Padrão do servidor ({level})",
   "agentSettings.notificationLevel.note":

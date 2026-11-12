@@ -72,11 +72,8 @@
   "agentSettings.avatar.eyes": "眼睛",
   "agentSettings.avatar.eyesLabel": "头像眼睛",
   "agentSettings.avatar.eyesOption": "眼睛 {number}",
-  "agentSettings.runtime.taskLimit": "并行话题数",
-  "agentSettings.runtime.taskLimitLabel": "同时运行的话题",
   "agentSettings.busyMessage.hostDefaultQueue": "主机默认（排队）",
   "agentSettings.busyMessage.hostDefaultSteer": "主机默认（引导）",
-  "agentSettings.taskLimit.oneTurn": "{provider} 一次只运行一轮。该助手的话题会互相等待。",
   "agentSettings.notificationLevel.title": "通知我",
   "agentSettings.notificationLevel.server": "服务器默认（{level}）",
   "agentSettings.notificationLevel.note":

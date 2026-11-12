@@ -127,8 +127,6 @@
   "agentSettings.avatar.eyes": "Глаза",
   "agentSettings.avatar.eyesLabel": "Глаза аватара",
   "agentSettings.avatar.eyesOption": "Глаза {number}",
-  "agentSettings.runtime.taskLimit": "Параллельные ветки",
-  "agentSettings.runtime.taskLimitLabel": "Ветки, которые работают одновременно",
   "agentSettings.runtime.askNote":
     "Агент спрашивает вас, прежде чем использовать инструмент OpenBot или опубликовать сайт, а также когда его провайдер запрашивает одобрение.",
   "agentSettings.runtime.fullNote": "Агент действует без подтверждения, кроме вопросов, которые он задаёт вам.",
@@ -137,8 +135,6 @@
   "agentSettings.busyMessage.appDefaultSteer": "По умолчанию (направлять)",
   "agentSettings.busyMessage.hostDefaultQueue": "Очередь (по умолчанию на хосте)",
   "agentSettings.busyMessage.hostDefaultSteer": "Направлять (по умолчанию на хосте)",
-  "agentSettings.taskLimit.default": "По умолчанию ({count})",
-  "agentSettings.taskLimit.oneTurn": "{provider} выполняет один ход за раз. Ветки этого агента ждут друг друга.",
   "agentSettings.notificationLevel.title": "Уведомлять меня",
   "agentSettings.notificationLevel.server": "{level} (по умолчанию на сервере)",
   "agentSettings.notificationLevel.note":
