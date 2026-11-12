@@ -17,3 +17,15 @@
   "error.import.hermesSkillSkipped": "{name}：已跳过技能“{skill}”。{reason}",
   "error.import.hermesSkillCodeAdded": "它含有读取这些配置时还没有的代码。请重新读取以允许它。",
   "error.import.hermesLinkNotSaved": "{name}：OpenBot 无法保存哪个助手来自该配置，因此下次导入会把它作为新助手添加。",
+  "error.import.transferRunsSkipped": "{name}：自动化任务“{routine}”的运行历史未导入。",
+  "error.import.transferSharedSkillsSkipped": "无法读取共享技能，因此文件中不包含它们。",
+  "error.import.transferSharedSkillsNotAdded": "无法将文件中的共享技能添加到此服务器。",
+  "error.import.transferMemberPreferencesSkipped": {
+    one: "无法保存 {count} 位成员的选择。",
+    other: "无法保存 {count} 位成员的选择。",
+  },
+  "error.import.transferSharedSkillExists": "该服务器上已有同名但文件不同的共享技能。",
+  "error.import.transferServerPreferencesSkipped": {
+    one: "文件中有 {count} 项服务器偏好在此处无效，因此不会导入。",
+    other: "文件中有 {count} 项服务器偏好在此处无效，因此不会导入。",
+  },
