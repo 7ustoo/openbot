@@ -16,8 +16,6 @@ const planSpec: UiConfirmSpec = {
 
 // Agents no longer get quick replies; a stored or remote one shows as a choice.
   onSkip?: () => void;
-  footerFieldId?: string | undefined;
-        footerFieldId={props.footerFieldId}
         onSkip={() => setState({ status: "closed" })}
 const LiveQuick = live<UiQuickRepliesSpec>(UiChoiceBlock);
 /** A draft taller than the preview box fades out at its end, and "Show all" under it opens the rest. */
@@ -108,7 +106,7 @@ export const SecretFormAnswered: Story = {
   ),
 };
 
-/** The form of `request_api_key` with `vault`: the key, and who can use it, small next to the submit button. */
+/** The form of `request_api_key` with `vault` on a client that does not draw the Vault card, such as a joined server. */
 const apiKeySpec: UiFormSpec = {
   type: "form",
   title: "PrivateMail app password for the CRM sync",
@@ -127,6 +125,6 @@ const apiKeySpec: UiFormSpec = {
 };
 
 export const ApiKeyPending: Story = {
-  render: (args) => <LiveForm spec={apiKeySpec} footerFieldId={UI_API_KEY_SCOPE_FIELD_ID} onRespond={args.onRespond} />,
+  render: (args) => <LiveForm spec={apiKeySpec} onRespond={args.onRespond} />,
 };
 
