@@ -32,4 +32,5 @@
   "onboarding.plan.title": "Conecte seu plano",
   "onboarding.plan.description": "Entre uma vez. Seus agentes usam seu plano.",
   "onboarding.launch.downloading": "Baixando os modelos gratuitos…",
+  "onboarding.server.title": "Boas-vindas ao {server}",
   "onboarding.server.hint": "O login fica no servidor. Você pode alterar o provedor de cada agente depois.",

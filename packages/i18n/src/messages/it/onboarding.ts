@@ -23,3 +23,4 @@
   "onboarding.consent.thanksToast": "Grazie per aiutarci a migliorare OpenBot 💜",
   "onboarding.consent.thanksToastDetail": "Puoi cambiarlo in qualsiasi momento nelle Impostazioni.",
   "onboarding.consent.privacyLink": "Informativa privacy",
+  "onboarding.server.title": "Benvenuto in {server}",

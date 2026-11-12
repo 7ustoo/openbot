@@ -23,3 +23,4 @@
   "onboarding.consent.thanksToastDetail": "你可以随时在设置中更改。",
   "onboarding.consent.termsLink": "服务条款",
   "onboarding.consent.privacyLink": "隐私政策",
+  "onboarding.server.title": "欢迎使用 {server}",

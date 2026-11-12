@@ -35,5 +35,5 @@
   "onboarding.plan.description": "Bir kez oturum açın. Ajanlarınız planınızı kullanır.",
   "onboarding.launch.downloading": "Ücretsiz modeller indiriliyor…",
   "onboarding.action.open": "OpenBot'u aç",
-  "onboarding.server.title": "{server} sunucusunu ayarlayın",
+  "onboarding.server.title": "{server} sunucusuna hoş geldiniz",
   "onboarding.server.hint": "Oturum bilgileri sunucuda kalır. Her ajanın sağlayıcısını daha sonra değiştirebilirsiniz.",

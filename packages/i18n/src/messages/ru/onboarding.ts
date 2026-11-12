@@ -30,3 +30,4 @@
   "onboarding.plan.title": "Подключите подписку",
   "onboarding.plan.description": "Войдите один раз. Агенты будут использовать вашу подписку.",
   "onboarding.launch.downloading": "Загружаем бесплатные модели…",
+  "onboarding.server.title": "Добро пожаловать на {server}",
