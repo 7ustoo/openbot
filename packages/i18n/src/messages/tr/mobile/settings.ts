@@ -128,6 +128,9 @@
   "mobile.settings.notifications.channelSilent": "Ajan bildirimleri (sessiz)",
     "Bu telefondaki özellik kullanımı ve bağlantı sonuçları her zaman OpenBot analizlerine gönderilir. Açık: hesap kimliğiniz ve e-postanızla birlikte. Kapalı: yalnızca rastgele bir kurulum kimliğiyle. Mesaj içerikleri ve dosyalar gönderilmez.",
   "mobile.settings.privacy.analytics": "Analizleri hesabıma bağla",
+  "mobile.settings.conversations.largeFiles": "Büyük dosyaları otomatik indir",
+  "mobile.settings.conversations.largeFilesFooter":
+    "{small} üzerindeki görseller, videolar ve sesler yalnızca dokunduğunuzda iner. {large} boyutuna kadar hemen indirmek için bunu açın. Bu çok mobil veri kullanabilir.",
   "mobile.settings.profile.options": "Profil seçenekleri",
   "mobile.settings.profile.activity.title": "{server} üzerindeki etkinlik",
   "mobile.settings.profile.activity.offline": "Etkinliğini görmek için {server} sunucusuna bağlan.",

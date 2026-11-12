@@ -130,6 +130,9 @@
     "O uso de recursos e os resultados de conexão deste celular sempre vão para a análise do OpenBot. Ativado: com o ID e o e-mail da sua conta. Desativado: só com um ID de instalação aleatório. O conteúdo das mensagens e os arquivos não são enviados.",
   "mobile.settings.privacy.analytics": "Vincular a análise à minha conta",
   "mobile.settings.privacy.retry": "Tentar salvar a privacidade de novo",
+  "mobile.settings.conversations.largeFiles": "Baixar arquivos grandes automaticamente",
+  "mobile.settings.conversations.largeFilesFooter":
+    "Imagens, vídeos e áudios com mais de {small} só são baixados quando você toca neles. Ative para baixá-los na hora, até {large}. Isso pode usar muitos dados móveis.",
   "mobile.settings.profile.options": "Opções do perfil",
   "mobile.settings.profile.activity.title": "Atividade em {server}",
   "mobile.settings.profile.activity.offline": "Conecte-se a {server} para ver sua atividade.",

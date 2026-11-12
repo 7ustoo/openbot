@@ -28,6 +28,10 @@
   "mobile.chat.question.sendChoice": "Отправить",
   "mobile.chat.question.selectedCount": {
   },
+  "mobile.chat.attachment.tooLargeForMobile": "Файл больше мобильного лимита в {limit}. Откройте его на компьютере.",
+  "mobile.chat.attachment.tooLargeHint": "Файл больше {limit}. Откройте его на компьютере.",
+  "mobile.chat.attachment.downloadLargeDetail": "{size} · Нажмите, чтобы скачать",
+  "mobile.chat.attachment.downloadLargeHint": "Скачивает этот большой файл на телефон.",
   "mobile.chat.attachment.useSkill": "Использовать навык или приложение",
     "{name}: выберите изображения, аудио MP3, видео MOV или MP4, архивы ZIP, PDF, документы Office, EML, текстовые файлы, Markdown, данные или исходный код.",
   "mobile.chat.composer.skills": "Навыки",

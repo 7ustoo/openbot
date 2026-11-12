@@ -28,6 +28,8 @@
   "mobile.chat.question.selectedCount": { one: "已选 {count} 项", other: "已选 {count} 项" },
   "mobile.chat.question.noneSelected": "未选择任何项",
   "mobile.chat.attachment.displayFailed": "无法显示该图片。",
+  "mobile.chat.attachment.downloadLargeDetail": "{size} · 轻点下载",
+  "mobile.chat.attachment.downloadLargeHint": "将这个大文件下载到手机。",
   "mobile.chat.attachment.useSkill": "使用技能或应用",
     "{name}：请选择图片、MP3 音频、MOV 或 MP4 视频、ZIP 压缩包、PDF、Office 文档、EML、文本、Markdown、数据或源代码文件。",
   "mobile.chat.composer.skills": "技能",

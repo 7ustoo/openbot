@@ -99,6 +99,9 @@
   "mobile.settings.notifications.channelSilent": "Notifiche degli agenti (senza suono)",
     "L'uso delle funzioni e i risultati delle connessioni di questo telefono vanno sempre alle analisi di OpenBot. Attivo: con l'ID del tuo account e l'email. Disattivo: solo con un ID di installazione casuale. Il contenuto dei messaggi e i file non vengono inviati.",
   "mobile.settings.privacy.analytics": "Collega le analisi al mio account",
+  "mobile.settings.conversations.largeFiles": "Scarica automaticamente i file grandi",
+  "mobile.settings.conversations.largeFilesFooter":
+    "Immagini, video e audio oltre {small} si scaricano solo quando li tocchi. Attiva questa opzione per scaricarli subito, fino a {large}. Può usare molti dati mobili.",
   "mobile.settings.profile.options": "Opzioni profilo",
   "mobile.settings.profile.activity.title": "Attività su {server}",
   "mobile.settings.profile.activity.offline": "Connettiti a {server} per vedere la tua attività.",

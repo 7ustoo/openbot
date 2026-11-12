@@ -40,6 +40,8 @@
   "mobile.chat.question.selectedCount": { one: "{count} selecionado", other: "{count} selecionados" },
   "mobile.chat.question.noneSelected": "Nada selecionado",
   "mobile.chat.attachment.retryImage": "Recarregar imagem",
+  "mobile.chat.attachment.downloadLargeDetail": "{size} · Toque para baixar",
+  "mobile.chat.attachment.downloadLargeHint": "Baixa este arquivo grande para o celular.",
   "mobile.chat.attachment.useSkill": "Usar habilidade ou app",
     "{name}: escolha imagens, áudio MP3, vídeo MOV ou MP4, arquivos ZIP, PDF, documentos do Office, EML, texto, Markdown, dados ou arquivos de código-fonte.",
   "mobile.chat.composer.skills": "Habilidades",

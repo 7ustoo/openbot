@@ -96,6 +96,9 @@
   "mobile.settings.notifications.channelSilent": "Уведомления агентов (без звука)",
     "Данные об использовании функций и результатах подключения с этого телефона всегда отправляются в аналитику OpenBot. Вкл.: вместе с ID аккаунта и почтой. Выкл.: только со случайным ID установки. Содержимое сообщений и файлы не отправляются.",
   "mobile.settings.privacy.analytics": "Связывать аналитику с моим аккаунтом",
+  "mobile.settings.conversations.largeFiles": "Скачивать большие файлы автоматически",
+  "mobile.settings.conversations.largeFilesFooter":
+    "Изображения, видео и аудио больше {small} скачиваются только по нажатию. Включите, чтобы скачивать их сразу, до {large}. Это может расходовать много мобильного трафика.",
   "mobile.settings.profile.options": "Параметры профиля",
   "mobile.settings.profile.activity.title": "Активность: {server}",
   "mobile.settings.profile.activity.offline": "Подключитесь к {server}, чтобы увидеть свою активность.",

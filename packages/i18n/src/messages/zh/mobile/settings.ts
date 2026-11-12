@@ -51,6 +51,9 @@
   "mobile.settings.privacy.footer":
     "这台手机的功能使用情况与连接结果始终会发送到 OpenBot 的分析服务。开启：连同你的账号 ID 和邮箱。关闭：仅随一个随机安装 ID。不会发送消息内容和文件。",
   "mobile.settings.privacy.analytics": "将分析数据关联到我的账号",
+  "mobile.settings.conversations.largeFiles": "自动下载大文件",
+  "mobile.settings.conversations.largeFilesFooter":
+    "超过 {small} 的图片、视频和音频只在你轻点时下载。开启后，{large} 以内的会立即下载。这可能会使用大量移动数据。",
   "mobile.settings.profile.options": "个人资料选项",
   "mobile.settings.profile.activity.title": "{server} 上的活动",
   "mobile.settings.profile.activity.offline": "连接到 {server} 以查看你的活动。",
