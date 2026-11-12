@@ -121,6 +121,8 @@ export const messages = {
   "workflow.image.chooseModel": "Model seç",
   "workflow.media.subscription": "{name} aboneliği",
   "workflow.media.apiKey": "{name} API anahtarı",
+  "workflow.media.credits": "{name} kredisi",
+  "workflow.media.payers": "Ödeme yolu",
   "workflow.video.title": "Video",
   "workflow.video.name": "video",
   "workflow.video.download": "Videoyu indir",
