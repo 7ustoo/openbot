@@ -201,6 +201,8 @@
   "chat.video.time": "{elapsed} / {duration}",
   "chat.video.download": "Скачать видео",
   "chat.video.open": "Открыть видео",
+  "chat.video.mute": "Выключить звук видео",
+  "chat.video.unmute": "Включить звук видео",
   "chat.message.showFull": "Показать всё сообщение",
   "chat.message.showLess": "Свернуть",
   "chat.actions.branch": "Ответвить в новую ветку",

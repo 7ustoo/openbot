@@ -187,6 +187,8 @@
   "chat.video.time": "{elapsed} / {duration}",
   "chat.video.download": "Videoyu indir",
   "chat.video.open": "Videoyu aç",
+  "chat.video.mute": "Videonun sesini kapat",
+  "chat.video.unmute": "Videonun sesini aç",
   "chat.message.showFull": "Mesajın tamamını göster",
   "chat.message.showLess": "Daha az göster",
   "chat.actions.branch": "Yeni mesaj dizisine dallandır",

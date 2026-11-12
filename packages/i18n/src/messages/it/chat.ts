@@ -143,6 +143,8 @@
   "chat.video.time": "{elapsed} / {duration}",
   "chat.video.download": "Scarica video",
   "chat.video.open": "Apri video",
+  "chat.video.mute": "Disattiva audio del video",
+  "chat.video.unmute": "Riattiva audio del video",
   "chat.message.showFull": "Mostra tutto il messaggio",
   "chat.message.showLess": "Mostra meno",
   "chat.actions.branch": "Ramifica in un nuovo thread",
