@@ -33,6 +33,8 @@ export const messages = {} as const satisfies PartialTranslation<typeof source>;
   "diagram.board.sample.chiefOutput":
     "Prioridades de hoje:\n1. Enviar a revisão de segurança para a Contoso.\n2. Responder ao corte de preços da Northwind.\n3. Ligar para a Fabrikam.",
   "diagram.node.paused": "Pausada",
+  "diagram.run.stop": "Parar",
+  "diagram.run.stopping": "Parando…",
   "diagram.inspector.notRun": "Este agente não foi executado na última execução.",
     one: "{count} agente é executado após esta rotina, em {steps} etapa.",
     other: "{count} agentes são executados após esta rotina, em {steps} etapas.",
@@ -41,4 +43,5 @@ export const messages = {} as const satisfies PartialTranslation<typeof source>;
     "Este servidor não oferece suporte a fluxos de rotinas. Atualize o OpenBot no computador que o executa.",
   "diagram.flows.webhookAdminOnly":
     "Somente um proprietário ou administrador deste servidor pode alterar ou executar uma rotina de webhook.",
+  "diagram.flows.stopFailed": "Não foi possível parar esta execução.",
   "diagram.chat.failed": "Não foi possível acessar o agente.",

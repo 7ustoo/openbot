@@ -32,6 +32,8 @@ import type { messages as source } from "../en/diagram";
   "diagram.board.sample.chiefOutput":
     "Приоритеты на сегодня:\n1. Отправить обзор безопасности в Contoso.\n2. Ответить на снижение цен Northwind.\n3. Позвонить в Fabrikam.",
   "diagram.node.runNow": "Запустить",
+  "diagram.run.stop": "Остановить",
+  "diagram.run.stopping": "Остановка…",
   "diagram.run.scheduled": "Запущен регулярной задачей {routine}",
   "diagram.inspector.close": "Закрыть сведения о регулярной задаче",
   "diagram.routine.lens": "Какую регулярную задачу показать",
@@ -46,6 +48,7 @@ import type { messages as source } from "../en/diagram";
   "diagram.flows.webhookAdminOnly":
     "Изменять и запускать регулярную задачу по вебхуку может только владелец или администратор этого сервера.",
   "diagram.flows.runFailed": "Не удалось запустить эту регулярную задачу.",
+  "diagram.flows.stopFailed": "Не удалось остановить этот запуск.",
   "diagram.chat.title": "Изменить с помощью {name}",
   "diagram.chat.empty":
     "Расскажите {name}, что должна делать эта схема. Агент сам добавит агентов, регулярные задачи и связи.",

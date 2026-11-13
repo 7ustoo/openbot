@@ -25,3 +25,6 @@
   "diagram.board.sample.chiefTask": "阅读简报，确定今天的三项优先事项，并发布给团队。",
   "diagram.board.sample.chiefOutput":
     "今天的优先事项：\n1. 发送 Contoso 的安全评审。\n2. 回应 Northwind 的降价。\n3. 给 Fabrikam 打电话。",
+  "diagram.run.stop": "停止",
+  "diagram.run.stopping": "正在停止…",
+  "diagram.flows.stopFailed": "无法停止此次运行。",

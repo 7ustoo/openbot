@@ -28,8 +28,11 @@
   "diagram.board.sample.chiefTask": "Leggi il briefing, decidi le tre priorità di oggi e pubblicale per il team.",
   "diagram.board.sample.chiefOutput":
     "Priorità di oggi:\n1. Inviare la revisione di sicurezza a Contoso.\n2. Rispondere al taglio dei prezzi di Northwind.\n3. Chiamare Fabrikam.",
+  "diagram.run.stop": "Ferma",
+  "diagram.run.stopping": "Arresto…",
   "diagram.flows.unsupported":
     "Questo server non supporta i flussi di routine. Aggiorna OpenBot sul computer che lo esegue.",
   "diagram.flows.webhookAdminOnly":
     "Solo un proprietario o un amministratore di questo server può modificare o avviare una routine webhook.",
+  "diagram.flows.stopFailed": "Impossibile fermare questa esecuzione.",
   "diagram.chat.empty": "Di' a {name} cosa deve fare questo diagramma. Aggiunge per te agenti, routine e collegamenti.",
