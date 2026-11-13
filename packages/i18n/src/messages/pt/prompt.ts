@@ -1,6 +1,8 @@
   "prompt.question.next": "Próximo",
   "prompt.question.chooseAll": "Escolha todas as opções que se aplicam.",
   "prompt.question.somethingElse": "Outra coisa",
+  "prompt.approval.cut":
+    "Este cartão mostra só o início da solicitação, então oferece apenas Negar. Se Permitir não aparecer logo, atualize o OpenBot no servidor.",
   "prompt.approval.report.bugHeadline": "Encontrou um erro? Vamos corrigi-lo.",
   "prompt.approval.report.ideaHeadline": "Tem uma ideia? Vamos torná-la real.",
   "prompt.approval.report.dontSend": "Agora não",
