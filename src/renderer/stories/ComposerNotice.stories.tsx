@@ -83,6 +83,21 @@ export const UsageLimitReached: Story = {
       <ComposerUsageLimitNotice provider="codex" resetsAt={USAGE_RESETS_AT} />
     </ComposerStack>
   ),
+        </Show>
+      </ComposerStack>
+    );
+  },
+};
+
+/** Codex reports credits for the account, so the card says that work goes on, on credits. */
+export const UsageLimitOnCredits: Story = {
+  render: () => {
+          <ComposerUsageLimitNotice
+            provider="codex"
+            resetsAt={USAGE_RESETS_AT}
+            onCredits
+            onDismiss={() => setDismissed(true)}
+          />
 };
 
 /** Some providers report a spent window with no reset time, so the card names the way out instead. */

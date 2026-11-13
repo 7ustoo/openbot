@@ -5,6 +5,10 @@
   "composer.providerWait.silent": "Время без обновлений от {provider}: {duration}.",
   "composer.updateKey.action": "Сменить ключ",
   "composer.verifyAccount.action": "Подтвердить аккаунт",
+  "composer.usageLimit.credits": "Вы исчерпали лимит тарифа {provider}. Теперь ваши агенты используют ваши кредиты.",
+  "composer.usageLimit.creditsResets":
+    "Вы исчерпали лимит тарифа {provider}. Ваши агенты используют ваши кредиты до сброса {reset}.",
+  "composer.usageLimit.creditsTitle": "Используются кредиты",
   "composer.picker.everyone": "Все",
   "composer.picker.everyoneDescription": "Отвечает каждый агент канала",
   "composer.picker.badge.channel": "Канал",

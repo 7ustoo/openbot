@@ -14,6 +14,11 @@
   "composer.update.manual": "Devam etmek için {provider} uygulamasını çalıştığı bilgisayarda güncelleyin.",
   "composer.update.pending": "Güncelleniyor…",
   "composer.update.action": "Güncelle",
+  "composer.usageLimit.credits":
+    "{provider} plan sınırınızın tamamını kullandınız. Ajanlarınız artık kredilerinizi kullanıyor.",
+  "composer.usageLimit.creditsResets":
+    "{provider} plan sınırınızın tamamını kullandınız. Ajanlarınız sınır sıfırlanana kadar ({reset}) kredilerinizi kullanır.",
+  "composer.usageLimit.creditsTitle": "Krediler kullanılıyor",
   "composer.picker.option.agent": "{name} ajanı",
   "composer.picker.option.skill": "{name} becerisi",
   "composer.picker.option.file": "{name} dosyası",

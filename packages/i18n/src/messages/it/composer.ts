@@ -4,6 +4,11 @@
   "composer.signIn.pending": "Accesso…",
   "composer.updateKey.action": "Cambia chiave",
   "composer.verifyAccount.action": "Verifica account",
+  "composer.usageLimit.credits":
+    "Hai usato tutto il limite del piano {provider}. I tuoi agenti ora usano i tuoi crediti.",
+  "composer.usageLimit.creditsResets":
+    "Hai usato tutto il limite del piano {provider}. I tuoi agenti usano i tuoi crediti finché non si azzera {reset}.",
+  "composer.usageLimit.creditsTitle": "Uso dei crediti",
   "composer.picker.everyone": "Tutti",
   "composer.picker.everyoneDescription": "Ogni agente del canale risponde",
   "composer.picker.badge.workspace": "Workspace",

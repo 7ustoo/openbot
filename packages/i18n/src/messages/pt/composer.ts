@@ -9,6 +9,10 @@
   "composer.update.manual": "Atualize {provider} no computador em que ele é executado para continuar.",
   "composer.update.pending": "Atualizando…",
   "composer.update.action": "Atualizar",
+  "composer.usageLimit.credits": "Você usou todo o limite do plano {provider}. Seus agentes agora usam seus créditos.",
+  "composer.usageLimit.creditsResets":
+    "Você usou todo o limite do plano {provider}. Seus agentes usam seus créditos até a renovação em {reset}.",
+  "composer.usageLimit.creditsTitle": "Usando créditos",
   "composer.usageLimit.resets": "Você usou todo o seu limite de {provider}. Ele será renovado em {reset}.",
   "composer.picker.everyone": "Todos",
   "composer.picker.everyoneDescription": "Cada agente do canal responde",

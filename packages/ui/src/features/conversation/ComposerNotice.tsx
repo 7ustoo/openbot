@@ -239,15 +239,14 @@ export function formatUsageReset(resetsAt: number | null | undefined, format: Ap
 }
 
 /**
- * The plan limit, used up: the provider accepts no more turns on this model until its window resets.
- *
- * It carries no button on purpose. Nothing the user presses here gives them more quota - only time
- * does, or a different model, and the model picker under this notice already does that. So the card
- * says when the limit resets instead, which is the one fact the user needs to plan around it.
+ * A spent plan window can coexist with paid credits. With `onCredits`, the provider reported that the
+ * account keeps working on them, so the notice says that credits are in use, not that work stopped.
+ * Dismissing the notice only hides the reading; the provider still decides whether to accept the next turn.
  */
 export function ComposerUsageLimitNotice(props: {
   provider: AgentProviderId;
   resetsAt?: number | null;
+  onCredits?: boolean;
   onShown?: () => void;
 }) {
   const { t, format } = useText();
@@ -259,9 +258,19 @@ export function ComposerUsageLimitNotice(props: {
   const body = () => {
     const provider = agentProviderName(props.provider);
     const reset = resetAt();
+    if (props.onCredits)
+      return reset
+        ? t("composer.usageLimit.creditsResets", { provider, reset })
+        : t("composer.usageLimit.credits", { provider });
     return reset
       ? t("composer.usageLimit.resets", { provider, reset })
       : t("composer.usageLimit.selectModel", { provider });
   };
   return <ComposerNotice tone="danger" title={t("composer.usageLimit.title")} body={body()} />;
+    <ComposerNotice
+      tone={props.onCredits ? "warning" : "danger"}
+      title={props.onCredits ? t("composer.usageLimit.creditsTitle") : t("composer.usageLimit.title")}
+      body={body()}
+      onDismiss={props.onDismiss}
+    />
 }
