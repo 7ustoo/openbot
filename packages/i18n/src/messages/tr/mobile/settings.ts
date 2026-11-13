@@ -98,6 +98,9 @@
   "mobile.settings.animations.searchTransitionsFooter":
     "Arama sonuçları ve arama mesajları değiştiğinde kısa bir bulanıklıkla belirip kaybolur. Hareket azaltıldığında yalnızca solarak değişir. Bu kapalıyken hemen değişir.",
   "mobile.settings.feedback.footer": "Bu cihazda, uygulamadaki eylemler için dokunma geri bildirimi.",
+  "mobile.settings.feedback.replies": "Yanıt titreşimi",
+  "mobile.settings.feedback.repliesFooter":
+    "Sohbette bir ajanın yanıtı görünürken titreşim. Diğer titreşimler açık kalır.",
     "OpenBot çalışırken Kilit Ekranı'nda ve Dynamic Island'da ajan çalışmasını, mesajları, soruları ve onayları gösterir.",
   "mobile.settings.notifications.title": "Bildirimler",
   "mobile.settings.notifications.toggle": "Bildirimlere izin ver",

@@ -69,6 +69,9 @@
   "mobile.settings.animations.searchTransitions": "Anima i risultati di ricerca",
   "mobile.settings.animations.searchTransitionsFooter":
     "Quando cambiano, i risultati e i messaggi di ricerca compaiono e scompaiono con una breve sfocatura. Con il movimento ridotto, si dissolvono soltanto. Quando l'opzione è disattivata, cambiano subito.",
+  "mobile.settings.feedback.replies": "Feedback aptico risposte",
+  "mobile.settings.feedback.repliesFooter":
+    "Vibrazioni mentre la risposta di un agente appare in chat. L'altro feedback aptico resta attivo.",
   "mobile.settings.notifications.title": "Notifiche",
   "mobile.settings.notifications.toggle": "Consenti notifiche",
   "mobile.settings.notifications.footer":

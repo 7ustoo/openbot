@@ -72,6 +72,9 @@
   "mobile.settings.animations.searchTransitions": "Анимация результатов поиска",
   "mobile.settings.animations.searchTransitionsFooter":
     "Результаты и сообщения поиска плавно появляются и исчезают с лёгким размытием, когда меняются. Когда движение уменьшено, они только плавно появляются и исчезают. Если выключено, они меняются сразу.",
+  "mobile.settings.feedback.replies": "Вибрация ответов",
+  "mobile.settings.feedback.repliesFooter":
+    "Вибрация, пока в чате появляется ответ агента. Остальная вибрация остаётся включённой.",
   "mobile.settings.notifications.title": "Уведомления",
   "mobile.settings.notifications.toggle": "Разрешить уведомления",
   "mobile.settings.notifications.footer":
