@@ -10,6 +10,7 @@ export const messages = {
   "mobile.channel.deleted.restoreNamed": "Geri yükle: {name}",
   "mobile.channel.deleted.restoreFailed": "Kanal geri yüklenemedi",
   "mobile.channel.deleted.restoreFailedBody": "Bu kanal geri yüklenemedi. Tekrar deneyin.",
+  "mobile.channel.chat.waitFull": "Bekliyor - {name}, devam eden bir görev bitince başlayacak",
   "mobile.channel.form.searchAgents": "Ajanlarda ara",
   "mobile.channel.form.agentOptions": "Seçenekler",
   "mobile.channel.form.selectAll": "Tümünü seç",

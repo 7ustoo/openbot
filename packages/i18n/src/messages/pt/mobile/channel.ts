@@ -9,6 +9,7 @@ export const messages = {
   "mobile.channel.deleted.restoreNamed": "Restaurar {name}",
   "mobile.channel.deleted.restoreFailed": "Não foi possível restaurar o canal",
   "mobile.channel.deleted.restoreFailedBody": "Não foi possível restaurar este canal. Tente novamente.",
+  "mobile.channel.chat.waitFull": "Aguardando - {name} começa quando uma tarefa em andamento terminar",
   "mobile.channel.form.searchAgents": "Buscar agentes",
   "mobile.channel.form.agentOptions": "Opções",
   "mobile.channel.form.selectAll": "Selecionar tudo",

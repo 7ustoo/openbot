@@ -10,6 +10,7 @@ export const messages = {
   "mobile.channel.deleted.restoreNamed": "Ripristina {name}",
   "mobile.channel.deleted.restoreFailed": "Impossibile ripristinare il canale",
   "mobile.channel.deleted.restoreFailedBody": "Impossibile ripristinare questo canale. Riprova.",
+  "mobile.channel.chat.waitFull": "In attesa - {name} inizia quando termina un'attività in corso",
   "mobile.channel.form.searchAgents": "Cerca agenti",
   "mobile.channel.form.agentOptions": "Opzioni",
   "mobile.channel.form.deselectAll": "Deseleziona tutto",

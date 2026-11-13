@@ -11,6 +11,7 @@ export const messages = {
   "mobile.channel.deleted.restoreNamed": "Восстановить {name}",
   "mobile.channel.deleted.restoreFailed": "Не удалось восстановить канал",
   "mobile.channel.deleted.restoreFailedBody": "Не удалось восстановить этот канал. Попробуйте ещё раз.",
+  "mobile.channel.chat.waitFull": "Ожидание — {name} начнёт, когда завершится одна из текущих задач",
   "mobile.channel.form.searchAgents": "Поиск агентов",
   "mobile.channel.form.agentOptions": "Параметры",
   "mobile.channel.form.selectAll": "Выбрать все",
