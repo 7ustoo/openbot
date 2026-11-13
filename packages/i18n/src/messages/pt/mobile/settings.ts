@@ -170,6 +170,9 @@
   "mobile.settings.conversations.largeFiles": "Baixar arquivos grandes automaticamente",
   "mobile.settings.conversations.largeFilesFooter":
     "Imagens, vídeos e áudios com mais de {small} só são baixados quando você toca neles. Ative para baixá-los na hora, até {large}. Isso pode usar muitos dados móveis.",
+  "mobile.settings.conversations.fullQualityPhotos": "Enviar fotos em qualidade máxima",
+  "mobile.settings.conversations.fullQualityPhotosFooter":
+    "Quando desativado, o app envia uma cópia menor de cada foto, com até 2048 pixels no lado maior. Ela chega mais rápido em uma conexão lenta. Ative para enviar a foto original.",
   "mobile.settings.profile.options": "Opções do perfil",
   "mobile.settings.profile.activity.title": "Atividade em {server}",
   "mobile.settings.profile.activity.offline": "Conecte-se a {server} para ver sua atividade.",

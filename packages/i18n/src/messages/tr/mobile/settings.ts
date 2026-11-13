@@ -167,6 +167,9 @@
   "mobile.settings.conversations.largeFiles": "Büyük dosyaları otomatik indir",
   "mobile.settings.conversations.largeFilesFooter":
     "{small} üzerindeki görseller, videolar ve sesler yalnızca dokunduğunuzda iner. {large} boyutuna kadar hemen indirmek için bunu açın. Bu çok mobil veri kullanabilir.",
+  "mobile.settings.conversations.fullQualityPhotos": "Fotoğrafları tam kalitede gönder",
+  "mobile.settings.conversations.fullQualityPhotosFooter":
+    "Bu kapalıyken uygulama her fotoğrafın daha küçük bir kopyasını gönderir, uzun kenarda en fazla 2048 piksel. Yavaş bağlantıda daha hızlı ulaşır. Orijinal fotoğrafı göndermek için açın.",
   "mobile.settings.profile.options": "Profil seçenekleri",
   "mobile.settings.profile.activity.title": "{server} üzerindeki etkinlik",
   "mobile.settings.profile.activity.offline": "Etkinliğini görmek için {server} sunucusuna bağlan.",

@@ -91,6 +91,9 @@
   "mobile.settings.conversations.largeFiles": "自动下载大文件",
   "mobile.settings.conversations.largeFilesFooter":
     "超过 {small} 的图片、视频和音频只在你轻点时下载。开启后，{large} 以内的会立即下载。这可能会使用大量移动数据。",
+  "mobile.settings.conversations.fullQualityPhotos": "以原始画质发送照片",
+  "mobile.settings.conversations.fullQualityPhotosFooter":
+    "关闭时，应用会发送每张照片的较小副本，长边最多 2048 像素，在慢速连接上更快送达。打开后发送原始照片。",
   "mobile.settings.profile.options": "个人资料选项",
   "mobile.settings.profile.activity.title": "{server} 上的活动",
   "mobile.settings.profile.activity.offline": "连接到 {server} 以查看你的活动。",

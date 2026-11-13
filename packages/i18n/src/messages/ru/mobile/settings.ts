@@ -142,6 +142,9 @@
   "mobile.settings.conversations.largeFiles": "Скачивать большие файлы автоматически",
   "mobile.settings.conversations.largeFilesFooter":
     "Изображения, видео и аудио больше {small} скачиваются только по нажатию. Включите, чтобы скачивать их сразу, до {large}. Это может расходовать много мобильного трафика.",
+  "mobile.settings.conversations.fullQualityPhotos": "Отправлять фото в полном качестве",
+  "mobile.settings.conversations.fullQualityPhotosFooter":
+    "Когда это выключено, приложение отправляет уменьшенную копию каждого фото, до 2048 пикселей по длинной стороне. Она быстрее доходит при медленном соединении. Включите, чтобы отправлять исходное фото.",
   "mobile.settings.profile.options": "Параметры профиля",
   "mobile.settings.profile.activity.title": "Активность: {server}",
   "mobile.settings.profile.activity.offline": "Подключитесь к {server}, чтобы увидеть свою активность.",
