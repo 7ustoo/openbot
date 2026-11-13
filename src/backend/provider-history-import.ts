@@ -74,6 +74,12 @@ export interface ProviderHistoryImportInput {
    * routine's side thread, as at the turn completion. Left out, it cannot.
    */
   quietTeammateThread?: boolean;
+  /**
+   * Whether this teammate's answer replies to a request that a quiet routine run of the agent sent.
+   * Its turn can have ended quiet after a call to the no-update tool. A run whose record is gone does
+   * not count: the tool refused its answer, so the answer showed. Left out, no answer counts.
+   */
+  continuesQuietRun?(delivery: DeliveryContext["delivery"]): boolean;
 }
 
 export interface ProviderHistoryImportResult {
@@ -310,20 +316,29 @@ type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
     let noUpdateCalled = false;
     let failureReported = false;
     let imageGenerated = false;
+    // A teammate's answer to a quiet routine run is quiet only after a call to the no-update tool.
+    let needsNoUpdate = false;
         // Every delivery of the turn must be a scheduled run or a teammate update, as at the turn
         // completion: a message steered into the turn waits for the answer.
         if (routine !== false && item.type === "userMessage" && typeof item.clientId === "string") {
           const delivery = input.findDelivery(item.clientId)?.delivery;
           // A continuation turn has its own client ID, so the check uses the delivery's ID.
+          const continuesQuietRun =
+            delivery !== undefined &&
+            input.quietTeammateThread === true &&
+            input.continuesQuietRun?.(delivery) === true;
+          if (continuesQuietRun) needsNoUpdate = true;
           routine =
             delivery !== undefined &&
             ((input.quietTeammateThread === true && quietTeammateDelivery(delivery)) ||
-              (delivery.sender.kind === "routine" && input.quietRoutineDelivery(delivery.id)));
+              (delivery.sender.kind === "routine" && input.quietRoutineDelivery(delivery.id)) ||
+              continuesQuietRun);
           // A completed delivery with an error is a run whose agent reported a failure: never quiet.
           if (delivery?.status === "completed" && delivery.error !== null) failureReported = true;
         }
         if (generatedMediaKind(item)) imageGenerated = true;
         if (isNoUpdateToolCall(item)) noUpdateCalled = true;
+    if (!routine || (needsNoUpdate && !noUpdateCalled)) return "none";
     if (failureReported) return "answered";
     if (noUpdateCalled) return imageGenerated ? "image" : "quiet";
     return markers > 0 && !reported && !imageGenerated ? "quiet" : "answered";
