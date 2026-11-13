@@ -554,6 +554,7 @@ const MAX_SECTION_TEAMMATES = 32;
 /** How long an archive waits for the provider to end the turn that it stopped. After it, the archive is refused. */
 const TASK_STOP_WAIT_MS = 15_000;
  * Mistral Vibe 3.1.0 saves its account catalogue while its probe session is open (`probeCloseDelayMs`).
+ * OpenCode 2.2.5 and 2.3.0 list their new catalogue about 3 s after they start (#6185).
 /**
  * How long a Codex session with no turn stays loaded in its app server. The app server keeps the
  * MCP servers of each loaded thread, and stops all of them only when the whole process is idle.
