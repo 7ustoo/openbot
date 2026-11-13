@@ -1,3 +1,6 @@
+//   A stop with no crash dump since the file was written is a kill or a power loss, not the #992 crash,
+//   which Crashpad records: the next start tries the GPU once more and marks its own file `retried`.
+//   A start that stops again keeps software rendering on, so a stop that Crashpad misses costs one start (#6208).
 // patch release keeps the Chromium major version, so it does not make a failing computer stop again.
 // On a Wayland session, software rendering starts OpenBot again on XWayland (`linux-wayland-output.ts`).
 // A server (`OPENBOT_SERVER=1` or a hosted server) runs under a virtual display with no GPU, so it
@@ -7,19 +10,35 @@
 // no start file: a server is often stopped soon after a start. `OPENBOT_DISABLE_GPU=1` turns off
 // hardware acceleration on a server; `OPENBOT_DISABLE_GPU=0` does not change a server.
 // The renderer sandbox stays on in all cases.
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { countCrashDumps } from "./run-marker";
 // `viz::ExitCode::RESULT_CODE_GPU_EXIT_ON_CONTEXT_LOST`: the GPU process stops on purpose when the GPU
 // context is lost (for example after suspend and resume), and Chromium starts it again.
 const GPU_EXIT_ON_CONTEXT_LOST = 34;
 interface GpuFailureRecord {
   chromium: string;
+  /** Start file only: that start was the one retry after a stop with no crash dump. */
+  retried: boolean;
+}
+
+/** A start file that an earlier start left. */
+interface UnfinishedStart extends GpuFailureRecord {
+  /** Crashpad wrote a dump after the file was written. */
+  crashed: boolean;
 type LinuxGpuModeReason =
   | "server"
+  | "unfinished-start-retry"
 interface LinuxGpuModeInput {
   server: boolean;
   chromiumMajor: string;
+  unfinishedStart: UnfinishedStart | undefined;
 function resolveLinuxGpuMode(input: LinuxGpuModeInput): LinuxGpuMode {
   if (!input.server && input.disableGpu === "0") return { hardwareAcceleration: true, reason: "environment-on" };
   if (input.server) return { hardwareAcceleration: true, reason: "server" };
+    if (input.unfinishedStart.crashed || input.unfinishedStart.retried) {
+      return { hardwareAcceleration: false, reason: "unfinished-start" };
+    }
+    return { hardwareAcceleration: true, reason: "unfinished-start-retry" };
   /** `OPENBOT_SERVER=1` or a hosted server: a virtual display with no GPU. */
   server: boolean;
 /** Reads the evidence and decides if this start uses hardware acceleration. It changes nothing. */
@@ -31,7 +50,7 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
     disableGpu: process.env.OPENBOT_DISABLE_GPU,
     chromiumMajor: chromiumMajorVersion(),
     crash: linux ? readGpuFailure(join(userDataPath, GPU_CRASH_FILE)) : undefined,
-    unfinishedStart: linux ? readGpuFailure(join(userDataPath, GPU_START_FILE)) : undefined,
+    unfinishedStart: linux ? readUnfinishedStart(join(userDataPath, GPU_START_FILE)) : undefined,
   });
 }
 
@@ -41,6 +60,9 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
     if (options.ownsInstance && (mode.reason === "gpu-process-crash" || mode.reason === "unfinished-start")) {
           `Remove ${mode.reason === "gpu-process-crash" ? crashPath : startPath}` +
           `${options.server ? "" : " or set OPENBOT_DISABLE_GPU=0"} to try the GPU again.`,
+  if (options.ownsInstance && mode.reason === "unfinished-start-retry") {
+    logger.warn("The previous start stopped before it was confirmed, with no crash dump. The GPU gets one more start.");
+  }
   if (mode.reason === "server") {
     // `disableHardwareAcceleration()` also turns off WebGL, and Chromium has no automatic SwiftShader
     // WebGL fallback. Compositing, raster, 2D canvas and video stay on the CPU, as with that call.
@@ -48,7 +70,7 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
     app.commandLine.appendSwitch("enable-unsafe-swiftshader");
   }
   if (mode.reason !== "server") {
-    writeGpuFailure(startPath, chromiumMajor);
+    writeGpuFailure(startPath, chromiumMajor, mode.reason === "unfinished-start-retry");
     const confirmStart = () => removeFile(startPath);
     void app.whenReady().then(() => setTimeout(confirmStart, options.startConfirmMs ?? DEFAULT_START_CONFIRM_MS));
     // Not `will-quit`: it fires only after the teardown, which can take longer than a stop allows
@@ -61,5 +83,20 @@ function chromiumMajorVersion(): string {
   return process.versions.chrome?.split(".")[0] ?? "";
 }
 
-    return { chromium: parsed.chromium };
-function writeGpuFailure(path: string, chromiumMajor: string): void {
+    return { chromium: parsed.chromium, retried: parsed.retried === true };
+function readUnfinishedStart(path: string): UnfinishedStart | undefined {
+  const record = readGpuFailure(path);
+  if (!record) return undefined;
+  // With no time, every dump counts: the start then keeps software rendering, as before #6208.
+  let writtenAt = 0;
+  try {
+    writtenAt = statSync(path).mtimeMs;
+  } catch (error) {
+    logger.warn(`Unable to read the time of ${path}:`, toLogValue(error));
+  }
+  // No upper limit: a clock that goes back after a reboot must not hide a dump.
+  return { ...record, crashed: countCrashDumps(app.getPath("crashDumps"), writtenAt, Number.POSITIVE_INFINITY) > 0 };
+}
+
+function writeGpuFailure(path: string, chromiumMajor: string, retried = false): void {
+    writeFileSync(path, JSON.stringify({ version: 1, chromium: chromiumMajor, ...(retried ? { retried } : {}) }));

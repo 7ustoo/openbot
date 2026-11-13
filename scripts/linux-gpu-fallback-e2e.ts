@@ -1,10 +1,14 @@
 //    A GPU process exit after a GPU context loss, which Chromium restarts, writes no crash file.
-//    that starts confirms the start, also when the teardown is killed before it ends.
+// 4. A start that is killed before it is confirmed leaves no crash dump, so the next start tries the GPU
+//    once more. A kill of that start, or a crash of the main process, makes the next start use software
+//    rendering. A quit that starts confirms the start, also when the teardown is killed before it ends.
 // 6. A server composites on the CPU, has WebGL (#6404), and writes no start file, also with
 //    `OPENBOT_DISABLE_GPU=0`. A GPU process crash turns off hardware acceleration at the next start,
 //    and `OPENBOT_DISABLE_GPU=1` turns it off. Under `xvfb-run` on a computer with no GPU, the report
 //    shows SwiftShader as the WebGL renderer of the server step.
+import { countCrashDumps } from "../src/main/run-marker";
   webglRenderer: string | null;
+  crashDumps: string;
   const contextLost = join(root, "context-lost");
   launch = await start(contextLost, 1_000, {}, ["--context-lost"]);
   assert.equal(existsSync(join(contextLost, GPU_CRASH_FILE)), false, "a context-loss exit writes no crash file");
@@ -12,6 +16,26 @@
   launch = await start(contextLost, 1_000);
   steps.push({ step: "after a GPU context loss", ready: launch.ready });
   await quit(launch);
+  // 4. A killed start (#6208) gets one retry. A second stop, or a crash (as with SIGTRAP in #992), turns off the GPU.
+  launch = await start(killed, 600_000);
+  assert.deepEqual(launch.ready.mode, { hardwareAcceleration: true, reason: "unfinished-start-retry" });
+  assert.equal(launch.ready.hardwareAccelerationEnabled, true);
+  steps.push({ step: "retry after a killed start", ready: launch.ready });
+  await killTree(launch.ready.pid, launch.exited);
+  steps.push({ step: "after a killed retry", ready: launch.ready });
+  await quit(launch);
+  const crashed = join(root, "crashed-start");
+  launch = await start(crashed, 600_000);
+  launch.child.stdin?.write("crash\n");
+  await launch.exited;
+  const crashDumps = launch.ready.crashDumps;
+  await until(
+    () => countCrashDumps(crashDumps, 0, Number.POSITIVE_INFINITY) > 0,
+    "the main process crash writes a dump",
+  );
+  launch = await start(crashed, 1_000);
+  assert.deepEqual(launch.ready.mode, { hardwareAcceleration: false, reason: "unfinished-start" });
+  steps.push({ step: "after a crashed start", ready: launch.ready });
   const hung = join(root, "hung-quit");
   launch = await start(hung, 600_000, {}, ["--hang-on-quit"]);
   launch.child.stdin?.write("quit\n");

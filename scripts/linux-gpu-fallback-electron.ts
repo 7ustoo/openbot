@@ -1,4 +1,8 @@
 // does and opens a window with a blurred backdrop. It reports the WebGL renderer of the page.
+// quits the app, so the app also quits when the test stops. A "crash" line crashes the main process.
+import { app, BrowserWindow, crashReporter } from "electron";
+// As `src/main/index.ts`, with its default `crashDumps` path: the next start reads the dumps.
+crashReporter.start({ uploadToServer: false });
   server: process.argv.includes("--server"),
 // `--hang-on-quit`: a teardown that does not end, as when `dev:stop` or the shutdown deadline stops it.
 if (process.argv.includes("--hang-on-quit")) app.on("before-quit", (event) => event.preventDefault());
@@ -17,3 +21,5 @@ if (process.argv.includes("--hang-on-quit")) app.on("before-quit", (event) => ev
     })()`,
   );
       webglRenderer,
+      crashDumps: app.getPath("crashDumps"),
+    if (chunk.includes("crash")) process.crash();
