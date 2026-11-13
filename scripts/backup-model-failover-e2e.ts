@@ -12,6 +12,7 @@
 //   5. After a restart, the agent goes back to its own model, with a note.
 // Also checks continuation after a usage limit interrupts partial work: on a backup, or with no
 // ready backup on the same model when its limit ends (#6660).
+// A spent credit balance moves to a backup with a note that names the spent model and what to do (#7965).
 // `bun run test:backup-model-failover`. Writes .openbot-build/backup-model-failover-e2e/report.json.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -131,6 +132,9 @@ let reset = false;
     case "account/rateLimits/read": return reply({ rateLimits: { limitId: "codex", primary: { usedPercent: reset ? 0 : 100, windowDurationMins: 300, resetsAt: Math.floor(Date.now() / 1000) + 3600 }, secondary: null }, rateLimitsByLimitId: null });
     case "account/rateLimitResetCredit/consume": reset = true; return reply({ outcome: "reset" });
       const limited = current.includes("usage-") && !reset;
+          const error = current.includes("usage-spent")
+            ? { message: "Your credit balance is too low to continue.", codexErrorInfo: "usageLimitExceeded" }
+            : { message: "You've hit your usage limit. Try again later.", codexErrorInfo: "usageLimitExceeded" };
           if (caseId !== "no-case") {
             const continued = input.includes("Continue the unfinished task") && input.includes("checkpoint-result=" + caseId);
             fs.appendFileSync(${JSON.stringify(workLog)}, JSON.stringify({ caseId, step: continued ? "final" : "repeated-checkpoint" }) + "\\n");
@@ -479,6 +483,26 @@ try {
     assert.equal(agent.usageLimitReturn, undefined, "Nothing is left to go back to.");
     const notes = await markers(mover.id, MODEL_SWITCH_ITEM_TYPES["provider-error-ended"]);
     assert.deepEqual(notes, [sourceText("status.agent.modelReturnedAfterError", { model: modelName(PRIMARY) })]);
+    return { notes };
+  });
+
+  await check("a spent balance names the model it left and what to do", async () => {
+    await restart();
+    const agent = await createCodex("Spent balance", automaticBackups);
+    const outcome = await send(agent.id, "usage-spent case:spent");
+    assert.equal(outcome.status, "completed", `The task completes on its backup: ${outcome.error}`);
+    const moved = agentOf(agent.id);
+    assert.equal(moved.provider, "claude", "The agent is on its backup model.");
+    assert.equal(moved.usageLimitReturn ?? null, null, "The agent does not go back to a spent balance by itself.");
+    const spent =
+      service.listModels().find((option) => option.provider === "codex" && option.id === CODEX_MODEL)?.name ??
+      CODEX_MODEL;
+    const notes = await markers(agent.id, MODEL_SWITCH_ITEM_TYPES["provider-error"]);
+    assert.deepEqual(
+      notes,
+      [sourceText("status.agent.modelSwitchedForSpentBalance", { previous: spent, model: modelName(moved.model) })],
+      "The note names the spent model, the backup, and what to do.",
+    );
     return { notes };
   });
 
