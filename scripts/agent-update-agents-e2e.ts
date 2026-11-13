@@ -88,6 +88,8 @@ try {
     listModels: () => models,
     agentModels: () => models,
     providerAccounts: () => undefined,
+    // No provider rows: each listed model can run.
+    providerStatuses: () => [],
     // AgentService refuses a provider or model change while the agent has a turn or queued messages.
     updateAgent: (input: UpdateAgentInput, initiatingAgentId: string) =>
       busyAgentIds.has(input.agentId) && input.model !== undefined
