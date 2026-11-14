@@ -54,6 +54,12 @@
   "settings.chatColor.red": "Kırmızı",
   "settings.chatColor.green": "Yeşil",
   "settings.chatColor.blue": "Mavi",
+  "settings.bubbleStyle.title": "Balonlarınız",
+  "settings.bubbleStyle.description":
+    "Bir ajanla sohbette balonlarınız ajanın rengini alır. Bunu yalnızca siz görürsünüz.",
+  "settings.bubbleStyle.solid": "Dolu",
+  "settings.bubbleStyle.tint": "Ton",
+  "settings.bubbleStyle.classic": "Klasik",
   "settings.conversations.title": "Konuşmalar",
   "settings.launchAtLogin.title": "Oturum açıldığında OpenBot'u başlat",
   "settings.menuBar.title": "OpenBot’u menü çubuğunda göster",

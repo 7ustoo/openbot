@@ -40,6 +40,12 @@
   "settings.chatColor.red": "Rosso",
   "settings.chatColor.green": "Verde",
   "settings.chatColor.blue": "Blu",
+  "settings.bubbleStyle.title": "Le tue bolle",
+  "settings.bubbleStyle.description":
+    "In una chat con un agente, le tue bolle prendono il colore dell'agente. Lo vedi solo tu.",
+  "settings.bubbleStyle.solid": "Pieno",
+  "settings.bubbleStyle.tint": "Tinta",
+  "settings.bubbleStyle.classic": "Classico",
   "settings.menuBar.title": "Mostra OpenBot nella barra dei menu",
   "settings.menuBar.description": "Apri o chiudi OpenBot da un’icona nella barra dei menu.",
   "settings.keepAwake.title": "Mantieni attivo il computer",
