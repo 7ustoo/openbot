@@ -130,6 +130,13 @@
   "server.settings.memoryDescription": "Что агенты на этом сервере запоминают и чему учатся.",
   "server.settings.memoriesCard": "Воспоминания",
   "server.settings.learningCard": "Обучение",
+  "server.settings.appearance": "Форма и цвет",
+  "server.settings.appearanceShapes": "Формы сервера",
+  "server.settings.appearanceShapeOption": "Форма {number}",
+  "server.settings.appearanceColors": "Цвет сервера",
+  "server.settings.appearanceAutoColor": "Автоматический цвет сервера",
+  "server.settings.appearanceColorOption": "Цвет сервера: {color}",
+  "server.settings.appearanceReset": "Сбросить форму и цвет",
   "server.companySignIn.desktopOnly": "Настройте единый вход в настольном приложении OpenBot.",
   "server.settings.agents": "Агенты",
   "server.settings.agentsDescription":

@@ -148,6 +148,13 @@
   "mobile.server.settings.deleteBody":
     "OpenBot останавливает сервер на его компьютере и перемещает его агентов, чаты и файлы в корзину этого компьютера. Сервер исчезнет из списка серверов на всех ваших устройствах.",
   "mobile.server.settings.delete": "Удалить сервер",
+  "mobile.server.settings.appearance": "Форма и цвет",
+  "mobile.server.settings.appearanceShape": "Форма",
+  "mobile.server.settings.appearanceShapeOption": "Форма {number}",
+  "mobile.server.settings.appearanceColor": "Цвет сервера",
+  "mobile.server.settings.appearanceAutomatic": "Автоматически",
+  "mobile.server.settings.appearanceReset": "Сбросить",
+  "mobile.server.settings.appearanceSaveFailed": "Не удалось сохранить форму и цвет сервера. Повторите попытку.",
   "mobile.server.route.member": "Участник",
   "mobile.server.route.timezone": "Часовой пояс",
   "mobile.server.route.personality": "Личность агента",

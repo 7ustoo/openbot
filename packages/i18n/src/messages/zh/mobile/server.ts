@@ -86,6 +86,13 @@
   "mobile.server.settings.deleteBody":
     "OpenBot 会在其电脑上停止该服务器，并将其智能体、聊天和文件移到该电脑的废纸篓。该服务器会从你所有设备的服务器列表中移除。",
   "mobile.server.settings.delete": "删除服务器",
+  "mobile.server.settings.appearance": "形状和颜色",
+  "mobile.server.settings.appearanceShape": "形状",
+  "mobile.server.settings.appearanceShapeOption": "形状 {number}",
+  "mobile.server.settings.appearanceColor": "服务器颜色",
+  "mobile.server.settings.appearanceAutomatic": "自动",
+  "mobile.server.settings.appearanceReset": "重置",
+  "mobile.server.settings.appearanceSaveFailed": "无法保存服务器的形状和颜色，请重试。",
   "mobile.server.route.settings": "服务器设置",
   "mobile.server.route.invite": "邀请他人",
   "mobile.server.route.member": "成员",

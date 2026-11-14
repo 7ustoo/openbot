@@ -116,6 +116,13 @@
   "server.settings.memoryDescription": "Escolha o que os agentes deste servidor lembram e aprendem.",
   "server.settings.memoriesCard": "Memórias",
   "server.settings.learningCard": "Aprendizado",
+  "server.settings.appearance": "Forma e cor",
+  "server.settings.appearanceShapes": "Formas do servidor",
+  "server.settings.appearanceShapeOption": "Forma {number}",
+  "server.settings.appearanceColors": "Cor do servidor",
+  "server.settings.appearanceAutoColor": "Cor automática do servidor",
+  "server.settings.appearanceColorOption": "Cor do servidor: {color}",
+  "server.settings.appearanceReset": "Redefinir forma e cor",
   "server.companySignIn.desktopOnly": "Configure o login único no app OpenBot para computador.",
   "server.settings.agents": "Agentes",
   "server.settings.agentsDescription":

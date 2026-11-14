@@ -192,6 +192,14 @@
   "mobile.server.settings.deleteBody":
     "O OpenBot para o servidor no computador dele e move os agentes, conversas e arquivos para a lixeira desse computador. O servidor sai da lista de servidores em todos os seus dispositivos.",
   "mobile.server.settings.delete": "Excluir servidor",
+  "mobile.server.settings.appearance": "Forma e cor",
+  "mobile.server.settings.appearanceShape": "Forma",
+  "mobile.server.settings.appearanceShapeOption": "Forma {number}",
+  "mobile.server.settings.appearanceColor": "Cor do servidor",
+  "mobile.server.settings.appearanceAutomatic": "Automática",
+  "mobile.server.settings.appearanceReset": "Redefinir",
+  "mobile.server.settings.appearanceSaveFailed":
+    "Não foi possível salvar a forma e a cor do servidor. Tente novamente.",
   "mobile.server.route.member": "Membro",
   "mobile.server.route.timezone": "Fuso horário",
   "mobile.server.route.personality": "Personalidade do agente",
