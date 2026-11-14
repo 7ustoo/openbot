@@ -1,4 +1,8 @@
   "error.connector.githubUnavailable": "В этой сборке OpenBot нет GitHub App.",
+  "error.connector.bitwardenCliMissing":
+    "OpenBot не находит Bitwarden CLI. Установите bw, проверьте, что он работает в новом терминале, и подключитесь снова.",
+  "error.connector.bitwardenFolderMissing":
+    "В Bitwarden должна быть ровно одна папка с именем Shared with OpenBot. Создайте её или удалите лишнюю, затем подключитесь снова.",
   "error.connector.bitwardenHostInput":
     "Введите адрес сервера HTTPS, client_id и client_secret ключа API и мастер-пароль.",
   "error.connector.bitwardenHostFailed":

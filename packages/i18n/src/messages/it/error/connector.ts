@@ -1,5 +1,9 @@
     "La CLI di 1Password non ha effettuato l'accesso. Attiva la sua integrazione nell'app 1Password, poi connetti di nuovo.",
     "Impossibile leggere Bitwarden. Installa la CLI bw, accedi, sbloccala e crea una cartella chiamata Shared with OpenBot. Connetti con una nuova chiave di sessione.",
+  "error.connector.bitwardenCliMissing":
+    "OpenBot non trova la CLI di Bitwarden. Installa bw, verifica che funzioni in un nuovo terminale, poi connetti di nuovo.",
+  "error.connector.bitwardenFolderMissing":
+    "Bitwarden deve avere esattamente una cartella chiamata Shared with OpenBot. Creala o rimuovi quella in più, poi connetti di nuovo.",
   "error.connector.bitwardenHostInput":
     "Inserisci un indirizzo del server HTTPS, client_id e client_secret della chiave API e la password principale.",
   "error.connector.bitwardenHostFailed":
