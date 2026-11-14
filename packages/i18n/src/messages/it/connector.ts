@@ -69,6 +69,8 @@
   "connector.discord.accessHostUpdate": "Aggiorna OpenBot su {host} per scegliere i ruoli.",
   "connector.telegram.helpRelayUnavailableHost":
     "OpenBot su {host} non può ricevere i messaggi di Telegram. Su {host}, accedi, dai un nome al server nelle impostazioni del server e tieni OpenBot aperto.",
+  "connector.telegram.helpNotLinked":
+    "Questa chat non è collegata a questo server. Seleziona Riconnetti per collegarla.",
   "connector.telegram.retryAt": "Telegram ha chiesto a OpenBot di aspettare. Nuovo tentativo alle {time}.",
   "connector.telegram.disconnectAllTitle": "Disconnetti Telegram",
   "connector.telegram.disconnectAllSummary":

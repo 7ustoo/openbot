@@ -41,6 +41,7 @@
   // {host} is the joined server's name.
   "connector.discord.accessHostUpdate": "请更新 {host} 上的 OpenBot，以选择角色。",
   // Marketplace > Apps > Telegram: each chat adds the one OpenBot bot, and the Telegram
+  "connector.telegram.helpNotLinked": "此聊天未关联到此服务器。选择“重新连接”进行关联。",
   "connector.telegram.disconnectAllTitle": "断开 Telegram",
   "connector.telegram.disconnectAllSummary": "所有聊天都将断开，其他人无法再通过 OpenBot 机器人联系你的助手。",
   "connector.telegram.disconnectAllSummaryOrchestrator":

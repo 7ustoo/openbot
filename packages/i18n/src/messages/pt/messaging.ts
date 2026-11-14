@@ -1,3 +1,5 @@
+  "messaging.help.not_linked":
+    "Este workspace não está vinculado a este servidor. Selecione Reconectar para vinculá-lo.",
   "messaging.discordHelp.invalid_token":
     "O Discord não aceita mais o OpenBot neste servidor do Discord. Ele pode ter sido removido. Conecte o servidor do Discord novamente.",
   "messaging.discordHelp.secret_storage_unavailable":

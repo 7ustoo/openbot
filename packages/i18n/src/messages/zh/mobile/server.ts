@@ -447,6 +447,7 @@
   "mobile.server.connectors.slack.workspaceTitle": "工作区",
   // {scopes} lists Slack permissions, such as "chat:write and users:read".
   // {time} is a time, such as 14:30.
+  "mobile.server.connectors.slack.helpNotLinked": "此工作区未关联到 {host}。轻点“重新连接”进行关联。",
   "mobile.server.connectors.slack.disconnectTitle": "断开 {workspace}？",
   "mobile.server.connectors.slack.installFailed": "Slack 未完成安装，请重试。",
   // Discord: a Discord server adds the one OpenBot bot. Always write "Discord server": "server" alone
@@ -466,6 +467,7 @@
   "mobile.server.connectors.telegram.attention": { other: "{count} 个聊天需要关注" },
   "mobile.server.connectors.telegram.groupTitle": "群组",
   "mobile.server.connectors.telegram.directTitle": "私聊",
+  "mobile.server.connectors.telegram.helpNotLinked": "此聊天未关联到 {host}。轻点“重新连接”进行关联。",
   // {time} is a time, such as 14:30.
   "mobile.server.connectors.telegram.linkTitle": "关联聊天",
   "mobile.server.connectors.telegram.linkAnother": "关联其他聊天",
