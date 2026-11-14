@@ -107,6 +107,15 @@
   "server.routineFeed.turnOffDescription":
     "A URL atual para de funcionar. Se você ligar o feed de novo, ele terá uma nova URL.",
   "server.routineFeed.agentsLoadFailed": "Não foi possível carregar os agentes.",
+  "server.settings.group.agents": "Agentes",
+  "server.settings.group.people": "Pessoas",
+  "server.settings.group.server": "Servidor",
+  "server.settings.agentDefaultsTitle": "Padrões dos agentes",
+  "server.settings.threadsCard": "Tópicos e fuso horário",
+  "server.settings.memoryTitle": "Memória",
+  "server.settings.memoryDescription": "Escolha o que os agentes deste servidor lembram e aprendem.",
+  "server.settings.memoriesCard": "Memórias",
+  "server.settings.learningCard": "Aprendizado",
   "server.companySignIn.desktopOnly": "Configure o login único no app OpenBot para computador.",
   "server.settings.agents": "Agentes",
   "server.settings.agentsDescription":

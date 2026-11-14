@@ -121,6 +121,15 @@
   "server.routineFeed.turnOffDescription":
     "Текущий URL перестанет работать. Если вы снова включите ленту, она получит новый URL.",
   "server.routineFeed.agentsLoadFailed": "Не удалось загрузить агентов.",
+  "server.settings.group.agents": "Агенты",
+  "server.settings.group.people": "Люди",
+  "server.settings.group.server": "Сервер",
+  "server.settings.agentDefaultsTitle": "Настройки агентов по умолчанию",
+  "server.settings.threadsCard": "Ветки и часовой пояс",
+  "server.settings.memoryTitle": "Память",
+  "server.settings.memoryDescription": "Что агенты на этом сервере запоминают и чему учатся.",
+  "server.settings.memoriesCard": "Воспоминания",
+  "server.settings.learningCard": "Обучение",
   "server.companySignIn.desktopOnly": "Настройте единый вход в настольном приложении OpenBot.",
   "server.settings.agents": "Агенты",
   "server.settings.agentsDescription":
