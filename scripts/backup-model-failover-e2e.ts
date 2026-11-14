@@ -13,6 +13,8 @@
 // Also checks continuation after a usage limit interrupts partial work: on a backup, or with no
 // ready backup on the same model when its limit ends (#6660).
 // A spent credit balance moves to a backup with a note that names the spent model and what to do (#7965).
+// A message runs again after its Claude process closed and resumed the saved session, and a message
+// whose uuid the saved session holds runs with a new uuid (#9270).
 // `bun run test:backup-model-failover`. Writes .openbot-build/backup-model-failover-e2e/report.json.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -94,6 +96,7 @@ const turn = (message) => {
   const fails = failing.includes(model);
   const acts = JSON.stringify(message).includes("act-then-fail");
   fs.appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify({ model, failed: fails }) + "\\n");
+  fs.appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify({ model, failed: fails, input, pid: process.pid }) + "\\n");
   if (fails) {
     if (acts) assistant("Partial answer.");
     result({ is_error: true, result: ${JSON.stringify(PROVIDER_ERROR)} });
@@ -104,6 +107,14 @@ const turn = (message) => {
 };
 // As in Claude Code, a message whose uuid this process already took does not run, and gets no result (#6676).
 const taken = new Set();
+// Claude Code also skips a uuid that the saved session holds with a reply after it, such as the error
+// reply of a refused turn, and only reports it completed (#9270). This stand-in reads each message
+// of the saved session as answered. "session-holds" acts as a message that an earlier run of
+// OpenBot sent, so the session holds its first uuid. "session-skips" is skipped with each uuid.
+const saved = new Set(previous.map((row) => row.uuid));
+let heldOnce = false;
+const lifecycle = (uuid, state) =>
+  process.stdout.write(JSON.stringify({ type: "command_lifecycle", command_uuid: uuid, state, uuid: randomUUID(), session_id: sessionId }) + "\\n");
 let buffer = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
@@ -120,7 +131,15 @@ process.stdin.on("data", (chunk) => {
       write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: {} } });
     } else if (message.type === "user" && !taken.has(message.uuid)) {
       taken.add(message.uuid);
+      const held = !heldOnce && line.includes("session-holds");
+      if (held) heldOnce = true;
+      if (held || saved.has(message.uuid) || line.includes("session-skips")) {
+        lifecycle(message.uuid, "completed");
+        continue;
+      }
+      lifecycle(message.uuid, "started");
       turn(message);
+      lifecycle(message.uuid, "completed");
     }
   }
 });
@@ -159,6 +178,7 @@ class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   /** The provider thread of the last turn that started. */
   lastThread: string | null = null;
   readonly toolAnswers = new Map<RequestId, unknown>();
+  readonly #started = new Set<string>();
 
   constructor(cli: ClaudeCliInfo) {
     super();
@@ -214,6 +234,15 @@ class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
             ],
           }),
         );
+      case "turn/start": {
+        const messageId = isDynamicRecord(params) ? params.clientUserMessageId : undefined;
+        const again = typeof messageId === "string" && this.#started.has(messageId);
+        if (typeof messageId === "string") this.#started.add(messageId);
+        if (!again || !closeBeforeRunAgain) return this.#real.request(method, params, decoder, timeoutMs);
+        return this.#real
+          .releaseIdleThreads()
+          .pipe(Effect.andThen(this.#real.request(method, params, decoder, timeoutMs)));
+      }
       default:
         return this.#real.request(method, params, decoder, timeoutMs);
     }
@@ -279,7 +308,7 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
   }
 }
 
-function turns(): { model: string; failed: boolean }[] {
+function turns(): { model: string; failed: boolean; input: string; pid: number }[] {
   try {
     return readFileSync(turnLog, "utf8")
       .split("\n")
@@ -291,6 +320,9 @@ function turns(): { model: string; failed: boolean }[] {
 }
 
 const failing = (models: string[]) => writeFileSync(failingFile, JSON.stringify(models));
+
+/** Closes the idle Claude processes before a message runs again, as the 5-minute idle close does (#9270). */
+let closeBeforeRunAgain = false;
 
 await writeFile(claudeExecutable, STAND_IN_CLAUDE, { mode: 0o755 });
 failing([]);
@@ -616,6 +648,61 @@ try {
         );
         return { taskId: task.id, state: task.state };
       },
+  await check("a message runs again after its Claude process closed", async () => {
+    await restart();
+    const agent = await create("Reopened");
+    await waitFor("the first turn to end", () =>
+      service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    await runCauseEffect(
+      service.updateAgent({
+        agentId: agent.id,
+        backupModels: { automatic: true, order: [{ provider: "claude", model: BACKUP }] },
+      }),
+    );
+    failing([PRIMARY]);
+    closeBeforeRunAgain = true;
+    const before = turns().length;
+    const outcome = await send(agent.id, "work after close");
+    closeBeforeRunAgain = false;
+    failing([]);
+    assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
+    const ran = turns().slice(before);
+    assert.deepEqual(
+      ran.map((turn) => turn.model),
+      [PRIMARY, BACKUP],
+    );
+    assert.notEqual(ran[0]?.pid, ran[1]?.pid, "The message ran again in a new process that resumed the session.");
+    await verifyHistoryKeepsRequests(agent.id);
+    return { ran };
+  });
+
+  await check("a message whose uuid the saved session holds runs with a new uuid", async () => {
+    const agent = await create("Holder");
+    await waitFor("the first turn to end", () =>
+      service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    const before = turns().length;
+    const outcome = await send(agent.id, "session-holds");
+    assert.equal(outcome.status, "completed", `The message completes: ${outcome.error}`);
+    assert.equal(turns().length, before + 1, "The message runs once.");
+    await verifyHistoryKeepsRequests(agent.id);
+    return outcome;
+  });
+
+  await check("a message that Claude skips with each uuid fails with a reason", async () => {
+    const agent = await create("Skipper");
+    await waitFor("the first turn to end", () =>
+      service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    const before = turns().length;
+    const outcome = await send(agent.id, "session-skips");
+    assert.equal(outcome.status, "failed", "The turn ends.");
+    assert.equal(outcome.error, sourceText("error.provider.acpNoAnswer", { provider: "Claude" }));
+    assert.equal(turns().length, before, "The message did not run.");
+    return outcome;
+  });
+
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
   process.exitCode = 1;
