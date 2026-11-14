@@ -1,5 +1,4 @@
   "app.errorStatus.queueLoad": "Não foi possível carregar as mensagens na fila",
-  "app.errorStatus.waitsLoad": "Não foi possível carregar as esperas abertas",
   "app.errorStatus.answer": "Não foi possível enviar sua resposta",
   "app.errorStatus.approval": "Não foi possível enviar sua decisão",
   "app.errorStatus.browserTakeover": "Não foi possível encerrar o controle do navegador",

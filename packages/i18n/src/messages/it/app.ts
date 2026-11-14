@@ -1,5 +1,4 @@
   "app.errorStatus.queueLoad": "Impossibile caricare i messaggi in coda",
-  "app.errorStatus.waitsLoad": "Impossibile caricare le attese aperte",
   "app.errorStatus.answer": "Impossibile inviare la tua risposta",
   "app.errorStatus.approval": "Impossibile inviare la tua decisione",
   "app.errorStatus.browserTakeover": "Impossibile terminare la presa di controllo del browser",

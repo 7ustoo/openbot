@@ -1,5 +1,4 @@
   "app.errorStatus.queueLoad": "Не удалось загрузить сообщения в очереди",
-  "app.errorStatus.waitsLoad": "Не удалось загрузить открытые ожидания",
   "app.errorStatus.browserTakeover": "Не удалось завершить перехват браузера",
   "app.errorStatus.cancel": "Не удалось отменить сообщение в очереди",
   "app.errorStatus.waitCancel": "Не удалось отменить ожидание",
