@@ -1,5 +1,7 @@
   "error.remote.controlNotAllowed": "此电脑的所有者不允许你的角色控制它。",
   "error.remote.controlDeclined": "此电脑前的人没有允许远程控制。",
+  "error.remote.windowsSessionDisconnected":
+    "主机上的 Windows 会话已断开，没有可共享的屏幕。请在主机的屏幕上登录 Windows，然后重试。",
   "error.remote.signInToHostAgain": "请重新登录该主机。",
   "error.remote.downloadStopped": "下载已停止。",
   "error.remote.connectionStepFailed": "无法完成该连接步骤。",

@@ -1,6 +1,8 @@
   "error.remote.controlNotAllowed": "Владелец этого компьютера не разрешает вашей роли управлять им.",
   "error.remote.controlDeclined": "Человек за этим компьютером не разрешил удалённое управление.",
   "error.remote.testActive": "Идёт проверка удалённого рабочего стола. Повторите попытку, когда она закончится.",
+  "error.remote.windowsSessionDisconnected":
+    "Сеанс Windows на хосте отключён, поэтому нет экрана для показа. Войдите в Windows на экране хоста и повторите попытку.",
   "error.remote.ownerOnlyRemove": "Удалить этот сервер может только владелец.",
   "error.remote.downloadStopped": "Загрузка остановлена.",
   "error.remote.responseTooLarge": "Ответ хоста слишком велик для отправки на это устройство.",
