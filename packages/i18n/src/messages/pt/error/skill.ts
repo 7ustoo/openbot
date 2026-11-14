@@ -3,6 +3,8 @@
   "error.skill.localNotFound": "Esta habilidade local não existe. Confira o ID dela na lista de habilidades locais.",
   "error.skill.localRevisionNotFound":
     "Esta habilidade local não tem a revisão {revision}. A revisão mais recente é {latest}.",
+  "error.skill.localNameClash":
+    'Este nome e a habilidade local "{name}" viram "{slug}". Para alterar essa habilidade, revise-a. Para adicionar uma nova habilidade, mude as letras latinas ou os números deste nome.',
   "error.skill.githubLinkInvalid": "Cole um link para um repositório ou pasta do GitHub.",
   "error.skill.githubNotFound": "O OpenBot não consegue abrir {repository}. O repositório é privado ou não existe.",
   "error.skill.githubNoSkills": "Não há SKILL.md em {folder}.",

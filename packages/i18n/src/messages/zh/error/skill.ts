@@ -1,6 +1,8 @@
   "error.skill.managedSlug": "OpenBot 会为每个智能体提供自带的 {slug} 技能。请为此技能换一个名称。",
   "error.skill.localNotFound": "此本地技能不存在。请在本地技能列表中核对其 ID。",
   "error.skill.localRevisionNotFound": "此本地技能没有修订版本 {revision}。最新的修订版本是 {latest}。",
+  "error.skill.localNameClash":
+    "此名称与本地技能“{name}”都会变成“{slug}”。要更改该技能，请修订它。要添加新技能，请更改此名称中的拉丁字母或数字。",
   "error.skill.githubLinkInvalid": "粘贴 GitHub 仓库或文件夹的链接。",
   "error.skill.githubNotFound": "OpenBot 无法打开 {repository}。该仓库是私有的，或者不存在。",
   "error.skill.githubNoSkills": "{folder} 中没有 SKILL.md。",

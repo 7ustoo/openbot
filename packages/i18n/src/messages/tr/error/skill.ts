@@ -10,6 +10,8 @@
   "error.skill.localNoRevisions": "Yerel becerinin yayımlanmış revizyonu yok.",
   "error.skill.localNotFound": "Bu yerel beceri yok. Kimliğini yerel beceriler listesinden kontrol edin.",
   "error.skill.localRevisionNotFound": "Bu yerel becerinin {revision} revizyonu yok. En son revizyonu {latest}.",
+  "error.skill.localNameClash":
+    'Bu ad ve "{name}" yerel becerisi aynı "{slug}" değerine dönüşüyor. O beceriyi değiştirmek için revize edin. Yeni bir beceri eklemek için bu addaki Latin harflerini veya rakamları değiştirin.',
   "error.skill.pathSymlink": "Beceri yolları sembolik bağlantılar içeremez.",
   "error.skill.githubLinkInvalid": "Bir GitHub deposunun veya klasörünün bağlantısını yapıştırın.",
   "error.skill.githubNotFound": "OpenBot {repository} deposunu açamıyor. Depo özel ya da mevcut değil.",
