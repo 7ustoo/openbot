@@ -459,6 +459,7 @@
   "mobile.server.connectors.discord.limit": { other: "最多可连接 {count} 个 Discord 服务器。" },
   // {scopes} lists Discord permissions.
   // {time} is a time, such as 14:30.
+  "mobile.server.connectors.discord.helpNotLinked": "此 Discord 服务器未关联到 {host}。轻点“重新连接”进行关联。",
   "mobile.server.connectors.discord.disconnectTitle": "断开 {workspace}？",
   "mobile.server.connectors.discord.installFailed": "Discord 未完成授权，请重试。",
   // Telegram: each chat adds the one OpenBot bot, and the Telegram Orchestrator answers all chats.
