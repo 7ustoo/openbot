@@ -66,6 +66,8 @@
   "error.backend.videoGenerationInterrupted": "La generazione del video è stata interrotta.",
   "error.backend.routineOncePassed":
     "L'ora di questa routine singola è già passata. Scegli una data o un'ora successiva.",
+  "error.backend.interruptSharedWork":
+    "Il turno di questo agente lavora sul tuo messaggio e anche su un messaggio dell'utente o di un altro agente. Solo l'utente può fermarlo, con Ferma l'agente nella chat di quell'agente.",
   "error.backend.agentWaitLimit":
     "Questo agente ha già {count} attese aperte. Chiudi un'attesa con openbot.close_wait prima di aprirne un'altra.",
   "error.backend.agentWaitGone": "Questa attesa non è aperta. L'agente l'ha chiusa, oppure qualcuno l'ha annullata.",
