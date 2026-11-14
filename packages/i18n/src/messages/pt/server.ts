@@ -73,9 +73,6 @@
   "server.upgrade.description":
     "{server} tem pouco espaço livre. Faça upgrade para que seus agentes continuem trabalhando sem interrupções.",
   "server.upgrade.used": "{used} de {total} usados",
-  "server.upgrade.current": "{plan} (atual)",
-  "server.upgrade.price": "Preço",
-  "server.upgrade.action": "Fazer upgrade para {plan}",
   "server.hosted.detail.create.key": "Adicionando uma chave de login de uso único",
   "server.hosted.tryAgain": "Tentar de novo",
   "server.menu.layout": "Exibição",

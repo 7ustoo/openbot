@@ -91,9 +91,6 @@
   "server.upgrade.description":
     "На {server} осталось мало свободного места. Перейдите на старший план, чтобы агенты работали без перерывов.",
   "server.upgrade.used": "Занято {used} из {total}",
-  "server.upgrade.current": "{plan} (сейчас)",
-  "server.upgrade.price": "Цена",
-  "server.upgrade.action": "Перейти на {plan}",
   "server.hosted.failedDescription": "Повторите попытку. Если снова не получится, удалите сервер в настройках.",
   "server.menu.layout": "Вид серверов",
   "server.rail.unmute": "Включить уведомления",

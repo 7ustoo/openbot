@@ -1,4 +1,8 @@
   "billing.otherServers": "Diğer sunucular",
+  "billing.action.addStorage": "Depolama alanı ekle",
+  "billing.storage.title": "{server} için daha fazla alan",
+  "billing.storage.add": "{size} ekle",
+  "billing.storage.failed": "Depolama alanı eklenemedi.",
   "billing.lifecycle.cancelRenewal": "Yenilemeyi iptal et",
   "billing.lifecycle.cancelTitle": "{name} için yenileme iptal edilsin mi?",
   "billing.lifecycle.cancelDescription":

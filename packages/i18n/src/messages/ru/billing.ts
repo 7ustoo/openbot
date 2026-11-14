@@ -1,4 +1,8 @@
   "billing.otherServers": "Другие серверы",
+  "billing.action.addStorage": "Добавить место",
+  "billing.storage.title": "Больше места для {server}",
+  "billing.storage.add": "Добавить {size}",
+  "billing.storage.failed": "Не удалось добавить место.",
   "billing.lifecycle.cancelRenewal": "Отменить продление",
   "billing.lifecycle.cancelTitle": "Отменить продление для {name}?",
   "billing.lifecycle.cancelDescription":

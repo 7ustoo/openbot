@@ -1,3 +1,7 @@
+  "billing.action.addStorage": "Adicionar armazenamento",
+  "billing.storage.title": "Mais espaço para {server}",
+  "billing.storage.add": "Adicionar {size}",
+  "billing.storage.failed": "Não foi possível adicionar armazenamento.",
     "Este servidor funciona até o fim do período pago. Depois ele para. Seus agentes, conversas e arquivos são mantidos. Outros servidores não são afetados.",
     "A renovação automática será retomada para este servidor. Seus agentes, conversas e arquivos são mantidos.",
   "billing.lifecycle.dataStays": "A renovação está desligada. Seus dados são mantidos quando o plano termina.",

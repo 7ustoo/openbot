@@ -1,3 +1,7 @@
+  "billing.action.addStorage": "添加存储空间",
+  "billing.storage.title": "为 {server} 增加空间",
+  "billing.storage.add": "添加 {size}",
+  "billing.storage.failed": "无法添加存储空间。",
   // The commercial license of the account, above the server plans.
   "billing.license.title": "许可证",
   "billing.license.description": "用于公司内的工作，不包含服务器。",
