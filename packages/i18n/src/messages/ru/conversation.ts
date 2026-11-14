@@ -78,7 +78,6 @@
   "conversation.voice.phase.muted": "Микрофон выключен",
   "conversation.voice.phase.thinking": "Думает",
   "conversation.voice.phase.speaking": "Говорит",
-  "conversation.voice.speakNow": "Говорите",
   "conversation.voice.mute": "Выключить микрофон",
   "conversation.voice.interrupt": "Прервать",
   "conversation.voice.start": "Начать голосовой разговор",
