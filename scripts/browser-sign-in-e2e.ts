@@ -12,7 +12,7 @@ try {
     join(projectRoot, "scripts/browser-sign-in-electron.ts"),
     "--target=node",
       status: z.literal("passed"),
-      cases: z.array(z.string()).min(21),
+      cases: z.array(z.string()).min(25),
       runId: z.literal(runId),
       sourceSha: z.literal(sourceSha),
     })
