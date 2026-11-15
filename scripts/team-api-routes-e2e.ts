@@ -1075,6 +1075,7 @@ const fakeAgents: TeamApiAgents = {
   acknowledgeFailedTurn: (agentId, turnId) => record("acknowledgeFailedTurn", agentId, turnId),
   cancelQueuedMessage: (agentId, deliveryId) => Effect.sync(() => record("cancelQueuedMessage", agentId, deliveryId)),
   steerQueuedMessage: (input) => Effect.sync(() => record("steerQueuedMessage", input)),
+    // This agent cannot steer: the queue keeps the message and refuses the steer.
   updateQueuedMessage: (input, sender) => Effect.sync(() => record("updateQueuedMessage", input, sender)),
   editQueuedMessage: (agentId, input, sender) => {
     record("editQueuedMessage", agentId, input, sender);
