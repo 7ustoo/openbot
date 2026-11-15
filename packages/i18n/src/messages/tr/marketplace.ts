@@ -30,6 +30,10 @@
   "marketplace.app.addCustom": "Özel ekle",
   "marketplace.app.disconnect.title": "Bağlantıyı kes",
   "marketplace.app.disconnect.action": "Bağlantıyı kes",
+  "marketplace.app.replace.title": "{server} değiştirilsin mi?",
+  "marketplace.app.replace.description":
+    "{server} adlı bir sunucunuz zaten var, ancak bu {name} değil. {name} ile değiştirilsin mi? Adresi ve kayıtlı anahtarları silinir.",
+  "marketplace.app.replace.action": "Değiştir",
   "marketplace.app.connection": "Bağlantı",
   "marketplace.app.access.use": "Kullanabilir",
   "marketplace.app.access.noAgents": "Ajan yok",

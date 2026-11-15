@@ -30,6 +30,10 @@
   "marketplace.app.addCustom": "Aggiungi personalizzata",
   "marketplace.app.disconnect.title": "Disconnetti {name}",
     "Rimuovi {name} e le sue skill da questo computer. Potrai connetterla di nuovo più tardi.",
+  "marketplace.app.replace.title": "Sostituire {server}?",
+  "marketplace.app.replace.description":
+    "Hai già un server chiamato {server}, ma non è {name}. Sostituirlo con {name}? Il suo indirizzo e le chiavi salvate verranno eliminati.",
+  "marketplace.app.replace.action": "Sostituisci",
   "marketplace.app.connection": "Connessione",
   "marketplace.app.access.use": "Può usare",
   "marketplace.app.access.noAgents": "Nessun agente",

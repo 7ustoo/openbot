@@ -24,6 +24,10 @@
   "marketplace.app.protonPassTagline": "Вход на сайты с учётными данными из общего хранилища",
   "marketplace.app.addCustom": "Добавить своё",
   "marketplace.app.disconnect.title": "Отключить {name}",
+  "marketplace.app.replace.title": "Заменить {server}?",
+  "marketplace.app.replace.description":
+    "У вас уже есть сервер с именем {server}, но это не {name}. Заменить его на {name}? Его адрес и сохранённые ключи будут удалены.",
+  "marketplace.app.replace.action": "Заменить",
   "marketplace.app.connection": "Подключение",
   "marketplace.app.access.use": "Может использовать",
   "marketplace.app.access.noAgents": "Нет агентов",
