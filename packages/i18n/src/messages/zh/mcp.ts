@@ -5,3 +5,4 @@
   "mcp.signIn.relayDescription": "在浏览器中登录 {page}。完成后，OpenBot 会把登录结果发送到 {host}。",
     "在浏览器中登录 {page}。完成后，把浏览器显示的地址粘贴到这里，OpenBot 会把登录结果发送到 {host}。",
   "mcp.signIn.relayDeviceDescription": "在浏览器中登录 {page} 并完成。{host} 会自动获取登录结果。",
+  "mcp.signIn.relayCopy": "复制链接",
