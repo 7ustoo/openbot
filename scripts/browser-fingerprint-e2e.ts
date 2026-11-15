@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
 /** The case count of `browser-fingerprint-electron.ts`. A case that stops running fails the check. */
-const FINGERPRINT_CASES = 15;
+const FINGERPRINT_CASES = 19;
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const buildRoot = await mkdtemp(join(tmpdir(), "openbot-fingerprint-"));
