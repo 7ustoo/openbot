@@ -21,6 +21,7 @@
   "error.remote.signalOffline": "O Signal está offline.",
   "error.remote.selfHostedInviteNoEmail":
     "Um convite de um serviço de conta auto-hospedado não pode ser enviado por e-mail. Copie o link.",
+  "error.remote.attachmentChanged": "O arquivo mudou ou não está disponível. Selecione-o novamente.",
   "error.remote.hostBusy": "O computador anfitrião está ocupado com outra conexão. Tente novamente em instantes.",
   "error.remote.signalPermissionDenied":
     "Sua conta não tem acesso a este computador anfitrião. Peça acesso ao proprietário.",

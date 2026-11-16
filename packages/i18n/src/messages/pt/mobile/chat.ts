@@ -71,6 +71,7 @@
   "mobile.chat.attachment.downloadLargeHint": "Baixa este arquivo grande para o celular.",
   "mobile.chat.attachment.useSkill": "Usar habilidade ou app",
     "{name}: escolha imagens, áudio MP3, vídeo MOV ou MP4, arquivos ZIP, PDF, documentos do Office, EML, texto, Markdown, dados ou arquivos de código-fonte.",
+  "mobile.chat.attachment.tooLarge": "{name} tem mais de {limit}.",
   "mobile.chat.composer.voiceSettings": "Ajustes de voz",
   "mobile.chat.composer.skills": "Habilidades",
   "mobile.chat.composer.useSkill": "Usar a habilidade {name}",

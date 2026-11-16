@@ -7,6 +7,7 @@
   "error.remote.downloadStopped": "Загрузка остановлена.",
   "error.remote.responseTooLarge": "Ответ хоста слишком велик для отправки на это устройство.",
   "error.remote.connectionDropped": "У сервера больше нет этого подключения. Повторное подключение.",
+  "error.remote.attachmentChanged": "Файл изменился или недоступен. Выберите его снова.",
   "error.remote.hostBusy": "Хост занят другим подключением. Повторите попытку чуть позже.",
   "error.remote.signalPermissionDenied": "У вашего аккаунта нет доступа к этому хосту. Попросите доступ у владельца.",
   "error.remote.signalRateLimited": "Слишком много попыток подключения. OpenBot повторит попытку через {seconds} с.",

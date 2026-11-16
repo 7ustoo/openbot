@@ -80,6 +80,7 @@
     "{name}: görsel, MP3 ses, MOV veya MP4 video, ZIP arşivleri, PDF, Office belgeleri, EML, metin, Markdown, veri veya kaynak dosyaları seçin.",
     "{name}: ana makine {type} dosyalarını kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
     "{name}: ana makine bu dosyaları kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
+  "mobile.chat.attachment.tooLarge": "{name} {limit}'tan daha büyük.",
   "mobile.chat.composer.stop": "{name} ajanını durdur",
   "mobile.chat.composer.voiceSettings": "Ses ayarları",
   "mobile.chat.composer.mention": "{name} ajanından bahset",

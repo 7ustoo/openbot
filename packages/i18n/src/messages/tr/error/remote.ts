@@ -23,6 +23,7 @@
     "Kendi kendine barındırılan bir hesap hizmetinden gelen bir davet e-posta ile gönderilemez. Bağlantıyı kopyalayın.",
   "error.remote.inviteOtherService": "Bu davet başka bir OpenBot hizmetine ait.",
   "error.remote.serviceRequestFailed": "OpenBot hizmet isteği başarısız oldu.",
+  "error.remote.attachmentChanged": "Dosya değişti veya kullanılamıyor. Yeniden seçin.",
   "error.remote.signalInvalidMessage": "Signal geçersiz bir mesaj döndürdü.",
   "error.remote.signalNotConnected": "Signal bağlı değil.",
   "error.remote.signalFrameUnreadable": "Signal, bu eşin okuyamayacağı bir çerçeve gönderdi.",

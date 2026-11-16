@@ -60,6 +60,7 @@
   "mobile.chat.attachment.downloadLargeHint": "将这个大文件下载到手机。",
   "mobile.chat.attachment.useSkill": "使用技能或应用",
     "{name}：请选择图片、MP3 音频、MOV 或 MP4 视频、ZIP 压缩包、PDF、Office 文档、EML、文本、Markdown、数据或源代码文件。",
+  "mobile.chat.attachment.tooLarge": "{name} 大于 {limit}。",
   "mobile.chat.composer.voiceSettings": "语音设置",
   "mobile.chat.composer.skills": "技能",
   "mobile.chat.composer.useSkill": "使用技能 {name}",

@@ -4,6 +4,7 @@
     "主机上的 Windows 会话已断开，没有可共享的屏幕。请在主机的屏幕上登录 Windows，然后重试。",
   "error.remote.signInToHostAgain": "请重新登录该主机。",
   "error.remote.downloadStopped": "下载已停止。",
+  "error.remote.attachmentChanged": "文件已更改或不可用。请重新选择。",
   "error.remote.connectionStepFailed": "无法完成该连接步骤。",
   "error.remote.licenseUsersFull": "服务器所有者的许可证已没有空闲用户名额。请让所有者为许可证添加用户。",
   "error.remote.membershipChanged": "有人同时更改了该成员。请重新加载成员列表后重试。",
