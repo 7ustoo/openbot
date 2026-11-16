@@ -3,6 +3,8 @@
     "OpenBot 无法连接到 1Password 应用。请打开 1Password 并解锁。在“设置 > 开发者”中确认已开启“与 1Password CLI 集成”，然后重试。",
   "error.connector.onePasswordCliForbidden":
     "你的 1Password 账户不允许你创建共享保险库或服务账号。请向账户的所有者或管理员申请此权限，或向他们索取服务账号令牌，然后点击“使用令牌”。",
+  "error.connector.onePasswordUnreachable": "OpenBot 无法连接到 1Password，请检查网络连接后重试。",
+  "error.connector.onePasswordRateLimited": "1Password 收到的请求过多，请等待几分钟后重试。",
   "error.connector.bitwardenCliMissing":
     "OpenBot 找不到 Bitwarden CLI。请安装 bw，确认它在新终端中可以运行，然后重新连接。",
   "error.connector.bitwardenFolderMissing":
