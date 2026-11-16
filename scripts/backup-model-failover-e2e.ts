@@ -409,6 +409,15 @@ async function check(name: string, run: () => Promise<unknown>) {
   report.checks.push({ name, passed: true, detail });
 }
 
+  // The boot backfill of the last restart runs in the background and can import the newest turns
+  // first. Then this import finds no new turn, so the backfill's complete import also counts.
+  assert.ok(
+    imported.turns > 0 || database.providerHistoryImport(session.id)?.state === "complete",
+    "The provider's saved transcript was read and imported.",
+  );
+  // Each request to this agent has its own text, so a copy from either import shows here.
+  const texts = users().map((message) => message.text);
+  assert.equal(new Set(texts).size, texts.length, "History import adds no second copy of a user request.");
 try {
   await runCauseEffect(service.initialize());
   const create = (name: string) =>
