@@ -1,6 +1,7 @@
   "mcp.connect.useKey": "Использовать ключ API",
   "mcp.connect.useSignIn": "Войти через аккаунт",
     "{name} запускает этот сервер в своём настольном приложении на этом компьютере. Включите его там, затем подключитесь.",
+  "mcp.signIn.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
   "mcp.status.signedIn": "Вход выполнен",
   "mcp.status.signingIn": "Выполняется вход…",
   "mcp.status.signInNeeded": "Нужен вход",
