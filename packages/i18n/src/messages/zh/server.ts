@@ -98,6 +98,8 @@
   "server.settings.appearanceReset": "重置形状和颜色",
   "server.companySignIn.desktopOnly": "请在 OpenBot 桌面应用中设置单点登录。",
   "server.settings.agentsDescription": "选择在你未单独设置时，此服务器上的助手可以做什么。",
+  "server.settings.timezoneDescription":
+    "当消息未提供发送者时区时，新创建的自动化任务使用该时间。在服务器上，浏览器也会在下次重启后使用该时区。",
   "server.settings.turnLimit": "同时运行的话题数",
   "server.settings.turnLimitDescription": "此服务器上可以同时运行的助手话题数。话题越多，占用的内存越多。",
   "server.settings.turnLimitAutomatic": "自动（{count}）",
