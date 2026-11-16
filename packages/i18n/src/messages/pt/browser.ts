@@ -1,4 +1,5 @@
   "browser.action.hover": "Passando o cursor…",
+  "browser.backToChat": "Voltar ao chat",
   "browser.stopLoading": "Parar carregamento",
   "browser.pip.reattachFailed": "O OpenBot não conseguiu reanexar o navegador.",
   "browser.pip.closeFailed": "O OpenBot não conseguiu fechar a janela flutuante do navegador.",

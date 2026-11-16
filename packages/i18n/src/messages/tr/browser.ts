@@ -1,5 +1,6 @@
   "browser.action.evaluate": "Sayfada JavaScript çalıştırılıyor…",
   "browser.tab.controlledBy": "{title}, {name} denetiminde",
+  "browser.backToChat": "Sohbete dön",
   "browser.stopLoading": "Yüklemeyi durdur",
   "browser.pip.open": "Tarayıcıyı Resim içinde Resim olarak aç",
   "browser.pip.window": "Tarayıcı (Resim içinde Resim)",
