@@ -1,3 +1,5 @@
+  "composer.feedbackFix.body": "正在更正报告 #{number}。发送请求，或取消以保持报告不变。",
+  "composer.feedbackFix.cancel": "取消",
   "composer.providerWait.offlineTitle": "没有网络连接",
   "composer.providerWait.offline": "这台电脑重新联网前，{provider} 无法回复。",
   "composer.providerWait.silent": "{provider} 已有 {duration} 没有更新。",
