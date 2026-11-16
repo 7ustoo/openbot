@@ -96,6 +96,7 @@
   "provider.openrouterKey.label": "Chave de API do OpenRouter",
   "provider.account.add": "Adicionar conta",
   "provider.account.addLabel": "Adicionar outra conta de {name}",
+  "provider.account.addWithCode": "Adicionar conta com código",
   "provider.account.count": { one: "{count} conta", other: "{count} contas" },
   "provider.account.numbered": "Conta {number}",
   "provider.account.apiKey": "Chave de API",

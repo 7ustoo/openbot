@@ -92,6 +92,7 @@
   "provider.openrouterKey.label": "Ключ API OpenRouter",
   "provider.account.add": "Добавить аккаунт",
   "provider.account.addLabel": "Добавить ещё один аккаунт {name}",
+  "provider.account.addWithCode": "Добавить аккаунт по коду",
   "provider.account.count": {
     one: "{count} аккаунт",
     few: "{count} аккаунта",

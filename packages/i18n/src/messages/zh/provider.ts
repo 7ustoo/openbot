@@ -55,6 +55,7 @@
   "provider.openrouterKey.descriptionHost":
     "在主机上保存 OpenRouter API 密钥，即可使用 OpenRouter 提供的模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.openrouterKey.label": "OpenRouter API 密钥",
+  "provider.account.addWithCode": "用验证码添加账号",
   "provider.account.cancelSignIn": "取消登录",
   "provider.account.finishSignIn": "请在浏览器中完成登录。",
   "provider.account.disconnect": "断开连接",
