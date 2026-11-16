@@ -128,11 +128,14 @@ export async function routeAgentConversation(
     const emoji = body.emoji;
     if (emoji !== null && !isMessageReaction(emoji)) throw new HttpError(400, "Invalid emoji.");
     await runCauseEffect(
-      agents.setMessageReaction({
-        agentId,
-        messageId: stringField(body, "messageId"),
-        emoji,
-      }),
+      agents.setMessageReaction(
+        {
+          agentId,
+          messageId: stringField(body, "messageId"),
+          emoji,
+        },
+        memberSender(member),
+      ),
     );
     return empty(204);
   }
