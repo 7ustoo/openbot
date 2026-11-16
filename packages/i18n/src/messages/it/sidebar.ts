@@ -23,6 +23,8 @@
   "sidebar.section.nameRequired": "Il nome della cartella è obbligatorio.",
   "sidebar.section.nameUnique": "I nomi delle cartelle devono essere univoci.",
   "sidebar.section.saveFailed": "Impossibile salvare questa cartella. Riprova.",
+  "sidebar.section.chatCount": { one: "{count} chat", other: "{count} chat" },
+  "sidebar.section.count": { one: "({count})", other: "({count})" },
   "sidebar.section.fallback": "Cartella",
   "sidebar.folder.newInside": "Nuova sottocartella",
   "sidebar.folder.topLevel": "Livello principale",

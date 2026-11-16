@@ -28,6 +28,8 @@
   "sidebar.section.nameRequired": "Klasör adı gereklidir.",
   "sidebar.section.nameUnique": "Klasör adları benzersiz olmalıdır.",
   "sidebar.section.saveFailed": "Bu klasör kaydedilemedi. Tekrar deneyin.",
+  "sidebar.section.chatCount": { one: "{count} sohbet", other: "{count} sohbet" },
+  "sidebar.section.count": { one: "({count})", other: "({count})" },
   "sidebar.section.fallback": "Klasör",
   "sidebar.folder.newInside": "Yeni alt klasör",
   "sidebar.folder.topLevel": "En üst düzey",

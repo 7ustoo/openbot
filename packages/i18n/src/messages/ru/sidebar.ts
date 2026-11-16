@@ -25,6 +25,13 @@
   "sidebar.section.nameUnique": "Названия папок должны быть уникальными.",
   "sidebar.section.saveFailed": "Не удалось сохранить папку. Повторите попытку.",
   "sidebar.section.unassigned": "Без папки",
+  "sidebar.section.chatCount": {
+    one: "{count} чат",
+    few: "{count} чата",
+    many: "{count} чатов",
+    other: "{count} чата",
+  },
+  "sidebar.section.count": { one: "({count})", few: "({count})", many: "({count})", other: "({count})" },
   "sidebar.section.fallback": "Папка",
   "sidebar.folder.newInside": "Новая вложенная папка",
   "sidebar.folder.topLevel": "Верхний уровень",
