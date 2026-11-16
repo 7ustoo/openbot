@@ -1,4 +1,6 @@
   "error.connector.githubUnavailable": "该版本的 OpenBot 不包含 GitHub App。",
+  "error.connector.onePasswordAppUnreachable":
+    "OpenBot 无法连接到 1Password 应用。请打开 1Password 并解锁。在“设置 > 开发者”中确认已开启“与 1Password CLI 集成”，然后重试。",
   "error.connector.bitwardenCliMissing":
     "OpenBot 找不到 Bitwarden CLI。请安装 bw，确认它在新终端中可以运行，然后重新连接。",
   "error.connector.bitwardenFolderMissing":
