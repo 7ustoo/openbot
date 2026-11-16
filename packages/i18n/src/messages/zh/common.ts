@@ -1,1 +1,5 @@
   "common.noMatches": "无匹配项",
+  "common.scrollLeft": "向左滚动",
+  "common.scrollRight": "向右滚动",
+  "common.scrollUp": "向上滚动",
+  "common.scrollDown": "向下滚动",

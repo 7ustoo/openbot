@@ -1,1 +1,5 @@
   "common.noMatches": "Нет совпадений",
+  "common.scrollLeft": "Прокрутить влево",
+  "common.scrollRight": "Прокрутить вправо",
+  "common.scrollUp": "Прокрутить вверх",
+  "common.scrollDown": "Прокрутить вниз",

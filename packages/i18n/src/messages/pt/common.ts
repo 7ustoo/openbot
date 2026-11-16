@@ -1,2 +1,6 @@
   "common.retry": "Repetir",
   "common.tryAgain": "Tentar de novo",
+  "common.scrollLeft": "Rolar para a esquerda",
+  "common.scrollRight": "Rolar para a direita",
+  "common.scrollUp": "Rolar para cima",
+  "common.scrollDown": "Rolar para baixo",

@@ -1,1 +1,5 @@
   "common.noMatches": "Eşleşme yok",
+  "common.scrollLeft": "Sola kaydır",
+  "common.scrollRight": "Sağa kaydır",
+  "common.scrollUp": "Yukarı kaydır",
+  "common.scrollDown": "Aşağı kaydır",
