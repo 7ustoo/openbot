@@ -285,6 +285,8 @@
   "mobile.chat.queue.sendNowNext": "Parar o agente e enviar agora a próxima mensagem na fila",
   "mobile.chat.queue.deleteNext": "Excluir a próxima mensagem na fila",
   "mobile.chat.queue.sendNowNeedsTurn": "Enviar agora precisa de um turno em execução.",
+  "mobile.chat.queue.alreadyReceivedKept":
+    "O agente já recebeu esta mensagem, então ela não pode ser alterada. Ao fechar esta tela, seu texto vai para a caixa de mensagem.",
   "mobile.chat.threads.open": "Abrir tópico {title}, {status}",
   "mobile.chat.threads.menu": "{name}, tópicos",
   "mobile.chat.threads.menuAttention": {

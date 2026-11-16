@@ -29,6 +29,13 @@
   "composer.upload.retry": "Tentar {name} de novo",
   "composer.voice.limitSoon": "A gravação para em {seconds} segundos.",
   "composer.voice.limitReached": "A gravação parou no limite de 2 minutos. O que você disse está na mensagem.",
+  "composer.queueEdit.received": "O agente já recebeu esta mensagem, então sua edição terminou.",
+  "composer.queueEdit.receivedKept":
+    "O agente já recebeu esta mensagem, então sua edição terminou. Suas alterações ainda estão na caixa de mensagem.",
+  "composer.queueEdit.deletedKept":
+    "Esta mensagem foi excluída, então sua edição terminou. Suas alterações ainda estão na caixa de mensagem.",
+  "composer.queueEdit.endedKept":
+    "Esta edição terminou antes de ser salva. Suas alterações ainda estão na caixa de mensagem.",
   "composer.voice.readFailed": "Não foi possível ler a resposta em voz alta.",
   "composer.error.changeFastMode": "Não foi possível alterar o modo rápido. Tente novamente.",
   "composer.fastMode.confirmTitle": "Ativar o modo rápido?",

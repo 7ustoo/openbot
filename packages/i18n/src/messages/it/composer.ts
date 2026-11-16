@@ -25,6 +25,13 @@
   "composer.voice.limitReached":
     "La registrazione si è fermata al limite di 2 minuti. Quello che hai detto è nel messaggio.",
   "composer.send.answer": "Invia risposta",
+  "composer.queueEdit.received": "L’agente ha già ricevuto questo messaggio, quindi la modifica è terminata.",
+  "composer.queueEdit.receivedKept":
+    "L’agente ha già ricevuto questo messaggio, quindi la modifica è terminata. Le tue modifiche sono ancora nella casella del messaggio.",
+  "composer.queueEdit.deletedKept":
+    "Questo messaggio è stato eliminato, quindi la modifica è terminata. Le tue modifiche sono ancora nella casella del messaggio.",
+  "composer.queueEdit.endedKept":
+    "Questa modifica è terminata prima del salvataggio. Le tue modifiche sono ancora nella casella del messaggio.",
   "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
   "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
   "composer.voice.readFailed": "Impossibile leggere la risposta ad alta voce.",

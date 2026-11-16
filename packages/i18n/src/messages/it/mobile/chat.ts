@@ -248,6 +248,8 @@
   "mobile.chat.queue.sendNowNext": "Ferma l’agente e invia ora il prossimo messaggio in coda",
   "mobile.chat.queue.deleteNext": "Elimina il prossimo messaggio in coda",
   "mobile.chat.queue.sendNowNeedsTurn": "«Invia ora» richiede un turno in corso.",
+  "mobile.chat.queue.alreadyReceivedKept":
+    "L’agente ha già ricevuto questo messaggio, quindi non può essere modificato. Quando chiudi questa schermata, il tuo testo va nella casella del messaggio.",
   "mobile.chat.threads.open": "Apri il thread {title}, {status}",
   "mobile.chat.threads.menu": "{name}, thread",
   "mobile.chat.threads.menuAttention": {

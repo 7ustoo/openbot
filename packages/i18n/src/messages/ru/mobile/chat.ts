@@ -324,6 +324,8 @@
   "mobile.chat.queue.deleteNext": "Удалить следующее сообщение в очереди",
   "mobile.chat.queue.sendNowNeedsTurn": "Отправить сейчас можно только во время выполнения хода.",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",
+  "mobile.chat.queue.alreadyReceivedKept":
+    "Агент уже получил это сообщение, поэтому его нельзя изменить. Когда вы закроете этот экран, ваш текст попадёт в поле сообщения.",
   "mobile.chat.threads.open": "Открыть ветку {title}, {status}",
   "mobile.chat.threads.menu": "{name}, ветки",
   "mobile.chat.threads.menuAttention": {

@@ -306,6 +306,8 @@
   "mobile.chat.queue.deleteNext": "Kuyruktaki sonraki mesajı sil",
   "mobile.chat.queue.sendNowNeedsTurn": "Şimdi göndermek için çalışan bir tur gereklidir.",
   "mobile.chat.queue.discard": "At",
+  "mobile.chat.queue.alreadyReceivedKept":
+    "Ajan bu mesajı zaten aldı, bu yüzden değiştirilemez. Bu ekranı kapattığınızda metniniz mesaj kutusuna gider.",
   "mobile.chat.queue.saveUnconfirmed":
     "Kaydetme onaylanmadı. Sonucu kontrol etmek için “Kaydet” düğmesine tekrar dokunun.",
   "mobile.chat.threads.open": "{title} dizisini aç, {status}",

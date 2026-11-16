@@ -46,6 +46,12 @@
   "composer.save.hint.enter": "Kaydet (Enter). Shift+Enter yeni satır ekler.",
   "composer.save.hint.modEnterMac": "Kaydet (⌘Enter). Enter yeni satır ekler.",
   "composer.save.hint.modEnterWin": "Kaydet (Ctrl+Enter). Enter yeni satır ekler.",
+  "composer.queueEdit.received": "Ajan bu mesajı zaten aldı, bu yüzden düzenlemeniz sona erdi.",
+  "composer.queueEdit.receivedKept":
+    "Ajan bu mesajı zaten aldı, bu yüzden düzenlemeniz sona erdi. Değişiklikleriniz hâlâ mesaj kutusunda.",
+  "composer.queueEdit.deletedKept":
+    "Bu mesaj silindi, bu yüzden düzenlemeniz sona erdi. Değişiklikleriniz hâlâ mesaj kutusunda.",
+  "composer.queueEdit.endedKept": "Bu düzenleme kaydedilmeden önce sona erdi. Değişiklikleriniz hâlâ mesaj kutusunda.",
   "composer.voice.readFailed": "Yanıt sesli okunamadı.",
   "composer.error.saveUnconfirmed": "Kaydetme doğrulanmadı. Sonucu kontrol etmek için Kaydet'i tekrar deneyin.",
   "composer.error.changeEffort": "Efor değiştirilemedi. Tekrar deneyin.",
