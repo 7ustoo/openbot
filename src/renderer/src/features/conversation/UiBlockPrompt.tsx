@@ -55,6 +55,9 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
   };
 }
 
+  const { t, format, errorMessage, sourceText } = useText();
+    // Only the host gives a closed block an outcome, as English source text, such as "Closed by a new message".
+    if (current.status === "closed" && current.outcome) return { ...current, outcome: sourceText(current.outcome) };
   const apiKeyRequest = createMemo(() => apiKeyRequestOf(props.block));
 
   /** The fields that the agent filled in, or the name of a requested API key. */
@@ -121,6 +124,7 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
           scope={apiKeyRequest()?.scope}
           keyPlaceholder={apiKeyRequest()?.placeholder}
           status={state().status}
+          closedOutcome={state().outcome}
           saved={props.block.vault?.saved}
           values={state().response?.values}
           error={error()}
