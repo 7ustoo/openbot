@@ -4,6 +4,7 @@
   "sidebar.markAllRead": "Tümünü okundu işaretle",
   "sidebar.order.title": "Sohbetleri sırala",
   "sidebar.order.manual": "Elle",
+  "sidebar.order.recent": "Son etkinlik",
   "sidebar.order.unreadGroup": "Okunmamışlar bir grupta",
   "sidebar.order.unreadFirst": "Klasörlerde önce okunmamışlar",
   "sidebar.topbar.localServer": "Yerel",

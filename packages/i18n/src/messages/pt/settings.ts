@@ -72,7 +72,7 @@
   "settings.externalLinks.useCommand": "Usar",
   "settings.externalLinks.fallback.description": "O link abriu no navegador padrão.",
   "settings.chatOrder.description":
-    "Escolha onde a barra lateral mostra as conversas não lidas neste dispositivo. Manual desativa o grupo Não lidas.",
+    "Escolha como a barra lateral ordena as conversas neste dispositivo. Manual e Atividade recente desativam o grupo Não lidas.",
   "settings.showAgentSteps.title": "Mostrar etapas do agente",
   "settings.showAgentSteps.description":
     "Abre por padrão o raciocínio, as etapas de ferramentas e as mudanças de memória de cada turno neste dispositivo e navegador.",

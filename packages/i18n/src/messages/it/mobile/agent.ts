@@ -154,6 +154,7 @@
   "mobile.agent.home.serverTitle": "{name}, apri i server",
   "mobile.agent.home.sort.title": "Ordina chat",
   "mobile.agent.home.sort.manual": "Manuale",
+  "mobile.agent.home.sort.recent": "Attività recente",
   "mobile.agent.home.sort.unreadGroup": "Non lette in un gruppo",
   "mobile.agent.home.sort.unreadFirst": "Non lette prima nelle cartelle",
   "mobile.agent.folders.title": "Cartelle",

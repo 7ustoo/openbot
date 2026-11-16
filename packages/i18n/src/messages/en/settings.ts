@@ -104,7 +104,7 @@ export const messages = defineMessages("settings", {
   "settings.externalLinks.fallback.description": "The link opened in the default browser.",
   "settings.sendShortcut.description": "Choose the keys that send a message on this device and browser.",
   "settings.chatOrder.description":
-    "Choose where the sidebar shows unread chats on this device. Manual turns off the Unread group.",
+    "Choose how the sidebar sorts chats on this device. Manual and Recent activity turn off the Unread group.",
   "settings.showAgentSteps.title": "Show agent steps",
   "settings.showAgentSteps.description":
     "Open the thinking, tool steps and memory changes of each turn by default on this device and browser.",

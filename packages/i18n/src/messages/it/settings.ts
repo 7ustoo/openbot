@@ -68,7 +68,7 @@
   "settings.externalLinks.useCommand": "Usa",
   "settings.externalLinks.fallback.description": "Il link si è aperto nel browser predefinito.",
   "settings.chatOrder.description":
-    "Scegli dove la barra laterale mostra le chat non lette su questo dispositivo. Manuale disattiva il gruppo Non lette.",
+    "Scegli come la barra laterale ordina le chat su questo dispositivo. Manuale e Attività recente disattivano il gruppo Non lette.",
   "settings.showAgentSteps.title": "Mostra i passaggi dell'agente",
   "settings.showAgentSteps.description":
     "Apre per impostazione predefinita il ragionamento, i passaggi degli strumenti e le modifiche alle memorie di ogni turno su questo dispositivo e browser.",

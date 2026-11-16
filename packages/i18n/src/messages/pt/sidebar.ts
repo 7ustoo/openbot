@@ -3,6 +3,7 @@
   "sidebar.new.menuWithChannel": "Novo agente, canal ou pasta",
   "sidebar.order.title": "Ordenar conversas",
   "sidebar.order.manual": "Manual",
+  "sidebar.order.recent": "Atividade recente",
   "sidebar.order.unreadGroup": "Não lidas em um grupo",
   "sidebar.order.unreadFirst": "Não lidas primeiro nas pastas",
   "sidebar.topbar.localServer": "Local",

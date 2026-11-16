@@ -63,7 +63,7 @@
   "settings.externalLinks.useCommand": "使用",
   "settings.externalLinks.fallback.title": "无法打开 {name}",
   "settings.externalLinks.fallback.description": "链接已在默认浏览器中打开。",
-  "settings.chatOrder.description": "选择此设备的侧栏在哪里显示未读聊天。选择手动会关闭未读分组。",
+  "settings.chatOrder.description": "选择此设备的侧栏如何排列聊天。选择手动或最近活动会关闭未读分组。",
   "settings.showAgentSteps.title": "显示助手步骤",
   "settings.showAgentSteps.description": "在这台设备和浏览器上，默认展开每一轮的思考、工具步骤和记忆变更。",
   "settings.compactMessageActions.title": "紧凑的消息操作",

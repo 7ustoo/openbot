@@ -231,6 +231,7 @@
   "mobile.agent.home.chatListWidth": "Ширина списка чатов",
   "mobile.agent.home.sort.title": "Сортировка чатов",
   "mobile.agent.home.sort.manual": "Вручную",
+  "mobile.agent.home.sort.recent": "Недавняя активность",
   "mobile.agent.home.sort.unreadGroup": "Непрочитанные в группе",
   "mobile.agent.home.sort.unreadFirst": "Непрочитанные первыми в папках",
   "mobile.agent.info.memory.inclusion.label": "Использование памяти",

@@ -3,6 +3,7 @@
   "sidebar.new.menuWithChannel": "新建助手、频道或文件夹",
   "sidebar.order.title": "排序聊天",
   "sidebar.order.manual": "手动",
+  "sidebar.order.recent": "最近活动",
   "sidebar.order.unreadGroup": "未读集中显示",
   "sidebar.order.unreadFirst": "文件夹内未读优先",
   "sidebar.topbar.localServer": "本地",
