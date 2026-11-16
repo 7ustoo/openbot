@@ -14,6 +14,7 @@
   "app.rail.tasks": "任务",
   "app.rail.workflows": "工作流",
   "app.rail.library": "资料库",
+  "app.rail.providers": "服务商",
   "app.rail.more": "更多",
   "app.rail.pinPage": "将{name}固定到侧栏",
   "app.help.reportProblem": "反馈问题",

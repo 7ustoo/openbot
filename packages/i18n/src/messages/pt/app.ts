@@ -18,6 +18,7 @@
   "app.rail.workflows": "Fluxos de trabalho",
   "app.rail.usage": "Uso",
   "app.rail.library": "Biblioteca",
+  "app.rail.providers": "Provedores",
   "app.rail.marketplace": "Loja",
   "app.rail.settings": "Configurações",
   "app.rail.settingsNotice": "Configurações. {notice}",
