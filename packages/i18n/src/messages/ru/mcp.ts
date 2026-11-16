@@ -1,7 +1,6 @@
   "mcp.connect.useKey": "Использовать ключ API",
   "mcp.connect.useSignIn": "Войти через аккаунт",
     "{name} запускает этот сервер в своём настольном приложении на этом компьютере. Включите его там, затем подключитесь.",
-  "mcp.signIn.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
   "mcp.status.signedIn": "Вход выполнен",
   "mcp.status.signingIn": "Выполняется вход…",
   "mcp.status.signInNeeded": "Нужен вход",
@@ -16,7 +15,6 @@
   "mcp.panel.signOut": "Выйти",
   "mcp.panel.cancelSignIn": "Отменить вход",
   "mcp.panel.signInTo": "Войти в {name}",
-  "mcp.panel.cancelSignInTo": "Отменить вход в {name}",
   "mcp.panel.signInWaiting": {
     one: "Завершите вход в браузере. OpenBot ждёт не дольше {count} минуты.",
     few: "Завершите вход в браузере. OpenBot ждёт не дольше {count} минут.",

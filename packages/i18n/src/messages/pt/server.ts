@@ -89,8 +89,6 @@
     "Atualize este app OpenBot para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
   "server.settings.generalDescription": "Gerencie o nome, o logotipo e as preferências deste servidor.",
   "server.settings.membersDescription": "Publique este servidor, convide pessoas e gerencie o acesso.",
-  "server.settings.mcpDescription":
-    "Conecte servidores MCP e escolha quais deles os agentes deste servidor podem usar.",
   "server.settings.importDescription": "Mova seus agentes do Grok Bot ou do Hermes Agent para este servidor.",
   "server.settings.transferTitle": "Transferência",
   "server.settings.transferDescription":

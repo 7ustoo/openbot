@@ -46,7 +46,7 @@
   "agent.error.deleteFailed": "无法删除助手",
   "agent.error.muteFailed": "无法更改通知",
   "agent.error.copyDetails": "复制详情",
-  "agent.error.openMcpSettings": "打开 MCP 设置",
+  "agent.error.openMarketplace": "打开市场",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "{provider} 错误",
   "agent.color.grey": "灰色",

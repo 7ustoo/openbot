@@ -61,7 +61,7 @@
   "agent.error.hiddenFailed": "Değişiklik kaydedilmedi. Tekrar deneyin.",
   "agent.error.muteFailed": "Bildirimler değiştirilemedi",
   "agent.error.copyDetails": "Ayrıntıları kopyala",
-  "agent.error.openMcpSettings": "MCP ayarlarını aç",
+  "agent.error.openMarketplace": "Pazaryerini aç",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "{provider} hatası",
   "agent.color.grey": "Gri",

@@ -1,7 +1,6 @@
   "mcp.connect.close": "Fechar janela de conexão de {name}",
   "mcp.connect.useKey": "Usar uma chave de API em vez disso",
   "mcp.connect.useSignIn": "Entrar em vez disso",
-  "mcp.signIn.pageDescription": "Esta página está aberta no navegador de {host}. Entre aqui.",
   "mcp.status.signedIn": "Conectado",
   "mcp.status.signingIn": "Entrando…",
   "mcp.status.signInNeeded": "Requer login",
@@ -16,7 +15,6 @@
   "mcp.panel.signOut": "Sair",
   "mcp.panel.cancelSignIn": "Cancelar login",
   "mcp.panel.signInTo": "Entrar em {name}",
-  "mcp.panel.cancelSignInTo": "Cancelar login em {name}",
   "mcp.panel.signInWaiting": {
     one: "Conclua o login no navegador. O OpenBot para de esperar após {count} minuto.",
     other: "Conclua o login no navegador. O OpenBot para de esperar após {count} minutos.",
