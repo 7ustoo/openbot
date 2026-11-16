@@ -194,6 +194,18 @@
   "mobile.chat.audio.retry": "Sesi yeniden yükle",
   "mobile.chat.audio.unplayable": "Bu ses dosyası oynatılamıyor.",
   "mobile.chat.browserSecret.takeoverReload": "Ardından “Bitirdim” seçeneğini seçmeden önce sayfayı yeniden yükleyin.",
+  "mobile.chat.browserSecret.vaultSkip.agentScript":
+    "Ajan bu sayfada bir betik çalıştırdığı için OpenBot kayıtlı oturum bilgilerinizi kullanmadı. Kullanmak için ajandan sayfayı yeniden yüklemesini ve tekrar denemesini isteyin.",
+  "mobile.chat.browserSecret.vaultSkip.fieldKind":
+    "Ajan sayfada yanlış alanı seçtiği için OpenBot kayıtlı oturum bilgilerinizi kullanmadı.",
+  "mobile.chat.browserSecret.vaultSkip.loginChoice":
+    "Ajan bu site için kayıtlı oturum bilgilerinden birini seçmediği için OpenBot kayıtlı bir oturum bilgisi kullanmadı. Ajana hangi hesabı kullanacağını söyleyin.",
+  "mobile.chat.browserSecret.vaultSkip.noPassword":
+    "Kayıtlı oturum bilgilerinizde bu site için şifre olmadığı için OpenBot bunları kullanmadı.",
+  "mobile.chat.browserSecret.vaultSkip.noAuthenticatorKey":
+    "Kayıtlı oturum bilgilerinizde kimlik doğrulayıcı anahtarı olmadığı için OpenBot bunları kullanmadı.",
+  "mobile.chat.browserSecret.vaultSkip.vaultUnreadable":
+    "Şifre yöneticiniz okunamadığı için OpenBot kayıtlı bir oturum bilgisi kullanmadı.",
   "mobile.chat.starter.body":
     "Bir hedef anlatın, soru sorun veya dosya ekleyin. Başlamak için aşağıdan bir mesaj gönderin.",
   "mobile.chat.exchange.agentCount": { one: "{count} ajan", other: "{count} ajan" },

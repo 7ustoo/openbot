@@ -7,6 +7,14 @@
   "browser.secret.saveHintRemote": "密码保存在 {server} 上。之后，它的助手无需询问你即可登录。",
   "browser.secret.saveBlockedRole": "只有 {server} 的所有者或管理员可以保存到其保险库。",
   "browser.secret.saveBlockedVersion": "请更新 {server} 上的 OpenBot，才能将密码保存到其保险库。",
+  "browser.secret.vaultSkip.agentScript":
+    "由于助手在此页面上运行了脚本，OpenBot 没有使用你保存的登录信息。如需使用，请让助手重新加载页面后再试一次。",
+  "browser.secret.vaultSkip.fieldKind": "由于助手在页面上选择了错误的字段，OpenBot 没有使用你保存的登录信息。",
+  "browser.secret.vaultSkip.loginChoice":
+    "由于助手没有选择此网站已保存的任何一个登录信息，OpenBot 没有使用已保存的登录信息。请告诉助手要使用哪个账户。",
+  "browser.secret.vaultSkip.noPassword": "由于你保存的登录信息中没有此网站的密码，OpenBot 没有使用它。",
+  "browser.secret.vaultSkip.noAuthenticatorKey": "由于你保存的登录信息中没有身份验证器密钥，OpenBot 没有使用它。",
+  "browser.secret.vaultSkip.vaultUnreadable": "由于无法读取你的密码管理器，OpenBot 没有使用已保存的登录信息。",
   "browser.error.channelNoBrowserMember": "此频道中没有成员可以打开新标签页。",
   "browser.error.stopLoading": "无法停止加载页面。",
   "browser.error.teachStart": "无法开始录制任务。",

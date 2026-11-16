@@ -11,6 +11,17 @@
   "browser.secret.signInPage": "Página de login",
   "browser.secret.openSignInPage": "Abrir página de login no navegador",
   "browser.secret.takeOver": "Assumir",
+  "browser.secret.vaultSkip.agentScript":
+    "O OpenBot não usou seu login salvo porque o agente executou um script nesta página. Para usá-lo, peça ao agente que recarregue a página e tente de novo.",
+  "browser.secret.vaultSkip.fieldKind":
+    "O OpenBot não usou seu login salvo porque o agente escolheu o campo errado na página.",
+  "browser.secret.vaultSkip.loginChoice":
+    "O OpenBot não usou nenhum login salvo porque o agente não escolheu nenhum dos logins salvos para este site. Diga ao agente qual conta usar.",
+  "browser.secret.vaultSkip.noPassword": "O OpenBot não usou seu login salvo porque ele não tem senha para este site.",
+  "browser.secret.vaultSkip.noAuthenticatorKey":
+    "O OpenBot não usou seu login salvo porque ele não tem chave do autenticador.",
+  "browser.secret.vaultSkip.vaultUnreadable":
+    "O OpenBot não usou nenhum login salvo porque não conseguiu ler seu gerenciador de senhas.",
   "browser.error.channelNoBrowserMember": "Nenhum membro pode abrir uma nova aba neste canal.",
   "browser.error.stopLoading": "Não foi possível parar o carregamento da página.",
   "browser.error.teachStart": "Não foi possível iniciar a gravação da tarefa.",

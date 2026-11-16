@@ -178,6 +178,18 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "Recarregar áudio",
   "mobile.chat.audio.unplayable": "Não é possível reproduzir este arquivo de áudio.",
+  "mobile.chat.browserSecret.vaultSkip.agentScript":
+    "O OpenBot não usou seu login salvo porque o agente executou um script nesta página. Para usá-lo, peça ao agente que recarregue a página e tente de novo.",
+  "mobile.chat.browserSecret.vaultSkip.fieldKind":
+    "O OpenBot não usou seu login salvo porque o agente escolheu o campo errado na página.",
+  "mobile.chat.browserSecret.vaultSkip.loginChoice":
+    "O OpenBot não usou nenhum login salvo porque o agente não escolheu nenhum dos logins salvos para este site. Diga ao agente qual conta usar.",
+  "mobile.chat.browserSecret.vaultSkip.noPassword":
+    "O OpenBot não usou seu login salvo porque ele não tem senha para este site.",
+  "mobile.chat.browserSecret.vaultSkip.noAuthenticatorKey":
+    "O OpenBot não usou seu login salvo porque ele não tem chave do autenticador.",
+  "mobile.chat.browserSecret.vaultSkip.vaultUnreadable":
+    "O OpenBot não usou nenhum login salvo porque não conseguiu ler seu gerenciador de senhas.",
   "mobile.chat.browserSecret.takeOver": "Assumir",
   "mobile.chat.starter.body":
     "Descreva um objetivo, faça uma pergunta ou anexe um arquivo. Envie uma mensagem abaixo para começar.",
