@@ -27,6 +27,7 @@
   "mobile.settings.support.helpFooter":
     "请说明发生了什么以及发生时间，并把支持日志文件附在 Discord 工单或 GitHub 问题上。",
   "mobile.settings.support.show": "查看日志",
+    "日志保存在这台手机上。只有在你发送手机应用的错误报告时，OpenBot 才会随报告发送其中几行，报告卡片会先显示这些内容。日志记录连接步骤、请求和错误，不记录消息或文件，并会遮蔽密码与令牌。分享前请先自行查看文件内容。",
   "mobile.settings.support.newestFirst": "最新的在最前面。",
   "mobile.settings.support.showOlder": "显示更早的事件",
   "mobile.settings.dictation.footer":

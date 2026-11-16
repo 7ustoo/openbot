@@ -27,6 +27,7 @@
   "mobile.settings.support.discordHint": "Il modo più rapido per ricevere aiuto",
     "Raccontaci cosa è successo e quando. Allega il file del log di assistenza al tuo ticket su Discord o alla tua segnalazione su GitHub.",
   "mobile.settings.support.show": "Mostra log",
+    "Il log resta su questo telefono. OpenBot ne invia alcune righe solo con una segnalazione di bug sull'app del telefono che invii tu, e la scheda della segnalazione le mostra prima. Registra i passaggi di connessione, le richieste e gli errori. Non registra messaggi o file e nasconde password e token. Leggi il file prima di condividerlo.",
   "mobile.settings.support.newestFirst": "Prima i più recenti.",
   "mobile.settings.support.showOlder": "Mostra eventi precedenti",
   "mobile.settings.sessions.kindHostedServer": "server ospitato",

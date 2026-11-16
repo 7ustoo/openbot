@@ -226,6 +226,7 @@
   "mobile.chat.approval.report.ideaHeadline": "Hai un'idea? Realizziamola.",
   "mobile.chat.approval.report.dontSend": "Non ora",
   "mobile.chat.approval.report.send": "Invia al team di OpenBot",
+  "mobile.chat.approval.report.phoneAdds": "Questo telefono aggiunge alla segnalazione:",
   "mobile.chat.activity.waitingForBrowser": "In attesa del tuo intervento nel browser",
   "mobile.chat.activity.thinking": "Sta pensando…",
   "mobile.chat.thinking.titleLive": "Sta pensando",

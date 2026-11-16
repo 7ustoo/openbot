@@ -205,6 +205,7 @@
   "mobile.chat.approval.report.ideaHeadline": "有想法？我们来实现它。",
   "mobile.chat.approval.report.dontSend": "暂不",
   "mobile.chat.approval.report.send": "发送给 OpenBot 团队",
+  "mobile.chat.approval.report.phoneAdds": "这部手机会在报告中附上：",
   "mobile.chat.thinking.titleLive": "正在思考",
   "mobile.chat.thinking.titleDone": "思考了 {duration}",
   "mobile.chat.thinking.summary": "思考了 {duration} · {steps}",
