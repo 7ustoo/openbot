@@ -7,6 +7,11 @@
   "composer.signIn.pending": "Accesso…",
   "composer.updateKey.action": "Cambia chiave",
   "composer.verifyAccount.action": "Verifica account",
+  "composer.imageInput.body":
+    "{model} riceve solo testo, quindi non vede le immagini che alleghi. Se questo modello può leggere immagini, attiva le immagini.",
+  "composer.imageInput.label": "Attiva le immagini per {model}",
+  "composer.imageInput.pending": "Attivazione…",
+  "composer.imageInput.action": "Attiva immagini",
   "composer.usageLimit.credits":
     "Hai usato tutto il limite del piano {provider}. I tuoi agenti ora usano i tuoi crediti.",
   "composer.usageLimit.creditsResets":
