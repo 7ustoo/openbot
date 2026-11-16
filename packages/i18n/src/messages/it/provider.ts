@@ -45,6 +45,8 @@
   "provider.picker.standardText": "Velocità predefinita",
   "provider.picker.ultrafast": "Ultraveloce",
   "provider.picker.ultrafastText": "Le risposte più rapide, utilizzo molto maggiore",
+  "provider.picker.modelSourceProvider": "Usa {name} dalle impostazioni di {cli}",
+  "provider.picker.modelSourceCatalog": "Usa un elenco di modelli dalle impostazioni di {cli}",
   "provider.model.new": "Nuovo",
   "provider.effort.none": "Nessuno",
   "provider.effort.minimal": "Minimo",

@@ -51,6 +51,8 @@
   "provider.picker.ultrafast": "Сверхбыстро",
   "provider.picker.ultrafastText": "Самые быстрые ответы, намного больший расход",
   "provider.picker.selectEffort": "Выбрать уровень усилий",
+  "provider.picker.modelSourceProvider": "Использует {name} из настроек {cli}",
+  "provider.picker.modelSourceCatalog": "Использует список моделей из настроек {cli}",
   "provider.model.new": "Новая",
   "provider.effort.none": "Нет",
   "provider.effort.minimal": "Минимальное",

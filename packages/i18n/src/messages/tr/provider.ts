@@ -75,6 +75,8 @@
   "provider.picker.standardText": "Varsayılan hız",
   "provider.picker.ultrafast": "Ultra hızlı",
   "provider.picker.ultrafastText": "En hızlı yanıtlar, çok daha fazla kullanım",
+  "provider.picker.modelSourceProvider": "{cli} ayarlarındaki {name} kullanılıyor",
+  "provider.picker.modelSourceCatalog": "{cli} ayarlarındaki model listesi kullanılıyor",
   "provider.status.signInRequired": "Oturum açılmalı",
   "provider.model.new": "Yeni",
   "provider.effort.none": "Yok",

@@ -27,6 +27,8 @@
   "provider.picker.standardText": "默认速度",
   "provider.picker.ultrafast": "极速",
   "provider.picker.ultrafastText": "最快的响应，用量高得多",
+  "provider.picker.modelSourceProvider": "使用 {cli} 设置中的 {name}",
+  "provider.picker.modelSourceCatalog": "使用 {cli} 设置中的模型列表",
   "provider.model.new": "新",
   "provider.effort.none": "无",
   "provider.effort.minimal": "最低",

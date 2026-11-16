@@ -55,6 +55,8 @@
   "provider.picker.standardText": "Velocidade padrão",
   "provider.picker.ultrafast": "Ultrarrápido",
   "provider.picker.ultrafastText": "As respostas mais rápidas, uso muito maior",
+  "provider.picker.modelSourceProvider": "Usa {name} das configurações do {cli}",
+  "provider.picker.modelSourceCatalog": "Usa uma lista de modelos das configurações do {cli}",
   "provider.status.signInRequired": "Login necessário",
   "provider.model.new": "Novo",
   "provider.effort.none": "Nenhum",
