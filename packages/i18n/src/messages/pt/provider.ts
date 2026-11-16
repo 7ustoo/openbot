@@ -34,6 +34,8 @@
     "O login em {name} volta para o computador que o iniciou, e uma aba do navegador não consegue recebê-lo. Conecte {name} no app OpenBot. O app conclui o login sozinho.",
   "provider.useApp.download": "Baixar o app",
   "provider.picker.updateToUse": "Atualize o OpenBot para usar {name}",
+  "provider.picker.workspaceOnlyUnavailable":
+    "Estes modelos não funcionam com “Espaço de trabalho” no Windows e no Linux. Para usá-los, altere “Permissões” nas configurações do agente.",
   "provider.picker.olderModels": "Modelos anteriores",
   "provider.picker.olderModelsList": "Modelos anteriores de {name}",
   "provider.picker.museNoModels":

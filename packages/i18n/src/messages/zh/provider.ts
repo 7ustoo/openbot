@@ -5,6 +5,8 @@
   "provider.codeLogin.chatgptDeviceSetting":
     "在电脑上的 ChatGPT 中打开安全设置，为 Codex 开启设备代码登录。工作账号由工作区管理员开启。",
   "provider.picker.updateToUse": "更新 OpenBot 以使用 {name}",
+  "provider.picker.workspaceOnlyUnavailable":
+    "在 Windows 和 Linux 上，这些模型无法以“仅工作区”运行。要使用它们，请在助手设置中更改“权限”。",
   "provider.picker.olderModels": "旧版模型",
   "provider.picker.olderModelsList": "旧版 {name} 模型",
   "provider.picker.museNoModels":

@@ -1,5 +1,6 @@
   agentNextProviderAccountId,
   DEFAULT_PROVIDER_ACCOUNT_ID,
+  workspaceAccessEnforced,
 import { reasoningLabel } from "@openbot/ui/components/ProviderModelPicker";
 import { findModelOption, providerAccountName } from "@openbot/ui/components/provider-accounts";
 import { ConversationHeader as SharedConversationHeader } from "@openbot/ui/features/conversation/ConversationHeader";
@@ -157,6 +158,7 @@ export function ConversationHeader() {
         disabledReason: working() ? t("conversation.header.providerBusy") : t("conversation.header.modelsUnavailable"),
         accountChoice: true,
         providerAccountId: props.agent ? agentNextProviderAccountId(props.agent) : undefined,
+        workspaceOnly: props.agent ? workspaceAccessEnforced(props.agent) : false,
         accountUsage: props.accountUsage,
         onChange: (model, provider, accountId, effort) =>
           void selectAndConfirmModel(model, provider, accountId, effort),

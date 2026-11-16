@@ -58,6 +58,8 @@
   "mobile.agent.runtime.effort.minimal": "Минимальное",
   "mobile.agent.runtime.effort.ultra": "Ультра",
   "mobile.agent.runtime.searchModels": "Поиск моделей",
+  "mobile.agent.runtime.workspaceOnlyUnavailable":
+    "Этот провайдер не работает с режимом «Только рабочее пространство» в Windows и Linux. Чтобы использовать его, сначала измените «Разрешения».",
   "mobile.agent.runtime.usageLimitWindow": "Лимит ({window})",
   "mobile.agent.runtime.usageLimitResets": "{limit} · Сброс: {time}",
   "mobile.agent.access.ask": "Сначала спрашивать",

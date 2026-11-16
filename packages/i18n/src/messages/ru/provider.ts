@@ -28,6 +28,8 @@
     "Вход в {name} возвращается на компьютер, который его начал, а вкладка браузера не может его принять. Подключите {name} в приложении OpenBot. Приложение завершит вход само.",
   "provider.useApp.download": "Скачать приложение",
   "provider.picker.updateToUse": "Обновите OpenBot, чтобы использовать {name}",
+  "provider.picker.workspaceOnlyUnavailable":
+    "Эти модели не работают с режимом «Рабочее пространство» в Windows и Linux. Чтобы использовать их, измените «Доступ» в настройках агента.",
   "provider.picker.olderModels": "Старые модели",
   "provider.picker.olderModelsList": "Старые модели {name}",
   "provider.picker.museNoModels":

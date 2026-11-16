@@ -48,6 +48,8 @@
   "mobile.agent.runtime.effort.minimal": "Minimo",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.searchModels": "Cerca modelli",
+  "mobile.agent.runtime.workspaceOnlyUnavailable":
+    "Questo provider non funziona con «Solo workspace» su Windows e Linux. Per usarlo, cambia prima i «Permessi».",
   "mobile.agent.runtime.usageLimitWindow": "Limite ({window})",
   "mobile.agent.runtime.usageLimitResets": "{limit} · Si azzera il {time}",
   "mobile.agent.access.ask": "Chiedi prima",
