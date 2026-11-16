@@ -190,6 +190,9 @@
   "mobile.chat.audio.retry": "Ricarica audio",
   "mobile.chat.audio.unplayable": "Impossibile riprodurre questo file audio.",
   "mobile.chat.browserSecret.takeoverTitle": "Intervento nel browser",
+  "mobile.chat.browserSecret.signInBlockedTitle": "Accedi dal tuo computer",
+  "mobile.chat.browserSecret.signInBlockedBody":
+    "Questo sito non accetta un accesso dal server. Apri questa chat nell’app desktop di OpenBot sul tuo computer e accedi da lì.",
   "mobile.chat.browserSecret.takeoverReload": "Poi ricarica la pagina prima di scegliere «Ho finito».",
   "mobile.chat.browserSecret.done": "Ho finito",
   "mobile.chat.browserSecret.vaultSkip.agentScript":

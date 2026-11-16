@@ -178,6 +178,9 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "重试音频",
   "mobile.chat.audio.unplayable": "无法播放该音频文件。",
+  "mobile.chat.browserSecret.signInBlockedTitle": "请在你的电脑上登录",
+  "mobile.chat.browserSecret.signInBlockedBody":
+    "此网站不接受来自服务器的登录。请在你电脑上的 OpenBot 桌面应用中打开此聊天，并在那里登录。",
   "mobile.chat.browserSecret.vaultSkip.agentScript":
     "由于助手在此页面上运行了脚本，OpenBot 没有使用你保存的登录信息。如需使用，请让助手重新加载页面后再试一次。",
   "mobile.chat.browserSecret.vaultSkip.fieldKind":

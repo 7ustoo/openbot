@@ -203,6 +203,9 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "Recarregar áudio",
   "mobile.chat.audio.unplayable": "Não é possível reproduzir este arquivo de áudio.",
+  "mobile.chat.browserSecret.signInBlockedTitle": "Entre no seu computador",
+  "mobile.chat.browserSecret.signInBlockedBody":
+    "Este site não aceita um login a partir do servidor. Abra este chat no app OpenBot para computador e entre por lá.",
   "mobile.chat.browserSecret.vaultSkip.agentScript":
     "O OpenBot não usou seu login salvo porque o agente executou um script nesta página. Para usá-lo, peça ao agente que recarregue a página e tente de novo.",
   "mobile.chat.browserSecret.vaultSkip.fieldKind":
