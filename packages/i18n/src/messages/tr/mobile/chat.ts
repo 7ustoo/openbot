@@ -58,6 +58,7 @@
     "{name}: ana makine {type} dosyalarını kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
     "{name}: ana makine bu dosyaları kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
   "mobile.chat.composer.stop": "{name} ajanını durdur",
+  "mobile.chat.composer.voiceSettings": "Ses ayarları",
   "mobile.chat.composer.mention": "{name} ajanından bahset",
   "mobile.chat.composer.skills": "Beceriler",
   "mobile.chat.composer.useSkill": "{name} becerisini kullan",

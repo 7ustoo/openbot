@@ -35,6 +35,7 @@
   "mobile.chat.attachment.downloadLargeHint": "Scarica questo file grande sul telefono.",
   "mobile.chat.attachment.useSkill": "Usa skill o app",
     "{name}: scegli immagini, audio MP3, video MOV o MP4, archivi ZIP, PDF, documenti Office, EML, testo, Markdown, dati o file di codice sorgente.",
+  "mobile.chat.composer.voiceSettings": "Impostazioni voce",
   "mobile.chat.composer.skills": "Skill",
   "mobile.chat.composer.useSkill": "Usa la skill {name}",
   "mobile.chat.composer.apps": "App",
