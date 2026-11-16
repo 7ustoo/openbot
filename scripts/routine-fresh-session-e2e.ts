@@ -12,7 +12,9 @@
 // wait for each other. The second routine opens a wait, which a routine thread can do as the chat
 // can.
 // A routine with no run place runs in the chat: its answer shows in the chat, and it gets no thread.
-// the sign-in guidance, and checks that no secret reaches the provider. Each run keeps the agent's
+// It also drives saved password and authenticator fills, one at a time and together in one form,
+// through the routine tool router, checks the sign-in guidance, and checks that no secret reaches the
+// provider. Each run keeps the agent's
 // Computer Use, as the chat does: a scheduled run can drive a desktop app.
 // `bun scripts/routine-fresh-session-e2e.ts`. Writes .openbot-build/routine-fresh-session-e2e/report.json.
 import assert from "node:assert/strict";
@@ -146,6 +148,9 @@ const answer = (message) => {
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
         write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
       }, 50);
+      const secret = (method, withCode = false) => browserCall("submit_secret", {
+        targets: [{ kind: "css", selector: "#secret" }, ...(withCode ? [{ kind: "css", selector: "#code" }] : [])],
+        submission: "click",
       let held = false;
       const finish = () => {
         if (!routine || !existsSync(HOLD)) return answerTurn();
@@ -154,6 +159,8 @@ const answer = (message) => {
         setTimeout(finish, 20);
       };
       const calls = routine ? [
+        // A form that asks for the password and the code together.
+        secret("password", true),
       ] : second ? [
         // A routine thread keeps the tools of the agent's own chat, as a routine run in the chat had.
         { tool: "await_event", arguments: { note: "Report when the docs change." } },
@@ -236,6 +243,15 @@ const report: {
 const unused = () => Effect.die(new Error("Not used by this check."));
 const browser: AgentBrowserHost = {
   listTabs: () => [],
+      const args = getRecord(params, "arguments");
+      const method = getString(args, "method");
+      const targets = args?.targets;
+      const withCode = method === "password" && Array.isArray(targets) && targets.length > 1;
+        withCode,
+        submit: (value, vault, code) =>
+            assert.equal(vault, true);
+            assert.equal(code, withCode ? CODE : undefined);
+            fills.push(withCode ? "password+code" : method);
   beginTakeover: unused,
   endTakeover: () => {},
   resolveUploadTarget: unused,
@@ -498,6 +514,9 @@ try {
       waitResults[0].turnId ===
         entries.find((entry) => entry.method === "turn/start" && entry.text?.includes(SECOND_MARK))?.turnId,
   );
+    results.length === 12 && results.every((entry) => entry.result?.success && !entry.error),
+    "Each routine fills its saved password and authenticator code, also together in one form",
+    fills.join() === "password,authenticator,password+code,password,authenticator,password+code",
     "Routine browser tabs belong to the routine thread",
     tab?.ownerThreadId === buildThread.threadId && tab.ownerAgentId === agent.id,
   // Codex gets the saved-login rules with the first user turn, not in the developer instructions.
