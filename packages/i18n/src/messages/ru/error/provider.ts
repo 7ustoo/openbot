@@ -14,6 +14,14 @@
     "{provider} не загрузил инструменты OpenBot, поэтому этот агент не может ими пользоваться и связываться с коллегами. Политика команды {provider} может блокировать локальные MCP-серверы. Попросите администратора команды разрешить их и повторите попытку.",
   "error.provider.acpOwnMcpServerFailed":
     "{provider} не удалось запустить MCP-сервер {name}, поэтому ответ остановлен. Этот сервер находится в ваших собственных настройках {provider}, а не в OpenBot. Удалите или исправьте его там, затем начните новый чат.",
+  "error.provider.environmentNameInvalid":
+    "{name} — недопустимое имя переменной. Используйте буквы, цифры и _ и не начинайте с цифры.",
+  "error.provider.environmentNameReserved": "OpenBot задаёт {name} для этого провайдера. Удалите эту переменную.",
+  "error.provider.environmentNameDuplicate": "{name} встречается в списке больше одного раза.",
+  "error.provider.environmentValueTooLong": "Значение {name} слишком длинное.",
+  "error.provider.environmentTooMany": "У провайдера может быть не больше {limit} переменных.",
+  "error.provider.environmentSecretsTooLarge":
+    "Секретные значения вместе слишком длинные. Сохраните более короткие значения или меньше значений.",
   "error.provider.removeWhileOn": "Выключите провайдера, прежде чем удалять его загрузку.",
   "error.provider.removeWhileDownloading": "Дождитесь окончания загрузки, затем удалите её.",
   "error.provider.removeIncomplete": "Программа использует файлы этого CLI. Закройте её и повторите попытку.",

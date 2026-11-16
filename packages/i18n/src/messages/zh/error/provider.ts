@@ -8,6 +8,12 @@
     "{provider} 没有加载 OpenBot 的工具，因此此智能体无法使用这些工具，也无法联系队友。{provider} 的团队策略可能会阻止本地 MCP 服务器。请让团队管理员允许它们，然后重试。",
   "error.provider.acpOwnMcpServerFailed":
     "{provider} 无法启动 MCP 服务器 {name}，因此回复已停止。此服务器位于你自己的 {provider} 设置中，而不在 OpenBot 中。请在那里移除或修复该服务器，然后开始新的聊天。",
+  "error.provider.environmentNameInvalid": "{name} 不是有效的变量名。请使用字母、数字和 _，且不要以数字开头。",
+  "error.provider.environmentNameReserved": "OpenBot 会为此提供方设置 {name}。请移除此变量。",
+  "error.provider.environmentNameDuplicate": "{name} 在列表中出现了多次。",
+  "error.provider.environmentValueTooLong": "{name} 的值太长。",
+  "error.provider.environmentTooMany": "一个提供方最多可以有 {limit} 个变量。",
+  "error.provider.environmentSecretsTooLarge": "敏感值加起来太长。请保存更短或更少的值。",
   "error.provider.removeWhileOn": "请先关闭服务商，再移除其下载。",
   "error.provider.removeWhileDownloading": "请等待下载完成，然后再移除。",
   "error.provider.removeIncomplete": "有程序正在使用此 CLI 的文件。请关闭该程序，然后重试。",

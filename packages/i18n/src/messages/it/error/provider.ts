@@ -12,6 +12,14 @@
     "{provider} non ha caricato gli strumenti di OpenBot, quindi questo agente non può usarli né contattare i suoi compagni. Una policy del team {provider} può bloccare i server MCP locali. Chiedi all’amministratore del team di consentirli, poi riprova.",
   "error.provider.acpOwnMcpServerFailed":
     "{provider} non è riuscito ad avviare il server MCP {name}, quindi la risposta si è fermata. Questo server è nelle tue impostazioni di {provider}, non in OpenBot. Rimuovilo o riparalo lì, poi avvia una nuova chat.",
+  "error.provider.environmentNameInvalid":
+    "{name} non è un nome di variabile valido. Usa lettere, cifre e _, senza iniziare con una cifra.",
+  "error.provider.environmentNameReserved": "OpenBot imposta {name} per questo provider. Rimuovi questa variabile.",
+  "error.provider.environmentNameDuplicate": "{name} compare più di una volta nell’elenco.",
+  "error.provider.environmentValueTooLong": "Il valore di {name} è troppo lungo.",
+  "error.provider.environmentTooMany": "Un provider può avere al massimo {limit} variabili.",
+  "error.provider.environmentSecretsTooLarge":
+    "I valori sensibili sono troppo lunghi nel complesso. Salva valori più brevi o meno valori.",
   "error.provider.removeWhileOn": "Disattiva il provider prima di rimuoverne il download.",
   "error.provider.removeWhileDownloading": "Attendi la fine del download, poi rimuovilo.",
   "error.provider.removeIncomplete": "Un programma usa alcuni file di questa CLI. Chiudilo e riprova.",
