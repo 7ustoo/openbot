@@ -69,6 +69,7 @@ export const messages = defineMessages("status.agent", {
   },
   "status.agent.memoriesUpdating": "Updating its memories…",
   "status.agent.skillUsing": "Using the skill {name}…",
+  "status.agent.backdropSetting": "Changing the backdrop…",
   "status.agent.skillReading": "Reading a skill…",
   "status.agent.commandRunningUnnamed": "Running a command…",
   "status.agent.webSearching": "Searching the web for “{query}”…",

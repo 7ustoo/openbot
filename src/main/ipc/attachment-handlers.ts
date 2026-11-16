@@ -61,6 +61,7 @@ import {
   parseOpenAttachment,
   parseOpenSharedFile,
   parseOpenWorkspaceFile,
+  parsePreviewPageHtml,
   parsePreviewSharedFile,
   parsePreviewWorkspaceFile,
 } from "./agent-inputs";
@@ -143,6 +144,12 @@ export function attachmentIpcHandlers({
       }),
     },
     agentAttachments: {
+      // The page gets the same sandbox as a visual reply, so HTML from the renderer reaches nothing more.
+      addPreviewPage: payloadHandler(
+        parsePreviewPageHtml,
+        (html) =>
+          filePreviewPages.add("text/html", new TextEncoder().encode(html), filePreviewPages.generation) ?? null,
+      ),
       chooseAttachments: payloadHandler(agentRequest(parseChooseAttachments), async (parsed) => {
         const mainWindow = getMainWindow();
         const {

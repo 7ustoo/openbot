@@ -66,6 +66,7 @@ export const messages = {
   "status.agent.memoriesSearched": { other: "メモリーを検索しました: {count} 件見つかりました" },
   "status.agent.memoriesUpdating": "メモリーを更新しています…",
   "status.agent.skillUsing": "スキル {name} を使用しています…",
+  "status.agent.backdropSetting": "背景を変更しています…",
   "status.agent.skillReading": "スキルを読み込んでいます…",
   "status.agent.commandRunningUnnamed": "コマンドを実行しています…",
   "status.agent.webSearching": "Web で「{query}」を検索しています…",

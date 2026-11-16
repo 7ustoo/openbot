@@ -1,4 +1,17 @@
-import { decodeAgentTask, decodeAgentTaskReadStates, decodeFilePreview } from "./conversation-decoding";
+import {
+  decodeAgentTask,
+  decodeAgentTaskReadStates,
+  decodeFilePreview,
+  decodeOptionalFilePreviewPageUrl,
+} from "./conversation-decoding";
+
+  it("gives a backdrop page only an isolated preview address, or null when the page store is full", () => {
+    expect(decodeOptionalFilePreviewPageUrl(pageUrl)).toBe(pageUrl);
+    expect(decodeOptionalFilePreviewPageUrl(null)).toBeNull();
+    for (const address of ["openbot-app://app/index.html", `${pageUrl}#x`, "file:///private.html", undefined, 1]) {
+      expect(() => decodeOptionalFilePreviewPageUrl(address)).toThrow("Invalid file preview page URL response.");
+    }
+  });
 
 const task = {
   id: "task-1",

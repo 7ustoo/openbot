@@ -46,6 +46,7 @@
   "status.agent.memoriesSearched": { other: "已搜索记忆：找到 {count} 条" },
   "status.agent.memoriesUpdating": "正在更新记忆…",
   "status.agent.skillUsing": "正在使用技能 {name}…",
+  "status.agent.backdropSetting": "正在更改背景…",
   "status.agent.skillReading": "正在读取技能…",
   "status.agent.commandRunningUnnamed": "正在运行命令…",
   "status.agent.webSearching": "正在网上搜索“{query}”…",

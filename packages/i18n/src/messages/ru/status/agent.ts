@@ -61,6 +61,7 @@
   },
   "status.agent.memoriesUpdating": "Обновление памяти…",
   "status.agent.skillUsing": "Использование навыка {name}…",
+  "status.agent.backdropSetting": "Изменение фона…",
   "status.agent.skillReading": "Чтение навыка…",
   "status.agent.commandRunningUnnamed": "Выполнение команды…",
   "status.agent.webSearching": "Поиск в интернете: «{query}»…",

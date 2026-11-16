@@ -61,6 +61,7 @@
   },
   "status.agent.memoriesUpdating": "Belleklerini güncelliyor…",
   "status.agent.skillUsing": "{name} becerisini kullanıyor…",
+  "status.agent.backdropSetting": "Arka plan değiştiriliyor…",
   "status.agent.skillReading": "Bir beceri okuyor…",
   "status.agent.commandRunningUnnamed": "Bir komut çalıştırılıyor…",
   "status.agent.webSearching": "Web’de “{query}” aranıyor…",

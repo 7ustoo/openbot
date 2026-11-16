@@ -64,6 +64,7 @@
   },
   "status.agent.memoriesUpdating": "Aggiornamento delle sue memorie…",
   "status.agent.skillUsing": "Uso della skill {name}…",
+  "status.agent.backdropSetting": "Modifica dello sfondo…",
   "status.agent.skillReading": "Lettura di una skill…",
   "status.agent.commandRunningUnnamed": "Esecuzione di un comando…",
   "status.agent.webSearching": "Ricerca sul web di «{query}»…",

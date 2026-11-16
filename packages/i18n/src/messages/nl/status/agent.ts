@@ -71,6 +71,7 @@ export const messages = {
   },
   "status.agent.memoriesUpdating": "Werkt de herinneringen bij…",
   "status.agent.skillUsing": "Gebruikt de vaardigheid {name}…",
+  "status.agent.backdropSetting": "Achtergrond wordt gewijzigd…",
   "status.agent.skillReading": "Leest een vaardigheid…",
   "status.agent.commandRunningUnnamed": "Een opdracht wordt uitgevoerd…",
   "status.agent.webSearching": "Zoekt op het web naar ‘{query}’…",
