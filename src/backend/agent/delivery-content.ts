@@ -411,6 +411,7 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
     const progress = redactSecrets(
             message.turnId !== undefined &&
             continuationState.previousTurnIds.includes(message.turnId) &&
+      "The previous provider stopped after starting this task: it reached its usage limit or failed with an error.",
   return [
     { type: "text", text },
     ...managedAttachments.map(
