@@ -64,6 +64,7 @@
   "composer.picker.section.agents": "Агенты",
   "composer.picker.section.files": "Файлы",
   "composer.picker.section.threads": "Ветки",
+  "composer.picker.section.messages": "В сообщениях",
   "composer.token.tab": "Вкладка браузера {name}",
   "composer.token.thread": "Ветка {name}",
   "composer.token.unavailableTab": "Закрытая вкладка браузера {name}",

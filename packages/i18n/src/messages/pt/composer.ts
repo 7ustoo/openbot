@@ -65,6 +65,7 @@
   "composer.picker.section.agents": "Agentes",
   "composer.picker.section.files": "Arquivos",
   "composer.picker.section.threads": "Tópicos",
+  "composer.picker.section.messages": "Nas mensagens",
   "composer.token.tab": "Aba do navegador {name}",
   "composer.token.thread": "Tópico {name}",
   "composer.token.unavailableTab": "Aba do navegador fechada {name}",
