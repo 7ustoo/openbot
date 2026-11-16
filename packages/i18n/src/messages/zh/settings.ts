@@ -338,6 +338,10 @@
   "settings.voice.language.englishOnly": "Bark 只能识别英语。要指定语言，请使用 Whisper、Cohere 或 ElevenLabs。",
   "settings.voice.language.parakeetUnifiedEnglishOnly":
     "Parakeet Unified 只能识别英语。要指定语言，请使用 Whisper、Cohere 或 ElevenLabs。",
+  "settings.voice.pause.title": "发送前的停顿",
+  "settings.voice.pause.description":
+    "在语音对话中，如果你在这段时间内没有说话，OpenBot 会发送你的话。如果你说话较慢或会停下来思考，请选择更长的停顿。Codex 实时语音会自行判断结束。",
+  "settings.voice.pause.seconds": "{seconds} 秒",
   "settings.voice.removeFailed": "无法移除该模型，请重试。",
   "settings.voice.model.groqTurbo.description":
     "停止后将每段录音发送给 Groq。速度快，支持多种语言。使用你自己的 API 密钥，Groq 会按次计费。",
