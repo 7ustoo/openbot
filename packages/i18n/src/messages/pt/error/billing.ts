@@ -15,3 +15,11 @@
   "error.billing.licenseOneUser": "Esta licença é para 1 usuário. Mude para Team para adicionar usuários.",
   "error.billing.licensePlanChange": "Esta licença não pode mudar para esse plano. Cancele-a e compre o novo plano.",
   "error.billing.noLicense": "Esta conta não tem licença.",
+  "error.billing.countryRequired":
+    "Informe o país de cobrança antes de pagar. Atualize o OpenBot para fazer isso e tente novamente.",
+  "error.billing.detailsInvalid": "Verifique o país e o número de IVA. O número de IVA deve ser do país escolhido.",
+  "error.billing.vatIdInvalid":
+    "O sistema de IVA da UE não conhece este número de IVA. Verifique o número ou continue sem número de IVA.",
+  "error.billing.vatIdUnverified":
+    "O sistema de IVA da UE não pode verificar o número de IVA agora. Tente mais tarde ou continue sem número de IVA.",
+  "error.billing.vatUnavailable": "O pagamento não está disponível agora. Tente mais tarde.",
