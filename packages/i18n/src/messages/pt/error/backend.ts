@@ -191,6 +191,8 @@
     "O certificado de segurança deste site não é confiável, por isso a página não abriu.",
     "Este tipo de pop-up não é compatível. Use um link normal ou um botão de login na página.",
     "Este pop-up usa um endereço incompatível. Use uma opção de login HTTP ou HTTPS na página.",
+  "error.backend.mcpServerBearerKey":
+    "Este servidor usa uma chave de API, não um login. Em Cabeçalhos, defina a chave como Authorization e o valor como Bearer, um espaço e sua chave de API.",
   "error.backend.mcpSignInAppUrl": "O app de login precisa de uma URL de servidor válida.",
   "error.backend.mcpSignInAppClientId": "Digite o ID do cliente do app de login.",
   "error.backend.mcpSignInAppIssuerChanged":
