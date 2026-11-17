@@ -322,6 +322,9 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   retryUpdate: openCodeRetryUpdate,
   // OpenCode 2.2.0 gives each step's message its own ID. Text of two steps was joined into one line.
   messagePerId: true,
+  // OpenCode 2.3.0 gives an MCP server 30 s to connect, and then keeps the directory
+  // without it while its settings stay the same. A team agent then had no OpenBot tools for hours (#10749).
+  mcpConnectLimitMs: 30_000,
   // OpenCode 2.3.0 keeps a session's MCP servers for its directory after `session/close`. Each new
   // chat or subagent added more stdio servers that nothing stopped (#9254). OpenBot starts and ends them.
   relayStdioMcpServers: true,

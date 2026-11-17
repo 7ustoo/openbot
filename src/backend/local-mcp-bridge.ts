@@ -43,6 +43,17 @@ export interface LocalMcpSession {
   setThreadId(threadId: string): void;
   /** Whether the client sent a request to each of `servers` since the session opened. */
   reached(): boolean;
+  /**
+   * Whether the client gave up a server of this session: it did not get the tools of a token that
+   * this session was the first to send within `limitMs` of `sentAt`, the time of the session request.
+   * Such a server is marked, so a session that joins it later gets a new token.
+   */
+  dropped(sentAt: number, limitMs: number): boolean;
+  /**
+   * Gives each marked server a new token, which all sessions of its directory share. `servers` then
+   * has the new tokens, and is returned.
+   */
+  renew(): LocalMcpSession["servers"];
   close(): void;
 }
 
@@ -66,6 +77,12 @@ const LOCAL_MCP_UNEXTENDED_DETACH_MS = 45_000;
  * id is that session id, so a call on a token that a directory's sessions share finds its own thread.
  */
 const OPENCODE_SESSION_META = "ai.opencode/sessionID";
+
+/**
+ * A session request that the client answered this close to its connection limit, with no tools listed,
+ * gave up the server. The client starts its attempt after the request leaves, so it ends a little later.
+ */
+const DROP_JUDGE_MARGIN_MS = 2_000;
 
   /** The tools of this session, by server name. Sessions in one directory can have different tools. */
   namespaces: ReadonlyMap<string, DynamicToolNamespace>;
@@ -101,6 +118,17 @@ interface BridgeRoute {
   running: Map<RequestId, AbortController>;
   /** Whether the client sent a request with this token. */
   reached: boolean;
+  /**
+   * The tokens of this route, the current one last. A renewed route keeps its earlier tokens, so a
+   * call still running on one of them is not refused.
+   */
+  tokens: string[];
+  /** The session that sent the current token first, which judges whether the client loaded it. */
+  sentBy: BridgeMember;
+  /** When the client first listed the tools with the current token, or null. */
+  listedAt: number | null;
+  /** The client gave up the current token: OpenCode 2.3.0 does not connect again to the same settings. */
+  dropped: boolean;
 }
 
 export class LocalMcpBridge {
@@ -128,27 +156,66 @@ export class LocalMcpBridge {
       activeTurnId,
       namespaces: new Map(namespaces.map((namespace) => [namespace.name, namespace])),
     };
-    const tokens: string[] = [];
-    const servers = namespaces.map((namespace) => {
+    const routes = namespaces.map((namespace) => {
       const token = randomBytes(32).toString("base64url");
+      if (shared) {
         // The server takes the name and description of the session that opened last.
-        this.#routes.set(token, { namespace, members: [member], shareKey, call, running: new Map(), reached: false });
-      tokens.push(token);
-      this.#routes.set(token, { namespace, threadId, activeTurnId, call, running: new Map() });
-      return {
-        type: "http" as const,
-        name: namespace.name,
-        url: `http://127.0.0.1:${this.#port}/mcp`,
-        headers: [{ name: "Authorization", value: `Bearer ${token}` }],
+        // The client gave up this server, and the same settings would not make it connect again.
+        if (shared.dropped) this.#renewToken(shared, member);
+        return shared;
+      const token = randomBytes(32).toString("base64url");
+      const route: BridgeRoute = {
+        namespace,
+        members: [member],
+        shareKey,
+        call,
+        running: new Map(),
+        reached: false,
+        tokens: [token],
+        sentBy: member,
+        listedAt: null,
+        dropped: false,
       };
+      this.#routes.set(token, route);
+      if (shareKey !== null) this.#shared.set(shareKey, token);
+      return route;
     });
+    const servers = () =>
+      routes.map((route) => ({
+        type: "http" as const,
+        name: route.namespace.name,
+        url: `http://127.0.0.1:${this.#port}/mcp`,
+        headers: [{ name: "Authorization", value: `Bearer ${route.tokens.at(-1)}` }],
+      }));
+    // One array for the session: a renew changes it in place, so a caller that kept its entries still finds them.
+    const current = servers();
     return {
-      servers,
+      servers: current,
       setThreadId: (nextThreadId) => {
-      reached: () => tokens.every((token) => this.#routes.get(token)?.reached === true),
-        for (const token of tokens) {
-          const route = this.#routes.get(token);
-          if (route) route.threadId = nextThreadId;
+      reached: () => routes.every((route) => route.reached),
+      dropped: (sentAt, limitMs) => {
+        const now = Date.now();
+        let dropped = false;
+        for (const route of routes) {
+          if (route.sentBy !== member || route.dropped) continue;
+          // OpenCode answers the session request after its connection attempt ends. With no tools
+          // listed, an answer that came just before the limit can still be followed by the list.
+          route.dropped =
+            route.listedAt === null
+              ? now - sentAt >= limitMs - DROP_JUDGE_MARGIN_MS
+              : route.listedAt - sentAt >= limitMs;
+          dropped ||= route.dropped;
+        }
+        return dropped;
+      },
+      renew: () => {
+        for (const route of routes) if (route.dropped) this.#renewToken(route, member);
+        current.splice(0, current.length, ...servers());
+        return current;
+      },
+        for (const route of routes) {
+          for (const token of route.tokens) this.#routes.delete(token);
+          if (route.shareKey !== null && route.tokens.includes(this.#shared.get(route.shareKey) ?? ""))
         }
       },
       close: () => {
@@ -156,6 +223,17 @@ export class LocalMcpBridge {
       },
     };
   });
+
+  /** A new token for `route`: a client that gave up its server connects again to changed settings. */
+  #renewToken(route: BridgeRoute, member: BridgeMember): void {
+    const token = randomBytes(32).toString("base64url");
+    route.tokens.push(token);
+    route.sentBy = member;
+    route.listedAt = null;
+    route.dropped = false;
+    this.#routes.set(token, route);
+    if (route.shareKey !== null) this.#shared.set(route.shareKey, token);
+  }
 
   readonly close = Effect.fn("LocalMcpBridge.close")(function* (this: LocalMcpBridge) {
     if (this.#closing) return yield* Deferred.await(this.#closing);
@@ -237,12 +315,13 @@ export class LocalMcpBridge {
     request: IncomingMessage,
     response: ServerResponse,
   ): Effect.fn.Return<void, McpOperationError> {
-    const route = this.#authorize(request);
-    if (!route) {
+    const authorized = this.#authorize(request);
+    if (!authorized) {
       response.writeHead(401, { "content-type": "application/json" });
       response.end(JSON.stringify({ error: "unauthorized" }));
       return;
     }
+    const { route, token } = authorized;
     route.reached = true;
     if (request.method !== "POST") {
       response.writeHead(405, { allow: "POST" });
@@ -258,13 +337,16 @@ export class LocalMcpBridge {
       },
     );
     // The client lists one set for all sessions of a shared token; a call is checked against its own session.
-    mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
-      tools: listedTools(route).map((tool) => ({
-        name: tool.name,
-        description: tool.description,
-        inputSchema: tool.inputSchema,
-      })),
-    }));
+    mcp.setRequestHandler(ListToolsRequestSchema, async () => {
+      if (token === route.tokens.at(-1)) route.listedAt ??= Date.now();
+      return {
+        tools: listedTools(route).map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          inputSchema: tool.inputSchema,
+        })),
+      };
+    });
     mcp.setRequestHandler(CallToolRequestSchema, ({ params }, extra) =>
       runCauseEffect(
         Effect.gen({ self: this }, function* (): Effect.fn.Return<CallToolResult, McpOperationError> {
@@ -375,14 +457,14 @@ export class LocalMcpBridge {
     );
   });
 
-  #authorize(request: IncomingMessage): BridgeRoute | null {
+  #authorize(request: IncomingMessage): { route: BridgeRoute; token: string } | null {
     const header = request.headers.authorization;
     if (!header?.startsWith("Bearer ")) return null;
     const candidate = header.slice(7);
     for (const [token, route] of this.#routes) {
       const left = Buffer.from(candidate);
       const right = Buffer.from(token);
-      if (left.length === right.length && timingSafeEqual(left, right)) return route;
+      if (left.length === right.length && timingSafeEqual(left, right)) return { route, token };
     }
     return null;
   }
