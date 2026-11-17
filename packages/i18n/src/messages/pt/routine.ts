@@ -80,6 +80,7 @@
   "routine.calendar.newOn": "Nova rotina em {day}",
   "routine.calendar.agent": "Agente",
   "routine.calendar.agentChoice": "Agente: {name}",
+  "routine.settings.pausedByRun": "Pausada pela execução das {time}",
   "routine.settings.completed": "Concluída · {schedule}",
   "routine.settings.pauseFailed": "Não foi possível pausar esta rotina.",
   "routine.settings.resumeFailed": "Não foi possível retomar esta rotina.",

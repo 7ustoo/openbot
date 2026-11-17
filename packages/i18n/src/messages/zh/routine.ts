@@ -35,6 +35,7 @@
   "routine.calendar.newOn": "在 {day} 新建自动化任务",
   "routine.calendar.agent": "助手",
   "routine.calendar.agentChoice": "助手：{name}",
+  "routine.settings.pausedByRun": "已被 {time} 的运行暂停",
   "routine.settings.pauseFailed": "无法暂停该自动化任务。",
   "routine.settings.resumeFailed": "无法恢复该自动化任务。",
   "routine.settings.deleting": "正在删除…",

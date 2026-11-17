@@ -82,6 +82,7 @@
   "routine.calendar.newOn": "Новая регулярная задача: {day}",
   "routine.calendar.agent": "Агент",
   "routine.calendar.agentChoice": "Агент: {name}",
+  "routine.settings.pausedByRun": "Приостановлена запуском в {time}",
   "routine.settings.completed": "Завершена · {schedule}",
   "routine.settings.pauseFailed": "Не удалось приостановить эту регулярную задачу.",
   "routine.settings.resumeFailed": "Не удалось возобновить эту регулярную задачу.",

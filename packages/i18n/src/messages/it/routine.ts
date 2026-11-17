@@ -61,6 +61,7 @@
   "routine.calendar.newOn": "Nuova routine il {day}",
   "routine.calendar.agent": "Agente",
   "routine.calendar.agentChoice": "Agente: {name}",
+  "routine.settings.pausedByRun": "Messa in pausa dalla sua esecuzione delle {time}",
   "routine.settings.completed": "Completata · {schedule}",
   "routine.settings.pauseFailed": "Impossibile mettere in pausa questa routine.",
   "routine.settings.resumeFailed": "Impossibile riprendere questa routine.",

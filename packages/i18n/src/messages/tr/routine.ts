@@ -91,6 +91,7 @@
   "routine.calendar.agentChoice": "Ajan: {name}",
   "routine.settings.backToRoutines": "Rutinlere dön",
   "routine.settings.create": "Rutin oluştur",
+  "routine.settings.pausedByRun": "{time} çalıştırması tarafından duraklatıldı",
   "routine.settings.completed": "Tamamlandı · {schedule}",
   "routine.settings.pauseFailed": "Bu rutin duraklatılamadı.",
   "routine.settings.resumeFailed": "Bu rutin sürdürülemedi.",
