@@ -9,6 +9,7 @@
   "prompt.approval.report.send": "Отправить команде OpenBot",
   "prompt.approval.report.phoneOnly":
     "Откройте этот чат в приложении OpenBot на телефоне и отправьте отчёт оттуда. Телефон добавляет свою версию, систему и журнал поддержки. Если телефон не может подключиться, откройте Настройки > Поддержка в приложении на телефоне и сообщите о проблеме на GitHub.",
+  "prompt.browser.openFailed": "Не удалось открыть страницу в главном окне. Попробуйте ещё раз.",
   "prompt.browser.hostFallback": "странице браузера",
   "prompt.browser.signInBlocked.title": "{host} заблокировал вход с {server}",
   "prompt.browser.signInBlocked.cancelledTitle": "Вход в {host} отменён",

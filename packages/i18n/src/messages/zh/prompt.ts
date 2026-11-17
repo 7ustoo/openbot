@@ -8,6 +8,7 @@
   "prompt.approval.report.send": "发送给 OpenBot 团队",
   "prompt.approval.report.phoneOnly":
     "请在 OpenBot 手机应用中打开此对话，并在那里发送报告。手机会附上它的版本、系统信息和支持日志。如果手机无法连接，请在手机应用中打开“设置”>“支持”，在 GitHub 上反馈问题。",
+  "prompt.browser.openFailed": "无法在主窗口中打开页面，请重试。",
   "prompt.browser.signInBlocked.title": "{host} 拦截了来自 {server} 的登录",
   "prompt.browser.signInBlocked.cancelledTitle": "已取消登录 {host}",
   "prompt.browser.signInBlocked.body":

@@ -11,6 +11,7 @@
     "Abra este chat no app do OpenBot no celular e envie o relato por lá. O celular adiciona a versão, o sistema e o registro de suporte dele. Se o celular não conseguir se conectar, abra Configurações > Suporte no app do celular e relate o problema no GitHub.",
     "Conclua o login e recarregue a página do navegador antes de escolher “Terminei”. A inspeção da página continua bloqueada até que a página seja recarregada.",
     "Abra a página para concluir o login, a verificação ou o consentimento. Depois, deixe {name} continuar.",
+  "prompt.browser.openFailed": "Não foi possível abrir a página na janela principal. Tente novamente.",
   "prompt.browser.signInBlocked.title": "{host} bloqueou o login a partir de {server}",
   "prompt.browser.signInBlocked.cancelledTitle": "Login em {host} cancelado",
   "prompt.browser.signInBlocked.body":
