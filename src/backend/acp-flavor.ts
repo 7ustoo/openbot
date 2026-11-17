@@ -210,6 +210,12 @@ export interface AcpFlavor {
     failedSession(stderrLine: string): string | undefined;
     /** The start of an answer that is the failure text, when no stderr line came. */
     answerIsFailure: RegExp;
+    /**
+     * A tool call that the model wrote as answer text, which the agent does not run: the words that
+     * one starts with, and the whole text of one. The text is held back, and a turn that ends on it
+     * ends as a turn with no answer.
+     */
+    textToolCall?: { starts: readonly string[]; whole: RegExp };
     /** The message of a turn that failed in this way, from the failure text. */
     turnFailure(text: string): string;
     /**
