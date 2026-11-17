@@ -53,3 +53,4 @@
   "app.rail.mediaCreditsWindow": "团队积分 {quota} 中的 {credits}",
   "app.settingsPage.title": "个人设置",
   "app.settingsPage.serverSettings": "{server} 服务器设置",
+  "app.settingsPage.marketplaceApps": "连接器和 MCP 服务器",
