@@ -385,6 +385,13 @@
     "名称、标志、时区、个性、助手默认值、模型选择、记忆和技能设置，以及每个人的通知级别和置顶项。",
   "settings.transfer.export.settingsDescription":
     "MCP 服务器、自定义模型服务商、侧边栏分组、自动化任务流程和共享技能。",
+  "settings.transfer.upload.label": "上传到服务器",
+  "settings.transfer.upload.sending": "正在发送文件…",
+  "settings.transfer.upload.sent": "已发送 {sent}，共 {total}",
+  "settings.transfer.upload.serverReading": "服务器正在读取文件…",
+  "settings.transfer.upload.etaSoon": "剩余不到 1 分钟",
+  "settings.transfer.upload.etaMinutes": "剩余约 {minutes} 分钟",
+  "settings.transfer.upload.etaHours": "剩余约 {hours} 小时 {minutes} 分钟",
   "settings.transfer.import.settingsAndPreferences":
     "添加该服务器还没有的 MCP 服务器、自定义模型服务商、侧边栏分组和共享技能。",
   "settings.transfer.import.preferences": "导入服务器偏好",
