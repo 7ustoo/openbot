@@ -4,3 +4,8 @@
   "update.provider.downloadFailed": "{name} indirilemedi",
   "update.provider.waiting": "{name} güncellemesi bekliyor",
   "update.whatsNew.changelogFailed": "OpenBot sürüm günlüğünü açamadı.",
+  "update.required.description":
+    "OpenBot {version} artık desteklenmiyor. Devam etmek için {minimum} veya daha yeni bir sürüme güncelleyin.",
+  "update.required.download": "OpenBot’u indir",
+  "update.required.continue": "Güncellemeden devam et",
+  "update.required.failed": "Güncelleme tamamlanmadı.",

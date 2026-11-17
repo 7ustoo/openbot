@@ -5,3 +5,8 @@
   "update.provider.waiting": "Aggiornamento di {name} in attesa",
   "update.provider.failedRetry": "L'aggiornamento non è riuscito. Riprova.",
   "update.whatsNew.changelogFailed": "OpenBot non è riuscito ad aprire il changelog.",
+  "update.required.title": "Aggiornamento richiesto",
+  "update.required.description":
+    "OpenBot {version} non è più supportato. Aggiorna alla versione {minimum} o successiva per continuare.",
+  "update.required.continue": "Continua senza aggiornare",
+  "update.required.failed": "L’aggiornamento non è stato completato.",

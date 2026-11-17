@@ -8,3 +8,8 @@
   "update.idleRestart.cancel": "Não reiniciar",
   "update.whatsNew.changelog": "Todas as alterações",
   "update.whatsNew.changelogFailed": "O OpenBot não conseguiu abrir o registro de alterações.",
+  "update.required.description":
+    "O OpenBot {version} não é mais compatível. Atualize para a versão {minimum} ou mais recente para continuar.",
+  "update.required.download": "Baixar o OpenBot",
+  "update.required.continue": "Continuar sem atualizar",
+  "update.required.failed": "A atualização não terminou.",

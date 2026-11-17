@@ -4,3 +4,7 @@
   "update.provider.waiting": "正在等待更新 {name}",
   "update.whatsNew.empty.title": "该版本没有新功能",
   "update.whatsNew.changelogFailed": "OpenBot 无法打开更新日志。",
+  "update.required.title": "需要更新",
+  "update.required.description": "OpenBot {version} 已不再受支持。请更新到 {minimum} 或更高版本以继续使用。",
+  "update.required.continue": "不更新并继续",
+  "update.required.failed": "更新未完成。",

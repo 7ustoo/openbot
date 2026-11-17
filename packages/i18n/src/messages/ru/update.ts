@@ -5,3 +5,7 @@
   "update.provider.waiting": "Обновление {name} ожидает",
   "update.whatsNew.changelog": "Все изменения",
   "update.whatsNew.changelogFailed": "OpenBot не удалось открыть список изменений.",
+  "update.required.description":
+    "OpenBot {version} больше не поддерживается. Обновите до версии {minimum} или новее, чтобы продолжить.",
+  "update.required.continue": "Продолжить без обновления",
+  "update.required.failed": "Обновление не завершилось.",
