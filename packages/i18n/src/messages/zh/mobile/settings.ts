@@ -71,6 +71,10 @@
   "mobile.settings.appearance.fullVisuals": "完整显示可视化预览",
   "mobile.settings.appearance.fullVisualsFooter":
     "智能体的可视化内容在聊天中按完整高度显示。关闭时，较高的内容会被截断，轻点即可查看全部。",
+  "mobile.settings.animations.fullMotion": "完整动态",
+  "mobile.settings.animations.reduced": "减弱",
+  "mobile.settings.animations.motionFooter":
+    "“减弱”会减少整个应用中的动态效果，并让下方动画保持关闭。手机设置中开启“减弱动态效果”时，应用也会减少动态效果。",
   "mobile.settings.animations.agentFacesFooter":
     "助手工作时和休息时，头像上的表情会动。关闭该选项后表情保持静止，欢迎页和空白主页上的角色也不再漂浮。",
   "mobile.settings.feedback.replies": "回复触感反馈",
@@ -100,6 +104,13 @@
   "mobile.settings.conversations.largeFiles": "自动下载大文件",
   "mobile.settings.conversations.largeFilesFooter":
     "超过 {small} 的图片、视频和音频只在你轻点时下载。开启后，{large} 以内的会立即下载。这可能会使用大量移动数据。",
+  "mobile.settings.conversations.messageField": "消息框",
+  "mobile.settings.conversations.compact": "紧凑",
+  "mobile.settings.conversations.fullSize": "完整大小",
+  "mobile.settings.conversations.compactFooter": "“紧凑”会在键盘关闭时把消息框变成一个小条。",
+  "mobile.settings.conversations.compactComposerReduced":
+    "已在“动画”或手机设置中减弱动态效果，因此消息框保持完整大小。",
+  "mobile.settings.conversations.media": "照片和文件",
   "mobile.settings.conversations.swipeLeft": "在助手聊天中向左滑动",
   "mobile.settings.conversations.swipeRight": "在助手聊天中向右滑动",
   "mobile.settings.conversations.swipeThreads": "话题",

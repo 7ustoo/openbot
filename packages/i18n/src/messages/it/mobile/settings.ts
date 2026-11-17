@@ -73,6 +73,10 @@
   "mobile.settings.appearance.fullVisuals": "Mostra anteprime visive complete",
   "mobile.settings.appearance.fullVisualsFooter":
     "Un elemento visivo di un agente appare nella chat a piena altezza. Se è disattivato, un elemento alto viene tagliato: toccalo per vederlo tutto.",
+  "mobile.settings.animations.fullMotion": "Movimento completo",
+  "mobile.settings.animations.reduced": "Ridotto",
+  "mobile.settings.animations.motionFooter":
+    "Ridotto diminuisce il movimento in tutta l’app e tiene disattivate le animazioni qui sotto. Se Riduci movimento è attivo nelle impostazioni del telefono, anche l’app riduce il movimento.",
     "Gli avatar degli agenti muovono il volto mentre gli agenti lavorano e riposano. Se è disattivato, i volti restano fermi e i personaggi della schermata di benvenuto e della home vuota smettono di fluttuare.",
   "mobile.settings.animations.searchTransitions": "Anima i risultati di ricerca",
   "mobile.settings.animations.searchTransitionsFooter":
@@ -151,6 +155,14 @@
   "mobile.settings.conversations.largeFiles": "Scarica automaticamente i file grandi",
   "mobile.settings.conversations.largeFilesFooter":
     "Immagini, video e audio oltre {small} si scaricano solo quando li tocchi. Attiva questa opzione per scaricarli subito, fino a {large}. Può usare molti dati mobili.",
+  "mobile.settings.conversations.messageField": "Campo messaggio",
+  "mobile.settings.conversations.compact": "Compatto",
+  "mobile.settings.conversations.fullSize": "Dimensione piena",
+  "mobile.settings.conversations.compactFooter":
+    "Compatto trasforma il campo messaggio in una piccola barra mentre la tastiera è chiusa.",
+  "mobile.settings.conversations.compactComposerReduced":
+    "Il movimento è ridotto in Animazioni o nelle impostazioni del telefono, quindi il campo del messaggio resta a grandezza piena.",
+  "mobile.settings.conversations.media": "Foto e file",
   "mobile.settings.conversations.swipeLeft": "Scorri a sinistra in una chat",
   "mobile.settings.conversations.swipeRight": "Scorri a destra in una chat",
   "mobile.settings.conversations.swipeThreads": "Thread",

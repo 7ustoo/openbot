@@ -76,6 +76,10 @@
   "mobile.settings.appearance.fullVisuals": "Показывать визуальные превью полностью",
   "mobile.settings.appearance.fullVisualsFooter":
     "Визуальный ответ агента показывается в чате на всю высоту. Если выключено, высокий ответ обрезается; нажмите на него, чтобы увидеть всё.",
+  "mobile.settings.animations.fullMotion": "Полная анимация",
+  "mobile.settings.animations.reduced": "Меньше",
+  "mobile.settings.animations.motionFooter":
+    "«Меньше» уменьшает движение во всём приложении и оставляет анимации ниже выключенными. Если в настройках телефона включено «Уменьшение движения», приложение тоже уменьшает движение.",
     "Аватары агентов двигаются, пока агенты работают и отдыхают. Если выключить, лица останутся неподвижными, а персонажи на экране приветствия и на пустом главном экране перестанут парить.",
   "mobile.settings.animations.searchTransitions": "Анимация результатов поиска",
   "mobile.settings.animations.searchTransitionsFooter":
@@ -153,6 +157,14 @@
   "mobile.settings.conversations.largeFiles": "Скачивать большие файлы автоматически",
   "mobile.settings.conversations.largeFilesFooter":
     "Изображения, видео и аудио больше {small} скачиваются только по нажатию. Включите, чтобы скачивать их сразу, до {large}. Это может расходовать много мобильного трафика.",
+  "mobile.settings.conversations.messageField": "Поле сообщения",
+  "mobile.settings.conversations.compact": "Компактное",
+  "mobile.settings.conversations.fullSize": "Полный размер",
+  "mobile.settings.conversations.compactFooter":
+    "«Компактное» превращает поле сообщения в небольшую полосу, пока клавиатура закрыта.",
+  "mobile.settings.conversations.compactComposerReduced":
+    "Движение уменьшено в разделе «Анимации» или в настройках телефона, поэтому поле сообщения остаётся полного размера.",
+  "mobile.settings.conversations.media": "Фото и файлы",
   "mobile.settings.conversations.swipeLeft": "Свайп влево в чате агента",
   "mobile.settings.conversations.swipeRight": "Свайп вправо в чате агента",
   "mobile.settings.conversations.swipeThreads": "Ветки",
