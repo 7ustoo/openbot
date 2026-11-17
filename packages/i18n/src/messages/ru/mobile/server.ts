@@ -228,7 +228,6 @@
   "mobile.server.route.providers": "Провайдеры",
   "mobile.server.route.provider": "Провайдер",
   "mobile.server.route.providerModels": "Модели",
-  "mobile.server.route.mcp": "Серверы MCP",
   "mobile.server.route.mcpServer": "Сервер MCP",
   "mobile.server.members.rowLabel": "{name}, {role}",
   "mobile.server.members.you": "{name} (вы)",
@@ -967,25 +966,11 @@
   "mobile.server.providers.defaultForNew": "По умолчанию для новых агентов",
   "mobile.server.providers.startsWith": "Новые агенты запускаются с {name}.",
   "mobile.server.providers.connectFirst": "Сначала подключите {name}.",
-  "mobile.server.settings.mcp": "Серверы MCP",
-  "mobile.server.settings.mcpCount": {
-    one: "{count} сервер",
-    few: "{count} сервера",
-    many: "{count} серверов",
-    other: "{count} сервера",
-  },
   "mobile.server.mcp.unsupported": "Обновите OpenBot на этом сервере, чтобы управлять его серверами MCP здесь.",
   "mobile.server.mcp.unavailable":
     "Подключитесь к этому серверу как владелец или администратор, чтобы управлять его серверами MCP.",
   "mobile.server.mcp.accessUnsupported":
     "Обновите OpenBot на этом сервере, чтобы выбирать, кто получает его серверы MCP.",
-  "mobile.server.mcp.description":
-    "Серверы MCP дают агентам этого сервера больше инструментов. Агенты Claude и Codex получают только серверы из этого списка.",
-  "mobile.server.mcp.retry": "Повторить",
-  "mobile.server.mcp.rowLabel": "{name}, {status}",
-  "mobile.server.mcp.enabled": "Вкл.",
-  "mobile.server.mcp.disabled": "Выкл.",
-  "mobile.server.mcp.signedIn": "Вход выполнен",
   "mobile.server.mcp.gone": "Этого сервера MCP больше нет на этом сервере.",
   "mobile.server.mcp.addConfirm": "Добавить",
   "mobile.server.mcp.name": "Название",

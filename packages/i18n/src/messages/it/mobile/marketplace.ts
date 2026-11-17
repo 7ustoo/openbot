@@ -86,6 +86,7 @@ export const messages = {
   "mobile.marketplace.skill.noServerAgents": "Questo server non ha ancora agenti. Aggiungi prima un agente.",
   "mobile.marketplace.skill.doc": "SKILL.md",
   "mobile.marketplace.app.add": "Aggiungi app",
+  "mobile.marketplace.app.addCustom": "Aggiungi personalizzata",
   "mobile.marketplace.app.connect": "Connetti",
   "mobile.marketplace.app.connectTitle": "Connetti {name}",
   "mobile.marketplace.app.keyIntro": "Incolla la chiave del tuo account. Il server la verifica prima di salvare l’app.",

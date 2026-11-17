@@ -88,6 +88,7 @@ export const messages = {
   "mobile.marketplace.skill.noServerAgents": "Bu sunucuda henüz ajan yok. Önce bir ajan ekleyin.",
   "mobile.marketplace.skill.doc": "SKILL.md",
   "mobile.marketplace.app.add": "Uygulama ekle",
+  "mobile.marketplace.app.addCustom": "Özel ekle",
   "mobile.marketplace.app.connect": "Bağlan",
   "mobile.marketplace.app.connectTitle": "{name} uygulamasını bağla",
   "mobile.marketplace.app.keyIntro":
