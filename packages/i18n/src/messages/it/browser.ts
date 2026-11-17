@@ -10,6 +10,7 @@
   "browser.pip.closeFailed": "OpenBot non è riuscito a chiudere il popup del browser.",
   "browser.liveView.label": "Vista in diretta della pagina sul server",
   "browser.liveView.connecting": "Connessione alla pagina sul server…",
+  "browser.liveView.pageCopied": "La pagina ha copiato del testo. Scegli Copia per metterlo negli appunti.",
   "browser.secret.takeOver": "Intervieni",
   "browser.secret.vaultSkip.agentScript":
     "OpenBot non ha usato le tue credenziali salvate perché l’agente ha eseguito uno script in questa pagina. Per usarle, chiedi all’agente di ricaricare la pagina e riprovare.",

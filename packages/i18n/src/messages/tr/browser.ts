@@ -12,6 +12,7 @@
   "browser.liveView.pasteTooLong": "Bu metin yapıştırmak için çok uzun. 100.000 karakterden az yapıştırın.",
   "browser.liveView.copyTooLarge": "Seçim kopyalamak için çok uzun. Daha az metin seçin.",
   "browser.liveView.copyFailed": "Metin kopyalanamadı. Sayfaya tıklayıp yeniden deneyin.",
+  "browser.liveView.pageCopied": "Sayfa metin kopyaladı. Panonuza almak için Kopyala'yı seçin.",
   "browser.secret.vaultSkip.agentScript":
     "Ajan bu sayfada bir betik çalıştırdığı için OpenBot kayıtlı oturum bilgilerinizi kullanmadı. Kullanmak için ajandan sayfayı yeniden yüklemesini ve tekrar denemesini isteyin.",
   "browser.secret.vaultSkip.fieldKind":

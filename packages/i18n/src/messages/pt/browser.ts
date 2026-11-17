@@ -9,6 +9,7 @@
   "browser.liveView.pasteTooLong": "Este texto é longo demais para colar. Cole menos de 100.000 caracteres.",
   "browser.liveView.copyTooLarge": "A seleção é longa demais para copiar. Selecione menos texto.",
   "browser.liveView.copyFailed": "Não foi possível copiar o texto. Clique na página e tente de novo.",
+  "browser.liveView.pageCopied": "A página copiou texto. Escolha Copiar para colocá-lo na sua área de transferência.",
   "browser.secret.signInPage": "Página de login",
   "browser.secret.openSignInPage": "Abrir página de login no navegador",
   "browser.secret.takeOver": "Assumir",
