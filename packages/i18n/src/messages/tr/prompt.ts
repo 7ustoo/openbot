@@ -13,7 +13,7 @@
     "Bu sohbeti OpenBot telefon uygulamasında açın ve raporu oradan gönderin. Telefon kendi sürümünü, sistemini ve destek günlüğünü ekler. Telefon bağlanamıyorsa telefon uygulamasında Ayarlar > Destek bölümünü açın ve sorunu GitHub'da bildirin.",
   "prompt.approval.read": "Okuma: {path}",
   "prompt.approval.write": "Yazma: {path}",
-    "Oturum açma işlemini tamamlayın, ardından “Tamamladım” seçeneğini seçmeden önce tarayıcı sayfasını yenileyin. Sayfa incelemesi, sayfa yeniden yüklenene kadar engellenir.",
+    "OpenBot parolayı veya kodu girmeyi tamamlayamadı. Sayfayı kontrol edin ve eksik olanı girin. Oturum açma işlemini tamamlayın, ardından “Tamamladım” seçeneğini seçmeden önce tarayıcı sayfasını yenileyin. Sayfa incelemesi, sayfa yeniden yüklenene kadar engellenir.",
     "Oturum açma, doğrulama veya onayı tamamlamak için sayfayı açın. Ardından {name} ajanının devam etmesine izin verin.",
   "prompt.browser.openFailed": "Sayfa ana pencerede açılamadı. Yeniden deneyin.",
   "prompt.browser.signInBlocked.title": "{host}, {server} üzerinden oturum açmayı engelledi",

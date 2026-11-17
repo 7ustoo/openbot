@@ -206,6 +206,8 @@
   "mobile.chat.browserSecret.signInBlockedTitle": "Entre no seu computador",
   "mobile.chat.browserSecret.signInBlockedBody":
     "Este site não aceita um login a partir do servidor. Abra este chat no app OpenBot para computador e entre por lá.",
+  "mobile.chat.browserSecret.takeoverReload":
+    "O OpenBot não conseguiu terminar de inserir a senha ou o código. Insira na página o que falta. Depois, recarregue a página antes de escolher Concluí.",
   "mobile.chat.browserSecret.vaultSkip.agentScript":
     "O OpenBot não usou seu login salvo porque o agente executou um script nesta página. Para usá-lo, peça ao agente que recarregue a página e tente de novo.",
   "mobile.chat.browserSecret.vaultSkip.fieldKind":
