@@ -28,6 +28,9 @@
     "Questi modelli non funzionano con «Solo workspace» su Windows e Linux. Per usarli, cambia «Permessi» nelle impostazioni dell'agente.",
   "provider.picker.olderModels": "Modelli precedenti",
   "provider.picker.olderModelsList": "Modelli {name} precedenti",
+  "provider.picker.endpointModelsInCustom":
+    "{name} esegue i tuoi endpoint personalizzati. I loro modelli sono nella scheda Personalizzato.",
+  "provider.picker.showCustomModels": "Mostra modelli",
   "provider.picker.museNoModels":
     "Muse non ha inviato modelli per questo account. Muse potrebbe non essere disponibile nel paese in cui viene eseguito questo agente. Scegli un modello di un altro provider.",
   "provider.picker.customPending":
