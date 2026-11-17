@@ -10,6 +10,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import { CUSTOM_AGENT_DEFAULT_MODEL, isCustomProviderModelId, isFreeOpencodeModel } from "@openbot/contracts/ipc";
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
+  isFreeOpencodeModelName,
   isKnownAgentProvider,
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import { currentText } from "../text";
@@ -118,10 +119,14 @@ export function pickerModels(
       const separator = model.provider === "opencode" || model.provider === "acp" ? model.name.indexOf("/") : -1;
       const name = (separator < 0 ? model.name : model.name.slice(separator + 1)).replace(/^[\s:–—-]+/, "") || model.id;
       // A Pi endpoint model is `<endpoint id>/<model>` with Pi's plain name: the endpoint is the group.
+      let piEndpointModel = false;
       if (model.provider === "pi") {
         const separator = model.id.indexOf("/");
         const endpoint = separator > 0 ? piEndpointNames.get(model.id.slice(0, separator)) : undefined;
-        if (endpoint) service = endpoint;
+        if (endpoint) {
+          service = endpoint;
+          piEndpointModel = true;
+        }
       }
       // OpenRouter serves hundreds of models, so its tab has one group per lab.
       if (model.provider === "openrouter") {
@@ -142,10 +147,12 @@ export function pickerModels(
         provider: model.provider,
         name,
         service: separator < 0 ? "" : model.name.slice(0, separator),
-        // Free-tier label only; shared with catalog order so badge and default agree.
+        // Free-tier label only; shared with catalog order so badge and default agree. A saved endpoint
+        // has no price (Pi gets cost 0 for each of its models), so on Pi, as on OpenCode, its name says it.
         free:
           (model.provider === "opencode" && isFreeOpencodeModel(model.id, name)) ||
-          (model.provider === "openrouter" && model.id.endsWith(":free")),
+          (model.provider === "openrouter" && model.id.endsWith(":free")) ||
+          (piEndpointModel && isFreeOpencodeModelName(name)),
         variants: variants.has(model.id)
           ? [{ id: model.id, name: t("app.modelVariant.default") }, ...(variants.get(model.id) ?? [])]
           : [],
