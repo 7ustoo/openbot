@@ -21,6 +21,7 @@
   "marketplace.app.partialTitle": "{name} non è completo",
   "marketplace.app.partialDescription": "Alcune delle sue app o skill non sono installate. Riconnetti le installa.",
   "marketplace.app.notConnected": "Non connessa",
+  "marketplace.app.paused": "In pausa",
   "marketplace.app.slackTagline": "Menzioni e messaggi diretti in Slack",
   "marketplace.app.discordTagline": "Menzioni e messaggi diretti in Discord",
   "marketplace.app.telegramTagline": "Gruppi e chat dirette in Telegram",
