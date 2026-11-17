@@ -1,3 +1,4 @@
+  "status.messaging.queued": "Aguardando o fim de uma solicitação anterior. A resposta chegará aqui.",
   "status.messaging.stop": "Parar",
   "status.messaging.discordNoAgent":
     "Nenhum agente pode responder aqui ainda. Adicione o Orquestrador do Discord no OpenBot.",
