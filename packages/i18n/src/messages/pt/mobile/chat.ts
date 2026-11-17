@@ -81,7 +81,6 @@
   "mobile.chat.composer.threads": "Tópicos",
   "mobile.chat.composer.thread": "Tópico {name}",
   "mobile.chat.voice.listening": "Ouvindo…",
-  "mobile.chat.voice.continue": "Continuar ditado",
   "mobile.chat.liveVoice.start": "Iniciar conversa por voz",
   "mobile.chat.liveVoice.status": "{name} · {phase}",
   "mobile.chat.liveVoice.phase.starting": "Iniciando",

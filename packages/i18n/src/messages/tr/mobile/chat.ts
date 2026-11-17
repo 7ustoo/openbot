@@ -92,7 +92,6 @@
   "mobile.chat.composer.threads": "Mesaj dizileri",
   "mobile.chat.composer.thread": "{name} mesaj dizisi",
   "mobile.chat.voice.listening": "Dinleniyor…",
-  "mobile.chat.voice.continue": "Dikteye devam et",
   "mobile.chat.liveVoice.start": "Sesli konuşma başlat",
   "mobile.chat.liveVoice.status": "{name} · {phase}",
   "mobile.chat.liveVoice.phase.starting": "Başlatılıyor",
