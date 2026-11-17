@@ -176,8 +176,7 @@
   "marketplace.plugin.obsidian.prompt.recall": "Что сказано в моих заметках о решениях по этому проекту?",
   "marketplace.plugin.obsidian.prompt.save": "Сохраните это решение как новую заметку в моём хранилище.",
   "marketplace.plugin.obsidian.prompt.log": "Добавьте сводку сегодняшней работы в мою заметку «Журнал работы».",
-  "marketplace.plugin.obsidian.hint.apiKey":
-    'В Obsidian откройте Settings > Local REST API. Скопируйте API-ключ и включите "Enable non-encrypted (HTTP) server".',
+  "marketplace.plugin.obsidian.hint.apiKey": "В Obsidian откройте Settings > Local REST API и скопируйте API-ключ.",
   "marketplace.plugin.omnisend.tagline": "Email- и SMS-маркетинг",
   "marketplace.plugin.omnisend.description":
     "Omnisend позволяет агентам читать отчёты по кампаниям и формам, находить контакты и сегменты, а также создавать и изменять кампании, автоматизации, шаблоны писем, формы и товары. Каждый пользователь подключается с API-ключом из своего аккаунта Omnisend. Агенты могут делать то, что разрешает ключ, в том числе отправлять кампании и удалять данные.",
