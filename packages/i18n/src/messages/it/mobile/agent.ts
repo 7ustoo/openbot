@@ -99,6 +99,9 @@
   "mobile.agent.planCard.label": "Mostra il piano prima delle attività lunghe",
   "mobile.agent.planCard.footer":
     "Prima di un'attività lunga, l'agente mostra il suo piano. Inizia dopo 10 s o quando premi Avvia.",
+  "mobile.agent.advanced.behavior": "Comportamento",
+  "mobile.agent.advanced.workspace": "Workspace",
+  "mobile.agent.advanced.chat": "Chat",
   "mobile.agent.notificationLevel.title": "Avvisami per",
   "mobile.agent.notificationLevel.server": "Impostazione del server",
   "mobile.agent.notificationLevel.serverValue": "Impostazione del server ({level})",
@@ -236,6 +239,16 @@
   "mobile.agent.compact.started": "Compattazione avviata. Il provider accorcia il contesto sull’host.",
   "mobile.agent.compact.failedBody": "L’host non è riuscito a compattare il contesto.",
   "mobile.agent.compact.unsupported": "Questo host non può compattare il contesto da un dispositivo remoto.",
+  "mobile.agent.deleteHistory.title": "Elimina cronologia",
+  "mobile.agent.deleteHistory.deleting": "Eliminazione della cronologia…",
+  "mobile.agent.deleteHistory.footer":
+    "I messaggi di questa chat vengono eliminati e l'agente li dimentica. La sua configurazione resta.",
+  "mobile.agent.deleteHistory.confirmTitle": "Eliminare la cronologia della chat con {name}?",
+  "mobile.agent.deleteHistory.confirmBody":
+    "Tutti i messaggi e i file di questa chat vengono eliminati da OpenBot e l'agente li dimentica. Non puoi annullare. Thread secondari, istruzioni, modello, strumenti, memorie, spazio di lavoro e browser non cambiano.",
+  "mobile.agent.deleteHistory.confirm": "Elimina cronologia",
+  "mobile.agent.deleteHistory.failed": "Impossibile eliminare la cronologia",
+  "mobile.agent.deleteHistory.failedBody": "L'host non ha potuto eliminare la cronologia.",
   "mobile.agent.instructionsFile.title": "File delle istruzioni",
   "mobile.agent.instructionsFile.placeholder": "Regole che questo agente segue sempre",
   "mobile.agent.instructionsFile.footer": "L’agente legge questo file in ogni sessione. Può anche modificarlo.",
