@@ -230,6 +230,8 @@
   "mobile.chat.queue.steerNext": "引导下一条排队消息",
   "mobile.chat.queue.sendNowNext": "停止代理并立即发送下一条排队消息",
   "mobile.chat.queue.deleteNext": "删除下一条排队消息",
+  "mobile.chat.queue.runInNewThread": "在新话题中运行",
+  "mobile.chat.queue.runNextInNewThread": "在新话题中运行下一条排队消息",
   "mobile.chat.queue.sendNowNeedsTurn": "立即发送需要有正在进行的对话。",
   "mobile.chat.queue.alreadyReceivedKept": "助手已收到该消息，因此无法修改。关闭此页面后，你的文字会放回消息框。",
   "mobile.chat.threads.open": "打开话题 {title}，{status}",

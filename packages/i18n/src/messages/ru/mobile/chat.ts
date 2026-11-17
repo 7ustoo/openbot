@@ -328,6 +328,8 @@
   "mobile.chat.queue.steerNext": "Направить следующее сообщение в очереди",
   "mobile.chat.queue.sendNowNext": "Остановить агента и отправить сейчас следующее сообщение из очереди",
   "mobile.chat.queue.deleteNext": "Удалить следующее сообщение в очереди",
+  "mobile.chat.queue.runInNewThread": "Запустить в новой ветке",
+  "mobile.chat.queue.runNextInNewThread": "Запустить следующее сообщение из очереди в новой ветке",
   "mobile.chat.queue.sendNowNeedsTurn": "Отправить сейчас можно только во время выполнения хода.",
   "mobile.chat.queue.discardMessage": "В очереди останется прежний текст сообщения.",
   "mobile.chat.queue.alreadyReceivedKept":

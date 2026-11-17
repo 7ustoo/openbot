@@ -308,6 +308,8 @@
   "mobile.chat.queue.steerNext": "Kuyruktaki sonraki mesajla yönlendir",
   "mobile.chat.queue.sendNowNext": "Ajanı durdur ve kuyruktaki sonraki mesajı şimdi gönder",
   "mobile.chat.queue.deleteNext": "Kuyruktaki sonraki mesajı sil",
+  "mobile.chat.queue.runInNewThread": "Yeni mesaj dizisinde çalıştır",
+  "mobile.chat.queue.runNextInNewThread": "Sıradaki mesajı yeni mesaj dizisinde çalıştır",
   "mobile.chat.queue.sendNowNeedsTurn": "Şimdi göndermek için çalışan bir tur gereklidir.",
   "mobile.chat.queue.discard": "At",
   "mobile.chat.queue.alreadyReceivedKept":
