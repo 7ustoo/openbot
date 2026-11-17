@@ -1,5 +1,19 @@
-import { Button, NativeSelect } from "@openbot/ui";
+import {
+  UI_BLOCK_LIMITS,
+  UI_CONFIRM_EDIT_ACTION_ID,
+  type UiAction,
+  type UiActionStyle,
+  type UiBlockResponse,
+  type UiConfirmBlock as UiConfirmSpec,
+  uiConfirmPreviewEditable,
+} from "@openbot/contracts/ui-blocks";
+import { Button, NativeSelect, Textarea } from "@openbot/ui";
 import { createEffect, createSignal, createUniqueId, For, flush, Match, onSettled, Show, Switch } from "solid-js";
+export interface UiConfirmBlockProps extends Omit<UiBlockProps<UiConfirmSpec>, "onRespond"> {
+  /** Gets the response, and the edited preview when the person changed it. */
+  onRespond: (response: UiBlockResponse, preview?: string) => void;
+  /** The `UI_CONFIRM_EDIT_ACTION_ID` button opens the preview for editing in the card. */
+  canEditPreview?: boolean | undefined;
 /**
  * A long draft stops at a fixed height and fades out. It does not scroll, so the chat is the only
  * part that scrolls. A button under it opens the rest in the card. The button and the fade are there
@@ -109,6 +123,32 @@ function countdownClock(totalSeconds: number): string {
     autoAnswer()?.done && state().outcome
       ? t("uiBlock.outcome.autoAnswered", { outcome: state().outcome ?? "" })
       : state().outcome;
+  // The preview as the person edits it in the card, and the edited text that went with the answer.
+  const [draft, setDraft] = createSignal<string>();
+  const [sentDraft, setSentDraft] = createSignal<string>();
+  const editing = () => !frozen() && draft() !== undefined;
+  const blankDraft = () => editing() && !draft()?.trim();
+  let editor: HTMLTextAreaElement | undefined;
+  const opensEditor = (action: UiAction) =>
+    action.id === UI_CONFIRM_EDIT_ACTION_ID && props.canEditPreview === true && uiConfirmPreviewEditable(props.spec);
+  function startEditing(): void {
+    setDraft(props.spec.preview);
+    flush();
+    editor?.focus();
+  }
+
+    if (locked() || blankDraft()) return;
+    if (opensEditor(action)) {
+      startEditing();
+      return;
+    }
+    // An edit always goes with the answer, also when the host has lost the capability since: that host
+    // refuses it, and the card shows the error, so the agent never gets the old text by mistake.
+    const edited = draft();
+      (response) => {
+        setSentDraft(edited);
+        props.onRespond(response, edited);
+      },
   /**
    * The footer buttons. An agent lists the main action first; the footer shows it last, at the end of
    * the row, as the main button of a question. The step that asks again shows its own buttons, so the
@@ -117,14 +157,16 @@ function countdownClock(totalSeconds: number): string {
   function actionButtonsOrNone(): JSX.Element | undefined {
     if (confirming()) return undefined;
     return (
-      <For each={props.spec.actions.toReversed()}>
+      <For each={props.spec.actions.filter((action) => !(editing() && opensEditor(action))).toReversed()}>
         {(action) => (
           <Switch>
+                disabled={locked() || blankDraft()}
             </Match>
             <Match when={true}>
               <Button
                 type="button"
                 size="sm"
+                disabled={locked() || blankDraft()}
               >
                 {actionLabel(action)}
               </Button>
@@ -140,8 +182,31 @@ function countdownClock(totalSeconds: number): string {
       // The step that asks again has its own Cancel, so it has no Skip.
       onSkip={props.disabled || autoAnswer() || confirming() ? undefined : props.onSkip}
       actions={actionButtonsOrNone()}
-          <UiConfirmPreview>
-          </UiConfirmPreview>
+      <Show
+        when={editing()}
+        fallback={
+          <Show when={(state().status === "answered" ? sentDraft() : undefined) ?? props.spec.preview}>
+            {(preview) => (
+              <UiConfirmPreview>
+                <Show when={props.renderPreview} fallback={<p class="ui-block-preview-text">{preview()}</p>}>
+                  {(render) => render()(preview())}
+                </Show>
+              </UiConfirmPreview>
+            )}
+          </Show>
+        }
+      >
+        <Textarea
+          ref={(element: HTMLTextAreaElement) => {
+            editor = element;
+          }}
+          rows={8}
+          value={draft() ?? ""}
+          maxlength={UI_BLOCK_LIMITS.preview}
+          aria-label={t("uiBlock.confirm.previewLabel")}
+          disabled={locked()}
+          onValueChange={(value) => setDraft(value)}
+        />
               <Button type="button" size="sm" variant="secondary" disabled={props.busy === true} onClick={stopAsking}>
                 {t("common.cancel")}
               </Button>

@@ -3,11 +3,14 @@ import { type VaultItemKind, type VaultSaveInput, vaultExpiryText } from "@openb
   UI_API_KEY_SCOPE_FIELD_ID,
   UI_BLOCK_SUBMIT_ACTION_ID,
   UI_VAULT_SECRET_FIELDS,
+  uiConfirmAnswersWithPreview,
 import type { VaultRequestScope } from "@openbot/ui/features/vault/VaultPanel";
 import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
   /** The agent that asks, which a Vault request names. */
   agentId?: string | undefined;
+  /** The host reads an edited confirm preview (`ui-block-preview-edit-v1`), so the card can edit it. */
+  canEditPreview?: boolean | undefined;
 /** The form values of a Vault item, keyed by the field ids of `UI_VAULT_REQUEST_FIELDS`. */
 function vaultFormValues(input: VaultSaveInput): Record<string, string> {
   switch (input.kind) {
@@ -58,6 +61,8 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
   const { t, format, errorMessage, sourceText } = useText();
     // Only the host gives a closed block an outcome, as English source text, such as "Closed by a new message".
     if (current.status === "closed" && current.outcome) return { ...current, outcome: sourceText(current.outcome) };
+  function respond(response: UiBlockResponse, preview?: string): void {
+    void send(uiConfirmAnswersWithPreview(spec, response, preview), {
   const apiKeyRequest = createMemo(() => apiKeyRequestOf(props.block));
 
   /** The fields that the agent filled in, or the name of a requested API key. */
@@ -141,6 +146,7 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
         spec={props.block.spec}
         state={state()}
         busy={busy()}
+        canEditPreview={props.canEditPreview}
               imagesAsLinks
             />
           </div>

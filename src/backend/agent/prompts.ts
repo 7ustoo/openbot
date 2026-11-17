@@ -15,6 +15,7 @@ import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values"
 import {
   normalizeUiBlockSpec,
   UI_API_KEY_SCOPE_FIELD_ID,
+  UI_CONFIRM_EDIT_ACTION_ID,
   UI_VAULT_REQUEST_FIELDS,
   UI_VAULT_SECRET_FIELDS,
   type UiBlockResponse,
@@ -452,6 +453,22 @@ export function userMessagePromptResult(
   return { success: true, contentItems: [{ type: "inputText", text: JSON.stringify(value) }] };
 }
 
+  | { status: "answered"; blockId: string; response: UiBlockResponse; preview?: string | undefined }
+ * the user answered in text, or the preview that the user edited. An expired block is a failed call, as
+ * an expired question is.
+      ? {
+          status: outcome.status,
+          blockId: outcome.blockId,
+          ...outcome.response,
+          ...(outcome.preview
+            ? {
+                preview: outcome.preview,
+                next: "The user edited the preview. For the chosen action, use this text exactly, not your draft.",
+              }
+            : outcome.response.actionId === UI_CONFIRM_EDIT_ACTION_ID
+              ? { next: "The user wants changes to the preview. Ask what to change." }
+              : {}),
+        }
 /** The id of the one secret field in the form of `request_api_key`. */
 export const API_KEY_FIELD_ID = "key";
 

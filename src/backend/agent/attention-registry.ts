@@ -24,6 +24,7 @@ import { normalizeTwoStepKey, twoStepKeySecret } from "@openbot/contracts/two-st
   type UiVaultRequestKind,
   type UiVaultSavedItem,
   uiBlockAnswersFromResponse,
+  uiConfirmPreviewEdit,
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText, registerSecretValue, toLogValue } from "@openbot/logging";
 import { Deferred, Effect, Option, Result, Schema } from "effect";
@@ -773,6 +774,16 @@ export class AttentionRegistry {
       if (saved && pending !== saved.pending) return;
       if (savedItem && pending !== savedItem.pending) return;
       if (!pending) throw new InactiveAttentionRequest(sourceText("error.backend.promptInactive"));
+      // An edited confirm preview comes beside the answers (`ui-block-preview-edit-v1`).
+      const edit = pending.uiBlock
+        ? uiConfirmPreviewEdit(pending.uiBlock.spec, input.answers)
+        : { answers: input.answers };
+      if (!edit) throw new Error(sourceText("error.backend.uiBlockAnswerInvalid"));
+      const { answers } = edit;
+      if (Object.keys(answers).some((id) => !questionIds.has(id))) {
+      const uiBlockResponse = pending.uiBlock ? uiBlockAnswer(pending.uiBlock.spec, answers, responder) : null;
+      // A skip drops the edit with the answer.
+      const preview = uiBlockResponse ? edit.preview : undefined;
 
       // The forms of `request_api_key` and `request_vault_item` never give the agent their values.
       const result = pending.uiBlock?.apiKey
@@ -780,9 +791,12 @@ export class AttentionRegistry {
         : pending.uiBlock?.vault
           ? vaultPromptResult(pending.uiBlock.blockId, savedItem?.item ?? null)
           : pending.uiBlock
+                  ? { status: "answered", blockId: pending.uiBlock.blockId, response: uiBlockResponse, preview }
+              ? dynamicPromptResult(answers)
+                ? mcpElicitationResult(pending.params, answers)
                 : {
                     answers: Object.fromEntries(
-                      Object.entries(input.answers).map(([id, values]) => [id, { answers: values }]),
+                      Object.entries(answers).map(([id, values]) => [id, { answers: values }]),
                     ),
                   };
       // A detached question has no call to answer: its answer goes to the chat as a message, below.
@@ -807,12 +821,13 @@ export class AttentionRegistry {
             state.outcome = sourceText(saved.created ? "status.agent.vaultAdded" : "status.agent.vaultUpdated", {
               name: saved.key.name,
             }).slice(0, UI_BLOCK_LIMITS.outcome);
-            frozenResponse ? promptResolution(pending.questions, input.answers) : { status: "cancelled" },
+            frozenResponse ? promptResolution(pending.questions, answers) : { status: "cancelled" },
             state,
             savedItem?.saved,
+            preview,
           );
         } else {
-          this.#resolvePersistedPrompt(pending, promptResolution(pending.questions, input.answers));
+          this.#resolvePersistedPrompt(pending, promptResolution(pending.questions, answers));
       } catch (error) {
         this.#emitError("prompt_persistence_failed", error, pending.agentId);
       }
@@ -821,7 +836,7 @@ export class AttentionRegistry {
         ? ""
         : pending.uiBlock?.vault
           ? vaultLateAnswerText(pending.uiBlock.spec.title ?? "", savedItem ? savedItem.item.name : null)
-          : lateAnswerText(pending.questions, input.answers);
+          : lateAnswerText(pending.questions, answers);
       if (pending.detached && lateAnswer)
         this.#sendLateAnswer(pending.agentId, pending.detached, lateAnswer, responder?.sender);
       this.#emitRuntimeSnapshot();
@@ -2568,13 +2583,26 @@ export class AttentionRegistry {
 
   /**
    * `uiBlockState` freezes the message's UI block, when it has one, in the same write. `vaultSaved`
-   * names the item that the user saved from a Vault request.
+   * names the item that the user saved from a Vault request. `preview` is the confirm preview that the
+   * user edited: the frozen block, its question and its text show it, as the text that the agent got.
    */
     vaultSaved?: UiVaultSavedItem,
+    preview?: string,
     const snapshot = this.#conversation.ensureSnapshot(pending.agentId, pending.publicThreadId);
     const message = snapshot.messages.find((candidate) => candidate.id === pending.messageId);
     if (!message?.questionPrompt || message.questionPrompt.resolution !== null) return;
     message.questionPrompt.resolution = structuredClone(resolution);
+    // Only a block that stays within the contract keeps the edit, so every reader still accepts it.
+    const edited =
+      preview && message.uiBlock?.spec.type === "confirm"
+        ? normalizeConversationUiBlock({ ...message.uiBlock, spec: { ...message.uiBlock.spec, preview } })
+        : null;
+    const editedQuestions = edited ? uiBlockFallbackQuestions(edited.spec) : null;
+    if (edited && message.uiBlock && editedQuestions && validPromptQuestions(editedQuestions)) {
+      message.uiBlock.spec = edited.spec;
+      // A thread and a client without the block show the question, so it holds the edit too.
+      message.questionPrompt.questions = editedQuestions;
+    }
     message.text = questionPromptText(message.questionPrompt.questions, resolution);
       const vault = message.uiBlock.vault && vaultSaved ? { ...message.uiBlock.vault, saved: vaultSaved } : undefined;
       const frozen = normalizeConversationUiBlock({
