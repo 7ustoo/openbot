@@ -2,6 +2,10 @@
   "error.remote.controlDeclined": "La persona a questo computer non ha consentito il controllo remoto.",
   "error.remote.windowsSessionDisconnected":
     "La sessione Windows dell'host è disconnessa, quindi non c'è uno schermo da condividere. Accedi a Windows dallo schermo dell'host, poi riprova.",
+  "error.remote.streamTooSlowLowerQuality":
+    "La connessione all'host è troppo lenta per l'immagine. Riprova: la prossima connessione userà una qualità più bassa.",
+  "error.remote.streamTooSlow":
+    "La connessione all'host è troppo lenta per l'immagine. Usa una rete più veloce, poi riprova.",
   "error.remote.hostKeyMissing":
     "OpenBot non può verificare questo server perché la sua chiave di sicurezza manca o è cambiata. Chiedi al proprietario del server di controllarlo.",
   "error.remote.connectionNotStarted":
