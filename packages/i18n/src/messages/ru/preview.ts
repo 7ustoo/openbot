@@ -1,3 +1,5 @@
   "preview.panel.copy": "Копировать текст файла",
   "preview.panel.wrapLines": "Переносить длинные строки",
   "preview.unsupported.openExternally": "Открыть в программе",
+  "preview.tooLarge.title": "Файл слишком большой для просмотра",
+  "preview.tooLarge.description": "Просмотр работает до 100 МБ. Этот файл можно открыть в программе по умолчанию.",

@@ -5,3 +5,5 @@
   "preview.panel.wrapLines": "Uzun satırları kaydır",
   "preview.folder.empty": "Bu klasör boş.",
   "preview.folder.truncated": "Yalnızca ilk {limit} öğe gösteriliyor.",
+  "preview.tooLarge.title": "Dosya önizleme için çok büyük",
+  "preview.tooLarge.description": "Önizleme 100 MB'a kadar çalışır. Bu dosyayı varsayılan uygulamasında açabilirsiniz.",

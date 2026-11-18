@@ -5,3 +5,5 @@
   "preview.panel.wrapLines": "Quebrar linhas longas",
   "preview.folder.empty": "Esta pasta está vazia.",
   "preview.folder.truncated": "Somente os primeiros {limit} itens são mostrados.",
+  "preview.tooLarge.title": "Arquivo grande demais para a prévia",
+  "preview.tooLarge.description": "A prévia vai até 100 MB. Você pode abrir este arquivo no aplicativo padrão.",
