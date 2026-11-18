@@ -13,8 +13,9 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { countCrashDumps } from "./run-marker";
 // `viz::ExitCode::RESULT_CODE_GPU_EXIT_ON_CONTEXT_LOST`: the GPU process stops on purpose when the GPU
-// context is lost (for example after suspend and resume), and Chromium starts it again.
-const GPU_EXIT_ON_CONTEXT_LOST = 34;
+// context is lost (for example after suspend and resume), and Chromium starts it again. On Linux,
+// `exitCode` is the raw `waitpid` status (#12262): an exit with code 34 is `34 << 8`.
+const GPU_EXIT_ON_CONTEXT_LOST = 34 << 8;
 interface GpuFailureRecord {
   chromium: string;
   /** Start file only: that start was the one retry after a stop with no crash dump. */
