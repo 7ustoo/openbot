@@ -86,6 +86,8 @@
     "此对话的所有消息和文件都会从 OpenBot 中删除，智能体也会忘记它们。此操作无法撤销。侧边线程、指令、模型、工具、记忆、工作区和浏览器不会改变。",
   "agentSettings.deleteHistory.confirm": "删除历史记录",
   "agentSettings.deleteHistory.failed": "无法删除历史记录。",
+  "agentSettings.links.apps": "应用",
+  "agentSettings.links.appsScope": "所有助手",
   "agentSettings.agentNewChat.title": "助手自行开始新对话",
   "agentSettings.agentNewChat.description": "对话变长时，让助手自行开始新对话。它会先保存笔记。",
   "agentSettings.quickAcknowledgement.title": "长任务开始前显示计划",

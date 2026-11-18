@@ -131,6 +131,7 @@
   "agentSettings.fullAccess.noApproval":
     "O agente executará comandos, alterará arquivos, usará ferramentas e publicará sites sem perguntar a você antes.",
   "agentSettings.fullAccess.askConfirm": "Usar Perguntar antes",
+  "agentSettings.links.apps": "Apps",
     "Um comando que precise gravar fora desses locais pede sua aprovação.",
     "A edição de um arquivo fora desses locais pede sua aprovação. Um comando não pode gravar fora desses locais.",
     "Permitir que scripts no computador anfitrião enviem mensagens, executem rotinas, respondam perguntas e aceitem ou recusem aprovações",

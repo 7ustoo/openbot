@@ -119,6 +119,7 @@
     "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",
   "agentSettings.fullAccess.confirm": "Consenti accesso completo",
   "agentSettings.fullAccess.askConfirm": "Usa Chiedi prima",
+  "agentSettings.links.apps": "App",
   "agentSettings.runtime.workspaceEnforcedCommand": "Un comando che deve scrivere all'esterno te lo chiede prima.",
     "Una modifica a un file all'esterno te la chiede prima. Un comando non può scrivere all'esterno.",
   "agentSettings.agentNewChat.title": "L'agente avvia nuove chat",

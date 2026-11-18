@@ -141,6 +141,8 @@
   "agentSettings.fullAccess.noApproval":
     "Ajan bundan sonra size önce sormadan komut çalıştırır, dosyaları değiştirir, araç kullanır ve site yayımlar.",
   "agentSettings.fullAccess.askConfirm": "Önce sor",
+  "agentSettings.links.apps": "Uygulamalar",
+  "agentSettings.links.appsScope": "Tüm ajanlar",
   "agentSettings.links.memoriesCount": { one: "{count} kayıtlı", other: "{count} kayıtlı" },
   "agentSettings.links.skillsCount": { one: "{count} atanmış", other: "{count} atanmış" },
   "agentSettings.links.routinesCount": { one: "{count} yapılandırılmış", other: "{count} yapılandırılmış" },
