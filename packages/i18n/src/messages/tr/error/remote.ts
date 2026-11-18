@@ -14,6 +14,8 @@
   "error.remote.inviteIdentityMismatch": "Davet ana makinesinin kimliği, davet belirteciyle eşleşmiyor.",
   "error.remote.inviteAcceptedOtherHost": "Hesap hizmeti farklı bir ana makineyi kabul etti.",
   "error.remote.ownerOnlyRemove": "Bu sunucuyu yalnızca sahibi kaldırabilir.",
+  "error.remote.hostDisconnected":
+    "Sunucuyla bağlantı kesildi. Eylemin tamamlanıp tamamlanmadığını kontrol edin, ardından tekrar deneyin.",
   "error.remote.downloadStopped": "İndirme durduruldu.",
   "error.remote.responseTooLarge": "Ana makinenin yanıtı bu cihaza gönderilemeyecek kadar büyük.",
   "error.remote.signalRecoveryFailed": "Remote Signal kurtarma işlemi başarısız oldu.",

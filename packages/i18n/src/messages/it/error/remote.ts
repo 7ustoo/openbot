@@ -2,6 +2,8 @@
   "error.remote.controlDeclined": "La persona a questo computer non ha consentito il controllo remoto.",
   "error.remote.windowsSessionDisconnected":
     "La sessione Windows dell'host è disconnessa, quindi non c'è uno schermo da condividere. Accedi a Windows dallo schermo dell'host, poi riprova.",
+  "error.remote.hostDisconnected":
+    "La connessione al server si è interrotta. Controlla se l'azione è stata completata, poi riprova.",
   "error.remote.eventGap": "La sequenza di eventi dell'host presenta un'interruzione.",
   "error.remote.downloadStopped": "Il download è stato interrotto.",
   "error.remote.responseTooLarge": "La risposta dell'host è troppo grande per essere inviata a questo dispositivo.",
