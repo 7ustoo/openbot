@@ -267,6 +267,8 @@
     "{provider} ainda está terminando um turno interrompido. Tente novamente em instantes.",
   "error.provider.piExtensionFailed":
     "O Pi parou porque não conseguiu carregar uma extensão. Remova ou atualize essa extensão e tente de novo. {detail}",
+  "error.provider.piThreadStopped":
+    "O Pi parou inesperadamente antes de terminar este turno. Envie uma mensagem para continuar.",
   "error.provider.piSignIn": "Use /login no Pi no computador anfitrião. Feche o Pi quando o login terminar.",
   "error.provider.museNoActiveTurn": "O Muse não tem um turno ativo para orientar.",
   "error.provider.museModelUnavailable":
