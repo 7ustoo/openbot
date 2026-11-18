@@ -172,6 +172,7 @@
   "chat.suggestion.updating": "正在更新…",
   "chat.suggestion.saveReply": "好的，把它保存为技能。",
   "chat.suggestion.updateReply": "好的，把它加到这个技能里。",
+  "chat.suggestion.notAllowed": "只有服务器所有者或管理员可以连接 {name}。",
   "chat.mcpSignIn.signIn": "登录",
   "chat.mcpSignIn.signInNamed": "登录 {name}",
   "chat.mcpSignIn.signedIn": "已登录",
