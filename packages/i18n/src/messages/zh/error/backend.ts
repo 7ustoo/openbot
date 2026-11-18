@@ -38,6 +38,7 @@
   "error.backend.channelAssigneeRemoved": "被派的成员已被移除。",
   "error.backend.channelAssigneeReassign": "被派的成员不可用。请重新分派此任务。",
   "error.backend.routineRunGone": "该自动化任务的此次运行已不存在。",
+  "error.backend.routineRunFailedNoReason": "运行因错误而停止，但没有收到原因。打开这次运行，查看智能体做了什么。",
   "error.backend.agentIdUnknown": "没有 ID 为 {id} 的助手。请用 openbot.list_agents 获取 ID，然后重试。",
   "error.backend.agentIdNear":
     "没有 ID 为 {id} 的助手。助手 {name} 的 ID {nearId} 几乎相同。如果你指的是该助手，请用它的 ID 重试。",
