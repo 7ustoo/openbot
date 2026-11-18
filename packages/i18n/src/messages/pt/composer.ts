@@ -47,6 +47,8 @@
   "composer.queueEdit.endedKept":
     "Esta edição terminou antes de ser salva. Suas alterações ainda estão na caixa de mensagem.",
   "composer.voice.readFailed": "Não foi possível ler a resposta em voz alta.",
+  "composer.voice.languageUnsupported":
+    "Não foi possível ler a resposta em voz alta. Este idioma ainda não está disponível.",
   "composer.error.changeFastMode": "Não foi possível alterar o modo rápido. Tente novamente.",
   "composer.fastMode.confirmTitle": "Ativar o modo rápido?",
   "composer.fastMode.confirmDescription":

@@ -31,6 +31,7 @@
   "composer.queueEdit.deletedKept": "这条消息已被删除，因此你的编辑已结束。你的修改仍在消息框中。",
   "composer.queueEdit.endedKept": "此编辑在保存前已结束。你的修改仍在消息框中。",
   "composer.voice.readFailed": "无法朗读回复。",
+  "composer.voice.languageUnsupported": "无法朗读回复。暂不支持这种语言。",
   "composer.error.changeFastMode": "无法更改快速模式，请重试。",
   "composer.fastMode.confirmTitle": "开启快速模式？",
   "composer.fastMode.confirmDescription":

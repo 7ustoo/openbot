@@ -45,6 +45,8 @@
   "composer.voice.noSpeechRecorded": "Nessuna voce registrata.",
   "composer.voice.noSpeechDetected": "Nessuna voce rilevata.",
   "composer.voice.readFailed": "Impossibile leggere la risposta ad alta voce.",
+  "composer.voice.languageUnsupported":
+    "Impossibile leggere la risposta ad alta voce. Questa lingua non è ancora disponibile.",
   "composer.error.changeFastMode": "Impossibile cambiare la modalità veloce. Riprova.",
   "composer.fastMode.confirmTitle": "Attivare la modalità veloce?",
   "composer.fastMode.confirmDescription":
