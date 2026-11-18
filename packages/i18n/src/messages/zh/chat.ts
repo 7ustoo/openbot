@@ -91,6 +91,7 @@
   "chat.visual.fullScreen": "全屏",
   "chat.visual.openInSidePanel": "在侧边面板中打开",
   "chat.visual.exitFullScreen": "退出全屏",
+  "chat.image.unavailableNamed": "图片不可用：{name}",
   "chat.image.copy": "复制图片",
   "chat.image.copied": "图片已复制",
   "chat.image.copyFailed": "无法复制图片。",
