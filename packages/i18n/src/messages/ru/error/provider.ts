@@ -28,6 +28,8 @@
   "error.provider.removeWhileDownloading": "Дождитесь окончания загрузки, затем удалите её.",
   "error.provider.removeIncomplete": "Программа использует файлы этого CLI. Закройте её и повторите попытку.",
   "error.provider.removeDownloadsFailed": "Не удалось удалить загруженные CLI: {providers}.",
+  "error.provider.downloadStalled":
+    "Загрузка остановилась, потому что данные не поступали в течение минуты. Проверьте подключение к интернету и повторите попытку.",
   "error.provider.requestFailed": "OpenBot не удалось загрузить {url}. {reason}",
   "error.provider.contextWindowInvalid": "Контекстное окно модели должно быть целым числом токенов от {min} до {max}.",
   "error.provider.reasoningEffortsInvalid": "Уровни усилий модели недопустимы.",

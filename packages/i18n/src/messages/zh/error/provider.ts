@@ -20,6 +20,7 @@
   "error.provider.removeWhileDownloading": "请等待下载完成，然后再移除。",
   "error.provider.removeIncomplete": "有程序正在使用此 CLI 的文件。请关闭该程序，然后重试。",
   "error.provider.removeDownloadsFailed": "无法移除 {providers} 的 CLI 下载。",
+  "error.provider.downloadStalled": "由于一分钟内没有收到数据，下载已停止。请检查网络连接，然后重试。",
   "error.provider.contextWindowInvalid": "模型的上下文窗口必须是 {min} 到 {max} 之间的整数个 token。",
   "error.provider.reasoningEffortsInvalid": "模型的推理强度无效。",
   "error.provider.inputsInvalid": "模型的输入类型无效。",
