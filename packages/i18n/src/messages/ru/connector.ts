@@ -389,9 +389,9 @@
   "connector.protonPass.expiredTitle": "Срок ключа Proton Pass истёк",
   "connector.protonPass.expiredDescription":
     "Агенты не могут входить с общими учётными данными, пока вы не войдёте снова.",
-  "connector.protonPass.planTitle": "Proton Pass требует платный план",
+  "connector.protonPass.planTitle": "Для Proton Pass нужен план с Pass Plus",
   "connector.protonPass.planDescription":
-    "Proton Pass CLI работает только с платным планом Proton. Смените план и подключитесь снова.",
+    "Для Proton Pass CLI нужен план Proton, который включает Pass Plus. Другие платные планы, например Mail Plus, его не включают. Смените план и подключитесь снова.",
   "connector.protonPass.vaultDescription":
     "Агенты могут входить с учётными данными из этого хранилища. Переместите в него учётные данные, чтобы поделиться ими.",
   "connector.protonPass.loginCount": {
