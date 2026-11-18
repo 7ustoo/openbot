@@ -36,6 +36,7 @@
   "composer.picker.badge.channel": "Kanal",
   "composer.picker.noSkills": "Bu ajanın becerisi yok.",
   "composer.picker.noSkillMatch": "“{query}” ile eşleşen beceri yok.",
+  "composer.picker.skillProblem": "{name} kullanılamıyor. {problem} Düzeltmesi için ajana sor.",
   "composer.token.quote": "Alıntı {name}",
   "composer.voice.cancel": "Ses kaydını iptal et",
   "composer.voice.microphoneUnavailable":

@@ -20,6 +20,7 @@
   "composer.picker.everyone": "Все",
   "composer.picker.everyoneDescription": "Отвечает каждый агент канала",
   "composer.picker.badge.channel": "Канал",
+  "composer.picker.skillProblem": "Навык {name} недоступен. {problem} Попросите агента исправить его.",
   "composer.token.quote": "Цитата {name}",
   "composer.voice.cancel": "Отменить запись голоса",
   "composer.voice.microphoneUnavailable":

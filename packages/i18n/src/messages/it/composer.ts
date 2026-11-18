@@ -21,6 +21,7 @@
   "composer.picker.everyoneDescription": "Ogni agente del canale risponde",
   "composer.picker.badge.workspace": "Workspace",
   "composer.picker.badge.channel": "Canale",
+  "composer.picker.skillProblem": "{name} non è disponibile. {problem} Chiedi all’agente di correggerla.",
   "composer.token.quote": "Citazione {name}",
   "composer.voice.microphoneUnavailable":
     "OpenBot non è riuscito ad aprire il microfono. Chiudi le altre app che lo usano, verifica che sia collegato e consentito nelle impostazioni di sistema, poi riprova.",

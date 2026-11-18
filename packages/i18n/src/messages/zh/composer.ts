@@ -15,6 +15,7 @@
   "composer.picker.everyone": "所有人",
   "composer.picker.everyoneDescription": "此频道的每个助手都会回答",
   "composer.picker.badge.channel": "频道",
+  "composer.picker.skillProblem": "{name} 无法使用。{problem} 请让智能体修复它。",
   "composer.voice.microphoneUnavailable":
     "OpenBot 无法打开麦克风。请关闭正在使用麦克风的其他应用，确认麦克风已连接并在系统设置中允许使用，然后重试。",
   "composer.attachment.adding": "正在添加 {name}",

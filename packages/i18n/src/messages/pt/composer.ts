@@ -27,6 +27,7 @@
   "composer.picker.badge.channel": "Canal",
   "composer.picker.noSkills": "Este agente não tem habilidades.",
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
+  "composer.picker.skillProblem": "{name} não está disponível. {problem} Peça ao agente para corrigir.",
   "composer.token.quote": "Citação {name}",
   "composer.voice.cancel": "Cancelar gravação de voz",
   "composer.voice.microphoneUnavailable":
