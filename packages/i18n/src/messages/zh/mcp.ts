@@ -1,5 +1,7 @@
   "mcp.connect.useKey": "改用 API 密钥",
   "mcp.connect.useSignIn": "改为登录",
+  "mcp.signIn.copyHint": "如果页面无法加载，请复制链接并在其他浏览器中打开。",
+  "mcp.signIn.copyLink": "复制链接",
   "mcp.server.providerLimitNote": "仅限 Claude 和 Codex：带工作目录的服务器不会提供给其他服务商。",
     "Claude 和 Codex 助手和连接测试会在该目录启动服务器。留空可把该服务器提供给所有服务商：其他服务商无法设置目录，所以会跳过指定了目录的服务器。",
   "mcp.signIn.relayDescription": "在浏览器中登录 {page}。完成后，OpenBot 会把登录结果发送到 {host}。",

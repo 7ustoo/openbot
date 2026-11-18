@@ -2,6 +2,8 @@
   "mcp.connect.useKey": "Usar uma chave de API em vez disso",
   "mcp.connect.useSignIn": "Entrar em vez disso",
   "mcp.signIn.pageDescription": "Esta página está aberta no navegador de {host}. Entre aqui.",
+  "mcp.signIn.copyHint": "Se a página não carregar, copie o link e abra-o em outro navegador.",
+  "mcp.signIn.copyLink": "Copiar link",
   "mcp.status.signedIn": "Conectado",
   "mcp.status.signingIn": "Entrando…",
   "mcp.status.signInNeeded": "Requer login",

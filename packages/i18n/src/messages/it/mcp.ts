@@ -3,6 +3,8 @@
   "mcp.connect.useKey": "Usa invece una chiave API",
   "mcp.connect.useSignIn": "Accedi invece",
     "{name} esegue questo server nella sua app desktop, su questo computer. Attivalo lì, poi connettilo.",
+  "mcp.signIn.copyHint": "Se la pagina non si carica, copia il link e aprilo in un altro browser.",
+  "mcp.signIn.copyLink": "Copia link",
   "mcp.status.signedIn": "Autenticato",
     "Solo Claude e Codex: un server con una cartella di lavoro non viene dato agli altri provider.",
     "Gli agenti Claude e Codex e il test di connessione avviano il server qui. Lascia vuoto per dare questo server a ogni provider: gli altri provider non possono impostare una cartella, quindi saltano un server che ne indica una.",
