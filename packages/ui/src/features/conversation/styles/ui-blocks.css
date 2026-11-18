@@ -212,6 +212,9 @@
   justify-content: flex-end;
 }
 
+/* The value column keeps a minimum width: a long label wraps, and a select still shows its option. */
+  grid-template-columns: minmax(64px, max-content) minmax(min(192px, 50%), 1fr);
+  overflow-wrap: anywhere;
 /* A long draft stops at a fixed height. "Show all" under it opens the rest. */
   max-height: 16em;
   overflow-y: auto;
