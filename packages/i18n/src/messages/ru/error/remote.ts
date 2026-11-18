@@ -39,5 +39,8 @@
   "error.remote.hostRefused": "Хост отклонил запрос ({status}).",
   "error.remote.hostedServerRemoval": "Чтобы удалить размещённый сервер, используйте раздел «Оплата».",
   "error.remote.hostRemoved": "Владелец удалил этот сервер из аккаунта.",
+  "error.remote.serverNotLoaded": "Не удалось загрузить сервер. Повторите попытку.",
+  "error.remote.localServerNotStarted":
+    "Сервер на этом компьютере не запустился. Повторите попытку. Если он не запустится, перезапустите OpenBot на этом компьютере.",
   "error.remote.localServerAccountRemovalFailed":
     "Сервер удалён на своём компьютере, но в аккаунте он ещё есть. Удалите его ещё раз, чтобы убрать из аккаунта.",

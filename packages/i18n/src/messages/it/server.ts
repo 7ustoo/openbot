@@ -35,6 +35,7 @@
   "server.local.nameLabel": "Nome del server",
   "server.local.create": "Crea server",
   "server.local.creating": "Creazione del server…",
+  "server.local.createFailedRetry": "Qualcosa è andato storto. Riprova. Se non funziona ancora, riavvia OpenBot.",
   "server.local.limitReached":
     "Puoi avere al massimo {limit} server su questo computer. Eliminane uno per crearne un altro.",
   "server.local.deleteConfirmTitle": "Eliminare {name}?",

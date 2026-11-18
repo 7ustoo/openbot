@@ -44,6 +44,7 @@
     "O servidor tem seus próprios agentes, chats e arquivos. Ele é executado neste computador.",
   "server.local.create": "Criar servidor",
   "server.local.creating": "Criando servidor…",
+  "server.local.createFailedRetry": "Algo deu errado. Tente novamente. Se falhar de novo, reinicie o OpenBot.",
   "server.local.limitReached":
     "Você pode ter no máximo {limit} servidores neste computador. Exclua um para criar outro.",
   "server.local.deleteConfirmTitle": "Excluir {name}?",

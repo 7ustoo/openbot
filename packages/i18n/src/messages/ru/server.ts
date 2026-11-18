@@ -63,6 +63,8 @@
   "server.local.createDescription": "У сервера свои агенты, чаты и файлы. Он работает на этом компьютере.",
   "server.local.create": "Создать сервер",
   "server.local.creating": "Создание сервера…",
+  "server.local.createFailedRetry":
+    "Что-то пошло не так. Повторите попытку. Если ошибка повторится, перезапустите OpenBot.",
   "server.local.limitReached":
     "На этом компьютере может быть не больше {limit} серверов. Удалите один, чтобы создать новый.",
   "server.local.deleteConfirmTitle": "Удалить {name}?",
