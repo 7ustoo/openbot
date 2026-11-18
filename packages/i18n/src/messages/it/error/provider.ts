@@ -138,6 +138,8 @@
     "Grok non riesce a connettersi al suo servizio. Controlla la connessione a internet, poi invia di nuovo il messaggio.",
   "error.provider.antigravityRemoteWindowsSignIn":
     "Su un host Windows, Gemini apre la pagina di Google sull’host stesso. Connetti Gemini sul computer host.",
+  "error.provider.cursorSignInUnusable":
+    "Cursor non è riuscito a connettersi al suo server con il tuo accesso. Controlla la connessione a Internet, poi accedi di nuovo a Cursor.",
   "error.provider.kimiArchivePath": "L'archivio di Kimi ha un percorso inatteso.",
   "error.provider.kimiChecksum": "Checksum del runtime di Kimi non corrispondente.",
   "error.provider.kimiLicenseChecksum": "Checksum della licenza di Kimi non corrispondente.",

@@ -139,6 +139,8 @@
     "Grok не может подключиться к своему сервису. Проверьте подключение к интернету и отправьте сообщение ещё раз.",
   "error.provider.antigravityRemoteWindowsSignIn":
     "На хосте с Windows Gemini открывает страницу Google на самом хосте. Подключите Gemini на компьютере-хосте.",
+  "error.provider.cursorSignInUnusable":
+    "Cursor не смог подключиться к своему серверу с вашим входом. Проверьте подключение к интернету, затем снова войдите в Cursor.",
   "error.provider.kimiArchivePath": "В архиве Kimi неожиданный путь.",
   "error.provider.kimiChecksum": "Контрольная сумма среды выполнения Kimi не совпадает.",
   "error.provider.kimiLicenseChecksum": "Контрольная сумма лицензии Kimi не совпадает.",

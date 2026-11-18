@@ -99,6 +99,8 @@
   "error.provider.grokConnectionFailed": "Grok 无法连接到其服务。请检查网络连接，然后重新发送消息。",
   "error.provider.antigravityRemoteWindowsSignIn":
     "在 Windows 主机上，Gemini 会在主机本身打开 Google 页面。请在主机电脑上连接 Gemini。",
+  "error.provider.cursorSignInUnusable":
+    "Cursor 无法使用你的登录信息连接到其服务器。请检查网络连接，然后重新登录 Cursor。",
   "error.provider.kimiArchivePath": "Kimi 压缩包中包含异常的路径。",
   "error.provider.kimiChecksum": "Kimi 运行时校验和不匹配。",
   "error.provider.kimiLicenseChecksum": "Kimi 许可证校验和不匹配。",
