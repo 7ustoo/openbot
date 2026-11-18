@@ -97,6 +97,9 @@
   "mobile.chat.question.selectedCount": {
   },
   "mobile.chat.attachment.tooLargeForMobile": "Файл больше мобильного лимита в {limit}. Откройте его на компьютере.",
+  "mobile.chat.backdrop.agentSet": "Агент {name} установил фон",
+  "mobile.chat.backdrop.undo": "Отменить",
+  "mobile.chat.backdrop.dismiss": "Закрыть",
   "mobile.chat.attachment.copyImageFailed": "Не удалось скопировать изображение",
   "mobile.chat.attachment.saveFilesFailed": "Не удалось сохранить файлы",
   "mobile.chat.attachment.shareFilesFailed": "Не удалось поделиться файлами",
