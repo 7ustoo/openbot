@@ -22,6 +22,7 @@
   "server.status.stepLoad": "Carregar o espaço de trabalho",
   "server.status.stepLoadDetail": "Agentes e chats carregam do servidor.",
   "server.status.elapsed": "Tempo decorrido: {time}",
+  "server.compatibility.safeModeTitle": "{name} não inicia",
   "server.add.title": "Execute o OpenBot 24/7 em um servidor externo",
   "server.add.description":
     "Os servidores do OpenBot mantêm seus agentes e rotinas em execução, mesmo com o computador desligado. Cuidamos da infraestrutura e da manutenção, para que seu servidor esteja pronto sem nenhuma configuração técnica.",

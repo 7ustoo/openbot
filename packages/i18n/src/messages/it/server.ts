@@ -16,6 +16,7 @@
   "server.status.stepLoad": "Carica il workspace",
   "server.status.stepLoadDetail": "Agenti e chat vengono caricati dal server.",
   "server.status.elapsed": "Tempo trascorso: {time}",
+  "server.compatibility.safeModeTitle": "{name} non si avvia",
   "server.add.use.label": "Uso",
   "server.add.use.personal": "Personale",
   "server.add.use.work": "Lavoro",

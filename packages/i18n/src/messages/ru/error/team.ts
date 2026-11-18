@@ -2,6 +2,11 @@
   "error.team.directMessageSelf": "Вы не можете открыть личное сообщение с самим собой.",
   "error.team.directRecipientUnavailable": "Этот участник команды недоступен.",
   "error.team.tooManySignInAttempts": "Слишком много попыток входа. Повторите попытку позже.",
+  "error.team.serverSafeMode": "Этот сервер находится в безопасном режиме, потому что OpenBot на нём не запускается.",
+  "error.team.serverSafeModeNewerDatabase":
+    "OpenBot {version} на этом сервере не может открыть свои данные, потому что их сохранила более новая версия OpenBot. Более новый выпуск OpenBot на сервере устранит проблему.",
+  "error.team.serverSafeModeStartFailed":
+    "OpenBot {version} на этом сервере остановлен после многих неудачных запусков. Более новый выпуск OpenBot на сервере устранит проблему.",
   "error.team.channelContextUnsupported": "Это подключение не поддерживает новый разговор и сжатие в канале.",
   "error.team.channelPictureUnsupported": "Это подключение не поддерживает изображения каналов.",
   "error.team.historyDeleteUnsupported": "Это подключение не поддерживает удаление истории.",

@@ -1,6 +1,11 @@
   "error.team.keyRotationMissing": "Bekleyen bir sunucu anahtarı değişikliği yok.",
   "error.team.directMessageSelf": "Kendinizle doğrudan mesaj açamazsınız.",
   "error.team.directRecipientUnavailable": "Bu ekip üyesi kullanılamıyor.",
+  "error.team.serverSafeMode": "OpenBot bu sunucuda başlamadığı için sunucu güvenli moddadır.",
+  "error.team.serverSafeModeNewerDatabase":
+    "Bu sunucudaki OpenBot {version}, verilerini açamıyor çünkü onları daha yeni bir OpenBot sürümü kaydetti. Sunucudaki daha yeni bir OpenBot sürümü bunu düzeltir.",
+  "error.team.serverSafeModeStartFailed":
+    "Bu sunucudaki OpenBot {version}, birçok kez başlatılamadıktan sonra durdu. Sunucudaki daha yeni bir OpenBot sürümü bunu düzeltir.",
   "error.team.channelContextUnsupported": "Bu bağlantı kanalda yeni konuşmayı veya sıkıştırmayı desteklemiyor.",
   "error.team.channelPictureUnsupported": "Kanal resimleri bu bağlantı tarafından desteklenmiyor.",
   "error.team.historyDeleteUnsupported": "Geçmiş silme bu bağlantı tarafından desteklenmiyor.",

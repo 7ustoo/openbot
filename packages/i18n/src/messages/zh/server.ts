@@ -1,5 +1,6 @@
   "server.status.connectCause": "该应用正在连接 {name}。",
   "server.compatibility.updateClientTitle": "更新该 OpenBot 应用",
+  "server.compatibility.safeModeTitle": "{name} 无法启动",
   // The switch left of the billing period, when the account has no license. Work adds a license to the server.
   "server.add.use.label": "用途",
   "server.add.use.personal": "个人",

@@ -2,6 +2,11 @@
   "error.team.directMessageSelf": "Non puoi aprire un messaggio diretto con te stesso.",
   "error.team.directRecipientUnavailable": "Questo membro del team non è disponibile.",
   "error.team.bindFailed": "Impossibile mettere in ascolto l'API del team.",
+  "error.team.serverSafeMode": "Questo server è in modalità provvisoria perché OpenBot non si avvia.",
+  "error.team.serverSafeModeNewerDatabase":
+    "OpenBot {version} su questo server non può aprire i suoi dati perché una versione più recente di OpenBot li ha salvati. Una versione più recente di OpenBot sul server risolve il problema.",
+  "error.team.serverSafeModeStartFailed":
+    "OpenBot {version} su questo server si è fermato dopo molti avvii non riusciti. Una versione più recente di OpenBot sul server risolve il problema.",
   "error.team.channelContextUnsupported":
     "Questa connessione non supporta una nuova conversazione né la compattazione in un canale.",
   "error.team.channelPictureUnsupported": "Le immagini dei canali non sono supportate da questa connessione.",

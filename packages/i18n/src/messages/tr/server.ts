@@ -39,6 +39,7 @@
   "server.status.stepLoad": "Çalışma alanını yükle",
   "server.status.stepLoadDetail": "Ajanlar ve sohbetler sunucudan yüklenir.",
   "server.status.elapsed": "Geçen süre: {time}",
+  "server.compatibility.safeModeTitle": "{name} başlamıyor",
   "server.join.never": "Süresiz",
   "server.add.title": "OpenBot'u harici bir sunucuda 7/24 çalıştırın",
   "server.add.description":

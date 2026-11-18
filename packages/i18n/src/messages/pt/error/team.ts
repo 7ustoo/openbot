@@ -3,6 +3,11 @@
   "error.team.directMessageSelf": "Você não pode abrir uma mensagem direta com você mesmo.",
   "error.team.directRecipientUnavailable": "Este membro da equipe está indisponível.",
   "error.team.tooManySignInAttempts": "Muitas tentativas de login. Tente novamente mais tarde.",
+  "error.team.serverSafeMode": "Este servidor está no modo de segurança porque o OpenBot não inicia nele.",
+  "error.team.serverSafeModeNewerDatabase":
+    "O OpenBot {version} neste servidor não consegue abrir os dados porque uma versão mais recente do OpenBot os salvou. Uma versão mais recente do OpenBot no servidor resolve isso.",
+  "error.team.serverSafeModeStartFailed":
+    "O OpenBot {version} neste servidor parou depois de falhar ao iniciar muitas vezes. Uma versão mais recente do OpenBot no servidor resolve isso.",
   "error.team.channelContextUnsupported": "Esta conexão não suporta uma nova conversa nem compactação em um canal.",
   "error.team.channelPictureUnsupported": "Esta conexão não oferece suporte a imagens de canal.",
   "error.team.historyDeleteUnsupported": "Esta conexão não oferece suporte à exclusão do histórico.",

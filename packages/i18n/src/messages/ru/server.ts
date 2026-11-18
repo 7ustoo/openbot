@@ -39,6 +39,7 @@
   "server.status.stepLoad": "Загрузить рабочее пространство",
   "server.status.stepLoadDetail": "Агенты и чаты загружаются с сервера.",
   "server.status.elapsed": "Прошло: {time}",
+  "server.compatibility.safeModeTitle": "{name} не запускается",
   "server.join.useAnother": "Другое приглашение",
   "server.add.title": "Запустите OpenBot 24/7 на внешнем сервере",
   "server.add.description":

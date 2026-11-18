@@ -2,6 +2,11 @@
   "error.team.keyRotationMissing": "没有待处理的服务器密钥更改。",
   "error.team.directMessageSelf": "你不能与自己开始私信。",
   "error.team.directRecipientUnavailable": "该团队成员不可用。",
+  "error.team.serverSafeMode": "此服务器处于安全模式，因为 OpenBot 无法在其上启动。",
+  "error.team.serverSafeModeNewerDatabase":
+    "此服务器上的 OpenBot {version} 无法打开其数据，因为更新版本的 OpenBot 保存过这些数据。在服务器上安装更新的 OpenBot 版本即可解决。",
+  "error.team.serverSafeModeStartFailed":
+    "此服务器上的 OpenBot {version} 多次启动失败后已停止。在服务器上安装更新的 OpenBot 版本即可解决。",
   "error.team.channelContextUnsupported": "此连接不支持在频道中开始新对话或压缩。",
   "error.team.channelPictureUnsupported": "当前连接不支持频道图片。",
   "error.team.historyDeleteUnsupported": "当前连接不支持删除历史记录。",
