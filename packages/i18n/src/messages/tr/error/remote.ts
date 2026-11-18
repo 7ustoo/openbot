@@ -14,6 +14,10 @@
   "error.remote.inviteIdentityMismatch": "Davet ana makinesinin kimliği, davet belirteciyle eşleşmiyor.",
   "error.remote.inviteAcceptedOtherHost": "Hesap hizmeti farklı bir ana makineyi kabul etti.",
   "error.remote.ownerOnlyRemove": "Bu sunucuyu yalnızca sahibi kaldırabilir.",
+  "error.remote.hostKeyMissing":
+    "Güvenlik anahtarı eksik olduğu veya değiştiği için OpenBot bu sunucuyu doğrulayamıyor. Sunucu sahibinden sunucuyu kontrol etmesini isteyin.",
+  "error.remote.connectionNotStarted":
+    "OpenBot bu sunucuyla bağlantıyı başlatamadı. Sorun devam ederse OpenBot'tan çıkın ve yeniden açın.",
   "error.remote.hostDisconnected":
     "Sunucuyla bağlantı kesildi. Eylemin tamamlanıp tamamlanmadığını kontrol edin, ardından tekrar deneyin.",
   "error.remote.downloadStopped": "İndirme durduruldu.",

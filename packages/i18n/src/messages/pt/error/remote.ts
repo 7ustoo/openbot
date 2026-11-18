@@ -11,6 +11,10 @@
   "error.remote.runtimeStartFailed":
     "O ambiente de execução da área de trabalho remota não iniciou no computador anfitrião. Verifique os logs da área de trabalho remota no computador anfitrião e tente novamente.",
   "error.remote.ownerOnlyRemove": "Somente o proprietário pode remover este servidor.",
+  "error.remote.hostKeyMissing":
+    "O OpenBot não pode verificar este servidor porque a chave de segurança dele está ausente ou mudou. Peça ao proprietário do servidor para verificá-lo.",
+  "error.remote.connectionNotStarted":
+    "O OpenBot não conseguiu iniciar a conexão com este servidor. Se isso continuar, feche o OpenBot e abra-o novamente.",
   "error.remote.hostDisconnected":
     "A conexão com o servidor foi perdida. Verifique se a ação foi concluída e tente novamente.",
   "error.remote.downloadStopped": "O download foi interrompido.",

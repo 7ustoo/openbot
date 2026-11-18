@@ -3,6 +3,9 @@
   "error.remote.windowsSessionDisconnected":
     "主机上的 Windows 会话已断开，没有可共享的屏幕。请在主机的屏幕上登录 Windows，然后重试。",
   "error.remote.signInToHostAgain": "请重新登录该主机。",
+  "error.remote.hostKeyMissing":
+    "此服务器的安全密钥缺失或已更改，OpenBot 无法验证此服务器。请让服务器所有者检查服务器。",
+  "error.remote.connectionNotStarted": "OpenBot 无法开始连接此服务器。如果问题持续，请退出 OpenBot 并重新打开。",
   "error.remote.hostDisconnected": "与服务器的连接已断开。请确认该操作是否已完成，然后重试。",
   "error.remote.downloadStopped": "下载已停止。",
   "error.remote.attachmentChanged": "文件已更改或不可用。请重新选择。",
