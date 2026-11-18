@@ -1,3 +1,4 @@
+  "error.mcp.redirectNotSaved": "Oturum açma tamamlanmadı. Nedenini görmek için OpenBot'a dönün.",
   "error.mcp.signInOnHost": "Bir MCP sunucusunda oturum açma yalnızca ana makinedeki OpenBot'ta çalışır.",
   "error.mcp.signInPageOnServer":
     "Bu oturum açma sayfası yalnızca sunucuda açılır. Sunucunun sahibinden veya yöneticisinden oturum açmasını isteyin.",

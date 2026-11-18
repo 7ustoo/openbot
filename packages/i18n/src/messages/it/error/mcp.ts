@@ -1,3 +1,4 @@
+  "error.mcp.redirectNotSaved": "L'accesso non è stato completato. Torna su OpenBot per vedere il motivo.",
   "error.mcp.signInPageOnServer":
     "Questa pagina di accesso si apre solo sul server. Chiedi a un proprietario o a un amministratore del server di accedere.",
   "error.mcp.signInPageOnServerSwitch":

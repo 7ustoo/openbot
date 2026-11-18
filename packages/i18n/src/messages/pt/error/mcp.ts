@@ -1,6 +1,7 @@
   "error.mcp.redirectNotSignIn": "Este endereço não faz parte de um login.",
   "error.mcp.redirectRefused": "O login foi recusado. Volte ao OpenBot e tente novamente.",
   "error.mcp.redirectNoSignIn": "Nenhum login está aguardando isto. Ele pode ter terminado.",
+  "error.mcp.redirectNotSaved": "O login não foi concluído. Volte ao OpenBot para ver o motivo.",
   "error.mcp.signInFileUnreadable": "O arquivo de login MCP não pode ser lido.",
   "error.mcp.signInFileTooLarge": "O arquivo de login MCP é muito grande.",
   "error.mcp.signInOnHost": "O login em um servidor MCP só funciona no OpenBot do computador anfitrião.",

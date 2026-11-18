@@ -1,4 +1,5 @@
   "error.mcp.redirectSignedIn": "OpenBot выполнил вход. Это окно можно закрыть.",
+  "error.mcp.redirectNotSaved": "Вход не завершён. Вернитесь в OpenBot, чтобы узнать причину.",
   "error.mcp.signInOnHost": "Войти в сервер MCP можно только в OpenBot на компьютере-хосте.",
   "error.mcp.signInPageOnServer":
     "Эта страница входа открывается только на сервере. Попросите владельца или администратора сервера выполнить вход.",
