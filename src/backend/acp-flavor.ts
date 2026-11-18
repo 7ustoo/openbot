@@ -222,6 +222,11 @@ export interface AcpFlavor {
     /** The start of an answer that is the failure text, when no stderr line came. */
     answerIsFailure: RegExp;
     /**
+     * The number of the failed model request that an answer chunk reports while the agent tries it
+     * again, or `null`. The chunk is a status of the turn, not its answer and not yet its failure.
+     */
+    retryNotice?(text: string): number | null;
+    /**
      * A tool call that the model wrote as answer text, which the agent does not run: the words that
      * one starts with, and the whole text of one. The text is held back, and a turn that ends on it
      * ends as a turn with no answer.
