@@ -1,4 +1,5 @@
   "chat.activity.waitingFor": "Ожидание {provider}…",
+  "chat.activity.backgroundWork": "Ожидание фоновой работы…",
   "chat.activity.waitingStatus": "{name} ожидает {provider}",
   "chat.activity.waitingForApproval": "Ждём вашего подтверждения",
   "chat.activity.waitingForBrowser": "Ждём вашего действия в браузере",

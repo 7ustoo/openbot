@@ -1,4 +1,5 @@
   "chat.activity.waitingFor": "Aguardando {provider}…",
+  "chat.activity.backgroundWork": "Aguardando o trabalho em segundo plano…",
   "chat.activity.waitingStatus": "{name} está aguardando {provider}",
   "chat.activity.waitingForBrowser": "Aguardando sua ação no navegador",
   "chat.steps.show": "Mostrar etapas",

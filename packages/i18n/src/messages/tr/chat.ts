@@ -1,4 +1,5 @@
   "chat.activity.waitingFor": "{provider} bekleniyor…",
+  "chat.activity.backgroundWork": "Arka plan işi bekleniyor…",
   "chat.activity.waitingStatus": "{name}, {provider} için bekliyor",
   "chat.activity.waitingForApproval": "Onayınız bekleniyor",
   "chat.activity.waitingForBrowser": "Tarayıcıda işleminiz bekleniyor",

@@ -1,4 +1,5 @@
   "chat.activity.waitingFor": "正在等待 {provider}…",
+  "chat.activity.backgroundWork": "正在等待后台任务…",
   "chat.activity.waitingStatus": "{name} 正在等待 {provider}",
   "chat.activity.waitingForAnswer": "等待你的回答",
   "chat.activity.waitingForApproval": "等待你的批准",
