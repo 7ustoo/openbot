@@ -42,6 +42,8 @@
     "助手压缩上下文时连接中断，因此任务已停止。请检查网络连接，并确认 {provider} 设置中“变量”下的 {variable} 是模型服务的 API 地址（通常以 /v1 结尾）。然后发送一条消息。",
   "error.agent.compactionLoopStopped":
     "{provider} 反复压缩上下文，但每次压缩后仍然太满，无法继续，因此 OpenBot 停止了这一轮。请关闭此智能体不需要的 MCP 服务器或电脑操控，然后发送一条消息。如果你或智能体更改过 {provider} 的压缩时机，请撤销该更改。",
+  "error.agent.deleteFolderInUse":
+    "另一个助手的工作仍在使用此助手的文件夹。请在该工作结束后，或重启 OpenBot 后，再次删除此助手。",
   "error.agent.newChatLocalOnly": "只有运行该助手的电脑才能让它开始新对话。",
   "error.agent.quickAcknowledgementLocalOnly": "只有运行该助手的电脑才能更改该设置。",
   "error.agent.webSearchSignIn": "网页搜索需要使用 ChatGPT 账号登录 Codex。",
