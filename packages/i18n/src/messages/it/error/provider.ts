@@ -37,6 +37,10 @@
     "ChatGPT è stato scaricato ma non è stato possibile avviarlo. Scaricalo di nuovo in OpenBot.",
   "error.provider.claudeManagedNotStarted":
     "Claude è stato scaricato ma non è stato possibile avviarlo. Scaricalo di nuovo in OpenBot.",
+  "error.provider.serviceUnreachable":
+    "{provider} non riesce a connettersi al suo servizio. Controlla la connessione a internet. OpenBot riproverà.",
+  "error.provider.serviceUnreachableRefresh":
+    "{provider} non riesce a connettersi al suo servizio. Controlla la connessione a internet, poi aggiorna i provider.",
   "error.provider.acpStartTimedOut":
     "{provider} non ha finito di avviarsi entro {seconds} s. Il computer potrebbe essere occupato.",
   "error.provider.acpModelsTimedOut":
