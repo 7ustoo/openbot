@@ -36,6 +36,13 @@
     "O computador anfitrião ainda não criou o endpoint. Abra esta rotina de novo mais tarde.",
   "mobile.agent.webhook.rotateBody":
     "O segredo atual para de funcionar. O computador anfitrião rejeita requisições que o usam.",
+  "mobile.agent.webhook.giveToAgent": "Dar o segredo de assinatura a {name}",
+  "mobile.agent.webhook.giveTitle": "Dar um novo segredo de assinatura a {name}?",
+  "mobile.agent.webhook.giveBody":
+    "O segredo atual para de funcionar. {name} salva o novo segredo como chave de API e pode adicioná-lo ao remetente.",
+  "mobile.agent.webhook.giveConfirm": "Dar segredo",
+  "mobile.agent.webhook.giveFailed": "Não foi possível dar o segredo de assinatura ao agente. Tente de novo.",
+  "mobile.agent.webhook.given": "{name} tem o novo segredo de assinatura.",
   "mobile.agent.record.repeat.once": "Uma vez",
   "mobile.agent.record.repeat.hourly": "De hora em hora",
   "mobile.agent.record.repeat.daily": "Diariamente",

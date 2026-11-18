@@ -25,6 +25,13 @@
   "mobile.agent.info.usage.agentTitle": "Utilizzo · {name}",
   "mobile.agent.info.memory.retry": "Riprova ad aggiornare la memoria",
   "mobile.agent.info.routine.retry": "Riprova ad aggiornare la routine",
+  "mobile.agent.webhook.giveToAgent": "Dai il segreto di firma a {name}",
+  "mobile.agent.webhook.giveTitle": "Dare un nuovo segreto di firma a {name}?",
+  "mobile.agent.webhook.giveBody":
+    "Il segreto attuale smette di funzionare. {name} salva il nuovo segreto come chiave API e può aggiungerlo al mittente.",
+  "mobile.agent.webhook.giveConfirm": "Dai segreto",
+  "mobile.agent.webhook.giveFailed": "Impossibile dare il segreto di firma all'agente. Riprova.",
+  "mobile.agent.webhook.given": "{name} ha il nuovo segreto di firma.",
   "mobile.agent.record.missedPolicy": "Se il server era spento all'ora pianificata",
   "mobile.agent.record.missedPolicy.runOnce": "Esegui una volta al ritorno del server",
   "mobile.agent.record.resultDestination": "Invia le risposte a",

@@ -28,6 +28,13 @@
   "mobile.agent.menu.hideFailed": "Не удалось скрыть агента",
   "mobile.agent.menu.unmute": "Включить уведомления",
   "mobile.agent.info.usage.agentTitle": "Использование · {name}",
+  "mobile.agent.webhook.giveToAgent": "Передать секрет подписи агенту {name}",
+  "mobile.agent.webhook.giveTitle": "Передать новый секрет подписи агенту {name}?",
+  "mobile.agent.webhook.giveBody":
+    "Текущий секрет перестанет работать. Агент {name} сохранит новый секрет как API-ключ и сможет добавить его у отправителя.",
+  "mobile.agent.webhook.giveConfirm": "Передать",
+  "mobile.agent.webhook.giveFailed": "Не удалось передать секрет подписи агенту. Повторите попытку.",
+  "mobile.agent.webhook.given": "У агента {name} теперь новый секрет подписи.",
     "Пять полей: минута, час, день месяца, месяц и день недели. Например, 0 9 * * 1-5 — запуск в 9:00 по будням.",
   "mobile.agent.record.missedPolicy": "Если сервер был выключен в запланированное время",
   "mobile.agent.record.missedPolicy.skip": "Пропустить запуск",

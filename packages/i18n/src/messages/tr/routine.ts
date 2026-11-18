@@ -40,6 +40,7 @@
   "routine.delivery.resendFailed": "Yanıt yeniden gönderilemedi.",
   "routine.card.webhookCreated": "Webhook rutini oluşturuldu",
   "routine.card.webhookSecretNote": "İmza sırrını almak için yeniden oluşturun. Ajan sırrı almaz.",
+  "routine.card.webhookSecretAgentNote": "İmza sırrını almak için yeniden oluşturun ya da {name} ajanına verin.",
   "routine.card.webhookUpdated": "Webhook rutini güncellendi",
   "routine.card.webhookSaveFailed": "Olaylar kaydedilemedi.",
   "routine.card.webhookFiltersInvalid": "Bir filtrenin JSON Pointer değeri geçersiz.",
@@ -152,6 +153,13 @@
   "routine.webhook.senderSecretLabel": "Gönderenin gizli anahtarı",
   "routine.webhook.senderSecretConfirm": "Kullan",
   "routine.webhook.senderSecretFailed": "Gönderenin gizli anahtarı kaydedilemedi.",
+  "routine.webhook.giveSecret": "İmzalama gizli anahtarını {name} ajanına ver",
+  "routine.webhook.giveSecretTitle": "{name} ajanına yeni bir imzalama gizli anahtarı verilsin mi?",
+  "routine.webhook.giveSecretDescription":
+    "Mevcut gizli anahtar hemen çalışmayı durdurur. {name} yeni gizli anahtarı API anahtarı olarak kaydeder ve gönderene ekleyebilir. Kopyalamanız gerekmez.",
+  "routine.webhook.giveSecretConfirm": "Ver",
+  "routine.webhook.giveSecretFailed": "İmzalama gizli anahtarı {name} ajanına verilemedi.",
+  "routine.webhook.secretGiven": "{name} yeni imzalama gizli anahtarını aldı.",
   "routine.webhook.statusFailed": "Ana makinenin aktarıcıya bağlı olup olmadığı denetlenemedi.",
   "routine.settings.instructionNoUpdateHint":
     "Bildirilecek bir şey olmadığında sessiz kalmak için ajandan [[no-update]] yanıtını vermesini isteyin.",

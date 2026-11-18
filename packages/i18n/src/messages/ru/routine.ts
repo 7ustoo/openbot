@@ -32,6 +32,8 @@
   "routine.delivery.resendFailed": "Не удалось снова отправить ответ.",
   "routine.card.webhookCreated": "Создана регулярная задача с вебхуком",
   "routine.card.webhookSecretNote": "Чтобы получить секрет подписи, создайте его заново. Агент не получает секрет.",
+  "routine.card.webhookSecretAgentNote":
+    "Чтобы получить секрет подписи, создайте его заново или передайте агенту {name}.",
   "routine.card.webhookUpdated": "Обновлена регулярная задача с вебхуком",
   "routine.card.webhookSaveFailed": "Не удалось сохранить события.",
   "routine.card.webhookFiltersInvalid": "У фильтра недопустимый JSON Pointer.",
@@ -95,6 +97,13 @@
   "routine.webhook.senderSecretLabel": "Секрет отправителя",
   "routine.webhook.senderSecretConfirm": "Использовать",
   "routine.webhook.senderSecretFailed": "Не удалось сохранить секрет отправителя.",
+  "routine.webhook.giveSecret": "Передать секрет подписи агенту {name}",
+  "routine.webhook.giveSecretTitle": "Передать новый секрет подписи агенту {name}?",
+  "routine.webhook.giveSecretDescription":
+    "Текущий секрет перестанет работать сразу. Агент {name} сохранит новый секрет как API-ключ и сможет добавить его у отправителя. Копировать его не нужно.",
+  "routine.webhook.giveSecretConfirm": "Передать",
+  "routine.webhook.giveSecretFailed": "Не удалось передать секрет подписи агенту {name}.",
+  "routine.webhook.secretGiven": "У агента {name} теперь новый секрет подписи.",
   "routine.webhook.statusFailed": "Не удалось проверить, подключён ли хост к ретранслятору.",
   "routine.settings.instructionNoUpdateHint":
     "Чтобы агент молчал, когда сообщать нечего, попросите его отвечать [[no-update]].",
