@@ -1,3 +1,5 @@
+import type { AgentProviderRef } from "@openbot/contracts/agent-providers";
+import { isNarrationItemId, showsNarration } from "@openbot/contracts/conversation-narration";
   CONVERSATION_SUBAGENTS_ITEM_TYPE,
   type QueueDelivery,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
@@ -109,23 +111,46 @@ export function quietTeammateTurnDelivery(
  * the marker goes: the user never needs to see it. After a call to the no-update tool, each text answer
  * is a quiet answer. When nothing else in the turn tells the user anything, the turn is quiet: its
  * thinking and plan go, and each quiet answer stays as a `ROUTINE_QUIET_ANSWER_ITEM_TYPE` message that
- * the chat shows inside the collapsed run. A file, an image or a question is a report, also after the
+ * the chat shows inside the collapsed run. The agent's narration (`quietNarration`) stays as a quiet
+ * answer too. A file, an image or a question is a report, also after the
  * tool call, and then the quiet answers go. Returns whether the turn is quiet.
 export function settleQuietRoutineTurn(
   snapshot: ConversationSnapshot,
   turnId: string,
   noUpdateCalled: boolean,
+  provider: AgentProviderRef | undefined,
 ): boolean {
   const markers = new Set(
     turnMessages.filter((message) => isTextAnswer(message) && (noUpdateCalled || isNoUpdateAnswer(message.text))),
   );
   if (markers.size === 0 && !noUpdateCalled) return false;
-  const dropped = reported ? markers : new Set(turnMessages.filter((message) => !keptQuietAnswer(message)));
+  const narration = quietNarration(provider);
+  const dropped = reported
+    ? markers
+    : new Set(turnMessages.filter((message) => !keptQuietAnswer(message) && !narration(message)));
     if (!message) continue;
     if (dropped.has(message)) snapshot.messages.splice(index, 1);
     else if (!reported && message.turnId === turnId && message.author === "assistant") {
       snapshot.messages[index] = { ...message, itemType: ROUTINE_QUIET_ANSWER_ITEM_TYPE };
     }
+/**
+ * Whether a message of a quiet turn is the agent's narration, which the chat showed as a message
+ * while the turn ran, such as a notice before a step. It stays as a quiet answer and does not make
+ * the turn a report. Without this, it went with the thinking when the turn ended (#11848). A filler
+ * or repeated note stays out, as in the chat (`showsNarration`), and so does a note that is only the
+ * no-update marker. Keep one function for each turn,
+ * and call it on the turn's messages in order.
+ */
+export function quietNarration(provider: AgentProviderRef | undefined): (message: ConversationMessage) => boolean {
+  const shown = new Set<string>();
+  return (message) =>
+    message.author === "assistant" &&
+    message.itemType === "commentary" &&
+    isNarrationItemId(message.id, provider) &&
+    !isNoUpdateAnswer(message.text) &&
+    showsNarration(message.text, shown);
+}
+
 /**
  * Settles the answers of a channel routine turn whose owner called the no-update tool (#7166). Each
  * text answer becomes a quiet answer, which the channel shows as a step, so the run posts no message.
