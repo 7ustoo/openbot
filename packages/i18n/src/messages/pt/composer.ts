@@ -29,6 +29,8 @@
   "composer.picker.noSkillMatch": "Nenhuma habilidade corresponde a “{query}”.",
   "composer.token.quote": "Citação {name}",
   "composer.voice.cancel": "Cancelar gravação de voz",
+  "composer.voice.microphoneUnavailable":
+    "O OpenBot não conseguiu abrir o microfone. Feche outros apps que o usam, confira se ele está conectado e permitido nas configurações do sistema e tente de novo.",
   "composer.attachment.adding": "Adicionando {name}",
   "composer.add.teach": "Ensinar uma tarefa",
   "composer.upload.uploading": "Enviando {name}",

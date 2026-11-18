@@ -38,6 +38,8 @@
   "composer.picker.noSkillMatch": "“{query}” ile eşleşen beceri yok.",
   "composer.token.quote": "Alıntı {name}",
   "composer.voice.cancel": "Ses kaydını iptal et",
+  "composer.voice.microphoneUnavailable":
+    "OpenBot mikrofonu açamadı. Mikrofonu kullanan diğer uygulamaları kapatın, bağlı olduğundan ve sistem ayarlarında izin verildiğinden emin olun, sonra tekrar deneyin.",
   "composer.attachment.remove": "{name} öğesini kaldır",
   "composer.attachment.adding": "{name} ekleniyor",
   "composer.add.files": "Dosya ekle",

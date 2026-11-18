@@ -22,6 +22,8 @@
   "composer.picker.badge.workspace": "Workspace",
   "composer.picker.badge.channel": "Canale",
   "composer.token.quote": "Citazione {name}",
+  "composer.voice.microphoneUnavailable":
+    "OpenBot non è riuscito ad aprire il microfono. Chiudi le altre app che lo usano, verifica che sia collegato e consentito nelle impostazioni di sistema, poi riprova.",
   "composer.attachment.adding": "Aggiunta di {name}",
   "composer.add.files": "Allega file",
   "composer.add.teach": "Insegna un’attività",

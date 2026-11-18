@@ -22,6 +22,8 @@
   "composer.picker.badge.channel": "Канал",
   "composer.token.quote": "Цитата {name}",
   "composer.voice.cancel": "Отменить запись голоса",
+  "composer.voice.microphoneUnavailable":
+    "OpenBot не удалось открыть микрофон. Закройте другие приложения, которые его используют, проверьте, что он подключён и разрешён в системных настройках, и повторите попытку.",
   "composer.attachment.adding": "Добавление {name}",
   "composer.placeholder.answer": "Введите ответ",
   "composer.add.teach": "Научить задаче",
