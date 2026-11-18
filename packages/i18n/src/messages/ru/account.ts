@@ -13,6 +13,7 @@
   "account.usage.window.group": "{group} · {window}",
   "account.usage.window.remaining": "осталось {percent}",
   "account.update.restartLabel": "Перезапустить и обновить. Обновление готово.",
+  "account.update.notInstalled": "Ошибка установки",
   "account.login.signInDescription":
     "Войдите или создайте аккаунт по электронной почте. Мы отправим вам одноразовый код.",
   "account.login.keyringChangedDescription":

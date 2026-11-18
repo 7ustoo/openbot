@@ -17,6 +17,7 @@
   "account.usage.window.group": "{group} · {window}",
   "account.usage.window.remaining": "{percent} restante",
   "account.update.managedByHost": "Gerenciada pelo anfitrião",
+  "account.update.notInstalled": "Falha na instalação",
   "account.login.signInDescription":
     "Use seu e-mail para entrar ou criar uma conta. Enviaremos um código de uso único.",
   "account.login.keyringChangedDescription":
