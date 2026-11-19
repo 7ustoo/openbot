@@ -1,4 +1,6 @@
   "error.update.notInstalled": "Последний перезапуск не установил обновление. Перезапустите, чтобы повторить попытку.",
+  "error.update.signatureNotConfirmed":
+    "OpenBot не удалось проверить обновление. Повторите попытку. Если ошибка повторяется, скачайте OpenBot на openbot.run/download.",
   "error.update.managedByNix": "Обновления этой копии OpenBot устанавливает Nix. Обновите её через Nix.",
   "error.update.readOnlyLocation":
     "OpenBot не может устанавливать обновления из этого места. Закройте OpenBot. В Finder перетащите OpenBot в папку «Программы» (если он уже там, перетащите его наружу и обратно). Затем откройте OpenBot и установите обновление снова.",
