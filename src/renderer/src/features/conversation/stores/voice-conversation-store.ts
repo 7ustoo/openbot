@@ -476,7 +476,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
         } else {
           loudFor = 0;
           quietFor += LEVEL_INTERVAL_MS;
-          if (current.spoke && quietFor >= turnEndSilenceMs) endTurn(current);
+          if (current.spoke && quietFor >= turnEndSilenceMs && !pushToTalk) endTurn(current);
         }
         if (held && !pushToTalk && heldAt !== undefined && current.spoke && performance.now() - heldAt >= HOLD_WORDS_MS)
           checkHeldWords(current);
