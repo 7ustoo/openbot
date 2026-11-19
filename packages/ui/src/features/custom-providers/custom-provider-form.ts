@@ -279,7 +279,7 @@ export function customProviderValue(draft: CustomProviderDraft): SaveCustomProvi
         model.reasoningEfforts?.includes(effort),
       );
       const inputs = model.inputs && CUSTOM_PROVIDER_INPUT_KINDS.filter((kind) => model.inputs?.includes(kind));
-        ...(reasoningEfforts.length > 0 ? { reasoningEfforts } : {}),
+        ...(model.reasoningEfforts ? { reasoningEfforts } : {}),
         ...(inputs ? { inputs } : {}),
     });
   return {
@@ -349,7 +349,7 @@ export function fillFoundValues(
     row.maxOutput = tokenCountText(found.maxOutput, format);
   }
   if (row.inputs === undefined && found.inputs !== undefined) row.inputs = [...found.inputs];
-  if (!row.reasoningEfforts?.length && found.reasoningEfforts !== undefined) {
+  if (row.reasoningEfforts === undefined && found.reasoningEfforts !== undefined) {
     row.reasoningEfforts = [...found.reasoningEfforts];
   }
 }

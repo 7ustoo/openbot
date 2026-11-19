@@ -17,7 +17,7 @@ import {
   isCustomProviderHeaderName,
   isCustomProviderId,
   isCustomProviderInputs,
-  isCustomProviderReasoningEfforts,
+  isCustomProviderModelEfforts,
   isNewCustomProviderId,
 } from "@openbot/contracts/ipc";
 import { isString } from "@openbot/contracts/runtime-values";
@@ -77,7 +77,7 @@ function parseModels(providerId: string, value: unknown): CustomProviderModel[] 
       );
     }
     if (entry.reasoningEfforts !== undefined) {
-      if (!isCustomProviderReasoningEfforts(entry.reasoningEfforts))
+      if (!isCustomProviderModelEfforts(entry.reasoningEfforts))
         throw new Error(sourceText("error.provider.reasoningEffortsInvalid"));
       model.reasoningEfforts = [...entry.reasoningEfforts];
     }
