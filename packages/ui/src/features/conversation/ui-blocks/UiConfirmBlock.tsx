@@ -10,16 +10,8 @@ import {
 import { Button, NativeSelect, Textarea } from "@openbot/ui";
 import { createEffect, createSignal, createUniqueId, For, flush, Match, onSettled, Show, Switch } from "solid-js";
 export interface UiConfirmBlockProps extends Omit<UiBlockProps<UiConfirmSpec>, "onRespond"> {
-  /** Gets the response, and the edited preview when the person changed it. */
   onRespond: (response: UiBlockResponse, preview?: string) => void;
-  /** The `UI_CONFIRM_EDIT_ACTION_ID` button opens the preview for editing in the card. */
   canEditPreview?: boolean | undefined;
-/**
- * A long draft stops at a fixed height and fades out. It does not scroll, so the chat is the only
- * part that scrolls. A button under it opens the rest in the card. The button and the fade are there
- * only when the text is cut off. Whether it is is a measurement, made again when the text or the
- * width changes. A draft that is not cut off keeps its sideways scroll and its keyboard focus.
- */
 function UiConfirmPreview(props: { children: JSX.Element }) {
   const { t } = useText();
   const previewId = createUniqueId();
@@ -27,21 +19,17 @@ function UiConfirmPreview(props: { children: JSX.Element }) {
   const [clamped, setClamped] = createSignal(false);
   let preview: HTMLElement | undefined;
 
-  // An open preview shows everything, so it cannot say whether the closed one cuts anything off.
   function measure(): void {
     if (!preview || expanded()) return;
     setClamped(preview.scrollHeight > preview.clientHeight);
   }
 
-  // A text that fits after the card got wider while open keeps the box height on close, so no
-  // resize says that nothing is cut off any more.
   function toggle(): void {
     setExpanded((open) => !open);
     flush();
     measure();
   }
 
-  // A link that the box hides can get keyboard focus. The box then opens, so the focus stays in sight.
   function revealFocus(event: FocusEvent): void {
     if (!preview || expanded() || !clamped() || !(event.target instanceof Element)) return;
     if (event.target.getBoundingClientRect().bottom > preview.getBoundingClientRect().bottom) toggle();
@@ -51,7 +39,6 @@ function UiConfirmPreview(props: { children: JSX.Element }) {
     if (!preview || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(preview);
-    // The box stops growing at its limit, so a change in the text shows only on the content.
     for (const child of preview.children) observer.observe(child);
     return () => observer.disconnect();
   });
@@ -87,7 +74,6 @@ function UiConfirmPreview(props: { children: JSX.Element }) {
   );
 }
 
-/** A countdown of a minute or more, as m:ss or h:mm:ss. */
 function countdownClock(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -95,7 +81,6 @@ function countdownClock(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
 }
 
-  // The host answers the block itself at `autoAnswer.at`. Its button counts down to that time.
   const autoAnswer = () => state().autoAnswer;
   const [now, setNow] = createSignal(Date.now());
   createEffect(
@@ -114,7 +99,6 @@ function countdownClock(totalSeconds: number): string {
   const actionLabel = (action: UiAction) => {
     const left = secondsLeft();
     if (autoAnswer()?.actionId !== action.id || left <= 0) return action.label;
-    // The wait can be minutes or hours long.
     return left < 60
       ? t("uiBlock.confirm.autoActionLabel", { action: action.label, seconds: left })
       : t("uiBlock.confirm.autoActionClock", { action: action.label, time: countdownClock(left) });
@@ -123,7 +107,6 @@ function countdownClock(totalSeconds: number): string {
     autoAnswer()?.done && state().outcome
       ? t("uiBlock.outcome.autoAnswered", { outcome: state().outcome ?? "" })
       : state().outcome;
-  // The preview as the person edits it in the card, and the edited text that went with the answer.
   const [draft, setDraft] = createSignal<string>();
   const [sentDraft, setSentDraft] = createSignal<string>();
   const editing = () => !frozen() && draft() !== undefined;
@@ -142,18 +125,11 @@ function countdownClock(totalSeconds: number): string {
       startEditing();
       return;
     }
-    // An edit always goes with the answer, also when the host has lost the capability since: that host
-    // refuses it, and the card shows the error, so the agent never gets the old text by mistake.
     const edited = draft();
       (response) => {
         setSentDraft(edited);
         props.onRespond(response, edited);
       },
-  /**
-   * The footer buttons. An agent lists the main action first; the footer shows it last, at the end of
-   * the row, as the main button of a question. The step that asks again shows its own buttons, so the
-   * footer has none then.
-   */
   function actionButtonsOrNone(): JSX.Element | undefined {
     if (confirming()) return undefined;
     return (
@@ -179,7 +155,6 @@ function countdownClock(totalSeconds: number): string {
 
       outcome={outcome()}
       waiting={props.disabled !== true}
-      // The step that asks again has its own Cancel, so it has no Skip.
       onSkip={props.disabled || autoAnswer() || confirming() ? undefined : props.onSkip}
       actions={actionButtonsOrNone()}
       <Show

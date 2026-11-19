@@ -1,8 +1,4 @@
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-/**
- * The SDK transport classes declare their handlers and `sessionId` as `T | undefined`, which
- * `exactOptionalPropertyTypes` does not accept as a `Transport`. This one forwards to such a class.
- */
 function asTransport(inner: {
   start(): Promise<void>;
   send: Transport["send"];
@@ -26,9 +22,6 @@ function asTransport(inner: {
   return transport;
 }
 
-/**
- * 2.1.4 names the calling session in `_meta`.
- */
 async function whoami(session: LocalMcpSession, caller?: string): Promise<string> {
       asTransport(
         }),
@@ -38,7 +31,6 @@ async function whoami(session: LocalMcpSession, caller?: string): Promise<string
       arguments: {},
       ...(caller === undefined ? {} : { _meta: { "ai.opencode/sessionID": caller } }),
     });
-/** The session's server with another of its directory's tokens. */
 function withToken(session: LocalMcpSession, token: string): LocalMcpSession {
   const server = session.servers[0];
   assert.ok(server);
@@ -46,11 +38,8 @@ function withToken(session: LocalMcpSession, token: string): LocalMcpSession {
 }
 
 
-  // Both chats in a turn at once: the session that OpenCode names gets the call.
   assert.equal(await whoami(first, "thread-second"), "thread-second", "The named session gets the call.");
   assert.equal(await whoami(second, "thread-first"), "thread-first", "The named session gets the call.");
-  // OpenCode 2.3.0 gave up the folder's server after 30 s, and does not connect again to the same
-  // token (#10749). A chat that joins it, or a renew, gets a new token; the earlier ones still work.
   const slow = await open("thread-slow", "/agents/slow");
   const firstToken = authorization(slow);
   assert.equal(slow.dropped(Date.now(), 30_000), false, "A session request that just left has not given up.");

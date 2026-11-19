@@ -4,7 +4,6 @@
   "error.messaging.telegramNotConnected": "该 Telegram 聊天未连接。",
   "error.messaging.telegramRelayUnreachable":
     "OpenBot 无法从这台电脑连接到它的服务。请检查网络连接、VPN、代理或防火墙，然后重试。",
-  // Errors of a linked WhatsApp number, which the host sends.
   "error.messaging.whatsappNotConnected": "该 WhatsApp 号码未连接。",
   "error.messaging.whatsappUnsupported": "这台电脑无法连接 WhatsApp。",
   "error.messaging.whatsappTooManySenders": "一个 WhatsApp 号码最多可允许 200 个联系人和群组。",

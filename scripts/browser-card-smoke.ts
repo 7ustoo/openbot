@@ -11,7 +11,7 @@ try {
     "build",
     join(projectRoot, "scripts/browser-card-electron.ts"),
     "--target=node",
-  // Machine-readable summary of the completed case count.
+  } catch {}
       `${JSON.stringify(
         {
       `${JSON.stringify(

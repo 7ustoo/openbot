@@ -1,11 +1,6 @@
 import type { DeleteSharedTableInput, OpenBotDesktopApi, SharedTable } from "@openbot/contracts/ipc";
 
-/**
- * What the conversation domain reaches in main: agent and direct message pages, sends, reads,
- * shared tables, and the browser seams a view takes when no runtime is injected.
- */
 export interface ConversationPort {
-  /** A chat window opens the page of a browser takeover in the main window. */
   dynamicIsland: Pick<OpenBotDesktopApi["dynamicIsland"], "openBrowserTakeover">;
   agent: Pick<
     OpenBotDesktopApi["agent"],
@@ -52,17 +47,14 @@ export interface ConversationPort {
     | "setDirectTyping"
   >;
   storage: Pick<OpenBotDesktopApi["storage"], "openLocation">;
-  /** The reader's level for each agent of a joined server, which decides what Delete offers. */
   hostAdmin: Pick<OpenBotDesktopApi["hostAdmin"], "getAgentAccess">;
   browserDock: Pick<OpenBotDesktopApi["browserDock"], "publishPresentation" | "onAction" | "onShown">;
 }
 
-/** Read on each call: tests and stories replace `window.openbot` per case. */
 export function conversationPort(): ConversationPort {
   return window.openbot;
 }
 
-/** The tables every agent shares. The web client reaches them on the host through the Team API. */
 export interface SharedTableCalls {
   listTables(): Promise<SharedTable[]>;
   deleteTable(input: DeleteSharedTableInput): Promise<void>;

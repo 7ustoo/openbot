@@ -5,7 +5,6 @@
   "customProvider.registry.removeFailed": "无法移除运行时，请重试。",
   "customProvider.registry.cancelFailed": "无法取消安装，请重试。",
   "customProvider.error.contextWindowInvalid": "请输入 {min} 到 {max} 之间的整数个 token。",
-  // The note after a save or a removal. It tells the user when the provider reads the new list.
   "customProvider.saved.skippedBusy": "已保存。当前任务结束后服务商会读取该列表。",
   "customProvider.saved.notRunning": "已保存。服务商下次启动时会读取该列表。",
   "customProvider.removed.skippedBusy": "已移除。当前任务结束后服务商会读取该列表。",

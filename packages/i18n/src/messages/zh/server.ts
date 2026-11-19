@@ -1,16 +1,12 @@
   "server.status.connectCause": "该应用正在连接 {name}。",
   "server.compatibility.updateClientTitle": "更新该 OpenBot 应用",
   "server.compatibility.safeModeTitle": "{name} 无法启动",
-  // The switch left of the billing period, when the account has no license. Work adds a license to the server.
   "server.add.use.label": "用途",
   "server.add.use.personal": "个人",
   "server.add.use.work": "工作",
-  // The row under the plans that sets the users of the license. It is disabled for personal use.
   "server.add.license.people": "工作人数",
   "server.add.license.minimum": { other: "目前有 {count} 人在使用你的服务器，因此不能选择更少。" },
-  // On each plan that the people fit, for work. {percent} is a whole number, such as 20.
   "server.add.license.bundle": "组合 −{percent}%",
-  // The plan summary for work. {license} is the license line, such as "Team license, 5 members".
   "server.add.license.included": "包含{license}",
   "server.add.license.includedTrial": "包含{license}，{date} 前免费",
   "server.add.otherOptions": "其他选项",
@@ -43,11 +39,8 @@
   "server.install.setUpWithAgent": "用代理设置",
   "server.install.sshAgentPrompt":
     "通过 SSH 连接到我的 Linux 服务器，并在上面把 OpenBot 安装为服务器。\n\nSSH 地址（user@host）：",
-  // The offer of a hosted server after a new routine that depends on the user's computer.
   "server.upsell.modal.title": "电脑休眠时，自动化任务会停止",
-  // {name} is the routine.
   "server.upsell.modal.description": "{name} 只在你的电脑开机时运行。OpenBot 服务器可让它全天候运行。",
-  // Labels in the small picture above the modal text: a laptop and a server, each with a status.
   "server.upsell.modal.computer": "你的电脑",
   "server.upsell.modal.server": "OpenBot 服务器",
   "server.upsell.modal.running": "运行中",
@@ -55,7 +48,6 @@
   "server.upsell.notice.title.local": { other: "{count} 个自动化任务需要这台电脑保持开机" },
   "server.upsell.notice.title.remote": { other: "{count} 个自动化任务需要 {server} 保持开机" },
   "server.upsell.notice.description": "OpenBot 服务器可全天候运行它们。",
-  // One line under the notice that the user's computer is offline.
   "server.upsell.offline": "OpenBot 服务器始终在线，自动化任务会持续运行。",
   "server.upsell.seePlans": "查看套餐",
   "server.upsell.notNow": "暂不",
@@ -136,7 +128,6 @@
   "server.settings.auditDescription":
     "该服务器的成员、角色和智能体访问权限的变更，最新的在前。主机保留最近 500 条变更。",
   "server.settings.notPublished": "无法从网络访问。",
-  // A name for a server that the user publishes before naming it. {name} is the first word of the account name.
   "server.settings.generatedName": "{name} 的服务器",
   "server.settings.hostKeyTitle": "服务器密钥",
   "server.settings.hostKeyRotate": "更换服务器密钥",
@@ -199,7 +190,6 @@
   "server.agentAccess.level.manage": "可管理",
   "server.invite.full": {
   },
-  // The empty pending list. {word} is the one handwritten word of the title.
   "server.invite.emptyTitle": "发出第一份{word}。",
   "server.invite.emptyWord": "邀请",
   "server.desktop.gatewayPolicyDescription": "远程桌面没有单独的密码。下方设置决定谁可以控制此电脑。",

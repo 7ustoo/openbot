@@ -298,7 +298,6 @@
     "{name} kullanıcısı sunucu üyelerinin güncelleme yapmasını kapattı. OpenBot uygulamasını güncellemesini veya ayarı açmasını isteyin.",
   "server.update.managedTitle": "Güncellemeleri OpenBot Host Manager yönetiyor",
     "OpenBot Host Manager, {name} sunucusunu günceller. Ana makine yöneticisiyle iletişime geçin.",
-  // Güncelleme iletişim kutusu: indirme, yeniden başlatma ve sunucunun tekrar çevrim içi olması.
   "server.update.dialog.offerTitle": "{name} sunucusunu OpenBot {version} sürümüne güncelle",
   "server.update.dialog.offerDescription":
     "{name}, OpenBot {current} kullanıyor. Önce güncellemeyi indirir, ardından yeniden başlar.",
@@ -335,7 +334,6 @@
   "server.update.dialog.waiting": "Bekleniyor…",
   "server.update.dialog.later": "Daha sonra",
   "server.update.dialog.hide": "Gizle",
-  // Kullanıcının gizlediği bir güncelleme iletişim kutusunun bildirimi.
   "server.update.dialog.hiddenTitle": "{name} için güncelleme",
   "server.update.dialog.show": "Göster",
   "server.settings.personalityTitle": "Kişilik",

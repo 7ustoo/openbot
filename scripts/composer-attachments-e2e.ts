@@ -1,12 +1,9 @@
 let passed = false;
-// An inline image shows only in the text. Delete on its reference moves the file to the row above the
-// draft, as for any attachment reference; the row's remove button discards the file.
 async function removeImages(editor: Locator, name = "image.png"): Promise<void> {
   const reference = editor.getByRole("button", { name: `Open attached file ${name}`, exact: true });
   while (await reference.count()) {
     const count = await reference.count();
     await reference.first().press("Delete");
-    // Other files can stay in the draft, so count the references of this name only.
     await page.waitForFunction(
       ({ expected, name }) =>
         Array.from(
@@ -20,20 +17,17 @@ async function removeImages(editor: Locator, name = "image.png"): Promise<void> 
 
   await removeImages(editor);
   await removeImages(editor, "pasted-text.txt");
-  // The copy of the app gives the text and HTML without the app styles, not the native rich text.
   const textCopy = await copy(source);
   assert.equal(textCopy["text/plain"], "Before  after");
   assert.ok(textCopy["text/html"]?.includes("Before"));
   assert.ok(!/style=|class=|data-openbot-composer-fragment/u.test(textCopy["text/html"] ?? ""));
   results.push("A selection without attachments copies its text without the app styles.");
   await removeImages(source);
-  // A list in the right shape, with a path in place of the bytes.
   const pathItem = await page.evaluate(
     `window.openbot.agent.importAttachmentData([{ name: "passwd", mimeType: "text/plain", path: "/etc/passwd" }], "local").then(() => null, error => error.message)`,
   );
   assert.ok(typeof pathItem === "string", "An item without bytes must be refused.");
 
-  // A picked file has no bytes in memory. The removal waits until the copy has read the file.
   const picked = [...png, 1];
   const pickedPath = resolve(out, "picked.png");
   writeFileSync(pickedPath, new Uint8Array(picked));
@@ -62,7 +56,6 @@ async function removeImages(editor: Locator, name = "image.png"): Promise<void> 
   await removeImages(nativeTarget);
   await nativeTarget.fill("");
 
-  // A text paste longer than INPUT_LIMITS.pastedText becomes pasted-text.txt at the caret.
   const longText = `Ünïcödé 😀\ttab\r\nCRLF line\n  indented  \n${"log line 0123456789\n".repeat(300)}`;
   const longTarget = await openAgent("Chief");
   await clearTestDraft(longTarget);
@@ -87,7 +80,6 @@ async function removeImages(editor: Locator, name = "image.png"): Promise<void> 
   results.push("A long text paste keeps the draft text and stores all its text as pasted-text.txt.");
   await page.screenshot({ path: resolve(out, "long-paste.png") });
 
-  // At the attachment limit, the file cannot come: the error shows and the text goes in the message.
   await caretAtEnd(longTarget);
   await pasteImages(
     longTarget,

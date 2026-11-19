@@ -1,6 +1,5 @@
   "connector.github.statusExpired": "Expirado",
   "connector.github.disconnectConfirmDescription": "Desconectar remove o login de @{login} deste computador.",
-  // The same text for the connection of a joined server. {host} is the server name, such as Studio.
   "connector.github.descriptionHost":
     "Todos os agentes em {host} podem usar seus repositórios, issues e pull requests do GitHub, além de gh e git.",
   "connector.github.connectedSummaryHost": {

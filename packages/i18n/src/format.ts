@@ -3,34 +3,18 @@ import type { TranslatedLocale } from "./locale";
 import { createTranslate } from "./message";
 import { messages as en } from "./messages/en/format";
 
-/**
- * Numbers, dates, lists and sizes in the interface language.
- *
- * A screen formats through this instead of calling `toLocaleString()` with no locale, which reads
- * the computer's language rather than the one chosen in Settings, or with a fixed `"en-US"`.
- *
- * The mobile app runs on Hermes, which may lack `Intl.ListFormat` and compact number notation (not
- * confirmed on a device). Each such method has a fallback, so a missing API renders a plain form,
- * never an exception.
- */
 export interface AppFormat {
   readonly locale: TranslatedLocale;
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
-  /** 1.2K, 3.4M. A plain number where compact notation is not available. */
   compact: (value: number) => string;
-  /** `value` is a ratio: 0.25 renders 25%. */
   percent: (value: number, options?: Intl.NumberFormatOptions) => string;
   currencyUsd: (value: number, options?: Intl.NumberFormatOptions) => string;
   date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => string;
-  /** A conjunction: "a, b, and c". */
   list: (items: readonly string[]) => string;
-  /** Binary units, as the attachment cards show them: 512 B, 12 KB, 3.4 MB. */
   fileSize: (bytes: number) => string;
-  /** `bytes` in the unit that `fileSize` writes `total` in, without the unit: "148.0" of "412.0 MB". */
   fileSizeAmount: (bytes: number, total: number) => string;
 }
 
-/** The unit that `fileSize` writes `bytes` in, as a power of 1024: 0 is bytes, 4 is terabytes. */
 function fileSizeExponent(bytes: number): number {
   let exponent = 0;
   while (exponent < 4 && bytes >= 1024 ** (exponent + 1)) exponent += 1;
@@ -50,10 +34,6 @@ function numberFormat(locale: string | undefined, options: Intl.NumberFormatOpti
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
-/**
- * A date format is slow to create, mostly on Hermes, and a list writes one date for each row. The
- * time zone offset is part of the key: a format keeps the time zone of the moment it was created.
- */
 function dateFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions | undefined): Intl.DateTimeFormat {
   const cacheKey = `${locale ?? ""}\u0000${new Date().getTimezoneOffset()}\u0000${JSON.stringify(options ?? {})}`;
   const cached = dateFormats.get(cacheKey);
@@ -73,11 +53,6 @@ function compactNumber(locale: string | undefined, value: number): string {
 
 const formats = new Map<string, AppFormat>();
 
-/**
- * `locale` selects the words: file size units, list words and compact suffixes. `intlLocale`
- * selects the conventions of numbers and dates (see `formatLocale`). `null` is the runtime's own
- * locale, for a surface with no language setting.
- */
 export function createFormat(locale: TranslatedLocale, intlLocale: string | null = locale): AppFormat {
   const cacheKey = `${locale}\u0000${intlLocale ?? ""}`;
   const cached = formats.get(cacheKey);
@@ -87,7 +62,6 @@ export function createFormat(locale: TranslatedLocale, intlLocale: string | null
   const t = createTranslate({ source: en, translation, locale, sourceLocale: "en" });
   const oneDecimal = (value: number) =>
     numberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).format(value);
-  // Bytes and kilobytes are whole numbers, written with no locale digits, as before.
   const fileSizeAmount = (bytes: number, exponent: number) => {
     if (exponent === 0) return String(bytes);
     if (exponent === 1) return String(Math.round(bytes / 1024));
@@ -124,8 +98,6 @@ export function createFormat(locale: TranslatedLocale, intlLocale: string | null
     },
     fileSizeAmount: (bytes, total) => fileSizeAmount(bytes, fileSizeExponent(total)),
   };
-  // A language that is not loaded yet formats with English words, and the next call after the load
-  // makes the format again.
   if (translation) formats.set(cacheKey, format);
   return format;
 }

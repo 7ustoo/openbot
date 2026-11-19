@@ -1,7 +1,6 @@
   "provider.status.updateWaiting": "等待中",
     "要连接 Gemini，请在主机上打开 OpenBot，然后在“服务器设置 > 服务商”中选择“连接”。Google 登录需要该主机上有浏览器，不支持远程登录。",
   "provider.action.signInMainlandChina": "用 {site} 登录（中国大陆）",
-  // switch stays on and a toast names the agent, or counts the agents when there are more.
   "provider.codeLogin.chatgptDeviceSetting":
     "在电脑上的 ChatGPT 中打开安全设置，为 Codex 开启设备代码登录。工作账号由工作区管理员开启。",
   "provider.picker.updateToUse": "更新 OpenBot 以使用 {name}",
@@ -86,7 +85,6 @@
   "provider.account.poolCount": "{accounts}的账号池",
   "provider.account.poolInUse": "{pool} · 正在使用 {name}",
 
-  // Settings > Providers: a list of providers, and one page for each provider.
   "provider.settings.connected": "已连接",
   "provider.settings.other": "其他服务商",
   "provider.settings.search": "搜索服务商",

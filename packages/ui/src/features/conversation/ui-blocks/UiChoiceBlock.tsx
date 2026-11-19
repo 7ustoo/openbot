@@ -2,12 +2,6 @@
   UI_BLOCK_TEXT_ACTION_ID,
   type UiQuickRepliesBlock as UiQuickRepliesSpec,
 import { Button, Input, Kbd } from "@openbot/ui";
-/**
- * A list of options with letter keys. A `choice` block sends the picked options with its submit
- * button. A `quick_replies` block, which agents no longer get but which stays in stored and remote
- * chats, sends an option at once: a click, Enter, Space or its letter. With `allowText`, its last row
- * takes an answer in words.
- */
 export function UiChoiceBlock(props: UiBlockProps<UiChoiceSpec | UiQuickRepliesSpec>) {
   const replies = () => props.spec.type === "quick_replies";
   const multiple = () => props.spec.type === "choice" && props.spec.multiple === true;
@@ -18,14 +12,12 @@ export function UiChoiceBlock(props: UiBlockProps<UiChoiceSpec | UiQuickRepliesS
       : [],
   const [draft, setDraft] = createSignal("");
   let customInput: HTMLInputElement | undefined;
-  // An arrow key moves the radio selection with a click; that click must not send a reply.
   let arrowMove = false;
     const response = state().response;
     if (!frozen()) return picked();
     if (replies()) return response?.actionId ? [response.actionId] : [];
     const stored = response?.values?.[UI_CHOICE_VALUES_KEY];
     return Array.isArray(stored) ? stored : [];
-  // A chosen row shows the answer; an answer in words has no row, so it keeps the outcome line.
   const answerInRows = () => chosen().some((id) => props.spec.options.some((option) => option.id === id));
   function reply(id: string): void {
     if (locked()) return;
@@ -45,7 +37,6 @@ export function UiChoiceBlock(props: UiBlockProps<UiChoiceSpec | UiQuickRepliesS
       arrowMove = true;
       return;
     }
-    // Arrow keys only move the selection of a reply; Enter and Space send it.
     if (replies() && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       reply(id);
@@ -62,10 +53,6 @@ export function UiChoiceBlock(props: UiBlockProps<UiChoiceSpec | UiQuickRepliesS
     else toggle(option.id);
   }
 
-  /**
-   * A click sends a reply: from a pointer, or from assistive technology, which clicks with no key.
-   * The click that an arrow key makes only selects.
-   */
   function handleClick(id: string): void {
     const fromArrow = arrowMove;
     arrowMove = false;
@@ -75,7 +62,6 @@ export function UiChoiceBlock(props: UiBlockProps<UiChoiceSpec | UiQuickRepliesS
   const submitLabel = () => (props.spec.type === "choice" && props.spec.submit) || t("uiBlock.choice.submit");
   const submitDisabled = () => locked() || (replies() ? draft().trim() === "" : picked().length === 0);
   const onSubmit = () => (replies() ? sendText() : submit());
-  // A reply block has a button only for the answer in words.
   const actions = () =>
     !replies() || allowText() ? (
       <Button type="button" size="sm" disabled={submitDisabled()} onClick={onSubmit}>
@@ -116,7 +102,6 @@ export function UiChoiceBlock(props: UiBlockProps<UiChoiceSpec | UiQuickRepliesS
                 setPicked([]);
               }}
               onKeyDown={(event) => {
-                // The browser owns the key that commits an IME composition.
                 if (event.isComposing || event.keyCode === 229 || event.key !== "Enter") return;
                 event.preventDefault();
                 sendText();

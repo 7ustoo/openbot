@@ -33,7 +33,6 @@ interface DirectConversationProps {
   loading: boolean;
   loadError: string | null;
   hasOlder?: boolean;
-  /** The messages above the loaded page, for the scroll rail. Absent when the host does not count them. */
   unloadedHistory?: UnloadedHistory | undefined;
   loadingOlder?: boolean;
   olderError?: string | null;
@@ -65,7 +64,6 @@ export function DirectConversation(props: DirectConversationProps) {
   let stickToLatest = true;
   let lastThreadId: string | undefined;
   let newMessages: NewMessageTally = { count: 0, anchorId: undefined };
-  /* Every message anchors the count, but the reader's own arrival is not news to them. */
   const timelineRows = createMemo(
     () =>
       props.snapshot?.messages.map((message) => ({
@@ -90,7 +88,6 @@ export function DirectConversation(props: DirectConversationProps) {
     onChange: (instance) => {
       const first = instance.getVirtualItems()[0];
       if (!first) return;
-      // The reader has to be at the top as well: a short thread renders row 0 at the newest message.
       if (chatHistoryBoundaryReached(messageList, first.index) && props.hasOlder && !props.loadingOlder) {
         props.onLoadOlder?.();
       }
@@ -136,7 +133,6 @@ export function DirectConversation(props: DirectConversationProps) {
         newMessages = anchorNewMessages(rows);
         setNewMessageCount(0);
       } else {
-        // The sticky flag has to be read here: the frame below has already moved the view.
         newMessages = tallyNewMessages(newMessages, rows, stickToLatest);
         setNewMessageCount(newMessages.count);
       }
@@ -367,7 +363,6 @@ export function DirectConversation(props: DirectConversationProps) {
                     if (!message) return null;
                     const own = () => message.senderMemberId === props.currentMemberId;
                     const previous = () => props.snapshot?.messages[virtualRow.index - 1];
-                    // The unread boundary keeps the full entry gap so its divider stays legible.
                     const grouped = () =>
                       previous()?.senderMemberId === message.senderMemberId &&
                       message.id !== props.snapshot?.readState?.firstUnreadMessageId;
@@ -442,7 +437,6 @@ export function DirectConversation(props: DirectConversationProps) {
             disabled={sending()}
             onValueChange={updateText}
             onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
               event.preventDefault();
               void send();
             }}

@@ -1,5 +1,4 @@
 import { PreferenceStore } from "./preference-file";
- * the app quits. A file without the switch reads as the default, on.
 export type RemoteSessionReusePreferenceStore = PreferenceStore<RemoteSessionReusePreference>;
 export function createRemoteSessionReusePreferenceStore(path: string): RemoteSessionReusePreferenceStore {
   return new PreferenceStore({

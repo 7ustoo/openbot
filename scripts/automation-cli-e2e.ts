@@ -36,10 +36,8 @@ const models = [
   model("claude", "claude-sonnet-5-5", "high", ["low", "medium", "high"]),
   model("claude", "claude-opus-5-5", "high", ["low", "medium", "high", "max"]),
   model("codex", "gpt-5.5", "medium", ["low", "medium"]),
-/** The account default "Requests an hour" of Server Settings › Agents › Local scripts. */
 let automationRunsPerHour = DEFAULT_AGENT_DEFAULTS.automationRunsPerHour;
   if (delivery.reads === 1 || delivery.outcome === "behind") return { ...base, status: "queued", error: null };
-  // OpenBot restarts while the CLI waits: the next read comes through a new port and token.
   if (delivery.reads === 2 && delivery.outcome === "restart") restarted = restart();
 const options: ConstructorParameters<typeof AutomationServer>[0] = {
   agentDefaults: () => ({ ...DEFAULT_AGENT_DEFAULTS, automationRunsPerHour }),
@@ -49,8 +47,6 @@ const options: ConstructorParameters<typeof AutomationServer>[0] = {
               : input.text === "restart"
                 ? "restart"
                 : "completed";
-    // Only the newest delivery can wait: an earlier question is gone once the next test starts. A
-    // delivery that stays queued waits behind an earlier turn's question.
     const waiting = newest?.agentId === agentId && (newest.outcome === "person" || newest.outcome === "behind");
     if (busy) return Effect.fail({ cause: new AgentSettingsRefused("Wait until the agent is idle.") });
     if (input.providerAccountId === "a0000000000000000") return Effect.fail({ cause: new Error("disk full") });
@@ -93,7 +89,6 @@ function restart(): Promise<void> {
   const newToken = readFileSync(join(root, "token"), "utf8").trim();
   await check("set-model takes the provider from the model", ["agent", "set-model", "Ada", "gpt-5.5"], 0, () => {
     const update = updates.at(-1);
-    // The agent's `high` is not supported by gpt-5.5, so the model's default replaces it.
     return update?.provider === "codex" && update.model === "gpt-5.5" && update.reasoningEffort === "medium";
   });
   const updateCount = updates.length;
@@ -109,7 +104,6 @@ function restart(): Promise<void> {
     1,
     (run) => run.stderr.includes("internal error") && !run.stderr.includes("disk full"),
   );
-  // The restarted server has no runs yet, so the agent gets exactly the limit from the account default.
   automationRunsPerHour = 2;
   await check("a message under the limit is accepted", ["run", "Ada", "hello"], 0, () => true);
   await check("a message at the limit is accepted", ["run", "Ada", "hello"], 0, () => true);

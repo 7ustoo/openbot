@@ -1,17 +1,12 @@
-  // Marketplace > Apps > GitHub: the built-in GitHub connection.
   "connector.statusUnknown": "未知",
   "connector.readFailed": "OpenBot 无法读取该连接的状态。",
-  // Marketplace > Apps > Slack: a workspace installs the one OpenBot app, and the Slack
   "connector.slack.disconnectAllTitle": "断开 Slack",
   "connector.slack.disconnectAllSummary": "所有工作区都将断开，其他人无法再通过 @OpenBot 联系你的助手。",
   "connector.slack.disconnectAllSummaryOrchestrator": "所有工作区都将断开，Slack 调度助手及其对话将从 OpenBot 中删除。",
   "connector.slack.pause": "暂停",
   "connector.slack.addWorkspace": "添加工作区",
-  // Shown when the page has the maximum number of workspaces.
   "connector.slack.limitReached": { other: "最多可连接 {count} 个工作区。" },
-  // {count} is the number of Slack workspaces: two or more.
   "connector.slack.summaryMany": { other: "{count} 个工作区 · 由 Slack 调度助手回答" },
-  // Marketplace > Apps > Discord: a Discord server (a guild) adds the one OpenBot bot, and
   "connector.discord.disconnectAllTitle": "断开 Discord",
   "connector.discord.disconnectAllSummary": "所有服务器都将断开，其他人无法再通过 @OpenBot 联系你的助手。",
   "connector.discord.disconnectAllSummaryOrchestrator":
@@ -19,28 +14,21 @@
   "connector.discord.pause": "暂停",
   "connector.discord.addWorkspace": "添加 Discord 服务器",
   "connector.discord.limitReached": { other: "最多可连接 {count} 个 Discord 服务器。" },
-  // {count} is the number of Discord servers: two or more.
   "connector.discord.summaryMany": { other: "{count} 个 Discord 服务器 · 由 Discord 调度助手回答" },
-  // Who can use OpenBot in one Discord server: the members with one of the chosen Discord roles.
   "connector.discord.accessTitle": "谁可以使用 OpenBot",
   "connector.discord.accessDescription": "OpenBot 只回答这些人。其他人的提及会被忽略。",
   "connector.discord.accessEveryone": "服务器中的所有人",
   "connector.discord.accessEveryoneDescription": "凡是能在 OpenBot 可见的频道中发消息的人，都可以提及它。",
-  // {roles} is a list of Discord role names, such as "Admin and Moderator".
   "connector.discord.accessRoles": "拥有 {roles} 的成员",
   "connector.discord.accessChoose": "选择角色",
-  // {workspace} is the Discord server name.
   "connector.discord.accessDialogTitle": "谁可以在 {workspace} 中使用 OpenBot？",
   "connector.discord.accessDialogDescription": "不选择任何角色时，所有人都可以提及 OpenBot。",
   "connector.discord.accessLoading": "正在加载角色…",
   "connector.discord.accessLoadFailed": "Discord 角色未能加载",
   "connector.discord.accessNoRoles": "该服务器没有可选的角色。",
-  // {role} is the name of a Discord role that the server no longer has.
   "connector.discord.accessRoleDeleted": "{role}（已删除）",
   "connector.discord.accessSave": "保存",
-  // {host} is the joined server's name.
   "connector.discord.accessHostUpdate": "请更新 {host} 上的 OpenBot，以选择角色。",
-  // Marketplace > Apps > Telegram: each chat adds the one OpenBot bot, and the Telegram
   "connector.telegram.helpNotLinked": "此聊天未关联到此服务器。选择“重新连接”进行关联。",
   "connector.telegram.disconnectAllTitle": "断开 Telegram",
   "connector.telegram.disconnectAllSummary": "所有聊天都将断开，其他人无法再通过 OpenBot 机器人联系你的助手。",
@@ -53,7 +41,6 @@
     "把一个 WhatsApp 号码关联到这台服务器。WhatsApp 调度助手会找到合适的助手来回答。",
   "connector.whatsapp.statusConnected": "已连接",
   "connector.whatsapp.statusAttention": "需要关注",
-  // {count} is the number of linked WhatsApp numbers.
   "connector.whatsapp.summaryConnected": {
     one: "{count} 个号码 · 由 WhatsApp 调度助手回答",
     other: "{count} 个号码 · 由 WhatsApp 调度助手回答",
@@ -87,7 +74,6 @@
   "connector.whatsapp.disconnectAllSummary": "所有号码都将断开，其他人无法再通过 WhatsApp 联系你的助手。",
   "connector.whatsapp.disconnectAllSummaryOrchestrator":
     "所有号码都将断开，WhatsApp 调度助手及其对话将从 OpenBot 中删除。",
-  // {action} is a button, such as Pause; {name} is the WhatsApp number or a person's name.
   "connector.whatsapp.rowAction": "{action}：{name}",
   "connector.whatsapp.ownNumber": "个人号码",
   "connector.whatsapp.ownNumberDescription":
@@ -102,7 +88,6 @@
   "connector.whatsapp.orchestratorDescription":
   "connector.whatsapp.orchestratorNoneDescription": "请添加 WhatsApp 调度助手，否则 WhatsApp 中不会有人回答。",
   "connector.whatsapp.note": "在个人号码上，请在“给自己发消息”聊天中发消息。你允许的人给该号码发消息。",
-  // The link dialog. The steps show as numbers; screen readers read the names.
   "connector.whatsapp.stepNumber": "号码",
   "connector.whatsapp.stepAgent": "助手",
   "connector.whatsapp.connectTitle": "关联 WhatsApp",
@@ -132,7 +117,6 @@
   "connector.whatsapp.codeStepDevices": "在 WhatsApp 中打开“已关联的设备”，然后点击“关联新设备”",
   "connector.whatsapp.codeStepPhone": "点击“改用电话号码关联”",
   "connector.whatsapp.codeStepType": "在手机上输入该代码",
-  // {code} is the pairing code, read one character at a time.
   "connector.whatsapp.codeLabel": "配对码 {code}",
   "connector.whatsapp.copyCode": "复制配对码",
   "connector.whatsapp.codeWaiting": "正在等待手机。",
@@ -143,7 +127,6 @@
   "connector.whatsapp.failedUnavailable": "OpenBot 无法连接 WhatsApp。请检查网络连接。",
   "connector.whatsapp.tryAgain": "重试",
   "connector.whatsapp.agentStepTitle": "添加 WhatsApp 调度助手",
-  // {number} is the WhatsApp number or its name.
   "connector.whatsapp.agentStepDescription":
     "这个新助手会回答 {number} 以及你之后关联的每个号码上发给 OpenBot 的消息。",
   "connector.whatsapp.orchestratorName": "WhatsApp 调度助手",
@@ -161,7 +144,6 @@
   "connector.whatsapp.removeEffectDeleted": "这是最后一个号码，因此 WhatsApp 调度助手及其对话将从 OpenBot 中删除。",
   "connector.whatsapp.keep": "保持关联",
   "connector.whatsapp.close": "关闭",
-  // Who can give work through one number: contacts by phone number, and groups.
   "connector.whatsapp.sendersTitle": "谁可以给 {number} 发消息",
   "connector.whatsapp.sendersDescription": "这些联系人和群组可以给你的助手分配工作。",
   "connector.whatsapp.sendersEmpty": "只有你可以发消息。请添加联系人或群组。",
@@ -183,11 +165,9 @@
   "connector.whatsapp.groupsEmpty": "该号码不在任何群组中。",
   "connector.whatsapp.groupsNoMatch": "没有该名称的群组。",
   "connector.whatsapp.groupAdded": "已添加",
-  // People who wrote to a number only for OpenBot and got a code to give the owner.
   "connector.whatsapp.requestsTitle": "{number} 的请求",
   "connector.whatsapp.requestsDescription": "这些人给该号码发了消息并收到了代码。只有当对方给你的代码相同时才批准。",
   "connector.whatsapp.requestsEmpty": "没有请求。",
-  // {code} is the 6-character code; {number} is the person's phone number, partly hidden.
   "connector.whatsapp.requestDetail": "代码 {code} · {number}",
   "connector.whatsapp.approve": "批准",
   "connector.whatsapp.deny": "拒绝",

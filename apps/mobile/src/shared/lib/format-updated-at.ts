@@ -9,5 +9,4 @@ export function formatUpdatedAt(value: string | null, format: AppFormat = curren
   if (date.toDateString() === today.toDateString()) {
     return format.date(date, { hour: "2-digit", minute: "2-digit" });
   }
-  return format.date(date, { month: "short", day: "numeric" });
 }

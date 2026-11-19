@@ -16,9 +16,7 @@ interface TeamWebRtcBridgeEvents {
   accountProfileChanged: [peerId: string];
   accountServersChanged: [peerId: string];
   signalReady: [peerId: string];
-  /** Signal holds a client attempt with `waitForHost` until the offline host connects. */
   hostWaiting: [peerId: string];
-  /** A host's own Signal socket closed. `terminal`: the peer does not connect it again. */
   signalClosed: [peerId: string, code: string, terminal: boolean];
   incoming: [
     peerId: string,
@@ -34,18 +32,11 @@ interface TeamWebRtcBridgeEvents {
   ];
   connected: [peerId: string, binding?: { localFingerprint: string; remoteFingerprint: string }];
   disconnected: [peerId: string];
-  /**
-   * A host child peer stopped getting ICE consent answers, as when iOS suspends the phone app. The
-   * peer stays open: the phone can come back on it. `pathRestored` follows when it does.
-   */
   pathLost: [peerId: string];
   pathRestored: [peerId: string];
   data: [peerId: string, channel: TeamWebRtcChannel, data: string | ArrayBuffer];
-  /** The optional `browser-egress-v1` channel of a peer opened. It is not part of `connected`. */
   egressOpen: [peerId: string];
-  /** The egress channel of a peer closed. The connection can still be up. */
   egressClosed: [peerId: string];
-  /** A frame on the egress channel: control as a string, data as binary. */
   egressData: [peerId: string, data: string | ArrayBuffer];
   path: [peerId: string, path: "p2p" | "relay"];
   error: [peerId: string, code: string, message: string, terminal?: boolean];
@@ -58,11 +49,6 @@ interface TeamWebRtcBridgeOptions {
   iceTransportPolicy?: "all" | "relay";
 }
 
-// The envelope the hidden peer window posts back, not the Signal protocol - it is one flat bag
-// because a single `port.on("message")` handler dispatches every reply and event on it, and the
-// discriminated Signal union it carries fragments of has already been decoded on the other side.
-// The schema stays zod and stays strict about it: this is the renderer-to-main trust boundary, and
-// the only thing shared with the wire contract is the shape of what crosses it, tied below.
 const iceServerSchema = z
   .object({
     urls: z.union([z.string(), z.array(z.string())]),
@@ -141,12 +127,7 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
   #scope = Scope.makeUnsafe();
   #stopping: Deferred.Deferred<void, RemoteWorkflowError> | null = null;
   readonly #iceServers = new Map<string, RemoteDesktopIceServer[]>();
-  /** The peers that a `connect` opened and no `disconnect` closed. They end with the bridge window. */
   readonly #peers = new Set<string>();
-  /**
-   * A window whose renderer stopped. It stays until the next bridge window exists: outside macOS,
-   * the close of the last window quits the app, and on a server the bridge can be the only window.
-   */
   #lostWindow: BrowserWindow | null = null;
 
   constructor(options: TeamWebRtcBridgeOptions = {}) {
@@ -184,10 +165,6 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
     yield* this.#command({ type: "connect", ...input, iceTransportPolicy: this.#options.iceTransportPolicy ?? "all" });
   }).bind(this);
 
-  /**
-   * Turns the private network route on or off for a connected host. When it turns on, the bridge
-   * closes every device connection, and each device connects again over a private network only.
-   */
   readonly setPrivateNetwork = Effect.fn("TeamWebRtcBridge.setPrivateNetwork")(function* (
     this: TeamWebRtcBridge,
     peerId: string,
@@ -218,17 +195,14 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
     yield* this.#command({ type: "send", peerId, channel, data });
   }).bind(this);
 
-  /** A client opens the egress channel on its connection to a host. */
   readonly openEgress = Effect.fn("TeamWebRtcBridge.openEgress")(function* (this: TeamWebRtcBridge, peerId: string) {
     yield* this.#command({ type: "open-egress", peerId });
   }).bind(this);
 
-  /** Closes the egress channel of a peer. The connection stays up. */
   readonly closeEgress = Effect.fn("TeamWebRtcBridge.closeEgress")(function* (this: TeamWebRtcBridge, peerId: string) {
     if (this.#port) yield* this.#command({ type: "close-egress", peerId });
   }).bind(this);
 
-  /** Sends one egress frame. Frames go out in the order of the calls. */
   readonly sendEgress = Effect.fn("TeamWebRtcBridge.sendEgress")(function* (
     this: TeamWebRtcBridge,
     peerId: string,
@@ -241,11 +215,6 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
     yield* this.#command({ type: "restart-ice", peerId });
   }).bind(this);
 
-  /**
-   * Opens a new Signal socket for each host peer. Signal closes a socket that does not answer its
-   * pings for 120 seconds, so after a sleep the old socket is gone, but its close did not reach this
-   * computer. The host sends nothing on it for 45 minutes, and no device can reach it until then.
-   */
   readonly renewHostSignal = Effect.fn("TeamWebRtcBridge.renewHostSignal")(function* (this: TeamWebRtcBridge) {
     if (this.#port) yield* this.#command({ type: "renew-host-signal", peerId: "all" });
   }).bind(this);
@@ -275,7 +244,6 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
   }, Effect.uninterruptible).bind(this);
 
   #reset(message: string): void {
-    // Before the close: the close of the port and the end of the window must not count as a loss.
     const port = this.#port;
     this.#port = null;
     port?.close();
@@ -322,9 +290,6 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
       this.#handleMessage(message);
       if (message.type === "bridge-ready") Deferred.doneUnsafe(ready, Effect.void);
     };
-    // A crashed or killed bridge window answers no command. Without this, each command waited for its
-    // timeout, the joined servers stopped answering until a restart, and the quit hit its deadline
-    // (#12547). The peers end with the window: their owners connect again, which starts a new one.
     const lost = (reason: string) => {
       if (this.#port !== port1) return;
       logger.warn(`The Team WebRTC bridge stopped (${reason}). The next connection starts it again.`);
@@ -333,7 +298,6 @@ export class TeamWebRtcBridge extends EventEmitter<TeamWebRtcBridgeEvents> {
       this.#window = null;
       this.#reset(sourceText("error.remote.bridgeStopped"));
       this.#lostWindow = window;
-      // A start that waits for this window ends now, not at its timeout.
       Deferred.doneUnsafe(
         ready,
         Effect.fail(new RemoteWorkflowError({ cause: new Error(sourceText("error.remote.bridgeStopped")) })),

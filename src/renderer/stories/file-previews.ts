@@ -1,11 +1,6 @@
 import type { FilePreview } from "@openbot/contracts/ipc";
 import { strToU8, zipSync } from "fflate";
 
-/**
- * File previews for the Storybook stories of the file preview panel. The panel takes
- * the bytes that the main process read, so each fixture is written here as text.
- */
-
 const encode = (value: string) => new TextEncoder().encode(value);
 
 const filePreview = (
@@ -52,8 +47,6 @@ Set the provider in \`~/OpenBot/config.json\`:
 3. Open it externally when you need the full application
 `;
 
-// Text keeps its spacing and does not wrap. The long lines show the horizontal
-// scroll, and the indented lines show that the spacing stays as it is in the file.
 const TEXT = `2026-09-13T09:12:04.118Z  info   provider.claude-code   session started  id=sess_8f31c2
 2026-09-13T09:12:04.402Z  debug  ipc.attachments        preview requested  name=RELEASE-NOTES.md kind=markdown bytes=1043
 2026-09-13T09:12:05.907Z  warn   team-api.host          adapter v2 client asked for a v3 field; the response keeps the v2 shape and drops "routines"
@@ -89,9 +82,6 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width
 </svg>
 `;
 
-// A one-page PDF, written here so the stories need no binary asset. Each offset in
-// the cross-reference table must give the byte position of its object, so the table
-// is built after the objects. All bytes are ASCII: a string index is a byte offset.
 const buildPdf = () => {
   const stream = "BT /F1 18 Tf 24 150 Td (OpenBot file preview) Tj ET";
   const objects = [
@@ -114,12 +104,6 @@ const buildPdf = () => {
   return `${body}xref\n0 ${size}\n0000000000 65535 f \n${entries}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${startXref}\n%%EOF\n`;
 };
 
-/**
- * A silent MPEG-1 Layer III stream: 40 frames of 417 bytes at 128 kbit/s and 44.1 kHz, which is
- * about one second. Only the four header bytes of each frame carry meaning; the rest stays zero,
- * so the decoder reads silence. A QuickTime container has no equally short honest form, so there
- * is no video fixture: point the panel at a real .mov to check that kind.
- */
 const buildMp3 = (): Uint8Array => {
   const frameBytes = 417;
   const frames = 40;
@@ -149,7 +133,6 @@ const buildXlsx = (): Uint8Array =>
     ),
   });
 
-// Expected row 2: $1,234.50 | USD 1234.50 | Gain 12.5% | 2.50 kg | 1,234.50 | 12.5% | 1234.5 | % 1.00 | 2024-01-01 | 12:00 | -$1,234.50 | Total.
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="11"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="&quot;USD &quot;0.00"/><numFmt numFmtId="166" formatCode="&quot;Gain &quot;0.0%"/><numFmt numFmtId="167" formatCode="0.00&quot; kg&quot;"/><numFmt numFmtId="168" formatCode="#,##0.00"/><numFmt numFmtId="169" formatCode="0.0%"/><numFmt numFmtId="170" formatCode="0.00E+00"/><numFmt numFmtId="171" formatCode="&quot;% &quot;0.00"/><numFmt numFmtId="172" formatCode="yyyy-mm-dd"/><numFmt numFmtId="173" formatCode="h:mm"/><numFmt numFmtId="174" formatCode="&quot;Total&quot;"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf numFmtId="166" applyNumberFormat="1"/><xf numFmtId="167" applyNumberFormat="1"/><xf numFmtId="168" applyNumberFormat="1"/><xf numFmtId="169" applyNumberFormat="1"/><xf numFmtId="170" applyNumberFormat="1"/><xf numFmtId="171" applyNumberFormat="1"/><xf numFmtId="172" applyNumberFormat="1"/><xf numFmtId="173" applyNumberFormat="1"/><xf numFmtId="174" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Dollar prefix</t></is></c><c r="B1" t="inlineStr"><is><t>Spaced prefix</t></is></c><c r="C1" t="inlineStr"><is><t>Prefix and percent</t></is></c><c r="D1" t="inlineStr"><is><t>Suffix</t></is></c><c r="E1" t="inlineStr"><is><t>Number</t></is></c><c r="F1" t="inlineStr"><is><t>Percentage</t></is></c><c r="G1" t="inlineStr"><is><t>Scientific fallback</t></is></c><c r="H1" t="inlineStr"><is><t>Quoted percent prefix</t></is></c><c r="I1" t="inlineStr"><is><t>Date</t></is></c><c r="J1" t="inlineStr"><is><t>Time</t></is></c><c r="K1" t="inlineStr"><is><t>Negative prefix</t></is></c><c r="L1" t="inlineStr"><is><t>Text only</t></is></c></row><row r="2"><c r="A2" s="1"><v>1234.5</v></c><c r="B2" s="2"><v>1234.5</v></c><c r="C2" s="3"><v>0.125</v></c><c r="D2" s="4"><v>2.5</v></c><c r="E2" s="5"><v>1234.5</v></c><c r="F2" s="6"><v>0.125</v></c><c r="G2" s="7"><v>1234.5</v></c><c r="H2" s="8"><v>1</v></c><c r="I2" s="9"><v>45292</v></c><c r="J2" s="10"><v>0.5</v></c><c r="K2" s="1"><v>-1234.5</v></c><c r="L2" s="11"><v>1234.5</v></c></row></sheetData></worksheet>',
 export const MARKDOWN_PREVIEW = filePreview("RELEASE-NOTES.md", "text/markdown", "markdown", MARKDOWN);
@@ -187,7 +170,6 @@ export const XLSX_PREVIEW: FilePreview = {
   bytes: buildXlsx(),
 };
 
-/** A kind that the panel cannot show. The user opens the file externally. */
 export const UNSUPPORTED_PREVIEW: FilePreview = {
   name: "archive.zip",
   size: 68 * 1024,
@@ -196,7 +178,6 @@ export const UNSUPPORTED_PREVIEW: FilePreview = {
   bytes: null,
 };
 
-/** The workspace files that the chat story links to, in the order that the chat names them. */
 export const WORKSPACE_FILE_PREVIEWS: FilePreview[] = [
   MARKDOWN_PREVIEW,
   TEXT_PREVIEW,
@@ -208,7 +189,6 @@ export const WORKSPACE_FILE_PREVIEWS: FilePreview[] = [
   XLSX_PREVIEW,
 ];
 
-/** Find the preview for a file path, as the main process does for a file link in a message. */
 export function filePreviewForPath(path: string): FilePreview | null {
   const name = path.replaceAll("\\", "/").split("/").pop();
   return WORKSPACE_FILE_PREVIEWS.find((preview) => preview.name === name) ?? null;

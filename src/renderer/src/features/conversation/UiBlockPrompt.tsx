@@ -7,11 +7,8 @@ import { type VaultItemKind, type VaultSaveInput, vaultExpiryText } from "@openb
 import type { VaultRequestScope } from "@openbot/ui/features/vault/VaultPanel";
 import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
-  /** The agent that asks, which a Vault request names. */
   agentId?: string | undefined;
-  /** The host reads an edited confirm preview (`ui-block-preview-edit-v1`), so the card can edit it. */
   canEditPreview?: boolean | undefined;
-/** The form values of a Vault item, keyed by the field ids of `UI_VAULT_REQUEST_FIELDS`. */
 function vaultFormValues(input: VaultSaveInput): Record<string, string> {
   switch (input.kind) {
     case "login":
@@ -33,9 +30,7 @@ function vaultFormValues(input: VaultSaveInput): Record<string, string> {
   }
 }
 
-/** The `request_api_key` form with the choice of who can use the key, which the Vault card shows. */
 interface ApiKeyRequest {
-  /** The secret field, whose label is the name of the key. */
   keyFieldId: string;
   name: string;
   placeholder: string | undefined;
@@ -59,13 +54,11 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
 }
 
   const { t, format, errorMessage, sourceText } = useText();
-    // Only the host gives a closed block an outcome, as English source text, such as "Closed by a new message".
     if (current.status === "closed" && current.outcome) return { ...current, outcome: sourceText(current.outcome) };
   function respond(response: UiBlockResponse, preview?: string): void {
     void send(uiConfirmAnswersWithPreview(spec, response, preview), {
   const apiKeyRequest = createMemo(() => apiKeyRequestOf(props.block));
 
-  /** The fields that the agent filled in, or the name of a requested API key. */
   const prefill = () => {
     const apiKey = apiKeyRequest();
     if (apiKey) return { name: apiKey.name };
@@ -76,7 +69,6 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
     );
   };
 
-  /** The answer of the form for the item, and the secret field ids, which the frozen state does not keep. */
   function itemAnswer(input: VaultSaveInput, scope: string | undefined): [Record<string, string>, readonly string[]] {
     const apiKey = apiKeyRequest();
     if (apiKey && input.kind === "apiKey")
@@ -87,10 +79,6 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
     return [vaultFormValues(input), UI_VAULT_SECRET_FIELDS];
   }
 
-  /**
-   * Sends the item as the form's answer. The host saves it to the Vault and gives the agent only its
-   * name. The frozen state keeps no secret value. A failure goes to the dialog.
-   */
   async function saveVaultItem(input: VaultSaveInput, scope?: string): Promise<void> {
     const answer = props.onAnswer;
     if (!answer || state().status !== "pending") return;
@@ -115,7 +103,6 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
     props.onAnswered?.();
   }
 
-  // An API key request opens the Vault dialog when the host offers the Vault, which the scope field shows.
   const vaultRequest = (): VaultItemKind | undefined =>
     props.block.vault?.kind ?? (apiKeyRequest() ? "apiKey" : undefined);
 

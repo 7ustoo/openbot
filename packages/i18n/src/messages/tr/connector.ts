@@ -5,7 +5,6 @@
   "connector.github.reconnect": "Yeniden bağlan",
   "connector.github.stepSignIn": "Oturum aç",
   "connector.github.disconnectEffectKept": "Sohbetler, dosyalar ve ajan belleği bu bilgisayarda kalır.",
-  // The same text for the connection of a joined server. {host} is the server name, such as Studio.
   "connector.github.descriptionHost":
     "{host} sunucusundaki her ajan GitHub depolarınızı, sorunlarınızı (issues), çekme isteklerinizi (pull requests), gh ve git araçlarını kullanabilir.",
   "connector.github.connectedSummaryHost": {
@@ -47,13 +46,10 @@
     other: "{count} çalışma alanı · Slack Düzenleyicisi yanıtlıyor",
   },
 
-  // Sunucu ayarları > Bağlayıcılar > Discord: bir Discord sunucusu tek OpenBot botunu ekler ve Discord
-  // Düzenleyicisi ajanı her isteği alır, ekibe sorar ve yanıtlar. Her zaman "Discord sunucusu" yazın.
   "connector.discord.title": "Discord",
   "connector.discord.description":
     "Kullanıcılar bir Discord sunucusunun kanalında @OpenBot'tan bahseder. Discord Düzenleyicisi doğru ajana sorar ve yanıtlar.",
   "connector.discord.statusConnected": "Bağlandı",
-  // {workspace} Discord sunucusunun adıdır.
   "connector.discord.summaryConnected": "{workspace} · Discord Düzenleyicisi yanıtlıyor",
   "connector.discord.attentionTitle": {
     one: "{count} Discord sunucusu için işlem gerekiyor",
@@ -77,7 +73,6 @@
   "connector.discord.reconnect": "Yeniden bağlan",
   "connector.discord.pause": "Duraklat",
   "connector.discord.resume": "Sürdür",
-  // {action} Pause gibi bir düğmedir; {name} Discord sunucusunun adıdır.
   "connector.discord.rowAction": "{action}: {name}",
   "connector.discord.orchestratorTitle": "Discord Düzenleyicisi",
   "connector.discord.orchestratorDescription":
@@ -85,7 +80,6 @@
   "connector.discord.orchestratorNoneDescription":
     "Discord Düzenleyicisini ekleyin, aksi takdirde Discord yanıt alamaz.",
   "connector.discord.channelsNote": "OpenBot, rolünün görebildiği kanalları görür.",
-  // Bağlanma iletişim kutusu. Adımlar sayı olarak gösterilir; ekran okuyucular adları okur.
   "connector.discord.stepWorkspace": "Discord sunucusu",
   "connector.discord.stepAgent": "Ajan",
   "connector.discord.connectTitle": "Bir Discord sunucusuna bağlanın",
@@ -96,7 +90,6 @@
   "connector.discord.connectInDiscord": "Discord'da bağlan",
   "connector.discord.connectWaiting": "Discord bekleniyor. Yetkilendirmeyi tarayıcınızda tamamlayın.",
   "connector.discord.agentStepTitle": "Discord Düzenleyicisini ekleyin",
-  // {workspace} Discord sunucusunun adıdır.
   "connector.discord.orchestratorName": "Discord Düzenleyicisi",
   "connector.discord.orchestratorRole": "Discord'da yanıt verir ve ekibe sorar",
   "connector.discord.orchestratorDoesReceive": "Her Discord isteğini ilk olarak alır",
@@ -137,13 +130,10 @@
   "connector.discord.accessRoleDeleted": "{role} (silindi)",
   "connector.discord.accessSave": "Kaydet",
   "connector.discord.accessHostUpdate": "Rol seçmek için {host} üzerindeki OpenBot'u güncelleyin.",
-  // Sunucu ayarları > Bağlayıcılar > Telegram: her sohbet tek OpenBot botunu ekler ve Telegram
-  // Düzenleyicisi ajanı tüm sohbetlerin mesajlarını alır, ekibe sorar ve yanıtlar.
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
     "OpenBot botunu bir Telegram grubuna ekleyin veya botla doğrudan bir sohbet açın. Telegram Düzenleyicisi doğru ajana sorar ve yanıtlar.",
   "connector.telegram.statusConnected": "Bağlandı",
-  // {count} bağlı Telegram sohbetlerinin sayısıdır.
   "connector.telegram.summaryConnected": {
     one: "{count} sohbet · Telegram Düzenleyicisi yanıtlıyor",
     other: "{count} sohbet · Telegram Düzenleyicisi yanıtlıyor",
@@ -180,7 +170,6 @@
     "Tüm sohbetlerin bağlantısı kesilir. Kimse ajanlarınıza artık OpenBot botu üzerinden ulaşamaz.",
   "connector.telegram.disconnectAllSummaryOrchestrator":
     "Tüm sohbetlerin bağlantısı kesilir. Telegram Düzenleyicisi ve sohbetleri OpenBot'tan silinir.",
-  // {action} Pause gibi bir düğmedir; {name} sohbet adıdır.
   "connector.telegram.rowAction": "{action}: {name}",
   "connector.telegram.linkChat": "Sohbet bağla",
   "connector.telegram.addToGroup": "Bir gruba ekle",
@@ -192,7 +181,6 @@
     "Telegram Düzenleyicisini ekleyin, aksi takdirde Telegram yanıt alamaz.",
   "connector.telegram.mentionNote":
     "Bir grupta bottan bahsedin veya mesajlarını yanıtlayın. Doğrudan sohbette her mesaj bota gider.",
-  // Bağlanma iletişim kutusu. Adımlar sayı olarak gösterilir; ekran okuyucular adları okur.
   "connector.telegram.stepChat": "Sohbet",
   "connector.telegram.stepAgent": "Ajan",
   "connector.telegram.connectTitle": "Bir Telegram sohbeti bağlayın",
@@ -203,7 +191,6 @@
   "connector.telegram.connectStepReturn": "Sohbet bağlandığında bu iletişim kutusu devam eder",
   "connector.telegram.connectWaiting": "Telegram bekleniyor. Telegram'da sohbeti seçin.",
   "connector.telegram.agentStepTitle": "Telegram Düzenleyicisini ekleyin",
-  // {chat} Telegram sohbetinin adıdır.
   "connector.telegram.agentStepDescription":
     "Bu yeni ajan, {chat} içinde ve daha sonra bağladığınız her sohbette OpenBot'a gelen mesajları yanıtlar.",
   "connector.telegram.orchestratorName": "Telegram Düzenleyicisi",
@@ -222,15 +209,12 @@
     "Bu son sohbet olduğundan Telegram Düzenleyicisi ve konuşmaları OpenBot'tan silinir.",
   "connector.telegram.keep": "Bağlı tut",
   "connector.telegram.close": "Kapat",
-  // Market > Uygulamalar > WhatsApp: bir WhatsApp numarası bu bilgisayarı cihaz olarak bağlar ve WhatsApp
-  // Düzenleyicisi ajanı tüm numaraların mesajlarını alır, ekibe sorar ve yanıtlar.
   "connector.whatsapp.title": "WhatsApp",
   "connector.whatsapp.description":
     "Bir WhatsApp numarasını bu bilgisayara bağlayın. WhatsApp Düzenleyicisi doğru ajana sorar ve yanıtlar.",
   "connector.whatsapp.descriptionHost":
     "Bir WhatsApp numarasını bu sunucuya bağlayın. WhatsApp Düzenleyicisi doğru ajana sorar ve yanıtlar.",
   "connector.whatsapp.statusConnected": "Bağlandı",
-  // {count} bağlı WhatsApp numaralarının sayısıdır.
   "connector.whatsapp.summaryConnected": {
     one: "{count} numara · WhatsApp Düzenleyicisi yanıtlıyor",
     other: "{count} numara · WhatsApp Düzenleyicisi yanıtlıyor",
@@ -268,7 +252,6 @@
     "Tüm numaraların bağlantısı kesilir. Kimse ajanlarınıza artık WhatsApp üzerinden ulaşamaz.",
   "connector.whatsapp.disconnectAllSummaryOrchestrator":
     "Tüm numaraların bağlantısı kesilir. WhatsApp Düzenleyicisi ve sohbetleri OpenBot'tan silinir.",
-  // {action} Pause gibi bir düğmedir; {name} WhatsApp numarası veya bir kişinin adıdır.
   "connector.whatsapp.rowAction": "{action}: {name}",
   "connector.whatsapp.ownNumber": "Kişisel numara",
   "connector.whatsapp.ownNumberDescription":
@@ -286,7 +269,6 @@
     "WhatsApp Düzenleyicisini ekleyin, aksi takdirde WhatsApp yanıt alamaz.",
   "connector.whatsapp.note":
     "Kişisel numaranızda “Kendine mesaj gönder” sohbetinize yazın. İzin verdiğiniz kişiler numaraya yazar.",
-  // Bağlama iletişim kutusu. Adımlar sayı olarak gösterilir; ekran okuyucular adları okur.
   "connector.whatsapp.stepNumber": "Numara",
   "connector.whatsapp.stepAgent": "Ajan",
   "connector.whatsapp.connectTitle": "WhatsApp'ı bağlayın",
@@ -318,7 +300,6 @@
   "connector.whatsapp.codeStepDevices": "WhatsApp'ta Bağlı cihazlar'ı açın ve Cihaz bağla'ya dokunun",
   "connector.whatsapp.codeStepPhone": "“Bunun yerine telefon numarasıyla bağla” öğesine dokunun",
   "connector.whatsapp.codeStepType": "Bu kodu telefona yazın",
-  // {code} eşleme kodudur, karakter karakter okunur.
   "connector.whatsapp.codeLabel": "Eşleme kodu {code}",
   "connector.whatsapp.copyCode": "Kodu kopyala",
   "connector.whatsapp.codeWaiting": "Telefon bekleniyor.",
@@ -329,7 +310,6 @@
   "connector.whatsapp.failedUnavailable": "OpenBot WhatsApp'a ulaşamıyor. İnternet bağlantısını kontrol edin.",
   "connector.whatsapp.tryAgain": "Tekrar dene",
   "connector.whatsapp.agentStepTitle": "WhatsApp Düzenleyicisini ekleyin",
-  // {number} WhatsApp numarası veya adıdır.
   "connector.whatsapp.agentStepDescription":
     "Bu yeni ajan, {number} üzerinde ve daha sonra bağladığınız her numarada OpenBot'a gelen mesajları yanıtlar.",
   "connector.whatsapp.orchestratorName": "WhatsApp Düzenleyicisi",
@@ -347,7 +327,6 @@
     "Bu son numara olduğundan WhatsApp Düzenleyicisi ve konuşmaları OpenBot'tan silinir.",
   "connector.whatsapp.keep": "Bağlı tut",
   "connector.whatsapp.close": "Kapat",
-  // Bir numara üzerinden iş verebilecek kişiler: telefon numarasıyla kişiler ve gruplar.
   "connector.whatsapp.sendersTitle": "{number} için kimler yazabilir",
   "connector.whatsapp.sendersDescription": "Bu kişiler ve gruplar ajanlarınıza iş verebilir.",
   "connector.whatsapp.sendersEmpty": "Yalnızca siz yazabilirsiniz. Bir kişi veya grup ekleyin.",
@@ -370,12 +349,10 @@
   "connector.whatsapp.groupsEmpty": "Bu numara hiçbir grupta değil.",
   "connector.whatsapp.groupsNoMatch": "Bu adda bir grup yok.",
   "connector.whatsapp.groupAdded": "Eklendi",
-  // Yalnızca OpenBot için olan bir numaraya yazan ve sahibine vermek için kod alan kişiler.
   "connector.whatsapp.requestsTitle": "{number} için istekler",
   "connector.whatsapp.requestsDescription":
     "Bu kişiler numaraya yazdı ve bir kod aldı. Bir kişiyi yalnızca size aynı kodu verdiyse onaylayın.",
   "connector.whatsapp.requestsEmpty": "İstek yok.",
-  // {code} 6 karakterli koddur; {number} kişinin kısmen gizlenmiş telefon numarasıdır.
   "connector.whatsapp.requestDetail": "Kod {code} · {number}",
   "connector.whatsapp.approve": "Onayla",
   "connector.whatsapp.deny": "Reddet",

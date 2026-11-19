@@ -1,9 +1,5 @@
 export const FENCE = "```";
 
-/**
- * Splits markdown into posts of at most `limit` characters, at line ends where it can. A code block
- * that a split cuts is closed at the end of one post and opened again at the start of the next.
- */
 export function chunkMarkdown(text: string, limit: number): string[] {
   const reserve = FENCE.length + 1;
   const chunks: string[] = [];

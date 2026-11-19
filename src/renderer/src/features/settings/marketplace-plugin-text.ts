@@ -327,10 +327,6 @@ import type {
       "prompt-dataset": "marketplace.plugin.huggingface.prompt.dataset",
     },
   },
-/**
- * The keys of the connect form text, by its catalog English: the field labels and hints, and the
- * label of the page that gives a key. Text that is not here shows as the catalog has it.
- */
 const AUTH_TEXT: Readonly<Record<string, AppTextKey>> = {
   "API key": "marketplace.auth.apiKey",
   "Personal API key": "marketplace.auth.personalApiKey",
@@ -345,12 +341,10 @@ const AUTH_TEXT: Readonly<Record<string, AppTextKey>> = {
   "In Omnisend, open Store settings > API keys and create a key.": "marketplace.plugin.omnisend.hint.apiKey",
 };
 
-/** Connect form text in the reader's language, if the text is a catalog text that has a key. */
 function authText(t: AppTranslate, text: string): string {
   return catalogText(t, Object.hasOwn(AUTH_TEXT, text) ? AUTH_TEXT[text] : undefined, text);
 }
 
-/** A way into a server, with its labels, hints and key page label in the reader's language. */
 function localizedFlow(flow: McpConnectFlow, t: AppTranslate): McpConnectFlow {
   const label = authText(t, flow.label);
   if (flow.kind === "link") return { ...flow, label };
@@ -368,15 +362,10 @@ function localizedFlow(flow: McpConnectFlow, t: AppTranslate): McpConnectFlow {
   };
 }
 
-/** The server of an app, with its connect form text in the reader's language. */
 function localizedServer(server: MarketplacePluginServer, t: AppTranslate): MarketplacePluginServer {
   return server.auth ? { ...server, auth: server.auth.map((flow) => localizedFlow(flow, t)) } : server;
 }
 
-/**
- * A catalog listing with its tagline, description, app descriptions, prompts and connect form text
- * in the reader's language.
- */
     tagline: catalogText(t, keys?.tagline, plugin.tagline),
     description: catalogText(t, keys?.description, plugin.description),
     apps: plugin.apps.map((app) => ({

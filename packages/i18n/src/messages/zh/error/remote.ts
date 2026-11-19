@@ -14,7 +14,6 @@
   "error.remote.connectionStepFailed": "无法完成该连接步骤。",
   "error.remote.licenseUsersFull": "服务器所有者的许可证已没有空闲用户名额。请让所有者为许可证添加用户。",
   "error.remote.membershipChanged": "有人同时更改了该成员。请重新加载成员列表后重试。",
-  // Channel actions on mobile.
   "error.remote.hostRemoved": "所有者已将该服务器从账户中移除。",
   "error.remote.channelsUnsupported": "请更新这台桌面服务器以使用频道。",
   "error.remote.channelDeleteUnsupported": "请更新这台桌面服务器以删除频道。",

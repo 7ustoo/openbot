@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { emptyInstanceTransferService as service } from "./instance-transfer-e2e-fixture";
 const sha256 = createHash("sha256").update(bytes).digest("hex");
   await run(previous.exportForMember(exportInput, "export-member"));
-  // An upload in parts that the previous process did not finish, and one that it finished.
   const upload = await run(previous.chunks.beginUpload({ size: bytes.length, sha256 }, "parts-owner"));
   await run(
     previous.chunks.writePart({ uploadId: upload.uploadId, index: 0, sha256 }, async () => bytes, "parts-owner"),
@@ -13,7 +12,6 @@ const sha256 = createHash("sha256").update(bytes).digest("hex");
   if (!exported) exported = await run(current.exportForMember(exportInput, "export-member"));
     run(current.exportForMember(exportInput, "export-member")),
     run(current.exportForMember(exportInput, "export-member")),
-/** Parts of an upload and an export are files of the same folder: a restart removes them too. */
 async function checkChunks(root: string): Promise<void> {
   const directory = join(root, "chunks", "instance-transfer-uploads");
   const orphans = await restart(directory);

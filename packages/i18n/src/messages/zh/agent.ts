@@ -1,7 +1,6 @@
   "agent.description.tooLong": "请把描述缩短到 {limit} 个字符以内。过长的描述不会保存。",
   "agent.instructions.length": "{length} / {limit}",
   "agent.instructions.tooLong": "请把指令缩短到 {limit} 个字符以内。过长的指令不会保存。",
-  // Suggested agents. Selecting one copies its name and purpose into the new agent.
   "agent.setup.suggestion.label": "{name}。{description}",
   "agent.setup.suggestion.inboxHelper.name": "收件箱助手",
   "agent.setup.suggestion.inboxHelper.description": "起草回复，避免遗漏跟进。",

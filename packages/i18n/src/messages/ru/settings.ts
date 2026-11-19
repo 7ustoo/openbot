@@ -342,7 +342,6 @@
   "settings.profile.share.copied": "Изображение скопировано",
   "settings.profile.share.copyFailed": "Не удалось скопировать изображение.",
   "settings.profile.share.fileName": "openbot-activity.png",
-  // The text in the image to share.
   "settings.profile.share.caption": "Мои последние полгода с OpenBot",
   "settings.profile.activity.title": "Активность на этом компьютере",
   "settings.profile.activity.activeDays": {
@@ -354,7 +353,6 @@
   "settings.profile.activity.empty": "Пока нет активности",
   "settings.profile.activity.loading": "Загрузка активности…",
   "settings.profile.activity.loadFailed": "Не удалось загрузить активность.",
-  // {tokens} is a short number, such as 1.2M.
   "settings.profile.activity.heatmapLabel": {
     one: "Токенов: {tokens}, {count} активный день за последний год",
     few: "Токенов: {tokens}, {count} активных дня за последний год",
@@ -409,7 +407,6 @@
   "settings.hostedServers.plan.license.starter": "Коммерческая лицензия: {price} / мес.",
   "settings.hostedServers.plan.license.team": "Для работы нужна лицензия Team",
   "settings.hostedServers.plan.speed.faster": "{factor}× быстрее",
-  // The Voice tab: dictation models and the dictation language.
   "settings.voice.dictation.section": "Диктовка",
   "settings.voice.model.parakeet.description": "Быстрая. Сама определяет язык речи, 25 европейских языков.",
   "settings.voice.model.parakeetUnified.description":

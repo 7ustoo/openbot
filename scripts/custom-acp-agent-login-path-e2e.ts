@@ -1,6 +1,3 @@
-// this is the normal macOS setup. Both ways the agent starts must work: Check agent, and the `acp`
-// provider driver that lists its models. `bun run test:custom-agents:login-path`; exit 0 = both
-// worked. Writes .openbot-build/custom-acp-agent-login-path-e2e/report.json.
 import { Effect } from "effect";
 import { createCustomAgentChanges } from "../src/main/custom-agent-changes";
 import { stopClients, xorCipher } from "./provider-fakes/host";
@@ -9,7 +6,6 @@ const report: { passed: boolean; check?: unknown; models?: unknown; error?: stri
   await runCauseEffect(
     store.save({ id: "alpha", name: "Alpha", command: executable, args: [], env: [], usagePrompt: null }),
   );
-  // Check agent, before the user saves an agent. Only the store's environment check is used.
   const unused = () => Effect.die(new Error("Check agent changes no agent."));
   const changes = createCustomAgentChanges({
     service: {

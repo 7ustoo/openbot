@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-/** The case count of `browser-fingerprint-electron.ts`. A case that stops running fails the check. */
 const FINGERPRINT_CASES = 19;
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -11,10 +10,7 @@ const runId = randomUUID();
 let sourceSha: string | undefined;
 try {
   await mkdir(dirname(reportPath), { recursive: true });
-  // The QuickJS sandbox loads its WebAssembly file next to its own module, so it stays in
-  // node_modules, and the entry sits in the project to resolve it.
   const entry = join(dirname(reportPath), "browser-fingerprint.mjs");
-  // The tab preload, built as electron-vite builds it: one CommonJS file that requires only Electron.
   const pagePreload = join(dirname(reportPath), "browserPage.cjs");
   await run(process.execPath, [
     "build",
@@ -40,11 +36,11 @@ try {
       sourceSha: z.literal(sourceSha),
     })
     .parse(JSON.parse(await readFile(reportPath, "utf8")));
-  // Machine-readable summary of the completed case count.
   process.stdout.write(
     `${JSON.stringify({ status: report.status, cases: report.cases.length, timings: report.timings, report: reportPath })}\n`,
   );
 } catch (error) {
+  } catch {}
       `${JSON.stringify(
         {
       `${JSON.stringify(

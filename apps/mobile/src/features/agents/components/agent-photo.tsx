@@ -17,10 +17,6 @@ export interface AgentPhotoProps {
   agentId?: string;
   serverId?: string;
   imageUrl?: string | null;
-  /**
-   * The `avatarUrl` of the agent record, when the caller already has the record. Without it, the photo
-   * finds the agent in the workspace. `imageUrl` wins over it.
-   */
   avatarUrl?: string | null;
   disconnected?: boolean;
 }
@@ -36,16 +32,11 @@ export function AgentPhoto({
   children,
 }: AgentPhotoProps & {
   size: number;
-  /**
-   * Whether the orbit rings turn around the photo, while the agent works. A photo has no face to show
-   * the work; the plush shows it with its felt dots. `undefined` mounts no ring layer.
-   */
   rings?: boolean | undefined;
   children: ReactNode;
 }) {
   const workspace = useMobileWorkspaceReader();
   const queryScope = useQueryScope();
-  // A list row gives the URL of its agent, so the rows do not each search all agents at each change.
   const foundAvatarUrl = useMobileWorkspaceSelector((current) =>
     imageUrl === undefined && knownAvatarUrl === undefined
       ? current.agents.find((candidate) => candidate.id === agentId && candidate.serverId === serverId)?.avatarUrl
@@ -77,8 +68,6 @@ export function AgentPhoto({
         style={{ width: size, height: size, opacity: disconnected ? 0 : 1 }}
         onError={() => setFailed(uri)}
       />
-      {/* iOS does not support the native saturation style. Keep Expo's error handling
-          and use the same SVG filter as generated avatars for the offline image. */}
       {disconnected ? (
         <Svg
           width={size}
@@ -103,7 +92,6 @@ export function AgentPhoto({
       ) : null}
     </View>
   );
-  // The ring wrapper stays mounted when work starts and stops.
   return rings === undefined ? (
     picture
   ) : (

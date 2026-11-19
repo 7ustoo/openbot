@@ -13,7 +13,6 @@ const CHANNEL_MEMORY_TABLES: MemoryTables = {
   limitMessage: (limit) => sourceText("error.backend.channelMemoryLimit", { limit }),
 };
 
-/** The channel twin of `AgentMemoryStore`: the same `MemoryStore`, with a channel for an owner. */
 export class ChannelMemoryStore extends MemoryStore {
   constructor(database: OpenBotDatabase) {
     super(database, CHANNEL_MEMORY_TABLES);
@@ -36,17 +35,12 @@ export class ChannelMemoryStore extends MemoryStore {
     return { ...super.updateManual(channelId, memoryId, text), channelId };
   }
 
-  /**
-   * A channel tool writes at call time, so there is no `expectedUpdatedAt` race to guard. `commandId`
-   * is the call's own receipt key: a retried tool call reads it and saves nothing more.
-   */
   saveFromTool(channelId: string, text: string, sourceTurnId: string, commandId: string): ChannelMemory {
     const memory = this.saveAutomaticEntry(channelId, { text, sourceTurnId, commandId });
     if (!memory) throw new Error(sourceText("error.backend.memoryGone"));
     return { ...memory, channelId };
   }
 
-  /** `channel_forget_memory` names the text, not an id: the model never sees a memory id. */
   deleteByText(channelId: string, text: string): boolean {
     const target = text.trim();
     const memory = this.list(channelId).find((entry) => entry.text === target);

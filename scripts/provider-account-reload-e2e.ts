@@ -1,7 +1,5 @@
 import { agentProviderName, type ProviderAccountState, type ProviderAccountStatus } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
-    // An account that lost its login after its check: the start of an agent on it must say so and
-    // change the row, which stayed "connected" (#8277).
     const lostLogin = new ProviderAccountStore(accountsPath, accountsRoot);
     await runCauseEffect(lostLogin.load());
     runtime = createRuntime(lostLogin);
@@ -26,8 +24,6 @@ import { sourceText } from "@openbot/i18n/source";
     await stop(runtime);
     runtime = undefined;
 
-    // A login that ends while the agent's process runs: the turn fails, and the row must not stay
-    // "connected" (#12479). A refusal without the sign-in expired text keeps it connected.
     const turnLostLogin = new ProviderAccountStore(accountsPath, accountsRoot);
     await runCauseEffect(turnLostLogin.load());
     runtime = createRuntime(turnLostLogin);

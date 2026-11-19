@@ -76,7 +76,6 @@
   "billing.license.cancel.descriptionNow":
     "A licença termina no fim do período pago. Seus servidores não são afetados.",
   "billing.license.cancel.keep": "Manter licença",
-  // The order form: a hosted server and a license in one order. The pricing page and Billing show it.
   "billing.order.currency": "Moeda",
   "billing.order.monthly": "Mensal",
   "billing.order.yearly": "Anual",

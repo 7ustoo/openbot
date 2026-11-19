@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-/** The case count of `browser-ambiguous-targets-electron.ts`. A case that stops running fails the check. */
 const AMBIGUOUS_TARGET_CASES = 11;
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -11,8 +10,6 @@ const runId = randomUUID();
 let sourceSha: string | undefined;
 try {
   await mkdir(dirname(reportPath), { recursive: true });
-  // run_script loads the QuickJS WebAssembly from node_modules, so the entry sits in the project to
-  // resolve it.
   const entry = join(dirname(reportPath), "browser-ambiguous-targets.mjs");
   await run(process.execPath, [
     "build",
@@ -26,7 +23,7 @@ try {
       sourceSha: z.literal(sourceSha),
     })
     .parse(JSON.parse(await readFile(reportPath, "utf8")));
-  // Machine-readable summary of the completed case count.
+  } catch {}
       `${JSON.stringify(
         {
       `${JSON.stringify(

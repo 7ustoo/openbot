@@ -89,7 +89,6 @@
     "在消息旁显示“回应”“回复”和“更多”，并在消息之间显示时间。关闭后，所有操作和时间都显示在每条消息下方。",
   "settings.busyMessage.description":
     "新消息会并入助手当前的工作，而不是进入队列。不支持此功能的助手会让消息在队列中等待。",
-  // The Agents tab: the defaults of the agents on this computer.
   "settings.agentDefaults.title": "默认值",
   "settings.agentDefaults.description": "助手会遵循这些默认值，除非你为某个助手单独更改。",
   "settings.agentDefaults.value": "默认：{value}",
@@ -227,7 +226,6 @@
   "settings.appBehavior.backgroundTitle": "后台",
   "settings.sections.group.account": "账号",
   "settings.sections.group.thisComputer": "这台电脑",
-  // A failed read or save of the app preferences on the General, Notifications, Dynamic Island and Updates tabs.
   "settings.preferences.loadFailed": "无法加载你的设置。",
   "settings.mobileConnect.phones.title": "你的手机",
   "settings.mobileConnect.phones.description": "使用该账号登录 OpenBot 的手机。",
@@ -293,14 +291,12 @@
   "settings.profile.share.copyFailed": "无法复制图片。",
   "settings.profile.share.createFailed": "无法生成图片。",
   "settings.profile.share.fileName": "openbot-activity.png",
-  // The text in the image to share.
   "settings.profile.share.caption": "我与 OpenBot 的过去六个月",
   "settings.profile.activity.title": "这台电脑上的活动",
   "settings.profile.activity.activeDays": { other: "过去一年有 {count} 个活跃日" },
   "settings.profile.activity.empty": "暂无活动",
   "settings.profile.activity.loading": "正在加载活动…",
   "settings.profile.activity.loadFailed": "无法加载你的活动。",
-  // {tokens} is a short number, such as 1.2M.
   "settings.profile.activity.heatmapLabel": { other: "过去一年在 {count} 个活跃日中使用了 {tokens} 个 token" },
   "settings.profile.activity.less": "较少",
   "settings.profile.activity.more": "较多",
@@ -329,7 +325,6 @@
   "settings.updates.status.staged": "{target} 正在分批推送。检查更新即可立即获取。",
   "settings.hostedServers.plan.soldOut": "已售罄",
   "settings.hostedServers.plan.sites": { one: "最多 {count} 个托管站点", other: "最多 {count} 个托管站点" },
-  // Work at a company needs a commercial license. With a Starter server, the 1-user license costs less.
   "settings.hostedServers.plan.license.starter": "商业许可证：{price} / 月",
   "settings.hostedServers.plan.license.team": "工作需要团队版许可证",
   "settings.voice.dictation.section": "听写",

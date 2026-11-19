@@ -1,6 +1,5 @@
   "connector.github.copyCode": "Копировать код",
   "connector.github.cancelConnecting": "Отменить подключение к GitHub",
-  // The same text for the connection of a joined server. {host} is the server name, such as Studio.
   "connector.github.descriptionHost":
     "Каждый агент на сервере {host} может работать с вашими репозиториями, задачами и пул-реквестами GitHub, а также с gh и git.",
   "connector.github.connectedSummaryHost": {

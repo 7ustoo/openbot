@@ -1,6 +1,3 @@
-//
-// Run: bun scripts/routine-due-revalidation-e2e.ts
-// It writes .openbot-build/routine-due-revalidation-e2e/report.json and exits non-zero on a failure.
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";

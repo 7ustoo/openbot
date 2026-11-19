@@ -31,7 +31,6 @@
   "mobile.server.local.ownerOnly": "只有所有者可以在此电脑上创建服务器。",
   "mobile.server.local.unsupported": "请更新此电脑上的 OpenBot，以便在此创建服务器。",
   "mobile.server.local.deleteOffline": "只有此服务器所在的电脑可以删除它。请在该电脑上打开 OpenBot，然后重试。",
-  // {members}, {storage}, {sites} and {speed} are the texts of the four facts of a plan.
   "mobile.server.hosted.planFacts": "{members} · {storage} · {sites} · {speed}",
   "mobile.server.hosted.soldOut": "已售罄",
   "mobile.server.threads.unsupported": "此主机不支持话题。请在主机上更新 OpenBot。",
@@ -334,13 +333,10 @@
   "mobile.server.browserProxies.change": "更改代理",
   "mobile.server.browserProxies.choiceHint": "“自动”使用运行服务器的电脑的代理设置。更改会关闭该配置文件打开的标签页。",
   "mobile.server.browserProxies.shareHint": "要使用你的电脑，请在 OpenBot 桌面应用中共享它。",
-  // Server settings › Connectors: the Slack, Discord, Telegram, GitHub and 1Password connections of a
-  // joined server, for an owner or admin. {host} and {name} are the server name, such as Studio.
   "mobile.server.route.connectors": "连接器",
   "mobile.server.connectors.unavailable": "请以所有者或管理员身份连接该服务器，以管理其连接器。",
   "mobile.server.connectors.unsupported": "请更新该服务器上的 OpenBot，才能在此管理其连接器。",
   "mobile.server.connectors.loading": "正在加载连接器…",
-  // A connector that only the desktop app can set up, such as Bitwarden.
   "mobile.server.connectors.localOnly": "仅限桌面应用",
   "mobile.server.connectors.statusConnected": "已连接",
   "mobile.server.connectors.statusAttention": "需要关注",
@@ -350,12 +346,10 @@
   "mobile.server.connectors.statusExpired": "已过期",
   "mobile.server.connectors.statusPaused": "已暂停",
   "mobile.server.connectors.readFailed": "无法读取该连接的状态。",
-  // {name} is the name of a connector, such as Slack.
   "mobile.server.connectors.actionFailed": "无法更改 {name} 连接，请重试。",
   "mobile.server.connectors.openFailed": "无法打开服务器给出的页面。",
   "mobile.server.connectors.reconnect": "重新连接",
   "mobile.server.connectors.disconnect": "断开连接",
-  // {action} is a button, such as Disconnect; {name} is a workspace or chat name.
   "mobile.server.connectors.rowAction": "{action}：{name}",
   "mobile.server.connectors.answerMessages": "回答消息",
   "mobile.server.connectors.addAgent": "添加助手",
@@ -386,7 +380,6 @@
     "复制验证码，然后在 GitHub 页面上输入。GitHub 完成后，该页面会显示连接状态。",
   "mobile.server.connectors.github.copyAndOpen": "复制验证码并打开 GitHub",
   "mobile.server.connectors.github.accountTitle": "账号",
-  // {login} is the GitHub account name, such as octocat.
   "mobile.server.connectors.github.connectedAs": "已连接为 @{login}",
   "mobile.server.connectors.github.chooseRepositories": "选择仓库",
   "mobile.server.connectors.github.repositoriesTitle": "仓库",
@@ -400,7 +393,6 @@
   "mobile.server.connectors.onePassword.connecting": "正在连接…",
   "mobile.server.connectors.onePassword.connectingBody": "{host} 正在连接 1Password。请在 {host} 上完成连接。",
   "mobile.server.connectors.onePassword.vaultTitle": "共享保险库",
-  // {count} is a number, such as 3.
   "mobile.server.connectors.onePassword.loginCount": { other: "{count} 个登录信息" },
   "mobile.server.connectors.protonPass.title": "Proton Pass",
   "mobile.server.connectors.protonPass.description":
@@ -444,8 +436,6 @@
   "mobile.server.connectors.passwordManager.disconnectTitle": "断开 {name}？",
   "mobile.server.connectors.passwordManager.disconnectBody":
     "{host} 会删除其访问密钥。保险库及其登录项仍保留在你的 {name} 账户中。",
-  // Slack: a workspace installs the one OpenBot app, and the Slack Orchestrator agent answers.
-  // {workspace} is the Slack workspace name.
   "mobile.server.connectors.slack.title": "Slack",
   "mobile.server.connectors.slack.attention": { other: "{count} 个工作区需要关注" },
   "mobile.server.connectors.slack.connectFooter":
@@ -453,31 +443,21 @@
   "mobile.server.connectors.slack.add": "添加工作区",
   "mobile.server.connectors.slack.limit": { other: "最多可连接 {count} 个工作区。" },
   "mobile.server.connectors.slack.workspaceTitle": "工作区",
-  // {scopes} lists Slack permissions, such as "chat:write and users:read".
-  // {time} is a time, such as 14:30.
   "mobile.server.connectors.slack.helpNotLinked": "此工作区未关联到 {host}。轻点“重新连接”进行关联。",
   "mobile.server.connectors.slack.disconnectTitle": "断开 {workspace}？",
   "mobile.server.connectors.slack.installFailed": "Slack 未完成安装，请重试。",
-  // Discord: a Discord server adds the one OpenBot bot. Always write "Discord server": "server" alone
-  // is an OpenBot server. {workspace} is the Discord server name.
   "mobile.server.connectors.discord.attention": { other: "{count} 个 Discord 服务器需要关注" },
   "mobile.server.connectors.discord.connectFooter":
     "Discord 会在浏览器中打开。选择 Discord 服务器，然后点击“授权”。OpenBot 会添加一个名为 OpenBot 的机器人。",
   "mobile.server.connectors.discord.add": "添加 Discord 服务器",
   "mobile.server.connectors.discord.limit": { other: "最多可连接 {count} 个 Discord 服务器。" },
-  // {scopes} lists Discord permissions.
-  // {time} is a time, such as 14:30.
   "mobile.server.connectors.discord.helpNotLinked": "此 Discord 服务器未关联到 {host}。轻点“重新连接”进行关联。",
   "mobile.server.connectors.discord.disconnectTitle": "断开 {workspace}？",
   "mobile.server.connectors.discord.installFailed": "Discord 未完成授权，请重试。",
-  // Telegram: each chat adds the one OpenBot bot, and the Telegram Orchestrator answers all chats.
-  // {chat} is the Telegram chat name.
-  // {count} is the number of linked Telegram chats.
   "mobile.server.connectors.telegram.attention": { other: "{count} 个聊天需要关注" },
   "mobile.server.connectors.telegram.groupTitle": "群组",
   "mobile.server.connectors.telegram.directTitle": "私聊",
   "mobile.server.connectors.telegram.helpNotLinked": "此聊天未关联到 {host}。轻点“重新连接”进行关联。",
-  // {time} is a time, such as 14:30.
   "mobile.server.connectors.telegram.linkTitle": "关联聊天",
   "mobile.server.connectors.telegram.linkAnother": "关联其他聊天",
   "mobile.server.connectors.telegram.linkFooter":
@@ -587,7 +567,6 @@
   "mobile.server.connectors.whatsapp.deny": "拒绝",
   "mobile.server.settings.providers": "服务商",
   "mobile.server.settings.providersConnected": { other: "已连接 {count} 个" },
-  // The AI providers of the computer that runs the server. Owners and admins manage them from the phone.
   "mobile.server.providers.description": "运行该服务器的电脑上的 AI 服务商。",
   "mobile.server.providers.connectedTitle": "已连接",
   "mobile.server.providers.otherTitle": "未连接",
@@ -851,7 +830,6 @@
   "mobile.server.machine.sizeDetail": "{used} / {total}",
   "mobile.server.machine.unknown": "不可用",
   "mobile.server.machine.unsupported": "该主机不报告机器用量。请更新主机后查看。",
-  // The plan limits of the host's providers: the rings in the home header and their sheet. {time} is a date.
   "mobile.server.planLimits.title": "套餐额度",
   "mobile.server.planLimits.button": "套餐额度：{summary}",
   "mobile.server.planLimits.left": "剩余 {percent}%",
@@ -866,7 +844,6 @@
   "mobile.server.planLimits.window.fiveHour": "5 小时",
   "mobile.server.planLimits.window.hours": { other: "{count} 小时" },
   "mobile.server.planLimits.window.minutes": "{minutes} 分钟",
-  // Server settings > Updates: the OpenBot update of the server's host. {name} is the server.
   "mobile.server.settings.updates": "更新",
   "mobile.server.settings.updateAvailable": "有可用更新",
   "mobile.server.route.updates": "更新",
@@ -984,7 +961,6 @@
   "mobile.server.audit.roleMemberAdded": "将 {member} 添加到 {role}",
   "mobile.server.audit.roleMemberRemoved": "将 {member} 从 {role} 移除",
   "mobile.server.audit.agentLevel": "{role} 的 {agent}：{change}",
-  // Server settings › Import agents: Grok Bot and Hermes exports (`agent-import-v1`).
   "mobile.server.settings.importAgents": "导入助手",
   "mobile.server.route.import": "导入助手",
   "mobile.server.import.unsupported": "更新该服务器上的 OpenBot 后，才能在这里导入助手。",
@@ -1041,7 +1017,6 @@
   "mobile.server.import.imported": "已导入",
   "mobile.server.import.channel": "频道",
   "mobile.server.import.notImportedTitle": "未导入",
-  // Server settings › Transfer: the whole server to or from a transfer file (`instance-transfer-v1`).
   "mobile.server.settings.transfer": "迁移",
   "mobile.server.route.transfer": "迁移",
   "mobile.server.route.transferExport": "导出",

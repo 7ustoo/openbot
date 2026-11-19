@@ -352,7 +352,6 @@
   "settings.profile.share.copyFailed": "Não foi possível copiar a imagem.",
   "settings.profile.share.createFailed": "Não foi possível criar a imagem.",
   "settings.profile.share.fileName": "openbot-activity.png",
-  // The text in the image to share.
   "settings.profile.share.caption": "Meus últimos seis meses com o OpenBot",
   "settings.profile.activity.title": "Atividade neste computador",
   "settings.profile.activity.activeDays": {
@@ -362,7 +361,6 @@
   "settings.profile.activity.empty": "Nenhuma atividade ainda",
   "settings.profile.activity.loading": "Carregando atividade…",
   "settings.profile.activity.loadFailed": "Não foi possível carregar sua atividade.",
-  // {tokens} is a short number, such as 1.2M.
   "settings.profile.activity.heatmapLabel": {
     one: "{tokens} tokens em {count} dia ativo no último ano",
     other: "{tokens} tokens em {count} dias ativos no último ano",
@@ -408,7 +406,6 @@
   "settings.hostedServers.plan.sites": { one: "Até {count} site hospedado", other: "Até {count} sites hospedados" },
   "settings.hostedServers.plan.license.starter": "Licença comercial: {price} / mês",
   "settings.hostedServers.plan.license.team": "O trabalho precisa de uma licença Team",
-  // The Voice tab: dictation models and the dictation language.
   "settings.voice.dictation.section": "Ditado",
   "settings.voice.model.parakeet.description": "Rápido. Detecta sozinho o idioma falado, em 25 idiomas europeus.",
   "settings.voice.model.parakeetUnified.description":

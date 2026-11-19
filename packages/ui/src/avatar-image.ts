@@ -7,10 +7,6 @@ import { currentText } from "./text";
 const OUTPUT_SIZES = [512, 448, 384, 320] as const;
 const OUTPUT_QUALITIES = [0.88, 0.82, 0.76, 0.7] as const;
 
-/**
- * The files a person can choose. A GIF is not a stored avatar type: it is read here and stored as
- * a WebP, as every other avatar is.
- */
 const AVATAR_SOURCE_TYPES = [...AVATAR_MIME_TYPES, "image/gif"] as const;
 
 export async function normalizeAvatarFile(file: File): Promise<AvatarImageInput> {
@@ -19,7 +15,6 @@ export async function normalizeAvatarFile(file: File): Promise<AvatarImageInput>
     throw new Error(currentText().t("app.avatar.size"));
   }
   const source = await createImageBitmap(file);
-  // Without ImageDecoder (Safari before 26), a GIF keeps only its first frame.
   const animated = isAnimatedWebp(bytes) || (file.type === "image/gif" && typeof ImageDecoder !== "undefined");
   const source = animated ? null : await createImageBitmap(file);
   try {
@@ -39,7 +34,6 @@ export async function normalizeAvatarFile(file: File): Promise<AvatarImageInput>
   throw new Error(currentText().t("app.avatar.tooLarge"));
 }
 
-/** A `data:` URL for a preview. The CSP `img-src` allows `data:` but not `blob:`. */
 export function avatarImageDataUrl(image: AvatarImageInput): string {
   let binary = "";
   const chunkSize = 0x8000;
@@ -49,8 +43,6 @@ export function avatarImageDataUrl(image: AvatarImageInput): string {
   return `data:${image.mimeType};base64,${btoa(binary)}`;
 }
 
- * every frame again for each output size. A file with one frame, such as a still GIF, stays a
- * still WebP.
 async function renderAnimatedAvatar(
   bytes: Uint8Array,
   type: string,

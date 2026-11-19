@@ -1,14 +1,9 @@
-// bun scripts/spreadsheet-preview-e2e.ts --phase=before|after --allow-mutations --instance=<id>
-// Reports and panel screenshots go to .openbot-build/spreadsheet-preview-e2e/<phase>.
 const OUT = resolve(ROOT, ".openbot-build/spreadsheet-preview-e2e");
 const SOURCE = resolve(ROOT, "packages/contracts/src/spreadsheet-workbook.ts");
 interface PreviewCase {
   filename: string;
   sheet: string;
   cases: PreviewCase[];
-// Number format expectations follow Excel's format code rules: one section applies to every number,
-// Excel puts the minus sign before the whole result, and quoted text shows as written.
-// https://support.microsoft.com/en-US/excel/review-guidelines-for-customizing-a-number-format
     filename: "spreadsheet-dates-1900.xlsx",
     sheet: "Dates 1900",
     filename: "spreadsheet-dates-1904.xlsx",

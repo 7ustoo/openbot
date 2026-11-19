@@ -12,26 +12,15 @@ export const REMOTE_CONNECT_PHASES = [
 ] as const;
 export type RemoteConnectPhase = (typeof REMOTE_CONNECT_PHASES)[number];
 
-/**
- * The analytics summary of a connection: phase names, times and counts only, never a host. It goes when
- * an attempt makes its first request, and for the first failed attempt after a connection or a cancel.
- * Later failed attempts are counted in the next summary, so a host that stays away sends one failure.
- */
 export interface RemoteConnectSummary {
   readonly outcome: "connected" | "failed";
-  /** `first`: no earlier attempt to this host connected in this process. */
   readonly connection: "first" | "reconnect";
   readonly session?: "new" | "stored" | "reused";
-  /** The last phase that finished. `start`: none did. */
   readonly lastPhase: RemoteConnectPhase | "start";
-  /** Milliseconds from the start of the attempt to the end of each phase that finished. */
   readonly phases: Readonly<Partial<Record<RemoteConnectPhase, number>>>;
   readonly totalMs: number;
-  /** The failed attempts since the last connection or cancel, before this attempt. */
   readonly failedAttempts: number;
-  /** Milliseconds from the first of those attempts. The same as `totalMs` when none failed. */
   readonly waitMs: number;
-  /** Milliseconds from the hosted start request to the connection. */
   readonly hostedStartWaitMs?: number;
   readonly firstRequest?: "ok" | "error";
 }
@@ -43,7 +32,6 @@ export interface RemoteConnectSummary {
   hostedStartWaitMs?: number;
 }
 
-/** The failed attempts to one host since its last connection or cancel. */
 interface Streak {
   failures: number;
 const SESSION_KINDS = { ok: "new", stored: "stored", reused: "reused" } as const;
@@ -54,7 +42,6 @@ const SESSION_KINDS = { ok: "new", stored: "stored", reused: "reused" } as const
   #nextAttempt = 0;
   constructor(record: (span: TraceSpan) => void, summarize: (summary: RemoteConnectSummary) => void = () => {}) {
     this.#summarize = summarize;
-  /** Starts an attempt and returns its id. A newer attempt to the same host replaces it. */
   begin(hostId: string): number {
     const startedAt = performance.now();
     this.#nextAttempt += 1;
@@ -76,22 +63,16 @@ const SESSION_KINDS = { ok: "new", stored: "stored", reused: "reused" } as const
     this.#streaks.delete(hostId);
     this.#summary(hostId, attempt, "connected", now, streak, outcome === "ok" ? "ok" : "error");
     this.#connected.add(hostId);
-  /** The client waited this long for a hosted server to start before this attempt connected. */
   hostedStart(hostId: string, waitedMs: number): void {
     if (attempt) attempt.hostedStartWaitMs = waitedMs;
   }
 
-  /**
-   * The attempt ended before its first request. An old attempt can end after a newer one began: it
-   * then changes nothing, because the newer attempt replaced it.
-   */
   fail(hostId: string, attemptId: number, outcome: "error" | "cancelled"): void {
     const attempt = this.#attempts.get(hostId);
     if (attempt?.id !== attemptId) return;
     const now = performance.now();
     this.#write("failed", now - attempt.startedAt, outcome);
     const streak = this.#streaks.get(hostId);
-    // A cancel is the user's or the app's choice: the next attempt starts a new wait.
     if (outcome === "cancelled" || !streak) {
       this.#streaks.delete(hostId);
       return;

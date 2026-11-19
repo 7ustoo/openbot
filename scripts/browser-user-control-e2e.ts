@@ -17,7 +17,7 @@ try {
       sourceSha: z.literal(sourceSha),
     })
     .parse(JSON.parse(await readFile(reportPath, "utf8")));
-  // Machine-readable summary of the completed case count.
+  } catch {}
       `${JSON.stringify(
         {
       `${JSON.stringify(

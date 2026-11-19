@@ -1,15 +1,11 @@
-// Drives MuseAgentClient and the installed SDK over real child stdio for issues #2346 and #3356.
-// Phase changes only the report folder. Both phases require unique, canonical workspace roots.
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join, resolve, toNamespacedPath } from "node:path";
-  // As the Muse host: the real path, in the verbatim form on Windows.
   const canonical = (root) => {
     try { return path.toNamespacedPath(fs.realpathSync.native(root)); } catch { return null; }
   };
   if (!p.workspaceRoots.every((root) => canonical(root) === root)) {
     return reject("expected a canonical path");
   }
-  // A junction needs no Windows privilege. Other platforms ignore the type.
   const linkedCwd = join(root, "linked-workspace");
   const linkedShared = join(root, "linked-shared");
   await symlink(cwd, linkedCwd, "junction");

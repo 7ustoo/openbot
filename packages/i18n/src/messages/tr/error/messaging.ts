@@ -3,7 +3,6 @@ import type { messages as source } from "../../en/error/messaging";
 
 // Not translated yet: the screen shows the English text.
 export const messages = {} as const satisfies PartialTranslation<typeof source>;
-  // Bir Discord sunucusu bağlantısının ana makinenin gönderdiği hataları.
   "error.messaging.discordNotConnected": "Bu Discord sunucusu bağlı değil.",
   "error.messaging.discordUnsupported": "Bu bilgisayar Discord'a bağlanamıyor.",
   "error.messaging.discordRelayUnavailable":
@@ -17,7 +16,6 @@ export const messages = {} as const satisfies PartialTranslation<typeof source>;
   "error.messaging.telegramRelayUnreachable":
     "OpenBot bu bilgisayardan hizmetine bağlanamıyor. İnternet bağlantısını, VPN'i, proxy'yi veya güvenlik duvarını kontrol edin ve tekrar deneyin.",
   "error.messaging.telegramServiceUnavailable": "OpenBot şu anda Telegram'ı bağlayamıyor. Daha sonra tekrar deneyin.",
-  // Bağlı bir WhatsApp numarasının ana makinenin gönderdiği hataları.
   "error.messaging.whatsappNotConnected": "Bu WhatsApp numarası bağlı değil.",
   "error.messaging.whatsappUnsupported": "Bu bilgisayar WhatsApp'a bağlanamıyor.",
   "error.messaging.whatsappTooManySenders": "Bir WhatsApp numarası en fazla 200 kişiye ve gruba izin verebilir.",

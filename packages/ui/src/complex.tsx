@@ -38,8 +38,6 @@ function focusRestoreHandler(upstream: () => OpenChangeHandler | undefined): Ope
       });
       restoreTarget = openTrigger ?? restoreTarget;
     }
-    // The surface owns focus while focus is on the page, its trigger or a dialog. Focus elsewhere, such as in the
-    // composer, stays there.
     const focusAtClose = document.activeElement;
     const surfaceOwnedFocus =
       focusAtClose === null ||
@@ -53,7 +51,6 @@ function focusRestoreHandler(upstream: () => OpenChangeHandler | undefined): Ope
       const target = restoreTarget;
       window.requestAnimationFrame(() =>
         window.requestAnimationFrame(() => {
-          // A click outside or the closing action may move focus. Keep it there.
           const active = document.activeElement;
           if (active === null || active === document.body || active === focusAtClose) target.focus();
         }),
@@ -91,7 +88,6 @@ interface DialogApi {
   CloseButton: typeof DialogPrimitive.CloseButton;
 }
 
-/** True while a `Dialog` or an `AlertDialog` is open in this document. */
 export function dialogOpen(): boolean {
   return document.querySelector(".ui-dialog-content") !== null;
 }
@@ -256,7 +252,6 @@ export const Popover: PopoverApi = {
   Portal: (props) => <PopoverPrimitive.Portal {...props} />,
   Trigger: (props) => {
     const context = PopoverPrimitive.usePopoverContext();
-    // Kobalte toggles the popover after the click cue reads this state.
     return (
       <PopoverPrimitive.Trigger
         data-cuelume-open={context.isOpen() ? "close" : ""}
