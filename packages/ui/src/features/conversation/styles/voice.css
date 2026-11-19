@@ -295,6 +295,7 @@
 }
 
 .voice-pill-talk-slot {
+  display: grid;
   flex: 0 0 auto;
   grid-template-columns: 100%;
   align-items: center;
@@ -318,10 +319,25 @@
   padding-inline: 0;
   opacity: clamp(0, var(--voice-pill-push, 0) * 2.5 - 0.25, 1);
 .voice-pill-talk-face {
+  place-items: center;
   padding-inline: var(--openbot-space-3);
   opacity: clamp(0, (var(--voice-pill-push, 0) - 0.4) * 2, 1);
   filter: blur(calc((1 - var(--voice-pill-push-share)) * 4px));
   scale: calc(0.92 + var(--voice-pill-push-share) * 0.08);
+.voice-pill-talk-face > * {
+  grid-area: 1 / 1;
+}
+
+.voice-pill-talk-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.voice-pill-talk-face:has(> .voice-pill-waveform) > .voice-pill-talk-row {
+  visibility: hidden;
+}
+
 .voice-pill-talk-key {
   --talk-key-icon-size: var(--openbot-icon-sm);
   display: inline-flex;

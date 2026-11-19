@@ -112,6 +112,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
   let disposed = false;
   let turn: Turn | undefined;
   let ready = false;
+  let talkingAt = 0;
+  let releaseWhenListening = false;
   let livePreview = false;
   let streamed = false;
   let cloud = false;
@@ -137,6 +139,12 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
 
   function setStep(next: VoiceConversationStep): void {
     step = next;
+    if (next === "listening" && releaseWhenListening) {
+      releaseWhenListening = false;
+      queueMicrotask(() => {
+        if (!talking && pushToTalk && !disposed) releaseTalk();
+      });
+    }
     setState((draft) => {
       draft.phase = next;
     });
@@ -373,7 +381,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       setInterval(() => {
         if (turn !== current || performance.now() - current.startedAt < (VOICE_AUDIO_LIMITS.maximumSeconds - 2) * 1_000)
           return;
-        if (current.spoke) endTurn(current);
+        if (current.spoke || (pushToTalk && talking)) endTurn(current);
         else restartRecording(current);
       }, 1_000),
     );
@@ -449,6 +457,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
         silentFor = loudness >= SPEECH_LOUDNESS ? 0 : silentFor + LEVEL_INTERVAL_MS;
         if (
           !current.spoke &&
+          !(pushToTalk && talking) &&
           silentFor >= RESTART_QUIET_MS &&
           performance.now() - current.startedAt >= SILENT_RECORDING_MS
         )
@@ -684,6 +693,24 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       server_kind: serverKind,
       result: "succeeded",
     });
+    releaseWhenListening = false;
+    talkingAt = performance.now();
+    releaseWhenListening = false;
+    if (step === "waiting" && sending === 0) holdReply();
+    if (muted) {
+      if (held && step === "listening") void resumeReply();
+      return;
+    }
+    const long = performance.now() - talkingAt >= PUSH_TO_TALK_MIN_MS;
+    if (long && current?.spoke && (step === "transcribing" || step === "waiting")) {
+      releaseWhenListening = true;
+      return;
+    }
+    releaseTalk(long);
+  }
+
+  function releaseTalk(long = true): void {
+    if (long && current && step === "listening" && current.recorder.state === "recording") {
     if (held) {
       desktopAnalytics.track("voice_conversation_action", {
         action: "interrupt",
@@ -694,7 +721,9 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       dropReply();
     }
   function cancelTalking(): void {
+    releaseWhenListening = false;
     if (!muted) applyMute(true);
+    else if (held && step === "listening") void resumeReply();
     if (!muted)
       setState((draft) => {
         draft.error = null;

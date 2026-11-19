@@ -313,6 +313,10 @@ export function VoicePill(props: VoicePillProps) {
       aria-keyshortcuts={talkKeyAria(props.talkKey.key)}
       inert={props.inactive ? true : undefined}
       <span class="voice-pill-talk-face" ref={props.faceRef}>
+        <span class="voice-pill-talk-row">
+          <TalkKeyCaps binding={props.talkKey} class="voice-pill-talk-key" />
+        </span>
+        <Show when={props.levels}>{(levels) => <VoiceWaveform levels={levels()} class="voice-pill-waveform" />}</Show>
       </span>
 function PillAction(props: {
   text: string;
