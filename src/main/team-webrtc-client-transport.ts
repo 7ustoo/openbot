@@ -864,6 +864,9 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     );
     if (startedNewSession) this.#lastEventSequence.delete(hostId);
     const connectedSessionId = active.sessionId;
+    const stillCurrent = this.#active.get(hostId) === active && !active.cancelled;
+    if (stillCurrent) connectTrace?.signalHome(hostId, bootstrap.ticket);
+    if (this.#options.sessionCache && stillCurrent)
     let cleanupConnectionWait: () => void = () => undefined;
     const waitForHost = this.#waitForHost.has(hostId);
     const connected = Deferred.makeUnsafe<void, RemoteWorkflowError>();
