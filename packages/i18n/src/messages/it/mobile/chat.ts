@@ -263,6 +263,7 @@
   "mobile.chat.thinking.openHint": "Mostra ogni pensiero di questo turno",
   "mobile.chat.thinking.empty": "Nessun pensiero da mostrare per questo turno.",
   "mobile.chat.thinking.latest": "Ultimi",
+  "mobile.chat.queue.providerRestart": "In attesa del riavvio di {provider}",
   "mobile.chat.queue.repliesNeedsYou": "{name} ha bisogno di te",
   "mobile.chat.queue.sendNow": "Invia ora",
   "mobile.chat.queue.more": { one: "Altri {count}", other: "Altri {count}" },

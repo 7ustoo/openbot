@@ -1,3 +1,4 @@
+  "queue.hold.providerRestart": "Aguardando - {provider} reinicia quando as tarefas em execução terminarem",
   "queue.item.steerLabel": "Orientar com a mensagem na fila {position}",
   "queue.item.steerTooltip": "Orientar com a mensagem",
   "queue.item.steering": "Orientando",

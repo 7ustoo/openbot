@@ -236,6 +236,7 @@
   "mobile.chat.thinking.openHint": "显示此轮的每个想法",
   "mobile.chat.thinking.empty": "此轮没有可显示的想法。",
   "mobile.chat.thinking.latest": "最新",
+  "mobile.chat.queue.providerRestart": "等待 {provider} 重启",
   "mobile.chat.queue.repliesNeedsYou": "{name} 需要你处理",
   "mobile.chat.queue.sendNow": "立即发送",
   "mobile.chat.queue.more": { one: "另外 {count} 条", other: "另外 {count} 条" },

@@ -1,3 +1,4 @@
+  "queue.hold.providerRestart": "In attesa - {provider} si riavvia quando le attività in corso sono finite",
   "queue.item.sendNowLabel": "Ferma l’agente e invia ora il messaggio in coda {position}",
   "queue.item.sendNowTooltip": "Ferma l’agente e invia ora questo messaggio",
   "queue.item.sendNow": "Invia ora",

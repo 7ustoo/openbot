@@ -1,3 +1,4 @@
+  "queue.hold.providerRestart": "等待中 - {provider} 将在运行中的任务结束后重启",
   "queue.item.sendNowLabel": "停止代理并立即发送队列中的消息 {position}",
   "queue.item.sendNowTooltip": "停止代理并立即发送此消息",
   "queue.item.sendNow": "立即发送",

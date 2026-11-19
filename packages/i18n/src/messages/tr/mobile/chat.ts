@@ -319,6 +319,7 @@
   "mobile.chat.history.retryOlder": "Eski mesajları tekrar yükle",
     one: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
     other: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
+  "mobile.chat.queue.providerRestart": "{provider} yeniden başlatılması bekleniyor",
   "mobile.chat.queue.repliesNeedsYou": "{name} sizi bekliyor",
   "mobile.chat.queue.sendNow": "Şimdi gönder",
   "mobile.chat.queue.more": { one: "{count} tane daha", other: "{count} tane daha" },

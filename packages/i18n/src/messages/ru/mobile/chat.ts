@@ -336,6 +336,7 @@
   "mobile.chat.thinking.openHint": "Показывает каждую мысль этого хода",
   "mobile.chat.thinking.empty": "Для этого хода нет мыслей.",
   "mobile.chat.thinking.latest": "Новое",
+  "mobile.chat.queue.providerRestart": "Ожидание перезапуска {provider}",
   "mobile.chat.queue.repliesWaitForAll": "{name} прочитает ответы, когда закончат все агенты.",
   "mobile.chat.queue.repliesNeedsYou": "{name} ждёт вас",
   "mobile.chat.queue.sendNow": "Отправить сейчас",

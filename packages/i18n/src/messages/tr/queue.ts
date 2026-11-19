@@ -1,3 +1,4 @@
+  "queue.hold.providerRestart": "Bekliyor - {provider}, çalışan görevler bitince yeniden başlatılır",
   "queue.item.sendNowLabel": "Ajanı durdur ve sıradaki {position}. mesajı şimdi gönder",
   "queue.item.sendNowTooltip": "Ajanı durdur ve bu mesajı şimdi gönder",
   "queue.item.sendNow": "Şimdi gönder",

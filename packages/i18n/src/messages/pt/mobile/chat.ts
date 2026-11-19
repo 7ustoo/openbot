@@ -299,6 +299,7 @@
   "mobile.chat.thinking.empty": "Nenhum pensamento para mostrar neste turno.",
   "mobile.chat.thinking.latest": "Mais recente",
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
+  "mobile.chat.queue.providerRestart": "Aguardando {provider} reiniciar",
   "mobile.chat.queue.repliesNeedsYou": "{name} precisa de você",
   "mobile.chat.queue.sendNow": "Enviar agora",
   "mobile.chat.queue.more": { one: "Mais {count}", other: "Mais {count}" },
