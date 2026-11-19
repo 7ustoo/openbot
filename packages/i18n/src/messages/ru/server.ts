@@ -94,6 +94,7 @@
   "server.upgrade.description":
     "На {server} осталось мало свободного места. Перейдите на старший план, чтобы агенты работали без перерывов.",
   "server.upgrade.used": "Занято {used} из {total}",
+  "server.hosted.detail.start.restore": "Восстановление данных",
   "server.hosted.failedDescription": "Повторите попытку. Если снова не получится, удалите сервер в настройках.",
   "server.menu.layout": "Вид серверов",
   "server.rail.unmute": "Включить уведомления",

@@ -66,6 +66,7 @@
     "{server} ha poco spazio libero. Esegui l’upgrade per far lavorare i tuoi agenti senza interruzioni.",
   "server.upgrade.used": "{used} di {total} usati",
   "server.hosted.step.connect": "Connetti al tuo account",
+  "server.hosted.detail.start.restore": "Ripristino dei dati",
   "server.state.connecting": "in connessione",
   "server.rail.unmute": "Riattiva le notifiche",
   "server.rail.mute": "Silenzia server",

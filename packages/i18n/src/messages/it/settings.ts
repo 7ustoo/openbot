@@ -374,6 +374,9 @@
   "settings.updates.managed.title": "Gestito da Host Manager",
   "settings.updates.host.failed": "L'aggiornamento gestito non è riuscito. Contatta l'amministratore di questo Mac.",
   "settings.updates.status.staged": "{target} è in distribuzione graduale. Cerca aggiornamenti per ottenerlo ora.",
+  "settings.hostedServers.state.restoring": "Ripristino dei dati",
+  "settings.hostedServers.planEndedKeptUntil":
+    "Il piano è terminato, quindi il server si è fermato. I suoi dati restano fino al {date}. Rinnova il piano prima di allora per avviarlo.",
   "settings.hostedServers.plan.recommended": "Più conveniente",
   "settings.hostedServers.plan.soldOut": "Esaurito",
   "settings.hostedServers.plan.sites": { one: "Fino a {count} sito ospitato", other: "Fino a {count} siti ospitati" },

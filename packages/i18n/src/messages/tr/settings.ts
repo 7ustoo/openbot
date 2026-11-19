@@ -430,6 +430,9 @@
   "settings.hostedSites.deleteLabel": "Sil: {hostname}",
     "Bir sunucu son mesajdan veya değişiklikten yaklaşık 15 dakika sonra durur, bir uygulama açık olsa bile. Uygulamada bir tuşa basmak veya tıklamak, bir mesaj ya da zamanlanmış bir rutin onu tekrar başlatır. Ajanları ve rutinleri bu bilgisayar kapalıyken çalışır.",
   "settings.hostedServers.loading": "Barındırılan sunucular yükleniyor…",
+  "settings.hostedServers.state.restoring": "Geri yükleniyor",
+  "settings.hostedServers.planEndedKeptUntil":
+    "Plan sona erdi, bu nedenle sunucu durduruldu. Verileri {date} tarihine kadar kalır. Başlatmak için planı bu tarihten önce yenileyin.",
   "settings.hostedServers.wakeLabel": "Başlat: {name}",
   "settings.hostedServers.deleteLabel": "Sil: {name}",
   "settings.hostedServers.plan.recommended": "En avantajlı",

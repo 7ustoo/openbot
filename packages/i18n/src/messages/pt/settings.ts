@@ -401,6 +401,9 @@
     "Todos os membros conectados ao servidor podem solicitar uma atualização quando este computador estiver ocioso. Proprietários e administradores também podem forçar uma reinicialização.",
     "Um servidor para cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Uma tecla ou um clique no app, uma mensagem ou uma rotina agendada o inicia novamente. Seus agentes e rotinas funcionam quando este computador está desligado.",
   "settings.hostedServers.loading": "Carregando servidores hospedados…",
+  "settings.hostedServers.state.restoring": "Restaurando dados",
+  "settings.hostedServers.planEndedKeptUntil":
+    "O plano terminou, então o servidor parou. Seus dados são mantidos até {date}. Renove o plano antes disso para iniciá-lo.",
   "settings.hostedServers.plan.recommended": "Mais vantajoso",
   "settings.hostedServers.plan.soldOut": "Esgotado",
   "settings.hostedServers.plan.sites": { one: "Até {count} site hospedado", other: "Até {count} sites hospedados" },

@@ -33,6 +33,8 @@
   "mobile.server.local.deleteOffline": "只有此服务器所在的电脑可以删除它。请在该电脑上打开 OpenBot，然后重试。",
   "mobile.server.hosted.planFacts": "{members} · {storage} · {sites} · {speed}",
   "mobile.server.hosted.soldOut": "已售罄",
+  "mobile.server.hosted.serverDataKept": "{plan} · 数据保留至{date}",
+  "mobile.server.hosted.state.restoring": "正在恢复数据",
   "mobile.server.threads.unsupported": "此主机不支持话题。请在主机上更新 OpenBot。",
   "mobile.server.threads.ask": "你想让助手做什么？",
   "mobile.server.threads.chooseAgent": "发起话题给",

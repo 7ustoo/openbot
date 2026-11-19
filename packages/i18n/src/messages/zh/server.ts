@@ -54,6 +54,7 @@
   "server.upgrade.title": "你的智能体空间即将用完",
   "server.upgrade.description": "{server} 的可用空间所剩无几。升级后，你的智能体可以不间断地继续工作。",
   "server.upgrade.used": "已使用 {used}，共 {total}",
+  "server.hosted.detail.start.restore": "正在恢复数据",
   "server.rail.thisComputer": "在这台电脑上",
   "server.rail.hide": "隐藏服务器",
   "server.rail.showLocal": "显示 {name}",

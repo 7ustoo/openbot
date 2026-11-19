@@ -323,6 +323,9 @@
   "settings.updates.managed.title": "由 Host Manager 管理",
   "settings.updates.host.failed": "托管更新失败，请联系这台 Mac 的管理员。",
   "settings.updates.status.staged": "{target} 正在分批推送。检查更新即可立即获取。",
+  "settings.hostedServers.state.restoring": "正在恢复数据",
+  "settings.hostedServers.planEndedKeptUntil":
+    "套餐已结束，服务器因此停止。数据保留至{date}。请在此之前续费以启动服务器。",
   "settings.hostedServers.plan.soldOut": "已售罄",
   "settings.hostedServers.plan.sites": { one: "最多 {count} 个托管站点", other: "最多 {count} 个托管站点" },
   "settings.hostedServers.plan.license.starter": "商业许可证：{price} / 月",

@@ -101,6 +101,7 @@
   "server.upgrade.used": "{total} alanın {used} kadarı kullanılıyor",
   "server.hosted.step.connect": "Hesaba bağlan",
   "server.hosted.detail.create.key": "Tek seferlik oturum açma anahtarı ekleniyor",
+  "server.hosted.detail.start.restore": "Veriler geri yükleniyor",
   "server.hosted.detail.connect.signIn": "Sizin adınıza oturum açılıyor",
   "server.rail.moved": "Sunucu {position}/{total} konumuna taşındı.",
   "server.rail.restart": "Sunucuyu yeniden başlat",

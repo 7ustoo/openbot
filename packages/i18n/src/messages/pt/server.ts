@@ -76,6 +76,7 @@
     "{server} tem pouco espaço livre. Faça upgrade para que seus agentes continuem trabalhando sem interrupções.",
   "server.upgrade.used": "{used} de {total} usados",
   "server.hosted.detail.create.key": "Adicionando uma chave de login de uso único",
+  "server.hosted.detail.start.restore": "Restaurando dados",
   "server.hosted.tryAgain": "Tentar de novo",
   "server.menu.layout": "Exibição",
   "server.menu.layoutRail": "Barra",
