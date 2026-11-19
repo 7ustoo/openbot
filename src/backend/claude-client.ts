@@ -20,6 +20,7 @@ import {
   tool,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { attachmentMimeTypeForName } from "@openbot/contracts/attachment-files";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { type AgentContextCategoryUsage, agentProviderName, defaultProviderModel } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
@@ -120,6 +121,7 @@ import {
   type AppServerRequest,
   CLAUDE_API_KEY_ACCOUNT_TYPE,
   CLAUDE_CLI_API_KEY_ACCOUNT_TYPE,
+  getArray,
   getString,
   isRecord,
   type RequestId,
@@ -143,6 +145,7 @@ import { endProcessGroupOnExit, PROVIDER_PROCESS_GROUP } from "./provider-proces
 
 const execFileAsync = promisify(execFile);
 const CLAUDE_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+const CLAUDE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"] as const;
 type ClaudeEffort = (typeof CLAUDE_EFFORTS)[number];
 const CLAUDE_NATIVE_SCHEDULING = [
   "CronCreate",
@@ -538,6 +541,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly contextCompaction = "native";
   readonly turnContext = true;
   readonly userInputNote = true;
+  readonly imageInput = (): boolean => true;
   #queryRestarts = 0;
   readonly provider: AgentProvider = "claude";
   readonly #cli: ClaudeCliInfo;
@@ -1456,6 +1460,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const turnId = clientId && isUuid(clientId) ? clientId : randomUUID();
     const turnId = promptUuid(runtime, requestedTurnId);
     const text = readInputText(params);
+    const images = runtime.config.profileGeneration ? yield* readInputImages(params) : [];
     if (runtime.activeTurn) return yield* providerFailure(this.#turnActiveError(runtime.activeTurn));
     const turn = this.#beginTurn(runtime, turnId, false);
     const context = this.#turnContext.take(threadId, text.startsWith("/"));
@@ -1465,8 +1470,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       message: {
         role: "user",
         content:
-          context.length > 0
-            ? [...context.map((block) => ({ type: "text" as const, text: block })), { type: "text", text }]
+          context.length > 0 || images.length > 0
+            ? [...context.map((block) => ({ type: "text" as const, text: block })), { type: "text", text }, ...images]
             : text,
       },
       parent_tool_use_id: null,
@@ -2990,6 +2995,24 @@ function readInputText(params: unknown): string {
     .map((item) => item.text)
     .join("\n");
 }
+
+const readInputImages = Effect.fnUntraced(function* (params: unknown) {
+  const paths = getArray(params, "input").flatMap((item) =>
+    isRecord(item) && item.type === "localImage" && isString(item.path) ? [item.path] : [],
+  );
+  return yield* Effect.forEach(paths, (path) =>
+    Effect.gen(function* () {
+      const mediaType = attachmentMimeTypeForName(path);
+      if (!isOneOf(CLAUDE_IMAGE_TYPES, mediaType))
+        return yield* providerFailure(new Error(sourceText("error.workflow.modelImageType")));
+      const data = yield* providerCall(() => readFile(path));
+      return {
+        type: "image",
+        source: { type: "base64", media_type: mediaType, data: data.toString("base64") },
+      } as const;
+    }),
+  );
+});
 
 function messageText(message: unknown): string {
   if (!isRecord(message)) return "";
