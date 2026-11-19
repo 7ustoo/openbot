@@ -189,6 +189,8 @@
   "error.backend.apiKeySaveFailed": "OpenBot API anahtarını kaydedemedi. Yeniden deneyin.",
   "error.backend.apiKeyNotAllowed": "API anahtarını yalnızca sunucu sahibi veya bir yönetici girebilir.",
   "error.backend.apiKeySaving": "API anahtarı zaten kaydediliyor.",
+  "error.backend.apiKeyAnswerUnreadable":
+    "OpenBot API anahtarını okuyamadı. En fazla 8.000 karakterlik bir anahtar girin ve onu kimin kullanabileceğini seçin.",
   "error.backend.browserProfileMissing":
     "Bu ajanın tarayıcı profili artık yok. Ajan ayarlarından başka bir profil seçin.",
   "error.backend.browserProfileNotFound": "Bu tarayıcı profili artık yok.",

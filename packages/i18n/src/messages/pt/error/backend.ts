@@ -190,6 +190,8 @@
   "error.backend.apiKeyNotAllowed":
     "Somente o proprietário do servidor ou um administrador pode inserir uma chave de API.",
   "error.backend.apiKeySaving": "A chave de API já está sendo salva.",
+  "error.backend.apiKeyAnswerUnreadable":
+    "O OpenBot não conseguiu ler a chave de API. Digite uma chave de até 8.000 caracteres e escolha quem pode usá-la.",
   "error.backend.browserProfileMissing":
     "O perfil de navegador deste agente não existe mais. Escolha outro perfil nas configurações do agente.",
   "error.backend.browserProfileNotFound": "Este perfil de navegador não existe mais.",
