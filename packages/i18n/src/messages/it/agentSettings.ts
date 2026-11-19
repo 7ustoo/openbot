@@ -105,6 +105,9 @@
   "agentSettings.notificationLevel.server": "Predefinita del server ({level})",
   "agentSettings.notificationLevel.note":
     "Questa scelta vale solo per te, su tutti i tuoi dispositivi. Se il server è silenziato o impostato su «Niente», anche questo agente resta in silenzio.",
+  "agentSettings.newChat.description":
+    "L'agente riparte da zero e può ancora consultare questa chat quando serve. La sua configurazione resta.",
+    "L'agente riparte da zero e può ancora consultare questa chat quando serve. I messaggi restano visibili sopra un divisore. Istruzioni, modello, tool, memorie, workspace e browser non cambiano.",
   "agentSettings.deleteHistory.title": "Elimina cronologia",
   "agentSettings.deleteHistory.description":
     "I messaggi di questa chat vengono eliminati e l'agente li dimentica. La sua configurazione resta.",

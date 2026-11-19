@@ -78,6 +78,8 @@
   "agentSettings.notificationLevel.server": "服务器默认（{level}）",
   "agentSettings.notificationLevel.note":
     "此选择仅对你生效，并应用于你的所有设备。服务器已静音或设为“不提醒”时，此助手也不会提醒。",
+  "agentSettings.newChat.description": "助手会重新开始，需要时仍可查找当前对话，已有设置保持不变。",
+    "助手会重新开始，需要时仍可查找当前对话。消息仍显示在分隔线之上。指令、模型、工具、记忆、工作区和浏览器都不会改变。",
   "agentSettings.deleteHistory.title": "删除历史记录",
   "agentSettings.deleteHistory.description": "此对话的消息会被删除，智能体也会忘记它们。设置保持不变。",
   "agentSettings.deleteHistory.button": "删除",

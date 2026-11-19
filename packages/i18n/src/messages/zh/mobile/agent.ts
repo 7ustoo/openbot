@@ -90,6 +90,8 @@
   "mobile.agent.notificationLevel.footer": "“通知我”只对你生效，并应用到你的所有设备。",
   "mobile.agent.notificationLevel.unsupported":
     "此服务器无法为助手保存你自己的通知级别。请在运行它的电脑上更新 OpenBot。",
+  "mobile.agent.newChat.footer": "助手会重新开始，需要时仍可查找这段对话，其配置保持不变。",
+    "助手会重新开始，需要时仍可查找这段对话。消息仍会显示在分隔线之上。指令、模型、工具、记忆、工作区和浏览器都不会改变。",
   "mobile.agent.agentNewChat.title": "助手自行开始新对话",
   "mobile.agent.agentNewChat.footer": "对话变长时，让助手自行开始新对话。它会先保存笔记。",
   "mobile.agent.usage.tokensWithoutCacheReads": "不含缓存读取的 token",

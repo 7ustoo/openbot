@@ -175,6 +175,9 @@
     "Este servidor não consegue guardar seu próprio nível de notificações para um agente. Atualize o OpenBot no computador que o executa.",
   "mobile.agent.newChat.title": "Novo chat",
   "mobile.agent.newChat.starting": "Iniciando novo chat…",
+  "mobile.agent.newChat.footer":
+    "O agente começa do zero e ainda pode consultar este chat quando precisar. Sua configuração é mantida.",
+    "O agente começa do zero e ainda pode consultar este chat quando precisar. As mensagens continuam visíveis acima de um separador. As instruções, o modelo, as ferramentas, as memórias, o espaço de trabalho e o navegador não mudam.",
   "mobile.agent.newChat.failedBody": "O computador anfitrião não conseguiu iniciar um novo chat.",
   "mobile.agent.newChat.unsupported":
     "Este computador anfitrião não pode iniciar um novo chat a partir de um dispositivo remoto.",
