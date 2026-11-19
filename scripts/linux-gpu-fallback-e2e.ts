@@ -1,3 +1,6 @@
+// 2. The next start uses software rendering. `OPENBOT_DISABLE_GPU=0` uses the GPU again. With software
+//    rendering, three GPU process exits do not end the app (#12520), and a GPU process that stops again
+//    and again makes the app quit cleanly.
 //    A GPU process exit after a GPU context loss, which Chromium restarts, writes no crash file.
 // 4. A start that is killed before it is confirmed leaves no crash dump, so the next start tries the GPU
 //    once more. A kill of that start, or a crash of the main process, makes the next start use software
@@ -9,6 +12,29 @@
 import { countCrashDumps } from "../src/main/run-marker";
   webglRenderer: string | null;
   crashDumps: string;
+  // Three exits of the GPU process, as when Linux kills it for memory, ended the app before #12520.
+  let softwareGpuProcess = await until(() => descendantWithType(launch.ready.pid, "gpu-process"), "a GPU process");
+  for (let exit = 0; exit < 3; exit += 1) softwareGpuProcess = await stopGpuProcess(launch, softwareGpuProcess);
+  steps.push({ step: "software start after 3 GPU process exits", ready: launch.ready, gpuProcess: softwareGpuProcess });
+  // A GPU process that stops again and again makes the app quit, not restart it forever.
+  launch = await start(data, 1_000);
+  assert.deepEqual(launch.ready.mode, { hardwareAcceleration: false, reason: "gpu-process-crash" });
+  softwareGpuProcess = await until(() => descendantWithType(launch.ready.pid, "gpu-process"), "a GPU process");
+  let looping = true;
+  void launch.exited.then(() => {
+    looping = false;
+  });
+  while (looping) {
+    process.kill(softwareGpuProcess, "SIGKILL");
+    const previous = softwareGpuProcess;
+    const next = await until(
+      () => !looping || descendantWithType(launch.ready.pid, "gpu-process", previous),
+      "a new GPU process or the quit",
+    );
+    if (typeof next === "number") softwareGpuProcess = next;
+  }
+  assert.equal(await launch.exited, 0, "a GPU process restart loop ends with a clean quit");
+  steps.push({ step: "software start with a GPU process restart loop", ready: launch.ready });
   const contextLost = join(root, "context-lost");
   launch = await start(contextLost, 1_000, {}, ["--context-lost"]);
   assert.equal(existsSync(join(contextLost, GPU_CRASH_FILE)), false, "a context-loss exit writes no crash file");
@@ -73,3 +99,14 @@ async function start(
   environment: Record<string, string> = {},
   extraArguments: string[] = [],
 ): Promise<Launch> {
+/** Kills the GPU process as the Linux OOM killer does, and returns the GPU process that Chromium starts. */
+async function stopGpuProcess(launch: Launch, gpuProcess: number): Promise<number> {
+  process.kill(gpuProcess, "SIGKILL");
+  const next = await until(() => descendantWithType(launch.ready.pid, "gpu-process", gpuProcess), "a new GPU process");
+  assert.equal(launch.child.exitCode ?? launch.child.signalCode, null, "the app runs after a GPU process exit");
+  return next;
+}
+
+/** The PID of a process under `root` whose command line has `--type=<type>`, other than `except`. */
+function descendantWithType(root: number, type: string, except?: number): number | undefined {
+    if (pid === except) return false;
