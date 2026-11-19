@@ -12,6 +12,8 @@
   "error.remote.downloadStopped": "下载已停止。",
   "error.remote.attachmentChanged": "文件已更改或不可用。请重新选择。",
   "error.remote.connectionStepFailed": "无法完成该连接步骤。",
+  "error.remote.webrtcBlocked":
+    "此设备阻止了 OpenBot 所需的连接。如果已打开锁定模式，请在“设置”>“隐私与安全性”>“锁定模式”中为 OpenBot 关闭它。",
   "error.remote.licenseUsersFull": "服务器所有者的许可证已没有空闲用户名额。请让所有者为许可证添加用户。",
   "error.remote.membershipChanged": "有人同时更改了该成员。请重新加载成员列表后重试。",
   "error.remote.hostRemoved": "所有者已将该服务器从账户中移除。",

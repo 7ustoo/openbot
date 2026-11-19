@@ -18,6 +18,8 @@
   "error.remote.connectionDropped": "Il server non ha più questa connessione. Nuova connessione in corso.",
   "error.remote.eventStreamGap": "Lo stream di eventi dell'host presenta un'interruzione.",
   "error.remote.attachmentChanged": "Il file è cambiato o non è disponibile. Selezionalo di nuovo.",
+  "error.remote.webrtcBlocked":
+    "Questo dispositivo blocca la connessione di cui OpenBot ha bisogno. Se la modalità di isolamento è attiva, disattivala per OpenBot in Impostazioni > Privacy e sicurezza > Modalità di isolamento.",
   "error.remote.licenseUsersFull":
     "La licenza del proprietario del server non ha utenti liberi. Chiedi al proprietario di aggiungere un utente alla licenza.",
   "error.remote.membershipChanged":
