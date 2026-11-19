@@ -43,6 +43,7 @@ import { desktopChatEventRoutinesApi } from "./routine-webhooks-api";
 import type { RoutineResultsCalls } from "./routines-port";
 import { type CodexLivePort, createCodexLiveConversation } from "./stores/codex-live-conversation-store";
 import type { VoiceConversationKind } from "./stores/voice-session-store";
+import { useVoiceTalkKey } from "./voice-talk-key";
 
 const loadAgentSettingsPanel = () => import("./AgentSettingsPanel");
 
@@ -105,6 +106,7 @@ function VoiceConversation(paneProps: VoicePillPresence & { kind: VoiceConversat
       ? createCodexLiveConversation({ agentId, serverId, ...(port ? { port } : {}) })
       : startVoiceConversation(agentId),
   );
+  const talkKey = useVoiceTalkKey(() => props.platform);
   const transcribed = kind === "transcribed";
   const replySpeed = () => (transcribed ? speechSpeed() : undefined);
   const cycleSpeed = transcribed ? cycleSpeechSpeed : undefined;
@@ -118,6 +120,8 @@ function VoiceConversation(paneProps: VoicePillPresence & { kind: VoiceConversat
           levels={conversation.levels()}
           error={conversation.error()}
           onToggleMute={conversation.toggleMute}
+          talkKey={talkKey()}
+          onTalkCancel={conversation.cancelTalking}
           onInterrupt={conversation.interrupt}
           onEnd={endVoiceConversation}
           speed={replySpeed()}

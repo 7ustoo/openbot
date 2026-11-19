@@ -279,6 +279,7 @@ export function createCodexLiveConversation(deps: { agentId: string; serverId: s
     error: () => state.error,
     levels: () => state.levels,
     toggleMute,
+    cancelTalking,
     interrupt,
   };
 }

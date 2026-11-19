@@ -469,7 +469,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
           quietFor += LEVEL_INTERVAL_MS;
           if (current.spoke && quietFor >= turnEndSilenceMs) endTurn(current);
         }
-        if (held && heldAt !== undefined && current.spoke && performance.now() - heldAt >= HOLD_WORDS_MS)
+        if (held && !pushToTalk && heldAt !== undefined && current.spoke && performance.now() - heldAt >= HOLD_WORDS_MS)
           checkHeldWords(current);
       }, LEVEL_INTERVAL_MS),
     );
@@ -684,6 +684,17 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       server_kind: serverKind,
       result: "succeeded",
     });
+    if (held) {
+      desktopAnalytics.track("voice_conversation_action", {
+        action: "interrupt",
+        server_kind: serverKind,
+        result: "succeeded",
+        trigger: "button",
+      });
+      dropReply();
+    }
+  function cancelTalking(): void {
+    if (!muted) applyMute(true);
     if (!muted)
       setState((draft) => {
         draft.error = null;
@@ -762,6 +773,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     error: () => state.error,
     levels: () => (phase() === "speaking" ? (reading()?.levels ?? state.levels) : state.levels),
     toggleMute,
+    cancelTalking,
     interrupt,
   };
 }

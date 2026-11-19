@@ -1,5 +1,6 @@
 import { nextSpeechSpeed } from "@openbot/contracts/ipc";
 import { Button } from "@openbot/ui";
+import { defaultTalkKey } from "@openbot/ui/features/conversation/talk-key";
 import { VoicePill } from "@openbot/ui/features/conversation/VoicePill";
 import { useText } from "@openbot/ui/text";
 import { createSignal, Show, untrack } from "solid-js";
@@ -22,6 +23,8 @@ const meta = {
     levels: QUIET,
     error: null,
     onToggleMute: fn(),
+    onTalkCancel: fn(),
+    talkKey: { key: defaultTalkKey("darwin"), platform: "darwin" },
     onInterrupt: fn(),
     onEnd: fn(),
     speed: 1,
@@ -62,6 +65,10 @@ const meta = {
               setMuted(!muted());
               args.onToggleMute();
             }}
+            onTalkCancel={() => {
+              setTalking(false);
+              args.onTalkCancel();
+            }}
             speed={speed()}
             onCycleSpeed={
               args.onCycleSpeed
@@ -84,7 +91,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Starting: Story = { args: { phase: "starting" } };
 
-export const Listening: Story = {};
+export const PushToTalkWindows: Story = {
+  args: { muted: true, talkKey: { key: defaultTalkKey("win32"), platform: "win32" } },
+};
+
+export const PushToTalkCustomKey: Story = {
+  args: {
+    muted: true,
+    talkKey: { key: { ctrl: false, alt: true, shift: false, meta: false, code: "KeyQ" }, platform: "darwin" },
+  },
+};
 
 export const Hearing: Story = { args: { levels: SPEECH } };
 

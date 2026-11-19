@@ -1,5 +1,5 @@
 import type { AppTextKey } from "@openbot/i18n";
-import { Button, LabelTooltip, LabelTooltipTrigger, Mic, MicOff, X } from "@openbot/ui";
+import { AudioLines, Button, Hand, LabelTooltip, LabelTooltipTrigger, Mic, MicOff, SlidingTabs, X } from "@openbot/ui";
 import type { AgentProfile } from "@openbot/ui/data";
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { StopIcon } from "@openbot/ui/features/conversation/ConversationIcons";
@@ -18,7 +18,14 @@ import {
 import { useText } from "@openbot/ui/text";
 import { clamp, mix } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createUniqueId, onSettled, Show, untrack } from "solid-js";
+import { TalkKeyCaps } from "./TalkKeyCaps";
+  completesTalkKey,
+  isTalkKeyPart,
+  type TalkKeyBinding,
+  talkKeyAria,
+  talkKeyPresses,
+  talkKeyTypes,
+} from "./talk-key";
 
 export type VoicePhase = "starting" | "listening" | "thinking" | "speaking" | "offline";
 
@@ -41,6 +48,8 @@ export interface VoicePillProps {
   levels: readonly number[];
   error: string | null;
   onToggleMute: () => void;
+  talkKey: TalkKeyBinding;
+  onTalkCancel: () => void;
   onInterrupt: () => void;
   onEnd: () => void;
   speed?: number | undefined;
@@ -61,6 +70,12 @@ export function VoicePill(props: VoicePillProps) {
   let neck!: HTMLDivElement;
   let shape!: HTMLDivElement;
   let face!: HTMLElement;
+  let slot!: HTMLDivElement;
+  let wave!: HTMLDivElement;
+  let padFace!: HTMLSpanElement;
+  let waveWidth = 0;
+  let padWidth = 0;
+  let shownTalk = Number.NaN;
   let ready = false;
   let depth = 0;
   let gap = 0;
@@ -69,11 +84,24 @@ export function VoicePill(props: VoicePillProps) {
   const open = motion.spring(0, LIQUID_OPEN);
   const closing = motion.spring(0, SOFT);
   const length = motion.spring(0, SNAPPY);
+  const talk = motion.spring(untrack(push) ? 1 : 0, SNAPPY);
 
   function measure() {
     depth = face.offsetHeight;
     gap = face.offsetTop;
     return face.offsetWidth;
+  }
+
+  function applyTalk() {
+    shownTalk = talk.value;
+    slot.style.width = `${Math.max(0, mix(waveWidth, padWidth, talk.value))}px`;
+    face.style.setProperty("--voice-pill-push", `${talk.value}`);
+  }
+
+  function measureTalk() {
+    waveWidth = wave.offsetWidth;
+    padWidth = padFace.offsetWidth;
+    applyTalk();
   }
 
   function place(element: HTMLElement, left: number, top: number, width: number, height: number, radius: string) {
@@ -85,6 +113,10 @@ export function VoicePill(props: VoicePillProps) {
   }
 
   function render() {
+    if (talk.value !== shownTalk) {
+      applyTalk();
+      length.jump(measure());
+    }
     const progress = Math.max(0, open.value);
     const mode = clamp(closing.value, 0, 1);
     const center = dock.clientWidth / 2;
@@ -132,16 +164,53 @@ export function VoicePill(props: VoicePillProps) {
     },
   );
 
+  createEffect(push, (pushed) => {
+    talk.to(pushed ? 1 : 0);
+    if (ready) motion.kick();
+  });
+
   onSettled(() => {
+    measureTalk();
     length.jump(measure());
     ready = true;
     motion.kick();
     const observer = new ResizeObserver(() => {
+      measureTalk();
       length.to(measure());
       motion.kick();
     });
     observer.observe(face);
+    observer.observe(padFace);
     observer.observe(dock);
+    let holding = false;
+    const keyTalks = (event: KeyboardEvent) => {
+      const key = props.talkKey.key;
+      const target = event.target;
+      return (
+        completesTalkKey(event, key) &&
+      );
+    };
+      if (holding) {
+        if (isTalkKeyPart(event.code, props.talkKey.key)) {
+          if (props.talkKey.key.code !== null) event.preventDefault();
+          return;
+        }
+        holding = false;
+        props.onTalkCancel();
+        return;
+      }
+      if (event.repeat || !keyTalks(event)) return;
+      if (props.talkKey.key.code !== null) event.preventDefault();
+      holding = true;
+      props.onTalkStart();
+      if (!holding || !isTalkKeyPart(event.code, props.talkKey.key)) return;
+      if (props.talkKey.key.code !== null) event.preventDefault();
+      holding = false;
+    const release = () => {
+      if (!holding) return props.onTalkEnd();
+      holding = false;
+      props.onTalkCancel();
+    };
     return () => {
       observer.disconnect();
       motion.stop();
@@ -191,10 +260,17 @@ export function VoicePill(props: VoicePillProps) {
         <span class="voice-pill-phase sr-only" aria-live="polite">
           {t(props.muted && props.phase === "listening" ? "conversation.voice.phase.muted" : PHASE_LABELS[props.phase])}
         </span>
-        <VoiceWaveform
-          levels={hearing() || props.phase === "speaking" ? props.levels.slice(-PILL_LEVELS) : []}
-          class="voice-pill-waveform"
-        />
+        <div class="voice-pill-talk-slot" ref={slot}>
+          <div class="voice-pill-wave" inert={push() ? true : undefined} ref={wave}>
+              levels={!push() && (hearing() || props.phase === "speaking") ? props.levels.slice(-PILL_LEVELS) : []}
+          </div>
+            faceRef={(element) => {
+              padFace = element;
+            }}
+            inactive={!push()}
+            levels={push() && (hearing() || props.phase === "speaking") ? props.levels.slice(-PILL_LEVELS) : null}
+            talkKey={props.talkKey}
+        </div>
         <Show when={props.onCycleSpeed}>
           {(cycleSpeed) => (
             <PillAction
@@ -207,11 +283,8 @@ export function VoicePill(props: VoicePillProps) {
             </PillAction>
           )}
         </Show>
-        <PillAction text={t("conversation.voice.mute")} pressed={props.muted} onClick={() => props.onToggleMute()}>
-          <Show when={props.muted} fallback={<Mic aria-hidden="true" />}>
-            <MicOff aria-hidden="true" />
-          </Show>
-        </PillAction>
+        <div class="voice-pill-mute" inert={push() ? true : undefined}>
+        </div>
         <PillAction
           text={t("conversation.voice.interrupt")}
           disabled={props.phase !== "speaking" && props.phase !== "thinking"}
@@ -234,6 +307,13 @@ export function VoicePill(props: VoicePillProps) {
   );
 }
 
+  faceRef: (element: HTMLSpanElement) => void;
+  inactive: boolean;
+  talkKey: TalkKeyBinding;
+      aria-keyshortcuts={talkKeyAria(props.talkKey.key)}
+      inert={props.inactive ? true : undefined}
+      <span class="voice-pill-talk-face" ref={props.faceRef}>
+      </span>
 function PillAction(props: {
   text: string;
   label?: string;

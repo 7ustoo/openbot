@@ -221,6 +221,7 @@
   opacity: 0;
   pointer-events: auto;
   transform-origin: top center;
+  --voice-pill-push-share: clamp(0, var(--voice-pill-push, 0), 1);
 }
 
 .voice-pill-avatar {
@@ -291,6 +292,61 @@
   padding-inline: var(--openbot-space-1-5);
   font-size: var(--openbot-text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.voice-pill-talk-slot {
+  flex: 0 0 auto;
+  grid-template-columns: 100%;
+  align-items: center;
+  justify-items: center;
+}
+
+.voice-pill-talk-slot > * {
+  grid-area: 1 / 1;
+}
+
+.voice-pill-wave {
+  display: flex;
+  opacity: clamp(0, 1 - var(--voice-pill-push, 0) * 2.5, 1);
+  filter: blur(calc(var(--voice-pill-push-share) * 4px));
+  scale: calc(1 - var(--voice-pill-push-share) * 0.2);
+}
+
+  min-width: 0;
+  justify-self: stretch;
+  overflow: hidden;
+  padding-inline: 0;
+  opacity: clamp(0, var(--voice-pill-push, 0) * 2.5 - 0.25, 1);
+.voice-pill-talk-face {
+  padding-inline: var(--openbot-space-3);
+  opacity: clamp(0, (var(--voice-pill-push, 0) - 0.4) * 2, 1);
+  filter: blur(calc((1 - var(--voice-pill-push-share)) * 4px));
+  scale: calc(0.92 + var(--voice-pill-push-share) * 0.08);
+.voice-pill-talk-key {
+  --talk-key-icon-size: var(--openbot-icon-sm);
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: var(--openbot-space-1);
+}
+
+.voice-pill-talk-key .ui-kbd {
+  min-width: var(--openbot-control-xs);
+  height: var(--openbot-control-xs);
+  font-size: var(--openbot-text-md);
+}
+
+.talk-key-symbol svg {
+  width: var(--talk-key-icon-size, var(--openbot-icon-xs));
+  height: var(--talk-key-icon-size, var(--openbot-icon-xs));
+}
+
+.voice-pill-mute {
+  display: flex;
+  width: calc(var(--openbot-control-md) * (1 - var(--voice-pill-push-share)));
+  margin-inline-start: calc(var(--openbot-space-2) * -1 * var(--voice-pill-push-share));
+  overflow: hidden;
+  opacity: clamp(0, 1 - var(--voice-pill-push, 0) * 2, 1);
+  scale: calc(1 - var(--voice-pill-push-share) * 0.4);
 }
 
 .voice-pill-error {
