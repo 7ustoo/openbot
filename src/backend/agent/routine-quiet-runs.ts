@@ -1,9 +1,11 @@
 import type { AgentProviderRef } from "@openbot/contracts/agent-providers";
 import { isNarrationItemId, showsNarration } from "@openbot/contracts/conversation-narration";
   CONVERSATION_SUBAGENTS_ITEM_TYPE,
+  type ConversationTurnTrace,
   type QueueDelivery,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
   type RoutineRun,
+  routineQuietStepsItemId,
 import { bridgedToolName, getString, type ThreadItem } from "../protocol";
 const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
 const HERMES_SILENT_MARKER = "[silent]";
@@ -80,6 +82,24 @@ export function settleQuietRoutineTurn(
     else if (!reported && message.turnId === turnId && message.author === "assistant") {
       snapshot.messages[index] = { ...message, itemType: ROUTINE_QUIET_ANSWER_ITEM_TYPE };
     }
+export function quietRunStepsMessage(
+  turnId: string,
+  trace: ConversationTurnTrace,
+  noUpdateSteps: ReadonlySet<string> = new Set(),
+): ConversationMessage | null {
+  if (!trace.steps.some((step) => step.kind === "tool" && step.text?.trim() && !noUpdateSteps.has(step.id)))
+    return null;
+  return {
+    id: routineQuietStepsItemId(turnId),
+    turnId,
+    author: "assistant",
+    itemType: "commentary",
+    text: "",
+    createdAt: trace.startedAt,
+    status: "completed",
+  };
+}
+
 export function quietNarration(provider: AgentProviderRef | undefined): (message: ConversationMessage) => boolean {
   const shown = new Set<string>();
   return (message) =>
