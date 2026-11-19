@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { app, type Details, powerMonitor } from "electron";
 import { countCrashDumps } from "./run-marker";
 const GPU_EXIT_ON_CONTEXT_LOST = 34 << 8;
 const GPU_RESTART_LOOP_LIMIT = 10;
@@ -57,6 +58,13 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
     void app.whenReady().then(() => setTimeout(confirmStart, options.startConfirmMs ?? DEFAULT_START_CONFIRM_MS));
     app.once("before-quit", confirmStart);
   }
+  let stopping = false;
+  const stop = () => {
+    stopping = true;
+  };
+  app.once("before-quit", stop);
+  void app.whenReady().then(() => powerMonitor.on("shutdown", stop));
+    if (stopping || details.type !== "GPU" || !GPU_FAILURE_REASONS.has(details.reason)) return;
     if (details.reason === "abnormal-exit" && details.exitCode === GPU_EXIT_ON_CONTEXT_LOST) return;
     writeGpuFailure(crashPath, chromiumMajor);
 function quitOnGpuRestartLoop(): void {
