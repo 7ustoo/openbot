@@ -1,3 +1,6 @@
+  "webClient.slowLoad.title": "OpenBot загружается дольше обычного",
+  "webClient.slowLoad.body": "Проверьте подключение к интернету, затем перезагрузите страницу.",
+  "webClient.slowLoad.reload": "Перезагрузить",
   "webClient.login.accountInvalid": "Ответ с данными аккаунта некорректен.",
   "webClient.login.responseInvalid": "Некорректный ответ при входе.",
   "webClient.pane.routines": "Автозадачи",

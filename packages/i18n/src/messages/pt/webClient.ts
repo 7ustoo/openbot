@@ -1,3 +1,6 @@
+  "webClient.slowLoad.title": "O OpenBot está demorando mais que o normal",
+  "webClient.slowLoad.body": "Verifique sua conexão com a internet e recarregue a página.",
+  "webClient.slowLoad.reload": "Recarregar",
   "webClient.login.accountInvalid": "A resposta da conta é inválida.",
   "webClient.login.responseInvalid": "A resposta de login é inválida.",
   "webClient.pane.routines": "Rotinas",

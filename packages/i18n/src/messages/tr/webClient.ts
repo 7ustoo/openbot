@@ -1,3 +1,6 @@
+  "webClient.slowLoad.title": "OpenBot her zamankinden uzun sürüyor",
+  "webClient.slowLoad.body": "İnternet bağlantınızı kontrol edin, ardından sayfayı yeniden yükleyin.",
+  "webClient.slowLoad.reload": "Yeniden yükle",
   "webClient.login.failed": "Oturum açılamadı.",
   "webClient.login.accountInvalid": "Hesap yanıtı geçersiz.",
   "webClient.login.responseInvalid": "Oturum açma yanıtı geçersiz.",

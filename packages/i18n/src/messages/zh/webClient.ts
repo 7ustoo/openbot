@@ -1,3 +1,6 @@
+  "webClient.slowLoad.title": "OpenBot 加载时间比平时长",
+  "webClient.slowLoad.body": "请检查网络连接，然后重新加载页面。",
+  "webClient.slowLoad.reload": "重新加载",
   "webClient.login.sessionFailed": "无法检查该会话。",
   "webClient.login.accountInvalid": "账号响应无效。",
   "webClient.login.responseInvalid": "登录响应无效。",
