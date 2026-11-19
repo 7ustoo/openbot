@@ -1,5 +1,6 @@
   "status.messaging.queued": "Aguardando o fim de uma solicitação anterior. A resposta chegará aqui.",
   "status.messaging.stop": "Parar",
+  "status.messaging.approvalTitleTeammate": "O colega {agent} pede aprovação para continuar.",
   "status.messaging.discordNoAgent":
     "Nenhum agente pode responder aqui ainda. Adicione o Orquestrador do Discord no OpenBot.",
   "status.messaging.discordOrchestratorName": "Orquestrador do Discord",

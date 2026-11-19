@@ -1,4 +1,5 @@
   "status.messaging.queued": "等待中：之前的请求尚未完成，回答会发到这里。",
+  "status.messaging.approvalTitleTeammate": "团队成员 {agent} 请求批准以继续。",
   // Text that OpenBot posts from a linked WhatsApp number, and the WhatsApp Orchestrator agent.
   // WhatsApp users read the posts. Personal WhatsApp has no buttons, so a person answers with a number.
   "status.messaging.whatsappNoAgent": "这里还没有助手能回答。请在 OpenBot 中添加 WhatsApp 调度助手。",

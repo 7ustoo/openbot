@@ -3,6 +3,7 @@
   "status.messaging.noAgent": "Пока нет агента, который мог бы здесь ответить. Добавьте Оркестратора Slack в OpenBot.",
   "status.messaging.delegated": "Над этим работает один из агентов. Ответ придёт сюда.",
   "status.messaging.approvalTitle": "OpenBot просит подтверждения, чтобы продолжить.",
+  "status.messaging.approvalTitleTeammate": "Агент {agent} просит подтверждения, чтобы продолжить.",
     "Пока нет агента, который мог бы здесь ответить. Добавьте Оркестратора Discord в OpenBot.",
   "status.messaging.telegramNoAgent":
     "Пока нет агента, который мог бы здесь ответить. Добавьте Оркестратора Telegram в OpenBot.",
