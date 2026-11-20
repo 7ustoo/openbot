@@ -491,6 +491,8 @@
   "mobile.settings.shortcuts.card.noAgent.detail": "Команды отправляют одному агенту.",
   "mobile.settings.shortcuts.card.noAgent.action": "Выбрать агента",
   "mobile.settings.shortcuts.card.locked.title": "OpenBot заблокирован",
+  "mobile.settings.shortcuts.card.message": "Написать {name}",
+  "mobile.settings.shortcuts.card.messagePrompt": "Сообщение для {name}",
   "mobile.settings.shortcuts.footer":
     "Send Message в приложении «Команды» отправляет этому агенту. Приложение не открывается. Open Agent открывает его чат.",
   "mobile.settings.shortcuts.send.sent": "Отправлено",
