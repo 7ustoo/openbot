@@ -160,7 +160,6 @@
   "routine.webhook.giveSecretConfirm": "Ver",
   "routine.webhook.giveSecretFailed": "İmzalama gizli anahtarı {name} ajanına verilemedi.",
   "routine.webhook.secretGiven": "{name} yeni imzalama gizli anahtarını aldı.",
-  "routine.webhook.statusFailed": "Ana makinenin aktarıcıya bağlı olup olmadığı denetlenemedi.",
   "routine.settings.instructionNoUpdateHint":
     "Bildirilecek bir şey olmadığında sessiz kalmak için ajandan [[no-update]] yanıtını vermesini isteyin.",
   "routine.settings.limitPolicy": "Hesap sınırındaysa",

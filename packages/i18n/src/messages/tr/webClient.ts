@@ -4,7 +4,6 @@
   "webClient.login.failed": "Oturum açılamadı.",
   "webClient.login.accountInvalid": "Hesap yanıtı geçersiz.",
   "webClient.login.responseInvalid": "Oturum açma yanıtı geçersiz.",
-  "webClient.pane.routines": "Rutinler",
   "webClient.phoneApp.title": "OpenBot uygulamasını kullanın",
   "webClient.phoneApp.description": "Telefonda OpenBot en iyi uygulamada çalışır. Aynı e-posta ile giriş yapın.",
   "webClient.phoneApp.ios": "iPhone için indir",

@@ -34,7 +34,6 @@
   "sidebar.topbar.backTo": "Назад к {name}",
   "sidebar.topbar.forward": "Вперёд",
   "sidebar.topbar.forwardTo": "Вперёд к {name}",
-  "sidebar.view.routines": "Автозадачи",
   "sidebar.section.layoutUnsupported": "Этот сервер не поддерживает изменение структуры боковой панели.",
   "sidebar.section.actions": "Действия с папкой",
   "sidebar.section.duplicate": "Дублировать папку",

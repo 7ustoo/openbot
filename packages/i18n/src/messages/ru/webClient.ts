@@ -3,7 +3,6 @@
   "webClient.slowLoad.reload": "Перезагрузить",
   "webClient.login.accountInvalid": "Ответ с данными аккаунта некорректен.",
   "webClient.login.responseInvalid": "Некорректный ответ при входе.",
-  "webClient.pane.routines": "Автозадачи",
   "webClient.phoneApp.title": "Используйте приложение OpenBot",
   "webClient.phoneApp.description": "На телефоне OpenBot лучше всего работает в приложении. Войдите с той же почтой.",
   "webClient.phoneApp.ios": "Скачать для iPhone",

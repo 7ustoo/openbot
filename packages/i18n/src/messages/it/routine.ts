@@ -85,7 +85,6 @@
   "routine.webhook.giveSecretConfirm": "Dai segreto",
   "routine.webhook.giveSecretFailed": "Impossibile dare il segreto di firma a {name}.",
   "routine.webhook.secretGiven": "{name} ha il nuovo segreto di firma.",
-  "routine.webhook.statusFailed": "Impossibile verificare se l'host è connesso al relay.",
   "routine.settings.runInThread": "Esegui in un thread separato",
   "routine.settings.runInSaveFailed": "La routine è salvata, ma la sua impostazione del thread separato no. Riprova.",
   "routine.settings.resultDestination": "Invia le risposte a",

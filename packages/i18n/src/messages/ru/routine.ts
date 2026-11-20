@@ -104,7 +104,6 @@
   "routine.webhook.giveSecretConfirm": "Передать",
   "routine.webhook.giveSecretFailed": "Не удалось передать секрет подписи агенту {name}.",
   "routine.webhook.secretGiven": "У агента {name} теперь новый секрет подписи.",
-  "routine.webhook.statusFailed": "Не удалось проверить, подключён ли хост к ретранслятору.",
   "routine.settings.instructionNoUpdateHint":
     "Чтобы агент молчал, когда сообщать нечего, попросите его отвечать [[no-update]].",
   "routine.settings.limitPolicy.skip": "Пропустить запуск",

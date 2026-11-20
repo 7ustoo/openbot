@@ -104,7 +104,6 @@
   "routine.webhook.giveSecretConfirm": "Dar segredo",
   "routine.webhook.giveSecretFailed": "Não foi possível dar o segredo de assinatura a {name}.",
   "routine.webhook.secretGiven": "{name} tem o novo segredo de assinatura.",
-  "routine.webhook.statusFailed": "Não foi possível verificar se o computador anfitrião está conectado ao relay.",
   "routine.settings.limitPolicy.wait": "Aguardar e executar após a renovação do limite",
   "routine.settings.missedPolicy": "Se o OpenBot estava fechado no horário agendado",
   "routine.settings.missedPolicy.runOnce": "Executar uma vez quando o OpenBot abrir",

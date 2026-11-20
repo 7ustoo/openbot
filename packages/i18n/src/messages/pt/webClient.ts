@@ -3,7 +3,6 @@
   "webClient.slowLoad.reload": "Recarregar",
   "webClient.login.accountInvalid": "A resposta da conta é inválida.",
   "webClient.login.responseInvalid": "A resposta de login é inválida.",
-  "webClient.pane.routines": "Rotinas",
   "webClient.phoneApp.title": "Use o app OpenBot",
   "webClient.phoneApp.description": "No celular, o OpenBot funciona melhor no app. Entre com o mesmo e-mail.",
   "webClient.phoneApp.ios": "Baixar para iPhone",
