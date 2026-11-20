@@ -178,6 +178,8 @@
   "error.backend.libraryFolderGone": "Папка не существует или уже удалена.",
   "error.backend.libraryFolderOtherAgent": "Файл можно поместить только в папку его агента.",
   "error.backend.libraryFolderMoveInvalid": "Эту папку нельзя туда переместить.",
+  "error.backend.workflowFolderLimit": "На сервере может быть не более {limit} папок рабочих процессов.",
+  "error.backend.workflowFolderPlacementLimit": "В папках слишком много рабочих процессов.",
   "error.backend.sharedPathIsFolder": "Общий путь — это папка, а не файл.",
   "error.backend.steerUnsupported":
     "Этот провайдер не умеет направлять выполняемый ход. Ваше сообщение остаётся в очереди.",
