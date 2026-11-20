@@ -139,3 +139,5 @@
   "agentSettings.browserProfile.manageDescription":
     "Ogni profilo mantiene accessi e cookie propri. Una modifica chiude le schede aperte dell'agente.",
   "agentSettings.browserProfile.manage": "Gestisci",
+  "agentSettings.browserProfile.movedNote":
+    "Gli accessi ai siti restano nel profilo precedente. L'agente deve accedere di nuovo a questi siti.",
