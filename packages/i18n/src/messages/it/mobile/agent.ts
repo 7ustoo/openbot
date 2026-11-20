@@ -129,6 +129,7 @@
   "mobile.agent.publish.unpublishing": "Annullamento…",
   "mobile.agent.publish.unpublishTitle": "Annullare la pubblicazione di questo agente?",
   "mobile.agent.usage.tokensWithoutCacheReads": "Token senza letture dalla cache",
+  "mobile.agent.usage.noCostEstimate": "Nessuna stima del costo",
   "mobile.agent.usage.tokensNote":
     "I conteggi dei token non includono le letture dalla cache. Ogni richiesta al modello in un turno rilegge la conversazione in cache, quindi le letture dalla cache possono essere molte volte superiori agli altri token. Il dettaglio dei token le mostra come «Input in cache».",
   "mobile.agent.section.changeFailed": "Impossibile modificare la cartella",

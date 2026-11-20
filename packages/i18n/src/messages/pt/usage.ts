@@ -1,3 +1,4 @@
+  "usage.noCostEstimate": "Sem estimativa de custo",
     "Tokens sem leituras de cache por dia e por provedor. Os valores exatos estão disponíveis em Ver dados diários.",
   "usage.chart.tokensLabel": "Tokens sem leituras de cache por dia e por provedor",
   "usage.column.loads": "Carregamentos",

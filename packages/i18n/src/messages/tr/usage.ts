@@ -1,3 +1,4 @@
+  "usage.noCostEstimate": "Maliyet tahmini yok",
     "Sağlayıcıya göre günlük tahmini maliyet (USD). Kesin değerleri görmek için “Günlük verileri gör” seçeneğini kullanın.",
     "Sağlayıcıya göre günlük token'lar (önbellek okumaları hariç). Kesin değerleri görmek için “Günlük verileri gör” seçeneğini kullanın.",
   "usage.chart.tokensLabel": "Sağlayıcıya göre günlük token'lar (önbellek okumaları hariç)",

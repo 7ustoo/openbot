@@ -1,3 +1,4 @@
+  "usage.noCostEstimate": "Nessuna stima del costo",
     "Costo giornaliero stimato in USD per provider. I valori esatti sono disponibili con «Vedi dati giornalieri».",
     "Token senza letture dalla cache ogni giorno per provider. I valori esatti sono disponibili con «Vedi dati giornalieri».",
   "usage.chart.tokensLabel": "Token senza letture dalla cache ogni giorno per provider",

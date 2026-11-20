@@ -230,6 +230,7 @@
   "mobile.agent.publish.unsupported":
     "Este computador anfitrião não pode publicar agentes a partir de um dispositivo remoto.",
   "mobile.agent.usage.tokensWithoutCacheReads": "Tokens sem leituras de cache",
+  "mobile.agent.usage.noCostEstimate": "Sem estimativa de custo",
   "mobile.agent.usage.chartTokens": "Tokens por dia",
   "mobile.agent.usage.chartCost": "Custo por dia",
   "mobile.agent.usage.tokensNote":

@@ -296,6 +296,7 @@
   "mobile.agent.publish.failedBody": "Ana makine bu eylemi tamamlayamadı.",
   "mobile.agent.publish.unsupported": "Bu ana makine uzak bir cihazdan ajan yayımlayamaz.",
   "mobile.agent.usage.tokensWithoutCacheReads": "Önbellek okumaları hariç token'lar",
+  "mobile.agent.usage.noCostEstimate": "Maliyet tahmini yok",
   "mobile.agent.usage.tokens": "Token'lar",
   "mobile.agent.usage.chartTokens": "Günlük token",
   "mobile.agent.usage.chartCost": "Günlük maliyet",

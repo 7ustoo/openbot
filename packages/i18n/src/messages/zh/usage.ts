@@ -1,3 +1,4 @@
+  "usage.noCostEstimate": "无费用估算",
   "usage.column.loads": "加载次数",
   "usage.column.agents": "助手",
   "usage.knownTokens": "已知 token（不含缓存读取）",
