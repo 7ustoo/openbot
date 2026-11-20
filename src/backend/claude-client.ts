@@ -1788,7 +1788,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         sourceText("status.provider.retryRecovered", { provider: "Claude" }),
       );
     }
-      if (before > 0 !== runtime.backgroundTasks > 0) this.#emitBackgroundWork(runtime);
+      if (before > 0 !== runtime.backgroundTasks > 0 || runtime.backgroundTasks > before)
+        this.#emitBackgroundWork(runtime);
         else if (before > 0 && runtime.backgroundTasks === 0) {
           runtime.awaitsResultTurn = true;
           this.#threads.awaitOwnTurn(runtime);
