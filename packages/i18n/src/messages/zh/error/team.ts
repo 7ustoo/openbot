@@ -40,6 +40,7 @@
   "error.team.sideQuestionUnsupported": "当前连接不支持旁问。",
   "error.team.liveVoiceUnsupported": "该服务器不支持 Codex 实时语音，请更新运行它的电脑上的 OpenBot。",
   "error.team.hostRestartUnsupported": "当前连接不支持重启服务器。",
+  "error.team.ownerTransferUnsupported": "该服务器不支持转移所有权。",
   "error.team.hostKeyRotationUnsupported": "当前连接不支持更改服务器密钥。",
   "error.team.localServersUnsupported": "当前连接不支持此电脑上的服务器。",
   "error.team.routineResultsUnsupported": "当前连接不支持自动化任务的结果去向。",

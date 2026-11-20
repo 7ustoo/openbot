@@ -27,6 +27,10 @@
   "error.remote.membershipChanged":
     "Qualcun altro ha modificato questo membro nello stesso momento. Ricarica i membri e riprova.",
   "error.remote.hostRemoved": "Il proprietario ha rimosso questo server dall'account.",
+  "error.remote.ownerTransferSelf": "Questo server è già tuo. Inserisci l'email del nuovo proprietario.",
+  "error.remote.ownerTransferHosted": "Un server ospitato da OpenBot non può cambiare proprietario.",
+  "error.remote.ownerTransferInvalid":
+    "Questo trasferimento di proprietà non è più disponibile. Chiedi al proprietario di inviarlo di nuovo.",
   "error.remote.serverNotLoaded": "OpenBot non è riuscito a caricare il server. Riprova.",
   "error.remote.localServerNotStarted":
     "Il server su questo computer non si è avviato. Riprova. Se non si avvia, riavvia OpenBot su questo computer.",
