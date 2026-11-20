@@ -130,6 +130,7 @@ export interface AcpFlavor {
   subagentTools?: readonly string[];
   mcpServersLoadWithSession?: true;
   mcpConnectLimitMs?: number;
+  mcpListLimit?: { ms: number; since: string };
   relayStdioMcpServers?: true | "unconfined";
   mcpServerFailure?(method: string, params: DynamicRecord): AcpMcpServerFailure | null;
   mcpServerName?(name: string): string;
