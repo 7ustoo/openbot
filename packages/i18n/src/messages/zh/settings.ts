@@ -19,6 +19,8 @@
   "settings.backgroundBlur.description": "菜单和对话框背后的模糊效果。在没有 GPU 的电脑上默认关闭。",
   "settings.movingFaces.title": "动态智能体面孔",
   "settings.movingFaces.description": "智能体面孔会眨眼和移动。在没有 GPU 的电脑上默认静止。",
+  "settings.startupAnimation.title": "启动动画",
+  "settings.startupAnimation.description": "在 OpenBot 打开时显示智能体动画。",
   "settings.chatBackground.title": "聊天背景",
   "settings.chatBackground.description": "每个主题保留各自的颜色。让文字难以阅读的颜色会变深或变浅。",
   "settings.chatBackground.light": "浅色主题中的聊天背景",
