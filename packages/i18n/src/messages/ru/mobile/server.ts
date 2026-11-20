@@ -1073,6 +1073,7 @@
     other: "{count} ч",
   },
   "mobile.server.planLimits.window.minutes": "{minutes} мин",
+  "mobile.server.planLimits.window.group": "{group} · {window}",
   "mobile.server.settings.updates": "Обновления",
   "mobile.server.route.updates": "Обновления",
   "mobile.server.update.hostTitle": "OpenBot · {name}",
