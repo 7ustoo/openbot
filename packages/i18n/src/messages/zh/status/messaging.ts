@@ -1,5 +1,7 @@
   "status.messaging.queued": "等待中：之前的请求尚未完成，回答会发到这里。",
   "status.messaging.approvalTitleTeammate": "团队成员 {agent} 请求批准以继续。",
+  "status.messaging.telegramNoAgent":
+    "这里还没有助手能回答。请在 OpenBot 中打开 市场 > 应用 > Telegram，然后点击 添加助手。",
   "status.messaging.whatsappNoAgent": "这里还没有助手能回答。请在 OpenBot 中添加 WhatsApp 调度助手。",
   "status.messaging.whatsappApprovalMenu": "回复 1 批准，回复 2 拒绝。",
   "status.messaging.whatsappStopMenu": "回复“stop”即可停止。",

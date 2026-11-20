@@ -6,7 +6,7 @@
   "status.messaging.discordOrchestratorName": "Orquestrador do Discord",
   "status.messaging.discordOrchestratorTitle": "Responde no Discord e consulta a equipe",
   "status.messaging.telegramNoAgent":
-    "Nenhum agente pode responder aqui ainda. Adicione o Orquestrador do Telegram no OpenBot.",
+    "Nenhum agente pode responder aqui ainda. No OpenBot, abra Loja > Apps > Telegram e clique em Adicionar agente.",
   "status.messaging.telegramLinked":
     "O OpenBot está conectado a este chat. Mencione {bot} ou responda a uma mensagem do OpenBot para falar com os agentes.",
   "status.messaging.telegramOrchestratorName": "Orquestrador do Telegram",
