@@ -211,6 +211,13 @@ const report: {
 const unused = () => Effect.die(new Error("Not used by this check."));
 const browser: AgentBrowserHost = {
   listTabs: () => [],
+  toolCanUseTab: (params, tabId) =>
+    (tab ? [tab] : []).some(
+      (candidate) =>
+        candidate.id === tabId &&
+        candidate.ownerAgentId === params.ownerAgentId &&
+        candidate.ownerThreadId === params.threadId,
+    ),
       const args = getRecord(params, "arguments");
       const method = getString(args, "method");
       const targets = args?.targets;

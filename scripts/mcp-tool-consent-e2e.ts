@@ -3,6 +3,12 @@
               name: tool.name,
 type Choose = (card: Card) => Record<string, string[]> | null;
   readonly #unsubscribe: () => void;
+      browser: {
+        listTabs: () => [],
+        toolCanUseTab: () => false,
+        beginTakeover: () => Effect.void,
+        endTakeover: () => {},
+      },
     this.#unsubscribe = setup.policy.subscribe(() => this.#registry.answerGrantedRequests());
       const answers = this.#choose(card);
       if (!answers) return;
