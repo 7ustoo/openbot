@@ -7,7 +7,7 @@ import { isNarrationItemId, showsNarration } from "@openbot/contracts/conversati
   type RoutineRun,
   routineQuietStepsItemId,
 import { bridgedToolName, getString, type ThreadItem } from "../protocol";
-const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
+export const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
 const HERMES_SILENT_MARKER = "[silent]";
 
 export const ROUTINE_NO_UPDATE_TOOL = "routine_no_update";
