@@ -55,6 +55,8 @@
   "mobile.agent.runtime.effort.minimal": "Minimo",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.searchModels": "Cerca modelli",
+  "mobile.agent.runtime.openrouterNoMatches":
+    "Nessun modello corrisponde alla ricerca. Le tue impostazioni di privacy, provider e guardrail su openrouter.ai possono nascondere modelli da questo elenco.",
   "mobile.agent.runtime.workspaceOnlyUnavailable":
     "Questo provider non funziona con «Solo workspace» su Windows e Linux. Per usarlo, cambia prima i «Permessi».",
   "mobile.agent.runtime.usageLimitWindow": "Limite ({window})",

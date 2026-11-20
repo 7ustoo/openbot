@@ -43,6 +43,8 @@
   "mobile.agent.runtime.effort.minimal": "最低",
   "mobile.agent.runtime.effort.ultra": "超高",
   "mobile.agent.runtime.searchModels": "搜索模型",
+  "mobile.agent.runtime.openrouterNoMatches":
+    "没有匹配的模型。你在 openrouter.ai 上的隐私、提供商和防护设置可能会在此列表中隐藏部分模型。",
   "mobile.agent.runtime.workspaceOnlyUnavailable":
     "在 Windows 和 Linux 上，此提供商无法以“仅工作区”运行。要使用它，请先更改“权限”。",
   "mobile.agent.runtime.usageLimit": "已达用量上限",

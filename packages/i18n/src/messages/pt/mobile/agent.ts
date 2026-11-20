@@ -95,6 +95,8 @@
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.retryModels": "Recarregar modelos",
   "mobile.agent.runtime.searchModels": "Buscar modelos",
+  "mobile.agent.runtime.openrouterNoMatches":
+    "Nenhum modelo corresponde à sua busca. Suas configurações de privacidade, provedores e guardrails no openrouter.ai podem ocultar modelos desta lista.",
   "mobile.agent.runtime.workspaceOnlyUnavailable":
     "Este provedor não funciona com “Somente o espaço de trabalho” no Windows e no Linux. Para usá-lo, altere primeiro as “Permissões”.",
   "mobile.agent.runtime.usageLimitWindow": "Limite ({window})",

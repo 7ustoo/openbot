@@ -161,6 +161,8 @@
   "mobile.agent.runtime.effort.minimal": "Minimum",
   "mobile.agent.runtime.effort.ultra": "Ultra",
   "mobile.agent.runtime.searchModels": "Modellerde ara",
+  "mobile.agent.runtime.openrouterNoMatches":
+    "Aramanızla eşleşen model yok. openrouter.ai üzerindeki gizlilik, sağlayıcı ve koruma (guardrail) ayarlarınız bu listedeki bazı modelleri gizleyebilir.",
   "mobile.agent.runtime.workspaceOnlyUnavailable":
     'Bu sağlayıcı Windows ve Linux\'ta "Yalnızca çalışma alanı" ile çalışmaz. Kullanmak için önce "İzinler"i değiştirin.',
   "mobile.agent.runtime.usageLimitWindow": "{window} sınırı",

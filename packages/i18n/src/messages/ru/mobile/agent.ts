@@ -65,6 +65,8 @@
   "mobile.agent.runtime.effort.minimal": "Минимальное",
   "mobile.agent.runtime.effort.ultra": "Ультра",
   "mobile.agent.runtime.searchModels": "Поиск моделей",
+  "mobile.agent.runtime.openrouterNoMatches":
+    "Моделей по вашему запросу не найдено. Настройки конфиденциальности, провайдеров и ограничений (guardrails) на openrouter.ai могут скрывать модели из этого списка.",
   "mobile.agent.runtime.workspaceOnlyUnavailable":
     "Этот провайдер не работает с режимом «Только рабочее пространство» в Windows и Linux. Чтобы использовать его, сначала измените «Разрешения».",
   "mobile.agent.runtime.usageLimitWindow": "Лимит ({window})",
