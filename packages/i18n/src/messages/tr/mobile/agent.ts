@@ -353,7 +353,6 @@
   "mobile.agent.home.noChatOpen": "Açık sohbet yok",
   "mobile.agent.home.noChatOpenBody": "Listeden bir sohbet seçin.",
   "mobile.agent.home.chatListWidth": "Sohbet listesi genişliği",
-  "mobile.agent.home.serverTitle": "{name}, sunucuları aç",
   "mobile.agent.home.sort.title": "Sohbetleri sırala",
   "mobile.agent.home.sort.manual": "Elle",
   "mobile.agent.home.sort.recent": "Son etkinlik",
