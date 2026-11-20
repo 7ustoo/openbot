@@ -58,6 +58,23 @@
   "server.rail.thisComputer": "在这台电脑上",
   "server.rail.hide": "隐藏服务器",
   "server.rail.showLocal": "显示 {name}",
+  "server.plan.daysLeft": {
+    one: "{count} 天",
+    other: "{count} 天",
+  },
+  "server.plan.ended": "套餐已结束",
+  "server.plan.status": "套餐已结束，将于 {date} 删除",
+  "server.plan.deletedOn": "将于 {date} 删除",
+  "server.plan.dialogTitle": "别让你的智能体离开",
+  "server.plan.dialogDescription":
+    "{name} 已停止，因为套餐未付款。{date}，OpenBot 将删除它的智能体及其所有聊天和文件。",
+  "server.plan.dialogDaysLeft": {
+    one: "还剩 {count} 天",
+    other: "还剩 {count} 天",
+  },
+  "server.plan.later": "稍后",
+  "server.plan.keepAgents": "保留我的智能体",
+  "server.plan.ownerRenews": "在服务器所有者续订套餐之前，{name} 的智能体不可用。",
   "server.settings.generalDescription": "管理该服务器的名称、标志和偏好设置。",
   "server.settings.vaultTitle": "保险库",
   "server.settings.vaultDescription": "为该服务器上的助手保存登录信息、银行卡、联系方式和 API 密钥。",

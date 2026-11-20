@@ -74,6 +74,23 @@
   "server.rail.restart": "Riavvia il server",
   "server.rail.hide": "Nascondi il server",
   "server.rail.showLocal": "Mostra {name}",
+  "server.plan.daysLeft": {
+    one: "{count} giorno",
+    other: "{count} giorni",
+  },
+  "server.plan.status": "piano terminato, eliminato il {date}",
+  "server.plan.deletedOn": "Eliminato il {date}",
+  "server.plan.dialogTitle": "Non lasciare andare i tuoi agenti",
+  "server.plan.dialogDescription":
+    "{name} si è fermato perché il piano non è stato pagato. Il {date}, OpenBot elimina i suoi agenti con tutte le chat e i file.",
+  "server.plan.dialogDaysLeft": {
+    one: "Manca {count} giorno",
+    other: "Mancano {count} giorni",
+  },
+  "server.plan.later": "Più tardi",
+  "server.plan.keepAgents": "Tieni i miei agenti",
+  "server.plan.ownerRenews":
+    "Gli agenti di {name} non sono disponibili finché il proprietario del server non rinnova il piano.",
   "server.settings.generalDescription": "Gestisci nome, logo e preferenze di questo server.",
   "server.settings.membersDescription": "Pubblica questo server, invita persone e gestisci l'accesso.",
   "server.settings.desktopDescription": "Configura il desktop di questo server o connettiti a esso.",
