@@ -217,6 +217,7 @@ export const GROK_ACP_FLAVOR: AcpFlavor = {
   emptyAnswerFailure: noAnswerUnlessPlanOrCompaction,
   mcpServerFailure: grokMcpServerFailure,
   mcpServerName: grokMcpServerName,
+  relayStdioMcpServers: "unconfined",
   restoreFailure: (error) =>
     error instanceof RequestError && error.code === -32603 && isRecord(error.data) && error.data.code === "FS_NOT_FOUND"
       ? "confirm-missing"
