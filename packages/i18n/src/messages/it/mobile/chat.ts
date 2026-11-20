@@ -321,6 +321,8 @@
   "mobile.chat.appSuggestion.undo": "Annulla",
   "mobile.chat.appSuggestion.notAllowed": "Solo il proprietario del server o un amministratore può connettere {name}.",
   "mobile.chat.appSuggestion.unavailable": "Questo server non può connettere {name}.",
+  "mobile.chat.mcpSignIn.signInNamed": "Accedi a {name}",
+  "mobile.chat.mcpSignIn.signedIn": "Accesso eseguito",
   "mobile.chat.context.title": "Contesto",
   "mobile.chat.context.percent": "Pieno al {percent}",
   "mobile.chat.context.tokens": "{used} di {total} token",

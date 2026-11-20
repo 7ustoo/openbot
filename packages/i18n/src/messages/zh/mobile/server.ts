@@ -804,6 +804,8 @@
   "mobile.server.mcp.testDescription": "用这些设置连接一次并显示工具数量，不会保存任何内容。",
   "mobile.server.mcp.connected": { other: "已连接 · {count} 个工具" },
   "mobile.server.mcp.signInOnComputer": "该 MCP 服务器要求登录。请在电脑上的 OpenBot 中登录，然后重新测试。",
+  "mobile.server.mcp.signIn": "登录",
+  "mobile.server.mcp.signInHere": "此 MCP 服务器要求你登录。点按登录，然后再次测试。",
   "mobile.server.mcp.signedInDescription": "{server} 已登录该 MCP 服务器。",
   "mobile.server.mcp.signOut": "退出登录",
   "mobile.server.mcp.removeTitle": "移除 {name}？",
