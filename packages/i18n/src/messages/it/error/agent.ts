@@ -28,6 +28,12 @@
   "error.agent.instructionsSaveFailed": "Impossibile salvare il file delle istruzioni.",
   "error.agent.instructionsChanged":
     "L'agente ha modificato il file delle istruzioni. L'ultima modifica non è stata salvata. Ripetila.",
+  "error.agent.modelProviderSignInRequired":
+    "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} richiede l'accesso. Accedi a {provider} e riprova.",
+  "error.agent.modelProviderNotInstalled":
+    "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} non è installato.",
+  "error.agent.modelProviderOutdated":
+    "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} deve essere aggiornato.",
   "error.agent.modelVariantNotListed":
     "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} non lo elenca. Usa uno di questi valori che {provider} elenca per questo modello: {models}.",
   "error.agent.creatorModelNotListed":

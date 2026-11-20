@@ -31,6 +31,10 @@
   "error.agent.profileGenerationBusy": "Создание профиля уже выполняется. Повторите попытку чуть позже.",
   "error.agent.instructionsChanged":
     "Агент изменил файл инструкций. Ваше последнее изменение не сохранено. Внесите его ещё раз.",
+  "error.agent.modelProviderSignInRequired":
+    "Выбранная модель агента «{model}» недоступна: нужно войти в {provider}. Войдите в {provider} и повторите попытку.",
+  "error.agent.modelProviderNotInstalled": "Выбранная модель агента «{model}» недоступна: {provider} не установлен.",
+  "error.agent.modelProviderOutdated": "Выбранная модель агента «{model}» недоступна: {provider} нужно обновить.",
   "error.agent.modelVariantNotListed":
     "Выбранная модель агента «{model}» недоступна: {provider} её не перечисляет. Используйте одно из значений, которые {provider} перечисляет для этой модели: {models}.",
   "error.agent.creatorModelNotListed":
