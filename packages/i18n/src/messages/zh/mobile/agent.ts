@@ -83,6 +83,9 @@
   "mobile.agent.browserProfile.saveFailed": "OpenBot 无法更改助手的浏览器配置文件。",
   "mobile.agent.planCard.label": "长任务开始前显示计划",
   "mobile.agent.planCard.footer": "长任务开始前，助手会先显示计划。10 秒后或你点按“开始”时，任务开始。",
+  "mobile.agent.builtinMemory.label": "OpenBot 记忆",
+  "mobile.agent.builtinMemory.footer":
+    "助手会保存并读取自己的记忆。关闭后只使用记忆应用，例如 Mem0。已保存的记忆会保留。",
   "mobile.agent.advanced.behavior": "行为",
   "mobile.agent.advanced.workspace": "工作区",
   "mobile.agent.advanced.chat": "对话",
