@@ -1,4 +1,5 @@
   "notification.needsBrowserStep": "Tarayıcıda bir adımı tamamlamanız gerekiyor.",
+  "notification.waitsForSignIn": "{provider} oturumunun açılmasını bekliyor.",
   "notification.workflowApproval": "Bir adım onayınızı bekliyor.",
   "notification.workflowOutput": "Bir iş akışının yeni bir sonucu var.",
   "notification.subagentFailed": "Bir alt ajan bir hatayla durdu.",

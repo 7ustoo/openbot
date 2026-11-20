@@ -63,6 +63,7 @@
   "mobile.server.threads.state.interrupted": "已停止",
   "mobile.server.threads.hold.threadLimit": { other: "正在等待空闲话题。当前有 {count} 个话题在运行。" },
   "mobile.server.threads.hold.serverBusy": "等待中。这台主机能同时运行的轮次取决于内存。",
+  "mobile.server.threads.hold.signIn": "等待中。该助手的服务商需要登录。",
   "mobile.server.threads.offline": "连接到此服务器以查看其话题。",
   "mobile.server.threads.loading": "正在加载话题…",
   "mobile.server.threads.loadFailed": "无法加载部分助手的话题。",

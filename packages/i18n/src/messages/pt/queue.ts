@@ -1,4 +1,5 @@
   "queue.hold.providerRestart": "Aguardando - {provider} reinicia quando as tarefas em execução terminarem",
+  "queue.hold.signIn": "Aguardando – {provider} precisa de login",
   "queue.item.steerLabel": "Orientar com a mensagem na fila {position}",
   "queue.item.steerTooltip": "Orientar com a mensagem",
   "queue.item.steering": "Orientando",

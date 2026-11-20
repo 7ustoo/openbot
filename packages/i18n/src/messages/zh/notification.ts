@@ -1,3 +1,4 @@
+  "notification.waitsForSignIn": "正在等待登录 {provider}。",
   "notification.workflowApproval": "一个步骤正在等待你批准。",
   "notification.workflowOutput": "一个工作流有了新结果。",
   "notification.subagentFailed": "一个子助手因错误而停止。",

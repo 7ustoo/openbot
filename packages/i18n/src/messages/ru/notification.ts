@@ -1,4 +1,5 @@
   "notification.needsBrowserStep": "Нужно, чтобы вы завершили шаг в браузере.",
+  "notification.waitsForSignIn": "Ждёт входа в {provider}.",
   "notification.workflowApproval": "Шаг ждет вашего одобрения.",
   "notification.workflowOutput": "У рабочего процесса есть новый результат.",
   "notification.subagentFailed": "Субагент остановлен из-за ошибки.",

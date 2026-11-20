@@ -40,6 +40,7 @@
   "conversation.threads.error.delete": "无法删除话题。",
   "conversation.threads.state.queued": "等待中",
   "conversation.threads.state.failed": "失败",
+  "conversation.threads.hold.signIn": "等待中。该助手的服务商需要登录。",
   "conversation.sidePanel.closePanel": "关闭面板",
   "conversation.threads.deleteUndo.action": "撤销",
   "conversation.sidePanel.pane.voice": "语音",

@@ -1,4 +1,5 @@
   "notification.needsBrowserStep": "Precisa que você conclua uma etapa no navegador.",
+  "notification.waitsForSignIn": "Aguarda o login no {provider}.",
   "notification.workflowApproval": "Uma etapa aguarda sua aprovação.",
   "notification.workflowOutput": "Um fluxo de trabalho tem um novo resultado.",
   "notification.subagentFailed": "Um subagente parou com um erro.",

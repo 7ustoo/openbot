@@ -1,4 +1,5 @@
   "notification.needsBrowserStep": "Ha bisogno che tu completi un passaggio nel browser.",
+  "notification.waitsForSignIn": "Attende l’accesso a {provider}.",
   "notification.workflowApproval": "Un passaggio attende la tua approvazione.",
   "notification.workflowOutput": "Un flusso di lavoro ha un nuovo risultato.",
   "notification.subagentFailed": "Un subagente si è fermato per un errore.",
