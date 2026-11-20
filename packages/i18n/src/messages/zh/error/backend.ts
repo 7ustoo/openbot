@@ -149,4 +149,6 @@
   "error.backend.branchRemoteUnsupported": "分支仅适用于本电脑上的助手。",
   "error.backend.feedbackWithdrawRemoteUnsupported": "要删除此报告，请让助手删除它。",
   "error.backend.threadMoveRefused": "只有你单独发给该助手的消息才能在新话题中运行。",
+  "error.backend.taskControlInvalid": "请提供你启动的任务的 taskId。消息还需要文本。",
   "error.backend.taskUnfinishedLimit": "该助手已有 {count} 个未完成的任务。请等其中一个结束后再启动新任务。",
+  "error.backend.taskMessageFailed": "OpenBot 无法将消息发送给该任务，请稍后重试。",
