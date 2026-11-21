@@ -85,3 +85,5 @@
   "files.cleanup.description.runtimeDownloads":
     "{providers} 的 CLI 下载，以及可能存在的旧版 CLI。没有助手在用它们：这些服务商已关闭，或在使用你安装的 CLI。服务商需要时，OpenBot 会重新下载 CLI。",
   "files.cleanup.confirm.runtimeDownloads": "移除服务商 CLI 下载？",
+  "files.conversation.workspace": "工作区文件夹",
+  "files.conversation.workspaces": "工作区文件夹",

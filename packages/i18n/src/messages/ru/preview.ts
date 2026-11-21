@@ -3,3 +3,6 @@
   "preview.unsupported.openExternally": "Открыть в программе",
   "preview.tooLarge.title": "Файл слишком большой для просмотра",
   "preview.tooLarge.description": "Просмотр работает до 100 МБ. Этот файл можно открыть в программе по умолчанию.",
+  "preview.document.readFailed": "Не удалось прочитать этот документ.",
+  "preview.document.empty": "В этом документе нет текста для показа.",
+  "preview.document.truncated": "Просмотр ограничен первой частью документа.",

@@ -1,2 +1,5 @@
   "preview.tooLarge.title": "文件太大，无法预览",
   "preview.tooLarge.description": "预览上限为 100 MB。你可以用默认应用打开此文件。",
+  "preview.document.readFailed": "无法读取此文档。",
+  "preview.document.empty": "此文档没有可显示的文本。",
+  "preview.document.truncated": "预览仅限文档的前一部分。",

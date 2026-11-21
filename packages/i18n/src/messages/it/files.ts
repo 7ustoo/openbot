@@ -96,3 +96,4 @@
   "files.cleanup.confirm.runtimeDownloads": "Rimuovere i download della CLI dei provider?",
   "files.cleanup.confirmDescription": "Questa operazione libera {size}. {description}",
   "files.agent.workspace": "Workspace",
+  "files.conversation.workspaces": "Cartelle dei workspace",

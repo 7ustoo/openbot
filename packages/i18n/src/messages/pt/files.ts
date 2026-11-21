@@ -97,3 +97,4 @@
     "Os downloads da CLI de {providers} e as versões anteriores da CLI, se houver. Nenhum agente os usa: esses provedores estão desativados ou usam a CLI que você instalou. O OpenBot baixa uma CLI de novo quando um provedor precisa dela.",
   "files.cleanup.confirm.runtimes": "Remover versões anteriores da CLI dos provedores?",
   "files.cleanup.confirm.runtimeDownloads": "Remover os downloads da CLI dos provedores?",
+  "files.conversation.workspaces": "Pastas dos espaços de trabalho",

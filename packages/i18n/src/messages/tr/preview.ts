@@ -7,3 +7,6 @@
   "preview.folder.truncated": "Yalnızca ilk {limit} öğe gösteriliyor.",
   "preview.tooLarge.title": "Dosya önizleme için çok büyük",
   "preview.tooLarge.description": "Önizleme 100 MB'a kadar çalışır. Bu dosyayı varsayılan uygulamasında açabilirsiniz.",
+  "preview.document.readFailed": "Bu belge okunamadı.",
+  "preview.document.empty": "Bu belgede gösterilecek metin yok.",
+  "preview.document.truncated": "Önizleme belgenin ilk bölümüyle sınırlandırıldı.",

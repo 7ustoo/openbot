@@ -92,3 +92,4 @@
   "files.cleanup.clearCategory": "Temizle: {category}",
   "files.cleanup.confirm.runtimes": "Eski sağlayıcı CLI sürümleri kaldırılsın mı?",
   "files.cleanup.confirm.runtimeDownloads": "Sağlayıcı CLI indirmeleri kaldırılsın mı?",
+  "files.conversation.workspaces": "Çalışma alanı klasörleri",
