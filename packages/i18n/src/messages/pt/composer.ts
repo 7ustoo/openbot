@@ -39,7 +39,7 @@
   "composer.upload.failed": "Falha no envio",
   "composer.upload.retry": "Tentar {name} de novo",
   "composer.voice.limitSoon": "A gravação para em {seconds} segundos.",
-  "composer.voice.limitReached": "A gravação parou no limite de 2 minutos. O que você disse está na mensagem.",
+  "composer.voice.limitReached": "A gravação parou no limite de 10 minutos. O que você disse está na mensagem.",
   "composer.queueEdit.received": "O agente já recebeu esta mensagem, então sua edição terminou.",
   "composer.queueEdit.receivedKept":
     "O agente já recebeu esta mensagem, então sua edição terminou. Suas alterações ainda estão na caixa de mensagem.",

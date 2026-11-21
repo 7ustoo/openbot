@@ -49,7 +49,7 @@
   "composer.upload.progress": "{sent} / {total}",
   "composer.upload.retry": "{name} için yeniden dene",
   "composer.voice.limitSoon": "Kayıt {seconds} saniye içinde duracak.",
-  "composer.voice.limitReached": "Kayıt 2 dakika sınırında durdu. Söyledikleriniz mesajda.",
+  "composer.voice.limitReached": "Kayıt 10 dakika sınırında durdu. Söyledikleriniz mesajda.",
   "composer.send.answer": "Yanıtı gönder",
   "composer.send.hint.enter": "Gönder (Enter). Shift+Enter yeni satır ekler.",
   "composer.send.hint.modEnterMac": "Gönder (⌘Enter). Enter yeni satır ekler.",

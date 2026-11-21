@@ -10,6 +10,7 @@
   "app.errorStatus.stop": "Não foi possível parar o agente",
   "app.errorStatus.acknowledge": "Não foi possível dispensar o aviso de falha",
   "app.provider.signedInElsewhere": "O login foi concluído no outro dispositivo.",
+  "app.voice.tooLong": "As gravações de voz são limitadas a 10 minutos.",
   "app.rail.label": "Páginas",
   "app.rail.website": "Site do OpenBot",
   "app.rail.agents": "Agentes",

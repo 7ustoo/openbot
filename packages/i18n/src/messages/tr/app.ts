@@ -10,6 +10,7 @@
   "app.errorStatus.stop": "Ajan durdurulamadı",
   "app.errorStatus.acknowledge": "Hata bildirimi kapatılamadı",
   "app.provider.signedInAs": "{account} olarak oturum açıldı.",
+  "app.voice.tooLong": "Ses kayıtları 10 dakika ile sınırlıdır.",
   "app.rail.label": "Sayfalar",
   "app.rail.website": "OpenBot web sitesi",
   "app.rail.agents": "Ajanlar",

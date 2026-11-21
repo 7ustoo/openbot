@@ -10,6 +10,7 @@
   "app.errorStatus.stop": "Impossibile fermare l'agente",
   "app.errorStatus.acknowledge": "Impossibile chiudere l'avviso di errore",
   "app.provider.newCode": "Nuovo codice",
+  "app.voice.tooLong": "Le registrazioni vocali sono limitate a 10 minuti.",
   "app.rail.label": "Pagine",
   "app.rail.website": "Sito web di OpenBot",
   "app.rail.agents": "Agenti",

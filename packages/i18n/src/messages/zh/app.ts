@@ -10,6 +10,7 @@
   "app.errorStatus.stop": "无法停止助手",
   "app.errorStatus.messageLoad": "无法加载消息",
   "app.errorStatus.acknowledge": "无法关闭失败提示",
+  "app.voice.tooLong": "语音录制最长为 10 分钟。",
   "app.rail.website": "OpenBot 网站",
   "app.rail.tasks": "任务",
   "app.rail.workflows": "工作流",

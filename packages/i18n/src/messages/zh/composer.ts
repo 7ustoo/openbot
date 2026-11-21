@@ -26,7 +26,7 @@
   "composer.upload.failed": "上传失败",
   "composer.upload.retry": "重试 {name}",
   "composer.voice.limitSoon": "录音将在 {seconds} 秒后停止。",
-  "composer.voice.limitReached": "录音已在 2 分钟上限处停止，你说的内容已放入消息。",
+  "composer.voice.limitReached": "录音已在 10 分钟上限处停止，你说的内容已放入消息。",
   "composer.queueEdit.received": "智能体已收到这条消息，因此你的编辑已结束。",
   "composer.queueEdit.receivedKept": "智能体已收到这条消息，因此你的编辑已结束。你的修改仍在消息框中。",
   "composer.queueEdit.deletedKept": "这条消息已被删除，因此你的编辑已结束。你的修改仍在消息框中。",

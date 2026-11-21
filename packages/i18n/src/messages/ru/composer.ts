@@ -32,7 +32,7 @@
   "composer.upload.progress": "{sent} из {total}",
   "composer.upload.retry": "Повторить {name}",
   "composer.voice.limitSoon": "Запись остановится через {seconds} секунд.",
-  "composer.voice.limitReached": "Запись остановлена: достигнут лимит в 2 минуты. Сказанное уже в сообщении.",
+  "composer.voice.limitReached": "Запись остановлена: достигнут лимит в 10 минут. Сказанное уже в сообщении.",
   "composer.error.cancelEdit": "Не удалось отменить редактирование сообщения в очереди. Повторите попытку.",
   "composer.error.updateQueued": "Не удалось обновить сообщение в очереди. Повторите попытку.",
   "composer.queueEdit.received": "Агент уже получил это сообщение, поэтому редактирование завершено.",

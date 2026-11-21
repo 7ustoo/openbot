@@ -7,6 +7,7 @@
   "app.errorStatus.reorder": "Не удалось изменить порядок очереди",
   "app.errorStatus.stop": "Не удалось остановить агента",
   "app.errorStatus.acknowledge": "Не удалось закрыть уведомление об ошибке",
+  "app.voice.tooLong": "Голосовые записи ограничены 10 минутами.",
   "app.avatar.tooLarge": "OpenBot не смог достаточно уменьшить это изображение. Выберите более простое изображение.",
   "app.rail.label": "Страницы",
   "app.rail.website": "Сайт OpenBot",
