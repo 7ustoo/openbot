@@ -16,3 +16,5 @@
   "error.billing.vatIdInvalid": "欧盟增值税系统中没有此增值税号。请检查号码，或不填增值税号继续。",
   "error.billing.vatIdUnverified": "欧盟增值税系统现在无法核验增值税号。请稍后重试，或不填增值税号继续。",
   "error.billing.vatUnavailable": "现在无法付款，请稍后重试。",
+  "error.billing.customServerOfferMissing": "此服务器没有可付款的方案。",
+  "error.billing.checkoutUnavailable": "现在无法开始付款。请一分钟后重试。",

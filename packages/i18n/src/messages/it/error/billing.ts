@@ -24,3 +24,5 @@
   "error.billing.vatIdUnverified":
     "Il sistema IVA dell’UE non può verificare la partita IVA ora. Riprova più tardi o continua senza partita IVA.",
   "error.billing.vatUnavailable": "Il pagamento non è disponibile ora. Riprova più tardi.",
+  "error.billing.customServerOfferMissing": "Questo server non ha un piano da pagare.",
+  "error.billing.checkoutUnavailable": "Il pagamento non può iniziare ora. Riprova tra un minuto.",

@@ -26,3 +26,5 @@
   "error.billing.vatIdUnverified":
     "Система НДС ЕС сейчас не может проверить номер НДС. Повторите попытку позже или продолжите без номера НДС.",
   "error.billing.vatUnavailable": "Оплата сейчас недоступна. Повторите попытку позже.",
+  "error.billing.customServerOfferMissing": "У этого сервера нет тарифа для оплаты.",
+  "error.billing.checkoutUnavailable": "Сейчас нельзя начать оплату. Повторите через минуту.",

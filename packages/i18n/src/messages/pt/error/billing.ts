@@ -23,3 +23,5 @@
   "error.billing.vatIdUnverified":
     "O sistema de IVA da UE não pode verificar o número de IVA agora. Tente mais tarde ou continue sem número de IVA.",
   "error.billing.vatUnavailable": "O pagamento não está disponível agora. Tente mais tarde.",
+  "error.billing.customServerOfferMissing": "Este servidor não tem um plano para pagar.",
+  "error.billing.checkoutUnavailable": "O pagamento não pode começar agora. Tente novamente em um minuto.",

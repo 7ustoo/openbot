@@ -103,6 +103,22 @@
   "server.plan.keepAgents": "Manter meus agentes",
   "server.plan.ownerRenews":
     "Os agentes de {name} não ficam disponíveis até o proprietário do servidor renovar o plano.",
+  "server.paywall.ready": "{name} está pronto",
+  "server.paywall.wakeUp": "Seus agentes acordam quando você assina.",
+  "server.paywall.yourPlan": "Seu plano",
+  "server.paywall.vcpu": "{value} vCPU",
+  "server.paywall.memory": "{value} GB de memória",
+  "server.paywall.support": "Suporte personalizado",
+  "server.paywall.perYear": "por ano",
+  "server.paywall.subscribe": "Assinar",
+  "server.paywall.checkoutFailed": "O pagamento não abriu",
+  "server.paywall.checkoutDescription": "Seus agentes estão se preparando.",
+  "server.paywall.openCheckoutAgain": "Abrir o pagamento de novo",
+  "server.paywall.active": "{name} está ativo",
+  "server.paywall.activeDescription": "Obrigado. Seus agentes estão acordados.",
+  "server.paywall.open": "Abrir {name}",
+  "server.paywall.almostReady": "{name} está quase pronto",
+  "server.paywall.ownerSubscribes": "O proprietário de {name} precisa assinar antes que seus agentes possam começar.",
   "server.compatibility.versionMismatchUpdateHostDescription":
     "Atualize o OpenBot em {name} para usar todos os recursos. A conexão usa o protocolo {protocol}. Cliente {clientVersion}; computador anfitrião {hostVersion}.",
   "server.compatibility.versionMismatchUpdateClientDescription":
