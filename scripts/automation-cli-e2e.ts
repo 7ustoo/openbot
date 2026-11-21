@@ -5,6 +5,7 @@ import {
   type QueuedMessageReceipt,
   type UpdateAgentInput,
 } from "@openbot/contracts/ipc";
+import { registerSecretValue } from "@openbot/logging";
 import { AgentSettingsRefused } from "../src/backend/agent/agent-settings-refused";
 type Outcome = "completed" | "failed" | "person" | "forever" | "behind" | "restart";
   {
@@ -36,6 +37,7 @@ const models = [
   model("claude", "claude-sonnet-5-5", "high", ["low", "medium", "high"]),
   model("claude", "claude-opus-5-5", "high", ["low", "medium", "high", "max"]),
   model("codex", "gpt-5.5", "medium", ["low", "medium"]),
+let approvalCommand: string | null = null;
 let automationRunsPerHour = DEFAULT_AGENT_DEFAULTS.automationRunsPerHour;
   if (delivery.reads === 1 || delivery.outcome === "behind") return { ...base, status: "queued", error: null };
   if (delivery.reads === 2 && delivery.outcome === "restart") restarted = restart();
@@ -48,6 +50,23 @@ const options: ConstructorParameters<typeof AutomationServer>[0] = {
                 ? "restart"
                 : "completed";
     const waiting = newest?.agentId === agentId && (newest.outcome === "person" || newest.outcome === "behind");
+      approvals:
+        waiting && approvalCommand
+          ? [
+              {
+                requestId: "approval-1",
+                agentId,
+                threadId: "thread-ada",
+                turnId: "turn-ada",
+                kind: "command" as const,
+                command: approvalCommand,
+                cwd: null,
+                reason: null,
+                grantRoot: null,
+                permissions: null,
+              },
+            ]
+          : [],
     if (busy) return Effect.fail({ cause: new AgentSettingsRefused("Wait until the agent is idle.") });
     if (input.providerAccountId === "a0000000000000000") return Effect.fail({ cause: new Error("disk full") });
 };
@@ -115,6 +134,24 @@ function restart(): Promise<void> {
   await check("a raised limit accepts the next message at once", ["run", "Ada", "hello"], 0, () => {
     return deliveries.size === beforeLimit + 1;
   });
+  automationRunsPerHour = 10;
+  const shortVaultPassword = "nt-ad";
+  registerSecretValue(shortVaultPassword, { allowShort: true });
+  registerSecretValue("gentI", { allowShort: true });
+  approvalCommand = `echo ${shortVaultPassword}`;
+  await check("a short saved secret inside an agent ID keeps the ID in the list", ["list", "--json"], 0, (run) => {
+    return parsed(run).agents[0]?.id === "agent-ada";
+  });
+  await check(
+    "a short saved secret inside an agent ID still finds the agent by ID and redacts the approval",
+    ["run", "agent-ada", "ask me", "--wait", "--json"],
+    3,
+    (run) => {
+      const approval = parsed(run).pending.approvals[0];
+      return approval?.agentId === "agent-ada" && approval.command === "echo [redacted]";
+    },
+  );
+  approvalCommand = null;
   await check("a wrong command line exits 2 also when the app is stopped", ["agent", "foo", "Ada"], 2, (run) =>
     run.stderr.includes("Usage:"),
   );
