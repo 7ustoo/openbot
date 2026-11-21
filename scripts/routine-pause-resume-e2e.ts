@@ -46,7 +46,13 @@ interface Fixture {
     const events: AgentEvent[] = [];
     const timer = new RoutineTimer(
       () => [],
-      hooks: { emit: () => {}, ownsRoutine: () => true, hasRoutine: () => true, requireKnownAgent: () => {} },
+      hooks: {
+        emit: () => {},
+        ownsRoutine: () => true,
+        hasRoutine: () => true,
+        requireKnownAgent: () => {},
+        isSideThread: () => false,
+      },
       timer,
       waits,
       timezone: () => "UTC",
@@ -63,6 +69,7 @@ interface Fixture {
         isRunning: () => false,
         usageLimited: () => false,
         routineThread: () => null,
+        waitThread: () => null,
         routineDeleted: () => Effect.void,
       },
     });

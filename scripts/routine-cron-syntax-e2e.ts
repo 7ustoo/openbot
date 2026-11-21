@@ -15,8 +15,15 @@ const RELEASED_NEXT_RUN: Record<string, string> = {
 };
 const INVALID = Object.keys(RELEASED_NEXT_RUN);
 const VALID = ["*/10 * * * *", "0,10 * * * *", "0-50/10 * * * *", "00-50/010 * * * *"];
-      hooks: { emit: () => {}, ownsRoutine: () => true, hasRoutine: () => true, requireKnownAgent: () => {} },
+      hooks: {
+        emit: () => {},
+        ownsRoutine: () => true,
+        hasRoutine: () => true,
+        requireKnownAgent: () => {},
+        isSideThread: () => false,
+      },
         routineThread: () => null,
+        waitThread: () => null,
         routineDeleted: () => Effect.void,
   const expectedNext = RELEASED_NEXT_RUN[expression];
   assert.ok(expectedNext, "Each released stored case needs its next run.");

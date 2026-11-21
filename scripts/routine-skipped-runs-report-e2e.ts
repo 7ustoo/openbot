@@ -74,7 +74,13 @@ async function openFixture(): Promise<Fixture> {
   );
   const timer = new RoutineTimer(
     () => [],
-    hooks: { emit: () => {}, ownsRoutine: () => true, hasRoutine: () => true, requireKnownAgent: () => {} },
+    hooks: {
+      emit: () => {},
+      ownsRoutine: () => true,
+      hasRoutine: () => true,
+      requireKnownAgent: () => {},
+      isSideThread: () => false,
+    },
   });
   const scheduler = new RoutineScheduler({
     store,
@@ -96,6 +102,7 @@ async function openFixture(): Promise<Fixture> {
       isRunning: () => false,
       usageLimited: () => false,
       routineThread: () => null,
+      waitThread: () => null,
       routineDeleted: () => Effect.void,
     },
   });
