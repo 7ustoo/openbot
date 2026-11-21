@@ -114,6 +114,8 @@
   "conversation.voice.key.metaWin": "Win",
   "conversation.voice.key.metaLinux": "Super",
   "conversation.voice.key.enter": "Enter",
+  "conversation.voice.key.tab": "Tab",
+  "conversation.voice.key.escape": "Esc",
   "conversation.voice.interrupt": "Böl",
   "conversation.voice.start": "Sesli konuşma başlat",
   "conversation.voice.end": "Sesli konuşmayı bitir",

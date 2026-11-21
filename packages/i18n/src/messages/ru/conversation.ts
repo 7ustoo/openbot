@@ -92,6 +92,8 @@
   "conversation.voice.key.metaWin": "Win",
   "conversation.voice.key.metaLinux": "Super",
   "conversation.voice.key.enter": "Enter",
+  "conversation.voice.key.tab": "Tab",
+  "conversation.voice.key.escape": "Esc",
   "conversation.voice.interrupt": "Прервать",
   "conversation.voice.start": "Начать голосовой разговор",
   "conversation.voice.end": "Завершить голосовой разговор",
