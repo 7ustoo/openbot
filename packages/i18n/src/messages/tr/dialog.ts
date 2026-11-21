@@ -1,4 +1,5 @@
   "dialog.chooseAgentFolder": "{agent} için bir klasör seçin",
+  "dialog.chooseChannelFolder": "{channel} için bir klasör seçin",
   "dialog.chooseAgentExclusion": "{agent} adlı ajanın değiştirmemesi gereken klasörü seç",
   "dialog.saveTransfer": "Aktarım dosyasını kaydet",
   "dialog.chooseTransfer": "Bir aktarım dosyası seçin",

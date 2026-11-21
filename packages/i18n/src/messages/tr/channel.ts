@@ -5,6 +5,11 @@
     "Üyeler bu görevi birbirine çok fazla kez aktardı. Döngüyü önlemek için durduruldu.",
   "channel.conversation.waitFull": "Bekliyor - {name}, devam eden bir görev bitince başlayacak",
   "channel.settings.memories": "Bellekler",
+  "channel.settings.folders.title": "Klasörler",
+  "channel.settings.folders.description":
+    "{channel} kanalının tüm üyeleri bu klasörlerde dosyaları değiştirebilir ve komut çalıştırabilir.",
+  "channel.settings.folders.toastAdded": "{channel} üyeleri artık {folder} içindeki dosyaları değiştirebilir",
+  "channel.settings.folders.toastRemoved": "{channel} üyeleri artık {folder} içindeki dosyaları değiştiremez",
   "channel.settings.isolated": "Bellekleri bu kanalda tut",
   "channel.settings.isolatedDescription":
     "Ajanlar burada öğrendiklerini kanal belleği olarak kaydeder. Diğer sohbetleri bunları görmez.",

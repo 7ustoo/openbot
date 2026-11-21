@@ -1,4 +1,5 @@
   "dialog.chooseAgentFolder": "为 {agent} 选择文件夹",
+  "dialog.chooseChannelFolder": "为 {channel} 选择文件夹",
   "dialog.chooseAgentExclusion": "选择 {agent} 不得更改的文件夹",
   "dialog.chooseHermesFolder": "选择 Hermes 文件夹",
   "dialog.chooseVaultCsv": "选择密码导出文件",

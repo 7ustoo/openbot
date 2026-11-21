@@ -1,4 +1,5 @@
   "dialog.chooseAgentFolder": "Выберите папку для агента {agent}",
+  "dialog.chooseChannelFolder": "Выберите папку для канала {channel}",
   "dialog.chooseAgentExclusion": "Выберите папку, которую {agent} не должен изменять",
   "dialog.saveTransfer": "Сохранение файла переноса",
   "dialog.chooseTransfer": "Выбор файла переноса",

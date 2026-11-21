@@ -14,6 +14,9 @@ export const messages = {
   "mobile.channel.form.agentOptions": "Opções",
   "mobile.channel.form.selectAll": "Selecionar tudo",
   "mobile.channel.form.deselectAll": "Desmarcar tudo",
+  "mobile.channel.folders.description":
+    "Todos os membros de {channel} podem alterar arquivos e executar comandos nestas pastas.",
+  "mobile.channel.folders.removeBody": "Os membros de {channel} não podem mais alterar arquivos em {folder}",
   "mobile.channel.newConversation.title": "Nova conversa",
   "mobile.channel.newConversation.starting": "Iniciando nova conversa…",
   "mobile.channel.newConversation.footer":

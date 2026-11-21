@@ -16,6 +16,9 @@ export const messages = {
   "mobile.channel.form.agentOptions": "Параметры",
   "mobile.channel.form.selectAll": "Выбрать все",
   "mobile.channel.form.deselectAll": "Снять выбор",
+  "mobile.channel.folders.description":
+    "Все участники канала {channel} могут изменять файлы и выполнять команды в этих папках.",
+  "mobile.channel.folders.removeBody": "Участники канала {channel} больше не могут изменять файлы в {folder}",
   "mobile.channel.newConversation.title": "Новый разговор",
   "mobile.channel.newConversation.starting": "Начинается новый разговор…",
   "mobile.channel.newConversation.footer": "Участники забывают прежние сообщения. Настройки канала сохраняются.",

@@ -15,6 +15,9 @@ export const messages = {
   "mobile.channel.form.agentOptions": "Seçenekler",
   "mobile.channel.form.selectAll": "Tümünü seç",
   "mobile.channel.form.deselectAll": "Seçimi kaldır",
+  "mobile.channel.folders.description":
+    "{channel} kanalının tüm üyeleri bu klasörlerde dosyaları değiştirebilir ve komut çalıştırabilir.",
+  "mobile.channel.folders.removeBody": "{channel} üyeleri artık {folder} içindeki dosyaları değiştiremez",
   "mobile.channel.newConversation.title": "Yeni konuşma",
   "mobile.channel.newConversation.starting": "Yeni konuşma başlatılıyor…",
   "mobile.channel.newConversation.footer": "Üyeler önceki mesajları unutur. Kanal ayarları kalır.",
