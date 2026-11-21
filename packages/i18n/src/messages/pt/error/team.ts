@@ -77,6 +77,8 @@
   "error.team.providerDefaultUnsupported": "Esta conexão não oferece suporte ao provedor padrão.",
   "error.team.mcpServerListNeedsUpdate":
     "Atualize o OpenBot neste dispositivo para usar mais de {limit} servidores MCP neste servidor.",
+  "error.team.providerAccountListNeedsUpdate":
+    "Atualize o OpenBot neste dispositivo para usar mais de {limit} contas de um provedor neste servidor.",
   "error.team.machineResourcesUnsupported": "Esta conexão não oferece suporte ao uso da máquina.",
   "error.team.machineAlertMemberInvalid":
     "Só um proprietário ou administrador deste servidor pode receber alertas da máquina.",
