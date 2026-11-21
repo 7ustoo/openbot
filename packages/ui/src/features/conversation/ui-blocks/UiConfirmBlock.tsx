@@ -12,6 +12,7 @@ import { createEffect, createSignal, createUniqueId, For, flush, Match, onSettle
 export interface UiConfirmBlockProps extends Omit<UiBlockProps<UiConfirmSpec>, "onRespond"> {
   onRespond: (response: UiBlockResponse, preview?: string) => void;
   canEditPreview?: boolean | undefined;
+  onDraftChange?: ((draft: string | undefined) => void) | undefined;
 function UiConfirmPreview(props: { children: JSX.Element }) {
   const { t } = useText();
   const previewId = createUniqueId();
@@ -114,8 +115,13 @@ function countdownClock(totalSeconds: number): string {
   let editor: HTMLTextAreaElement | undefined;
   const opensEditor = (action: UiAction) =>
     action.id === UI_CONFIRM_EDIT_ACTION_ID && props.canEditPreview === true && uiConfirmPreviewEditable(props.spec);
+  function changeDraft(value: string | undefined): void {
+    setDraft(value);
+    props.onDraftChange?.(value);
+  }
+
   function startEditing(): void {
-    setDraft(props.spec.preview);
+    changeDraft(props.spec.preview);
     flush();
     editor?.focus();
   }
@@ -180,7 +186,7 @@ function countdownClock(totalSeconds: number): string {
           maxlength={UI_BLOCK_LIMITS.preview}
           aria-label={t("uiBlock.confirm.previewLabel")}
           disabled={locked()}
-          onValueChange={(value) => setDraft(value)}
+          onValueChange={changeDraft}
         />
               <Button type="button" size="sm" variant="secondary" disabled={props.busy === true} onClick={stopAsking}>
                 {t("common.cancel")}

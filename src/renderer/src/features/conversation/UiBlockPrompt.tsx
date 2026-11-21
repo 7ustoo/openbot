@@ -9,6 +9,7 @@ import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
   agentId?: string | undefined;
   canEditPreview?: boolean | undefined;
+  onUnsentPreviewChange?: ((text: string | undefined) => void) | undefined;
 function vaultFormValues(input: VaultSaveInput): Record<string, string> {
   switch (input.kind) {
     case "login":
@@ -55,8 +56,22 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
 
   const { t, format, errorMessage, sourceText } = useText();
     if (current.status === "closed" && current.outcome) return { ...current, outcome: sourceText(current.outcome) };
+  let previewDraft: string | undefined;
+  const unsentPreview = () => {
+    const spec = props.block.spec;
+    return spec.type === "confirm" && previewDraft?.trim() && previewDraft !== spec.preview ? previewDraft : undefined;
+  };
+
+  function changePreviewDraft(draft: string | undefined): void {
+    previewDraft = draft;
+    props.onUnsentPreviewChange?.(unsentPreview());
+  }
+
   function respond(response: UiBlockResponse, preview?: string): void {
+    props.onUnsentPreviewChange?.(undefined);
     void send(uiConfirmAnswersWithPreview(spec, response, preview), {
+    }).then(() => {
+      if (state().status === "pending") props.onUnsentPreviewChange?.(unsentPreview());
   const apiKeyRequest = createMemo(() => apiKeyRequestOf(props.block));
 
   const prefill = () => {
@@ -134,6 +149,7 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
         state={state()}
         busy={busy()}
         canEditPreview={props.canEditPreview}
+        onPreviewDraftChange={changePreviewDraft}
               imagesAsLinks
             />
           </div>
