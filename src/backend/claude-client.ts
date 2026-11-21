@@ -697,6 +697,11 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       });
   });
 
+    return !this.runsBackgroundWork();
+  }
+
+  runsBackgroundWork(): boolean {
+    return [...this.#threads.ids()].some((id) => Boolean(this.#threads.get(id)?.backgroundTasks));
   holdsBackgroundWork(threadId: string): Effect.Effect<boolean, ProviderClientOperationError> {
     return Effect.sync(() => {
       const thread = this.#threads.get(threadId);
