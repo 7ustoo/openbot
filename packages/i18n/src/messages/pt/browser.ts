@@ -3,6 +3,8 @@
   "browser.stopLoading": "Parar carregamento",
   "browser.pip.reattachFailed": "O OpenBot não conseguiu reanexar o navegador.",
   "browser.pip.closeFailed": "O OpenBot não conseguiu fechar a janela flutuante do navegador.",
+  "browser.window.open": "Abrir navegador em nova janela",
+  "browser.window.openFailed": "O OpenBot não conseguiu abrir a janela do navegador.",
   "browser.liveView.label": "Visualização ao vivo da página no servidor",
   "browser.liveView.connecting": "Conectando à página no servidor…",
   "browser.liveView.clipboardUnsupported": "Atualize o servidor para copiar e colar nesta página.",

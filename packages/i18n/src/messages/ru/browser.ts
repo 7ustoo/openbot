@@ -2,6 +2,8 @@
   "browser.stopLoading": "Остановить загрузку",
   "browser.pip.reattachFailed": "OpenBot не удалось вернуть браузер в боковую панель.",
   "browser.pip.closeFailed": "OpenBot не удалось закрыть окно браузера.",
+  "browser.window.open": "Открыть браузер в новом окне",
+  "browser.window.openFailed": "OpenBot не удалось открыть окно браузера.",
   "browser.liveView.label": "Страница на сервере в реальном времени",
   "browser.liveView.connecting": "Подключаюсь к странице на сервере…",
   "browser.liveView.failed": "Не удалось показать эту страницу в реальном времени.",

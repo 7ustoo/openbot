@@ -2,6 +2,8 @@
   "browser.stopLoading": "停止加载",
   "browser.pip.reattachFailed": "OpenBot 无法重新附加浏览器。",
   "browser.pip.closeFailed": "OpenBot 无法关闭浏览器弹窗。",
+  "browser.window.open": "在新窗口中打开浏览器",
+  "browser.window.openFailed": "OpenBot 无法打开浏览器窗口。",
   "browser.liveView.pageCopied": "页面复制了文本。选择“复制”即可将其放入剪贴板。",
   "browser.secret.saveToVaultOn": "保存到 {server} 的保险库",
   "browser.secret.saveToVaultLocal": "保存到这台电脑的保险库",

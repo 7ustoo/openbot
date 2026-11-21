@@ -6,6 +6,8 @@
   "browser.pip.window": "Tarayıcı (Resim içinde Resim)",
   "browser.pip.reattachFailed": "OpenBot tarayıcıyı kenar çubuğuna geri ekleyemedi.",
   "browser.pip.closeFailed": "OpenBot tarayıcı açılır penceresini kapatamadı.",
+  "browser.window.open": "Tarayıcıyı yeni pencerede aç",
+  "browser.window.openFailed": "OpenBot tarayıcı penceresini açamadı.",
   "browser.liveView.label": "Sunucudaki sayfanın canlı görünümü",
   "browser.liveView.connecting": "Sunucudaki sayfaya bağlanılıyor…",
   "browser.liveView.clipboardUnsupported": "Bu sayfada kopyalayıp yapıştırmak için sunucuyu güncelleyin.",

@@ -8,6 +8,8 @@
   "browser.stopLoading": "Interrompi caricamento",
   "browser.pip.reattachFailed": "OpenBot non è riuscito a riagganciare il browser.",
   "browser.pip.closeFailed": "OpenBot non è riuscito a chiudere il popup del browser.",
+  "browser.window.open": "Apri il browser in una nuova finestra",
+  "browser.window.openFailed": "OpenBot non è riuscito ad aprire la finestra del browser.",
   "browser.liveView.label": "Vista in diretta della pagina sul server",
   "browser.liveView.connecting": "Connessione alla pagina sul server…",
   "browser.liveView.pageCopied": "La pagina ha copiato del testo. Scegli Copia per metterlo negli appunti.",
