@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { app, type Details, powerMonitor } from "electron";
 import { countCrashDumps } from "./run-marker";
+const GPU_RECORD_VERSION = 2;
 const GPU_EXIT_ON_CONTEXT_LOST = 34 << 8;
 const GPU_RESTART_LOOP_LIMIT = 10;
 const GPU_RESTART_LOOP_WINDOW_MS = 60_000;
@@ -94,6 +95,8 @@ function chromiumMajorVersion(): string {
   return process.versions.chrome?.split(".")[0] ?? "";
 }
 
+    if (!isDynamicRecord(parsed) || parsed.version !== GPU_RECORD_VERSION || !isString(parsed.chromium))
+      return undefined;
     return { chromium: parsed.chromium, retried: parsed.retried === true };
 function readUnfinishedStart(path: string): UnfinishedStart | undefined {
   const record = readGpuFailure(path);
@@ -108,4 +111,7 @@ function readUnfinishedStart(path: string): UnfinishedStart | undefined {
 }
 
 function writeGpuFailure(path: string, chromiumMajor: string, retried = false): void {
-    writeFileSync(path, JSON.stringify({ version: 1, chromium: chromiumMajor, ...(retried ? { retried } : {}) }));
+    writeFileSync(
+      path,
+      JSON.stringify({ version: GPU_RECORD_VERSION, chromium: chromiumMajor, ...(retried ? { retried } : {}) }),
+    );

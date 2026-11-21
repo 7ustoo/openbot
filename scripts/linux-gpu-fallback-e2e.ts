@@ -1,6 +1,8 @@
 import { countCrashDumps } from "../src/main/run-marker";
   webglRenderer: string | null;
   crashDumps: string;
+  const crashRecord = JSON.parse(readFileSync(join(data, GPU_CRASH_FILE), "utf8"));
+  assert.equal(crashRecord.version, 2, "the crash file has the current record version");
   let softwareGpuProcess = await until(() => descendantWithType(launch.ready.pid, "gpu-process"), "a GPU process");
   for (let exit = 0; exit < 3; exit += 1) softwareGpuProcess = await stopGpuProcess(launch, softwareGpuProcess);
   steps.push({ step: "software start after 3 GPU process exits", ready: launch.ready, gpuProcess: softwareGpuProcess });
@@ -22,6 +24,17 @@ import { countCrashDumps } from "../src/main/run-marker";
   }
   assert.equal(await launch.exited, 0, "a GPU process restart loop ends with a clean quit");
   steps.push({ step: "software start with a GPU process restart loop", ready: launch.ready });
+  await writeFile(join(data, GPU_CRASH_FILE), JSON.stringify({ version: 2, chromium: "0" }));
+  const staleRecords = join(root, "stale-records");
+  await mkdir(staleRecords, { recursive: true });
+  const staleRecord = JSON.stringify({ version: 1, chromium: crashRecord.chromium });
+  await writeFile(join(staleRecords, GPU_CRASH_FILE), staleRecord);
+  await writeFile(join(staleRecords, GPU_START_FILE), staleRecord);
+  launch = await start(staleRecords, 600_000);
+  assert.deepEqual(launch.ready.mode, { hardwareAcceleration: true, reason: "default" });
+  assert.equal(launch.ready.hardwareAccelerationEnabled, true);
+  await quit(launch);
+  steps.push({ step: "records from a version before the false-crash fixes", ready: launch.ready });
   const contextLost = join(root, "context-lost");
   launch = await start(contextLost, 1_000, {}, ["--context-lost"]);
   assert.equal(existsSync(join(contextLost, GPU_CRASH_FILE)), false, "a context-loss exit writes no crash file");
