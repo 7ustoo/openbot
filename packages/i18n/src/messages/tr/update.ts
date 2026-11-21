@@ -3,6 +3,9 @@
   "update.provider.downloaded": "{name} indirildi",
   "update.provider.downloadFailed": "{name} indirilemedi",
   "update.provider.waiting": "{name} güncellemesi bekliyor",
+  "update.idleRestart.restartNowTitle": "OpenBot şimdi yeniden başlatılsın mı?",
+  "update.idleRestart.restartNowDescription": "Bitmemiş ajan turları ve rutin çalıştırmaları şimdi durur.",
+  "update.idleRestart.keepWaiting": "Beklemeye devam et",
   "update.whatsNew.changelogFailed": "OpenBot sürüm günlüğünü açamadı.",
   "update.required.description":
     "OpenBot {version} artık desteklenmiyor. Devam etmek için {minimum} veya daha yeni bir sürüme güncelleyin.",
