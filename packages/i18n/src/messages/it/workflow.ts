@@ -469,6 +469,7 @@ export const messages = {
   "workflow.canvas.action.resetSize": "Ripristina dimensione",
   "workflow.canvas.action.addHere": "Aggiungi nodo qui",
   "workflow.canvas.action.deleteConnection": "Elimina connessione",
+  "workflow.canvas.action.tidy": "Riordina",
   "workflow.canvas.action.undo": "Annulla",
   "workflow.canvas.action.redo": "Ripeti",
   "workflow.canvas.action.search": "Cerca",
