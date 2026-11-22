@@ -15,6 +15,7 @@
     "Esegui OpenBot sul tuo computer per chattare con i tuoi agenti da questo browser. Puoi anche unirti a un server con un invito.",
   "webClient.connect.descriptionHosted":
     "Crea un server ospitato per chattare con i tuoi agenti da questo browser. Puoi anche eseguire OpenBot sul tuo computer o unirti a un server con un invito.",
+  "webClient.connect.stepRemote": "In OpenBot, apri Impostazioni server > Membri e attiva Pubblica questo server.",
   "webClient.notice.createServer": "Crea un server ospitato",
   "webClient.notice.refreshHosts": "Aggiorna i server",
   "webClient.otherTab.title": "{name} è aperto in un'altra scheda",

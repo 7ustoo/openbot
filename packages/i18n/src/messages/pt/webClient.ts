@@ -14,6 +14,8 @@
     "Execute o OpenBot no seu computador para conversar com seus agentes neste navegador. Você também pode entrar em um servidor com um convite.",
   "webClient.connect.descriptionHosted":
     "Crie um servidor hospedado para conversar com seus agentes neste navegador. Você também pode executar o OpenBot no seu computador ou entrar em um servidor com um convite.",
+  "webClient.connect.stepRemote":
+    "No OpenBot, abra Configurações do servidor > Membros e ative Publicar este servidor.",
   "webClient.notice.createServer": "Criar servidor hospedado",
   "webClient.notice.refreshHosts": "Atualizar servidores",
   "webClient.otherTab.title": "{name} está aberto em outra aba",
