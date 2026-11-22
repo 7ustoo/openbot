@@ -184,6 +184,8 @@
   "chat.mcpSignIn.unavailable": "请在你电脑上的 OpenBot 中登录 {name}：市场，应用，{name}。",
   "chat.serverInstall.title": "新服务器",
   "chat.serverInstall.expired": "命令已过期。请让代理生成一个新命令。",
+  "chat.compaction.cacheExpiryRunning": "正在提示缓存过期前压缩上下文",
+  "chat.compaction.cacheExpiryCompleted": "已在提示缓存过期前压缩上下文",
   "chat.reference.kind.tab": "浏览器标签页",
   "chat.reference.kind.thread": "话题",
   "chat.reference.open.tab": "显示浏览器标签页 {name}",

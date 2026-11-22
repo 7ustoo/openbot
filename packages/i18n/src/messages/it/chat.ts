@@ -216,6 +216,8 @@
   "chat.suggestion.notAllowed": "Solo il proprietario del server o un amministratore può connettere {name}.",
   "chat.serverInstall.title": "Nuovo server",
   "chat.serverInstall.expired": "Il comando è scaduto. Chiedine uno nuovo all'agente.",
+  "chat.compaction.cacheExpiryRunning": "Compattazione del contesto prima della scadenza della cache dei prompt",
+  "chat.compaction.cacheExpiryCompleted": "Contesto compattato prima della scadenza della cache dei prompt",
   "chat.reference.kind.tab": "Scheda del browser",
   "chat.reference.kind.thread": "Thread",
   "chat.reference.open.tab": "Mostra la scheda del browser {name}",
