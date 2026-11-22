@@ -1,3 +1,4 @@
+  "account.usage.readFailed": "无法读取用量",
   "account.usage.window.cursorModels": "Cursor 模型",
   "account.usage.window.otherModels": "其他模型",
   "account.usage.window.total": "总计",

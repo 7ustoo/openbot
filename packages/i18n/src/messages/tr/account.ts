@@ -5,6 +5,7 @@
   "account.usage.notReported": "Limit bildirilmedi",
   "account.usage.value.notReported": "Bildirilmedi",
   "account.usage.providerNotReported": "Kullanım verisi yok",
+  "account.usage.readFailed": "Kullanım okunamadı",
   "account.usage.row.notReported": "{name}, kullanım bildirilmedi",
   "account.usage.row.loading": "{name}, yükleniyor",
   "account.usage.row.window": "{window} %{percent} kaldı",

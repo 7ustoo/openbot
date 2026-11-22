@@ -1,5 +1,6 @@
   "account.usage.value.notReported": "Не сообщается",
   "account.usage.providerNotReported": "Нет данных об использовании",
+  "account.usage.readFailed": "Не удалось прочитать данные",
   "account.usage.row.notReported": "{name}, данные об использовании не передаются",
   "account.usage.row.window": "{window}: осталось {percent}%",
   "account.usage.resetsAt": "Сброс: {time}",

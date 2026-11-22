@@ -3,6 +3,7 @@
   "account.usage.notReported": "Nenhum limite informado",
   "account.usage.value.notReported": "Não informado",
   "account.usage.providerNotReported": "Sem dados de uso",
+  "account.usage.readFailed": "Não foi possível ler o uso",
   "account.usage.row.notReported": "{name}, uso não informado",
   "account.usage.row.loading": "{name}, carregando",
   "account.usage.row.window": "{window} {percent}% restante",

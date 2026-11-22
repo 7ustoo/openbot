@@ -1,3 +1,4 @@
+  "account.usage.readFailed": "Impossibile leggere l’utilizzo",
   "account.usage.row.window": "{window}: {percent}% rimanente",
   "account.usage.row.resets": "si azzera il {time}",
   "account.usage.resetsAt": "Si azzera il {time}",
