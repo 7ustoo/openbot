@@ -55,6 +55,7 @@
   "error.team.instanceTransferUnsupported": "Bu bağlantı ajan aktarımını desteklemiyor.",
   "error.team.pushNotificationsUnsupported": "Bu ana makine bir telefona bildirim gönderemez.",
   "error.team.hostTimezoneUnsupported": "Bu bağlantı sunucunun saat dilimini desteklemiyor.",
+  "error.team.hostVoiceModelUnsupported": "Bu bağlantı sunucunun konuşma tanıma modelini desteklemiyor.",
   "error.team.hostRestartUnsupported": "Bu bağlantı sunucuyu yeniden başlatmayı desteklemiyor.",
   "error.team.ownerTransferUnsupported": "Bu sunucu sahiplik devrini desteklemiyor.",
   "error.team.hostKeyRotationUnsupported": "Bu bağlantı sunucu anahtarı değişikliğini desteklemiyor.",

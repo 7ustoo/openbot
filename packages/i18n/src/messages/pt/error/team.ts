@@ -58,6 +58,8 @@
   "error.team.instanceTransferUnsupported": "Esta conexão não oferece suporte à transferência de agentes.",
   "error.team.pushNotificationsUnsupported": "Este computador anfitrião não pode enviar notificações para um celular.",
   "error.team.hostTimezoneUnsupported": "Esta conexão não oferece suporte ao fuso horário do servidor.",
+  "error.team.hostVoiceModelUnsupported":
+    "Esta conexão não oferece suporte ao modelo de reconhecimento de fala do servidor.",
   "error.team.hostRestartUnsupported": "Esta conexão não oferece suporte à reinicialização do servidor.",
   "error.team.ownerTransferUnsupported": "Este servidor não permite transferir a propriedade.",
   "error.team.hostKeyRotationUnsupported": "Esta conexão não oferece suporte à alteração da chave do servidor.",
