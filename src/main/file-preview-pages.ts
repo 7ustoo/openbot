@@ -1,5 +1,6 @@
 import { realpath } from "node:fs/promises";
 import { extname, join, relative, sep } from "node:path";
+import { ATTACHMENT_LIMITS } from "@openbot/contracts/input-limits";
 import { runCauseEffect } from "../backend/effect-boundary";
 import { isPathInside } from "../backend/path-containment";
 import { attachmentDocumentHeaders, chatVisualResponse } from "./chat-visual-protocol";
@@ -17,7 +18,27 @@ const PAGE_ASSET_TYPES: Readonly<Record<string, string>> = {
 
 interface FilePreviewPage {
   bytes: Uint8Array;
+  pdf: boolean;
   folder?: string;
+}
+
+function isPdfMimeType(mimeType: string): boolean {
+  return (mimeType.split(";", 1)[0] ?? "").trim().toLowerCase() === "application/pdf";
+}
+
+function pageByteLimit(mimeType: string): number {
+  if (isPdfMimeType(mimeType)) return ATTACHMENT_LIMITS.fileBytes;
+  return isChatVisualMimeType(mimeType) ? CHAT_VISUAL_PAGE_LIMIT : -1;
+}
+
+function pdfResponse(bytes: Uint8Array): Response {
+  return new Response(new Uint8Array(bytes), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 function pageAssetType(path: string): string | undefined {
@@ -27,7 +48,8 @@ function pageAssetType(path: string): string | undefined {
 
   readonly #pages = new Map<string, FilePreviewPage>();
   add(mimeType: string, bytes: Uint8Array, generation: number, folder?: string): string | undefined {
-    this.#pages.set(address, { bytes: bytes.slice(), ...(folder ? { folder } : {}) });
+      bytes.byteLength > pageByteLimit(mimeType) ||
+    this.#pages.set(address, { bytes: bytes.slice(), pdf: isPdfMimeType(mimeType), ...(folder ? { folder } : {}) });
     return this.#page(url)?.bytes;
   }
 
@@ -35,6 +57,7 @@ function pageAssetType(path: string): string | undefined {
   async response(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const page = request.method === "GET" ? this.#page(url) : undefined;
+    if (page?.pdf) return pdfResponse(page.bytes);
     if (page) {
       const base =
         page.folder && !/<base\b[^>]*\bhref\s*=/iu.test(new TextDecoder().decode(page.bytes))
