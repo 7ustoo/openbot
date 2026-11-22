@@ -27,6 +27,7 @@
   "error.provider.reasoningEffortsInvalid": "模型的推理强度无效。",
   "error.provider.inputsInvalid": "模型的输入类型无效。",
   "error.provider.headerValueMissing": "请填写请求头 {name} 的值。",
+  "error.provider.acpModelsNotLoaded": "{provider} 无法加载其模型。请重新发送消息。",
   "error.provider.codexManagedNotStarted": "ChatGPT 已下载，但无法启动。请在 OpenBot 中重新下载。",
   "error.provider.claudeManagedNotStarted": "Claude 已下载，但无法启动。请在 OpenBot 中重新下载。",
   "error.provider.stoppedBeforeStart": "{provider} 在此消息开始前停止了。请重新发送此消息。",

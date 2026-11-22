@@ -37,6 +37,8 @@
   "error.provider.inputsInvalid": "I tipi di input di un modello non sono validi.",
   "error.provider.keyInvalidCharacters":
     "La chiave del provider contiene uno spazio o un carattere che una chiave non può contenere.",
+  "error.provider.acpModelsNotLoaded":
+    "{provider} non è riuscito a caricare i suoi modelli. Invia di nuovo il messaggio.",
   "error.provider.codexManagedNotStarted":
     "ChatGPT è stato scaricato ma non è stato possibile avviarlo. Scaricalo di nuovo in OpenBot.",
   "error.provider.claudeManagedNotStarted":

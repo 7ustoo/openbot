@@ -37,6 +37,7 @@
   "error.provider.reasoningEffortsInvalid": "Уровни усилий модели недопустимы.",
   "error.provider.inputsInvalid": "Типы входных данных модели недопустимы.",
   "error.provider.keyInvalidCharacters": "Ключ провайдера содержит пробел или символ, который не может быть в ключе.",
+  "error.provider.acpModelsNotLoaded": "{provider} не смог загрузить свои модели. Отправьте сообщение ещё раз.",
   "error.provider.codexManagedNotStarted":
     "ChatGPT загружен, но запустить его не удалось. Загрузите его заново в OpenBot.",
   "error.provider.claudeManagedNotStarted":
