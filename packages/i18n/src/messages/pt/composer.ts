@@ -30,6 +30,7 @@
   "composer.picker.skillProblem": "{name} não está disponível. {problem} Peça ao agente para corrigir.",
   "composer.token.quote": "Citação {name}",
   "composer.voice.cancel": "Cancelar gravação de voz",
+  "composer.voice.starting": "Iniciando a gravação de voz",
   "composer.voice.microphoneUnavailable":
     "O OpenBot não conseguiu abrir o microfone. Feche outros apps que o usam, confira se ele está conectado e permitido nas configurações do sistema e tente de novo.",
   "composer.attachment.adding": "Adicionando {name}",

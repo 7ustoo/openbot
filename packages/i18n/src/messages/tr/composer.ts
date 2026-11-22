@@ -39,6 +39,7 @@
   "composer.picker.skillProblem": "{name} kullanılamıyor. {problem} Düzeltmesi için ajana sor.",
   "composer.token.quote": "Alıntı {name}",
   "composer.voice.cancel": "Ses kaydını iptal et",
+  "composer.voice.starting": "Ses kaydı başlatılıyor",
   "composer.voice.microphoneUnavailable":
     "OpenBot mikrofonu açamadı. Mikrofonu kullanan diğer uygulamaları kapatın, bağlı olduğundan ve sistem ayarlarında izin verildiğinden emin olun, sonra tekrar deneyin.",
   "composer.attachment.remove": "{name} öğesini kaldır",

@@ -23,6 +23,7 @@
   "composer.picker.skillProblem": "Навык {name} недоступен. {problem} Попросите агента исправить его.",
   "composer.token.quote": "Цитата {name}",
   "composer.voice.cancel": "Отменить запись голоса",
+  "composer.voice.starting": "Запуск голосовой записи",
   "composer.voice.microphoneUnavailable":
     "OpenBot не удалось открыть микрофон. Закройте другие приложения, которые его используют, проверьте, что он подключён и разрешён в системных настройках, и повторите попытку.",
   "composer.attachment.adding": "Добавление {name}",
