@@ -10,6 +10,8 @@
     "La connessione all'host è troppo lenta per l'immagine. Riprova: la prossima connessione userà una qualità più bassa.",
   "error.remote.streamTooSlow":
     "La connessione all'host è troppo lenta per l'immagine. Usa una rete più veloce, poi riprova.",
+  "error.remote.noPictureSwitchEncoder":
+    "L'host non ha inviato alcuna immagine. Riprova: la prossima connessione usa un'impostazione video che funziona su più computer.",
   "error.remote.hostKeyMissing":
     "OpenBot non può verificare questo server perché la sua chiave di sicurezza manca o è cambiata. Chiedi al proprietario del server di controllarlo.",
   "error.remote.connectionNotStarted":
