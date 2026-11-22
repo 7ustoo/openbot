@@ -316,6 +316,7 @@
   "error.provider.accountsReadOnly":
     "As contas salvas do provedor não podem ser lidas. Atualize o OpenBot antes de alterá-las.",
   "error.provider.accountSignedOut": "A sessão desta conta de {provider} foi encerrada. Entre novamente.",
+  "error.provider.sessionSettingsTimedOut": "A sessão do agente não respondeu a tempo. Tente novamente.",
   "error.provider.acpSessionBusy":
     "{provider} ainda está terminando um turno interrompido. Tente novamente em instantes.",
   "error.provider.acpSessionStale":
