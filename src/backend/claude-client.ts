@@ -280,6 +280,7 @@ const TOOL_DESCRIPTION_LIMIT = 120;
 const LABELLED_TOOLS: ReadonlySet<string> = new Set(["Bash", "Task", "Agent"]);
 
   CLAUDE_CODE_ARTIFACT: "0",
+  CLAUDE_CODE_SILENT_TURN_REMINDER: "0",
 const CLAUDE_TERMINAL_CHANNEL_TOOLS: readonly string[] = [
   "mcp__openbot__channel_result",
   "mcp__openbot__channel_reply",
