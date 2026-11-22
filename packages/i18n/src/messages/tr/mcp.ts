@@ -4,6 +4,8 @@
     "{name} hesabınızda oturum açın. OpenBot, bu hesabın erişebildiği araçları alır ve şifre almaz.",
   "mcp.signIn.pageDescription": "Bu sayfa {host} üzerindeki tarayıcıda açık. Burada oturum açın.",
   "mcp.signIn.copyHint": "Sayfa yüklenmezse bağlantıyı kopyalayıp başka bir tarayıcıda aç.",
+  "mcp.signIn.pasteHint":
+    "Başka bir cihazda oturum açarsan, sonunda o tarayıcının gösterdiği adresi kopyalayıp buraya yapıştır.",
   "mcp.status.failed": "Başarısız",
   "mcp.status.signedIn": "Oturum açık",
   "mcp.status.signingIn": "Oturum açılıyor…",
