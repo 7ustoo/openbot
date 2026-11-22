@@ -233,6 +233,7 @@
   "server.invite.emptyTitle": "发出第一份{word}。",
   "server.invite.emptyWord": "邀请",
   "server.desktop.gatewayPolicyDescription": "远程桌面没有单独的密码。下方设置决定谁可以控制此电脑。",
+  "server.desktop.needsX11Session": "需要 X11 会话",
   "server.desktop.accessLabel": "谁可以控制此电脑",
   "server.desktop.accessDescription": "可以从其他设备打开此电脑桌面的成员。",
   "server.desktop.accessOwner": "仅所有者",

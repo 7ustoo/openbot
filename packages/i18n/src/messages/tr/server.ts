@@ -301,6 +301,7 @@
   "server.invite.revokeDescription": "Davet artık çalışmaz. Bu davetle katılanlar üye olarak kalır.",
   "server.desktop.gatewayPolicyDescription":
     "Uzak masaüstü için ayrı bir parola yok. Bu bilgisayarı kimin kontrol edebileceğini aşağıdaki ayarlar belirler.",
+  "server.desktop.needsX11Session": "X11 oturumu gerekli",
   "server.desktop.accessLabel": "Bu bilgisayarı kim kontrol edebilir",
   "server.desktop.accessDescription": "Bu bilgisayarın masaüstünü başka bir cihazdan açabilen üyeler.",
   "server.desktop.accessOwner": "Yalnızca sahip",

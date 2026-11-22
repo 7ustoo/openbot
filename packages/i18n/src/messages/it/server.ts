@@ -231,6 +231,7 @@
   "server.invite.emptyWord": "invito",
   "server.desktop.gatewayPolicyDescription":
     "Non c'è una password separata per il desktop remoto. Le impostazioni qui sotto scelgono chi può controllare questo computer.",
+  "server.desktop.needsX11Session": "Serve una sessione X11",
   "server.desktop.accessLabel": "Chi può controllare questo computer",
   "server.desktop.accessDescription":
     "I membri che possono aprire il desktop di questo computer da un altro dispositivo.",
