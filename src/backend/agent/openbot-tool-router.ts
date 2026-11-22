@@ -53,11 +53,13 @@ import type {
   UpdateAgentInput,
 } from "@openbot/contracts/ipc";
 import {
+  type AgentPermissionLevel,
   agentAccessRank,
   agentComputerUseEnabled,
   agentMemoryEnabled,
   agentNewChatAllowed,
   agentPermissionLevel,
+  agentPermissionLevels,
   agentQuickAcknowledgementEnabled,
   COMPUTER_USE_MCP_SERVER_ID,
   channelAllowsBrowser,
@@ -220,7 +222,14 @@ import {
   type ScreenCaptureImage,
   type ScreenCaptureRequest,
 } from "./screen-capture";
-import { searchChatPlaces, searchServerPlaces, searchSettingLinks, settingLinkSummary } from "./setting-links";
+import {
+  agentAccessSummary,
+  type SettingLinkSummary,
+  searchChatPlaces,
+  searchServerPlaces,
+  searchSettingLinks,
+  settingLinkSummary,
+} from "./setting-links";
 import { type AgentSidebar, handleSidebarTool, SIDEBAR_TOOL_NAMES } from "./sidebar-tools";
 import { LOCAL_SKILL_TOOL_DEFINITIONS, type LocalSkillTools, runLocalSkillTool } from "./skill-tools";
 import { isDynamicToolCall } from "./thread-items";
@@ -1661,6 +1670,20 @@ export class OpenBotToolRouter {
     return agent === undefined || agentMemoryEnabled(agent);
   }
 
+  #permissionLevel(agent: AgentSummary): AgentPermissionLevel {
+    return agentPermissionLevel({
+      access: workspaceAccessEnforced(agent) ? "workspace" : "full",
+      autoApprove: this.#approvalAutomation.autoApproves(agent.id),
+    });
+  }
+
+  #settingForCaller(summary: SettingLinkSummary, callerId: string): SettingLinkSummary {
+    if (summary.id !== "agent.access") return summary;
+    const caller = this.#hooks.listAgents().find((candidate) => candidate.id === callerId);
+    if (!caller) return summary;
+    return agentAccessSummary(summary, agentPermissionLevels(caller.provider, this.#permissionLevel(caller)));
+  }
+
   #requireAgent(agentId: string): AgentSummary {
     const agents = this.#hooks.listAgents();
     const agent = agents.find((candidate) => candidate.id === agentId);
@@ -1698,10 +1721,7 @@ export class OpenBotToolRouter {
       skillsError = error instanceof Error ? error.message : String(error);
     }
     const access = workspaceAccessEnforced(agent) ? "workspace" : "full";
-    const permissions = agentPermissionLevel({
-      access,
-      autoApprove: this.#approvalAutomation.autoApproves(agent.id),
-    });
+    const permissions = this.#permissionLevel(agent);
     return {
       id: agent.id,
       name: agent.name,
@@ -1717,13 +1737,13 @@ export class OpenBotToolRouter {
       ...agentAccountSetup(agent),
       access,
       permissions,
+      permissionLevels: agentPermissionLevels(agent.provider, permissions),
       computerUse,
       ...(computerUse
         ? { computerUseReady: mcpServers.some((server) => server.id === COMPUTER_USE_MCP_SERVER_ID) }
         : {}),
       notifications: agent.notifications,
       ...this.#agentBrowserProfile(agent),
-      autoApprove: permissions === "full",
       ...(skills ? { skills } : { skillsError }),
       routines: this.#routines.list(agent.id).map((routine) => ({
         id: routine.id,
@@ -2408,7 +2428,7 @@ export class OpenBotToolRouter {
       if (!isRecord(args) || !isString(args.setting)) throw new Error("setting must be a setting id or words.");
       const setting = args.setting.trim();
       if (!isSettingLinkId(setting)) {
-        const matches = searchSettingLinks(setting);
+        const matches = searchSettingLinks(setting).map((match) => this.#settingForCaller(match, senderAgentId));
         const serverPlaces = searchServerPlaces(setting);
         const chatPlaces = searchChatPlaces(setting);
         const found = matches.length > 0 || serverPlaces.length > 0 || chatPlaces.length > 0;
@@ -2438,7 +2458,7 @@ export class OpenBotToolRouter {
             : `No setting matches. ${apps} For a setting, try other English words once, such as the name of the feature. Otherwise say that you found no setting for it, and offer openbot.send_feedback with an idea.`,
         });
       }
-      const shown = settingLinkSummary(setting);
+      const shown = this.#settingForCaller(settingLinkSummary(setting), senderAgentId);
       this.#postSystemCard(senderAgentId, executionThreadId, params.turnId, {
         itemType: settingLinkItemType(setting),
         text: sourceText("status.agent.settingShown", { setting: shown.title }),
