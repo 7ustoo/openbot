@@ -24,6 +24,7 @@ const VALID = ["*/10 * * * *", "0,10 * * * *", "0-50/10 * * * *", "00-50/010 * *
       },
         routineThread: () => null,
         waitThread: () => null,
+        queueHold: () => null,
         routineDeleted: () => Effect.void,
   const expectedNext = RELEASED_NEXT_RUN[expression];
   assert.ok(expectedNext, "Each released stored case needs its next run.");

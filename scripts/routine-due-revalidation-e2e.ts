@@ -11,6 +11,7 @@ const OUTPUT_BYTES = 256 * 1024;
       },
         routineThread: () => null,
         waitThread: () => null,
+        queueHold: () => null,
         routineDeleted: () => Effect.void,
 async function crashChild(root: string, kind: ScheduleKind): Promise<never> {
 const cases: CaseResult[] = [];
