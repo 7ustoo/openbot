@@ -1,6 +1,7 @@
   "menu.actualSize": "实际大小",
   "menu.zoomIn": "放大",
   "menu.zoomOut": "缩小",
+  "menu.closeDeveloperTools": "关闭开发者工具",
   "menu.copyImage": "复制图片",
   "menu.quit": "退出 OpenBot",
   "menu.quitConfirmTitle": "退出 OpenBot？",

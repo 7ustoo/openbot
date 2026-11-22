@@ -1,6 +1,7 @@
   "menu.actualSize": "Dimensioni effettive",
   "menu.zoomIn": "Ingrandisci",
   "menu.zoomOut": "Riduci",
+  "menu.closeDeveloperTools": "Chiudi Strumenti per sviluppatori",
   "menu.copyImage": "Copia immagine",
   "menu.quit": "Esci da OpenBot",
   "menu.quitConfirmTitle": "Uscire da OpenBot?",

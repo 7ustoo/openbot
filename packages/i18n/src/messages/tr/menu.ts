@@ -1,6 +1,7 @@
   "menu.actualSize": "Gerçek Boyut",
   "menu.zoomIn": "Yakınlaştır",
   "menu.zoomOut": "Uzaklaştır",
+  "menu.closeDeveloperTools": "Geliştirici araçlarını kapat",
   "menu.copyImage": "Görüntüyü Kopyala",
   "menu.quit": "OpenBot'tan çık",
   "menu.quitConfirmTitle": "OpenBot'tan çıkılsın mı?",
