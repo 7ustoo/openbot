@@ -68,6 +68,7 @@
   "chat.trace.empty.description": "该追踪中没有与“{query}”匹配的内容。",
   "chat.trace.collapse": "隐藏 {name} 的步骤",
   "chat.trace.expand": "显示 {name} 的步骤",
+  "chat.awaiting.state.stopped": "已停止",
   "chat.awaiting.needsYou": "{name} 需要你处理",
   "chat.awaiting.limited": "{name} 正在等待用量限额恢复",
   "chat.awaiting.stop": "停止",

@@ -67,6 +67,7 @@
   "chat.trace.empty.description": "Niente in questa traccia corrisponde a «{query}».",
   "chat.trace.collapse": "Nascondi i passaggi di {name}",
   "chat.trace.expand": "Mostra i passaggi di {name}",
+  "chat.awaiting.state.stopped": "Interrotta",
   "chat.awaiting.needsYou": "{name} ha bisogno di te",
   "chat.awaiting.limited": "{name} attende un limite di utilizzo",
   "chat.awaiting.stop": "Interrompi",

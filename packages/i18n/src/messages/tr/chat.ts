@@ -68,6 +68,7 @@
   "chat.trace.empty.description": "Bu izde “{query}” ile eşleşen bir şey yok.",
   "chat.trace.collapse": "{name} adımlarını gizle",
   "chat.trace.expand": "{name} adımlarını göster",
+  "chat.awaiting.state.stopped": "Durduruldu",
   "chat.awaiting.needsYou": "{name} sizi bekliyor",
   "chat.awaiting.limited": "{name} kullanım sınırını bekliyor",
   "chat.awaiting.stop": "Durdur",

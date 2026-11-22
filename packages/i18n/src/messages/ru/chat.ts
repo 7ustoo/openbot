@@ -113,6 +113,7 @@
   "chat.trace.empty.description": "В этой трассировке нет совпадений с «{query}».",
   "chat.trace.collapse": "Скрыть шаги: {name}",
   "chat.trace.expand": "Показать шаги: {name}",
+  "chat.awaiting.state.stopped": "Остановлено",
   "chat.awaiting.needsYou": "{name} ждёт вас",
   "chat.awaiting.stop": "Остановить",
   "chat.waits.label": "Открытые ожидания",

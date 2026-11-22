@@ -6,7 +6,11 @@ import {
   type QueueSnapshot,
 } from "@openbot/contracts/ipc";
 import type { AgentMessage, AgentProfile } from "@openbot/ui/data";
-import type { AwaitingReplyItem, AwaitingReplyState } from "@openbot/ui/features/conversation/AwaitingReplies";
+import {
+  type AwaitingReplyItem,
+  type AwaitingReplyState,
+  awaitingReplyEnded,
+} from "@openbot/ui/features/conversation/AwaitingReplies";
 import type { SidebarAgentWait } from "@openbot/ui/features/sidebar/sidebar-agent-states";
 import { currentText } from "@openbot/ui/text";
 
@@ -55,9 +59,15 @@ export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyIt
         continue;
       }
       const state = deliveryState(delivery.status);
-      if (!state || (state === "failed" && index < lastUserIndex)) continue;
-      const wait = state === "failed" ? undefined : input.waits?.[delivery.recipientAgentId];
-      rows.push({ ...rowFor(delivery.recipientAgentId, state, id), ...(wait ? { wait } : {}) });
+      if (!state || (awaitingReplyEnded(state) && index < lastUserIndex)) continue;
+      const wait = awaitingReplyEnded(state) ? undefined : input.waits?.[delivery.recipientAgentId];
+      const row = rowFor(delivery.recipientAgentId, state, id);
+      const stoppable = state === "asked" && row.agent !== undefined;
+      rows.push({
+        ...row,
+        ...(wait ? { wait } : {}),
+        ...(stoppable ? { deliveryId: delivery.id } : { stoppable: false }),
+      });
     }
     const exchangeRows = rows.slice(firstRow);
     if (exchangeRows.some((row) => row.state === "asked" || row.state === "working")) {
@@ -93,7 +103,8 @@ export function threadAwaitingReplies(
 function deliveryState(status: QueueDelivery["status"]): Exclude<AwaitingReplyState, "replied"> | null {
   if (status === "queued") return "asked";
   if (status === "starting" || status === "running") return "working";
-  if (status === "failed" || status === "interrupted" || status === "cancelled") return "failed";
+  if (status === "cancelled") return "stopped";
+  if (status === "failed" || status === "interrupted") return "failed";
   return null;
 }
 
@@ -127,7 +138,7 @@ export function channelAwaitingReplies(input: ChannelAwaitingInput): AwaitingRep
   });
 }
 
-function channelTaskState(state: ChannelTask["state"]): AwaitingReplyState | null {
+function channelTaskState(state: ChannelTask["state"]): Exclude<AwaitingReplyState, "stopped"> | null {
   if (state === "paused") return null;
   if (state === "queued") return "asked";
   if (state === "running" || state === "waiting") return "working";

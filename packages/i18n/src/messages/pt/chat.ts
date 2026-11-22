@@ -67,6 +67,7 @@
   "chat.trace.empty.description": "Nada neste rastreamento corresponde a “{query}”.",
   "chat.trace.collapse": "Ocultar os passos de {name}",
   "chat.trace.expand": "Mostrar os passos de {name}",
+  "chat.awaiting.state.stopped": "Parado",
   "chat.awaiting.needsYou": "{name} precisa de você",
   "chat.awaiting.limited": "{name} aguarda um limite de uso",
   "chat.awaiting.stop": "Parar",
