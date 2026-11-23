@@ -522,3 +522,4 @@
   "marketplace.skills.dialog.unread": "Beceriler okunamadı",
   "marketplace.skills.local.gone": "Şu anda hiçbir ajanda bu beceri yok.",
     "{name} uygulamasını bu ajanları çalıştıran bilgisayara yükleyin: uygulaması tarayıcıda oturum açmayı gerektirir.",
+  "marketplace.error.appNotConnected": "{name} bağlanamıyor: {reason}",

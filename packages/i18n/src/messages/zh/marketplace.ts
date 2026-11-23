@@ -339,3 +339,4 @@
   "marketplace.skills.dialog.full": "已达技能上限",
   "marketplace.skills.dialog.unread": "未读取技能",
   "marketplace.skills.local.gone": "现在没有助手拥有该技能。",
+  "marketplace.error.appNotConnected": "无法连接 {name}：{reason}",
