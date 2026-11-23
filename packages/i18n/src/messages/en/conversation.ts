@@ -137,6 +137,7 @@ export const messages = defineMessages("conversation", {
   "conversation.voice.phase.speaking": "Speaking",
   "conversation.voice.phase.offline": "Not connected",
   "conversation.voice.mute": "Mute the microphone",
+  "conversation.voice.downloading": "Getting ready {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

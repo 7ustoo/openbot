@@ -142,6 +142,7 @@ export const messages = {
   "conversation.voice.phase.speaking": "يتحدث",
   "conversation.voice.phase.offline": "غير متصل",
   "conversation.voice.mute": "كتم الميكروفون",
+  "conversation.voice.downloading": "جارٍ التجهيز {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

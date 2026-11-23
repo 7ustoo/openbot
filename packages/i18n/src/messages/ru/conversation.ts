@@ -87,6 +87,7 @@
   "conversation.voice.phase.thinking": "Думает",
   "conversation.voice.phase.speaking": "Говорит",
   "conversation.voice.mute": "Выключить микрофон",
+  "conversation.voice.downloading": "Подготовка {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

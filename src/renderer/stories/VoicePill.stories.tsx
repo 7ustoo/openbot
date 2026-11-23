@@ -91,6 +91,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Starting: Story = { args: { phase: "starting" } };
 
+export const DownloadingVoiceModel: Story = { args: { phase: "starting", downloadProgress: 42 } };
+
 export const PushToTalkWindows: Story = {
   args: { muted: true, talkKey: { key: defaultTalkKey("win32"), platform: "win32" } },
 };

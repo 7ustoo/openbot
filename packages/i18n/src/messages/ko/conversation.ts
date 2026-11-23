@@ -138,6 +138,7 @@ export const messages = {
   "conversation.voice.phase.speaking": "말하는 중",
   "conversation.voice.phase.offline": "연결되지 않음",
   "conversation.voice.mute": "마이크 음소거",
+  "conversation.voice.downloading": "준비 중 {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

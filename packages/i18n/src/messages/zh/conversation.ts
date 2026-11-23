@@ -59,6 +59,7 @@
   "conversation.voice.phase.speaking": "正在说话",
   "conversation.voice.phase.offline": "未连接",
   "conversation.voice.mute": "麦克风静音",
+  "conversation.voice.downloading": "正在准备 {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

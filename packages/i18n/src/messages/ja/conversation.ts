@@ -137,6 +137,7 @@ export const messages = {
   "conversation.voice.phase.speaking": "話しています",
   "conversation.voice.phase.offline": "未接続",
   "conversation.voice.mute": "マイクをミュート",
+  "conversation.voice.downloading": "準備中 {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

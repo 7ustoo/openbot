@@ -109,6 +109,7 @@
   "conversation.voice.phase.speaking": "Konuşuyor",
   "conversation.voice.phase.offline": "Bağlı değil",
   "conversation.voice.mute": "Mikrofonu sessize al",
+  "conversation.voice.downloading": "Hazırlanıyor %{progress}",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

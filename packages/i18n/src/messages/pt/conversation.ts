@@ -86,6 +86,7 @@
   "conversation.voice.phase.speaking": "Falando",
   "conversation.voice.phase.offline": "Não conectado",
   "conversation.voice.mute": "Silenciar o microfone",
+  "conversation.voice.downloading": "Preparando {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

@@ -139,6 +139,7 @@ export const messages = {
   "conversation.voice.phase.speaking": "מדבר",
   "conversation.voice.phase.offline": "לא מחובר",
   "conversation.voice.mute": "השתקת המיקרופון",
+  "conversation.voice.downloading": "מתכונן {progress}%",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

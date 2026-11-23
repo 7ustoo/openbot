@@ -141,6 +141,7 @@ export const messages = {
   "conversation.voice.phase.speaking": "Spricht",
   "conversation.voice.phase.offline": "Nicht verbunden",
   "conversation.voice.mute": "Mikrofon stummschalten",
+  "conversation.voice.downloading": "Wird vorbereitet {progress}%",
   "conversation.voice.key.ctrl": "Strg",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Umschalt",
