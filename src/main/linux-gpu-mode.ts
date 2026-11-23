@@ -41,6 +41,7 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
 
   const chromiumMajor = chromiumMajorVersion();
   const mode = readLinuxGpuMode(options.userDataPath, options.server);
+  if (runsWebGlOnCpu(mode, options.server)) app.commandLine.appendSwitch("enable-unsafe-swiftshader");
     app.commandLine.appendSwitch("disable-gpu-process-crash-limit");
     if (options.ownsInstance) quitOnGpuRestartLoop();
     if (options.ownsInstance && (mode.reason === "gpu-process-crash" || mode.reason === "unfinished-start")) {
@@ -49,10 +50,7 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
   if (options.ownsInstance && mode.reason === "unfinished-start-retry") {
     logger.warn("The previous start stopped before it was confirmed, with no crash dump. The GPU gets one more start.");
   }
-  if (mode.reason === "server") {
-    app.commandLine.appendSwitch("disable-gpu-compositing");
-    app.commandLine.appendSwitch("enable-unsafe-swiftshader");
-  }
+  if (mode.reason === "server") app.commandLine.appendSwitch("disable-gpu-compositing");
   if (mode.reason !== "server") {
     writeGpuFailure(startPath, chromiumMajor, mode.reason === "unfinished-start-retry");
     const confirmStart = () => removeFile(startPath);
@@ -68,6 +66,10 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
     if (stopping || details.type !== "GPU" || !GPU_FAILURE_REASONS.has(details.reason)) return;
     if (details.reason === "abnormal-exit" && details.exitCode === GPU_EXIT_ON_CONTEXT_LOST) return;
     writeGpuFailure(crashPath, chromiumMajor);
+function runsWebGlOnCpu(mode: LinuxGpuMode, server: boolean): boolean {
+  return server ? mode.reason === "server" : mode.reason !== "environment-off";
+}
+
 function quitOnGpuRestartLoop(): void {
   const exits: number[] = [];
   let quitting = false;

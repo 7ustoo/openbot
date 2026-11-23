@@ -3,6 +3,7 @@ import { countCrashDumps } from "../src/main/run-marker";
   crashDumps: string;
   const crashRecord = JSON.parse(readFileSync(join(data, GPU_CRASH_FILE), "utf8"));
   assert.equal(crashRecord.version, 2, "the crash file has the current record version");
+  assert.notEqual(launch.ready.webglRenderer, null, "a desktop page gets a WebGL context in software rendering");
   let softwareGpuProcess = await until(() => descendantWithType(launch.ready.pid, "gpu-process"), "a GPU process");
   for (let exit = 0; exit < 3; exit += 1) softwareGpuProcess = await stopGpuProcess(launch, softwareGpuProcess);
   steps.push({ step: "software start after 3 GPU process exits", ready: launch.ready, gpuProcess: softwareGpuProcess });
@@ -69,6 +70,7 @@ import { countCrashDumps } from "../src/main/run-marker";
   launch = await start(hung, 1_000);
   steps.push({ step: "after a killed teardown", ready: launch.ready });
   await quit(launch);
+  assert.equal(launch.ready.webglRenderer, null, "OPENBOT_DISABLE_GPU=1 turns off WebGL");
 
   const server = join(root, "server");
   launch = await start(server, 1_000, { OPENBOT_DISABLE_GPU: "0" }, ["--server"]);
