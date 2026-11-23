@@ -1,4 +1,6 @@
   "error.connector.githubUnavailable": "В этой сборке OpenBot нет GitHub App.",
+  "error.connector.githubOffline":
+    "OpenBot не может связаться с GitHub. Проверьте подключение к интернету и настройки DNS компьютера или сервера, на котором работает OpenBot, затем повторите попытку.",
   "error.connector.onePasswordAppUnreachable":
     "OpenBot не может связаться с приложением 1Password. Откройте 1Password и разблокируйте его. В разделе «Настройки» > «Разработчик» проверьте, что параметр «Integrate with 1Password CLI» включён. Затем повторите попытку.",
   "error.connector.onePasswordCliForbidden":

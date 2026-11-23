@@ -1,4 +1,6 @@
   "error.connector.githubDenied": "GitHub oturum açma isteği reddedildi.",
+  "error.connector.githubOffline":
+    "OpenBot GitHub'a ulaşamıyor. OpenBot'u çalıştıran bilgisayarın veya sunucunun internet bağlantısını ve DNS ayarlarını kontrol edin, sonra tekrar deneyin.",
   "error.connector.onePasswordCliMissing":
     "OpenBot 1Password CLI'yi bulamıyor. Yükleyin ve 1Password uygulamasında entegrasyonunu açın ya da bir hizmet hesabı belirteci kullanın.",
   "error.connector.onePasswordCliInstallFailed":
