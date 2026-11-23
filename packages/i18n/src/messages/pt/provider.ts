@@ -55,6 +55,7 @@
   "provider.picker.usageLimitResets": "{limit} · Renova em {time}",
   "provider.picker.usageLimitResetsLabel": "{name}, limite de uso atingido, renova em {time}",
   "provider.picker.effortFixed": "{effort}, definido por {provider}",
+  "provider.picker.effortLimited": "Suas configurações do Claude ou sua organização limitam o esforço a {effort}.",
   "provider.picker.fast": "Rápido",
   "provider.picker.fastText": "Respostas mais rápidas, maior uso",
   "provider.picker.speed": "Velocidade",
