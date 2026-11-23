@@ -39,6 +39,7 @@ export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyIt
     };
   };
   const lastUserIndex = input.messages.findLastIndex((message) => message.author === "you");
+  const lastRequestIndex = lastRequestIndexByRecipient(input.messages);
   const rows: AwaitingReplyItem[] = [];
   const shownReplies = new Set<string>();
   input.messages.forEach((message, index) => {
@@ -59,7 +60,8 @@ export function agentAwaitingReplies(input: AgentAwaitingInput): AwaitingReplyIt
         continue;
       }
       const state = deliveryState(delivery.status);
-      if (!state || (awaitingReplyEnded(state) && index < lastUserIndex)) continue;
+      const superseded = index < lastUserIndex || index < (lastRequestIndex.get(delivery.recipientAgentId) ?? index);
+      if (!state || (awaitingReplyEnded(state) && superseded)) continue;
       const wait = awaitingReplyEnded(state) ? undefined : input.waits?.[delivery.recipientAgentId];
       const row = rowFor(delivery.recipientAgentId, state, id);
       const stoppable = state === "asked" && row.agent !== undefined;
@@ -98,6 +100,16 @@ export function threadAwaitingReplies(
       ...(wait ? { wait } : {}),
     };
   });
+}
+
+function lastRequestIndexByRecipient(messages: readonly AgentMessage[]): Map<string, number> {
+  const last = new Map<string, number>();
+  messages.forEach((message, index) => {
+    const exchange = message.exchange;
+    if (exchange?.direction !== "outgoing" || exchange.expectsReply === false) return;
+    for (const delivery of exchange.deliveries) last.set(delivery.recipientAgentId, index);
+  });
+  return last;
 }
 
 function deliveryState(status: QueueDelivery["status"]): Exclude<AwaitingReplyState, "replied"> | null {
