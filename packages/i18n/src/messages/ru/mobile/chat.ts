@@ -256,6 +256,7 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "Загрузить аудио",
   "mobile.chat.audio.unplayable": "Не удается воспроизвести этот аудиофайл.",
+  "mobile.chat.browserSecret.ended": "Этот запрос на вход завершён. Попросите агента повторить попытку.",
   "mobile.chat.browserSecret.signInBlockedTitle": "Войдите на своём компьютере",
   "mobile.chat.browserSecret.signInBlockedBody":
     "Этот сайт не принимает вход с сервера. Откройте этот чат в приложении OpenBot для компьютера и войдите там.",

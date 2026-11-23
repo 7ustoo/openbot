@@ -237,6 +237,7 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "Sesi yeniden yükle",
   "mobile.chat.audio.unplayable": "Bu ses dosyası oynatılamıyor.",
+  "mobile.chat.browserSecret.ended": "Bu oturum açma isteği sona erdi. Ajandan tekrar denemesini isteyin.",
   "mobile.chat.browserSecret.signInBlockedTitle": "Bilgisayarınızda oturum açın",
   "mobile.chat.browserSecret.signInBlockedBody":
     "Bu site sunucudan oturum açmayı kabul etmiyor. Bu sohbeti bilgisayarınızdaki OpenBot masaüstü uygulamasında açın ve orada oturum açın.",

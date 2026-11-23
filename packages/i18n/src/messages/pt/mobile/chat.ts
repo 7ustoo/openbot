@@ -221,6 +221,7 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "Recarregar áudio",
   "mobile.chat.audio.unplayable": "Não é possível reproduzir este arquivo de áudio.",
+  "mobile.chat.browserSecret.ended": "Esta solicitação de login terminou. Peça ao agente que tente de novo.",
   "mobile.chat.browserSecret.signInBlockedTitle": "Entre no seu computador",
   "mobile.chat.browserSecret.signInBlockedBody":
     "Este site não aceita um login a partir do servidor. Abra este chat no app OpenBot para computador e entre por lá.",

@@ -209,6 +209,7 @@
   "mobile.chat.audio.speedValue": "{speed}×",
   "mobile.chat.audio.retry": "Ricarica audio",
   "mobile.chat.audio.unplayable": "Impossibile riprodurre questo file audio.",
+  "mobile.chat.browserSecret.ended": "Questa richiesta di accesso è terminata. Chiedi all’agente di riprovare.",
   "mobile.chat.browserSecret.takeoverTitle": "Intervento nel browser",
   "mobile.chat.browserSecret.signInBlockedTitle": "Accedi dal tuo computer",
   "mobile.chat.browserSecret.signInBlockedBody":
