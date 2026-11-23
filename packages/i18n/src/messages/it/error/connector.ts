@@ -8,6 +8,8 @@
   "error.connector.onePasswordUnreachable":
     "OpenBot non è riuscito a connettersi a 1Password. Controlla la connessione a internet e riprova.",
   "error.connector.onePasswordRateLimited": "1Password ha ricevuto troppe richieste. Attendi qualche minuto e riprova.",
+  "error.connector.onePasswordReadFailed":
+    "OpenBot non riesce a leggere i tuoi login in 1Password. Disconnetti 1Password e poi ricollegalo.",
     "Impossibile leggere Bitwarden. Installa la CLI bw, accedi, sbloccala e crea una cartella chiamata Shared with OpenBot. Connetti con una nuova chiave di sessione.",
   "error.connector.bitwardenCliMissing":
     "OpenBot non trova la CLI di Bitwarden. Installa bw, verifica che funzioni in un nuovo terminale, poi connetti di nuovo.",

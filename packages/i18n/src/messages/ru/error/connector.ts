@@ -9,6 +9,8 @@
     "OpenBot не смог подключиться к 1Password. Проверьте подключение к интернету и повторите попытку.",
   "error.connector.onePasswordRateLimited":
     "1Password получил слишком много запросов. Подождите несколько минут и повторите попытку.",
+  "error.connector.onePasswordReadFailed":
+    "OpenBot не может прочитать ваши логины в 1Password. Отключите 1Password, затем подключите его снова.",
   "error.connector.bitwardenCliMissing":
     "OpenBot не находит Bitwarden CLI. Установите bw, проверьте, что он работает в новом терминале, и подключитесь снова.",
   "error.connector.bitwardenFolderMissing":
