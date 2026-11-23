@@ -4,5 +4,7 @@
   "dialog.saveTransfer": "Aktarım dosyasını kaydet",
   "dialog.chooseTransfer": "Bir aktarım dosyası seçin",
   "dialog.filter.transfer": "OpenBot aktarım dosyaları",
+  "dialog.saveWorkflow": "İş akışı dosyasını kaydet",
+  "dialog.filter.workflow": "OpenBot iş akışı dosyaları",
   "dialog.chooseExternalLinkApp": "Tarayıcı seçin",
   "dialog.filter.applications": "Uygulamalar",

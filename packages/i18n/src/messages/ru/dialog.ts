@@ -4,5 +4,7 @@
   "dialog.saveTransfer": "Сохранение файла переноса",
   "dialog.chooseTransfer": "Выбор файла переноса",
   "dialog.filter.transfer": "Файлы переноса OpenBot",
+  "dialog.saveWorkflow": "Сохранить файл рабочего процесса",
+  "dialog.filter.workflow": "Файлы рабочих процессов OpenBot",
   "dialog.chooseExternalLinkApp": "Выберите браузер",
   "dialog.filter.applications": "Приложения",
