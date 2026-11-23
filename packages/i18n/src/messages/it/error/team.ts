@@ -62,6 +62,7 @@
   "error.team.instanceTransferUnsupported": "Questa connessione non supporta il trasferimento degli agenti.",
   "error.team.pushNotificationsUnsupported": "Questo host non può inviare notifiche a un telefono.",
   "error.team.hostTimezoneUnsupported": "Questa connessione non supporta il fuso orario del server.",
+  "error.team.hostSignalHomeUnsupported": "Questa connessione non supporta la scelta del server Signal.",
   "error.team.hostVoiceModelUnsupported":
     "Questa connessione non supporta il modello di riconoscimento vocale del server.",
   "error.team.hostRestartUnsupported": "Questa connessione non supporta il riavvio del server.",

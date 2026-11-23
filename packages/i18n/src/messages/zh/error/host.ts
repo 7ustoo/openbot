@@ -3,5 +3,6 @@
   "error.host.nameBeforePublish": "发布前请先为该 OpenBot 命名。",
   "error.host.publishFailed": "无法发布该 OpenBot。",
   "error.host.mobileConnectHostMismatch": "你的账户中此服务器的密钥不同，请重试。",
+  "error.host.signalHomeUnknown": "此 Signal 服务器不可用。",
   "error.host.turnLimitInvalid": "此线程数上限无效。",
   "error.host.personalityInvalid": "此回复风格未知。",

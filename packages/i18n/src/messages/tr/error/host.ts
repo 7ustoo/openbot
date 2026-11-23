@@ -7,5 +7,6 @@
   "error.host.mobileConnectPublishFailed": "Bu OpenBot Mobile Connect için yayımlanamadı.",
   "error.host.mobileConnectHostMismatch": "Hesabınızda bu sunucu için farklı bir anahtar var. Tekrar deneyin.",
   "error.host.timezoneInvalid": "Bu saat dilimi bilinmiyor.",
+  "error.host.signalHomeUnknown": "Bu Signal sunucusu kullanılamıyor.",
   "error.host.turnLimitInvalid": "Bu iş parçacığı sınırı geçerli değil.",
   "error.host.personalityInvalid": "Bu yanıt stili bilinmiyor.",
