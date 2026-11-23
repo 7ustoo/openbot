@@ -9,6 +9,7 @@ type Choose = (card: Card) => Record<string, string[]> | null;
         beginTakeover: () => Effect.void,
         endTakeover: () => {},
       },
+      routines: { markNeedsAttention: () => {}, markRunningForTurn: () => {}, runsTurn: () => false },
     this.#unsubscribe = setup.policy.subscribe(() => this.#registry.answerGrantedRequests());
       const answers = this.#choose(card);
       if (!answers) return;
