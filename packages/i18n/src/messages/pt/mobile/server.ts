@@ -1145,7 +1145,7 @@
     "Esta é uma compilação de desenvolvimento. Use uma versão instalada do OpenBot para verificar atualizações.",
   "mobile.server.update.waitingFor": "Aguardando {reasons}.",
   "mobile.server.update.disabledDescription":
-    "O usuário de {name} desativou as atualizações por membros do servidor. Peça que atualize o OpenBot ou ative a opção.",
+    "O usuário de {name} desativou as atualizações por membros do servidor. Peça que atualize o OpenBot ou que abra Configurações > Atualizações nesse computador e ative “Permitir atualizações por membros do servidor”.",
   "mobile.server.update.restarting": "Reiniciando…",
   "mobile.server.update.dialog.offerTitle": "Atualizar {name} para o OpenBot {version}",
   "mobile.server.update.dialog.offerDescription":

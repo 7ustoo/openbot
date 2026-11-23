@@ -250,6 +250,8 @@
   "server.desktop.policySaveFailed": "无法保存远程控制设置。",
   "server.desktop.stopFailed": "无法停止远程控制。",
   "server.update.requestedBy": "该更新由 {member} 发起。",
+  "server.update.disabledDescription":
+    "{name} 的用户已关闭来自服务器成员的更新。请联系其更新 OpenBot，或在那台电脑上打开“设置 > 更新”，开启“允许服务器成员触发更新”。",
   "server.settings.personalityTitle": "个性",
   "server.settings.personalityDescription": "选择此服务器上的助手如何与你交流。",
   "server.settings.responseStyle": "回复风格",

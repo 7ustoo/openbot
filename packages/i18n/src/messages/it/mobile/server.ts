@@ -1015,6 +1015,7 @@
   "mobile.server.update.start": "Aggiorna se inattivo",
   "mobile.server.update.restartNow": "Riavvia ora",
   "mobile.server.update.waitingFor": "In attesa di {reasons}.",
+    "L'utente di {name} ha disattivato gli aggiornamenti dai membri del server. Chiedigli di aggiornare OpenBot o di aprire Impostazioni > Aggiornamenti sul suo computer e attivare «Consenti aggiornamenti dai membri del server».",
   "mobile.server.update.restarting": "Riavvio…",
   "mobile.server.update.dialog.offerTitle": "Aggiorna {name} a OpenBot {version}",
   "mobile.server.update.dialog.offerDescription":

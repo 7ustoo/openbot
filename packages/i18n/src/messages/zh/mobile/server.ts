@@ -889,6 +889,7 @@
   "mobile.server.update.autoInstallTitle": "自动安装更新",
   "mobile.server.update.autoInstallDescription":
   "mobile.server.update.waitingFor": "正在等待{reasons}。",
+    "{name} 的用户已关闭来自服务器成员的更新。请联系其更新 OpenBot，或在那台电脑上打开“设置 > 更新”，开启“允许服务器成员触发更新”。",
   "mobile.server.update.unsupportedTitle": "{name} 无法自我更新",
   "mobile.server.update.restarting": "正在重启…",
   "mobile.server.update.loadFailed": "无法加载 {name} 的更新状态。",

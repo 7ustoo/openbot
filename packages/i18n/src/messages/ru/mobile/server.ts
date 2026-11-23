@@ -1121,6 +1121,7 @@
   "mobile.server.update.autoInstallDescription":
     "{name} перезапустится со скачанным обновлением, когда его агенты простаивают. Участники ненадолго отключатся и подключатся снова автоматически.",
   "mobile.server.update.waitingFor": "Ожидание: {reasons}.",
+    "Пользователь {name} отключил обновления от участников сервера. Попросите его обновить OpenBot или открыть на своём компьютере «Настройки» > «Обновления» и включить «Разрешить обновления от участников сервера».",
   "mobile.server.update.restarting": "Перезапуск…",
   "mobile.server.update.dialog.offerTitle": "Обновить {name} до OpenBot {version}",
   "mobile.server.update.dialog.offerDescription":
