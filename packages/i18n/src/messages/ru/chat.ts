@@ -275,6 +275,7 @@
   "chat.suggestion.updating": "Обновление…",
   "chat.suggestion.saveReply": "Да, сохрани это как навык.",
   "chat.suggestion.updateReply": "Да, добавь это в навык.",
+  "chat.suggestion.saveFailed": "Не удалось сохранить навык. Повторите попытку, когда агент закончит работу.",
   "chat.suggestion.localOnly": "Подключите {name} в OpenBot на своём компьютере.",
   "chat.suggestion.unavailable": "Этот сервер не может подключить {name}.",
   "chat.suggestion.notAllowed": "Подключить {name} может только владелец сервера или администратор.",

@@ -216,6 +216,8 @@
   "chat.suggestion.updating": "Aggiornamento…",
   "chat.suggestion.saveReply": "Sì, salvalo come skill.",
   "chat.suggestion.updateReply": "Sì, aggiungilo alla skill.",
+  "chat.suggestion.saveFailed":
+    "Non è stato possibile salvare la skill. Riprova quando l'agente ha finito il suo lavoro.",
   "chat.suggestion.localOnly": "Connetti {name} in OpenBot sul tuo computer.",
   "chat.suggestion.unavailable": "Questo server non può connettere {name}.",
   "chat.suggestion.notAllowed": "Solo il proprietario del server o un amministratore può connettere {name}.",
