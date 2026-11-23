@@ -37,6 +37,7 @@ const models = [
   model("claude", "claude-sonnet-5-5", "high", ["low", "medium", "high"]),
   model("claude", "claude-opus-5-5", "high", ["low", "medium", "high", "max"]),
   model("codex", "gpt-5.5", "medium", ["low", "medium"]),
+  model("opencode", "opencode/big-pickle", "medium", ["low", "medium"]),
 let approvalCommand: string | null = null;
 let automationRunsPerHour = DEFAULT_AGENT_DEFAULTS.automationRunsPerHour;
   if (delivery.reads === 1 || delivery.outcome === "behind") return { ...base, status: "queued", error: null };
@@ -44,6 +45,7 @@ let automationRunsPerHour = DEFAULT_AGENT_DEFAULTS.automationRunsPerHour;
 const options: ConstructorParameters<typeof AutomationServer>[0] = {
   agentDefaults: () => ({ ...DEFAULT_AGENT_DEFAULTS, automationRunsPerHour }),
   listModels: () => models,
+  providerStatuses: () => [{ id: "opencode", state: "not-installed", message: null }],
             : input.text === "behind a question"
               ? "behind"
               : input.text === "restart"
@@ -116,6 +118,12 @@ function restart(): Promise<void> {
     ["agent", "set-model", "Ada", "claude-sonnet-5-5", "--effort", "max"],
     1,
     (run) => run.stderr.includes("max") && updates.length === updateCount,
+  );
+  await check(
+    "a model of a provider that is not installed exits 1 with the reason",
+    ["agent", "set-model", "Ada", "opencode/big-pickle"],
+    1,
+    (run) => run.stderr.includes("OpenCode is not installed.") && updates.length === updateCount,
   );
   await check(
     "an unexpected update failure exits 1 without its detail",
