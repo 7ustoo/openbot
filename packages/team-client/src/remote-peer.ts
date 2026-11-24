@@ -361,6 +361,7 @@ interface PeerState {
   iceServers: RTCIceServer[];
   restartIceOnReady: boolean;
   lastEventSequence: number;
+  eventAckTimer: ReturnType<typeof setTimeout> | null;
   needsResync: boolean;
   connected: Deferred.Deferred<void, RemotePeerError> | null;
   readonly abort: AbortController;
@@ -402,6 +403,7 @@ const CHANNELS: ChannelKind[] = ["rpc", "events", "files", "desktop"];
 const DISCONNECT_GRACE_MS = 15_000;
 const ICE_RESTART_DELAY_MS = 2_000;
 const ICE_RESTART_PROBE_MS = 6_000;
+const TYPING_REFRESH_MILLISECONDS = 2_000;
 const SIGNAL_RENEW_DELAY_MS = 8_000;
 const HOST_WAIT_RENEW_MS = 60_000;
 const FAILED_OPENS_BEFORE_NEW_TICKET = 2;
@@ -536,6 +538,12 @@ export function createRemoteTeamPeer(
   const hostProtocols: RemoteHostProtocols = options.hostProtocols ?? new Map<string, number>();
   const clientProtocol = options.clientProtocol ?? TEAM_WEBRTC_CLIENT_PROTOCOL;
   let lastSignal: { hostId: string; signalUrl: string; iceServers: RTCIceServer[]; at: number } | null = null;
+  let lastTyping: { agentId: string | null; typing: boolean; sentAt: number } | null = null;
+  let typingInFlight: {
+    state: { agentId: string | null; typing: boolean };
+  } | null = null;
+  const typingSentRecently = (sent: { agentId: string | null; typing: boolean; sentAt: number } | null) =>
+    sent !== null && (!sent.typing || Date.now() - sent.sentAt < TYPING_REFRESH_MILLISECONDS);
 
   return {
     async sendHostStreamData(data: string | ArrayBuffer) {
@@ -547,7 +555,27 @@ export function createRemoteTeamPeer(
     setTyping(agentId: string | null, typing: boolean) {
       const state = peer;
       if (!state || !isPeerOnline(state)) return;
-      void runPeerEffect(sendEventControl(state, { type: "team-typing", agentId, typing })).catch(() => undefined);
+      const nextTyping = { agentId, typing };
+      const pending = typingInFlight?.state ?? null;
+      const duplicate = pending
+        ? pending.agentId === agentId && pending.typing === typing
+        : lastTyping?.agentId === agentId && lastTyping.typing === typing && typingSentRecently(lastTyping);
+      if (duplicate) return;
+      const send = runPeerEffect(sendEventControl(state, { type: "team-typing", agentId, typing }));
+      const inFlight = { state: nextTyping };
+      typingInFlight = inFlight;
+      void send.then(
+        () => {
+          if (typingInFlight !== inFlight) return;
+          lastTyping = { ...nextTyping, sentAt: Date.now() };
+          typingInFlight = null;
+        },
+        () => {
+          if (typingInFlight !== inFlight) return;
+          typingInFlight = null;
+          lastTyping = null;
+        },
+      );
     },
     execute: (command: RemoteTeamCommand) => runPeerEffect(executeCommand(command, actions)),
     setWaitForHost(value: boolean) {
@@ -978,6 +1006,7 @@ export function createRemoteTeamPeer(
         iceServers: [],
         restartIceOnReady: false,
         lastEventSequence: 0,
+        eventAckTimer: null,
         needsResync: false,
         connected: null,
         abort: new AbortController(),
@@ -1644,13 +1673,13 @@ export function createRemoteTeamPeer(
             resync: true,
           }),
         );
-        yield* sendEventAckEffect(state);
+        scheduleEventAck(state);
         return;
       }
       if (frame.type !== "event")
         return yield* new RemotePeerError({ message: "The host returned an invalid event frame." });
       if (frame.sequence <= state.lastEventSequence) {
-        yield* sendEventAckEffect(state);
+        scheduleEventAck(state);
         return;
       }
       if (frame.sequence !== state.lastEventSequence + 1) {
@@ -1673,7 +1702,7 @@ export function createRemoteTeamPeer(
         }
         yield* RemotePeerIO.use((io) => io.teamEvent(state.hostId, decoded.event));
       }
-      yield* sendEventAckEffect(state);
+      scheduleEventAck(state);
     })();
   }
 
@@ -1966,6 +1995,15 @@ export function createRemoteTeamPeer(
     })();
   }
 
+  function scheduleEventAck(state: PeerState): void {
+    if (state.closed || state.eventAckTimer !== null) return;
+    state.eventAckTimer = setTimeout(() => {
+      state.eventAckTimer = null;
+      if (state.closed || peer !== state) return;
+      void runPeerEffect(sendEventAckEffect(state)).catch(() => undefined);
+    }, 16);
+  }
+
   function sendEventControl(state: PeerState, control: TeamProtocolV1CurrentEventControl) {
     return Effect.fn("RemotePeer.sendEventControl")(function* () {
       yield* sendPayload(
@@ -2232,6 +2270,8 @@ export function createRemoteTeamPeer(
       generation += 1;
       if (!state) return;
       state.closed = true;
+      lastTyping = null;
+      typingInFlight = null;
       state.abort.abort();
       if (state.reconnectTimer !== null) clearTimeout(state.reconnectTimer);
       if (state.turnRefreshTimer !== null) clearTimeout(state.turnRefreshTimer);
@@ -2240,6 +2280,7 @@ export function createRemoteTeamPeer(
       if (state.iceRecoveryTimer !== null) clearTimeout(state.iceRecoveryTimer);
       if (state.hostWaitTimer !== null) clearTimeout(state.hostWaitTimer);
       if (state.hostWaitTicketTimer !== null) clearTimeout(state.hostWaitTicketTimer);
+      if (state.eventAckTimer !== null) clearTimeout(state.eventAckTimer);
       state.socket?.close();
       state.preparedSocket?.close();
       state.preparedSocket = null;
