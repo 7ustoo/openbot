@@ -2300,6 +2300,7 @@ export async function createApplicationServices({
     respondToLocalAttention: (agentId, input) => service.respondToLocalAttention(agentId, input),
     turnAnswer,
   });
+  await Effect.runPromise(automation.removeStaleFiles());
   service.on("event", (event) => {
     if (event.type === "agents-changed") Effect.runFork(automation.requestSync());
   });
