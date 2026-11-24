@@ -1,4 +1,5 @@
   "browser.backToChat": "Вернуться в чат",
+  "browser.fullView.open": "Открыть в полном виде",
   "browser.stopLoading": "Остановить загрузку",
   "browser.pip.reattachFailed": "OpenBot не удалось вернуть браузер в боковую панель.",
   "browser.pip.closeFailed": "OpenBot не удалось закрыть окно браузера.",

@@ -1,4 +1,5 @@
   "browser.backToChat": "返回聊天",
+  "browser.fullView.open": "在完整视图中打开",
   "browser.stopLoading": "停止加载",
   "browser.pip.reattachFailed": "OpenBot 无法重新附加浏览器。",
   "browser.pip.closeFailed": "OpenBot 无法关闭浏览器弹窗。",

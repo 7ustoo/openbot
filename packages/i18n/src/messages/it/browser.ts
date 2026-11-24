@@ -5,6 +5,7 @@
   "browser.action.recordingStop": "Salvataggio registrazione…",
   "browser.action.closeTab": "Chiusura scheda…",
   "browser.backToChat": "Torna alla chat",
+  "browser.fullView.open": "Apri a schermo intero",
   "browser.stopLoading": "Interrompi caricamento",
   "browser.pip.reattachFailed": "OpenBot non è riuscito a riagganciare il browser.",
   "browser.pip.closeFailed": "OpenBot non è riuscito a chiudere il popup del browser.",
