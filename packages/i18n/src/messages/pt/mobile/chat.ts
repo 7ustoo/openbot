@@ -166,6 +166,7 @@
   "mobile.chat.message.readAloudSpeed": "Velocidade de reprodução: {speed}×",
   "mobile.chat.message.readAloudSpeedValue": "{speed}×",
   "mobile.chat.message.readAloudFailed": "Não foi possível ler a mensagem em voz alta",
+  "mobile.chat.message.readAloudModelMissing": "Para ouvir mensagens, baixe o modelo de voz em Ajustes > Voz.",
   "mobile.chat.message.copyImage": "Copiar imagem",
   "mobile.chat.message.copyText": "Copiar texto",
   "mobile.chat.message.copyFile": "Copiar arquivo",
