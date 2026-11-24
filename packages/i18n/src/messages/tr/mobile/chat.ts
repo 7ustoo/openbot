@@ -333,6 +333,7 @@
   "mobile.chat.providerSignIn.action": "Oturum aç",
   "mobile.chat.providerSignIn.open": "{label}. Sağlayıcı ayarlarını aç",
   "mobile.chat.queue.repliesNeedsYou": "{name} sizi bekliyor",
+  "mobile.chat.queue.routine": "Rutin: {name}",
   "mobile.chat.queue.sendNow": "Şimdi gönder",
   "mobile.chat.queue.more": { one: "{count} tane daha", other: "{count} tane daha" },
   "mobile.chat.queue.nextLabel": "Kuyruktaki sonraki mesaj: {text}. Kuyruktaki mesajları göster",

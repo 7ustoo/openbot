@@ -249,6 +249,7 @@
   "mobile.chat.providerSignIn.action": "登录",
   "mobile.chat.providerSignIn.open": "{label}。打开提供方设置",
   "mobile.chat.queue.repliesNeedsYou": "{name} 需要你处理",
+  "mobile.chat.queue.routine": "自动化任务：{name}",
   "mobile.chat.queue.sendNow": "立即发送",
   "mobile.chat.queue.more": { one: "另外 {count} 条", other: "另外 {count} 条" },
   "mobile.chat.queue.nextLabel": "下一条排队消息：{text}。显示排队消息",

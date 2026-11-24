@@ -278,6 +278,7 @@
   "mobile.chat.providerSignIn.action": "Accedi",
   "mobile.chat.providerSignIn.open": "{label}. Apri le impostazioni del provider",
   "mobile.chat.queue.repliesNeedsYou": "{name} ha bisogno di te",
+  "mobile.chat.queue.routine": "Routine: {name}",
   "mobile.chat.queue.sendNow": "Invia ora",
   "mobile.chat.queue.more": { one: "Altri {count}", other: "Altri {count}" },
   "mobile.chat.queue.nextLabel": "Prossimo messaggio in coda: {text}. Mostra i messaggi in coda",

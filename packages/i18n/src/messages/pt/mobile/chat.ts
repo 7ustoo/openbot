@@ -313,6 +313,7 @@
   "mobile.chat.providerSignIn.action": "Entrar",
   "mobile.chat.providerSignIn.open": "{label}. Abrir configurações do provedor",
   "mobile.chat.queue.repliesNeedsYou": "{name} precisa de você",
+  "mobile.chat.queue.routine": "Rotina: {name}",
   "mobile.chat.queue.sendNow": "Enviar agora",
   "mobile.chat.queue.more": { one: "Mais {count}", other: "Mais {count}" },
   "mobile.chat.queue.nextLabel": "Próxima mensagem na fila: {text}. Mostrar mensagens na fila",
