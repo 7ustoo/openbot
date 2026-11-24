@@ -238,6 +238,7 @@
   "mobile.agent.usage.chartCost": "Custo por dia",
   "mobile.agent.usage.tokensNote":
     "As contagens de tokens não incluem leituras de cache. Cada solicitação ao modelo em um turno lê de novo a conversa em cache, então as leituras de cache podem ser muitas vezes maiores que os outros tokens. O detalhamento dos tokens as mostra como Entrada em cache.",
+  "mobile.agent.record.date": "Data",
   "mobile.agent.section.changeFailed": "Não foi possível alterar a pasta",
   "mobile.agent.section.delete": "Excluir pasta",
   "mobile.agent.section.deleteBody": "Os chats e as pastas desta pasta sobem um nível.",

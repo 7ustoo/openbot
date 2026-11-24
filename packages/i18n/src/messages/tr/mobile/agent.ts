@@ -311,6 +311,7 @@
   "mobile.agent.usage.tokensNote":
     "Token sayıları önbellek okumalarını içermez. Bir turdaki her model isteği önbellekteki konuşmayı yeniden okur, bu yüzden önbellek okumaları diğer token'ların katları kadar olabilir. Token dökümü bunları “Önbelleğe alınmış girdi” olarak gösterir.",
   "mobile.agent.usage.never": "hiçbir zaman",
+  "mobile.agent.record.date": "Tarih",
   "mobile.agent.section.changeFailed": "Klasör değiştirilemedi",
   "mobile.agent.section.delete": "Klasörü sil",
   "mobile.agent.section.expand": "{name} bölümünü genişlet",

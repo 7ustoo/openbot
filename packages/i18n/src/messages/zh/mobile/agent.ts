@@ -104,6 +104,7 @@
   "mobile.agent.usage.noCostEstimate": "无费用估算",
   "mobile.agent.usage.tokensNote":
     "token 数不含缓存读取。一轮中的每次模型请求都会重新读取已缓存的对话，因此缓存读取量可能是其他 token 的许多倍。Token 明细中将其显示为“缓存输入”。",
+  "mobile.agent.record.date": "日期",
   "mobile.agent.section.changeFailed": "无法更改文件夹",
   "mobile.agent.section.delete": "删除文件夹",
   "mobile.agent.section.deleteBody": "该文件夹中的对话和文件夹会上移一级。",
