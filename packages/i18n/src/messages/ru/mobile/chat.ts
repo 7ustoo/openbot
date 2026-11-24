@@ -155,6 +155,11 @@
   "mobile.chat.liveVoice.gptEndedTitle": "GPT Live Voice остановлен",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Разрешите OpenBot использовать микрофон в Настройках. Затем включите микрофон, чтобы повторить.",
+  "mobile.chat.camera.fullScreenTipTitle": "Нужен обзор побольше?",
+  "mobile.chat.camera.fullScreenTipBody":
+    "Используйте полноэкранную камеру с зумом и всеми объективами. Это можно изменить в разделе «Настройки > Диалоги».",
+  "mobile.chat.camera.fullScreenTipUse": "Во весь экран",
+  "mobile.chat.camera.fullScreenTipDismiss": "Скрыть подсказку",
   "mobile.chat.header.more": "Ещё",
   "mobile.chat.header.moreAttention": "Ещё, нужны действия",
   "mobile.chat.sideQuestion.title": "Побочный вопрос",

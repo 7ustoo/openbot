@@ -133,6 +133,11 @@
   "mobile.chat.liveVoice.gptEndedTitle": "GPT Live Voice durdu",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Ayarlar'da OpenBot'un mikrofonu kullanmasına izin verin. Sonra yeniden denemek için mikrofonun sesini açın.",
+  "mobile.chat.camera.fullScreenTipTitle": "Daha büyük görüntü mü lazım?",
+  "mobile.chat.camera.fullScreenTipBody":
+    "Yakınlaştırma ve tüm lenslerle tam ekran kamerayı kullanın. Bunu Ayarlar > Konuşmalar bölümünden değiştirebilirsiniz.",
+  "mobile.chat.camera.fullScreenTipUse": "Tam ekranı kullan",
+  "mobile.chat.camera.fullScreenTipDismiss": "İpucunu gizle",
   "mobile.chat.header.more": "Daha fazla",
   "mobile.chat.header.moreAttention": "Daha fazla, gerekli işlemler var",
   "mobile.chat.sideQuestion.title": "Yan soru",

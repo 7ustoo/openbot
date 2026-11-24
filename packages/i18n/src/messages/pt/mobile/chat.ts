@@ -124,6 +124,11 @@
   "mobile.chat.liveVoice.gptEndedTitle": "O GPT Live Voice parou",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Permita que o OpenBot use o microfone em Ajustes. Depois ative o microfone para tentar de novo.",
+  "mobile.chat.camera.fullScreenTipTitle": "Precisa de uma visão maior?",
+  "mobile.chat.camera.fullScreenTipBody":
+    "Use a câmera em tela cheia, com zoom e todas as lentes. Você pode mudar isso em Configurações > Conversas.",
+  "mobile.chat.camera.fullScreenTipUse": "Usar tela cheia",
+  "mobile.chat.camera.fullScreenTipDismiss": "Ocultar dica",
   "mobile.chat.header.more": "Mais",
   "mobile.chat.header.moreAttention": "Mais, ações necessárias",
   "mobile.chat.sideQuestion.title": "Pergunta à parte",

@@ -242,6 +242,9 @@
   "mobile.settings.conversations.fullQualityPhotos": "Enviar fotos em qualidade máxima",
   "mobile.settings.conversations.fullQualityPhotosFooter":
     "Quando desativado, o app envia uma cópia menor de cada foto, com até 2048 pixels no lado maior. Ela chega mais rápido em uma conexão lenta. Ative para enviar a foto original.",
+  "mobile.settings.conversations.fullScreenCamera": "Usar a câmera em tela cheia",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "Quando ativado, Câmera abre a câmera do sistema, com zoom e todas as lentes. Quando desativado, uma câmera pequena abre no chat.",
   "mobile.settings.profile.options": "Opções do perfil",
   "mobile.settings.profile.activity.title": "Atividade em {server}",
   "mobile.settings.profile.activity.offline": "Conecte-se a {server} para ver sua atividade.",

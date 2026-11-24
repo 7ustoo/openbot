@@ -109,6 +109,11 @@
   "mobile.chat.liveVoice.gptEndedTitle": "GPT Live Voice si è fermato",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Consenti a OpenBot di usare il microfono in Impostazioni. Poi riattiva il microfono per riprovare.",
+  "mobile.chat.camera.fullScreenTipTitle": "Ti serve una vista più grande?",
+  "mobile.chat.camera.fullScreenTipBody":
+    "Usa la fotocamera a schermo intero, con zoom e tutti gli obiettivi. Puoi cambiarlo in Impostazioni > Conversazioni.",
+  "mobile.chat.camera.fullScreenTipUse": "Usa schermo intero",
+  "mobile.chat.camera.fullScreenTipDismiss": "Nascondi suggerimento",
   "mobile.chat.header.more": "Altro",
   "mobile.chat.header.moreAttention": "Altro, azioni richieste",
   "mobile.chat.sideQuestion.title": "Domanda a parte",
