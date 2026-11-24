@@ -10,7 +10,16 @@ function plainText(token: Token, lineBreak = " "): string {
       return (token.tokens ?? []).map((child) => plainText(child)).join(" ");
   if ("tokens" in token && Array.isArray(token.tokens)) return inlineText(token.tokens, lineBreak);
 function inlineText(tokens: Token[], lineBreak = " "): string {
+    const intraword = isWordStarEmphasis(token, text, tokens[index + 1]?.raw ?? "");
     text += intraword ? token.raw : plainText(token, lineBreak);
+export function isWordStarEmphasis(token: Token, before: string, after: string): boolean {
+  return (
+    token.type === "em" &&
+    token.raw.startsWith("*") &&
+    (WORD_CHARACTER.test(before.at(-1) ?? "") || WORD_CHARACTER.test(after.at(0) ?? ""))
+  );
+}
+
   return markdown
     .lexer(body)
     .map((token) => plainText(token))
