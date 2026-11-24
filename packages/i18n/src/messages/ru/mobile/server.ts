@@ -1,4 +1,9 @@
   "mobile.server.drawer.leaveFailed": "Не удалось покинуть {name}",
+  "mobile.server.drawer.hide": "Скрыть сервер",
+  "mobile.server.drawer.show": "Показать сервер",
+  "mobile.server.drawer.hiddenServers": "Скрытые серверы",
+  "mobile.server.drawer.hideFailed": "Не удалось скрыть {name}",
+  "mobile.server.drawer.showFailed": "Не удалось показать {name}",
   "mobile.server.drawer.actionFailed": "OpenBot не смог выполнить это действие. Повторите попытку.",
   "mobile.server.drawer.orderHint": "OpenBot открывается на первом сервере. Порядок сохраняется на этом устройстве.",
   "mobile.server.drawer.serverListHint": "Показывает или скрывает серверы",
@@ -149,6 +154,8 @@
   "mobile.server.settings.removeBody":
     "Сервер будет удалён из сервиса аккаунтов для всех участников. Файлы и чаты на его компьютере останутся. Чтобы снова использовать сервер, зарегистрируйте его с того компьютера.",
   "mobile.server.settings.remove": "Удалить сервер",
+  "mobile.server.settings.hide": "Скрыть сервер",
+  "mobile.server.settings.show": "Показать сервер",
   "mobile.server.settings.deleteTitle": "Удалить {name}?",
   "mobile.server.settings.deleteBody":
     "OpenBot останавливает сервер на его компьютере и перемещает его агентов, чаты и файлы в корзину этого компьютера. Сервер исчезнет из списка серверов на всех ваших устройствах.",

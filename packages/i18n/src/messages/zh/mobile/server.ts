@@ -1,4 +1,9 @@
   "mobile.server.drawer.deleteFailed": "无法删除 {name}",
+  "mobile.server.drawer.hide": "隐藏服务器",
+  "mobile.server.drawer.show": "显示服务器",
+  "mobile.server.drawer.hiddenServers": "已隐藏的服务器",
+  "mobile.server.drawer.hideFailed": "无法隐藏 {name}",
+  "mobile.server.drawer.showFailed": "无法显示 {name}",
   "mobile.server.drawer.serverSettings": "服务器设置",
   "mobile.server.drawer.serverListHint": "显示或隐藏服务器",
   "mobile.server.drawer.kindMembers": "{kind} · {members}",
@@ -89,6 +94,8 @@
   "mobile.server.threads.error.close": "无法归档话题。",
   "mobile.server.threads.error.reopen": "无法恢复话题。",
   "mobile.server.settings.restartUnsupported": "请更新此服务器上的 OpenBot，以便在此处重启它。",
+  "mobile.server.settings.hide": "隐藏服务器",
+  "mobile.server.settings.show": "显示服务器",
   "mobile.server.settings.deleteTitle": "删除 {name}？",
   "mobile.server.settings.deleteBody":
     "OpenBot 会在其电脑上停止该服务器，并将其智能体、聊天和文件移到该电脑的废纸篓。该服务器会从你所有设备的服务器列表中移除。",
