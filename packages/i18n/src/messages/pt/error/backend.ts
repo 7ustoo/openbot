@@ -237,6 +237,8 @@
     "O computador que este perfil usa abre apenas sites públicos. Ele não abre endereços de uma rede local, por isso a página não abriu.",
   "error.backend.browserCertificateUntrusted":
     "O certificado de segurança deste site não é confiável, por isso a página não abriu.",
+  "error.backend.browserNoMemory":
+    "Este servidor está quase sem memória, por isso o navegador não pode abrir uma aba agora. Aguarde os outros agentes terminarem e tente novamente.",
     "Este tipo de pop-up não é compatível. Use um link normal ou um botão de login na página.",
     "Este pop-up usa um endereço incompatível. Use uma opção de login HTTP ou HTTPS na página.",
   "error.backend.mcpServerBearerKey":
