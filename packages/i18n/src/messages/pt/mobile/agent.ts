@@ -279,6 +279,8 @@
     "Um chat oculto continua funcionando. Todos os dispositivos deste servidor o ocultam.",
   "mobile.agent.hidden.showFailed": "Não foi possível mostrar o agente",
   "mobile.agent.home.retrySections": "Recarregar pastas",
+  "mobile.agent.home.noServersBody":
+    "Abra o OpenBot no seu computador com esta conta e ative Publicar este servidor em Configurações do servidor → Membros. Ou entre em um servidor remoto.",
   "mobile.agent.home.noChatOpen": "Nenhum chat aberto",
   "mobile.agent.home.noChatOpenBody": "Escolha um chat na lista.",
   "mobile.agent.home.chatListWidth": "Largura da lista de chats",

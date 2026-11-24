@@ -1,6 +1,8 @@
   "mobile.auth.scanner.verifying": "Tek kullanımlık kod doğrulanıyor.",
     "OpenBot kamerayı yalnızca masaüstü uygulamasında gösterilen tek kullanımlık QR kodunu taramak için kullanır.",
-  "mobile.auth.signIn.helpStep3": "3. “QR kodu oluştur” seçeneğini seçin, ardından kodu buradan tarayın.",
+  "mobile.auth.signIn.helpStep2": "2. Ayarlar → Mobil Bağlantı bölümüne gidin.",
+  "mobile.auth.signIn.helpStep3":
+    "3. “Telefon ekle” → “Evet, oturum aç” seçeneğini seçin, ardından kodu buradan tarayın.",
   "mobile.auth.signIn.emailButton": "E-posta ile devam et",
   "mobile.auth.done.title": "Bağlandı",
   "mobile.auth.done.body": "Oturum açtınız.",

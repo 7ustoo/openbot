@@ -132,6 +132,8 @@
   "mobile.agent.hidden.bodySyncedWorking": "隐藏的对话仍会继续工作。该服务器的所有设备都会隐藏它。",
   "mobile.agent.home.newChannel": "新建频道",
   "mobile.agent.home.retrySections": "重试加载文件夹",
+  "mobile.agent.home.noServersBody":
+    "请用这个账号打开电脑上的 OpenBot，并在“服务器设置 → 成员”中打开“发布该服务器”。也可以加入一个远程服务器。",
   "mobile.agent.home.noChatOpen": "未打开聊天",
   "mobile.agent.home.noChatOpenBody": "请在列表中选择一个聊天。",
   "mobile.agent.home.chatListWidth": "聊天列表宽度",

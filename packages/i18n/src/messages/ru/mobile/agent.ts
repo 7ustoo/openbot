@@ -248,6 +248,8 @@
     "Скрытый чат продолжает работать. Чат скрыт на всех устройствах этого сервера.",
   "mobile.agent.hidden.showFailed": "Не удалось показать агента",
   "mobile.agent.home.retrySections": "Повторить загрузку папок",
+  "mobile.agent.home.noServersBody":
+    "Откройте OpenBot на компьютере с этим аккаунтом и включите «Опубликовать этот сервер» в «Настройки сервера» → «Участники». Или присоединитесь к удалённому серверу.",
   "mobile.agent.home.noChatOpen": "Чат не открыт",
   "mobile.agent.home.noChatOpenBody": "Выберите чат в списке.",
   "mobile.agent.home.chatListWidth": "Ширина списка чатов",

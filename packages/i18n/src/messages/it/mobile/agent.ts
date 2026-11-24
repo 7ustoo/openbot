@@ -171,6 +171,8 @@
     "Una chat nascosta continua a funzionare. Tutti i dispositivi di questo server la nascondono.",
   "mobile.agent.hidden.showFailed": "Impossibile mostrare l'agente",
   "mobile.agent.home.retrySections": "Riprova a caricare le cartelle",
+  "mobile.agent.home.noServersBody":
+    "Apri OpenBot sul tuo computer con questo account e attiva Pubblica questo server in Impostazioni server → Membri. Oppure unisciti a un server remoto.",
   "mobile.agent.home.noChatOpen": "Nessuna chat aperta",
   "mobile.agent.home.noChatOpenBody": "Scegli una chat nell'elenco.",
   "mobile.agent.home.chatListWidth": "Larghezza elenco chat",

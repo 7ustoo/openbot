@@ -353,6 +353,8 @@
   "mobile.agent.hidden.showNamed": "{name} sohbetini göster",
   "mobile.agent.hidden.showFailed": "Ajan gösterilemedi",
   "mobile.agent.home.retrySections": "Klasörleri tekrar dene",
+  "mobile.agent.home.noServersBody":
+    "Bilgisayarınızda OpenBot'u bu hesapla açın ve Sunucu ayarları → Üyeler bölümünde “Bu sunucuyu yayımla” seçeneğini açın. Ya da uzak bir sunucuya katılın.",
   "mobile.agent.home.noChatOpen": "Açık sohbet yok",
   "mobile.agent.home.noChatOpenBody": "Listeden bir sohbet seçin.",
   "mobile.agent.home.chatListWidth": "Sohbet listesi genişliği",

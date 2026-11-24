@@ -1,3 +1,4 @@
+  "mobile.auth.signIn.helpStep3": "3. Нажмите «Добавить телефон» → «Да, войти» и отсканируйте код здесь.",
   "mobile.auth.signIn.emailButton": "Продолжить с эл. почтой",
   "mobile.auth.done.title": "Подключено",
   "mobile.auth.done.body": "Вы вошли в аккаунт.",

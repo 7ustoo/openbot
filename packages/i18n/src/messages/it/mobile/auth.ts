@@ -1,3 +1,4 @@
+  "mobile.auth.signIn.helpStep3": "3. Scegli «Aggiungi telefono» → «Sì, accedi», poi scansiona il codice qui.",
   "mobile.auth.signIn.emailButton": "Continua con l'email",
   "mobile.auth.done.title": "Connesso",
   "mobile.auth.email.title": "Accedi con l'email",

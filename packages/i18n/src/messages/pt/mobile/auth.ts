@@ -1,3 +1,4 @@
+  "mobile.auth.signIn.helpStep3": "3. Escolha Adicionar celular → Sim, entrar e leia o código aqui.",
   "mobile.auth.signIn.emailButton": "Continuar com e-mail",
   "mobile.auth.done.title": "Conectado",
   "mobile.auth.done.body": "Você entrou na sua conta.",
