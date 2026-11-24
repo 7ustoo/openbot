@@ -14,7 +14,7 @@
   "app.rail.label": "Pagine",
   "app.rail.website": "Sito web di OpenBot",
   "app.rail.agents": "Agenti",
-  "app.rail.tasks": "Attività",
+  "app.rail.tasks": "Thread",
   "app.rail.workflows": "Flussi di lavoro",
   "app.rail.usage": "Utilizzo",
   "app.rail.library": "Libreria",

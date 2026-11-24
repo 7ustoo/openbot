@@ -12,7 +12,7 @@
   "app.errorStatus.acknowledge": "无法关闭失败提示",
   "app.voice.tooLong": "语音录制最长为 10 分钟。",
   "app.rail.website": "OpenBot 网站",
-  "app.rail.tasks": "任务",
+  "app.rail.tasks": "话题",
   "app.rail.workflows": "工作流",
   "app.rail.library": "资料库",
   "app.rail.providers": "服务商",
