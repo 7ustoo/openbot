@@ -67,6 +67,8 @@
   "mobile.chat.attachment.useSkill": "Usa skill o app",
     "{name}: scegli immagini, audio MP3, video MOV o MP4, archivi ZIP, PDF, documenti Office, EML, testo, Markdown, dati o file di codice sorgente.",
   "mobile.chat.attachment.tooLarge": "{name} supera i {limit}.",
+  "mobile.chat.attachment.photoNotLoaded":
+    "La foto non è stata caricata. Aprila nell’app Foto finché non si vede per intero, poi riprova.",
   "mobile.chat.composer.voiceSettings": "Impostazioni voce",
   "mobile.chat.composer.skills": "Skill",
   "mobile.chat.composer.useSkill": "Usa la skill {name}",

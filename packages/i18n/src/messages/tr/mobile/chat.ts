@@ -89,6 +89,8 @@
     "{name}: ana makine {type} dosyalarını kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
     "{name}: ana makine bu dosyaları kabul etmiyor. Bunları eklemek için oradaki OpenBot'u güncelleyin.",
   "mobile.chat.attachment.tooLarge": "{name} {limit}'tan daha büyük.",
+  "mobile.chat.attachment.photoNotLoaded":
+    "Fotoğraf yüklenmedi. Fotoğraflar uygulamasında tamamen görünene kadar açın, sonra tekrar deneyin.",
   "mobile.chat.composer.stop": "{name} ajanını durdur",
   "mobile.chat.composer.voiceSettings": "Ses ayarları",
   "mobile.chat.composer.mention": "{name} ajanından bahset",
