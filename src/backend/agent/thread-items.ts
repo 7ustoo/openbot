@@ -76,6 +76,14 @@ export function isCodexRolloutPending(error: unknown): boolean {
   );
 }
 
+      isCodexUnconfiguredThreadProvider(error))
+  );
+}
+
+function isCodexUnconfiguredThreadProvider(error: AppServerError): boolean {
+  return (
+    getString(error.data, "type") === "modelProviderNotConfigured" ||
+    /^This chat uses model provider .+, which is no longer configured\./.test(error.message)
 
 export function isCodexCompactionRefusal(error: unknown): boolean {
   return (
