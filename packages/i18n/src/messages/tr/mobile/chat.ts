@@ -72,6 +72,7 @@
   "mobile.chat.backdrop.agentSet": "{name} arka planı ayarladı",
   "mobile.chat.backdrop.undo": "Geri al",
   "mobile.chat.backdrop.dismiss": "Kapat",
+  "mobile.chat.attachment.downloadStopped": "İndirme durdu. Sunucu bağlandığında yeniden başlar.",
   "mobile.chat.attachment.copyImageFailed": "Görsel kopyalanamadı",
   "mobile.chat.attachment.saveFilesFailed": "Dosyalar kaydedilemedi",
   "mobile.chat.attachment.shareFilesFailed": "Dosyalar paylaşılamadı",

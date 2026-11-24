@@ -68,6 +68,7 @@
   "mobile.chat.backdrop.agentSet": "{name} definiu o fundo",
   "mobile.chat.backdrop.undo": "Desfazer",
   "mobile.chat.backdrop.dismiss": "Fechar",
+  "mobile.chat.attachment.downloadStopped": "O download parou. Ele recomeça quando o servidor se conectar.",
   "mobile.chat.attachment.copyImageFailed": "Não foi possível copiar a imagem",
   "mobile.chat.attachment.saveFilesFailed": "Não foi possível salvar os arquivos",
   "mobile.chat.attachment.shareFilesFailed": "Não foi possível compartilhar os arquivos",

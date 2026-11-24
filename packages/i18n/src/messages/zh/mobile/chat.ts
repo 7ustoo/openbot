@@ -55,6 +55,7 @@
   "mobile.chat.backdrop.agentSet": "{name} 设置了背景",
   "mobile.chat.backdrop.undo": "撤销",
   "mobile.chat.backdrop.dismiss": "关闭",
+  "mobile.chat.attachment.downloadStopped": "下载已停止。服务器连接后会重新开始。",
   "mobile.chat.attachment.copyImageFailed": "无法复制图片",
   "mobile.chat.attachment.copyTextFailed": "无法复制文本",
   "mobile.chat.attachment.saveFilesFailed": "无法保存文件",
