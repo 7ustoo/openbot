@@ -59,6 +59,7 @@
   "mobile.chat.attachment.saveFilesFailed": "Impossibile salvare i file",
   "mobile.chat.attachment.shareFilesFailed": "Impossibile condividere i file",
   "mobile.chat.attachment.shareFilesNeedsUpdate": "Per condividere più file serve l’ultima versione dell’app.",
+  "mobile.chat.attachment.seeAll": "Tocca per vedere tutto",
   "mobile.chat.attachment.retryImage": "Riprova a caricare l'immagine",
   "mobile.chat.attachment.tooLargeHint": "Questo file supera {limit}. Aprilo sul desktop.",
   "mobile.chat.attachment.downloadLargeDetail": "{size} · Tocca per scaricare",

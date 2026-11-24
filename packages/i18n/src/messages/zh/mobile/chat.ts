@@ -61,6 +61,7 @@
   "mobile.chat.attachment.saveFilesFailed": "无法保存文件",
   "mobile.chat.attachment.shareFilesFailed": "无法分享文件",
   "mobile.chat.attachment.shareFilesNeedsUpdate": "分享多个文件需要最新版本的应用。",
+  "mobile.chat.attachment.seeAll": "轻点查看全部",
   "mobile.chat.attachment.displayFailed": "无法显示该图片。",
   "mobile.chat.attachment.downloadLargeDetail": "{size} · 轻点下载",
   "mobile.chat.attachment.downloadLargeHint": "将这个大文件下载到手机。",

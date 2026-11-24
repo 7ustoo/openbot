@@ -77,6 +77,7 @@
   "mobile.chat.attachment.saveFilesFailed": "Dosyalar kaydedilemedi",
   "mobile.chat.attachment.shareFilesFailed": "Dosyalar paylaşılamadı",
   "mobile.chat.attachment.shareFilesNeedsUpdate": "Birçok dosyayı paylaşmak için uygulamanın en son sürümü gerekir.",
+  "mobile.chat.attachment.seeAll": "Tümünü görmek için dokunun",
   "mobile.chat.attachment.uploadingPercent": "Yükleniyor · {percent}",
   "mobile.chat.attachment.openOrSave": "Aç veya kaydet: {name}",
   "mobile.chat.attachment.tooLargeHint": "Bu dosya {limit} sınırından büyük. Masaüstünde açın.",

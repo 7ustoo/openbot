@@ -108,6 +108,7 @@
   "mobile.chat.attachment.saveFilesFailed": "Не удалось сохранить файлы",
   "mobile.chat.attachment.shareFilesFailed": "Не удалось поделиться файлами",
   "mobile.chat.attachment.shareFilesNeedsUpdate": "Чтобы поделиться несколькими файлами, обновите приложение.",
+  "mobile.chat.attachment.seeAll": "Нажмите, чтобы увидеть всё",
   "mobile.chat.attachment.tooLargeHint": "Файл больше {limit}. Откройте его на компьютере.",
   "mobile.chat.attachment.downloadLargeDetail": "{size} · Нажмите, чтобы скачать",
   "mobile.chat.attachment.downloadLargeHint": "Скачивает этот большой файл на телефон.",

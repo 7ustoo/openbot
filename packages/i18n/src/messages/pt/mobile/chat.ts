@@ -73,6 +73,7 @@
   "mobile.chat.attachment.saveFilesFailed": "Não foi possível salvar os arquivos",
   "mobile.chat.attachment.shareFilesFailed": "Não foi possível compartilhar os arquivos",
   "mobile.chat.attachment.shareFilesNeedsUpdate": "Compartilhar muitos arquivos requer a versão mais recente do app.",
+  "mobile.chat.attachment.seeAll": "Toque para ver tudo",
   "mobile.chat.attachment.retryImage": "Recarregar imagem",
   "mobile.chat.attachment.downloadLargeDetail": "{size} · Toque para baixar",
   "mobile.chat.attachment.downloadLargeHint": "Baixa este arquivo grande para o celular.",
