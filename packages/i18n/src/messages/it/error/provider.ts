@@ -310,6 +310,8 @@
   "error.provider.accountSignedOut": "Hai effettuato l'uscita da questo account {provider}. Accedi di nuovo.",
   "error.provider.sessionSettingsTimedOut": "La sessione dell'agente non ha risposto in tempo. Riprova.",
   "error.provider.acpSessionBusy": "{provider} sta ancora finendo un turno interrotto. Riprova tra un attimo.",
+  "error.provider.acpSettingsConflict":
+    "{provider} ha modificato questa chat mentre OpenBot applicava le sue impostazioni. Riprova.",
   "error.provider.acpSessionStale":
     "{provider} non è riuscito a caricare la versione più recente di questa chat. Invia di nuovo il messaggio.",
   "error.provider.acpModelNotOffered":
