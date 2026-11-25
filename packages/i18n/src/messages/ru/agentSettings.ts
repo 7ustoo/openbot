@@ -154,6 +154,10 @@
     "Все сообщения и файлы этого чата будут удалены из OpenBot, и агент их забудет. Это нельзя отменить. Побочные ветки, инструкции, модель, инструменты, воспоминания, рабочая папка и браузер не изменятся.",
   "agentSettings.deleteHistory.confirm": "Удалить историю",
   "agentSettings.deleteHistory.failed": "Не удалось удалить историю.",
+  "agentSettings.deleteAgent.title": "Удалить агента",
+  "agentSettings.deleteAgent.description":
+    "Агент, его чат, память, регулярные задачи и рабочее пространство удаляются из OpenBot.",
+  "agentSettings.deleteAgent.button": "Удалить",
   "agentSettings.fullAccess.askTitle": "Разрешить этому агенту работать за пределами рабочего пространства?",
   "agentSettings.fullAccess.noApproval":
     "Тогда агент будет выполнять команды, изменять файлы, использовать инструменты и публиковать сайты, не спрашивая вас.",

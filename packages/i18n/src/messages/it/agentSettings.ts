@@ -120,6 +120,10 @@
     "Tutti i messaggi e i file di questa chat vengono eliminati da OpenBot e l'agente li dimentica. Non puoi annullare. Thread secondari, istruzioni, modello, strumenti, memorie, spazio di lavoro e browser non cambiano.",
   "agentSettings.deleteHistory.confirm": "Elimina cronologia",
   "agentSettings.deleteHistory.failed": "Impossibile eliminare la cronologia.",
+  "agentSettings.deleteAgent.title": "Elimina agente",
+  "agentSettings.deleteAgent.description":
+    "L’agente, la sua chat, le memorie, le routine e il workspace vengono eliminati da OpenBot.",
+  "agentSettings.deleteAgent.button": "Elimina",
   "agentSettings.fullAccess.askTitle": "Far lavorare questo agente fuori dal suo workspace?",
   "agentSettings.fullAccess.noApproval":
     "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",
