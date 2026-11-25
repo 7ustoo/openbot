@@ -87,6 +87,8 @@
   "mobile.chat.preview.previousPart": "Предыдущая часть",
   "mobile.chat.preview.nextPart": "Следующая часть",
   "mobile.chat.preview.pdfFailed": "Не удалось показать этот PDF.",
+  "mobile.chat.preview.spreadsheetTooLarge":
+    "Эта таблица слишком большая для просмотра. Поделитесь ею, чтобы открыть в другом приложении.",
   "mobile.chat.question.autoAction": "{action} · {seconds} с",
   "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome} (никто не ответил вовремя)",

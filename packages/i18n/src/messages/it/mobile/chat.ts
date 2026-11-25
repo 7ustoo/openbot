@@ -39,6 +39,8 @@
   "mobile.chat.preview.previousPart": "Parte precedente",
   "mobile.chat.preview.nextPart": "Parte successiva",
   "mobile.chat.preview.pdfFailed": "Impossibile mostrare questo PDF.",
+  "mobile.chat.preview.spreadsheetTooLarge":
+    "Questo foglio di calcolo è troppo grande per l’anteprima. Condividilo per aprirlo in un’altra app.",
   "mobile.chat.question.autoAction": "{action} · {seconds} s",
   "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome} (nessuno ha risposto in tempo)",
