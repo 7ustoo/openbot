@@ -28,6 +28,8 @@
   "error.remote.connectionServiceUnreachable":
     "Este computador não consegue acessar o serviço de conexão do OpenBot. Verifique a conexão com a internet. O OpenBot se reconecta automaticamente.",
   "error.remote.serverAnswerTimeout": "O servidor não respondeu a tempo. O OpenBot se reconecta automaticamente.",
+  "error.remote.signInConnectionClosed":
+    "A conexão com o servidor foi fechada durante o início da sessão. Se isso continuar, verifique se a data e a hora estão corretas no servidor e neste dispositivo.",
   "error.remote.hostDisconnected":
     "A conexão com o servidor foi perdida. Verifique se a ação foi concluída e tente novamente.",
   "error.remote.downloadStopped": "O download foi interrompido.",
