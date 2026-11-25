@@ -1,4 +1,7 @@
   "error.backend.databaseIntegrity": "База данных OpenBot не прошла проверку целостности.",
+  "error.backend.creditsHoldAdminOnly":
+    "Только владелец или администратор этого сервера может разрешить агентам использовать кредиты.",
+  "error.backend.creditsHoldShort": "Кредитов пока недостаточно.",
   "error.backend.webhookSenderSecretInvalid":
     "Вставьте полный секрет подписи отправителя. В нём от 16 до 1024 символов и нет пробелов.",
   "error.backend.browserViewRemoteOnly": "Просмотр браузера в реальном времени доступен только для удалённого хоста.",
