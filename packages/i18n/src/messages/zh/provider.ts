@@ -1,6 +1,8 @@
   "provider.status.updateWaiting": "等待中",
     "要连接 Gemini，请在主机上打开 OpenBot，然后在“服务器设置 > 服务商”中选择“连接”。Google 登录需要该主机上有浏览器，不支持远程登录。",
   "provider.action.signInMainlandChina": "用 {site} 登录（中国大陆）",
+  "provider.aria.addressFallback": "粘贴 {name} 的登录地址",
+  "provider.codeLogin.addressDescription": "请在浏览器中完成登录。登录完成后，此窗口会自动关闭。",
   "provider.codeLogin.thisComputerDescription": "请在这台电脑的浏览器中打开此链接。OpenBot 会在这里等待。",
   "provider.codeLogin.copyLink": "复制链接",
   "provider.codeLogin.chatgptDeviceSetting":
