@@ -37,6 +37,8 @@
   "agent.dock.add": "Aggiungi al dock",
   "agent.dock.allAdded": "Tutti i tuoi agenti e canali sono nel dock",
   "agent.dock.more": "Altro",
+  "agent.dock.mainChat": "Chat principale",
+  "agent.dock.changeChat": "Cambia chat",
   "agent.dock.keepOpen": "Tieni aperto",
   "agent.dock.closeOnLeave": "Chiudi quando fai clic altrove",
   "agent.dock.openInMain": "Apri nella finestra principale",
