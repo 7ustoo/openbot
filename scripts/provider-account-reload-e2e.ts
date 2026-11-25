@@ -9,6 +9,7 @@ import { sourceText } from "@openbot/i18n/source";
       break;
   let claudeUsageRefused = false;
   let claudeUsageReads = 0;
+            setPermissionMode: async () => undefined,
             usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: async () => {
               if (!claudeUsageRefused) return { rate_limits_available: false };
               claudeUsageReads += 1;
