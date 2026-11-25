@@ -23,6 +23,9 @@
   "error.backend.browserLocationFailed": "Не удалось задать местоположение для страницы.",
   "error.backend.browserPermissionsUnsupported": "Этот удаленный хост не может отвечать на запросы местоположения.",
   "error.backend.browserLocationRequired": "Отправьте местоположение устройства, чтобы разрешить запрос.",
+  "error.backend.browserHttpSignInInactive":
+    "Этот сайт больше не запрашивает вход. Перезагрузите страницу, чтобы попробовать снова.",
+  "error.backend.browserHttpSignInUnsupported": "Этот удалённый хост не может принять вход на сайт.",
   "error.backend.contextCompactionIneffective":
     "Сжатие не уменьшает этот чат: после двух сжатий он всё ещё занимает {percent}% окна контекста модели, поэтому OpenBot перестаёт его сжимать. Большую часть окна занимают инструменты и инструкции. Отключите MCP-серверы или управление компьютером, которые не нужны этому агенту, или выберите модель с большим окном. Затем начните новый чат.",
   "error.backend.contextCompactionStopped":

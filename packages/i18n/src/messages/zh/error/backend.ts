@@ -16,6 +16,8 @@
   "error.backend.browserLocationFailed": "无法为页面设置位置。",
   "error.backend.browserPermissionsUnsupported": "此远程主机无法回应位置请求。",
   "error.backend.browserLocationRequired": "发送设备位置以允许此请求。",
+  "error.backend.browserHttpSignInInactive": "此网站不再要求登录。请重新加载页面后重试。",
+  "error.backend.browserHttpSignInUnsupported": "该远程主机无法接收网站登录。",
   "error.backend.contextCompactionIneffective":
     "压缩无法缩小这个聊天：压缩两次后，它仍占用模型上下文窗口的 {percent}%，所以 OpenBot 停止自动压缩。窗口的大部分被工具和指令占用。请关闭这个智能体不需要的 MCP 服务器或电脑操作，或选择窗口更大的模型。然后开始新的聊天。",
   "error.backend.contextCompactionStopped":
