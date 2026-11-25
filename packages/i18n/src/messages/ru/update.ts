@@ -3,6 +3,7 @@
   "update.provider.downloaded": "{name}: загрузка завершена",
   "update.provider.downloadFailedRetry": "Не удалось загрузить. Повторите попытку.",
   "update.provider.waiting": "Обновление {name} ожидает",
+  "update.idleRestart.openSettings": "Настройки обновлений",
   "update.idleRestart.restartNowTitle": "Перезапустить OpenBot сейчас?",
   "update.idleRestart.restartNowDescription":
     "Незавершённые ходы агентов и запуски регулярных задач сейчас остановятся.",

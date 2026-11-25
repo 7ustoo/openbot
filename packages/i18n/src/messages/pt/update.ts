@@ -6,6 +6,7 @@
   "update.provider.downloadFailedRetry": "O download falhou. Tente novamente.",
   "update.provider.waiting": "Atualização de {name} aguardando",
   "update.idleRestart.cancel": "Não reiniciar",
+  "update.idleRestart.openSettings": "Configurações de atualização",
   "update.idleRestart.restartNowTitle": "Reiniciar o OpenBot agora?",
   "update.idleRestart.restartNowDescription": "Turnos de agente e execuções de rotina não concluídos param agora.",
   "update.idleRestart.keepWaiting": "Continuar aguardando",
