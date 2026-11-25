@@ -203,8 +203,8 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     previewFileKey,
     previewWorkspaceAgentId,
     quoteSelection,
-    addPageText,
-    setPageContext,
+    addPreviewPageText,
+    setPreviewPageContext,
     sidebarFileBack,
     openSidebarFileBack,
     props,
@@ -1035,10 +1035,9 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
                 }}
                 onPageContext={(text) => {
                   const id = attached()?.id;
-                  const message = id && props.messages.find((item) => item.attachments?.some((file) => file.id === id));
-                  if (message) setPageContext(message, text);
+                  if (id) setPreviewPageContext(id, text);
                 }}
-                onPageMessage={addPageText}
+                onPageMessage={addPreviewPageText}
                 isPageAppShortcut={isChatVisualAppShortcut}
                 quoteShortcut={deviceQuoteShortcut(props.platform)}
                 onOpenExternally={openSidebarFileExternally}
