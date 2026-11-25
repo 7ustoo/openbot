@@ -656,6 +656,14 @@ try {
       healthPrompt.includes("Do not call the routine_report_failure tool only because a reply has not come yet."),
     healthPrompt,
   );
+  const routineLanguageLine =
+    "in the language that the routine task names, else the language that your instructions name, else the language of the user's chat messages";
+  pass(
+    "The routine prompt names the routine task as the language of the user-facing lines, before the task",
+    healthPrompt?.includes(routineLanguageLine) === true &&
+      healthPrompt.indexOf(routineLanguageLine) < healthPrompt.lastIndexOf("--- routine task ---"),
+    healthPrompt,
+  );
   const healthTransitions = (await runCauseEffect(agents.readConversation(checker.id))).messages
     .map(routineRunConversationEvent)
     .filter((event) => event?.runId === healthRun.run.id)
