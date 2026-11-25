@@ -76,7 +76,8 @@
   "settings.quitGuard.working": "助手工作时",
   "settings.quitGuard.always": "始终",
   "settings.quitGuard.never": "从不",
-  "settings.externalLinks.description": "聊天、登录页面和账单页面中的链接在这里打开。",
+  "settings.externalLinks.description":
+    "聊天、登录页面和账单页面中的链接在这里打开。选择 OpenBot 时，只有主窗口中与这台电脑上的助手聊天时的链接在 OpenBot 中打开。其他链接在默认浏览器中打开。",
   "settings.externalLinks.defaultBrowserNamed": "默认浏览器（{name}）",
   "settings.externalLinks.otherApp": "其他应用…",
   "settings.externalLinks.command": "命令…",

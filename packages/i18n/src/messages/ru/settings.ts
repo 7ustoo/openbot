@@ -83,7 +83,8 @@
   "settings.quitGuard.working": "Пока агенты работают",
   "settings.quitGuard.always": "Всегда",
   "settings.quitGuard.never": "Никогда",
-  "settings.externalLinks.description": "Здесь открываются ссылки из чатов, страниц входа и оплаты.",
+  "settings.externalLinks.description":
+    "Здесь открываются ссылки из чатов, страниц входа и оплаты. При выборе OpenBot в OpenBot открываются только ссылки из чатов главного окна с агентами на этом компьютере. Остальные ссылки открываются в основном браузере.",
   "settings.externalLinks.otherApp": "Другое приложение…",
   "settings.externalLinks.command": "Команда…",
   "settings.externalLinks.commandLabel": "Команда браузера",

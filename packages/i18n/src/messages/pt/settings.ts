@@ -88,7 +88,8 @@
   "settings.quitGuard.working": "Enquanto agentes trabalham",
   "settings.quitGuard.always": "Sempre",
   "settings.quitGuard.never": "Nunca",
-  "settings.externalLinks.description": "Links de chats, páginas de login e páginas de cobrança abrem aqui.",
+  "settings.externalLinks.description":
+    "Links de chats, páginas de login e páginas de cobrança abrem aqui. Com o OpenBot, só os links dos chats da janela principal com agentes deste computador abrem no OpenBot. Os outros links abrem no navegador padrão.",
   "settings.externalLinks.otherApp": "Outro app…",
   "settings.externalLinks.command": "Comando…",
   "settings.externalLinks.commandLabel": "Comando do navegador",

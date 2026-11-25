@@ -100,7 +100,7 @@
   "settings.quitGuard.always": "Her zaman",
   "settings.quitGuard.never": "Asla",
   "settings.externalLinks.description":
-    "Sohbetlerdeki, oturum açma ve faturalandırma sayfalarındaki bağlantılar burada açılır.",
+    "Sohbetlerdeki, oturum açma ve faturalandırma sayfalarındaki bağlantılar burada açılır. OpenBot seçiliyken yalnızca ana pencerede bu bilgisayardaki ajanlarla yapılan sohbetlerin bağlantıları OpenBot'ta açılır. Diğer bağlantılar varsayılan tarayıcıda açılır.",
   "settings.externalLinks.otherApp": "Başka uygulama…",
   "settings.externalLinks.command": "Komut…",
   "settings.externalLinks.commandLabel": "Tarayıcı komutu",
