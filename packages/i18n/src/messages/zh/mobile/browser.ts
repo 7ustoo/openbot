@@ -5,6 +5,8 @@
   "mobile.browser.address.clear": "清除地址",
   "mobile.browser.tabs.closeNamed": "关闭 {title}",
   "mobile.browser.tabs.openedInBackground": "已打开新标签页",
+  "mobile.browser.dialog.title": "页面显示了一条消息",
+  "mobile.browser.dialog.ok": "确定",
   "mobile.browser.location.title": "{site} 想知道你的位置",
   "mobile.browser.location.description": "仅允许你信任的网站。",
   "mobile.browser.location.block": "阻止",

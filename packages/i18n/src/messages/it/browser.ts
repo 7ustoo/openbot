@@ -14,6 +14,10 @@
   "browser.liveView.label": "Vista in diretta della pagina sul server",
   "browser.liveView.connecting": "Connessione alla pagina sul server…",
   "browser.liveView.pageCopied": "La pagina ha copiato del testo. Scegli Copia per metterlo negli appunti.",
+  "browser.liveView.dialog.site": "{site} dice",
+  "browser.liveView.dialog.page": "Questa pagina dice",
+  "browser.liveView.dialog.waiting": "La pagina attende la tua risposta.",
+  "browser.liveView.dialog.ok": "OK",
   "browser.secret.takeOver": "Intervieni",
   "browser.secret.ended": "Questa richiesta di accesso è terminata. Chiedi all’agente di riprovare.",
   "browser.secret.vaultSkip.agentScript":
