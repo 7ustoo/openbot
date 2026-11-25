@@ -73,6 +73,7 @@ export interface ProviderHistoryImportInput {
   quietTeammateThread?: boolean;
   continuesQuietRun?(delivery: DeliveryContext["delivery"]): boolean;
   requestAnswered?(deliveryId: string): boolean;
+  followsUpOwnAnswer?(delivery: DeliveryContext["delivery"]): boolean;
 }
 
 export interface ProviderHistoryImportResult {
@@ -328,6 +329,7 @@ function importCompletedTurn(
 }
 
 type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
+  const followsUpOwnAnswer = (delivery: DeliveryContext["delivery"]) => input.followsUpOwnAnswer?.(delivery) === true;
     let requestsOnly = true;
     let noUpdateCalled = false;
     let failureReported = false;
@@ -343,7 +345,11 @@ type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
           routine =
             delivery !== undefined &&
             ((input.quietTeammateThread === true &&
-              quietTeammateTurnDelivery(delivery, (request) => input.requestAnswered?.(request.id) === true)) ||
+              quietTeammateTurnDelivery(
+                delivery,
+                (request) => input.requestAnswered?.(request.id) === true,
+                followsUpOwnAnswer,
+              )) ||
               (delivery.sender.kind === "routine" && input.quietRoutineDelivery(delivery.id)) ||
               continuesQuietRun);
           requestsOnly &&= delivery !== undefined && teammateRequest(delivery);
