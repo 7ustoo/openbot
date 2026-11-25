@@ -350,6 +350,7 @@
   "mobile.chat.thinking.openHint": "Показывает каждую мысль этого хода",
   "mobile.chat.thinking.empty": "Для этого хода нет мыслей.",
   "mobile.chat.thinking.latest": "Новое",
+  "mobile.chat.history.syncing": "Проверка новых сообщений",
   "mobile.chat.queue.providerRestart": "Ожидание перезапуска {provider}",
   "mobile.chat.queue.signIn": "Ожидание входа в {provider}",
   "mobile.chat.providerSignIn.title": "Вход в {provider} не выполнен",

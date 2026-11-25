@@ -247,6 +247,7 @@
   "mobile.chat.thinking.openHint": "显示此轮的每个想法",
   "mobile.chat.thinking.empty": "此轮没有可显示的想法。",
   "mobile.chat.thinking.latest": "最新",
+  "mobile.chat.history.syncing": "正在检查新消息",
   "mobile.chat.queue.providerRestart": "等待 {provider} 重启",
   "mobile.chat.queue.signIn": "正在等待登录 {provider}",
   "mobile.chat.providerSignIn.title": "{provider} 未登录",

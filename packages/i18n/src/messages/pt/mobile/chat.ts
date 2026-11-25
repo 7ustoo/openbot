@@ -312,6 +312,7 @@
   "mobile.chat.thinking.empty": "Nenhum pensamento para mostrar neste turno.",
   "mobile.chat.thinking.latest": "Mais recente",
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
+  "mobile.chat.history.syncing": "Verificando novas mensagens",
   "mobile.chat.queue.providerRestart": "Aguardando {provider} reiniciar",
   "mobile.chat.queue.signIn": "Aguardando o login no {provider}",
   "mobile.chat.providerSignIn.title": "{provider} não está conectado",

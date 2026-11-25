@@ -330,6 +330,7 @@
   "mobile.chat.thinking.empty": "Bu tur için gösterilecek düşünce yok.",
   "mobile.chat.thinking.latest": "En yeni",
   "mobile.chat.history.retryOlder": "Eski mesajları tekrar yükle",
+  "mobile.chat.history.syncing": "Yeni mesajlar denetleniyor",
     one: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
     other: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
   "mobile.chat.queue.providerRestart": "{provider} yeniden başlatılması bekleniyor",

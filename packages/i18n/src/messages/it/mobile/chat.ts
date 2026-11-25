@@ -277,6 +277,7 @@
   "mobile.chat.thinking.openHint": "Mostra ogni pensiero di questo turno",
   "mobile.chat.thinking.empty": "Nessun pensiero da mostrare per questo turno.",
   "mobile.chat.thinking.latest": "Ultimi",
+  "mobile.chat.history.syncing": "Ricerca di nuovi messaggi",
   "mobile.chat.queue.providerRestart": "In attesa del riavvio di {provider}",
   "mobile.chat.queue.signIn": "In attesa dell’accesso a {provider}",
   "mobile.chat.providerSignIn.title": "{provider} non ha eseguito l’accesso",
