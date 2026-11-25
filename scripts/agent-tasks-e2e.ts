@@ -38,6 +38,7 @@ interface Report {
   raisedLimit?: { second: string; limit: number };
   stop?: { states: string[]; outcomes: Array<string | null> };
   providerSwitch?: { refused: boolean; message: string | null; target: string | null };
+  switchHold?: { first: string; third: string; thirdHold: string | null; thirdAfterRevert?: string };
   errorField?: { present: boolean };
   restored?: { taskLimit: number | null };
   passed: boolean;
@@ -175,7 +176,25 @@ try {
     assert.ok(
       outcome.message?.includes(sourceText("error.agent.waitForTasksBeforeProviderChange")),
       `Unexpected switch error: ${outcome.message}`,
+    await setTaskLimit(3);
+    const third = await startTask(SHORT_PROMPT);
+    const switchWaits = await waitForTasks(
+      "a new task waits for the queued switch",
+      (snapshot) => taskIn(snapshot, third.id).hold === "agent-busy",
     );
+    report.switchHold = {
+      first: taskIn(switchWaits, first.id).state,
+      third: taskIn(switchWaits, third.id).state,
+      thirdHold: taskIn(switchWaits, third.id).hold,
+    };
+    assert.equal(report.switchHold.first, "running", "The third task waits while the first task still runs.");
+    assert.equal(report.switchHold.third, "queued", "No new turn starts on the old provider while a switch waits.");
+    );
+    const reverted = await waitForTasks(
+      "the new task starts when the queued switch is removed",
+      (snapshot) => taskIn(snapshot, third.id).state !== "queued",
+    );
+    report.switchHold.thirdAfterRevert = taskIn(reverted, third.id).state;
   } else {
     report.providerSwitch = { refused: false, message: null, target: null };
   }
