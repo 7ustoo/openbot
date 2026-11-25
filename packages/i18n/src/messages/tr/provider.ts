@@ -138,6 +138,7 @@
   "provider.account.apiKey": "API anahtarı",
   "provider.account.listLabel": "{name} hesapları",
   "provider.account.usedBy": "Kullanan: {agents}",
+  "provider.account.sameEmail": "{name} ile aynı e-posta",
   "provider.account.failed": "Oturum açılamadı",
   "provider.account.renameLabel": "{name} adı",
   "provider.account.signInAgain": "Tekrar oturum aç",

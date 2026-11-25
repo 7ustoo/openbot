@@ -104,6 +104,7 @@
   "provider.account.apiKey": "Chiave API",
   "provider.account.listLabel": "Account {name}",
   "provider.account.usedBy": "Usato da {agents}",
+  "provider.account.sameEmail": "Stessa email di {name}",
   "provider.account.renameLabel": "Nome di {name}",
   "provider.account.signInAgain": "Accedi di nuovo",
   "provider.account.finishSignIn": "Completa l'accesso nel browser.",
