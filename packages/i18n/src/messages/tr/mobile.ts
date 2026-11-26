@@ -4,6 +4,7 @@ import { messages as mobileChannel } from "./mobile/channel";
 import { messages as mobileMarketplace } from "./mobile/marketplace";
 import { messages as mobileOnboarding } from "./mobile/onboarding";
 import { messages as mobileShare } from "./mobile/share";
+import { messages as mobileWatch } from "./mobile/watch";
 import { messages as mobileWorkflow } from "./mobile/workflow";
   ...mobileAppLock,
   ...mobileBrowser,
@@ -12,3 +13,4 @@ import { messages as mobileWorkflow } from "./mobile/workflow";
   ...mobileOnboarding,
   ...mobileWorkflow,
   ...mobileShare,
+  ...mobileWatch,
