@@ -318,6 +318,7 @@
   "mobile.chat.history.syncing": "Verificando novas mensagens",
   "mobile.chat.queue.providerRestart": "Aguardando {provider} reiniciar",
   "mobile.chat.queue.signIn": "Aguardando o login no {provider}",
+  "mobile.chat.queue.usageLimitResets": "Limite de uso atingido · Renova em {time}",
   "mobile.chat.providerSignIn.title": "{provider} não está conectado",
   "mobile.chat.providerSignIn.action": "Entrar",
   "mobile.chat.providerSignIn.open": "{label}. Abrir configurações do provedor",
