@@ -215,8 +215,7 @@
   "settings.notch.xwayland.title": "Yeniden başlatma gerekli",
   "settings.notch.xwayland.description":
     "Wayland'de OpenBot, Dynamic Island'ı diğer uygulamaların üstünde göstermek için XWayland kullanmalıdır. O zamana kadar ada görünmez.",
-  "settings.notch.xwayland.unsupported":
-    "XWayland olmayan Wayland'de Dynamic Island diğer uygulamaların üstünde görünemez.",
+  "settings.notch.xwayland.unsupported": "Bu Wayland masaüstünde Dynamic Island diğer uygulamaların üstünde görünemez.",
   "settings.notch.xwayland.restart": "Yeniden başlat",
   "settings.notch.displays.description": "Bağlı harici ekranlarda Dynamic Island'ı gösterin.",
     "Dynamic Island etkileşimlerini onaylamak için Force Touch izleme dörtgenini kullanın.",
@@ -235,7 +234,7 @@
   "settings.agentDock.xwayland.description":
     "Wayland'de OpenBot, dock'u diğer uygulamaların üstünde göstermek için XWayland kullanmalıdır. O zamana kadar dock OpenBot penceresinde görünür.",
   "settings.agentDock.xwayland.unsupported":
-    "XWayland olmayan Wayland'de dock diğer uygulamaların üstünde görünemez. OpenBot penceresinde görünür.",
+    "Bu Wayland masaüstünde dock diğer uygulamaların üstünde görünemez. OpenBot penceresinde görünür.",
   "settings.agentDock.xwayland.restart": "Yeniden başlat",
   "settings.agentDock.noCompositor.title": "OpenBot penceresinde",
   "settings.agentDock.noCompositor.description":

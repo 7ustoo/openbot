@@ -169,7 +169,7 @@
   "settings.notch.xwayland.title": "需要重新启动",
   "settings.notch.xwayland.description":
     "在 Wayland 上，OpenBot 必须使用 XWayland 才能在其他应用上方显示灵动岛。在此之前，灵动岛不会显示。",
-  "settings.notch.xwayland.unsupported": "在没有 XWayland 的 Wayland 上，灵动岛无法显示在其他应用上方。",
+  "settings.notch.xwayland.unsupported": "在此 Wayland 桌面上，灵动岛无法显示在其他应用上方。",
   "settings.notch.xwayland.restart": "重新启动",
   "settings.agentDock.title": "行为",
   "settings.agentDock.show.title": "显示智能体停靠栏",
@@ -182,7 +182,7 @@
   "settings.agentDock.xwayland.description":
     "在 Wayland 上，OpenBot 必须使用 XWayland 才能在其他应用上方显示停靠栏。在此之前，停靠栏显示在 OpenBot 窗口中。",
   "settings.agentDock.xwayland.unsupported":
-    "在没有 XWayland 的 Wayland 上，停靠栏无法显示在其他应用上方。它显示在 OpenBot 窗口中。",
+    "在此 Wayland 桌面上，停靠栏无法显示在其他应用上方。它显示在 OpenBot 窗口中。",
   "settings.agentDock.xwayland.restart": "重新启动",
   "settings.agentDock.noCompositor.title": "显示在 OpenBot 窗口中",
   "settings.agentDock.noCompositor.description":

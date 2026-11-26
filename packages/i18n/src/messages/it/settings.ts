@@ -180,7 +180,7 @@
   "settings.notch.xwayland.description":
     "Su Wayland, OpenBot deve usare XWayland per mostrare la Dynamic Island sopra le altre app. Fino ad allora, l’isola non appare.",
   "settings.notch.xwayland.unsupported":
-    "Su Wayland senza XWayland, la Dynamic Island non può apparire sopra le altre app.",
+    "Su questo desktop Wayland, la Dynamic Island non può apparire sopra le altre app.",
   "settings.notch.xwayland.restart": "Riavvia",
   "settings.notch.servers.title": "Server",
   "settings.notch.servers.description": "Scegli i server di cui l'isola mostra gli elementi.",
@@ -197,7 +197,7 @@
   "settings.agentDock.xwayland.description":
     "Su Wayland, OpenBot deve usare XWayland per mostrare il dock sopra le altre app. Fino ad allora, il dock appare nella finestra di OpenBot.",
   "settings.agentDock.xwayland.unsupported":
-    "Su Wayland senza XWayland, il dock non può apparire sopra le altre app. Appare nella finestra di OpenBot.",
+    "Su questo desktop Wayland, il dock non può apparire sopra le altre app. Appare nella finestra di OpenBot.",
   "settings.agentDock.xwayland.restart": "Riavvia",
   "settings.agentDock.noCompositor.title": "Nella finestra di OpenBot",
   "settings.agentDock.noCompositor.description":
