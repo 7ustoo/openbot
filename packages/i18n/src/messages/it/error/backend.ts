@@ -179,6 +179,8 @@
     "L'accesso a questo server MCP è terminato. L'utente deve accedere di nuovo in OpenBot.",
   "error.backend.mcpOAuthRenewalFailed":
     "OpenBot non è riuscito a rinnovare ora l'accesso a questo server MCP. L'accesso resta salvato e la prossima richiesta riproverà. Se l'errore continua, l'utente può disconnettersi dal server in OpenBot e accedere di nuovo.",
+  "error.backend.mcpServerKeyNotAccepted":
+    "Il server non ha accettato la chiave API. Controlla la chiave, poi riprova.",
   "error.backend.oauthTimedOut": "L'endpoint OAuth {origin} non ha risposto in tempo.",
   "error.backend.oauthResponseTooLarge": "L'endpoint OAuth {origin} ha inviato una risposta troppo grande.",
   "error.backend.oauthResponseUnreadable": "Impossibile leggere la risposta dell'endpoint OAuth {origin}.",

@@ -128,6 +128,7 @@
     "{provider} 无法获取 GitHub 工具，因为 GitHub 没有响应。请在 市场、应用 中打开 GitHub，如果它提示，请重新连接。然后开始新的聊天再试一次。",
   "error.backend.mcpOAuthRenewalFailed":
     "OpenBot 暂时无法续期此 MCP 服务器的登录。登录信息已保留，下一次请求会重试。如果此错误持续出现，用户可以在 OpenBot 中退出该服务器的登录，然后重新登录。",
+  "error.backend.mcpServerKeyNotAccepted": "服务器没有接受该 API 密钥。请检查密钥，然后重试。",
   "error.backend.oauthTimedOut": "OAuth 端点 {origin} 没有及时响应。",
   "error.backend.oauthResponseTooLarge": "OAuth 端点 {origin} 返回的响应过大。",
   "error.backend.oauthResponseUnreadable": "无法读取 OAuth 端点 {origin} 的响应。",
