@@ -227,6 +227,7 @@
   "mobile.chat.exchange.continuingWith": "继续交给",
   "mobile.chat.exchange.unavailableAgent": "助手不可用",
   "mobile.chat.exchange.openChat": "打开与 {name} 的对话",
+  "mobile.chat.outbox.waitingForFailed": "正在等待未发送的消息",
   "mobile.chat.outbox.menuHint": "显示该消息的选项。",
   "mobile.chat.approval.from": "{name} 请求批准",
     "{server} 只把该请求的开头发送到手机。如需允许，请更新 {server} 上的 OpenBot，或在 OpenBot 桌面应用中打开此聊天。你也可以在这里拒绝。",
