@@ -18,6 +18,7 @@ import { cx } from "../../../utils";
   waiting?: boolean | undefined;
   waitingLabel?: string | undefined;
   outcomeBadge?: boolean | undefined;
+  outcomeIcon?: JSX.Element | undefined;
   answerInBody?: boolean | undefined;
   actions?: JSX.Element | undefined;
   inlineActions?: boolean | undefined;
@@ -38,6 +39,7 @@ function filled(nodes: unknown[]): boolean {
   const title = children(() => props.title);
   const subtitle = children(() => props.subtitle);
   const icon = children(() => props.icon);
+  const outcomeIcon = children(() => props.outcomeIcon);
   const actions = children(() => props.actions);
   const hasTitle = () => filled(title.toArray());
   const pending = () => props.status === "pending";
@@ -79,6 +81,7 @@ function filled(nodes: unknown[]): boolean {
                 role="status"
               >
                 <Switch fallback={<X data-icon="inline-start" aria-hidden="true" />}>
+                  <Match when={filled(outcomeIcon.toArray())}>{outcomeIcon()}</Match>
                   <Match when={props.status === "answered"}>
                     <Check data-icon="inline-start" aria-hidden="true" />
                   </Match>

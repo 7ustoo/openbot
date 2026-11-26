@@ -14,6 +14,7 @@ import type {
   ClientAgentSummary,
   ConversationMemoryChange,
   ConversationMessageSender,
+  ConversationNearPayment,
   ConversationPlan,
   ConversationQuestionPrompt,
   ConversationReaction,
@@ -43,6 +44,7 @@ export type MessageKind =
   | "plan"
   | "subagents"
   | "memory-changes"
+  | "near-payment"
   | "error";
 
 export interface AgentMessagePlan extends ConversationPlan {
@@ -199,6 +201,7 @@ export interface AgentMessage {
   imageGeneration?: ImageGenerationInfo | undefined;
   videoGeneration?: VideoGenerationInfo | undefined;
   questionPrompt?: ConversationQuestionPrompt | undefined;
+  nearPayment?: ConversationNearPayment | undefined;
   citations?: MessageCitation[];
   exchange?: AgentExchangeSummary | undefined;
   reaction?: MessageReaction | null | undefined;
