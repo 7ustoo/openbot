@@ -169,6 +169,7 @@
   "chat.marker.settingLink": "Показан параметр",
   "chat.settingLink.desktopOnly": "Откройте его в приложении OpenBot на своём компьютере.",
   "chat.settingLink.agentChatOnly": "Откройте его в чате с этим агентом.",
+  "chat.settingLink.adminOnly": "Изменить этот параметр может только владелец сервера или администратор.",
   "chat.marker.skillSuggestion": "Предложен навык",
   "chat.marker.serverInstall": "Создал команду для установки сервера",
   "chat.marker.run.needsAttention": "Регулярная задача требует внимания",
