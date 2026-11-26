@@ -99,6 +99,7 @@
   "error.backend.videoGenerationFailed": "La generazione del video non è riuscita.",
   "error.backend.videoGenerationNoVideo": "La generazione del video non ha restituito alcun video.",
   "error.backend.videoGenerationInterrupted": "La generazione del video è stata interrotta.",
+  "error.backend.grokVideoNoQuota": "Il tuo account Grok non può creare video. Genera il video con i crediti.",
   "error.backend.routineOncePassed":
     "L'ora di questa routine singola è già passata. Scegli una data o un'ora successiva.",
   "error.backend.interruptSharedWork":

@@ -108,6 +108,7 @@
   "error.backend.videoGenerationFailed": "Не удалось создать видео.",
   "error.backend.videoGenerationNoVideo": "Создание видео не вернуло видео.",
   "error.backend.videoGenerationInterrupted": "Создание видео прервано.",
+  "error.backend.grokVideoNoQuota": "Ваш аккаунт Grok не может создавать видео. Создайте видео за кредиты.",
   "error.backend.routineOncePassed":
     "Время этой однократной регулярной задачи уже прошло. Выберите более позднюю дату или время.",
   "error.backend.routineRunStarting":
