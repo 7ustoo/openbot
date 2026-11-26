@@ -20,6 +20,7 @@ export function emptyInstanceTransferService(
   uploadDirectory: string,
   exported: readonly AgentSummary[] = [],
   ownerMemberId?: () => string | null,
+  settingsOverrides: Partial<InstanceTransferOptions["settings"]> = {},
 ): InstanceTransferService {
   const forExported =
     <T>(operation: string, value: T) =>
@@ -96,6 +97,7 @@ export function emptyInstanceTransferService(
     },
     deleteChannel: (_channelId) => Effect.fail(unexpected("deleteChannel")),
   };
+    ...settingsOverrides,
   const preference = <T>(name: string, value: T) => ({
     get: () => value,
     set: (_value: T) => Effect.fail(unexpected(`serverPreferences.${name}.set`)),
