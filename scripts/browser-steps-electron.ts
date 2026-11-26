@@ -652,6 +652,7 @@ let sequence = 0;
         : new Promise<void>((resolve) => contents.once("destroyed", () => resolve()));
     const loaded: Electron.WebContents[] = [];
     let firstTabId: string | undefined;
+    await runCauseEffect(sleepy.setVisible({ visible: true, bounds: { x: 0, y: 0, width: 800, height: 600 } }));
     for (const index of [1, 2, 3, 4, 5]) {
       const url = `${origin}/form?tab=${index}`;
       const tab = await runCauseEffect(sleepy.open(url, "fixture-thread", "fixture-agent"));
@@ -660,7 +661,6 @@ let sequence = 0;
       assert(contents, `Missing contents of sleep tab ${index}.`);
       loaded.push(contents);
     }
-    await runCauseEffect(sleepy.setVisible({ visible: true, bounds: { x: 0, y: 0, width: 800, height: 600 } }));
     const [first, second, ...newest] = loaded;
     assert(first && second, "Missing sleep tabs.");
     await unloaded(first);
@@ -702,6 +702,7 @@ let sequence = 0;
       scope:
         "Owned hidden native process, temporary profile, and loopback pages. BrowserHost.handleDynamicTool for run_script. No provider calls.",
     };
+    process.stderr.write(`Browser steps fixture failed in ${currentPhase}: ${redactText(String(error))}\n`);
       reportPath,
       `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, reason: redactText(String(error)) }, null, 2)}\n`,
     );
