@@ -92,6 +92,7 @@
   "mobile.agent.backupModels.withProvider": "{model} · {provider}",
   "mobile.agent.backupModels.note":
     "Se un limite di utilizzo ferma {name} dopo l'inizio del lavoro, {name} continua lo stesso lavoro con il primo modello disponibile nell'ordine. Torna a {model} quando il limite termina, o 10 minuti dopo un errore del provider.",
+    "Cosa fa un messaggio tuo o di un altro agente che arriva mentre l'agente lavora. Coda lo tiene fino alla fine del turno. Indirizza lo consegna all'agente durante il turno.",
   "mobile.agent.taskLimit.label": "Thread in parallelo",
   "mobile.agent.taskLimit.footer": "Thread eseguiti contemporaneamente",
   "mobile.agent.taskLimit.default": "Predefinito ({count})",
