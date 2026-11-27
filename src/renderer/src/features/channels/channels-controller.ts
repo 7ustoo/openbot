@@ -445,6 +445,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
       void refresh(saved);
     },
   );
+                keptPages.size < KEPT_PAGES
             .finally(() => {
               next();
             });
