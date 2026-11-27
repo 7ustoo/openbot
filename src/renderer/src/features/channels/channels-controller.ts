@@ -447,6 +447,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
       void refresh(saved);
     },
   );
+          if (keptPages.size + prefetching.size >= KEPT_PAGES) return;
           prefetching.set(channelId, epoch);
                 keptPages.size < KEPT_PAGES
             .finally(() => {
