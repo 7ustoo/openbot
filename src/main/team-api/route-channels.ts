@@ -103,7 +103,8 @@ export async function routeChannels(
     const taskWaits = capabilities.has(CHANNEL_TASK_WAITS_CAPABILITY) && input.beforeSequence === undefined;
     const settingLinks = capabilities.has(SETTING_LINK_MARKERS_CAPABILITY);
     const pageTasksOnly = capabilities.has(CHANNEL_PAGE_TASKS_CAPABILITY);
-    const newest = channels.store.pageWithoutExtent(input.channelId, input.beforeSequence, 100);
+      input.beforeSequence === undefined
+        : DEFAULT_CHANNEL_PAGE_LIMIT;
     const tasks =
       seenSubtasks && input.beforeSequence === undefined
         ? channels.store.withSeenDependencies(input.channelId, newest.tasks)

@@ -273,6 +273,11 @@ export class ChannelStore {
     return true;
   }
 
+    const row = databaseRow(
+    );
+    return Number(row?.messages ?? 0);
+  }
+
   #unreadCount(channelId: string, memberId: string, excludedId: string, keep: boolean): number {
     const key = `${memberId}\n${excludedId}`;
     const kept = keep ? this.#unreadCounts.get(channelId)?.get(key) : undefined;

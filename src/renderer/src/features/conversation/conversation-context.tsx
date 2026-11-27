@@ -174,6 +174,11 @@ const Conversation = createSimpleContext({
       });
     }
 
+    function latestPageSize(agentId: string, remote: boolean) {
+      if (!remote || (conversations[agentId]?.read?.unreadCount ?? 0) > 0) return LATEST_PAGE_SIZE;
+      return REMOTE_LATEST_PAGE_SIZE;
+    }
+
     const unreadReplies = createMemo(() =>
       Object.fromEntries(
         Object.entries(conversations).map(([id, conversation]) => [id, conversation.read?.unreadCount ?? 0]),
@@ -257,7 +262,7 @@ const Conversation = createSimpleContext({
           conversation.loadError = null;
         });
         void conversationPort()
-          .agent.readConversationPage({ agentId, anchor: { type: "latest" }, limit: 50 }, serverId)
+              limit: untrack(() => latestPageSize(agentId, server?.kind === "remote")),
           .then((page) => {
             if (!scopeIsCurrent() || conversationPageRequests.get(agentId) !== pageRequest) return;
             updateConversation(agentId, (conversation) => {
@@ -921,7 +926,7 @@ const Conversation = createSimpleContext({
       const page = await conversationPort().agent.readConversationPage({
         agentId,
         anchor: { type: "latest" },
-        limit: 50,
+        limit: latestPageSize(agentId, activeServer()?.kind === "remote"),
       });
       if (!scopeIsCurrent() || conversationPageRequests.get(agentId) !== request) return;
       applyConversationPage(page, "replace", "latest");
