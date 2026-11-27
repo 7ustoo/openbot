@@ -631,6 +631,9 @@ public class SpeechModule: Module {
       ]
     }
 
+    AsyncFunction("keyboardLanguage") { () -> String? in
+      rememberKeyboardLanguage() ?? UserDefaults.standard.string(forKey: keyboardLanguageKey)
+    }.runOnQueue(.main)
     /// Loads Parakeet from a downloaded model directory. A second call with the same directory keeps
     /// the loaded model.
     AsyncFunction("loadRecognizer") { (directory: URL, threads: Int, promise: Promise) in
@@ -801,6 +804,12 @@ public class SpeechModule: Module {
       self.recognitionQueue.sync { self.recognizer = nil }
     }
   }
+}
+
+@discardableResult
+private func rememberKeyboardLanguage() -> String? {
+        language != "emoji", language != "dictation" else { return nil }
+  return language
 }
 
 /// iOS silences haptics while an audio session records, so the detents of a hold on the mic and the
