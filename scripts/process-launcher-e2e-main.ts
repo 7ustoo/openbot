@@ -119,7 +119,7 @@ async function measureTreeStops(hostPath: string) {
     const disposeEndsGrandchild = await grandchildStopped(disposed.grandchild);
     return { killExit, killEndsGrandchild, disposeEndsGrandchild };
   } finally {
-    for (const pid of grandchildren.filter(running)) process.kill(pid);
+    for (const pid of grandchildren.filter(processAlive)) process.kill(pid);
   }
 }
 

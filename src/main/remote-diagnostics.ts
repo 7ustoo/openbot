@@ -1,11 +1,12 @@
-import { execFile } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { appendFile, mkdir, rename, stat } from "node:fs/promises";
-import { join, win32 } from "node:path";
+import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { StringDecoder } from "node:string_decoder";
 import { redactText } from "@openbot/logging";
 import { Deferred, Effect } from "effect";
 import { perfCount } from "../backend/perf-probe-hooks";
+import { stopWindowsProcessTree } from "../backend/windows-process-tree";
 import { desktopCall, desktopFailure, type RemoteDesktopOperationError } from "./remote-desktop-effects";
 
 const MAX_LOG_BYTES = 1024 * 1024;
@@ -87,7 +88,6 @@ const writeDiagnosticEffect = Effect.fn("RemoteDesktop.writeDiagnostic")(functio
 });
 
 interface ManagedChildProcess {
-  pid?: number | undefined;
   exitCode: number | null;
   signalCode: NodeJS.Signals | null;
   killed: boolean;
@@ -120,7 +120,7 @@ export const stopRemoteProcess = Effect.fn("RemoteDesktop.stopProcess")(function
     }, graceMs);
     child.once("exit", finish);
     try {
-      endProcess(child);
+      child.kill("SIGTERM");
     } catch (cause) {
       complete = true;
       resume(Effect.fail(desktopFailure(cause)));
@@ -133,17 +133,7 @@ export const stopRemoteProcess = Effect.fn("RemoteDesktop.stopProcess")(function
   });
 });
 
-function endProcess(child: ManagedChildProcess): void {
-  if (process.platform !== "win32" || child.pid === undefined) {
-    child.kill("SIGTERM");
-    return;
-  }
-  execFile(
-    win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe"),
-    ["/pid", String(child.pid), "/T", "/F"],
-    { windowsHide: true },
-    () => {
-      if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
-    },
-  );
-}
+export const stopRemoteProcessTree = Effect.fn("RemoteDesktop.stopProcessTree")(function* (child: ChildProcess) {
+  if (process.platform !== "win32") return yield* stopRemoteProcess(child);
+  yield* stopWindowsProcessTree(child).pipe(Effect.mapError(({ cause }) => desktopFailure(cause)));
+});
