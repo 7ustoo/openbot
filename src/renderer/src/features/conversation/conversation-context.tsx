@@ -136,6 +136,7 @@ const Conversation = createSimpleContext({
       setUiErrors,
     } = useAgents();
     const {
+      activeTurns,
       completedTurnByAgent,
       pendingPrompts,
       setPendingPrompts,
@@ -257,6 +258,9 @@ const Conversation = createSimpleContext({
         conversationPageRequests.set(agentId, pageRequest);
         const server = untrack(activeServer);
         if (server?.kind === "remote" && server.state !== "online") return;
+          if (untrack(() => prefetchedPageIsCurrent(prefetched)))
+            applyConversationPage(prefetched, "replace", "latest");
+        }
         updateConversation(agentId, (conversation) => {
           conversation.loading = true;
           conversation.loadError = null;
@@ -307,7 +311,28 @@ const Conversation = createSimpleContext({
       },
     );
 
+    function prefetchedPageIsCurrent(page: ConversationPage): boolean {
+      const conversation = conversations[page.agentId];
+      if (conversation?.loaded) return false;
+      const pageMessageIds = new Set(page.messages.map((message) => message.id));
+      if (conversation?.messages.some((message) => !pageMessageIds.has(message.id))) return false;
+      const pageTurnId = completedTurnByAgent.get(page.agentId) === page.activeTurnId ? null : page.activeTurnId;
+      if ((activeTurns()[page.agentId] ?? null) !== pageTurnId) return false;
+      const read = conversation?.read;
+      return (
+        !read ||
+        !page.readState ||
+        (read.unreadCount === page.readState.unreadCount &&
+          read.firstUnreadMessageId === page.readState.firstUnreadMessageId)
+      );
+    }
+
       const account = signedInAccount();
+      const listedIds = ids.split("\0");
+      const listed = new Set(listedIds);
+        if (!listed.has(cachedId) || untrack(() => conversations[cachedId]?.loaded))
+          prefetchedConversationPages.delete(cachedId);
+      const candidates = listedIds
     function initializeConversation(agentId: string): void {
       updateConversation(agentId, (conversation) => {
         conversation.loaded = true;
