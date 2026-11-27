@@ -38,6 +38,12 @@ const { spawn } = require("node:child_process");
 spawn(process.execPath, ["-e", ${JSON.stringify(ORPHAN_PARENT)}], { stdio: "inherit", env: process.env }).once("exit", () => process.stdout.write("started"));
 process.stdin.resume();
 `;
+const TREE_PROGRAM = `
+const grandchild = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+process.stdout.write(String(grandchild.pid));
+process.stdin.resume();
+`;
+const GRANDCHILD_EXIT_DEADLINE_MS = 10_000;
 
 function nodeProgram(source: string): ProcessLaunchOptions {
   return {
@@ -80,6 +86,34 @@ function settle(child: LaunchedProcess, settleAfterErrorMs = 300): Promise<Outco
 
 function firstOutput(child: LaunchedProcess): Promise<void> {
   return new Promise((resolve) => child.stdout.once("data", () => resolve()));
+}
+
+async function grandchildStopped(pid: number): Promise<boolean> {
+  const deadline = Date.now() + GRANDCHILD_EXIT_DEADLINE_MS;
+  while (processAlive(pid) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
+  return !processAlive(pid);
+}
+
+async function startTree(launcher: ProcessLauncher): Promise<{ child: LaunchedProcess; grandchild: number }> {
+  const child = launcher.launch(nodeProgram(TREE_PROGRAM));
+  const grandchild = await new Promise<number>((resolve) =>
+    child.stdout.once("data", (chunk: Buffer) => resolve(Number(chunk.toString()))),
+  );
+  return { child, grandchild };
+}
+
+async function measureTreeStops(hostPath: string) {
+  if (process.platform !== "win32") return null;
+  const launcher = new ProcessLauncher(() => forkProcessLauncherHost(hostPath));
+  const killed = await startTree(launcher);
+  const killedDone = settle(killed.child);
+  killed.child.kill("SIGTERM");
+  const killExit = (await killedDone).exit;
+  const killEndsGrandchild = await grandchildStopped(killed.grandchild);
+  const disposed = await startTree(launcher);
+  await Effect.runPromise(launcher.dispose());
+  const disposeEndsGrandchild = await grandchildStopped(disposed.grandchild);
+  return { killExit, killEndsGrandchild, disposeEndsGrandchild };
 }
 
 function percentile(samples: number[], q: number): number {
@@ -264,7 +298,7 @@ async function cancelBeforeReady(fallback: boolean) {
       retryOutput: output.stdout,
     };
   } finally {
-    launcher.dispose();
+    await Effect.runPromise(launcher.dispose());
   }
 }
 
@@ -323,8 +357,9 @@ async function run() {
   const launcherTiming = await measureSpawns(launcher.launch);
   const directTiming = await measureSpawns(directSpawn);
 
-  launcher.dispose();
-  failingLauncher.dispose();
+  await Effect.runPromise(launcher.dispose());
+  await Effect.runPromise(failingLauncher.dispose());
+  const treeStops = await measureTreeStops(hostPath);
 
   writeFileSync(
     reportPath,
@@ -344,6 +379,7 @@ async function run() {
         pending,
         output,
         orphanPipe,
+        treeStops,
         timing: { launcher: launcherTiming, direct: directTiming },
       },
       null,

@@ -1,4 +1,5 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { win32 } from "node:path";
 import { releaseProcessOutput } from "../backend/process-launch";
 import {
   isProcessLauncherRequest,
@@ -9,6 +10,7 @@ import {
 type Send = (event: ProcessLauncherEvent) => void;
 
 const children = new Map<number, ChildProcess>();
+const stopSignals = new Map<number, NodeJS.Signals>();
 
 function errorCode(error: unknown): string | null {
   return typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
@@ -53,11 +55,36 @@ function start(request: Extract<ProcessLauncherRequest, { kind: "spawn" }>, send
       spawnFailed: child.pid === undefined,
     }),
   );
-  child.on("exit", (code, signal) => send({ kind: "exit", id, code, signal }));
+  child.on("exit", (code, signal) => send({ kind: "exit", id, ...reportedEnd(id, code, signal) }));
   child.on("close", (code, signal) => {
     children.delete(id);
-    send({ kind: "close", id, code, signal });
+    send({ kind: "close", id, ...reportedEnd(id, code, signal) });
+    stopSignals.delete(id);
   });
+}
+
+function reportedEnd(id: number, code: number | null, signal: NodeJS.Signals | null) {
+  const stopSignal = stopSignals.get(id);
+  return signal || !stopSignal ? { code, signal } : { code: null, signal: stopSignal };
+}
+
+function stop(id: number, signal: NodeJS.Signals): void {
+  const child = children.get(id);
+  if (!child) return;
+  if (process.platform !== "win32" || child.pid === undefined) {
+    child.kill(signal);
+    return;
+  }
+  if (stopSignals.has(id)) return;
+  stopSignals.set(id, signal);
+  execFile(
+    win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe"),
+    ["/pid", String(child.pid), "/T", "/F"],
+    { windowsHide: true },
+    () => {
+      if (child.exitCode === null && child.signalCode === null) child.kill(signal);
+    },
+  );
 }
 
 function accept(message: unknown, send: Send): void {
@@ -78,7 +105,7 @@ function accept(message: unknown, send: Send): void {
       return;
     }
     case "kill":
-      children.get(message.id)?.kill(message.signal);
+      stop(message.id, message.signal);
       return;
   }
 }

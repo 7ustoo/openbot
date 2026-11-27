@@ -82,6 +82,7 @@ interface Report {
     }
   >;
   failure?: string;
+  platform: string;
   hostStarts: number;
   echo: Outcome;
   kill: Outcome & { killAccepted: boolean; killedFlag: boolean };
@@ -99,6 +100,11 @@ interface Report {
     cancelled: OrphanPipeRead;
     pi: { holderAlive: boolean; exits: number; diagnostic: boolean; closed: boolean };
   };
+  treeStops: {
+    killExit: { code: number | null; signal: string | null } | null;
+    killEndsGrandchild: boolean;
+    disposeEndsGrandchild: boolean;
+  } | null;
   timing: { launcher: Timing; direct: Timing };
 }
 
@@ -150,6 +156,15 @@ const checks: Array<[string, boolean]> = [
       report.orphanPipe.pi.exits === 1 &&
       report.orphanPipe.pi.diagnostic &&
       report.orphanPipe.pi.closed,
+  ],
+  [
+    "a kill on Windows ends the program tree and reports the signal",
+    report.platform !== "win32" ||
+      (report.treeStops?.killEndsGrandchild === true && report.treeStops.killExit?.signal === "SIGTERM"),
+  ],
+  [
+    "dispose on Windows ends the program trees",
+    report.platform !== "win32" || report.treeStops?.disposeEndsGrandchild === true,
   ],
 ];
 
