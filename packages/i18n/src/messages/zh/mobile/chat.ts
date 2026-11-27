@@ -230,6 +230,7 @@
   "mobile.chat.exchange.openChat": "打开与 {name} 的对话",
   "mobile.chat.outbox.waitingForFailed": "正在等待未发送的消息",
   "mobile.chat.outbox.menuHint": "显示该消息的选项。",
+  "mobile.chat.outbox.unconfirmed": "尚未确认。请先查看对话，然后长按该消息进行编辑或取消。",
   "mobile.chat.approval.from": "{name} 请求批准",
     "{server} 只把该请求的开头发送到手机。如需允许，请更新 {server} 上的 OpenBot，或在 OpenBot 桌面应用中打开此聊天。你也可以在这里拒绝。",
   "mobile.chat.approval.loading": "正在加载完整请求…",
