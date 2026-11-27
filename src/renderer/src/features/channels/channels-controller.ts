@@ -445,6 +445,9 @@ export function createChannelsController(env: ChannelsEnvironment) {
       void refresh(saved);
     },
   );
+            .finally(() => {
+              next();
+            });
   onSettled(() => {
     const focus = () => {
       void refresh();
