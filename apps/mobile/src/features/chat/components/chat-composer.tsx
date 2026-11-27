@@ -316,7 +316,8 @@ export const ChatComposer = memo(function ChatComposer({
       stopListening();
     };
   }, [navigation]);
-  const pasteFiles = (pasted: PastedFiles) => addPastedFiles(attachments, pasted);
+  const pasteFiles = (pasted: PastedFiles) =>
+    addPastedFiles(sendingDictationRef.current ? undefined : attachments, pasted);
   const pendingCursor = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (pendingCursor.current === null) return;
@@ -579,8 +580,7 @@ export const ChatComposer = memo(function ChatComposer({
     );
   }, [suggestionsVisible, suggestionCount, query?.query]);
 
-  const busy = preparing;
-  const attachmentsBlocked = disabled || preparing;
+  const attachmentsBlocked = disabled || preparing || sendingDictation;
   const leadingBlocked = attachmentsBlocked;
   const [warningColor, dangerColor] = useCSSVariable(["--openbot-warning", "--openbot-danger"]);
   const contextAlert =
@@ -651,6 +651,11 @@ export const ChatComposer = memo(function ChatComposer({
     if (fieldFocused) input?.blur();
   }
 
+      if (text !== null) latestTextRef.current = text;
+      if (text === null || sendBlocked.current || (!text.trim() && !hasFiles.current)) {
+        inputRef.current?.focus();
+        return;
+      }
   function requestSend(): void {
     if (disabled || preparing) return;
     sendAndCloseField(latestTextRef.current);

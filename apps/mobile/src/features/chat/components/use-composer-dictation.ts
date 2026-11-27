@@ -16,6 +16,7 @@ export interface ComposerDictation {
   presence: SharedValue<number>;
   start: () => boolean;
   finish: () => void;
+  finishDraft: () => Promise<string | null>;
 }
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
@@ -65,6 +66,8 @@ export function useComposerDictation({
     void stop();
   }, [moveTo, stop]);
 
+    const complete = await stop();
+    return complete ? dictatedRef.current : null;
   const previousPhase = useRef(phase);
   useEffect(() => {
     const ended = previousPhase.current !== "idle" && phase === "idle";
