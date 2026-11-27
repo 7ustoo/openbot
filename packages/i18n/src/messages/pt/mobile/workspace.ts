@@ -1,5 +1,6 @@
   "mobile.workspace.error.sectionsLoadFailed": "Não foi possível carregar as pastas. Tente novamente.",
   "mobile.workspace.error.sectionsUnsupported": "Este computador anfitrião não permite alterar pastas.",
+  "mobile.workspace.error.sidebarOffline": "Conecte-se a este servidor para alterar as pastas.",
   "mobile.workspace.error.removeOwnedServerOnly": "Somente o proprietário pode remover este servidor.",
   "mobile.workspace.error.approvalInactive":
     "Esta solicitação não está mais aguardando. Outro dispositivo a respondeu ou a tarefa parou.",
