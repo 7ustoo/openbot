@@ -307,6 +307,7 @@ const Conversation = createSimpleContext({
       },
     );
 
+      const account = signedInAccount();
     function initializeConversation(agentId: string): void {
       updateConversation(agentId, (conversation) => {
         conversation.loaded = true;
