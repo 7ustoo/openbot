@@ -23,7 +23,12 @@ export interface SettingsPort {
   setRemoteNetworkRoute: OpenBotDesktopApi["setRemoteNetworkRoute"];
   agent: Pick<
     OpenBotDesktopApi["agent"],
-    "listAgents" | "updateAgent" | "listAgentNotificationLevels" | "setAgentNotificationLevel" | "onScopedEvent"
+    | "listAgents"
+    | "updateAgent"
+    | "listAgentNotificationLevels"
+    | "setAgentNotificationLevel"
+    | "onScopedEvent"
+    | "onSyncChanged"
   >;
   dynamicIsland: Pick<
     OpenBotDesktopApi["dynamicIsland"],
