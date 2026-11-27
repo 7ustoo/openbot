@@ -1189,7 +1189,11 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         return;
       }
       const capabilities = serverCapabilities.current.get(serverId) ?? keptCapabilities.current.get(serverId) ?? null;
+      const warmedAgentIds = conversationStore.warmedAgentIds();
+      const warmedConversations = new Set(agents.map((agent) => agent.id).filter((id) => warmedAgentIds.has(id)));
+      const warmedChannels = new Set(channelStore.warmedChannelIds(serverId));
       const inputs = [
+        [...warmedConversations, "", ...warmedChannels].join("\n"),
         agents,
         hostHiddenRef.current[serverId],
         hostColors.current[serverId],
@@ -1203,16 +1207,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       if (previous?.length === inputs.length && previous.every((input, index) => input === inputs[index])) return;
       persistedInputs.current.set(serverId, inputs);
       const write = workspaceCache
-        .write(serverId, {
-          agents,
-          hidden: hostHiddenRef.current[serverId] ?? null,
-          colors: colorList(hostColors.current[serverId]),
-          sidebar: sidebarByServerRef.current[serverId]?.layout ?? null,
-          conversations: agents.flatMap((agent) => conversationStore.cachedPage(agent.id) ?? []),
-          capabilities,
-          drawer: drawerSnapshot(serverId),
-          channels: channelStore.cachedChannels(serverId),
-        })
+          { conversations: warmedConversations, channels: warmedChannels },
         .catch(() => false)
         .then((written) => {
           if (!written && persistedInputs.current.get(serverId) === inputs) persistedInputs.current.delete(serverId);
