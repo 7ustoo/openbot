@@ -3,7 +3,7 @@ import { extname, join, relative, sep } from "node:path";
 import { ATTACHMENT_LIMITS } from "@openbot/contracts/input-limits";
 import { runCauseEffect } from "../backend/effect-boundary";
 import { isPathInside } from "../backend/path-containment";
-import { attachmentDocumentHeaders, chatVisualResponse } from "./chat-visual-protocol";
+import { attachmentDocumentHeaders, chatVisualResponse, staticChatVisualOptions } from "./chat-visual-protocol";
 import { inlineContentDisposition } from "./content-disposition";
 import { fileResponse } from "./file-response";
 const PAGE_ASSET_TYPES: Readonly<Record<string, string>> = {
@@ -62,6 +62,7 @@ function pageAssetType(path: string): string | undefined {
   }
 
   #page(url: URL): FilePreviewPage | undefined {
+    if (url.username || url.password || (url.search && !staticChatVisualOptions(url))) return undefined;
   async response(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const page = request.method === "GET" ? this.#page(url) : undefined;
@@ -71,7 +72,7 @@ function pageAssetType(path: string): string | undefined {
         page.folder && !/<base\b[^>]*\bhref\s*=/iu.test(new TextDecoder().decode(page.bytes))
           ? `<base href="${url.protocol}//${url.host}${url.pathname}/">`
           : undefined;
-      return chatVisualResponse(page.bytes, base ? { head: base } : {});
+      return chatVisualResponse(page.bytes, base ? { head: base } : {}, staticChatVisualOptions(url));
     }
     const asset = request.method === "GET" ? await this.#asset(url) : undefined;
     return asset ?? new Response("Not found", { status: 404 });

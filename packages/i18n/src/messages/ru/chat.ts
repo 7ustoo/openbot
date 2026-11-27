@@ -325,3 +325,12 @@
   "chat.feedbackWithdrawn.badge": "Удалён",
   "chat.feedbackWithdrawn.body":
     "Вашего отчёта больше нет на GitHub. Чтобы отправить исправленный отчёт, попросите агента.",
+  "chat.remoteContent.pictureNotLoaded":
+    "Изображение с {host}. Оно не загружено, потому что внешний контент на этом сервере выключен.",
+  "chat.remoteContent.loadPicture": "Загрузить",
+  "chat.remoteContent.diagramNotDrawn":
+    "Эта диаграмма может загрузить изображение с другого сайта. Она не нарисована, потому что внешний контент на этом сервере выключен.",
+  "chat.remoteContent.loadDiagram": "Загрузить",
+  "chat.remoteContent.pageStatic":
+    "Показано без скриптов и внешнего контента, потому что внешний контент на этом сервере выключен.",
+  "chat.remoteContent.runPage": "Запустить",

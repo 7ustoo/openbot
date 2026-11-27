@@ -119,3 +119,6 @@
   "error.team.mediaApprovalChoiceUnsupported":
     "Este servidor não permite escolher o modelo nas aprovações de mídia. Atualize o OpenBot no servidor.",
   "error.team.mediaApprovalChoiceInvalid": "A escolha da aprovação de mídia não é válida.",
+  "error.team.remoteChatContentUnsupported":
+    "Esta conexão não oferece suporte à configuração de conteúdo remoto. Atualize o OpenBot no servidor.",
+  "error.team.remoteChatContentRequired": "A configuração de conteúdo remoto deve estar ativada ou desativada.",
