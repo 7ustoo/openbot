@@ -68,6 +68,8 @@ export type ChannelSettingsAgents = Pick<
   | "listChannelRoutineRuns"
 >;
 
+function firstChannelPageLimit(messagesAfterRead: number): number {
+  return Math.min(DEFAULT_CHANNEL_PAGE_LIMIT, Math.max(REMOTE_INITIAL_CHANNEL_PAGE_LIMIT, messagesAfterRead + 1));
 export async function routeChannels(
   context: TeamApiRequestContext,
   channels: ChannelService | undefined,
@@ -104,6 +106,9 @@ export async function routeChannels(
     const settingLinks = capabilities.has(SETTING_LINK_MARKERS_CAPABILITY);
     const pageTasksOnly = capabilities.has(CHANNEL_PAGE_TASKS_CAPABILITY);
       input.beforeSequence === undefined
+        ? firstChannelPageLimit(
+            channels.store.messagesAfterRead(input.channelId, member.id, DEFAULT_CHANNEL_PAGE_LIMIT),
+          )
         : DEFAULT_CHANNEL_PAGE_LIMIT;
     const tasks =
       seenSubtasks && input.beforeSequence === undefined

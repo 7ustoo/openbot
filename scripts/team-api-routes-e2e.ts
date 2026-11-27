@@ -11376,6 +11376,7 @@ try {
         field(firstChannelPage.body, "olderCount"),
     const pageMessageIds = (reply: Reply) => list(field(reply.body, "messages")).map((item) => field(item, "id"));
     check(
+      "a channel with unread messages opens on the messages after the last read one and one read message, up to 100 messages",
       unreadChannelPage.status === 200 &&
         pageMessageIds(unreadChannelPage).length === 31 &&
         pageMessageIds(unreadChannelPage)[0] === "page-cap-60" &&
