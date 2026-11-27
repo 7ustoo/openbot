@@ -102,6 +102,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
   const readThrough = new Map<string, number>();
   let visitRead: string | null = null;
   const keptPages = new Map<string, ChannelPage>();
+  const prefetching = new Map<string, number>();
   const changeListeners = new Set<(channelId: string | null) => void>();
   function announce(channelId: string | null): void {
     for (const listener of changeListeners) listener(channelId);
@@ -411,6 +412,7 @@ export function createChannelsController(env: ChannelsEnvironment) {
         refreshId += 1;
         readThrough.clear();
         keptPages.clear();
+        prefetching.clear();
         visitRead = null;
         failedCommand = null;
         pendingCommands = 0;
@@ -445,8 +447,10 @@ export function createChannelsController(env: ChannelsEnvironment) {
       void refresh(saved);
     },
   );
+          prefetching.set(channelId, epoch);
                 keptPages.size < KEPT_PAGES
             .finally(() => {
+              if (prefetching.get(channelId) === epoch) prefetching.delete(channelId);
               next();
             });
   onSettled(() => {
