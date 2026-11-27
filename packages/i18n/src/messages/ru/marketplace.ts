@@ -16,6 +16,8 @@
   "marketplace.agents.source.pending": "Ещё не проверен",
   "marketplace.app.partialTitle": "{name}: установка не завершена",
   "marketplace.app.partialDescription": "Часть приложений или навыков не установлена. «Переподключить» установит их.",
+  "marketplace.app.pausedTitle": "{name} выключено",
+  "marketplace.app.pausedDescription": "Агенты не получают инструменты {name}. «Переподключить» включит его.",
   "marketplace.app.slackTagline": "Упоминания и личные сообщения в Slack",
   "marketplace.app.discordTagline": "Упоминания и личные сообщения в Discord",
   "marketplace.app.telegramTagline": "Группы и личные чаты в Telegram",

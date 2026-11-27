@@ -14,6 +14,8 @@
   "marketplace.agents.source.pending": "尚未审核",
   "marketplace.app.partialTitle": "{name} 未完成安装",
   "marketplace.app.partialDescription": "部分应用或技能尚未安装。重新连接即可安装。",
+  "marketplace.app.pausedTitle": "{name} 已关闭",
+  "marketplace.app.pausedDescription": "智能体无法使用 {name} 的工具。重新连接即可开启。",
   "marketplace.app.paused": "已暂停",
   "marketplace.app.slackTagline": "Slack 中的提及和私信",
   "marketplace.app.discordTagline": "Discord 中的提及和私信",

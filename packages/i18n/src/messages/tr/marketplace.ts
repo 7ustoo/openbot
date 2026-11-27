@@ -18,6 +18,8 @@
   "marketplace.app.reconnect": "Yeniden bağlan",
   "marketplace.app.partialTitle": "{name} tamamlanmadı",
   "marketplace.app.partialDescription": "Bazı uygulamaları veya becerileri yüklü değil. Yeniden bağlan bunları yükler.",
+  "marketplace.app.pausedTitle": "{name} kapalı",
+  "marketplace.app.pausedDescription": "Ajanlar {name} araçlarını almıyor. Yeniden bağlan onu açar.",
   "marketplace.app.paused": "Duraklatıldı",
   "marketplace.app.onePasswordTagline": "Paylaştığınız oturum bilgileriyle sitelerde oturum açın",
   "marketplace.app.slackTagline": "Slack'te bahsetmeler ve doğrudan mesajlar",
