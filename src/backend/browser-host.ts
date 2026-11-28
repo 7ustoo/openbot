@@ -1452,6 +1452,7 @@ export class BrowserHost {
             tab.scope,
             { startImmediately: true },
           );
+        let watchOutlivesOpen = false;
         yield* navigateAndWait(
           tab.contents,
           () => {
@@ -1469,11 +1470,25 @@ export class BrowserHost {
                 })
             : undefined,
         ).pipe(
+          Effect.tap(() =>
+            Effect.suspend(() => {
+              if (!dialogWatch || !tab.engine.dialog || !tab.contents.isLoading()) return Effect.void;
+              watchOutlivesOpen = true;
+              return Effect.forkIn(
+                waitForLoading(tab.contents, firstLoadTimeoutMs ?? AGENT_OPEN_LOAD_TIMEOUT_MS, () => true).pipe(
+                  Effect.ignore,
+                  Effect.ensuring(Effect.sync(dialogWatch.end)),
+                ),
+                tab.scope,
+                { startImmediately: true },
+              );
+            }),
+          ),
           Effect.catchIf(isCommittedNavigationTimeout, () => Effect.void),
           Effect.ensuring(
             Effect.sync(() => {
               tab.opening = false;
-              dialogWatch?.end();
+              if (!watchOutlivesOpen) dialogWatch?.end();
             }),
           ),
         );
