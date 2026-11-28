@@ -69,6 +69,7 @@ import { writeJsonFileAtomically } from "./atomic-json-file";
 import type { BrowserCardFillResult } from "./browser-card-fill";
 import {
   BrowserCdpEngine,
+  type BrowserDialogOwner,
   type BrowserScreencastFrame,
   type BrowserUploadAssignment,
   type BrowserViewportInput,
@@ -1399,6 +1400,7 @@ export class BrowserHost {
     privateSession?: Session,
     firstLoadEnd: NavigationEnd = "load",
     kept = false,
+    dialogOwner?: BrowserDialogOwner,
   ): Effect.fn.Return<BrowserTab, BrowserOperationError> {
     if (this.#memoryLow()) {
       if (this.#ownedTabs(ownerThreadId, ownerAgentId).some((tab) => !tab.pendingRestore)) {
@@ -1442,15 +1444,38 @@ export class BrowserHost {
       const loadGeneration = tab.loadGeneration;
       yield* Effect.gen({ self: this }, function* () {
         tab.opening = true;
+        const dialogWatch = dialogOwner ? tab.engine.watchDialogs(dialogOwner) : undefined;
+        const loadStarted = Deferred.makeUnsafe<void>();
+        if (dialogWatch)
+          yield* Effect.forkIn(
+            Deferred.await(loadStarted).pipe(Effect.andThen(tab.engine.observeDialogs()), Effect.ignore),
+            tab.scope,
+            { startImmediately: true },
+          );
         yield* navigateAndWait(
           tab.contents,
-          () => tab.contents.loadURL(normalizedUrl, browserLoadOptions()),
+          () => {
+            const loading = tab.contents.loadURL(normalizedUrl, browserLoadOptions());
+            Deferred.doneUnsafe(loadStarted, Effect.void);
+            return loading;
+          },
           firstLoadTimeoutMs,
           "keep",
           firstLoadEnd,
+          dialogWatch
+            ? (settle) =>
+                tab.engine.onDialogChange(() => {
+                  if (tab.engine.dialog) settle();
+                })
+            : undefined,
         ).pipe(
           Effect.catchIf(isCommittedNavigationTimeout, () => Effect.void),
-          Effect.ensuring(Effect.sync(() => (tab.opening = false))),
+          Effect.ensuring(
+            Effect.sync(() => {
+              tab.opening = false;
+              dialogWatch?.end();
+            }),
+          ),
         );
         if (focus) {
           this.#focusTab(tab);
@@ -3097,6 +3122,7 @@ export class BrowserHost {
     open: ({ args }, params) =>
       Effect.gen({ self: this }, function* () {
         const startedAt = Date.now();
+        const dialogOwner = { threadId: params.threadId, turnId: params.turnId };
         const tab = yield* this.#open(
           args.url,
           params.threadId,
@@ -3108,11 +3134,21 @@ export class BrowserHost {
           undefined,
           "ready",
           args.keep === true,
+          dialogOwner,
         );
         this.#controls.updateTab(params, tab.id);
-        yield* this.#enqueue(tab.id, (current) =>
+        const settle = this.#enqueue(tab.id, (current) =>
           current.engine.settle(AGENT_OPEN_SETTLE_MS, startedAt).pipe(Effect.ignore),
         ).pipe(Effect.ignore);
+        const engine = this.#tabs.get(tab.id)?.engine;
+        if (engine) {
+          const dialogWatch = engine.watchDialogs(dialogOwner);
+          const pageDialog = yield* Effect.raceFirst(engine.nextDialog(), settle).pipe(
+            Effect.ensuring(Effect.sync(dialogWatch.end)),
+          );
+          if (pageDialog)
+            return textResult(dialogTabResult(tab.id, { ...pageDialog, agent: engine.dialogOwnedBy(dialogOwner) }));
+        }
         let read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
         for (
           let again = 0;
