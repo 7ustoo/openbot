@@ -2904,7 +2904,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             turn.sessionLost = sdkHarness.sessionLost?.test(detail) === true;
         }
       }
-      if (!thread.mcpListed) thread.mcpListed = this.#listedInTime(thread.mcp, sentAt);
+      if (!thread.mcpListed)
+        thread.mcpListed = this.#listedInTime(thread.mcp, sentAt) || thread.mcp.calledSince(sentAt);
       if (
         !promptedAgain &&
         !turn.wake &&
