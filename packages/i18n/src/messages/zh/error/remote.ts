@@ -1,5 +1,7 @@
   "error.remote.controlNotAllowed": "此电脑的所有者不允许你的角色控制它。",
   "error.remote.controlDeclined": "此电脑前的人没有允许远程控制。",
+  "error.remote.macosUpdateRequired":
+    "远程桌面需要主机运行 macOS {version} 或更高版本。请在主机上更新 macOS，然后重试。",
   "error.remote.windowsSessionDisconnected":
     "主机上的 Windows 会话已断开，没有可共享的屏幕。请在主机的屏幕上登录 Windows，然后重试。",
   "error.remote.windowsCaptureDenied":

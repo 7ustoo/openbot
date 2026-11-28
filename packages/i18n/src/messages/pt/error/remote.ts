@@ -1,5 +1,7 @@
   "error.remote.controlNotAllowed": "O proprietário deste computador não permite que sua função o controle.",
   "error.remote.controlDeclined": "A pessoa neste computador não permitiu o controle remoto.",
+  "error.remote.macosUpdateRequired":
+    "A área de trabalho remota precisa do macOS {version} ou posterior no host. Atualize o macOS no host e tente novamente.",
   "error.remote.windowsSessionDisconnected":
     "A sessão do Windows no computador anfitrião está desconectada, então não há tela para compartilhar. Entre no Windows na tela do computador anfitrião e tente novamente.",
   "error.remote.windowsCaptureDenied":
