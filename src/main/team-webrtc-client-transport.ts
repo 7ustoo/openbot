@@ -589,6 +589,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
                       channelPicture: true,
                       channelBrowser: true,
                       providerManyAccounts: true,
+                      providerManyAccountsV2: true,
                     })
                   : encodeTeamProtocolV9WebRtcHttpRequest(method, path, init.body, {
                       ...(init.preserveSemanticTags === undefined
@@ -648,6 +649,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
                     channelTaskWaits: true,
                     mcpManyServers: true,
                     providerManyAccounts: true,
+                    providerManyAccountsV2: true,
                     routineResultsWhatsApp: true,
                     storageWorkflowFiles: true,
                   })
