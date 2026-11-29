@@ -152,6 +152,8 @@
   "chat.marker.instructionsView": "Показать",
   "chat.marker.instructionsUndo": "Отменить",
   "chat.marker.instructionsUndone": "Отменено",
+  "chat.marker.keepWorking": "Продолжить работу",
+  "chat.marker.keepWorkingMessage": "Продолжай работу над моим запросом с того места, где остановился.",
   "chat.usageLimit.onHold": "Сообщение отложено",
   "chat.usageLimit.bodyReset":
     "Ваше сообщение ещё не запущено. Отправьте его другой модели сейчас или подождите до {reset}.",

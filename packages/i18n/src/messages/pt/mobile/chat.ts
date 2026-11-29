@@ -321,6 +321,8 @@
   "mobile.chat.thinking.latest": "Mais recente",
   "mobile.chat.history.retryOlder": "Recarregar mensagens anteriores",
   "mobile.chat.history.syncing": "Verificando novas mensagens",
+  "mobile.chat.keepWorking": "Continuar trabalhando",
+  "mobile.chat.keepWorkingMessage": "Continue trabalhando no meu pedido de onde você parou.",
   "mobile.chat.queue.providerRestart": "Aguardando {provider} reiniciar",
   "mobile.chat.queue.signIn": "Aguardando o login no {provider}",
   "mobile.chat.queue.usageLimitResets": "Limite de uso atingido · Renova em {time}",

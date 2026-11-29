@@ -288,6 +288,8 @@
   "mobile.chat.thinking.empty": "Nessun pensiero da mostrare per questo turno.",
   "mobile.chat.thinking.latest": "Ultimi",
   "mobile.chat.history.syncing": "Ricerca di nuovi messaggi",
+  "mobile.chat.keepWorking": "Continua a lavorare",
+  "mobile.chat.keepWorkingMessage": "Continua a lavorare sulla mia richiesta da dove ti sei fermato.",
   "mobile.chat.queue.providerRestart": "In attesa del riavvio di {provider}",
   "mobile.chat.queue.signIn": "In attesa dell’accesso a {provider}",
   "mobile.chat.queue.usageLimitResets": "Limite di utilizzo raggiunto · Si azzera il {time}",

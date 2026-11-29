@@ -97,6 +97,8 @@
   "chat.marker.instructionsView": "Görüntüle",
   "chat.marker.instructionsUndo": "Geri al",
   "chat.marker.instructionsUndone": "Geri alındı",
+  "chat.marker.keepWorking": "Çalışmaya devam et",
+  "chat.marker.keepWorkingMessage": "Talebim üzerinde kaldığın yerden çalışmaya devam et.",
   "chat.usageLimit.onHold": "Mesaj beklemede",
   "chat.usageLimit.bodyReset":
     "Mesajınız başlamadı. Şimdi başka bir modele gönderin veya {reset} zamanına kadar bekleyin.",

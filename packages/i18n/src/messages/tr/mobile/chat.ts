@@ -340,6 +340,8 @@
   "mobile.chat.thinking.latest": "En yeni",
   "mobile.chat.history.retryOlder": "Eski mesajları tekrar yükle",
   "mobile.chat.history.syncing": "Yeni mesajlar denetleniyor",
+  "mobile.chat.keepWorking": "Çalışmaya devam et",
+  "mobile.chat.keepWorkingMessage": "Talebim üzerinde kaldığın yerden çalışmaya devam et.",
     one: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
     other: "Kuyrukta {count} mesaj var. Kuyruktaki mesajları göster",
   "mobile.chat.queue.providerRestart": "{provider} yeniden başlatılması bekleniyor",

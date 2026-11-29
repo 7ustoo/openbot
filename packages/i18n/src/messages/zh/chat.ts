@@ -85,6 +85,8 @@
   "chat.marker.instructionsView": "查看",
   "chat.marker.instructionsUndo": "撤销",
   "chat.marker.instructionsUndone": "已撤销",
+  "chat.marker.keepWorking": "继续工作",
+  "chat.marker.keepWorkingMessage": "从你停下的地方继续处理我的请求。",
   "chat.usageLimit.modelTitle": "{model} 用量已达上限",
   "chat.usageLimit.channelBodyReset": "{name} 还没有开始这项工作。现在可以把 {name} 换到其他模型，或等到 {reset}。",
   "chat.usageLimit.channelBody": "{name} 还没有开始这项工作。现在可以把 {name} 换到其他模型，或等额度重置。",

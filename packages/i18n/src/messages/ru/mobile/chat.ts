@@ -360,6 +360,8 @@
   "mobile.chat.thinking.empty": "Для этого хода нет мыслей.",
   "mobile.chat.thinking.latest": "Новое",
   "mobile.chat.history.syncing": "Проверка новых сообщений",
+  "mobile.chat.keepWorking": "Продолжить работу",
+  "mobile.chat.keepWorkingMessage": "Продолжай работу над моим запросом с того места, где остановился.",
   "mobile.chat.queue.providerRestart": "Ожидание перезапуска {provider}",
   "mobile.chat.queue.signIn": "Ожидание входа в {provider}",
   "mobile.chat.queue.usageLimitResets": "Лимит использования исчерпан · Сброс: {time}",
