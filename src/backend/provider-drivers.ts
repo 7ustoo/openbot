@@ -755,6 +755,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         context.codexTurnContext,
         overrides,
         overrides.length > 0 ? CODEX_ADDRESS_VARIABLE : undefined,
+        context.launchProcess,
       );
     },
     authState: (account) => ({ kind: "chatgpt", email: account?.email ?? null }),
@@ -833,6 +834,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         context.history?.("grok"),
         context.fitImage,
         () => discoveryFolder("grok"),
+        context.launchProcess,
       ),
     createProfileClient: (cli, requestTimeoutMs, { accountEnvironment }) =>
       new GrokAgentClient(
@@ -1524,6 +1526,7 @@ function customAgentChild(
               ),
             ),
           mcpServers: context.mcpServers,
+          launchProcess: context.launchProcess,
           fitImage: context.fitImage,
           reportMcpDrops: context.reportMcpDrops,
           mcpToolRuntimes: context.mcpToolRuntimes,
