@@ -385,6 +385,18 @@ function recordSync(manager: Manager): SyncServerMessage[] {
   return received;
 }
 
+function holdSync(manager: Manager): () => void {
+  const held: [string, SyncServerMessage][] = [];
+  const receive = manager.sync.receive;
+  manager.sync.receive = (serverId, message) => {
+    held.push([serverId, message]);
+  };
+  return () => {
+    manager.sync.receive = receive;
+    for (const [serverId, message] of held) manager.sync.receive(serverId, message);
+  };
+}
+
 function until<T>(manager: Manager, read: () => T | null | undefined): Promise<T> {
   return new Promise((resolveValue) => {
     const check = () => {
@@ -1064,6 +1076,15 @@ try {
     },
   );
 
+    const releaseSync = holdSync(manager);
+    assert.equal(
+      manager.sync.channelPages.latest(serverId, first)?.channel.revision,
+      before.channel.revision,
+      "The synced channel page changed while sync messages were held.",
+    );
+      null,
+    );
+    releaseSync();
   await step("Message logs: offline, then online, the client gets only the diff", async () => {
     blockProxy();
     await until(manager, () =>
