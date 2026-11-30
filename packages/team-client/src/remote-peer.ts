@@ -36,6 +36,7 @@ import {
   teamWebRtcClientProtocol,
 } from "@openbot/contracts/team-protocol";
 import { addAttachmentDimensions } from "@openbot/contracts/team-protocol/attachment-dimensions-v1";
+import type { TeamClientKind } from "@openbot/contracts/team-protocol/client-kind-v1";
 import type { LiveVoiceEvent } from "@openbot/contracts/team-protocol/live-voice-v1";
 import { addNearPayments } from "@openbot/contracts/team-protocol/near-payment-v1";
 import { optionalTeamEvent, optionalTeamEventToCurrent } from "@openbot/contracts/team-protocol/optional-events";
@@ -508,6 +509,7 @@ export function createRemoteTeamPeer(
     waitForHost?: boolean;
     hostProtocols?: RemoteHostProtocols;
     clientProtocol?: TeamProtocolSupportV1["protocol"];
+    clientKind?: TeamClientKind;
   } = {},
 ) {
   const runtime = ManagedRuntime.make(RemotePeerIO.layer(actions));
@@ -2007,6 +2009,7 @@ export function createRemoteTeamPeer(
               body: payloadBody,
               ...(bodyTransferId && upload ? { bodyTransferId, contentType: upload.mimeType } : {}),
               ...teamCapabilityLists(capabilityProtocol, sentCapabilities),
+              ...(options.clientKind ? { client: options.clientKind } : {}),
             },
           }),
         );
