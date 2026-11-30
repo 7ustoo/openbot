@@ -505,6 +505,7 @@ import {
   loadElectronUpdater,
   supportsInstalledUpdates,
   type UpdateAdapter,
+  type UpdateInstallPreparation,
   UpdateService,
 } from "./update-service";
 import { listSiblingOpenBotInstances } from "./update-sibling-instances";
@@ -707,7 +708,7 @@ export interface ApplicationServiceContext {
   forwardVoiceServerSettings: (settings: VoiceServerSettings | null) => void;
   forwardWorkflowNotice: (notice: WorkflowNotice) => void;
   forwardAccountCreditsChanged: () => void;
-  prepareForUpdateInstall: () => Promise<void>;
+  prepareForUpdateInstall: (install: UpdateInstallPreparation) => Promise<void>;
   quitting: () => boolean;
 }
 

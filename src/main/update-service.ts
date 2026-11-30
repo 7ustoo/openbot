@@ -97,11 +97,15 @@ interface UpdateServiceEvents {
   diagnostic: [event: UpdateDiagnosticEvent];
 }
 
+export interface UpdateInstallPreparation {
+  staged: boolean;
+}
+
 interface UpdateServiceOptions {
   currentVersion: string;
   enabled: boolean;
   autoDownload: boolean;
-  beforeInstall: () => Promise<void>;
+  beforeInstall: (install: UpdateInstallPreparation) => Promise<void>;
   checkSiblingInstances?: (() => Effect.Effect<readonly OpenBotSiblingInstance[], SiblingScanFailed>) | undefined;
   currentUid?: number | undefined;
   platform?: NodeJS.Platform;
@@ -658,11 +662,6 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       const installed = yield* Effect.result(
         Effect.gen({ self: this }, function* () {
           this.#teardownCommitted = true;
-          yield* updateIO(() => this.#options.beforeInstall());
-          if (this.#installGeneration !== generation) return;
-          if (this.#checkRequest) yield* Deferred.await(this.#checkRequest).pipe(Effect.catch(() => Effect.void));
-          if (this.#installGeneration !== generation) return;
-          this.#installHandedOver = true;
           if (this.#options.platform === "darwin" && this.#options.handoverPath) {
             yield* writeUpdateHandover(this.#options.handoverPath, this.#options.currentVersion, Date.now()).pipe(
               Effect.catch((error) =>
@@ -682,6 +681,11 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
               ),
             );
           }
+          yield* updateIO(() => this.#options.beforeInstall({ staged: this.#options.stageInstall !== undefined }));
+          if (this.#installGeneration !== generation) return;
+          if (this.#checkRequest) yield* Deferred.await(this.#checkRequest).pipe(Effect.catch(() => Effect.void));
+          if (this.#installGeneration !== generation) return;
+          this.#installHandedOver = true;
           yield* updateSync(() => this.#updater.quitAndInstall(false, true));
           this.#armPhaseTimer();
         }),
