@@ -39,6 +39,8 @@
     "Oturum açılırken sunucu bağlantısı kapandı. Bu devam ederse sunucuda ve bu cihazda tarih ve saatin doğru olduğundan emin olun.",
   "error.remote.hostDisconnected":
     "Sunucuyla bağlantı kesildi. Eylemin tamamlanıp tamamlanmadığını kontrol edin, ardından tekrar deneyin.",
+  "error.remote.fileSetBusy":
+    "Aynı anda çok fazla büyük dosya aktarılıyor. Bitmelerini bekleyin, ardından tekrar deneyin.",
   "error.remote.downloadStopped": "İndirme durduruldu.",
   "error.remote.responseTooLarge": "Ana makinenin yanıtı bu cihaza gönderilemeyecek kadar büyük.",
   "error.remote.signalRecoveryFailed": "Remote Signal kurtarma işlemi başarısız oldu.",

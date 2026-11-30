@@ -28,6 +28,8 @@
   "error.remote.hostDisconnected":
     "La connessione al server si è interrotta. Controlla se l'azione è stata completata, poi riprova.",
   "error.remote.eventGap": "La sequenza di eventi dell'host presenta un'interruzione.",
+  "error.remote.fileSetBusy":
+    "Troppi file di grandi dimensioni sono in trasferimento contemporaneamente. Attendi che finiscano, poi riprova.",
   "error.remote.downloadStopped": "Il download è stato interrotto.",
   "error.remote.responseTooLarge": "La risposta dell'host è troppo grande per essere inviata a questo dispositivo.",
   "error.remote.connectionDropped": "Il server non ha più questa connessione. Nuova connessione in corso.",

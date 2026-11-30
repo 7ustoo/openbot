@@ -36,6 +36,8 @@
     "A conexão com o servidor foi fechada durante o início da sessão. Se isso continuar, verifique se a data e a hora estão corretas no servidor e neste dispositivo.",
   "error.remote.hostDisconnected":
     "A conexão com o servidor foi perdida. Verifique se a ação foi concluída e tente novamente.",
+  "error.remote.fileSetBusy":
+    "Muitos arquivos grandes estão sendo transferidos ao mesmo tempo. Aguarde a conclusão e tente novamente.",
   "error.remote.downloadStopped": "O download foi interrompido.",
   "error.remote.responseTooLarge":
     "A resposta do computador anfitrião é grande demais para ser enviada a este dispositivo.",

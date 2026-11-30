@@ -22,6 +22,7 @@
   "error.remote.signInConnectionClosed":
     "登录时与服务器的连接已关闭。如果反复出现，请确认服务器和此设备的日期和时间正确。",
   "error.remote.hostDisconnected": "与服务器的连接已断开。请确认该操作是否已完成，然后重试。",
+  "error.remote.fileSetBusy": "同时传输的大文件过多。请等待传输完成后重试。",
   "error.remote.downloadStopped": "下载已停止。",
   "error.remote.attachmentChanged": "文件已更改或不可用。请重新选择。",
   "error.remote.connectionStepFailed": "无法完成该连接步骤。",
