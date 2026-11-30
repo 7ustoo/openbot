@@ -216,7 +216,7 @@
   "mobile.chat.browserSecret.signInBlockedBody":
     "此网站不接受来自服务器的登录。请在你电脑上的 OpenBot 桌面应用中打开此聊天，并在那里登录。",
   "mobile.chat.browserSecret.takeoverReload":
-    "OpenBot 未能完成输入密码或验证码。请在页面上补全缺少的部分。然后刷新页面，再选择“我已完成”。",
+    "OpenBot 未能完成输入密码或验证码。输入框可能已再次变空。请重新输入所有内容，完成页面上的验证并登录。然后刷新页面，再选择“我已完成”。",
   "mobile.chat.browserSecret.vaultSkip.agentScript":
     "由于助手在此页面上运行了脚本，OpenBot 没有使用你保存的登录信息。如需使用，请让助手重新加载页面后再试一次。",
   "mobile.chat.browserSecret.vaultSkip.fieldKind":
