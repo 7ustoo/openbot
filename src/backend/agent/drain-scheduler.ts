@@ -1119,7 +1119,7 @@ export class DrainScheduler {
     let startSaved = false;
     let providerStartFailed = false;
     let keepsStartRetry = false;
-    let providerReached = false;
+    let startClient: { readonly running: boolean } | null = null;
     let turnRequested = false;
     let requestedModel: string | null = null;
     let requestedRun: RunAccount | undefined;
@@ -1183,7 +1183,7 @@ export class DrainScheduler {
         providerStartMs: providerRunning ? null : Date.now() - providerStartedAt,
         session: null,
       };
-      providerReached = true;
+      startClient = client;
       this.#hooks.deliveriesStarting(
         batch.map((item) => item.delivery.id),
         deliveryStart,
@@ -1492,7 +1492,6 @@ export class DrainScheduler {
               ?.delivery.text;
       const startTurn = (providerThreadId: string) =>
         Effect.gen({ self: this }, function* () {
-          turnRequested = true;
           yield* drainStep(requireServedModel(this.#providers.configRevision(client)));
           const writeAreas = this.#threads.writeAreas();
           const { cwd, runtimeWorkspaceRoots } = yield* providerWorkspace(
@@ -1549,6 +1548,7 @@ export class DrainScheduler {
               ? this.#serviceTier(agent, client.provider)
               : {}),
           };
+          turnRequested = true;
           return yield* this.#threads
             .requestWithArchivedThreadRecovery(
               agent,
@@ -1580,6 +1580,7 @@ export class DrainScheduler {
         if (transientRoutineId || !isMissingProviderSessionError(firstStart.failure.cause, client.provider))
           return yield* firstStart.failure;
         const unavailableThreadId = threadId;
+        turnRequested = false;
         if (this.#conversation.loadedClientFor(unavailableThreadId) === client) {
           this.#conversation.unloadThread(unavailableThreadId);
         }
@@ -1694,7 +1695,7 @@ export class DrainScheduler {
           const providerStopped = error instanceof ProviderStoppedError;
           if (
             this.#hooks.isStopping() &&
-            (providerReached || providerStartFailed) &&
+            (providerStopped || providerStartFailed || startClient?.running === false) &&
             (!turnRequested || providerStopped)
           ) {
             for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
