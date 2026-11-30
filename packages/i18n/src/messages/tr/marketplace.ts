@@ -71,6 +71,7 @@
   "marketplace.xApp.doneDescription":
     "X'te bir gönderiyi yanıtlayın ve @openbot_ hesabını etiketleyin. Yanıt X sohbetinde bekler.",
   "marketplace.app.onePasswordCategory": "Oturum açma ve kimlik bilgisi yönetimi",
+  "marketplace.app.off": "Kapalı",
   "marketplace.app.addCustom": "Özel ekle",
   "marketplace.app.disconnect.title": "Bağlantıyı kes",
   "marketplace.app.disconnect.action": "Bağlantıyı kes",

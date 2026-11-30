@@ -66,6 +66,7 @@
   "marketplace.xApp.doneTitle": "O X está pronto",
   "marketplace.xApp.doneDescription": "Responda a um post no X e mencione @openbot_. A resposta espera no chat do X.",
   "marketplace.app.onePasswordCategory": "Gerenciamento de logins e credenciais",
+  "marketplace.app.off": "Desativado",
   "marketplace.app.disconnect.title": "Desconectar {name}",
   "marketplace.app.replace.title": "Substituir {server}?",
   "marketplace.app.replace.description":

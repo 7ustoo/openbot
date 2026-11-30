@@ -70,6 +70,7 @@
   "marketplace.xApp.doneTitle": "X è pronto",
   "marketplace.xApp.doneDescription":
     "Rispondi a un post su X e menziona @openbot_. La risposta ti aspetta nella chat di X.",
+  "marketplace.app.off": "Disattivata",
   "marketplace.app.addCustom": "Aggiungi personalizzata",
   "marketplace.app.disconnect.title": "Disconnetti {name}",
     "Rimuovi {name} e le sue skill da questo computer. Potrai connetterla di nuovo più tardi.",

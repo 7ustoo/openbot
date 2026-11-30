@@ -59,6 +59,7 @@
   "marketplace.xApp.addAgent": "添加助手",
   "marketplace.xApp.doneTitle": "X 已就绪",
   "marketplace.xApp.doneDescription": "在 X 上回复帖子并提及 @openbot_。回答会在 X 聊天中等你。",
+  "marketplace.app.off": "已关闭",
   "marketplace.app.addCustom": "添加自定义项",
   "marketplace.app.disconnect.title": "断开 {name}",
   "marketplace.app.replace.title": "替换 {server}?",

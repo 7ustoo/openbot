@@ -66,6 +66,7 @@
   "marketplace.xApp.agentDoesNoPost": "Никогда не публикует в X: ответ ждёт в его чате",
   "marketplace.xApp.doneTitle": "X готов",
   "marketplace.xApp.doneDescription": "Ответьте на пост в X и упомяните @openbot_. Ответ ждёт в чате X.",
+  "marketplace.app.off": "Выключено",
   "marketplace.app.addCustom": "Добавить своё",
   "marketplace.app.disconnect.title": "Отключить {name}",
   "marketplace.app.replace.title": "Заменить {server}?",
