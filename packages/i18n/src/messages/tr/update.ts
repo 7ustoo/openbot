@@ -1,7 +1,7 @@
   "update.action.restart": "Yeniden başlat ve güncelle",
   "update.provider.downloading": "{name} indiriliyor",
   "update.provider.downloaded": "{name} indirildi",
-  "update.provider.downloadFailed": "{name} indirilemedi",
+  "update.provider.setupFailed": "{name} kurulamadı",
   "update.provider.waiting": "{name} güncellemesi bekliyor",
   "update.idleRestart.openSettings": "Güncelleme ayarları",
   "update.idleRestart.restartNowTitle": "OpenBot şimdi yeniden başlatılsın mı?",

@@ -1,6 +1,6 @@
   "update.action.download": "Scarica aggiornamento",
   "update.provider.downloading": "Download di {name}",
-  "update.provider.downloadFailed": "Download di {name} non riuscito",
+  "update.provider.setupFailed": "Configurazione di {name} non riuscita",
   "update.provider.downloadFailedRetry": "Il download non è riuscito. Riprova.",
   "update.provider.waiting": "Aggiornamento di {name} in attesa",
   "update.provider.failedRetry": "L'aggiornamento non è riuscito. Riprova.",

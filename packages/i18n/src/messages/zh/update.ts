@@ -1,6 +1,6 @@
   "update.provider.downloading": "正在下载 {name}",
   "update.provider.downloaded": "{name} 已下载",
-  "update.provider.downloadFailed": "{name} 下载失败",
+  "update.provider.setupFailed": "{name} 设置失败",
   "update.provider.waiting": "正在等待更新 {name}",
   "update.idleRestart.openSettings": "打开更新设置",
   "update.idleRestart.restartNow": "立即重启",

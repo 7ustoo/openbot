@@ -2,7 +2,7 @@
   "update.managedByHost": "Gerenciado pelo anfitrião",
   "update.provider.downloading": "Baixando {name}",
   "update.provider.downloaded": "{name} foi baixado",
-  "update.provider.downloadFailed": "Falha no download de {name}",
+  "update.provider.setupFailed": "Falha na configuração de {name}",
   "update.provider.downloadFailedRetry": "O download falhou. Tente novamente.",
   "update.provider.waiting": "Atualização de {name} aguardando",
   "update.idleRestart.cancel": "Não reiniciar",

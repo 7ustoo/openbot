@@ -33,6 +33,9 @@
     "Il download si è interrotto perché non sono arrivati dati per un minuto. Controlla la connessione a internet, poi riprova.",
   "error.provider.downloadUnreachable":
     "OpenBot non è riuscito a scaricare un file del runtime. Controlla la connessione a internet, poi riprova.",
+  "error.provider.runtimeInstallFailed":
+    "Il download è completo, ma OpenBot non è riuscito a installare i file. Un antivirus o un altro programma può bloccarli. Riprova.",
+  "error.provider.runtimeSetupFailed": "OpenBot non è riuscito a completare la configurazione. Riprova.",
   "error.provider.contextWindowInvalid":
     "La finestra di contesto di un modello deve essere un numero intero di token tra {min} e {max}.",
   "error.provider.reasoningEffortsInvalid": "I livelli di impegno di un modello non sono validi.",

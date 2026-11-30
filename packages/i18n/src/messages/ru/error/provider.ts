@@ -34,6 +34,9 @@
     "Загрузка остановилась, потому что данные не поступали в течение минуты. Проверьте подключение к интернету и повторите попытку.",
   "error.provider.downloadUnreachable":
     "OpenBot не смог скачать файл среды выполнения. Проверьте подключение к интернету и повторите попытку.",
+  "error.provider.runtimeInstallFailed":
+    "Загрузка завершена, но OpenBot не смог установить файлы. Их может блокировать антивирус или другая программа. Повторите попытку.",
+  "error.provider.runtimeSetupFailed": "OpenBot не смог завершить настройку. Повторите попытку.",
   "error.provider.requestFailed": "OpenBot не удалось загрузить {url}. {reason}",
   "error.provider.contextWindowInvalid": "Контекстное окно модели должно быть целым числом токенов от {min} до {max}.",
   "error.provider.reasoningEffortsInvalid": "Уровни усилий модели недопустимы.",

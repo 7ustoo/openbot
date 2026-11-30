@@ -24,6 +24,9 @@
   "error.provider.removeDownloadsFailed": "无法移除 {providers} 的 CLI 下载。",
   "error.provider.downloadStalled": "由于一分钟内没有收到数据，下载已停止。请检查网络连接，然后重试。",
   "error.provider.downloadUnreachable": "OpenBot 无法下载运行时文件。请检查网络连接，然后重试。",
+  "error.provider.runtimeInstallFailed":
+    "下载已完成，但 OpenBot 无法安装这些文件。杀毒软件或其他程序可能阻止了它们。请重试。",
+  "error.provider.runtimeSetupFailed": "OpenBot 无法完成设置。请重试。",
   "error.provider.contextWindowInvalid": "模型的上下文窗口必须是 {min} 到 {max} 之间的整数个 token。",
   "error.provider.reasoningEffortsInvalid": "模型的推理强度无效。",
   "error.provider.inputsInvalid": "模型的输入类型无效。",
