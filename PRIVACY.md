@@ -597,6 +597,12 @@ with it while the Keychain cannot encrypt. Secrets that the Keychain keeps stay 
 Keychain works again, it keeps the new secrets. Delete the file only when no secret uses it; a
 secret that it encrypted then cannot be read, and you must sign in again or save it again.
 
+On Windows, that protection is the Windows data protection of your user account (DPAPI). When it is
+not available when OpenBot starts, OpenBot makes the same random key in
+`%APPDATA%\OpenBot\secret-storage.key` and encrypts new secrets with it while the Windows protection
+is not available. Only the access rights of your user folder protect that file. The same rules as on
+macOS apply when the Windows protection works again and when you delete the file.
+
 The desktop app and the web client keep a copy of the agent and channel pictures that they loaded
 from a joined server, so that the agent pictures show while the server is offline, for example during its
 restart for an update. The desktop app keeps the copies in the `remote-pictures` folder of its data
