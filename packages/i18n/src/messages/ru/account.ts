@@ -13,6 +13,9 @@
   "account.usage.window.total": "Всего",
   "account.usage.window.group": "{group} · {window}",
   "account.usage.window.remaining": "осталось {percent}",
+  "account.usage.paceLines": "Линии темпа: {name}",
+  "account.usage.paceLines.show": "Показать линии темпа",
+  "account.usage.paceLines.hide": "Скрыть линии темпа",
   "account.update.restartLabel": "Перезапустить и обновить. Обновление готово.",
   "account.update.notInstalled": "Ошибка установки",
   "account.login.signInDescription":

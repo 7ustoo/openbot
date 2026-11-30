@@ -17,6 +17,9 @@
   "account.usage.window.total": "Total",
   "account.usage.window.group": "{group} · {window}",
   "account.usage.window.remaining": "{percent} restante",
+  "account.usage.paceLines": "Linhas de ritmo: {name}",
+  "account.usage.paceLines.show": "Mostrar linhas de ritmo",
+  "account.usage.paceLines.hide": "Ocultar linhas de ritmo",
   "account.update.managedByHost": "Gerenciada pelo anfitrião",
   "account.update.notInstalled": "Falha na instalação",
   "account.login.signInDescription":

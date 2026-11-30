@@ -7,6 +7,9 @@
   "account.usage.window.total": "Totale",
   "account.usage.window.group": "{group} · {window}",
   "account.usage.window.remaining": "{percent} rimanente",
+  "account.usage.paceLines": "Linee di ritmo: {name}",
+  "account.usage.paceLines.show": "Mostra linee di ritmo",
+  "account.usage.paceLines.hide": "Nascondi linee di ritmo",
   "account.update.notInstalled": "Installazione fallita",
   "account.login.keyringChangedDescription":
     "Il portachiavi di sistema ha perso il tuo ultimo accesso. Ora OpenBot conserva gli accessi in un proprio file su questo computer. Accedi ancora una volta.",
