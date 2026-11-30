@@ -70,6 +70,7 @@
   "agent.error.run": "{provider} · {model}",
   "agent.modelSwitch.toastTitle": "{agent} переключился на {model}",
   "agent.modelSwitch.toastBody": "У предыдущей модели произошла ошибка провайдера.",
+  "agent.modelSwitch.toastBodyNoLicense": "Google сообщает, что ваш аккаунт не может использовать предыдущую модель.",
   "agent.modelSwitch.showError": "Показать ошибку",
   "agent.color.grey": "Серый",
   "agent.color.pink": "Розовый",

@@ -73,6 +73,7 @@
   "agent.error.providerNamed": "{provider} hatası",
   "agent.modelSwitch.toastTitle": "{agent}, {model} modeline geçti",
   "agent.modelSwitch.toastBody": "Önceki modelde sağlayıcı hatası oluştu.",
+  "agent.modelSwitch.toastBodyNoLicense": "Google, hesabınızın önceki modeli kullanamayacağını söylüyor.",
   "agent.modelSwitch.showError": "Hatayı göster",
   "agent.color.grey": "Gri",
   "agent.color.pink": "Pembe",
