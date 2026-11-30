@@ -10,6 +10,7 @@ import { createMemo, createSignal, onCleanup, Show } from "solid-js";
   agentId?: string | undefined;
   canEditPreview?: boolean | undefined;
   onUnsentPreviewChange?: ((text: string | undefined) => void) | undefined;
+  onUnsavedKeyChange?: ((save: (() => Promise<boolean>) | undefined) => void) | undefined;
 function vaultFormValues(input: VaultSaveInput): Record<string, string> {
   switch (input.kind) {
     case "login":
@@ -141,6 +142,7 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
           busy={busy()}
           onSave={props.onAnswer ? saveVaultItem : undefined}
           onSkip={props.onAnswer ? skip : undefined}
+          onUnsavedKeyChange={props.onUnsavedKeyChange}
           elementRef={(element) => props.elementRef?.(element)}
         />
     </Show>
