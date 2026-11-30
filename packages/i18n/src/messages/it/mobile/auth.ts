@@ -1,4 +1,6 @@
   "mobile.auth.signIn.helpStep3": "3. Scegli «Aggiungi telefono» → «Sì, accedi», poi scansiona il codice qui.",
+  "mobile.auth.signIn.helpEmail":
+    "Se usi OpenBot in un browser o su un server, tocca Continua con l'email. Usa l'email del tuo account OpenBot.",
   "mobile.auth.signIn.emailButton": "Continua con l'email",
   "mobile.auth.done.title": "Connesso",
   "mobile.auth.email.title": "Accedi con l'email",

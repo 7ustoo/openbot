@@ -1,4 +1,6 @@
   "mobile.auth.signIn.helpStep3": "3. Escolha Adicionar celular → Sim, entrar e leia o código aqui.",
+  "mobile.auth.signIn.helpEmail":
+    "Se você usa o OpenBot no navegador ou em um servidor, toque em Continuar com e-mail. Use o e-mail da sua conta OpenBot.",
   "mobile.auth.signIn.emailButton": "Continuar com e-mail",
   "mobile.auth.done.title": "Conectado",
   "mobile.auth.done.body": "Você entrou na sua conta.",
