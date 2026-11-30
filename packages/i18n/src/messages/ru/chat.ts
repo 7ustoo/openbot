@@ -267,6 +267,7 @@
   "chat.errorStatus.readState": "Не удалось отметить диалог как прочитанный",
   "chat.errorStatus.deleteMessage": "Не удалось удалить сообщение",
   "chat.errorStatus.send": "Не удалось отправить сообщение",
+  "chat.send.waitingForFailed": "Ожидает неотправленное сообщение",
   "chat.actions.reactionFailed": "Не удалось обновить реакцию. Повторите попытку.",
   "chat.suggestion.saveNamed": "Сохранить {name} как навык",
   "chat.suggestion.save": "Сохранить",

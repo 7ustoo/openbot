@@ -260,6 +260,7 @@
   "chat.send.unconfirmed": "Onaylanmadı. Yeniden göndermeden önce sohbeti kontrol edin.",
   "chat.send.edit": "Düzenle",
   "chat.send.dismiss": "Kapat",
+  "chat.send.waitingForFailed": "Gönderilemeyen mesajı bekliyor",
   "chat.suggestion.installNamed": "{name} uygulamasını yükle",
   "chat.suggestion.install": "Yükle",
   "chat.suggestion.installed": "Yüklendi",

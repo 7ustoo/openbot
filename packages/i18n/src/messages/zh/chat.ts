@@ -172,6 +172,7 @@
   "chat.errorStatus.readState": "无法将对话标为已读",
   "chat.errorStatus.deleteMessage": "无法删除消息",
   "chat.errorStatus.send": "无法发送消息",
+  "chat.send.waitingForFailed": "正在等待未发送的消息",
   "chat.suggestion.saveNamed": "将 {name} 保存为技能",
   "chat.suggestion.save": "保存",
   "chat.suggestion.saved": "已保存",

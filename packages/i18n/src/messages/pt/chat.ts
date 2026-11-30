@@ -244,6 +244,7 @@
   "chat.send.unconfirmed": "Não confirmada. Verifique o chat antes de enviar de novo.",
   "chat.send.edit": "Editar",
   "chat.send.dismiss": "Dispensar",
+  "chat.send.waitingForFailed": "Aguardando a mensagem não enviada",
   "chat.suggestion.saveNamed": "Salvar {name} como habilidade",
   "chat.suggestion.save": "Salvar",
   "chat.suggestion.saved": "Salva",

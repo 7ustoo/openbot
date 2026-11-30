@@ -209,6 +209,7 @@
   "chat.errorStatus.readState": "Impossibile segnare la conversazione come letta",
   "chat.errorStatus.deleteMessage": "Impossibile eliminare il messaggio",
   "chat.errorStatus.send": "Impossibile inviare il messaggio",
+  "chat.send.waitingForFailed": "In attesa del messaggio non inviato",
   "chat.suggestion.saveNamed": "Salva {name} come skill",
   "chat.suggestion.save": "Salva",
   "chat.suggestion.saved": "Salvata",
