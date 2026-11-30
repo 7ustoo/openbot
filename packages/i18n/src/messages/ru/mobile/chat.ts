@@ -142,6 +142,8 @@
   "mobile.chat.liveVoice.unmute": "Включить микрофон",
   "mobile.chat.liveVoice.interrupt": "Прервать",
   "mobile.chat.liveVoice.end": "Завершить голосовой разговор",
+  "mobile.chat.liveVoice.ended": "Голосовой разговор завершён",
+  "mobile.chat.liveVoice.open": "Открыть голосовой разговор",
   "mobile.chat.liveVoice.notSent": "Сообщение не отправлено. Скажите ещё раз.",
   "mobile.chat.liveVoice.offline": "Сервер не подключён. Разговор продолжится, когда он снова подключится.",
   "mobile.chat.liveVoice.speakFailed": "Не удалось прочитать ответ вслух.",
