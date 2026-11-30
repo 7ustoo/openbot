@@ -1,5 +1,8 @@
   "server.connection.startProgress": "{step} · {time}",
   "server.connection.providerLimit": "Il provider cloud limita ora i nuovi avvii. OpenBot riproverà a breve.",
+  "server.connection.unreachable": "Impossibile raggiungere {name}",
+  "server.connection.unreachableHint":
+    "Verifica che il suo computer sia acceso e che OpenBot sia aperto. Se lo sono, prova un'altra rete.",
   "server.connection.computerOffline":
     "{name} è offline. Verifica che il suo computer sia acceso, che OpenBot sia aperto e che Pubblica questo server sia attivo in Impostazioni server > Membri.",
   "server.connection.details": "Dettagli",

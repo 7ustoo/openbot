@@ -1,3 +1,5 @@
+  "server.connection.unreachable": "无法连接到 {name}",
+  "server.connection.unreachableHint": "请确认它的电脑已开机并打开了 OpenBot。如果都没问题，请换一个网络试试。",
   "server.connection.computerOffline":
     "{name} 已离线。请确认它的电脑已开机并打开了 OpenBot，且已在服务器设置 > 成员中打开发布该服务器。",
   "server.status.connectCause": "该应用正在连接 {name}。",

@@ -2,6 +2,9 @@
   "server.connection.providerLimit":
     "O provedor de nuvem está limitando novas inicializações agora. O OpenBot tentará de novo em breve.",
   "server.connection.updating": "Atualizando {name}",
+  "server.connection.unreachable": "Não foi possível conectar a {name}",
+  "server.connection.unreachableHint":
+    "Verifique se o computador dele está ligado e se o OpenBot está aberto. Se estiverem, tente outra rede.",
   "server.connection.wakeHint": "Use este espaço de trabalho ou selecione Repetir para iniciar o servidor.",
     "O conteúdo carregado e os rascunhos são mantidos. As ações do servidor serão retomadas após a reconexão.",
   "server.connection.computerOffline":
