@@ -1304,7 +1304,8 @@ export function createRemoteTeamPeer(
         message.type === "webhook-delivery" ||
         message.type === "github-ready" ||
         message.type === "github-delivery" ||
-        message.type === "ingress-routes-result"
+        message.type === "ingress-routes-result" ||
+        message.type === "ingress-resume"
       )
         return;
       if (message.type === "account-profile-changed") {
