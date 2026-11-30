@@ -44,6 +44,8 @@
     "OpenBot не смог подключиться к 1Password. Проверьте подключение к интернету и повторите попытку.",
   "error.connector.onePasswordRateLimited":
     "1Password получил слишком много запросов. Подождите несколько минут и повторите попытку.",
+  "error.connector.onePasswordRequestLimit":
+    "1Password получил слишком много запросов от сервисных аккаунтов. Повторите попытку через 1 час. Если ошибка не исчезнет, ваш аккаунт 1Password достиг дневного лимита: повторите попытку через 24 часа. Все сервисные аккаунты вашего аккаунта учитываются в этом лимите.",
   "error.connector.onePasswordReadFailed":
     "OpenBot не может прочитать ваши логины в 1Password. Отключите 1Password, затем подключите его снова.",
   "error.connector.bitwardenCliMissing":
