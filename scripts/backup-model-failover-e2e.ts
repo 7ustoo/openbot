@@ -498,12 +498,19 @@ async function check(name: string, run: () => Promise<unknown>) {
   report.checks.push({ name, passed: true, detail });
 }
 
+  const answers = () =>
+    database
+      .readConversation(agentId, threadId)
+      .messages.filter((message) => message.author === "assistant" && message.itemType === "agentMessage")
+      .map((message) => message.text);
+  const answersBefore = answers();
   assert.ok(
     imported.turns > 0 || database.providerHistoryImport(session.id)?.state === "complete",
     "The provider's saved transcript was read and imported.",
   );
   const texts = users().map((message) => message.text);
   assert.equal(new Set(texts).size, texts.length, "History import adds no second copy of a user request.");
+  assert.deepEqual(answers(), answersBefore, "History import adds no second copy of an answer.");
 try {
   await runCauseEffect(service.initialize());
   const create = (name: string) =>
