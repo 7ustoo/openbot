@@ -2,6 +2,7 @@
   "agentSettings.session.unavailable": "O valor salvo {value} não está disponível. Escolha outro valor ou redefina-o.",
   "agentSettings.session.reset": "Redefinir",
   "agentSettings.session.resetNamed": "Redefinir {name}",
+  "agentSettings.loadFailed": "Não foi possível carregar as configurações",
   "agentSettings.permissions.title": "Permissões",
   "agentSettings.folders.title": "Pastas",
   "agentSettings.folders.valueNone": "Nenhuma adicionada",

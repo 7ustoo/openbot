@@ -6,6 +6,7 @@
   "agentSettings.session.effective": "Текущее значение у провайдера: {value}",
   "agentSettings.session.reset": "Сбросить параметр",
   "agentSettings.session.resetNamed": "Сбросить {name}",
+  "agentSettings.loadFailed": "Не удалось загрузить настройки",
   "agentSettings.permissions.title": "Доступ",
   "agentSettings.folders.title": "Папки",
   "agentSettings.folders.valueNone": "Не добавлены",

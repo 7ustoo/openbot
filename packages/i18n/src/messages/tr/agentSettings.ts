@@ -6,6 +6,7 @@
   "agentSettings.session.effective": "Geçerli sağlayıcı değeri: {value}",
   "agentSettings.session.reset": "Ayarı sıfırla",
   "agentSettings.session.resetNamed": "{name} ayarını sıfırla",
+  "agentSettings.loadFailed": "Ayarlar yüklenemedi",
   "agentSettings.backToSettings": "Ayarlara dön",
   "agentSettings.permissions.title": "İzinler",
   "agentSettings.folders.title": "Klasörler",

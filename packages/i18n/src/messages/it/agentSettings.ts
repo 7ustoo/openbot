@@ -1,4 +1,5 @@
   "agentSettings.session.reset": "Reimposta",
+  "agentSettings.loadFailed": "Impossibile caricare le impostazioni",
   "agentSettings.folders.title": "Cartelle",
   "agentSettings.folders.valueNone": "Nessuna aggiunta",
   "agentSettings.folders.valueCount": { one: "{count} aggiunta", other: "{count} aggiunte" },

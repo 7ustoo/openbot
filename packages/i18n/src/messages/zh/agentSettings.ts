@@ -1,3 +1,4 @@
+  "agentSettings.loadFailed": "设置加载失败",
   "agentSettings.folders.title": "文件夹",
   "agentSettings.folders.valueNone": "未添加",
   "agentSettings.folders.valueCount": { one: "已添加 {count} 个", other: "已添加 {count} 个" },
