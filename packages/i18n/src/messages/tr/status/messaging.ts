@@ -4,6 +4,11 @@ import type { messages as source } from "../../en/status/messaging";
 // Not translated yet: the screen shows the English text.
 export const messages = {} as const satisfies PartialTranslation<typeof source>;
   "status.messaging.queued": "Bekleniyor: önceki bir istek henüz bitmedi. Yanıt buraya gelecek.",
+  "status.messaging.delegatedBehindOtherWork":
+    "Bir ekip arkadaşı mevcut işini bitirince buna başlayacak. Yanıt buraya gelecek.",
+  "status.messaging.delegatedTo": "Ekip arkadaşı {agent} üzerinde çalışıyor. Yanıt buraya gelecek.",
+  "status.messaging.delegatedToBusy":
+    "Ekip arkadaşı {agent} mevcut işini bitirince buna başlayacak. Yanıt buraya gelecek.",
   "status.messaging.approvalTitleTeammate": "Ekip arkadaşı {agent} devam etmek için onay istiyor.",
   "status.messaging.discordNoAgent":
     "Henüz burada yanıt verebilecek bir ajan yok. OpenBot'ta Discord Düzenleyicisini ekleyin.",

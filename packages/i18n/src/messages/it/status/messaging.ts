@@ -1,4 +1,9 @@
   "status.messaging.queued": "In attesa che finisca una richiesta precedente. La risposta arriva qui.",
+  "status.messaging.delegatedBehindOtherWork":
+    "Un collega inizierà appena finisce il lavoro in corso. La risposta arriva qui.",
+  "status.messaging.delegatedTo": "Il collega {agent} ci sta lavorando. La risposta arriva qui.",
+  "status.messaging.delegatedToBusy":
+    "Il collega {agent} inizierà appena finisce il lavoro in corso. La risposta arriva qui.",
   "status.messaging.approvalTitleTeammate": "Il collega {agent} chiede l'approvazione per continuare.",
     "Nessun agente può ancora rispondere qui. In OpenBot, apri Marketplace > App > Telegram e fai clic su Aggiungi agente.",
   "status.messaging.telegramNotLinked":

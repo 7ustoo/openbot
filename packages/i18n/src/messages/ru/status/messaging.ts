@@ -2,6 +2,11 @@
   "status.messaging.busy": "В очереди слишком много запросов. Повторите попытку позже.",
   "status.messaging.noAgent": "Пока нет агента, который мог бы здесь ответить. Добавьте Оркестратора Slack в OpenBot.",
   "status.messaging.delegated": "Над этим работает один из агентов. Ответ придёт сюда.",
+  "status.messaging.delegatedBehindOtherWork":
+    "Один из агентов возьмётся за это, когда закончит текущую работу. Ответ придёт сюда.",
+  "status.messaging.delegatedTo": "Агент {agent} работает над этим. Ответ придёт сюда.",
+  "status.messaging.delegatedToBusy":
+    "Агент {agent} возьмётся за это, когда закончит текущую работу. Ответ придёт сюда.",
   "status.messaging.approvalTitle": "OpenBot просит подтверждения, чтобы продолжить.",
   "status.messaging.approvalTitleTeammate": "Агент {agent} просит подтверждения, чтобы продолжить.",
     "Пока нет агента, который мог бы здесь ответить. Добавьте Оркестратора Discord в OpenBot.",

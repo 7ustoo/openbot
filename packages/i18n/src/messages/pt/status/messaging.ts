@@ -1,4 +1,9 @@
   "status.messaging.queued": "Aguardando o fim de uma solicitação anterior. A resposta chegará aqui.",
+  "status.messaging.delegatedBehindOtherWork":
+    "Um colega vai começar assim que terminar o trabalho atual. A resposta chegará aqui.",
+  "status.messaging.delegatedTo": "O colega {agent} está trabalhando nisso. A resposta chegará aqui.",
+  "status.messaging.delegatedToBusy":
+    "O colega {agent} vai começar assim que terminar o trabalho atual. A resposta chegará aqui.",
   "status.messaging.stop": "Parar",
   "status.messaging.approvalTitleTeammate": "O colega {agent} pede aprovação para continuar.",
   "status.messaging.discordNoAgent":
