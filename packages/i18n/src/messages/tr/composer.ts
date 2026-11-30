@@ -58,6 +58,7 @@
   "composer.upload.retry": "{name} için yeniden dene",
   "composer.voice.limitSoon": "Kayıt {seconds} saniye içinde duracak.",
   "composer.voice.limitReached": "Kayıt 10 dakika sınırında durdu. Söyledikleriniz mesajda.",
+  "composer.voice.microphoneStopped": "Mikrofon durdu. O ana kadar söyledikleriniz mesajda.",
   "composer.voice.languageNotice":
     "Dikte, İngilizce gibi 25 Avrupa dilini tanır. Diğer diller daha büyük bir model ({size}) gerektirir ve metin durdurduktan sonra görünür.",
   "composer.voice.languageNotice.action": "Başka bir dil konuşuyorum",
