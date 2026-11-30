@@ -33,6 +33,8 @@
   "error.provider.removeDownloadsFailed": "Şu sağlayıcıların CLI indirmeleri kaldırılamadı: {providers}.",
   "error.provider.downloadStalled":
     "Bir dakika boyunca veri gelmediği için indirme durdu. İnternet bağlantısını kontrol edin, ardından yeniden deneyin.",
+  "error.provider.downloadUnreachable":
+    "OpenBot bir çalışma zamanı dosyasını indiremedi. İnternet bağlantısını kontrol edin, ardından yeniden deneyin.",
   "error.provider.requestFailed": "OpenBot {url} adresini indiremedi. {reason}",
   "error.provider.contextWindowInvalid":
     "Bir modelin bağlam penceresi {min} ile {max} arasında tam sayı bir token sayısı olmalıdır.",

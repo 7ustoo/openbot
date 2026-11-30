@@ -31,6 +31,8 @@
   "error.provider.removeDownloadsFailed": "Impossibile rimuovere i download della CLI di {providers}.",
   "error.provider.downloadStalled":
     "Il download si è interrotto perché non sono arrivati dati per un minuto. Controlla la connessione a internet, poi riprova.",
+  "error.provider.downloadUnreachable":
+    "OpenBot non è riuscito a scaricare un file del runtime. Controlla la connessione a internet, poi riprova.",
   "error.provider.contextWindowInvalid":
     "La finestra di contesto di un modello deve essere un numero intero di token tra {min} e {max}.",
   "error.provider.reasoningEffortsInvalid": "I livelli di impegno di un modello non sono validi.",
