@@ -950,6 +950,7 @@ export class RoutineScheduler implements RoutineDueSource {
     active: () => boolean = () => true,
   ) {
     const changedAgents = new Set<string>();
+    const agentsWithOpenRuns = new Set<string>();
     yield* Effect.gen({ self: this }, function* () {
       const dueRoutines = yield* routineStep(() => this.#routines.due(now, this.#hooks.excludedAgents()));
       for (const due of dueRoutines) {
@@ -968,7 +969,8 @@ export class RoutineScheduler implements RoutineDueSource {
             new Date(due.nextRunAt),
             now,
           );
-          const skipReason = this.#hasLiveRun(current.agentId, current.id)
+          const runOpen = this.#hasLiveRun(current.agentId, current.id);
+          const skipReason = runOpen
             ? sourceText("status.agent.routineSkippedRunOpen")
             : current.limitPolicy === "skip" && this.#hooks.usageLimited(current.agentId)
               ? sourceText("status.agent.routineSkippedUsageLimit")
@@ -976,6 +978,7 @@ export class RoutineScheduler implements RoutineDueSource {
           if (skipReason) {
             const due = new Date(current.trigger.nextRunAt);
             this.#routines.skipOccurrences(current, due, scheduledFor, nextRunAt, skipReason);
+            if (runOpen) agentsWithOpenRuns.add(current.agentId);
             return null;
           }
           const queued = this.#routines.createRun(current, current.trigger.id, "scheduled", scheduledFor.toISOString());
@@ -994,6 +997,7 @@ export class RoutineScheduler implements RoutineDueSource {
       Effect.ensuring(
         Effect.sync(() => {
           for (const agentId of changedAgents) this.stateChanged(agentId);
+          for (const agentId of agentsWithOpenRuns) this.#hooks.scheduleDrain(agentId);
         }),
       ),
     );
