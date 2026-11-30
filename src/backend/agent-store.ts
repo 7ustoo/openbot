@@ -44,6 +44,7 @@ import {
   decodeAgentProfileDraft,
   decodeSaveAgentProfileResult,
   defaultProviderModel,
+  HOST_AGENT_LIMIT_DEFAULT,
   isAgentAccess,
   isAgentAdditionalFolders,
   isAgentBackupModels,
@@ -190,6 +191,12 @@ async function grantOwnerFolderAccess(path: string): Promise<void> {
 
 const HELD_COPIED_FOLDER_WAITS_MS: readonly number[] = [10, 50, 100, 250, 500, 1000, 1000, 2000, 2000, 3000];
 
+export class AgentHostLimitError extends Error {
+  constructor(limit: number) {
+    super(sourceText("error.agent.hostLimit", { limit }));
+  }
+}
+
 export class AgentStore {
   readonly #statePath: string;
   readonly #agentsRoot: string;
@@ -207,6 +214,7 @@ export class AgentStore {
   readonly #creationQueue = Semaphore.makeUnsafe(1);
 
   readonly #agentDefaults: () => AgentDefaults;
+  readonly #agentLimit: () => number;
 
   constructor(
     userDataPath: string,
@@ -214,6 +222,7 @@ export class AgentStore {
     database: OpenBotDatabase,
     agentDefaults: () => AgentDefaults = () => DEFAULT_AGENT_DEFAULTS,
     openbotRoot = join(homePath, "OpenBot"),
+    agentLimit: () => number = () => HOST_AGENT_LIMIT_DEFAULT,
   ) {
     this.#statePath = join(userDataPath, LEGACY_AGENTS_STATE_FILE);
     this.#agentsRoot = join(openbotRoot, "Agents");
@@ -226,6 +235,7 @@ export class AgentStore {
     this.#automationRoot = automationRoot(userDataPath);
     this.#database = database;
     this.#agentDefaults = agentDefaults;
+    this.#agentLimit = agentLimit;
     this.#profileCreationRecovery = new ProfileCreationRecovery(
       join(userDataPath, "agent-profile-creations"),
       this.#agentsRoot,
@@ -234,6 +244,19 @@ export class AgentStore {
 
   agentDefaults(): AgentDefaults {
     return this.#agentDefaults();
+  }
+
+  agentLimit(): number {
+    return this.#agentLimit();
+  }
+
+  agentCount(): number {
+    return this.#state.agents.length;
+  }
+
+  #requireRoomForAgent(): void {
+    const limit = this.#agentLimit();
+    if (this.#state.agents.length >= limit) throw new AgentHostLimitError(limit);
   }
 
   get database(): OpenBotDatabase {
@@ -344,9 +367,7 @@ export class AgentStore {
     profileOperationId?: string,
   ): Effect.fn.Return<AgentSummary, StoredStateFailure> {
     try {
-      if (this.#state.agents.length >= INPUT_LIMITS.agents) {
-        throw new Error(sourceText("error.agent.hostLimit", { limit: INPUT_LIMITS.agents }));
-      }
+      this.#requireRoomForAgent();
       const name = requiredText(input.name, "Agent name", INPUT_LIMITS.agentName);
       const description = limitedText(input.description, "Agent description", INPUT_LIMITS.agentDescription);
       if (!isAvatarSeed(input.avatarSeed)) throw new Error("Invalid avatar seed.");
@@ -386,9 +407,7 @@ export class AgentStore {
       if (this.#database.commandResult(duplicationCommandId(operationId)) !== undefined) {
         throw new Error("This agent duplication operation is already committed.");
       }
-      if (this.#state.agents.length >= INPUT_LIMITS.agents) {
-        throw new Error(sourceText("error.agent.hostLimit", { limit: INPUT_LIMITS.agents }));
-      }
+      this.#requireRoomForAgent();
       const source = this.#requireAgent(sourceId);
       const sourceProfileSignature = duplicationProfileSignature(source);
       const sourceWorkspaceManifest = yield* workspaceMetadataFingerprintEffect(source.workspacePath);
@@ -483,9 +502,7 @@ export class AgentStore {
                 stagedWorkspace,
                 record.workspacePath,
               );
-              if (this.#state.agents.length >= INPUT_LIMITS.agents) {
-                throw new Error(sourceText("error.agent.hostLimit", { limit: INPUT_LIMITS.agents }));
-              }
+              this.#requireRoomForAgent();
               record.name = duplicateAgentName(source.name, this.#state.agents);
               yield* renameCopiedFolderEffect(stagedWorkspace, record.workspacePath);
               if (sourceAvatar) yield* renameCopiedFolderEffect(stagedAvatarDirectory, avatarDirectory);
@@ -1062,9 +1079,7 @@ export class AgentStore {
         yield* storedIO(() => mkdir(existing.workspacePath, { recursive: true, mode: 0o700 }));
         return { ...existing };
       }
-      if (this.#state.agents.length >= INPUT_LIMITS.agents) {
-        throw new Error(sourceText("error.agent.hostLimit", { limit: INPUT_LIMITS.agents }));
-      }
+      this.#requireRoomForAgent();
 
       const record = this.#createRecord(id, name ?? titleFromId(id), title ?? "Local teammate");
       this.#state.agents.push(record);
@@ -1623,7 +1638,7 @@ function duplicateAgentName(sourceName: string, agents: readonly StoredAgent[]):
   const match = /^(.*?)(?: copy(?: (\d+))?)$/iu.exec(sourceName);
   const base = match?.[1]?.trim() || sourceName.trim();
   const existing = new Set(agents.map((agent) => agent.name.toLocaleLowerCase()));
-  for (let index = 1; index <= INPUT_LIMITS.agents + 1; index += 1) {
+  for (let index = 1; index <= INPUT_LIMITS.hostAgents + 1; index += 1) {
     const suffix = index === 1 ? " copy" : ` copy ${index}`;
     const candidate = `${base.slice(0, Math.max(1, INPUT_LIMITS.agentName - suffix.length)).trimEnd()}${suffix}`;
     if (!existing.has(candidate.toLocaleLowerCase())) return candidate;

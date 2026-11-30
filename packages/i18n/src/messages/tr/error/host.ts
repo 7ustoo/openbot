@@ -9,4 +9,5 @@
   "error.host.timezoneInvalid": "Bu saat dilimi bilinmiyor.",
   "error.host.signalHomeUnknown": "Bu Signal sunucusu kullanılamıyor.",
   "error.host.turnLimitInvalid": "Bu iş parçacığı sınırı geçerli değil.",
+  "error.host.agentLimitInvalid": "Bu ajan sınırı geçerli değil.",
   "error.host.personalityInvalid": "Bu yanıt stili bilinmiyor.",

@@ -5,4 +5,5 @@
   "error.host.timezoneInvalid": "Este fuso horário não é conhecido.",
   "error.host.signalHomeUnknown": "Este servidor do Signal não está disponível.",
   "error.host.turnLimitInvalid": "Este limite de threads não é válido.",
+  "error.host.agentLimitInvalid": "Este limite de agentes não é válido.",
   "error.host.personalityInvalid": "Este estilo de resposta não é conhecido.",

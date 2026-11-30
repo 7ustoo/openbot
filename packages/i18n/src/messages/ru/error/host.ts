@@ -5,4 +5,5 @@
   "error.host.timezoneInvalid": "Этот часовой пояс неизвестен.",
   "error.host.signalHomeUnknown": "Этот сервер Signal недоступен.",
   "error.host.turnLimitInvalid": "Это ограничение потоков недопустимо.",
+  "error.host.agentLimitInvalid": "Это ограничение числа агентов недопустимо.",
   "error.host.personalityInvalid": "Этот стиль ответов неизвестен.",
