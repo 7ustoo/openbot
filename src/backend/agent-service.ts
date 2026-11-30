@@ -196,6 +196,10 @@ import { browserPermissionRequests } from "@openbot/contracts/team-protocol/brow
 import { CLAUDE_API_KEY_ACCOUNT_ID } from "@openbot/contracts/team-protocol/claude-api-key-v1";
 import { ContextCompactRefusedError } from "@openbot/contracts/team-protocol/context-compact-v1";
 import { ContextResetBusyError } from "@openbot/contracts/team-protocol/context-reset-v1";
+import {
+  MODEL_SWITCH_ERROR_MODEL_LIMIT,
+  MODEL_SWITCH_ERROR_REASON_LIMIT,
+} from "@openbot/contracts/team-protocol/model-switch-error-v1";
 import type { QueueEditRequest } from "@openbot/contracts/team-protocol/queue-edit-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText, toLogValue } from "@openbot/logging";
@@ -1616,6 +1620,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                     resetDelayMs,
                     spent,
                     failed.causeCode === "authentication",
+                    false,
+                    failed.message,
                   );
                 }
                 return Effect.void;
@@ -4830,6 +4836,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const accountName = account?.label || (email ? account?.email : null);
       return accountName ? `${accountName} · ${model}` : model;
     };
+    const failure =
+      reason === "provider-error" && left ? this.#usageLimits.failureReason(usageLimitOf(left), agent.id) : null;
+    const failureReason = failure ? redactText(this.#mcp.redact(failure)).trim() : "";
     const note = (email: boolean) => {
       const model = name(joined, email);
       if (spent && left)
@@ -4867,6 +4876,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } catch (error) {
       this.#emitError("model_switch_marker_failed", error, agent.id);
     }
+    if (failureReason)
+      this.#emit({
+        type: "model-switch-error",
+        agentId: agent.id,
+        model: name(joined, false).slice(0, MODEL_SWITCH_ERROR_MODEL_LIMIT),
+        reason: failureReason.slice(0, MODEL_SWITCH_ERROR_REASON_LIMIT),
+      });
   }
 
   readonly setAvatar = Effect.fn("AgentService.setAvatar")(function* (
