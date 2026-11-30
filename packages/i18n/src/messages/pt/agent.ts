@@ -64,6 +64,7 @@
   "agent.error.hiddenFailed": "A alteração não foi salva. Tente novamente.",
   "agent.error.muteFailed": "Não foi possível alterar as notificações",
   "agent.error.copyDetails": "Copiar detalhes",
+  "agent.error.mcpNotStartedSeveral": "Servidores MCP não iniciados",
   "agent.error.openMarketplace": "Abrir loja",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "Erro de {provider}",

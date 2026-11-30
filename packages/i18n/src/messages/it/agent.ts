@@ -67,6 +67,7 @@
   "agent.error.restoreFailed": "Impossibile ripristinare l’agente",
   "agent.error.hiddenFailed": "La modifica non è stata salvata. Riprova.",
   "agent.error.copyDetails": "Copia dettagli",
+  "agent.error.mcpNotStartedSeveral": "Server MCP non avviati",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "Errore di {provider}",
   "agent.modelSwitch.toastTitle": "{agent} è passato a {model}",

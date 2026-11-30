@@ -66,6 +66,7 @@
   "agent.error.muteFailed": "Не удалось изменить уведомления",
   "agent.error.continueFailed": "Агент не смог продолжить. Повторите попытку.",
   "agent.error.copyDetails": "Копировать подробности",
+  "agent.error.mcpNotStartedSeveral": "Серверы MCP не запущены",
   "agent.error.run": "{provider} · {model}",
   "agent.modelSwitch.toastTitle": "{agent} переключился на {model}",
   "agent.modelSwitch.toastBody": "У предыдущей модели произошла ошибка провайдера.",

@@ -51,6 +51,7 @@
   "agent.error.deleteFailed": "无法删除助手",
   "agent.error.muteFailed": "无法更改通知",
   "agent.error.copyDetails": "复制详情",
+  "agent.error.mcpNotStartedSeveral": "MCP 服务器未启动",
   "agent.error.openMarketplace": "打开市场",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "{provider} 错误",
