@@ -1119,6 +1119,8 @@ export class DrainScheduler {
     let startSaved = false;
     let providerStartFailed = false;
     let keepsStartRetry = false;
+    let providerReached = false;
+    let turnRequested = false;
     let requestedModel: string | null = null;
     let requestedRun: RunAccount | undefined;
     const pickedAt = Date.now();
@@ -1181,6 +1183,7 @@ export class DrainScheduler {
         providerStartMs: providerRunning ? null : Date.now() - providerStartedAt,
         session: null,
       };
+      providerReached = true;
       this.#hooks.deliveriesStarting(
         batch.map((item) => item.delivery.id),
         deliveryStart,
@@ -1489,6 +1492,7 @@ export class DrainScheduler {
               ?.delivery.text;
       const startTurn = (providerThreadId: string) =>
         Effect.gen({ self: this }, function* () {
+          turnRequested = true;
           yield* drainStep(requireServedModel(this.#providers.configRevision(client)));
           const writeAreas = this.#threads.writeAreas();
           const { cwd, runtimeWorkspaceRoots } = yield* providerWorkspace(
@@ -1687,8 +1691,21 @@ export class DrainScheduler {
             if (!ref) this.#reportHeldStart(delivery.recipientAgentId, error);
             return;
           }
-          const recipient = this.#store.get(delivery.recipientAgentId);
           const providerStopped = error instanceof ProviderStoppedError;
+          if (
+            this.#hooks.isStopping() &&
+            (providerReached || providerStartFailed) &&
+            (!turnRequested || providerStopped)
+          ) {
+            for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
+            this.#mailboxSync.emitQueue(delivery.recipientAgentId);
+            logger.warn("OpenBot stopped before the turn was sent. Its messages start after the next start.", {
+              agentId: delivery.recipientAgentId,
+              reason: this.#hooks.redactMcp(error instanceof Error ? error.message : String(error)),
+            });
+            return;
+          }
+          const recipient = this.#store.get(delivery.recipientAgentId);
           const signInUnreachable = error instanceof ProviderSignInUnreachableError;
           const leavesMoveUp = this.#leavesMoveUp(delivery.recipientAgentId, requestedModel, requestedRun);
           const signInRequired = recipient !== undefined && this.#providers.signInRequired(providerForAgent(recipient));
