@@ -140,6 +140,9 @@
   "mobile.chat.liveVoice.gptEndedTitle": "GPT Live Voice durdu",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Ayarlar'da OpenBot'un mikrofonu kullanmasına izin verin. Sonra yeniden denemek için mikrofonun sesini açın.",
+  "mobile.chat.liveVoice.gptCodexMissingTitle": "GPT canlı ses bu sunucuda yok",
+  "mobile.chat.liveVoice.gptCodexMissing":
+    "Bu sunucuyu çalıştıran bilgisayarda ChatGPT indirilmemiş, bu yüzden GPT canlı ses başlatılamıyor. Bu sohbet bu telefonun sesini kullanır.",
   "mobile.chat.camera.fullScreenTipTitle": "Daha büyük görüntü mü lazım?",
   "mobile.chat.camera.fullScreenTipBody":
     "Yakınlaştırma ve tüm lenslerle tam ekran kamerayı kullanın. Bunu Ayarlar > Konuşmalar bölümünden değiştirebilirsiniz.",

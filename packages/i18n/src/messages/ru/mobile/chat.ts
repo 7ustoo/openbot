@@ -162,6 +162,9 @@
   "mobile.chat.liveVoice.gptEndedTitle": "GPT Live Voice остановлен",
   "mobile.chat.liveVoice.gptMicrophoneOff":
     "Разрешите OpenBot использовать микрофон в Настройках. Затем включите микрофон, чтобы повторить.",
+  "mobile.chat.liveVoice.gptCodexMissingTitle": "Живой голос GPT недоступен на этом сервере",
+  "mobile.chat.liveVoice.gptCodexMissing":
+    "ChatGPT не загружен на компьютер, на котором работает этот сервер, поэтому живой голос GPT не может запуститься. Этот чат использует голос этого телефона.",
   "mobile.chat.camera.fullScreenTipTitle": "Нужен обзор побольше?",
   "mobile.chat.camera.fullScreenTipBody":
     "Используйте полноэкранную камеру с зумом и всеми объективами. Это можно изменить в разделе «Настройки > Диалоги».",
