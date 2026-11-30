@@ -61,3 +61,4 @@
   "mobile.app.rate.thanks": "Grazie, ci aiuta molto.",
   "mobile.app.rate.feedbackThanks": "Grazie, leggiamo ogni messaggio.",
   "mobile.app.rate.openFailed": "Impossibile aprire la pagina.",
+  "mobile.app.notification.unreadable": "Hai una nuova notifica. Apri OpenBot per vederla.",

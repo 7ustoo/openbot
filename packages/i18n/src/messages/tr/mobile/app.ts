@@ -70,3 +70,4 @@
   "mobile.app.rate.thanks": "Teşekkürler, çok yardımcı oluyor.",
   "mobile.app.rate.feedbackThanks": "Teşekkürler, her mesajı okuyoruz.",
   "mobile.app.rate.openFailed": "Sayfa açılamadı.",
+  "mobile.app.notification.unreadable": "Yeni bir bildiriminiz var. Görmek için OpenBot'u açın.",
