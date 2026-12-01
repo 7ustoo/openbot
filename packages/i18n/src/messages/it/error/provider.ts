@@ -362,6 +362,8 @@
   "error.provider.acpModelNotOffered":
     "{provider} non offre {model} al momento. Scegli un altro modello per questo agente, poi riprova.",
   "error.provider.piStopped": "Pi non è in esecuzione. Connetti Pi e riprova.",
+  "error.provider.piStartTimeout":
+    "{provider} ha impiegato troppo tempo ad avviarsi. Riavvia {provider} per riprovare.",
   "error.provider.piExtensionFailed":
     "Pi si è fermato perché non è riuscito a caricare un'estensione. Rimuovi o aggiorna questa estensione, poi riprova. {detail}",
   "error.provider.piThreadStopped":
