@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-const AMBIGUOUS_TARGET_CASES = 11;
+const AMBIGUOUS_TARGET_CASES = 14;
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const buildRoot = await mkdtemp(join(tmpdir(), "openbot-ambiguous-targets-"));
