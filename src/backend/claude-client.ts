@@ -309,6 +309,7 @@ const LABELLED_TOOLS: ReadonlySet<string> = new Set(["Bash", "Task", "Agent"]);
 
   CLAUDE_CODE_ARTIFACT: "0",
   CLAUDE_CODE_SILENT_TURN_REMINDER: "0",
+  CLAUDE_CODE_TODO_REMINDER_MODE: "off",
 const CLAUDE_TERMINAL_CHANNEL_TOOLS: readonly string[] = [
   "mcp__openbot__channel_result",
   "mcp__openbot__channel_reply",
