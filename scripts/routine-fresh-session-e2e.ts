@@ -222,6 +222,7 @@ const browser: AgentBrowserHost = {
       const method = getString(args, "method");
       const targets = args?.targets;
       const withCode = method === "password" && Array.isArray(targets) && targets.length > 1;
+        agentScriptTabs: [],
         withCode,
         submit: (value, vault, code) =>
             assert.equal(vault, true);
