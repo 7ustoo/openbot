@@ -1,3 +1,6 @@
+  "routine.history.skipped": { one: "已跳过：未在计划时间运行", other: "跳过 {count} 次：未在计划时间运行" },
+    one: "超过 {count} 次被跳过：未在计划时间运行",
+    other: "超过 {count} 次被跳过：未在计划时间运行",
   "routine.card.webhookCreated": "创建了 Webhook 自动化任务",
   "routine.card.webhookSecretNote": "要获取签名密钥，请重新生成。助手不会获得该密钥。",
   "routine.card.webhookSecretAgentNote": "要获取签名密钥，请重新生成，或将其转交给 {name}。",

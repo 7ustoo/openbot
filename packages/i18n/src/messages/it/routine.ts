@@ -1,5 +1,11 @@
   "routine.history.scriptRun": "Script · {time}",
   "routine.history.webhookRun": "Webhook · {time}",
+  "routine.history.skipped": {
+    one: "Saltata: non eseguita all'ora prevista",
+    other: "{count} saltate: non eseguite all'ora prevista",
+  },
+    one: "Più di {count} saltate: non eseguite all'ora prevista",
+    other: "Più di {count} saltate: non eseguite all'ora prevista",
   "routine.delivery.pending": "In attesa di invio a {place}",
   "routine.delivery.sending": "Invio a {place}",
   "routine.delivery.sent": "Inviato a {place}",

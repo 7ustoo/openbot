@@ -4,12 +4,12 @@
   "routine.history.scriptRun": "Script · {time}",
   "routine.history.webhookRun": "Webhook · {time}",
   "routine.history.skipped": {
-    one: "Pulada: o OpenBot estava fechado",
-    other: "{count} puladas: o OpenBot estava fechado",
+    one: "Pulada: não executada no horário agendado",
+    other: "{count} puladas: não executadas no horário agendado",
   },
   "routine.history.skippedMore": {
-    one: "Mais de {count} pulada: o OpenBot estava fechado",
-    other: "Mais de {count} puladas: o OpenBot estava fechado",
+    one: "Mais de {count} pulada: não executadas no horário agendado",
+    other: "Mais de {count} puladas: não executadas no horário agendado",
   },
   "routine.history.ranLate": "Executada com atraso às {time}",
   "routine.history.range": "{from} – {until}",
