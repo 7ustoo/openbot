@@ -55,6 +55,8 @@
   "composer.unsavedKey.description": "你在表单中输入了密钥，但还没有保存。如果现在发送消息，表单会关闭，密钥会丢失。",
   "composer.unsavedKey.save": "保存并发送",
   "composer.unsavedKey.send": "不带密钥发送",
+  "composer.context.labelUnknown": "上下文大小暂未知",
+  "composer.context.unknown": "下一次回复后显示上下文大小。",
   "composer.newChat.action": "新对话",
   "composer.context.compact": "立即压缩",
   "composer.context.compactFailed": "无法压缩上下文，请重试。",

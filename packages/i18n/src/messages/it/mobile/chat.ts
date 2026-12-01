@@ -372,6 +372,8 @@
   "mobile.chat.appSuggestion.unavailable": "Questo server non può connettere {name}.",
   "mobile.chat.mcpSignIn.signInNamed": "Accedi a {name}",
   "mobile.chat.mcpSignIn.signedIn": "Accesso eseguito",
+  "mobile.chat.context.labelUnknown": "Dimensione del contesto non ancora nota",
+  "mobile.chat.context.unknown": "La dimensione del contesto appare dopo la prossima risposta.",
   "mobile.chat.context.title": "Contesto",
   "mobile.chat.context.percent": "Pieno al {percent}",
   "mobile.chat.context.tokens": "{used} di {total} token",

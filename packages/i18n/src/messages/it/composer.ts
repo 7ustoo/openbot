@@ -77,6 +77,8 @@
     "Hai scritto una chiave nel modulo, ma non l'hai salvata. Se invii il messaggio ora, il modulo si chiude e la chiave va persa.",
   "composer.unsavedKey.save": "Salva e invia",
   "composer.unsavedKey.send": "Invia senza chiave",
+  "composer.context.labelUnknown": "Dimensione del contesto non ancora nota",
+  "composer.context.unknown": "La dimensione del contesto appare dopo la prossima risposta.",
   "composer.context.breakdown": "Cosa occupa il contesto",
   "composer.context.category.systemPrompt": "Prompt di sistema",
   "composer.context.category.memoryFiles": "File di memoria",
