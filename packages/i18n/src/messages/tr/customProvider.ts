@@ -41,6 +41,12 @@
   "customProvider.discovery.search": "Model ara",
   "customProvider.discovery.selectAll": "Tümünü seç",
   "customProvider.discovery.deselectAll": "Seçimi kaldır",
+  "customProvider.discovery.unlisted": {
+    one: "{count} model bu listede yok: {names}.",
+    other: "{count} model bu listede yok: {names}.",
+  },
+  "customProvider.discovery.unlistedMore": { one: "{count} tane daha", other: "{count} tane daha" },
+  "customProvider.discovery.removeUnlisted": { one: "{count} modeli kaldır", other: "{count} modeli kaldır" },
   "customProvider.preset.subtitle": "OpenCode veya Pi için modeller ya da kendine ait bir ajan.",
   "customProvider.detected.titleServer": "Sunucuda bulundu",
   "customProvider.detected.addLabel": "{name} sağlayıcısını ekle",

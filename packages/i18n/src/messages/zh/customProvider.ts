@@ -33,6 +33,12 @@
   "customProvider.discovery.selectAll": "全选",
   "customProvider.discovery.deselectAll": "取消全选",
   "customProvider.discovery.noMatch": "没有与搜索匹配的模型。",
+  "customProvider.discovery.unlisted": {
+    one: "有 {count} 个模型不在此列表中：{names}。",
+    other: "有 {count} 个模型不在此列表中：{names}。",
+  },
+  "customProvider.discovery.unlistedMore": { one: "另外 {count} 个", other: "另外 {count} 个" },
+  "customProvider.discovery.removeUnlisted": { one: "移除 {count} 个模型", other: "移除 {count} 个模型" },
   "customProvider.preset.subtitle": "供 OpenCode 或 Pi 使用的模型，或独立的助手。",
   "customProvider.detected.titleServer": "在服务器上发现",
   "customProvider.detection.enabledDescriptionServer":

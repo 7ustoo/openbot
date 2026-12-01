@@ -36,6 +36,12 @@
   "customProvider.discovery.selectAll": "Selecionar tudo",
   "customProvider.discovery.deselectAll": "Desmarcar tudo",
   "customProvider.discovery.noMatch": "Nenhum modelo corresponde à busca.",
+  "customProvider.discovery.unlisted": {
+    one: "{count} modelo não está nesta lista: {names}.",
+    other: "{count} modelos não estão nesta lista: {names}.",
+  },
+  "customProvider.discovery.unlistedMore": { one: "mais {count}", other: "mais {count}" },
+  "customProvider.discovery.removeUnlisted": { one: "Remover {count} modelo", other: "Remover {count} modelos" },
   "customProvider.preset.subtitle": "Modelos para o OpenCode ou o Pi, ou um agente independente.",
   "customProvider.detected.titleServer": "Encontrados no servidor",
   "customProvider.detection.enabledDescriptionServer":
