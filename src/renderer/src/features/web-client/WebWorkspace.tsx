@@ -2733,11 +2733,14 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     prompts: workspace.state.prompts,
     takeovers: workspace.state.takeovers,
   }));
+  const muteSupported = () =>
+    workspace.state.status === "online" && workspace.state.capabilities.includes(AGENT_NOTIFICATION_LEVELS_CAPABILITY);
   const sidebarAgentStates = createMemo(() => {
     const activity = sidebarActivity();
     return computeSidebarAgentStates({
       ...activity,
       ...withSideThreadAttention(activity, agentThreads()?.tasks, activity.agentIds, threadWaits()),
+      mutedAgentIds: muteSupported() ? mutedAgentIds(workspace.state.host?.hostId) : undefined,
     });
   });
   createSideThreadWaitLoading({
@@ -2996,8 +2999,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       },
     );
   }
-  const muteSupported = () =>
-    workspace.state.status === "online" && workspace.state.capabilities.includes(AGENT_NOTIFICATION_LEVELS_CAPABILITY);
   function setAgentMuted(agentId: string, muted: boolean): void {
     const hostId = workspace.state.host?.hostId;
     const write = workspace.runtime.setHostAgentNotificationLevel;
