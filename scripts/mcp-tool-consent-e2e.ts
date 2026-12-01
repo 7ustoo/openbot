@@ -6,7 +6,7 @@ type Choose = (card: Card) => Record<string, string[]> | null;
       browser: {
         listTabs: () => [],
         toolCanUseTab: () => false,
-        beginTakeover: () => Effect.void,
+        beginTakeover: () => Effect.succeed(false),
         endTakeover: () => {},
       },
       routines: { markNeedsAttention: () => {}, markRunningForTurn: () => {}, runsTurn: () => false },
