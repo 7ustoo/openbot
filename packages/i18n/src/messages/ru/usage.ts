@@ -5,6 +5,7 @@
   "usage.column.loads": "Загрузки",
   "usage.column.agents": "Агенты",
   "usage.knownTokens": "Известные токены без чтения из кэша",
+  "usage.missingUsage": "Для некоторых ходов с {providers} нет данных о токенах. Эти итоги их не учитывают.",
   "usage.weeklyCost": "Стоимость по неделям",
   "usage.weeklyTokens": "Токены по неделям",
   "usage.monthlyCost": "Стоимость по месяцам",

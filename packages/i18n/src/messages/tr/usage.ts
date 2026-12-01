@@ -5,6 +5,7 @@
   "usage.column.loads": "Yükleme",
   "usage.column.agents": "Ajanlar",
   "usage.knownTokens": "Bilinen token'lar (önbellek okumaları hariç)",
+  "usage.missingUsage": "{providers} ile yapılan bazı turların token verisi yok. Bu toplamlar onları içermez.",
   "usage.provider.shareOfCost": "Bilinen maliyetin payı: {share}",
   "usage.provider.shareOfTokens": "Bilinen token'ların payı: {share}",
   "usage.weeklyCost": "Haftalık maliyet",

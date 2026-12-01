@@ -5,6 +5,7 @@
   "usage.column.loads": "Caricamenti",
   "usage.column.agents": "Agenti",
   "usage.knownTokens": "Token noti senza letture dalla cache",
+  "usage.missingUsage": "Alcuni turni con {providers} non hanno dati sui token. Questi totali non li includono.",
   "usage.weeklyCost": "Costo settimanale",
   "usage.weeklyTokens": "Token settimanali",
   "usage.monthlyCost": "Costo mensile",

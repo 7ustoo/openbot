@@ -5,6 +5,7 @@
   "usage.column.loads": "加载次数",
   "usage.column.agents": "助手",
   "usage.knownTokens": "已知 token（不含缓存读取）",
+  "usage.missingUsage": "{providers} 的部分轮对话没有 token 数据，这些总计不包含它们。",
   "usage.weeklyCost": "每周费用",
   "usage.weeklyTokens": "每周 token",
   "usage.monthlyCost": "每月费用",
