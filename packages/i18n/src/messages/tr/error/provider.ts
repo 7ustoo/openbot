@@ -306,6 +306,8 @@
     "Claude Code bu sohbetin kayıtlı oturumunu bulamadı. OpenBot sohbet geçmişiyle yeni bir Claude Code oturumu başlattı. Tekrar deneyin.",
   "error.provider.opencodeSessionMissing":
     "OpenCode bu sohbetin kayıtlı oturumunu bulamadı. OpenBot sohbet geçmişiyle yeni bir OpenCode oturumu başlattı. Tekrar deneyin.",
+  "error.provider.sessionTurnLimit":
+    "Model hizmeti bir oturumda yalnızca belirli sayıda tura izin veriyor ve bu sohbet bu sınıra ulaştı. OpenBot sohbet geçmişiyle yeni bir {provider} oturumu başlattı. Tekrar deneyin.",
   "error.provider.acpSignInNoStart":
     "Sağlayıcı başlamadı, bu yüzden oturum açma başlayamadı. Yeniden deneyin veya OpenBot’u yeniden başlatın.",
   "error.provider.geminiNoBrowserUseCode":
