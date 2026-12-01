@@ -67,6 +67,7 @@
   "connector.discord.accessRoleDeleted": "{role} (eliminato)",
   "connector.discord.accessSave": "Salva",
   "connector.discord.accessHostUpdate": "Aggiorna OpenBot su {host} per scegliere i ruoli.",
+    "Il bot è stato rimosso, o il gruppo è diventato un supergruppo. Collegalo di nuovo con “Collega una chat”.",
   "connector.telegram.helpRelayUnavailableHost":
     "OpenBot su {host} non può ricevere i messaggi di Telegram. Su {host}, accedi, dai un nome al server nelle impostazioni del server e tieni OpenBot aperto.",
   "connector.telegram.helpNotLinked":

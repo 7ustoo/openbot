@@ -29,6 +29,7 @@
   "connector.discord.accessRoleDeleted": "{role}（已删除）",
   "connector.discord.accessSave": "保存",
   "connector.discord.accessHostUpdate": "请更新 {host} 上的 OpenBot，以选择角色。",
+  "connector.telegram.helpRemoved": "机器人已被移除，或该群组已变为超级群组。请用「关联聊天」重新关联。",
   "connector.telegram.helpNotLinked": "此聊天未关联到此服务器。选择“重新连接”进行关联。",
   "connector.telegram.disconnectAllTitle": "断开 Telegram",
   "connector.telegram.disconnectAllSummary": "所有聊天都将断开，其他人无法再通过 OpenBot 机器人联系你的助手。",

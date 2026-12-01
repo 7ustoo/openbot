@@ -645,6 +645,7 @@
   },
   "mobile.server.connectors.telegram.groupTitle": "Gruppo",
   "mobile.server.connectors.telegram.directTitle": "Chat diretta",
+    "Il bot è stato rimosso, o il gruppo è diventato un supergruppo. Collegalo di nuovo con “Collega un'altra chat”.",
   "mobile.server.connectors.telegram.helpRelay":
     "OpenBot su {host} non può ricevere i messaggi di Telegram. Su {host}, accedi, dai un nome al server nelle impostazioni del server e tieni OpenBot aperto.",
   "mobile.server.connectors.telegram.helpNotLinked":

@@ -534,6 +534,8 @@
   "mobile.server.connectors.telegram.attention": { other: "{count} 个聊天需要关注" },
   "mobile.server.connectors.telegram.groupTitle": "群组",
   "mobile.server.connectors.telegram.directTitle": "私聊",
+  "mobile.server.connectors.telegram.helpRemoved":
+    "机器人已被移除，或该群组已变为超级群组。请用「关联其他聊天」重新关联。",
   "mobile.server.connectors.telegram.helpNotLinked": "此聊天未关联到 {host}。轻点“重新连接”进行关联。",
   "mobile.server.connectors.telegram.linkTitle": "关联聊天",
   "mobile.server.connectors.telegram.linkAnother": "关联其他聊天",
