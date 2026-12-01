@@ -215,7 +215,8 @@
   "marketplace.plugin.composio.tagline": "Gmail、Slack、GitHub 等 1000 多款应用",
     "Composio 通过一个 MCP 服务器把你的助手连接到 Gmail、Slack、GitHub 等 1000 多款应用。使用 Composio 账号登录。助手需要某个应用时，会请你连接该应用。",
   "marketplace.plugin.composio.app": "你在 Composio 账号中连接的应用。助手需要某个应用时，会请你连接它。",
-  "marketplace.plugin.composio.hint.apiKey": "可在你的 Composio 账号的 Settings > Sessions & API Key 中找到。",
+  "marketplace.plugin.composio.hint.apiKey":
+    "请使用以 ck_ 开头的 Composio Connect 密钥。可在你的 Composio 账号的 Settings > Sessions & API Key 中找到。以 ak_ 开头的项目密钥需要自己的会话地址，因此无法在这里使用。",
   "marketplace.plugin.neon.tagline": "Postgres 项目、分支与迁移",
   "marketplace.plugin.neon.description":
     "Neon 让助手列出项目和分支、运行 SQL、读取表结构、在临时分支上测试结构变更、查找慢查询，并搜索 Neon 文档。每位用户通过浏览器登录自己的 Neon 账号，并可在授权时选择只读访问。在完全访问模式下，助手可以运行修改或删除数据的 SQL，并创建、重置或删除分支、数据库和项目。Neon 建议将其 MCP 服务器用于开发和测试，而不是生产数据库。",
