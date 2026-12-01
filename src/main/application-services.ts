@@ -3721,6 +3721,8 @@ export async function createApplicationServices({
         }
       : {}),
     sendLiveActivityPush: (hostId, push) => centralAuth.sendLiveActivityPush(hostId, push).pipe(toRemoteWorkflowError),
+    sendAndroidLiveUpdate: (hostId, push) =>
+      centralAuth.sendAndroidLiveUpdate(hostId, push).pipe(toRemoteWorkflowError),
     sendPushNotification: (hostId, push) => centralAuth.sendPushNotification(hostId, push).pipe(toRemoteWorkflowError),
     pushNotificationStore,
     awayAfterMs,

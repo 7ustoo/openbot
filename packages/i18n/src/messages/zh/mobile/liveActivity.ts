@@ -1,2 +1,6 @@
   "mobile.liveActivity.planStep": "第 {current} 步，共 {total} 步",
   "mobile.liveActivity.confirm.title": "批准该命令？",
+  "mobile.liveActivity.androidChannel": "实时更新",
+  "mobile.liveActivity.voiceCall.mute": "静音",
+  "mobile.liveActivity.voiceCall.unmute": "取消静音",
+  "mobile.liveActivity.voiceCall.end": "结束",

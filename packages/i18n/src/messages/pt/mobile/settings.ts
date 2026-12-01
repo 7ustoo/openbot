@@ -140,6 +140,10 @@
     "Toques enquanto a resposta de um agente aparece no chat. A outra resposta tátil continua ativa.",
   "mobile.settings.feedback.retry": "Tentar salvar a resposta tátil de novo",
   "mobile.settings.liveActivities.retry": "Tentar salvar Atividades ao Vivo de novo",
+  "mobile.settings.liveUpdates.title": "Atualizações ao vivo",
+  "mobile.settings.liveUpdates.footer":
+    "Mostra o trabalho dos agentes, mensagens, perguntas e aprovações na barra de status e na tela de bloqueio.",
+  "mobile.settings.liveUpdates.retry": "Tentar salvar Atualizações ao vivo de novo",
   "mobile.settings.notifications.title": "Notificações",
   "mobile.settings.notifications.toggle": "Permitir notificações",
   "mobile.settings.notifications.footer":

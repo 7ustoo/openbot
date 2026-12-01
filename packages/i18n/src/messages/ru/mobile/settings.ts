@@ -121,6 +121,10 @@
   "mobile.settings.feedback.replies": "Вибрация ответов",
   "mobile.settings.feedback.repliesFooter":
     "Вибрация, пока в чате появляется ответ агента. Остальная вибрация остаётся включённой.",
+  "mobile.settings.liveUpdates.title": "Обновления в реальном времени",
+  "mobile.settings.liveUpdates.footer":
+    "Показывает работу агентов, сообщения, вопросы и запросы одобрения в строке состояния и на экране блокировки.",
+  "mobile.settings.liveUpdates.retry": "Повторить сохранение настройки обновлений в реальном времени",
   "mobile.settings.notifications.title": "Уведомления",
   "mobile.settings.notifications.toggle": "Разрешить уведомления",
   "mobile.settings.notifications.footer":

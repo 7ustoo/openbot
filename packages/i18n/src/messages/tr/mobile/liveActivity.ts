@@ -1,1 +1,5 @@
   "mobile.liveActivity.planStep": "Adım {current}/{total}",
+  "mobile.liveActivity.androidChannel": "Canlı güncellemeler",
+  "mobile.liveActivity.voiceCall.mute": "Sessize al",
+  "mobile.liveActivity.voiceCall.unmute": "Sesi aç",
+  "mobile.liveActivity.voiceCall.end": "Bitir",

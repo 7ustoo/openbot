@@ -1,1 +1,5 @@
   "mobile.liveActivity.planStep": "Шаг {current} из {total}",
+  "mobile.liveActivity.androidChannel": "Обновления в реальном времени",
+  "mobile.liveActivity.voiceCall.mute": "Без звука",
+  "mobile.liveActivity.voiceCall.unmute": "Включить звук",
+  "mobile.liveActivity.voiceCall.end": "Завершить",

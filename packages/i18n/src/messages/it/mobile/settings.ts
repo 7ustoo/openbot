@@ -118,6 +118,10 @@
   "mobile.settings.feedback.replies": "Feedback aptico risposte",
   "mobile.settings.feedback.repliesFooter":
     "Vibrazioni mentre la risposta di un agente appare in chat. L'altro feedback aptico resta attivo.",
+  "mobile.settings.liveUpdates.title": "Aggiornamenti live",
+  "mobile.settings.liveUpdates.footer":
+    "Mostra il lavoro degli agenti, i messaggi, le domande e le approvazioni nella barra di stato e nella schermata di blocco.",
+  "mobile.settings.liveUpdates.retry": "Riprova a salvare l'impostazione degli aggiornamenti live",
   "mobile.settings.notifications.title": "Notifiche",
   "mobile.settings.notifications.toggle": "Consenti notifiche",
   "mobile.settings.notifications.footer":

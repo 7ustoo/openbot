@@ -1,1 +1,5 @@
   "mobile.liveActivity.planStep": "Passaggio {current} di {total}",
+  "mobile.liveActivity.androidChannel": "Aggiornamenti live",
+  "mobile.liveActivity.voiceCall.mute": "Silenzia",
+  "mobile.liveActivity.voiceCall.unmute": "Riattiva",
+  "mobile.liveActivity.voiceCall.end": "Termina",
