@@ -180,6 +180,7 @@ export interface AcpFlavor {
   contextCompaction?: "handoff";
   compactsItself?: true;
   reopenKeepsPrompts?: true;
+  keepsFailedPrompts?: true;
   noiseChunk?: RegExp;
   signInLostChunk?: RegExp;
   signInUnusable?(error: RequestError): string | null;
