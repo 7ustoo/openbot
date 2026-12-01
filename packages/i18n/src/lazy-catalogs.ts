@@ -72,6 +72,12 @@ const loaders: Record<LoadableLocale, () => Promise<LocaleCatalogs>> = {
     Promise.all([import("./messages/tr/index"), import("./messages/tr/source"), import("./messages/tr/format")]).then(
       ([app, source, format]) => ({ app: app.tr, source: source.source, format: format.messages }),
     ),
+  "zh-Hant": () =>
+    Promise.all([
+      import("./messages/zh-Hant/index"),
+      import("./messages/zh-Hant/source"),
+      import("./messages/zh-Hant/format"),
+    ]).then(([app, source, format]) => ({ app: app.zhHant, source: source.source, format: format.messages })),
 };
 
 const loaded = new Map<TranslatedLocale, LocaleCatalogs>([["en", { app: en, source: enSource, format: enFormat }]]);
