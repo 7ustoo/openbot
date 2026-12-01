@@ -18,6 +18,7 @@ const LABELS: Record<AppLanguage, AppLanguageOption> = {
   ko: { id: "ko", label: "한국어", lang: "ko" },
   nl: { id: "nl", label: "Nederlands", lang: "nl" },
   pl: { id: "pl", label: "Polski", lang: "pl" },
+  th: { id: "th", label: "ไทย", lang: "th" },
 };
 
 export const APP_LANGUAGE_OPTIONS: readonly AppLanguageOption[] = APP_LANGUAGES.map((id) => LABELS[id]);
