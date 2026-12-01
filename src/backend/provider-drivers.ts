@@ -890,6 +890,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         flavor: OPENCODE_ACP_FLAVOR,
         argv: ["acp"],
         env: {},
+        encodesModelIds: "afterProvider",
         redactValues: openCodeEndpointSecrets(context),
         ...(confinement ? { confine: (target) => confineSpawnTarget(target, confinement, openCodeStatePaths()) } : {}),
         extraEnv: () => {
@@ -970,6 +971,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         argv: ["acp"],
         profileGeneration: true,
         env: {},
+        encodesModelIds: "afterProvider",
         redactValues: openCodeEndpointSecrets(context),
         extraEnv: () => ({
           ...opencodeEnv(cli),
@@ -1129,7 +1131,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         ...(confinement ? { confine: (target) => confineClineTarget(target, confinement) } : {}),
         extraEnv: () => ({ ...context.agentEnvironment?.() }),
         additionalModels: clineFreeModels(),
-        encodesModelIds: true,
+        encodesModelIds: "whole",
         signInMessage: sourceText("error.provider.clineSignIn"),
         servesModel: context.servesModel,
         mcpServers: context.mcpServers,
@@ -1148,7 +1150,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         profileGeneration: true,
         env: { ...CLINE_ENV },
         additionalModels: clineFreeModels(),
-        encodesModelIds: true,
+        encodesModelIds: "whole",
         signInMessage: sourceText("error.provider.clineSignIn"),
         servesModel: context.servesModel,
       }),
