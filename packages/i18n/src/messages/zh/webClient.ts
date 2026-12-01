@@ -21,6 +21,8 @@
   "webClient.otherTab.description": "OpenBot 一次只能在一个标签页中使用服务器。",
   "webClient.otherTab.useHere": "在此使用",
   "webClient.agent.modelsFailed": "无法加载服务器的模型。",
+  "webClient.voice.notSetUp":
+    "此服务器尚未设置语音识别。服务器所有者或管理员可以在 服务器设置 → 助手 → 语音识别 中选择模型。",
   "webClient.error.accessEnded": "对该服务器的访问已结束。",
   "webClient.error.hostChanged": "所选服务器已更改。",
   "webClient.error.connectionChanging": "服务器连接正在切换。",

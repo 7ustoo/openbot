@@ -27,6 +27,8 @@
   "webClient.agent.modelsFailed": "Sunucu modelleri yüklenemedi.",
   "webClient.agent.unconfirmed": "Sonuç doğrulanmadı. Bu formu kapatın ve tekrar denemeden önce sunucuyu kontrol edin.",
   "webClient.error.usageOffline": "Kullanımı görüntülemek için sunucunuza bağlanın.",
+  "webClient.voice.notSetUp":
+    "Bu sunucuda konuşma tanıma ayarlanmamış. Sahibi veya bir yönetici, Sunucu ayarları → Ajanlar → Konuşma tanıma bölümünden bir model seçebilir.",
   "webClient.error.hostReported": "Sunucu bir hata bildirdi. Konuşmayı ve sunucu durumunu kontrol edin.",
   "webClient.error.accessEnded": "Bu sunucuya erişim sona erdi.",
   "webClient.error.invitationOffline": "Davet kabul edildi, ancak sunucu çevrim dışı. Tekrar deneyin.",

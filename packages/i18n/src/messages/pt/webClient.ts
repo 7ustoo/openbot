@@ -24,6 +24,8 @@
   "webClient.agent.modelsFailed": "Não foi possível carregar os modelos do servidor.",
     "O resultado não foi confirmado. Feche este formulário e verifique o servidor antes de tentar novamente.",
   "webClient.error.usageOffline": "Conecte-se ao seu servidor para ver o uso.",
+  "webClient.voice.notSetUp":
+    "O reconhecimento de fala não está configurado neste servidor. O proprietário ou um administrador pode escolher um modelo em Configurações do servidor → Agentes → Reconhecimento de fala.",
   "webClient.error.hostReported": "O servidor informou um erro. Verifique a conversa e o status do servidor.",
   "webClient.error.accessEnded": "O acesso a este servidor terminou.",
   "webClient.error.invitationOffline": "O convite foi aceito, mas o servidor está offline. Tente novamente.",

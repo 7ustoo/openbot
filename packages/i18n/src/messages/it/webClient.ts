@@ -24,6 +24,8 @@
   "webClient.agent.modelsFailed": "Impossibile caricare i modelli del server.",
     "Il risultato non è confermato. Chiudi questo modulo e controlla il server prima di riprovare.",
   "webClient.error.usageOffline": "Connettiti al tuo server per vedere l'utilizzo.",
+  "webClient.voice.notSetUp":
+    "Il riconoscimento vocale non è configurato su questo server. Il proprietario o un amministratore può scegliere un modello in Impostazioni server → Agenti → Riconoscimento vocale.",
   "webClient.error.hostReported": "Il server ha segnalato un errore. Controlla la conversazione e lo stato del server.",
   "webClient.error.accessEnded": "L'accesso a questo server è terminato.",
   "webClient.error.invitationOffline": "L'invito è stato accettato, ma il server è offline. Riprova.",
