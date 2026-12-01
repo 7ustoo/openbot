@@ -28,6 +28,7 @@
   "files.library.agents": "Agentes",
   "files.library.allAgents": { one: "{count} agente", other: "Todos os {count} agentes" },
   "files.library.folders": "Pastas",
+  "files.library.loadingFolders": "Carregando pastas",
   "files.library.workflows": "Fluxos",
   "files.library.workflowsOf": "Fluxos em {name}",
   "files.library.favorite": "Favoritar {name}",
