@@ -547,10 +547,10 @@ export class PushNotificationService {
     shortBody: string,
   ) {
     const { stored, keys } = registration;
-    let sealed = sealPushNotification(content, keys, this.#options.randomBytes(LIVE_ACTIVITY_NONCE_BYTES));
+    const {
+      sealed = fitPushPreviewText(content, seal) ?? seal(withoutPreview);
     if (sealed.length > NOTIFICATION_SEALED_LIMIT) {
-      const short = { ...content, title: content.title.slice(0, 64), body: shortBody };
-      sealed = sealPushNotification(short, keys, this.#options.randomBytes(LIVE_ACTIVITY_NONCE_BYTES));
+      sealed = seal({ ...withoutPreview, title: withoutPreview.title.slice(0, 64), body: shortBody });
     }
     const request = relayRequest(stored, sealed, Math.floor(this.#now() / 1_000));
     if (!request) return;

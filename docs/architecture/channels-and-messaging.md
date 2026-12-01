@@ -149,13 +149,8 @@ the Wear OS watch pushes (`POST /v2/remote/hosts/:hostId/wear-push`); see
 
 The Notification Service Extension of the app (`apps/mobile/plugins/with-notification-service.js`,
 `NotificationService.swift`) opens the seal with the keys that the app writes into the App Group
-file `push-notifications.json`, and shows the agent name and the text. It refuses content that names
-another server than the one whose keys open it. A notification that it cannot open shows the app
-name and the fixed sentence `mobile.app.notification.unreadable` in the language of the app, not an
-empty body. The app writes this sentence into `push-notifications.json` with the keys. The extension
-keeps a copy without file protection in `push-notification-unreadable.txt`, because iOS does not let
-it read the keys file before the first unlock after a restart. Sign-out deletes both files. iOS groups
-the notifications that the extension cannot open into one stack (thread `openbot.unopened`).
+unlock). It deletes the files older than 24 hours only when it stores a new one, so a file stays
+longer while no reply arrives and the app stays closed; the app skips such a file. When the app
 
 The app writes the keys file in one step (native module `OpenBotPushKeys`: `Data.write` with
 `.atomic` in `modules/push-keys` on iOS, a temporary file and a rename in `AtomicFiles` of
