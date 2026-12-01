@@ -13,6 +13,26 @@ const planSpec: UiConfirmSpec = {
   ],
 };
 
+const longSegmentedFormSpec: UiFormSpec = {
+  type: "form",
+  title: "Publish the car finder",
+  fields: [
+    {
+      id: "live",
+      kind: "segmented",
+      label: "Show the live animation during",
+      options: ["The agent's search for a matching car", "The review of one listing", "Both"],
+    },
+    {
+      id: "audience",
+      kind: "segmented",
+      label: "Who can open the public agent",
+      options: ["All accounts that bought a pack, also with no recipe", "Everyone", "I will decide after the test"],
+    },
+  ],
+  submit: "Confirm",
+};
+
   onSkip?: () => void;
         onSkip={() => setState({ status: "closed" })}
 const LiveQuick = live<UiQuickRepliesSpec>(UiChoiceBlock);
@@ -69,6 +89,10 @@ export const PlanAutoAnswered: Story = {
       onRespond={args.onRespond}
     />
   ),
+};
+
+export const FormLongSegmentedOptions: Story = {
+  render: (args) => <LiveForm spec={longSegmentedFormSpec} onRespond={args.onRespond} />,
 };
 
 const vaultLoginSpec: UiFormSpec = {

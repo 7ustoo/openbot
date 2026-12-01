@@ -269,6 +269,13 @@
 .ui-block-option-custom-input.ui-input:focus-visible {
   outline: 0;
   box-shadow: none;
+  height: auto;
+  min-height: var(--openbot-control-md);
+  padding-block: var(--openbot-space-1-5);
+  line-height: var(--openbot-leading-sm);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 .ui-block-header:has(> .ui-block-icon) {
   align-items: center;
 }
