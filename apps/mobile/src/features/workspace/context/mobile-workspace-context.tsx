@@ -1412,6 +1412,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       readSynced: readSyncedConversationReads,
     });
 
+  foregroundRef.current = foreground || voiceCallServerId !== null;
   const loadOpenChats = useCallback(
     (serverId: string, agentIds: string[], client: RemoteTeamTransportRef, context: ServerLoadContext) => {
       const open = agentIds.filter((agentId) => conversationStore.isObserved(agentId));
@@ -1434,6 +1435,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
             .catch(() => undefined);
         }
         if (context.isCurrent()) persistServer(serverId);
+                  `${TEAM_API_ROUTES.agent.conversationPage(agentId)}?limit=${READ_LATEST_PAGE_SIZE}`,
       })();
       trackUntilSettled(serverLoads.current, loads);
     },
