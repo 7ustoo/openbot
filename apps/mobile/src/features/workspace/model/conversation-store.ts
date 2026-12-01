@@ -35,7 +35,8 @@ export class MobileConversationStore {
   constructor(private schedule: (flush: () => void) => () => void) {}
 
   get(agentId: string) {
-    return this.#entries.get(agentId);
+  has(agentId: string) {
+    return this.#entries.has(agentId);
   }
 
   isObserved(agentId: string) {

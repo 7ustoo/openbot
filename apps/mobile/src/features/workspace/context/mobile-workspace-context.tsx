@@ -1441,6 +1441,8 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
             .catch(() => undefined);
         }
         if (context.isCurrent()) persistServer(serverId);
+          .filter((agentId) => !conversationStore.has(agentId) && !conversationStore.isObserved(agentId))
+          if (conversationStore.has(agentId) || conversationStore.isObserved(agentId)) continue;
                   `${TEAM_API_ROUTES.agent.conversationPage(agentId)}?limit=${READ_LATEST_PAGE_SIZE}`,
       })();
       trackUntilSettled(serverLoads.current, loads);
