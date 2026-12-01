@@ -327,6 +327,8 @@
     "Un comando di utilizzo deve essere una sola riga di massimo 256 caratteri.",
   "error.provider.customAgentWorkspaceOnly": "{reason}. «Solo workspace» lo blocca. Prova «Accesso completo».",
   "error.provider.accountsUnsupported": "{provider} può avere un solo account.",
+  "error.provider.accountPoolUnsupported":
+    "{provider} non può distribuire gli agenti tra più account. Scegli l’account di ogni agente.",
   "error.provider.accountNeedsConnection": "Connetti {provider} prima di aggiungere un altro account.",
   "error.provider.usageResetUnsupported": "{provider} non può azzerare i limiti di utilizzo.",
   "error.provider.signOutUnsupported": "OpenBot non può disconnettere l'accesso a {provider}.",

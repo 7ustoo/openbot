@@ -354,6 +354,8 @@
     "Um comando de uso deve ser uma única linha com no máximo 256 caracteres.",
   "error.provider.customAgentWorkspaceOnly": "{reason}. «Espaço de trabalho» bloqueia isso. Tente «Acesso completo».",
   "error.provider.accountsUnsupported": "{provider} aceita apenas uma conta.",
+  "error.provider.accountPoolUnsupported":
+    "{provider} não pode dividir agentes entre contas. Escolha a conta de cada agente.",
   "error.provider.accountNeedsConnection": "Conecte {provider} antes de adicionar outra conta.",
   "error.provider.usageResetUnsupported": "{provider} não pode redefinir limites de uso.",
   "error.provider.signOutUnsupported": "O OpenBot não pode desconectar o login do {provider}.",

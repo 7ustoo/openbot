@@ -331,6 +331,8 @@
     "{reason}. Режим «Рабочее пространство» блокирует это. Попробуйте «Полный доступ».",
   "error.provider.useBusy": "Дождитесь окончания проверки провайдера или входа и повторите попытку.",
   "error.provider.accountsUnsupported": "{provider} поддерживает только один аккаунт.",
+  "error.provider.accountPoolUnsupported":
+    "{provider} не может распределять агентов между аккаунтами. Выберите аккаунт для каждого агента.",
   "error.provider.accountNeedsConnection": "Подключите {provider}, прежде чем добавлять ещё один аккаунт.",
   "error.provider.usageResetUnsupported": "{provider} не может сбрасывать лимиты использования.",
   "error.provider.signOutUnsupported": "OpenBot не может отключить вход в {provider}.",

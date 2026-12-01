@@ -261,6 +261,7 @@
     "模型服务拒绝了该请求：{reason}。请选择其他模型，或在该服务中检查你对此模型的访问权限。",
   "error.provider.customAgentUsagePromptInvalid": "用量命令必须是一行，最多 256 个字符。",
   "error.provider.customAgentWorkspaceOnly": "{reason}。“仅工作区”阻止了此操作。请尝试“完全访问”。",
+  "error.provider.accountPoolUnsupported": "{provider} 不能在多个账号之间分配智能体。请为每个智能体选择账号。",
   "error.provider.usageResetUnsupported": "{provider} 无法重置用量上限。",
   "error.provider.signOutUnsupported": "OpenBot 无法断开 {provider} 的登录。",
   "error.provider.usageResetNotConnected": "重置用量前，请先重新登录该 {provider} 账号。",
