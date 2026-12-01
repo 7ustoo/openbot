@@ -173,6 +173,7 @@ export class MobileConversationStore {
   }
 
   restore(page: ConversationPage) {
+    if (!this.isObserved(agentId) && this.#entries.get(agentId)) this.#warmed.add(agentId);
     if (this.get(page.agentId)) return;
     this.applyPage(page);
     this.#cached.add(page.agentId);
