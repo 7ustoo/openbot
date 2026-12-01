@@ -23,6 +23,8 @@
   "prompt.browser.signInBlocked.page": "{host} su {server}",
   "prompt.mediaApproval.imageTitle": "Genera un'immagine",
   "prompt.mediaApproval.videoTitle": "Genera un video",
+  "prompt.mediaApproval.allowed": "Consentito",
+  "prompt.mediaApproval.denied": "Negato",
   "prompt.mediaApproval.imageModel": "Modello immagini",
   "prompt.mediaApproval.videoModel": "Modello video",
   "prompt.mediaApproval.duration": "Durata",

@@ -26,6 +26,8 @@
   "prompt.browser.signInBlocked.page": "{server} üzerinde {host}",
   "prompt.mediaApproval.imageTitle": "Görsel oluştur",
   "prompt.mediaApproval.videoTitle": "Video oluştur",
+  "prompt.mediaApproval.allowed": "İzin verildi",
+  "prompt.mediaApproval.denied": "Reddedildi",
   "prompt.mediaApproval.imageModel": "Görsel modeli",
   "prompt.mediaApproval.videoModel": "Video modeli",
   "prompt.mediaApproval.duration": "Süre",
