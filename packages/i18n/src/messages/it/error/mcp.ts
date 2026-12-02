@@ -1,4 +1,6 @@
   "error.mcp.redirectNoSignIn": "Questo accesso non è più attivo. Torna su OpenBot e avvia di nuovo l'accesso.",
+  "error.mcp.redirectNotWaiting":
+    "OpenBot su questo computer non sta aspettando questo accesso. Se l'hai avviato nell'app web di OpenBot, nell'app per telefono o su un altro computer, copia l'indirizzo completo di questa pagina dalla barra degli indirizzi e incollalo lì, nella finestra di accesso. Se l'hai avviato su questo computer, torna su OpenBot e avvia di nuovo l'accesso.",
   "error.mcp.redirectNotSaved": "L'accesso non è stato completato. Torna su OpenBot per vedere il motivo.",
   "error.mcp.signInPageOnServer":
     "Questa pagina di accesso si apre solo sul server. Chiedi a un proprietario o a un amministratore del server di accedere.",

@@ -1,5 +1,7 @@
   "error.mcp.redirectNoSignIn":
     "Bu oturum açma işlemi artık etkin değil. OpenBot'a dönün ve oturum açmayı yeniden başlatın.",
+  "error.mcp.redirectNotWaiting":
+    "Bu bilgisayardaki OpenBot bu oturum açma işlemini beklemiyor. İşlemi OpenBot web uygulamasında, telefon uygulamasında veya başka bir bilgisayarda başlattıysanız, bu sayfanın tam adresini adres çubuğundan kopyalayın ve oradaki oturum açma penceresine yapıştırın. İşlemi bu bilgisayarda başlattıysanız, OpenBot'a dönün ve oturum açmayı yeniden başlatın.",
   "error.mcp.redirectNotSaved": "Oturum açma tamamlanmadı. Nedenini görmek için OpenBot'a dönün.",
   "error.mcp.signInOnHost": "Bir MCP sunucusunda oturum açma yalnızca ana makinedeki OpenBot'ta çalışır.",
   "error.mcp.signInPageOnServer":
