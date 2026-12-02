@@ -17,6 +17,7 @@ import { messages as conversation } from "./conversation";
 import { messages as crm } from "./crm";
 import { messages as customProvider } from "./customProvider";
 import { messages as dialog } from "./dialog";
+import { messages as email } from "./email";
 import { messages as extension } from "./extension";
 import { messages as files } from "./files";
 import { messages as importAgent } from "./import";
@@ -104,4 +105,5 @@ export const es = {
   ...vault,
   ...sitePage,
   ...crm,
+  ...email,
 } as const satisfies PartialTranslation<AppMessages>;
