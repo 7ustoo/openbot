@@ -63,9 +63,11 @@ export function isArchivedThreadError(error: unknown): boolean {
   return error instanceof AppServerError && /\bis archived\b/i.test(error.message);
 }
 
+const CODEX_MISSING_SOURCE_ROLLOUT = /^invalid paginated history lineage for \S+: missing source rollout$/;
+
 export function isCodexMissingRollout(error: unknown): boolean {
   if (!(error instanceof AppServerError)) return false;
-  if (/^invalid paginated history lineage for \S+: missing source rollout$/.test(error.message)) return true;
+  if (CODEX_MISSING_SOURCE_ROLLOUT.test(error.message)) return true;
   return error.code === -32600 && error.message.startsWith("thread not loaded:");
 }
 
@@ -78,6 +80,7 @@ export function isCodexRolloutPending(error: unknown): boolean {
   );
 }
 
+      CODEX_MISSING_SOURCE_ROLLOUT.test(error.message) ||
       isCodexUnconfiguredThreadProvider(error))
   );
 }
