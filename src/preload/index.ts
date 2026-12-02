@@ -269,6 +269,7 @@ import {
   decodeBrowserBounds,
   decodeBrowserControlState,
   decodeBrowserDisplayState,
+  decodeBrowserElementNotes,
   decodeBrowserLiveViewEvent,
   decodeBrowserLocalSignInResult,
   decodeBrowserPictureInPictureEvent,
@@ -1698,6 +1699,8 @@ const openbotApi: OpenBotDesktopApi = {
       openLocalSignIn: decodeVoid,
       finishLocalSignIn: decodeBrowserLocalSignInResult,
       answerHttpSignIn: decodeVoid,
+      changeElementNotes: decodeVoid,
+      takeElementNotes: decodeBrowserElementNotes,
     }),
     sendLiveViewInput: (input) =>
       ipcRenderer.invoke(IPC_ENDPOINTS.browserInput.sendLiveViewInput.channel, input).then(decodeVoid),

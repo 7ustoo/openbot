@@ -66,6 +66,8 @@ export interface ConversationRuntime {
     | "stop"
     | "answerPermission"
     | "answerHttpSignIn"
+    | "changeElementNotes"
+    | "takeElementNotes"
     | "releaseControl"
     | "setVisible"
     | "startTeach"
