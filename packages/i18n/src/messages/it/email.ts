@@ -6,6 +6,8 @@ export const messages = {
   "email.page.loadFailed": "Impossibile caricare la posta.",
   "email.side.label": "Caselle di posta",
   "email.side.resize": "Ridimensiona la colonna delle caselle",
+  "email.side.moveUp": "Sposta su",
+  "email.side.moveDown": "Sposta giù",
   "email.list.resize": "Ridimensiona l'elenco delle conversazioni",
   "email.list.label": "Conversazioni",
   "email.list.empty": "Nessuna email",

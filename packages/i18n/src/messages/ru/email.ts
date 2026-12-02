@@ -6,6 +6,7 @@ export const messages = {
   "email.page.loadFailed": "Не удалось загрузить почту.",
   "email.side.label": "Почтовые ящики",
   "email.side.resize": "Изменить ширину столбца ящиков",
+  "email.side.moved": "Перемещено на позицию {position} из {total}.",
   "email.list.resize": "Изменить ширину списка цепочек",
   "email.list.label": "Цепочки",
   "email.list.empty": "Нет писем",

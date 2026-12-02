@@ -8,6 +8,7 @@ export const messages = {
   "email.side.label": "Caixas de e-mail",
   "email.side.resize": "Redimensionar a coluna de caixas",
   "email.side.more": "Mais ações para {name}",
+  "email.side.moveUp": "Mover para cima",
   "email.list.resize": "Redimensionar a lista de conversas",
   "email.list.label": "Conversas",
   "email.list.empty": "Nenhum e-mail",
