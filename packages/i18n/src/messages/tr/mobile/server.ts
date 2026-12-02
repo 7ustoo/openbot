@@ -72,6 +72,7 @@
   "mobile.server.hosted.serverDataKept": "{plan} · Veriler {date} tarihine kadar kalır",
   "mobile.server.hosted.state.setup": "Kuruluyor",
   "mobile.server.hosted.state.restoring": "Geri yükleniyor",
+  "mobile.server.hosted.state.moving": "Taşınıyor",
   "mobile.server.hosted.state.starting": "Başlatılıyor",
   "mobile.server.hosted.state.running": "Çalışıyor",
   "mobile.server.hosted.state.stopped": "Durduruldu",

@@ -383,6 +383,7 @@
   "settings.updates.host.failed": "L'aggiornamento gestito non è riuscito. Contatta l'amministratore di questo Mac.",
   "settings.updates.status.staged": "{target} è in distribuzione graduale. Cerca aggiornamenti per ottenerlo ora.",
   "settings.hostedServers.state.restoring": "Ripristino dei dati",
+  "settings.hostedServers.state.moving": "Spostamento su {plan}",
   "settings.hostedServers.planEndedKeptUntil":
     "Il piano è terminato, quindi il server si è fermato. I suoi dati restano fino al {date}. Rinnova il piano prima di allora per avviarlo.",
   "settings.hostedServers.plan.recommended": "Più conveniente",

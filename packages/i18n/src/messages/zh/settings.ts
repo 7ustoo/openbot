@@ -332,6 +332,7 @@
   "settings.updates.host.failed": "托管更新失败，请联系这台 Mac 的管理员。",
   "settings.updates.status.staged": "{target} 正在分批推送。检查更新即可立即获取。",
   "settings.hostedServers.state.restoring": "正在恢复数据",
+  "settings.hostedServers.state.moving": "正在迁移到 {plan}",
   "settings.hostedServers.planEndedKeptUntil":
     "套餐已结束，服务器因此停止。数据保留至{date}。请在此之前续费以启动服务器。",
   "settings.hostedServers.plan.soldOut": "已售罄",

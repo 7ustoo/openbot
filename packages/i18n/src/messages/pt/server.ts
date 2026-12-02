@@ -1,3 +1,4 @@
+  "server.connection.moving": "Movendo {name} para {plan}",
   "server.connection.startProgress": "{step} · {time}",
   "server.connection.providerLimit":
     "O provedor de nuvem está limitando novas inicializações agora. O OpenBot tentará de novo em breve.",
@@ -82,6 +83,8 @@
   "server.upgrade.used": "{used} de {total} usados",
   "server.hosted.detail.create.key": "Adicionando uma chave de login de uso único",
   "server.hosted.detail.start.restore": "Restaurando dados",
+  "server.hosted.detail.start.moveSave": "Salvando seus dados",
+  "server.hosted.detail.start.moveCopy": "Copiando os dados para a nova máquina",
   "server.hosted.tryAgain": "Tentar de novo",
   "server.menu.layout": "Exibição",
   "server.menu.layoutRail": "Barra",

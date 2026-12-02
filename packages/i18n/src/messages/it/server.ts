@@ -1,3 +1,4 @@
+  "server.connection.moving": "Spostamento di {name} su {plan}",
   "server.connection.startProgress": "{step} · {time}",
   "server.connection.providerLimit": "Il provider cloud limita ora i nuovi avvii. OpenBot riproverà a breve.",
   "server.connection.unreachable": "Impossibile raggiungere {name}",
@@ -72,6 +73,8 @@
   "server.upgrade.used": "{used} di {total} usati",
   "server.hosted.step.connect": "Connetti al tuo account",
   "server.hosted.detail.start.restore": "Ripristino dei dati",
+  "server.hosted.detail.start.moveSave": "Salvataggio dei dati",
+  "server.hosted.detail.start.moveCopy": "Copia dei dati sulla nuova macchina",
   "server.state.connecting": "in connessione",
   "server.rail.unmute": "Riattiva le notifiche",
   "server.rail.mute": "Silenzia server",

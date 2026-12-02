@@ -39,6 +39,7 @@
   "mobile.server.hosted.soldOut": "已售罄",
   "mobile.server.hosted.serverDataKept": "{plan} · 数据保留至{date}",
   "mobile.server.hosted.state.restoring": "正在恢复数据",
+  "mobile.server.hosted.state.moving": "正在迁移",
   "mobile.server.threads.unsupported": "此主机不支持话题。请在主机上更新 OpenBot。",
   "mobile.server.threads.ask": "你想让助手做什么？",
   "mobile.server.threads.chooseAgent": "发起话题给",

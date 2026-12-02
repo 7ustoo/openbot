@@ -3,6 +3,7 @@
   "server.connection.startTimeout": "{name} не запустился вовремя",
   "server.connection.sleeping": "{name} в спящем режиме",
   "server.connection.waking": "Запуск {name}",
+  "server.connection.moving": "Перенос {name} на {plan}",
   "server.connection.startProgress": "{step} · {time}",
   "server.connection.providerLimit":
     "Облачный провайдер сейчас ограничивает новые запуски. OpenBot скоро повторит попытку.",
@@ -99,6 +100,8 @@
     "На {server} осталось мало свободного места. Перейдите на старший план, чтобы агенты работали без перерывов.",
   "server.upgrade.used": "Занято {used} из {total}",
   "server.hosted.detail.start.restore": "Восстановление данных",
+  "server.hosted.detail.start.moveSave": "Сохранение данных",
+  "server.hosted.detail.start.moveCopy": "Копирование данных на новую машину",
   "server.hosted.failedDescription": "Повторите попытку. Если снова не получится, удалите сервер в настройках.",
   "server.menu.layout": "Вид серверов",
   "server.rail.unmute": "Включить уведомления",

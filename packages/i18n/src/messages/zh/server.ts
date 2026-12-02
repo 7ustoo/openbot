@@ -1,3 +1,4 @@
+  "server.connection.moving": "正在将 {name} 迁移到 {plan}",
   "server.connection.unreachable": "无法连接到 {name}",
   "server.connection.unreachableHint": "请确认它的电脑已开机并打开了 OpenBot。如果都没问题，请换一个网络试试。",
   "server.connection.computerOffline":
@@ -59,6 +60,8 @@
   "server.upgrade.description": "{server} 的可用空间所剩无几。升级后，你的智能体可以不间断地继续工作。",
   "server.upgrade.used": "已使用 {used}，共 {total}",
   "server.hosted.detail.start.restore": "正在恢复数据",
+  "server.hosted.detail.start.moveSave": "正在保存你的数据",
+  "server.hosted.detail.start.moveCopy": "正在将数据复制到新机器",
   "server.rail.thisComputer": "在这台电脑上",
   "server.rail.hide": "隐藏服务器",
   "server.rail.showLocal": "显示 {name}",

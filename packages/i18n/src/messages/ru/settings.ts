@@ -404,6 +404,7 @@
   "settings.updates.status.checkFailed": "OpenBot не удалось проверить обновления. Повторите попытку.",
   "settings.hostedServers.state.planEnded": "Тариф истёк",
   "settings.hostedServers.state.restoring": "Восстановление данных",
+  "settings.hostedServers.state.moving": "Перенос на {plan}",
   "settings.hostedServers.errorDescription": "Не удалось запустить сервер. Запустите его, чтобы повторить попытку.",
   "settings.hostedServers.planEndedKeptUntil":
     "Тариф закончился, поэтому сервер остановлен. Данные хранятся до {date}. Продлите тариф до этой даты, чтобы запустить сервер.",

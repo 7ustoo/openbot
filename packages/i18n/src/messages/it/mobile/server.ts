@@ -52,6 +52,7 @@
   "mobile.server.hosted.serverDataKept": "{plan} · Dati conservati fino al {date}",
   "mobile.server.hosted.state.payment": "In attesa di pagamento",
   "mobile.server.hosted.state.restoring": "Ripristino dei dati",
+  "mobile.server.hosted.state.moving": "Spostamento",
   "mobile.server.hosted.state.starting": "Avvio",
   "mobile.server.hosted.state.running": "In esecuzione",
   "mobile.server.hosted.state.stopped": "Arrestato",
