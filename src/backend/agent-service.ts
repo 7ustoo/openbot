@@ -72,6 +72,7 @@ import type {
   DeleteSharedTableInput,
   DraftAttachment,
   DuplicateAgentResult,
+  EmailSyncStatus,
   GenerateAgentProfileInput,
   HiddenAgentsSnapshot,
   HostAnalyticsInput,
@@ -3056,6 +3057,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   notifyEmailChanged(): void {
     this.#emit({ type: "email-changed" });
+  }
+
+  notifyEmailSyncChanged(accounts: EmailSyncStatus[]): void {
+    this.#emit({ type: "email-sync-changed", accounts });
   }
 
   notifyWorkflowsChanged(workflowId: string, agentId?: string): void {
