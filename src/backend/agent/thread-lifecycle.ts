@@ -303,7 +303,8 @@ export class ThreadLifecycle {
   readonly #pendingRuntimeRefreshes = new Set<string>();
   readonly #mcpRuntimeRefreshes = new Set<string>();
   readonly #threadRuntimeRefreshes = new Map<string, number>();
-  readonly #unnotedAppWaits = new Set<string>();
+  readonly #loadedMcpFingerprints = new Map<string, string>();
+  readonly #notedMcpFingerprints = new Map<string, string>();
   readonly #pendingStarts = new Map<string, number>();
   readonly #pendingMainStarts = new Map<string, number>();
   readonly #idleReleases = new Map<string, Deferred.Deferred<void>>();
@@ -392,7 +393,6 @@ export class ThreadLifecycle {
     for (const agent of this.#store.list()) {
       this.#pendingRuntimeRefreshes.add(agent.id);
       if (timing === "now") this.#mcpRuntimeRefreshes.add(agent.id);
-      else this.#unnotedAppWaits.add(agent.id);
       yield* this.applyPendingRuntimeRefresh(agent);
     }
   }, Effect.uninterruptible).bind(this);
@@ -518,7 +518,8 @@ export class ThreadLifecycle {
     this.#failedTurnImages.clear();
     this.#pendingRuntimeRefreshes.clear();
     this.#mcpRuntimeRefreshes.clear();
-    this.#unnotedAppWaits.clear();
+    this.#loadedMcpFingerprints.clear();
+    this.#notedMcpFingerprints.clear();
     this.#pendingStarts.clear();
     this.#pendingMainStarts.clear();
     this.#turnSessionStarts.clear();
@@ -1843,11 +1844,15 @@ export class ThreadLifecycle {
     this: ThreadLifecycle,
     agent: AgentSummary,
     startingDeliveryIds: ReadonlySet<string> = new Set(),
+    mainTurnId: string | null = null,
   ) {
     const settingsIdentity = sessionSettingsIdentity(agent);
     const resets = this.#store.list().find((candidate) => candidate.id === agent.id)?.sessionSettingResets;
     if (resets?.includes(settingsIdentity)) this.#pendingRuntimeRefreshes.add(agent.id);
-    if (!this.#pendingRuntimeRefreshes.has(agent.id)) return;
+    if (!this.#pendingRuntimeRefreshes.has(agent.id)) {
+      if (mainTurnId !== null) yield* this.#recordLoadedMcpSet(agent);
+      return;
+    }
     if (!this.#compaction.mayDrain(agent.id)) return;
     if (this.#pendingStarts.has(agent.id)) return;
     const unconfirmed = this.#mailbox.startingDeliveriesForAgent(agent.id);
@@ -1867,13 +1872,9 @@ export class ThreadLifecycle {
     if (!deferred) {
       this.#pendingRuntimeRefreshes.delete(agent.id);
       this.#mcpRuntimeRefreshes.delete(agent.id);
-      this.#unnotedAppWaits.delete(agent.id);
       this.#store.clearSessionSettingReset(agent.id, settingsIdentity);
-    } else {
-      const [startingTurnId] = startingDeliveryIds;
-      if (mainHeldByBackgroundWork && startingTurnId !== undefined && this.#unnotedAppWaits.delete(agent.id))
-        this.#hooks.noteAppsWaitForBackgroundWork(agent.id, startingTurnId);
-    }
+      yield* this.#recordLoadedMcpSet(agent);
+    } else if (mainHeldByBackgroundWork && mainTurnId !== null) yield* this.#noteWaitingApps(agent, mainTurnId);
   }, Effect.uninterruptible).bind(this);
 
   readonly runsBackgroundWorkIn = Effect.fn("ThreadLifecycle.runsBackgroundWorkIn")(function* (
@@ -1884,6 +1885,30 @@ export class ThreadLifecycle {
       if (yield* this.#runsBackgroundWork(threadId, RUNTIME_RELOADED_ON_RESUME)) return true;
     return false;
   }).bind(this);
+
+  readonly #recordLoadedMcpSet = Effect.fnUntraced(function* (this: ThreadLifecycle, agent: AgentSummary) {
+    if (!RUNTIME_RELOADED_ON_RESUME.has(agent.provider)) return;
+    const fingerprint = yield* this.#agentMcpSetFingerprint(agent);
+    if (fingerprint === null) this.#loadedMcpFingerprints.delete(agent.id);
+    else this.#loadedMcpFingerprints.set(agent.id, fingerprint);
+  });
+
+  readonly #noteWaitingApps = Effect.fnUntraced(function* (this: ThreadLifecycle, agent: AgentSummary, turnId: string) {
+    const loaded = this.#loadedMcpFingerprints.get(agent.id);
+    const fingerprint = yield* this.#agentMcpSetFingerprint(agent);
+    if (fingerprint === null || loaded === undefined || loaded === fingerprint) return;
+    if (this.#notedMcpFingerprints.get(agent.id) === fingerprint) return;
+    this.#notedMcpFingerprints.set(agent.id, fingerprint);
+    this.#hooks.noteAppsWaitForBackgroundWork(agent.id, turnId);
+  });
+
+  #agentMcpSetFingerprint(agent: AgentSummary): Effect.Effect<string | null> {
+    const mainThreadId = agent.threadId;
+    if (mainThreadId === null) return Effect.succeed(null);
+    return Effect.try(() =>
+      this.#mcpSetFingerprint(this.#agentMcpServers(agent, mainThreadId), this.#toolRuntimes()),
+    ).pipe(Effect.orElseSucceed(() => null));
+  }
 
   readonly #runsBackgroundWork = Effect.fn("ThreadLifecycle.runsBackgroundWork")(function* (
     this: ThreadLifecycle,

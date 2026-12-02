@@ -288,7 +288,7 @@ const runMarketplaceAppStatus = Effect.fn("McpServerTools.marketplaceAppStatus")
       setupSteps,
       next: "Give the user these steps, end your turn, and call openbot.test_mcp_server when the user says it is done.",
     });
-  return yield* report(servers, { requestSignIn }, config, outcome, false);
+  return yield* report(servers, { requestSignIn }, config, outcome, null);
 });
 
 function asToolResult(
@@ -356,7 +356,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
           next: `The server offers a sign-in, which some tools can need. When the user's request needs such a tool: ${SIGN_IN_NEXT}`,
         });
       }
-      return yield* report(servers, call, config, outcome, false);
+      return yield* report(servers, call, config, outcome, null);
     }
     case "save_mcp_server": {
       registerHeaderSecrets(call.arguments);
@@ -399,7 +399,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
         return openBotToolResult({
           status: "disabled",
           server: describeServer(saved, servers.signIns()),
-          appliesFrom: "the next turn of each agent",
+          appliesFrom: NEXT_TURN,
         });
       }
       const outcome = yield* servers.inspect(config);
@@ -411,7 +411,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
           ),
         );
       yield* save();
-      return yield* report(servers, call, config, outcome, true);
+      return yield* report(servers, call, config, outcome, existing ? NEXT_TURN : NEW_TOOLS_REACH_AGENTS);
     }
     case "set_mcp_server_enabled": {
       const { name, enabled } = yield* toolStep(() => setEnabledSchema.parse(call.arguments));
@@ -423,7 +423,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
       return openBotToolResult({
         name: config.name,
         enabled,
-        appliesFrom: enabled ? NEW_TOOLS_REACH_AGENTS : "the next turn of each agent",
+        appliesFrom: enabled ? NEW_TOOLS_REACH_AGENTS : NEXT_TURN,
       });
     }
     case "remove_mcp_server": {
@@ -433,7 +433,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
         return openBotToolFailure(sourceText("error.agent.mcpServerDeclined"));
       yield* servers.remove(config.id);
       yield* call.removed(config.id);
-      return openBotToolResult({ name: config.name, removed: true, appliesFrom: "the next turn of each agent" });
+      return openBotToolResult({ name: config.name, removed: true, appliesFrom: NEXT_TURN });
     }
   }
 });
@@ -446,6 +446,8 @@ const findServer = (servers: AgentMcpServers, name: string) => {
     : "error.agent.mcpServerUnknown";
   return Effect.fail(new ToolOperationFailed({ cause: new Error(sourceText(key, { name })) }));
 };
+
+const NEXT_TURN = "the next turn of each agent";
 
 const NEW_TOOLS_REACH_AGENTS =
   "the next turn of each agent; an agent with background commands or subagents running gets them in its first turn after they end";
@@ -536,7 +538,7 @@ const report = Effect.fnUntraced(function* (
   call: Pick<McpServerToolCall, "requestSignIn">,
   config: McpServerConfig,
   outcome: McpProbeOutcome,
-  justSaved: boolean,
+  appliesFrom: string | null,
 ): Effect.fn.Return<OpenBotToolResponse, ToolOperationFailed> {
   const saved = servers.list().find((candidate) => candidate.name === config.name) ?? config;
   const server = describeServer(saved, servers.signIns());
@@ -546,7 +548,7 @@ const report = Effect.fnUntraced(function* (
       server,
       toolCount: outcome.toolCount,
       tools: outcome.tools,
-      ...(justSaved ? { appliesFrom: NEW_TOOLS_REACH_AGENTS } : {}),
+      ...(appliesFrom === null ? {} : { appliesFrom }),
       ...(outcome.toolCount === 0 ? { next: NO_TOOLS_NEXT } : {}),
     });
   if (outcome.error === null || outcome.needs === "sign_in") {
