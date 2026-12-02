@@ -63,6 +63,11 @@ export function quietTeammateTurnDelivery(
 
   const answer = text.trim();
   return answer === ROUTINE_NO_UPDATE_MARKER || answer.toLowerCase() === HERMES_SILENT_MARKER;
+export function mayBecomeNoUpdateAnswer(text: string): boolean {
+  const answer = text.trim();
+  return ROUTINE_NO_UPDATE_MARKER.startsWith(answer) || HERMES_SILENT_MARKER.startsWith(answer.toLowerCase());
+}
+
 export function settleQuietRoutineTurn(
   snapshot: ConversationSnapshot,
   turnId: string,
