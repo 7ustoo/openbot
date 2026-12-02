@@ -144,6 +144,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import {
   AGENT_TASK_LIMIT_DEFAULT,
+  type AgentBackupModelChoice,
   type AgentDefaults,
   type AgentModelChoice,
   agentAutomationAllowed,
@@ -1274,7 +1275,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         emitError: (code, error, agentId) => this.#emitError(code, error, agentId),
         removedModelBackup: (agent) => {
           const backup = this.#readyBackup(agent);
-          return backup ? this.#moveInput(agent.id, backup, agent.reasoningEffort) : null;
+          return backup ? this.#moveInput(agent.id, backup, backupEffort(agent, backup)) : null;
         },
         noteModelRemoved: (agent, removed) => this.#appendModelSwitchMarker(agent, "model-removed", removed, null),
         providerAvailable: (provider) => this.#providerAvailable(provider),
@@ -4526,7 +4527,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const failed = !limited && this.#usageLimits.passesOver(agentId);
     if (!this.#hasWaitingWork(agentId)) return null;
     const next = this.#usageLimitBackup(agentId, this.#queuedContinuation(agentId));
-    return next ? { input: { ...move(next), leaveUsageLimit: true }, move: failed ? "provider-error" : null } : null;
+    return next
+      ? {
+          input: { ...move(next, backupEffort(agent, next)), leaveUsageLimit: true },
+          move: failed ? "provider-error" : null,
+        }
+      : null;
   }
 
   #returnWithChosenEffort(
@@ -4766,13 +4772,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
   }
 
-  #usageLimitBackup(agentId: string, startedWork = false): AgentModelChoice | undefined {
+  #usageLimitBackup(agentId: string, startedWork = false): AgentBackupModelChoice | undefined {
     const agent = this.#store.get(agentId);
     if (!agent?.backupModels || (!agent.backupModels.automatic && !startedWork)) return undefined;
     return this.#readyBackup(agent);
   }
 
-  #readyBackup(agent: AgentSummary): AgentModelChoice | undefined {
+  #readyBackup(agent: AgentSummary): AgentBackupModelChoice | undefined {
     const current = agentModelChoice(agent);
     return agent.backupModels?.order.find(
       (choice) =>
@@ -8141,6 +8147,10 @@ function logUnlistedEndpoints(
     provider: harness,
     endpointIds: unlisted,
   });
+}
+
+function backupEffort(agent: AgentSummary, choice: AgentBackupModelChoice): AgentReasoningEffort {
+  return choice.reasoningEffort ?? agent.usageLimitReturn?.reasoningEffort ?? agent.reasoningEffort;
 }
 
 function workspaceOnlyUnavailable(provider: AgentProvider): boolean {

@@ -82,6 +82,7 @@
   "agentSettings.backupModels.ask": "Değiştirmeden önce sor",
   "agentSettings.backupModels.order": "Sıra",
   "agentSettings.backupModels.listLabel": "Yedek modeller, sırayla",
+  "agentSettings.backupModels.position": "Yedek model {position}",
   "agentSettings.backupModels.empty": "Sıra ayarlanmadı. {name} uygun her modeli sunar.",
   "agentSettings.backupModels.add": "Yedek model ekle",
   "agentSettings.backupModels.moveUp": "{model} modelini yukarı taşı",
