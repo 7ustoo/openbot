@@ -88,7 +88,7 @@ let sequence = 0;
     phase("electron-ready");
     window = new BrowserWindow({
       show: false,
-      opacity: 0,
+      opacity: process.platform === "linux" ? 1 : 0,
     });
     browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"), {
       pagePreload,
