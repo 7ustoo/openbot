@@ -904,27 +904,34 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     const dictatedSent = claimDictatedSend(target);
     const spoken = voice !== undefined;
     const input = { draft, text, retrySafe, voiceRecordingDraftId, spoken, queued, sentDuringWelcome };
-    deps.pendingSends.add(target, input, async (pending) => {
-      rememberAttachmentKinds(pending.draft.attachments);
-      const sentFromOldMessages = onScreen() && deps.props.discontinuous === true;
-      const result = await send(
-        pending.text,
-        pending.draft.attachments.map((item) => item.id),
-        pending.draft.replyToMessageId,
-        target,
-        pending.clientMessageId,
-        pending.voiceRecordingDraftId ?? undefined,
-        pending.spoken,
-      );
-      if ("messageId" in result) {
-        dictatedSent?.(result.messageId);
-        if (steer && onScreen()) steerQueued?.(result.messageId);
-        if (sentFromOldMessages && onScreen()) void deps.leaveOldMessages();
-      } else {
+    deps.pendingSends.add(target, input, {
+      deliver: async (pending) => {
+        rememberAttachmentKinds(pending.draft.attachments);
+        const sentFromOldMessages = onScreen() && deps.props.discontinuous === true;
+        const result = await send(
+          pending.text,
+          pending.draft.attachments.map((item) => item.id),
+          pending.draft.replyToMessageId,
+          target,
+          pending.clientMessageId,
+          pending.voiceRecordingDraftId ?? undefined,
+          pending.spoken,
+        );
+        if ("messageId" in result) {
+          dictatedSent?.(result.messageId);
+          if (steer && onScreen()) steerQueued?.(result.messageId);
+          if (sentFromOldMessages && onScreen()) void deps.leaveOldMessages();
+        }
+        return result;
+      },
+      online: () => {
+        const current = deps.props.server;
+        return current?.id !== target.serverId || current.kind !== "remote" || current.state === "online";
+      },
+      onFailed: () => {
         playActionSound("error");
         voice?.onFailed();
-      }
-      return result;
+      },
     });
   }
 

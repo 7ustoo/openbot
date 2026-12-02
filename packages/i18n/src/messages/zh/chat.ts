@@ -544,6 +544,7 @@ export const messages = {
   "chat.errorStatus.deleteMessage": "无法删除消息",
   "chat.errorStatus.send": "消息发送失败",
   "chat.send.failed": "发送失败",
+  "chat.send.connectionLost": "与服务器的连接已断开。选择“重试”再次发送。",
   "chat.send.unconfirmed": "未确认。请先查看对话，再决定是否重新发送。",
   "chat.send.edit": "修改",
   "chat.send.dismiss": "移回消息框",

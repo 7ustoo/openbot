@@ -636,6 +636,7 @@ export const messages = {
   "chat.errorStatus.deleteMessage": "Не удалось удалить сообщение",
   "chat.errorStatus.send": "Не удалось отправить сообщение",
   "chat.send.failed": "Отправка не удалась",
+  "chat.send.connectionLost": "Соединение с сервером прервалось. Выберите «Повторить», чтобы отправить его снова.",
   "chat.send.unconfirmed": "Не подтверждено. Прежде чем отправлять снова, проверьте чат.",
   "chat.send.edit": "Изменить",
   "chat.send.dismiss": "Вернуть в поле сообщения",
