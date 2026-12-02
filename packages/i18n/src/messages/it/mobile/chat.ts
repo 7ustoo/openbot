@@ -388,3 +388,4 @@
   "mobile.chat.context.category.other": "Altro",
   "mobile.chat.context.category.free": "Spazio libero",
   "mobile.chat.context.unavailable": "Questa chat non segnala il suo contesto ora.",
+  "mobile.chat.liveVoice.sendNow": "Invia ora",

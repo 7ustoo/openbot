@@ -359,3 +359,4 @@
   "mobile.chat.context.category.other": "其他",
   "mobile.chat.context.category.free": "剩余空间",
   "mobile.chat.context.unavailable": "此聊天目前未报告其上下文。",
+  "mobile.chat.liveVoice.sendNow": "立即发送",

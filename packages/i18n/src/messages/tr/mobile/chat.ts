@@ -453,3 +453,4 @@
   "mobile.chat.context.noAuto": "Bu ajan bağlamını sıkıştırmaz.",
   "mobile.chat.context.lastCompaction": "Son sıkıştırma: {before} → {after} token",
   "mobile.chat.context.unavailable": "Bu sohbet şu anda bağlamını bildirmiyor.",
+  "mobile.chat.liveVoice.sendNow": "Şimdi gönder",
