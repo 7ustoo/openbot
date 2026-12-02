@@ -29,7 +29,7 @@ export interface PendingSend {
   starting: boolean;
 }
 
-export type DeliverPendingSend = (send: PendingSend) => Promise<SendMessageResult>;
+type DeliverPendingSend = (send: PendingSend) => Promise<SendMessageResult>;
 
 export interface PendingSendDelivery {
   deliver: DeliverPendingSend;
@@ -221,6 +221,7 @@ export function createPendingSendStore() {
       publish(key);
       return;
     }
+    stopConnectionWait(clientMessageId);
     send.state = "waiting";
     send.error = null;
     send.errorReference = null;
