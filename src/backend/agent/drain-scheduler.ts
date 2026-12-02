@@ -999,6 +999,7 @@ export class DrainScheduler {
                   : undefined,
               answeredRoutine: this.answeredRoutine(item.delivery),
               followsUpOwnAnswer: this.#mailbox.followsUpOwnAnswer(item.delivery),
+              repeatsHandledResult: this.#mailbox.answersHandledRequest(item.delivery.id),
               taskReport: this.taskReport(item),
               taskReportWaiting: this.taskReportWaiting(item),
               tags,
