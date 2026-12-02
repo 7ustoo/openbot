@@ -222,6 +222,7 @@ export interface ThreadLifecycleHooks {
   reportMcpDrops(provider: AgentProvider, drops: readonly McpServerDrop[]): void;
   logHandoffReadFailure(provider: AgentProvider, error: unknown): void;
   endThreadWork(externalThreadId: string): void;
+  noteAppsWaitForBackgroundWork(agentId: string): void;
 }
 
 export interface ThreadLifecycleOptions {
@@ -302,6 +303,7 @@ export class ThreadLifecycle {
   readonly #pendingRuntimeRefreshes = new Set<string>();
   readonly #mcpRuntimeRefreshes = new Set<string>();
   readonly #threadRuntimeRefreshes = new Map<string, number>();
+  readonly #unnotedAppWaits = new Set<string>();
   readonly #pendingStarts = new Map<string, number>();
   readonly #pendingMainStarts = new Map<string, number>();
   readonly #idleReleases = new Map<string, Deferred.Deferred<void>>();
@@ -390,6 +392,7 @@ export class ThreadLifecycle {
     for (const agent of this.#store.list()) {
       this.#pendingRuntimeRefreshes.add(agent.id);
       if (timing === "now") this.#mcpRuntimeRefreshes.add(agent.id);
+      else this.#unnotedAppWaits.add(agent.id);
       yield* this.applyPendingRuntimeRefresh(agent);
     }
   }, Effect.uninterruptible).bind(this);
@@ -515,6 +518,7 @@ export class ThreadLifecycle {
     this.#failedTurnImages.clear();
     this.#pendingRuntimeRefreshes.clear();
     this.#mcpRuntimeRefreshes.clear();
+    this.#unnotedAppWaits.clear();
     this.#pendingStarts.clear();
     this.#pendingMainStarts.clear();
     this.#turnSessionStarts.clear();
@@ -1849,18 +1853,24 @@ export class ThreadLifecycle {
     const unconfirmed = this.#mailbox.startingDeliveriesForAgent(agent.id);
     if (unconfirmed.some(({ delivery }) => !startingDeliveryIds.has(delivery.id))) return;
     let deferred = false;
+    let mainHeldByBackgroundWork = false;
     const threadIds = this.#store.database.activeProviderSessionThreads(agent.id);
     const reloadProvider = RUNTIME_RELOADED_ON_RESUME.has(agent.provider) ? agent.provider : null;
     const waitsForBackground = reloadProvider !== null && !this.#mcpRuntimeRefreshes.has(agent.id);
     for (const threadId of threadIds) {
-      if (this.#activeTurnOf(agent.id, threadId) || (waitsForBackground && (yield* this.#runsBackgroundWork(threadId))))
+      if (this.#activeTurnOf(agent.id, threadId)) deferred = true;
+      else if (waitsForBackground && (yield* this.#runsBackgroundWork(threadId))) {
         deferred = true;
-      else yield* this.#refreshThreadRuntime(threadId, reloadProvider);
+        if (threadId === agent.threadId) mainHeldByBackgroundWork = true;
+      } else yield* this.#refreshThreadRuntime(threadId, reloadProvider);
     }
     if (!deferred) {
       this.#pendingRuntimeRefreshes.delete(agent.id);
       this.#mcpRuntimeRefreshes.delete(agent.id);
+      this.#unnotedAppWaits.delete(agent.id);
       this.#store.clearSessionSettingReset(agent.id, settingsIdentity);
+    } else if (mainHeldByBackgroundWork && startingDeliveryIds.size > 0 && this.#unnotedAppWaits.delete(agent.id)) {
+      this.#hooks.noteAppsWaitForBackgroundWork(agent.id);
     }
   }, Effect.uninterruptible).bind(this);
 
