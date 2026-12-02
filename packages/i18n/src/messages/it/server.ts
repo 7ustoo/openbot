@@ -333,6 +333,7 @@
   "server.update.dialog.hide": "Nascondi",
   "server.update.dialog.hiddenTitle": "Aggiornamento per {name}",
   "server.update.dialog.show": "Mostra",
+  "server.update.reason.openQuestion": "una risposta alla domanda di un agente",
   "server.settings.personalityTitle": "Personalità",
   "server.settings.personalityDescription": "Scegli come ti parlano gli agenti di questo server.",
   "server.settings.responseStyle": "Stile di risposta",

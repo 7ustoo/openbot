@@ -375,6 +375,7 @@
   "server.update.dialog.hide": "Ocultar",
   "server.update.dialog.hiddenTitle": "Atualização de {name}",
   "server.update.dialog.show": "Mostrar",
+  "server.update.reason.openQuestion": "uma resposta à pergunta de um agente",
   "server.settings.personalityTitle": "Personalidade",
   "server.settings.personalityDescription": "Escolha como os agentes deste servidor falam com você.",
   "server.settings.responseStyle": "Estilo de resposta",

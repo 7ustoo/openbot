@@ -425,6 +425,7 @@
   "server.update.dialog.hide": "Gizle",
   "server.update.dialog.hiddenTitle": "{name} için güncelleme",
   "server.update.dialog.show": "Göster",
+  "server.update.reason.openQuestion": "bir ajanın sorusuna yanıt",
   "server.settings.personalityTitle": "Kişilik",
   "server.settings.personalityDescription": "Bu sunucudaki ajanların sizinle nasıl konuşacağını seçin.",
   "server.settings.responseStyle": "Yanıt stili",
