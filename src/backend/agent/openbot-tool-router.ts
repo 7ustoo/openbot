@@ -2833,6 +2833,28 @@ export class OpenBotToolRouter {
               ),
             (sources) => Effect.promise(() => Promise.allSettled(sources.map((source) => source.handle.close()))),
           ),
+        this.#postNeedsApproval(senderAgentId, params.turnId, executionThreadId)
+          ? (reason) =>
+              this.#attention
+                .awaitToolApproval(
+                  client,
+                  request,
+                  {
+                    requestId: request.id,
+                    agentId: senderAgentId,
+                    threadId: executionThreadId,
+                    turnId: params.turnId,
+                    kind: "permissions",
+                    command: null,
+                    cwd: null,
+                    reason,
+                    grantRoot: null,
+                    permissions: null,
+                  },
+                  { alwaysAsk: true },
+                )
+                .pipe(Effect.catch(() => Effect.succeed("cancel" as const)))
+          : undefined,
       );
     if (params.tool.startsWith("messaging_")) {
       const link = this.#messaging.store.linkForThread(executionThreadId);
@@ -4441,6 +4463,14 @@ export class OpenBotToolRouter {
     return (
       deliveries.length > 0 &&
       deliveries.every(({ delivery }) => delivery.sender.kind === "agent" && delivery.sender.agentId !== agentId)
+    );
+  }
+
+  #postNeedsApproval(agentId: string, turnId: string, executionThreadId: string): boolean {
+    return (
+      !this.#messaging.store.linkForThread(executionThreadId) &&
+      !this.#mailbox.turnServesExternalChat(agentId, turnId) &&
+      this.#mailbox.findDeliveriesByTurn(agentId, turnId).every(({ delivery }) => delivery.sender.kind !== "routine")
     );
   }
 
