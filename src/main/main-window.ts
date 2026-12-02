@@ -1048,6 +1048,10 @@ function hideMenuBar(window: BrowserWindow): void {
   if (process.platform !== "darwin") window.setMenuBarVisibility(false);
 }
 
+function fullScreenMenuItems(): MenuItemConstructorOptions[] {
+  return process.platform === "darwin" ? [{ type: "separator" }, { role: "togglefullscreen" }] : [];
+}
+
 export type MenuQuitSource = "menu" | "shortcut";
 
 let quitConfirmationOpen = false;
@@ -1175,8 +1179,7 @@ export function configureApplicationMenu(
             accelerator: "CommandOrControl+-",
             click: () => zoomFocusedContents(interfaceSize, "smaller"),
           },
-          { type: "separator" },
-          { role: "togglefullscreen" },
+          ...fullScreenMenuItems(),
         ],
       },
       process.platform === "darwin"
