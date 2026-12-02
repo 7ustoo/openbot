@@ -3535,6 +3535,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                               }
                               models={models}
                               sendShortcut={deviceSendShortcut()}
+                              people={() => workspace.state.presence?.members ?? []}
                             />
                           </Loading>
                         </Show>
