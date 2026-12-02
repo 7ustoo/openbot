@@ -18,3 +18,27 @@
   "account.login.resend": "Reinvia codice",
   "account.login.resendIn": "Reinvia tra {time}",
   "account.language.change": "Cambia lingua",
+  "account.extensionSignIn.pendingTitle": "Accedere all’estensione?",
+  "account.extensionSignIn.pendingBody":
+    "Chrome su {platform} chiede di accedere come {email}. Scegli il numero mostrato dall’estensione.",
+  "account.extensionSignIn.pendingBodyUnknown":
+    "Chrome chiede di accedere come {email}. Scegli il numero mostrato dall’estensione.",
+  "account.extensionSignIn.numbers": "Numeri",
+  "account.extensionSignIn.deny": "Nega",
+  "account.extensionSignIn.snooze": "Sospendi",
+  "account.extensionSignIn.snooze1h": "Per 1 ora",
+  "account.extensionSignIn.snooze8h": "Per 8 ore",
+  "account.extensionSignIn.snooze24h": "Per 24 ore",
+  "account.extensionSignIn.approvedTitle": "Accesso all’estensione eseguito",
+  "account.extensionSignIn.approvedBody": "Ora l’estensione usa {email}.",
+  "account.extensionSignIn.blockedTitle": "Accesso bloccato",
+  "account.extensionSignIn.blockedBody": "Il numero non corrispondeva, quindi nessuno ha eseguito l’accesso.",
+  "account.extensionSignIn.snoozedTitle": "Richieste di accesso sospese",
+  "account.extensionSignIn.snoozedBody":
+    "OpenBot ha negato questa richiesta. Le nuove richieste di accesso dell’estensione restano nascoste fino a {time}.",
+  "account.extensionSignIn.snoozedBodyOff":
+    "OpenBot ha negato questa richiesta. Le nuove richieste di accesso dell’estensione restano nascoste finché non le riattivi in Impostazioni > Profilo.",
+  "account.extensionSignIn.expiredTitle": "Richiesta scaduta",
+  "account.extensionSignIn.expiredBody": "L’estensione ha smesso di attendere. Ricomincia dall’estensione.",
+  "account.extensionSignIn.failed": "Impossibile rispondere alla richiesta di accesso.",
+  "account.extensionSignIn.undo": "Annulla",

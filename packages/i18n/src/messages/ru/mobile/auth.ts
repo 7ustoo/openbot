@@ -29,3 +29,30 @@
   "mobile.auth.email.error.tooManyAttempts": "Слишком много неверных кодов. Отправьте новый код.",
   "mobile.auth.email.error.verifyFailed": "OpenBot не удалось проверить код. Повторите попытку.",
   "mobile.auth.error.sessionEnded": "Сеанс завершён. Войдите снова.",
+  "mobile.auth.extensionSignIn.sheetTitle": "Вход в расширение",
+  "mobile.auth.extensionSignIn.pendingTitle": "Войти в расширение Chrome?",
+  "mobile.auth.extensionSignIn.pendingBody":
+    "Chrome на {platform} просит войти как {email}. Нажмите число, которое показывает расширение.",
+  "mobile.auth.extensionSignIn.pendingBodyUnknown":
+    "Chrome просит войти как {email}. Нажмите число, которое показывает расширение.",
+  "mobile.auth.extensionSignIn.number": "Число {value}",
+  "mobile.auth.extensionSignIn.deny": "Отклонить",
+  "mobile.auth.extensionSignIn.snooze": "Отложить",
+  "mobile.auth.extensionSignIn.snoozeMenuTitle": "Скрыть новые запросы на вход",
+  "mobile.auth.extensionSignIn.snooze1h": "На 1 час",
+  "mobile.auth.extensionSignIn.snooze8h": "На 8 часов",
+  "mobile.auth.extensionSignIn.snooze24h": "На 24 часа",
+  "mobile.auth.extensionSignIn.snoozedTitle": "Запросы на вход отложены",
+  "mobile.auth.extensionSignIn.snoozedBody":
+    "OpenBot отклонил этот запрос. Новые запросы на вход от расширения скрыты до {time}.",
+  "mobile.auth.extensionSignIn.snoozedBodyOff":
+    "OpenBot отклонил этот запрос. Новые запросы на вход от расширения скрыты, пока вы не включите их снова в разделе Настройки > Профиль.",
+  "mobile.auth.extensionSignIn.undo": "Отменить",
+  "mobile.auth.extensionSignIn.approvedTitle": "Вход в расширение выполнен",
+  "mobile.auth.extensionSignIn.approvedBody": "Теперь расширение использует {email}.",
+  "mobile.auth.extensionSignIn.blockedTitle": "Вход заблокирован",
+  "mobile.auth.extensionSignIn.blockedBody":
+    "Число не совпало, поэтому никто не вошёл. Если вы этого не запрашивали, просто проигнорируйте.",
+  "mobile.auth.extensionSignIn.failedBody": "OpenBot не смог связаться с сервисом аккаунтов. Расширение всё ещё ждёт.",
+  "mobile.auth.extensionSignIn.expiredTitle": "Срок запроса истёк",
+  "mobile.auth.extensionSignIn.expiredBody": "Расширение перестало ждать. Начните заново в расширении.",

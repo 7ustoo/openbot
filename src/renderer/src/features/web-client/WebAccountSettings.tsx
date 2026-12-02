@@ -102,6 +102,7 @@ export interface WebAccountSettingsProps {
   notifications: WebNotificationSettings;
   notificationFocusRequest?: { serverId: string; nonce: number } | null | undefined;
   keyboardFocusRequest?: number | null | undefined;
+  extensionSignInReloadKey?: unknown;
 }
 
 export default function WebAccountSettings(props: WebAccountSettingsProps) {
@@ -144,6 +145,10 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
     },
     () => activeTab() === "profile",
   );
+  const extensionSignIn = {
+    snoozedUntil: () => props.calls.listExtensionSignIns().then((listed) => listed.snoozedUntil),
+    unsnooze: () => props.calls.unsnoozeExtensionSignIn(),
+  };
   const referral = createReferralStore(
     () => props.referral,
     () => props.open && activeTab() === "referral",
@@ -223,6 +228,8 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
             canListSessions
             canRevokeSession
             onSignOut={props.onSignOut}
+            extensionSignIn={extensionSignIn}
+            extensionSignInReloadKey={props.extensionSignInReloadKey}
           />
         </Tabs.Content>
 
