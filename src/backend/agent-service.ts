@@ -1975,7 +1975,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         logHandoffReadFailure: (provider, error) =>
           logger.warn("Could not read the work steps of an earlier provider session.", { provider, error }),
         endThreadWork: (externalThreadId) => this.#turn.endThreadWork(externalThreadId),
-        noteAppsWaitForBackgroundWork: (agentId) => this.#noteAppsWaitForBackgroundWork(agentId),
+        noteAppsWaitForBackgroundWork: (agentId, turnId) => this.#noteAppsWaitForBackgroundWork(agentId, turnId),
       },
     });
     this.#codexIdleSessions = new CodexIdleSessions({
@@ -6029,12 +6029,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
   }
 
-  #noteAppsWaitForBackgroundWork(agentId: string): void {
+  #noteAppsWaitForBackgroundWork(agentId: string, turnId: string): void {
     try {
       this.#appendSystemMessage(
         agentId,
         {
           id: `apps-wait-${randomUUID()}`,
+          turnId,
           author: "system",
           source: "system",
           text: sourceText("status.agent.appsWaitForBackgroundWork"),

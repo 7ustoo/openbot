@@ -222,7 +222,7 @@ export interface ThreadLifecycleHooks {
   reportMcpDrops(provider: AgentProvider, drops: readonly McpServerDrop[]): void;
   logHandoffReadFailure(provider: AgentProvider, error: unknown): void;
   endThreadWork(externalThreadId: string): void;
-  noteAppsWaitForBackgroundWork(agentId: string): void;
+  noteAppsWaitForBackgroundWork(agentId: string, turnId: string): void;
 }
 
 export interface ThreadLifecycleOptions {
@@ -1869,8 +1869,10 @@ export class ThreadLifecycle {
       this.#mcpRuntimeRefreshes.delete(agent.id);
       this.#unnotedAppWaits.delete(agent.id);
       this.#store.clearSessionSettingReset(agent.id, settingsIdentity);
-    } else if (mainHeldByBackgroundWork && startingDeliveryIds.size > 0 && this.#unnotedAppWaits.delete(agent.id)) {
-      this.#hooks.noteAppsWaitForBackgroundWork(agent.id);
+    } else {
+      const [startingTurnId] = startingDeliveryIds;
+      if (mainHeldByBackgroundWork && startingTurnId !== undefined && this.#unnotedAppWaits.delete(agent.id))
+        this.#hooks.noteAppsWaitForBackgroundWork(agent.id, startingTurnId);
     }
   }, Effect.uninterruptible).bind(this);
 
