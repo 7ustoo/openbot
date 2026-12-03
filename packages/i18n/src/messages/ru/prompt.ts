@@ -1,6 +1,7 @@
   "prompt.question.next": "Далее",
   "prompt.question.chooseAll": "Выберите все подходящие варианты.",
   "prompt.question.somethingElse": "Другое",
+  "prompt.question.typeAnswer": "Введите ответ",
   "prompt.approval.cut":
     "На этой карточке только начало запроса, поэтому его можно только отклонить. Если кнопка «Разрешить» скоро не появится, обновите OpenBot на сервере.",
   "prompt.approval.report.bugHeadline": "Нашли ошибку? Давайте исправим.",
