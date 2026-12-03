@@ -1472,6 +1472,7 @@ export class TurnLifecycle {
       refused: causeCode === "authentication",
       notOffered: causeCode === "model_not_found" && provider === "claude",
       unlicensed: isGeminiLicenseRefusal(provider, failover.message),
+      usageLimit: causeCode === "usage_limit",
     };
   }
 
@@ -1488,8 +1489,18 @@ export class TurnLifecycle {
     windowReset: number | null,
   ) {
     if (windowReset !== null) return yield* this.#usageLimits.reached(agentId, windowReset, model);
-    const { resetDelayMs, spent, refused, notOffered, unlicensed } = this.#failureFlags(failover);
-    this.#usageLimits.failed(agentId, model, resetDelayMs, spent, refused, notOffered, failover.message, unlicensed);
+    const { resetDelayMs, spent, refused, notOffered, unlicensed, usageLimit } = this.#failureFlags(failover);
+    this.#usageLimits.failed(
+      agentId,
+      model,
+      resetDelayMs,
+      spent,
+      refused,
+      notOffered,
+      failover.message,
+      unlicensed,
+      usageLimit,
+    );
   });
 
   #noteEvent(params: unknown): { threadId: string | null; agentId: string | undefined } {
