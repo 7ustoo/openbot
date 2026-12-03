@@ -10,8 +10,18 @@ import * as RadioGroupPrimitive from "@kobalte/core/radio-group";
 import * as KobalteSelect from "@kobalte/core/select";
 import * as TabsPrimitive from "@kobalte/core/tabs";
 import * as TooltipPrimitive from "@kobalte/core/tooltip";
-import type { ValidComponent } from "@solidjs/web";
-import { createContext, createEffect, createSignal, merge, onCleanup, onSettled, untrack, useContext } from "solid-js";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import {
+  createContext,
+  createEffect,
+  createSignal,
+  flush,
+  merge,
+  onCleanup,
+  onSettled,
+  untrack,
+  useContext,
+} from "solid-js";
 import { useMenuMotion } from "./menu-motion";
 import { createPressedPopupCue } from "./utils";
 
@@ -19,6 +29,29 @@ type OpenChangeHandler = (open: boolean) => void;
 
 function withBaseClass(baseClass: string, className: string | undefined): string {
   return className ? `${baseClass} ${className}` : baseClass;
+}
+
+function returnsFromSubmenu(event: FocusEvent): boolean {
+  const from = event.relatedTarget;
+  const menu = event.currentTarget;
+  return (
+    event.target instanceof Element &&
+    event.target.getAttribute("aria-haspopup") === "true" &&
+    from instanceof Node &&
+    menu instanceof Node &&
+    !menu.contains(from)
+  );
+}
+
+function focusInWithSettledKey<T>(
+  upstream: () => JSX.EventHandlerUnion<T, FocusEvent> | undefined,
+): JSX.EventHandler<T, FocusEvent> {
+  return (event) => {
+    const handler = upstream();
+    if (typeof handler === "function") handler(event);
+    else if (handler) handler[0](handler[1], event);
+    if (returnsFromSubmenu(event)) flush();
+  };
 }
 
 function focusRestoreHandler(upstream: () => OpenChangeHandler | undefined): OpenChangeHandler {
@@ -197,7 +230,9 @@ export const DropdownMenu: DropdownMenuApi = {
     const motion = useMenuMotion();
     return (
       <DropdownMenuPrimitive.Content
+        data-kb-top-layer=""
         {...props}
+        onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
         ref={[props.ref, motion]}
         class={withBaseClass("ui-action-menu", props.class)}
       />
@@ -207,7 +242,14 @@ export const DropdownMenu: DropdownMenuApi = {
   SubTrigger: DropdownMenuPrimitive.SubTrigger,
   SubContent: (props) => {
     const motion = useMenuMotion();
-    return <DropdownMenuPrimitive.SubContent {...props} ref={[props.ref, motion]} />;
+    return (
+      <DropdownMenuPrimitive.SubContent
+        data-kb-top-layer=""
+        {...props}
+        onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
+        ref={[props.ref, motion]}
+      />
+    );
   },
   Item: (props) => <DropdownMenuPrimitive.Item data-cuelume-tap="" {...props} />,
   CheckboxItem: (props) => <DropdownMenuPrimitive.CheckboxItem data-cuelume-toggle="" {...props} />,
@@ -240,7 +282,9 @@ export const ContextMenu: ContextMenuApi = {
     const motion = useMenuMotion();
     return (
       <ContextMenuPrimitive.Content
+        data-kb-top-layer=""
         {...props}
+        onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
         ref={[props.ref, motion]}
         class={withBaseClass("ui-action-menu", props.class)}
       />
@@ -250,7 +294,14 @@ export const ContextMenu: ContextMenuApi = {
   SubTrigger: ContextMenuPrimitive.SubTrigger,
   SubContent: (props) => {
     const motion = useMenuMotion();
-    return <ContextMenuPrimitive.SubContent {...props} ref={[props.ref, motion]} />;
+    return (
+      <ContextMenuPrimitive.SubContent
+        data-kb-top-layer=""
+        {...props}
+        onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
+        ref={[props.ref, motion]}
+      />
+    );
   },
   Item: (props) => <ContextMenuPrimitive.Item data-cuelume-tap="" {...props} />,
   RadioGroup: (props) => <ContextMenuPrimitive.RadioGroup {...props} />,
