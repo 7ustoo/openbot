@@ -49,6 +49,7 @@ import type {
 import { supportLog, supportLogUrl } from "@/features/support/model/support-log";
 import { InactiveRequestError } from "@/features/workspace/model/pending-approvals";
 import { referencedError } from "@/features/workspace/model/referenced-error";
+import { rememberSignalHome, signalHomeOf, signalHomesGeneration } from "@/features/workspace/model/signal-homes";
 import { uploadCancelled } from "@/features/workspace/model/upload-cancels";
 import { expoGoDomOptions } from "@/shared/lib/expo-go-dom";
 import type { NetworkChange } from "@/shared/lib/network-change";
@@ -445,6 +446,7 @@ export const RemoteTeamTransport = memo(
       [enqueue, sendViewCommand, sendDesktopCommand, backgroundLane, newPage],
     );
 
+    const signalHomesFrom = useRef(signalHomesGeneration());
     const pageLoads = useRef(0);
     const handleReady = useCallback(async () => {
       pageLoads.current += 1;
@@ -558,6 +560,8 @@ export const RemoteTeamTransport = memo(
         latest.current.props.onDiagnostic?.(step, detail);
       },
       onNetworkRestored: async () => latest.current.props.onNetworkRestored?.(),
+      onSignalHome: async (hostId: string, signalUrl: string) =>
+        rememberSignalHome(hostId, signalUrl, signalHomesFrom.current),
       onSyncEvent: async (hostId: string, value: unknown) => latest.current.props.onSyncEvent?.(hostId, value),
       onTeamEvents: async (hostId: string, events: RemoteTeamEvent[]) => {
         const { onTeamEvent } = latest.current.props;
@@ -578,6 +582,8 @@ export const RemoteTeamTransport = memo(
         key={bridgeKey}
         ref={bridge}
         active={props.active}
+        signalHomeHostId={props.hostId}
+        signalHomeUrl={signalHomeOf(props.hostId) ?? null}
         dom={BRIDGE_DOM}
         onCommandResult={handleCommandResult}
         onReady={handleReady}

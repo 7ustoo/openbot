@@ -38,6 +38,7 @@ import { deleteLocationAlwaysAllowed } from "@/features/chat/model/location-alwa
 import { deleteSideQuestions } from "@/features/chat/model/side-questions";
 import { deleteAgentBackdrops } from "@/features/settings/model/chat-backdrop";
 import { type QueryScope, queryKeys } from "@/features/workspace/model/query-keys";
+import { deleteSignalHomes } from "@/features/workspace/model/signal-homes";
 import { deleteWorkspaceCaches } from "@/features/workspace/model/workspace-cache";
 import { queryClient } from "@/shared/lib/query-client";
 import { untilForeground } from "@/shared/lib/until-foreground";
@@ -75,6 +76,7 @@ function deletePhoneCopy() {
   deleteAgentBackdrops();
   deleteAgentAvatars();
   deleteLocationAlwaysAllowed();
+  deleteSignalHomes();
 }
 
 export function MobileSessionProvider({ children }: PropsWithChildren) {
