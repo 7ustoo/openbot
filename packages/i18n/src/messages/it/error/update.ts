@@ -1,4 +1,6 @@
   "error.update.notInstalled": "L'ultimo riavvio non ha installato l'aggiornamento. Riavvia per riprovare.",
+  "error.update.notInstalledAgain":
+    "L'aggiornamento non è stato installato di nuovo. Riavvia per aprire la pagina di download e installa OpenBot da lì.",
   "error.update.needsAdministrator":
     "OpenBot non è riuscito a installare l'aggiornamento da solo, perché macOS chiede una password di amministratore per sostituire OpenBot. Fai clic su Riavvia su questo computer, poi inserisci la password.",
   "error.update.signatureNotConfirmed":
