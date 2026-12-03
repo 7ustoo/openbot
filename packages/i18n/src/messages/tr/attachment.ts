@@ -6,3 +6,5 @@
   "attachment.open": "{name} dosyasını aç",
   "attachment.loadMedia": "{name} dosyasını oynat",
   "attachment.error.fileNotFound": "“{name}” bu konumda bulunamadı. Taşınmış veya silinmiş olabilir.",
+  "attachment.error.linkBesideOriginal":
+    "Bu bağlantı orijinal dosyaya göre yazılmış ve bir ek, dosyanın klasörünü saklamaz. Aracıdan bağlantılı dosyayı da göndermesini iste ya da orijinal dosyayı aracının klasöründen aç.",
