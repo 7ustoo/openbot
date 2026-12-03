@@ -1,3 +1,4 @@
+  "status.agent.mcpToolApproval": "Использовать приложение {app}: {tool}",
   "status.agent.instructionsChanged": "Обновил свои инструкции",
   "status.agent.modelSwitchedForLimit": "Лимит использования исчерпан. Переключено на {model}.",
   "status.agent.modelReturnedAfterLimit": "Лимит использования обновился. Снова используется {model}.",

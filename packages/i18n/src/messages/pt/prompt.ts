@@ -9,6 +9,10 @@
   "prompt.approval.report.send": "Enviar para a equipe do OpenBot",
   "prompt.approval.report.phoneOnly":
     "Abra este chat no app do OpenBot no celular e envie o relato por lá. O celular adiciona a versão, o sistema e o registro de suporte dele. Se o celular não conseguir se conectar, abra Configurações > Suporte no app do celular e relate o problema no GitHub.",
+  "prompt.approval.title.appTool": "{app}: {tool}",
+  "prompt.approval.appTool.agentAsks": "{agent} quer usar esta ferramenta do app.",
+  "prompt.approval.appTool.asks": "O agente quer usar esta ferramenta do app.",
+  "prompt.approval.appTool.input": "Dados da ferramenta",
     "O OpenBot não conseguiu terminar de inserir a senha ou o código. Os campos podem estar vazios de novo. Insira todos os valores outra vez e conclua qualquer verificação da página. Conclua o login e recarregue a página do navegador antes de escolher “Terminei”. A inspeção da página continua bloqueada até que a página seja recarregada.",
     "Abra a página para concluir o login, a verificação ou o consentimento. Depois, deixe {name} continuar.",
   "prompt.browser.openFailed": "Não foi possível abrir a página na janela principal. Tente novamente.",

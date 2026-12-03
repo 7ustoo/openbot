@@ -11,6 +11,10 @@
   "prompt.approval.report.send": "OpenBot ekibine gönder",
   "prompt.approval.report.phoneOnly":
     "Bu sohbeti OpenBot telefon uygulamasında açın ve raporu oradan gönderin. Telefon kendi sürümünü, sistemini ve destek günlüğünü ekler. Telefon bağlanamıyorsa telefon uygulamasında Ayarlar > Destek bölümünü açın ve sorunu GitHub'da bildirin.",
+  "prompt.approval.title.appTool": "{app}: {tool}",
+  "prompt.approval.appTool.agentAsks": "{agent} bu uygulama aracını kullanmak istiyor.",
+  "prompt.approval.appTool.asks": "Ajan bu uygulama aracını kullanmak istiyor.",
+  "prompt.approval.appTool.input": "Araç girdisi",
   "prompt.approval.read": "Okuma: {path}",
   "prompt.approval.write": "Yazma: {path}",
     "OpenBot parolayı veya kodu girmeyi tamamlayamadı. Alanlar yeniden boş olabilir. Tüm değerleri yeniden girin ve sayfadaki doğrulamaları tamamlayın. Oturum açma işlemini tamamlayın, ardından “Tamamladım” seçeneğini seçmeden önce tarayıcı sayfasını yenileyin. Sayfa incelemesi, sayfa yeniden yüklenene kadar engellenir.",
