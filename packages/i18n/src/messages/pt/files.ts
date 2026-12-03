@@ -20,6 +20,7 @@
     other: "Não foi possível baixar {count} arquivos.",
   },
   "files.library.removedAgents": "Agentes excluídos",
+  "files.library.otherFiles": "Outros arquivos",
   "files.library.searchIn": "Pesquisar em {name}",
   "files.library.empty": "Nenhum arquivo aqui",
   "files.library.recent": "Recentes",
