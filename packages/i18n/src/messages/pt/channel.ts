@@ -4,6 +4,8 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "Os membros passaram esta tarefa entre si vezes demais. Ela parou para evitar um loop.",
   "channel.conversation.waitFull": "Aguardando - {name} começa quando uma tarefa em andamento terminar",
+  "channel.conversation.waitHere": "Aguardando - {name} termina outra tarefa primeiro",
+  "channel.conversation.askSomeoneElse": "Perguntar a outro",
   "channel.settings.folders.title": "Pastas",
   "channel.settings.folders.description":
     "Todos os membros de {channel} podem alterar arquivos e executar comandos nestas pastas.",

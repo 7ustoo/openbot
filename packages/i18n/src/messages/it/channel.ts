@@ -4,6 +4,8 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "I membri si sono passati questa attività troppe volte. È stata interrotta per evitare un ciclo.",
   "channel.conversation.waitFull": "In attesa - {name} inizia quando termina un'attività in corso",
+  "channel.conversation.waitHere": "In attesa - {name} prima termina un'altra attività",
+  "channel.conversation.askSomeoneElse": "Chiedi a un altro",
   "channel.settings.folders.title": "Cartelle",
   "channel.settings.folders.description":
     "Tutti i membri di {channel} possono modificare file ed eseguire comandi in queste cartelle.",

@@ -2,6 +2,8 @@
   "channel.stoppedTask.assignmentLoop": "{names} 互相传递这个任务的次数过多。为防止循环，任务已停止。",
   "channel.stoppedTask.assignmentLoopMembers": "成员互相传递这个任务的次数过多。为防止循环，任务已停止。",
   "channel.conversation.waitFull": "等待中 - 正在运行的任务结束后 {name} 将开始",
+  "channel.conversation.waitHere": "等待中 - {name} 先完成另一项任务",
+  "channel.conversation.askSomeoneElse": "改问其他成员",
   "channel.settings.folders.title": "文件夹",
   "channel.settings.folders.description": "{channel} 的所有成员都可以在这些文件夹中更改文件和运行命令。",
   "channel.settings.folders.toastAdded": "{channel} 的成员现在可以更改 {folder} 中的文件",

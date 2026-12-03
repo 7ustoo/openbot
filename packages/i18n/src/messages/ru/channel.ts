@@ -4,6 +4,8 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "Участники передавали эту задачу друг другу слишком много раз. Она остановлена, чтобы не зациклиться.",
   "channel.conversation.waitFull": "Ожидание — {name} начнёт, когда завершится одна из текущих задач",
+  "channel.conversation.waitHere": "Ожидание — {name} сначала завершит другую задачу",
+  "channel.conversation.askSomeoneElse": "Спросить другого",
   "channel.settings.folders.title": "Папки",
   "channel.settings.folders.description":
     "Все участники канала {channel} могут изменять файлы и выполнять команды в этих папках.",

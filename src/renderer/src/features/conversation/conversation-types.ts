@@ -91,6 +91,7 @@ export interface ConversationChannelSource {
   HeaderTitle: (props: { onOpenSettings: () => void }) => JSX.Element;
   SettingsPane: (props: ConversationChannelSettingsPaneProps) => JSX.Element;
   AboveComposer: () => JSX.Element;
+  MessageStatus?: ((props: { messageId: string }) => JSX.Element) | undefined;
   EmptyState: () => JSX.Element;
 }
 

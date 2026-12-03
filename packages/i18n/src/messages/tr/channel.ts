@@ -4,6 +4,8 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "Üyeler bu görevi birbirine çok fazla kez aktardı. Döngüyü önlemek için durduruldu.",
   "channel.conversation.waitFull": "Bekliyor - {name}, devam eden bir görev bitince başlayacak",
+  "channel.conversation.waitHere": "Bekliyor - {name} önce başka bir görevi bitiriyor",
+  "channel.conversation.askSomeoneElse": "Başkasına sor",
   "channel.settings.memories": "Bellekler",
   "channel.settings.folders.title": "Klasörler",
   "channel.settings.folders.description":
