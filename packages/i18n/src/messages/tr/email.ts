@@ -103,6 +103,7 @@ export const messages = {
   "email.folders.name": "Klasör adı",
   "email.folders.children": "{name} içindeki klasörler",
   "email.folders.taken": "{name} adlı bir klasör zaten burada",
+  "email.folders.badName": "Klasör adında {characters} olamaz",
 
   "email.tags.title": "Etiketler",
   "email.tags.new": "Yeni etiket",
@@ -184,6 +185,7 @@ export const messages = {
   "email.compose.saved": "Taslak kaydedildi",
   "email.compose.saveFailed": "Taslak kaydedilemedi",
   "email.compose.failed": "E-posta gönderilemedi.",
+  "email.compose.tooManyRecipients": "Alıcı ve Bilgi alanlarında en fazla {limit} adres kullanın.",
   "email.template.menu": "Şablon",
   "email.template.trigger": "Şablon: {template}. İmza: {signature}",
   "email.template.none": "Şablon yok",
