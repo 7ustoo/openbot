@@ -35,6 +35,10 @@
   "error.agent.instructionsChanged":
     "Ajan talimat dosyasını değiştirdi. Son değişikliğiniz kaydedilmedi. Lütfen tekrar yapın.",
   "error.agent.modelProviderNotConnected": 'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} bağlı değil.',
+  "error.agent.modelProviderFailed":
+    'Seçilen ajan modeli "{model}" kullanılamıyor. {provider} bir hata verdi: {detail}',
+  "error.agent.modelProviderFailedCheck":
+    'Seçilen ajan modeli "{model}" kullanılamıyor. Sunucu ayarları > Sağlayıcılar bölümünde {provider} öğesini kontrol edin, ardından yeniden deneyin. Son hata: {detail}',
   "error.agent.modelProviderSignInRequired":
     'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} oturum açmayı gerektiriyor. {provider} hesabında oturum açıp yeniden dene.',
   "error.agent.modelProviderNotInstalled": 'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} yüklü değil.',

@@ -25,6 +25,9 @@
   "error.agent.instructionsReadFailed": "无法读取指令文件。",
   "error.agent.instructionsSaveFailed": "无法保存指令文件。",
   "error.agent.instructionsChanged": "智能体已更改指令文件。你的最后一次更改未保存。请重新更改。",
+  "error.agent.modelProviderFailed": "所选的助手模型“{model}”不可用。{provider} 出现错误：{detail}",
+  "error.agent.modelProviderFailedCheck":
+    "所选的助手模型“{model}”不可用。请在“服务器设置 > 服务商”中检查 {provider}，然后重试。上次错误：{detail}",
   "error.agent.modelProviderSignInRequired":
     "所选的助手模型“{model}”不可用：{provider} 需要登录。请登录 {provider} 后重试。",
   "error.agent.modelProviderNotInstalled": "所选的助手模型“{model}”不可用：{provider} 未安装。",
