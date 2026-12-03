@@ -1430,7 +1430,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               <Show when={props.task?.id} keyed>
                 {(_taskId) => (
                   <Show when={props.context}>
-                    {(usage) => <ContextUsageMeter usage={usage()} compact={props.onCompactContext} />}
+                    {(usage) => (
+                      <ContextUsageMeter usage={usage()} compact={props.onCompactContext} busy={branchBusy()} />
+                    )}
                   </Show>
                 )}
               </Show>
