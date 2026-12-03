@@ -336,6 +336,7 @@
   "error.provider.customAgentUsagePromptInvalid":
     "Un comando di utilizzo deve essere una sola riga di massimo 256 caratteri.",
   "error.provider.customAgentWorkspaceOnly": "{reason}. «Solo workspace» lo blocca. Prova «Accesso completo».",
+  "error.provider.customAgentModelsNotListed": "{agent} non ha elencato i suoi modelli. {reason}",
   "error.provider.accountsUnsupported": "{provider} può avere un solo account.",
   "error.provider.accountPoolUnsupported":
     "{provider} non può distribuire gli agenti tra più account. Scegli l’account di ogni agente.",

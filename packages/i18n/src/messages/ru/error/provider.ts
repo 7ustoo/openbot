@@ -339,6 +339,7 @@
     "Команда использования должна быть одной строкой не длиннее 256 символов.",
   "error.provider.customAgentWorkspaceOnly":
     "{reason}. Режим «Рабочее пространство» блокирует это. Попробуйте «Полный доступ».",
+  "error.provider.customAgentModelsNotListed": "{agent} не показал список своих моделей. {reason}",
   "error.provider.useBusy": "Дождитесь окончания проверки провайдера или входа и повторите попытку.",
   "error.provider.accountsUnsupported": "{provider} поддерживает только один аккаунт.",
   "error.provider.accountPoolUnsupported":
