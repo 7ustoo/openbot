@@ -260,6 +260,7 @@
   "chat.selection.quote": "Цитировать",
   "chat.selection.quoteShortcutMac": "⌘⇧.",
   "chat.selection.quoteShortcutOther": "Ctrl+Shift+.",
+  "chat.row.pinned": "Закреплено",
   "chat.empty.agent.ready": "{name} на связи.",
   "chat.empty.agent.watch": "Попросите — и смотрите, как идёт {word}.",
   "chat.empty.agent.watchWord": "работа",

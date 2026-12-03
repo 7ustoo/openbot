@@ -202,6 +202,7 @@
   "chat.selection.quote": "Cita",
   "chat.selection.quoteShortcutMac": "⌘⇧.",
   "chat.selection.quoteShortcutOther": "Ctrl+Maiusc+.",
+  "chat.row.pinned": "Fissato",
   "chat.empty.agent.ready": "{name} è pronto.",
   "chat.empty.agent.watch": "Chiedi, poi guardalo {word}.",
   "chat.empty.agent.watchWord": "lavorare",

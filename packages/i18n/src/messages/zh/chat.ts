@@ -165,6 +165,7 @@
   "chat.voice.positionValue": "{elapsed} / {duration}",
   "chat.voice.duration": "{minutes}:{seconds}",
   "chat.voice.playFailed": "无法播放语音消息",
+  "chat.row.pinned": "已置顶",
   "chat.empty.agent.ready": "{name} 已就绪。",
   "chat.empty.agent.watch": "提个问题，看它{word}。",
   "chat.empty.agent.watchWord": "开工",

@@ -229,6 +229,7 @@
   "chat.selection.quote": "Citar",
   "chat.selection.quoteShortcutMac": "⌘⇧.",
   "chat.selection.quoteShortcutOther": "Ctrl+Shift+.",
+  "chat.row.pinned": "Fixada",
   "chat.row.unavailable": "Não foi possível mostrar esta mensagem",
   "chat.empty.agent.ready": "{name} está pronto.",
   "chat.empty.agent.watch": "Peça e veja-o {word}.",

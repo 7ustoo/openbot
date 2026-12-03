@@ -245,6 +245,7 @@
   "chat.selection.quoteShortcutMac": "⌘⇧.",
   "chat.selection.quoteShortcutOther": "Ctrl+Shift+.",
   "chat.row.label": "{name} tarafından gönderilen mesaj",
+  "chat.row.pinned": "Sabitlendi",
   "chat.row.removeReaction": "{emoji} tepkinizi kaldır",
   "chat.row.unavailable": "Bu mesaj gösterilemiyor",
   "chat.empty.agent.ready": "{name} hazır.",
