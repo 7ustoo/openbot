@@ -147,6 +147,7 @@ import {
   GEMINI_INVALID_CREDENTIALS,
   isBalanceDiagnostic,
   isCodexAccountSettingsFailure,
+  isGeminiKeyCreditsDepleted,
   isGeminiLicenseRefusal,
   isImageCountDiagnostic,
   isPlanLimitDiagnostic,
@@ -2776,7 +2777,9 @@ export class TurnLifecycle {
     const { causeCode, provider } = failover.context;
     return {
       resetDelayMs,
-      spent: failover.quiet === true && resetDelayMs === null && isBalanceDiagnostic(failover.message),
+      spent:
+        (failover.quiet === true && resetDelayMs === null && isBalanceDiagnostic(failover.message)) ||
+        isGeminiKeyCreditsDepleted(provider, failover.message),
       refused: causeCode === "authentication",
       notOffered: causeCode === "model_not_found" && provider === "claude",
       unlicensed: isGeminiLicenseRefusal(provider, failover.message),
