@@ -201,6 +201,8 @@
   "chat.video.unmute": "Videonun sesini aç",
   "chat.message.showFull": "Mesajın tamamını göster",
   "chat.message.showLess": "Daha az göster",
+  "chat.message.stoppedBeforeText": "Ajan bir yanıt yazmadan durdu. Devam etmek için bir mesaj gönderin.",
+  "chat.message.failedBeforeText": "Yanıt, ajan metin yazmadan başarısız oldu. Tekrar denemek için bir mesaj gönderin.",
   "chat.actions.branch": "Yeni mesaj dizisine dallandır",
   "chat.actions.readAloud": "Sesli oku",
   "chat.actions.readAloudVoiceMissing": "Yanıtları sesli dinlemek için Ayarlar > Ses bölümünde bir ses ayarlayın.",

@@ -123,6 +123,8 @@
   "chat.video.unmute": "取消视频静音",
   "chat.message.showFull": "显示完整消息",
   "chat.message.showLess": "收起",
+  "chat.message.stoppedBeforeText": "助手在写出回复之前就停止了。发送消息即可继续。",
+  "chat.message.failedBeforeText": "回复在助手写出文字之前就失败了。发送消息即可重试。",
   "chat.actions.branch": "在新话题中分支",
   "chat.actions.readAloud": "朗读",
   "chat.actions.readAloudVoiceMissing": "要朗读回复，请在 设置 > 语音 中设置语音。",

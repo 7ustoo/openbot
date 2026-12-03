@@ -216,6 +216,9 @@
   "chat.video.unmute": "Включить звук видео",
   "chat.message.showFull": "Показать всё сообщение",
   "chat.message.showLess": "Свернуть",
+  "chat.message.stoppedBeforeText": "Агент остановился, не написав ответ. Отправьте сообщение, чтобы продолжить.",
+  "chat.message.failedBeforeText":
+    "Ответ не удался: агент не успел написать текст. Отправьте сообщение, чтобы повторить.",
   "chat.actions.branch": "Ответвить в новую ветку",
   "chat.actions.readAloud": "Прочитать вслух",
   "chat.actions.readAloudVoiceMissing": "Чтобы слушать ответы вслух, настройте голос в Настройки > Голос.",

@@ -158,6 +158,10 @@
   "chat.video.unmute": "Riattiva audio del video",
   "chat.message.showFull": "Mostra tutto il messaggio",
   "chat.message.showLess": "Mostra meno",
+  "chat.message.stoppedBeforeText":
+    "L'agente si è fermato prima di scrivere una risposta. Invia un messaggio per continuare.",
+  "chat.message.failedBeforeText":
+    "La risposta non è riuscita prima che l'agente scrivesse del testo. Invia un messaggio per riprovare.",
   "chat.actions.branch": "Ramifica in un nuovo thread",
   "chat.actions.readAloud": "Leggi ad alta voce",
   "chat.actions.readAloudVoiceMissing":
