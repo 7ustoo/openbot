@@ -97,6 +97,7 @@
   "chat.marker.skillSuggestion": "推荐了一个技能",
   "chat.marker.mcpSignIn": "请你登录 MCP 服务器",
   "chat.marker.serverInstall": "创建了安装服务器的命令",
+  "chat.code.wrapLines": "自动换行",
   "chat.visual.fullScreen": "全屏",
   "chat.visual.openInSidePanel": "在侧边面板中打开",
   "chat.visual.exitFullScreen": "退出全屏",

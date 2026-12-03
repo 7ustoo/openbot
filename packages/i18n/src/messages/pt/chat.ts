@@ -130,6 +130,7 @@
   },
   "chat.marker.groupMessages": "Mensagens com agentes",
   "chat.marker.accessible.messageGroup": "{label} {agents}",
+  "chat.code.wrapLines": "Quebrar linhas longas",
   "chat.visual.loadFailed": "Não é possível carregar {title}",
   "chat.visual.fullScreen": "Tela cheia",
   "chat.visual.openInSidePanel": "Abrir no painel lateral",

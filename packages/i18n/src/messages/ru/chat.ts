@@ -175,6 +175,7 @@
   "chat.marker.skillSuggestion": "Предложен навык",
   "chat.marker.serverInstall": "Создал команду для установки сервера",
   "chat.marker.run.needsAttention": "Регулярная задача требует внимания",
+  "chat.code.wrapLines": "Переносить длинные строки",
   "chat.visual.fullScreen": "Во весь экран",
   "chat.visual.openInSidePanel": "Открыть в боковой панели",
   "chat.visual.exitFullScreen": "Выйти из полноэкранного режима",

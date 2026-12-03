@@ -142,6 +142,7 @@
     other: "{name}, {count} tamamlanan çalıştırma, {time}",
   },
   "chat.marker.accessible.messageGroup": "{label} {agents}",
+  "chat.code.wrapLines": "Uzun satırları kaydır",
   "chat.visual.loadFailed": "{title} yüklenemiyor",
   "chat.visual.fullScreen": "Tam ekran",
   "chat.visual.openInSidePanel": "Yan panelde aç",
