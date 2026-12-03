@@ -177,6 +177,7 @@
   "chat.video.wasInterrupted": "A geração do vídeo foi interrompida.",
   "chat.video.didNotComplete": "A geração do vídeo não foi concluída.",
   "chat.video.previewUnavailable": "O vídeo gerado está indisponível.",
+  "chat.video.didNotLoad": "Este vídeo não carregou.",
   "chat.video.play": "Reproduzir vídeo",
   "chat.video.pause": "Pausar vídeo",
   "chat.video.position": "Posição do vídeo",
