@@ -23,6 +23,7 @@ import {
   useContext,
 } from "solid-js";
 import { useMenuMotion } from "./menu-motion";
+import { useTypeAheadSpaceGuard } from "./menu-type-ahead";
 import { createPressedPopupCue } from "./utils";
 
 type OpenChangeHandler = (open: boolean) => void;
@@ -228,12 +229,14 @@ export const DropdownMenu: DropdownMenuApi = {
   },
   Content: (props) => {
     const motion = useMenuMotion();
+    const typeAheadSpace = useTypeAheadSpaceGuard();
     return (
       <DropdownMenuPrimitive.Content
         data-kb-top-layer=""
         {...props}
         onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
         ref={[props.ref, motion]}
+          typeAheadSpace,
         class={withBaseClass("ui-action-menu", props.class)}
       />
     );
@@ -242,12 +245,13 @@ export const DropdownMenu: DropdownMenuApi = {
   SubTrigger: DropdownMenuPrimitive.SubTrigger,
   SubContent: (props) => {
     const motion = useMenuMotion();
+    const typeAheadSpace = useTypeAheadSpaceGuard();
     return (
       <DropdownMenuPrimitive.SubContent
         data-kb-top-layer=""
         {...props}
         onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
-        ref={[props.ref, motion]}
+        ref={[props.ref, motion, typeAheadSpace]}
       />
     );
   },
@@ -280,12 +284,14 @@ export const ContextMenu: ContextMenuApi = {
   Trigger: (props) => <ContextMenuPrimitive.Trigger {...props} />,
   Content: (props) => {
     const motion = useMenuMotion();
+    const typeAheadSpace = useTypeAheadSpaceGuard();
     return (
       <ContextMenuPrimitive.Content
         data-kb-top-layer=""
         {...props}
         onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
         ref={[props.ref, motion]}
+          typeAheadSpace,
         class={withBaseClass("ui-action-menu", props.class)}
       />
     );
@@ -294,12 +300,13 @@ export const ContextMenu: ContextMenuApi = {
   SubTrigger: ContextMenuPrimitive.SubTrigger,
   SubContent: (props) => {
     const motion = useMenuMotion();
+    const typeAheadSpace = useTypeAheadSpaceGuard();
     return (
       <ContextMenuPrimitive.SubContent
         data-kb-top-layer=""
         {...props}
         onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
-        ref={[props.ref, motion]}
+        ref={[props.ref, motion, typeAheadSpace]}
       />
     );
   },
