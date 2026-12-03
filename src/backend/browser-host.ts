@@ -103,6 +103,7 @@ import {
   isCommittedNavigationTimeout,
   type NavigationEnd,
   navigateAndWait,
+  stopLoadingAndWait,
   waitForLoading,
 } from "./browser-navigation";
 import { BrowserPageRequests } from "./browser-page-requests";
@@ -3685,6 +3686,7 @@ export class BrowserHost {
               ),
             );
           } else if (direction === "reload") {
+            yield* stopLoadingAndWait(tab.contents);
             yield* loadKeepingCommittedPage(() => {
               tab.contents.reloadIgnoringCache();
               if (tab.contents.isLoading()) return true;
