@@ -165,6 +165,8 @@
   "chat.preview.drawing": "Diyagram çiziliyor…",
   "chat.preview.diagramUnavailable": "Diyagram aracı yüklenemiyor.",
   "chat.preview.diagramInvalid": "Diyagram çizilemiyor.",
+  "chat.preview.chartTitle": "Grafik",
+  "chat.preview.chartInvalid": "Grafik çizilemiyor.",
   "chat.preview.canvasLabel":
     "{title}. Taşımak için sürükleyin, kaydırmak için kaydırın, yakınlaştırmak için kıstırın veya Ctrl ile kaydırın.",
   "chat.preview.zoomLabel": "Yakınlaştırma",

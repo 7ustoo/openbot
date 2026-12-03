@@ -109,6 +109,8 @@
   "chat.visual.fullScreen": "全屏",
   "chat.visual.openInSidePanel": "在侧边面板中打开",
   "chat.visual.exitFullScreen": "退出全屏",
+  "chat.preview.chartTitle": "图表",
+  "chat.preview.chartInvalid": "无法绘制图表。",
   "chat.image.unavailableNamed": "图片不可用：{name}",
   "chat.image.copy": "复制图片",
   "chat.image.copied": "图片已复制",

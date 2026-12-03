@@ -138,6 +138,8 @@
   "chat.visual.fullScreen": "Schermo intero",
   "chat.visual.openInSidePanel": "Apri nel pannello laterale",
   "chat.visual.exitFullScreen": "Esci da schermo intero",
+  "chat.preview.chartTitle": "Grafico",
+  "chat.preview.chartInvalid": "Impossibile disegnare il grafico.",
   "chat.reply.showOriginal": "Mostra il messaggio originale",
   "chat.reply.originalUnavailable": "Messaggio originale non disponibile",
   "chat.reply.back": "Torna alla risposta",

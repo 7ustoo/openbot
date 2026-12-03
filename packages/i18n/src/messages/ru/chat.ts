@@ -187,6 +187,8 @@
   "chat.visual.fullScreen": "Во весь экран",
   "chat.visual.openInSidePanel": "Открыть в боковой панели",
   "chat.visual.exitFullScreen": "Выйти из полноэкранного режима",
+  "chat.preview.chartTitle": "График",
+  "chat.preview.chartInvalid": "Не удалось нарисовать график.",
   "chat.reply.showOriginal": "Показать исходное сообщение",
   "chat.reply.originalUnavailable": "Исходное сообщение недоступно",
   "chat.reply.back": "Вернуться к ответу",
