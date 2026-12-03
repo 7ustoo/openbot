@@ -323,6 +323,7 @@ import {
   aboveAppsWindowKind,
   ozonePlatformArguments,
   setAboveAppsXWayland,
+  waylandLayerShellAvailable,
   x11OverlaysShow,
 } from "./linux-wayland-output";
 import { localRoutineFeedDocument } from "./local-routine-calendar";
@@ -2062,6 +2063,15 @@ export async function createApplicationServices({
     process.platform === "linux" &&
     !cuaDriverDrivesWayland(process.platform) &&
     !hasSeparateAgentDisplay(process.platform);
+  const agentsShareDisplay = !hasSeparateAgentDisplay(process.platform);
+  const drawsComputerUseHighlight = agentsShareDisplay && (process.platform !== "linux" || x11OverlaysShow());
+  const cuaDriverDrawsCursor =
+    agentsShareDisplay &&
+    !drawsComputerUseHighlight &&
+    cuaDriverDrivesWayland(process.platform) &&
+    isSupportedCuaDriverTarget(process.platform, process.arch) &&
+    (await Effect.runPromise(waylandLayerShellAvailable(process.env)));
+  const computerUseCursorShows = drawsComputerUseHighlight || cuaDriverDrawsCursor;
   const cuaDriver = new CuaDriverRuntime({
     actionTap: new CuaDriverActionTap(Date.now, undefined, compactScreenshot, computerUseForegroundInput),
     executable: await Effect.runPromise(resolveCuaDriverExecutable()),
@@ -2083,6 +2093,7 @@ export async function createApplicationServices({
     supported: isSupportedCuaDriverTarget(process.platform, process.arch),
     hostBundleId: app.isPackaged ? PACKAGED_BUNDLE_IDENTIFIER : DEVELOPMENT_BUNDLE_IDENTIFIER,
     platform: process.platform,
+    drawsCursor: cuaDriverDrawsCursor,
     onDiagnostic: (message) => {
       Effect.runFork(appendRemoteDiagnosticLog(join(app.getPath("userData"), "logs", "remote"), "cua-driver", message));
     },
@@ -2138,8 +2149,6 @@ export async function createApplicationServices({
     computerUseHighlight.destroy();
     await Effect.runPromise(computerUseReads.close());
   });
-  const agentsShareDisplay = !hasSeparateAgentDisplay(process.platform);
-  const drawsComputerUseHighlight = agentsShareDisplay && (process.platform !== "linux" || x11OverlaysShow());
   const computerUsePermissionHelp = new ComputerUsePermissionHelpWindowController({
     createWindow: () =>
       createComputerUsePermissionHelpWindow(language.translate, () => localeDirection(language.locale)),
@@ -2330,7 +2339,7 @@ export async function createApplicationServices({
     hostMemory,
     hostTurnLimits,
     hostedStorageGb: () => hostedStorageGb,
-    agentCursorDrawn: drawsComputerUseHighlight,
+    agentCursorDrawn: computerUseCursorShows,
     computerUseOnWayland: agentsShareDisplay && cuaDriverDrivesWayland(process.platform),
     computerUseInputRefused: () => agentsShareDisplay && cuaDriver.waylandInputRefused(),
     computerUseForegroundInput,
