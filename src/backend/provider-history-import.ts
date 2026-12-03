@@ -3,6 +3,7 @@ import { type AgentProviderId, type ConversationMessage, ROUTINE_QUIET_ANSWER_IT
 import { Duration, Effect } from "effect";
 import { generatedMediaKind } from "./agent/image-generation";
 import {
+  isFillerAnswer,
   isNoUpdateAnswer,
   isNoUpdateToolCall,
   isTextAnswer,
@@ -74,6 +75,7 @@ export interface ProviderHistoryImportInput {
   quietTeammateThread?: boolean;
   continuesQuietRun?(delivery: DeliveryContext["delivery"]): boolean;
   requestAnswered?(deliveryId: string): boolean;
+  requestReplied?(deliveryId: string): boolean;
   followsUpOwnAnswer?(delivery: DeliveryContext["delivery"]): boolean;
 }
 
@@ -334,9 +336,11 @@ function importCompletedTurn(
   });
 }
 
-type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
+type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet" | "replied";
   const followsUpOwnAnswer = (delivery: DeliveryContext["delivery"]) => input.followsUpOwnAnswer?.(delivery) === true;
     let requestsOnly = true;
+    let filler = false;
+    let replied = true;
     let noUpdateCalled = false;
     let failureReported = false;
     let imageGenerated = false;
@@ -359,15 +363,22 @@ type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet";
               (delivery.sender.kind === "routine" && input.quietRoutineDelivery(delivery.id)) ||
               continuesQuietRun);
           requestsOnly &&= delivery !== undefined && teammateRequest(delivery);
+          replied &&= delivery !== undefined && input.requestReplied?.(delivery.id) === true;
           if (delivery?.status === "completed" && delivery.error !== null) failureReported = true;
         }
+          else if (isFillerAnswer(item.text)) filler = true;
         if (generatedMediaKind(item)) imageGenerated = true;
         if (isNoUpdateToolCall(item)) noUpdateCalled = true;
     if (!routine || (needsNoUpdate && !noUpdateCalled)) return "none";
     if (failureReported) return "answered";
-    if (noUpdateCalled) return imageGenerated ? "image" : "quiet";
-    if (requestsOnly) return imageGenerated || reported || storedTurnReport(input, turnId) ? "answered" : "quiet";
-    return markers > 0 && !reported && !imageGenerated ? "quiet" : "answered";
+    if (noUpdateCalled) return imageGenerated ? "image" : requestsOnly && replied && filler ? "replied" : "quiet";
+    if (requestsOnly)
+      return imageGenerated || reported || (filler && !replied) || storedTurnReport(input, turnId)
+        ? "answered"
+        : filler
+          ? "replied"
+          : "quiet";
+    return markers > 0 && !reported && !filler && !imageGenerated ? "quiet" : "answered";
 function storedTurnReport(input: ProviderHistoryImportInput, turnId: string): boolean {
   const row = input.database.connection
     .prepare(
@@ -384,7 +395,8 @@ function keptRoutineMessage(routine: Exclude<RoutineTurnAnswers, "none">, provid
   const narration = quietNarration(provider);
   return (message: ConversationMessage): ConversationMessage[] => {
     if (message.author !== "assistant") return [message];
-    if (routine === "quiet") {
+    if (routine === "replied" && isTextAnswer(message) && isFillerAnswer(message.text)) return [];
+    if (routine === "quiet" || routine === "replied") {
       return keptQuietAnswer(message) || narration(message)
         ? [{ ...message, itemType: ROUTINE_QUIET_ANSWER_ITEM_TYPE }]
         : [];
