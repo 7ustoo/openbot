@@ -19,6 +19,7 @@ import { inlineContentDisposition } from "./content-disposition";
 import { buildContentSecurityPolicy, readSelfHostedSignalOrigin } from "./content-security-policy";
 import { bytesResponse, fileResponse } from "./file-response";
 import { canAnswerRemoteRanges } from "./remote-attachment-cache";
+import { RemoteRequestError } from "./remote-server-errors";
 import type { RemoteServerManager } from "./remote-server-manager";
 import { parseRemoteAvatarUrl, remoteAttachmentPreviewSize } from "./remote-server-urls";
 import { canCheckRendererPermission, canRequestRendererPermission } from "./renderer-permissions";
@@ -75,6 +76,15 @@ function asksForPreview(url: URL): boolean {
 
 function asksToOpen(url: URL): boolean {
   return url.searchParams.get("open") === "1";
+}
+
+function hostRequestStatus(error: unknown): number | null {
+  let current = error;
+  for (let depth = 0; depth < 4 && current instanceof Error; depth += 1) {
+    if (current instanceof RemoteRequestError) return current.status;
+    current = current.cause;
+  }
+  return null;
 }
 
 export function configureAttachmentProtocol({
@@ -144,7 +154,11 @@ export function configureAttachmentProtocol({
       );
     } catch (error) {
       logger.warn("A remote attachment could not be shown.", { cause: toLogValue(error) });
-      return new Response("Not found", { status: 404 });
+      const hostSaysMissing = hostRequestStatus(error) === 404;
+      return new Response(hostSaysMissing ? "Not found" : "Download failed", {
+        status: hostSaysMissing ? 404 : 502,
+        headers: attachmentCorsHeaders(request.headers.get("Origin")),
+      });
     }
   });
   session.defaultSession.protocol.handle("openbot-visual", async (request) => {
