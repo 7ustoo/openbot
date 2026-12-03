@@ -643,6 +643,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
                     historyExtent: true,
                     channelAttention: true,
                     agentTaskUiBlocks: true,
+                    promptMultiSelect: true,
                     channelIsolation: true,
                     channelPicture: true,
                     channelBrowser: true,
@@ -1624,7 +1625,10 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
         this.emit("sync", hostId, sync);
         return;
       }
-      const optional = frame.type === "event" ? optionalTeamEvent(frame.payload, { agentTaskUiBlocks: true }) : null;
+      const optional =
+        frame.type === "event"
+          ? optionalTeamEvent(frame.payload, { agentTaskUiBlocks: true, promptMultiSelect: true })
+          : null;
       const decoded = optional
         ? { status: "known" as const, event: optionalTeamEventToCurrent(optional) }
         : decodeTeamProtocolV8CurrentEvent(frame);
