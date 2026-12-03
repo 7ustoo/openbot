@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-const FINGERPRINT_CASES = 20;
+const FINGERPRINT_CASES = 21;
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const buildRoot = await mkdtemp(join(tmpdir(), "openbot-fingerprint-"));
@@ -20,6 +20,16 @@ try {
     "--external=electron",
     `--outfile=${pagePreload}`,
   ]);
+  const armPagePreload = join(dirname(reportPath), "browserPageArm64.cjs");
+  await run(process.execPath, [
+    "build",
+    join(projectRoot, "src/preload/browser-page.ts"),
+    "--target=node",
+    "--format=cjs",
+    "--external=electron",
+    '--define=process.arch="arm64"',
+    `--outfile=${armPagePreload}`,
+  ]);
   await run(process.execPath, [
     "build",
     join(projectRoot, "scripts/browser-fingerprint-electron.ts"),
@@ -29,6 +39,7 @@ try {
     "--external=quickjs-emscripten-core",
     "--external=@jitl/quickjs-wasmfile-release-sync",
       `--page-preload=${pagePreload}`,
+      `--arm-page-preload=${armPagePreload}`,
       status: z.literal("passed"),
       cases: z.array(z.string()).min(FINGERPRINT_CASES),
       timings: z.record(z.string(), z.number()),
