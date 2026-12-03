@@ -15,6 +15,7 @@
   "mcp.panel.headerKey": "Chiave dell'header {position}",
   "mcp.panel.removeHeader": "Rimuovi header {position}",
   "mcp.panel.useAddress": "Usa questo indirizzo",
+  "mcp.panel.noSignInNeeded": "{name} non richiede l’accesso. Funziona già.",
   "mcp.panel.appTitle": "App di accesso",
   "mcp.panel.appDescription":
     "Usa un'app OAuth che hai registrato presso il provider del server. OpenBot la usa quando il server non può registrare OpenBot da solo. Lascia vuoto per far registrare OpenBot.",
