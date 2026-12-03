@@ -6,6 +6,8 @@
   "mcp.signIn.copyHint": "Sayfa yüklenmezse bağlantıyı kopyalayıp başka bir tarayıcıda aç.",
   "mcp.signIn.pasteHint":
     "Başka bir cihazda oturum açarsan, sonunda o tarayıcının gösterdiği adresi kopyalayıp buraya yapıştır.",
+  "mcp.test.noTools":
+    "Bağlandı ama sunucu hiç araç sunmuyor. Hizmetin kendi ayarlarında hangi araçların açık olduğunu kontrol edin, sonra yeniden test edin.",
   "mcp.status.failed": "Başarısız",
   "mcp.status.signedIn": "Oturum açık",
   "mcp.status.signingIn": "Oturum açılıyor…",

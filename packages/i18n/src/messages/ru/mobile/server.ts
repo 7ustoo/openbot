@@ -1115,6 +1115,8 @@
   "mobile.server.mcp.testFailed": "Сервер MCP не ответил.",
   "mobile.server.mcp.connected": {
   },
+  "mobile.server.mcp.noTools":
+    "Подключено, но сервер не предлагает инструментов. Посмотрите в настройках самого сервиса, какие инструменты включены, и проверьте снова.",
   "mobile.server.mcp.signInOnComputer":
     "Этот сервер MCP просит войти. Войдите через OpenBot на компьютере и проверьте снова.",
   "mobile.server.mcp.signIn": "Войти",

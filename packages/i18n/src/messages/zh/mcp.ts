@@ -3,6 +3,7 @@
   "mcp.signIn.copyHint": "如果页面无法加载，请复制链接并在其他浏览器中打开。",
   "mcp.signIn.copyLink": "复制链接",
   "mcp.signIn.pasteHint": "如果你在其他设备上登录，请在完成后复制该设备浏览器显示的地址并粘贴到这里。",
+  "mcp.test.noTools": "已连接，但服务器没有提供任何工具。请在该服务自己的设置中检查启用了哪些工具，然后重新测试。",
   "mcp.status.signInAppNeeded": "需要登录应用",
   "mcp.server.providerLimitNote": "仅限 Claude 和 Codex：带工作目录的服务器不会提供给其他服务商。",
     "Claude 和 Codex 助手和连接测试会在该目录启动服务器。留空可把该服务器提供给所有服务商：其他服务商无法设置目录，所以会跳过指定了目录的服务器。",

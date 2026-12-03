@@ -6,6 +6,8 @@
   "mcp.signIn.copyLink": "Copiar link",
   "mcp.signIn.pasteHint":
     "Se você entrar em outro dispositivo, copie o endereço que o navegador dele mostra no final e cole-o aqui.",
+  "mcp.test.noTools":
+    "Conectado, mas o servidor não oferece ferramentas. Confira quais ferramentas estão ativadas nas configurações do serviço e teste de novo.",
   "mcp.status.signedIn": "Conectado",
   "mcp.status.signingIn": "Entrando…",
   "mcp.status.signInNeeded": "Requer login",

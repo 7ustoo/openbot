@@ -7,6 +7,8 @@
   "mcp.signIn.copyLink": "Copia link",
   "mcp.signIn.pasteHint":
     "Se accedi da un altro dispositivo, copia l'indirizzo che il suo browser mostra alla fine e incollalo qui.",
+  "mcp.test.noTools":
+    "Connesso, ma il server non offre tool. Controlla quali tool sono attivi nelle impostazioni del servizio, poi prova di nuovo.",
   "mcp.status.signedIn": "Autenticato",
   "mcp.status.signInAppNeeded": "App di accesso necessaria",
     "Solo Claude e Codex: un server con una cartella di lavoro non viene dato agli altri provider.",
