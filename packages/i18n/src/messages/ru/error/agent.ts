@@ -42,6 +42,9 @@
   "error.agent.modelProviderOutdated": "Выбранная модель агента «{model}» недоступна: {provider} нужно обновить.",
   "error.agent.modelVariantNotListed":
     "Выбранная модель агента «{model}» недоступна: {provider} её не перечисляет. Используйте одно из значений, которые {provider} перечисляет для этой модели: {models}.",
+  "error.agent.providerNotReady":
+    "{provider} сейчас не может работать: {reason} Пользователь исправляет это в {settings}.",
+  "error.agent.providerOff": "{provider} выключен. Пользователь включает его в {settings}.",
   "error.agent.creatorModelNotListed":
     "Вашей модели «{model}» сейчас нет в списке моделей, поэтому новый агент не может начать работу на ней. Повторите попытку через несколько секунд или укажите в provider и model модель, которую показывает list_models.",
     "Модель «{model}» не поддерживает уровень усилий «{effort}». Поддерживаются: {efforts}.",

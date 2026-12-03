@@ -222,8 +222,9 @@ export class AutomationServer {
     const value = await readJson(request);
     const agent = this.#requireAgent(agentId);
       const { runtime, providerAccountId } = settingsRequest(value);
-      const requested = requestedRuntime(agent, runtime, this.#options.listModels());
-      requireRunnableChange(agent, requested, this.#options.providerStatuses());
+      const statuses = this.#options.providerStatuses();
+      const requested = requestedRuntime(agent, runtime, this.#options.listModels(), statuses);
+      requireRunnableChange(agent, requested, statuses);
       const input: UpdateAgentInput = {
         agentId,
         ...requested,

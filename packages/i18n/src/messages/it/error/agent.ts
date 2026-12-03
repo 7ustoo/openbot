@@ -42,6 +42,8 @@
     "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} deve essere aggiornato.",
   "error.agent.modelVariantNotListed":
     "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} non lo elenca. Usa uno di questi valori che {provider} elenca per questo modello: {models}.",
+  "error.agent.providerNotReady": "{provider} non può funzionare ora: {reason} L’utente lo risolve in {settings}.",
+  "error.agent.providerOff": "{provider} è disattivato. L’utente lo attiva in {settings}.",
   "error.agent.creatorModelNotListed":
     "Il tuo modello «{model}» al momento non è nell’elenco dei modelli, quindi il nuovo agente non può iniziare con esso. Riprova tra qualche secondo, oppure imposta provider e model su un modello mostrato da list_models.",
   "error.agent.reasoningEffortNotConfigurable":
