@@ -2,6 +2,7 @@ import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } fr
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { RequestError } from "@agentclientprotocol/sdk";
+import { agentProviderName } from "@openbot/contracts/agent-providers";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { type SourceMessages, sourceText } from "@openbot/i18n/source";
 import type { CauseCode } from "@openbot/telemetry";
@@ -47,6 +48,8 @@ const GEMINI_VERIFICATION_REQUIRED = new RegExp(
   "u",
 );
 const GEMINI_WARNING_ANSWER = /^\n\u26A0 /u;
+const GEMINI_SAFETY_BLOCK = /\bThis request was blocked by Gemini['\u2019]s filters\b/u;
+const GEMINI_SAFETY_BLOCK_ANSWER = new RegExp(`^\\s*(?:\\u26A0\\uFE0F?\\s*)?${GEMINI_SAFETY_BLOCK.source}`, "u");
 const GEMINI_RETRY_NOTICE = /^\n?⚠ API error \(attempt (\d+)\): /u;
 const geminiFailurePatterns = [
   GEMINI_EXECUTION_ERROR_ANSWER,
@@ -54,6 +57,7 @@ const geminiFailurePatterns = [
   GEMINI_VERIFICATION_ANSWER,
   GEMINI_WARNING_ANSWER,
   GEMINI_VERIFICATION_PROMPT_ANSWER,
+  GEMINI_SAFETY_BLOCK_ANSWER,
 ];
 const GEMINI_FAILURE_ANSWER = new RegExp(geminiFailurePatterns.map(({ source }) => source).join("|"), "u");
 
@@ -98,6 +102,7 @@ const GEMINI_NETWORK_FAILURE =
 const GEMINI_NOT_FOUND = /\bError 404, Message: .+?, Status: (?:NOT_FOUND|404\b)|\bNOT_FOUND \(code 404\)/u;
 
 const GEMINI_REQUEST_FAILURES = [
+  ["error.provider.antigravitySafetyBlocked", GEMINI_SAFETY_BLOCK],
   ["error.provider.antigravityLocationUnsupported", /\bUser location is not supported\b/iu],
   ["error.provider.antigravityLicenseRefused", GEMINI_LICENSE_REFUSED],
   [
@@ -139,12 +144,15 @@ const GEMINI_FAILURE_CAUSES: Partial<Record<GeminiRequestFailureKey, CauseCode>>
   "error.provider.antigravityRateLimited": "rate_limit",
   "error.provider.antigravityModelUnavailable": "model_not_found",
   "error.provider.antigravityNetwork": "network",
+  "error.provider.antigravitySafetyBlocked": "content_blocked",
 };
 
 function geminiRequestFailureText(key: GeminiRequestFailureKey, text: string, fullText = text): string {
   if (key === "error.provider.antigravityNetwork")
     return sourceText(key, { cause: GEMINI_NETWORK_FAILURE.exec(text)?.[0] ?? "" });
   if (key === "error.provider.antigravityToolFormatRefused") return sourceText(key);
+  if (key === "error.provider.antigravitySafetyBlocked")
+    return sourceText(key, { provider: agentProviderName("antigravity") });
   const detail = shownFailureDetail(text);
   const resets = Array.from(fullText.matchAll(GOOGLE_RESET_FIELDS), ([field]) => field).filter(
     (field) => !detail.includes(field),
