@@ -129,7 +129,7 @@ import {
   stopRunningSubagents,
   subagentsFromNotification,
 } from "./subagent-updates";
-import { shellReadPaths, shellWorkFolders, ThreadFileHistory } from "./thread-file-history";
+import { fileChangePaths, shellReadPaths, shellWorkFolders, ThreadFileHistory } from "./thread-file-history";
 import {
   isCodexLiveSearchFallback,
   isNonActionableCodexWarning,
@@ -1732,7 +1732,7 @@ export class TurnLifecycle {
         this.fileHistory.record(
           agentId,
           this.#conversation.publicThreadId(agentId, threadId),
-          [...getArray(params, "filePaths"), ...shellReadPaths(item)],
+          [...getArray(params, "filePaths"), ...fileChangePaths(item), ...shellReadPaths(item)],
           [...getArray(params, "folderPaths"), ...shellWorkFolders(item)],
         );
         if (notification.method === "item/completed" && source.provider === "codex" && codexAppNeedsAutoReview(item)) {
