@@ -1,4 +1,6 @@
   "error.update.notInstalled": "A última reinicialização não instalou a atualização. Reinicie para tentar outra vez.",
+  "error.update.needsAdministrator":
+    "O OpenBot não conseguiu instalar a atualização sozinho, porque o macOS pede uma senha de administrador para substituir o OpenBot. Clique em Reiniciar neste computador e depois digite a senha.",
   "error.update.signatureNotConfirmed":
     "O OpenBot não conseguiu verificar a atualização. Tente novamente. Se o erro continuar, baixe o OpenBot em openbot.run/download.",
   "error.update.managedByNix": "O Nix instala as atualizações desta cópia do OpenBot. Atualize-a com o Nix.",

@@ -1,4 +1,6 @@
   "error.update.notInstalled": "Последний перезапуск не установил обновление. Перезапустите, чтобы повторить попытку.",
+  "error.update.needsAdministrator":
+    "OpenBot не смог сам установить обновление, потому что macOS запрашивает пароль администратора для замены OpenBot. Нажмите «Перезапустить» на этом компьютере, затем введите пароль.",
   "error.update.signatureNotConfirmed":
     "OpenBot не удалось проверить обновление. Повторите попытку. Если ошибка повторяется, скачайте OpenBot на openbot.run/download.",
   "error.update.managedByNix": "Обновления этой копии OpenBot устанавливает Nix. Обновите её через Nix.",
