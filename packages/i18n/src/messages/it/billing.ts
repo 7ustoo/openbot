@@ -198,6 +198,8 @@
   "billing.details.vatId": "Partita IVA UE (facoltativa)",
   "billing.details.vatIdInvalid": "Non è una partita IVA del paese scelto.",
   "billing.details.companyName": "Ragione sociale",
+  "billing.details.vatIdAdd": "Aggiungi partita IVA",
+  "billing.details.companyTitle": "Dati aziendali",
   "billing.details.addressLine1": "Indirizzo",
   "billing.details.addressLine2": "Indirizzo, riga 2 (facoltativo)",
   "billing.details.postalCode": "CAP",
