@@ -133,7 +133,7 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
       notice={<ChannelErrorNotice />}
       connectors={connectors.active}
       appSettingOpener={appSettingRowOpener(
-        () => ({ platform: platform.appInfo()?.platform, chatWindow: platform.chatWindow !== null }),
+        () => ({ platform: platform.appInfo()?.platform, chatWindow: platform.secondaryWindow }),
         openAppSettingRow,
       )}
       agentStatus={shownAgentStatus()}

@@ -3,6 +3,7 @@ import type { messages as source } from "../en/email";
 
 export const messages = {
   "email.page.title": "Почта",
+  "email.page.openWindow": "Открыть в новом окне",
   "email.page.loadFailed": "Не удалось загрузить почту.",
   "email.side.label": "Почтовые ящики",
   "email.side.resize": "Изменить ширину столбца ящиков",
