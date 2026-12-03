@@ -498,7 +498,12 @@ import {
 } from "./media-approval-credits-preference-store";
 import { MemoryReviewPreferenceStore } from "./memory-review-preference-store";
 import { MessagingCredentialStore } from "./messaging-credential-store";
-import { createModelReasoningSupport, MODEL_REASONING_RETRY_WAITS_MS } from "./model-reasoning-probe";
+import {
+  createModelReasoningSupport,
+  createReasoningProbe,
+  MODEL_REASONING_RETRY_WAITS_MS,
+} from "./model-reasoning-probe";
+import { probeModels } from "./model-server-probe";
 import { ModelReleaseCatalog, ModelVisibility } from "./model-visibility";
 import { createNearIntentsGateway } from "./near-intents-gateway";
 import { NearWalletService } from "./near-wallet-service";
@@ -587,7 +592,7 @@ import { ServerSharedInstructionsPreferenceStore } from "./server-shared-instruc
 import { SERVER_TIMEZONE_PREFERENCE_FILE, ServerTimezonePreferenceStore } from "./server-timezone-preference-store";
 import { SERVER_USAGE_PATH, ServerUsageReporter } from "./server-usage-reporter";
 import { configureAttachmentProtocol, configureServerLogoProtocols } from "./session-configuration";
-import { sessionFetch } from "./session-fetch";
+import { modelServerFetch, sessionFetch } from "./session-fetch";
 import { readSetupState, startupDatabaseState, writeSetupState } from "./setup-store";
 import { OWNER_PIN_KEY, SidebarPinStore, sidebarPinKeyForPerson } from "./sidebar-pin-store";
 import { SignInRelayClient } from "./sign-in-relay-client";
@@ -2341,7 +2346,10 @@ export async function createApplicationServices({
     path: join(app.getPath("userData"), CUSTOM_PROVIDERS_FILE),
     cipher: secretCipher,
   });
-  const modelReasoning = createModelReasoningSupport(() => customProviders.configs());
+  const modelReasoning = createModelReasoningSupport(
+    () => customProviders.configs(),
+    createReasoningProbe(modelServerFetch),
+  );
   const customAgents = new CustomAgentStore({
     path: join(app.getPath("userData"), CUSTOM_AGENTS_FILE),
     cipher: secretCipher,
@@ -2362,6 +2370,7 @@ export async function createApplicationServices({
       settings: providerDetectionSettings,
       customProviders,
       customAgents,
+      probe: (target, timeoutMs) => probeModels(target, timeoutMs, modelServerFetch),
       catalog: modelReleaseCatalog,
     }),
   );
