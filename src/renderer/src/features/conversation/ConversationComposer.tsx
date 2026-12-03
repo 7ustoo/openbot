@@ -875,6 +875,7 @@ export function ConversationComposer() {
               placeholder={
                 !agentReady()
                   ? props.agentsConnecting
+                    : props.runtime || props.server?.kind === "remote"
                   : replyTarget()
                     ? t("composer.placeholder.reply")
                     : composerAnswersPrompt()
