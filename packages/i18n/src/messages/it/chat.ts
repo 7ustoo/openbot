@@ -160,6 +160,9 @@
   "chat.message.showLess": "Mostra meno",
   "chat.actions.branch": "Ramifica in un nuovo thread",
   "chat.actions.readAloud": "Leggi ad alta voce",
+  "chat.actions.readAloudVoiceMissing":
+    "Per ascoltare le risposte ad alta voce, configura una voce in Impostazioni > Voce.",
+  "chat.actions.readAloudSetUp": "Configura voce",
   "chat.actions.stopReading": "Interrompi lettura",
   "chat.actions.more": "Altre azioni",
   "chat.menu.reply": "Rispondi",
