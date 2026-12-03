@@ -377,12 +377,12 @@ function bridgedTerminalChannelTool(direct: string): CallToolResult {
     isError: true,
   };
 }
-function withClaudeClientLabels(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function withClaudeClientLabels(environment: NodeJS.ProcessEnv, standardLabel: boolean): NodeJS.ProcessEnv {
   return {
     ...environment,
     CLAUDE_AGENT_SDK_CLIENT_APP: "openbot/0.1.0",
     CLAUDE_CODE_ARTIFACT: "0",
-    CLAUDE_CODE_ENTRYPOINT: environment.ANTHROPIC_API_KEY ? "sdk-ts" : "openbot",
+    CLAUDE_CODE_ENTRYPOINT: standardLabel || environment.ANTHROPIC_API_KEY ? "sdk-ts" : "openbot",
     CLAUDE_CODE_SILENT_TURN_REMINDER: "0",
     CLAUDE_CODE_TODO_REMINDER_MODE: "off",
   };
@@ -471,6 +471,7 @@ interface ActiveTurn {
   stopRequested: boolean;
   refusedPrompt: string | null;
   clearedConversation: boolean;
+  labelRetried: boolean;
 }
 
 interface ClaudeTurnEndUsage {
@@ -503,6 +504,7 @@ const decodeTurnDrop = Schema.decodeUnknownOption(Schema.fromJsonString(ClaudeTu
 interface ThreadRuntime {
   id: string;
   firstPartyApi: boolean;
+  standardLabel: boolean;
   customApiHost: string | null;
   usageCounterId: string;
   usageCost: number;
@@ -849,6 +851,12 @@ type ClaudeEffortCapability = { supported: ClaudeEffort[]; defaultEffort: Claude
 
 const queryLogger = createOpenBotLogger("claude-query");
 const lastAuthStatuses = new Map<string, DynamicRecord>();
+const standardLabelSignIns = new Map<string, string>();
+
+function claudeAccountSignIn(status: DynamicRecord | undefined): string | null {
+  if (status?.loggedIn !== true || status.authMethod !== "claude.ai") return null;
+  return JSON.stringify([status.email ?? null, status.orgId ?? null]);
+}
 
 function claudeSettingSources(
   config: Pick<ThreadConfig, "profileGeneration" | "workspaceOnly">,
@@ -1009,6 +1017,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #turnEndUsage = new Map<string, ClaudeTurnEndUsage>();
   readonly #prepared = new Map<string, ClaudePreparedCompaction>();
   readonly #adoptedCopies = new Set<string>();
+  readonly #labelSwitches = new Map<string, ActiveTurn>();
   #running = false;
   #scope = Scope.makeUnsafe();
 
@@ -1582,6 +1591,11 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         const threadId = yield* providerSync(() => requiredString(params, "threadId"));
         const turnId = getString(params, "turnId");
         const notRunning = turnId === null ? {} : { turnActive: false };
+        const switching = this.#labelSwitches.get(threadId);
+        if (switching) {
+          if (switching.id === turnId) switching.stopRequested = true;
+          return yield* providerSync(() => decoder(switching.id === turnId ? {} : notRunning));
+        }
         if (this.#threads.isReleased(threadId)) return yield* providerSync(() => decoder(notRunning));
         const runtime = yield* providerSync(() => this.#requireThread(threadId));
         const turn = runtime.activeTurn;
@@ -1682,7 +1696,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       mcpServers: {},
       strictMcpConfig: true,
       persistSession: false,
-      env: withClaudeClientLabels({ ...claudeEnvironment(this.#cli), ...this.#environment(this.#onApiKey) }),
+      env: withClaudeClientLabels(
+        { ...claudeEnvironment(this.#cli), ...this.#environment(this.#onApiKey) },
+        this.#usesStandardLabel(),
+      ),
     };
     return options;
   });
@@ -1905,6 +1922,12 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   #onClaudeAccount(): boolean {
     const last = lastAuthStatuses.get(this.#environment(false).CLAUDE_CONFIG_DIR ?? "");
     return last?.loggedIn === true && last.authMethod === "claude.ai";
+  }
+
+  #usesStandardLabel(): boolean {
+    const folder = this.#environment(false).CLAUDE_CONFIG_DIR ?? "";
+    const signIn = standardLabelSignIns.get(folder);
+    return signIn !== undefined && signIn === claudeAccountSignIn(lastAuthStatuses.get(folder));
   }
 
   #environment(withApiKey: boolean): Readonly<Record<string, string>> {
@@ -2183,6 +2206,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       ...(launchPath ? { PATH: launchPath } : {}),
       ...this.#environment(this.#onApiKey),
     };
+    const standardLabel = this.#usesStandardLabel();
     const {
       settings: openBotSettings,
       firstPartyApi,
@@ -2316,7 +2340,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       ...(plugins.length ? { plugins } : {}),
       mcpServers,
       env: {
-        ...withClaudeClientLabels(cliEnvironment),
+        ...withClaudeClientLabels(cliEnvironment, standardLabel),
         ...(handoff ? claudeMcpStartupEnvironment(cliEnvironment) : {}),
         ...(resume && cliEnvironment.MCP_CONNECTION_NONBLOCKING === undefined
           ? { MCP_CONNECTION_NONBLOCKING: "0" }
@@ -2333,6 +2357,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const runtime: ThreadRuntime = {
       id: threadId,
       firstPartyApi,
+      standardLabel,
       customApiHost,
       usageCounterId: `claude-session:${threadId}`,
       usageCost: 0,
@@ -3004,6 +3029,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       stopRequested: false,
       refusedPrompt: null,
       clearedConversation: false,
+      labelRetried: false,
     };
     const continues =
       unprompted && !runtime.endedTaskTurns.includes(null) ? runtime.endedTaskTurns.filter(isString) : [];
@@ -3212,6 +3238,102 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     try {
       runtime.input.push(prompt.message);
     } catch {}
+  });
+
+  #refusedClientLabel(runtime: ThreadRuntime, turn: ActiveTurn): boolean {
+    return (
+      turn.billingFailed &&
+      !turn.labelRetried &&
+      turn.prompt !== null &&
+      turn.messageIds.size === turn.prompt.retries + 1 &&
+      !turn.unprompted &&
+      !turn.ranTools &&
+      !turn.seenText &&
+      !turn.stopRequested &&
+      turn.hostRequests === 0 &&
+      turn.personRequests === 0 &&
+      runtime.unreadSteers.size === 0 &&
+      runtime.config.persistSession &&
+      runtime.firstPartyApi &&
+      runtime.customApiHost === null &&
+      !runtime.appliedFastMode &&
+      !runtime.compacting &&
+      runtime.backgroundTasks === 0 &&
+      !runtime.awaitsResultTurn &&
+      !this.#usesApiKey() &&
+      this.#onClaudeAccount() &&
+      !runtime.standardLabel
+    );
+  }
+
+  #settleStandardLabel(runtime: ThreadRuntime, status: string): void {
+    if (status === "completed") {
+      queryLogger.info("Claude accepted the standard client label for this sign-in.", { threadId: runtime.id });
+      return;
+    }
+    if (status !== "failed") return;
+    standardLabelSignIns.delete(this.#environment(false).CLAUDE_CONFIG_DIR ?? "");
+    queryLogger.warn("Claude also refused the turn with the standard client label.", { threadId: runtime.id });
+  }
+
+  readonly #retryWithStandardLabel = Effect.fn("ClaudeAgentClient.retryWithStandardLabel")(function* (
+    this: ClaudeAgentClient,
+    previous: ThreadRuntime,
+    turn: ActiveTurn,
+    error: unknown,
+  ) {
+    const folder = this.#environment(false).CLAUDE_CONFIG_DIR ?? "";
+    const signIn = claudeAccountSignIn(lastAuthStatuses.get(folder));
+    const prompt = turn.prompt;
+    if (signIn === null || prompt === null) return yield* this.#completeTurn(previous, "failed", error);
+    standardLabelSignIns.set(folder, signIn);
+    this.#labelSwitches.set(previous.id, turn);
+    turn.labelRetried = true;
+    previous.activeTurn = null;
+    queryLogger.warn("Claude refused the OpenBot client label, so the turn runs again with the standard label.", {
+      threadId: previous.id,
+    });
+    const restarted = yield* Effect.exit(this.#restartWithStandardLabel(previous, prompt.message.uuid));
+    this.#labelSwitches.delete(previous.id);
+    const next = this.#threads.get(previous.id);
+    if (Exit.isFailure(restarted) || !next) {
+      standardLabelSignIns.delete(folder);
+      previous.activeTurn = turn;
+      return yield* this.#completeTurn(previous, turn.stopRequested ? "interrupted" : "failed", error, true);
+    }
+    next.activeTurn = turn;
+    this.#threads.holdForTurn(next);
+    if (turn.stopRequested) return yield* this.#completeTurn(next, "interrupted", null);
+    turn.billingFailed = false;
+    turn.promptStarted = false;
+    turn.lastActivityAt = Date.now();
+    const retryId = promptUuid(next, prompt.requestedId ?? turn.id);
+    takePrompt(next, retryId);
+    prompt.message = { ...prompt.message, uuid: retryId };
+    turn.messageIds.add(retryId);
+    next.input.push(prompt.message);
+  });
+
+  readonly #restartWithStandardLabel = Effect.fn("ClaudeAgentClient.restartWithStandardLabel")(function* (
+    this: ClaudeAgentClient,
+    previous: ThreadRuntime,
+    refusedPrompt: string | undefined,
+  ) {
+    yield* this.#threads.close(previous);
+    if (refusedPrompt === undefined) return yield* this.#startThread(previous.id, previous.config, true);
+    const anchor = yield* claudeTranscriptParent(
+      previous.id,
+      previous.config.cwd,
+      refusedPrompt,
+      this.#historyOptions,
+    ).pipe(Effect.catch(() => Effect.succeed(null)));
+    const dropped =
+      anchor !== null &&
+      (yield* this.#startDroppingThread(previous.id, previous.config, {
+        resumeSessionAt: anchor,
+        resumeDropsTurn: refusedPrompt,
+      }));
+    if (!dropped) yield* this.#startThread(previous.id, previous.config, true);
   });
 
   readonly #consume = Effect.fn("ClaudeAgentClient.consume")(function* (
@@ -3806,11 +3928,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const endedOnAdvisor = !interrupted && endedOnAdvisorResult(message);
     if (endedOnAdvisor) queryLogger.info("Claude ended a turn on an advisor result.", { threadId: runtime.id });
     const status = interrupted ? "interrupted" : completed || endedOnAdvisor ? "completed" : "failed";
-    yield* this.#completeTurn(
-      runtime,
-      status,
-      endedOnAdvisor ? null : errors.length > 0 ? errors.join("\n") : apiError ? fallback : null,
-    );
+    const error = endedOnAdvisor ? null : errors.length > 0 ? errors.join("\n") : apiError ? fallback : null;
+    if (turn && status === "failed" && this.#refusedClientLabel(runtime, turn)) {
+      yield* Effect.forkIn(this.#retryWithStandardLabel(runtime, turn, error), this.#scope);
+      return;
+    }
+    if (turn?.labelRetried) this.#settleStandardLabel(runtime, status);
+    yield* this.#completeTurn(runtime, status, error);
     const contextRequest = ++runtime.contextRequest;
     if (runtime.query.getContextUsage)
       yield* Effect.forkIn(
