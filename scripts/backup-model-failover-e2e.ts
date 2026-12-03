@@ -514,6 +514,10 @@ function errorsFor(agentId: string, since: number) {
   return events.slice(since).filter((event) => event.type === "error" && event.agentId === agentId);
 }
 
+function usageLimitNotices(agentId: string, since: number) {
+  return events.slice(since).filter((event) => event.type === "usage-limit-reached" && event.agentId === agentId);
+}
+
 async function send(agentId: string, text: string) {
   const receipt = await runCauseEffect(service.sendMessage({ agentId, text }));
   const deliveryId = receipt.deliveries[0]?.id;
@@ -1015,6 +1019,7 @@ try {
     return { taskId: task.id, order: order() };
   });
 
+      assert.deepEqual(usageLimitNotices(agent.id, since), [], "No notice says that the agent waits.");
   await check("a Codex model at capacity moves to the backup model without waiting for its retries", async () => {
     await restart();
     const agent = await createCodex("Codex capacity", automaticBackups);
@@ -1134,6 +1139,7 @@ try {
     await waitFor("the limit to hold the agent", () =>
       service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
     );
+    await waitFor("the notice that the agent waits", () => usageLimitNotices(agent.id, since).length > 0);
     assert.equal(readLog<CodexTurn>(codexLog).length, beforeCodex + 1, "The held work does not run again.");
     await runCauseEffect(service.resetProviderUsage("codex", DEFAULT_PROVIDER_ACCOUNT_ID));
     const status = await waitFor("the work to continue", () => {
@@ -1252,6 +1258,7 @@ try {
     assert.equal(agentOf(agent.id).provider, "claude");
     assert.equal(agentOf(agent.id).usageLimitReturn?.provider, "codex", "The agent goes back at the reset.");
     assert.deepEqual(errorsFor(agent.id, since), []);
+    assert.deepEqual(usageLimitNotices(agent.id, since), [], "No notice says that the agent waits.");
     return { outcome, backups: backups.map((turn) => turn.model) };
   });
   await check("an exhausted backup chain waits for a reset without cycling", async () => {
@@ -1371,8 +1378,13 @@ try {
     const before = turns().length;
     const outcome = await send(agent.id, "usage-report-read: research in the background, then report.");
     assert.equal(outcome.status, "completed", "The request that starts the subagent completes.");
-    await waitFor("the limit to hold the agent", () =>
-      events.slice(since).some((event) => event.type === "usage-limit-reached"),
+    await waitFor("the limit to reach the model", () =>
+      service.getRuntimeSnapshot().usageLimitedModels?.some((limit) => limit.model === PRIMARY),
+    );
+    assert.equal(
+      usageLimitNotices(agent.id, since).length,
+      0,
+      "No notice says that the agent waits: a ready backup takes its next message.",
     );
     assert.equal(
       mailbox.getDelivery(outcome.deliveryId)?.delivery.status,
