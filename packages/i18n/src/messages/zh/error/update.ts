@@ -1,3 +1,4 @@
+  "error.update.downloadStopped": "更新下载已停止。请检查网络连接，然后重试。",
   "error.update.notInstalled": "上次重启未能安装更新。请重启以重试。",
   "error.update.notInstalledAgain": "更新再次未能安装。请重启以打开下载页面，并从那里安装 OpenBot。",
   "error.update.needsAdministrator":

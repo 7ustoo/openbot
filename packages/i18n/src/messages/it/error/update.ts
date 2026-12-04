@@ -1,3 +1,5 @@
+  "error.update.downloadStopped":
+    "Il download dell'aggiornamento si è interrotto. Controlla la connessione a internet, poi riprova.",
   "error.update.notInstalled": "L'ultimo riavvio non ha installato l'aggiornamento. Riavvia per riprovare.",
   "error.update.notInstalledAgain":
     "L'aggiornamento non è stato installato di nuovo. Riavvia per aprire la pagina di download e installa OpenBot da lì.",

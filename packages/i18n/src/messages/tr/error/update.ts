@@ -1,3 +1,5 @@
+  "error.update.downloadStopped":
+    "Güncelleme indirmesi durdu. İnternet bağlantısını kontrol edin, ardından yeniden deneyin.",
   "error.update.notInstalled": "Son yeniden başlatma güncellemeyi yüklemedi. Tekrar denemek için yeniden başlatın.",
   "error.update.notInstalledAgain":
     "Güncelleme yine yüklenmedi. İndirme sayfasını açmak için yeniden başlatın ve OpenBot'u oradan yükleyin.",
