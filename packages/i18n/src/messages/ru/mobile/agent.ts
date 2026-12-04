@@ -229,7 +229,6 @@
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.unread": {
   },
-  "mobile.agent.list.unreadThreads": "Непрочитанные сообщения в ветках",
   "mobile.agent.list.waiting.title": "Нужны вы",
   "mobile.agent.list.waiting.label": {
   },
@@ -242,6 +241,18 @@
   },
   "mobile.agent.list.waiting.action.question": "Ответить",
   "mobile.agent.list.waiting.action.approval": "Проверить",
+  "mobile.agent.attention.unsupported":
+    "Этот сервер не может показать, что ждёт вас. Обновите сервер до последней версии.",
+  "mobile.agent.attention.label": "Нужны вы: {total}",
+  "mobile.agent.attention.loading": "Проверка, что ждёт вас",
+  "mobile.agent.attention.loadFailed": "Не удалось загрузить, что ждёт вас.",
+  "mobile.agent.attention.offline": "Сохранённая копия. Подключитесь к серверу, чтобы действовать.",
+  "mobile.agent.attention.state.reply": "Новый ответ в ветке",
+  "mobile.agent.attention.archived": "Ветка в архиве",
+  "mobile.agent.attention.undo": "Отменить",
+  "mobile.agent.attention.open": "Открыть разговор",
+  "mobile.agent.attention.showInThreads": "Показать в ветках",
+  "mobile.agent.attention.pictures": "Изображения: {total}",
   "mobile.agent.edit.description": "Описание",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong":

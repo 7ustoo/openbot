@@ -263,7 +263,6 @@
   "mobile.agent.section.unread": { one: "{count} não lida", other: "{count} não lidas" },
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.unread": { one: "{count} mensagem não lida", other: "{count} mensagens não lidas" },
-  "mobile.agent.list.unreadThreads": "Mensagens não lidas em tópicos",
   "mobile.agent.list.waiting.title": "Precisa de você",
   "mobile.agent.list.waiting.label": {
     one: "Precisa de você, {count} agente",
@@ -274,6 +273,18 @@
   "mobile.agent.list.waiting.action.question": "Responder",
   "mobile.agent.list.waiting.action.approval": "Revisar",
   "mobile.agent.list.waiting.action.takeover": "Assumir",
+  "mobile.agent.attention.unsupported":
+    "Este servidor não consegue listar o que precisa de você. Atualize o servidor para a versão mais recente.",
+  "mobile.agent.attention.label": "Precisa de você: {total}",
+  "mobile.agent.attention.loading": "Verificando o que precisa de você",
+  "mobile.agent.attention.loadFailed": "Não foi possível carregar o que precisa de você.",
+  "mobile.agent.attention.offline": "Cópia salva. Conecte-se ao servidor para agir.",
+  "mobile.agent.attention.state.reply": "Nova resposta em um tópico",
+  "mobile.agent.attention.archived": "Tópico arquivado",
+  "mobile.agent.attention.undo": "Desfazer",
+  "mobile.agent.attention.open": "Abrir conversa",
+  "mobile.agent.attention.showInThreads": "Ver nos tópicos",
+  "mobile.agent.attention.pictures": "Imagens: {total}",
   "mobile.agent.edit.description": "Descrição",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong":

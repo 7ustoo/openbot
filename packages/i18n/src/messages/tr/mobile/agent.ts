@@ -339,7 +339,6 @@
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.unread": {
   },
-  "mobile.agent.list.unreadThreads": "Mesaj dizilerinde okunmamış mesajlar",
   "mobile.agent.list.waiting.label": {
     one: "Size ihtiyacı var, {count} ajan",
     other: "Size ihtiyacı var, {count} ajan",
@@ -349,6 +348,17 @@
   "mobile.agent.list.waiting.action.question": "Yanıtla",
   "mobile.agent.list.waiting.action.approval": "İncele",
   "mobile.agent.list.waiting.action.takeover": "Devral",
+  "mobile.agent.attention.unsupported":
+    "Bu sunucu sizi bekleyen işleri listeleyemiyor. Sunucuyu en yeni sürüme güncelleyin.",
+  "mobile.agent.attention.loading": "Sizi bekleyenler kontrol ediliyor",
+  "mobile.agent.attention.loadFailed": "Sizi bekleyenler yüklenemedi.",
+  "mobile.agent.attention.offline": "Kayıtlı kopya. İşlem yapmak için sunucuya bağlanın.",
+  "mobile.agent.attention.state.reply": "Mesaj dizisinde yeni yanıt",
+  "mobile.agent.attention.archived": "Mesaj dizisi arşivlendi",
+  "mobile.agent.attention.undo": "Geri al",
+  "mobile.agent.attention.open": "Konuşmayı aç",
+  "mobile.agent.attention.showInThreads": "Mesaj dizilerinde göster",
+  "mobile.agent.attention.pictures": "Görseller: {total}",
   "mobile.agent.edit.description": "Açıklama",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong": "Talimatları {limit} karaktere kısaltın. Daha uzun talimatlar kaydedilmez.",
