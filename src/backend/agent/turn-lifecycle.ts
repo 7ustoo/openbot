@@ -4352,7 +4352,9 @@ export class TurnLifecycle {
         }
       }
       const quietRunSteps =
-        trace && quiet && quietTurn && includesRoutine && traceMessage(snapshot.messages, turnId) === undefined
+        trace &&
+        (confirmsAnswer || (quiet && quietTurn && includesRoutine)) &&
+        traceMessage(snapshot.messages, turnId) === undefined
           ? quietRunStepsMessage(turnId, trace, noUpdateSteps)
           : null;
       if (quietRunSteps) snapshot.messages.push(quietRunSteps);
