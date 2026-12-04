@@ -401,6 +401,7 @@ export interface ProviderHooks {
   onProvidersReady(): Effect.Effect<void, ProviderOperationFailed>;
   onProviderLost(client: AgentClient, lowMemoryStop: string | null): void;
   onClientStopped(client: AgentClient): Effect.Effect<void>;
+  onLostWorkHandedOver?(client: AgentClient, threadIds: readonly string[]): Effect.Effect<void>;
   isStopping(): boolean;
   isProviderBusy(provider: AgentProvider): boolean;
   isProviderBusyApartFrom?(provider: AgentProvider, agentId: string): boolean;
@@ -453,6 +454,7 @@ export class ProviderRuntime implements ProviderPort {
   readonly #emitError: (code: string, error: unknown, agentId?: string, context?: FailureContext) => void;
   readonly #requestTimeoutMs: number;
   readonly #longStartTimeoutMs: number;
+  readonly #backgroundWorkWaitMs: number;
   readonly #clientFactory: AgentClientFactory | null;
   readonly #bundledExecutables: BundledProviderExecutables;
   readonly #credentials: ProviderClientContext;
@@ -570,6 +572,7 @@ export class ProviderRuntime implements ProviderPort {
     emitError: (code: string, error: unknown, agentId?: string, context?: FailureContext) => void;
     requestTimeoutMs: number;
     longStartTimeoutMs?: number;
+    backgroundWorkWaitMs?: number;
     preferredProvider: AgentProvider;
     preferredModel?: AgentModelId | null;
     clientFactory: AgentClientFactory | null;
@@ -594,6 +597,7 @@ export class ProviderRuntime implements ProviderPort {
     this.#emitError = options.emitError;
     this.#requestTimeoutMs = options.requestTimeoutMs;
     this.#longStartTimeoutMs = options.longStartTimeoutMs ?? LONG_START_TIMEOUT_MS;
+    this.#backgroundWorkWaitMs = options.backgroundWorkWaitMs ?? PROVIDER_BACKGROUND_WORK_WAIT_MS;
     this.#preferredProvider = options.preferredProvider;
     this.#preferredModel = options.preferredModel ?? null;
     this.#clientFactory = options.clientFactory;
@@ -1221,7 +1225,7 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #holdsBackgroundWork(provider: AgentProvider, waitingSince: number): boolean {
-    if (Date.now() - waitingSince >= PROVIDER_BACKGROUND_WORK_WAIT_MS) return false;
+    if (Date.now() - waitingSince >= this.#backgroundWorkWaitMs) return false;
     return this.#clients.get(provider)?.runsBackgroundWork?.() === true;
   }
 
@@ -3039,7 +3043,7 @@ export class ProviderRuntime implements ProviderPort {
     while (true) {
       yield* this.#awaitIdleForUpdate(provider, signal, onWait, waitingSince);
       const status = yield* this.#runProviderConnectionCommand(provider, () =>
-        this.#updateProviderCli(provider, install, keepsWorkingCopy),
+        this.#updateProviderCli(provider, install, waitingSince, keepsWorkingCopy),
       );
       if (status) return status;
     }
@@ -3084,6 +3088,7 @@ export class ProviderRuntime implements ProviderPort {
     this: ProviderRuntime,
     provider: AgentProvider,
     install: () => Effect.Effect<string, ProviderOperationFailed>,
+    waitingSince: number,
     keepsWorkingCopy: boolean,
   ) {
     const start = this.#providerStarts.get(provider);
@@ -3103,7 +3108,7 @@ export class ProviderRuntime implements ProviderPort {
       providerStep(() => {
         if ((provider === "codex" && this.#codexLogin.pending) || this.#cliLogin.has(provider))
           throw new Error(sourceText("error.provider.cliSigningIn", { provider: providerLabel(provider) }));
-        if (this.#hooks.isProviderBusy(provider)) return false;
+        if (this.#hooks.isProviderBusy(provider) || this.#holdsBackgroundWork(provider, waitingSince)) return false;
         this.#updatesWhenIdle.delete(provider);
         this.#setProviderConnectionState(provider, "connecting", false);
         this.#replacingCli.add(provider);
@@ -4018,7 +4023,7 @@ export class ProviderRuntime implements ProviderPort {
     client: AgentClient,
     cli: AgentCliInfo,
     account: NonNullable<AccountReadResult["account"]>,
-    options: { isCurrent?: () => boolean; notifyReady?: boolean; disposals?: number } = {},
+    options: { isCurrent?: () => boolean; notifyReady?: boolean; disposals?: number; handsOverLostWork?: boolean } = {},
   ) {
     const disposals = options.disposals ?? this.#disposals;
     const disposed = () => this.#hooks.isStopping() || disposals !== this.#disposals;
@@ -4105,7 +4110,14 @@ export class ProviderRuntime implements ProviderPort {
           yield* restorePrevious;
           return;
         }
-        if (previousClient && previousClient !== client) yield* this.#stopReplacedClient(provider, previousClient);
+        if (previousClient && previousClient !== client) {
+          const handedOver = options.handsOverLostWork ? (previousClient.handOverLostWork?.(client) ?? []) : [];
+          yield* this.#stopReplacedClient(
+            provider,
+            previousClient,
+            handedOver.length > 0 ? this.#hooks.onLostWorkHandedOver?.(client, handedOver) : undefined,
+          );
+        }
         if (disposed()) return;
         if (provider === "codex") yield* this.#refreshUsage(client).pipe(Effect.ignore, Effect.forkIn(this.#scope));
         if (this.#providerAccounts && provider !== "acp") yield* this.#providerAccounts.checkAll(provider);
@@ -4281,6 +4293,7 @@ export class ProviderRuntime implements ProviderPort {
     yield* this.#activateProviderClient(provider, candidate.client, cli, candidate.account, {
       notifyReady: false,
       disposals,
+      handsOverLostWork: true,
     }).pipe(toProviderOperationFailed);
   }, Effect.uninterruptible);
 
@@ -4288,12 +4301,15 @@ export class ProviderRuntime implements ProviderPort {
     this: ProviderRuntime,
     provider: AgentProvider,
     client: AgentClient,
+    afterCleanUp: Effect.Effect<void> = Effect.void,
   ) {
     let cleanedUp = false;
     const cleanUp = Effect.suspend(() => {
       if (cleanedUp) return Effect.void;
       cleanedUp = true;
-      return this.#hooks.onClientStopped(client);
+      return this.#hooks
+        .onClientStopped(client)
+        .pipe(Effect.andThen(Effect.forkIn(afterCleanUp, this.#scope, { startImmediately: true })), Effect.asVoid);
     });
     const stopping = yield* Effect.forkDetach(client.stop().pipe(Effect.ignore, Effect.andThen(cleanUp)), {
       startImmediately: true,
