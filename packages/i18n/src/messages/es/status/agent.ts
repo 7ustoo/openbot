@@ -111,6 +111,7 @@ export const messages = {
   "status.agent.memoriesUpdating": "Actualizando sus recuerdos…",
   "status.agent.skillUsing": "Usando la habilidad {name}…",
   "status.agent.backdropSetting": "Cambiando el fondo…",
+  "status.agent.dashboardUpdating": "Actualizando el Panel…",
   "status.agent.skillReading": "Leyendo una habilidad…",
   "status.agent.commandRunningUnnamed": "Ejecutando un comando…",
   "status.agent.webSearching": "Buscando en la web «{query}»…",

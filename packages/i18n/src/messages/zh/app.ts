@@ -20,6 +20,7 @@
   "app.rail.providers": "服务商",
   "app.rail.crm": "CRM",
   "app.rail.email": "邮件",
+  "app.rail.dashboard": "仪表板",
   "app.rail.hideItem": "隐藏{name}",
   "app.rail.showItem": "显示{name}",
   "app.rail.itemHidden": "已隐藏{name}",
