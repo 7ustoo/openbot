@@ -10,7 +10,7 @@ import {
   type AgentEvent,
   type BrowserSnapshot,
   type ConversationMessage,
-  isAgentAnswer,
+  latestTurnAnswer,
   NO_ANSWER_NOTICE_ITEM_TYPE,
   PLAN_CONTINUATION_ITEM_TYPE,
   routineReportMessageId,
@@ -53,7 +53,6 @@ const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 const { VaultService } = await import("../src/main/vault-service");
 const { VaultStore } = await import("../src/main/vault-store");
-const { requestAnswer } = await import("../src/backend/agent/request-answer");
 
 type StepStatus = "pending" | "inProgress" | "completed";
 
@@ -460,10 +459,9 @@ const subagentStatus = (agentId: string, title: string, threadId?: string) =>
 function deliveryAnswer(agentId: string, deliveryId: string) {
   const turnId = current.mailbox.getDelivery(deliveryId)?.delivery.turnId;
   assert.ok(turnId, "The delivery has a turn.");
-  return requestAnswer(
-    current.mailbox.requestTurnIds(agentId, turnId),
-    (id) => current.database.readTurnAssistantMessages(agentId, id),
-    (messages) => messages.findLast(isAgentAnswer),
+  const answerTurnId = current.mailbox.answerTurnId(agentId, turnId);
+  return (
+    latestTurnAnswer(current.database.readTurnAssistantMessages(agentId, answerTurnId), answerTurnId)?.text ?? null
   );
 }
 

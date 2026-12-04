@@ -133,7 +133,7 @@ import {
 } from "./provider-diagnostics";
 import { PROVIDER_BACKGROUND_WORK_WAIT_MS, type ProviderRuntime } from "./provider-runtime";
 import { type FinishedReply, ReplyMask } from "./reply-mask";
-import { continuesRequest, dropConfirmations, requestAnswer } from "./request-answer";
+import { continuesRequest, dropConfirmations } from "./request-answer";
 import {
   answeredRequestId,
   dropNoUpdateAnswers,
@@ -3482,15 +3482,11 @@ export class TurnLifecycle {
     );
   }
 
-  #confirmedAnswer(agentId: string, turnId: string, snapshot: ConversationSnapshot): string | null {
-    return requestAnswer(
-      this.#mailbox.requestTurnIds(agentId, turnId),
-      (id) => {
-        const loaded = snapshot.messages.filter((message) => message.turnId === id);
-        return loaded.length > 0 ? loaded : this.#store.database.readTurnAssistantMessages(agentId, id);
-      },
-      (messages) => messages.findLast(isAgentAnswer),
-    );
+  #confirmedAnswer(agentId: string, requestTurnId: string, snapshot: ConversationSnapshot): string | null {
+    const turnId = this.#mailbox.answerTurnId(agentId, requestTurnId);
+    const loaded = snapshot.messages.filter((message) => message.turnId === turnId);
+    const messages = loaded.length > 0 ? loaded : this.#store.database.readTurnAssistantMessages(agentId, turnId);
+    return latestTurnAnswer(messages, turnId)?.text ?? null;
   }
 
   #threadSnapshot(agentId: string, threadId: string): ConversationSnapshot {
