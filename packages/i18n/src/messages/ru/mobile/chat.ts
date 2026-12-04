@@ -214,6 +214,8 @@
   "mobile.chat.markdown.openBrowserTab": "Показать вкладку браузера {name}",
   "mobile.chat.markdown.openFile": "Открыть файл {name}",
   "mobile.chat.markdown.openFileFailed": "Не удалось открыть файл",
+  "mobile.chat.markdown.folderLink":
+    "Эта ссылка ведёт на папку. Телефон может открывать только файлы. Попросите агента дать ссылку на файл в этой папке.",
   "mobile.chat.message.branch": "Ответвить отсюда",
   "mobile.chat.message.branchFailed": "Не удалось создать ответвление чата.",
   "mobile.chat.message.markUnread": "Не прочитано",

@@ -218,6 +218,8 @@
   "error.backend.workflowFolderLimit": "Un server può avere al massimo {limit} cartelle di workflow.",
   "error.backend.workflowFolderPlacementLimit": "Ci sono troppi workflow nelle cartelle.",
   "error.backend.sharedPathIsFolder": "Il percorso condiviso è una cartella, non un file.",
+  "error.backend.pathIsFolder":
+    "Questo link porta a una cartella, non a un file. Chiedi all’agente un link a un file nella cartella.",
   "error.backend.steerRoutineRun": "È in corso una routine. Il tuo messaggio resta in coda e parte dopo la routine.",
   "error.backend.feedbackNeedsPhone":
     "Solo l'app OpenBot del telefono può inviare questa segnalazione, perché aggiunge la versione e il log di assistenza del telefono. Apri questa chat sul telefono. Se vedi questo messaggio lì, aggiorna l'app del telefono.",

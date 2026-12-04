@@ -252,6 +252,8 @@
   "error.backend.workflowFolderLimit": "Um servidor pode ter até {limit} pastas de fluxos de trabalho.",
   "error.backend.workflowFolderPlacementLimit": "Há fluxos de trabalho demais nas pastas.",
   "error.backend.sharedPathIsFolder": "O caminho compartilhado é uma pasta, não um arquivo.",
+  "error.backend.pathIsFolder":
+    "Este link aponta para uma pasta, não para um arquivo. Peça ao agente um link para um arquivo da pasta.",
   "error.backend.workspacePathNotDirectory": "O caminho do espaço de trabalho não é uma pasta.",
   "error.backend.workspacePathMissing": "Nada existe em {path} no espaço de trabalho do agente {root}.",
   "error.backend.workspacePathMissingForMember": "Nada existe em {path} no espaço de trabalho do agente.",

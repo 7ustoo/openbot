@@ -157,6 +157,7 @@
   "error.backend.workflowFolderLimit": "一台服务器最多可有 {limit} 个工作流文件夹。",
   "error.backend.workflowFolderPlacementLimit": "文件夹中的工作流过多。",
   "error.backend.sharedPathIsFolder": "共享路径是文件夹，不是文件。",
+  "error.backend.pathIsFolder": "此链接指向文件夹，而不是文件。请让助手提供文件夹中某个文件的链接。",
   "error.backend.steerRoutineRun": "自动化任务正在运行。你的消息会留在队列中，在该任务结束后开始处理。",
   "error.backend.approvalOwnerOnly": "只有服务器所有者可以批准该操作。",
   "error.backend.feedbackNeedsPhone":
