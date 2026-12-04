@@ -1843,7 +1843,7 @@ export class DrainScheduler {
               : sessionStartTimedOut
                 ? "error.provider.sessionStartTimedOut"
                 : isRequestTimeout(error, "thread/resume")
-                  ? "error.provider.sessionResumeTimedOut"
+                  ? "error.provider.acpSessionOpenTimedOut"
                   : null;
           const stoppedReason = sessionSetupFailed
             ? error.recoveryMessage

@@ -53,7 +53,13 @@ import { Deferred, Effect, Exit, Fiber, Result, Schema, Scope, Semaphore } from 
 import { PARTIAL_LIST_RECHECK_MS } from "./../acp-flavor";
 import { isOpenCodeInternalFailure, isOpenCodeStarting, OPENCODE_INTERNAL_FAILURE } from "./../acp-flavor-opencode";
 import { devinSignInPageRelayed, googleSignInByOpenBot, startAcpAuthentication } from "./../acp-sign-in";
-import { type AgentClient, AgentProcessExitError, type AgentProvider, knownProcessExitText } from "./../agent-client";
+import {
+  type AgentClient,
+  AgentProcessExitError,
+  type AgentProvider,
+  knownProcessExitText,
+  SessionStartStuckError,
+} from "./../agent-client";
 import { CodexAppServerClient } from "./../app-server-client";
 import {
   type AgentCliInfo,
@@ -5128,7 +5134,10 @@ export class ProviderRuntime implements ProviderPort {
     const ranFor = Date.now() - (this.#activatedAt.get(client.provider) ?? 0);
     const startedWell = ranFor >= STABLE_RUN_MS || this.#servedTurn.has(client);
     if (startedWell) this.#startFailures.delete(client.provider);
-    const startStopped = !startedWell && this.#countStartFailure(client.provider, error.message);
+    const startStopped =
+      !startedWell &&
+      !(exit instanceof SessionStartStuckError) &&
+      this.#countStartFailure(client.provider, error.message);
     const attempts = this.#restartAttempts.get(client.provider) ?? 0;
     const stopped = startStopped || attempts >= 3;
     const providers = updateProviderStatus(this.#status.providers, client.provider, {

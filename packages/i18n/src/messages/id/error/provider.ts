@@ -201,9 +201,7 @@ export const messages = {
     "{provider} tidak merespons tepat waktu. Komputer mungkin sibuk. Segarkan daftar penyedia untuk mencoba lagi.",
   "error.provider.stoppedBeforeStart": "{provider} berhenti sebelum pesan ini mulai diproses. Kirim ulang pesan.",
   "error.provider.sessionStartTimedOut":
-    "{provider} tidak membuka obrolan baru tepat waktu sehingga pesan ini belum diproses. Di komputer yang menjalankan OpenBot, buka Penyedia, pilih {provider}, lalu klik Mulai ulang. Setelah itu, coba lagi.",
-  "error.provider.sessionResumeTimedOut":
-    "{provider} tidak membuka obrolan ini tepat waktu sehingga pesan ini belum diproses. Di komputer yang menjalankan OpenBot, buka Penyedia, pilih {provider}, lalu klik Mulai ulang. Setelah itu, coba lagi.",
+    "{provider} tidak membuka obrolan baru tepat waktu sehingga pesan ini belum diproses. Kirim ulang pesan.",
   "error.provider.acpSessionOpenTimedOut":
     "{provider} tidak membuka obrolan ini tepat waktu sehingga pesan ini belum diproses. Kirim ulang pesan.",
   "error.provider.serviceUnreachable":
