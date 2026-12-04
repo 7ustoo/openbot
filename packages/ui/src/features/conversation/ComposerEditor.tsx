@@ -38,6 +38,7 @@ import {
   automaticMentionSpaceAtCaretBoundary,
   editorText,
   editorTextOffset,
+  indentListItems,
   insertLineBreak,
   insertPlainText,
   isEditCommandRunning,
@@ -917,6 +918,19 @@ export function ComposerEditor(props: ComposerEditorProps) {
     if (props.disabled) return;
     if (isComposing || event.isComposing || event.keyCode === 229 || event.key === "Process") return;
     if (handleMentionPickerKeyDown(event)) return;
+    if (
+      event.key === "Tab" &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      editor &&
+      indentListItems(editor, event.shiftKey ? "out" : "in")
+    ) {
+      event.preventDefault();
+      emitValue();
+      updateMention();
+      return;
+    }
     if (event.key === "Tab" && props.onSteer && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
       props.onSteer();
