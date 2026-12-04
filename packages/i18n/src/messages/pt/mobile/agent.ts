@@ -30,6 +30,16 @@
   "mobile.agent.info.files.retry": "Recarregar arquivos",
   "mobile.agent.info.memory.retry": "Recarregar memória",
   "mobile.agent.info.routine.retry": "Recarregar rotina",
+  "mobile.agent.skill.updateTo": "Atualizar para v{version}",
+  "mobile.agent.skill.updateNamed": "Atualizar {name} para v{version}",
+  "mobile.agent.skill.repair": "Reparar",
+  "mobile.agent.skill.repairNamed": "Reparar {name}",
+  "mobile.agent.skill.updating": "Atualizando…",
+  "mobile.agent.skill.updateFailed": "Não foi possível atualizar {name}.",
+  "mobile.agent.skill.replaceTitle": "Substituir as alterações locais de {name}?",
+  "mobile.agent.skill.replaceBody":
+    "Esta habilidade tem alterações locais no espaço de trabalho do agente. O OpenBot vai substituí-las pela v{version}. Suas edições serão perdidas. O histórico do chat permanece.",
+  "mobile.agent.skill.replace": "Substituir",
   "mobile.agent.record.eventsUnsupported":
     "Este computador anfitrião não aceita rotinas de evento. Atualize o OpenBot nele.",
   "mobile.agent.webhook.urlPending":

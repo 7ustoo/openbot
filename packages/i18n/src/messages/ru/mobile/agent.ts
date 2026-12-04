@@ -28,6 +28,15 @@
   "mobile.agent.menu.hideFailed": "Не удалось скрыть агента",
   "mobile.agent.menu.unmute": "Включить уведомления",
   "mobile.agent.info.usage.agentTitle": "Использование · {name}",
+  "mobile.agent.skill.updateTo": "Обновить до v{version}",
+  "mobile.agent.skill.updateNamed": "Обновить «{name}» до v{version}",
+  "mobile.agent.skill.repair": "Восстановить",
+  "mobile.agent.skill.repairNamed": "Восстановить «{name}»",
+  "mobile.agent.skill.updating": "Обновление…",
+  "mobile.agent.skill.replaceTitle": "Заменить локальные изменения в «{name}»?",
+  "mobile.agent.skill.replaceBody":
+    "У этого навыка есть локальные изменения в рабочем пространстве агента. OpenBot заменит их версией v{version}. Ваши правки будут потеряны. История чата сохранится.",
+  "mobile.agent.skill.replace": "Заменить",
   "mobile.agent.webhook.giveToAgent": "Передать секрет подписи агенту {name}",
   "mobile.agent.webhook.giveTitle": "Передать новый секрет подписи агенту {name}?",
   "mobile.agent.webhook.giveBody":

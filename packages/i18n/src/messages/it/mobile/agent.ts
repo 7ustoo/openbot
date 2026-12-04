@@ -25,6 +25,16 @@
   "mobile.agent.info.usage.agentTitle": "Utilizzo · {name}",
   "mobile.agent.info.memory.retry": "Riprova ad aggiornare la memoria",
   "mobile.agent.info.routine.retry": "Riprova ad aggiornare la routine",
+  "mobile.agent.skill.updateTo": "Aggiorna a v{version}",
+  "mobile.agent.skill.updateNamed": "Aggiorna {name} a v{version}",
+  "mobile.agent.skill.repair": "Ripara",
+  "mobile.agent.skill.repairNamed": "Ripara {name}",
+  "mobile.agent.skill.updating": "Aggiornamento…",
+  "mobile.agent.skill.updateFailed": "Impossibile aggiornare {name}.",
+  "mobile.agent.skill.replaceTitle": "Sostituire le modifiche locali di {name}?",
+  "mobile.agent.skill.replaceBody":
+    "Questa skill ha modifiche locali nel workspace dell'agente. OpenBot le sostituirà con la v{version}. Le tue modifiche andranno perse. La cronologia delle chat resta.",
+  "mobile.agent.skill.replace": "Sostituisci",
   "mobile.agent.webhook.giveToAgent": "Dai il segreto di firma a {name}",
   "mobile.agent.webhook.giveTitle": "Dare un nuovo segreto di firma a {name}?",
   "mobile.agent.webhook.giveBody":
