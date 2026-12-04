@@ -335,6 +335,10 @@
     "No computador anfitrião do Docker, baixe a nova imagem do OpenBot e crie o contêiner de novo com os mesmos volumes de dados. Aguarde o trabalho ativo terminar primeiro. Mantenha os volumes existentes para preservar seus dados.",
     "Esta instalação não pode se substituir. Peça ao administrador do computador anfitrião para instalar a versão compatível de github.com/nightly-labs/openbot/releases. Mantenha os dados existentes do OpenBot.",
     "Esta é uma compilação de desenvolvimento. Use uma versão instalada do OpenBot para verificar atualizações.",
+  "server.update.earlyAccessTitle": "Acesso antecipado",
+  "server.update.earlyAccessDescription":
+    "{name} recebe cada versão enquanto ela é liberada, antes da maioria dos servidores.",
+  "server.update.earlyAccessUnstable": "Pode ser instável",
     "O usuário de {name} desativou as atualizações por membros do servidor. Peça que atualize o OpenBot ou que abra Configurações > Atualizações nesse computador e ative “Permitir atualizações por membros do servidor”.",
   "server.update.hostAction": "Atualizar anfitrião",
   "server.update.dialog.offerTitle": "Atualizar {name} para o OpenBot {version}",

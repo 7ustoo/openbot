@@ -477,8 +477,17 @@
   "settings.profile.sessions.disconnectConfirm.title": "Отключить этот сеанс?",
   "settings.profile.sessions.disconnectConfirm.description":
     "Это устройство выйдет из аккаунта. Чтобы подключиться, ему нужно снова войти.",
+  "settings.updates.earlyAccess.title": "Ранний доступ",
+  "settings.updates.earlyAccess.description":
+    "OpenBot получает каждый выпуск во время поэтапного выпуска, раньше большинства компьютеров.",
+  "settings.updates.earlyAccess.unstable": "Может работать нестабильно",
+  "settings.updates.followsEarlyAccess": "Обновления идут по каналу «Ранний доступ».",
   "settings.updates.managed.title": "Управляется Host Manager",
   "settings.updates.host.failed": "Не удалось выполнить управляемое обновление. Обратитесь к администратору этого Mac.",
+  "settings.updates.status.idleEarlyAccess":
+    "Проверьте обновления, чтобы найти последний выпуск канала «Ранний доступ».",
+  "settings.updates.status.checkingEarlyAccess": "Проверка обновлений в канале «Ранний доступ»…",
+  "settings.updates.status.upToDateEarlyAccess": "OpenBot обновлён до последней версии канала «Ранний доступ».",
   "settings.updates.status.staged": "{target} выпускается поэтапно. Проверьте обновления, чтобы получить его сейчас.",
   "settings.updates.status.checkFailed": "OpenBot не удалось проверить обновления. Повторите попытку.",
   "settings.hostedServers.state.planEnded": "Тариф истёк",

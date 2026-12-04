@@ -482,8 +482,17 @@
   "settings.profile.sessions.disconnectConfirm.title": "Desconectar esta sessão?",
   "settings.profile.sessions.disconnectConfirm.description":
     "Este dispositivo sai da sua conta. Ele precisa entrar de novo para se conectar.",
+  "settings.updates.earlyAccess.title": "Acesso antecipado",
+  "settings.updates.earlyAccess.description":
+    "O OpenBot recebe cada versão enquanto ela é liberada, antes da maioria dos computadores.",
+  "settings.updates.earlyAccess.unstable": "Pode ser instável",
+  "settings.updates.followsEarlyAccess": "As atualizações seguem o canal Acesso antecipado.",
   "settings.updates.managed.title": "Gerenciadas pelo Host Manager",
   "settings.updates.host.failed": "A atualização gerenciada falhou. Entre em contato com o administrador deste Mac.",
+  "settings.updates.status.idleEarlyAccess":
+    "Busque atualizações para encontrar a versão mais recente do canal Acesso antecipado.",
+  "settings.updates.status.checkingEarlyAccess": "Buscando atualizações no canal Acesso antecipado…",
+  "settings.updates.status.upToDateEarlyAccess": "O OpenBot está atualizado no canal Acesso antecipado.",
   "settings.updates.status.staged": "{target} está sendo liberado em etapas. Busque atualizações para obtê-lo agora.",
   "settings.updates.allowRemote.title": "Permitir atualizações por membros do servidor",
     "Todos os membros conectados ao servidor podem solicitar uma atualização quando este computador estiver ocioso. Proprietários e administradores também podem forçar uma reinicialização.",

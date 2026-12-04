@@ -460,8 +460,17 @@
   "settings.profile.sessions.disconnectConfirm.title": "Disconnettere questa sessione?",
   "settings.profile.sessions.disconnectConfirm.description":
     "Questo dispositivo esce dal tuo account. Per connettersi deve accedere di nuovo.",
+  "settings.updates.earlyAccess.title": "Accesso anticipato",
+  "settings.updates.earlyAccess.description":
+    "OpenBot riceve ogni versione durante la distribuzione, prima della maggior parte dei computer.",
+  "settings.updates.earlyAccess.unstable": "Potrebbe essere instabile",
+  "settings.updates.followsEarlyAccess": "Gli aggiornamenti seguono il canale Accesso anticipato.",
   "settings.updates.managed.title": "Gestito da Host Manager",
   "settings.updates.host.failed": "L'aggiornamento gestito non è riuscito. Contatta l'amministratore di questo Mac.",
+  "settings.updates.status.idleEarlyAccess":
+    "Cerca aggiornamenti per trovare l’ultima versione del canale Accesso anticipato.",
+  "settings.updates.status.checkingEarlyAccess": "Ricerca di aggiornamenti nel canale Accesso anticipato…",
+  "settings.updates.status.upToDateEarlyAccess": "OpenBot è aggiornato nel canale Accesso anticipato.",
   "settings.updates.status.staged": "{target} è in distribuzione graduale. Cerca aggiornamenti per ottenerlo ora.",
   "settings.hostedServers.state.restoring": "Ripristino dei dati",
   "settings.hostedServers.state.moving": "Spostamento su {plan}",

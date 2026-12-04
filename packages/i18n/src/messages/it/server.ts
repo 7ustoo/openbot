@@ -296,6 +296,10 @@
   "server.desktop.stopFailed": "Impossibile interrompere il controllo remoto.",
   "server.update.status.downloadingUnknown": "Download di {version}…",
   "server.update.start": "Aggiorna se inattivo",
+  "server.update.earlyAccessTitle": "Accesso anticipato",
+  "server.update.earlyAccessDescription":
+    "{name} riceve ogni versione durante la distribuzione, prima della maggior parte dei server.",
+  "server.update.earlyAccessUnstable": "Potrebbe essere instabile",
     "L'utente di {name} ha disattivato gli aggiornamenti dai membri del server. Chiedigli di aggiornare OpenBot o di aprire Impostazioni > Aggiornamenti sul suo computer e attivare «Consenti aggiornamenti dai membri del server».",
   "server.update.dialog.offerTitle": "Aggiorna {name} a OpenBot {version}",
   "server.update.dialog.offerDescription":

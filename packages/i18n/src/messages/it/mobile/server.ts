@@ -1096,6 +1096,9 @@
   "mobile.server.update.status.downloadingUnknown": "Download di {version}…",
   "mobile.server.update.start": "Aggiorna se inattivo",
   "mobile.server.update.restartNow": "Riavvia ora",
+  "mobile.server.update.earlyAccessTitle": "Accesso anticipato",
+  "mobile.server.update.earlyAccessDescription":
+    "{name} riceve ogni versione durante la distribuzione, prima della maggior parte dei server.",
   "mobile.server.update.waitingFor": "In attesa di {reasons}.",
     "L'utente di {name} ha disattivato gli aggiornamenti dai membri del server. Chiedigli di aggiornare OpenBot o di aprire Impostazioni > Aggiornamenti sul suo computer e attivare «Consenti aggiornamenti dai membri del server».",
   "mobile.server.update.restarting": "Riavvio…",

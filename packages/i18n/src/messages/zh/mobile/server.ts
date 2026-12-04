@@ -969,6 +969,8 @@
   "mobile.server.update.autoDownloadTitle": "自动下载更新",
   "mobile.server.update.autoInstallTitle": "自动安装更新",
   "mobile.server.update.autoInstallDescription":
+  "mobile.server.update.earlyAccessTitle": "抢先体验",
+  "mobile.server.update.earlyAccessDescription": "{name} 会在每个版本分批推送期间，先于大多数服务器收到它。",
   "mobile.server.update.waitingFor": "正在等待{reasons}。",
     "{name} 的用户已关闭来自服务器成员的更新。请联系其更新 OpenBot，或在那台电脑上打开“设置 > 更新”，开启“允许服务器成员触发更新”。",
   "mobile.server.update.unsupportedTitle": "{name} 无法自我更新",

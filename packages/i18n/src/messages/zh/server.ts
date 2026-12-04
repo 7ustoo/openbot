@@ -292,6 +292,9 @@
   "server.desktop.policySaveFailed": "无法保存远程控制设置。",
   "server.desktop.stopFailed": "无法停止远程控制。",
   "server.update.requestedBy": "该更新由 {member} 发起。",
+  "server.update.earlyAccessTitle": "抢先体验",
+  "server.update.earlyAccessDescription": "{name} 会在每个版本分批推送期间，先于大多数服务器收到它。",
+  "server.update.earlyAccessUnstable": "可能不稳定",
   "server.update.disabledDescription":
     "{name} 的用户已关闭来自服务器成员的更新。请联系其更新 OpenBot，或在那台电脑上打开“设置 > 更新”，开启“允许服务器成员触发更新”。",
   "server.update.reason.openQuestion": "助手所提问题的回答",

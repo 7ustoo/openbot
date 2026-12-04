@@ -500,8 +500,16 @@
   "settings.profile.sessions.disconnectConfirm.title": "Bu oturumun bağlantısı kesilsin mi?",
   "settings.profile.sessions.disconnectConfirm.description":
     "Bu cihazın hesabınızdaki oturumu kapatılır. Bağlanmak için yeniden oturum açması gerekir.",
+  "settings.updates.earlyAccess.title": "Erken erişim",
+  "settings.updates.earlyAccess.description": "OpenBot, her sürümü dağıtılırken bilgisayarların çoğundan önce alır.",
+  "settings.updates.earlyAccess.unstable": "Kararsız olabilir",
+  "settings.updates.followsEarlyAccess": "Güncellemeler Erken erişim kanalını takip eder.",
   "settings.updates.managed.title": "Host Manager tarafından yönetiliyor",
   "settings.updates.host.failed": "Yönetilen güncelleme başarısız oldu. Bu Mac'in yöneticisiyle iletişime geçin.",
+  "settings.updates.status.idleEarlyAccess":
+    "Erken erişim kanalının en son sürümünü bulmak için güncellemeleri denetleyin.",
+  "settings.updates.status.checkingEarlyAccess": "Erken erişim kanalı güncellemeler için denetleniyor…",
+  "settings.updates.status.upToDateEarlyAccess": "OpenBot Erken erişim kanalında güncel.",
   "settings.updates.status.staged": "{target} aşamalı olarak dağıtılıyor. Hemen almak için güncellemeleri denetleyin.",
     "Ajanlar boştayken OpenBot yeniden başlar ve indirilen güncellemeyi yükler. Sunucularınızın üyelerinin bağlantısı kısa bir süre kesilir.",
   "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
