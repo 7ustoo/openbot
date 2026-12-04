@@ -1336,6 +1336,15 @@ export class TurnLifecycle {
       );
       return false;
     }
+    if (deliveries.every((delivery) => this.#endsWithoutReply(agentId, delivery))) {
+      logger.info("A turn for a teammate's unasked message or its no-reply note ended with no reply.", {
+        agentId,
+        turnId,
+        provider: source.provider,
+      });
+      dropEmptyAttempts(messages, turnId);
+      return false;
+    }
     if (deliveries.every(({ delivery }) => this.#mailbox.isAgentSetupDelivery(delivery.id))) return false;
     if (this.#ownTaskReports(deliveries)) {
       logger.info("A turn for a task report ended quietly.", { agentId, turnId, provider: source.provider });
@@ -2265,7 +2274,7 @@ export class TurnLifecycle {
           causeCode === "empty_answer" &&
           agentId &&
           errorTurnId &&
-          this.#answeredTeammateTurn(agentId, errorTurnId)
+          (this.#answeredTeammateTurn(agentId, errorTurnId) || this.#unaskedTeammateTurn(agentId, errorTurnId))
         ) {
           this.#quietEmptyAnswers.add(errorTurnId);
           logger.info("A turn that answered its teammate requests ended with no text.", {
@@ -2674,6 +2683,25 @@ export class TurnLifecycle {
 
   #answeredEachTeammateRequest(deliveries: readonly DeliveryContext[]): boolean {
     return deliveries.every(({ delivery }) => teammateRequest(delivery) && this.#mailbox.hasOwnReplyFrom(delivery.id));
+  }
+
+  #unaskedTeammateTurn(agentId: string, turnId: string): boolean {
+    if (!this.#runningTurns.has(turnId) || this.#reportedFailures.has(turnId)) return false;
+    const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
+    return deliveries.length > 0 && deliveries.every((delivery) => this.#endsWithoutReply(agentId, delivery));
+  }
+
+  #endsWithoutReply(agentId: string, context: DeliveryContext): boolean {
+    return isNoReplyNote(context.delivery) || this.#unaskedTeammateMessage(agentId, context);
+  }
+
+  #unaskedTeammateMessage(agentId: string, { delivery, channelId }: DeliveryContext): boolean {
+    return (
+      channelId === undefined &&
+      delivery.sender.kind === "agent" &&
+      teammateRequest(delivery) &&
+      this.#mailbox.isFirstRequestSinceAsked(agentId, delivery.sender.agentId, delivery.messageId)
+    );
   }
 
   #continuesQuietTurns(continues: readonly string[] | undefined, deliveries: readonly DeliveryContext[]): boolean {
@@ -3371,14 +3399,31 @@ export class TurnLifecycle {
         }
         if (!continuation && !this.#conversation.isExecutionThread(snapshot.threadId) && terminal === "completed") {
           const resultText = quiet ? answerText : latestAssistant?.text;
-          const noResult =
+          const noResultFor = (withoutEvidence: string | null) =>
             resultText !== undefined
               ? ""
-              : noResultNote(snapshot.messages, turnId, trace, subagents?.subagents, (text) =>
-                  redactText(this.#hooks.redactMcp(text)),
+              : noResultNote(
+                  snapshot.messages,
+                  turnId,
+                  trace,
+                  subagents?.subagents,
+                  (text) => redactText(this.#hooks.redactMcp(text)),
+                  withoutEvidence,
                 );
+          const noResult = noResultFor(null);
           for (const delivery of deliveries)
-            if (yield* this.#relayAgentResult(agentId, turnId, delivery, deliveries, resultText, noResult))
+            if (
+              yield* this.#relayAgentResult(
+                agentId,
+                turnId,
+                delivery,
+                deliveries,
+                resultText,
+                resultText === undefined && this.#unaskedTeammateMessage(agentId, delivery)
+                  ? noResultFor(NO_REPLY_NOTE)
+                  : noResult,
+              )
+            )
               resulted.push(delivery);
           yield* this.#relayTaskResults(agentId, turnId, deliveries, resultText ?? noResult);
         }
@@ -4541,6 +4586,20 @@ const { sync: turnStep, rewrap: toTurnOperationFailed } = causeHelpers(TurnOpera
 const NO_RESULT_STEP_LIMIT = 6;
 const NO_RESULT_FILE_LIMIT = 8;
 const NO_RESULT_TEXT_LIMIT = 160;
+const NO_REPLY_NOTE = [
+  "Status: no reply",
+  "Result: OpenBot note, not written by this teammate: the teammate read your message and ended its turn without a reply. Do not send this message again.",
+  "Evidence: none",
+].join("\n");
+
+function isNoReplyNote(delivery: QueueDelivery): boolean {
+  return (
+    delivery.sender.kind === "agent" &&
+    delivery.expectsReply === false &&
+    delivery.replyToMessageId !== null &&
+    delivery.text === NO_REPLY_NOTE
+  );
+}
 
 function noResultNote(
   messages: readonly ConversationMessage[],
@@ -4548,6 +4607,7 @@ function noResultNote(
   trace: ConversationTurnTrace | null,
   subagents: readonly ConversationSubagent[] | undefined,
   redact: (text: string) => string,
+  withoutEvidence: string | null,
 ): string {
   const line = (text: string) => redact(text).replace(/\s+/gu, " ").trim().slice(0, NO_RESULT_TEXT_LIMIT);
   const steps = trace?.steps.filter((step) => step.kind === "tool") ?? [];
@@ -4576,6 +4636,7 @@ function noResultNote(
         .map((subagent) => line(subagent.title) || "subagent")
         .join("; ")}.`,
     );
+  if (evidence.length === 0 && withoutEvidence !== null) return withoutEvidence;
   const unblock =
     running.length > 0
       ? "Do not send the same request again while the background work runs. Wait for it, or ask the teammate for its state."
