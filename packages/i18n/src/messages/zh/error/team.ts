@@ -35,6 +35,7 @@
   "error.team.workflowFoldersUnsupported": "此连接不支持工作流文件夹。",
   "error.team.agentNotificationLevelsUnsupported":
     "此服务器无法为每个助手保存你自己的通知级别。请在运行它的电脑上更新 OpenBot。",
+  "error.team.notificationRulesUnsupported": "此服务器无法保存你的通知规则。请在运行它的电脑上更新 OpenBot。",
   "error.team.sidebarPinsUnsupported": "此服务器无法为你的所有设备保存已置顶的聊天。请在运行它的电脑上更新 OpenBot。",
   "error.team.agentInstructionsUnsupported": "当前连接不支持编辑助手指令。",
   "error.team.contextCompactUnsupported": "当前连接不支持压缩上下文。",
