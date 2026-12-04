@@ -83,6 +83,12 @@
   "settings.quitGuard.working": "Пока агенты работают",
   "settings.quitGuard.always": "Всегда",
   "settings.quitGuard.never": "Никогда",
+  "settings.useGpu.title": "Использовать видеокарту",
+  "settings.useGpu.description":
+    "Выключите, если на Dynamic Island или в доке агентов видны чёрные пятна. Без неё анимации менее плавные.",
+  "settings.useGpu.restartTitle": "Нужен перезапуск",
+  "settings.useGpu.restartDescription":
+    "OpenBot применит этот выбор после перезапуска. Он перезапустится, когда агенты будут свободны.",
   "settings.externalLinks.description":
     "Здесь открываются ссылки из чатов, страниц входа и оплаты. При выборе OpenBot в OpenBot открываются только ссылки из чатов главного окна с агентами на этом компьютере. Остальные ссылки открываются в основном браузере.",
   "settings.externalLinks.otherApp": "Другое приложение…",

@@ -1,9 +1,15 @@
 import { writeFileSync } from "node:fs";
 import { app, BrowserWindow } from "electron";
-import { configureWindowsGpu, windowsGpuRelaunchArguments } from "../src/main/windows-gpu-recovery";
+import {
+  configureWindowsGpu,
+  windowsGpuChoiceAtStart,
+  windowsGpuRelaunchArguments,
+} from "../src/main/windows-gpu-recovery";
 
 const withoutRecovery = process.argv.includes("--without-recovery");
-const recovery = withoutRecovery ? null : configureWindowsGpu({ ownsInstance: true, platform: "win32" });
+const recovery = withoutRecovery
+  ? null
+  : configureWindowsGpu({ ownsInstance: true, platform: "win32", userDataPath: argument("user-data") });
 const softwareMarkerLeft = process.argv.some((item) => item.startsWith("--openbot-software-rendering"));
 void app.whenReady().then(async () => {
   recovery?.onSoftwareRestart({
@@ -29,6 +35,7 @@ void app.whenReady().then(async () => {
       softwareSession: recovery?.softwareSession ?? false,
       softwareMarkerLeft,
       hardwareAccelerationEnabled: app.isHardwareAccelerationEnabled(),
+      useGpuAtStart: windowsGpuChoiceAtStart(),
       crashLimitOff: app.commandLine.hasSwitch("disable-gpu-process-crash-limit"),
       webglRenderer,
     }),
