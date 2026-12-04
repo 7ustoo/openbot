@@ -70,6 +70,7 @@
   "error.backend.turnStartUnconfirmed":
     "{provider} 未及时确认已开始处理这条消息。为避免重复执行，OpenBot 不会再次发送。OpenBot 最多等待 5 分钟让智能体开始。",
   "error.backend.turnStartAbandoned": "智能体在 5 分钟内未开始处理这条消息。请重新发送这条消息。",
+  "error.backend.attachmentDraftGone": "某个附件已不可用。请将其移除后重新添加。",
   "error.backend.agentIdUnknown": "没有 ID 为 {id} 的助手。请用 openbot.list_agents 获取 ID，然后重试。",
   "error.backend.agentIdNear":
     "没有 ID 为 {id} 的助手。助手 {name} 的 ID {nearId} 几乎相同。如果你指的是该助手，请用它的 ID 重试。",
