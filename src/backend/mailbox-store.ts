@@ -161,6 +161,13 @@ export interface UsageLimitContinuation {
 interface PlanContinuationMarker {
   turnIds: string[];
   queued?: true;
+  confirmedTurnIds?: string[];
+}
+
+function keptConfirmations(
+  marker: PlanContinuationMarker | undefined,
+): Pick<PlanContinuationMarker, "confirmedTurnIds"> {
+  return marker?.confirmedTurnIds ? { confirmedTurnIds: marker.confirmedTurnIds } : {};
 }
 
 interface UsageLimitState {
@@ -2797,8 +2804,9 @@ export class MailboxStore {
     for (const delivery of this.#state.deliveries) {
       if (delivery.recipientAgentId !== agentId) continue;
       const turnIds = delivery.planContinuation?.turnIds ?? [];
+      const confirmed = delivery.planContinuation?.confirmedTurnIds ?? [];
       const index = turnIds.indexOf(turnId);
-      if (index >= 0) return turnIds.slice(0, index + 1);
+      if (index >= 0) return turnIds.slice(0, index + 1).filter((id) => !confirmed.includes(id));
     }
     return [turnId];
   }
@@ -3455,7 +3463,12 @@ export class MailboxStore {
           : { turnStarts: { ...stored?.turnStarts, [turnId]: startedAt } }),
         ...trackUsageLimitTurn(continuation, turnId),
         ...(planContinuation
-          ? { planContinuation: { turnIds: [...new Set([...planContinuation.turnIds, turnId])] } }
+          ? {
+              planContinuation: {
+                turnIds: [...new Set([...planContinuation.turnIds, turnId])],
+                ...keptConfirmations(planContinuation),
+              },
+            }
           : {}),
       });
     } catch (cause) {
@@ -4149,12 +4162,33 @@ export class MailboxStore {
     from: QueueDeliveryStatus[] = ["starting", "running"],
   ): Effect.fn.Return<void, StoredStateFailure> {
     try {
-      const turnIds = this.#deliveryById(deliveryId)?.planContinuation?.turnIds;
+      const planContinuation = this.#deliveryById(deliveryId)?.planContinuation;
       yield* this.#updateDeliveryEffect(deliveryId, from, {
         status: "queued",
         turnId: null,
         error: null,
-        planContinuation: { turnIds: [...new Set([...(turnIds ?? []), turnId])], queued: true },
+        planContinuation: {
+          turnIds: [...new Set([...(planContinuation?.turnIds ?? []), turnId])],
+          queued: true,
+          ...keptConfirmations(planContinuation),
+        },
+      });
+    } catch (cause) {
+      return yield* new StoredStateFailure({ cause });
+    }
+  }, Effect.uninterruptible).bind(this);
+
+  confirmPlanTurn = Effect.fn("MailboxStore.confirmPlanTurn")(function* (
+    this: MailboxStore,
+    deliveryId: string,
+    turnId: string,
+  ): Effect.fn.Return<void, StoredStateFailure> {
+    try {
+      const planContinuation = this.#deliveryById(deliveryId)?.planContinuation;
+      if (!planContinuation) return;
+      const confirmedTurnIds = [...new Set([...(planContinuation.confirmedTurnIds ?? []), turnId])];
+      yield* this.#updateDeliveryEffect(deliveryId, ["starting", "running"], {
+        planContinuation: { ...planContinuation, confirmedTurnIds },
       });
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
@@ -4183,7 +4217,7 @@ export class MailboxStore {
           status: "completed",
           turnId: turnIds.at(-1) ?? null,
           error: null,
-          planContinuation: { turnIds },
+          planContinuation: { turnIds, ...keptConfirmations(delivery.planContinuation) },
         });
         this.#changes.deliveryIds.add(delivery.id);
         settled.push(delivery.id);
@@ -5446,7 +5480,10 @@ function isStoredDelivery(value: unknown): value is StoredDelivery {
       (isRecord(value.planContinuation) &&
         Array.isArray(value.planContinuation.turnIds) &&
         value.planContinuation.turnIds.every(isString) &&
-        (value.planContinuation.queued === undefined || value.planContinuation.queued === true)))
+        (value.planContinuation.queued === undefined || value.planContinuation.queued === true) &&
+        (value.planContinuation.confirmedTurnIds === undefined ||
+          (Array.isArray(value.planContinuation.confirmedTurnIds) &&
+            value.planContinuation.confirmedTurnIds.every(isString)))))
   );
 }
 

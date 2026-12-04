@@ -133,7 +133,7 @@ import {
 } from "./provider-diagnostics";
 import { PROVIDER_BACKGROUND_WORK_WAIT_MS, type ProviderRuntime } from "./provider-runtime";
 import { type FinishedReply, ReplyMask } from "./reply-mask";
-import { continuesRequest, hideConfirmations, requestAnswer } from "./request-answer";
+import { continuesRequest, dropConfirmations, requestAnswer } from "./request-answer";
 import {
   answeredRequestId,
   dropNoUpdateAnswers,
@@ -4024,7 +4024,7 @@ export class TurnLifecycle {
       if (deliveries.some((delivery) => delivery.delivery.sender.kind === "agent")) {
         dropPlaceholderAnswers(snapshot, turnId, this.#answeredEachTeammateRequest(deliveries));
       }
-      const hidConfirmation = continuesRequest(deliveries, turnId) && hideConfirmations(snapshot, turnId);
+      const droppedConfirmation = continuesRequest(deliveries, turnId) && dropConfirmations(snapshot, turnId);
       const answerText = latestTurnAnswer(snapshot.messages, turnId)?.text;
       const resultSent = (delivery: QueueDelivery) =>
         !this.#conversation.isExecutionThread(snapshot.threadId) &&
@@ -4068,7 +4068,10 @@ export class TurnLifecycle {
         keepNewest(this.#followUpTurns, turnId);
       if (!quiet) this.#quietChannelTurns.delete(turnId);
       const latestAssistant = latestTurnAnswer(snapshot.messages, turnId);
-      const confirmsAnswer = settles && hidConfirmation && latestAssistant === undefined;
+      const confirmsAnswer = settles && droppedConfirmation && latestAssistant === undefined;
+      if (confirmsAnswer)
+        for (const { delivery } of deliveries)
+          yield* this.#mailbox.confirmPlanTurn(delivery.id, turnId).pipe(toTurnOperationFailed);
       const markerAnswer = includesRoutine && latestAssistant !== undefined && isNoUpdateAnswer(latestAssistant.text);
       let routineDelivery = routineRun ? deliveries[0]?.delivery.id : undefined;
       if (!routineRun && laneTaskId && this.#hooks.isRoutineThread(publicThreadId)) {

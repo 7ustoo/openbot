@@ -13,7 +13,6 @@ import {
   isAgentAnswer,
   NO_ANSWER_NOTICE_ITEM_TYPE,
   PLAN_CONTINUATION_ITEM_TYPE,
-  ROUTINE_QUIET_ANSWER_ITEM_TYPE,
   routineReportMessageId,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n";
@@ -2545,10 +2544,8 @@ try {
       assert.equal(deliveryAnswer(agent.id, id), json, "The delivery answer is the first answer.");
       const messages = chatMessages(agent.id);
       assert.ok(
-        !messages.some(
-          (message) => message.text === "[[no-update]]" && message.itemType !== ROUTINE_QUIET_ANSWER_ITEM_TYPE,
-        ),
-        "The marker does not show in the chat.",
+        !messages.some((message) => message.author !== "user" && message.text?.includes("[[no-update]]")),
+        "The marker is not in the chat.",
       );
       const confirmed = messages.filter(
         (message) => message.itemType === PLAN_CONTINUATION_ITEM_TYPE && message.id.endsWith(":answer-confirmed"),
@@ -2566,6 +2563,27 @@ try {
       return { answer: deliveryAnswer(agent.id, id) };
     },
   );
+
+  await check("a continuation with no answer keeps no answer as the request's answer", async () => {
+    const agent = await createAgent("Silent");
+    const id = await send(
+      agent.id,
+      `List the files with lint errors as JSON only. ${verdicts({
+        verdict: "continue",
+        missing: "Run the lint on c.ts too.",
+      })} ${plan(
+        { steps: [], commands: ["biome check a.ts"], answer: '{"files":["a.ts"],"errors":1}' },
+        { steps: [], commands: ["biome check c.ts"], noAnswer: true },
+      )}`,
+    );
+    assert.equal(await settled(id), "completed");
+    assert.equal(deliveryAnswer(agent.id, id), null, "An empty continuation still gives no answer.");
+    assert.ok(
+      !chatMessages(agent.id).some((message) => message.id.endsWith(":answer-confirmed")),
+      "No confirmation line shows.",
+    );
+    return { answer: deliveryAnswer(agent.id, id) };
+  });
 
   await check("a continuation that changes the result gives its new answer as the request's answer", async () => {
     const agent = await createAgent("Corrector");
