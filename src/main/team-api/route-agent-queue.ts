@@ -12,6 +12,7 @@ import {
   QueueEditRejectedError,
   TEAM_QUEUE_EDIT_CAPABILITY,
 } from "@openbot/contracts/team-protocol/queue-edit-v1";
+import { SYNC_LIMITS } from "@openbot/contracts/team-protocol/sync-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import type { TeamApiAgents } from "./dependencies";
@@ -130,6 +131,8 @@ export async function routeAgentQueue(
 }
 
 const QUEUE_WINDOW_COMPLETED_LIMIT = 100;
+const QUEUE_SYNC_ROW_BODY_BUDGET = Math.floor(SYNC_LIMITS.rowBytes * 0.75);
+const QUEUE_WINDOW_BYTES = Math.min(WEBRTC_FRAME_BODY_BUDGET, QUEUE_SYNC_ROW_BODY_BUDGET);
 const ACTIVE_STATUSES = new Set<QueueDelivery["status"]>(["queued", "starting", "running"]);
 
 function queueWindow(snapshot: QueueSnapshot): QueueSnapshot {
@@ -149,7 +152,7 @@ function queueWindow(snapshot: QueueSnapshot): QueueSnapshot {
   const keep = (deliveries: QueueDelivery[]) => {
     for (const delivery of deliveries) {
       const next = bytes + Buffer.byteLength(JSON.stringify(delivery)) + 1;
-      if (next > WEBRTC_FRAME_BODY_BUDGET) return;
+      if (next > QUEUE_WINDOW_BYTES) return;
       bytes = next;
       kept.add(delivery);
     }
