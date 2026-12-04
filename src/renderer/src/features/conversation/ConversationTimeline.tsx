@@ -1843,6 +1843,7 @@ export function ConversationTimeline() {
                   agentName={ask().agentName}
                   resetsAt={ask().resetsAt}
                   options={ask().options}
+                  workspaceOnlyNote={ask().workspaceOnlyNote}
                   onSend={ask().onSend}
                   onWait={ask().onWait}
                 />

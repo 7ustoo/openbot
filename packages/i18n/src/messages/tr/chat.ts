@@ -111,6 +111,8 @@
   "chat.usageLimit.remember": "Bir dahaki sefere sormadan değiştir",
   "chat.usageLimit.wait": "Sıfırlanmayı bekle",
   "chat.usageLimit.send": "{model} modeline gönder",
+  "chat.usageLimit.workspaceOnly":
+    "Bu ajanın yedek modelleri Windows ve Linux'ta Yalnızca çalışma alanı ile çalışmaz. Bunları kullanmak için ajan ayarlarında İzinler'i Tam erişim olarak değiştirin veya Claude ya da ChatGPT'den bir yedek model ekleyin.",
   "chat.marker.marketplaceSuggestion": "Bir Pazaryeri uygulaması önerildi",
   "chat.marker.settingLink": "Bir ayar gösterildi",
   "chat.settingLink.desktopOnly": "Bilgisayarınızdaki OpenBot uygulamasında açın.",

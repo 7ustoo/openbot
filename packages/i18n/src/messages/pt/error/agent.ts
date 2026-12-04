@@ -105,6 +105,8 @@
     "Os modelos de reserva só podem ser definidos no computador que executa o agente.",
   "error.agent.backupModelsAtLimit":
     "Nenhum modelo reserva pode assumir agora: cada um atingiu o limite de uso ou falhou há pouco. Os modelos de uma conta podem dividir um limite. Para continuar agora, adicione um modelo reserva de outro provedor ou de outra conta, ou espere o limite ser renovado.",
+  "error.agent.backupModelsWorkspaceOnly":
+    "Nenhum modelo reserva pode assumir: no Windows e no Linux, os modelos reserva deste agente não funcionam com Espaço de trabalho. Mude Permissões para Acesso completo nas configurações do agente, adicione um modelo reserva do Claude ou do ChatGPT, ou espere o limite ser renovado.",
   "error.agent.taskLimitLocalOnly": "O limite de tarefas só pode ser definido no computador que executa o agente.",
     "Para este provedor, o acesso Somente o espaço de trabalho existe apenas no macOS. Escolha Acesso completo nas configurações do agente.",
   "error.agent.lowMemoryServer":

@@ -117,6 +117,7 @@
   "mobile.agent.backupModels.readFailed": "Не удалось прочитать резервные модели.",
   "mobile.agent.backupModels.remove": "Убрать {model}",
   "mobile.agent.backupModels.unavailable": "Сейчас недоступна · пропущена",
+  "mobile.agent.backupModels.workspaceOnly": "Не работает с «Рабочее пространство» · пропущена",
   "mobile.agent.backupModels.withAccount": "{model} · {account}",
   "mobile.agent.backupModels.withProvider": "{model} · {provider}",
   "mobile.agent.backupModels.note":

@@ -146,6 +146,7 @@
   "mobile.agent.backupModels.moveUp": "Mover {model} para cima",
   "mobile.agent.backupModels.remove": "Remover {model}",
   "mobile.agent.backupModels.unavailable": "Indisponível agora · ignorado",
+  "mobile.agent.backupModels.workspaceOnly": "Não funciona com Espaço de trabalho · ignorado",
   "mobile.agent.backupModels.withAccount": "{model} · {account}",
   "mobile.agent.backupModels.withProvider": "{model} · {provider}",
   "mobile.agent.backupModels.note":
