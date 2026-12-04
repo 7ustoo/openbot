@@ -5331,7 +5331,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       nextChoice &&
       runtimeFields &&
       providerChanged &&
-      idleRefusal(previous)
+      (idleRefusal(previous) || this.#runsBackgroundWork(previous.id))
     ) {
       yield* this.#prepareQueuedProvider(nextChoice.provider, Boolean(input.provider || input.model));
       if (!runtimeOnly) yield* this.#applyFieldsNow(input, initiatingAgentId);
@@ -5438,8 +5438,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (providerChanged || previous?.model !== agent.model || previous?.reasoningEffort !== agent.reasoningEffort)
       this.#compaction.dropPreparedCompactions(agent.id);
     if (previous && providerChanged) {
-      for (const threadId of this.#handedOverThreads(previous))
-        this.#store.database.deactivateProviderSessions(threadId);
+      for (const threadId of this.#handedOverThreads(previous)) yield* this.#threads.endHandedOverContext(threadId);
       for (const [session, steps] of captures) yield* this.#threads.saveWorkSteps(session, steps);
     } else if (activeSession && (input.model || input.reasoningEffort)) {
       this.#store.database.updateProviderSessionConfig(
@@ -5908,9 +5907,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return Boolean(threadId && this.#store.database.readActiveTurnId(agentId, threadId) !== null);
   }
 
+  #runsBackgroundWork(agentId: string): boolean {
+    return this.#turn.backgroundWork(new Set([agentId])).length > 0;
+  }
+
   #pendingRuntimeDue(agentId: string): boolean {
     if (!this.#store.get(agentId)?.pendingRuntime) return false;
-    return !this.#runtimeHandoverBusy(agentId);
+    return !this.#runtimeHandoverBusy(agentId) && !this.#runsBackgroundWork(agentId);
   }
 
   #startPendingRuntime(agentId: string): boolean {
@@ -5932,7 +5935,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ) {
     const change = this.#endpoints.runExclusive(() => {
       const queued = this.#store.get(agentId)?.pendingRuntime;
-      if (!queued || this.#runtimeHandoverBusy(agentId) || this.#removal.deleting().has(agentId))
+      if (
+        !queued ||
+        this.#runtimeHandoverBusy(agentId) ||
+        this.#runsBackgroundWork(agentId) ||
+        this.#removal.deleting().has(agentId)
+      )
         return Effect.succeed<boolean>(false);
       const { provider, model, reasoningEffort, providerAccountId } = queued;
       const update = { agentId, provider, model, reasoningEffort, providerAccountId: providerAccountId ?? null };
