@@ -9,6 +9,13 @@
   "mobile.chat.routine.group.count": {
   },
   "mobile.chat.contextReset": "Начат новый чат",
+  "mobile.chat.skill.created": "Навык создан",
+  "mobile.chat.skill.revised": "Навык изменён",
+  "mobile.chat.skill.agentCount": {
+  },
+  "mobile.chat.site.updated": "Сайт обновлён",
+  "mobile.chat.site.deleting": "Удаление сайта",
+  "mobile.chat.site.deleted": "Сайт удалён",
   "mobile.chat.subagents.running": {
     one: "Работает {count} субагент",
     few: "Работают {count} субагента",
