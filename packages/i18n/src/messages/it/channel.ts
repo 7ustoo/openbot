@@ -4,6 +4,9 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "I membri si sono passati questa attività troppe volte. È stata interrotta per evitare un ciclo.",
   "channel.conversation.waitFull": "In attesa - {name} inizia quando termina un'attività in corso",
+  "channel.conversation.waitPlace": "In attesa - {name} inizia quando si libera un posto. Al lavoro ora: {working}",
+  "channel.conversation.waitFolder": "In attesa - {holder} usa la cartella {folder} prima di {name}",
+  "channel.conversation.waitBrowser": "In attesa - {holder} usa il browser prima di {name}",
   "channel.conversation.waitHere": "In attesa - {name} prima termina un'altra attività",
   "channel.conversation.askSomeoneElse": "Chiedi a un altro",
   "channel.settings.folders.title": "Cartelle",

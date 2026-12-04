@@ -4,6 +4,10 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "Os membros passaram esta tarefa entre si vezes demais. Ela parou para evitar um loop.",
   "channel.conversation.waitFull": "Aguardando - {name} começa quando uma tarefa em andamento terminar",
+  "channel.conversation.waitPlace":
+    "Aguardando - {name} começa quando houver um lugar livre. Trabalhando agora: {working}",
+  "channel.conversation.waitFolder": "Aguardando - {holder} usa a pasta {folder} antes de {name}",
+  "channel.conversation.waitBrowser": "Aguardando - {holder} usa o navegador antes de {name}",
   "channel.conversation.waitHere": "Aguardando - {name} termina outra tarefa primeiro",
   "channel.conversation.askSomeoneElse": "Perguntar a outro",
   "channel.settings.folders.title": "Pastas",

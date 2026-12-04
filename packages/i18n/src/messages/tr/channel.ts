@@ -4,6 +4,9 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "Üyeler bu görevi birbirine çok fazla kez aktardı. Döngüyü önlemek için durduruldu.",
   "channel.conversation.waitFull": "Bekliyor - {name}, devam eden bir görev bitince başlayacak",
+  "channel.conversation.waitPlace": "Bekliyor - {name}, yer açılınca başlayacak. Şu an çalışanlar: {working}",
+  "channel.conversation.waitFolder": "Bekliyor - {folder} klasörünü önce {holder}, sonra {name} kullanacak",
+  "channel.conversation.waitBrowser": "Bekliyor - tarayıcıyı önce {holder}, sonra {name} kullanacak",
   "channel.conversation.waitHere": "Bekliyor - {name} önce başka bir görevi bitiriyor",
   "channel.conversation.askSomeoneElse": "Başkasına sor",
   "channel.settings.memories": "Bellekler",

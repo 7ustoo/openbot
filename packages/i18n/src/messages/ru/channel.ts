@@ -4,6 +4,9 @@
   "channel.stoppedTask.assignmentLoopMembers":
     "Участники передавали эту задачу друг другу слишком много раз. Она остановлена, чтобы не зациклиться.",
   "channel.conversation.waitFull": "Ожидание — {name} начнёт, когда завершится одна из текущих задач",
+  "channel.conversation.waitPlace": "Ожидание — {name} начнёт, когда освободится место. Сейчас работают: {working}",
+  "channel.conversation.waitFolder": "Ожидание — сначала папку {folder} использует {holder}, затем {name}",
+  "channel.conversation.waitBrowser": "Ожидание — сначала браузер использует {holder}, затем {name}",
   "channel.conversation.waitHere": "Ожидание — {name} сначала завершит другую задачу",
   "channel.conversation.askSomeoneElse": "Спросить другого",
   "channel.settings.folders.title": "Папки",
