@@ -22,6 +22,7 @@
     "Yalnızca Claude ve Codex: Çalışma dizini olan bir sunucu diğer sağlayıcılara verilmez.",
   "mcp.panel.enable": "{name} sunucusunu etkinleştir",
     "Claude ve Codex ajanları ve bağlantı testi sunucuyu burada başlatır. Bu sunucuyu her sağlayıcıya vermek için boş bırakın: diğer sağlayıcılar bir dizin ayarlayamaz, bu yüzden dizin belirten bir sunucuyu atlarlar.",
+    "Bu ayarlarla bir kez bağlanır ve sunduğu araçları bildirir. Sunucu ayarlarını kaydetmez.",
   "mcp.panel.signIn": "Oturum aç",
   "mcp.panel.signOut": "Oturumu kapat",
   "mcp.panel.cancelSignIn": "Oturum açmayı iptal et",

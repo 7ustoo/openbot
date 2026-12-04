@@ -19,6 +19,7 @@
   "mcp.status.unreachable": "Inacessível",
     "Somente Claude e Codex: um servidor com diretório de trabalho não é fornecido aos outros provedores.",
     "Os agentes Claude e Codex e o teste de conexão iniciam o servidor aqui. Deixe em branco para fornecer este servidor a todos os provedores: os demais não podem definir um diretório e ignoram os servidores que especificam um.",
+    "Conecta uma vez com estas configurações e informa as ferramentas disponíveis. As configurações do servidor não são salvas.",
   "mcp.panel.signIn": "Entrar",
   "mcp.panel.signOut": "Sair",
   "mcp.panel.cancelSignIn": "Cancelar login",

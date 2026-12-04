@@ -7,6 +7,7 @@
   "mcp.status.signInAppNeeded": "需要登录应用",
   "mcp.server.providerLimitNote": "仅限 Claude 和 Codex：带工作目录的服务器不会提供给其他服务商。",
     "Claude 和 Codex 助手和连接测试会在该目录启动服务器。留空可把该服务器提供给所有服务商：其他服务商无法设置目录，所以会跳过指定了目录的服务器。",
+  "mcp.panel.testDescription": "用这些设置连接一次，并报告它提供的工具。不会保存服务器设置。",
   "mcp.panel.useAddress": "使用此地址",
   "mcp.panel.noSignInNeeded": "{name} 无需登录，可以直接使用。",
   "mcp.signIn.relayDescription": "在浏览器中登录 {page}。完成后，OpenBot 会把登录结果发送到 {host}。",

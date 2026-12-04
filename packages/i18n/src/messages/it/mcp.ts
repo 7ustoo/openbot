@@ -16,6 +16,7 @@
   "mcp.panel.headers": "Header",
   "mcp.panel.headerKey": "Chiave dell'header {position}",
   "mcp.panel.removeHeader": "Rimuovi header {position}",
+    "Si collega una volta con queste impostazioni e riporta i tool che offre. Non salva le impostazioni del server.",
   "mcp.panel.useAddress": "Usa questo indirizzo",
   "mcp.panel.noSignInNeeded": "{name} non richiede l’accesso. Funziona già.",
   "mcp.panel.appTitle": "App di accesso",
