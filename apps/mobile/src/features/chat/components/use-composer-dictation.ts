@@ -25,20 +25,21 @@ const PRESENCE_MS = 220;
 export function useComposerDictation({
   enabled,
   focused,
-  draft,
+  readDraft,
   onDraft,
 }: {
   enabled: boolean;
   focused: boolean;
-  draft: string;
+  readDraft: () => string;
   onDraft: (text: string) => void;
 }): ComposerDictation {
   const [active, setActive] = useState(false);
   const activeRef = useRef(false);
-  const draftRef = useRef(draft);
+  const readDraftRef = useRef(readDraft);
   useEffect(() => {
-    draftRef.current = draft;
+    readDraftRef.current = readDraft;
   });
+  const dictatedRef = useRef<string | null>(null);
   const presence = useSharedValue(0);
   const dictation = useVoiceDictation({ enabled, onDraft });
   const { start: listen, finish: stop, phase } = dictation;
@@ -55,7 +56,9 @@ export function useComposerDictation({
   );
 
   const start = useCallback(() => {
-    if (activeRef.current || !listen(draftRef.current)) return false;
+    const draft = readDraftRef.current();
+    if (activeRef.current || !listen(draft)) return false;
+    dictatedRef.current = draft;
     moveTo(true);
     return true;
   }, [listen, moveTo]);
@@ -67,7 +70,7 @@ export function useComposerDictation({
   }, [moveTo, stop]);
 
     const complete = await stop();
-    return complete ? dictatedRef.current : null;
+    return complete ? (dictatedRef.current ?? readDraftRef.current()) : null;
   const previousPhase = useRef(phase);
   useEffect(() => {
     const ended = previousPhase.current !== "idle" && phase === "idle";
