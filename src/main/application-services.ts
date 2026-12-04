@@ -44,13 +44,13 @@ import {
   decodeChannel,
   defaultVoiceSettings,
   IPC_ENDPOINTS,
+  isAgentAnswer,
   isAvatarColor,
   isGroqVoiceModelId,
   isLocalVoiceModelId,
   isManagedToolRuntime,
   isUpdateBusyPhase,
   LOCAL_SERVER_ID,
-  latestTurnAnswer,
   type SidebarPin,
   sidebarPinKey,
 } from "@openbot/contracts/ipc";
@@ -99,6 +99,7 @@ import { pasteCodeLoginSupported } from "../backend/agent/cli-code-login";
 import { toHostedSiteOperationFailed } from "../backend/agent/hosted-site-coordinator";
 import { toMcpGatewayFailed } from "../backend/agent/mcp-gateway";
 import { ProviderAccountStore } from "../backend/agent/provider-account-store";
+import { requestAnswer } from "../backend/agent/request-answer";
 import { toToolOperationFailed } from "../backend/agent/tool-operation";
 import { AgentApiKeys } from "../backend/agent-api-keys";
 import { AgentDatabaseSupervisor } from "../backend/agent-data/agent-database-supervisor";
@@ -3135,8 +3136,11 @@ export async function createApplicationServices({
   await runCauseEffect(modelVisibility.load());
   const turnHistory = {
     turnAnswer(agentId: string, turnId: string) {
-      const messages = store.database.readTurnAssistantMessages(agentId, turnId);
-      return latestTurnAnswer(messages, turnId)?.text ?? null;
+      return requestAnswer(
+        mailbox.requestTurnIds(agentId, turnId),
+        (id) => store.database.readTurnAssistantMessages(agentId, id),
+        (messages) => messages.findLast(isAgentAnswer),
+      );
     },
   };
   const lookupDelivery = (id: string) => mailbox.getDelivery(id)?.delivery ?? null;

@@ -10,8 +10,10 @@ import {
   type AgentEvent,
   type BrowserSnapshot,
   type ConversationMessage,
+  isAgentAnswer,
   NO_ANSWER_NOTICE_ITEM_TYPE,
   PLAN_CONTINUATION_ITEM_TYPE,
+  ROUTINE_QUIET_ANSWER_ITEM_TYPE,
   routineReportMessageId,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n";
@@ -52,6 +54,7 @@ const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 const { VaultService } = await import("../src/main/vault-service");
 const { VaultStore } = await import("../src/main/vault-store");
+const { requestAnswer } = await import("../src/backend/agent/request-answer");
 
 type StepStatus = "pending" | "inProgress" | "completed";
 
@@ -454,6 +457,16 @@ const subagentStatus = (agentId: string, title: string, threadId?: string) =>
   chatMessages(agentId, threadId)
     .flatMap((message) => message.subagents ?? [])
     .find((subagent) => subagent.title === title)?.status;
+
+function deliveryAnswer(agentId: string, deliveryId: string) {
+  const turnId = current.mailbox.getDelivery(deliveryId)?.delivery.turnId;
+  assert.ok(turnId, "The delivery has a turn.");
+  return requestAnswer(
+    current.mailbox.requestTurnIds(agentId, turnId),
+    (id) => current.database.readTurnAssistantMessages(agentId, id),
+    (messages) => messages.findLast(isAgentAnswer),
+  );
+}
 
 try {
   await runCauseEffect(current.service.initialize());
@@ -2501,6 +2514,83 @@ try {
       return { slowMs };
     },
   );
+
+  await check(
+    "a continuation that only confirms the answer keeps the first answer as the request's answer",
+    async () => {
+      const agent = await createAgent("Confirmer");
+      const mark = loggedTurns().length;
+      const checks = loggedChecks().length;
+      const since = current.events.length;
+      const json = '{"files":["a.ts","b.ts"],"errors":0}';
+      const id = await send(
+        agent.id,
+        `List the files with lint errors as JSON only. ${verdicts({
+          verdict: "continue",
+          missing: "Run the lint again to confirm the list.",
+        })} ${plan(
+          { steps: [], commands: ["biome check ."], answer: json },
+          { steps: [], commands: ["biome check ."], answer: "[[no-update]]" },
+        )}`,
+      );
+      assert.equal(await settled(id), "completed");
+      const turns = turnsSince(mark);
+      assert.deepEqual(
+        turns.map((turn) => turn.note),
+        [false, true],
+        "One continuation turn runs.",
+      );
+      assert.ok(turns[1]?.text.includes("answer only [[no-update]]"), "The note asks for the marker.");
+      assert.equal(loggedChecks().slice(checks).length, 1, "A confirmation ends the request with no new check.");
+      assert.equal(deliveryAnswer(agent.id, id), json, "The delivery answer is the first answer.");
+      const messages = chatMessages(agent.id);
+      assert.ok(
+        !messages.some(
+          (message) => message.text === "[[no-update]]" && message.itemType !== ROUTINE_QUIET_ANSWER_ITEM_TYPE,
+        ),
+        "The marker does not show in the chat.",
+      );
+      const confirmed = messages.filter(
+        (message) => message.itemType === PLAN_CONTINUATION_ITEM_TYPE && message.id.endsWith(":answer-confirmed"),
+      );
+      assert.deepEqual(
+        confirmed.map((message) => message.text),
+        [sourceText("status.agent.answerConfirmed")],
+        "One line tells the user that the answer stays correct.",
+      );
+      assert.ok(
+        !messages.some((message) => message.itemType === NO_ANSWER_NOTICE_ITEM_TYPE),
+        "No no-answer notice shows.",
+      );
+      assert.equal(errorsFor(agent.id, since).length, 0, "No error shows.");
+      return { answer: deliveryAnswer(agent.id, id) };
+    },
+  );
+
+  await check("a continuation that changes the result gives its new answer as the request's answer", async () => {
+    const agent = await createAgent("Corrector");
+    const checks = loggedChecks().length;
+    const first = '{"files":["a.ts"],"errors":1}';
+    const second = '{"files":["a.ts","b.ts"],"errors":2}';
+    const id = await send(
+      agent.id,
+      `List the files with lint errors as JSON only. ${verdicts(
+        { verdict: "continue", missing: "Check b.ts too." },
+        { verdict: "done" },
+      )} ${plan(
+        { steps: [], commands: ["biome check a.ts"], answer: first },
+        { steps: [], commands: ["biome check b.ts"], answer: second },
+      )}`,
+    );
+    assert.equal(await settled(id), "completed");
+    assert.equal(loggedChecks().slice(checks).length, 2, "Each turn of the request gets one check.");
+    assert.equal(deliveryAnswer(agent.id, id), second, "The delivery answer is the new answer.");
+    assert.ok(
+      !chatMessages(agent.id).some((message) => message.id.endsWith(":answer-confirmed")),
+      "No confirmation line shows.",
+    );
+    return { answer: deliveryAnswer(agent.id, id) };
+  });
 
   await check("the finish check keeps a long list request going while each turn makes progress", async () => {
     const agent = await createAgent("Persistent");
