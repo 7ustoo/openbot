@@ -339,6 +339,7 @@
   "mobile.chat.outbox.editFailed": "Не удалось открыть сообщение для изменения.",
   "mobile.chat.outbox.saveFailed":
     "Не удалось сохранить ожидающие сообщения на этом телефоне. Не закрывайте приложение, пока они не будут отправлены.",
+  "mobile.chat.failure.verifyAccount": "Подтвердить аккаунт",
   "mobile.chat.activity.waitingForApproval": "Ждём вашего подтверждения",
   "mobile.chat.approval.from": "{name} просит подтверждения",
   "mobile.chat.approval.title.fileChange": "Изменить файлы",

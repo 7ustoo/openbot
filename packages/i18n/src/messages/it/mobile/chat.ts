@@ -284,6 +284,7 @@
   "mobile.chat.outbox.editFailed": "Impossibile aprire il messaggio per modificarlo.",
   "mobile.chat.outbox.saveFailed":
     "Impossibile salvare su questo telefono i messaggi in attesa. Tieni l'app aperta finché non vengono inviati.",
+  "mobile.chat.failure.verifyAccount": "Verifica account",
   "mobile.chat.approval.agentWorkspace": "Workspace dell'agente",
   "mobile.chat.approval.read": "Lettura di {path}",
   "mobile.chat.approval.write": "Scrittura di {path}",
