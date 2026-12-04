@@ -15,6 +15,7 @@
   "mobile.settings.billing.status.pastDue": "付款失败",
   "mobile.settings.billing.status.unpaid": "未付款",
   "mobile.settings.billing.status.paused": "已暂停",
+  "mobile.settings.credits.useLoadFailed": "无法加载此服务器的积分设置。",
   "mobile.settings.support.discord": "在 Discord 上提交工单",
   "mobile.settings.support.discordHint": "获得帮助的最快方式",
   "mobile.settings.support.helpFooter":

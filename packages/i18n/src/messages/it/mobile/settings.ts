@@ -15,6 +15,7 @@
   "mobile.settings.billing.status.trialing": "Prova",
   "mobile.settings.billing.status.unpaid": "Non pagato",
   "mobile.settings.billing.status.paused": "In pausa",
+  "mobile.settings.credits.useLoadFailed": "Impossibile caricare le impostazioni dei crediti di questo server.",
   "mobile.settings.support.discord": "Apri un ticket su Discord",
   "mobile.settings.support.discordHint": "Il modo più rapido per ricevere aiuto",
     "Raccontaci cosa è successo e quando. Allega il file del log di assistenza al tuo ticket su Discord o alla tua segnalazione su GitHub.",

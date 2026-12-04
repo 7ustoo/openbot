@@ -19,6 +19,7 @@
   "mobile.settings.billing.status.trialing": "Пробный период",
   "mobile.settings.billing.status.unpaid": "Не оплачен",
   "mobile.settings.billing.status.paused": "Приостановлен",
+  "mobile.settings.credits.useLoadFailed": "Не удалось загрузить настройки кредитов этого сервера.",
   "mobile.settings.support.discord": "Открыть тикет в Discord",
   "mobile.settings.support.discordHint": "Самый быстрый способ получить помощь",
     "Расскажите, что произошло и когда. Приложите файл журнала поддержки к тикету в Discord или к обращению на GitHub.",
