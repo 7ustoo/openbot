@@ -5324,6 +5324,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         queuedModel === listedOnQueuedAccount ? {} : pin,
       );
     }
+    const waitsForBackgroundWork =
+      queueable && previous && providerChanged ? yield* this.#plannedMoveWaits(previous.id) : false;
     if (
       queueable &&
       !providerBound &&
@@ -5331,7 +5333,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       nextChoice &&
       runtimeFields &&
       providerChanged &&
-      (idleRefusal(previous) || this.#runsBackgroundWork(previous.id))
+      (idleRefusal(previous) || waitsForBackgroundWork)
     ) {
       yield* this.#prepareQueuedProvider(nextChoice.provider, Boolean(input.provider || input.model));
       if (!runtimeOnly) yield* this.#applyFieldsNow(input, initiatingAgentId);
@@ -5613,7 +5615,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
   }
 
-  #poolMoveWaits(agentId: string): Effect.Effect<boolean> {
+  #plannedMoveWaits(agentId: string): Effect.Effect<boolean> {
     const agent = this.#store.get(agentId);
     if (!agent || !this.#usageLimits.mayDrain(agentId) || !this.#usageLimitReady(agentModelChoice(agent)))
       return Effect.succeed(false);
@@ -5907,13 +5909,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return Boolean(threadId && this.#store.database.readActiveTurnId(agentId, threadId) !== null);
   }
 
-  #runsBackgroundWork(agentId: string): boolean {
-    return this.#turn.backgroundWork(new Set([agentId])).length > 0;
-  }
-
   #pendingRuntimeDue(agentId: string): boolean {
     if (!this.#store.get(agentId)?.pendingRuntime) return false;
-    return !this.#runtimeHandoverBusy(agentId) && !this.#runsBackgroundWork(agentId);
+    return !this.#runtimeHandoverBusy(agentId);
   }
 
   #startPendingRuntime(agentId: string): boolean {
@@ -5933,19 +5931,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this: AgentService,
     agentId: string,
   ) {
-    const change = this.#endpoints.runExclusive(() => {
-      const queued = this.#store.get(agentId)?.pendingRuntime;
-      if (
-        !queued ||
-        this.#runtimeHandoverBusy(agentId) ||
-        this.#runsBackgroundWork(agentId) ||
-        this.#removal.deleting().has(agentId)
-      )
-        return Effect.succeed<boolean>(false);
-      const { provider, model, reasoningEffort, providerAccountId } = queued;
-      const update = { agentId, provider, model, reasoningEffort, providerAccountId: providerAccountId ?? null };
-      return this.#applyAgentUpdate(update, undefined, "next-turn", false, null, true).pipe(Effect.as(true));
-    });
+    const change = this.#endpoints.runExclusive(() =>
+      Effect.gen({ self: this }, function* () {
+        const queued = this.#store.get(agentId)?.pendingRuntime;
+        if (!queued || this.#runtimeHandoverBusy(agentId) || this.#removal.deleting().has(agentId)) return false;
+        if (yield* this.#plannedMoveWaits(agentId)) return false;
+        const { provider, model, reasoningEffort, providerAccountId } = queued;
+        const update = { agentId, provider, model, reasoningEffort, providerAccountId: providerAccountId ?? null };
+        yield* this.#applyAgentUpdate(update, undefined, "next-turn", false, null, true);
+        return true;
+      }),
+    );
     const result = yield* Effect.result(change);
     if (Result.isSuccess(result)) return result.success;
     this.#emitError("pending_runtime_switch_failed", result.failure, agentId);
@@ -6005,8 +6001,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         Effect.gen({ self: this }, function* () {
           const move = this.#removal.deleting().has(agentId) ? null : this.#usageLimitMove(agentId, returnOnly);
           if (!move) return false;
-          if (move.move === "pool" && (yield* this.#poolMoveWaits(agentId))) {
-            logger.info("A pool move waits: the agent's Claude session still runs background work.", { agentId });
+          const planned = move.move === "pool" || move.move === "return" || move.move === "trial-return";
+          if (planned && (yield* this.#plannedMoveWaits(agentId))) {
+            logger.info("A planned move waits: the agent's Claude session still runs background work.", {
+              agentId,
+              move: move.move,
+            });
             return false;
           }
           const moved = yield* this.#applyAgentUpdate(
