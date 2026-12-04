@@ -4,5 +4,7 @@
   "queue.item.sendNowTooltip": "Ferma l’agente e invia ora questo messaggio",
   "queue.item.sendNow": "Invia ora",
   "queue.item.steerFallback.routineRun": "È in corso una routine, quindi il messaggio resta in coda.",
+  "queue.item.steerFallback.agentRequest":
+    "È in corso la richiesta di un altro agente, quindi il messaggio resta in coda.",
   "queue.item.runAsTask": "Esegui in un nuovo thread",
   "queue.item.runAsTaskLabel": "Esegui il messaggio in coda {position} in un nuovo thread",

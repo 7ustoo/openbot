@@ -6,5 +6,7 @@
   "queue.item.notSteered": "Yönlendirilmedi",
   "queue.item.steerFallback.steerFailed": "Yönlendirme başarısız oldu, bu yüzden mesaj kuyrukta bekler.",
   "queue.item.steerFallback.routineRun": "Şu anda bir rutin çalışıyor, bu yüzden mesaj kuyrukta bekler.",
+  "queue.item.steerFallback.agentRequest":
+    "Şu anda başka bir ajanın isteği çalışıyor, bu yüzden mesaj kuyrukta bekler.",
   "queue.item.runAsTask": "Yeni mesaj dizisinde çalıştır",
   "queue.item.runAsTaskLabel": "Kuyruktaki {position} numaralı mesajı yeni bir mesaj dizisinde çalıştır",

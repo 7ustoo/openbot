@@ -6,6 +6,7 @@ import { isNarrationItemId, showsNarration } from "@openbot/contracts/conversati
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
   type RoutineRun,
   routineQuietStepsItemId,
+  isTeammateRequest as teammateRequest,
 import { bridgedToolName, getString, type ThreadItem } from "../protocol";
 export const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
 const HERMES_SILENT_MARKER = "[silent]";
@@ -46,14 +47,7 @@ export function answeredRequestId(delivery: QueueDelivery): string | null {
     : null;
 }
 
-export function teammateRequest(delivery: QueueDelivery): boolean {
-  return (
-    delivery.sender.kind === "agent" &&
-    delivery.sender.agentId !== delivery.recipientAgentId &&
-    delivery.expectsReply !== false &&
-    !delivery.replyToMessageId
-  );
-}
+export { teammateRequest };
 
 export function quietTeammateTurnDelivery(
   delivery: QueueDelivery,
