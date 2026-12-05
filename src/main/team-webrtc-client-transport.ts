@@ -104,7 +104,11 @@ interface TeamWebRtcClientTransportOptions {
   listHosts: () => Effect.Effect<RemoteHostSummary[], CentralAuthOperationError>;
   startSession: (
     hostId: string,
-  ) => Effect.Effect<{ sessionId: string; hostId: string; expiresAt: number }, CentralAuthOperationError>;
+    clientPublicKey: string,
+  ) => Effect.Effect<
+    { sessionId: string; hostId: string; expiresAt: number; ticket?: RemoteConnectionBootstrap | null },
+    CentralAuthOperationError
+  >;
   issueTicket: (
     sessionId: string,
     clientPublicKey: string,
@@ -265,7 +269,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
         ? {
             ...options,
             listHosts: () => Effect.delay(options.listHosts(), roundTrip),
-            startSession: (hostId) => Effect.delay(options.startSession(hostId), roundTrip),
+            startSession: (hostId, key) => Effect.delay(options.startSession(hostId, key), roundTrip),
             issueTicket: (sessionId, key) => Effect.delay(options.issueTicket(sessionId, key), roundTrip),
           }
         : options;
@@ -949,17 +953,21 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     let sessionId = existingSessionId;
     let startedNewSession = false;
     const bootstrap = yield* Effect.gen({ self: this }, function* () {
+      let startedTicket: RemoteConnectionBootstrap | null = null;
       if (!sessionId) {
-        const session = yield* this.#options.startSession(hostId).pipe(toRemoteWorkflowError);
+        const session = yield* this.#options.startSession(hostId, clientPublicKey).pipe(toRemoteWorkflowError);
         sessionId = session.sessionId;
         active.sessionId = sessionId;
         active.expiresAt = session.expiresAt;
         startedNewSession = true;
+        startedTicket = session.ticket ?? null;
         yield* this.#assertCurrentEffect(hostId, active, sessionId);
       }
       const ticketSessionId = sessionId;
       return yield* Effect.gen({ self: this }, function* () {
-        const ticket = yield* this.#options.issueTicket(ticketSessionId, clientPublicKey).pipe(toRemoteWorkflowError);
+        const ticket =
+          startedTicket ??
+          (yield* this.#options.issueTicket(ticketSessionId, clientPublicKey).pipe(toRemoteWorkflowError));
         yield* this.#assertCurrentEffect(hostId, active, ticketSessionId);
         return ticket;
       }).pipe(
@@ -970,15 +978,15 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
               .endSession(existingSessionId)
               .pipe(toRemoteWorkflowError)
               .pipe(Effect.catch(() => Effect.void));
-            const session = yield* this.#options.startSession(hostId).pipe(toRemoteWorkflowError);
+            const session = yield* this.#options.startSession(hostId, clientPublicKey).pipe(toRemoteWorkflowError);
             sessionId = session.sessionId;
             active.sessionId = sessionId;
             active.expiresAt = session.expiresAt;
             startedNewSession = true;
             yield* this.#assertCurrentEffect(hostId, active, session.sessionId);
-            const ticket = yield* this.#options
-              .issueTicket(session.sessionId, clientPublicKey)
-              .pipe(toRemoteWorkflowError);
+            const ticket =
+              session.ticket ??
+              (yield* this.#options.issueTicket(session.sessionId, clientPublicKey).pipe(toRemoteWorkflowError));
             yield* this.#assertCurrentEffect(hostId, active, session.sessionId);
             return ticket;
           }),
