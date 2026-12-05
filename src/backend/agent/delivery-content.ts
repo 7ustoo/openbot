@@ -29,6 +29,7 @@ import { homeSkillRoot, homeSkillTagSlug } from "../home-skills";
 import type { DeliveryContext } from "../mailbox-store";
 import { QUIET_ANSWER } from "../messaging/messaging-prompt";
 import { userComputerTurnNote } from "./client-computer-tools";
+import { localTimeNote } from "./developer-instructions";
 import { deliveryObservations } from "./feedback-observations";
 import type { LiveVoiceRelayed } from "./live-voice";
 import {
@@ -136,7 +137,6 @@ export interface DeliveryPromptSources {
   workflowStepFeedsWork?: boolean;
   routineTimezone?: string | undefined;
   routineEndsAt?: string | undefined;
-  userTimezone?: string | undefined;
   wokenWaits?: readonly AgentWait[];
   continuesWait?: boolean;
   executionText?: string | undefined;
@@ -518,10 +518,10 @@ export function routineLocalTime(scheduledFor: string, timeZone: string | undefi
   return local ? [`Local time of this run: ${local}. Read dates such as today on this clock.`] : [];
 }
 
-function messageLocalTime(delivery: QueueDelivery, timeZone: string | undefined): string | null {
-  if (delivery.text.trimStart().startsWith("/")) return null;
+export function messageLocalTimeNote(delivery: QueueDelivery, timeZone: string): string | null {
+  if (delivery.sender.kind !== "user" || delivery.text.trimStart().startsWith("/")) return null;
   const local = zonedTime(delivery.createdAt, timeZone);
-  return local ? `Local time of this message: ${local}. Read dates such as today on this clock.` : null;
+  return local ? localTimeNote(`Local time of this message: ${local}. Read dates such as today on this clock.`) : null;
 }
 
 function zonedTime(at: string, timeZone: string | undefined): string | null {
@@ -812,8 +812,6 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   if (delivery.sender.kind === "user" && sources.executionText === undefined) {
     const note = taggedAgentsNote(delivery.text, delivery.recipientAgentId, agentNames);
     if (note) text += `\n\n${note}`;
-    const localTime = messageLocalTime(delivery, sources.userTimezone);
-    if (localTime) text += `\n\n${localTime}`;
   }
   if (
     delivery.sender.kind === "user" &&
