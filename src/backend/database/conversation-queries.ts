@@ -29,6 +29,7 @@ import {
   databaseRows,
   decodeConversationMessageJson,
   decodeConversationThreadRow,
+  optionalNumberColumn,
   optionalStringColumn,
   requiredNumberColumn,
   requiredStringColumn,
@@ -284,11 +285,23 @@ export class ConversationQueries {
   readConversationRevision(agentId: string, threadId: string | null): number {
     if (!threadId) return 0;
     const row = databaseRow(
-      this.#core.connection
-        .prepare("SELECT last_event_sequence FROM projection_threads WHERE thread_id = ? AND agent_id = ?")
+      this.#core
+        .statement("SELECT last_event_sequence FROM projection_threads WHERE thread_id = ? AND agent_id = ?")
         .get(threadId, agentId),
     );
     return row ? requiredNumberColumn(row, "last_event_sequence") : 0;
+  }
+
+  threadMessageChangeSequence(threadId: string): number | null {
+    const row = databaseRow(
+      this.#core
+        .statement(
+          `SELECT MAX(sequence) AS sequence FROM sync_message_changes
+           WHERE scope = 'thread' AND owner_id = ?`,
+        )
+        .get(threadId),
+    );
+    return row ? optionalNumberColumn(row, "sequence") : null;
   }
 
   readConversationRuntime(
@@ -441,8 +454,8 @@ export class ConversationQueries {
     if (!threadId) return emptyPage;
     const limit = pageLimit(requestedLimit);
     const thread = decodeConversationThreadRow(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `SELECT active_turn_id, last_event_sequence
            FROM projection_threads WHERE thread_id = ? AND agent_id = ?`,
         )
@@ -542,8 +555,8 @@ export class ConversationQueries {
   ): string | null {
     if (!throughMessageId) return null;
     const boundary = databaseRow(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `${ORDERED_THREAD_MESSAGES}
            SELECT ${ORDER_KEY_COLUMNS} FROM ordered WHERE message_id = ?`,
         )
@@ -551,8 +564,8 @@ export class ConversationQueries {
     );
     if (!boundary) return null;
     const row = databaseRow(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `${ORDERED_THREAD_MESSAGES}
            SELECT message_id FROM ordered
            WHERE (${ORDER_KEY_COLUMNS}) <= (?, ?, ?, ?, ?, ?, ?)
@@ -738,8 +751,8 @@ export class ConversationQueries {
     const routineFilter = conversationMarkerSqlFilter(exclusions);
     if (anchor.type === "latest") {
       const rows = databaseRows(
-        this.#core.connection
-          .prepare(
+        this.#core
+          .statement(
             `${ORDERED_THREAD_MESSAGES}
              SELECT ${ORDER_KEY_COLUMNS} FROM ordered
              WHERE 1 = 1 ${routineFilter}
@@ -752,8 +765,8 @@ export class ConversationQueries {
     if (anchor.type === "before") {
       const cursor = this.#pageCursor(threadId, anchor.cursor);
       const rows = databaseRows(
-        this.#core.connection
-          .prepare(
+        this.#core
+          .statement(
             `${ORDERED_THREAD_MESSAGES}
              SELECT ${ORDER_KEY_COLUMNS} FROM ordered
              WHERE (${ORDER_KEY_COLUMNS}) < (?, ?, ?, ?, ?, ?, ?)
@@ -765,8 +778,8 @@ export class ConversationQueries {
       return wholeGroups(rows, limit, PAGE_MESSAGE_LIMIT).reverse();
     }
     const anchorRow = databaseRow(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `${ORDERED_THREAD_MESSAGES}
            SELECT ${ORDER_KEY_COLUMNS} FROM ordered
            WHERE message_id = ? ${routineFilter}`,
@@ -776,8 +789,8 @@ export class ConversationQueries {
     if (!anchorRow) return [];
     const anchorKey = pageKeyValues(conversationRowCursor(anchorRow));
     const newerRows = databaseRows(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `${ORDERED_THREAD_MESSAGES}
            SELECT ${ORDER_KEY_COLUMNS} FROM ordered
            WHERE (${ORDER_KEY_COLUMNS}) > (?, ?, ?, ?, ?, ?, ?)
@@ -794,8 +807,8 @@ export class ConversationQueries {
     );
     const olderCap = PAGE_MESSAGE_LIMIT - reserved;
     const olderRows = databaseRows(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `${ORDERED_THREAD_MESSAGES}
            SELECT ${ORDER_KEY_COLUMNS} FROM ordered
            WHERE (${ORDER_KEY_COLUMNS}) <= (?, ?, ?, ?, ?, ?, ?)
@@ -812,8 +825,8 @@ export class ConversationQueries {
     const cursor = decodeConversationCursor(value);
     if (cursor.version === 2) return cursor;
     const row = databaseRow(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `${ORDERED_THREAD_MESSAGES}
            SELECT group_start, group_first, group_id, turn_rank FROM ordered WHERE message_id = ?`,
         )
@@ -836,8 +849,8 @@ export class ConversationQueries {
   ): { count: number; oldestAt: string | null } {
     const routineFilter = conversationMarkerSqlFilter(exclusions);
     const row = databaseRow(
-      this.#core.connection
-        .prepare(
+      this.#core
+        .statement(
           `${ORDERED_THREAD_MESSAGES}
            SELECT COUNT(*) AS older_count,
              (SELECT created_at FROM projection_thread_messages WHERE thread_id = ? ${routineFilter}
