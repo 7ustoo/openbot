@@ -2,9 +2,11 @@
     "Sağlayıcıya göre tahmini maliyet (USD). Kesin değerleri görmek için “Günlük verileri gör” seçeneğini kullanın.",
     "Sağlayıcıya göre token'lar (önbellek okumaları hariç). Kesin değerleri görmek için “Günlük verileri gör” seçeneğini kullanın.",
   "usage.chart.weekOf": "{date} haftası",
+  "usage.column.cacheHitRate": "Önbellek isabet oranı",
   "usage.column.loads": "Yükleme",
   "usage.column.agents": "Ajanlar",
   "usage.knownTokens": "Bilinen token'lar (önbellek okumaları hariç)",
+  "usage.cacheHitRate.summary": "Önbellek isabet oranı {rate}",
   "usage.missingUsage": "{providers} ile yapılan bazı turların token verisi yok. Bu toplamlar onları içermez.",
   "usage.provider.shareOfCost": "Bilinen maliyetin payı: {share}",
   "usage.provider.shareOfTokens": "Bilinen token'ların payı: {share}",
@@ -14,6 +16,7 @@
   "usage.monthlyTokens": "Aylık token'lar",
   "usage.viewDailyData": "Günlük verileri gör",
   "usage.totals.tokens": "Önbellek okumaları hariç token'lar",
+  "usage.totals.cacheHitRate": "Önbellek isabet oranı",
   "usage.totals.processedTokens": "İşlenen token'lar (önbellek okumaları dahil)",
   "usage.breakdown.skill": "Beceri",
   "usage.breakdown.bySkill": "Beceriye göre kullanım",
@@ -22,6 +25,8 @@
   "usage.updatedNever": "hiçbir zaman",
   "usage.about.tokens":
     "Token sayıları önbellek okumalarını içermez. Bir turdaki her model isteği önbellekteki konuşmayı yeniden okur, bu yüzden önbellek okumaları diğer token'ların katları kadar olabilir. Toplamlar bunları “Önbelleğe alınan girdi” olarak gösterir.",
+  "usage.about.cacheHitRate":
+    "Önbellek isabet oranı, önbelleğe alınan girdinin tüm girdiye bölümüdür: önbelleğe alınan girdi, önbelleğe alınmayan girdi ve önbellek oluşturma.",
   "usage.panel.workflows": "İş akışları",
   "usage.machine.label": "Makine kullanımı. CPU: {cpu}, bellek: {memory}",
   "usage.machine.openStorage": "Depolamayı aç. Disk: {percent}, {detail}",
