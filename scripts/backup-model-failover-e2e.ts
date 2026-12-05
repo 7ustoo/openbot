@@ -14,6 +14,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
+import { redactPostText } from "@openbot/logging";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
@@ -577,6 +578,7 @@ async function restart(providerAccounts?: InstanceType<typeof ProviderAccountSto
       .messages.filter((message) => message.author === "assistant" && message.itemType === "agentMessage")
       .map((message) => message.text);
   const answersBefore = answers();
+      redactModelText: redactPostText,
   assert.ok(
     imported.turns > 0 || database.providerHistoryImport(session.id)?.state === "complete",
     "The provider's saved transcript was read and imported.",
