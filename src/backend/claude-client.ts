@@ -384,6 +384,7 @@ interface ActiveTurn {
   lastNarration: { id: string; text: string } | null;
   narrationCount: number;
   thinkingBoundary: boolean;
+  continuesCutReply: boolean;
   stopHookBlocked: boolean;
   thinking: string;
   thinkingStarted: boolean;
@@ -2365,6 +2366,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       lastNarration: null,
       narrationCount: 0,
       thinkingBoundary: false,
+      continuesCutReply: false,
       stopHookBlocked: false,
       thinking: "",
       thinkingStarted: false,
@@ -2775,6 +2777,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       } else if (isRecord(event) && event.type === "message_delta") {
         const request = runtime.streamMessage.id ? runtime.requestUsage.get(runtime.streamMessage.id) : undefined;
         if (request) request.usage = withLargerOutputTokens(request.usage, event.usage);
+        const stopReason = isRecord(delta) ? delta.stop_reason : null;
+        if (runtime.activeTurn && isString(stopReason))
+          runtime.activeTurn.continuesCutReply = stopReason === "max_tokens";
       } else if (
         isRecord(event) &&
         event.type === "content_block_start" &&
@@ -2798,7 +2803,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       ) {
         this.#flushNarration(runtime);
         if (delta.type === "text_delta" && isString(delta.text)) {
-          this.#outputTurn(runtime);
+          this.#outputTurn(runtime).continuesCutReply = false;
           this.#closeThinkingBoundary(runtime);
           this.#bufferText(runtime, delta.text);
         } else if (delta.type === "thinking_delta" && isString(delta.thinking)) {
@@ -3212,7 +3217,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const turn = runtime.activeTurn;
     if (!turn || !text || turn.thinkingBlocks.get(key) === text) return;
     const begins = !turn.thinkingBlocks.has(key);
-    if (streamed && begins) this.#flushNarration(runtime);
+    if (streamed && begins && !turn.continuesCutReply) this.#flushNarration(runtime);
     turn.thinkingBlocks.set(key, text);
     if (begins) turn.thinkingTail = key;
     const thinking = [...turn.thinkingBlocks.values()].join("\n");
@@ -3304,7 +3309,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #markThinkingBoundary(runtime: ThreadRuntime): void {
-    if (runtime.activeTurn) runtime.activeTurn.thinkingBoundary = true;
+    if (runtime.activeTurn && !runtime.activeTurn.continuesCutReply) runtime.activeTurn.thinkingBoundary = true;
   }
 
   #closeThinkingBoundary(runtime: ThreadRuntime): void {
