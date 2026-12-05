@@ -131,6 +131,7 @@ export interface MainWindowContext {
   developmentProfile: string | null;
   developmentRemoteRole: "host" | "client" | null;
   developmentTestClientEnabled: boolean;
+  server: boolean;
   stopsFirstRenderer: boolean;
   isQuitting: () => boolean;
   keepRunningInBackground: () => boolean;
@@ -171,6 +172,7 @@ export function createMainWindowController({
   developmentProfile,
   developmentRemoteRole,
   developmentTestClientEnabled,
+  server,
   stopsFirstRenderer,
   isQuitting,
   keepRunningInBackground,
@@ -572,6 +574,7 @@ export function createMainWindowController({
   }
 
   async function loadRenderer(window: BrowserWindow, options: { restarted?: boolean } = {}): Promise<void> {
+    if (server) return;
     if (options.restarted) return loadRendererOnce(window, options);
     firstLoadPending = true;
     firstLoadRendererExits = [];
