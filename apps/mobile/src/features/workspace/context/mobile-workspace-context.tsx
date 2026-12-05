@@ -1497,20 +1497,26 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       ),
     [syncCollections],
   );
-  const { applyConversationReads, refreshConversationReads, markAgentRead, markAgentUnreadFrom, markAllRead } =
-    useConversationReads({
-      liveState,
-      readRefresh,
-      request,
-      loadConversation,
-      conversationStore,
-      loadGeneration,
-      removedServers,
-      capabilities: serverCapabilities.current,
-      activeServerId: activeServerIdRef,
-      agents: agentsRef,
-      readSynced: readSyncedConversationReads,
-    });
+  const {
+    applyConversationReads,
+    refreshConversationReads,
+    markAgentRead,
+    markAgentUnreadFrom,
+    markAllRead,
+    resendFailedReads,
+  } = useConversationReads({
+    liveState,
+    readRefresh,
+    request,
+    loadConversation,
+    conversationStore,
+    loadGeneration,
+    removedServers,
+    capabilities: serverCapabilities.current,
+    activeServerId: activeServerIdRef,
+    agents: agentsRef,
+    readSynced: readSyncedConversationReads,
+  });
 
   foregroundRef.current = foreground || voiceCallServerId !== null;
   const loadOpenChats = useCallback(
@@ -1874,6 +1880,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       connectionWaits.setResuming(hostId, resuming && status.phase !== "online");
       if (status.phase === "online") {
         connectionWaits.settle(hostId, null);
+        resendFailedReads(hostId);
         void queryClient.refetchQueries(
           {
             queryKey: queryKeys.chatMediaFiles(hostId),
@@ -1902,6 +1909,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       limitFirstConnection,
       backgroundRefreshStatus,
       queryClient,
+      resendFailedReads,
     ],
   );
   useEffect(() => {
