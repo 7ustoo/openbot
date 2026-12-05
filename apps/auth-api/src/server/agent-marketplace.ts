@@ -17,6 +17,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
 import { Effect, Result, Schema } from "effect";
+import { cachedCatalogAnswer, listCacheKey, marketplaceCache, purgeCatalog } from "./marketplace-cache";
 import {
   decodeMarketplaceCursor,
   encodeMarketplaceCursor,
@@ -72,7 +73,11 @@ export class AgentMarketplaceError extends Schema.TaggedError<AgentMarketplaceEr
 }
 
 export class AgentMarketplace {
-  constructor(private readonly bindings: Pick<WorkerBindings, "DB" | "SKILLS">) {}
+  private readonly cache: ReturnType<typeof marketplaceCache>;
+
+  constructor(private readonly bindings: Pick<WorkerBindings, "DB" | "SKILLS" | "CATALOG_CACHE">) {
+    this.cache = marketplaceCache(bindings);
+  }
 
   list(input: MarketplaceAgentQuery = {}) {
     return Effect.fn("AgentMarketplace.list")(() =>
@@ -141,7 +146,9 @@ export class AgentMarketplace {
               : null,
         };
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)), (read) =>
+      cachedCatalogAnswer(this.cache, "agents", listCacheKey(input), read),
+    );
   }
 
   get(agentId: string) {
@@ -154,7 +161,9 @@ export class AgentMarketplace {
           );
         return yield* marketplaceDecode(() => publicDetail(row));
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)), (read) =>
+      cachedCatalogAnswer(this.cache, "agents", `get:${agentId}`, read),
+    );
   }
 
   getListing(agentId: string) {
@@ -169,7 +178,9 @@ export class AgentMarketplace {
           );
         return yield* marketplaceDecode((): MarketplaceAgentDetail => ({ ...publicDetail(pending), pending: true }));
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)), (read) =>
+      cachedCatalogAnswer(this.cache, "agents", `listing:${agentId}`, read),
+    );
   }
 
   setCreatorAvatar(userId: string, listingId: string, show: boolean) {
@@ -189,7 +200,10 @@ export class AgentMarketplace {
             marketplaceError(new AgentMarketplaceError(404, "agent_not_found", "The owned agent was not found.")),
           );
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(
+      Effect.provide(MarketplaceStorage.layer(this.bindings)),
+      Effect.ensuring(purgeCatalog(this.cache, "agents")),
+    );
   }
 
   listMine(userId: string) {
@@ -369,7 +383,10 @@ export class AgentMarketplace {
           );
         return yield* marketplaceDecode(() => submission(row));
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(
+      Effect.provide(MarketplaceStorage.layer(this.bindings)),
+      Effect.ensuring(purgeCatalog(this.cache, "agents")),
+    );
   }
 
   avatar(agentId: string) {
@@ -446,7 +463,10 @@ export class AgentMarketplace {
             .run(),
         );
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(
+      Effect.provide(MarketplaceStorage.layer(this.bindings)),
+      Effect.ensuring(purgeCatalog(this.cache, "agents")),
+    );
   }
 
   recordInstall(agentId: string, userId: string, receiptId: string) {
@@ -537,7 +557,10 @@ export class AgentMarketplace {
               .run(),
           );
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(
+      Effect.provide(MarketplaceStorage.layer(this.bindings)),
+      Effect.ensuring(purgeCatalog(this.cache, "agents")),
+    );
   }
 
   setFeatured(agentId: string, featured: boolean) {
@@ -557,7 +580,10 @@ export class AgentMarketplace {
             marketplaceError(new AgentMarketplaceError(404, "agent_not_found", "The agent was not found.")),
           );
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(
+      Effect.provide(MarketplaceStorage.layer(this.bindings)),
+      Effect.ensuring(purgeCatalog(this.cache, "agents")),
+    );
   }
 
   setVerified(agentId: string, verified: boolean) {
@@ -577,7 +603,10 @@ export class AgentMarketplace {
             marketplaceError(new AgentMarketplaceError(404, "agent_not_found", "The agent was not found.")),
           );
       }),
-    )().pipe(Effect.provide(MarketplaceStorage.layer(this.bindings)));
+    )().pipe(
+      Effect.provide(MarketplaceStorage.layer(this.bindings)),
+      Effect.ensuring(purgeCatalog(this.cache, "agents")),
+    );
   }
 
   private validateSkillsEffect(
