@@ -2,6 +2,12 @@
   "prompt.question.chooseAll": "Scegli tutte le opzioni valide.",
   "prompt.question.somethingElse": "Altro",
   "prompt.approval.agentWorkspace": "Workspace dell'agente",
+  "prompt.inbox.label": "Richieste",
+  "prompt.inbox.title": "{agent} ha bisogno di te",
+  "prompt.inbox.needsYou": "Ha bisogno di te",
+  "prompt.inbox.hint.enter": "Premi ↑ in un messaggio vuoto per rispondere con i tasti",
+  "prompt.inbox.hint.keys": "1–9 scegli · Spazio seleziona · Invio invia · Esc indietro",
+  "prompt.inbox.count": { one: "{count} richiesta", other: "{count} richieste" },
   "prompt.approval.cut":
     "Questa scheda mostra solo l’inizio della richiesta, quindi offre solo Rifiuta. Se Consenti non appare a breve, aggiorna OpenBot sul server.",
   "prompt.approval.report.bugHeadline": "Hai trovato un bug? Risolviamolo.",

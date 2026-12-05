@@ -112,6 +112,7 @@ interface ComposerEditorProps {
   onValueChange: (value: string) => void;
   onSubmit: () => void;
   onSteer?: (() => void) | undefined;
+  onArrowUpWhenEmpty?: (() => boolean) | undefined;
   sendShortcut?: SendShortcut | undefined;
   onOpenAttachment?: ((attachment: DraftAttachment) => void) | undefined;
   onPasteFiles?:
@@ -914,6 +915,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
     return true;
   }
 
+  function emptyDraft(): boolean {
+    return props.value.trim().length === 0 && (props.attachments?.length ?? 0) === 0;
+  }
+
   function handleKeyDown(event: KeyboardEvent) {
     if (props.disabled) return;
     if (isComposing || event.isComposing || event.keyCode === 229 || event.key === "Process") return;
@@ -934,6 +939,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
     if (event.key === "Tab" && props.onSteer && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
       props.onSteer();
+      return;
+    }
+    if (isPlainArrowUp(event) && emptyDraft() && props.onArrowUpWhenEmpty?.()) {
+      event.preventDefault();
       return;
     }
     if (event.key === "Backspace" && removeAutomaticMentionSpace()) {
@@ -1296,4 +1305,8 @@ function MatchedText(props: { text: string; query: string }) {
       {(part) => (part.match ? <mark class="mention-picker-match">{part.text}</mark> : part.text)}
     </For>
   );
+}
+
+function isPlainArrowUp(event: KeyboardEvent): boolean {
+  return event.key === "ArrowUp" && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
 }
