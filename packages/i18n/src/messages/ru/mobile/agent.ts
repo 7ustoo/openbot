@@ -68,6 +68,7 @@
   "mobile.agent.runtime.hostDefault": "По умолчанию на хосте",
   "mobile.agent.runtime.account": "Аккаунт",
   "mobile.agent.runtime.accountNumbered": "Аккаунт {number}",
+  "mobile.agent.runtime.accountApiKeyNumbered": "API-ключ {number}",
   "mobile.agent.runtime.accountApiKey": "API-ключ",
   "mobile.agent.runtime.accountUnsupported": "Этот хост не позволяет менять аккаунт агента с удалённого устройства.",
   "mobile.agent.runtime.effort.none": "Нет",
