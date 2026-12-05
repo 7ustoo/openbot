@@ -26,6 +26,8 @@
     "Rutin zamanlaması geçersiz: {detail} Zamanlamayı düzeltip yeniden deneyin. openbot.tool_describe şemayı verir.",
   "error.agent.duplicateCleanupFailed": "Ajan çoğaltma başarısız oldu ve tamamlanmamış kopya kaldırılamadı.",
   "error.agent.commitEffectsFailed": "İşlem kaydedildi, ancak kaydedilen etkileri başarısız oldu.",
+  "error.agent.searchTimedOut": "Arama çok uzun sürdü. Daha belirgin kelimeler kullanıp yeniden deneyin.",
+  "error.agent.searchBusy": "Şu anda çok fazla arama çalışıyor. Birazdan yeniden deneyin.",
   "error.agent.instructionsTooLarge":
     "Talimat dosyası burada açılamayacak kadar büyük. Bir metin düzenleyicide kısaltın.",
   "error.agent.instructionsOutside":

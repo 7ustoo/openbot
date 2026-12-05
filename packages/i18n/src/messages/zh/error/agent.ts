@@ -20,6 +20,8 @@
   "error.agent.toolDescribeDiscoveryNames": "请直接调用 {names}。tool_describe 不描述发现工具。",
   "error.agent.routineScheduleArgumentsInvalid":
     "自动化任务的时间表无效：{detail} 请更正时间表后重试。openbot.tool_describe 可提供架构。",
+  "error.agent.searchTimedOut": "搜索用时过长。请使用更具体的词语后重试。",
+  "error.agent.searchBusy": "当前运行的搜索过多。请稍后重试。",
   "error.agent.instructionsTooLarge": "指令文件太大，无法在这里打开。请在文本编辑器中缩短它。",
   "error.agent.instructionsOutside": "指令文件指向助手工作区之外的位置，因此 OpenBot 不会打开它。",
   "error.agent.instructionsReadFailed": "无法读取指令文件。",

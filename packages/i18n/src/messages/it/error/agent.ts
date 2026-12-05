@@ -22,6 +22,8 @@
   "error.agent.routineScheduleArgumentsInvalid":
     "La pianificazione della routine non è valida: {detail} Correggi la pianificazione e riprova. openbot.tool_describe fornisce lo schema.",
   "error.agent.searchQueryRequired": "Serve un testo di ricerca.",
+  "error.agent.searchTimedOut": "La ricerca ha richiesto troppo tempo. Usa parole più precise e riprova.",
+  "error.agent.searchBusy": "Ci sono troppe ricerche in corso. Riprova tra poco.",
   "error.agent.instructionsTooLarge":
     "Il file delle istruzioni è troppo grande per aprirlo qui. Accorcialo in un editor di testo.",
   "error.agent.instructionsOutside":

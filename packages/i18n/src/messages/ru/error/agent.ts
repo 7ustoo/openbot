@@ -24,6 +24,9 @@
   "error.agent.routineScheduleArgumentsInvalid":
     "Расписание регулярной задачи некорректно: {detail} Исправьте расписание и повторите попытку. openbot.tool_describe возвращает схему.",
   "error.agent.commitEffectsFailed": "Транзакция зафиксирована, но её сохранённые действия не удалось выполнить.",
+  "error.agent.searchTimedOut":
+    "Поиск занял слишком много времени. Используйте более точные слова и повторите попытку.",
+  "error.agent.searchBusy": "Сейчас выполняется слишком много поисков. Повторите попытку чуть позже.",
   "error.agent.instructionsTooLarge":
     "Файл инструкций слишком большой, чтобы открыть его здесь. Сократите его в текстовом редакторе.",
   "error.agent.instructionsOutside":

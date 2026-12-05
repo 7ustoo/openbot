@@ -24,6 +24,8 @@
     "Chame {names} diretamente. tool_describe não descreve as ferramentas de busca.",
   "error.agent.routineScheduleArgumentsInvalid":
     "O agendamento da rotina é inválido: {detail} Corrija o agendamento e tente novamente. openbot.tool_describe fornece o esquema.",
+  "error.agent.searchTimedOut": "A busca demorou demais. Use palavras mais específicas e tente de novo.",
+  "error.agent.searchBusy": "Há buscas demais em andamento. Tente de novo em instantes.",
   "error.agent.instructionsTooLarge":
     "O arquivo de instruções é grande demais para abrir aqui. Encurte-o em um editor de texto.",
   "error.agent.instructionsOutside":
