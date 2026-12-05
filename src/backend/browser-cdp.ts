@@ -94,6 +94,7 @@ import { BrowserPageRequests } from "./browser-page-requests";
 import { guardedPress } from "./browser-press-guard";
 import { createFramePacer } from "./browser-screencast-pacing";
 import { probeSettle, SETTLE_BUSY_WAIT_MS, SETTLE_RESERVE_MS, waitForSettle } from "./browser-settle";
+import { elementBody } from "./browser-snapshot-delivery";
 import { CLICK_READ_TIMEOUT_MS, readClickTarget } from "./browser-user-click";
 import { BROWSER_VALUE_TOO_LARGE } from "./model-text-limit";
 import type { VaultCardSecret } from "./vault-items";
@@ -410,6 +411,7 @@ export class BrowserCdpEngine {
   #viewPress: PointerPoint | null = null;
   #targets = new Map<string, TargetRecord>();
   #lastSnapshot: BrowserSnapshot | null = null;
+  #referenceFloor = 0;
   #environment: BrowserEnvironment | null = null;
   #location: BrowserLocation | null = null;
   #locationApplied = false;
@@ -1108,7 +1110,20 @@ export class BrowserCdpEngine {
         };
         boundSerializedSnapshot(snapshot);
         const retainedRefs = new Set(snapshot.elements.map((element) => element.ref));
-        this.#targets = new Map([...parsed.targets].filter(([ref]) => retainedRefs.has(ref)));
+        const previousTargets = this.#targets;
+        const previousRevision = this.#lastSnapshot?.revision;
+        this.#targets = new Map(
+          [...parsed.targets]
+            .filter(([ref]) => retainedRefs.has(ref))
+            .map(([ref, record]) => [
+              ref,
+              {
+                ...record,
+                unchangedSince: unchangedSince(record, previousTargets, previousRevision, ref, context.revision),
+              },
+            ]),
+        );
+        if (!this.#lastSnapshot) this.#referenceFloor = context.revision;
         this.#lastSnapshot = snapshot;
         const emptyPage =
           parsed.elements.length === 0 &&
@@ -1322,6 +1337,8 @@ export class BrowserCdpEngine {
     );
   });
 
+    if (!this.#inReferenceChain(revision)) return yield* fillFieldsFailure("stale_snapshot");
+              const record = this.#referenceTarget(field.ref);
               const resolved = yield* this.#resolveElementEffect(send, target, deadline).pipe(
                 Effect.catch(() =>
                   Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "invalid_target")),
@@ -2057,6 +2074,29 @@ export class BrowserCdpEngine {
 
   hasUploadDocuments(): boolean {
     return this.#uploadDocumentIds.size > 0;
+  }
+
+  get referenceFloor(): number | null {
+    return this.#lastSnapshot ? this.#referenceFloor : null;
+  }
+
+  #inReferenceChain(revision: number): boolean {
+    const last = this.#lastSnapshot;
+    return last !== null && revision >= this.#referenceFloor && revision <= last.revision;
+  }
+
+  #referenceTarget(ref: string): TargetRecord | undefined {
+    const separator = ref.indexOf(":");
+    const last = this.#lastSnapshot;
+    const revision = Number(ref.slice(0, separator));
+    if (separator < 0 || !last || !this.#inReferenceChain(revision)) return undefined;
+    const record = this.#targets.get(`${last.revision}${ref.slice(separator)}`);
+    if (!record || revision < (record.unchangedSince ?? last.revision)) return undefined;
+    return record;
+  }
+
+  isCurrentReference(ref: string): boolean {
+    return this.#referenceTarget(ref) !== undefined;
   }
 
   invalidateReferences(): void {
@@ -3220,10 +3260,10 @@ export class BrowserCdpEngine {
       return { x: target.x, y: target.y };
     }
     if (target.kind === "ref") {
-      if (!this.#lastSnapshot || target.revision !== this.#lastSnapshot.revision) {
+      if (!this.#inReferenceChain(target.revision)) {
         return yield* browserFailure(new Error("Stale browser reference. Take a fresh snapshot before acting."));
       }
-      const record = this.#targets.get(target.ref);
+      const record = this.#referenceTarget(target.ref);
       const sessionId = record?.targetId ? this.#targetSessions.get(record.targetId)?.sessionId : undefined;
       if (!record || (record.targetId && sessionId === undefined))
         return yield* browserFailure(new Error("Element reference is no longer available. Take a fresh snapshot."));
@@ -4303,3 +4343,16 @@ const waitForPageSignal = Effect.fn("Browser.waitForPageSignal")((contents: WebC
     return Effect.sync(cleanup);
   }),
 );
+
+function unchangedSince(
+  record: TargetRecord,
+  previousTargets: ReadonlyMap<string, TargetRecord>,
+  previousRevision: number | undefined,
+  ref: string,
+  revision: number,
+): number {
+  if (previousRevision === undefined) return revision;
+  const previous = previousTargets.get(`${previousRevision}${ref.slice(ref.indexOf(":"))}`);
+  if (!previous || elementBody(previous.element) !== elementBody(record.element)) return revision;
+  return previous.unchangedSince ?? previousRevision;
+}
