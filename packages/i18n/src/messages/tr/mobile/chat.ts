@@ -322,6 +322,8 @@
   "mobile.chat.outbox.saveFailed":
     "Bekleyen mesajlar bu telefona kaydedilemedi. Gönderilene kadar uygulamayı açık tutun.",
   "mobile.chat.failure.verifyAccount": "Hesabı doğrula",
+  "mobile.chat.failure.retryOn": "Şununla dene…",
+  "mobile.chat.failure.retryFailed": "Yeniden deneme başlatılamadı.",
   "mobile.chat.activity.waitingForApproval": "Onayınız bekleniyor",
   "mobile.chat.approval.label": "Ajan onayı",
   "mobile.chat.approval.from": "{name} onay istiyor",

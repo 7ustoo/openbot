@@ -342,6 +342,8 @@
   "mobile.chat.outbox.saveFailed":
     "Не удалось сохранить ожидающие сообщения на этом телефоне. Не закрывайте приложение, пока они не будут отправлены.",
   "mobile.chat.failure.verifyAccount": "Подтвердить аккаунт",
+  "mobile.chat.failure.retryOn": "Повторить на…",
+  "mobile.chat.failure.retryFailed": "Не удалось начать повтор.",
   "mobile.chat.activity.waitingForApproval": "Ждём вашего подтверждения",
   "mobile.chat.approval.from": "{name} просит подтверждения",
   "mobile.chat.approval.title.fileChange": "Изменить файлы",

@@ -121,3 +121,5 @@
   "error.team.remoteChatContentUnsupported":
     "Bu bağlantı uzak içerik ayarını desteklemiyor. Sunucudaki OpenBot'u güncelleyin.",
   "error.team.remoteChatContentRequired": "Uzak içerik ayarı açık veya kapalı olmalıdır.",
+  "error.team.turnRetryUnsupported": "Bu sunucu bir turu yeniden deneyemez. Sunucudaki OpenBot'u güncelleyin.",
+  "error.team.retryModelInvalid": "Yeniden deneme modeli geçerli değil.",

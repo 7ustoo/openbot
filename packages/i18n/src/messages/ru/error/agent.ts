@@ -142,3 +142,5 @@
   "error.agent.screenCaptureFailed": "Не удалось сделать снимок экрана. Повторите попытку.",
   "error.agent.terminalNoAgent": "Папки этого агента нет на этом компьютере.",
   "error.agent.terminalFailed": "Не удалось запустить терминал.",
+  "error.agent.retryUnavailable": "Этот ход сейчас нельзя повторить.",
+  "error.agent.retryModelUnavailable": "Эта модель сейчас недоступна для этого агента.",

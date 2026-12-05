@@ -98,3 +98,5 @@
   "error.team.mediaApprovalChoiceInvalid": "媒体审批的选择无效。",
   "error.team.remoteChatContentUnsupported": "此连接不支持远程内容设置。请更新服务器上的 OpenBot。",
   "error.team.remoteChatContentRequired": "远程内容设置必须为开启或关闭。",
+  "error.team.turnRetryUnsupported": "此服务器无法重试一轮。请更新服务器上的 OpenBot。",
+  "error.team.retryModelInvalid": "重试模型无效。",

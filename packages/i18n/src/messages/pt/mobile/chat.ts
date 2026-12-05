@@ -306,6 +306,8 @@
   "mobile.chat.outbox.saveFailed":
     "Não foi possível salvar as mensagens em espera neste celular. Mantenha o app aberto até que sejam enviadas.",
   "mobile.chat.failure.verifyAccount": "Verificar conta",
+  "mobile.chat.failure.retryOn": "Repetir com…",
+  "mobile.chat.failure.retryFailed": "Não foi possível iniciar a nova tentativa.",
   "mobile.chat.approval.from": "{name} pede aprovação",
   "mobile.chat.approval.files": "Arquivos",
   "mobile.chat.approval.network": "Acesso à rede",

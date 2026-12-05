@@ -287,6 +287,8 @@
   "mobile.chat.outbox.saveFailed":
     "Impossibile salvare su questo telefono i messaggi in attesa. Tieni l'app aperta finché non vengono inviati.",
   "mobile.chat.failure.verifyAccount": "Verifica account",
+  "mobile.chat.failure.retryOn": "Riprova con…",
+  "mobile.chat.failure.retryFailed": "Impossibile avviare il nuovo tentativo.",
   "mobile.chat.approval.agentWorkspace": "Workspace dell'agente",
   "mobile.chat.approval.read": "Lettura di {path}",
   "mobile.chat.approval.write": "Scrittura di {path}",
