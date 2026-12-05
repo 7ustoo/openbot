@@ -45,6 +45,10 @@
   "provider.effort.ultra": "超高",
   "provider.geminiKey.descriptionHost":
     "在主机上保存 Gemini API 密钥。保存后会替代 Google 账号登录。若要用 Google 登录，请先移除密钥，再在 Gemini 行上选择“连接”。",
+  "provider.codexAccountKey.description":
+    "Codex 将密钥保存在这台电脑上，仅供此账号使用。OpenAI 按密钥对每个请求计费，而不是按 ChatGPT 套餐。其他账号不受影响。",
+  "provider.codexAccountKey.descriptionHost":
+    "Codex 将密钥保存在主机上，仅供此账号使用。OpenAI 按密钥对每个请求计费，而不是按 ChatGPT 套餐。其他账号不受影响。",
   "provider.cursorKey.title": "Cursor API 密钥",
   "provider.cursorKey.description":
     "第一个之后的每个 Cursor 账号都使用 API 密钥。在 Cursor 控制台的 Integrations 中创建密钥，然后粘贴到这里。密钥保存在这台电脑上。",
@@ -70,6 +74,7 @@
     "在主机上保存 OpenRouter API 密钥，即可使用 OpenRouter 提供的模型。OpenBot 会在它下载的 Pi CLI 中运行这些模型。",
   "provider.openrouterKey.label": "OpenRouter API 密钥",
   "provider.account.addWithCode": "用验证码添加账号",
+  "provider.account.addWithKey": "用 API 密钥添加账号",
   "provider.account.sameEmail": "与 {name} 的邮箱相同",
   "provider.account.cancelSignIn": "取消登录",
   "provider.account.finishSignIn": "请在浏览器中完成登录。",
