@@ -366,6 +366,10 @@ export class QueueControls {
                 context.delivery.sender.kind === "routine"
                   ? this.#routines.endTimeForDelivery(input.deliveryId)
                   : undefined,
+              userTimezone:
+                context.delivery.sender.kind === "user"
+                  ? this.#routines.userTimezoneForDelivery(input.deliveryId)
+                  : undefined,
               answeredRoutine: this.#drain.answeredRoutine(context.delivery),
               followsUpOwnAnswer: this.#mailbox.followsUpOwnAnswer(context.delivery),
               repeatsHandledResult: this.#mailbox.answersHandledRequest(input.deliveryId),

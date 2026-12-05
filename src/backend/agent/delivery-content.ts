@@ -136,6 +136,7 @@ export interface DeliveryPromptSources {
   workflowStepFeedsWork?: boolean;
   routineTimezone?: string | undefined;
   routineEndsAt?: string | undefined;
+  userTimezone?: string | undefined;
   wokenWaits?: readonly AgentWait[];
   continuesWait?: boolean;
   executionText?: string | undefined;
@@ -517,6 +518,12 @@ export function routineLocalTime(scheduledFor: string, timeZone: string | undefi
   return local ? [`Local time of this run: ${local}. Read dates such as today on this clock.`] : [];
 }
 
+function messageLocalTime(delivery: QueueDelivery, timeZone: string | undefined): string | null {
+  if (delivery.text.trimStart().startsWith("/")) return null;
+  const local = zonedTime(delivery.createdAt, timeZone);
+  return local ? `Local time of this message: ${local}. Read dates such as today on this clock.` : null;
+}
+
 function zonedTime(at: string, timeZone: string | undefined): string | null {
   const date = new Date(at);
   if (!timeZone || Number.isNaN(date.getTime())) return null;
@@ -805,6 +812,8 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
   if (delivery.sender.kind === "user" && sources.executionText === undefined) {
     const note = taggedAgentsNote(delivery.text, delivery.recipientAgentId, agentNames);
     if (note) text += `\n\n${note}`;
+    const localTime = messageLocalTime(delivery, sources.userTimezone);
+    if (localTime) text += `\n\n${localTime}`;
   }
   if (
     delivery.sender.kind === "user" &&

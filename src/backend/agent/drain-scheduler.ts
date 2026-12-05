@@ -1139,6 +1139,10 @@ export class DrainScheduler {
                 item.delivery.sender.kind === "routine"
                   ? this.#routines.endTimeForDelivery(item.delivery.id)
                   : undefined,
+              userTimezone:
+                item.delivery.sender.kind === "user"
+                  ? this.#routines.userTimezoneForDelivery(item.delivery.id)
+                  : undefined,
               answeredRoutine: followsUpOwnAnswer
                 ? null
                 : routineTaskOnce(this.answeredRoutine(item.delivery), item.delivery, routineTasksSent),
