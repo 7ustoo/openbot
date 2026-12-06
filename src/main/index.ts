@@ -741,16 +741,16 @@ function attachWindowsSessionEndHandlers(window: BrowserWindow): void {
       void Effect.runPromise(services.providerRuntimes.stop()).catch((error) =>
         logger.warn("Provider runtimes did not stop.", toLogValue(error)),
       );
-    closeDatabaseBeforeSessionEnds();
+    closeDatabaseBeforeExit("The database did not close before Windows ended the session.");
   });
 }
 
-function closeDatabaseBeforeSessionEnds(): void {
+function closeDatabaseBeforeExit(failureMessage: string): void {
   if (!services) return;
   try {
     services.closeDatabase();
   } catch (error) {
-    logger.warn("The database did not close before Windows ended the session.", toLogValue(error));
+    logger.warn(failureMessage, toLogValue(error));
   }
 }
 
@@ -2192,6 +2192,7 @@ function forceExitAfterShutdownDeadline(deadlineMs: number): void {
   setTimeout(() => {
     logger.error(`OpenBot did not quit within ${deadlineMs} ms and will exit now.`);
     runMarker?.quitTimedOut();
+    closeDatabaseBeforeExit("The database did not close before the forced exit.");
     app.exit(0);
   }, deadlineMs);
 }
