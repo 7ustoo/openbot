@@ -212,6 +212,8 @@
   "connector.whatsapp.senderAccess": "Accesso di {name}",
   "connector.whatsapp.senderReplies": "Può dare compiti",
   "connector.whatsapp.senderReadOnly": "Sola lettura",
+  "connector.whatsapp.senderMentions": "Solo menzioni",
+  "connector.whatsapp.senderEveryMessage": "Ogni messaggio",
   "connector.whatsapp.addContact": "Aggiungi contatto",
   "connector.whatsapp.addGroup": "Aggiungi gruppo",
   "connector.whatsapp.contactTitle": "Aggiungi un contatto",

@@ -336,6 +336,8 @@
   "connector.whatsapp.senderAccess": "{name} erişimi",
   "connector.whatsapp.senderReplies": "İş verebilir",
   "connector.whatsapp.senderReadOnly": "Salt okunur",
+  "connector.whatsapp.senderMentions": "Yalnızca bahsetmeler",
+  "connector.whatsapp.senderEveryMessage": "Her mesaj",
   "connector.whatsapp.addContact": "Kişi ekle",
   "connector.whatsapp.addGroup": "Grup ekle",
   "connector.whatsapp.contactTitle": "Bir kişi ekleyin",
