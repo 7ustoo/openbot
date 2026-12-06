@@ -75,6 +75,8 @@ import { MESSAGING_TOOL_DEFINITIONS } from "./messaging/messaging-tools";
 import { ROUTINE_FLOW_TOOL_DEFINITIONS } from "./routine-flows/routine-flow-tools";
 import {
   ROUTINE_INSTRUCTION_RULE,
+  routineCheckScriptUpdateZodSchema,
+  routineCheckScriptZodSchema,
   routineInstructionZodSchema,
   routineLimitPolicyZodSchema,
   routineMissedPolicyUpdateZodSchema,
@@ -519,6 +521,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
       limitPolicy: routineLimitPolicyZodSchema.optional(),
       missedPolicy: routineMissedPolicyZodSchema.optional(),
       runIn: routineRunPlaceZodSchema.optional(),
+      checkScript: routineCheckScriptZodSchema.optional(),
     },
   },
   {
@@ -572,6 +575,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
       limitPolicy: routineLimitPolicyZodSchema.optional(),
       missedPolicy: routineMissedPolicyUpdateZodSchema.optional(),
       runIn: routineRunPlaceZodSchema.optional(),
+      checkScript: routineCheckScriptUpdateZodSchema.optional(),
     },
   },
   {

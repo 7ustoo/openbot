@@ -9,6 +9,7 @@
     "此服务器上的 OpenBot {version} 多次启动失败后已停止。在服务器上安装更新的 OpenBot 版本即可解决。",
   "error.team.channelContextUnsupported": "此连接不支持在频道中开始新对话或压缩。",
   "error.team.channelPictureUnsupported": "当前连接不支持频道图片。",
+  "error.team.routineCheckScriptsUnsupported": "此连接不支持自动化任务的检查脚本。",
   "error.team.historyDeleteUnsupported": "当前连接不支持删除历史记录。",
   "error.team.channelTaskCancelUnsupported": "当前连接不支持取消频道任务。",
   "error.team.membersCannotDeleteChannelHistory": "成员不能删除频道历史记录。",

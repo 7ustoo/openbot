@@ -13,6 +13,10 @@ const OUTPUT_BYTES = 256 * 1024;
         waitThread: () => null,
         queueHold: () => null,
         routineDeleted: () => Effect.void,
+        checkScriptSkips: () => Effect.succeed(false),
+        forkRun: (run) => {
+          Effect.runFork(run);
+        },
 async function crashChild(root: string, kind: ScheduleKind): Promise<never> {
 const cases: CaseResult[] = [];
   cases.push(row);

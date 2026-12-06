@@ -65,6 +65,7 @@
   "error.backend.channelLeadStopped": "频道主责的模型在回答前停止了。请重试，或选择一位成员。",
   "error.backend.channelAssigneeRemoved": "被派的成员已被移除。",
   "error.backend.channelAssigneeReassign": "被派的成员不可用。请重新分派此任务。",
+  "error.backend.routineCheckScriptInvalid": "检查脚本必须是智能体 scripts 文件夹中的文件名。",
   "error.backend.routineRunGone": "该自动化任务的此次运行已不存在。",
   "error.backend.routineRunFailedNoReason": "运行因错误而停止，但没有收到原因。打开这次运行，查看智能体做了什么。",
   "error.backend.turnStartUnconfirmed":

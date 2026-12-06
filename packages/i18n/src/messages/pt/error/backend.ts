@@ -95,6 +95,8 @@
     "O modelo do líder parou antes de responder. Tente novamente ou escolha um membro.",
   "error.backend.channelAssigneeRemoved": "O membro responsável foi removido.",
   "error.backend.channelAssigneeReassign": "O membro responsável está indisponível. Reatribua esta tarefa.",
+  "error.backend.routineCheckScriptInvalid":
+    "O script de verificação deve ser o nome de um arquivo na pasta de scripts do agente.",
   "error.backend.routineRunGone": "Esta execução da rotina não existe mais.",
   "error.backend.routineRunFailedNoReason":
     "A execução parou com um erro, mas nenhum motivo foi informado. Abra a execução para ver o que o agente fez.",

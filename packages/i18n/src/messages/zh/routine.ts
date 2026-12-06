@@ -82,3 +82,8 @@
   "routine.webhook.pointerInvalid": "指针需以“/”开头，例如 /order/status。",
   "routine.settings.runInThread": "在单独的话题中运行",
   "routine.settings.runInSaveFailed": "自动化任务已保存，但单独话题设置未保存，请重试。",
+  "routine.settings.checkScript.label": "检查脚本",
+  "routine.settings.checkScript.help":
+    "每次计划运行前，OpenBot 会运行智能体 scripts 文件夹中的此脚本。如果脚本没有发现新内容，本次运行将在不使用模型的情况下结束。",
+  "routine.settings.checkScript.remove": "移除脚本",
+  "routine.settings.checkScript.removeFailed": "未能移除检查脚本，请重试。",

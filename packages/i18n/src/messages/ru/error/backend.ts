@@ -101,6 +101,7 @@
   "error.backend.memorySelectionUserControlled": "Этот выбор памяти задаёт пользователь. Сохраните выбор пользователя.",
   "error.backend.memorySearchQuery": "Введите одно или несколько слов для поиска, не более 256 символов.",
   "error.backend.memoryOperationFailed": "Операция с памятью не удалась. Повторите попытку.",
+  "error.backend.routineCheckScriptInvalid": "Скрипт проверки должен быть именем файла в папке скриптов агента.",
   "error.backend.routineRunGone": "Этого запуска регулярной задачи больше нет.",
   "error.backend.routineRunFailedNoReason":
     "Запуск остановился с ошибкой, но причина не пришла. Откройте запуск, чтобы увидеть, что сделал агент.",

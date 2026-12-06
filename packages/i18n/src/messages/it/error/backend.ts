@@ -97,6 +97,8 @@
     "Il modello del responsabile si è fermato prima di rispondere. Riprova o scegli un membro.",
   "error.backend.channelAssigneeRemoved": "Il membro assegnato è stato rimosso.",
   "error.backend.channelAssigneeReassign": "Il membro assegnato non è disponibile. Riassegna questa attività.",
+  "error.backend.routineCheckScriptInvalid":
+    "Lo script di controllo deve essere il nome di un file nella cartella degli script dell'agente.",
   "error.backend.routineRunGone": "Questa esecuzione della routine non esiste più.",
   "error.backend.routineRunFailedNoReason":
     "L’esecuzione si è fermata con un errore, ma senza un motivo. Apri l’esecuzione per vedere cosa ha fatto l’agente.",

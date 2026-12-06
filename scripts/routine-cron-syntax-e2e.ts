@@ -26,6 +26,10 @@ const VALID = ["*/10 * * * *", "0,10 * * * *", "0-50/10 * * * *", "00-50/010 * *
         waitThread: () => null,
         queueHold: () => null,
         routineDeleted: () => Effect.void,
+        checkScriptSkips: () => Effect.succeed(false),
+        forkRun: (run) => {
+          Effect.runFork(run);
+        },
   const expectedNext = RELEASED_NEXT_RUN[expression];
   assert.ok(expectedNext, "Each released stored case needs its next run.");
   await delivery(fixture, row, edited, expectedNext);

@@ -1779,6 +1779,7 @@ export class InstanceTransferService {
                   ...(routine.limitPolicy ? { limitPolicy: routine.limitPolicy } : {}),
                   ...(routine.missedPolicy ? { missedPolicy: routine.missedPolicy } : {}),
                   ...(routine.runIn ? { runIn: routine.runIn } : {}),
+                  ...(routine.checkScript ? { checkScript: routine.checkScript } : {}),
                 },
                 { recordConversationEvent: false },
               ),
@@ -2078,6 +2079,7 @@ function transferRoutine(routine: Routine | ChannelRoutine): TransferAgent["rout
     ...(routine.limitPolicy ? { limitPolicy: routine.limitPolicy } : {}),
     ...(routine.missedPolicy ? { missedPolicy: routine.missedPolicy } : {}),
     ...("runIn" in routine && routine.runIn ? { runIn: routine.runIn } : {}),
+    ...("checkScript" in routine && routine.checkScript ? { checkScript: routine.checkScript } : {}),
   };
 }
 
