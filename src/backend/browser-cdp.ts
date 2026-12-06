@@ -4214,7 +4214,9 @@ export class BrowserCdpEngine {
     if (environment.colorScheme !== "system") {
       features.push({ name: "prefers-color-scheme", value: environment.colorScheme });
     }
-    if (environment.reducedMotion) features.push({ name: "prefers-reduced-motion", value: "reduce" });
+    if (environment.reducedMotion !== "system") {
+      features.push({ name: "prefers-reduced-motion", value: environment.reducedMotion });
+    }
     yield* send("Emulation.setEmulatedMedia", { features });
   });
 
@@ -4231,7 +4233,7 @@ export class BrowserCdpEngine {
     if (!viewport || environment?.viewport.mode === "custom") return environment;
     return {
       colorScheme: environment?.colorScheme ?? "system",
-      reducedMotion: environment?.reducedMotion ?? false,
+      reducedMotion: environment?.reducedMotion ?? "system",
       viewport: { mode: "custom", width: viewport.width, height: viewport.height, deviceScaleFactor: 0, preset: null },
     };
   }
