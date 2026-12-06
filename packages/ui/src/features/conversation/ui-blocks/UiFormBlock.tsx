@@ -1,5 +1,6 @@
 import { Button, Field, Input, KeyRound, Lock, NativeSelect, Textarea } from "@openbot/ui";
-import { createSignal, createUniqueId, For, Match, Show, Switch } from "solid-js";
+import { createEffect, createSignal, createUniqueId, For, Match, Show, Switch } from "solid-js";
+import { bindSecretFieldFocus } from "./secret-field-focus";
 interface AnswerRow {
   field: UiFormField;
   value?: string;
@@ -48,6 +49,18 @@ function SecretFormIcon(props: { shown: boolean }) {
 export function UiFormBlock(props: UiBlockProps<UiFormSpec>) {
   const { t } = useText();
   const formId = createUniqueId();
+  const [cardElement, setCardElement] = createSignal<HTMLElement>();
+  const asksSecret = () => props.spec.fields.some(isSecretFormField);
+
+  createEffect(
+    () => (asksSecret() && !frozen() && props.disabled !== true ? cardElement() : undefined),
+    (card) => {
+      if (!card) return;
+      return bindSecretFieldFocus(card, () =>
+        document.getElementById(formId)?.querySelector<HTMLInputElement>("input[type=password]"),
+      );
+    },
+  );
   const summarized = () => state().status === "answered" && props.spec.fields.some(isSecretFormField);
   const shownFields = () =>
     frozen() && state().status !== "answered"
@@ -61,7 +74,7 @@ export function UiFormBlock(props: UiBlockProps<UiFormSpec>) {
     });
   const outcome = () => (summarized() ? undefined : state().outcome);
   const cardError = (): string | undefined => (rejected() ? t("uiBlock.form.invalid") : props.error);
-      icon={<SecretFormIcon shown={props.spec.fields.some(isSecretFormField)} />}
+      icon={<SecretFormIcon shown={asksSecret()} />}
       outcome={outcome()}
       waiting={props.disabled !== true}
       error={cardError()}
@@ -70,6 +83,10 @@ export function UiFormBlock(props: UiBlockProps<UiFormSpec>) {
           {props.spec.submit ?? t("uiBlock.form.submit")}
         </Button>
       }
+      elementRef={(element) => {
+        setCardElement(element);
+        props.elementRef?.(element);
+      }}
       <Show
         when={!summarized() && shownFields().length > 0}
         fallback={summarized() ? <FormAnswerRows rows={answerRows()} /> : undefined}
