@@ -274,6 +274,7 @@
   "mobile.server.settings.signalHomePlaceSanJose2": "San Jose 2",
   "mobile.server.settings.signalHomePlaceSydney": "Sydney",
   "mobile.server.settings.signalHomePlaceSingapore": "Singapore",
+  "mobile.server.settings.signalHomePlaceTokyo": "Tokyo",
   "mobile.server.settings.voiceModelDescription":
     "Gli agenti su questo server usano questo modello per trascrivere l’audio dei video senza sottotitoli.",
   "mobile.server.settings.voiceModelLoading": "Caricamento del riconoscimento vocale…",

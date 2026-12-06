@@ -188,6 +188,7 @@
   "server.settings.signalHomePlaceSanJose2": "San Jose 2",
   "server.settings.signalHomePlaceSydney": "Sydney",
   "server.settings.signalHomePlaceSingapore": "Singapore",
+  "server.settings.signalHomePlaceTokyo": "Tokyo",
   "server.settings.voiceModel.section": "Riconoscimento vocale",
   "server.settings.voiceModel.description":
     "Gli agenti su questo server usano questo modello per trascrivere l’audio dei video senza sottotitoli.",
