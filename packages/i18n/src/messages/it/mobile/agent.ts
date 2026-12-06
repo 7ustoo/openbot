@@ -1,3 +1,6 @@
+  "mobile.agent.pin.pinInFolder": "Fissa nella cartella",
+  "mobile.agent.pin.unpinFromFolder": "Non fissare nella cartella",
+  "mobile.agent.pin.pinnedInFolder": "Fissato nella cartella",
   "mobile.agent.drag.pinHere": "Rilascia qui per fissare",
   "mobile.agent.appearance.style": "Stile dell'avatar",
   "mobile.agent.appearance.stylePlush": "Peluche",

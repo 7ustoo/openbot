@@ -61,6 +61,9 @@
   "sidebar.folder.topLevel": "Верхний уровень",
   "sidebar.folder.unread": {
   },
+  "sidebar.pinInFolder": "Закрепить в папке",
+  "sidebar.unpinFromFolder": "Открепить в папке",
+  "sidebar.pinnedInFolder": "Закреплено в папке",
   "sidebar.agentMenu.markUnread": "Отметить непрочитанным",
   "sidebar.agentMenu.unmute": "Включить уведомления",
   "sidebar.agentMenu.hide": "Скрыть агента",

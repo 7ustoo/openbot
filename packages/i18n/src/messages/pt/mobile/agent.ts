@@ -1,4 +1,7 @@
   "mobile.agent.session.unsupported": "Este computador anfitrião não aceita configurações de provedor.",
+  "mobile.agent.pin.pinInFolder": "Fixar na pasta",
+  "mobile.agent.pin.unpinFromFolder": "Desafixar da pasta",
+  "mobile.agent.pin.pinnedInFolder": "Fixado na pasta",
   "mobile.agent.drag.pinHere": "Solte aqui para fixar",
   "mobile.agent.appearance.style": "Estilo do avatar",
   "mobile.agent.appearance.stylePlush": "Pelúcia",

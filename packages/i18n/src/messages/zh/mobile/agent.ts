@@ -1,3 +1,6 @@
+  "mobile.agent.pin.pinInFolder": "在文件夹中置顶",
+  "mobile.agent.pin.unpinFromFolder": "取消文件夹置顶",
+  "mobile.agent.pin.pinnedInFolder": "已在文件夹中置顶",
   "mobile.agent.drag.pinHere": "拖到这里以置顶",
   "mobile.agent.appearance.style": "头像风格",
   "mobile.agent.appearance.stylePlush": "毛绒",
