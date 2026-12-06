@@ -33,7 +33,11 @@ Object.assign(globalThis, {
   run: (command) =>
     runCommand(command, {
       groupId: null,
-      allow: async (kind, url, detail) => { asks.push({ kind, url, detail, action: command.kind }); await whileAsked(); },
+      allow: async (kind, url, detail) => {
+        asks.push({ kind, url, detail, action: command.kind });
+        if (kind === "site" && globalThis.deny && url.startsWith(globalThis.deny)) throw new Error("Denied in the test.");
+        await whileAsked();
+      },
       addToGroup: async () => undefined,
       watchDownloads: async (_url, _allowed, action) => ({ value: await action(), downloads: [] }),
       labels: { working: "Frames test", takeOver: "Take over", userControl: "You control this page", done: "Done" },
@@ -125,6 +129,10 @@ interface Report {
   comment?: string;
   commentPress?: string;
   inner?: string;
+  textClick?: string;
+  cssType?: string;
+  ambiguous?: string;
+  denied?: string;
   made?: Record<string, string>;
   asks?: Ask[];
   passed: boolean;
@@ -144,6 +152,11 @@ try {
     assert.ok(isDynamicRecord(answer) && isString(answer.text), `The ${value.kind} command gave no text.`);
     return answer.text;
   };
+  const refused = (value: ClientBrowserCommand) =>
+    command(value).then(
+      () => "",
+      (error: unknown) => String(error),
+    );
   const asks = async (): Promise<Ask[]> => {
     const answer = await worker.evaluate<unknown>("globalThis.asks");
     assert.ok(Array.isArray(answer));
@@ -226,6 +239,38 @@ try {
   const innerFrame = reportFrame.childFrames()[0];
   assert.equal(await innerFrame?.evaluate(() => document.body.innerText.trim()), "Inner text");
 
+  await reportFrame.evaluate(() => {
+    document.body.dataset.clicked = "";
+  });
+  report.textClick = await command({ kind: "click", tabId, target: { text: "Export" } });
+  assert.equal(
+    await reportFrame.evaluate(() => document.body.dataset.clicked),
+    "yes",
+    "A click by text reached the button in the cross-origin frame.",
+  );
+  const commentCss = 'div[aria-label="Comment"]';
+  const cssText = `Css ${run}`;
+  report.cssType = await command({ kind: "type", tabId, target: { css: commentCss }, text: cssText, submit: false });
+  const commentText = () =>
+    reportFrame.evaluate(() => document.querySelector("[contenteditable]")?.textContent?.trim());
+  assert.equal(await commentText(), cssText, "Typing by CSS reached the editor in the cross-origin frame.");
+  const frameAsks = (await asks()).filter((ask) => ask.kind === "site" && ask.url.startsWith(framedOrigin));
+  assert.ok(
+    frameAsks.some((ask) => ask.detail === '"Export"' && ask.action === "click") &&
+      frameAsks.some((ask) => ask.detail === commentCss && ask.action === "type"),
+    "A text or CSS target in the cross-origin frame asks the site approval for the frame origin.",
+  );
+
+  report.ambiguous = await refused({ kind: "click", tabId, target: { css: "[contenteditable]" } });
+  assert.match(report.ambiguous, /embedded frames\. Use the ref/, "A target in more than one frame asks for a ref.");
+
+  await worker.evaluate(`globalThis.deny = ${JSON.stringify(framedOrigin)}`);
+  report.denied = await refused({ kind: "type", tabId, target: { css: commentCss }, text: "Denied", submit: false });
+  await worker.evaluate("globalThis.deny = undefined");
+  assert.match(report.denied, /Denied in the test/);
+  assert.equal(await commentText(), cssText, "A denied frame approval stops the typing.");
+  report.asks = await asks();
+
   const made: Record<string, string> = {};
   report.made = made;
   const openMade = async (how: string) => {
@@ -237,11 +282,6 @@ try {
     assert.ok(isString(id));
     return { popup, id };
   };
-  const refused = (value: ClientBrowserCommand) =>
-    command(value).then(
-      () => "",
-      (error: unknown) => String(error),
-    );
   for (const how of Object.keys(OPENS)) {
     const { popup, id } = await openMade(how);
     const before = (await asks()).length;

@@ -988,14 +988,51 @@ async function allowFrame(url: string, frame: Frame | undefined, detail: string,
   if (looksLikeGrant(frame.url)) await context.allow("sign-in", frame.url, detail);
 }
 
+const embeddedFrames = (frames: Map<string, Frame>) =>
+  [...frames.values()].filter(
+    (frame) => frame.parent !== undefined && (frame.url.startsWith("about:") || isWebUrl(frame.url)),
+  );
+
+type Purpose = "click" | "type" | "select";
+
+const searched = (purpose: Purpose) => (purpose === "select" ? "select" : INTERACTIVE);
+
+async function framesWith(id: number, target: ClientBrowserTarget, purpose: Purpose): Promise<Frame[]> {
+  const frames = await listFrames(id);
+  const deadline = Date.now() + FRAME_BUDGET_MS;
+  const input = { target, focus: false, probe: true, interactive: searched(purpose), purpose };
+  const matches: Frame[] = [];
+  let read = 0;
+  for (const frame of embeddedFrames(frames)) {
+    if (read === MAX_FRAMES || Date.now() > deadline) break;
+    const box = await frameBox(id, frame, frames).catch(quiet);
+    if (box && (box.width < 1 || box.height < 1)) continue;
+    read += 1;
+    if ((await inPage(id, pageLocate, input, frame).catch(quiet))?.found === true) matches.push(frame);
+  }
+  return matches;
+}
+
+async function targetFrame(id: number, target: ClientBrowserTarget, purpose: Purpose): Promise<Frame | undefined> {
+  if (!("text" in target) && !("css" in target)) return frameOf(id, target);
+  const input = { target, focus: false, probe: true, interactive: searched(purpose), purpose };
+  const top = await inPage(id, pageLocate, input);
+  if (top.found === true || isString(top.reason)) return undefined;
+  const matches = await framesWith(id, target, purpose);
+  if (matches.length > 1)
+    throw new BrowserCommandError(
+      "failed",
+      `${targetWords(target)} matches elements in ${matches.length} embedded frames. Use the ref from the snapshot.`,
+    );
+  return matches[0];
+}
+
 async function frameSections(id: number, budget: { start: number; elements: number; text: number }) {
   const frames = await listFrames(id);
   const refs = new Map<string, Frame>();
   frameRefs.set(id, refs);
   const lines: string[] = [];
-  const children = [...frames.values()].filter(
-    (frame) => frame.parent !== undefined && (frame.url.startsWith("about:") || isWebUrl(frame.url)),
-  );
+  const children = embeddedFrames(frames);
   const deadline = Date.now() + FRAME_BUDGET_MS;
   let read = 0;
   let left = 0;
@@ -1145,18 +1182,16 @@ interface Located {
 async function locate(
   id: number,
   target: ClientBrowserTarget,
+  frame: Frame | undefined,
   focus: boolean,
-  purpose: "click" | "type" | "select",
+  purpose: Purpose,
 ): Promise<Located> {
-  const interactive = purpose === "select" ? "select" : INTERACTIVE;
-  const frame = frameOf(id, target);
   const gone = `No element matches ${targetWords(target)}. Take a new snapshot.`;
-  const value: DynamicRecord = await inPage(id, pageLocate, { target, focus, interactive, purpose }, frame).catch(
-    (error: unknown) => {
-      if (!frame || endsCommand(error)) throw error;
-      return { found: false, reason: gone };
-    },
-  );
+  const input = { target, focus, probe: false, interactive: searched(purpose), purpose };
+  const value: DynamicRecord = await inPage(id, pageLocate, input, frame).catch((error: unknown) => {
+    if (!frame || endsCommand(error)) throw error;
+    return { found: false, reason: gone };
+  });
   if (value.found !== true) throw new BrowserCommandError("failed", isString(value.reason) ? value.reason : gone);
   const box = frame ? await frameBox(id, frame, await listFrames(id)).catch(quiet) : null;
   if (frame && !box) throw new BrowserCommandError("failed", gone);
@@ -1196,9 +1231,10 @@ async function click(
   from: string | undefined,
 ): Promise<ClientBrowserResult> {
   await context.allow("site", url, targetWords(target));
-  await allowFrame(url, frameOf(id, target), targetWords(target), context);
   await attachForInput(id);
-  const found = await locate(id, target, false, "click");
+  const frame = await targetFrame(id, target, "click");
+  await allowFrame(url, frame, targetWords(target), context);
+  const found = await locate(id, target, frame, false, "click");
   if (looksLikeGrant(url) || looksLikeGrant(found.href)) await context.allow("sign-in", url, found.label);
   if (found.download) await context.allow("download", url, found.href || found.label);
   await overlay(id, "click", found.x, found.y);
@@ -1218,11 +1254,11 @@ async function focusAllowedField(
   context: CommandContext,
 ): Promise<{ found: Located; frame: Frame | undefined }> {
   const { target } = command;
-  const frame = frameOf(id, target);
   await context.allow("site", url, targetWords(target));
-  await allowFrame(url, frame, targetWords(target), context);
   await attachForInput(id);
-  const found = await locate(id, target, false, command.kind);
+  const frame = await targetFrame(id, target, command.kind);
+  await allowFrame(url, frame, targetWords(target), context);
+  const found = await locate(id, target, frame, false, command.kind);
   if (command.kind === "type" && found.dropdown) throw new BrowserCommandError("failed", TYPED_AT_DROPDOWN);
   const site = frameSite(frame, url);
   if (found.password) await context.allow("password", site, found.label);
@@ -1230,7 +1266,7 @@ async function focusAllowedField(
   if (looksLikeGrant(url)) await context.allow("sign-in", url, found.label);
   await overlay(id, "point", found.x, found.y);
   agentControls(id);
-  await locate(id, target, true, command.kind);
+  await locate(id, target, frame, true, command.kind);
   return { found, frame };
 }
 
@@ -1856,8 +1892,9 @@ function pageSelect(values: string[]) {
 function pageLocate(input: {
   target: ClientBrowserTarget;
   focus: boolean;
+  probe: boolean;
   interactive: string;
-  purpose: "click" | "type" | "select";
+  purpose: Purpose;
 }) {
   const { target } = input;
   const visible = (element: Element) => {
@@ -1968,6 +2005,7 @@ function pageLocate(input: {
     }
   }
   if (!element) return { found: false };
+  if (input.probe) return { found: true };
   const field = fieldOf(element);
   globalThis.openbotField = new WeakRef(field);
   const opaque = (node: Element) =>
