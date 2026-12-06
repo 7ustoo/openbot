@@ -163,7 +163,13 @@ const SLOW_WAKE_PROVIDERS: ReadonlySet<AgentProvider> = new Set(["codex", "devin
 const PROVIDER_UNASSIGNED_RELEASE_MS = 60_000;
 const PROVIDER_IDLE_CHECK_MS = 60_000;
 
-function assignedProviderIdleReleaseMs(provider: AgentProvider): number {
+export interface ProviderIdleRelease {
+  afterMs: number;
+  checkMs: number;
+}
+
+function assignedProviderIdleReleaseMs(provider: AgentProvider, idleRelease: ProviderIdleRelease | null): number {
+  if (idleRelease) return idleRelease.afterMs;
   return SLOW_WAKE_PROVIDERS.has(provider) ? SLOW_WAKE_IDLE_RELEASE_MS : PROVIDER_IDLE_RELEASE_MS;
 }
 
@@ -457,6 +463,7 @@ export class ProviderRuntime implements ProviderPort {
   readonly #modelCatalog: ModelCatalog;
   readonly #off: Set<AgentProvider>;
   readonly #saveProviderUse: (provider: AgentProvider, on: boolean) => Effect.Effect<void, ProviderOperationFailed>;
+  readonly #idleRelease: ProviderIdleRelease | null;
   readonly #installedChosen: Set<AgentProvider>;
   readonly #installedFallback = new Set<AgentProvider>();
   readonly #saveInstalledChoice: (
@@ -489,8 +496,10 @@ export class ProviderRuntime implements ProviderPort {
     reportMcpSignIn?: (provider: AgentProvider, server: string, signInText: string) => void;
     recordMcpStartFailure?: (config: McpServerConfig) => void;
     accounts?: ProviderAccountStore;
+    idleRelease?: ProviderIdleRelease;
   }) {
     this.#off = new Set(options.offProviders);
+    this.#idleRelease = options.idleRelease ?? null;
     this.#saveProviderUse = options.saveProviderUse ?? (() => Effect.void);
     this.#installedChosen = new Set(options.installedCliProviders);
     this.#saveInstalledChoice = options.saveInstalledCliChoice ?? (() => Effect.void);
@@ -922,7 +931,7 @@ export class ProviderRuntime implements ProviderPort {
         continue;
       }
       const limit = this.#hooks.isProviderAssigned(provider)
-        ? assignedProviderIdleReleaseMs(provider)
+        ? assignedProviderIdleReleaseMs(provider, this.#idleRelease)
         : PROVIDER_UNASSIGNED_RELEASE_MS;
       if (now - lastUsed < limit) continue;
       logger.info("Stopped an idle provider CLI.", { provider });
@@ -934,7 +943,8 @@ export class ProviderRuntime implements ProviderPort {
         continue;
       }
       if (this.#hooks.isAgentBusy(agentId)) confined.lastUsed = now;
-      if (now - confined.lastUsed < assignedProviderIdleReleaseMs(confined.client.provider)) continue;
+      if (now - confined.lastUsed < assignedProviderIdleReleaseMs(confined.client.provider, this.#idleRelease))
+        continue;
       logger.info("Stopped an idle Workspace only provider process.", { provider: confined.client.provider, agentId });
       yield* this.#stopConfined(agentId, confined);
     }
@@ -1506,7 +1516,7 @@ export class ProviderRuntime implements ProviderPort {
             Effect.forkIn(this.#scope),
           ),
         ),
-      PROVIDER_IDLE_CHECK_MS,
+      this.#idleRelease?.checkMs ?? PROVIDER_IDLE_CHECK_MS,
     );
     this.#idleCheck.unref?.();
     this.#watchSignInFiles();

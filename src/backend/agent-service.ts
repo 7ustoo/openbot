@@ -322,7 +322,12 @@ import {
   isPlanLimitDiagnostic,
   providerResetDelayMs,
 } from "./agent/provider-diagnostics";
-import { type AgentClientFactory, ProviderRuntime, toProviderOperationFailed } from "./agent/provider-runtime";
+import {
+  type AgentClientFactory,
+  type ProviderIdleRelease,
+  ProviderRuntime,
+  toProviderOperationFailed,
+} from "./agent/provider-runtime";
 import { ProviderSignInWaits } from "./agent/provider-sign-in-waits";
 import { QueueControls } from "./agent/queue-controls";
 import {
@@ -492,6 +497,8 @@ export interface AgentServiceOptions {
   contextCompactionTimeoutMs?: number;
   cacheExpiryCompactionDelayMs?: number;
   cacheExpiryCompaction?: () => boolean;
+  contextCompactionSize?: (provider: AgentProvider) => number | null;
+  providerIdleRelease?: ProviderIdleRelease;
   mediaApprovalCredits?: () => MediaApprovalCreditsSetting;
   creditAsks?: {
     muted: (personIds: readonly string[]) => boolean;
@@ -1022,6 +1029,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#providers = new ProviderRuntime({
       offProviders: options.offProviders ?? [],
       ...(options.providerAccounts ? { accounts: options.providerAccounts } : {}),
+      ...(options.providerIdleRelease ? { idleRelease: options.providerIdleRelease } : {}),
       saveProviderUse: (provider, on) =>
         (options.saveProviderUse?.(provider, on) ?? Effect.void).pipe(toProviderOperationFailed),
       installedCliProviders: options.installedCliProviders ?? [],
@@ -1339,6 +1347,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       timeoutMs: options.contextCompactionTimeoutMs,
       cacheExpiryDelayMs: options.cacheExpiryCompactionDelayMs,
       cacheExpiryEnabled: options.cacheExpiryCompaction,
+      compactionSize: options.contextCompactionSize,
       changed: () => this.#emitRuntimeSnapshot(),
       store,
       providers: this.#providers,
@@ -5381,6 +5390,24 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     agentId: string,
     externalThreadId: string,
   ) {
+    const agent = this.#store.get(agentId);
+    if (!agent) return;
+    if (!this.#providers.agentClientRunning(agent) && this.#providers.agentClientCurrent(agent)) {
+      if (!this.#mayCompactBeforeCacheExpiry(agentId, externalThreadId)) return;
+      const started = yield* this.#providers.ensureAgentClient(agent).pipe(
+        Effect.as(true),
+        Effect.catch((failure) =>
+          Effect.sync(() => {
+            logger.warn("The provider did not start to compact before the prompt cache expires.", {
+              agentId,
+              error: failure.cause,
+            });
+            return false;
+          }),
+        ),
+      );
+      if (!started) return;
+    }
     if (yield* this.#holdsBackgroundWork(externalThreadId)) return;
     const reserved = yield* lifecycleStep("compact before cache expiry", () =>
       this.#reserveCacheExpiryCompaction(agentId, externalThreadId),
@@ -5405,15 +5432,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return Result.isFailure(background) || background.success;
   }).bind(this);
 
+  #threadOpenOnOtherClient(externalThreadId: string, client: AgentClient): boolean {
+    const open = this.#conversation.openClientFor(externalThreadId);
+    return open !== undefined && open !== client && open.running;
+  }
+
   #reserveCacheExpiryCompaction(agentId: string, externalThreadId: string): boolean {
     const agent = this.#store.get(agentId);
-    const client = agent ? this.#providers.clientForAgent(agent) : null;
     if (
       !agent ||
-      !client ||
-      client.contextCompaction === "handoff" ||
       !this.#providers.agentClientRunning(agent) ||
-      this.#conversation.openClientFor(externalThreadId) !== client
+      !this.#providers.clientForAgent(agent) ||
+      !this.#mayCompactBeforeCacheExpiry(agentId, externalThreadId)
+    )
+      return false;
+    return this.#compaction.reserve(agentId, externalThreadId, true, null, "cacheExpiry");
+  }
+
+  #mayCompactBeforeCacheExpiry(agentId: string, externalThreadId: string): boolean {
+    const agent = this.#store.get(agentId);
+    if (!agent) return false;
+    const client = this.#providers.clientForAgent(agent);
+    if (
+      (client?.contextCompaction ?? this.#compactionMode(agent)) === "handoff" ||
+      (client !== null && this.#threadOpenOnOtherClient(externalThreadId, client))
     )
       return false;
     const threadId = this.#conversation.publicThreadId(agentId, externalThreadId);
@@ -5424,7 +5466,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const task = taskId !== null && !this.#tasks.isRoutineThreadId(threadId);
     const channel = this.channels.store.channelForThread(threadId) !== null;
     if (!main && !task && !channel) return false;
-    if (
+    return !(
       !this.#usageLimits.mayDrain(agentId) ||
       this.#mailbox.hasUnfinishedDelivery(agentId) ||
       this.#compaction.heldThreads(agentId).length > 0 ||
@@ -5433,9 +5475,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#store.database.readActiveTurnId(agentId, threadId) ||
       (main && this.#threads.mainContextBusy(agent)) ||
       (task && taskId !== null && this.#mailbox.taskBusy(agentId, taskId))
-    )
-      return false;
-    return this.#compaction.reserve(agentId, externalThreadId, true, null, "cacheExpiry");
+    );
   }
 
   readonly clearChannelContext = Effect.fn("AgentService.clearChannelContext")(function* (
