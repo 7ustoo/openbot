@@ -38,4 +38,4 @@
   "startup.recoveryActionFailed": "O OpenBot não conseguiu fazer esta ação.",
   "startup.databaseCheckTitle": "Verificando o banco de dados",
   "startup.databaseCheckBody":
-    "O OpenBot não foi fechado corretamente da última vez, então verifica seus dados antes de abrir. Com um banco de dados grande, isso pode levar alguns minutos.",
+    "O OpenBot verifica seus dados antes de abrir. Com um banco de dados grande, isso pode levar alguns minutos.",
