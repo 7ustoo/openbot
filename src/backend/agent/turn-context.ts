@@ -110,10 +110,10 @@ export class TurnContext {
     if (stopNote !== undefined) this.#stopNotes.delete(threadId);
     this.#restored.delete(threadId);
     const stopped = command ? undefined : stoppedSubagents.get(threadId);
-    if (!command) {
+    this.#sentStoppedSubagents.delete(threadId);
+    if (stopped) {
       stoppedSubagents.delete(threadId);
-      if (stopped) this.#sentStoppedSubagents.set(threadId, stopped);
-      else this.#sentStoppedSubagents.delete(threadId);
+      this.#sentStoppedSubagents.set(threadId, stopped);
     }
     const memory = this.#memories.get(threadId);
     const teammates = this.#teammates.get(threadId);
