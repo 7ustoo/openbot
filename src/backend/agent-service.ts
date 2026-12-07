@@ -113,7 +113,6 @@ import type {
   QueuedMessageReceipt,
   QueueHold,
   QueueSnapshot,
-  QueueWorkHold,
   ReadAgentTaskAroundInput,
   ReadAgentTaskPageInput,
   ReadSharedTableInput,
@@ -196,6 +195,7 @@ import {
   isAgentAnswer,
   isContextResetMarker,
   isCustomProviderHarness,
+  isQueueWorkHold,
   type MacPermissionId,
   type McpServerAccess,
   type MediaApprovalCreditsSetting,
@@ -804,12 +804,6 @@ export interface AgentServiceOptions {
 
 const GAME_BUILD_LIMIT = "4 minutes";
 const USER_SEND_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
-const OWN_CHAT_WORK_HOLDS: ReadonlyMap<string, QueueWorkHold> = new Map([
-  ["agent-client-changing", "agent-restarting"],
-  ["usage-limit", "usage-limit"],
-  ["machine", "server-busy"],
-  ["one-turn", "one-turn"],
-]);
 const OWN_CHAT_UNSHOWN_HOLDS: ReadonlySet<string> = new Set([
   "active-turn",
   "drain-running",
@@ -9652,7 +9646,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #ownChatWorkHold(agentId: string): QueueHold | null {
     const held = this.#drain.ownChatQueueHold(agentId);
     if (held === null || OWN_CHAT_UNSHOWN_HOLDS.has(held)) return null;
-    const reason = OWN_CHAT_WORK_HOLDS.get(held) ?? "agent-busy";
+    const reason = publicHold(held);
+    if (reason === null || !isQueueWorkHold(reason)) return null;
     const limited =
       reason === "server-busy" && this.#memoryHold.mayDrain(agentId) && this.#memoryHold.turnLimitChosen();
     return { reason: limited ? "turn-limit" : reason };
