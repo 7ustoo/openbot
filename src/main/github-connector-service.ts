@@ -90,6 +90,7 @@ interface AccountRuntime {
   refreshFailures: number;
   lastRefreshFailure: unknown;
   listedRepositories: string | null;
+  reachedRepositories: readonly string[];
 }
 
 type PublicRepositories = z.infer<typeof publicRepositoriesSchema>["repositories"];
@@ -610,6 +611,7 @@ export class GitHubConnectorService {
       refreshFailures: 0,
       lastRefreshFailure: null,
       listedRepositories: null,
+      reachedRepositories: [],
     };
     this.#runtimes.set(userId, runtime);
     return runtime;
@@ -933,6 +935,14 @@ export class GitHubConnectorService {
     const generation = this.#generation;
     const userToken = yield* this.#accessTokenFor(userId);
     if (!userToken) return;
+    yield* this.#installationRepositories(userToken).pipe(
+      Effect.tap(({ repositories }) =>
+        Effect.sync(() => {
+          runtime.reachedRepositories = repositories.map((repository) => repository.fullName.toLowerCase());
+        }),
+      ),
+      Effect.catch(() => Effect.void),
+    );
     if (yield* runtime.botTokens.renew(userToken)) yield* this.#refused(userToken);
     const current = yield* this.#serialize(() =>
       Effect.gen({ self: this }, function* () {
@@ -1153,6 +1163,11 @@ export class GitHubConnectorService {
       }
       for (const owner of botTokens.owners()) {
         if (!owners.has(owner)) owners.set(owner, record.accessToken);
+      }
+    }
+    for (const record of connected) {
+      for (const repository of this.#runtimes.get(record.userId)?.reachedRepositories ?? []) {
+        if (!repositories.has(repository)) repositories.set(repository, record.accessToken);
       }
     }
     const repositoriesContent = [...repositories].map(([repository, token]) => `${repository}\t${token}\n`).join("");
