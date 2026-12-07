@@ -10,6 +10,7 @@
   "browser.liveView.dialog.page": "此页面显示",
   "browser.liveView.dialog.waiting": "页面正在等待你的回答。",
   "browser.liveView.dialog.ok": "确定",
+  "browser.fullView.pageShownElsewhere": "浏览器现在显示的是另一个页面。选择此页面即可在这里显示。",
   "browser.secret.saveToVaultOn": "保存到 {server} 的保险库",
   "browser.secret.saveToVaultLocal": "保存到这台电脑的保险库",
   "browser.secret.saveHintLocal": "之后，这台电脑上的助手无需询问你即可登录。",

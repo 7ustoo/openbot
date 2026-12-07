@@ -18,6 +18,8 @@
   "browser.liveView.dialog.page": "Questa pagina dice",
   "browser.liveView.dialog.waiting": "La pagina attende la tua risposta.",
   "browser.liveView.dialog.ok": "OK",
+  "browser.fullView.pageShownElsewhere":
+    "Il browser ora mostra un’altra pagina. Seleziona questa pagina per mostrarla qui.",
   "browser.secret.takeOver": "Intervieni",
   "browser.secret.ended": "Questa richiesta di accesso è terminata. Chiedi all’agente di riprovare.",
   "browser.secret.vaultSkip.agentScript":

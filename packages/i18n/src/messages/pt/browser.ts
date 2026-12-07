@@ -17,6 +17,8 @@
   "browser.liveView.dialog.page": "Esta página diz",
   "browser.liveView.dialog.waiting": "A página aguarda sua resposta.",
   "browser.liveView.dialog.ok": "OK",
+  "browser.fullView.pageShownElsewhere":
+    "O navegador está mostrando outra página. Selecione esta página para mostrá-la aqui.",
   "browser.secret.signInPage": "Página de login",
   "browser.secret.openSignInPage": "Abrir página de login no navegador",
   "browser.secret.takeOver": "Assumir",

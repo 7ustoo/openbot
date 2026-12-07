@@ -20,6 +20,8 @@
   "browser.liveView.dialog.page": "Bu sayfa diyor ki",
   "browser.liveView.dialog.waiting": "Sayfa yanıtınızı bekliyor.",
   "browser.liveView.dialog.ok": "Tamam",
+  "browser.fullView.pageShownElsewhere":
+    "Tarayıcı şu anda başka bir sayfa gösteriyor. Burada göstermek için bu sayfayı seçin.",
   "browser.secret.ended": "Bu oturum açma isteği sona erdi. Ajandan tekrar denemesini isteyin.",
   "browser.secret.vaultSkip.agentScript":
     "Bir ajan bu sitede bir betik çalıştırdığı için OpenBot kayıtlı oturum bilgilerinizi kullanmadı. Kullanmak için bu sitenin diğer sekmelerini kapatın, ardından ajandan sayfayı yeniden yüklemesini ve tekrar denemesini isteyin.",
