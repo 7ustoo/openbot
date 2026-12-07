@@ -375,6 +375,7 @@ import {
   workflowMediaAnswerError,
   workflowMediaError,
 } from "./agent/workflow-generation-error";
+import { promptInstructionsFile } from "./agent/workspace-instructions";
 import { confinedWritesAllowed, effectiveAgentFolders } from "./agent/workspace-sandbox";
 import type { AgentApiKeys } from "./agent-api-keys";
 import { type AgentClient, type AgentProvider, fixedContextCompaction } from "./agent-client";
@@ -3344,6 +3345,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         (candidate) => candidate.provider === agent.provider && candidate.id === agent.model,
       );
       if (!model) return yield* failed(sourceText("error.provider.noModel"));
+      const instructionsFile = yield* promptInstructionsFile(agent.workspacePath, []);
       if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
       if (this.#profileClients.busy()) return yield* failed(sourceText("error.agent.sideQuestionBusy"));
       const taskId = input.taskId;
@@ -3365,7 +3367,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           generateTextWithoutTools(
             client,
             { ...model, defaultReasoningEffort: agent.reasoningEffort },
-            sideQuestionPrompt(agent, messages, input),
+            sideQuestionPrompt(agent, messages, input, instructionsFile),
             cancelled,
           ),
         )
