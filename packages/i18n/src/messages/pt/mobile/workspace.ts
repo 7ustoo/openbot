@@ -1,3 +1,5 @@
+  "mobile.workspace.status.unreachable": "Servidor inacessível",
+  "mobile.workspace.status.unreachableHint": "Verifique se o servidor está ligado e conectado.",
   "mobile.workspace.error.sectionsLoadFailed": "Não foi possível carregar as pastas. Tente novamente.",
   "mobile.workspace.error.sectionsUnsupported": "Este computador anfitrião não permite alterar pastas.",
   "mobile.workspace.error.sidebarOffline": "Conecte-se a este servidor para alterar as pastas.",
