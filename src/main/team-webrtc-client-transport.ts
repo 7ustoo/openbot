@@ -1030,6 +1030,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
         bridge.off("hostWaiting", onHostWaiting);
         bridge.off("signalReady", onSignalReady);
         bridge.off("signalHeld", onSignalHeld);
+        bridge.off("remoteCandidates", onRemoteCandidates);
       };
       cleanupConnectionWait = cleanup;
       active.cancelConnectionWait = (cause = new Error(sourceText("error.remote.connectionCancelled"))) => {
@@ -1037,6 +1038,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
         reject(cause);
       };
       let signalReady = false;
+      let hostSentNoCandidates = false;
       const timeOut = () => {
         cleanup();
         const stage = active.authentication?.started ? "auth" : signalReady ? "ice" : "signal";
@@ -1044,14 +1046,17 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
           new TeamWebRtcConnectError(
             `connect_timeout_${stage}`,
             sourceText(
-              stage === "ice"
-                ? "error.remote.iceFailed"
-                : stage === "auth"
-                  ? "error.remote.serverAnswerTimeout"
+              stage === "auth" || (stage === "ice" && hostSentNoCandidates)
+                ? "error.remote.serverAnswerTimeout"
+                : stage === "ice"
+                  ? "error.remote.iceFailed"
                   : "error.remote.connectionServiceUnreachable",
             ),
           ),
         );
+      };
+      const onRemoteCandidates = (candidateHostId: string, candidates: number) => {
+        if (candidateHostId === hostId) hostSentNoCandidates = candidates === 0;
       };
       let timer = setTimeout(timeOut, CONNECT_LIMIT_MILLISECONDS);
       let hostWaited = false;
@@ -1107,6 +1112,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
       bridge.on("signalReady", onSignalReady);
       bridge.on("signalHeld", onSignalHeld);
       bridge.on("hostWaiting", onHostWaiting);
+      bridge.on("remoteCandidates", onRemoteCandidates);
     }
     active.authentication = {
       ticket: bootstrap.ticket,
