@@ -313,9 +313,6 @@
   "mobile.settings.conversations.fullQualityPhotos": "Fotoğrafları tam kalitede gönder",
   "mobile.settings.conversations.fullQualityPhotosFooter":
     "Bu kapalıyken uygulama her fotoğrafın daha küçük bir kopyasını gönderir, uzun kenarda en fazla 2048 piksel. Yavaş bağlantıda daha hızlı ulaşır. Orijinal fotoğrafı göndermek için açın.",
-  "mobile.settings.conversations.fullScreenCamera": "Tam ekran kamerayı kullan",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "Açık olduğunda Kamera, yakınlaştırma ve tüm lenslerle sistem kamerasını açar. Kapalı olduğunda sohbette küçük bir kamera açılır.",
   "mobile.settings.profile.options": "Profil seçenekleri",
   "mobile.settings.profile.activity.title": "{server} üzerindeki etkinlik",
   "mobile.settings.profile.activity.offline": "Etkinliğini görmek için {server} sunucusuna bağlan.",

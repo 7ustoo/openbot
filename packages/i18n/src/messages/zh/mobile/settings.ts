@@ -241,9 +241,6 @@
   "mobile.settings.conversations.fullQualityPhotos": "以原始画质发送照片",
   "mobile.settings.conversations.fullQualityPhotosFooter":
     "关闭时，应用会发送每张照片的较小副本，长边最多 2048 像素，在慢速连接上更快送达。打开后发送原始照片。",
-  "mobile.settings.conversations.fullScreenCamera": "使用全屏相机",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "开启后，“相机”会打开系统相机，可使用变焦和所有镜头。关闭后，会在聊天中打开一个小相机。",
   "mobile.settings.profile.options": "个人资料选项",
   "mobile.settings.profile.activity.title": "{server} 上的活动",
   "mobile.settings.profile.activity.offline": "连接到 {server} 以查看你的活动。",
