@@ -90,6 +90,7 @@
   "mobile.chat.attachment.useSkill": "Usar habilidade ou app",
     "{name}: escolha imagens, áudio MP3, vídeo MOV ou MP4, arquivos ZIP, PDF, documentos do Office, EML, texto, Markdown, dados ou arquivos de código-fonte.",
   "mobile.chat.attachment.tooLarge": "{name} tem mais de {limit}.",
+  "mobile.chat.attachment.cameraUnavailable": "Este dispositivo não tem câmera.",
   "mobile.chat.attachment.photoNotLoaded":
     "A foto não carregou. Abra-a no app Fotos até ela aparecer por completo e tente novamente.",
   "mobile.chat.composer.voiceSettings": "Ajustes de voz",
