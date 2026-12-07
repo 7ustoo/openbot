@@ -935,15 +935,17 @@ export class GitHubConnectorService {
     const generation = this.#generation;
     const userToken = yield* this.#accessTokenFor(userId);
     if (!userToken) return;
-    yield* this.#installationRepositories(userToken).pipe(
-      Effect.tap(({ repositories }) =>
-        Effect.sync(() => {
-          runtime.reachedRepositories = repositories.map((repository) => repository.fullName.toLowerCase());
-        }),
-      ),
-      Effect.catch(() => Effect.void),
+    const [reached, refused] = yield* Effect.all(
+      [
+        this.#installationRepositories(userToken).pipe(
+          Effect.map(({ repositories }) => repositories.map((repository) => repository.fullName.toLowerCase())),
+          Effect.orElseSucceed(() => null),
+        ),
+        runtime.botTokens.renew(userToken),
+      ],
+      { concurrency: "unbounded" },
     );
-    if (yield* runtime.botTokens.renew(userToken)) yield* this.#refused(userToken);
+    if (refused) yield* this.#refused(userToken);
     const current = yield* this.#serialize(() =>
       Effect.gen({ self: this }, function* () {
         if (
@@ -953,6 +955,7 @@ export class GitHubConnectorService {
           !this.#accountConnected(userId)
         )
           return false;
+        if (reached) runtime.reachedRepositories = reached;
         yield* this.#writeRoutingFilesEffect();
         return true;
       }),
