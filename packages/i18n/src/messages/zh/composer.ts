@@ -46,6 +46,12 @@
   "composer.queueEdit.receivedKept": "智能体已收到这条消息，因此你的编辑已结束。你的修改仍在消息框中。",
   "composer.queueEdit.deletedKept": "这条消息已被删除，因此你的编辑已结束。你的修改仍在消息框中。",
   "composer.queueEdit.endedKept": "此编辑在保存前已结束。你的修改仍在消息框中。",
+  "composer.voice.silentMicrophone": "麦克风“{microphone}”没有传来声音。",
+  "composer.voice.silentMicrophoneUnnamed": "麦克风没有传来声音。",
+  "composer.voice.silentMicrophoneHelp.mac":
+    "打开“系统设置”→“声音”，在“输入”中选择你的麦克风。另外，请在“系统设置”→“隐私与安全性”→“麦克风”中确认已允许使用麦克风。",
+  "composer.voice.silentMicrophoneHelp.windows": "打开“设置”→“系统”→“声音”，在“输入”中选择你的麦克风。",
+  "composer.voice.silentMicrophoneHelp.linux": "打开电脑的声音设置，选择你的麦克风作为输入设备。",
   "composer.voice.readFailed": "无法朗读回复。",
   "composer.voice.languageUnsupported": "无法朗读回复。暂不支持这种语言。",
   "composer.error.changeFastMode": "无法更改快速模式，请重试。",

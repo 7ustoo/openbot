@@ -83,6 +83,13 @@
   "composer.queueEdit.deletedKept":
     "Bu mesaj silindi, bu yüzden düzenlemeniz sona erdi. Değişiklikleriniz hâlâ mesaj kutusunda.",
   "composer.queueEdit.endedKept": "Bu düzenleme kaydedilmeden önce sona erdi. Değişiklikleriniz hâlâ mesaj kutusunda.",
+  "composer.voice.silentMicrophone": "“{microphone}” mikrofonu ses göndermedi.",
+  "composer.voice.silentMicrophoneUnnamed": "Mikrofon ses göndermedi.",
+  "composer.voice.silentMicrophoneHelp.mac":
+    "Sistem Ayarları → Ses’i açın ve Giriş altında mikrofonunuzu seçin. Ayrıca mikrofonun Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon’da izinli olduğunu denetleyin.",
+  "composer.voice.silentMicrophoneHelp.windows": "Ayarlar → Sistem → Ses’i açın ve Giriş altında mikrofonunuzu seçin.",
+  "composer.voice.silentMicrophoneHelp.linux":
+    "Bilgisayarın ses ayarlarını açın ve mikrofonunuzu giriş aygıtı olarak seçin.",
   "composer.voice.readFailed": "Yanıt sesli okunamadı.",
   "composer.voice.languageUnsupported": "Yanıt sesli okunamadı. Bu dil henüz desteklenmiyor.",
   "composer.error.saveUnconfirmed": "Kaydetme doğrulanmadı. Sonucu kontrol etmek için Kaydet'i tekrar deneyin.",
