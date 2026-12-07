@@ -77,6 +77,10 @@
   "routine.settings.copyRunCommand": "Copia comando di avvio",
   "routine.settings.runCommandCopied": "Comando di avvio copiato",
   "routine.settings.copyRunCommandFailed": "Impossibile copiare il comando di avvio.",
+  "routine.webhook.hostRemoved":
+    "Questo OpenBot è stato rimosso dal tuo account, quindi questo endpoint non funziona più. Ricollegalo per ottenere un nuovo endpoint e dallo al mittente.",
+  "routine.webhook.connectAgain": "Ricollega",
+  "routine.webhook.connectAgainFailed": "Impossibile ricollegare questo OpenBot. Riprova.",
   "routine.webhook.useSenderSecret": "Usa il segreto del mittente",
   "routine.webhook.senderSecretTitle": "Usare il segreto di firma del mittente?",
   "routine.webhook.senderSecretDescription":

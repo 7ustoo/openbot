@@ -90,6 +90,10 @@
   "routine.settings.resumeFailed": "Не удалось возобновить эту регулярную задачу.",
   "routine.settings.deleting": "Удаление…",
   "routine.settings.copyRunCommand": "Копировать команду запуска",
+  "routine.webhook.hostRemoved":
+    "Этот OpenBot удалён из вашего аккаунта, поэтому этот эндпоинт больше не работает. Подключите его снова, чтобы получить новый эндпоинт, и передайте его отправителю.",
+  "routine.webhook.connectAgain": "Подключить снова",
+  "routine.webhook.connectAgainFailed": "Не удалось снова подключить этот OpenBot. Попробуйте ещё раз.",
   "routine.webhook.useSenderSecret": "Использовать секрет отправителя",
   "routine.webhook.senderSecretTitle": "Использовать секрет подписи отправителя?",
   "routine.webhook.senderSecretDescription":

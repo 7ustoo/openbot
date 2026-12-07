@@ -48,7 +48,7 @@ import {
 import { withRoutinePauseReasons, withRoutineRunPlaces } from "@openbot/team-client/team-api-requests";
 import type { Effect } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
-import type { HostEventsApi } from "../host-events-api";
+import type { HostEventsApi, HostEventsFailure } from "../host-events-api";
 import {
   parseEventRoutineRef,
   parseListEventActivity,
@@ -61,7 +61,7 @@ import type { ResponseDecoder } from "../remote-host-decoding";
 import { decodeVoid } from "../remote-host-decoding";
 import type { RemoteRequestInit } from "../remote-server-client";
 import type { RemoteWorkflowError } from "../remote-service-effects";
-import type { IpcGroupHandlers } from "./define-ipc-group";
+import { handler, type IpcGroupHandlers } from "./define-ipc-group";
 import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
 
 const runPlaceLogger = createOpenBotLogger("routine-run-place");
@@ -88,7 +88,7 @@ interface EventsRemoteServers {
 }
 
 interface EventsIpcDependencies {
-  events: HostEventsApi;
+  events: HostEventsApi & { connectAgain(): Effect.Effect<void, HostEventsFailure> };
   remoteServers: EventsRemoteServers;
 }
 
@@ -233,6 +233,7 @@ export function eventsIpcHandlers({ events, remoteServers }: EventsIpcDependenci
           return remote(serverId, ROUTINE_RECOVERY_ROUTES.listRuns, decodeEventRoutineRuns, input);
         },
       }),
+      connectAgain: handler(() => runCauseEffect(events.connectAgain())),
     },
   };
 }

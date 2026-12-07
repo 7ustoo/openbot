@@ -90,6 +90,10 @@
   "routine.webhook.urlPendingOffline": "Aparece quando o computador anfitrião se conectar ao relay.",
   "routine.webhook.relayOffline":
     "O computador anfitrião está offline. Requisições a este endpoint falham até que ele se conecte.",
+  "routine.webhook.hostRemoved":
+    "Este OpenBot foi removido da sua conta, então este endpoint parou de funcionar. Conecte-o novamente para obter um endpoint novo e passe-o ao remetente.",
+  "routine.webhook.connectAgain": "Conectar de novo",
+  "routine.webhook.connectAgainFailed": "Não foi possível conectar este OpenBot de novo. Tente novamente.",
   "routine.webhook.useSenderSecret": "Usar o segredo do remetente",
   "routine.webhook.senderSecretTitle": "Usar o segredo de assinatura do remetente?",
   "routine.webhook.senderSecretDescription":

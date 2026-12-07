@@ -47,6 +47,10 @@
   "routine.settings.instructionRequired": "请描述自动化任务运行时要做什么。",
   "routine.trigger.kind": "自动化任务的启动方式",
   "routine.trigger.webhookDescription": "当该 Webhook 收到请求时",
+  "routine.webhook.hostRemoved":
+    "本 OpenBot 已从你的账户中移除，因此该端点已失效。请重新连接以获取新端点，并将其提供给发送方。",
+  "routine.webhook.connectAgain": "重新连接",
+  "routine.webhook.connectAgainFailed": "无法重新连接本 OpenBot。请重试。",
   "routine.webhook.useSenderSecret": "使用发送方的密钥",
   "routine.webhook.senderSecretTitle": "使用发送方的签名密钥？",
   "routine.webhook.senderSecretDescription":
