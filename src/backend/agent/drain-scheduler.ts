@@ -125,6 +125,7 @@ export const OTHER_WORK_HOLDS: ReadonlySet<string> = new Set([
   "compaction",
   "routine",
 ]);
+const OWN_LANE_HOLDS: ReadonlySet<string> = new Set(["drain-running", "active-turn"]);
 const PROVIDER_SESSION_BUSY_RETRY_MS = 15_000;
 const PROVIDER_SESSION_BUSY_RETRY_MAX_MS = 2 * 60_000;
 const STOPPED_TURN_RECHECK_MS = 5_000;
@@ -573,7 +574,8 @@ export class DrainScheduler {
     const key = laneKey(lane);
     if (this.#reportedHolds.get(key) === reason || !this.#mailbox.nextQueued(lane.agentId, lane.taskId)) return;
     this.#reportedHolds.set(key, reason);
-    if (reason === "endpoint-reload" || reason === "stopped-turn") this.#mailboxSync.emitQueue(lane.agentId);
+    if (reason === "endpoint-reload" || (lane.taskId === null && !OWN_LANE_HOLDS.has(reason)))
+      this.#mailboxSync.emitQueue(lane.agentId);
     const working =
       reason === "active-turn" && lane.taskId === null ? this.#conversation.workingSnapshot(lane.agentId) : undefined;
     const channelId = laneChannelId(lane.taskId);
@@ -628,6 +630,10 @@ export class DrainScheduler {
 
   ownChatHold(agentId: string): string | null {
     return this.#heldBy({ agentId, taskId: null });
+  }
+
+  ownChatQueueHold(agentId: string): string | null {
+    return this.#mailbox.nextQueued(agentId, null) ? this.laneHold(agentId, null) : null;
   }
 
   taskHold(agentId: string, taskId: string): string | null {

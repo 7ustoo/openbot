@@ -113,6 +113,7 @@ import type {
   QueuedMessageReceipt,
   QueueHold,
   QueueSnapshot,
+  QueueWorkHold,
   ReadAgentTaskAroundInput,
   ReadAgentTaskPageInput,
   ReadSharedTableInput,
@@ -803,6 +804,17 @@ export interface AgentServiceOptions {
 
 const GAME_BUILD_LIMIT = "4 minutes";
 const USER_SEND_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const OWN_CHAT_WORK_HOLDS: ReadonlyMap<string, QueueWorkHold> = new Map([
+  ["agent-client-changing", "agent-restarting"],
+  ["usage-limit", "usage-limit"],
+  ["machine", "server-busy"],
+  ["one-turn", "one-turn"],
+  ["channel", "agent-busy"],
+  ["routine", "agent-busy"],
+  ["profile-save", "agent-busy"],
+  ["duplication", "agent-busy"],
+  ["pending-runtime", "agent-busy"],
+]);
 const LIVE_VOICE_RELAYED_LIMIT = 50;
 const DELIVERY_MARK_LIMIT = 200;
 
@@ -2116,7 +2128,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         queueHold: (agentId) =>
           (this.#tasks.oneTurnAtATime(agentId) ? this.channels.queueHold(agentId) : null) ??
           this.#providerRestartHold(agentId) ??
-          this.#signInHold(agentId),
+          this.#signInHold(agentId) ??
+          this.#ownChatWorkHold(agentId),
         channelRequests: (agentId) => this.#channelRequestReturns.openRequests(agentId),
         threadRequestsChanged: (agentId) => this.#tasks.requestsChanged(agentId),
       },
@@ -9629,6 +9642,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#providers.runningAgentClient(agent) === this.#providers.currentClient(provider) &&
       this.#isProviderBusyApartFrom(provider, agentId)
     );
+  }
+
+  #ownChatWorkHold(agentId: string): QueueHold | null {
+    const held = this.#drain.ownChatQueueHold(agentId);
+    const reason = held === null ? undefined : OWN_CHAT_WORK_HOLDS.get(held);
+    if (!reason) return null;
+    const limited =
+      reason === "server-busy" && this.#memoryHold.mayDrain(agentId) && this.#memoryHold.turnLimitChosen();
+    return { reason: limited ? "turn-limit" : reason };
   }
 
   #signInHold(agentId: string): QueueHold | null {
