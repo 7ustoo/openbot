@@ -220,6 +220,8 @@
   "mobile.agent.home.noChatOpen": "Nessuna chat aperta",
   "mobile.agent.home.noChatOpenBody": "Scegli una chat nell'elenco.",
   "mobile.agent.home.chatListWidth": "Larghezza elenco chat",
+  "mobile.agent.home.waitingOwnerBody":
+    "Verifica che il computer di {name} sia acceso e che OpenBot sia aperto. Se questo server funziona nell'app desktop di OpenBot, verifica anche che Pubblica questo server sia attivo in Impostazioni server → Membri.",
   "mobile.agent.home.sort.title": "Ordina chat",
   "mobile.agent.home.sort.manual": "Manuale",
   "mobile.agent.home.sort.recent": "Attività recente",

@@ -295,6 +295,8 @@
   "mobile.agent.home.noChatOpen": "Чат не открыт",
   "mobile.agent.home.noChatOpenBody": "Выберите чат в списке.",
   "mobile.agent.home.chatListWidth": "Ширина списка чатов",
+  "mobile.agent.home.waitingOwnerBody":
+    "Убедитесь, что компьютер сервера {name} включён и на нём открыт OpenBot. Если этот сервер работает в приложении OpenBot для компьютера, проверьте также, что «Опубликовать этот сервер» включено в «Настройки сервера» → «Участники».",
   "mobile.agent.home.sort.title": "Сортировка чатов",
   "mobile.agent.home.sort.manual": "Вручную",
   "mobile.agent.home.sort.recent": "Недавняя активность",

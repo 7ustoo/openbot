@@ -181,6 +181,8 @@
   "mobile.agent.home.noChatOpen": "未打开聊天",
   "mobile.agent.home.noChatOpenBody": "请在列表中选择一个聊天。",
   "mobile.agent.home.chatListWidth": "聊天列表宽度",
+  "mobile.agent.home.waitingOwnerBody":
+    "请确认 {name} 所在的电脑已开机，且电脑上的 OpenBot 已打开。如果该服务器运行在 OpenBot 桌面应用中，还请确认“服务器设置 → 成员”中的“发布该服务器”已打开。",
   "mobile.agent.home.sort.title": "排序聊天",
   "mobile.agent.home.sort.manual": "手动",
   "mobile.agent.home.sort.recent": "最近活动",
