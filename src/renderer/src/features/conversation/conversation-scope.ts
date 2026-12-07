@@ -3045,6 +3045,7 @@ export function createConversationViewScope(props: ConversationProps) {
     setSidePanelMaximized,
     openSidePanelPane,
     toggleSidePanel,
+    focusComposer,
     closeSidePanelPane,
     openSidePanelFile,
     moveSidePanelFile,
