@@ -505,6 +505,7 @@ export class TurnLifecycle {
   readonly #compactionFailures = new Map<string, HeldProviderError & { stalled?: true; loop?: true; exited?: true }>();
   readonly #compactionDeadlines = new Map<string, NodeJS.Timeout>();
   readonly #failoverRetries = new Map<string, Set<string>>();
+  readonly #emptyAnswerRetries = new Set<string>();
   readonly #refusedRetries = new Set<string>();
   readonly #stoppedTaskDeliveries = new Map<string, { agentId: string; threadId: string }>();
   readonly #safetyBlockedTurns = new Map<string, AgentProviderId>();
@@ -666,6 +667,10 @@ export class TurnLifecycle {
     return this.#stopNotes.get(threadId);
   }
 
+  runsAgainAfterEmptyAnswer(deliveryId: string): boolean {
+    return this.#emptyAnswerRetries.has(deliveryId);
+  }
+
   clearStopNote(threadId: string, sent: StopNote | undefined): void {
     if (sent !== undefined && this.#stopNotes.get(threadId) === sent) this.#stopNotes.delete(threadId);
   }
@@ -799,6 +804,7 @@ export class TurnLifecycle {
     this.#followUpTurns.clear();
     this.#failoverTurns.clear();
     this.#failoverRetries.clear();
+    this.#emptyAnswerRetries.clear();
     this.#runningTurns.clear();
     this.#noUpdateTurns.clear();
     this.#turnPlanMarks.clear();
@@ -3366,6 +3372,9 @@ export class TurnLifecycle {
         for (const { delivery } of runAgain) {
           const failed = this.#failoverRetries.get(delivery.id) ?? new Set<string>();
           this.#failoverRetries.set(delivery.id, failed.add(failedKey));
+          if (failover.context.causeCode === "empty_answer" && !channelTask && teammateReply(delivery))
+            this.#emptyAnswerRetries.add(delivery.id);
+          else this.#emptyAnswerRetries.delete(delivery.id);
         }
         if (failedOver) yield* this.#closeAnswered(snapshot, answeredDeliveries);
         const marksFailure = failedOver || (channelRunsAgain && backupTakes());
@@ -3591,6 +3600,7 @@ export class TurnLifecycle {
         for (const delivery of deliveries) {
           this.#refusedRetries.delete(delivery.delivery.id);
           this.#failoverRetries.delete(delivery.delivery.id);
+          this.#emptyAnswerRetries.delete(delivery.delivery.id);
           if (continuation) {
             yield* this.#mailbox.requeueForPlan(delivery.delivery.id, turnId).pipe(toTurnOperationFailed);
             continue;
@@ -4095,6 +4105,7 @@ export class TurnLifecycle {
     for (const { delivery } of answered) {
       this.#refusedRetries.delete(delivery.id);
       this.#failoverRetries.delete(delivery.id);
+      this.#emptyAnswerRetries.delete(delivery.id);
       yield* this.#mailbox.markTerminal(delivery.id, "completed", null).pipe(toTurnOperationFailed);
       this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
     }
