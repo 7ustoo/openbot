@@ -67,7 +67,10 @@
   "sidebar.threads.less": "Daha az göster",
   "sidebar.channelMenu.restore": "Kanalı geri yükle",
   "sidebar.people.offline": "Çevrim dışı",
-  "sidebar.state.unreadThreads": "Mesaj dizilerinde yeni yanıtlar",
+  "sidebar.state.unreadThreads": {
+    one: "Mesaj dizilerinde {count} yeni yanıt",
+    other: "Mesaj dizilerinde {count} yeni yanıt",
+  },
   "sidebar.waiting.label": { one: "Size ihtiyacı var, {count} sohbet", other: "Size ihtiyacı var, {count} sohbet" },
   "sidebar.unread.title": "Okunmamış",
   "sidebar.unread.label": { one: "Okunmamış, {count} sohbet", other: "Okunmamış, {count} sohbet" },

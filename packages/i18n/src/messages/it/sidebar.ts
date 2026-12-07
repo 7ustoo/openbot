@@ -64,7 +64,10 @@
   "sidebar.threads.less": "Mostra meno",
   "sidebar.channelMenu.restore": "Ripristina canale",
   "sidebar.state.working": "Sta pensando",
-  "sidebar.state.unreadThreads": "Nuove risposte nei thread",
+  "sidebar.state.unreadThreads": {
+    one: "{count} nuova risposta in un thread",
+    other: "{count} nuove risposte nei thread",
+  },
   "sidebar.waiting.label": { one: "Ha bisogno di te, {count} chat", other: "Hanno bisogno di te, {count} chat" },
   "sidebar.unread.title": "Non lette",
   "sidebar.unread.label": { one: "Non lette, {count} chat", other: "Non lette, {count} chat" },

@@ -360,6 +360,10 @@
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.unread": {
   },
+  "mobile.agent.list.unreadThreads": {
+    one: "Mesaj dizilerinde {count} okunmamış mesaj",
+    other: "Mesaj dizilerinde {count} okunmamış mesaj",
+  },
   "mobile.agent.list.waiting.label": {
     one: "Size ihtiyacı var, {count} ajan",
     other: "Size ihtiyacı var, {count} ajan",

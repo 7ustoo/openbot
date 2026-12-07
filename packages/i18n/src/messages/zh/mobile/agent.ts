@@ -150,6 +150,7 @@
   "mobile.agent.section.newFolder": "新建文件夹",
   "mobile.agent.section.unread": { one: "{count} 条未读", other: "{count} 条未读" },
   "mobile.agent.list.unread": { other: "{count} 条未读消息" },
+  "mobile.agent.list.unreadThreads": { other: "话题中有 {count} 条未读消息" },
   "mobile.agent.list.unreadGroup.title": "未读",
   "mobile.agent.list.unreadGroup.label": { one: "未读，{count} 个聊天", other: "未读，{count} 个聊天" },
   "mobile.agent.attention.unsupported": "此服务器无法列出需要你处理的事项。请将服务器更新到最新版本。",

@@ -61,7 +61,7 @@
   "sidebar.threads.more": { one: "再显示 {count} 个", other: "再显示 {count} 个" },
   "sidebar.threads.less": "收起",
   "sidebar.channelMenu.restore": "恢复频道",
-  "sidebar.state.unreadThreads": "话题中有新回复",
+  "sidebar.state.unreadThreads": { one: "话题中有 {count} 条新回复", other: "话题中有 {count} 条新回复" },
   "sidebar.waiting.label": { one: "需要你，{count} 个聊天", other: "需要你，{count} 个聊天" },
   "sidebar.unread.title": "未读",
   "sidebar.unread.label": { one: "未读，{count} 个聊天", other: "未读，{count} 个聊天" },

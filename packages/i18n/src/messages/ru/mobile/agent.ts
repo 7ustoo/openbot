@@ -249,6 +249,12 @@
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.unread": {
   },
+  "mobile.agent.list.unreadThreads": {
+    one: "{count} непрочитанное сообщение в ветке",
+    few: "{count} непрочитанных сообщения в ветках",
+    many: "{count} непрочитанных сообщений в ветках",
+    other: "{count} непрочитанных сообщения в ветках",
+  },
   "mobile.agent.list.waiting.title": "Нужны вы",
   "mobile.agent.list.waiting.label": {
   },

@@ -180,6 +180,10 @@
   "mobile.agent.section.newFolder": "Nuova cartella",
   "mobile.agent.section.unread": { one: "{count} non letto", other: "{count} non letti" },
   "mobile.agent.list.unread": { one: "{count} messaggio non letto", other: "{count} messaggi non letti" },
+  "mobile.agent.list.unreadThreads": {
+    one: "{count} messaggio non letto in un thread",
+    other: "{count} messaggi non letti nei thread",
+  },
   "mobile.agent.list.waiting.title": "Ha bisogno di te",
     one: "Ha bisogno di te, {count} agente",
     other: "Hanno bisogno di te, {count} agenti",

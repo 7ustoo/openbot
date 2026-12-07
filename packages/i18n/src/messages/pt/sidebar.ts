@@ -66,7 +66,10 @@
   "sidebar.threads.more": { one: "Mostrar mais {count}", other: "Mostrar mais {count}" },
   "sidebar.threads.less": "Mostrar menos",
   "sidebar.channelMenu.restore": "Restaurar canal",
-  "sidebar.state.unreadThreads": "Novas respostas em tópicos",
+  "sidebar.state.unreadThreads": {
+    one: "{count} nova resposta em um tópico",
+    other: "{count} novas respostas em tópicos",
+  },
   "sidebar.waiting.label": { one: "Precisa de você, {count} conversa", other: "Precisam de você, {count} conversas" },
   "sidebar.unread.title": "Não lidas",
   "sidebar.unread.label": { one: "Não lidas, {count} conversa", other: "Não lidas, {count} conversas" },

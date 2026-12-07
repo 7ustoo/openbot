@@ -83,7 +83,12 @@
   },
   "sidebar.threads.less": "Показать меньше",
   "sidebar.channelMenu.restore": "Восстановить канал",
-  "sidebar.state.unreadThreads": "Новые ответы в ветках",
+  "sidebar.state.unreadThreads": {
+    one: "{count} новый ответ в ветке",
+    few: "{count} новых ответа в ветках",
+    many: "{count} новых ответов в ветках",
+    other: "{count} нового ответа в ветках",
+  },
     one: "Нужны вы: {count} чат",
     few: "Нужны вы: {count} чата",
     many: "Нужны вы: {count} чатов",
