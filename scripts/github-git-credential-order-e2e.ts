@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, watch, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Effect } from "effect";
@@ -112,6 +112,23 @@ function record(login: string, userId: number, accessToken: string): GitHubConne
   };
 }
 
+async function repositoriesFileWith(repositories: readonly string[]): Promise<string> {
+  const path = join(toolDirectory, "repositories");
+  const read = () => readFile(path, "utf8").catch(() => "");
+  const listed = (content: string) => {
+    const names = content.split(NL).map((line) => line.split("\t")[0]);
+    return repositories.every((repository) => names.includes(repository));
+  };
+  const events = watch(toolDirectory, { signal: AbortSignal.timeout(30_000) });
+  const current = await read();
+  if (listed(current)) return current;
+  for await (const _event of events) {
+    const content = await read();
+    if (listed(content)) return content;
+  }
+  throw new Error(`The repositories file never listed ${repositories.join(", ")}.`);
+}
+
 try {
   await mkdir(savedHome, { recursive: true });
   await mkdir(emptyHome, { recursive: true });
@@ -135,7 +152,7 @@ try {
   await Effect.runPromise(service.load());
   await Effect.runPromise(service.repositoryTokens("acme/writable"));
 
-  const repositoriesFile = await readFile(join(toolDirectory, "repositories"), "utf8");
+  const repositoriesFile = await repositoriesFileWith(["acme/writable", "acme/read-only", "second-org/read-only"]);
 
   const cases = [
     { name: "bot token wins", home: savedHome, path: "acme/writable.git", expected: BOT_TOKEN },
