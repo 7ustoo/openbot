@@ -264,7 +264,6 @@
   "mobile.agent.attention.unsupported":
     "Этот сервер не может показать, что ждёт вас. Обновите сервер до последней версии.",
   "mobile.agent.attention.label": "Нужны вы: {total}",
-  "mobile.agent.attention.loading": "Проверка, что ждёт вас",
   "mobile.agent.attention.loadFailed": "Не удалось загрузить, что ждёт вас.",
   "mobile.agent.attention.offline": "Сохранённая копия. Подключитесь к серверу, чтобы действовать.",
   "mobile.agent.attention.state.reply": "Новый ответ в ветке",
