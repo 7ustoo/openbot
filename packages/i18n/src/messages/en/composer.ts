@@ -121,6 +121,8 @@ export const messages = defineMessages("composer", {
   "composer.send.voice": "Send voice message",
   "composer.send.message": "Send message",
   "composer.send.answer": "Send answer",
+  "composer.send.nextQuestion": "Next question",
+  "composer.send.answers": "Send answers",
   "composer.send.stop": "Stop agent",
   "composer.error.openLink": "Could not open the link in the external browser.",
   "composer.error.saveEditLocally": "Could not save this edit on this computer.",

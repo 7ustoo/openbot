@@ -55,6 +55,7 @@
     "La dettatura conosce 25 lingue europee, come l’inglese. Le altre lingue richiedono un modello più grande ({size}) e il testo appare dopo lo stop.",
   "composer.voice.languageNotice.action": "Parlo un’altra lingua",
   "composer.send.answer": "Invia risposta",
+  "composer.send.answers": "Invia risposte",
   "composer.queueEdit.received": "L’agente ha già ricevuto questo messaggio, quindi la modifica è terminata.",
   "composer.queueEdit.receivedKept":
     "L’agente ha già ricevuto questo messaggio, quindi la modifica è terminata. Le tue modifiche sono ancora nella casella del messaggio.",

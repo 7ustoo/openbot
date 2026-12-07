@@ -58,6 +58,7 @@
   "composer.voice.languageNotice":
     "O ditado conhece 25 idiomas europeus, como o inglês. Outros idiomas precisam de um modelo maior ({size}), e o texto aparece depois que você para.",
   "composer.voice.languageNotice.action": "Falo outro idioma",
+  "composer.send.answers": "Enviar respostas",
   "composer.queueEdit.received": "O agente já recebeu esta mensagem, então sua edição terminou.",
   "composer.queueEdit.receivedKept":
     "O agente já recebeu esta mensagem, então sua edição terminou. Suas alterações ainda estão na caixa de mensagem.",

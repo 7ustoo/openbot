@@ -40,6 +40,8 @@
   "composer.voice.languageNotice":
     "听写可识别英语等 25 种欧洲语言。其他语言需要更大的模型（{size}），文字会在停止后显示。",
   "composer.voice.languageNotice.action": "我说其他语言",
+  "composer.send.nextQuestion": "下一个问题",
+  "composer.send.answers": "发送回答",
   "composer.queueEdit.received": "智能体已收到这条消息，因此你的编辑已结束。",
   "composer.queueEdit.receivedKept": "智能体已收到这条消息，因此你的编辑已结束。你的修改仍在消息框中。",
   "composer.queueEdit.deletedKept": "这条消息已被删除，因此你的编辑已结束。你的修改仍在消息框中。",

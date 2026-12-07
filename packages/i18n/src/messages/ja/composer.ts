@@ -123,6 +123,8 @@ export const messages = {
   "composer.send.voice": "音声メッセージを送信",
   "composer.send.message": "メッセージを送信",
   "composer.send.answer": "回答を送信",
+  "composer.send.nextQuestion": "次の質問",
+  "composer.send.answers": "すべての回答を送信",
   "composer.send.stop": "エージェントを停止",
   "composer.error.openLink": "外部ブラウザーでリンクを開けませんでした。",
   "composer.error.saveEditLocally": "このコンピューターに編集を保存できませんでした。",
