@@ -84,6 +84,7 @@ const peerError = (error: unknown) =>
         reference: failureReference(error),
       });
 const referenced = (message: string, reference: string | null) => new RemotePeerError({ message, reference });
+const TICKET_REFUSED_REFERENCE = referenceFrom("signal", "authentication_required");
 
 const SIGNAL_ERROR_TEXT = new Map<string, string>([
   ["authentication_required", sourceText("error.remote.ticketInvalidOrExpired")],
@@ -606,6 +607,7 @@ export function createRemoteTeamPeer(
   );
   const closingSessions = new Map<string, Deferred.Deferred<void>>();
   let retainedSession: Pick<PeerState, "hostId" | "sessionId" | "hostCapabilities"> | null = null;
+  let sessionDroppedForRefusedTicket: string | null = null;
   const hostProtocols: RemoteHostProtocols = options.hostProtocols ?? new Map<string, number>();
   const clientProtocol = options.clientProtocol ?? TEAM_WEBRTC_CLIENT_PROTOCOL;
   let lastSignal: { hostId: string; signalUrl: string; iceServers: RTCIceServer[]; at: number } | null = null;
@@ -1969,6 +1971,7 @@ export function createRemoteTeamPeer(
         return yield* new RemotePeerError({ message: "The desktop returned an invalid authentication confirmation." });
       }
       state.authenticated = true;
+      sessionDroppedForRefusedTicket = null;
       yield* notify(diagnosticCall(state, "authenticated"));
       settleConnected(state);
       yield* sendEventAckEffect(state);
@@ -2485,7 +2488,18 @@ export function createRemoteTeamPeer(
     diagnose(state, "failed", failureDetail(failure, code));
     rejectConnection(state, failure);
     void runPeerEffect(connectionOffline(state, failure, actions, code));
-    void runPeerEffect(closePeer(actions.current.endSession, code === undefined));
+    void runPeerEffect(closePeer(actions.current.endSession, keepsSessionAfter(state, failure, code)));
+  }
+
+  function keepsSessionAfter(
+    state: PeerState,
+    failure: RemotePeerError,
+    code?: RemoteTeamConnectionUpdate["code"],
+  ): boolean {
+    if (code !== undefined) return false;
+    if (failure.reference !== TICKET_REFUSED_REFERENCE || sessionDroppedForRefusedTicket === state.hostId) return true;
+    sessionDroppedForRefusedTicket = state.hostId;
+    return false;
   }
 
   function failPeerEffect(
@@ -2500,10 +2514,14 @@ export function createRemoteTeamPeer(
       yield* notify(diagnosticCall(state, "failed", failureDetail(failure, code)));
       rejectConnection(state, failure);
       yield* notify(connectionOffline(state, failure, actions, code));
-      yield* Effect.forkIn(closePeer(actions.current.endSession, code === undefined).pipe(Effect.ignore), workScope, {
-        startImmediately: true,
-        uninterruptible: true,
-      });
+      yield* Effect.forkIn(
+        closePeer(actions.current.endSession, keepsSessionAfter(state, failure, code)).pipe(Effect.ignore),
+        workScope,
+        {
+          startImmediately: true,
+          uninterruptible: true,
+        },
+      );
     });
   }
 
