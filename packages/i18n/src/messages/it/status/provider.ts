@@ -11,6 +11,8 @@
     "Il fornitore del modello è occupato o ha un errore. {provider} riprova: tentativo {attempt}.",
   "status.provider.modelRetryOutOfMemory":
     "Il server del modello ha esaurito la memoria per questa chat. {provider} riprova: tentativo {attempt}. Una nuova chat richiede meno memoria.",
+  "status.provider.modelRetryRateLimited":
+    "Il fornitore del modello limita il numero di richieste. {provider} riprova: tentativo {attempt}.",
   "status.provider.endpointRetryNotFound":
     'OpenBot non trova {host}, l\'indirizzo di "{provider}". Riprova: tentativo {attempt}.',
   "status.provider.endpointRetryRefused":
