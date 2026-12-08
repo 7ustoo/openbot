@@ -299,6 +299,7 @@ import {
 } from "../agents/agent-error-text";
 import {
   agentTakeoverTabIds,
+  createNewestThreadLoading,
   createSideThreadWaitLoading,
   sideThreadToOpen,
   withSideThreadAttention,
@@ -2923,6 +2924,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     agents: () => workspace.state.agents,
     waits: threadWaits,
   });
+  createNewestThreadLoading({ tasks: () => agentThreads()?.tasks, agents: () => workspace.state.agents });
   const hostUsageLimits = createMemo(() => {
     const hostId = workspace.state.host?.hostId;
     if (!hostId) return undefined;
