@@ -19,6 +19,7 @@ export function localSkillLearner(skills: SkillMarketplaceService): SkillLearner
           revision: detail.version,
         })),
       ),
+    canCreate: (name) => library.canCreate(name),
     save: (agentId, draft, source) =>
       Effect.gen(function* () {
         const saved =

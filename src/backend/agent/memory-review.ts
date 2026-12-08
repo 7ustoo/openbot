@@ -438,6 +438,7 @@ export class MemoryReview {
                 ? null
                 : accepted,
             ),
+            Effect.flatMap((accepted) => this.#creatable(accepted)),
             Effect.orElseSucceed(() => null),
           )
         : null;
@@ -463,6 +464,15 @@ export class MemoryReview {
     },
     Effect.mapError((failure) => new MemoryReviewFailed({ cause: failure })),
   ).bind(this);
+
+  #creatable(suggestion: SkillReviewSuggestion | null): Effect.Effect<SkillReviewSuggestion | null> {
+    const learner = this.#options.skillLearner;
+    if (suggestion?.action !== "create" || !learner) return Effect.succeed(suggestion);
+    return Effect.suspend(() => learner.canCreate(suggestion.name)).pipe(
+      Effect.orElseSucceed(() => true),
+      Effect.map((free) => (free ? suggestion : null)),
+    );
+  }
 
   #skillLearningOn(): boolean {
     return this.#options.skills !== undefined && (this.#options.skillLearning?.() ?? "ask") !== "off";
