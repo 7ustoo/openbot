@@ -8,6 +8,9 @@ export const messages = {
   "email.side.label": "Почтовые ящики",
   "email.side.resize": "Изменить ширину столбца ящиков",
   "email.side.moved": "Перемещено на позицию {position} из {total}.",
+  "email.accounts.label": "Аккаунт почтового ящика, {account}",
+  "email.accounts.add": "Добавить аккаунт",
+  "email.accounts.defaultTag": "По умолчанию",
   "email.list.resize": "Изменить ширину списка цепочек",
   "email.list.label": "Цепочки",
   "email.list.empty": "Нет писем",
@@ -25,6 +28,8 @@ export const messages = {
   "email.place.tag": "Метка",
 
   "email.scope.label": "{place}, {scope}",
+  "email.scope.isDefault": "Почтовый ящик по умолчанию",
+  "email.scope.useDefault": "Использовать {address} как ящик по умолчанию",
   "email.scope.remove": "Удалить {address}",
   "email.scope.removed": "{address} удалён",
   "email.scope.removedHint": "Письма остаются на почтовом сервере.",
