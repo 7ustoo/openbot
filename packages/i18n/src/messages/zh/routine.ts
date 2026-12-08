@@ -91,3 +91,11 @@
     "每次计划运行前，OpenBot 会运行智能体 scripts 文件夹中的此脚本。如果脚本没有发现新内容，本次运行将在不使用模型的情况下结束。",
   "routine.settings.checkScript.remove": "移除脚本",
   "routine.settings.checkScript.removeFailed": "未能移除检查脚本，请重试。",
+  "routine.webhook.domainUse": "使用自己的域名",
+  "routine.webhook.domainChange": "更改域名",
+  "routine.webhook.domainLabel": "Webhook 域名",
+  "routine.webhook.domainPlaceholder": "hooks.example.com",
+  "routine.webhook.domainHint":
+    "此域名上的代理必须将每个请求原样发送到 hooks.openbot.run。此服务器的所有 Webhook 端点都会使用它。留空则使用默认域名。",
+  "routine.webhook.domainChecking": "正在检查域名…",
+  "routine.webhook.domainFailed": "无法保存域名。",

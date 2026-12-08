@@ -125,3 +125,11 @@
   "routine.settings.resultDestination.placesFailed": "Não foi possível carregar os lugares de {connection}.",
   "routine.settings.resultDestination.loadFailed": "Não foi possível carregar os lugares de mensagens.",
   "routine.settings.resultDestination.saveFailed": "A rotina foi salva, mas o lugar de mensagens não. Tente de novo.",
+  "routine.webhook.domainUse": "Usar seu próprio domínio",
+  "routine.webhook.domainChange": "Alterar domínio",
+  "routine.webhook.domainLabel": "Domínio do webhook",
+  "routine.webhook.domainPlaceholder": "hooks.example.com",
+  "routine.webhook.domainHint":
+    "Um proxy neste domínio deve enviar cada solicitação sem alterações para hooks.openbot.run. Todos os endpoints de webhook deste servidor o usam. Deixe vazio para usar o padrão.",
+  "routine.webhook.domainChecking": "Verificando o domínio…",
+  "routine.webhook.domainFailed": "Não foi possível salvar o domínio.",

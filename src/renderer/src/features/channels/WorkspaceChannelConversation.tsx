@@ -17,6 +17,7 @@ import {
   remoteRoutineRecovery,
   serverCanAdminister,
   serverSendsWebhookTests,
+  serverSetsWebhookDomain,
   serverSetsWebhookSenderSecret,
   serverSupportsCapability,
 } from "../servers/server-capabilities";
@@ -117,6 +118,7 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
       routineRecovery: () => remoteRoutineRecovery(activeServer()),
       webhookTests: () => serverSendsWebhookTests(activeServer()),
       webhookSenderSecret: () => serverSetsWebhookSenderSecret(activeServer()),
+      webhookDomain: () => serverSetsWebhookDomain(activeServer()),
     },
     approvals,
     takeovers,

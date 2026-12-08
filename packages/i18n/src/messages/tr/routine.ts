@@ -189,3 +189,11 @@
   "routine.settings.resultDestination.placesFailed": "{connection} yerleri yüklenemedi.",
   "routine.settings.resultDestination.loadFailed": "Mesajlaşma yerleri yüklenemedi.",
   "routine.settings.resultDestination.saveFailed": "Rutin kaydedildi ama mesajlaşma yeri kaydedilmedi. Tekrar deneyin.",
+  "routine.webhook.domainUse": "Kendi alan adını kullan",
+  "routine.webhook.domainChange": "Alan adını değiştir",
+  "routine.webhook.domainLabel": "Webhook alan adı",
+  "routine.webhook.domainPlaceholder": "hooks.example.com",
+  "routine.webhook.domainHint":
+    "Bu alan adındaki bir proxy her isteği değiştirmeden hooks.openbot.run adresine göndermelidir. Bu sunucudaki tüm webhook uç noktaları onu kullanır. Varsayılanı kullanmak için boş bırakın.",
+  "routine.webhook.domainChecking": "Alan adı denetleniyor…",
+  "routine.webhook.domainFailed": "Alan adı kaydedilemedi.",
