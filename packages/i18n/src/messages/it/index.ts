@@ -7,6 +7,7 @@ import { messages as sitePage } from "./sitePage";
 import { messages as uiBlock } from "./uiBlock";
 import { messages as vault } from "./vault";
 import { messages as workflow } from "./workflow";
+import { messages as wrapped } from "./wrapped";
   ...extension,
   ...chart,
   ...workflow,
@@ -16,3 +17,4 @@ import { messages as workflow } from "./workflow";
   ...crm,
   ...dashboard,
   ...email,
+  ...wrapped,
