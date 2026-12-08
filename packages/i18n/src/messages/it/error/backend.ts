@@ -2,6 +2,8 @@
   "error.backend.creditsHoldAdminOnly":
     "Solo un proprietario o un amministratore di questo server può consentire agli agenti di usare i crediti.",
   "error.backend.creditsHoldShort": "Non ci sono ancora abbastanza crediti.",
+  "error.backend.creditsHoldAgentsOff":
+    "Gli agenti di questo server non possono usare i crediti. Chiedi a un proprietario o a un amministratore del server di attivarlo.",
   "error.backend.webhookSenderSecretInvalid":
     "Incolla il segreto di firma completo del mittente. Ha da 16 a 1024 caratteri e nessuno spazio.",
   "error.backend.browserViewRemoteOnly": "La vista in diretta del browser è disponibile solo per un host remoto.",
