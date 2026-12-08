@@ -6,4 +6,5 @@
   "error.host.signalHomeUnknown": "Questo server Signal non è disponibile.",
   "error.host.turnLimitInvalid": "Questo limite di thread non è valido.",
   "error.host.agentLimitInvalid": "Questo limite di agenti non è valido.",
+  "error.host.sharedInstructionsInvalid": "Questo testo non è valido o è troppo lungo.",
   "error.host.personalityInvalid": "Questo stile di risposta non è noto.",

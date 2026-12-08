@@ -6,4 +6,5 @@
   "error.host.signalHomeUnknown": "Этот сервер Signal недоступен.",
   "error.host.turnLimitInvalid": "Это ограничение потоков недопустимо.",
   "error.host.agentLimitInvalid": "Это ограничение числа агентов недопустимо.",
+  "error.host.sharedInstructionsInvalid": "Этот текст недопустим или слишком длинный.",
   "error.host.personalityInvalid": "Этот стиль ответов неизвестен.",

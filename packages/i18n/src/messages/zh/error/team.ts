@@ -85,6 +85,7 @@
   "error.team.vaultUnsupported": "无法从这里打开该服务器的保险库，请更新主机上的 OpenBot。",
   "error.team.vaultResetReadable": "该服务器上的保险库可以读取，因此未重置。",
   "error.team.discordAccessUnsupported": "该服务器无法设置 Discord 角色。请更新其上的 OpenBot。",
+  "error.team.hostSharedInstructionsUnsupported": "此连接不支持“关于我”和规则。",
   "error.team.hostPersonalityUnsupported": "此连接不支持服务器个性。",
   "error.team.agentWaitsUnsupported": "此连接不支持未关闭的等待。",
   "error.team.pendingApprovalUnsupported": "此连接不支持读取完整的批准请求。",

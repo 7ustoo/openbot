@@ -6,4 +6,5 @@
   "error.host.signalHomeUnknown": "此 Signal 服务器不可用。",
   "error.host.turnLimitInvalid": "此线程数上限无效。",
   "error.host.agentLimitInvalid": "此助手数上限无效。",
+  "error.host.sharedInstructionsInvalid": "此文本无效或过长。",
   "error.host.personalityInvalid": "此回复风格未知。",
