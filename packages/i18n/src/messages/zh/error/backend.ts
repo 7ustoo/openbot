@@ -48,6 +48,8 @@
   "error.backend.channelArchiveRunning": "请先停止该频道中正在运行的工作，再删除它。",
   "error.backend.channelTaskNotStopped": "只能取消已停止或失败的任务。",
   "error.backend.channelTaskStopped": "已停止。请继续或重新分派该任务。",
+  "error.backend.channelSteerUnconfirmed":
+    "智能体没有确认收到你的新消息。请查看它的最后一条回复，然后继续或重新分派该任务。",
   "error.backend.channelRoutingUnreadable": "负责人无法分派这条消息。请将其分派给一位成员。",
   "error.backend.channelRoutingFailed": "分派失败。请选择一位成员，或重试。",
   "error.backend.channelLeadTimedOut": "频道主责没有及时回答。请选择一位成员，或重试。",
