@@ -1,4 +1,5 @@
 import { sourceText } from "@openbot/i18n/source";
+import { completeLines } from "./complete-lines";
 const out = resolve(import.meta.dirname, "../.openbot-build/provider-image-mime-e2e");
 const [mode, logPath, sessionFile, fingerprint, modelInput] = process.argv.slice(2);
     if (mode === "acp") {
@@ -15,6 +16,7 @@ interface RefusalResult {
 }
   piTextModelRefusal: RefusalResult | null;
   piTextModelRefusal: null,
+  return completeLines(content)
 async function piTextModelRefusal(): Promise<RefusalResult> {
   const log = join(root, "pi-text.jsonl");
   const executable = join(root, "pi-text-fixture");

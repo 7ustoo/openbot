@@ -22,6 +22,7 @@ import type { ClaudeCliInfo } from "../src/backend/cli";
 import type { AppServerNotification, AppServerRequest, RequestId, ResponseDecoder } from "../src/backend/protocol";
 import { providerSync } from "../src/backend/provider-client-effects";
 import type { ReadProviderHistory } from "../src/backend/provider-history";
+import { completeLines } from "./complete-lines";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/backup-model-failover-e2e");
 const root = await mkdtemp(join(tmpdir(), "openbot-backup-model-failover-"));
@@ -467,8 +468,7 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
 
 function turns(): { model: string; failed: boolean; input: string; pid: number; config: string }[] {
   try {
-    return readFileSync(turnLog, "utf8")
-      .split("\n")
+    return completeLines(readFileSync(turnLog, "utf8"))
       .filter(Boolean)
       .map((line) => JSON.parse(line));
   } catch {
@@ -481,6 +481,7 @@ const refuseModelSwitch = (models: string[]) => writeFileSync(refusedModelsFile,
 
 let closeBeforeRunAgain = false;
 
+    return completeLines(readFileSync(path, "utf8"))
 await writeFile(claudeExecutable, STAND_IN_CLAUDE, { mode: 0o755 });
 failing([]);
 writeFileSync(usageWindowFile, "");

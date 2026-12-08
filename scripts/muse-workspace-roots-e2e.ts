@@ -1,11 +1,13 @@
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join, resolve, toNamespacedPath } from "node:path";
+import { completeLines } from "./complete-lines";
   const canonical = (root) => {
     try { return path.toNamespacedPath(fs.realpathSync.native(root)); } catch { return null; }
   };
   if (!p.workspaceRoots.every((root) => canonical(root) === root)) {
     return reject("expected a canonical path");
   }
+  return completeLines(await readFile(file, "utf8"))
   const linkedCwd = join(root, "linked-workspace");
   const linkedShared = join(root, "linked-shared");
   await symlink(cwd, linkedCwd, "junction");
