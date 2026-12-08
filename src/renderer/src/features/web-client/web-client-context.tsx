@@ -6,6 +6,7 @@ import type {
   AgentContextState,
   AgentEvent,
   AgentRuntimeApproval,
+  AgentRuntimeChannelTurn,
   AgentStatus,
   AgentVoiceEntry,
   AttachmentSummary,
@@ -214,6 +215,7 @@ interface WebWorkspaceState {
   contextStates: Record<string, AgentContextState>;
   threadContextStates: Record<string, AgentContextState>;
   backgroundWork: Record<string, number>;
+  channelTurns: Record<string, AgentRuntimeChannelTurn>;
   browserTabs: BrowserTab[];
   activeBrowserTabId: string | null;
   browserControlState: BrowserControlState;
@@ -266,6 +268,7 @@ function clearLiveRequests(draft: WebWorkspaceState): void {
   draft.approvalsComplete = false;
   draft.contextStates = {};
   draft.backgroundWork = {};
+  draft.channelTurns = {};
   draft.threadContextStates = {};
   draft.takeovers = [];
   draft.browserControlState = { sessions: [] };
@@ -342,6 +345,7 @@ export function createWebWorkspace(
     contextStates: {},
     threadContextStates: {},
     backgroundWork: {},
+    channelTurns: {},
     browserTabs: [],
     activeBrowserTabId: null,
     browserControlState: { sessions: [] },
@@ -781,6 +785,9 @@ export function createWebWorkspace(
             );
             draft.threadContextStates = Object.fromEntries(
               (event.snapshot.threadContextStates ?? []).map((context) => [context.threadId, context]),
+            );
+            draft.channelTurns = Object.fromEntries(
+              (event.snapshot.channelTurns ?? []).map((turn) => [turn.agentId, turn]),
             );
             draft.backgroundWork = Object.fromEntries(
               (event.snapshot.backgroundWork ?? []).map((work) => [
