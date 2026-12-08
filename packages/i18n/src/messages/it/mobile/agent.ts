@@ -26,8 +26,6 @@
   "mobile.agent.menu.unmute": "Riattiva le notifiche",
   "mobile.agent.files.category.workspaces": "Workspace",
   "mobile.agent.info.usage.agentTitle": "Utilizzo · {name}",
-  "mobile.agent.info.memory.retry": "Riprova ad aggiornare la memoria",
-  "mobile.agent.info.routine.retry": "Riprova ad aggiornare la routine",
   "mobile.agent.skill.updateTo": "Aggiorna a v{version}",
   "mobile.agent.skill.updateNamed": "Aggiorna {name} a v{version}",
   "mobile.agent.skill.repair": "Ripara",
@@ -217,7 +215,6 @@
   "mobile.agent.hidden.bodySyncedWorking":
     "Una chat nascosta continua a funzionare. Tutti i dispositivi di questo server la nascondono.",
   "mobile.agent.hidden.showFailed": "Impossibile mostrare l'agente",
-  "mobile.agent.home.retrySections": "Riprova a caricare le cartelle",
   "mobile.agent.home.noServersBody":
     "Apri OpenBot sul tuo computer con questo account e attiva Pubblica questo server in Impostazioni server → Membri. Oppure unisciti a un server remoto.",
   "mobile.agent.home.noChatOpen": "Nessuna chat aperta",
@@ -272,7 +269,6 @@
   "mobile.agent.folders.unsupported": "Questo host non può modificare le cartelle dei suoi agenti.",
   "mobile.agent.folders.loading": "Caricamento cartelle…",
   "mobile.agent.folders.readFailed": "Impossibile caricare le cartelle.",
-  "mobile.agent.folders.retry": "Riprova",
   "mobile.agent.folders.removeTitle": "Rimuovere {folder}?",
   "mobile.agent.folders.includeTitle": "Non escludere più {folder}?",
   "mobile.agent.folders.includeConfirm": "Non escludere",
@@ -328,3 +324,8 @@
   "mobile.agent.instructionsFile.loading": "Caricamento del file delle istruzioni…",
   "mobile.agent.instructionsFile.unsupported":
     "Questo host non può modificare il file delle istruzioni da un dispositivo remoto.",
+  "mobile.agent.edit.offlineBody":
+    "Puoi fare modifiche quando il server si connette. Le tue modifiche restano finché non chiudi questo pannello.",
+  "mobile.agent.runtime.modelsFailed": "Impossibile caricare i modelli.",
+  "mobile.agent.record.changeFailedTitle": "Impossibile cambiare la routine",
+  "mobile.agent.record.resultDestination.saveFailedTitle": "Impossibile cambiare dove vanno le risposte",

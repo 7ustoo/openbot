@@ -190,8 +190,6 @@
   "mobile.agent.agentNewChat.footer":
     "Агент может начать новый чат, когда его чат становится длинным. Сначала он сохраняет заметки.",
   "mobile.agent.tables.title": "Таблицы",
-  "mobile.agent.tables.reconnect": "Переподключитесь, чтобы загрузить таблицы.",
-  "mobile.agent.tables.retry": "Повторить загрузку таблиц",
   "mobile.agent.tables.note":
     "Все агенты на этом хосте используют эти таблицы совместно. Удалённая таблица исчезает для всех агентов.",
   "mobile.agent.tables.keptBy": "Хранит {name}",
@@ -207,8 +205,6 @@
   "mobile.agent.tables.unsupported": "Этот хост не может показать свои таблицы на удалённом устройстве.",
   "mobile.agent.publish.title": "Публикация",
   "mobile.agent.publish.loading": "Загрузка…",
-  "mobile.agent.publish.reconnect": "Переподключитесь, чтобы опубликовать этого агента.",
-  "mobile.agent.publish.retry": "Повторить",
   "mobile.agent.publish.published": "Опубликован",
   "mobile.agent.publish.notPublished": "Не опубликован",
   "mobile.agent.publish.publishedOn": "Опубликован {date}",
@@ -294,7 +290,6 @@
   "mobile.agent.hidden.bodySyncedWorking":
     "Скрытый чат продолжает работать. Чат скрыт на всех устройствах этого сервера.",
   "mobile.agent.hidden.showFailed": "Не удалось показать агента",
-  "mobile.agent.home.retrySections": "Повторить загрузку папок",
   "mobile.agent.home.noServersBody":
     "Откройте OpenBot на компьютере с этим аккаунтом и включите «Опубликовать этот сервер» в «Настройки сервера» → «Участники». Или присоединитесь к удалённому серверу.",
   "mobile.agent.home.noChatOpen": "Чат не открыт",
@@ -373,7 +368,6 @@
   "mobile.agent.folders.unsupported": "Этот хост не может менять папки своих агентов.",
   "mobile.agent.folders.loading": "Загрузка папок…",
   "mobile.agent.folders.readFailed": "Не удалось загрузить папки.",
-  "mobile.agent.folders.retry": "Повторить",
   "mobile.agent.folders.removeTitle": "Удалить {folder}?",
   "mobile.agent.folders.includeTitle": "Больше не исключать {folder}?",
   "mobile.agent.folders.includeConfirm": "Не исключать",
@@ -431,3 +425,8 @@
   "mobile.agent.instructionsFile.loading": "Загрузка файла инструкций…",
   "mobile.agent.instructionsFile.unsupported":
     "Этот хост не может редактировать файл инструкций с удалённого устройства.",
+  "mobile.agent.edit.offlineBody":
+    "Вы сможете вносить изменения, когда сервер подключится. Ваши правки сохранятся, пока вы не закроете это окно.",
+  "mobile.agent.runtime.modelsFailed": "Не удалось загрузить модели.",
+  "mobile.agent.record.changeFailedTitle": "Не удалось изменить регулярную задачу",
+  "mobile.agent.record.resultDestination.saveFailedTitle": "Не удалось изменить, куда отправлять ответы",

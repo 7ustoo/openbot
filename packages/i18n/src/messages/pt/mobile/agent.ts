@@ -26,13 +26,6 @@
   "mobile.agent.menu.unmute": "Reativar notificações",
   "mobile.agent.usage.custom": "Datas",
   "mobile.agent.info.usage.agentTitle": "Uso · {name}",
-  "mobile.agent.info.usage.retry": "Recarregar uso",
-  "mobile.agent.info.memories.retry": "Recarregar memórias",
-  "mobile.agent.info.routines.retry": "Recarregar rotinas",
-  "mobile.agent.info.skills.retry": "Recarregar habilidades",
-  "mobile.agent.info.files.retry": "Recarregar arquivos",
-  "mobile.agent.info.memory.retry": "Recarregar memória",
-  "mobile.agent.info.routine.retry": "Recarregar rotina",
   "mobile.agent.skill.updateTo": "Atualizar para v{version}",
   "mobile.agent.skill.updateNamed": "Atualizar {name} para v{version}",
   "mobile.agent.skill.repair": "Reparar",
@@ -112,7 +105,6 @@
   "mobile.agent.runtime.effort.none": "Nenhum",
   "mobile.agent.runtime.effort.minimal": "Mínimo",
   "mobile.agent.runtime.effort.ultra": "Ultra",
-  "mobile.agent.runtime.retryModels": "Recarregar modelos",
   "mobile.agent.runtime.searchModels": "Buscar modelos",
   "mobile.agent.runtime.openrouterNoMatches":
     "Nenhum modelo corresponde à sua busca. Suas configurações de privacidade, provedores e guardrails no openrouter.ai podem ocultar modelos desta lista.",
@@ -222,8 +214,6 @@
   "mobile.agent.agentNewChat.footer":
     "Permite que o agente inicie um novo chat quando o chat dele ficar longo. Ele salva notas antes.",
   "mobile.agent.tables.title": "Tabelas",
-  "mobile.agent.tables.reconnect": "Reconecte-se para carregar as tabelas.",
-  "mobile.agent.tables.retry": "Recarregar tabelas",
     "Nenhuma tabela ainda. Um agente cria uma quando uma tarefa precisa manter registros entre turnos, e todos os agentes podem usá-la.",
   "mobile.agent.tables.note":
     "Todos os agentes deste computador anfitrião compartilham estas tabelas. Uma tabela excluída deixa de existir para todos os agentes.",
@@ -241,8 +231,6 @@
     "Este computador anfitrião não pode mostrar as tabelas dele em um dispositivo remoto.",
   "mobile.agent.publish.title": "Publicar",
   "mobile.agent.publish.loading": "Carregando…",
-  "mobile.agent.publish.reconnect": "Reconecte-se para publicar este agente.",
-  "mobile.agent.publish.retry": "Repetir",
   "mobile.agent.publish.published": "Publicado",
   "mobile.agent.publish.notPublished": "Não publicado",
   "mobile.agent.publish.publishedOn": "Publicado em {date}",
@@ -324,7 +312,6 @@
   "mobile.agent.hidden.bodySyncedWorking":
     "Um chat oculto continua funcionando. Todos os dispositivos deste servidor o ocultam.",
   "mobile.agent.hidden.showFailed": "Não foi possível mostrar o agente",
-  "mobile.agent.home.retrySections": "Recarregar pastas",
   "mobile.agent.home.noServersBody":
     "Abra o OpenBot no seu computador com esta conta e ative Publicar este servidor em Configurações do servidor → Membros. Ou entre em um servidor remoto.",
   "mobile.agent.home.noChatOpen": "Nenhum chat aberto",
@@ -377,7 +364,6 @@
   "mobile.agent.folders.unsupported": "Este host não pode alterar as pastas dos seus agentes.",
   "mobile.agent.folders.loading": "Carregando pastas…",
   "mobile.agent.folders.readFailed": "Não foi possível carregar as pastas.",
-  "mobile.agent.folders.retry": "Tentar de novo",
   "mobile.agent.folders.removeTitle": "Remover {folder}?",
   "mobile.agent.folders.includeTitle": "Parar de excluir {folder}?",
   "mobile.agent.folders.includeConfirm": "Parar de excluir",
@@ -434,3 +420,8 @@
   "mobile.agent.instructionsFile.loading": "Carregando o arquivo de instruções…",
   "mobile.agent.instructionsFile.unsupported":
     "Este host não pode editar o arquivo de instruções a partir de um dispositivo remoto.",
+  "mobile.agent.edit.offlineBody":
+    "Você pode fazer alterações quando o servidor se conectar. Suas edições ficam até você fechar esta janela.",
+  "mobile.agent.runtime.modelsFailed": "Não foi possível carregar os modelos.",
+  "mobile.agent.record.changeFailedTitle": "Não foi possível alterar a rotina",
+  "mobile.agent.record.resultDestination.saveFailedTitle": "Não foi possível alterar para onde vão as respostas",

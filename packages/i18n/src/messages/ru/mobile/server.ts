@@ -18,6 +18,7 @@
   "mobile.server.drawer.toolsHint":
     "Перетащите маркеры, чтобы переместить инструменты. Откреплённые инструменты видны только при изменении. Порядок сохраняется на этом устройстве.",
   "mobile.server.drawer.doneEditingSidebar": "Завершить изменение",
+  "mobile.server.hosted.plansLoadFailed": "Не удалось загрузить тарифы",
   "mobile.server.hosted.restartFailed": "Не удалось перезапустить сервер. Повторите попытку.",
   "mobile.server.hosted.sites": {
     one: "До {count} размещённого сайта",
@@ -66,6 +67,7 @@
   "mobile.server.hosted.paymentTitle": "Ожидание оплаты",
   "mobile.server.hosted.paymentDescription": "Настройка начнётся, когда оплата будет подтверждена.",
   "mobile.server.hosted.expiredDescription": "Сервер не был оплачен, поэтому он удалён.",
+  "mobile.server.openUpdates": "Открыть «Обновления»",
   "mobile.server.threads.unsupported": "Этот хост не поддерживает ветки. Обновите OpenBot на хосте.",
   "mobile.server.threads.ask": "Что нужно сделать?",
   "mobile.server.threads.chooseAgent": "Начать ветку с",
@@ -115,6 +117,7 @@
   "mobile.server.threads.offline": "Подключитесь к этому серверу, чтобы увидеть его ветки.",
   "mobile.server.threads.loading": "Загрузка веток…",
   "mobile.server.threads.loadFailed": "Не удалось загрузить ветки некоторых агентов.",
+  "mobile.server.threads.threadLoadFailed": "Не удалось загрузить ветку",
   "mobile.server.threads.noAgents": "На этом сервере пока нет агентов.",
   "mobile.server.threads.actions": "Действия с веткой",
   "mobile.server.threads.stop": "Остановить ветку",
@@ -132,6 +135,7 @@
   "mobile.server.threads.error.stop": "Не удалось остановить ветку.",
   "mobile.server.threads.error.close": "Не удалось архивировать ветку.",
   "mobile.server.threads.error.reopen": "Не удалось восстановить ветку.",
+  "mobile.server.settings.refreshFailedTitle": "Не удалось обновить подключение",
   "mobile.server.settings.restart": "Перезапустить сервер",
   "mobile.server.settings.restarting": "Перезапуск…",
   "mobile.server.settings.restartTitle": "Перезапустить {name}?",
@@ -150,6 +154,7 @@
   "mobile.server.settings.deleteBody":
     "OpenBot останавливает сервер на его компьютере и перемещает его агентов, чаты и файлы в корзину этого компьютера. Сервер исчезнет из списка серверов на всех ваших устройствах.",
   "mobile.server.settings.delete": "Удалить сервер",
+  "mobile.server.settings.logoSaveFailed": "Не удалось сохранить логотип",
   "mobile.server.settings.appearance": "Форма и цвет",
   "mobile.server.settings.appearanceShape": "Форма",
   "mobile.server.settings.appearanceShapeOption": "Форма {number}",
@@ -157,6 +162,9 @@
   "mobile.server.settings.appearanceAutomatic": "Автоматически",
   "mobile.server.settings.appearanceReset": "Сбросить",
   "mobile.server.settings.appearanceSaveFailed": "Не удалось сохранить форму и цвет сервера. Повторите попытку.",
+  "mobile.server.members.loadFailedTitle": "Не удалось загрузить участников",
+  "mobile.server.members.invitesLoadFailedTitle": "Не удалось загрузить приглашения",
+  "mobile.server.members.revokeFailedTitle": "Не удалось отозвать приглашение",
   "mobile.server.route.member": "Участник",
   "mobile.server.route.timezone": "Часовой пояс",
   "mobile.server.route.signalHome": "Сервер Signal",
@@ -174,7 +182,6 @@
   "mobile.server.storage.used": "Занято",
   "mobile.server.storage.measuring": "Подсчёт…",
   "mobile.server.storage.measureAgain": "Пересчитать",
-  "mobile.server.storage.retry": "Повторить",
   "mobile.server.storage.chatCount": {
     one: "{count} чат",
     few: "{count} чата",
@@ -236,7 +243,6 @@
   "mobile.server.members.rowLabel": "{name}, {role}",
   "mobile.server.members.you": "{name} (вы)",
   "mobile.server.members.invited": "Приглашён",
-  "mobile.server.members.retry": "Повторить",
   "mobile.server.members.inviteNotAllowed": "Приглашать людей может только владелец или администратор.",
   "mobile.server.members.inviting": "Приглашение…",
   "mobile.server.members.newLink": "Новая ссылка",
@@ -275,8 +281,6 @@
   "mobile.server.settings.timezoneLoading": "Загрузка часового пояса…",
   "mobile.server.settings.timezoneLoadFailed": "Не удалось загрузить часовой пояс сервера.",
   "mobile.server.settings.timezoneSaveFailed": "Не удалось сохранить часовой пояс. Повторите попытку.",
-  "mobile.server.settings.timezoneUnavailable":
-    "Подключитесь к этому серверу как владелец или администратор, чтобы изменить его часовой пояс.",
   "mobile.server.settings.timezoneUnsupported":
     "Обновите OpenBot на этом сервере, чтобы изменить здесь его часовой пояс.",
   "mobile.server.settings.signalHomeAutomatic": "Автоматически",
@@ -284,8 +288,6 @@
   "mobile.server.settings.signalHomeInUse": "Используется: {name}",
   "mobile.server.settings.signalHomeLoading": "Измерение серверов Signal…",
   "mobile.server.settings.signalHomeSaveFailed": "Не удалось сменить сервер Signal. Попробуйте ещё раз.",
-  "mobile.server.settings.signalHomeUnavailable":
-    "Подключитесь к этому серверу как владелец или администратор, чтобы сменить его сервер Signal.",
   "mobile.server.settings.signalHomeUnsupported":
     "Обновите OpenBot на этом сервере, чтобы сменить здесь его сервер Signal.",
   "mobile.server.settings.signalHomeDescription":
@@ -333,6 +335,7 @@
   "mobile.server.settings.keyFollowing":
     "Сервер использует новый ключ. Приложение перейдёт на него, когда список серверов загрузится снова.",
   "mobile.server.settings.keyChangeFailed": "Не удалось сменить ключ сервера. Попробуйте ещё раз.",
+  "mobile.server.settings.keyChangeFailedTitle": "Не удалось сменить ключ сервера",
   "mobile.server.settings.keyOwnerOnly": "Сменить ключ сервера может только владелец.",
   "mobile.server.settings.keyUnsupported": "Обновите OpenBot на этом сервере, чтобы сменить его ключ здесь.",
   "mobile.server.settings.turnLimit": "Ветки одновременно",
@@ -418,8 +421,6 @@
   "mobile.server.settings.personalitySaveFailed": "Не удалось сохранить стиль ответов. Повторите попытку.",
   "mobile.server.settings.personalityUnsupported":
     "Обновите OpenBot на этом сервере, чтобы изменить здесь его стиль ответов.",
-  "mobile.server.settings.agentsUnavailable":
-    "Подключитесь к этому серверу как владелец или администратор, чтобы изменить настройки агентов.",
   "mobile.server.route.browserProfiles": "Профили браузера",
   "mobile.server.browserProfiles.unavailable":
     "Управлять профилями браузера сервера в сети может только владелец или администратор.",
@@ -529,6 +530,7 @@
     "«Автоматически» использует настройки прокси компьютера, на котором работает сервер. Изменение закрывает открытые вкладки профиля.",
   "mobile.server.browserProxies.shareHint":
     "Чтобы использовать свой компьютер, откройте к нему доступ в настольном приложении OpenBot.",
+  "mobile.server.vault.importFailedTitle": "Не удалось импортировать пароли",
   "mobile.server.route.connectors": "Коннекторы",
   "mobile.server.connectors.unavailable":
     "Подключитесь к этому серверу как владелец или администратор, чтобы управлять его коннекторами.",
@@ -541,6 +543,7 @@
   "mobile.server.connectors.statusUnknown": "Неизвестно",
   "mobile.server.connectors.statusExpired": "Истекло",
   "mobile.server.connectors.readFailed": "Не удалось прочитать состояние этого подключения.",
+  "mobile.server.connectors.loadFailedTitle": "Не удалось загрузить это подключение",
   "mobile.server.connectors.actionFailed": "Не удалось изменить подключение к {name}. Повторите попытку.",
   "mobile.server.connectors.openFailed": "Не удалось открыть страницу, которую указал сервер.",
   "mobile.server.connectors.disconnect": "Отключить",
@@ -888,6 +891,7 @@
   "mobile.server.providers.unsupported": "Обновите OpenBot на этом сервере, чтобы управлять здесь его провайдерами.",
   "mobile.server.providers.signInUnsupported": "Этот сервер не может выполнить вход в этого провайдера с телефона.",
   "mobile.server.providers.actionFailed": "OpenBot не удалось выполнить это действие. Повторите попытку.",
+  "mobile.server.providers.actionFailedTitle": "Не удалось завершить действие",
   "mobile.server.providers.openFailed": "Не удалось открыть страницу входа.",
   "mobile.server.providers.statusLabel": "Состояние",
   "mobile.server.providers.account": "Аккаунт",
@@ -934,6 +938,7 @@
   "mobile.server.providers.updatesFound": "Есть обновления: {names}.",
   "mobile.server.providers.allUpToDate": "У всех провайдеров последняя версия.",
   "mobile.server.providers.checkFailed": "Не удалось проверить обновления. Попробуйте ещё раз.",
+  "mobile.server.providers.checkFailedTitle": "Не удалось проверить обновления",
   "mobile.server.providers.apiKey": "API-ключ",
   "mobile.server.providers.keyState": "Ключ",
   "mobile.server.providers.keySaved": "Сохранён",
@@ -964,6 +969,7 @@
   "mobile.server.providers.status.off": "Выключен",
   "mobile.server.providers.addAccountWithCode": "Добавить аккаунт по коду",
   "mobile.server.providers.addAccountWithKey": "Добавить аккаунт по API-ключу",
+  "mobile.server.providers.accountFailedTitle": "Не удалось изменить аккаунт",
   "mobile.server.providers.accountSignInWithCode": "Войти по коду",
   "mobile.server.providers.accountsKeyHint":
     "Каждый агент использует один аккаунт. Выберите его в настройках агента. Новому аккаунту нужен API-ключ этого аккаунта.",
@@ -1060,6 +1066,7 @@
   "mobile.server.providers.resetUsageNoCredit": "У {name} не осталось кредитов сброса.",
   "mobile.server.providers.resetUsageAlreadyRedeemed": "Этот кредит {name} уже использован.",
   "mobile.server.providers.resetUsageFailed": "Не удалось сбросить использование. Попробуйте ещё раз.",
+  "mobile.server.providers.resetUsageFailedTitle": "Не удалось сбросить использование",
   "mobile.server.providers.sectionSignIn": "Вход",
   "mobile.server.providers.signInBrowser": "Войти в браузере",
   "mobile.server.providers.disconnectBlocked": "{agents} не смогут работать, пока вы снова не войдёте.",
@@ -1091,11 +1098,14 @@
   "mobile.server.providers.defaultForNew": "По умолчанию для новых агентов",
   "mobile.server.providers.startsWith": "Новые агенты запускаются с {name}.",
   "mobile.server.providers.connectFirst": "Сначала подключите {name}.",
+  "mobile.server.acpRegistry.installFailedTitle": "Не удалось установить агента",
+  "mobile.server.acpRegistry.removeFailedTitle": "Не удалось удалить среду выполнения",
+  "mobile.server.acpRegistry.cancelFailedTitle": "Не удалось отменить установку",
+  "mobile.server.customProviders.removeFailedTitle": "Не удалось удалить эндпоинт",
   "mobile.server.mcp.unsupported": "Обновите OpenBot на этом сервере, чтобы управлять его серверами MCP здесь.",
-  "mobile.server.mcp.unavailable":
-    "Подключитесь к этому серверу как владелец или администратор, чтобы управлять его серверами MCP.",
   "mobile.server.mcp.accessUnsupported":
     "Обновите OpenBot на этом сервере, чтобы выбирать, кто получает его серверы MCP.",
+  "mobile.server.mcp.loadFailed": "Не удалось загрузить серверы MCP этого сервера.",
   "mobile.server.mcp.gone": "Этого сервера MCP больше нет на этом сервере.",
   "mobile.server.mcp.addConfirm": "Добавить",
   "mobile.server.mcp.name": "Название",
@@ -1147,6 +1157,8 @@
   "mobile.server.mcp.signedInDescription": "{server} выполнил вход на этот сервер MCP.",
   "mobile.server.mcp.signOut": "Выйти",
   "mobile.server.mcp.saveFailed": "Не удалось сохранить изменение. Повторите попытку.",
+  "mobile.server.mcp.actionFailed": "OpenBot не удалось выполнить это действие. Попробуйте ещё раз.",
+  "mobile.server.mcp.signOutFailedTitle": "Не удалось выйти из {name}",
   "mobile.server.mcp.removeTitle": "Удалить {name}?",
   "mobile.server.mcp.removeBody": "Агенты этого сервера перестают получать его инструменты. Настройки не сохраняются.",
   "mobile.server.mcp.remove": "Удалить сервер MCP",
@@ -1163,8 +1175,6 @@
   "mobile.server.mcp.access.hint":
     "Участник получает самый высокий уровень из «Все» и своих ролей. Владельцы, администраторы и тот, кто добавил сервер, всегда могут им управлять.",
   "mobile.server.mcp.access.loadFailed": "Не удалось загрузить, кто получает этот сервер MCP.",
-  "mobile.server.mcp.access.unavailable":
-    "Выбрать, кто получает этот сервер MCP, может только владелец или администратор сервера в сети.",
   "mobile.server.usage.planLimitsNote": "Текущие лимиты каждого провайдера. Период ниже на них не влияет.",
   "mobile.server.machine.title": "Машина",
   "mobile.server.machine.cpu": "CPU",
@@ -1246,6 +1256,7 @@
   "mobile.server.update.reason.fileTransfer": "передача файла",
   "mobile.server.update.reason.initialization": "запуск OpenBot",
   "mobile.server.update.reason.other": "другая работа",
+  "mobile.server.update.actionFailedTitle": "Не удалось выполнить действие обновления",
   "mobile.server.update.unavailable": "Подключитесь к этому серверу, чтобы увидеть его обновления OpenBot.",
   "mobile.server.update.loading": "Загрузка обновлений…",
   "mobile.server.route.sites": "Сайты",
@@ -1259,7 +1270,6 @@
   "mobile.server.sites.usage": {
   },
   "mobile.server.sites.loading": "Загрузка сайтов…",
-  "mobile.server.sites.retry": "Повторить",
   "mobile.server.sites.expires": "Истекает {date}",
   "mobile.server.sites.blocked": "Заблокирован",
   "mobile.server.sites.deleteTitle": "Удалить {hostname}?",
@@ -1271,10 +1281,10 @@
   "mobile.server.roles.description":
     "Выберите агентов, которыми могут пользоваться участники. Владельцы и администраторы могут пользоваться всеми агентами.",
   "mobile.server.roles.unsupported": "Обновите OpenBot на этом сервере, чтобы управлять ролями.",
-  "mobile.server.roles.unavailable": "Управлять ролями может только владелец или администратор сервера в сети.",
   "mobile.server.roles.loading": "Загрузка ролей…",
   "mobile.server.roles.loadFailed": "Не удалось загрузить роли этого сервера.",
   "mobile.server.roles.saveFailed": "Не удалось сохранить роли. Попробуйте снова.",
+  "mobile.server.roles.saveFailedTitle": "Не удалось сохранить роли",
   "mobile.server.roles.gone": "Этой роли больше нет.",
   "mobile.server.roles.everyone": "Все",
   "mobile.server.roles.everyoneHint": "Каждый участник получает этот доступ к каждому агенту.",
@@ -1312,7 +1322,6 @@
   "mobile.server.audit.description":
     "Изменения участников, ролей и доступа к агентам этого сервера, сначала новые. Хост хранит 500 последних изменений.",
   "mobile.server.audit.unsupported": "Обновите OpenBot на этом сервере, чтобы увидеть журнал аудита.",
-  "mobile.server.audit.unavailable": "Журнал аудита видит только владелец или администратор сервера в сети.",
   "mobile.server.audit.loading": "Загрузка изменений…",
   "mobile.server.audit.loadFailed": "Не удалось загрузить журнал аудита этого сервера.",
   "mobile.server.audit.filter": "Тип изменения",
@@ -1402,7 +1411,6 @@
     "API-ключи, входы в аккаунты, коннекторы, настройки приложения и история чатов не переносятся. Настройте их заново на новом сервере.",
   "mobile.server.transfer.loading": "Чтение агентов…",
   "mobile.server.transfer.loadFailed": "Не удалось прочитать агентов этого сервера.",
-  "mobile.server.transfer.retry": "Повторить",
   "mobile.server.transfer.contains": "Что содержит файл",
   "mobile.server.transfer.filesSize": "Файлы: {size}",
   "mobile.server.transfer.noFiles": "Нет файлов",
@@ -1524,3 +1532,4 @@
   "mobile.server.ownerTransfer.tryAgain": "Попробуйте позже.",
   "mobile.server.providers.updateAll": "Обновить все",
   "mobile.server.providers.updateAllFailed": "Некоторые обновления не запустились. Попробуйте ещё раз.",
+  "mobile.server.providers.updateAllFailedTitle": "Некоторые обновления не запустились",

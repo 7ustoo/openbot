@@ -37,6 +37,7 @@
   "mobile.settings.support.showOlder": "Mostrar eventos anteriores",
   "mobile.settings.support.empty": "Nenhum evento ainda.",
   "mobile.settings.sessions.kindHostedServer": "servidor hospedado",
+  "mobile.settings.sessions.disconnectFailed": "Não foi possível desconectar o dispositivo.",
     "O idioma que você fala ao reconhecimento do celular, em uma conversa por voz e ao ditar. Automático usa o primeiro idioma compatível nas configurações do celular.",
   "mobile.settings.appearance.appIcon": "Ícone do app",
   "mobile.settings.appearance.appIconFailed": "Não foi possível mudar o ícone do app. Tente novamente.",
@@ -230,7 +231,6 @@
   "mobile.settings.notificationRules.offline": "Offline",
   "mobile.settings.notificationRules.loadFailed":
     "Não foi possível carregar as configurações de notificação de {server}.",
-  "mobile.settings.notificationRules.retry": "Tentar de novo",
   "mobile.settings.notificationRules.devicesTitle": "Entre dispositivos",
   "mobile.settings.notificationRules.awayOnly": "Enviar ao celular só quando eu estiver ausente",
   "mobile.settings.notificationRules.awayOnlyHint": "Enquanto você usa um computador, o celular fica em silêncio.",
@@ -367,6 +367,7 @@
   "mobile.settings.voice.unavailable":
     "Esta versão do app não lê respostas em voz alta. Atualize o app para usar a conversa por voz.",
   "mobile.settings.voice.removeFailed": "Não foi possível remover. Tente de novo.",
+  "mobile.settings.voice.models.chooseFailed": "Não foi possível mudar para este modelo. Tente novamente.",
   "mobile.settings.voice.engine.title": "Voz das respostas",
   "mobile.settings.voice.engine.supertonic": "Supertonic 3",
   "mobile.settings.voice.supertonic.title": "Supertonic 3",

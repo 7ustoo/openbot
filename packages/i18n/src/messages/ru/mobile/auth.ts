@@ -29,6 +29,8 @@
   "mobile.auth.email.error.tooManyAttempts": "Слишком много неверных кодов. Отправьте новый код.",
   "mobile.auth.email.error.verifyFailed": "OpenBot не удалось проверить код. Повторите попытку.",
   "mobile.auth.error.sessionEnded": "Сеанс завершён. Войдите снова.",
+  "mobile.auth.sessionEnded.title": "Вы вышли из аккаунта",
+  "mobile.auth.sessionEnded.signIn": "Войти",
   "mobile.auth.extensionSignIn.sheetTitle": "Вход в расширение",
   "mobile.auth.extensionSignIn.pendingTitle": "Войти в расширение Chrome?",
   "mobile.auth.extensionSignIn.pendingBody":

@@ -75,4 +75,7 @@ export const messages = {
   "mobile.channel.picture.icon.store": "Negozio",
   "mobile.channel.picture.icon.workflow": "Flusso di lavoro",
   "mobile.channel.picture.icon.card": "Carta",
+  "mobile.channel.actions.loadFailed": "Impossibile caricare le azioni dell'attività.",
+  "mobile.channel.actions.refreshFailedTitle": "Impossibile aggiornare la cronologia",
+  "mobile.channel.actions.changeFailedTitle": "Impossibile cambiare l'attività",
 } as const satisfies PartialTranslation<typeof source>;

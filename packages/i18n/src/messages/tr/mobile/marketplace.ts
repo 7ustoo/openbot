@@ -45,6 +45,7 @@ export const messages = {
   "mobile.marketplace.empty": "Eşleşen sonuç yok. Filtreyi temizleyin veya aramayı değiştirin.",
   "mobile.marketplace.installFailed": "Kurulum tamamlanmadı.",
   "mobile.marketplace.listing.notFound": "Bu öğe artık pazaryerinde değil.",
+  "mobile.marketplace.listing.loadFailed": "Bu öğe yüklenemedi.",
   "mobile.marketplace.listing.creator": "{name} tarafından",
   "mobile.marketplace.facts.installs": "Kurulum",
   "mobile.marketplace.facts.category": "Kategori",
@@ -58,8 +59,6 @@ export const messages = {
   "mobile.marketplace.facts.accessNone": "Oturum gerekmez",
   "mobile.marketplace.facts.accessMac": "Yalnızca Mac",
   "mobile.marketplace.permission.admin": "Pazaryerinden yalnızca sahipler ve yöneticiler kurulum yapabilir.",
-  "mobile.marketplace.permission.unavailable":
-    "Bu sunucu çevrimdışı veya OpenBot sürümü bunun için çok eski. OpenBot'u, sunucuyu çalıştıran bilgisayarda güncelleyin.",
   "mobile.marketplace.error.agentUnsupported": "Pazaryerinden ajan eklemek için sunucudaki OpenBot'u güncelleyin.",
   "mobile.marketplace.error.agentUpdateUnsupported":
     "Pazaryerindeki ajanları güncellemek için sunucudaki OpenBot’u güncelleyin.",
@@ -79,6 +78,7 @@ export const messages = {
   "mobile.marketplace.skill.add": "Beceri ekle",
   "mobile.marketplace.skill.adding": "Beceri ekleniyor",
   "mobile.marketplace.skill.chooseAgents": "Ajan seçin",
+  "mobile.marketplace.skill.loadFailed": "Beceri yüklenemedi.",
   "mobile.marketplace.skill.addNamed": "{name} eklenecek ajanlar",
   "mobile.marketplace.skill.addToHint": "Bu beceriyi alacak ajanları seçin.",
   "mobile.marketplace.skill.hasIt": "Eklendi",

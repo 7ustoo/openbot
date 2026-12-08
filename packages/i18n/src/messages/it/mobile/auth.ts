@@ -28,6 +28,8 @@
   "mobile.auth.email.error.tooManyAttempts": "Troppi codici errati. Invia un nuovo codice.",
   "mobile.auth.email.error.verifyFailed": "OpenBot non è riuscito a verificare il codice. Riprova.",
   "mobile.auth.error.sessionEnded": "La sessione è terminata. Accedi di nuovo.",
+  "mobile.auth.sessionEnded.title": "Sei disconnesso",
+  "mobile.auth.sessionEnded.signIn": "Accedi",
   "mobile.auth.extensionSignIn.sheetTitle": "Accesso dell’estensione",
   "mobile.auth.extensionSignIn.pendingTitle": "Accedere all’estensione di Chrome?",
   "mobile.auth.extensionSignIn.pendingBody":

@@ -1,5 +1,7 @@
   "mobile.workspace.status.unreachable": "Сервер недоступен",
   "mobile.workspace.status.unreachableHint": "Проверьте, что сервер включён и подключён к сети.",
+  "mobile.workspace.status.savedCopy": "Сохранённая копия",
+  "mobile.workspace.status.tryNow": "Повторить",
   "mobile.workspace.error.sectionsLoadFailed": "Не удалось загрузить папки. Повторите попытку.",
   "mobile.workspace.error.sectionsUnsupported": "Этот хост не поддерживает изменение папок.",
   "mobile.workspace.error.sidebarOffline": "Подключитесь к серверу, чтобы изменить его папки.",

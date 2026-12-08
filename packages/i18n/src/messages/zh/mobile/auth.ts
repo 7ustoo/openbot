@@ -7,6 +7,8 @@
   "mobile.auth.email.companyNotice": "此邮箱使用公司账户登录。",
   "mobile.auth.email.companyContinue": "继续使用公司登录",
   "mobile.auth.email.companyWaiting": "正在等待公司登录…",
+  "mobile.auth.sessionEnded.title": "你已退出登录",
+  "mobile.auth.sessionEnded.signIn": "登录",
   "mobile.auth.error.verifyFailed": "OpenBot 无法验证该手机会话。",
   "mobile.auth.extensionSignIn.sheetTitle": "扩展程序登录",
   "mobile.auth.extensionSignIn.pendingTitle": "登录 Chrome 扩展程序？",

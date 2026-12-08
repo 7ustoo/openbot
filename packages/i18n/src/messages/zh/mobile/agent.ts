@@ -175,7 +175,6 @@
   "mobile.agent.sectionForm.unavailable": "该文件夹不可用。请重新连接服务器，或关闭该表单。",
   "mobile.agent.hidden.bodySyncedWorking": "隐藏的对话仍会继续工作。该服务器的所有设备都会隐藏它。",
   "mobile.agent.home.newChannel": "新建频道",
-  "mobile.agent.home.retrySections": "重试加载文件夹",
   "mobile.agent.home.noServersBody":
     "请用这个账号打开电脑上的 OpenBot，并在“服务器设置 → 成员”中打开“发布该服务器”。也可以加入一个远程服务器。",
   "mobile.agent.home.noChatOpen": "未打开聊天",
@@ -225,7 +224,6 @@
   "mobile.agent.folders.unsupported": "此主机无法更改其助手的文件夹。",
   "mobile.agent.folders.loading": "正在加载文件夹…",
   "mobile.agent.folders.readFailed": "无法加载文件夹。",
-  "mobile.agent.folders.retry": "重试",
   "mobile.agent.folders.removeTitle": "移除 {folder}？",
   "mobile.agent.folders.includeTitle": "不再排除 {folder}？",
   "mobile.agent.folders.includeConfirm": "不再排除",
@@ -274,3 +272,7 @@
   "mobile.agent.instructionsFile.readFailed": "无法读取指令文件。",
   "mobile.agent.instructionsFile.loading": "正在加载指令文件…",
   "mobile.agent.instructionsFile.unsupported": "此主机无法从远程设备编辑指令文件。",
+  "mobile.agent.edit.offlineBody": "服务器连接后即可更改。你的修改会保留到你关闭此页面为止。",
+  "mobile.agent.runtime.modelsFailed": "无法加载模型。",
+  "mobile.agent.record.changeFailedTitle": "无法更改自动化任务",
+  "mobile.agent.record.resultDestination.saveFailedTitle": "无法更改回答的发送位置",

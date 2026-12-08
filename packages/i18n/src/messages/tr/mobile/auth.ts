@@ -32,6 +32,8 @@
   "mobile.auth.email.error.tooManyAttempts": "Çok fazla yanlış kod. Yeni bir kod gönderin.",
   "mobile.auth.email.error.verifyFailed": "OpenBot kodu doğrulayamadı. Tekrar deneyin.",
   "mobile.auth.error.sessionEnded": "Oturumunuz sona erdi. Tekrar oturum açın.",
+  "mobile.auth.sessionEnded.title": "Oturumunuz kapalı",
+  "mobile.auth.sessionEnded.signIn": "Oturum aç",
   "mobile.auth.error.alreadySignedIn": "Zaten oturum açtınız. Başka bir hesap bağlamadan önce oturumu kapatın.",
     "OpenBot hesap hizmetine ulaşamadı. Bağlantınızı kontrol edip tekrar deneyin.",
   "mobile.auth.error.useSignOut": "Bu cihazın bağlantısını kesmek için “Oturumu kapat” seçeneğini kullanın.",

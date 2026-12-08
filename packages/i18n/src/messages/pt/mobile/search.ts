@@ -30,7 +30,6 @@
   "mobile.search.hintBody": "Digite uma palavra de uma mensagem em um chat com um agente.",
   "mobile.search.loading": "Buscando…",
   "mobile.search.failedTitle": "Não foi possível carregar todos os resultados",
-  "mobile.search.retry": "Tentar de novo",
   "mobile.search.showMoreFiles": "Mostrar mais arquivos",
   "mobile.search.youWrote": "Você: {text}",
   "mobile.search.authorText": "{author}: {text}",

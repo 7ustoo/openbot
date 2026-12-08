@@ -71,4 +71,7 @@ export const messages = {
   "mobile.channel.picture.icon.store": "Mağaza",
   "mobile.channel.picture.icon.workflow": "İş akışı",
   "mobile.channel.picture.icon.card": "Kart",
+  "mobile.channel.actions.loadFailed": "Görev işlemleri yüklenemedi.",
+  "mobile.channel.actions.refreshFailedTitle": "Geçmiş yenilenemedi",
+  "mobile.channel.actions.changeFailedTitle": "Görev değiştirilemedi",
 } as const satisfies PartialTranslation<typeof source>;

@@ -74,4 +74,7 @@ export const messages = {
   "mobile.channel.picture.icon.store": "Магазин",
   "mobile.channel.picture.icon.workflow": "Рабочий процесс",
   "mobile.channel.picture.icon.card": "Карта",
+  "mobile.channel.actions.loadFailed": "Не удалось загрузить действия задачи.",
+  "mobile.channel.actions.refreshFailedTitle": "Не удалось обновить историю",
+  "mobile.channel.actions.changeFailedTitle": "Не удалось изменить задачу",
 } as const satisfies PartialTranslation<typeof source>;

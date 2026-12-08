@@ -1,5 +1,7 @@
   "mobile.workspace.status.unreachable": "Server non raggiungibile",
   "mobile.workspace.status.unreachableHint": "Controlla che il server sia acceso e connesso.",
+  "mobile.workspace.status.savedCopy": "Copia salvata",
+  "mobile.workspace.status.tryNow": "Riprova",
   "mobile.workspace.error.directoryUnavailable": "L'elenco dei server non è disponibile.",
   "mobile.workspace.error.sectionsLoadFailed": "Impossibile caricare le cartelle. Riprova.",
   "mobile.workspace.error.sectionsUnsupported": "Questo host non supporta la modifica delle cartelle.",

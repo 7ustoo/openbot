@@ -1,5 +1,7 @@
   "mobile.workspace.status.unreachable": "Sunucuya ulaşılamıyor",
   "mobile.workspace.status.unreachableHint": "Sunucunun açık ve bağlı olduğunu kontrol edin.",
+  "mobile.workspace.status.savedCopy": "Kayıtlı kopya",
+  "mobile.workspace.status.tryNow": "Şimdi dene",
   "mobile.workspace.error.sectionsLoadFailed": "Klasörler yüklenemedi. Tekrar deneyin.",
   "mobile.workspace.error.sectionsUnsupported": "Bu ana makine klasör değişikliklerini desteklemiyor.",
   "mobile.workspace.error.sidebarOffline": "Klasörlerini değiştirmek için bu sunucuya bağlanın.",
