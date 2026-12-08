@@ -4182,8 +4182,8 @@ export class TurnLifecycle {
       (!this.#conversation.isExecutionThread(publicThreadId) ||
         (publicThreadId !== null && this.#hooks.isRoutineThread(publicThreadId))) &&
       deliveries.every(
-        ({ delivery }) =>
-          (teammateRequest(delivery) && answered(delivery)) ||
+        ({ delivery, channelId }) =>
+          (teammateRequest(delivery) && (answered(delivery) || (noUpdateCalled && channelId === undefined))) ||
           this.#quietTeammateTurnDelivery(delivery) ||
           (delivery.sender.kind === "routine" && this.#hooks.quietRoutineDelivery(delivery.id)) ||
           (noUpdateCalled && this.#continuesQuietRun(delivery)),
@@ -5091,9 +5091,11 @@ export class TurnLifecycle {
                 delivery,
                 deliveries,
                 resultText,
-                resultText === undefined && this.#unaskedTeammateMessage(agentId, delivery)
-                  ? noResultFor(NO_REPLY_NOTE)
-                  : noResult,
+                resultText === undefined && quiet && noUpdateCalled
+                  ? NO_REPLY_NOTE
+                  : resultText === undefined && this.#unaskedTeammateMessage(agentId, delivery)
+                    ? noResultFor(NO_REPLY_NOTE)
+                    : noResult,
               )
             )
               resulted.push(delivery);
