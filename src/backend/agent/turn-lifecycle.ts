@@ -1928,6 +1928,7 @@ export class TurnLifecycle {
       messageId: itemId,
       text: shown,
       createdAt: message.createdAt,
+      ...(message.itemType === undefined ? {} : { itemType: message.itemType }),
     });
   }
 

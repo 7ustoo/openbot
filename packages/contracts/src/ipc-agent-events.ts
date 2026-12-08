@@ -132,6 +132,7 @@ export type AgentEvent =
       delta: string;
       createdAt: string;
       revision: number;
+      itemType?: string;
     }
   | { type: "queue-invalidated"; agentId: string }
   | { type: "queue-changed"; snapshot: QueueSnapshot }
@@ -149,6 +150,7 @@ export type AgentEvent =
       delta: string;
       createdAt: string;
       revision: number;
+      itemType?: string;
     }
   | {
       type: "turn-progress";
@@ -328,7 +330,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isString(value.messageId) &&
         isString(value.delta) &&
         isString(value.createdAt) &&
-        isNumber(value.revision)
+        isNumber(value.revision) &&
+        (value.itemType === undefined || isBoundedString(value.itemType, INPUT_LIMITS.identifier))
       );
     case "queue-invalidated":
       return isIdentifier(value.agentId);
@@ -351,7 +354,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
         isString(value.messageId) &&
         isString(value.delta) &&
         isString(value.createdAt) &&
-        isNumber(value.revision)
+        isNumber(value.revision) &&
+        (value.itemType === undefined || isBoundedString(value.itemType, INPUT_LIMITS.identifier))
       );
     case "turn-progress":
       return (
