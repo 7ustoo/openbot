@@ -4177,13 +4177,14 @@ export class TurnLifecycle {
     answered: (delivery: QueueDelivery) => boolean = () => false,
   ): boolean {
     const publicThreadId = threadId === null ? null : this.#conversation.publicThreadId(agentId, threadId);
+    const declinesRequests = noUpdateCalled && onlyDirectTeammateRequests(deliveries);
     return (
       deliveries.length > 0 &&
       (!this.#conversation.isExecutionThread(publicThreadId) ||
         (publicThreadId !== null && this.#hooks.isRoutineThread(publicThreadId))) &&
       deliveries.every(
-        ({ delivery, channelId }) =>
-          (teammateRequest(delivery) && (answered(delivery) || (noUpdateCalled && channelId === undefined))) ||
+        ({ delivery }) =>
+          (teammateRequest(delivery) && (answered(delivery) || declinesRequests)) ||
           this.#quietTeammateTurnDelivery(delivery) ||
           (delivery.sender.kind === "routine" && this.#hooks.quietRoutineDelivery(delivery.id)) ||
           (noUpdateCalled && this.#continuesQuietRun(delivery)),
@@ -5092,7 +5093,8 @@ export class TurnLifecycle {
                 deliveries,
                 resultText,
                 resultText === undefined &&
-                  ((quiet && noUpdateCalled) || this.#unaskedTeammateMessage(agentId, delivery))
+                  ((quiet && noUpdateCalled && onlyDirectTeammateRequests(deliveries)) ||
+                    this.#unaskedTeammateMessage(agentId, delivery))
                   ? noResultFor(NO_REPLY_NOTE, noUpdateSteps)
                   : noResult,
               )
@@ -6581,6 +6583,10 @@ function isNoReplyNote(delivery: QueueDelivery): boolean {
     delivery.replyToMessageId !== null &&
     delivery.text === NO_REPLY_NOTE
   );
+}
+
+function onlyDirectTeammateRequests(deliveries: readonly DeliveryContext[]): boolean {
+  return deliveries.every(({ delivery, channelId }) => teammateRequest(delivery) && channelId === undefined);
 }
 
 function traceWithoutSteps(
