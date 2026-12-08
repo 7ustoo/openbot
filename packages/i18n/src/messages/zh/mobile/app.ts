@@ -15,6 +15,7 @@
   "mobile.app.route.threads": "话题",
   "mobile.app.route.marketplace": "市场",
   "mobile.app.route.library": "资料库",
+  "mobile.app.route.dashboard": "仪表板",
   "mobile.app.quickAction.share": "分享 OpenBot",
   "mobile.app.quickAction.support": "等等，别删除我！",
   "mobile.app.quickAction.supportSubtitle": "告诉我们哪里可以改进",

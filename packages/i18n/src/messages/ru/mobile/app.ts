@@ -12,6 +12,7 @@
   "mobile.app.route.threads": "Ветки",
   "mobile.app.route.marketplace": "Каталог",
   "mobile.app.route.library": "Библиотека",
+  "mobile.app.route.dashboard": "Панель",
   "mobile.app.quickAction.search": "Поиск",
   "mobile.app.quickAction.share": "Поделиться OpenBot",
   "mobile.app.quickAction.support": "Подождите, не удаляйте меня!",
