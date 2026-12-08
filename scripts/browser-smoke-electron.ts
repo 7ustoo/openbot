@@ -516,6 +516,7 @@ const server = createServer((request, response) => {
 });
 
 const HANG_LIMIT_MS = 10 * 60_000;
+const pendingSteps = new Set<string>();
 const STALLED_DOWNLOAD_MS = 5_000;
 
 const SCENARIOS = [
@@ -563,6 +564,12 @@ async function main(): Promise<void> {
   app.setPath("sessionData", userDataPath);
   const hardTimeout = setTimeout(() => {
     process.stderr.write("BrowserHost smoke test timed out.\n");
+    process.stderr.write(`Pending steps: ${JSON.stringify([...pendingSteps])}\n`);
+    for (const contents of webContents.getAllWebContents()) {
+      process.stderr.write(
+        `Contents ${contents.id}: ${JSON.stringify({ url: contents.isDestroyed() ? null : contents.getURL(), loading: !contents.isDestroyed() && contents.isLoading(), crashed: !contents.isDestroyed() && contents.isCrashed() })}\n`,
+      );
+    }
     app.exit(1);
   }, HANG_LIMIT_MS);
 
@@ -2112,7 +2119,7 @@ async function main(): Promise<void> {
     await runPopupScenario(browser, origin);
     await runAgentTabBackgroundScenario(browser, origin);
     await runSecretHandoffScenario(browser, origin);
-    await runCookieBannerScenario(browser, origin);
+    await trackStep("the cookie banner scenario", () => runCookieBannerScenario(browser, origin));
     if (!controlPhases.includes("open:acting") || !controlPhases.includes("open:waiting")) {
       throw new Error(`Browser control lifecycle was not reported: ${controlPhases.join(", ")}`);
     }
@@ -4189,7 +4196,9 @@ async function runCookieBannerScenario(browser: BrowserHost, origin: string): Pr
   );
   const takeover = await openTabWithContents(browser, `${origin}/cookie-banner?manual`, "smoke-thread", "smoke-bot");
   const existingIds = new Set(webContents.getAllWebContents().map((contents) => contents.id));
-  const personTab = await runCauseEffect(browser.open(`${origin}/cookie-banner`));
+  const personTab = await trackStep("open the person's cookie banner tab", () =>
+    runCauseEffect(browser.open(`${origin}/cookie-banner`)),
+  );
   const person = webContents
     .getAllWebContents()
     .find((candidate) => !existingIds.has(candidate.id) && !candidate.isDestroyed());
@@ -4202,17 +4211,17 @@ async function runCookieBannerScenario(browser: BrowserHost, origin: string): Pr
     await waitFor(async () => (await output(agent.contents)) === "rejected", "the agent tab to refuse cookies");
     await waitFor(async () => (await output(shadow.contents)) === "rejected", "the shadow banner to be refused");
     await waitFor(async () => (await consentScript(acceptOnly.contents)) !== null, "the script in the accept-only tab");
-    const acceptOnlyOutput = await output(acceptOnly.contents);
+    const acceptOnlyOutput = await trackStep("read the accept-only output", () => output(acceptOnly.contents));
     await waitFor(async () => (await consentScript(takeover.contents)) === true, "the script in the takeover tab");
-    await runCauseEffect(browser.beginTakeover(takeover.tab.id));
+    await trackStep("begin the takeover", () => runCauseEffect(browser.beginTakeover(takeover.tab.id)));
     await waitFor(
       async () => (await consentScript(takeover.contents)) === "stopped",
       "the takeover to stop the script",
     );
     browser.endTakeover(takeover.tab.id);
     await waitFor(async () => !person.isLoading() && person.getURL().endsWith("/cookie-banner"), "the person's tab");
-    const personScript = await consentScript(person);
-    const personOutput = await output(person);
+    const personScript = await trackStep("read the person's consent script", () => consentScript(person));
+    const personOutput = await trackStep("read the person's output", () => output(person));
     const report = {
       status:
         acceptOnlyOutput === "banner" && personScript === null && personOutput === "banner" ? "passed" : "issues_found",
@@ -4226,11 +4235,11 @@ async function runCookieBannerScenario(browser: BrowserHost, origin: string): Pr
     await writeFile(".openbot-build/browser-cookie-banner.json", JSON.stringify(report, null, 2));
     if (report.status !== "passed") throw new Error(`A cookie banner was changed: ${JSON.stringify(report)}`);
   } finally {
-    await runCauseEffect(browser.close(agent.tab.id));
-    await runCauseEffect(browser.close(shadow.tab.id));
-    await runCauseEffect(browser.close(acceptOnly.tab.id));
-    await runCauseEffect(browser.close(takeover.tab.id));
-    await runCauseEffect(browser.close(personTab.id));
+    await trackStep("close the agent cookie banner tab", () => runCauseEffect(browser.close(agent.tab.id)));
+    await trackStep("close the shadow cookie banner tab", () => runCauseEffect(browser.close(shadow.tab.id)));
+    await trackStep("close the accept-only cookie banner tab", () => runCauseEffect(browser.close(acceptOnly.tab.id)));
+    await trackStep("close the takeover cookie banner tab", () => runCauseEffect(browser.close(takeover.tab.id)));
+    await trackStep("close the person's cookie banner tab", () => runCauseEffect(browser.close(personTab.id)));
   }
 }
 
@@ -4241,7 +4250,7 @@ async function openTabWithContents(
   ownerAgentId?: string,
 ): Promise<{ tab: Effect.Success<ReturnType<BrowserHost["open"]>>; contents: WebContents }> {
   const existingIds = new Set(webContents.getAllWebContents().map((contents) => contents.id));
-  const tab = await runCauseEffect(browser.open(url, ownerThreadId, ownerAgentId));
+  const tab = await trackStep(`open ${url}`, () => runCauseEffect(browser.open(url, ownerThreadId, ownerAgentId)));
   const contents = webContents
     .getAllWebContents()
     .find((candidate) => !existingIds.has(candidate.id) && !candidate.isDestroyed());
@@ -4796,15 +4805,26 @@ async function expectDownloadedFile(download: FinishedDownload, expectedPath: st
   }
 }
 
-async function waitFor(check: () => Promise<boolean>, waitedFor: string): Promise<void> {
-  const deadline = Date.now() + 5_000;
-  while (Date.now() < deadline) {
-    try {
-      if (await check()) return;
-    } catch {}
-    await new Promise((resolve) => setTimeout(resolve, 50));
+async function trackStep<T>(step: string, run: () => Promise<T>): Promise<T> {
+  pendingSteps.add(step);
+  try {
+    return await run();
+  } finally {
+    pendingSteps.delete(step);
   }
-  throw new Error(`Timed out waiting for ${waitedFor}.`);
+}
+
+async function waitFor(check: () => Promise<boolean>, waitedFor: string): Promise<void> {
+  await trackStep(`wait for ${waitedFor}`, async () => {
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      try {
+        if (await check()) return;
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error(`Timed out waiting for ${waitedFor}.`);
+  });
 }
 
 async function waitForValue<T>(check: () => T | undefined): Promise<T> {
