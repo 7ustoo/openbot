@@ -1,4 +1,5 @@
   "account.usage.readFailed": "无法读取用量",
+  "account.usage.verifyAccount": "Google 需要验证此账号。请在浏览器中验证。",
   "account.usage.window.cursorModels": "Cursor 模型",
   "account.usage.window.otherModels": "其他模型",
   "account.usage.window.total": "总计",

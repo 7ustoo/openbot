@@ -4,6 +4,7 @@
   "account.usage.value.notReported": "Não informado",
   "account.usage.providerNotReported": "Sem dados de uso",
   "account.usage.readFailed": "Não foi possível ler o uso",
+  "account.usage.verifyAccount": "O Google precisa verificar esta conta. Verifique-a em um navegador.",
   "account.usage.row.notReported": "{name}, uso não informado",
   "account.usage.row.loading": "{name}, carregando",
   "account.usage.row.window": "{window} {percent}% restante",
