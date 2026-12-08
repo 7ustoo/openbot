@@ -93,6 +93,7 @@ interface StoredMessage {
   messagingReturn?: MessagingOrigin;
   taskId?: string;
   senderTaskId?: string;
+  senderChannelId?: string;
   heldRequestIds?: string[];
   id: string;
   sender:
@@ -255,6 +256,7 @@ interface EnqueueInput {
   messagingReturn?: MessagingOrigin;
   taskId?: string;
   senderTaskId?: string;
+  senderChannelId?: string;
   heldRequestIds?: readonly string[];
   sender: StoredMessage["sender"];
   senderMember?: ConversationMessageSender;
@@ -285,6 +287,7 @@ export interface DeliveryContext {
   managedAttachments: Array<AttachmentSummary & { path: string }>;
   planContinuation?: PlanContinuationMarker;
   senderTaskId?: string;
+  senderChannelId?: string;
   restartedResult?: true;
   restartedTurnId?: string;
 }
@@ -802,6 +805,7 @@ export class MailboxStore {
         ...(input.messagingReturn ? { messagingReturn: input.messagingReturn } : {}),
         ...(input.taskId ? { taskId: input.taskId } : {}),
         ...(input.senderTaskId ? { senderTaskId: input.senderTaskId } : {}),
+        ...(input.senderChannelId ? { senderChannelId: input.senderChannelId } : {}),
         ...((input.taskId || input.senderTaskId) && input.heldRequestIds?.length
           ? { heldRequestIds: [...input.heldRequestIds] }
           : {}),
@@ -4269,6 +4273,7 @@ export class MailboxStore {
       delivery: this.#publicDelivery(delivery, positions, message),
       ...(delivery.planContinuation ? { planContinuation: delivery.planContinuation } : {}),
       ...(message.senderTaskId ? { senderTaskId: message.senderTaskId } : {}),
+      ...(message.senderChannelId ? { senderChannelId: message.senderChannelId } : {}),
       ...(restarted ? { restartedResult: true as const } : {}),
       ...(restartedTurnId ? { restartedTurnId } : {}),
       managedAttachments: message.attachments.map((attachment) => ({
@@ -4644,7 +4649,7 @@ function conversationEntry(
   const deliveries = deliveriesByMessage.get(message.id) ?? [];
   if (message.taskId && (!ownMessage || !deliveries.some((delivery) => delivery.recipientAgentId !== agentId)))
     return undefined;
-  if ((message.messagingReturn || message.senderTaskId) && ownMessage) return undefined;
+  if ((message.messagingReturn || message.senderTaskId || message.senderChannelId) && ownMessage) return undefined;
   const counted = ownMessage ? deliveries : deliveries.filter((delivery) => delivery.recipientAgentId === agentId);
   if (!ownMessage && counted.length === 0) return undefined;
   return { message, ownMessage, counted };
@@ -4913,6 +4918,7 @@ function isStoredMessage(value: unknown): value is StoredMessage {
     (value.messagingReturn === undefined || isMessagingOrigin(value.messagingReturn)) &&
     (value.taskId === undefined || isString(value.taskId)) &&
     (value.senderTaskId === undefined || isString(value.senderTaskId)) &&
+    (value.senderChannelId === undefined || isString(value.senderChannelId)) &&
     (value.heldRequestIds === undefined ||
       (Array.isArray(value.heldRequestIds) && value.heldRequestIds.every(isString))) &&
     isString(value.id) &&
