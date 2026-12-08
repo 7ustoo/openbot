@@ -74,6 +74,7 @@ export const messages = {
   },
   "email.row.actions": "Действия для {subject}",
 
+  "email.action.copyAddress": "Скопировать адрес",
   "email.action.markUnread": "Отметить непрочитанным",
   "email.action.star": "Пометить",
   "email.action.unstar": "Снять пометку",

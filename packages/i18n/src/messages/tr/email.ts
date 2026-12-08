@@ -73,6 +73,7 @@ export const messages = {
   "email.row.count": { one: "{count} ileti", other: "{count} ileti" },
   "email.row.actions": "{subject} için işlemler",
 
+  "email.action.copyAddress": "E-posta adresini kopyala",
   "email.action.star": "Yıldızla",
   "email.action.unstar": "Yıldızı kaldır",
   "email.action.moveTo": "Taşı",

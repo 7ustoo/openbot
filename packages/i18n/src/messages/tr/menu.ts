@@ -2,6 +2,7 @@
   "menu.zoomIn": "Yakınlaştır",
   "menu.zoomOut": "Uzaklaştır",
   "menu.closeDeveloperTools": "Geliştirici araçlarını kapat",
+  "menu.copyEmailAddress": "E-posta Adresini Kopyala",
   "menu.copyImage": "Görüntüyü Kopyala",
   "menu.quit": "OpenBot'tan çık",
   "menu.quitConfirmTitle": "OpenBot'tan çıkılsın mı?",

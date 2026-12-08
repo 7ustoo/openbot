@@ -2,6 +2,7 @@
   "menu.zoomIn": "Увеличить",
   "menu.zoomOut": "Уменьшить",
   "menu.closeDeveloperTools": "Закрыть инструменты разработчика",
+  "menu.copyEmailAddress": "Скопировать адрес",
   "menu.copyImage": "Скопировать изображение",
   "menu.quit": "Выйти из OpenBot",
   "menu.quitConfirmTitle": "Выйти из OpenBot?",

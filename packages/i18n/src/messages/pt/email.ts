@@ -71,6 +71,7 @@ export const messages = {
   "email.row.count": { one: "{count} mensagem", other: "{count} mensagens" },
   "email.row.actions": "Ações para {subject}",
 
+  "email.action.copyAddress": "Copiar endereço de e-mail",
   "email.action.star": "Estrela",
   "email.action.unstar": "Remover estrela",
   "email.action.moveTo": "Mover para",
