@@ -3,6 +3,10 @@
   "error.skill.managedSlug": "OpenBot даёт каждому агенту свой навык {slug}. Дайте этому навыку другое имя.",
   "error.skill.localNotFound": "Этого локального навыка нет. Проверьте его ID в списке локальных навыков.",
   "error.skill.localRevisionNotFound": "У этого локального навыка нет ревизии {revision}. Последняя ревизия: {latest}.",
+  "error.skill.localRevisionAhead":
+    "Ревизии {revision} у этого навыка ещё нет. Последняя ревизия: {latest}. Укажите expectedRevision {latest}.",
+  "error.skill.localRevisionChanged":
+    "Этот навык изменился после ревизии {revision}. Последняя ревизия: {latest}. Прочитайте её, прежде чем изменять навык.",
   "error.skill.localNameClash":
     "Это имя и локальный навык «{name}» оба дают «{slug}». Чтобы изменить этот навык, отредактируйте его. Чтобы добавить новый навык, измените латинские буквы или цифры в этом имени.",
   "error.skill.githubLinkInvalid": "Вставьте ссылку на репозиторий или папку GitHub.",

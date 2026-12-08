@@ -5,6 +5,10 @@
   "error.skill.localNotFound": "Questa skill locale non esiste. Controlla il suo ID nell’elenco delle skill locali.",
   "error.skill.localRevisionNotFound":
     "Questa skill locale non ha la revisione {revision}. La sua ultima revisione è {latest}.",
+  "error.skill.localRevisionAhead":
+    "La revisione {revision} di questa skill non esiste ancora. La sua ultima revisione è {latest}. Imposta expectedRevision a {latest}.",
+  "error.skill.localRevisionChanged":
+    "Questa skill è cambiata dopo la revisione {revision}. La sua ultima revisione è {latest}. Leggila prima di rivederla.",
   "error.skill.localNameClash":
     'Questo nome e la skill locale "{name}" diventano entrambi "{slug}". Per cambiare quella skill, rivedila. Per aggiungere una nuova skill, cambia le lettere latine o le cifre di questo nome.',
   "error.skill.githubLinkInvalid": "Incolla un link a un repository o a una cartella di GitHub.",
