@@ -434,6 +434,7 @@ export class ProviderRuntime implements ProviderPort {
   readonly #replacingCli = new Set<AgentProvider>();
   #removingCustomRuntime = false;
   readonly #released = new Set<AgentProvider>();
+  readonly #stoppedForIdleness = new Set<AgentProvider>();
   readonly #restartsWhenIdle = new Map<AgentProvider, NodeJS.Timeout | null>();
   readonly #restartsKeepingTurns = new Set<AgentProvider>();
   readonly #restartWaitsSince = new Map<AgentProvider, number>();
@@ -921,6 +922,20 @@ export class ProviderRuntime implements ProviderPort {
     );
   }
 
+  wakesAfterIdleStop(provider: AgentProvider): boolean {
+    return (
+      this.#status.phase === "ready" &&
+      !this.#hooks.isStopping() &&
+      this.#stoppedForIdleness.has(provider) &&
+      this.#released.has(provider) &&
+      !this.#clients.has(provider) &&
+      !this.#off.has(provider) &&
+      !this.#startFailures.has(provider) &&
+      !this.signInRequired(provider) &&
+      !(provider === "acp" && (this.#removingCustomRuntime || savedCustomAgents(this.#credentials).length === 0))
+    );
+  }
+
   hasPendingOperation(): boolean {
     return this.#providerStarts.size + this.#providerConnectionCommands.size + this.#replacingCli.size > 0;
   }
@@ -973,7 +988,7 @@ export class ProviderRuntime implements ProviderPort {
         : PROVIDER_UNASSIGNED_RELEASE_MS;
       if (now - lastUsed < limit) continue;
       logger.info("Stopped an idle provider CLI.", { provider });
-      yield* this.#releaseClient(provider, client);
+      yield* this.#releaseClient(provider, client, true);
     }
     for (const [agentId, confined] of this.#confined) {
       if (confined.client.canReleaseProcess?.() === false) {
@@ -1011,9 +1026,12 @@ export class ProviderRuntime implements ProviderPort {
     this: ProviderRuntime,
     provider: AgentProvider,
     client: AgentClient,
+    idle = false,
   ) {
     this.#clients.delete(provider);
     this.#released.add(provider);
+    if (idle) this.#stoppedForIdleness.add(provider);
+    else this.#stoppedForIdleness.delete(provider);
     this.#startFailures.delete(provider);
     this.#conversation.unloadClientThreads(client);
     yield* client.stop().pipe(toProviderOperationFailed).pipe(Effect.ignore);
