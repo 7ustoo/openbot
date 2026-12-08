@@ -96,7 +96,7 @@ import {
   reorderQueueEdit,
   steerQueueEdit,
 } from "../../queue-optimistic";
-import { sameData } from "../agents/agent-runtime-snapshot";
+import { channelTurnsByAgent, sameData } from "../agents/agent-runtime-snapshot";
 import { backgroundWorkKey } from "../conversation/background-work-key";
 import { messagePromptRequestKey, promptRequestKey } from "../conversation/conversation-keys";
 import {
@@ -215,7 +215,7 @@ interface WebWorkspaceState {
   contextStates: Record<string, AgentContextState>;
   threadContextStates: Record<string, AgentContextState>;
   backgroundWork: Record<string, number>;
-  channelTurns: Record<string, AgentRuntimeChannelTurn>;
+  channelTurns: Record<string, AgentRuntimeChannelTurn[]>;
   browserTabs: BrowserTab[];
   activeBrowserTabId: string | null;
   browserControlState: BrowserControlState;
@@ -786,9 +786,7 @@ export function createWebWorkspace(
             draft.threadContextStates = Object.fromEntries(
               (event.snapshot.threadContextStates ?? []).map((context) => [context.threadId, context]),
             );
-            draft.channelTurns = Object.fromEntries(
-              (event.snapshot.channelTurns ?? []).map((turn) => [turn.agentId, turn]),
-            );
+            draft.channelTurns = channelTurnsByAgent(event.snapshot.channelTurns);
             draft.backgroundWork = Object.fromEntries(
               (event.snapshot.backgroundWork ?? []).map((work) => [
                 backgroundWorkKey(work.agentId, work.taskId),
