@@ -4,6 +4,7 @@ import { type VaultItemKind, type VaultSaveInput, vaultExpiryText } from "@openb
   UI_BLOCK_SUBMIT_ACTION_ID,
   UI_VAULT_SECRET_FIELDS,
   uiConfirmAnswersWithPreview,
+import { HealthRequestCard } from "@openbot/ui/features/conversation/HealthRequestCard";
 import type { VaultRequestScope } from "@openbot/ui/features/vault/VaultPanel";
 import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
@@ -124,28 +125,47 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
   const vaultRequest = (): VaultItemKind | undefined =>
     props.block.vault?.kind ?? (apiKeyRequest() ? "apiKey" : undefined);
 
-    <Show when={vaultRequest()} fallback={uiBlockCard()}>
-      {(kind) => (
-        <VaultRequestCard
-          kind={kind()}
+    <Show when={props.block.health} fallback={vaultOrBlockCard()}>
+      {(health) => (
+        <HealthRequestCard
           title={props.block.spec.title ?? ""}
-          agentName={props.agents.find((agent) => agent.id === props.agentId)?.name}
-          prefill={prefill()}
-          scope={apiKeyRequest()?.scope}
-          keyPlaceholder={apiKeyRequest()?.placeholder}
-          submitLabel={apiKeyRequest()?.submit}
+          request={health()}
           status={state().status}
-          closedOutcome={state().outcome}
-          saved={props.block.vault?.saved}
-          values={state().response?.values}
-          error={error()}
+          outcome={state().outcome}
           busy={busy()}
-          onSave={props.onAnswer ? saveVaultItem : undefined}
-          onSkip={props.onAnswer ? skip : undefined}
-          onUnsavedKeyChange={props.onUnsavedKeyChange}
+          error={error()}
+          onDecline={props.onAnswer ? skip : undefined}
           elementRef={(element) => props.elementRef?.(element)}
         />
     </Show>
+
+  function vaultOrBlockCard() {
+    return (
+      <Show when={vaultRequest()} fallback={uiBlockCard()}>
+        {(kind) => (
+          <VaultRequestCard
+            kind={kind()}
+            title={props.block.spec.title ?? ""}
+            agentName={props.agents.find((agent) => agent.id === props.agentId)?.name}
+            prefill={prefill()}
+            scope={apiKeyRequest()?.scope}
+            keyPlaceholder={apiKeyRequest()?.placeholder}
+            submitLabel={apiKeyRequest()?.submit}
+            status={state().status}
+            closedOutcome={state().outcome}
+            saved={props.block.vault?.saved}
+            values={state().response?.values}
+            error={error()}
+            busy={busy()}
+            onSave={props.onAnswer ? saveVaultItem : undefined}
+            onSkip={props.onAnswer ? skip : undefined}
+            onUnsavedKeyChange={props.onUnsavedKeyChange}
+            elementRef={(element) => props.elementRef?.(element)}
+          />
+        )}
+      </Show>
+    );
+  }
 
   function uiBlockCard() {
     return (

@@ -1,3 +1,4 @@
+import { parseHealthRequest, type UiBlockHealthRequest } from "./health";
 import { VAULT_CARD_BRANDS, VAULT_TEXT_LIMIT, type VaultCardBrand } from "./ipc-vault";
 export const UI_CONFIRM_EDIT_ACTION_ID = "edit_preview";
 export const UI_CONFIRM_PREVIEW_ANSWER_ID = "_preview";
@@ -37,9 +38,12 @@ export interface UiBlockVaultRequest {
   vault?: UiBlockVaultRequest;
   apiKey?: true;
   location?: true;
+  health?: UiBlockHealthRequest;
 export const UI_API_KEY_SCOPE_FIELD_ID = "scope";
 
 export const UI_LOCATION_FIELD_ID = "location";
+
+export const UI_HEALTH_FIELD_ID = "health";
 
 function readAutoAnswer(spec: UiBlockSpec, value: unknown): UiBlockAutoAnswer {
   const record = readRecord(value);
@@ -80,6 +84,8 @@ function readVaultRequest(spec: UiBlockSpec, value: unknown): UiBlockVaultReques
   if (record.vault !== undefined) block.vault = readVaultRequest(spec, record.vault);
   if (record.apiKey === true && spec.type === "form") block.apiKey = true;
   if (record.location === true && spec.type === "form") block.location = true;
+  const health = spec.type === "form" ? parseHealthRequest(record.health) : null;
+  if (health) block.health = health;
   return block;
 export function uiConfirmPreviewEditable(spec: UiBlockSpec): boolean {
   return (
