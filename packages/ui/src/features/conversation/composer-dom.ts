@@ -1,5 +1,6 @@
 import { serializeAttachmentReference } from "@openbot/contracts/attachment-references";
 import { serializeChatTagReference } from "@openbot/contracts/chat-tag-references";
+import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   type MarkdownListIndentDirection,
   type MarkdownListReplacement,
@@ -370,4 +371,24 @@ export function rangeFromTextOffsets(root: HTMLElement, start: number, end: numb
   range.setStart(from.node, from.offset);
   range.setEnd(to.node, to.offset);
   return range;
+}
+
+export function insertAtSelection(
+  current: string,
+  inserted: string,
+  at: { before: string; selection: ComposerSelection } | undefined,
+): { value: string; caret: number } {
+}
+
+export function insertPastedText(
+  current: string,
+  text: string,
+  at: { before: string; selection: ComposerSelection } | undefined,
+): { value: string; caret: number } | undefined {
+  const result = insertAtSelection(current, text, at);
+  const over = result.value.length - INPUT_LIMITS.messageText;
+  if (over <= 0) return result;
+  let end = text.length - over;
+  if (end > 0 && /[\uD800-\uDBFF]/u.test(text.charAt(end - 1))) end -= 1;
+  return end > 0 ? insertAtSelection(current, text.slice(0, end), at) : undefined;
 }

@@ -18,6 +18,8 @@ import { TEAM_MESSAGE_CLIENT_ID_CAPABILITY } from "@openbot/contracts/team-proto
 import { isQueueEditRejected, TEAM_QUEUE_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/queue-edit-v1";
 import type { QuestionPromptComposerAnswer } from "@openbot/ui/components/QuestionPromptBubble";
 import { expandComposerMentions } from "@openbot/ui/features/conversation/ComposerEditor";
+  insertAtSelection,
+  insertPastedText,
 import { currentText } from "@openbot/ui/text";
 import { playActionSound } from "../../../action-sounds";
 import { claimDictatedSend, forgetDictatedMessage } from "../../speech/speech-replies";
@@ -26,8 +28,6 @@ import {
   copyComposerDraft,
   draftAfterEndedEdit,
   EMPTY_DRAFT,
-  insertAtSelection,
-  insertPastedText,
   QUEUE_EDIT_STORAGE_KEY,
   queueEditChanged,
   type StoredQueueEdit,

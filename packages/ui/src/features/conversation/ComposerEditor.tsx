@@ -133,6 +133,7 @@ interface ComposerEditorProps {
   dictation?: { text: string; final: boolean };
 }
 
+export { insertAtSelection, insertPastedText } from "./composer-dom";
 export interface QuoteRequest {
   id: number;
   messageId: string;
