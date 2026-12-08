@@ -1,4 +1,7 @@
   "preview.panel.copy": "Copiar texto do arquivo",
+  "preview.panel.transfer.title": "Baixando do servidor",
+  "preview.panel.transfer.speed": "{size}/s",
+  "preview.panel.transfer.timeLeft": "faltam {time}",
   "preview.panel.back": "Voltar",
   "preview.panel.rawMarkdown": "Mostrar código Markdown",
   "preview.panel.rawHtml": "Mostrar código HTML",

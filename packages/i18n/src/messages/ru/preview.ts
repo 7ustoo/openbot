@@ -1,4 +1,7 @@
   "preview.panel.copy": "Копировать текст файла",
+  "preview.panel.transfer.title": "Загрузка с сервера",
+  "preview.panel.transfer.speed": "{size}/с",
+  "preview.panel.transfer.timeLeft": "осталось {time}",
   "preview.panel.wrapLines": "Переносить длинные строки",
   "preview.unsupported.openExternally": "Открыть в программе",
   "preview.tooLarge.title": "Файл слишком большой для просмотра",

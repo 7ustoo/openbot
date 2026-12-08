@@ -1,4 +1,7 @@
   "preview.panel.copy": "Dosya metnini kopyala",
+  "preview.panel.transfer.title": "Sunucudan indiriliyor",
+  "preview.panel.transfer.speed": "{size}/sn",
+  "preview.panel.transfer.timeLeft": "{time} kaldı",
   "preview.panel.back": "Geri",
   "preview.panel.rawMarkdown": "Markdown kaynağını göster",
   "preview.panel.rawHtml": "HTML kaynağını göster",

@@ -1,3 +1,6 @@
+  "preview.panel.transfer.title": "Download dal server",
+  "preview.panel.transfer.speed": "{size}/s",
+  "preview.panel.transfer.timeLeft": "mancano {time}",
   "preview.tooLarge.title": "File troppo grande per l'anteprima",
   "preview.tooLarge.description":
     "L'anteprima arriva fino a 100 MB. Puoi aprire questo file con la sua app predefinita.",
