@@ -94,7 +94,9 @@ import {
   API_KEY_FIELD_ID,
   API_KEY_SCOPE_AGENT,
   API_KEY_SCOPE_FIELD_ID,
+  apiKeyLateAnswerText,
   apiKeyPromptResult,
+  apiKeyWaitingResult,
   approvalPermissions,
   browserTakeoverError,
   browserTakeoverExpiredResult,
@@ -1117,9 +1119,11 @@ export class AttentionRegistry {
       }
       const lateAnswer = !pending.detached
         ? ""
-        : pending.uiBlock?.vault
-          ? vaultLateAnswerText(pending.uiBlock.spec.title ?? "", savedItem ? savedItem.item.name : null)
-          : lateAnswerText(editedPreviewQuestions(pending.questions, pending.uiBlock?.spec, preview), answers);
+        : pending.uiBlock?.apiKey
+          ? apiKeyLateAnswerText(pending.uiBlock.spec.title ?? "", saved?.key ?? null)
+          : pending.uiBlock?.vault
+            ? vaultLateAnswerText(pending.uiBlock.spec.title ?? "", savedItem ? savedItem.item.name : null)
+            : lateAnswerText(editedPreviewQuestions(pending.questions, pending.uiBlock?.spec, preview), answers);
       if (pending.detached && lateAnswer)
         this.#sendLateAnswer(pending.agentId, pending.detached, lateAnswer, responder?.sender);
       this.#emitRuntimeSnapshot();
@@ -2492,7 +2496,7 @@ export class AttentionRegistry {
       ...(autoAnswerTimer ? { autoAnswer: autoAnswerTimer } : {}),
       ...(request.subagent ? { subagent: true as const } : {}),
     };
-    if (block.vault || (plainBlock(block, auto, questions) && providerStopsCall(request)))
+    if (block.vault || ((block.apiKey || plainBlock(block, auto, questions)) && providerStopsCall(request)))
       this.#scheduleDetach(request, pending);
     this.#prompts.set(request.id, pending);
       ...(request.subagent ? { detached: true as const } : {}),
@@ -2796,7 +2800,8 @@ export class AttentionRegistry {
   }
 
   #detachForLateAnswer(requestId: RequestId, pending: PendingPrompt): boolean {
-    if (pending.saving || pending.questions.some((question) => question.isSecret)) return false;
+    if (pending.saving || (!pending.uiBlock?.apiKey && pending.questions.some((question) => question.isSecret)))
+      return false;
     const target = this.#lateAnswerTarget(pending.agentId, pending.publicThreadId);
     return target !== null && this.#detachPrompt(requestId, pending, target);
   }
@@ -2810,7 +2815,12 @@ export class AttentionRegistry {
     this.#routines.markRunningForTurn(pending.turnId);
     if (pending.client.running) {
       try {
-        pending.client.respond(pending.id, detachedPromptResult(pending.responseKind));
+        pending.client.respond(
+          pending.id,
+          pending.uiBlock?.apiKey
+            ? apiKeyWaitingResult(pending.uiBlock.blockId)
+            : detachedPromptResult(pending.responseKind),
+        );
       } catch (error) {
         logger.warn("Unable to answer a detached prompt", { error: toLogValue(error) });
       }
