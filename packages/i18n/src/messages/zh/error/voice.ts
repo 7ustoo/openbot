@@ -1,3 +1,8 @@
+  "error.voice.downloadUnreachable":
+    "OpenBot 无法连接 huggingface.co 下载语音模型。请检查网络连接和代理设置，然后重试。",
+  "error.voice.downloadDiskSpace": "磁盘可用空间不足，无法保存语音模型。请释放空间后重试。",
+  "error.voice.downloadDamaged": "下载的语音模型已损坏，请重试。",
+  "error.voice.downloadUnavailable": "huggingface.co 暂时无法发送语音模型，请稍后重试。",
   "error.voice.removeBusy": "请等语音转写结束后再移除该模型。",
   "error.voice.removeFailed": "无法移除语音模型，请重试。",
   "error.voice.videoModelMissing": "尚未在“设置 → 语音”中设置用于录音的语音识别模型。",
