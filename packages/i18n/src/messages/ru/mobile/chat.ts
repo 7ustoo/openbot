@@ -9,6 +9,13 @@
   "mobile.chat.routine.group.count": {
   },
   "mobile.chat.contextReset": "Начат новый чат",
+  "mobile.chat.compaction.running": "Сжатие контекста",
+  "mobile.chat.compaction.completed": "Контекст сжат",
+  "mobile.chat.compaction.failed": "Не удалось сжать контекст",
+  "mobile.chat.compaction.cacheExpiryRunning": "Сжатие контекста до истечения кэша промптов",
+  "mobile.chat.compaction.cacheExpiryCompleted": "Контекст сжат до истечения кэша промптов",
+  "mobile.chat.compaction.tokens": "{before} → {after} токенов",
+  "mobile.chat.compaction.continues": "Сообщения в очереди продолжат отправляться.",
   "mobile.chat.skill.created": "Навык создан",
   "mobile.chat.skill.revised": "Навык изменён",
   "mobile.chat.skill.agentCount": {
