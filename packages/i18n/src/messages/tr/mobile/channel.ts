@@ -14,6 +14,8 @@ export const messages = {
   "mobile.channel.chat.waitPlace": "Bekliyor - {name}, yer açılınca başlayacak. Şu an çalışanlar: {working}",
   "mobile.channel.chat.waitFolder": "Bekliyor - {folder} klasörünü önce {holder}, sonra {name} kullanacak",
   "mobile.channel.chat.waitBrowser": "Bekliyor - tarayıcıyı önce {holder}, sonra {name} kullanacak",
+  "mobile.channel.chat.waitLimit": "Bekliyor - {name} kullanım sınırına ulaştı",
+  "mobile.channel.chat.waitLimitReset": "Bekliyor - {name}, {reset} saatine kadar kullanım sınırında",
   "mobile.channel.form.searchAgents": "Ajanlarda ara",
   "mobile.channel.form.agentOptions": "Seçenekler",
   "mobile.channel.form.selectAll": "Tümünü seç",

@@ -14,6 +14,8 @@ export const messages = {
     "Aguardando - {name} começa quando houver um lugar livre. Trabalhando agora: {working}",
   "mobile.channel.chat.waitFolder": "Aguardando - {holder} usa a pasta {folder} antes de {name}",
   "mobile.channel.chat.waitBrowser": "Aguardando - {holder} usa o navegador antes de {name}",
+  "mobile.channel.chat.waitLimit": "Aguardando - {name} atingiu o limite de uso",
+  "mobile.channel.chat.waitLimitReset": "Aguardando - {name} atingiu o limite de uso até {reset}",
   "mobile.channel.form.searchAgents": "Buscar agentes",
   "mobile.channel.form.agentOptions": "Opções",
   "mobile.channel.form.selectAll": "Selecionar tudo",

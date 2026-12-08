@@ -90,6 +90,22 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
   const prompts = createMemo(() =>
     Object.values(pendingPrompts()).flatMap((event) => (event?.type === "prompt" ? [event] : [])),
   );
+  const usageLimitAskFor = useUsageLimitAsk();
+  const usageLimitAsk = createMemo(() => {
+    const page = channels.state.page;
+    if (page?.channel.id !== props.channelId || page.channel.archived) return undefined;
+    const limits = usageLimits();
+    for (const task of page.tasks) {
+      const agentId = task.ownerAgentId ?? page.channel.leadAgentId;
+      if (task.state !== "queued" || !agentId || !(agentId in limits)) continue;
+      const ask = usageLimitAskFor(
+        agentList().find((agent) => agent.id === agentId),
+        true,
+      );
+      if (ask) return { agentId, ask };
+    }
+    return undefined;
+  });
   const view = createChannelConversation({
     channelId: props.channelId,
     isOwnSender,
@@ -106,22 +122,8 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
     takeovers,
     prompts,
     pausedAgentIds: userPausedAgentIds,
-  });
-  const usageLimitAskFor = useUsageLimitAsk();
-  const usageLimitAsk = createMemo(() => {
-    const page = channels.state.page;
-    if (page?.channel.id !== props.channelId || page.channel.archived) return undefined;
-    const limits = usageLimits();
-    for (const task of page.tasks) {
-      const agentId = task.ownerAgentId ?? page.channel.leadAgentId;
-      if (task.state !== "queued" || !agentId || !(agentId in limits)) continue;
-      const ask = usageLimitAskFor(
-        agentList().find((agent) => agent.id === agentId),
-        true,
-      );
-      if (ask) return { agentId, ask };
-    }
-    return undefined;
+    usageLimits,
+    usageLimitCardAgentId: () => usageLimitAsk()?.agentId,
   });
   trackUsageLimitShown(usageLimitAsk);
   const shownAgentStatus = (): AgentStatus =>

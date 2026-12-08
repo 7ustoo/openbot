@@ -6,6 +6,8 @@
   "channel.conversation.waitFolder": "等待中 - {holder} 先于 {name} 使用文件夹 {folder}",
   "channel.conversation.waitBrowser": "等待中 - {holder} 先于 {name} 使用浏览器",
   "channel.conversation.waitHere": "等待中 - {name} 先完成另一项任务",
+  "channel.conversation.waitLimit": "等待中 - {name} 已达到使用额度",
+  "channel.conversation.waitLimitReset": "等待中 - {name} 已达到使用额度，{reset} 恢复",
   "channel.conversation.askSomeoneElse": "改问其他成员",
   "channel.settings.folders.title": "文件夹",
   "channel.settings.folders.description": "{channel} 的所有成员都可以在这些文件夹中更改文件和运行命令。",

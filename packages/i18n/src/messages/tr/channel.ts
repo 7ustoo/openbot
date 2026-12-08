@@ -8,6 +8,8 @@
   "channel.conversation.waitFolder": "Bekliyor - {folder} klasörünü önce {holder}, sonra {name} kullanacak",
   "channel.conversation.waitBrowser": "Bekliyor - tarayıcıyı önce {holder}, sonra {name} kullanacak",
   "channel.conversation.waitHere": "Bekliyor - {name} önce başka bir görevi bitiriyor",
+  "channel.conversation.waitLimit": "Bekliyor - {name} kullanım sınırına ulaştı",
+  "channel.conversation.waitLimitReset": "Bekliyor - {name}, {reset} saatine kadar kullanım sınırında",
   "channel.conversation.askSomeoneElse": "Başkasına sor",
   "channel.settings.memories": "Bellekler",
   "channel.settings.folders.title": "Klasörler",

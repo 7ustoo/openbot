@@ -8,6 +8,8 @@
   "channel.conversation.waitFolder": "In attesa - {holder} usa la cartella {folder} prima di {name}",
   "channel.conversation.waitBrowser": "In attesa - {holder} usa il browser prima di {name}",
   "channel.conversation.waitHere": "In attesa - {name} prima termina un'altra attività",
+  "channel.conversation.waitLimit": "In attesa - {name} ha raggiunto il limite di utilizzo",
+  "channel.conversation.waitLimitReset": "In attesa - {name} ha raggiunto il limite di utilizzo fino a {reset}",
   "channel.conversation.askSomeoneElse": "Chiedi a un altro",
   "channel.settings.folders.title": "Cartelle",
   "channel.settings.folders.description":
