@@ -310,6 +310,11 @@
   "mobile.chat.browserSecret.takeOver": "Intervieni",
   "mobile.chat.starter.body":
     "Descrivi un obiettivo, fai una domanda o allega un file. Invia un messaggio qui sotto per iniziare.",
+  "mobile.chat.activityGroup.runs": { one: "{count} esecuzione di routine", other: "{count} esecuzioni di routine" },
+  "mobile.chat.activityGroup.messages": { one: "{count} messaggio", other: "{count} messaggi" },
+  "mobile.chat.activityGroup.group": "{items} con",
+  "mobile.chat.activityGroup.show": "Mostra {items} con {agents}",
+  "mobile.chat.activityGroup.hide": "Nascondi {items} con {agents}",
   "mobile.chat.outbox.sendsWhenOnline": "Verrà inviato quando il server sarà online",
   "mobile.chat.outbox.waitingForFailed": "In attesa del messaggio non inviato",
   "mobile.chat.outbox.failed": "Non inviato",

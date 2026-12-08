@@ -323,6 +323,11 @@
   "mobile.chat.browserSecret.takeOver": "Assumir",
   "mobile.chat.starter.body":
     "Descreva um objetivo, faça uma pergunta ou anexe um arquivo. Envie uma mensagem abaixo para começar.",
+  "mobile.chat.activityGroup.runs": { one: "{count} execução de rotina", other: "{count} execuções de rotina" },
+  "mobile.chat.activityGroup.messages": { one: "{count} mensagem", other: "{count} mensagens" },
+  "mobile.chat.activityGroup.group": "{items} com",
+  "mobile.chat.activityGroup.show": "Mostrar {items} com {agents}",
+  "mobile.chat.activityGroup.hide": "Ocultar {items} com {agents}",
   "mobile.chat.exchange.agentCount": { one: "{count} agente", other: "{count} agentes" },
   "mobile.chat.exchange.group": { one: "{count} mensagem com", other: "{count} mensagens com" },
   "mobile.chat.exchange.showMessages": {

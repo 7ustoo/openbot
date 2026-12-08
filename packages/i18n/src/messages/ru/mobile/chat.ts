@@ -363,6 +363,17 @@
     "OpenBot не использовал сохранённые учётные данные, потому что не смог прочитать ваш менеджер паролей.",
   "mobile.chat.starter.body":
     "Опишите цель, задайте вопрос или прикрепите файл. Отправьте сообщение ниже, чтобы начать.",
+  "mobile.chat.activityGroup.runs": {
+    one: "{count} запуск задачи",
+    few: "{count} запуска задач",
+    many: "{count} запусков задач",
+    other: "{count} запуска задач",
+  },
+  "mobile.chat.activityGroup.messages": {
+  },
+  "mobile.chat.activityGroup.group": "{items}, участники:",
+  "mobile.chat.activityGroup.show": "Показать {items} (участники: {agents})",
+  "mobile.chat.activityGroup.hide": "Скрыть {items} (участники: {agents})",
   "mobile.chat.exchange.agentCount": {
   },
   "mobile.chat.exchange.group": {

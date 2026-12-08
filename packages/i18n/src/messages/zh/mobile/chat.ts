@@ -295,6 +295,11 @@
   "mobile.chat.browserSecret.vaultSkip.vaultUnreadable":
     "由于无法读取你的密码管理器，OpenBot 没有使用已保存的登录信息。",
   "mobile.chat.starter.body": "描述一个目标、提出问题或附加文件。在下方发送消息即可开始。",
+  "mobile.chat.activityGroup.runs": { one: "{count} 次自动化任务运行", other: "{count} 次自动化任务运行" },
+  "mobile.chat.activityGroup.messages": { one: "{count} 条消息", other: "{count} 条消息" },
+  "mobile.chat.activityGroup.group": "{items}，来自",
+  "mobile.chat.activityGroup.show": "显示与 {agents} 的{items}",
+  "mobile.chat.activityGroup.hide": "隐藏与 {agents} 的{items}",
   "mobile.chat.exchange.assignedTo": "已分配给",
   "mobile.chat.speaker.superseded": "{name} · 已被取代",
   "mobile.chat.exchange.continuingWith": "继续交给",
