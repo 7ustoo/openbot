@@ -1,6 +1,6 @@
 import { type AppAppearance, isAppAppearance } from "@openbot/contracts/app-appearance";
 import type { AppLanguage } from "@openbot/contracts/app-language";
-import type { AvatarColor, CentralAuthUser } from "@openbot/contracts/ipc";
+import type { AvatarColor, CentralAuthUser, ServerSummary } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
 import {
   Button,
@@ -50,7 +50,10 @@ import { setVoiceTalkKey, useVoiceTalkKey } from "../conversation/voice-talk-key
 import { ChatBackdropSetting } from "../settings/ChatBackdropSetting";
 import { type LiveVoiceAccountChoice, LiveVoiceAccountRow } from "../settings/LiveVoiceAccountRow";
 import { MotionSwitches } from "../settings/MotionSwitches";
+import { createProfileActivityStore } from "../settings/profile-activity-store";
+import { renderProfileShareImage } from "../settings/profile-share-image";
 import { SettingsKeyboardTab } from "../settings/SettingsKeyboardTab";
+import type { UsagePort } from "../usage/usage-port";
 import type { WebAccountCalls } from "./web-account";
 import { sendWebAnalyticsChoice, setWebAnalyticsEnabled } from "./web-analytics";
 import { setWebChatBackground, useWebChatBackground } from "./web-chat-background";
@@ -104,6 +107,8 @@ export interface WebAccountSettingsProps {
   notificationFocusRequest?: { serverId: string; nonce: number } | null | undefined;
   keyboardFocusRequest?: number | null | undefined;
   extensionSignInReloadKey?: unknown;
+  server: ServerSummary | undefined;
+  usage: UsagePort;
 }
 
 export default function WebAccountSettings(props: WebAccountSettingsProps) {
@@ -114,6 +119,12 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
       .setChatColor(color)
       .catch((error: unknown) => toast.error(errorMessage(error, t("settings.preferences.saveFailed")), { error }));
   const [activeTab, setActiveTab] = createSignal<WebAccountSettingsTab>("profile");
+  const profileActivity = createProfileActivityStore(
+    () => props.open && props.server !== undefined && activeTab() === "profile",
+    () => props.server,
+    (stats) => renderProfileShareImage(props.account, stats),
+    () => props.usage,
+  );
   const [taskSound, setTaskSoundChoice] = createSignal(readTaskSound());
   const layout = useLayout();
   const showAgentSteps = useShowAgentSteps();
@@ -237,6 +248,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
           <SettingsProfileTab
             store={profile}
             account={props.account}
+            activity={props.server ? profileActivity : undefined}
             canListSessions
             canRevokeSession
             onSignOut={props.onSignOut}
