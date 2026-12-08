@@ -11,6 +11,7 @@
   "channel.conversation.waitLimit": "Ожидание — {name} достиг лимита использования",
   "channel.conversation.waitLimitReset": "Ожидание — {name} достиг лимита использования до {reset}",
   "channel.conversation.askSomeoneElse": "Спросить другого",
+  "channel.conversation.waitWork": "Ожидание — {name} начнёт, когда закончит текущую работу",
   "channel.settings.folders.title": "Папки",
   "channel.settings.folders.description":
     "Все участники канала {channel} могут изменять файлы и выполнять команды в этих папках.",

@@ -12,6 +12,7 @@
   "channel.conversation.waitLimit": "Aguardando - {name} atingiu o limite de uso",
   "channel.conversation.waitLimitReset": "Aguardando - {name} atingiu o limite de uso até {reset}",
   "channel.conversation.askSomeoneElse": "Perguntar a outro",
+  "channel.conversation.waitWork": "Aguardando - {name} começa quando o trabalho atual terminar",
   "channel.settings.folders.title": "Pastas",
   "channel.settings.folders.description":
     "Todos os membros de {channel} podem alterar arquivos e executar comandos nestas pastas.",

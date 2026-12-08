@@ -16,6 +16,7 @@ export const messages = {
   "mobile.channel.chat.waitBrowser": "In attesa - {holder} usa il browser prima di {name}",
   "mobile.channel.chat.waitLimit": "In attesa - {name} ha raggiunto il limite di utilizzo",
   "mobile.channel.chat.waitLimitReset": "In attesa - {name} ha raggiunto il limite di utilizzo fino a {reset}",
+  "mobile.channel.chat.waitWork": "In attesa - {name} inizia quando termina il lavoro in corso",
   "mobile.channel.form.searchAgents": "Cerca agenti",
   "mobile.channel.form.agentOptions": "Opzioni",
   "mobile.channel.form.deselectAll": "Deseleziona tutto",

@@ -9,6 +9,7 @@
   "channel.conversation.waitLimit": "等待中 - {name} 已达到使用额度",
   "channel.conversation.waitLimitReset": "等待中 - {name} 已达到使用额度，{reset} 恢复",
   "channel.conversation.askSomeoneElse": "改问其他成员",
+  "channel.conversation.waitWork": "等待中 - {name} 完成当前工作后将开始",
   "channel.settings.folders.title": "文件夹",
   "channel.settings.folders.description": "{channel} 的所有成员都可以在这些文件夹中更改文件和运行命令。",
   "channel.settings.folders.toastAdded": "{channel} 的成员现在可以更改 {folder} 中的文件",

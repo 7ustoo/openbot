@@ -11,6 +11,7 @@
   "channel.conversation.waitLimit": "In attesa - {name} ha raggiunto il limite di utilizzo",
   "channel.conversation.waitLimitReset": "In attesa - {name} ha raggiunto il limite di utilizzo fino a {reset}",
   "channel.conversation.askSomeoneElse": "Chiedi a un altro",
+  "channel.conversation.waitWork": "In attesa - {name} inizia quando termina il lavoro in corso",
   "channel.settings.folders.title": "Cartelle",
   "channel.settings.folders.description":
     "Tutti i membri di {channel} possono modificare file ed eseguire comandi in queste cartelle.",

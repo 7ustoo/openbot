@@ -162,6 +162,12 @@ function decodeWorkspaceFields(value: DynamicRecord) {
   };
 }
 
+function releasedChannelPage(page: ChannelPage): ChannelPage {
+  const waits = page.waits?.filter((wait) => wait.reason !== "agent-working");
+  const { waits: _waits, ...rest } = page;
+  return waits?.length ? { ...rest, waits } : rest;
+}
+
 function decodeLegacyServer(value: unknown): CachedWorkspace {
   if (!isDynamicRecord(value) || value.format !== FORMAT || !Array.isArray(value.conversations))
     throw new Error("The workspace cache is invalid.");
@@ -362,7 +368,7 @@ export function createWorkspaceCache(scope: string): WorkspaceCache | null {
             return { page: { ...page, messages }, at: messages.at(-1)?.createdAt ?? "", kept: conversations };
           }),
           ...(value.channels?.pages ?? []).map((page) => ({
-            page,
+            page: releasedChannelPage(page),
             at: page.messages.at(-1)?.message.createdAt ?? "",
             kept: channelPages,
           })),

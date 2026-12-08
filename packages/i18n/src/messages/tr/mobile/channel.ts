@@ -16,6 +16,7 @@ export const messages = {
   "mobile.channel.chat.waitBrowser": "Bekliyor - tarayıcıyı önce {holder}, sonra {name} kullanacak",
   "mobile.channel.chat.waitLimit": "Bekliyor - {name} kullanım sınırına ulaştı",
   "mobile.channel.chat.waitLimitReset": "Bekliyor - {name}, {reset} saatine kadar kullanım sınırında",
+  "mobile.channel.chat.waitWork": "Bekliyor - {name}, mevcut işi bitince başlayacak",
   "mobile.channel.form.searchAgents": "Ajanlarda ara",
   "mobile.channel.form.agentOptions": "Seçenekler",
   "mobile.channel.form.selectAll": "Tümünü seç",

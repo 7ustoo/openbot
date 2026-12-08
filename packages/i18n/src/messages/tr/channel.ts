@@ -11,6 +11,7 @@
   "channel.conversation.waitLimit": "Bekliyor - {name} kullanım sınırına ulaştı",
   "channel.conversation.waitLimitReset": "Bekliyor - {name}, {reset} saatine kadar kullanım sınırında",
   "channel.conversation.askSomeoneElse": "Başkasına sor",
+  "channel.conversation.waitWork": "Bekliyor - {name}, mevcut işi bitince başlayacak",
   "channel.settings.memories": "Bellekler",
   "channel.settings.folders.title": "Klasörler",
   "channel.settings.folders.description":
