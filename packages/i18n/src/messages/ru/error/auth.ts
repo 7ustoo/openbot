@@ -6,3 +6,4 @@
   "error.auth.serviceTimeout": "Служба аккаунтов не ответила вовремя. Повторите попытку.",
   "error.auth.serviceStatus": "Служба аккаунтов вернула ошибку ({status}). Повторите попытку позже.",
   "error.auth.invalidServerClaim": "Служба аккаунтов вернула некорректный код сервера.",
+  "error.auth.invalidAccountDeletion": "Служба аккаунтов вернула некорректный статус удаления аккаунта.",

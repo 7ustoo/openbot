@@ -478,6 +478,60 @@
   "settings.profile.insights.cost": "Примерная стоимость",
   "settings.profile.teammates.title": "Самые активные агенты",
   "settings.profile.models.title": "Использование моделей",
+  "settings.profile.deletion.title": "Удалить аккаунт",
+  "settings.profile.deletion.description":
+    "OpenBot удалит ваш аккаунт через {days} дн. после подтверждения. До этого вы можете отменить удаление.",
+  "settings.profile.deletion.paidPlans": {
+    one: "Вы оплачиваете {count} тариф. Отмените его в разделе «Оплата» и дождитесь окончания оплаченного периода.",
+    few: "Вы оплачиваете {count} тарифа. Отмените их в разделе «Оплата» и дождитесь окончания оплаченного периода.",
+    many: "Вы оплачиваете {count} тарифов. Отмените их в разделе «Оплата» и дождитесь окончания оплаченного периода.",
+    other: "Вы оплачиваете {count} тарифа. Отмените их в разделе «Оплата» и дождитесь окончания оплаченного периода.",
+  },
+  "settings.profile.deletion.sharedServers": {
+    one: "Вы владеете {count} сервером, которым пользуются другие люди. Удалите других людей или передайте сервер новому владельцу.",
+    few: "Вы владеете {count} серверами, которыми пользуются другие люди. Удалите других людей или передайте серверы новым владельцам.",
+    many: "Вы владеете {count} серверами, которыми пользуются другие люди. Удалите других людей или передайте серверы новым владельцам.",
+    other:
+      "Вы владеете {count} сервера, которыми пользуются другие люди. Удалите других людей или передайте серверы новым владельцам.",
+  },
+  "settings.profile.deletion.openBilling": "Открыть раздел «Оплата»",
+  "settings.profile.deletion.action": "Удалить аккаунт",
+  "settings.profile.deletion.scheduledTitle": "Удаление запланировано",
+  "settings.profile.deletion.daysLeft": {
+    one: "Через {count} день",
+    few: "Через {count} дня",
+    many: "Через {count} дней",
+    other: "Через {count} дня",
+  },
+  "settings.profile.deletion.scheduledDescription": "OpenBot удалит ваш аккаунт {date}.",
+  "settings.profile.deletion.scheduledBlocked":
+    "Если в этот день вы ещё оплачиваете тариф или владеете сервером, которым пользуются другие люди, OpenBot отменит удаление.",
+  "settings.profile.deletion.cancel": "Отменить удаление",
+  "settings.profile.deletion.cancelled": "Удаление аккаунта отменено. Ваш аккаунт сохранён.",
+  "settings.profile.deletion.loadFailed": "Не удалось загрузить статус удаления аккаунта.",
+  "settings.profile.deletion.scheduleFailed": "Не удалось запланировать удаление аккаунта. Повторите попытку.",
+  "settings.profile.deletion.scheduleBlocked":
+    "Сейчас нельзя удалить аккаунт. Вы оплачиваете тариф или владеете сервером, которым пользуются другие люди.",
+  "settings.profile.deletion.cancelFailed": "Не удалось отменить удаление аккаунта. Повторите попытку.",
+  "settings.profile.deletion.dialog.title": "Удалить аккаунт?",
+  "settings.profile.deletion.dialog.description":
+    "OpenBot удалит ваш аккаунт через {days} дн. после подтверждения. До этого вы можете отменить удаление.",
+  "settings.profile.deletion.dialog.timeline": "Что произойдёт",
+  "settings.profile.deletion.dialog.today": "Сегодня",
+  "settings.profile.deletion.dialog.todayDetail":
+    "Удаление запланировано. Вы остаётесь в аккаунте и можете отменить удаление в настройках.",
+  "settings.profile.deletion.dialog.endDetail": "OpenBot удаляет аккаунт. После этой даты его нельзя восстановить.",
+  "settings.profile.deletion.dialog.deleted": "Удаляется",
+  "settings.profile.deletion.dialog.deletedProfile": "Ваш профиль, имя и фото",
+  "settings.profile.deletion.dialog.deletedSessions": "Ваши входы на всех компьютерах и телефонах",
+  "settings.profile.deletion.dialog.deletedServers":
+    "Подключение ваших серверов к OpenBot, ваши членства и ваши открытые приглашения",
+  "settings.profile.deletion.dialog.kept": "Сохраняется",
+  "settings.profile.deletion.dialog.keptLocal":
+    "Агенты, чаты и файлы на ваших компьютерах и серверах. Они никогда их не покидали.",
+  "settings.profile.deletion.dialog.keptInvoices": "Счета, потому что их требует хранить закон.",
+  "settings.profile.deletion.dialog.hold": "Удерживайте, чтобы удалить аккаунт",
+  "settings.profile.deletion.dialog.holdHint": "Удерживайте кнопку 2 секунды.",
   "settings.profile.sessions.hostedServerNote":
     "Отключение завершает сеанс сервера. Перезапустите сервер, чтобы он снова вошёл.",
   "settings.profile.sessions.disconnectFailed": "Не удалось отключить этот сеанс. Повторите попытку.",

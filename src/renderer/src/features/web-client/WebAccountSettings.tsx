@@ -252,6 +252,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
             canListSessions
             canRevokeSession
             onSignOut={props.onSignOut}
+            accountDeletion={props.calls.accountDeletion}
             extensionSignIn={extensionSignIn}
             extensionSignInReloadKey={props.extensionSignInReloadKey}
           />
