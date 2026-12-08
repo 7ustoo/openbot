@@ -67,6 +67,7 @@
   "mobile.chat.preview.previousPart": "Parte anterior",
   "mobile.chat.preview.nextPart": "Próxima parte",
   "mobile.chat.preview.pdfFailed": "Não foi possível mostrar este PDF.",
+  "mobile.chat.preview.pageFailed": "Não foi possível mostrar esta página. Compartilhe para abri-la em outro app.",
   "mobile.chat.preview.spreadsheetTooLarge":
     "Esta planilha é grande demais para a prévia. Compartilhe para abrir em outro app.",
   "mobile.chat.question.autoAction": "{action} · {seconds} s",

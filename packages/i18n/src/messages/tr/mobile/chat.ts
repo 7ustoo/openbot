@@ -68,6 +68,7 @@
   "mobile.chat.preview.previousPart": "Önceki bölüm",
   "mobile.chat.preview.nextPart": "Sonraki bölüm",
   "mobile.chat.preview.pdfFailed": "Bu PDF gösterilemedi.",
+  "mobile.chat.preview.pageFailed": "Bu sayfa gösterilemedi. Başka bir uygulamada açmak için paylaşın.",
   "mobile.chat.preview.spreadsheetTooLarge":
     "Bu elektronik tablo önizleme için çok büyük. Başka bir uygulamada açmak için paylaşın.",
   "mobile.chat.question.privateAnswer": "Gizli yanıt",
