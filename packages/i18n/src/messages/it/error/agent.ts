@@ -142,3 +142,4 @@
   "error.agent.terminalFailed": "Impossibile avviare il terminale.",
   "error.agent.retryUnavailable": "Questo turno non può essere ripetuto ora.",
   "error.agent.retryModelUnavailable": "Questo modello ora non è disponibile per questo agente.",
+  "error.agent.memorySourceAccount": "Prima accedi all'app di memoria per questo agente.",

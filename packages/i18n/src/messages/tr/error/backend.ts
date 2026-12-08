@@ -367,3 +367,5 @@
   "error.backend.gmailDraftChanged":
     "Taslak, OpenBot gösterdikten sonra değişti, bu yüzden gönderilmedi. Ajandan yeniden göstermesini iste.",
   "error.backend.gmailSendFailed": "Gmail taslağı göndermedi: {reason}",
+  "error.backend.memorySourceSignedOut":
+    "Bu ajan için {name} oturumu açık değil. Kullanıcıdan ayarlarınızda yeniden oturum açmasını isteyin.",

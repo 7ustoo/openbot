@@ -153,3 +153,4 @@
   "error.agent.terminalFailed": "Terminal başlatılamadı.",
   "error.agent.retryUnavailable": "Bu tur şu anda yeniden denenemez.",
   "error.agent.retryModelUnavailable": "Bu model şu anda bu ajan için kullanılamıyor.",
+  "error.agent.memorySourceAccount": "Önce bu ajan için bellek uygulamasında oturum açın.",
