@@ -5,6 +5,9 @@ import type { Message, PluralMessage } from "@openbot/i18n";
 import { TRANSLATED_LOCALES } from "@openbot/i18n";
 import { matchingSourceKeys } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
+import { MARKETPLACE_PLUGINS } from "../src/renderer/src/features/settings/marketplace-plugin-catalog";
+import { pluginCatalogTexts } from "../src/renderer/src/features/settings/marketplace-plugin-text";
+import { t3CodePlugin } from "../src/renderer/src/features/settings/t3-code-app";
 import { HANT_LOCALE, HANT_SOURCE_LOCALE, staleHantFiles, writeHantCatalog } from "./i18n-hant";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -335,8 +338,17 @@ const codeTexts = CODE_ROOTS.flatMap((root) => files(resolve(ROOT, root), CODE_E
   .filter((path) => !path.startsWith(MESSAGES))
   .map((path) => readFileSync(path, "utf8"));
 const literals = new Set(codeTexts.flatMap((text) => Array.from(text.matchAll(KEY_LITERAL), (match) => match[2])));
+const pluginTexts = [...MARKETPLACE_PLUGINS, t3CodePlugin(undefined)].flatMap(pluginCatalogTexts);
+const pluginTextKeys = new Set(pluginTexts.map(([key]) => key));
+for (const [key, text] of pluginTexts) {
+  const name = owner.get(key);
+  if (name === undefined || english.get(name)?.[key] !== text) {
+    failures.push(`${key}: add it to en/marketplace.ts with the Marketplace catalog text ${JSON.stringify(text)}.`);
+  }
+}
 let joinedCode: string | undefined;
 function usedInCode(key: string): boolean {
+  if (pluginTextKeys.has(key)) return true;
   if (KEY_TEXT.test(key)) return literals.has(key);
   joinedCode ??= codeTexts.join("\n");
   return joinedCode.includes(`"${key}"`) || joinedCode.includes(`'${key}'`) || joinedCode.includes(`\`${key}\``);
