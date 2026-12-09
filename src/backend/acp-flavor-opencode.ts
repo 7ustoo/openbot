@@ -421,6 +421,23 @@ function requestNotFound(detail: string, endpoint: AcpCustomEndpoint | null): st
   );
 }
 
+const FREE_LIMIT_LONGEST_RESET_MS = 7 * 86_400_000;
+const FREE_LIMIT_MINUTES_SHOWN_BELOW = 120;
+
+function openCodeFreeLimitText(retryAfterMs: unknown): string {
+  if (
+    typeof retryAfterMs !== "number" ||
+    !Number.isFinite(retryAfterMs) ||
+    retryAfterMs <= 0 ||
+    retryAfterMs > FREE_LIMIT_LONGEST_RESET_MS
+  )
+    return sourceText("error.provider.opencodeFreeLimit");
+  const minutes = Math.ceil(retryAfterMs / 60_000);
+  return minutes < FREE_LIMIT_MINUTES_SHOWN_BELOW
+    ? sourceText("error.provider.opencodeFreeLimitResetMinutes", { count: minutes })
+    : sourceText("error.provider.opencodeFreeLimitResetHours", { count: Math.ceil(minutes / 60) });
+}
+
 function openCodeRequestFailure(
   error: unknown,
   detail: string,
@@ -442,7 +459,7 @@ function openCodeRequestFailure(
     return sourceText("error.provider.opencodeToolFormatRefused");
   }
   if (isRecord(error.data) && error.data.errorName === "provider.free-limit")
-    return sourceText("error.provider.opencodeFreeLimit");
+    return openCodeFreeLimitText(error.data.retryAfterMs);
   if (isRecord(error.data) && error.data.errorName === "provider.go-active")
     return sourceText("error.provider.opencodeFreeLimitWithGo");
   if (/\bapi key has expired\b[\s\S]*\bopencode console\b/iu.test(detail))

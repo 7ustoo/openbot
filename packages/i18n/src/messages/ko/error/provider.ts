@@ -331,6 +331,14 @@ export const messages = {
     "OpenCode 무료 모델이 사용 한도에 도달했어요. 모든 무료 모델이 이 한도를 함께 사용해요. 계속하려면 OpenCode 설정에 OpenCode Go 키를 붙여넣거나 다른 제공자의 모델을 선택하세요.",
   "error.provider.opencodeFreeLimitWithGo":
     "OpenCode 무료 모델이 사용 한도에 도달했어요. 모든 무료 모델이 이 한도를 함께 사용해요. 워크스페이스에 OpenCode Go가 있어요. 계속하려면 OpenCode Go 모델이나 다른 제공자의 모델을 선택하세요.",
+  "error.provider.opencodeFreeLimitResetMinutes": {
+    other:
+      "OpenCode 무료 모델이 사용 한도에 도달했어요. 모든 무료 모델이 이 한도를 함께 사용하며, 이 한도는 계정과 연결되어 있지 않아요. 약 {count}분 후에 초기화돼요. 지금 계속하려면 OpenCode 설정에 OpenCode Go 키를 붙여넣거나 다른 제공자의 모델을 선택하세요.",
+  },
+  "error.provider.opencodeFreeLimitResetHours": {
+    other:
+      "OpenCode 무료 모델이 사용 한도에 도달했어요. 모든 무료 모델이 이 한도를 함께 사용하며, 이 한도는 계정과 연결되어 있지 않아요. 약 {count}시간 후에 초기화돼요. 지금 계속하려면 OpenCode 설정에 OpenCode Go 키를 붙여넣거나 다른 제공자의 모델을 선택하세요.",
+  },
   "error.provider.opencodeProviderFailed":
     "모델 제공자 쪽에서 오류가 났어요. 회원님의 연결 문제가 아니에요. 나중에 다시 시도하거나 다른 모델을 선택하세요.\n{detail}",
   "error.provider.opencodeModelUnavailable":
