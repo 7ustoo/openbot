@@ -265,7 +265,7 @@ const POST_CHANGE_ROUTINE =
 const POST_CHANGE_OTHER_PLACE =
   "Only a member of this Discord server who has Manage Threads in the post, or the OpenBot user, can ask for this change. The post did not change. Tell the person that.";
 const POST_HOLDS_SECRET =
-  "Nothing was sent: the post has a value that OpenBot keeps as a secret, or a key, and OpenBot does not post it to a chat app. Tell the user that you could not send it and that they can send it themselves. Do not post this value again in another form.";
+  "Nothing was sent: the post has a value that OpenBot keeps as a secret, or text that looks like a key or a password, and OpenBot does not post it to a chat app. Tell the user that you could not send it and that they can send it themselves. Do not post this value again in another form.";
 
 function embedTexts(embed: DiscordEmbed): string[] {
   const texts = [
