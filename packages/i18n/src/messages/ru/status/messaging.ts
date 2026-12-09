@@ -1,5 +1,7 @@
   "status.messaging.queued": "Ожидание: предыдущий запрос ещё выполняется. Ответ придёт сюда.",
   "status.messaging.busy": "В очереди слишком много запросов. Повторите попытку позже.",
+  "status.messaging.requestRefused":
+    "Сообщение от {name} не дошло до агента: в очереди было слишком много запросов. Отправьте его снова, когда агент освободится.",
   "status.messaging.noAgent": "Пока нет агента, который мог бы здесь ответить. Добавьте Оркестратора Slack в OpenBot.",
   "status.messaging.delegated": "Над этим работает один из агентов. Ответ придёт сюда.",
   "status.messaging.delegatedBehindOtherWork":

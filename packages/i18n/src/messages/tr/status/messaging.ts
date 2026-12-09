@@ -4,6 +4,8 @@ import type { messages as source } from "../../en/status/messaging";
 // Not translated yet: the screen shows the English text.
 export const messages = {} as const satisfies PartialTranslation<typeof source>;
   "status.messaging.queued": "Bekleniyor: önceki bir istek henüz bitmedi. Yanıt buraya gelecek.",
+  "status.messaging.requestRefused":
+    "{name} kişisinden gelen bir mesaj aracıya ulaşmadı, çünkü çok fazla istek bekliyordu. Aracı boşaldığında tekrar gönderin.",
   "status.messaging.delegatedBehindOtherWork":
     "Bir ekip arkadaşı mevcut işini bitirince buna başlayacak. Yanıt buraya gelecek.",
   "status.messaging.delegatedTo": "Ekip arkadaşı {agent} üzerinde çalışıyor. Yanıt buraya gelecek.",

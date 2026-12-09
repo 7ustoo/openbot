@@ -1,4 +1,6 @@
   "status.messaging.queued": "In attesa che finisca una richiesta precedente. La risposta arriva qui.",
+  "status.messaging.requestRefused":
+    "Un messaggio di {name} non ha raggiunto l'agente perché c'erano troppe richieste in attesa. Invialo di nuovo quando l'agente è libero.",
   "status.messaging.delegatedBehindOtherWork":
     "Un collega inizierà appena finisce il lavoro in corso. La risposta arriva qui.",
   "status.messaging.delegatedTo": "Il collega {agent} ci sta lavorando. La risposta arriva qui.",

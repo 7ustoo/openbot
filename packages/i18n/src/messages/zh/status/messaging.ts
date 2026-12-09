@@ -1,4 +1,6 @@
   "status.messaging.queued": "等待中：之前的请求尚未完成，回答会发到这里。",
+  "status.messaging.requestRefused":
+    "来自 {name} 的一条消息没有送达智能体，因为等待中的请求太多。请在智能体空闲时重新发送。",
   "status.messaging.delegatedBehindOtherWork": "团队成员完成当前工作后会开始处理，回答会发到这里。",
   "status.messaging.delegatedToBusy": "团队成员 {agent} 完成当前工作后会开始处理，回答会发到这里。",
   "status.messaging.approvalTitleTeammate": "团队成员 {agent} 请求批准以继续。",
