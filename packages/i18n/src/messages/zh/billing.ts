@@ -169,6 +169,8 @@ export const messages = {
   },
   "billing.license.change.increase": "你现在需要为本月剩余时间支付新增用户的费用。",
   "billing.license.change.increaseYear": "新增用户在今年剩余时间的费用会立即收取。",
+  "billing.license.change.confirmPayment":
+    "你的银行需要确认这笔付款。请在打开的页面中确认。确认后，许可证会加入新用户。",
   "billing.license.plan.teamDescription": "团队版适用于 {min} 到 {max} 位用户。",
   "billing.license.plan.yearDescription": "按年付费，节省 {percent}%。",
   "billing.license.plan.confirm": "更改套餐",
