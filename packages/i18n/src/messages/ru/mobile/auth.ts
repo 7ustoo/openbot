@@ -21,6 +21,9 @@
   "mobile.auth.email.companyContinue": "Продолжить со входом через компанию",
   "mobile.auth.email.companyWaiting": "Ожидание входа через компанию…",
   "mobile.auth.email.error.invalidEmail": "Введите действительный адрес эл. почты.",
+  "mobile.auth.email.suggestion": "Возможно, вы имели в виду {email}?",
+  "mobile.auth.email.error.undeliverable":
+    "Письмо на этот адрес не доставлено. Проверьте адрес или используйте другую почту.",
   "mobile.auth.email.error.wait": "Подождите, прежде чем запросить новый код.",
   "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot не удалось подтвердить отправку кода. Проверьте доставку, прежде чем отправлять новый код.",

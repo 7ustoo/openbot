@@ -7,6 +7,8 @@
   "mobile.auth.email.companyNotice": "此邮箱使用公司账户登录。",
   "mobile.auth.email.companyContinue": "继续使用公司登录",
   "mobile.auth.email.companyWaiting": "正在等待公司登录…",
+  "mobile.auth.email.suggestion": "你是不是想输入 {email}？",
+  "mobile.auth.email.error.undeliverable": "发往此地址的邮件被退回。请检查地址或使用其他邮箱。",
   "mobile.auth.sessionEnded.title": "你已退出登录",
   "mobile.auth.sessionEnded.signIn": "登录",
   "mobile.auth.error.verifyFailed": "OpenBot 无法验证该手机会话。",

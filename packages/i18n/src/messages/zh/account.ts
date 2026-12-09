@@ -11,6 +11,7 @@
   "account.update.notInstalled": "安装失败",
   "account.login.keyringChangedDescription":
     "系统密钥环丢失了你上次的登录。OpenBot 现在把登录信息保存在这台电脑上的专用文件中。请再登录一次。",
+  "account.login.emailSuggestion": "你是不是想输入 {email}？",
   "account.language.change": "更改语言",
   "account.extensionSignIn.pendingTitle": "登录扩展程序？",
   "account.extensionSignIn.pendingBody": "{platform} 上的 Chrome 请求以 {email} 身份登录。请选择扩展程序显示的数字。",

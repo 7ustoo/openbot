@@ -14,6 +14,7 @@
   "account.update.notInstalled": "Installazione fallita",
   "account.login.keyringChangedDescription":
     "Il portachiavi di sistema ha perso il tuo ultimo accesso. Ora OpenBot conserva gli accessi in un proprio file su questo computer. Accedi ancora una volta.",
+  "account.login.emailSuggestion": "Intendevi {email}?",
   "account.login.checkAgainIn": "Ricontrolla tra {time}",
   "account.login.sendCode": "Invia codice di accesso",
   "account.login.resend": "Reinvia codice",

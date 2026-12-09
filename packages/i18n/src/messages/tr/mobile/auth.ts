@@ -25,6 +25,9 @@
   "mobile.auth.email.companyContinue": "Şirket oturumuyla devam et",
   "mobile.auth.email.companyWaiting": "Şirket oturumu bekleniyor…",
   "mobile.auth.email.developmentCode": "Geliştirme kodu: {code}",
+  "mobile.auth.email.suggestion": "{email} mı demek istediniz?",
+  "mobile.auth.email.error.undeliverable":
+    "Bu adrese gönderilen e-posta geri döndü. Adresi kontrol edin veya başka bir e-posta kullanın.",
   "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot kodun gönderildiğini doğrulayamadı. Başka bir kod göndermeden önce teslimatı kontrol edin.",
   "mobile.auth.email.error.sendFailed": "OpenBot kodu gönderemedi. Tekrar deneyin.",

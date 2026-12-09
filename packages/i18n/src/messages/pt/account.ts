@@ -27,6 +27,7 @@
     "Use seu e-mail para entrar ou criar uma conta. Enviaremos um código de uso único.",
   "account.login.keyringChangedDescription":
     "O chaveiro do sistema perdeu seu último login. Agora o OpenBot guarda os logins em um arquivo próprio neste computador. Entre mais uma vez.",
+  "account.login.emailSuggestion": "Você quis dizer {email}?",
   "account.login.checkAgainIn": "Verificar de novo em {time}",
   "account.login.sendCode": "Enviar código de login",
   "account.login.tryAgainIn": "Tentar de novo em {time}",

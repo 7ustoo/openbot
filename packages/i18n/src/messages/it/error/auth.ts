@@ -3,3 +3,5 @@
   "error.auth.invalidServerClaim": "Il servizio account ha restituito un codice server non valido.",
   "error.auth.invalidAccountDeletion":
     "Il servizio account ha restituito uno stato di eliminazione dell'account non valido.",
+  "error.auth.emailUndeliverable":
+    "Le email a questo indirizzo vengono respinte. Controlla l’indirizzo o usa un’altra email.",
