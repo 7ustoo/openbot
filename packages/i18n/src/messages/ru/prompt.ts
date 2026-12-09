@@ -82,6 +82,8 @@
     "Агенты на этом сервере не могут использовать кредиты. Попросите владельца или администратора сервера включить это.",
   "prompt.creditsHold.dontAsk": "Больше не спрашивать",
   "prompt.creditsHold.skip": "Пропустить",
+  "prompt.creditsHold.ownUse": "Оплатить {cost} своими кредитами ({balance})?",
+  "prompt.creditsHold.useOwn": "Подтвердить",
   "prompt.creditsHold.turnOn": "Включить",
   "prompt.creditsHold.dontAskServer": "Агенты на этом сервере больше не просят кредиты ни у кого из участников.",
   "prompt.creditsHold.dontAskMember":
