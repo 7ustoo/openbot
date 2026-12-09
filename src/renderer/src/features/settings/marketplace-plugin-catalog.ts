@@ -1318,6 +1318,7 @@ const SUPABASE: MarketplacePluginDetail = {
   shareUrl: "https://openbot.run/plugins/supabase",
 };
 
+    "Outer hosts the apps your agent builds, with a database, sign-in and email, at a link you can share. The agent creates the app, writes and deploys its code, checks logs and errors, and rolls back a bad change. Each user signs in to their own Outer account, and the agent works only on that account's apps. In those apps, agents get the same rights as the user's account. They can also delete apps, restore a database from a backup, set app secrets and custom domains, and add collaborators by email.",
 const NEON: MarketplacePluginDetail = {
   id: "plugin-neon",
   slug: "neon",
