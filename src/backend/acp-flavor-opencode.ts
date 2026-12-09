@@ -2,7 +2,7 @@ import { RequestError, type SessionUpdate } from "@agentclientprotocol/sdk";
 import { isFreeOpencodeModel } from "@openbot/contracts/ipc";
 import { type SourceMessages, sourceText, sourceTextValues } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
-import type { CauseCode } from "@openbot/telemetry";
+import { type CauseCode, classifyFailure } from "@openbot/telemetry";
 import { userErrorMessage } from "@openbot/user-errors";
 import {
   type AcpConnectionFailure,
@@ -335,6 +335,10 @@ function savedContentRefusal(error: RequestError, refusal: () => AcpProviderRefu
   return body ? unreadableContentDiagnostic(body) : null;
 }
 
+function isOpenCodeNotFoundRequest(error: RequestError, textCause: CauseCode): boolean {
+  return textCause === "not_found" && isRecord(error.data) && error.data.errorName === "provider.invalid-request";
+}
+
 function openCodeRequestFailure(
   error: unknown,
   detail: string,
@@ -411,6 +415,14 @@ function openCodeRequestFailure(
       host: endpoint.host,
       detail: shownFailureDetail(redact(reason)),
     });
+  if (!matched && isOpenCodeNotFoundRequest(error, classifyFailure(reason)))
+    return endpoint?.host
+      ? sourceText("error.provider.customEndpointRequestNotFound", {
+          provider: endpoint.name,
+          host: endpoint.host,
+          detail: shownFailureDetail(redact(reason)),
+        })
+      : sourceText("error.provider.opencodeRequestNotFound", { detail: shownFailureDetail(redact(reason)) });
   const key =
     matched ??
     (errorName === "provider.internal" || errorName === "provider.unknown"
@@ -541,6 +553,7 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   continuesAfterWork: (error) =>
     error instanceof RequestError && isRecord(error.data) && error.data.errorName === "output-limit",
   refusedRequest: isGenericOpenCodeRefusal,
+  keepsFailureCause: isOpenCodeNotFoundRequest,
   serverLost: isOpenCodeServerLost,
   startUnreachable: (error) =>
     isOpenCodeServerLost(error) ? sourceText("error.provider.opencodeLocalServiceBlocked") : null,
