@@ -676,6 +676,7 @@ export const messages = {
   "error.provider.signOutUnsupported": "OpenBot 無法斷開 {provider} 的登入。",
   "error.provider.usageResetNotConnected": "重置用量之前，請先重新登入此 {provider} 帳戶。",
   "error.provider.accountLimit": "{provider} 最多可以儲存 {limit} 個帳戶。",
+  "error.provider.accountLeftOutOfPool": "該 {provider} 帳號已被排除在帳號池之外。請選擇帳號池中的帳號。",
   "error.provider.accountNotFound": "這台電腦上沒有此 {provider} 帳戶。請重新整理後重試。",
   "error.provider.accountAlreadyAdded": "此 {provider} 帳戶已連線。",
   "error.provider.accountAlreadyAddedFromBrowser":
