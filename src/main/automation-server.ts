@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { join } from "node:path";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
   type AgentDefaults,
+  type AgentModelChoice,
   type AgentModelOption,
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -16,6 +17,7 @@ import {
   type ModelRequest,
   type ProviderStatusRow,
   requestedRuntime,
+  requestModels,
   requireRunnableChange,
 } from "../backend/agent/model-tools";
 import type { AgentLifecycleFailed, AgentService } from "../backend/agent-service";
@@ -44,10 +46,11 @@ export interface AutomationServerOptions {
   root: string;
   listAgents: () => readonly Pick<
     AgentSummary,
-    "id" | "name" | "allowAutomation" | "provider" | "model" | "reasoningEffort"
+    "id" | "name" | "allowAutomation" | "provider" | "model" | "reasoningEffort" | "providerAccountId"
   >[];
   agentDefaults: () => AgentDefaults;
-  listModels: () => AgentModelOption[];
+  agentModels: (choice: Pick<AgentModelChoice, "provider" | "providerAccountId">) => AgentModelOption[];
+  poolModel: (provider: AgentModelOption["provider"], model: string) => AgentModelOption | undefined;
   providerStatuses: () => readonly ProviderStatusRow[];
   listRoutines: (agentId: string) => readonly Pick<Routine, "id" | "name" | "active">[];
   runRoutine: (input: {
@@ -223,7 +226,12 @@ export class AutomationServer {
     const agent = this.#requireAgent(agentId);
       const { runtime, providerAccountId } = settingsRequest(value);
       const statuses = this.#options.providerStatuses();
-      const requested = requestedRuntime(agent, runtime, this.#options.listModels(), statuses);
+      const requested = requestedRuntime(
+        agent,
+        runtime,
+        requestModels(agent, { ...runtime, providerAccountId }, this.#options),
+        statuses,
+      );
       requireRunnableChange(agent, requested, statuses);
       const input: UpdateAgentInput = {
         agentId,
