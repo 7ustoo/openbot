@@ -602,7 +602,7 @@ export class ConversationWriter {
           VALUES (?, ?, ?, ?, ?, ?, ?)
         `)
           .run(
-            input.eventType === CONVERSATION_UPDATED ? updateActivityId(sequence) : randomUUID(),
+            randomUUID(),
             input.threadId,
             activityTurnId(input.eventType, input.detail, input.activeTurnId),
             input.eventType,
@@ -1032,10 +1032,6 @@ export const CONVERSATION_UPDATED = "conversation.snapshot-updated";
 export const GENERATED_UPDATE_COMMAND =
   /^conversation:conversation\.snapshot-updated:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-function updateActivityId(sequence: number): string {
-  return `${CONVERSATION_UPDATED}:${sequence}`;
-}
-
 function supersedePreviousConversationUpdate(
   db: DatabaseSync,
   threadId: string,
@@ -1064,7 +1060,10 @@ function supersedePreviousConversationUpdate(
     !replacedUpdate(JSON.parse(requiredStringColumn(payload, "payload_json")), changedMessages, activeTurnId)
   )
     return;
-  db.prepare("DELETE FROM projection_thread_activities WHERE activity_id = ?").run(updateActivityId(previousSequence));
+  db.prepare("DELETE FROM projection_thread_activities WHERE thread_id = ? AND last_event_sequence = ?").run(
+    threadId,
+    previousSequence,
+  );
   db.prepare("DELETE FROM orchestration_events WHERE sequence = ?").run(previousSequence);
   deleteReceiptsOf(db, [commandId]);
 }
