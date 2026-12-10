@@ -2294,6 +2294,14 @@ export class TurnLifecycle {
         if (!turnId || this.#completingTurns.has(turnId) || this.#endedTurns.has(turnId)) return;
         this.#releaseQuietAnswers(turnId);
         const reported = getString(turn, "status") ?? "completed";
+        if (
+          reported === "interrupted" &&
+          turn?.quietStop === true &&
+          this.#quietAfterNoUpdate(agentId, threadId, turnId)
+        ) {
+          this.#quietStops.add(turnId);
+          this.#openBotStops.set(turnId, "quiet");
+        }
         const noAnswer =
           reported === "completed" &&
           turn?.handledCommand !== true &&
