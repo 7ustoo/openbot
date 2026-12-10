@@ -22,6 +22,7 @@ const FOCUS_GAP = 12;
 const FOCUS_PLACE_ATTEMPTS = 6;
 const FOCUS_PLACE_TOLERANCE = 1;
 
+
 function afterLayout(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
@@ -339,7 +340,9 @@ export function useChatMotion(
         content.get(),
         viewport.get(),
         scrollOffset.get(),
-        Math.max(endSpace.get(), composerHeight.get() + Math.max(0, keyboardHeight.get() - keyboardOffset)),
+        Math.max(
+          endSpace.get(),
+        ),
       ),
     (atEnd, previous) => {
       if (atEnd !== previous) scheduleOnRN(updateAtScrollEnd, atEnd);
