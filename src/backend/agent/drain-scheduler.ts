@@ -1092,7 +1092,8 @@ export class DrainScheduler {
         return restarted.length || emptyAnswer
           ? restartedResultInput(input, {
               routine: restarted.some((item) => item.delivery.sender.kind === "routine"),
-              result: restarted.some((item) => item.delivery.sender.kind !== "routine"),
+              result: restarted.some((item) => item.delivery.sender.kind === "agent"),
+              message: restarted.some((item) => item.delivery.sender.kind === "user"),
               emptyAnswer,
             })
           : input;
