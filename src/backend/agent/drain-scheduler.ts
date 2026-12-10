@@ -16,6 +16,7 @@ import {
   ProviderModelLimitedError,
   ProviderModelNotOfferedError,
   ProviderSessionBusyError,
+  ProviderSessionOpenTimedOutError,
   ProviderSettingsConflictError,
   ProviderStoppedError,
   ProviderTurnActiveError,
@@ -1398,8 +1399,9 @@ export class DrainScheduler {
             return;
           }
           const sessionStartTimedOut = isRequestTimeout(error, "thread/start");
+          const sessionOpenTimedOut = sessionStartTimedOut || error instanceof ProviderSessionOpenTimedOutError;
           if (
-            (providerStartFailed || sessionStartTimedOut) &&
+            (providerStartFailed || sessionOpenTimedOut) &&
             recipient &&
             batch.length === 1 &&
             this.#mayRetryStart(context, error, laneId)
@@ -1410,7 +1412,7 @@ export class DrainScheduler {
                 yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
               this.#mailboxSync.emitQueue(delivery.recipientAgentId);
               logger.warn(
-                sessionStartTimedOut
+                sessionOpenTimedOut
                   ? "A routine run waits for its provider to open a session."
                   : "A routine run waits for its provider to start.",
                 {
