@@ -7,10 +7,13 @@ const LIST_ITEM = /^([ \t]*)(?:([-*+])|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)
 const THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/u;
 const CODE_FENCE = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(`{3,}|~{3,})(.*)$/u;
 
+  shift: 1 | -1,
     if (!line.trim() || line.length - line.trimStart().length > indent.length) {
       lineStart += line.length + 1;
       continue;
     }
+    replacements.push({ start, end: start + itemNumber.length, text: String(expected + shift) });
+    lines[index] = `${line.slice(0, indent.length)}${expected + shift}${line.slice(indent.length + itemNumber.length)}`;
 export function markdownListLineBreak(text: string, caret: number): MarkdownListEdit | null {
   const lineStart = text.lastIndexOf("\n", caret - 1) + 1;
   const nextBreak = text.indexOf("\n", caret);
@@ -21,11 +24,21 @@ export function markdownListLineBreak(text: string, caret: number): MarkdownList
   if (!item || lineStart + item[0].length > caret) return null;
 
   const [marker, indent = "", bullet, number, delimiter, spacing = " ", task] = item;
+  const currentNumber = number === undefined ? null : Number(number);
+  const renumber = (shift: 1 | -1) =>
+    currentNumber === null || delimiter === undefined
+      ? { text, replacements: [] }
+      : renumberFollowingItems(text, lineEnd, indent, currentNumber, delimiter, shift);
   if (!line.slice(marker.length).trim()) {
-    return { text: text.slice(0, lineStart) + text.slice(lineEnd), caret: lineStart };
+    const renumbered = renumber(-1);
+    return {
+      text: renumbered.text.slice(0, lineStart) + renumbered.text.slice(lineEnd),
+      caret: lineStart,
+      ...(renumbered.replacements.length > 0 ? { replacements: renumbered.replacements } : {}),
+    };
   }
-  const nextMarker = bullet ?? `${Number(number) + 1}${delimiter}`;
   const insert = `\n${indent}${nextMarker}${spacing}${task ? "[ ] " : ""}`;
+  const renumbered = renumber(1);
     ...(renumbered.replacements.length > 0 ? { replacements: renumbered.replacements } : {}),
 }
 

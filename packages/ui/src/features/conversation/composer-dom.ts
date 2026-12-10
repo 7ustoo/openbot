@@ -122,13 +122,36 @@ export function insertLineBreak(editor: HTMLDivElement): void {
   }
   if (edit.caret > caret) {
     insertPlainText(editor, edit.text.slice(caret, edit.caret));
+      replaceTextRanges(editor, selection, edit.replacements ?? [], insert.length);
+    placeCaret(editor, selection, edit.caret);
     return;
   }
-  const marker = rangeFromTextOffsets(editor, edit.caret, edit.caret + text.length - edit.text.length);
-  if (!marker) return;
-  selection?.removeAllRanges();
-  selection?.addRange(marker);
-  insertPlainText(editor, "");
+  const lineBreak = text.indexOf("\n", caret);
+  const marker = { start: edit.caret, end: lineBreak === -1 ? text.length : lineBreak, text: "" };
+  const replacements = [marker, ...(edit.replacements ?? [])];
+  if (edit.replacements && replaceListRange(editor, selection, edit.caret, "", replacements)) {
+    placeCaret(editor, selection, edit.caret);
+    return;
+  }
+  replaceTextRanges(editor, selection, replacements, 0);
+}
+
+function replaceTextRanges(
+  editor: HTMLDivElement,
+  selection: Selection,
+  replacements: MarkdownListReplacement[],
+  offset: number,
+): void {
+  for (const replacement of replacements.toReversed()) {
+    const replacementRange = rangeFromTextOffsets(editor, replacement.start + offset, replacement.end + offset);
+  }
+}
+
+function placeCaret(editor: HTMLDivElement, selection: Selection, offset: number): void {
+  const caretRange = rangeFromTextOffsets(editor, offset, offset);
+  if (!caretRange) return;
+  selection.removeAllRanges();
+  selection.addRange(caretRange);
 }
 
 function replaceIndentSpan(
