@@ -257,6 +257,8 @@
     "模型无法总结这段长对话，因此无法在上下文窗口中腾出空间。OpenBot 已带着聊天记录开启新的 OpenCode 会话，请重试。如果仍然报错，请选择更强的模型。",
   "error.provider.claudeSessionMissing":
     "Claude Code 找不到此聊天已保存的会话。OpenBot 已带着聊天记录开启新的 Claude Code 会话，请重试。",
+  "error.provider.claudeMcpHistoryRefused":
+    "模型无法读取此聊天中较早的一次工具调用。OpenBot 已带着聊天记录开启新的 Claude Code 会话，请重试。如果错误仍然出现，请选择其他模型。",
   "error.provider.opencodeSessionMissing":
     "OpenCode 找不到此聊天已保存的会话。OpenBot 已带着聊天记录开启新的 OpenCode 会话，请重试。",
   "error.provider.sessionTurnLimit":
