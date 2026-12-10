@@ -42,6 +42,8 @@
   "mobile.settings.sessions.loadFailed": "Oturum açılmış cihazlar yüklenemedi.",
   "mobile.settings.sessions.disconnectFailed": "Cihazın bağlantısı kesilemedi.",
     "Sesli konuşmada ve dikte ederken telefonun tanıyıcısına konuştuğun dil. Otomatik, telefon ayarlarındaki desteklenen ilk dili kullanır.",
+  "mobile.settings.dictation.serviceFooter":
+    "Sesli konuşmada ve dikte ederken konuştuğun dil. Otomatik'te dili konuşma hizmeti kendisi bulur.",
   "mobile.settings.appearance.appIcon": "Uygulama simgesi",
   "mobile.settings.appearance.appIconFailed": "Uygulama simgesi değiştirilemedi. Tekrar deneyin.",
   "mobile.settings.appIcon.description": "Ana ekranınız için bir görünüm seçin. İstediğiniz zaman geri dönebilirsiniz.",
@@ -425,6 +427,8 @@
   "mobile.settings.voice.languages.title": "Tercih edilen diller",
   "mobile.settings.voice.languages.rowFooter":
     "Bu dilleri iyi bilen modeller, model sayfalarında önerilen olarak en üstte gösterilir.",
+  "mobile.settings.voice.languages.rowFooterDictation":
+    "Bu dilleri iyi bilen modeller, model sayfalarında önerilen olarak en üstte gösterilir. Konuştuğun dili ayarlamak için Dikte dili'ni kullan.",
   "mobile.settings.voice.languages.search": "Dil ara",
   "mobile.settings.voice.languages.chosen": "Dilleriniz",
   "mobile.settings.voice.languages.all": "Tüm diller",

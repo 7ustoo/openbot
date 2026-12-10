@@ -28,6 +28,7 @@
   "mobile.settings.sessions.disconnectFailed": "无法断开该设备。",
   "mobile.settings.dictation.footer":
     "在语音对话和听写中，你对手机语音识别说的语言。“自动”会使用手机设置中第一个受支持的语言。",
+  "mobile.settings.dictation.serviceFooter": "在语音对话和听写中你说的语言。选择“自动”时，语音服务会自己识别语言。",
   "mobile.settings.appearance.appIcon": "应用图标",
   "mobile.settings.appearance.appIconFailed": "无法更改应用图标。请重试。",
   "mobile.settings.appIcon.description": "为主屏幕选择一种外观。你可以随时换回。",
@@ -348,6 +349,8 @@
     "在语音对话中，在智能体回复时说话即可停止回复，智能体会听你说。如果只是发出短暂的声音，回复会继续。使用耳机时可用，或在手机能消除回声时使用扬声器。",
   "mobile.settings.voice.languages.title": "首选语言",
   "mobile.settings.voice.languages.rowFooter": "最擅长这些语言的模型会作为推荐，显示在模型页面顶部。",
+  "mobile.settings.voice.languages.rowFooterDictation":
+    "最擅长这些语言的模型会作为推荐，显示在模型页面顶部。要设置你说的语言，请使用“听写语言”。",
   "mobile.settings.voice.languages.search": "搜索语言",
   "mobile.settings.voice.languages.chosen": "你的语言",
   "mobile.settings.voice.languages.all": "所有语言",

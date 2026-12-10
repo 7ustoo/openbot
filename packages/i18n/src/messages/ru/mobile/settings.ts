@@ -30,6 +30,8 @@
   "mobile.settings.sessions.loadFailed": "Не удалось загрузить устройства, где выполнен вход.",
   "mobile.settings.sessions.disconnectFailed": "Не удалось отключить устройство.",
     "Язык, на котором вы говорите с распознаванием телефона, в голосовом разговоре и при диктовке. Вариант «Автоматически» берёт первый поддерживаемый язык из настроек телефона.",
+  "mobile.settings.dictation.serviceFooter":
+    "Язык, на котором вы говорите, в голосовом разговоре и при диктовке. В режиме «Автоматически» сервис распознавания сам определяет язык.",
   "mobile.settings.appearance.appIcon": "Значок приложения",
   "mobile.settings.appearance.appIconFailed": "Не удалось изменить значок приложения. Попробуйте ещё раз.",
   "mobile.settings.appIcon.description": "Выберите вид для экрана «Домой». Вернуться можно в любой момент.",
@@ -422,6 +424,8 @@
   "mobile.settings.voice.languages.title": "Предпочтительные языки",
   "mobile.settings.voice.languages.rowFooter":
     "Модели, которые хорошо знают эти языки, показываются первыми на страницах моделей как рекомендуемые.",
+  "mobile.settings.voice.languages.rowFooterDictation":
+    "Модели, которые хорошо знают эти языки, показываются первыми на страницах моделей как рекомендуемые. Язык, на котором вы говорите, задаётся в пункте «Язык диктовки».",
   "mobile.settings.voice.languages.search": "Поиск языков",
   "mobile.settings.voice.languages.chosen": "Ваши языки",
   "mobile.settings.voice.languages.all": "Все языки",

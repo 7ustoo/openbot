@@ -27,6 +27,8 @@
   "mobile.settings.sessions.loadFailed": "Impossibile caricare i dispositivi connessi.",
   "mobile.settings.sessions.disconnectFailed": "Impossibile disconnettere il dispositivo.",
     "La lingua che parli al riconoscimento del telefono, in una conversazione vocale e durante la dettatura. «Automatica» usa la prima lingua nelle impostazioni del telefono che supporta.",
+  "mobile.settings.dictation.serviceFooter":
+    "La lingua che parli, in una conversazione vocale e durante la dettatura. Con «Automatica» il servizio vocale riconosce la lingua da solo.",
   "mobile.settings.appearance.appIcon": "Icona dell’app",
   "mobile.settings.appearance.appIconFailed": "Impossibile cambiare l’icona dell’app. Riprova.",
   "mobile.settings.appIcon.description":
@@ -410,6 +412,8 @@
   "mobile.settings.voice.languages.title": "Lingue preferite",
   "mobile.settings.voice.languages.rowFooter":
     "I modelli che conoscono bene queste lingue compaiono per primi nelle pagine dei modelli, come suggeriti.",
+  "mobile.settings.voice.languages.rowFooterDictation":
+    "I modelli che conoscono bene queste lingue compaiono per primi nelle pagine dei modelli, come suggeriti. Per impostare la lingua che parli, usa «Lingua di dettatura».",
   "mobile.settings.voice.languages.search": "Cerca lingue",
   "mobile.settings.voice.languages.chosen": "Le tue lingue",
   "mobile.settings.voice.languages.all": "Tutte le lingue",
