@@ -42,6 +42,7 @@ const logger = createOpenBotLogger("github-mcp-proxy");
 const UPSTREAM_TIMEOUT_MS = 5 * 60_000;
 const UPSTREAM_CONNECT_TIMEOUT_MS = 20_000;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
+const MAX_TOOL_LIST_PAGES = 10;
 const MISSING_PERMISSION = "Resource not accessible by integration";
 const REPOSITORY_CREATION_HINT =
   'OpenBot cannot create repositories for this owner. GitHub needs the "Administration: write" permission of the ' +
@@ -67,12 +68,19 @@ const singleSignOnHint = (owner: string) =>
   '2. In OpenBot, open Marketplace > Apps > GitHub and click "Disconnect". On the GitHub page that opens, revoke ' +
   'OpenBotGit. 3. Click "Connect GitHub" and enter the code in the same browser. Then try again.';
 
+const userAccountHint = (login: string, repository: string) =>
+  `This was done on GitHub as @${login}, the user's own account, not as openbotgit[bot]. OpenBot could not get a ` +
+  `token of the OpenBotGit app for ${repository} at this time, so GitHub shows the user as the author. Tell the ` +
+  "user this. Do not do the action again.";
+
 export interface GitHubMcpProxyOptions {
   upstreamUrl: string;
   fetch?: GitHubFetch;
   secret: () => string;
   userToken: () => Effect.Effect<string | null, GitHubOperationError>;
   repositoryToken: (owner: string, name: string) => string | null;
+  prepareWrite: (owner: string, name: string) => Effect.Effect<void>;
+  unexpectedAuthor: (owner: string, name: string, token: string) => string | null;
   canRead: (owner: string, name: string, signal: AbortSignal) => Effect.Effect<boolean | null>;
   refused: (token: string) => Effect.Effect<void>;
 }
@@ -99,6 +107,7 @@ export class GitHubMcpProxy {
   readonly #upstreams = new Map<string, Upstream>();
   readonly #results = new GitHubMcpResults();
   readonly #activeTools = new Set<ActiveTool>();
+  readonly #readOnlyTools = new Map<string, boolean>();
   #server: HttpServer | null = null;
   #port: number | null = null;
 
@@ -262,6 +271,7 @@ export class GitHubMcpProxy {
     mcp.setRequestHandler(ListToolsRequestSchema, ({ params }, extra) =>
       forward(userToken, async (client) => {
         const result = await client.listTools(params, requestOptions(extra.signal));
+        this.#rememberReadOnlyTools(result.tools);
         const tools = result.tools.filter((tool) => isModelVisible(tool) && tool.name !== GITHUB_PAGE_TOOL.name);
         for (const tool of tools) {
           if (tool.outputSchema) user.textTools.delete(tool.name);
@@ -277,10 +287,16 @@ export class GitHubMcpProxy {
         return this.#results.read(args?.cursor, (access) => this.#pageAllowed(userToken, access));
       const owner = isDynamicRecord(args) && isString(args.owner) ? args.owner : null;
       const name = isDynamicRecord(args) && isString(args.repo) ? args.repo : null;
-      const token = this.#toolToken(userToken, owner, name);
       const access = { user: user.id, source: user.id, owner, name, revoked: false };
       return runCauseEffect(
         Effect.gen({ self: this }, function* () {
+          const write = owner && name && (yield* this.#isWrite(params.name, userToken, extra.signal));
+          if (write) {
+            yield* this.#options.prepareWrite(owner, name);
+            if (this.#upstreams.get(userToken) !== user) return nothingSentResult();
+          }
+          const token = this.#toolToken(userToken, owner, name);
+          const author = write ? this.#options.unexpectedAuthor(owner, name, token) : null;
           const result = yield* this.#call(
             token,
             (client) => client.callTool(params, undefined, requestOptions(extra.signal)),
@@ -322,6 +338,7 @@ export class GitHubMcpProxy {
             return accessFailure(result, notVisibleHint(`${owner}/${name}`));
           }
           if (access.revoked || !this.#pageAllowed(userToken, access)) return accessChangedResult();
+          if (author && result.isError !== true) addHint(result, userAccountHint(author, `${owner}/${name}`));
           const format = textPages ? "text" : user.textTools.has(params.name) ? "optional" : "structured";
           return this.#results.first(result, format, access);
         }).pipe(Effect.ensuring(Effect.sync(() => this.#activeTools.delete(access)))),
@@ -349,6 +366,37 @@ export class GitHubMcpProxy {
       });
     }
     return mcp;
+  });
+
+  #rememberReadOnlyTools(tools: Awaited<ReturnType<Client["listTools"]>>["tools"]): void {
+    for (const tool of tools) this.#readOnlyTools.set(tool.name, tool.annotations?.readOnlyHint === true);
+  }
+
+  readonly #isWrite = Effect.fn("GitHubMcpProxy.isWrite")(function* (
+    this: GitHubMcpProxy,
+    tool: string,
+    userToken: string,
+    signal: AbortSignal,
+  ): Effect.fn.Return<boolean> {
+    if (!this.#readOnlyTools.has(tool)) {
+      yield* this.#listToolAnnotations(userToken, signal).pipe(Effect.catch(() => Effect.void));
+    }
+    return this.#readOnlyTools.get(tool) === false;
+  });
+
+  readonly #listToolAnnotations = Effect.fn("GitHubMcpProxy.listToolAnnotations")(function* (
+    this: GitHubMcpProxy,
+    userToken: string,
+    signal: AbortSignal,
+  ): Effect.fn.Return<void, GitHubOperationError> {
+    let cursor: string | undefined;
+    for (let page = 0; page < MAX_TOOL_LIST_PAGES; page += 1) {
+      const params = cursor === undefined ? undefined : { cursor };
+      const result = yield* this.#call(userToken, (client) => client.listTools(params, requestOptions(signal)));
+      this.#rememberReadOnlyTools(result.tools);
+      cursor = result.nextCursor;
+      if (cursor === undefined) return;
+    }
   });
 
   #toolToken(userToken: string, owner: string | null, name: string | null): string {
@@ -560,6 +608,13 @@ function accessChangedResult(): CallToolResult {
   return {
     isError: true,
     content: [{ type: "text", text: "GitHub access changed. The reply is unavailable. Do not repeat a write." }],
+  };
+}
+
+function nothingSentResult(): CallToolResult {
+  return {
+    isError: true,
+    content: [{ type: "text", text: "GitHub access changed before the call. Nothing was sent. Try again." }],
   };
 }
 
