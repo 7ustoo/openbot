@@ -40,6 +40,7 @@ import {
   workflowFixedCatalogModel,
   workflowGitHubTriggerRepositories,
   workflowGraphFormat,
+  workflowReadsApproval,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { nextValidRoutineOccurrence } from "@openbot/team-client/routine-schedule";
@@ -622,6 +623,8 @@ export function mockWorkflows(
     runStep: async (input) => {
       const node = nodeOf(input.workflowId, input.nodeId);
       const graph = record(input.workflowId).detail.graph;
+      if (node.kind === "approval") throw new Error(sourceText("error.workflow.approvalAlone"));
+      if (workflowReadsApproval(graph, node.id)) throw new Error(sourceText("error.workflow.afterApproval"));
       const step = addStep(input.workflowId, null, node, "", recordOf(graph, node, doneSteps(input.workflowId)));
       emit(input.workflowId);
       return structuredClone(step);
