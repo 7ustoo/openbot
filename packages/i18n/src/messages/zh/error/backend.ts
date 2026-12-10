@@ -223,6 +223,8 @@
   "error.backend.browserNoMemory": "该服务器内存几乎耗尽，浏览器现在无法打开标签页。请等其他助手结束后再试。",
   "error.backend.authWebPageRequired": "安全验证需要 HTTP/HTTPS。",
   "error.backend.mcpServerTemporaryFailure": "{host} 当前出现问题。请几分钟后再试。",
+  "error.backend.mcpServerBlocksNetwork":
+    "{host} 阻止了来自运行 OpenBot 的计算机所在网络的连接。重新登录没有用。请稍后再试，或换用其他网络。",
   "error.backend.mcpServerBearerKey":
     "此服务器使用 API 密钥，而不是登录。在“请求头”中，将键设为 Authorization，将值设为 Bearer、一个空格和你的 API 密钥。",
   "error.backend.threadNotFound": "该话题不可用。",
