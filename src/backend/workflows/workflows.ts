@@ -212,12 +212,14 @@ import {
   mediaVoice,
   modelStepPrompt,
   nextActions,
+  readsApproval,
   runScope,
   soloInputs,
   stepRecord,
   unsupportedNode,
   usedMediaSettings,
   walksAlike,
+  withoutApprovedAnswers,
 } from "./workflow-walk";
 
 const logger = createOpenBotLogger("workflows");
@@ -1786,7 +1788,10 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
           from: WorkflowNode | null,
           origin: RunOrigin,
           record: (run: StoredWorkflowRun) => void = () => {},
-          earlier: ReadonlyMap<string, StoredWorkflowStep> = runs.latestDone(detail.summary.id),
+          earlier: ReadonlyMap<string, StoredWorkflowStep> = withoutApprovedAnswers(
+            detail.graph,
+            runs.latestDone(detail.summary.id),
+          ),
         ) {
           const start = {
             triggerNodeId: from?.kind === "trigger" ? from.id : null,
@@ -2509,6 +2514,8 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
               if (!node) return yield* refuse("missing", sourceText("error.workflow.nodeMissing"));
               if (unsupportedNode(node)) return yield* refuse("refused", sourceText("error.workflow.nodeUnsupported"));
               if (node.kind === "approval") return yield* refuse("refused", sourceText("error.workflow.approvalAlone"));
+              if (readsApproval(detail.graph, node.id))
+                return yield* refuse("refused", sourceText("error.workflow.afterApproval"));
               const settled = runs.latestSettled(input.workflowId);
               const sourceIds = [
                 ...detail.graph.edges.flatMap((edge) => (edge.to === node.id ? [edge.from] : [])),
@@ -2616,6 +2623,8 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
                 return yield* retryInNewRun(detail, currentNode, run, input.requestId);
               const node = currentNode ? withRunAnswerSpec(currentNode, ranNode) : ranNode;
               if (!node) return yield* refuse("missing", sourceText("error.workflow.nodeMissing"));
+              if (!run && readsApproval(current, node.id))
+                return yield* refuse("refused", sourceText("error.workflow.afterApproval"));
               if (run && runs.reopenRun(run.id, now())) changed(run.workflowId);
               const graph = run?.graph ?? current;
               const latest = run ? latestSteps(run.id) : runs.latestDone(failed.workflowId);
