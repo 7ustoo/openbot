@@ -6,6 +6,14 @@
   "provider.lastError": "Último erro: {detail}",
   "provider.action.copyDiagnostics": "Copiar diagnóstico",
   "provider.action.cancelRestart": "Não reiniciar",
+  "provider.endpointWait.title": "Alterações de endpoint em espera",
+  "provider.endpointWait.agents":
+    "{name} lê as alterações dos seus endpoints quando o trabalho em segundo plano de {agents} parar, até 30 minutos depois que esse trabalho ficar parado.",
+  "provider.endpointWait.background":
+    "{name} lê as alterações dos seus endpoints quando o trabalho em segundo plano dos agentes dele parar, até 30 minutos depois que esse trabalho ficar parado.",
+  "provider.endpointWait.restart": "Reiniciar lê agora e para esse trabalho.",
+  "provider.picker.customPendingBackground":
+    "Os modelos dos seus endpoints ainda não foram carregados. O provedor os lê quando o trabalho em segundo plano dos agentes dele parar. Configurações do servidor > Provedores mostra quais agentes.",
   "provider.action.apiKey": "Chave de API",
   "provider.action.signInMainlandChina": "Entrar com {site} (China)",
   "provider.action.pasteAddress": "Colar o endereço",

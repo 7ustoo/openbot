@@ -7,6 +7,14 @@
     "Gemini'yi bağlamak için ana makinede OpenBot'u açın ve Sunucu ayarları > Sağlayıcılar bölümünde Bağlan'ı seçin. Google ile oturum açmak için o ana makinede bir tarayıcı gerekir. Uzaktan oturum açma desteklenmez.",
   "provider.lastError": "Son hata: {detail}",
   "provider.action.copyDiagnostics": "Tanılamayı kopyala",
+  "provider.endpointWait.title": "Uç nokta değişiklikleri bekliyor",
+  "provider.endpointWait.agents":
+    "{name}, {agents} adlı ajanların arka plan işi durduğunda uç nokta değişikliklerinizi okur; bu, iş sessizleştikten sonra en fazla 30 dakika sürer.",
+  "provider.endpointWait.background":
+    "{name}, ajanlarının arka plan işi durduğunda uç nokta değişikliklerinizi okur; bu, iş sessizleştikten sonra en fazla 30 dakika sürer.",
+  "provider.endpointWait.restart": "Yeniden başlatma onları şimdi okur ve bu işi durdurur.",
+  "provider.picker.customPendingBackground":
+    "Uç noktalarınızın modelleri henüz yüklenmedi. Sağlayıcı, ajanlarının arka plan işi durduğunda onları okur. Sunucu ayarları > Sağlayıcılar hangi ajanlar olduğunu gösterir.",
   "provider.action.signIn": "Oturum aç",
   "provider.action.apiKey": "API anahtarı",
   "provider.action.signInWithCode": "Kodla oturum aç",

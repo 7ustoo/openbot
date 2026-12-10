@@ -1,5 +1,13 @@
   "provider.status.updateWaiting": "等待中",
     "要连接 Gemini，请在主机上打开 OpenBot，然后在“服务器设置 > 服务商”中选择“连接”。Google 登录需要该主机上有浏览器，不支持远程登录。",
+  "provider.endpointWait.title": "端点更改正在等待",
+  "provider.endpointWait.agents":
+    "{agents} 的后台工作停止后，{name} 会读取你的端点更改，最多在该工作安静下来后 30 分钟。",
+  "provider.endpointWait.background":
+    "其智能体的后台工作停止后，{name} 会读取你的端点更改，最多在该工作安静下来后 30 分钟。",
+  "provider.endpointWait.restart": "重启会立即读取，并停止该工作。",
+  "provider.picker.customPendingBackground":
+    "端点的模型尚未加载。服务商会在其智能体的后台工作停止后读取这些模型。服务器设置 > 服务商会显示是哪些智能体。",
   "provider.action.signInMainlandChina": "用 {site} 登录（中国大陆）",
   "provider.aria.addressFallback": "粘贴 {name} 的登录地址",
   "provider.codeLogin.addressDescription": "请在浏览器中完成登录。登录完成后，此窗口会自动关闭。",
