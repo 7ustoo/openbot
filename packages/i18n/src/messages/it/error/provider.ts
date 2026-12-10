@@ -182,6 +182,10 @@
   "error.provider.channelNoAnswer":
     "{provider} ha terminato il turno senza risposta. Nel canale, fai clic su Continua per eseguire di nuovo l'attività, o su Riassegna per darla a un altro membro.",
   "error.provider.acpProcessStopped": "{provider} si è fermato prima di rispondere. Invia di nuovo il messaggio.",
+  "error.provider.lowMemoryStopped":
+    "{provider} si è fermato mentre questo server aveva poca memoria. Fai lavorare meno agenti contemporaneamente, poi invia di nuovo il messaggio.",
+  "error.provider.lowMemoryStoppedHosted":
+    "{provider} si è fermato mentre questo server aveva poca memoria. Fai lavorare meno agenti contemporaneamente, poi invia di nuovo il messaggio. Un piano più grande dà più memoria al server.",
   "error.provider.antigravityOverrideInvalid":
     "Il server di Gemini in OPENBOT_ANTIGRAVITY_PATH non esiste o non è eseguibile. Correggi il percorso o rimuovi la variabile, poi riavvia OpenBot.",
   "error.provider.antigravityModelAtCapacity":
