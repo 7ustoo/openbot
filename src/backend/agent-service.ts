@@ -72,6 +72,9 @@ import type {
   DraftAttachment,
   DuplicateAgentResult,
   EmailSyncStatus,
+  GeminiLiveAsk,
+  GeminiLiveEvent,
+  GeminiLiveSession,
   GenerateAgentProfileInput,
   HiddenAgentsSnapshot,
   HostAnalyticsInput,
@@ -265,6 +268,7 @@ import {
   FinishCheckResult,
   finishCheckPrompt,
 } from "./agent/finish-check";
+import { type GeminiLiveFetch, GeminiLiveVoice } from "./agent/gemini-live-voice";
 import { type AgentHostedSites, HostedSiteCoordinator } from "./agent/hosted-site-coordinator";
 import { ImageGenRuntime } from "./agent/image-gen-runtime";
 import {
@@ -502,6 +506,7 @@ interface AgentServiceEvents {
   creditMedia: [report: CreditMediaReport];
   contextCompaction: [report: AgentContextCompactionReport];
   liveVoice: [event: VoiceLiveEvent, memberId: string | null];
+  geminiLive: [event: GeminiLiveEvent, memberId: string | null];
 }
 
 export interface AgentServiceOptions {
@@ -565,6 +570,9 @@ export interface AgentServiceOptions {
   saveInstalledCliChoice?: (provider: AgentProvider, installed: boolean) => Effect.Effect<void, AgentLifecycleFailed>;
   localSkillTools?: (() => LocalSkillTools) | undefined;
   reviewSkills?: ((agentId: string) => Effect.Effect<readonly ReviewSkill[], unknown>) | undefined;
+  geminiLiveKey?: (() => string | null) | undefined;
+  geminiLiveFetch?: GeminiLiveFetch | undefined;
+  geminiLiveApiUrl?: string | undefined;
   reviewSkillsFull?: ((agentId: string) => Effect.Effect<boolean, unknown>) | undefined;
   skillLearning?: (() => SkillLearningMode) | undefined;
   userBrowsing?: Pick<UserBrowsingLog, "pending" | "reviewed" | "forgetAgent"> | undefined;
@@ -730,6 +738,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #drain: DrainScheduler;
   readonly #sessionSettings: SessionSettings;
   readonly #liveVoice: LiveVoice;
+  readonly #geminiLive: GeminiLiveVoice;
   readonly #liveVoiceRelayed = new Map<string, LiveVoiceRelayed>();
   readonly #fromChrome = new Set<string>();
   readonly #closedQuestionNotes = new Map<string, { threadId: string; titles: readonly string[] }>();
@@ -2200,23 +2209,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         return agent;
       },
       relay: (agent) => this.#liveVoiceRelay(agent),
-      send: (agentId, relayed, sender) =>
-        this.#sendUserMessage(
-          { agentId, text: relayed.shown },
-          sender,
-          undefined,
-          undefined,
-          false,
-          false,
-          relayed,
-        ).pipe(
-          Effect.flatMap((receipt) => {
-            const deliveryId = receipt.deliveries[0]?.id;
-            return deliveryId
-              ? Effect.succeed(deliveryId)
-              : Effect.fail({ cause: new Error(sourceText("error.voice.live.disconnected")) });
-          }),
-        ),
+      send: (agentId, relayed, sender) => this.#sendLiveVoiceRequest(agentId, relayed, sender),
       reply: (agentId, deliveryId) => this.#liveVoiceReply(agentId, deliveryId),
       turn: (deliveryId) => this.#mailbox.getDelivery(deliveryId)?.delivery.turnId ?? null,
       busy: (agentId) => this.#drain.ownChatHold(agentId) !== null,
@@ -2229,6 +2222,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#providers.otherCodexAccounts(
           this.#liveVoiceAccountId(this.#store.get(agentId)) ?? DEFAULT_PROVIDER_ACCOUNT_ID,
         ),
+    });
+    this.#geminiLive = new GeminiLiveVoice({
+      agent: (agentId) => {
+        const agent = this.#store.get(agentId);
+        if (!agent) throw new Error(sourceText("error.agent.selectedGone"));
+        return agent;
+      },
+      apiKey: () => options.geminiLiveKey?.() ?? null,
+      send: (agentId, relayed, sender) => this.#sendLiveVoiceRequest(agentId, relayed, sender),
+      reply: (agentId, deliveryId) => this.#liveVoiceReply(agentId, deliveryId),
+      emit: (event, memberId) => this.emit("geminiLive", event, memberId),
+      redact: (text) => this.#mcp.redact(text),
+      ...(options.geminiLiveFetch ? { fetch: options.geminiLiveFetch } : {}),
+      ...(options.geminiLiveApiUrl ? { apiUrl: options.geminiLiveApiUrl } : {}),
     });
     this.#browser.onControlChanged((state) => {
       this.#emit({ type: "browser-control-changed", state });
@@ -7031,6 +7038,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
     this.#initialized = false;
     yield* this.#liveVoice.dispose();
+    this.#geminiLive.dispose();
     this.#routineTimer.dispose();
     yield* this.#memoryHold.dispose();
     this.#hostedSites.dispose();
@@ -7233,6 +7241,56 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   stopLiveVoice(sessionId: string, memberId: string | null = null): Effect.Effect<void> {
     return this.#liveVoice.stop(sessionId, memberId);
+  }
+
+  geminiLiveAvailable(): boolean {
+    return this.#geminiLive.available();
+  }
+
+  startGeminiLive(
+    agentId: string,
+    owner: LiveVoiceOwner | null = null,
+  ): Effect.Effect<GeminiLiveSession, AgentLifecycleFailed> {
+    return this.#geminiLive
+      .start(agentId, owner)
+      .pipe(
+        Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "startGeminiLive", cause: failure.cause })),
+      );
+  }
+
+  askGeminiLive(input: GeminiLiveAsk, memberId: string | null = null): Effect.Effect<void, AgentLifecycleFailed> {
+    return this.#geminiLive
+      .ask(input, memberId)
+      .pipe(
+        Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "askGeminiLive", cause: failure.cause })),
+      );
+  }
+
+  stopGeminiLive(sessionId: string, memberId: string | null = null): Effect.Effect<void> {
+    return this.#geminiLive.stop(sessionId, memberId);
+  }
+
+  #sendLiveVoiceRequest(
+    agentId: string,
+    relayed: LiveVoiceRelayed,
+    sender: ConversationMessageSender | undefined,
+  ): Effect.Effect<string, { readonly cause: unknown }> {
+    return this.#sendUserMessage(
+      { agentId, text: relayed.shown },
+      sender,
+      undefined,
+      undefined,
+      false,
+      false,
+      relayed,
+    ).pipe(
+      Effect.flatMap((receipt) => {
+        const deliveryId = receipt.deliveries[0]?.id;
+        return deliveryId
+          ? Effect.succeed(deliveryId)
+          : Effect.fail({ cause: new Error(sourceText("error.voice.live.disconnected")) });
+      }),
+    );
   }
 
   #sideCodexModel(): AgentModelOption | undefined {
@@ -8942,6 +9000,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     recordAgentRestartActivity(event);
     if (event.type === "usage-changed") for (const provider of AGENT_PROVIDERS) this.#refreshPoolInUse(provider);
     this.#liveVoice?.observe(event);
+    this.#geminiLive?.observe(event);
     if (event.type === "turn-started") {
       this.#skipStartedWelcome(event.agentId, event.threadId, event.turnId);
       this.#steerAfterTurnStart(event.agentId, event.threadId);
