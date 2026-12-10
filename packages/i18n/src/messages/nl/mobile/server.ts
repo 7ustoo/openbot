@@ -3,6 +3,7 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.drawer.local": "Lokaal",
+  "mobile.server.remoteDesktop.stats.buffer": "Wachttijd op de telefoon",
   "mobile.server.drawer.remote": "Extern",
   "mobile.server.drawer.usage": "Gebruik",
   "mobile.server.drawer.editOrder": "Volgorde wijzigen",
