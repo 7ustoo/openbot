@@ -3884,6 +3884,7 @@ export async function createApplicationServices({
     agentAccess,
     serverAudit,
     agentTasks: service,
+    workflowBuilder: service,
     browserProfiles,
     focusUse: hostedServer !== null,
     agentCount: () => store.agentCount(),

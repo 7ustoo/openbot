@@ -446,6 +446,7 @@ import {
 import { decodeTerminalExit, decodeTerminalOutput, decodeTerminalSnapshot } from "./terminal-decoding";
 import { decodeVaultCodes, decodeVaultImportResult, decodeVaultSecret, decodeVaultState } from "./vault-decoding";
 import {
+  decodeWorkflowBuilderSession,
   decodeWorkflowDetail,
   decodeWorkflowFileSaveResult,
   decodeWorkflowFoldersSnapshotFromMain,
@@ -1026,6 +1027,9 @@ const openbotApi: OpenBotDesktopApi = {
     folders: decodeWorkflowFoldersSnapshotFromMain,
     folderAction: decodeWorkflowFoldersSnapshotFromMain,
     setSpot: decodeVoid,
+    builderOpen: decodeWorkflowBuilderSession,
+    builderSend: decodeAgentTask,
+    builderRuntime: decodeWorkflowBuilderSession,
   }),
   crm: bridgeGroup(IPC_ENDPOINTS.crm, {
     overview: decodeCrmOverview,

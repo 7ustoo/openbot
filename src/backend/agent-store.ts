@@ -65,6 +65,7 @@ import {
   isReasoningEffort,
   isSidebarLayoutSnapshot,
   isSpeechVoice,
+  isWorkflowBuilderAgentId,
   nearestAvatarHue,
   providerForLegacyModel,
   type SaveAgentProfileResult,
@@ -254,12 +255,12 @@ export class AgentStore {
   }
 
   agentCount(): number {
-    return this.#state.agents.length;
+    return this.#state.agents.filter((agent) => !isWorkflowBuilderAgentId(agent.id)).length;
   }
 
   #requireRoomForAgent(): void {
     const limit = this.#agentLimit();
-    if (this.#state.agents.length >= limit) throw new AgentHostLimitError(limit);
+    if (this.agentCount() >= limit) throw new AgentHostLimitError(limit);
   }
 
   get database(): OpenBotDatabase {
@@ -1105,7 +1106,7 @@ export class AgentStore {
         yield* storedIO(() => mkdir(existing.workspacePath, { recursive: true, mode: 0o700 }));
         return { ...existing };
       }
-      this.#requireRoomForAgent();
+      if (!isWorkflowBuilderAgentId(id)) this.#requireRoomForAgent();
 
       const record = this.#createRecord(id, name ?? titleFromId(id), title ?? "Local teammate");
       this.#state.agents.push(record);
