@@ -166,6 +166,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     messagePins,
     loadOlderAgentMessages,
     loadLatestAgentMessages,
+    releaseOlderAgentMessages,
     readMissingSentMessages,
     searchAgentMessages,
     searchAgentThreadMessages,
@@ -631,6 +632,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         sendToChannel={sendToChannel()}
         onLoadOlder={() => void loadOlderAgentMessages()}
         onLoadLatest={() => (activeAgent() ? loadLatestAgentMessages(activeAgent()?.id ?? "") : Promise.resolve())}
+        onRestAtLatest={(stillAtLatest) => void releaseOlderAgentMessages(stillAtLatest)}
         onSentMessageMissing={readMissingSentMessages}
         onSearchMessages={(query) =>
           activeAgent()
