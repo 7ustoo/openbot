@@ -565,6 +565,8 @@
   "settings.updates.status.upToDateEarlyAccess": "OpenBot Erken erişim kanalında güncel.",
   "settings.updates.status.staged": "{target} aşamalı olarak dağıtılıyor. Hemen almak için güncellemeleri denetleyin.",
     "Ajanlar boştayken OpenBot yeniden başlar ve indirilen güncellemeyi yükler. Sunucularınızın üyelerinin bağlantısı kısa bir süre kesilir.",
+    "OpenBot hiçbir ajan çalışmadığında yeniden başlatılır. Rutinler o zamana kadar çalışmaya devam eder.",
+    "OpenBot hiçbir ajan çalışmadığında {target} sürümünü yükler. Rutinler o zamana kadar çalışmaya devam eder.",
   "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
     "Oturum açmış tüm sunucu üyeleri, bu bilgisayar boştayken güncelleme isteyebilir. Sahipler ve yöneticiler ayrıca yeniden başlatmayı zorlayabilir.",
   "settings.hostedSites.title": "Yayımlanan siteler",

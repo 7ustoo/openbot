@@ -3,6 +3,7 @@
   "update.provider.downloaded": "{name} indirildi",
   "update.provider.setupFailed": "{name} kurulamadı",
   "update.provider.waiting": "{name} güncellemesi bekliyor",
+  "update.idleRestart.description": "Rutinler o zamana kadar çalışmaya devam eder.",
   "update.idleRestart.openSettings": "Güncelleme ayarları",
   "update.idleRestart.restartNowTitle": "OpenBot şimdi yeniden başlatılsın mı?",
   "update.idleRestart.restartNowDescription": "Bitmemiş ajan turları ve rutin çalıştırmaları şimdi durur.",

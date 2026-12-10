@@ -5,6 +5,7 @@
   "update.provider.setupFailed": "Falha na configuração de {name}",
   "update.provider.downloadFailedRetry": "O download falhou. Tente novamente.",
   "update.provider.waiting": "Atualização de {name} aguardando",
+  "update.idleRestart.description": "As rotinas continuam sendo executadas até lá.",
   "update.idleRestart.cancel": "Não reiniciar",
   "update.idleRestart.openSettings": "Configurações de atualização",
   "update.idleRestart.restartNowTitle": "Reiniciar o OpenBot agora?",

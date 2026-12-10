@@ -458,6 +458,8 @@
   "settings.updates.status.checkingEarlyAccess": "正在抢先体验通道检查更新…",
   "settings.updates.status.upToDateEarlyAccess": "OpenBot 在抢先体验通道上已是最新。",
   "settings.updates.status.staged": "{target} 正在分批推送。检查更新即可立即获取。",
+  "settings.updates.idleRestart.relaunchDescription": "助手空闲时 OpenBot 会重启。自动化任务在此之前会照常运行。",
+    "助手空闲时 OpenBot 会安装 {target}。自动化任务在此之前会照常运行。",
   "settings.hostedServers.state.restoring": "正在恢复数据",
   "settings.hostedServers.state.moving": "正在迁移到 {plan}",
   "settings.hostedServers.planEndedKeptUntil":

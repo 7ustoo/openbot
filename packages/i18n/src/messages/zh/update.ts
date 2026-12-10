@@ -2,6 +2,7 @@
   "update.provider.downloaded": "{name} 已下载",
   "update.provider.setupFailed": "{name} 设置失败",
   "update.provider.waiting": "正在等待更新 {name}",
+  "update.idleRestart.description": "自动化任务在此之前会照常运行。",
   "update.idleRestart.openSettings": "打开更新设置",
   "update.idleRestart.restartNow": "立即重启",
   "update.idleRestart.restartNowTitle": "立即重启 OpenBot？",

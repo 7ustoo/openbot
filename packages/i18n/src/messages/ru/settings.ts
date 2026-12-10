@@ -551,6 +551,8 @@
   "settings.updates.status.upToDateEarlyAccess": "OpenBot обновлён до последней версии канала «Ранний доступ».",
   "settings.updates.status.staged": "{target} выпускается поэтапно. Проверьте обновления, чтобы получить его сейчас.",
   "settings.updates.status.checkFailed": "OpenBot не удалось проверить обновления. Повторите попытку.",
+    "OpenBot перезапустится, когда ни один агент не работает. Регулярные задачи продолжают выполняться до этого момента.",
+    "OpenBot установит {target}, когда ни один агент не работает. Регулярные задачи продолжают выполняться до этого момента.",
   "settings.hostedServers.state.planEnded": "Тариф истёк",
   "settings.hostedServers.state.restoring": "Восстановление данных",
   "settings.hostedServers.state.moving": "Перенос на {plan}",

@@ -524,6 +524,8 @@
   "settings.updates.status.checkingEarlyAccess": "Ricerca di aggiornamenti nel canale Accesso anticipato…",
   "settings.updates.status.upToDateEarlyAccess": "OpenBot è aggiornato nel canale Accesso anticipato.",
   "settings.updates.status.staged": "{target} è in distribuzione graduale. Cerca aggiornamenti per ottenerlo ora.",
+    "OpenBot si riavvia quando nessun agente sta lavorando. Le routine continuano a essere eseguite fino ad allora.",
+    "OpenBot installa {target} quando nessun agente sta lavorando. Le routine continuano a essere eseguite fino ad allora.",
   "settings.hostedServers.state.restoring": "Ripristino dei dati",
   "settings.hostedServers.state.moving": "Spostamento su {plan}",
   "settings.hostedServers.planEndedKeptUntil":

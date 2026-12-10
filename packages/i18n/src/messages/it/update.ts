@@ -4,6 +4,7 @@
   "update.provider.downloadFailedRetry": "Il download non è riuscito. Riprova.",
   "update.provider.waiting": "Aggiornamento di {name} in attesa",
   "update.provider.failedRetry": "L'aggiornamento non è riuscito. Riprova.",
+  "update.idleRestart.description": "Le routine continuano a essere eseguite fino ad allora.",
   "update.idleRestart.openSettings": "Impostazioni aggiornamenti",
   "update.idleRestart.restartNow": "Riavvia ora",
   "update.idleRestart.restartNowTitle": "Riavviare OpenBot ora?",

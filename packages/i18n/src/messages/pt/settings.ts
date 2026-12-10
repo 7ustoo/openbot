@@ -547,6 +547,8 @@
   "settings.updates.status.checkingEarlyAccess": "Buscando atualizações no canal Acesso antecipado…",
   "settings.updates.status.upToDateEarlyAccess": "O OpenBot está atualizado no canal Acesso antecipado.",
   "settings.updates.status.staged": "{target} está sendo liberado em etapas. Busque atualizações para obtê-lo agora.",
+    "O OpenBot reinicia quando nenhum agente está trabalhando. As rotinas continuam sendo executadas até lá.",
+    "O OpenBot instala {target} quando nenhum agente está trabalhando. As rotinas continuam sendo executadas até lá.",
   "settings.updates.allowRemote.title": "Permitir atualizações por membros do servidor",
     "Todos os membros conectados ao servidor podem solicitar uma atualização quando este computador estiver ocioso. Proprietários e administradores também podem forçar uma reinicialização.",
     "Um servidor para cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Uma tecla ou um clique no app, uma mensagem ou uma rotina agendada o inicia novamente. Seus agentes e rotinas funcionam quando este computador está desligado.",
