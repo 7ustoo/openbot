@@ -346,6 +346,7 @@ import { LicenseDesktopService } from "./license-service";
 import { LinkAccountService } from "./link-account-service";
 import { LinkAccountStore } from "./link-account-store";
 import { relaunchApp } from "./linux-appimage-relaunch";
+import { type HyprlandWorkAreas, watchHyprlandWorkAreas } from "./linux-hyprland-overlay";
 import {
   aboveAppsWindowKind,
   ozonePlatformArguments,
@@ -894,6 +895,7 @@ export interface ApplicationServices {
   voiceServer: VoiceServerService;
   dynamicIsland: DynamicIslandWindowController;
   agentDock: AgentDockWindowController;
+  hyprlandWorkAreas: HyprlandWorkAreas | null;
   agentTerminals: AgentTerminals;
   cuaDriver: CuaDriverRuntime;
   computerUseHighlight: ComputerUseHighlightController;
@@ -1190,6 +1192,10 @@ export async function createApplicationServices({
   const pointerForwarding =
     windowKind === "tool" ? new PointerForwardingGate(() => screen.getCursorScreenPoint()) : null;
   const topmost = windowKind === "tool" ? new WindowsTopmostKeeper() : null;
+  const hyprlandWorkAreas = windowKind === "x11" ? watchHyprlandWorkAreas(process.env) : null;
+  if (hyprlandWorkAreas)
+    teardown.push(TEARDOWN_ORDER.dynamicIsland, "the Hyprland work areas", () => hyprlandWorkAreas.dispose());
+  const overlayScreen = hyprlandWorkAreas?.screen(screen) ?? screen;
   const dynamicIsland = new DynamicIslandWindowController({
     windowKind,
     preferencePath: join(app.getPath("userData"), DYNAMIC_ISLAND_PREFERENCE_FILE),
@@ -1198,8 +1204,8 @@ export async function createApplicationServices({
       : {}),
     createWindow: createDynamicIslandWindow,
     loadWindow: (window, display) => loadDynamicIslandRenderer(window, display, appVariant),
-    getDisplays: () => screen.getAllDisplays(),
-    getPrimaryDisplay: () => screen.getPrimaryDisplay(),
+    getDisplays: () => overlayScreen.getAllDisplays(),
+    getPrimaryDisplay: () => overlayScreen.getPrimaryDisplay(),
     getMainWindow: windows.getMainWindow,
     getFocusedWindow: () => BrowserWindow.getFocusedWindow(),
     ensureMainWindow: windows.ensureMainWindow,
@@ -1243,7 +1249,7 @@ export async function createApplicationServices({
     windowKind,
     createWindow: createAgentDockWindow,
     loadWindow: loadAgentDockRenderer,
-    screen,
+    screen: overlayScreen,
     getMainWindow: windows.getMainWindow,
     ensureMainWindow: windows.ensureMainWindow,
     presentMainWindow: showMainWindow,
@@ -5226,6 +5232,7 @@ export async function createApplicationServices({
     voiceServer,
     dynamicIsland,
     agentDock,
+    hyprlandWorkAreas,
     agentTerminals,
     cuaDriver,
     computerUseHighlight,
