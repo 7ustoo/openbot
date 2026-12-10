@@ -87,6 +87,7 @@ import {
   finishCheckGap,
   namesRoutineOnlyTool,
   ROUTINE_RUN_AUTHOR,
+  shownFileNames,
 } from "./finish-check";
 import type { ImageGenRuntime } from "./image-gen-runtime";
 import { markIncompleteMediaGeneration } from "./image-generation";
@@ -1177,6 +1178,9 @@ export class TurnLifecycle {
         message.turnId !== undefined && requestTurnIds.has(message.turnId) ? completedFormLine(message) : null;
       return line === null ? [] : [redact(line)];
     });
+    const shownFiles = snapshot.messages.flatMap((message) =>
+      message.turnId !== undefined && requestTurnIds.has(message.turnId) ? shownFileNames(message).map(redact) : [],
+    );
     const input: FinishCheckInput = {
       request,
       ...(requestFromUser ? { requestFromUser } : {}),
@@ -1199,6 +1203,7 @@ export class TurnLifecycle {
       ...(earlierAnswers.length > 0 ? { earlierAnswers } : {}),
       ...(earlierGaps.length > 0 ? { earlierGaps } : {}),
       ...(completedForms.length > 0 ? { completedForms } : {}),
+      ...(shownFiles.length > 0 ? { shownFiles } : {}),
       continuations,
       ...(awaitsTeammate ? { awaitsTeammate } : {}),
     };
