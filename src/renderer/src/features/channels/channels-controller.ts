@@ -712,10 +712,10 @@ export function createChannelsController(env: ChannelsEnvironment) {
       });
       actionToast.error(message, { report: { operation: "other", source: "action", cause_code: "unknown" } });
     },
-    changed: (channelId: string) => {
+    changed: (channelId: string, withList = true) => {
       if (channelId !== state.selectedId) keptPages.delete(channelId);
       announce(channelId);
-      return refresh(undefined, channelId === state.selectedId);
+      return refresh(undefined, channelId === state.selectedId, withList);
     },
     resync: () => {
       keptPages.clear();
