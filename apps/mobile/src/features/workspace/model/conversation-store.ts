@@ -6,6 +6,7 @@ import {
 } from "@openbot/contracts/ipc";
 
 import { replaceEqualDeep } from "@tanstack/react-query";
+import { perfMarks } from "../../screen-metrics/perf-marks";
 
 type Delta = Extract<AgentEvent, { type: "conversation-delta" }>;
 export interface MobileConversation extends ConversationPage {
@@ -31,12 +32,17 @@ export class MobileConversationStore {
   #latestLoads = 0;
   #cached = new Set<string>();
   #journals = new Map<string, { base: number; deltas: Delta[] }>();
+  #beforeDetach = new Map<string, ConversationPage>();
 
   constructor(private schedule: (flush: () => void) => () => void) {}
 
   get(agentId: string) {
   has(agentId: string) {
     return this.#entries.has(agentId);
+  }
+
+  hasObserved() {
+    return this.#listeners.size > 0;
   }
 
   isObserved(agentId: string) {
@@ -95,8 +101,11 @@ export class MobileConversationStore {
       if (!listeners.size) {
         this.#listeners.delete(agentId);
         const entry = this.get(agentId);
-        if (entry?.detached) this.remove(agentId);
-        else if (entry) this.#publish(agentId, entry);
+        if (entry?.detached) {
+          const latest = this.#beforeDetach.get(agentId);
+          this.remove(agentId);
+          if (latest) this.restore(latest);
+        } else if (entry) this.#publish(agentId, entry);
       }
     };
   }
@@ -113,6 +122,7 @@ export class MobileConversationStore {
     this.#loads.delete(agentId);
     this.#journals.delete(agentId);
     this.#olderLoads.delete(agentId);
+    this.#beforeDetach.delete(agentId);
     for (const listener of this.#listeners.get(agentId) ?? []) listener();
   }
 
@@ -289,6 +299,8 @@ export class MobileConversationStore {
       });
       return;
     }
+    const latest = current && !current.detached ? this.cachedPage(page.agentId) : undefined;
+    if (latest) this.#beforeDetach.set(page.agentId, latest);
     this.#latestPages.delete(page.agentId);
     this.#upToDate.delete(page.agentId);
     this.#publish(page.agentId, { ...page, olderLoading: false, olderError: false, detached: true });
@@ -330,6 +342,7 @@ export class MobileConversationStore {
           this.#upToDate.add(agentId);
           this.#missedLatest.delete(agentId);
           this.#latestReads.set(agentId, serial);
+          perfMarks.fresh("agent", agentId);
           return page;
         })
         .catch((error: unknown) => {

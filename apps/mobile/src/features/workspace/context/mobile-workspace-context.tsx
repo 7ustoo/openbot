@@ -427,11 +427,16 @@ const NO_AGENTS: MobileAgent[] = [];
 const OTHER_SERVERS_RETURN_DELAY_MS = 3_000;
 const STARTUP_SERVER_WAIT_MS = 4_000;
 const FIRST_CONNECTION_WAIT_MS = 5_000;
-const STREAM_FLUSH_MS = 100;
+const STREAM_FLUSH_MS = 32;
 const LATEST_PAGE_SIZE = 50;
 const CACHE_WRITE_IDLE_MS = 1_500;
 const CACHE_WRITE_MAX_WAIT_MS = 10_000;
 const READ_LATEST_PAGE_SIZE = 24;
+const UNMETERED_WARM_CHATS = { agents: 30, channels: 12 };
+const METERED_WARM_CHATS = { agents: 10, channels: 4 };
+const WARM_GAP_MS = 150;
+
+const WARM_WAIT_STEPS = 20;
 interface DelayedCacheWrite {
   firstAt: number;
   timer: ReturnType<typeof setTimeout>;
@@ -1589,7 +1594,20 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
             .catch(() => undefined);
         }
         if (context.isCurrent()) persistServer(serverId);
+        const unmetered =
+          network?.type === Network.NetworkStateType.WIFI || network?.type === Network.NetworkStateType.ETHERNET;
+        const warmLimits = unmetered ? UNMETERED_WARM_CHATS : METERED_WARM_CHATS;
+        const afterWarmGap = async () => {
+          for (let step = 0; step < WARM_WAIT_STEPS; step += 1) {
+            await new Promise<void>((resolve) => setTimeout(resolve, WARM_GAP_MS));
+            if (!conversationStore.hasObserved() && !channelStore.hasObserved(serverId)) return;
+          }
+        };
+            .slice(0, warmLimits.channels);
+            await afterWarmGap();
           .filter((agentId) => !conversationStore.has(agentId) && !conversationStore.isObserved(agentId))
+          .slice(0, warmLimits.agents);
+          await afterWarmGap();
           if (conversationStore.has(agentId) || conversationStore.isObserved(agentId)) continue;
                   `${TEAM_API_ROUTES.agent.conversationPage(agentId)}?limit=${READ_LATEST_PAGE_SIZE}`,
       })();

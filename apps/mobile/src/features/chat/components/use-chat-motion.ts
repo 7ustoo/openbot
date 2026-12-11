@@ -13,6 +13,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { perfMarks } from "@/features/screen-metrics/perf-marks";
 import { useReducedMotion } from "@/shared/lib/motion";
 import { isAndroid } from "@/shared/lib/platform";
 import { chatContentIsVisible } from "../model/chat-layout";
@@ -161,7 +162,17 @@ export function useChatMotion(
     revealed.set(true);
     setHistoryVisible(true);
   }, [revealed]);
-  const onListReady = useCallback((withRows: boolean) => setPlacedWithRows(withRows), []);
+  const onListReady = useCallback((withRows: boolean) => {
+    perfMarks.stage(withRows ? "list-ready" : "list-empty");
+    setPlacedWithRows(withRows);
+  }, []);
+  useEffect(() => perfMarks.stage("mounted"), []);
+  useEffect(() => {
+    if (ready) perfMarks.stage("ready");
+  }, [ready]);
+  useEffect(() => {
+    if (hasRows) perfMarks.stage("has-rows");
+  }, [hasRows]);
   const onEndSpaceChange = useCallback((size: number) => endSpace.set(size), [endSpace]);
   const updateAtScrollEnd = useCallback((atEnd: boolean) => {
     atScrollEndNow.current = atEnd;
@@ -182,6 +193,7 @@ export function useChatMotion(
       reveal();
       return;
     }
+    perfMarks.stage("landing");
     const started = Date.now();
     const landed = () => {
       const state = listRef.current?.getState();
@@ -198,6 +210,9 @@ export function useChatMotion(
     });
     return () => cancelAnimationFrame(frame);
   }, [listPlaced, ready, holdOpening, hasRows, reveal]);
+  useEffect(() => {
+    if (historyVisible && hasRows) perfMarks.historyShown();
+  }, [historyVisible, hasRows]);
   useEffect(() => {
     if (!sendSettling) return;
     const timer = setTimeout(() => setSendSettling(false), SEND_SETTLE_FALLBACK_MS);

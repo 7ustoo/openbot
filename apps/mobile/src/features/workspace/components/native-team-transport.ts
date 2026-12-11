@@ -159,6 +159,7 @@ export function createNativeTeamTransport(
         desktopStreams.receive(data);
       },
       ...transfers.actions,
+      ...transfers.nativeActions,
     },
   };
 

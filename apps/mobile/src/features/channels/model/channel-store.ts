@@ -48,6 +48,7 @@ import {
 } from "@openbot/team-client/routines-once";
 import type { SyncCollection } from "@openbot/team-client/sync-client";
 import { replaceEqualDeep } from "@tanstack/react-query";
+import { perfMarks } from "@/features/screen-metrics/perf-marks";
 import { answeredPromptResolution } from "../../chat/model/question-prompt";
 import { saveChannelImage, savedChannelImage } from "../../workspace/model/agent-avatar-cache";
 import { type ChannelLogs, createChannelLogs } from "../../workspace/sync/message-logs";
@@ -273,7 +274,7 @@ export class MobileChannelStore {
   }
   restorePages(serverId: string, pages: ChannelPage[]) {
     const entry = this.entries.get(serverId);
-    if (!entry || entry.state.listed || !entry.state.channels.length || !pages.length) return;
+    if (!entry?.state.channels.length || !pages.length) return;
     const ids = new Set(entry.state.channels.map((channel) => channel.id));
     const next = new Map(entry.state.pages);
     for (const page of pages)
@@ -383,6 +384,9 @@ export class MobileChannelStore {
     }
     return this.read(serverId, entry);
   }
+  hasObserved(serverId: string): boolean {
+    return (this.entries.get(serverId)?.observed.size ?? 0) > 0;
+  }
   private read(serverId: string, entry: Entry): Promise<void> {
     if (entry.pending) {
       entry.dirty = true;
@@ -443,6 +447,7 @@ export class MobileChannelStore {
             const closed = current ? closedChannelTaskSequences(page.tasks, current.tasks, held) : [];
             if (closed.length) void this.readClosedTasks(serverId, entry, id, closed).catch(() => undefined);
             this.finishHistory(entry, id, true);
+            perfMarks.fresh("channel", id);
           };
           const results = await Promise.allSettled([
             ...(readList ? [list()] : []),
