@@ -3,6 +3,6 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/format";
 
 export const messages = {
-  "format.list.pair": "{first}與{second}",
-  "format.list.last": "{items}以及{last}",
+  "format.list.pair": "{first}和{second}",
+  "format.list.last": "{items}和{last}",
 } as const satisfies PartialTranslation<typeof source>;
