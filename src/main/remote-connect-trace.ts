@@ -9,6 +9,7 @@ export const REMOTE_CONNECT_PHASES = [
   "channels",
   "auth",
   "compatibility",
+  "sync",
   "first-request",
 ] as const;
 export type RemoteConnectPhase = (typeof REMOTE_CONNECT_PHASES)[number];
