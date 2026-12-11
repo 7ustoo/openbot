@@ -467,6 +467,12 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.channels": "ما قنوات التواصل الاجتماعي المتصلة بـ Postiz؟",
   "marketplace.plugin.postiz.prompt.week": "ما المنشورات المجدولة للأسبوع القادم؟",
   "marketplace.plugin.postiz.prompt.draft": "اكتب مسودة منشور على LinkedIn عن إصدارنا الجديد، لكن لا تجدوله.",
+  "marketplace.plugin.trypost.tagline": "جدولة منشورات وسائل التواصل الاجتماعي",
+    "يتيح TryPost للوكلاء عرض قنواتك المتصلة، وصياغة المنشورات وجدولتها ووضعها في قائمة الانتظار ونشرها على X وLinkedIn وInstagram وFacebook وTikTok وYouTube وThreads وBluesky وMastodon وPinterest وغيرها. ويمكن للوكلاء أيضًا قراءة التحليلات، وإدارة الأفكار والموافقات، وتحديد أوقات النشر. سجّل الدخول إلى حساب TryPost عبر المتصفح واختر مساحة عمل. يمكن للوكلاء نشر منشور فورًا، لذا راجع كل منشور قبل أن توافق عليه.",
+    "القنوات والمنشورات وقائمة الانتظار والأفكار والتحليلات، عبر خادم MCP الخاص بـ TryPost مع تسجيل الدخول في المتصفح.",
+  "marketplace.plugin.trypost.prompt.week": "ما المنشورات التي حُدد موعد نشرها هذا الأسبوع؟",
+  "marketplace.plugin.trypost.prompt.draft": "اكتب مسودة منشور على LinkedIn عن إصدارنا الجديد، لكن لا تجدول نشره.",
+  "marketplace.plugin.trypost.prompt.analytics": "أي منشورات لي من الشهر الماضي حققت أكبر تفاعل؟",
   "marketplace.plugin.composio.tagline": "Gmail وSlack وGitHub وأكثر من 1000 تطبيق آخر",
   "marketplace.plugin.composio.description":
     "يربط Composio وكلاءك بـ Gmail وSlack وGitHub وأكثر من 1000 تطبيق آخر عبر خادم MCP واحد. سجّل الدخول بحساب Composio. عندما يحتاج وكيل إلى تطبيق، يطلب منك ربط ذلك التطبيق.",

@@ -1,3 +1,5 @@
+  "status.provider.downloadStopped": "Загрузка прервана. Попробуйте ещё раз.",
+  "status.provider.downloadFailed": "Не удалось загрузить. Повторите попытку.",
   "status.provider.updateWaiting": "Обновление начнётся, когда завершится текущий ход.",
   "status.provider.confirmContinue": "Продолжить",
   "status.provider.confirmCancel": "Отмена",

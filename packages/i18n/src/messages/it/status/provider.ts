@@ -1,4 +1,7 @@
+  "status.provider.downloadStopped": "Il download si è fermato. Riprova.",
+  "status.provider.downloadFailed": "Il download è fallito. Riprova.",
   "status.provider.updateWaiting": "L'aggiornamento parte quando finisce il turno in corso.",
+  "status.provider.confirmContinue": "Prosegui",
   "status.provider.retryUnreachable":
     "{provider} non riesce a connettersi al suo server. Tentativo {attempt} di {maxAttempts}.",
   "status.provider.retryServerError":

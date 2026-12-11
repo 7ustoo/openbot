@@ -467,6 +467,13 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.week": "Welke berichten zijn voor volgende week ingepland?",
   "marketplace.plugin.postiz.prompt.draft":
     "Stel een LinkedIn-bericht op over onze nieuwe release, maar plan het niet in.",
+  "marketplace.plugin.trypost.tagline": "Social media inplannen",
+    "Met TryPost kunnen agents je gekoppelde kanalen tonen en berichten opstellen, inplannen, in de wachtrij zetten en publiceren op X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest en meer. Agents kunnen ook analyses lezen, ideeën en goedkeuringen beheren en publicatietijden instellen. Log via de browser in op je TryPost-account en kies een werkruimte. Agents kunnen een bericht direct publiceren, dus controleer elk bericht voordat je het goedkeurt.",
+    "Kanalen, berichten, wachtrij, ideeën en analyses, via de MCP-server van TryPost met inloggen in de browser.",
+  "marketplace.plugin.trypost.prompt.week": "Welke berichten staan deze week gepland?",
+    "Stel een LinkedIn-bericht op over onze nieuwe release, maar plan het niet in.",
+  "marketplace.plugin.trypost.prompt.analytics":
+    "Welke van mijn berichten van vorige maand kregen de meeste interactie?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub en meer dan 1000 andere apps",
   "marketplace.plugin.composio.description":
     "Composio koppelt je agents via één MCP-server met Gmail, Slack, GitHub en meer dan 1000 andere apps. Log in met je Composio-account. Als een agent een app nodig heeft, vraagt hij je die app te koppelen.",
@@ -610,15 +617,16 @@ export const messages = {
   "marketplace.plugin.googleCalendar.prompt.week": "Vat mijn vergaderingen van deze week samen.",
   "marketplace.plugin.googleCalendar.prompt.freeTime":
     "Zoek volgende week een vrij uur en zet een vergadering met Alex in mijn agenda.",
-  "marketplace.plugin.clickup.tagline": "Taken, docs en teamupdates",
+  "marketplace.plugin.clickup.tagline": "Taken, documenten en teamupdates",
   "marketplace.plugin.clickup.description":
-    "Met ClickUp kunnen agents taken, docs, opmerkingen en chats doorzoeken, taken, lijsten en docs maken en bijwerken, opmerkingen plaatsen, chatberichten sturen en tijd registreren. Elke gebruiker meldt zich in de browser aan bij een eigen ClickUp-account. Agents krijgen dezelfde rechten als de gebruiker. Ze kunnen taken naar de prullenbak verplaatsen en opmerkingen verwijderen.",
+    "Met ClickUp kunnen agents taken, documenten, opmerkingen en chat doorzoeken, taken, lijsten en documenten maken en bijwerken, opmerkingen plaatsen, chatberichten sturen en tijd bijhouden. Elke gebruiker logt via de browser in met een eigen ClickUp-account. Agents krijgen dezelfde rechten als de gebruiker. Ze kunnen taken naar de prullenbak verplaatsen en opmerkingen verwijderen.",
   "marketplace.plugin.clickup.app":
-    "Taken, docs, opmerkingen, chat en tijdregistratie, via de MCP-server van ClickUp met aanmelding in de browser.",
-  "marketplace.plugin.clickup.prompt.findTasks": "Zoek mijn open ClickUp-taken die deze week vervallen.",
-  "marketplace.plugin.clickup.prompt.createTask": "Maak een ClickUp-taak van deze actiepunten en wijs die aan mij toe.",
+    "Taken, documenten, opmerkingen, chat en tijdregistratie, via de MCP-server van ClickUp met inloggen in de browser.",
+  "marketplace.plugin.clickup.prompt.findTasks": "Zoek mijn openstaande ClickUp-taken die deze week af moeten zijn.",
+  "marketplace.plugin.clickup.prompt.createTask":
+    "Maak een ClickUp-taak voor deze actiepunten en wijs die aan mij toe.",
   "marketplace.plugin.clickup.prompt.summarizeDoc":
-    "Zoek de nieuwste projectupdate in ClickUp en vat de open vragen samen.",
+    "Zoek de laatste projectupdate in ClickUp en vat de openstaande vragen samen.",
   "marketplace.plugin.coinbase.tagline": "Cryptokoersen, portefeuilles en handel",
   "marketplace.plugin.coinbase.description":
     "Met Coinbase lezen agents koersen, saldi, portefeuilles, orders en kosten in Coinbase Advanced Trade, bekijken en plaatsen ze orders, wisselen ze tussen assets en verplaatsen ze geld tussen portefeuilles. Elke gebruiker meldt zich in de browser aan bij een eigen Coinbase-account. Agents hebben dezelfde rechten als de gebruiker. Orders en omwisselingen gebruiken echt geld, en agents kunnen x402-verzoeken betalen met het USDC-saldo.",

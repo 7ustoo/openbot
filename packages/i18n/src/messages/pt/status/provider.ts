@@ -1,3 +1,5 @@
+  "status.provider.downloadStopped": "Download interrompido. Tente de novo.",
+  "status.provider.downloadFailed": "Falha no download. Tente de novo.",
   "status.provider.updateWaiting": "A atualização começa quando o turno atual terminar.",
   "status.provider.retryUnreachable":
     "{provider} não consegue se conectar ao servidor. Nova tentativa {attempt} de {maxAttempts}.",

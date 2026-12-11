@@ -1,3 +1,5 @@
+  "startup.failedTitle": "OpenBot açılamadı",
+    "{message}\n\nYerel verilerinize dokunulmadı, silinmedi ya da üzerine yazılmadı. Kurtarma adımları için sorun giderme rehberine göz atın.",
   "startup.archiveChangedTitle": "OpenBot dosyaları değiştirildi",
   "startup.archiveChangedBody":
     "Başka bir program OpenBot’un app.asar dosyasını değiştirdi. OpenBot şu an çalışıyor, ancak kapattıktan sonra açılmayacak.\n\nOnarmak için OpenBot’u yeniden yükleyin. Yerel verileriniz korunur.",

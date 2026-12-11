@@ -24,8 +24,20 @@
     "Chame {names} diretamente. tool_describe não descreve as ferramentas de busca.",
   "error.agent.routineScheduleArgumentsInvalid":
     "O agendamento da rotina é inválido: {detail} Corrija o agendamento e tente novamente. openbot.tool_describe fornece o esquema.",
+  "error.agent.approvalWhileDeleting": "A aprovação não pode ser concedida enquanto o agente é excluído.",
+  "error.agent.accessLocalOnly": "O acesso do agente só pode ser alterado no computador em que ele roda.",
+  "error.agent.duplicateCleanupFailed": "A duplicação do agente falhou e a cópia incompleta não pôde ser removida.",
+  "error.agent.settingsLocalOnly": "As configurações do agente só podem ser alteradas no computador em que ele roda.",
+  "error.agent.skillsLocalOnly": "As habilidades só podem ser alteradas no computador em que o agente roda.",
+  "error.agent.addLocalOnly": "Agentes só podem ser adicionados no computador em que eles rodam.",
+  "error.agent.joinedServerUpdate": "Um agente de um servidor em que você entrou não pode ser atualizado daqui.",
+  "error.agent.searchQueryRequired": "É preciso informar uma consulta de pesquisa.",
   "error.agent.searchTimedOut": "A busca demorou demais. Use palavras mais específicas e tente de novo.",
   "error.agent.searchBusy": "Há buscas demais em andamento. Tente de novo em instantes.",
+  "error.agent.messageTooLong": "A mensagem excede o tamanho máximo.",
+  "error.agent.messageOrAttachmentRequired": "É preciso informar uma mensagem ou um anexo.",
+  "error.agent.promptAnswersTooLong": "As respostas do prompt são muito longas.",
+  "error.agent.gone": "Este agente já não existe.",
   "error.agent.instructionsTooLarge":
     "O arquivo de instruções é grande demais para abrir aqui. Encurte-o em um editor de texto.",
   "error.agent.instructionsOutside":
@@ -35,6 +47,10 @@
   "error.agent.profileGenerationBusy": "A geração de perfil já está em andamento. Tente novamente em instantes.",
   "error.agent.instructionsChanged":
     "O agente alterou o arquivo de instruções. Sua última alteração não foi salva. Faça-a novamente.",
+  "error.agent.initialMessageRequired": "A mensagem inicial é obrigatória.",
+  "error.agent.initialMessageTooLong": "A mensagem inicial excede o tamanho máximo.",
+  "error.agent.setupCleanupFailed": "A configuração do agente falhou e o agente incompleto não pôde ser removido.",
+  "error.agent.modelUnavailable": "O modelo do agente selecionado está indisponível.",
   "error.agent.modelProviderNotConnected":
     'O modelo selecionado para o agente, "{model}", está indisponível: {provider} não está conectado.',
   "error.agent.modelProviderFailed":
@@ -55,19 +71,38 @@
     'O modelo selecionado para o agente, "{model}", está indisponível: {provider} não o lista.',
   "error.agent.modelVariantNotListed":
     'O modelo selecionado para o agente, "{model}", está indisponível: {provider} não o lista. Use um destes valores que {provider} lista para este modelo: {models}.',
+  "error.agent.modelProviderMismatch": "O modelo escolhido não é desse provedor.",
+  "error.agent.modelNotListed": "O modelo “{model}” não está disponível. Modelos disponíveis: {models}.",
+    "Nenhum modelo do {provider} está disponível agora. Chame list_models para ver os modelos disponíveis.",
   "error.agent.providerNotReady": "{provider} não pode funcionar agora: {reason} O usuário corrige isso em {settings}.",
   "error.agent.providerOff": "{provider} está desativado. O usuário o ativa em {settings}.",
   "error.agent.creatorModelNotListed":
     'Seu modelo "{model}" não está na lista de modelos agora, então o novo agente não pode começar nele. Tente de novo em alguns segundos ou defina provider e model com um modelo que list_models mostra.',
+    "O modelo “{model}” não oferece suporte ao esforço de raciocínio “{effort}”. Esforços compatíveis: {efforts}.",
   "error.agent.reasoningEffortNotConfigurable":
     'O modelo "{model}" não tem configuração de esforço de raciocínio, então não é possível alterá-lo.',
   "error.agent.noStartingModelInSettings":
     "{provider} não tem nenhum modelo disponível, e nenhum outro provedor conectado tem um. Entre em um provedor ou altere o provedor padrão em Configurações do servidor → Provedores.",
+    "{provider} não tem nenhum modelo disponível, e nenhum outro provedor conectado tem. Entre em um provedor ou altere o provedor padrão em Provedores e permissões.",
+  "error.agent.waitBeforeProviderChange": "Antes de trocar de provedor, aguarde o fim do turno ativo e da fila.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Há tarefas deste agente em execução. Aguarde que terminem ou pare-as antes de trocar de provedor.",
+  "error.agent.waitBeforeClearContext": "Aguarde o turno ativo e a fila terminarem antes de começar um novo chat.",
   "error.agent.waitBeforeCompactContext": "Aguarde o turno ativo e a fila terminarem antes de compactar o contexto.",
   "error.agent.waitBeforeDeleteHistory": "Aguarde o turno ativo e a fila terminarem antes de excluir o histórico.",
   "error.agent.compactContextUnavailable": "Este agente não pode compactar o contexto agora.",
+  "error.agent.unknown": "Agente não reconhecido: {id}",
+    "Somente o usuário pode dar Acesso completo a um agente ou ativar o Uso do computador. Peça ao usuário que altere isso nas configurações do agente.",
+  "error.agent.queuedMessageCreateFailed": "Falha ao criar a mensagem na fila.",
+  "error.agent.messageUnavailable": "A mensagem deixou de estar disponível.",
+  "error.agent.hostLimit": "Cada computador anfitrião aceita até {limit} agentes.",
+  "error.agent.changedWhileDuplicating": "O agente mudou durante a duplicação. Tente de novo.",
+  "error.agent.duplicatedAgentGone": "O agente duplicado já não existe.",
+    "O estado do agente está corrompido ou é de uma versão mais nova do OpenBot; ele não será sobrescrito.",
+    "Os perfis de agente salvos usam o campo role antigo; atualize os dados antes de iniciar o OpenBot.",
+  "error.agent.duplicateIds": "O estado do agente contém IDs de agente duplicados; ele não será sobrescrito.",
+  "error.agent.copyNameFailed": "O OpenBot não conseguiu criar um nome único para a cópia do agente.",
+  "error.agent.endpointRemoved": "O endpoint que este agente usava foi removido. Escolha outro modelo para ele.",
   "error.agent.turnStalled":
     "{provider} parou de responder, então o OpenBot encerrou este turno. Envie a mensagem novamente ou escolha outro modelo.",
   "error.agent.stepStalled":
@@ -89,6 +124,19 @@
     "{provider} compactou o contexto várias vezes, e em cada vez ele continuou cheio demais para continuar, então o OpenBot parou este turno. Sua próxima mensagem inicia uma nova sessão do {provider} neste chat. O agente pode esquecer alguns detalhes do trabalho anterior, então repita o que for importante.",
   "error.agent.compactionRepeatStopped":
     "{provider} teve de encurtar este chat várias vezes em um mesmo turno, porque um arquivo ou o resultado de uma ferramenta não cabe na janela de contexto do modelo. O OpenBot parou este turno. Peça ao agente para ler uma parte menor do arquivo ou escolha um modelo com uma janela de contexto maior.",
+  "error.agent.selectedGone": "O agente selecionado já não existe.",
+  "error.agent.profileEndpointsChanged": "Os endpoints personalizados mudaram durante a geração. Tente de novo.",
+  "error.agent.profileInvalid": "O provedor retornou um perfil inválido. Tente revisar seu prompt.",
+    "A seção gerada está indisponível. Tente de novo ou escolha uma seção manualmente.",
+  "error.agent.profileTimedOut": "A geração do perfil excedeu o tempo limite. Tente novamente.",
+  "error.agent.profileDisconnected": "O provedor foi desconectado durante a geração do perfil.",
+  "error.agent.profileToolUse": "O provedor tentou usar uma ferramenta. Tente revisar seu prompt.",
+  "error.agent.profileFailed": "O provedor não conseguiu gerar um perfil. Tente de novo.",
+  "error.agent.profileTooLarge": "O perfil gerado é grande demais. Tente um prompt mais curto.",
+  "error.agent.profileNotStarted": "O provedor não pôde iniciar a geração do perfil.",
+  "error.agent.deletionBusy": "A exclusão do agente já está em curso.",
+  "error.agent.stopBeforeDelete": "Pare o agente e cancele as mensagens na fila dele antes de excluí-lo.",
+    "Não foi possível remover completamente os dados do agente. Tente excluir o agente de novo.",
   "error.agent.deleteFolderInUse":
     "O trabalho de outro agente ainda usa a pasta deste agente. Exclua este agente de novo quando esse trabalho terminar ou depois de reiniciar o OpenBot.",
   "error.agent.deleteFolderLocked":
@@ -97,7 +145,14 @@
     "O OpenBot não tem permissão para remover alguns arquivos da pasta deste agente. Peça ao administrador do computador em que este agente roda para removê-los e exclua o agente novamente.",
   "error.agent.deleteWhenFolderFree":
     "O trabalho de outro agente ainda usa a pasta deste agente. O OpenBot exclui este agente quando esse trabalho terminar.",
+  "error.agent.duplicationBusy": "Este agente já está em duplicação.",
   "error.agent.waitBeforeDuplicate": "Aguarde o agente terminar e esvaziar a fila antes de duplicá-lo.",
+  "error.agent.saveOtherAgent": "Este salvamento pertence a outro agente.",
+  "error.agent.savedGone": "O agente salvo já não existe.",
+    "Um perfil de agente salvo tem um valor ilegível em “{field}”; atualize os dados antes de iniciar o OpenBot.",
+    "O perfil de agente salvo {id} tem um valor ilegível em “{field}”; atualize os dados antes de iniciar o OpenBot.",
+  "error.agent.queueEditRejected": "Edição da fila recusada: {reason}",
+  "error.agent.computerUseLocalOnly": "O Uso do computador só pode ser alterado no computador em que o agente roda.",
   "error.agent.automationLocalOnly": "Scripts locais só podem ser permitidos no computador que executa o agente.",
   "error.agent.newChatLocalOnly": "Só o computador que executa o agente pode permitir que ele inicie novos chats.",
   "error.agent.quickAcknowledgementLocalOnly": "Só o computador que executa o agente pode alterar esta configuração.",
@@ -114,10 +169,11 @@
   "error.agent.backupModelsWorkspaceOnly":
     "Nenhum modelo reserva pode assumir: no Windows e no Linux, os modelos reserva deste agente não funcionam com Espaço de trabalho. Mude Permissões para Acesso completo nas configurações do agente, adicione um modelo reserva do Claude ou do ChatGPT, ou espere o limite ser renovado.",
   "error.agent.taskLimitLocalOnly": "O limite de tarefas só pode ser definido no computador que executa o agente.",
-    "Para este provedor, o acesso Somente o espaço de trabalho existe apenas no macOS. Escolha Acesso completo nas configurações do agente.",
+    "Somente o espaço de trabalho só está disponível para este provedor no macOS. Escolha Acesso completo nas configurações do agente.",
+    "Este servidor está com pouca memória. Sua mensagem espera na fila e começa quando houver memória livre. Um plano maior dá mais memória ao servidor.",
   "error.agent.lowMemoryServer":
     "Este servidor está com pouca memória. Sua mensagem aguarda na fila e começa quando houver memória livre.",
-    "O acesso Somente o espaço de trabalho exige {tool}, que o OpenBot não encontrou. Instale a ferramenta ou escolha Acesso completo nas configurações do agente.",
+    "Somente o espaço de trabalho precisa de {tool}, que o OpenBot não encontrou. Instale-o ou escolha Acesso completo nas configurações do agente.",
   "error.agent.codexSandboxUnavailable":
     "O acesso Somente o espaço de trabalho precisa do sandbox do Codex, que o Codex não consegue iniciar neste computador, então os comandos do agente falham. Escolha Perguntar antes ou Acesso completo nas configurações do agente.",
   "error.agent.codexSandboxLinkRefused":

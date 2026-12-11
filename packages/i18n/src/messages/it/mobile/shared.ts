@@ -1,3 +1,10 @@
+  "mobile.shared.crop.choose": "Conferma",
+  "mobile.shared.crop.label": "Ritaglia la foto",
+  "mobile.shared.crop.hint": "Trascina per spostare la foto. Pizzica per ridimensionarla.",
+  "mobile.shared.splash.loading": "Caricamento dell’account",
+  "mobile.shared.photo.openFailed": "Non è stato possibile aprire questa foto. Riprova.",
+    "OpenBot non è riuscito a rimpicciolire abbastanza questa foto. Scegli una foto più semplice.",
+  "mobile.shared.save.changes": "Salva le modifiche",
   "mobile.shared.permission.notNow": "Non ora",
   "mobile.shared.permission.camera.title": "L’accesso alla fotocamera è disattivato",
   "mobile.shared.permission.camera.body":

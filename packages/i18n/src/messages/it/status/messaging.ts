@@ -1,13 +1,40 @@
+  "status.messaging.working": "Me ne sto occupando…",
   "status.messaging.queued": "In attesa che finisca una richiesta precedente. La risposta arriva qui.",
+  "status.messaging.busy": "Ci sono troppe richieste in coda. Riprova più tardi.",
   "status.messaging.requestRefused":
     "Un messaggio di {name} non ha raggiunto l'agente perché c'erano troppe richieste in attesa. Invialo di nuovo quando l'agente è libero.",
+  "status.messaging.failed": "OpenBot non è riuscito a completare questa richiesta. I dettagli sono sull’host OpenBot.",
+  "status.messaging.noAnswer": "OpenBot ha terminato senza una risposta scritta.",
+  "status.messaging.noAgent":
+    "Qui non c’è ancora nessun agente in grado di rispondere. Aggiungi lo Slack Orchestrator da OpenBot.",
+  "status.messaging.delegated": "Un membro del team ci sta lavorando. La risposta arriva qui.",
   "status.messaging.delegatedBehindOtherWork":
     "Un collega inizierà appena finisce il lavoro in corso. La risposta arriva qui.",
   "status.messaging.delegatedTo": "Il collega {agent} ci sta lavorando. La risposta arriva qui.",
   "status.messaging.delegatedToBusy":
     "Il collega {agent} inizierà appena finisce il lavoro in corso. La risposta arriva qui.",
+  "status.messaging.stopped": "Fermato.",
+  "status.messaging.stop": "Ferma",
+  "status.messaging.approvalTitle": "OpenBot chiede l’approvazione per continuare.",
   "status.messaging.approvalTitleTeammate": "Il collega {agent} chiede l'approvazione per continuare.",
-    "Nessun agente può ancora rispondere qui. In OpenBot, apri Marketplace > App > Telegram e fai clic su Aggiungi agente.",
+  "status.messaging.approvalCommand": "Esegui un comando",
+  "status.messaging.approvalFileChange": "Modificare file",
+  "status.messaging.approvalPermissions": "Ottieni più permessi",
+  "status.messaging.approve": "Consenti",
+  "status.messaging.deny": "Nega",
+  "status.messaging.approvedBy": "Approvata da {user}.",
+  "status.messaging.deniedBy": "Negata da {user}.",
+  "status.messaging.answeredOnHost": "Risposto sull’host OpenBot.",
+  "status.messaging.requestInactive": "Questa richiesta non è più valida.",
+  "status.messaging.onlyRequester": "Solo {user} può farlo. Può rispondere anche l’host OpenBot.",
+  "status.messaging.hostOnly": "Solo l’host OpenBot può rispondere a questa richiesta.",
+  "status.messaging.filesSkipped": "Non sono stati inviati alcuni file: {names}.",
+    "Qui non c’è ancora nessun agente in grado di rispondere. Aggiungi il Discord Orchestrator da OpenBot.",
+  "status.messaging.signInReceived": "OpenBot ha ricevuto l’installazione di Slack. Puoi chiudere questa scheda.",
+  "status.messaging.signInUnknown":
+    "OpenBot non ha avviato questa installazione di Slack. Avviala di nuovo in OpenBot.",
+    "Qui non c’è ancora nessun agente in grado di rispondere. In OpenBot vai su Marketplace > App > Telegram e premi Aggiungi agente.",
+    "OpenBot è collegato a questa chat. Per interpellare gli agenti, menziona {bot} oppure rispondi a un messaggio di OpenBot.",
   "status.messaging.telegramNotLinked":
     "OpenBot non è collegato a questa chat. Per collegarlo, apri l’app OpenBot, vai su Marketplace → App → Telegram e seleziona «Aggiungi a un gruppo» o «Apri una chat diretta».",
   "status.messaging.telegramLinkTaken":

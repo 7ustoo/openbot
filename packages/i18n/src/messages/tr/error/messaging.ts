@@ -3,6 +3,9 @@ import type { messages as source } from "../../en/error/messaging";
 
 // Not translated yet: the screen shows the English text.
 export const messages = {} as const satisfies PartialTranslation<typeof source>;
+  "error.messaging.notConnected": "Bu Slack çalışma alanıyla bağlantı yok.",
+  "error.messaging.unsupported": "Bu bilgisayarın Slack ile bağlantı kurması mümkün değil.",
+    "OpenBot bu bilgisayarda Slack olaylarını alamıyor. Oturum açın, bu bilgisayara bir ad verin ve tekrar deneyin.",
   "error.messaging.discordNotConnected": "Bu Discord sunucusu bağlı değil.",
   "error.messaging.discordUnsupported": "Bu bilgisayar Discord'a bağlanamıyor.",
   "error.messaging.discordRelayUnavailable":

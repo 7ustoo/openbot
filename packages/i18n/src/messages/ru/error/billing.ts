@@ -34,5 +34,8 @@
   "error.billing.vatIdInvalid":
     "Система НДС ЕС не знает этот номер НДС. Проверьте номер или продолжите без номера НДС.",
   "error.billing.vatUnavailable": "Оплата сейчас недоступна. Повторите попытку позже.",
+  "error.billing.invalidRequest": "Запрос оплаты недопустим.",
+  "error.billing.invalidResponse": "Ответ по оплате недопустим.",
+  "error.billing.notStripePage": "Страница оплаты не относится к Stripe.",
   "error.billing.customServerOfferMissing": "У этого сервера нет тарифа для оплаты.",
   "error.billing.checkoutUnavailable": "Сейчас нельзя начать оплату. Повторите через минуту.",

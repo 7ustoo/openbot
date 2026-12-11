@@ -1,4 +1,6 @@
-    "O OpenBot não consegue receber eventos do Slack neste computador. Entre na conta, dê um nome a este computador e tente novamente.",
+  "error.messaging.notConnected": "A conexão com este espaço de trabalho do Slack não está ativa.",
+  "error.messaging.unsupported": "Este computador não consegue conectar ao Slack.",
+    "O OpenBot não consegue receber eventos do Slack neste computador. Entre na sua conta, dê um nome a este computador e tente novamente.",
   "error.messaging.discordNotConnected": "Este servidor do Discord não está conectado.",
   "error.messaging.discordUnsupported": "Este computador não consegue se conectar ao Discord.",
   "error.messaging.discordRelayUnavailable":

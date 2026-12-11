@@ -1,4 +1,6 @@
   "common.retry": "Repetir",
+  "common.done": "Concluir",
+  "common.search": "Pesquisar",
   "common.tryAgain": "Tentar de novo",
   "common.scrollLeft": "Rolar para a esquerda",
   "common.scrollRight": "Rolar para a direita",

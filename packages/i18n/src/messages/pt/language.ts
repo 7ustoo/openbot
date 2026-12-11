@@ -1,1 +1,7 @@
+  "language.name.kn": "Canarim",
+  "language.name.mr": "Marati",
   "language.name.mt": "Maltês",
+  "language.name.nb": "Norueguês Bokmål",
+  "language.name.te": "Télugo",
+  "language.name.wuu": "Xangaiês",
+  "language.region.by": "Belarus",

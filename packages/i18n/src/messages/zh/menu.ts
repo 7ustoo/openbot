@@ -1,4 +1,6 @@
-  "menu.actualSize": "实际大小",
+  "menu.stopAllAgents": "停止所有智能体",
+  "menu.checkForUpdates": "检查是否有更新…",
+  "menu.actualSize": "原始大小",
   "menu.zoomIn": "放大",
   "menu.zoomOut": "缩小",
   "menu.closeDeveloperTools": "关闭开发者工具",

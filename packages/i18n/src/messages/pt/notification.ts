@@ -1,7 +1,11 @@
+  "notification.needsInput": "Precisa da sua resposta.",
+  "notification.needsApproval": "Aguardando sua aprovação.",
   "notification.needsBrowserStep": "Precisa que você conclua uma etapa no navegador.",
   "notification.waitsForSignIn": "Aguarda o login no {provider}.",
+  "notification.finished": "Concluiu o trabalho.",
   "notification.workflowApproval": "Uma etapa aguarda sua aprovação.",
   "notification.workflowOutput": "Um fluxo de trabalho tem um novo resultado.",
+  "notification.failed": "Parou por causa de um erro.",
   "notification.subagentFailed": "Um subagente parou com um erro.",
   "notification.subagentFailedFor": "Um subagente parou com um erro: {task}",
   "notification.channelTitle": "{agent} em {channel}",
@@ -13,3 +17,6 @@
   "notification.machineAlert.cpu": "{server}: CPU {percent} ocupada",
   "notification.machineAlert.body":
     "Passou do nível de alerta de {level}. Veja Configurações do servidor > Armazenamento.",
+  "notification.test": "As notificações estão ativas.",
+  "notification.welcome": "O OpenBot avisa você aqui quando um agente precisar de você.",
+  "notification.toast.close": "Dispensar notificação",

@@ -1,7 +1,11 @@
+  "error.computerUse.noAppToDrag": "Questa build di OpenBot non ha alcuna applicazione da trascinare.",
+    "La finestra della guida ai permessi è cambiata prima dell’inizio del trascinamento.",
+  "error.computerUse.noAppToShow": "Questa build di OpenBot non ha alcuna applicazione da mostrare.",
   "error.computerUse.noDriver": "Questo computer non ha un driver per il Controllo del computer.",
-    "Il percorso del socket del Controllo del computer è di {length} caratteri, e questo sistema ne consente {limit}.",
+    "Il percorso del socket del Controllo del computer è di {length} caratteri e questo sistema ne consente {limit}.",
     "La directory del socket del Controllo del computer {path} non è una directory.",
     "La directory del socket del Controllo del computer {path} appartiene a un altro utente.",
-    "La directory del socket del Controllo del computer {path} è accessibile ad altri utenti.",
+    "La cartella del socket del Controllo del computer {path} è aperta ad altri utenti.",
+  "error.computerUse.socketNotReady": "Non ha accettato una connessione in {seconds} secondi. {reason}",
   "error.computerUse.stoppedByUser":
     "L’utente ha fermato il Controllo del computer per questo agente. Non usare di nuovo il Controllo del computer in questo turno.",

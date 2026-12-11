@@ -1,3 +1,10 @@
+  "mobile.shared.crop.choose": "Применить",
+  "mobile.shared.crop.label": "Обрезка фото",
+  "mobile.shared.crop.hint": "Перетаскивайте, чтобы сдвинуть фото. Сводите пальцы, чтобы изменить масштаб.",
+  "mobile.shared.splash.loading": "Аккаунт загружается",
+  "mobile.shared.photo.openFailed": "Не удалось открыть это фото. Повторите попытку.",
+  "mobile.shared.photo.tooLarge": "OpenBot не смог уменьшить это фото до нужного размера. Выберите другое, попроще.",
+  "mobile.shared.save.changes": "Сохранить правки",
   "mobile.shared.permission.notNow": "Не сейчас",
   "mobile.shared.permission.camera.title": "Доступ к камере выключен",
   "mobile.shared.permission.camera.body":

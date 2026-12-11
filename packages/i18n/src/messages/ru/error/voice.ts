@@ -1,3 +1,4 @@
+  "error.voice.downloadFailed": "Не удалось скачать голосовую модель. Повторите попытку.",
   "error.voice.downloadUnreachable":
     "OpenBot не удалось подключиться к huggingface.co, чтобы загрузить голосовую модель. Проверьте подключение к интернету и настройки прокси, затем повторите попытку.",
   "error.voice.downloadDiskSpace":
@@ -5,8 +6,13 @@
   "error.voice.downloadDamaged": "Загруженная голосовая модель повреждена. Повторите попытку.",
   "error.voice.downloadUnavailable":
     "huggingface.co сейчас не может отправить голосовую модель. Повторите попытку позже.",
+  "error.voice.downloadStopped": "Скачивание голосовой модели остановлено.",
   "error.voice.removeBusy": "Дождитесь окончания расшифровки голоса, затем удалите модель.",
   "error.voice.removeFailed": "Не удалось удалить голосовую модель. Повторите попытку.",
+  "error.voice.runtimeUnavailable": "На этой платформе локальное распознавание голоса недоступно.",
+  "error.voice.modelUnavailable": "Модель для голоса недоступна.",
+  "error.voice.transcriptionTimedOut": "Время ожидания расшифровки голоса истекло.",
+    "Локальное распознавание голоса недоступно. Запустите `bun run voice:prepare` и перезапустите OpenBot.",
   "error.voice.videoModelMissing":
     "В разделе «Настройки» → «Голос» не настроена модель распознавания речи для записей.",
   "error.voice.videoModelMissingServer":

@@ -372,6 +372,12 @@ export const messages = {
   "marketplace.plugin.vercel.prompt.failedBuild": "Warum ist das letzte Production-Deployment fehlgeschlagen?",
   "marketplace.plugin.vercel.prompt.recentDeployments": "Liste die heutigen Deployments und ihren Status auf.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "Welche Routen hatten in der letzten Stunde Laufzeitfehler?",
+  "marketplace.plugin.cloudflare.tagline": "Workers, DNS, Storage und Logs",
+    "Mit Cloudflare listen Agenten Workers, DNS-Einträge, R2, D1 und KV auf und verwalten sie über die Cloudflare-API, fragen Workers-Logs ab und durchsuchen die Cloudflare-Dokumentation. Jeder Nutzer meldet sich im Browser bei seinem eigenen Cloudflare-Konto an. Wähle auf der Zustimmungsseite von Cloudflare Read only: Die Voreinstellung Minimal lässt Agenten keine Workers, Logs oder DNS-Einträge sehen. Mit Schreibrechten können Agenten Workers bereitstellen und löschen, DNS-Einträge ändern und andere Kontoeinstellungen ändern.",
+    "Workers, DNS, Speicher und Logs über den MCP-Server der Cloudflare-API mit Anmeldung im Browser.",
+  "marketplace.plugin.cloudflare.prompt.workers": "Welche Workers laufen in meinem Cloudflare-Konto?",
+    "Bei welchen Cloudflare Workers sind in der letzten Stunde Fehler aufgetreten?",
+  "marketplace.plugin.cloudflare.prompt.dns": "Zeig mir die DNS-Einträge aller Zonen in meinem Cloudflare-Konto.",
   "marketplace.plugin.supabase.tagline": "Datenbanken, Logs und Edge Functions",
   "marketplace.plugin.supabase.description":
     "Mit Supabase listen Agenten Projekte auf, führen SQL aus, lesen Tabellenschemas und Logs, prüfen die Sicherheits- und Leistungshinweise der Advisors, verwalten Edge Functions und Branches und durchsuchen die Supabase-Dokumentation. Jeder Nutzer meldet sich im Browser bei seinem eigenen Supabase-Konto an und wählt eine Organisation. Agenten erhalten vollen Zugriff: Sie können SQL ausführen, das Daten ändert oder löscht, Migrationen anwenden, Edge Functions bereitstellen und Projekte erstellen oder pausieren.",
@@ -485,6 +491,12 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.week": "Welche Beiträge sind für nächste Woche geplant?",
   "marketplace.plugin.postiz.prompt.draft":
     "Entwirf einen LinkedIn-Beitrag zu unserem neuen Release, aber plane ihn nicht ein.",
+  "marketplace.plugin.trypost.tagline": "Planung für Social Media",
+    "Mit TryPost listen Agenten deine verbundenen Kanäle auf und entwerfen, planen, reihen ein und veröffentlichen Beiträge auf X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest und mehr. Agenten können außerdem Analysen lesen, Ideen und Freigaben verwalten und Veröffentlichungszeiten festlegen. Melde dich im Browser bei deinem TryPost-Konto an und wähle einen Arbeitsbereich. Agenten können einen Beitrag sofort veröffentlichen, prüfe deshalb jeden Beitrag, bevor du ihn freigibst.",
+    "Kanäle, Beiträge, Warteschlange, Ideen und Analysen über den MCP-Server von TryPost mit Anmeldung im Browser.",
+  "marketplace.plugin.trypost.prompt.week": "Welche Posts sind für diese Woche geplant?",
+    "Schreib einen Entwurf für einen LinkedIn-Beitrag über unser neues Release, plane ihn aber nicht ein.",
+    "Welche meiner Beiträge vom letzten Monat hatten die meiste Interaktion?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub und über 1.000 weitere Apps",
   "marketplace.plugin.composio.description":
     "Composio verbindet deine Agenten über einen MCP-Server mit Gmail, Slack, GitHub und über 1.000 weiteren Apps. Melde dich mit deinem Composio-Konto an. Wenn ein Agent eine App braucht, bittet er dich, diese App zu verbinden.",
@@ -634,16 +646,17 @@ export const messages = {
   "marketplace.plugin.googleCalendar.prompt.week": "Fasse meine Besprechungen für diese Woche zusammen.",
   "marketplace.plugin.googleCalendar.prompt.freeTime":
     "Finde nächste Woche eine freie Stunde und trage ein Meeting mit Alex in meinen Kalender ein.",
-  "marketplace.plugin.clickup.tagline": "Aufgaben, Docs und Team-Updates",
+  "marketplace.plugin.clickup.tagline": "Aufgaben, Dokumente und Team-Updates",
   "marketplace.plugin.clickup.description":
-    "ClickUp lässt Agenten Aufgaben, Docs, Kommentare und Chats durchsuchen, Aufgaben, Listen und Docs erstellen und ändern, Kommentare schreiben, Chat-Nachrichten senden und Zeit erfassen. Jeder Nutzer meldet sich im Browser bei seinem eigenen ClickUp-Konto an. Agenten haben dieselben Berechtigungen wie der Nutzer. Sie können Aufgaben in den Papierkorb verschieben und Kommentare löschen.",
+    "Mit ClickUp durchsuchen Agenten Aufgaben, Dokumente, Kommentare und Chats, erstellen und aktualisieren Aufgaben, Listen und Dokumente, posten Kommentare, senden Chatnachrichten und erfassen Zeit. Jeder Nutzer meldet sich im Browser bei seinem eigenen ClickUp-Konto an. Agenten haben dieselben Berechtigungen wie der Nutzer. Sie können Aufgaben in den Papierkorb verschieben und Kommentare löschen.",
   "marketplace.plugin.clickup.app":
-    "Aufgaben, Docs, Kommentare, Chat und Zeiterfassung über den MCP-Server von ClickUp mit Anmeldung im Browser.",
-  "marketplace.plugin.clickup.prompt.findTasks": "Finde meine offenen ClickUp-Aufgaben, die diese Woche fällig sind.",
+    "Aufgaben, Dokumente, Kommentare, Chats und Zeiterfassung über den MCP-Server von ClickUp mit Anmeldung im Browser.",
+  "marketplace.plugin.clickup.prompt.findTasks":
+    "Zeig mir meine offenen ClickUp-Aufgaben, die diese Woche fällig werden.",
   "marketplace.plugin.clickup.prompt.createTask":
-    "Erstelle aus diesen To-dos eine ClickUp-Aufgabe und weise sie mir zu.",
+    "Erstelle eine ClickUp-Aufgabe für diese Aktionspunkte und weise sie mir zu.",
   "marketplace.plugin.clickup.prompt.summarizeDoc":
-    "Finde das neueste Projekt-Update in ClickUp und fasse die offenen Fragen zusammen.",
+    "Suche das neueste Projekt-Update in ClickUp und fasse die offenen Fragen zusammen.",
   "marketplace.plugin.coinbase.tagline": "Kryptokurse, Portfolios und Handel",
   "marketplace.plugin.coinbase.description":
     "Coinbase lässt Agenten Kurse, Guthaben, Portfolios, Orders und Gebühren in Coinbase Advanced Trade lesen, Orders prüfen und aufgeben, zwischen Assets tauschen und Geld zwischen Portfolios verschieben. Jeder Benutzer meldet sich im Browser bei seinem eigenen Coinbase-Konto an. Agenten haben dieselben Berechtigungen wie der Benutzer. Orders und Tauschvorgänge verwenden echtes Geld, und Agenten können x402-Anfragen aus dem USDC-Guthaben bezahlen.",

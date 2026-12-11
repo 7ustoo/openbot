@@ -1,3 +1,4 @@
+  "error.voice.downloadFailed": "Não foi possível baixar o modelo de voz. Tente de novo.",
   "error.voice.downloadUnreachable":
     "O OpenBot não conseguiu se conectar a huggingface.co para baixar o modelo de voz. Verifique a conexão com a internet e as configurações de proxy e tente novamente.",
   "error.voice.downloadDiskSpace":
@@ -5,8 +6,14 @@
   "error.voice.downloadDamaged": "O download do modelo de voz está corrompido. Tente novamente.",
   "error.voice.downloadUnavailable":
     "huggingface.co não pode enviar o modelo de voz agora. Tente novamente mais tarde.",
+  "error.voice.downloadStopped": "Download do modelo de voz interrompido.",
   "error.voice.removeBusy": "Aguarde o fim da transcrição de voz e depois remova o modelo.",
   "error.voice.removeFailed": "Não foi possível remover o modelo de voz. Tente novamente.",
+  "error.voice.runtimeUnavailable": "A transcrição de voz local está indisponível nesta plataforma.",
+  "error.voice.modelUnavailable": "O modelo de voz não está disponível.",
+  "error.voice.transcriptionTimedOut": "A transcrição de voz excedeu o tempo limite.",
+    "A transcrição de voz local não está disponível. Execute `bun run voice:prepare` e reinicie o OpenBot.",
+  "error.voice.transcriptionFailed": "O OpenBot não pôde transcrever esta gravação.",
   "error.voice.videoModelMissing":
     "Nenhum modelo de reconhecimento de fala para gravações está configurado em Configurações → Voz.",
   "error.voice.videoModelMissingServer":
