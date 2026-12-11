@@ -412,6 +412,11 @@
   "error.backend.dashboardContent": "Il titolo o il contenuto della scheda è vuoto o troppo lungo.",
   "error.backend.dashboardRefresh":
     "L'aggiornamento automatico richiede un comando e un intervallo da 10 secondi a 1 giorno.",
+  "error.backend.dashboardPageLimit": "La Dashboard può contenere solo {limit} pagine.",
+  "error.backend.dashboardPageGone": "La pagina non esiste o è già stata rimossa.",
+  "error.backend.dashboardPagePublishUnavailable": "Accedi a OpenBot per pubblicare una pagina.",
+  "error.backend.dashboardPageContent":
+    "Il titolo o il testo della pagina è vuoto o troppo lungo, oppure le sue fonti o la sua routine non sono valide.",
   "error.backend.workflowFolderLimit": "Un server può avere al massimo {limit} cartelle di workflow.",
   "error.backend.workflowFolderPlacementLimit": "Ci sono troppi workflow nelle cartelle.",
   "error.backend.sectionNameDuplicate": "Ogni sezione deve avere un nome diverso.",
@@ -569,3 +574,4 @@
     "OpenBot non è riuscito a raggiungere https://{domain}. Controlla il record DNS e il certificato TLS, poi riprova.",
   "error.backend.webhookDomainNotForwarded":
     "{domain} non invia le richieste webhook senza modifiche a hooks.openbot.run. Controlla il proxy, poi riprova.",
+  "error.backend.dashboardPageChanged": "La pagina della dashboard è cambiata. Controllala e riprova.",
