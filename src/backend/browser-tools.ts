@@ -14,6 +14,7 @@ import { UI_BLOCK_LIMITS, UI_VAULT_REQUEST_KINDS } from "@openbot/contracts/ui-b
 import { z } from "zod";
 import { advertisedJsonSchema } from "./agent/advertised-json-schema";
 import { repairBrowserStep, repairBrowserToolInput } from "./browser-tool-input";
+import { PASSWORD_MANAGER_BRAND_NAMES } from "./password-vault";
 
 export const OPENBOT_BROWSER_NAMESPACE = "openbot_browser";
 
@@ -213,7 +214,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   browserTool({
     name: "list_tabs",
     description:
-      "List browser tabs owned by this agent, including popup openerTabId and blocked-popup feedback. After a sign-in click, check for a new tab, take a fresh snapshot there, and continue the sign-in. When it closes, return to the opener and verify sign-in succeeded.",
+      "List agent tabs, popup openerTabId and blocked popups. After a sign-in click, check new tabs. Snapshot the popup and continue there. Verify sign-in on return.",
     shape: {},
   }),
   browserTool({
@@ -230,7 +231,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   browserTool({
     name: "submit_secret",
     description:
-      "Request the secret card for the active authentication step found in a fresh page snapshot. Identify password, email/SMS code, or authenticator-app code from the page. Select any login-method option first. The user authorizes one fill-and-submit action to the shown origin. Never pass a secret as an argument. Use takeover if the method or (without loginId) code length is unclear, for nonnumeric/recovery codes, passkeys, or bank app approval. Fill saved cards with fill_card.",
+      "Fill a saved password or authenticator code with loginId from list_logins. Otherwise request secure input. Use otp for email or SMS. Select a method first and check a fresh snapshot. Never pass a secret. The user authorizes one submission to the shown origin. Use takeover for unclear methods or (without loginId) code lengths, recovery or nonnumeric codes, passkeys or bank approval. Use fill_card for cards.",
     shape: {
       tabId,
       method: z
@@ -283,8 +284,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   }),
   browserTool({
     name: "list_logins",
-    description:
-      "List password manager and OpenBot Vault logins for the tab's site: id, title, username and hasOneTimePassword. No passwords or codes. Type the username, then call submit_secret with loginId.",
+    description: `List saved logins from ${PASSWORD_MANAGER_BRAND_NAMES.join(", ")} and OpenBot Vault for this tab. Type the matching username. Pass id as loginId to submit_secret via tool_call. No secrets.`,
     shape: { tabId },
   }),
   browserTool({
@@ -425,7 +425,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   browserTool({
     name: "request_takeover",
     description:
-      "Ask the user to take over a tab for unclear OAuth account selection, unsolved CAPTCHA, passkeys, a payment step that you cannot complete, or when secure password/code handoff or card fill is unavailable.",
+      "For a signed-out site, check list_logins and use submit_secret first. Ask the user to take over a tab for unclear OAuth account selection, unsolved CAPTCHA, passkeys, a payment step that you cannot complete, or when secure password/code handoff or card fill is unavailable.",
     shape: {
       tabId,
       reason: z
@@ -447,7 +447,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   }),
   browserTool({
     name: "type",
-    description: `Enter text in a unique target using trusted CDP input. ${ACTION_RESULT} Omit the target to send the text as keystrokes to whatever the page has focused, which is how an application that draws its own surface, such as a spreadsheet grid on a canvas, takes input: click or navigate to the cell first, then type. In that mode a tab character moves to the next column and a newline commits the row, so one call can fill a row or a column, and the focus field says where those keystrokes will land. Mode applies only to an element target.`,
+    description: `Type in a unique target via trusted CDP input. ${ACTION_RESULT} Omit target for keystrokes at focus. For a canvas grid, focus the cell first. Tab advances a column and newline commits a row. Check focus for the destination. Mode requires a target.`,
     shape: { tabId, ...typeFields, snapshot: actionSnapshot },
   }),
       "Replace 1 to 16 already inspected ordinary main-frame text fields from one fresh snapshot, with at most 16 KiB combined UTF-8 text. Performs one queued operation and returns one final snapshot. Does not submit. Refuses known password, code, and payment fields: use fill_card for card fields. Partial results report confirmed and uncertain zero-based indices. Read the page before continuing; never automatically retry or undo a partial fill.",
