@@ -7,13 +7,25 @@ import { attachmentDocumentHeaders, chatVisualResponse, staticChatVisualOptions 
 import { inlineContentDisposition } from "./content-disposition";
 import { fileResponse } from "./file-response";
 const PAGE_ASSET_TYPES: Readonly<Record<string, string>> = {
+  ".aac": "audio/aac",
   ".avif": "image/avif",
   ".css": "text/css; charset=utf-8",
+  ".flac": "audio/flac",
   ".gif": "image/gif",
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",
+  ".m4a": "audio/mp4",
+  ".m4v": "video/mp4",
+  ".mp3": "audio/mpeg",
+  ".mp4": "video/mp4",
+  ".oga": "audio/ogg",
+  ".ogg": "audio/ogg",
+  ".ogv": "video/ogg",
+  ".opus": "audio/ogg",
   ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".wav": "audio/wav",
+  ".webm": "video/webm",
   ".webp": "image/webp",
 };
 
@@ -74,11 +86,11 @@ function pageAssetType(path: string): string | undefined {
           : undefined;
       return chatVisualResponse(page.bytes, base ? { head: base } : {}, staticChatVisualOptions(url));
     }
-    const asset = request.method === "GET" ? await this.#asset(url) : undefined;
+    const asset = request.method === "GET" ? await this.#asset(url, request.headers.get("Range")) : undefined;
     return asset ?? new Response("Not found", { status: 404 });
   }
 
-  async #asset(url: URL): Promise<Response | undefined> {
+  async #asset(url: URL, range: string | null): Promise<Response | undefined> {
     const match = /^\/([^/]+)\/(.+)$/u.exec(url.pathname);
     if (url.username || url.password || !match?.[1] || !match[2]) return undefined;
     const folder = this.#pages.get(`${url.protocol}//${url.host}/${match[1]}`)?.folder;
@@ -96,12 +108,16 @@ function pageAssetType(path: string): string | undefined {
       const type = inside && isPathInside(folder, file) ? pageAssetType(inside.split(sep).join("/")) : undefined;
       if (!type) return undefined;
       return await runCauseEffect(
-        fileResponse(file, {
-          "Content-Type": type,
-          "Cache-Control": "no-store",
-          "X-Content-Type-Options": "nosniff",
-          ...attachmentDocumentHeaders(type),
-        }),
+        fileResponse(
+          file,
+          {
+            "Content-Type": type,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            ...attachmentDocumentHeaders(type),
+          },
+          range,
+        ),
       );
     } catch {
       return undefined;
