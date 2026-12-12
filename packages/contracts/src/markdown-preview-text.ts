@@ -1,7 +1,10 @@
 import { Marked, type Token, type Tokens } from "marked";
 import { attachmentReferenceAt } from "./attachment-references";
+import { chatTagReferenceAt, expandChatTagReferences } from "./chat-tag-references";
         const file = attachmentReferenceAt(source);
         if (file) return { type: "chatTag", raw: file.marker, text: file.name };
+        const reference = chatTagReferenceAt(source);
+        if (!reference) return undefined;
         const text = reference.kind === "quote" ? `“${reference.name}”` : expandChatTagReferences(raw);
         return { type: "chatTag", raw, text };
 function plainText(token: Token, lineBreak = " "): string {
@@ -18,6 +21,15 @@ export function isWordStarEmphasis(token: Token, before: string, after: string):
     token.raw.startsWith("*") &&
     (WORD_CHARACTER.test(before.at(-1) ?? "") || WORD_CHARACTER.test(after.at(0) ?? ""))
   );
+}
+
+export const MARKDOWN_PREVIEW_SOURCE_LIMIT = 8_192;
+
+export function markdownPreviewSource(body: string, limit = MARKDOWN_PREVIEW_SOURCE_LIMIT): string {
+  if (body.length <= limit) return body;
+  const lastKept = body.charCodeAt(limit - 1);
+  const end = lastKept >= 0xd800 && lastKept <= 0xdbff ? limit - 1 : limit;
+  return `${body.slice(0, end).trimEnd()}…`;
 }
 
   return markdown

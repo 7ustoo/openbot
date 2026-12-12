@@ -5,6 +5,7 @@ import {
   type QueueDelivery,
   type QueueSnapshot,
 } from "@openbot/contracts/ipc";
+import { markdownPreviewSource, markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import type { AgentMessage, AgentProfile } from "@openbot/ui/data";
 import {
   type AwaitingReplyItem,
@@ -164,5 +165,5 @@ function replyResult(text: string): string {
 }
 
 function previewText(text: string): string {
-  return text.replace(/\s+/gu, " ").trim().slice(0, PREVIEW_LIMIT);
+  return markdownPreviewText(markdownPreviewSource(text)).slice(0, PREVIEW_LIMIT);
 }
