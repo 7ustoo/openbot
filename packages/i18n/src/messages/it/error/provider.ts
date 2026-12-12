@@ -509,7 +509,7 @@
   "error.provider.geminiOtherDeviceUseCode":
     "Gemini può mostrare la sua pagina di accesso solo sul computer che lo esegue. Scegli «Accedi con un codice», apri il link su qualsiasi dispositivo, poi incolla il codice.",
   "error.provider.geminiOtherDeviceAccount":
-    "Gemini può mostrare la sua pagina di accesso solo sul computer che lo esegue. Aggiungi questo account su quel computer.",
+    "Gemini può mostrare la sua pagina di accesso solo sul computer che lo esegue. Scegli «Aggiungi account con codice», apri il link su qualsiasi dispositivo, poi incolla il codice.",
     "Gemini non ha potuto aprire la pagina di accesso. Installa un browser e xdg-utils, quindi connettiti da una sessione desktop su questo host. Un server privo di desktop non può portare a termine questo accesso.",
   "error.provider.geminiBrowserOpenFailed":
     "Gemini non è riuscito ad aprire la pagina di accesso nel browser. Controlla il browser predefinito, poi connettiti di nuovo.",
