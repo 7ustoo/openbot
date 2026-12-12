@@ -55,6 +55,10 @@
   "error.import.transferNewer": "该文件由更新版本的 OpenBot 生成。请更新 OpenBot 后重试。",
   "error.import.transferEmpty": "该文件不包含任何助手和设置。",
     "传输文件必须小于 2 GB，且不超过 50,000 个文件。请关闭工作区文件，或导出更少的助手。",
+  "error.import.transferOverLimit":
+    "传输文件必须小于 64 GB，且不超过 500,000 个文件。请关闭工作区文件，或导出更少的助手。",
+  "error.import.transferHostUpdate":
+    "此服务器只接受小于 2 GB 且不超过 50,000 个文件的传输文件。请更新服务器以发送更大的文件。",
   "error.import.transferAgentInvalid": "文件中的助手 {number} 无效，因此已跳过。",
   "error.import.transferSettingsInvalid": "文件中的应用设置无效，因此没有导入。",
     "{name}：模型“{model}”在这里暂不可用，因此该助手使用默认模型。待其服务商就绪后，请重新选择该模型。",
