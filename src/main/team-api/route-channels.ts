@@ -6,6 +6,7 @@ import {
   CHANNEL_DELETE_CAPABILITY,
   CHANNEL_TASK_CANCEL_CAPABILITY,
   type ChannelMessage,
+  type ChannelSummary,
   type ChannelTask,
   type ChannelTaskWait,
   canAdministerServer,
@@ -230,11 +231,25 @@ export function visiblePeerChannels(
   member: { id: string; role: TeamRole | null },
   hiddenAgentIds: ReadonlySet<string>,
 ) {
+  return visibleOf(channels.store.list(member.id), member, hiddenAgentIds);
+}
+
+export function visiblePeerChannelsByIds(
+  channels: Pick<ChannelService, "store">,
+  member: { id: string; role: TeamRole | null },
+  hiddenAgentIds: ReadonlySet<string>,
+  channelIds: readonly string[],
+) {
+  return visibleOf(channels.store.summaries(member.id, channelIds), member, hiddenAgentIds);
+}
+
+function visibleOf(
+  summaries: readonly ChannelSummary[],
+  member: { role: TeamRole | null },
+  hiddenAgentIds: ReadonlySet<string>,
+) {
   const channelHiddenAgentIds: ReadonlySet<string> = canAdministerServer(member.role) ? new Set() : hiddenAgentIds;
-  return channels.store
-    .list(member.id)
-    .filter((channel) => seesChannel(channel.members, channelHiddenAgentIds))
-    .map(peerChannel);
+  return summaries.filter((channel) => seesChannel(channel.members, channelHiddenAgentIds)).map(peerChannel);
 }
 
 export function seesChannel(members: readonly { agentId: string }[], hiddenAgentIds: ReadonlySet<string>): boolean {
