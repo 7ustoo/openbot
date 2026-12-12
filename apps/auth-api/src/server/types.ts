@@ -298,7 +298,7 @@ export interface EmailCodeDelivery {
       code: string;
       expiresAt: number;
     },
-    options?: { repeatToday: boolean },
+    options?: { repeat: boolean },
   ): Effect.Effect<void, EmailDeliveryError | SmtpFailure>;
 }
 
