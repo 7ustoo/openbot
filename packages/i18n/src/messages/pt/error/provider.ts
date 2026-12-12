@@ -602,6 +602,7 @@
     "O Pi parou inesperadamente antes de terminar este turno. Envie uma mensagem para continuar.",
   "error.provider.piSignIn": "Use /login no Pi no computador anfitrião. Feche o Pi quando o login terminar.",
   "error.provider.museNoActiveTurn": "O Muse não tem um turno ativo para orientar.",
+  "error.provider.museChatStopped": "O Muse parou durante esta resposta. Envie sua mensagem novamente.",
   "error.provider.museModelUnavailable":
     "O Muse não pode usar este modelo. O Muse pode não estar disponível no país onde este agente é executado, ou esta conta não tem acesso ao modelo. Escolha outro modelo e tente novamente.\n{detail}",
   "error.provider.museSavedKeyFailed":

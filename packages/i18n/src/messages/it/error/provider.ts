@@ -640,6 +640,7 @@
   "error.provider.museHistoryRequired": "Muse è tenuto a conservare la cronologia delle sessioni.",
   "error.provider.museRequestUnsupported": "Richiesta del server Muse non supportata.",
     "Connessione a Muse non riuscita. Riprendi la conversazione per recuperare la cronologia salvata.",
+  "error.provider.museChatStopped": "Muse si è fermato durante questa risposta. Invia di nuovo il messaggio.",
   "error.provider.museUnknownSession": "Sessione Muse non riconosciuta.",
   "error.provider.museInvalidToolResult": "Risultato del tool OpenBot non valido.",
   "error.provider.museMcpRequired": "Muse è tenuto a supportare i server MCP delle sessioni.",
