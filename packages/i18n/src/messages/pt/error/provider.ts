@@ -500,6 +500,10 @@
   "error.provider.acpSignInStopped": "O login parou antes de terminar.",
   "error.provider.geminiNoBrowserUseCode":
     "Este computador não tem um navegador para o login do Google. Escolha “Entrar com código”, abra o link em qualquer dispositivo e cole o código.",
+  "error.provider.geminiOtherDeviceUseCode":
+    "O Gemini só pode mostrar a página de login no computador que o executa. Escolha “Entrar com código”, abra o link em qualquer dispositivo e cole o código.",
+  "error.provider.geminiOtherDeviceAccount":
+    "O Gemini só pode mostrar a página de login no computador que o executa. Adicione esta conta nesse computador.",
     "O Gemini não conseguiu abrir a página de login. Instale um navegador e o xdg-utils, depois conecte a partir de uma sessão de área de trabalho neste computador anfitrião. Um servidor sem área de trabalho não consegue concluir este login.",
   "error.provider.geminiBrowserOpenFailed":
     "O Gemini não conseguiu abrir a página de login no seu navegador. Verifique o navegador padrão e conecte novamente.",
