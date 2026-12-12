@@ -77,6 +77,7 @@ import {
   type SetNotificationDefaultsInput,
   type SetNotificationExceptionInput,
 } from "@openbot/contracts/ipc";
+import { isMobileConnectHostBinding, type MobileConnectHostBinding } from "@openbot/contracts/mobile-connect";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES, WORKSPACE_FILE_EXACT_PATH_QUERY } from "@openbot/contracts/team-api-routes";
 import { AGENT_COLORS_CAPABILITY, AGENT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/agent-colors-v1";
@@ -272,6 +273,8 @@ interface CentralAccountSession {
 }
 
 interface RemoteServerManagerOptions {
+  defaultServerDeleted?: boolean;
+  removedLocalHostId?: string | null;
   allowLocalDevelopmentInvites?: boolean;
   selfHostedApiOrigin?: string | undefined;
   appVersion?: string;
@@ -367,6 +370,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   readonly #webrtcTransport: TeamWebRtcClientTransport | null;
   readonly #workflowSpotSends = new Map<string, WorkflowSpotControl | null>();
   readonly #getLocalHostId: () => string | null;
+  readonly #removedLocalHostId: string | null;
   #localMemberLimit: Pick<ServerSummary, "memberLimit" | "licenseRaisesMemberLimit"> = {};
   #keyChangedAt = new Map<string, number>();
   #accountHidden: ReadonlyMap<string, boolean> = new Map();
@@ -407,7 +411,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     options: RemoteServerManagerOptions = {},
   ) {
     super();
-    this.#store = new RemoteServerStore({ path, cipher });
+    this.#store = new RemoteServerStore({ path, cipher, defaultServerDeleted: options.defaultServerDeleted ?? false });
     this.#pictures = new RemotePictureCache(join(dirname(path), REMOTE_PICTURES_DIRECTORY));
     this.#appVersion = options.appVersion ?? null;
     this.#connections = new RemoteServerConnections({
@@ -422,6 +426,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
       selfHostedApiOrigin: options.selfHostedApiOrigin,
     };
     this.#webrtcTransport = options.webrtcTransport ?? null;
+    this.#removedLocalHostId = options.removedLocalHostId ?? null;
     this.#getLocalHostId = options.getLocalHostId ?? (() => null);
     this.#hostedServers = options.hostedServers ?? null;
     this.#accountReady = options.accountReady ?? Effect.void;
@@ -792,6 +797,19 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   ).bind(this);
 
     if (this.#headlessHost) return;
+  mobileConnectHost(): MobileConnectHostBinding | null {
+    const server = this.#store.find(this.activeServerId);
+    if (server?.role !== "owner") return null;
+    if (server.transport !== "webrtc-v2" && !this.#registeredThisComputerServers.has(server.id)) return null;
+    const binding = { hostId: server.id, fingerprint: server.fingerprint };
+    if (
+      !isMobileConnectHostBinding(binding) ||
+      (server.publicKey && fingerprint(server.publicKey) !== binding.fingerprint)
+    )
+      return null;
+    return binding;
+  }
+
   list(): ServerSummary[] {
     return remoteServerSummaries(
       this.#store.servers,
@@ -800,17 +818,21 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
       this.#localMemberLimit,
       (serverId) => this.#thisComputerServers.has(serverId),
       (serverId) => this.#keyChangedAt.get(serverId),
-    ).map((server) => {
-      const mute = this.#store.muteState(server.id);
-      const hidden = this.#accountHidden.get(server.id);
-      return {
-        ...server,
-        notificationsMuted: mute.muted,
-        notificationsMutedUntil: mute.mutedUntil,
-        notificationLevel: this.cachedNotificationLevels(server.id).server ?? this.#store.notificationLevel(server.id),
-        ...(hidden === undefined ? {} : { hidden }),
-      };
-    });
+    )
+      .filter((server) => !this.#store.defaultServerDeleted || server.kind !== "local")
+      .map((server) => {
+        const mute = this.#store.muteState(server.id);
+        const hidden = this.#accountHidden.get(server.id);
+        return {
+          ...server,
+          ...(server.active && this.mobileConnectHost() ? { mobileConnectAvailable: true as const } : {}),
+          notificationsMuted: mute.muted,
+          notificationsMutedUntil: mute.mutedUntil,
+          notificationLevel:
+            this.cachedNotificationLevels(server.id).server ?? this.#store.notificationLevel(server.id),
+          ...(hidden === undefined ? {} : { hidden }),
+        };
+      });
   }
 
   cachedNotificationLevels(serverId: string): AgentNotificationLevelsSnapshot {
@@ -1141,7 +1163,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   }
 
   readonly #selectEffect = Effect.fn("RemoteManager.select")(function* (this: RemoteServerManager, serverId: string) {
-    if (serverId !== LOCAL_SERVER_ID && !this.#store.has(serverId))
+    if (serverId === LOCAL_SERVER_ID ? this.#store.defaultServerDeleted : !this.#store.has(serverId))
       return yield* new RemoteWorkflowError({ cause: new Error(sourceText("error.remote.serverNotFound")) });
     const previousSelection = this.#store.selection;
     const selectionRevision = this.#store.setActiveServerId(serverId);
@@ -1409,6 +1431,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
 
   setRegisteredThisComputerServers(serverIds: Iterable<string>): void {
     this.#registeredThisComputerServers = new Set(serverIds);
+    this.#emitChanged();
   }
 
   setThisComputerMembersListener(listener: (serverId: string) => void): void {
@@ -3045,7 +3068,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   ): Effect.fn.Return<void, RemoteWorkflowError, RemoteRequest> {
     const transport = this.#webrtcTransport;
     if (!transport) return;
-    const hosts = yield* transport.listHosts();
+    const hosts = (yield* transport.listHosts()).filter((host) => host.hostId !== this.#removedLocalHostId);
     const email = yield* remoteDecode(() => this.#centralAccount.getEmail());
     const localHostId = this.#getLocalHostId();
     const localHost = hosts.find((host) => host.hostId === localHostId);
