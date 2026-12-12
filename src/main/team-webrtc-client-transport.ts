@@ -1648,13 +1648,18 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
     );
   });
 
-  #finishConnected(hostId: string, active: ActiveHost, initialSyncAccepted: boolean): void {
+  #finishConnected(
+    hostId: string,
+    active: ActiveHost,
+    initialSyncAccepted: boolean,
+    acknowledgedCapabilities: string | null,
+  ): void {
     this.#files.setPeerAuthenticated(hostId, true);
     this.#connectRetries.delete(hostId);
     this.#sessionsDroppedForRefusedTicket.delete(hostId);
     active.connected = true;
     active.connecting = null;
-    active.capabilityListAcknowledged = null;
+    active.capabilityListAcknowledged = acknowledgedCapabilities;
     this.#sendRecoverable(
       hostId,
       "events",
@@ -1799,6 +1804,7 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
       return;
     }
     const compatibility = frame.compatibility?.status === 200 ? frame.compatibility : undefined;
+    let acknowledgedCapabilities: string | null = null;
     if (compatibility) {
       try {
         this.#learnHostSupport(
@@ -1810,11 +1816,17 @@ export class TeamWebRtcClientTransport extends EventEmitter<TeamWebRtcClientTran
         return;
       }
       this.#inlineCompatibility.set(hostId, { status: compatibility.status, body: compatibility.body });
+      if (this.#sendsSessionCapabilities(hostId)) acknowledgedCapabilities = INLINE_AUTH_CAPABILITY_LIST_KEY;
     }
     const early = authentication.earlyEvents;
     authentication.earlyEvents = [];
     authentication.earlyEventCharacters = 0;
-    this.#finishConnected(hostId, active, compatibility !== undefined && frame.initialSyncAccepted === true);
+    this.#finishConnected(
+      hostId,
+      active,
+      compatibility !== undefined && frame.initialSyncAccepted === true,
+      acknowledgedCapabilities,
+    );
     for (const data of early) {
       if (this.#active.get(hostId) !== active || !active.connected) return;
       this.#handleEvent(hostId, data);
@@ -2043,6 +2055,15 @@ function holdEarlyEvent(active: ActiveHost, data: string): boolean {
   return true;
 }
 
+const INLINE_AUTH_CAPABILITY_LISTS = teamCapabilityLists(
+  TEAM_PROTOCOL_V10,
+  teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10).filter((capability) => capability !== FILE_REQUEST_ID_CAPABILITY),
+);
+const INLINE_AUTH_CAPABILITY_LIST_KEY = teamCapabilityListKey(
+  INLINE_AUTH_CAPABILITY_LISTS.capabilities,
+  INLINE_AUTH_CAPABILITY_LISTS.absent,
+);
+
 function encodeAuthenticationCompletion(
   clientNonce: string,
   hostNonce: string,
@@ -2054,12 +2075,7 @@ function encodeAuthenticationCompletion(
     clientNonce,
     hostNonce,
     compatibilityRequest: {
-      ...teamCapabilityLists(
-        TEAM_PROTOCOL_V10,
-        teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10).filter(
-          (capability) => capability !== FILE_REQUEST_ID_CAPABILITY,
-        ),
-      ),
+      ...INLINE_AUTH_CAPABILITY_LISTS,
       client: "desktop",
     },
   } as const;
