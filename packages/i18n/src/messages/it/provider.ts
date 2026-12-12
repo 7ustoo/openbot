@@ -164,6 +164,7 @@
   "provider.effort.minimal": "Minimo",
   "provider.effort.xhigh": "Molto elevato",
   "provider.effort.ultra": "Ultra",
+  "provider.effort.persistent": "Persistente",
   "provider.museKey.title": "Chiave API di Meta per Muse",
   "provider.museKey.description": "Salva una chiave API Meta sull’host, oppure usa la CLI di Muse per accedere.",
   "provider.museKey.label": "Chiave API di Meta",

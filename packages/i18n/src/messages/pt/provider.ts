@@ -150,6 +150,7 @@
   "provider.effort.minimal": "Mínimo",
   "provider.effort.xhigh": "Altíssimo",
   "provider.effort.ultra": "Ultra",
+  "provider.effort.persistent": "Persistente",
   "provider.museKey.description":
     "Salve uma chave de API da Meta no computador anfitrião ou use a CLI do Muse para entrar.",
   "provider.geminiKey.title": "Chave de API do Gemini",

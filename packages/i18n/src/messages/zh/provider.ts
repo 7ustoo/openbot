@@ -157,6 +157,7 @@
   "provider.effort.xhigh": "超高",
   "provider.effort.max": "最大",
   "provider.effort.ultra": "Ultra",
+  "provider.effort.persistent": "持续",
   "provider.museKey.title": "用于 Muse 的 Meta API 密钥",
   "provider.museKey.description": "可以在主机上保存 Meta API 密钥，也可以用 Muse CLI 登录。",
     "在这台电脑上保存 Gemini API 密钥。已保存的密钥会优先于你的 Google 账户使用。要用 Google 登录，请移除该密钥，并在 Gemini 行选择“连接”。",
