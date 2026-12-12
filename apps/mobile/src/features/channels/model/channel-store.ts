@@ -15,6 +15,7 @@ import {
   decodeChannelPage,
   decodeChannelRoutines,
   decodeChannelSummaries,
+  earlierChannelMessages,
   isAttachmentSummary,
   mergeChannelTasks,
   type RespondToPromptInput,
@@ -223,6 +224,15 @@ export class MobileChannelStore {
       entry.listeners.delete(listener);
     };
   }
+  subscribeCachedChannels(serverId: string, persist: (serverId: string) => void) {
+    let previous = this.peek(serverId);
+    return this.subscribe(serverId, () => {
+      const next = this.peek(serverId);
+      if (next?.listed && (!previous?.listed || next.channels !== previous.channels || next.pages !== previous.pages))
+        persist(serverId);
+      previous = next;
+    });
+  }
   channelView(serverId: string, channelId: string): ChannelView {
     const entry = this.entry(serverId);
     const { channels, pages, ...flags } = entry.state;
@@ -286,11 +296,7 @@ export class MobileChannelStore {
     if (!state?.supported || (!state.listed && !state.channels.length)) return null;
     return {
       channels: state.channels,
-      pages: [...state.pages.values()].map((page) => {
-        if (page.messages.length <= 50) return page;
-        const messages = page.messages.slice(-50);
-        return { ...page, messages, olderCursor: messages[0]?.sequence ?? page.olderCursor };
-      }),
+      pages: [...state.pages.values()].map(recentChannelPage),
     };
   }
   remove(serverId: string) {
@@ -326,14 +332,10 @@ export class MobileChannelStore {
         entry.views.delete(channelId);
         entry.logReleases.get(channelId)?.();
         entry.logReleases.delete(channelId);
-        if ((entry.state.pages.get(channelId)?.messages.length ?? 0) > 50) {
-          const pages = new Map(entry.state.pages);
-          const current = entry.state.pages.get(channelId);
-          if (current) {
-            const messages = current.messages.slice(-50);
-            pages.set(channelId, { ...current, messages, olderCursor: messages[0]?.sequence ?? current.olderCursor });
-          }
-          this.publish(entry, { pages });
+        const current = entry.state.pages.get(channelId);
+        if (current) {
+          const recent = recentChannelPage(current);
+          if (recent !== current) this.publish(entry, { pages: new Map(entry.state.pages).set(channelId, recent) });
         }
       }
     };
@@ -563,6 +565,8 @@ export class MobileChannelStore {
       messages: merged,
       tasks: mergeChannelTasks(latest.tasks, page.tasks, merged),
       olderCursor: page.olderCursor,
+      olderCount: page.olderCount,
+      oldestAt: page.oldestAt,
     });
     this.publish(entry, { pages });
   }
@@ -948,12 +952,30 @@ function closedTask(task: ChannelTask): boolean {
   return task.state === "completed" || task.state === "cancelled";
 }
 
+function recentChannelPage(page: ChannelPage): ChannelPage {
+  const limit = 50;
+  if (page.messages.length <= limit) return page;
+  const messages = page.messages.slice(-limit);
+  return {
+    ...page,
+    messages,
+    olderCursor: messages[0]?.sequence ?? page.olderCursor,
+    olderCount: page.olderCount === undefined ? undefined : page.olderCount + page.messages.length - limit,
+  };
+}
+
 function mergeLatestChannelPage(current: ChannelPage | undefined, page: ChannelPage): ChannelPage {
   if (!current) return page;
-  const first = page.messages[0]?.sequence ?? 0;
-  const older = current.messages.filter((message) => message.sequence < first);
-  if (!older.length || (older.at(-1)?.sequence ?? 0) + 1 < first) return replaceEqualDeep(current, page);
+  const older = earlierChannelMessages(current, page);
+  if (!older.length) return replaceEqualDeep(current, page);
   const messages = [...older, ...page.messages];
   const tasks = mergeChannelTasks(page.tasks, current.tasks, older);
-  return replaceEqualDeep(current, { ...page, messages, tasks, olderCursor: current.olderCursor });
+  return replaceEqualDeep(current, {
+    ...page,
+    messages,
+    tasks,
+    olderCursor: current.olderCursor,
+    olderCount: current.olderCount,
+    oldestAt: current.oldestAt,
+  });
 }
