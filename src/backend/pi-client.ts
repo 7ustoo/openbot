@@ -1238,6 +1238,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
       }),
       Effect.map(({ tokens, cost }) =>
         this.#notify("openbot/usage", thread, {
+          modelRequests: turn.messageIndex,
           usage: {
             inputTokens: tokens.input + tokens.cacheRead + tokens.cacheWrite,
             outputTokens: tokens.output,

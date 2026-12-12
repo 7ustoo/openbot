@@ -8,6 +8,7 @@ import { z } from "zod";
 import { BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams, DynamicToolResult } from "../src/backend/protocol";
+import { waitForPresentedFrame } from "./browser-smoke-frames";
 import { parseBrowserToolText } from "./browser-snapshot-text";
 
 
@@ -53,7 +54,7 @@ let sequence = 0;
     };
     const image = (result: DynamicToolResult) => {
       const item = result.contentItems.find((content) => content.type === "inputImage");
-      assert(item?.type === "inputImage", "Missing tool image.");
+      assert(item?.type === "inputImage", result.success ? "Missing tool image." : text(result));
       return item.imageUrl;
     };
     const open = async (path: string) => {
@@ -68,6 +69,7 @@ let sequence = 0;
 
     measurements.displayScaleFactor = screen.getPrimaryDisplay().scaleFactor;
     const page = await open("/box");
+    await waitForPresentedFrame(page.contents);
     const viewport = z
       .object({ width: z.number(), height: z.number(), scale: z.number() })
       .parse(
@@ -204,7 +206,7 @@ let sequence = 0;
     measurements.longSnapshotResultChars = text(await call("snapshot", { tabId: long.tab.id, image: "never" })).length;
 
     const report = {
-      status: "passed",
+      status: "browser-complete",
       runId,
       sourceSha: argument("source-sha"),
       electron: process.versions.electron,
