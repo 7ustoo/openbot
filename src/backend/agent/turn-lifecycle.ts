@@ -3197,7 +3197,7 @@ export class TurnLifecycle {
         this.#hooks.turnStopped(agentId, this.#taskForThread(agentId, threadId), turnId)
       )
         return;
-      if (this.#stopKillsBackgroundWork(client, threadId) && !this.#quietRepeatRefusalsSpent(turnId)) {
+      if (this.#stopKillsBackgroundWork(client, threadId) && !this.#quietRepeats.has(turnId)) {
         calledAt = Date.now();
         wait(QUIET_END_MS);
         return;
