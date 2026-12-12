@@ -139,6 +139,7 @@ import {
   isNodeProcessWarningDiagnostic,
   isPiWarningDiagnostic,
   isRustLogBelowErrorDiagnostic,
+  isStructuredLogBelowErrorDiagnostic,
   isTelemetryExportDiagnostic,
   isToolCallDiagnostic,
   isUsageLimitDiagnostic,
@@ -4370,6 +4371,7 @@ export class ProviderRuntime implements ProviderPort {
       if (
         isGlogBelowErrorDiagnostic(message) ||
         isRustLogBelowErrorDiagnostic(message) ||
+        isStructuredLogBelowErrorDiagnostic(redacted) ||
         isNodeProcessWarningDiagnostic(message) ||
         ((client.provider === "pi" || isKeyOnlyProvider(client.provider)) && isPiWarningDiagnostic(message))
       ) {
