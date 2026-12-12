@@ -92,6 +92,10 @@
   "composer.placeholder.reply": "Yanıt yazın…",
   "composer.placeholder.message": "{name} için mesaj yazın",
   "composer.placeholder.messageAgent": "Ajana mesaj yazın",
+  "composer.suggestion.key": "Tab",
+  "composer.suggestion.use": "Önerilen mesajı kullan",
+  "composer.suggestion.description":
+    "Önerilen mesaj: {text}. Kullanmak için Tab tuşuna, kaldırmak için Esc tuşuna basın.",
   "composer.add.label": "İstemine ekle",
   "composer.add.files": "Dosya ekle",
   "composer.add.teach": "Görev öğret",
