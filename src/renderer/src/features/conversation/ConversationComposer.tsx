@@ -63,11 +63,6 @@ import {
   contextUsageView,
 } from "@openbot/ui/features/conversation/ContextUsage";
 import { type OpenWaitItem, OpenWaits } from "@openbot/ui/features/conversation/OpenWaits";
-import {
-  countOpenRequests,
-  RequestsInbox,
-  type RequestsInboxExit,
-} from "@openbot/ui/features/conversation/requests/RequestsInbox";
 import { SpeakingBar } from "@openbot/ui/features/conversation/SpeakingBar";
 import { ComposerVoiceControls } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { useText } from "@openbot/ui/text";
@@ -146,10 +141,6 @@ export function ConversationComposer() {
     reorderPresentedQueue,
     replyTarget,
     setComposerFocusRequest,
-    requestsInboxBody,
-    setRequestsInboxBody,
-    requestsInboxFocusRequest,
-    setRequestsInboxFocusRequest,
     setAttachmentPickerElement,
     setShowComposerActions,
     showComposerActions,
@@ -622,35 +613,6 @@ export function ConversationComposer() {
       onSend={sendFromButton}
     />
   );
-  const [openRequests, setOpenRequests] = createSignal(0);
-  const [requestsTakeFocus, setRequestsTakeFocus] = createSignal(false);
-  const [requestsArrivalFocus, setRequestsArrivalFocus] = createSignal(0);
-  createEffect(currentChatConversationKey, () => {
-    setRequestsTakeFocus(true);
-  });
-  createEffect(composerHasContent, (content) => {
-    if (content) setRequestsTakeFocus(false);
-  });
-  createEffect(
-    () => requestsTakeFocus() && openRequests() > 0 && !composerHasContent() && !sideThreadOpen() && !usesTouchLayout(),
-    (ready) => {
-      if (!ready) return;
-      const take = () => {
-        if (!focusIsFreeForRequests()) return;
-        setRequestsTakeFocus(false);
-        setRequestsArrivalFocus((current) => current + 1);
-      };
-      const keepComposer = () => setRequestsTakeFocus(false);
-      const frame = requestAnimationFrame(take);
-      document.addEventListener("focusin", take);
-      document.addEventListener("pointerdown", keepComposer, true);
-      return () => {
-        cancelAnimationFrame(frame);
-        document.removeEventListener("focusin", take);
-        document.removeEventListener("pointerdown", keepComposer, true);
-      };
-    },
-  );
   return (
     <Show
       when={!channel?.readOnly()}
@@ -683,25 +645,6 @@ export function ConversationComposer() {
       </Show>
     );
   }
-  function focusRequestsInbox(): boolean {
-    const body = requestsInboxBody();
-    if (!body || countOpenRequests(body) === 0) return false;
-    setRequestsInboxFocusRequest((current) => current + 1);
-    return true;
-  }
-  function focusIsFreeForRequests(): boolean {
-    const active = document.activeElement;
-    return !active || active === document.body || active.closest(".composer-wrap") !== null;
-  }
-  function leaveRequestsInbox(exit: RequestsInboxExit): void {
-    setRequestsTakeFocus(exit === "answered");
-    setComposerFocusRequest((current) => current + 1);
-  }
-  function typeIntoComposer(text: string): void {
-    setRequestsTakeFocus(false);
-    updateCurrentDraft({ text });
-    setComposerFocusRequest((current) => current + 1);
-  }
   function ComposerBody() {
     return (
       <div class={["composer-wrap", { "conversation-covered": sideThreadOpen() }]} inert={sideThreadOpen()}>
@@ -717,17 +660,6 @@ export function ConversationComposer() {
           )}
         </Show>
         <div class="composer-stack">
-          <RequestsInbox
-            agentName={channel ? undefined : props.agent?.name}
-            focusRequest={requestsInboxFocusRequest()}
-            arrivalFocusRequest={requestsArrivalFocus()}
-            onLeave={leaveRequestsInbox}
-            onType={typeIntoComposer}
-            onCountChange={setOpenRequests}
-            bodyRef={(element, attached) =>
-              setRequestsInboxBody((current) => (attached ? element : current === element ? undefined : current))
-            }
-          />
           <ComposerStackCard when={awaitingVisible() && awaitingReplies()}>
             {(items) => (
               <AwaitingReplies
@@ -1076,7 +1008,6 @@ export function ConversationComposer() {
               }}
               onSubmit={submitComposer}
               onSteer={steerOnTab()}
-              onArrowUpWhenEmpty={focusRequestsInbox}
               sendShortcut={deviceSendShortcut(props.platform)}
               dictation={{ text: voiceLiveText(), final: voicePhase() === "transcribing" }}
               onPasteFiles={(files, selection, text) => pasteFiles(files, selection, undefined, text)}
