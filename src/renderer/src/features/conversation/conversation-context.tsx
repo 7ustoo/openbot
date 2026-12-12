@@ -283,6 +283,11 @@ const Conversation = createSimpleContext({
           conversation.loadError = null;
         });
         void conversationPort()
+              ...(explicitlyOpenedAgentChatId() === agentId &&
+              document.visibilityState === "visible" &&
+              next.openRevision !== previous?.openRevision
+                ? { openingChat: true }
+                : {}),
               limit: untrack(() => latestPageSize(agentId, server?.kind === "remote")),
           .then((page) => {
             if (!scopeIsCurrent() || conversationPageRequests.get(agentId) !== pageRequest) return;
