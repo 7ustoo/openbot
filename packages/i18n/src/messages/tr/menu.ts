@@ -18,6 +18,7 @@
     "OpenBot'tan çıkarsanız ajanlar durur. Bitirmeleri için çalışır bırakın. Pencereyi yeniden göstermek için OpenBot'u açın.",
   "menu.closeKeepRunning": "Çalışsın",
   "menu.trayOpen": "OpenBot'u aç",
+  "menu.trayToggle": "OpenBot’u göster veya gizle",
   "menu.trayQuit": "OpenBot'tan çık",
   "menu.trayTooltip": "OpenBot",
   "menu.trayStopComputerUse": "Durdur: {name}",

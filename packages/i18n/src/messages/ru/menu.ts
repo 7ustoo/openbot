@@ -21,6 +21,7 @@
   "menu.closeWorkingBody":
     "Если выйти из OpenBot, агенты остановятся. Оставьте OpenBot работать, чтобы они закончили. Чтобы снова показать окно, откройте OpenBot.",
   "menu.closeKeepRunning": "Не выходить",
+  "menu.trayToggle": "Показать или скрыть OpenBot",
   "menu.trayQuit": "Выйти из OpenBot",
   "menu.trayTooltip": "OpenBot",
   "menu.trayStopComputerUse": "Остановить: {name}",

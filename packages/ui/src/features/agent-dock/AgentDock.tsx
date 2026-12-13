@@ -10,6 +10,7 @@ import {
   Maximize2,
   PanelRight,
   Plus,
+  Scan,
   Search,
   Settings,
 } from "@openbot/ui";
@@ -203,6 +204,7 @@ export interface AgentDockProps {
   onSend: (seat: AgentDockSeatRef, text: string, attachmentDraftIds: string[]) => Promise<AgentDockSendResult>;
   files?: AgentDockFiles | undefined;
   onOpenInMain: (seat: AgentDockSeatRef) => void;
+  onAskScreen?: ((agentId: string) => void) | undefined;
   onOpenWindow?: ((agentId: string) => void) | undefined;
   onOpenThread?: ((seat: AgentDockSeatRef, id: string) => void) | undefined;
   onNewThread?: ((seat: AgentDockSeatRef) => void) | undefined;
@@ -214,6 +216,7 @@ export interface AgentDockProps {
   onHide?: (() => void) | undefined;
   onMove?: ((seat: AgentDockSeatRef, before: AgentDockSeatRef | null) => Promise<void> | void) | undefined;
   closeRequest?: number | undefined;
+  openRequest?: AgentDockSeatRef | null | undefined;
   blurRequest?: number | undefined;
   side?: "left" | "right" | undefined;
   tucked?: boolean | undefined;
@@ -829,6 +832,16 @@ export function AgentDock(props: AgentDockProps) {
     };
   }
 
+  function askScreenFor(id: string): (() => void) | undefined {
+    const ask = props.onAskScreen;
+    const seat = refOfKey(id);
+    if (!ask || seat.kind !== "agent") return undefined;
+    return () => {
+      if (state.open === id && !state.pinned) closeChat(false);
+      ask(seat.id);
+    };
+  }
+
   function openWindowFor(id: string): (() => void) | undefined {
     const open = props.onOpenWindow;
     const seat = refOfKey(id);
@@ -1070,6 +1083,16 @@ export function AgentDock(props: AgentDockProps) {
         for (const id of removed) takeAgent(id);
         for (const id of added) placeAgent(id);
       }),
+  );
+
+  createEffect(
+    () => {
+      const request = props.openRequest;
+      return request && state.seats.includes(agentDockSeatKey(request)) ? request : null;
+    },
+    (request) => {
+      if (request) untrack(() => openChat(agentDockSeatKey(request)));
+    },
   );
 
   const imports = new Map<string, Set<Promise<unknown>>>();
@@ -1407,6 +1430,14 @@ export function AgentDock(props: AgentDockProps) {
                                 <Maximize2 aria-hidden="true" />
                                 {t("agent.dock.openInMain")}
                               </ContextMenu.Item>
+                              <Show when={askScreenFor(id)}>
+                                {(ask) => (
+                                  <ContextMenu.Item onSelectAfterClose={() => ask()()}>
+                                    <Scan aria-hidden="true" />
+                                    {t("agent.screenAsk.title")}
+                                  </ContextMenu.Item>
+                                )}
+                              </Show>
                               <Show when={seat().kind === "agent" ? props.onOpenWindow : undefined}>
                                 {(open) => (
                                   <ContextMenu.Item
@@ -1630,6 +1661,7 @@ export function AgentDock(props: AgentDockProps) {
                       if (openTakeover) openTakeover(takeover);
                       else props.onOpenInMain(refOfKey(id));
                     }}
+                    onAskScreen={askScreenFor(id)}
                     onOpenWindow={openWindowFor(id)}
                     onOpenThread={
                       props.onOpenThread ? (threadId) => props.onOpenThread?.(refOfKey(id), threadId) : undefined
