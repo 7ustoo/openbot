@@ -102,18 +102,15 @@ export function createWebConversationView(options: {
   const rows = mapArray(storedMessages, (message) => createMemo(() => row(message())), {
     keyed: (message) => message.id,
   });
-  const messages = createProjection<AgentMessage[]>(
-    () => {
-      const converted = rows();
-      return toAgentMessages(
-        storedMessages(),
-        workspace.state.selectedId ?? undefined,
-        (message, index) => converted[index]?.() ?? row(message),
-      );
-    },
-    [],
-    { key: "id" },
-  );
+  const convertedMessages = createMemo(() => {
+    const converted = rows();
+    return toAgentMessages(
+      storedMessages(),
+      workspace.state.selectedId ?? undefined,
+      (message, index) => converted[index]?.() ?? row(message),
+    );
+  });
+  const messages = createProjection<AgentMessage[]>(() => convertedMessages(), [], { key: "id" });
     const page = promptPage();
   const messageReferences = createMemo(() => {
     const page = workspace.conversation()?.page;
