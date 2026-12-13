@@ -157,6 +157,7 @@
   "chat.marker.openRoutine": "Abrir a rotina {name}",
   "chat.marker.openRoutineThread": "Abrir tópico",
   "chat.marker.openRoutineThreadOf": "Abrir o tópico de {name}",
+  "chat.marker.openThread": "Abrir o tópico {name}",
   "chat.marker.unavailable": "Não disponível",
   "chat.marker.contextReset": "Um novo chat foi iniciado",
   "chat.marker.instructionsView": "Ver",

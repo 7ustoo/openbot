@@ -17,6 +17,7 @@ import {
   MarkerContent,
   MarkerIcon,
   MessageCircle,
+  MessagesSquare,
   Play,
   Puzzle,
   TriangleAlert,
@@ -48,6 +49,7 @@ interface ChatActionMarkerProps {
   onOpenSkill?: ((skill: { skillId: string }) => void) | undefined;
   routineAvailable?: boolean | undefined;
   onSelectAgent: (agentId: string, tabId?: string) => void;
+  threadTitle?: ((taskId: string) => string | undefined) | undefined;
   onOpenRoutine?: ((routine: { routineId: string; name: string }) => void) | undefined;
   openRoutineThread?: ((routineId: string) => (() => void) | undefined) | undefined;
   routineRunFailure?: ((runId: string) => string | undefined) | undefined;
@@ -124,6 +126,7 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
                       onOpenSkill={props.onOpenSkill}
                       routineAvailable={props.routineAvailable}
                       onSelectAgent={props.onSelectAgent}
+                      threadTitle={props.threadTitle}
                       onOpenRoutine={props.onOpenRoutine}
                       openRoutineThread={props.openRoutineThread}
                       routineRunFailure={props.routineRunFailure}
@@ -183,6 +186,7 @@ export function ChatActionMarker(props: ChatActionMarkerProps) {
           agents={props.agents}
           drawnMessageCount={drawnMessageCount}
           onSelectAgent={props.onSelectAgent}
+          threadTitle={props.threadTitle}
           onToggleAgentMessage={props.onToggleAgentMessage}
           agentMessageText={props.agentMessageText}
         />
@@ -197,6 +201,7 @@ function MarkerGroup(
     agents: AgentProfile[];
     routineAvailable?: boolean | undefined;
     onSelectAgent: (agentId: string, tabId?: string) => void;
+    threadTitle?: ((taskId: string) => string | undefined) | undefined;
     onOpenRoutine?: ((routine: { routineId: string; name: string }) => void) | undefined;
     expanded?: boolean | undefined;
     onToggle?: (() => void) | undefined;
@@ -228,6 +233,7 @@ function MarkerGroup(
           })}
         </MarkerContent>
               <ol id={createdListId} class="chat-action-history chat-action-group-list" aria-label={props.listLabel}>
+                        threadTitle={props.threadTitle}
                         onToggleAgentMessage={props.onToggleAgentMessage}
                         agentMessageText={props.agentMessageText}
           {(entry) => <span>{markerAccessibleLabel(entry().marker, props.agents, format.list, t, sourceText)}</span>}
@@ -237,6 +243,7 @@ function AgentMessageGroupMarker(
     agents: AgentProfile[];
     drawnMessageCount: number;
     onSelectAgent: (agentId: string, tabId?: string) => void;
+    threadTitle?: ((taskId: string) => string | undefined) | undefined;
   },
 ) {
   const agentIds = () => [
@@ -267,6 +274,7 @@ function AgentMessageGroupMarker(
     >
       <div class="chat-action-marker-summary">
         <MarkerContent class="chat-action-marker-content">
+      threadTitle={props.threadTitle}
       onToggleAgentMessage={props.onToggleAgentMessage}
       agentMessageText={props.agentMessageText}
           <span class="chat-action-marker-label">{label()}</span>
@@ -401,6 +409,17 @@ function SingleChatActionMarker(
           <span class="chat-action-marker-label">{label()}</span>
           <Show when={props.marker.kind === "agent-message" && props.marker}>
             {(marker) => <AgentTarget marker={marker()} agents={props.agents} onSelectAgent={props.onSelectAgent} />}
+          </Show>
+          <Show when={senderThread(props.marker, props.threadTitle)}>
+            {(thread) => (
+              <ActionTarget
+                available
+                name={thread().title}
+                icon={MessagesSquare}
+                actionLabel={t("chat.marker.openThread", { name: thread().title })}
+                onOpen={() => props.onSelectAgent(thread().agentId, thread().taskId)}
+              />
+            )}
           </Show>
           <Show when={props.marker.kind === "routine-lifecycle" && props.marker}>
             {(marker) => (
@@ -951,6 +970,15 @@ function skillInstallCount(marker: SingleChatActionMarkerModel): number | undefi
   if (marker.kind !== "skill-lifecycle") return undefined;
   const count = marker.installMessageIds?.length ?? 0;
   return count > 1 ? count : undefined;
+}
+
+function senderThread(
+  marker: SingleChatActionMarkerModel,
+  threadTitle: ((taskId: string) => string | undefined) | undefined,
+) {
+  if (marker.kind !== "agent-message" || marker.direction !== "incoming" || !marker.senderTaskId) return undefined;
+  const title = threadTitle?.(marker.senderTaskId);
+  return title ? { agentId: marker.sourceAgentId, taskId: marker.senderTaskId, title } : undefined;
 }
 
 function instructionsChange(

@@ -213,6 +213,7 @@
   "chat.marker.openRoutine": "Перейти к регулярной задаче {name}",
   "chat.marker.openRoutineThread": "Открыть ветку",
   "chat.marker.openRoutineThreadOf": "Открыть ветку {name}",
+  "chat.marker.openThread": "Открыть ветку {name}",
   "chat.marker.unavailable": "Нет доступа",
   "chat.marker.contextReset": "Новый чат начат",
   "chat.marker.instructionsView": "Показать",
