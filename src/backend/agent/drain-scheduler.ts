@@ -958,9 +958,14 @@ export class DrainScheduler {
         ),
         toDeliveryStartFailed,
       );
+      const deliveryStart: DeliveryStart = {
+        pickedAt,
+        providerStartMs: providerRunning ? null : Date.now() - providerStartedAt,
+        session: null,
+      };
       this.#hooks.deliveriesStarting(
         batch.map((item) => item.delivery.id),
-        { pickedAt, providerStartMs: providerRunning ? null : Date.now() - providerStartedAt },
+        deliveryStart,
       );
       const messaging = this.#messaging;
       const channels = this.#channels;
@@ -1016,6 +1021,7 @@ export class DrainScheduler {
       let threadId =
         routineThreadId ??
         (yield* this.#threads.ensureThread(agent, client, execution?.threadId).pipe(toDeliveryStartFailed));
+      deliveryStart.session = this.#threads.takeSessionStart(threadId);
       this.#startRetry.forget(delivery.id);
       const snapshot = this.#conversation.ensureSnapshot(agent.id, threadId);
       if (snapshot.activeTurnId) {
@@ -1268,6 +1274,7 @@ export class DrainScheduler {
           this.#conversation.unloadThread(unavailableThreadId);
         }
         threadId = yield* this.#threads.ensureThread(agent, client, execution?.threadId).pipe(toDeliveryStartFailed);
+        deliveryStart.session = this.#threads.takeSessionStart(threadId);
         if (threadId !== unavailableThreadId)
           this.#hooks.clearStopNote(unavailableThreadId, sentStopNotes.get(unavailableThreadId));
         response = yield* startTurn(threadId);
