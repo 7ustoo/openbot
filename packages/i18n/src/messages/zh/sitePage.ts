@@ -422,6 +422,7 @@ import type { messages as source } from "../en/sitePage";
   "sitePage.referral.prices.all": "所有套餐和功能",
   "sitePage.site.download": "下载",
   "sitePage.site.app": "应用",
+  "sitePage.site.github": "OpenBot 的 GitHub",
   "sitePage.site.primaryNavigation": "主导航",
   "sitePage.site.siteMenu": "网站菜单",
   "sitePage.site.openMenu": "打开菜单",
