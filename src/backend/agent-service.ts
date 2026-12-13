@@ -3525,6 +3525,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         steerAgentMessage: (recipientAgentId, deliveryId) =>
           this.#steerAgentMessage(recipientAgentId, deliveryId, true),
         providerWait: (agentId, deliveryId) => this.#providerWait(agentId, deliveryId),
+        teammateRequestsChanged: (agentId, threadId) => {
+          const client = this.#conversation.openClientFor(threadId);
+          if (client?.turnContext === true)
+            client.noteTeammateRequests?.(threadId, this.#teammateRequests(agentId, threadId));
+        },
         searchWeb: (agentId, query) =>
           this.#searchWeb(agentId, query).pipe(Effect.mapError(({ cause }) => new ToolOperationFailed({ cause }))),
         providerVersion: (provider) => this.getStatus().providers?.find((row) => row.id === provider)?.version ?? null,

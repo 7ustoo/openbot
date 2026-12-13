@@ -1277,6 +1277,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return message ? providerFailure(new RetryableSessionSetupError(error, message)) : failure;
   };
 
+  noteTeammateRequests(threadId: string, teammateRequests: string | null): void {
+    this.#turnContext.noteTeammateRequests(threadId, { teammateRequests });
+  }
+
   get running(): boolean {
     return this.#transport.running;
   }
