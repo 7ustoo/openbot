@@ -1,4 +1,5 @@
-import { isDynamicRecord, isString } from "../runtime-values";
+import { parseJsonValue } from "../json-value";
+import { isDynamicRecord, isString, isValueArray } from "../runtime-values";
 import { normalizeConversationUiBlock, type UiBlockState } from "../ui-blocks";
 import type { TeamProtocolV7BaseJsonObject, TeamProtocolV7BaseJsonValue } from "./v7-base";
 
@@ -14,8 +15,10 @@ export function withConversationUiBlocks(
   source: unknown,
 ): TeamProtocolV7BaseJsonValue {
   if (!isDynamicRecord(projected) || !isDynamicRecord(source)) return projected;
+  const fromMessages = isValueArray(source.messages) ? source.messages : [];
     const { vault: _vault, apiKey: _apiKey, location: _location, health: _health, ...v1Block } = normalized;
     const json = JSON.stringify({ ...v1Block, state: v1State(v1Block.state) });
+    if (isString(message.id)) candidates.push({ id: message.id, block: parseJsonValue(json), size: json.length });
   const withBlock = (message: TeamProtocolV7BaseJsonValue): TeamProtocolV7BaseJsonValue => {
     if (!isDynamicRecord(message) || !isString(message.id)) return message;
     const uiBlock = blocks.get(message.id);
