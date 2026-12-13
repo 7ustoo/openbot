@@ -13,6 +13,7 @@ import { leadingAddress } from "@openbot/contracts/chat-tag-references";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { selfHostedApiOrigin } from "@openbot/contracts/invite-links";
 import type {
+  AgentEvent,
   AgentStatus,
   AppVariant,
   BrowserDisplayState,
@@ -2798,6 +2799,14 @@ export async function createApplicationServices({
     tables,
   });
   teardown.push(TEARDOWN_ORDER.service, "the agent service", () => runCauseEffect(service.stop()));
+  const agentEventHandlers: Array<(event: AgentEvent) => void> = [];
+  const dispatchAgentEvent = (event: AgentEvent) => {
+    for (const handle of agentEventHandlers) handle(event);
+  };
+  service.on("event", dispatchAgentEvent);
+  teardown.push(TEARDOWN_ORDER.service, "the application event handlers", () => {
+    service.off("event", dispatchAgentEvent);
+  });
   const agentTerminals = new AgentTerminals({
     agents: () => service.listAgents(),
     platform: process.platform,
@@ -2856,7 +2865,7 @@ export async function createApplicationServices({
     turnAnswer,
   });
   await Effect.runPromise(automation.removeStaleFiles());
-  service.on("event", (event) => {
+  agentEventHandlers.push((event) => {
     if (event.type === "agents-changed") Effect.runFork(automation.requestSync());
   });
   teardown.push(TEARDOWN_ORDER.automation, "the automation server", () => Effect.runPromise(automation.stop()));
@@ -3130,7 +3139,7 @@ export async function createApplicationServices({
       },
     }),
   );
-  service.on("event", (event) => {
+  agentEventHandlers.push((event) => {
     if (routineFlowNoticeEvent(event)) Effect.runFork(routineFlowRuntime.notice(event));
     if (routineResultNoticeEvent(event)) Effect.runFork(routineResultRuntime.notice(event));
     if (workflowNoticeEvent(event)) Effect.runFork(workflowRuntime.notice(event));
@@ -3197,7 +3206,7 @@ export async function createApplicationServices({
       Effect.exit,
     ),
   );
-  service.on("event", (event) => {
+  agentEventHandlers.push((event) => {
     if (event.type === "turn-started") {
       cuaDriver.agentTurnStarted(event.agentId, event.threadId);
       startComputerUseHighlight();
@@ -3243,7 +3252,7 @@ export async function createApplicationServices({
     Effect.runFork(providerRuntimes.repairDamagedCopies());
   };
   trackSystemCliVersions(service.getStatus());
-  service.on("event", (event) => {
+  agentEventHandlers.push((event) => {
     if (event.type === "status") trackSystemCliVersions(event.status);
     else if (event.type === "agents-changed" && runsAsServer) trackSystemCliVersionsOnly(service.getStatus());
     else if (event.type === "turn-started") Effect.runFork(providerRuntimes.repairDamagedCopies());
@@ -3259,7 +3268,7 @@ export async function createApplicationServices({
   providerRuntimes.on("ready", (runtime) => {
     if (isManagedToolRuntime(runtime)) Effect.runFork(service.refreshAllAgentRuntimes("after-background-work"));
   });
-  service.on("event", (event) => {
+  agentEventHandlers.push((event) => {
     if (event.type === "agents-changed") storageUsage.invalidate();
   });
   approvalAutomation.subscribe(() => service.notifyAgentsChanged());
@@ -3896,7 +3905,7 @@ export async function createApplicationServices({
     );
     teardown.push(TEARDOWN_ORDER.serverUsage, "server usage counts", () => Effect.runPromise(serverUsage.stop()));
   }
-  service.on("event", (event) => {
+  agentEventHandlers.push((event) => {
     if (event.type !== "turn-started") return;
     accountActivity.turnStarted();
     serverUsage?.aiTask();
@@ -4454,7 +4463,7 @@ export async function createApplicationServices({
   teardown.push(TEARDOWN_ORDER.resourceMonitor, "the resource monitor", () =>
     Effect.runPromise(resourceMonitor.close()),
   );
-  service.on("event", (event) => resourceMonitor.observeAgentEvent(event));
+  agentEventHandlers.push((event) => resourceMonitor.observeAgentEvent(event));
   const analytics = new HostAnalytics({
     ...(failureReports ? { reports: failureReports } : {}),
     enabled: analyticsEnabled,
@@ -5071,6 +5080,7 @@ export async function createApplicationServices({
         rosterLoaded: rosterLoaded.pipe(Effect.andThen(host.limitEarlierMemberMcpServers())),
         beforeProviderStart: Fiber.join(computerUseWarmUp).pipe(Effect.asVoid),
       });
+      if (quitting()) return;
       yield* eventsRuntime.start();
       yield* automation.sync();
       yield* routineFlowRuntime.sweep();
