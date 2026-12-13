@@ -93,6 +93,10 @@
   "provider.useApp.description":
     "O login em {name} volta para o computador que o iniciou, e uma aba do navegador não consegue recebê-lo. Conecte {name} no app OpenBot. O app conclui o login sozinho.",
   "provider.useApp.download": "Baixar o app",
+  "provider.region.title": "Onde está sua conta do {name}?",
+  "provider.region.description": "Escolha o site em que você criou sua conta do {name}.",
+  "provider.region.mainlandChina": "{site} (China)",
+  "provider.region.global": "{site} (global)",
   "provider.picker.noEndpoints": "Ainda sem endpoints",
   "provider.picker.agentModel": "Modelo para o agente",
   "provider.picker.title": "Escolha o modelo do agente",

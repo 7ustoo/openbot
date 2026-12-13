@@ -105,6 +105,10 @@
   "provider.useApp.description":
     "L'accesso a {name} torna al computer che lo ha avviato, e una scheda del browser non può riceverlo. Connetti {name} nell'app OpenBot. L'app completa l'accesso da sola.",
   "provider.useApp.download": "Scarica l’app",
+  "provider.region.title": "Dov'è il tuo account {name}?",
+  "provider.region.description": "Scegli il sito in cui hai creato il tuo account {name}.",
+  "provider.region.mainlandChina": "{site} (Cina)",
+  "provider.region.global": "{site} (globale)",
   "provider.picker.noEndpoints": "Nessun endpoint finora",
   "provider.picker.agentModel": "Modello dell’agente",
   "provider.picker.title": "Scegli il modello dell’agente",
