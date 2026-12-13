@@ -3744,6 +3744,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         : null;
     if (tasks) yield* this.#backgroundTasks(runtime, tasks.toolUseIds);
     const turn = yield* expectedTurn;
+    this.#turnContext.noteTeammateRequests(threadId, params);
     const clientId = getString(params, "clientUserMessageId");
     const messageId = promptUuid(runtime, clientId);
     takePrompt(runtime, messageId);

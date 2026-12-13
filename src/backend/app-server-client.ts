@@ -1420,6 +1420,8 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   }
 
   #wireParams(method: string, params: unknown): unknown {
+    if (method === "turn/steer" && isRecord(params) && isString(params.threadId))
+      this.#turnContext.noteTeammateRequests(params.threadId, params);
     if (method === "thread/start") return withoutTurnContextParams(params);
     if (method === "thread/resume") return { ...withoutTurnContextParams(params), excludeTurns: true };
     if (!isRecord(params) || !isString(params.threadId)) return params;
@@ -1445,6 +1447,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
       openBotApiReference: _reference,
       openBotStopNote: _stopNote,
       userLanguageSample: _languageSample,
+      teammateRequests: _teammateRequests,
       ...wire
     } = params;
     return { ...wire, input: [...blocks.map((text) => ({ type: "text", text })), ...input] };

@@ -73,6 +73,7 @@ const MAX_ATTACHMENTS = INPUT_LIMITS.attachments;
 const FAILED_REQUEST_REASON_LIMIT = 2_000;
 const BLOCKED_REQUEST_UNBLOCK =
   "Unblock: The model service blocked this request before the teammate answered. Do not send it again unchanged. Tell the user to change the words, or to choose a different model for the teammate. If an ordinary request was blocked by mistake, the user can contact the model provider.";
+const TEAMMATE_REQUEST_STATE_LIMIT = 5;
 const FAILED_REQUEST_KEY_PREFIX = "failed-request:";
 export const AUTO_RESULT_KEY_PREFIX = "auto-result:";
 export const CHANNEL_RETURN_KEY_PREFIX = "channel-request-result:";
@@ -86,6 +87,13 @@ const KEPT_DRAFT_MAX_AGE_MS = 24 * 60 * 60_000;
 export const KEPT_DRAFT_SWEEP_INTERVAL_MS = 60 * 60_000;
 export const INTERRUPT_NOTICE_END =
   "Do not resume that work unless I send you a new request. I do not need a result for it, and I do not need a reply to this notice.";
+
+export interface TeammateRequestState {
+  readonly teammateId: string;
+  readonly request: string;
+  readonly reply: { readonly text: string; readonly failed: boolean } | null;
+}
+
 export interface MessagingOrigin {
   linkId: string;
   authorId: string;
@@ -1784,6 +1792,37 @@ export class MailboxStore {
         this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages) &&
         !this.hasResultFrom(delivery.recipientAgentId, delivery.messageId),
     );
+  }
+
+  teammateRequestStates(agentId: string, taskId: string | null, answeredAfter: number | null): TeammateRequestState[] {
+    const messages = this.#messagesById();
+    const failedNotes = this.#failedRequestNoteIds();
+    const replies = new Map<string, StoredMessage>();
+    for (const message of this.#state.messages)
+      if (message.sender.kind === "agent" && message.replyToMessageId)
+        replies.set(`${message.replyToMessageId}:${message.sender.agentId}`, message);
+    return this.#state.messages
+      .filter(
+        (request) =>
+          request.sender.kind === "agent" &&
+          request.sender.agentId === agentId &&
+          request.expectsReply !== false &&
+          !request.channelId &&
+          (request.senderTaskId ?? null) === taskId,
+      )
+      .flatMap((request) =>
+        this.#deliveriesOfMessage(request.id).flatMap((delivery): TeammateRequestState[] => {
+          const reply = replies.get(`${request.id}:${delivery.recipientAgentId}`);
+          if (!reply)
+            return this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages)
+              ? [{ teammateId: delivery.recipientAgentId, request: request.text, reply: null }]
+              : [];
+          if (answeredAfter !== null && Date.parse(reply.createdAt) <= answeredAfter) return [];
+          const answer = { text: reply.text, failed: failedNotes.has(reply.id) };
+          return [{ teammateId: delivery.recipientAgentId, request: request.text, reply: answer }];
+        }),
+      )
+      .slice(-TEAMMATE_REQUEST_STATE_LIMIT);
   }
 
   #awaitsTeammateDelivery(

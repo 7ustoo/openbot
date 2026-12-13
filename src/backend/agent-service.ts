@@ -327,7 +327,7 @@ import type { AgentDashboardPages } from "./agent/dashboard-page-tools";
 import type { AgentDashboard } from "./agent/dashboard-tools";
 import { agentNamesById, requestPreview, type TagReferenceSource } from "./agent/delivery-content";
 import { DeltaBuffer } from "./agent/delta-buffer";
-import type { SectionTeammates } from "./agent/developer-instructions";
+import { type SectionTeammates, teammateRequestsNote } from "./agent/developer-instructions";
 import { DrainScheduler } from "./agent/drain-scheduler";
 import { DuplicationGate, toAgentDuplicationFailed } from "./agent/duplication-gate";
 import type { AgentEmail, AgentEmailLinks } from "./agent/email-tool";
@@ -2897,6 +2897,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
         turnRestarting: (turnId) => this.#turn.forgetEnded(turnId),
         stopNote: (threadId) => this.#turn.stopNote(threadId),
+        teammateRequests: (agentId, threadId) => this.#teammateRequests(agentId, threadId),
         runsAgainAfterEmptyAnswer: (deliveryId) => this.#turn.runsAgainAfterEmptyAnswer(deliveryId),
         clearStopNote: (threadId, sent) => this.#turn.clearStopNote(threadId, sent),
         deliveriesStarting: (deliveryIds, start) => this.#turn.deliveriesStarting(deliveryIds, start),
@@ -3052,6 +3053,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             turnId,
             this.#sentByOwner(this.#mailbox.senderMember(messageId)?.id),
           ),
+        teammateRequests: (agentId, threadId) => this.#teammateRequests(agentId, threadId),
       },
     });
     this.#turn = new TurnLifecycle({
@@ -11277,6 +11279,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         quietTeammateTurnDelivery(delivery, (request) => this.#mailbox.hasOwnReplyFrom(request.id), followsUpOwnAnswer),
       )
     );
+  }
+
+  #teammateRequests(agentId: string, providerThreadId: string): string | null {
+    if (this.#conversation.isRoutineSession(providerThreadId)) return null;
+    const threadId = this.#conversation.publicThreadId(agentId, providerThreadId);
+    const taskId = this.#conversation.isTaskThread(threadId) ? this.#tasks.taskForThread(threadId) : null;
+    if (taskId === null && threadId !== this.#store.get(agentId)?.threadId) return null;
+    const snapshot =
+      taskId === null ? this.#conversation.snapshotToUpdate(agentId) : this.#runningTask(agentId, taskId)?.snapshot;
+    const lastAnswer = snapshot?.messages.findLast(isAgentAnswer);
+    const states = this.#mailbox.teammateRequestStates(
+      agentId,
+      taskId,
+      lastAnswer ? Date.parse(lastAnswer.createdAt) : null,
+    );
+    return teammateRequestsNote(states, (id) => this.#store.get(id)?.name ?? id);
   }
 
   #runningTask(

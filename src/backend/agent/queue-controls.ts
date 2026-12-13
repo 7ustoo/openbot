@@ -38,6 +38,7 @@ import type { ProviderRuntime } from "./provider-runtime";
 import { quietTeammateTurnDelivery } from "./routine-quiet-runs";
 import type { RoutineScheduler } from "./routine-scheduler";
 import { providerForAgent } from "./thread-items";
+import { teammateRequestsFor } from "./turn-context";
 
 export interface QueueControlsHooks {
   channelAssignment(deliveryId: string): ChannelAssignment | null;
@@ -57,6 +58,7 @@ export interface QueueControlsHooks {
   routineRunsTurn(agent: AgentSummary, threadId: string | null, turnId: string): boolean;
   runningSession(agent: AgentSummary, threadId: string | null, turnId: string): string | undefined;
   asksUserInTurn(agentId: string, threadId: string, turnId: string, messageId: string): boolean;
+  teammateRequests(agentId: string, threadId: string): string | null;
 }
 
 export interface QueueControlsOptions {

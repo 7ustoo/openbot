@@ -392,6 +392,7 @@ export class MuseAgentClient extends EventEmitter<ClientEvents> implements Agent
       case "turn/steer": {
         const thread = yield* this.#thread(params);
         if (!thread.turn) return yield* providerFailure(new Error(sourceText("error.provider.museNoActiveTurn")));
+        this.#turnContext.noteTeammateRequests(thread.id, params);
         yield* this.#command("turn/steer", {
           sessionId: thread.id,
           expectedTurnId: thread.turn.id,
