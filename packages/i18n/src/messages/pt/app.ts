@@ -23,7 +23,6 @@
   "app.provider.connectFailedRetry": "O OpenBot não pôde conectar {name}. Tente de novo.",
   "app.provider.included": "{name} já vem com o OpenBot.",
   "app.clipboard.copyFailed": "Falha ao copiar o texto.",
-  "app.voice.tooLong": "As gravações de voz são limitadas a 10 minutos.",
   "app.avatar.size": "Escolha uma imagem com menos de 10 MB.",
   "app.avatar.processingUnavailable": "O processamento de imagens está indisponível.",
   "app.avatar.tooLarge": "O OpenBot não pôde reduzir esta imagem o bastante. Escolha uma imagem mais simples.",

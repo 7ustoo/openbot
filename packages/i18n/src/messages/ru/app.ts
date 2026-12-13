@@ -23,7 +23,6 @@
   "app.provider.restartFailed": "{name} не удалось перезапустить",
   "app.provider.included": "{name} уже входит в состав OpenBot.",
   "app.clipboard.copyFailed": "Текст не удалось скопировать.",
-  "app.voice.tooLong": "Голосовые записи ограничены 10 минутами.",
   "app.avatar.size": "Выберите изображение меньше 10 МБ.",
   "app.avatar.processingUnavailable": "Изображения сейчас нельзя обработать.",
   "app.avatar.tooLarge": "OpenBot не смог достаточно уменьшить это изображение. Выберите более простое изображение.",
