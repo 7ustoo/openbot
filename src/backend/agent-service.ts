@@ -1035,6 +1035,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       () => [this.#routines, this.#channelRoutines, ...(options.extraRoutineSources?.() ?? [])],
       () => this.#initialized && !this.#stopping,
       (code, error) => this.#emitError(code, error),
+      this.#forkRoutineRun,
     );
     this.#waits = new AgentWaits({
       store: new AgentWaitStore({ database: store.database }),
@@ -1088,10 +1089,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             scheduledFor: run.scheduledFor,
           }).pipe(Effect.map((outcome) => outcome === "skip"));
         },
-        forkRun: (run) => {
-          if (this.#scope.state._tag === "Closed") return;
-          Effect.runFork(run.pipe(Effect.forkIn(this.#scope, { startImmediately: true })));
-        },
+        forkRun: this.#forkRoutineRun,
         routineDeleted: (agentId, routineId) => {
           const keys = options.agentApiKeys;
           const removeKey = keys ? removeWebhookSecretKey(keys, agentId, routineId) : Effect.void;
@@ -3052,6 +3050,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .removeAsUser(input.name)
       .pipe(Effect.mapError((cause) => new AgentLifecycleFailed({ operation: "delete table", cause })));
   }).bind(this);
+
+  readonly #forkRoutineRun = (run: Effect.Effect<void>) => {
+    if (this.#scope.state._tag === "Closed") return;
+    Effect.runFork(run.pipe(Effect.forkIn(this.#scope, { startImmediately: true })));
+  };
 
   armRoutines(): void {
     this.#routineTimer.arm();
@@ -6313,14 +6316,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       { discard: true },
     );
     yield* this.#routines
-      .resumePendingRuns()
+      .resumePendingRuns(this.#forkRoutineRun)
       .pipe(
         Effect.mapError(
           (failure) => new AgentLifecycleFailed({ operation: "resume agent routines", cause: failure.cause }),
         ),
       );
     yield* this.#channelRoutines
-      .resumePendingRuns()
+      .resumePendingRuns(this.#forkRoutineRun)
       .pipe(
         Effect.mapError(
           (failure) => new AgentLifecycleFailed({ operation: "resume channel routines", cause: failure.cause }),
