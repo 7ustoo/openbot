@@ -1700,7 +1700,7 @@ export class AttentionRegistry {
         ),
       );
       if (this.#takeovers.get(input.requestId) !== pending) return;
-      pending.pageAlerts = secret.pageAlerts?.() ?? [];
+      pending.pageAlerts = secret.pageAlerts();
       if (outcome === "address-blocked") pending.secureInputFailed = SECURE_INPUT_ADDRESS_BLOCKED;
       else if (outcome !== "takeover") {
         if (outcome !== "submitted") {

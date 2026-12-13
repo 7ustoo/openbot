@@ -482,7 +482,7 @@ export interface PreparedBrowserSecret {
   vaultFillable: boolean;
   withCode: boolean;
   submit(secret: string, vault: boolean, code?: string): Effect.Effect<BrowserSecretOutcome, BrowserOperationError>;
-  pageAlerts?(): readonly string[];
+  pageAlerts(): readonly string[];
   cancel(): void;
 }
 
