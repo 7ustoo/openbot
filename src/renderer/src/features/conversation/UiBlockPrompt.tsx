@@ -4,6 +4,7 @@ import { type VaultItemKind, type VaultSaveInput, vaultExpiryText } from "@openb
   UI_BLOCK_SUBMIT_ACTION_ID,
   UI_VAULT_SECRET_FIELDS,
   uiConfirmAnswersWithPreview,
+import { localizeGmailSendCard } from "@openbot/i18n/source";
 import { HealthRequestCard } from "@openbot/ui/features/conversation/HealthRequestCard";
 import type { VaultRequestScope } from "@openbot/ui/features/vault/VaultPanel";
 import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
@@ -58,8 +59,12 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
   };
 }
 
-  const { t, format, errorMessage, sourceText } = useText();
+  const { t, format, errorMessage, sourceText, locale } = useText();
+  const shownSpec = createMemo(() =>
+    props.block.spec.type === "confirm" ? localizeGmailSendCard(props.block.spec, locale()) : props.block.spec,
+  );
     if (current.status === "closed" && current.outcome) return { ...current, outcome: sourceText(current.outcome) };
+    const outcome = uiBlockOutcomeText(shownSpec(), current.response, format.list);
   let previewDraft: string | undefined;
   const unsentPreview = () => {
     const spec = props.block.spec;
@@ -170,7 +175,7 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
   function uiBlockCard() {
     return (
       <UiBlockingBlock
-        spec={props.block.spec}
+        spec={shownSpec()}
         state={state()}
         busy={busy()}
         canEditPreview={props.canEditPreview}
