@@ -142,6 +142,7 @@
   "conversation.voice.end": "Encerrar a conversa por voz",
   "conversation.voice.error": "Não foi possível iniciar a conversa por voz.",
   "conversation.voice.notSent": "A mensagem não foi enviada. Fale de novo.",
+  "conversation.voice.openSettings": "Configurações de voz",
   "conversation.voice.replyFailed": "O agente não conseguiu responder. O chat mostra o motivo.",
   "conversation.voice.offline": "O servidor não está conectado. A conversa continua quando ele se conectar de novo.",
   "conversation.speech.label": "{name} lê a resposta em voz alta",

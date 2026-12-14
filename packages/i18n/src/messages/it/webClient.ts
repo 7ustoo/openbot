@@ -44,6 +44,8 @@
   "webClient.error.desktopOnly": "Questa azione è disponibile nell’app desktop.",
   "webClient.voice.notSetUp":
     "Il riconoscimento vocale non è configurato su questo server. Il proprietario o un amministratore può scegliere un modello in Impostazioni server → Agenti → Riconoscimento vocale.",
+  "webClient.voice.notUnderstood":
+    "OpenBot non ha capito questa registrazione. Parla di nuovo. Se succede ancora, il proprietario o un amministratore di questo server può scegliere un altro modello in Impostazioni server → Agenti → Riconoscimento vocale.",
   "webClient.settings.preferences.description": "Scegli la lingua e i suoni di OpenBot per questo browser.",
   "webClient.error.checkConversation": "Prima di inviare di nuovo, controlla la conversazione.",
   "webClient.error.hostReported": "Il server ha segnalato un errore. Controlla la conversazione e lo stato del server.",
