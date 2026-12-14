@@ -1284,6 +1284,7 @@
   "mobile.server.planLimits.resetsAt": "{time}重置",
   "mobile.server.planLimits.empty": "目前没有服务商上报额度。",
   "mobile.server.planLimits.notReported": "无用量数据",
+  "mobile.server.planLimits.readFailed": "无法读取用量",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "上限",
   "mobile.server.planLimits.window.weekly": "按周",

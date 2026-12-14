@@ -1482,6 +1482,7 @@ export const messages = {
   "mobile.server.planLimits.resetsAt": "Réinitialisation le {time}",
   "mobile.server.planLimits.empty": "Aucun fournisseur n’a encore indiqué ses limites.",
   "mobile.server.planLimits.notReported": "Aucune donnée d’utilisation",
+  "mobile.server.planLimits.readFailed": "Impossible de lire l’utilisation",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "Limite",
   "mobile.server.planLimits.window.weekly": "Hebdomadaire",

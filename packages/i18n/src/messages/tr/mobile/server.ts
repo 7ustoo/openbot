@@ -1326,6 +1326,7 @@
   "mobile.server.planLimits.resetsAt": "{time} tarihinde sıfırlanır",
   "mobile.server.planLimits.empty": "Henüz hiçbir sağlayıcı limitlerini bildirmedi.",
   "mobile.server.planLimits.notReported": "Kullanım verisi yok",
+  "mobile.server.planLimits.readFailed": "Kullanım okunamadı",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "Limit",
   "mobile.server.planLimits.window.weekly": "Haftalık",
