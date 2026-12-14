@@ -504,6 +504,7 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   modelsLoadWithSession: true,
   listedModelRefused: antigravityModelRefused,
   keepModelsOnRefreshFailure: true,
+  modelHearsAudio: (modelId) => modelId.startsWith("gemini-"),
   quietAnswerMarker: true,
   noModelsAfterRetry: () => sourceText("error.provider.geminiNoModels"),
 };
