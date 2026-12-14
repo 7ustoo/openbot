@@ -425,6 +425,7 @@ import { ChannelRequestReturns } from "./channel-request-returns";
 import { ChannelRoutineScheduler } from "./channel-routine-scheduler";
 import { ChannelService, channelLeadFailureText } from "./channel-service";
 import type { BundledProviderExecutables } from "./cli";
+import { coalescedPasses } from "./coalesced-passes";
 import type { ConversationMarkerExclusions } from "./conversation-read-store";
 import {
   type ConversationSearchBudget,
@@ -714,6 +715,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     { readAt: number; people: readonly ServerRecapPerson[]; recaps: Map<string, ServerRecap> }
   >();
   readonly #serverRecapReads = Semaphore.makeUnsafe(1);
+  readonly #backfillProviderHistory = coalescedPasses(() =>
+    this.#boot.backfillProviderHistory().pipe(
+      Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.void)),
+      Effect.andThen(this.#boot.compactThreadEvents().pipe(Effect.forkIn(this.#scope), Effect.asVoid)),
+    ),
+  );
   readonly #warmGenerations = new WarmGenerations({
     ownerFor: (provider) => this.#providers.currentClient(provider),
     createClient: (provider) => this.#providers.createProfileClient(provider),
@@ -1229,11 +1236,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               );
             yield* this.channels.recover();
             this.#channelRoutines.reconcileAll();
-            yield* this.#boot.backfillProviderHistory().pipe(
-              Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.failCause(cause) : Effect.void)),
-              Effect.andThen(this.#boot.compactThreadEvents()),
-              Effect.forkIn(this.#scope),
-            );
+            yield* this.#backfillProviderHistory().pipe(Effect.forkIn(this.#scope));
           }).pipe(
             Effect.ensuring(
               Effect.sync(() => {
