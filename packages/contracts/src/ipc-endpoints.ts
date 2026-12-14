@@ -657,6 +657,7 @@ import type {
   ScreenAskChat,
   ScreenAskDraft,
   ScreenAskReplies,
+  ScreenAskShortcut,
   ScreenAskSnapshot,
   ScreenAskStatus,
   ScreenAskTarget,
@@ -1096,6 +1097,7 @@ export const IPC_ENDPOINTS = {
   },
   screenAsk: {
     configure: request<ScreenAskWorkspace | null, ScreenAskStatus>()("screen-ask:configure"),
+    previewShortcut: request<ScreenAskShortcut | null, ScreenAskStatus>()("screen-ask:preview-shortcut"),
     open: request<ChatWindowTarget, void>()("screen-ask:open"),
     takeSnapshot: request<undefined, ScreenAskSnapshot>()("screen-ask:take-snapshot"),
     ready: request<undefined, void>()("screen-ask:ready"),

@@ -47,6 +47,9 @@
   "agent.deleteUndo.title": "{name} eliminato",
   "agent.deleteUndo.action": "Annulla",
   "agent.screenAsk.title": "Chiedi informazioni sullo schermo",
+  "agent.screenAsk.welcome":
+    "Seleziona una parte di qualsiasi app, come un grafico o un messaggio di errore. Scrivi o detta la domanda. Quando la invii, il tuo agente riceve un’immagine della sola area selezionata.",
+  "agent.screenAsk.startSelection": "Seleziona un’area",
   "agent.screenAsk.select": "Fai clic su un’area evidenziata o trascina per selezionare un’area",
   "agent.screenAsk.question": "Fai una domanda sulla selezione…",
   "agent.screenAsk.reselect": "Seleziona un’altra area",

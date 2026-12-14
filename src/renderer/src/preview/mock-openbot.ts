@@ -1573,6 +1573,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     },
     screenAsk: {
       configure: async () => "unavailable",
+      previewShortcut: async () => "unavailable",
       open: async () => undefined,
       takeSnapshot: async () => {
         throw new Error("Screen selection requires the desktop app.");

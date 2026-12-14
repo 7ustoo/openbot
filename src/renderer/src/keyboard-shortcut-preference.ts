@@ -19,7 +19,11 @@ const KEYBOARD_SHORTCUTS_STORAGE_KEY = "openbot:keyboard-shortcuts";
 
 
 export function shortcutEnvironment(): ShortcutEnvironment {
-  return { platform: currentDevicePlatform(), browser: typeof window === "undefined" || !("openbot" in window) };
+  return {
+    platform: currentDevicePlatform(),
+    browser: typeof window === "undefined" || !("openbot" in window),
+    development: import.meta.env.DEV,
+  };
 }
 
 export function useShortcutOverrides(): () => ShortcutOverrides {
