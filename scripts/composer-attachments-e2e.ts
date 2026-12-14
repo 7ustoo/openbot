@@ -1,4 +1,5 @@
 let passed = false;
+  Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGOw+Q8AAXoBPJdZhK8AAAAASUVORK5CYII=", "base64"),
 async function removeImages(editor: Locator, name = "image.png"): Promise<void> {
   const reference = editor.getByRole("button", { name: `Open attached file ${name}`, exact: true });
   while (await reference.count()) {
@@ -22,6 +23,28 @@ async function removeImages(editor: Locator, name = "image.png"): Promise<void> 
   assert.ok(textCopy["text/html"]?.includes("Before"));
   assert.ok(!/style=|class=|data-openbot-composer-fragment/u.test(textCopy["text/html"] ?? ""));
   results.push("A selection without attachments copies its text without the app styles.");
+  const release = await source.evaluateHandle((element, bytes) => {
+    const file = new File([new Uint8Array(bytes)], "image.png", { type: "image/png" });
+    const gate = Promise.withResolvers<void>();
+    file.arrayBuffer = async () => {
+      await gate.promise;
+      return Blob.prototype.arrayBuffer.call(file);
+    };
+    const clipboard = new DataTransfer();
+    clipboard.items.add(file);
+    element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: clipboard }));
+    return () => gate.resolve();
+  }, png);
+  try {
+    const preview = page.getByRole("img", { name: "image.png", exact: true });
+    await preview.evaluate((image: HTMLImageElement) => image.decode());
+    assert.equal(await layout(source), "Before  after");
+    results.push("The pasted image is visible before the file upload can read its bytes.");
+  } finally {
+    await release.evaluate((resume) => resume());
+    await release.dispose();
+  }
+  await waitReady(source);
   await removeImages(source);
   const pathItem = await page.evaluate(
     `window.openbot.agent.importAttachmentData([{ name: "passwd", mimeType: "text/plain", path: "/etc/passwd" }], "local").then(() => null, error => error.message)`,
@@ -36,7 +59,7 @@ async function removeImages(editor: Locator, name = "image.png"): Promise<void> 
   await source.fill("See the file");
   await page.locator("input[data-openbot-attachment-picker]").setInputFiles(pickedPath);
   const removePicked = page.getByRole("button", { name: "Remove picked.png", exact: true });
-  await removePicked.waitFor();
+  await page.getByRole("button", { name: "Preview picked.png", exact: true }).waitFor();
   const pickedCopy = await copy(source);
   await removePicked.click();
   await removePicked.waitFor({ state: "detached" });
