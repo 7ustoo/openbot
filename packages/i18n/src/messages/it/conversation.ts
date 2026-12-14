@@ -108,7 +108,6 @@
   "conversation.threads.view.failedBody": "Il provider non ha indicato un motivo. Invia un messaggio per riprovare.",
   "conversation.threads.deleteUndo.action": "Annulla",
   "conversation.sidePanel.pane.question": "Domanda a parte",
-  "conversation.sidePanel.pane.voice": "Voce",
   "conversation.sidePanel.pane.subagent": "Subagente",
   "conversation.sideQuestion.emptyTitle": "Chiedi su questa chat",
   "conversation.sideQuestion.emptyBody": "{name} legge questa chat per rispondere. Niente di qui finisce nella chat.",

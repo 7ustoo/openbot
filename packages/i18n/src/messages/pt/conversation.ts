@@ -108,7 +108,6 @@
   "conversation.threads.view.failedBody": "O provedor não deu um motivo. Envie uma mensagem para tentar de novo.",
   "conversation.threads.deleteUndo.action": "Desfazer",
   "conversation.sidePanel.pane.question": "Pergunta à parte",
-  "conversation.sidePanel.pane.voice": "Voz",
   "conversation.sidePanel.pane.subagent": "Subagente",
   "conversation.sideQuestion.emptyTitle": "Pergunte sobre este chat",
   "conversation.sideQuestion.emptyBody": "{name} lê este chat para responder. Nada daqui volta para o chat.",

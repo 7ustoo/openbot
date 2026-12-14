@@ -114,7 +114,6 @@
   "conversation.threads.view.failedBody": "Провайдер не указал причину. Отправьте сообщение, чтобы повторить попытку.",
   "conversation.threads.deleteUndo.action": "Отменить",
   "conversation.sidePanel.pane.question": "Побочный вопрос",
-  "conversation.sidePanel.pane.voice": "Голос",
   "conversation.sidePanel.pane.subagent": "Субагент",
   "conversation.sideQuestion.emptyTitle": "Спросите об этом чате",
   "conversation.sideQuestion.emptyBody": "{name} читает этот чат, чтобы ответить. Ничего отсюда не попадает в чат.",

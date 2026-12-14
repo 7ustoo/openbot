@@ -206,8 +206,6 @@ export function ConversationComposer() {
       openSideQuestion(text);
     };
   };
-  const openVoiceConversation = () =>
-    voiceConversationAvailable() && !voiceConversationOpen() ? toggleVoiceConversation : undefined;
   const callVoice = (): ComposerSendVoice | undefined => {
     if (!(props.agent || channel) || !voiceConversationAvailable() || voicePhase() === "recording") return undefined;
     return voiceConversationOpen() ? "end" : "start";
@@ -1052,7 +1050,6 @@ export function ConversationComposer() {
               onPickSkill={pickSkill()}
               onTeach={teachTask()}
               onSideQuestion={askSideQuestion()}
-              onVoice={openVoiceConversation()}
               newChat={newChatMenuItem()}
             />
             <div class="composer-primary-actions">
