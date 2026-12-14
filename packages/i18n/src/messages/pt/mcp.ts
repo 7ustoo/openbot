@@ -52,6 +52,8 @@
   "mcp.panel.launchTitle": "Execução",
   "mcp.panel.command": "Comando de inicialização",
     "Só o programa. A inicialização não lê este campo como uma linha de comando, então uma palavra como serve-sqlite vai em Argumentos, abaixo.",
+  "mcp.panel.argumentsDescription":
+    "Coloque cada argumento em uma linha própria, por exemplo -y em uma linha e o nome do pacote na seguinte. Mantenha em uma só linha um caminho de pasta com espaços.",
   "mcp.panel.addArgument": "Incluir argumento",
   "mcp.panel.removeArgument": "Remover o argumento {position}",
   "mcp.panel.addEnvironmentVariable": "Incluir variável de ambiente",

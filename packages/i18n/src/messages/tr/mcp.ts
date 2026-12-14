@@ -59,6 +59,8 @@
   "mcp.panel.command": "Başlatma komutu",
     "Yalnızca program. Başlatma bu alanı komut satırı olarak okumaz; serve-sqlite gibi bir sözcük aşağıdaki Bağımsız değişkenler alanına yazılır.",
   "mcp.panel.arguments": "Argümanlar",
+  "mcp.panel.argumentsDescription":
+    "Her argümanı ayrı bir satıra yaz, örneğin -y'yi bir satıra, paket adını sonraki satıra. Boşluk içeren bir klasör yolunu tek satırda bırak.",
   "mcp.panel.addArgument": "Argüman ekle",
   "mcp.panel.argument": "Bağımsız değişken {position}",
   "mcp.panel.removeArgument": "{position}. argümanı sil",
