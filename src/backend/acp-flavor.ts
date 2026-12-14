@@ -217,6 +217,7 @@ export interface AcpFlavor {
   mcpCallInputNamesServer?: true;
   bridgeToolsWithoutCard?: true;
   toolNameInTitle?: true;
+  serverToolTitle?: true;
   sessionMeta?: NewSessionRequest["_meta"];
   workspaceAsAdditionalDirectory?: true;
   loadInsteadOfResume?: { missing(response: LoadSessionResponse): boolean };
@@ -620,6 +621,7 @@ export const CURSOR_ACP_FLAVOR: AcpFlavor = {
   processWideModel: true,
   mcpServersLoadWithSession: true,
   enableMcpServers: enableCursorMcpServers,
+  serverToolTitle: true,
 };
 
 const KIMI_CODE_TOOL_CALL_TURN = /^\d+:/u;
