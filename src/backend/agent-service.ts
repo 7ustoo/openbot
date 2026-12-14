@@ -2137,6 +2137,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             Effect.asVoid,
           ),
         signInCoversAccount: (provider) => ProviderAccounts.support(provider) !== undefined,
+        readsUsage: (provider) => agentProviderDescriptor(provider).reportsUsage,
         offeredNoMore: (limit) => {
           Effect.runFork(
             this.#endpoints
@@ -2205,7 +2206,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         waitsForStoppedTurn: (agentId) => this.#waitsForStoppedTurn(agentId),
         followUsageLimit: (agentId) => {
           if (this.#startPendingRuntime(agentId)) return true;
-          if (!this.#usageLimitMove(agentId)) return this.#returnCheckPending(agentId);
+          if (!this.#usageLimitMove(agentId)) return false;
           Effect.runFork(
             this.#followUsageLimit(agentId).pipe(
               Effect.tap((moved) =>
@@ -4704,7 +4705,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     queueWhileBusy = false,
     returnWhenListed: AgentUsageLimitReturn | null = null,
   ) {
-    const returning = move === "return";
+    const returning = move === "return" || move === "trial-return";
     const failingOver = move === "provider-error";
     const idleRefusal = (previous: AgentSummary) => {
       const hasPendingWork =
@@ -4982,7 +4983,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             ? "provider-error-ended"
             : previous?.usageLimitReturn?.cause === MODEL_REMOVED_RETURN_CAUSE
               ? "model-listed-again"
-              : "usage-limit-ended",
+              : move === "trial-return"
+                ? "usage-limit-trial"
+                : "usage-limit-ended",
         previousChoice,
         !leaving ? null : spentBalance ? "spent" : unlicensed ? "unlicensed" : null,
         leaving && failingOver,
@@ -5068,18 +5071,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const move = (choice: AgentModelChoice, reasoningEffort = agent.reasoningEffort) =>
       this.#moveInput(agentId, choice, reasoningEffort);
     const returnTo = agent.usageLimitReturn && this.#returnTarget(agent.usageLimitReturn);
-    if (
-      returnTo &&
-      this.#usageLimitReady(returnTo) &&
-      (returnTo.cause === MODEL_REMOVED_RETURN_CAUSE || this.#usageLimits.returnConfirmed(usageLimitOf(returnTo)))
-    )
+    const check =
+      returnTo && this.#usageLimitReady(returnTo)
+        ? returnTo.cause === MODEL_REMOVED_RETURN_CAUSE || returnTo.cause === "provider-error"
+          ? "confirmed"
+          : this.#usageLimits.returnCheck(usageLimitOf(returnTo))
+        : "wait";
+    if (returnTo && check !== "wait")
       return {
         input: {
           ...move(returnTo, returnTo.reasoningEffort),
           ...(returnTo.fastMode ? { fastMode: true } : {}),
           ...(returnTo.fastMode && returnTo.ultrafast ? { ultrafast: true } : {}),
         },
-        move: "return",
+        move: check === "trial" ? "trial-return" : "return",
       };
     const limited = !this.#usageLimits.mayDrain(agentId);
     if (limited && this.#usageLimits.mayTry(agentId) && this.#modelChoiceReady(agentModelChoice(agent))) return null;
@@ -5121,11 +5126,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
     if (model && !model.supportedReasoningEfforts.includes(effort)) return undefined;
     return { ...returnTo, reasoningEffort: effort };
-  }
-
-  #returnCheckPending(agentId: string): boolean {
-    const returnTo = this.#store.get(agentId)?.usageLimitReturn;
-    return returnTo !== undefined && this.#usageLimits.returnPending(usageLimitOf(this.#returnTarget(returnTo)));
   }
 
   #returnTarget(returnTo: AgentUsageLimitReturn): AgentUsageLimitReturn {
@@ -5564,7 +5564,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return sourceText(MODEL_SWITCH_TEXT[reason], { model });
     };
     const text = note(true);
-    const itemType = MODEL_SWITCH_ITEM_TYPES[reason === "model-listed-again" ? "model-removed" : reason];
+    const itemType =
+      MODEL_SWITCH_ITEM_TYPES[
+        reason === "model-listed-again"
+          ? "model-removed"
+          : reason === "usage-limit-trial"
+            ? "usage-limit-ended"
+            : reason
+      ];
     const switchRow = (turnId?: string): ConversationMessage => ({
       id: `model-switch-${randomUUID()}`,
       ...(turnId ? { turnId } : {}),
@@ -9313,9 +9320,9 @@ export class AgentLifecycleFailed extends Schema.TaggedError<AgentLifecycleFaile
 const POOL_READ_INTERVAL_MS = 4 * 60_000;
 const PROVIDER_ACCOUNT_REMOVAL_POLL_MS = 1_000;
 
-type ModelMove = "return" | "provider-error" | "next-turn" | "pool";
+type ModelMove = "return" | "trial-return" | "provider-error" | "next-turn" | "pool";
 
-type ModelSwitchNote = ModelSwitchReason | "model-listed-again";
+type ModelSwitchNote = ModelSwitchReason | "model-listed-again" | "usage-limit-trial";
 
 const RUNTIME_UPDATE_KEYS: ReadonlySet<string> = new Set([
   "agentId",
@@ -9340,6 +9347,7 @@ const MODEL_SWITCH_TEXT = {
   "provider-error": "status.agent.modelSwitchedForError",
   "provider-error-ended": "status.agent.modelReturnedAfterError",
   "model-listed-again": "status.agent.modelReturnedWhenListed",
+  "usage-limit-trial": "status.agent.modelTriedAfterLimit",
 } as const;
 
 function agentModelChoice(agent: AgentSummary): AgentModelChoice {

@@ -4,6 +4,8 @@
   "status.agent.instructionsChanged": "Ha aggiornato le sue istruzioni",
   "status.agent.modelSwitchedForLimit": "Limite di utilizzo raggiunto. Passato a {model}.",
   "status.agent.modelReturnedAfterLimit": "Limite di utilizzo terminato. Tornato a {model}.",
+  "status.agent.modelTriedAfterLimit":
+    "Tornato a {model} per riprovare. Il provider non indica se il limite di utilizzo è terminato.",
   "status.agent.routineSkippedRunOpen": "Saltata: l'ultima esecuzione non era finita",
   "status.agent.routineSkippedUsageLimit": "Saltata: limite di utilizzo raggiunto",
   "status.agent.modelSwitchedForError": "Errore del provider. Passato a {model}.",
