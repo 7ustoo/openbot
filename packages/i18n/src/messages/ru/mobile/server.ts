@@ -424,7 +424,6 @@
   "mobile.server.members.removeTitle": "Удалить {name}?",
   "mobile.server.members.removeBody": "Доступ к {server} будет закрыт. Чтобы вернуться, понадобится новое приглашение.",
   "mobile.server.members.expires": "Истекает",
-  "mobile.server.settings.yourRole": "Ваша роль",
   "mobile.server.settings.memberCount": {
     one: "{count} из {limit}",
     few: "{count} из {limit}",
