@@ -609,7 +609,7 @@
     "O serviço hospedado baixa atualizações em segundo plano. Uma atualização baixada inicia na próxima inicialização do servidor. Aguarde o trabalho ativo terminar antes de parar e retomar o servidor. Se ele continuar em uma versão antiga, contate o administrador do computador anfitrião.",
     "No computador anfitrião, execute sudo openbot update para instalar a versão mais recente. Este comando interrompe o OpenBot. Aguarde o trabalho ativo terminar primeiro. Downloads automáticos são instalados na próxima inicialização.",
     "No computador anfitrião do Docker, baixe a nova imagem do OpenBot e crie o contêiner de novo com os mesmos volumes de dados. Aguarde o trabalho ativo terminar primeiro. Mantenha os volumes existentes para preservar seus dados.",
-    "Esta instalação não pode se substituir. Peça ao administrador do computador anfitrião para instalar a versão compatível de github.com/nightly-labs/openbot/releases. Mantenha os dados existentes do OpenBot.",
+    "Esta instalação não pode se substituir. Peça ao administrador do computador anfitrião para instalar a versão compatível de github.com/openbot-hub/openbot/releases. Mantenha os dados existentes do OpenBot.",
     "Esta é uma compilação de desenvolvimento. Use uma versão instalada do OpenBot para verificar atualizações.",
   "server.update.check": "Procurar atualizações",
   "server.update.start": "Atualizar ao ficar ocioso",

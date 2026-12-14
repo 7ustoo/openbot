@@ -632,7 +632,7 @@
     "Il servizio ospitato scarica gli aggiornamenti in background. Un aggiornamento scaricato parte al successivo avvio del server. Attendi che il lavoro in corso finisca prima di fermare e riprendere il server. Se resta su una versione vecchia, contatta l’amministratore dell’host.",
     "Sull’host, esegui sudo openbot update per installare l’ultima versione. Questo comando ferma OpenBot. Attendi prima che il lavoro in corso finisca. I download automatici vengono installati al successivo avvio.",
     "Sull’host Docker, scarica la nuova immagine di OpenBot e ricrea il container con gli stessi volumi di dati. Attendi prima che il lavoro in corso finisca. Mantieni i volumi esistenti per conservare i tuoi dati.",
-    "Questa installazione non può sostituirsi da sola. Chiedi all’amministratore dell’host di installare la versione compatibile da github.com/nightly-labs/openbot/releases. Mantieni i dati di OpenBot esistenti.",
+    "Questa installazione non può sostituirsi da sola. Chiedi all’amministratore dell’host di installare la versione compatibile da github.com/openbot-hub/openbot/releases. Mantieni i dati di OpenBot esistenti.",
     "Questa è una versione di sviluppo. Per cercare aggiornamenti usa una versione di OpenBot installata.",
   "server.update.check": "Verifica aggiornamenti",
   "server.update.start": "Aggiorna se inattivo",

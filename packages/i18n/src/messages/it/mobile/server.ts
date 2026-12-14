@@ -1311,6 +1311,7 @@
   "mobile.server.update.status.available": "{version} è disponibile.",
   "mobile.server.update.status.downloading": "Download di {version} · {progress}",
   "mobile.server.update.status.downloadingUnknown": "Download di {version}…",
+    "Questa installazione non può aggiornarsi da sola. Chiedi all'amministratore dell'host di installare la versione compatibile da github.com/openbot-hub/openbot/releases. Mantieni i dati di OpenBot esistenti.",
   "mobile.server.update.start": "Aggiorna se inattivo",
   "mobile.server.update.restartNow": "Riavvia ora",
   "mobile.server.update.earlyAccessTitle": "Accesso anticipato",
