@@ -23,6 +23,8 @@
     "Sfocatura dietro menu e finestre di dialogo. All’inizio è spenta su un computer senza GPU.",
   "settings.movingFaces.description":
     "I volti degli agenti sbattono le palpebre e si muovono. All’inizio sono fermi su un computer senza GPU.",
+  "settings.iconAnimations.title": "Animazioni delle icone",
+  "settings.iconAnimations.description": "Le icone rimbalzano quando passi il puntatore su un controllo.",
   "settings.startupAnimation.title": "Animazione di avvio",
   "settings.startupAnimation.description": "Mostra l’animazione degli agenti mentre OpenBot si apre.",
   "settings.logoColor.title": "Colore del logo OpenBot",
