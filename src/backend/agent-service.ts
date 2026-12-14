@@ -438,7 +438,12 @@ import { crmChangedEvent } from "./crm/crm-changed-event";
 import type { ConversationPageOptions } from "./database/conversation-queries";
 import type { ProviderSession } from "./database/provider-sessions";
 import type { ServerRecapPerson } from "./database/server-recap";
-import { readServerRecapInWorker, readUsageReportInWorker } from "./database/usage-report-reader";
+import { memberMessageStats } from "./database/usage-report";
+import {
+  readMemberMessageStatsInWorker,
+  readServerRecapInWorker,
+  readUsageReportInWorker,
+} from "./database/usage-report-reader";
 import { reportOriginalFailure } from "./effect-boundary";
 import { GMAIL_MCP_URL } from "./gmail-drafts";
 import { type HostMemory, lowMemoryStopText } from "./host-memory";
@@ -716,6 +721,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     string,
     { readAt: number; people: readonly ServerRecapPerson[]; recaps: Map<string, ServerRecap> }
   >();
+  #messageTotals?: { readAt: number; totals: Map<string, SentMessageStats> };
+  readonly #messageReads = Semaphore.makeUnsafe(1);
   readonly #serverRecapReads = Semaphore.makeUnsafe(1);
   readonly #backfillProviderHistory = coalescedPasses(() =>
     this.#boot.backfillProviderHistory().pipe(
@@ -2699,6 +2706,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           logger.warn("The usage report worker failed. The report runs on the main thread.", toLogValue(failure.cause)),
         ).pipe(Effect.andThen(readOnMain)),
       ),
+    );
+  }).bind(this);
+
+  readonly getMemberMessageStats = Effect.fn("AgentService.getMemberMessageStats")(function* (
+    this: AgentService,
+    senderIds: readonly string[],
+  ) {
+    const service = this;
+    return yield* this.#messageReads.withPermits(1)(
+      Effect.gen(function* () {
+        const cached = service.#messageTotals;
+        if (cached && Date.now() - cached.readAt < 30_000) return memberMessageStats(cached.totals, senderIds);
+        const workerPath = service.#usageReportWorkerPath;
+        const totals = yield* workerPath
+          ? readMemberMessageStatsInWorker({ databasePath: service.#store.database.path, workerPath })
+          : lifecycleStep("read member message stats", () => service.#store.database.usage.readMemberMessageStats());
+        service.#messageTotals = { readAt: Date.now(), totals };
+        return memberMessageStats(totals, senderIds);
+      }),
     );
   }).bind(this);
 

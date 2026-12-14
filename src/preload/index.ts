@@ -715,6 +715,7 @@ const agentGroup = bridgeGroup(IPC_ENDPOINTS.agent, {
   getStatus: decodeAgentStatusFromMain,
   getRuntimeSnapshot: decodeAgentRuntimeSnapshot,
   getHostAnalytics: decodeHostAnalyticsFromMain,
+  getMemberMessageStats: (value) => (value === null ? null : decodeSentMessageStats(value)),
   getServerRecap: decodeOptionalServerRecap,
   getAnalytics: decodeAgentAnalyticsFromMain,
   getUsage: decodeAccountUsageFromMain,

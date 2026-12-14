@@ -38,6 +38,7 @@ import { attentionKey } from "../agents/agent-runtime-snapshot";
 import { useAgents } from "../agents/agents-context";
 import { useChannels } from "../channels/channels-context";
 import { useServers } from "../servers/servers-context";
+import { noteLicenseReminderSend } from "../settings/license-reminder";
 import { notifyTeamTyping } from "../team/team-typing";
 import { useWindowPage } from "../window/window-page-context";
 import { takeAttachmentKinds } from "./attachment-analytics";
@@ -128,7 +129,7 @@ const Conversation = createSimpleContext({
   name: "Conversation",
   init: () => {
     const windowPage = useWindowPage();
-    const { appFocused, chatWindow } = usePlatform();
+    const { appFocused, chatWindow, landingPreview } = usePlatform();
     const { activeServerId, activeServer } = useServers();
     const { agentChatsToMarkRead, agentChatsToRetryRead, autoReadAgentMessages } = useAgentReadTracking();
     const scopeIsCurrent = createScopeGuard();
@@ -1192,7 +1193,9 @@ const Conversation = createSimpleContext({
           ...(voiceRecordingDraftId ? { voiceRecordingDraftId } : {}),
         };
         noteAgentRequest(serverId, agentId);
+        const sender = signedInAccount();
         const receipt = await conversationPort().agent.sendMessage(input, serverId);
+        if (!landingPreview) noteLicenseReminderSend(sender, serverId);
         const errorKey = agentConversationKey(serverId, agentId);
         setUiErrors((current) => ({ ...current, [errorKey]: [] }));
         analytics.track("message_send", {
