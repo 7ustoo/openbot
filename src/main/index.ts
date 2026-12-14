@@ -2078,11 +2078,21 @@ if (!hasSingleInstanceLock) {
           sendToRenderer(window, IPC_ENDPOINTS.app.appLogoColorPreference, preference);
         }
       });
+      const isAppWindow = (window: BrowserWindow | null) =>
+        window !== null && (window === windowHolder.current || windows.getSecondaryWindows().includes(window));
       setWindowAppearance(appearance.preference);
+      const pendingAppearance = new WeakSet<BrowserWindow>();
       appearance.subscribe((preference) => {
         setWindowAppearance(preference);
         for (const window of BrowserWindow.getAllWindows()) {
-          sendToRenderer(window, IPC_ENDPOINTS.app.appAppearancePreference, preference);
+          if (sendToRenderer(window, IPC_ENDPOINTS.app.appAppearancePreference, preference)) continue;
+          if (!isAppWindow(window) || pendingAppearance.has(window) || window.isDestroyed()) continue;
+          if (window.webContents.isDestroyed() || !window.webContents.isLoadingMainFrame()) continue;
+          pendingAppearance.add(window);
+          window.webContents.once("did-stop-loading", () => {
+            pendingAppearance.delete(window);
+            sendToRenderer(window, IPC_ENDPOINTS.app.appAppearancePreference, appearance.preference);
+          });
         }
       });
       interfaceSize.subscribe((preference) => {
@@ -2198,8 +2208,6 @@ if (!hasSingleInstanceLock) {
             ),
           );
       });
-      const isAppWindow = (window: BrowserWindow | null) =>
-        window !== null && (window === windowHolder.current || windows.getSecondaryWindows().includes(window));
       app.on("browser-window-focus", (_event, window) => {
         if (isAppWindow(window)) {
           startDirectoryWatch();
