@@ -405,7 +405,7 @@ export class AttachmentFiles {
       const id = randomUUID();
       const name = uniqueName(sanitizeName(source.path), usedNames);
       const generatedRoot = join(this.#transfersRoot, "generated", id);
-      return { id, name, source, generatedRoot, targetPath: join(generatedRoot, name) };
+      return { id, name, source, generatedRoot, targetPath: join(generatedRoot, fileNameOutsideAsarArchives(name)) };
     });
 
     let completed = false;
@@ -716,6 +716,10 @@ function safeArchiveSegment(value: string): string {
       .replace(/^\.+/, "")
       .slice(0, 120) || "item"
   );
+}
+
+function fileNameOutsideAsarArchives(name: string): string {
+  return extname(name).toLowerCase() === ".asar" ? `${name}_` : name;
 }
 
 function uniqueName(name: string, used: Set<string>): string {
