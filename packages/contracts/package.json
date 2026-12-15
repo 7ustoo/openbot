@@ -107,6 +107,7 @@
     "./whatsapp-app": "./src/whatsapp-app.ts",
     "./team-api-routes": "./src/team-api-routes.ts",
     "./two-step-code": "./src/two-step-code.ts",
+    "./vault-website": "./src/vault-website.ts",
     "./health": "./src/health.ts",
     "./team-protocol": "./src/team-protocol/index.ts",
     "./team-protocol/client-kind-v1": "./src/team-protocol/client-kind-v1.ts",
