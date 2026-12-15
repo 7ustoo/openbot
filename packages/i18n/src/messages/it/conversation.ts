@@ -64,6 +64,7 @@
   "conversation.threads.name": "Nome del thread",
   "conversation.threads.closeTab": "Chiudi scheda",
   "conversation.threads.closeOthers": "Chiudi altre schede",
+  "conversation.threads.closeLeft": "Chiudi schede a sinistra",
   "conversation.threads.closeRight": "Chiudi schede a destra",
   "conversation.threads.toSide": "Apri accanto alla chat",
   "conversation.threads.toChat": "Apri nella chat",

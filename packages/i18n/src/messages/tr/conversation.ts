@@ -78,6 +78,7 @@
   "conversation.threads.name": "Mesaj dizisi adı",
   "conversation.threads.closeTab": "Sekmeyi kapat",
   "conversation.threads.closeOthers": "Diğer sekmeleri kapat",
+  "conversation.threads.closeLeft": "Soldaki sekmeleri kapat",
   "conversation.threads.closeRight": "Sağdaki sekmeleri kapat",
   "conversation.threads.toSide": "Sohbetin yanında aç",
   "conversation.threads.toChat": "Sohbette aç",
