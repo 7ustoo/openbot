@@ -14,8 +14,6 @@
   "webClient.login.wait": "Aspetta prima di chiedere un altro codice.",
   "webClient.login.accountInvalid": "La risposta dell'account non è valida.",
   "webClient.login.responseInvalid": "La risposta di accesso non è valida.",
-  "webClient.pane.navigation": "Navigazione nel workspace",
-  "webClient.pane.workspace": "Workspace",
   "webClient.phoneApp.title": "Usa l’app OpenBot",
   "webClient.phoneApp.description": "Sul telefono, OpenBot funziona meglio nell’app. Accedi con la stessa email.",
   "webClient.phoneApp.ios": "Scarica per iPhone",

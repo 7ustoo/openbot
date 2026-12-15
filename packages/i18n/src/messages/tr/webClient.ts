@@ -14,7 +14,6 @@
   "webClient.login.wait": "Başka bir kod istemek için biraz bekleyin.",
   "webClient.login.accountInvalid": "Hesap yanıtı geçersiz.",
   "webClient.login.responseInvalid": "Oturum açma yanıtı geçersiz.",
-  "webClient.pane.navigation": "Çalışma alanında gezinme",
   "webClient.phoneApp.title": "OpenBot uygulamasını kullanın",
   "webClient.phoneApp.description": "Telefonda OpenBot en iyi uygulamada çalışır. Aynı e-posta ile giriş yapın.",
   "webClient.phoneApp.ios": "iPhone için indir",
