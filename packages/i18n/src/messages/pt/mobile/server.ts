@@ -24,6 +24,7 @@
     "Arraste as alças para mover ferramentas. Ferramentas desafixadas só aparecem durante a edição. A ordem é salva neste dispositivo.",
   "mobile.server.drawer.doneEditingSidebar": "Concluir edição",
   "mobile.server.drawer.join": "Participar de um servidor",
+  "mobile.server.drawer.credits.labelServer": "Créditos: {server} em {name}",
   "mobile.server.drawer.close": "Fechar a gaveta de servidores",
   "mobile.server.invite.noExpiry": "{role} · Sem expiração",
   "mobile.server.invite.expires": "{role} · Válido até {date}",

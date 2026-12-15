@@ -27,6 +27,7 @@
   "mobile.server.drawer.doneEditingSidebar": "Завершить изменение",
   "mobile.server.drawer.join": "Вступить на сервер",
   "mobile.server.drawer.add": "Новый сервер",
+  "mobile.server.drawer.credits.labelServer": "Кредиты: сервер {name}: {server}",
   "mobile.server.drawer.close": "Скрыть панель серверов",
   "mobile.server.invite.noExpiry": "{role} · Без срока действия",
   "mobile.server.invite.expires": "{role} · истекает {date}",

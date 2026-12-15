@@ -30,6 +30,7 @@
   "mobile.server.drawer.doneEditingSidebar": "完成编辑",
   "mobile.server.drawer.join": "加入一台服务器",
   "mobile.server.drawer.add": "新增服务器",
+  "mobile.server.drawer.credits.labelServer": "积分：{name} 上的 {server}",
   "mobile.server.drawer.close": "收起服务器抽屉",
   "mobile.server.invite.noExpiry": "{role} · 永不过期",
   "mobile.server.invite.expires": "{role} · {date} 到期",

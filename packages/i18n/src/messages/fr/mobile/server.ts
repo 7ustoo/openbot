@@ -35,6 +35,7 @@ export const messages = {
   "mobile.server.drawer.join": "Rejoindre un serveur",
   "mobile.server.drawer.add": "Ajouter un serveur",
   "mobile.server.drawer.settings": "Réglages",
+  "mobile.server.drawer.credits.labelServer": "Crédits : {server} sur {name}",
   "mobile.server.drawer.close": "Fermer le panneau des serveurs",
   "mobile.server.invite.noExpiry": "{role} · Sans expiration",
   "mobile.server.invite.expires": "{role} · Expire le {date}",

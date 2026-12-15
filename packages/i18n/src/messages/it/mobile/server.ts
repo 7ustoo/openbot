@@ -29,6 +29,7 @@
   "mobile.server.drawer.doneEditingSidebar": "Fine modifica",
   "mobile.server.drawer.join": "Entra in un server",
   "mobile.server.drawer.add": "Aggiungi un nuovo server",
+  "mobile.server.drawer.credits.labelServer": "Crediti: {server} su {name}",
   "mobile.server.drawer.close": "Chiudi l’elenco dei server",
   "mobile.server.invite.noExpiry": "{role} · Non scade",
   "mobile.server.invite.expires": "{role} · Scadenza: {date}",

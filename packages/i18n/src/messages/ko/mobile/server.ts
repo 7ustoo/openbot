@@ -35,6 +35,7 @@ export const messages = {
   "mobile.server.drawer.join": "서버 참여",
   "mobile.server.drawer.add": "서버 추가",
   "mobile.server.drawer.settings": "설정",
+  "mobile.server.drawer.credits.labelServer": "크레딧: {name}에 {server}",
   "mobile.server.drawer.close": "서버 목록 닫기",
   "mobile.server.invite.noExpiry": "{role} · 만료 없음",
   "mobile.server.invite.expires": "{role} · {date} 만료",

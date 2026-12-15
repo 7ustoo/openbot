@@ -35,6 +35,7 @@ export const messages = {
   "mobile.server.drawer.join": "サーバーに参加",
   "mobile.server.drawer.add": "サーバーを追加",
   "mobile.server.drawer.settings": "設定",
+  "mobile.server.drawer.credits.labelServer": "クレジット: {name} に {server}",
   "mobile.server.drawer.close": "サーバーパネルを閉じる",
   "mobile.server.invite.noExpiry": "{role} · 有効期限なし",
   "mobile.server.invite.expires": "{role} · 有効期限 {date}",

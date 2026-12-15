@@ -28,6 +28,7 @@
   "mobile.server.drawer.join": "Sunucuya katıl",
   "mobile.server.drawer.add": "Sunucu ekle",
   "mobile.server.drawer.settings": "Tercihler",
+  "mobile.server.drawer.credits.labelServer": "Krediler: {name}: {server}",
   "mobile.server.drawer.close": "Sunucu menüsünü kapat",
   "mobile.server.invite.noExpiry": "{role} · Süresiz",
   "mobile.server.invite.expires": "{role} · Bitiş: {date}",

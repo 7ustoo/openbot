@@ -37,6 +37,7 @@ export const messages = {
   "mobile.server.drawer.join": "加入一台伺服器",
   "mobile.server.drawer.add": "新增伺服器",
   "mobile.server.drawer.settings": "設定",
+  "mobile.server.drawer.credits.labelServer": "點數：{name} 上的 {server}",
   "mobile.server.drawer.close": "收起伺服器抽屜",
   "mobile.server.invite.noExpiry": "{role} · 永不過期",
   "mobile.server.invite.expires": "{role} · {date} 到期",

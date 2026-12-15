@@ -42,6 +42,7 @@ export const messages = {
   "mobile.server.drawer.join": "الانضمام إلى خادم",
   "mobile.server.drawer.add": "إضافة خادم",
   "mobile.server.drawer.settings": "الإعدادات",
+  "mobile.server.drawer.credits.labelServer": "الأرصدة: {server} على {name}",
   "mobile.server.drawer.close": "إغلاق درج الخوادم",
   "mobile.server.invite.noExpiry": "{role} · بلا انتهاء صلاحية",
   "mobile.server.invite.expires": "{role} · تنتهي في {date}",

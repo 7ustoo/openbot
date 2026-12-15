@@ -139,6 +139,7 @@ export const messages = {
   "mobile.server.drawer.join": "הצטרפות לשרת",
   "mobile.server.drawer.add": "הוספת שרת",
   "mobile.server.drawer.settings": "הגדרות",
+  "mobile.server.drawer.credits.labelServer": "קרדיטים: {server} ב-{name}",
   "mobile.server.drawer.close": "סגירת מגירת השרתים",
   "mobile.server.invite.noExpiry": "{role} · ללא תפוגה",
   "mobile.server.invite.expires": "{role} · תפוגה ב-{date}",
