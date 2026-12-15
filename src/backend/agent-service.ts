@@ -1850,6 +1850,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         isProviderAssigned: (provider) => this.#store.list().some((agent) => this.#usesProvider(agent, provider)),
         isProviderAssignedToListedAgent: (provider) =>
           withoutWorkflowBuilder(this.#store.list()).some((agent) => this.#usesProvider(agent, provider)),
+        isProviderReferenced: (provider) =>
+          this.#store
+            .list()
+            .some(
+              (agent) =>
+                this.#usesProvider(agent, provider) ||
+                agent.usageLimitReturn?.provider === provider ||
+                agent.backupModels?.order.some((choice) => choice.provider === provider) === true,
+            ),
         afterIdleCheck: () => this.#deleteReleasedFolders(),
         captureConfigRevision: () => this.#endpoints.committedRevision(),
         endpointsPending: (harness) => this.#endpoints.pending(harness),
