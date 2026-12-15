@@ -10,6 +10,7 @@ import {
   type AgentProviderRef,
   type AgentSummary,
   type AvatarImageInput,
+  agentAccessRank,
   CHANNEL_ASSIGNMENT_LIMIT,
   CHANNEL_ASSIGNMENT_LIMIT_ERROR,
   CHANNEL_CHANGE_ITEM_TYPE,
@@ -182,6 +183,8 @@ interface ChannelHandoffCommand {
 
 type ChannelServiceCommand = ChannelCommand | ChannelHandoffCommand;
 
+export type ChannelActor = { id: string; name: string; unusableAgentIds?: ReadonlySet<string> };
+
 const CHANNEL_HANDOFF_AUTHOR_PREFIX = "agent:";
 
 function withoutFolders({ folders: _folders, ...channel }: Channel): Channel {
@@ -251,6 +254,7 @@ export class ChannelService {
 
   readonly command = Effect.fn("ChannelService.command")(
     (
+      actor: ChannelActor,
     ) => {
       const operation = Effect.suspend(() => this.apply(beforeApply(command), actor));
       return command.type === "stop" || command.type === "archive"
@@ -670,7 +674,7 @@ export class ChannelService {
   private readonly apply = Effect.fn("ChannelService.apply")(function* (
     this: ChannelService,
     command: ChannelServiceCommand,
-    actor: { id: string; name: string },
+    actor: ChannelActor,
     notes: ChannelMessage[] = [],
   ): Effect.fn.Return<Channel, ChannelOperationError> {
     const operationId = `${actor.id}:${command.operationId}`;
@@ -826,7 +830,7 @@ export class ChannelService {
             state: "paused",
             error: "The parent request changed.",
           }),
-        const eligible = this.eligibleMembers(current);
+        const eligible = this.eligibleMembers(current).filter((agentId) => !unusableBy(actor, agentId));
         const recipients = this.#recipients(eligible, text, command.recipientAgentId);
         const runningRequest = open.length === 1 && open[0]?.state === "running" ? open[0].requestMessageId : null;
         const runningRequestMessage = runningRequest
@@ -878,7 +882,7 @@ export class ChannelService {
         const stoppedRequest = newestStopped ? stoppedTasks.filter((task) => sameRequest(task, newestStopped)) : [];
         const own = (tasks: ChannelTask[]) => newest(tasks.filter((task) => task.ownerAgentId === recipients[0]));
         const recipientStopped = own(paused) ?? own(failed);
-        const continued: ChannelTask[] =
+        const candidates: ChannelTask[] =
           recipients.length > 1
             ? []
             : referenced?.taskId
@@ -897,6 +901,11 @@ export class ChannelService {
                         open.every((task) => roots.some((root) => root.id === task.rootTaskId))
                       ? openRoots
                       : [];
+        const continued = candidates.some((item) =>
+          [item, ...descendants(allTasks, item.id)].some((task) => unusableBy(actor, task.ownerAgentId)),
+        )
+          ? []
+          : candidates;
         const previous = continued[0];
             ? eligible.find((agentId) => agentId === referenced.author.id)
         const heldReply = (item: ChannelTask) =>
@@ -919,6 +928,7 @@ export class ChannelService {
           ...resumed.slice(1),
           ...recipients.slice(1).map((agentId) => this.newTask(current.id, id, text, agentId)),
         ];
+        const message = this.message(current.id, task.id, { kind: "member", id: actor.id, name: actor.name }, text, id);
         const affected = continued.flatMap((item) => descendants(allTasks, item.id));
           .filter((item) => !continued.some((entry) => entry.id === item.id))
         const continuedIds = continued.map((item) => item.id);
@@ -987,7 +997,11 @@ export class ChannelService {
     if (command.type === "request") {
       const recipientAgentId = command.recipientAgentId;
       if (recipientAgentId) yield* channelSync(() => this.requireMember(channel, recipientAgentId));
-      const recipients = this.#recipients(this.eligibleMembers(channel), command.text, recipientAgentId);
+      const recipients = this.#recipients(
+        this.eligibleMembers(channel).filter((agentId) => !unusableBy(actor, agentId)),
+        command.text,
+        recipientAgentId,
+      );
       const [owner = null, ...rest] = recipients;
       const task = this.newTask(channel.id, command.requestMessageId, command.text, owner);
       const others = rest.map((agentId) => this.newTask(channel.id, command.requestMessageId, command.text, agentId));
@@ -1316,6 +1330,14 @@ export class ChannelService {
     });
   }
 
+  namedAgents(channelId: string, text: string): string[] {
+    if (!this.store.exists(channelId)) return [];
+    const eligible = this.eligibleMembers(this.store.get(channelId));
+    const address = leadingAddress(text);
+    const mentions = address.mentions.map((mention) => mention.id).filter((agentId) => eligible.includes(agentId));
+    return mentions.length || address.everyone ? mentions : this.#typedAddress(eligible, text.slice(address.end));
+  }
+
   #recipients(eligible: readonly string[], text: string, recipientAgentId: string | null | undefined): string[] {
     const address = leadingAddress(text);
     const mentions = address.mentions.map((mention) => mention.id).filter((agentId) => eligible.includes(agentId));
@@ -1579,13 +1601,26 @@ export class ChannelService {
               decision = { agentId: lead.id };
             }
           }
+          const members = this.eligibleMembers(channel);
+          const person = channelResult(
+            yield* Effect.result(channelSync(() => this.#requester(channelId, task, [task]))),
+          );
+          const usable = (agentId: string | null) =>
+            person === null ||
+            agentId === null ||
+            agentAccessRank(this.hooks.personAgentLevel?.(person.id, agentId) ?? "manage") >= agentAccessRank("chat");
           const continuedTaskId = "taskId" in decision && inScope === null ? decision.taskId : null;
-          const existing =
+          const openTasks =
             continuedTaskId === null
-              ? undefined
-              : channelResult(yield* Effect.result(channelSync(() => this.store.tasks(channelId)))).find(
-                  (item) => item.id === continuedTaskId && item.id !== task?.id && !terminal(item),
-                );
+              ? []
+              : channelResult(yield* Effect.result(channelSync(() => this.store.tasks(channelId))));
+          const existing = openTasks.find(
+            (item) =>
+              item.id === continuedTaskId &&
+              item.id !== task?.id &&
+              !terminal(item) &&
+              [item, ...descendants(openTasks, item.id)].every((entry) => usable(entry.ownerAgentId)),
+          );
           const ownerAgentId = existing?.ownerAgentId;
           if (existing && ownerAgentId) {
             channelResult(yield* Effect.result(channelSync(() => this.requireMember(channel, ownerAgentId))));
@@ -1646,7 +1681,7 @@ export class ChannelService {
             });
             decision = { agentId: lead.id };
           }
-          const eligible = this.eligibleMembers(channel);
+          const eligible = members.filter(usable);
           const tags = chatTagReferences(task.instruction);
           const named = [
             ...new Set([
@@ -1660,10 +1695,7 @@ export class ChannelService {
             ]),
           ];
           const unnamedIdle = "idle" in decision && !named.length;
-          if (
-            unnamedIdle &&
-            channelResult(yield* Effect.result(channelSync(() => this.#requester(channelId, task, [task])))) === null
-          ) {
+          if (unnamedIdle && person === null) {
             channelResult(
               yield* Effect.result(
                 channelSync(() => this.store.update(channel, { tasks: [{ ...task, state: "completed" }] })),
@@ -1686,7 +1718,7 @@ export class ChannelService {
             ),
           ];
           const chosen = picked.filter((agentId) => eligible.includes(agentId));
-          if (!chosen.length && eligible.includes(lead.id)) {
+          if (!chosen.length && members.includes(lead.id)) {
             logger.warn("A routing answer named no member who can take work, so the lead takes the request.", {
               channelId,
               provider: lead.provider,
@@ -4177,7 +4209,11 @@ function channelCandidate(message: ConversationMessage): boolean {
 function activeAssignment(assignment: ChannelAssignment): boolean {
   return ACTIVE_ASSIGNMENT_STATES.includes(assignment.state);
 }
-function descendants(tasks: ChannelTask[], id: string): ChannelTask[] {
+function unusableBy(actor: ChannelActor, agentId: string | null): boolean {
+  return agentId !== null && actor.unusableAgentIds?.has(agentId) === true;
+}
+
+export function descendants(tasks: readonly ChannelTask[], id: string): ChannelTask[] {
   const selected = new Set([id]);
   for (let changed = true; changed; ) {
     changed = false;
