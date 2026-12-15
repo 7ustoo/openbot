@@ -692,7 +692,7 @@ export class ProviderRuntime implements ProviderPort {
     });
     this.#cliLogin = new CliLoginFlow({
       scope: () => this.#scope,
-      resolveCli: (provider) => this.#resolveProviderCli(provider).pipe(toCliLoginFailed),
+      resolveCli: (provider) => this.#resolveProviderCli(provider, { userStart: true }).pipe(toCliLoginFailed),
       authenticate: (provider, cli) =>
         this.#authenticateClient(provider, cli, { startTimeoutMs: this.#longStartWaitMs(provider) }).pipe(
           toCliLoginFailed,
@@ -998,8 +998,8 @@ export class ProviderRuntime implements ProviderPort {
     {
       preferInstalled = true,
       wake = false,
-      skipUnusedLaunchers = false,
-    }: { preferInstalled?: boolean; wake?: boolean; skipUnusedLaunchers?: boolean } = {},
+      userStart = false,
+    }: { preferInstalled?: boolean; wake?: boolean; userStart?: boolean } = {},
   ) {
     return yield* Effect.gen({ self: this }, function* () {
       yield* providerStep(() => this.requireProviderOn(provider));
@@ -1018,9 +1018,9 @@ export class ProviderRuntime implements ProviderPort {
       const unchanged = wake ? this.#unchangedWakeCli(provider, choice) : null;
       if (unchanged && (cliProvider !== "codex" || (yield* isCompleteCodex(unchanged)))) return unchanged;
       this.#wakeClis.delete(provider);
-      if (!skipUnusedLaunchers) this.#launchersAllowed.add(provider);
+      if (userStart) this.#launchersAllowed.add(provider);
       const skipLaunchers =
-        skipUnusedLaunchers &&
+        !userStart &&
         !choice.installedChosen &&
         !this.#launchersAllowed.has(provider) &&
         !(this.#hooks.isProviderReferenced ?? this.#hooks.isProviderAssigned)(provider);
@@ -1907,9 +1907,7 @@ export class ProviderRuntime implements ProviderPort {
           yield* this.#connect(
             "starting",
             [first],
-            othersFollow
-              ? { othersFollow, refreshRuntimeInBackground: true, skipReadyHook: true, skipUnusedLaunchers: true }
-              : { skipUnusedLaunchers: true },
+            othersFollow ? { othersFollow, refreshRuntimeInBackground: true, skipReadyHook: true } : {},
           ).pipe(
             Effect.ensuring(
               Effect.suspend(() => {
@@ -1924,7 +1922,6 @@ export class ProviderRuntime implements ProviderPort {
         yield* this.#connect("starting", starting, {
           concurrency: LAUNCH_START_CONCURRENCY,
           afterStarts: releaseStarts,
-          skipUnusedLaunchers: true,
         });
         if (startsReleased || !othersFollow) return;
         this.#launchStartsPending = false;
@@ -2180,8 +2177,9 @@ export class ProviderRuntime implements ProviderPort {
             startTimeoutMs: this.#longStartWaitMs(provider),
             wake: true,
             refreshRuntimeInBackground: !isCustomProviderHarness(provider),
+            userStart: true,
           }
-        : {},
+        : { userStart: true },
     );
     if (this.#clients.has(provider)) return;
     const status = this.#status.providers?.find((candidate) => candidate.id === provider);
@@ -2227,7 +2225,11 @@ export class ProviderRuntime implements ProviderPort {
     this.#resetRestarts(provider);
     this.#tryInstalledCliAgain(provider);
     this.#startFailures.delete(provider);
-    yield* this.#startProvider(provider, { preserveCheckErrors: true, refreshRuntimeInBackground: true });
+    yield* this.#startProvider(provider, {
+      preserveCheckErrors: true,
+      refreshRuntimeInBackground: true,
+      userStart: true,
+    });
     this.#recoverLoginPath();
     return this.status();
   }).bind(this);
@@ -2241,7 +2243,7 @@ export class ProviderRuntime implements ProviderPort {
       refreshRuntimeInBackground?: boolean;
       startTimeoutMs?: number;
       wake?: boolean;
-      skipUnusedLaunchers?: boolean;
+      userStart?: boolean;
     },
     phase: "starting" | "restarting" = "starting",
   ) {
@@ -2379,7 +2381,7 @@ export class ProviderRuntime implements ProviderPort {
         return this.status();
       }
       case "external":
-        return yield* this.#reprobeProvider(provider, { change: "sign-in" });
+        return yield* this.#reprobeProvider(provider, { change: "sign-in", userStart: true });
       case "terminal":
         yield* this.#cancelCliLogin(provider);
         yield* this.#cliLogin
@@ -3185,7 +3187,7 @@ export class ProviderRuntime implements ProviderPort {
     if (choosesFirstKey && this.hasProviderKey(provider)) yield* this.#clearEndedSignIn(provider);
     this.#countActivation(provider);
     this.#forgetUsage(provider);
-    return yield* this.#reprobeProvider(provider, { releaseOldClientOnFailure: true });
+    return yield* this.#reprobeProvider(provider, { releaseOldClientOnFailure: true, userStart: true });
   }, Effect.uninterruptible);
 
   keyChangesDuringTurns(provider: AgentProvider): boolean {
@@ -3228,7 +3230,7 @@ export class ProviderRuntime implements ProviderPort {
   ) {
     const accounts = this.#providerAccounts;
     if (!accounts) return;
-    yield* this.#resolveProviderCli(provider).pipe(
+    yield* this.#resolveProviderCli(provider, { userStart: true }).pipe(
       Effect.flatMap((cli) =>
         this.#signInEnded(provider, cli).pipe(
           Effect.flatMap((ended) => (ended ? accounts.signOutDefault(provider, cli) : Effect.void)),
@@ -4202,7 +4204,6 @@ export class ProviderRuntime implements ProviderPort {
       this.#connect("starting", providers, {
         preserveCheckErrors: true,
         refreshRuntimeInBackground: true,
-        skipUnusedLaunchers: true,
       }),
     );
     yield* Deferred.done(completion, exit);
@@ -4766,7 +4767,12 @@ export class ProviderRuntime implements ProviderPort {
   readonly #reprobeProvider = Effect.fn("ProviderRuntime.reprobeProvider")(function* (
     this: ProviderRuntime,
     provider: AgentProvider,
-    options: { releaseOldClientOnFailure?: boolean; models?: ModelRefreshScope; change?: SharedProcessChange } = {},
+    options: {
+      releaseOldClientOnFailure?: boolean;
+      models?: ModelRefreshScope;
+      change?: SharedProcessChange;
+      userStart?: boolean;
+    } = {},
   ) {
     if (this.#hooks.isProviderBusy(provider)) {
       return yield* new ProviderOperationFailed({
@@ -4784,7 +4790,7 @@ export class ProviderRuntime implements ProviderPort {
       () =>
         Effect.gen({ self: this }, function* () {
           const disposals = this.#disposals;
-          const resolved = yield* this.#resolveProviderCli(provider);
+          const resolved = yield* this.#resolveProviderCli(provider, { userStart: options.userStart === true });
           cli = resolved;
           const candidate = yield* this.#authenticateClient(provider, resolved, {
             startTimeoutMs: this.#longStartWaitMs(provider),
@@ -4966,7 +4972,7 @@ export class ProviderRuntime implements ProviderPort {
       skipReadyHook?: boolean;
       wake?: boolean;
       quietWindowsBlock?: boolean;
-      skipUnusedLaunchers?: boolean;
+      userStart?: boolean;
     } = {},
   ) {
     requestedProviders = requestedProviders.filter((provider) => !this.#off.has(provider));
@@ -5022,7 +5028,7 @@ export class ProviderRuntime implements ProviderPort {
           const resolvedCli = yield* this.#resolveProviderCli(provider, {
             preferInstalled: options.preferInstalled ?? true,
             wake: options.wake === true && this.#released.has(provider),
-            skipUnusedLaunchers: options.skipUnusedLaunchers === true,
+            userStart: options.userStart === true,
           });
           cli = resolvedCli;
           logger.info("Resolved a provider CLI.", {
@@ -5815,7 +5821,7 @@ export class ProviderRuntime implements ProviderPort {
     if (this.#hooks.isStopping() || disposals !== this.#disposals || this.#clients.has(provider)) return;
     const notifyReady =
       !afterTimeout || this.#exitRecovery.has(provider) || (this.#clients.size === 0 && this.#released.size === 0);
-    yield* this.#startProvider(provider, { notifyReady, skipUnusedLaunchers: true }, "restarting").pipe(
+    yield* this.#startProvider(provider, { notifyReady }, "restarting").pipe(
       Effect.catch((failure) => Effect.sync(() => this.#emitProviderError(provider, "restart_failed", failure.cause))),
     );
     recordRestartActivity();
@@ -5926,7 +5932,7 @@ export class ProviderRuntime implements ProviderPort {
         return;
       }
       Effect.runFork(
-        this.#startProvider(provider, { preserveCheckErrors: true, skipUnusedLaunchers: true }).pipe(
+        this.#startProvider(provider, { preserveCheckErrors: true }).pipe(
           Effect.ensuring(
             Effect.sync(() => {
               if (this.#signInRechecks.get(provider)?.timer === null) this.#giveUpSignInRecheck(provider);
