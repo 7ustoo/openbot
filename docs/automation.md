@@ -3,6 +3,9 @@
 A script on the computer that runs OpenBot can send an agent a message, run a routine, read pending
 questions and approvals, and submit responses. Enable **Local scripts** for each agent that the
 integration needs. Use this API for a local Slack bridge or to report a build result.
+routine, read pending questions and approvals, submit responses, change the agent's model,
+provider account, profile and instructions, manage its routines, create a teammate, and start a new
+chat with the agent. Enable **Local scripts** for each agent that the integration needs. Use this API
 
 ```sh
 long-job; curl -sS -X POST "$(cat "$OPENBOT_AUTOMATION/url")/v1/agents/<agentId>/routines/<routineId>/run" \
@@ -15,6 +18,14 @@ long-job; curl -sS -X POST "$(cat "$OPENBOT_AUTOMATION/url")/v1/agents/<agentId>
 
 - Windows: `resources\cli\openbot-cli.mjs` in the install folder. The default folder is
   `%LOCALAPPDATA%\Programs\OpenBot`.
+openbot-cli agent create "Ada" "Rex" --description "Reviews PRs" --task "Review open PRs"
+openbot-cli agent profile "Ada" --title "Lead" --description "Plans the work"
+openbot-cli agent instructions "Ada"                # prints AGENTS.md
+openbot-cli agent instructions "Ada" --set notes.md # replaces it; "-" reads standard input
+openbot-cli routine list "Ada"
+openbot-cli routine create "Ada" "Standup" --instruction "Post the plan" --schedule '{"kind":"daily","time":"09:00"}'
+openbot-cli routine update "Ada" <routineId> --pause # or --resume, --name, --instruction, --schedule
+openbot-cli routine delete "Ada" <routineId>
 | 1 | The turn failed, was stopped or was cancelled, OpenBot refused the request, or the delivery is unknown. |
 | 3 | The agent waits for a person: a question, an approval or a browser takeover, also of an earlier turn that this task waits behind. Answer it in OpenBot or through the routes below, then use `status`. |
 The command reads the files below each time and sends the token only in a request header. When
@@ -141,6 +152,80 @@ provider's default model. When the new model does not support the agent's effort
 becomes the model's default. A model or an effort that the providers do not list gives `409` with the
 valid values. A change of provider or account waits until the agent is idle: while it works, the
 answer is `409` with the reason. A
+`providerAccountId`. Other fields, such as the name, permissions or Local scripts, give `400`. Change
+the name, title and description with the profile route below, and the permissions and Local scripts
+in OpenBot.
+
+### `POST /v1/agents/:agentId/profile`
+
+Send one or more of `{ "name": "Ada", "title": "Lead", "description": "Plans the work" }` with
+`Content-Type: application/json`. This is the same change as the profile fields in the agent's
+settings. Other fields give `400`. A successful response is `200`
+with `id`, `name`, `title` and `description`.
+
+### `GET /v1/agents/:agentId/instructions`
+
+The agent's instruction file in its workspace: `{ "fileName": "AGENTS.md", "exists": true, "text":
+"..." }`. `fileName` is `CLAUDE.md` when the workspace uses that name. The text is secret-redacted.
+
+### `POST /v1/agents/:agentId/instructions`
+
+Send `{ "text": "...", "expected": "..." }` with `Content-Type: application/json`. `text` replaces
+the file and has at most 32,000 characters. `expected` is the text that you read: when the file
+changed after that read, for example in the agent's settings, the answer is `409` and the file does
+not change. Without `expected`, the text replaces the current file. The text that `GET` returns is
+secret-redacted: a save whose text contains a mask such as `[redacted]` in place of a hidden value
+gives `409`, so a script cannot overwrite a secret with its mask. Change such a file in OpenBot. The agent uses the new
+instructions from its next turn. The body limit of this route is 256 KiB. The response is the saved
+file, as for `GET`.
+
+### `GET /v1/agents/:agentId/routines`
+
+The agent's routines, with all fields: `id`, `name`, `instruction`, `active`, `timezone`,
+`trigger.schedule`, the policies and the times.
+
+### `POST /v1/agents/:agentId/routines`
+
+Send `{ "name": "Standup", "instruction": "Post the plan", "schedule": { "kind": "daily", "time":
+"09:00" } }` with `Content-Type: application/json`. The optional fields are `active` (default
+`true`), `timezone` (an IANA name; default the timezone of the computer that runs OpenBot),
+`limitPolicy`, `missedPolicy` and `runIn`, with the values of the routine settings. A schedule has a
+`kind`: `hourly` (`minute`), `daily` or `weekdays` (`time` as `HH:MM`), `weekly` (`weekday` 0–6 and
+`time`), `monthly` (`day` and `time`), `interval` (`amount`, `unit` and `anchorAt`), `custom`
+(a cron `expression`) or `once` (`date` and `time`). A schedule must not run more often than every 3
+minutes. An invalid schedule gives `400` with the reason. A successful response is `201` with the
+routine. The agent's chat shows the new routine, as when the agent makes one.
+
+### `POST /v1/agents/:agentId/routines/:routineId`
+
+Send the fields to change: `name`, `instruction`, `active`, `schedule`, `limitPolicy`,
+`missedPolicy` or `runIn`. Fields that you leave out keep their values. `{ "active": false }` pauses
+the routine and `{ "active": true }` resumes it. A routine of another agent, or one that is gone,
+gives `400`. A successful response is `200` with the routine.
+
+### `POST /v1/agents/:agentId/routines/:routineId/delete`
+
+No body. Deletes the routine. A successful response is `200 { "ok": true }`.
+
+### `POST /v1/agents/:agentId/agents`
+
+Creates a teammate of this agent. Send `{ "name": "Rex",
+"description": "Reviews PRs", "initialMessage": "Review the open PRs" }` with
+`Content-Type: application/json`. The optional fields are `title`, `operationId`, `provider`,
+`model` and `reasoningEffort`. The new agent gets this agent's provider, model, effort and
+account, unless you send a model; the model rules are the same as for `/settings`. It also gets this
+agent's limits: workspace-only access, Computer Use off and approvals that are not automatic stay so.
+It goes into this agent's sidebar section. Other fields, such as `access`, give `400`. The new agent
+starts its first turn with `initialMessage`, as a message from you, and answers in its own chat. Unlike
+the agent's `create_agent` tool, the answer does not go back to this agent.
+
+Keep `operationId` (1–128 characters) stable when you retry: OpenBot creates one agent for each key.
+`openbot-cli` sends a new key for each command unless you give `--id`. A successful response is `201`
+with `id`, `name`, `title`, `description`, `provider`, `model`, `reasoningEffort`,
+`providerAccountId` and `localScripts`. `localScripts` is `true` when the new agent allows Local
+scripts, which follows **Server Settings › Agent defaults › Local scripts**. When it is `false`, turn
+the setting on in the new agent's settings to message it from a script. This request uses the request
+limit of this agent.
 ### `GET /v1/agents/:agentId/pending`
 
 Poll this route for requests that need a person. No conversation history or browser content is
@@ -199,11 +284,12 @@ only the owner or an admin can press (a danger button or a button with confirm),
 approval that only the owner can give. These answers return `403`; ask the person to answer in
 OpenBot.
 
-All request bodies have a 32 KiB limit. Messages and routine runs share a limit of accepted
+All request bodies have a 32 KiB limit, except the instructions route (256 KiB). Messages and routine runs share a limit of accepted
 requests per agent per hour, including message retries. The limit is 30 by default; change it in
-Server Settings › Agent defaults › Local scripts › Requests an hour: 30, 60, 120, 300 or 1,000. Reads, attention
-responses, settings changes and new chats do not use that limit. Routine runs have no retry key;
-retrying a run can start it twice.
+Server Settings › Agent defaults › Local scripts › Requests an hour: 30, 60, 120, 300 or 1,000. Agent
+creations use the limit too. Reads, attention responses, settings, profile, instruction and routine
+changes, and new chats do not use that limit. Routine runs and routine creations have no retry key;
+retrying one can do it twice.
 
 ## Windows
 
@@ -227,3 +313,7 @@ Invoke-RestMethod -Method Post `
 - OpenBot logs the agent and the routine of each run, never the payload.
 - A process that runs as the same OS user can read the token. Turn the setting on only for agents
   that you want such processes to message and control, including approval decisions.
+  agent's model, provider account, profile, instructions and routines, new teammates, and a new chat.
+  A script cannot change the agent's permissions or turn Local scripts on. A teammate that a script
+  creates gets the agent's limits and the server's default for Local scripts.
+- OpenBot logs the agent and the ID of each change, never the instruction or profile text.

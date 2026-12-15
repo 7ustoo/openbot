@@ -66,6 +66,7 @@ import type {
 } from "@openbot/ui/features/marketplace/marketplace-model";
 import { pluginNeedsMac, X_APP_ID } from "@openbot/ui/features/marketplace/marketplace-model";
 import { serverAddress } from "@openbot/ui/features/marketplace/marketplace-view";
+import type { T3CodeFound } from "@openbot/ui/features/marketplace/T3CodeConnect";
 import type { McpConnectSubject } from "@openbot/ui/features/settings/McpConnectShell";
 import {
   currentPluginAppConfig,
@@ -98,6 +99,7 @@ import {
   removalHeld,
   removalWaits,
 } from "./marketplace-skill-removals";
+import { isT3CodeRow, T3_CODE_SLUG, t3CodePlugin } from "./t3-code-app";
 
 export type MarketplaceAgentRow = Pick<
   ClientAgentSummary,
@@ -126,6 +128,7 @@ export interface MarketplaceControllerProps {
   pluginHostView?: { runtime: BrowserViewRuntime; clipboard: boolean } | undefined;
   pluginAccounts?: boolean | undefined;
   pluginAccess?: boolean | undefined;
+  t3CodeFind?: boolean | undefined;
   hostServerId?: string | undefined;
   agentServerId?: string | undefined;
   agentUpdateServerId?: string | undefined;
@@ -147,7 +150,16 @@ export interface MarketplaceControllerProps {
 export interface PendingConnect {
   subject: McpConnectSubject;
   flows: readonly [McpConnectFlow, ...McpConnectFlow[]];
+  steps?: readonly string[] | undefined;
   settle: (config: McpServerConfig | null) => void;
+}
+
+export interface T3CodeConnectState {
+  step: "where" | "agents" | null;
+  found: T3CodeFound | null;
+  finding: boolean;
+  steps: readonly string[];
+  agentsBusy: boolean;
 }
 
 export interface PendingSkillConfirm {
@@ -915,6 +927,10 @@ export function createMarketplaceController(
     return parts.some(Boolean) ? "attention" : "idle";
   }
 
+  const t3CodeUrl = () => servers().find(isT3CodeRow)?.url;
+  const localPlugins = createMemo(() =>
+    [...(props.plugins ?? []), t3CodePlugin(t3CodeUrl())].map((plugin) => localizedPlugin(plugin, t)),
+  );
   const connector = (id: string) => {
     if (!isConnectorId(id)) return undefined;
     const entry = props.connectors?.get(id);
@@ -1104,6 +1120,7 @@ export function createMarketplaceController(
     app: MarketplacePluginApp,
     config: McpServerConfig,
     row: McpServerConfig = config,
+    steps?: readonly string[],
   ): Promise<McpServerConfig | null> {
     const here = flowsHere(app);
     const saved = savedKeyFlow(here, row);
@@ -1113,6 +1130,7 @@ export function createMarketplaceController(
       setConnecting({
         subject: { name: app.name, iconUrl: app.iconUrl, config },
         flows: [first, ...rest],
+        steps,
         settle: (answer) => {
           if (answer === null) cancelSignIn();
           setConnecting(null);
@@ -1451,7 +1469,7 @@ export function createMarketplaceController(
         .catch(() => undefined);
   }
 
-  async function installPlugin(plugin: MarketplacePluginDetail): Promise<boolean> {
+  async function installPlugin(plugin: MarketplacePluginDetail, steps?: readonly string[]): Promise<boolean> {
     const serverId = props.pluginServerId;
     if (!serverId) {
       setError(t("marketplace.error.installNoServer"));
@@ -1494,7 +1512,7 @@ export function createMarketplaceController(
           const config = heldApp(app) ?? withOwnMcpAccount(createPluginAppConfig(app), others, crypto.randomUUID());
           const invalid = Object.values(mcpConfigErrors(config))[0];
           if (invalid) throw new Error(t("marketplace.error.appInvalid", { name: app.name, reason: invalid }));
-          const connected = await connectStep(app, config);
+          const connected = await connectStep(app, config, config, steps);
           if (!connected) {
             await undoSkills(agentId, addedSkills);
             return false;
@@ -1526,6 +1544,98 @@ export function createMarketplaceController(
     if (installed) setNotice(t("marketplace.notice.appConnected", { name: plugin.name }));
     if (installed && askAccessOnInstall()) await requestPluginAccess(plugin);
     return installed === true;
+  }
+
+  const [t3Connect, setT3Connect] = createStore<T3CodeConnectState>({
+    step: null,
+    found: null,
+    finding: false,
+    steps: [],
+    agentsBusy: false,
+  });
+  let t3Read = 0;
+  let t3Settle: ((connected: boolean) => void) | null = null;
+
+  function endT3Connect(connected: boolean) {
+    t3Read += 1;
+    setT3Connect((draft) => {
+      draft.step = null;
+      draft.finding = false;
+      draft.agentsBusy = false;
+    });
+    const settle = t3Settle;
+    t3Settle = null;
+    settle?.(connected);
+  }
+
+  function connectT3Code(): Promise<boolean> {
+    const serverId = props.pluginServerId;
+    if (!serverId) {
+      setError(t("marketplace.error.installNoServer"));
+      return Promise.resolve(false);
+    }
+    t3Settle?.(false);
+    const find = props.t3CodeFind ? calls().t3Code?.find : undefined;
+    const read = ++t3Read;
+    const steps = [
+      t("marketplace.t3Code.step.where"),
+      t("marketplace.t3Code.step.signIn"),
+      ...(props.pluginAccess && accessServers() !== null ? [t("marketplace.t3Code.step.agents")] : []),
+    ];
+    setT3Connect((draft) => {
+      draft.step = "where";
+      draft.found = null;
+      draft.finding = Boolean(find);
+      draft.steps = steps;
+    });
+    if (find)
+      void find(serverId)
+        .catch(() => null)
+        .then((found) => {
+          if (read !== t3Read) return;
+          setT3Connect((draft) => {
+            draft.found = found;
+            draft.finding = false;
+          });
+        });
+    return new Promise((resolve) => {
+      t3Settle = resolve;
+    });
+  }
+
+  async function continueT3Code(url: string) {
+    const read = ++t3Read;
+    setT3Connect((draft) => {
+      draft.step = null;
+      draft.finding = false;
+    });
+    const installed = await installPlugin(localizedPlugin(t3CodePlugin(url), t), t3Connect.steps);
+    if (read !== t3Read) return;
+    const serverId = props.pluginServerId;
+    if (!installed || !serverId || t3Connect.steps.length < 3 || agents().length === 0) return endT3Connect(installed);
+    await readAccess(serverId, true);
+    if (read !== t3Read) return;
+    setT3Connect((draft) => {
+      draft.step = "agents";
+    });
+  }
+
+  async function finishT3CodeAgents(agentIds: readonly string[] | null) {
+    const row = servers().find(isT3CodeRow);
+    if (row) {
+      setT3Connect((draft) => {
+        draft.agentsBusy = true;
+      });
+      const agents = agentIds === null ? null : [...agentIds];
+      const saved = await mcpAccess.set([{ mcpServerId: row.id, access: { ...mcpAccess.entry(row.id), agents } }]);
+      if (!saved) {
+        setT3Connect((draft) => {
+          draft.agentsBusy = false;
+        });
+        return;
+      }
+    }
+    endT3Connect(true);
   }
 
   const [askAccessOnInstall, setAskAccessOnInstall] = createSignal(true);
@@ -1860,7 +1970,7 @@ export function createMarketplaceController(
     canConnectApps: () => Boolean(props.pluginServerId),
     appsBlocked: () => props.pluginsBlocked,
     appBusy: (id) => Boolean(busy[`app:${id}`]) || connector(id)?.busy() === true,
-    connectApp: (app) => installPlugin(app.plugin),
+    connectApp: (app) => (app.id === T3_CODE_SLUG ? connectT3Code() : installPlugin(app.plugin)),
     reconnectApp: (app, appId, accountId) => reconnectPluginApp(app.plugin, appId, accountId),
     addAccount: (app, appId) => {
       const entry = app.plugin.apps.find((candidate) => candidate.id === appId);
@@ -1936,5 +2046,10 @@ export function createMarketplaceController(
     openPluginUrl,
     mcpServerApp,
     signInPluginServer,
+    t3Connect,
+    continueT3Code,
+    finishT3CodeAgents,
+    cancelT3Code: () => endT3Connect(false),
+    closeT3CodeAgents: () => endT3Connect(true),
   };
 }

@@ -3,6 +3,18 @@ import type {
   MarketplacePluginDetail,
   MarketplacePluginServer,
 } from "@openbot/ui/features/settings/marketplace-plugins";
+  "t3-code": {
+    tagline: "marketplace.plugin.t3Code.tagline",
+    description: "marketplace.plugin.t3Code.description",
+    apps: {
+      "app-t3-code-mcp": "marketplace.plugin.t3Code.app",
+    },
+    prompts: {
+      "prompt-launch": "marketplace.plugin.t3Code.prompt.launch",
+      "prompt-wait": "marketplace.plugin.t3Code.prompt.wait",
+      "prompt-list": "marketplace.plugin.t3Code.prompt.list",
+    },
+  },
   cobrain: {
     tagline: "marketplace.plugin.cobrain.tagline",
     description: "marketplace.plugin.cobrain.description",
