@@ -92,6 +92,7 @@ function managedClaudeExecutable(appDataRoot: string): string | null {
 const GENERATED_DIRECTORY_PATTERN =
   /^generated\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const SHOWCASE_IMAGE_PATH = resolve(process.cwd(), "src", "renderer", "src", "assets", "openbot-logo-dev.png");
+const SHOWCASE_VIDEO_PATH = resolve(process.cwd(), "packages", "ui", "src", "assets", "plush", "fishing.webm");
 
 function previewPdf(): string {
   const stream = "BT /F1 18 Tf 24 150 Td (OpenBot file preview) Tj ET";
@@ -190,7 +191,7 @@ export interface DevelopmentSeedSummary {
 const SEED_SUMMARY = {
   agents: 4,
   conversations: 4,
-  attachments: 10,
+  attachments: 13,
   teamMembers: 2,
   activeInvites: 1,
   sessions: 2,
@@ -638,6 +639,7 @@ async function seedAttachments(
 ): Promise<
   Record<
     "brief" | "metrics" | "evidence" | "image" | "log" | "svg" | "pdf" | "audio" | "spreadsheet",
+    | "video"
     | "spreadsheetDates1904"
     | "spreadsheetNumberFormats",
     AttachmentSummary
@@ -715,6 +717,11 @@ async function seedAttachments(
       mimeType: "audio/mpeg",
       bytes: previewMp3(),
     }),
+    video: await store(chief, {
+      name: "plush-fishing.webm",
+      mimeType: "video/webm",
+      sourcePath: SHOWCASE_VIDEO_PATH,
+    }),
     spreadsheet: await store(chief, {
       name: "operating-plan.xlsx",
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -734,6 +741,7 @@ async function seedConversations(
   agents: Map<string, AgentSummary>,
   attachments: Record<
     "brief" | "metrics" | "evidence" | "image" | "log" | "svg" | "pdf" | "audio" | "spreadsheet",
+    | "video"
     | "spreadsheetDates1904"
     | "spreadsheetNumberFormats",
     AttachmentSummary
@@ -841,6 +849,7 @@ async function seedConversations(
             `- ${file(attachments.svg)}`,
             `- ${file(attachments.pdf)}`,
             `- ${file(attachments.audio)}`,
+            `- ${file(attachments.video)}`,
             `- ${file(attachments.image)}`,
             `- ${file(attachments.spreadsheet)}`,
           ].join("\n"),
@@ -854,6 +863,7 @@ async function seedConversations(
           attachments.svg,
           attachments.pdf,
           attachments.audio,
+          attachments.video,
           attachments.image,
           attachments.spreadsheet,
         ],
