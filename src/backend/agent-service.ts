@@ -3547,6 +3547,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   notifyProviderSettingsChanged(): void {
     this.#emit({ type: "status", status: this.getStatus() });
+    this.#compaction.compactionSizeChanged();
   }
 
   readonly generateProfile = Effect.fn("AgentService.generateProfile")(
