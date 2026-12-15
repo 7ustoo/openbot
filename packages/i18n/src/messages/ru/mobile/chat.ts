@@ -597,6 +597,8 @@
   "mobile.chat.thinking.openHint": "Показывает каждую мысль этого хода",
   "mobile.chat.thinking.empty": "Для этого хода нет мыслей.",
   "mobile.chat.thinking.latest": "Новое",
+  "mobile.chat.thinking.showError": "Показать ошибку",
+  "mobile.chat.thinking.hideError": "Скрыть ошибку",
   "mobile.chat.history.loadingOlder": "Загрузка предыдущих сообщений…",
   "mobile.chat.history.connecting": "Подключаемся к серверу",
   "mobile.chat.history.loading": "История чата загружается",
