@@ -81,6 +81,7 @@
   "sidebar.folder.unread": {
   },
   "sidebar.moveTo": "Перенести в",
+  "sidebar.pinToTop": "Закрепить вверху",
   "sidebar.pinInFolder": "Закрепить в папке",
   "sidebar.unpinFromFolder": "Открепить в папке",
   "sidebar.pinnedInFolder": "Закреплено в папке",
@@ -102,6 +103,9 @@
   "sidebar.agentMenu.openWindow": "Открыть в новом окне",
   "sidebar.agentMenu.newThread": "Новая ветка",
   "sidebar.agentMenu.inWindow": "Открыт в отдельном окне",
+  "sidebar.agentMenu.more": "Больше",
+  "sidebar.agentMenu.publish": "Опубликовать этого агента",
+  "sidebar.agentMenu.copyId": "Скопировать ID",
   "sidebar.threads.label": "Ветки: {name}",
   "sidebar.threads.show": "Показать ветки",
   "sidebar.threads.hide": "Скрыть ветки",

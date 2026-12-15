@@ -1,4 +1,5 @@
   "mobile.agent.session.unsupported": "Este computador anfitrião não aceita configurações de provedor.",
+  "mobile.agent.pin.pinToTop": "Fixar no topo",
   "mobile.agent.pin.pinInFolder": "Fixar na pasta",
   "mobile.agent.pin.unpinFromFolder": "Desafixar da pasta",
   "mobile.agent.pin.pinnedInFolder": "Fixado na pasta",

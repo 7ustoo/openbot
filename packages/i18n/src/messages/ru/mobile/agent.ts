@@ -6,6 +6,7 @@
   "mobile.agent.session.unavailable":
     "Сохранённое значение {value} недоступно. Выберите другое значение или сбросьте его.",
   "mobile.agent.session.pending": "Изменения вступят в силу на следующем ходе.",
+  "mobile.agent.pin.pinToTop": "Закрепить вверху",
   "mobile.agent.pin.pinInFolder": "Закрепить в папке",
   "mobile.agent.pin.unpinFromFolder": "Открепить в папке",
   "mobile.agent.pin.pinnedInFolder": "Закреплено в папке",
