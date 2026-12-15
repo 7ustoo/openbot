@@ -1,3 +1,7 @@
+  ask_http: async () => {
+    const reply = await ask({ mode: "url", message: "Sign in", url: "http://example.com/login", elicitationId: "e2" });
+    return "http:" + reply.action;
+  },
       const tool = called ? undefined : namespace?.tools?.find((entry) => entry.name === toolName);
         tool && namespace?.name
               name: tool.name,
@@ -35,6 +39,21 @@ type Choose = (card: Card) => Record<string, string[]> | null;
     },
   );
   await runCauseEffect(policy.set({ agentId: "manual", autoApprove: false }));
+  record(
+    "HTTPS sign-in requires a decision even with auto approval",
+    await rig.call("auto", "probe/ask_url", () => ({ [DECISION]: ["Don't sign in"] })),
+    (o) => {
+      oneCard(o);
+      assert.deepEqual(
+        o.cards[0]?.questions[0]?.options?.map((option) => option.label),
+        ["Continue", "Don't sign in"],
+      );
+      assert.equal(o.toolText, "probe/ask_url:url:decline");
+      assert.deepEqual(o.errors, []);
+    },
+  );
+  record("HTTP sign-in is declined with a notice and no card", await rig.call("auto", "probe/ask_http"), (o) => {
+    assert.equal(o.toolText, "probe/ask_http:http:decline");
     "tool set to ask every time, auto approve on: no card, accepted once",
     },
   );

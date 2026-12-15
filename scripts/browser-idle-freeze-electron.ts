@@ -102,7 +102,7 @@ let sequence = 0;
             tabId: tab.id,
             script: `
               const before = await evaluate("readTicks()");
-              await sleep(500);
+              await waitFor(async () => (await evaluate("readTicks()")) > before);
               const after = await evaluate("readTicks()");
               const lifecycle = await evaluate("window.lifecycle");
               return { before, after, lifecycle };
@@ -131,14 +131,7 @@ let sequence = 0;
     await runCauseEffect(host.setVisible({ visible: true, bounds: VIEW_BOUNDS }));
     const shownTicks = ticks(contents);
     await waitForTicks(contents, (value) => value > shownTicks, "The shown tab did not thaw.");
-    const awakeFrom = ticks(contents);
-    const awakeUntil = Date.now() + FREEZE_MS + STILL_WINDOW_MS;
-    await waitForTicks(
-      contents,
-      (value) => value > awakeFrom && Date.now() >= awakeUntil,
-      "The shown selected tab was frozen.",
-      awakeUntil + STATE_DEADLINE_MS,
-    );
+    await expectAwake(contents, "The shown selected tab was frozen.");
     recordCases("shown-selected-tab-stays-awake");
     await runCauseEffect(host.setVisible({ visible: false }));
 
@@ -195,7 +188,7 @@ let sequence = 0;
             tabId: independent.tabId,
             script: `
               const before = await evaluate("readTicks()");
-              await sleep(500);
+              await waitFor(async () => (await evaluate("readTicks()")) > before);
               const after = await evaluate("readTicks()");
               const lifecycle = await evaluate("window.lifecycle");
               return { before, after, lifecycle };
@@ -210,14 +203,7 @@ let sequence = 0;
     phase("linked-tab-stays-awake");
     const linked = await openFromPage("linked", `${origin}/timer?linked`);
     assert(linked.contents.opener, "The rel=opener tab has no link to its opener.");
-    const linkedFrom = ticks(linked.contents);
-    const linkedUntil = Date.now() + FREEZE_MS + STILL_WINDOW_MS;
-    await waitForTicks(
-      linked.contents,
-      (value) => value > linkedFrom && Date.now() >= linkedUntil,
-      "The tab with a live link to its opener was frozen.",
-      linkedUntil + STATE_DEADLINE_MS,
-    );
+    await expectAwake(linked.contents, "The tab with a live link to its opener was frozen.");
     recordCases("linked-page-opened-tab-stays-awake");
 
     phase("low-memory-sleep");
@@ -301,6 +287,13 @@ async function waitForTicks(
     if (Date.now() >= deadline) throw new Error(message);
     await nextTitle(contents, Math.min(deadline, Date.now() + 250));
   }
+}
+
+async function expectAwake(contents: WebContents, message: string): Promise<void> {
+  const until = Date.now() + FREEZE_MS + STILL_WINDOW_MS;
+  while (Date.now() < until) await nextTitle(contents, until);
+  const before = ticks(contents);
+  await waitForTicks(contents, (value) => value > before, message);
 }
 
 async function waitForStill(contents: WebContents, message: string): Promise<number> {

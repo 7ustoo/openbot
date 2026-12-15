@@ -1,6 +1,12 @@
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join, resolve, toNamespacedPath } from "node:path";
 import { completeLines } from "./complete-lines";
+const out = resolve(import.meta.dirname, "../.openbot-build/muse-workspace-roots-e2e", phase.slice(8));
+  if (message.method === "task/list") {
+    if (!sessionId || p.sessionId !== sessionId) return reject("session mismatch");
+    result({ tasks: [] });
+    return;
+  }
   const canonical = (root) => {
     try { return path.toNamespacedPath(fs.realpathSync.native(root)); } catch { return null; }
   };
@@ -18,6 +24,9 @@ import { completeLines } from "./complete-lines";
     { name: "duplicate-input", cwd, roots: [cwd, shared, shared], expected: [realCwd, realShared] },
     { name: "linked-roots", cwd: linkedCwd, roots: [linkedShared, shared], expected: [realCwd, realShared] },
               { cwd: scenario.cwd, runtimeWorkspaceRoots: scenario.roots, ...(threadId ? { threadId } : {}) },
+            result.requests
+              .filter((entry) => entry.event === "request" && entry.method !== "task/list")
+              .map((entry) => entry.method),
           assert.equal(
             result.requests.filter((entry) => entry.event === "rejected").length,
             result.clientError ? 1 : 0,

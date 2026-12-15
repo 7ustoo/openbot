@@ -19,6 +19,10 @@ import { parseBrowserToolText } from "./browser-snapshot-text";
         const events = recorded(form.id);
           (batch ? events.length === 8 : new Set(events.map((event) => event.field)).size === 8) &&
             events.every((event) => event.trusted && !event.submitted),
+    if (!mode.startsWith("owned-")) {
+      if (form.contents.debugger.isAttached()) form.contents.debugger.detach();
+      form.contents.debugger.attach("1.3");
+    }
         if (mode === "takeover") lifecycle = Effect.runFork(host.beginTakeover(form.tab.id).pipe(Effect.asVoid));
       const reverseInput = (value: string | undefined) => !!value && "reverse".startsWith(value);
         recorded(form.id).filter((event) => !reverseInput(event.values.f8)).length === 1,
