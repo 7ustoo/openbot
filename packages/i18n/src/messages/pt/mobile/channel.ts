@@ -4,6 +4,10 @@ import type { messages as source } from "../../en/mobile/channel";
 export const messages = {
   "mobile.channel.avatar.more": "+{count}",
   "mobile.channel.task.cancel": "Cancelar tarefa",
+  "mobile.channel.task.assignmentLoop":
+    "{names} passaram esta tarefa entre si vezes demais. Ela parou para evitar um loop.",
+  "mobile.channel.task.assignmentLoopMembers":
+    "Os membros passaram esta tarefa entre si vezes demais. Ela parou para evitar um loop.",
     "Os canais excluídos estão disponíveis apenas para visualização. Restaure um canal para usá-lo novamente.",
   "mobile.channel.deleted.restore": "Restaurar",
   "mobile.channel.deleted.restoreNamed": "Restaurar {name}",

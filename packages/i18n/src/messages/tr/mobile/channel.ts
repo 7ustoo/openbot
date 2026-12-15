@@ -5,6 +5,10 @@ export const messages = {
   "mobile.channel.avatar.more": "+{count}",
   },
   "mobile.channel.task.cancel": "Görevi iptal et",
+  "mobile.channel.task.assignmentLoop":
+    "{names} bu görevi birbirine çok fazla kez aktardı. Döngüyü önlemek için durduruldu.",
+  "mobile.channel.task.assignmentLoopMembers":
+    "Üyeler bu görevi birbirine çok fazla kez aktardı. Döngüyü önlemek için durduruldu.",
     "Silinen kanallar yalnızca önizleme için kullanılabilir. Yeniden kullanmak için bir kanalı geri yükleyin.",
   "mobile.channel.deleted.restore": "Geri yükle",
   "mobile.channel.deleted.restoreNamed": "Geri yükle: {name}",

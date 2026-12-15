@@ -5,6 +5,10 @@ export const messages = {
   "mobile.channel.avatar.more": "+{count}",
   },
   "mobile.channel.task.cancel": "Отменить задачу",
+  "mobile.channel.task.assignmentLoop":
+    "{names} передавали эту задачу друг другу слишком много раз. Она остановлена, чтобы не зациклиться.",
+  "mobile.channel.task.assignmentLoopMembers":
+    "Участники передавали эту задачу друг другу слишком много раз. Она остановлена, чтобы не зациклиться.",
   "mobile.channel.deleted.note":
     "Удалённые каналы доступны только для просмотра. Восстановите канал, чтобы снова им пользоваться.",
   "mobile.channel.deleted.restore": "Восстановить",
