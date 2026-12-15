@@ -993,7 +993,11 @@ export class ProviderRuntime implements ProviderPort {
   readonly #resolveProviderCli = Effect.fn("ProviderRuntime.resolveCli")(function* (
     this: ProviderRuntime,
     provider: AgentProvider,
-    { preferInstalled = true, wake = false }: { preferInstalled?: boolean; wake?: boolean } = {},
+    {
+      preferInstalled = true,
+      wake = false,
+      skipUnusedLaunchers = false,
+    }: { preferInstalled?: boolean; wake?: boolean; skipUnusedLaunchers?: boolean } = {},
   ) {
     return yield* Effect.gen({ self: this }, function* () {
       yield* providerStep(() => this.requireProviderOn(provider));
@@ -1012,8 +1016,13 @@ export class ProviderRuntime implements ProviderPort {
       const unchanged = wake ? this.#unchangedWakeCli(provider, choice) : null;
       if (unchanged && (cliProvider !== "codex" || (yield* isCompleteCodex(unchanged)))) return unchanged;
       this.#wakeClis.delete(provider);
+      const skipLaunchers =
+        skipUnusedLaunchers &&
+        !choice.installedChosen &&
+        !this.#released.has(provider) &&
+        !this.#hooks.isProviderAssigned(provider);
       const { cli, passedOver, unusedCopyVersion } = yield* chooseInstalledFirst(
-        (input) => driver.resolveCli({ ...input, launchProcess: this.#credentials.launchProcess }),
+        (input) => driver.resolveCli({ ...input, launchProcess: this.#credentials.launchProcess, skipLaunchers }),
         choice.bundledExecutable,
         choice.preferInstalled,
         choice.installedChosen,
@@ -1895,7 +1904,9 @@ export class ProviderRuntime implements ProviderPort {
           yield* this.#connect(
             "starting",
             [first],
-            othersFollow ? { othersFollow, refreshRuntimeInBackground: true, skipReadyHook: true } : {},
+            othersFollow
+              ? { othersFollow, refreshRuntimeInBackground: true, skipReadyHook: true, skipUnusedLaunchers: true }
+              : { skipUnusedLaunchers: true },
           ).pipe(
             Effect.ensuring(
               Effect.suspend(() => {
@@ -1910,6 +1921,7 @@ export class ProviderRuntime implements ProviderPort {
         yield* this.#connect("starting", starting, {
           concurrency: LAUNCH_START_CONCURRENCY,
           afterStarts: releaseStarts,
+          skipUnusedLaunchers: true,
         });
         if (startsReleased || !othersFollow) return;
         this.#launchStartsPending = false;
@@ -4183,7 +4195,11 @@ export class ProviderRuntime implements ProviderPort {
     const completion = Deferred.makeUnsafe<void, ProviderOperationFailed>();
     for (const provider of starting) this.#providerStarts.set(provider, completion);
     const exit = yield* Effect.exit(
-      this.#connect("starting", providers, { preserveCheckErrors: true, refreshRuntimeInBackground: true }),
+      this.#connect("starting", providers, {
+        preserveCheckErrors: true,
+        refreshRuntimeInBackground: true,
+        skipUnusedLaunchers: true,
+      }),
     );
     yield* Deferred.done(completion, exit);
     for (const provider of starting)
@@ -4946,6 +4962,7 @@ export class ProviderRuntime implements ProviderPort {
       skipReadyHook?: boolean;
       wake?: boolean;
       quietWindowsBlock?: boolean;
+      skipUnusedLaunchers?: boolean;
     } = {},
   ) {
     requestedProviders = requestedProviders.filter((provider) => !this.#off.has(provider));
@@ -5001,6 +5018,7 @@ export class ProviderRuntime implements ProviderPort {
           const resolvedCli = yield* this.#resolveProviderCli(provider, {
             preferInstalled: options.preferInstalled ?? true,
             wake: options.wake === true && this.#released.has(provider),
+            skipUnusedLaunchers: options.skipUnusedLaunchers === true,
           });
           cli = resolvedCli;
           logger.info("Resolved a provider CLI.", {
