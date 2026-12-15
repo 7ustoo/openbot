@@ -1789,7 +1789,7 @@
   "mobile.server.googleApps.limitOn":
     "Когда сервер использует {limit} за месяц, вызовы приложений Google останавливаются до {date}.",
   "mobile.server.googleApps.limitOff":
-    "Без лимита. Вызовы приложений Google используют кредиты сервера, пока они не закончатся.",
+    "Без лимита. Вызовы приложений Google используют кредиты, пока они не закончатся.",
   "mobile.server.googleApps.limitInvalid": "Введите целое число от 0 до {max}.",
   "mobile.server.googleApps.appsSection": "По приложениям",
   "mobile.server.googleApps.app.gmail": "Gmail",

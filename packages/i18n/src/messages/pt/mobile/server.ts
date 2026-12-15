@@ -1684,8 +1684,7 @@
   "mobile.server.googleApps.creditsUnit": "créditos",
   "mobile.server.googleApps.limitOn":
     "Quando o servidor usa {limit} em um mês, as chamadas aos apps do Google param até {date}.",
-  "mobile.server.googleApps.limitOff":
-    "Sem limite. As chamadas aos apps do Google usam créditos do servidor até acabarem.",
+  "mobile.server.googleApps.limitOff": "Sem limite. As chamadas aos apps do Google usam créditos até acabarem.",
   "mobile.server.googleApps.limitInvalid": "Digite um número inteiro de 0 a {max}.",
   "mobile.server.googleApps.appsSection": "Por app",
   "mobile.server.googleApps.app.gmail": "Gmail",
