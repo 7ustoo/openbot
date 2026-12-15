@@ -1684,6 +1684,7 @@ export const IPC_ENDPOINTS = {
   },
   hostedServers: {
     list: request<undefined, HostedServerList>()("hosted-servers:list"),
+    measureLatency: request<string, number | null>()("hosted-servers:measure-latency"),
     plans: request<undefined, HostedServerCatalog>()("hosted-servers:plans"),
     create: request<CreateHostedServerInput, HostedServerSummary>()("hosted-servers:create"),
     openCheckout: request<string, HostedServerSummary>()("hosted-servers:open-checkout"),
