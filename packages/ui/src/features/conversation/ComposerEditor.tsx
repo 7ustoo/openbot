@@ -84,12 +84,7 @@ import {
   syncSkillTokens,
   truncateComposerValue,
 } from "./composer-tokens";
-import {
-  matchParts,
-  trackEnteringPickerRows,
-  trackPickerHighlight,
-  trackPickerScrollFades,
-} from "./mention-picker-motion";
+import { matchParts, trackEnteringPickerRows, trackPickerScrollFades } from "./mention-picker-motion";
 
 interface ComposerEditorProps {
   agentId: string | undefined;
@@ -426,20 +421,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
   const pickerQuery = () => mention()?.query.trim() ?? "";
   const descriptionMatchQuery = (option: PickerOption) =>
     option.type === "tab" || (option.type === "thread" && option.snippet !== undefined) ? pickerQuery() : "";
-  let keyMove = false;
-  const takeKeyMove = () => {
-    const moved = keyMove;
-    keyMove = false;
-    return moved;
-  };
   let releasePickerList: (() => void) | undefined;
   const bindPickerList = (list: HTMLElement) => {
     releasePickerList?.();
-    const stops = [
-      trackPickerScrollFades(list),
-      trackEnteringPickerRows(list),
-      trackPickerHighlight(list, takeKeyMove),
-    ];
+    const stops = [trackPickerScrollFades(list), trackEnteringPickerRows(list)];
     releasePickerList = () => {
       for (const stop of stops) stop();
     };
@@ -857,17 +842,20 @@ export function ComposerEditor(props: ComposerEditorProps) {
   }
 
   function moveActiveOption(delta: number, optionCount: number) {
-    keyMove = true;
     setActiveOption((current) => {
       const next = (current + delta + optionCount) % optionCount;
       const option = matchingOptions()[next];
       if (option) {
         const id = pickerOptionId(option);
-        queueMicrotask(() => editor?.ownerDocument.getElementById(id)?.scrollIntoView({ block: "nearest" }));
+        queueMicrotask(() =>
+          editor?.ownerDocument.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "instant" }),
+        );
       }
       return next;
     });
   }
+
+  let enterPickedMention = false;
 
   function handleMentionPickerKeyDown(event: KeyboardEvent): boolean {
     const context = mention();
@@ -899,8 +887,16 @@ export function ComposerEditor(props: ComposerEditorProps) {
       event.preventDefault();
       const option = options[activeOption()];
       if (option) insertOption(option);
+      if (event.key === "Enter") enterPickedMention = true;
       return true;
     }
+    return false;
+  }
+
+  function isHeldEnterAfterMention(event: KeyboardEvent): boolean {
+    if (event.key !== "Enter" || !enterPickedMention) return false;
+    if (event.repeat) return true;
+    enterPickedMention = false;
     return false;
   }
 
@@ -985,6 +981,10 @@ export function ComposerEditor(props: ComposerEditorProps) {
   function handleKeyDown(event: KeyboardEvent) {
     if (props.disabled) return;
     if (isComposing || event.isComposing || event.keyCode === 229 || event.key === "Process") return;
+    if (isHeldEnterAfterMention(event)) {
+      event.preventDefault();
+      return;
+    }
     if (handleMentionPickerKeyDown(event)) return;
     if (handleSuggestionKeyDown(event)) return;
     if (
@@ -1297,7 +1297,6 @@ export function ComposerEditor(props: ComposerEditorProps) {
                         event.stopPropagation();
                       }}
                       onMouseEnter={() => {
-                        keyMove = false;
                         setActiveOption(optionIndex());
                       }}
                     >

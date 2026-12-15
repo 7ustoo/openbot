@@ -348,6 +348,7 @@ export function VoicePill(props: VoicePillProps) {
   talkKey: TalkKeyBinding;
       aria-keyshortcuts={talkKeyAria(props.talkKey.key)}
       inert={props.inactive ? true : undefined}
+      onBlur={() => props.onEnd()}
       <span class="voice-pill-talk-face" ref={props.faceRef}>
         <span class="voice-pill-talk-row">
           <TalkKeyCaps binding={props.talkKey} class="voice-pill-talk-key" />
