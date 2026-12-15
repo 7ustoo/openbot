@@ -179,3 +179,5 @@
   "status.agent.gmailSend.textVersion": "Os apps de e-mail que mostram só texto simples mostram esta versão:",
   "status.agent.gmailSend.send": "Enviar e-mail",
   "status.agent.gmailSend.cancel": "Não enviar",
+  "status.agent.gmailSend.sendAlways": "Enviar e não perguntar de novo",
+  "status.agent.gmailSend.automaticTitle": "Enviando este e-mail",

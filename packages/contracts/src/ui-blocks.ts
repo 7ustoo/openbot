@@ -6,6 +6,7 @@ export interface UiBlockAutoAnswer {
   actionId: string;
   at: string;
   done?: boolean;
+  allowed?: boolean;
 }
 
   autoAnswer?: UiBlockAutoAnswer;
@@ -54,6 +55,8 @@ function readAutoAnswer(spec: UiBlockSpec, value: unknown): UiBlockAutoAnswer {
   const autoAnswer: UiBlockAutoAnswer = { actionId, at };
   const done = readOptionalBoolean(record.done);
   if (done !== undefined) autoAnswer.done = done;
+  const allowed = readOptionalBoolean(record.allowed);
+  if (allowed !== undefined) autoAnswer.allowed = allowed;
   return autoAnswer;
 }
 

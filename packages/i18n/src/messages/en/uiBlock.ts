@@ -1,5 +1,6 @@
   "uiBlock.status.waiting": "Waiting for you",
   "uiBlock.outcome.autoAnswered": "{outcome} (nobody answered in time)",
+  "uiBlock.outcome.autoAllowed": "{outcome} (without asking, as allowed)",
   "uiBlock.confirm.autoActionLabel": "{action} · {seconds} s",
   "uiBlock.confirm.autoActionClock": "{action} · {time}",
   "uiBlock.confirm.showFullPreview": "Show all",

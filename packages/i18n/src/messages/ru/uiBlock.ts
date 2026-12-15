@@ -1,5 +1,6 @@
   "uiBlock.status.waiting": "Ждём вас",
   "uiBlock.outcome.autoAnswered": "{outcome} (никто не ответил вовремя)",
+  "uiBlock.outcome.autoAllowed": "{outcome} (без вопроса, как разрешено)",
   "uiBlock.confirm.autoActionLabel": "{action} · {seconds} с",
   "uiBlock.confirm.autoActionClock": "{action} · {time}",
   "uiBlock.confirm.showFullPreview": "Показать всё",

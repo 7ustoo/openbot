@@ -1,5 +1,6 @@
 export const messages = {
   "uiBlock.status.waiting": "En attente de vous",
+  "uiBlock.outcome.autoAllowed": "{outcome} (sans demander, comme autorisé)",
   "uiBlock.confirm.autoActionClock": "{action} · {time}",
   "uiBlock.health.summary": "Santé · {types}",
   "uiBlock.health.onPhoneRead": "Pour partager ces données, ouvrez cette discussion dans OpenBot sur votre iPhone.",

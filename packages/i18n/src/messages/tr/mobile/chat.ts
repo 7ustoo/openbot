@@ -118,6 +118,7 @@
   "mobile.chat.question.autoAction": "{action} · {seconds} sn",
   "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome} (kimse zamanında yanıtlamadı)",
+  "mobile.chat.question.autoAllowed": "{outcome} (izin verildiği gibi sormadan)",
   "mobile.chat.question.formCancelled": "Formdan vazgeçildi",
   "mobile.chat.question.formExpired": "Formun süresi bitti",
   "mobile.chat.question.form": "Sorular",

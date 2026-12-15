@@ -113,6 +113,7 @@
   "mobile.chat.question.autoAction": "{action} · {seconds} s",
   "mobile.chat.question.autoActionClock": "{action} · {time}",
   "mobile.chat.question.autoAnswered": "{outcome} (ninguém respondeu a tempo)",
+  "mobile.chat.question.autoAllowed": "{outcome} (sem perguntar, como permitido)",
   "mobile.chat.question.formExpired": "Formulário vencido",
   "mobile.chat.question.form": "Formulário com perguntas",
   "mobile.chat.question.cancelForm": "Cancelar o formulário",

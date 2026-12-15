@@ -184,3 +184,5 @@
     "Почтовые приложения, которые показывают только простой текст, покажут эту версию:",
   "status.agent.gmailSend.send": "Отправить письмо",
   "status.agent.gmailSend.cancel": "Не отправлять",
+  "status.agent.gmailSend.sendAlways": "Отправить и больше не спрашивать",
+  "status.agent.gmailSend.automaticTitle": "Отправка этого письма",
