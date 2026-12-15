@@ -1,3 +1,4 @@
+import type { ChannelRetryRule } from "@openbot/contracts/ipc";
 import {
   type AvatarImageInput,
   type Channel,
@@ -51,6 +52,7 @@ export interface ChannelsEnvironment {
   messageDeletionSupported: () => boolean;
   deletesAnyMessage: () => boolean;
   taskCancelSupported: () => boolean;
+  taskRetrySupported: () => boolean;
   isolationSupported: () => boolean;
   browserSupported: () => boolean;
   pictureSupported: () => boolean;
@@ -637,6 +639,16 @@ export function createChannelsController(env: ChannelsEnvironment) {
     supported,
     deletionSupported: () => supported() && env.deletionSupported(),
     taskCancelSupported: () => supported() && env.taskCancelSupported(),
+    taskRetrySupported: () => supported() && env.taskRetrySupported(),
+    retrySettings: (channel: Channel) =>
+      supported() && env.taskRetrySupported() && !channel.archived
+        ? {
+            rule: channel.retryRule ?? ("wait" as const),
+            hasLead: Boolean(channel.leadAgentId),
+            onRule: (rule: ChannelRetryRule) =>
+              command({ type: "set-retry", channelId: channel.id, operationId: crypto.randomUUID(), rule }),
+          }
+        : undefined,
     isolationSupported: () => supported() && env.isolationSupported(),
     browserSupported: () => supported() && env.browserSupported(),
     messageDeletionSupported,

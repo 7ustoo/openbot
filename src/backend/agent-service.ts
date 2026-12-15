@@ -2386,7 +2386,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         poolMovesOffAccount: (agentId) => this.#poolMovesOffAccount(agentId),
         mayContinueOnBackup: (agentId) => this.#mayContinueStoppedWork(agentId),
         requeueChannelDelivery: (deliveryId) => this.#requeueChannelDelivery(deliveryId),
-        keepChannelDelivery: (deliveryId) => this.channels.keepForRetry(deliveryId),
+        keepChannelDelivery: (deliveryId, costUsd) => this.channels.keepForRetry(deliveryId, costUsd),
         routineRunEndedQuiet: (turnId) => {
           this.#tools.endQuietRoutineRun(turnId);
         },

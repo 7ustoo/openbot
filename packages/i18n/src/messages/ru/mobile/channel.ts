@@ -2,6 +2,15 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
+  "mobile.channel.retry.wait": "Ждать меня",
+  "mobile.channel.retry.backup": "Повторить до 3 раз, затем использовать резервную модель",
+  "mobile.channel.retry.lead": "Повторить до 3 раз, затем передать руководителю канала",
+  "mobile.channel.retry.now": "Повторить сейчас",
+  "mobile.channel.retry.pause": "Пауза",
+  "mobile.channel.retry.all": "Продолжить все",
+  "mobile.channel.retry.pauseAll": "Приостановить все повторы",
+  "mobile.channel.retry.settings": "Настройки повторов",
+  "mobile.channel.retry.cost": "Если ход стоит больше 0,25 доллара США, повторить только один раз.",
   "mobile.channel.avatar.more": "+{count}",
   },
   "mobile.channel.task.cancel": "Отменить задачу",
