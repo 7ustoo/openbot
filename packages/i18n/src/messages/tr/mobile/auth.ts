@@ -33,6 +33,18 @@
   "mobile.auth.email.label": "E-posta",
   "mobile.auth.email.placeholder": "you@example.com",
   "mobile.auth.email.send": "Kod gönder",
+  "mobile.auth.email.tryAgainInHours": {
+    one: "{count} saat sonra tekrar deneyin",
+    other: "{count} saat sonra tekrar deneyin",
+  },
+  "mobile.auth.email.tryAgainInDays": {
+    one: "{count} gün sonra tekrar deneyin",
+    other: "{count} gün sonra tekrar deneyin",
+  },
+  "mobile.auth.email.humanCheck": "İnsan olduğumu onayla",
+  "mobile.auth.email.humanCheckHint":
+    "Kodlar gelmedi mi? Spam klasörünüze bakın. Ya da bir kod daha almak için kısa bir doğrulamayı tamamlayın.",
+  "mobile.auth.email.spamHint": "Kodu almadınız mı? Spam veya gereksiz klasörünüze bakın.",
   "mobile.auth.email.checkAgainIn": "{time} sonra tekrar kontrol et",
   "mobile.auth.email.verifying": "Doğrulanıyor…",
   "mobile.auth.email.verified": "Doğrulandı",

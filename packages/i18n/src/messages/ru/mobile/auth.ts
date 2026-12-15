@@ -33,6 +33,22 @@
   "mobile.auth.email.placeholder": "you@example.com",
   "mobile.auth.email.send": "Отправить код",
   "mobile.auth.email.sending": "Отправка кода…",
+  "mobile.auth.email.tryAgainInHours": {
+    one: "Повторить через {count} час",
+    few: "Повторить через {count} часа",
+    many: "Повторить через {count} часов",
+    other: "Повторить через {count} часа",
+  },
+  "mobile.auth.email.tryAgainInDays": {
+    one: "Повторить через {count} день",
+    few: "Повторить через {count} дня",
+    many: "Повторить через {count} дней",
+    other: "Повторить через {count} дня",
+  },
+  "mobile.auth.email.humanCheck": "Подтвердить, что я человек",
+  "mobile.auth.email.humanCheckHint":
+    "Коды не пришли? Проверьте папку «Спам». Или пройдите короткую проверку, чтобы получить ещё один код.",
+  "mobile.auth.email.spamHint": "Не получили код? Проверьте папку «Спам» или «Нежелательная почта».",
   "mobile.auth.email.verifying": "Проверка…",
   "mobile.auth.email.verified": "Подтверждено",
   "mobile.auth.email.resend": "Отправить код снова",
