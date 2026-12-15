@@ -241,7 +241,7 @@ export const DropdownMenu: DropdownMenuApi = {
       />
     );
   },
-  Sub: DropdownMenuPrimitive.Sub,
+  Sub: (props) => <DropdownMenuPrimitive.Sub overlap {...props} />,
   SubTrigger: DropdownMenuPrimitive.SubTrigger,
   SubContent: (props) => {
     const motion = useMenuMotion();
@@ -296,7 +296,7 @@ export const ContextMenu: ContextMenuApi = {
       />
     );
   },
-  Sub: ContextMenuPrimitive.Sub,
+  Sub: (props) => <ContextMenuPrimitive.Sub overlap {...props} />,
   SubTrigger: ContextMenuPrimitive.SubTrigger,
   SubContent: (props) => {
     const motion = useMenuMotion();
