@@ -188,6 +188,8 @@
   "error.remote.signalClosed": "La connessione a Signal si è chiusa prima che l’host rispondesse.",
   "error.remote.relayUnavailable": "Signal non ha fornito server di relay per questa connessione. Riprova più tardi.",
     "Non è stato possibile stabilire una connessione diretta con l’host. Un firewall, una VPN o un proxy possono bloccarla.",
+  "error.remote.hostPrivateNetwork":
+    "L’host ha offerto solo indirizzi di rete privata (Tailscale o la stessa Wi-Fi) e questo dispositivo non li raggiunge. Connetti questo dispositivo a quella rete. Se l’host usa Rete privata, sull’host imposta Mobile Connect > Come si connettono i dispositivi su Tramite OpenBot.",
   "error.remote.iceDisconnected": "La connessione diretta con l’host è andata persa.",
   "error.remote.webrtcBlocked":
     "Questo dispositivo blocca la connessione di cui OpenBot ha bisogno. Se la modalità di isolamento è attiva, disattivala per OpenBot in Impostazioni > Privacy e sicurezza > Modalità di isolamento.",
