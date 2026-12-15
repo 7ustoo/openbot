@@ -1056,6 +1056,7 @@ export class DrainScheduler {
       let shownReportsSent = false;
       const promptInput = (executionText: string | undefined) => {
         const continued = new Set<string>();
+        const routineTasksSent = new Set<string>();
         shownReportsSent ||= shownReports.length > 0;
         const input = combinedPromptInput(
           batch.map((item, index) => {
@@ -1069,6 +1070,7 @@ export class DrainScheduler {
             }
             const routineRun =
               item.delivery.sender.kind === "routine" ? this.#routines.runForDelivery(item.delivery.id) : null;
+            const followsUpOwnAnswer = this.#mailbox.followsUpOwnAnswer(item.delivery);
             return deliveryPromptInput(repeated ? rest : item, {
               agentNames,
               snapshot,
@@ -1084,8 +1086,10 @@ export class DrainScheduler {
                 item.delivery.sender.kind === "routine"
                   ? this.#routines.timezoneForDelivery(item.delivery.id)
                   : undefined,
-              answeredRoutine: this.answeredRoutine(item.delivery),
-              followsUpOwnAnswer: this.#mailbox.followsUpOwnAnswer(item.delivery),
+              answeredRoutine: followsUpOwnAnswer
+                ? null
+                : routineTaskOnce(this.answeredRoutine(item.delivery), item.delivery, routineTasksSent),
+              followsUpOwnAnswer,
               repeatsHandledResult: this.#mailbox.answersHandledRequest(item.delivery.id),
               taskReport: this.taskReport(item),
               taskReportWaiting: this.taskReportWaiting(item),
@@ -1885,4 +1889,17 @@ function serviceTier(
   if (agent.fastMode === undefined) return provider === "codex" && model.fastServiceTier ? { serviceTier: null } : {};
   if (agent.ultrafast) return { serviceTier: model.ultrafastServiceTier ?? model.fastServiceTier ?? null };
   return { serviceTier: model.fastServiceTier ?? null };
+}
+
+function routineTaskOnce(
+  routine: AnsweredRoutine | null,
+  delivery: DeliveryContext["delivery"],
+  sentRequestIds: Set<string>,
+): AnsweredRoutine | null {
+  const requestId = delivery.replyToMessageId;
+  const fromTeammate = delivery.sender.kind === "agent" && delivery.sender.agentId !== delivery.recipientAgentId;
+  if (!routine || !requestId || !fromTeammate) return routine;
+  if (sentRequestIds.has(requestId)) return { ...routine, task: null };
+  sentRequestIds.add(requestId);
+  return routine;
 }
