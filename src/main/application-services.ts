@@ -406,6 +406,7 @@ import { LocalSkillLibrary } from "./local-skill-library";
 import { localSkillTools } from "./local-skill-tools";
 import { createLoginItem } from "./login-item";
 import { LogoColorService } from "./logo-color-service";
+import { captureMacDisplay } from "./mac-display-capture";
 import type { MacHapticFeedback } from "./mac-haptic-feedback";
 import { macHotkeyHeldByAnotherApp } from "./mac-hotkey-probe";
 import { restartFromInstalledCopy } from "./mac-installed-copy";
@@ -1454,6 +1455,12 @@ export async function createApplicationServices({
     displays: () => screen.getAllDisplays(),
     primaryDisplayId: () => screen.getPrimaryDisplay().id,
     getSources: (options) => desktopCapturer.getSources(options),
+    ...(process.platform === "darwin" && {
+      displayImage: (display) => {
+        const pixels = captureMacDisplay(display.id);
+        return pixels && nativeImage.createFromBitmap(pixels.bgra, { width: pixels.width, height: pixels.height });
+      },
+    }),
     ...(process.platform === "linux" &&
       inWaylandSession() && {
         desktopScreenshot: () =>
@@ -1469,7 +1476,7 @@ export async function createApplicationServices({
     heldByAnotherApp: macHotkeyHeldByAnotherApp,
     captureDisplay: (displayId) => {
       computerUsePermissionHelp.closeScreenRecordingHelp();
-      return screenCapturer.capture({ target: "screen", displayId }, "selection");
+      return screenCapturer.captureBitmap(displayId);
     },
     getMainWindow: windows.getMainWindow,
     presentMainWindow: showMainWindow,
