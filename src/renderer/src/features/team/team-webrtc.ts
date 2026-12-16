@@ -78,7 +78,7 @@ interface MainBridgeMessage {
   sessionId?: string;
   userId?: string;
   membershipId?: string;
-  role?: "owner" | "admin" | "member";
+  role?: "owner" | "admin" | "member" | "peer";
   sessionExpiresAt?: number;
   localFingerprint?: string;
   remoteFingerprint?: string;
@@ -510,7 +510,7 @@ function discardPeerConnection(state: PeerState): void {
       peer: state.role,
       token: state.resumeToken ?? state.token,
       goAway: true,
-      ...(state.role === "host" ? { multiplex: true } : {}),
+      ...(state.role === "host" ? { multiplex: true, peerClients: true } : {}),
       ...(!state.privateNetwork ? { teamRelay: true } : {}),
       ...(state.role === "client" && !state.resumeToken && state.resumeFrom ? { resumeFrom: state.resumeFrom } : {}),
       ...(state.waitForHost ? { waitForHost: true } : {}),
