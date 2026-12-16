@@ -61,12 +61,12 @@ import {
   type MobileServer,
   useMobileWorkspace,
 } from "@/features/workspace/context/mobile-workspace-context";
+import { shownServerChecks } from "@/features/workspace/model/server-row-state";
 import { showsOnline } from "@/features/workspace/model/server-status";
 import { SaveError } from "@/shared/components/save-error";
 import { SheetFormField } from "@/shared/components/sheet-form-field";
 import { SheetSaveAction } from "@/shared/components/sheet-save-action";
 import { SheetScrollView } from "@/shared/components/sheet-scroll-view";
-import { UnavailableView } from "@/shared/components/states/state-views";
 import { haptics } from "@/shared/lib/haptics";
 import { useSaveFailure } from "@/shared/lib/save-failure";
 import { useText } from "@/shared/lib/text";
@@ -155,13 +155,14 @@ function AgentForm({
   page: AgentPage;
 }) {
   const { t, errorMessage } = useText();
+  const workspace = useMobileWorkspace();
+  const { updateAgent, setAgentAvatar } = workspace;
   const {
-    updateAgent,
-    setAgentAvatar,
-    canManageSharedTables,
-    canPublishAgent,
     canStartNewChat,
     canDeleteChatHistory,
+    canSetAgentNotificationLevel,
+    canManageSharedTables,
+    canPublishAgent,
     canManageAgentInstructions,
     canManageAgentAccess,
     canManageAgentHostSettings,
@@ -173,8 +174,7 @@ function AgentForm({
     canManageAgentMemorySource,
     canManageBrowserProfiles,
     canManageAgentFolders,
-    canSetAgentNotificationLevel,
-  } = useMobileWorkspace();
+  } = shownServerChecks(workspace, agent.serverId);
   const queryClient = useQueryClient();
   const { settings: adminSettings } = useAgentAdminSettings(
     agent,
@@ -531,11 +531,9 @@ function AgentForm({
       page === "routine" ? (
         <AgentInformation agent={agent} available={available} section={page} />
       ) : null}
-      {available ? null : showsOnline(host) ? (
+      {!available && showsOnline(host) ? (
         <Typography.Paragraph>{t("mobile.agent.edit.unavailable")}</Typography.Paragraph>
-      ) : (
-        <UnavailableView cause="offline" message={t("mobile.agent.edit.offlineBody")} />
-      )}
+      ) : null}
       <SaveError failure={failure} />
       {page === "info" || page === "appearance" || page === "runtime" ? (
         <SheetSaveAction
@@ -551,6 +549,7 @@ function AgentForm({
             <SettingsRow
               leading={<RowIcon icon={Cpu} />}
               supportingText={savedModel}
+              disabled={!available}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/runtime",
@@ -561,12 +560,13 @@ function AgentForm({
               <Typography.Paragraph>{t("mobile.agent.runtime.model")}</Typography.Paragraph>
             </SettingsRow>
             <AgentBackupModelsRow agent={agent} server={host} available={available} />
-            <AgentLiveVoiceRow agent={agent} />
+            <AgentLiveVoiceRow agent={agent} available={available} />
           </SettingsSection>
           <SettingsSection title={t("mobile.agent.groups.knows")}>
             {canManageAgentInstructions(agent.serverId) ? (
               <SettingsRow
                 leading={<RowIcon icon={FileText} />}
+                disabled={!available}
                 onPress={() =>
                   router.push({
                     pathname: "/agent-info/[agentId]/instructions",
@@ -579,6 +579,7 @@ function AgentForm({
             ) : null}
             <SettingsRow
               leading={<RowIcon icon={BookBookmark} />}
+              disabled={!available}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/memories",
@@ -590,6 +591,7 @@ function AgentForm({
             </SettingsRow>
             <SettingsRow
               leading={<RowIcon icon={Puzzle} />}
+              disabled={!available}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/skills",
@@ -601,6 +603,7 @@ function AgentForm({
             </SettingsRow>
             <SettingsRow
               leading={<RowIcon icon={Folder} />}
+              disabled={!available}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/files",
@@ -613,6 +616,7 @@ function AgentForm({
             {canManageSharedTables(agent.serverId) ? (
               <SettingsRow
                 leading={<RowIcon icon={Table2} />}
+                disabled={!available}
                 onPress={() =>
                   router.push({
                     pathname: "/agent-info/[agentId]/tables",
@@ -625,9 +629,10 @@ function AgentForm({
             ) : null}
           </SettingsSection>
           <SettingsSection title={t("mobile.agent.groups.does")}>
-            <AgentTasksRow agent={agent} />
+            <AgentTasksRow agent={agent} disabled={!available} />
             <SettingsRow
               leading={<RowIcon icon={CalendarClock} />}
+              disabled={!available}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/routines",
@@ -639,6 +644,7 @@ function AgentForm({
             </SettingsRow>
             <SettingsRow
               leading={<RowIcon icon={Gauge} />}
+              disabled={!available}
               onPress={() =>
                 router.push({
                   pathname: "/agent-info/[agentId]/usage",
@@ -651,6 +657,7 @@ function AgentForm({
             {canPublishAgent(agent.serverId) ? (
               <SettingsRow
                 leading={<RowIcon icon={Upload} />}
+                disabled={!available}
                 onPress={() =>
                   router.push({
                     pathname: "/agent-info/[agentId]/publish",
@@ -674,6 +681,7 @@ function AgentForm({
                 <SettingsRow
                   leading={<RowIcon icon={ShieldCheck} />}
                   supportingText={adminSettings ? t(PERMISSION_LABEL[agentPermissionLevel(adminSettings)]) : undefined}
+                  disabled={!available}
                   onPress={() =>
                     router.push({
                       pathname: "/agent-info/[agentId]/permissions",
@@ -685,10 +693,11 @@ function AgentForm({
                 </SettingsRow>
               ) : null}
               {showFolders ? <AgentFoldersRow agent={agent} host={host} available={available} /> : null}
-              {showNotificationLevel ? <AgentNotificationLevelRow agent={agent} /> : null}
+              {showNotificationLevel ? <AgentNotificationLevelRow agent={agent} disabled={!available} /> : null}
               {showAdvanced ? (
                 <SettingsRow
                   leading={<RowIcon icon={SlidersHorizontal} />}
+                  disabled={!available}
                   onPress={() =>
                     router.push({
                       pathname: "/agent-info/[agentId]/advanced",
