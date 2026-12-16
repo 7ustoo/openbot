@@ -6,6 +6,7 @@ import {
   isFillerAnswer,
   isNoUpdateAnswer,
   isNoUpdateToolCall,
+  isRoutineNoUpdateLookalike,
   isTextAnswer,
   keptQuietAnswer,
   quietNarration,
@@ -346,6 +347,9 @@ function maskedReply(message: ConversationMessage, redact: (text: string) => str
 type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet" | "replied";
   const followsUpOwnAnswer = (delivery: DeliveryContext["delivery"]) => input.followsUpOwnAnswer?.(delivery) === true;
     let requestsOnly = true;
+    let lookalikes = 0;
+    let lookalikeFillers = 0;
+    let routineOnly = true;
     let filler = false;
     let replied = true;
     let noUpdateCalled = false;
@@ -370,13 +374,19 @@ type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet" | "replied";
               (delivery.sender.kind === "routine" && input.quietRoutineDelivery(delivery.id)) ||
               continuesQuietRun);
           requestsOnly &&= delivery !== undefined && teammateRequest(delivery);
+          routineOnly &&= delivery?.sender.kind === "routine";
           replied &&= delivery !== undefined && input.requestReplied?.(delivery.id) === true;
           if (delivery?.status === "completed" && delivery.error !== null) failureReported = true;
         }
-          else if (isFillerAnswer(item.text)) filler = true;
+          else if (isRoutineNoUpdateLookalike(item.text)) {
+            lookalikes += 1;
+            if (isFillerAnswer(item.text)) lookalikeFillers += 1;
+          } else if (isFillerAnswer(item.text)) filler = true;
         if (generatedMediaKind(item)) imageGenerated = true;
         if (isNoUpdateToolCall(item)) noUpdateCalled = true;
     if (!routine || (needsNoUpdate && !noUpdateCalled)) return "none";
+    if (!routineOnly && lookalikeFillers > 0) filler = true;
+    if (!routineOnly && lookalikes > lookalikeFillers) reported = true;
     if (failureReported) return "answered";
     if (noUpdateCalled) return imageGenerated ? "image" : requestsOnly && replied && filler ? "replied" : "quiet";
     if (requestsOnly)
@@ -385,7 +395,7 @@ type RoutineTurnAnswers = "none" | "answered" | "image" | "quiet" | "replied";
         : filler
           ? "replied"
           : "quiet";
-    return markers > 0 && !reported && !filler && !imageGenerated ? "quiet" : "answered";
+    return markers + lookalikes > 0 && !reported && !filler && !imageGenerated ? "quiet" : "answered";
 function storedTurnReport(input: ProviderHistoryImportInput, turnId: string): boolean {
   const row = input.database.connection
     .prepare(
