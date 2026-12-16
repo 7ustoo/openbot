@@ -1,7 +1,11 @@
   "computerUse.permission.screenRecording.title": "Registrazione dello schermo",
   "computerUse.permission.screenRecording.description": "Consente a OpenBot di vedere le finestre delle app.",
+  "computerUse.permission.screenRecording.stillMissing":
+    "Se l’interruttore è già attivo, rimuovi OpenBot da Registrazione dello schermo e dell’audio di sistema con − e aggiungilo di nuovo. Poi riavvia OpenBot.",
   "computerUse.permission.screenRecording.pane": "Registrazione dello schermo e dell’audio di sistema",
   "computerUse.permission.accessibility.description": "Consente a OpenBot di fare clic e digitare.",
+  "computerUse.permission.accessibility.stillMissing":
+    "Se l’interruttore è già attivo, rimuovi OpenBot da Accessibilità con − e aggiungilo di nuovo.",
   "computerUse.error.check": "OpenBot non ha potuto verificare il Controllo del computer.",
   "computerUse.error.openSettings": "OpenBot non è riuscito ad aprire Impostazioni di Sistema.",
   "computerUse.error.startDriver": "OpenBot non ha potuto avviare il driver del Controllo del computer.",
