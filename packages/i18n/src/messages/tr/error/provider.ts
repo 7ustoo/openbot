@@ -117,6 +117,7 @@
   "error.provider.modelIdDuplicate": "İki modelin kimliği aynı.",
   "error.provider.contextWindowInvalid":
     "Bir modelin bağlam penceresi {min} ile {max} arasında tam sayı bir token sayısı olmalıdır.",
+  "error.provider.maxOutputAboveWindow": "Bir modelin en fazla çıktısı, bağlam penceresinden küçük olmalı.",
   "error.provider.reasoningEffortsInvalid": "Bir modelin efor düzeyleri geçerli değil.",
   "error.provider.inputsInvalid": "Bir modelin girdi türleri geçerli değil.",
   "error.provider.headersTooMany": "Başlık sayısı fazla.",

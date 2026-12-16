@@ -22,6 +22,7 @@
   "customProvider.error.modelIdDuplicate": "{id} è già presente nell’elenco di questo provider.",
     "Questo ID del modello non può essere usato. Rimuovi spazi, virgolette e altri segni di punteggiatura.",
   "customProvider.error.contextWindowInvalid": "Inserisci un numero intero di token tra {min} e {max}.",
+  "customProvider.error.maxOutputAboveWindow": "L’output massimo deve essere minore della finestra di contesto.",
   "customProvider.error.headerNameRequired": "Inserisci un nome per l’header.",
   "customProvider.error.headerNameInvalid": "Il nome dell’intestazione HTTP non è valido.",
   "customProvider.error.headerDuplicate": "{name} è già impostato per questo provider.",

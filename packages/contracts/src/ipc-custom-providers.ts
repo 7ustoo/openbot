@@ -87,6 +87,13 @@ export function isCustomProviderContextWindow(value: unknown): value is number {
   );
 }
 
+export function customModelOutputFitsWindow(model: {
+  contextWindow?: number | undefined;
+  maxOutput?: number | undefined;
+}): boolean {
+  return model.maxOutput === undefined || model.contextWindow === undefined || model.maxOutput < model.contextWindow;
+}
+
 export interface CustomProviderHeader {
   name: string;
   value: string;

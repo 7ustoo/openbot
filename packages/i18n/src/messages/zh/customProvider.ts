@@ -25,6 +25,7 @@
   "customProvider.error.modelIdDuplicate": "该服务商已列出 {id}。",
   "customProvider.error.modelIdInvalid": "无法使用此模型 ID。请删除空格、引号和其他标点。",
   "customProvider.error.contextWindowInvalid": "请输入 {min} 到 {max} 之间的整数个 token。",
+  "customProvider.error.maxOutputAboveWindow": "最大输出必须小于上下文窗口。",
   "customProvider.error.headerNameRequired": "输入请求头名称。",
   "customProvider.error.headerNameInvalid": "使用有效的 HTTP 请求头名称。",
   "customProvider.error.headerDuplicate": "该提供商已设置 {name}。",

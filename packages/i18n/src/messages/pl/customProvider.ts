@@ -33,6 +33,7 @@ export const messages = {
   "customProvider.error.modelIdInvalid":
     "Tego ID modelu nie można użyć. Usuń spacje, cudzysłowy i inne znaki interpunkcyjne.",
   "customProvider.error.contextWindowInvalid": "Wpisz liczbę całkowitą tokenów od {min} do {max}.",
+  "customProvider.error.maxOutputAboveWindow": "Maksymalne wyjście musi być mniejsze niż okno kontekstu.",
   "customProvider.error.headerNameRequired": "Wpisz nazwę nagłówka.",
   "customProvider.error.headerNameInvalid": "Użyj prawidłowej nazwy nagłówka HTTP.",
   "customProvider.error.headerDuplicate": "Ten dostawca już ustawia {name}.",

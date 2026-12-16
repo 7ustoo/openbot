@@ -33,6 +33,7 @@ export const messages = {
   "customProvider.error.modelIdInvalid":
     "Cet ID de modèle n’est pas utilisable. Supprimez les espaces, les guillemets et les autres signes de ponctuation.",
   "customProvider.error.contextWindowInvalid": "Saisissez un nombre entier de jetons entre {min} et {max}.",
+  "customProvider.error.maxOutputAboveWindow": "La sortie maximale doit être inférieure à la fenêtre de contexte.",
   "customProvider.error.headerNameRequired": "Saisissez un nom d’en-tête.",
   "customProvider.error.headerNameInvalid": "Utilisez un nom d’en-tête HTTP valide.",
   "customProvider.error.headerDuplicate": "Ce fournisseur définit déjà {name}.",

@@ -34,6 +34,7 @@ export const messages = {
   "customProvider.error.modelIdInvalid":
     "このモデル ID は使えません。スペース、引用符、その他の記号を削除してください。",
   "customProvider.error.contextWindowInvalid": "{min} から {max} までの整数のトークン数を入力してください。",
+  "customProvider.error.maxOutputAboveWindow": "最大出力はコンテキストウィンドウより小さくしてください。",
   "customProvider.error.headerNameRequired": "ヘッダー名を入力してください。",
   "customProvider.error.headerNameInvalid": "有効な HTTP ヘッダー名を使ってください。",
   "customProvider.error.headerDuplicate": "このプロバイダーはすでに {name} を設定しています。",

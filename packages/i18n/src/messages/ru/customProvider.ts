@@ -26,6 +26,7 @@
   "customProvider.error.modelIdDuplicate": "У этого провайдера уже есть {id}.",
     "Этот ID модели нельзя использовать. Уберите пробелы, кавычки и другие знаки препинания.",
   "customProvider.error.contextWindowInvalid": "Введите целое число токенов от {min} до {max}.",
+  "customProvider.error.maxOutputAboveWindow": "Максимальный вывод должен быть меньше контекстного окна.",
   "customProvider.error.headerNameRequired": "Укажите имя заголовка.",
   "customProvider.error.headerNameInvalid": "Укажите корректное имя HTTP-заголовка.",
   "customProvider.error.headerDuplicate": "Этот провайдер уже задаёт {name}.",

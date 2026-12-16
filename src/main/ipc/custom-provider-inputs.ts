@@ -11,6 +11,7 @@ import type {
 import {
   CUSTOM_PROVIDER_LIMITS,
   composedCustomModelId,
+  customModelOutputFitsWindow,
   isAgentModel,
   isCustomProviderContextWindow,
   isCustomProviderHarness,
@@ -76,6 +77,7 @@ function parseModels(providerId: string, value: unknown): CustomProviderModel[] 
         }),
       );
     }
+    checkModelOutputFitsWindow(model);
     if (entry.reasoningEfforts !== undefined) {
       if (!isCustomProviderModelEfforts(entry.reasoningEfforts))
         throw new Error(sourceText("error.provider.reasoningEffortsInvalid"));
@@ -88,6 +90,10 @@ function parseModels(providerId: string, value: unknown): CustomProviderModel[] 
     models.push({ id, name, contextWindow: entry.contextWindow });
   }
   return models;
+}
+
+export function checkModelOutputFitsWindow(model: CustomProviderModel): void {
+  if (!customModelOutputFitsWindow(model)) throw new Error(sourceText("error.provider.maxOutputAboveWindow"));
 }
 
 export function parseHeaders(value: unknown): CustomProviderHeader[] {

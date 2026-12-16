@@ -31,6 +31,7 @@ export const messages = defineMessages("customProvider", {
   "customProvider.error.modelIdDuplicate": "This provider already lists {id}.",
   "customProvider.error.modelIdInvalid": "This model ID cannot be used. Remove spaces, quotes and other punctuation.",
   "customProvider.error.contextWindowInvalid": "Enter a whole number of tokens from {min} to {max}.",
+  "customProvider.error.maxOutputAboveWindow": "Max output must be less than the context window.",
   "customProvider.error.headerNameRequired": "Enter a header name.",
   "customProvider.error.headerNameInvalid": "Use a valid HTTP header name.",
   "customProvider.error.headerDuplicate": "This provider already sets {name}.",

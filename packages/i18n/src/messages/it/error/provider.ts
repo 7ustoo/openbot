@@ -119,6 +119,8 @@
   "error.provider.modelIdDuplicate": "Due modelli condividono lo stesso ID.",
   "error.provider.contextWindowInvalid":
     "La finestra di contesto di un modello deve essere un numero intero di token tra {min} e {max}.",
+  "error.provider.maxOutputAboveWindow":
+    "L’output massimo di un modello deve essere minore della sua finestra di contesto.",
   "error.provider.reasoningEffortsInvalid": "I livelli di impegno di un modello non sono validi.",
   "error.provider.inputsInvalid": "I tipi di input di un modello non sono validi.",
   "error.provider.headersTooMany": "Ci sono troppe intestazioni.",

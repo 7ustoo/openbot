@@ -25,6 +25,7 @@
   "customProvider.error.modelIdDuplicate": "Bu sağlayıcı {id} modelini zaten listeliyor.",
     "Bu model kimliği geçersiz. Boşlukları, tırnak işaretlerini ve diğer noktalamaları silin.",
   "customProvider.error.contextWindowInvalid": "{min} ile {max} arasında tam sayı bir token sayısı girin.",
+  "customProvider.error.maxOutputAboveWindow": "En fazla çıktı, bağlam penceresinden küçük olmalı.",
   "customProvider.error.headerNameRequired": "Bir üstbilgi adı girin.",
   "customProvider.error.headerNameInvalid": "Geçerli bir HTTP üstbilgi adı kullanın.",
   "customProvider.error.headerDuplicate": "Bu sağlayıcı {name} üstbilgisini zaten ayarlıyor.",

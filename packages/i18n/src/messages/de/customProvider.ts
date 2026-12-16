@@ -34,6 +34,7 @@ export const messages = {
   "customProvider.error.modelIdInvalid":
     "Diese Modell-ID kann nicht verwendet werden. Entferne Leerzeichen, Anführungszeichen und andere Satzzeichen.",
   "customProvider.error.contextWindowInvalid": "Gib eine ganze Zahl von Tokens zwischen {min} und {max} ein.",
+  "customProvider.error.maxOutputAboveWindow": "Die maximale Ausgabe muss kleiner als das Kontextfenster sein.",
   "customProvider.error.headerNameRequired": "Gib einen Header-Namen ein.",
   "customProvider.error.headerNameInvalid": "Verwende einen gültigen HTTP-Header-Namen.",
   "customProvider.error.headerDuplicate": "Dieser Anbieter legt {name} bereits fest.",

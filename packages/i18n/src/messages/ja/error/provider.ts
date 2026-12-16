@@ -136,6 +136,7 @@ export const messages = {
   "error.provider.modelIdDuplicate": "2 つのモデルの ID が同じです。",
   "error.provider.contextWindowInvalid":
     "モデルのコンテキストウィンドウは {min} から {max} までの整数のトークン数にしてください。",
+  "error.provider.maxOutputAboveWindow": "モデルの最大出力はコンテキストウィンドウより小さくしてください。",
   "error.provider.reasoningEffortsInvalid": "モデルの推論の強さが無効です。",
   "error.provider.inputsInvalid": "モデルの入力の種類が無効です。",
   "error.provider.headersTooMany": "ヘッダーが多すぎます。",

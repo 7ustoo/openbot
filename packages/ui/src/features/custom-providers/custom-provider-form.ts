@@ -14,6 +14,7 @@ import {
   CUSTOM_PROVIDER_LIMITS,
   CUSTOM_PROVIDER_REASONING_EFFORTS,
   composedCustomModelId,
+  customModelOutputFitsWindow,
   isAgentModel,
   isCustomProviderContextWindow,
   isCustomProviderHeaderName,
@@ -205,6 +206,15 @@ export function validateCustomProvider(
       });
       return;
     }
+      return;
+    }
+    if (
+      !customModelOutputFitsWindow({
+        contextWindow: contextWindowValue(model) ?? undefined,
+        maxOutput: maxOutputValue(model) ?? undefined,
+      })
+    ) {
+      errors.modelRows[index] = t("customProvider.error.maxOutputAboveWindow");
     if (!errors.providerId && !isAgentModel(composedCustomModelId(providerId, id))) {
       errors.modelRows[index] = t("customProvider.error.modelIdInvalid");
     }

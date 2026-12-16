@@ -131,6 +131,7 @@ export const messages = {
   "error.provider.modelIdCharacter": "ID modelu zawiera niedozwolony znak.",
   "error.provider.modelIdDuplicate": "Dwa modele mają to samo ID.",
   "error.provider.contextWindowInvalid": "Okno kontekstu modelu musi być liczbą całkowitą tokenów od {min} do {max}.",
+  "error.provider.maxOutputAboveWindow": "Maksymalne wyjście modelu musi być mniejsze niż jego okno kontekstu.",
   "error.provider.reasoningEffortsInvalid": "Poziomy wysiłku modelu są nieprawidłowe.",
   "error.provider.inputsInvalid": "Rodzaje danych wejściowych modelu są nieprawidłowe.",
   "error.provider.headersTooMany": "Jest za dużo nagłówków.",
