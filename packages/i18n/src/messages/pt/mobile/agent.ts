@@ -225,6 +225,7 @@
   "mobile.agent.runtime.unavailable": "Não disponível",
   "mobile.agent.runtime.updateToUse": "Atualize o OpenBot para usar {name}",
   "mobile.agent.runtime.hostDefault": "Padrão do anfitrião",
+  "mobile.agent.runtime.customProvider": "Customizado",
   "mobile.agent.runtime.account": "Conta",
   "mobile.agent.runtime.accountNumbered": "Conta {number}",
   "mobile.agent.runtime.accountApiKeyNumbered": "Chave de API {number}",

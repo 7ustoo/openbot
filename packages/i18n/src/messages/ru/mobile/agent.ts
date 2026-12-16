@@ -276,6 +276,7 @@
   "mobile.agent.runtime.unavailable": "Нет в наличии",
   "mobile.agent.runtime.updateToUse": "Обновите OpenBot, чтобы использовать {name}",
   "mobile.agent.runtime.hostDefault": "По умолчанию на хосте",
+  "mobile.agent.runtime.customProvider": "Другой",
   "mobile.agent.runtime.account": "Аккаунт",
   "mobile.agent.runtime.accountNumbered": "Аккаунт {number}",
   "mobile.agent.runtime.accountApiKeyNumbered": "API-ключ {number}",

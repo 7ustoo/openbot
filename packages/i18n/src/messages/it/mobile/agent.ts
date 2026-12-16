@@ -281,6 +281,7 @@
   "mobile.agent.advanced.title": "Opzioni avanzate",
   "mobile.agent.runtime.updateToUse": "Aggiorna OpenBot per usare {name}",
   "mobile.agent.runtime.hostDefault": "Predefinito dell'host",
+  "mobile.agent.runtime.customProvider": "Su misura",
   "mobile.agent.runtime.account": "Account",
   "mobile.agent.runtime.accountNumbered": "Account {number}",
   "mobile.agent.runtime.accountApiKeyNumbered": "Chiave API {number}",
