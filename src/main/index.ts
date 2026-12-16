@@ -1154,7 +1154,7 @@ function registerIpcHandlers({
     }),
     ...memoryIpcHandlers({ service, remoteServers }),
     ...sharedTableIpcHandlers({ service, remoteServers }),
-    ...routineIpcHandlers({ service, remoteServers }),
+    ...routineIpcHandlers({ service, remoteServers, workflows }),
     ...workflowIpcHandlers({
       workflows,
       builder: service,
