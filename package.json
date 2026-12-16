@@ -322,6 +322,7 @@
     "test:pi-background-compaction": "bun scripts/pi-background-compaction-e2e.ts",
     "test:pi-slow-start": "bun scripts/pi-slow-start-e2e.ts",
     "test:custom-provider-pi": "bun scripts/custom-provider-pi-harness-e2e.ts",
+    "test:mistral-usage-cost": "bun scripts/mistral-usage-cost-e2e.ts",
     "test:pi-usage-cost": "bun scripts/pi-usage-cost-e2e.ts",
     "test:pi-mcp-deferred": "bun scripts/pi-mcp-deferred-e2e.ts",
     "test:pi-mcp-workspace-only": "bun scripts/pi-mcp-workspace-only-e2e.ts",
