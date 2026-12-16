@@ -206,6 +206,10 @@
     "Este OpenBot foi removido da sua conta, então este endpoint parou de funcionar. Conecte-o novamente para obter um endpoint novo e passe-o ao remetente.",
   "routine.webhook.connectAgain": "Conectar de novo",
   "routine.webhook.connectAgainFailed": "Não foi possível conectar este OpenBot de novo. Tente novamente.",
+  "routine.webhook.secretUrl": "URL com segredo",
+  "routine.webhook.copySecretUrl": "Copiar URL com segredo",
+  "routine.webhook.secretUrlHint":
+    "Dê esta URL a um remetente que não pode criar a assinatura do OpenBot, como o Tally ou o Gumroad. Ela aceita qualquer corpo JSON ou um corpo de formulário.",
   "routine.webhook.useSenderSecret": "Usar o segredo do remetente",
   "routine.webhook.senderSecretTitle": "Usar o segredo de assinatura do remetente?",
   "routine.webhook.senderSecretDescription":

@@ -153,6 +153,10 @@
     "Este computador anfitrião não aceita rotinas de evento. Atualize o OpenBot nele.",
   "mobile.agent.webhook.urlPending":
     "O computador anfitrião ainda não criou o endpoint. Abra esta rotina de novo mais tarde.",
+  "mobile.agent.webhook.secretUrl": "URL com segredo",
+  "mobile.agent.webhook.copySecretUrl": "Copiar URL com segredo",
+  "mobile.agent.webhook.secretUrlHint":
+    "Dê esta URL a um remetente que não pode criar a assinatura do OpenBot, como o Tally ou o Gumroad. Ela aceita qualquer corpo JSON ou um corpo de formulário.",
   "mobile.agent.webhook.rotateBody":
     "O segredo atual para de funcionar. O computador anfitrião rejeita requisições que o usam.",
   "mobile.agent.webhook.giveToAgent": "Dar o segredo de assinatura a {name}",
