@@ -839,6 +839,7 @@
   "settings.shortcuts.command.forward": "Avançar",
   "settings.shortcuts.command.toggleSidebar": "Mostrar ou ocultar a barra lateral",
   "settings.shortcuts.command.showShortcuts": "Mostrar atalhos de teclado",
+  "settings.shortcuts.command.switchAgent": "Trocar de agente",
   "settings.shortcuts.command.switchServer": "Trocar de servidor",
   "settings.shortcuts.command.zoom": "Zoom",
   "settings.shortcuts.refused.invalid": "Adicione uma tecla modificadora",

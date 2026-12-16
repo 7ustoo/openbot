@@ -879,6 +879,7 @@
   "settings.shortcuts.command.forward": "Вперёд",
   "settings.shortcuts.command.toggleSidebar": "Показать или скрыть боковую панель",
   "settings.shortcuts.command.showShortcuts": "Показать сочетания клавиш",
+  "settings.shortcuts.command.switchAgent": "Сменить агента",
   "settings.shortcuts.command.switchServer": "Сменить сервер",
   "settings.shortcuts.command.zoom": "Масштаб",
   "settings.shortcuts.refused.invalid": "Добавьте клавишу-модификатор",

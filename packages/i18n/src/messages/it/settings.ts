@@ -842,6 +842,7 @@
   "settings.shortcuts.command.forward": "Avanti",
   "settings.shortcuts.command.toggleSidebar": "Mostra o nascondi la barra laterale",
   "settings.shortcuts.command.showShortcuts": "Mostra le scorciatoie da tastiera",
+  "settings.shortcuts.command.switchAgent": "Cambia agente",
   "settings.shortcuts.command.switchServer": "Cambia server",
   "settings.shortcuts.command.zoom": "Zoom",
   "settings.shortcuts.refused.invalid": "Aggiungi un tasto modificatore",
