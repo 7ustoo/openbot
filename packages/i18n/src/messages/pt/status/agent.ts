@@ -110,6 +110,7 @@
   "status.agent.skillUsing": "Usando a habilidade {name}…",
   "status.agent.backdropSetting": "Mudando o fundo…",
   "status.agent.dashboardUpdating": "Atualizando o Painel…",
+  "status.agent.widgetUpdating": "Atualizando um widget da tela de início…",
   "status.agent.skillReading": "Lendo uma habilidade…",
     "Uma etapa de ferramenta falhou; revisando o resultado e decidindo o que tentar em seguida…",
   "status.agent.toolResultReviewing": "Analisando o último resultado da ferramenta…",

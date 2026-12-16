@@ -201,6 +201,9 @@
   "chat.marker.marketplaceSuggestion": "Bir Pazaryeri uygulaması önerildi",
   "chat.marker.settingLink": "Bir ayar gösterildi",
   "chat.marker.dashboardPage": "Bir Pano sayfası gösterildi",
+  "chat.marker.customWidgetCreated":
+    "Ana ekran widget’ı {name} oluşturuldu. Eklemek için telefonunuzda OpenBot’u açın.",
+  "chat.marker.customWidgetUpdated": "Ana ekran widget’ı {name} değiştirildi. Telefonunuz değişikliği gösterir.",
   "chat.dashboardPage.created": "Yeni Pano sayfası",
   "chat.dashboardPage.updated": "Güncellenen Pano sayfası",
   "chat.dashboardPage.shown": "Pano sayfası",

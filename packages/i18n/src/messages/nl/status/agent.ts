@@ -117,6 +117,7 @@ export const messages = {
   "status.agent.skillUsing": "Gebruikt de vaardigheid {name}…",
   "status.agent.backdropSetting": "Achtergrond wordt gewijzigd…",
   "status.agent.dashboardUpdating": "Dashboard bijwerken…",
+  "status.agent.widgetUpdating": "Widget voor het beginscherm bijwerken…",
   "status.agent.skillReading": "Leest een vaardigheid…",
     "Een stap met een tool is mislukt; ik bekijk het resultaat en bepaal wat ik hierna probeer…",
   "status.agent.toolResultReviewing": "Ik bekijk het nieuwste toolresultaat…",
