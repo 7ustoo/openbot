@@ -19,6 +19,8 @@
   "error.auth.codeNotSent": "O OpenBot não conseguiu enviar o código de login.",
   "error.auth.emailUndeliverable":
     "O e-mail para este endereço foi devolvido. Verifique o endereço ou use outro e-mail.",
+  "error.auth.hostedServerSessionProtected":
+    "Não é possível desconectar a sessão deste servidor. Para excluir o servidor, abra Faturamento.",
     "O OpenBot não conseguiu confirmar a entrega a tempo. O código ainda pode chegar; verifique a entrega antes de enviar de novo.",
     "A conexão foi encerrada antes de o OpenBot confirmar o envio. Confira a entrega para não enviar outro código.",
     "O OpenBot não conseguiu confirmar se o código de acesso foi enviado. Verifique a entrega antes de enviar de novo.",

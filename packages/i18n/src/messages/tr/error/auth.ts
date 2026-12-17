@@ -20,6 +20,8 @@
   "error.auth.codeNotSent": "OpenBot oturum açma kodunu gönderemedi.",
   "error.auth.emailUndeliverable":
     "Bu adrese gönderilen e-posta geri döndü. Adresi kontrol edin veya başka bir e-posta kullanın.",
+  "error.auth.hostedServerSessionProtected":
+    "Bu sunucunun oturumunun bağlantısı kesilemez. Sunucuyu silmek için Faturalama’yı açın.",
     "OpenBot teslimatı zamanında doğrulayamadı. Kod yine de gelebilir; yeniden göndermeden önce teslimatı kontrol edin.",
     "OpenBot teslimatı doğrulamadan bağlantı sona erdi. Başka bir kod göndermemek için teslimatı kontrol edin.",
     "OpenBot oturum açma kodunun gönderilip gönderilmediğini doğrulayamadı. Yeniden göndermeden önce teslimatı kontrol edin.",

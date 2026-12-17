@@ -651,6 +651,8 @@
   "settings.profile.sessions.kind.mobile": "Телефон",
   "settings.profile.sessions.hostedServerNote":
     "Отключение завершает сеанс сервера. Перезапустите сервер, чтобы он снова вошёл.",
+  "settings.profile.sessions.hostedServerPoolNote":
+    "Этот сервер остаётся в аккаунте. Чтобы удалить его, откройте Платежи.",
   "settings.profile.sessions.details": "{kind} · Вход: {signedIn} · Последняя активность: {lastActive}",
   "settings.profile.sessions.disconnectLabel": "Отключить сеанс {name} для {signedIn}",
   "settings.profile.sessions.disconnectFailed": "Не удалось отключить этот сеанс. Повторите попытку.",

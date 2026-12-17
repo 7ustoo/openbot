@@ -18,6 +18,8 @@
   "error.auth.codeNotSent": "OpenBot non ha potuto inviare il codice di accesso.",
   "error.auth.emailUndeliverable":
     "Le email a questo indirizzo vengono respinte. Controlla l’indirizzo o usa un’altra email.",
+  "error.auth.hostedServerSessionProtected":
+    "Non puoi disconnettere la sessione di questo server. Per eliminare il server, apri Fatturazione.",
     "OpenBot non è riuscito a confermare la consegna in tempo. Il codice potrebbe comunque arrivare; controlla la consegna prima di inviarlo di nuovo.",
     "La connessione è caduta prima che OpenBot potesse confermare la consegna. Verifica la consegna, così eviti di inviare un altro codice.",
     "OpenBot non è riuscito a confermare se il codice di accesso è stato inviato. Controlla la consegna prima di inviarlo di nuovo.",
