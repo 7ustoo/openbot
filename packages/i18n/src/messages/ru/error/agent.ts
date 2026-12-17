@@ -1,3 +1,6 @@
+  "error.agent.followUpsChange": "Не удалось изменить проактивность. Проверьте права доступа и повторите попытку.",
+  "error.agent.followUpsStale": "Список дел изменился на другом устройстве. Загрузите его снова.",
+  "error.agent.followUpsRead": "Не удалось загрузить проактивность.",
   "error.agent.historyUnavailable":
     "История недоступна для этого запроса. Прочитайте недавнюю историю ещё раз или используйте channel_history для работы с каналом.",
   "error.agent.historyArgumentsInvalid":

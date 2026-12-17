@@ -8,7 +8,16 @@ export interface PushNotificationKeys {
   tag: Uint8Array;
 }
 
-export type PushNotificationKind = "reply" | "failed" | "input" | "approval" | "browser" | "sign-in" | "workflow";
+  "follow-up",
+export type PushNotificationKind =
+  | "reply"
+  | "failed"
+  | "input"
+  | "approval"
+  | "browser"
+  | "sign-in"
+  | "workflow"
+  | "follow-up";
 
 export interface PushNotificationContent {
   serverId: string;

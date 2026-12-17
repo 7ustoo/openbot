@@ -1,3 +1,5 @@
+  "status.agent.followUpsFailedTitle": "Corrigir as verificações de {pull}",
+  "status.agent.followUpsFailedReason": "Uma verificação do GitHub falhou no último commit.",
   "status.agent.mcpToolApproval": "Usar o app {app}: {tool}",
     "Gravar em {path}, fora da área de trabalho do agente, da pasta compartilhada e das pastas temporárias.",
   "status.agent.contextCleared": "Contexto limpo. Aqui começa um novo chat.",

@@ -1,3 +1,5 @@
+  "status.agent.followUpsFailedTitle": "{pull} kontrollerini düzelt",
+  "status.agent.followUpsFailedReason": "Son işlemede bir GitHub kontrolü başarısız oldu.",
   "status.agent.mcpToolApproval": "{app} uygulamasını kullan: {tool}",
     "Ajanın çalışma alanı, paylaşılan klasör ve geçici klasörler dışındaki {path} yoluna yaz.",
   "status.agent.contextCleared": "Bağlam temizlendi. Burada yeni bir sohbet başlıyor.",

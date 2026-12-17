@@ -1,3 +1,6 @@
+  "error.agent.followUpsChange": "Impossibile modificare la proattività. Verifica l’accesso e riprova.",
+  "error.agent.followUpsStale": "La proattività è cambiata su un altro dispositivo. Ricarica i dati.",
+  "error.agent.followUpsRead": "Impossibile caricare la proattività.",
     "La cronologia non è disponibile per questa richiesta. Rileggi la cronologia recente o usa channel_history per il lavoro nei canali.",
   "error.agent.historyArgumentsInvalid":
     "Argomenti della cronologia non corretti: {detail} Correggi gli argomenti e riprova. openbot.tool_describe fornisce lo schema.",

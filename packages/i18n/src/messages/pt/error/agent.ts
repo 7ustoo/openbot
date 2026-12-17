@@ -1,3 +1,6 @@
+  "error.agent.followUpsChange": "Não foi possível alterar a proatividade. Verifique seu acesso e tente novamente.",
+  "error.agent.followUpsStale": "A proatividade mudou em outro dispositivo. Recarregue os dados.",
+  "error.agent.followUpsRead": "Não foi possível carregar a proatividade.",
   "error.agent.historyUnavailable":
     "O histórico está indisponível para esta solicitação. Leia o histórico recente novamente ou use channel_history para trabalho em canais.",
   "error.agent.historyArgumentsInvalid":

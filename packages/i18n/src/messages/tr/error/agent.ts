@@ -1,3 +1,6 @@
+  "error.agent.followUpsChange": "Proaktiflik ayarları değiştirilemedi. Erişimini kontrol et ve tekrar dene.",
+  "error.agent.followUpsStale": "Proaktiflik başka bir cihazda değişti. Yeniden yükle.",
+  "error.agent.followUpsRead": "Proaktiflik yüklenemedi.",
   "error.agent.historyUnavailable":
     "Bu istek için geçmiş kullanılamıyor. Son geçmişi tekrar okuyun veya kanal çalışması için channel_history kullanın.",
   "error.agent.historyArgumentsInvalid":
