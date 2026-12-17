@@ -158,6 +158,7 @@ import {
   takeXWaylandRestartMarker,
 } from "./linux-wayland-output";
 import { openLocalServerControl, takeLocalServerChildEnvironment } from "./local-server-child";
+import { hideMacDockWithoutWindow, setDockIcon } from "./mac-dock";
 import { MacHapticFeedback } from "./mac-haptic-feedback";
 import {
   BlockedWindowError,
@@ -730,7 +731,7 @@ function developmentWorktreeIcon(): NativeImage | null {
 
 function showAppIcon(icon: NativeImage): void {
   if (process.platform === "darwin") {
-    app.dock?.setIcon(icon);
+    setDockIcon(icon);
     return;
   }
   if (!appIconColorImage)
@@ -1683,7 +1684,7 @@ if (!hasSingleInstanceLock) {
         startAttempts?.osShutdown();
       });
       if (process.platform === "darwin" && !localServerChild && !dockShowsBundleIcon)
-        app.dock?.setIcon(developmentWorktreeIcon() ?? appIconPath);
+        setDockIcon(developmentWorktreeIcon() ?? appIconPath);
       if (!(await runCauseEffect(hostAllowsTenantLaunch()))) {
         app.quit();
         return;
@@ -2049,10 +2050,14 @@ if (!hasSingleInstanceLock) {
           ),
       });
       const tray = backgroundTray;
-      tray.sync(appBehavior.keepRunningInBackground);
+      const syncBackground = () => {
+        tray.sync(appBehavior.keepRunningInBackground);
+        if (!localServerChild) hideMacDockWithoutWindow(appBehavior.hidesDockWithoutWindow);
+      };
+      syncBackground();
       const unsubscribeScreenShortcut =
         process.platform === "darwin" ? built.screenAsk.onShortcutChange(tray.relabel) : null;
-      const unsubscribeBackgroundTray = appBehavior.subscribe(() => tray.sync(appBehavior.keepRunningInBackground));
+      const unsubscribeBackgroundTray = appBehavior.subscribe(syncBackground);
       const showRemoteControl = (memberNames: string[]) => tray.setRemoteControl(memberNames);
       const announceRemoteControl = (memberName: string) => notifyRemoteControlStarted(language.translate, memberName);
       host.on("remoteControlChanged", showRemoteControl);
