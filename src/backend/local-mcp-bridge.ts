@@ -144,6 +144,7 @@ export class LocalMcpBridge {
   #closes = 0;
   #closing: Deferred.Deferred<void, McpOperationError> | null = null;
   readonly #routes = new Map<string, BridgeRoute>();
+  readonly #closedShared = new Map<string, BridgeRoute>();
   #trafficEvents: Array<{ at: number; kind: TrafficKind }> = [];
   readonly #silentSockets = new Map<Socket, number>();
 
@@ -169,6 +170,20 @@ export class LocalMcpBridge {
       if (shared) {
         if (shared.dropped) this.#renewToken(shared, member);
         return shared;
+      const closed = shareKey === null ? undefined : this.#closedShared.get(shareKey);
+      const closedToken = closed?.tokens.at(-1);
+      if (shareKey !== null && closed && closedToken !== undefined) {
+        this.#closedShared.delete(shareKey);
+        closed.namespace = namespace;
+        closed.members = [member];
+        closed.call = call;
+        closed.sentBy = member;
+        closed.tokens = [closedToken];
+        this.#routes.set(closedToken, closed);
+        this.#shared.set(shareKey, closedToken);
+        if (closed.dropped) this.#renewToken(closed, member);
+        return closed;
+      }
       const token = randomBytes(32).toString("base64url");
       const route: BridgeRoute = {
         namespace,
@@ -243,7 +258,9 @@ export class LocalMcpBridge {
       },
         for (const route of routes) {
           for (const token of route.tokens) this.#routes.delete(token);
-          if (route.shareKey !== null && route.tokens.includes(this.#shared.get(route.shareKey) ?? ""))
+          if (route.shareKey !== null && route.tokens.includes(this.#shared.get(route.shareKey) ?? "")) {
+            this.#closedShared.set(route.shareKey, route);
+          }
         }
       },
       close: () => {
@@ -268,6 +285,7 @@ export class LocalMcpBridge {
     if (this.#closing) return yield* Deferred.await(this.#closing);
     this.#closes += 1;
     this.#routes.clear();
+    this.#closedShared.clear();
     this.#trafficEvents = [];
     this.#silentSockets.clear();
     const closing = Deferred.makeUnsafe<void, McpOperationError>();

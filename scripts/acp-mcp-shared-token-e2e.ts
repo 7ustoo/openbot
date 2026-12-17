@@ -56,6 +56,7 @@ async function untilTrue(condition: () => boolean): Promise<void> {
 
   assert.equal(await whoami(first, "thread-second"), "thread-second", "The named session gets the call.");
   assert.equal(await whoami(second, "thread-first"), "thread-first", "The named session gets the call.");
+  assert.equal(authorization(third), authorization(first), "A new session after the last close gets the same token.");
   const slow = await open("thread-slow", "/agents/slow");
   const firstToken = authorization(slow);
   assert.equal(slow.dropped(Date.now(), 30_000), false, "A session request that just left has not given up.");
@@ -79,6 +80,14 @@ async function untilTrue(condition: () => boolean): Promise<void> {
   joiner.close();
   for (const token of [firstToken, secondToken, thirdToken])
     assert.ok(await refused(withToken(slow, token)), "All tokens end with the last session in the directory.");
+  const back = await open("thread-back", "/agents/slow");
+  assert.equal(authorization(back), thirdToken, "A directory that opens again gets its newest token.");
+  assert.equal(await refused(withToken(back, firstToken)), true, "An older token stays refused after the reopen.");
+  assert.equal(back.dropped(Date.now() - 31_000, 30_000), true, "A server not listed by the limit is given up.");
+  back.close();
+  const fresh = await open("thread-fresh", "/agents/slow");
+  assert.notEqual(authorization(fresh), thirdToken, "A given-up directory gets a new token when it opens again.");
+  fresh.close();
 
   const traced = await open("thread-traced", "/agents/traced");
   const tracedFrom = Date.now();
