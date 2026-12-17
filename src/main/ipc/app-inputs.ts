@@ -55,6 +55,7 @@ import type {
   SetEnabledSkillInput,
   SubmitMarketplaceAgentInput,
   SubmitSkillInput,
+  TelemetryPreference,
   UninstallSkillInput,
   UpdatePreferenceChange,
   VerifyEmailCodeInput,
@@ -131,6 +132,11 @@ export function parseAnalyticsPreference(input: unknown): SetAnalyticsPreference
   if (!isDynamicRecord(input) || !isBoolean(input.enabled)) throw new Error("Analytics preference is required.");
   if (input.chosen !== undefined && !isBoolean(input.chosen)) throw new Error("Analytics choice is not valid.");
   return { enabled: input.enabled, ...(input.chosen ? { chosen: true } : {}) };
+}
+
+export function parseTelemetryPreference(input: unknown): TelemetryPreference {
+  if (!isDynamicRecord(input) || !isBoolean(input.off)) throw new Error("Telemetry preference is required.");
+  return { off: input.off };
 }
 
 function isCount(value: unknown, max: number): value is number {

@@ -43,6 +43,7 @@ import { isTailscaleConnected } from "../private-network-detection";
 import type { RemoteNetworkRoutePreferenceStore } from "../remote-network-route-preference-store";
 import { readSetupState, writeSetupState } from "../setup-store";
 import { systemHourCycle } from "../system-hour-cycle";
+import type { TelemetrySwitch } from "../telemetry-preference";
 import type { UpdateService } from "../update-service";
 import {
   parseAnalyticsPreference,
@@ -59,6 +60,7 @@ import {
   parseRemoteNetworkRoutePreference,
   parseRendererTimingReport,
   parseSetup,
+  parseTelemetryPreference,
 } from "./app-inputs";
 import { stringPayload } from "./validation";
 
@@ -135,7 +137,7 @@ export interface AppIpcDependencies {
   initializeAgent: () => Promise<void>;
   appVariant: AppVariant;
   analyticsCaptureUrl: string | null;
-  analyticsInstallId: string | null;
+  telemetry: TelemetrySwitch;
   dynamicIslandAvailable: boolean;
   getMainWindow: () => BrowserWindow | null;
   isMainWindow: (sender: WebContents) => boolean;
@@ -172,7 +174,7 @@ export function appIpcHandlers({
   initializeAgent,
   appVariant,
   analyticsCaptureUrl,
-  analyticsInstallId,
+  telemetry,
   dynamicIslandAvailable,
   getMainWindow,
   isMainWindow,
@@ -195,6 +197,7 @@ export function appIpcHandlers({
         const softwareRendering = !app.getGPUFeatureStatus().gpu_compositing.startsWith("enabled");
         const hourCycle = systemHourCycle();
         const aboveAppsSupport = aboveAppsScreenSupport();
+        const { off: telemetryOff, installId: analyticsInstallId } = telemetry.state();
         return {
           name: app.getName(),
           version,
@@ -202,6 +205,7 @@ export function appIpcHandlers({
           variant: appVariant,
           ...(analyticsCaptureUrl ? { analyticsCaptureUrl } : {}),
           ...(analyticsInstallId ? { analyticsInstallId } : {}),
+          ...(telemetryOff ? { telemetryOff } : {}),
           ...(softwareRendering ? { softwareRendering } : {}),
           ...(hourCycle ? { hourCycle } : {}),
           ...(aboveAppsSupport ? { aboveAppsSupport } : {}),
@@ -223,6 +227,9 @@ export function appIpcHandlers({
       ),
       setAnalyticsPreference: payloadHandler(parseAnalyticsPreference, (parsed) =>
         runCauseEffect(analyticsPreferences.set(parsed.enabled, parsed.chosen === true)),
+      ),
+      setTelemetryPreference: payloadHandler(parseTelemetryPreference, (parsed) =>
+        runCauseEffect(telemetry.set(parsed.off)),
       ),
       reportRendererTiming: eventPayloadHandler(parseRendererTimingReport, (event, report) => {
         if (report.workspaceReady && isMainWindow(event.sender)) startup?.workspaceReady();

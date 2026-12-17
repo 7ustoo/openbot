@@ -147,6 +147,7 @@ import {
   type SpeechAudio,
   type SpeechModelStatus,
   type SpeechSettings,
+  type TelemetryPreference,
   UPDATE_PHASES,
   type UpdatePreference,
   type UpdateStatus,
@@ -199,6 +200,7 @@ export function decodeAppInfo(value: unknown): AppInfo {
     variant,
     analyticsCaptureUrl,
     analyticsInstallId,
+    telemetryOff,
     softwareRendering,
     hourCycle,
     aboveAppsSupport,
@@ -210,6 +212,7 @@ export function decodeAppInfo(value: unknown): AppInfo {
     throw new Error("Invalid analytics capture URL.");
   if (analyticsInstallId !== undefined && !isString(analyticsInstallId))
     throw new Error("Invalid analytics install ID.");
+  if (telemetryOff !== undefined && telemetryOff !== true) throw new Error("Invalid telemetry switch.");
   if (softwareRendering !== undefined && !isBoolean(softwareRendering))
     throw new Error("Invalid software rendering flag.");
   if (hourCycle !== undefined && !isOneOf(["h12", "h23"] as const, hourCycle)) throw new Error("Invalid hour cycle.");
@@ -227,6 +230,7 @@ export function decodeAppInfo(value: unknown): AppInfo {
     variant,
     ...(analyticsCaptureUrl === undefined ? {} : { analyticsCaptureUrl }),
     ...(analyticsInstallId === undefined ? {} : { analyticsInstallId }),
+    ...(telemetryOff === undefined ? {} : { telemetryOff }),
     ...(softwareRendering === undefined ? {} : { softwareRendering }),
     ...(hourCycle === undefined ? {} : { hourCycle }),
     ...(aboveAppsSupport === undefined ? {} : { aboveAppsSupport }),
@@ -251,6 +255,10 @@ export function decodeAppSetupState(value: unknown): AppSetupState {
 
 export function decodeAnalyticsPreference(value: unknown): AnalyticsPreference {
   return { enabled: requiredBoolean(decodeRecord(value, "analytics preference"), "enabled") };
+}
+
+export function decodeTelemetryPreference(value: unknown): TelemetryPreference {
+  return { off: requiredBoolean(decodeRecord(value, "telemetry preference"), "off") };
 }
 
 export const decodeApprovalAutomationPreference: (value: unknown) => ApprovalAutomationPreference = guardedDecoder(
