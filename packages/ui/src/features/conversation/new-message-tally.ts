@@ -60,5 +60,8 @@ export function emptyEndedAnswerLabel(message: AgentMessage): AppTextKey | undef
   return !message.status && emptyAgentAnswer(message);
 }
 
+const VISIBLE_CHARACTER = /\S/u;
+
 function emptyAgentAnswer(message: AgentMessage): boolean {
     !message.videoGeneration &&
+    !VISIBLE_CHARACTER.test(message.body)
