@@ -263,6 +263,7 @@ import {
   decodeOwnerTransferList,
   decodeOwnerTransferOrNull,
   decodePendingAgentTemplate,
+  decodePendingEmailLink,
   decodePendingListing,
   decodePendingMarketplaceListing,
   decodeProviderDetectionSettings,
@@ -373,6 +374,8 @@ import {
   decodeEmailEnhanceResult,
   decodeEmailInlinePicture,
   decodeEmailListPage,
+  decodeEmailLocateResult,
+  decodeEmailMessageLinkResult,
   decodeEmailOverview,
   decodeEmailPictureData,
   decodeEmailPictureResult,
@@ -1139,6 +1142,8 @@ const openbotApi: OpenBotDesktopApi = {
     addPicture: decodeEmailPictureResult,
     picture: decodeEmailPictureData,
     suggest: decodeEmailSuggestResult,
+    messageLink: decodeEmailMessageLinkResult,
+    locate: decodeEmailLocateResult,
     saveAttachment: decodeEmailAttachmentSaved,
     previewPdf: decodeOptionalFilePreviewPageUrl,
     inlinePicture: decodeEmailInlinePicture,
@@ -1934,6 +1939,11 @@ const openbotApi: OpenBotDesktopApi = {
   marketplace: bridgeGroup(IPC_ENDPOINTS.marketplace, {
     takePendingListing: decodePendingMarketplaceListing,
     openListing: dropInvalid(decodePendingMarketplaceListing),
+  }),
+  emailLinks: bridgeGroup(IPC_ENDPOINTS.emailLinks, {
+    takePending: decodePendingEmailLink,
+    openInMainWindow: decodeVoid,
+    open: dropInvalid(decodePendingEmailLink),
   }),
   host: bridgeGroup(IPC_ENDPOINTS.host, {
     getStatus: decodeHostStatus,

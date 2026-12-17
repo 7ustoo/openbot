@@ -300,4 +300,9 @@ export const messages = {
   "email.connect.cancel": "İptal",
   "email.connect.taken": "{address} zaten bağlı.",
   "email.connect.connected": "{address} bağlandı",
+  "email.action.copyAppLink": "Uygulama bağlantısını kopyala",
+  "email.link.unavailable": "Bu e-postanın ileti kimliği yok, bu yüzden bağlantısı olamaz.",
+  "email.link.notFound": "OpenBot bu e-postayı bulamıyor. Silindi ya da göremediğin bir posta kutusunda.",
+  "email.link.openFailed": "E-posta açılamadı.",
+  "email.link.noServer": "Bu e-postanın OpenBot sunucusunun üyesi değilsin.",
 } as const satisfies PartialTranslation<typeof source>;
