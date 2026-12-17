@@ -16,6 +16,7 @@
   "prompt.approval.grantFailed": "Não foi possível salvar a aprovação permanente. Tente de novo.",
   "prompt.approval.label": "Aprovação pedida pelo agente",
   "prompt.approval.alwaysAllow": "Permitir sempre",
+  "prompt.approval.allowForRequest": "Permitir neste pedido",
   "prompt.approval.deny": "Recusar",
   "prompt.approval.cut":
     "Este cartão mostra só o início da solicitação, então oferece apenas Negar. Se Permitir não aparecer logo, atualize o OpenBot no servidor.",

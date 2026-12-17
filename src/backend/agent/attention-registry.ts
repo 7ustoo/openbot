@@ -313,6 +313,12 @@ function respondsAsOwner(responder: ApprovalResponder | undefined): boolean {
   return responder?.owner ?? true;
 }
 
+function requestAllowanceKey(approval: AgentApproval, appTool: string | undefined): string | null {
+  return appTool && approval.kind === "permissions"
+    ? [approval.turnId, approval.agentId, appTool].join("\u0000")
+    : null;
+}
+
 function creditsSum(values: readonly number[]): number {
   return Math.round(values.reduce((total, value) => total + value, 0) * 1000) / 1000;
 }
@@ -332,6 +338,7 @@ interface PendingApproval {
   ownerOnly?: boolean;
   needsPhone?: boolean;
   ownerCall?: OwnerCardCall;
+  appTool?: string;
 }
 
 interface OwnerCardCall {
@@ -763,6 +770,7 @@ export class AttentionRegistry {
   readonly #prompts = new Map<RequestId, PendingPrompt>();
   readonly #closedQuestions = new Map<string, string[]>();
   readonly #approvals = new Map<RequestId, PendingApproval>();
+  readonly #requestAllowances = new Set<string>();
   readonly #fileChangeTargets = new WeakMap<AgentClient, FileChangeTargets>();
   readonly #takeovers = new Map<RequestId, PendingBrowserTakeover>();
   readonly #heldTakeoverResults = new Map<string, HeldTakeoverResult>();
@@ -1405,6 +1413,7 @@ export class AttentionRegistry {
       return value;
     });
     this.#routines.markRunningForTurn(getString(pending.params, "turnId"));
+    const allowance = input.scope === "request" && input.decision === "accept" ? this.#requestAllowance(pending) : null;
 
     const mutation = pending.hostedSiteMutation;
     if (pending.decide) {
@@ -1431,7 +1440,34 @@ export class AttentionRegistry {
     this.#approvals.delete(input.requestId);
     this.#emitInputResolved("approval", input.requestId, pending.approval.agentId);
     this.#emitRuntimeSnapshot();
+    if (allowance) this.#answerAllowedForRequest(allowance, responder);
   }, Effect.uninterruptible).bind(this);
+
+  #requestAllowance(pending: PendingApproval): string | null {
+    if (pending.alwaysAsk || pending.ownerOnly || pending.needsPhone || pending.media || pending.creditsHold)
+      return null;
+    return requestAllowanceKey(pending.approval, pending.appTool);
+  }
+
+  #allowedForRequest(approval: AgentApproval, appTool: string | undefined): boolean {
+    const key = requestAllowanceKey(approval, appTool);
+    return key !== null && this.#requestAllowances.has(key);
+  }
+
+  #answerAllowedForRequest(allowance: string, responder: ApprovalResponder | undefined): void {
+    this.#requestAllowances.add(allowance);
+    for (const pending of [...this.#approvals.values()]) {
+      if (this.#requestAllowance(pending) !== allowance) continue;
+      const agentId = pending.approval.agentId;
+      const report = (error: unknown) => Effect.sync(() => this.#emitError("auto_approval_failed", error, agentId));
+      Effect.runFork(
+        this.respondToApproval({ requestId: pending.id, decision: "accept" }, responder).pipe(
+          Effect.catch(report),
+          Effect.catchDefect(report),
+        ),
+      );
+    }
+  }
 
   browserTakeoverBlocks(agentId: string, threadId: string, tabId: string | undefined): boolean {
     return [...this.#takeovers.values()].some(
@@ -1544,8 +1580,18 @@ export class AttentionRegistry {
     this.#emitRuntimeSnapshot();
   }, Effect.uninterruptible);
 
-  #answerWithoutAsking(client: AgentClient, request: AppServerRequest, approval: AgentApproval): boolean {
-    if (!this.#answersForAgent(approval.agentId) && !this.#confinedWrite(request, approval)) return false;
+  #answerWithoutAsking(
+    client: AgentClient,
+    request: AppServerRequest,
+    approval: AgentApproval,
+    appTool: string | undefined,
+  ): boolean {
+    if (
+      !this.#answersForAgent(approval.agentId) &&
+      !this.#confinedWrite(request, approval) &&
+      !this.#allowedForRequest(approval, appTool)
+    )
+      return false;
     const answer = () => client.respond(request.id, approvalReply(request.method, request.params, "accept", ""));
     if (approval.kind !== "file-change") answer();
     else
@@ -1650,8 +1696,16 @@ export class AttentionRegistry {
           : null),
       permissions: kind === "permissions" ? approvalPermissions(request.params) : null,
     };
-    if (this.#answerWithoutAsking(client, request, approval)) return;
-    this.#holdApproval({ client, id: request.id, method: request.method, params: request.params, approval });
+    const appTool = getString(request.params, "appTool") ?? undefined;
+    if (this.#answerWithoutAsking(client, request, approval, appTool)) return;
+    this.#holdApproval({
+      client,
+      id: request.id,
+      method: request.method,
+      params: request.params,
+      approval,
+      ...(appTool ? { appTool } : {}),
+    });
   }
 
   readonly awaitToolApproval = Effect.fn("AttentionRegistry.awaitToolApproval")(function* (
@@ -1659,7 +1713,12 @@ export class AttentionRegistry {
     client: AgentClient,
     request: AppServerRequest,
     approval: AgentApproval,
-    options: { readonly alwaysAsk?: boolean; readonly ownerOnly?: boolean; readonly callAgain?: boolean } = {},
+    options: {
+      readonly alwaysAsk?: boolean;
+      readonly ownerOnly?: boolean;
+      readonly callAgain?: boolean;
+      readonly appTool?: string;
+    } = {},
   ) {
     return (yield* this.#awaitToolAnswer(client, request, approval, options)).decision;
   }).bind(this);
@@ -1734,11 +1793,14 @@ export class AttentionRegistry {
       readonly needsPhone?: boolean;
       readonly media?: MediaApprovalOffer;
       readonly callAgain?: boolean;
+      readonly appTool?: string;
     },
   ) {
     if (request.signal?.aborted) return { decision: "cancel" } as const;
     const alwaysAsk = options.alwaysAsk || options.ownerOnly;
     if (!alwaysAsk && this.#answersForAgent(approval.agentId)) return { decision: "accept" } as const;
+    if (!alwaysAsk && !options.needsPhone && !options.media && this.#allowedForRequest(approval, options.appTool))
+      return { decision: "accept" } as const;
     const call = options.ownerOnly && options.callAgain ? ownerCardCall(approval, request) : null;
     if (call) {
       const held = this.#heldOwnerAnswers.get(call.key);
@@ -1771,6 +1833,7 @@ export class AttentionRegistry {
           ...(options.ownerOnly ? { ownerOnly: true } : {}),
           ...(options.needsPhone ? { needsPhone: true } : {}),
           ...(ownerCall ? { ownerCall } : {}),
+          ...(options.appTool ? { appTool: options.appTool } : {}),
         });
     const handOver =
       ownerCall && request.answerBeforeMs !== undefined
@@ -1871,7 +1934,7 @@ export class AttentionRegistry {
         (kind === "file-change" ? legacyFileChangeTarget(request.params) : null),
       permissions: null,
     };
-    if (this.#answerWithoutAsking(client, request, approval)) return;
+    if (this.#answerWithoutAsking(client, request, approval, undefined)) return;
     this.#holdApproval({ client, id: request.id, method: request.method, params: request.params, approval });
   }
 
@@ -2881,6 +2944,9 @@ export class AttentionRegistry {
   }
 
   clearForTurn(threadId: string, turnId: string, completed: boolean): void {
+    for (const allowance of this.#requestAllowances) {
+      if (allowance.startsWith(`${turnId}\u0000`)) this.#requestAllowances.delete(allowance);
+    }
     for (const [tabId, check] of this.#loginChecks) {
       if (check.turnId === turnId) this.#loginChecks.delete(tabId);
     }
