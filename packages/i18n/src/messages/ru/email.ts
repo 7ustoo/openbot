@@ -9,6 +9,7 @@ export const messages = {
   "email.side.resize": "Изменить ширину столбца ящиков",
   "email.side.moved": "Перемещено на позицию {position} из {total}.",
   "email.accounts.label": "Аккаунт почтового ящика, {account}",
+  "email.accounts.allInboxes": "Все входящие",
   "email.accounts.add": "Добавить аккаунт",
   "email.accounts.defaultTag": "По умолчанию",
   "email.list.resize": "Изменить ширину списка цепочек",
