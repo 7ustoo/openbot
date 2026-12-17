@@ -8,6 +8,7 @@ import { AGENT_MESSAGES_SYNC_LOG } from "@openbot/contracts/team-protocol/sync-l
 import { syncName } from "@openbot/contracts/team-protocol/sync-v1";
 import { TEAM_PROTOCOL_V3 } from "@openbot/contracts/team-protocol/v3";
 import { sourceText } from "@openbot/i18n/source";
+import { meetActionSupported, meetCommand } from "@openbot/team-client/meet-transcript";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import type { TeamApiAgents } from "./dependencies";
 import { HttpError } from "./http-error";
@@ -34,6 +35,7 @@ import {
 export interface AgentConversationRouteDependencies {
   agents: Pick<
     TeamApiAgents,
+    | "meetEnabled"
     | "readConversationFor"
     | "readConversationPageFor"
     | "markConversationRead"
@@ -110,6 +112,15 @@ export async function routeAgentConversation(
   }
   if (method === "POST" && action === "messages") {
     const body = await readJson(request);
+    const text = stringField(body, "text", true, INPUT_LIMITS.messageText);
+    const replyToMessageId = nullableString(body, "replyToMessageId");
+    const attachmentDraftIds = stringArray(body, "attachmentDraftIds");
+    if (agents.meetEnabled && meetCommand({ text, replyToMessageId, attachmentDraftIds })) {
+      if (context.fromChrome || !canAdministerServer(member.role))
+        throw new HttpError(403, sourceText("status.agent.meetUnavailable"));
+      if (!meetActionSupported(text, (capability) => capabilities.has(capability)))
+        throw new HttpError(403, sourceText("status.agent.meetDisabled"));
+    }
     return json(
       202,
       countSentMessage(
@@ -119,9 +130,9 @@ export async function routeAgentConversation(
           agents.sendMessage(
             {
               agentId,
-              text: stringField(body, "text", true, INPUT_LIMITS.messageText),
-              attachmentDraftIds: stringArray(body, "attachmentDraftIds"),
-              replyToMessageId: nullableString(body, "replyToMessageId"),
+              text,
+              attachmentDraftIds,
+              replyToMessageId,
               ...(isString(body.clientMessageId) ? { clientMessageId: body.clientMessageId } : {}),
             },
             memberSender(member),
