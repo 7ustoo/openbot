@@ -55,6 +55,7 @@ function routineRunMarker(message: AgentMessage): RoutineRunMarker | null {
   return message.actionMarker?.kind === "routine-run" ? message.actionMarker : null;
 }
     if (!marker || marker.expanded) {
+  return marker?.status === "succeeded" && !marker.card ? marker : null;
 
 type RoutineRunGroupMarker = Extract<ChatActionMarkerModel, { kind: "routine-run-group" }>;
 

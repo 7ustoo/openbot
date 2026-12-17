@@ -24,22 +24,26 @@ import {
   X,
 } from "@openbot/ui";
 import { Dynamic } from "@solidjs/web";
-import { createSignal, createUniqueId, For, Show, untrack } from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, Show, untrack } from "solid-js";
 import { avatarHeadColor } from "../../bloub-avatar";
 import type {
   AgentMessageMarkerModel,
   AgentProfile,
   ChatActionMarkerModel,
   ChatActionMarkerStatus,
+  RoutineRunCardControls,
+  RoutineRunMarkerModel,
   RoutineRunMarkerTransition,
 } from "../../data";
 import { useText } from "../../text";
 import { prefersReducedMotion } from "../../utils";
 import { AgentAvatar } from "../agents/AgentAvatar";
 import type { AgentInstructionsFileCalls } from "./AgentInstructionsView";
+import { routineCards } from "./chat-grouping";
 import { formatChatTimestamp } from "./chat-timestamp";
 import { FeedbackSentCard } from "./FeedbackSentCard";
 import { InstructionsChangeActions } from "./InstructionsChangeActions";
+import { RoutineRunCard } from "./RoutineRunCard";
 import { MAIN_THREAD_ID } from "./threads/thread-types";
 
 interface ChatActionMarkerProps {
@@ -48,10 +52,12 @@ interface ChatActionMarkerProps {
   announce?: boolean | undefined;
   onOpenSkill?: ((skill: { skillId: string }) => void) | undefined;
   routineAvailable?: boolean | undefined;
+  hasRoutine?: ((marker: ChatActionMarkerModel) => boolean) | undefined;
   onSelectAgent: (agentId: string, tabId?: string) => void;
   threadTitle?: ((taskId: string) => string | undefined) | undefined;
   onOpenRoutine?: ((routine: { routineId: string; name: string }) => void) | undefined;
   openRoutineThread?: ((routineId: string) => (() => void) | undefined) | undefined;
+  routineCard?: ((marker: RoutineRunMarkerModel) => RoutineRunCardControls) | undefined;
   routineRunFailure?: ((runId: string) => string | undefined) | undefined;
   onOpenHostedSite?: ((url: string) => void) | undefined;
   onOpenLink?: ((url: string) => void) | undefined;
@@ -66,7 +72,10 @@ interface ChatActionMarkerProps {
   onKeepWorking?: (() => void) | undefined;
 }
 
-export type ChangeMarkerActions = Pick<ChatActionMarkerProps, "onOpenSkill" | "instructions" | "onOpenInstructions">;
+export type ChangeMarkerActions = Pick<
+  ChatActionMarkerProps,
+  "hasRoutine" | "routineCard" | "onOpenRoutine" | "onOpenSkill" | "instructions" | "onOpenInstructions"
+>;
 
 type AgentMessageTextProps = Pick<ChatActionMarkerProps, "onToggleAgentMessage" | "agentMessageText">;
 
@@ -83,7 +92,7 @@ const STATUS_LABELS = {
 } as const satisfies Record<ChatActionMarkerStatus, AppTextKey>;
 
 type SingleChatActionMarkerModel = Exclude<ChatActionMarkerModel, { kind: "agent-message-group" }>;
-  { kind: "agent-message-group" } | { kind: "routine-run-group" } | { kind: "feedback-sent" }
+  { kind: "agent-message-group" } | { kind: "routine-run-group" | "routine-run-cards" } | { kind: "feedback-sent" }
 type FeedbackSentMarkerModel = Extract<ChatActionMarkerModel, { kind: "feedback-sent" }>;
 type AgentMessageGroupMarkerModel = Extract<ChatActionMarkerModel, { kind: "agent-message-group" }>;
 export type RoutineRunToggleMarkerModel = Extract<ChatActionMarkerModel, { kind: "routine-run" | "routine-run-group" }>;
@@ -97,12 +106,32 @@ function feedbackSent(marker: ChatActionMarkerModel): FeedbackSentMarkerModel | 
 }
 
 function singleMarker(marker: ChatActionMarkerModel): SingleChatActionMarkerModel | undefined {
-  return marker.kind === "agent-message-group" || marker.kind === "routine-run-group" || marker.kind === "feedback-sent"
+  return marker.kind === "agent-message-group" ||
+    marker.kind === "routine-run-group" ||
+    marker.kind === "routine-run-cards" ||
+    marker.kind === "feedback-sent"
     ? undefined
     : marker;
 }
 
 export function ChatActionMarker(props: ChatActionMarkerProps) {
+  const cards = createMemo(() => routineCards(props.marker));
+  return (
+    <Show when={cards()} fallback={<OtherChatActionMarker {...props} />}>
+      {(runs) => (
+        <RoutineRunCard
+          runs={runs()}
+          controls={props.routineCard}
+          failure={props.routineRunFailure}
+          hasRoutine={props.hasRoutine}
+          onOpenRoutine={props.onOpenRoutine}
+        />
+      )}
+    </Show>
+  );
+}
+
+function OtherChatActionMarker(props: ChatActionMarkerProps) {
   const drawnMessageCount = untrack(() =>
     props.announce ? 0 : (agentMessageGroup(props.marker)?.messages.length ?? 1),
   );
@@ -200,6 +229,7 @@ function MarkerGroup(
   props: AgentMessageTextProps & {
     agents: AgentProfile[];
     routineAvailable?: boolean | undefined;
+    hasRoutine?: ((marker: ChatActionMarkerModel) => boolean) | undefined;
     onSelectAgent: (agentId: string, tabId?: string) => void;
     threadTitle?: ((taskId: string) => string | undefined) | undefined;
     onOpenRoutine?: ((routine: { routineId: string; name: string }) => void) | undefined;
@@ -345,6 +375,7 @@ function AgentMessageGroupMarker(
         </For>
       </span>
     </Marker>
+  hasRoutine?: ((marker: ChatActionMarkerModel) => boolean) | undefined;
   onSelectAgent: (agentId: string, tabId?: string) => void;
   openRoutineThread?: ((routineId: string) => (() => void) | undefined) | undefined;
   onToggle?: (() => void) | undefined;

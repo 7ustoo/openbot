@@ -21,6 +21,7 @@
   "mobile.chat.routine.completed": "Rotina finalizada",
   "mobile.chat.routine.failed": "Falha na rotina",
   "mobile.chat.routine.interrupted": "Rotina parada",
+  "mobile.chat.routine.openThread": "Abrir tópico",
   "mobile.chat.routine.created": "Nova rotina",
   "mobile.chat.routine.updated": "Rotina alterada",
   "mobile.chat.routine.deleted": "Rotina apagada",

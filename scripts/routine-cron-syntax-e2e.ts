@@ -1,3 +1,4 @@
+import { routineTestThreads } from "./routine-test-threads";
 const RELEASED_NEXT_RUN: Record<string, string> = {
   "*/10/garbage * * * *": "2035-01-01T00:20:00.000Z",
   ",10 * * * *": "2035-01-01T01:00:00.000Z",
@@ -22,7 +23,7 @@ const VALID = ["*/10 * * * *", "0,10 * * * *", "0-50/10 * * * *", "00-50/010 * *
         requireKnownAgent: () => {},
         isSideThread: () => false,
       },
-        routineThread: () => null,
+        routineThread: routineTestThreads(store, mailbox, conversation),
         waitThread: () => null,
         queueHold: () => null,
         routineDeleted: () => Effect.void,
@@ -30,6 +31,11 @@ const VALID = ["*/10 * * * *", "0,10 * * * *", "0-50/10 * * * *", "00-50/010 * *
         forkRun: (run) => {
           Effect.runFork(run);
         },
+    .taskRoutineDeliveries(fixture.agentId)
+    .filter((entry) => entry.sender.kind === "routine" && entry.sender.routineId === routine.id);
+    fixture.mailbox
+      .taskRoutineDeliveries(fixture.agentId)
+      .filter((entry) => entry.sender.kind === "routine" && entry.sender.routineId === routine.id).length,
   const expectedNext = RELEASED_NEXT_RUN[expression];
   assert.ok(expectedNext, "Each released stored case needs its next run.");
   await delivery(fixture, row, edited, expectedNext);

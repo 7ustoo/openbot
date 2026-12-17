@@ -9,6 +9,7 @@ import { ChannelRoutineStore } from "../src/backend/channel-routine-store";
 import { ChannelService } from "../src/backend/channel-service";
 import { WorkflowStore } from "../src/backend/workflows/workflow-store";
 import { WorkflowTriggers, workflowScheduleDueAt } from "../src/backend/workflows/workflow-triggers";
+import { routineTestThreads } from "./routine-test-threads";
 const OUTPUT_BYTES = 256 * 1024;
       hooks: {
         emit: () => {},
@@ -17,7 +18,7 @@ const OUTPUT_BYTES = 256 * 1024;
         requireKnownAgent: () => {},
         isSideThread: () => false,
       },
-        routineThread: () => null,
+        routineThread: routineTestThreads(store, mailbox, conversation),
         waitThread: () => null,
         queueHold: () => null,
         routineDeleted: () => Effect.void,
@@ -25,6 +26,8 @@ const OUTPUT_BYTES = 256 * 1024;
         forkRun: (run) => {
           Effect.runFork(run);
         },
+    .taskRoutineDeliveries(fixture.agentId)
+    .filter((message) => message.sender.kind === "routine" && message.sender.routineId === routine.id).length;
     skipped && mutation !== "skip" ? 0 : 1,
   if (mutation === "skip") {
     const [run] = fixture.runs.listRuns(fixture.agentId, saved.changed.id, 50, true);
@@ -33,6 +36,9 @@ const OUTPUT_BYTES = 256 * 1024;
     assert.equal(run.missed?.count, 1);
     assert.equal(run.error, sourceText("status.agent.routineSkippedUsageLimit"));
   }
+        .taskRoutineDeliveries(fixture.agentId)
+        .filter((message) => message.sender.kind === "routine" && message.sender.routineId === saved.changed.id)[0]
+        ?.text,
 async function clockCorrection(): Promise<void> {
   const root = await newRoot();
   const start = new Date("2026-09-11T00:00:00Z");

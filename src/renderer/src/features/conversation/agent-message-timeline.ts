@@ -92,10 +92,3 @@ function groupableMarker(message: AgentMessage): AgentMessageMarkerModel | null 
 
   return current.createdAt !== undefined && dayMarkerLabel(previous.createdAt, current.createdAt) !== null;
 }
-
-export function groupedMessageIds(message: AgentMessage | undefined): string | undefined {
-  const marker = message?.actionMarker;
-  if (marker?.kind !== "agent-message-group") return undefined;
-  return marker.messages.map((entry) => entry.id).join(" ");
-  if (marker?.kind === "skill-lifecycle") return marker.installMessageIds?.join(" ");
-}

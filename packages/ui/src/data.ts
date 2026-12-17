@@ -116,6 +116,26 @@ export interface AgentMessageMarkerModel {
   expanded?: boolean;
 }
 
+export interface RoutineRunCardControls {
+  progress?: string | undefined;
+  request?: "approval" | "question" | "takeover" | undefined;
+  question?: string | undefined;
+  details?:
+    | (() =>
+        | {
+            instruction: string;
+            endedAt?: string | undefined;
+            steps: { id: string; text: string }[];
+            answer: string | undefined;
+          }
+        | undefined)
+    | undefined;
+  onExpand?: (() => void) | undefined;
+  onOpenThread?: (() => void) | undefined;
+  onStop?: (() => void) | undefined;
+}
+
+  card?: boolean;
   expanded?: boolean;
 export type ChatActionMarkerModel =
   | (SkillConversationEvent & {
@@ -136,6 +156,11 @@ export type ChatActionMarkerModel =
       routineId: string;
       routineName: string;
       status: "completed";
+      timestamp: string;
+    }
+  | {
+      kind: "routine-run-cards";
+      runs: Array<{ id: string; marker: RoutineRunMarkerModel }>;
       timestamp: string;
     }
   | {

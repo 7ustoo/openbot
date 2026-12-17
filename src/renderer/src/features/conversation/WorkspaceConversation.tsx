@@ -76,11 +76,7 @@ import { useConversation } from "./conversation-context";
 import { useConversationController } from "./conversation-controller-context";
 import type { ConversationThreads } from "./conversation-types";
 import { useDesktopMediaApproval } from "./desktop-media-approval";
-import {
-  createAgentMessageDeleteAccess,
-  desktopAgentMessageDeleteAccess,
-  readerCanDeleteMessage,
-} from "./message-delete-access";
+import { readerCanDeleteMessage } from "./message-delete-access";
 import { trackUsageLimitShown, usageLimitAskFrom } from "./usage-limit-ask";
 
 export function WorkspaceConversation(props: { account: () => CentralAuthUser }) {
@@ -270,7 +266,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     return () => turnsPort().agent.clearContext(agent.id, server.id);
   });
 
-  const deletesAnyAgentMessage = createAgentMessageDeleteAccess(desktopAgentMessageDeleteAccess(activeServer));
+  const agentThreads = useAgentThreads();
+  const { deletesAnyAgentMessage, canChat: canChatWithAgent } = agentThreads;
 
   const deleteActiveAgentHistory = createMemo(() => {
     const agent = activeAgent();
@@ -434,7 +431,6 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   }
   const { t } = useText();
   const agentTasks = useAgentTasks();
-  const agentThreads = useAgentThreads();
   const mainQueue = createMemo(() => {
     const agent = activeAgent();
     const queue = activeQueue();
@@ -444,6 +440,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     const agent = activeAgent();
     if (!agent || !agentTasks.available()) return undefined;
     return conversationThreads({
+      canChat: canChatWithAgent(agent.id),
       agent: { id: agent.id, updatedAt: agent.updatedAt ?? agent.time },
       tasks: agentTasks,
       tabs: agentThreads,

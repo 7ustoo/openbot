@@ -1703,6 +1703,7 @@ const openbotApi: OpenBotDesktopApi = {
       createRoutine: decodeRoutine,
       updateRoutine: decodeRoutine,
       deleteRoutine: decodeVoid,
+      stopRoutineRun: decodeVoid,
       testRoutine: decodeRoutineRun,
       listRoutineRuns: decodeRoutineRuns,
       automationRunCommand: decodeAutomationRunCommand,
