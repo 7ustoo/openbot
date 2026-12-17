@@ -44,6 +44,7 @@ import { deleteHealthAlwaysAllowed } from "@/features/chat/model/health-always-a
 import { deleteLocationAlwaysAllowed } from "@/features/chat/model/location-always-allowed";
 import { deleteSideQuestions } from "@/features/chat/model/side-questions";
 import { perfMarks } from "@/features/screen-metrics/perf-marks";
+import { deleteMcpSignInReturns } from "@/features/servers/model/mcp-sign-in-returns";
 import { deleteAgentBackdrops } from "@/features/settings/model/chat-backdrop";
 import { type QueryScope, queryKeys } from "@/features/workspace/model/query-keys";
 import { deleteSignalHomes } from "@/features/workspace/model/signal-homes";
@@ -109,6 +110,7 @@ function deletePhoneCopy() {
   deleteLocationAlwaysAllowed();
   deleteHealthAlwaysAllowed();
   deleteSignalHomes();
+  deleteMcpSignInReturns();
   clearStateLayer();
   deleteSavedComposerDrafts();
 }
