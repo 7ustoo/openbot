@@ -575,6 +575,7 @@
   "mobile.chat.queue.cancelUpload": "Annulla il caricamento in attesa",
   "mobile.chat.queue.waitingTitle": "In attesa dell’agente",
   "mobile.chat.queue.repliesTitle": "In attesa di risposte",
+  "mobile.chat.queue.repliesEnded": "Richieste terminate",
   "mobile.chat.queue.providerRestart": "In attesa del riavvio di {provider}",
   "mobile.chat.queue.signIn": "In attesa dell’accesso a {provider}",
   "mobile.chat.queue.usageLimitResets": "Limite di utilizzo raggiunto · Si azzera il {time}",
