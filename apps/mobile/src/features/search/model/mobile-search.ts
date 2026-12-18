@@ -7,6 +7,7 @@ import type {
   RoutineCalendarOwner,
   RoutineCalendarRoutine,
 } from "@openbot/contracts/ipc";
+import { isNextStepContinuationNotice } from "@openbot/team-client/conversation-visibility";
 import type { MobileAgent } from "@/features/workspace/context/mobile-workspace-context";
 import { markdownPreviewText } from "../../chat/model/chat-markdown-parser";
 
@@ -118,6 +119,7 @@ function matches(query: string, values: readonly (string | undefined)[]): boolea
 
 function searchableMessageText(message: ConversationMessage): string {
   if (message.author === "assistant" && message.itemType === "commentary") return "";
+  if (isNextStepContinuationNotice(message)) return "";
   return markdownPreviewText(message.text);
 }
 
