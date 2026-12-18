@@ -275,6 +275,21 @@
     one: "{count} esecuzione",
     many: "{count} di esecuzioni",
     other: "{count} esecuzioni",
+  "chat.marker.activityGroup.earlier": {
+    one: "{count} aggiornamento precedente",
+    many: "{count} di aggiornamenti precedenti",
+    other: "{count} aggiornamenti precedenti",
+  },
+  "chat.marker.activityGroup.show": {
+    one: "Mostra {count} aggiornamento precedente",
+    many: "Mostra {count} di aggiornamenti precedenti",
+    other: "Mostra {count} aggiornamenti precedenti",
+  },
+  "chat.marker.activityGroup.hide": {
+    one: "Nascondi {count} aggiornamento precedente",
+    many: "Nascondi {count} di aggiornamenti precedenti",
+    other: "Nascondi {count} aggiornamenti precedenti",
+  },
     one: "Visualizza {count} esecuzione di {name}",
     many: "Visualizza {count} di esecuzioni di {name}",
     other: "Visualizza {count} esecuzioni di {name}",

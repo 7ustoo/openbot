@@ -176,6 +176,14 @@ export type ChatActionMarkerModel =
       previousTransitions?: RoutineRunMarkerTransition[];
     }
   | {
+      kind: "activity-group";
+      groupId: string;
+      entries: Array<{ id: string; marker: ChatActionMarkerModel }>;
+      startedAt: string;
+      timestamp: string;
+      expanded: boolean;
+    }
+  | {
       kind: "hosted-site";
       sourceAgentId: string | null;
       action: HostedSiteConversationEvent["action"];

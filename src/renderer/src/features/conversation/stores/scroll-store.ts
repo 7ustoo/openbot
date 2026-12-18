@@ -1,7 +1,10 @@
 import { createScrollFades } from "@openbot/ui/components/createScrollFades";
 import type { AgentMessage } from "@openbot/ui/data";
-import type { RoutineRunToggleMarkerModel } from "@openbot/ui/features/conversation/ChatActionMarker";
-import { groupRoutineCards } from "@openbot/ui/features/conversation/chat-grouping";
+import type {
+  ActivityGroupMarkerModel,
+  RoutineRunToggleMarkerModel,
+} from "@openbot/ui/features/conversation/ChatActionMarker";
+import { groupedMessageIds, groupRoutineCards } from "@openbot/ui/features/conversation/chat-grouping";
 import {
   calculateChatScrollMargin,
   chatHistoryBoundaryReached,
@@ -22,6 +25,7 @@ import { currentText } from "@openbot/ui/text";
 import type { VirtualItem } from "@tanstack/virtual-core";
 import { createEffect, createMemo, createSignal, mapArray, onCleanup, untrack } from "solid-js";
 import { useShowAcpNotes } from "../../../acp-notes-preference";
+import { foldActivityRows } from "../activity-group-timeline";
 import {
   groupAgentMessageMarkers,
   groupMeetTranscripts,
@@ -302,6 +306,14 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     const key = routineRunToggleKey(marker);
     setOpenRoutineRuns((open) => new Map(open).set(key, marker.expanded !== true));
   }
+  const [openActivityGroups, setOpenActivityGroups] = createSignal<ReadonlySet<string>>(new Set());
+  function toggleActivityGroup(marker: ActivityGroupMarkerModel): void {
+    setOpenActivityGroups((open) => {
+      const next = new Set(open);
+      if (!next.delete(marker.groupId)) next.add(marker.groupId);
+      return next;
+    });
+  }
   const [openAgentMessages, setOpenAgentMessages] = createSignal<ReadonlySet<string>>(new Set());
   function toggleAgentMessage(messageId: string): void {
     setOpenAgentMessages((open) => {
@@ -344,7 +356,8 @@ export function createScrollStore(deps: ScrollStoreDeps) {
       const cards = groupRoutineCards(messages, boundaryId);
       const agentMessages = groupAgentMessageMarkers(cards, boundaryId);
       const routines = groupRoutineRunMarkers(agentMessages, boundaryId);
-      return groupSkillInstallMarkers(routines, boundaryId);
+      const skills = groupSkillInstallMarkers(routines, boundaryId);
+      return foldActivityRows(skills, openActivityGroups(), boundaryId);
     };
     const state = deps.props.contextState;
     const startedAt =
@@ -371,6 +384,9 @@ export function createScrollStore(deps: ScrollStoreDeps) {
       if (message.actionMarker?.kind === "routine-run-cards") {
         for (const run of message.actionMarker.runs) indexes.set(run.id, index);
       }
+    });
+    timelineMessages().forEach((message, index) => {
+      for (const id of groupedMessageIds(message)?.split(" ") ?? []) if (!indexes.has(id)) indexes.set(id, index);
     });
     return indexes;
   });
@@ -618,6 +634,7 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     messageVirtualizer,
     timelineMessages,
     toggleRoutineRun,
+    toggleActivityGroup,
     toggleAgentMessage,
     updateAnswers,
     timelineIndexById,

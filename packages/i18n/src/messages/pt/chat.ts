@@ -258,6 +258,18 @@
   "chat.marker.run.failed": "Rotina falhou",
   "chat.marker.run.interrupted": "A rotina foi interrompida",
   "chat.marker.run.cancelled": "Cancelou a rotina",
+  "chat.marker.activityGroup.earlier": {
+    one: "{count} atualização anterior",
+    other: "{count} atualizações anteriores",
+  },
+  "chat.marker.activityGroup.show": {
+    one: "Mostrar {count} atualização anterior",
+    other: "Mostrar {count} atualizações anteriores",
+  },
+  "chat.marker.activityGroup.hide": {
+    one: "Ocultar {count} atualização anterior",
+    other: "Ocultar {count} atualizações anteriores",
+  },
   "chat.marker.accessible.messageGroup": "{label} {agents}",
   "chat.marker.history.invoked": "Foi acionada",
   "chat.marker.history.resumed": "Foi retomada",
