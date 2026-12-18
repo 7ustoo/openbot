@@ -254,6 +254,7 @@ import {
   decodeHostedSiteList,
   decodeHumanCheckPassed,
   decodeInstalledFonts,
+  decodeLicenseReminderClaim,
   decodeLicenseState,
   decodeLinkAccountStatus,
   decodeMobileConnectedDevices,
@@ -1415,6 +1416,7 @@ const openbotApi: OpenBotDesktopApi = {
   }),
   license: bridgeGroup(IPC_ENDPOINTS.license, {
     getState: decodeLicenseState,
+    claimReminder: decodeLicenseReminderClaim,
     openCheckout: decodeVoid,
     setUsers: decodeLicenseState,
     changePlan: decodeLicenseState,
