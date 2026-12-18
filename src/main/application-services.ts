@@ -1835,9 +1835,10 @@ export async function createApplicationServices({
             logger.warn("Stopped a leftover agent process to free memory.", { ...stopped }),
         })
       : null;
-  const cpuLimitModule = app.isPackaged
-    ? join(process.resourcesPath, "agent-runtime", "cpu-limit.cjs")
-    : resolve(__dirname, "../../resources/agent-runtime/cpu-limit.cjs");
+  const agentRuntimeDirectory = app.isPackaged
+    ? join(process.resourcesPath, "agent-runtime")
+    : resolve(__dirname, "../../resources/agent-runtime");
+  const cpuLimitModule = join(agentRuntimeDirectory, "cpu-limit.cjs");
   const certificateEnvironment: { SSL_CERT_FILE?: string } = await Effect.runPromise(
     agentCertificateEnvironment(join(app.getPath("userData"), AGENT_CERTIFICATES_FILE)).pipe(
       Effect.catch((error) =>
@@ -2940,6 +2941,7 @@ export async function createApplicationServices({
       mcpOAuth,
       mcpOAuthProxySettings,
       appVersion: app.getVersion(),
+      agentRuntimeDirectory,
       providerStateDirectory: join(app.getPath("userData"), "provider-state"),
       ...(process.platform === "win32" ? { providerTempDirectory } : {}),
       ...(processLauncher ? { launchProcess: processLauncher.launch } : {}),
