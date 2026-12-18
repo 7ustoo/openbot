@@ -183,6 +183,10 @@
   "error.backend.agentRoutineLimit": "Ogni agente può avere al massimo {limit} routine.",
   "error.backend.agentMemoryLimit": "Ogni agente può avere al massimo {limit} memorie.",
     "Hai {saved} memorie su {limit}. Per fare spazio, aggiorna una memoria tramite memoryId con il testo combinato di due memorie correlate, poi dimentica l’altra, oppure dimentica una memoria che non è più vera. Poi riprova.",
+  "error.backend.agentMemoryArchivesLeastUsed":
+    "Hai {saved} memorie su {limit}. Quando questa memoria viene salvata, la memoria usata meno di recente passa nell’archivio. search_memories trova anche le memorie archiviate e le ripristina.",
+  "error.backend.agentMemoryArchiveFull":
+    "Questo agente ha {limit} memorie e nessuna può passare nell’archivio. Prima elimina o archivia una memoria.",
     "Hai {saved} memorie e il limite è {limit}. L’utente ha impostato il limite al di sotto del numero di memorie salvate. Non dimenticare memorie per fare spazio. Di’ all’utente che questa memoria non è stata salvata.",
   "error.backend.channelHistoryArriving": "Un messaggio condiviso è ancora in arrivo. Riprendi quando sarà completo.",
     "Per preparare la cronologia condivisa, scegli un responsabile del canale.",

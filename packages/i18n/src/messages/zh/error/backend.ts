@@ -150,6 +150,9 @@
   "error.backend.agentRoutineLimit": "一个助手最多可以有 {limit} 个自动化任务。",
   "error.backend.agentMemoryLimit": "一个助手最多可以有 {limit} 条记忆。",
     "你已有 {saved} 条记忆，上限为 {limit} 条。要腾出空间，请按 memoryId 把两条相关记忆的合并文本更新到其中一条，再忘掉另一条，或忘掉一条已不再正确的记忆。然后重试。",
+  "error.backend.agentMemoryArchivesLeastUsed":
+    "你已有 {saved} 条记忆，上限为 {limit} 条。保存这条记忆后，最久未使用的记忆会移入归档。search_memories 也能找到已归档的记忆并恢复它们。",
+  "error.backend.agentMemoryArchiveFull": "此助手有 {limit} 条记忆，都无法移入归档。请先删除或归档一条记忆。",
     "你已有 {saved} 条记忆，上限为 {limit} 条。用户把上限设得低于已保存的记忆数量。不要为了腾出空间而忘掉记忆。请告诉用户这条记忆没有保存。",
   "error.backend.channelHistoryArriving": "有一条共享消息仍在传入。请在它完成后再继续。",
   "error.backend.channelHistoryLeadRequired": "选择一位频道负责人来准备共享历史记录。",
