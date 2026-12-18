@@ -696,6 +696,7 @@ export interface MobileWorkspaceContextValue {
   canRelayMcpSignIn: (serverId: string) => boolean;
   macAppsUnavailable: (serverId: string) => boolean;
   hostLoadsPluginCatalog: (serverId: string) => boolean;
+  hostSupportsOutlookMcp: (serverId: string) => boolean;
   canEditUiBlockPreview: (serverId: string) => boolean;
   mcpSignInRelay: (serverId: string) => McpSignInRelay;
   listMcpSignIns: (serverId: string) => Promise<McpSignInState[]>;
@@ -1149,6 +1150,7 @@ type ServerCheckKey =
   | "canRelayMcpSignIn"
   | "macAppsUnavailable"
   | "hostLoadsPluginCatalog"
+  | "hostSupportsOutlookMcp"
   | "canEditUiBlockPreview"
   | "canManageMcpAccess"
   | "canAddMarketplaceAgents"
