@@ -815,6 +815,7 @@ export interface MobileWorkspaceContextValue {
     serverId: string,
   ) => Promise<AgentBuiltinMemorySettings>;
   canManageAgentMemorySource: (serverId: string) => boolean;
+  canUseSelfHostedMemorySource: (serverId: string) => boolean;
   loadAgentMemorySource: (agentId: string, serverId: string) => Promise<AgentMemorySourceSettings | null>;
   updateAgentMemorySource: (
     input: UpdateAgentMemorySourceInput,
@@ -1176,6 +1177,7 @@ type ServerCheckKey =
   | "canManageAgentEmailSend"
   | "canManageAgentBuiltinMemory"
   | "canManageAgentMemorySource"
+  | "canUseSelfHostedMemorySource"
   | "canManageAgentDefaults"
   | "canManageBackgroundProcesses"
   | "canManageAgentInstructions"
