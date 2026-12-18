@@ -879,6 +879,10 @@
   "mobile.server.connectors.whatsapp.statusReactions": "状态表情回应",
   "mobile.server.connectors.whatsapp.statusReactionsDescription":
     "消息到达时，OpenBot 会用 👀 回应；回答准备好后用 ✅ 回应。关闭后不发送任何表情回应。",
+  "mobile.server.connectors.whatsapp.privateGroupFailures": "私下发送群聊失败通知",
+  "mobile.server.connectors.whatsapp.privateGroupFailuresDescription":
+    "OpenBot 会将通知、群名和时间发送到“给自己发消息”。群里不会收到通知或 ❌ 表情回应。",
+  "mobile.server.connectors.whatsapp.failureLanguage": "通知语言",
   "mobile.server.connectors.whatsapp.orchestratorTitle": "WhatsApp 调度助手",
   "mobile.server.connectors.whatsapp.orchestratorDescription":
   "mobile.server.connectors.whatsapp.orchestratorNone": "请添加 WhatsApp 调度助手，否则 WhatsApp 中不会有人回答。",
