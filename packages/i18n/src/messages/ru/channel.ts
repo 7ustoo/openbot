@@ -1,4 +1,6 @@
   "channel.retry.backupModel": "Резервная модель",
+  "channel.parallel.label": "Агентов одновременно",
+  "channel.parallel.default": "{count} (по умолчанию)",
   "channel.retry.wait": "Ждать меня",
   "channel.retry.backup": "Повторить, затем использовать запасную модель",
   "channel.retry.lead": "Повторить, затем передать лидеру канала",

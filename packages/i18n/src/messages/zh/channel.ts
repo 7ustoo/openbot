@@ -1,4 +1,6 @@
   "channel.retry.backupModel": "备用模型",
+  "channel.parallel.label": "同时工作的智能体",
+  "channel.parallel.default": "{count}（默认）",
   "channel.retry.when": "智能体未回复时",
   "channel.retry.wait": "等我处理",
   "channel.retry.backup": "重试后使用备用模型",

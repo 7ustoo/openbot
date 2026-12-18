@@ -1,4 +1,6 @@
   "channel.retry.backupModel": "Yedek model",
+  "channel.parallel.label": "Aynı anda çalışan aracılar",
+  "channel.parallel.default": "{count} (varsayılan)",
   "channel.retry.when": "Aracı yanıt vermedi",
   "channel.retry.wait": "Beni bekle",
   "channel.retry.backup": "Yeniden dene, sonra yedek modeli kullan",

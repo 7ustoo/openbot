@@ -1,4 +1,6 @@
   "channel.retry.backupModel": "Modelo de reserva",
+  "channel.parallel.label": "Agentes ao mesmo tempo",
+  "channel.parallel.default": "{count} (padrão)",
   "channel.retry.when": "Sem resposta do agente",
   "channel.retry.wait": "Aguardar minha ação",
   "channel.retry.backup": "Tentar de novo e usar o modelo reserva",
