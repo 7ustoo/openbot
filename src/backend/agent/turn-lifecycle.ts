@@ -184,7 +184,13 @@ import {
 import type { SessionStart } from "./thread-lifecycle";
 import { type ToolOutcome, TurnTraces, traceMessage } from "./turn-traces";
 import { collectCodexChildUsage, collectProviderUsage } from "./usage-collection";
-import { type RunAccount, USAGE_LIMIT_METHOD, type UsageLimitGate } from "./usage-limit-gate";
+import {
+  type RunAccount,
+  readUsageLimitReset,
+  USAGE_LIMIT_METHOD,
+  type UsageLimitGate,
+  type UsageLimitReset,
+} from "./usage-limit-gate";
 import { codexSandboxMode } from "./workspace-sandbox";
 
 const logger = createOpenBotLogger("turn-lifecycle");
@@ -602,7 +608,7 @@ export class TurnLifecycle {
   >();
   readonly #deliveryStarts = new Map<string, DeliveryStart>();
   readonly #turnTimings = new Map<string, TurnTiming>();
-  readonly #limitedTurns = new Map<string, number | null>();
+  readonly #limitedTurns = new Map<string, UsageLimitReset>();
   readonly #backupWaitTurns = new Set<string>();
   readonly #failoverTurns = new Map<string, HeldProviderError>();
   readonly #compactionFailures = new Map<string, HeldProviderError & { stalled?: true; loop?: true; exited?: true }>();
@@ -2760,9 +2766,8 @@ export class TurnLifecycle {
       }
       case USAGE_LIMIT_METHOD: {
         const turnId = getString(params, "turnId");
-        const resetsAt = isRecord(params) && typeof params.resetsAt === "number" ? params.resetsAt : null;
         if (turnId && this.#runningTurns.has(turnId)) {
-          this.#limitedTurns.set(turnId, resetsAt);
+          this.#limitedTurns.set(turnId, readUsageLimitReset(params));
           this.#backupWaitTurns.delete(turnId);
         }
         return;
@@ -2894,7 +2899,7 @@ export class TurnLifecycle {
         ) {
           const backupReadyAt = this.#hooks.backupReadyAt(agentId);
           if (backupReadyAt !== null) {
-            this.#limitedTurns.set(errorTurnId, backupReadyAt);
+            this.#limitedTurns.set(errorTurnId, { resetsAt: backupReadyAt });
             this.#backupWaitTurns.add(errorTurnId);
           }
         }
@@ -2920,7 +2925,8 @@ export class TurnLifecycle {
                 : providerResetDelayMs(message);
             const namedReset =
               resetDelayMs === null ? null : Math.ceil((Date.now() + resetDelayMs + TEXT_RESET_MARGIN_MS) / 1_000);
-            this.#limitedTurns.set(errorTurnId, this.#limitedTurns.get(errorTurnId) ?? namedReset);
+            if (this.#limitedTurns.get(errorTurnId)?.resetsAt == null)
+              this.#limitedTurns.set(errorTurnId, { resetsAt: namedReset });
           }
           const context = {
             turnId: errorTurnId,
@@ -3642,7 +3648,7 @@ export class TurnLifecycle {
           )
         : null;
       const limited = status === "failed" && this.#limitedTurns.has(turnId);
-      const resetsAt = this.#limitedTurns.get(turnId) ?? null;
+      const { resetsAt = null, spendLimit } = this.#limitedTurns.get(turnId) ?? {};
       this.#limitedTurns.delete(turnId);
       const backupWait = this.#backupWaitTurns.delete(turnId);
       const failover = this.#failoverTurns.get(turnId);
@@ -3898,7 +3904,7 @@ export class TurnLifecycle {
           undefined,
           resumed.continuations,
         );
-        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, spendLimit);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -3920,7 +3926,7 @@ export class TurnLifecycle {
         const waiting = deliveries.filter((delivery) => !answered.has(delivery));
         const resume = continuing ? yield* continuedWork : undefined;
         yield* this.#requeueTurn(agentId, threadId, turnId, snapshot, waiting, resume, running?.failureReports);
-        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, spendLimit);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -3977,7 +3983,7 @@ export class TurnLifecycle {
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...compactionFailure.context });
       else if (compactionFailure && status === "failed" && !failover)
         this.#showFailoverError(agentId, threadId, compactionFailure);
-      if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait);
+      if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, spendLimit);
       else if (status === "completed")
         yield* this.#usageLimits.completed(
           agentId,

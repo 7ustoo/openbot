@@ -38,6 +38,7 @@ const usageWindowFile = join(root, "usage-window-end");
 const usageReadLog = join(root, "usage-reads.jsonl");
 const usageReadModeFile = join(root, "usage-read-mode");
 const clockOffsetFile = join(root, "clock-offset");
+const spendResetFile = join(root, "spend-reset");
 const heldTurnFile = join(root, "held-turn-release");
 const claudeExecutable = join(root, "claude");
 const codexExecutable = join(root, "codex");
@@ -149,6 +150,11 @@ const turn = (message) => {
   const drops = input.includes("drop-then-fail");
   const acts = drops || input.includes("act-then-fail");
   fs.appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify({ model, failed: fails, input, pid: process.pid, config: process.env.CLAUDE_CONFIG_DIR }) + "\\n");
+  if (input.includes("monthly-api-limit") && model === ${JSON.stringify(PRIMARY)} && process.env.ANTHROPIC_API_KEY === "test-limit-key") {
+    const reset = fs.readFileSync(${JSON.stringify(spendResetFile)}, "utf8");
+    result({ is_error: true, api_error_status: 400, result: "API Error: 400 You have reached your specified API usage limits. You will regain access on " + reset + "." });
+    return;
+  }
   if (input.includes("usage-command") && model === ${JSON.stringify(PRIMARY)} && process.env.CLAUDE_CONFIG_DIR === ${JSON.stringify(defaultClaudeConfig)}) {
     const commands = ["build", "lint"].map((name) => {
       const callId = "toolu_" + randomUUID().replaceAll("-", "");
@@ -823,7 +829,12 @@ function startService(providerAccounts?: InstanceType<typeof ProviderAccountStor
       if (provider === "codex") return new CodexAppServerClient(cli.executable, 30000);
       if (provider === "grok")
         return requireProviderDriver("grok").createClient(cli, GROK_REQUEST_TIMEOUT_MS, NO_PROVIDER_CREDENTIALS);
-      const client = new ClaudeStandIn(cli, accountEnvironment);
+      const client = new ClaudeStandIn(
+        cli,
+        accountEnvironment && useTestKey
+          ? { ...accountEnvironment, ANTHROPIC_API_KEY: "test-limit-key" }
+          : accountEnvironment,
+      );
       clients.push(client);
       return client;
     },
@@ -832,6 +843,7 @@ function startService(providerAccounts?: InstanceType<typeof ProviderAccountStor
   return { store, mailbox, service };
 }
 
+let useTestKey = false;
 let { store, mailbox, service } = startService();
 
 function agentOf(agentId: string) {
@@ -1075,6 +1087,112 @@ try {
         model: PRIMARY,
       }),
     );
+  await check("a Claude API spend limit holds only that model and account until its UTC reset", async () => {
+    const accounts = new ProviderAccountStore(
+      join(userData, "openbot-provider-accounts-v1.json"),
+      join(root, "provider-accounts"),
+    );
+    await runCauseEffect(accounts.load());
+    const key = await runCauseEffect(accounts.create("claude"));
+    assert.ok(key);
+    useTestKey = true;
+    await restart(accounts);
+    await waitFor("the API account to connect", () =>
+      service
+        .getStatus()
+        .providers?.find((row) => row.id === "claude")
+        ?.accounts?.some((candidate) => candidate.id === key.id && candidate.state === "connected"),
+    );
+    const agent = await create("Monthly");
+    await waitFor("the initial turn to end", () =>
+      service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    await runCauseEffect(
+      service.updateAgent({
+        agentId: agent.id,
+        providerAccountId: key.id,
+        backupModels: {
+          automatic: true,
+          order: [{ provider: "claude", model: PRIMARY, providerAccountId: DEFAULT_PROVIDER_ACCOUNT_ID }],
+        },
+      }),
+    );
+    const reset = Math.floor(Date.now() / 60_000) * 60_000 + 25 * 60_000;
+    const utc = new Date(reset).toISOString();
+    writeFileSync(spendResetFile, `${utc.slice(0, 10)} at ${utc.slice(11, 16)} UTC`);
+    startClockControl();
+    try {
+      const before = turns().length;
+      const outcome = await send(agent.id, "monthly-api-limit");
+      assert.equal(outcome.status, "completed", outcome.error ?? "");
+      assert.deepEqual(
+        turns()
+          .slice(before)
+          .map((turn) => turn.config === defaultClaudeConfig),
+        [false, true],
+      );
+      const moved = agentOf(agent.id);
+      assert.equal(moved.usageLimitReturn?.providerAccountId, key.id);
+      assert.equal(moved.usageLimitReturn?.cause, undefined);
+      assert.equal((await markers(agent.id, MODEL_SWITCH_ITEM_TYPES["usage-limit"])).length, 1);
+      await advanceClockUntil("the last minute before reset", () => Date.now() >= reset - 60_000, 25 * 60_000);
+      assert.equal(agentOf(agent.id).usageLimitReturn?.providerAccountId, key.id);
+      const other = await create("Sibling");
+      await waitFor("the other agent to finish its first turn", () =>
+        service.listQueue(other.id).deliveries.every((delivery) => delivery.status === "completed"),
+      );
+      await runCauseEffect(
+        service.updateAgent({
+          agentId: other.id,
+          model: BACKUP,
+          providerAccountId: key.id,
+          backupModels: {
+            automatic: true,
+            order: [
+              { provider: "claude", model: PRIMARY, providerAccountId: key.id },
+              { provider: "claude", model: PRIMARY, providerAccountId: DEFAULT_PROVIDER_ACCOUNT_ID },
+            ],
+          },
+        }),
+      );
+      const otherStart = turns().length;
+      failing([BACKUP]);
+      assert.equal((await send(other.id, "Check the backup order")).status, "completed");
+      failing([]);
+      assert.deepEqual(
+        turns()
+          .slice(otherStart)
+          .map((turn) => [turn.model, turn.config === defaultClaudeConfig]),
+        [
+          [BACKUP, false],
+          [PRIMARY, true],
+        ],
+        "A different model on the key runs, then the backup skips the held model.",
+      );
+      const next = turns().length;
+      assert.equal((await send(agent.id, "monthly-api-limit again")).status, "completed");
+      assert.deepEqual(
+        turns()
+          .slice(next)
+          .map((turn) => turn.config),
+        [defaultClaudeConfig],
+      );
+      const returned = await advanceClockUntil(
+        "the API model to return",
+        () => agentOf(agent.id).providerAccountId === key.id && Date.now(),
+        3 * 60_000,
+      );
+      assert.ok(returned >= reset);
+      assert.equal(agentOf(agent.id).usageLimitReturn, undefined);
+      assert.equal((await markers(agent.id, MODEL_SWITCH_ITEM_TYPES["usage-limit-ended"])).length, 1);
+      return { reset, returned };
+    } finally {
+      stopClockControl();
+      failing([]);
+      useTestKey = false;
+      await restart();
+    }
+  });
   const mover = await create("Mover");
   const stayer = await create("Stayer");
   await waitFor(

@@ -2101,14 +2101,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             .run(client, (cancelled) => generateTextWithoutTools(client, turnModel, prompt, cancelled, observe))
             .pipe(
               Effect.tapError((failure) => {
-                const resetsAt =
+                const limit =
                   failure instanceof GenerationUsageLimitError
-                    ? failure.resetsAt
+                    ? failure
                     : failure.cause instanceof Error && isPlanLimitDiagnostic(failure.cause.message)
-                      ? null
-                      : undefined;
-                if (resetsAt !== undefined)
-                  return this.#usageLimits.reached(selected.id, resetsAt, selected.model, runAccountOf(selected));
+                      ? { resetsAt: null, spendLimit: false }
+                      : null;
+                if (limit)
+                  return this.#usageLimits.reached(
+                    selected.id,
+                    limit.resetsAt,
+                    selected.model,
+                    runAccountOf(selected),
+                    limit.spendLimit,
+                  );
                 const failed: { causeCode: CauseCode; message: string } | null = providerError;
                 if (
                   !background &&
