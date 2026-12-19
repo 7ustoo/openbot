@@ -12,6 +12,9 @@
   "computerUse.checking": "Bilgisayar Kullanımı kontrol ediliyor",
   "computerUse.unavailable.title": "Bilgisayar Kullanımı henüz kullanılamıyor",
   "computerUse.permissions.description": "İzinleri macOS yönetir.",
+  "computerUse.browserProfileAccess.title": "Oturum açılmış tarayıcı profillerini kullan",
+  "computerUse.browserProfileAccess.description":
+    "Bu bilgisayarı kullanma izni olan tüm ajanlar, uzaktan hata ayıklama yoluyla Chrome ve desteklenen diğer tarayıcılardaki hesaplarınıza erişebilir. Bu ayarı değiştirmek bilgisayar kullanımı özelliğini yeniden başlatır.",
   "computerUse.ready.title": "Bilgisayar Kullanımı kullanıma hazır",
     "OpenBot bu bilgisayardaki uygulamaları görebilir ve onlarla etkileşebilir. Bu sistem ek izin istemez.",
   "computerUse.limited.title": "Bilgisayar Kullanımı bu masaüstünde sınırlı",

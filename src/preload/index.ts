@@ -1069,6 +1069,7 @@ const openbotApi: OpenBotDesktopApi = {
   }),
   computerUse: bridgeGroup(IPC_ENDPOINTS.computerUse, {
     getState: decodeComputerUseState,
+    setBrowserProfileAccess: decodeComputerUseState,
     hasScreenRecordingAccess: decodeScreenRecordingAccess,
     reopenPermissionPane: decodeVoid,
     openPermissionPane: decodeComputerUseState,

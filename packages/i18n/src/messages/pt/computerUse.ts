@@ -14,6 +14,9 @@
   "computerUse.unavailable.title": "O Uso do computador ainda está indisponível",
   "computerUse.permissions.title": "Permissões de sistema",
   "computerUse.permissions.description": "O macOS gerencia as permissões.",
+  "computerUse.browserProfileAccess.title": "Usar perfis do navegador com sessão iniciada",
+  "computerUse.browserProfileAccess.description":
+    "Todos os agentes com permissão para usar este computador podem acessar suas contas no Chrome e em outros navegadores compatíveis por meio da depuração remota. Alterar esta configuração reinicia o uso do computador.",
   "computerUse.ready.title": "O Uso do computador já pode ser usado",
     "O OpenBot pode ver e interagir com os apps neste computador. Este sistema não pede nenhuma permissão extra.",
   "computerUse.limited.title": "O Uso do computador está limitado nesta área de trabalho",
