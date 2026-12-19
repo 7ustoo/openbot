@@ -855,6 +855,9 @@ export const messages = {
   "settings.voice.language.parakeetUnifiedEnglishOnly":
     "Parakeet Unified מזהה אנגלית בלבד. כדי להגדיר שפה, יש להשתמש ב-Whisper, ב-Cohere או ב-ElevenLabs.",
   "settings.voice.language.automatic": "אוטומטי",
+  "settings.voice.smartTurn.title": "Smart Turn",
+  "settings.voice.smartTurn.description":
+    "‏OpenBot מזהה במחשב הזה מתי סיימת לדבר. הוא יכול לשלוח את דבריך לפני תום ההשהיה שלמטה.",
   "settings.voice.pause.title": "השהיה לפני שליחה",
   "settings.voice.pause.description":
     "בשיחה קולית, OpenBot שולח את המילים שלך כשמפסיקים לדבר למשך הזמן הזה. מומלץ לבחור השהיה ארוכה יותר אם מדברים לאט או עוצרים לחשוב. הקול החי של Codex מזהה את הסוף בעצמו.",

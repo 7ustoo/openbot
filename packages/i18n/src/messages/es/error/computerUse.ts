@@ -5,6 +5,21 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Esta versión de OpenBot no tiene ninguna aplicación que se pueda arrastrar.",
   "error.computerUse.helpWindowChanged": "La ventana de ayuda de permisos cambió antes de iniciar el arrastre.",
   "error.computerUse.noAppToShow": "Esta versión de OpenBot no tiene ninguna aplicación que se pueda mostrar.",
+  "error.computerUse.fastModel": "Usa una cuenta de Codex con GPT Terra o de Claude con Haiku.",
+  "error.computerUse.assistantFailed": "El asistente no pudo completar este paso. Inténtalo de nuevo.",
+  "error.computerUse.findTarget":
+    "Permite el acceso a la pantalla para buscar ese elemento. También puedes colocar el puntero sobre él y decir «Mark here».",
+  "error.computerUse.markPosition": "Elige un punto de esta pantalla fuera del panel.",
+  "error.computerUse.permissionRequest":
+    "Revisa la solicitud de permisos del sistema. OpenBot se detuvo y vació la cola.",
+  "error.computerUse.queueFull": "La cola está llena. Espera a que termine una solicitud.",
+  "error.computerUse.enable":
+    "Activa el uso del ordenador en OpenBot y permite el acceso a la pantalla para controlar las aplicaciones.",
+  "error.computerUse.changed": "La ventana de destino ha cambiado. Dime qué hago ahora.",
+  "error.computerUse.backgroundDrag": "No puedo arrastrar en esta ventana sin mover tu puntero. Me he detenido.",
+  "error.computerUse.canvasChanged":
+    "No he podido comprobar el dibujo. Mantén el lienzo visible y dime qué hago ahora.",
+  "error.computerUse.limit": "He pausado esta tarea. Pídeme que continúe.",
   "error.computerUse.noDriver": "Este equipo no tiene un controlador de uso del equipo.",
   "error.computerUse.socketPathTooLong":
     "La ruta del socket de uso del equipo tiene {length} caracteres y este sistema permite {limit}.",

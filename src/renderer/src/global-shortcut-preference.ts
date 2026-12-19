@@ -92,11 +92,12 @@ function globalShortcutPreference(command: GlobalShortcutCommand) {
 }
 
 export const screenShortcut = globalShortcutPreference("askScreen");
+export const modeShortcut = globalShortcutPreference("screenMode");
 export const selectionShortcut = globalShortcutPreference("readSelection");
 
 export function resetKeyboardShortcuts(): void {
   const overrides = useShortcutOverrides()();
-  const active = [screenShortcut, selectionShortcut].filter(
+  const active = [screenShortcut, modeShortcut, selectionShortcut].filter(
     (item) => item.enabled() && item.available() && overrides[item.command],
   );
   if (active.length > 1) {

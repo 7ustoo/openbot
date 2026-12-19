@@ -42,6 +42,7 @@ asarUnpack:
   - out/main/voice-speech-host.js
   - out/main/process-launcher-host.js
   - node_modules/effect/**/*
+  - node_modules/koffi/**/*
   - node_modules/@koromix/koffi-*/**/*
   - node_modules/@lydell/node-pty*/**/*
 extraResources:
@@ -69,6 +70,8 @@ extraResources:
     to: licenses/LICENSES.chromium.html
   - from: build/licenses/sherpa-onnx-LICENSE
     to: licenses/sherpa-onnx-LICENSE
+  - from: build/licenses/Smart-Turn-v3.2-LICENSE
+    to: licenses/Smart-Turn-v3.2-LICENSE
   - from: build/licenses/onnxruntime-LICENSE
     to: licenses/onnxruntime-LICENSE
   - from: build/licenses/NVIDIA-Parakeet-TDT-0.6B-v3-LICENSE

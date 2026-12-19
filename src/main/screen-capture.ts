@@ -53,6 +53,7 @@ export interface ScreenCapturerOptions {
   }) => Promise<CaptureSource[]>;
   desktopScreenshot?: () => Effect.Effect<CaptureImage, PortalScreenshotUnavailable | PortalScreenshotRefused>;
   displayImage?: (display: CaptureDisplay) => CaptureImage | undefined;
+  liveImage?: (display: CaptureDisplay) => Effect.Effect<ScreenAskImage | undefined>;
 }
 
 function failure(reason: string) {
@@ -230,12 +231,17 @@ export class ScreenCapturer implements ScreenCaptureHost {
   readonly captureBitmap = Effect.fn("ScreenCapturer.captureBitmap")(function* (
     this: ScreenCapturer,
     displayId: string,
+    live = false,
   ): Effect.fn.Return<ScreenAskImage, ScreenCaptureFailed> {
     yield* this.#requirePermission(true);
     const displays = this.#options.displays();
     const display = displays.find(({ id }) => String(id) === displayId);
     if (!display) return yield* failure(sourceText("error.agent.screenCaptureDisplayMissing"));
-    const { image } = yield* this.#displayImage(display, displays, true);
+    if (live && this.#options.liveImage) {
+      const pixels = yield* this.#options.liveImage(display);
+      if (pixels) return pixels;
+    }
+    const { image } = yield* this.#displayImage(display, displays, !live || !this.#options.liveImage);
     return yield* Effect.try({
       try: (): ScreenAskImage => {
         const result = bounded(image, SCREEN_ASK_MAX_PIXELS);

@@ -1,0 +1,499 @@
+import { randomUUID } from "node:crypto";
+import type { ChatWindowTarget } from "@openbot/contracts/ipc";
+import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+import { sourceText } from "@openbot/i18n/source";
+import { containsSecret } from "@openbot/logging";
+import { Effect, Fiber } from "effect";
+import type { Rectangle } from "electron";
+import { type RemoteComputerUse, type RemoteComputerUseAgent, remoteComputerUseId } from "./client-computer-use";
+import { type DriverWindow, readWindows } from "./computer-use-target-window";
+import { isFrontmostMacApp } from "./mac-panel-activation";
+import { macWheelReversed } from "./mac-scroll-direction";
+import { matchingButton, type ScreenButton, screenButtons, windowWithoutTextField } from "./screen-assistant-buttons";
+import { navigationKey } from "./screen-assistant-local";
+import { type AssistantAction, plainClick } from "./screen-assistant-plan";
+
+export interface AssistantDesktopOptions {
+  driver: Pick<
+    RemoteComputerUse,
+    | "available"
+    | "stopped"
+    | "windowWidth"
+    | "windowElements"
+    | "call"
+    | "launchApp"
+    | "stop"
+    | "releaseSession"
+    | "finishActions"
+  >;
+  nativeButtons?: () => boolean;
+  frontmostApp?: (pid: number) => boolean;
+  wheelReversed?: (pid: number) => Effect.Effect<boolean>;
+  windows: () => Effect.Effect<unknown, unknown>;
+  toDesktop: (rect: Rectangle) => Rectangle;
+  coveringWindows: () => ReadonlySet<number>;
+  display: Rectangle;
+  target: ChatWindowTarget;
+  agentName: string;
+  agentColor?: string | null;
+  serverName: string;
+  permitted: () => boolean;
+}
+
+export type AssistantTarget = Pick<DriverWindow, "pid" | "windowId" | "appName" | "bounds" | "title"> & {
+  topmost?: boolean;
+};
+
+export interface PreparedClick {
+  target: AssistantTarget;
+  width: number;
+}
+
+export function needsSystemPointer(action: AssistantAction): boolean {
+  return process.platform === "darwin" && action.kind === "click" && Boolean(action.modifier);
+}
+
+const opposite = { up: "down", down: "up", left: "right", right: "left" } as const;
+const sensitiveApp =
+  /(?:securityagent|terminal|iterm|powershell|command prompt|cmd\.exe|script editor|automator|keychain access|passwords|1password|bitwarden|authenticator|console|warp|alacritty|kitty|ghostty|hyper|system settings|activity monitor|task manager|regedit)/iu;
+const changed = () => new Error(sourceText("error.computerUse.changed"));
+const unavailable = () => new Error(sourceText("error.computerUse.enable"));
+const refused = () => new Error(sourceText("error.computerUse.assistantFailed"));
+const permissionRequest = () => new Error(sourceText("error.computerUse.permissionRequest"));
+const KEPT_WIDTH_MS = 30_000;
+function missingScreenshot({ message }: { message: string }) {
+  return message.includes("get_window_state(") && /screenshot/iu.test(message);
+}
+function driverFailure({ message }: { message: string }) {
+  if (message.startsWith("That window is a system security or consent prompt")) return permissionRequest();
+  if (message.startsWith("Background drag is unavailable"))
+    return new Error(sourceText("error.computerUse.backgroundDrag"));
+  return refused();
+}
+
+export function sameAssistantWindow(a: AssistantTarget, b: AssistantTarget): boolean {
+  return (
+    a.pid === b.pid &&
+    a.windowId === b.windowId &&
+    a.appName === b.appName &&
+    a.title === b.title &&
+    a.bounds.x === b.bounds.x &&
+    a.bounds.y === b.bounds.y &&
+    a.bounds.width === b.bounds.width &&
+    a.bounds.height === b.bounds.height
+  );
+}
+
+function included(window: Rectangle, display: Rectangle): boolean {
+  const x = window.x + window.width / 2;
+  const y = window.y + window.height / 2;
+  return x >= display.x && x < display.x + display.width && y >= display.y && y < display.y + display.height;
+}
+
+function matchesApp(target: AssistantTarget, name: string) {
+  return target.appName.toLowerCase().replace(/\.app$/u, "") === name.toLowerCase().replace(/\.app$/u, "");
+}
+
+function pointInWindow(display: Rectangle, target: Rectangle, width: number, x: number, y: number) {
+  if (x >= 1000 || y >= 1000) return null;
+  const left = display.x + (display.width * x) / 1000 - target.x;
+  const top = display.y + (display.height * y) / 1000 - target.y;
+  if (left < 0 || top < 0 || left >= target.width || top >= target.height) return null;
+  const scale = width / target.width;
+  return {
+    x: Math.min(width - 1, Math.round(left * scale)),
+    y: Math.min(Math.ceil(target.height * scale) - 1, Math.round(top * scale)),
+  };
+}
+
+export class ScreenAssistantDesktop {
+  readonly #options: AssistantDesktopOptions;
+  #agent: RemoteComputerUseAgent;
+  #scrollSize: (PreparedClick & { expires: number; reversed: boolean }) | null = null;
+  #keptWidth: (PreparedClick & { expires: number }) | null = null;
+
+  constructor(options: AssistantDesktopOptions) {
+    this.#options = options;
+    this.#agent = {
+      serverId: `screen-${randomUUID()}`,
+      agentId: options.target.agentId,
+      agentName: options.agentName,
+      serverName: options.serverName,
+      agentColor: options.agentColor ?? null,
+    };
+  }
+
+  get cursorAgentId() {
+    return remoteComputerUseId(this.#agent.serverId, this.#agent.agentId);
+  }
+
+  available(): boolean {
+    return this.#options.permitted() && this.#options.driver.available() && !this.stopped();
+  }
+
+  stopped(): boolean {
+    return this.#options.driver.stopped(this.#agent.serverId, this.#agent.agentId);
+  }
+
+  finish(): void {
+    this.#options.driver.finishActions(this.cursorAgentId);
+  }
+
+  stop(): Effect.Effect<void> {
+    this.#scrollSize = null;
+    this.#keptWidth = null;
+    const agent = this.#agent;
+    return this.#options.driver.stop(this.cursorAgentId).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          this.#options.driver.releaseSession(agent.serverId, agent.agentId);
+          if (this.#agent === agent) this.#agent = { ...agent, serverId: `screen-${randomUUID()}` };
+        }),
+      ),
+      Effect.asVoid,
+    );
+  }
+
+  #windows(): Effect.Effect<AssistantTarget[], Error> {
+    const { display, toDesktop } = this.#options;
+    return Effect.suspend(() => {
+      if (!this.available()) return Effect.fail(unavailable());
+      return this.#options.windows().pipe(
+        Effect.mapError(unavailable),
+        Effect.map((payload) => {
+          const covers = this.#options.coveringWindows();
+          return readWindows(payload)
+            .filter((window) => window.pid !== process.pid || covers.has(window.windowId))
+            .filter(
+              (window) =>
+                window.onScreen &&
+                window.onCurrentSpace &&
+                window.appName !== "cua-driver" &&
+                window.bounds.width > 40 &&
+                window.bounds.height > 32,
+            )
+            .sort((a, b) => b.zIndex - a.zIndex)
+            .map(({ pid, windowId, appName, bounds, title }, index) => ({
+              pid,
+              windowId,
+              appName,
+              title,
+              bounds: toDesktop(bounds),
+              topmost: index === 0,
+            }))
+            .filter((window) => included(window.bounds, display));
+        }),
+      );
+    });
+  }
+
+  front(): Effect.Effect<AssistantTarget | null, Error> {
+    return this.#windows().pipe(
+      Effect.flatMap(([window]) =>
+        window?.appName === "SecurityAgent" ? Effect.fail(permissionRequest()) : Effect.succeed(window ?? null),
+      ),
+    );
+  }
+
+  #readWidth(target: AssistantTarget) {
+    return this.#options.driver.windowWidth(this.#agent, target.pid, target.windowId).pipe(
+      Effect.mapError(driverFailure),
+      Effect.tap((width) =>
+        Effect.sync(() => {
+          this.#keptWidth = { target, width, expires: performance.now() + KEPT_WIDTH_MS };
+        }),
+      ),
+    );
+  }
+
+  #kept(target: AssistantTarget) {
+    const kept = this.#keptWidth;
+    return kept && kept.expires > performance.now() && sameAssistantWindow(kept.target, target) ? kept.width : null;
+  }
+
+  readonly #pointAgain = Effect.fn("ScreenAssistant.pointAgain")(function* (
+    this: ScreenAssistantDesktop,
+    target: AssistantTarget,
+    x: number,
+    y: number,
+  ) {
+    this.#keptWidth = null;
+    const width = yield* this.#readWidth(target);
+    yield* this.#verify(target);
+    const point = pointInWindow(this.#options.display, target.bounds, width, x, y);
+    if (!point) return yield* Effect.fail(changed());
+    return point;
+  });
+
+  #call(tool: string, args: DynamicRecord) {
+    return Effect.suspend(() => {
+      if (!this.available()) return Effect.fail(unavailable());
+      return this.#options.driver.call(this.#agent, tool, args).pipe(Effect.mapError(driverFailure), Effect.asVoid);
+    });
+  }
+
+  readonly #activate = Effect.fn("ScreenAssistant.activate")(function* (
+    this: ScreenAssistantDesktop,
+    name: string,
+    launch: boolean,
+  ) {
+    if (sensitiveApp.test(name) || /openbot/iu.test(name)) return yield* Effect.fail(refused());
+    const launchedPid = launch
+      ? yield* this.#options.driver.launchApp(this.#agent, name).pipe(Effect.mapError(driverFailure))
+      : null;
+    for (let attempt = 0; attempt < (launch ? 20 : 1); attempt++) {
+      const match = (yield* this.#windows()).find(
+        (window) =>
+          window.pid !== process.pid &&
+          !sensitiveApp.test(window.appName) &&
+          (launchedPid ? window.pid === launchedPid : matchesApp(window, name)),
+      );
+      if (match) {
+        yield* this.#call("bring_to_front", { pid: match.pid, window_id: match.windowId });
+        return;
+      }
+      if (launch) yield* Effect.sleep(150);
+    }
+    return yield* Effect.fail(changed());
+  });
+
+  readonly #verify = Effect.fn("ScreenAssistant.verify")(function* (
+    this: ScreenAssistantDesktop,
+    expected: AssistantTarget | null,
+  ) {
+    const current = yield* this.front();
+    if (!current || !expected || !sameAssistantWindow(current, expected)) return yield* Effect.fail(changed());
+    if (current.pid === process.pid || sensitiveApp.test(current.appName)) return yield* Effect.fail(refused());
+    return current;
+  });
+
+  containsPoints(actions: readonly AssistantAction[], target: AssistantTarget | null): boolean {
+    const inside = (x: number, y: number) =>
+      target && pointInWindow(this.#options.display, target.bounds, target.bounds.width, x, y);
+    return actions.every((action) => {
+      if (action.kind === "click" || action.kind === "scroll") return !!inside(action.x, action.y);
+      if (action.kind === "drag") return !!inside(action.x, action.y) && !!inside(action.x2, action.y2);
+      return true;
+    });
+  }
+
+  readonly #elements = Effect.fn("ScreenAssistant.elements")(function* (
+    this: ScreenAssistantDesktop,
+    target: AssistantTarget,
+  ) {
+    if (
+      !(this.#options.nativeButtons?.() ?? process.platform === "darwin") ||
+      target.pid === process.pid ||
+      sensitiveApp.test(target.appName)
+    )
+      return null;
+    if (!this.available()) return yield* Effect.fail(unavailable());
+    this.#scrollSize = null;
+    const result = yield* this.#options.driver
+      .windowElements(this.#agent, target.pid, target.windowId)
+      .pipe(
+        Effect.catch((error) =>
+          error.message.startsWith("That window is a system security or consent prompt")
+            ? Effect.fail(permissionRequest())
+            : Effect.succeed(null),
+        ),
+      );
+    if (!this.available()) return yield* Effect.fail(unavailable());
+    return result;
+  });
+
+  readonly buttons = Effect.fn("ScreenAssistant.buttons")(function* (
+    this: ScreenAssistantDesktop,
+    target: AssistantTarget,
+  ) {
+    return screenButtons(yield* this.#elements(target), target, this.#options.display);
+  }).bind(this);
+
+  readonly navigationWithoutField = Effect.fn("ScreenAssistant.navigationWithoutField")(function* (
+    this: ScreenAssistantDesktop,
+    target: AssistantTarget,
+  ) {
+    if (
+      process.platform !== "darwin" ||
+      !target.topmost ||
+      !(this.#options.frontmostApp ?? isFrontmostMacApp)(target.pid)
+    )
+      return false;
+    return windowWithoutTextField(yield* this.#elements(target), target);
+  }).bind(this);
+
+  readonly checkButton = Effect.fn("ScreenAssistant.checkButton")(function* (
+    this: ScreenAssistantDesktop,
+    target: AssistantTarget,
+    button: ScreenButton,
+  ) {
+    const current = matchingButton(yield* this.buttons(target), button);
+    if (!current) return yield* Effect.fail(changed());
+    yield* this.#verify(target);
+    return current;
+  }).bind(this);
+
+  readonly prepareClick = Effect.fn("ScreenAssistant.prepareClick")(function* (
+    this: ScreenAssistantDesktop,
+    target: AssistantTarget,
+  ) {
+    this.#scrollSize = null;
+    const current = yield* this.#verify(target);
+    const width = yield* this.#readWidth(current);
+    return { target, width };
+  }).bind(this);
+
+  readonly perform = Effect.fn("ScreenAssistant.perform")(function* (
+    this: ScreenAssistantDesktop,
+    action: AssistantAction,
+    expected: AssistantTarget | null,
+    {
+      waitForChange,
+      allowSystemPointer,
+      shortcut,
+      activeKeys,
+      prepared,
+      button,
+    }: {
+      waitForChange?: boolean;
+      allowSystemPointer?: boolean;
+      shortcut?: boolean;
+      activeKeys?: boolean;
+      prepared?: PreparedClick;
+      button?: ScreenButton;
+    } = {},
+  ) {
+    if (!this.available()) return yield* Effect.fail(unavailable());
+    if (needsSystemPointer(action) && !allowSystemPointer) return yield* Effect.fail(refused());
+    const scrollSize = shortcut && action.kind === "scroll" ? this.#scrollSize : null;
+    this.#scrollSize = null;
+    if (action.kind === "wait") return yield* Effect.sleep(action.ms);
+    if (action.kind === "launch" || action.kind === "focus")
+      return yield* this.#activate(action.app, action.kind === "launch");
+    const current = yield* this.#verify(expected);
+    const { pid, windowId, bounds } = current;
+    const target = { pid, window_id: windowId };
+    if (button && action.kind === "click" && plainClick(action)) {
+      const verified = yield* this.checkButton(current, button);
+      return yield* this.#call("click", {
+        ...target,
+        element_token: verified.token,
+        ui_tree_revision: verified.revision,
+        action: "press",
+        delivery_mode: "background",
+        ...(waitForChange ? {} : { post_action_wait: "none" }),
+      });
+    }
+    const activeNavigation =
+      process.platform === "darwin" &&
+      shortcut &&
+      activeKeys &&
+      current.topmost &&
+      navigationKey(action) &&
+      (this.#options.frontmostApp ?? isFrontmostMacApp)(pid);
+    const direct =
+      process.platform === "darwin" &&
+      ((action.kind === "click" && !action.modifier) ||
+        action.kind === "drag" ||
+        action.kind === "scroll" ||
+        (shortcut && !activeNavigation && (action.kind === "key" || action.kind === "type")));
+    const input = {
+      ...target,
+      delivery_mode: direct ? "background" : "foreground",
+      ...(waitForChange ? {} : { post_action_wait: "none" }),
+    };
+    if (action.kind === "key") {
+      const { name: key, modifiers } = action;
+      if (
+        modifiers?.includes("win") ||
+        (key === "space" && modifiers?.includes("cmd")) ||
+        (key === "r" && modifiers?.includes("ctrl") && modifiers.includes("shift"))
+      )
+        return yield* Effect.fail(refused());
+      return yield* this.#call("press_key", { ...input, key, ...(modifiers ? { modifiers: [...modifiers] } : {}) });
+    }
+    if (action.kind === "type") {
+      if (
+        containsSecret(action.text) ||
+        /(?:javascript:|data:text\/html|file:\/\/|shell:|powershell\.exe)/iu.test(action.text)
+      )
+        return yield* Effect.fail(refused());
+      return yield* this.#call("type_text", { ...input, text: action.text, literal: true });
+    }
+    if (action.kind === "menu") return yield* this.#call("invoke_menu", { ...target, path: [...action.path] });
+    const { display, driver } = this.#options;
+    if (action.kind === "frame") {
+      const width = Math.floor((display.width * (action.x2 - action.x)) / 1000);
+      const height = Math.floor((display.height * (action.y2 - action.y)) / 1000);
+      if (width < 120 || height < 80) return yield* Effect.fail(refused());
+      return yield* this.#call("set_window_frame", {
+        ...target,
+        x: display.x + Math.round((display.width * action.x) / 1000),
+        y: display.y + Math.round((display.height * action.y) / 1000),
+        width,
+        height,
+      });
+    }
+    const previous =
+      scrollSize && scrollSize.expires > performance.now() && sameAssistantWindow(scrollSize.target, current)
+        ? scrollSize
+        : null;
+    const ready = prepared && prepared.target === expected ? prepared : previous;
+    const wheel =
+      action.kind === "scroll" && !previous
+        ? yield* Effect.forkChild((this.#options.wheelReversed ?? macWheelReversed)(pid))
+        : null;
+    const kept = !ready && action.kind === "click" ? this.#kept(current) : null;
+    const width = ready ? ready.width : (kept ?? (yield* this.#readWidth(current)));
+    const reversed = wheel ? yield* Fiber.join(wheel) : (previous?.reversed ?? false);
+    if (button) yield* this.checkButton(current, button);
+    else if ((!ready && kept === null) || wheel) yield* this.#verify(current);
+    const point = pointInWindow(display, bounds, width, action.x, action.y);
+    if (!point) return yield* Effect.fail(changed());
+    if (action.kind === "scroll") {
+      yield* this.#call("scroll", {
+        ...input,
+        ...point,
+        delivery_mode: reversed ? "foreground" : input.delivery_mode,
+        direction: reversed ? opposite[action.direction] : action.direction,
+        amount: action.amount,
+      });
+      if (shortcut && this.available())
+        this.#scrollSize = previous ?? { target: current, width, reversed, expires: performance.now() + 1_000 };
+      return;
+    }
+    const modifier = action.modifier ? { modifier: [action.modifier] } : {};
+    if (action.kind === "click") {
+      const click = (at: { x: number; y: number }) => ({
+        ...input,
+        ...at,
+        ...modifier,
+        count: action.count ?? 1,
+        button: action.button ?? "left",
+      });
+      if (kept === null) return yield* this.#call("click", click(point));
+      if (!this.available()) return yield* Effect.fail(unavailable());
+      return yield* driver.call(this.#agent, "click", click(point)).pipe(
+        Effect.asVoid,
+        Effect.catch((error) =>
+          missingScreenshot(error)
+            ? this.#pointAgain(current, action.x, action.y).pipe(
+                Effect.flatMap((again) => this.#call("click", click(again))),
+              )
+            : Effect.fail(driverFailure(error)),
+        ),
+      );
+    }
+    const to = pointInWindow(display, bounds, width, action.x2, action.y2);
+    if (!to) return yield* Effect.fail(changed());
+    return yield* this.#call("drag", {
+      ...input,
+      ...modifier,
+      from_x: point.x,
+      from_y: point.y,
+      to_x: to.x,
+      to_y: to.y,
+      duration_ms: action.ms ?? 240,
+    });
+  }).bind(this);
+}

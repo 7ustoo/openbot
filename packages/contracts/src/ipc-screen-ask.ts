@@ -10,15 +10,22 @@ import {
 } from "./ipc-agent-dock";
 import type { ChatWindowTarget } from "./ipc-app-auth";
 import { integerInRange, isBoundedString, isIdentifier } from "./ipc-bounded-values";
-import { type GlobalShortcutKey, isGlobalShortcutKey } from "./ipc-global-shortcut";
+import { type GlobalShortcutKey, type GlobalShortcutStatus, isGlobalShortcutKey } from "./ipc-global-shortcut";
 import { isBoolean, isDynamicRecord, isOneOf, isValueArray } from "./runtime-values";
 
 export const SCREEN_ASK_FILE = "screen-selection.png";
 export const SCREEN_ASK_MAX_PIXELS = 4096 * 2160;
+
+export interface ScreenShortcutStatuses {
+  askScreen: GlobalShortcutStatus;
+  screenMode: GlobalShortcutStatus;
+}
+
 export interface ScreenAskWorkspace extends ChatWindowTarget {
   serverName: string;
   agents: (AgentDockAgent & { mainChat?: boolean })[];
   shortcut: GlobalShortcutKey | null;
+  modeShortcut?: GlobalShortcutKey | null;
 }
 
 export interface ScreenAskRect {
@@ -47,6 +54,11 @@ export interface ScreenAskImage {
   height: number;
 }
 
+export interface ScreenAskSession extends ChatWindowTarget {
+  area: ScreenAskRect;
+  covers: ScreenAskRect[];
+}
+
 export interface ScreenAskSnapshot {
   draft?: string;
   workspace: ScreenAskWorkspace;
@@ -55,17 +67,20 @@ export interface ScreenAskSnapshot {
   cursor: { x: number; y: number };
 }
 
+export type ScreenAskLaunch = ScreenAskSnapshot | { mode: "quick"; workspace: ScreenAskWorkspace };
+
 export interface ScreenAskTarget extends ChatWindowTarget {
   messageId: string;
 }
 
 export interface ScreenAskChat extends ScreenAskTarget {
-  selection: ScreenAskRect;
+  selection: ScreenAskRect | null;
 }
 
 const REPLY_STATES = ["working", "queued", "failed", "unavailable", "idle"] as const;
 
 export interface ScreenAskReplies extends ScreenAskTarget {
+  running?: { deliveryId: string; turnId: string };
   messages: AgentDockMessage[];
   state: (typeof REPLY_STATES)[number];
   wait: AgentDockWaitReason | null;
@@ -78,6 +93,7 @@ export function isScreenAskWorkspace(value: unknown): value is ScreenAskWorkspac
     isBoundedString(value.serverName, AGENT_DOCK_LIMITS.displayLabel) &&
     isIdentifier(value.agentId) &&
     (value.shortcut === null || isGlobalShortcutKey(value.shortcut)) &&
+    (value.modeShortcut === undefined || value.modeShortcut === null || isGlobalShortcutKey(value.modeShortcut)) &&
     isValueArray(value.agents) &&
     value.agents.length <= INPUT_LIMITS.hostAgents &&
     value.agents.every(
@@ -90,7 +106,7 @@ export function isScreenAskWorkspace(value: unknown): value is ScreenAskWorkspac
   );
 }
 
-function isScreenAskRect(value: unknown): value is ScreenAskRect {
+export function isScreenAskRect(value: unknown): value is ScreenAskRect {
   const max = AGENT_DOCK_LIMITS.inputExtent;
   return (
     isDynamicRecord(value) &&
@@ -101,7 +117,19 @@ function isScreenAskRect(value: unknown): value is ScreenAskRect {
   );
 }
 
-function isScreenAskImage(value: unknown): value is ScreenAskImage {
+export function isScreenAskSession(value: unknown): value is ScreenAskSession {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.serverId) &&
+    isIdentifier(value.agentId) &&
+    isScreenAskRect(value.area) &&
+    isValueArray(value.covers) &&
+    value.covers.length <= 256 &&
+    value.covers.every(isScreenAskRect)
+  );
+}
+
+export function isScreenAskImage(value: unknown): value is ScreenAskImage {
   return (
     isDynamicRecord(value) &&
     integerInRange(value.width, 1, AGENT_DOCK_LIMITS.inputExtent) &&
@@ -135,13 +163,19 @@ export function isScreenAskTarget(value: unknown): value is ScreenAskTarget {
 }
 
 export function isScreenAskChat(value: unknown): value is ScreenAskChat {
-  return isDynamicRecord(value) && isScreenAskRect(value.selection) && isScreenAskTarget(value);
+  return (
+    isDynamicRecord(value) && (value.selection === null || isScreenAskRect(value.selection)) && isScreenAskTarget(value)
+  );
 }
 
 export function isScreenAskReplies(value: unknown): value is ScreenAskReplies {
   return (
     isDynamicRecord(value) &&
     isOneOf(REPLY_STATES, value.state) &&
+    (value.running === undefined ||
+      (isDynamicRecord(value.running) &&
+        isIdentifier(value.running.deliveryId) &&
+        isIdentifier(value.running.turnId))) &&
     (value.wait === null || isOneOf(AGENT_DOCK_WAIT_REASONS, value.wait)) &&
     Array.isArray(value.messages) &&
     value.messages.length <= AGENT_DOCK_LIMITS.messages &&

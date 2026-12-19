@@ -909,6 +909,9 @@ export const messages = {
   "settings.voice.language.parakeetUnifiedEnglishOnly":
     "يتعرّف Parakeet Unified على الإنجليزية فقط. لتحديد لغة، استخدم Whisper أو Cohere أو ElevenLabs.",
   "settings.voice.language.automatic": "تلقائي",
+  "settings.voice.smartTurn.title": "Smart Turn",
+  "settings.voice.smartTurn.description":
+    "يكتشف OpenBot على هذا الكمبيوتر متى تنتهي من الكلام. ويمكنه إرسال كلامك قبل انتهاء فترة التوقف أدناه.",
   "settings.voice.pause.title": "التوقف قبل الإرسال",
   "settings.voice.pause.description":
     "في المحادثة الصوتية، يرسل OpenBot كلماتك عندما تتوقف عن الكلام لهذه المدة. اختر توقفًا أطول إذا كنت تتكلم ببطء أو تتوقف للتفكير. صوت Codex المباشر يحدد النهاية بنفسه.",

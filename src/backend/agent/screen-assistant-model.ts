@@ -1,0 +1,226 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { imageSizeFromBytes } from "@openbot/contracts/image-size";
+import { type AgentModelOption, type AgentSummary, SCREEN_INK_KINDS } from "@openbot/contracts/ipc";
+import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+import { sourceText } from "@openbot/i18n/source";
+import { Effect } from "effect";
+import { causeHelpers } from "../effect-boundary";
+import { makeToollessDirectory, ProfileGenerationFailed, removeToollessDirectory } from "./profile-generation";
+
+const { io } = causeHelpers(ProfileGenerationFailed);
+const string = { type: "string" };
+const number = { type: "number" };
+const integer = { type: "integer" };
+const strings = { type: "array", items: string };
+const position = { x: number, y: number };
+const end = { x2: number, y2: number };
+const object = (properties: DynamicRecord, required = Object.keys(properties)) => ({
+  type: "object",
+  properties,
+  required,
+  additionalProperties: false,
+});
+
+const kind = (...names: string[]) => ({ type: "string", enum: names });
+const side = kind("above", "below", "left", "right");
+
+const actionChoices = [
+  object({ kind: kind("launch", "focus"), app: string }),
+  object({ kind: kind("type"), text: string }),
+  object({ kind: kind("key"), name: string, modifiers: strings }, ["kind", "name"]),
+  object(
+    { kind: kind("click"), ...position, button: kind("left", "right", "middle"), count: integer, modifier: string },
+    ["kind", "x", "y"],
+  ),
+  object({ kind: kind("drag"), ...position, ...end, ms: integer, modifier: string }, ["kind", "x", "y", "x2", "y2"]),
+  object({ kind: kind("scroll"), ...position, direction: kind("up", "down", "left", "right"), amount: integer }),
+  object({ kind: kind("menu"), path: strings }),
+  object({ kind: kind("frame"), ...position, ...end }),
+  object({ kind: kind("wait"), ms: integer }),
+];
+
+const drawing = object(
+  {
+    id: string,
+    kind: kind(...SCREEN_INK_KINDS),
+    ...position,
+    ...end,
+    text: string,
+    color: string,
+    fill: string,
+    size: integer,
+    stroke: integer,
+    checked: { type: "boolean" },
+    points: { type: "array", items: { type: "array", items: number } },
+  },
+  ["id", "kind", "x", "y", "x2", "y2"],
+);
+
+const editChoices = [
+  object({ kind: kind("path"), points: { type: "array", items: { type: "array", items: number } } }),
+  object({ kind: kind("line", "arrow", "rectangle", "diamond", "ellipse"), ...position, ...end }),
+  object({ kind: kind("label"), ...position, text: string }),
+];
+
+const assistantOutput = object(
+  {
+    mode: kind("done", "ask", "continue", "watch", "follow", "confirm", "ignore"),
+    title: string,
+    replyPosition: {
+      anyOf: [
+        object({ kind: kind("at"), ...position }),
+        object({ kind: kind("near"), ...position, ...end, side }, ["kind", "x", "y"]),
+        object({ kind: kind("mark"), id: string, side }, ["kind", "id"]),
+      ],
+    },
+    reply: { type: ["string", "null"] },
+    size: integer,
+    color: string,
+    clear: { type: "boolean" },
+    marks: { type: "array", items: drawing },
+    remove: strings,
+    actions: { type: "array", items: { anyOf: actionChoices } },
+    edits: object({
+      tools: object({ line: string, arrow: string, text: string }, []),
+      items: { type: "array", items: { anyOf: editChoices } },
+    }),
+    check: object({ ...position, ...end }),
+    summary: string,
+    memory: string,
+    nextMs: integer,
+    repeat: object({ count: integer, intervalMs: integer }),
+  },
+  ["mode"],
+);
+
+const clickOutput = object(
+  {
+    mode: kind("done", "confirm", "ask", "continue", "ignore"),
+    title: string,
+    actions: { type: "array", items: object({ kind: kind("click"), ...position }) },
+    summary: string,
+    reply: string,
+  },
+  ["mode", "title"],
+);
+
+const buttonOutput = object(
+  {
+    mode: kind("done", "ask", "continue", "ignore"),
+    clicks: { type: "array", items: integer },
+    summary: string,
+    reply: string,
+  },
+  ["mode"],
+);
+
+export const BUTTON_RESPONSE_FORMAT =
+  'Match the supplied button positions to the picture. For a safe sequence return a JSON object with mode "done", clicks (an array of integer button IDs in the requested order) and summary (a short description).';
+
+export const MARK_RESPONSE_FORMAT =
+  'Use marks:[{id,kind,x,y,x2,y2,text?,color?,fill?,size?,stroke?,checked?,points?}]. Reuse an id to change a drawing. Example: {"mode":"done","title":"Mark the exit","marks":[{"id":"exit","kind":"arrow","x":400,"y":500,"x2":800,"y2":300,"stroke":3}]}.';
+
+export const EDIT_RESPONSE_FORMAT =
+  'Use {kind:"path",points:[[x,y],[x,y],...]}, {kind:"line"|"arrow"|"rectangle"|"diamond"|"ellipse",x,y,x2,y2} or {kind:"label",x,y,text}.';
+
+const shortEditFormat =
+  'Use short arrays. Use [kind,points] for a path, [kind,x,y,text] for a label or [kind,x,y,x2,y2] for line, arrow, rectangle, diamond or ellipse. Examples: ["path",[[80,200],[230,200]]], ["label",80,240,"A"]. Keep edits.tools. Omit title. Keep summary short and specific.';
+
+const shortMarkFormat =
+  'For drawings without app input, use short rows in marks: [id,kind,x,y,x2,y2,options?]. Use short string ids. Reuse an id to edit. Omit unused options. For labels and shapes with text, options may be just the text string. For checks, paths or styling use an object containing only the needed fields from {text,checked,points,color,fill,size,stroke}. Example: {"mode":"done","marks":[["a","box",80,200,300,280,"Start"],["b","arrow",300,240,470,240]]}. Omit title, memory and descriptions for simple drawings. With app actions use only regular mark objects with named fields.';
+
+const pointOutput = object(
+  {
+    mode: kind("done", "ask"),
+    marks: { type: "array", items: object({ kind: kind("pointer"), id: kind("target"), ...position }) },
+    reply: string,
+  },
+  ["mode"],
+);
+
+export const POINT_RESPONSE_FORMAT =
+  'To locate one target, return a JSON object with mode "done" and one entry in marks. Use kind "pointer", id "target" and the center coordinates x and y. The client draws the shape and handles all styling.';
+
+export const CLICK_RESPONSE_FORMAT =
+  'For one click, return a JSON object with mode "done" for a safe click or "confirm" for a consequential click, a short title, a specific summary and actions:[{kind:"click",x,y}].';
+
+export function screenAssistantOutput(prompt: string) {
+  if (prompt.startsWith(`${CLICK_RESPONSE_FORMAT}\n`)) return clickOutput;
+  if (prompt.startsWith(`${BUTTON_RESPONSE_FORMAT}\n`)) return buttonOutput;
+  return prompt.startsWith(`${POINT_RESPONSE_FORMAT}\n`) ? pointOutput : assistantOutput;
+}
+
+const shortPointFormat =
+  'To locate one target, return only a JSON array with three elements in order. Use the string "point", then the numeric x and y coordinates of its center.';
+
+export const CLICK_SEQUENCE_FORMAT =
+  'For a sequence of safe clicks, return one JSON object with mode "done", a short title, a specific summary and the complete ordered actions array of {kind:"click",x,y} objects.';
+
+const shortSequenceFormat =
+  'For a sequence of safe clicks, return only a JSON array with three elements in order. Use the string "done", an array of numeric coordinate pairs in the requested order, then a short summary. Each pair is an array of x then y.';
+
+const shortClickFormat =
+  'For one click, return only a JSON array with four elements in order. Start with "done" for a safe click or "confirm" for a consequential click, then numeric x, numeric y and a short specific summary.';
+
+export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt: string): string {
+  if (provider !== "codex") return prompt;
+  if (prompt.startsWith(`${MARK_RESPONSE_FORMAT}\n`))
+    return shortMarkFormat + prompt.slice(MARK_RESPONSE_FORMAT.length).replace(EDIT_RESPONSE_FORMAT, shortEditFormat);
+  if (prompt.startsWith(`${POINT_RESPONSE_FORMAT}\n`))
+    return shortPointFormat + prompt.slice(POINT_RESPONSE_FORMAT.length);
+  if (prompt.startsWith(`${CLICK_RESPONSE_FORMAT}\n`))
+    return shortClickFormat + prompt.slice(CLICK_RESPONSE_FORMAT.length);
+  if (prompt.startsWith(`${CLICK_SEQUENCE_FORMAT}\n`))
+    return shortSequenceFormat + prompt.slice(CLICK_SEQUENCE_FORMAT.length);
+  return prompt;
+}
+
+const FAST_MODELS = {
+  codex: ["gpt-6.1-terra", "gpt-5.6-terra"],
+  claude: ["claude-haiku-5-5", "claude-haiku-4-5"],
+};
+
+export function screenAssistantModel(
+  agent: Pick<AgentSummary, "provider" | "fastMode">,
+  models: readonly AgentModelOption[],
+): AgentModelOption | null {
+  const { provider } = agent;
+  if (provider !== "codex" && provider !== "claude") return null;
+  for (const id of FAST_MODELS[provider]) {
+    const model = models.find((option) => option.provider === provider && option.id === id);
+    if (!model) continue;
+    const { fastServiceTier, ...settings } = model;
+    return {
+      ...settings,
+      ...(provider === "codex" && agent.fastMode !== false && fastServiceTier ? { fastServiceTier } : {}),
+      defaultReasoningEffort: model.supportedReasoningEfforts.includes("low") ? "low" : model.defaultReasoningEffort,
+    };
+  }
+  return null;
+}
+
+export function withAssistantImage<A, E>(
+  image: string | undefined,
+  generate: (paths: string[]) => Effect.Effect<A, E>,
+) {
+  if (image === undefined) return generate([]);
+  const bytes = Buffer.from(image, "base64");
+  const size = imageSizeFromBytes(bytes);
+  if (!size || Math.max(size.width, size.height) > 1600 || bytes[0] !== 255 || bytes[1] !== 216) {
+    bytes.fill(0);
+    return Effect.fail(
+      new ProfileGenerationFailed({ cause: new Error(sourceText("error.agent.screenCaptureFailed")) }),
+    );
+  }
+  return Effect.acquireUseRelease(
+    makeToollessDirectory(),
+    (directory) => {
+      const file = join(directory, "display.jpg");
+      return io((signal) => writeFile(file, bytes, { mode: 0o600, flag: "wx", signal })).pipe(
+        Effect.andThen(() => generate([file])),
+      );
+    },
+    (directory) => removeToollessDirectory(directory).pipe(Effect.orDie),
+  ).pipe(Effect.ensuring(Effect.sync(() => bytes.fill(0))));
+}

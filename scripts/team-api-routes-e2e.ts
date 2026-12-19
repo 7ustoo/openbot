@@ -754,6 +754,17 @@ import {
 } from "@openbot/contracts/team-protocol/routine-run-place-v1";
 import { ROUTINE_THREAD_TURN_CAPABILITY } from "@openbot/contracts/team-protocol/routine-thread-turn-v1";
 import { ROUTINES_ONCE_CAPABILITY, ROUTINES_ONCE_ROUTES } from "@openbot/contracts/team-protocol/routines-once-v1";
+import {
+  SCREEN_ASSISTANT_CAPABILITY,
+  SCREEN_ASSISTANT_IMAGE_LIMIT,
+  SCREEN_ASSISTANT_INK_CAPABILITY,
+  SCREEN_ASSISTANT_INK_ROUTE,
+  SCREEN_ASSISTANT_PREPARE_CAPABILITY,
+  SCREEN_ASSISTANT_PREPARE_ROUTE,
+  SCREEN_ASSISTANT_REPLY_CAPABILITY,
+  SCREEN_ASSISTANT_REPLY_LIMIT,
+  SCREEN_ASSISTANT_ROUTE,
+} from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { SERVER_RECAP_CAPABILITY, SERVER_RECAP_ROUTES } from "@openbot/contracts/team-protocol/server-recap-v1";
 import { SETTING_LINK_MARKERS_CAPABILITY } from "@openbot/contracts/team-protocol/setting-link-markers-v1";
 import {
@@ -898,6 +909,7 @@ import { GeminiLiveVoice } from "../src/backend/agent/gemini-live-voice";
 import { ForbiddenAttentionAnswer, InactiveAttentionRequest } from "../src/backend/agent/inactive-attention-request";
 import type { LiveVoiceRelayed, LiveVoiceReply } from "../src/backend/agent/live-voice";
 import { SteerUnsupportedError } from "../src/backend/agent/queue-controls";
+import { screenInkSnapshot } from "../src/backend/agent/screen-assistant-ink";
 import { fixedContextCompaction } from "../src/backend/agent-client";
 import { AgentMemorySelectionError } from "../src/backend/agent-memory-store";
 import { AgentLifecycleFailed } from "../src/backend/agent-service";
@@ -2221,6 +2233,38 @@ const fakeAgents: TeamApiAgents = {
   sidebarChatIds: unused("sidebarChatIds"),
   listConversationReads: unused("listConversationReads"),
   generateProfile: unused("generateProfile"),
+  prepareScreenAssistant: (agentId) => {
+    record("prepareScreenAssistant", agentId);
+    return Effect.void;
+  },
+  screenAssistantStep: (input, show) => {
+    record("screenAssistantStep", input);
+    if (show) {
+      const observe = (prefix: string, redact: (text: string) => string) =>
+        show(screenInkSnapshot(prefix, redact), redact);
+      const redact = (text: string) => text.replace("private label", "[hidden]");
+      if (input.prompt === "Read the counter.") {
+        const text = JSON.stringify({
+          mode: "done",
+          replyPosition: { kind: "near", x: 800, y: 450 },
+          reply: "Three items.",
+        });
+        observe('{"mode":"done","reply":"private label"}', redact);
+        observe(text.slice(0, -1), redact);
+        observe(text, redact);
+        observe(text, redact);
+        return Effect.succeed({ model: "gpt-5.6-terra", text });
+      }
+      const first = '{"mode":"done","title":"Private title","marks":[["a","box",80,90,400,270]';
+      const both = `${first},["b","line",480,360,960,540]`;
+      observe(first, redact);
+      observe(`${first},["b","line",480,`, redact);
+      observe(both, redact);
+      observe(`${both},["c","label",400,80,400,80,"private label"]`, redact);
+      observe(`${both}],"actions":[`, redact);
+    }
+    return Effect.succeed({ model: "gpt-5.6-terra", text: JSON.stringify({ mode: "done", reply: "Ready" }) });
+  },
   askSideQuestion: (input) => {
     record("askSideQuestion", input);
     if (input.question === "busy?")
@@ -22040,6 +22084,250 @@ try {
   }
 
   {
+    const protocol = TEAM_PROTOCOL_V10;
+    const token = bobToken;
+    const enabled = { protocol, token, capabilities: [SCREEN_ASSISTANT_CAPABILITY] };
+    const withPreparation = {
+      ...enabled,
+      capabilities: [...enabled.capabilities, SCREEN_ASSISTANT_PREPARE_CAPABILITY],
+    };
+    const withInk = { ...enabled, capabilities: [...enabled.capabilities, SCREEN_ASSISTANT_INK_CAPABILITY] };
+    const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol });
+    const earlier = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    check(
+      "only protocol 10 advertises the screen assistant",
+      [...withPreparation.capabilities, SCREEN_ASSISTANT_INK_CAPABILITY, SCREEN_ASSISTANT_REPLY_CAPABILITY].every(
+        (name) =>
+          list(field(compatibility.body, "capabilities")).includes(name) &&
+          !list(field(earlier.body, "capabilities")).includes(name),
+      ),
+      [summary(compatibility), summary(earlier)],
+    );
+    const json = {
+      agentId: "agent-ada",
+      prompt: "Label the sketch.",
+      image:
+        "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYyLjI4LjEwMgD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABMAAEBAAAAAAAAAAAAAAAAAAAABgEBAQAAAAAAAAAAAAAAAAAABgcQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAQABADASIAAhEAAxEA/9oADAMBAAIRAxEAPwCLAE1/f//Z",
+    };
+    const unsupported = await call("POST", SCREEN_ASSISTANT_ROUTE, { protocol, token, json });
+    const drawing = { step: json, requestId: "ink-1", width: 1600, height: 900 };
+    const invalidInk = [
+      await call("POST", SCREEN_ASSISTANT_INK_ROUTE, { ...enabled, json: drawing }),
+      await call("POST", SCREEN_ASSISTANT_INK_ROUTE, {
+        protocol,
+        token,
+        capabilities: [SCREEN_ASSISTANT_INK_CAPABILITY],
+        json: drawing,
+      }),
+    ];
+    for (const change of [
+      { width: 0 },
+      { height: 16_385 },
+      { height: 1.5 },
+      { requestId: "" },
+      { requestId: "a".repeat(129) },
+      { step: { ...json, prompt: "" } },
+      { step: { ...json, image: "invalid" } },
+      { marks: [] },
+    ])
+      invalidInk.push(await call("POST", SCREEN_ASSISTANT_INK_ROUTE, { ...withInk, json: { ...drawing, ...change } }));
+    check(
+      "Glide drawing needs both capabilities, a valid step, a request ID and a bounded canvas",
+      invalidInk.every((reply) => reply.status === 400) && callsOf("screenAssistantStep").length === 0,
+      invalidInk.map((reply) => summary(reply)),
+    );
+    const empty = await call("POST", SCREEN_ASSISTANT_ROUTE, { ...enabled, json: { ...json, prompt: "   " } });
+    const malformed = await call("POST", SCREEN_ASSISTANT_ROUTE, {
+      ...enabled,
+      json: { ...json, image: "data:image/png;base64,ABCD" },
+    });
+    const large = await call("POST", SCREEN_ASSISTANT_ROUTE, {
+      ...enabled,
+      json: { ...json, image: `/9j/${"a".repeat(SCREEN_ASSISTANT_IMAGE_LIMIT)}` },
+    });
+    const missing = await call("POST", SCREEN_ASSISTANT_ROUTE, {
+      ...enabled,
+      json: { ...json, agentId: "agent-gone" },
+    });
+    check(
+      "no assistant request reaches the provider without negotiation, a valid image and a visible agent",
+      [unsupported, empty, malformed, large].every((reply) => reply.status === 400) &&
+        missing.status === 404 &&
+        callsOf("screenAssistantStep").length === 0,
+      [unsupported, empty, malformed, large, missing].map((reply) => summary(reply)),
+    );
+    const accessBefore = accessLevels;
+    accessLevels = { revision: accessBefore.revision + 1, everyone: { "agent-ada": "view" }, roles: [] };
+    const denied = await call("POST", SCREEN_ASSISTANT_ROUTE, { ...enabled, json });
+    const prepare = { agentId: json.agentId };
+    const viewOnly = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, { ...withPreparation, json: prepare });
+    const viewInk = await call("POST", SCREEN_ASSISTANT_INK_ROUTE, { ...withInk, json: drawing });
+    accessLevels = { revision: accessBefore.revision + 2, everyone: { "agent-ada": "none" }, roles: [] };
+    const hiddenInk = await call("POST", SCREEN_ASSISTANT_INK_ROUTE, { ...withInk, json: drawing });
+    accessLevels = accessBefore;
+    check(
+      "Glide drawing rejects a hidden agent and a member with view access only",
+      errorIs(viewInk, 403, sourceText("error.team.agentViewOnly")) &&
+        errorIs(hiddenInk, 404, sourceText("error.team.agentNotFound")) &&
+        callsOf("screenAssistantStep").length === 0,
+      [summary(viewInk), summary(hiddenInk)],
+    );
+    check(
+      "a member with view access cannot use the screen assistant",
+      errorIs(denied, 403, sourceText("error.team.agentViewOnly")) && callsOf("screenAssistantStep").length === 0,
+      summary(denied),
+    );
+    const noPreparation = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, { ...enabled, json: prepare });
+    const withInput = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, { ...withPreparation, json });
+    const absent = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, {
+      ...withPreparation,
+      json: { agentId: "agent-gone" },
+    });
+    check(
+      "Glide preparation requires its capability, chat access, a visible agent and no screen input",
+      errorIs(viewOnly, 403, sourceText("error.team.agentViewOnly")) &&
+        noPreparation.status === 400 &&
+        withInput.status === 400 &&
+        absent.status === 404 &&
+        callsOf("prepareScreenAssistant").length === 0,
+      [viewOnly, noPreparation, withInput, absent].map((reply) => summary(reply)),
+    );
+    const ready = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, { ...withPreparation, json: prepare });
+    check(
+      "a member with chat access can prepare Glide without a model turn",
+      ready.status === 200 &&
+        isDeepStrictEqual(ready.body, {}) &&
+        isDeepStrictEqual(callsOf("prepareScreenAssistant"), [[json.agentId]]) &&
+        callsOf("screenAssistantStep").length === 0,
+      summary(ready),
+    );
+    const answer = await call("POST", SCREEN_ASSISTANT_ROUTE, { ...enabled, json });
+    check(
+      "a member with chat access can get one screen assistant decision",
+      answer.status === 200 &&
+        field(answer.body, "model") === "gpt-5.6-terra" &&
+        field(answer.body, "text") === JSON.stringify({ mode: "done", reply: "Ready" }) &&
+        isDeepStrictEqual(callsOf("screenAssistantStep"), [[json]]),
+      summary(answer),
+    );
+    const otherLogin = await call("POST", TEAM_API_ROUTES.auth.account, { json: { accountTicket: "ticket-bob" } });
+    const otherToken = field(otherLogin.body, "sessionToken");
+    assert.ok(typeof otherToken === "string", "The second session did not start.");
+    const withReplies = { ...withInk, capabilities: [...withInk.capabilities, SCREEN_ASSISTANT_REPLY_CAPABILITY] };
+    const scope = [CHAT_COLORS_CAPABILITY, ...withReplies.capabilities];
+    const active = await openEventSocket(scope);
+    const legacy = await openEventSocket([CHAT_COLORS_CAPABILITY, ...withInk.capabilities]);
+    const others = [
+      await openEventSocket(scope, otherToken),
+      await openEventSocket(scope, adaToken),
+      await openEventSocket([CHAT_COLORS_CAPABILITY, SCREEN_ASSISTANT_CAPABILITY]),
+      await openEventSocket([
+        CHAT_COLORS_CAPABILITY,
+        SCREEN_ASSISTANT_INK_CAPABILITY,
+        SCREEN_ASSISTANT_REPLY_CAPABILITY,
+      ]),
+      await openEventSocket([CHAT_COLORS_CAPABILITY, SCREEN_ASSISTANT_CAPABILITY, SCREEN_ASSISTANT_REPLY_CAPABILITY]),
+    ];
+    const clients = [active, legacy, ...others];
+    const received = async (type: string) => {
+      for (const client of clients) assert.ok(await client.arrived((event) => event.type === type, 5_000), type);
+    };
+    try {
+      await received("chat-colors-changed");
+      const codec = optionalRouteCodec(SCREEN_ASSISTANT_INK_ROUTE);
+      assert.ok(codec);
+      const preview = await call("POST", SCREEN_ASSISTANT_INK_ROUTE, { ...withInk, json: codec.request(drawing) });
+      const question = { ...json, prompt: "Read the counter." };
+      const read = { ...drawing, requestId: "read-1", step: question };
+      const finalOnly = await call("POST", SCREEN_ASSISTANT_INK_ROUTE, { ...withInk, json: codec.request(read) });
+      const streamed = await call("POST", SCREEN_ASSISTANT_INK_ROUTE, {
+        ...withReplies,
+        json: codec.request({ ...read, requestId: "read-2" }),
+      });
+      for (const { socket } of clients)
+        socket.send(
+          JSON.stringify({
+            type: "agent-event-scope",
+            includeConversations: false,
+            capabilities: [AGENT_COLORS_CAPABILITY],
+          }),
+        );
+      await received("agent-colors-changed");
+      const marks = [
+        { id: "a", kind: "box", x: 50, y: 100, x2: 250, y2: 300 },
+        { id: "b", kind: "line", x: 300, y: 400, x2: 600, y2: 600 },
+      ];
+      const expected = [marks.slice(0, 1), marks, []].map((items, index) => ({
+        type: "screen-assistant-ink",
+        requestId: drawing.requestId,
+        sequence: index + 1,
+        text: items.length ? JSON.stringify({ mode: "done", marks: items }) : "",
+      }));
+      const drawings = (client: typeof active) =>
+        client.events.filter((event) => event.type === "screen-assistant-ink").map((event) => optionalTeamEvent(event));
+      const events = drawings(active);
+      check(
+        "only the requesting session gets complete scaled marks and the clear event, and the final reply stays the same",
+        preview.status === 200 &&
+          isDeepStrictEqual(codec.response(preview.status, preview.body), answer.body) &&
+          isDeepStrictEqual(callsOf("screenAssistantStep"), [[json], [json], [question], [question]]) &&
+          isDeepStrictEqual(events, expected) &&
+          isDeepStrictEqual(drawings(legacy), expected) &&
+          others.every((client) => drawings(client).length === 0),
+        [summary(preview), events, others.map((client) => drawings(client).length)],
+      );
+      const replies = (client: typeof active) =>
+        client.events
+          .filter((event) => event.type === "screen-assistant-reply")
+          .map((event) => optionalTeamEvent(event));
+      const placed = { reply: "Three items.", replyPosition: { kind: "near", x: 500, y: 500 } };
+      const expectedReply = { type: "screen-assistant-reply", requestId: "read-2", sequence: 1, preview: placed };
+      check(
+        "An early answer needs the new capability on the request and its socket. Other sessions receive no text.",
+        streamed.status === 200 &&
+          finalOnly.status === 200 &&
+          isDeepStrictEqual(streamed.body, finalOnly.body) &&
+          isDeepStrictEqual(replies(active), [expectedReply]) &&
+          [legacy, ...others].every((client) => replies(client).length === 0),
+        [summary(streamed), summary(finalOnly), clients.map((client) => replies(client).length)],
+      );
+      for (const invalid of [
+        { sequence: 0 },
+        { requestId: "" },
+        { preview: { reply: " " } },
+        { preview: { reply: "x".repeat(2001) } },
+        { preview: { ...placed, actions: [] } },
+        { preview: { ...placed, replyPosition: { kind: "at", x: -1, y: 0 } } },
+        { preview: { ...placed, replyPosition: { ...placed.replyPosition, action: "click" } } },
+        { text: "extra" },
+      ])
+        assert.throws(() => optionalTeamEvent({ ...expectedReply, ...invalid }));
+      for (const invalid of [
+        { sequence: 0 },
+        { requestId: "" },
+        { text: "x".repeat(SCREEN_ASSISTANT_REPLY_LIMIT + 1) },
+        { text: JSON.stringify({ mode: "done", marks }).slice(0, -1) },
+        { text: JSON.stringify({ mode: "done", marks, actions: [] }) },
+        { text: JSON.stringify({ mode: "done", marks: [marks[0], marks[0]] }) },
+        { text: JSON.stringify({ mode: "done", marks: [{ ...marks[0], x: 1001 }] }) },
+        { text: JSON.stringify({ mode: "done", marks: [{ ...marks[0], kind: "pointer" }] }) },
+        { text: JSON.stringify({ mode: "done", marks: [{ ...marks[0], action: "click" }] }) },
+        {
+          text: JSON.stringify({
+            mode: "done",
+            marks: Array.from({ length: 65 }, (_, id) => ({ ...marks[0], id: String(id) })),
+          }),
+        },
+        { image: "" },
+      ])
+        assert.throws(() => optionalTeamEvent({ ...expected[0], ...invalid }));
+    } finally {
+      for (const { socket } of clients) socket.close();
+      await call("POST", TEAM_API_ROUTES.auth.logout, { token: otherToken, json: {} });
+    }
+  }
+
+  {
     const sideCapabilities = [AGENT_HIDDEN_CAPABILITY, TEAM_QUEUE_EDIT_CAPABILITY, SIDE_QUESTION_CAPABILITY];
     const callsBefore = calls.length;
     const unsupported = await call("POST", SIDE_QUESTION_ROUTES.ask, {
@@ -23724,10 +24012,10 @@ try {
     );
   }
 
-  const openEventSocket = async (scope: readonly string[] | null) => {
+  async function openEventSocket(scope: readonly string[] | null, token = bobToken) {
     const socket = new WebSocket(`ws://127.0.0.1:${port}${TEAM_API_ROUTES.events}`, [
       TEAM_PROTOCOL_V1_WEBSOCKET,
-      `openbot-token.${bobToken}`,
+      `openbot-token.${token}`,
     ]);
     const events: DynamicRecord[] = [];
     const waiters = new Set<() => void>();
@@ -23760,7 +24048,7 @@ try {
         waiters.add(wake);
       });
     return { socket, events, arrived };
-  };
+  }
 
   {
     const capabilities = [MESSAGE_PINS_CAPABILITY];

@@ -6,6 +6,7 @@ export const VOICE_AUDIO_LIMITS = {
   channels: 1,
   bitsPerSample: 16,
   maximumSeconds: 600,
+  turnSamples: 128_000,
   maximumWavBytes: 19_200_044,
   maximumRecordingBytes: 1_048_576,
   maximumVoiceMessageWavBytes: 3_840_044,
@@ -677,6 +678,7 @@ export interface SpeechSettings {
   codexLive: boolean;
   codexLiveVoice: CodexLiveVoice | null;
   geminiLive: boolean;
+  smartTurn: boolean;
   turnPauseMs: VoiceTurnPause;
 }
 
@@ -690,6 +692,7 @@ export const DEFAULT_SPEECH_SETTINGS: SpeechSettings = {
   codexLive: false,
   codexLiveVoice: null,
   geminiLive: false,
+  smartTurn: false,
   turnPauseMs: 1_500,
 };
 

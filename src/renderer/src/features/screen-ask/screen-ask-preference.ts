@@ -1,4 +1,4 @@
-import { screenShortcut } from "../../global-shortcut-preference";
+import { modeShortcut, screenShortcut } from "../../global-shortcut-preference";
 import { screenAskPort } from "./screen-ask-port";
 
 export const screenAskAvailable = screenShortcut.available;
@@ -9,7 +9,18 @@ export function openScreenAsk(serverId: string, agentId: string): void {
     .catch(() => undefined);
 }
 
-export function screenAskForChat(serverId: string | undefined, agentId: string | undefined) {
+export function screenAskForChat(
+  serverId: string | undefined,
+  agentId: string | undefined,
+  mode: "area" | "quick" = "area",
+) {
   if (!serverId || !agentId || !screenShortcut.available()) return;
+  if (mode === "quick" && !modeShortcut.available()) return;
+  if (mode === "quick")
+    return () => {
+      void screenAskPort()
+        .screenAsk.openMode({ serverId, agentId })
+        .catch(() => undefined);
+    };
   return () => openScreenAsk(serverId, agentId);
 }

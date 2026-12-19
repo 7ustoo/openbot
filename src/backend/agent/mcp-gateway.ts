@@ -790,6 +790,11 @@ export class McpGateway {
     return redactMcpValues(text, this.#secretValues());
   }
 
+  redactionSnapshot(): (text: string) => string {
+    const values = this.#secretValues();
+    return (text) => redactMcpValues(text, values);
+  }
+
   redactForAgent(text: string): string {
     return redactMcpValues(text, this.#secretValues(), redactSecrets);
   }

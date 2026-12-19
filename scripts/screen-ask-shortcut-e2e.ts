@@ -14,10 +14,13 @@ import { findBrowserProcessId } from "./dev-automation/cdp-client";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client", "Use --service=app or --service=test-client.");
-const name = `screen-ask-shortcut-${service}`;
+const quick = process.argv.includes("--quick");
+const command = quick ? "screenMode" : "askScreen";
+const name = `screen-${quick ? "mode" : "ask"}-shortcut-${service}`;
 const expectConflict = process.argv.includes("--default-in-use");
 const testMenuBar = process.argv.includes("--menu-bar");
 const testWelcome = process.argv.includes("--welcome");
+assert.ok(!quick || (!testWelcome && !testMenuBar), "The native selection checks need the area shortcut.");
 assert.ok(!testWelcome || process.platform === "darwin", "--welcome requires macOS.");
 assert.ok(!testMenuBar || process.platform === "darwin", "--menu-bar requires macOS.");
 const client = await connectChannelE2e(name, service);
@@ -29,6 +32,7 @@ const report = {
   cancelled: false,
   recorded: false,
   preventedReassignment: false,
+  protectedOtherShortcut: false,
   restoredAfterReload: false,
   welcome: testWelcome ? false : null,
   menuBarWithShortcutOff: testMenuBar ? false : null,
@@ -38,23 +42,25 @@ const report = {
   resetAll: false,
   preferencesRestored: false,
 };
-const enableKey = "openbot:screen-ask-shortcut";
+const enableKey = quick ? "openbot:screen-mode-shortcut" : "openbot:screen-ask-shortcut";
 const shortcutsKey = "openbot:keyboard-shortcuts";
 const welcomeKey = "openbot:screen-ask-welcome";
-const keys = [enableKey, shortcutsKey, "openbot:screen-ask-taken-shown", welcomeKey];
+const keys = [enableKey, shortcutsKey, "openbot:screen-ask-taken-shown", "openbot:screen-mode-taken-shown", welcomeKey];
 const saved = await page.evaluate((names) => names.map((key) => ({ key, value: localStorage.getItem(key) })), keys);
 const t = translateFor(resolveLocale("system", await page.evaluate(() => document.documentElement.lang)));
 const platform = process.platform === "darwin" || process.platform === "win32" ? process.platform : "linux";
 const developmentShortcut = shortcutText(
-  defaultShortcut("askScreen", { platform, browser: false, development: true }),
+  defaultShortcut(command, { platform, browser: false, development: true }),
   platform,
   t,
 );
-const title = t("agent.screenAsk.title");
+const titleKey = quick ? "agent.screenAsk.live.title" : "agent.screenAsk.title";
+const title = t(titleKey);
+const otherTitle = t(quick ? "agent.screenAsk.title" : "agent.screenAsk.live.title");
 const record = page.getByRole("button", { name: t("settings.shortcuts.change", { command: title }), exact: true });
 const toggle = page.getByRole("switch", { name: title, exact: true });
 const resetScreen = page
-  .locator('[data-settings-row="agent.screenAsk.title"]')
+  .locator(`[data-settings-row="${titleKey}"]`)
   .getByRole("button", { name: t("settings.shortcuts.reset"), exact: true });
 const tab = page.getByRole("tab", { name: t("settings.tab.keyboard.title"), exact: true });
 const closeSettings = page.getByRole("button", { name: t("common.close"), exact: true });
@@ -73,7 +79,7 @@ async function binding() {
     }),
     { enableKey, shortcutsKey },
   );
-  return { enabled: values.enabled, shortcut: parseShortcutOverrides(values.shortcuts).askScreen };
+  return { enabled: values.enabled, shortcut: parseShortcutOverrides(values.shortcuts)[command] };
 }
 
 async function savedShortcuts() {
@@ -219,6 +225,20 @@ try {
   await warning.waitFor({ state: "hidden" });
   assert.deepEqual(await savedBinding(true, code), custom);
   report.preventedReassignment = true;
+  const other = page.getByRole("button", {
+    name: t("settings.shortcuts.change", { command: otherTitle }),
+    exact: true,
+  });
+  const otherToggle = page.getByRole("switch", { name: otherTitle, exact: true });
+  const previous = await otherToggle.isChecked();
+  const priorKeys = await savedShortcuts();
+  await other.click();
+  await page.keyboard.press(`Control+Alt+Shift+${key}`);
+  await warning.waitFor();
+  await page.keyboard.press("Escape");
+  await warning.waitFor({ state: "hidden" });
+  assert.deepEqual(await savedShortcuts(), priorKeys);
+  report.protectedOtherShortcut = true;
   await page.reload();
   await openSettings();
   assert.deepEqual(await savedBinding(true, code), custom);
@@ -226,6 +246,7 @@ try {
 
   await toggle.press("Space");
   await savedBinding(false);
+  assert.equal(await otherToggle.isChecked(), previous);
   if (testMenuBar) {
     await checkMenuBar();
     report.menuBarWithShortcutOff = true;
@@ -256,10 +277,10 @@ try {
     page,
     "reset all shortcuts",
     savedShortcuts,
-    (value) => !value.globalSearch && (expectConflict || !value.askScreen),
+    (value) => !value.globalSearch && (expectConflict || !value[command]),
     5_000,
   );
-  assert.deepEqual(remaining, expectConflict ? { askScreen: custom.shortcut } : {});
+  assert.deepEqual(remaining, expectConflict ? { [command]: custom.shortcut } : {});
   if (expectConflict) await checkDefaultConflict();
   report.resetAll = true;
   if (expectConflict) {
@@ -301,6 +322,7 @@ try {
   } finally {
     report.passed =
       report.preferencesRestored &&
+      report.protectedOtherShortcut &&
       report.welcome !== false &&
       report.resetAll &&
       (report.reset === true || (report.conflictKeptPrevious === true && report.conflictNoticeReturned === true));

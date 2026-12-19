@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   type AgentModelOption,
   decodeAgentProfileDraft,
@@ -70,7 +71,7 @@ export const generateProfile = Effect.fn("Agent.generateProfile")(function* (
   return draft;
 });
 
-export type GenerationObserver = (notification: AppServerNotification) => void;
+export type GenerationObserver = (notification: AppServerNotification, prefix?: string) => void;
 type GenerationHooks = GenerationObserver | { beforeStart(): boolean; observe: GenerationObserver };
 
 export const generateTextWithoutTools = Effect.fn("Agent.generateTextWithoutTools")(function* (
@@ -101,6 +102,9 @@ export const generateTextWithoutTools = Effect.fn("Agent.generateTextWithoutTool
         mode,
         images,
         outputSchema,
+        undefined,
+        undefined,
+        cancelled,
       ).pipe(Effect.result),
     (cwd) =>
       Effect.gen(function* () {
@@ -145,7 +149,7 @@ export const stopToolless = (client: AgentClient) =>
     Effect.catchDefect((cause) => Effect.fail(new ProfileGenerationFailed({ cause }))),
   );
 
-export type ToollessMode = "text" | "webSearch" | "media" | "meet";
+export type ToollessMode = "text" | "webSearch" | "media" | "meet" | "screen";
 
 const NO_TOOL_FEATURES = {
   shell_tool: false,
@@ -181,16 +185,15 @@ const TOOLLESS_FEATURES = { ...NO_TOOL_FEATURES, web_search: false, standalone_w
 
 const NO_AGENTS = { enabled: false };
 
-const SEARCH_PROMPT_CONFIG = {
+const MINIMAL_PROMPT_CONFIG = {
   "skills.include_instructions": false,
-  include_permissions_instructions: false,
   include_environment_context: false,
   include_collaboration_mode_instructions: false,
   "tools.update_plan.enabled": false,
   "tools.experimental_request_user_input.enabled": false,
 };
 
-const TURN_INSTRUCTIONS: Record<ToollessMode, { base: string; developer: string }> = {
+const TURN_INSTRUCTIONS = {
   text: {
     base: "Return only the requested response. Do not execute tasks or use tools.",
     developer:
@@ -241,15 +244,70 @@ export const toollessConfig = Effect.fnUntraced(function* (client: AgentClient, 
         mcp_servers: mcpServers,
         features: NO_TOOL_FEATURES,
         agents: NO_AGENTS,
-        ...SEARCH_PROMPT_CONFIG,
+        ...MINIMAL_PROMPT_CONFIG,
+        include_permissions_instructions: false,
       }
     : {
         web_search: "disabled",
         mcp_servers: mcpServers,
         features: TOOLLESS_FEATURES,
         agents: NO_AGENTS,
-        ...(mode === "meet" ? SEARCH_PROMPT_CONFIG : {}),
+        ...(mode === "meet" ? { ...MINIMAL_PROMPT_CONFIG, include_permissions_instructions: false } : {}),
+        ...(mode === "screen" && client.provider === "codex"
+          ? { ...MINIMAL_PROMPT_CONFIG, model_verbosity: "low" }
+          : {}),
       };
+});
+
+export interface WarmThreadState {
+  prepared: { id: string; settings: DynamicRecord } | null;
+  stale: boolean;
+  readonly current?: () => boolean;
+}
+
+const startToollessThread = Effect.fnUntraced(function* (client: AgentClient, settings: DynamicRecord) {
+  const thread = yield* client.request("thread/start", settings, decodeRecordResponse).pipe(toProfileGenerationFailed);
+  const id = getString(getRecord(thread, "thread"), "id");
+  if (!id) return yield* new ProfileGenerationFailed({ cause: new Error(sourceText("error.agent.profileNotStarted")) });
+  return id;
+});
+
+const threadSettings = Effect.fnUntraced(function* (
+  client: AgentClient,
+  cwd: string,
+  model: AgentModelOption,
+  mode: ToollessMode,
+  outputSchema: DynamicRecord | null,
+) {
+  const config = yield* toollessConfig(client, mode);
+  const instructions = outputSchema ? STRUCTURED_INSTRUCTIONS : TURN_INSTRUCTIONS[mode === "screen" ? "text" : mode];
+  return {
+    cwd,
+    model: model.id,
+    effort: model.defaultReasoningEffort,
+    ephemeral: true,
+    persistSession: false,
+    profileGeneration: true,
+    sandbox: "read-only",
+    approvalPolicy: "never",
+    dynamicTools: [],
+    runtimeWorkspaceRoots: [],
+    environments: [],
+    baseInstructions: instructions.base,
+    developerInstructions: instructions.developer,
+    config,
+    ...(outputSchema ? { outputSchema } : {}),
+    ...(mode === "screen" && client.provider === "codex" ? { serviceTier: model.fastServiceTier ?? null } : {}),
+  };
+});
+
+export const prepareScreenThread = Effect.fnUntraced(function* (
+  client: AgentClient,
+  cwd: string,
+  model: AgentModelOption,
+) {
+  const settings = yield* threadSettings(client, cwd, model, "screen", null);
+  return { id: yield* startToollessThread(client, settings), settings };
 });
 
 export const toollessTurn = Effect.fnUntraced(function* (
@@ -263,46 +321,40 @@ export const toollessTurn = Effect.fnUntraced(function* (
   images: readonly string[] = [],
   outputSchema: DynamicRecord | null = null,
   existingThread?: string,
+  warm?: WarmThreadState,
+  cancelled?: () => boolean,
 ) {
-  const provider: ProviderErrorText = { last: null };
-  const structured = outputSchema !== null && client.structuredOutput === true;
-  const instructions = structured ? STRUCTURED_INSTRUCTIONS : TURN_INSTRUCTIONS[mode];
+  const provider: ProviderErrorText = {
+    last: null,
+    activeThread: warm && mode === "screen" && client.provider === "codex" ? "" : null,
+  };
+  const structured = client.structuredOutput === true ? outputSchema : null;
   return yield* Effect.gen(function* () {
     const observe = typeof hooks === "function" ? hooks : hooks?.observe;
     const completion = yield* Effect.forkChild(profileCompletion(client, provider, observe), {
       startImmediately: true,
     });
     yield* prepare;
-    let threadId = existingThread;
-    if (!threadId) {
-      const config = yield* toollessConfig(client, mode);
-      const thread = yield* client
-        .request(
-          "thread/start",
-          {
-            cwd,
-            model: model.id,
-            effort: model.defaultReasoningEffort,
-            ephemeral: true,
-            persistSession: false,
-            profileGeneration: true,
-            sandbox: "read-only",
-            approvalPolicy: "never",
-            dynamicTools: [],
-            runtimeWorkspaceRoots: [],
-            environments: [],
-            baseInstructions: instructions.base,
-            developerInstructions: instructions.developer,
-            config,
-            ...(structured ? { outputSchema } : {}),
-          },
-          decodeRecordResponse,
-        )
-        .pipe(toProfileGenerationFailed);
-      threadId = getString(getRecord(thread, "thread"), "id") ?? undefined;
-    }
+    const settings = existingThread ? null : yield* threadSettings(client, cwd, model, mode, structured);
+    const prepareNext =
+      settings !== null &&
+      warm !== undefined &&
+      mode === "screen" &&
+      client.provider === "codex" &&
+      !structured &&
+      !!client.releaseThread;
+    const prepared = warm?.prepared;
+    if (warm) warm.prepared = null;
+    const matching = prepareNext && prepared && isDeepStrictEqual(prepared.settings, settings);
+    if (prepared && !matching && client.releaseThread)
+      yield* client.releaseThread(prepared.id).pipe(toProfileGenerationFailed);
+    const threadId =
+      settings === null ? existingThread : matching ? prepared.id : yield* startToollessThread(client, settings);
     if (!threadId)
       return yield* new ProfileGenerationFailed({ cause: new Error(sourceText("error.agent.profileNotStarted")) });
+    if (cancelled?.() || warm?.stale || warm?.current?.() === false)
+      return yield* new ProfileGenerationFailed({ cause: new Error(CANCELLED_MESSAGE) });
+    if (provider.activeThread !== null) provider.activeThread = threadId;
     if (mode !== "media" && images.length > 0 && client.imageInput?.(threadId) !== true)
       return yield* new ProfileGenerationFailed({
         cause: new Error(sourceText("error.workflow.modelImageUnsupported")),
@@ -317,11 +369,29 @@ export const toollessTurn = Effect.fnUntraced(function* (
           input: [{ type: "text", text: prompt }, ...images.map((path) => ({ type: "localImage", path }))],
           model: model.id,
           effort: model.defaultReasoningEffort,
+          ...(settings?.serviceTier ? { serviceTierForTurn: settings.serviceTier } : {}),
         },
         decodeRecordResponse,
       )
       .pipe(toProfileGenerationFailed);
-    return { text: yield* Fiber.join(completion), threadId };
+    const next =
+      prepareNext && !warm.stale
+        ? yield* startToollessThread(client, settings).pipe(
+            Effect.tap((id) =>
+              Effect.sync(() => {
+                if (id !== threadId) warm.prepared = { id, settings };
+              }),
+            ),
+            Effect.ignore,
+            Effect.forkChild({ startImmediately: true }),
+          )
+        : null;
+    const text = yield* Fiber.join(completion);
+    if (next && warm && !warm.prepared) {
+      warm.stale = true;
+      yield* Fiber.interrupt(next);
+    }
+    return { text, threadId };
   }).pipe(
     Effect.timeoutOrElse({
       duration: mode === "media" ? MEDIA_GENERATION_TIMEOUT_MS : GENERATION_TIMEOUT_MS,
@@ -335,6 +405,7 @@ export const toollessTurn = Effect.fnUntraced(function* (
 
 interface ProviderErrorText {
   last: string | null;
+  activeThread: string | null;
 }
 
 function providerFailure(message: string, provider: ProviderErrorText): Error {
@@ -363,8 +434,19 @@ const profileCompletion = Effect.fnUntraced(function* (
       reject(sourceText("error.agent.profileToolUse"));
     };
     const notification = (notification: AppServerNotification) => {
-      observe?.(notification);
       const params = notification.params;
+      const threadId = getString(params, "threadId");
+      if (provider.activeThread !== null && threadId && provider.activeThread !== threadId) return;
+      let prefix: string | undefined;
+      if (notification.method === "item/agentMessage/delta") {
+        const id = getString(params, "itemId") ?? "";
+        const delta = getString(params, "delta") ?? "";
+        if (!commentary.has(id)) {
+          const text = (answers.get(id) ?? "") + delta;
+          answers.set(id, text);
+          if (delta) prefix = text;
+        }
+      }
       if (notification.method === USAGE_LIMIT_METHOD) {
         limit = { resetsAt: isRecord(params) && typeof params.resetsAt === "number" ? params.resetsAt : null };
       }
@@ -386,22 +468,21 @@ const profileCompletion = Effect.fnUntraced(function* (
         const id = getString(item, "id");
         if (id && getString(item, "phase") === "commentary") commentary.add(id);
       }
-      if (notification.method === "item/agentMessage/delta") {
-        const id = getString(params, "itemId") ?? "";
-        if (!commentary.has(id)) answers.set(id, (answers.get(id) ?? "") + (getString(params, "delta") ?? ""));
-      }
       if (notification.method === "item/completed") {
         const item = getRecord(params, "item");
         const id = getString(item, "id") ?? "";
         if (getString(item, "type") === "agentMessage" && getString(item, "phase") === "commentary") {
           commentary.add(id);
+          if (answers.has(id)) prefix = "";
           answers.delete(id);
         } else if (getString(item, "type") === "agentMessage") {
           const text = getString(item, "text") ?? answer();
+          if (answers.size && text !== answers.get(id)) prefix = text;
           answers.clear();
           answers.set(id, text);
         }
       }
+      observe?.(notification, prefix);
       if (notification.method === "turn/completed") {
         const turn = getRecord(notification.params, "turn");
         provider.last = getString(getRecord(turn, "error"), "message") ?? provider.last;

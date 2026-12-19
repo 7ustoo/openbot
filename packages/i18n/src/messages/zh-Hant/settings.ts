@@ -821,6 +821,9 @@ export const messages = {
   "settings.voice.language.parakeetUnifiedEnglishOnly":
     "Parakeet Unified 只能識別英語。要指定語言，請使用 Whisper、Cohere 或 ElevenLabs。",
   "settings.voice.language.automatic": "自動識別",
+  "settings.voice.smartTurn.title": "Smart Turn",
+  "settings.voice.smartTurn.description":
+    "OpenBot 會在這台電腦上檢測你何時說完，並可在下方設定的停頓時間結束前傳送你的話。",
   "settings.voice.pause.title": "傳送前的停頓",
   "settings.voice.pause.description":
     "在語音對話中，如果你在這段時間內沒有說話，OpenBot 會發送你的話。如果你說話較慢或會停下來思考，請選擇更長的停頓。Codex 即時語音會自行判斷結束。",

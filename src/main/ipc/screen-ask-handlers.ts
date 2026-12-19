@@ -3,7 +3,9 @@ import {
   isScreenAskChat,
   isScreenAskDraft,
   isScreenAskReplies,
+  isScreenAskSession,
   isScreenAskWorkspace,
+  isScreenAssistantCommand,
 } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { IpcMainInvokeEvent } from "electron";
@@ -18,8 +20,16 @@ export interface ScreenAskIpcDependencies {
     | "configure"
     | "previewShortcut"
     | "open"
+    | "openMode"
+    | "setIncludeScreen"
+    | "assistantCommand"
+    | "takeInk"
     | "takeSnapshot"
     | "ready"
+    | "startSession"
+    | "captureSession"
+    | "setCompact"
+    | "stopControl"
     | "rememberDraft"
     | "setSending"
     | "showChat"
@@ -70,6 +80,27 @@ export function screenAskIpcHandlers({
         (_event, shortcut) => screenAsk.previewShortcut(shortcut),
       ),
       open: authorizedHandler(fromLauncher, parseChatWindowTarget, (_event, target) => screenAsk.open(target)),
+      openMode: authorizedHandler(fromLauncher, parseChatWindowTarget, (_event, target) => screenAsk.openMode(target)),
+      takeInk: eventHandler((event) => {
+        if (!mainFrame(event)) throw new Error("Expected the drawing window.");
+        return screenAsk.takeInk(event.sender.id);
+      }),
+      assistantCommand: authorizedHandler(
+        fromSelection,
+        (value) => {
+          if (isScreenAssistantCommand(value)) return value;
+          throw new Error("Invalid screen assistant command.");
+        },
+        (_event, command) => screenAsk.assistantCommand(command),
+      ),
+      setIncludeScreen: authorizedHandler(
+        fromSelection,
+        (value) => {
+          if (typeof value !== "boolean") throw new Error("Invalid screen sharing preference.");
+          return value;
+        },
+        (_event, enabled) => Effect.runPromise(screenAsk.setIncludeScreen(enabled)),
+      ),
       takeSnapshot: eventHandler((event) => {
         fromSelection(event);
         return Effect.runPromise(screenAsk.takeSnapshot());
@@ -77,6 +108,30 @@ export function screenAskIpcHandlers({
       ready: eventHandler((event) => {
         fromSelection(event);
         screenAsk.ready();
+      }),
+      startSession: authorizedHandler(
+        fromSelection,
+        (value) => {
+          if (isScreenAskSession(value)) return value;
+          throw new Error("Invalid screen session.");
+        },
+        (_event, input) => Effect.runPromise(screenAsk.startSession(input)),
+      ),
+      captureSession: eventHandler((event) => {
+        fromSelection(event);
+        return Effect.runPromise(screenAsk.captureSession());
+      }),
+      setCompact: authorizedHandler(
+        fromSelection,
+        (value) => {
+          if (typeof value !== "boolean") throw new Error("Invalid screen session size.");
+          return value;
+        },
+        (_event, compact) => screenAsk.setCompact(compact),
+      ),
+      stopControl: eventHandler((event) => {
+        fromSelection(event);
+        return Effect.runPromise(screenAsk.stopControl());
       }),
       rememberDraft: authorizedHandler(
         fromSelection,

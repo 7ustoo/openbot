@@ -32,6 +32,7 @@ import {
   parseVoiceSettings,
   parseVoiceStream,
   parseVoiceStreamAudio,
+  parseVoiceTurn,
 } from "./voice-inputs";
 
 const { registrations } = vi.hoisted(() => ({
@@ -82,6 +83,7 @@ function registerVoice(
     removeModel: payloadHandler(parseVoiceModelRequest, () => READY),
     getSettings: handler(() => ({ ...SETTINGS, saved: true })),
     setSettings: payloadHandler(parseVoiceSettings, (settings) => settings),
+    predictTurnEnd: payloadHandler(parseVoiceTurn, () => 0.9),
     transcribe: withEvent
       ? eventPayloadHandler(decodeNote, (event, input) => transcribe(input, event))
       : payloadHandler(decodeNote, (input) => transcribe(input)),
@@ -125,6 +127,15 @@ describe("IPC group registration", () => {
     expect(registrations.get("voice:get-model-status")?.(TRUSTED_EVENT)).toBe(READY);
     expect(registrations.get("voice:transcribe")?.(TRUSTED_EVENT, "a note")).toEqual({ text: "heard a note" });
     expect(registrations.has("voice:model-status")).toBe(false);
+  });
+
+  it("only sends bounded PCM from a trusted renderer to Smart Turn", () => {
+    registerVoice(() => ({ text: "" }));
+    const predict = registrations.get("voice:predict-turn-end");
+    expect(predict?.(TRUSTED_EVENT, new Uint8Array(256_000))).toBe(0.9);
+    expect(() => predict?.(UNTRUSTED_EVENT, new Uint8Array(2))).toThrow("untrusted renderer");
+    for (const invalid of [null, [], new Uint8Array(), new Uint8Array(3), new Uint8Array(256_002)])
+      expect(() => predict?.(TRUSTED_EVENT, invalid)).toThrow("Invalid Smart Turn audio.");
   });
 
   it("keeps a bound handler behind the sender check", () => {

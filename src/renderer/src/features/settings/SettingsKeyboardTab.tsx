@@ -4,7 +4,12 @@ import { KeyboardShortcutsSettings } from "@openbot/ui/features/settings/Keyboar
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled } from "solid-js";
-import { resetKeyboardShortcuts, screenShortcut, selectionShortcut } from "../../global-shortcut-preference";
+import {
+  modeShortcut,
+  resetKeyboardShortcuts,
+  screenShortcut,
+  selectionShortcut,
+} from "../../global-shortcut-preference";
 import { setShortcut, shortcutEnvironment, useShortcutOverrides } from "../../keyboard-shortcut-preference";
 import { saveSelectionSpeechControls, selectionSpeechControls } from "../speech/selection-speech-preference";
 import { SpeechSettingsRows } from "./SpeechSettingsRows";
@@ -60,10 +65,12 @@ export function SettingsKeyboardTab(props: { selectMount?: HTMLElement | undefin
       environment={environment}
       overrides={overrides()}
       screenAsk={screenShortcut.settings()}
+      screenMode={modeShortcut.settings()}
       readSelection={selectionShortcut.settings()}
       readSelectionControls={<ReaderSettings selectMount={props.selectMount} />}
       onChange={(command, key) => {
         if (command === "askScreen") screenShortcut.change(key);
+        else if (command === "screenMode") modeShortcut.change(key);
         else if (command === "readSelection") selectionShortcut.change(key);
         else setShortcut(command, key);
       }}

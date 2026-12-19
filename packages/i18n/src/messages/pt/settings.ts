@@ -883,6 +883,9 @@ export const messages = {
   "settings.voice.language.parakeetUnifiedEnglishOnly":
     "O Parakeet Unified reconhece só inglês. Para definir um idioma, use o Whisper, o Cohere ou o ElevenLabs.",
   "settings.voice.language.automatic": "Automático",
+  "settings.voice.smartTurn.title": "Smart Turn",
+  "settings.voice.smartTurn.description":
+    "O OpenBot detecta neste computador quando você termina de falar. Ele pode enviar suas palavras antes do fim da pausa abaixo.",
   "settings.voice.pause.title": "Pausa antes de enviar",
   "settings.voice.pause.description":
     "Em uma conversa por voz, o OpenBot envia suas palavras quando você para de falar por esse tempo. Escolha uma pausa maior se você fala devagar ou para para pensar. A voz ao vivo do Codex encontra o fim sozinha.",

@@ -69,7 +69,7 @@ function pcm16(samples: Float32Array): Uint8Array {
 function startHost(numThreads: number) {
   const child = fork(TRANSCRIPTION_HOST, [], {
     execPath: ELECTRON,
-    execArgv: ["--import", PCM_FROM_JSON],
+    execArgv: ["--import", "tsx", "--import", PCM_FROM_JSON],
     env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
     serialization: "json",
     stdio: "inherit",

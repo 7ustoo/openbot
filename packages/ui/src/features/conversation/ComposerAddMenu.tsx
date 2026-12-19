@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   CircleDot,
   DropdownMenu,
   File,
@@ -19,6 +20,7 @@ export interface ComposerAddMenuProps {
   disabled: boolean;
   attachDisabled?: boolean | undefined;
   onAttach?: (() => void) | undefined;
+  onScreenMode?: (() => void) | undefined;
   onAskScreen?: (() => void) | undefined;
   onPickSkill?: (() => void) | undefined;
   onTeach?: (() => void) | undefined;
@@ -74,6 +76,14 @@ export function ComposerAddMenu(props: ComposerAddMenuProps) {
                 <File aria-hidden="true" />
                 <span>{t("composer.add.files")}</span>
               </DropdownMenu.Item>
+            </Show>
+            <Show when={props.onScreenMode}>
+              {(open) => (
+                <DropdownMenu.Item onSelectAfterClose={() => open()()}>
+                  <AudioLines aria-hidden="true" />
+                  <span>{t("agent.screenAsk.live.title")}</span>
+                </DropdownMenu.Item>
+              )}
             </Show>
             <Show when={props.onAskScreen}>
               {(ask) => (

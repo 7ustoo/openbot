@@ -1713,9 +1713,28 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       finish: async () => undefined,
     },
     screenAsk: {
-      configure: async () => "unavailable",
+      configure: async () => ({ askScreen: "unavailable", screenMode: "unavailable" }),
+      openMode: async () => undefined,
+      setIncludeScreen: async () => false,
+      assistantCommand: async () => undefined,
+      takeInk: async () => ({
+        busy: false,
+        model: "",
+        title: "",
+        marks: [],
+        reply: null,
+        error: null,
+        confirmation: null,
+      }),
+      onAssistantView: () => () => undefined,
       previewShortcut: async () => "unavailable",
       open: async () => undefined,
+      startSession: async () => false,
+      setCompact: async () => undefined,
+      captureSession: async () => {
+        throw new Error("Screen selection requires the desktop app.");
+      },
+      stopControl: async () => undefined,
       takeSnapshot: async () => {
         throw new Error("Screen selection requires the desktop app.");
       },

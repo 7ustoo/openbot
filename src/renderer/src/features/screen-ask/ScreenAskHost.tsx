@@ -10,7 +10,7 @@ import { isDockMessage } from "@openbot/ui/features/agent-dock/AgentDockChat";
 import { MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { createEffect, createMemo, createSignal, onSettled } from "solid-js";
 import { toAgentMessages } from "../../app-message-projection";
-import { screenShortcut } from "../../global-shortcut-preference";
+import { modeShortcut, screenShortcut } from "../../global-shortcut-preference";
 import { useNavigation } from "../../navigation";
 import { usePlatform } from "../../platform";
 import { useTurns } from "../../turns";
@@ -71,6 +71,7 @@ export function ScreenAskHost() {
         agentId: selected.id,
         agents,
         shortcut: screenShortcut.shortcut(),
+        modeShortcut: modeShortcut.shortcut(),
       };
     },
     { equals: sameData },
@@ -80,7 +81,7 @@ export function ScreenAskHost() {
   createEffect(
     () =>
       platform.appInfo() && platform.appInfoLoadedFromHost()
-        ? { workspace: workspace(), change: screenShortcut.pending() }
+        ? { workspace: workspace(), change: screenShortcut.pending(), modeChange: modeShortcut.pending() }
         : undefined,
     (next) => {
       if (next === undefined) return;
@@ -88,10 +89,14 @@ export function ScreenAskHost() {
       void screenAskPort()
         .screenAsk.configure(next.workspace)
         .then((status) => {
-          if (generation === request) screenShortcut.configured(next.workspace ? status : "unavailable", next.change);
+          if (generation !== request) return;
+          screenShortcut.configured(next.workspace ? status.askScreen : "unavailable", next.change);
+          modeShortcut.configured(next.workspace ? status.screenMode : "unavailable", next.modeChange);
         })
         .catch(() => {
-          if (generation === request) screenShortcut.configured("unavailable", next.change);
+          if (generation !== request) return;
+          screenShortcut.configured("unavailable", next.change);
+          modeShortcut.configured("unavailable", next.modeChange);
         });
     },
   );
@@ -188,7 +193,9 @@ export function ScreenAskHost() {
           : undefined);
       const last = rows?.at(-1);
       const deliveryId = last?.author === "you" ? last.id : target.messageId;
-      const delivery = queues()[agentId]?.deliveries.find((item) => item.id === deliveryId);
+      const deliveries = queues()[agentId]?.deliveries;
+      const delivery = deliveries?.find((item) => item.id === deliveryId);
+      const running = deliveries?.find((item) => item.status === "running" && item.turnId);
       const state = (): ScreenAskReplies["state"] => {
         if (delivery?.status === "queued") return "queued";
         if (delivery?.status === "failed") return "failed";
@@ -202,6 +209,7 @@ export function ScreenAskHost() {
         ...target,
         messages: rows?.slice(-AGENT_DOCK_LIMITS.messages).map((row) => dockMessage(asOwn(row))) ?? [],
         state: state(),
+        ...(running?.turnId ? { running: { deliveryId: running.id, turnId: running.turnId } } : {}),
         wait: approval ? "approval" : prompt?.type === "prompt" ? "question" : prompt ? "takeover" : null,
       };
     },

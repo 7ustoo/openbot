@@ -1,3 +1,4 @@
+import type { ComputerUseCursorPoint } from "@openbot/contracts/ipc";
 import { prefersReducedMotion } from "@openbot/ui/utils";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import { agentPointerImage } from "../../agent-pointer";
@@ -17,6 +18,8 @@ export interface ComputerUseAgentCursorProps {
   name?: string | undefined;
   color?: string | undefined;
   pressedAt?: number | undefined;
+  rapid?: boolean | undefined;
+  dragFrom?: ComputerUseCursorPoint["dragFrom"];
   covered?: readonly CursorArea[];
 }
 
@@ -76,6 +79,7 @@ export function ComputerUseAgentCursor(props: ComputerUseAgentCursorProps) {
   let target: CursorPoint | null = null;
   let playing: { move: CursorMove; animation: Animation; pressed: boolean } | null = null;
   let lastPress: number | undefined;
+  let hidden = false;
   const image = createMemo(() => (props.color ? agentPointerImage(props.color) : undefined));
   const frame = () => props.anchor ?? ORIGIN;
   const local = () => ({ x: props.x - frame().x, y: props.y - frame().y });
@@ -89,16 +93,15 @@ export function ComputerUseAgentCursor(props: ComputerUseAgentCursorProps) {
   });
 
   const land = () => {
-    if (!pointer || props.hidden) return;
+    if (!pointer || hidden) return;
     const ring = document.createElement("span");
     ring.className = "computer-use-agent-cursor-ripple";
     ring.addEventListener("animationend", () => ring.remove(), { once: true });
     pointer.prepend(ring);
   };
 
-  const travel = (from: CursorPoint, to: CursorPoint, velocity: CursorPoint | undefined, pressed: boolean) => {
+  const travel = (move: CursorMove, pressed: boolean) => {
     if (!pointer || !("animate" in pointer) || prefersReducedMotion()) return;
-    const move = planAgentCursorMove(from, to, velocity);
     const duration = move[move.length - 1]?.t ?? 0;
     if (duration <= 0) {
       if (pressed) land();
@@ -119,12 +122,34 @@ export function ComputerUseAgentCursor(props: ComputerUseAgentCursorProps) {
   };
 
   createEffect(
-    () => ({ to: local(), frame: frame(), press: props.pressedAt }),
-    ({ to, frame: next, press }) => {
+    () => ({
+      to: local(),
+      frame: frame(),
+      press: props.pressedAt,
+      rapid: props.rapid,
+      dragFrom: props.dragFrom,
+      hidden: props.hidden,
+    }),
+    ({ to, frame: next, press, rapid, dragFrom, hidden: isHidden }) => {
+      hidden = isHidden === true;
       const previous = anchor;
       anchor = next;
       const pressed = press !== undefined && press !== lastPress;
       lastPress = press;
+      if (dragFrom && pressed) {
+        playing?.animation.cancel();
+        playing = null;
+        target = to;
+        const remaining = dragFrom.durationMs - Math.max(0, Date.now() - press);
+        travel(
+          [
+            { x: dragFrom.x - next.x, y: dragFrom.y - next.y, t: 0 },
+            { ...to, t: Math.max(Math.min(dragFrom.durationMs, 120), remaining) },
+          ],
+          true,
+        );
+        return;
+      }
       if (target && target.x === to.x && target.y === to.y) {
         if (pressed && playing) playing.pressed = true;
         else if (pressed && !prefersReducedMotion()) land();
@@ -140,7 +165,8 @@ export function ComputerUseAgentCursor(props: ComputerUseAgentCursorProps) {
         if (pressed && !prefersReducedMotion()) land();
         return;
       }
-      travel({ x: at.x + previous.x - next.x, y: at.y + previous.y - next.y }, to, velocity, pressed);
+      const from = { x: at.x + previous.x - next.x, y: at.y + previous.y - next.y };
+      travel(planAgentCursorMove(from, to, velocity, pressed, rapid), pressed);
     },
   );
 

@@ -128,13 +128,13 @@ that the card appeared only after the selector opens. A failed capture does not 
 The card stays hidden when the shortcut is off. Only the current selection window can
 preview a shortcut. When it closes, the controller restores the workspace shortcut.
 Settings > Keyboard uses the same recorder and device preferences as the other shortcuts.
-The recorder pauses the global shortcut while it listens for keys. The main process accepts
+The recorder pauses both global shortcuts while it listens for keys. The main process accepts
 only supported keys and modifiers. It builds the Electron accelerator itself. The renderer
 saves a new shortcut after successful registration. Turning it off keeps the selected keys.
-If the default screen shortcut is in use, **Reset all** keeps the current screen shortcut
-and resets the other shortcuts.
-The OpenBot icon in the Mac menu bar shows the active shortcut beside **Ask about the screen**.
-The action also works with the shortcut off. It leaves the foreground app in place for capture.
+If a default screen shortcut is in use, **Reset all** keeps the previous binding for that
+action and resets the other shortcuts. The OpenBot icon in the Mac menu bar shows the active
+shortcuts beside **Ask about the screen** and **Glide**.
+Both menu actions work with their shortcut off. Area selection keeps the foreground app in place for capture.
 When a remote user or an agent controls the computer, the stop actions stay at the top.
 
 On macOS, Electron can register the same shortcut in several processes. Each OpenBot instance
@@ -144,12 +144,13 @@ file closes or the process exits. Other apps can still use the same shortcut on 
 
 To test a change, open an agent chat in a development profile and run
 `bun scripts/screen-ask-shortcut-e2e.ts --allow-mutations`. The test restores the preferences.
-On Mac, add `--menu-bar` to open the selector from the native menu with the shortcut off.
+Use `--quick` for the Glide shortcut. For the area shortcut on Mac, add `--menu-bar` to open the selector from the native menu with the shortcut off.
 This check needs the menu bar icon, Accessibility access for the test process and Screen Recording
 access for the app. It cancels the selection without saving or sending the image.
 Use `--service=test-client` for the joined client. Add `--default-in-use` if a second instance
 holds the default and the test client uses a custom shortcut. The test then checks that
-Reset keeps the previous shortcut. Reports go to `.openbot-build/screen-ask-shortcut-<service>/`.
+Reset keeps the previous shortcut. Reports go to `.openbot-build/screen-ask-shortcut-<service>/`
+or `.openbot-build/screen-mode-shortcut-<service>/`.
 
 To check the crop and delivery, start `bun run dev:test-client` and select a test agent on the
 local host. Run `bun scripts/screen-ask-e2e.ts --agent=<id> --allow-mutations` for the host.
@@ -158,6 +159,520 @@ a generated calendar. It checks the dock preview, a drawn arrow, and all covered
 It also checks the cleanup of unused attachments after a retry and a rejected send.
 It does not capture the desktop. The reports go to `.openbot-build/screen-ask-e2e/` and
 `.openbot-build/screen-ask-joined-e2e/`.
+
+### Glide
+
+The **Glide** global shortcut, app menu and chat menu open the same OpenBot helper.
+Press Cmd+Shift+Space on Mac or Ctrl+Shift+Space on Windows and Linux to open or close Glide.
+The development app adds Option on Mac and Alt on Windows and Linux.
+The main process selects the display under the pointer
+and fixes the session to the selected agent and server. It sends a `quick` launch with workspace
+data only. The control appears above other apps without taking focus. It starts with the
+microphone and display off. The microphone uses the desktop dictation settings.
+The panel uses the agent picture from the Agent Dock, the voice waveform from chat and
+the current OpenBot theme. The keyboard button opens a text field. **Start** requests
+screen access. After confirmation, it starts voice and screen control. The microphone and
+display buttons can start or stop each input separately.
+
+When Electron shows the quick panel, the main process prepares an empty drawing
+window. This does not open a model session or start capture. The drawing window
+loads the appearance settings, pointer and drawing code. The other helper windows
+also load the interactive controls. The panel shows that it received a request
+before it waits for the main process. It keeps the draft if the request fails.
+
+Only the focused control can ask for screen access. A native dialog names the display, agent and
+server. Cancel is the default. Each step can capture the display, including during an observation
+loop. It masks the control and sends a resized JPEG with the request. The main process checks the
+active session before using an image or issuing input. Turning off access, closing the window,
+a change of display or server, screen lock and sleep end the session. Pending confirmations expire
+after one minute. Stop cancels only this control's work. A separate transparent window draws
+the replies and marks. It receives no mouse input or confirmation identifiers. For each visible
+reply the main process sends the panel bounds and the work area relative to the display.
+The renderer measures the complete text and tries the available sides of the target. It gives priority
+to keeping the panel, the target and other marks clear, in that order. It updates the position
+when a mark moves, the size of the text changes or the panel opens a field or a confirmation.
+General replies start below the panel. A reply without a color uses the current theme.
+
+The optional `replyPosition` in a model decision can specify a mark ID, a point or area
+to keep clear (`near`), or a requested center (`at`). The client converts canvas pixels
+to coordinates from 0 to 1,000 on each axis. A local position request takes priority.
+A reply can follow a mark by ID until the user removes that mark. The client can move or
+hide the reply without another model request. Hiding it also suppresses a late answer
+to the current request. The desktop uses the same decision format on a joined server.
+A decision without a position still works. Panel bounds, the work area and the position
+of the last reply stay on the desktop.
+Without a screen picture, the model draws on a virtual canvas. Its short side is
+1,000 units. The long side uses the display aspect ratio rounded to the nearest tenth.
+This keeps a sketch close to its intended proportions on wide and tall displays.
+
+The client handles explicit English overlay requests for simple shapes, labels,
+rows and flows. It can move, rename or recolor an unambiguous shape. It checks the
+coordinates, the control panel area, the number of marks and the text before it
+draws. A request to change a document still uses the app control path. With screen
+access off, the client omits the positions of local marks from later model requests.
+
+For a request such as “Circle this and compare it with the goal”, the desktop
+shows a provisional mark at the selected point. It gives the model the point in
+image pixels and a picture of the display. This request permits a reply or a
+question only. A change of window or access, Clear or Stop removes the preview.
+The model cannot send app input through this path.
+
+With screen access on, a direct question such as “What does this button do?” uses the
+same path without adding a mark. A target area from the model must contain the selected
+point. Otherwise the desktop uses the point.
+
+For screen questions, the desktop samples color changes in the current picture. It groups
+nearby edges into at most 64 rectangles. The renderer uses them to avoid text, charts
+and controls. It can move a corner reply a short distance to keep a label clear.
+A circle around a selected value can fit the detected area. These checks use no extra
+capture. The rectangles stay on the desktop and do not enter the model prompt.
+
+The desktop can show a complete text answer from the provider stream before the turn ends.
+It waits for a valid decision with mode `done` and checks the text for secrets.
+It does not display partial JSON, a pending question or a proposed action as an answer.
+The renderer reserves space for the full reply and shows the first word at once.
+The next words fade in with a short pause after punctuation. The interval decreases
+for longer replies. For replies with more than 60 words, the renderer groups words
+to limit the number of animations. With reduced motion on, it shows all the text
+at once. The final decision controls what stays on the screen.
+
+For an overlay request, the desktop can show a preview before the final answer.
+The host closes each complete list of marks, checks it for secrets and decodes it
+with the same limits as the final answer. It rejects duplicate IDs, pointers,
+actions and document edits. The preview cannot send input or change the session
+history. Stop or a failed answer restores the last complete drawing. Clear, a
+correction or a change of window discards the preview. Only the complete answer
+can change the saved drawing for this session. A provider that sends only the
+final structured answer still works.
+
+`ScreenAssistant` keeps a short history in memory. It asks for one decision at a time.
+The quick panel keeps the current microphone stream open during work and transcription.
+At the end of each phrase, the renderer starts the next recorder on the same stream.
+It transcribes one recording at a time and holds up to 12 more recordings in memory.
+Stop invalidates the transcription results and starts a fresh recording if the microphone
+is on. Mute and Close also release the stream. A change of screen access discards pending
+recordings before the new session. A new approval prompt also clears pending
+speech so that an earlier recording cannot approve the action.
+With screen control on, the quick panel sends the start, pause and cancellation of
+each phrase with a local ID. It cannot supply coordinates. At each pause the main
+process replaces the position for that ID with the current mouse position. It
+consumes the position when it gets the transcript. A position expires after
+30 seconds. If the position is missing, a spoken “here” cannot use a later position.
+The client refreshes its local observation at the pause. It sends no speculative
+requests to the model.
+The quick panel accepts up to 12 more typed or spoken requests during work. The client
+redacts and queues the text in memory. It runs one request at a time in submission order.
+The count button or “Clear the queue” removes only waiting requests. Stop or Escape in
+the active panel cancels the current request and clears the queue. An explicit correction
+such as “Actually, choose blue” replaces the task. Instructions during Watch steer it.
+A local replacement drawing can appear while the previous provider request closes.
+Other work waits for cancellation to finish.
+A confirmation holds the queue. After approval, the client checks the target, sends the
+approved action once and asks for the visible result without permitting input. A refusal,
+a timeout, a question, a failure or a change of access clears the queue.
+When the driver blocks a system permission prompt, the panel asks the user to review it.
+When the input check identifies SecurityAgent as the front window, the client stops
+before it takes a picture for that decision.
+
+When a user asks the assistant to draw or take notes as they speak, the model can return
+`follow`. The client waits for speech without a new model request. It groups adjacent
+speech requests in the queue, including speech that arrived before the first answer.
+It keeps the original request. A spoken command such as “Mark here” adds a mark in
+order and lets the user continue. Stop, a typed request or a confirmation ends this mode.
+With screen access and Computer Use, exact English commands for arrow keys, scrolling,
+tab changes, zoom and undo run on the client. A request can include up to 24 navigation
+keys. For Tab, Shift+Tab, Page Up, Page Down, Home or End, start with “Press” or “Hit”.
+For example, say “Press Tab twice, then Shift+Tab”. A scroll targets the mouse position inside
+the front window or the center of the visible part of that window. The client rejects
+positions behind the panel. For consecutive scrolls in the same window, it can reuse
+the driver image width for one second. A different action, a new element read or a
+change in the target cancels reuse. On Mac, Mos 3 can reverse the wheel input that
+the driver sends. A local check reads its reverse setting for the target app and
+returns one boolean. With reversal on, the driver uses the foreground wheel path
+and the opposite direction. This keeps the correction out of Accessibility actions.
+Local commands use the same queue, Stop and window checks as model actions. After dictation, the assistant can
+answer “Can you hear me?”, show or hide its pointer, clear a drawing and change the size
+or color of a reply. It prepares the drawing window when the user opens the microphone
+or text field. Preparation alone gives no access to the display or to input.
+
+After the user allows screen control, the desktop can check for changes between tasks.
+This requires the local Computer Use driver. On Mac, Screen Recording permission must
+already be active. A Wayland session uses only requested captures to avoid repeated
+portal prompts. A single worker checks the front window and captures the selected
+display. It masks the panel and keeps one changed image in memory. It clears replaced
+and duplicate pixel buffers. It waits 140 ms after a change. On a static screen it
+increases the delay to 720 ms. A request can reuse an image checked in the last 180 ms
+when the window and panel have not changed. Input invalidates the image.
+Stop, a change of access or closing the panel clears the buffer. A late capture cannot
+restore it. With access still on, the next request can start the checks again.
+These checks make no model requests. Only an active task can send an image.
+The Mac capture path scales the image to at most 1440 pixels on its longer side
+with Core Graphics on a worker thread. Area capture keeps its original resolution.
+
+For “Mark here”, the client reads the mouse position once at submission. It converts the
+position from desktop coordinates to a position on the selected display. It accepts a pair
+of percentages or logical pixels from the top left. It rejects positions outside the
+display or behind the panel. “Circle it” and “Draw an arrow there” use the preceding mark
+when the request runs. The client draws a dot or ring at its center, or an arrow with its
+tip at that position. It keeps local positions out of model requests while screen access is off.
+“Undo the last mark” removes one drawing. “Hide your pointer” leaves the drawings in place.
+An answer that arrives after Clear cannot restore the old drawing or reply.
+
+On Mac, the client first looks for a named button in the front window through
+Accessibility. It checks the process, window, title, bounds and element counts. It uses
+an exact, unique label and a visible, enabled button that supports a press. It can
+point locally and can click a short list of common controls such as Search and Help.
+The label list stays on the client. A missing match does not prove a control is absent.
+When a model must locate a control, the client sends one current image with screen
+access on. It accepts only one pointer position or a question. Codex can send a short array.
+Claude uses a structured mark. The client chooses the drawing and color from the request.
+It does not ask the driver to move or click the mouse. If it can inspect the front window,
+it checks that window again before it draws. A missing target or a change of window stops the queue.
+If the model asks which target to mark, the next answer goes to the same position lookup.
+For example, “Left” selects a target without a key press. The client keeps the requested
+shape and color. It checks the original window before sending the new picture.
+
+With local screen observation active, the client can follow a unique pointer target
+as it moves. It compares a small image of the target and samples of its surroundings.
+It uses the bounds of a known button to include its label. A change of window, an
+ambiguous match or a large change in the picture stops tracking. On Mac the drawing
+window uses content protection during screen control so the display capture does
+not include Glide’s own pointer. The observer never sends input.
+
+Each “Click it” command needs a fresh check. For a supported native button, the
+client matches the current picture with the button name and position. It checks
+the Accessibility token again at input. For an image target it gives the model
+the pointer position on the new picture. The result must refer to the same target.
+A pending click without a native button also needs an unchanged image at that
+position when the user approves it.
+
+A model can request a new observation after an action. For a request to watch a change, the model can return `watch`. The client
+then samples the display while it waits for the next decision. For an observation without
+an action, it compares frame checksums locally. A change during the previous decision can
+start the next observation immediately. An explicit delay from the model still applies.
+On a static display the first checks are 90, 180 and 360 ms apart. Later checks are 550 ms
+apart. After about 10 seconds without a change it asks the model again. It keeps up to three different
+thumbnails and places them below the next current frame. The main process uses only the
+current frame dimensions for coordinates. It clears the images on interruption and when the
+task ends. A task pauses after 48 steps. Timed repetitions allow only direction keys
+and the repeat transform shortcut. A new picture from the local checks can wake Watch
+early. The client clears the Watch history at the end of the task.
+The main process checks each action against a fixed schema and verifies the target window
+before it sends input to the local Computer Use driver. The model must request confirmation
+for consequential actions. The main process also checks the action, its summary and the request.
+These checks cannot identify the effect of every control in a third-party app.
+
+One decision can contain up to 12 independent actions in order. The panel shows the
+current action and the total. If the next action depends on a change, the model must ask
+for a new observation. For direct clicks, the client can get the window image width while
+the model finds the targets. It can group adjacent requests to click different controls
+from the same input source. It uses only requests already waiting when the prompt is ready.
+There is no delay to collect more. Before a waiting click starts, the client checks that
+its request is still in the queue. New requests cannot replace a cancelled click in a plan.
+If the targets depend on each other, the model can return `continue` with no input. The
+client then asks for the first click alone. A missing target stops the queue.
+
+A direct click needs the driver image width of the window. The client keeps the last width
+for 30 seconds while the window keeps its process, window ID, title and bounds, and Stop
+clears it. The driver keeps the screenshot scale of its own session, and a read without a
+screenshot keeps that scale while the window size stays the same. When the driver refuses a
+click because its session has no screenshot of the window, the client reads the width once,
+checks the window again and sends the click again. A kept width saves one screenshot, about
+100 ms, on each click. `bun scripts/glide-click-timing-e2e.ts` measures this in TextEdit
+and writes `.openbot-build/glide-click-timing/report.json`.
+
+On Mac, a direct request can name a sequence of different local controls such as
+“Click Preview, then click Search”. The client checks the entire list before the first
+click. While the user speaks, an idle client with screen access can check for
+common buttons in the active window. The result belongs to one phrase. It expires
+after 3 seconds. A change of window invalidates the result. The pointer can show
+the target while the client verifies it. Each name must refer to one visible,
+enabled button on the local list. The client
+checks the window, position and a fresh Accessibility token before each click. It stops
+if a target moves. A request to draw a box or ellipse around a named button on the
+overlay can use its verified bounds without a model request. This sends no input.
+
+For other sequences of two or more recognized buttons, the client can send numbered center positions
+in screen order with the picture. The model selects the numbers in the requested order.
+The client rejects missing, repeated and out-of-range numbers. It also checks the order
+against the requested names before sending any input. The Accessibility labels, tokens
+and tree revision stay on the client. A model cannot request a click by token.
+For other direct clicks, the Codex adapter asks for a short JSON array. For one
+click, Claude uses a smaller response schema that permits only click actions and
+keeps the confirmation, clarification and refusal paths. The client checks the complete reply before it sends input. It requires
+the exact number of distinct positions, plain left clicks and no modifiers. It checks all
+pointer positions against the window and panel before a sequence. Each input requires a new check
+of the process, window, title and bounds. A change of target stops queued input.
+Consecutive simple inputs can skip the driver delay. Explicit waits still apply.
+Stop ends the driver session. A later request gets a new local driver ID. The agent,
+provider and conversation keep their identity.
+On a Mac, plain clicks and drags go to the verified window in the background.
+For local navigation keys, the client can use the foreground if the window is first
+across displays and AppKit reports that its app is active. It checks both again before
+each key. If either check fails, the shortcut keeps the background input method.
+For a sequence, the client first checks the control roles in a local Accessibility
+snapshot. A text field or an incomplete snapshot keeps the sequence in the background.
+This avoids a driver delay in windows without a text field. Other local shortcuts,
+such as Undo, keep the background input method.
+A failed drag stops the sequence. Glide does not retry it with the system pointer.
+A click with a modifier key needs a separate confirmation for that single action. For a recognized button, the client checks the name, enabled
+state and bounds again before each input, including after approval. A plain click uses
+the latest element token and tree revision. A stale token never triggers a retry at
+the old coordinates. The driver reports pointer coordinates in window pixels.
+The cursor uses a shorter move for clicks that skip the driver delay.
+OpenBot converts the start and end of a drag to the coordinates of the display. The
+agent’s name and color come from the client. A pointer on the drawing layer sends no
+input. The drawing layer can show the intended position while the client checks the
+action. This preview stays out of the conversation and the model prompt. A click,
+scroll or drag uses the Computer Use cursor without a colored window border. A token action can place it from the
+same snapshot for 200 ms. Older snapshots require a fresh position check.
+
+The same planner handles document edits and other app tasks. It receives the latest
+picture, active window bounds, recent requests and brief session notes. A short answer
+to a question goes to the planner. Explicit commands such as “Press left” still work.
+The planner can choose app inputs, ask a question or wait for the user. It can group
+independent inputs. It requests a fresh picture for steps that depend on the result.
+A successful driver call means that the driver sent the input. It does not prove that
+the app reached the requested state.
+
+For an editor with single-letter tool shortcuts, the planner can specify up to six
+paths, outlines or labels in one step. The planner selects each tool and its positions
+from the task and the screen. The client converts the edits to at most 48 key, click
+and text inputs. It rejects mixed action lists, covered targets and known button hits.
+The same control, confirmation, stop and active window checks apply to these inputs.
+On Mac they use background input. The client hides the drawing cursor for the check.
+It compares local pixel hashes near each segment and label before input and checks
+for changes there after input. It stops if it cannot verify a drawing. A pixel change
+cannot tell the client whether a label is spelled correctly.
+
+The planner can also specify a rectangular area to check for other actions. If the
+area changes before the input, the client stops. If the area does not change after
+input, the client clears the queue and asks the model for one read-only inspection.
+When the driver refuses the first drag without sending it, the client can ask for a
+different method on a fresh picture. It blocks another drag and any request to use
+the system pointer in that recovery. It does not retry permission errors.
+
+`AgentService.screenAssistantStep` runs without tools. It uses the selected account's
+GPT Terra or Claude Haiku model with low reasoning effort if available. Each Codex decision
+uses a separate temporary thread. It omits coding skills and environment details and
+keeps permission instructions.
+
+Glide requests the Fast tier that the Codex account lists for Terra. An explicit
+Standard setting on the agent disables Fast. A separate account uses its own list
+of models and speeds. Glide sends the speed with the thread and the turn. It does
+not change the speed of a chat, a workflow or a Claude request.
+
+On Codex, opening the text field, starting the microphone or
+allowing screen control can prepare an empty thread. This needs a running Codex
+provider and a spare client slot. Preparation starts no model turn. It sends no
+user request or picture. If a request arrives during setup, it can wait up to 150 ms
+for the same client. If this wait expires, later requests skip that wait for this
+setup. When Codex accepts a turn, the client can also prepare one empty
+thread for the next step while Terra answers.
+
+Before it uses a thread once, Glide checks the model, speed and other settings,
+including the list of disabled tool servers. A change of client, a different
+configuration or a workflow request discards the spare thread. If the next thread
+is still opening when the answer arrives, the host stops that client. The usual
+five-minute idle limit applies. An additional Codex account can reuse its own client
+while its provider process and model list are available. Glide checks the account
+again before the turn starts. A client is never shared between accounts.
+
+For clients that request the new drawing format, the Codex
+adapter asks for short arrays for overlay marks and canvas edits. The client converts
+each array to named fields before the usual checks. Claude keeps its original schema.
+The chat model and thread stay unchanged. For a joined server, `screen-assistant-v1` on Team API protocol 10
+gates `POST /v1/screen-assistant/step`. A host with `screen-assistant-prepare-v1` can also
+accept `POST /v1/screen-assistant/prepare` with only the agent ID. Older hosts skip
+preparation. With `screen-assistant-ink-v1`, a drawing can use
+`POST /v1/screen-assistant/ink` instead of the step route. The host sends complete
+marks only to the requesting member and session. The client checks the request ID,
+sequence and marks. With `screen-assistant-reply-v1` on both the request and its
+event connection, this route can also send an early answer and its position to
+that session. The client ignores a late or duplicate event. A null preview clears
+the early answer. Without this capability, the client waits for the final text.
+Without drawing support, the client uses the normal step route. All three routes require chat access. The host uses a temporary
+directory for the image. Only the desktop client runs the controller, captures its display
+and sends input to its applications. Glide uses no remote input grant for another computer.
+
+Run `bun scripts/screen-assistant-threads-e2e.ts` to check thread preparation, isolation,
+interruption and shutdown with a local test process. It saves the results in
+`.openbot-build/screen-assistant-threads/report.json` and uses no model quota.
+Run `bun scripts/screen-assistant-e2e.ts` to test the controller and driver client with
+a local test receiver. It does not send input to other applications.
+Use `bun scripts/screen-assistant-shapes-e2e.ts` for local drawings and edits,
+`bun scripts/screen-assistant-feedback-e2e.ts` for delayed replies and corrections,
+and `bun scripts/screen-assistant-instant-controls-e2e.ts` for prepared buttons.
+With the development app running, `bun scripts/screen-assistant-voice-e2e.ts --allow-mutations`
+uses generated sound and a test transcriber. The test does not use a microphone.
+`bun scripts/screen-assistant-response-e2e.ts --allow-mutations` measures a local
+pointer request from submission to the next drawing frame. Add
+`--suite=shapes --live-provider --expect-local` for six simple drawings or `--suite=provider --live-provider`
+for three complex drawings. The live option allows requests on the signed-in Codex
+account. The test requires Terra Fast. It keeps screen control and the microphone off.
+The frame time does not measure when the physical display shows the pixels.
+With the development app running, use
+`bun scripts/screen-assistant-live-e2e.ts --allow-mutations --service=app` to
+check the native windows, replies, point positions, undo, hide and clear. Add `--pictures`
+to save the panel and transparent drawing layer. With no provider, this also saves
+the two test pointers in `highlights.png`. Only the other agent has a colored border.
+Add `--live-provider` to send one
+sample drawing request to the agent's provider. It does not share the display or microphone.
+Add `--queue` with `--live-provider` to test queued edits, clearing the queue, Escape and an
+unsent draft. This starts a second request to test cancellation.
+Add `--narrate` with `--live-provider` to send two speech transcripts in sequence.
+The second request adds a box and an arrow to the first drawing. The microphone stays off.
+Use `--sketch` with `--live-provider` to check a freehand path instead. The test
+checks the path data. Use `--pictures` to check the shape in the saved picture.
+Use `--service=test-client` to test a client connected to the local development host.
+The reports are in `.openbot-build/screen-assistant/`, `.openbot-build/screen-assistant-overlay-<service>/`
+and `.openbot-build/screen-assistant-live-<service>/`.
+
+On a Mac with existing Screen Recording and Accessibility access, run
+`bun run prepare:cua-driver` and `bun scripts/screen-assistant-mac-e2e.ts --allow-mutations`.
+The test samples the position of the system pointer during clicks, typing, scrolling
+and dragging. Add `--prepared-input` to compare pointing and clicking with and
+without a prepared list of buttons. This test supplies the transcript and measures
+the native receiver. Add `--canvas` with this worktree’s development app running to draw
+a path and add a text label in a temporary chat window. This uses fixed decisions
+and real Mac input. The test checks a short answer, a changed target and a missing
+line. It saves the canvas and times in `.openbot-build/screen-assistant-canvas/`
+and the pointer results in `.openbot-build/screen-assistant-mac/canvas.json`.
+Add `--live-terra` or `--live-haiku` to let a signed-in model plan edits from pictures
+of the test canvas. The test accepts only the test tools and points inside the canvas.
+It waits for the input session to close before the second request. It checks that the
+label starts inside the triangle.
+Keep the mouse still during the check.
+
+Without `--canvas`, the test opens a temporary window. It sends input only when the process, window, title and
+bounds still match. Add `--live-terra` to send one drawing of that window to GPT Terra through the
+local Codex account. The test only accepts a single left click inside the test button. It saves the
+drawing and a report in `.openbot-build/screen-assistant-mac/`.
+
+Use `--form` with `--live-terra` or `--live-haiku` for a task with two dependent steps.
+The first click reveals stock quantities and a text field. The model must read the new
+picture and enter the city with the most units. Only the test window supplies pictures.
+The test checks the field value and the system pointer.
+
+Add `--local` to measure pointing, button outlines, a single button and two buttons
+in order, navigation keys, tab changes, zoom, undo and scrolling. The receiver
+reports input events and checks the direction of movement in a scroll view on
+both axes. A model call fails this test.
+Use `--tracked-input` instead to move a Search button in the test window. The
+test sends five separate commands, checks each native press, removes the button
+and then shows two copies. Neither change may cause an extra press. The receiver
+counts changes to the system pointer and saves the timing in
+`.openbot-build/screen-assistant-mac/tracked-input.json`.
+Add `--navigation` instead to test the sequence of five navigation keys in an active
+window without a text field. It checks the key order, delivery method and system pointer.
+Use `--navigation --background-keys` for the same test when the active app check
+returns false. Both runs use only the test window.
+Add `--queue` to test five layouts with nine buttons each. Three runs use one instruction
+and two submit nine requests together. The test checks the order of the clicks in the
+native window. It checks that each plain button click uses an element token. It records
+the time to each pointer preview in the main process, each click in the receiver and
+completion. The preview time excludes rendering and display refresh.
+By default the test supplies a fixed answer. Add `--live-terra` or `--live-haiku` to use
+the local provider account. Only the generated window image goes to the model. The
+test verifies every position against the expected button before the first click.
+The times exclude capture of a real display. Add `--compare-buttons` to `--queue` for six
+pairs of runs. Each pair uses the same layout and instruction once with coordinates
+and once with native buttons. The order alternates. Two pairs submit nine requests
+together. The report file starts with `paired-queue` in the same directory.
+
+Use `--single` with the same provider options to compare four named targets in pairs.
+These names need a model decision. Each native run also samples the generated picture
+while the model works. The test stops the controller between requests and checks
+that the next request can use the driver. Its report starts with `paired-single`.
+
+To compare providers on the same Mac, sign in to the local Codex and Claude CLIs. Run
+`bun scripts/screen-assistant-mac-e2e.ts --allow-mutations --benchmark --live-provider --rounds=5 --label=paired`.
+Add `--provider=codex` or `--provider=claude` to test only one signed-in provider.
+The benchmark uses Standard for Codex unless you add `--fast`. This option requires
+the model to offer Fast. The report includes the requested service tier. Fast can use
+more of your allowance.
+To test a different model, add its listed ID and a supported effort to that command.
+For example, use `--provider=codex --model=gpt-6.3-astra --effort=low`.
+The selection applies only to the benchmark. The app keeps its settings.
+For a short run, use `--task=sample` without `--rounds`. This runs three clicks
+on different layouts, then one reading task and two drawing tasks.
+This test uses the providers and can incur charges. It sends only generated examples
+and pictures of the test window. It pairs each task and changes which provider goes first.
+The tasks measure a button click, reading a number, marking the button and drawing a clock
+with two checked items. Click times end when the test window receives the click. Other
+times end when the model returns the decision. Each model row gives the selected ID and effort,
+the task, times in milliseconds and the result. The first call per provider has `cold: true`.
+Use `--task=grid --label=grid` for one practice click and 60 seconds of moving targets per
+provider. The count excludes practice and late clicks. A new picture and a new model call
+are necessary for each target. The test stops if the test window loses focus.
+
+To measure the cost of following a known target, use
+`bun scripts/screen-assistant-mac-e2e.ts --allow-mutations --benchmark --live-provider --provider=codex --task=track --label=track`.
+This separate experiment is available only in the Mac test window. The selected model finds
+the first square. The test learns its color and size from the pixels at the proposed click.
+It refuses a stationary, missing or duplicate target before starting the timer. For the next
+60 seconds it finds the target from each new image while the driver finishes the last click.
+It waits for the driver before the next click. It reuses the width and checks the window
+identity, bounds and expected target for every input. Each local result has `task: "track"`
+and `model: "local"`. Only the practice click uses a model. This measures a repeated visual
+task. It does not measure a new request to a model for each click.
+
+### Glide with a selection
+
+The **Start Glide** button sends the selected pixel rectangle, solid covers and chat target to
+`ScreenAskWindowController`. Only the focused selection window can start this mode. A native
+dialog names the agent and server and shows the rectangle. Cancel is the default.
+After confirmation, the controller fixes the target and rectangle for the life of that window.
+It changes the selector into a movable panel. The panel can lose focus. Hiding or closing it,
+a display change, screen lock, sleep, or loss of the server or agent ends the session.
+
+For each request with screen access, the main process captures the same display. It checks
+the frame size and panel position, then copies the approved area.
+It blacks out the covers and any overlap with the
+panel before the image crosses IPC. It clears the full frame. The renderer draws the marks
+and sends the PNG and text through the usual attachment and main chat operations.
+This also works on a joined server. The microphone uses the desktop dictation settings.
+The panel shows the reply and opens the chat area when the agent needs user input.
+
+The panel keeps the delivery IDs from this session. It can steer a queued follow-up into
+a running turn from this session. If the provider cannot steer, the request stays in the queue.
+Stop mutes the microphone and invalidates a request still in preparation. It cancels queued
+requests and interrupts matching turns. For a request that is starting, the main renderer
+reports the delivery ID with the turn ID when it becomes available. The panel uses the
+existing Computer Use stop action for the agent of a matching turn. Closing the panel by itself
+does not interrupt a turn. The session grants no Computer Use permissions.
+
+In both panels, the spoken command “Close Glide” closes the window. The renderer also accepts
+the translated name of the close button. It handles the command before it sends a request to the agent.
+
+### Smart Turn
+
+The desktop preference `smartTurn` defaults to false. With an open microphone, the renderer
+keeps up to eight seconds of mono audio at 16 kHz. After speech and 240 ms of quiet it asks
+the local transcription process for one prediction. Speech invalidates the previous prediction.
+A probability of at least 0.7 can end the turn after 400 ms of quiet. The configured pause ends the turn, including when the model is busy or unavailable.
+The quick control limits this pause to 650 ms. With local dictation in Glide,
+a short command that fits in the buffer uses the original samples. If the buffer does
+not contain the full command, the app uses the regular recording. In both cases the
+renderer removes quiet time at the edges. It keeps up to 320 ms before the first sound
+and 450 ms after the last sound. Push to talk,
+manual dictation and provider live voice do not use this detector.
+
+`bun run voice:prepare-runtime` verifies the pinned Smart Turn v3.2 model and puts it next
+to the existing ONNX Runtime. The model includes audio preprocessing. The transcription
+process checks the file size and SHA-256, loads the ONNX Runtime C API version 17 through
+Koffi, and pads short input on the left with zeros. It clears the sample buffers after a check.
+The numbers in `ORT_API` are zero-based function pointer positions in the public `OrtApi`
+structure in `onnxruntime_c_api.h`. The app uses the same process for local dictation.
+
+On a Mac, run `bun scripts/voice-transcription-smoke.ts --smart-turn` to check the model.
+With `bun run dev:test-client` and local Parakeet ready on both clients, run
+`bun scripts/screen-session-e2e.ts --allow-mutations --service=app` and repeat with
+`--service=test-client`. The script uses a test display and synthetic speech. It imports
+and discards real attachment drafts. It replaces the final send and task controls so it
+does not ask a provider to act. Add `--quick` to check direct launch, consent and revocation.
+Add `--voice-end` to close either panel by voice.
+The reports are under `.openbot-build/screen-session-*` and `.openbot-build/screen-quick-*`.
 
 ## Computer Use
 
@@ -317,15 +832,19 @@ Each agent gets its own MCP configuration (`mcpServerConfig(agentId)`) and its o
 `computerUseSessions()` lists the agents with a call in the past 60 s. `onComputerUseSessionsChanged`
 tells the listeners when an agent starts or ends a session.
 
-`chooseTargets` gives one rim and one cursor to each active session, newest first, up to
+`chooseTargets` selects active sessions, newest first, up to
 `COMPUTER_USE_HIGHLIGHT_LIMIT` (8). It reads `list_windows` once for all sessions, so 100 agents
 cost one read. The highlight event sends a list of placements, each with the agent ID as `id`. When
 no agent session is known (a provider that uses the shared configuration), the old single rim of
 `chooseTarget` shows.
 
+The active Glide session uses `cursorOnly: true`. It has no rim and does not change
+the colors of other agents' rims. When the drawing layer shows the Glide pointer,
+the highlight controller omits that session to prevent a second pointer.
+
 Each placement of an agent session also has `agent`: the agent name and its avatar head color
 (`avatarHeadColor`, `#rrggbb`). The preload refuses a placement whose color is not `#rrggbb`, so the
-value is safe in a CSS variable. When 2 or more placements have an agent, the overlay draws each rim
+value is safe in a CSS variable. When 2 or more rims have an agent, the overlay draws each rim
 in the agent color (#18681). A `click`, `type_text` or other action on an `element_token` moves no pointer.
 For it, the tap keeps the pid, `window_id`, scope (`query`, `max_depth`, `max_elements`) and row
 roles of each `get_window_state` answer, keyed by driver session and snapshot id (at most 64). Then
@@ -339,8 +858,11 @@ selection: the same arrow image in the agent color (`agentPointerImage`), and th
 18 px below and to the right of the tip, which goes to the other side near a screen edge.
 
 The cursor moves on a minimum-jerk path with a small bow (`agent-cursor-motion.ts`). The time of a
-move grows with the log of its distance (Fitts' law), from 160 ms to 950 ms. When the target changes
-during a move, the next move starts with the current speed and direction, so the cursor turns and
+move grows with the log of its distance (Fitts' law). A press takes 160 to 420 ms. Other moves
+take 160 to 950 ms. A drag follows the line from its start point to its end point. The renderer
+subtracts the time since the driver received the drag from its duration. It keeps up to 120 ms
+of the drag visible if the first update comes late. When the target changes during a move,
+the next move starts with the current speed and direction, so the cursor turns and
 does not stop. The overlay draws the cursor relative to its window rim, so it moves with a window
 that the user drags and does not start a new move. When the cursor goes, it fades out at its last
 place. When it comes back, it moves from that place. A small ring in the agent color shows a press:
@@ -459,6 +981,12 @@ the cursor, the press rings and the name tag work the same. The name and the col
 command; the highlight and the tray read them with `label`. A remote session also keeps the display
 awake while it is active. Stop in the tray ends the session and the next call asks again.
 
+The tap ID stays the same for the agent. Each new driver client gets a fresh session
+ID. The driver rejects input on an ID that received `session_end`. The tap removes
+that ID from the active set. This lets Glide close the driver session after three
+idle seconds and resume work on the next request, even if the previous connection
+is still closing.
+
 ### Agent display on a server
 
 A self-hosted server and the container start two Xvfb displays, and name the agent display in
@@ -512,8 +1040,8 @@ need this: tini signals only OpenBot.
 Because the driver draws no cursor, its motion styles do not apply. The renderer plays the driver's
 `adaptive` style itself (`agent-cursor-motion.ts`, a port of the driver's `trajectory.rs`): a Fitts
 min-jerk glide with a gentle bow, as "Cursor motion" above says. The tap delays only a `type_text` that waits for another
-one, so the cursor shows where an action went, from 160 ms to about 950 ms after the driver acts. The workflow builder
-cursor uses the same planner.
+one. The cursor moves independently of the input. The workflow builder cursor uses the same
+planner with the regular move duration.
 
 On macOS the daemon gets `CUA_DRIVER_KEEP_DISPLAY_AWAKE=0`, and OpenBot keeps the display awake
 itself. The tap starts before the daemon, and the daemon gets the variable only when the tap listens:

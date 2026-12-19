@@ -42,6 +42,7 @@ export interface HighlightDisplay {
 
 export interface ComputerUseHighlight {
   id: string;
+  cursorOnly?: true;
   target: ComputerUseHighlightTarget;
   cursor: ComputerUseCursorPoint | null;
   agent?: ComputerUseHighlightAgent;
@@ -224,8 +225,9 @@ export class ComputerUseHighlightController<W extends HighlightOverlayWindow = B
   #place(overlay: Overlay<W>, highlights: readonly ComputerUseHighlight[], display: Rectangle): boolean {
     const cornerRadius = this.#options.cornerRadius ?? DEFAULT_CORNER_RADIUS;
     const placements = highlights.map(
-      ({ id, target, cursor, agent }): ComputerUseHighlightPlacement => ({
+      ({ id, target, cursor, cursorOnly, agent }): ComputerUseHighlightPlacement => ({
         id,
+        ...(cursorOnly ? { cursorOnly } : {}),
         x: target.bounds.x - display.x,
         y: target.bounds.y - display.y,
         width: target.bounds.width,
@@ -259,7 +261,10 @@ export class ComputerUseHighlightController<W extends HighlightOverlayWindow = B
       return;
     }
     for (const overlay of this.#overlays.values()) {
-      if (!overlay.window.isDestroyed() && overlay.window.isVisible()) overlay.window.hide();
+      const { window } = overlay;
+      if (window.isDestroyed() || !window.isVisible()) continue;
+      window.hide();
+      this.#options.place(window, []);
     }
   }
 
@@ -279,7 +284,14 @@ function cursorIn(point: ComputerUseCursorPoint | null, display: Rectangle): Com
   const x = point.x - display.x;
   const y = point.y - display.y;
   if (x < 0 || y < 0 || x > display.width || y > display.height) return null;
-  return { ...point, x, y };
+  const { dragFrom } = point;
+  if (!dragFrom) return { ...point, x, y };
+  return {
+    ...point,
+    x,
+    y,
+    dragFrom: { x: dragFrom.x - display.x, y: dragFrom.y - display.y, durationMs: dragFrom.durationMs },
+  };
 }
 
 interface Overlay<W> {

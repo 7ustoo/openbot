@@ -1,0 +1,2393 @@
+import assert from "node:assert/strict";
+import { EventEmitter, once } from "node:events";
+import { mkdirSync, mkdtempSync, rmdirSync, writeFileSync } from "node:fs";
+import { createServer, type Socket } from "node:net";
+import { join } from "node:path";
+import { type AgentModelOption, SCREEN_ASSISTANT_QUEUE_LIMIT, type ScreenAssistantView } from "@openbot/contracts/ipc";
+import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
+import { en, translateFor } from "@openbot/i18n";
+import { sourceText } from "@openbot/i18n/source";
+import { redactSecrets } from "@openbot/logging";
+import { Effect } from "effect";
+import { screenInkSnapshot } from "../src/backend/agent/screen-assistant-ink";
+import { screenAssistantModel, screenAssistantPrompt } from "../src/backend/agent/screen-assistant-model";
+import { RemoteComputerUse } from "../src/main/client-computer-use";
+import { CuaDriverActionTap } from "../src/main/cua-driver-action-tap";
+import { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
+import { parseAnswerLine } from "../src/main/cua-driver-structured-text";
+import { ScreenAssistant } from "../src/main/screen-assistant";
+import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
+import { observeInk } from "../src/main/screen-assistant-ink-stream";
+
+const directory = ".openbot-build/screen-assistant";
+mkdirSync(directory, { recursive: true });
+const work = mkdtempSync(join(directory, "run-"));
+const address = (name: string) =>
+  process.platform === "win32" ? `\\\\.\\pipe\\openbot-screen-${process.pid}-${name}` : join(work, name);
+const events = new EventEmitter();
+const received: { name: string; args: DynamicRecord }[] = [];
+const sockets = new Set<Socket>();
+const target = {
+  pid: 3901,
+  window_id: 42,
+  app_name: "Sketch",
+  z_index: 10,
+  bounds: { x: -1504, y: 80, width: 1440, height: 840 },
+};
+const display = { x: -1600, y: 0, width: 1600, height: 1024 };
+const size = { width: 1000, height: 640 };
+let switched = false;
+let otherDisplayInFront = true;
+let activePid = 0;
+let moved = false;
+let title = "Draft";
+let widthReads = 0;
+let version = 0;
+let cursorLookups = 0;
+let controls: { name: string; offset?: number; disabled?: boolean; role?: string }[] = [];
+let nextControls: typeof controls | undefined;
+let truncated = false;
+function elements() {
+  const snapshot = `s${version.toString(16).padStart(8, "0")}`;
+  const rows = controls.map(({ name, offset = 0, disabled, role }, i) => ({
+    element_index: i + 1,
+    element_token: `${snapshot}:${i + 1}`,
+    title: name,
+    label: name,
+    role: role ?? "AXButton",
+    actions: ["AXPress"],
+    enabled: !disabled,
+    frame: { x: -710 + offset, y: 500, w: 140, h: 88 },
+  }));
+  return {
+    pid: target.pid,
+    window_id: target.window_id,
+    window_title: title,
+    window_bounds: target.bounds,
+    snapshot_id: snapshot,
+    ui_tree_revision: version,
+    truncated,
+    elements_complete: false,
+    returned_element_count: rows.length,
+    total_element_count: rows.length,
+    elements: rows,
+  };
+}
+let changeDuringRead = false;
+let permissionRequest = false;
+let dragRejected = false;
+let systemDialog = false;
+let renameDuringRead = false;
+let ended = 0;
+let releaseCount = 0;
+const daemon = createServer((socket) => {
+  sockets.add(socket);
+  socket.on("close", () => sockets.delete(socket));
+  socket.on("error", () => socket.destroy());
+  socket.setEncoding("utf8");
+  let buffer = "";
+  socket.on("data", (data: string) => {
+    buffer += data;
+    while (buffer.includes("\n")) {
+      const end = buffer.indexOf("\n");
+      const message = parseAnswerLine(buffer.slice(0, end));
+      buffer = buffer.slice(end + 1);
+      assert.ok(isDynamicRecord(message));
+      let state: DynamicRecord = {};
+      if (message.method === "session_end") ended++;
+      if (message.method === "call") {
+        const { name, args } = message;
+        assert.ok(typeof name === "string" && isDynamicRecord(args));
+        if (name === "list_windows") {
+          const front = {
+            ...target,
+            app_name: systemDialog ? "SecurityAgent" : target.app_name,
+            title,
+            window_id: switched ? 66 : 42,
+            bounds: { ...target.bounds, x: moved ? -1440 : target.bounds.x },
+          };
+          state = {
+            windows: [
+              { ...front, pid: process.pid, window_id: 100, z_index: 46 },
+              { ...front, pid: 4000, window_id: 101, z_index: 40, app_name: "cua-driver" },
+              {
+                ...front,
+                pid: 4500,
+                window_id: 102,
+                z_index: otherDisplayInFront ? 50 : 1,
+                bounds: { ...front.bounds, x: 12 },
+              },
+              { ...front, pid: 4400, window_id: 60, z_index: 20, is_on_screen: false },
+              front,
+            ],
+          };
+        } else if (name === "get_window_state" && args.tree_format === "elements") {
+          assert.equal(args.include_screenshot, false);
+          if (message.session_id === "openbot-agent-cursor") cursorLookups++;
+          else version++;
+          state = elements();
+          if (nextControls) {
+            controls = nextControls;
+            nextControls = undefined;
+          }
+        } else if (name === "get_window_state") {
+          widthReads++;
+          if (changeDuringRead) switched = true;
+          if (renameDuringRead) title = "Other tab";
+          const shot = { window_id: args.window_id, screenshot_width: 1200 };
+          state = received.some((call) => call.name === "click") ? { observation: { state: shot } } : shot;
+        } else {
+          if (dragRejected && name === "drag") {
+            assert.equal(args.delivery_mode, "background");
+            dragRejected = false;
+            socket.write(
+              `${JSON.stringify({ ok: false, error: "Background drag is unavailable for this Electron window on macOS." })}\n`,
+            );
+            continue;
+          }
+          if (permissionRequest) {
+            permissionRequest = false;
+            socket.write(
+              `${JSON.stringify({
+                ok: false,
+                error: "That window is a system security or consent prompt (SecurityAgent), so nothing was sent.",
+              })}\n`,
+            );
+            continue;
+          }
+          if (name === "launch_app") state = { pid: target.pid, name: target.app_name };
+          received.push({ name, args });
+          events.emit("action");
+        }
+      }
+      socket.write(`${JSON.stringify({ ok: true, result: { structuredContent: state } })}\n`);
+    }
+  });
+});
+const tap = new CuaDriverActionTap();
+const reads = new CuaDriverDaemonClient(() => address("daemon"));
+const driver = new RemoteComputerUse({
+  listAddress: () => tap.address,
+  addressFor: (id) => tap.addressFor(id),
+  turnStarted: (id, thread) => tap.turnStarted(id, thread),
+  turnEnded: (id, thread) => tap.turnEnded(id, thread),
+  stopAgent: (id) => tap.stopAgent(id),
+  releaseAgent: (id) => {
+    tap.releaseAgent(id);
+    releaseCount++;
+    events.emit("released");
+  },
+  encodeImage: () => null,
+});
+let sharing = false;
+const desktop = new ScreenAssistantDesktop({
+  nativeButtons: () => true,
+  frontmostApp: (pid) => activePid === pid,
+  wheelReversed: () => Effect.succeed(false),
+  driver,
+  windows: () => reads.listWindows(),
+  target: { agentId: "ada", serverId: "joined" },
+  display,
+  agentName: "Ada",
+  agentColor: "#3b93f0",
+  serverName: "Fixture",
+  permitted: () => sharing,
+  toDesktop: (rect) => rect,
+  coveringWindows: () => new Set(),
+});
+const option = (provider: "codex" | "claude", id: string): AgentModelOption => ({
+  provider,
+  id,
+  name: id,
+  description: "",
+  defaultReasoningEffort: "high",
+  supportedReasoningEfforts: ["low", "high"],
+});
+const models = [
+  option("claude", "claude-haiku-4-5"),
+  option("codex", "gpt-5.6-terra"),
+  option("codex", "gpt-6.1-terra"),
+  option("claude", "claude-haiku-5-5"),
+];
+const holdNarration = Promise.withResolvers<void>();
+const plans: DynamicRecord[] = [];
+const requests: string[] = [];
+let view: ScreenAssistantView | undefined;
+const states: ScreenAssistantView[] = [];
+const strips: number[][] = [];
+const rawFrames: Uint8Array[] = [];
+let screenshots = 0;
+let fixedFrame: number | undefined;
+let interrupted = 0;
+let disposed = false;
+let lateFrame = false;
+const drawings: ReturnType<typeof observeInk>[] = [];
+
+let cursor = { x: -1280, y: 768 };
+let cursorReads = 0;
+const previews: ({ x: number; y: number } | null)[] = [];
+const assistant = new ScreenAssistant({
+  desktop,
+  surface: {
+    display,
+    panel: () => ({ x: -950, y: 0, width: 300, height: 110 }),
+    cursor: () => {
+      cursorReads++;
+      return cursor;
+    },
+  },
+  translate: translateFor("en"),
+  sharing: () => sharing,
+  capture: () =>
+    Effect.sync(() => {
+      screenshots++;
+      if (lateFrame) sharing = false;
+      const bgra = new Uint8Array(12 * 9 * 4).fill(fixedFrame ?? screenshots);
+      rawFrames.push(bgra);
+      events.emit("capture");
+      return { width: 12, height: 9, bgra };
+    }),
+  encode: (image, history) => {
+    const frame = history.appendTo(image);
+    assert.equal(frame.bgra[0], (fixedFrame ?? screenshots) % 256);
+    if (frame.height > image.height) {
+      const first = frame.bgra[image.width * image.height * 4];
+      assert.ok(first && first < screenshots);
+      strips.push(history.ages());
+      frame.bgra.fill(0);
+    }
+    return { size, jpeg: `fixture-${screenshots}` };
+  },
+  step: (prompt, image, drawing) =>
+    Effect.suspend(() => {
+      if (drawing) {
+        const show = observeInk(drawing);
+        drawings.push((prefix, redact) => show(screenInkSnapshot(prefix, redact), redact));
+      }
+      requests.push(prompt);
+      const plan = plans.shift();
+      assert.ok(plan, "No decision for this step");
+      assert.equal(image, sharing ? `fixture-${screenshots}` : undefined);
+      events.emit("request");
+      if (plan.hold)
+        return Effect.never.pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              interrupted++;
+            }),
+          ),
+        );
+      const model = screenAssistantModel({ provider: requests.length % 2 ? "codex" : "claude" }, models);
+      assert.ok(model);
+      assert.equal(model.defaultReasoningEffort, "low");
+      const { waitForSpeech, waitForFrames, raw, gate, ...decision } = plan;
+      const answer = { model: model.id, text: typeof raw === "string" ? raw : JSON.stringify(decision) };
+      if (gate instanceof Promise) return Effect.promise(() => gate).pipe(Effect.as(answer));
+      if (waitForSpeech) return Effect.promise(() => holdNarration.promise).pipe(Effect.as(answer));
+      if (waitForFrames) {
+        const frames = screenshots;
+        return Effect.promise(() => until("capture", () => screenshots >= frames + 4)).pipe(Effect.as(answer));
+      }
+      return Effect.succeed(answer);
+    }),
+  preview: (spot) => {
+    previews.push(spot);
+    events.emit("preview");
+  },
+  publish: (next) => {
+    view = next;
+    states.push(next);
+    events.emit("view");
+  },
+  dispose: () => {
+    disposed = true;
+  },
+});
+function latest() {
+  if (!view) throw new Error("Missing assistant state.");
+  return view;
+}
+async function until(event: string, ready: () => boolean) {
+  const signal = AbortSignal.timeout(8000);
+  while (!ready()) await once(events, event, { signal });
+}
+const idle = () => until("view", () => Boolean(view && !view.busy));
+const say = (text: string, voice = false) =>
+  assistant.command({ kind: "say", text, ...(voice ? { voice: true as const } : {}) });
+async function turn(text: string, ...replies: DynamicRecord[]) {
+  plans.push(...replies);
+  say(text);
+  await idle();
+  assert.equal(plans.length, 0);
+  return latest();
+}
+const actions = (summary: string, ...list: DynamicRecord[]) => ({ mode: "done", summary, actions: list });
+const send = actions("Send the draft to Alex.", { kind: "click", x: 600, y: 340 });
+async function hold(text: string, plan: DynamicRecord) {
+  const count = requests.length;
+  const gate = Promise.withResolvers<void>();
+  plans.push({ ...plan, gate: gate.promise });
+  say(text);
+  await until("request", () => requests.length === count + 1);
+  return gate.resolve;
+}
+const report: { passed: boolean; checks: string[] } = { passed: false, checks: [] };
+const checked = (check: string) => {
+  report.checks.push(check);
+};
+const run = Effect.runPromise;
+
+async function checkInkPreview() {
+  const sketchRequest = "On the overlay draw two boxes.";
+  const box = ["initial", "box", 80, 200, 320, 280, "Draft"];
+  const secondBox = ["side", "box", 420, 200, 620, 280, "Review"];
+  const drawing = { mode: "done", marks: [box, secondBox] };
+  const partial = `{"mode":"done","marks":[${JSON.stringify(box)},["side"`;
+  const keep = (text: string) => text;
+  const finish = await hold(sketchRequest, drawing);
+  const draw = drawings.at(-1);
+  assert.ok(draw);
+  draw(partial, keep);
+  assert.equal(latest().busy, true);
+  assert.deepEqual(
+    latest().marks.map((mark) => mark.text),
+    ["Draft"],
+  );
+  draw(JSON.stringify(drawing), keep);
+  assert.deepEqual(
+    latest().marks.map((mark) => mark.text),
+    ["Draft", "Review"],
+  );
+  const completed = latest().marks;
+  finish();
+  await idle();
+  assert.deepEqual(latest().marks, completed);
+  draw(partial, keep);
+  assert.deepEqual(latest().marks, completed);
+  const alternate = partial.replace("Draft", "Changed");
+  const invalid = await hold(sketchRequest, { raw: "invalid" });
+  drawings.at(-1)?.(alternate, keep);
+  assert.equal(latest().marks[0]?.text, "Changed");
+  invalid();
+  await idle();
+  assert.ok(latest().error);
+  assert.deepEqual(latest().marks, completed);
+  const stopped = await hold(sketchRequest, drawing);
+  assert.ok(!requests.at(-1)?.includes("Changed"));
+  const late = drawings.at(-1);
+  late?.(alternate, keep);
+  assert.equal(latest().marks[0]?.text, "Changed");
+  await run(assistant.stop());
+  stopped();
+  late?.(alternate, keep);
+  assert.deepEqual(latest().marks, completed);
+  const clearDrawing = await hold(sketchRequest, drawing);
+  const clearDraw = drawings.at(-1);
+  clearDraw?.(partial.replace("Draft", "Dr\\u0061ft"), (text) => text.replace("Draft", "masked"));
+  assert.deepEqual(latest().marks, completed);
+  clearDraw?.(alternate, keep);
+  assert.equal(latest().marks[0]?.text, "Changed");
+  assistant.command({ kind: "clear" });
+  clearDraw?.(partial, keep);
+  clearDrawing();
+  await idle();
+  assert.deepEqual(latest().marks, []);
+  assert.equal(received.length, 0);
+  assert.equal(screenshots, 0);
+  checked(
+    "Only complete validated marks appear early. Failure or Stop restores the old drawing. Clear blocks later marks.",
+  );
+}
+
+async function observeDisplay() {
+  const pixels: Uint8Array[] = [];
+  const sent: string[] = [];
+  const hold = Promise.withResolvers<void>();
+  let block = false;
+  let left = -1200;
+  let observed: ScreenAssistantView | undefined;
+  let value = 5;
+  let permitted = false;
+  let preparing = 0;
+  let stoppedPreparations = 0;
+  const observer = new ScreenAssistant({
+    desktop,
+    observe: () => permitted,
+    prepare: () =>
+      Effect.callback<void>(() => {
+        preparing++;
+        events.emit("preparing");
+        return Effect.sync(() => {
+          stoppedPreparations++;
+        });
+      }),
+    surface: { display, cursor: () => cursor, panel: () => ({ x: left, y: 0, width: 300, height: 100 }) },
+    translate: translateFor("en"),
+    sharing: () => sharing,
+    capture: () =>
+      Effect.suspend(() => {
+        const bgra = new Uint8Array(12 * 9 * 4).fill(value);
+        pixels.push(bgra);
+        events.emit("observed");
+        const image = { width: 12, height: 9, bgra };
+        return block ? Effect.promise(() => hold.promise).pipe(Effect.as(image)) : Effect.succeed(image);
+      }),
+    encode: (image) => ({ size, jpeg: String(image.bgra[0]) }),
+    step: (_, image) => {
+      assert.ok(image);
+      sent.push(image);
+      return Effect.succeed({ model: "fixture", text: JSON.stringify({ mode: "done", reply: "A picture." }) });
+    },
+    preview: () => {},
+    publish: (next) => {
+      observed = next;
+      events.emit("observedView");
+    },
+    dispose: () => {},
+  });
+  const ask = async (text: string) => {
+    observer.command({ kind: "say", text });
+    await until("observedView", () => !!observed && !observed.busy);
+    return observed;
+  };
+  const blank = (frame: Uint8Array | undefined) => frame?.every((byte) => byte === 0);
+  try {
+    sharing = false;
+    observer.command({ kind: "prepare" });
+    await until("preparing", () => preparing === 1);
+    assert.equal(sent.length, 0);
+    sharing = true;
+    observer.command({ kind: "prepare" });
+    assert.equal(preparing, 1);
+    assert.equal(pixels.length, 0);
+    permitted = true;
+    assert.ok(desktop.available());
+    observer.command({ kind: "prepare" });
+    await until("observed", () => pixels.length >= 2);
+    value = 7;
+    await until("observed", () => pixels.length >= 3);
+    assert.ok(blank(pixels[1]));
+    assert.equal(sent.length, 0);
+    assert.equal((await ask("What is visible?"))?.error, null);
+    assert.deepEqual(sent, ["7"]);
+    assert.equal(pixels.length, 3);
+    assert.ok(blank(pixels[0]));
+    assert.equal(pixels[2]?.[0], 7);
+    checked(
+      "Observation needs shared access and permission. It discards duplicate images and sends only the latest change on request.",
+    );
+    value = 8;
+    left += 42;
+    await ask("What is there now?");
+    assert.ok(blank(pixels[2]));
+    assert.deepEqual(sent, ["7", "8"]);
+    value = 9;
+    await until("observed", () => pixels.at(-1)?.[0] === 9);
+    await ask("Zoom in.");
+    assert.ok(pixels.every(blank));
+    value = 10;
+    await ask("What is the current view?");
+    assert.deepEqual(sent, ["7", "8", "10"]);
+    value = 11;
+    await until("observed", () => pixels.at(-1)?.[0] === 11);
+    switched = true;
+    value = 12;
+    await ask("What is in front?");
+    assert.deepEqual(sent, ["7", "8", "10", "12"]);
+    switched = false;
+    checked("Moving the panel, sending input and switching windows each force a fresh picture.");
+    block = true;
+    value = 13;
+    await until("observed", () => pixels.at(-1)?.[0] === 13);
+    sharing = false;
+    const stopped = run(observer.stop());
+    hold.resolve();
+    await stopped;
+    assert.equal(stoppedPreparations, 1);
+    assert.ok(pixels.every(blank));
+    assert.deepEqual(sent, ["7", "8", "10", "12"]);
+    sharing = true;
+    block = false;
+    value = 14;
+    observer.command({ kind: "prepare" });
+    await until("observed", () => pixels.at(-1)?.[0] === 14);
+    await run(observer.stop());
+    assert.equal(stoppedPreparations, 2);
+    checked("Preparation sends no picture, never blocks a request, and stops and restarts with Glide.");
+    assert.ok(pixels.every(blank));
+    checked("Stop erases the retained image. Revocation discards a late capture. Access can start again.");
+  } finally {
+    hold.resolve();
+    await run(observer.stop());
+    observer.close();
+    switched = false;
+    sharing = true;
+  }
+}
+
+try {
+  daemon.listen(address("daemon"));
+  await once(daemon, "listening");
+  await run(tap.listen({ upstream: address("daemon"), tap: address("tap"), agentAddress: () => address("assistant") }));
+  say("Hey there, can you hear me?", true);
+  assert.equal(latest().reply?.text, en["agent.screenAsk.live.heard"]);
+  say("Uh, cool. Can you actually write that in red?", true);
+  assert.equal(latest().reply?.color, "#ff423d");
+  assert.equal(latest().reply?.size, 18);
+  say("Make the text a little bit bigger.", true);
+  assert.equal(latest().reply?.size, 21);
+  say("Make it a bit smaller.", true);
+  assert.equal(latest().reply?.size, 18);
+  assert.equal(latest().reply?.color, "#ff423d");
+  say("Can you make it way bigger?", true);
+  assert.equal(latest().reply?.size, 45);
+  say("Make it much smaller.", true);
+  assert.equal(latest().reply?.size, 18);
+  say("Okay, nice. Um, get rid of that.", true);
+  assert.equal(latest().reply, null);
+  assert.equal(requests.length, 0);
+  assert.equal(screenshots, 0);
+  say("Show your cursor", true);
+  assert.deepEqual(latest().marks, [{ kind: "pointer", id: "pointer", x: 500, y: 500 }]);
+  say("Hide your cursor");
+  assert.deepEqual(latest().marks, []);
+  say("Point to the center of the screen");
+  assistant.command({ kind: "clear" });
+  assert.deepEqual(latest().marks, []);
+  say("Show your pointer");
+  await run(assistant.stop());
+  assert.deepEqual(latest().marks, []);
+  assert.equal(requests.length, 0);
+  checked("Show, hide, clear and stop the pointer without reading the display or using the mouse");
+  const hello = await turn("Can you hear me?", { mode: "done", reply: "Yes." });
+  assert.equal(hello.model, "gpt-6.1-terra");
+  assert.equal(hello.reply?.text, "Yes.");
+  assert.equal(hello.reply?.size, 18);
+  say("Write that in red.");
+  say("Make it way bigger.");
+  assert.equal(latest().reply?.color, "#ff423d");
+  assert.ok((latest().reply?.size ?? 0) > 30);
+  say("Get rid of that.");
+  assert.equal(latest().reply, null);
+  assert.equal(requests.length, 1);
+  const privateAttempt = await turn("Open Sketch", actions("Open Sketch", { kind: "launch", app: "Sketch" }));
+  assert.equal(privateAttempt.error, sourceText("error.computerUse.enable"));
+  assert.equal(privateAttempt.model, "claude-haiku-5-5");
+  assert.equal(screenshots, 0);
+  assert.equal(received.length, 0);
+  const blockedWatch = await turn("Watch the display.", { mode: "watch" });
+  assert.ok(blockedWatch.error);
+  assert.equal(screenshots, 0);
+  checked("Local replies and edits, model priority, no screen or actions before consent");
+  const originalDisplay = { ...display };
+  for (const [width, height] of [
+    [2560, 1080],
+    [1080, 2560],
+  ] as const) {
+    Object.assign(display, { width, height });
+    const sketch = await turn("Sketch a square on the overlay.", {
+      mode: "done",
+      marks: [
+        {
+          id: "outline",
+          kind: "path",
+          x: 400,
+          y: 500,
+          x2: 400,
+          y2: 500,
+          points: [
+            [600, 500],
+            [600, 700],
+            [400, 700],
+          ],
+        },
+      ],
+    });
+    const path = sketch.marks[0];
+    const corner = path?.points?.[1];
+    assert.ok(path && corner?.[0] && corner[1]);
+    const sideX = (corner[0] - path.x) * width;
+    const sideY = (corner[1] - path.y) * height;
+    assert.ok(Math.abs(sideX / sideY - 1) < 0.02);
+    await turn("Describe my sketch.", { mode: "done", clear: true });
+    const sent = parseAnswerLine(requests.at(-1)?.split("\n").at(-1) ?? "");
+    assert.ok(isDynamicRecord(sent));
+    assert.deepEqual(sent.canvas, width > height ? { width: 2400, height: 1000 } : { width: 1000, height: 2400 });
+    assert.equal(sent.window, undefined);
+    assert.equal(sent.screen, false);
+    assert.equal(screenshots, 0);
+  }
+  Object.assign(display, originalDisplay);
+  checked(
+    "A freehand sketch keeps its proportions on wide and tall displays. Only virtual canvas dimensions go to the model.",
+  );
+  const rows = await turn("Draw a diagram on the overlay.", {
+    mode: "done",
+    marks: [
+      ["a", "box", 80, 200, 320, 280, "Draft"],
+      ["b", "arrow", 320, 240, 560, 240],
+      ["c", "check", 560, 220, 800, 260, { text: "Review", checked: true }],
+      ["d", "path", 320, 300, 480, 340, { points: [[400, 310]], stroke: 3 }],
+    ],
+  });
+  assert.equal(rows.error, null);
+  assert.deepEqual(
+    rows.marks.map(({ kind, x }) => [kind, x]),
+    [
+      ["box", 50],
+      ["arrow", 200],
+      ["check", 350],
+      ["path", 200],
+    ],
+  );
+  assert.equal(rows.marks[0]?.text, "Draft");
+  assert.equal(rows.marks[2]?.checked, true);
+  assert.deepEqual(rows.marks[3]?.points, [[250, 310]]);
+  const revision = await turn("Change Draft to Ready and remove the arrow.", {
+    mode: "done",
+    marks: [["a", "box", 80, 200, 320, 280, "Ready"]],
+    remove: ["b"],
+  });
+  assert.deepEqual(
+    revision.marks.map((item) => item.id),
+    ["a", "c", "d"],
+  );
+  assert.equal(revision.marks[0]?.text, "Ready");
+  for (const invalid of [
+    ["a", "box", 0, 0, 1601, 200],
+    ["x", "line", 125, 125, 450],
+    ["x", "line", 100, 100, 400, 200, { kind: "box" }],
+    ["x", "check", 100, 100, 400, 200, { checked: "true" }],
+    ["x", "label", 100, 100, 400, 200, { text: "Hi", actions: [] }],
+    ["x", "label", 100, 100, 400, 200, "Hi", "extra"],
+    ["x", "path", 100, 100, 400, 200, { points: [[-5, 800]] }],
+  ]) {
+    const invalidMark = await turn("Update the diagram.", { mode: "done", marks: [invalid] });
+    assert.ok(invalidMark.error);
+    assert.deepEqual(invalidMark.marks, revision.marks);
+  }
+  say("Clear drawings.");
+  assert.equal(screenshots, 0);
+  checked("Short drawing rows keep labels, paths and existing marks. A bad row leaves the drawing unchanged.");
+  await checkInkPreview();
+  const beforeMarks = requests.length;
+  const localDot = await turn("Mark here.");
+  assert.equal(localDot.error, null);
+  const dot = localDot.marks.at(-1);
+  assert.ok(dot);
+  assert.deepEqual(dot, { id: dot.id, kind: "point", x: 200, y: 750 });
+  assert.equal(cursorReads, 1);
+  const circled = await turn("Draw a red circle around it.");
+  const ring = circled.marks.at(-1);
+  assert.ok(ring);
+  assert.deepEqual(ring, { id: ring.id, kind: "ring", color: "#ff423d", x: 200, y: 750 });
+  const withArrow = await turn("Draw a blue arrow there.");
+  const arrow = withArrow.marks.at(-1);
+  assert.equal(arrow?.kind, "arrow");
+  assert.equal(arrow?.color, "#63b8ff");
+  assert.equal(arrow?.x2, 200);
+  assert.equal(arrow?.y2, 750);
+  const atTip = await turn("Point at that spot.");
+  assert.deepEqual(atTip.marks.at(-1), { id: "pointer", kind: "pointer", x: 200, y: 750 });
+  say("Undo the last mark.");
+  assert.deepEqual(
+    latest().marks.map((mark) => mark.kind),
+    ["point", "ring", "pointer"],
+  );
+  say("Hide your pointer.");
+  assert.deepEqual(latest().marks, [dot, ring]);
+  say("Clear drawings.");
+  assert.deepEqual(latest().marks, []);
+  const percent = await turn("Point to 32.5%, 46% and circle it.");
+  assert.deepEqual(
+    percent.marks.map(({ kind, x, y }) => [kind, x, y]),
+    [
+      ["ring", 325, 460],
+      ["pointer", 325, 460],
+    ],
+  );
+  const logical = await turn("Put a green dot at (400, 512).");
+  const spot = logical.marks.at(-1);
+  assert.ok(spot);
+  assert.deepEqual(spot, { id: spot.id, kind: "point", x: 250, y: 500, color: "#54de80" });
+  const own = (await turn("Circle your pointer.")).marks.at(-1);
+  assert.ok(own);
+  assert.deepEqual(own, { id: own.id, kind: "ring", x: 325, y: 460 });
+  assert.equal(cursorReads, 1);
+  say("Clear marks.");
+  for (const phrase of [
+    "Circle it.",
+    "Point to 1600, 40.",
+    "Mark 20%, 150.",
+    "Draw a dot at 50%, 2%.",
+    "Point to -2, 150.",
+  ]) {
+    assert.equal((await turn(phrase)).error, sourceText("error.computerUse.markPosition"), phrase);
+    assert.deepEqual(latest().marks, []);
+  }
+  cursor = { x: 16, y: 540 };
+  assert.equal((await turn("Circle my cursor.")).error, sourceText("error.computerUse.markPosition"));
+  cursor = { x: -1280, y: 768 };
+  assert.equal((await turn("Show me where Export is.")).error, sourceText("error.computerUse.findTarget"));
+  assert.equal(requests.length, beforeMarks);
+  assert.equal(received.length, 0);
+  assert.equal(screenshots, 0);
+  checked(
+    "Mark the cursor, a percentage or a display position. Reject points under the panel or outside this display without a capture.",
+  );
+
+  const releaseMarks = await hold("Which tool is selected?", { mode: "done", reply: "No screen access." });
+  say("Mark here.", true);
+  say("Circle it.", true);
+  const readsAtSubmit = cursorReads;
+  cursor = { x: -320, y: 512 };
+  assert.equal(latest().queued, 2);
+  releaseMarks();
+  await idle();
+  assert.equal(cursorReads, readsAtSubmit);
+  assert.deepEqual(
+    latest().marks.map(({ kind, x, y }) => [kind, x, y]),
+    [
+      ["point", 200, 750],
+      ["ring", 200, 750],
+    ],
+  );
+  await turn("What time is it?", { mode: "done", reply: "Noon." });
+  assert.match(requests.at(-1) ?? "", /"marks":\[\]/u);
+  assert.equal(received.length, 0);
+  assert.equal(screenshots, 0);
+  say("Clear drawings.");
+  checked(
+    "Queued speech uses the cursor at submission and the preceding mark at execution. The next prompt omits local positions without screen access.",
+  );
+
+  sharing = true;
+  const launch = await turn(
+    "Open Sketch and bring it forward.",
+    { ...actions("Open Sketch", { kind: "launch", app: "Sketch Studio" }), mode: "continue", nextMs: 0 },
+    actions("Focus Sketch", { kind: "focus", app: "Sketch" }),
+  );
+  assert.equal(launch.error, null);
+  assert.deepEqual(
+    received.map((v) => v.name),
+    ["launch_app", "bring_to_front", "bring_to_front"],
+  );
+  assert.equal(screenshots, 2);
+  assert.match(requests.at(-1) ?? "", /Input sent: Open Sketch/u);
+  checked("Application launch and focus with a new image after a step");
+  const count = received.length;
+  const draft = await turn(
+    "Open Drafts and enter sample text.",
+    actions(
+      "Compose the draft",
+      { kind: "click", x: 124, y: 222 },
+      { kind: "type", text: "A small sketch" },
+      { kind: "key", name: "u", modifiers: ["cmd"] },
+      { kind: "menu", path: ["Format", "Underline"] },
+      { kind: "wait", ms: 40 },
+      { kind: "scroll", x: 200, y: 280, direction: "down", amount: 3 },
+      { kind: "drag", x: 200, y: 280, x2: 500, y2: 400, ms: 280, modifier: "shift" },
+      { kind: "frame", x: 0, y: 0, x2: 1000, y2: 640 },
+    ),
+  );
+  assert.equal(draft.error, null);
+  const batch = received.slice(count);
+  assert.deepEqual(
+    batch.map((a) => a.name),
+    ["click", "type_text", "press_key", "invoke_menu", "scroll", "drag", "set_window_frame"],
+  );
+  for (const item of batch) {
+    assert.equal(item.args.window_id, 42);
+    assert.equal(item.args.pid, 3901);
+  }
+  assert.equal(batch[0]?.args.x, 85);
+  assert.equal(batch[0]?.args.y, 229);
+  assert.equal(batch[1]?.args.text, "A small sketch");
+  assert.equal(batch[1]?.args.literal, true);
+  assert.deepEqual(batch[2]?.args.modifiers, ["cmd"]);
+  assert.deepEqual(batch[3]?.args.path, ["Format", "Underline"]);
+  assert.equal(batch[4]?.args.amount, 3);
+  assert.equal(batch[5]?.args.to_y, 467);
+  if (process.platform === "darwin") {
+    for (const index of [0, 4, 5]) assert.equal(batch[index]?.args.delivery_mode, "background");
+  }
+  assert.deepEqual(batch[5]?.args.modifier, ["shift"]);
+  assert.equal(batch[6]?.args.x, display.x);
+  assert.equal(batch[6]?.args.height, display.height);
+  const session = tap.sessions().find((item) => item.pointer?.tool === "drag");
+  assert.ok(session?.pointer);
+  assert.deepEqual(driver.label(session.agentId), { name: "Ada", color: "#3b93f0" });
+  assert.equal(session.pointer.x, batch[5]?.args.to_x);
+  assert.equal(session.pointer.y, batch[5]?.args.to_y);
+  assert.deepEqual(session.pointer.dragFrom, { x: batch[5]?.args.from_x, y: batch[5]?.args.from_y, durationMs: 280 });
+  checked("Coordinates on a second display, keyboard, text, menu, scroll, drag, wait and window size");
+  let before = received.length;
+  const calls = requests.length;
+  const frames = screenshots;
+  say("Right, up, then left!", true);
+  say("Down.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.deepEqual(
+    received.slice(before).map((a) => a.args.key),
+    ["right", "up", "left", "down"],
+  );
+  assert.equal(requests.length, calls);
+  assert.equal(screenshots, frames);
+  checked("Rapid voice directions do not require a model call or picture");
+  const navigationStart = received.length;
+  say("Press Tab twice, then Shift+Tab, then press the right arrow three times.", true);
+  say("Press Page Down and then Home.");
+  await idle();
+  assert.equal(latest().error, null);
+  assert.deepEqual(
+    received.slice(navigationStart).map(({ args }) => [args.key, args.modifiers]),
+    [
+      ["tab", undefined],
+      ["tab", undefined],
+      ["tab", ["shift"]],
+      ["right", undefined],
+      ["right", undefined],
+      ["right", undefined],
+      ["pagedown", undefined],
+      ["home", undefined],
+    ],
+  );
+  assert.equal(requests.length, calls);
+  assert.equal(screenshots, frames);
+  const afterKeys = received.length;
+  for (const cue of ["Press Tab 25 times.", "Press Tab then Delete.", "Press Tab if the field is empty.", "Home."]) {
+    await turn(cue, { mode: "done", reply: "No input." });
+    assert.equal(received.length, afterKeys);
+  }
+  const mixedDrawing = await turn("Change the diagram.", {
+    ...actions("Move the focus.", { kind: "key", name: "tab" }),
+    marks: [["a", "box", 80, 200, 320, 280]],
+  });
+  assert.ok(mixedDrawing.error);
+  assert.equal(received.length, afterKeys);
+  checked(
+    "Run bounded navigation sequences locally. Forward incomplete or conditional commands without sending partial input.",
+  );
+  if (process.platform === "darwin") {
+    activePid = target.pid;
+    await turn("Press Page Down.");
+    assert.equal(received.at(-1)?.args.delivery_mode, "background");
+    otherDisplayInFront = false;
+    controls = [{ name: "Preview" }];
+    events.once("action", () => {
+      activePid = 0;
+    });
+    await turn("Press Tab, then Shift+Tab.");
+    assert.deepEqual(
+      received.slice(-2).map(({ args }) => args.delivery_mode),
+      ["foreground", "background"],
+    );
+    activePid = target.pid;
+    controls = [{ name: "Caption", role: "AXTextField" }];
+    await turn("Press Tab twice.");
+    assert.deepEqual(
+      received.slice(-2).map(({ args }) => args.delivery_mode),
+      ["background", "background"],
+    );
+    controls = [];
+    await turn("Undo.");
+    assert.equal(received.at(-1)?.args.delivery_mode, "background");
+    activePid = 0;
+    otherDisplayInFront = true;
+    checked(
+      "A navigation key can use the active Mac window. Recheck focus on every key. Keep other displays and shortcuts in the background.",
+    );
+  }
+  const diagram = await turn(
+    "Make a diagram as I speak. Track changes.",
+    {
+      mode: "continue",
+      memory: "The score is tied.",
+      nextMs: 0,
+      marks: [
+        { id: "clock", kind: "clock", x: 800, y: 20, x2: 950, y2: 170 },
+        { id: "first", kind: "check", text: "Draw the face", checked: false, x: 770, y: 210 },
+        {
+          id: "direction",
+          kind: "arrow",
+          x: 10,
+          y: 280,
+          x2: 500,
+          y2: 320,
+          points: [
+            [180, 280],
+            [250, 320],
+          ],
+        },
+      ],
+    },
+    {
+      mode: "done",
+      marks: [
+        { id: "first", kind: "check", text: "Draw the face", checked: true, x: 770, y: 210 },
+        { id: "second", kind: "check", checked: true, x: 715, y: 462, x2: 735, y2: 482 },
+        { id: "second-label", kind: "label", text: "Add the hands", x: 745, y: 462, x2: 930, y2: 482 },
+        { id: "score", kind: "label", text: "Ada 1", x: 40, y: 20 },
+      ],
+      remove: ["clock"],
+    },
+  );
+  assert.equal(diagram.error, null);
+  assert.equal(diagram.marks.length, 5);
+  assert.ok(diagram.marks.some((m) => m.id === "second" && m.checked && m.text === undefined));
+  assert.equal(diagram.marks.find((m) => m.id === "second-label")?.text, "Add the hands");
+  assert.ok(diagram.marks.some((m) => m.id === "first" && m.checked));
+  assert.equal(diagram.marks.find((m) => m.id === "score")?.text, "Ada 1");
+  assert.deepEqual(diagram.marks.find((m) => m.id === "direction")?.points?.[1], [250, 500]);
+  assert.match(requests.at(-1) ?? "", /The score is tied\./u);
+  assert.match(requests.at(-1) ?? "", /"points":\[\[180,280\],\[250,320\]\]/u);
+  assistant.command({ kind: "clear" });
+  assert.equal(latest().marks.length, 0);
+  checked("Overlay placement, curves, diagram edits, checklist, changing score and clear");
+  const ask = await turn("Address the message to Alex.", { mode: "ask", reply: "Which Alex?" });
+  assert.equal(ask.reply?.text, "Which Alex?");
+  before = received.length;
+  const pending = await turn("The first one. Send it.", send);
+  assert.ok(pending.confirmation);
+  assert.match(requests.at(-1) ?? "", /Which Alex/u);
+  assistant.command({ kind: "accept", requestId: "stale" });
+  assert.deepEqual(latest().confirmation, pending.confirmation);
+  assistant.command({ kind: "dismiss", requestId: pending.confirmation.requestId });
+  assert.equal(latest().confirmation, null);
+  assert.equal(received.length, before);
+  const movedPrompt = await turn("Send it.", { ...send, mode: "confirm" });
+  assert.ok(movedPrompt.confirmation);
+  moved = true;
+  assistant.command({ kind: "accept", requestId: movedPrompt.confirmation.requestId });
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, before);
+  moved = false;
+  const newTab = await turn("Send it.", send);
+  assert.ok(newTab.confirmation);
+  title = "Other tab";
+  assistant.command({ kind: "accept", requestId: newTab.confirmation.requestId });
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, before);
+  title = "Draft";
+  const removal = await turn("Remove the old draft.", {
+    ...actions("Delete draft", { kind: "key", name: "delete" }),
+    mode: "confirm",
+  });
+  assert.ok(removal.confirmation);
+  say("Go ahead and send it.", true);
+  assert.deepEqual(latest().confirmation, removal.confirmation);
+  say("No.", true);
+  assert.equal(received.length, before);
+  checked("Choice, approval, dismissal, unrelated speech, changed tabs and changed targets");
+  const replaced = await turn("Send it.", send);
+  assert.ok(replaced.confirmation);
+  assistant.command({ kind: "accept", requestId: replaced.confirmation.requestId });
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, before);
+  checked("Approval cannot send a click after content at the target changes in the same window.");
+  fixedFrame = 21;
+  const next = await turn("Send it.", send);
+  assert.ok(next.confirmation);
+  plans.push({ mode: "done", reply: "Sent." });
+  say("Go ahead and send it.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(received.length, before + 1);
+  assistant.command({ kind: "accept", requestId: next.confirmation.requestId });
+  assert.equal(received.length, before + 1);
+  const again = await turn("Send a different draft.", send);
+  assert.ok(again.confirmation);
+  plans.push(actions("A second attempt", { kind: "click", x: 600, y: 340 }));
+  assistant.command({ kind: "accept", requestId: again.confirmation.requestId });
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.enable"));
+  assert.equal(received.length, before + 2);
+  fixedFrame = undefined;
+  checked("A confirmation permits the pending action once and the result check cannot repeat it");
+  before = received.length;
+  const directRequests = requests.length;
+  const direct = await turn("Click a button once.", {
+    ...actions("Select a button", { kind: "click", x: 400, y: 220 }),
+    mode: "continue",
+  });
+  assert.equal(direct.error, null);
+  assert.equal(requests.length, directRequests + 1);
+  assert.equal(received.length, before + 1);
+  assert.equal(received.at(-1)?.name, "click");
+  checked("A direct click sends one input even when the model asks to continue");
+  const short = { raw: '["done",400,220,"Select the circle"]' };
+  const brief = await turn("Click the circle once.", short);
+  assert.equal(brief.error, null);
+  assert.equal(received.length, before + 2);
+  assert.equal(received.at(-1)?.name, "click");
+  before = received.length;
+  for (const [request, raw] of [
+    ["Click the circle.", '["confirm",400,220,"Replace the draft"]'],
+    ["Click Send.", short.raw],
+    ["Click the button.", '["done",400,220,"Delete the draft"]'],
+  ] as const) {
+    const next = await turn(request, { raw });
+    assert.ok(next.confirmation);
+    assistant.command({ kind: "dismiss", requestId: next.confirmation.requestId });
+    assert.equal(latest().confirmation, null);
+    assert.equal(received.length, before);
+  }
+  for (const raw of [
+    '["done",400,220,"Select the circle"',
+    short.raw + short.raw,
+    '["done",400,220,"Select the circle",2]',
+    '["done",400,220]',
+    '["done",400,220," "]',
+    '["done",400,220,"Click\u202Ebutton"]',
+    '["done","400",220,"Select the circle"]',
+    '["done",1001,220,"Outside"]',
+    '["done",20,600,"Off window"]',
+    '["watch",400,220,"Select the circle"]',
+  ]) {
+    const rejected = await turn("Click the circle.", { raw });
+    assert.ok(rejected.error);
+    assert.equal(received.length, before);
+  }
+  const unrelated = await turn("What is on my screen?", short);
+  assert.ok(unrelated.error);
+  assert.equal(received.length, before);
+  checked("Only a complete single click can use a short reply. Confirmations and target checks still apply.");
+  before = received.length;
+  for (const plan of [
+    actions("Select a button", { kind: "click", x: 500, y: 60 }),
+    actions("Scroll the list", { kind: "scroll", x: 500, y: 60, amount: 1, direction: "down" }),
+    actions("Move an item", { kind: "drag", x: 300, y: 220, x2: 500, y2: 60 }),
+    actions("Pick two items", { kind: "click", x: 300, y: 220 }, { kind: "click", x: 500, y: 60 }),
+  ]) {
+    assert.equal((await turn("Select items in the document.", plan)).error, sourceText("error.computerUse.changed"));
+    assert.equal(received.length, before);
+  }
+  checked("A click, scroll or drag under the panel stops the entire sequence before input.");
+  changeDuringRead = true;
+  const changed = await turn("Click a button", actions("Choose a button", { kind: "click", x: 400, y: 220 }));
+  assert.equal(changed.error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, before);
+  switched = false;
+  changeDuringRead = false;
+  renameDuringRead = true;
+  const renamed = await turn("Click a button", actions("Select a button", { kind: "click", x: 400, y: 220 }));
+  assert.equal(renamed.error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, before);
+  renameDuringRead = false;
+  title = "Draft";
+  for (const plan of [
+    actions("Unsupported action", { kind: "run", command: "bad" }),
+    actions("  ", { kind: "click", x: 120, y: 120 }),
+    actions("Choose\u202eButton", { kind: "click", x: 120, y: 120 }),
+    actions("Write text", { kind: "type", text: "Hello\u202eWorld" }),
+    actions("Click in the first history pixel", { kind: "click", x: 500, y: 640 }),
+    actions("Bad frame", { kind: "click", x: 800, y: 650 }),
+    actions("Off window", { kind: "click", x: 20, y: 600 }),
+    actions("Restricted app", { kind: "launch", app: "Terminal" }),
+    actions("Invalid input", { kind: "key", name: "return", extra: true }),
+    { ...send, repeat: { count: 5, intervalMs: 500 } },
+    { mode: "ask", reply: "Continue?", actions: [{ kind: "key", name: "space" }], summary: "Pause" },
+  ]) {
+    const rejected = await turn("Try the next fixture.", plan);
+    assert.ok(rejected.error);
+    assert.equal(received.length, before);
+  }
+  for (const plan of [
+    actions("Use another tool", { kind: "key", name: "return" }),
+    actions("Multiple clicks", { kind: "click", x: 400, y: 220, count: 2 }),
+    actions("Extra input", { kind: "click", x: 400, y: 220 }, { kind: "key", name: "return" }),
+    { ...actions("Click again", { kind: "click", x: 400, y: 220 }), mode: "watch" },
+  ]) {
+    const rejected = await turn("Click a button once.", plan);
+    assert.ok(rejected.error);
+    assert.equal(received.length, before);
+  }
+  checked("Reject invalid operations, off-window input, focus changes and extra input for a single click");
+  const timed = await turn("Repeat the last transform three times.", {
+    ...actions("Repeat the transform", { kind: "key", modifiers: ["cmd"], name: "d" }),
+    repeat: { count: 3, intervalMs: 100 },
+  });
+  assert.equal(timed.error, null);
+  assert.equal(received.length, before + 3);
+  before = received.length;
+  plans.push({ ...actions("Advance", { kind: "key", name: "right" }), repeat: { count: 30, intervalMs: 500 } });
+  say("Go right repeatedly.");
+  await until("action", () => received.length > before);
+  const pacingRequests = requests.length;
+  say("Go faster!", true);
+  say("Slow down.", true);
+  assert.equal(requests.length, pacingRequests);
+  await run(assistant.stop());
+  assert.equal(latest().busy, false);
+  assert.equal(driver.active(), false);
+  assert.equal(tap.sessions().length, 0);
+  assert.ok(ended > 0 && releaseCount > 0);
+  checked("Timed transforms and Stop release the driver session");
+  const initial = requests.length;
+  plans.push({ hold: true }, { mode: "ignore" }, { mode: "done", reply: "Ready" });
+  say("Follow the action.");
+  await until("request", () => requests.length > initial);
+  say("Background conversation.", true);
+  await idle();
+  assert.equal(interrupted, 1);
+  assert.match(requests.at(-2) ?? "", /Background conversation/u);
+  assert.doesNotMatch(requests.at(-1) ?? "", /Background conversation/u);
+  assert.equal(latest().reply?.text, "Ready");
+  assert.equal(received.length, before + 1);
+  checked("Interruption and return to the original task after incidental speech");
+  const watch = { mode: "watch", title: "Watch the score", memory: "The score is 1 to 0.", nextMs: 0 };
+  const watched = await turn(
+    "Watch the video and update the score.",
+    watch,
+    { ...watch, waitForFrames: true },
+    { mode: "done", reply: "One all." },
+  );
+  assert.equal(watched.reply?.text, "One all.");
+  assert.equal(strips.length, 2);
+  assert.equal(strips[1]?.length, 3);
+  assert.match(requests.at(-1) ?? "", /"earlier":\[\d+/u);
+  assert.match(requests.at(-1) ?? "", /The score is 1 to 0/u);
+  const oldTile = await turn(
+    "Watch for the next turn.",
+    watch,
+    actions("Click in the history row", { kind: "click", x: 500, y: 680 }),
+  );
+  assert.ok(oldTile.error);
+  assert.equal(received.length, before + 1);
+  const frameCount = screenshots;
+  plans.push(watch, { hold: true });
+  say("Watch for a player to move.");
+  await until("capture", () => screenshots >= frameCount + 4);
+  await run(assistant.stop());
+  assert.equal(interrupted, 2);
+  assert.equal(latest().busy, false);
+  assert.equal(strips.length, 4);
+  assert.ok(strips.every((ages) => ages.length <= 3 && ages.every((ms) => ms >= 0)));
+  await turn("Answer without looking at the earlier frames.", { mode: "done", reply: "Ready." });
+  assert.doesNotMatch(requests.at(-1) ?? "", /"earlier":/u);
+  assert.ok(rawFrames.every((frame) => frame.every((byte) => byte === 0)));
+  checked(
+    "Watch adds earlier images to the next decision, blocks clicks in the history row and stops captures on request",
+  );
+  const stillStart = screenshots;
+  const stillCalls = requests.length;
+  fixedFrame = stillStart + 1;
+  plans.push(watch, { mode: "done", reply: "The score changed." });
+  say("Watch for the next score.");
+  await until("capture", () => screenshots >= stillStart + 5);
+  assert.equal(requests.length, stillCalls + 1);
+  fixedFrame = undefined;
+  await idle();
+  assert.equal(latest().reply?.text, "The score changed.");
+  assert.equal(requests.length, stillCalls + 2);
+  const staticCalls = requests.length;
+  fixedFrame = screenshots + 1;
+  plans.push(watch);
+  say("Watch this score.");
+  await until("capture", () => screenshots >= (fixedFrame ?? 0) + 3);
+  assert.equal(requests.length, staticCalls + 1);
+  await run(assistant.stop());
+  fixedFrame = undefined;
+  assert.equal(latest().busy, false);
+  assert.ok(rawFrames.every((frame) => frame.every((byte) => byte === 0)));
+  checked("A static screen delays the next model call until a change. Stop interrupts the local check.");
+  await turn("Draw a diagram as I narrate.", { mode: "follow", memory: "Wait for the first part.", clear: true });
+  const firstFrame = screenshots;
+  const start = requests.length;
+  plans.push(
+    {
+      mode: "follow",
+      waitForSpeech: true,
+      marks: [{ id: "start", kind: "box", x: 90, y: 120, x2: 230, y2: 190, text: "River" }],
+    },
+    { mode: "follow", marks: [{ id: "fork", kind: "arrow", x: 90, y: 120, x2: 20, y2: 210, color: "#0088ff" }] },
+  );
+  say("Start at a river.", true);
+  await until("request", () => requests.length > start);
+  say("Split it into two branches.", true);
+  say("Color the left branch blue.", true);
+  assert.equal(requests.length, start + 1);
+  holdNarration.resolve();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(requests.length, start + 2);
+  assert.equal(screenshots, firstFrame + 2);
+  assert.equal(latest().marks[0]?.text, "River");
+  assert.match(requests.at(-1) ?? "", /Draw a diagram as I narrate/u);
+  assert.match(requests.at(-1) ?? "", /Start at a river/u);
+  assert.match(requests.at(-1) ?? "", /Split it into two branches/u);
+  assert.match(requests.at(-1) ?? "", /Color the left branch blue/u);
+  assert.deepEqual(
+    latest().marks.map((mark) => mark.id),
+    ["start", "fork"],
+  );
+  say("Stop drawing.", true);
+  await until("view", () => !latest().busy);
+  say("Right.", true);
+  await idle();
+  assert.equal(received.at(-1)?.args.key, "right");
+  assert.equal(requests.length, start + 2);
+  assert.equal(screenshots, firstFrame + 2);
+  assert.equal(received.length, before + 2);
+  before++;
+  checked("Group incoming speech during a drawing step, keep the first edit and stop following speech on request");
+  const firstDiagram = await hold("Draw a map on the overlay as I speak.", { mode: "follow", clear: true });
+  const narrationAt = requests.length;
+  plans.push(
+    { mode: "follow", marks: [{ id: "lake", kind: "label", text: "Lake", x: 90, y: 120, x2: 220, y2: 160 }] },
+    { mode: "follow", marks: [{ id: "trail", kind: "line", x: 90, y: 160, x2: 800, y2: 320 }] },
+  );
+  say("Start with a lake.", true);
+  say("Put it on the left.", true);
+  say("Mark here.", true);
+  say("Connect the lake to the mark.", true);
+  firstDiagram();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(requests.length, narrationAt + 2);
+  assert.match(requests[narrationAt] ?? "", /"update":"Start with a lake.\\nPut it on the left."/u);
+  assert.match(requests.at(-1) ?? "", /"request":"Draw a map on the overlay as I speak."/u);
+  assert.match(requests.at(-1) ?? "", /"update":"Connect the lake to the mark."/u);
+  assert.match(requests.at(-1) ?? "", /"control":false/u);
+  assert.match(requests.at(-1) ?? "", /"kind":"point"/u);
+  assert.deepEqual(
+    latest().marks.map((mark) => mark.kind),
+    ["label", "point", "line"],
+  );
+  const nextTask = await turn("What is visible?", { mode: "done", clear: true, reply: "A map." });
+  assert.equal(nextTask.reply?.text, "A map.");
+  assert.match(requests.at(-1) ?? "", /"request":"What is visible\?"/u);
+  assert.match(requests.at(-1) ?? "", /"update":null/u);
+  checked("Speech before the first drawing and a local mark keep the original goal. A typed request ends narration.");
+  const sequenceAt = received.length;
+  const named = "Click Red, then Blue and Green.";
+  const three = { raw: '["done",[[150,160],[240,160],[360,160]],"Three colors"]' };
+  const ordered = await turn(named, three);
+  assert.equal(ordered.error, null);
+  const rapidPointer = tap.sessions().find((item) => item.pointer?.tool === "click")?.pointer;
+  assert.ok(rapidPointer?.rapid);
+  assert.deepEqual(
+    received.slice(sequenceAt).map((item) => item.name),
+    ["click", "click", "click"],
+  );
+  const sequenceEnd = received.length;
+  for (const raw of [
+    '["done",[[150,160],[240,160]],"Partial reply"]',
+    '["done",[[150,160],[240,160],[360,160],[390,160]],"Extra click"]',
+    '["done",[[150,160],[240,160],[240,160]],"Repeated point"]',
+    '["done",[[150,160],[240,160],[20,5]],"Outside the target"]',
+    '["done",[[150,160],[240,160],[360,160,1]],"Extra field"]',
+    '["done",[[150,160],[240,160],[360,160]],"Send the changes"]',
+    '["confirm",[[150,160],[240,160],[360,160]],"Confirm three"]',
+  ]) {
+    const rejected = await turn(named, { raw });
+    assert.ok(rejected.error);
+    assert.equal(received.length, sequenceEnd);
+  }
+  for (const text of [
+    "Click Red.",
+    "Click Red then type Blue and Green.",
+    "Click Red, then Send and Post.",
+    "What is on my screen?",
+  ]) {
+    const rejected = await turn(text, three);
+    assert.ok(rejected.error);
+    assert.equal(received.length, sequenceEnd);
+  }
+  const mixed = await turn(
+    named,
+    actions(
+      "Select colors",
+      { kind: "click", x: 150, y: 160 },
+      { kind: "key", name: "space" },
+      { kind: "click", x: 360, y: 160 },
+    ),
+  );
+  assert.ok(mixed.error);
+  assert.equal(received.length, sequenceEnd);
+  checked("A direct sequence accepts only the requested number of distinct plain clicks inside the active window");
+  const changing = await hold(named, three);
+  say("Down.");
+  events.once("action", () => {
+    switched = true;
+  });
+  changing();
+  await idle();
+  switched = false;
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, sequenceEnd + 1);
+  assert.equal(latest().queued, 0);
+  checked("A window change after the first click prevents the other clicks and the next request");
+
+  const groupAt = received.length;
+  const callsAt = requests.length;
+  const groupReady = await hold("Which palette is this?", { mode: "done", reply: "Summer." });
+  say("Click Red.");
+  say("Click Blue.");
+  say("Click Green.");
+  say("Click Send.");
+  assert.equal(latest().queued, 4);
+  plans.push(three, send);
+  groupReady();
+  await idle();
+  assert.equal(requests.length, callsAt + 3);
+  assert.equal(received.length, groupAt + 3);
+  assert.equal(latest().queued, 0);
+  const pendingSend = latest().confirmation;
+  assert.ok(pendingSend);
+  assistant.command({ kind: "dismiss", requestId: pendingSend.requestId });
+  assert.equal(received.length, groupAt + 3);
+  checked("Three waiting clicks share one decision. A request to send stays separate and waits for approval");
+
+  const removeAt = received.length;
+  const removeReady = await hold("Show the available palette.", { mode: "done", reply: "Summer." });
+  const decided = requests.length;
+  const choosing = Promise.withResolvers<void>();
+  plans.push({ ...three, gate: choosing.promise });
+  say("Click Red.");
+  say("Click Blue.");
+  say("Click Green.");
+  removeReady();
+  await until("request", () => requests.length === decided + 1);
+  assert.equal(latest().queued, 2);
+  say("Clear the queue.", true);
+  assert.equal(latest().queued, 0);
+  say("Down.");
+  choosing.resolve();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.deepEqual(
+    received.slice(removeAt).map(({ args, name }) => args.key ?? name),
+    ["click", "down"],
+  );
+  checked("Clear removes waiting clicks during a shared decision and preserves new requests");
+
+  const duringAt = received.length;
+  const during = await hold("Which palette is active?", { mode: "done", reply: "Summer." });
+  say("Click Red.");
+  say("Click Blue.");
+  say("Click Green.");
+  plans.push(three);
+  events.once("action", () => {
+    assistant.command({ kind: "clearQueue" });
+    say("Left.");
+  });
+  during();
+  await idle();
+  assert.equal(latest().queued, 0);
+  assert.equal(latest().progress, null);
+  assert.deepEqual(
+    received.slice(duringAt).map(({ args, name }) => args.key ?? name),
+    ["click", "left"],
+  );
+  checked("Clear during the first click discards the rest of the group and keeps new requests");
+
+  const separateAt = received.length;
+  const separate = await hold("Check the palette.", { mode: "done", reply: "Summer." });
+  const firstSeparate = requests.length;
+  const framesBefore = screenshots;
+  say("Click Palette.");
+  say("Click Red.");
+  plans.push(
+    { mode: "continue", title: "Check next step" },
+    { raw: '["done",150,160,"Choose the palette"]' },
+    { raw: '["done",240,160,"Choose red"]' },
+  );
+  separate();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(latest().queued, 0);
+  assert.equal(requests.length, firstSeparate + 3);
+  assert.equal(screenshots, framesBefore + 3);
+  assert.equal(received.length, separateAt + 2);
+  assert.match(requests[firstSeparate + 1] ?? "", /"request":"Click Palette\."/u);
+  assert.match(requests[firstSeparate + 2] ?? "", /"request":"Click Red\."/u);
+  checked("Dependent targets use separate decisions, each with a fresh picture and exactly one click");
+
+  const missingAt = received.length;
+  const missing = await hold("Click the blue swatch.", { mode: "done", reply: "No blue swatch." });
+  say("Down.");
+  missing();
+  await idle();
+  assert.equal(latest().queued, 0);
+  assert.equal(received.length, missingAt);
+  checked("A missing target stops the queue before it can act on the wrong selection");
+
+  const queuedAt = requests.length;
+  const seenAt = states.length;
+  const startedAt = received.length;
+  const frameAt = screenshots;
+  const widthAt = widthReads;
+  const selected = actions(
+    "Choose three colors",
+    { kind: "click", x: 150, y: 160 },
+    { kind: "click", x: 240, y: 160 },
+    { kind: "click", x: 360, y: 160 },
+  );
+  const release = await hold("Click all three colors.", selected);
+  say("Right and then down.", true);
+  say("Add a caption.");
+  say("Make that red.", true);
+  say("Left.");
+  assert.equal(latest().queued, 4);
+  assert.equal(requests.length, queuedAt + 1);
+  assert.equal(screenshots, frameAt + 1);
+  assert.equal(received.length, startedAt);
+  assert.ok(!JSON.stringify(latest()).includes("Add a caption."));
+  plans.push({ ...actions("Write caption", { kind: "type", text: "Summer" }), reply: "Summer" });
+  release();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(latest().queued, 0);
+  assert.equal(latest().progress, null);
+  assert.equal(latest().reply?.color, "#ff423d");
+  assert.equal(requests.length, queuedAt + 2);
+  assert.equal(screenshots, frameAt + 2);
+  assert.equal(widthReads, widthAt + 1);
+  assert.match(requests.at(-1) ?? "", /"request":"Add a caption\."/u);
+  const completed = received.slice(startedAt);
+  assert.deepEqual(
+    completed.map(({ name, args }) => args.key ?? args.text ?? name),
+    ["click", "click", "click", "right", "down", "Summer", "left"],
+  );
+  assert.ok(completed.every(({ args }) => args.post_action_wait === "none"));
+  for (const { name, args } of completed)
+    assert.equal(
+      args.delivery_mode,
+      process.platform === "darwin" && (name === "click" || name === "press_key") ? "background" : "foreground",
+    );
+  const batchStates = states.slice(seenAt);
+  assert.equal(batchStates.filter((state) => !state.busy).length, 1);
+  assert.deepEqual(
+    batchStates.flatMap(({ progress }) => (progress?.total === 3 ? [progress.position] : [])),
+    [1, 2, 3],
+  );
+  checked(
+    "Typed and spoken requests run in order, keep the same session and read the display only for model decisions",
+  );
+
+  const queueStart = received.length;
+  const full = await hold("Show the ticket.", { mode: "done", reply: "Ticket." });
+  for (let i = 0; i < SCREEN_ASSISTANT_QUEUE_LIMIT; i++) say("Down.");
+  assert.throws(() => say("Left."), { message: sourceText("error.computerUse.queueFull") });
+  assert.equal(latest().queued, SCREEN_ASSISTANT_QUEUE_LIMIT);
+  assistant.command({ kind: "clearQueue" });
+  assert.equal(latest().queued, 0);
+  assert.equal(latest().busy, true);
+  full();
+  await idle();
+  assert.equal(latest().reply?.text, "Ticket.");
+  assert.equal(received.length, queueStart);
+  checked("A full queue refuses more work. Clear keeps the current request and removes all waiting requests");
+
+  fixedFrame = 40;
+  const paused = await hold("Send the draft.", send);
+  say("Yes, send it.", true);
+  say("Down.");
+  assert.equal(latest().queued, 1);
+  paused();
+  await idle();
+  const approval = latest().confirmation;
+  assert.ok(approval);
+  assert.equal(latest().queued, 1);
+  assert.equal(received.length, queueStart);
+  plans.push({ mode: "done", reply: "Sent." });
+  assistant.command({ kind: "accept", requestId: approval.requestId });
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(latest().queued, 0);
+  assert.deepEqual(
+    received.slice(queueStart).map(({ args, name }) => args.key ?? name),
+    ["click", "down"],
+  );
+  assert.equal(received[queueStart]?.args.post_action_wait, undefined);
+  assert.equal(received[queueStart]?.args.delivery_mode, process.platform === "darwin" ? "background" : "foreground");
+  fixedFrame = undefined;
+  const approvedAt = received.length;
+  const cancelled = await hold("Send another draft.", send);
+  say("Down.");
+  cancelled();
+  await idle();
+  const pendingRequest = latest().confirmation;
+  assert.ok(pendingRequest);
+  assistant.command({ kind: "dismiss", requestId: pendingRequest.requestId });
+  assert.equal(latest().queued, 0);
+  assert.equal(latest().confirmation, null);
+  assert.equal(received.length, approvedAt);
+  checked("A queued instruction cannot approve a step. Only a fresh approval and result check let the queue resume");
+
+  const clarify = await hold("Pick someone.", { mode: "ask", reply: "Which person?" });
+  say("Down.");
+  clarify();
+  await idle();
+  assert.equal(latest().queued, 0);
+  assert.equal(latest().reply?.text, "Which person?");
+  const failPlan = await hold("Try a bad action.", { mode: "done", actions: [{ kind: "invalid" }] });
+  say("Down.");
+  failPlan();
+  await idle();
+  assert.ok(latest().error);
+  assert.equal(latest().queued, 0);
+  const change = await hold("Check the open file.", { mode: "done", reply: "Ready." });
+  say("Left.");
+  switched = true;
+  change();
+  await idle();
+  switched = false;
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, approvedAt);
+  checked("A question, an invalid decision or a different window prevents later input");
+
+  const securityDialog = await hold("Click the red swatch.", { raw: '["done",150,160,"Choose red"]' });
+  say("Down.");
+  permissionRequest = true;
+  securityDialog();
+  await idle();
+  assert.equal(permissionRequest, false);
+  assert.equal(latest().queued, 0);
+  assert.equal(latest().error, sourceText("error.computerUse.permissionRequest"));
+  assert.equal(received.length, approvedAt);
+  checked("A system permission prompt requires the user and discards all waiting input");
+
+  const beforeDialog = screenshots;
+  systemDialog = true;
+  const blockedDialog = await turn("Click the first button.");
+  systemDialog = false;
+  assert.equal(blockedDialog.error, sourceText("error.computerUse.permissionRequest"));
+  assert.equal(screenshots, beforeDialog);
+  assert.equal(received.length, approvedAt);
+  checked("A visible SecurityAgent window stops the request before screen capture");
+
+  const revisions = interrupted;
+  const original = requests.length;
+  plans.push({ hold: true }, { mode: "done", reply: "Blue." });
+  say("Choose the pink swatch.");
+  await until("request", () => requests.length > original);
+  say("Right.");
+  say("Actually, choose blue.", true);
+  await idle();
+  assert.equal(interrupted, revisions + 1);
+  assert.equal(latest().reply?.text, "Blue.");
+  assert.match(requests.at(-1) ?? "", /"update":"Actually, choose blue\."/u);
+  assert.equal(latest().queued, 0);
+  assert.equal(received.length, approvedAt);
+  checked("An explicit correction cancels the active decision and all waiting input");
+
+  assistant.command({ kind: "clear" });
+  const markRequests = requests.length;
+  const markFrames = screenshots;
+  const selectedPoint = { raw: '["point",300,160]' };
+  const pointed = await turn("Point at the Export button.", selectedPoint);
+  assert.equal(pointed.error, null);
+  assert.deepEqual(pointed.marks, [{ id: "pointer", kind: "pointer", x: 300, y: 250 }]);
+  assert.match(requests.at(-1) ?? "", /Only locate/u);
+  const localRing = await turn("Circle it in red.");
+  const circle = localRing.marks.at(-1);
+  assert.ok(circle);
+  assert.deepEqual(circle, { id: circle.id, kind: "ring", color: "#ff423d", x: 300, y: 250 });
+  assert.equal(screenshots, markFrames + 1);
+  assert.equal(requests.length, markRequests + 1);
+  const namedPointer = { id: "target", kind: "pointer", x: 880, y: 320, x2: 880, y2: 320 };
+  const namedTarget = { mode: "done", title: "Export", marks: [namedPointer] };
+  const namedArrow = await turn("Draw a yellow arrow pointing at Export.", namedTarget);
+  assert.equal(namedArrow.error, null);
+  const tip = namedArrow.marks.at(-1);
+  assert.ok(tip);
+  assert.equal(tip.kind, "arrow");
+  assert.equal(tip.color, "#ffe34a");
+  assert.equal(tip.x2, 880);
+  assert.equal(tip.y2, 500);
+  const combined = await turn("Point to Export and draw a circle around it.", selectedPoint);
+  assert.deepEqual(
+    combined.marks.slice(-2).map(({ kind, x, y }) => [kind, x, y]),
+    [
+      ["ring", 300, 250],
+      ["pointer", 300, 250],
+    ],
+  );
+  const nextAt = requests.length;
+  const nextFrame = screenshots;
+  await turn("Put a dot at my cursor.");
+  assert.equal(requests.length, nextAt);
+  assert.equal(screenshots, nextFrame);
+  assert.equal(received.length, approvedAt);
+  assert.ok(rawFrames.every((frame) => frame.every((byte) => byte === 0)));
+  checked(
+    "A small or structured decision locates one target. The overlay converts image pixels to the selected display. Follow-ups require no new picture.",
+  );
+
+  const missingLocation = await hold("Where should I click to export?", { mode: "ask", reply: "Which file?" });
+  say("Left.");
+  missingLocation();
+  await idle();
+  assert.equal(latest().reply?.text, "Which file?");
+  assert.ok(!latest().marks.some((mark) => mark.kind === "pointer"));
+  assert.equal(latest().queued, 0);
+  plans.push(selectedPoint);
+  say("Left.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(latest().reply, null);
+  assert.equal(latest().marks.at(-1)?.kind, "pointer");
+  assert.match(requests.at(-1) ?? "", /"request":"Where should I click to export\?"/u);
+  assert.match(requests.at(-1) ?? "", /"question":"Which file\?","answer":"Left."/u);
+  assert.equal(received.length, approvedAt);
+  await turn("Draw a yellow arrow pointing at Export.", { mode: "ask", reply: "Which button?" });
+  const answerArrow = await turn("The second one.", namedTarget);
+  assert.equal(answerArrow.marks.at(-1)?.kind, "arrow");
+  assert.equal(answerArrow.marks.at(-1)?.color, "#ffe34a");
+  assert.equal(answerArrow.reply, null);
+  await turn("Point to Export.", { mode: "ask", reply: "Which one?" });
+  assert.ok((await turn("Left.", send)).error);
+  await turn("Point to Export.", { mode: "ask", reply: "Which one?" });
+  const beforeSwitch = screenshots;
+  switched = true;
+  const wrongWindow = await turn("Right.");
+  switched = false;
+  assert.equal(wrongWindow.error, sourceText("error.computerUse.changed"));
+  assert.equal(wrongWindow.reply, null);
+  assert.equal(screenshots, beforeSwitch);
+  for (const dismiss of ["Never mind.", "Hide your pointer.", "Clear drawings.", "Stop."]) {
+    await turn("Point to Export.", { mode: "ask", reply: "Which one?" });
+    const count: number = requests.length;
+    say(dismiss, true);
+    await idle();
+    assert.equal(latest().reply, null);
+    assert.equal(requests.length, count);
+  }
+  assert.equal(received.length, approvedAt);
+  checked(
+    "A fresh answer to a pointing question keeps the mark and color. It cannot issue input or follow a changed window.",
+  );
+  assistant.command({ kind: "clear" });
+  for (const plan of [
+    { ...namedTarget, ...send },
+    { ...namedTarget, mode: "watch" },
+    { ...namedTarget, clear: true },
+    { ...namedTarget, marks: [namedPointer, namedPointer] },
+    { ...namedTarget, marks: [{ ...namedPointer, kind: "ring" }] },
+    { raw: '["done",300,160,"Choose Export"]' },
+    { raw: '["point",300,160,"click"]' },
+    { raw: '["point",1001,160]' },
+    { raw: '["point",500,20]' },
+  ]) {
+    const bad = await turn("Point out Export.", plan);
+    assert.ok(bad.error, JSON.stringify(plan));
+    assert.deepEqual(bad.marks, []);
+    assert.equal(bad.confirmation, null);
+  }
+  assert.ok((await turn("Describe this app.", selectedPoint)).error);
+  assert.ok((await turn("Draw arrows on the overlay.", { ...namedTarget, ...send })).error);
+  assert.deepEqual(latest().marks, []);
+  const many = await turn("Circle both buttons.", {
+    mode: "done",
+    marks: [
+      { id: "a", kind: "ring", x: 100, y: 180 },
+      { id: "b", kind: "ring", x: 350, y: 180 },
+    ],
+  });
+  assert.equal(many.marks.length, 2);
+  assert.match(requests.at(-1) ?? "", /"control":false/u);
+  assistant.command({ kind: "clear" });
+  assert.equal(received.length, approvedAt);
+  checked(
+    "A missing target clears the queue. Pointing rejects clicks, conflicting marks and invalid positions. Multiple circles cannot issue app input.",
+  );
+  const delayedRing = await hold("Circle Export.", namedTarget);
+  say("Clear drawings.");
+  delayedRing();
+  await idle();
+  assert.deepEqual(latest().marks, []);
+  const delayedPointer = await hold("Point to Export and circle it.", selectedPoint);
+  say("Hide your pointer.");
+  delayedPointer();
+  await idle();
+  assert.deepEqual(
+    latest().marks.map((mark) => mark.kind),
+    ["ring"],
+  );
+  const delayedMany = await hold("Circle both buttons.", {
+    mode: "done",
+    marks: [{ id: "a", kind: "ring", x: 100, y: 180 }],
+  });
+  say("Clear drawings.");
+  delayedMany();
+  await idle();
+  assert.deepEqual(latest().marks, []);
+  const lateReply = await hold("Explain the two routes.", {
+    mode: "done",
+    reply: "Here are the two routes.",
+    marks: [{ id: "route", kind: "line", x: 100, y: 160, x2: 350, y2: 200 }],
+  });
+  say("Clear drawings.");
+  lateReply();
+  await idle();
+  assert.equal(latest().reply, null);
+  assert.deepEqual(latest().marks, []);
+  const latePointer = await hold("Find the title.", {
+    mode: "done",
+    marks: [namedPointer, { id: "title", kind: "ring", x: 880, y: 320 }],
+  });
+  say("Hide your pointer.");
+  latePointer();
+  await idle();
+  assert.deepEqual(
+    latest().marks.map((mark) => mark.kind),
+    ["ring"],
+  );
+  say("Clear drawings.");
+  assert.equal(received.length, approvedAt);
+  checked("A late answer cannot restore drawings or a hidden pointer. Hiding the pointer keeps the ring.");
+  const stalePoint = await hold("Show me where Export is.", namedTarget);
+  say("Left.");
+  switched = true;
+  stalePoint();
+  await idle();
+  switched = false;
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().queued, 0);
+  assert.deepEqual(latest().marks, []);
+  const revokedPoint = await hold("Point to Export.", selectedPoint);
+  say("Down.");
+  sharing = false;
+  revokedPoint();
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.stoppedByUser"));
+  assert.equal(latest().queued, 0);
+  assert.deepEqual(latest().marks, []);
+  sharing = true;
+  const safeAt = screenshots;
+  systemDialog = true;
+  assert.equal((await turn("Circle Export.")).error, sourceText("error.computerUse.permissionRequest"));
+  systemDialog = false;
+  assert.equal(screenshots, safeAt);
+  assert.equal(received.length, approvedAt);
+  checked(
+    "Window changes, access revocation and system permission requests block stale marks and discard later input.",
+  );
+  const stopAt = received.length;
+  plans.push(
+    actions("Move twice", { kind: "key", name: "left" }, { kind: "wait", ms: 3000 }, { kind: "key", name: "right" }),
+  );
+  say("Move left, wait and then right.");
+  await until("view", () => latest().progress?.position === 2);
+  say("Down.");
+  assert.equal(latest().queued, 1);
+  await run(assistant.stop());
+  assert.equal(latest().queued, 0);
+  assert.equal(latest().progress, null);
+  assert.equal(received.length, stopAt + 1);
+  assert.equal(driver.active(), false);
+  assert.equal(tap.sessions().length, 0);
+  checked("Stop during a batch prevents the next input and discards queued requests");
+
+  const revoke = await hold("Check for a small circle.", selected);
+  say("Down.");
+  sharing = false;
+  revoke();
+  await idle();
+  assert.equal(latest().queued, 0);
+  assert.equal(received.length, stopAt + 1);
+  sharing = true;
+  const beforeLocal = requests.length;
+  const beforeFrames = screenshots;
+  const keyAt = received.length;
+  for (const command of ["Next tab.", "Switch to the previous tab.", "Zoom in.", "Zoom out.", "Reset zoom.", "Undo."]) {
+    assert.equal((await turn(command)).error, null, command);
+  }
+  const modifier = process.platform === "darwin" ? "cmd" : "ctrl";
+  assert.deepEqual(
+    received.slice(keyAt).map(({ name, args }) => [name, args.key, args.modifiers]),
+    [
+      ["press_key", "tab", ["ctrl"]],
+      ["press_key", "tab", ["ctrl", "shift"]],
+      ["press_key", "=", [modifier]],
+      ["press_key", "-", [modifier]],
+      ["press_key", "0", [modifier]],
+      ["press_key", "z", [modifier]],
+    ],
+  );
+  cursor = { x: -1280, y: 768 };
+  assert.equal((await turn("Please scroll down by 6 lines.")).error, null);
+  const scroll = received.at(-1);
+  assert.equal(scroll?.name, "scroll");
+  assert.equal(scroll.args.direction, "down");
+  assert.equal(scroll.args.amount, 6);
+  const scrollReads = widthReads;
+  cursor = { x: 10, y: 10 };
+  await turn("Scroll left a little.");
+  assert.equal(widthReads, scrollReads);
+  assert.equal(received.at(-1)?.args.direction, "left");
+  assert.equal(received.at(-1)?.args.amount, 1);
+  assert.equal(received.at(-1)?.args.x, 600);
+  moved = true;
+  assert.equal((await turn("Scroll right.")).error, null);
+  assert.equal(widthReads, scrollReads + 1);
+  assert.equal((await turn("Undo.")).error, null);
+  assert.equal((await turn("Scroll up.")).error, null);
+  assert.equal(widthReads, scrollReads + 2);
+  moved = false;
+  checked("A second scroll reuses the width. A window move or another action forces a fresh read.");
+  controls = [{ name: "Search" }];
+  const beforeOutline = received.length;
+  const oval = (await turn("Draw an ellipse around the Search button on the overlay. Do not click.")).marks.at(-1);
+  assert.ok(oval && oval.kind === "ellipse" && oval.x2 && oval.y2);
+  assert.ok(oval.x < 556.25 && oval.x2 > 643.75 && oval.y < 488.29 && oval.y2 > 574.21);
+  const frame = (await turn("Put a blue box around the Search button on the screen.")).marks.at(-1);
+  assert.ok(frame && frame.kind === "box" && frame.color === "#63b8ff");
+  assert.equal(received.length, beforeOutline);
+  say("Clear drawings.");
+  checked("Use the checked button bounds for overlay outlines. A mark sends no mouse input.");
+  const searchPoint = await turn("Point at the Search button.");
+  assert.ok(searchPoint.marks.some((m) => m.kind === "pointer" && m.x === 600 && m.y === 531.25));
+  const readAt = version;
+  const lookedUp = cursorLookups;
+  const firstPreview = previews.length;
+  await turn("Click the Search button.");
+  assert.equal(version, readAt + 2);
+  assert.deepEqual(previews.slice(firstPreview), [{ x: 600, y: 531.25 }, null]);
+  const press = received.at(-1);
+  assert.equal(press?.name, "click");
+  assert.equal(press.args.action, "press");
+  assert.equal(press.args.element_token, `s${version.toString(16).padStart(8, "0")}:1`);
+  assert.equal(press.args.ui_tree_revision, version);
+  assert.equal(press.args.x, undefined);
+  assert.equal(cursorLookups, lookedUp);
+  const targetCursor = tap.sessions().find((item) => item.pointer?.tool === "click")?.pointer;
+  assert.ok(targetCursor?.rapid);
+  assert.deepEqual([targetCursor.x, targetCursor.y, targetCursor.screenshotWidth], [864, 464, 1440]);
+  assert.equal(requests.length, beforeLocal);
+  assert.equal(screenshots, beforeFrames);
+  checked(
+    "Local tabs, zoom, undo, scroll, point and Search work without a screenshot or a model decision. A fresh token selects Search.",
+  );
+
+  controls = [{ name: "Search" }, { name: "Preview", offset: 200 }];
+  const localStart = received.length;
+  assert.equal((await turn("Click Preview, then click Search.")).error, null);
+  assert.deepEqual(
+    received.slice(localStart).map(({ args }) => String(args.element_token).split(":")[1]),
+    ["2", "1"],
+  );
+  assert.equal(requests.length, beforeLocal);
+  assert.equal(screenshots, beforeFrames);
+  controls = [{ name: "Search" }, { name: "Preview", offset: 200 }];
+  events.once("action", () => {
+    controls = [
+      { name: "Search", offset: 36 },
+      { name: "Preview", offset: 200 },
+    ];
+  });
+  const staleBatch = await turn("Click Preview, then click Search.");
+  assert.equal(staleBatch.error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, localStart + 3);
+  controls = [{ name: "Search" }, { name: "Send", offset: 200 }];
+  await turn("Click Search, then click Send.", { mode: "ask", reply: "Which message?" });
+  assert.equal(received.length, localStart + 3);
+  checked(
+    "A sequence only uses known local controls. A moved second button stops the sequence. A mixed request sends no partial input.",
+  );
+  controls = [{ name: "Search" }];
+  nextControls = [{ name: "Search", offset: 20 }];
+  const changedOutline = await turn("Draw a box around the Search button on the overlay.");
+  assert.equal(changedOutline.error, sourceText("error.computerUse.changed"));
+  assert.ok(!changedOutline.marks.some((mark) => mark.kind === "box"));
+  controls = [{ name: "Search" }, { name: "Search", offset: 200 }];
+  const ambiguous = await turn("Draw a box around the Search button on the overlay.", {
+    mode: "ask",
+    reply: "Which Search button?",
+  });
+  assert.equal(ambiguous.reply?.text, "Which Search button?");
+  assert.equal(received.length, localStart + 3);
+  checked("A moved button blocks the outline. Two matching buttons need a choice. Neither sends input.");
+  const pressed = received.length;
+  controls = [{ name: "Atlas" }];
+  const atlas = { raw: '["done",600,340,"Choose Atlas"]' };
+  const releaseButton = await hold("Click Atlas.", atlas);
+  assert.deepEqual(previews.at(-1), { x: 600, y: 531.25 });
+  assert.equal(received.length, pressed);
+  controls = [{ name: "Atlas", offset: 20 }];
+  say("Undo.");
+  releaseButton();
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, pressed);
+  assert.equal(latest().queued, 0);
+  assert.equal(previews.at(-1), null);
+  controls = [{ name: "Atlas" }];
+  const releasePreview = await hold("Click Atlas.", atlas);
+  assert.ok(previews.at(-1));
+  await run(assistant.stop());
+  assert.equal(previews.at(-1), null);
+  releasePreview();
+  assert.equal(received.length, pressed);
+  checked(
+    "The pointer appears before the model replies. Stop clears it. A moved button cancels the click and the queue.",
+  );
+  for (const rows of [
+    [{ name: "Atlas", disabled: true }],
+    [{ name: "Atlas" }, { name: "Atlas", offset: 200 }],
+    [{ name: "Atlas", offset: 200 }],
+  ]) {
+    controls = rows;
+    assert.equal((await turn("Click Atlas.", atlas)).error, sourceText("error.computerUse.changed"));
+    assert.equal(received.length, pressed);
+  }
+  controls = [{ name: "Atlas" }, { name: "Birch" }];
+  assert.equal((await turn("Click Atlas.", atlas)).error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, pressed);
+  controls = [{ name: "Search" }, { name: "Delete" }];
+  await turn("Click Search.", { mode: "ask", reply: "Which button?" });
+  assert.equal(received.length, pressed);
+  controls = [{ name: "Delete" }];
+  assert.equal((await turn("Click the red button.", atlas)).error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, pressed);
+  checked("Overlapping native targets and an undisclosed Delete action stop before input.");
+  controls = [{ name: "Search" }];
+  truncated = true;
+  await turn("Click Search.", { mode: "ask", reply: "Which Search button?" });
+  truncated = false;
+  assert.equal(received.length, pressed);
+  controls = [{ name: "Send" }];
+  const pendingPress = (await turn("Send the draft.", send)).confirmation;
+  assert.ok(pendingPress);
+  assert.equal(received.length, pressed);
+  controls = [{ name: "Send", disabled: true }];
+  assistant.command({ kind: "accept", requestId: pendingPress.requestId });
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, pressed);
+  checked(
+    "Duplicate, disabled, mismatched and truncated controls do not trigger a local click. Approval rechecks Send.",
+  );
+  controls = [];
+  sharing = false;
+  await turn("Undo.", { mode: "ask", reply: "Please share the screen." });
+  sharing = true;
+  await turn("Scroll down if you see the page.", { mode: "ask", reply: "Which page?" });
+  assert.equal(received.length, pressed);
+  checked("A conditional instruction and a request without screen access cannot use shortcuts.");
+  controls = [{ name: "Birch" }, { name: "Atlas", offset: 200 }];
+  const choicesAt = received.length;
+  const choose = (clicks: number[]) => ({ mode: "done", clicks, summary: "Select both buttons." });
+  for (const invalid of [[1], [1, 1], [0, 2], [1.5, 2], [1, 3], [1, 2]]) {
+    const result = await turn("Click Atlas, then Birch.", choose(invalid));
+    assert.ok(result.error);
+    assert.equal(received.length, choicesAt);
+  }
+  const choice = await turn("Click two buttons in alphabetical order.", choose([2, 1]));
+  assert.equal(choice.error, null);
+  assert.match(requests.at(-1) ?? "", /"buttons":\[\{"id":1,"x":600,"y":340\},\{"id":2,"x":725,"y":340\}\]/u);
+  const lastLine = requests.at(-1)?.split("\n").at(-1);
+  assert.ok(lastLine);
+  const offered = parseAnswerLine(lastLine);
+  assert.ok(isDynamicRecord(offered));
+  assert.doesNotMatch(JSON.stringify(offered.buttons), /Atlas|Birch|s0000/iu);
+  assert.deepEqual(
+    received.slice(choicesAt).map((call) => String(call.args.element_token).split(":")[1]),
+    ["2", "1"],
+  );
+  checked(
+    "A short model selection uses only the offered positions and the requested order. The client rejects missing, repeated and wrong choices.",
+  );
+  controls = [];
+  if (process.platform === "darwin") {
+    const modified = actions("Select the second shape with Shift.", {
+      kind: "click",
+      modifier: "shift",
+      x: 400,
+      y: 220,
+    });
+    const started = received.length;
+    const pending = (await turn("Select the second shape with Shift.", modified)).confirmation;
+    assert.ok(pending);
+    assert.match(pending.text, /mouse pointer/u);
+    assistant.command({ kind: "dismiss", requestId: pending.requestId });
+    assistant.command({ kind: "accept", requestId: pending.requestId });
+    assert.equal(received.length, started);
+    fixedFrame = 63;
+    const fresh = (await turn("Select the second shape with Shift.", modified)).confirmation;
+    assert.ok(fresh);
+    assert.notEqual(fresh.requestId, pending.requestId);
+    plans.push({ mode: "done", reply: "Selected." });
+    assistant.command({ kind: "accept", requestId: fresh.requestId });
+    await idle();
+    assistant.command({ kind: "accept", requestId: fresh.requestId });
+    assert.equal(latest().error, null);
+    assert.equal(received.length, started + 1);
+    assert.equal(received.at(-1)?.args.delivery_mode, "foreground");
+    assert.deepEqual(received.at(-1)?.args.modifier, ["shift"]);
+    fixedFrame = undefined;
+    const drag = actions("Move the shape.", { kind: "drag", x: 300, y: 220, x2: 540, y2: 330 });
+    dragRejected = true;
+    const rejectedAt = screenshots;
+    const alternative = await turn(
+      "Move this shape.",
+      drag,
+      actions("Use the alignment menu.", { kind: "menu", path: ["Arrange", "Align"] }),
+    );
+    assert.equal(alternative.error, null);
+    assert.equal(dragRejected, false);
+    assert.equal(screenshots, rejectedAt + 2);
+    assert.match(requests.at(-1) ?? "", /refused the first drag/u);
+    assert.equal(received.length, started + 2);
+    assert.equal(received.at(-1)?.name, "invoke_menu");
+    dragRejected = true;
+    const blocked = await turn("Move this shape.", drag, drag);
+    assert.equal(blocked.error, sourceText("error.computerUse.backgroundDrag"));
+    assert.equal(received.length, started + 2);
+    checked(
+      "A refused drag permits a different method on a fresh screen. Repeated drags stop. Modified clicks still need approval.",
+    );
+  }
+  const askStart = received.length;
+  const clarifySide = await turn("Put a caption on the photo.", {
+    mode: "ask",
+    reply: "Which side?",
+    memory: "Add the caption to the photo after choosing the side.",
+  });
+  assert.equal(clarifySide.reply?.text, "Which side?");
+  plans.push({ mode: "ignore" });
+  say("Unrelated background speech.", true);
+  await idle();
+  plans.push({ mode: "ask", reply: "What color?" });
+  say("Left.", true);
+  await idle();
+  assert.match(requests.at(-1) ?? "", /Which side/u);
+  assert.match(requests.at(-1) ?? "", /Add the caption/u);
+  assert.doesNotMatch(requests.at(-1) ?? "", /Unrelated background speech/u);
+  assert.match(requests.at(-1) ?? "", /"pendingRequest":"Put a caption on the photo\."/u);
+  await turn("Make it blue.", { mode: "done", reply: "Blue on the left." });
+  assert.match(requests.at(-1) ?? "", /What color/u);
+  assert.equal(latest().reply?.text, "Blue on the left.");
+  assert.equal(received.length, askStart);
+  checked("A short answer continues the task instead of pressing an arrow or restyling the reply.");
+  await turn("Fill in the search field.", { mode: "ask", reply: "What should I enter?" });
+  const entered = await turn(
+    "Blue folders.",
+    actions("Enter the search text.", { kind: "type", text: "Blue folders" }),
+  );
+  assert.equal(entered.error, null);
+  assert.equal(entered.reply, null);
+  assert.equal(received.at(-1)?.args.text, "Blue folders");
+  checked("A completed action clears the old question. Ignored speech stays out of later requests.");
+  const inputStart = received.length;
+  const region = { x: 210, y: 192, x2: 480, y2: 325 };
+  const write = {
+    ...actions("Fill in the search field.", { kind: "type", text: "paper" }),
+    check: region,
+    reply: "The field contains paper.",
+  };
+  fixedFrame = 71;
+  events.once("action", () => {
+    fixedFrame = 72;
+  });
+  const written = await turn(
+    "Search for paper.",
+    { ...write, mode: "continue", nextMs: 0 },
+    { mode: "done", reply: "There are two results." },
+  );
+  assert.equal(written.error, null);
+  assert.equal(written.reply?.text, "There are two results.");
+  assert.match(requests.at(-1) ?? "", /Visible change detected/u);
+  assert.equal(received.length, inputStart + 1);
+  const oldStates = states.length;
+  const unchanged = await turn("Enter paper again.", write, {
+    mode: "ask",
+    reply: "I cannot see the change. Check the field?",
+  });
+  assert.equal(unchanged.error, null);
+  assert.equal(unchanged.reply?.text, "I cannot see the change. Check the field?");
+  assert.ok(states.slice(oldStates).every((state) => state.reply?.text !== write.reply));
+  assert.equal(received.length, inputStart + 2);
+  assert.match(requests.at(-1) ?? "", /"control":false/u);
+  assert.match(requests.at(-1) ?? "", /did not visibly change/u);
+  const replay = await turn("Fill in the filter.", write, write);
+  assert.equal(replay.error, sourceText("error.computerUse.enable"));
+  assert.equal(received.length, inputStart + 3);
+  checked(
+    "A result check uses new pixels. An unchanged field gets one read-only inspection without a success message or duplicate input.",
+  );
+  const line = { kind: "line", x: 310, y: 380, x2: 390, y2: 330 };
+  const drawing = (items: unknown[], tools: DynamicRecord = { line: "p" }) => ({
+    mode: "done",
+    summary: "Connect the labels.",
+    edits: { tools, items },
+  });
+  const corners = Array.from({ length: 12 }, (_, i) => [
+    Math.round(320 + 65 * Math.cos((i * Math.PI) / 6)),
+    Math.round(320 + 65 * Math.sin((i * Math.PI) / 6)),
+  ]);
+  const startOutline = received.length;
+  events.once("action", () => {
+    fixedFrame = 74;
+  });
+  const outline = await turn(
+    "Draw a circle on the open chart.",
+    drawing([{ kind: "path", points: [...corners, corners[0]] }]),
+  );
+  assert.equal(outline.error, null);
+  assert.equal(received.slice(startOutline).filter((item) => item.name === "click").length, 13);
+  const modelCount = requests.length;
+  await turn("Press left.");
+  assert.equal(requests.length, modelCount);
+  assert.equal(received.at(-1)?.args.key, "left");
+  checked(
+    "A path with twelve corners can close at its first point. An explicit arrow command still runs locally after an edit.",
+  );
+  const rowStart = received.length;
+  events.once("action", () => {
+    fixedFrame = 75;
+  });
+  const shortEdits = await turn(
+    "Add a path, line and caption to the chart.",
+    drawing(
+      [
+        [
+          "path",
+          [
+            [220, 350],
+            [270, 350],
+            [290, 380],
+          ],
+        ],
+        ["line", 310, 380, 390, 330],
+        ["label", 350, 415, "Frost"],
+      ],
+      { line: "p", text: "n" },
+    ),
+  );
+  assert.equal(shortEdits.error, null);
+  const editable = received.slice(rowStart);
+  assert.equal(editable.filter(({ name }) => name === "click").length, 6);
+  assert.deepEqual(
+    editable.filter(({ name }) => name === "type_text").map(({ args }) => args.text),
+    ["Frost"],
+  );
+  const editPrompt = requests.at(-1) ?? "";
+  assert.match(screenAssistantPrompt("codex", editPrompt), /\[kind,x,y,text\] for a label/u);
+  assert.match(screenAssistantPrompt("claude", editPrompt), /\{kind:"label",x,y,text\}/u);
+  checked("A short edit batch draws a path, line and label in the document. Claude keeps the original edit format.");
+  const actionCount = received.length;
+  const edit = drawing([line]);
+  const connect = "Connect the two labels.";
+  for (const invalid of [
+    { ...edit, actions: [{ kind: "click", x: 405, y: 380 }] },
+    drawing([line], { line: "cmd" }),
+    drawing([line], { text: "n" }),
+    drawing([line], { line: "p", text: "p" }),
+    drawing([line], { rectangle: "d" }),
+    drawing([{ ...line, tool: "l" }]),
+    drawing([["line", 310, 380, 390, 330, "extra"]]),
+    drawing([["label", 350, 415, "Frost", "extra"]], { text: "n" }),
+    drawing([
+      [
+        "path",
+        [
+          [220, 350],
+          [270, 350],
+        ],
+        "extra",
+      ],
+    ]),
+    drawing([
+      [
+        "path",
+        [
+          [220, 350],
+          [270, 6400],
+        ],
+      ],
+    ]),
+    drawing([["click", 310, 380, 390, 330]]),
+    drawing(
+      [
+        ["line", 310, 380, 390, 330],
+        ["label", 350, 415, "A\nB"],
+      ],
+      { line: "p", text: "n" },
+    ),
+    { ...edit, edits: { items: [line] } },
+    drawing([{ ...line, x: 1002 }]),
+    drawing([{ ...line, x: 425, y: 60 }]),
+    drawing([{ ...line, x: 425, y: 52, x2: 605, y2: 52 }]),
+    drawing([{ ...line, x: 570, y: 320 }]),
+    drawing([
+      {
+        kind: "path",
+        points: [
+          [240, 220],
+          [240, 220],
+        ],
+      },
+    ]),
+    drawing([{ kind: "label", x: 440, y: 310, text: "secret\nnext" }], { text: "t" }),
+    drawing(Array.from({ length: 6 }, () => ({ ...line, kind: "ellipse" }))),
+    { ...edit, summary: "Send the document." },
+    { ...edit, mode: "ask", reply: "Would you like this?" },
+    { ...edit, repeat: { count: 2, intervalMs: 500 } },
+    { ...write, check: { ...region, x2: 175 } },
+    { ...write, check: { ...region, x: 5 } },
+    { ...write, check: { ...region, y: 58 } },
+    drawing([{ kind: "path", points: Array.from({ length: 13 }, (_, i) => [201 + 9 * i, 339]) }]),
+    { ...write, check: { ...region, y: 926 } },
+  ]) {
+    controls = [{ name: "Search" }];
+    const rejected = await turn(connect, invalid);
+    assert.ok(rejected.error, JSON.stringify(invalid));
+    assert.equal(received.length, actionCount);
+  }
+  controls = [];
+  const releaseEdit = await hold(connect, edit);
+  say("On the left.", true);
+  switched = true;
+  releaseEdit();
+  await idle();
+  switched = false;
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().queued, 0);
+  assert.equal(received.length, actionCount);
+  const releaseStale = await hold(connect, edit);
+  fixedFrame = 73;
+  releaseStale();
+  await idle();
+  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(received.length, actionCount);
+  fixedFrame = undefined;
+  checked(
+    "Invalid plans, hidden points, button overlap, stale regions or changed windows stop all edits before input.",
+  );
+  assistant.command({ kind: "clear" });
+  const subject = { kind: "near", x: 740, y: 320, x2: 820, y2: 352, side: "below" };
+  const explained = await turn("What is the error in the chart?", {
+    mode: "done",
+    reply: "Missing label.",
+    replyPosition: subject,
+  });
+  assert.deepEqual(explained.reply?.position, { kind: "near", x: 740, y: 500, x2: 820, y2: 550, side: "below" });
+  const pinned = await turn("What is the total? Answer in the upper left corner.", {
+    mode: "done",
+    reply: "Forty.",
+    replyPosition: subject,
+  });
+  assert.deepEqual(pinned.reply?.position, { kind: "at", x: 0, y: 0 });
+  const guide = await turn("Show which part of this diagram to change.", {
+    mode: "done",
+    reply: "Change this label.",
+    marks: [{ id: "focus", kind: "arrow", x: 455, y: 250, x2: 540, y2: 350 }],
+  });
+  assert.deepEqual(guide.reply?.position, { kind: "mark", id: "focus" });
+  const attached = await turn("Explain that arrow.", {
+    mode: "done",
+    reply: "Follow this arrow.",
+    replyPosition: { kind: "mark", id: "focus", side: "left" },
+  });
+  assert.deepEqual(attached.reply?.position, { kind: "mark", id: "focus", side: "left" });
+  const withoutTarget = await turn("Continue without the arrow.", { mode: "done", remove: ["focus"] });
+  assert.equal(withoutTarget.reply?.position, undefined);
+  assert.equal(withoutTarget.reply?.text, "Follow this arrow.");
+  const old = await turn("What is the time?", { mode: "done", reply: "Noon." });
+  assert.equal(old.reply?.position, undefined);
+  for (const bad of [
+    { ...subject, y2: 680 },
+    { ...subject, x: -1 },
+    { kind: "at", x: 1580, y: 140 },
+    { ...subject, actions: [] },
+  ]) {
+    const unsafe = await turn("Check the chart again.", { mode: "done", reply: "Bad", replyPosition: bad });
+    assert.ok(unsafe.error);
+    assert.equal(unsafe.reply?.text, "Noon.");
+  }
+  assert.equal(received.length, actionCount);
+  checked(
+    "The client scales answer bounds, honors the requested position and follows a drawing by ID. Bad hints never trigger input.",
+  );
+  {
+    const replyOnly = { mode: "done", reply: "Late", replyPosition: subject };
+    const draft = await hold("Explain the chart.", replyOnly);
+    const showReply = drawings.at(-1);
+    assert.ok(showReply);
+    const keepReply = (text: string) => text;
+    showReply(JSON.stringify(replyOnly).slice(0, -1), keepReply);
+    assert.equal(latest().reply?.text, "Noon.");
+    showReply(JSON.stringify(replyOnly), keepReply);
+    const early = latest();
+    assert.ok(early.busy);
+    assert.equal(early.reply?.text, "Late");
+    assert.deepEqual(early.reply?.position, explained.reply?.position);
+    draft();
+    await idle();
+    assert.deepEqual(latest().reply, early.reply);
+    const cancelled = await hold("Explain the next chart.", { mode: "done", reply: "Cancelled." });
+    const lateReply = drawings.at(-1);
+    lateReply?.('{"mode":"done","reply":"Cancelled."}', keepReply);
+    assert.equal(latest().reply?.text, "Cancelled.");
+    await run(assistant.stop());
+    cancelled();
+    lateReply?.(JSON.stringify({ mode: "done", reply: "Stale." }), keepReply);
+    assert.deepEqual(latest().reply, early.reply);
+    checked("A complete reply appears before the turn ends. Stop restores the earlier answer and rejects late events.");
+    const hiddenAnswer = await hold("Explain the chart.", replyOnly);
+    const hidePreview = drawings.at(-1);
+    hidePreview?.('{"mode":"done","reply":"Hidden."}', keepReply);
+    assert.equal(latest().reply?.text, "Hidden.");
+    say("Hide the reply.");
+    assert.equal(latest().reply, null);
+    hidePreview?.(JSON.stringify(replyOnly), keepReply);
+    assert.equal(latest().reply, null);
+    hiddenAnswer();
+    await idle();
+    assert.equal(latest().reply, null);
+    assert.equal(received.length, actionCount);
+    checked("A hidden answer cannot return when the provider completes the current task.");
+  }
+  const after = requests.length;
+  lateFrame = true;
+  await turn("The display changes during capture.");
+  assert.equal(requests.length, after);
+  assert.equal(received.length, actionCount);
+  checked("Revocation during a capture or a decision cancels the request and its queue");
+  for (const prompt of requests)
+    for (const provider of ["codex", "claude"] as const)
+      assert.doesNotMatch(redactSecrets(screenAssistantPrompt(provider, prompt)), /\[redacted-unscanned\]/u);
+  checked(
+    "The model receives the decision format for point, click, queue and drawing requests after secret redaction.",
+  );
+  await run(assistant.stop());
+  assistant.close();
+  assert.ok(disposed);
+  say("This cannot reach the provider.");
+  assert.equal(requests.length, after);
+  await observeDisplay();
+  report.passed = true;
+} finally {
+  assistant.close();
+  driver.dispose();
+  await run(reads.close().pipe(Effect.ignore));
+  await run(tap.close());
+  for (const socket of sockets) socket.destroy();
+  await new Promise<void>((resolve) => daemon.close(() => resolve()));
+  rmdirSync(work);
+  const path = join(directory, "report.json");
+  writeFileSync(
+    path,
+    `${JSON.stringify(
+      {
+        ...report,
+        screenshots,
+        strips,
+        steps: requests.length,
+        actions: received.map((v) => v.name),
+        ended,
+        releaseCount,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  process.stdout.write(`${path}\n`);
+}

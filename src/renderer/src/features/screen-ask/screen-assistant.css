@@ -1,0 +1,342 @@
+:root[data-surface="screen-ink"],
+:root[data-surface="screen-ink"] body,
+:root[data-surface="screen-ink"] #root,
+.screen-ink,
+.screen-ink canvas {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+}
+
+.screen-ink-reply,
+.screen-assistant {
+  background: var(--openbot-bg-canvas);
+  color: var(--openbot-text-primary);
+  font-family: var(--openbot-font-sans);
+  box-shadow: 0 0 0 1px var(--openbot-dialog-ring);
+}
+
+.screen-ink-reply {
+  --reply-step: min(var(--openbot-duration-fast) / 3, 2 * var(--openbot-duration-overlay) / var(--reply-beats));
+  position: absolute;
+  width: max-content;
+  overflow: hidden;
+  padding: 0.6em 1em;
+  line-height: 1.4;
+  font-weight: var(--openbot-weight-medium);
+  border-radius: var(--openbot-radius-bubble);
+  text-align: start;
+  text-wrap: balance;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.screen-ink-reply > span + span {
+  animation: assistant-word var(--openbot-duration-normal) ease-out calc(var(--word-start) * var(--reply-step))
+    backwards;
+}
+
+.screen-ink-reply[data-dense] {
+  white-space: normal;
+  line-height: 1.16;
+}
+
+.screen-ink-reply[data-tinted] {
+  color: var(--reply-color);
+  background: var(--openbot-paper-text);
+}
+
+@supports (color: contrast-color(currentColor)) {
+  .screen-ink-reply[data-tinted] {
+    background: color-mix(in srgb, contrast-color(var(--reply-color)) 94%, var(--openbot-bg-canvas));
+  }
+}
+
+.screen-assistant {
+  --agent-avatar-outline: var(--openbot-bg-canvas);
+  position: fixed;
+  inset: var(--openbot-space-0-5) var(--openbot-space-0-5) auto;
+  max-height: calc(100vh - var(--openbot-space-1));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--openbot-radius-modal);
+  user-select: none;
+  -webkit-app-region: no-drag;
+  transition: border-radius var(--openbot-duration-normal) var(--openbot-ease-out);
+}
+
+.screen-assistant[data-expanded] {
+  border-radius: var(--openbot-radius-bubble);
+}
+
+.screen-assistant-head,
+.screen-assistant-tools,
+.screen-assistant-field,
+.screen-assistant-consent > div {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.screen-assistant-head {
+  position: relative;
+  height: 60px;
+  padding-inline: var(--openbot-space-2);
+}
+
+.screen-assistant .screen-assistant-identity {
+  flex: 1 1 auto;
+  height: auto;
+  min-width: 0;
+  padding: var(--openbot-space-0-5);
+  border-radius: var(--openbot-radius-bubble);
+  justify-content: flex-start;
+  gap: var(--openbot-space-1-5);
+  text-align: start;
+}
+
+.screen-assistant-identity .screen-assistant-avatar {
+  --agent-avatar-optical-offset: calc(var(--openbot-control-lg) * -0.14);
+  width: var(--openbot-control-lg);
+  height: var(--openbot-control-lg);
+  flex: none;
+}
+
+.screen-assistant-copy {
+  display: grid;
+  min-width: 0;
+  font-size: var(--openbot-text-xs);
+  line-height: var(--openbot-leading-xs);
+  font-weight: var(--openbot-weight-regular);
+  font-variant-numeric: tabular-nums;
+  color: var(--openbot-text-muted);
+}
+
+.screen-assistant-copy > * {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.screen-assistant-copy [role="status"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.screen-assistant-copy strong {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+  color: var(--openbot-text-primary);
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
+  font-weight: var(--openbot-weight-semibold);
+}
+
+.screen-assistant-copy strong > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.screen-assistant-copy .screen-assistant-active-wave {
+  flex: none;
+  color: var(--openbot-accent);
+  mask-image: none;
+}
+
+.screen-assistant-head .screen-assistant-wave {
+  flex: 0 2 58px;
+  color: var(--openbot-accent);
+  margin-inline: var(--openbot-space-1) var(--openbot-space-2);
+  mask-image: linear-gradient(to right, transparent, currentColor 12%, currentColor 88%, transparent);
+}
+
+.screen-assistant-tools {
+  gap: var(--openbot-space-1);
+}
+
+.screen-assistant-tools .ui-button,
+.screen-assistant-field .ui-button {
+  border-radius: var(--openbot-radius-pill);
+}
+
+.screen-assistant-tools .ui-button {
+  position: relative;
+}
+
+.screen-assistant-tools .ui-button::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--openbot-space-1)) calc(-1 * var(--openbot-space-0-5));
+}
+
+.screen-assistant-tools .ui-button-variant-ghost {
+  color: var(--openbot-text-secondary);
+}
+
+.screen-assistant-tools .ui-button[aria-pressed="true"] {
+  color: var(--openbot-accent-text);
+  background: var(--openbot-accent-soft);
+}
+
+.screen-assistant-tools .screen-assistant-queue {
+  padding-inline: var(--openbot-space-2);
+  gap: var(--openbot-space-1);
+  font-variant-numeric: tabular-nums;
+  background: var(--openbot-accent-soft);
+  color: var(--openbot-accent-text);
+}
+
+.screen-assistant-queue:not(:hover, :focus-visible) .screen-assistant-remove,
+.screen-assistant-queue:is(:hover, :focus-visible) .screen-assistant-layers {
+  display: none;
+}
+
+.screen-assistant-head .screen-assistant-progress {
+  position: absolute;
+  inset: auto var(--openbot-space-6) var(--openbot-space-0-5);
+  width: auto;
+  pointer-events: none;
+}
+
+.screen-assistant-progress .ui-progress-fill {
+  background: var(--openbot-accent);
+}
+
+.screen-assistant-tools .screen-assistant-mic[aria-pressed="true"] {
+  color: var(--openbot-text-on-accent);
+  background: var(--openbot-accent);
+}
+
+.screen-assistant-tools .screen-assistant-start,
+.screen-assistant-tools .screen-assistant-stop {
+  margin-inline-end: var(--openbot-space-1);
+  font-size: var(--openbot-text-md);
+  font-weight: var(--openbot-weight-semibold);
+}
+
+.screen-assistant .ui-button {
+  transition:
+    background-color var(--openbot-duration-fast) var(--openbot-ease-out),
+    color var(--openbot-duration-fast) var(--openbot-ease-out),
+    scale var(--openbot-duration-fast) var(--openbot-ease-out);
+}
+
+.screen-assistant .ui-button-variant-ghost:hover:not(:disabled) {
+  background: var(--openbot-bg-control-hover);
+  color: var(--openbot-text-primary);
+}
+
+.screen-assistant .ui-button[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--openbot-accent-text);
+  background: var(--openbot-accent-strong);
+}
+
+.screen-assistant .ui-button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.screen-assistant-consent,
+.screen-assistant-entry,
+.screen-assistant-error {
+  min-height: 0;
+  margin: 0;
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  animation: assistant-arrive var(--openbot-duration-normal) var(--openbot-ease-out);
+}
+
+.screen-assistant-entry {
+  flex: none;
+  padding: 0 var(--openbot-space-2) var(--openbot-space-2);
+}
+
+.screen-assistant-field {
+  gap: var(--openbot-space-1);
+  padding: var(--openbot-space-1);
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: var(--openbot-radius-bubble);
+  background: var(--openbot-bg-control);
+}
+
+.screen-assistant-field:focus-within {
+  border-color: var(--openbot-border-focus);
+}
+
+.screen-assistant-field .ui-input,
+.screen-assistant-field .ui-input:focus,
+.screen-assistant-field .ui-input:focus-visible {
+  min-width: 0;
+  flex: 1;
+  padding-inline: var(--openbot-space-2);
+  height: var(--openbot-control-md);
+  background: transparent;
+  color: var(--openbot-text-primary);
+  border: none;
+  outline: none;
+  box-shadow: none;
+  font-size: var(--openbot-text-md);
+}
+
+.screen-assistant-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--openbot-space-3);
+  padding: var(--openbot-space-3) var(--openbot-space-4);
+  border-top: 1px solid var(--openbot-border-strong);
+}
+
+.screen-assistant-consent strong {
+  overflow: auto;
+  user-select: text;
+  line-height: var(--openbot-leading-sm);
+  font-weight: var(--openbot-weight-medium);
+}
+
+.screen-assistant-consent > div {
+  justify-content: flex-end;
+  gap: var(--openbot-space-2);
+}
+
+.screen-assistant-error {
+  overflow: auto;
+  padding: var(--openbot-space-1) var(--openbot-space-4) var(--openbot-space-3);
+  color: var(--openbot-danger-text);
+  user-select: text;
+}
+
+@keyframes assistant-word {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes assistant-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--openbot-space-1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-assistant,
+  .screen-assistant .ui-button,
+  .screen-assistant-consent,
+  .screen-assistant-entry,
+  .screen-assistant-error,
+  .screen-ink-reply > span + span {
+    animation: none;
+    transition: none;
+  }
+
+  .screen-assistant .ui-button:active:not(:disabled) {
+    scale: 1;
+  }
+}

@@ -1,14 +1,47 @@
 import {
+  isScreenAskImage,
   isScreenAskReplies,
   isScreenAskSnapshot,
   isScreenAskTarget,
+  isScreenAskWorkspace,
+  isScreenAssistantView,
+  type ScreenAskImage,
+  type ScreenAskLaunch,
   type ScreenAskReplies,
-  type ScreenAskSnapshot,
   type ScreenAskTarget,
+  type ScreenAssistantView,
+  type ScreenShortcutStatuses,
 } from "@openbot/contracts/ipc";
+import { isDynamicRecord } from "@openbot/contracts/runtime-values";
+import { decodeGlobalShortcutStatus } from "./shortcut-decoding";
 
-export function decodeScreenAskSnapshot(value: unknown): ScreenAskSnapshot {
-  if (isScreenAskSnapshot(value)) return value;
+export function decodeScreenShortcuts(value: unknown): ScreenShortcutStatuses {
+  if (!isDynamicRecord(value)) throw new Error("Invalid screen shortcut settings.");
+  return {
+    askScreen: decodeGlobalShortcutStatus(value.askScreen),
+    screenMode: decodeGlobalShortcutStatus(value.screenMode),
+  };
+}
+
+export function decodeScreenSessionStarted(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  throw new Error("Invalid screen session state.");
+}
+
+export function decodeScreenAssistantView(value: unknown): ScreenAssistantView {
+  if (isScreenAssistantView(value)) return value;
+  throw new Error("Invalid screen assistant view.");
+}
+
+export function decodeScreenAskImage(value: unknown): ScreenAskImage {
+  if (isScreenAskImage(value)) return value;
+  throw new Error("Invalid screen area image.");
+}
+
+export function decodeScreenAskLaunch(value: unknown): ScreenAskLaunch {
+  if (isDynamicRecord(value) && value.mode === "quick" && isScreenAskWorkspace(value.workspace) && !("image" in value))
+    return { mode: "quick", workspace: value.workspace };
+  if (isScreenAskSnapshot(value) && !("mode" in value)) return value;
   throw new Error("Invalid screen selection image.");
 }
 

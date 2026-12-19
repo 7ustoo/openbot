@@ -19,7 +19,7 @@ import {
   UserRound,
 } from "@openbot/ui";
 import { SHORTCUT_COMMANDS, SHORTCUT_TITLES } from "@openbot/ui/features/settings/keyboard-shortcuts";
-import { screenShortcut, selectionShortcut } from "../../global-shortcut-preference";
+import { modeShortcut, screenShortcut, selectionShortcut } from "../../global-shortcut-preference";
 
 export type SettingsTab =
   | "general"
@@ -54,6 +54,7 @@ export function settingsRowShown(
 ): boolean {
   if (row.titleKey === "chat.meet.modelSection" && !meetEnabled) return false;
   if (row.titleKey === SHORTCUT_TITLES.askScreen && !screenShortcut.available()) return false;
+  if (row.titleKey === SHORTCUT_TITLES.screenMode && !modeShortcut.available()) return false;
   if (row.titleKey === SHORTCUT_TITLES.readSelection && !selectionShortcut.available()) return false;
   if (row.windows !== undefined && row.windows !== (platform === "win32")) return false;
   return row.macOS === undefined || row.macOS === (platform === "darwin");
@@ -186,6 +187,7 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
       { titleKey: "chat.meet.modelSection", descriptionKey: "chat.meet.model" },
       { titleKey: "settings.voice.languages.title", descriptionKey: "settings.voice.languages.description" },
       { titleKey: "settings.voice.language.section", descriptionKey: "settings.voice.language.description" },
+      { titleKey: "settings.voice.smartTurn.title", descriptionKey: "settings.voice.smartTurn.description" },
       { titleKey: "settings.voice.pause.title", descriptionKey: "settings.voice.pause.description" },
       {
         titleKey: "settings.voice.speech.readReplies.title",
@@ -207,6 +209,7 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
     descriptionKey: "settings.tab.keyboard.description",
     icon: Keyboard,
     rows: [
+      { titleKey: SHORTCUT_TITLES.screenMode, descriptionKey: "agent.screenAsk.live.shortcut" },
       { titleKey: SHORTCUT_TITLES.askScreen, descriptionKey: "agent.screenAsk.shortcut" },
       {
         titleKey: SHORTCUT_TITLES.readSelection,

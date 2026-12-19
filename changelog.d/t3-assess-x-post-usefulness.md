@@ -1,0 +1,20 @@
+### Added
+
+- On the desktop, turn on Smart Turn in Settings > Voice to send a spoken request sooner when you finish speaking. OpenBot checks for the end of the request on your computer.
+- Open Glide over any app with Cmd+Shift+Space on Mac or Ctrl+Shift+Space on Windows and Linux. The panel shows your agent, voice activity and screen access. Speak or type to show replies, drawings, clocks and checklists over your apps. Say “Show your cursor” to see the agent’s pointer. It shows where the agent clicks, scrolls and drags. It can draw as you speak. With your permission, it can watch the display for changes and control apps. It uses GPT Terra with Codex or Haiku with Claude. On a joined server, update the server and the desktop app. Change the shortcut in Settings > Keyboard.
+- Glide can show each shape before the drawing is complete. On a joined server, update the host and the desktop app for previews. With screen control on, the Glide pointer can follow a distinct target. Each click still needs a request.
+- Glide draws simple shapes, labels and flows on the overlay without a model request. Start a correction with “Actually” to replace a task. With screen control on, point at a value and say “Circle this and explain it”. Glide marks the spot while the model reads it.
+- Glide can show a short answer beside a drawing or an item on the screen. Replies use larger text by default. Glide looks for space that keeps text and charts visible. Glide can show a reply before the model finishes. The first word appears at once. The next words fade in with a short pause after punctuation. With Reduce Motion on, the full reply appears at once. Update the desktop app and the joined server for early replies. Say “Move the reply here” to put it near your pointer. Say “Hide the reply” to keep the drawing.
+- On Mac, Glide can find common buttons while you speak. It shows its pointer and checks the button again before it clicks.
+- In Glide, say “Mark here” to put a dot at your mouse pointer. With screen access, ask the agent to point at a button without clicking it. Say “Circle it” or “Draw a red arrow there” to mark the same spot.
+- With screen access on, Glide can check for display changes locally between tasks. Scroll, switch tabs, change the zoom, undo an edit or say “Press Tab twice, then Shift+Tab” without a model request. On Mac, Glide can outline a named button or click a sequence of known controls locally. It checks each button again before it clicks.
+- With its microphone on, Glide keeps listening while it transcribes a request or works on it. Stop clears pending voice requests. Mute also stops the microphone.
+- Glide uses Terra Fast when the Codex account offers it. Fast can use more of your allowance. If you selected Standard for the agent, Glide keeps that speed. Glide can reuse a Codex connection on the selected account. It prepares an empty conversation while you type or speak and another while Terra answers. Each step uses a separate conversation.
+- Ask Glide to edit the open document or draw on the overlay. In drawing apps with compatible tools, it can add paths and labels. It checks where the picture changed and stops if it cannot verify an edit.
+- Glide shows its pointer without a colored border around the active window. On Mac, it can click and draw without moving your mouse pointer. Later clicks in the same window start about 100 ms sooner. A click with a modifier key needs your permission to use the pointer once.
+- In Glide, queue up to 12 more requests by voice or keyboard. OpenBot can plan several clicks together. The panel shows the current step and the number of waiting requests. Select the number to clear the queue. Stop or Esc in the panel stops all work.
+- In Ask about the screen, select an area and click Start Glide. Speak or type in a floating panel. Each request includes a new picture of that area. Say “Stop” or click Stop to stop the task.
+
+### Fixed
+
+- Computer Use can resume after an idle pause. A new request no longer uses a driver session that has closed.

@@ -32,7 +32,7 @@ import {
 import { encodeVoiceServerWav } from "@openbot/contracts/voice-server";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
-import { Effect, Exit, Fiber, Scope, Semaphore } from "effect";
+import { Effect, Exit, Fiber, Option, Scope, Semaphore } from "effect";
 import { savedKeyError, type VoiceApiKeyStore } from "./voice-api-key-store";
 import {
   type OpenVoiceStreamSocket,
@@ -262,6 +262,22 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
     settings: VoiceSettings,
   ) {
     return yield* this.#preferences.set(settings);
+  }).bind(this);
+
+  readonly predictTurnEnd = Effect.fn("VoiceTranscription.predictTurnEnd")(function* (
+    this: VoiceTranscriptionService,
+    pcm: Uint8Array,
+  ) {
+    if (!existsSync(this.#addonPath)) return null;
+    const result = yield* this.#queue.withPermitsIfAvailable(1)(
+      this.#ask(
+        { addonPath: this.#addonPath, speechDetector: this.#speechDetector, smartTurn: true, pcm },
+        null,
+        1_500,
+      ).pipe(Effect.orElseSucceed(() => null)),
+    );
+    const answer = Option.getOrNull(result);
+    return answer && "probability" in answer ? answer.probability : null;
   }).bind(this);
 
   readonly transcribe = Effect.fn("VoiceTranscription.transcribe")(

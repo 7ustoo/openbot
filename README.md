@@ -52,6 +52,63 @@
 - [Chat in Obsidian](#obsidian-plugin) with an agent. Attach a note or only the text you select.
 - Shared desktop channel chats with one task owner, explicit delegation, shared history, and Stop, Resume, Reassign, Archive, and Restore controls.
 - A persistent embedded browser that agents can open, inspect, and control.
+- Open **Glide** from any app while OpenBot runs. Press `Cmd+Shift+Space` on Mac or
+  `Ctrl+Shift+Space` on Windows or Linux. In the development app, also hold `Option` on Mac
+  or `Alt` on Windows or Linux. You can also select **Glide** in the chat **+** menu.
+  A small panel shows your agent at the top of the display that contains the mouse pointer.
+  Select **Start** and confirm the display to use voice and control apps. For voice only,
+  select the microphone. Select the keyboard to type. The panel shows which inputs are on.
+  With the microphone on, Glide listens while it transcribes a request or works on it.
+  Speak again or type and press `Enter` or **+**. Up to 12 requests
+  can wait. For several visible controls, try “Click Red, then Blue, then Green.”
+  Start a correction with “Actually” or “Instead” to replace the current task and clear
+  the waiting requests. A correction cannot undo an action that an app already received.
+  The panel shows the step and the number of waiting requests. Select the number to
+  clear waiting requests. To stop all work, select **Stop** or press `Esc` in the panel.
+  You can ask for text, drawings and checklists over your apps without screen access.
+  Glide can draw simple shapes, labels and flows on your computer without a model request.
+  Try “On the overlay draw a blue box on the left” or “On the overlay draw a flow: Read → Check → Save”.
+  Say “On the overlay move the last box 40 pixels right” to move it. These commands use English.
+  To explain a step, type `Show text "Review the file" above the box labeled Check`.
+  To move an answer, say “Move the reply here”, “Move the reply to the bottom right”
+  or “Move the reply to 25%, 70%”. Say “Hide the reply” to keep only the drawing.
+  For example, say “Draw a flowchart as I explain this.” OpenBot can add to the drawing
+  each time you speak. It can show each complete shape while the next one is still coming.
+  Say “Stop drawing” to remove the unfinished preview and keep the last complete drawing.
+  Say “Show your cursor” to see the agent’s pointer at the center of the display.
+  Say “Hide your cursor” to remove it. Move your mouse and say “Mark here” to put a dot
+  at that position. You can also type “Point to 30%, 60%”. Both commands work without
+  screen access. With screen access, try “Point at the Export button”. Then say “Circle it”
+  or “Draw a red arrow there”. These marks do not click or change the app. Say “Undo the
+  last mark” or “Clear drawings” to remove them. The pointer also shows clicks, scrolls and drags.
+  Select **Allow screen control** to let OpenBot see the entire display and use Computer Use.
+  With the microphone and screen control on, point at a value and say “Circle this and compare
+  it with the 500 ms goal”. Glide remembers the pointer position when you pause. It shows
+  the circle while the model reads the value. The comparison cannot click or type in the app.
+  You can also point at a button and ask “What does this button do?” Glide looks for
+  space near the button for a short answer. It tries to keep labels and charts visible.
+  Longer replies appear a few words at a time. General answers appear near the panel.
+  While access is on, OpenBot can check for changes on this computer between tasks.
+  It keeps one current picture in memory. An active task can send pictures to the model.
+  When you ask OpenBot to watch for changes, it can include up to three earlier pictures.
+  Try “Scroll down”, “Next tab”, “Zoom in”, “Reset zoom” or “Undo”. These commands
+  run on this computer. On Mac, OpenBot can also find a button by name, show the
+  pointer while it checks the button and stop if a check fails. Try “Point at Search”.
+  Glide can follow a distinct target as it moves in the same window. Say “Click it” for
+  each click. Glide stops tracking if it loses the target or sees two matches.
+  Say “Stop” to stop the task.
+  On Mac, Glide uses its own pointer for ordinary clicks and drags. A click with a
+  modifier key needs your permission to use your pointer once.
+  Ask Glide to work in the active app. For example, say “Draw a triangle in the
+  document.” Then say “Add a label inside it.” Glide can use a drawing tool that
+  accepts a shortcut and a click at each point. It checks for changes at those points.
+  Say “On the overlay” to keep a drawing out of the document.
+  Select **Stop screen control** to end access. Say “Close Glide” or press the shortcut again to close the panel.
+  Glide uses GPT Terra for a Codex agent or Haiku for a Claude agent. Your chat keeps its model.
+  Glide requests Fast for Terra when the account offers it. Fast can use more of your allowance.
+  If you selected Standard for the agent, Glide uses Standard.
+  On a joined server, update the server and the desktop app.
+  Change or disable this shortcut in **Settings > Keyboard > Glide**.
 - Ask about the screen. Press `Option+Space` on Mac or `Alt+Q` on Windows or Linux.
   In the development app, press `Shift+Option+Space` on Mac or `Shift+Alt+Q` on Windows or Linux.
   On Mac, click the OpenBot icon in the menu bar and select **Ask about the screen**.
@@ -63,6 +120,18 @@
   the editor or cancel the selection. In **Settings > Keyboard**, click the keys beside
   **Ask about the screen** and press a new shortcut. Press `Esc` to cancel. Use **Reset**
   to restore the default. The switch turns off only the shortcut.
+- To keep the selected area in view, click the sound wave button **Start Glide**.
+  Check the agent and server, then confirm. Speak or type in the floating panel.
+  Each request includes a new picture of the same area, even if you change apps.
+  Click **Hide chat** to keep only the controls. Click the microphone to mute or unmute it.
+  Say “Stop” or click **Stop** to mute the microphone and stop work from this panel.
+  Say “Close Glide” or press `Esc` in the panel to close it. Work already sent can continue after you close it.
+- To send a spoken request sooner when you finish a sentence, turn on **Smart Turn** in
+  **Settings > Voice > Voice conversation**. It works on this computer in Glide and
+  voice conversations with an open microphone. Your pause setting sets the longest wait.
+  When you open Glide directly, the pause limit is 650 ms with Smart Turn on and
+  500 ms with it off. A shorter pause setting takes priority.
+  Push to talk and live voice from a provider keep their own controls.
 - Optional Computer Use on macOS, Windows and Linux through the `cua-driver` binary in the release, which OpenBot starts as its own child process and gives to every provider.
 - Per-agent model, reasoning, profile, notification, browser, and panel state.
 - Local data and privacy-safe diagnostics exports from the account menu.

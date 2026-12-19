@@ -47,6 +47,7 @@ import {
   decodeProviderDetectionSettings,
   decodeSentMessageStats,
   decodeTelemetryPreference,
+  decodeTurnProbability,
   decodeUpdatePreference,
   decodeUpdateStatus,
   decodeVoiceServerProbe,
@@ -155,6 +156,8 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
       useGpuAtStart: null,
     },
   ],
+  ["a Smart Turn probability", decodeTurnProbability, 0.8],
+  ["an unavailable Smart Turn prediction", decodeTurnProbability, null],
   ["a voice server", decodeVoiceServerSettings, voiceServer],
   ["no voice server", decodeVoiceServerSettings, null],
   [
@@ -606,6 +609,9 @@ const malformed: [string, (value: unknown) => unknown, unknown][] = [
     decodeAppInfo,
     { name: "OpenBot", version: "1.0.0", platform: "linux", variant: "production", dynamicIslandUnavailable: "yes" },
   ],
+  ["a negative Smart Turn probability", decodeTurnProbability, -0.5],
+  ["a Smart Turn probability above one", decodeTurnProbability, 1.1],
+  ["a Smart Turn probability that is not a number", decodeTurnProbability, Number.NaN],
   ["a voice server with its key", decodeVoiceServerSettings, { ...voiceServer, apiKey: "sk-secret" }],
   [
     "a voice server that dictates with no model",

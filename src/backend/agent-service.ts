@@ -235,8 +235,9 @@ import {
 } from "@openbot/contracts/team-protocol/model-switch-error-v1";
 import type { ProviderAccountsPart } from "@openbot/contracts/team-protocol/provider-accounts-events-v1";
 import type { QueueEditRequest } from "@openbot/contracts/team-protocol/queue-edit-v1";
+import type { ScreenAssistantStep } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger, redactText, toLogValue } from "@openbot/logging";
+import { createOpenBotLogger, redactSecrets, redactText, toLogValue } from "@openbot/logging";
 import { meetCommand } from "@openbot/team-client/meet-transcript";
 import { workflowMediaCreditsOf, workflowMediaProvidersOf } from "@openbot/team-client/workflow-decoding";
 import { type CauseCode, classifyFailure, isCauseCode } from "@openbot/telemetry";
@@ -343,6 +344,7 @@ import {
 import { PlanContinuation } from "./agent/plan-continuation";
 import { ProfileClients } from "./agent/profile-clients";
 import {
+  type GenerationObserver,
   GenerationUsageLimitError,
   generateProfile,
   generateTextWithoutTools,
@@ -384,6 +386,13 @@ import {
 } from "./agent/routine-scheduler";
 import { localTimezone } from "./agent/routine-tools";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
+import { redactScreenAnswer, screenInkObserver } from "./agent/screen-assistant-ink";
+import {
+  screenAssistantModel,
+  screenAssistantOutput,
+  screenAssistantPrompt,
+  withAssistantImage,
+} from "./agent/screen-assistant-model";
 import type { ScreenCaptureHost } from "./agent/screen-capture";
 import { SessionSettings } from "./agent/session-settings";
 import { SIDE_QUESTION_CHAT_MESSAGES, sideQuestionPrompt } from "./agent/side-question";
@@ -412,7 +421,7 @@ import {
 import { sideSessionUsageObserver, workflowUsageObserver } from "./agent/usage-collection";
 import { runAccountOf, toUsageReadFailed, UsageLimitGate, type UsageLimitKey } from "./agent/usage-limit-gate";
 import type { VideoReaderHost } from "./agent/video-reader";
-import { WarmGenerations } from "./agent/warm-generations";
+import { type ScreenAccountScope, WarmGenerations } from "./agent/warm-generations";
 import { removeWebhookSecretKey, type WebhookRoutineWriter } from "./agent/webhook-routine-tool";
 import {
   workflowGenerationError,
@@ -774,7 +783,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   );
   readonly #warmGenerations = new WarmGenerations({
     ownerFor: (provider) => this.#providers.currentClient(provider),
-    createClient: (provider) => this.#providers.createProfileClient(provider),
+    createClient: (provider, accountId) => this.#providers.createProfileClient(provider, accountId),
     profileClients: this.#profileClients,
   });
   #scope = Scope.makeUnsafe();
@@ -1483,9 +1492,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#attention.clearBrowserTakeovers(client);
           this.#attention.clearApprovals(client);
           Effect.runFork(
-            this.#turn
-              .interruptTurnsOf(client, { keepRecoverable: true })
-              .pipe(Effect.forkIn(this.#scope, { startImmediately: true })),
+            Effect.all(
+              [
+                this.#warmGenerations.ownerStopped(client),
+                this.#turn.interruptTurnsOf(client, { keepRecoverable: true }),
+              ],
+              { concurrency: "unbounded", discard: true },
+            ).pipe(Effect.forkIn(this.#scope, { startImmediately: true })),
           );
         },
         onClientStopped: (client) =>
@@ -1506,6 +1519,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             this.#attention.clearApprovals(client);
             this.#boot.orphanDeliveriesOfAgent(agentId, lowMemoryStop);
             this.#compaction.clientEnded(client);
+            yield* this.#warmGenerations.ownerStopped(client);
             yield* this.#turn.interruptTurnsOf(client, { keepRecoverable: true });
             const requesters = this.#mailbox
               .unresolvedDeliveries()
@@ -3880,6 +3894,127 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
     },
     Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "generate profile", cause: failure.cause })),
+  ).bind(this);
+
+  #screenModel(agent: AgentSummary) {
+    const { provider, providerAccountId: accountId } = agent;
+    const separate = !!accountId && accountId !== DEFAULT_PROVIDER_ACCOUNT_ID;
+    const listed =
+      provider === "codex" && separate ? this.#providers.listedAccountModels(provider, accountId) : undefined;
+    const model = screenAssistantModel(
+      listed === null ? { provider, fastMode: false } : agent,
+      listed ?? this.#agentModels(agent),
+    );
+    const current = () => {
+      const selected = this.#store.get(agent.id);
+      return (
+        !this.#stopping &&
+        selected?.provider === provider &&
+        (selected.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === (accountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) &&
+        (!separate ||
+          (this.#providers.hasProviderAccount(provider, accountId) &&
+            !this.#providers.accountRemoving(provider, accountId)))
+      );
+    };
+    let scope: ScreenAccountScope | undefined;
+    if (provider === "codex" && separate && listed) {
+      const owner = () =>
+        current() && this.#providers.accountReady(provider, accountId)
+          ? this.#providers.runningAgentClient(agent)
+          : null;
+      if (owner()) scope = { accountId, owner };
+    }
+    return { separate, model, scope, current };
+  }
+
+  readonly prepareScreenAssistant = Effect.fn("AgentService.prepareScreenAssistant")(function* (
+    this: AgentService,
+    agentId: string,
+  ) {
+    if (this.#stopping) return;
+    const agent = this.listAgents().find((candidate) => candidate.id === agentId);
+    if (agent?.provider !== "codex") return;
+    const { model, scope, separate } = this.#screenModel(agent);
+    if (model && (!separate || scope)) yield* this.#warmGenerations.prepareScreen(model, scope);
+  }).bind(this);
+
+  readonly screenAssistantStep = Effect.fn("AgentService.screenAssistantStep")(
+    function* (
+      this: AgentService,
+      input: ScreenAssistantStep,
+      onDrawing?: (prefix: string, redact: (text: string) => string) => void,
+    ) {
+      const failed = (message: string) => new ProfileGenerationFailed({ cause: new Error(message) });
+      const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
+      if (!agent) return yield* failed(sourceText("error.agent.gone"));
+      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
+      const provider = agent.provider;
+      if (provider !== "codex" && provider !== "claude")
+        return yield* failed(sourceText("error.computerUse.fastModel"));
+      yield* this.#providers.ensureProvider(provider);
+      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
+      if (this.#profileClients.busy()) return yield* failed(sourceText("error.agent.sideQuestionBusy"));
+      const { model, scope, separate, current } = this.#screenModel(agent);
+      if (!model) return yield* failed(sourceText("error.computerUse.fastModel"));
+      const usage = sideSessionUsageObserver(
+        "screen-assistant",
+        this.#store.database.usage,
+        agent.id,
+        provider,
+        model.id,
+      );
+      const snapshot = () => {
+        const mask = this.#mcp.redactionSnapshot();
+        return (text: string) => redactSecrets(mask(text));
+      };
+      const preview = onDrawing && screenInkObserver(snapshot, onDrawing);
+      const observe: GenerationObserver = (notification, prefix) => {
+        usage(notification);
+        if (prefix !== undefined) preview?.(prefix);
+      };
+      const prompt = snapshot()(screenAssistantPrompt(provider, input.prompt));
+      const output = screenAssistantOutput(input.prompt);
+      const answer = yield* withAssistantImage(input.image, (paths) => {
+        if (!current()) return Effect.fail(failed(sourceText("error.computerUse.assistantFailed")));
+        if (!separate || scope)
+          return this.#warmGenerations.generate(
+            provider,
+            model,
+            prompt,
+            observe,
+            paths,
+            output,
+            "screen",
+            scope,
+            current,
+          );
+        const client = this.#providers.createProfileClient(provider, agent.providerAccountId);
+        return this.#profileClients.run(client, (cancelled) =>
+          generateTextWithoutTools(
+            client,
+            model,
+            prompt,
+            () => cancelled() || !current(),
+            observe,
+            "screen",
+            paths,
+            output,
+          ),
+        );
+      }).pipe(
+        Effect.mapError((failure) =>
+          failed(
+            failure instanceof GenerationUsageLimitError
+              ? sourceText("error.provider.usageLimitReached")
+              : sourceText("error.computerUse.assistantFailed"),
+          ),
+        ),
+      );
+      const text = redactScreenAnswer(answer, snapshot());
+      if (!text.trim()) return yield* failed(sourceText("error.computerUse.assistantFailed"));
+      return { model: model.id, text };
+    },
+    Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "screen assistant", cause: failure.cause })),
   ).bind(this);
 
   readonly askSideQuestion = Effect.fn("AgentService.askSideQuestion")(

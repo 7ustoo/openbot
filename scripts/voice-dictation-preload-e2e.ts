@@ -1,7 +1,6 @@
 import { fork } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { isLocalVoiceModelId, type LocalVoiceModelId } from "@openbot/contracts/ipc";
 import { createOpenBotLogger } from "@openbot/logging";
@@ -66,7 +65,7 @@ function hostFactory(electron: string, record: HostRecord): () => VoiceTranscrip
     record.spawns += 1;
     const child = fork(HOST, [], {
       execPath: electron,
-      execArgv: ["--import", PCM_FROM_JSON],
+      execArgv: ["--import", "tsx", "--import", PCM_FROM_JSON],
       env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
       serialization: "json",
       stdio: "inherit",
@@ -100,6 +99,8 @@ function hostResponse(message: unknown): VoiceTranscriptionResponse {
   if (typeof message !== "object" || message === null || !("id" in message) || typeof message.id !== "number")
     throw new Error("The host sent a message with no id.");
   if ("text" in message && typeof message.text === "string") return { id: message.id, text: message.text };
+  if ("probability" in message && typeof message.probability === "number")
+    return { id: message.id, probability: message.probability };
   if ("speech" in message && typeof message.speech === "boolean") return { id: message.id, speech: message.speech };
   return { id: message.id, error: "inference-failed" };
 }
@@ -136,18 +137,24 @@ async function checkModel(modelId: LocalVoiceModelId, electron: string, temporar
     const answeredWhenPrepareReturned = record.responses.length;
     const spawnsAfterPrepare = record.spawns;
     const requestsAfterPrepare = record.requests;
+    const duringLoad = await Effect.runPromise(voice.predictTurnEnd(new Uint8Array(ONE_SECOND_BYTES)));
     await nextResponse(record, 1);
     const loadMs = Math.round(performance.now() - prepareStartedAt);
     const loadAnswer = record.responses[0];
     const transcribeStartedAt = performance.now();
     await Effect.runPromise(voice.transcribe(silentWav()));
     const firstTranscriptionMs = Math.round(performance.now() - transcribeStartedAt);
+    const afterLoad = await Effect.runPromise(voice.predictTurnEnd(new Uint8Array(ONE_SECOND_BYTES)));
+    const afterPrediction = await Effect.runPromise(voice.transcribe(silentWav()));
     const requestsBeforeSecondPrepare = record.requests;
     await Effect.runPromise(voice.prepareModel());
     const checks = {
       prepareIsReady: prepared.phase === "ready",
       prepareStartsTheHost: spawnsAfterPrepare === 1 && requestsAfterPrepare === 1,
       loadSucceeds: loadAnswer !== undefined && "text" in loadAnswer,
+      smartTurnSkipsBusyHost: answeredWhenPrepareReturned > 0 || duringLoad === null,
+      smartTurnUsesLoadedHost: afterLoad !== null && afterLoad < 0.7,
+      transcriptionAfterPrediction: afterPrediction.text === "",
       transcriptionReusesTheLoadedHost: record.spawns === 1,
       secondPrepareSendsNoLoad: record.requests === requestsBeforeSecondPrepare,
     };
@@ -175,7 +182,7 @@ async function main(): Promise<void> {
   if (!existsSync(join(RESOURCES_ROOT, "runtime", VOICE_RUNTIME_ADDON)))
     throw new Error("The voice runtime is missing. Run bun run voice:prepare.");
   await mkdir(OUTPUT, { recursive: true });
-  const temporary = await mkdtemp(join(tmpdir(), "openbot-dictation-preload-"));
+  const temporary = await mkdtemp(join(OUTPUT, "openbot-dictation-preload-"));
   const results = [];
   try {
     for (const modelId of modelIds.filter(isLocalVoiceModelId)) {

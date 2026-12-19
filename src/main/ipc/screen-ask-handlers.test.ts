@@ -1,13 +1,23 @@
-import type { ScreenAskSnapshot, ScreenAskWorkspace } from "@openbot/contracts/ipc";
+import { EventEmitter } from "node:events";
+import {
+  isScreenAskImage,
+  type ScreenAskImage,
+  type ScreenAskSnapshot,
+  type ScreenAskWorkspace,
+} from "@openbot/contracts/ipc";
 import { Effect } from "effect";
+import { BrowserWindow } from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screenAskIpcHandlers } from "./screen-ask-handlers";
+import { ScreenAskWindowController } from "../screen-ask-window";
+import type { AssistantPanel } from "../screen-assistant-bridge";
+import { type ScreenAskIpcDependencies, screenAskIpcHandlers } from "./screen-ask-handlers";
 
 const { registrations } = vi.hoisted(() => ({
   registrations: new Map<string, (event: unknown, payload?: unknown) => unknown>(),
 }));
 
-vi.mock("electron", () => ({
+vi.mock("electron", async () => ({
+  BrowserWindow: (await import("node:events")).EventEmitter,
   ipcMain: {
     handle(channel: string, listener: (event: unknown, payload?: unknown) => unknown) {
       registrations.set(channel, listener);
@@ -49,17 +59,29 @@ function frame(id: number, embedded = false, url = "openbot-app://app/helper.htm
 function register() {
   const controller = {
     rendererId: PICKER,
-    configure: vi.fn(() => "on" as const),
+    configure: vi.fn(() => ({ askScreen: "on", screenMode: "on" }) as const),
     open: vi.fn(),
+    openMode: vi.fn(),
+    assistantCommand: vi.fn(),
+    takeInk: vi.fn(),
+    setIncludeScreen: vi.fn((value: boolean) => Effect.succeed(value)),
     previewShortcut: vi.fn(() => "on" as const),
     takeSnapshot: vi.fn(() => Effect.succeed(snapshot)),
     ready: vi.fn(),
+    startSession: vi.fn(() => Effect.succeed(true)),
+    captureSession: vi.fn(() => Effect.succeed(snapshot.image)),
+    stopControl: vi.fn(() => Effect.void),
+    setCompact: vi.fn(),
     rememberDraft: vi.fn(),
     setSending: vi.fn(),
     showChat: vi.fn(),
     openMainChat: vi.fn(),
     publishReplies: vi.fn(),
   };
+  return { controller, call: bind(controller) };
+}
+
+function bind(controller: ScreenAskIpcDependencies["screenAsk"]) {
   const { screenAsk } = screenAskIpcHandlers({
     screenAsk: controller,
     mainRendererIds: () => new Set([MAIN]),
@@ -71,7 +93,100 @@ function register() {
     if (!listener) throw new Error(`Missing handler for ${name}.`);
     return listener(event, payload);
   };
-  return { controller, call };
+  return call;
+}
+
+function consentWindow() {
+  const bounds = { x: 0, y: 0, width: 900, height: 600 };
+  const display = { id: 2, label: "External monitor", bounds, workArea: bounds, scaleFactor: 1 };
+  let visible = false;
+  let focused = false;
+  const picker = Object.assign(new BrowserWindow(), {
+    webContents: Object.assign(new EventEmitter(), { id: PICKER }),
+    isDestroyed: () => false,
+    isVisible: () => visible,
+    isFocused: () => focused,
+    blur: () => {
+      focused = false;
+    },
+    showInactive() {
+      visible = true;
+      queueMicrotask(() => picker.emit("show"));
+    },
+    show() {
+      visible = true;
+      focused = true;
+      picker.emit("show");
+    },
+    focus: () => {
+      focused = true;
+    },
+    destroy: vi.fn(),
+    setBounds: vi.fn(),
+    setMovable: vi.fn(),
+    getBounds: () => ({ ...bounds, x: 500 }),
+  });
+  const pixels = (): ScreenAskImage => ({
+    width: bounds.width,
+    height: bounds.height,
+    bgra: new Uint8Array(bounds.width * bounds.height * 4).fill(255),
+  });
+  const requested = Promise.withResolvers<void>();
+  const pending = Promise.withResolvers<ScreenAskImage>();
+  const capture = vi.fn(() => Effect.succeed(pixels()));
+  const confirm = vi.fn(() => Effect.succeed(false));
+  const supported = vi.fn(() => true);
+  const assistant = {
+    prepareOverlay: vi.fn(),
+    command: vi.fn(),
+    stop: vi.fn(() => Effect.void),
+    close: vi.fn(),
+    inkRendererId: OTHER,
+    takeInk: vi.fn(() => ({
+      busy: false,
+      title: "",
+      model: "",
+      error: null,
+      confirmation: null,
+      reply: null,
+      marks: [],
+    })),
+  };
+  const createAssistant = vi.fn((_options: AssistantPanel) => assistant);
+  const controller = new ScreenAskWindowController({
+    available: true,
+    assistantSupported: supported,
+    createAssistant,
+    screen: { getDisplayNearestPoint: () => display, getCursorScreenPoint: () => ({ x: 2, y: 2 }) },
+    shortcuts: { register: vi.fn(), unregister: vi.fn(), isRegistered: vi.fn(() => false) },
+    heldByAnotherApp: () => false,
+    getMainWindow: () => null,
+    presentMainWindow: vi.fn(),
+    createWindow: () => picker,
+    loadWindow: async () => {},
+    confirmSession: confirm,
+    captureDisplay: capture,
+    reportFailure: vi.fn(),
+    showInDock: () => false,
+    onShortcutRecording: vi.fn(),
+    stopControl: () => Effect.void,
+  });
+  const call = bind(controller);
+  const sender = frame(PICKER);
+  return {
+    call,
+    controller,
+    picker,
+    sender,
+    capture,
+    confirm,
+    pixels,
+    requested,
+    pending,
+    assistant,
+    supported,
+    createAssistant,
+  };
 }
 
 beforeEach(() => registrations.clear());
@@ -90,6 +205,12 @@ describe("screen selection access", () => {
       expect(() => call("takeSnapshot", sender)).toThrow();
       expect(() => call("ready", sender)).toThrow();
       expect(() => call("rememberDraft", sender, { ...target, text: "question" })).toThrow();
+      expect(() => call("startSession", sender, { ...target, area: selection, covers: [] })).toThrow();
+      expect(() => call("captureSession", sender)).toThrow();
+      expect(() => call("setIncludeScreen", sender, true)).toThrow();
+      expect(() => call("assistantCommand", sender, { kind: "say", text: "hello" })).toThrow();
+      expect(() => call("stopControl", sender)).toThrow();
+      expect(() => call("setCompact", sender, true)).toThrow();
       expect(() => call("setSending", sender, true)).toThrow();
       expect(() => call("openMainChat", sender)).toThrow();
       expect(() => call("showChat", sender, chat)).toThrow();
@@ -118,12 +239,264 @@ describe("screen selection access", () => {
     expect(() => call("takeSnapshot", frame(PICKER))).toThrow();
   });
 
-  it("only permits the main window and dock to start selection", () => {
+  it("checks the selected area and all covers before it asks for permission", async () => {
+    const { call, controller } = register();
+    const session = { ...target, area: selection, covers: [selection] };
+    for (const patch of [
+      { area: { ...selection, width: 0 } },
+      { area: { ...selection, x: -1 } },
+      { covers: [{ ...selection, height: 1.5 }] },
+      { covers: Array(257).fill(selection) },
+      { serverId: null },
+    ])
+      expect(() => call("startSession", frame(PICKER), { ...session, ...patch })).toThrow();
+    expect(controller.startSession).not.toHaveBeenCalled();
+    expect(await call("startSession", frame(PICKER), session)).toBe(true);
+    expect(await call("captureSession", frame(PICKER))).toEqual(snapshot.image);
+    expect(() => call("setIncludeScreen", frame(PICKER), "true")).toThrow();
+    expect(controller.setIncludeScreen).not.toHaveBeenCalled();
+    expect(await call("setIncludeScreen", frame(PICKER), true)).toBe(true);
+    expect(await call("setIncludeScreen", frame(PICKER), false)).toBe(false);
+    expect(() => call("setCompact", frame(PICKER), "false")).toThrow();
+    call("setCompact", frame(PICKER), true);
+    expect(controller.setCompact).toHaveBeenCalledWith(true);
+    await call("stopControl", frame(PICKER));
+    expect(controller.stopControl).toHaveBeenCalledOnce();
+  });
+
+  it("requires consent for each window and clears a frame if access ends during capture", async () => {
+    const { call, controller, picker, sender, capture, confirm, pixels, requested, pending } = consentWindow();
+    const session = { ...target, area: selection, covers: [{ ...selection, width: 1 }] };
+    try {
+      call("configure", frame(MAIN), { ...workspace, shortcut: null });
+      call("open", frame(MAIN), target);
+      await call("takeSnapshot", sender);
+      expect(await call("startSession", sender, session)).toBe(false);
+      picker.show();
+      expect(await call("startSession", sender, { ...session, area: { ...selection, x: 899 } })).toBe(false);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(await call("startSession", sender, session)).toBe(false);
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      expect(capture).toHaveBeenCalledOnce();
+      confirm.mockReturnValue(Effect.succeed(true));
+      expect(await call("startSession", sender, session)).toBe(true);
+      expect(await call("startSession", sender, { ...session, covers: [] })).toBe(false);
+      expect(await call("setIncludeScreen", sender, true)).toBe(false);
+      expect(() => call("showChat", sender, { ...chat, selection: null })).toThrow();
+      const image = await call("captureSession", sender);
+      expect(image).toMatchObject({ width: selection.width, height: selection.height });
+      if (!isScreenAskImage(image)) throw new Error("Missing session image.");
+      expect([...image.bgra.slice(0, 8)]).toEqual([0, 0, 0, 255, 255, 255, 255, 255]);
+      capture.mockImplementationOnce(() =>
+        Effect.promise(() => {
+          requested.resolve();
+          return pending.promise;
+        }),
+      );
+      const late = call("captureSession", sender);
+      await requested.promise;
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      call("configure", frame(MAIN), null);
+      const frameData = pixels();
+      pending.resolve(frameData);
+      await expect(late).rejects.toThrow();
+      expect(frameData.bgra.some(Boolean)).toBe(false);
+      expect(() => call("captureSession", sender)).toThrow();
+    } finally {
+      controller.destroy();
+    }
+  });
+
+  it("prepares only the empty drawing window when the quick panel opens", async () => {
+    const { call, controller, sender, assistant, capture, confirm, createAssistant } = consentWindow();
+    try {
+      call("configure", frame(MAIN), { ...workspace, shortcut: null });
+      call("openMode", frame(MAIN), target);
+      await call("takeSnapshot", sender);
+      expect(createAssistant).not.toHaveBeenCalled();
+      await call("ready", sender);
+      expect(assistant.prepareOverlay).toHaveBeenCalledOnce();
+      expect(assistant.command).not.toHaveBeenCalled();
+      expect(createAssistant.mock.calls[0]?.[0].sharing()).toBe(false);
+      expect(capture).not.toHaveBeenCalled();
+      expect(confirm).not.toHaveBeenCalled();
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      call("assistantCommand", sender, { kind: "speech", phase: "end", utteranceId: 7 });
+      expect(assistant.command).not.toHaveBeenCalled();
+      controller.close();
+      expect(assistant.close).toHaveBeenCalledOnce();
+      expect(() => call("takeInk", frame(OTHER))).toThrow();
+    } finally {
+      controller.destroy();
+    }
+  });
+
+  it("keeps the quick panel private until consent and drops late images after revocation", async () => {
+    const {
+      call,
+      controller,
+      picker,
+      sender,
+      capture,
+      confirm,
+      pixels,
+      requested,
+      pending,
+      createAssistant,
+      assistant,
+    } = consentWindow();
+    const source = { ...workspace, shortcut: null };
+    try {
+      call("configure", frame(MAIN), source);
+      call("openMode", frame(MAIN), { ...target, agentId: "other" });
+      expect(controller.rendererId).toBeUndefined();
+      call("openMode", frame(MAIN), target);
+      expect(await call("takeSnapshot", sender)).toEqual({ mode: "quick", workspace: source });
+      expect(await call("setIncludeScreen", sender, true)).toBe(false);
+      picker.show();
+      picker.blur();
+      expect(await call("setIncludeScreen", sender, true)).toBe(false);
+      expect(confirm).not.toHaveBeenCalled();
+      picker.focus();
+      expect(await call("startSession", sender, { ...target, area: selection, covers: [] })).toBe(false);
+      expect(() => call("showChat", sender, chat)).toThrow();
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      expect(await call("setIncludeScreen", sender, true)).toBe(false);
+      expect(confirm).toHaveBeenCalledWith(picker, agent.name, workspace.serverName, { display: "External monitor" });
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      expect(capture).not.toHaveBeenCalled();
+      expect(createAssistant).not.toHaveBeenCalled();
+      confirm.mockReturnValue(Effect.succeed(true));
+      expect(await call("setIncludeScreen", sender, true)).toBe(true);
+      expect(assistant.command).toHaveBeenCalledWith({ kind: "prepare" });
+      expect(capture).not.toHaveBeenCalled();
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      const speechEnd = { kind: "speech", phase: "end", utteranceId: 1 };
+      call("assistantCommand", sender, speechEnd);
+      expect(assistant.command).toHaveBeenCalledWith(speechEnd);
+      const spoken = { kind: "say", voice: true, utteranceId: 1, text: "Circle here." };
+      call("assistantCommand", sender, spoken);
+      expect(assistant.command).toHaveBeenCalledWith(spoken);
+      call("assistantCommand", sender, { kind: "say", text: "Look at the display." });
+      const panel = createAssistant.mock.calls[0]?.[0];
+      if (!panel) throw new Error("Missing assistant session.");
+      const image = await Effect.runPromise(panel.capture());
+      if (!isScreenAskImage(image)) throw new Error("Missing display image.");
+      expect([image.width, image.height]).toEqual([900, 600]);
+      expect([...image.bgra.slice(0, 4)]).toEqual([255, 255, 255, 255]);
+      expect([...image.bgra.slice(-4)]).toEqual([0, 0, 0, 255]);
+      capture.mockImplementationOnce(() =>
+        Effect.promise(() => {
+          requested.resolve();
+          return pending.promise;
+        }),
+      );
+      const late = Effect.runPromise(panel.capture());
+      await requested.promise;
+      call("setCompact", sender, true);
+      expect(await call("setIncludeScreen", sender, false)).toBe(false);
+      expect(panel.sharing()).toBe(false);
+      expect(assistant.close).toHaveBeenCalledOnce();
+      const frameData = pixels();
+      pending.resolve(frameData);
+      await expect(late).rejects.toThrow();
+      expect(frameData.bgra.some(Boolean)).toBe(false);
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      expect(await call("setIncludeScreen", sender, true)).toBe(true);
+      await expect(Effect.runPromise(panel.capture())).rejects.toThrow();
+      controller.close();
+      call("openMode", frame(MAIN), target);
+      await call("takeSnapshot", sender);
+      picker.show();
+      await expect(call("captureSession", sender)).rejects.toThrow();
+      expect(capture).toHaveBeenCalledTimes(2);
+    } finally {
+      controller.destroy();
+    }
+  });
+
+  it("limits screen instructions to the visible controller and binds the drawing layer to its own main frame", async () => {
+    const { call, controller, picker, sender, assistant, supported, capture } = consentWindow();
+    const source = { ...workspace, shortcut: null };
+    const request = { kind: "say", text: "Draw a circle." };
+    try {
+      supported.mockReturnValue(false);
+      expect(call("configure", frame(MAIN), source)).toMatchObject({ screenMode: "unavailable" });
+      call("openMode", frame(MAIN), target);
+      expect(controller.rendererId).toBeUndefined();
+      supported.mockReturnValue(true);
+      call("configure", frame(MAIN), source);
+      call("openMode", frame(MAIN), target);
+      expect(() => call("assistantCommand", sender, request)).toThrow();
+      await call("takeSnapshot", sender);
+      picker.show();
+      for (const invalid of [
+        null,
+        { kind: "key", key: "return" },
+        { ...request, text: " " },
+        { ...request, text: "x".repeat(4001) },
+        { ...request, voice: false },
+        { ...request, utteranceId: 1 },
+        { ...request, voice: true, utteranceId: 0 },
+        { ...request, voice: true, utteranceId: 1, cursor: { x: 1, y: 1 } },
+        { kind: "speech", phase: "start" },
+        { kind: "speech", phase: "start", utteranceId: -1 },
+        { kind: "speech", phase: "end", utteranceId: 2.5 },
+        { kind: "speech", phase: "start", utteranceId: Number.MAX_SAFE_INTEGER + 1 },
+        { kind: "speech", phase: "approve", utteranceId: 1 },
+        { kind: "speech", phase: "end", utteranceId: 1, x: 100 },
+        { kind: "speech", phase: "cancel", utteranceId: 1, actions: [] },
+        { ...request, actions: [{ kind: "click" }] },
+        { kind: "accept", requestId: "" },
+        { kind: "dismiss", requestId: "x".repeat(65) },
+        { kind: "clear", agentId: agent.id },
+        { kind: "clearQueue", agentId: agent.id },
+        { kind: "clearQueue", actions: [] },
+        { kind: "prepare", actions: [] },
+      ])
+        expect(() => call("assistantCommand", sender, invalid)).toThrow();
+      call("assistantCommand", sender, { kind: "speech", phase: "start", utteranceId: 1 });
+      expect(() => call("assistantCommand", sender, { ...request, voice: true, utteranceId: 1 })).toThrow();
+      expect(assistant.command).not.toHaveBeenCalled();
+      call("assistantCommand", sender, { kind: "prepare" });
+      expect(assistant.command).toHaveBeenCalledWith({ kind: "prepare" });
+      expect(capture).not.toHaveBeenCalled();
+      call("assistantCommand", sender, request);
+      expect(assistant.command).toHaveBeenCalledWith(request);
+      call("assistantCommand", sender, { kind: "clearQueue" });
+      expect(assistant.command).toHaveBeenCalledWith({ kind: "clearQueue" });
+      expect(capture).not.toHaveBeenCalled();
+      for (const other of [sender, frame(MAIN), frame(DOCK), frame(OTHER, true)])
+        expect(() => call("takeInk", other)).toThrow();
+      call("takeInk", frame(OTHER));
+      expect(assistant.takeInk).toHaveBeenCalledOnce();
+      picker.blur();
+      expect(() => call("assistantCommand", sender, { kind: "accept", requestId: "a" })).toThrow();
+      await call("stopControl", sender);
+      expect(assistant.stop).toHaveBeenCalledOnce();
+      await call("setIncludeScreen", sender, false);
+      expect(assistant.close).toHaveBeenCalledOnce();
+      expect(() => call("takeInk", frame(OTHER))).toThrow();
+      supported.mockReturnValue(false);
+      call("configure", frame(MAIN), source);
+      expect(() => call("assistantCommand", sender, request)).toThrow();
+    } finally {
+      controller.destroy();
+    }
+  });
+
+  it("only permits the main window and dock to start selection or open the quick panel", () => {
     const { call, controller } = register();
     for (const sender of [frame(MAIN, true), frame(DOCK, true), frame(PICKER), frame(OTHER)]) {
       expect(() => call("open", sender, target)).toThrow();
+      expect(() => call("openMode", sender, target)).toThrow();
     }
     expect(() => call("open", frame(MAIN), { serverId: "local" })).toThrow();
+    expect(() => call("openMode", frame(MAIN), { serverId: "local" })).toThrow();
+    expect(controller.openMode).not.toHaveBeenCalled();
+    call("openMode", frame(MAIN), target);
+    call("openMode", frame(DOCK), target);
+    expect(controller.openMode.mock.calls).toEqual([[target], [target]]);
     expect(controller.open).not.toHaveBeenCalled();
     call("open", frame(MAIN), target);
     call("open", frame(DOCK), target);
@@ -163,6 +536,7 @@ describe("screen selection access", () => {
       { ...shortcut, alt: false, shift: true, code: "KeyA" },
     ]) {
       expect(() => call("configure", frame(MAIN), { ...workspace, shortcut: invalid })).toThrow();
+      expect(() => call("configure", frame(MAIN), { ...workspace, modeShortcut: invalid })).toThrow();
     }
     expect(controller.configure).not.toHaveBeenCalled();
     for (const valid of [null, shortcut, { ...shortcut, alt: false, code: "F8" }, { ...shortcut, code: "KeyP" }]) {

@@ -3,6 +3,7 @@ import { chmod } from "node:fs/promises";
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { Transform, type TransformCallback } from "node:stream";
 import { StringDecoder } from "node:string_decoder";
+import type { ComputerUseCursorPoint } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, type Logger, toLogValue } from "@openbot/logging";
@@ -54,6 +55,8 @@ export interface ObservedPointer {
   tool: string;
   windowId: number | null;
   screenshotWidth: number | null;
+  dragFrom?: ComputerUseCursorPoint["dragFrom"];
+  rapid?: true;
   x: number;
   y: number;
   at: number;
@@ -67,6 +70,7 @@ export interface ComputerUseAgentSession {
 }
 
 interface ObservedRequest {
+  endSession?: boolean;
   tool: string | null;
   list: boolean;
   action: ObservedAction | null;
@@ -129,7 +133,7 @@ const FOREGROUND_HIDDEN_TOOLS = new Set([...HIDDEN_TOOLS, "parallel_mouse_drag"]
 
 const FOREGROUND = "foreground";
 
-const POINTER_TOOLS = new Set(["click", "move_cursor", "scroll"]);
+const POINTER_TOOLS = new Set(["click", "move_cursor", "scroll", "drag"]);
 
 function readRequest(line: string, at: number, screenshotWidth: (windowId: number) => number | null): ObservedRequest {
   let parsed: unknown;
@@ -141,7 +145,7 @@ function readRequest(line: string, at: number, screenshotWidth: (windowId: numbe
   if (!isDynamicRecord(parsed)) return NOTHING;
   const sessionId = typeof parsed.session_id === "string" ? parsed.session_id : null;
   if (parsed.method === "list") return { ...TOOL_LIST, sessionId };
-  if (parsed.method !== "call") return { ...NOTHING, sessionId };
+  if (parsed.method !== "call") return { ...NOTHING, sessionId, endSession: parsed.method === "session_end" };
   const tool = parsed.name;
   if (typeof tool !== "string") return { ...NOTHING, sessionId };
   const args: DynamicRecord = isDynamicRecord(parsed.args) ? parsed.args : {};
@@ -301,14 +305,23 @@ function readPointer(
   screenshotWidth: (windowId: number) => number | null,
 ): ObservedPointer | "unplaced" | null {
   if (!POINTER_TOOLS.has(tool)) return null;
-  const x = numberIn(args.x);
-  const y = numberIn(args.y);
+  const dragging = tool === "drag";
+  const x = numberIn(dragging ? args.to_x : args.x);
+  const y = numberIn(dragging ? args.to_y : args.y);
   if (x === null || y === null) return null;
   const windowId = pointerWindow(tool, args);
   if (windowId === undefined) return "unplaced";
-  if (windowId === null) return { tool, windowId, screenshotWidth: null, x, y, at };
-  const width = screenshotWidth(windowId);
-  return width === null ? "unplaced" : { tool, windowId, screenshotWidth: width, x, y, at };
+  const width = windowId === null ? null : screenshotWidth(windowId);
+  if (windowId !== null && width === null) return "unplaced";
+  const point = { tool, windowId, screenshotWidth: width, x, y, at };
+  if (tool === "click" && args.post_action_wait === "none") return { ...point, rapid: true };
+  if (!dragging) return point;
+  const fromX = numberIn(args.from_x);
+  const fromY = numberIn(args.from_y);
+  const durationMs = numberIn(args.duration_ms) ?? 500;
+  if (fromX === null || fromY === null || !Number.isInteger(durationMs) || durationMs < 0 || durationMs > 10000)
+    return "unplaced";
+  return { ...point, dragFrom: { x: fromX, y: fromY, durationMs } };
 }
 
 function pointerWindow(tool: string, args: DynamicRecord): number | null | undefined {
@@ -324,7 +337,7 @@ function pointerWindow(tool: string, args: DynamicRecord): number | null | undef
 
 const SCREENSHOT_TOOLS = new Set(["get_window_state", RUN_STEPS_TOOL]);
 
-function screenshotOf(answer: DynamicRecord): { windowId: number; width: number } | null {
+export function screenshotOf(answer: DynamicRecord): { windowId: number; width: number } | null {
   const result = answer.ok === true && isDynamicRecord(answer.result) ? answer.result : null;
   const structured = result && isDynamicRecord(result.structuredContent) ? result.structuredContent : null;
   const observation = structured && isDynamicRecord(structured.observation) ? structured.observation : null;
@@ -624,6 +637,7 @@ export class CuaDriverActionTap {
   #typing = false;
   readonly #typingWaiters: TypingWaiter[] = [];
   readonly #snapshots = new Map<string, ElementSnapshot>();
+  #latestFrames: { snapshot: ElementSnapshot; frames: ReadonlyMap<number, ElementFrame>; at: number } | null = null;
   readonly #elementReads = new CuaDriverDaemonClient(() => this.#upstream, ELEMENT_READ_SESSION_ID);
   #elementWanted: { agent: AgentTap | null; element: ElementTarget; snapshot: ElementSnapshot } | null = null;
   #elementReading = false;
@@ -662,6 +676,18 @@ export class CuaDriverActionTap {
     const stopped = this.#stoppedThreads.get(agentId) ?? new Set<string>();
     this.#stoppedThreads.set(agentId, stopped);
     return this.#agents.get(agentId)?.address ?? this.#bindAgent(agentId, stopped)?.address ?? null;
+  }
+
+  releaseAgent(agentId: string): void {
+    if (this.#runningThreadIds.has(agentId)) return;
+    this.#stoppedThreads.delete(agentId);
+    const agent = this.#agents.get(agentId);
+    if (!agent) return;
+    this.#agents.delete(agentId);
+    this.#forgetActivity(agent);
+    for (const socket of agent.sockets) socket.destroy();
+    agent.server.close();
+    this.#announceSessions();
   }
 
   lastAction(maxAgeMs: number): ObservedAction | null {
@@ -808,6 +834,7 @@ export class CuaDriverActionTap {
     const agentServers = [...this.#agents.values()].map((agent) => agent.server);
     yield* this.#elementReads.close().pipe(Effect.catch(() => Effect.void));
     this.#snapshots.clear();
+    this.#latestFrames = null;
     this.#elementWanted = null;
     this.#server = null;
     this.#address = null;
@@ -967,7 +994,10 @@ export class CuaDriverActionTap {
         ? (answer: DynamicRecord) => this.#keepSnapshot(sessionId, readScope, answer)
         : undefined;
       answers.expect(list ? "list" : tool === null ? null : { tool, at, settle, onAnswer });
-      if (agent && sessionId) agent.sessionIds.add(sessionId);
+      if (agent && sessionId) {
+        if (request.endSession) agent.sessionIds.delete(sessionId);
+        else agent.sessionIds.add(sessionId);
+      }
       if (action) this.#action = action;
       if (pointer) this.#pointer = pointer === "unplaced" ? null : pointer;
       if (element) this.#placeOnElement(agent, element);
@@ -1047,7 +1077,9 @@ export class CuaDriverActionTap {
       : null;
     const key = snapshotKey(sessionId, read.snapshotId);
     this.#snapshots.delete(key);
-    this.#snapshots.set(key, { pid: read.pid, windowId: read.windowId, scope, roles: read.roles ?? inherited });
+    const snapshot = { pid: read.pid, windowId: read.windowId, scope, roles: read.roles ?? inherited };
+    this.#snapshots.set(key, snapshot);
+    this.#latestFrames = read.frames ? { snapshot, frames: read.frames, at: this.#now() } : null;
     const oldest = this.#snapshots.keys().next();
     if (this.#snapshots.size > MAX_ELEMENT_SNAPSHOTS && !oldest.done) this.#snapshots.delete(oldest.value);
   }
@@ -1061,6 +1093,14 @@ export class CuaDriverActionTap {
   #placeOnElement(agent: AgentTap | null, element: ElementTarget): void {
     const snapshot = this.#snapshots.get(snapshotKey(element.sessionId, element.snapshotId));
     if (!snapshot) return;
+    const latest = this.#latestFrames;
+    if (latest?.snapshot === snapshot && element.at >= latest.at && element.at - latest.at <= 200) {
+      const frame = latest.frames.get(element.row);
+      if (frame && roleMatches(snapshot, element.row, frame)) {
+        this.#pointAtElement(agent, element, snapshot, frame);
+        return;
+      }
+    }
     this.#elementWanted = { agent, element, snapshot };
     if (!this.#elementReading) this.#readNextElement();
   }
@@ -1106,6 +1146,7 @@ export class CuaDriverActionTap {
       x: center.x,
       y: center.y,
       at: element.at,
+      ...(element.rapid ? { rapid: true } : {}),
     };
     if (agent) {
       if (agent.lastCallAt === null || (agent.pointer && agent.pointer.at > element.at)) return;

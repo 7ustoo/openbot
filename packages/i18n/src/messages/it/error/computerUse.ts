@@ -6,6 +6,22 @@ export const messages = {
   "error.computerUse.helpWindowChanged":
     "La finestra della guida ai permessi è cambiata prima dell’inizio del trascinamento.",
   "error.computerUse.noAppToShow": "Questa build di OpenBot non ha alcuna applicazione da mostrare.",
+  "error.computerUse.fastModel": "Usa un account Codex con GPT Terra o un account Claude con Haiku.",
+  "error.computerUse.assistantFailed": "L’assistente non ha potuto completare questo passaggio. Riprova.",
+  "error.computerUse.findTarget":
+    "Consenti l’accesso allo schermo per trovare questo elemento. Puoi anche spostare il puntatore su di esso e dire «Mark here».",
+  "error.computerUse.markPosition": "Scegli un punto su questo schermo, fuori dal pannello.",
+  "error.computerUse.permissionRequest":
+    "Controlla la richiesta di autorizzazione del sistema. OpenBot si è fermato e ha svuotato la coda.",
+  "error.computerUse.queueFull": "La coda è piena. Attendi il completamento di una richiesta.",
+  "error.computerUse.enable":
+    "Attiva il controllo del computer in OpenBot e consenti l’accesso allo schermo per controllare le app.",
+  "error.computerUse.changed": "La finestra di destinazione è cambiata. Dimmi cosa fare ora.",
+  "error.computerUse.backgroundDrag":
+    "Non posso trascinare in questa finestra senza spostare il puntatore. Ho interrotto l’azione.",
+  "error.computerUse.canvasChanged":
+    "Non ho potuto verificare il disegno. Mantieni visibile l’area di disegno e dimmi cosa fare ora.",
+  "error.computerUse.limit": "Ho sospeso l’attività. Chiedimi di continuare.",
   "error.computerUse.noDriver": "Questo computer non ha un driver per il Controllo del computer.",
   "error.computerUse.socketPathTooLong":
     "Il percorso del socket del Controllo del computer è di {length} caratteri e questo sistema ne consente {limit}.",

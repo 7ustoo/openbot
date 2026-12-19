@@ -187,6 +187,7 @@ export function createMockVoice(options: MockVoiceOptions, { emit, schedule }: M
       saved = true;
       return clone(settings);
     },
+    predictTurnEnd: async () => 0.95,
     transcribe: async () => ({ text: "Mock voice transcript" }),
     setApiKey: async ({ provider, key }) => {
       setDictationKey(provider, key);

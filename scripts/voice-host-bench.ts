@@ -188,7 +188,7 @@ async function benchTranscription(
 ) {
   const host = startHost<TranscriptionWireRequest, VoiceTranscriptionResponse>(
     TRANSCRIPTION_HOST,
-    ["--import", PCM_FROM_JSON],
+    ["--import", "tsx", "--import", PCM_FROM_JSON],
     transcriptionResponse,
   );
   let id = 0;
@@ -333,7 +333,7 @@ async function checkIdleStop(modelId: LocalVoiceModelId, temporary: string, clip
     spawnHost: (): VoiceTranscriptionHostProcess => {
       const child = fork(TRANSCRIPTION_HOST, [], {
         execPath: ELECTRON,
-        execArgv: ["--import", PCM_FROM_JSON],
+        execArgv: ["--import", "tsx", "--import", PCM_FROM_JSON],
         env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
         serialization: "json",
         stdio: "inherit",
