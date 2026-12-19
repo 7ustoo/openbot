@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { isAbsolute } from "node:path";
+import { pathToFileURL } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ReadBuffer, serializeMessage } from "@modelcontextprotocol/sdk/shared/stdio.js";
 import {
@@ -27,6 +29,7 @@ import {
 } from "./mcp-probe";
 import type { SpawnTarget } from "./process-confinement";
 import { type ProcessLaunch, type StreamedProcess, stopUnspawned } from "./process-launch";
+import { getRecord } from "./protocol";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
 import { endProcessGroupOnExit, PROVIDER_PROCESS_GROUP, withParentDeathSignal } from "./provider-process-group";
 import { stopWindowsProcessTree } from "./windows-process-tree";
@@ -36,6 +39,7 @@ export interface StdioMcpLaunch {
   args: readonly string[];
   env: Record<string, string>;
   cwd: string;
+  workspaceRoots?: readonly string[] | undefined;
   onStartAbandoned?: () => void;
   launchProcess?: ProcessLaunch | undefined;
 }
@@ -57,12 +61,36 @@ interface Handshake {
   request: RequestId;
   reply: RequestId;
   client: string;
+  supportsRoots: boolean;
   answer: ServerAnswer | null;
 }
 
+class RelayTransport extends StreamableHTTPServerTransport {
+  readonly #eventStreams = new Set<ServerResponse>();
+  readonly forwardedRoots = new Map<RequestId, () => void>();
+
+  trackStream(response: ServerResponse): void {
+    this.#eventStreams.add(response);
+    response.once("close", () => {
+      this.#eventStreams.delete(response);
+      if (response.statusCode !== 200 || this.hasEventStream) return;
+      for (const fallback of this.forwardedRoots.values()) fallback();
+      this.forwardedRoots.clear();
+    });
+  }
+
+  get hasEventStream(): boolean {
+    for (const response of this.#eventStreams) {
+      if (response.headersSent && response.statusCode === 200 && !response.destroyed && !response.writableEnded)
+        return true;
+    }
+    return false;
+  }
+}
+
 interface ServerOutput {
-  transport: StreamableHTTPServerTransport | null;
-  pending: Set<RequestId>;
+  transport: RelayTransport | null;
+  pending: Map<RequestId, string>;
   own: Map<RequestId, OwnAnswer>;
   handshake: Handshake | null;
   kept: boolean;
@@ -90,8 +118,8 @@ const OUTPUT_DRAIN_MS = 1_000;
 export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (launch: StdioMcpLaunch) {
   const token = randomBytes(32).toString("base64url");
   const expected = Buffer.from(`Bearer ${token}`);
-  const transports = new Set<StreamableHTTPServerTransport>();
-  const sessions = new Map<string, StreamableHTTPServerTransport>();
+  const transports = new Set<RelayTransport>();
+  const sessions = new Map<string, RelayTransport>();
   const children = new Set<ServerProcess>();
   const running: RunningServer[] = [];
   let starting: RunningServer | null = null;
@@ -102,10 +130,10 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
     return header.length === expected.length && timingSafeEqual(header, expected);
   };
 
-  const launchServer = (transport: StreamableHTTPServerTransport) => {
+  const launchServer = (transport: RelayTransport) => {
     const output: ServerOutput = {
       transport,
-      pending: new Set(),
+      pending: new Map(),
       own: new Map(),
       handshake: null,
       kept: false,
@@ -129,7 +157,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
     return entry;
   };
 
-  const adoptStartingServer = (transport: StreamableHTTPServerTransport, request: JSONRPCRequest) => {
+  const adoptStartingServer = (transport: RelayTransport, request: JSONRPCRequest) => {
     const entry = starting;
     const handshake = entry?.output.handshake;
     if (!entry || !handshake || handshake.client !== handshakeClient(request)) return null;
@@ -141,7 +169,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
     entry.output.transport = transport;
     handshake.reply = request.id;
     if (handshake.answer) void transport.send({ ...handshake.answer, id: request.id }).catch(() => undefined);
-    else entry.output.pending.add(request.id);
+    else entry.output.pending.set(request.id, request.method);
     return entry;
   };
 
@@ -168,7 +196,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
     let live: RunningServer | null = null;
     let abandoned = false;
     let closed = false;
-    const transport = new StreamableHTTPServerTransport({
+    const transport = new RelayTransport({
       sessionIdGenerator: () => randomBytes(16).toString("hex"),
       onsessioninitialized: (id) => {
         sessions.set(id, transport);
@@ -183,12 +211,15 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       }
       live ??= launchServer(transport);
       const output = live.output;
-      if (isJSONRPCRequest(message)) output.pending.add(message.id);
+      if (isJSONRPCRequest(message)) output.pending.set(message.id, message.method);
+      if ((isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) && message.id !== undefined)
+        transport.forwardedRoots.delete(message.id);
       if (initialize && !output.handshake)
         output.handshake = {
           request: initialize.id,
           reply: initialize.id,
           client: handshakeClient(initialize),
+          supportsRoots: getRecord(getRecord(initialize.params, "capabilities"), "roots") !== null,
           answer: null,
         };
       if (isJSONRPCNotification(message) && message.method === "notifications/initialized") live.initialized = true;
@@ -236,6 +267,9 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       return;
     }
     const transport = existing ?? open(response);
+    if (launch.workspaceRoots && request.method === "GET") {
+      transport.trackStream(response);
+    }
     void transport
       .handleRequest(request, response)
       .catch(() => {
@@ -251,15 +285,20 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       const target = running.findLast((entry) => entry.initialized && entry.child.stdin?.writable === true);
       if (closing || !target) return resume(Effect.succeed(null));
       const id = `openbot-${randomBytes(12).toString("hex")}`;
+      const forget = () => {
+        const removed = target.output.own.delete(id);
+        if (!target.output.own.size) target.output.transport?.forwardedRoots.clear();
+        return removed;
+      };
       target.output.own.set(id, (answer) => {
-        target.output.own.delete(id);
+        forget();
         resume(Effect.succeed(relayedOutcome(answer)));
       });
       target.child.stdin?.write(
         serializeMessage({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }),
       );
       signal.addEventListener("abort", () => {
-        if (!target.output.own.delete(id)) return;
+        if (!forget()) return;
         target.child.stdin?.write(
           serializeMessage({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: id } }),
         );
@@ -364,11 +403,35 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
   const { child } = server;
   child.stderr.resume();
   const buffer = new ReadBuffer();
+  const roots = launch.workspaceRoots
+    ?.filter((path) => isAbsolute(path))
+    .map((path) => ({ uri: pathToFileURL(path).href }));
+  const answerRoots = (request: JSONRPCRequest) => {
+    const { id } = request;
+    const { transport, own, pending } = output;
+    if (own.size > 0 && pending.size === 0 && roots) {
+      child.stdin?.write(serializeMessage({ jsonrpc: "2.0", id, result: { roots } }));
+      return;
+    }
+    const refuse = () => {
+      child.stdin?.write(
+        serializeMessage({
+          jsonrpc: "2.0",
+          id,
+          error: { code: ErrorCode.MethodNotFound, message: "Method not found" },
+        }),
+      );
+    };
+    if (!transport || !output.handshake?.supportsRoots || own.size > 0 || pending.size !== 1) return refuse();
+    const [call] = pending;
+    if (call?.[1] !== "tools/call") return refuse();
+    void transport.send(request, { relatedRequestId: call[0] }).catch(refuse);
+  };
   const end = () => {
     reportFailedStart(launch, output);
     for (const answer of [...output.own.values()]) answer(null);
     const { transport, pending } = output;
-    const ids = [...pending];
+    const ids = [...pending.keys()];
     pending.clear();
     if (!transport) return;
     const message = sourceText("error.backend.mcpServerStoppedDuringCall");
@@ -394,6 +457,15 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
         continue;
       }
       if (!message) break;
+      if (roots && isJSONRPCRequest(message) && message.method === "roots/list") {
+        const request = message;
+        if (!output.transport?.hasEventStream) {
+          answerRoots(request);
+          continue;
+        }
+        if (output.own.size > 0 && output.pending.size === 0)
+          output.transport.forwardedRoots.set(request.id, () => answerRoots(request));
+      }
       if ((isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) && message.id !== undefined) {
         const ownAnswer = output.own.get(message.id);
         if (ownAnswer) {
