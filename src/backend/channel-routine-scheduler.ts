@@ -172,6 +172,11 @@ export class ChannelRoutineScheduler implements RoutineDueSource {
     return true;
   }
 
+  cancelledRun(channelId: string, requestMessageId: string): boolean {
+    const run = this.#routines.runForRequest(requestMessageId);
+    return run?.channelId === channelId && run.status === "cancelled";
+  }
+
   quietRun(requestMessageId: string): boolean {
     const run = this.#routines.runForRequest(requestMessageId);
     return run !== null && quietRoutineRun(run);

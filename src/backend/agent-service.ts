@@ -2191,6 +2191,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       queueHold: (agentId, channelId) => publicHold(this.#drain.taskHold(agentId, channelLane(channelId))),
       retry: (agentId) => this.#usageLimits.retry(agentId),
       skipAtLimit: (task) => this.#channelRoutines.skipAtLimit(task.channelId, task.requestMessageId),
+      cancelledRoutine: (task) => this.#channelRoutines.cancelledRun(task.channelId, task.requestMessageId),
       quietRoutineRequest: (requestMessageId) => this.#channelRoutines.quietRun(requestMessageId),
       usageLimitBackup: (agentId) => this.#usageLimitBackup(agentId) !== undefined || this.#poolBackup(agentId),
       failedOver: (agentId) => {

@@ -1,0 +1,293 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import {
+  type AgentSummary,
+  CHANNEL_CHATS_CAPABILITY,
+  type ChannelTask,
+  decodeChannelPage,
+} from "@openbot/contracts/ipc";
+import { CHANNEL_ROUTES, channelResponse } from "@openbot/contracts/team-protocol/channels-v1";
+import { Effect } from "effect";
+import { ChannelImages } from "../src/backend/channel-images";
+import { ChannelRoutineScheduler } from "../src/backend/channel-routine-scheduler";
+import { ChannelService } from "../src/backend/channel-service";
+import { runCauseEffect } from "../src/backend/effect-boundary";
+import { MailboxStore } from "../src/backend/mailbox-store";
+import { OpenBotDatabase } from "../src/backend/openbot-database";
+import { routeChannels, visiblePeerChannels } from "../src/main/team-api/route-channels";
+
+const output = resolve(import.meta.dirname, "../.openbot-build/channel-routine-skip-e2e");
+const directory = await mkdtemp(join(tmpdir(), "openbot-skip-"));
+const database = new OpenBotDatabase(directory);
+const agents = ["lead", "limited", "other"].map(
+  (id): AgentSummary => ({
+    id,
+    name: id,
+    title: "",
+    description: "",
+    notifications: false,
+    provider: "codex",
+    model: "gpt-5.5",
+    reasoningEffort: "medium",
+    threadId: null,
+    workspacePath: "/workspace",
+    preview: "",
+    updatedAt: null,
+    avatarSeed: id,
+    avatarHue: null,
+    avatarUrl: null,
+  }),
+);
+const channelId = randomUUID();
+const errors: unknown[] = [];
+const checks: string[] = [];
+let limited = true;
+const channels = new ChannelService(
+  database,
+  new MailboxStore(directory, join(directory, "shared"), database),
+  new ChannelImages(join(directory, "images")),
+  {
+    agents: () => agents,
+    generate: () => Effect.succeed(JSON.stringify({ agentId: "m1" })),
+    schedule: () => {},
+    interrupt: () => Effect.void,
+    busy: (id) => id === "limited" && !limited,
+    usageLimited: (id) => id === "limited" && limited,
+    skipAtLimit: (task) => routines.skipAtLimit(task.channelId, task.requestMessageId),
+    cancelledRoutine: (task) => routines.cancelledRun(task.channelId, task.requestMessageId),
+    changed: (id) => routines.reconcile(id),
+    error: (error) => errors.push(error),
+  },
+);
+const routines: ChannelRoutineScheduler = new ChannelRoutineScheduler({
+  channels,
+  hooks: {
+    changed: () => {},
+    emitError: (_, error) => errors.push(error),
+    excludedChannels: () => new Set(),
+    usageLimited: () => false,
+    forkRun: () => {
+      throw new Error("Unexpected background run");
+    },
+  },
+});
+
+const tasks = () => channels.store.tasks(channelId);
+const assignments = () => channels.store.assignments(channelId);
+async function readChannel() {
+  const request = new IncomingMessage(new Socket());
+  request.method = "POST";
+  request.url = CHANNEL_ROUTES.read;
+  request.push(Buffer.from(JSON.stringify({ channelId })));
+  request.push(null);
+  const unused = (): never => {
+    throw new Error("Unexpected channel operation");
+  };
+  let page: unknown;
+  await routeChannels(
+    {
+      request,
+      response: new ServerResponse(request),
+      method: request.method,
+      url: new URL(request.url, "https://host.test"),
+      protocol: 9,
+      capabilities: new Set([CHANNEL_CHATS_CAPABILITY]),
+      member: {
+        id: "member",
+        username: "owner",
+        email: null,
+        name: "Owner",
+        role: "owner",
+        createdAt: new Date().toISOString(),
+        disabled: false,
+      },
+      token: "test",
+      sessionId: "session",
+      sessionExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+      fromChrome: false,
+      sentMessage: unused,
+      agentLevel: () => "manage",
+      empty: unused,
+      json(status, body) {
+        assert.equal(status, 200);
+        page = channelResponse(CHANNEL_ROUTES.read, status, body);
+        return "handled";
+      },
+    },
+    channels,
+    {
+      listChannelMemories: unused,
+      createChannelMemory: unused,
+      updateChannelMemory: unused,
+      deleteChannelMemory: unused,
+      clearChannelMemories: unused,
+      listChannelRoutines: unused,
+      createChannelRoutine: unused,
+      updateChannelRoutine: unused,
+      deleteChannelRoutine: unused,
+      testChannelRoutine: unused,
+      listChannelRoutineRuns: unused,
+    },
+  );
+  return decodeChannelPage(page);
+}
+async function until<T>(read: () => T | undefined) {
+  const end = Date.now() + 5000;
+  for (;;) {
+    if (errors.length) throw errors[0];
+    const value = read();
+    if (value !== undefined) return value;
+    assert(Date.now() < end, JSON.stringify(tasks().map((t) => [t.ownerAgentId, t.state])));
+    await new Promise((done) => setImmediate(done));
+  }
+}
+async function start(agentId: string) {
+  const assignment = await until(() =>
+    assignments().find((item) => item.agentId === agentId && item.state === "starting" && item.deliveryId),
+  );
+  assert(assignment.deliveryId);
+  const turnId = randomUUID();
+  await runCauseEffect(channels.accepted(assignment.deliveryId, randomUUID(), turnId));
+  const threadId = channels.store.context(channelId, agentId).threadId;
+  return {
+    turnId,
+    async finish() {
+      assert(channels.event({ type: "turn-completed", agentId, threadId, turnId, status: "completed" }));
+      await until(() => assignments().find((item) => item.id === assignment.id && item.state === "completed"));
+    },
+  };
+}
+try {
+  await Effect.runPromise(database.initialize());
+  channels.store.update(
+    channels.store.create(channelId, {
+      name: "Team",
+      title: "",
+      instructions: "",
+      members: agents.map((agent) => ({ agentId: agent.id })),
+      leadAgentId: "lead",
+    }),
+  );
+  const routine = routines.create({
+    channelId,
+    name: "Daily",
+    instruction: "Collect results",
+    active: true,
+    timezone: "UTC",
+    schedule: { kind: "daily", time: "09:00" },
+    limitPolicy: "skip",
+  });
+  async function begin() {
+    const next = routines.nextDueAt();
+    assert(next);
+    await runCauseEffect(routines.processDue(new Date(next)));
+    const lead = await start("lead");
+    const parent = tasks().find((t) => t.state === "running" && t.ownerAgentId === "lead");
+    assert(parent);
+    const assign = async (recipientAgentId: string, agentId = "lead", turnId = lead.turnId) => {
+      const result = await runCauseEffect(
+        channels.tool(channelId, agentId, turnId, randomUUID(), "channel_assign", {
+          recipientAgentId,
+          task: "Check status",
+          expectedResult: "Status",
+          sourceMessageIds: [parent.requestMessageId],
+        }),
+      );
+      assert(result && typeof result === "object" && "accepted" in result && result.accepted, JSON.stringify(result));
+    };
+    return { parent, lead, assign };
+  }
+  const first = await begin();
+  await first.assign("limited");
+  const child = await until(() => tasks().find((t) => t.parentTaskId === first.parent.id && t.state === "cancelled"));
+  assert.equal(assignments().length, 1);
+  assert.equal(routines.listRuns({ channelId, routineId: routine.id }, true)[0]?.status, "cancelled");
+  await first.lead.finish();
+  const page = await readChannel();
+  assert.deepEqual(
+    page.tasks.map((t) => t.state),
+    ["cancelled", "cancelled"],
+  );
+  assert.equal(visiblePeerChannels(channels, { id: "member", role: "owner" }, new Set())[0]?.openTasks, 0);
+  assert.equal(assignments().length, 1);
+  checks.push("Team API shows a cancelled run without a second turn");
+
+  const stale = { ...first.parent, dependencies: [child.id], state: "waiting" as const };
+  const save = (...changes: ChannelTask[]) => channels.store.update(channels.store.get(channelId), { tasks: changes });
+  save(stale);
+  await runCauseEffect(channels.recover());
+  const repaired = tasks()[0];
+  assert.equal(repaired?.state, "cancelled");
+  await runCauseEffect(channels.recover());
+  assert.deepEqual(tasks()[0], repaired);
+  save({ ...stale, revision: stale.revision + 1 });
+  await runCauseEffect(channels.recover());
+  assert.equal(tasks()[0]?.state, "waiting");
+  assert(repaired);
+  const retry = { attempt: 1, limit: 3, at: Date.now() + 60_000 };
+  save({ ...stale, retry });
+  await runCauseEffect(channels.recover());
+  assert.deepEqual(tasks()[0]?.retry, retry);
+  for (const state of ["paused", "failed"] as const) {
+    save(stale, { ...child, state });
+    await runCauseEffect(channels.recover());
+    assert.equal(tasks()[0]?.state, "waiting");
+  }
+  save(repaired, child);
+  checks.push("Recovery is repeatable and preserves a newer revision, scheduled retries and stopped work");
+
+  const mixed = await begin();
+  await mixed.assign("other");
+  const other = await start("other");
+  await mixed.assign("limited");
+  await until(() => tasks().find((t) => t.parentTaskId === mixed.parent.id && t.state === "cancelled"));
+  await mixed.lead.finish();
+  assert.equal(channels.store.task(channelId, mixed.parent.id)?.state, "waiting");
+  await other.finish();
+  const final = await start("lead");
+  await final.finish();
+  assert.equal(channels.store.task(channelId, mixed.parent.id)?.state, "completed");
+  assert.equal(assignments().length, 4);
+  checks.push("A live sibling returns its result once");
+
+  const nested = await begin();
+  await nested.assign("other");
+  const branch = await start("other");
+  await nested.lead.finish();
+  await nested.assign("limited", "other", branch.turnId);
+  const branchTasks = () => tasks().filter((t) => t.rootTaskId === nested.parent.id);
+  await until(() => branchTasks().find((t) => t.state === "cancelled"));
+  await branch.finish();
+  assert.deepEqual(
+    branchTasks().map((t) => t.state),
+    ["cancelled", "cancelled", "cancelled"],
+  );
+  assert.equal(assignments().length, 6);
+  checks.push("Cancellation reaches the waiting root without restarting it");
+
+  limited = false;
+  const delayed = await begin();
+  await delayed.assign("limited");
+  await delayed.lead.finish();
+  const rootState = () => channels.store.task(channelId, delayed.parent.id)?.state;
+  assert.equal(rootState(), "waiting");
+  limited = true;
+  await runCauseEffect(channels.wake(channelId));
+  await until(() => (rootState() === "cancelled" ? true : undefined));
+  assert.equal(assignments().length, 7);
+  checks.push("A skip after the lead finishes clears the wait");
+  assert.deepEqual(errors, []);
+  mkdirSync(output, { recursive: true });
+  writeFileSync(join(output, "report.json"), JSON.stringify({ checks }, null, 2));
+  process.stdout.write(`${JSON.stringify({ checks })}\n`);
+} finally {
+  await Effect.runPromise(channels.stop());
+  database.close();
+  await rm(directory, { recursive: true, force: true });
+}
