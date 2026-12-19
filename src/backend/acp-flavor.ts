@@ -501,7 +501,8 @@ function hermesGatewayLost(error: unknown): boolean {
     error.code === -32603 &&
     isRecord(error.data) &&
     typeof error.data.details === "string" &&
-    /^Gateway disconnected\b/u.test(error.data.details)
+    (/^Gateway disconnected\b/u.test(error.data.details) ||
+      error.data.details === "'NoneType' object has no attribute 'rpc'")
   );
 }
 
