@@ -3632,6 +3632,11 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       openAccountSettings();
     },
   });
+  const webSettingOpener = (id: string) => {
+    const active = server();
+    if (id !== "proactivity.enabled" || !active || !workspace.runtime.followUpRequest?.(active.id)) return;
+    return () => followUps.search()?.open();
+  };
   const railPage = (): PageRailPage | null => {
     const current = page();
     if (current === "agents") return "agents";
@@ -4883,6 +4888,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     return (
                       <Conversation
                         runtime={runtime}
+                        appSettingOpener={webSettingOpener}
                         channel={channelView.source}
                         notice={<ChannelErrorNotice />}
                         connectors={connectors}
@@ -4999,6 +5005,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
               <Show when={agentChatOpen()}>
                 <Conversation
                   runtime={runtime}
+                  appSettingOpener={webSettingOpener}
                   onOpenMarketplace={openMarketplace}
                   connectors={connectors}
                   onOpenMarketplaceApp={(request) => {
