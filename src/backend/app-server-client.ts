@@ -10,6 +10,7 @@ import { codexCommandSteerNote, isTurnContextBlock } from "./agent/developer-ins
 import { LOG_TIMESTAMP_PREFIX } from "./agent/provider-diagnostics";
 import { TurnContext } from "./agent/turn-context";
 import {
+  type AgentClient,
   AgentProcessExitError,
   type AgentProvider,
   type CommandWaitTarget,
@@ -2082,6 +2083,22 @@ function freshCursor(
   }
   seenCursors.add(nextCursor);
   return nextCursor;
+}
+
+export function holdingCodexThreadForApproval<A, E, R>(
+  client: Pick<AgentClient, "request">,
+  threadId: string,
+  approval: Effect.Effect<A, E, R>,
+): Effect.Effect<A, E, R> {
+  const count = (method: string) => client.request(method, { threadId }, decodeRecordResponse);
+  return Effect.acquireUseRelease(
+    count("thread/increment_elicitation").pipe(
+      Effect.as(true),
+      Effect.orElseSucceed(() => false),
+    ),
+    () => approval,
+    (held) => (held ? count("thread/decrement_elicitation").pipe(Effect.ignore) : Effect.void),
+  );
 }
 
 function redactDiagnostic(message: string): string {
