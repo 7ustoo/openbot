@@ -158,6 +158,7 @@ if [ -r /opt/OpenBot/hosted/openbot.env ]; then
   while IFS='=' read -r key value || [ -n "$key" ]; do
     case $key in
       OPENBOT_AUTH_API_URL) export "$key=$value" ;;
+      OPENBOT_ACCOUNT_PROXY_COMPATIBILITY) if [ "$mode" = self ]; then export "$key=$value"; fi ;;
       OPENBOT_DISPLAY_SIZE) requested_size=$value ;;
     esac
   done </opt/OpenBot/hosted/openbot.env

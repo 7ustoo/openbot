@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { sourceText } from "@openbot/i18n/source";
 import { app } from "electron";
+import { accountProxyFetch } from "./account-proxy-fetch";
 import { CentralAuthManager, readCentralAuthApiUrl, readMobileConnectApiUrl } from "./central-auth-manager";
 import type { CompanySignInBrowser } from "./company-sign-in-browser";
 import {
@@ -9,6 +10,7 @@ import {
   type SecretStorage,
   type SecretStorageCipher,
 } from "./secret-storage-cipher";
+import { takeServerModeEnvironment } from "./server-mode";
 import { sessionFetch } from "./session-fetch";
 
 const CENTRAL_AUTH_FILE = "openbot-central-auth-v1.bin";
@@ -40,11 +42,14 @@ export function createCentralAuthManager(options: {
   confirmSessionAtStart: boolean;
 }): CentralAuthManager {
   const apiUrl = centralAuthApiUrl();
+  const useAccountProxy =
+    process.env.OPENBOT_ACCOUNT_PROXY_COMPATIBILITY === "1" &&
+    takeServerModeEnvironment(process.env, app.isPackaged, process.platform) !== null;
   return new CentralAuthManager({
     apiUrl,
     mobileConnectApiUrl: readMobileConnectApiUrl(process.env.OPENBOT_MOBILE_AUTH_API_URL, apiUrl),
     storagePath: join(app.getPath("userData"), CENTRAL_AUTH_FILE),
-    fetch: sessionFetch,
+    fetch: useAccountProxy ? accountProxyFetch(apiUrl) : sessionFetch,
     ...safeStorageCipher("error.app.macSecureStorageUnavailable"),
     keyringChanged: () => secretStorage().madeKeyFile(),
     ...(options.companySignInBrowser ? { companySignInBrowser: options.companySignInBrowser } : {}),

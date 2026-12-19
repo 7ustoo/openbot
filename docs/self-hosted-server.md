@@ -177,6 +177,25 @@ newer release when one is staged.
 Run the account commands with `sudo` or as the service user. Other users cannot open the control
 socket.
 
+## Sign in through a restricted proxy
+
+Some HTTPS proxies refuse the Encrypted Client Hello (ECH) extension even when the server name
+is visible. If your proxy log shows this failure for `api.openbot.run`, add the following
+setting to `/opt/OpenBot/hosted/openbot.env` on the self-hosted server.
+
+```text
+OPENBOT_ACCOUNT_PROXY_COMPATIBILITY=1
+```
+
+In the server terminal, run `sudo openbot restart`, then `sudo openbot login`. In Docker, set the
+same environment variable on the container and recreate it with the same data volume.
+To restore the default, remove the setting and restart the service or recreate the container.
+
+This setting uses Node HTTPS for account requests when the system selects a single HTTP or
+HTTPS proxy. It keeps certificate and hostname checks on. It does not configure a proxy.
+Direct routes, SOCKS, lists of routes and proxy authentication challenges still use Chromium.
+The setting does not change browser traffic.
+
 ## Memory
 
 A self-hosted server uses the memory guards of a hosted server (see
