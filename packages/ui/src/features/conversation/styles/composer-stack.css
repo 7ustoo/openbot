@@ -105,6 +105,38 @@
   padding-inline-start: var(--stack-row-inset);
 }
 
+.composer-stack .composer-answer-choice {
+  container: answer-choice / inline-size;
+  flex-wrap: wrap;
+  color: var(--notice-accent);
+  font-size: var(--openbot-text-md);
+}
+
+.composer-answer-choice > span {
+  flex: 1 1 8em;
+  overflow-wrap: anywhere;
+}
+
+.composer-answer-warning {
+  margin-inline-start: var(--openbot-space-2);
+}
+
+.composer-answer-tooltip {
+  max-width: min(28em, 90vw);
+}
+
+@media (hover: hover) {
+  @container answer-choice (width < 50rem) {
+    .composer-answer-warning {
+      display: none;
+    }
+  }
+}
+
+.composer-answer-choice > .ui-button {
+  margin-inline-start: auto;
+}
+
 .composer-stack .composer-notice-icon {
   width: var(--openbot-icon-md);
   height: var(--openbot-icon-md);

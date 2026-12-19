@@ -133,6 +133,7 @@ export interface ComposerActionsDeps {
   stopVoiceRecording: () => void;
   currentTarget: () => ConversationTarget | undefined;
   currentDraft: () => ComposerDraft;
+  openChatKey: () => string;
   currentEditingDeliveryId: () => string | null;
   clearConversationError: (target: ConversationTarget) => void;
   clearSubmittedDraft: (target: ConversationTarget, submitted: ComposerDraft) => void;
@@ -778,9 +779,17 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     targetOverride?: ConversationTarget,
     submittedSnapshot?: ComposerDraft,
     voice?: VoiceSend,
-    steer = false,
-    keyChoiceMade = false,
+    options: { steer?: boolean; keyChoiceMade?: boolean; newMessage?: { chat: string; draft: ComposerDraft } } = {},
   ): Promise<boolean> {
+    const { newMessage } = options;
+    if (
+      newMessage &&
+      (newMessage.chat !== deps.openChatKey() ||
+        newMessage.draft !== deps.currentDraft() ||
+        deps.currentEditingDeliveryId() ||
+        contextSendHold())
+    )
+      return false;
     if (deps.attachmentBusy(targetOverride)) return false;
     if (!draftOverride && deps.currentEditingDeliveryId()) {
       return saveQueuedMessageEdit();
@@ -789,7 +798,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     const target = targetOverride ?? (agentId ? { agentId, serverId: deps.props.server?.id ?? "local" } : undefined);
     const draft = copyComposerDraft(draftOverride ?? deps.currentDraft());
     const text = expandComposerMentions(draft.text);
-    const promptAnswer = promptAnswerFor(draft, target);
+    const promptAnswer = newMessage ? undefined : promptAnswerFor(draft, target);
     if (promptAnswer && target) {
       if (deps.submitting() || !promptAnswer.answer(text)) return false;
       if (claimDictatedSend(target)) forgetDictatedMessage(target);
@@ -820,16 +829,18 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     )
       return false;
     if (
-      !keyChoiceMade &&
+      !options.keyChoiceMade &&
       !voice &&
       targetShown(target) &&
-      deps.holdForUnsavedKey(() => void submitMessage(undefined, undefined, undefined, undefined, steer, true))
+      deps.holdForUnsavedKey(
+        () => void submitMessage(undefined, undefined, undefined, undefined, { ...options, keyChoiceMade: true }),
+      )
     )
       return false;
     stopTeamTyping();
     deps.setComposerError(null, target);
     deps.clearConversationError(target);
-    queueSend(target, draft, text, voice, steer);
+    queueSend(target, draft, text, voice, options.steer);
     deps.clearSubmittedDraft(target, submittedSnapshot ?? draft);
     return true;
   }
@@ -988,6 +999,12 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     return undefined;
   }
 
+  function sendAsNewMessage(): void {
+    const draft = deps.currentDraft();
+    if (!composerAnswersPrompt() || !draft.text.trim()) return;
+    void submitMessage(undefined, undefined, undefined, undefined, { newMessage: { chat: deps.openChatKey(), draft } });
+  }
+
   function submitComposerWithContext(
     context: string,
     onSent: () => void,
@@ -1011,7 +1028,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
       onHeld("too-long");
       return true;
     }
-    void submitMessage({ ...draft, text }, undefined, draft, undefined, false, true).then((sent) => {
+    void submitMessage({ ...draft, text }, undefined, draft, undefined, { keyChoiceMade: true }).then((sent) => {
       if (sent) onSent();
       else onHeld("sending");
     });
@@ -1028,7 +1045,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
 
   function steerComposer(): void {
     if (deps.attachmentBusy() || deps.uploadFailed() || deps.voicePhase() !== "idle" || !deps.agentReady()) return;
-    void submitMessage(undefined, undefined, undefined, undefined, !hostSteers());
+    void submitMessage(undefined, undefined, undefined, undefined, { steer: !hostSteers() });
   }
 
   async function sendSelectionInstruction(messageId: string, body: string): Promise<boolean> {
@@ -1078,6 +1095,7 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     reorderPresentedQueue,
     submitMessage,
     submitComposer,
+    sendAsNewMessage,
     submitComposerWithContext,
     steerComposer,
     composerAnswersPrompt,

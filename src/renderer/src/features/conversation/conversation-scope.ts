@@ -1648,6 +1648,7 @@ export function createConversationViewScope(props: ConversationProps) {
     followSentMessage,
     pendingSends,
     attachmentPicker: () => attachmentPicker,
+    openChatKey,
     promptComposerAnswer: composerPromptAnswer,
     holdForUnsavedKey,
   });
@@ -1661,6 +1662,7 @@ export function createConversationViewScope(props: ConversationProps) {
     endQueuedMessageEdit,
     reorderPresentedQueue,
     submitComposer,
+    sendAsNewMessage,
     submitComposerWithContext,
     steerComposer,
     composerAnswersPrompt,
@@ -3494,6 +3496,7 @@ export function createConversationViewScope(props: ConversationProps) {
     stopVoiceRecordingAndSend,
     cancelVoiceRecording,
     submitComposer,
+    sendAsNewMessage,
     submitComposerWithContext,
     steerComposer,
     composerAnswersPrompt,

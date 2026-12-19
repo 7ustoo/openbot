@@ -36,7 +36,16 @@ import {
 } from "@openbot/contracts/team-protocol/current";
 import { sourceText } from "@openbot/i18n/source";
 import { spentUsageWindow } from "@openbot/team-client/plan-limits";
-import { Button, buttonVariants, CopyButton, DropdownMenu, Input, toast } from "@openbot/ui";
+import {
+  Button,
+  buttonVariants,
+  CopyButton,
+  DropdownMenu,
+  Input,
+  LabelTooltip,
+  LabelTooltipTrigger,
+  toast,
+} from "@openbot/ui";
 import { findModelOption } from "@openbot/ui/components/provider-accounts";
 import { splitServiceName } from "@openbot/ui/components/provider-model-options";
 import { AwaitingReplies } from "@openbot/ui/features/conversation/AwaitingReplies";
@@ -153,6 +162,7 @@ export function ConversationComposer() {
     stopVoiceRecording,
     cancelVoiceRecording,
     submitComposer,
+    sendAsNewMessage,
     steerComposer,
     composerAnswersPrompt,
     composerAnswerStep,
@@ -618,6 +628,17 @@ export function ConversationComposer() {
     submitComposer();
     if (!usesTouchLayout()) setComposerFocusRequest((current) => current + 1);
   };
+  const sendDisabled = () =>
+    attachmentBusy() ||
+    uploadFailed() ||
+    submitting() ||
+    !agentReady() ||
+    Boolean(providerUpdateRequired()) ||
+    threadVoiceBusy() ||
+    voicePhase() === "preparing" ||
+    voicePhase() === "requesting" ||
+    voicePhase() === "transcribing";
+  const showAnswerChoice = () => sharedVoicePhase() === "idle" && composerHasContent() && composerAnswersPrompt();
   const SendControl = () => (
     <ComposerSendControl
       stop={Boolean(
@@ -630,17 +651,7 @@ export function ConversationComposer() {
       label={sendLabel()}
       keyShortcuts={sendKeyShortcuts()}
       title={sendTitle()}
-      disabled={
-        attachmentBusy() ||
-        uploadFailed() ||
-        submitting() ||
-        !agentReady() ||
-        Boolean(providerUpdateRequired()) ||
-        threadVoiceBusy() ||
-        voicePhase() === "preparing" ||
-        voicePhase() === "requesting" ||
-        voicePhase() === "transcribing"
-      }
+      disabled={sendDisabled()}
       busy={submitting()}
       onSend={sendFromButton}
     />
@@ -978,6 +989,29 @@ export function ConversationComposer() {
           <ComposerStackCard when={currentChatError() ? null : retriedText()}>
             {(text) => <ComposerNotice tone="info" body={text()} onDismiss={dismissRetriedTurn} />}
           </ComposerStackCard>
+          <Show when={showAnswerChoice()}>
+            <div class="composer-notice composer-answer-choice" data-tone="info">
+              <span>
+                <strong>{t("composer.send.answerReminder")}</strong>
+                <span class="composer-answer-warning">{t("composer.send.newMessageWarning")}</span>
+              </span>
+              <LabelTooltip content={t("composer.send.newMessageWarning")} class="composer-answer-tooltip">
+                <LabelTooltipTrigger
+                  as={Button}
+                  variant="secondary"
+                  type="button"
+                  size="sm"
+                  disabled={sendDisabled()}
+                  onClick={() => {
+                    sendAsNewMessage();
+                    if (!usesTouchLayout()) setComposerFocusRequest((current) => current + 1);
+                  }}
+                >
+                  {t("composer.send.asNewMessage")}
+                </LabelTooltipTrigger>
+              </LabelTooltip>
+            </div>
+          </Show>
         </div>
         <div
           ref={composerResize.ref}
