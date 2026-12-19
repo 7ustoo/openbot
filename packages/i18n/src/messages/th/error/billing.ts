@@ -47,6 +47,7 @@ export const messages = {
   "error.billing.mediaJobNotFound": "ไม่พบการสร้างนี้",
   "error.billing.mediaResultUnavailable": "ผลลัพธ์ของการสร้างนี้ไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งภายหลัง",
   "error.billing.mediaSignInRequired": "ลงชื่อเข้าใช้หรือใช้เซิร์ฟเวอร์เพื่อสร้างด้วยเครดิต",
+  "error.billing.mediaServerReconnect": "OpenBot ยืนยันเซิร์ฟเวอร์นี้ไม่ได้ เจ้าของเซิร์ฟเวอร์ต้องเชื่อมต่ออีกครั้งจึงจะใช้เครดิตได้",
   "error.billing.licenseOneUser": "ไลเซนส์นี้สำหรับผู้ใช้ 1 คน เปลี่ยนเป็น Team เพื่อเพิ่มผู้ใช้",
   "error.billing.licensePlanChange": "ไลเซนส์นี้เปลี่ยนเป็นแพ็กเกจนั้นไม่ได้ ยกเลิกแล้วซื้อแพ็กเกจใหม่",
   "error.billing.noLicense": "บัญชีนี้ไม่มีไลเซนส์",
