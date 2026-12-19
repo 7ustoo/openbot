@@ -41,6 +41,7 @@ export interface TraceLabels {
   agent: string;
   thinking: string;
   answer: string;
+  waiting: string;
   progress: (text: string) => string;
   message: (names: string) => string;
   subagent: (title: string) => string;
@@ -95,16 +96,11 @@ function storedSpans(
     else if (step.kind === "progress") lines.push(step);
   }
   const spans: TraceSpan[] = [];
-  const traceStart = Date.parse(trace.startedAt);
-  let previousEnd = Number.isFinite(traceStart) ? traceStart : Number.NEGATIVE_INFINITY;
   for (const step of trace.steps) {
-    const started = Date.parse(step.startedAt);
-    if (!Number.isFinite(started)) continue;
+    const start = Date.parse(step.startedAt);
+    if (!Number.isFinite(start)) continue;
     const ended = Date.parse(step.endedAt ?? "");
-    const end = Math.max(started, Number.isFinite(ended) ? ended : turnEnd);
-    const whole = step.kind !== "tool" && end === started;
-    const start = whole && Number.isFinite(previousEnd) ? Math.min(previousEnd, started) : started;
-    previousEnd = Math.max(previousEnd, end);
+    const end = Math.max(start, Number.isFinite(ended) ? ended : turnEnd);
     const failed = step.failed === true;
     if (step.kind === "reasoning") {
       const title = thoughtTitle(thoughts.get(step.id) ?? "");
@@ -125,6 +121,13 @@ function storedSpans(
       const subagent = subagentTitles.get(step.id);
       const command = step.command?.trim().split("\n", 1)[0];
       const span: TraceSpan = { id, parentId: "turn", name: labels.progress(text), kind: "tool", failed, start, end };
+      if (!Number.isFinite(ended) || ended < start || (ended === start && step.durationMs === undefined)) {
+        span.end = start;
+        span.durationMs = null;
+      } else if (step.durationMs !== undefined) {
+        span.durationMs = step.durationMs;
+        span.end = Math.min(end, start + step.durationMs);
+      }
       if (failed && step.error) span.error = step.error;
       if (step.recipientAgentIds?.length) {
         span.kind = "handoff";
@@ -174,7 +177,8 @@ function guessedSpans(timed: readonly TimedStep[], lastEnd: number, labels: Trac
         name: labels.progress(step.text),
         kind: "tool",
         start: at,
-        end,
+        end: at,
+        durationMs: null,
       };
       if (step.error) {
         span.failed = true;
@@ -184,6 +188,18 @@ function guessedSpans(timed: readonly TimedStep[], lastEnd: number, labels: Trac
     }
   }
   return spans;
+}
+
+function addToolWaits(spans: TraceSpan[], until: number, name: string): void {
+  const steps = spans.filter((span) => span.parentId === "turn").sort((a, b) => a.start - b.start);
+  let covered = Number.NEGATIVE_INFINITY;
+  for (const [index, span] of steps.entries()) {
+    covered = Math.max(covered, span.end ?? until);
+    if (span.kind !== "tool" && span.kind !== "handoff") continue;
+    const end = steps[index + 1]?.start ?? until;
+    if (end > covered)
+      spans.push({ id: `wait:${span.id}`, parentId: "turn", name, kind: "waiting", start: covered, end });
+  }
 }
 
 export function isTurnAnswer(message: AgentMessage): boolean {
@@ -463,6 +479,7 @@ export function createTurnSteps(deps: {
           icon: "agent",
           start: turnStart,
           end: turnEnd,
+          ...(stored?.modelRequests === undefined ? {} : { modelRequests: stored.modelRequests }),
           ...(stored?.tokens === undefined
             ? {}
             : {
@@ -508,6 +525,7 @@ export function createTurnSteps(deps: {
           });
         }
       }
+      addToolWaits(spans, Number.isFinite(answerAt) ? answerAt : turnEnd, labels.waiting);
       return spans;
     },
     stepsOfTurn(turnId: string | undefined): AgentStep[] {

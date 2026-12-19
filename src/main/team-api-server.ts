@@ -261,6 +261,7 @@ import {
   TEAM_PROMPT_MULTI_SELECT_CAPABILITY,
   TEAM_SUBAGENTS_CAPABILITY,
   TEAM_TURN_STARTED_AT_CAPABILITY,
+  TEAM_TURN_TRACE_CAPABILITY,
   TEAM_UI_BLOCKS_CAPABILITY,
   TEAM_USAGE_GROUPS_CAPABILITY,
   TEAM_USAGE_READ_FAILED_CAPABILITY,
@@ -2435,6 +2436,7 @@ export class TeamApiServer {
         videoGeneration: capabilities.has(TEAM_VIDEO_GENERATION_CAPABILITY),
         memoryChanges: capabilities.has(TEAM_MEMORY_CHANGES_CAPABILITY),
         turnStartedAt: capabilities.has(TEAM_TURN_STARTED_AT_CAPABILITY),
+        turnTrace: capabilities.has(TEAM_TURN_TRACE_CAPABILITY),
       });
       if (encoded === null) return null;
       return this.#withMessageExtensions(encoded, visible, capabilities);
@@ -3617,6 +3619,7 @@ export class TeamApiServer {
       videoGeneration: route.capabilities.has(TEAM_VIDEO_GENERATION_CAPABILITY),
       memoryChanges: route.capabilities.has(TEAM_MEMORY_CHANGES_CAPABILITY),
       turnStartedAt: route.capabilities.has(TEAM_TURN_STARTED_AT_CAPABILITY),
+      turnTrace: route.capabilities.has(TEAM_TURN_TRACE_CAPABILITY),
       usageTertiary: route.capabilities.has(TEAM_USAGE_TERTIARY_CAPABILITY),
       usageGroups: route.capabilities.has(TEAM_USAGE_GROUPS_CAPABILITY),
       usageReadFailed: route.capabilities.has(TEAM_USAGE_READ_FAILED_CAPABILITY),
@@ -4663,6 +4666,7 @@ const EVENT_ENCODING_CAPABILITIES = [
   TEAM_VIDEO_GENERATION_CAPABILITY,
   TEAM_MEMORY_CHANGES_CAPABILITY,
   TEAM_TURN_STARTED_AT_CAPABILITY,
+  TEAM_TURN_TRACE_CAPABILITY,
   TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY,
   TEAM_UI_BLOCK_VAULT_CAPABILITY,
   TEAM_UI_BLOCK_LOCATION_CAPABILITY,

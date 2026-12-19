@@ -60,6 +60,7 @@ export function encodeTeamProtocolV8WebRtcHttpResponse(
     agentSetupGuide?: boolean;
     memoryChanges?: boolean;
     turnStartedAt?: boolean;
+    turnTrace?: boolean;
     queueHold?: boolean;
     queueHoldSignIn?: boolean;
     queueWelcome?: boolean;
@@ -99,6 +100,7 @@ export function createTeamProtocolV8Event(
     agentSetupGuide?: boolean;
     memoryChanges?: boolean;
     turnStartedAt?: boolean;
+    turnTrace?: boolean;
     queueHold?: boolean;
     queueHoldSignIn?: boolean;
     queueWelcome?: boolean;

@@ -11,6 +11,7 @@ import {
   TEAM_BOOTSTRAP_CAPABILITIES,
   TEAM_CURRENT_CAPABILITIES,
   TEAM_TURN_STARTED_AT_CAPABILITY,
+  TEAM_TURN_TRACE_CAPABILITY,
   teamCapabilitiesForProtocol,
   teamCapabilityHeaders,
 } from "@openbot/contracts/team-protocol/current";
@@ -25,6 +26,7 @@ import {
 import { TEAM_PROTOCOL_V10 } from "@openbot/contracts/team-protocol/v10";
 import { plugin } from "bun";
 import { Effect } from "effect";
+import { createRoot } from "solid-js";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import { AgentService } from "../src/backend/agent-service";
 import { AgentStore } from "../src/backend/agent-store";
@@ -34,6 +36,7 @@ import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { SidebarLayoutStore } from "../src/backend/sidebar-layout-store";
 import type { TeamApiBrowser } from "../src/main/team-api/dependencies";
+import { createTurnSteps } from "../src/renderer/src/features/conversation/turn-steps";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/turn-started-at-e2e");
 const HOST_VERSION = "0.0.0-e2e";
@@ -127,6 +130,7 @@ const teamBrowser: TeamApiBrowser = {
 };
 
 interface Host {
+  agentStore: AgentStore;
   database: OpenBotDatabase;
   agents: AgentService;
   mailbox: MailboxStore;
@@ -161,7 +165,7 @@ async function startHost(): Promise<Host> {
     appVersion: HOST_VERSION,
   });
   const port = await Effect.runPromise(server.start());
-  return { database, agents, mailbox, server, port };
+  return { agentStore, database, agents, mailbox, server, port };
 }
 
 async function stopHost(): Promise<void> {
@@ -426,6 +430,121 @@ try {
             : [];
       assert.equal(shownMessages[0]?.turnStartedAt, start);
     }
+  });
+
+  await step("the joined conversation keeps tool times and model requests for compatible clients", async () => {
+    const { database } = current();
+    const threadId = current().agentStore.ensureThreadIdNow(agent.id);
+    assert.ok(threadId);
+    const answer = messages.at(-1);
+    assert.ok(answer);
+    const trace = {
+      startedAt: start,
+      endedAt: later(start, 9000),
+      modelRequests: 7,
+      steps: [
+        {
+          id: "read",
+          kind: "tool" as const,
+          text: "Read",
+          startedAt: start,
+          endedAt: later(start, 600),
+          durationMs: 200,
+        },
+        { id: "text", kind: "message" as const, startedAt: later(start, 7000), endedAt: later(start, 7000) },
+        { id: "missing", kind: "tool" as const, text: "Check", startedAt: later(start, 8000), endedAt: null },
+        { id: "final", kind: "message" as const, startedAt: later(start, 9000), endedAt: later(start, 9000) },
+      ],
+    };
+    const reply = { ...answer, createdAt: later(start, 9000), trace };
+    database.persistConversation(
+      { agentId: agent.id, threadId, activeTurnId: null, revision: 1, messages: [reply] },
+      "conversation.seeded",
+    );
+    const token = await login();
+    const without = teamCapabilitiesForProtocol(10).filter((item) => item !== TEAM_TURN_TRACE_CAPABILITY);
+    for (const path of [pagePath, TEAM_API_ROUTES.agent.conversation(agent.id)]) {
+      const currentPage = await call("GET", path, { token });
+      assert.equal(currentPage.status, 200);
+      const decoded = http.decodeResponse("GET", path, 200, currentPage.body);
+      const received = decodedMessages(decoded).find((row) => row.id === reply.id);
+      assert.deepEqual(received?.trace, trace);
+      for (const input of [{ capabilities: without }, { protocol: 9 }]) {
+        const previous = await call("GET", path, { token, ...input });
+        assert.equal(previous.status, 200);
+        const older = decodedMessages(
+          teamHttpCodec(input.protocol ?? 10).decodeResponse("GET", path, 200, previous.body),
+        ).find((row) => row.id === reply.id);
+        assert.ok(older);
+        assert.equal(older.trace, undefined);
+        assert.ok(!JSON.stringify(previous.body).includes('"trace"'));
+      }
+    }
+    const traced = { ...page, messages: [reply], references: { [reply.id]: reply } };
+    const options = { turnTrace: true };
+    const rtc = encodeTeamProtocolV8WebRtcHttpResponse("GET", pagePath, 200, traced, options);
+    const result = decodeTeamProtocolV8WebRtcHttpResponse("GET", pagePath, 200, rtc);
+    assert.deepEqual(decodedMessages(result)[0]?.trace, trace);
+    const wire = encodeTeamProtocolV8BaseCurrentEvent({ type: "conversation-page", page: traced }, options);
+    assert.ok(wire);
+    const frame = createTeamProtocolV8Event(1, JSON.parse(wire), options);
+    const read = decodeTeamProtocolV8CurrentEvent(frame);
+    assert.ok(read.status === "known" && read.event.type === "conversation-page");
+    assert.deepEqual(read.event.page.references[reply.id]?.trace, trace);
+    const invalid = JSON.parse(wire);
+    invalid.page.messages[0].trace.modelRequests = -1;
+    assert.throws(() => createTeamProtocolV8Event(1, invalid, options));
+    const received = read.event.page.messages[0];
+    assert.ok(received?.trace);
+    const spansFor = (message: ConversationMessage) =>
+      createRoot((dispose) => {
+        try {
+          return createTurnSteps({
+            messages: () => [
+              {
+                id: "reply",
+                turnId: "turn",
+                author: "agent",
+                kind: "text",
+                body: message.text,
+                time: "",
+                createdAt: message.createdAt,
+                trace: message.trace,
+              },
+            ],
+            activeTurnId: () => null,
+            lines: () => ({ turn: [{ id: "read", text: "Read", at: Date.parse(start) }] }),
+          }).traceAbove("reply", {
+            agent: "Lead",
+            thinking: "Thinking",
+            answer: "Answer",
+            waiting: "Waiting",
+            progress: (text) => text,
+            message: (text) => text,
+            subagent: (text) => text,
+            reply: "Reply",
+            agentNames: (ids) => ids.join(),
+          });
+        } finally {
+          dispose();
+        }
+      });
+    const spans = spansFor(received);
+    assert.equal(spans[0]?.modelRequests, 7);
+    const tool = spans.find((row) => row.id === "read");
+    assert.ok(tool?.end);
+    assert.equal(tool.end - tool.start, 200);
+    assert.equal(spans.find((row) => row.id === "missing")?.durationMs, null);
+    assert.deepEqual(
+      spans.flatMap((row) => (row.kind === "waiting" && row.end ? [row.end - row.start] : [])),
+      [6800, 1000],
+    );
+    const { trace: _trace, ...legacy } = received;
+    const fallback = spansFor(legacy);
+    assert.equal(fallback[0]?.modelRequests, undefined);
+    assert.equal(fallback.find((row) => row.id === "read")?.durationMs, null);
+    assert.equal(fallback.find((row) => row.kind === "waiting")?.end, Date.parse(reply.createdAt));
+    return { requests: spans[0]?.modelRequests, toolMs: tool.end - tool.start, waits: [6800, 1000] };
   });
 
   await step("a malformed start fails closed", () => {
