@@ -3608,7 +3608,6 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (thread.activeTurn !== turn || turn.stopped || turn.completing || turn.waitingOnUser > 0)
       return yield* providerFailure(new Error(sourceText("error.backend.steerTurnChanged")));
     const open = turn.lastPrompt;
-    const userReply = fromUser ? userReplyMark(turn) : null;
     let refused = false;
     const running = userSteer ? this.#backgroundCommandIds(turn) : [];
     if (running.length) prompt.unshift({ type: "text", text: geminiCommandSteerNote(running.length) });
@@ -3621,9 +3620,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       this.#scope,
       { startImmediately: true },
     );
-    if (userReply) {
+    if (fromUser) {
       const awaitReply = Effect.sync(() => {
-        if (!refused && thread.activeTurn === turn && !turn.completing) turn.userReply = userReply;
+        if (!refused && thread.activeTurn === turn && !turn.completing) turn.userReply = userReplyMark(turn);
       });
       yield* Effect.forkIn(open ? Deferred.await(open).pipe(Effect.andThen(awaitReply)) : awaitReply, this.#scope, {
         startImmediately: true,
@@ -4685,7 +4684,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #endMessage(turn: AcpTurn): void {
-    if (turn.userReply?.openItemId === turn.itemId) turn.userReply = { openItemId: null, openTextLength: 0 };
+    if (turn.userReply?.openItemId === turn.itemId) {
+      turn.userReply.openItemId = null;
+      turn.userReply.openTextLength = 0;
+    }
     turn.text = "";
     turn.sdkFailureAt = null;
     turn.textToolCallAt = null;
@@ -6388,8 +6390,8 @@ function openReplyMessageId(turn: AcpTurn): string | null {
 }
 
 interface PendingUserReply {
-  readonly openItemId: string | null;
-  readonly openTextLength: number;
+  openItemId: string | null;
+  openTextLength: number;
 }
 
 function userReplyMark(turn: AcpTurn): PendingUserReply {
