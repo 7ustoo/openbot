@@ -10,9 +10,8 @@ if (process.argv.includes("--version")) {
 
 const sessionArgument = process.argv.indexOf("--session");
 let sessionFile =
-  sessionArgument >= 0
-    ? String(process.argv[sessionArgument + 1])
-    : join(process.env.FAKE_DIR ?? process.cwd(), `pi-${process.pid}.jsonl`);
+  (sessionArgument >= 0 ? process.argv[sessionArgument + 1] : undefined) ??
+  join(process.env.FAKE_DIR ?? process.cwd(), `pi-${process.pid}.jsonl`);
 const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 };
 
 function log(entry: RpcRecord): void {

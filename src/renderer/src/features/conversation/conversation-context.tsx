@@ -950,7 +950,8 @@ const Conversation = createSimpleContext({
         if (progress && progress.turnId !== snapshot.activeTurnId) delete current[agentId];
       });
       const readState = conversations[agentId]?.read;
-      const latestIncomingMessage = replyShown ? undefined : snapshotReply;
+      const retryingRead = agentChatsToRetryRead.has(agentConversationKey(activeServerId(), agentId));
+      const latestIncomingMessage = replyShown && !retryingRead ? undefined : snapshotReply;
       if (latestIncomingMessage) {
         autoMarkAgentMessageRead(agentId, latestIncomingMessage.id);
       } else if (readState) {

@@ -2878,23 +2878,34 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       };
     },
   );
-  let replyShownWhileReadable: { visit: string; messageId: string | null } | null = null;
+  let replyReadWhileShown: { visit: string; messageId: string } | null = null;
+  createEffect(
+    () => channelOpen() || agentFormOpen(),
+    (chatLeft) => {
+      if (chatLeft) replyReadWhileShown = null;
+    },
+  );
   createEffect(
     () => {
       if (!readsOpenChat()) return null;
       const page = workspace.conversation()?.page;
+      const messageId = page?.messages.at(-1)?.id ?? null;
+      const unread = (readState()?.unreadCount ?? 0) > 0;
       return {
         visit: `${workspace.state.host?.hostId ?? ""}:${workspace.state.selectedId ?? ""}:${page?.threadId ?? ""}`,
-        messageId: page?.messages.at(-1)?.id ?? null,
-        unread: (readState()?.unreadCount ?? 0) > 0,
+        messageId,
+        unread,
+        readThrough: !unread && messageId !== null && readState()?.throughMessageId === messageId,
       };
     },
     (shown) => {
-      if (!shown) return;
-      const previous = replyShownWhileReadable;
-      replyShownWhileReadable = { visit: shown.visit, messageId: shown.messageId };
-      const replyShown = previous?.visit === shown.visit && previous.messageId === shown.messageId;
-      if (shown.unread && shown.messageId && !replyShown)
+      if (!shown?.messageId) return;
+      if (shown.readThrough) {
+        replyReadWhileShown = { visit: shown.visit, messageId: shown.messageId };
+        return;
+      }
+      const replyRead = replyReadWhileShown?.visit === shown.visit && replyReadWhileShown.messageId === shown.messageId;
+      if (shown.unread && !replyRead)
         void workspace.markRead().catch(() =>
           toast.error(t("chat.unread.markReadFailed"), {
             report: { operation: "other", source: "system", cause_code: "unknown" },
@@ -3429,7 +3440,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   async function openAgentChat(id: string) {
     setCreating(false);
     setHeldUnreadAgentId(null);
-    replyShownWhileReadable = null;
+    replyReadWhileShown = null;
     showAgents();
     setMessageFocusRequest(null);
     channels.close();
