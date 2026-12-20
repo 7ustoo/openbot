@@ -159,8 +159,9 @@ try {
   });
   assert.ok(serverId, "The test client must be joined to the dev host.");
 
-  const watched = "Unread check";
-  const other = "Unread other";
+  const run = Date.now().toString(36);
+  const watched = `Unread check ${run}`;
+  const other = `Unread other ${run}`;
   const agentId = await createReplyingAgent(watched);
   await createReplyingAgent(other);
   const firstReply = await waitUntil("the agent replies", () => latestReplyId(agentId), Boolean);
