@@ -320,7 +320,11 @@ function check(entry: CaseResult, condition: boolean, text: string): void {
   if (!condition) entry.failures.push(text);
 }
 
-async function localCase(name: string, finish: 0 | 1 | "cancel"): Promise<CaseResult> {
+async function localCase(
+  name: string,
+  finish: 0 | 1 | "cancel",
+  via: "browser" | "paste" = "browser",
+): Promise<CaseResult> {
   const server = await fakeServer();
   const browser = fakeBrowser();
   const setup = newOAuth(server, browser, "http://127.0.0.1:28417/mcp-auth");
@@ -339,7 +343,12 @@ async function localCase(name: string, finish: 0 | 1 | "cancel"): Promise<CaseRe
       const page = browser.pages[finish];
       assert.ok(page, "the page opened");
       const approved = server.approve(page.url);
-      assert.ok(setup.oauth.receiveAuthorizationCode(approved.state, approved.code), "a sign-in waited for the page");
+      if (via === "paste") {
+        const address = `${approved.redirectUri}?code=${approved.code}&state=${encodeURIComponent(approved.state)}`;
+        const outcome = await runCauseEffect(setup.oauth.finishSignInAddress(server.url, address));
+        assert.equal(outcome, "received", "the pasted address finished the sign-in of its page");
+      } else
+        assert.ok(setup.oauth.receiveAuthorizationCode(approved.state, approved.code), "a sign-in waited for the page");
     }
     const results = [await Effect.runPromise(Fiber.join(first)), await Effect.runPromise(Fiber.join(second))];
     const state = await finalState(server, setup);
@@ -554,6 +563,9 @@ async function main(): Promise<void> {
       checkSignedIn(entry, finish);
       report.cases.push(entry);
     }
+    const pastedHere = await localCase("this computer: paste the address of page 1", 0, "paste");
+    checkSignedIn(pastedHere, 0);
+    report.cases.push(pastedHere);
     const cancelled = await localCase("this computer: Cancel ends both pages", "cancel");
     for (const [index, result] of cancelled.results.entries())
       check(cancelled, result.error === CANCELLED, `press ${index + 1} ended with ${JSON.stringify(result)}`);
