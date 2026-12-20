@@ -1115,6 +1115,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     return endedAt !== undefined && Date.now() - endedAt < CLAUDE_MCP_ROUTINE_START_WAIT_MS;
   }
 
+  #forgetMcpStartWaitEnd(runtime: ThreadRuntime): void {
+    if (runtime.config.routineThreadId !== null) this.#endedMcpStartWaits.delete(runtime.config.routineThreadId);
+  }
+
   releaseIdleThreads(): Effect.Effect<void, ProviderClientOperationError> {
     return this.#threads.releaseIdle();
   }
@@ -2312,7 +2316,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (config.persistSession) this.#takenPrompts.set(threadId, runtime.promptIds);
     yield* Effect.forkIn(this.#watchStall(runtime), this.#scope);
     if (handoff && (config.routineThreadId !== null || (!resume && !config.persistSession)))
-      yield* this.#settleMcpStartup(runtime, mcpServersToSettle(handoff.servers, usable ?? []));
+      yield* this.#settleMcpStartup(runtime, mcpServersToSettle(handoff.servers, usable ?? [])).pipe(
+        Effect.ensuring(Effect.sync(() => this.#forgetMcpStartWaitEnd(runtime))),
+      );
   });
 
   readonly #settleMcpStartup = Effect.fnUntraced(function* (
@@ -2473,6 +2479,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     yield* this.#threads.wake(threadId).pipe(toProviderClientOperationError);
     const runtime = yield* providerSync(() => this.#requireThread(threadId));
     if (runtime.activeTurn) return yield* providerFailure(this.#turnActiveError(runtime.activeTurn));
+    this.#forgetMcpStartWaitEnd(runtime);
     runtime.contextRequest += 1;
     const writeAreas = readWriteAreas(params);
     if (writeAreas) runtime.config.writeAreas = writeAreas;
