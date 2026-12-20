@@ -213,7 +213,8 @@ export function SettingsModal(props: SettingsModalProps) {
     },
   );
 
-  const dynamicIslandShown = () => dynamicIslandSettingsShown(props.appInfo?.platform, props.chatWindow === true);
+  const appPlatform = () => props.appInfo?.platform;
+  const dynamicIslandShown = () => dynamicIslandSettingsShown(appPlatform(), props.chatWindow === true);
   createEffect(
     () => (props.open && props.openTab ? { tab: props.openTab, request: props.openRequest } : undefined),
     (target) => {
@@ -328,7 +329,7 @@ export function SettingsModal(props: SettingsModalProps) {
             telemetry={props.telemetry}
             value={props.value}
             variant={props.appInfo?.variant ?? "production"}
-            platform={props.appInfo?.platform}
+            platform={appPlatform()}
             onUpdateSetting={updateSetting}
             onUpdateSettings={updateSettings}
             selectMount={modalElement}
@@ -343,7 +344,7 @@ export function SettingsModal(props: SettingsModalProps) {
             part="appearance"
             value={props.value}
             variant={props.appInfo?.variant ?? "production"}
-            platform={props.appInfo?.platform}
+            platform={appPlatform()}
             onUpdateSetting={updateSetting}
             onUpdateSettings={updateSettings}
             selectMount={modalElement}
@@ -358,6 +359,7 @@ export function SettingsModal(props: SettingsModalProps) {
             part="app-behavior"
             value={props.value}
             variant={props.appInfo?.variant ?? "production"}
+            platform={appPlatform()}
             onUpdateSetting={updateSetting}
             onUpdateSettings={updateSettings}
             selectMount={modalElement}

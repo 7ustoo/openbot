@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/skill";
+
+export const messages = {
   "skill.title": "Beceri listesi",
   "skill.close": "Beceri listesini kapat",
   "skill.detailsDescription": "{name} hakkında ayrıntılar",
@@ -16,6 +20,8 @@
   "skill.updateName": "Güncelle: {name}",
   "skill.enableName": "Etkinleştir: {name}",
   "skill.repair": "Onarımı yap",
+  "skill.uninstall": "Kaldır",
+  "skill.version": "v{version}",
   "skill.versionUpdate": "v{installed} · v{available} kullanılabilir",
   "skill.loadFailed": "Beceriler getirilemedi.",
   "skill.loadDetailsFailed": "Becerinin ayrıntıları getirilemedi.",
@@ -25,7 +31,9 @@
   "skill.updateFailed": "Beceri yenilenemedi.",
   "skill.confirm.replaceTitle": "Yerel değişikliklerin üzerine yazılsın mı?",
   "skill.confirm.removeTitle": "Bu beceriyi kaldırmak istiyor musunuz?",
+  "skill.confirm.replaceBody":
     "Bu beceriyi güncellemek yerel dosyaları en son beceri paketiyle değiştirir. Bu beceri klasöründeki düzenlemeleriniz kaybolur.",
+  "skill.confirm.removeModifiedBody":
     "Bu becerinin ajan çalışma alanında yerel değişiklikleri var. Kaldırma bu dosyaları siler. Özgün sohbet mesajları kalır.",
   "skill.confirm.removeBody": "OpenBot bu beceriyi ajandan kaldırır. Sohbet geçmişi kalır.",
   "skill.confirm.replace": "Becerinin yerine koy",
@@ -68,3 +76,4 @@
   "skill.marketplace.confirmAgents": "Ajanlar: {agents}.",
   "skill.marketplace.limitReason": "Bir ajanın en fazla {limit} becerisi olabilir.",
   "skill.marketplace.cannotRemove": "OpenBot yerleşik bir beceriyi veya kendisinin kurmadığı bir beceriyi kaldıramaz.",
+} as const satisfies PartialTranslation<typeof source>;

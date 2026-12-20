@@ -1,11 +1,17 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/settings";
+
+export const messages = {
   "mobile.settings.saveFailed": "Bu ayar kaydedilemedi. Yeniden deneyin.",
   "mobile.settings.language.title": "Dil seçimi",
   "mobile.settings.language.row": "Uygulamanın dili",
   "mobile.settings.language.system": "Sistemin dili",
+  "mobile.settings.language.footer":
     "Sistem varsayılanı, telefon ayarlarınızdaki ilk dili izler. Henüz çevrilmemiş metinler İngilizce görünür.",
   "mobile.settings.language.restartTitle": "OpenBot yeniden başlatılsın mı?",
   "mobile.settings.language.restartBody":
     "Bu dil ters yönde okunur. Ekranlar, OpenBot yeniden başladığında yön değiştirir. Yeniden başlatmadan sonra ekranlar hâlâ yanlış görünüyorsa OpenBot'u uygulama değiştiricide kapatıp yeniden açın.",
+  "mobile.settings.language.restartNow": "Şimdi yeniden başlat",
   "mobile.settings.language.restartFailed":
     "OpenBot yeniden başlatılamadı. Ekranlar, OpenBot'u bir sonraki açışınızda yön değiştirir.",
   "mobile.settings.dictation.language": "Dikte için dil",
@@ -16,16 +22,20 @@
   "mobile.settings.about.privacy": "Gizlilik bildirimi",
   "mobile.settings.home.profile": "Profilim",
   "mobile.settings.home.preferences": "Seçenekler",
+  "mobile.settings.home.about": "OpenBot hakkında",
   "mobile.settings.home.support": "Destek",
   "mobile.settings.home.supportHint": "Yardım alın ve destek günlüğünü kaydedin",
   "mobile.settings.home.account": "Hesap",
+  "mobile.settings.billing.title": "Faturalandırma",
   "mobile.settings.billing.planCount": { one: "{count} plan", other: "{count} plan" },
   "mobile.settings.billing.noPlans": "Plan yok",
+  "mobile.settings.billing.loading": "Faturalandırma yükleniyor…",
   "mobile.settings.billing.loadFailed": "Faturalandırma yüklenemedi. Tekrar deneyin.",
   "mobile.settings.billing.period": "Fatura dönemi",
   "mobile.settings.billing.pricePerMonth": "{price} / ay",
   "mobile.settings.billing.pricePerYear": "{price} / yıl",
   "mobile.settings.billing.status.trialing": "Deneme",
+  "mobile.settings.billing.status.pastDue": "Ödeme başarısız",
   "mobile.settings.billing.status.unpaid": "Ödenmedi",
   "mobile.settings.billing.status.paused": "Duraklatıldı",
   "mobile.settings.credits.title": "Krediler",
@@ -79,9 +89,11 @@
   "mobile.settings.sessions.rowCurrent": "{kind} · Son etkinlik {date} · Bu cihaz",
   "mobile.settings.sessions.rowRevocable": "{kind} · Son etkinlik {date} · Bağlantıyı kesmek için dokunun",
   "mobile.settings.sessions.disconnectTitle": "{name} oturumu kapatılsın mı?",
+  "mobile.settings.sessions.disconnectBody":
     "Bu işlem hesabın etkin uzak bağlantılarını da sonlandırır. Cihaz yeniden oturum açabilir.",
   "mobile.settings.sessions.disconnect": "Oturumu kapat",
   "mobile.settings.sessions.disconnectFailed": "Cihazın bağlantısı kesilemedi.",
+  "mobile.settings.dictation.footer":
     "Telefondaki tanıyıcıya konuştuğunuz dil; sesli konuşmada ve dikte ederken kullanılır. Otomatik, önce yazdığınız klavyenin dilini, sonra telefon ayarlarınızdaki desteklenen ilk dili kullanır.",
   "mobile.settings.dictation.serviceFooter":
     "Sesli konuşmada ve dikte ederken konuştuğun dil. Otomatik'te dili konuşma hizmeti kendisi bulur.",
@@ -203,6 +215,7 @@
     "Sohbette bir ajanın yanıtı görünürken titreşim. Diğer titreşimler açık kalır.",
   "mobile.settings.feedback.retry": "Dokunsal geri bildirim ayarını yeniden kaydet",
   "mobile.settings.liveActivities.title": "Canlı Etkinlik",
+  "mobile.settings.liveActivities.footer":
     "OpenBot çalışırken ajan işlerini, mesajları, soruları ve onayları Kilit Ekranı'nda ve Dynamic Island'da gösterir.",
   "mobile.settings.liveActivities.toggle": "Ajanların ne yaptığını göster",
   "mobile.settings.liveActivities.retry": "Canlı Etkinlikler ayarını yeniden kaydet",
@@ -228,6 +241,8 @@
   "mobile.settings.notifications.sound.press": "Tuşlu",
   "mobile.settings.notifications.sound.default": "iOS varsayılanı",
   "mobile.settings.notifications.sound.defaultAndroid": "Android varsayılanı",
+  "mobile.settings.notifications.level.all": "Tüm etkinlikler",
+  "mobile.settings.notifications.level.needsMe": "Yalnızca bana ihtiyaç duyduğunda",
   "mobile.settings.notifications.level.nothing": "Hiçbir şey",
   "mobile.settings.notifications.mute": "Sessize al",
   "mobile.settings.notifications.mute.off": "Kapalı",
@@ -236,6 +251,7 @@
   "mobile.settings.notifications.mute.for3Hours": "3 saat boyunca",
   "mobile.settings.notifications.mute.for8Hours": "8 saat boyunca",
   "mobile.settings.notifications.mute.for24Hours": "24 saat boyunca",
+  "mobile.settings.notifications.mute.untilTurnedOn": "Ben tekrar açana kadar",
   "mobile.settings.notifications.mute.until": "{time} saatine kadar",
   "mobile.settings.notifications.serverFooter":
     "Bu sunucunun bu telefona bildirdiği olaylar. Masaüstü uygulamasının kendi ayarları vardır.",
@@ -354,6 +370,7 @@
   "mobile.settings.notificationRules.unsupported":
     "Bu bildirim ayarlarını kullanmak için bu sunucudaki OpenBot’u güncelle.",
   "mobile.settings.privacy.title": "Gizlilik ayarları",
+  "mobile.settings.privacy.footer":
     "Bu telefondaki özellik kullanımı ve bağlantı sonuçları her zaman OpenBot analitiğine gider. Açık: hesap kimliğiniz ve e-postanızla. Kapalı: yalnızca rastgele bir kurulum kimliğiyle. Mesaj içerikleri ve dosyalar gönderilmez.",
   "mobile.settings.privacy.analytics": "Analizleri hesabıma bağla",
   "mobile.settings.privacy.retry": "Gizlilik ayarını yeniden kaydet",
@@ -431,6 +448,7 @@
   "mobile.settings.profile.insights.provider": "En çok kullanılan sağlayıcı",
   "mobile.settings.profile.insights.model": "En çok kullanılan model",
   "mobile.settings.profile.insights.weekday": "En yoğun gün",
+  "mobile.settings.profile.insights.cost": "Tahmini maliyet",
   "mobile.settings.profile.teammates.title": "En etkin ekip arkadaşları",
   "mobile.settings.profile.models.title": "Model kullanımı",
   "mobile.settings.profile.share": "Paylaş",
@@ -466,8 +484,10 @@
   "mobile.settings.voice.elevenLabs.keySaved": "Bu telefona kaydedildi",
   "mobile.settings.voice.elevenLabs.chooseVoice": "Ses seç",
   "mobile.settings.voice.elevenLabs.voicesFailed": "ElevenLabs seslerin yüklenemedi.",
+  "mobile.settings.voice.elevenLabs.removeKey": "Anahtarı kaldır",
   "mobile.settings.voice.elevenLabs.removeTitle": "ElevenLabs anahtarı kaldırılsın mı?",
   "mobile.settings.voice.elevenLabs.removeBody": "Supertonic 3 yanıtları yeniden okur.",
+  "mobile.settings.voice.elevenLabs.saveKey": "Anahtarı kaydet",
   "mobile.settings.voice.elevenLabs.testing": "Anahtar sınanıyor",
   "mobile.settings.voice.elevenLabs.keyHint": "OpenBot anahtarı kaydetmeden önce ilk iki izni sınar.",
   "mobile.settings.voice.elevenLabs.testFailed": "ElevenLabs yanıt vermedi. Yeniden dene.",
@@ -561,6 +581,7 @@
   "mobile.settings.voice.groq.saveKey": "Kaydet",
   "mobile.settings.voice.groq.testing": "Deneniyor…",
   "mobile.settings.voice.groq.keySaved": "Bu telefonda kayıtlı",
+  "mobile.settings.voice.groq.removeKey": "Anahtarı kaldır",
   "mobile.settings.voice.groq.removeTitle": "Groq anahtarı kaldırılsın mı?",
   "mobile.settings.voice.groq.removeBody":
     "Yeni bir anahtar ekleyene kadar konuşma tanıma telefonun tanıyıcısına döner.",
@@ -700,7 +721,9 @@
   "mobile.settings.shortcuts.card.talk": "Sesli konuş: {name}",
   "mobile.settings.shortcuts.changeAgent": "Ajanı değiştir",
   "mobile.settings.shortcuts.chooseAgent": "Kestirmelerin kullandığı ajanı seç.",
+  "mobile.settings.shortcuts.unavailable": "Ajan kullanılamıyor",
   "mobile.settings.shortcuts.search": "Ajan ara",
+  "mobile.settings.shortcuts.noMatches": "Bu aramayla eşleşen ajan yok.",
   "mobile.settings.shortcuts.talk.title": "Talk to Agent",
   "mobile.settings.shortcuts.talk.detail": "Sesli konuşma başlatır: {name}",
   "mobile.settings.shortcuts.talk.detailAny": "Sesli konuşma başlatır",
@@ -740,6 +763,7 @@
   "mobile.settings.invite.perk.youDetail": "senin için, arkadaşının her ödemesinden, faturalarında kredi olarak",
   "mobile.settings.invite.admit": "Bir arkadaş için giriş",
   "mobile.settings.invite.tearHint": "Çizgi boyunca kopar",
+  "mobile.settings.invite.copy": "Bağlantıyı kopyala",
   "mobile.settings.invite.stub": "Davet bağlantılı bilet koçanı",
   "mobile.settings.invite.stubHint": "Davet bağlantını paylaşmak için kopar.",
   "mobile.settings.invite.shareMessage": "OpenBot'a katıl, planında {percent} indirim kazan:",
@@ -790,3 +814,4 @@
     "Araba mikrofonuyla kaydetmek için bu telefonu {car} ile bağla. Bunu araba park hâlindeyken yap.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Sesini arabada yeniden kaydedene kadar {car} üzerindeki sesli konuşmalar kapalı kalır.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/composer";
+
+export const messages = {
   "composer.queueEdit.body":
     "Kuyruktaki bir mesajı düzenliyorsunuz. Çalışmasına izin vermek için düzenlemeyi kaydedin veya iptal edin.",
+  "composer.queueEdit.cancel": "Düzenlemeyi iptal et",
   "composer.feedbackFix.body":
     "#{number} numaralı rapor düzeltiliyor. İsteği gönderin veya raporu olduğu gibi bırakmak için iptal edin.",
   "composer.feedbackFix.cancel": "İptal",
@@ -42,6 +47,7 @@
     "{provider} plan sınırınızın tamamını kullandınız. Ajanlarınız sınır sıfırlanana kadar ({reset}) kredilerinizi kullanır.",
   "composer.usageLimit.creditsTitle": "Krediler kullanılıyor",
   "composer.usageLimit.resets": "{provider} sınırınızın tamamını kullandınız. Sınır şu zamanda sıfırlanır: {reset}.",
+  "composer.usageLimit.selectModel":
     "{provider} sınırınızın tamamını kullandınız. Devam etmek için başka bir model seçin.",
   "composer.usageLimit.title": "Kullanım sınırı doldu",
   "composer.picker.option.agent": "{name} ajanı",
@@ -50,6 +56,10 @@
   "composer.picker.option.file": "{name} dosyası",
   "composer.picker.everyone": "Herkes",
   "composer.picker.everyoneDescription": "Kanaldaki her ajan yanıt verir",
+  "composer.picker.badge.agent": "Ajan",
+  "composer.picker.badge.file": "Dosya",
+  "composer.picker.badge.custom": "Özel",
+  "composer.picker.badge.system": "Sistem",
   "composer.picker.badge.workspace": "Çalışma alanı",
   "composer.picker.badge.marketplace": "Pazar yeri",
   "composer.picker.badge.channel": "Kanal",
@@ -57,6 +67,7 @@
   "composer.picker.mentionLabel": "Etiket ekle",
   "composer.picker.noSkills": "Bu ajanın becerisi yok.",
   "composer.picker.noSkillMatch": "“{query}” ile eşleşen beceri yok.",
+  "composer.picker.skillsLoadFailed": "Beceriler yüklenemedi.",
   "composer.picker.skillProblem": "{name} kullanılamıyor. {problem} Düzeltmesi için ajana sor.",
   "composer.token.attachment": "{name} ekli dosyasını aç",
   "composer.token.agent": "Ajan: {name}",
@@ -73,6 +84,7 @@
   "composer.voice.requesting": "Mikrofon erişimi talep ediliyor",
   "composer.voice.transcribing": "Sesli istem metne dökülüyor",
   "composer.voice.start": "İstemi sesle oluştur",
+  "composer.voice.blocked":
     "Mikrofon erişimi engellenmiş. Sistem ayarlarından OpenBot'un mikrofonu kullanmasına izin verin.",
   "composer.voice.noMicrophone": "Mikrofon bulunamadı.",
   "composer.voice.startFailed": "Ses kaydı OpenBot tarafından başlatılamadı.",
@@ -81,6 +93,7 @@
   "composer.voice.transcribeFailed": "OpenBot bu kaydı metne dökemedi.",
   "composer.reply.toYou": "Mesajınız yanıtlanıyor",
   "composer.reply.toAgent": "Ajanı yanıtlıyorsunuz",
+  "composer.reply.attachment": "Ek",
   "composer.reply.cancel": "Yanıttan vazgeç",
   "composer.attachment.remove": "{name} öğesini kaldır",
   "composer.attachment.adding": "{name} ekleniyor",
@@ -92,6 +105,7 @@
   "composer.placeholder.reply": "Yanıt yazın…",
   "composer.placeholder.message": "{name} için mesaj yazın",
   "composer.placeholder.messageAgent": "Ajana mesaj yazın",
+  "composer.placeholder.answer": "Yanıtınızı yazın",
   "composer.suggestion.key": "Tab",
   "composer.suggestion.use": "Önerilen mesajı kullan",
   "composer.suggestion.description":
@@ -103,6 +117,7 @@
   "composer.upload.cancel": "Yüklemeden vazgeç",
   "composer.upload.uploading": "{name} yükleniyor",
   "composer.upload.progress": "{sent} / {total}",
+  "composer.upload.failed": "Yükleme başarısız",
   "composer.upload.retry": "{name} için yeniden dene",
   "composer.voice.progress": "Ses modeli indiriliyor, %{progress}",
   "composer.voice.recording": "Sesli kayıt",
@@ -118,6 +133,7 @@
   "composer.send.answer": "Yanıtı gönder",
   "composer.send.nextQuestion": "Sonraki soru",
   "composer.send.answers": "Yanıtları gönder",
+  "composer.send.stop": "Ajanı durdur",
   "composer.send.hint.enter": "Gönder (Enter). Shift+Enter yeni satır ekler.",
   "composer.send.hint.modEnterMac": "Gönder (⌘Enter). Enter yeni satır ekler.",
   "composer.send.hint.modEnterWin": "Gönder (Ctrl+Enter). Enter yeni satır ekler.",
@@ -128,6 +144,7 @@
   "composer.error.saveEditLocally": "Bu düzenleme bu bilgisayara kaydedilemedi.",
   "composer.error.editEnded": "Sıra düzenlemesi sona erdi.",
   "composer.error.keepAttachments": "Bu ekler düzenlemeyle birlikte saklanamadı.",
+  "composer.error.attachmentLimit": "En fazla {limit} dosya ekleyebilirsiniz.",
   "composer.error.queuedUnavailable": "Sıradaki bu mesaj artık kullanılamıyor.",
   "composer.error.holdQueued": "Sıradaki mesaj düzenleme için bekletilemedi.",
   "composer.error.cancelEdit": "Sıra düzenlemesi iptal edilemedi. Tekrar deneyin.",
@@ -197,9 +214,11 @@
   "composer.picker.option.thread": "{name} mesaj dizisi",
   "composer.picker.section.agents": "Ajanlar",
   "composer.picker.section.files": "Dosyalar",
+  "composer.picker.section.tabs": "Tarayıcı sekmeleri",
   "composer.picker.section.threads": "Mesaj dizileri",
   "composer.picker.section.messages": "Mesajlarda",
   "composer.token.tab": "Tarayıcı sekmesi {name}",
   "composer.token.thread": "Mesaj dizisi {name}",
   "composer.token.unavailableTab": "Kapalı tarayıcı sekmesi {name}",
   "composer.token.unavailableThread": "Kullanılamayan mesaj dizisi {name}",
+} as const satisfies PartialTranslation<typeof source>;

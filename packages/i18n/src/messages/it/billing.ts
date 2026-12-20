@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/billing";
+
+export const messages = {
   "billing.title": "Pagamenti",
   "billing.description": "Ogni server ha il proprio piano. Il pagamento è gestito da Stripe.",
   "billing.loading": "Sto caricando i pagamenti…",
@@ -12,6 +16,11 @@
     "Un pagamento non è andato a buon fine. Aggiorna il metodo di pagamento per mantenere il piano.",
   "billing.interval.month": "Ogni mese",
   "billing.interval.year": "Ogni anno",
+  "billing.plan.starter": "Starter",
+  "billing.plan.standard": "Standard",
+  "billing.plan.pro": "Pro",
+  "billing.server.unnamed": "Server senza nome",
+  "billing.server.summary": "{plan} · {size} GB",
   "billing.server.summaryScheduled": "{plan} · {size} GB · {next} dal {date}",
   "billing.server.price.month": "{amount} al mese",
   "billing.server.price.year": "{amount} all’anno",
@@ -20,6 +29,7 @@
   "billing.status.trialing": "In prova",
   "billing.status.paymentFailed": "Pagamento fallito",
   "billing.status.paused": "Sospeso",
+  "billing.otherServers": "Altri server",
   "billing.action.menu": "Azioni del piano per {server}",
   "billing.action.addStorage": "Aggiungi spazio",
   "billing.action.changePlan": "Cambia piano",
@@ -77,7 +87,9 @@
   "billing.storage.failed": "Impossibile aggiungere spazio.",
   "billing.lifecycle.cancelRenewal": "Annulla rinnovo",
   "billing.lifecycle.cancelTitle": "Vuoi annullare il rinnovo di {name}?",
+  "billing.lifecycle.cancelDescription":
     "Questo server funziona fino alla fine del periodo pagato. Poi si ferma. I suoi agenti, le sue conversazioni e i suoi file restano. Gli altri server non sono interessati.",
+  "billing.lifecycle.resumeDescription":
     "Il rinnovo automatico riprenderà per questo server. I suoi agenti, le sue conversazioni e i suoi file restano.",
   "billing.lifecycle.dataStays": "Il rinnovo è spento. Alla fine del piano i tuoi dati restano.",
   "billing.lifecycle.deleteServer": "Elimina server…",
@@ -85,18 +97,22 @@
   "billing.lifecycle.plansDescription":
     "Gestisci ogni server separatamente. Annullare il rinnovo conserva i suoi dati.",
   "billing.lifecycle.actions": "Azioni disponibili per {name}",
+  "billing.lifecycle.serverLabel": "Server",
   "billing.lifecycle.renewalLabel": "Rinnovo successivo",
   "billing.lifecycle.deletionLabel": "Eliminazione prevista il",
   "billing.lifecycle.billingLabel": "Addebito",
   "billing.lifecycle.automatic": "Il rinnovo automatico ripartirà",
   "billing.lifecycle.noRenewal": "Nessun rinnovo successivo",
+  "billing.lifecycle.dateUtc": "{date} UTC",
   "billing.lifecycle.renews": "Il rinnovo automatico è acceso.",
   "billing.lifecycle.schedule": "Elimina a fine periodo",
   "billing.lifecycle.keep": "Mantieni server",
   "billing.lifecycle.deletesOn": "Si elimina il {date}",
   "billing.lifecycle.scheduledDescription": "Il rinnovo è disattivato. Il tuo server e i suoi dati verranno eliminati.",
+  "billing.lifecycle.scheduleDescription":
     "Usa il tuo server per il resto del periodo pagato. Poi i suoi agenti, le sue conversazioni e i suoi file verranno eliminati definitivamente. Prima di quella data puoi fermare l’eliminazione con Mantieni server.",
   "billing.lifecycle.keepTitle": "Vuoi mantenere {name}?",
+  "billing.lifecycle.keepDescription":
     "Il tuo server e i suoi dati resteranno. L’eliminazione programmata si fermerà e il rinnovo automatico riprenderà.",
   "billing.lifecycle.deleteTitle": "Vuoi eliminare {name}?",
   "billing.lifecycle.saving": "Sto salvando…",
@@ -182,6 +198,7 @@
   "billing.license.cancel.descriptionNow":
     "La licenza termina alla fine del periodo pagato. I tuoi server non sono interessati.",
   "billing.license.cancel.keep": "Mantieni licenza",
+  "billing.order.billing": "Periodo di fatturazione",
   "billing.order.currency": "Valuta",
   "billing.order.monthly": "Mensile",
   "billing.order.yearly": "Annuale",
@@ -288,6 +305,7 @@
   "billing.details.businessMissing": "Inserisci la ragione sociale e l’indirizzo.",
   "billing.details.countryMissing": "Scegli il paese di fatturazione.",
   "billing.details.saveFailed": "Impossibile salvare i dati di fatturazione",
+  "billing.credits.noTarget": "Nessun risultato per “{query}”",
   "billing.credits.yours": "Account personale",
   "billing.credits.role.owner": "Proprietario",
   "billing.credits.role.admin": "Admin",
@@ -323,3 +341,4 @@
   "billing.credits.explainer.next": "Avanti",
   "billing.credits.explainer.gotIt": "Ho capito",
   "billing.credits.explainer.place": "OpenBot",
+} as const satisfies PartialTranslation<typeof source>;

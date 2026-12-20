@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/sidebar";
+
+export const messages = {
   "sidebar.frame.label": "智能体导航",
   "sidebar.nav.label": "聊天列表",
   "sidebar.nav.freeArea": "侧边栏空白区域",
@@ -124,6 +128,7 @@
   "sidebar.state.waitingQuestion": "等待你回答",
   "sidebar.state.waitingApproval": "等待你批准",
   "sidebar.state.waitingTakeover": "在浏览器中等你操作",
+  "sidebar.state.waitingDetail": "{state}：{detail}",
   "sidebar.waiting.title": "需要你处理",
   "sidebar.waiting.label": { one: "需要你，{count} 个聊天", other: "需要你，{count} 个聊天" },
   "sidebar.unread.title": "未读",
@@ -158,7 +163,9 @@
   "sidebar.state.usageLimitChip": "限额",
   "sidebar.delete.pending": "删除中…",
   "sidebar.delete.title": "要删除 {name} 吗？",
+  "sidebar.delete.agentDescription":
     "这会从应用中移除该助手及其 OpenBot 对话，并删除其队列、记忆、自动化任务和工作区。所连接的 CLI 服务商单独保存的历史记录不会被删除。",
+  "sidebar.delete.channelDescription":
     "这会停止该频道。它的历史记录会保留在“已删除的频道”中，仅供预览，你可以从那里恢复它。成员助手会保留。",
   "sidebar.delete.sectionDescription": "该文件夹内的对话和文件夹会上移一级，不会删除任何助手或频道。",
   "sidebar.delete.failed": "无法删除此项目。请重试。",
@@ -202,3 +209,4 @@
   "sidebar.community.joinDiscord": "来 Discord 社区",
   "sidebar.community.followX": "在 X 上关注 OpenBot 官方账号",
   "sidebar.community.dismiss": "不再显示社区邀请",
+} as const satisfies PartialTranslation<typeof source>;

@@ -76,6 +76,7 @@ export const messages = {
   "dashboard.doc.password.optional": "Password (facoltativa)",
   "dashboard.doc.password.label": "Password",
   "dashboard.doc.password.hint": "Solo chi conosce la password può aprire la pagina. Usa da 8 a 128 caratteri.",
+  "dashboard.doc.password.invalid": "Usa da 8 a 128 caratteri.",
   "dashboard.doc.password.set": "Imposta una password",
   "dashboard.doc.password.change": "Cambia la password",
   "dashboard.doc.password.remove": "Rimuovi la password",

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/backend";
+
+export const messages = {
   "error.backend.eventsUnavailable": "Bu ana makinede etkinlikler kullanılamıyor.",
   "error.backend.databaseIntegrity": "OpenBot veritabanı bütünlük denetiminden geçemedi.",
   "error.backend.creditsHoldAdminOnly":
@@ -20,6 +24,7 @@
   "error.backend.windowUnavailable": "OpenBot penceresi mevcut değil.",
   "error.backend.sunshineApiHttp": "Sunshine API'si HTTP {status} ile başarısız oldu.",
   "error.backend.sunshinePortsUnavailable": "Uzak Masaüstü için boşta bir Sunshine bağlantı noktası grubu ayrılamadı.",
+  "error.backend.moonlightPortsUnavailable":
     "Uzak Masaüstü için boşta bir Moonlight WebRTC bağlantı noktası aralığı ayrılamadı.",
   "error.backend.iceServerNoPort": "Uzak Masaüstü ICE sunucusu bir bağlantı noktası almadı.",
   "error.backend.remoteDesktopStoppedWhileStarting": "Uzak masaüstü çalışma zamanı başlarken durduruldu.",
@@ -42,6 +47,7 @@
   "error.backend.moonlightWebExited": "Moonlight Web, {url} hazır olmadan çıktı.",
   "error.backend.moonlightWebNotReady": "Moonlight Web hazır olmadı.",
   "error.backend.channelDeleteUnsupported": "Bu sunucu kanal silmeyi desteklemiyor.",
+  "error.backend.browserNavigateUnsupported":
     "Bu uzak ana makine, var olan bir sekmede adres çubuğuyla gezinmeyi desteklemiyor.",
   "error.backend.browserUserControlBusy":
     "Bu tarayıcı sekmesi bir gizli bilgi bekliyor. Önce gizli bilgi isteğini yanıtlayın.",
@@ -90,6 +96,7 @@
     "Sağlayıcı bu isteği {attempts} kez tamamlayamadı ve yeniden deniyor. Bu sohbet modelin bağlam penceresinin %{percent} kadarını kullanıyor. Ajan devam etmezse turu durdurun: OpenBot sohbeti sonraki mesajdan önce sıkıştırır.",
   "error.backend.sharedDataUnavailable": "Paylaşılan verilere ulaşılamıyor.",
   "error.backend.shuttingDown": "OpenBot kapatılıyor.",
+  "error.backend.channelUnconfirmedStart":
     "Kanalda onaylanmamış bir atama başlangıcı var. Silmeden önce sonucunu kontrol edin.",
   "error.backend.channelNotFound": "Böyle bir kanal yok.",
   "error.backend.channelMemberUnavailable": "Bir kanal üyesine ulaşılamıyor.",
@@ -114,6 +121,7 @@
   "error.backend.channelTaskNotStopped": "Yalnızca durdurulmuş veya başarısız bir görev iptal edilebilir.",
   "error.backend.channelSelectAgent": "Ajan seçin.",
   "error.backend.channelLeadRequired": "Ulaşılabilir bir kanal lideri seçin ya da bu görevi bir üyeye atayın.",
+  "error.backend.channelRoutingTooLong":
     "Bu istek yönlendirme bağlamı sınırını aşıyor. Bir üye seçin ya da daha kısa bir istek iletin.",
   "error.backend.channelTaskMemberRequired": "Bu göreve bir üye seçin.",
   "error.backend.channelTaskStopped": "Durduruldu. Bu göreve devam edin veya yeniden atayın.",
@@ -188,6 +196,7 @@
   "error.backend.channelHistoryArriving": "Paylaşılan bir mesajın gelmesi sürüyor. Bittiğinde devam edin.",
   "error.backend.channelHistoryLeadRequired": "Paylaşılan geçmişi hazırlayacak bir kanal lideri seçin.",
   "error.backend.channelHistoryInvalid": "Geçmiş özeti geçerli değil. Yeniden denemek için devam edin.",
+  "error.backend.channelContextTooLong":
     "Bu atama paylaşılan bağlam sınırını aşıyor. Daha kısa bir istek iletin ya da atamayı başkasına verin.",
   "error.backend.draftAttachmentLimit": "Taslakta en fazla {limit} ek bulunabilir.",
   "error.backend.recipientRequired": "En az bir alıcı gerekli.",
@@ -209,6 +218,7 @@
   "error.backend.queueOrderStale": "Kuyruk sırası eski. Kuyruğu yenileyip tekrar deneyin.",
   "error.backend.fileGone": "Dosya yok veya zaten silinmiş.",
   "error.backend.managedAttachmentChanged": "Yönetilen ek eksik veya değişmiş: {name}",
+  "error.backend.mailboxStateCorrupt":
     "Posta kutusu durumu bozuk veya daha yeni bir OpenBot sürümünden; üzerine yazılmayacak.",
   "error.backend.recipientDeleting": "Alıcı siliniyor. Silme bitince tekrar deneyin.",
   "error.backend.recipientHidden": "Bu ajan gizli. Mesaj göndermek için onu geri yükleyin.",
@@ -231,7 +241,9 @@
   "error.backend.routineInstructionRequired": "Bir rutin talimatı gerekli.",
   "error.backend.routineInstructionTooLong": "Rutin talimatı fazla uzun.",
   "error.backend.routineScheduleInvalid": "Rutin zamanlaması geçerli değil.",
+  "error.backend.routineIntervalTooShort":
     "Rutin aralıkları en az {minutes} dakika olmalı. {minutes} dakika veya daha uzun bir aralık ya da günlük, haftalık veya cron zamanlaması kullanın.",
+  "error.backend.routineIntervalTooShortFixed":
     "Rutin aralıkları en az {minutes} dakika olmalı. {minutes} dakika veya daha uzun bir aralık ya da sabit bir saat kullanın.",
   "error.backend.routineCronTooOften": "Özel zamanlamalar en sık {minutes} dakikada bir çalışabilir.",
   "error.backend.routineAnchorInvalid": "Rutin aralığı başlangıç noktası geçersiz.",
@@ -244,8 +256,10 @@
   "error.backend.routineDeletionBusy": "Bu ajan için başka bir rutin silme işlemi zaten sürüyor.",
   "error.backend.routineWaitForAgent": "Rutin çalıştırmadan önce ajan işleminin bitmesini bekleyin.",
   "error.backend.routineRunStarting": "Bu rutin çalıştırması hâlâ başlıyor. Turu başladıktan sonra tekrar deneyin.",
+  "error.backend.routineRunNoSession":
     "OpenBot, sağlayıcı oturumu kullanılamadığı için etkin rutin çalıştırmasını kesemiyor.",
   "error.backend.interruptSelf": "Bir ajan kendini kesemez.",
+  "error.backend.interruptOtherWork":
     "Bu ajan, mesajınızın başlatmadığı bir görev üzerinde çalışıyor. Onu yalnızca kullanıcı veya o görevi gönderen durdurabilir.",
   "error.backend.interruptSharedWork":
     "Bu ajanın turu mesajınız ve ayrıca kullanıcıdan ya da başka bir ajandan gelen bir mesaj üzerinde çalışıyor. Onu yalnızca kullanıcı, o ajanın sohbetindeki Ajanı durdur ile durdurabilir.",
@@ -316,6 +330,7 @@
   "error.backend.mcpCommandNotFound": "Böyle bir komut yok: {command}",
   "error.backend.mcpProviderLimit":
     "Bu ajan yalnızca sınırlı sayıda MCP sunucusu kullanabilir. Bu sunucuyu kullanmak için ajanın ihtiyaç duymadığı bir MCP sunucusunu kapatın.",
+  "error.backend.mcpRegistrationRefused":
     "Oturum açma sunucusu OpenBot'u henüz bir uygulama olarak kabul etmiyor. Sebep hesabınız değil. Yerel bir MCP sunucusu gibi başka bir bağlanma yolu kullanın.",
   "error.backend.mcpRegistrationUnavailable":
     "Oturum açma sunucusu OpenBot'u uygulama olarak kaydedemiyor. Hesabınız bunun nedeni değildir. Bağlanmak için bu sunucuyu Pazaryeri, Uygulamalar bölümünde kaydedin, ardından ona bir oturum açma uygulaması ekleyin.",
@@ -333,9 +348,11 @@
     "Bu sunucu oturum açılmasını istiyor ve OpenBot yalnızca https üzerinden oturum açar. URL'yi {url} olarak değiştirin.",
   "error.backend.mcpSignInOtherAddress":
     "Bu sunucu yalnızca {url} adresinde oturum açar. URL'yi bu adresle değiştirin, sonra yeniden oturum açın.",
+  "error.backend.mcpSignInCancelled": "Oturum açma iptal edildi.",
   "error.backend.mcpSignInTimedOut": "Oturum açma tarayıcıda tamamlanmadı.",
   "error.backend.mcpSignInRefused": "Oturum açma sayfası erişimi reddetti. Yeniden oturum açın.",
   "error.backend.mcpSignInResponseTimedOut": "Oturum açma yanıtı zamanında gelmedi.",
+  "error.backend.mcpSignInMetadataUnreadable":
     "OpenBot, bu sunucunun oturum açma bilgilerini okuyamadı. Sunucu adresini kontrol edip tekrar deneyin.",
   "error.backend.mcpSignInAnswerUnreadable":
     "Oturum açma sunucusu OpenBot'un okuyamadığı bir yanıt gönderdi. Hizmet size bir API anahtarı veya belirteç veriyorsa bunu bu sunucunun ayarlarına ekleyin, ardından bağlantıyı yeniden test edin.",
@@ -394,6 +411,7 @@
     "{reason} Bu komut mcp-remote köprüsünü çalıştırır. Bunun yerine {url} URL'siyle Streamable HTTP'yi seçin; OpenBot oturumunuzu açar.",
   "error.backend.oauthNotHttps": "{origin} OAuth uç noktası https değil, bu yüzden kimlik bilgileri gönderilmedi.",
   "error.backend.oauthTooManyRedirects": "OAuth uç noktası çok fazla yönlendirme yaptı.",
+  "error.backend.oauthRedirectOrigin":
     "OAuth uç noktası {origin} adresine yönlendirdi, bu yüzden kimlik bilgileri iletilmedi.",
   "error.backend.oauthTimedOut": "OAuth uç noktası {origin} zamanında yanıt vermedi.",
   "error.backend.oauthResponseTooLarge": "OAuth uç noktası {origin} çok büyük bir yanıt gönderdi.",
@@ -511,24 +529,32 @@
     "Bu profilin kullandığı bilgisayar yalnızca herkese açık siteleri açar. Yerel ağdaki adresleri açmaz, bu yüzden sayfa açılmadı.",
   "error.backend.browserCertificateUntrusted":
     "Bu sitenin güvenlik sertifikasına güvenilmiyor, bu yüzden sayfa açılmadı.",
+  "error.backend.browserLowMemory":
     "Bu sunucunun belleği az, bu yüzden tarayıcı başka bir sekme açamıyor. Bir sekmeyi kapatın veya diğer ajanların bitmesini bekleyin.",
   "error.backend.browserNoMemory":
     "Bu sunucunun belleği neredeyse doldu, bu nedenle tarayıcı şu anda sekme açamıyor. Diğer ajanların bitmesini bekleyin, sonra tekrar deneyin.",
   "error.backend.browserOpenFailed": "{url} açılamadı. Neden: {reason}",
+  "error.backend.popupSecureInput":
     "Güvenli giriş sırasında açılır pencereler engellenir. Güvenli girişi bitirin veya iptal edin, sonra sayfadan tekrar deneyin.",
+  "error.backend.popupUnsupportedType":
     "Bu açılır pencere türü desteklenmiyor. Sayfadaki sıradan bir bağlantıyı ya da giriş düğmesini kullanın.",
+  "error.backend.popupUnsupportedAddress":
     "Bu açılır pencere desteklenmeyen bir adres kullanıyor. Sayfadaki HTTP veya HTTPS oturum açma seçeneğini kullanın.",
+  "error.backend.popupTabLimit":
     "Tarayıcı sekme sınırına ulaşıldı. Bir sekmeyi kapatın, sonra sayfadan tekrar deneyin.",
   "error.backend.popupLoadFailed": "Açılır pencere yüklenemedi. Oturum açmayı özgün sayfadan tekrar deneyin.",
   "error.backend.browserTabNotFound": "Böyle bir tarayıcı sekmesi yok.",
   "error.backend.authActive": "Kimlik doğrulama zaten etkin.",
+  "error.backend.authWebPageRequired": "Güvenli kimlik doğrulaması HTTP/HTTPS gerektirir.",
   "error.backend.authDigitsRange": "Kimlik doğrulama kodları 4–12 hane gerektirir.",
   "error.backend.authExpired": "Kimlik doğrulama isteği zaman aşımına uğradı.",
   "error.backend.authDigitsRequired": "İstenen sayıda hane girin.",
   "error.backend.browserViewProtected": "Kimlik doğrulama sürerken tarayıcı görünümü korumada.",
   "error.backend.browserPreviewPageChanged": "Tarayıcı sayfası önizleme sırasında değişti. Tekrar deneyin.",
   "error.backend.browserInputProtected": "Kimlik doğrulama sürerken tarayıcı girdisi korumada.",
+  "error.backend.mcpServerHttpCredentials":
     "Sunucu {status} yanıtı verdi. API anahtarını veya diğer kimlik bilgilerini kontrol edin.",
+  "error.backend.mcpServerHttpUrl":
     "Sunucu {status} yanıtı verdi. URL'yi kontrol edin. Bağlantı yanlış, süresi dolmuş veya silinmiş olabilir.",
   "error.backend.mcpServerTemporaryFailure": "{host} şu anda bir sorun yaşıyor. Birkaç dakika sonra yeniden deneyin.",
   "error.backend.mcpServerBlocksNetwork":
@@ -588,3 +614,4 @@
   "error.backend.webhookDomainNotForwarded":
     "{domain}, webhook isteklerini değiştirmeden hooks.openbot.run adresine göndermiyor. Proxy'yi denetleyip yeniden deneyin.",
   "error.backend.dashboardPageChanged": "Pano sayfası değişti. Kontrol edip tekrar deneyin.",
+} as const satisfies PartialTranslation<typeof source>;

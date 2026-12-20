@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { teeLogLines } from "@openbot/logging";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { appendRemoteDiagnosticLog } from "./remote-diagnostics";
 
 const PROVIDER_LOG_PREFIXES = [
@@ -44,9 +44,23 @@ const MAIN_LOG_PREFIXES = [
   "linux-gpu",
 ] as const;
 
-export function startMainLog(logsDirectory: string): void {
-  const directory = join(logsDirectory, "main");
-  teeLogLines(MAIN_LOG_PREFIXES, (line) => {
-    Effect.runFork(appendRemoteDiagnosticLog(directory, "main", `${line}\n`));
+const pendingLogAppends = new Set<Fiber.Fiber<void>>();
+
+function writeMainLog(directory: string, line: string): void {
+  const operation = appendRemoteDiagnosticLog(directory, "main", `${line}\n`);
+  const fiber = Effect.runFork(operation);
+  pendingLogAppends.add(fiber);
+  fiber.addObserver(() => {
+    pendingLogAppends.delete(fiber);
   });
 }
+
+export function startMainLog(logsDirectory: string): void {
+  const directory = join(logsDirectory, "main");
+  teeLogLines(MAIN_LOG_PREFIXES, (line) => writeMainLog(directory, line));
+}
+
+export const flushMainLog = Effect.fn("MainLog.flush")(function* () {
+  const writes = Array.from(pendingLogAppends);
+  if (writes.length) yield* Fiber.awaitAll(writes);
+});

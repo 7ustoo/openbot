@@ -1,4 +1,9 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/usage";
+
+export const messages = {
   "usage.metric.cost": "花费",
+  "usage.metric.tokens": "Token",
   "usage.period.days7": "近 7 天",
   "usage.period.days30": "近 30 天",
   "usage.period.days90": "近 90 天",
@@ -12,7 +17,9 @@
   "usage.chart.weekOf": "{date} 当周",
   "usage.column.cost": "花费",
   "usage.column.share": "比例",
+  "usage.column.tokens": "Token",
   "usage.column.cacheHitRate": "缓存命中率",
+  "usage.column.date": "日期",
   "usage.column.costUsd": "费用 · 美元",
   "usage.column.loads": "加载次数",
   "usage.column.agents": "助手",
@@ -41,10 +48,13 @@
   "usage.totals.cachedInput": "已缓存输入",
   "usage.totals.uncachedInput": "未经缓存的输入",
   "usage.totals.cacheCreation": "缓存创建",
+  "usage.totals.output": "输出",
   "usage.totals.userMessages": "用户发送的消息",
   "usage.totals.assistantMessages": "助手已完成的消息",
   "usage.breakdown.title": "细分",
   "usage.breakdown.label": "用量细分",
+  "usage.breakdown.model": "模型",
+  "usage.breakdown.agent": "助手",
   "usage.breakdown.day": "按天",
   "usage.breakdown.skill": "技能",
   "usage.breakdown.byModel": "按模型的用量",
@@ -56,6 +66,7 @@
   "usage.footer": "开始统计于 {started} · 更新于 {updated}",
   "usage.updatedNever": "尚无",
   "usage.about.title": "关于估算值的说明",
+  "usage.about.body":
     "按等效 API 价格折算的 Token 费用，单位为美元。这是估算值，不是订阅扣费。工具和媒体的单独费用不计入。未知的价格和不完整的用量会显示为不可用。占比只使用已知数额；数据不完整时，总数可能被低估。",
   "usage.about.tokens":
     "Token 数不含缓存读取。一个回合中的每次模型请求都会再次读取已缓存的对话，因此缓存读取可能比其他 Token 多出许多倍。总计中将它们显示为“缓存输入”。",
@@ -94,3 +105,4 @@
   "usage.savings.planPrice": "{plan} · {price}/月",
   "usage.savings.planSelect": "{provider} 计划",
   "usage.savings.hide": "隐藏节省金额",
+} as const satisfies PartialTranslation<typeof source>;

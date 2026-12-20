@@ -8,6 +8,7 @@ export const messages = {
   "vault.items.scopedDescription":
     "Cada item é para os agentes que você escolher. O OpenBot digita senhas, números de cartão e códigos de segurança na página, então os agentes nunca os veem. Os agentes leem as chaves de API de um arquivo, não do chat. Todos os agentes rodam como o mesmo usuário do sistema, então um agente também pode ler o arquivo de uma chave de API que é para outros agentes.",
   "vault.agents.label": "Agentes",
+  "vault.agents.all": "Todos os agentes",
   "vault.agents.some": "{chosen} de {total}",
   "vault.agents.choose": "Escolher agentes para {name}: {agents}",
   "vault.agents.list": "Agentes que podem usar {name}",
@@ -74,6 +75,8 @@ export const messages = {
   "vault.field.postalCode": "CEP ou código postal",
   "vault.field.country": "País",
   "vault.field.phone": "Telefone",
+  "vault.field.email": "Endereço de e-mail",
+  "vault.field.variableName": "Nome da variável",
   "vault.variableNameHint":
     "A variável de ambiente que um programa lê, como OPENAI_API_KEY. Os agentes encontram a chave por este nome.",
   "vault.field.apiKey": "Chave de API",
@@ -126,6 +129,7 @@ export const messages = {
   "vault.request.privateUnnamed": "Vai para o seu Vault. O agente nunca vê isso.",
   "vault.request.addLogin": "Adicionar login",
   "vault.request.addCard": "Adicionar cartão",
+  "vault.request.addContact": "Adicionar endereço",
   "vault.request.apiKeyPrivate": "Vai para o seu Vault, não para o chat.",
   "vault.request.saved": "Salvo no Vault",
   "vault.twoStep.title": "Código de duas etapas",
@@ -248,6 +252,7 @@ export const messages = {
   "vault.near.domainAria": "{spent} de {limit} pagos a {domain} hoje",
   "vault.near.domainActions": "Ações de {domain}",
   "vault.near.changeLimit": "Alterar limite",
+  "vault.near.alwaysTitle": "Sempre permitir {domain}?",
   "vault.near.limitTitle": "Limite diário para {domain}",
   "vault.near.alwaysBody":
     "Os agentes pagam {domain} sem perguntar, até o limite diário. Outros pagamentos continuam pedindo sua aprovação no chat.",

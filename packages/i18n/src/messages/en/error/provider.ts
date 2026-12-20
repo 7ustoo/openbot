@@ -129,6 +129,7 @@ export const messages = defineMessages("error.provider", {
   "error.provider.modelIdDuplicate": "Two models have the same ID.",
   "error.provider.contextWindowInvalid":
     "A model's context window must be a whole number of tokens from {min} to {max}.",
+  "error.provider.maxOutputInvalid": "A model's max output must be a whole number of tokens from {min} to {max}.",
   "error.provider.maxOutputAboveWindow": "A model's max output must be less than its context window.",
   "error.provider.reasoningEffortsInvalid": "A model's reasoning efforts are not valid.",
   "error.provider.inputsInvalid": "A model's input kinds are not valid.",
@@ -562,6 +563,7 @@ export const messages = defineMessages("error.provider", {
     "Gemini cannot open the settings file of this account, so it cannot sign in. Remove this account and add it again.",
   "error.provider.geminiSettingsUnreadable":
     "Gemini cannot open its settings file on this computer, so it cannot sign in. Quit the other apps that use Gemini, then quit and open OpenBot again.",
+  "error.provider.geminiVerificationRequired":
     "Google must verify your account before Gemini can answer. Verify your Google account in a browser, then send your message again.",
   "error.provider.keyProviderRefused":
     "{provider} refused the saved API key. Replace or remove the key in Settings, then try again.",

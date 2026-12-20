@@ -1,15 +1,30 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { join } from "node:path";
 import { redactText } from "@openbot/logging";
 import { Effect, Fiber } from "effect";
-import { app, BrowserWindow, webContents } from "electron";
+import { app, type BrowserWindow, webContents } from "electron";
 import { z } from "zod";
 import { BrowserHost } from "../src/backend/browser-host";
 import { BROWSER_DYNAMIC_TOOLS, BROWSER_SCRIPT_MAX_STEPS } from "../src/backend/browser-tools";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams, DynamicToolResult } from "../src/backend/protocol";
+import {
+  argument,
+  destroyFixture,
+  fixturePaths,
+  fixtureProgress,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 import { parseBrowserToolText } from "./browser-snapshot-text";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
-const cases: string[] = [];
+const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 const measurements: Record<string, number | boolean> = {};
 const snapshotSchema = z.object({ tabId: z.string(), revision: z.number(), url: z.string() });
 const scriptSchema = z.object({
@@ -39,10 +54,17 @@ const server = createServer((request, response) => {
 let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
 let sequence = 0;
+
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
+  try {
+    const fixturePort = await listenOnLoopback(server);
+    const origin = `http://127.0.0.1:${fixturePort}`;
     await app.whenReady();
     phase("electron-ready");
-    window = new BrowserWindow({
-      show: false,
+    window = hiddenFixtureWindow();
     const siteMemoryReads: { agentId: string; hostname: string }[] = [];
     let siteMemoriesOn = false;
     browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"), {
@@ -201,11 +223,23 @@ let sequence = 0;
       .parse(parseBrowserToolText(text(await call("snapshot", { tabId: protectedTab.id, image: "never" }))));
     const passwordRef = protectedSnapshot.elements.find((element) => element.name === "Password")?.ref;
     assert(passwordRef, "Protection fixture ref missing.");
-        }),
-      ),
-    );
-    const refusedScript = await call("run_script", { tabId: protectedTab.id, script: "return 1;" });
-    assert.equal(refusedScript.success, false, "A protected tab ran a script.");
+    const target = { kind: "ref", revision: protectedSnapshot.revision, ref: passwordRef };
+    const prepare = params("submit_secret", {
+      targets: [target],
+      submission: "on_input",
+      method: "password",
+      tabId: protectedTab.id,
+    });
+    const pending = await runCauseEffect(host.prepareSecret(prepare));
+    try {
+      const refusal = await call("run_script", { tabId: protectedTab.id, script: "return 1;" });
+      assert.equal(refusal.success, false, "A protected tab ran a script.");
+    } finally {
+      pending.cancel();
+      await close(protectedTab.id);
+      await seed.contents.session.protocol.unhandle("https");
+      await close(seed.tab.id);
+    }
     recordCases("script-refuses-protected-tab");
 
     phase("run-script");
@@ -801,11 +835,24 @@ let sequence = 0;
       scope:
         "Owned hidden native process, temporary profile, and loopback pages. BrowserHost.handleDynamicTool for run_script. No provider calls.",
     };
-    process.stderr.write(`Browser steps fixture failed in ${currentPhase}: ${redactText(String(error))}\n`);
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
-    process.stdout.write(`${JSON.stringify({ runId, case: name, status: "passed" })}\n`);
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    process.stderr.write(`Browser steps fixture failed in ${currentPhase()}: ${redactText(String(error))}\n`);
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase(),
+      cases,
+      reason: redactText(String(error)),
+    });
+    process.exitCode = 1;
+  } finally {
+    phase("native-cleanup");
+    await destroyFixture(browser, window);
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    app.exit(Number(process.exitCode ?? 0));
   }
 }
 

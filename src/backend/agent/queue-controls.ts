@@ -262,7 +262,7 @@ export class QueueControls {
     input: SteerQueuedMessageInput,
     busyModeSteer = false,
   ) {
-    const agent = yield* this.#store.getOrCreate(input.agentId).pipe(toQueueOperationFailed);
+    const agent = yield* this.#store.existing(input.agentId).pipe(toQueueOperationFailed);
     const { client, session, snapshot, context, turnId, routineTurn, routineRun, publicThreadId, turnModel } =
       yield* queueStep(() => {
         const client = this.#providers.requireReadyClientForAgent(agent);
@@ -293,17 +293,15 @@ export class QueueControls {
           throw new Error(REMOVED_ENDPOINT_MESSAGE);
         return { client, session, snapshot, context, turnId, routineTurn, routineRun, publicThreadId, turnModel };
       });
-    if (routineTurn) {
-      yield* this.#mailbox.markSteerFallback(input.deliveryId, "steer-failed").pipe(toQueueOperationFailed);
+    const unsupported =
+      routineTurn ||
+      !agentSteersTurns({ provider: providerForAgent(agent), model: turnModel }, this.#endpoints.available());
+    if (unsupported) {
+      const fallback = routineTurn ? "steer-failed" : "provider-unsupported";
+      yield* this.#mailbox.markSteerFallback(input.deliveryId, fallback).pipe(toQueueOperationFailed);
       this.#mailboxSync.emitQueue(agent.id);
-      return yield* new QueueOperationFailed({
-        cause: new SteerUnsupportedError(sourceText("error.backend.steerRoutineRun")),
-      });
-    }
-    if (!agentSteersTurns({ provider: providerForAgent(agent), model: turnModel }, this.#endpoints.available())) {
-      yield* this.#mailbox.markSteerFallback(input.deliveryId, "provider-unsupported").pipe(toQueueOperationFailed);
-      this.#mailboxSync.emitQueue(agent.id);
-      return yield* new QueueOperationFailed({ cause: new Error(sourceText("error.backend.steerUnsupported")) });
+      const cause = new SteerUnsupportedError(routineTurn ? sourceText("error.backend.steerRoutineRun") : undefined);
+      return yield* new QueueOperationFailed({ cause });
     }
     const liveSnapshot = () => this.#conversation.ensureSnapshot(agent.id, publicThreadId);
     yield* this.#mailbox.markSteering(input.deliveryId, turnId).pipe(toQueueOperationFailed);
@@ -425,8 +423,12 @@ export function steerNoteFor(provider: AgentProvider, sender: QueueDelivery["sen
   return sender.kind === "agent" ? steerNote("teammate") : null;
 }
 
+export class SteerUnsupportedError extends Error {
   constructor(message = sourceText("error.backend.steerUnsupported")) {
     super(message);
+  }
+}
+
 export class QueueOperationFailed extends Schema.TaggedError<QueueOperationFailed>()("QueueOperationFailed", {
   cause: Schema.Defect(),
 }) {}

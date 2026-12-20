@@ -77,6 +77,7 @@ import { makeOpenBotSignalRepository } from "@openbot/whatsapp/signal-repository
 import { Effect, Fiber, ManagedRuntime, Schema, Semaphore } from "effect";
 import {
   app,
+  autoUpdater,
   BrowserWindow,
   clipboard,
   desktopCapturer,
@@ -425,6 +426,7 @@ import { macHotkeyHeldByAnotherApp } from "./mac-hotkey-probe";
 import { restartFromInstalledCopy } from "./mac-installed-copy";
 import { hidePanelFromWindowSwitchers } from "./mac-panel-activation";
 import { MAC_PERMISSION_URLS } from "./mac-permission-urls";
+import { stageSquirrelUpdate } from "./mac-squirrel-stage";
 import { MACHINE_ALERTS_PREFERENCE_FILE, MachineAlertMonitor, MachineAlertPreferenceStore } from "./machine-alerts";
 import { desktopMemoryLow, MachineMetricsSampler } from "./machine-metrics";
 import { MainStallStackCapture } from "./main-stall-stack";
@@ -526,6 +528,7 @@ import { RelayedMessagingInstalls } from "./relayed-messaging-installs";
 import { RelayedNearSignatures } from "./relayed-near-signatures";
 import { decodeQueuedMessageReceipt, decodeRemoteAgentTask } from "./remote-agent-decoding";
 import { RemoteChatContentPreferenceStore } from "./remote-chat-content-preference-store";
+import { RemoteConnectTrace } from "./remote-connect-trace";
 import { createRemoteControlPolicyStore } from "./remote-control-policy-store";
 import { createRemoteControlQuestion } from "./remote-control-question";
 import { RemoteDesktopManager } from "./remote-desktop-manager";
@@ -539,6 +542,7 @@ import {
 import { jitteredPollDelay, watchServerClaims } from "./remote-server-host-directory";
 import { RemoteServerManager } from "./remote-server-manager";
 import { RemoteWorkflowError, toRemoteWorkflowError } from "./remote-service-effects";
+import { RemoteSessionCache } from "./remote-session-cache";
 import {
   createRemoteSessionReusePreferenceStore,
   type RemoteSessionReusePreferenceStore,
@@ -618,6 +622,7 @@ import {
   supportsInstalledUpdates,
   type UpdateAdapter,
   type UpdateInstallPreparation,
+  UpdateOperationFailure,
   UpdateService,
 } from "./update-service";
 import { listSiblingOpenBotInstances } from "./update-sibling-instances";
@@ -855,7 +860,7 @@ export interface ApplicationServiceContext {
   quitting: () => boolean;
 }
 
-export interface ApplicationServices {
+export interface ApplicationServices extends RemoteSessionServices {
   service: AgentService;
   workflows: WorkflowsHandle;
   workflowFiles: WorkflowFileExporter;
@@ -1260,6 +1265,34 @@ async function createMessagingServices({
     teardown.push(TEARDOWN_ORDER.signalIngress, "the Slack development callback", () => callback.close());
   }
   return { messaging, signalIngress };
+}
+
+interface RemoteSessionServices {
+  remoteSessionCache: RemoteSessionCache;
+  remoteSessionReuse: RemoteSessionReusePreferenceStore;
+}
+
+function openRemoteSessions(
+  auth: CentralAuthManager,
+  preferences: RemoteSessionReusePreferenceStore,
+): RemoteSessionServices {
+  const cache = new RemoteSessionCache({
+    ...safeStorageCipher("error.app.macSecureStorageUnavailable"),
+    enabled: preferences.get().keepBetweenRuns,
+    path: join(app.getPath("userData"), "openbot-remote-sessions-v1.bin"),
+  });
+  const applyAccount = ({ status }: CentralAuthState) => {
+    if (status !== "signed_out") return;
+    Effect.runFork(cache.clear());
+  };
+  auth.on("changed", applyAccount);
+  applyAccount(auth.getState());
+  return { remoteSessionCache: cache, remoteSessionReuse: preferences };
+}
+
+function stageMacInstall() {
+  const check = stageSquirrelUpdate(autoUpdater);
+  return Effect.mapError(check, (cause) => new UpdateOperationFailure({ cause }));
 }
 
 export async function createApplicationServices({
@@ -2084,7 +2117,9 @@ export async function createApplicationServices({
   const providerEnvironment = createProviderEnvironmentPreferenceStore(
     join(app.getPath("userData"), PROVIDER_ENVIRONMENT_PREFERENCE_FILE),
   );
-  const remoteSessionReuse = createRemoteSessionReusePreferenceStore(
+  const sessionPreferences = createRemoteSessionReusePreferenceStore(
+    join(app.getPath("userData"), "openbot-remote-session-reuse-preference-v1.json"),
+  );
   const remoteNetworkRoute = createRemoteNetworkRoutePreferenceStore(
     join(app.getPath("userData"), REMOTE_NETWORK_ROUTE_PREFERENCE_FILE),
   );
@@ -2135,7 +2170,7 @@ export async function createApplicationServices({
       claudeCompactWindow.load(),
       contextCompactionSizes.load(),
       providerEnvironment.load(),
-      remoteSessionReuse.load(),
+      sessionPreferences.load(),
       externalLinkPreference.load(),
       remoteNetworkRoute.load(),
       remoteControlPolicy.load(),
@@ -2173,6 +2208,7 @@ export async function createApplicationServices({
   void Effect.runPromise(appBehavior.refreshLoginItem()).catch((error) =>
     logger.warn("The login item did not refresh.", toLogValue(error)),
   );
+  const sessions = openRemoteSessions(centralAuth, sessionPreferences);
   const updatePreference = await runCauseEffect(readUpdatePreference(updatePreferenceFile));
   const approvalAutomationFile = join(app.getPath("userData"), APPROVAL_AUTOMATION_FILE);
   const approvalAutomation = new ApprovalAutomation({
@@ -3104,8 +3140,13 @@ export async function createApplicationServices({
     modelsChanged: () => service.notifyProviderSettingsChanged(),
   });
   await runCauseEffect(modelVisibility.load());
-  const turnAnswer = (agentId: string, turnId: string): string | null =>
-    latestTurnAnswer(store.database.readTurnAssistantMessages(agentId, turnId), turnId)?.text ?? null;
+  const turnHistory = {
+    turnAnswer(agentId: string, turnId: string) {
+      const messages = store.database.readTurnAssistantMessages(agentId, turnId);
+      return latestTurnAnswer(messages, turnId)?.text ?? null;
+    },
+  };
+  const lookupDelivery = (id: string) => mailbox.getDelivery(id)?.delivery ?? null;
   const agentInstructions = createAgentInstructionsFiles(service);
   const linkHostId = (): string | null => {
     const hostId = teamStore.getIdentity()?.serverId;
@@ -3166,7 +3207,7 @@ export async function createApplicationServices({
   const openbotMcp = new OpenBotMcpServer(store.mcpRoot, {
     agents: service,
     mailbox,
-    turnAnswer,
+    ...turnHistory,
     cli: join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), "resources"), "cli", "openbot-mcp.mjs"),
     publicOrigin: process.env.OPENBOT_MCP_PUBLIC_ORIGIN,
     savePeer: (input) => service.saveMcpServer(input),
@@ -3221,7 +3262,7 @@ export async function createApplicationServices({
       routineAnswer: (run) => {
         const delivery = run.deliveryId && mailbox.getDelivery(run.deliveryId)?.delivery;
         return delivery && delivery.recipientAgentId === run.agentId && delivery.turnId
-          ? turnAnswer(run.agentId, delivery.turnId)
+          ? turnHistory.turnAnswer(run.agentId, delivery.turnId)
           : null;
       },
       instructions: agentInstructions,
@@ -3246,7 +3287,10 @@ export async function createApplicationServices({
     sendMessage: (input) => service.sendQueuedMessage(input),
     getLocalAttention: (agentId) => service.getLocalAttention(agentId),
     respondToLocalAttention: (agentId, input) => service.respondToLocalAttention(agentId, input),
-    turnAnswer,
+    delivery: lookupDelivery,
+    ...turnHistory,
+    updateAgent: service.updateAgent.bind(service),
+    clearAgentContext: service.clearAgentContext.bind(service),
   });
   await Effect.runPromise(automation.removeStaleFiles());
   agentEventHandlers.push((event) => {
@@ -3254,7 +3298,7 @@ export async function createApplicationServices({
   });
   teardown.push(TEARDOWN_ORDER.automation, "the automation server", () => Effect.runPromise(automation.stop()));
   const stopHandoff = (agentId: string, deliveryId: string) => {
-    const found = mailbox.getDelivery(deliveryId)?.delivery;
+    const found = lookupDelivery(deliveryId);
     if (
       !found ||
       found.status === "completed" ||
@@ -3272,16 +3316,10 @@ export async function createApplicationServices({
       store: new RoutineFlowStore({ database: store.database }),
       routines: routineFlowRoutines(new AgentRoutineStore(store.database)),
       delivery: (deliveryId) => {
-        const found = mailbox.getDelivery(deliveryId)?.delivery;
+        const found = lookupDelivery(deliveryId);
         return found ? { status: found.status, turnId: found.turnId, error: found.error } : null;
       },
-      turnAnswer: (agentId, turnId) => {
-        const threadId = store.list().find((agent) => agent.id === agentId)?.threadId;
-        if (!threadId) return null;
-        return (
-          latestTurnAnswer(store.database.readTurnAssistantMessages(agentId, threadId, turnId), turnId)?.text ?? null
-        );
-      },
+      ...turnHistory,
       agentName: (agentId) => store.list().find((agent) => agent.id === agentId)?.name ?? agentId,
       sendHandoff: (input) => service.enqueueRoutineHandoff(input),
       stopRoutineRun: (input) => service.stopRoutineRun(input),
@@ -3308,10 +3346,10 @@ export async function createApplicationServices({
       watchGitHub: (repositories) => githubRelay.setRepositories(repositories),
       githubApi: githubRest,
       delivery: (deliveryId) => {
-        const found = mailbox.getDelivery(deliveryId)?.delivery;
+        const found = lookupDelivery(deliveryId);
         return found ? { status: found.status, turnId: found.turnId, error: found.error } : null;
       },
-      turnAnswer,
+      ...turnHistory,
       sendHandoff: (input) => service.enqueueRoutineHandoff(input),
       filePath: (attachmentId) =>
         mailbox.resolveAttachment(attachmentId).pipe(Effect.map((file) => file?.path ?? null)),
@@ -3560,13 +3598,7 @@ export async function createApplicationServices({
     createRoutineResults({
       store: new RoutineResultStore(store.database),
       runTurns: (deliveryId) => mailbox.routineRunTurns(deliveryId),
-      turnAnswer: (agentId, turnId) => {
-        const threadId = store.list().find((agent) => agent.id === agentId)?.threadId;
-        if (!threadId) return null;
-        return (
-          latestTurnAnswer(store.database.readTurnAssistantMessages(agentId, threadId, turnId), turnId)?.text ?? null
-        );
-      },
+      ...turnHistory,
       connection: (connectionId) => {
         const record = service.messaging.store.connection(connectionId);
         return record?.enabled ? { platform: record.platform, name: record.workspaceName } : null;
@@ -5066,10 +5098,12 @@ export async function createApplicationServices({
     Effect.runFork(startup.recordStart());
     teardown.push(TEARDOWN_ORDER.startupTiming, "the startup timing", () => startup.dispose());
   }
-  const connectTrace = new RemoteConnectTrace(
-    (span) => trace.record(span),
-    (summary) => analytics.handleRemoteConnect(summary),
-  );
+  const connectionMetrics = {
+    connectTrace: new RemoteConnectTrace(
+      (span) => trace.record(span),
+      (summary) => analytics.handleRemoteConnect(summary),
+    ),
+  };
   const developmentRoundTripMs = app.isPackaged ? 0 : Math.max(0, Number(process.env.OPENBOT_DEV_RTT_MS) || 0);
   const developmentDownlinkKbps = app.isPackaged ? 0 : Math.max(0, Number(process.env.OPENBOT_DEV_DOWNLINK_KBPS) || 0);
   installRemoteSyncProfileSink(
@@ -5092,6 +5126,7 @@ export async function createApplicationServices({
       allowLocalDevelopmentInvites: developmentRemoteRole !== null,
       selfHostedApiOrigin: selfHostedApiOrigin(centralAuthApiUrl()),
       appVersion: app.getVersion(),
+      ...connectionMetrics,
       localNotificationLevels: {
         snapshot: () => agentNotificationLevels.snapshot(OWNER_NOTIFICATION_KEY),
         setServer: (level) => agentNotificationLevels.setServer(OWNER_NOTIFICATION_KEY, level),
@@ -5167,6 +5202,8 @@ export async function createApplicationServices({
         controlPlaneUrl: centralAuth.resolveApiUrl("/"),
         downloadHostLogo: (hostId, version) => centralAuth.downloadRemoteHostLogo(hostId, version),
         transferDirectory: join(app.getPath("userData"), "remote-transfers"),
+        ...connectionMetrics,
+        sessionCache: sessions.remoteSessionCache,
         developmentRoundTripMs,
         developmentDownlinkKbps,
       }),
@@ -5336,6 +5373,7 @@ export async function createApplicationServices({
   performance.mark("openbot:services.remote-servers");
   criticalActionTargets = { agents: service, host, remoteServers };
   if (developmentRemoteRole && !defaultServerDeleted) {
+    await runCauseEffect(remoteServers.awaitHostDirectory());
     await runCauseEffect(
       startDevelopmentRemoteRole({
         role: developmentRemoteRole,
@@ -5600,17 +5638,12 @@ export async function createApplicationServices({
   voiceServer.on("settings", forwardVoiceServerSettings);
   const currentVersion = app.getVersion();
   const updateMetadataAvailable = app.isPackaged && existsSync(join(process.resourcesPath, "app-update.yml"));
-  const containerInstaller =
-    app.isPackaged &&
-    process.platform === "linux" &&
-    installationMode === "container" &&
-    existsSync(CONTAINER_UPDATE_TRIGGER);
+  const packagedLinux = process.platform === "linux" && app.isPackaged;
+  const containerInstaller = packagedLinux && installationMode === "container" && existsSync(CONTAINER_UPDATE_TRIGGER);
+  const selfManaged = installationMode === "self" && serverModeEnvironment !== null;
+  const hasServerInstaller = selfManaged || process.env.OPENBOT_HOSTED_SERVER === "1";
   const hostedInstaller =
-    containerInstaller ||
-    (app.isPackaged &&
-      process.platform === "linux" &&
-      (process.env.OPENBOT_HOSTED_SERVER === "1" || installationMode === "self") &&
-      existsSync(HOSTED_UPDATE_TRIGGER));
+    containerInstaller || (packagedLinux && hasServerInstaller && existsSync(HOSTED_UPDATE_TRIGGER));
   const updatesEnabled =
     !localServerChild &&
     app.isPackaged &&
@@ -5679,6 +5712,7 @@ export async function createApplicationServices({
     ...(process.platform === "darwin"
       ? {
           shipItDirectory: macShipItDirectory(),
+          stageInstall: stageMacInstall,
           handoverPath: join(app.getPath("userData"), UPDATE_HANDOVER_FILE),
           appBundlePath: join(app.getPath("exe"), "..", "..", ".."),
           restartFromInstalledCopy: (bundlePath: string) => restartFromInstalledCopy(app, bundlePath, currentVersion),
@@ -6021,6 +6055,7 @@ export async function createApplicationServices({
     contextCompactionSizes: contextCompactionSizesSetting,
     providerEnvironment: providerEnvironmentSetting,
     modelVisibility,
+    ...sessions,
     externalLinkPreference,
     externalLinks,
     openLink,

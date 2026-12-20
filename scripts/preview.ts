@@ -1,25 +1,18 @@
 import { spawn } from "node:child_process";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { createOpenBotLogger } from "@openbot/logging";
-import { cliSpawnTarget } from "../src/backend/cli";
 import { withoutElectronRuntimeFlags } from "./electron-spawn-env";
-import { resolvePackageBin } from "./package-bin";
+import { packageCommand, resolvePackageBin } from "./package-bin";
 
 const logger = createOpenBotLogger("preview");
 
-const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const executable = join(
-  projectRoot,
-  "node_modules",
-  ".bin",
-  process.platform === "win32" ? "electron-vite.cmd" : "electron-vite",
-);
-const child = spawn(executable, ["preview", ...process.argv.slice(2)], {
+const projectRoot = resolve(import.meta.dirname, "..");
+const executable = resolvePackageBin(projectRoot, "electron-vite");
+const { command, args, options } = packageCommand(executable, ["preview", ...process.argv.slice(2)]);
+const child = spawn(command, args, {
+  ...options,
   cwd: projectRoot,
   env: { ...withoutElectronRuntimeFlags(process.env), OPENBOT_APP_VARIANT: "preview" },
-  stdio: "inherit",
-  shell: false,
 });
 
 child.once("error", (error) => {

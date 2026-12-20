@@ -1,9 +1,9 @@
 import { AGENT_PROVIDERS, type AgentProviderId } from "./agent-providers";
 import { INPUT_LIMITS } from "./input-limits";
 import { type AgentReasoningEffort, isAgentModel } from "./ipc-agent-identity";
-import { isBoundedString } from "./ipc-bounded-values";
+import { integerInRange, isBoundedString } from "./ipc-bounded-values";
 import { ENCODED_MODEL_PREFIX } from "./model-id-encoding";
-import { isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
+import { isDynamicRecord, isOneOf, isString } from "./runtime-values";
 
 export const CUSTOM_PROVIDER_LIMITS = {
   apiKey: 4_096,
@@ -12,6 +12,8 @@ export const CUSTOM_PROVIDER_LIMITS = {
   headers: 32,
   contextWindowMin: 1_024,
   contextWindowMax: 100_000_000,
+  maxOutputMin: 256,
+  maxOutputMax: 1_000_000,
 } as const;
 
 export const CUSTOM_PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
@@ -30,6 +32,7 @@ export interface CustomProviderModel {
   id: string;
   name: string;
   contextWindow?: number;
+  maxOutput?: number;
   reasoningEfforts?: CustomProviderReasoningEffort[];
   inputs?: CustomProviderInputKind[];
 }
@@ -80,19 +83,24 @@ function isOrderedSubset(known: readonly unknown[], value: unknown): boolean {
 }
 
 export function isCustomProviderContextWindow(value: unknown): value is number {
-  return (
-    isNumber(value) &&
-    Number.isSafeInteger(value) &&
-    value >= CUSTOM_PROVIDER_LIMITS.contextWindowMin &&
-    value <= CUSTOM_PROVIDER_LIMITS.contextWindowMax
-  );
+  const { contextWindowMin, contextWindowMax } = CUSTOM_PROVIDER_LIMITS;
+  return integerInRange(value, contextWindowMin, contextWindowMax);
 }
 
-export function customModelOutputFitsWindow(model: {
+export function isCustomProviderMaxOutput(value: unknown): value is number {
+  const { maxOutputMin, maxOutputMax } = CUSTOM_PROVIDER_LIMITS;
+  return integerInRange(value, maxOutputMin, maxOutputMax);
+}
+
+export function customModelOutputFitsWindow({
+  contextWindow,
+  maxOutput,
+}: {
   contextWindow?: number | undefined;
   maxOutput?: number | undefined;
 }): boolean {
-  return model.maxOutput === undefined || model.contextWindow === undefined || model.maxOutput < model.contextWindow;
+  if (contextWindow === undefined || maxOutput === undefined) return true;
+  return contextWindow > maxOutput;
 }
 
 export interface CustomProviderHeader {
@@ -191,7 +199,7 @@ function isCustomProviderModel(value: unknown): value is CustomProviderModel {
     isDynamicRecord(value) &&
     isBoundedString(value.id, INPUT_LIMITS.identifier) &&
     isBoundedString(value.name, INPUT_LIMITS.modelName) &&
-    (value.contextWindow === undefined || isCustomProviderContextWindow(value.contextWindow))
+    (value.contextWindow === undefined || isCustomProviderContextWindow(value.contextWindow)) &&
     (value.maxOutput === undefined || isCustomProviderMaxOutput(value.maxOutput)) &&
     (value.reasoningEfforts === undefined || isCustomProviderModelEfforts(value.reasoningEfforts)) &&
     (value.inputs === undefined || isCustomProviderInputs(value.inputs))

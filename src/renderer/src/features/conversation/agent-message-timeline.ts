@@ -91,6 +91,7 @@ function groupableMarker(message: AgentMessage): AgentMessageMarkerModel | null 
   return message.actionMarker;
 }
 
+export function startsDay(previous: AgentMessage, current: AgentMessage): boolean {
   return current.createdAt !== undefined && dayMarkerLabel(previous.createdAt, current.createdAt) !== null;
 }
 

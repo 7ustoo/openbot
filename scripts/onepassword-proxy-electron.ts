@@ -6,7 +6,10 @@ import { dirname, join } from "node:path";
 import { redactText } from "@openbot/logging";
 import { app, protocol, session } from "electron";
 import { routeOnePasswordFetchThroughSession } from "../src/main/onepassword-fetch";
+import { argument, fixturePaths } from "./electron-fixture";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 const sourceSha = argument("source-sha");
 
 const cases: string[] = [];

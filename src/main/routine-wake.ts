@@ -14,7 +14,7 @@ export class RoutineWake {
   readonly #pollMs: number;
   readonly #onlineReads: number;
   readonly #maxWaitMs: number;
-  #poll: NodeJS.Timeout | null = null;
+  #timer: NodeJS.Timeout | undefined;
 
   constructor(options: RoutineWakeOptions) {
     this.#routines = options.routines;
@@ -27,7 +27,7 @@ export class RoutineWake {
   suspend(): void {
     this.dispose();
     this.#routines.suspendRoutines();
-    this.#lostResume = setTimeout(() => this.#resumeWhenOnline(this.#lostResumeWaitMs()), LOST_RESUME_MS);
+    this.#schedule(LOST_RESUME_MS, () => this.#resumeWhenOnline(this.#lostResumeWaitMs()));
   }
 
   resume(): void {
@@ -45,18 +45,22 @@ export class RoutineWake {
     const check = () => {
       reads = this.#isOnline() ? reads + 1 : 0;
       if (reads >= this.#onlineReads || performance.now() >= deadline) {
-        this.#poll = null;
+        this.#timer = undefined;
         this.#routines.resumeRoutines();
         return;
       }
-      this.#poll = setTimeout(check, this.#pollMs);
-      this.#poll.unref?.();
+      this.#schedule(this.#pollMs, check);
     };
     check();
   }
 
+  #schedule(delay: number, callback: () => void): void {
+    this.#timer = setTimeout(callback, delay);
+    this.#timer.unref?.();
+  }
+
   dispose(): void {
-    if (this.#poll) clearTimeout(this.#poll);
-    this.#poll = null;
+    clearTimeout(this.#timer);
+    this.#timer = undefined;
   }
 }

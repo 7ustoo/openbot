@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/agent";
+
+export const messages = {
   "error.agent.followUpsChange": "Proaktiflik ayarları değiştirilemedi. Erişimini kontrol et ve tekrar dene.",
   "error.agent.followUpsStale": "Proaktiflik başka bir cihazda değişti. Yeniden yükle.",
   "error.agent.followUpsRead": "Proaktiflik yüklenemedi.",
@@ -74,17 +78,20 @@
     'Seçilen ajan modeli "{model}" kullanılamıyor: {provider} bu modeli listelemiyor. {provider} bu model için şu değerleri listeliyor: {models}.',
   "error.agent.modelProviderMismatch": "Seçilen model bu sağlayıcıya ait değil.",
   "error.agent.modelNotListed": "“{model}” modeli kullanılamıyor. Kullanılabilir modeller: {models}.",
+  "error.agent.providerNotListed":
     "Şu anda kullanılabilir bir {provider} modeli yok. Kullanılabilir modelleri görmek için list_models çağırın.",
   "error.agent.providerNotReady":
     "{provider} şu anda çalışamıyor: {reason} Kullanıcı bunu {settings} bölümünde düzeltir.",
   "error.agent.providerOff": "{provider} kapalı. Kullanıcı onu {settings} bölümünde açar.",
   "error.agent.creatorModelNotListed":
     '"{model}" modeliniz şu anda model listesinde yok, bu yüzden yeni ajan bu modelle başlayamaz. Birkaç saniye sonra yeniden deneyin veya provider ve model alanlarına list_models\'in gösterdiği bir model yazın.',
+  "error.agent.reasoningEffortUnsupported":
     "“{model}” modeli “{effort}” akıl yürütme çabasını desteklemiyor. Desteklenen çabalar: {efforts}.",
   "error.agent.reasoningEffortNotConfigurable":
     '"{model}" modelinin akıl yürütme eforu ayarı yok, bu yüzden eforunu değiştiremezsiniz.',
   "error.agent.noStartingModelInSettings":
     "{provider} için kullanılabilir model yok ve oturum açılmış diğer sağlayıcılarda da yok. Bir sağlayıcıda oturum açın veya Sunucu ayarları → Sağlayıcılar bölümünden varsayılan sağlayıcıyı değiştirin.",
+  "error.agent.noStartingModel":
     "{provider} sağlayıcısının kullanılabilir modeli yok ve oturum açılmış başka hiçbir sağlayıcının da yok. Bir sağlayıcıda oturum açın veya Sağlayıcılar ve izinler bölümünde varsayılan sağlayıcıyı değiştirin.",
   "error.agent.waitBeforeProviderChange":
     "Sağlayıcıyı değiştirmek için önce etkin turun ve kuyruğun bitmesini bekleyin.",
@@ -95,6 +102,7 @@
   "error.agent.waitBeforeDeleteHistory": "Geçmişi silmeden önce etkin turun ve kuyruğun bitmesini bekleyin.",
   "error.agent.compactContextUnavailable": "Bu ajan bağlamını şu anda sıkıştıramaz.",
   "error.agent.unknown": "Tanınmayan ajan: {id}",
+  "error.agent.onlyUserWidensSettings":
     "Bir ajana Tam erişim vermeyi veya Bilgisayar Kullanımı'nı açmayı yalnızca kullanıcı yapabilir. Kullanıcıdan bunu ajanın ayarlarında değiştirmesini isteyin.",
   "error.agent.queuedMessageCreateFailed": "Sıradaki mesaj oluşturulamadı.",
   "error.agent.messageUnavailable": "Mesaj artık kullanılamıyor.",
@@ -102,6 +110,7 @@
   "error.agent.changedWhileDuplicating": "Ajan çoğaltılırken değişti. Tekrar deneyin.",
   "error.agent.duplicatedAgentGone": "Çoğaltılan ajan artık yok.",
   "error.agent.stateCorrupt": "Ajan durumu bozuk veya daha yeni bir OpenBot sürümünden; üzerine yazılmayacak.",
+  "error.agent.oldRoleField":
     "Depolanan ajan profilleri eski rol alanını kullanıyor; OpenBot'u açmadan önce verileri güncelleyin.",
   "error.agent.duplicateIds": "Ajan durumunda yinelenen ajan kimlikleri var; üzerine yazılmayacak.",
   "error.agent.copyNameFailed": "OpenBot, ajan kopyası için benzersiz bir ad üretemedi.",
@@ -129,6 +138,7 @@
   "error.agent.selectedGone": "Seçilen ajan artık yok.",
   "error.agent.profileEndpointsChanged": "Bu oluşturulurken özel uç noktalar değişti. Tekrar deneyin.",
   "error.agent.profileInvalid": "Sağlayıcı geçersiz bir profil döndürdü. İsteminizi düzenlemeyi deneyin.",
+  "error.agent.profileSectionUnavailable":
     "Oluşturulan bölüm kullanılamıyor. Tekrar deneyin veya bir bölümü elle seçin.",
   "error.agent.profileTimedOut": "Profil oluşturma süresi doldu. Yeniden deneyin.",
   "error.agent.profileDisconnected": "Profil oluşturulurken sağlayıcının bağlantısı kesildi.",
@@ -151,7 +161,9 @@
   "error.agent.waitBeforeDuplicate": "Çoğaltmadan önce ajanın bitmesini bekleyin ve kuyruğunu temizleyin.",
   "error.agent.saveOtherAgent": "Bu kaydetme işlemi başka bir ajana ait.",
   "error.agent.savedGone": "Kaydedilen ajan artık yok.",
+  "error.agent.storedProfileUnreadable":
     "Kayıtlı bir ajan profilinde okunamayan bir “{field}” değeri var; OpenBot'u başlatmadan önce verileri güncelleyin.",
+  "error.agent.storedProfileUnreadableId":
     "Kayıtlı {id} ajan profilinde okunamayan bir “{field}” değeri var; OpenBot'u başlatmadan önce verileri güncelleyin.",
   "error.agent.queueEditRejected": "Kuyruktaki düzenleme kabul edilmedi: {reason}",
   "error.agent.computerUseLocalOnly":
@@ -177,11 +189,15 @@
     "Yerel betikler son bir saatte bu ajana {limit} mesaj veya rutin isteği gönderdi. Daha sonra tekrar deneyin.",
   "error.agent.automationOff": "Bu ajan, rutinlerini çalıştırması için yerel betiklere izin vermiyor.",
   "error.agent.automationPayloadTooLong": "Yük {limit} karakterden uzun.",
+  "error.agent.automationRateLimited":
     "Yerel betikler bu ajanın rutinlerini son bir saatte {limit} kez çalıştırdı. Daha sonra tekrar deneyin.",
+  "error.agent.workspaceOnlyMacOnly":
     "Yalnızca çalışma alanı seçeneği bu sağlayıcı için yalnızca macOS'ta kullanılabilir. Ajan ayarlarında Tam erişim'i seçin.",
+  "error.agent.lowMemory":
     "Bu sunucunun belleği az. Mesajınız kuyrukta bekler ve bellek boşalınca başlar. Daha büyük bir plan sunucuya daha fazla bellek verir.",
   "error.agent.lowMemoryServer":
     "Bu sunucunun belleği azaldı. Mesajınız kuyrukta bekler ve bellek boşaldığında başlar.",
+  "error.agent.workspaceOnlyToolMissing":
     "Yalnızca çalışma alanı seçeneği için OpenBot'un bulamadığı {tool} gerekiyor. Onu yükleyin veya ajan ayarlarında Tam erişim'i seçin.",
   "error.agent.codexSandboxUnavailable":
     "“Yalnızca çalışma alanı” Codex korumalı alanına ihtiyaç duyar, ancak Codex bu bilgisayarda onu başlatamıyor, bu yüzden ajanın komutları başarısız oluyor. Ajan ayarlarından Önce sor'u veya Tam erişim'i seçin.",
@@ -222,3 +238,4 @@
   "error.agent.retryUnavailable": "Bu tur şu anda yeniden denenemez.",
   "error.agent.retryModelUnavailable": "Bu model şu anda bu ajan için kullanılamıyor.",
   "error.agent.memorySourceAccount": "Önce bu ajan için bellek uygulamasında oturum açın.",
+} as const satisfies PartialTranslation<typeof source>;

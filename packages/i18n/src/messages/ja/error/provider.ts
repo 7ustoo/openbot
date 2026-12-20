@@ -136,6 +136,7 @@ export const messages = {
   "error.provider.modelIdDuplicate": "2 つのモデルの ID が同じです。",
   "error.provider.contextWindowInvalid":
     "モデルのコンテキストウィンドウは {min} から {max} までの整数のトークン数にしてください。",
+  "error.provider.maxOutputInvalid": "モデルの最大出力は {min} から {max} までの整数のトークン数にしてください。",
   "error.provider.maxOutputAboveWindow": "モデルの最大出力はコンテキストウィンドウより小さくしてください。",
   "error.provider.reasoningEffortsInvalid": "モデルの推論の強さが無効です。",
   "error.provider.inputsInvalid": "モデルの入力の種類が無効です。",
@@ -591,6 +592,7 @@ export const messages = {
     "Gemini がこのアカウントの設定ファイルを開けないため、サインインできません。このアカウントを削除してから、もう一度追加してください。",
   "error.provider.geminiSettingsUnreadable":
     "Gemini がこのコンピューターで設定ファイルを開けないため、サインインできません。Gemini を使うほかのアプリを終了してから、OpenBot を終了してもう一度開いてください。",
+  "error.provider.geminiVerificationRequired":
     "Gemini が応答するには、Google でアカウントの確認が必要です。ブラウザーで Google アカウントを確認してから、もう一度メッセージを送信してください。",
   "error.provider.keyProviderRefused":
     "{provider} は保存された API キーを拒否しました。設定でキーを置き換えるか削除してから、もう一度お試しください。",

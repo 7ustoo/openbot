@@ -15,6 +15,7 @@ import {
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   isCustomProviderContextWindow,
   isCustomProviderInputs,
+  isCustomProviderMaxOutput,
   isCustomProviderModelEfforts,
   sameCustomProviderOrigin,
 } from "@openbot/contracts/ipc";
@@ -41,7 +42,8 @@ export interface CustomProviderCipher {
 const modelSchema = z.object({
   id: z.string(),
   name: z.string(),
-  contextWindow: z.number().refine(isCustomProviderContextWindow).optional().catch(undefined),
+  contextWindow: z.custom<number>(isCustomProviderContextWindow).optional().catch(undefined),
+  maxOutput: z.custom<number>(isCustomProviderMaxOutput).optional().catch(undefined),
   reasoningEfforts: z.custom<CustomProviderReasoningEffort[]>(isCustomProviderModelEfforts).optional().catch(undefined),
   inputs: z.custom<CustomProviderInputKind[]>(isCustomProviderInputs).optional().catch(undefined),
 });
@@ -289,11 +291,13 @@ function storedHarness(harness: CustomProviderHarness | undefined): { harness?: 
 }
 
 function copyModel(model: z.infer<typeof modelSchema>): CustomProviderModel {
-  return model.contextWindow === undefined
-    ? { id: model.id, name: model.name }
-    : { id: model.id, name: model.name, contextWindow: model.contextWindow };
-    ...(model.reasoningEfforts !== undefined ? { reasoningEfforts: [...model.reasoningEfforts] } : {}),
-    ...(model.inputs !== undefined ? { inputs: [...model.inputs] } : {}),
+  const { id, name, contextWindow, maxOutput, reasoningEfforts, inputs } = model;
+  const copy: CustomProviderModel = { id, name };
+  if (contextWindow !== undefined) copy.contextWindow = contextWindow;
+  if (maxOutput !== undefined) copy.maxOutput = maxOutput;
+  if (reasoningEfforts) copy.reasoningEfforts = [...reasoningEfforts];
+  if (inputs) copy.inputs = [...inputs];
+  return copy;
 }
 
 function keepsSavedHeaders(

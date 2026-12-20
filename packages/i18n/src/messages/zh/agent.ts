@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agent";
+
+export const messages = {
   "agent.access.workspaceOnly": "仅限工作区",
   "agent.setup.nameFallback": "新建助手",
   "agent.setup.titleAdditional": "新建一个助手",
@@ -111,8 +115,13 @@
   "agent.modelSwitch.toastBody": "上一个模型出现了服务商错误。",
   "agent.modelSwitch.toastBodyNoLicense": "Google 表示你的账户无法使用上一个模型。",
   "agent.modelSwitch.showError": "显示错误",
+  "agent.color.red": "红色",
+  "agent.color.orange": "橙色",
+  "agent.color.yellow": "黄色",
   "agent.color.lime": "酸橙色",
+  "agent.color.green": "绿色",
   "agent.color.cyan": "青蓝色",
+  "agent.color.blue": "蓝色",
   "agent.color.indigo": "靛青色",
   "agent.color.violet": "紫色",
   "agent.color.magenta": "品红色",
@@ -123,3 +132,4 @@
   "agent.color.wine": "酒红色",
   "agent.color.brown": "棕色",
   "agent.color.sand": "沙色",
+} as const satisfies PartialTranslation<typeof source>;

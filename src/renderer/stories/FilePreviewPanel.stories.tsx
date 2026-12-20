@@ -2,18 +2,20 @@ import { createSignal, untrack } from "solid-js";
 import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import FilePreviewPanel from "../src/features/conversation/FilePreviewPanel";
-import { INLINE_SVG_CHART, publishChatVisualPage } from "./chat-visual-fixtures";
 import {
   AUDIO_PREVIEW,
+  createSignupsPage,
   DOCX_PREVIEW,
   IMAGE_PREVIEW,
   MARKDOWN_PREVIEW,
   MARKDOWN_REVIEW_PREVIEW,
   MARKDOWN_SHORT_PREVIEW,
   PDF_PREVIEW,
+  SIGNUPS_PREVIEW,
   SOURCE_PREVIEW,
   TEXT_PREVIEW,
   UNSUPPORTED_PREVIEW,
+  XLSX_LITERAL_PREFIXES_PREVIEW,
   XLSX_PREVIEW,
 } from "./file-previews";
 import { STORY_AGENTS } from "./fixtures";
@@ -97,30 +99,23 @@ export const Spreadsheet: Story = {
   args: { preview: XLSX_PREVIEW },
 };
 
+export const SpreadsheetLiteralPrefixes: Story = {
+  args: { preview: XLSX_LITERAL_PREFIXES_PREVIEW },
+};
+
 export const WordDocument: Story = {
   args: { preview: DOCX_PREVIEW },
 };
 
-const HTML_BYTES = new TextEncoder().encode(INLINE_SVG_CHART);
-
 export const HtmlPage: Story = {
   name: "HTML page",
-  args: {
-    preview: {
-      name: "weekly-signups.html",
-      size: HTML_BYTES.length,
-      mimeType: "text/html",
-      previewKind: "text",
-      bytes: HTML_BYTES,
-    },
-  },
+  args: { preview: SIGNUPS_PREVIEW },
   render: (args) => {
-    const [pageUrl, setPageUrl] = createSignal<string | null>(null);
-    void publishChatVisualPage(INLINE_SVG_CHART).then(setPageUrl);
+    const pageUrl = createSignupsPage();
     return meta.render({
       ...args,
       get pageUrl() {
-        return pageUrl();
+        return pageUrl() ?? null;
       },
     });
   },

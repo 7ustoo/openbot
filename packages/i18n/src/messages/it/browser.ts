@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/browser";
+
+export const messages = {
   "browser.action.open": "Apertura pagina…",
   "browser.action.listTabs": "Controllo schede…",
   "browser.action.snapshot": "Leggo la pagina…",
@@ -22,12 +26,15 @@
   "browser.action.recordingStart": "Inizio a registrare…",
   "browser.action.recordingStop": "Salvataggio registrazione…",
   "browser.action.closeTab": "Chiusura scheda…",
+  "browser.panel.label": "Browser",
   "browser.empty.title": "Apri una pagina web",
   "browser.empty.description": "L’agente può navigare qui mentre lavora.",
   "browser.address.label": "Indirizzo nel browser",
   "browser.address.placeholder": "Cerca con Google o digita un URL",
   "browser.tabs.label": "Schede nel browser",
   "browser.tab.controlledBy": "{title}, gestita da {name}",
+  "browser.tab.controllerFallback": "agente",
+  "browser.tab.controlStatus": "{name}: {action}",
   "browser.tab.closeHint": "Premi Canc o Ctrl/Cmd+W per chiudere",
   "browser.tab.closeNamed": "Chiudi la scheda {name}",
   "browser.tab.closeUnnamed": "Chiudi questa scheda",
@@ -39,9 +46,12 @@
   "browser.reload": "Ricarica",
   "browser.stopLoading": "Interrompi caricamento",
   "browser.recording.label": "Registrazione del browser in corso",
+  "browser.recording.badge": "REC",
+  "browser.diagnosticErrors": {
     one: "{count} errore di diagnostica del browser",
     many: "{count} di errori di diagnostica del browser",
     other: "{count} errori di diagnostica del browser",
+  },
   "browser.pip.open": "Mostra il browser in Picture in Picture",
   "browser.pip.window": "Finestra Picture in Picture del browser",
   "browser.pip.controls": "Comandi della finestra del browser",
@@ -74,6 +84,7 @@
   "browser.preview.pageFallback": "Pagina web",
   "browser.preview.open": "Apri la scheda {title}",
   "browser.preview.image": "Miniatura di {title}",
+  "browser.preview.openLabel": "Apri",
   "browser.preview.close": "Chiudi la scheda {title}",
   "browser.fullView.pageShownElsewhere":
     "Il browser ora mostra un’altra pagina. Seleziona questa pagina per mostrarla qui.",
@@ -84,6 +95,7 @@
   "browser.secret.submitOnce": "Invia una volta sola a {origin}",
   "browser.secret.notAddedToChat": "Questo valore non finisce nella chat.",
   "browser.secret.codeLength": "Codice a {digits} cifre",
+  "browser.secret.password": "Password",
   "browser.secret.signInPage": "Pagina per l’accesso",
   "browser.secret.openSignInPage": "Apri nel browser la pagina di accesso",
   "browser.secret.openInBrowser": "Apri con il browser",
@@ -136,6 +148,7 @@
   "browser.dock.replied": "{name} ha risposto",
   "browser.dock.needsYou": "{name} ha bisogno di te in questa pagina",
   "browser.dock.needsAnswer": "{name} ha bisogno della tua risposta",
+  "browser.dock.needsApproval": "{name} ha bisogno della tua approvazione",
   "browser.dock.answerInChat": "Rispondi in chat",
   "browser.dock.held.question": "Rispondi prima alla domanda. Poi invia le note.",
   "browser.dock.held.uploading": "Attendi la fine del caricamento del file. Poi invia di nuovo.",
@@ -256,6 +269,7 @@
   "browser.location.description": "Consenti solo ai siti attendibili.",
   "browser.location.block": "Blocca",
   "browser.location.allow": "Consenti",
+  "browser.location.allowAlways": "Consenti sempre",
   "browser.location.unavailable": "Impossibile ottenere la posizione di questo dispositivo.",
   "browser.location.answerFailed": "Impossibile rispondere alla richiesta di posizione.",
   "browser.elementNotes.pick": "Commenta elementi",
@@ -279,3 +293,4 @@
   "browser.elementNotes.message.source": "Origine",
   "browser.elementNotes.message.hint":
     "Per agire su un elemento, chiama openbot_browser su questa scheda con il target css: e il selettore della nota.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -15,9 +15,11 @@ export const messages = {
   "sitePage.join.invalid":
     "Questo link di invito non è valido o non è completo. Chiedi un nuovo invito al proprietario del server.",
   "sitePage.join.open": "Apri OpenBot",
+  "sitePage.join.browser": "Apri nel browser",
   "sitePage.join.noApp": "Non hai l’app? {browser} o {download}.",
   "sitePage.join.noAppMobile": "Non hai l’app? {browser}.",
   "sitePage.join.browserLink": "Entra da questo browser",
+  "sitePage.join.downloadLink": "scarica OpenBot",
   "sitePage.join.notOpened":
     "Se OpenBot è su questo computer, avvialo, poi premi di nuovo {open}. Altrimenti, scaricalo prima.",
   "sitePage.join.mobile":
@@ -92,6 +94,7 @@ export const messages = {
   "sitePage.nearSign.failure.tooLarge": "La firma è troppo grande per essere inviata a OpenBot.",
   "sitePage.nearSign.failure.failed": "La firma non è stata completata. Riprova.",
   "sitePage.humanCheck.pageTitle": "Conferma di essere una persona",
+  "sitePage.humanCheck.eyebrow": "Codice di accesso",
   "sitePage.humanCheck.loading": "Caricamento della verifica",
   "sitePage.humanCheck.intro":
     "Completa la verifica qui sotto. Poi OpenBot potrà inviare un altro codice di accesso al tuo indirizzo email.",
@@ -157,6 +160,7 @@ export const messages = {
   "sitePage.credits.image.title": "Immagini",
   "sitePage.credits.model": "Modello",
   "sitePage.credits.oneSize": "Dimensione unica",
+  "sitePage.credits.notAvailable": "Non disponibile",
   "sitePage.credits.perImage": "Crediti per immagine",
   "sitePage.credits.perSecond": "Crediti al secondo",
   "sitePage.credits.perGeneration": "Crediti per generazione",
@@ -252,6 +256,7 @@ export const messages = {
   "sitePage.contact.topic.partnership": "Partnership",
   "sitePage.contact.topic.press": "Stampa",
   "sitePage.contact.topic.other": "Altro",
+  "sitePage.contact.send": "Invia messaggio",
   "sitePage.contact.sending": "Invio…",
   "sitePage.contact.privacy": "Usiamo la tua email solo per risponderti.",
   "sitePage.contact.privacyLink": "Privacy",
@@ -289,6 +294,7 @@ export const messages = {
   "sitePage.marketplace.emptyAgentsCategory": "Ancora nessun agente in questa categoria.",
   "sitePage.marketplace.emptySkillsCategory": "Ancora nessuna skill in questa categoria.",
   "sitePage.marketplace.emptyAgentsQuery": "Nessun agente corrisponde a «{query}».",
+  "sitePage.marketplace.emptySkillsQuery": "Nessuna skill corrisponde a «{query}».",
   "sitePage.marketplace.emptyApps": "Nessuna app corrisponde.",
   "sitePage.marketplace.breadcrumb": "Percorso",
   "sitePage.marketplace.addToOpenBot": "Aggiungi a OpenBot",
@@ -316,6 +322,7 @@ export const messages = {
   "sitePage.marketplace.missing.title": "Non è nel Marketplace",
   "sitePage.marketplace.missing.body":
     "Chi l’ha creato lo ha rimosso, OpenBot non l’ha approvato, oppure il link è sbagliato.",
+  "sitePage.marketplace.missing.open": "Apri il Marketplace",
   "sitePage.landing.title": "OpenBot: un team di agenti IA sul tuo computer",
   "sitePage.landing.description":
     "Un’app desktop gratuita che fa lavorare agenti IA in team sul tuo computer, con il piano ChatGPT, Claude, Gemini o Grok che paghi già, o con il tuo modello.",
@@ -385,6 +392,7 @@ export const messages = {
   "sitePage.landing.picture.persist.before": "Fatto. Ho modificato 4 file e scritto la migrazione.",
   "sitePage.landing.picture.persist.switch": "{agent} ora usa {provider}",
   "sitePage.landing.picture.persist.after": "Riprendo dalla migrazione della fatturazione. Ora tocca al suo test.",
+  "sitePage.landing.picture.local.title": "Su questo computer",
   "sitePage.landing.picture.local.workspaces": "Workspace",
   "sitePage.landing.picture.local.conversations": "Conversazioni",
   "sitePage.landing.picture.local.files": "File",
@@ -461,6 +469,7 @@ export const messages = {
   "sitePage.landing.faq.safety.answer":
     "Gli agenti possono leggere e modificare file, eseguire comandi, usare la rete e controllare il browser integrato senza chiedere ogni volta. Affida loro solo compiti di cui ti fidi e fai dei backup.",
   "sitePage.landing.faq.compare": "Confronta OpenBot",
+  "sitePage.landing.download.title": "Scarica OpenBot",
   "sitePage.landing.download.description":
     "Scegli la tua piattaforma. Esegui Codex, Claude, Gemini, Grok, OpenCode, Muse Code, Pi o il tuo modello da un’unica app desktop, e parla con i tuoi agenti dal telefono.",
   "sitePage.landing.download.available": "Disponibile",
@@ -539,6 +548,7 @@ export const messages = {
   "sitePage.site.cta.title": "Conosci il tuo primo collega",
   "sitePage.site.cta.description":
     "Esegui Codex, Claude, Gemini, Grok o il tuo modello con i piani che paghi già, ognuno con il proprio workspace e contesto. Il tuo lavoro resta sul tuo computer.",
+  "sitePage.site.downloadOpenBot": "Scarica OpenBot",
   "sitePage.site.contact": "Contatti",
   "sitePage.site.footer.description":
     "Colleghi IA persistenti sul tuo computer. Esegui Codex, Claude, Gemini, Grok, Muse Code, Pi o il tuo modello con i piani che paghi già.",
@@ -548,6 +558,7 @@ export const messages = {
   "sitePage.site.footer.marketplace": "Marketplace",
   "sitePage.site.footer.teams": "Team",
   "sitePage.site.footer.license": "Licenza",
+  "sitePage.site.footer.privacy": "Informativa sulla privacy",
   "sitePage.site.footer.terms": "Termini",
   "sitePage.site.footer.commercialLicense": "Licenza commerciale",
   "sitePage.site.footer.troubleshooting": "Risoluzione dei problemi",

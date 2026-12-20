@@ -35,6 +35,7 @@ export interface RenderedAgentActivity {
 
 export interface TurnRuntime {
   turnId: string;
+  provider: AgentProviderRef;
   model: AgentModelId;
   reasoningEffort: AgentReasoningEffort;
   providerAccountId?: string | undefined;
@@ -150,8 +151,10 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     }
     const known = deps.turnRuntimes.get(key);
     if (known?.turnId === turnId) return known;
-      providerAccountId: agent.providerAccountId,
-    }));
+    const runtime = untrack((): TurnRuntime => {
+      const { provider, providerAccountId, model, reasoningEffort } = agent;
+      return { turnId, provider, model, reasoningEffort, providerAccountId };
+    });
     deps.turnRuntimes.set(key, runtime);
     return runtime;
   });

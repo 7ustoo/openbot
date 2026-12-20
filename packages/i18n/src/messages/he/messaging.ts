@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/messaging";
 
 export const messages = {
+  "messaging.help.invalid_token":
     "Slack כבר לא מקבל את OpenBot בסביבת העבודה הזאת. ייתכן שהוא הוסר. יש לחבר את סביבת העבודה מחדש.",
   "messaging.help.secret_storage_unavailable":
     "OpenBot לא יכול לקרוא את האסימונים השמורים במחשב הזה. יש לנתק את סביבת העבודה ואז לחבר אותה מחדש.",

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/server";
+
+export const messages = {
   "server.connection.planEnded": "{name} için plan sona erdi",
   "server.connection.wakeFailed": "{name} başlatılamadı",
   "server.connection.startTimeout": "{name} zamanında başlamadı",
@@ -50,8 +54,11 @@
   "server.compatibility.unsafeDataTitle": "Ana makine güvensiz veri gönderdi",
   "server.compatibility.cannotConnectTitle": "{name} sunucusuna bağlanılamıyor",
   "server.compatibility.safeModeTitle": "{name} başlamıyor",
+  "server.compatibility.updateClientDescription":
     "Bu uygulama, ana makineden yalnızca daha eski protokolleri destekliyor. Uygulamayı güncelleyin ve yeniden deneyin.",
+  "server.compatibility.updateHostDescription":
     "Ana makine, bu uygulamadan yalnızca daha eski protokolleri destekliyor. Ana makineyi güncelleyin ve yeniden deneyin.",
+  "server.compatibility.unsafeDataDescription":
     "Bilinen bir veri paketi geçersiz olduğu için OpenBot bu bağlantıyı durdurdu. Mevcut çalışma alanı verileriniz değişmedi.",
   "server.compatibility.clientVersion": "İstemcinin sürümü",
   "server.compatibility.hostVersion": "Ana makinenin sürümü",
@@ -104,6 +111,7 @@
   "server.add.regularPrice": "Liste fiyatı {price}",
   "server.add.choosePlan": "{plan} planını seç",
   "server.add.custom.title": "Daha fazla güce veya özel bir çözüme mi ihtiyacınız var?",
+  "server.add.custom.description":
     "Size özel altyapı, ek depolama alanı veya iş akışınıza göre hazırlanmış özellikler edinin.",
   "server.add.custom.action": "Bizimle iletişime geçin",
   "server.add.join.action": "Sunucuya katıl",
@@ -114,6 +122,7 @@
   "server.local.nameLabel": "Sunucu adı",
   "server.local.create": "Sunucu oluştur",
   "server.local.creating": "Sunucu oluşturuluyor…",
+  "server.local.createFailed": "Sunucu oluşturulamadı.",
   "server.local.createFailedRetry":
     "Bir sorun oluştu. Tekrar deneyin. Yine başarısız olursa OpenBot'u yeniden başlatın.",
   "server.local.limitReached":
@@ -155,8 +164,10 @@
   "server.install.sshAgentPrompt":
     "Linux sunucuma SSH ile bağlan ve OpenBot'u sunucu olarak oraya kur.\n\nSSH adresi (user@host):",
   "server.add.limit.title": "Bu hesap en fazla sunucu sayısına ulaştı",
+  "server.add.limit.description": {
     one: "Bir hesapta {count} ücretli sunucu olabilir. Sunucu eklemek için önce birini silin.",
     other: "Bir hesapta {count} ücretli sunucu olabilir. Sunucu eklemek için önce birini silin.",
+  },
   "server.add.limit.manage": "Sunucuları düzenle",
   "server.upgrade.title": "Ajanlarınızın alanı tükeniyor",
   "server.upgrade.description":
@@ -211,6 +222,7 @@
   "server.state.incompatible": "uyumlu değil",
   "server.state.sleeping": "beklemede",
   "server.state.waking": "uyanıyor",
+  "server.sleep.tooltipSleeping":
     "{name}, kimse kullanmadığı için uykuda. Uyandırmak için bir tuşa basın veya tıklayın.",
   "server.sleep.tooltipWaking": "{name} uyanıyor. Bu yaklaşık bir dakika sürer.",
   "server.menu.open": "{name} sunucu menüsünü aç",
@@ -223,13 +235,16 @@
   "server.rail.addRemote": "Uzak sunucu bağla",
   "server.rail.add": "Sunucu ekle",
   "server.rail.buttonLabel": "{name} adlı sunucu",
+  "server.rail.thisComputer": "bu bilgisayarda",
   "server.rail.notificationsMuted": "bildirimler sessizde",
   "server.rail.actions": "Sunucuyla ilgili işlemler",
   "server.rail.unmute": "Sunucuyu sessizden çıkar",
   "server.rail.mute": "Sunucuyu sessize çevir",
   "server.rail.notificationSettings": "Bildirim tercihleri",
   "server.rail.settings": "Sunucunun ayarları",
+  "server.rail.remove": "Sunucuyu kaldır",
   "server.rail.restart": "Sunucuyu yeniden başlat",
+  "server.rail.leave": "Sunucudan ayrıl",
   "server.rail.delete": "Sunucuyu sil",
   "server.rail.hide": "Sunucuyu gizle",
   "server.rail.showLocal": "{name} sunucusunu göster",
@@ -263,6 +278,7 @@
   "server.paywall.perYear": "yıllık",
   "server.paywall.subscribe": "Abone ol",
   "server.paywall.checkoutFailed": "Ödeme açılmadı",
+  "server.paywall.checkoutTitle": "Ödemeyi tarayıcınızda tamamlayın",
   "server.paywall.checkoutDescription": "Ajanlarınız hazırlanıyor.",
   "server.paywall.openCheckoutAgain": "Ödemeyi yeniden aç",
   "server.paywall.active": "{name} etkin",
@@ -276,15 +292,18 @@
   "server.settings.unavailable": "Bu sunucuya şu an ulaşılamıyor.",
   "server.settings.identityRefreshFailed": "Sunucunun kimliği tazelenemedi.",
   "server.settings.loadFailed": "Sunucunun ayarları getirilemedi.",
+  "server.settings.identityLocalOnly":
     "Bu sunucunun adı ve logosu sadece sunucuyu çalıştıran bilgisayardan değiştirilebilir.",
   "server.settings.publicationLocalOnly": "Yayını yalnızca yerel sunucu değiştirebilir.",
   "server.compatibility.versionMismatchTitle": "{name} üzerinde farklı OpenBot sürümleri var",
+  "server.compatibility.versionMismatchDescription":
     "Bağlantıda {protocol} protokolü kullanılıyor. Yeni özelliklerin bir kısmı çalışmayabilir. İstemci {clientVersion}; ana makine {hostVersion}.",
   "server.compatibility.versionMismatchUpdateHostDescription":
     "Tüm özellikleri kullanmak için {name} üzerindeki OpenBot'u güncelleyin. Bağlantı {protocol} protokolünü kullanıyor. İstemci {clientVersion}; ana makine {hostVersion}.",
   "server.compatibility.versionMismatchUpdateClientDescription":
     "Tüm özellikleri kullanmak için bu OpenBot uygulamasını güncelleyin. Bağlantı {protocol} protokolünü kullanıyor. İstemci {clientVersion}; ana makine {hostVersion}.",
   "server.connection.failedTitle": "Bağlantı kurulamadı",
+  "server.connection.failedDescription":
     "Bu sunucuya bağlanılamadı. Ana makinenin çevrimiçi olduğundan emin olun ve yeniden deneyin.",
   "server.notifications.changeFailedTitle": "Sunucu bildirimleri değiştirilirken bir sorun çıktı",
   "server.notifications.changeFailedDescription": "Ayar kaydedilemedi. Yeniden deneyin.",
@@ -292,6 +311,7 @@
   "server.import.tryAgain": "Yeniden deneyin.",
   "server.import.readFailed": "Dışa aktarma dosyası okunamadı.",
   "server.import.applyFailed": "İçe aktarma tamamlanmadı.",
+  "server.role.owner": "Sahip",
   "server.settings.generalTitle": "Genel ayarlar",
   "server.settings.generalDescription": "Bu sunucunun adını, logosunu ve tercihlerini yönetin.",
   "server.settings.membersTitle": "Katılımcılar",
@@ -498,6 +518,7 @@
   "server.settings.hostKeyChanged": "Son değişiklik",
   "server.settings.hostKeyChangedDescription": "{date}. Önceki anahtar ve yeni anahtar bu değişikliği imzaladı.",
   "server.settings.hostKeyOwnerOnly": "Sunucu anahtarını yalnızca sahip değiştirebilir.",
+  "server.settings.removeTitle": "Sunucuyu kaldır",
   "server.settings.removeDescription":
     "Bu sunucuyu tüm üyeler için hesap hizmetinden kaldırın. Bilgisayarı artık kullanılamadığında bunu kullanın.",
   "server.settings.removeConfirmTitle": "{name} kaldırılsın mı?",
@@ -508,6 +529,7 @@
   "server.settings.leaveTitle": "Sunucudan çık",
   "server.settings.leaveDescription": "Bu sunucuyu sunucu listenizden kaldırır. Sunucu ve diğer üyeleri kalır.",
   "server.settings.leaveConfirmTitle": "{name} sunucusundan ayrılınsın mı?",
+  "server.settings.leaveConfirmDescription":
     "Bu sunucuya erişiminizi kaybedersiniz. Yeniden katılmak için başka bir davet gerekir.",
   "server.settings.leaving": "Ayrılıyor…",
   "server.settings.leftTitle": "{name} sunucusundan çıktınız",
@@ -515,8 +537,11 @@
   "server.settings.restartConfirmDescription":
     "Sunucu durur ve yeniden başlar. Bu yaklaşık bir dakika sürer. Çalışan ajan turları durur ve üyeler sunucu geri gelene kadar bağlantıyı kaybeder. Dosyalar ve sohbetler korunur.",
   "server.settings.restartTitle": "Yeniden başlat",
+  "server.settings.restarting": "Yeniden başlatılıyor…",
+  "server.settings.restartedTitle": "{name} yeniden başlatılıyor",
   "server.settings.restartHiddenDescription": "Sunucu geri geldiğinde OpenBot otomatik olarak yeniden bağlanır.",
   "server.settings.restartHide": "Gizle",
+  "server.settings.restartProgressTitle": "{name} yeniden başlatılıyor",
   "server.settings.restartProgressDescription":
     "{time} · genellikle yaklaşık bir dakika. Bu pencereyi gizleyebilirsiniz.",
   "server.settings.restartDoneTitle": "{name} yeniden çevrim içi",
@@ -532,9 +557,13 @@
   "server.members.removeDescription": "Bu kişi sunucuya ve paylaşılan konuşmalarına erişimini kaybeder.",
   "server.members.remove": "Katılımcıyı çıkar",
   "server.members.title": "Sunucunun katılımcıları",
+  "server.members.count": {
     one: "{count} katılımcı",
     other: "{count} katılımcı",
+  },
+  "server.members.limitCount": {
     other: "{count}/{limit} üye",
+  },
   "server.members.search": "Üyelerde ara",
   "server.members.noMatch": "Aramanıza uyan katılımcı yok.",
   "server.members.inactiveTitle": "Pasif katılımcılar",
@@ -572,6 +601,7 @@
   "server.roles.levelToGive": "Erişim",
   "server.roles.removeAgent": "{agent} ajanını {role} rolünden kaldır",
   "server.roles.actions": "{role} işlemleri",
+  "server.roles.rename": "Yeniden adlandır",
   "server.roles.deleteRole": "Rolü sil",
   "server.roles.noRoleAgents": "Bu rol hiçbir ajana erişim vermiyor.",
   "server.roles.noEveryoneAgents": "Tüm ajanlar varsayılan erişime sahip.",
@@ -581,11 +611,13 @@
   "server.agentAccess.level.manage": "Yönetebilir",
   "server.invite.invalidEmail": "Lütfen geçerli bir e-posta adresi yazın.",
   "server.invite.title": "Kişileri davet et",
+  "server.invite.description":
     "Tek kullanımlık davetler 24 saat sonra sona erer. Kalıcı bağlantı hiç sona ermez ve bağlantıya sahip herkes için çalışır.",
   "server.invite.method": "Davetin yolu",
   "server.invite.email": "E-posta adresi",
   "server.invite.link": "Davet linki",
   "server.invite.permaLink": "Süresiz link",
+  "server.invite.emailAddress": "E-posta adresi",
   "server.invite.linkLabel": "Davet linki",
   "server.invite.linkPlaceholder": "Özel, tek kullanımlık bir bağlantı oluşturun.",
   "server.invite.permanentLink": "Süresiz davet linki",
@@ -598,6 +630,7 @@
   "server.invite.newLink": "Yeni link",
   "server.invite.copyLink": "Linki kopyala",
   "server.invite.showQr": "Davetin QR kodunu göster",
+  "server.invite.permaHint":
     "Hiç sona ermez ve birçok kez kullanılabilir. Bu bağlantıya sahip herkes katılabilir; devre dışı bırakmak için iptal edin.",
   "server.invite.full": {
     one: "Bu sunucu {count} üye sınırına ulaştı. Yeni bir kişiyi davet etmek için bir üyeyi kaldırın.",
@@ -617,8 +650,10 @@
   "server.invite.noPending": "Cevap bekleyen davet yok.",
   "server.invite.emptyTitle": "İlk {word} gönderin.",
   "server.invite.emptyWord": "daveti",
+  "server.invite.neverExpires": {
     one: "Hiç sona ermez · {count} katılım",
     other: "Hiç sona ermez · {count} katılım",
+  },
   "server.invite.expires": "{date} tarihinde sona erer",
   "server.invite.revoke": "Geri al",
   "server.invite.revokeTitle": "Bu davet iptal edilsin mi?",
@@ -640,6 +675,7 @@
   "server.desktop.hostUpdateDescription": "Uzaktan denetimi kullanmak için ana makinedeki OpenBot'u güncelleyin.",
   "server.desktop.serviceAvailable": "Servis çalışıyor",
   "server.desktop.serviceNotReady": "Servis hazır değil",
+  "server.desktop.serviceNotReadyDescription":
     "Ana makine bileşenlerini ve izinleri denetlemek için Uzaktan Denetim'i başlatın. Ana makine kurulum hatalarını bildirir.",
   "server.desktop.remoteControl": "Uzaktan denetim",
   "server.desktop.startHint": "Uzaktan Denetim'i sunucu başlığındaki monitör düğmesinden başlatın.",
@@ -664,7 +700,9 @@
   "server.settings.updatesTitle": "Güncelleme",
   "server.settings.updatesDescription": "Bu sunucunun çalıştığı bilgisayarda OpenBot'u güncelleyin.",
   "server.update.hostTitle": "{name} üzerindeki OpenBot",
+  "server.update.version": "OpenBot {version}",
   "server.update.status.idle": "En son sürümü bulmak için güncellemeleri denetleyin.",
+  "server.update.status.checking": "Güncellemeler denetleniyor…",
   "server.update.status.available": "{version} kullanılabilir.",
   "server.update.status.downloading": "{version} indirilmekte · {progress}",
   "server.update.status.downloadingUnknown": "{version} indiriliyor…",
@@ -673,6 +711,7 @@
   "server.update.status.upToDate": "{name} üzerindeki OpenBot güncel.",
   "server.update.status.checkFailed": "{name} güncellemeleri denetleyemedi. Tekrar deneyin.",
   "server.update.status.downloadFailed": "{name} güncellemeyi indiremedi. Yeniden deneyin.",
+  "server.update.status.installFailed":
     "{name} güncellemeyi kuramadı. O bilgisayarda başka hiçbir kullanıcının OpenBot çalıştırmadığından emin olun ve yeniden deneyin.",
   "server.update.releaseCheckFailed":
     "{name} sürüm akışını okuyamadı. Ana makinenin ağ bağlantısını kontrol edin, ardından tekrar deneyin.",
@@ -691,6 +730,7 @@
     "Bu kurulum kendini değiştiremez. Ana makine yöneticisinden uyumlu sürümü github.com/openbot-hub/openbot/releases adresinden yüklemesini isteyin. Mevcut OpenBot verilerini saklayın.",
   "server.update.path.unavailable":
     "Bu bir geliştirme derlemesidir. Güncellemeleri denetlemek için yüklü bir OpenBot sürümü kullanın.",
+  "server.update.check": "Güncellemeleri denetle",
   "server.update.start": "Boştayken güncelle",
   "server.update.restartNow": "Hemen yeniden başlat",
   "server.update.cancel": "Güncellemeden vazgeç",
@@ -701,14 +741,17 @@
   "server.update.autoDownloadTitle": "Güncellemeleri otomatik indir",
   "server.update.autoDownloadDescription": "{name}, OpenBot'un her yeni sürümünü çıkar çıkmaz indirir.",
   "server.update.autoInstallTitle": "Güncellemeleri otomatik kur",
+  "server.update.autoInstallDescription":
     "{name}, ajanları boşta olduğunda indirilmiş bir güncellemeyle yeniden başlar. Üyelerin bağlantısı kısa süre kesilir ve otomatik olarak yeniden bağlanırlar.",
   "server.update.earlyAccessTitle": "Erken erişim",
   "server.update.earlyAccessDescription": "{name}, her sürümü dağıtılırken sunucuların çoğundan önce alır.",
   "server.update.earlyAccessUnstable": "Kararsız olabilir",
   "server.update.waitingFor": "Şunlar bekleniyor: {reasons}.",
   "server.update.disabledTitle": "Uzaktan güncelleme kapalı",
+  "server.update.disabledDescription":
     "{name} kullanıcısı, sunucu üyelerinden gelen güncellemeleri kapattı. Ondan OpenBot'u güncellemesini isteyin veya o bilgisayarda Ayarlar > Güncellemeler bölümünü açıp “Sunucu üyelerinin güncellemesine izin ver” seçeneğini açmasını isteyin.",
   "server.update.managedTitle": "Güncellemeleri OpenBot Host Manager yönetiyor",
+  "server.update.managedDescription":
     "{name} sunucusunu OpenBot Host Manager günceller. Ana makine yöneticisiyle iletişime geçin.",
   "server.update.unsupportedTitle": "{name} kendini güncelleyemez",
   "server.update.unsupportedDescription": "Bu OpenBot sürümünde güncelleyici yok. {name} üzerine yeni bir sürüm kurun.",
@@ -738,6 +781,8 @@
   "server.update.dialog.restartPending": "Üyelerin bağlantısı yaklaşık bir dakika kesilir.",
   "server.update.dialog.restartWaiting": "Bitmesi beklenen işler: {reasons}.",
   "server.update.dialog.restartSoon": "Yeniden başlatma birazdan başlıyor.",
+  "server.update.dialog.restartRunning": "OpenBot {version} başlatılıyor…",
+  "server.update.dialog.onlineStep": "Tekrar çevrim içi",
   "server.update.dialog.onlinePending": "Üyeler otomatik olarak tekrar bağlanır.",
   "server.update.dialog.onlineDone": "{time} sonra OpenBot {version} sürümünde.",
   "server.update.dialog.waitIdle": "Ajanlar boşta olana kadar bekle",
@@ -749,6 +794,7 @@
   "server.update.dialog.downloading": "İndiriliyor…",
   "server.update.dialog.downloadingProgress": "İndiriliyor… {progress}",
   "server.update.dialog.waiting": "Bekleniyor…",
+  "server.update.dialog.cancelRestart": "Yeniden başlatmayı iptal et",
   "server.update.dialog.later": "Daha sonra",
   "server.update.dialog.hide": "Gizle",
   "server.update.dialog.hiddenTitle": "{name} için güncelleme",
@@ -769,6 +815,7 @@
   "server.update.reason.other": "diğer işler",
   "server.restartNotice.waitingTitle": "{name}, güncellemeyi kurmak için yeniden başlıyor",
   "server.restartNotice.waitingVersionTitle": "{name}, OpenBot {version} sürümünü kurmak için yeniden başlıyor",
+  "server.restartNotice.waitingDescription":
     "Yeniden başlatma, ajanlar boşta olana kadar bekler. Bağlantınız kısa süre kesilir, ardından OpenBot otomatik olarak yeniden bağlanır.",
   "server.restartNotice.restartingTitle": "{name}, güncellemeyi kurmak için yeniden başlıyor",
   "server.restartNotice.restartingDescription": "{name} geri geldiğinde OpenBot otomatik olarak yeniden bağlanır.",
@@ -860,3 +907,4 @@
   "server.settings.computerName": "Bilgisayar adı",
   "server.settings.computerNameDescription":
     "Ajanlar bu bilgisayar için bu adı kullanır. Paylaştığınız tüm sunucular aynı adı görür. Sistem adını kullanmak için boş bırakın.",
+} as const satisfies PartialTranslation<typeof source>;

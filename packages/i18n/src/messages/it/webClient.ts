@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/webClient";
+
+export const messages = {
   "webClient.loading": "Caricamento di OpenBot in corso…",
   "webClient.loadingLine.wake": "Sto svegliando gli agenti…",
   "webClient.loadingLine.coffee": "Verso il caffè agli agenti…",
@@ -21,7 +25,9 @@
   "webClient.phoneApp.continue": "Continua nel browser",
   "webClient.notice.connecting": "Connessione al tuo server",
   "webClient.notice.findingHosts": "Ricerca dei tuoi server",
+  "webClient.notice.hostsFailed": "Impossibile caricare i tuoi server",
   "webClient.notice.connectComputer": "Connetti un server",
+  "webClient.connect.description":
     "Usa OpenBot sul tuo computer per parlare con i tuoi agenti da questo browser. Puoi anche unirti a un server con un invito.",
   "webClient.connect.descriptionHosted":
     "Crea un server ospitato per chattare con i tuoi agenti da questo browser. Puoi anche eseguire OpenBot sul tuo computer o unirti a un server con un invito.",
@@ -36,7 +42,9 @@
   "webClient.otherTab.description": "OpenBot può usare un server in una sola scheda alla volta.",
   "webClient.otherTab.useHere": "Usa qui",
   "webClient.agent.modelsFailed": "Impossibile caricare i modelli del server.",
+  "webClient.agent.refreshFailed":
     "L’agente è stato creato, ma non è stato possibile aggiornare il workspace. Ricarica prima di riprovare.",
+  "webClient.agent.unconfirmed":
     "Il risultato non è stato confermato. Chiudi questo modulo e controlla il server prima di riprovare.",
   "webClient.error.usageOffline": "Connettiti al tuo server per vedere l'utilizzo.",
   "webClient.error.desktopOnly": "Questa azione è disponibile nell’app desktop.",
@@ -44,21 +52,25 @@
     "Il riconoscimento vocale non è configurato su questo server. Il proprietario o un amministratore può scegliere un modello in Impostazioni server → Agenti → Riconoscimento vocale.",
   "webClient.voice.notUnderstood":
     "OpenBot non ha capito questa registrazione. Parla di nuovo. Se succede ancora, il proprietario o un amministratore di questo server può scegliere un altro modello in Impostazioni server → Agenti → Riconoscimento vocale.",
+  "webClient.settings.preferences.title": "Preferenze",
   "webClient.settings.preferences.description": "Scegli la lingua e i suoni di OpenBot per questo browser.",
   "webClient.error.checkConversation": "Prima di inviare di nuovo, controlla la conversazione.",
   "webClient.error.hostReported": "Il server ha segnalato un errore. Controlla la conversazione e lo stato del server.",
   "webClient.error.requestFailed": "Richiesta fallita.",
   "webClient.error.accessEnded": "L'accesso a questo server è terminato.",
+  "webClient.error.hostsFailed": "Impossibile caricare i tuoi server.",
   "webClient.error.enterInvitation": "Inserisci il link di un invito.",
   "webClient.error.invitationOffline": "L'invito è stato accettato, ma il server è offline. Riprova.",
   "webClient.error.otherConversation": "Il server ha restituito un'altra conversazione.",
   "webClient.error.messageTooLong": "Il messaggio supera la lunghezza consentita.",
+  "webClient.error.deliveryUnconfirmed":
     "La consegna del messaggio non è confermata. Aggiorna e controlla la conversazione prima di inviare di nuovo.",
   "webClient.error.sidebarLayout": "Questo server non supporta le modifiche al layout della barra laterale.",
   "webClient.error.deleteOffline": "Connettiti al tuo server prima di eliminare un agente.",
   "webClient.error.attachmentLimit": "Un messaggio può avere al massimo {limit} allegati.",
   "webClient.error.linkBlocked": "Questo link non può essere aperto.",
   "webClient.error.fileTransfer": "Trasferimento del file fallito.",
+  "webClient.error.noLocks":
     "Questo browser non può proteggere la connessione al server. Usa un browser desktop recente.",
   "webClient.error.otherTab":
     "Questo server è aperto in un'altra scheda. Chiudi quella connessione prima di riprovare.",
@@ -71,14 +83,18 @@
   "webClient.error.connectionChanging": "La connessione al server sta cambiando.",
   "webClient.error.identityChanged": "L'identità del server è cambiata. Connessione rifiutata.",
   "webClient.error.connectionUnavailable": "La connessione al server non è disponibile.",
+  "webClient.error.incompatible":
     "Questo server non è compatibile con OpenBot web. Aggiorna il server e ricarica la pagina.",
   "webClient.error.sendUnconfirmed": "La consegna del messaggio non è confermata. Aggiorna prima di inviarlo di nuovo.",
   "webClient.error.fileType": "Aggiorna il server per allegare questo tipo di file.",
   "webClient.error.uploadCancelled": "Il caricamento dell’allegato è stato annullato.",
   "webClient.error.duplication": "Questo server non supporta la duplicazione degli agenti.",
   "webClient.error.connectServerFirst": "Prima connettiti a questo server.",
+  "webClient.error.agentInstallNotAllowed":
     "Solo un proprietario o un amministratore può aggiungere un agente qui, e il server deve eseguire una versione recente di OpenBot.",
   "webClient.error.linkDesktopOnly": "Questo link si apre solo nell’app desktop.",
   "webClient.error.saveEndpointOffline": "Connettiti al tuo server per salvare un endpoint.",
   "webClient.error.removeEndpointOffline": "Connettiti al tuo server per rimuovere un endpoint.",
+  "webClient.error.hostNotConnected": "Il server non è connesso.",
   "webClient.error.memberNotFound": "Questo membro non esiste.",
+} as const satisfies PartialTranslation<typeof source>;

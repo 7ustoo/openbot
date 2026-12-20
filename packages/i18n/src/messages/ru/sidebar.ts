@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/sidebar";
+
+export const messages = {
   "sidebar.frame.label": "Переход между агентами",
   "sidebar.nav.label": "Перечень чатов",
   "sidebar.nav.freeArea": "Пустая область боковой панели",
@@ -31,6 +35,7 @@
     other: "Выбрано {count}",
   },
   "sidebar.filter.allFolders": "Все папки",
+  "sidebar.filter.clear": "Сбросить фильтры",
   "sidebar.filter.noMatch": "Нет чатов по этим фильтрам",
   "sidebar.tabs.label": "Вкладки чатов",
   "sidebar.tabs.all": "Все",
@@ -79,9 +84,15 @@
   "sidebar.folder.newInside": "Новая вложенная папка",
   "sidebar.folder.topLevel": "Верхний уровень",
   "sidebar.folder.unread": {
+    one: "{count} непрочитанное",
+    few: "{count} непрочитанных",
+    many: "{count} непрочитанных",
+    other: "{count} непрочитанных",
   },
   "sidebar.moveTo": "Перенести в",
+  "sidebar.pin": "Закрепить",
   "sidebar.pinToTop": "Закрепить вверху",
+  "sidebar.unpin": "Открепить",
   "sidebar.pinInFolder": "Закрепить в папке",
   "sidebar.unpinFromFolder": "Открепить в папке",
   "sidebar.pinnedInFolder": "Закреплено в папке",
@@ -90,11 +101,14 @@
   "sidebar.pinned.agent": "Закреплённый агент: {name}",
   "sidebar.pinned.agentWithState": "Закреплённый агент: {name}. {state}",
   "sidebar.pinned.channel": "Закреплённый канал: {name}",
+  "sidebar.pinned.channelWithState": "{name}, закреплённый канал. {state}",
   "sidebar.agentMenu.label": "Команды для агента",
   "sidebar.agentMenu.edit": "Править агента",
   "sidebar.agentMenu.duplicate": "Создать копию агента",
   "sidebar.agentMenu.duplicating": "Копируем…",
+  "sidebar.agentMenu.markRead": "Отметить прочитанным",
   "sidebar.agentMenu.markUnread": "Отметить непрочитанным",
+  "sidebar.agentMenu.mute": "Отключить уведомления",
   "sidebar.agentMenu.unmute": "Включить уведомления",
   "sidebar.agentMenu.delete": "Убрать агента",
   "sidebar.agentMenu.hide": "Скрыть агента",
@@ -122,22 +136,28 @@
   "sidebar.channelMenu.restore": "Восстановить канал",
   "sidebar.channel.noMessages": "Сообщений ещё нет",
   "sidebar.channel.workingPreview": "В работе · {preview}",
+  "sidebar.channel.unread": {
     one: "Непрочитанных сообщений: {count}",
     few: "Непрочитанных сообщений: {count}",
     many: "Непрочитанных сообщений: {count}",
     other: "Непрочитанных сообщений: {count}",
+  },
   "sidebar.people.online": "Сейчас онлайн",
   "sidebar.people.offline": "Офлайн",
+  "sidebar.people.unread": {
     one: "Непрочитанных личных сообщений: {count}",
     few: "Непрочитанных личных сообщений: {count}",
     many: "Непрочитанных личных сообщений: {count}",
     other: "Непрочитанных личных сообщений: {count}",
+  },
   "sidebar.state.working": "Размышляет",
   "sidebar.state.responded": "Ответ получен",
+  "sidebar.state.unread": {
     one: "Новых ответов: {count}",
     few: "Новых ответов: {count}",
     many: "Новых ответов: {count}",
     other: "Новых ответов: {count}",
+  },
   "sidebar.state.unreadThreads": {
     one: "{count} новый ответ в ветке",
     few: "{count} новых ответа в ветках",
@@ -147,11 +167,14 @@
   "sidebar.state.waitingQuestion": "Ожидает вашего ответа",
   "sidebar.state.waitingApproval": "Ждёт вашего одобрения",
   "sidebar.state.waitingTakeover": "Вы нужны в браузере",
+  "sidebar.state.waitingDetail": "{state}: {detail}",
   "sidebar.waiting.title": "Ждут вас",
+  "sidebar.waiting.label": {
     one: "Ждут вас: {count} чат",
     few: "Ждут вас: {count} чата",
     many: "Ждут вас: {count} чатов",
     other: "Ждут вас: {count} чата",
+  },
   "sidebar.unread.title": "Непрочитанные",
   "sidebar.unread.label": {
     one: "Непрочитанные: {count} чат",
@@ -176,25 +199,34 @@
     other: "Скрытые: {count} агента",
   },
   "sidebar.hidden.since": "Приостановлен с {date}",
+  "sidebar.state.routineFailed": {
     one: "Сбой: {count} регулярная задача",
     few: "Сбой: {count} регулярные задачи",
     many: "Сбой: {count} регулярных задач",
     other: "Сбой: {count} регулярной задачи",
+  },
+  "sidebar.state.routineWaiting": {
     one: "Ожидает {count} регулярная задача",
     few: "Ожидают {count} регулярные задачи",
     many: "Ожидают {count} регулярных задач",
     other: "Ожидают {count} регулярной задачи",
+  },
+  "sidebar.state.routineRunning": {
     one: "Выполняется {count} регулярная задача",
     few: "Выполняются {count} регулярные задачи",
     many: "Выполняются {count} регулярных задач",
     other: "Выполняются {count} регулярной задачи",
+  },
   "sidebar.state.usageLimit": "Ждёт, пока сбросится лимит",
   "sidebar.state.usageLimitResets": "Ждёт, пока сбросится лимит · {reset}",
   "sidebar.state.usageLimitChip": "Предел",
   "sidebar.delete.pending": "Удаляем…",
   "sidebar.delete.title": "Удалить {name}?",
+  "sidebar.delete.agentDescription":
     "Агент и его диалог в OpenBot будут удалены из приложения. Его очередь, воспоминания, регулярные задачи и рабочее пространство удаляются. История, которую отдельно хранит подключённый CLI-провайдер, не удаляется.",
+  "sidebar.delete.channelDescription":
     "Канал будет остановлен. Его история останется в разделе «Удалённые каналы» только для просмотра, и оттуда канал можно восстановить. Агенты-участники сохраняются.",
+  "sidebar.delete.sectionDescription":
     "Чаты и папки из этой папки поднимутся на один уровень выше. Ни один агент и ни один канал не удаляются.",
   "sidebar.delete.failed": "Не удалось удалить. Повторите попытку.",
   "sidebar.announce.updateFailed": "Не удалось обновить боковую панель. Повторите попытку.",
@@ -238,3 +270,4 @@
   "sidebar.community.joinDiscord": "Войти в Discord",
   "sidebar.community.followX": "Читать OpenBot в X",
   "sidebar.community.dismiss": "Закрыть приглашение в сообщество",
+} as const satisfies PartialTranslation<typeof source>;

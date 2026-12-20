@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/mcp";
+
+export const messages = {
   "mcp.connect.unreachable": "Не удалось подключиться к этому серверу.",
   "mcp.connect.title": "Подключение: {name}",
   "mcp.connect.notConnected": "Нет подключения",
@@ -5,25 +9,35 @@
   "mcp.connect.getKey": "Где взять ключ",
   "mcp.connect.useKey": "Использовать ключ API",
   "mcp.connect.useSignIn": "Войти через аккаунт",
+  "mcp.connect.keyDescription":
     "Вставьте учётные данные из своего аккаунта {name}. OpenBot подключится с ними и сохранит их на {host}.",
   "mcp.connect.thisComputer": "данном компьютере",
+  "mcp.connect.noCredentialDescription":
     "{name} не запрашивает учётные данные. OpenBot один раз подключится, чтобы узнать, какие инструменты он предлагает.",
+  "mcp.connect.connect": "Подключить",
   "mcp.connect.required": "Обязательно.",
   "mcp.connect.keptOn": "Остаётся на {host}.",
   "mcp.connect.httpsLinkRequired": "Введите https-ссылку с {hostname}.",
+  "mcp.local.description":
+    "{name} запускает этот сервер в своём приложении для компьютера, на этом компьютере. Включите его там, затем подключитесь.",
   "mcp.local.stepsTitle": "Включите сервер в приложении {name}",
+  "mcp.local.address": "Адрес",
   "mcp.local.docs": "Инструкция по настройке",
+  "mcp.signIn.description":
     "Войдите в свой аккаунт {name}. OpenBot получит инструменты, доступные этому аккаунту, но не пароль.",
   "mcp.signIn.waiting": "Ждём браузер…",
   "mcp.signIn.continue": "Продолжить в {name}",
   "mcp.signIn.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
   "mcp.signIn.copyHint": "Если страница не загружается, скопируйте ссылку и откройте её в другом браузере.",
+  "mcp.signIn.copyLink": "Копировать ссылку",
   "mcp.signIn.pasteHint":
     "Если вы входите на другом устройстве, скопируйте адрес, который в конце покажет его браузер, и вставьте его сюда.",
+  "mcp.test.connected": {
     one: "Подключено, инструментов: {count}",
     few: "Подключено, инструментов: {count}",
     many: "Подключено, инструментов: {count}",
     other: "Подключено, инструментов: {count}",
+  },
   "mcp.test.noTools":
     "Подключено, но сервер не предлагает инструментов. Посмотрите в настройках самого сервиса, какие инструменты включены, и проверьте снова.",
   "mcp.status.testing": "Проверяем…",
@@ -40,8 +54,11 @@
   "mcp.status.didNotStart": "Не запустился",
   "mcp.status.unreachable": "Недоступен",
   "mcp.server.providerLimitNote": "Только Claude и Codex: сервер с рабочей папкой не передаётся другим провайдерам.",
+  "mcp.server.runtimeDownloading":
     "Скачивается среда выполнения, с которой запускается сервер STDIO. Пока скачивание не завершится, сервер может не запуститься.",
+  "mcp.server.runtimeDownloadingProgress":
     "Скачивается среда выполнения, с которой запускается сервер STDIO ({percent}%). Пока скачивание не завершится, сервер может не запуститься.",
+  "mcp.server.runtimeDownloadFailed":
     "Среда выполнения, с которой запускается сервер STDIO, не скачалась. Сервер всё равно запустится, если на этом компьютере есть Node.",
   "mcp.panel.saveFailed": "Не удалось сохранить это изменение.",
   "mcp.panel.noAnswer": "Сервер не дал ответа.",
@@ -50,10 +67,14 @@
   "mcp.panel.enable": "Включить «{name}»",
   "mcp.panel.detailsTitle": "Подробности",
   "mcp.panel.detailsDescription": "Назовите этот сервер и выберите, как OpenBot будет к нему подключаться.",
+  "mcp.panel.transport": "Транспорт",
   "mcp.panel.name": "Имя",
   "mcp.panel.namePlaceholder": "Имя сервера MCP",
+  "mcp.panel.launchTitle": "Запуск",
   "mcp.panel.command": "Команда для запуска",
+  "mcp.panel.commandDescription":
     "Только программа. При запуске это поле не читается как командная строка, поэтому слово вроде serve-sqlite нужно указать ниже в разделе «Аргументы».",
+  "mcp.panel.arguments": "Аргументы",
   "mcp.panel.argumentsDescription":
     "Указывайте каждый аргумент в отдельной строке, например -y в одной строке, а имя пакета в следующей. Путь к папке с пробелами оставьте в одной строке.",
   "mcp.panel.addArgument": "Новый аргумент",
@@ -69,15 +90,20 @@
   "mcp.panel.passthroughVariable": "Передаваемая переменная {position}",
   "mcp.panel.removePassthroughVariable": "Удалить передаваемую переменную {position}",
   "mcp.panel.workingDirectory": "Рабочий каталог",
+  "mcp.panel.workingDirectoryDescription":
     "Агенты Claude и Codex и проверка подключения запускают сервер здесь. Оставьте поле пустым, чтобы дать этот сервер всем провайдерам: другие провайдеры не могут задать каталог, поэтому пропускают сервер, у которого он указан.",
   "mcp.panel.endpointTitle": "Конечная точка",
   "mcp.panel.endpointDescription": "С HTTP MCP-сервером может работать любой провайдер.",
   "mcp.panel.serverUrl": "Адрес сервера (URL)",
+  "mcp.panel.headers": "Заголовки",
   "mcp.panel.addHeader": "Новый заголовок",
   "mcp.panel.headerKey": "Ключ заголовка {position}",
   "mcp.panel.headerValue": "Значение заголовка {position}",
   "mcp.panel.removeHeader": "Убрать заголовок {position}",
+  "mcp.panel.key": "Ключ",
+  "mcp.panel.value": "Значение",
   "mcp.panel.testTitle": "Тест",
+  "mcp.panel.testDescription":
     "Один раз подключается с этими настройками и сообщает, какие инструменты он предлагает. Настройки сервера не сохраняет.",
   "mcp.panel.testConnection": "Проверить соединение",
   "mcp.panel.notTested": "Ещё не проверено.",
@@ -128,9 +154,12 @@
     "Войдите на {page} в браузере. Когда закончите, вставьте сюда показанный адрес. Затем OpenBot отправит вход на {host}.",
   "mcp.signIn.relayDeviceDescription": "Войдите на {page} в браузере и завершите вход там. {host} сам обнаружит вход.",
   "mcp.signIn.relayOpen": "Открыть страницу входа",
+  "mcp.signIn.relayCopy": "Копировать ссылку",
   "mcp.signIn.relayPasteHint": "Если браузер не вернулся в OpenBot, скопируйте показанный адрес и вставьте его сюда.",
   "mcp.signIn.relayPasteRequired":
     "OpenBot не может сам получить вход из браузера. Когда закончите, скопируйте показанный адрес и вставьте его сюда.",
+  "mcp.signIn.relayAddress": "Адрес в браузере",
   "mcp.signIn.relaySend": "Отправить",
   "mcp.panel.callbackUrlRelayed":
     "Страница входа открывается в вашем браузере, а OpenBot на вашем компьютере отправляет вход на {host}. Добавьте именно этот URL в разрешённые URL перенаправления приложения.",
+} as const satisfies PartialTranslation<typeof source>;

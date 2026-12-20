@@ -80,6 +80,11 @@ interface ChatRequest {
 
 const toolResults = new Set<string>();
 
+async function startFakeModel() {
+  const server = createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => {
+      body += chunk;
     });
     request.on("end", () => {
       const parsed: ChatRequest = JSON.parse(body || "{}");
@@ -132,7 +137,15 @@ const toolResults = new Set<string>();
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const address = server.address();
   assert(address && typeof address === "object");
-  return { port: address.port, close: () => new Promise<void>((done) => server.close(() => done())) };
+  function close() {
+    return new Promise<void>((resolve, reject) => {
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+  }
+  return { port: address.port, close };
 }
 
 async function waitFor(what: string, ready: () => boolean): Promise<void> {
@@ -211,15 +224,20 @@ try {
   report.grokVersion = cli.version;
   const client = new GrokAgentClient(cli, 120_000);
   clients.push(client);
-  const threads = new Map<string, string>();
-  const snapshots = new Map<string, ConversationSnapshot>();
+  let conversation: ConversationSnapshot | undefined;
   const cards: AgentPromptQuestion[][] = [];
   const closedPrompts: string[] = [];
   let choose: Choose = firstOption;
   const registry = new AttentionRegistry({
     conversation: {
-      agentForThread: (threadId) => threads.get(threadId),
+      agentForThread: (threadId) => (conversation?.threadId === threadId ? AGENT : undefined),
       publicThreadId: (_agentId, threadId) => threadId,
+      ensureSnapshot: (agentId, threadId) => {
+        assert.ok(conversation);
+        assert.equal(agentId, conversation.agentId);
+        assert.equal(threadId, conversation.threadId);
+        return conversation;
+      },
       emitConversation: () => {},
     },
     browser: {
@@ -272,7 +290,7 @@ try {
   });
   client.start();
   const thread = await startThread(client, { cwd: workspace, model: "fake" });
-  threads.set(thread, AGENT);
+  conversation = { agentId: AGENT, threadId: thread, messages: [], revision: 0, activeTurnId: null };
   await waitFor("the MCP server tool list", () => existsSync(`${serverLog}.ready`));
 
   const run = async (tool: string, picked: Choose): Promise<CaseReport> => {

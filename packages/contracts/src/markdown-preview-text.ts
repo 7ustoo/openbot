@@ -1,20 +1,78 @@
-import { Marked, type Token, type Tokens } from "marked";
+import { Marked, type Token, type TokenizerExtension, type Tokens } from "marked";
 import { attachmentReferenceAt } from "./attachment-references";
+import { blockChatMath, chatMathBlockStart, chatMathStart, inlineChatMath } from "./chat-math";
 import { chatTagReferenceAt, expandChatTagReferences } from "./chat-tag-references";
-        const file = attachmentReferenceAt(source);
-        if (file) return { type: "chatTag", raw: file.marker, text: file.name };
-        const reference = chatTagReferenceAt(source);
-        if (!reference) return undefined;
-        const text = reference.kind === "quote" ? `“${reference.name}”` : expandChatTagReferences(raw);
-        return { type: "chatTag", raw, text };
-function plainText(token: Token, lineBreak = " "): string {
-      return lineBreak;
-      return token.items.map((item: Tokens.ListItem) => plainText(item)).join(" ");
-      return (token.tokens ?? []).map((child) => plainText(child)).join(" ");
-  if ("tokens" in token && Array.isArray(token.tokens)) return inlineText(token.tokens, lineBreak);
-function inlineText(tokens: Token[], lineBreak = " "): string {
-    const intraword = isWordStarEmphasis(token, text, tokens[index + 1]?.raw ?? "");
-    text += intraword ? token.raw : plainText(token, lineBreak);
+
+function mathExtension(level: "inline" | "block"): TokenizerExtension {
+  const block = level === "block";
+  const name = block ? "blockMath" : "inlineMath";
+  const scan = block ? blockChatMath : inlineChatMath;
+  return {
+    name,
+    level,
+    start: block ? chatMathBlockStart : chatMathStart,
+    tokenizer(input) {
+      const match = scan(input);
+      if (!match) return;
+      return { raw: match.raw, text: match.tex, type: name };
+    },
+  };
+}
+
+function readTag(input: string): Tokens.Generic | undefined {
+  const type = "chatTag";
+  const attachment = attachmentReferenceAt(input);
+  if (attachment) return { type, text: attachment.name, raw: attachment.marker };
+  const tag = chatTagReferenceAt(input);
+  if (!tag) return;
+  const raw = input.substring(0, tag.end);
+  return { type, raw, text: tag.kind === "quote" ? `“${tag.name}”` : expandChatTagReferences(raw) };
+}
+
+const markdown = new Marked({
+  breaks: true,
+  gfm: true,
+  extensions: [
+    mathExtension("block"),
+    mathExtension("inline"),
+    { name: "chatTag", level: "inline", start: (input) => input.indexOf("@["), tokenizer: readTag },
+  ],
+});
+
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
+const silent = new Set(["space", "hr", "def", "checkbox"]);
+
+function plainTextOf({ tokens }: Tokens.TableCell): string {
+  return inlineText(tokens);
+}
+
+function previewBlocks(children: Token[]): string {
+  return children.map((child) => plainText(child)).join(" ");
+}
+
+function plainText(node: Token, separator = " "): string {
+  if (silent.has(node.type)) return "";
+  if (node.type === "br") return separator;
+  if (node.type === "html") return node.raw.replace(/<[^>]*>/gu, " ");
+  if (isList(node)) return previewBlocks(node.items);
+  if (node.type === "blockquote" || node.type === "list_item") return previewBlocks(node.tokens ?? []);
+  if (node.type === "table") {
+    const cells = node.header.map(plainTextOf);
+    for (const row of node.rows) cells.push(...row.map(plainTextOf));
+    return cells.join(" ");
+  }
+  if ("tokens" in node && Array.isArray(node.tokens)) return inlineText(node.tokens, separator);
+  if ("text" in node && typeof node.text === "string") return node.text;
+  return node.raw;
+}
+
+function inlineText(tokens: Token[], separator = " "): string {
+  return tokens.reduce((prefix, node, index) => {
+    const literal = isWordStarEmphasis(node, prefix, tokens[index + 1]?.raw ?? "");
+    return prefix + (literal ? node.raw : plainText(node, separator));
+  }, "");
+}
+
 export function isWordStarEmphasis(token: Token, before: string, after: string): boolean {
   return (
     token.type === "em" &&
@@ -32,12 +90,8 @@ export function markdownPreviewSource(body: string, limit = MARKDOWN_PREVIEW_SOU
   return `${body.slice(0, end).trimEnd()}…`;
 }
 
-  return markdown
-    .lexer(body)
-    .map((token) => plainText(token))
-    .join(" ")
-    .replace(/\s+/gu, " ")
-    .trim();
+export function markdownPreviewText(body: string): string {
+  return previewBlocks(markdown.lexer(body)).trim().replace(/\s+/gu, " ");
 }
 
 export function markdownImageName(alt: string, url: string): string {
@@ -116,3 +170,4 @@ export function markdownPlainText(body: string): string {
     .filter((text) => text.trim())
     .join("\n\n")
     .trim();
+}

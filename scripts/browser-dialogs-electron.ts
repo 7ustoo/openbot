@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { join } from "node:path";
 import {
   BROWSER_VIEW_DIALOG_QUERY,
   type BrowserViewDialog,
@@ -9,7 +12,7 @@ import { Effect } from "effect";
 import {
   app,
   type BaseWindow,
-  BrowserWindow,
+  type BrowserWindow,
   dialog,
   type MessageBoxOptions,
   type MessageBoxReturnValue,
@@ -21,9 +24,21 @@ import { BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams, DynamicToolResult } from "../src/backend/protocol";
 import { BrowserViewGateway } from "../src/main/browser-view-gateway";
+import {
+  argument,
+  destroyFixture,
+  fixturePaths,
+  fixtureProgress,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
-const cases: string[] = [];
+const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 const THREAD_ID = "fixture-thread";
 const TURN_ID = "fixture-turn";
 const STATE_WAIT_MS = 10_000;
@@ -78,10 +93,18 @@ dialog.showMessageBox = (...args: Array<BaseWindow | MessageBoxOptions>): Promis
 let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
 let sequence = 0;
+
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
+  try {
+    const fixturePort = await listenOnLoopback(server);
+    const origin = `http://127.0.0.1:${fixturePort}`;
     await app.whenReady();
     phase("electron-ready");
-    window = new BrowserWindow({
-      show: false,
+    window = hiddenFixtureWindow();
+    browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"));
     const host = browser;
 
     const call = (
@@ -473,9 +496,20 @@ let sequence = 0;
       scope:
         "Owned hidden native process, temporary profile, and a loopback page. BrowserHost tool calls, Electron's own dialog listeners, and a stand-in for the native box. No provider calls.",
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase(),
+      cases,
+      reason: redactText(String(error)),
+    });
+    process.exitCode = 1;
+  } finally {
+    phase("native-cleanup");
+    await destroyFixture(browser, window);
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     app.exit(Number(process.exitCode ?? 0));
@@ -498,13 +532,7 @@ function nextBox(): Promise<NativeBox> {
 async function waitUntil(check: () => Promise<boolean>): Promise<void> {
   const deadline = Date.now() + STATE_WAIT_MS;
   while (!(await check())) {
-    if (Date.now() > deadline) throw new Error(`State did not change in phase ${currentPhase}.`);
+    if (Date.now() > deadline) throw new Error(`State did not change in phase ${currentPhase()}.`);
     await new Promise<void>((resolve) => setImmediate(resolve));
-  }
-}
-
-function phase(name: string): void {
-  currentPhase = name;
-    process.stdout.write(`${JSON.stringify({ runId, case: name, status: "passed" })}\n`);
   }
 }

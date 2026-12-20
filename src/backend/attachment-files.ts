@@ -23,6 +23,7 @@ import type {
   AttachmentSummary,
   QueueDelivery,
 } from "@openbot/contracts/ipc";
+import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result } from "effect";
 import { isHeldTargetError } from "./atomic-json-file";
@@ -326,10 +327,11 @@ export class AttachmentFiles {
         const attachments: StoredAttachment[] = [];
         let total = 0;
         for (const source of inspected) {
-          const name = uniqueName(sanitizeName(source.path), usedNames);
+          const name = yield* attachmentCall(() => copyTransferFile(source.path, temporaryRoot, usedNames)).pipe(
+            Effect.uninterruptible,
+          );
           const id = randomUUID();
           const targetPath = join(temporaryRoot, name);
-          yield* attachmentCall(() => copyFile(source.path, targetPath)).pipe(Effect.uninterruptible);
           const copied = yield* attachmentCall(() => stat(targetPath));
           if (copied.size > MAX_FILE_BYTES) throw new Error(sourceText("error.attachment.namedFileTooLarge", { name }));
           total += copied.size;
@@ -730,17 +732,29 @@ function fileNameOutsideAsarArchives(name: string): string {
 }
 
 function uniqueName(name: string, used: Set<string>): string {
-  if (!used.has(name)) {
-    used.add(name);
-    return name;
-  }
   const extension = extname(name);
-  const stem = name.slice(0, -extension.length || undefined);
-  let index = 2;
-  while (used.has(`${stem}-${index}${extension}`)) index += 1;
-  const result = `${stem}-${index}${extension}`;
-  used.add(result);
-  return result;
+  const base = name.substring(0, name.length - extension.length);
+  for (let suffix = 1; ; suffix++) {
+    const file = suffix === 1 ? name : `${base}-${suffix}${extension}`;
+    const key = file.toLowerCase();
+    if (used.has(key)) continue;
+    used.add(key);
+    return file;
+  }
+}
+
+async function copyTransferFile(source: string, directory: string, used: Set<string>): Promise<string> {
+  const original = sanitizeName(source);
+  for (;;) {
+    const name = uniqueName(original, used);
+    const target = join(directory, name);
+    try {
+      await copyFile(source, target, constants.COPYFILE_EXCL);
+      return name;
+    } catch (cause) {
+      if (!isDynamicRecord(cause) || cause.code !== "EEXIST") throw cause;
+    }
+  }
 }
 
 function attachmentMetadata(

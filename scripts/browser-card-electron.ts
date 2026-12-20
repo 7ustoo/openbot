@@ -1,6 +1,9 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { join } from "node:path";
 import { redactText } from "@openbot/logging";
 import { Effect } from "effect";
-import { app, BrowserWindow, type WebContents, type WebFrameMain, webContents } from "electron";
+import { app, type BrowserWindow, type WebContents, type WebFrameMain, webContents } from "electron";
 import { z } from "zod";
 import { BrowserHost } from "../src/backend/browser-host";
 import type { BrowserCardVault } from "../src/backend/browser-tool-actions";
@@ -8,8 +11,20 @@ import { BROWSER_DYNAMIC_TOOLS } from "../src/backend/browser-tools";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams, DynamicToolResult } from "../src/backend/protocol";
 import type { VaultCardSecret } from "../src/backend/vault-items";
+import {
+  argument,
+  destroyFixture,
+  fixturePaths,
+  fixtureProgress,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 import { parseBrowserToolText } from "./browser-snapshot-text";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
 const CARD: VaultCardSecret = {
   number: "4242424242424242",
@@ -36,9 +51,8 @@ const fillSchema = z.object({
   snapshot: snapshotSchema.omit({ elements: true }),
 });
 
-const cases: string[] = [];
+const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 const formats: Record<string, string> = {};
-let currentPhase = "entry";
 let sequence = 0;
 
 function checkoutForm(kind: "selects" | "expiry", method = "post"): string {
@@ -85,10 +99,16 @@ const server = createServer((_request, response) => {
 let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
 
-    const httpOrigin = `http://127.0.0.1:${address.port}`;
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
+  try {
+    const fixturePort = await listenOnLoopback(server);
+    const httpOrigin = `http://127.0.0.1:${fixturePort}`;
     await app.whenReady();
-    window = new BrowserWindow({
-      show: false,
+    window = hiddenFixtureWindow();
+    browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"));
     const host = browser;
 
     phase("https-fixtures");
@@ -387,9 +407,21 @@ let window: BrowserWindow | undefined;
       scope: "Owned hidden native process, temporary profile, synthetic HTTPS pages and a test card number.",
     };
     assertHidden(JSON.stringify(report), "the report");
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
-    process.stdout.write(`${JSON.stringify({ runId, case: name, status: "passed" })}\n`);
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase(),
+      cases,
+      reason: redactText(String(error)),
+    });
+    process.exitCode = 1;
+  } finally {
+    phase("native-cleanup");
+    await destroyFixture(browser, window);
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    app.exit(Number(process.exitCode ?? 0));
   }
 }

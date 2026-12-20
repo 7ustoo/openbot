@@ -3,9 +3,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { BrowserDockIsland } from "@openbot/contracts/ipc";
 import { chromium, type Page } from "playwright-core";
+import { dockStoryOptions } from "./browser-fixture";
 import { updateStoryArgs } from "./storybook-args";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/browser-dock-takeover-e2e");
+const { storybook, browserExecutable } = dockStoryOptions();
 
 const STORY = "conversation-browserdock";
 const REQUEST: BrowserDockIsland = { kind: "activity", control: "request" };

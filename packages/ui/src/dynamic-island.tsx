@@ -2,6 +2,7 @@ import type { DynamicIslandNotchSize } from "@openbot/contracts/ipc";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, createUniqueId, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { computedBlur, computedScale, type Spring, springKeyframes } from "./spring-motion";
+import { useText } from "./text";
 import { cx, mix, prefersReducedMotion } from "./utils";
 
 export type DynamicIslandViewState = "compact" | "expanded";
@@ -89,6 +90,7 @@ export const DYNAMIC_ISLAND_COMPACT_EAR_TRACK_WIDTH = 38;
 
 export function DynamicIsland(props: DynamicIslandProps): JSX.Element {
   const local = props;
+  const text = useText();
   const panelId = `dynamic-island-${createUniqueId()}`;
   let shell: HTMLDivElement | undefined;
   let sizeTarget: HTMLDivElement | undefined;
@@ -118,6 +120,10 @@ export function DynamicIsland(props: DynamicIslandProps): JSX.Element {
 
   const viewState = () => local.state;
   const isExpanded = () => viewState() === "expanded";
+  const toggleLabel = () => {
+    const key = viewState() === "compact" ? "island.action.expand" : "island.action.collapse";
+    return text.t(key, { label: local.label });
+  };
   const initialViewState = untrack(viewState);
   const [layoutState, setLayoutState] = createSignal<DynamicIslandViewState>(initialViewState);
   const [renderedPanelState, setRenderedPanelState] = createSignal<Exclude<DynamicIslandViewState, "compact"> | null>(
@@ -366,7 +372,7 @@ export function DynamicIsland(props: DynamicIslandProps): JSX.Element {
             type="button"
             aria-controls={panelId}
             aria-expanded={isExpanded() ? "true" : "false"}
-            aria-label={`${isExpanded() ? "Collapse" : "Expand"} ${local.label}`}
+            aria-label={toggleLabel()}
             data-cuelume-open={local.pointerToggle === false ? undefined : isExpanded() ? "close" : ""}
             data-cuelume-emphasis="subtle"
             onClick={(event) => {

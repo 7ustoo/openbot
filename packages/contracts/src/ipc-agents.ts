@@ -172,11 +172,23 @@ export function isAgentUsageLimitReturn(value: unknown): value is AgentUsageLimi
   );
 }
 
+export interface AgentPendingRuntime extends AgentModelChoice {
+  reasoningEffort: AgentReasoningEffort;
+}
+
+export function isAgentPendingRuntime(value: unknown): value is AgentPendingRuntime {
+  if (!isDynamicRecord(value) || !isAgentModelChoice(value)) return false;
+  return isReasoningEffort(value.reasoningEffort);
+}
+
 export function agentNextProviderAccountId(agent: {
   providerAccountId?: string | undefined;
   pendingRuntime?: AgentPendingRuntime | undefined;
 }): string | undefined {
-  return agent.pendingRuntime ? agent.pendingRuntime.providerAccountId : agent.providerAccountId;
+  const next = agent.pendingRuntime ?? agent;
+  return next.providerAccountId;
+}
+
 export function isAgentBackupModels(value: unknown): value is AgentBackupModels {
   return (
     isDynamicRecord(value) &&
@@ -248,6 +260,7 @@ export interface AgentSummary {
   providerAccountId?: string;
   backupModels?: AgentBackupModels;
   usageLimitReturn?: AgentUsageLimitReturn;
+  pendingRuntime?: AgentPendingRuntime;
   pinnedAccountId?: string;
   hiddenAt?: string;
   threadId: string | null;
@@ -308,6 +321,7 @@ function hasAgentSummaryFields(value: DynamicRecord): boolean {
     (value.providerAccountId === undefined || isProviderAccountId(value.providerAccountId)) &&
     (value.backupModels === undefined || isAgentBackupModels(value.backupModels)) &&
     (value.usageLimitReturn === undefined || isAgentUsageLimitReturn(value.usageLimitReturn)) &&
+    (value.pendingRuntime === undefined || isAgentPendingRuntime(value.pendingRuntime)) &&
     (value.pinnedAccountId === undefined || isProviderAccountId(value.pinnedAccountId)) &&
     (value.hiddenAt === undefined || isHiddenAt(value.hiddenAt)) &&
     (value.threadId === null || isIdentifier(value.threadId)) &&

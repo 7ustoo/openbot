@@ -24,6 +24,7 @@ import {
   projectChatMessages,
 } from "../apps/mobile/src/features/chat/model/chat-messages";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
+import { getRecord, getString } from "../src/backend/protocol";
 import { completeLines } from "./complete-lines";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/routine-fresh-session-e2e");
@@ -62,6 +63,37 @@ const CARD_MARK = "CARD-CHECK";
 const SIDE_MARK = "SIDE-WORK";
 const QUIET_MARK = "QUIET-CHECK";
 const SUBAGENT_MARK = "SUBAGENT-RUN";
+const vaultFixture = {
+  origin: "https://routine.openbot.test",
+  login: "routine-login",
+  password: "fixture-routine-password",
+  authenticator: "739182",
+  tabId: "routine-tab",
+};
+const browserStep = <T extends object>(tool: "open" | "list_logins" | "submit_secret", args: T) => ({
+  tool: "tool_call",
+  arguments: { name: `openbot_browser.${tool}`, arguments: args },
+});
+function submitLogin(method: "password" | "authenticator", ...selectors: string[]) {
+  const target = (selector: string) => ({ kind: "css", selector });
+  return browserStep("submit_secret", {
+    method,
+    loginId: vaultFixture.login,
+    tabId: vaultFixture.tabId,
+    targets: selectors.map(target),
+    digits: 6,
+    submission: "click",
+    submitTarget: target("#submit"),
+  });
+}
+const vaultSteps = [
+  { tool: "tool_describe", arguments: { names: ["openbot_browser.list_logins"] } },
+  browserStep("open", { url: vaultFixture.origin }),
+  browserStep("list_logins", { tabId: vaultFixture.tabId }),
+  submitLogin("password", "#secret"),
+  submitLogin("authenticator", "#secret"),
+  submitLogin("password", "#secret", "#code"),
+];
 
 const FAKE_CODEX = `#!/usr/bin/env node
 const { appendFileSync, existsSync, readFileSync, watch, writeFileSync } = require("node:fs");
@@ -84,8 +116,28 @@ let threads = 0;
 let turns = 0;
 let reports = 0;
 let overflowCount = 0;
+const responses = new Map();
 const interrupted = new Set();
 const manualRuns = new Set();
+function receive(id, threadId, turnId, tool, next) {
+  responses.set(id, ({ result, error }) => {
+    responses.delete(id);
+    log({ method: "tool-result", threadId, turnId, tool, result, error });
+    next();
+  });
+}
+function callNext({ threadId, turnId, calls, finish }) {
+  let index = 0;
+  function send() {
+    const step = calls[index++];
+    if (!step) return finish();
+    const callId = ["tool", turnId, calls.length - index].join("-");
+    receive(callId, threadId, turnId, step.arguments.name ?? step.tool, send);
+    const params = { ...step, namespace: "openbot", threadId, turnId, callId };
+    write({ method: "item/tool/call", id: callId, params });
+  }
+  send();
+}
 const context = new Map(existsSync(CONTEXT) ? JSON.parse(readFileSync(CONTEXT, "utf8")) : []);
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
@@ -203,10 +255,7 @@ const answer = (message) => {
         const item = { type: "agentMessage", id: "message-" + turnId, text: reply, phase: "final_answer" };
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
         write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
-      }, 50);
-      const secret = (method, withCode = false) => browserCall("submit_secret", {
-        targets: [{ kind: "css", selector: "#secret" }, ...(withCode ? [{ kind: "css", selector: "#code" }] : [])],
-        submission: "click",
+      };
       let held = false;
       const finish = () => {
         if (interrupted.has(turnId)) return;
@@ -217,7 +266,7 @@ const answer = (message) => {
       };
       if (current.includes("REVIEW-CHECK")) {
         const id = "review-" + turnId;
-        waiting.set(id, { turn: { threadId: params.threadId, turnId, calls: [], finish }, tool: "review" });
+        receive(id, params.threadId, turnId, "review", finish);
         write({ id, method: "item/commandExecution/requestApproval", params: {
           threadId: params.threadId, turnId, itemId: id, command: "printf build", reason: "Check the build output.",
         } });
@@ -228,11 +277,10 @@ const answer = (message) => {
         manualRuns.add(launch[1]);
         return callNext({ threadId: params.threadId, turnId, calls: [{ tool: "test_routine", arguments: { routineId: launch[1] } }], finish });
       }
-      const calls = routine ? [
-        secret("password", true),
-      ] : second ? [
+      const calls = routine ? ${JSON.stringify(vaultSteps)} : second ? [
         { tool: "await_event", arguments: { note: "Report when the docs change." } },
-      return;
+      ] : [];
+      return callNext({ calls, finish, threadId: params.threadId, turnId });
     }
     case "turn/interrupt": {
       if (existsSync(${JSON.stringify(fakeInterruptFailure)})) {
@@ -258,6 +306,7 @@ process.stdin.on("data", (chunk) => {
     if (line) {
       const message = JSON.parse(line);
       if (message.method && message.id !== undefined) answer(message);
+      else if (!message.method) responses.get(message.id)?.(message);
     }
     newline = buffer.indexOf("\\n");
   }
@@ -274,7 +323,11 @@ interface LogEntry {
   prompt?: number;
   previousAnswer?: string;
   text?: string;
+  instructions?: string;
   mcpServers?: string[];
+  tool?: string;
+  result?: { success: boolean; contentItems: { type: string; text?: string }[] };
+  error?: { message: string };
 }
 
 interface TurnReport {
@@ -317,29 +370,64 @@ const report: {
 };
 
 const unused = () => Effect.die(new Error("Not used by this check."));
+const tabs = new Map<string, BrowserTab>();
+const fills: string[] = [];
+let takeoverRequests = 0;
 const browser: AgentBrowserHost = {
-  listTabs: () => [],
-  toolCanUseTab: (params, tabId) =>
-    (tab ? [tab] : []).some(
-      (candidate) =>
-        candidate.id === tabId &&
-        candidate.ownerAgentId === params.ownerAgentId &&
-        candidate.ownerThreadId === params.threadId,
-    ),
+  listTabs: () => Array.from(tabs.values()),
+  toolCanUseTab(params, tabId) {
+    const owner = tabs.get(tabId);
+    return Boolean(owner && owner.ownerThreadId === params.threadId && owner.ownerAgentId === params.ownerAgentId);
+  },
+  prepareSecret(params) {
+    return Effect.sync(() => {
+      const owner = tabs.get(vaultFixture.tabId);
+      assert.ok(owner);
+      assert.deepEqual([params.threadId, params.ownerAgentId], [owner.ownerThreadId, owner.ownerAgentId]);
       const args = getRecord(params, "arguments");
       const method = getString(args, "method");
+      if (method !== "password" && method !== "authenticator") assert.fail("Unexpected vault operation.");
       const targets = args?.targets;
       const withCode = method === "password" && Array.isArray(targets) && targets.length > 1;
+      const expectedCode = withCode ? vaultFixture.authenticator : undefined;
+      const request = { origin: vaultFixture.origin, digits: 6, method } as const;
+      return {
+        request,
+        agentScriptedOrigin: false,
         agentScriptTabs: [],
+        vaultFillable: true,
         withCode,
         submit: (value, vault, code) =>
+          Effect.sync(() => {
+            assert.ok(value === vaultFixture[method], "The saved value must match the requested field.");
             assert.equal(vault, true);
-            assert.equal(code, withCode ? CODE : undefined);
+            assert.ok(code === expectedCode, "The additional code must match the requested fields.");
             fills.push(withCode ? "password+code" : method);
+            return "submitted" as const;
+          }),
+        cancel() {},
+      };
+    });
+  },
   beginTakeover: unused,
   endTakeover: () => {},
   resolveUploadTarget: unused,
-  handleDynamicTool: unused,
+  handleDynamicTool(params) {
+    return Effect.sync(() => {
+      assert.equal(params.tool, "open");
+      const opened: BrowserTab = {
+        ownerAgentId: params.ownerAgentId ?? null,
+        ownerThreadId: params.threadId,
+        id: vaultFixture.tabId,
+        title: "Sign in",
+        loading: false,
+        url: vaultFixture.origin,
+      };
+      tabs.set(opened.id, opened);
+      const content = { type: "inputText", text: JSON.stringify(opened) } as const;
+      return { success: true, contentItems: [content] };
+    });
+  },
   userControlTabFor: () => null,
   awaitUserControlRelease: unused,
   onChanged: () => () => {},
@@ -392,7 +480,19 @@ function openHost(profile = userData) {
     browser,
     preferredProvider: "codex",
     passwordVault: {
+      connected: () => true,
+      loginsFor: (origin) => {
+        assert.equal(origin, vaultFixture.origin);
+        return Effect.succeed([
+          { id: vaultFixture.login, title: "Routine", username: "routine@example.test", hasOneTimePassword: true },
+        ]);
       },
+      secretFor: (id, origin, kind) => {
+        assert.equal(id, vaultFixture.login);
+        assert.equal(origin, vaultFixture.origin);
+        return Effect.succeed(kind === "password" ? vaultFixture.password : vaultFixture.authenticator);
+      },
+    },
     offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
     computerUseMcpServer: () => ({
       id: COMPUTER_USE_MCP_SERVER_ID,
@@ -626,19 +726,53 @@ try {
       waitResults[0].turnId ===
         entries.find((entry) => entry.method === "turn/start" && entry.text?.includes(SECOND_MARK))?.turnId,
   );
-    results.length === 12 && results.every((entry) => entry.result?.success && !entry.error),
+  const completedTools = results.filter(({ result, error }) => result?.success && !error);
+  pass("Routine Vault tool calls succeed", results.length === 12 && completedTools.length === results.length);
+  const fields = ["password", "authenticator", "password+code"];
+  const expectedFills = fields.concat(fields);
+  pass(
     "Each routine fills its saved password and authenticator code, also together in one form",
-    fills.join() === "password,authenticator,password+code,password,authenticator,password+code",
+    fills.length === expectedFills.length && expectedFills.every((field, index) => field === fills[index]),
+  );
+  const toolTexts = (name: string) => results.flatMap(({ tool, result }) => (tool === name ? [result] : []));
+  const logins = toolTexts("openbot_browser.list_logins");
+  const loginFields = [vaultFixture.login, "routine@example.test", '"connected":true'];
+  pass(
+    "Each routine can discover its saved login",
+    logins.length === 2 &&
+      logins.every((result) => loginFields.every((part) => result?.contentItems[0]?.text?.includes(part))),
+  );
+  pass("Saved logins need no user takeover", !takeoverRequests);
+  const activeTab = tabs.get(vaultFixture.tabId);
+  pass(
     "Routine browser tabs belong to the routine thread",
-    tab?.ownerThreadId === buildThread.threadId && tab.ownerAgentId === agent.id,
-  const firstTurnText = (threadId: unknown) =>
-    entries.find((entry) => entry.method === "turn/start" && entry.threadId === threadId)?.text ?? "";
-    routineStarts.every(
-      (entry) => firstTurnText(entry.threadId).includes(routineRule) && !entry.instructions?.includes(routineRule),
-    ),
+    activeTab?.ownerThreadId === buildThread.threadId && activeTab.ownerAgentId === agent.id,
+  );
+  const transcript = JSON.stringify(entries);
+  const leaked = [vaultFixture.password, vaultFixture.authenticator].some((value) => transcript.includes(value));
+  pass("Secrets stay outside provider input and tool results", !leaked);
+  const starts = routineStarts.map(({ threadId, instructions }) => ({
+    instructions: instructions ?? "",
+    prompt: entries.find((item) => item.threadId === threadId && item.method === "turn/start")?.text ?? "",
+  }));
+  const rule = "In a routine run, first check saved logins with openbot_browser.list_logins";
+  pass(
+    "Routine sessions receive the saved-login rule",
+    starts.every(({ instructions, prompt }) => prompt.includes(rule) && !instructions.includes(rule)),
+  );
+  const guidance = toolTexts("tool_describe");
+  pass(
     "Discovered browser guidance reports only a sign-in that needs the user",
-      .every((entry) => JSON.stringify(entry.result).includes("report a sign-in that needs the user, not a takeover")),
-      firstTurnText(entry.threadId).includes("do not call request_takeover or submit_secret without loginId"),
+    guidance.length === 2 &&
+      guidance.every((result) =>
+        JSON.stringify(result).includes("report a sign-in that needs the user, not a takeover"),
+      ),
+  );
+  const required = "do not call request_takeover or submit_secret without loginId";
+  pass(
+    "Routine guidance reports steps that need a person",
+    starts.every(({ prompt }) => prompt.includes(required)),
+  );
   pass("Three runs of two routines start two sessions", routineStarts.length === 2);
   pass(
     "Each routine run gets Computer Use",

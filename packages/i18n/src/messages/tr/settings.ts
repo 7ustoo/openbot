@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/settings";
+
+export const messages = {
   "settings.language.title": "Dil seçimi",
   "settings.language.description": "OpenBot menüleri, düğmeleri ve iletileri bu dilde gösterir.",
   "settings.language.system": "Sistemin dili",
@@ -139,10 +143,13 @@
   "settings.useGpu.restartTitle": "Yeniden başlatma gerekli",
   "settings.useGpu.restartDescription":
     "OpenBot bu seçimi yeniden başladıktan sonra kullanır. Ajanlar boştayken yeniden başlar.",
+  "settings.useGpu.restart": "OpenBot'u yeniden başlat",
   "settings.externalLinks.title": "Dış bağlantıları şurada aç",
   "settings.externalLinks.description":
     "Sohbetlerdeki, oturum açma ve faturalandırma sayfalarındaki bağlantılar burada açılır. OpenBot seçiliyken yalnızca ana pencerede bu bilgisayardaki ajanlarla yapılan sohbetlerin bağlantıları OpenBot'ta açılır. Diğer bağlantılar varsayılan tarayıcıda açılır.",
   "settings.externalLinks.defaultBrowser": "Öntanımlı tarayıcı",
+  "settings.externalLinks.openbot": "OpenBot",
+  "settings.externalLinks.defaultBrowserNamed": "Varsayılan tarayıcı ({name})",
   "settings.externalLinks.otherApp": "Başka uygulama…",
   "settings.externalLinks.command": "Komut…",
   "settings.externalLinks.commandLabel": "Tarayıcı komutu",
@@ -242,6 +249,7 @@
   "settings.notificationMatrix.thisComputerOnly": "Yalnızca bu bilgisayar",
   "settings.notificationMatrix.thisBrowserOnly": "Yalnızca bu tarayıcı",
   "settings.notificationMatrix.updateServer": "Ajan seçmek için bu sunucudaki OpenBot'u güncelle",
+  "settings.notificationMatrix.loading": "Ajanlar yükleniyor…",
   "settings.notificationMatrix.loadFailed": "Bu sunucunun ajanları yüklenemedi.",
   "settings.notificationRules.defaultsDescription":
     "İstediğin her bildirim türünü aç. Bu, tüm sunucular, ajanlar ve kanallar için varsayılandır.",
@@ -277,6 +285,7 @@
   "settings.notificationRules.wholeServer": "Tüm sunucu",
   "settings.notificationRules.offline": "Çevrimdışı. Sunucu dönünce değiştirebilirsin.",
   "settings.notificationRules.loadFailed": "Bu sunucunun bildirimleri yüklenemedi.",
+  "settings.notificationRules.unknownAgent": "Kaldırılan ajan",
   "settings.notificationRules.unknownChannel": "Kaldırılan kanal",
   "settings.notificationRules.usesServer": "{server} gibi: {summary}",
   "settings.notificationRules.deviceOnly": "Yalnızca {device}",
@@ -331,6 +340,7 @@
   "settings.notificationPreview.title": "Mesaj önizlemesini göster",
   "settings.notificationPreview.description": "Bildirimlerde ajanın yanıtının veya sorusunun başını gösterin.",
   "settings.testNotification.title": "Deneme bildirimi",
+  "settings.testNotification.description":
     "Şimdi bir tane gösterin. Görünmezse sistem ayarlarında OpenBot bildirimlerine izin verin.",
   "settings.testNotification.action": "Deneme gönder",
   "settings.testNotification.failed": "Bildirim görüntülenemedi.",
@@ -361,6 +371,7 @@
   "settings.notch.displays.title": "Diğer ekranlarda da göster",
   "settings.notch.displays.description": "Bağlı harici ekranlarda Dynamic Island'ı gösterin.",
   "settings.notch.haptics.title": "Titreşimli geri bildirim",
+  "settings.notch.haptics.description":
     "Dynamic Island ile yapılan işlemleri Force Touch izleme dörtgeniyle onaylayın.",
   "settings.notch.servers.title": "Sunucular",
   "settings.notch.servers.description": "Adanın öğelerini gösterdiği sunucuları seçin.",
@@ -417,6 +428,7 @@
   "settings.agentDock.agents.description": "{server} sunucusunun ajanları. Her sunucunun kendi yuvası vardır.",
   "settings.agentDock.agents.empty": "Bu sunucuda henüz ajan yok.",
   "settings.analytics.title": "Analizleri hesabıma bağla",
+  "settings.analytics.description":
     "Açık: kullanım ve güvenilirlik meta verileri, hesap kimliğiniz ve e-postanızla, sizin ve ajanlarınızın ziyaret ettiği web siteleriyle, araç kullanımıyla ve kurulumunuzun günlük özetiyle birlikte OpenBot'un kendi barındırdığı analitiğe gider. Kapalı: yalnızca tur ve token sayıları gibi temel kullanım bilgileri, rastgele bir kurulum kimliğiyle gider. Sohbetler, dosyalar ve istemler hiçbir zaman gönderilmez.",
   "settings.analytics.webDescription":
     "Açık: kullanım ve güvenilirlik meta verileri hesap kimliğiniz ve e-postanızla birlikte OpenBot'un kendi barındırdığı analizlerine gönderilir. Kapalı: aynı meta veriler yalnızca rastgele bir kurulum kimliğiyle gönderilir. Sohbetler, dosyalar ve istemler asla gönderilmez. Bu ayar bu tarayıcı için geçerlidir.",
@@ -437,6 +449,8 @@
   "settings.tab.voice.title": "Ses",
   "settings.tab.voice.description":
     "Mesaj kutusunda dikte. Yerel modeller bu bilgisayarda, ElevenLabs ve Groq ise bulutta çalışır.",
+  "settings.tab.computerUse.title": "Bilgisayar Kullanımı",
+  "settings.tab.computerUse.description":
     "Bu bilgisayardaki OpenBot'un ajanlarının uygulamaları görmesine ve kullanmasına izin verin. Başka bir sunucudaki ajanlar o sunucunun bilgisayarını kullanır.",
   "settings.tab.profile.title": "Profilim",
   "settings.tab.profile.description": "OpenBot'ta başkalarına nasıl göründüğünüzü ayarlayın.",
@@ -463,6 +477,7 @@
   "settings.sections.label": "Ayarların bölümleri",
   "settings.panel.resize": "Sağdaki panelin genişliğini ayarla",
   "settings.preferences.loadFailed": "Ayarlarınız yüklenemedi.",
+  "settings.preferences.saveFailed": "Bu ayar kaydedilemedi. Tekrar deneyin.",
   "settings.agentSelect.placeholder": "Ajan seçin",
   "settings.agentSelect.empty": "Yerel ajan bulunmuyor",
   "settings.agentSelect.label": "Şuraya kur",
@@ -489,18 +504,23 @@
   "settings.mobileConnect.qr.signIn": "OpenBot uygulamasında tarayın",
   "settings.mobileConnect.qr.permanent": "Kalıcı kod",
   "settings.mobileConnect.qr.connected": "{name} bağlandı",
+  "settings.mobileConnect.step.open": "Telefonunuzda OpenBot'u açın.",
   "settings.mobileConnect.step.scan": "“QR kodunu tara” öğesine dokunun.",
   "settings.mobileConnect.step.point": "Kamerayı bu ekrana doğrultun.",
   "settings.mobileConnect.code.expired": "Kodun süresi doldu",
   "settings.mobileConnect.code.none": "Etkin kod yok",
   "settings.mobileConnect.code.new": "Yeni kod",
   "settings.mobileConnect.install.platformLabel": "Telefon",
+  "settings.mobileConnect.app.copyLink": "Bağlantıyı kopyala",
+  "settings.mobileConnect.app.linkCopied": "Bağlantı kopyalandı",
   "settings.mobileConnect.iosApp.qrLabel": "App Store QR kodu",
   "settings.mobileConnect.androidApp.qrLabel": "Google Play QR kodu",
   "settings.mobileConnect.signIn.title": "Telefonunuzda oturum açın",
   "settings.mobileConnect.generating": "Hazırlanıyor…",
   "settings.mobileConnect.code.cancel": "Kodu iptal et",
   "settings.mobileConnect.qrLabel": "Mobil Bağlantı oturum açma QR kodu",
+  "settings.mobileConnect.link.title": "Kalıcı bağlantı",
+  "settings.mobileConnect.link.create": "Bağlantı oluştur",
   "settings.mobileConnect.link.cardHint": "Sık oturum açtığınız bir telefon için",
   "settings.mobileConnect.link.usedBy": { one: "{count} telefon kullanıyor", other: "{count} telefon kullanıyor" },
   "settings.mobileConnect.link.unused": "Henüz kullanan telefon yok",
@@ -515,6 +535,7 @@
   "settings.mobileConnect.link.private.title": "Bu kodu gizli tutun",
   "settings.mobileConnect.link.private.description":
     "Kodu tarayan herkes, siz iptal edene kadar hesabınızda oturum açabilir. Kod {time} içinde gizlenir.",
+  "settings.mobileConnect.link.replace": "Yeni bağlantı oluştur",
   "settings.mobileConnect.link.revoke": "İptal et",
   "settings.mobileConnect.link.qrLabel": "Kalıcı Mobil Bağlantı QR kodu",
   "settings.mobileConnect.link.created": "Oluşturulma: {date}",
@@ -542,7 +563,10 @@
     "Tailscale veya bu Wi-Fi. Cihazlar yine OpenBot ile oturum açar. Sohbetler ve dosyalar asla OpenBot sunucularından geçmez ve cihazlar yalnızca o ağda bağlanır.",
   "settings.mobileConnect.route.error.load": "Cihazların nasıl bağlandığı yüklenemedi.",
   "settings.mobileConnect.route.error.save": "Cihazların nasıl bağlandığı değiştirilemedi.",
+  "settings.mobileConnect.disconnectInfo.description":
     "Erişim hemen iptal edilir. Mobil uygulama, yeniden açılana veya arka plandan getirilene kadar mevcut ekranını göstermeyi sürdürebilir.",
+  "settings.mobileConnect.devices.via.code": "Tek kullanımlık kod",
+  "settings.mobileConnect.devices.via.link": "Kalıcı bağlantı",
   "settings.mobileConnect.devices.disconnectLabel": "{name} bağlantısını kopar",
   "settings.mobileConnect.platform.mobile": "Telefon",
   "settings.mobileConnect.error.loadBeforeGenerate": "Kod oluşturulmadan önce bağlı cihazlar yüklenemedi.",
@@ -612,6 +636,7 @@
   "settings.profile.insights.provider": "En çok kullanılan sağlayıcı",
   "settings.profile.insights.model": "En çok kullanılan model",
   "settings.profile.insights.weekday": "En yoğun gün",
+  "settings.profile.insights.cost": "Tahmini maliyet",
   "settings.profile.teammates.title": "En etkin ekip arkadaşları",
   "settings.profile.models.title": "Model kullanımı",
   "settings.profile.account.title": "Hesap bilgileri",
@@ -664,6 +689,7 @@
   "settings.profile.deletion.dialog.hold": "Hesabı silmek için basılı tutun",
   "settings.profile.deletion.dialog.holdHint": "Düğmeyi 2 saniye basılı tutun.",
   "settings.profile.sessions.title": "Hesabın oturumları",
+  "settings.profile.sessions.description":
     "Oturumlar, çıkış yapana veya bağlantılarını kesene kadar açık kalır. Bağlantıyı kesmek, bu hesabın etkin uzak bağlantılarını da sonlandırır.",
   "settings.profile.sessions.loading": "Oturumlar getiriliyor…",
   "settings.profile.sessions.refresh": "Oturum listesini tazele",
@@ -693,6 +719,7 @@
   "settings.updates.autoDownload.title": "Güncellemeleri kendiliğinden indir",
   "settings.updates.autoDownload.description": "Yeni sürümleri kullanıma sunulur sunulmaz indirin.",
   "settings.updates.managed.title": "Host Manager tarafından yönetiliyor",
+  "settings.updates.managed.description":
     "Bu Mac'in güncellemelerini OpenBot Host Manager otomatik olarak yönetir. Tüm kullanıcılar aynı OpenBot uygulamasını paylaşır ve kayıtlı kullanıcılar boştayken birlikte güncellenir.",
   "settings.updates.target.latest": "OpenBot'un son güncellemesi",
   "settings.updates.host.upToDate": "Son sürümdesiniz. OpenBot Host Manager bu Mac'i son sürümde tutar.",
@@ -716,16 +743,22 @@
   "settings.updates.status.unsupported": "Bu sürümde güncelleme yapılamıyor.",
   "settings.updates.actionFailed": "OpenBot güncellenirken bir sorun çıktı.",
   "settings.updates.autoInstall.title": "Güncellemeleri otomatik kur",
+  "settings.updates.autoInstall.description":
     "Ajanlar boştayken OpenBot, indirilmiş bir güncellemeyle yeniden başlar. Sunucularınızın üyelerinin bağlantısı kısa süre kesilir.",
+  "settings.updates.idleRestart.title": "OpenBot'u yeniden başlat",
+  "settings.updates.idleRestart.relaunchDescription":
     "Hiçbir ajan çalışmadığında OpenBot yeniden başlar. O zamana kadar rutinler çalışmaya devam eder.",
+  "settings.updates.idleRestart.updateDescription":
     "Hiçbir ajan çalışmadığında OpenBot, {target} sürümünü kurar. O zamana kadar rutinler çalışmaya devam eder.",
   "settings.updates.idleRestart.relaunch": "Kullanılmıyorken yeniden başlat",
   "settings.updates.idleRestart.update": "Boştayken kur",
   "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
+  "settings.updates.allowRemote.description":
     "Oturum açmış tüm sunucu üyeleri, bu bilgisayar boştayken güncelleme isteyebilir. Sahipler ve yöneticiler yeniden başlatmayı da zorlayabilir.",
   "settings.hostedSites.title": "Yayımlanan siteler",
   "settings.hostedSites.unavailable": "Site barındırma şu an yapılamıyor.",
   "settings.hostedSites.usage": { one: "{count} siteden {used} tanesi", other: "{count} siteden {used} tanesi" },
+  "settings.hostedSites.expiryNote":
     "Siteler yayımlandıktan 30 gün sonra sona erer. Bir ajandan siteyi yayımlamasını veya güncellemesini isteyin.",
   "settings.hostedSites.empty": "Bu sunucunun henüz barındırılan bir sitesi yok. Bir ajandan yayımlamasını isteyin.",
   "settings.hostedSites.expires": "{date} tarihinde sona erer",
@@ -745,6 +778,7 @@
   "settings.hostedServers.add": "Yeni sunucu ekle",
   "settings.hostedServers.planSpec": "{plan} · {vcpu} vCPU, {memory} GB RAM, {disk} GB disk",
   "settings.hostedServers.creating": "Hazırlanıyor…",
+  "settings.hostedServers.usageNote":
     "Sunucu, son mesajdan veya değişiklikten yaklaşık 15 dakika sonra durur; bir uygulama açıkken de durur. Uygulamada bir tuşa basmak veya tıklamak, bir mesaj ya da zamanlanmış bir rutin sunucuyu yeniden başlatır. Ajanları ve rutinleri bu bilgisayar kapalıyken de çalışır.",
   "settings.hostedServers.empty": "Henüz bulutta bir sunucunuz yok.",
   "settings.hostedServers.loading": "Barındırılan sunucular yükleniyor…",
@@ -762,6 +796,7 @@
   "settings.hostedServers.state.deleted": "Kaldırıldı",
   "settings.hostedServers.errorDescription": "Sunucu başlatılamadı. Yeniden denemek için başlatın.",
   "settings.hostedServers.paymentDescription": "Stripe ödemeyi onaylayınca kurulum başlar.",
+  "settings.hostedServers.planEndedDescription":
     "Plan sona erdiği için sunucu durdu. Verileri kalır. Başlatmak için planı yenileyin.",
   "settings.hostedServers.planEndedKeptUntil":
     "Plan sona erdi, bu nedenle sunucu durduruldu. Verileri {date} tarihine kadar kalır. Başlatmak için planı bu tarihten önce yenileyin.",
@@ -776,6 +811,7 @@
   "settings.hostedServers.wakeLabel": "Başlat: {name}",
   "settings.hostedServers.deleteLabel": "Sil: {name}",
   "settings.hostedServers.deleteTitle": "{name} silmek istiyor musunuz?",
+  "settings.hostedServers.deleteDescription":
     "Bu işlem sunucuyu ajanları, konuşmaları ve dosyalarıyla birlikte kalıcı olarak siler. Geri alınamaz.",
   "settings.hostedServers.deleteConfirmLabel": "Onay için {name} yazın",
   "settings.hostedServers.deleteNameMismatch": "İsim uyuşmuyor.",
@@ -784,14 +820,17 @@
   "settings.hostedServers.createFailed": "Sunucu hazırlanamadı.",
   "settings.hostedServers.wakeFailed": "Sunucu çalıştırılamadı.",
   "settings.hostedServers.deleteFailed": "Sunucu silinirken bir sorun çıktı.",
+  "settings.hostedServers.plan.label": "Plan",
   "settings.hostedServers.plan.recommended": "En avantajlı",
   "settings.hostedServers.plan.soldOut": "Tükendi",
   "settings.hostedServers.plan.perMonth": "aylık",
   "settings.hostedServers.plan.disk": "{count} GB disk",
   "settings.hostedServers.plan.linux": "Linux sunucu",
   "settings.hostedServers.plan.startsOnUse": "Siz kullanınca açılır",
+  "settings.hostedServers.plan.members": {
     one: "En fazla {count} üye",
     other: "En fazla {count} üye",
+  },
   "settings.hostedServers.plan.sites": {
     one: "{count} barındırılan siteye kadar",
     other: "{count} barındırılan siteye kadar",
@@ -800,8 +839,11 @@
   "settings.hostedServers.plan.license.team": "İş için Team lisansı gerekir",
   "settings.hostedServers.plan.speed.base": "Standart hız",
   "settings.hostedServers.plan.speed.faster": "{factor}× daha hızlı",
+  "settings.hostedServers.plan.starter.name": "Starter",
   "settings.hostedServers.plan.starter.summary": "Tek bir ajan ve birkaç rutin için uygun.",
+  "settings.hostedServers.plan.standard.name": "Standard",
   "settings.hostedServers.plan.standard.summary": "Her gün rutinleri olan küçük bir ekibe uygun.",
+  "settings.hostedServers.plan.pro.name": "Pro",
   "settings.hostedServers.plan.pro.summary": "Çok sayıda ajan ve yoğun tarayıcı işleri için.",
   "settings.voice.dictation.section": "Dikte",
   "settings.voice.model.parakeet.description": "Hızlı. Konuşulan dili 25 Avrupa dili arasında kendisi bulur.",
@@ -849,6 +891,8 @@
   "settings.voice.model.groqLarge.description":
     "Durdurduğunuzda her kaydı Groq'a gönderir. turbo'dan daha doğrudur ama daha yavaştır. Kendi API anahtarınızı kullanır ve Groq her kullanımı ücretlendirir.",
   "settings.voice.apiKey.placeholder": "Anahtarı yapıştırın",
+  "settings.voice.apiKey.save": "Anahtarı kaydet",
+  "settings.voice.apiKey.remove": "Anahtarı kaldır",
   "settings.voice.apiKey.saveFailed": "API anahtarı kaydedilemedi. Tekrar deneyin.",
   "settings.voice.apiKey.removeFailed": "API anahtarı kaldırılamadı. Tekrar deneyin.",
   "settings.voice.speech.section": "Sesli yanıtlar",
@@ -912,6 +956,7 @@
   "settings.shortcuts.command.toggleSidebar": "Kenar çubuğunu göster veya gizle",
   "settings.shortcuts.command.showShortcuts": "Klavye kısayollarını göster",
   "settings.shortcuts.command.openSettings": "Ayarları aç",
+  "settings.shortcuts.command.stopAllAgents": "Tüm ajanları durdur",
   "settings.shortcuts.command.switchAgent": "Ajan değiştir",
   "settings.shortcuts.command.switchServer": "Sunucu değiştir",
   "settings.shortcuts.command.zoom": "Yakınlaştırma",
@@ -996,6 +1041,7 @@
   "settings.transfer.summary.label": "Dosyanın içeriği",
   "settings.transfer.count.files": "Dosyalar: {size}",
   "settings.transfer.count.noFiles": "Dosya yok",
+  "settings.transfer.count.settings": "Sunucu ayarları",
   "settings.transfer.count.noSettings": "Sunucu ayarı yok",
   "settings.transfer.includeAgent": "Dahil et: {name}",
   "settings.transfer.export.title": "Bu sunucuyu dışa aktar",
@@ -1005,6 +1051,7 @@
   "settings.transfer.meter.files": "/ {total} (çalışma alanı dosyaları)",
   "settings.transfer.part.agents": "Ajanlar ve kurulumları",
   "settings.transfer.part.agentsDescription": "{contents}. Her zaman dosyada.",
+  "settings.transfer.part.settings": "Sunucu ayarları",
   "settings.transfer.part.chats": "Sohbet geçmişi",
   "settings.transfer.part.chatsDescription":
     "Sohbetler ve yan ileti dizileri ile dosyaları, ayrıca rutinlerin çalıştırma geçmişi. Ajanlar bu sohbetlere bağlamlarıyla devam eder.",
@@ -1061,6 +1108,7 @@
     other: "{count} ajanı içe aktar",
   },
   "settings.transfer.import.submitSettings": "Sunucu ayarlarını içe aktar",
+  "settings.transfer.import.importing": "İçe aktarılıyor…",
   "settings.transfer.import.failed": "İçe aktarma tamamlanmadı",
   "settings.transfer.result.imported": {
     one: "{count} ajan içe aktarıldı",
@@ -1071,15 +1119,18 @@
   "settings.transfer.result.signInText":
     "Bu sağlayıcılarda diğer sunucuda oturum açılmıştı, ancak burada oturum açılmamış.",
   "settings.transfer.result.signInButton": "{provider} sağlayıcısında oturum aç",
+  "settings.transfer.result.notImported": "İçe aktarılmadı",
   "settings.transfer.result.warnings": "Bunları kontrol edin",
   "settings.transfer.copy.tileTitle": "Başka bir sunucuya kopyala",
   "settings.transfer.copy.tileText": "Ajanları sunucularınızdan birine gönderin.",
   "settings.transfer.copy.title": "Ajanları başka bir sunucuya kopyala",
   "settings.transfer.copy.from": "Kaynak",
   "settings.transfer.copy.to": "Hedef",
+  "settings.transfer.copy.chooseServer": "Bir sunucu seçin",
   "settings.transfer.copy.search": "Ajan ara",
   "settings.transfer.copy.agentsOn": "{server} üzerindeki ajanlar",
   "settings.transfer.copy.all": { one: "Tüm ajanlar ({count})", other: "Tüm ajanlar ({count})" },
+  "settings.transfer.copy.noAgents": "Bu sunucuda ajan yok.",
   "settings.transfer.copy.new": "Yeni",
   "settings.transfer.copy.notCopied":
     "Kanalları, rutin akışları, iş akışları ve paylaşılan klasör de kopyalanır. API anahtarları, oturum açma bilgileri, bağlayıcılar ve sohbet geçmişi kopyalanmaz. Bunları diğer sunucuda yeniden kurun.",
@@ -1145,3 +1196,4 @@
   "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
   "settings.googleApps.tierNotice":
     "Google, {date} tarihinde bu uygulamalar için politikasını değiştiriyor. Bu tarihten itibaren ücretsiz çağrılar ve fiyatlar değişebilir.",
+} as const satisfies PartialTranslation<typeof source>;

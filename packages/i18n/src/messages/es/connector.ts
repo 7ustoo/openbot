@@ -2,11 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/connector";
 
 export const messages = {
+  "connector.github.title": "GitHub",
+  "connector.github.description":
     "Todos los agentes de este equipo pueden usar tus repositorios, incidencias y solicitudes de incorporación de GitHub, además de gh y git.",
   "connector.github.connect": "Conectar GitHub",
   "connector.github.pendingTitle": "Escribe este código en GitHub",
   "connector.github.pendingDescription": "GitHub se abrió en tu navegador. Escribe allí el código para conectarte.",
   "connector.github.waiting": "Esperando a GitHub",
+  "connector.github.copyCode": "Copiar código",
+  "connector.github.codeCopied": "Copiado",
+  "connector.github.openGitHub": "Abrir GitHub",
+  "connector.github.cancel": "Cancelar",
+  "connector.github.connectedAs": "Conectado como @{login}",
   "connector.github.repositoriesTitle": "Repositorios",
   "connector.github.repositoriesDescription":
     "Los agentes solo pueden usar los repositorios donde está instalada la aplicación de GitHub de OpenBot.",
@@ -18,6 +25,10 @@ export const messages = {
     one: "Y {count} repositorio más",
     other: "Y {count} repositorios más",
   },
+  "connector.github.private": "Privado",
+  "connector.github.disconnect": "Desconectar",
+  "connector.github.disconnectTitle": "Desconectar GitHub",
+  "connector.github.disconnectSummary":
     "Todos los agentes pierden el acceso a GitHub. Tus chats y archivos se conservan.",
   "connector.github.expiredTitle": "La conexión de GitHub caducó",
   "connector.github.expiredDescription":

@@ -1,6 +1,12 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/settings";
+
+export const messages = {
   "mobile.settings.saveFailed": "Non è stato possibile salvare questa impostazione. Riprova.",
+  "mobile.settings.language.title": "Lingua",
   "mobile.settings.language.row": "Lingua dell’app",
   "mobile.settings.language.system": "Predefinita del sistema",
+  "mobile.settings.language.footer":
     "«Predefinita di sistema» segue la prima lingua nelle impostazioni del telefono. Il testo non ancora tradotto appare in inglese.",
   "mobile.settings.language.restartTitle": "Riavviare OpenBot?",
   "mobile.settings.language.restartBody":
@@ -9,10 +15,12 @@
   "mobile.settings.language.restartFailed":
     "Impossibile riavviare OpenBot. Le schermate cambiano direzione la prossima volta che apri OpenBot.",
   "mobile.settings.dictation.language": "Lingua del dettato",
+  "mobile.settings.about.development": "Sviluppo",
   "mobile.settings.about.openFailed": "Non è stato possibile aprire il link. Riprova.",
   "mobile.settings.about.resources": "Risorse utili",
   "mobile.settings.about.website": "Sito internet",
   "mobile.settings.about.privacy": "Informativa sulla riservatezza",
+  "mobile.settings.home.profile": "Profilo",
   "mobile.settings.home.preferences": "Preferenze d’uso",
   "mobile.settings.home.about": "Info su OpenBot",
   "mobile.settings.home.support": "Supporto",
@@ -23,9 +31,11 @@
   "mobile.settings.billing.noPlans": "Nessun piano",
   "mobile.settings.billing.loading": "Caricamento fatturazione…",
   "mobile.settings.billing.loadFailed": "Impossibile caricare la fatturazione. Riprova.",
+  "mobile.settings.billing.period": "Periodo di fatturazione",
   "mobile.settings.billing.pricePerMonth": "{price} / mese",
   "mobile.settings.billing.pricePerYear": "{price} / anno",
   "mobile.settings.billing.status.trialing": "Prova",
+  "mobile.settings.billing.status.pastDue": "Pagamento non riuscito",
   "mobile.settings.billing.status.unpaid": "Non pagato",
   "mobile.settings.billing.status.paused": "In pausa",
   "mobile.settings.credits.title": "Crediti",
@@ -34,6 +44,7 @@
   "mobile.settings.credits.search": "Cerca server",
   "mobile.settings.credits.noMatches": "Nessun server corrispondente",
   "mobile.settings.credits.current": "Questo server",
+  "mobile.settings.credits.switch": "Passa a questo server",
   "mobile.settings.credits.settings": "Impostazioni dei crediti",
   "mobile.settings.credits.viewAll": "Vedi tutti i saldi",
   "mobile.settings.credits.onServers": { one: "{amount} server ha crediti", other: "{amount} server hanno crediti" },
@@ -45,7 +56,9 @@
   "mobile.settings.support.help": "Ricevi aiuto",
   "mobile.settings.support.discord": "Apri un ticket su Discord",
   "mobile.settings.support.discordHint": "Il modo più rapido per ricevere aiuto",
+  "mobile.settings.support.message": "Scrivici su X",
   "mobile.settings.support.issues": "Segnala un problema tramite GitHub",
+  "mobile.settings.support.helpFooter":
     "Raccontaci cosa è successo e quando. Allega il file del log di assistenza al tuo ticket su Discord o alla tua issue su GitHub.",
   "mobile.settings.support.log": "Log per il supporto",
   "mobile.settings.support.show": "Mostra log",
@@ -57,12 +70,14 @@
   "mobile.settings.support.clear": "Cancella il log",
   "mobile.settings.support.clearTitle": "Vuoi svuotare il log per il supporto?",
   "mobile.settings.support.clearBody": "Questo rimuove tutti gli eventi dal log su questo telefono.",
+  "mobile.settings.support.logFooter":
     "Il log resta su questo telefono. OpenBot ne invia delle righe solo con una segnalazione di bug sull’app del telefono che invii tu, e la scheda della segnalazione le mostra prima. Registra i passaggi di connessione, le richieste e gli errori. Non registra messaggi né file, e oscura password e token. Leggi il file prima di condividerlo.",
   "mobile.settings.support.saveFailed": "Non è stato possibile salvare il file di log. Riprova.",
   "mobile.settings.support.sharingUnavailable": "Su questo telefono la condivisione non è disponibile.",
   "mobile.settings.support.newestFirst": "Prima i più recenti.",
   "mobile.settings.support.showOlder": "Mostra eventi precedenti",
   "mobile.settings.support.empty": "Nessun evento per ora.",
+  "mobile.settings.sessions.kindDesktop": "desktop",
   "mobile.settings.sessions.kindMobile": "mobile",
   "mobile.settings.sessions.kindHostedServer": "server in hosting",
   "mobile.settings.sessions.title": "Dispositivi connessi",
@@ -74,9 +89,11 @@
   "mobile.settings.sessions.rowCurrent": "{kind} · Attiva l’ultima volta: {date} · Questo dispositivo",
   "mobile.settings.sessions.rowRevocable": "{kind} · Attiva l’ultima volta: {date} · Tocca per scollegare",
   "mobile.settings.sessions.disconnectTitle": "Vuoi disconnettere {name}?",
+  "mobile.settings.sessions.disconnectBody":
     "Questo termina anche le connessioni remote attive dell’account. Il dispositivo potrà accedere di nuovo.",
   "mobile.settings.sessions.disconnect": "Scollega",
   "mobile.settings.sessions.disconnectFailed": "Impossibile disconnettere il dispositivo.",
+  "mobile.settings.dictation.footer":
     "La lingua che parli al riconoscimento del telefono, in una conversazione vocale e quando detti. «Automatica» usa la lingua della tastiera con cui scrivi, poi la prima lingua nelle impostazioni del telefono che supporta.",
   "mobile.settings.dictation.serviceFooter":
     "La lingua che parli, in una conversazione vocale e durante la dettatura. Con «Automatica» il servizio vocale riconosce la lingua da solo.",
@@ -84,11 +101,13 @@
   "mobile.settings.dictation.otherEngineInUse":
     "{model} è in uso per il riconoscimento vocale. Non usa la lingua del dettato. Per dettare in questa lingua, usa il riconoscimento del telefono.",
   "mobile.settings.dictation.usePhoneRecognizer": "Usa il riconoscimento del telefono",
+  "mobile.settings.appearance.title": "Aspetto",
   "mobile.settings.appearance.footer": "«Sistema» segue l’aspetto del tuo dispositivo.",
   "mobile.settings.appearance.saveFailed": "Impossibile salvare l’aspetto. Riprova.",
   "mobile.settings.appearance.system": "Come il sistema",
   "mobile.settings.appearance.light": "Modalità chiara",
   "mobile.settings.appearance.dark": "Modalità scura",
+  "mobile.settings.appearance.theme": "Tema",
   "mobile.settings.appearance.appIcon": "Icona dell’app",
   "mobile.settings.appearance.appIconFailed": "Impossibile cambiare l’icona dell’app. Riprova.",
   "mobile.settings.appIcon.description":
@@ -113,6 +132,7 @@
     "Cambia la dimensione del testo nell'app, in aggiunta alla dimensione del testo nelle impostazioni del telefono. Le parti che disegna il sistema, come menu, barre delle schede e barre di navigazione, usano solo l'impostazione del telefono.",
   "mobile.settings.appearance.messageColor": "Colore dei messaggi",
   "mobile.settings.appearance.messageColorNone": "Nessun colore",
+  "mobile.settings.appearance.messageColorAgent": "Colore dell'agente",
   "mobile.settings.appearance.messageColorCustom": "Colore personalizzato",
   "mobile.settings.appearance.messageColorPick": "Colore",
   "mobile.settings.appearance.messageColorHue": "Tonalità",
@@ -175,13 +195,16 @@
   "mobile.settings.appearance.fullVisuals": "Mostra anteprime visive complete",
   "mobile.settings.appearance.fullVisualsFooter":
     "Un elemento visivo di un agente appare nella chat a piena altezza. Se è disattivato, un elemento alto viene tagliato: toccalo per vederlo tutto.",
+  "mobile.settings.animations.title": "Animazioni",
   "mobile.settings.animations.fullMotion": "Movimento completo",
   "mobile.settings.animations.reduced": "Ridotto",
   "mobile.settings.animations.motionFooter":
     "Ridotto diminuisce il movimento in tutta l’app e tiene disattivate le animazioni qui sotto. Se Riduci movimento è attivo nelle impostazioni del telefono, anche l’app riduce il movimento.",
   "mobile.settings.animations.agentFaces": "Volti animati degli agenti",
+  "mobile.settings.animations.agentFacesFooter":
     "Gli avatar degli agenti muovono il volto mentre gli agenti lavorano e riposano. Se è disattivato, i volti restano fermi e i personaggi della schermata di benvenuto e della home vuota smettono di fluttuare.",
   "mobile.settings.animations.textReveal": "Animazione delle risposte",
+  "mobile.settings.animations.textRevealFooter":
     "Una risposta viene scritta parola per parola e il suo fumetto cresce in modo fluido. Quando è disattivato, il testo appare man mano che arriva.",
   "mobile.settings.animations.searchTransitions": "Anima i risultati della ricerca",
   "mobile.settings.animations.searchTransitionsFooter":
@@ -193,6 +216,7 @@
     "Vibrazioni mentre la risposta di un agente appare in chat. L'altro feedback aptico resta attivo.",
   "mobile.settings.feedback.retry": "Riprova a salvare l’impostazione del feedback aptico",
   "mobile.settings.liveActivities.title": "Live Activities",
+  "mobile.settings.liveActivities.footer":
     "Mentre OpenBot è in esecuzione, mostra nella schermata di blocco e nella Dynamic Island il lavoro degli agenti, i messaggi, le domande e le approvazioni.",
   "mobile.settings.liveActivities.toggle": "Mostra l’attività degli agenti",
   "mobile.settings.liveActivities.retry": "Riprova a salvare l’impostazione di Live Activities",
@@ -219,6 +243,7 @@
   "mobile.settings.notifications.sound.press": "Scattante",
   "mobile.settings.notifications.sound.default": "Predefinito di iOS",
   "mobile.settings.notifications.sound.defaultAndroid": "Predefinito di Android",
+  "mobile.settings.notifications.level.all": "Tutta l'attività",
   "mobile.settings.notifications.level.needsMe": "Solo quando ha bisogno di me",
   "mobile.settings.notifications.level.nothing": "Niente",
   "mobile.settings.notifications.mute": "Silenzia",
@@ -308,6 +333,7 @@
   "mobile.settings.notificationRules.level.needsMe": "Serve a me",
   "mobile.settings.notificationRules.level.needsMeHint": "Domande, approvazioni, accessi e passaggi del browser",
   "mobile.settings.notificationRules.level.nothing": "Niente",
+  "mobile.settings.notificationRules.level.custom": "Personalizzato",
   "mobile.settings.notificationRules.level.customHint": "Scegli ogni tipo",
   "mobile.settings.notificationRules.defaultFooter": "Il predefinito segue le tue scelte principali sulle notifiche.",
   "mobile.settings.notificationRules.defaultFromServer":
@@ -329,6 +355,7 @@
   "mobile.settings.notificationRules.muteFooter.channel":
     "Il silenzio ferma per un po’ le notifiche di questo canale su tutti i tuoi dispositivi.",
   "mobile.settings.notificationRules.muteExempt": "Domande e approvazioni ti arrivano comunque.",
+  "mobile.settings.notificationRules.footerMutedUntil": "Silenziato fino a {time}.",
   "mobile.settings.notificationRules.footerMutedForever": "Silenziato finché non lo riattivi.",
   "mobile.settings.notificationRules.note.agent": "Anche nelle impostazioni dell’agente.",
   "mobile.settings.notificationRules.note.server":
@@ -336,6 +363,7 @@
   "mobile.settings.notificationRules.remove": "Rimuovi eccezione",
   "mobile.settings.notificationRules.removeFooter": "{name} torna a usare il predefinito.",
   "mobile.settings.notificationRules.summary.more": "{kinds} +{more}",
+  "mobile.settings.notificationRules.summary.mutedUntil": "Silenziato fino a {time}",
   "mobile.settings.notificationRules.summary.mutedForever": "Silenziato finché non lo riattivi",
   "mobile.settings.notificationRules.summary.onlyDevice": "Solo {device}",
   "mobile.settings.notificationRules.summary.noDevices": "Nessun dispositivo",
@@ -344,9 +372,13 @@
   "mobile.settings.notificationRules.saveFailedBody": "Controlla la connessione al server e riprova.",
   "mobile.settings.notificationRules.unsupported":
     "Aggiorna OpenBot su questo server per usare queste impostazioni delle notifiche.",
+  "mobile.settings.privacy.title": "Privacy",
+  "mobile.settings.privacy.footer":
     "L'uso delle funzioni e i risultati delle connessioni di questo telefono vanno sempre alle analisi di OpenBot. Attivo: con l'ID del tuo account e l'email. Disattivo: solo con un ID di installazione casuale. Il contenuto dei messaggi e i file non vengono inviati.",
   "mobile.settings.privacy.analytics": "Collega le analisi al mio account",
   "mobile.settings.privacy.retry": "Riprova a salvare l’impostazione della privacy",
+  "mobile.settings.conversations.title": "Conversazioni",
+  "mobile.settings.conversations.hiddenChats": "Chat nascoste",
   "mobile.settings.conversations.largeFiles": "Scarica automaticamente i file grandi",
   "mobile.settings.conversations.largeFilesFooter":
     "Immagini, video e audio oltre {small} si scaricano solo quando li tocchi. Attiva questa opzione per scaricarli subito, fino a {large}. Può usare molti dati mobili.",
@@ -381,10 +413,14 @@
   "mobile.settings.profile.saveName": "Salva il nome",
   "mobile.settings.profile.editPhoto": "Modifica foto del profilo",
   "mobile.settings.profile.addPhoto": "Aggiungi una foto del profilo",
+  "mobile.settings.profile.name": "Nome",
   "mobile.settings.profile.namePlaceholder": "Inserisci il tuo nome",
+  "mobile.settings.profile.email": "Email",
+  "mobile.settings.profile.security": "Sicurezza",
   "mobile.settings.profile.accountSessions": "Sessioni dell’account",
   "mobile.settings.profile.signOutTitle": "Vuoi uscire?",
   "mobile.settings.profile.signOutBody": "Per riconnetterti, scansiona un nuovo codice da OpenBot sul tuo desktop.",
+  "mobile.settings.profile.signOut": "Esci",
   "mobile.settings.profile.options": "Opzioni profilo",
   "mobile.settings.profile.activity.title": "Attività su {server}",
   "mobile.settings.profile.activity.offline": "Connettiti a {server} per vedere la tua attività.",
@@ -462,6 +498,7 @@
   "mobile.settings.voice.elevenLabs.keyHint": "OpenBot verifica i primi due permessi prima di salvare la chiave.",
   "mobile.settings.voice.elevenLabs.testFailed": "ElevenLabs non ha risposto. Riprova.",
   "mobile.settings.voice.elevenLabs.refused": "ElevenLabs ha rifiutato la richiesta: {reason}",
+  "mobile.settings.voice.elevenLabs.getKey": "Ottieni una chiave API",
   "mobile.settings.voice.choiceFooter": "Tocca una voce per usarla. Tocca riproduci per ascoltarla prima.",
   "mobile.settings.voice.choiceDownloadFirst": "Scarica Supertonic 3 in Impostazioni > Voce per ascoltare le voci.",
   "mobile.settings.voice.playVoice": "Riproduci {name}",
@@ -521,6 +558,7 @@
   "mobile.settings.voice.models.suggested": "Suggeriti per {languages}",
   "mobile.settings.voice.models.other": "Altri modelli",
   "mobile.settings.voice.models.results": "Risultati",
+  "mobile.settings.voice.models.noMatches": "Nessun modello corrisponde alla ricerca.",
   "mobile.settings.voice.models.noSuggested": "Nessun modello qui conosce bene tutte le tue lingue.",
   "mobile.settings.voice.models.gradeHelp":
     "I voti sono la stima di OpenBot di quanto bene un modello conosce ciascuna delle tue lingue, da A (il migliore) a C. Con 3 o più lingue, la riga mostra il voto più basso. Un trattino significa che il modello non supporta la lingua.",
@@ -636,6 +674,7 @@
   "mobile.settings.agents.setAll": "Imposta tutti",
   "mobile.settings.agents.setAllLabel": "Imposta {setting} per tutti gli agenti",
   "mobile.settings.agents.agentLabel": "{setting} per {agent}",
+  "mobile.settings.agents.steer": "Indirizza gli agenti mentre lavorano",
   "mobile.settings.agents.steerFooter":
     "I nuovi messaggi si uniscono al lavoro in corso dell'agente, non alla coda. Con gli agenti che non lo supportano, restano in coda.",
   "mobile.settings.agents.planCardFooter": "Prima di un'attività lunga, l'agente mostra il suo piano.",
@@ -678,6 +717,7 @@
   "mobile.settings.shortcuts.none": "Nessuno",
   "mobile.settings.shortcuts.unsupported": "I comandi rapidi richiedono iOS 26 o successivo.",
   "mobile.settings.shortcuts.card.agents": "Agenti",
+  "mobile.settings.shortcuts.card.noAgents": "Ancora nessun agente",
   "mobile.settings.shortcuts.card.setUp.title": "Apri OpenBot per configurare i comandi rapidi",
   "mobile.settings.shortcuts.card.setUp.action": "Apri OpenBot",
   "mobile.settings.shortcuts.card.noAgent.title": "Scegli un agente per i comandi rapidi",
@@ -690,7 +730,9 @@
   "mobile.settings.shortcuts.card.talk": "Parla con {name}",
   "mobile.settings.shortcuts.changeAgent": "Cambia agente",
   "mobile.settings.shortcuts.chooseAgent": "Scegli l’agente usato dai comandi rapidi.",
+  "mobile.settings.shortcuts.unavailable": "Agente non disponibile",
   "mobile.settings.shortcuts.search": "Cerca agenti",
+  "mobile.settings.shortcuts.noMatches": "Nessun agente corrisponde a questa ricerca.",
   "mobile.settings.shortcuts.talk.title": "Talk to Agent",
   "mobile.settings.shortcuts.talk.detail": "Avvia una conversazione vocale con {name}",
   "mobile.settings.shortcuts.talk.detailAny": "Avvia una conversazione vocale",
@@ -782,3 +824,4 @@
     "Collega questo telefono a {car} per registrare con il microfono dell’auto. Fallo con l’auto ferma.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Le conversazioni vocali in {car} restano disattivate finché non registri di nuovo la tua voce in auto.",
+} as const satisfies PartialTranslation<typeof source>;

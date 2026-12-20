@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/onboarding";
+
+export const messages = {
   "onboarding.readFailed.title": "OpenBot non è riuscito a leggere la tua configurazione.",
   "onboarding.readFailed.description":
     "I tuoi dati locali non sono cambiati. Riprova. Se il problema continua, configura di nuovo OpenBot.",
@@ -12,6 +16,7 @@
   "onboarding.setup.remoteDescription": "Usa l’invito della persona che gestisce il tuo host OpenBot.",
   "onboarding.setup.description": "Usa questo computer, oppure connettiti a un host OpenBot eseguito altrove.",
   "onboarding.setup.back": "Torna alla scelta del collegamento",
+  "onboarding.setup.signOut": "Esci",
   "onboarding.setup.eyebrow": "Impostazione di OpenBot",
   "onboarding.setup.connectionType": "Tipo di collegamento",
   "onboarding.setup.localIcon": "Questo computer",
@@ -20,15 +25,19 @@
   "onboarding.setup.remoteIcon": "Host in remoto",
   "onboarding.setup.remoteRouteDetail": "Usa gli agenti e le conversazioni di un host OpenBot già esistente.",
   "onboarding.setup.defaultProvider": "Provider di default",
+  "onboarding.setup.defaultProviderHint":
     "Usato per i nuovi agenti locali. Potrai cambiarlo in seguito per ogni agente.",
   "onboarding.setup.invitation": "Invito all’host",
   "onboarding.setup.invitationPlaceholder": "Incolla il link di invito https://openbot.run/join",
   "onboarding.setup.otherInvitation": "Prova un altro invito",
+  "onboarding.setup.joinNote":
     "Ti unirai come {email}. Gli inviti via email funzionano solo per l’indirizzo che li ha ricevuti.",
   "onboarding.setup.connect": "Connettiti all’host",
   "onboarding.setup.reviewInvitation": "Controlla l’invito",
   "onboarding.setup.continueWith": "Prosegui con {provider}",
   "onboarding.setup.chooseProvider": "Seleziona un provider",
+  "onboarding.setup.providerList": "{providers} o {last}",
+  "onboarding.setup.providerSeparator": ", ",
   "onboarding.provider.freeName": "OpenBot Free",
   "onboarding.provider.chatGPTPlan": "Piano ChatGPT Plus o Pro",
   "onboarding.provider.claudePlan": "Piano Claude Pro o Max",
@@ -55,6 +64,7 @@
   "onboarding.provider.moreDetail": "Qui trovi altri piani",
   "onboarding.provider.moreSearch": "Cerca un provider",
   "onboarding.provider.moreNoMatch": "Nessun risultato per “{query}”.",
+  "onboarding.provider.fallbackName": "provider",
   "onboarding.provider.defaultLabel": "Provider di default",
   "onboarding.provider.label": "Seleziona il tuo provider di IA",
   "onboarding.provider.hintChange": "Potrai cambiarlo in seguito per ogni agente.",
@@ -80,6 +90,7 @@
   "onboarding.choice.startFree": "Usa modelli gratuiti",
   "onboarding.choice.freeDetail": "Nessun abbonamento IA necessario.",
   "onboarding.choice.subscription": "Usa il mio abbonamento IA",
+  "onboarding.choice.subscriptionDetail": "ChatGPT, Claude o Grok",
   "onboarding.choice.startFreeInstead": "Oppure usa modelli gratuiti",
   "onboarding.existing.title": "Bentornato.",
   "onboarding.existing.description": "Il tuo account usa già OpenBot. Apri un server per continuare qui.",
@@ -95,6 +106,7 @@
   "onboarding.consent.thanksTitle": "Grazie! Il team ti deve un favore.",
   "onboarding.consent.thanksToast": "Grazie per aiutarci a migliorare OpenBot 💜",
   "onboarding.consent.thanksToastDetail": "Puoi cambiarlo in qualsiasi momento nelle Impostazioni.",
+  "onboarding.consent.termsLink": "Termini di servizio",
   "onboarding.consent.privacyLink": "Informativa privacy",
   "onboarding.plan.title": "Collega il tuo abbonamento",
   "onboarding.plan.description": "Accedi una volta sola. I tuoi agenti useranno il tuo abbonamento.",
@@ -102,8 +114,12 @@
   "onboarding.opening": "Apertura di OpenBot in corso…",
   "onboarding.launch.downloading": "Download dei modelli gratuiti in corso…",
   "onboarding.action.connect": "Collega",
+  "onboarding.action.open": "Apri OpenBot",
+  "onboarding.action.next": "Avanti",
   "onboarding.server.title": "Benvenuto in {server}",
+  "onboarding.server.description":
     "OpenBot non include un abbonamento a un’IA. Connetti il tuo provider a questo server prima di creare un agente.",
   "onboarding.server.label": "Seleziona il provider di IA per questo server",
   "onboarding.server.hint": "La sessione rimane su questo server.",
   "onboarding.server.continue": "Prosegui",
+} as const satisfies PartialTranslation<typeof source>;

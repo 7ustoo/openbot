@@ -1006,7 +1006,7 @@ export function agentIpcHandlers({
           if (input.type === "read") closeChatNotifications(LOCAL_SERVER_ID, { channelId: input.channelId });
           return runCauseEffect(service.channels.command(input, host.channelActor()));
         },
-        remote: (input, serverId) => {
+        remote: async (input, serverId) => {
           if (
             (input.type === "set-retry" || input.type === "retry-now" || input.type === "pause-retry") &&
             !remoteServers.supportsCapability(serverId, CHANNEL_TASK_RETRY_CAPABILITY)

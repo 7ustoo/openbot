@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { redactText } from "@openbot/logging";
 import { app, BrowserWindow, session, webContents } from "electron";
 import { type AgentScriptTab, BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams } from "../src/backend/protocol";
+import { argument, destroyFixture, fixturePaths, launchFixture, writeFixtureReport } from "./browser-electron-fixture";
 import { waitForPresentedFrame } from "./browser-smoke-frames";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
 const SHARED_PARTITION = "persist:openbot-browser";
 const SITE = "https://login.openbot.test";
@@ -33,10 +35,7 @@ let window: BrowserWindow | undefined;
 let currentPhase = "entry";
 let callSequence = 0;
 
-void main().catch((error) => {
-  process.stderr.write(`${redactText(String(error))}\n`);
-  app.exit(1);
-});
+void launchFixture(fixtureRoot, main);
 
 function params(
   owner: { agentId: string; threadId: string },
@@ -68,6 +67,7 @@ async function closedPortAddress(): Promise<string> {
   return `http://127.0.0.1:${port}/`;
 }
 
+async function main(): Promise<void> {
   try {
     const unreachable = await closedPortAddress();
     await app.whenReady();
@@ -199,13 +199,20 @@ async function closedPortAddress(): Promise<string> {
       scope:
         "Owned native process and temporary profile. Two agents share the browser profile. A session protocol handler serves the fixture site; a closed loopback port gives the failed load. BrowserHost open, evaluate, loadUrl and prepareSecret. No network and no provider calls.",
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, observed, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase,
+      cases,
+      observed,
+      reason: redactText(String(error)),
+    });
     process.exitCode = 1;
   } finally {
-    if (browser) await runCauseEffect(browser.destroy());
-    if (window && !window.isDestroyed()) window.destroy();
+    await destroyFixture(browser, window);
     app.exit(Number(process.exitCode ?? 0));
   }
 }

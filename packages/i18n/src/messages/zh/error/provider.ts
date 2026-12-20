@@ -1,4 +1,10 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/provider";
+
+export const messages = {
+  "error.provider.mcpConfig":
     "OpenBot 无法在 Codex 配置中注册 MCP 服务器。请检查你的 Codex config.toml 是否有效且可写，然后重启 OpenBot。",
+  "error.provider.computerUseConfig":
     "OpenBot 无法在 Codex 配置中注册 Computer Use。请检查你的 Codex config.toml 是否有效且可写，然后重启 OpenBot。你也可以在助手设置中关闭 Computer Use，不使用它而继续。",
   "error.provider.codexUnresponsive": "Codex 停止响应，OpenBot 已结束其进程。",
   "error.provider.acpUnresponsive": "{provider} 未及时响应，OpenBot 已结束其进程。",
@@ -14,10 +20,13 @@
     "{provider} 在没有 OpenBot 工具的情况下处理了这条消息，因此智能体无法联系队友、使用浏览器或附加文件。请重试。",
   "error.provider.acpOwnMcpServerFailed":
     "{provider} 无法启动 MCP 服务器 {name}，因此回复已停止。此服务器位于你自己的 {provider} 设置中，而不在 OpenBot 中。请在那里移除或修复该服务器，然后开始新的聊天。",
+  "error.provider.endpointsReadOnly":
     "已保存的端点由更新版本的 OpenBot 写入，或者文件无法读取。请更新 OpenBot 以更改它们。",
+  "error.provider.endpointNoSecureStorage":
     "这台电脑没有安全存储，因此无法保存 API 密钥或请求头。请移除它们，或使用不需要凭据的端点。",
   "error.provider.endpointDuplicate": "已保存具有此服务商 ID 的端点。请先移除它，或使用其他 ID。",
   "error.provider.endpointNotSaved": "该端点尚未保存。请刷新列表后重试。",
+  "error.provider.endpointKeyForNewAddress":
     "该地址的主机或端口是新的。请重新输入 API 密钥和请求头，以免已保存的内容被发送过去。",
   "error.provider.endpointSecretUnreadable":
     "这台电脑无法读取已保存的 API 密钥和请求头。请重新输入 API 密钥和请求头，以免全部丢失。",
@@ -28,6 +37,7 @@
   "error.provider.discoveryHttp": "{host} 的响应为 HTTP {status}。",
   "error.provider.discoveryTooLarge": "{host} 返回的模型列表太大。",
   "error.provider.discoveryInvalid": "{host} 没有返回兼容 OpenAI 的模型列表。",
+  "error.provider.detectionSettingsReadOnly":
     "检测设置由更新版本的 OpenBot 写入，或者文件无法读取。请更新 OpenBot 以更改它们。",
   "error.provider.detectionEntryInvalid": "地址必须是不含密码的 http:// 或 https:// URL，文件夹必须是绝对路径。",
   "error.provider.detectionEntriesTooMany": "地址或文件夹太多。",
@@ -108,6 +118,7 @@
   "error.provider.modelIdCharacter": "模型 ID 含有无法使用的字符。",
   "error.provider.modelIdDuplicate": "有两个模型使用了相同的 ID。",
   "error.provider.contextWindowInvalid": "模型的上下文窗口必须是 {min} 到 {max} 之间的整数个 token。",
+  "error.provider.maxOutputInvalid": "模型的最大输出必须是 {min} 到 {max} 之间的整数个 token。",
   "error.provider.maxOutputAboveWindow": "模型的最大输出必须小于其上下文窗口。",
   "error.provider.reasoningEffortsInvalid": "模型的推理强度无效。",
   "error.provider.inputsInvalid": "模型的输入类型无效。",
@@ -189,6 +200,7 @@
   "error.provider.cliNewVersionNotStarted": "新版本未能启动。",
   "error.provider.cliBusyReconnect": "{provider} CLI 正在处理一轮。请等它完成，然后重新连接。",
   "error.provider.cliBusySignOut": "{provider} CLI 正在处理一轮对话。请等待其完成，然后断开连接。",
+  "error.provider.opencodeCredentialsRejected":
     "模型服务商拒绝了该 API 密钥。请在“设置”中修正 OpenCode 的密钥，或用 `opencode auth login` 修正该服务商的密钥。然后重试，或选择其他模型。\n{detail}",
   "error.provider.opencodeAuthRequired":
     "OpenCode 尚未登录模型提供商“{provider}”。请选择带有 Free 标签的模型，或连接该提供商：在 OpenCode 设置中粘贴 OpenCode Go 密钥，或在终端中运行 `opencode auth login`。然后重试。",
@@ -224,14 +236,18 @@
     "OpenCode 没有使用你在 OpenBot 中保存的密钥，而是使用了 OpenCode 自己保存的另一个 OpenCode Go 密钥，OpenCode Go 拒绝了该密钥。要删除该密钥，请在运行该代理的电脑上的终端中运行 `opencode auth logout opencode-go`，然后选择该密钥。之后再试一次。",
   "error.provider.opencodeGoRequestRefused":
     "OpenCode Go 拒绝了该请求。新的 API 密钥无法解决此问题。你的 OpenCode Go 套餐可能未激活，或者 OpenCode Go 可能屏蔽了你的网络：某些服务会屏蔽 VPN、代理或某些国家/地区。请在 OpenCode Console 中确认套餐已激活，或关闭 VPN，然后重试。你也可以选择其他模型。",
+  "error.provider.opencodeServiceFailure":
     "OpenCode 无法完成这一轮，因为它的本地服务失败了。请重试。如果错误仍然出现，请在“设置”中重新连接 OpenCode。",
   "error.provider.opencodeStorageFailure":
     "OpenCode 无法将本轮对话保存到自己的存储中，因此本轮已停止。请重新发送消息。如果经常发生，请减少同时工作的 OpenCode 智能体数量，并确认磁盘有可用空间。",
   "error.provider.opencodeEventTooLarge":
     "由于某个智能体打开了对 OpenCode 来说过大的文件，OpenCode 已停止。这使所有 OpenCode 智能体的工作同时停止。请重新发送消息，并告诉智能体不要打开大于约 7 MB 的文件。",
   "error.provider.opencodeStillStarting": "OpenCode 未能及时完成加载。OpenBot 会再试一次。",
+  "error.provider.opencodeRateLimited":
     "模型服务商因速率限制拒绝了该请求。请等几分钟或选择其他模型，然后重试。\n{detail}",
+  "error.provider.opencodeBilling":
     "模型服务商因账户的账单问题拒绝了该请求。等待无法解决此问题。请在服务商账户中添加付款方式或充值，或选择其他模型。\n{detail}",
+  "error.provider.opencodeInvalidUpload":
     "OpenCode 的模型服务商报告了无效的上传请求。请选择其他模型后继续。再次创建之前，请先检查已保存的自动化任务。\n{detail}",
   "error.provider.opencodeUnreadableContent":
     "此模型无法读取该对话中的文件或图片。OpenBot 已带着对话历史开启了新的 OpenCode 会话。请不带文件重新发送消息，或选择能读取文件的模型。如果你把此模型添加到了自定义服务商，请在其设置的“接受”中取消勾选“图片”。",
@@ -243,6 +259,7 @@
     "模型服务商的套餐每分钟只接受 {limit} 个 token。此消息需要 {requested} 个 token，因为它还包含智能体的指令和工具。等待或缩短消息都无法解决。请改用其他模型，或在服务商账号中选择更大的套餐。",
   "error.provider.opencodeFreeLimit":
     "OpenCode 免费模型已达到使用上限。所有免费模型共用这一上限。要继续，请在 OpenCode 设置中粘贴 OpenCode Go 密钥，或选择其他提供商的模型。",
+  "error.provider.opencodeProviderFailed":
     "模型服务商自身出现故障，与你的连接无关。请稍后重试或选择其他模型。\n{detail}",
   "error.provider.opencodeModelUnavailable": "你无法使用此模型。请为该助手改用其他模型。\n{detail}",
   "error.provider.opencodeIncompleteReply": "模型的回复中断了或无效。请重新发送消息，或改用其他模型。\n{detail}",
@@ -255,6 +272,7 @@
   "error.provider.opencodeModelNotServed": "模型服务商目前不向你的账号提供此模型。请选择其他模型，然后重新发送消息。",
   "error.provider.opencodeSafetyBlocked":
     "模型服务商因其安全规则拦截了此消息。请换一种说法重新发送你的请求。如果后续消息也被拦截，请开始新的聊天或选择其他模型。",
+  "error.provider.opencodeNetwork":
     "OpenCode 无法连接模型服务商。请检查运行 OpenBot 的电脑的网络连接，然后重试。\n{detail}",
   "error.provider.codexStateBusy": "ChatGPT 仍在为上一次启动准备本地历史记录。请等几分钟，然后重试。",
   "error.provider.codexWorkspaceMissing":
@@ -274,6 +292,7 @@
   "error.provider.grokDefaultModelNotAllowed":
     "Grok 未能启动，因为其配置中的 allowed_models 设置不包含它的默认模型。请将默认模型添加到 allowed_models，或删除 allowed_models，然后重试。",
   "error.provider.opencodeNoAnswer": "OpenCode 模型结束了这一轮，但没有给出回答。请重试，或选择其他模型。",
+  "error.provider.opencodeReasoningWithoutAnswer":
     "OpenCode 模型在推理之后就结束了这一轮，没有给出回答。请重试，或选择其他模型。",
   "error.provider.opencodeToolCallsAsText": "OpenCode 模型把操作写成了文字，没有实际执行。请重试或改用其他模型。",
   "error.provider.acpNoAnswer": "{provider} 结束本轮对话时没有给出回答。请重新发送消息，或开始新对话。",
@@ -308,6 +327,7 @@
   "error.provider.antigravitySignIn": "请用 Google 登录以使用 Gemini。",
   "error.provider.antigravityModelAtCapacity":
     "Google 目前没有此 Gemini 模型的空闲容量。原因不是你的套餐配额。请几分钟后重试，或改用其他模型。\n{detail}",
+  "error.provider.antigravityRateLimited":
     "Gemini 因达到速率限制或套餐配额而拒绝了该请求。请等几分钟或选择其他模型，然后重试。\n{detail}",
   "error.provider.antigravityQuotaReached":
     "Google 表示已达到 Gemini 的使用上限。该上限可能只针对某一个模型，因此你的套餐用量页面可能显示还有剩余。请选择其他 Gemini 模型，或等待重置。\n{detail}",
@@ -413,6 +433,7 @@
     "Claude Code 将请求发送到 {host}，而不是 Anthropic：Claude Code 设置或环境变量中指定了这个 API 地址。{host} 因账户余额拒绝了请求，不是你的 Claude 套餐的问题。请为你的 {host} 账户充值，或在智能体的模型菜单中选择其他模型。\n{detail}",
   "error.provider.claudeServiceBlocked":
     "Claude 服务拦截了这个请求。这通常是 Claude 方面的短暂问题，不是你的账号问题。请过几分钟再发送一次消息。",
+  "error.provider.foreignReasoning":
     "{provider} 不接受该对话中之前的推理内容，因为它是由另一个账户或 API 密钥收到的。OpenBot 已带着对话历史开启了新的 {provider} 会话。请重试。",
   "error.provider.blankHistoryText":
     "已保存的历史记录中有一条空消息，因此模型未接受此聊天。OpenBot 已带着聊天记录开启新的 {provider} 会话，请重试。",
@@ -446,11 +467,13 @@
     "模型无法读取此聊天中的一张图片。OpenBot 已使用聊天记录开始新的 {provider} 会话。请重试。如果你发送了图片，请换一张图片。",
   "error.provider.requestTooLarge":
     "此聊天太大，无法发送给模型。这通常是聊天中的图片导致的。OpenBot 已使用聊天记录开始新的 {provider} 会话。请重试。",
+  "error.provider.opencodeSessionRejected":
     "OpenCode 拒绝了该请求，但没有说明原因。长对话中或更换模型后可能出现这种情况。OpenBot 已带着对话历史开启了新的 OpenCode 会话。请重试。如果错误仍然出现，请选择其他模型或降低强度。",
   "error.provider.opencodeInputRefused":
     "模型拒绝了这个聊天的内容，但没有给出原因。聊天中的文件（例如 PDF 或图片）可能导致这种情况。OpenBot 已带着聊天记录开启新的 OpenCode 会话。请去掉该文件后重新发送消息，或换一个模型。",
   "error.provider.opencodeCompactionFailed":
     "模型无法总结这段长对话，因此无法在上下文窗口中腾出空间。OpenBot 已带着聊天记录开启新的 OpenCode 会话，请重试。如果仍然报错，请选择更强的模型。",
+  "error.provider.museMcpStartupFault":
     "Muse 无法启动某个 MCP 服务器，并在此会话中屏蔽了 MCP。OpenBot 已带着对话历史开启了新的 Muse 会话。请重试。如果错误仍然出现，请为该助手关闭 Computer Use 或出错的 MCP 服务器。",
   "error.provider.claudeSessionMissing":
     "Claude Code 找不到此聊天已保存的会话。OpenBot 已带着聊天记录开启新的 Claude Code 会话，请重试。",
@@ -470,6 +493,7 @@
     "Gemini 只能在运行它的电脑上显示登录页面。请选择“用验证码登录”，在任意设备上打开链接，然后粘贴验证码。",
   "error.provider.geminiOtherDeviceAccount":
     "Gemini 只能在运行它的电脑上显示登录页面。请选择“用验证码添加账号”，在任意设备上打开链接，然后粘贴验证码。",
+  "error.provider.geminiBrowserUnavailable":
     "Gemini 无法打开登录页面。请安装浏览器和 xdg-utils，然后在这台主机的桌面会话中连接。没有桌面的服务器无法完成此登录。",
   "error.provider.geminiBrowserOpenFailed": "Gemini 无法在浏览器中打开登录页面。请检查默认浏览器，然后重新连接。",
   "error.provider.acpSignInFailed": "登录没有完成。",
@@ -489,6 +513,7 @@
     "Gemini 无法打开此账号的设置文件，因此无法登录。请移除此账号，然后重新添加。",
   "error.provider.geminiSettingsUnreadable":
     "Gemini 无法打开此电脑上的设置文件，因此无法登录。请退出其他使用 Gemini 的应用，然后退出并重新打开 OpenBot。",
+  "error.provider.geminiVerificationRequired":
     "Gemini 回答前，Google 需要验证你的账号。在浏览器中验证你的 Google 账号，然后重新发送消息。",
   "error.provider.keyProviderRefused": "{provider} 拒绝了已保存的 API 密钥。请在设置中更换或移除该密钥，然后重试。",
   "error.provider.keyProviderNoBalance": "已保存 API 密钥的 {provider} 账户没有余额。请为账户充值，然后重试。",
@@ -499,6 +524,7 @@
     "模型服务拒绝了该请求：{reason}。请选择其他模型，或在该服务中检查你对此模型的访问权限。",
   "error.provider.messageTooLarge": "OpenBot 停止了 {provider}，因为它发送了超过 {limit} MB 的消息。",
   "error.provider.customAgentIdInvalid": "助手 ID 必须由小写字母、数字或 `-` 组成，且不能是内置服务商的 ID。",
+  "error.provider.customAgentEnvInvalid":
     "变量名必须由字母、数字或 `_` 组成，且不能以数字开头。每个名称只能使用一次，最多 16 个名称。",
   "error.provider.customAgentUsagePromptInvalid": "用量命令必须是单行，最多 256 个字符。",
   "error.provider.customAgentCommandInvalid": "命令必须是完整路径、以 ~/ 开头的路径，或不含空格的命令名称。",
@@ -513,6 +539,7 @@
   "error.provider.customAgentNone": "没有已保存的自定义助手。",
   "error.provider.customAgentMissing": "该自定义助手目前未保存。请选择其他模型。",
   "error.provider.customAgentSignIn": "请使用该助手自己的命令登录，然后重试。",
+  "error.provider.customAgentsReadOnly":
     "已保存的自定义助手由更新版本的 OpenBot 写入，或者文件无法读取。请更新 OpenBot 以更改它们。",
   "error.provider.customAgentNoSecureStorage": "这台电脑没有安全存储，因此无法保存环境变量的值。请移除它们后重试。",
   "error.provider.customAgentNotSaved": "该自定义助手尚未保存。请刷新列表后重试。",
@@ -606,6 +633,7 @@
     "Muse 无法使用此模型。Muse 可能在此智能体运行的国家或地区不可用，或者此账号无权访问该模型。请选择其他模型，然后重试。\n{detail}",
   "error.provider.museSavedKeyFailed":
     "Muse 无法完成此请求。Muse 使用已保存的 Meta API 密钥，而不是你的登录。请更换该密钥，或在设置中移除它以使用你的登录。\n{detail}",
+  "error.provider.museProfileUnsupported":
     "Muse 无法在没有外部工具访问权限的情况下生成资料。请用其他服务商生成资料，然后为该助手选择 Muse。",
   "error.provider.museAuthUnverified": "Muse 的认证未通过验证。请在主机电脑上连接，或设置 Meta API 密钥。",
   "error.provider.museSignIn": "请在主机电脑上登录 Muse 后继续。",
@@ -631,3 +659,4 @@
   "error.provider.hermesInstallFailed": "Hermes Agent 未能安装。请重试，或使用安装指南。",
   "error.provider.hermesNeedsGitCurl": "Hermes Agent 需要 git 和 curl。请先安装它们，然后重试。",
   "error.provider.registryRemoveBusy": "请等助手安装和正在进行的 ACP 工作完成后，再移除它。",
+} as const satisfies PartialTranslation<typeof source>;

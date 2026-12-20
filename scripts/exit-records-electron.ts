@@ -7,7 +7,9 @@ import { startMainLog } from "../src/main/provider-log";
 import { ResourceMonitor } from "../src/main/resource-monitor";
 import { StatementTimings } from "../src/main/resource-summary";
 import { TraceFile } from "../src/main/trace-file";
+import { configureProbeProfile } from "./electron-probe-profile";
 
+const { argument, userDataPath } = configureProbeProfile();
 const logs = join(userDataPath, "logs");
 startMainLog(logs);
 crashReporter.start({ uploadToServer: false });

@@ -81,8 +81,20 @@ export function formatRoutineClock(value: string, text: RoutineText = currentTex
   const [hourText = "0", minuteText = "0"] = value.split(":");
   const hour = Number(hourText);
   const minute = Number(minuteText);
-  return routineClockText(`${hour % 12 || 12}:${String(minute).padStart(2, "0")}`, hour >= 12, text);
+  if (text.format.hour12) {
+    return routineClockText(`${hour % 12 || 12}:${String(minute).padStart(2, "0")}`, hour >= 12, text);
+  }
+  const clock = new Date(0);
+  clock.setUTCHours(hour, minute);
+  return text.format.date(clock, CLOCK_OPTIONS);
 }
+
+const CLOCK_OPTIONS: Intl.DateTimeFormatOptions = {
+  timeZone: "UTC",
+  hourCycle: "h23",
+  hour: "2-digit",
+  minute: "2-digit",
+};
 
 export function routineClockText(time: string, pm: boolean, text: RoutineText = currentText()): string {
   const meridiem = pm ? text.t("routine.clock.pm") : text.t("routine.clock.am");

@@ -27,6 +27,8 @@ function escapeSlack(text: string): string {
 }
 
 function blockMrkdwn(line: string): string {
+  const quoted = line.replace(/^ {0,3}&gt; ?(?=.*$)/u, "> ");
+  if (quoted !== line) return quoted;
   const heading = /^#{1,6}\s+(.*)$/.exec(line);
   if (heading) return `**${heading[1]}**`;
   const bullet = /^(\s*)[-*+]\s+(.*)$/.exec(line);

@@ -98,7 +98,7 @@ export const messages = {
   "mobile.settings.sessions.disconnect": "ניתוק",
   "mobile.settings.sessions.disconnectFailed": "לא ניתן לנתק את המכשיר.",
   "mobile.settings.dictation.footer":
-    "השפה שבה מדברים אל מזהה הדיבור של הטלפון, בשיחה קולית ובהכתבה. אוטומטי משתמש בשפה הראשונה בהגדרות הטלפון שנתמכת.",
+    "השפה שבה מדברים אל מזהה הדיבור של הטלפון, בשיחה קולית ובהכתבה. אוטומטי משתמש בשפת המקלדת שבה מקלידים, ואחריה בשפה הראשונה בהגדרות הטלפון שנתמכת.",
   "mobile.settings.dictation.serviceFooter":
     "השפה שבה מדברים, בשיחה קולית ובהכתבה. באוטומטי, שירות הדיבור מזהה את השפה בעצמו.",
   "mobile.settings.dictation.automatic": "אוטומטי",

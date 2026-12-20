@@ -1,3 +1,6 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/uiBlock";
+
 export const messages = {
   "uiBlock.status.waiting": "En attente de vous",
   "uiBlock.outcome.autoAllowed": "{outcome} (sans demander, comme autorisé)",

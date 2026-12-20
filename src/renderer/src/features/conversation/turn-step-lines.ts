@@ -2,6 +2,7 @@ interface TurnStepLine {
   id: string;
   text: string;
   at: number;
+  error?: string | undefined;
 }
 
 export type TurnStepLines = Readonly<Record<string, readonly TurnStepLine[]>>;
@@ -9,7 +10,13 @@ export type TurnStepLines = Readonly<Record<string, readonly TurnStepLine[]>>;
 const TURN_LIMIT = 200;
 const LINE_LIMIT = 200;
 
+export function appendTurnStepLine(
+  lines: TurnStepLines,
+  turnId: string,
+  text: string,
   error?: string,
+  at = Date.now(),
+): TurnStepLines {
   const turn = lines[turnId] ?? [];
   const last = turn.at(-1);
   if (!text.trim() || (last?.text === text && last.error === error)) return lines;

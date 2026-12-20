@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/liveActivity";
+
+export const messages = {
+  "mobile.liveActivity.appName": "OpenBot",
   "mobile.liveActivity.badge.working": "工作中",
   "mobile.liveActivity.badge.message": "新消息",
   "mobile.liveActivity.badge.question": "问题",
@@ -18,6 +23,7 @@
   "mobile.liveActivity.approval.fallback": "请在运行前查看所请求的操作。",
   "mobile.liveActivity.takeover.fallback": "请完成浏览器中的步骤，智能体才能继续。",
   "mobile.liveActivity.failed.fallback": "任务在完成前已停止。",
+  "mobile.liveActivity.failed.title": "{name}：{title}",
   "mobile.liveActivity.button.decline": "不同意",
   "mobile.liveActivity.button.approve": "同意",
   "mobile.liveActivity.button.openDetails": "打开详情",
@@ -50,3 +56,4 @@
   "mobile.liveActivity.voiceCall.mute": "静音",
   "mobile.liveActivity.voiceCall.unmute": "取消静音",
   "mobile.liveActivity.voiceCall.end": "结束",
+} as const satisfies PartialTranslation<typeof source>;

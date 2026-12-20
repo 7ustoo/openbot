@@ -1,7 +1,12 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/provider";
+
+export const messages = {
   "status.provider.downloadStopped": "Il download si è fermato. Riprova.",
   "status.provider.downloadFailed": "Il download è fallito. Riprova.",
   "status.provider.updateWaiting": "L'aggiornamento parte quando finisce il turno in corso.",
   "status.provider.confirmContinue": "Prosegui",
+  "status.provider.confirmCancel": "Annulla",
   "status.provider.retryUnreachable":
     "{provider} non riesce a connettersi al suo server. Tentativo {attempt} di {maxAttempts}.",
   "status.provider.retryServerError":
@@ -43,3 +48,4 @@
     "Claude Code è impostato per usare una chiave API di Anthropic. Anthropic addebita ogni richiesta sul credito API della chiave, non sul tuo piano Claude. Per usare il tuo piano, rimuovi la chiave dalle impostazioni di Claude Code o dalle variabili d'ambiente, poi riavvia OpenBot.",
   "status.provider.accountRemovesAfterTurn":
     "OpenBot rimuove questo account quando finiscono i turni in corso. I suoi agenti usano poi altri account.",
+} as const satisfies PartialTranslation<typeof source>;

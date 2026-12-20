@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agentSettings";
+
+export const messages = {
   "agentSettings.session.title": "Sağlayıcı ayarları",
   "agentSettings.session.readFailed": "Sağlayıcı ayarları okunamadı.",
   "agentSettings.session.pending": "Kaydedilen değişiklikler sonraki turdan önce uygulanır.",
@@ -7,6 +11,7 @@
   "agentSettings.session.reset": "Ayarı sıfırla",
   "agentSettings.session.resetNamed": "{name} ayarını sıfırla",
   "agentSettings.label": "Ajanın ayarları",
+  "agentSettings.title": "Ayarlar",
   "agentSettings.loadFailed": "Ayarlar yüklenemedi",
   "agentSettings.backToDetails": "Ayrıntılara dön",
   "agentSettings.closeDetails": "Ayrıntı panelini kapat",
@@ -124,6 +129,8 @@
   "agentSettings.description": "Açıklama",
   "agentSettings.descriptionLabel": "Ajan açıklaması",
   "agentSettings.descriptionResize": "Açıklamayı yeniden boyutlandır",
+  "agentSettings.descriptionPlaceholder": "Bu ajanın amacı nedir",
+  "agentSettings.instructions": "Talimatlar",
   "agentSettings.instructionsLabel": "Ajanın talimatları",
   "agentSettings.instructionsEdit": "Talimatları düzenle",
   "agentSettings.instructionsChangedWhileEditing":
@@ -135,6 +142,7 @@
   "agentSettings.avatar.image": "Resim",
   "agentSettings.avatar.replaceImage": "Resmi değiştir",
   "agentSettings.avatar.uploadImage": "Resim yükle",
+  "agentSettings.avatar.imageHint": "PNG, JPEG, GIF veya WebP · kare kırpma",
   "agentSettings.avatar.resetToId": "Kimliğe göre sıfırla",
   "agentSettings.avatar.shape": "Şekil",
   "agentSettings.avatar.shuffle": "Rastgele yüz",
@@ -146,6 +154,7 @@
   "agentSettings.avatar.eyes": "Gözler",
   "agentSettings.avatar.eyesLabel": "Avatar gözleri",
   "agentSettings.avatar.eyesOption": "Gözler {number}",
+  "agentSettings.avatar.color": "Renk",
   "agentSettings.avatar.colorLabel": "Avatarın rengi",
   "agentSettings.avatar.autoColor": "Avatar rengi: otomatik",
   "agentSettings.avatar.autoInitial": "O",
@@ -154,17 +163,20 @@
   "agentSettings.avatar.processFailed": "Ajanın avatarı işlenemedi.",
   "agentSettings.runtime.model": "Ajanın modeli",
   "agentSettings.runtime.modelUnavailable": "Modeller, bir ajan CLI'ı bağlandıktan sonra kullanılabilir.",
+  "agentSettings.runtime.access": "Erişim",
   "agentSettings.runtime.accessLabel": "Ajanın erişimi",
   "agentSettings.runtime.busyMessage": "Çalışırken",
   "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",
   "agentSettings.runtime.workingDirectory": "Çalışma klasörü",
   "agentSettings.runtime.notAvailable": "Henüz mevcut değil",
+  "agentSettings.runtime.fullAccessNote":
     "Ajan, çalışma alanı ve paylaşılan klasör üzerinden bilgisayara tam erişimle çalışır.",
   "agentSettings.runtime.askNote":
     "Bir OpenBot aracı kullanmadan veya bir site yayımlamadan önce ve sağlayıcısı onay istediğinde size sorar.",
   "agentSettings.runtime.fullNote": "Size sorduğu sorular hariç, sormadan hareket eder.",
   "agentSettings.access.workspace": "Sadece çalışma alanı",
   "agentSettings.access.ask": "Önce sor",
+  "agentSettings.access.full": "Tam erişim",
   "agentSettings.busyMessage.appDefaultQueue": "Uygulama varsayılanı (Kuyruk)",
   "agentSettings.busyMessage.appDefaultSteer": "Uygulama varsayılanı (Yönlendir)",
   "agentSettings.busyMessage.hostDefaultQueue": "Ana makine varsayılanı (Kuyruk)",
@@ -177,10 +189,12 @@
   "agentSettings.notificationLevel.server": "Sunucu varsayılanı ({level})",
   "agentSettings.notificationLevel.note":
     "Bu seçim yalnızca sizin için geçerlidir ve tüm cihazlarınızda uygulanır. Sunucu sessize alınmışsa veya “Hiçbir şey” seçiliyse bu ajan da sessiz kalır.",
+  "agentSettings.newChat.title": "Yeni sohbet",
   "agentSettings.newChat.description":
     "Ajan sıfırdan başlar ve gerektiğinde bu sohbette arama yapabilir. Yapılandırması kalır.",
   "agentSettings.newChat.button": "Başla",
   "agentSettings.newChat.confirmTitle": "{name} ile yeni sohbet başlatılsın mı?",
+  "agentSettings.newChat.confirmDescription":
     "Ajan sıfırdan başlar ve gerektiğinde bu sohbete yine bakabilir. Mesajlar bir ayırıcının üstünde görünmeye devam eder. Talimatlar, model, araçlar, anılar, çalışma alanı ve tarayıcı değişmez.",
   "agentSettings.newChat.confirm": "Yeni sohbete başla",
   "agentSettings.newChat.failed": "Yeni sohbet başlatılamadı.",
@@ -199,30 +213,41 @@
   "agentSettings.deleteAgent.button": "Sil",
   "agentSettings.fullAccess.title": "Bu ajana tam erişim tanınsın mı?",
   "agentSettings.fullAccess.askTitle": "Bu ajan çalışma alanının dışında çalışabilsin mi?",
+  "agentSettings.fullAccess.description":
     "Ajan, kullanıcı hesabınızın erişebildiği her dosyayı okuyabilir, değiştirebilir ve silebilir; her komutu çalıştırabilir ve ağı kullanabilir. Yanlış anlaşılan tek bir talimat veya kötü amaçlı bir web sayfası kişisel dosyalarınıza ulaşabilir.",
   "agentSettings.fullAccess.noApproval":
     "Ajan bundan sonra size önce sormadan komut çalıştırır, dosyaları değiştirir, araç kullanır ve site yayımlar.",
   "agentSettings.fullAccess.confirm": "Tam erişim ver",
   "agentSettings.fullAccess.askConfirm": "Önce sor",
+  "agentSettings.links.usage": "Kullanım",
   "agentSettings.links.apps": "Uygulamalar",
   "agentSettings.links.appsScope": "Tüm ajanlar",
   "agentSettings.links.memories": "Anılar",
   "agentSettings.links.memoriesCount": { one: "{count} kayıtlı", other: "{count} kayıtlı" },
+  "agentSettings.links.skills": "Beceriler",
   "agentSettings.links.skillsCount": { one: "{count} atanmış", other: "{count} atanmış" },
+  "agentSettings.links.tables": "Tablolar",
   "agentSettings.links.tablesCount": {
     one: "{count} tablo",
     other: "{count} tablo",
   },
+  "agentSettings.links.files": "Dosyalar",
+  "agentSettings.links.routines": "Rutinler",
   "agentSettings.links.routinesCount": { one: "{count} yapılandırılmış", other: "{count} yapılandırılmış" },
   "agentSettings.checkIn.label": "Kendiliğinden kontrol eder",
   "agentSettings.checkIn.routineName": "Kontrol",
   "agentSettings.checkIn.failed": "Kontrol değiştirilemedi. Tekrar deneyin.",
+  "agentSettings.runtime.workspaceNote":
     "Yalnızca çalışma alanı seçeneği, yazma işlemlerini bu ajanın çalışma alanı, paylaşılan klasör ve geçici klasörlerle sınırlar. Okuma ve ağ erişimi açık kalır.",
   "agentSettings.runtime.workspaceEnforcedCommand": "Dışarıya yazması gereken bir komut önce size sorar.",
+  "agentSettings.runtime.workspaceEnforcedClaude":
     "Dışarıdaki bir dosya düzenlemesi önce size sorar. Bir komut dışarıya yazamaz.",
+  "agentSettings.runtime.workspaceUnlimited":
     "Bilgisayar Kullanımı ve OpenBot tarayıcısı sınırlanmaz; Bilgisayar Kullanımı'nı aşağıdan kapatabilirsiniz.",
+  "agentSettings.computerUse.title": "Bilgisayar Kullanımı",
   "agentSettings.computerUse.description": "Bu ajanın bu bilgisayardaki uygulamaları kontrol etmesine izin ver",
   "agentSettings.automation.title": "Yerel komut dosyaları",
+  "agentSettings.automation.description":
     "Ana makinedeki betiklerin mesaj göndermesine, rutin çalıştırmasına, soruları yanıtlamasına ve onayları kabul veya reddetmesine izin ver",
   "agentSettings.agentNewChat.title": "Ajan yeni sohbetler başlatır",
   "agentSettings.agentNewChat.description":
@@ -276,12 +301,6 @@
   "agentSettings.browserProfile.manage": "Yönet",
   "agentSettings.browserProfile.movedNote":
     "Sitelerdeki oturumlar eski profilde kalır. Ajanın bu sitelerde yeniden oturum açması gerekir.",
-  "agentSettings.runtime.busyMessage": "Çalışırken",
-  "agentSettings.runtime.busyMessageLabel": "Ajan çalışırken gönderilen mesajlar",
-  "agentSettings.busyMessage.appDefaultQueue": "Uygulama varsayılanı (Kuyruk)",
-  "agentSettings.busyMessage.appDefaultSteer": "Uygulama varsayılanı (Yönlendir)",
-  "agentSettings.busyMessage.queue": "Kuyruk",
-  "agentSettings.busyMessage.steer": "Yönlendir",
-  "agentSettings.busyMessage.steerUnsupported":
-    "{provider} çalışan bir turu yönlendiremez. Çalışırken gönderilen mesajlar kuyrukta bekler.",
+  "agentSettings.runtime.workspaceEnforcedProcess":
     "{provider} işleminin tamamı bir korumalı alanda çalışır, bu yüzden dışarıya yazma başarısız olur. Yalnızca macOS'ta kullanılabilir.",
+} as const satisfies PartialTranslation<typeof source>;

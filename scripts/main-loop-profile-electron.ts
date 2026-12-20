@@ -7,7 +7,9 @@ import { MainLoopProfiler, summarizeCpuProfile } from "../src/main/main-loop-pro
 import { type MainLoopStallProfile, ResourceMonitor } from "../src/main/resource-monitor";
 import { StatementTimings } from "../src/main/resource-summary";
 import { TraceFile } from "../src/main/trace-file";
+import { configureProbeProfile } from "./electron-probe-profile";
 
+const { argument, userDataPath } = configureProbeProfile();
 const appRoot = dirname(fileURLToPath(import.meta.url));
 
 function blockMainLoopForTest(durationMs: number): number {

@@ -15,6 +15,7 @@ export const messages = {
   "mobile.channel.retry.pauseAll": "Alle Versuche pausieren",
   "mobile.channel.retry.settings": "Wiederholungen",
   "mobile.channel.retry.cost": "Bei Kosten über 0,25 USD pro Runde nur einmal wiederholen.",
+  "mobile.channel.route.info": "Info",
   "mobile.channel.route.memories": "Erinnerungen",
   "mobile.channel.route.memory": "Erinnerung",
   "mobile.channel.route.routines": "Routinen",

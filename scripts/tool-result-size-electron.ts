@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { redactText } from "@openbot/logging";
-import { app, BrowserWindow, nativeImage, screen, webContents } from "electron";
+import { app, type BrowserWindow, nativeImage, screen, webContents } from "electron";
 import { z } from "zod";
 import { BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams, DynamicToolResult } from "../src/backend/protocol";
+import { destroyFixture, hiddenFixtureWindow, launchFixture } from "./browser-electron-fixture";
 import { waitForPresentedFrame } from "./browser-smoke-frames";
 import { parseBrowserToolText } from "./browser-snapshot-text";
+import { argument, fixturePaths, listenOnLoopback, writeFixtureReport } from "./electron-fixture";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
 const BOX = { left: 300, top: 200, width: 120, height: 80 };
 const LARGE_VALUE = `Array.from({ length: 900 }, (_, id) => ({ id, name: "item " + id, text: "lorem ipsum dolor sit" }))`;
@@ -29,11 +32,15 @@ let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
 let sequence = 0;
 
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
   try {
-    await new Promise<void>((resolve, reject) => {
+    const port = await listenOnLoopback(server);
+    const origin = `http://127.0.0.1:${port}`;
     await app.whenReady();
-    window = new BrowserWindow({
-      show: false,
+    window = hiddenFixtureWindow();
+    browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"));
     const host = browser;
     const call = (tool: string, args: DynamicToolCallParams["arguments"]) =>
       runCauseEffect(
@@ -214,13 +221,17 @@ let sequence = 0;
       scope:
         "Owned hidden native process, temporary profile, and loopback pages. BrowserHost.handleDynamicTool. No provider calls. Image tokens are Claude's width × height / 750 estimate before any provider resize.",
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, measurements, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      measurements,
+      reason: redactText(String(error)),
+    });
     process.exitCode = 1;
   } finally {
-    if (browser) await runCauseEffect(browser.destroy());
-    if (window && !window.isDestroyed()) window.destroy();
+    await destroyFixture(browser, window);
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     app.exit(Number(process.exitCode ?? 0));

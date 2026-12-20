@@ -1,21 +1,31 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/provider";
+
+export const messages = {
   "provider.availableHere": "Можно использовать на этом компьютере",
   "provider.availableOnHost": "Работает на {name}",
   "provider.custom.name": "Собственный провайдер",
   "provider.custom.description": "Ваш собственный эндпоинт модели",
   "provider.custom.addLabel": "Добавить собственного провайдера",
   "provider.custom.installLabel": "Подключить собственного провайдера",
+  "provider.endpointCount": {
     one: "Эндпоинтов: {count}",
     few: "Эндпоинтов: {count}",
     many: "Эндпоинтов: {count}",
     other: "Эндпоинтов: {count}",
+  },
+  "provider.customAgentCount": {
     one: "{count} собственный агент",
     few: "{count} собственных агента",
     many: "{count} собственных агентов",
     other: "{count} собственного агента",
+  },
+  "provider.manageEndpoints": {
     one: "Управление эндпоинтами: {count}",
     few: "Управление эндпоинтами: {count}",
     many: "Управление эндпоинтами: {count}",
     other: "Управление эндпоинтами: {count}",
+  },
   "provider.refresh": "Перепроверить",
   "provider.refreshLabel": "Обновить данные провайдеров",
   "provider.refreshingLabel": "Идёт проверка провайдеров",
@@ -23,6 +33,7 @@
   "provider.status.connecting": "Подключается",
   "provider.status.updateAvailable": "Есть обновление",
   "provider.status.settingUp": "Настраивается",
+
   "provider.status.updateFailed": "Ошибка обновления",
   "provider.status.updateWaiting": "Ожидание",
   "provider.status.setupFailed": "Ошибка настройки",
@@ -47,6 +58,7 @@
   "provider.action.copyDiagnostics": "Скопировать диагностику",
   "provider.action.cancelRestart": "Не перезапускать",
   "provider.restartPending": "Перезапуск после завершения текущих задач",
+
   "provider.endpointWait.title": "Изменения эндпоинтов ждут",
   "provider.endpointWait.agents":
     "{name} прочитает изменения эндпоинтов, когда остановится фоновая работа {agents}, — до 30 минут после того, как эта работа затихнет.",
@@ -55,6 +67,8 @@
   "provider.endpointWait.restart": "Перезапуск прочитает их сейчас и остановит эту работу.",
   "provider.picker.customPendingBackground":
     "Модели ваших эндпоинтов ещё не загружены. Провайдер прочитает их, когда остановится фоновая работа его агентов. В разделе «Настройки сервера > Провайдеры» видно, каких агентов.",
+  "provider.action.install": "Установить",
+  "provider.action.signIn": "Войти",
   "provider.action.apiKey": "Ключ API",
   "provider.action.signInWithCode": "Войти с помощью кода",
   "provider.action.signInWithCodeAt": "Войти по коду ({site})",
@@ -75,11 +89,14 @@
   "provider.aria.addressFallback": "Вставить адрес входа для {name}",
   "provider.aria.moreActions": "Ещё действия для {name}",
   "provider.aria.use": "Работать с {name} в OpenBot",
+
   "provider.use.inUseOne": "{agent} использует {name}. Смените модель этого агента, затем выключите {name}.",
+  "provider.use.inUse": {
     one: "{count} агент использует {name}. Смените модель этого агента, затем отключите {name}.",
     few: "{count} агента используют {name}. Смените модель этих агентов, затем отключите {name}.",
     many: "{count} агентов используют {name}. Смените модель этих агентов, затем отключите {name}.",
     other: "{count} агента используют {name}. Смените модель этих агентов, затем отключите {name}.",
+  },
   "provider.codeLogin.title": "Вход в {name} с помощью кода",
   "provider.codeLogin.description": "Завершите вход на телефоне или в другом браузере. OpenBot подождёт здесь.",
   "provider.codeLogin.starting": "Получение кода от {name}…",
@@ -98,6 +115,7 @@
   "provider.codeLogin.pasteExpired": "Этот вход прерван.",
   "provider.codeLogin.pasteExpiresIn": "Ждём вас. Этот вход прервётся через {time}.",
   "provider.codeLogin.linkTitle": "Войти в {name} через другое устройство",
+
   "provider.codeLogin.pageTitle": "Вход в {name}",
   "provider.codeLogin.addressDescription": "Завершите вход в браузере. Это окно закроется, когда вход будет выполнен.",
   "provider.codeLogin.pageDescription": "Эта страница открыта в браузере на {host}. Войдите здесь.",
@@ -106,6 +124,7 @@
   "provider.codeLogin.linkStep": "Войдите в {name}. OpenBot продолжит автоматически.",
   "provider.codeLogin.thisComputerDescription":
     "Откройте эту ссылку в браузере на этом компьютере. OpenBot ждёт здесь.",
+  "provider.codeLogin.copyLink": "Копировать ссылку",
   "provider.codeLogin.chatgptDeviceSetting":
     "В ChatGPT на компьютере откройте настройки безопасности и включите вход по коду устройства для Codex. Для рабочего аккаунта его включает администратор рабочего пространства.",
   "provider.useApp.title": "Подключите {name} в приложении OpenBot",
@@ -117,8 +136,11 @@
   "provider.region.mainlandChina": "{site} (Китай)",
   "provider.region.global": "{site} (глобальный)",
   "provider.picker.noEndpoints": "Эндпоинтов ещё нет",
+  "provider.picker.customCounts": "{endpoints} · {agents}",
   "provider.picker.agentModel": "Модель для агента",
+  "provider.picker.model": "Модель",
   "provider.picker.title": "Выберите модель агента",
+  "provider.picker.providers": "Провайдеры моделей",
   "provider.picker.downloading": "Скачивание: {percent}",
   "provider.picker.unavailable": "{name} сейчас недоступен.",
 
@@ -140,14 +162,17 @@
   "provider.picker.showCustomModels": "Показать модели",
   "provider.picker.museNoModels":
     "Muse не прислал моделей для этой учётной записи. Возможно, Muse недоступен в стране, где работает этот агент. Выберите модель другого провайдера.",
+  "provider.picker.customEmpty":
     "Добавьте совместимый с OpenAI эндпоинт: сервер моделей на этом компьютере или любой сервис с базовым URL и ключом.",
   "provider.picker.customPending":
     "Модели ваших эндпоинтов ещё не загружены. Провайдер прочитает их, когда завершится текущая задача.",
   "provider.picker.customUnlisted": "{name} не показывает модели ваших эндпоинтов.",
   "provider.picker.editEndpoints": "Изменить эндпоинты",
   "provider.picker.defaultModelLabel": "{name} (по умолчанию)",
+  "provider.picker.usageLimit": "Лимит использования исчерпан",
   "provider.picker.usageLimitWindow": "Лимит ({window})",
   "provider.picker.usageLimitResets": "{limit} · Сброс: {time}",
+  "provider.picker.usageLimitLabel": "{name}, лимит использования исчерпан",
   "provider.picker.usageLimitResetsLabel": "{name}, лимит использования исчерпан, сброс: {time}",
   "provider.picker.effort": "Уровень усилий",
   "provider.picker.effortLabel": "Уровень усилий агента",
@@ -168,6 +193,7 @@
   "provider.status.signInRequired": "Нужен вход",
   "provider.model.free": "Бесплатная",
   "provider.model.new": "Новая",
+  "provider.model.default": "по умолчанию",
   "provider.effort.none": "Нет",
   "provider.effort.minimal": "Минимальное",
   "provider.effort.low": "Низкий",
@@ -238,6 +264,7 @@
   "provider.openCodeKey.saveFailed": "Ключ сохранить не удалось.",
   "provider.openCodeKey.removeFailed": "Ключ удалить не удалось.",
   "provider.openCodeKey.reconnectFailed": "Не удалось подключиться снова.",
+
   "provider.account.add": "Добавить аккаунт",
   "provider.account.addLabel": "Добавить ещё один аккаунт {name}",
   "provider.account.addWithCode": "Добавить аккаунт по коду",
@@ -255,6 +282,7 @@
   "provider.account.usedBy": "Используют: {agents}",
   "provider.account.sameEmail": "Тот же адрес эл. почты, что у {name}",
   "provider.account.failed": "Ошибка входа",
+  "provider.account.moreActions": "Другие действия для {name}",
   "provider.account.renameLabel": "Имя: {name}",
   "provider.account.signInAgain": "Войти снова",
   "provider.account.cancelSignIn": "Отменить вход",
@@ -355,6 +383,7 @@
   "provider.settings.environmentCodexHint":
     "OPENAI_BASE_URL с ключом OPENAI_API_KEY отправляет запросы ChatGPT к моделям по этому адресу.",
   "provider.settings.environmentShellNote": "Команды, которые запускают агенты, могут читать эти значения.",
+  "provider.settings.environmentAdd": "Добавить переменную",
   "provider.settings.environmentNamePlaceholder": "VARIABLE_NAME",
   "provider.settings.environmentValuePlaceholder": "Значение",
   "provider.settings.environmentSaved": "Сохранено",
@@ -379,6 +408,7 @@
   },
   "provider.settings.modelsSearch": "Поиск моделей",
   "provider.settings.modelsHideAll": "Скрыть все",
+  "provider.settings.modelsReset": "Сбросить по умолчанию",
   "provider.settings.modelsShowAll": "Показать все",
   "provider.settings.modelShow": "Показывать {name} ({id}) в выборе модели",
   "provider.settings.modelsNoMatch": "Нет моделей по вашему запросу.",
@@ -392,3 +422,4 @@
   "provider.settings.disconnectLocalOnly":
     "OpenBot выходит из {provider} на этом компьютере. {provider} CLI в терминале остаётся в своём аккаунте.",
   "provider.settings.updateAll": "Обновить все",
+} as const satisfies PartialTranslation<typeof source>;

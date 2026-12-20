@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/update";
+
+export const messages = {
   "update.action.check": "Procurar atualizações",
   "update.action.checking": "Procurando atualizações…",
   "update.action.download": "Baixar a atualização",
@@ -19,6 +23,7 @@
   "update.provider.waiting": "Atualização de {name} aguardando",
   "update.provider.failed": "Falha ao atualizar {name}",
   "update.provider.settingUp": "Em configuração",
+  "update.provider.failedRetry": "A atualização falhou. Tente novamente.",
   "update.provider.unknownVersion": "versão não identificada",
   "update.provider.remoteHost": "As atualizações da CLI do provedor rodam no computador que a hospeda.",
   "update.provider.unavailable": "As atualizações de provedores não estão disponíveis.",
@@ -32,14 +37,22 @@
   "update.scheduled.now": "O OpenBot reinicia quando a atualização for baixada.",
   "update.scheduled.cancel": "Cancelar a atualização",
   "update.scheduled.cancelFailed": "Falha ao cancelar a atualização.",
+  "update.idleRestart.relaunchTitle": "O OpenBot reinicia quando os agentes estiverem ociosos",
+  "update.idleRestart.updateTitle": "O OpenBot instala a atualização quando os agentes estiverem ociosos",
   "update.idleRestart.description": "As rotinas continuam sendo executadas até lá.",
+  "update.idleRestart.waitingFor": "Aguardando {reasons}.",
   "update.idleRestart.cancel": "Não reiniciar",
   "update.idleRestart.openSettings": "Configurações de atualização",
+  "update.idleRestart.restartNow": "Reiniciar agora",
   "update.idleRestart.restartNowTitle": "Reiniciar o OpenBot agora?",
   "update.idleRestart.restartNowDescription": "Turnos de agente e execuções de rotina não concluídos param agora.",
   "update.idleRestart.keepWaiting": "Continuar aguardando",
+  "update.idleRestart.cancelFailed": "Não foi possível cancelar a reinicialização.",
+  "update.idleRestart.requestFailed": "Não foi possível agendar a reinicialização.",
+  "update.idleRestart.failedTitle": "O OpenBot não reiniciou",
   "update.whatsNew.title": "O que há de novo no OpenBot",
   "update.whatsNew.description": "Os novos recursos e as mudanças desta versão do OpenBot.",
+  "update.whatsNew.version": "Versão {version}",
   "update.whatsNew.updatedFrom": "Atualização de {from} para {to}",
   "update.whatsNew.group.added": "Novo",
   "update.whatsNew.group.changed": "Melhorado",
@@ -52,14 +65,18 @@
   "update.whatsNew.hideFixes": "Esconder correções",
   "update.whatsNew.loading": "Carregando as notas da versão…",
   "update.whatsNew.failed.title": "Não foi possível carregar as notas da versão",
+  "update.whatsNew.failed.body":
     "Verifique se você está online e tente de novo. O registro de alterações completo também mostra todas as mudanças.",
   "update.whatsNew.empty.title": "Esta versão não traz recursos novos",
+  "update.whatsNew.empty.body":
     "Esta versão não tem notas para mostrar aqui. O registro de alterações completo mostra todas as mudanças.",
   "update.whatsNew.changelog": "Todas as alterações",
   "update.whatsNew.changelogFailed": "O OpenBot não conseguiu abrir o registro de alterações.",
   "update.whatsNew.done": "Ok, entendi",
+  "update.required.title": "Atualização necessária",
   "update.required.description":
     "O OpenBot {version} não é mais compatível. Atualize para a versão {minimum} ou mais recente para continuar.",
   "update.required.download": "Baixar o OpenBot",
   "update.required.continue": "Continuar sem atualizar",
   "update.required.failed": "A atualização não terminou.",
+} as const satisfies PartialTranslation<typeof source>;

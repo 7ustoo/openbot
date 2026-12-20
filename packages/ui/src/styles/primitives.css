@@ -584,6 +584,16 @@
   padding: var(--openbot-space-2) var(--openbot-space-3);
 }
 
+:where(.ui-textarea)::-webkit-resizer {
+  --grip-color: var(--openbot-text-muted);
+
+  background:
+    linear-gradient(135deg, transparent 46%, var(--grip-color) 46% 50%, transparent 50%) right bottom / 50% 50%
+    no-repeat,
+    linear-gradient(135deg, transparent 62%, var(--grip-color) 62% 66%, transparent 66%) right bottom / 50% 50%
+    no-repeat var(--openbot-bg-control);
+}
+
 .ui-textarea-resizable {
   position: relative;
   display: grid;

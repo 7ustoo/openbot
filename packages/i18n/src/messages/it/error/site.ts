@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/site";
+
+export const messages = {
   "error.site.absolutePath": "Indica il percorso assoluto della directory del sito.",
   "error.site.rootSymlink": "I link simbolici non sono ammessi nei siti ospitati.",
   "error.site.notDirectory": "L’origine del sito deve essere una cartella.",
@@ -36,3 +40,4 @@
     other:
       "Questo computer non è un server, e il suo account ha raggiunto il limite di {count} siti attivi. Per pubblicare un altro sito, elimina un sito o usa un server cloud con un piano che ha più siti.",
   },
+} as const satisfies PartialTranslation<typeof source>;

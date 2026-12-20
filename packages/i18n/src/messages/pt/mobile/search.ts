@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/search";
+
+export const messages = {
   "mobile.search.clear": "Limpar pesquisa",
   "mobile.search.close": "Fechar busca",
   "mobile.search.goTo": "Ir para",
@@ -18,6 +22,7 @@
   "mobile.search.thread.send": "Iniciar tópico",
   "mobile.search.thread.startedBy": "{name} iniciou o tópico",
   "mobile.search.thread.failedFor": "O tópico de {name} falhou",
+  "mobile.search.thread.tryAgain": "Tentar novamente",
   "mobile.search.filter.all": "Tudo",
   "mobile.search.filter.agents": "Agentes",
   "mobile.search.filter.channels": "Canais",
@@ -30,6 +35,7 @@
   "mobile.search.seeAllLabel": "Ver tudo em {section}",
   "mobile.search.emptyTitle": "Nenhum resultado correspondente",
   "mobile.search.emptyBody": "Tente uma busca diferente.",
+  "mobile.search.hintTitle": "Buscar mensagens",
   "mobile.search.hintBody": "Digite uma palavra de uma mensagem em um chat com um agente.",
   "mobile.search.loading": "Buscando…",
   "mobile.search.failedTitle": "Não foi possível carregar todos os resultados",
@@ -40,3 +46,4 @@
   "mobile.search.authorText": "{author}: {text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "Pausada",
+} as const satisfies PartialTranslation<typeof source>;

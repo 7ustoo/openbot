@@ -234,6 +234,7 @@ export const messages = {
   "settings.backgroundProcesses.stopLabel": "Prozess {pid} stoppen",
   "settings.backgroundProcesses.stopFailed": "Der Prozess konnte nicht gestoppt werden.",
   "settings.keepRemoteSessions.title": "Schnelle Serververbindung",
+  "settings.keepRemoteSessions.description":
     "Behalte die Verbindung zu den Servern, denen du beigetreten bist, zwischen Starts bei. OpenBot startet etwa eine Sekunde schneller. Wenn du OpenBot beendest, trennt der OpenBot-Dienst die Verbindung nicht.",
   "settings.permissions.title": "Berechtigungen",
   "settings.notifications.whatYouHear": "Worüber du informiert wirst",

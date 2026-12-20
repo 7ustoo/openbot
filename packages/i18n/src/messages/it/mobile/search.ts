@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/search";
+
+export const messages = {
   "mobile.search.clear": "Cancella la ricerca",
   "mobile.search.close": "Chiudi ricerca",
   "mobile.search.goTo": "Vai a",
@@ -42,3 +46,4 @@
   "mobile.search.authorText": "{author}: {text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "Sospesa",
+} as const satisfies PartialTranslation<typeof source>;

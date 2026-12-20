@@ -484,6 +484,7 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.week": "אילו פוסטים מתוזמנים לשבוע הבא?",
   "marketplace.plugin.postiz.prompt.draft": "כתוב טיוטת פוסט ל-LinkedIn על הגרסה החדשה שלנו, אבל אל תתזמן אותו.",
   "marketplace.plugin.trypost.tagline": "תזמון פוסטים ברשתות חברתיות",
+  "marketplace.plugin.trypost.description":
     "TryPost מאפשר לסוכנים להציג את הערוצים המחוברים שלך, לנסח, לתזמן, להוסיף לתור ולפרסם פוסטים ב-X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest ועוד. הסוכנים יכולים גם לקרוא נתוני ניתוח, לנהל רעיונות ואישורים ולקבוע שעות פרסום. התחבר לחשבון TryPost שלך דרך הדפדפן ובחר סביבת עבודה. סוכנים יכולים לפרסם פוסט מיד, לכן בדוק כל פוסט לפני שתאשר אותו.",
   "marketplace.plugin.trypost.app": "ערוצים, פוסטים, תור, רעיונות וניתוחים, דרך שרת MCP של TryPost עם התחברות בדפדפן.",
   "marketplace.plugin.trypost.prompt.week": "אילו פוסטים מתוכננים לשבוע הנוכחי?",

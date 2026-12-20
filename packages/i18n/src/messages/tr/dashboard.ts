@@ -70,10 +70,12 @@ export const messages = {
   "dashboard.doc.publishConfirm.protectedText":
     "Bu sayfayı yalnızca bağlantıya ve parolaya sahip kişiler açabilir. Herkese açık sayfa, siz güncelleyene kadar değişmez.",
   "dashboard.doc.publishConfirm.confirm": "Yayımla",
+  "dashboard.doc.linkCopied": "Bağlantı kopyalandı",
   "dashboard.doc.protected": "Parola korumalı",
   "dashboard.doc.password.optional": "Parola (isteğe bağlı)",
   "dashboard.doc.password.label": "Parola",
   "dashboard.doc.password.hint": "Sayfayı yalnızca parolayı bilen kişiler açabilir. 8 ile 128 karakter kullanın.",
+  "dashboard.doc.password.invalid": "8 ile 128 karakter kullanın.",
   "dashboard.doc.password.set": "Parola belirle",
   "dashboard.doc.password.change": "Parolayı değiştir",
   "dashboard.doc.password.remove": "Parolayı kaldır",

@@ -1,7 +1,12 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/notification";
+
+export const messages = {
   "notification.needsInput": "Girdinizi bekliyor.",
   "notification.needsApproval": "Onayınızı bekliyor.",
   "notification.needsBrowserStep": "Tarayıcıda bir adımı tamamlamanız gerekiyor.",
   "notification.waitsForSignIn": "{provider} oturumunun açılmasını bekliyor.",
+  "notification.needsApprovalFor": "Onayınıza ihtiyaç duyuyor: {action}",
   "notification.finished": "Çalışmayı bitirdi.",
   "notification.workflowApproval": "Bir adım onayınızı bekliyor.",
   "notification.workflowOutput": "Bir iş akışının yeni bir sonucu var.",
@@ -27,3 +32,4 @@
   "notification.welcome": "Bir ajanın size ihtiyacı olduğunda OpenBot bunu burada bildirir.",
   "notification.toast.region": "Bildirim alanı",
   "notification.toast.close": "Bildirimi gizle",
+} as const satisfies PartialTranslation<typeof source>;

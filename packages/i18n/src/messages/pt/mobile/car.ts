@@ -25,6 +25,7 @@ export const messages = {
   "mobile.car.workflow.failed": "Falhou",
   "mobile.car.workflow.stopped": "Parado",
   "mobile.car.workflow.approval": "Aguardando aprovação",
+  "mobile.car.empty.title": "Nenhum agente ainda",
   "mobile.car.empty.detail": "Os agentes que você adicionar no OpenBot aparecem aqui.",
   "mobile.car.signedOut.title": "Você saiu do OpenBot",
   "mobile.car.signedOut.detail": "Seus agentes aparecem aqui depois que você entrar.",

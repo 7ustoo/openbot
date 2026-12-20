@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/composer";
+
+export const messages = {
   "composer.queueEdit.body":
     "Вы редактируете сообщение в очереди. Сохраните или отмените правку, чтобы разрешить его выполнение.",
+  "composer.queueEdit.cancel": "Отменить правку",
   "composer.feedbackFix.body":
     "Исправление отчёта #{number}. Отправьте запрос или отмените, чтобы оставить отчёт как есть.",
   "composer.feedbackFix.cancel": "Отмена",
@@ -10,6 +15,7 @@
     many: "{name}: в браузере открыто {count} страниц.",
     other: "{name}: в браузере открыто {count} страницы.",
   },
+  "composer.browserTab.open": "Открыть страницу",
   "composer.browserTab.hide": "Скрыть",
   "composer.providerWait.offlineTitle": "Нет подключения к интернету",
   "composer.providerWait.offline": "{provider} не сможет ответить, пока этот компьютер не подключится к сети.",
@@ -19,11 +25,13 @@
   "composer.signIn.body": "Чтобы отправлять сообщения, войдите в {provider}.",
   "composer.signIn.pending": "Входим…",
   "composer.signIn.label": "Выполнить вход в {provider}",
+  "composer.signIn.action": "Войти",
   "composer.updateKey.action": "Сменить ключ",
   "composer.verifyAccount.action": "Подтвердить аккаунт",
   "composer.update.body": "Чтобы продолжить, обновите {provider}.",
   "composer.update.manual": "Чтобы продолжить, обновите {provider} на компьютере, где он работает.",
   "composer.update.pending": "Обновляем…",
+  "composer.update.action": "Обновить",
   "composer.imageInput.body":
     "{model} получает только текст, поэтому не видит прикреплённые изображения. Если эта модель умеет читать изображения, включите для неё изображения.",
   "composer.imageInput.label": "Включить изображения для {model}",
@@ -48,7 +56,11 @@
   "composer.picker.option.file": "Файл: {name}",
   "composer.picker.everyone": "Все",
   "composer.picker.everyoneDescription": "Отвечает каждый агент канала",
+  "composer.picker.badge.agent": "Агент",
+  "composer.picker.badge.file": "Файл",
   "composer.picker.badge.custom": "Пользовательский",
+  "composer.picker.badge.system": "Системный",
+  "composer.picker.badge.workspace": "Рабочее пространство",
   "composer.picker.badge.marketplace": "Маркетплейс",
   "composer.picker.badge.channel": "Канал",
   "composer.picker.skillLabel": "Вставить навык или MCP-сервер",
@@ -72,13 +84,16 @@
   "composer.voice.requesting": "Запрашиваем доступ к микрофону",
   "composer.voice.transcribing": "Расшифровываем голосовой запрос",
   "composer.voice.start": "Надиктовать запрос",
+  "composer.voice.blocked":
     "Доступ к микрофону заблокирован. Разрешите OpenBot пользоваться микрофоном в системных настройках.",
   "composer.voice.noMicrophone": "Микрофона нет.",
   "composer.voice.startFailed": "OpenBot не смог начать запись голоса.",
   "composer.voice.microphoneUnavailable":
     "OpenBot не удалось открыть микрофон. Закройте другие приложения, которые его используют, проверьте, что он подключён и разрешён в системных настройках, и повторите попытку.",
+  "composer.voice.transcribeFailed": "OpenBot не смог расшифровать эту запись.",
   "composer.reply.toYou": "Вы отвечаете на своё сообщение",
   "composer.reply.toAgent": "Вы отвечаете агенту",
+  "composer.reply.attachment": "Вложение",
   "composer.reply.cancel": "Не отвечать",
   "composer.attachment.remove": "Удалить {name}",
   "composer.attachment.adding": "Добавление {name}",
@@ -96,11 +111,13 @@
   "composer.suggestion.description":
     "Предлагаемое сообщение: {text}. Нажмите Tab, чтобы использовать его, или Esc, чтобы убрать.",
   "composer.add.label": "Добавить к запросу",
+  "composer.add.files": "Прикрепить файлы",
   "composer.add.teach": "Научить задаче",
   "composer.add.skill": "Применить навык",
   "composer.upload.cancel": "Прервать загрузку",
   "composer.upload.uploading": "Загрузка {name}",
   "composer.upload.progress": "{sent} из {total}",
+  "composer.upload.failed": "Не удалось загрузить",
   "composer.upload.retry": "Повторить {name}",
   "composer.voice.progress": "Скачивание голосовой модели: {progress}%",
   "composer.voice.recording": "Идёт запись голоса",
@@ -113,6 +130,8 @@
   "composer.send.saveQueued": "Сохранить сообщение из очереди",
   "composer.send.voice": "Отправить голосом",
   "composer.send.message": "Отправить",
+  "composer.send.answer": "Отправить ответ",
+  "composer.send.nextQuestion": "Следующий вопрос",
   "composer.send.answers": "Отправить ответы",
   "composer.send.stop": "Прервать агента",
   "composer.send.hint.enter": "Отправка — Enter, перенос строки — Shift+Enter.",
@@ -195,9 +214,11 @@
   "composer.picker.option.thread": "Ветка {name}",
   "composer.picker.section.agents": "Агенты",
   "composer.picker.section.files": "Файлы",
+  "composer.picker.section.tabs": "Вкладки браузера",
   "composer.picker.section.threads": "Ветки",
   "composer.picker.section.messages": "В сообщениях",
   "composer.token.tab": "Вкладка браузера {name}",
   "composer.token.thread": "Ветка {name}",
   "composer.token.unavailableTab": "Закрытая вкладка браузера {name}",
   "composer.token.unavailableThread": "Недоступная ветка {name}",
+} as const satisfies PartialTranslation<typeof source>;

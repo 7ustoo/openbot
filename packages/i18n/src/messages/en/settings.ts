@@ -153,9 +153,13 @@ export const messages = defineMessages("settings", {
   "settings.externalLinks.useCommand": "Use",
   "settings.externalLinks.fallback.title": "Could not open {name}",
   "settings.externalLinks.fallback.description": "The link opened in the default browser.",
+  "settings.sendShortcut.title": "Send shortcut",
   "settings.sendShortcut.description": "Choose the keys that send a message on this device and browser.",
   "settings.chatOrder.description":
     "Choose how the sidebar sorts chats on this device. Manual and Recent activity turn off the Unread group.",
+  "settings.sendShortcut.enter": "Enter to send",
+  "settings.sendShortcut.modEnterMac": "⌘Enter to send",
+  "settings.sendShortcut.modEnterWin": "Ctrl+Enter to send",
   "settings.showAgentSteps.title": "Show agent steps",
   "settings.showAgentSteps.description":
     "Open the thinking, tool steps and memory changes of each turn by default on this device and browser.",
@@ -221,6 +225,9 @@ export const messages = defineMessages("settings", {
   "settings.backgroundProcesses.stop": "Stop",
   "settings.backgroundProcesses.stopLabel": "Stop process {pid}",
   "settings.backgroundProcesses.stopFailed": "The process could not be stopped.",
+  "settings.keepRemoteSessions.title": "Fast connection to servers",
+  "settings.keepRemoteSessions.description":
+    "Keep the connection to your joined servers between launches. OpenBot starts about a second faster. When you quit OpenBot, the OpenBot service does not close the connection.",
   "settings.permissions.title": "Permissions",
   "settings.notifications.whatYouHear": "What you hear about",
   "settings.notifications.allDevices": "All my devices",

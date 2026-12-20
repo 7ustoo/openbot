@@ -41,6 +41,7 @@ import {
   isAvatarSeed,
   isBusyMessageMode,
   isCodexLiveVoice,
+  isFilePreviewPageUrl,
   isMessageReaction,
   isProviderAccountId,
   isReasoningEffort,
@@ -139,7 +140,7 @@ export function parseAgentId(value: unknown): string {
 }
 
 export function parseAgentIdList(value: unknown): string[] {
-  return parseIdentifierList(value, "agent IDs", AGENT_ACTIVE_QUEUES_LIMIT);
+  return parseIdentifierList(value, "agent IDs");
 }
 
 export function parseChannelId(value: unknown): string {
@@ -153,6 +154,11 @@ export function parseAttachmentId(value: unknown): string {
 export function parsePreviewPageHtml(value: unknown): string {
   if (typeof value !== "string" || value.length > CHAT_VISUAL_PAGE_LIMIT) throw new Error("Invalid preview page.");
   return value;
+}
+
+export function parseFilePreviewPageUrl(value: unknown): string {
+  if (isFilePreviewPageUrl(value)) return value;
+  throw new Error("Invalid file preview page URL.");
 }
 
 export function parseOptionalAgentId(value: unknown): string | undefined {
@@ -947,7 +953,17 @@ export function parseImportAttachments(value: unknown): ImportAttachmentsInput {
   if (!value.paths.every((path) => isString(path) && path.length > 0 && path.length <= INPUT_LIMITS.path)) {
     throw new Error("Invalid attachment path.");
   }
-  const data = value.data.map((item) => {
+  return {
+    paths: value.paths,
+    data: decodeAttachmentItems(value.data),
+    ...(value.requestId === undefined
+      ? {}
+      : { requestId: requireString(value.requestId, "requestId", INPUT_LIMITS.identifier) }),
+  };
+}
+
+function decodeAttachmentItems(items: unknown[]): ImportAttachmentsInput["data"] {
+  return items.map((item) => {
     if (
       !isObject(item) ||
       !isString(item.name) ||
@@ -960,13 +976,13 @@ export function parseImportAttachments(value: unknown): ImportAttachmentsInput {
     }
     return { name: item.name, mimeType: item.mimeType, bytes: item.bytes };
   });
-  return {
-    paths: value.paths,
-    data,
-    ...(value.requestId === undefined
-      ? {}
-      : { requestId: requireString(value.requestId, "requestId", INPUT_LIMITS.identifier) }),
-  };
+}
+
+export function parseAttachmentData(value: unknown): ImportAttachmentsInput["data"] {
+  if (!Array.isArray(value)) throw new Error("Invalid attachment data.");
+  if (value.length > INPUT_LIMITS.attachments)
+    throw new Error(sourceText("error.attachment.tooMany", { limit: INPUT_LIMITS.attachments }));
+  return decodeAttachmentItems(value);
 }
 
 export function parseChooseAttachments(value: unknown): ChooseAttachmentsInput {
@@ -1195,10 +1211,17 @@ export function parseReorderQueue(value: unknown): ReorderQueueInput {
   };
 }
 
-function parseIdentifierList(value: unknown, label: string): string[] {
+const identifierLimits = {
+  "agent IDs": AGENT_ACTIVE_QUEUES_LIMIT,
+  "attachment ids": INPUT_LIMITS.messageRecipients,
+  "attachment drafts": INPUT_LIMITS.messageRecipients,
+  "delivery ids": INPUT_LIMITS.queueReorder,
+};
+
+function parseIdentifierList(value: unknown, label: keyof typeof identifierLimits): string[] {
   if (
     !Array.isArray(value) ||
-    value.length > INPUT_LIMITS.messageRecipients ||
+    value.length > identifierLimits[label] ||
     !value.every((item) => isString(item) && item.length <= INPUT_LIMITS.identifier)
   ) {
     throw new Error(`Invalid ${label}.`);

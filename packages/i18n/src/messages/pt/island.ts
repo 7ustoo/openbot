@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/island";
+
+export const messages = {
   "island.surface.label": "Notch do MacBook do OpenBot",
   "island.surface.labelIsland": "Dynamic Island do OpenBot",
   "island.surface.interactionArea": "Zona de interação da Dynamic Island",
@@ -10,6 +14,9 @@
   "island.label.failed": "Tarefa do OpenBot com falha",
   "island.label.externalDisplay": "{label} no monitor externo",
   "island.badge.working": "Em ação",
+  "island.badge.message": "Mensagem",
+  "island.badge.question": "Perguntas",
+  "island.badge.approval": "Aprovação",
   "island.badge.takeover": "Assumir",
   "island.badge.failed": "Com falha",
   "island.status.replied": "enviou resposta",
@@ -36,6 +43,8 @@
   "island.action.answerInOpenBot": "Responder pelo OpenBot",
   "island.action.stopAgent": "Parar {name}",
   "island.action.failed": "Não funcionou. Tente novamente.",
+  "island.action.expand": "Expandir {label}",
+  "island.action.collapse": "Recolher {label}",
   "island.failure.fallback": "A tarefa foi interrompida antes de terminar.",
   "island.failure.title": "Tarefa falhou",
   "island.failure.detail": "A tarefa parou antes de terminar. Abra a conversa para tentar de novo.",
@@ -43,7 +52,12 @@
   "island.takeover.title": "A etapa do navegador precisa de você",
   "island.takeover.detail": "Conclua o login, a verificação ou o consentimento no navegador.",
   "island.approval.fallback": "Revise a ação solicitada antes de ela ser executada.",
+  "island.approval.openOnDesktop":
     "Abra este pedido no app para computador para ver todos os detalhes antes de aprovar.",
+  "island.approval.command": "Comando",
+  "island.approval.files": "Arquivos",
+  "island.approval.workspace": "Espaço de trabalho do agente",
+  "island.approval.access": "Acesso",
   "island.approval.title.command": "Comando precisa de revisão",
   "island.approval.title.fileChange": "Alterações de arquivos precisam de revisão",
   "island.approval.title.permissions": "Permissões precisam de revisão",
@@ -52,11 +66,15 @@
   "island.permission.network": "uso da rede",
   "island.permission.limited": "Acesso restrito do agente",
   "island.reply.placeholder": "Responder a {name}",
+  "island.reply.answerPlaceholder": "Digite sua resposta",
   "island.reply.answerPlaceholderWithOptions": "Ou digite sua própria resposta",
   "island.reply.send": "Enviar",
   "island.question.suggestedAnswers": "Sugestões de resposta",
+  "island.question.option": "{label}. {description}",
   "island.question.defaultHeader": "Seu agente tem uma pergunta",
   "island.question.defaultText": "Abra o OpenBot para responder a essa pergunta.",
+  "island.question.optionFallback": "Opção {number}",
   "island.task.working": "Trabalhando no seu pedido",
   "island.error.openRemoteTitle": "Falha ao abrir este item remoto",
   "island.error.openRemote": "Não foi possível abrir este item. Tente de novo.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,7 +1,14 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/account";
+
+export const messages = {
+  "account.menu.billing": "账单",
   "account.menu.sendFeedback": "提交反馈",
+  "account.menu.signOut": "退出登录",
   "account.menu.signingOut": "正在退出登录…",
   "account.menu.updateFailed": "OpenBot 更新失败。",
   "account.menu.signOutFailed": "退出登录失败。",
+  "account.usage.title": "用量",
   "account.usage.refreshing": "刷新中",
   "account.usage.refreshTitle": "更新用量",
   "account.usage.poolOn": "已启用账号池",
@@ -108,6 +115,7 @@
   "account.language.title": "选择语言",
   "account.language.previous": "上一种语言",
   "account.language.next": "下一种语言",
+  "account.language.continue": "继续",
   "account.language.change": "更改语言",
   "account.extensionSignIn.pendingTitle": "登录扩展程序？",
   "account.extensionSignIn.pendingBody": "{platform} 上的 Chrome 请求以 {email} 身份登录。请选择扩展程序显示的数字。",
@@ -118,6 +126,7 @@
   "account.extensionSignIn.snooze1h": "1 小时",
   "account.extensionSignIn.snooze8h": "8 小时",
   "account.extensionSignIn.snooze24h": "24 小时",
+  "account.extensionSignIn.snoozeOff": "直到我重新开启",
   "account.extensionSignIn.approvedTitle": "扩展程序已登录",
   "account.extensionSignIn.approvedBody": "扩展程序现在使用 {email}。",
   "account.extensionSignIn.blockedTitle": "登录已阻止",
@@ -130,3 +139,4 @@
   "account.extensionSignIn.expiredBody": "扩展程序已停止等待。请在扩展程序中重新开始。",
   "account.extensionSignIn.failed": "无法回应登录请求。",
   "account.extensionSignIn.undo": "撤销",
+} as const satisfies PartialTranslation<typeof source>;

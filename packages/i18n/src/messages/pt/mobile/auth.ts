@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/auth";
+
+export const messages = {
   "mobile.auth.logo.animate": "Animar o logo do OpenBot",
   "mobile.auth.logo.animateHint": "Faz o logo piscar",
   "mobile.auth.scanQrCode": "Escanear código QR",
@@ -14,6 +18,7 @@
   "mobile.auth.scanner.keepCentered": "Mantenha o código QR centralizado dentro da moldura.",
   "mobile.auth.scanner.connectFallback": "Não foi possível conectar este celular ao OpenBot.",
   "mobile.auth.scanner.cameraFailed": "Não foi possível iniciar a câmera. Tente de novo.",
+  "mobile.auth.camera.pairingReason":
     "O OpenBot usa a câmera só para ler o código QR de uso único exibido no app para computador.",
   "mobile.auth.camera.invitationReason": "O OpenBot usa a câmera só para ler o código QR do convite.",
   "mobile.auth.signIn.title": "Seus agentes, onde você estiver.",
@@ -32,6 +37,8 @@
   "mobile.auth.email.label": "E-mail",
   "mobile.auth.email.placeholder": "you@example.com",
   "mobile.auth.email.send": "Enviar código",
+  "mobile.auth.email.sending": "Enviando código…",
+  "mobile.auth.email.tryAgainIn": "Tente novamente em {time}",
   "mobile.auth.email.tryAgainInHours": {
     one: "Tente novamente em {count} hora",
     other: "Tente novamente em {count} horas",
@@ -44,17 +51,24 @@
   "mobile.auth.email.humanCheckHint":
     "Os códigos não chegaram? Verifique a pasta de spam. Ou conclua uma verificação rápida para receber mais um código.",
   "mobile.auth.email.spamHint": "Não recebeu o código? Verifique a pasta de spam ou lixo eletrônico.",
+  "mobile.auth.email.checkDelivery": "Verificar entrega",
+  "mobile.auth.email.checkAgainIn": "Verificar novamente em {time}",
   "mobile.auth.email.codeTitle": "Confira sua caixa de entrada",
+  "mobile.auth.email.codeSent": "Enviamos um código para {email}.",
+  "mobile.auth.email.codeLabel": "Código de uso único",
   "mobile.auth.email.verifying": "Verificando…",
   "mobile.auth.email.verified": "Verificado",
+  "mobile.auth.email.resend": "Reenviar código",
   "mobile.auth.email.resendIn": "Reenviar em {time}",
   "mobile.auth.email.resending": "Enviando um novo código…",
   "mobile.auth.email.codeResent": "Enviamos um novo código.",
+  "mobile.auth.email.sendNewCode": "Enviar um novo código",
   "mobile.auth.email.changeEmail": "Alterar e-mail",
   "mobile.auth.email.useQrCode": "Ler um código QR",
   "mobile.auth.email.companyNotice": "Este e-mail entra com sua conta da empresa.",
   "mobile.auth.email.companyContinue": "Continuar com o login da empresa",
   "mobile.auth.email.companyWaiting": "Aguardando o login da empresa…",
+  "mobile.auth.email.developmentCode": "Código de desenvolvimento: {code}",
   "mobile.auth.email.error.invalidEmail": "Digite um e-mail válido.",
   "mobile.auth.email.suggestion": "Você quis dizer {email}?",
   "mobile.auth.email.error.undeliverable":
@@ -63,6 +77,7 @@
   "mobile.auth.email.error.deliveryUnconfirmed":
     "O OpenBot não conseguiu confirmar o envio do código. Verifique a entrega antes de enviar outro código.",
   "mobile.auth.email.error.sendFailed": "O OpenBot não conseguiu enviar o código. Tente novamente.",
+  "mobile.auth.email.error.codeIncorrect": "Esse código está incorreto. Tente novamente.",
   "mobile.auth.email.error.codeExpired": "Este código expirou. Envie um novo código.",
   "mobile.auth.email.error.tooManyAttempts": "Muitos códigos incorretos. Envie um novo código.",
   "mobile.auth.email.error.verifyFailed": "O OpenBot não conseguiu verificar o código. Tente novamente.",
@@ -71,9 +86,12 @@
   "mobile.auth.error.invalidCode": "Este não é um código válido do Conectar celular do OpenBot.",
   "mobile.auth.error.codeOutdated": "Gere um novo código do Conectar celular em um app para computador atualizado.",
   "mobile.auth.error.alreadySignedIn": "Você já está conectado. Saia da conta antes de conectar outra.",
+  "mobile.auth.error.desktopUnreachable":
     "O OpenBot não conseguiu acessar seu computador. Mantenha os dois dispositivos na mesma rede Wi-Fi e permita o acesso à rede local.",
+  "mobile.auth.error.accountServiceUnreachable":
     "O OpenBot não conseguiu acessar o serviço de contas. Verifique sua conexão e tente de novo.",
   "mobile.auth.error.codeExpired": "Este código do Conectar celular é inválido ou expirou.",
+  "mobile.auth.error.revokePreviousFailed":
     "Não foi possível revogar a sessão móvel anterior. Verifique sua conexão e leia o código de novo.",
   "mobile.auth.error.verifyFailed": "Não foi possível verificar esta sessão móvel.",
   "mobile.auth.error.sessionsLoadFailed": "Não foi possível carregar as sessões da conta. Tente de novo.",
@@ -117,3 +135,4 @@
     "O OpenBot não alcançou o serviço de contas. A extensão ainda está esperando.",
   "mobile.auth.extensionSignIn.expiredTitle": "Pedido expirado",
   "mobile.auth.extensionSignIn.expiredBody": "A extensão parou de esperar. Comece de novo na extensão.",
+} as const satisfies PartialTranslation<typeof source>;

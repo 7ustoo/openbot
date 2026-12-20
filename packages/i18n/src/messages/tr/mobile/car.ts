@@ -5,6 +5,7 @@ export const messages = {
   "mobile.car.tab.agents": "Ajanlar",
   "mobile.car.tab.channels": "Kanallar",
   "mobile.car.tab.workflows": "İş akışları",
+  "mobile.car.section.needsYou": "Size ihtiyacı var",
   "mobile.car.section.pinned": "Sabitlenenler",
   "mobile.car.section.recent": "Son",
   "mobile.car.servers.title": "Sunucular",

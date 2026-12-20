@@ -144,6 +144,7 @@ import {
   type RemoteDesktopSetupStatus,
   type RemoteDesktopTestStatus,
   type RemoteNetworkRouteState,
+  type RemoteSessionReusePreference,
   type SentMessageStats,
   type SpeechAudio,
   type SpeechModelStatus,
@@ -607,6 +608,11 @@ export function decodeExternalLinkBrowsers(value: unknown): ExternalLinkBrowsers
 
 export function decodeExternalLinkFallback(value: unknown): ExternalLinkFallback {
   return { name: requiredString(decodeRecord(value, "external link fallback"), "name") };
+}
+
+export function decodeRemoteSessionReusePreference(value: unknown): RemoteSessionReusePreference {
+  const preference = decodeRecord(value, "remote session preference");
+  return { keepBetweenRuns: requiredBoolean(preference, "keepBetweenRuns") };
 }
 
 export function decodeRemoteNetworkRouteState(value: unknown): RemoteNetworkRouteState {

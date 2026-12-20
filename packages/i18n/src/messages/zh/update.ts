@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/update";
+
+export const messages = {
   "update.action.check": "检查新版本",
   "update.action.checking": "正在检查新版本…",
   "update.action.download": "下载新版本",
@@ -12,9 +16,11 @@
   "update.provider.checking": "正在检查 {name} 的更新",
   "update.provider.available": "{name} 可更新",
   "update.provider.updating": "{name} 更新中",
+
   "update.provider.downloading": "正在下载 {name}",
   "update.provider.downloaded": "{name} 已下载",
   "update.provider.setupFailed": "{name} 设置失败",
+  "update.provider.downloadFailedRetry": "下载失败，请重试。",
   "update.provider.waiting": "等待更新 {name}",
   "update.provider.failed": "{name} 未能更新",
   "update.provider.settingUp": "正在设置",
@@ -34,6 +40,7 @@
   "update.scheduled.cancelFailed": "无法取消更新。",
   "update.idleRestart.relaunchTitle": "助手空闲时，OpenBot 会重启",
   "update.idleRestart.updateTitle": "助手空闲时，OpenBot 会安装更新",
+
   "update.idleRestart.description": "自动化任务在此之前会照常运行。",
   "update.idleRestart.waitingFor": "等待{reasons}完成。",
   "update.idleRestart.cancel": "取消此次重启",
@@ -65,7 +72,10 @@
   "update.whatsNew.changelog": "全部更新日志",
   "update.whatsNew.changelogFailed": "OpenBot 打不开更新日志。",
   "update.whatsNew.done": "明白了",
+
   "update.required.title": "需要更新",
   "update.required.description": "OpenBot {version} 已不再受支持。请更新到 {minimum} 或更高版本以继续使用。",
+  "update.required.download": "下载 OpenBot",
   "update.required.continue": "不更新并继续",
   "update.required.failed": "更新未完成。",
+} as const satisfies PartialTranslation<typeof source>;

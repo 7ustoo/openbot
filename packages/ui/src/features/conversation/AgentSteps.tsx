@@ -82,6 +82,7 @@ export function AgentStepList(props: {
 function StepBody(props: { step: AgentStep; newest: boolean }) {
   const text = useText();
   const failure = () => (props.step.kind === "progress" && props.step.error ? props.step : undefined);
+  return (
     <Show when={failure()} fallback={stepBody(props.step, props.newest, text)}>
       {(step) => <FailedStep text={text.sourceText(step().text)} error={step().error} newest={props.newest} />}
     </Show>
@@ -151,6 +152,11 @@ function FailedStep(props: { text: string; error: string | undefined; newest: bo
         <pre id={outputId} class="agent-step-error" dir="auto">
           {props.error}
         </pre>
+      </Show>
+    </div>
+  );
+}
+
 function StepIcon(props: { kind: AgentStep["kind"] }) {
   return (
     <>

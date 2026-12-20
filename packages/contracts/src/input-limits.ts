@@ -71,6 +71,7 @@ export const INPUT_LIMITS = {
   attachments: 10,
   draftAttachments: 50,
   messageRecipients: 32,
+  queueReorder: 100,
   attachmentName: 255,
   mimeType: 255,
   path: 4_096,

@@ -32,6 +32,7 @@ import {
   isConversationSnapshot,
   isConversationWithReadState,
   isFilePreviewKind,
+  isFilePreviewPageUrl,
   isPinnedMessagesSnapshot,
   isQueuedMessageReceipt,
   isQueueSnapshot,
@@ -88,18 +89,22 @@ export function decodeFilePreview(value: unknown): FilePreview {
     !isString(preview.name) ||
     !isNumber(preview.size) ||
     !isString(preview.mimeType) ||
-    !isFilePreviewKind(preview.previewKind) ||
-    (preview.bytes !== null && !(preview.bytes instanceof Uint8Array))
+    !isFilePreviewKind(preview.previewKind)
   ) {
     throw new Error("Invalid file preview response.");
   }
-  return {
+  const { bytes, pageUrl } = preview;
+  if (!(bytes instanceof Uint8Array) && bytes !== null) throw new Error("Invalid file preview response.");
+  const result: FilePreview = {
     name: preview.name,
     size: preview.size,
     mimeType: preview.mimeType,
     previewKind: preview.previewKind,
-    bytes: preview.bytes,
+    bytes,
   };
+  if (pageUrl === undefined) return result;
+  if (!isFilePreviewPageUrl(pageUrl)) throw new Error("Invalid file preview response.");
+  return { ...result, pageUrl };
 }
 
 export function decodeConversation(value: unknown): ConversationWithReadState {

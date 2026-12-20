@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/routine";
+
+export const messages = {
   "routine.kind.once": "仅一次",
   "routine.kind.hourly": "按小时",
   "routine.kind.daily": "按天",
@@ -9,6 +13,9 @@
   "routine.feed.eventAgent": "智能体：{name}",
   "routine.feed.eventChannel": "所属频道：{name}",
   "routine.feed.eventTimezone": "所在时区：{timezone}",
+  "routine.clock.am": "上午",
+  "routine.clock.pm": "下午",
+  "routine.clock.withMeridiem": "{meridiem} {time}",
   "routine.summary.hourly": "每小时，第 {minute} 分",
   "routine.summary.daily": "每天的 {time}",
   "routine.summary.dailySentence": "每天于 {time}",
@@ -22,6 +29,7 @@
   "routine.summary.intervalHours": "间隔 {amount} 小时",
   "routine.summary.intervalDays": "间隔 {amount} 天",
   "routine.summary.advanced": "高级设置的计划",
+  "routine.summary.cron": "Cron {expression}",
   "routine.draftSummary.once": "{date} {time}，仅一次",
   "routine.draftSummary.everyHours": {
     other: "间隔 {count} 小时",
@@ -30,8 +38,10 @@
   "routine.draftSummary.hourlyEveryDay": "{every}，每日",
   "routine.draftSummary.hourlyWeekdays": "{every}，周一至周五",
   "routine.draftSummary.hourlyWeekends": "{every}，周六和周日",
+  "routine.draftSummary.hourlyOnDays": "{every}，{days}",
   "routine.draftSummary.between": "{schedule}，{start} – {end}",
   "routine.draftSummary.dailyWeekends": "周六和周日的 {time}",
+  "routine.draftSummary.dailyOnDays": "{days} {time}",
   "routine.draftSummary.weekly": "每{weekday} {time}",
   "routine.draftSummary.monthly": "每个月的 {day} 日 {time}",
   "routine.draftSummary.yearly": "每年 {month}{day} 日 {time}",
@@ -43,11 +53,15 @@
   "routine.days.everyDay": "每日",
   "routine.days.weekdays": "周一至周五",
   "routine.days.weekends": "周六和周日",
+  "routine.days.range": "{first}–{last}",
   "routine.days.count": {
     other: "共 {count} 天",
   },
   "routine.hours.allDay": "整天",
   "routine.hours.allDayAt": "全天，整点后 {minute} 分",
+
+  "routine.hours.window": "{start}–{end}",
+  "routine.hours.windowSameHalf": "{meridiem} {start}–{end}",
   "routine.hours.everyShort": "间隔 {hours} 小时",
   "routine.hours.runsPerDay": {
     other: "一天 {count} 次",
@@ -67,6 +81,7 @@
   "routine.date.choose": "挑选日期",
   "routine.date.previousMonth": "上一个月",
   "routine.date.nextMonth": "下一个月",
+  "routine.time.chipLabel": "{label}：{time}",
   "routine.time.hour": "{label}小时",
   "routine.time.minute": "{label}分钟",
   "routine.time.meridiem": "{label}上午或下午",
@@ -88,6 +103,7 @@
   "routine.history.empty": "尚无运行记录。",
   "routine.history.manualRun": "手动运行 · {time}",
   "routine.history.scriptRun": "脚本触发 · {time}",
+  "routine.history.webhookRun": "Webhook · {time}",
   "routine.history.openRun": "在聊天中打开 {run}",
   "routine.history.today": "今日 {time}",
   "routine.history.yesterday": "昨日 {time}",
@@ -97,8 +113,11 @@
   "routine.history.ignored.inactive": "被忽略：自动化任务处于暂停状态",
 
   "routine.history.skipped": { one: "已跳过：未在计划时间运行", other: "跳过 {count} 次：未在计划时间运行" },
+  "routine.history.skippedMore": {
     other: "已跳过超过 {count} 次：未在计划时间运行",
+  },
   "routine.history.ranLate": "晚于计划，{time} 才运行",
+  "routine.history.range": "{from} – {until}",
   "routine.history.activityFailed": "无法加载 Webhook 请求。",
   "routine.card.running": { other: "正在运行 {count} 个自动化任务" },
   "routine.card.ran": { other: "已运行 {count} 个自动化任务" },
@@ -118,6 +137,7 @@
   "routine.delivery.sent": "已送达{place}",
   "routine.delivery.failed": "没有发送至{place}",
   "routine.delivery.uncertain": "在{place}中可能不完整",
+  "routine.delivery.withReason": "{status}：{why}",
   "routine.delivery.reason.expired": "连接已关闭一天",
   "routine.delivery.reason.connectionGone": "连接已关闭或已移除",
   "routine.delivery.reason.refused": "无法在此处发帖",
@@ -128,6 +148,7 @@
   "routine.delivery.resending": "发送中…",
   "routine.delivery.resendFailed": "回答没能重新发出。",
   "routine.card.nextRun": "下次运行：{when}",
+  "routine.card.nextRunAt": "{day} {time}",
   "routine.card.timeZone": "{city}当地时间",
   "routine.card.saved": "保存成功",
   "routine.card.saveFailed": "计划保存失败。",
@@ -170,8 +191,12 @@
   "routine.calendar.view": "日历显示方式",
   "routine.calendar.viewDay": "按日",
   "routine.calendar.viewWeek": "按周",
+
+  "routine.calendar.viewMonth": "月",
+  "routine.calendar.range": "{start} – {end}",
   "routine.calendar.clockChange": "{day}时钟会调整。自动化任务保持本地时间。",
   "routine.calendar.openDay": "显示{day}",
+  "routine.calendar.runLabel": "{name}，{time}，{status}",
   "routine.calendar.more": {
     other: "另外 {count} 项",
   },
@@ -201,6 +226,7 @@
   "routine.calendar.loading": "自动化任务加载中…",
   "routine.calendar.loadFailed": "自动化任务加载失败。",
   "routine.calendar.tomorrowAt": "明日 {time}",
+  "routine.calendar.entryMeta": "{when} · {schedule} · {status}",
   "routine.calendar.workflowRunLabel": "工作流 {name}，{time}，{status}",
   "routine.calendar.openWorkflow": "查看工作流 {name}",
   "routine.calendar.workflowEntryMeta": "工作流 · {when} · {schedule} · {status}",
@@ -218,6 +244,8 @@
   "routine.settings.missing": "自动化任务“{name}”不存在了。",
   "routine.settings.backToRoutines": "回到自动化任务",
   "routine.settings.backToSettings": "回到设置",
+  "routine.settings.routine": "自动化任务",
+  "routine.settings.routines": "自动化任务",
   "routine.settings.closeDetails": "收起详情",
   "routine.settings.create": "新建自动化任务",
   "routine.settings.loading": "自动化任务加载中…",
@@ -241,6 +269,7 @@
   "routine.settings.whenToRun": "运行时间",
   "routine.settings.nameRequired": "请给这个自动化任务起个名字。",
   "routine.settings.instructionRequired": "请写明自动化任务运行时需要做什么。",
+  "routine.settings.triggerWebhook": "Webhook",
   "routine.settings.webhookSummary": "收到 {eventType} 时",
   "routine.settings.webhookSummaryAny": "收到 Webhook 时",
   "routine.trigger.change": "修改触发方式",
@@ -260,6 +289,7 @@
   "routine.webhook.urlPending": "正在创建端点…",
   "routine.webhook.urlPendingOffline": "主机连上中继后，这里会显示。",
   "routine.webhook.relayOffline": "主机已离线。在它连接之前，发往此端点的请求都会失败。",
+
   "routine.webhook.hostRemoved":
     "本 OpenBot 已从你的账户中移除，因此该端点已失效。请重新连接以获取新端点，并将其提供给发送方。",
   "routine.webhook.connectAgain": "重新连接",
@@ -271,9 +301,12 @@
     other: "共 {count} 个过滤条件",
   },
   "routine.webhook.eventType": "事件种类",
+  "routine.webhook.eventTypePlaceholder": "orders.created",
   "routine.webhook.eventTypeHint": "留空则任何事件类型都会启动此自动化任务。",
   "routine.webhook.filters": "过滤条件",
   "routine.webhook.filtersHint": "每个筛选条件把请求数据中的一个 JSON Pointer 与一个值比较。所有筛选条件都必须匹配。",
+  "routine.webhook.filterPointer": "JSON Pointer",
+  "routine.webhook.filterPointerPlaceholder": "/order/status",
   "routine.webhook.filterValue": "取值",
   "routine.webhook.addFilter": "新增过滤条件",
   "routine.webhook.removeFilter": "删除过滤条件",
@@ -333,6 +366,7 @@
   "routine.settings.missedPolicy": "OpenBot 在计划时间处于关闭状态时",
   "routine.settings.missedPolicy.skip": "这次不运行",
   "routine.settings.missedPolicy.runOnce": "OpenBot 打开时运行一次",
+
   "routine.settings.runInThread": "在单独的话题中运行",
   "routine.settings.keepReportsInThread": "将报告保留在自动化任务的话题中",
   "routine.settings.runInSaveFailed": "自动化任务已保存，但单独话题设置未保存，请重试。",
@@ -343,6 +377,7 @@
   "routine.settings.checkScript.removeFailed": "未能移除检查脚本，请重试。",
   "routine.settings.resultDestination": "把回答发给",
   "routine.settings.resultDestination.none": "仅此聊天",
+  "routine.settings.resultDestination.place": "{connection} · {place}",
   "routine.settings.resultDestination.unavailable": "{place}（已关闭）",
   "routine.settings.resultDestination.placesFailed": "无法加载{connection}的位置。",
   "routine.settings.resultDestination.loadFailed": "无法加载消息位置。",
@@ -359,3 +394,4 @@
     "此域名上的代理必须将每个请求原样发送到 hooks.openbot.run。此服务器的所有 Webhook 端点都会使用它。留空则使用默认域名。",
   "routine.webhook.domainChecking": "正在检查域名…",
   "routine.webhook.domainFailed": "无法保存域名。",
+} as const satisfies PartialTranslation<typeof source>;

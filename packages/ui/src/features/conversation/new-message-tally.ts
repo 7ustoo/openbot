@@ -44,9 +44,10 @@ export function countableTimelineMessage(message: AgentMessage): boolean {
   )
     return false;
   if (message.itemType === ROUTINE_QUIET_ANSWER_ITEM_TYPE) return false;
-  if (message.actionMarker && !message.exchange) return false;
-  return true;
+  if (message.actionMarker) return Boolean(message.exchange);
+  return !silentAgentAnswer(message);
 }
+
 const EMPTY_ENDED_ANSWER_LABEL: Readonly<Record<string, AppTextKey>> = {
   Stopped: "chat.message.stoppedBeforeText",
   Failed: "chat.message.failedBeforeText",
@@ -57,11 +58,16 @@ export function emptyEndedAnswerLabel(message: AgentMessage): AppTextKey | undef
   return label && emptyAgentAnswer(message) ? label : undefined;
 }
 
-  return !message.status && emptyAgentAnswer(message);
+export function silentAgentAnswer(message: AgentMessage): boolean {
+  if (message.status) return false;
+  return emptyAgentAnswer(message);
 }
 
-const VISIBLE_CHARACTER = /\S/u;
-
 function emptyAgentAnswer(message: AgentMessage): boolean {
-    !message.videoGeneration &&
-    !VISIBLE_CHARACTER.test(message.body)
+  if (message.author !== "agent" || message.streaming) return false;
+  if (message.kind != null && message.kind !== "text") return false;
+  if (message.attachments?.length || message.reactions?.length) return false;
+  if (message.imageGeneration || message.videoGeneration) return false;
+  if (message.questionPrompt || message.actionMarker) return false;
+  return message.body.trim().length === 0;
+}

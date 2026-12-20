@@ -1,8 +1,7 @@
 import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/status/messaging";
 
-// Not translated yet: the screen shows the English text.
-export const messages = {} as const satisfies PartialTranslation<typeof source>;
+export const messages = {
   "status.messaging.working": "Üzerinde çalışıyorum…",
   "status.messaging.queued": "Bekleniyor: önceki bir istek henüz bitmedi. Yanıt buraya gelecek.",
   "status.messaging.busy": "Çok fazla istek bekliyor. Daha sonra yeniden deneyin.",
@@ -84,3 +83,4 @@ export const messages = {} as const satisfies PartialTranslation<typeof source>;
     "WhatsApp bu yanıtın tamamını kabul etmedi, bu yüzden kişi yalnızca bir kısmını aldı.",
   "status.messaging.whatsappOrchestratorName": "WhatsApp Düzenleyicisi",
   "status.messaging.whatsappOrchestratorTitle": "WhatsApp'ta yanıt verir ve ekibe sorar",
+} as const satisfies PartialTranslation<typeof source>;

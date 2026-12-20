@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/auth";
+
+export const messages = {
+  "error.auth.serviceUnavailable":
     "OpenBot hesap hizmetine ulaşamadı. API'nin çalıştığından emin olun ve tekrar deneyin.",
   "error.auth.sessionTimeout":
     "OpenBot zamanında yanıt vermedi. İnternet bağlantınızı kontrol edin, ardından yeniden deneyin.",
@@ -7,6 +12,7 @@
   "error.auth.signInRequired": "Oturum açmak gerekiyor.",
   "error.auth.chatColorUnavailable": "Hesap hizmeti henüz sohbet renklerini desteklemiyor. Daha sonra yeniden deneyin.",
   "error.auth.accountChangedDuringRegister": "Bu sunucu kaydedilirken oturum açılan hesap değişti.",
+  "error.auth.hostCredentialUnavailable":
     "Uzak ana makine kimlik bilgisi kullanılamıyor. Ana makineyi yeniden kaydedin.",
   "error.auth.codeNotVerified": "Oturum açma kodu doğrulanamadı.",
   "error.auth.serviceError": "Hesap hizmeti bir hata döndürdü.",
@@ -22,6 +28,10 @@
     "Bu adrese gönderilen e-posta geri döndü. Adresi kontrol edin veya başka bir e-posta kullanın.",
   "error.auth.hostedServerSessionProtected":
     "Bu sunucunun oturumunun bağlantısı kesilemez. Sunucuyu silmek için Faturalama’yı açın.",
+  "error.auth.deliveryTimeout":
     "OpenBot teslimatı zamanında doğrulayamadı. Kod yine de gelebilir; yeniden göndermeden önce teslimatı kontrol edin.",
+  "error.auth.deliveryInterrupted":
     "OpenBot teslimatı doğrulamadan bağlantı sona erdi. Başka bir kod göndermemek için teslimatı kontrol edin.",
+  "error.auth.deliveryUnknown":
     "OpenBot oturum açma kodunun gönderilip gönderilmediğini doğrulayamadı. Yeniden göndermeden önce teslimatı kontrol edin.",
+} as const satisfies PartialTranslation<typeof source>;

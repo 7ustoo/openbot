@@ -149,6 +149,7 @@ export interface AcpFlavor {
     failedSession(stderrLine: string): string | undefined;
     answerIsFailure: RegExp;
     retryNotice?(text: string): number | null;
+    emptyOutputFailure?: RegExp;
     textToolCall?: { starts: readonly string[]; whole: RegExp };
     turnFailure(text: string): string;
     fallbackCause?(text: string, reachedModel: boolean): CauseCode | null;
@@ -194,6 +195,7 @@ export interface AcpFlavor {
   turnStallMs?: number;
   openToolStallMs?: number;
   subagentTools?: readonly string[];
+  mcpServersPerDirectory?: true;
   mcpServersLoadWithSession?: true;
   mcpConnectLimitMs?: number;
   mcpListLimit?: { ms: number; since: string };

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/connector";
+
+export const messages = {
   "error.connector.githubUnavailable": "此版本的 OpenBot 没有 GitHub App。",
   "error.connector.githubDenied": "GitHub 拒绝了这次登录。",
   "error.connector.githubCodeExpired": "GitHub 验证码已过期。请重新连接 GitHub。",
@@ -41,6 +45,7 @@
   "error.connector.nearPaymentUnknown": "这笔付款已不再等待回复。",
   "error.connector.nearRuleFull": "一条付款规则最多可以有 {limit} 个收款方。",
   "error.connector.nearRulesFull": "钱包最多可以有 {limit} 条付款规则。",
+  "error.connector.onePasswordCliMissing":
     "OpenBot 找不到 1Password CLI。请安装它并在 1Password 应用中开启其集成，或使用服务账户令牌。",
   "error.connector.onePasswordCliInstallFailed": "OpenBot 无法安装 1Password CLI。请检查网络连接后重试。",
   "error.connector.onePasswordCliSignedOut": "1Password CLI 尚未登录。请在 1Password 应用中开启其集成，然后重新连接。",
@@ -60,6 +65,7 @@
     "OpenBot 无法读取你在 1Password 中的登录信息。请断开 1Password，然后重新连接。",
   "error.connector.onePasswordFileUnreadable": "无法读取 1Password 连接文件。",
   "error.connector.onePasswordFileTooLarge": "1Password 连接文件太大。",
+  "error.connector.bitwardenFailed":
     "无法读取 Bitwarden。请安装 bw CLI，登录并解锁它，并创建一个名为 Shared with OpenBot 的文件夹。然后用新的会话密钥连接。",
   "error.connector.bitwardenCliMissing":
     "OpenBot 找不到 Bitwarden CLI。请安装 bw，确认它在新终端中可以运行，然后重新连接。",
@@ -93,3 +99,4 @@
   "error.connector.protonPassSignInTimeout": "Proton 登录用时过长。请重新连接。",
   "error.connector.protonPassSetupFailed":
     "无法在 Proton Pass 中创建保管库 Shared with OpenBot 或其访问密钥。请重新连接。",
+} as const satisfies PartialTranslation<typeof source>;

@@ -10,7 +10,16 @@ import { BrowserHost } from "../src/backend/browser-host";
 import { SESSION_COOKIE_LIFETIME_SECONDS } from "../src/backend/browser-session-cookies";
 import { agentBrowserSessionKey } from "../src/backend/browser-state";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import {
+  argument,
+  fixturePaths,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+} from "./browser-electron-fixture";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 const stage = z.enum(["sign-in", "after-restart"]).parse(argument("stage"));
 
 const statePath = join(fixtureRoot, "tabs.json");
@@ -51,10 +60,14 @@ type ReportDetails =
 const cases: string[] = [];
 let browser: BrowserHost | undefined;
 
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
   try {
     if (stage === "after-restart")
       cases.push(...reportSchema.parse(JSON.parse(await readFile(reportPath, "utf8"))).cases);
-    const page = (name: string) => `http://127.0.0.1:${address.port}/${name}`;
+    const fixturePort = await listenOnLoopback(server);
+    const page = (name: string) => `http://127.0.0.1:${fixturePort}/${name}`;
     await app.whenReady();
     browser = new BrowserHost(newWindow(), join(fixtureRoot, "downloads"), statePath, hostOptions);
     const host = browser;
@@ -177,9 +190,7 @@ async function cookieNamed(partition: string, name: string): Promise<Cookie> {
 }
 
 function newWindow(): BrowserWindow {
-  return new BrowserWindow({
-    show: false,
-  });
+  return hiddenFixtureWindow();
 }
 
 function loadedContents(host: BrowserHost, url: string): Promise<WebContents> {

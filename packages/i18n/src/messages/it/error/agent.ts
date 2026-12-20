@@ -1,9 +1,15 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/agent";
+
+export const messages = {
   "error.agent.followUpsChange": "Impossibile modificare la proattività. Verifica l’accesso e riprova.",
   "error.agent.followUpsStale": "La proattività è cambiata su un altro dispositivo. Ricarica i dati.",
   "error.agent.followUpsRead": "Impossibile caricare la proattività.",
+  "error.agent.historyUnavailable":
     "La cronologia non è disponibile per questa richiesta. Rileggi la cronologia recente o usa channel_history per il lavoro nei canali.",
   "error.agent.historyArgumentsInvalid":
     "Argomenti della cronologia non corretti: {detail} Correggi gli argomenti e riprova. openbot.tool_describe fornisce lo schema.",
+  "error.agent.toolRequestInvalid":
     "Argomenti di individuazione dello strumento non validi. Usa lo schema dichiarato e un nome di strumento qualificato originale.",
   "error.agent.toolCallArgumentsNotObject":
     "Il tool non è stato eseguito. In tool_call, arguments deve essere un oggetto JSON, non testo. Invia di nuovo la chiamata con arguments come oggetto.",
@@ -28,6 +34,7 @@
   "error.agent.approvalWhileDeleting": "Non è possibile concedere l’approvazione mentre l’agente viene eliminato.",
   "error.agent.accessLocalOnly":
     "L’accesso dell’agente può essere modificato solo sul computer su cui è in esecuzione l’agente.",
+  "error.agent.duplicateCleanupFailed":
     "La duplicazione dell’agente non è riuscita e non è stato possibile rimuovere la copia incompleta.",
   "error.agent.commitEffectsFailed": "La transazione è stata completata, ma gli effetti salvati sono falliti.",
   "error.agent.settingsLocalOnly":
@@ -54,8 +61,10 @@
     "L'agente ha modificato il file delle istruzioni. L'ultima modifica non è stata salvata. Ripetila.",
   "error.agent.initialMessageRequired": "Il messaggio iniziale è obbligatorio.",
   "error.agent.initialMessageTooLong": "Il messaggio iniziale supera la lunghezza consentita.",
+  "error.agent.setupCleanupFailed":
     "La configurazione dell’agente non è riuscita e non è stato possibile rimuovere l’agente incompleto.",
   "error.agent.modelUnavailable": "Il modello dell’agente selezionato non è disponibile.",
+  "error.agent.modelProviderNotConnected":
     "Il modello dell’agente selezionato “{model}” non è disponibile: {provider} non è connesso.",
   "error.agent.modelProviderFailed":
     "Il modello dell'agente selezionato «{model}» non è disponibile. {provider} ha un errore: {detail}",
@@ -67,26 +76,34 @@
     "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} non è installato.",
   "error.agent.modelProviderOutdated":
     "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} deve essere aggiornato.",
+  "error.agent.modelListEmpty":
     "Il modello dell’agente selezionato “{model}” non è disponibile: {provider} non ha elencato alcun modello. Ultimo errore: {detail}",
+  "error.agent.modelListEmptyNoError":
     "Il modello dell’agente selezionato “{model}” non è disponibile: {provider} non ha elencato alcun modello.",
+  "error.agent.modelNotInProviderList":
     "Il modello dell’agente selezionato “{model}” non è disponibile: {provider} non lo elenca.",
   "error.agent.modelVariantNotListed":
     "Il modello dell'agente selezionato «{model}» non è disponibile: {provider} non lo elenca. Usa uno di questi valori che {provider} elenca per questo modello: {models}.",
   "error.agent.modelProviderMismatch": "Il modello scelto non è di quel provider.",
   "error.agent.modelNotListed": "Il modello “{model}” non è disponibile. Modelli disponibili: {models}.",
+  "error.agent.providerNotListed":
     "Al momento non è disponibile alcun modello di {provider}. Chiama list_models per vedere i modelli disponibili.",
   "error.agent.providerNotReady": "{provider} non può funzionare ora: {reason} L’utente lo risolve in {settings}.",
   "error.agent.providerOff": "{provider} è disattivato. L’utente lo attiva in {settings}.",
   "error.agent.creatorModelNotListed":
     "Il tuo modello «{model}» al momento non è nell’elenco dei modelli, quindi il nuovo agente non può iniziare con esso. Riprova tra qualche secondo, oppure imposta provider e model su un modello mostrato da list_models.",
+  "error.agent.reasoningEffortUnsupported":
     "Il modello “{model}” non supporta l’impegno di ragionamento “{effort}”. Impegni supportati: {efforts}.",
   "error.agent.reasoningEffortNotConfigurable":
     "Il modello «{model}» non ha un'impostazione del livello di impegno, quindi non puoi modificarlo.",
+  "error.agent.noStartingModelInSettings":
     "{provider} non ha modelli disponibili, e nessun altro provider con accesso eseguito ne ha. Accedi a un provider, oppure cambia il provider predefinito in Impostazioni server → Provider.",
+  "error.agent.noStartingModel":
     "{provider} non ha modelli disponibili, e nessun altro provider con accesso eseguito ne ha. Accedi a un provider, oppure cambia il provider predefinito in Provider e permessi.",
   "error.agent.waitBeforeProviderChange": "Attendi che il turno attivo e la coda finiscano prima di cambiare provider.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Alcune attività di questo agente sono in corso. Attendi che finiscano, o interrompile, prima di cambiare provider.",
+  "error.agent.waitBeforeClearContext":
     "Attendi che il turno attivo e la coda finiscano prima di iniziare una nuova chat.",
   "error.agent.waitBeforeCompactContext":
     "Attendi la fine del turno attivo e della coda prima di compattare il contesto.",
@@ -94,12 +111,16 @@
     "Aspetta che il turno attivo e la coda finiscano prima di eliminare la cronologia.",
   "error.agent.compactContextUnavailable": "Questo agente non può compattare il suo contesto ora.",
   "error.agent.unknown": "Agente non riconosciuto: {id}",
+  "error.agent.onlyUserWidensSettings":
     "Solo l’utente può dare a un agente l’Accesso completo o attivare il Controllo del computer. Chiedi all’utente di cambiarlo nelle impostazioni dell’agente.",
   "error.agent.queuedMessageCreateFailed": "Creazione del messaggio in coda non riuscita.",
+  "error.agent.messageUnavailable": "Questo messaggio non è più disponibile.",
   "error.agent.hostLimit": "Ogni host può avere al massimo {limit} agenti.",
   "error.agent.changedWhileDuplicating": "L’agente è cambiato durante la duplicazione. Riprova.",
   "error.agent.duplicatedAgentGone": "L’agente duplicato non esiste più.",
+  "error.agent.stateCorrupt":
     "Lo stato dell’agente è danneggiato o proviene da una versione più recente di OpenBot; non viene sovrascritto.",
+  "error.agent.oldRoleField":
     "I profili agente salvati usano il vecchio campo role; aggiorna i dati prima di avviare OpenBot.",
   "error.agent.duplicateIds": "Lo stato dell’agente contiene ID di agente duplicati; non viene sovrascritto.",
   "error.agent.copyNameFailed": "OpenBot non è riuscito a creare un nome univoco per la copia dell’agente.",
@@ -131,6 +152,7 @@
   "error.agent.profileEndpointsChanged":
     "Mentre il profilo veniva generato, gli endpoint personalizzati sono cambiati. Riprova.",
   "error.agent.profileInvalid": "Il provider ha restituito un profilo non valido. Prova a rivedere il tuo prompt.",
+  "error.agent.profileSectionUnavailable":
     "La sezione generata non è disponibile. Riprova oppure scegli una sezione manualmente.",
   "error.agent.profileTimedOut": "Tempo scaduto per la generazione del profilo. Riprova.",
   "error.agent.profileDisconnected": "Il provider ha perso la connessione mentre generava il profilo.",
@@ -154,9 +176,12 @@
   "error.agent.waitBeforeDuplicate": "Attendi che l’agente finisca e svuoti la sua coda prima di duplicarlo.",
   "error.agent.saveOtherAgent": "Questo salvataggio è di un altro agente.",
   "error.agent.savedGone": "L’agente salvato non esiste più.",
+  "error.agent.storedProfileUnreadable":
     "Un profilo di agente salvato ha un valore “{field}” illeggibile; aggiorna i dati prima di avviare OpenBot.",
+  "error.agent.storedProfileUnreadableId":
     "Il profilo di agente salvato {id} ha un valore “{field}” illeggibile; aggiorna i dati prima di avviare OpenBot.",
   "error.agent.queueEditRejected": "Modifica della coda non accettata: {reason}",
+  "error.agent.computerUseLocalOnly":
     "Il Controllo del computer può essere modificato solo sul computer su cui è in esecuzione l’agente.",
   "error.agent.automationLocalOnly":
     "Gli script locali possono essere consentiti solo sul computer su cui è in esecuzione l’agente.",
@@ -168,6 +193,7 @@
   "error.agent.webSearchSignIn": "La ricerca web richiede l’accesso a Codex con un account ChatGPT.",
   "error.agent.webSearchBusy": "Sono in corso troppe ricerche e domande laterali. Riprova tra poco.",
   "error.agent.webSearchFailed": "La ricerca web non è terminata. Riprova.",
+  "error.agent.busyMessageModeLocalOnly":
     "Cosa fanno i messaggi mentre l’agente lavora può essere impostato solo sul computer su cui è in esecuzione l’agente.",
   "error.agent.backupModelsLocalOnly":
     "I modelli di riserva si possono impostare solo sul computer che esegue l'agente.",
@@ -177,14 +203,19 @@
     "Nessun modello di riserva può subentrare: su Windows e Linux, quelli di questo agente non funzionano con Solo workspace. Imposta Permessi su Accesso completo nelle impostazioni dell'agente, aggiungi un modello di riserva di Claude o ChatGPT, oppure attendi il ripristino.",
   "error.agent.taskLimitLocalOnly": "Il limite di attività si può impostare solo sul computer che esegue l'agente.",
   "error.agent.localScriptsOff": "Questo agente non consente script locali.",
+  "error.agent.localScriptsRateLimited":
     "Nell’ultima ora gli script locali hanno inviato a questo agente {limit} messaggi o richieste di routine. Riprova più tardi.",
   "error.agent.automationOff": "Questo agente non permette agli script locali di avviare le sue routine.",
   "error.agent.automationPayloadTooLong": "Il payload è più lungo di {limit} caratteri.",
+  "error.agent.automationRateLimited":
     "Nell’ultima ora gli script locali hanno eseguito le routine di questo agente {limit} volte. Riprova più tardi.",
+  "error.agent.workspaceOnlyMacOnly":
     "Solo workspace è disponibile per questo provider solo su macOS. Scegli Accesso completo nelle impostazioni dell’agente.",
+  "error.agent.lowMemory":
     "Questo server ha poca memoria. Il tuo messaggio attende in coda e parte quando c’è memoria libera. Un piano più grande dà più memoria al server.",
   "error.agent.lowMemoryServer":
     "Questo server ha poca memoria. Il tuo messaggio resta in coda e parte quando si libera memoria.",
+  "error.agent.workspaceOnlyToolMissing":
     "Solo workspace richiede {tool}, che OpenBot non ha trovato. Installalo, oppure scegli Accesso completo nelle impostazioni dell’agente.",
   "error.agent.codexSandboxUnavailable":
     "Solo workspace richiede la sandbox di Codex, che Codex non riesce ad avviare su questo computer, quindi i comandi dell'agente non riescono. Scegli Chiedi prima o Accesso completo nelle impostazioni dell'agente.",
@@ -227,3 +258,4 @@
   "error.agent.retryUnavailable": "Questo turno non può essere ripetuto ora.",
   "error.agent.retryModelUnavailable": "Questo modello ora non è disponibile per questo agente.",
   "error.agent.memorySourceAccount": "Prima accedi all'app di memoria per questo agente.",
+} as const satisfies PartialTranslation<typeof source>;

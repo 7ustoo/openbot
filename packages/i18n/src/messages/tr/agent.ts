@@ -1,4 +1,9 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agent";
+
+export const messages = {
   "agent.access.workspaceOnly": "Sadece çalışma alanı",
+  "agent.setup.nameFallback": "Yeni ajan",
   "agent.setup.titleAdditional": "Yeni bir ajan oluşturun",
   "agent.setup.titleFirst": "İlk ajanınızı oluşturalım",
   "agent.setup.color": "Ajanın rengi",
@@ -15,6 +20,7 @@
   "agent.setup.model": "Ajanın modeli",
   "agent.setup.creating": "Ajan hazırlanıyor…",
   "agent.setup.create": "Ajanı oluştur",
+  "agent.setup.suggestions": "Öneriler",
   "agent.setup.suggestion.label": "{name}. {description}",
   "agent.setup.suggestion.inboxHelper.name": "E-posta yardımcısı",
   "agent.setup.suggestion.inboxHelper.description": "Yanıt taslakları hazırlar ve takipleri kaçırmaz.",
@@ -56,6 +62,7 @@
   "agent.screenAsk.box": "Dikdörtgen",
   "agent.screenAsk.pen": "Çiz",
   "agent.screenAsk.highlight": "Vurgula",
+  "agent.screenAsk.cover": "Ayrıntıları gizle",
   "agent.screenAsk.shortcut": "Tüm uygulamalarda çalışan bir kısayol ayarlamak için tuşlara tıklayın.",
   "agent.screenAsk.taken": "{shortcut} kullanılamıyor. Başka bir kısayol deneyin.",
   "agent.screenAsk.takenNotice.title": "{shortcut} OpenBot’u açmıyor",
@@ -97,10 +104,12 @@
   "agent.error.createFailed": "Ajan oluşturulamadı. Tekrar deneyin.",
   "agent.error.duplicateTitle": "Ajanın kopyası oluşturulamadı",
   "agent.error.duplicateFailed": "Bu ajanın kopyası oluşturulamadı. Yeniden deneyin.",
+  "agent.error.deleteFailed": "Ajan silinemedi",
   "agent.error.hideFailed": "Ajan gizlenemedi",
   "agent.error.restoreFailed": "Ajan geri yüklenemedi",
   "agent.error.hiddenFailed": "Değişiklik kaydedilmedi. Tekrar deneyin.",
   "agent.error.muteFailed": "Bildirimler değiştirilemedi",
+  "agent.error.settingsFailed": "Ajan ayarları kaydedilemedi",
   "agent.error.adminOnly": "Ajan ayarlarını yalnızca sunucu yöneticisi değiştirebilir.",
   "agent.error.continueFailed": "Ajan işe devam edemedi. Yeniden deneyin.",
   "agent.error.copyDetails": "Ayrıntıları kopyala",
@@ -114,7 +123,13 @@
   "agent.modelSwitch.toastBody": "Önceki modelde sağlayıcı hatası oluştu.",
   "agent.modelSwitch.toastBodyNoLicense": "Google, hesabınızın önceki modeli kullanamayacağını söylüyor.",
   "agent.modelSwitch.showError": "Hatayı göster",
+  "agent.color.red": "Kırmızı",
+  "agent.color.orange": "Turuncu",
+  "agent.color.yellow": "Sarı",
   "agent.color.lime": "Limon yeşili",
+  "agent.color.green": "Yeşil",
+  "agent.color.cyan": "Camgöbeği",
+  "agent.color.blue": "Mavi",
   "agent.color.indigo": "İndigo",
   "agent.color.violet": "Mor",
   "agent.color.magenta": "Macenta",
@@ -125,3 +140,4 @@
   "agent.color.wine": "Bordo",
   "agent.color.brown": "Kahverengi",
   "agent.color.sand": "Kum",
+} as const satisfies PartialTranslation<typeof source>;

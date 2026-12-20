@@ -892,6 +892,7 @@ import { CustomWidgetInputFailed, runCustomWidgetTool } from "../src/backend/age
 import { GeminiLiveVoice } from "../src/backend/agent/gemini-live-voice";
 import { ForbiddenAttentionAnswer, InactiveAttentionRequest } from "../src/backend/agent/inactive-attention-request";
 import type { LiveVoiceRelayed, LiveVoiceReply } from "../src/backend/agent/live-voice";
+import { SteerUnsupportedError } from "../src/backend/agent/queue-controls";
 import { fixedContextCompaction } from "../src/backend/agent-client";
 import { AgentMemorySelectionError } from "../src/backend/agent-memory-store";
 import { AgentLifecycleFailed } from "../src/backend/agent-service";
@@ -2060,7 +2061,13 @@ const fakeAgents: TeamApiAgents = {
   },
   acknowledgeFailedTurn: (agentId, turnId) => record("acknowledgeFailedTurn", agentId, turnId),
   cancelQueuedMessage: (agentId, deliveryId) => Effect.sync(() => record("cancelQueuedMessage", agentId, deliveryId)),
-  steerQueuedMessage: (input) => Effect.sync(() => record("steerQueuedMessage", input)),
+  steerQueuedMessage: (request) => {
+    const operation = "steerQueuedMessage";
+    record(operation, request);
+    if (request.agentId !== "agent-oc") return Effect.void;
+    const cause = new SteerUnsupportedError();
+    return Effect.fail(new AgentLifecycleFailed({ operation, cause }));
+  },
   updateQueuedMessage: (input, sender) => Effect.sync(() => record("updateQueuedMessage", input, sender)),
   editQueuedMessage: (agentId, input, sender) => {
     record("editQueuedMessage", agentId, input, sender);
@@ -17583,29 +17590,66 @@ try {
         taskIds(windowTasks).join() === "task-open,task-shown",
       [taskIds(fullTasks), taskIds(windowTasks)],
     );
-    const pageReadAll = await markRead(pictures.store.page(channelId).throughSequence, "page-cap-read-all");
+
     const extentUse = { ...use, capabilities: [...pictured, TEAM_HISTORY_EXTENT_CAPABILITY] };
-      ...extentUse,
-      pageReadAll.status === 200 &&
-        Number(field(firstChannelPage.body, "olderCount")) >= 36 &&
-        summary(pageReadAll),
-        field(firstChannelPage.body, "olderCount"),
     const pageMessageIds = (reply: Reply) => list(field(reply.body, "messages")).map((item) => field(item, "id"));
+    const readExtent = (beforeSequence?: number) =>
+      call("POST", CHANNEL_ROUTES.read, {
+        ...extentUse,
+        json: beforeSequence === undefined ? { channelId } : { channelId, beforeSequence },
+      });
+    const count = 60;
+    for (let next = 0; next < count; ++next) postAlert(`page-cap-${next + 1}`, alertMember);
+    const latest = pictures.store.page(channelId).throughSequence;
+    const marked = await markRead(latest, "page-cap-read-all");
+    const initial = await readExtent();
+    const cursor = field(initial.body, "olderCursor");
+    const remaining = Number(field(initial.body, "olderCount"));
+    const earlier = await readExtent(typeof cursor === "number" ? cursor : undefined);
+    const initialMessageIds = pageMessageIds(initial);
+    const history = pageMessageIds(earlier);
     check(
-      "a channel with unread messages opens on the messages after the last read one and one read message, up to 100 messages",
-      unreadChannelPage.status === 200 &&
-        pageMessageIds(unreadChannelPage).length === 31 &&
-        pageMessageIds(unreadChannelPage)[0] === "page-cap-60" &&
-        pageMessageIds(unreadChannelPage)[1] === "page-unread-1" &&
-        cappedChannelPage.status === 200 &&
-        pageMessageIds(cappedChannelPage).length === 100 &&
-        pageMessageIds(cappedChannelPage)[0] === "page-unread-21" &&
-        typeof field(cappedChannelPage.body, "olderCursor") === "number",
+      "A read channel shows 24 recent messages. The cursor returns a larger page with up to 100 older messages.",
+      [marked, initial, earlier].every((reply) => reply.status === 200) &&
+        initialMessageIds.length === 24 &&
+        typeof cursor === "number" &&
+        remaining >= count - initialMessageIds.length &&
+        history.length > 24 &&
+        history.length <= 100 &&
+        !history.some((id) => initialMessageIds.includes(id)),
+      [summary(marked), initialMessageIds.length, cursor, remaining, history.length],
+    );
+    const unread: string[] = [];
+    async function readAfterAlerts(total: number) {
+      while (unread.length < total) {
+        const id = `page-unread-${unread.length + 1}`;
+        postAlert(id, alertMember);
+        unread.push(id);
+      }
+      const page = await readExtent();
+      return { ids: pageMessageIds(page), status: page.status, cursor: field(page.body, "olderCursor") };
+    }
+    const firstUnread = await readAfterAlerts(30);
+    const expectedWindow = [`page-cap-${count}`, ...unread];
+    const overflow = await readAfterAlerts(120);
+    const expectedTail = unread.slice(-100);
+    check(
+      "The first page includes the last read message when it fits. A longer unread list shows the latest 100 messages.",
+      firstUnread.status === 200 &&
+        firstUnread.ids.length === expectedWindow.length &&
+        firstUnread.ids.every((id, i) => id === expectedWindow[i]) &&
+        overflow.status === 200 &&
+        overflow.ids.length === expectedTail.length &&
+        overflow.ids.every((id, i) => id === expectedTail[i]) &&
+        typeof overflow.cursor === "number",
       [
-        pageMessageIds(unreadChannelPage).slice(0, 2),
-        pageMessageIds(unreadChannelPage).length,
-        pageMessageIds(cappedChannelPage)[0],
-        pageMessageIds(cappedChannelPage).length,
+        firstUnread.status,
+        firstUnread.ids.slice(0, 2),
+        firstUnread.ids.length,
+        overflow.status,
+        overflow.ids[0],
+        overflow.ids.length,
+        overflow.cursor,
       ],
     );
   }
@@ -21527,22 +21571,20 @@ try {
       cancel.status === 204 && isDeepStrictEqual(callsOf("cancelQueuedMessage"), [["agent-ada", "delivery-1"]]),
       summary(cancel),
     );
-    const steer = await call("POST", TEAM_API_ROUTES.agent.queueSteer("agent-ada"), {
-      token: bobToken,
-      json: { deliveryId: "delivery-1", expectedTurnId: "turn-2" },
-    });
-    const steerGone = await call("POST", TEAM_API_ROUTES.agent.queueSteer("agent-gone"), {
-      token: bobToken,
-      json: { deliveryId: "delivery-1", expectedTurnId: "turn-2" },
-    });
+    const steering = { expectedTurnId: "turn-2", deliveryId: "delivery-1" };
+    const attemptSteer = (id: string) =>
+      call("POST", TEAM_API_ROUTES.agent.queueSteer(id), { json: steering, token: bobToken });
+    const listed = await attemptSteer("agent-ada");
+    const missingAgent = await attemptSteer("agent-gone");
+    const refusedSteering = await attemptSteer("agent-oc");
+    const routed = ["agent-ada", "agent-oc"].map((agentId) => [{ ...steering, agentId }]);
     check(
-      "steer gives 204 for a listed agent and 404 for an agent that is not listed",
-      steer.status === 204 &&
-        errorIs(steerGone, 404, sourceText("error.team.agentNotFound")) &&
-        isDeepStrictEqual(callsOf("steerQueuedMessage"), [
-          [{ agentId: "agent-ada", deliveryId: "delivery-1", expectedTurnId: "turn-2" }],
-        ]),
-      [summary(steer), summary(steerGone)],
+      "Steering reaches listed agents only. The client can distinguish a missing agent from an unsupported operation.",
+      listed.status === 204 &&
+        errorIs(missingAgent, 404, sourceText("error.team.agentNotFound")) &&
+        errorIs(refusedSteering, 409, sourceText("error.backend.steerUnsupported")) &&
+        isDeepStrictEqual(callsOf("steerQueuedMessage"), routed),
+      [listed, missingAgent, refusedSteering].map((item) => summary(item)),
     );
     const update = await call("POST", TEAM_API_ROUTES.agent.queueUpdate("agent-ada"), {
       token: bobToken,
@@ -21605,14 +21647,28 @@ try {
       token: bobToken,
       json: { deliveryIds: "delivery-1" },
     });
+    const submitOrder = (size: number) => {
+      const deliveryIds = Array.from({ length: size }, (_, i) => `delivery-${size - i}`);
+      return {
+        deliveryIds,
+        send: () =>
+          call("POST", TEAM_API_ROUTES.agent.queueReorder("agent-ada"), {
+            json: { deliveryIds },
+            token: bobToken,
+          }),
+      };
+    };
+    const extended = submitOrder(33);
+    const permitted = await extended.send();
+    const oversized = await submitOrder(INPUT_LIMITS.queueReorder + 1).send();
+    const orders = [["delivery-2", "delivery-1"], extended.deliveryIds];
+    const acceptedOrders = orders.map((deliveryIds) => [{ agentId: "agent-ada", deliveryIds }]);
     check(
-      "reorder gives 204 with the new order, and a non-array order gets 400",
-      reorder.status === 204 &&
-        isDeepStrictEqual(callsOf("reorderQueue"), [
-          [{ agentId: "agent-ada", deliveryIds: ["delivery-2", "delivery-1"] }],
-        ]) &&
-        reorderBad.status === 400,
-      [summary(reorder), summary(reorderBad)],
+      "The queue accepts 33 delivery IDs and rejects an invalid or oversized list before dispatch.",
+      [reorder, permitted].every((reply) => reply.status === 204) &&
+        [reorderBad, oversized].every((reply) => reply.status === 400) &&
+        isDeepStrictEqual(callsOf("reorderQueue"), acceptedOrders),
+      [reorder, permitted, reorderBad, oversized].map((reply) => summary(reply)),
     );
     const interrupt = await call("POST", TEAM_API_ROUTES.agent.interrupt("agent-ada"), {
       token: bobToken,
@@ -28761,9 +28817,13 @@ try {
   rmSync(root, { recursive: true, force: true });
 }
 
-const failed = checks.filter((item) => !item.passed);
-assert.equal(
-  failed.length,
-  0,
-  `${failed.length} checks failed: ${failed.map((item) => item.name).join("; ")}; see ${join(OUT, "report.json")}`,
-);
+const reportPath = join(OUT, "report.json");
+const failures: string[] = [];
+const lines = checks.map(({ name, passed }) => {
+  if (!passed) failures.push(name);
+  return `${passed ? "ok" : "FAILED"} ${name}`;
+});
+const report = { passed: failures.length === 0, checks };
+writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+process.stdout.write(`${lines.join("\n")}\n`);
+assert.ok(report.passed, `${failures.length} checks failed. See ${reportPath}\n${failures.join("\n")}`);

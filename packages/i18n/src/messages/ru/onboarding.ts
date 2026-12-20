@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/onboarding";
+
+export const messages = {
   "onboarding.readFailed.title": "OpenBot не удалось прочитать вашу настройку.",
   "onboarding.readFailed.description":
     "Ваши локальные данные не изменились. Повторите попытку. Если проблема не исчезнет, настройте OpenBot заново.",
@@ -11,6 +15,7 @@
   "onboarding.setup.localDescription": "Агенты, диалоги и файлы хранятся на этом компьютере.",
   "onboarding.setup.remoteDescription":
     "Воспользуйтесь приглашением от человека, который управляет вашим хостом OpenBot.",
+  "onboarding.setup.description":
     "Работайте на этом компьютере или подключитесь к хосту OpenBot, запущенному в другом месте.",
   "onboarding.setup.back": "Вернуться к выбору подключения",
   "onboarding.setup.signOut": "Выход",
@@ -22,16 +27,19 @@
   "onboarding.setup.remoteIcon": "Внешний хост",
   "onboarding.setup.remoteRouteDetail": "Работайте с агентами и диалогами на существующем хосте OpenBot.",
   "onboarding.setup.defaultProvider": "Основной провайдер",
+  "onboarding.setup.defaultProviderHint":
     "Используется для новых локальных агентов. Позже его можно сменить для каждого агента.",
   "onboarding.setup.invitation": "Приглашение к хосту",
   "onboarding.setup.invitationPlaceholder": "Вставьте ссылку https://openbot.run/join из приглашения",
   "onboarding.setup.otherInvitation": "Другое приглашение",
+  "onboarding.setup.joinNote":
     "Вы присоединитесь как {email}. Приглашения по электронной почте работают только для адреса, на который они пришли.",
   "onboarding.setup.connect": "Присоединиться к хосту",
   "onboarding.setup.reviewInvitation": "Просмотреть приглашение",
   "onboarding.setup.continueWith": "Продолжить через {provider}",
   "onboarding.setup.chooseProvider": "Выбор провайдера",
   "onboarding.setup.providerList": "{providers} либо {last}",
+  "onboarding.setup.providerSeparator": ", ",
   "onboarding.provider.freeName": "OpenBot Free",
   "onboarding.provider.chatGPTPlan": "Тариф ChatGPT Plus или Pro",
   "onboarding.provider.claudePlan": "Тариф Claude Pro или Max",
@@ -58,6 +66,7 @@
   "onboarding.provider.moreDetail": "Больше тарифов здесь",
   "onboarding.provider.moreSearch": "Найти провайдера",
   "onboarding.provider.moreNoMatch": "По запросу «{query}» ничего не найдено.",
+  "onboarding.provider.fallbackName": "провайдер",
   "onboarding.provider.defaultLabel": "Основной провайдер",
   "onboarding.provider.label": "Выберите ИИ-провайдера",
   "onboarding.provider.hintChange": "Позже его можно сменить для каждого агента.",
@@ -99,6 +108,8 @@
   "onboarding.consent.thanksTitle": "Спасибо! Команда у вас в долгу.",
   "onboarding.consent.thanksToast": "Спасибо, что помогаете улучшать OpenBot 💜",
   "onboarding.consent.thanksToastDetail": "Это можно изменить в любой момент в настройках.",
+  "onboarding.consent.termsLink": "Условия использования",
+  "onboarding.consent.privacyLink": "Политика конфиденциальности",
   "onboarding.plan.title": "Подключите подписку",
   "onboarding.plan.description": "Войдите один раз. Агенты будут использовать вашу подписку.",
   "onboarding.computer.title": "OpenBot получит возможность управлять вашим компьютером",
@@ -108,7 +119,9 @@
   "onboarding.action.open": "Запустить OpenBot",
   "onboarding.action.next": "Дальше",
   "onboarding.server.title": "Добро пожаловать на {server}",
+  "onboarding.server.description":
     "В OpenBot нет подписки на ИИ. Подключите своего провайдера к этому серверу, прежде чем создавать агента.",
   "onboarding.server.label": "Выберите ИИ-провайдера для этого сервера",
   "onboarding.server.hint": "Сеанс сохраняется на этом сервере.",
   "onboarding.server.continue": "Далее",
+} as const satisfies PartialTranslation<typeof source>;

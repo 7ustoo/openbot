@@ -77,6 +77,10 @@ function answer(request: IncomingMessage, response: ServerResponse, body: string
   response.writeHead(404).end();
 }
 
+const server = createServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => {
+    body += chunk;
   });
   request.on("end", () => answer(request, response, body));
 });

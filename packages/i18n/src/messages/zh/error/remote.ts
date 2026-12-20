@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/remote";
+
+export const messages = {
   "error.remote.desktopSetupClientUpdate": "请更新客户端以使用远程桌面设置。",
   "error.remote.desktopSetupUnavailable": "远程桌面设置不可用。",
   "error.remote.desktopTestUnavailable": "暂时无法进行远程桌面测试。",
@@ -14,6 +18,7 @@
   "error.remote.linuxNeedsX11": "Linux 上的远程桌面需要 X11 会话。不支持 Wayland。",
   "error.remote.macosUpdateRequired":
     "远程桌面需要主机运行 macOS {version} 或更高版本。请在主机上更新 macOS，然后重试。",
+  "error.remote.runtimeMissing":
     "该主机缺少 Sunshine 和 Moonlight Web 运行环境，或不支持它。请在 Mac、Windows x64 主机或 Linux x64 主机上安装完整的 OpenBot 发布版本，然后重启 OpenBot。",
   "error.remote.testActive": "远程桌面测试正在进行。请在它结束后重试。",
   "error.remote.screenRecordingDenied": "该主机尚未允许 OpenBot 录制它的屏幕。请在主机上授予屏幕录制权限，然后重试。",
@@ -218,3 +223,4 @@
   "error.remote.localServerBusy": "请等待这台电脑上的助手、工作流和文件传输完成，然后重试。",
   "error.remote.localServerAccountRemovalFailed":
     "服务器已在其电脑上删除，但账户中仍列出它。请再次删除以将其从账户中移除。",
+} as const satisfies PartialTranslation<typeof source>;

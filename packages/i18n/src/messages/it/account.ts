@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/account";
+
+export const messages = {
   "account.menu.billing": "Pagamenti",
   "account.menu.sendFeedback": "Invia feedback",
   "account.menu.signOut": "Disconnettiti",
@@ -20,6 +24,8 @@
   "account.usage.row.window": "{window}: {percent}% rimanente",
   "account.usage.row.resets": "si azzera il {time}",
   "account.usage.resetsAt": "Si azzera il {time}",
+  "account.usage.resetIn.minutes": "{minutes}m",
+  "account.usage.resetIn.hours": "{hours}h {minutes}m",
   "account.usage.resetIn.days": "{days} g {hours} h",
   "account.usage.window.limit": "Tetto",
   "account.usage.window.weekly": "Ogni settimana",
@@ -31,6 +37,7 @@
     many: "Ogni {count} di ore",
     other: "Ogni {count} ore",
   },
+  "account.usage.window.minutes": "{minutes} min",
   "account.usage.window.cursorModels": "Modelli Cursor",
   "account.usage.window.otherModels": "Altri modelli",
   "account.usage.window.total": "Totale",
@@ -69,6 +76,7 @@
   "account.login.codeAccepted": "Il tuo codice è stato accettato.",
   "account.login.codeSent": "Il codice è stato inviato a {email}.",
   "account.login.connectingSecurely": "Connessione sicura in corso…",
+  "account.login.email": "Email",
   "account.login.emailRequired": "Digita il tuo indirizzo email.",
   "account.login.emailInvalid": "L’indirizzo email non è valido.",
   "account.login.emailSuggestion": "Intendevi {email}?",
@@ -106,7 +114,9 @@
   "account.otp.incorrect": "Quel codice non è corretto. Riprova.",
   "account.otp.verifying": "Verifica in corso…",
   "account.otp.entry": "Campo per il codice monouso",
+  "account.otp.label": "Codice monouso",
   "account.language.title": "Seleziona la lingua",
+  "account.language.previous": "Lingua precedente",
   "account.language.next": "Lingua seguente",
   "account.language.continue": "Prosegui",
   "account.language.change": "Cambia lingua",
@@ -121,6 +131,7 @@
   "account.extensionSignIn.snooze1h": "Per 1 ora",
   "account.extensionSignIn.snooze8h": "Per 8 ore",
   "account.extensionSignIn.snooze24h": "Per 24 ore",
+  "account.extensionSignIn.snoozeOff": "Finché non le riattivo",
   "account.extensionSignIn.approvedTitle": "Accesso all’estensione eseguito",
   "account.extensionSignIn.approvedBody": "Ora l’estensione usa {email}.",
   "account.extensionSignIn.blockedTitle": "Accesso bloccato",
@@ -134,3 +145,4 @@
   "account.extensionSignIn.expiredBody": "L’estensione ha smesso di attendere. Ricomincia dall’estensione.",
   "account.extensionSignIn.failed": "Impossibile rispondere alla richiesta di accesso.",
   "account.extensionSignIn.undo": "Annulla",
+} as const satisfies PartialTranslation<typeof source>;

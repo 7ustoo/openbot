@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/import";
+
+export const messages = {
   "import.count.agent": {
     one: "{count} agente",
     many: "{count} di agenti",
@@ -26,6 +30,7 @@
     other: "{count} file",
   },
   "import.guide.title": "Porta i tuoi agenti da Grok Bot a OpenBot",
+  "import.guide.lede":
     "Un agente di esportazione in Grok Bot riunisce in un unico file .zip nomi, istruzioni, avatar, skill, routine, memorie e i file che includi.",
   "import.guide.openFailed": "Impossibile aprire l’esportazione",
   "import.guide.step1": "Aggiungi l’agente di esportazione a Grok Bot",
@@ -37,6 +42,7 @@
   "import.guide.agentNote": "Installa l’agente già pronto dalla sua pagina su Grok Bot. L’esportazione non lo include.",
   "import.guide.skillCopied": "La skill è stata copiata",
   "import.guide.saveFile": "Salva il file…",
+  "import.guide.skillNote":
     "Aggiungi questa skill a un nuovo agente in Grok Bot, da usare solo per l’esportazione. L’esportazione non lo include.",
   "import.guide.step2": "Invia questo messaggio all’agente",
   "import.guide.copyMessage": "Copia messaggio",
@@ -61,6 +67,8 @@
   "import.review.chooseAnother": "Seleziona un altro file",
   "import.review.startFailed": "L’importazione non è partita",
   "import.review.warnings": "Alcuni elementi non verranno trasferiti",
+  "import.review.agents": "Agenti",
+  "import.review.channels": "Canali",
   "import.review.selected": "{selected} su {total} selezionati",
   "import.review.importItem": "Importa: {name}",
   "import.review.importing": "Importazione in corso…",
@@ -68,6 +76,7 @@
   "import.review.channelWithout": "Si importa senza {names}.",
   "import.review.nameExists": "Esiste già un agente chiamato {name}. L'importazione ne aggiunge un altro.",
   "import.review.duplicatesTitle": "Vuoi importare anche gli agenti duplicati?",
+  "import.review.duplicatesDescription":
     "Questi agenti esistono già su questo server: {names}. L'importazione aggiunge una seconda copia di ognuno. Ogni copia è un agente separato con le sue chat, i suoi file e le sue memorie.",
   "import.review.duplicatesConfirm": "Importa i doppioni",
   "import.result.title": "Importazione completata",
@@ -77,6 +86,7 @@
   "import.result.notImportedBoth": "Non importati: {agents} e {channels}.",
   "import.result.imported": "Importato",
   "import.result.open": "Apri: {name}",
+  "import.result.channel": "Canale",
   "import.result.notImportedTitle": "Non importato",
   "import.result.warnings": "Alcuni elementi non sono stati trasferiti",
   "import.source.ledeServer": "OpenBot li copia sul server. Vedi ogni elemento prima che qualcosa cambi.",
@@ -85,3 +95,4 @@
   "import.hermes.notFoundServer": "Nessun profilo Hermes su questo server",
   "import.hermes.notFoundServerNote":
     "OpenBot legge la cartella Hermes del server. Per importare Hermes da questo computer, esporta un file .zip da Hermes.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,10 +1,21 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { join } from "node:path";
 import { redactText } from "@openbot/logging";
 import { Effect } from "effect";
-import { app, BrowserWindow, type WebContents, webContents } from "electron";
+import { app, type BrowserWindow, type WebContents, webContents } from "electron";
 import { z } from "zod";
 import { BrowserHost } from "../src/backend/browser-host";
-import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams, DynamicToolResult } from "../src/backend/protocol";
+import {
+  argument,
+  destroyFixture,
+  fixturePaths,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 import { parseElementLine } from "./browser-snapshot-text";
 
 const payloadSchema = z.object({
@@ -33,6 +44,8 @@ interface ActArgs {
   deltaY?: number;
 }
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 const THREAD_ID = "snapshot-diff-thread";
 const AGENT_ID = "snapshot-diff-agent";
 const TURN_ID = "snapshot-diff-turn";
@@ -163,7 +176,12 @@ interface StepRecord {
 let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
 let sequence = 0;
+let currentPhase = "entry";
 let measuring = true;
+
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
   const steps: StepRecord[] = [];
   const acted: Array<{ step: number; role: string; name: string; ref: string; revision: number }> = [];
   const consistency: Array<{ section: string; elements: number }> = [];
@@ -172,14 +190,10 @@ let measuring = true;
     | { otherThreadForm: "full" | "diff"; ownThreadForm: "full" | "diff"; afterForm: "full" | "diff" }
     | undefined;
   try {
+    const fixturePort = await listenOnLoopback(server);
+    const origin = `http://127.0.0.1:${fixturePort}`;
     await app.whenReady();
-    window = new BrowserWindow({
-      show: false,
-      width: 1280,
-      height: 900,
-      focusable: false,
-      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
-    });
+    window = hiddenFixtureWindow(1280, 900);
     browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"));
     const host = browser;
 
@@ -460,13 +474,18 @@ let measuring = true;
       compaction,
       steps,
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, phase: currentPhase, steps, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      phase: currentPhase,
+      steps,
+      reason: redactText(String(error)),
+    });
     process.exitCode = 1;
   } finally {
-    if (browser) await runCauseEffect(browser.destroy());
-    if (window && !window.isDestroyed()) window.destroy();
+    await destroyFixture(browser, window);
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     app.exit(Number(process.exitCode ?? 0));

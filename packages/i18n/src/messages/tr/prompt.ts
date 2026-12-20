@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/prompt";
+
+export const messages = {
   "prompt.question.label": "Ajanın soruları",
   "prompt.question.cancelled": "Sorulardan vazgeçildi",
   "prompt.question.expired": "Soruların süresi bitti",
@@ -11,6 +15,7 @@
   "prompt.question.skip": "Geç",
   "prompt.question.chooseAll": "Uygun olanların hepsini seçin.",
   "prompt.question.somethingElse": "Başka bir şey",
+  "prompt.question.typeAnswer": "Yanıtınızı yazın",
   "prompt.question.emptyTitle": "Cevap bekleyen soru yok.",
   "prompt.question.emptyBody": "Ajan başka bir karara ihtiyaç duyduğunda devam edecek.",
   "prompt.approval.answerFailed": "Bu onay talebi cevaplanamadı. Yeniden deneyin.",
@@ -45,19 +50,24 @@
   "prompt.browser.title.cancelled": "{host} üzerindeki adım iptal edildi",
   "prompt.browser.title.pending": "{host} üzerindeki adımı tamamlayın",
   "prompt.browser.cancelled": "Vazgeçildi",
+  "prompt.browser.reload":
     "OpenBot parola veya kodu girmeyi tamamlayamadı. Alanlar yeniden boş olabilir. Tüm değerleri yeniden yazın ve sayfadaki doğrulamaları tamamlayın. Oturum açmayı bitirin, ardından “Bitirdim” seçeneğini seçmeden önce tarayıcı sayfasını yeniden yükleyin. Sayfa yeniden yüklenene kadar sayfa incelemesi engelli kalır.",
   "prompt.browser.continuing": "{name} sürdürüyor.",
   "prompt.browser.cancelledBody": "Tarayıcıdaki adımdan vazgeçildi.",
+  "prompt.browser.pendingBody":
     "Oturum açma, doğrulama veya onay adımını bitirmek için sayfayı açın. Sonra {name} devam etsin.",
   "prompt.browser.openPage": "{title} aç",
   "prompt.browser.openFailed": "Sayfa ana pencerede açılamadı. Yeniden deneyin.",
   "prompt.browser.done": "Bitirdim",
   "prompt.browser.pageFallback": "Tarayıcıdaki sayfa",
+  "prompt.browser.hostFallback": "tarayıcı",
   "prompt.browser.signInBlocked.title": "{host}, {server} üzerinden oturum açmayı engelledi",
+  "prompt.browser.signInBlocked.cancelledTitle": "{host} oturum açma işlemi iptal edildi",
   "prompt.browser.signInBlocked.body":
     "Bu bilgisayarda oturum açın. OpenBot {server} sunucusuna yalnızca {host} oturumunu gönderir ve {name} devam eder.",
   "prompt.browser.signInBlocked.desktopBody":
     "{host} sunucudan oturum açmayı kabul etmiyor. Bu sohbeti bilgisayarınızdaki OpenBot masaüstü uygulamasında açın ve orada oturum açın. Ardından {name} devam eder.",
+  "prompt.browser.signInBlocked.cancelledBody": "Oturum açma iptal edildi.",
   "prompt.browser.signInBlocked.waiting": "Oturum açma bekleniyor",
   "prompt.browser.signInBlocked.waitingButton": "Oturum açma bekleniyor…",
   "prompt.browser.signInBlocked.page": "{server} üzerinde {host}",
@@ -110,3 +120,4 @@
   "prompt.creditsHold.mutedServer": "Bu sunucudaki ajanlar kredi istemeyecek",
   "prompt.creditsHold.mutedServerUndo": "Bu istekleri yeniden almak için sunucu ayarlarında “{setting}” seçeneğini aç.",
   "prompt.creditsHold.mutedMember": "Ajanlar senden kredi istemeyecek",
+} as const satisfies PartialTranslation<typeof source>;

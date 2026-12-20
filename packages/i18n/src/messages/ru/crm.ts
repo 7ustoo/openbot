@@ -3,7 +3,9 @@ import type { messages as source } from "../en/crm";
 
 export const messages = {
   "crm.page.title": "CRM",
+  "crm.page.failed": "Не удалось обновить CRM.",
   "crm.page.conflict": "Кто-то другой изменил этого клиента. CRM теперь показывает последнюю версию.",
+  "crm.page.loadFailed": "Не удалось загрузить CRM.",
   "crm.tabs.label": "Разделы CRM",
   "crm.tab.customers": "Клиенты",
   "crm.tab.payments": "Платежи",
@@ -62,6 +64,7 @@ export const messages = {
   "crm.paymentField.paidAt": "Дата оплаты",
 
   "crm.owner.none": "Без ответственного",
+  "crm.owner.unknown": "Удалённый агент",
   "crm.actor.agent": "Агент",
   "crm.actor.owner": "Владелец",
 
@@ -106,6 +109,7 @@ export const messages = {
   "crm.sheet.order.textAscending": "От А до Я",
   "crm.sheet.order.textDescending": "От Я до А",
   "crm.sheet.order.numberAscending": "Сначала меньшие",
+  "crm.sheet.order.numberDescending": "Сначала большие",
   "crm.sheet.order.dateAscending": "Сначала старые",
   "crm.sheet.order.dateDescending": "Сначала новые",
   "crm.sheet.order.none": "Без сортировки",
@@ -122,7 +126,9 @@ export const messages = {
   "crm.private.show": "Показать поле {field} агентам",
   "crm.private.hidden": "Агенты не видят поле {field}",
 
+  "crm.filter.add": "Добавить фильтр",
   "crm.filter.short": "Фильтр",
+  "crm.filter.clear": "Сбросить фильтры",
   "crm.filter.find": "Найти фильтр",
   "crm.filter.findValue": "Найти: {field}",
   "crm.filter.none": "Нет совпадений",
@@ -327,6 +333,10 @@ export const messages = {
   "crm.review.approve": "Одобрить",
   "crm.review.suggests": "{agent} предлагает: {change}",
   "crm.access.button": {
+    one: "{count} агент",
+    few: "{count} агента",
+    many: "{count} агентов",
+    other: "{count} агента",
   },
   "crm.access.title": "Агенты, которые могут читать CRM и предлагать изменения",
   "crm.access.find": "Найти агента",
@@ -392,6 +402,7 @@ export const messages = {
   "crm.source.errorNetwork": "OpenBot не может подключиться к {source}. Следующая синхронизация повторит попытку.",
   "crm.source.errorFailed":
     "{source} прислал ответ, который OpenBot не может прочитать. Следующая синхронизация повторит попытку.",
+  "crm.source.skipped": "Не импортировано",
   "crm.source.skippedCurrency": "Другая валюта: {rows}",
   "crm.source.skippedInterval": "Другой период оплаты: {rows}",
   "crm.source.skippedLimit": "Сверх лимита CRM: {rows}",

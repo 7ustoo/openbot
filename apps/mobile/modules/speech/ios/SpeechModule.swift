@@ -1395,11 +1395,18 @@ public class SpeechModule: Module {
           }
         },
       ]
+      let keyboardEvents = [UIResponder.keyboardDidShowNotification, UITextInputMode.currentInputModeDidChangeNotification]
+      for event in keyboardEvents {
+        observers.append(center.addObserver(forName: event, object: nil, queue: .main) { _ in
+          rememberKeyboardLanguage()
+        })
+      }
     }
 
     AsyncFunction("keyboardLanguage") { () -> String? in
-      rememberKeyboardLanguage() ?? UserDefaults.standard.string(forKey: keyboardLanguageKey)
+      rememberKeyboardLanguage() ?? UserDefaults.standard.string(forKey: KeyboardLanguage.storageKey)
     }.runOnQueue(.main)
+
     /// Loads Parakeet from a downloaded model directory. A second call with the same directory keeps
     /// the loaded model.
     AsyncFunction("loadRecognizer") { (directory: URL, threads: Int, promise: Promise) in
@@ -1680,9 +1687,24 @@ public class SpeechModule: Module {
   }
 }
 
+private final class KeyboardLanguage: NSObject {
+  static let storageKey = "run.openbot.speech.keyboard-language"
+  var value: String?
+}
+
+extension UIResponder {
+  @objc fileprivate func openBotReadInputLanguage(_ sender: Any) {
+    guard let request = sender as? KeyboardLanguage else { return }
+    request.value = textInputMode?.primaryLanguage
+  }
+}
+
 @discardableResult
 private func rememberKeyboardLanguage() -> String? {
-        language != "emoji", language != "dictation" else { return nil }
+  let request = KeyboardLanguage()
+  UIApplication.shared.sendAction(#selector(UIResponder.openBotReadInputLanguage(_:)), to: nil, from: request, for: nil)
+  guard let language = request.value, language != "emoji", language != "dictation" else { return nil }
+  UserDefaults.standard.set(language, forKey: KeyboardLanguage.storageKey)
   return language
 }
 

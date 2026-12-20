@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/skill";
+
+export const messages = {
   "error.skill.symlinks": "Pacotes de habilidade não podem ter links simbólicos.",
   "error.skill.expandedTooLarge": "A habilidade expandida deve ter menos de 10 MB.",
   "error.skill.irregularEntry": "Pacotes de habilidades só podem conter arquivos e pastas comuns.",
@@ -25,9 +29,11 @@
   "error.skill.replaceModified": "Esta habilidade tem alterações locais. Confirme a troca para continuar.",
   "error.skill.removeModified": "Esta habilidade tem alterações locais. Confirme a remoção para apagá-las.",
   "error.skill.notFound": "Não encontramos a habilidade.",
+  "error.skill.disableModified":
     "Esta habilidade tem alterações locais. Salve ou reconcilie as duas cópias do provedor antes de desativá-la.",
   "error.skill.disableNeedsRepair": "Esta habilidade precisa de reparo antes de poder ser desativada.",
   "error.skill.enableNeedsRepair": "Esta habilidade precisa de reparo antes de poder ser ativada.",
+  "error.skill.providerFolderOccupied":
     "A pasta do provedor desta habilidade está ocupada. Mova ou reconcilie os arquivos dela antes de ativá-la.",
   "error.skill.chooseLocalAgent": "Escolha primeiro um agente local.",
   "error.skill.localLibraryUnavailable": "A biblioteca local de habilidades está indisponível.",
@@ -35,6 +41,7 @@
   "error.skill.installPathSymlink": "Caminhos de instalação de habilidades não podem conter links simbólicos.",
   "error.skill.duplicateSlug": "Duas habilidades se chamam “{slug}”. Renomeie uma delas antes de publicar.",
   "error.skill.publishNeedsRepair": "{name} tem alterações locais ou precisa de reparo antes de ser publicada.",
+  "error.skill.publishUntracked":
     "{name} foi instalada antes do rastreamento de versão exata. Atualize-a ou repare-a antes de publicar.",
   "error.skill.tooManySkills": "Cada agente pode ter até {limit} habilidades.",
   "error.skill.ownSkillExists":
@@ -54,6 +61,7 @@
   "error.skill.localNameClash":
     'Este nome e a habilidade local "{name}" viram "{slug}". Para alterar essa habilidade, revise-a. Para adicionar uma nova habilidade, mude as letras latinas ou os números deste nome.',
   "error.skill.localKeepName": "Mantenha o nome da habilidade inalterado ao revisá-la.",
+  "error.skill.localRelativeFolder":
     "Use uma pasta de habilidade relativa dentro do espaço de trabalho do agente atual.",
   "error.skill.localSourceOutside": "A origem da habilidade precisa estar no espaço de trabalho do agente.",
   "error.skill.localSourceNotFolder": "A origem da habilidade precisa ser uma pasta.",
@@ -70,3 +78,4 @@
     "O OpenBot não consegue ler todos os arquivos de {repository}. O repositório é grande demais.",
   "error.skill.githubHostTooOld": "Atualize este servidor para adicionar habilidades do GitHub.",
   "error.skill.publishGithub": "{name} vem do GitHub. Você só pode publicar as habilidades que criou.",
+} as const satisfies PartialTranslation<typeof source>;

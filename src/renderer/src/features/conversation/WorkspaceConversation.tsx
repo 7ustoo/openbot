@@ -22,6 +22,7 @@ import { sidebarAgentWaits } from "@openbot/ui/features/sidebar/sidebar-agent-st
 import { useText } from "@openbot/ui/text";
 import { createMemo } from "solid-js";
 import { actionToast } from "../../action-toast";
+import { findPromptMessage } from "../../app-message-projection";
 import { appPort } from "../../app-port";
 import { ProviderSignInDialogs } from "../../components/ProviderSignInDialogs";
 import { useNavigation } from "../../navigation";
@@ -119,10 +120,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const responseStyle = createServerResponseStyle(activeServer, window.openbot.hostAdmin);
   const { customAgents } = useCustomAgents();
   const localEndpoints = useCustomProviders();
-  const { agentStatus, agentList, activeAgent, modelOptions, settingsRequest, updateAgent, setAgentAvatar } =
-    useAgents();
-    hostAccountLimits,
-    userPausedAgentIds,
+  const agents = useAgents();
+  const { activeAgent, agentList, agentStatus, hostAccountLimits, userPausedAgentIds } = agents;
   const {
     contextStates,
     threadContextStates,
@@ -373,9 +372,9 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   };
 
   async function updateConversationAgent(agentId: string, updates: Omit<UpdateAgentInput, "agentId">): Promise<void> {
-    if (activeServer()?.kind === "local") return updateAgent(agentId, updates);
+    if (activeServer()?.kind === "local") return agents.updateAgent(agentId, updates);
     await updateRemoteAgent(remoteAgentAdmin, { agentId, ...updates }, ({ agentId: id, ...rest }) =>
-      updateAgent(id, rest),
+      agents.updateAgent(id, rest),
     );
   }
 
@@ -475,10 +474,12 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     return event?.type === "prompt" && event.threadId === threadId ? event : undefined;
   });
   const activePromptMessage = createMemo(() => {
+    const agent = activeAgent();
     const prompt = pendingPromptEvent();
+    if (!agent || !prompt) return undefined;
     const messages =
       threads()?.open === undefined ? conversations[agent.id]?.messages : threads()?.conversation?.messages;
-    return (messages ?? []).findLast((message) => messagePromptRequestKey(message) === requestKey);
+    return findPromptMessage(messages, prompt);
   });
   const activePrompt = createMemo(() => {
     const prompt = pendingPromptEvent();
@@ -494,7 +495,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     usageLimits,
     waited: waitedUsageLimits,
     wait: (agentId, resetsAt) => setWaitedUsageLimits((current) => ({ ...current, [agentId]: resetsAt })),
-    modelOptions,
+    modelOptions: agents.modelOptions,
     providers: () => agentStatus().providers,
     limited: usageLimited,
     update: updateConversationAgent,
@@ -559,7 +560,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         onOpenGoogleAppsSettings={() => openServerSettings(activeServer()?.id ?? "local", null, "google-apps")}
         googleAppsUsageCalls={window.openbot.hostAdmin}
         agentStatus={panelAgentStatus()}
-        agentsConnecting={agentListConnecting() || (remoteLoading() && activeServer()?.state === "online")}
+        agentsConnecting={agents.agentListConnecting() || (remoteLoading() && activeServer()?.state === "online")}
         accountUsage={withHostAccountUsage(auth.accountUsage(), hostAccountLimits())}
         providerRuntimeStatuses={providerDownloads() ? providerRuntimeStatuses() : undefined}
         customProviders={activeCustomProviders()}
@@ -579,7 +580,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         mentionAgents={agentList().filter((agent) => !userPausedAgentIds().has(agent.id))}
         availableRoutineIds={activeRoutineIds()}
         routines={activeRoutines()}
-        modelOptions={modelOptions()}
+        modelOptions={agents.modelOptions()}
         messages={activeMessages()}
         messageReferences={activeAgent() ? (conversations[activeAgent()?.id ?? ""]?.references ?? {}) : {}}
         missingMessageReferences={activeAgent() ? conversations[activeAgent()?.id ?? ""]?.missingReferences : undefined}
@@ -648,13 +649,13 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
           skillsMarketplaceOpen() ||
           quitShortcutHintShown()
         }
-        settingsRequest={settingsRequest()}
+        settingsRequest={agents.settingsRequest()}
         messageFocusRequest={messageFocusRequest()}
         onSelectAgent={selectAgent}
         agentWaits={agentWaits()}
         agentTakeoverTabIds={agentTakeoverTabs()}
         onUpdateAgent={updateConversationAgent}
-        onSetAgentAvatar={setAgentAvatar}
+        onSetAgentAvatar={agents.setAgentAvatar}
         onSendMessage={sendMessage}
         onMarkRead={() => markAgentMessagesRead()}
         onMarkUnread={

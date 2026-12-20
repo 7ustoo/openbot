@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/onboarding";
+
+export const messages = {
+  "mobile.onboarding.skip": "跳过",
   "mobile.onboarding.progress": "第 {current}/{total} 步",
   "mobile.onboarding.back": "上一步",
   "mobile.onboarding.hello.title": "来见见你的助手",
@@ -5,11 +10,14 @@
   "mobile.onboarding.hello.start": "立即开始",
   "mobile.onboarding.server.title": "助手在哪里工作？",
   "mobile.onboarding.server.body": "助手运行在服务器上。选择连接服务器的方式。",
+  "mobile.onboarding.server.computer": "我的电脑",
   "mobile.onboarding.server.computerBody": "把电脑上的 OpenBot 用作服务器。",
   "mobile.onboarding.server.cloud": "云端服务器",
   "mobile.onboarding.server.cloudBody": "使用由 OpenBot 为你运行的服务器。",
+  "mobile.onboarding.server.invitation": "邀请",
   "mobile.onboarding.server.invitationBody": "加入别人与你共享的服务器。",
   "mobile.onboarding.server.computerTitle": "连接电脑",
+  "mobile.onboarding.server.computerSteps":
     "先在这部手机上退出登录。然后在电脑上打开 OpenBot，进入“设置 → 手机连接”，选择“添加手机 → 是，登录”，再用这部手机扫描二维码。",
   "mobile.onboarding.server.signOut": "登出",
   "mobile.onboarding.server.connecting": "连接 {name} 中…",
@@ -28,6 +36,7 @@
   "mobile.onboarding.role.writerBody": "起草、编辑和润色文字。",
   "mobile.onboarding.role.helper": "帮手",
   "mobile.onboarding.role.helperBody": "你提出什么，它就帮什么。",
+  "mobile.onboarding.role.custom": "自定义",
   "mobile.onboarding.role.customBody": "从零开始。选择外观、名称和角色。",
   "mobile.onboarding.custom.title": "创建你自己的助手",
   "mobile.onboarding.custom.body": "滑动更换外观，然后选一种颜色。",
@@ -35,12 +44,17 @@
   "mobile.onboarding.custom.previousLook": "上一个外观",
   "mobile.onboarding.custom.nextLook": "下一个外观",
   "mobile.onboarding.role.question": "我的工作是什么？",
+  "mobile.onboarding.custom.roleLabel": "角色",
   "mobile.onboarding.custom.rolePlaceholder": "希望它帮你做什么？",
   "mobile.onboarding.name.question": "你好！该叫我什么？",
   "mobile.onboarding.name.label": "助手的名字",
   "mobile.onboarding.name.placeholder": "名字",
   "mobile.onboarding.name.greeting": "你好，我是 {name}！",
   "mobile.onboarding.name.continue": "下一步",
+  "mobile.onboarding.name.idea1": "Nova",
+  "mobile.onboarding.name.idea2": "Pixel",
+  "mobile.onboarding.name.idea3": "Sage",
+  "mobile.onboarding.name.idea4": "Echo",
   "mobile.onboarding.task.question": "我先做什么？",
   "mobile.onboarding.task.label": "首个任务",
   "mobile.onboarding.task.placeholder": "描述一项任务",
@@ -69,3 +83,4 @@
   "mobile.onboarding.ready.bodyRole": "{name} 清楚自己的角色，已准备好帮忙。",
   "mobile.onboarding.ready.stamp": "第一个助手",
   "mobile.onboarding.ready.open": "打开聊天",
+} as const satisfies PartialTranslation<typeof source>;

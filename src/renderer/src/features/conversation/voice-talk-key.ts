@@ -9,13 +9,16 @@ import {
   type TalkKeyPlatform,
 } from "@openbot/ui/features/conversation/talk-key";
 import { createSignal } from "solid-js";
-import { currentDevicePlatform } from "../../send-shortcut-preference";
+import { createShortcutPreference, currentDevicePlatform } from "../../send-shortcut-preference";
 
-const VOICE_TALK_KEY_STORAGE_KEY = "openbot:voice-talk-key";
-
+const preference = createShortcutPreference(
+  "openbot:voice-talk-key",
+  parseTalkKey,
+  (key) => (key === null ? null : serializeTalkKey(key)),
+  import.meta.hot,
+);
 const [keyLayout, setKeyLayout] = createSignal<KeyLayout | undefined>(undefined);
 let layoutAsked = false;
-
 
 function askKeyLayout(): void {
   if (layoutAsked || !("keyboard" in navigator)) return;
@@ -41,12 +44,11 @@ export function useVoiceTalkKey(appPlatform?: () => TalkKeyPlatform | undefined)
   askKeyLayout();
   return () => {
     const platform = appPlatform?.() ?? currentDevicePlatform();
-    return { key: savedTalkKey() ?? defaultTalkKey(platform), platform, layout: keyLayout() };
+    return { key: preference.mode() ?? defaultTalkKey(platform), platform, layout: keyLayout() };
   };
 }
 
 export function setVoiceTalkKey(key: TalkKey | null, platform: TalkKeyPlatform): void {
   const saved = key && !sameTalkKey(key, defaultTalkKey(platform)) ? key : null;
-  writeVoiceTalkKey(saved);
-  setSavedTalkKey(saved);
+  preference.save(saved);
 }

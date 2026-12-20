@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { expandChatTagReferences } from "@openbot/contracts/chat-tag-references";
 import {
   CHANNEL_PREVIEW_LIMIT,
   CHANNEL_ROUTING_EVENT_ITEM_TYPE_PREFIX,
@@ -22,6 +21,7 @@ import {
   SIGNED_OUT_CHANNEL_MEMBER_ID,
   withBrowserMember,
 } from "@openbot/contracts/ipc";
+import { markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { changesModelContent } from "./channel-history";
@@ -123,6 +123,7 @@ const MESSAGES_AFTER_READ_SQL = `SELECT COUNT(*) AS messages FROM (
       (SELECT through_sequence FROM projection_channel_reads WHERE channel_id = ? AND member_id = ?), 0)
     AND ${SHOWN_MESSAGE_SQL}
   LIMIT ?)`;
+
 function deletedChannelMessage(entry: ChannelMessage): ChannelMessage & { deleted: true } {
   return {
     id: entry.id,
@@ -152,6 +153,7 @@ export interface ChannelAssignment {
   taskId: string;
   agentId: string;
   taskRevision: number;
+  requestMessageId: string | null;
   resources: string[];
   deliveryId: string | null;
   turnId: string | null;
@@ -1578,11 +1580,12 @@ function channelPreview(entry: ChannelMessage): ChannelPreview {
   };
 }
 
-function previewText(entry: ChannelMessage): string {
-  if (text.length > 0) return text.slice(0, CHANNEL_PREVIEW_LIMIT);
-  if (entry.message.questionPrompt) return "Asked a question";
-  if (entry.message.attachments?.length) return "Sent an attachment";
-  return "Sent a message";
+function previewText({ message }: ChannelMessage): string {
+  const source = message.text.substring(0, 16 * CHANNEL_PREVIEW_LIMIT);
+  const summary = markdownPreviewText(source).slice(0, CHANNEL_PREVIEW_LIMIT);
+  if (summary) return summary;
+  if (message.questionPrompt) return "Asked a question";
+  return message.attachments?.length ? "Sent an attachment" : "Sent a message";
 }
 
 function decodeAssignment(value: unknown): ChannelAssignment {
@@ -1617,6 +1620,7 @@ function decodeAssignment(value: unknown): ChannelAssignment {
     taskId: value.taskId,
     agentId: value.agentId,
     taskRevision: value.taskRevision,
+    requestMessageId: typeof value.requestMessageId === "string" ? value.requestMessageId : null,
     resources: Array.isArray(value.resources) && value.resources.every(isString) ? value.resources : ["host"],
     awaitedTaskIds: value.awaitedTaskIds,
     pendingRevision: value.pendingRevision,

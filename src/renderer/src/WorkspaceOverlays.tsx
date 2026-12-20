@@ -1354,8 +1354,42 @@ function RemoteDesktop() {
     selectRemoteDesktopDisplay,
   } = useRemoteDesktop();
 
+  const target = () => (platform.landingPreview ? undefined : remoteDesktopWorkspaceServer()?.id);
+  const viewerPlatform = () => platform.appInfo()?.platform ?? "darwin";
+  const actions = {
+    onHide: hideRemoteDesktopWorkspace,
+    onDisconnect: () => disconnectRemoteDesktopWorkspace(),
+    onRetry: retryRemoteDesktopWorkspace,
+    onSelectDisplay: selectRemoteDesktopDisplay,
+  };
+
+  function viewer(id: string) {
+    const initial = untrack(remoteDesktopWorkspaceServer);
+    if (!initial || initial.id !== id) return null;
+    const server = createMemo<ServerSummary>((last) => {
+      const current = remoteDesktopWorkspaceServer();
+      return current?.id === id ? current : (last ?? initial);
+    });
+    return (
+      <Loading>
+        <RemoteDesktopWorkspace
+          {...actions}
+          server={server()}
+          session={remoteDesktopWorkspaceSession()}
+          platform={viewerPlatform()}
+          visible={remoteDesktopWorkspaceVisible()}
+          connecting={id === remoteDesktopConnectingServerId()}
+          connectionErrorCode={remoteDesktopConnectionErrorCode()}
+          connectionError={remoteDesktopConnectionError()}
+          onViewerState={(state) => reportRemoteDesktopViewerFailed(state === "error")}
+        />
+      </Loading>
+    );
+  }
+
   return (
-              onViewerState={(state) => reportRemoteDesktopViewerFailed(state === "error")}
+    <Show keyed when={target()}>
+      {viewer}
     </Show>
   );
 }

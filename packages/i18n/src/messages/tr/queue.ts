@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/queue";
+
+export const messages = {
   "queue.label": "Mesaj sırası",
   "queue.moved": "Kuyruktaki mesaj {total} içinde {position}. sıraya taşındı.",
   "queue.attachment": "Eklenti",
@@ -29,3 +33,4 @@
   "queue.deleteHeld.title": "Sıradaki mesaj silinsin mi?",
   "queue.deleteHeld.body": "Başka bir cihaz bu mesajı düzenliyor. Ajan mesajı almayacak.",
   "queue.deleteHeld.keep": "Vazgeç",
+} as const satisfies PartialTranslation<typeof source>;

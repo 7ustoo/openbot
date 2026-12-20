@@ -1,10 +1,16 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/startup";
+
+export const messages = {
   "startup.failedTitle": "Non è stato possibile avviare OpenBot",
+  "startup.failedBody":
     "{message}\n\nI tuoi dati locali non sono stati reimpostati né sovrascritti. Per i passaggi di ripristino, consulta la guida alla risoluzione dei problemi.",
   "startup.damagedDataBody":
     "I dati di OpenBot su questo computer sono danneggiati e OpenBot non riesce ad aprirli. I tuoi dati locali non sono stati reimpostati né sovrascritti.\n\nNon eliminare la cartella dati di OpenBot. Fanne una copia prima di riprovare. Se OpenBot non si apre dopo alcuni tentativi, mostra una finestra di ripristino. Lì puoi esportare la diagnostica e inviare il file con la tua segnalazione.",
   "startup.archiveChangedTitle": "I file di OpenBot sono stati modificati",
   "startup.archiveChangedBody":
     "Un altro programma ha modificato il file app.asar di OpenBot. OpenBot ora funziona, ma non si aprirà più dopo la chiusura.\n\nPer ripararlo, installa di nuovo OpenBot. I tuoi dati locali restano.",
+  "startup.archiveChangedDownload": "Scarica OpenBot",
   "startup.filesDamagedBody":
     "Alcuni file di OpenBot sono danneggiati o mancanti.\n\nPer ripararlo, installa di nuovo OpenBot. I tuoi dati locali restano.",
   "startup.newerDataUpdatingTitle": "Aggiornamento di OpenBot",
@@ -13,6 +19,7 @@
   "startup.newerDataTitle": "Installa l’ultima versione di OpenBot",
   "startup.newerDataBody":
     "Una versione più recente di OpenBot ha salvato i tuoi dati e questa versione ({version}) non può aprirli. Installa l’ultima versione per aprire i tuoi dati.\n\nI tuoi dati locali non sono stati reimpostati né sovrascritti.",
+  "startup.newerDataDownload": "Scarica OpenBot",
   "startup.newerDataGuide": "Apri guida",
   "startup.newerDataQuit": "Esci",
   "startup.newerDataLoopTitle": "L’ultima versione di OpenBot non si è aperta",
@@ -48,3 +55,4 @@
   "startup.databaseCheckTitle": "Controllo del database",
   "startup.databaseCheckBody":
     "OpenBot controlla i tuoi dati prima di aprirsi. Con un database grande, può richiedere alcuni minuti.",
+} as const satisfies PartialTranslation<typeof source>;

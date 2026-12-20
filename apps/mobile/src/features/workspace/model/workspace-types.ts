@@ -991,6 +991,7 @@ export interface MobileWorkspaceContextValue {
     stillFocused: () => boolean,
   ) => Promise<boolean>;
   loadLatestMessages: (agentId: string, serverId?: string) => Promise<void>;
+  loadOlderMessages: (agentId: string, serverId?: string) => Promise<void>;
   respondToPrompt: (agentId: string, input: RespondToPromptInput) => Promise<void>;
   sendMessage: (
     agentId: string,
@@ -1030,7 +1031,7 @@ export interface MobileWorkspaceContextValue {
   canUnhideAgent: (agentId: string) => boolean;
   hideAgent: (agentId: string) => void;
   unhideAgent: (agentId: string) => void;
-  markAgentRead: (agentId: string, throughMessageId?: string) => void;
+  markAgentRead: (agentId: string, throughMessageId?: string, serverId?: string) => void;
   markAgentUnread: (agentId: string) => void;
   markAgentUnreadFrom: (agentId: string, fromMessageId: string, serverId: string) => Promise<void>;
   markAllRead: () => Promise<void>;

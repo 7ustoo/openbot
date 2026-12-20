@@ -4,6 +4,7 @@ import type { messages as source } from "../../en/error/provider";
 export const messages = {
   "error.provider.mcpConfig":
     "OpenBot no pudo registrar los servidores MCP en la configuración de Codex. Comprueba que tu config.toml de Codex sea válido y se pueda escribir, y reinicia OpenBot.",
+  "error.provider.computerUseConfig":
     "OpenBot no pudo registrar el uso del equipo en la configuración de Codex. Comprueba que tu config.toml de Codex sea válido y se pueda escribir, y reinicia OpenBot. Puedes desactivar el uso del equipo en los ajustes del compañero para continuar sin él.",
   "error.provider.codexUnresponsive": "Codex dejó de responder, así que OpenBot terminó su proceso.",
   "error.provider.acpUnresponsive": "{provider} no respondió a tiempo, así que OpenBot terminó su proceso.",
@@ -134,6 +135,8 @@ export const messages = {
   "error.provider.modelIdDuplicate": "Dos modelos tienen el mismo ID.",
   "error.provider.contextWindowInvalid":
     "La ventana de contexto de un modelo debe ser un número entero de tokens entre {min} y {max}.",
+  "error.provider.maxOutputInvalid":
+    "La salida máxima de un modelo debe ser un número entero de tokens entre {min} y {max}.",
   "error.provider.maxOutputAboveWindow": "La salida máxima de un modelo debe ser menor que su ventana de contexto.",
   "error.provider.reasoningEffortsInvalid": "Los niveles de esfuerzo de un modelo no son válidos.",
   "error.provider.inputsInvalid": "Los tipos de entrada de un modelo no son válidos.",
@@ -580,6 +583,7 @@ export const messages = {
     "Gemini no puede abrir el archivo de ajustes de esta cuenta, así que no puede iniciar sesión. Elimina esta cuenta y vuelve a añadirla.",
   "error.provider.geminiSettingsUnreadable":
     "Gemini no puede abrir su archivo de ajustes en este ordenador, así que no puede iniciar sesión. Cierra las otras apps que usan Gemini y luego cierra y vuelve a abrir OpenBot.",
+  "error.provider.geminiVerificationRequired":
     "Google debe verificar tu cuenta antes de que Gemini pueda responder. Verifica tu cuenta de Google en un navegador y vuelve a enviar tu mensaje.",
   "error.provider.keyProviderRefused":
     "{provider} rechazó la clave de API guardada. Reemplaza o elimina la clave en Ajustes y vuelve a intentarlo.",

@@ -1,8 +1,24 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { dirname, join } from "node:path";
 import { redactText } from "@openbot/logging";
 import { Effect } from "effect";
 import { app, BrowserWindow, screen, type WebContents, webContents } from "electron";
 import { z } from "zod";
 import { BrowserHost } from "../src/backend/browser-host";
+import { runCauseEffect } from "../src/backend/effect-boundary";
+import type { DynamicToolCallParams, DynamicToolResult } from "../src/backend/protocol";
+import {
+  argument,
+  fixturePaths,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+} from "./browser-electron-fixture";
+
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 const pagePreload = argument("page-preload");
 const armPagePreload = argument("arm-page-preload");
 const ARM_SOFTWARE_GPU: [string, string] = ["Google Inc. (Broadcom)", "ANGLE (Broadcom, V3D 4.2, OpenGL ES 3.1)"];
@@ -90,12 +106,18 @@ const server = createServer((request, response) => {
 let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
 let sequence = 0;
+let currentPhase = "entry";
+
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
+  try {
+    const fixturePort = await listenOnLoopback(server);
+    const origin = `http://127.0.0.1:${fixturePort}`;
     await app.whenReady();
     phase("electron-ready");
-    window = new BrowserWindow({
-      show: false,
-      opacity: process.platform === "linux" ? 1 : 0,
-    });
+    window = hiddenFixtureWindow(1024, 768, process.platform === "linux" ? 1 : 0);
     browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"), {
       pagePreload,
     });

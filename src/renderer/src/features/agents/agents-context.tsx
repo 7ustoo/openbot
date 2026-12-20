@@ -49,6 +49,7 @@ const Agents = createSimpleContext({
     const { uiErrors, setUiErrors, appendUiError } = useUiErrors();
 
     const [agentList, setAgentList] = createSignal<AgentProfile[]>([]);
+    const [agentListSettled, setAgentListSettled] = createSignal(false);
     const [duplicatingAgentIds, setDuplicatingAgentIds] = createSignal<Set<string>>(new Set());
     const [modelOptions, setModelOptions] = createSignal<ClientAgentModelOption[]>([]);
     const selectionServerId = untrack(activeServerId);
@@ -71,7 +72,20 @@ const Agents = createSimpleContext({
         serverSetupChoice() === null &&
         remoteAdminServer(activeServer(), "providers-v1") !== undefined,
     );
-      if (!server || server.kind === "local") return true;
+    const agentListConnecting = createMemo(() => {
+      if (agentListSettled()) return false;
+      const host = activeServer();
+      if (!host || host.kind === "local") return true;
+      if (host.issue != null || host.hostedSleep === "sleeping") return false;
+      switch (host.state) {
+        case "connecting":
+        case "offline":
+        case "online":
+          return true;
+        default:
+          return false;
+      }
+    });
     const [settingsRequest, setSettingsRequest] = createSignal<AgentSettingsRequest | null>(null);
     const [providerStatus, setAgentStatus] = createSignal<AgentStatus>(FALLBACK_STATUS);
     const hostAccounts = createHostAccounts({
@@ -184,6 +198,7 @@ const Agents = createSimpleContext({
           ? current
           : profiles,
       );
+      setAgentListSettled(true);
       setActiveAgentId((current) => {
         const preferred = current || savedAgentId;
         if (profiles.some((agent) => agent.id === preferred)) return preferred;
@@ -319,7 +334,9 @@ const Agents = createSimpleContext({
     return {
       agentList,
       setAgentList,
+      agentListConnecting,
       agentListSettled,
+      setAgentListSettled,
       duplicatingAgentIds,
       setDuplicatingAgentIds,
       modelOptions,

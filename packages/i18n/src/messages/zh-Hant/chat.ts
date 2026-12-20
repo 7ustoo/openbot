@@ -305,6 +305,10 @@ export const messages = {
   "chat.marker.runGroup.accessible": {
     other: "{name}，{count} 次已完成的執行，{time}",
   },
+  "chat.marker.accessible.named": "{label}，{name}",
+  "chat.marker.accessible.message": "{label} {agent}，{status}",
+  "chat.marker.accessible.routing": "{label} {agent}",
+  "chat.marker.accessible.messageGroup": "{label} {agents}",
   "chat.marker.history.invoked": "已呼叫",
   "chat.marker.history.resumed": "已恢復",
   "chat.marker.history.started": "已啟動",

@@ -4,9 +4,11 @@ import { createInterface } from "node:readline";
 import { app } from "electron";
 import { stopStuckExitAfterLimit } from "../src/main/exit-watchdog";
 import { startMainLog } from "../src/main/provider-log";
+import { configureProbeProfile } from "./electron-probe-profile";
 
 const LIBUV_THREADS = 4;
 
+const { argument, userDataPath } = configureProbeProfile();
 const hasLock = app.requestSingleInstanceLock();
 const logs = join(userDataPath, "logs");
 if (hasLock) {

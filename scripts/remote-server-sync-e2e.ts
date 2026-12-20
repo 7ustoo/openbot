@@ -14,6 +14,7 @@ import {
   type ClientAgentSummary,
   type ConversationMessage,
   type ConversationPage,
+  decodeChannel,
   decodeChannelPage,
   decodeChannelSummaries,
   IPC_ENDPOINTS,
@@ -528,6 +529,22 @@ interface DesktopRead<Value> {
   readonly path: string;
   synced(manager: Manager, serverId: string): Value | null;
   http(manager: Manager, serverId: string): Effect.Effect<Value, RemoteWorkflowError>;
+}
+
+function channelPageRead(channelId: string): DesktopRead<ChannelPage> {
+  const path = CHANNEL_ROUTES.read;
+  const method = "POST";
+  return {
+    name: syncName(CHANNEL_MESSAGES_SYNC_LOG.name, channelId),
+    method,
+    path,
+    synced({ sync }, serverId) {
+      return sync.latestChannelPage(serverId, channelId);
+    },
+    http(manager, serverId) {
+      return manager.request(serverId, path, decodeChannelPage, { method, body: { channelId } });
+    },
+  };
 }
 
 function readThroughSync<Value>(read: DesktopRead<Value>, manager: Manager, serverId: string): Promise<Value> {
@@ -1272,14 +1289,7 @@ try {
       target.readAgentConversationPage(agentId, { type: "latest" }, REMOTE_SYNC_CONVERSATION_ROWS, id),
   };
   const conversationMeta = syncName(CONVERSATION_PAGE_META_SYNC_COLLECTION.name, agentId);
-  const channelRead: DesktopRead<ChannelPage> = {
-    name: syncName(CHANNEL_MESSAGES_SYNC_LOG.name, first),
-    method: "POST",
-    path: CHANNEL_ROUTES.read,
-    synced: (target, id) => target.sync.channelPages.latest(id, first),
-    http: (target, id) =>
-      target.request(id, CHANNEL_ROUTES.read, decodeChannelPage, { method: "POST", body: { channelId: first } }),
-  };
+  const channelRead = channelPageRead(first);
   const channelMeta = syncName(CHANNEL_PAGE_META_SYNC_COLLECTION.name, first);
 
   await step(
@@ -1378,14 +1388,34 @@ try {
     },
   );
 
-    const httpBefore = httpCallCount(proxyKey, channelRead.method, channelRead.path);
+  await step("channel-messages.v1: the first read and a cached read both include a new post", async () => {
+    const pages = () => channelRead.synced(manager, serverId);
+    const calls = () => httpCallCount(proxyKey, channelRead.method, channelRead.path);
+    const previous = pages();
+    assert(previous);
+    const initialCalls = calls();
     const hold = holdSync(manager);
-    assert.equal(
-      manager.sync.channelPages.latest(serverId, first)?.channel.revision,
-      before.channel.revision,
-      "The synced channel page changed while sync messages were held.",
+    const unique = randomUUID();
+    const text = `Read this post after the sync barrier ${unique}`;
+    const command = {
+      operationId: unique,
+      channelId: first,
+      type: "send",
+      text,
+      attachmentDraftIds: [],
+      replyToMessageId: null,
+      recipientAgentId: null,
+    };
+    const accepted = await runCauseEffect(
+      manager.request(serverId, CHANNEL_ROUTES.command, decodeChannel, {
+        method: "POST",
+        body: command,
+      }),
     );
-    const after = await readAfterHeldWrite(
+    const beforeRevision = previous.channel.revision;
+    const cursorBeforeSend = previous.throughSequence;
+    assert.equal(manager.sync.channelPages.latest(serverId, first)?.channel.revision, beforeRevision);
+    const firstRead = await readAfterHeldWrite(
       manager,
       serverId,
       channelRead,
@@ -1393,10 +1423,28 @@ try {
       ["channels", "messages"],
       "channel-page",
     );
-      httpCallCount(proxyKey, channelRead.method, channelRead.path),
-      httpBefore,
-      "The post-send channel read used HTTP instead of the sync barrier.",
-    );
+    function verify(page: ChannelPage, expectedCalls: number) {
+      assert.equal(calls(), expectedCalls);
+      assert(page.channel.revision >= accepted.revision);
+      const posts = page.messages.filter(({ message }) => message.text === text);
+      assert.equal(posts.length, 1);
+      assert((posts[0]?.sequence ?? -1) > cursorBeforeSend);
+    }
+    verify(firstRead, initialCalls);
+    const updated = await until(manager, () => {
+      const current = pages();
+      return current && current.channel.revision >= accepted.revision ? current : null;
+    });
+    const atRest = calls();
+    verify(await readThroughSync(channelRead, manager, serverId), atRest);
+    return {
+      beforeRevision,
+      afterRevision: firstRead.channel.revision,
+      sentRevision: accepted.revision,
+      syncedRevision: updated.channel.revision,
+    };
+  });
+
   await step(
     "agent-messages.v1: a read right after a reaction waits for the sync barrier and returns the reaction with no HTTP page call",
     async () => {

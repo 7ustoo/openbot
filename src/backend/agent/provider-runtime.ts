@@ -53,10 +53,16 @@ import { isOpenCodeInternalFailure, isOpenCodeStarting, OPENCODE_INTERNAL_FAILUR
 import { devinSignInPageRelayed, googleSignInByOpenBot, startAcpAuthentication } from "./../acp-sign-in";
 import { type AgentClient, AgentProcessExitError, type AgentProvider, knownProcessExitText } from "./../agent-client";
 import { CodexAppServerClient } from "./../app-server-client";
-import { type AgentCliInfo, type BundledProviderExecutables, CodexCliError, cliPathEnvironment } from "./../cli";
+import {
+  type AgentCliInfo,
+  type BundledProviderExecutables,
+  CodexCliError,
   chooseInstalledFirst,
+  cliPathEnvironment,
+  cliSpawnTarget,
   forgetWindowsLookups,
   isVersion,
+} from "./../cli";
 import { readCursorUsage } from "./../cursor-usage";
 import { CUSTOM_AGENT_MODELS_LISTED } from "./../custom-acp-agents-client";
 import { DISK_RESTORE_WAIT_MS, diskRestoring, providerCheckTimeoutMs } from "../disk-restore";
@@ -1126,6 +1132,10 @@ export class ProviderRuntime implements ProviderPort {
   listModels(): AgentModelOption[] {
     return this.#modelCatalog.list().filter((model) => !this.#off.has(model.provider));
   }
+
+  readonly refreshModels = Effect.fn("ProviderRuntime.refreshModels")(function* (this: ProviderRuntime) {
+    return yield* this.#refreshModelCatalog().pipe(Effect.tap(() => Effect.sync(() => this.#setStatus({}))));
+  }).bind(this);
 
   createProfileClient(provider: AgentProvider, accountId?: string): AgentClient {
     return this.#sideClient(provider, accountId, "profile");
@@ -4206,6 +4216,7 @@ export class ProviderRuntime implements ProviderPort {
               email: authenticated?.email ?? null,
             }),
           });
+          if (this.#providerAccounts) yield* this.#providerAccounts.checkAll(provider);
           return null;
         }).pipe(
           Effect.catch((problem) =>

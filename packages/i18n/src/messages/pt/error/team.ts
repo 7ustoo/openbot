@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/team";
+
+export const messages = {
   "error.team.ownerNotLinked": "Este anfitrião não está vinculado a uma conta de proprietário do OpenBot.",
   "error.team.ownerEmailRequired": "Entre com o e-mail do OpenBot que criou este anfitrião.",
   "error.team.hostNotConfigured": "O anfitrião da equipe não está configurado.",
@@ -8,7 +12,9 @@
   "error.team.keyRotationMissing": "Nenhuma alteração de chave do servidor está pendente.",
   "error.team.serverNotActive": "Este servidor não é mais o ativo da conta conectada.",
   "error.team.logoInvalid": "Escolha uma imagem PNG, JPEG ou WebP de até 512 KB.",
+  "error.team.ownerMembershipConflict":
     "A associação do proprietário no plano de controle entra em conflito com este anfitrião.",
+  "error.team.ownerIdentityMismatch":
     "A identidade do proprietário no plano de controle não corresponde a este anfitrião.",
   "error.team.permanentInviteEmail": "Um link de convite permanente não aceita endereço de e-mail.",
   "error.team.permanentInviteLimit": "Um anfitrião pode ter até {limit} links de convite permanentes.",
@@ -29,6 +35,7 @@
   "error.team.ownerCannotRemove": "Não é possível remover a conta do proprietário.",
   "error.team.serverNotConfigured": "O servidor da equipe ainda não foi configurado.",
   "error.team.accountChangedDuringRequest": "A conta conectada mudou enquanto a requisição estava em andamento.",
+  "error.team.serverFileUnreadable":
     "Não foi possível ler o arquivo do servidor da equipe deste computador. Mova-o para outro lugar antes de configurar um servidor, para que ele não seja sobrescrito.",
   "error.team.emailInvalid": "Insira um endereço de e-mail válido.",
   "error.team.accountNameTooLong": "O nome da conta é longo demais.",
@@ -196,6 +203,7 @@
   "error.team.logoNotFound": "Logo do servidor não encontrado.",
   "error.team.updateRequired": "É preciso atualizar.",
   "error.team.defaultProviderRequiresV4": "O provedor padrão do anfitrião exige a Team API v4.",
+  "error.team.newAgentProviderLocalOnly":
     "Um novo agente começaria em um provedor que só o anfitrião pode usar. Mude o provedor padrão do anfitrião.",
   "error.team.hostAnalyticsUnsupported": "Este cliente não oferece suporte às análises do anfitrião.",
   "error.team.profileGenerationUnsupported": "Este cliente não oferece suporte à geração de perfil.",
@@ -244,3 +252,4 @@
   "error.team.remoteChatContentRequired": "A configuração de conteúdo remoto deve estar ativada ou desativada.",
   "error.team.turnRetryUnsupported": "Este servidor não consegue repetir um turno. Atualize o OpenBot no servidor.",
   "error.team.retryModelInvalid": "O modelo da nova tentativa não é válido.",
+} as const satisfies PartialTranslation<typeof source>;

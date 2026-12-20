@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/update";
+
+export const messages = {
   "update.action.check": "Искать обновления",
   "update.action.checking": "Идёт проверка обновлений…",
   "update.action.download": "Скачать обновление",
@@ -7,6 +11,7 @@
   "update.action.retryDownload": "Повторить скачивание",
   "update.managedByHost": "Под управлением хоста",
   "update.upToDate": "Установлена последняя версия",
+  "update.provider.update": "Обновить",
   "update.provider.upToDate": "{name} не требует обновления",
   "update.provider.checking": "Идёт проверка обновлений {name}",
   "update.provider.available": "Есть обновление {name}",
@@ -14,10 +19,12 @@
 
   "update.provider.downloading": "Загрузка {name}",
   "update.provider.downloaded": "{name}: загрузка завершена",
+  "update.provider.setupFailed": "Не удалось настроить {name}",
   "update.provider.downloadFailedRetry": "Не удалось загрузить. Повторите попытку.",
   "update.provider.waiting": "Обновление {name} ожидает",
   "update.provider.failed": "Обновить {name} не удалось",
   "update.provider.settingUp": "Идёт настройка",
+  "update.provider.failedRetry": "Не удалось обновить. Повторите попытку.",
   "update.provider.unknownVersion": "версия неизвестна",
   "update.provider.remoteHost": "CLI провайдеров обновляются на компьютере, где они работают.",
   "update.provider.unavailable": "Обновления провайдеров сейчас недоступны.",
@@ -33,10 +40,12 @@
   "update.scheduled.cancelFailed": "Отменить обновление не удалось.",
   "update.idleRestart.relaunchTitle": "OpenBot перезапустится, как только агенты освободятся",
   "update.idleRestart.updateTitle": "OpenBot установит обновление, как только агенты освободятся",
+
   "update.idleRestart.description": "Регулярные задачи продолжают выполняться до этого момента.",
   "update.idleRestart.waitingFor": "Ждём: {reasons}.",
   "update.idleRestart.cancel": "Не перезапускать",
   "update.idleRestart.openSettings": "Настройки обновлений",
+  "update.idleRestart.restartNow": "Перезапустить сейчас",
   "update.idleRestart.restartNowTitle": "Перезапустить OpenBot сейчас?",
   "update.idleRestart.restartNowDescription":
     "Незавершённые ходы агентов и запуски регулярных задач сейчас остановятся.",
@@ -52,13 +61,16 @@
   "update.whatsNew.group.changed": "Улучшения",
   "update.whatsNew.group.fixed": "Исправления",
   "update.whatsNew.notices": "Что сделать после обновления",
+  "update.whatsNew.showFixes": {
     one: "Показать исправления ({count})",
     few: "Показать исправления ({count})",
     many: "Показать исправления ({count})",
     other: "Показать исправления ({count})",
+  },
   "update.whatsNew.hideFixes": "Свернуть исправления",
   "update.whatsNew.loading": "Примечания к выпуску загружаются…",
   "update.whatsNew.failed.title": "Примечания к выпуску не загрузились",
+  "update.whatsNew.failed.body":
     "Проверьте подключение к интернету и повторите попытку. Все изменения есть и в полном списке изменений.",
   "update.whatsNew.empty.title": "В этой версии нет новых возможностей",
   "update.whatsNew.empty.body": "Для этой версии здесь нечего показать. Все изменения есть в полном списке изменений.",
@@ -66,7 +78,10 @@
   "update.whatsNew.changelog": "Все изменения",
   "update.whatsNew.changelogFailed": "OpenBot не удалось открыть список изменений.",
   "update.whatsNew.done": "Хорошо",
+  "update.required.title": "Требуется обновление",
   "update.required.description":
     "OpenBot {version} больше не поддерживается. Обновите до версии {minimum} или новее, чтобы продолжить.",
+  "update.required.download": "Скачать OpenBot",
   "update.required.continue": "Продолжить без обновления",
   "update.required.failed": "Обновление не завершилось.",
+} as const satisfies PartialTranslation<typeof source>;

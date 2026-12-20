@@ -500,11 +500,17 @@ export class CustomEndpoints {
     }
   }, Effect.uninterruptible);
 
-    return this.#store.list().filter((agent) => {
-      if (providerForAgent(agent) !== provider || (agentIds !== undefined && !agentIds.has(agent.id))) return false;
-      const listed = this.#agentModels(provider, agent, models);
-      return listed !== null && !listed.some((model) => model.id === agent.model) && this.#pendingMove(agent) === null;
-    });
+  hasAgentsOffList(provider: AgentProvider): boolean {
+    const offered = this.available().filter((entry) => entry.provider === provider);
+    if (offered.length === 0) return false;
+    return this.#store.list().filter((agent) => this.#missingModel(agent, provider, offered)).length > 0;
+  }
+
+  #missingModel(agent: AgentSummary, provider: AgentProvider, models: readonly AgentModelOption[]): boolean {
+    if (providerForAgent(agent) !== provider) return false;
+    const listed = this.#agentModels(provider, agent, models);
+    if (listed === null || listed.some(({ id }) => id === agent.model)) return false;
+    return this.#pendingMove(agent) === null;
   }
 
   #agentModels(
@@ -554,11 +560,19 @@ export class CustomEndpoints {
         );
         return agentIds.size ? this.moveAgentsOffUnlistedModels(provider, agentIds) : Effect.void;
       }),
+    );
+  }
+
   moveAgentsOffModelsUnlistedTwice(provider: AgentProvider): Effect.Effect<void> {
     return Effect.suspend(() => {
       const models = this.available().filter((model) => model.provider === provider);
       if (models.length === 0) return Effect.void;
-      const unlisted = new Map(this.#agentsOffList(provider, models).map((agent) => [agent.id, agent.model]));
+      const unlisted = new Map(
+        this.#store
+          .list()
+          .filter((agent) => this.#missingModel(agent, provider, models))
+          .map((agent) => [agent.id, agent.model] as const),
+      );
       const twice = new Set<string>();
       for (const agent of this.#store.list()) {
         if (providerForAgent(agent) !== provider) continue;
@@ -581,15 +595,10 @@ export class CustomEndpoints {
   ) {
     const models = this.available().filter((model) => model.provider === provider);
     if (models.length === 0) return;
-    const affected = this.#store.list().filter(
-      (agent) =>
-        providerForAgent(agent) === provider &&
-        (agentIds === undefined || agentIds.has(agent.id)) &&
-        !models.some((model) => model.id === agent.model) &&
-        // An agent whose endpoint moved waits for `moveAgentsToHarness`, which keeps its model.
-        this.#pendingMove(agent) === null,
-    );
-    for (const agent of affected) {
+    const candidates = this.#store
+      .list()
+      .filter((agent) => (!agentIds || agentIds.has(agent.id)) && this.#missingModel(agent, provider, models));
+    for (const agent of candidates) {
       const offered = models.filter((model) => this.#offered(provider, agent, model));
       const providerFallback = offered.find((model) => model.id === defaultProviderModel(provider)) ?? offered[0];
       const listed = this.#agentModels(provider, agent, models) ?? offered;

@@ -4,7 +4,7 @@ import {
   ComposerUsageLimitNotice,
 } from "@openbot/ui/features/conversation/ComposerNotice";
 import type { JSX } from "@solidjs/web";
-import { createSignal } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
@@ -69,34 +69,27 @@ export const SigningInWithCodeFallback: Story = {
   },
 };
 
-export const UsageLimitReached: Story = {
-  render: () => (
+function LimitExample(props: Omit<Parameters<typeof ComposerUsageLimitNotice>[0], "onDismiss">) {
+  const [visible, setVisible] = createSignal(true);
+  return (
     <ComposerStack>
-      <ComposerUsageLimitNotice provider="codex" resetsAt={USAGE_RESETS_AT} />
+      <Show when={visible()}>
+        <ComposerUsageLimitNotice {...props} onDismiss={() => setVisible(false)} />
+      </Show>
     </ComposerStack>
-  ),
-        </Show>
-      </ComposerStack>
-    );
-  },
+  );
+}
+
+export const UsageLimitReached: Story = {
+  render: () => <LimitExample provider="codex" resetsAt={USAGE_RESETS_AT} />,
 };
 
 export const UsageLimitOnCredits: Story = {
-  render: () => {
-          <ComposerUsageLimitNotice
-            provider="codex"
-            resetsAt={USAGE_RESETS_AT}
-            onCredits
-            onDismiss={() => setDismissed(true)}
-          />
+  render: () => <LimitExample provider="codex" resetsAt={USAGE_RESETS_AT} onCredits />,
 };
 
 export const UsageLimitWithoutReset: Story = {
-  render: () => (
-    <ComposerStack>
-      <ComposerUsageLimitNotice provider="claude" resetsAt={null} />
-    </ComposerStack>
-  ),
+  render: () => <LimitExample provider="claude" resetsAt={null} />,
 };
 
 export const UpdateRequired: Story = {

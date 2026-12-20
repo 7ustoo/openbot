@@ -15,6 +15,7 @@ import { QUEUE_DELIVERY_STATUSES, type QueueDelivery } from "./ipc-queue";
 import { RGI_EMOJI_PATTERN } from "./reaction-pattern";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "./runtime-values";
 import { type ConversationSkillSuggestion, isConversationSkillSuggestion } from "./skill-suggestion-events";
+import { type ConversationUiBlock, isConversationUiBlock } from "./ui-blocks";
 
 export type ConversationMessageAuthor = "user" | "assistant" | "agent" | "system";
 
@@ -155,6 +156,12 @@ export interface ConversationQuestionPrompt {
   requestId: string | number;
   questions: AgentPromptQuestion[];
   resolution: AgentPromptResolution | null;
+}
+
+function validMessagePrompts(question: unknown, plan: unknown, block: unknown): boolean {
+  if (question !== undefined && !isConversationQuestionPrompt(question)) return false;
+  if (plan !== undefined && !isConversationPlan(plan)) return false;
+  return block === undefined || isConversationUiBlock(block);
 }
 
 function isConversationQuestionPrompt(value: unknown): value is ConversationQuestionPrompt {
@@ -343,13 +350,11 @@ export function isConversationMessage(value: unknown): value is ConversationMess
         isBoundedString(value.routine.scheduledFor, 160))) &&
     (value.imageGeneration === undefined || isImageGenerationInfo(value.imageGeneration)) &&
     (value.videoGeneration === undefined || isVideoGenerationInfo(value.videoGeneration)) &&
-    (value.questionPrompt === undefined || isConversationQuestionPrompt(value.questionPrompt)) &&
-    (value.plan === undefined || isConversationPlan(value.plan))
+    validMessagePrompts(value.questionPrompt, value.plan, value.uiBlock) &&
     (value.subagents === undefined || isConversationSubagents(value.subagents)) &&
     (value.memoryChanges === undefined || isConversationMemoryChanges(value.memoryChanges)) &&
     (value.instructionsChange === undefined || isAgentInstructionsChange(value.instructionsChange)) &&
     (value.skillSuggestion === undefined || isConversationSkillSuggestion(value.skillSuggestion)) &&
-    (value.uiBlock === undefined || isConversationUiBlock(value.uiBlock)) &&
     (value.nearPayment === undefined || isConversationNearPayment(value.nearPayment)) &&
     (value.trace === undefined || isConversationTurnTrace(value.trace))
   );

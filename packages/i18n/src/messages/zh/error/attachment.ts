@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/attachment";
+
+export const messages = {
   "error.attachment.notFound": "找不到该附件。",
   "error.attachment.fileTooLarge": "有文件超过 100 MB 的上限。",
   "error.attachment.namedFileTooLarge": "{name} 超过了 100 MB 上限。",
@@ -10,4 +14,6 @@
   "error.attachment.emlUnsupported": "该服务器不支持 EML 附件。请在主机上更新 OpenBot 后重试。",
   "error.attachment.zipUnsupported": "该服务器不支持 ZIP 附件。请在主机上更新 OpenBot 后重试。",
   "error.attachment.mp4Unsupported": "该服务器不支持 MP4 附件。请更新主机上的 OpenBot 后重试。",
+  "error.attachment.svgUnsupported": "该服务器不支持 SVG 附件。请更新主机上的 OpenBot 后重试。",
   "error.attachment.previewTooLarge": "该文件超过 100 MB 的上限。",
+} as const satisfies PartialTranslation<typeof source>;

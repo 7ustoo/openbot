@@ -539,6 +539,60 @@ tokens to 2 calls and 63k in all 3 runs. The failures that stay are agent mistak
 target, which the tools refuse on purpose, `document` read in the sandbox, and the Playwright
 `>> nth=N` selector, which has no CSS form.
 
+### Enter text in several fields after inspection
+
+`openbot_browser.fill_fields` replaces text in several fields in one tab. It is a deferred tool
+in the original browser catalog. It sends the existing `type` control event. The individual
+controls still work as before.
+
+Inspect the form first. Use one current snapshot revision for all references. Supply 1 to 16
+fields and at most 16 KiB of literal text in UTF-8 across all fields. The deadline covers the
+entire call, including the final snapshot, and cannot exceed 30 seconds.
+
+The tool accepts native `textarea` elements and `input` elements of type `text`, `search`, `tel`,
+`url` or `email` in the main frame. It rejects the request before typing if any reference is
+missing or repeated. It also rejects hidden, disabled, read-only and `contenteditable` elements,
+nested frames, password fields and autocomplete hints for passwords, one-time codes or cards.
+HTML attributes cannot identify all secrets or predict the effects of typing. Use secure input
+or browser takeover for authentication, payments and decisions that need a person.
+
+The engine uses one CDP lease and one place in the tab queue for the complete operation.
+
+1. Resolve all references, retain the native handles and check every target before the first edit.
+2. Before each edit, check the tab owner, secret protection and takeover state. Check the original
+   handle, snapshot fingerprint, field value, edit permissions, main document and origin again.
+   A change in the navigation generation or document node detects a reload at the same URL.
+   Stop if the target changed. Never search for a substitute.
+3. Use CDP to emulate focus on the page. After the focus handlers run, check the target again
+   before sending trusted input. Read the native value to confirm each edit. The tool does not
+   request OS focus, click, press Enter, submit, navigate or run caller scripts.
+4. Let the page settle once. Take one bounded semantic snapshot. Check the host policy again
+   before returning it. Release the handles and the lease when the work ends.
+
+The progress record uses zero-based field positions. `confirmed` lists the edits that the engine
+verified. `failedIndex` identifies a failure. `uncertainIndex` identifies input that the engine
+sent but could not verify. A `partial` result can leave earlier edits in place. If `inputCompleted`
+is `true` and `status` is `snapshot_failed`, all edits finished but the snapshot failed. Inspect
+the page before you continue. The tool does not roll back edits or retry them automatically.
+Progress contains no field text. Known errors have fixed reason codes. Neither progress nor
+the diagnostic action contains page exceptions.
+
+Cancellation stops further edits. The deadline can end the response before the work ends.
+The queue still waits for input already sent and its confirmation, including any external
+debugger command that the host cannot cancel.
+
+Run `bun scripts/browser-fill-fields-e2e.ts` locally. It compiles only the native fixture and
+starts a hidden Electron process with a temporary profile and test forms on the loopback interface.
+The test must pass without showing a window or requesting OS focus. CI does not run it.
+On Linux, put `xvfb-run -a` before the command.
+
+Open `.openbot-build/browser-fill-fields-e2e/report.json` to see which cases finished and
+which runtime versions the test used. Each pair compares one `fill_fields` call with eight
+separate `type` calls. The test runs three pairs to warm up, then measures twenty pairs.
+For each method, the report gives the size of the serialized results in bytes and the number
+of snapshots the test observed. The times include tool execution and confirmation by the local
+form. The test makes no provider calls and measures no token use, model speed or cost.
+
 ### Run many steps in one call
 
 Each single action tool takes one model turn, and the model reads the page with a separate snapshot.

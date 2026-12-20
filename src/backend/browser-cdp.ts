@@ -12,6 +12,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isBoolean, isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { BROWSER_VIEW_MAX_CLIPBOARD_TEXT } from "@openbot/contracts/team-protocol/browser-view-v1";
+import { sourceText } from "@openbot/i18n/source";
 import { redactText } from "@openbot/logging";
 import { Deferred, Effect, Exit, Fiber, Option, Scope } from "effect";
 import type { NativeImage, WebContents } from "electron";
@@ -91,6 +92,16 @@ import {
   browserSync,
   secureInputFailure,
 } from "./browser-effects";
+import {
+  type BrowserFieldInput,
+  type BrowserFillFieldsProgress,
+  type BrowserPreparedField,
+  fillDocumentId,
+  fillFieldsFailure,
+  fillPreparedFields,
+  inspectFillField,
+  requireFillTime,
+} from "./browser-fill-fields";
 import {
   describeBrowserTarget,
   isCommittedNavigationTimeout,
@@ -300,9 +311,15 @@ const PASTE_TEXT_FUNCTION = `function(text) {
 
 const HOLDS_FOCUS_FUNCTION = `function() {
   if (!this.isConnected) return false;
-  for (let node = this;;) {
-    if (root.nodeType === Node.DOCUMENT_NODE) return true;
+  let scope = this.getRootNode();
+  if (scope.activeElement !== this) return false;
+  while (scope.nodeType !== Node.DOCUMENT_NODE) {
+    const host = scope.host;
+    if (!host) return false;
+    scope = host.getRootNode();
+    if (scope.activeElement !== host) return false;
   }
+  return true;
 }`;
 
 const SELECTION_TEXT_SCRIPT = `(max) => {${FOCUSED_SELECTION}
@@ -1368,21 +1385,105 @@ export class BrowserCdpEngine {
     );
   });
 
+  readonly fillFields = Effect.fn("BrowserCdp.fillFields")(function* (
+    this: BrowserCdpEngine,
+    revision: number,
+    fields: readonly BrowserFieldInput[],
+    deadline: number,
+    progress: BrowserFillFieldsProgress,
+    policy: Effect.Effect<void, BrowserOperationError>,
+  ): Effect.fn.Return<void, BrowserOperationError> {
     if (!this.#inReferenceChain(revision)) return yield* fillFieldsFailure("stale_snapshot");
-              const record = this.#referenceTarget(field.ref);
-              const resolved = yield* this.#resolveElementEffect(send, target, deadline).pipe(
-                Effect.catch(() =>
-                  Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "invalid_target")),
-                ),
-              );
-              const preflightEmpty = JSON.parse(fingerprint)[1] === "";
-                  const current = yield* this.#targetFingerprint(send, resolved.backendNodeId).pipe(
-                    Effect.catch(() =>
-                      Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "target_changed")),
-                    ),
-                  );
-                      if (field.text.length > 0) yield* send("Input.insertText", { text: field.text });
-                      else if (!preflightEmpty) yield* dispatchShortcut(send, "Backspace");
+    const page = yield* browserSync(() => ({
+      generation: this.#navigationGeneration,
+      origin: new URL(this.#contents.getURL()).origin,
+    }));
+    const samePage = Effect.suspend(() =>
+      this.#navigationGeneration === page.generation ? Effect.void : Effect.fail(fillFieldsFailure("document_changed")),
+    );
+    const withinTime = requireFillTime(progress, deadline);
+    const batch = (send: SendCommand) =>
+      Effect.gen({ self: this }, function* () {
+        const root = yield* fillDocumentId(send);
+        const contextId = yield* automationContextId(send);
+        const checkPage = Effect.gen(function* () {
+          yield* withinTime;
+          yield* samePage;
+          yield* policy;
+          if ((yield* fillDocumentId(send)) !== root) return yield* fillFieldsFailure("document_changed");
+        });
+        const prepare = (field: BrowserFieldInput, index: number) =>
+          Effect.gen({ self: this }, function* () {
+            progress.failedIndex = index;
+            yield* checkPage;
+            const record = this.#referenceTarget(field.ref, "main");
+            if (!record) return yield* fillFieldsFailure("invalid_target");
+            const resolved = yield* this.#resolveElementEffect(
+              send,
+              { kind: "ref", ref: field.ref, revision },
+              deadline,
+            ).pipe(
+              Effect.catch(() =>
+                Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "invalid_target")),
+              ),
+            );
+            const { backendNodeId } = resolved;
+            const object = yield* Effect.acquireRelease(
+              this.#resolveObject(send, backendNodeId, undefined, contextId),
+              (objectId) => (objectId ? send("Runtime.releaseObject", { objectId }).pipe(Effect.ignore) : Effect.void),
+              { interruptible: true },
+            );
+            if (!object) return yield* fillFieldsFailure("invalid_target");
+            const fingerprint = yield* inspectFillField(send, object, page.origin, null).pipe(
+              Effect.mapError(() => fillFieldsFailure("invalid_target")),
+            );
+            const preflightEmpty = JSON.parse(fingerprint)[1] === "";
+            const examine = (options?: { select?: boolean; active?: boolean; written?: string }) =>
+              inspectFillField(send, object, page.origin, fingerprint, options);
+            const verify = () =>
+              Effect.gen({ self: this }, function* () {
+                yield* checkPage;
+                const current = yield* this.#targetFingerprint(send, resolved.backendNodeId).pipe(
+                  Effect.catch(() =>
+                    Effect.fail(fillFieldsFailure(Date.now() >= deadline ? "deadline" : "target_changed")),
+                  ),
+                );
+                const { role, name, tag } = record.element;
+                const matches = current.role === role && current.name === name && current.tag === tag;
+                if (!matches || current.visibleText !== record.visibleText || !current.visible)
+                  return yield* fillFieldsFailure("target_changed");
+                yield* examine();
+              });
+            const replace: BrowserPreparedField["replace"] = () =>
+              Effect.gen(function* () {
+                yield* send("DOM.focus", { backendNodeId });
+                yield* examine({ select: true });
+                yield* verify();
+                yield* examine({ active: true });
+                yield* samePage;
+                yield* withinTime;
+                yield* policy;
+                yield* Effect.uninterruptible(
+                  Effect.gen(function* () {
+                    progress.uncertainIndex = index;
+                    if (field.text.length > 0) yield* send("Input.insertText", { text: field.text });
+                    else if (!preflightEmpty) yield* dispatchShortcut(send, "Backspace");
+                    yield* policy;
+                    yield* samePage;
+                    yield* examine({ written: field.text });
+                    yield* samePage;
+                  }),
+                );
+              });
+            return { verify, replace };
+          });
+        const prepared = yield* Effect.forEach(fields, prepare, { concurrency: 1 });
+        progress.failedIndex = null;
+        yield* fillPreparedFields(prepared, progress, deadline, policy);
+      }).pipe(Effect.scoped);
+    yield* this.#leaseEffect(batch, false);
+  });
+
   readonly #typeFocusedEffect = Effect.fn("BrowserCdp.typeFocused")(function* (
     this: BrowserCdpEngine,
     text: string,
@@ -2116,13 +2217,14 @@ export class BrowserCdpEngine {
     return last !== null && revision >= this.#referenceFloor && revision <= last.revision;
   }
 
-  #referenceTarget(ref: string): TargetRecord | undefined {
+  #referenceTarget(ref: string, scope: "any" | "main" = "any"): TargetRecord | undefined {
     const separator = ref.indexOf(":");
     const last = this.#lastSnapshot;
     const revision = Number(ref.slice(0, separator));
     if (separator < 0 || !last || !this.#inReferenceChain(revision)) return undefined;
     const record = this.#targets.get(`${last.revision}${ref.slice(separator)}`);
     if (!record || revision < (record.unchangedSince ?? last.revision)) return undefined;
+    if (scope === "main" && record.targetId) return undefined;
     return record;
   }
 
@@ -2917,15 +3019,14 @@ export class BrowserCdpEngine {
               (candidate) => candidate !== node.sessionId,
             )
           : [node.sessionId];
-      let owner: typeof node | undefined;
-      for (const ownerSession of owners) {
-        const found = yield* send("DOM.getFrameOwner", { frameId }, ownerSession).pipe(
-          Effect.catch(() => Effect.succeed(undefined)),
-        );
-        const ownerId = numberValue(found?.backendNodeId);
-        if (ownerId) {
-          owner = { backendNodeId: ownerId, sessionId: ownerSession };
-      }
+      const owner = yield* Effect.gen(function* () {
+        for (const sessionId of owners) {
+          const result = yield* send("DOM.getFrameOwner", { frameId }, sessionId).pipe(Effect.option);
+          if (Option.isNone(result)) continue;
+          const backendNodeId = numberValue(result.value.backendNodeId);
+          if (backendNodeId) return { backendNodeId, sessionId };
+        }
+      });
       if (!owner) break;
       node = owner;
     }
@@ -3792,6 +3893,17 @@ export class BrowserCdpEngine {
     };
   });
 
+  readonly #resolveObject = Effect.fn("BrowserCdp.resolveObject")(function* (
+    send: SendCommand,
+    backendNodeId: number,
+    sessionId: string | undefined,
+    world: number | undefined,
+  ) {
+    const executionContextId = world === undefined ? yield* automationContextId(send, sessionId) : world;
+    const node = yield* send("DOM.resolveNode", { backendNodeId, executionContextId }, sessionId);
+    return stringValue(recordValue(node.object)?.objectId);
+  });
+
   readonly #callOnNode = Effect.fn("BrowserCdp.callOnNode")(function* (
     this: BrowserCdpEngine,
     send: SendCommand,
@@ -3799,10 +3911,9 @@ export class BrowserCdpEngine {
     declaration: string,
     args: unknown[],
     sessionId?: string,
+    world?: number,
   ): Effect.fn.Return<unknown, BrowserOperationError> {
-    const executionContextId = yield* automationContextId(send, sessionId);
-    const resolved = yield* send("DOM.resolveNode", { backendNodeId, executionContextId }, sessionId);
-    const objectId = stringValue(recordValue(resolved.object)?.objectId);
+    const objectId = yield* this.#resolveObject(send, backendNodeId, sessionId, world);
     if (!objectId) return yield* browserFailure(new Error("Element is no longer attached to the document."));
     return yield* Effect.gen({ self: this }, function* () {
       const result = yield* send(

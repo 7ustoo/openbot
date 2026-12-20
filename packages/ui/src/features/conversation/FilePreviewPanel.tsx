@@ -39,7 +39,7 @@ import { WordFilePreview } from "@openbot/ui/features/conversation/WordFilePrevi
 import { useText } from "@openbot/ui/text";
 import { holdFlag } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from "solid-js";
 
 import { MediaFilePreview } from "./MediaFilePreview";
 
@@ -161,7 +161,6 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
     };
     void pending.then(settle, settle);
   };
-  let currentPreviewUrl: string | null = null;
   const file = () => (props.directory ? null : props.preview);
   const previewKind = () => file()?.previewKind;
   const pageUrl = () => (previewKind() === "text" ? props.pageUrl : null) ?? null;
@@ -240,8 +239,6 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
       return { directUrl, kind: preview.previewKind, bytes: preview.bytes, mimeType: preview.mimeType };
     },
     (preview) => {
-      if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
-      currentPreviewUrl = null;
       if (!preview) {
         setPreviewUrl(null);
         return;
@@ -265,29 +262,23 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
         };
       }
       const url = URL.createObjectURL(blob);
-      currentPreviewUrl = url;
       setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
     },
   );
-  onCleanup(() => {
-    if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
-  });
 
   let panel!: HTMLElement;
   onSettled(() => {
     const conversation = panel.closest("[data-side-split]") ? null : panel.closest(".conversation-panel");
-    return conversation ? holdFlag(conversation, "file-preview-panel") : undefined;
-  });
-
-  const revealPanel = (element: HTMLElement) => {
-    panel = element;
+    const release = conversation ? holdFlag(conversation, "file-preview-panel") : undefined;
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        setRevealed(true);
-      });
+      frame = requestAnimationFrame(() => setRevealed(true));
     });
-    onCleanup(() => cancelAnimationFrame(frame));
-  };
+    return () => {
+      cancelAnimationFrame(frame);
+      release?.();
+    };
+  });
 
   const toggleWrapLines = () => {
     const wrap = !wrapLines();
@@ -301,7 +292,9 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
 
   return (
     <aside
-      ref={revealPanel}
+      ref={(node) => {
+        panel = node;
+      }}
       id="file-preview-panel"
       class="browser-panel file-preview-panel t-panel-slide"
       data-open={revealed() ? "true" : "false"}

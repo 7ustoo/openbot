@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/agentTemplate";
 
 export const messages = {
+  "agentTemplate.creator": "Por {name}",
   "agentTemplate.section.instructions": "Instrucciones",
   "agentTemplate.section.skills": "Habilidades",
   "agentTemplate.section.noSkills": "Sin habilidades.",

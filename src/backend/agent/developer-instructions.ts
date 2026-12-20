@@ -120,6 +120,7 @@ export function savedLoginsUpdate(delivered: boolean | undefined, current: boole
     "</openbot_saved_logins>",
   ].join("\n");
 }
+
 export interface VaultContents {
   available: boolean;
   cards: boolean;

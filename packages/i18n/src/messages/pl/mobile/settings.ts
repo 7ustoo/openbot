@@ -111,7 +111,7 @@ export const messages = {
   "mobile.settings.sessions.disconnect": "Rozłącz",
   "mobile.settings.sessions.disconnectFailed": "Nie udało się odłączyć urządzenia.",
   "mobile.settings.dictation.footer":
-    "Język, w którym mówisz do rozpoznawania telefonu, w rozmowie głosowej i podczas dyktowania. Automatyczny używa pierwszego obsługiwanego języka z ustawień telefonu.",
+    "Język, w którym mówisz do rozpoznawania telefonu, w rozmowie głosowej i podczas dyktowania. Automatyczny używa języka klawiatury, na której piszesz, a potem pierwszego obsługiwanego języka z ustawień telefonu.",
   "mobile.settings.dictation.serviceFooter":
     "Język, w którym mówisz, w rozmowie głosowej i podczas dyktowania. W trybie Automatyczny usługa mowy sama rozpoznaje język.",
   "mobile.settings.dictation.automatic": "Automatyczny",

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/billing";
+
+export const messages = {
   "billing.title": "Платежи",
   "billing.description": "Тариф выбирается для каждого сервера отдельно. Оплату обрабатывает Stripe.",
   "billing.loading": "Загружаем данные об оплате…",
@@ -11,7 +15,11 @@
   "billing.paymentFailed": "Не удалось провести платёж. Обновите способ оплаты, чтобы тариф сохранился.",
   "billing.interval.month": "Раз в месяц",
   "billing.interval.year": "Раз в год",
+  "billing.plan.starter": "Starter",
+  "billing.plan.standard": "Standard",
+  "billing.plan.pro": "Pro",
   "billing.server.unnamed": "Сервер без имени",
+  "billing.server.summary": "{plan} · {size} ГБ",
   "billing.server.summaryScheduled": "{plan} · {size} ГБ · {next} с {date}",
   "billing.server.price.month": "{amount} в месяц",
   "billing.server.price.year": "{amount} в год",
@@ -134,6 +142,7 @@
   "billing.license.offer.description": "Starter для 1 пользователя или Team для {count} и более пользователей.",
   "billing.license.buy.description":
     "Сколько человек используют OpenBot в работе? ИИ-агенты не считаются пользователями.",
+  "billing.license.buy.confirm": "Перейти к оплате",
   "billing.license.trial.until": "Бесплатно до {date}",
   "billing.license.trial.confirm": "Начать бесплатно",
   "billing.license.work.used": "Пользователи: {used} из {users}",
@@ -157,6 +166,7 @@
   "billing.license.credits.included": "Включено",
   "billing.license.total.month": "/ мес., {currency}",
   "billing.license.total.year": "/ год, {currency}",
+  "billing.license.contact.action": "Связаться с нами",
   "billing.license.action.menu": "Действия с лицензией",
   "billing.license.action.users": "Пользователи",
   "billing.license.action.changeUsers": "Изменить число пользователей",
@@ -232,6 +242,7 @@
   "billing.custom.city.tokyo": "Токио",
   "billing.custom.city.washington": "Вашингтон",
   "billing.custom.nvme": "NVMe",
+  "billing.order.server.title": "Облачный сервер",
   "billing.order.server.summary": "Мы размещаем OpenBot для вашей команды.",
   "billing.order.server.none": "Без сервера",
   "billing.order.server.noneDetail": "Запускайте OpenBot на своём компьютере",
@@ -264,6 +275,10 @@
   "billing.order.license.fewer": "Меньше участников",
   "billing.order.license.more": "Больше участников",
   "billing.order.memberCount": {
+    one: "{count} участник",
+    few: "{count} участника",
+    many: "{count} участников",
+    other: "{count} участника",
   },
   "billing.order.summary.title": "Ваш тариф",
   "billing.order.summary.server": {
@@ -359,3 +374,4 @@
   "billing.credits.explainer.next": "Далее",
   "billing.credits.explainer.gotIt": "Понятно",
   "billing.credits.explainer.place": "OpenBot",
+} as const satisfies PartialTranslation<typeof source>;

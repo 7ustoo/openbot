@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/billing";
+
+export const messages = {
   "billing.title": "Faturalama",
   "billing.description": "Her sunucunun kendi planı vardır. Ödemeyi Stripe yönetir.",
   "billing.loading": "Faturalama bilgileri yükleniyor…",
@@ -6,11 +10,16 @@
   "billing.portalFailed": "Faturalama yönetim sayfası açılamadı.",
   "billing.servers.title": "Sunucuların planları",
   "billing.manage": "Faturalar ve ödeme yöntemi",
+  "billing.opening": "Açılıyor…",
   "billing.empty": "Hiçbir sunucunuzun planı yok.",
   "billing.paymentFailed": "Bir ödeme başarısız oldu. Planı korumak için ödeme yöntemini güncelleyin.",
+  "billing.interval.month": "Aylık",
+  "billing.interval.year": "Yıllık",
   "billing.plan.starter": "Starter",
   "billing.plan.standard": "Standard",
+  "billing.plan.pro": "Pro",
   "billing.server.unnamed": "İsimsiz sunucu",
+  "billing.server.summary": "{plan} · {size} GB",
   "billing.server.summaryScheduled": "{plan} · {size} GB · {date} tarihinden itibaren {next}",
   "billing.server.price.month": "Aylık {amount}",
   "billing.server.price.year": "Yıllık {amount}",
@@ -89,6 +98,7 @@
   "billing.lifecycle.serverLabel": "Sunucu",
   "billing.lifecycle.renewalLabel": "Sonraki yenileme",
   "billing.lifecycle.deletionLabel": "Silme tarihi",
+  "billing.lifecycle.billingLabel": "Faturalandırma",
   "billing.lifecycle.automatic": "Otomatik yenileme devam eder",
   "billing.lifecycle.noRenewal": "Başka yenileme yok",
   "billing.lifecycle.dateUtc": "{date} UTC",
@@ -189,6 +199,7 @@
     "Lisans {date} tarihine kadar etkin kalır. Ardından sona erer. Sunucularınız etkilenmez.",
   "billing.license.cancel.descriptionNow": "Lisans, ödenen dönemin sonunda sona erer. Sunucularınız etkilenmez.",
   "billing.license.cancel.keep": "Lisansı koru",
+  "billing.order.billing": "Faturalandırma dönemi",
   "billing.order.currency": "Para birimi",
   "billing.order.monthly": "Aylık",
   "billing.order.yearly": "Yıllık",
@@ -328,3 +339,4 @@
   "billing.credits.explainer.next": "İleri",
   "billing.credits.explainer.gotIt": "Anladım",
   "billing.credits.explainer.place": "OpenBot",
+} as const satisfies PartialTranslation<typeof source>;

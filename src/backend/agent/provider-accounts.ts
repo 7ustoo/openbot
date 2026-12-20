@@ -30,7 +30,7 @@ import { createOpenBotLogger } from "@openbot/logging";
 import { Cause, Deferred, Effect, Exit, Fiber, Schema, type Scope, Semaphore } from "effect";
 import { googleSignInByOpenBot, startAcpAuthentication } from "./../acp-sign-in";
 import type { AgentClient } from "./../agent-client";
-import { type AgentCliInfo, cliPathEnvironment } from "./../cli";
+import { type AgentCliInfo, cliPathEnvironment, cliSpawnTarget } from "./../cli";
 import type { ProcessLaunch } from "../process-launch";
 import { type AccountReadResult, CLAUDE_CLI_API_KEY_ACCOUNT_TYPE } from "./../protocol";
 import { ProviderSignInError } from "../provider-client-effects";
@@ -57,6 +57,33 @@ const logger = createOpenBotLogger("provider-accounts");
 
 const ACCOUNT_CHECK_TTL_MS = 5 * 60_000;
 const ACCOUNT_CLI_CONCURRENCY = 4;
+
+function accountProcess(
+  executable: string,
+  argv: readonly string[],
+  environment: () => NodeJS.ProcessEnv,
+  streams: "key" | "diagnostics" | "silent",
+) {
+  const { command, args, windowsVerbatimArguments } = cliSpawnTarget(executable, argv);
+  return Effect.acquireRelease(
+    Effect.sync(() =>
+      spawn(command, args, {
+        cwd: process.cwd(),
+        env: environment(),
+        stdio:
+          streams === "diagnostics"
+            ? ["ignore", "pipe", "pipe"]
+            : streams === "key"
+              ? ["pipe", "ignore", "ignore"]
+              : "ignore",
+        windowsHide: process.platform === "win32",
+        windowsVerbatimArguments,
+        shell: false,
+      }),
+    ),
+    (child) => stopProcessTree(child).pipe(Effect.ignore),
+  );
+}
 
 export class ProviderAccountFailed extends Schema.TaggedError<ProviderAccountFailed>()("ProviderAccountFailed", {
   cause: Schema.Defect(),
@@ -395,23 +422,17 @@ export class ProviderAccounts {
             command.timeoutMs,
           ).pipe(Effect.mapError((error) => signInCause(error) ?? new ProviderAccountFailed({ cause: error.cause })));
         const browser = signInPageByOpenBot(onHost, command) ? yield* captureBrowser(openExternal) : {};
-        const child = yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            spawn(cli.executable, [...command.argv], {
-              cwd: process.cwd(),
-              env: {
-                ...process.env,
-                ...cliPathEnvironment(cli),
-                ...command.env(cli),
-                ...this.environment(account),
-                ...browser,
-              },
-              stdio: command.failureText ? ["ignore", "pipe", "pipe"] : "ignore",
-              shell: false,
-              windowsHide: process.platform === "win32",
-            }),
-          ),
-          (child) => stopProcessTree(child).pipe(Effect.ignore),
+        const child = yield* accountProcess(
+          cli.executable,
+          command.argv,
+          () => ({
+            ...process.env,
+            ...cliPathEnvironment(cli),
+            ...command.env(cli),
+            ...this.environment(account),
+            ...browser,
+          }),
+          command.failureText ? "diagnostics" : "silent",
         );
         yield* waitForSignInProcess(child, command).pipe(
           Effect.mapError((error) => (error.cause instanceof ProviderSignInError ? error.cause : error)),
@@ -1223,20 +1244,7 @@ export class ProviderAccounts {
     };
     return Effect.scoped(
       Effect.gen(function* () {
-        const target = cliSpawnTarget(cli.executable, command.argv);
-        const child = yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            spawn(target.command, target.args, {
-              cwd: process.cwd(),
-              env,
-              stdio: ["pipe", "ignore", "ignore"],
-              shell: false,
-              windowsHide: process.platform === "win32",
-              windowsVerbatimArguments: target.windowsVerbatimArguments,
-            }),
-          ),
-          (child) => stopProcessTree(child).pipe(Effect.ignore),
-        );
+        const child = yield* accountProcess(cli.executable, command.argv, () => env, "key");
         child.stdin?.on("error", () => undefined);
         child.stdin?.end(`${key}\n`);
         yield* waitForSuccessfulProcess(child, command.timeoutMs, "Provider key sign-in");
@@ -1272,18 +1280,7 @@ export class ProviderAccounts {
             Effect.mapError((error) => (error.cause instanceof ProviderSignInError ? error.cause : error)),
           );
         }
-        const child = yield* Effect.acquireRelease(
-          Effect.sync(() =>
-            spawn(cli.executable, [...command.argv], {
-              cwd: process.cwd(),
-              env: { ...process.env, ...env },
-              stdio: "ignore",
-              shell: false,
-              windowsHide: process.platform === "win32",
-            }),
-          ),
-          (child) => stopProcessTree(child).pipe(Effect.ignore),
-        );
+        const child = yield* accountProcess(cli.executable, command.argv, () => ({ ...process.env, ...env }), "silent");
         yield* waitForSuccessfulProcess(child, command.timeoutMs, "Provider sign-out");
       }),
     ).pipe(

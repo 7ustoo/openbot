@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/connector";
+
+export const messages = {
   "error.connector.githubUnavailable": "Esta versão do OpenBot não tem um app do GitHub.",
   "error.connector.githubDenied": "O login no GitHub foi recusado.",
   "error.connector.githubCodeExpired": "O código do GitHub expirou. Conecte o GitHub de novo.",
@@ -75,6 +79,7 @@
     "O OpenBot não consegue ler seus logins no 1Password. Desconecte o 1Password e conecte-o novamente.",
   "error.connector.onePasswordFileUnreadable": "O arquivo de conexão com o 1Password não pode ser lido.",
   "error.connector.onePasswordFileTooLarge": "O arquivo de conexão com o 1Password é muito grande.",
+  "error.connector.bitwardenFailed":
     "Não foi possível ler o Bitwarden. Instale a CLI bw, entre, desbloqueie e crie uma pasta chamada Shared with OpenBot. Conecte com uma nova chave de sessão.",
   "error.connector.bitwardenCliMissing":
     "O OpenBot não encontra a CLI do Bitwarden. Instale o bw, confirme que ele funciona em um novo terminal e conecte novamente.",
@@ -113,3 +118,4 @@
   "error.connector.protonPassSignInTimeout": "O login no Proton demorou demais. Conecte novamente.",
   "error.connector.protonPassSetupFailed":
     "Não foi possível criar o cofre Shared with OpenBot ou a chave de acesso dele no Proton Pass. Conecte novamente.",
+} as const satisfies PartialTranslation<typeof source>;

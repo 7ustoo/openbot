@@ -123,6 +123,23 @@ export function dockHandlePath(height: number, stretch = 0) {
   return `M ${startX} ${startY} A ${radius} ${radius} 0 0 1 ${endX} ${endY}`;
 }
 
+const NECK_HALF_HEIGHT = 30;
+
+export function neckCenterInBand(centerY: number, size: number, height: number, stretch = 0) {
+  const { top, bottom } = dockBand(height, stretch);
+  const midline = (bottom + top) / 2 - LIQUID_PAD;
+  const travel = Math.max(0, (bottom - top) / 2 - Math.max(size, 0) * NECK_HALF_HEIGHT);
+  const displacement = centerY - midline;
+  if (Math.abs(displacement) <= travel) return centerY;
+  return midline + Math.sign(displacement) * travel;
+}
+
+export function dockConnector(centerY: number, requested: number, available: number, height: number, stretch: number) {
+  const scale = Math.min(requested, available);
+  if (scale <= 0) return "";
+  return neckPath(neckCenterInBand(centerY, scale, height, stretch), scale);
+}
+
 export function neckPath(centerY: number, size: number) {
   if (size <= 0) return "";
   const y = LIQUID_PAD + centerY;
@@ -130,7 +147,7 @@ export function neckPath(centerY: number, size: number) {
   const dock = LIQUID_PAD + DOCK_LEFT;
   const middle = (panel + dock) / 2;
   const waist = 10 * size;
-  const reach = waist + 20 * size;
+  const reach = size * NECK_HALF_HEIGHT;
   const bend = PANEL_GAP * 0.3;
   const half = (sign: 1 | -1) => {
     const edge = y + sign * reach;

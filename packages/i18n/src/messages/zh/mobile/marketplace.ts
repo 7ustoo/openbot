@@ -1,5 +1,7 @@
+import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/marketplace";
 
+export const messages = {
   "mobile.marketplace.category.coding": "编码",
   "mobile.marketplace.category.design": "设计",
   "mobile.marketplace.category.dataAnalytics": "数据分析",
@@ -18,6 +20,8 @@ import type { messages as source } from "../../en/mobile/marketplace";
   "mobile.marketplace.app.discordTagline": "Discord 中的提及和私信",
   "mobile.marketplace.app.telegramTagline": "Telegram 中的群组和私聊",
   "mobile.marketplace.app.whatsappTagline": "WhatsApp 中你自己的聊天和你允许的人",
+  "mobile.marketplace.app.githubTagline": "仓库、Issue 与拉取请求",
+  "mobile.marketplace.app.onePasswordTagline": "用你共享的登录信息登录网站",
   "mobile.marketplace.app.bitwardenTagline": "用共享文件夹中的登录信息登录网站",
   "mobile.marketplace.app.protonPassTagline": "用共享保管库中的登录信息登录网站",
   "mobile.marketplace.search.placeholder": "在市场中搜索",
@@ -129,3 +133,4 @@ import type { messages as source } from "../../en/mobile/marketplace";
   "mobile.marketplace.try.skillNotAdded": "请先把该技能添加给一个助手，再试用。",
   "mobile.marketplace.try.skillNotReady": "请在某个助手上开启或更新此技能，再试用。",
   "mobile.marketplace.try.appNotConnected": "连接应用后才能试用。",
+} as const satisfies PartialTranslation<typeof source>;

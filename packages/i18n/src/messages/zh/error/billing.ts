@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/billing";
+
+export const messages = {
   "error.billing.lifecycleFailed": "无法更改服务器套餐。请刷新“账单”后重试。",
   "error.billing.confirmMismatch": "输入服务器名称以将其删除。",
   "error.billing.restartBusy": "该服务器目前无法重启。请一分钟后再试。",
@@ -33,3 +37,4 @@
   "error.billing.notStripePage": "账单页面不是 Stripe 页面。",
   "error.billing.customServerOfferMissing": "此服务器没有可付款的方案。",
   "error.billing.checkoutUnavailable": "现在无法开始付款。请一分钟后重试。",
+} as const satisfies PartialTranslation<typeof source>;

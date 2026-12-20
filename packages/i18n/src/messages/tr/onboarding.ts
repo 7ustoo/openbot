@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/onboarding";
+
+export const messages = {
   "onboarding.readFailed.title": "OpenBot kurulumunuzu okuyamadı.",
   "onboarding.readFailed.description":
     "Yerel verileriniz değişmedi. Yeniden deneyin. Sorun devam ederse OpenBot'u yeniden kurun.",
@@ -10,6 +14,7 @@
   "onboarding.setup.title": "OpenBot nerede çalışsın?",
   "onboarding.setup.localDescription": "Ajanlar, konuşmalar ve dosyalar bu bilgisayarda durur.",
   "onboarding.setup.remoteDescription": "OpenBot ana makinesini çalıştıran kişiden aldığınız daveti kullanın.",
+  "onboarding.setup.description":
     "Bu bilgisayarı kullanabilir ya da başka bir yerde çalışan OpenBot ana makinesine bağlanabilirsiniz.",
   "onboarding.setup.back": "Bağlantı seçimine dön",
   "onboarding.setup.signOut": "Çıkış yap",
@@ -22,6 +27,7 @@
   "onboarding.setup.remoteRouteDetail":
     "Hâlihazırda çalışan bir OpenBot ana makinesindeki ajanlarla ve konuşmalarla çalışın.",
   "onboarding.setup.defaultProvider": "Öntanımlı sağlayıcı",
+  "onboarding.setup.defaultProviderHint":
     "Yeni yerel ajanlarda geçerli olur. Sonradan ajan başına değiştirebilirsiniz.",
   "onboarding.setup.invitation": "Ana makinenin daveti",
   "onboarding.setup.invitationPlaceholder": "https://openbot.run/join davet bağlantısını yapıştırın",
@@ -32,6 +38,7 @@
   "onboarding.setup.continueWith": "{provider} ile sürdür",
   "onboarding.setup.chooseProvider": "Sağlayıcı seçin",
   "onboarding.setup.providerList": "{providers} ya da {last}",
+  "onboarding.setup.providerSeparator": ", ",
   "onboarding.provider.freeName": "OpenBot Free",
   "onboarding.provider.chatGPTPlan": "ChatGPT Plus veya Pro planı",
   "onboarding.provider.claudePlan": "Claude Pro veya Max planı",
@@ -58,6 +65,7 @@
   "onboarding.provider.moreDetail": "Diğer planlara buradan bakın",
   "onboarding.provider.moreSearch": "Sağlayıcılarda ara",
   "onboarding.provider.moreNoMatch": "“{query}” için eşleşme yok.",
+  "onboarding.provider.fallbackName": "sağlayıcı",
   "onboarding.provider.defaultLabel": "Öntanımlı sağlayıcı",
   "onboarding.provider.label": "Yapay zekâ sağlayıcınızı seçin",
   "onboarding.provider.hintChange": "Bunu sonradan ajan başına değiştirebilirsiniz.",
@@ -100,6 +108,8 @@
   "onboarding.consent.thanksTitle": "Teşekkürler! Ekip size bir iyilik borçlu.",
   "onboarding.consent.thanksToast": "OpenBot'u geliştirmemize yardım ettiğiniz için teşekkürler 💜",
   "onboarding.consent.thanksToastDetail": "Bunu istediğiniz zaman Ayarlar'dan değiştirebilirsiniz.",
+  "onboarding.consent.termsLink": "Hizmet Şartları",
+  "onboarding.consent.privacyLink": "Gizlilik Politikası",
   "onboarding.plan.title": "Planınızı bağlayın",
   "onboarding.plan.description": "Bir kez oturum açın. Ajanlarınız planınızı kullanır.",
   "onboarding.computer.title": "OpenBot bilgisayarınızı yönetebilir",
@@ -109,7 +119,9 @@
   "onboarding.action.open": "OpenBot'u aç",
   "onboarding.action.next": "Sonraki",
   "onboarding.server.title": "{server} sunucusuna hoş geldiniz",
+  "onboarding.server.description":
     "OpenBot bir yapay zekâ aboneliği içermez. Ajan oluşturmadan önce kendi sağlayıcınızı bu sunucuya bağlayın.",
   "onboarding.server.label": "Bu sunucunun yapay zekâ sağlayıcısını seçin",
   "onboarding.server.hint": "Oturum bu sunucuda açık kalır.",
   "onboarding.server.continue": "Devam",
+} as const satisfies PartialTranslation<typeof source>;

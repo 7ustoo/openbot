@@ -7,9 +7,9 @@ import type {
   RoutineCalendarOwner,
   RoutineCalendarRoutine,
 } from "@openbot/contracts/ipc";
+import { markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import { isNextStepContinuationNotice } from "@openbot/team-client/conversation-visibility";
 import type { MobileAgent } from "@/features/workspace/context/mobile-workspace-context";
-import { markdownPreviewText } from "../../chat/model/chat-markdown-parser";
 
 export const MOBILE_SEARCH_FILTERS = [
   "all",

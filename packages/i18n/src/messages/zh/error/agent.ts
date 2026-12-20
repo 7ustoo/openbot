@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/agent";
+
+export const messages = {
   "error.agent.followUpsChange": "无法更改主动性设置。请检查访问权限后重试。",
   "error.agent.followUpsStale": "另一台设备上的主动性数据已更改。请重新加载。",
   "error.agent.followUpsRead": "无法加载主动性数据。",
@@ -72,7 +76,9 @@
     "你的模型“{model}”当前不在模型列表中，因此新智能体无法使用它启动。请几秒后重试，或将 provider 和 model 设为 list_models 显示的模型。",
   "error.agent.reasoningEffortUnsupported": "模型“{model}”不支持“{effort}”推理强度。可用的强度有：{efforts}。",
   "error.agent.reasoningEffortNotConfigurable": "模型“{model}”没有推理强度设置，因此无法更改其推理强度。",
+  "error.agent.noStartingModelInSettings":
     "{provider} 没有可用的模型，其他已登录的服务商也没有。请登录一个服务商，或在“服务器设置 > 服务商”中更改默认服务商。",
+  "error.agent.noStartingModel":
     "{provider} 没有可用的模型，其他已登录的服务商也没有。请登录一个服务商，或在“服务商与权限”中更改默认服务商。",
   "error.agent.waitBeforeProviderChange": "请等当前轮次和队列完成后，再更改服务商。",
   "error.agent.waitForTasksBeforeProviderChange": "该助手的任务正在运行。请等它们完成或停止它们，再更改服务商。",
@@ -136,6 +142,7 @@
   "error.agent.saveOtherAgent": "此次保存属于另一个助手。",
   "error.agent.savedGone": "保存的智能体已不存在。",
   "error.agent.storedProfileUnreadable": "已存储的助手资料中“{field}”的值无法读取；请先更新数据，再启动 OpenBot。",
+  "error.agent.storedProfileUnreadableId":
     "已存储的助手资料 {id} 中“{field}”的值无法读取；请先更新数据，再启动 OpenBot。",
   "error.agent.queueEditRejected": "队列修改未被接受：{reason}",
   "error.agent.computerUseLocalOnly": "Computer Use只能在运行该智能体的电脑上更改。",
@@ -155,6 +162,7 @@
     "现在没有备用模型可以接手：在 Windows 和 Linux 上，此智能体的备用模型不支持“仅工作区”。要现在继续，请在智能体设置中将权限改为“完全访问”，添加来自 Claude 或 ChatGPT 的备用模型，或等待上限重置。",
   "error.agent.taskLimitLocalOnly": "任务上限只能在运行该助手的电脑上设置。",
   "error.agent.localScriptsOff": "该助手不允许本地脚本。",
+  "error.agent.localScriptsRateLimited":
     "过去一小时内，本地脚本已向该助手发送 {limit} 条消息或自动化任务请求。请稍后再试。",
   "error.agent.automationOff": "该智能体不允许本地脚本运行它的自动化任务。",
   "error.agent.automationPayloadTooLong": "载荷超过了 {limit} 个字符。",
@@ -162,6 +170,7 @@
   "error.agent.workspaceOnlyMacOnly": "此服务商的“仅工作区”只在 macOS 上可用。请在助手设置中选择“完全访问”。",
   "error.agent.lowMemory": "该服务器内存不足。你的消息会在队列中等待，内存空闲后开始。更大的套餐会给服务器更多内存。",
   "error.agent.lowMemoryServer": "该服务器内存不足。你的消息会在队列中等待，内存空闲后开始。",
+  "error.agent.workspaceOnlyToolMissing":
     "“仅工作区”需要 {tool}，但 OpenBot 没有找到它。请安装它，或在助手设置中选择“完全访问”。",
   "error.agent.codexSandboxUnavailable":
     "“仅工作区”需要 Codex 沙盒，但 Codex 无法在这台电脑上启动它，所以助手的命令会失败。请在助手设置中选择先询问或完全访问。",
@@ -193,10 +202,13 @@
   "error.agent.mcpServerUnknown": "没有名为 {name} 的 MCP 服务器。调用 list_mcp_servers 查看名称。",
   "error.agent.screenCaptureWindowMissing": "该窗口目前未打开。调用 list_capture_sources 获取当前的窗口 ID。",
   "error.agent.screenCaptureDisplayMissing": "该显示器目前未连接。调用 list_capture_sources 获取当前的显示器 ID。",
+  "error.agent.screenCaptureRegionOutside":
     "该区域不在同一块显示器内。请使用 list_capture_sources 返回的某一块显示器范围内的桌面坐标点。",
+  "error.agent.screenCapturePermissionMissing":
     "OpenBot 没有“屏幕录制”权限。请让用户打开“系统设置 > 隐私与安全性 > 屏幕与系统音频录制”，开启 OpenBot，然后退出并重新打开 OpenBot。",
   "error.agent.screenCaptureListPermission":
     "OpenBot 还没有屏幕录制权限，因此无法列出窗口。要截取显示器，请以 target screen 调用 capture_screen。用户先批准截取，然后 macOS 可能会向用户请求该权限。",
+  "error.agent.screenCaptureEmptyWindows":
     "Windows 返回了空图像。请让用户解锁电脑并关闭受保护的内容。组织的策略也可能阻止屏幕截取。",
   "error.agent.screenCaptureFailed": "屏幕截取失败。请重试。",
   "error.agent.screenCaptureDenied": "桌面没有允许 OpenBot 截图。在桌面的隐私设置中允许 OpenBot 截图，然后重试。",
@@ -205,3 +217,4 @@
   "error.agent.retryUnavailable": "现在无法重试此轮。",
   "error.agent.retryModelUnavailable": "此代理现在无法使用该模型。",
   "error.agent.memorySourceAccount": "请先为此助手登录记忆应用。",
+} as const satisfies PartialTranslation<typeof source>;

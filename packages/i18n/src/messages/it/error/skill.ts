@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/skill";
+
+export const messages = {
   "error.skill.symlinks": "Un pacchetto skill non può includere link simbolici.",
   "error.skill.expandedTooLarge": "Una volta espansa, la skill deve occupare meno di 10 MB.",
   "error.skill.irregularEntry": "Un pacchetto skill ammette soltanto file e cartelle ordinari.",
@@ -25,9 +29,11 @@
   "error.skill.replaceModified": "Questa skill contiene modifiche locali. Per proseguire, conferma la sostituzione.",
   "error.skill.removeModified": "Questa skill contiene modifiche locali. Conferma la rimozione per cancellarle.",
   "error.skill.notFound": "Nessuna skill trovata.",
+  "error.skill.disableModified":
     "Questa skill contiene modifiche locali. Prima di disattivarla, salva o riconcilia le due copie del provider.",
   "error.skill.disableNeedsRepair": "Questa skill va riparata prima di poter essere disattivata.",
   "error.skill.enableNeedsRepair": "Questa skill va riparata prima di poter essere attivata.",
+  "error.skill.providerFolderOccupied":
     "La cartella del provider per questa skill è già in uso. Prima di attivarla, sposta o riconcilia i file che contiene.",
   "error.skill.chooseLocalAgent": "Come primo passo, scegli un agente locale.",
   "error.skill.localLibraryUnavailable": "La libreria di skill locale non è disponibile.",
@@ -35,6 +41,7 @@
   "error.skill.installPathSymlink": "Nei percorsi di installazione delle skill non sono ammessi link simbolici.",
   "error.skill.duplicateSlug": "Due skill si chiamano «{slug}». Rinomina una delle due prima di pubblicare.",
   "error.skill.publishNeedsRepair": "Prima di pubblicare, {name} richiede una riparazione oppure ha modifiche locali.",
+  "error.skill.publishUntracked":
     "{name} è stata installata prima del tracciamento della versione esatta. Aggiornala o riparala prima di pubblicarla.",
   "error.skill.tooManySkills": "Un agente può avere al massimo {limit} skill.",
   "error.skill.ownSkillExists":
@@ -69,3 +76,4 @@
   "error.skill.githubTooLarge": "OpenBot non può leggere tutti i file di {repository}. Il repository è troppo grande.",
   "error.skill.githubHostTooOld": "Aggiorna questo server per aggiungere skill da GitHub.",
   "error.skill.publishGithub": "{name} proviene da GitHub. Puoi pubblicare solo le skill che hai creato.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/provider";
+
+export const messages = {
   "status.provider.downloadStopped": "下载已停止。请重试。",
   "status.provider.downloadFailed": "下载失败。请重试。",
   "status.provider.updateWaiting": "当前回合结束后，更新才会开始。",
@@ -31,3 +35,4 @@
   "status.provider.claudeOwnApiKey":
     "Claude Code 已设置为使用 Anthropic API 密钥。Anthropic 会从该密钥的 API 额度中扣除每次请求的费用，而不是从你的 Claude 套餐中扣除。要使用你的套餐，请从 Claude Code 设置或环境变量中移除该密钥，然后重启 OpenBot。",
   "status.provider.accountRemovesAfterTurn": "当前轮次结束后，OpenBot 会移除这个账号。之后它的助手使用其他账号。",
+} as const satisfies PartialTranslation<typeof source>;

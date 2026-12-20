@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/menu";
+
+export const messages = {
   "menu.stopAllAgents": "Interrompi tutti gli agenti",
   "menu.checkForUpdates": "Cerca aggiornamenti…",
+  "menu.preferences": "Impostazioni…",
   "menu.actualSize": "Dimensioni effettive",
   "menu.zoomIn": "Ingrandisci",
   "menu.zoomOut": "Riduci",
@@ -23,6 +28,7 @@
   "menu.trayToggle": "Mostra o nascondi OpenBot",
   "menu.trayQuit": "Esci da OpenBot",
   "menu.trayTooltip": "OpenBot",
+  "menu.trayComputerUse": "Controllo del computer",
   "menu.trayStopComputerUse": "Ferma {name}",
   "menu.trayStopAllComputerUse": "Ferma tutto il Controllo del computer",
   "menu.trayMoreComputerUse": "Altri agenti",
@@ -34,3 +40,5 @@
   "menu.paste": "Incolla",
   "menu.pasteAndMatchStyle": "Incolla e adatta stile",
   "menu.delete": "Elimina",
+  "menu.selectAll": "Seleziona tutto",
+} as const satisfies PartialTranslation<typeof source>;

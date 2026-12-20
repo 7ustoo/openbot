@@ -1,7 +1,14 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/marketplace";
+
+export const messages = {
   "marketplace.category.coding": "编码开发",
+  "marketplace.category.design": "设计",
   "marketplace.category.dataAnalytics": "数据分析",
+  "marketplace.category.documents": "文档",
   "marketplace.category.productivity": "办公效率",
   "marketplace.category.research": "调研",
+  "marketplace.category.automation": "自动化",
   "marketplace.category.other": "其它",
   "marketplace.loadFailed": "市场加载失败。",
   "marketplace.loading.skills": "技能加载中",
@@ -10,14 +17,17 @@
   "marketplace.noMatch.agents": "没有与此搜索匹配的智能体。",
   "marketplace.loadMore": "查看更多",
   "marketplace.version": "{version} 版",
+  "marketplace.title": "市场",
   "marketplace.kinds": "市场内容类别",
   "marketplace.tab.agents": "智能体",
+  "marketplace.tab.skills": "技能",
 
   "marketplace.description.apps": "连接你的助手使用的工具和服务。",
   "marketplace.description.agents": "带有自身指令和技能的现成助手。",
   "marketplace.description.skills": "教智能体完成某项任务或使用某个工具的指令。",
   "marketplace.plugins.missing": "此插件不在 OpenBot 目录中。",
   "marketplace.agents.loadingDetail": "正在加载智能体详情…",
+  "marketplace.agents.skills": "技能",
   "marketplace.agents.routines": "例行任务",
   "marketplace.agents.routineInactive": "停用中",
 
@@ -39,8 +49,10 @@
   "marketplace.try.update": "请更新此技能后再试用此版本。",
   "marketplace.try.composerUnavailable": "智能体输入框不可用。",
   "marketplace.open": "打开“{name}”",
+  "marketplace.tab.apps": "应用",
   "marketplace.crumbs.label": "当前位置",
   "marketplace.search.label": "在市场中搜索",
+  "marketplace.search.placeholder": "搜索",
   "marketplace.installs": {
     other: "已安装 {installs} 次",
   },
@@ -64,10 +76,12 @@
   "marketplace.properties.version": "版本号",
   "marketplace.properties.updated": "更新于",
   "marketplace.properties.installs": "安装次数",
+  "marketplace.agent.add": "添加",
   "marketplace.agent.addNamed": "添加“{name}”",
   "marketplace.agent.addAgent": "添加智能体",
   "marketplace.agent.added": "已加入",
   "marketplace.agent.updateAvailable": "可以更新",
+  "marketplace.agent.update": "更新",
   "marketplace.agent.openChat": "打开聊天",
   "marketplace.app.connect": "接入",
   "marketplace.app.reconnect": "重新接入",
@@ -75,12 +89,14 @@
   "marketplace.app.reconnectNamed": "重新接入 {name}",
   "marketplace.app.connected": "已接入",
   "marketplace.app.attention": "需要处理",
+
   "marketplace.app.partialTitle": "{name} 未完成安装",
   "marketplace.app.partialDescription": "部分应用或技能尚未安装。重新连接即可安装。",
   "marketplace.app.pausedTitle": "{name} 已关闭",
   "marketplace.app.pausedDescription": "智能体无法使用 {name} 的工具。重新连接即可开启。",
   "marketplace.app.notConnected": "尚未接入",
   "marketplace.app.paused": "已暂停",
+  "marketplace.app.custom": "MCP 服务器",
   "marketplace.app.githubTagline": "仓库、议题和拉取请求",
   "marketplace.app.onePasswordTagline": "使用你共享的登录信息登录网站",
   "marketplace.app.slackTagline": "Slack 中的提及和私信",
@@ -93,6 +109,7 @@
   "marketplace.xApp.tagline": "在 X 上用 @openbot_ 回复帖子，助手就会完成工作",
   "marketplace.xApp.description":
     "X 会向此服务器添加一个助手，名字也叫 X。在 X 上回复任意帖子并提及 @openbot_，写下你想要的：总结、翻译、起草回复、保存笔记或设置提醒。Chrome 版 OpenBot 扩展程序会读取帖子并发送给 X 助手，你的回复照常发布到 X。回答会在 OpenBot 的 X 聊天中等你。X 助手从不在 X 上发帖、点赞、关注或发送消息。",
+  "marketplace.xApp.developer": "OpenBot",
   "marketplace.xApp.notSetUp": "未设置",
   "marketplace.xApp.setUp": "设置",
   "marketplace.xApp.howTitle": "工作方式",
@@ -129,6 +146,9 @@
   "marketplace.app.yourApps": "我的应用",
   "marketplace.app.off": "已关闭",
   "marketplace.app.addCustom": "添加自定义项",
+  "marketplace.app.server": "服务器",
+  "marketplace.app.command": "命令",
+  "marketplace.app.address": "地址",
   "marketplace.app.disconnect.title": "断开 {name}",
   "marketplace.app.disconnect.description": "从这台电脑上移除 {name} 及其技能。你之后可以重新连接。",
   "marketplace.app.disconnect.action": "解除连接",
@@ -178,10 +198,12 @@
   "marketplace.app.signInTitle": "请重新登录 {name}",
   "marketplace.app.signInDescription": "{name} 拒绝了已保存的登录信息。重新登录前，你的智能体无法使用它。",
   "marketplace.plugin.aave.tagline": "Aave 的数据与交易",
+  "marketplace.plugin.aave.description":
     "Aave 可帮助用户浏览 Aave V3 和 V4 的实时市场、查看钱包持仓和 DAO 治理、模拟借贷操作，并准备非托管交易。所有交易都以未签名的形式返回：插件读取市场并生成调用，钱包始终由用户掌控。",
   "marketplace.plugin.aave.app": "通过一个 MCP 服务器提供 V3 和 V4 实时市场、钱包持仓、DAO 治理和已准备好的交易。",
   "marketplace.plugin.aave.prompt.stablecoinYield": "目前在 Aave 上，哪种稳定币的收益最高？",
   "marketplace.plugin.aave.prompt.usdcRates": "现在以太坊上的 Aave V3 和 V4，哪个的 USDC 收益更高？",
+  "marketplace.plugin.aave.prompt.healthFactor":
     "0x0a42b2f3a0d54157dbd7cc346335a4f1909fc02c 的健康系数是多少，离清算还有多远？",
   "marketplace.plugin.t3Code.tagline": "启动并跟进 T3 Code 话题",
   "marketplace.plugin.t3Code.description":
@@ -214,6 +236,7 @@
   "marketplace.t3Code.agents.description": "只有这些智能体能获得 T3 Code 工具。你之后可以在此页面更改。",
   "marketplace.t3Code.agents.label": "可使用 T3 Code 的智能体",
   "marketplace.plugin.canva.tagline": "设计稿、素材与导出",
+  "marketplace.plugin.canva.description":
     "Canva 让用户用文字创建和编辑设计、搜索自己的设计库、上传和整理素材、按渠道所需的格式导出，并在作品相应位置留下评论。每位用户登录自己的 Canva 账号，智能体能做的事与该账号一致。",
   "marketplace.plugin.canva.app": "通过一个 MCP 服务器提供设计创建与编辑、设计库搜索、素材与品牌管理、导出和评论。",
   "marketplace.plugin.canva.prompt.recentDesign": "显示我最近编辑的 Canva 设计。",
@@ -221,12 +244,14 @@
     "把我的发布海报调整为适合 Instagram 的尺寸，并把两个版本都导出为 PNG。",
   "marketplace.plugin.canva.prompt.deckFromNotes": "把这些发布说明做成六页的 Canva 演示文稿。",
   "marketplace.plugin.linear.tagline": "议题与项目分流",
+  "marketplace.plugin.linear.description":
     "Linear 让智能体在已登录账号所属的工作区中列出分配给你的议题、分流待办事项、更新状态并起草新议题。每位用户通过浏览器登录自己的 Linear 账号。",
   "marketplace.plugin.linear.app": "通过 Linear 的 MCP 服务器和浏览器登录，提供议题搜索、分流、状态更新和议题创建。",
   "marketplace.plugin.linear.prompt.myWeek": "这周分配给我的有哪些？",
   "marketplace.plugin.linear.prompt.backlog": "分流待办事项：哪些已过时、被阻塞或没有负责人？",
   "marketplace.plugin.linear.prompt.newIssue": "为同步队列中的崩溃创建一个议题，并附上复现步骤。",
   "marketplace.plugin.notion.tagline": "文档和知识库",
+  "marketplace.plugin.notion.description":
     "Notion 让智能体读写页面、搜索工作区，并把会议记录和规格文档保存在团队已在使用的地方。每位用户通过浏览器登录自己的 Notion 账号。",
   "marketplace.plugin.notion.app": "通过 Notion 的 MCP 服务器，使用浏览器登录后即可搜索、阅读、编写页面并浏览工作区。",
   "marketplace.plugin.notion.prompt.findSpec": "找到当前的发布规格文档，并总结尚未解决的问题。",
@@ -257,13 +282,16 @@
   "marketplace.plugin.hindsight.prompt.reflect": "反思我在 Hindsight 中的记忆：你在我上个月的工作中看到了哪些规律？",
   "marketplace.plugin.hindsight.hint.apiKey": "在 Hindsight Cloud 的 Connect 页面创建密钥。",
   "marketplace.plugin.figma.tagline": "设计稿与原型",
+  "marketplace.plugin.figma.description":
     "Figma 让智能体读取设计文件、检查组件、样式和变量，并把可用于生产的规格交给工程师。它连接这台电脑上 Figma 桌面应用中的 MCP 服务器。该服务器目前只能读取设计，写入支持正在开发中。",
   "marketplace.plugin.figma.app": "通过 Figma 桌面应用中的 MCP 服务器提供设计上下文、元数据、变量和截图。目前为只读。",
   "marketplace.plugin.figma.prompt.handoff": "交付结账文件：列出界面、组件和样式。",
   "marketplace.plugin.figma.prompt.audit": "检查此文件中间距和颜色使用不一致的地方。",
   "marketplace.plugin.figma.prompt.assets": "为应用包提取 2 倍尺寸的营销图标。",
   "marketplace.plugin.paper.tagline": "基于 HTML 和 CSS 的设计画布",
+  "marketplace.plugin.paper.description":
     "Paper 让智能体读写 Paper Desktop 中打开的设计文件：检查画板、选区、计算样式、JSX 和设计令牌，并创建或更改画框、文字和样式。开始前请安装 Paper Desktop，打开一次，并打开一个文件。OpenBot 会启动 Paper Desktop 安装的 Paper CLI。Paper 不需要密钥。写入工具会更改打开的文件，请在批准前审查每次写入。",
+  "marketplace.plugin.paper.app":
     "通过 Paper CLI 转接的本地 MCP 服务器，读写 Paper Desktop 中打开的文件。需要 Paper Desktop 并打开一个文件。",
   "marketplace.plugin.paper.prompt.implement": "按我们的代码规范，在此代码库中实现所选的 Paper 画框。",
   "marketplace.plugin.paper.prompt.codeToDesign": "使用此仓库中的样式，在 Paper 中设计一个设置页面。",
@@ -300,6 +328,7 @@
   "marketplace.plugin.appleApps.prompt.today": "我今天和明天的 Apple 日历上有什么安排？",
   "marketplace.plugin.appleApps.prompt.schedule": "找到关于项目会议的最新邮件，并把这个会议添加到我的日历中。",
   "marketplace.plugin.sentry.tagline": "错误与崩溃分流",
+  "marketplace.plugin.sentry.description":
     "Sentry 让智能体搜索最近的错误、检查堆栈跟踪和受影响的版本，并总结部署后出了什么问题。每位用户通过浏览器登录自己的 Sentry 账号。",
   "marketplace.plugin.sentry.app": "通过 Sentry 的 MCP 服务器和浏览器登录，提供错误搜索、问题检查和版本健康状况。",
   "marketplace.plugin.sentry.prompt.newErrors": "自昨天部署以来出现了哪些新错误？",
@@ -312,7 +341,9 @@
     "通过 GitLab 的 MCP 服务器和浏览器登录，提供项目、Issue、合并请求、仓库和 CI 流水线。",
   "marketplace.plugin.gitlab.prompt.reviewQueue": "哪些合并请求在等我审查？",
   "marketplace.plugin.gitlab.prompt.failedPipeline": "默认分支上最近一次流水线为什么失败了？",
+  "marketplace.plugin.gitlab.prompt.newIssue": "为同步队列的崩溃建一个 Issue，附上复现步骤。",
   "marketplace.plugin.vercel.tagline": "部署、构建日志和项目",
+  "marketplace.plugin.vercel.description":
     "Vercel 让智能体列出项目和最近的部署、读取构建和运行时日志，并找出构建失败的原因。每位用户通过浏览器登录自己的 Vercel 账号，并选择智能体可使用的团队。在这些团队中，智能体拥有与用户账号相同的权限。它们还可以更改环境变量、域名、DNS 记录和部署，并购买域名。",
   "marketplace.plugin.vercel.app": "通过 Vercel 的 MCP 服务器和浏览器登录，提供项目、部署、构建日志和运行时日志。",
   "marketplace.plugin.vercel.prompt.failedBuild": "最近一次生产部署为什么失败？",
@@ -333,12 +364,14 @@
   "marketplace.plugin.supabase.prompt.tables": "列出我的 Supabase 数据库中的表和列。",
   "marketplace.plugin.supabase.prompt.errors": "我的 Supabase 项目在过去一小时记录了哪些错误？",
   "marketplace.plugin.context7.tagline": "最新版的库文档",
+  "marketplace.plugin.context7.description":
     "Context7 获取库和框架的最新文档与 API 参考，让回答使用项目实际运行的版本。它不需要账号，也不需要密钥。",
   "marketplace.plugin.context7.app": "通过 Context7 MCP 服务器查询最新的库文档，无需登录。",
   "marketplace.plugin.context7.prompt.apiCheck": "这个框架中虚拟列表的当前 API 是什么？",
   "marketplace.plugin.context7.prompt.migrate": "这个路由库的 v2 和 v3 之间有哪些变化？",
   "marketplace.plugin.context7.prompt.example": "给我看一个带身份验证的文件上传的最新示例。",
   "marketplace.plugin.stripe.tagline": "支付与账单审核",
+  "marketplace.plugin.stripe.description":
     "Stripe 让智能体在已登录用户可访问的账号中查询付款、客户和发票，并起草付款链接。每位用户通过浏览器登录自己的 Stripe 账号。",
   "marketplace.plugin.stripe.app": "通过 Stripe 的 MCP 服务器和浏览器登录，提供付款、客户和发票查询。",
   "marketplace.plugin.stripe.prompt.payment": "查询这笔付款，并解释它为什么失败。",
@@ -355,24 +388,28 @@
   "marketplace.plugin.revenuecat.hint.apiKey":
     "在 RevenueCat 控制台中，打开项目的 API keys，并创建一个密钥 API 密钥。只读密钥就足以查看数据。",
   "marketplace.plugin.posthog.tagline": "产品数据分析与功能开关",
+  "marketplace.plugin.posthog.description":
     "PostHog 让智能体查询事件和漏斗、检查功能开关，并总结发布后有什么变化。项目设置中的个人 API 密钥会放入一个 Authorization 请求头。",
   "marketplace.plugin.posthog.app": "通过 PostHog 的 MCP 服务器和个人 API 密钥，提供事件、漏斗和功能开关访问。",
   "marketplace.plugin.posthog.prompt.funnel": "最近 14 天的注册漏斗表现如何？",
   "marketplace.plugin.posthog.prompt.flag": "此用户启用了哪些功能开关？",
   "marketplace.plugin.posthog.prompt.release": "上周发布后激活率有变化吗？",
   "marketplace.plugin.airtable.tagline": "数据库与记录",
+  "marketplace.plugin.airtable.description":
     "Airtable 让智能体列出数据库、读取和更新记录，并总结表格内容。账号页面中的 API 密钥会作为一个环境变量传给本地服务器。",
   "marketplace.plugin.airtable.app": "通过本地 MCP 服务器和 Airtable API 密钥，提供数据库列表和记录访问。",
   "marketplace.plugin.airtable.prompt.bases": "我可以访问哪些数据库？",
   "marketplace.plugin.airtable.prompt.records": "总结发布追踪表。",
   "marketplace.plugin.airtable.prompt.update": "在路线图数据库中，把已上线的功能标记为完成。",
   "marketplace.plugin.firecrawl.tagline": "网页提取与搜索",
+  "marketplace.plugin.firecrawl.description":
     "Firecrawl 让智能体通过一个 API 抓取页面、提取结构化数据并搜索网络。Firecrawl 控制台中的 API 密钥会作为一个环境变量传给本地服务器。",
   "marketplace.plugin.firecrawl.app": "通过本地 MCP 服务器和 Firecrawl API 密钥，提供页面抓取、提取和网络搜索。",
   "marketplace.plugin.firecrawl.prompt.scrape": "把此页面中的价格表提取为结构化数据。",
   "marketplace.plugin.firecrawl.prompt.research": "调研竞争对手的定价，并为每个来源页面标注引用。",
   "marketplace.plugin.firecrawl.prompt.monitor": "我们的更新日志页面本月有什么变化？",
   "marketplace.plugin.braveSearch.tagline": "私密网络搜索",
+  "marketplace.plugin.braveSearch.description":
     "Brave Search 让智能体在不被追踪的情况下搜索网络和本地结果。Brave Search API 控制台中的 API 密钥会作为一个环境变量传给本地服务器。",
   "marketplace.plugin.braveSearch.app": "通过本地 MCP 服务器和 Brave API 密钥，提供网络和本地搜索。",
   "marketplace.plugin.braveSearch.prompt.search": "评测者如何评价这个框架版本？",
@@ -387,6 +424,7 @@
   "marketplace.plugin.obsidian.prompt.log": "把今天工作的总结添加到我的“工作日志”笔记中。",
   "marketplace.plugin.obsidian.hint.apiKey": "在 Obsidian 中打开 Settings > Local REST API，然后复制 API 密钥。",
   "marketplace.plugin.resend.tagline": "事务邮件",
+  "marketplace.plugin.resend.description":
     "Resend 让智能体通过一个 API 发送事务邮件并检查送达情况。Resend 控制台中的 API 密钥会作为一个环境变量传给本地服务器。",
   "marketplace.plugin.resend.app": "通过本地 MCP 服务器和 Resend API 密钥，提供邮件发送和送达检查。",
   "marketplace.plugin.resend.prompt.send": "把发布公告草稿发送给测试版名单。",
@@ -410,17 +448,20 @@
   "marketplace.plugin.postiz.prompt.week": "下周排程了哪些帖子？",
   "marketplace.plugin.postiz.prompt.draft": "起草一篇关于我们新版本的 LinkedIn 帖子，但不要排程。",
   "marketplace.plugin.trypost.tagline": "社交媒体排期",
+  "marketplace.plugin.trypost.description":
     "TryPost 让智能体列出你已连接的渠道，并在 X、LinkedIn、Instagram、Facebook、TikTok、YouTube、Threads、Bluesky、Mastodon、Pinterest 等平台上起草、排期、排队和发布帖子。智能体还可以读取分析数据、管理创意和审批，并设置发布时间。请通过浏览器登录你的 TryPost 账号并选择一个工作区。智能体可以立即发布帖子，所以请在批准前审查每条帖子。",
   "marketplace.plugin.trypost.app": "通过 TryPost 的 MCP 服务器和浏览器登录，提供渠道、帖子、队列、创意和分析。",
   "marketplace.plugin.trypost.prompt.week": "本周排期了哪些帖子？",
   "marketplace.plugin.trypost.prompt.draft": "起草一篇关于我们新版本的 LinkedIn 帖子，但不要排期。",
   "marketplace.plugin.trypost.prompt.analytics": "我上个月的帖子中，哪些互动最多？",
   "marketplace.plugin.composio.tagline": "Gmail、Slack、GitHub 等 1000 多款应用",
+  "marketplace.plugin.composio.description":
     "Composio 通过一个 MCP 服务器把你的智能体连接到 Gmail、Slack、GitHub 以及 1,000 多个其他应用。请用你的 Composio 账号登录。智能体需要某个应用时，会请你连接该应用。",
   "marketplace.plugin.composio.app": "你在 Composio 账号中连接的应用。助手需要某个应用时，会请你连接它。",
   "marketplace.plugin.composio.prompt.inbox": "总结我的未读邮件，并为紧急的邮件起草回复。",
   "marketplace.plugin.composio.prompt.handoff": "把这个拉取请求的摘要发布到我们的团队频道。",
   "marketplace.plugin.composio.prompt.apps": "你可以通过 Composio 使用哪些应用和操作？",
+
   "marketplace.plugin.composio.hint.apiKey":
     "请使用以 ck_ 开头的 Composio Connect 密钥。可在你的 Composio 账号的 Settings > Sessions & API Key 中找到。以 ak_ 开头的项目密钥需要自己的会话地址，因此无法在这里使用。",
   "marketplace.plugin.neon.tagline": "Postgres 项目、分支与迁移",
@@ -560,6 +601,7 @@
   "marketplace.auth.apiKey": "API 密钥",
   "marketplace.auth.personalApiKey": "个人版 API 密钥",
   "marketplace.auth.createKey": "生成密钥",
+  "marketplace.skill.doc": "SKILL.md",
   "marketplace.try.in": "在 {name} 里试试",
   "marketplace.skills.yours": "你的技能",
   "marketplace.skills.seeAll": "查看全部",
@@ -649,8 +691,12 @@
   "marketplace.notice.appConnected": "已连接 {name}。",
   "marketplace.notice.appDisconnected": "已断开 {name}。",
   "marketplace.notice.serverRemoved": "已移除 {name}。",
+  "marketplace.notice.skillInstalled": {
     other: "已将 {name} 安装到 {count} 个智能体。",
+  },
+  "marketplace.notice.skillRemoved": {
     other: "已将 {name} 从 {count} 个智能体中移除。",
+  },
   "marketplace.error.skillPartial": "{name} 在这些智能体上没有更改：{agents}。{reason}",
   "marketplace.error.openLink": "链接打不开。",
   "marketplace.error.copyLink": "链接复制失败。",
@@ -660,6 +706,7 @@
   "marketplace.error.installLocalOnHost": "请在运行这些智能体的电脑上安装 {name}：它的应用在那台电脑上运行其服务器。",
   "marketplace.error.installOnHost": "请在运行这些智能体的电脑上安装 {name}：它的应用需要通过浏览器登录。",
   "marketplace.error.appInvalid": "{name} 添加不了：{reason}",
+
   "marketplace.error.appNotConnected": "无法连接 {name}：{reason}",
   "marketplace.error.uninstallNoServer": "请选择一个本地服务器来卸载插件。",
   "marketplace.error.uninstallPartial": "{name} 中有一部分没能移除。{failures}",
@@ -680,3 +727,4 @@
   "marketplace.plugin.outlookCalendar.prompt.today": "我今天和明天的 Outlook 日历里有哪些安排？",
   "marketplace.plugin.outlookCalendar.prompt.schedule": "在我的 Outlook 日历中安排明天下午一场 30 分钟的项目同步会。",
   "marketplace.plugin.outlookCalendar.prompt.invites": "显示我尚未回复的日历邀请。",
+} as const satisfies PartialTranslation<typeof source>;

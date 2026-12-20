@@ -1,5 +1,12 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/memory";
+
+export const messages = {
+  "memory.title": "Memorie",
   "memory.single": "Memoria",
+  "memory.backToSettings": "Torna alle impostazioni",
   "memory.backToList": "Torna alle memorie",
+  "memory.closePane": "Chiudi i dettagli",
   "memory.add": "Aggiungi una memoria",
   "memory.new": "Crea memoria",
   "memory.newPlaceholder": "Aggiungi un fatto o una preferenza duraturi",
@@ -8,9 +15,11 @@
   "memory.group.relevant": "Usate quando servono",
   "memory.everyChat": "Usa in ogni chat",
   "memory.inclusion.automatic": "Decide l’agente",
+  "memory.limitAgent":
     "Questo agente ha raggiunto il limite di {limit} memorie. Modifica, unisci o elimina una memoria prima di aggiungerne un’altra.",
   "memory.limitAgentArchive":
     "Questo agente ha raggiunto il limite di {limit} memorie. Una nuova memoria sposta nell’archivio la memoria meno usata.",
+  "memory.limitChannel":
     "Questo canale ha raggiunto il limite di {limit} memorie. Modifica, unisci o elimina una memoria prima di aggiungerne un’altra.",
   "memory.loading": "Sto caricando le memorie…",
   "memory.search": "Cerca memorie",
@@ -41,6 +50,7 @@
   "memory.unknownDate": "Data non nota",
   "memory.clearAll": "Svuota tutte le memorie",
   "memory.clearTitle": "Svuotare tutte le memorie?",
+  "memory.clearDescription":
     "OpenBot rimuoverà in modo definitivo tutte le {total} memorie salvate per {name}. I messaggi originali restano nella cronologia della conversazione.",
   "memory.loadFailed": "Caricamento delle memorie non riuscito.",
   "memory.saveFailed": "Salvataggio della memoria non riuscito.",
@@ -48,6 +58,8 @@
   "memory.deleteFailed": "Eliminazione della memoria non riuscita.",
   "memory.archiveFailed": "Archiviazione della memoria non riuscita.",
   "memory.restoreFailed": "Ripristino della memoria non riuscito.",
+
   "memory.deleteUndo.title": "Memoria eliminata",
   "memory.deleteUndo.action": "Annulla",
   "memory.clearFailed": "Svuotamento delle memorie non riuscito.",
+} as const satisfies PartialTranslation<typeof source>;

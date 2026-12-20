@@ -100,8 +100,140 @@ function focusedElement(): HTMLElement | null {
     : null;
 }
 
-  let target = open ? focusedElement() : null;
-        target = focusedElement();
+interface MenuVisit {
+  trigger: HTMLElement | null;
+  phase: "open" | "dismissed" | "selected";
+  pending?: (() => void) | undefined;
+}
+
+function menuTrigger(panel: HTMLElement | undefined) {
+  if (!panel?.id) return null;
+  for (const candidate of document.querySelectorAll<HTMLElement>('[aria-expanded="true"][aria-haspopup]')) {
+    if (candidate.getAttribute("aria-controls") === panel.id) return candidate;
+  }
+  return null;
+}
+
+function menuLifecycle(props: DropdownMenuPrimitive.DropdownMenuRootProps) {
+  let panel: HTMLElement | undefined;
+  let visit: MenuVisit | undefined;
+
+  function transition(open: boolean) {
+    if (open) {
+      if (visit?.phase !== "open") visit = { phase: "open", trigger: focusedElement() };
+      return;
+    }
+    const current = visit;
+    if (current?.phase !== "open") return;
+    current.trigger = menuTrigger(panel) ?? current.trigger;
+    current.phase = current.pending ? "selected" : "dismissed";
+    if (current.phase === "dismissed" && current.trigger?.isConnected) {
+      window.requestAnimationFrame(() => {
+        if (visit !== current) return;
+        window.requestAnimationFrame(() => {
+          if (current === visit && current.trigger?.isConnected && acceptsFocus(false, panel)) {
+            current.trigger.focus();
+          }
+        });
+      });
+    }
+  }
+
+  function acceptsFocus(opening: boolean, element: HTMLElement | undefined) {
+    if (!visit || visit.pending || visit.phase !== (opening ? "open" : "dismissed")) return false;
+    if (!opening && element !== panel) return false;
+    const active = document.activeElement;
+    return active === visit.trigger || active === document.body || Boolean(active && panel?.contains(active));
+  }
+
+  if (untrack(() => props.open ?? props.defaultOpen)) transition(true);
+  createEffect(
+    () => props.open,
+    (value) => {
+      if (value !== undefined) transition(value);
+    },
+  );
+  onCleanup(() => {
+    visit = undefined;
+  });
+
+  return {
+    acceptsFocus,
+    request(open: boolean) {
+      if (props.open === undefined) transition(open);
+      props.onOpenChange?.(open);
+    },
+    attach(element: HTMLElement) {
+      panel = element;
+    },
+    defer(callback: () => void) {
+      if (visit && !visit.pending) visit.pending = callback;
+    },
+    detach(element: HTMLElement | undefined) {
+      const current = visit;
+      if (element !== panel || current?.phase !== "selected" || !current.pending) return;
+      const run = current.pending;
+      current.pending = undefined;
+      queueMicrotask(() => {
+        if (visit !== current) return;
+        if (current.trigger?.isConnected) current.trigger.focus();
+        if (visit === current) run();
+      });
+    },
+  };
+}
+
+const ActiveMenu = createContext<ReturnType<typeof menuLifecycle>>();
+
+function managedMenu(Root: typeof DropdownMenuPrimitive.Root) {
+  return (props: DropdownMenuPrimitive.DropdownMenuRootProps) => {
+    const menu = menuLifecycle(props);
+    return (
+      <ActiveMenu value={menu}>
+        <Root {...props} onOpenChange={menu.request} />
+      </ActiveMenu>
+    );
+  };
+}
+
+function usePanelFocus(props: { onOpenAutoFocus?: (event: Event) => void; onCloseAutoFocus?: (event: Event) => void }) {
+  const menu = useContext(ActiveMenu);
+  let panel: HTMLElement | undefined;
+  onCleanup(() => menu?.detach(panel));
+  return {
+    ref(node: HTMLElement) {
+      panel = node;
+      menu?.attach(node);
+    },
+    enter(event: Event) {
+      props.onOpenAutoFocus?.(event);
+      if (menu && !menu.acceptsFocus(true, panel)) event.preventDefault();
+    },
+    leave(event: Event) {
+      props.onCloseAutoFocus?.(event);
+      if (menu && !menu.acceptsFocus(false, panel)) event.preventDefault();
+    },
+  };
+}
+
+function ActionMenuItem<T extends ValidComponent = "div">(
+  props: PolymorphicProps<T, DropdownMenuPrimitive.DropdownMenuItemProps<T>> & {
+    onSelectAfterClose?: (() => void) | undefined;
+  },
+) {
+  const menu = useContext(ActiveMenu);
+  function select() {
+    props.onSelect?.();
+    const followUp = props.onSelectAfterClose;
+    if (followUp) {
+      if (!menu || props.closeOnSelect === false) followUp();
+      else menu.defer(followUp);
+    }
+  }
+  const itemProps = merge(props, { onSelect: select, onSelectAfterClose: undefined });
+  return <DropdownMenuPrimitive.Item<T> data-cuelume-tap="" {...itemProps} />;
+}
+
 function SelectRootAdapter<Option, OptGroup = never, T extends ValidComponent = "div">(
   props: PolymorphicProps<T, KobalteSelect.SelectRootProps<Option, OptGroup, T>>,
 ) {
@@ -213,7 +345,7 @@ interface DropdownMenuApi {
   Sub: typeof DropdownMenuPrimitive.Sub;
   SubTrigger: typeof DropdownMenuPrimitive.SubTrigger;
   SubContent: typeof DropdownMenuPrimitive.SubContent;
-  Item: typeof DropdownMenuPrimitive.Item;
+  Item: typeof ActionMenuItem;
   CheckboxItem: typeof DropdownMenuPrimitive.CheckboxItem;
   RadioGroup: typeof DropdownMenuPrimitive.RadioGroup;
   RadioItem: typeof DropdownMenuPrimitive.RadioItem;
@@ -221,9 +353,7 @@ interface DropdownMenuApi {
 }
 
 export const DropdownMenu: DropdownMenuApi = {
-  Root: (props) => (
-    <DropdownMenuPrimitive.Root {...props} onOpenChange={focusRestoreHandler(() => props.onOpenChange)} />
-  ),
+  Root: managedMenu(DropdownMenuPrimitive.Root),
   Portal: (props) => <DropdownMenuPrimitive.Portal {...props} />,
   Trigger: (props) => {
     const press = createPressedPopupCue();
@@ -239,13 +369,15 @@ export const DropdownMenu: DropdownMenuApi = {
   Content: (props) => {
     const motion = useMenuMotion();
     const typeAheadSpace = useTypeAheadSpaceGuard();
+    const focus = usePanelFocus(props);
     return (
       <DropdownMenuPrimitive.Content
         data-kb-top-layer=""
         {...props}
         onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
-        ref={[props.ref, motion]}
-          typeAheadSpace,
+        ref={[props.ref, motion, typeAheadSpace, focus.ref]}
+        onOpenAutoFocus={focus.enter}
+        onCloseAutoFocus={focus.leave}
         class={withBaseClass("ui-action-menu", props.class)}
       />
     );
@@ -264,7 +396,7 @@ export const DropdownMenu: DropdownMenuApi = {
       />
     );
   },
-  Item: (props) => <DropdownMenuPrimitive.Item data-cuelume-tap="" {...props} />,
+  Item: ActionMenuItem,
   CheckboxItem: (props) => <DropdownMenuPrimitive.CheckboxItem data-cuelume-toggle="" {...props} />,
   RadioGroup: (props) => <DropdownMenuPrimitive.RadioGroup {...props} />,
   RadioItem: (props) => <DropdownMenuPrimitive.RadioItem data-cuelume-select="" {...props} />,
@@ -279,28 +411,28 @@ interface ContextMenuApi {
   Sub: typeof ContextMenuPrimitive.Sub;
   SubTrigger: typeof ContextMenuPrimitive.SubTrigger;
   SubContent: typeof ContextMenuPrimitive.SubContent;
-  Item: typeof ContextMenuPrimitive.Item;
+  Item: typeof ActionMenuItem;
   RadioGroup: typeof ContextMenuPrimitive.RadioGroup;
   RadioItem: typeof ContextMenuPrimitive.RadioItem;
   Separator: typeof ContextMenuPrimitive.Separator;
 }
 
 export const ContextMenu: ContextMenuApi = {
-  Root: (props) => (
-    <ContextMenuPrimitive.Root {...props} onOpenChange={focusRestoreHandler(() => props.onOpenChange)} />
-  ),
+  Root: managedMenu(ContextMenuPrimitive.Root),
   Portal: (props) => <ContextMenuPrimitive.Portal {...props} />,
   Trigger: (props) => <ContextMenuPrimitive.Trigger {...props} />,
   Content: (props) => {
     const motion = useMenuMotion();
     const typeAheadSpace = useTypeAheadSpaceGuard();
+    const focus = usePanelFocus(props);
     return (
       <ContextMenuPrimitive.Content
         data-kb-top-layer=""
         {...props}
         onFocusIn={focusInWithSettledKey(() => props.onFocusIn)}
-        ref={[props.ref, motion]}
-          typeAheadSpace,
+        ref={[props.ref, motion, typeAheadSpace, focus.ref]}
+        onOpenAutoFocus={focus.enter}
+        onCloseAutoFocus={focus.leave}
         class={withBaseClass("ui-action-menu", props.class)}
       />
     );
@@ -319,7 +451,7 @@ export const ContextMenu: ContextMenuApi = {
       />
     );
   },
-  Item: (props) => <ContextMenuPrimitive.Item data-cuelume-tap="" {...props} />,
+  Item: ActionMenuItem,
   RadioGroup: (props) => <ContextMenuPrimitive.RadioGroup {...props} />,
   RadioItem: (props) => <ContextMenuPrimitive.RadioItem data-cuelume-select="" {...props} />,
   Separator: (props) => <ContextMenuPrimitive.Separator {...props} />,

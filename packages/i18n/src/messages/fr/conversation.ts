@@ -160,6 +160,7 @@ export const messages = {
   "conversation.voice.talkMode.push": "Parler en appuyant",
   "conversation.voice.holdToTalk": "Maintenir pour parler",
   "conversation.voice.downloading": "Préparation {progress} %",
+  "conversation.voice.spaceKey": "Espace",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Maj",

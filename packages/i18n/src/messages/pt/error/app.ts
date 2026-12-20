@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/app";
+
+export const messages = {
   "error.app.externalLinkProtocol": "Somente links HTTP(S) podem ser abertos no navegador externo.",
   "error.app.notificationsUnsupported": "Este sistema não oferece suporte a notificações da área de trabalho.",
   "error.app.notificationSettingsMissing": "Este sistema não tem página de configurações de notificações.",
@@ -9,3 +13,4 @@
   "error.app.finishLocalTest": "Termine o teste local antes de trocar de tela.",
   "error.app.windowBlockedBySecuritySoftware":
     "Um software de segurança neste computador provavelmente parou a janela do OpenBot. No seu software de segurança, por exemplo o Kaspersky, adicione o OpenBot.exe como aplicativo confiável. Depois, abra o OpenBot de novo.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -130,6 +130,8 @@ export const messages = {
   "error.provider.modelIdDuplicate": "Twee modellen hebben dezelfde ID.",
   "error.provider.contextWindowInvalid":
     "Het contextvenster van een model moet een geheel aantal tokens zijn van {min} tot {max}.",
+  "error.provider.maxOutputInvalid":
+    "De maximale output van een model moet een geheel aantal tokens zijn van {min} tot {max}.",
   "error.provider.maxOutputAboveWindow": "De maximale output van een model moet kleiner zijn dan zijn contextvenster.",
   "error.provider.reasoningEffortsInvalid": "De redeneerniveaus van een model zijn niet geldig.",
   "error.provider.inputsInvalid": "De invoersoorten van een model zijn niet geldig.",
@@ -575,6 +577,7 @@ export const messages = {
     "Gemini kan het instellingenbestand van dit account niet openen en kan dus niet inloggen. Verwijder dit account en voeg het opnieuw toe.",
   "error.provider.geminiSettingsUnreadable":
     "Gemini kan zijn instellingenbestand op deze computer niet openen en kan dus niet inloggen. Sluit de andere apps die Gemini gebruiken en sluit en open OpenBot daarna opnieuw.",
+  "error.provider.geminiVerificationRequired":
     "Google moet je account verifiëren voordat Gemini kan antwoorden. Verifieer je Google-account in een browser en stuur je bericht daarna opnieuw.",
   "error.provider.keyProviderRefused":
     "{provider} heeft de opgeslagen API-sleutel geweigerd. Vervang of verwijder de sleutel in Instellingen en probeer het opnieuw.",

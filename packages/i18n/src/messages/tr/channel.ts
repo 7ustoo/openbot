@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/channel";
+
+export const messages = {
   "channel.retry.backupModel": "Yedek model",
   "channel.parallel.label": "Aynı anda çalışan aracılar",
   "channel.parallel.default": "{count} (varsayılan)",
@@ -27,6 +31,7 @@
   "channel.retry.canceled": "Görev iptal edildi",
   "channel.activity.one": "{name} iş başında",
   "channel.activity.many": "{names} ve {last} iş başında",
+  "channel.activity.status": "{sentence}: {label}",
   "channel.stoppedTask.label": "{name} adına durdurulan görev",
   "channel.stoppedTask.reassignLabel": "{name} adlı kişinin durdurulan görevini yeniden ata",
   "channel.stoppedTask.cancel": "Görevi iptal et",
@@ -46,6 +51,7 @@
   "channel.conversation.waitWork": "Bekliyor - {name}, mevcut işi bitince başlayacak",
   "channel.conversation.waitingCount": { one: "{count} bekliyor", other: "{count} bekliyor" },
   "channel.conversation.waitReasonHere": "Önce başka bir görevi bitiriyor",
+  "channel.conversation.waitReasonElsewhere": "{channel} içinde çalışıyor",
   "channel.conversation.waitReasonPlace": "Yer açılınca başlayacak",
   "channel.conversation.waitReasonFull": "Devam eden bir görev bitince başlayacak",
   "channel.conversation.waitReasonFolder": "Önce {holder}, {folder} klasörünü kullanıyor",
@@ -94,6 +100,7 @@
     "Bu kanalın tüm mesajları ve dosyaları OpenBot'tan silinir ve üyeler onları unutur. Bu işlem geri alınamaz. Üyeler, talimatlar, anılar, rutinler ve görevler değişmez.",
   "channel.settings.deleteHistory.confirm": "Geçmişi sil",
   "channel.settings.deleteHistory.failed": "Geçmiş silinemedi.",
+  "channel.settings.routines": "Rutinler",
   "channel.settings.routineCount": { one: "{count} yapılandırılmış", other: "{count} yapılandırılmış" },
   "channel.create.close": "Yeni kanal penceresini kapat",
   "channel.create.addAgents": "Ajanları ekle",
@@ -106,15 +113,18 @@
   "channel.form.title": "Unvan",
   "channel.form.titleLabel": "Kanal unvanı",
   "channel.form.titlePlaceholder": "Bu kanalın neler yaptığını kısaca anlatın",
+  "channel.form.instructions": "Talimatlar",
   "channel.form.instructionsLabel": "Kanalın talimatları",
   "channel.form.instructionsResize": "Talimatları yeniden boyutlandır",
   "channel.form.instructionsPlaceholder": "Bu kanalda hangi işler yapılacak?",
+  "channel.members.title": "Üyeler",
   "channel.members.unavailable": "Ulaşılamayan üye {id}",
   "channel.members.isLead": "{name} kanal lideri",
   "channel.members.makeLeadLabel": "{name} kişisini kanal lideri yap",
   "channel.members.lead": "Kanalın lideri",
   "channel.members.makeLead": "Kanal lideri olarak ata",
   "channel.members.remove": "{name} kişisini kaldır",
+  "channel.members.removeUnavailable": "Kullanılamayan üyeyi ({id}) kaldır",
   "channel.members.add": "Üyeyi ekle",
   "channel.members.empty": "Bir kanalın işi yönlendirebilmesi için bir üyeye ihtiyacı var.",
   "channel.picture.edit": "Kanal resmini düzenle",
@@ -149,3 +159,4 @@
   "channel.error.update": "Kanalın güncellemesi yapılamadı.",
   "channel.error.loadOlder": "Eski mesajlar getirilemedi.",
   "channel.error.delete": "Bu kanalı silme başarısız oldu.",
+} as const satisfies PartialTranslation<typeof source>;

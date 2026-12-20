@@ -3,6 +3,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/connector";
 
 export const messages = {
+  "connector.github.title": "GitHub",
+  "connector.github.description":
     "這台電腦上的每個助手都可以使用你的 GitHub 儲存庫、Issue 和合併請求，以及 gh 和 git。",
   "connector.github.connect": "接入 GitHub",
   "connector.github.pendingTitle": "在 GitHub 上輸入此驗證碼",

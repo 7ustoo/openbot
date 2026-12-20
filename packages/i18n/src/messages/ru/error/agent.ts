@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/agent";
+
+export const messages = {
   "error.agent.followUpsChange": "Не удалось изменить проактивность. Проверьте права доступа и повторите попытку.",
   "error.agent.followUpsStale": "Список дел изменился на другом устройстве. Загрузите его снова.",
   "error.agent.followUpsRead": "Не удалось загрузить проактивность.",
@@ -64,6 +68,7 @@
     "Выбранная модель агента «{model}» недоступна: нужно войти в {provider}. Войдите в {provider} и повторите попытку.",
   "error.agent.modelProviderNotInstalled": "Выбранная модель агента «{model}» недоступна: {provider} не установлен.",
   "error.agent.modelProviderOutdated": "Выбранная модель агента «{model}» недоступна: {provider} нужно обновить.",
+  "error.agent.modelListEmpty":
     "Выбранная модель агента «{model}» недоступна: список моделей {provider} пуст. Последняя ошибка: {detail}",
   "error.agent.modelListEmptyNoError": "Выбранная модель агента «{model}» недоступна: список моделей {provider} пуст.",
   "error.agent.modelNotInProviderList": "Выбранная модель агента «{model}» недоступна: {provider} её не предоставляет.",
@@ -71,17 +76,21 @@
     "Выбранная модель агента «{model}» недоступна: {provider} её не перечисляет. Используйте одно из значений, которые {provider} перечисляет для этой модели: {models}.",
   "error.agent.modelProviderMismatch": "Выбранная модель принадлежит другому провайдеру.",
   "error.agent.modelNotListed": "Модели «{model}» нет. Доступны модели: {models}.",
+  "error.agent.providerNotListed":
     "Сейчас у {provider} нет доступных моделей. Чтобы посмотреть, какие модели доступны, вызовите list_models.",
   "error.agent.providerNotReady":
     "{provider} сейчас не может работать: {reason} Пользователь исправляет это в {settings}.",
   "error.agent.providerOff": "{provider} выключен. Пользователь включает его в {settings}.",
   "error.agent.creatorModelNotListed":
     "Вашей модели «{model}» сейчас нет в списке моделей, поэтому новый агент не может начать работу на ней. Повторите попытку через несколько секунд или укажите в provider и model модель, которую показывает list_models.",
+  "error.agent.reasoningEffortUnsupported":
     "Модель «{model}» не поддерживает уровень рассуждений «{effort}». Поддерживаются: {efforts}.",
   "error.agent.reasoningEffortNotConfigurable":
     "У модели «{model}» нет настройки уровня усилий, поэтому его нельзя изменить.",
   "error.agent.noStartingModelInSettings":
     "У {provider} нет доступных моделей, и у других подключённых провайдеров их тоже нет. Войдите в аккаунт провайдера или измените провайдера по умолчанию в разделе Настройки сервера → Провайдеры.",
+  "error.agent.noStartingModel":
+    "У {provider} нет доступной модели, и ни у одного другого провайдера, в который вы вошли, её тоже нет. Войдите в провайдера или смените провайдера по умолчанию в разделе «Провайдеры и разрешения».",
   "error.agent.waitBeforeProviderChange": "Дождитесь завершения текущего хода и очереди, прежде чем менять провайдера.",
   "error.agent.waitForTasksBeforeProviderChange":
     "Задачи этого агента выполняются. Дождитесь их завершения или остановите их, прежде чем менять провайдера.",
@@ -91,13 +100,16 @@
     "Дождитесь, пока завершатся текущий ход и очередь, прежде чем удалять историю.",
   "error.agent.compactContextUnavailable": "Этот агент сейчас не может сжать свой контекст.",
   "error.agent.unknown": "Агент с таким ID не найден: {id}",
+  "error.agent.onlyUserWidensSettings":
     "Полный доступ агенту и включение управления компьютером может выдать только пользователь. Попросите пользователя изменить это в настройках агента.",
   "error.agent.queuedMessageCreateFailed": "Сообщение в очереди создать не удалось.",
   "error.agent.messageUnavailable": "Это сообщение уже недоступно.",
   "error.agent.hostLimit": "На одном хосте может быть не больше агентов: {limit}.",
   "error.agent.changedWhileDuplicating": "Пока агента дублировали, он изменился. Попробуйте ещё раз.",
   "error.agent.duplicatedAgentGone": "Продублированного агента больше нет.",
+  "error.agent.stateCorrupt":
     "Состояние агентов повреждено или создано более новой версией OpenBot; перезаписывать его нельзя.",
+  "error.agent.oldRoleField":
     "Сохранённые профили агентов используют старое поле role; обновите данные, прежде чем запускать OpenBot.",
   "error.agent.duplicateIds": "Состояние агентов содержит повторяющиеся ID агентов; перезаписывать его нельзя.",
   "error.agent.copyNameFailed": "OpenBot не удалось придумать уникальное имя для копии агента.",
@@ -127,6 +139,7 @@
   "error.agent.selectedGone": "Выбранный агент больше не существует.",
   "error.agent.profileEndpointsChanged": "Свои эндпоинты изменились во время создания. Повторите попытку.",
   "error.agent.profileInvalid": "Провайдер вернул недопустимый профиль. Попробуйте изменить запрос.",
+  "error.agent.profileSectionUnavailable":
     "Сформированный раздел недоступен. Попробуйте ещё раз или выберите раздел самостоятельно.",
   "error.agent.profileTimedOut": "Создание профиля заняло слишком много времени. Повторите попытку.",
   "error.agent.profileDisconnected": "Провайдер отключился, пока создавался профиль.",
@@ -146,10 +159,13 @@
   "error.agent.deleteWhenFolderFree":
     "Работа другого агента ещё использует папку этого агента. OpenBot удалит этого агента, когда эта работа закончится.",
   "error.agent.duplicationBusy": "Этого агента уже дублируют.",
+  "error.agent.waitBeforeDuplicate":
     "Дождитесь, пока агент закончит работу, и очистите его очередь, прежде чем дублировать его.",
   "error.agent.saveOtherAgent": "Это сохранение предназначено для другого агента.",
   "error.agent.savedGone": "Сохранённого агента уже нет.",
+  "error.agent.storedProfileUnreadable":
     "В сохранённом профиле агента нечитаемое значение «{field}»; обновите данные, прежде чем запускать OpenBot.",
+  "error.agent.storedProfileUnreadableId":
     "В сохранённом профиле агента {id} нечитаемое значение «{field}»; обновите данные, прежде чем запускать OpenBot.",
   "error.agent.queueEditRejected": "Правка очереди не принята: {reason}",
   "error.agent.computerUseLocalOnly": "Управление компьютером можно изменить только на компьютере, где запущен агент.",
@@ -161,6 +177,7 @@
   "error.agent.webSearchSignIn": "Для веб-поиска нужен вход в Codex с аккаунтом ChatGPT.",
   "error.agent.webSearchBusy": "Выполняется слишком много поисков и побочных вопросов. Повторите попытку чуть позже.",
   "error.agent.webSearchFailed": "Веб-поиск не завершился. Повторите попытку.",
+  "error.agent.busyMessageModeLocalOnly":
     "Что происходит с сообщениями, пока агент работает, можно задать только на компьютере, где запущен агент.",
   "error.agent.backupModelsLocalOnly": "Резервные модели можно задать только на компьютере, где работает агент.",
   "error.agent.backupModelsAtLimit":
@@ -173,11 +190,15 @@
     "За последний час локальные скрипты отправили этому агенту {limit} запросов на сообщения или регулярные задачи. Повторите попытку позже.",
   "error.agent.automationOff": "Этот агент не разрешает локальным скриптам запускать его регулярные задачи.",
   "error.agent.automationPayloadTooLong": "Полезная нагрузка длиннее {limit} символов.",
+  "error.agent.automationRateLimited":
     "За последний час локальные скрипты запускали регулярные задачи этого агента {limit} раз. Попробуйте позже.",
+  "error.agent.workspaceOnlyMacOnly":
     "Режим «Рабочее пространство» для этого провайдера доступен только в macOS. Выберите «Полный доступ» в настройках агента.",
+  "error.agent.lowMemory":
     "На этом сервере мало памяти. Ваше сообщение ждёт в очереди и начнётся, когда память освободится. Больший тариф даёт серверу больше памяти.",
   "error.agent.lowMemoryServer":
     "На этом сервере мало памяти. Ваше сообщение ждёт в очереди и начнётся, когда память освободится.",
+  "error.agent.workspaceOnlyToolMissing":
     "Режиму «Рабочее пространство» нужен {tool}, но OpenBot его не нашёл. Установите его или выберите «Полный доступ» в настройках агента.",
   "error.agent.codexSandboxUnavailable":
     "Режиму «Только рабочее пространство» нужна песочница Codex, но Codex не может запустить её на этом компьютере, поэтому команды агента не выполняются. Выберите «Сначала спрашивать» или «Полный доступ» в настройках агента.",
@@ -218,3 +239,4 @@
   "error.agent.retryUnavailable": "Этот ход сейчас нельзя повторить.",
   "error.agent.retryModelUnavailable": "Эта модель сейчас недоступна для этого агента.",
   "error.agent.memorySourceAccount": "Сначала войдите в приложение памяти для этого агента.",
+} as const satisfies PartialTranslation<typeof source>;

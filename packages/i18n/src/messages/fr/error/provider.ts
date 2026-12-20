@@ -143,6 +143,8 @@ export const messages = {
   "error.provider.modelIdDuplicate": "Deux modèles ont le même ID.",
   "error.provider.contextWindowInvalid":
     "La fenêtre de contexte d’un modèle doit être un nombre entier de jetons entre {min} et {max}.",
+  "error.provider.maxOutputInvalid":
+    "La sortie maximale d’un modèle doit être un nombre entier de jetons entre {min} et {max}.",
   "error.provider.maxOutputAboveWindow":
     "La sortie maximale d’un modèle doit être inférieure à sa fenêtre de contexte.",
   "error.provider.reasoningEffortsInvalid": "Les niveaux d’effort d’un modèle ne sont pas valides.",
@@ -595,6 +597,7 @@ export const messages = {
     "Gemini ne peut pas ouvrir le fichier de réglages de ce compte, donc il ne peut pas se connecter. Supprimez ce compte, puis ajoutez-le à nouveau.",
   "error.provider.geminiSettingsUnreadable":
     "Gemini ne peut pas ouvrir son fichier de réglages sur cet ordinateur, donc il ne peut pas se connecter. Quittez les autres apps qui utilisent Gemini, puis quittez et rouvrez OpenBot.",
+  "error.provider.geminiVerificationRequired":
     "Google doit vérifier votre compte avant que Gemini puisse répondre. Vérifiez votre compte Google dans un navigateur, puis renvoyez votre message.",
   "error.provider.keyProviderRefused":
     "{provider} a refusé la clé d’API enregistrée. Remplacez ou supprimez la clé dans les Réglages, puis réessayez.",

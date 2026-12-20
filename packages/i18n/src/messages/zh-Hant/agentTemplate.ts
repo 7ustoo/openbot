@@ -4,6 +4,8 @@ import type { messages as source } from "../en/agentTemplate";
 
 export const messages = {
   "agentTemplate.creator": "作者：{name}",
+  "agentTemplate.section.instructions": "指令",
+  "agentTemplate.section.skills": "技能",
   "agentTemplate.section.noSkills": "暫無技能。",
   "agentTemplate.section.routines": "例行任務",
   "agentTemplate.section.noRoutines": "沒有例行任務。",

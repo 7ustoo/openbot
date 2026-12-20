@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/browser";
+
+export const messages = {
   "browser.action.open": "页面打开中…",
   "browser.action.listTabs": "正在查看标签页…",
   "browser.action.snapshot": "页面读取中…",
@@ -22,12 +26,15 @@
   "browser.action.recordingStart": "录制启动中…",
   "browser.action.recordingStop": "录制保存中…",
   "browser.action.closeTab": "标签页关闭中…",
+  "browser.panel.label": "浏览器",
   "browser.empty.title": "打开页面",
   "browser.empty.description": "助手工作时可以在这里浏览。",
   "browser.address.label": "浏览器地址栏",
   "browser.address.placeholder": "在 Google 中搜索或输入网址",
   "browser.tabs.label": "浏览器的标签页",
   "browser.tab.controlledBy": "{title}，由 {name} 操控",
+  "browser.tab.controllerFallback": "助手",
+  "browser.tab.controlStatus": "{name}：{action}",
   "browser.tab.closeHint": "按 Delete 或 Control/Command W 可关闭",
   "browser.tab.closeNamed": "关闭“{name}”",
   "browser.tab.closeUnnamed": "关闭此浏览器标签页",
@@ -39,7 +46,10 @@
   "browser.reload": "重新加载页面",
   "browser.stopLoading": "终止加载",
   "browser.recording.label": "浏览器录制进行中",
+  "browser.recording.badge": "REC",
+  "browser.diagnosticErrors": {
     other: "浏览器诊断错误：{count} 个",
+  },
   "browser.pip.open": "启用浏览器画中画",
   "browser.pip.window": "浏览器的画中画",
   "browser.pip.controls": "浏览器窗口控制项",
@@ -71,6 +81,7 @@
   "browser.preview.pageFallback": "浏览器中的页面",
   "browser.preview.open": "打开“{title}”",
   "browser.preview.image": "{title} 预览图",
+  "browser.preview.openLabel": "打开",
   "browser.preview.close": "关闭“{title}”",
   "browser.fullView.pageShownElsewhere": "浏览器现在显示的是另一个页面。选择此页面即可在这里显示。",
   "browser.secret.label": "安全验证",
@@ -80,6 +91,7 @@
   "browser.secret.submitOnce": "仅向 {origin} 提交一次",
   "browser.secret.notAddedToChat": "此内容不会添加到对话中。",
   "browser.secret.codeLength": "{digits} 位数字验证码",
+  "browser.secret.password": "密码",
   "browser.secret.saveToVaultOn": "保存到 {server} 的保险库",
   "browser.secret.saveToVaultLocal": "保存到这台电脑的保险库",
   "browser.secret.saveHintLocal": "之后，这台电脑上的助手无需询问你即可登录。",
@@ -89,6 +101,7 @@
   "browser.secret.signInPage": "登录页",
   "browser.secret.openSignInPage": "在浏览器里打开登录页",
   "browser.secret.openInBrowser": "用浏览器打开",
+  "browser.secret.submit": "提交",
   "browser.secret.submitting": "提交中…",
   "browser.secret.takeOver": "接手",
   "browser.secret.failed": "无法完成该请求。请检查网络连接后重试。",
@@ -269,3 +282,4 @@
   "browser.elementNotes.message.source": "来源",
   "browser.elementNotes.message.hint":
     "要操作某个元素，请在此标签页上调用 openbot_browser，目标为 css: 加上备注中的选择器。",
+} as const satisfies PartialTranslation<typeof source>;

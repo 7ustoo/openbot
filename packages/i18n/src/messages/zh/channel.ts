@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/channel";
+
+export const messages = {
   "channel.retry.backupModel": "备用模型",
   "channel.parallel.label": "同时工作的智能体",
   "channel.parallel.default": "{count}（默认）",
@@ -26,6 +30,7 @@
   "channel.retry.canceled": "已取消任务",
   "channel.activity.one": "{name} 工作中",
   "channel.activity.many": "{names}和 {last} 正在工作",
+  "channel.activity.status": "{sentence}：{label}",
   "channel.stoppedTask.label": "{name}的已停止任务",
   "channel.stoppedTask.reassignLabel": "重新分配{name}的已停止任务",
   "channel.stoppedTask.cancel": "取消任务",
@@ -58,6 +63,8 @@
   "channel.composer.placeholder": "给 {name} 发消息",
   "channel.panel.label": "频道侧面板",
   "channel.panel.close": "关闭频道侧面板",
+  "channel.settings.title": "频道设置",
+  "channel.settings.memories": "记忆",
   "channel.settings.folders.title": "文件夹",
   "channel.settings.folders.description": "{channel} 的所有成员都可以在这些文件夹中更改文件和运行命令。",
   "channel.settings.folders.toastAdded": "{channel} 的成员现在可以更改 {folder} 中的文件",
@@ -77,6 +84,7 @@
   "channel.settings.newConversation.confirmDescription":
     "成员会忘记此频道之前的消息。消息仍显示在分隔线上方。成员、指令、记忆和例行任务不变。",
   "channel.settings.newConversation.confirm": "开始新对话",
+  "channel.settings.newConversation.failed": "无法开始新对话。",
   "channel.settings.compact.title": "压缩上下文",
   "channel.settings.compact.description": "成员保留频道会话的简短摘要,使用更少的令牌。",
   "channel.settings.compact.failed": "无法压缩频道上下文。",
@@ -98,16 +106,21 @@
   "channel.create.noMatches": "没有符合此搜索的助手。",
   "channel.create.noAgentsHint": "创建一个助手，即可将其添加到此频道。",
   "channel.form.name": "频道的名称",
+  "channel.form.nameShort": "名称",
   "channel.form.namePlaceholder": "例如：猎鹰项目",
   "channel.form.title": "头衔",
   "channel.form.titleLabel": "频道头衔",
   "channel.form.titlePlaceholder": "描述此频道的用途",
+  "channel.form.instructions": "指令",
   "channel.form.instructionsLabel": "频道的指令",
   "channel.form.instructionsResize": "调整指令大小",
   "channel.form.instructionsPlaceholder": "此频道将处理什么工作？",
+  "channel.members.title": "成员",
   "channel.members.unavailable": "成员 {id}（不可用）",
   "channel.members.isLead": "{name}是频道负责人",
   "channel.members.makeLeadLabel": "将{name}设为频道负责人",
+  "channel.members.lead": "频道负责人",
+  "channel.members.makeLead": "设为频道负责人",
   "channel.members.remove": "移除{name}",
   "channel.members.removeUnavailable": "移除成员 {id}（不可用）",
   "channel.members.add": "加入成员",
@@ -144,3 +157,4 @@
   "channel.error.update": "无法更新频道。",
   "channel.error.loadOlder": "更早的消息加载失败。",
   "channel.error.delete": "无法删除此频道。",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/server";
+
+export const messages = {
   "server.connection.planEnded": "Тариф для {name} закончился",
   "server.connection.wakeFailed": "Не удалось запустить {name}",
   "server.connection.startTimeout": "{name} не запустился вовремя",
@@ -11,6 +15,7 @@
   "server.connection.loading": "Загрузка {name}",
   "server.connection.connecting": "Подключение к {name}",
   "server.connection.reconnecting": "Повторное подключение к {name}",
+  "server.connection.unreachable": "Не удаётся подключиться к {name}",
   "server.connection.unreachableHint":
     "Убедитесь, что его компьютер включён, а OpenBot открыт. Если да, попробуйте другую сеть.",
   "server.connection.blocked": "{name} требует вашего внимания",
@@ -26,6 +31,7 @@
   "server.connection.conversationFailed": "Не удалось загрузить диалог. Повторите попытку.",
   "server.connection.panelsFailed": "Не удалось загрузить некоторые панели рабочего пространства. Повторите попытку.",
   "server.connection.retry": "Повторить",
+  "server.connection.manage": "Открыть настройки",
   "server.connection.restored": "Подключение к {name} восстановлено",
   "server.connection.details": "Подробности",
 
@@ -49,8 +55,11 @@
   "server.compatibility.unsafeDataTitle": "Хост прислал небезопасные данные",
   "server.compatibility.cannotConnectTitle": "Нет связи с {name}",
   "server.compatibility.safeModeTitle": "{name} не запускается",
+  "server.compatibility.updateClientDescription":
     "Приложение знает только более старые протоколы, чем хост. Обновите приложение и попробуйте ещё раз.",
+  "server.compatibility.updateHostDescription":
     "Хост знает только более старые протоколы, чем это приложение. Обновите хост и попробуйте ещё раз.",
+  "server.compatibility.unsafeDataDescription":
     "OpenBot прервал это подключение, потому что известная полезная нагрузка оказалась недопустимой. Данные вашего текущего рабочего пространства не изменились.",
   "server.compatibility.clientVersion": "Клиент: версия",
   "server.compatibility.hostVersion": "Хост: версия",
@@ -105,14 +114,17 @@
   "server.add.regularPrice": "Без скидки {price}",
   "server.add.choosePlan": "Выбрать тариф {plan}",
   "server.add.custom.title": "Нужно больше мощности или индивидуальное решение?",
+  "server.add.custom.description":
     "Выделенная инфраструктура, дополнительное хранилище или возможности под ваш рабочий процесс.",
   "server.add.custom.action": "Напишите нам",
   "server.add.join.action": "Вступить на сервер",
   "server.add.otherOptions": "Другие варианты",
   "server.local.createTitle": "Новый сервер на этом компьютере",
   "server.local.createDescription": "У сервера свои агенты, чаты и файлы. Он работает на этом компьютере.",
+  "server.local.nameLabel": "Название сервера",
   "server.local.create": "Создать сервер",
   "server.local.creating": "Создание сервера…",
+  "server.local.createFailed": "Не удалось создать сервер.",
   "server.local.createFailedRetry":
     "Что-то пошло не так. Повторите попытку. Если ошибка повторится, перезапустите OpenBot.",
   "server.local.limitReached":
@@ -153,10 +165,12 @@
   "server.install.sshAgentPrompt":
     "Подключись по SSH к моему серверу Linux и установи на него OpenBot как сервер.\n\nАдрес SSH (user@host):",
   "server.add.limit.title": "На этом аккаунте уже максимальное число серверов",
+  "server.add.limit.description": {
     one: "Платных серверов на одном аккаунте: не больше {count}. Чтобы добавить сервер, сначала удалите один.",
     few: "Платных серверов на одном аккаунте: не больше {count}. Чтобы добавить сервер, сначала удалите один.",
     many: "Платных серверов на одном аккаунте: не больше {count}. Чтобы добавить сервер, сначала удалите один.",
     other: "Платных серверов на одном аккаунте: не больше {count}. Чтобы добавить сервер, сначала удалите один.",
+  },
   "server.add.limit.manage": "Перейти к серверам",
   "server.upgrade.title": "У ваших агентов заканчивается место",
   "server.upgrade.description":
@@ -168,6 +182,8 @@
   "server.hosted.openPayment": "Открыть страницу оплаты снова",
   "server.hosted.openingPayment": "Открытие…",
   "server.hosted.paymentFailed": "Страница оплаты не открылась.",
+  "server.hosted.defaultName": "Облачный сервер",
+  "server.hosted.defaultNameNumbered": "Облачный сервер {number}",
   "server.hosted.step.create": "Создать машину",
   "server.hosted.step.start": "Запустить OpenBot",
   "server.hosted.step.connect": "Подключить к вашему аккаунту",
@@ -184,12 +200,14 @@
   "server.hosted.detail.connect.publish": "Добавляем сервер в ваш аккаунт",
   "server.hosted.detail.connect.check": "Проверяем подключение",
   "server.hosted.readyTitle": "Сервер {name} готов",
+  "server.hosted.readyDescription":
     "Он работает и при выключенном компьютере, а при обращении к нему запускается снова.",
   "server.hosted.open": "Перейти к серверу",
   "server.hosted.failedTitle": "Сервер не запустился",
   "server.hosted.failedDescription": "Повторите попытку. Если снова не получится, удалите сервер в настройках.",
   "server.hosted.tryAgain": "Попробовать снова",
   "server.role.admin": "Админ",
+  "server.role.member": "Участник",
   "server.mute.for15Minutes": "15 минут",
   "server.mute.for1Hour": "1 час",
   "server.mute.for3Hours": "3 часа",
@@ -208,9 +226,11 @@
   "server.state.incompatible": "не совместим",
   "server.state.sleeping": "в спящем режиме",
   "server.state.waking": "выходит из сна",
+  "server.sleep.tooltipSleeping":
     "{name} спит, потому что им никто не пользовался. Нажмите клавишу или щёлкните мышью, чтобы разбудить.",
   "server.sleep.tooltipWaking": "{name} просыпается. Это занимает около минуты.",
   "server.menu.open": "Открыть меню сервера «{name}»",
+  "server.menu.label": "Меню сервера",
   "server.menu.layout": "Вид серверов",
   "server.menu.layoutRail": "Панель серверов",
   "server.menu.layoutMenu": "Меню серверов",
@@ -219,13 +239,16 @@
   "server.rail.addRemote": "Подключить удалённый сервер",
   "server.rail.add": "Новый сервер",
   "server.rail.buttonLabel": "Сервер «{name}»",
+  "server.rail.thisComputer": "на этом компьютере",
   "server.rail.notificationsMuted": "уведомления выключены",
   "server.rail.actions": "Действия для сервера",
   "server.rail.unmute": "Включить уведомления",
+  "server.rail.mute": "Отключить уведомления",
   "server.rail.notificationSettings": "Параметры уведомлений",
   "server.rail.settings": "Параметры сервера",
   "server.rail.remove": "Удалить сервер",
   "server.rail.restart": "Перезапустить сервер",
+  "server.rail.leave": "Покинуть сервер",
   "server.rail.delete": "Удалить сервер",
   "server.rail.hide": "Скрыть сервер",
   "server.rail.showLocal": "Показать {name}",
@@ -238,6 +261,7 @@
     many: "{count} дней",
     other: "{count} дня",
   },
+  "server.plan.ended": "Тариф закончился",
   "server.plan.status": "тариф закончился, удаление {date}",
   "server.plan.deletedOn": "Удаление {date}",
   "server.plan.dialogTitle": "Не дайте агентам исчезнуть",
@@ -262,6 +286,7 @@
   "server.paywall.perYear": "в год",
   "server.paywall.subscribe": "Подписаться",
   "server.paywall.checkoutFailed": "Не удалось открыть оплату",
+  "server.paywall.checkoutTitle": "Завершите оплату в браузере",
   "server.paywall.checkoutDescription": "Ваши агенты готовятся.",
   "server.paywall.openCheckoutAgain": "Открыть оплату снова",
   "server.paywall.active": "{name} активен",
@@ -275,25 +300,38 @@
   "server.settings.unavailable": "Этот сервер сейчас недоступен.",
   "server.settings.identityRefreshFailed": "Не удалось обновить название и логотип сервера.",
   "server.settings.loadFailed": "Настройки сервера не загрузились.",
+  "server.settings.identityLocalOnly":
     "Название и логотип этого сервера можно менять только на компьютере, где он работает.",
   "server.settings.publicationLocalOnly": "Менять публикацию может только локальный сервер.",
   "server.compatibility.versionMismatchTitle": "На {name} установлены разные версии OpenBot",
+  "server.compatibility.versionMismatchDescription":
     "Соединение использует протокол {protocol}. Некоторые новые функции могут быть недоступны. Клиент {clientVersion}; хост {hostVersion}.",
+  "server.compatibility.versionMismatchUpdateHostDescription":
     "Обновите OpenBot на {name}, чтобы пользоваться всеми функциями. Подключение использует протокол {protocol}. Клиент {clientVersion}; хост {hostVersion}.",
+  "server.compatibility.versionMismatchUpdateClientDescription":
     "Обновите это приложение OpenBot, чтобы пользоваться всеми функциями. Подключение использует протокол {protocol}. Клиент {clientVersion}; хост {hostVersion}.",
   "server.connection.failedTitle": "Соединение не удалось",
+  "server.connection.failedDescription":
     "Подключиться к этому серверу не удалось. Проверьте, что хост работает в сети, и попробуйте ещё раз.",
   "server.notifications.changeFailedTitle": "Уведомления сервера изменить не удалось",
+  "server.notifications.changeFailedDescription": "Не удалось сохранить настройку. Повторите попытку.",
   "server.import.skillSaveFailed": "Навык не был сохранён",
+  "server.import.tryAgain": "Повторите попытку.",
   "server.import.readFailed": "Файл экспорта прочитать не удалось.",
   "server.import.applyFailed": "Импорт не был завершён.",
+  "server.role.owner": "Владелец",
   "server.settings.generalTitle": "Общие",
   "server.settings.generalDescription": "Название, логотип и настройки этого сервера.",
+  "server.settings.membersTitle": "Участники",
   "server.settings.membersDescription": "Публикуйте сервер, приглашайте людей и управляйте доступом.",
   "server.settings.desktopTitle": "Рабочий стол",
   "server.settings.desktopDescription": "Настройка рабочего стола этого сервера и подключение к нему.",
+  "server.settings.storageTitle": "Хранилище",
   "server.settings.storageDescription": "Посмотрите, что OpenBot хранит на диске этого сервера, и освободите место.",
+  "server.settings.hostedSitesTitle": "Сайты",
+  "server.settings.hostedSitesDescription":
     "Статические сайты, которые агенты на этом сервере опубликовали на openbot.site.",
+  "server.settings.importTitle": "Импорт",
   "server.settings.importDescription": "Перенесите своих агентов из Grok Bot или Hermes Agent на этот сервер.",
   "server.settings.transferTitle": "Перенос",
   "server.settings.transferDescription": "Перенос агентов и настроек этого сервера в файл или из файла.",
@@ -301,12 +339,14 @@
   "server.settings.routinesDescription": "Показывать график регулярных задач этого компьютера в приложении-календаре.",
   "server.routineFeed.title": "Календарная лента",
   "server.routineFeed.offTitle": "Лента календаря выключена",
+  "server.routineFeed.offDescription":
     "Создайте приватный URL и подпишитесь на него в Календаре Apple («На моём Mac») или в другом приложении-календаре, которое читает его на этом компьютере. Каждый запуск на ближайшие 30 дней показывается как событие. Приостановленные регулярные задачи не показываются.",
   "server.routineFeed.create": "Получить URL ленты",
   "server.routineFeed.urlLabel": "Адрес ленты",
   "server.routineFeed.agentLabel": "Агент для фильтра",
   "server.routineFeed.allAgents": "Любые агенты и каналы",
   "server.routineFeed.copy": "Копировать URL",
+  "server.routineFeed.privacy":
     "Любой, у кого есть этот URL, может прочитать названия регулярных задач и время запусков. URL работает только на этом компьютере, поэтому Google Календарь и iCloud не могут его прочитать.",
   "server.routineFeed.regenerate": "Новый адрес",
   "server.routineFeed.regenerateLabel": "Создать новый URL. Старый перестанет работать.",
@@ -501,8 +541,10 @@
   "server.settings.removing": "Удаление…",
   "server.settings.removedTitle": "{name} удалён",
   "server.settings.leaveTitle": "Выйти с сервера",
+  "server.settings.leaveDescription":
     "Убрать этот сервер из вашего списка. Сам сервер и его остальные участники остаются.",
   "server.settings.leaveConfirmTitle": "Покинуть сервер {name}?",
+  "server.settings.leaveConfirmDescription":
     "Доступ к этому серверу будет утрачен. Чтобы вернуться, потребуется новое приглашение.",
   "server.settings.leaving": "Выходим…",
   "server.settings.leftTitle": "Вы покинули сервер {name}",
@@ -529,14 +571,18 @@
   "server.members.removeDescription": "Этот человек потеряет доступ к серверу и общим диалогам.",
   "server.members.remove": "Исключить участника",
   "server.members.title": "Участники этого сервера",
+  "server.members.count": {
     one: "Участников: {count}",
     few: "Участников: {count}",
     many: "Участников: {count}",
     other: "Участников: {count}",
+  },
+  "server.members.limitCount": {
     one: "Участников: {count} из {limit}",
     few: "Участников: {count} из {limit}",
     many: "Участников: {count} из {limit}",
     other: "Участников: {count} из {limit}",
+  },
   "server.members.search": "Найти участника",
   "server.members.noMatch": "Нет участников, подходящих под запрос.",
   "server.members.inactiveTitle": "Участники без активности",
@@ -544,6 +590,8 @@
   "server.members.actionsFor": "Действия для {name}",
   "server.members.makeMember": "Назначить участником",
   "server.members.makeAdmin": "Сделать админом",
+  "server.members.makeAdminTitle": "Сделать {name} администратором?",
+  "server.members.makeMemberTitle": "Сделать {name} участником?",
   "server.members.roleChangeDescription":
     "{name} может быть отключён от этого сервера, и тогда нужно будет подключиться снова.",
   "server.roles.everyone": "Все",
@@ -556,6 +604,10 @@
   "server.roles.name": "Название роли",
   "server.roles.agents": "Агенты",
   "server.roles.memberCount": {
+    one: "{count} участник",
+    few: "{count} участника",
+    many: "{count} участников",
+    other: "{count} участника",
   },
   "server.roles.agentLevel": "Доступ роли {role} к агенту {agent}",
   "server.roles.loadFailed": "Не удалось загрузить роли этого сервера.",
@@ -563,12 +615,21 @@
   "server.roles.search": "Поиск ролей",
   "server.roles.noMatch": "Нет ролей по запросу «{query}».",
   "server.roles.agentCount": {
+    one: "{count} агент",
+    few: "{count} агента",
+    many: "{count} агентов",
+    other: "{count} агента",
   },
   "server.roles.agentsTitle": { other: "Агенты – {count}" },
   "server.roles.otherAgents": { other: "Другие агенты – {count}" },
   "server.roles.everyoneLevel": "Все: {level}",
+  "server.roles.addAgents": "Добавить агентов",
   "server.roles.addAgentsTo": "Добавить агентов в роль {role}",
   "server.roles.addCount": {
+    one: "Добавить {count} агента",
+    few: "Добавить {count} агента",
+    many: "Добавить {count} агентов",
+    other: "Добавить {count} агента",
   },
   "server.roles.chooseAgents": "Выберите агентов",
   "server.roles.levelToGive": "Доступ",
@@ -584,6 +645,7 @@
   "server.agentAccess.level.manage": "Управление",
   "server.invite.invalidEmail": "Введите действительный адрес электронной почты.",
   "server.invite.title": "Пригласить участников",
+  "server.invite.description":
     "Одноразовые приглашения истекают через 24 часа. Постоянная ссылка не истекает и работает для любого, у кого она есть.",
   "server.invite.method": "Как пригласить",
   "server.invite.email": "Эл. почта",
@@ -600,10 +662,16 @@
   "server.invite.createNewLinkLabel": "Создать новую ссылку на приглашение",
   "server.invite.createNewLink": "Получить новую ссылку",
   "server.invite.newLink": "Другая ссылка",
+  "server.invite.copyLink": "Копировать ссылку",
   "server.invite.showQr": "Показать QR-код для приглашения",
+  "server.invite.permaHint":
     "Не истекает и может использоваться много раз. Любой, у кого есть эта ссылка, может присоединиться; отзовите её, чтобы отключить.",
   "server.invite.full": {
+    one: "На этом сервере максимальное число участников: {count}. Удалите участника, чтобы пригласить нового человека.",
+    few: "На этом сервере максимальное число участников: {count}. Удалите участника, чтобы пригласить нового человека.",
+    many: "На этом сервере максимальное число участников: {count}. Удалите участника, чтобы пригласить нового человека.",
     other:
+      "На этом сервере максимальное число участников: {count}. Удалите участника, чтобы пригласить нового человека.",
   },
   "server.invite.qrLabel": "QR-код для приглашения",
   "server.invite.qrDescription": "Чтобы вступить на этот сервер, отсканируйте код в OpenBot Mobile.",
@@ -611,6 +679,7 @@
   "server.invite.expired": "Срок приглашения истёк",
   "server.invite.sent": "Приглашение выслано",
   "server.invite.linkReady": "Ссылка на приглашение создана",
+  "server.invite.acceptedDescription":
     "Участник присоединился к серверу. Чтобы пригласить кого-то ещё, создайте новую ссылку.",
   "server.invite.expiredDescription": "Чтобы пригласить человека, создайте новую ссылку.",
   "server.invite.linkReadyDescription": "Отправьте ссылку или отсканируйте QR-код в OpenBot Mobile.",
@@ -619,10 +688,12 @@
   "server.invite.noPending": "Нет приглашений в ожидании.",
   "server.invite.emptyTitle": "Отправьте первое {word}.",
   "server.invite.emptyWord": "приглашение",
+  "server.invite.neverExpires": {
     one: "Бессрочно · присоединений: {count}",
     few: "Бессрочно · присоединений: {count}",
     many: "Бессрочно · присоединений: {count}",
     other: "Бессрочно · присоединений: {count}",
+  },
   "server.invite.expires": "Действует до {date}",
   "server.invite.revoke": "Аннулировать",
   "server.invite.revokeTitle": "Отозвать это приглашение?",
@@ -645,6 +716,7 @@
   "server.desktop.hostUpdateDescription": "Чтобы пользоваться удалённым управлением, обновите OpenBot на хосте.",
   "server.desktop.serviceAvailable": "Сервис работает",
   "server.desktop.serviceNotReady": "Сервис не готов",
+  "server.desktop.serviceNotReadyDescription":
     "Запустите удалённое управление, чтобы проверить компоненты и разрешения хоста. Хост сообщит об ошибках настройки.",
   "server.desktop.remoteControl": "Дистанционное управление",
   "server.desktop.startHint": "Запустите удалённое управление кнопкой монитора в заголовке сервера.",
@@ -663,11 +735,14 @@
   "server.desktop.policyLoadFailed": "Не удалось загрузить настройки удалённого управления.",
   "server.desktop.policySaveFailed": "Не удалось сохранить настройки удалённого управления.",
   "server.desktop.stopFailed": "Не удалось остановить удалённое управление.",
+  "server.settings.providersTitle": "Провайдеры",
   "server.settings.providersDescription": "Управляйте ИИ-провайдерами компьютера, на котором работает этот сервер.",
   "server.settings.providersSwitchNote": "Переключитесь на {name}, чтобы управлять его ИИ-провайдерами.",
   "server.settings.providersSwitch": "Перейти на этот сервер",
+  "server.settings.updatesTitle": "Обновления",
   "server.settings.updatesDescription": "Обновляйте OpenBot на компьютере, на котором работает этот сервер.",
   "server.update.hostTitle": "OpenBot на {name}",
+  "server.update.version": "OpenBot {version}",
   "server.update.status.idle": "Проверьте обновления, чтобы найти последний выпуск.",
   "server.update.status.checking": "Идёт проверка обновлений…",
   "server.update.status.available": "Есть версия {version}.",
@@ -676,16 +751,26 @@
   "server.update.status.ready": "Версия {version} загружена.",
   "server.update.status.installing": "{name} перезапускается для установки обновления.",
   "server.update.status.upToDate": "На {name} уже последняя версия OpenBot.",
+  "server.update.status.checkFailed": "{name} не удалось проверить обновления. Повторите попытку.",
   "server.update.status.downloadFailed": "{name} не удалось скачать обновление. Повторите попытку.",
+  "server.update.status.installFailed":
     "{name} не удалось установить обновление. Убедитесь, что никто другой на этом компьютере не запускает OpenBot, и повторите попытку.",
+  "server.update.releaseCheckFailed":
     "{name} не удалось прочитать ленту релизов. Проверьте подключение хоста к сети и повторите попытку.",
+  "server.update.releaseUnavailable":
     "Проверка релизов недоступна для этой сборки. Попросите администратора хоста проверить наличие совместимого релиза.",
   "server.update.externalTitle": "Установкой управляет хост",
+  "server.update.path.hostManager":
     "OpenBot Host Manager устанавливает обновления, когда все пользователи простаивают. Если обновление не начинается, попросите администратора хоста проверить состояние Host Manager.",
+  "server.update.path.hosted":
     "Облачная служба скачивает обновления в фоне. Скачанное обновление применяется при следующем запуске сервера. Прежде чем останавливать и снова запускать сервер, дождитесь завершения активной работы. Если версия остаётся старой, обратитесь к администратору хоста.",
+  "server.update.path.system":
     "На хосте выполните sudo openbot update, чтобы установить последний релиз. Эта команда останавливает OpenBot. Сначала дождитесь завершения активной работы. Автоматически скачанные обновления устанавливаются при следующей загрузке.",
+  "server.update.path.container":
     "На хосте Docker скачайте новый образ OpenBot и создайте контейнер заново с теми же томами данных. Сначала дождитесь завершения активной работы. Сохраните существующие тома, чтобы не потерять данные.",
+  "server.update.path.manual":
     "Эта установка не может обновить себя сама. Попросите администратора хоста установить совместимый релиз с github.com/openbot-hub/openbot/releases. Сохраните существующие данные OpenBot.",
+  "server.update.path.unavailable":
     "Это сборка для разработки. Чтобы проверять обновления, используйте установленный выпуск OpenBot.",
   "server.update.check": "Искать обновления",
   "server.update.start": "Обновить в простое",
@@ -698,6 +783,7 @@
   "server.update.autoDownloadTitle": "Загружать обновления автоматически",
   "server.update.autoDownloadDescription": "{name} загружает каждую новую версию OpenBot сразу после выхода.",
   "server.update.autoInstallTitle": "Автоматическая установка обновлений",
+  "server.update.autoInstallDescription":
     "{name} перезапускается в скачанное обновление, когда агенты простаивают. Участники ненадолго отключаются и подключаются снова автоматически.",
   "server.update.earlyAccessTitle": "Ранний доступ",
   "server.update.earlyAccessDescription":
@@ -705,13 +791,16 @@
   "server.update.earlyAccessUnstable": "Может работать нестабильно",
   "server.update.waitingFor": "Ждём: {reasons}.",
   "server.update.disabledTitle": "Удалённые обновления выключены",
+  "server.update.disabledDescription":
     "Пользователь {name} отключил обновления от участников сервера. Попросите его обновить OpenBot или открыть «Настройки» > «Обновления» на этом компьютере и включить «Разрешить обновления от участников сервера».",
   "server.update.managedTitle": "Обновления контролирует Host Manager",
   "server.update.managedDescription": "{name} обновляет OpenBot Host Manager. Обратитесь к администратору хоста.",
   "server.update.unsupportedTitle": "{name} не может обновиться сам",
+  "server.update.unsupportedDescription":
     "В этой сборке OpenBot нет механизма обновления. Поставьте новую версию на {name}.",
   "server.update.restarting": "Перезапускается…",
   "server.update.loadFailed": "Не удалось загрузить состояние обновления {name}.",
+  "server.update.hostAction": "Обновить хост",
   "server.update.dialog.offerTitle": "Обновить {name} до OpenBot {version}",
   "server.update.dialog.offerDescription":
     "{name} использует OpenBot {current}. Сначала скачивается обновление, затем сервер перезапускается.",
@@ -721,9 +810,11 @@
   "server.update.dialog.progressDescription": "{time} · Это окно можно скрыть.",
   "server.update.dialog.doneTitle": "{name} работает на OpenBot {version}",
   "server.update.dialog.doneDescription": "Обновление заняло {time}.",
+  "server.update.dialog.failedTitle": "Не удалось обновить {name}",
   "server.update.dialog.restartFailed": "{name} не вернулся в сеть. Проверьте хост и повторите попытку.",
   "server.update.dialog.notInstalled": "{name} перезапустился с OpenBot {current}. Повторите обновление.",
   "server.update.dialog.steps": "Шаги обновления",
+  "server.update.dialog.downloadStep": "Скачать OpenBot {version}",
   "server.update.dialog.downloadPending": "Агенты продолжают работать во время скачивания.",
   "server.update.dialog.downloadPreparing": "Подготовка к скачиванию…",
   "server.update.dialog.downloadRunning": "{progress} · Агенты продолжают работать.",
@@ -739,10 +830,12 @@
   "server.update.dialog.waitIdle": "Дождаться, пока агенты освободятся",
   "server.update.dialog.waitIdleDescription": "Перезапуск ждёт завершения ходов агентов и запусков регулярных задач.",
   "server.update.dialog.updateNow": "Обновить сейчас",
+  "server.update.dialog.restartWhenIdle": "Перезапустить при простое",
   "server.update.dialog.starting": "Запуск…",
   "server.update.dialog.downloading": "Скачивание…",
   "server.update.dialog.downloadingProgress": "Скачивание… {progress}",
   "server.update.dialog.waiting": "Ожидание…",
+  "server.update.dialog.cancelRestart": "Отменить перезапуск",
   "server.update.dialog.later": "Позже",
   "server.update.dialog.hide": "Скрыть",
   "server.update.dialog.hiddenTitle": "Обновление {name}",
@@ -763,6 +856,7 @@
   "server.update.reason.other": "прочие задачи",
   "server.restartNotice.waitingTitle": "{name} перезапустится для установки обновления",
   "server.restartNotice.waitingVersionTitle": "{name} перезапустится для установки OpenBot {version}",
+  "server.restartNotice.waitingDescription":
     "Перезапуск ждёт, пока агенты простаивают. Вы ненадолго отключитесь, затем OpenBot подключится снова автоматически.",
   "server.restartNotice.restartingTitle": "{name} перезапускается для установки обновления",
   "server.restartNotice.restartingDescription":
@@ -821,6 +915,7 @@
   "server.ownerTransfer.accepted": "Теперь вы владелец сервера {server}",
   "server.ownerTransfer.acceptFailed": "Не удалось принять передачу.",
   "server.ownerTransfer.declineFailed": "Не удалось отклонить передачу.",
+  "server.settings.privacyTitle": "Конфиденциальность",
   "server.settings.remoteChatContent": "Загружать внешний контент в чатах",
   "server.settings.remoteChatContentDescription":
     "Показывать в чатах изображения, значки сайтов, диаграммы и страницы, которые загружают контент с других сайтов. Когда это выключено, такой контент загружается только после нажатия, поэтому другие сайты не узнают, когда открывается чат. Это действует для всех на этом сервере.",
@@ -852,6 +947,8 @@
     "Использовать мышь, клавиатуру и экран этого компьютера: {tool}\n\n{arguments}",
   "server.computer.approve.deny": "Запретить",
   "server.computer.approve.allow": "Разрешить",
+  "server.computer.approve.always": "Всегда разрешать этому агенту",
   "server.settings.computerName": "Имя компьютера",
   "server.settings.computerNameDescription":
     "Агенты используют это имя для этого компьютера. Все серверы, которым вы его открываете, видят одно и то же имя. Оставьте поле пустым, чтобы использовать системное имя.",
+} as const satisfies PartialTranslation<typeof source>;

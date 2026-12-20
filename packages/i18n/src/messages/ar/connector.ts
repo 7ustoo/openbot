@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/connector";
 
 export const messages = {
+  "connector.github.title": "GitHub",
+  "connector.github.description":
     "يمكن لكل وكيل على هذا الحاسوب استخدام مستودعات GitHub ومشكلاتها وطلبات الدمج الخاصة بك، واستخدام gh وgit.",
   "connector.github.connect": "ربط GitHub",
   "connector.github.pendingTitle": "اكتب هذا الرمز في GitHub",

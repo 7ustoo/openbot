@@ -1,8 +1,13 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/messaging";
+
+export const messages = {
   "error.messaging.notConnected": "此 Slack 工作区未连接。",
   "error.messaging.unsupported": "这台电脑连接不了 Slack。",
   "error.messaging.relayUnavailable": "OpenBot 无法在这台电脑上接收 Slack 事件。请登录，给这台电脑起个名字，然后重试。",
   "error.messaging.discordNotConnected": "此 Discord 服务器未连接。",
   "error.messaging.discordUnsupported": "这台电脑连接不了 Discord。",
+  "error.messaging.discordRelayUnavailable":
     "OpenBot 无法在这台电脑上接收 Discord 事件。请登录，给这台电脑起个名字，然后重试。",
   "error.messaging.discordRolesUnsupported": "OpenBot 暂时无法列出 Discord 角色。请稍后再试。",
   "error.messaging.telegramNotConnected": "此 Telegram 聊天未连接。",
@@ -21,3 +26,4 @@
   "error.messaging.whatsappSenderNotFound": "此联系人或群组已不在列表中。",
   "error.messaging.whatsappRequestEnded": "该请求已结束。请让对方重新发消息以获取新代码。",
   "error.messaging.memoryLimit": "一个已连接的工作区最多可以有 {limit} 条记忆。请先删除一条。",
+} as const satisfies PartialTranslation<typeof source>;

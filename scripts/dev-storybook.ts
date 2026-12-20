@@ -1,9 +1,8 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
-import { cliSpawnTarget } from "../src/backend/cli";
 import { withDevPortAllocation } from "./dev-automation/port-allocation";
 import {
   conflictingDevStacks,
@@ -15,7 +14,7 @@ import {
 } from "./dev-automation/stack-registry";
 import { stopGroupWhenSupervisorExits } from "./dev-automation/supervisor-guard";
 import { findAvailablePort, stopOwnedProcesses } from "./dev-services";
-import { resolvePackageBin } from "./package-bin";
+import { packageCommand, resolvePackageBin } from "./package-bin";
 
 const logger = createOpenBotLogger("dev-storybook");
 
@@ -46,7 +45,7 @@ export function parseStorybookInvocation(args: string[]): StorybookInvocation {
 }
 
 export function storybookExecutable(root = projectRoot): string {
-  return join(root, "node_modules", ".bin", process.platform === "win32" ? "storybook.cmd" : "storybook");
+  return resolvePackageBin(root, "storybook");
 }
 
 export function createStorybookStackRecord(port: number, supervisorPid: number, startedAt: number): DevStackRecord {
@@ -97,10 +96,17 @@ async function main(): Promise<void> {
   });
 
   logger.info(`Storybook: http://localhost:${port}`);
-  const child: ChildProcess = spawn(executable, ["dev", "--port", String(port), "--exact-port", ...passthrough], {
+  const { command, args, options } = packageCommand(executable, [
+    "dev",
+    "--port",
+    String(port),
+    "--exact-port",
+    ...passthrough,
+  ]);
+  const child: ChildProcess = spawn(command, args, {
+    ...options,
     cwd: projectRoot,
-    stdio: "inherit",
-    shell: false,
+
     detached: process.platform !== "win32",
   });
   stopGroupWhenSupervisorExits(child.pid, (error) =>

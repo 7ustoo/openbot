@@ -784,11 +784,31 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
     text += `${ATTACHED_FILES_HEADER}${managedAttachments.map((item) => `- ${item.name}: ${item.path}`).join("\n")}`;
     text += pastedTextBlocks(context, sources);
   }
-    const progress = redactSecrets(
-            message.turnId !== undefined &&
-            continuationState.previousTurnIds.includes(message.turnId) &&
+  const interrupted = context.resumeAfterUsageLimit;
+  if (interrupted) {
+    const turns = new Set(interrupted.previousTurnIds);
+    const excerpts: string[] = [];
+    for (const message of snapshot.messages) {
+      if (message.author !== "assistant" || message.itemType === "commentary") continue;
+      if (message.turnId !== undefined && turns.has(message.turnId))
+        excerpts.push(renderHandoffMessage(message, agentNames));
+    }
+    const progress = redactSecrets(excerpts.join("\n\n"));
+    const sections = [
+      HANDOFF_START,
       "The previous provider stopped after starting this task: it reached its usage limit or failed with an error.",
-    notes.push(continuation);
+      "Continue the unfinished task below. Use the conversation and the work record to find the first unfinished step. Keep completed work. Before you retry an interrupted action, check whether it succeeded. If all steps are complete, report the result.",
+    ];
+    if (progress) sections.push("--- interrupted task progress ---", progress.slice(-8000));
+    const steps = redactText(interrupted.workSteps);
+    sections.push(
+      "--- captured work steps ---",
+      steps || "No work steps are available. Check what was saved before you repeat any action.",
+      "The record can omit earlier work. Check the history and saved files when necessary.",
+      HANDOFF_END,
+    );
+    notes.push(sections.join("\n\n"));
+  }
   if (delivery.sender.kind === "user" && !sources.externalChat && !context.channelId) {
     const guidance =
       sources.executionText === undefined

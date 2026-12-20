@@ -1,24 +1,41 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/settings";
+
+export const messages = {
   "mobile.settings.saveFailed": "Não foi possível salvar esta configuração. Tente de novo.",
+  "mobile.settings.language.title": "Idioma",
   "mobile.settings.language.row": "Idioma do aplicativo",
   "mobile.settings.language.system": "Igual ao sistema",
+  "mobile.settings.language.footer":
     "O padrão do sistema segue o primeiro idioma nos ajustes do seu celular. O texto que ainda não foi traduzido aparece em inglês.",
+  "mobile.settings.language.restartTitle": "Reiniciar o OpenBot?",
   "mobile.settings.language.restartBody":
     "Este idioma é lido na direção oposta. As telas mudam de direção quando o OpenBot iniciar de novo. Se as telas ainda parecerem erradas depois de reiniciar, feche o OpenBot no alternador de apps e abra-o de novo.",
+  "mobile.settings.language.restartNow": "Reiniciar agora",
   "mobile.settings.language.restartFailed":
     "Não foi possível reiniciar o OpenBot. As telas mudam de direção na próxima vez que você abrir o OpenBot.",
   "mobile.settings.dictation.language": "Idioma para ditado",
+  "mobile.settings.about.development": "Desenvolvimento",
   "mobile.settings.about.openFailed": "Não foi possível abrir o link. Tente de novo.",
+  "mobile.settings.about.resources": "Recursos",
+  "mobile.settings.about.website": "Site",
   "mobile.settings.about.privacy": "Política de Privacidade",
+  "mobile.settings.home.profile": "Perfil",
+  "mobile.settings.home.preferences": "Preferências",
+  "mobile.settings.home.about": "Sobre o OpenBot",
   "mobile.settings.home.support": "Suporte",
   "mobile.settings.home.supportHint": "Obter ajuda e salvar um registro de suporte",
   "mobile.settings.home.account": "Conta",
   "mobile.settings.billing.title": "Cobrança",
   "mobile.settings.billing.planCount": { one: "{count} plano", other: "{count} planos" },
   "mobile.settings.billing.noPlans": "Nenhum plano",
+  "mobile.settings.billing.loading": "Carregando cobrança…",
   "mobile.settings.billing.loadFailed": "Não foi possível carregar a cobrança. Tente novamente.",
+  "mobile.settings.billing.period": "Período de cobrança",
   "mobile.settings.billing.pricePerMonth": "{price} / mês",
   "mobile.settings.billing.pricePerYear": "{price} / ano",
   "mobile.settings.billing.status.trialing": "Teste",
+  "mobile.settings.billing.status.pastDue": "Falha no pagamento",
   "mobile.settings.billing.status.unpaid": "Não pago",
   "mobile.settings.billing.status.paused": "Pausado",
   "mobile.settings.credits.title": "Créditos",
@@ -27,6 +44,7 @@
   "mobile.settings.credits.search": "Buscar servidores",
   "mobile.settings.credits.noMatches": "Nenhum servidor encontrado",
   "mobile.settings.credits.current": "Este servidor",
+  "mobile.settings.credits.switch": "Mudar para este servidor",
   "mobile.settings.credits.settings": "Configurações de créditos",
   "mobile.settings.credits.viewAll": "Ver todos os saldos",
   "mobile.settings.credits.onServers": {
@@ -68,13 +86,17 @@
   "mobile.settings.sessions.title": "Dispositivos com sessão ativa",
   "mobile.settings.sessions.loading": "Carregando as sessões…",
   "mobile.settings.sessions.refresh": "Atualizar as sessões",
+  "mobile.settings.sessions.loadFailed": "Não foi possível carregar os dispositivos conectados.",
   "mobile.settings.sessions.empty": "Nenhuma sessão ativa na conta.",
   "mobile.settings.sessions.row": "{kind} · Última atividade: {date}",
   "mobile.settings.sessions.rowCurrent": "{kind} · Última atividade: {date} · Este dispositivo",
   "mobile.settings.sessions.rowRevocable": "{kind} · Última atividade: {date} · Toque para desconectar",
   "mobile.settings.sessions.disconnectTitle": "Quer desconectar {name}?",
+  "mobile.settings.sessions.disconnectBody":
     "Isso também encerra as conexões remotas ativas da conta. O dispositivo pode entrar de novo.",
+  "mobile.settings.sessions.disconnect": "Desconectar",
   "mobile.settings.sessions.disconnectFailed": "Não foi possível desconectar o dispositivo.",
+  "mobile.settings.dictation.footer":
     "O idioma em que você fala com o reconhecedor do celular, em uma conversa por voz e ao ditar. O modo automático usa o idioma do teclado com que você digita e, depois, o primeiro idioma dos ajustes do seu celular que ele aceita.",
   "mobile.settings.dictation.serviceFooter":
     "O idioma que você fala, em uma conversa por voz e ao ditar. No Automático, o serviço de voz identifica o idioma.",
@@ -82,9 +104,13 @@
   "mobile.settings.dictation.otherEngineInUse":
     "{model} está em uso para o reconhecimento de voz. Ele não usa o idioma para ditado. Para ditar neste idioma, use o reconhecimento do celular.",
   "mobile.settings.dictation.usePhoneRecognizer": "Usar reconhecimento do celular",
+  "mobile.settings.appearance.title": "Aparência",
   "mobile.settings.appearance.footer": "O modo Sistema segue a aparência do seu dispositivo.",
   "mobile.settings.appearance.saveFailed": "Não foi possível salvar a aparência. Tente de novo.",
   "mobile.settings.appearance.system": "Do sistema",
+  "mobile.settings.appearance.light": "Claro",
+  "mobile.settings.appearance.dark": "Escuro",
+  "mobile.settings.appearance.theme": "Tema",
   "mobile.settings.appearance.appIcon": "Ícone do app",
   "mobile.settings.appearance.appIconFailed": "Não foi possível mudar o ícone do app. Tente novamente.",
   "mobile.settings.appIcon.description":
@@ -193,6 +219,7 @@
     "Toques enquanto a resposta de um agente aparece no chat. A outra resposta tátil continua ativa.",
   "mobile.settings.feedback.retry": "Tentar salvar a resposta tátil de novo",
   "mobile.settings.liveActivities.title": "Live Activities",
+  "mobile.settings.liveActivities.footer":
     "Mostra o trabalho dos agentes, mensagens, perguntas e aprovações na Tela de Bloqueio e na Dynamic Island enquanto o OpenBot está em execução.",
   "mobile.settings.liveActivities.toggle": "Exibir a atividade dos agentes",
   "mobile.settings.liveActivities.retry": "Tentar salvar Atividades ao Vivo de novo",
@@ -220,6 +247,7 @@
   "mobile.settings.notifications.sound.default": "Padrão do iOS",
   "mobile.settings.notifications.sound.defaultAndroid": "Padrão do Android",
   "mobile.settings.notifications.level.all": "Toda atividade",
+  "mobile.settings.notifications.level.needsMe": "Só quando precisar de mim",
   "mobile.settings.notifications.level.nothing": "Nada",
   "mobile.settings.notifications.mute": "Silenciar",
   "mobile.settings.notifications.mute.off": "Desativado",
@@ -349,9 +377,12 @@
   "mobile.settings.notificationRules.saveFailedBody": "Verifique a conexão com o servidor e tente de novo.",
   "mobile.settings.notificationRules.unsupported":
     "Atualize o OpenBot neste servidor para usar estas configurações de notificação.",
+  "mobile.settings.privacy.title": "Privacidade",
+  "mobile.settings.privacy.footer":
     "O uso de recursos e os resultados de conexão deste celular sempre vão para a análise de uso do OpenBot. Ativado: com o ID e o e-mail da sua conta. Desativado: só com um ID de instalação aleatório. O conteúdo das mensagens e os arquivos não são enviados.",
   "mobile.settings.privacy.analytics": "Vincular a análise à minha conta",
   "mobile.settings.privacy.retry": "Tentar salvar a privacidade de novo",
+  "mobile.settings.conversations.title": "Conversas",
   "mobile.settings.conversations.hiddenChats": "Chats escondidos",
   "mobile.settings.conversations.largeFiles": "Baixar arquivos grandes automaticamente",
   "mobile.settings.conversations.largeFilesFooter":
@@ -387,7 +418,10 @@
   "mobile.settings.profile.saveName": "Salvar o nome",
   "mobile.settings.profile.editPhoto": "Editar foto do perfil",
   "mobile.settings.profile.addPhoto": "Adicionar foto do perfil",
+  "mobile.settings.profile.name": "Nome",
   "mobile.settings.profile.namePlaceholder": "Escreva seu nome",
+  "mobile.settings.profile.email": "E-mail",
+  "mobile.settings.profile.security": "Segurança",
   "mobile.settings.profile.accountSessions": "Sessões desta conta",
   "mobile.settings.profile.signOutTitle": "Sair da conta?",
   "mobile.settings.profile.signOutBody": "Para reconectar, leia um novo código do OpenBot no seu computador.",
@@ -698,7 +732,9 @@
   "mobile.settings.shortcuts.card.talk": "Falar com {name}",
   "mobile.settings.shortcuts.changeAgent": "Trocar agente",
   "mobile.settings.shortcuts.chooseAgent": "Escolha o agente que os atalhos usam.",
+  "mobile.settings.shortcuts.unavailable": "Agente indisponível",
   "mobile.settings.shortcuts.search": "Buscar agentes",
+  "mobile.settings.shortcuts.noMatches": "Nenhum agente corresponde a esta busca.",
   "mobile.settings.shortcuts.talk.title": "Talk to Agent",
   "mobile.settings.shortcuts.talk.detail": "Inicia uma conversa por voz com {name}",
   "mobile.settings.shortcuts.talk.detailAny": "Inicia uma conversa por voz",
@@ -789,3 +825,4 @@
     "Conecte este telefone ao {car} para gravar com o microfone do carro. Faça isso com o carro parado.",
   "mobile.settings.voice.carPlay.deleteBody":
     "As conversas por voz no {car} ficam desativadas até você gravar sua voz no carro de novo.",
+} as const satisfies PartialTranslation<typeof source>;

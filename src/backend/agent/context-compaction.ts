@@ -879,6 +879,13 @@ export class ContextCompaction {
     this.#clearTimer(threadId);
   }
 
+  endThread(threadId: string): void {
+    const hold = this.#takeCompaction(threadId);
+    this.forgetThread(threadId);
+    this.#endRefusal(threadId);
+    if (hold) this.#scheduleDrain(hold.agentId);
+  }
+
   forgetAgent(agentId: string): void {
     this.#cacheExpiry.forgetAgent(agentId);
     this.#background.forgetAgent(agentId);
@@ -1041,7 +1048,14 @@ export class ContextCompaction {
       budget.phase = "idle";
       budget.compactionTurnId = null;
     }
-    if (this.#compacting.get(threadId)?.agentId === agentId) this.#compacting.delete(threadId);
+    this.#takeCompaction(threadId, agentId);
+  }
+
+  #takeCompaction(threadId: string, agentId?: string): CompactionHold | undefined {
+    const hold = this.#compacting.get(threadId);
+    if (!hold || (agentId !== undefined && hold.agentId !== agentId)) return undefined;
+    this.#compacting.delete(threadId);
+    return hold;
   }
 
   #clearTimer(threadId: string): void {

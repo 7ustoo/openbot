@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/skill";
+
+export const messages = {
   "error.skill.symlinks": "Beceri paketleri sembolik bağlantılar içeremez.",
   "error.skill.expandedTooLarge": "Açılmış beceri 10 MB altında olmalı.",
   "error.skill.irregularEntry": "Beceri paketleri yalnızca normal dosya ve klasörler içerebilir.",
@@ -25,9 +29,11 @@
   "error.skill.replaceModified": "Bu becerinin yerel değişiklikleri var. Devam etmek için değiştirmeyi onaylayın.",
   "error.skill.removeModified": "Bu becerinin yerel değişiklikleri var. Onları silmek için kaldırmayı onaylayın.",
   "error.skill.notFound": "Böyle bir beceri yok.",
+  "error.skill.disableModified":
     "Bu becerinin yerel değişiklikleri var. Devre dışı bırakmadan önce her iki sağlayıcı kopyasını kaydedin veya uzlaştırın.",
   "error.skill.disableNeedsRepair": "Bu becerinin devre dışı bırakılabilmesi için onarılması gerekiyor.",
   "error.skill.enableNeedsRepair": "Bu becerinin etkinleştirilebilmesi için onarılması gerekiyor.",
+  "error.skill.providerFolderOccupied":
     "Bu becerinin sağlayıcı klasörü dolu. Etkinleştirmeden önce dosyalarını taşıyın veya uzlaştırın.",
   "error.skill.chooseLocalAgent": "Önce bir yerel ajan seçin.",
   "error.skill.localLibraryUnavailable": "Yerel beceri kitaplığına ulaşılamıyor.",
@@ -35,6 +41,7 @@
   "error.skill.installPathSymlink": "Beceri kurulum yolları sembolik bağlantılar içeremez.",
   "error.skill.duplicateSlug": 'İki beceri "{slug}" olarak adlandırılmış. Yayımlamadan önce birini yeniden adlandırın.',
   "error.skill.publishNeedsRepair": "{name} yerel değişikliklere sahip veya yayımlanmadan önce onarılması gerekiyor.",
+  "error.skill.publishUntracked":
     "{name}, tam sürüm takibinden önce yüklendi. Yayımlamadan önce güncelleyin veya onarın.",
   "error.skill.tooManySkills": "Bir ajana en çok {limit} beceri eklenebilir.",
   "error.skill.ownSkillExists":
@@ -68,3 +75,4 @@
   "error.skill.githubHostTooOld": "GitHub'dan beceri eklemek için bu sunucuyu güncelleyin.",
   "error.skill.publishGithub":
     "{name} GitHub'dan geliyor. Yalnızca kendi oluşturduğunuz becerileri yayımlayabilirsiniz.",
+} as const satisfies PartialTranslation<typeof source>;

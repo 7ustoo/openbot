@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/import";
+
+export const messages = {
   "error.import.manifestNotJson": "{manifest} içeriği geçerli JSON değil.",
   "error.import.notAgentExport": "{manifest} bir OpenBot ajanı dışa aktarım dosyası değil.",
+  "error.import.newerExportSkill":
     "Bu dışa aktarım daha yeni bir dışa aktarma becerisiyle yapılmış. OpenBot'u güncelleyip tekrar deneyin.",
   "error.import.noAgents": "Dışa aktarımda hiç ajan yok.",
   "error.import.tooManyAgents": "Dışa aktarım {limit} üzerinde ajan içeriyor.",
@@ -30,17 +35,21 @@
   "error.import.tooManyFiles": "Dışa aktarım en fazla {limit} dosya içermelidir.",
   "error.import.diskSpace":
     "{name}: dosyaları için {size} GB boş disk alanı gerekiyor, boş alan {free} GB. Yer açın, ardından ajanı yeniden içe aktarın.",
+  "error.import.remoteExpandedTooLarge": "Dışa aktarım açıldığında 500 MB ve {limit} dosyanın altında olmalıdır.",
+  "error.import.zipInvalid":
     "Seçilen dosya geçerli bir .zip değil. Grok Bot hâlâ kaydediyorsa bekleyin ve yeniden seçin.",
   "error.import.entryDamaged": "Dosya, dışa aktarımda bozuk.",
   "error.import.foldersSkipped":
     ".git ve node_modules klasörlerindeki {number} dosya dışarıda bırakıldı. Bir araç bunları yeniden oluşturabilir.",
   "error.import.empty": "Dışa aktarılan içerik boş.",
+  "error.import.remoteZipTooLarge":
     "Katılınan bir sunucuya içe aktarmak için dışa aktarım 100 MB altında bir .zip olmalı.",
   "error.import.hostBusy": "Sunucu başka dışa aktarımları okuyor. Birkaç dakika sonra tekrar deneyin.",
   "error.import.uploadDiskSpace":
     "Dışa aktarım sunucuda {size} GB boş disk alanı gerektiriyor ve {free} GB boş. Sunucuda yer açın, ardından dışa aktarımı yeniden seçin.",
   "error.import.remoteZipTooLargeOldHost":
     "Bu sunucu en fazla 100 MB'lık bir dışa aktarım kabul ediyor. Daha büyük bir dışa aktarımı içe aktarmak için sunucudaki OpenBot'u güncelleyin.",
+  "error.import.skillKept":
     "{name}: sunucuda “{skill}” becerisi zaten var, bu yüzden ajan o beceriyi kullanır. Bir yöneticiden onu güncellemesini isteyin.",
   "error.import.skillRenamed":
     '{name}: "{skill}" becerisinin adı başka bir becerinin adına çok benziyor, bu yüzden "{renamed}" olarak kaydedildi.',
@@ -92,3 +101,4 @@
     "Paylaşılan klasördeki {number} dosya zaten burada, bu yüzden oldukları gibi korunuyor.",
   "error.import.transferPartSkipped":
     "Dosyanın bazı bölümleri içe aktarılamadı. Diğer bölümler bu sunucuda, bu yüzden dosyayı yeniden içe aktarmayın.",
+} as const satisfies PartialTranslation<typeof source>;

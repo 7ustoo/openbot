@@ -1407,12 +1407,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                   onConnectProvider={props.onConnectProvider}
                   canConnectProvider={props.canConnectProvider}
                   onManageProviders={props.onManageProviders}
-                  providerChangesDisabled={props.working}
-                  disabledReason={
-                    props.working
-                      ? t("agentSettings.runtime.providerBusy")
-                      : t("agentSettings.runtime.modelUnavailable")
-                  }
+                  disabledReason={t("agentSettings.runtime.modelUnavailable")}
                   accountChoice
                   providerAccountId={agentNextProviderAccountId(props.agent)}
                   workspaceOnly={workspaceAccessEnforced(props.agent)}

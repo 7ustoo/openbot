@@ -407,9 +407,12 @@ export const messages = {
   "marketplace.plugin.vercel.prompt.recentDeployments": "Liste die heutigen Deployments und ihren Status auf.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "Welche Routen hatten in der letzten Stunde Laufzeitfehler?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, Storage und Logs",
+  "marketplace.plugin.cloudflare.description":
     "Mit Cloudflare listen Agenten Workers, DNS-Einträge, R2, D1 und KV auf und verwalten sie über die Cloudflare-API, fragen Workers-Logs ab und durchsuchen die Cloudflare-Dokumentation. Jeder Nutzer meldet sich im Browser bei seinem eigenen Cloudflare-Konto an. Wähle auf der Zustimmungsseite von Cloudflare Read only: Die Voreinstellung Minimal lässt Agenten keine Workers, Logs oder DNS-Einträge sehen. Mit Schreibrechten können Agenten Workers bereitstellen und löschen, DNS-Einträge ändern und andere Kontoeinstellungen ändern.",
+  "marketplace.plugin.cloudflare.app":
     "Workers, DNS, Speicher und Logs über den MCP-Server der Cloudflare-API mit Anmeldung im Browser.",
   "marketplace.plugin.cloudflare.prompt.workers": "Welche Workers laufen in meinem Cloudflare-Konto?",
+  "marketplace.plugin.cloudflare.prompt.errors":
     "Bei welchen Cloudflare Workers sind in der letzten Stunde Fehler aufgetreten?",
   "marketplace.plugin.cloudflare.prompt.dns": "Zeig mir die DNS-Einträge aller Zonen in meinem Cloudflare-Konto.",
   "marketplace.plugin.supabase.tagline": "Datenbanken, Logs und Edge Functions",
@@ -526,10 +529,14 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.draft":
     "Entwirf einen LinkedIn-Beitrag zu unserem neuen Release, aber plane ihn nicht ein.",
   "marketplace.plugin.trypost.tagline": "Planung für Social Media",
+  "marketplace.plugin.trypost.description":
     "Mit TryPost listen Agenten deine verbundenen Kanäle auf und entwerfen, planen, reihen ein und veröffentlichen Beiträge auf X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest und mehr. Agenten können außerdem Analysen lesen, Ideen und Freigaben verwalten und Veröffentlichungszeiten festlegen. Melde dich im Browser bei deinem TryPost-Konto an und wähle einen Arbeitsbereich. Agenten können einen Beitrag sofort veröffentlichen, prüfe deshalb jeden Beitrag, bevor du ihn freigibst.",
+  "marketplace.plugin.trypost.app":
     "Kanäle, Beiträge, Warteschlange, Ideen und Analysen über den MCP-Server von TryPost mit Anmeldung im Browser.",
   "marketplace.plugin.trypost.prompt.week": "Welche Posts sind für diese Woche geplant?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Schreib einen Entwurf für einen LinkedIn-Beitrag über unser neues Release, plane ihn aber nicht ein.",
+  "marketplace.plugin.trypost.prompt.analytics":
     "Welche meiner Beiträge vom letzten Monat hatten die meiste Interaktion?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub und über 1.000 weitere Apps",
   "marketplace.plugin.composio.description":

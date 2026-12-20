@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/webClient";
+
+export const messages = {
   "webClient.loading": "OpenBot 加载中…",
   "webClient.loadingLine.wake": "助手们正在醒来…",
   "webClient.loadingLine.coffee": "正在为助手冲咖啡…",
@@ -84,3 +88,4 @@
   "webClient.error.removeEndpointOffline": "连接到你的服务器后才能移除端点。",
   "webClient.error.hostNotConnected": "尚未连接服务器。",
   "webClient.error.memberNotFound": "没有这个成员。",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,67 +1,145 @@
+import { AVATAR_MIME_TYPES, avatarFileExtension } from "@openbot/contracts/avatar-images";
+import { Directory, File, Paths } from "expo-file-system";
 import { AppState } from "react-native";
-const CHANNELS = "_channels";
-const channelFolder = (serverId: string, channelId: string) =>
-  new Directory(Paths.cache, ROOT, segment(serverId), CHANNELS, segment(channelId));
-const EVICT_CHECK_BYTES = 2 * 1024 * 1024;
-let knownBytes: number | null = null;
-const savedUris = new Map<string, string | null>();
 
-AppState.addEventListener("change", (state) => {
-  if (state !== "active") return;
-  savedUris.clear();
-  knownBytes = null;
+const capacity = 20 * 1024 ** 2;
+const recountAt = capacity - 2 * 1024 ** 2;
+const suffixes = AVATAR_MIME_TYPES.map((mime) => ({ mime, suffix: `.${avatarFileExtension(mime)}` }));
+const index = new Map<string, { url: string; uri: string | null }>();
+let bytesOnDisk: number | undefined;
+
+function invalidatePictures() {
+  index.clear();
+  bytesOnDisk = undefined;
+}
+
+AppState.addEventListener("change", (status) => {
+  if (status === "active") invalidatePictures();
 });
 
-    if (total <= MAX_BYTES) break;
-    savedUris.clear();
-  knownBytes = total;
-function evictAfterWrite(bytes: number) {
-  if (knownBytes === null || knownBytes + bytes > MAX_BYTES - EVICT_CHECK_BYTES) evict();
-  else knownBytes += bytes;
+function safeName(raw: string) {
+  return raw.replace(/^\.+|[^\w.-]/gu, "_");
 }
 
-const agentKey = (serverId: string, agentId: string, url: string) =>
-  `agent\u0000${serverId}\u0000${agentId}\u0000${url}`;
-const channelKey = (serverId: string, channelId: string, url: string) =>
-  `channel\u0000${serverId}\u0000${channelId}\u0000${url}`;
-
-  return savedImage(agentKey(serverId, agentId, avatarUrl), () => agentFolder(serverId, agentId), avatarUrl);
+function pictureDirectory(...parts: string[]) {
+  return new Directory(Paths.cache, "agent-avatars-v1", ...parts.map(safeName));
 }
 
-export function savedChannelImage(serverId: string, channelId: string, imageUrl: string): string | null {
-  return savedImage(channelKey(serverId, channelId, imageUrl), () => channelFolder(serverId, channelId), imageUrl);
+function accountForWrite(size: number) {
+  if (bytesOnDisk !== undefined && bytesOnDisk + size <= recountAt) {
+    bytesOnDisk += size;
+    return;
+  }
+  const pending = [pictureDirectory()];
+  const items: { file: File; size: number; time: number }[] = [];
+  let used = 0;
+  while (pending.length) {
+    const folder = pending.pop();
+    if (!folder) break;
+    for (const child of folder.list()) {
+      if (child instanceof Directory) pending.push(child);
+      else {
+        const bytes = child.size;
+        items.push({ file: child, size: bytes, time: child.modificationTime ?? 0 });
+        used += bytes;
+      }
+    }
+  }
+  if (used > capacity) {
+    index.clear();
+    for (const item of items.sort((a, b) => a.time - b.time)) {
+      item.file.delete();
+      used -= item.size;
+      if (used <= capacity) break;
+    }
+  }
+  bytesOnDisk = used;
 }
 
-export function saveChannelImage(serverId: string, channelId: string, imageUrl: string, dataUrl: string): string {
-  return saveImage(
-    channelKey(serverId, channelId, imageUrl),
-    () => channelFolder(serverId, channelId),
-    imageUrl,
-    dataUrl,
-  );
+function readVersion(url: string) {
+  const value = new URL(url).searchParams.get("v");
+  return value ? safeName(value) : null;
 }
 
-function savedImage(key: string, folderOf: () => Directory, url: string): string | null {
-  const known = savedUris.get(key);
-  if (known !== undefined) return known;
-  const uri = findSavedImage(folderOf, url);
-  savedUris.set(key, uri);
-  return uri;
+function readCached(parts: string[], url: string) {
+  const key = JSON.stringify(parts);
+  const cached = index.get(key);
+  if (cached?.url === url) return cached.uri;
+  try {
+    const version = readVersion(url);
+    if (!version) return null;
+    const directory = pictureDirectory(...parts);
+    let uri: string | null = null;
+    for (const { suffix } of suffixes) {
+      const candidate = new File(directory, version + suffix);
+      if (!candidate.exists) continue;
+      uri = candidate.uri;
+      break;
+    }
+    index.set(key, { url, uri });
+    return uri;
+  } catch {
+    return null;
+  }
 }
 
-function findSavedImage(folderOf: () => Directory, url: string): string | null {
-    const v = version(url);
-    const folder = folderOf();
-  } catch {}
-  const uri = saveImage(
-    agentKey(serverId, agentId, avatarUrl),
-    () => agentFolder(serverId, agentId),
-    avatarUrl,
-    dataUrl,
-  );
-  if (uri !== dataUrl && savedAgentAvatarNotice === null)
+function persist(parts: string[], url: string, data: string) {
+  const format = suffixes.find(({ mime }) => data.startsWith(`data:${mime};base64,`));
+  if (!format) return data;
+  const content = data.slice(data.indexOf(",") + 1);
+  if (!content) return data;
+  try {
+    const version = readVersion(url);
+    if (!version) return data;
+    const directory = pictureDirectory(...parts);
+    directory.create({ idempotent: true, intermediates: true });
+    const destination = new File(directory, version + format.suffix);
+    const staging = new File(directory, `${destination.name}.tmp`);
+    staging.writeSync(content, { encoding: "base64" });
+    staging.moveSync(destination, { overwrite: true });
+    for (const old of directory.list()) {
+      if (old instanceof File && old.name !== destination.name) old.delete();
+    }
+    accountForWrite(destination.size);
+    index.set(JSON.stringify(parts), { url, uri: destination.uri });
+    return destination.uri;
+  } catch {
+    invalidatePictures();
+    return data;
+  }
+}
+
+export function savedChannelImage(server: string, channel: string, url: string) {
+  return readCached([server, "_channels", channel], url);
+}
+
+export function saveChannelImage(server: string, channel: string, url: string, data: string) {
+  return persist([server, "_channels", channel], url, data);
+}
+
+export function savedAgentAvatar(server: string, agent: string, url: string) {
+  return readCached([server, agent], url);
+}
+
+export function saveAgentAvatar(server: string, agent: string, url: string, data: string) {
+  const uri = persist([server, agent], url, data);
+  if (uri !== data && savedAgentAvatarNotice === null)
     savedAgentAvatarNotice = setTimeout(noticeSavedAgentAvatars, SAVED_NOTICE_DELAY_MS);
   return uri;
+}
+
+export function avatarForQuery(server: string | undefined, agent: string | undefined, url: string | null | undefined) {
+  if (!server || !agent || !url) return undefined;
+  return () => savedAgentAvatar(server, agent, url) ?? undefined;
+}
+
+export function saveUploadedAvatar(
+  server: string,
+  agent: string,
+  url: string,
+  image: { mimeType: string; base64: string },
+) {
+  return saveAgentAvatar(server, agent, url, `data:${image.mimeType};base64,${image.base64}`);
 }
 
 const SAVED_NOTICE_DELAY_MS = 1_000;
@@ -84,16 +162,22 @@ export function savedAgentAvatarCount() {
   return savedAgentAvatars;
 }
 
-function saveImage(key: string, folderOf: () => Directory, url: string, dataUrl: string): string {
-  const v = version(url);
-    const folder = folderOf();
-    temporary.writeSync(match[2], { encoding: "base64" });
-    for (const [saved, uri] of savedUris) if (uri?.startsWith(folder.uri)) savedUris.delete(saved);
-    savedUris.set(key, file.uri);
-    evictAfterWrite(file.size);
-    savedUris.clear();
-    knownBytes = null;
+export async function agentAvatarDataUrl(location: string) {
+  if (location.startsWith("data:")) return location;
+  const source = new File(location);
+  const format = suffixes.find(({ suffix }) => source.name.endsWith(suffix));
+  if (format === undefined) throw new Error("The agent avatar has an unknown type.");
+  const encoded = await source.base64();
+  return `data:${format.mime};base64,${encoded}`;
+}
+
+function removePictures(...parts: string[]) {
+  invalidatePictures();
+  try {
+    const directory = pictureDirectory(...parts);
+    if (directory.exists) directory.delete();
   } catch {}
-    savedUris.clear();
-    knownBytes = null;
-  } catch {}
+}
+
+export const deleteServerAvatars = (server: string) => removePictures(server);
+export const deleteAgentAvatars = () => removePictures();

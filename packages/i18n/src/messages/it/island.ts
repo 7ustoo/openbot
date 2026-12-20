@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/island";
+
+export const messages = {
   "island.surface.label": "Notch di OpenBot sul MacBook",
   "island.surface.labelIsland": "Dynamic Island di OpenBot",
   "island.surface.interactionArea": "Zona di interazione della Dynamic Island",
@@ -10,6 +14,9 @@
   "island.label.failed": "Attività di OpenBot fallita",
   "island.label.externalDisplay": "{label} su schermo esterno",
   "island.badge.working": "Al lavoro",
+  "island.badge.message": "Messaggio",
+  "island.badge.question": "Domande",
+  "island.badge.approval": "Approvazione",
   "island.badge.takeover": "Intervieni",
   "island.badge.failed": "Non riuscito",
   "island.status.replied": "ti ha risposto",
@@ -39,12 +46,19 @@
   "island.action.failed": "Operazione non riuscita. Riprova.",
   "island.action.expand": "Apri {label}",
   "island.action.collapse": "Riduci {label}",
+  "island.failure.fallback": "L'attività si è fermata prima di finire.",
   "island.failure.title": "Attività fallita",
+  "island.failure.detail": "L'attività si è fermata prima di finire. Apri la conversazione per riprovare.",
   "island.takeover.fallback": "Completa il passaggio nel browser così l'agente può continuare.",
+  "island.takeover.title": "Serve il tuo intervento nel browser",
   "island.takeover.detail": "Completa nel browser l’accesso, la verifica o il consenso.",
   "island.approval.fallback": "Rivedi l'azione richiesta prima che venga eseguita.",
+  "island.approval.openOnDesktop":
     "Apri questa richiesta nell’app desktop per vedere tutti i dettagli prima di approvare.",
+  "island.approval.command": "Comando",
+  "island.approval.files": "File",
   "island.approval.workspace": "Workspace dell'agente",
+  "island.approval.access": "Accesso",
   "island.approval.title.command": "Il comando richiede revisione",
   "island.approval.title.fileChange": "Le modifiche ai file richiedono revisione",
   "island.approval.title.permissions": "I permessi richiedono revisione",
@@ -57,9 +71,11 @@
   "island.reply.answerPlaceholderWithOptions": "Oppure scrivi una tua risposta",
   "island.reply.send": "Manda",
   "island.question.suggestedAnswers": "Risposte consigliate",
+  "island.question.option": "{label}. {description}",
   "island.question.defaultHeader": "Una domanda dal tuo agente",
   "island.question.defaultText": "Apri OpenBot per dare una risposta.",
   "island.question.optionFallback": "Opzione n. {number}",
   "island.task.working": "Sto elaborando la tua richiesta",
   "island.error.openRemoteTitle": "Elemento remoto non apribile",
   "island.error.openRemote": "Non è stato possibile aprire questo elemento. Riprova.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -17,3 +17,4 @@ export const messages = {
   "error.vault.contactMissing": "账单联系人已不在保险库中。",
   "error.vault.csvInvalid": "此文件不是 CSV 格式的密码导出文件。",
   "error.vault.csvTooLarge": "该 CSV 文件太大。",
+} as const satisfies PartialTranslation<typeof source>;

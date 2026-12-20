@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/marketplace";
 
 export const messages = {
+  "mobile.marketplace.category.coding": "Programmazione",
   "mobile.marketplace.category.design": "Design",
   "mobile.marketplace.category.dataAnalytics": "Dati e analisi",
   "mobile.marketplace.category.documents": "Documenti",
@@ -19,8 +20,12 @@ export const messages = {
   "mobile.marketplace.app.discordTagline": "Menzioni e messaggi diretti in Discord",
   "mobile.marketplace.app.telegramTagline": "Gruppi e chat dirette in Telegram",
   "mobile.marketplace.app.whatsappTagline": "La tua chat personale e le persone che autorizzi in WhatsApp",
+  "mobile.marketplace.app.githubTagline": "Repository, issue e pull request",
+  "mobile.marketplace.app.onePasswordTagline": "Accedi ai siti con le credenziali che condividi",
   "mobile.marketplace.app.bitwardenTagline": "Accedi ai siti con le credenziali di una cartella condivisa",
   "mobile.marketplace.app.protonPassTagline": "Accedi ai siti con le credenziali di una cassaforte condivisa",
+  "mobile.marketplace.search.placeholder": "Cerca nel Marketplace",
+  "mobile.marketplace.search.clear": "Cancella ricerca",
   "mobile.marketplace.search.close": "Chiudi ricerca",
   "mobile.marketplace.filter.title": "Filtra",
   "mobile.marketplace.filter.allKinds": "Tutti i tipi",
@@ -42,6 +47,7 @@ export const messages = {
   "mobile.marketplace.installed": "Installato",
   "mobile.marketplace.row.installed": "{name}, installato",
   "mobile.marketplace.empty": "Nessun risultato. Cancella il filtro o cambia la ricerca.",
+  "mobile.marketplace.loadFailed": "Impossibile caricare il Marketplace.",
   "mobile.marketplace.loadMore": "Carica altro",
   "mobile.marketplace.installFailed": "L’installazione non è stata completata.",
   "mobile.marketplace.listing.notFound": "Questo elemento non è più nel Marketplace.",
@@ -55,6 +61,7 @@ export const messages = {
   "mobile.marketplace.facts.access": "Accesso",
   "mobile.marketplace.facts.accessKey": "Chiave API",
   "mobile.marketplace.facts.accessSignIn": "Account",
+  "mobile.marketplace.facts.accessLocal": "Questo computer",
   "mobile.marketplace.facts.accessNone": "Senza account",
   "mobile.marketplace.facts.accessMac": "Solo Mac",
   "mobile.marketplace.permission.admin": "Solo proprietari e amministratori possono installare dal Marketplace.",
@@ -62,6 +69,7 @@ export const messages = {
   "mobile.marketplace.error.agentUpdateUnsupported":
     "Aggiorna OpenBot sul server per aggiornare gli agenti dal Marketplace.",
   "mobile.marketplace.error.signInUnsupported": "Aggiorna OpenBot sul server per accedere alle app dal telefono.",
+  "mobile.marketplace.agent.add": "Aggiungi agente",
   "mobile.marketplace.agent.adding": "Aggiunta agente",
   "mobile.marketplace.agent.update": "Aggiorna agente",
   "mobile.marketplace.agent.updating": "Aggiornamento agente",
@@ -85,6 +93,7 @@ export const messages = {
   "mobile.marketplace.skill.noAgents": "Nessun agente ha ancora questa skill.",
   "mobile.marketplace.skill.noServerAgents": "Questo server non ha ancora agenti. Aggiungi prima un agente.",
   "mobile.marketplace.skill.doc": "SKILL.md",
+  "mobile.marketplace.skill.examplePrompt": "Aiutami a usare questa skill.",
   "mobile.marketplace.app.add": "Aggiungi app",
   "mobile.marketplace.app.addCustom": "Aggiungi personalizzata",
   "mobile.marketplace.app.connect": "Connetti",

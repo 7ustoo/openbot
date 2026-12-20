@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { app, safeStorage } from "electron";
 import { configureLinuxPasswordStore } from "../src/main/linux-password-store";
 import { createSecretStorage, SECRET_STORAGE_KEY_FILE } from "../src/main/secret-storage-cipher";
+import { configureProbeProfile } from "./electron-probe-profile";
 
 interface StepReport {
   backend: string;
@@ -17,6 +18,7 @@ interface StepReport {
   keyFileMode?: string | null;
 }
 
+const { argument } = configureProbeProfile();
 configureLinuxPasswordStore();
 const keyPath = join(app.getPath("userData"), SECRET_STORAGE_KEY_FILE);
 const platformArgument = process.argv.find((item) => item.startsWith("--platform="))?.slice("--platform=".length);

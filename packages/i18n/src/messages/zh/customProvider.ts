@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/customProvider";
+
+export const messages = {
   "customProvider.registry.title": "ACP 注册中心",
   "customProvider.registry.description": "在这台服务器上安装助手。移除运行环境会保留助手设置、凭据和对话。",
   "customProvider.registry.search": "搜索注册中心",
@@ -25,6 +29,8 @@
   "customProvider.error.modelIdDuplicate": "该服务商已列出 {id}。",
   "customProvider.error.modelIdInvalid": "无法使用此模型 ID。请删除空格、引号和其他标点。",
   "customProvider.error.contextWindowInvalid": "请输入 {min} 到 {max} 之间的整数个 token。",
+  "customProvider.error.maxOutputInvalid": "请输入 {min} 到 {max} 之间的整数个 token。",
+  "customProvider.error.maxOutputNeedsWindow": "最大输出需要上下文窗口。",
   "customProvider.error.maxOutputAboveWindow": "最大输出必须小于上下文窗口。",
   "customProvider.error.headerNameRequired": "输入请求头名称。",
   "customProvider.error.headerNameInvalid": "使用有效的 HTTP 请求头名称。",
@@ -37,6 +43,7 @@
   "customProvider.error.baseUrlProtocol": "使用以 http:// 或 https:// 开头的 URL。",
   "customProvider.error.baseUrlCredential": "凭据请放进请求头，别写在 URL 中。",
   "customProvider.saved.restarted": "已保存。OpenBot 正在加载模型。",
+
   "customProvider.saved.skippedBusy": "已保存。当前任务结束后服务商会读取该列表。",
   "customProvider.saved.notRunning": "已保存。服务商下次启动时会读取该列表。",
   "customProvider.removed.restarted": "已移除。OpenBot 正在加载模型。",
@@ -56,6 +63,7 @@
   "customProvider.field.displayName": "显示的名称",
   "customProvider.field.displayNamePlaceholder": "我的提供商",
   "customProvider.field.baseUrl": "基础网址",
+
   "customProvider.field.harness": "运行于",
   "customProvider.field.harnessHint": "向此端点发送请求的服务商。",
   "customProvider.field.apiKey": "API 密钥（Key）",
@@ -69,6 +77,8 @@
   "customProvider.model.contextWindow": "模型 {number} 的上下文窗口",
   "customProvider.model.contextWindowPlaceholder": "Token",
   "customProvider.model.contextWindowColumn": "上下文窗口",
+  "customProvider.model.maxOutput": "模型 {number} 的最大输出",
+  "customProvider.model.maxOutputPlaceholder": "Token",
   "customProvider.model.maxOutputColumn": "最大输出",
   "customProvider.model.efforts": "模型 {number} 的推理强度",
   "customProvider.model.effortsLabel": "推理强度",
@@ -86,13 +96,16 @@
   "customProvider.header.name": "第 {number} 个请求头的名称",
   "customProvider.header.value": "第 {number} 个请求头的值",
   "customProvider.header.valuePlaceholder": "请求头的值",
+  "customProvider.header.keptPlaceholder": "已保存，留空表示保留。",
   "customProvider.header.remove": "删除请求头 {number}",
   "customProvider.header.add": "新增请求头",
   "customProvider.submit": "确定",
   "customProvider.discovery.find": "获取模型",
   "customProvider.discovery.refresh": "再次获取",
   "customProvider.discovery.loading": "正在向 {url} 询问其模型列表。",
+  "customProvider.discovery.found": {
     other: "该端点列出了 {count} 个模型。选择要添加的模型。",
+  },
   "customProvider.discovery.empty": "该端点没有列出任何模型。请自行添加模型 ID。",
 
   "customProvider.discovery.choose": "选择模型",
@@ -111,10 +124,13 @@
   "customProvider.preset.title": "添加提供商或智能体",
   "customProvider.preset.description": "选择本地模型服务器、端点或 ACP 智能体。",
   "customProvider.preset.heading": "自定义添加",
+
   "customProvider.preset.subtitle": "供 OpenCode 或 Pi 使用的模型，或独立的助手。",
   "customProvider.preset.models": "模型服务",
   "customProvider.preset.agents": "智能体",
+  "customProvider.preset.ollama": "Ollama",
   "customProvider.preset.ollamaDescription": "位于 127.0.0.1:11434 的本地模型。",
+  "customProvider.preset.lmstudio": "LM Studio",
   "customProvider.preset.lmstudioDescription": "位于 127.0.0.1:1234 的本地模型。",
   "customProvider.preset.openaiCompatible": "兼容 OpenAI 的接入端点",
   "customProvider.preset.openaiCompatibleDescription": "凡是带有 OpenAI 聊天 API 的服务器都可以。",
@@ -125,6 +141,7 @@
     other: "运行中，共 {count} 个模型",
   },
   "customProvider.detected.title": "在此电脑上发现",
+
   "customProvider.detected.titleServer": "在服务器上发现",
   "customProvider.detected.scanning": "正在查找本地模型和智能体。",
   "customProvider.detected.scanAgain": "再扫描一次",
@@ -132,7 +149,10 @@
   "customProvider.detected.add": "加入",
   "customProvider.detected.addLabel": "加入 {name}",
   "customProvider.detected.added": "已加入",
+  "customProvider.detected.nameVersion": "{name} {version}",
+  "customProvider.detected.modelsDetail": {
     other: "{count} 个模型，位于 {location}",
+  },
   "customProvider.detected.agentDetail": "ACP 智能体 · {location}",
   "customProvider.detected.edit": "修改",
   "customProvider.detected.editLabel": "修改 {name}",
@@ -142,6 +162,7 @@
   "customProvider.detection.saveFailed": "检测设置保存失败。",
   "customProvider.detection.description": "OpenBot 查找本地模型服务器和 ACP 智能体的位置。",
   "customProvider.detection.enabled": "查找本地模型和智能体",
+  "customProvider.detection.enabledDescription":
     "OpenBot 会检查 Ollama 和 LM Studio 的默认地址，并在你的 PATH 中查找已知的 ACP 助手。",
 
   "customProvider.detection.enabledDescriptionServer":
@@ -165,6 +186,7 @@
   "customProvider.acp.agentIdHint": "小写字母、数字或连字符。之后无法更改。",
   "customProvider.acp.command": "启动命令",
   "customProvider.acp.commandHint": "要启动的程序。OpenBot 会在你的 PATH 中查找它。",
+
   "customProvider.acp.commandHintServer": "要启动的程序。服务器会在它自己的 PATH 中查找。",
   "customProvider.acp.args": "命令参数",
   "customProvider.acp.argsHint": "用空格分隔参数。含空格的参数请加引号。",
@@ -188,6 +210,7 @@
   },
   "customProvider.acp.checkFailed": "该助手没有响应",
   "customProvider.acp.trustTitle": "此命令会在你的电脑上运行",
+  "customProvider.acp.trustDescription":
     "OpenBot 会以你的用户账户启动它。该助手可以读取和更改文件，并运行命令。只添加你信任的助手。",
   "customProvider.acp.hostTrustTitle": "该命令会在服务器上运行",
   "customProvider.acp.hostTrustDescription":
@@ -207,6 +230,7 @@
   "customProvider.acp.error.agentIdPattern": "使用小写字母、数字或连字符，并以字母或数字开头。最多 40 个字符。",
   "customProvider.agents.title": "自定义智能体",
   "customProvider.agents.description": "OpenBot 在此电脑上启动的 ACP 智能体。",
+
   "customProvider.agents.hostDescription": "OpenBot 在服务器的电脑上启动的 ACP 助手。",
   "customProvider.agents.empty": "还没有自定义智能体。",
   "customProvider.agents.add": "添加智能体",
@@ -233,8 +257,11 @@
   "customProvider.list.empty": "尚无自定义端点。",
   "customProvider.list.label": "自定义端点列表",
   "customProvider.list.apiKeySaved": "已保存 API 密钥",
+
   "customProvider.list.runsOn": "运行于 {name}",
   "customProvider.list.editLabel": "修改 {name}",
   "customProvider.list.deleteLabel": "移除 {name}",
   "customProvider.list.confirmTitle": "要移除 {name} 吗？",
+  "customProvider.list.confirmDescription":
     "它的 API 密钥会被丢弃，它的模型会从选择器中消失，使用其中任一模型的助手会改用默认模型。",
+} as const satisfies PartialTranslation<typeof source>;

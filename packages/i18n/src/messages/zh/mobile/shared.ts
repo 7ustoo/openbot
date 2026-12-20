@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/shared";
+
+export const messages = {
   "mobile.shared.crop.choose": "选取",
   "mobile.shared.crop.label": "裁剪照片",
   "mobile.shared.crop.hint": "拖动以移动照片。双指捏合以缩放。",
@@ -23,3 +27,4 @@
   "mobile.shared.unavailable.updateBody": "请在此服务器上更新 OpenBot，以便在手机上使用。",
   "mobile.shared.unavailable.offlineTitle": "此服务器已离线",
   "mobile.shared.unavailable.offlineBody": "服务器连接后会显示。",
+} as const satisfies PartialTranslation<typeof source>;

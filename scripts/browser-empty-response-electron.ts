@@ -1,18 +1,28 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { sourceText } from "@openbot/i18n/source";
 import { redactText } from "@openbot/logging";
-import { app, BrowserWindow, session } from "electron";
+import { app, type BrowserWindow, session } from "electron";
 import { BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import {
+  argument,
+  destroyFixture,
+  fixturePaths,
+  fixtureProgress,
+  hiddenFixtureWindow,
+  launchFixture,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
 const SHARED_PARTITION = "persist:openbot-browser";
 const proxyOrSiteText = sourceText("error.backend.browserSystemProxyOrSiteClosed");
 
-const cases: string[] = [];
+const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 const observed: Record<string, string> = {};
 const closer = createServer((socket) => {
   socket.on("error", () => socket.destroy());
@@ -21,13 +31,18 @@ const closer = createServer((socket) => {
 
 let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
+
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
   try {
     const closerPort = await listen(closer);
     const closingSite = `http://127.0.0.1:${closerPort}/`;
     await app.whenReady();
     phase("electron-ready");
-    window = new BrowserWindow({
-      show: false,
+    window = hiddenFixtureWindow();
+    browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"));
     const host = browser;
 
     phase("direct-site-closes");
@@ -76,9 +91,21 @@ let window: BrowserWindow | undefined;
       scope:
         "Owned hidden native process and temporary profile. A loopback TCP server closes each connection after the first bytes; it acts as a closing site and, through session.setProxy, as a closing HTTP proxy. BrowserHost open and loadUrl. No network and no provider calls.",
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, observed, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase(),
+      cases,
+      observed,
+      reason: redactText(String(error)),
+    });
+    process.exitCode = 1;
+  } finally {
+    phase("native-cleanup");
+    await destroyFixture(browser, window);
     await new Promise<void>((resolve) => closer.close(() => resolve()));
     app.exit(Number(process.exitCode ?? 0));
   }
@@ -102,10 +129,4 @@ async function failureText(operation: () => Promise<unknown>): Promise<string> {
     return error instanceof Error ? error.message : String(error);
   }
   throw new Error("The page load did not fail.");
-}
-
-function phase(name: string): void {
-  currentPhase = name;
-    process.stdout.write(`${JSON.stringify({ runId, case: name, status: "passed" })}\n`);
-  }
 }

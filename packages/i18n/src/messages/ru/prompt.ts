@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/prompt";
+
+export const messages = {
   "prompt.question.label": "Вопросы от агента",
   "prompt.question.cancelled": "Опрос отменён",
   "prompt.question.expired": "Срок вопросов истёк",
@@ -8,6 +12,7 @@
   "prompt.question.cancel": "Отменить опрос",
   "prompt.question.privatePlaceholder": "Введите приватный ответ",
   "prompt.question.customAnswerFor": "Собственный ответ на вопрос: {question}",
+  "prompt.question.skip": "Пропустить",
   "prompt.question.chooseAll": "Выберите все подходящие варианты.",
   "prompt.question.somethingElse": "Другое",
   "prompt.question.typeAnswer": "Введите ответ",
@@ -16,7 +21,9 @@
   "prompt.approval.answerFailed": "Не удалось ответить на этот запрос одобрения. Повторите попытку.",
   "prompt.approval.grantFailed": "Не удалось сохранить постоянное одобрение. Повторите попытку.",
   "prompt.approval.label": "Одобрение для агента",
+  "prompt.approval.files": "Файлы",
   "prompt.approval.agentWorkspace": "Рабочее пространство этого агента",
+  "prompt.approval.allow": "Разрешить",
   "prompt.approval.alwaysAllow": "Разрешать всегда",
   "prompt.approval.allowForRequest": "Разрешить для запроса",
   "prompt.approval.deny": "Запретить",
@@ -43,9 +50,11 @@
   "prompt.browser.title.cancelled": "Шаг на {host} отменён",
   "prompt.browser.title.pending": "Пройдите шаг на {host}",
   "prompt.browser.cancelled": "Отменён",
+  "prompt.browser.reload":
     "OpenBot не удалось закончить ввод пароля или кода. Поля могут снова оказаться пустыми. Введите все значения заново и пройдите проверку на странице, если она есть. Завершите вход, затем перезагрузите страницу в браузере, прежде чем выбрать «Готово». Пока страница не перезагружена, её осмотр остаётся заблокирован.",
   "prompt.browser.continuing": "{name} работает дальше.",
   "prompt.browser.cancelledBody": "Выполнение шага в браузере отменено.",
+  "prompt.browser.pendingBody":
     "Откройте страницу, чтобы завершить вход, проверку или согласие. Затем дайте {name} продолжить.",
   "prompt.browser.openPage": "Открыть: {title}",
   "prompt.browser.openFailed": "Не удалось открыть страницу в главном окне. Попробуйте ещё раз.",
@@ -116,3 +125,4 @@
   "prompt.creditsHold.mutedServer": "Агенты на этом сервере не будут запрашивать кредиты",
   "prompt.creditsHold.mutedServerUndo": "Чтобы снова получать эти запросы, включите «{setting}» в настройках сервера.",
   "prompt.creditsHold.mutedMember": "Агенты не будут запрашивать у вас кредиты",
+} as const satisfies PartialTranslation<typeof source>;

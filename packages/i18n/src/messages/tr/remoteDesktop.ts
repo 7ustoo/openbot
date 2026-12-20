@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/remoteDesktop";
+
+export const messages = {
   "remoteDesktop.controlFailed": "Uzaktan denetim çalışmadı. Yeniden bağlanıp deneyin.",
   "remoteDesktop.startFailed": "Uzaktan denetim açılamadı.",
   "remoteDesktop.disconnectFailed": "Uzaktan kontrolün bağlantısı kesilemedi.",
@@ -14,6 +18,7 @@
   "remoteDesktop.hostOfflineMessage": "Masaüstünü açmadan önce sunucuya yeniden bağlanın.",
   "remoteDesktop.openFailed": "Masaüstü açılamıyor",
   "remoteDesktop.notSharingTitle": "{name} ekranı paylaşmıyor",
+  "remoteDesktop.notSharingDescription":
     "Sunucu, OpenBot'un ekranını kaydetmesini engelliyor. O sunucuda Sistem Ayarları → Gizlilik ve Güvenlik → Ekran Kaydı bölümünü açın, OpenBot'u etkinleştirin, sonra burada tekrar deneyin.",
   "remoteDesktop.setup.check.screenRecording": "Ekran kaydı izni",
   "remoteDesktop.setup.check.accessibility": "Erişilebilirlik izni",
@@ -33,16 +38,21 @@
   "remoteDesktop.setup.endSessionFirst": "Test başlatmadan önce bu bilgisayarın uzak masaüstü oturumunu sonlandırın.",
   "remoteDesktop.setup.startFailed": "Uzak masaüstü denemesi başlatılamadı.",
   "remoteDesktop.setup.connectionLost": "Test bağlantısı koptu.",
+  "remoteDesktop.setup.hostUpdateRequired":
     "İzinleri denetlemek ve uzak masaüstünü test etmek için sunucudaki OpenBot'u güncelleyin.",
   "remoteDesktop.setup.permissions": "Gerekli izinler",
   "remoteDesktop.setup.checked": "Bakıldı",
   "remoteDesktop.setup.checkAgain": "Yeniden denetle",
   "remoteDesktop.setup.grantAccess": "{name} için erişim izni ver",
   "remoteDesktop.setup.grant": "İzni ver",
+  "remoteDesktop.setup.grantHelp":
     "Sunshine hesabında Mac'te oturum açık tutun. O hesapta Sistem Ayarları → Gizlilik ve Güvenlik bölümünden erişim verin. İzin ver, bir yardımcı pencere açar. Sunshine.app'i izin listesine sürükleyin.",
+  "remoteDesktop.setup.restartRequired":
     "Sunshine'ın yeniden başlatılması gerekiyor. Etkin uzak masaüstü oturumlarını sonlandırın, sonra yeniden denetleyin. Etkin oturumlar yeniden başlatılmaz.",
+  "remoteDesktop.setup.showInFinder": "Sunshine'ı Finder'da göster",
   "remoteDesktop.setup.liveTest": "Canlı bağlantı denemesi",
   "remoteDesktop.setup.liveTestLocal": "Bu Mac'te görüntünün, farenin ve klavyenin çalışıp çalışmadığına bakın.",
+  "remoteDesktop.setup.liveTestRemote":
     "Test, sunucuda geçici bir panel açar. Önce diğer uzak oturumlar sona ermelidir. Girdi panelin içinde kalır.",
   "remoteDesktop.setup.testSummary": "Video: {video} · Görüntü: {picture} · Fare: {mouse} · Klavye: {keyboard}",
   "remoteDesktop.setup.received": "ulaştı",
@@ -54,7 +64,9 @@
   "remoteDesktop.setup.testLocal": "Bu Mac'te dene",
   "remoteDesktop.setup.testRemote": "Uzak masaüstünü dene",
   "remoteDesktop.setup.videoFailed": "Test videosu bağlantısı başarısız oldu.",
+  "remoteDesktop.setup.inputInstructions":
     "Test panelinde hedefe tıklayın, sonra {code} yazın. Fare: {mouse}. Klavye: {keyboard}.",
+  "remoteDesktop.setup.videoOnly":
     "Yalnızca video testi. Fare ve klavye testi için güncellenmiş Sunshine çalışma ortamı gerekir.",
   "remoteDesktop.setup.pictureConfirmed": "Görüntü doğrulandı",
   "remoteDesktop.setup.seeDesktop": "Masaüstüm görünüyor",
@@ -70,3 +82,4 @@
   "remoteDesktop.host.trayTooltip": "OpenBot: uzaktan kontrol açık",
   "remoteDesktop.host.trayControlledBy": "{name} bu bilgisayarı kontrol ediyor",
   "remoteDesktop.host.stopAll": "Tüm uzaktan kontrolü durdur",
+} as const satisfies PartialTranslation<typeof source>;

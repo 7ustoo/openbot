@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/provider";
+
+export const messages = {
   "provider.availableHere": "这台电脑上可用",
   "provider.availableOnHost": "运行于 {name}",
   "provider.custom.name": "自建服务商",
@@ -13,6 +17,7 @@
   "provider.manageEndpoints": {
     other: "管理这 {count} 个端点",
   },
+  "provider.refresh": "刷新",
   "provider.refreshLabel": "刷新服务商列表",
   "provider.refreshingLabel": "服务商检查中",
   "provider.refreshing": "正在检查…",
@@ -22,6 +27,7 @@
   "provider.status.updateFailed": "未能更新",
   "provider.status.updateWaiting": "排队中",
   "provider.status.setupFailed": "设置失败",
+  "provider.status.connected": "已连接",
   "provider.status.notDownloaded": "尚未下载",
   "provider.status.ready": "运行环境已安装",
   "provider.status.notConnected": "尚未连接",
@@ -30,7 +36,10 @@
   "provider.status.unavailable": "暂不可用",
   "provider.status.checking": "正在检查",
   "provider.status.off": "关闭",
+  "provider.gemini.hostSignIn":
     "要连接 Gemini，请在主机上打开 OpenBot，并在“服务器设置 > 服务商”中选择“连接”。Google 登录需要该主机上有浏览器，不支持远程登录。",
+  "provider.key.free": "免费",
+  "provider.action.connect": "连接",
   "provider.action.reconnect": "重新接入",
   "provider.action.restart": "重新启动",
   "provider.action.updateTo": "升级到 {version}",
@@ -48,10 +57,13 @@
   "provider.endpointWait.restart": "重启会立即读取，并停止该工作。",
   "provider.picker.customPendingBackground":
     "端点的模型尚未加载。服务商会在其智能体的后台工作停止后读取这些模型。服务器设置 > 服务商会显示是哪些智能体。",
+  "provider.action.install": "安装",
   "provider.action.signIn": "去登录",
+  "provider.action.apiKey": "API 密钥",
   "provider.action.signInWithCode": "用代码登录",
   "provider.action.signInWithCodeAt": "用验证码登录（{site}）",
   "provider.action.pasteAddress": "粘贴网址",
+  "provider.aria.download": "下载 {name}",
   "provider.aria.cancel": "取消 {name} 的操作",
   "provider.aria.connect": "连接到 {name}",
   "provider.aria.reconnect": "重新接入 {name}",
@@ -61,13 +73,16 @@
   "provider.aria.apiKey": "{name} 的 API 密钥",
   "provider.connecting.browserHint": "如果打开了浏览器页面，请完成登录。",
   "provider.connecting.cancelFailed": "OpenBot 无法取消 {name} 的登录。请重试。",
+  "provider.aria.install": "安装 {name}",
   "provider.aria.signIn": "登录到 {name}",
   "provider.aria.codeFallback": "用代码登录 {name}",
   "provider.aria.addressFallback": "粘贴 {name} 的登录地址",
   "provider.aria.moreActions": "{name} 的其他操作",
   "provider.aria.use": "让 OpenBot 使用 {name}",
   "provider.use.inUseOne": "{agent} 正在使用 {name}。请先更改此助手的模型，再关闭 {name}。",
+  "provider.use.inUse": {
     other: "有 {count} 个助手在使用 {name}。请先更改这些助手的模型，再关闭 {name}。",
+  },
   "provider.codeLogin.title": "用代码登录 {name}",
   "provider.codeLogin.description": "在手机或其他浏览器上完成。OpenBot 会在这里等待。",
   "provider.codeLogin.starting": "正在从 {name} 获取代码…",
@@ -87,6 +102,7 @@
   "provider.codeLogin.pasteExpiresIn": "正在等你操作。此次登录将在 {time} 后停止。",
   "provider.codeLogin.linkTitle": "改在其他设备上登录 {name}",
   "provider.codeLogin.pageTitle": "登录到 {name}",
+
   "provider.codeLogin.addressDescription": "请在浏览器中完成登录。登录完成后，此窗口会自动关闭。",
   "provider.codeLogin.pageDescription": "此页面已在 {host} 的浏览器中打开。请在这里登录。",
   "provider.codeLogin.relayStarting": "正在 {host} 上开始 {name} 登录…",
@@ -97,6 +113,7 @@
   "provider.codeLogin.chatgptDeviceSetting":
     "在电脑上的 ChatGPT 中，打开安全设置，为 Codex 开启设备代码登录。工作账号由工作区管理员开启。",
   "provider.useApp.title": "请在 OpenBot 应用里连接 {name}",
+  "provider.useApp.description":
     "{name} 的登录会返回到发起登录的电脑，浏览器标签页无法接收。请在 OpenBot 应用中连接 {name}，应用会自动完成登录。",
   "provider.useApp.download": "下载应用",
   "provider.region.title": "你的 {name} 账号在哪个站点？",
@@ -104,7 +121,9 @@
   "provider.region.mainlandChina": "{site}（中国大陆）",
   "provider.region.global": "{site}（国际）",
   "provider.picker.noEndpoints": "暂无端点",
+  "provider.picker.customCounts": "{endpoints} · {agents}",
   "provider.picker.agentModel": "助手所用模型",
+  "provider.picker.model": "模型",
   "provider.picker.title": "挑选助手所用模型",
   "provider.picker.providers": "模型提供方",
   "provider.picker.downloading": "下载中 {percent}",
@@ -128,6 +147,7 @@
   "provider.picker.showCustomModels": "查看模型",
   "provider.picker.museNoModels":
     "Muse 没有为此账号返回任何模型。Muse 可能在此智能体运行的国家或地区不可用。请选择其他提供商的模型。",
+  "provider.picker.customEmpty":
     "添加兼容 OpenAI 的端点：可以是这台电脑上的模型服务器，也可以是任何有基础 URL 和密钥的服务。",
   "provider.picker.customPending": "端点的模型尚未加载。当前任务结束后服务商会读取这些模型。",
   "provider.picker.customUnlisted": "{name} 未列出你的端点的模型。",
@@ -155,19 +175,28 @@
   "provider.picker.modelSourceProvider": "使用 {cli} 设置中的 {name}",
   "provider.picker.modelSourceCatalog": "使用 {cli} 设置中的模型列表",
   "provider.status.signInRequired": "须先登录",
+  "provider.model.free": "免费",
   "provider.model.new": "新",
+  "provider.model.default": "默认",
   "provider.effort.none": "无",
   "provider.effort.minimal": "最低",
+  "provider.effort.low": "低",
+  "provider.effort.medium": "中",
+  "provider.effort.high": "高",
   "provider.effort.xhigh": "超高",
   "provider.effort.max": "最大",
   "provider.effort.ultra": "Ultra",
   "provider.effort.persistent": "持续",
   "provider.museKey.title": "用于 Muse 的 Meta API 密钥",
   "provider.museKey.description": "可以在主机上保存 Meta API 密钥，也可以用 Muse CLI 登录。",
+  "provider.museKey.label": "Meta API 密钥",
+  "provider.geminiKey.title": "Gemini API 密钥",
+  "provider.geminiKey.description":
     "在这台电脑上保存 Gemini API 密钥。已保存的密钥会优先于你的 Google 账户使用。要用 Google 登录，请移除该密钥，并在 Gemini 行选择“连接”。",
 
   "provider.geminiKey.descriptionHost":
     "在主机上保存 Gemini API 密钥。保存后会替代 Google 账号登录。若要用 Google 登录，请先移除密钥，再在 Gemini 行上选择“连接”。",
+  "provider.geminiKey.label": "Gemini API 密钥",
   "provider.claudeKey.title": "Anthropic API 密钥",
   "provider.claudeKey.label": "Anthropic API 密钥",
   "provider.codexAccountKey.description":
@@ -210,6 +239,7 @@
   "provider.openCodeKey.description": "免费模型无需账户。使用密钥可解锁付费的 Go 模型。",
   "provider.openCodeKey.unreadable": "已保存的密钥无法读取。请重新粘贴，或将其移除。",
   "provider.openCodeKey.saved": "密钥已保存。粘贴新密钥即可替换。",
+  "provider.openCodeKey.label": "OpenCode Go 密钥",
   "provider.openCodeKey.placeholder": "把密钥粘贴到这里",
   "provider.openCodeKey.remove": "删除密钥",
   "provider.openCodeKey.save": "存储密钥",
@@ -416,3 +446,4 @@
   "provider.settings.disconnectLocalOnly":
     "OpenBot 会在这台电脑上退出 {provider}。终端中的 {provider} CLI 保持自己的登录。",
   "provider.settings.updateAll": "全部更新",
+} as const satisfies PartialTranslation<typeof source>;

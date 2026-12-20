@@ -159,6 +159,7 @@ export const messages = {
   "conversation.voice.talkMode.push": "Naciśnij i mów",
   "conversation.voice.holdToTalk": "Przytrzymaj i mów",
   "conversation.voice.downloading": "Przygotowanie {progress}%",
+  "conversation.voice.spaceKey": "Spacja",
   "conversation.voice.key.ctrl": "Ctrl",
   "conversation.voice.key.alt": "Alt",
   "conversation.voice.key.shift": "Shift",

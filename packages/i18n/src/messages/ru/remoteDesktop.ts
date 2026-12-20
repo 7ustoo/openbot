@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/remoteDesktop";
+
+export const messages = {
   "remoteDesktop.controlFailed": "Сбой удалённого управления. Подключитесь снова и повторите попытку.",
   "remoteDesktop.startFailed": "Запустить удалённое управление не удалось.",
   "remoteDesktop.disconnectFailed": "Отключить удалённое управление не удалось.",
@@ -15,7 +19,10 @@
   "remoteDesktop.hostOfflineMessage": "Подключитесь к серверу, прежде чем открывать его рабочий стол.",
   "remoteDesktop.openFailed": "Рабочий стол открыть не удалось",
   "remoteDesktop.notSharingTitle": "{name} не транслирует экран",
+  "remoteDesktop.notSharingDescription":
     "Сервер не даёт OpenBot записывать свой экран. На этом сервере откройте «Системные настройки» → «Конфиденциальность и безопасность» → «Запись экрана», включите OpenBot и повторите попытку здесь.",
+  "remoteDesktop.setup.check.screenRecording": "Запись экрана",
+  "remoteDesktop.setup.check.accessibility": "Универсальный доступ",
   "remoteDesktop.setup.check.service": "Сервис Sunshine",
   "remoteDesktop.setup.check.displays": "Доступность дисплеев",
   "remoteDesktop.setup.check.guiSession": "Сеанс пользователя macOS",
@@ -29,19 +36,25 @@
   "remoteDesktop.setup.checkFailed": "Настройку удалённого рабочего стола проверить не удалось.",
   "remoteDesktop.setup.openFailed": "Настройки macOS открыть не удалось.",
   "remoteDesktop.setup.cleanupUnconfirmed": "Тестовое подключение завершилось раньше, чем была подтверждена очистка.",
+  "remoteDesktop.setup.endSessionFirst":
     "Завершите сеанс удалённого рабочего стола на этом компьютере, прежде чем запускать тест.",
   "remoteDesktop.setup.startFailed": "Не удалось запустить тест удалённого рабочего стола.",
   "remoteDesktop.setup.connectionLost": "Тестовое соединение разорвано.",
+  "remoteDesktop.setup.hostUpdateRequired":
     "Обновите OpenBot на сервере, чтобы проверять разрешения и тестировать удалённый рабочий стол.",
+  "remoteDesktop.setup.permissions": "Разрешения",
   "remoteDesktop.setup.checked": "Проверка выполнена",
   "remoteDesktop.setup.checkAgain": "Проверить ещё раз",
   "remoteDesktop.setup.grantAccess": "Выдать доступ: {name}",
   "remoteDesktop.setup.grant": "Выдать",
+  "remoteDesktop.setup.grantHelp":
     "Не выходите из учётной записи Sunshine на этом Mac. В этой учётной записи выдайте доступ в «Системных настройках» → «Конфиденциальность и безопасность». Кнопка «Выдать» открывает вспомогательное окно. Перетащите Sunshine.app в список разрешений.",
+  "remoteDesktop.setup.restartRequired":
     "Sunshine нужно перезапустить. Завершите активные сеансы удалённого рабочего стола и проверьте снова. Активные сеансы перезапущены не будут.",
   "remoteDesktop.setup.showInFinder": "Открыть Sunshine в Finder",
   "remoteDesktop.setup.liveTest": "Проверка подключения в реальном времени",
   "remoteDesktop.setup.liveTestLocal": "Проверьте картинку, мышь и клавиатуру на этом Mac.",
+  "remoteDesktop.setup.liveTestRemote":
     "Тест открывает временную панель на сервере. Другие удалённые сеансы нужно сначала завершить. Ввод остаётся внутри панели.",
   "remoteDesktop.setup.testSummary": "Видео: {video} · Картинка: {picture} · Мышь: {mouse} · Клавиатура: {keyboard}",
   "remoteDesktop.setup.received": "принято",
@@ -53,7 +66,9 @@
   "remoteDesktop.setup.testLocal": "Проверка на этом Mac",
   "remoteDesktop.setup.testRemote": "Проверка удалённого рабочего стола",
   "remoteDesktop.setup.videoFailed": "Не удалось установить видеосоединение для теста.",
+  "remoteDesktop.setup.inputInstructions":
     "Нажмите на цель в тестовой панели и введите {code}. Мышь: {mouse}. Клавиатура: {keyboard}.",
+  "remoteDesktop.setup.videoOnly":
     "Только тест видео. Для проверки мыши и клавиатуры нужна обновлённая среда Sunshine.",
   "remoteDesktop.setup.pictureConfirmed": "Картинка подтверждена",
   "remoteDesktop.setup.seeDesktop": "Мой рабочий стол виден",
@@ -69,3 +84,4 @@
   "remoteDesktop.host.trayTooltip": "OpenBot: удалённое управление включено",
   "remoteDesktop.host.trayControlledBy": "{name} управляет этим компьютером",
   "remoteDesktop.host.stopAll": "Остановить всё удалённое управление",
+} as const satisfies PartialTranslation<typeof source>;

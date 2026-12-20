@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/workspace";
+
+export const messages = {
   "mobile.workspace.status.notConnected": "Не подключено",
   "mobile.workspace.status.online": "Онлайн",
   "mobile.workspace.status.offline": "Офлайн",
@@ -10,6 +14,7 @@
   "mobile.workspace.status.retryIn": "Новая попытка через {seconds} с",
   "mobile.workspace.status.savedCopy": "Сохранённая копия",
   "mobile.workspace.status.tryNow": "Повторить",
+  "mobile.workspace.section.agents": "Агенты",
   "mobile.workspace.error.directoryUnavailable": "Каталог этого сервера недоступен.",
   "mobile.workspace.error.sectionsLoadFailed": "Не удалось загрузить папки. Повторите попытку.",
   "mobile.workspace.error.transportNotReady": "Мобильный канал связи не готов.",
@@ -29,6 +34,7 @@
   "mobile.workspace.alert.preferencesTitle": "Настройки чата сохранить не удалось",
   "mobile.workspace.alert.preferencesBody": "Прежние настройки сохранены. Попробуйте ещё раз.",
   "mobile.workspace.alert.updateRequiredTitle": "Требуется обновление",
+  "mobile.workspace.alert.updateRequiredUnread":
     "Обновите этот настольный сервер, чтобы отмечать диалоги непрочитанными.",
   "mobile.workspace.alert.markUnreadTitle": "Не удалось отметить непрочитанным",
   "mobile.workspace.alert.markUnreadBody": "Подключитесь к серверу снова и повторите попытку.",
@@ -40,3 +46,4 @@
   "mobile.workspace.error.connectFailed": "Подключиться к серверу не удалось.",
   "mobile.workspace.error.disconnectFailed": "Сервер отключился с ошибкой.",
   "mobile.workspace.error.queueEditRejected": "Хост не принял эту правку.",
+} as const satisfies PartialTranslation<typeof source>;

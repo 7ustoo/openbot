@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/browser";
+
+export const messages = {
   "mobile.browser.open": "启动浏览器",
   "mobile.browser.liveView": "{title}的实时画面",
   "mobile.browser.help": "浏览器使用方法",
@@ -23,7 +27,9 @@
   "mobile.browser.menu.openLink": "在新标签页打开链接",
   "mobile.browser.menu.copyLink": "拷贝链接",
   "mobile.browser.menu.copyImageAddress": "拷贝图片地址",
+  "mobile.browser.menu.cut": "剪切",
   "mobile.browser.menu.copy": "拷贝",
+  "mobile.browser.menu.paste": "粘贴",
   "mobile.browser.menu.selectAll": "选择全部",
   "mobile.browser.clipboard": "剪贴板内容",
   "mobile.browser.pasteFromPhone": "粘贴手机内容",
@@ -73,6 +79,7 @@
   "mobile.browser.help.clipboard.body": "轻点底部栏中的剪贴板按钮，可使用“复制到手机”和“从手机粘贴”。",
   "mobile.browser.help.pointer": "指针更方便时",
   "mobile.browser.help.trackpad.title": "触控板模式说明",
+  "mobile.browser.help.trackpad.body":
     "打开浏览器时默认开启。手指移动指针；轻点即可在指针处点按，双击并按住可拖动。指针偏离时，选择“指针回到中心”。在 ··· 菜单中关闭它后，将直接点按所点位置。",
   "mobile.browser.help.handingBack": "交还浏览器",
   "mobile.browser.help.handBack.title": "交还控制",
@@ -91,3 +98,4 @@
   "mobile.browser.httpSignIn.password": "密码",
   "mobile.browser.httpSignIn.submit": "登录",
   "mobile.browser.httpSignIn.failed": "OpenBot 无法发送登录信息。",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,18 +1,30 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/liveActivity";
+
+export const messages = {
+  "mobile.liveActivity.appName": "OpenBot",
   "mobile.liveActivity.badge.working": "İşte",
   "mobile.liveActivity.badge.message": "İleti",
   "mobile.liveActivity.badge.question": "Soru",
   "mobile.liveActivity.badge.approval": "Onay bekliyor",
   "mobile.liveActivity.badge.takeover": "Devralma",
   "mobile.liveActivity.badge.failed": "Tamamlanamadı",
+  "mobile.liveActivity.unread": {
     other: "{count} yeni",
+  },
+  "mobile.liveActivity.moreRequests": {
     one: "{count} istek daha var",
     other: "{count} istek daha var",
+  },
+  "mobile.liveActivity.moreChats": {
     other: "+{count} tane daha",
+  },
   "mobile.liveActivity.planStep": "Adım {current}/{total}",
   "mobile.liveActivity.question.fallback": "{name} bir yanıt bekliyor.",
   "mobile.liveActivity.approval.fallback": "İstenen işlemi çalışmadan önce inceleyin.",
   "mobile.liveActivity.takeover.fallback": "Ajan devam edebilsin diye tarayıcıdaki adımı siz bitirin.",
   "mobile.liveActivity.failed.fallback": "Görev tamamlanamadan durdu.",
+  "mobile.liveActivity.failed.title": "{name}: {title}",
   "mobile.liveActivity.button.decline": "Geri çevir",
   "mobile.liveActivity.button.approve": "Onay ver",
   "mobile.liveActivity.button.openDetails": "Ayrıntılara git",
@@ -45,3 +57,4 @@
   "mobile.liveActivity.voiceCall.mute": "Sessize al",
   "mobile.liveActivity.voiceCall.unmute": "Sesi aç",
   "mobile.liveActivity.voiceCall.end": "Bitir",
+} as const satisfies PartialTranslation<typeof source>;

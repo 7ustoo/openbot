@@ -33,6 +33,7 @@ import { decodeRecordResponse, getRecord, getString } from "../src/backend/proto
 import { GitHubMcpProxy } from "../src/main/github-mcp-proxy";
 import { GITHUB_PAGE_TOOL } from "../src/main/github-mcp-results";
 import { CODE_MODE_MODEL, MODEL_CATALOG, SEARCH_MODEL } from "./provider-fakes/codex-code-mode-model";
+import { modelStreamServer } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/codex-code-mode-mcp-e2e");
 const NL = String.fromCharCode(10);
@@ -67,18 +68,6 @@ interface ModelItem {
   arguments?: string;
   input?: string;
   content?: Array<{ type: string; text: string }>;
-}
-
-interface ModelEvent {
-  type: string;
-  response?: {
-    id: string;
-    status: string;
-    output?: ModelItem[];
-    usage?: { input_tokens: number; output_tokens: number; total_tokens: number };
-  };
-  output_index?: number;
-  item?: ModelItem;
 }
 
 interface Offer {
@@ -117,32 +106,30 @@ function modelResponse(
 
 async function startFakeModel() {
   const offers: Offer[] = [];
+  const server = modelStreamServer((body) => {
+    const parsed: ModelRequest = JSON.parse(body || "{}");
+    const input = parsed.input ?? [];
+    const tools = parsed.tools ?? input.find((item) => item.tools)?.tools ?? [];
+    const results = input.filter(
+      (item) => item.type === "function_call_output" || item.type === "custom_tool_call_output",
+    );
+    const output = JSON.stringify(results);
+    const search = tools.find((tool) => tool.type === "tool_search");
+    const namespaces = input.flatMap((item) => {
+      const text = JSON.stringify(item);
+      return text.includes("Deferred tool namespaces:") ? (text.match(/mcp__[a-z0-9_]+/giu) ?? []) : [];
     });
-    request.on("end", () => {
-      const parsed: ModelRequest = JSON.parse(body || "{}");
-      const input = parsed.input ?? [];
-      const tools = parsed.tools ?? input.find((item) => item.tools)?.tools ?? [];
-      const results = input.filter(
-        (item) => item.type === "function_call_output" || item.type === "custom_tool_call_output",
-      );
-      const output = JSON.stringify(results);
-      const search = tools.find((tool) => tool.type === "tool_search");
-      const namespaces = input.flatMap((item) => {
-        const text = JSON.stringify(item);
-        return text.includes("Deferred tool namespaces:") ? (text.match(/mcp__[a-z0-9_]+/giu) ?? []) : [];
-      });
-      offers.push({
-        names: tools.flatMap((tool) => (tool.name ? [tool.name] : [])).sort(),
-        mentionsTool: body.includes(TOOL),
-        search: search ? [search.description, ...namespaces].join(NL) : "",
-        hasResult: output.includes(RESULT),
-        hasStructured: output.includes(STRUCTURED),
-        hasImage: output.includes('"input_image"'),
-        hasLastPage: output.includes(GITHUB_END),
-      });
-      const item = modelResponse(tools, results, body.includes("read the issues"));
-          id: "r",
+    offers.push({
+      names: tools.flatMap((tool) => (tool.name ? [tool.name] : [])).sort(),
+      mentionsTool: body.includes(TOOL),
+      search: search ? [search.description, ...namespaces].join(NL) : "",
+      hasResult: output.includes(RESULT),
+      hasStructured: output.includes(STRUCTURED),
+      hasImage: output.includes('"input_image"'),
+      hasLastPage: output.includes(GITHUB_END),
     });
+    const item = modelResponse(tools, results, body.includes("read the issues"));
+    return item;
   });
   return { offers, ...(await listen(server)) };
 }

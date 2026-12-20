@@ -184,6 +184,7 @@ import {
   remainingTime,
   runTabAction,
   runTabEvaluation,
+  runTabFillFields,
   skipActionResult,
 } from "./browser-tab-operations";
 import {
@@ -3121,7 +3122,17 @@ export class BrowserHost {
       }),
     click: (call, params, hooks) => this.#runInputTool(call, params, hooks),
     type: (call, params, hooks) => this.#runInputTool(call, params, hooks),
-          ...snapshotTextResult(this.#snapshotReader(params), result),
+    fill_fields: ({ args: { tabId, revision, fields, timeoutMs = 10_000 } }, params) => {
+      const authorize = () => this.#requireToolTab(params, tabId);
+      return browserSync(authorize).pipe(
+        Effect.andThen(() => this.#requireTab(tabId)),
+        Effect.flatMap((tab) => runTabFillFields(tab, revision, fields, timeoutMs, authorize)),
+        Effect.map((result) => {
+          const response = snapshotTextResult(this.#snapshotReader(params), result);
+          return { ...response, success: result.status === "completed" };
+        }),
+      );
+    },
     press: (call, params, hooks) => this.#runInputTool(call, params, hooks),
     hover: (call, params, hooks) => this.#runInputTool(call, params, hooks),
     scroll: (call, params, hooks) => this.#runInputTool(call, params, hooks),

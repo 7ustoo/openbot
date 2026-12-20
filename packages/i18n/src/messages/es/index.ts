@@ -48,6 +48,7 @@ import { messages as skill } from "./skill";
 import { source } from "./source";
 import { messages as startup } from "./startup";
 import { messages as team } from "./team";
+import { messages as uiBlock } from "./uiBlock";
 import { messages as update } from "./update";
 import { messages as usage } from "./usage";
 import { messages as vault } from "./vault";
@@ -107,6 +108,7 @@ export const es = {
   ...computerUse,
   ...connector,
   ...vault,
+  ...uiBlock,
   ...sitePage,
   ...crm,
   ...dashboard,

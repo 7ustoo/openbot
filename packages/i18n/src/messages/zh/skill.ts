@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/skill";
+
+export const messages = {
   "skill.title": "技能库",
   "skill.close": "收起技能",
   "skill.detailsDescription": "{name} 的详情",
@@ -16,6 +20,7 @@
   "skill.enableName": "开启 {name}",
   "skill.repair": "修复技能",
   "skill.uninstall": "删除技能",
+  "skill.version": "v{version}",
   "skill.versionUpdate": "已装 v{installed}，可升级到 v{available}",
   "skill.loadFailed": "技能加载失败。",
   "skill.loadDetailsFailed": "技能详情加载失败。",
@@ -62,3 +67,4 @@
   "skill.marketplace.confirmAgents": "助手：{agents}。",
   "skill.marketplace.limitReason": "每个助手最多可以有 {limit} 个技能。",
   "skill.marketplace.cannotRemove": "OpenBot 无法移除内置技能，也无法移除不是它安装的技能。",
+} as const satisfies PartialTranslation<typeof source>;

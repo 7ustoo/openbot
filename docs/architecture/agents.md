@@ -45,6 +45,18 @@ expired handle cannot answer a later provider request. Pending details are not t
 snapshot budget. The HTTP boundary redacts outgoing values. Browser takeovers and secret questions
 are notices only and direct the person to OpenBot. Messages and routine runs share the rate limit.
 
+## Changes to a routine before it starts
+
+The scheduler takes one list of due routines for each pass. Another operation can change a
+routine while the scheduler queues a previous run. Before starting each run, the scheduler
+reads the routine again. It skips that occurrence if the routine was deleted or paused, if the
+trigger changed or if the due time moved. Otherwise, it uses the latest instruction and policies.
+
+The scheduler commits the run record before it advances or completes the trigger. After a
+restart, recovery can reuse the same run and mailbox delivery.
+
+## How a routine can finish without a message
+
 A scheduled, script or webhook run of an agent routine can end without news, in two ways. No person
 waits for the answer of such a run (`quietRoutineRun`). The run history stores what started a manual
 run in `run_source` (`test`, `script` or `webhook`); a manual run from before migration 35 has none
@@ -64,11 +76,12 @@ item type `routine_quiet_answer`. A quiet answer does not count as unread, does 
 preview, and only a Team API client with `routine-quiet-answers-v1` gets it; the desktop chat and the web
 client show it under its run, which starts closed. `history_read` marks it `quiet`, so the agent does not
 say that the user saw it.
-The turn puts back the agent preview from
-before the run (the run start shows the task there; memory only, so after a restart the task stays),
-and its `turn-completed`
-marker and the run history stay. A marker inside a longer answer is a report and is shown. A Test run
-is never quiet.
+The task replaces the agent preview when the run starts. A quiet turn restores the previous
+preview from memory. If OpenBot restarts first, the task stays in the preview.
+The `turn-completed` event sets `quiet: true`. The desktop app then suppresses both the notification
+and the completion sound. The run marker and history remain visible. A longer answer that contains
+a marker is a report and stays visible. A Test run is never quiet.
+
 A teammate update ends quiet in the same way. It is a teammate's message with `expectsReply` false
 that does not reply to a message of the agent (`quietTeammateDelivery`), so nobody waits for the
 turn. A message with `expectsReply` false that replies to the agent's own answer is an update too,
@@ -158,6 +171,7 @@ and a desktop connected to a remote server then show no notification, play no co
 the Dynamic Island shows no new reply. A client without the capability gets the released
 `turn-completed` event and shows the run as finished, as before. A malformed
 `quiet-turn-completed` event is an error.
+
 ## Failed routine runs
 
 A run's status comes from its queue delivery (`routineStatusForDelivery`), so a completed turn is a
@@ -186,8 +200,13 @@ the source thread, OpenBot keeps the warning in the existing routine thread with
 The notice includes the routine name after redaction. It does not go to the result destination.
 The trigger, next run time and active state stay the same.
 
-When the only answer is the marker, a routine run, including a Test run, keeps the marker out of
-the conversation and its preview. The provider history import
+If a routine returns only the marker, OpenBot omits it from the conversation and the preview.
+This rule also applies to a Test run. During a history import,
+`src/backend/provider-history-import.ts` checks the staged items and the deliveries that started
+the turn. It omits answers that contain only the marker. When all answers in a quiet routine
+turn are markers, the import also omits the thinking text. This keeps a later import from
+restoring the hidden turn.
+
 ## Routine check scripts
 
 A scheduled run of an agent routine can start with a check script, as Hermes cron jobs do
@@ -2181,8 +2200,28 @@ no cause, and WebKit calls a script `click()` on a link a click. iOS keeps the p
 and third-party cookies, because its `incognito` clears every web view of the app. An Android build
 without the native module shows the page with no scripts. `html_preview` lets the agent look at a page before it publishes it: the main
 process draws it in a hidden window with its own in-memory session (`ChatVisualPreviewer`)
-and returns a PNG, the content height and the console lines. The file preview shows an HTML file in
-the same frame.
+and returns a PNG, the content height and the console lines. The file preview uses the same
+frame for HTML.
+
+On desktop, `FilePreview` can include a temporary `openbot-visual://preview/<token>` URL with
+the file bytes. The main process checks access before it reads a local shared or workspace
+file. For a joined server, it registers eligible bytes after the download. The URL exists only
+in local IPC. It does not cross the Team API or change the released adapters.
+
+`FilePreviewPages` holds up to eight pages in memory, including PDF previews. The protocol
+looks up a page by its opaque token. A file path cannot select a page. HTML uses the sandbox
+response for HTML attachments. A local HTML preview can load supported assets from its folder.
+Downloaded bytes have no local asset folder. If the registry is full or the HTML exceeds 8 MiB,
+the client can show the source. Preview handling does not change the MIME type of an imported
+attachment.
+
+The preview state for the server releases the page when the preview closes, changes or is
+disposed of. It also releases pages from obsolete responses. Switching between source and
+preview keeps the URL valid. The main process clears the registry before an app-controlled
+renderer load, after a main-frame navigation commits, when the renderer exits or when its web
+contents are destroyed. A cancelled navigation keeps the current pages and deep-link readiness.
+Each request reads the registry generation before file resolution. After a clear, the registry
+rejects results from older generations.
 
 Codex fixes dynamic tools at provider-session creation; resume does not update them. A local
 `provider-toolsets` manifest records the tool fingerprint for each new Codex session. Sessions with

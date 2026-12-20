@@ -10,7 +10,7 @@ import {
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
 import { encodeLiveActivityBytes } from "@openbot/team-client/live-activity-seal";
 import { pushNotificationKeys } from "@openbot/team-client/push-notification-seal";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { mobileAnalytics } from "@/features/analytics/mobile-analytics";
 import { useLiveActivityHost } from "@/features/live-activity/model/live-activity-host";
 import { liveActivityHostKeys, loadLiveActivitySecret } from "@/features/live-activity/model/live-activity-keys";
@@ -31,6 +31,8 @@ import type { MobileServer } from "@/features/workspace/model/workspace-types";
 import { isAndroid } from "@/shared/lib/platform";
 import { usePushEnvironment } from "@/shared/lib/push-environment";
 import { currentLocale, useText } from "@/shared/lib/text";
+import { drainPushNotificationInbox } from "./push-notification-inbox";
+import type { PushNotificationPreview } from "./push-notification-inbox-model";
 import { pushNotificationsNative as native } from "./push-notifications-native";
 
 interface PushNotificationsInput {
@@ -41,6 +43,7 @@ interface PushNotificationsInput {
   supportsPush(serverId: string): boolean;
   supportsThreads(serverId: string): boolean;
   supportsRules(serverId: string): boolean;
+  onPushPreviews?(previews: readonly PushNotificationPreview[]): void;
 }
 
 const RETRY_MS = 30_000;
@@ -94,6 +97,7 @@ export function usePushNotifications({
   supportsPush,
   supportsThreads,
   supportsRules,
+  onPushPreviews,
 }: PushNotificationsInput): void {
   const preference = usePushNotificationPreference();
   const synced = useSyncedNotificationLevels((state) => state.servers);
@@ -106,6 +110,12 @@ export function usePushNotifications({
   const registered = useRef(new Map<string, { key: string; removed: boolean; threads: boolean | null }>());
   const postRef = useRef(post);
   postRef.current = post;
+  const readInbox = useEffectEvent((key: Uint8Array) => {
+    try {
+      const replies = drainPushNotificationInbox(key);
+      if (replies.length > 0) onPushPreviews?.(replies);
+    } catch {}
+  });
   const queues = useRef(new Map<string, Promise<void>>());
   const enqueue = useCallback((serverId: string, run: () => Promise<void>) => {
     queues.current.set(
@@ -135,6 +145,10 @@ export function usePushNotifications({
     if (native && foreground) void loadPushNotificationPreference().catch(() => undefined);
     if (foreground) logUnopened();
   }, [foreground]);
+
+  useEffect(() => {
+    if (foreground && native && !isAndroid && secret) readInbox(secret);
+  }, [foreground, secret]);
 
   useEffect(() => {
     const push = native;

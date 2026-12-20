@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/billing";
+
+export const messages = {
+  "billing.title": "账单",
   "billing.description": "每台服务器都有各自的套餐。付款由 Stripe 处理。",
   "billing.loading": "账单信息加载中…",
   "billing.unavailable": "此账户服务器不支持账单。",
@@ -14,7 +19,10 @@
   "billing.plan.standard": "标准",
   "billing.plan.pro": "Pro",
   "billing.server.unnamed": "未命名的服务器",
+  "billing.server.summary": "{plan} · {size} GB",
   "billing.server.summaryScheduled": "{plan} · {size} GB · {date} 起改为 {next}",
+  "billing.server.price.month": "{amount} / 月",
+  "billing.server.price.year": "{amount} / 年",
   "billing.server.renews": "于 {date}续订",
   "billing.server.ends": "于 {date}结束",
   "billing.status.trialing": "试用",
@@ -73,6 +81,7 @@
   "billing.storage.failed": "无法添加存储空间。",
   "billing.lifecycle.cancelRenewal": "取消续订",
   "billing.lifecycle.cancelTitle": "取消 {name} 的续订？",
+  "billing.lifecycle.cancelDescription":
     "该服务器可使用到已付费周期结束，之后将停止运行。其助手、对话和文件会保留。其他服务器不受影响。",
   "billing.lifecycle.resumeDescription": "该服务器将恢复自动续订。其助手、对话和文件会保留。",
   "billing.lifecycle.dataStays": "续订已关闭。套餐结束后，你的数据会保留。",
@@ -80,16 +89,19 @@
   "billing.lifecycle.planEndsLabel": "套餐结束于",
   "billing.lifecycle.plansDescription": "分别管理每台服务器。取消续订会保留其数据。",
   "billing.lifecycle.actions": "{name}的操作",
+  "billing.lifecycle.serverLabel": "服务器",
   "billing.lifecycle.renewalLabel": "下次续订",
   "billing.lifecycle.deletionLabel": "删除日期",
   "billing.lifecycle.billingLabel": "账单",
   "billing.lifecycle.automatic": "将恢复自动续订",
   "billing.lifecycle.noRenewal": "不再续订",
+  "billing.lifecycle.dateUtc": "{date} UTC",
   "billing.lifecycle.renews": "自动续订已开启。",
   "billing.lifecycle.schedule": "在周期结束时删除",
   "billing.lifecycle.keep": "继续保留服务器",
   "billing.lifecycle.deletesOn": "将于 {date}删除",
   "billing.lifecycle.scheduledDescription": "续订已关闭。你的服务器和数据将被删除。",
+  "billing.lifecycle.scheduleDescription":
     "在已付费周期的剩余时间内继续使用你的服务器。之后，其助手、对话和文件将被永久删除。在该日期之前，你可以通过“保留服务器”停止删除。",
   "billing.lifecycle.keepTitle": "要保留 {name} 吗？",
   "billing.lifecycle.keepDescription": "你的服务器及其数据将保留。已安排的删除将停止，自动续订将恢复。",
@@ -306,3 +318,5 @@
   "billing.credits.explainer.allPrices": "全部 {count} 个模型",
   "billing.credits.explainer.next": "下一步",
   "billing.credits.explainer.gotIt": "知道了",
+  "billing.credits.explainer.place": "OpenBot",
+} as const satisfies PartialTranslation<typeof source>;

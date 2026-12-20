@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/queue";
+
+export const messages = {
   "queue.label": "Сообщения в очереди",
   "queue.moved": "Сообщение в очереди перемещено на позицию {position} из {total}.",
+  "queue.attachment": "Вложение",
   "queue.hold.named": "Ожидание: {name} работает в {channel}",
   "queue.hold.unnamed": "Ожидание: этот агент работает в {channel}",
   "queue.hold.providerRestart": "Ожидание — {provider} перезапустится после завершения текущих задач",
@@ -10,6 +15,7 @@
   "queue.item.steerLabel": "Направить сообщение {position} из очереди",
   "queue.item.steerTooltip": "Направить это сообщение",
   "queue.item.steering": "Направление…",
+  "queue.item.steer": "Направить",
   "queue.item.sendNowLabel": "Остановить агента и отправить сейчас сообщение {position} из очереди",
   "queue.item.sendNowTooltip": "Остановить агента и отправить это сообщение сейчас",
   "queue.item.sendNow": "Отправить сейчас",
@@ -27,3 +33,4 @@
   "queue.deleteHeld.title": "Убрать сообщение из очереди?",
   "queue.deleteHeld.body": "Это сообщение правят на другом устройстве. Агент его не получит.",
   "queue.deleteHeld.keep": "Не удалять",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/sidebar";
+
+export const messages = {
   "sidebar.frame.label": "Ajanlar arasında gezinme",
   "sidebar.nav.label": "Sohbetlerin listesi",
   "sidebar.nav.freeArea": "Kenar çubuğundaki boş yer",
@@ -24,6 +28,7 @@
   "sidebar.filter.folders": "Klasörler",
   "sidebar.filter.foldersSelected": { one: "{count} seçili", other: "{count} seçili" },
   "sidebar.filter.allFolders": "Tüm klasörler",
+  "sidebar.filter.clear": "Filtreleri temizle",
   "sidebar.filter.noMatch": "Bu filtrelerle eşleşen sohbet yok",
   "sidebar.tabs.label": "Sohbet sekmeleri",
   "sidebar.tabs.all": "Tümü",
@@ -79,10 +84,13 @@
   "sidebar.pinned.agent": "{name}, sabitlenmiş ajan",
   "sidebar.pinned.agentWithState": "{name}, sabitlenmiş ajan. {state}",
   "sidebar.pinned.channel": "{name}, sabitlenmiş kanal",
+  "sidebar.pinned.channelWithState": "{name}, sabitlenen kanal. {state}",
   "sidebar.agentMenu.label": "Ajan eylemleri",
   "sidebar.agentMenu.edit": "Ajanı değiştir",
   "sidebar.agentMenu.duplicate": "Ajanın kopyasını oluştur",
   "sidebar.agentMenu.duplicating": "Kopyası oluşturuluyor…",
+  "sidebar.agentMenu.markRead": "Okundu olarak işaretle",
+  "sidebar.agentMenu.markUnread": "Okunmadı olarak işaretle",
   "sidebar.agentMenu.mute": "Ajanı sessize al",
   "sidebar.agentMenu.unmute": "Ajanın sesini aç",
   "sidebar.agentMenu.delete": "Ajanı kaldır",
@@ -111,6 +119,7 @@
     other: "{count} mesaj okunmadı",
   },
   "sidebar.people.online": "Şu an çevrimiçi",
+  "sidebar.people.offline": "Çevrimdışı",
   "sidebar.people.unread": {
     one: "{count} özel mesaj okunmadı",
     other: "{count} özel mesaj okunmadı",
@@ -128,6 +137,7 @@
   "sidebar.state.waitingQuestion": "Yanıtınız bekleniyor",
   "sidebar.state.waitingApproval": "Onayınız bekleniyor",
   "sidebar.state.waitingTakeover": "Sizi tarayıcıda bekliyor",
+  "sidebar.state.waitingDetail": "{state}: {detail}",
   "sidebar.waiting.title": "Sizi bekliyor",
   "sidebar.waiting.label": { one: "Size ihtiyacı var, {count} sohbet", other: "Size ihtiyacı var, {count} sohbet" },
   "sidebar.unread.title": "Okunmamış",
@@ -161,7 +171,9 @@
   "sidebar.state.usageLimitChip": "Sınır",
   "sidebar.delete.pending": "Kaldırılıyor…",
   "sidebar.delete.title": "{name} kaldırılsın mı?",
+  "sidebar.delete.agentDescription":
     "Bu işlem ajanı ve OpenBot konuşmasını uygulamadan kaldırır. Kuyruğu, belleği, rutinleri ve çalışma alanı silinir. Bağlı CLI sağlayıcısının ayrıca sakladığı geçmiş silinmez.",
+  "sidebar.delete.channelDescription":
     "Bu işlem kanalı durdurur. Geçmişi yalnızca önizleme için Silinen kanallar'da kalır. Oradan geri yükleyebilirsiniz. Üye ajanlar korunur.",
   "sidebar.delete.sectionDescription":
     "Bu klasördeki sohbetler ve klasörler bir üst düzeye taşınır. Hiçbir ajan veya kanal silinmez.",
@@ -172,6 +184,8 @@
   "sidebar.announce.movedTo": "{name}, {section} bölümüne alındı.",
   "sidebar.announce.pinned": "{name} üste sabitlendi.",
   "sidebar.announce.movedPinned": "Sabitlenen sohbet {position}/{total} konumuna taşındı.",
+  "sidebar.announce.personFallback": "kişi",
+  "sidebar.announce.chatFallback": "sohbet",
   "sidebar.mobileApp.pocketTitle": "Ajanlarınız cebinizde",
   "sidebar.mobileApp.iphone": "iPhone",
   "sidebar.mobileApp.android": "Android",
@@ -206,3 +220,4 @@
   "sidebar.community.joinDiscord": "Discord’a katıl",
   "sidebar.community.followX": "X’te OpenBot’u takip et",
   "sidebar.community.dismiss": "Topluluk davetini kapat",
+} as const satisfies PartialTranslation<typeof source>;

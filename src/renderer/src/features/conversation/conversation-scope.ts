@@ -110,6 +110,7 @@ import { claimVoiceLanguageNotice } from "./voice-language-notice";
 import { voiceStopNoticeText } from "./voice-status";
 
 const READER_INPUT_WINDOW_MS = 250;
+const READER_BOTTOM_MARGIN = 80;
 
 const handledSettingsRequests = new WeakSet<AgentSettingsRequest>();
 
@@ -547,19 +548,20 @@ export function createConversationViewScope(props: ConversationProps) {
       }
     },
   );
+  const { importTargetAgents: attachmentImports } = resources;
   const attachmentBusy = (target = currentTarget()) =>
     target !== undefined && importingDrafts().has(composerDraftKey(target));
   const uploadFailed = (target = currentTarget()) =>
     target !== undefined && attachmentUploads.hasFailed(composerDraftKey(target));
   const syncAttachmentImports = () =>
-    setImportingDrafts(new Set(Array.from(resources.importTargetAgents.values(), composerDraftKey)));
+    setImportingDrafts(new Set(Array.from(attachmentImports.values(), composerDraftKey)));
   const currentUploads = createMemo(() => {
     const target = currentTarget();
     return target ? attachmentUploads.list(composerDraftKey(target)) : [];
   });
   const removeUpload = (requestId: string) => {
     attachmentUploads.remove(requestId);
-    resources.importTargetAgents.delete(requestId);
+    attachmentImports.delete(requestId);
     syncAttachmentImports();
     conversationRuntime(props).agent.discardAttachmentImport?.(requestId);
   };
@@ -1526,6 +1528,7 @@ export function createConversationViewScope(props: ConversationProps) {
     uploadFailed,
     syncAttachmentImports,
     setPastePreviews,
+    attachmentImports,
     agentReady: () => agentReady() && !providerUpdateRequired(),
     drafts,
     setDrafts,
@@ -1690,7 +1693,7 @@ export function createConversationViewScope(props: ConversationProps) {
   let scrollElement: HTMLDivElement | undefined;
   let virtualRoot: HTMLDivElement | undefined;
   let agentActivitySlot: HTMLDivElement | undefined;
-  let requiredInteractionElement: HTMLDivElement | undefined;
+  let interactionCard: HTMLElement | undefined;
   let scrollResizeObserver: ResizeObserver | undefined;
   let unreadMessagesDivider: HTMLDivElement | undefined;
   let latestScrollFrame: number | undefined;
@@ -1746,7 +1749,7 @@ export function createConversationViewScope(props: ConversationProps) {
     sentMessagePinUntil = performance.now() + SENT_MESSAGE_PIN_MS;
   }
   function requiredInteractionScrollTop(element: HTMLDivElement): number | undefined {
-    const card = requiredInteractionElement;
+    const card = interactionCard;
     if (!card?.matches(WAITING_QUESTION_CARD) || !element.contains(card)) return undefined;
     const style = getComputedStyle(card);
     const slideOffset = new DOMMatrixReadOnly(style.transform).m42;
@@ -2036,7 +2039,7 @@ export function createConversationViewScope(props: ConversationProps) {
         }
         const target = retried?.target ?? currentTarget();
         if (target?.serverId === event.serverId) {
-          resources.importTargetAgents.set(event.requestId, target);
+          attachmentImports.set(event.requestId, target);
           clearConversationError(target);
           importSounds.started(event.requestId);
           if (event.files.length > 0) attachmentUploads.start(event.requestId, target, event.files);
@@ -2055,8 +2058,8 @@ export function createConversationViewScope(props: ConversationProps) {
           threadComposer.addFiles(threadKey, event.serverId, event.attachments);
         }
       } else if (event.type === "error") {
-        const target = resources.importTargetAgents.get(event.requestId);
-        resources.importTargetAgents.delete(event.requestId);
+        const target = attachmentImports.get(event.requestId);
+        attachmentImports.delete(event.requestId);
         syncAttachmentImports();
         if (target) {
           importSounds.finished(event.requestId, "error");
@@ -2072,12 +2075,12 @@ export function createConversationViewScope(props: ConversationProps) {
         if (!attachmentUploads.get(event.requestId))
           conversationRuntime(props).agent.discardAttachmentImport?.(event.requestId);
       } else {
-        const target = resources.importTargetAgents.get(event.requestId);
+        const target = attachmentImports.get(event.requestId);
         if (target) {
           if (event.attachments.length > 0) importSounds.finished(event.requestId, "success");
           else importSounds.cancel(event.requestId);
           void addAttachments(event.attachments, target).finally(() => {
-            resources.importTargetAgents.delete(event.requestId);
+            attachmentImports.delete(event.requestId);
             attachmentUploads.remove(event.requestId);
             syncAttachmentImports();
           });
@@ -2136,12 +2139,13 @@ export function createConversationViewScope(props: ConversationProps) {
     if (scrollElement) scrollResizeObserver.observe(scrollElement);
     if (virtualRoot) scrollResizeObserver.observe(virtualRoot);
     if (agentActivitySlot) scrollResizeObserver.observe(agentActivitySlot);
-    if (requiredInteractionElement) scrollResizeObserver.observe(requiredInteractionElement);
+    if (interactionCard) scrollResizeObserver.observe(interactionCard);
     requestAnimationFrame(() => {
-      if (!scrollElement) return;
+      const viewport = scrollElement;
+      if (!viewport) return;
       updateVirtualScrollMargin();
-      if (stickToLatest) scrollElement.scrollTop = scrollElement.scrollHeight;
-      updateScrollFade(scrollElement);
+      if (stickToLatest) followConversationBottom(viewport);
+      updateScrollFade(viewport);
       updateUnreadDividerVisibility();
     });
     return () => {
@@ -2547,12 +2551,14 @@ export function createConversationViewScope(props: ConversationProps) {
     () => {
       const agent = props.agent;
       if (!agent) return null;
-      return {
-        signature: [agent.id, agent.provider, agent.model, agent.reasoningEffort].join("\u0000"),
-        provider: agent.provider,
-        model: agent.model,
-        reasoningEffort: agent.reasoningEffort,
-      };
+      const pending = agent.pendingRuntime;
+      const { provider, model, reasoningEffort } = pending ?? agent;
+      const signature = JSON.stringify([
+        agent.id,
+        [agent.provider, agent.model, agent.reasoningEffort],
+        pending && [provider, model, reasoningEffort, pending.providerAccountId],
+      ]);
+      return { signature, provider, model, reasoningEffort };
     },
     (agent) => {
       if (!agent) return;
@@ -2947,6 +2953,7 @@ export function createConversationViewScope(props: ConversationProps) {
       stopFollowingLatest();
       updateScrollFade(scrollElement);
     } else if (scrollElement.scrollTop > lastScrollTop) unreadOpening.holding = false;
+  }
   function readerAboveShrinkingContent(element: HTMLDivElement): boolean {
     const maxScrollTop = element.scrollHeight - element.clientHeight;
     const previousMaxScrollTop = lastMaxScrollTop;
@@ -2954,7 +2961,7 @@ export function createConversationViewScope(props: ConversationProps) {
     return (
       maxScrollTop < previousMaxScrollTop &&
       maxScrollTop - element.scrollTop > 1 &&
-      previousMaxScrollTop - element.scrollTop > 80
+      previousMaxScrollTop - element.scrollTop > READER_BOTTOM_MARGIN
     );
   }
   function frameHasReaderInput(element: HTMLElement): boolean {
@@ -2982,6 +2989,8 @@ export function createConversationViewScope(props: ConversationProps) {
       readerLeftLatest = false;
       unreadOpening.holding = false;
     }
+    const nearBottom = lastMaxScrollTop - lastScrollTop <= READER_BOTTOM_MARGIN;
+    if (nearBottom && !readerLeftLatest) stickToLatest = true;
     readingPlace.remember(element);
   };
   function noteReaderIntent(up: boolean) {
@@ -3040,11 +3049,12 @@ export function createConversationViewScope(props: ConversationProps) {
     agentActivitySlot = element;
     scrollResizeObserver?.observe(element);
   };
-  const setRequiredInteractionElement = (element: HTMLDivElement | undefined) => {
-    if (requiredInteractionElement) scrollResizeObserver?.unobserve(requiredInteractionElement);
-    requiredInteractionElement = element;
-    if (element) scrollResizeObserver?.observe(element);
-  };
+  function setRequiredInteractionElement(next: HTMLElement | undefined) {
+    if (interactionCard === next) return;
+    if (interactionCard) scrollResizeObserver?.unobserve(interactionCard);
+    interactionCard = next;
+    if (next) scrollResizeObserver?.observe(next);
+  }
   const setBrowserSurfaceElement = (element: HTMLDivElement | undefined) => {
     setBrowserSurface(element);
   };
@@ -3238,6 +3248,7 @@ export function createConversationViewScope(props: ConversationProps) {
     quotedMessageId,
     copyMessage,
     messageText,
+    pasteFiles: actions.pasteFiles,
     releaseCutAttachments,
     clearSubmittedDraft,
     currentDraft,

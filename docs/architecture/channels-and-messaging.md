@@ -160,10 +160,29 @@ see [Widget push](watch-relay.md#widget-push). The Firebase sender of the Androi
 the Wear OS watch pushes (`POST /v2/remote/hosts/:hostId/wear-push`); see
 [Wear OS push](watch-relay.md#wear-os-push).
 
-The Notification Service Extension of the app (`apps/mobile/plugins/with-notification-service.js`,
-`NotificationService.swift`) opens the seal with the keys that the app writes into the App Group
-unlock). It deletes the files older than 24 hours only when it stores a new one, so a file stays
-longer while no reply arrives and the app stays closed; the app skips such a file. When the app
+The iPhone app writes server keys to `push-notifications.json` in the App Group. Its Notification
+Service Extension (`apps/mobile/plugins/with-notification-service.js`, `NotificationService.swift`)
+uses these keys to open each notification. It rejects content if the server ID does not match
+the server whose keys opened the notification. On success, iOS shows the agent name and text.
+
+When previews are on, the host can include a main-chat reply in the sealed data. It includes
+the message ID, timestamp and up to 1,500 characters of redacted text. The host shortens the
+text as necessary to stay within `NOTIFICATION_SEALED_LIMIT`.
+
+The extension saves the sealed data in `push-notification-inbox/` in the App Group. iOS protects
+the files until the first unlock. Each write removes files older than 24 hours and retains at
+most 20 files. An older file can remain while the app stays closed and no new reply arrives.
+After unlock, the app reads and deletes the files when it enters the foreground. It ignores
+expired previews. `MobileConversationStore` keeps the remaining previews in memory so the user
+can see a reply before WebRTC reconnects. Live messages replace these previews. Sign-out and
+session expiry delete the folder. Removing a server deletes its files.
+
+If the extension cannot open a notification, iOS shows the app name and the fixed message
+`mobile.app.notification.unreadable` in the app language. iOS groups these notifications in
+the `openbot.unopened` thread. The app stores this message with the keys in `push-notifications.json`.
+Before the first unlock after a restart, iOS prevents access to that file. For this reason, the
+extension keeps a copy of the message without file protection in `push-notification-unreadable.txt`.
+Sign-out deletes both files.
 
 The app writes the keys file in one step (native module `OpenBotPushKeys`: `Data.write` with
 `.atomic` in `modules/push-keys` on iOS, a temporary file and a rename in `AtomicFiles` of

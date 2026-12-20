@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/remote";
+
+export const messages = {
   "error.remote.desktopSetupClientUpdate": "Per usare la configurazione del desktop remoto, aggiorna il client.",
   "error.remote.desktopSetupUnavailable": "Non è possibile usare la configurazione del desktop remoto.",
   "error.remote.desktopTestUnavailable": "Non è possibile eseguire il test del desktop remoto.",
@@ -14,8 +18,10 @@
   "error.remote.linuxNeedsX11": "Per il desktop remoto su Linux serve una sessione X11: Wayland non è supportato.",
   "error.remote.macosUpdateRequired":
     "Il desktop remoto richiede macOS {version} o successivo sull’host. Aggiorna macOS sull’host, poi riprova.",
+  "error.remote.runtimeMissing":
     "Il runtime di Sunshine e Moonlight Web manca o non è supportato su questo host. Installa la release completa di OpenBot su un Mac, un host Windows x64 o un host Linux x64, poi riavvia OpenBot.",
   "error.remote.testActive": "Un test del desktop remoto è attivo. Riprova quando finisce.",
+  "error.remote.screenRecordingDenied":
     "L'host non ha consentito a OpenBot di registrare il suo schermo. Concedi la registrazione schermo sull'host, poi riprova.",
   "error.remote.windowsSessionDisconnected":
     "La sessione Windows dell'host è disconnessa, quindi non c'è uno schermo da condividere. Accedi a Windows dallo schermo dell'host, poi riprova.",
@@ -36,9 +42,13 @@
   "error.remote.localTestListenerUnavailable": "Il listener per il test locale non è raggiungibile.",
   "error.remote.localTestNotFound": "Nessuna sessione di test locale trovata.",
   "error.remote.runtimeUnavailable": "Il runtime per il desktop remoto non è disponibile.",
+  "error.remote.sunshineStartFailed":
     "Sunshine non si è avviato sull’host. Controlla i log del desktop remoto sull’host, poi riprova.",
+  "error.remote.moonlightStartFailed":
     "Moonlight Web non si è avviato sull’host. Controlla i log del desktop remoto sull’host, poi riprova.",
+  "error.remote.pairingFailed":
     "Moonlight non è riuscito ad abbinarsi a Sunshine sull'host. Riprova. Se il problema continua, riavvia OpenBot sull'host.",
+  "error.remote.runtimeStartFailed":
     "Il runtime del desktop remoto non si è avviato sull’host. Controlla i log del desktop remoto sull’host, poi riprova.",
   "error.remote.hostUnreachable": "L’host non è raggiungibile.",
   "error.remote.signInToHostAgain": "Esegui di nuovo l’accesso a questo host.",
@@ -63,6 +73,7 @@
   "error.remote.inviteAcceptedOtherHost": "Il servizio account ha accettato un altro host.",
   "error.remote.inviteIdentityChanged": "L’identità dell’host dell’invito è cambiata mentre veniva accettato.",
   "error.remote.localServerRemove": "Non puoi rimuovere il server locale.",
+  "error.remote.desktopSetupHostUpdate":
     "Aggiorna OpenBot sull’host per verificare la configurazione del desktop remoto.",
   "error.remote.desktopTestHostUpdate": "Aggiorna OpenBot sull’host per testare la configurazione del desktop remoto.",
   "error.remote.viewerProxyUnavailable": "Il proxy locale per la visualizzazione remota non è disponibile.",
@@ -141,8 +152,10 @@
   "error.remote.serverDisconnected": "Il server ha chiuso la connessione.",
   "error.remote.preferencesUnreadable": "Non è stato possibile leggere le preferenze salvate della chat.",
   "error.remote.accountAuthRequired": "È richiesta l'autenticazione dell'account.",
+  "error.remote.pairedIdentityChanged":
     "L'identità del desktop abbinato manca o è cambiata. Scansiona un nuovo codice da quel desktop.",
   "error.remote.permanentInviteNoEmail": "Non è possibile inviare per email gli inviti permanenti.",
+  "error.remote.selfHostedInviteNoEmail":
     "Un invito creato da un servizio account self-hosted non può essere inviato per email. Copia il link.",
   "error.remote.inviteOtherService": "Questo invito è di un altro servizio OpenBot.",
   "error.remote.inviteFingerprintMismatch": "L’identità dell’host dell’invito non corrisponde alla sua impronta.",
@@ -181,12 +194,15 @@
   "error.remote.webRtcCommandFailed": "Comando WebRTC fallito.",
   "error.remote.dataChannelFailed": "Errore del canale {kind}.",
   "error.remote.hostBusy": "L’host è occupato con un’altra connessione. Riprova tra un attimo.",
+  "error.remote.signalPermissionDenied":
     "Il tuo account non ha accesso a questo host. Chiedi l’accesso al proprietario.",
   "error.remote.signalRateLimited": "Troppi tentativi di connessione. OpenBot riprova tra {seconds} secondi.",
+  "error.remote.signalProtocolError":
     "Signal e questa app usano protocolli di connessione incompatibili. Aggiorna OpenBot e riprova.",
   "error.remote.signalRefused": "Signal non ha accettato la connessione.",
   "error.remote.signalClosed": "La connessione a Signal si è chiusa prima che l’host rispondesse.",
   "error.remote.relayUnavailable": "Signal non ha fornito server di relay per questa connessione. Riprova più tardi.",
+  "error.remote.iceFailed":
     "Non è stato possibile stabilire una connessione diretta con l’host. Un firewall, una VPN o un proxy possono bloccarla.",
   "error.remote.hostPrivateNetwork":
     "L’host ha offerto solo indirizzi di rete privata (Tailscale o la stessa Wi-Fi) e questo dispositivo non li raggiunge. Connetti questo dispositivo a quella rete. Se l’host usa Rete privata, sull’host imposta Mobile Connect > Come si connettono i dispositivi su Tramite OpenBot.",
@@ -199,6 +215,7 @@
   "error.remote.inviteNotFound": "Questo invito non esiste o è scaduto. Chiedine uno nuovo.",
   "error.remote.licenseUsersFull":
     "La licenza del proprietario del server non ha utenti liberi. Chiedi al proprietario di aggiungere un utente alla licenza.",
+  "error.remote.memberLimitReached":
     "Questo host ha raggiunto il numero massimo di membri. Chiedi al proprietario di liberare un posto.",
   "error.remote.hostNotRegistered": "Questo host non è più registrato nel servizio OpenBot.",
   "error.remote.membershipEnded": "Non fai più parte di questo host. Chiedi al proprietario un nuovo invito.",
@@ -208,12 +225,19 @@
   "error.remote.hostOtherAccount": "Questo host è legato a un altro account.",
   "error.remote.remoteNotConfigured": "Su questo servizio OpenBot le connessioni remote non sono state configurate.",
   "error.remote.hostRefused": "L’host ha rifiutato la richiesta ({status}).",
+  "error.remote.formUnavailable": "Questo modulo non è più disponibile.",
   "error.remote.hostedServerRemoval": "Per eliminare un server ospitato, vai in Pagamenti.",
   "error.remote.hostRemoved": "Il proprietario ha rimosso questo server dall'account.",
   "error.remote.ownerTransferSelf": "Questo server è già tuo. Inserisci l'email del nuovo proprietario.",
   "error.remote.ownerTransferHosted": "Un server ospitato da OpenBot non può cambiare proprietario.",
   "error.remote.ownerTransferInvalid":
     "Questo trasferimento di proprietà non è più disponibile. Chiedi al proprietario di inviarlo di nuovo.",
+  "error.remote.channelsUnsupported": "Aggiorna questo server desktop per usare i canali.",
+  "error.remote.channelDeleteUnsupported": "Aggiorna questo server desktop per eliminare i canali.",
+  "error.remote.historyRefreshFailed":
+    "Il messaggio è stato inviato, ma non è stato possibile aggiornare la cronologia della chat.",
+  "error.remote.taskHistoryRefreshFailed":
+    "L'attività è stata modificata, ma non è stato possibile aggiornare la cronologia della chat.",
   "error.remote.serverNotLoaded": "OpenBot non è riuscito a caricare il server. Riprova.",
   "error.remote.localServerNotStarted":
     "Il server su questo computer non si è avviato. Riprova. Se non si avvia, riavvia OpenBot su questo computer.",
@@ -227,3 +251,4 @@
     "Attendi che gli agenti, i flussi di lavoro e i trasferimenti di file su questo computer terminino. Poi riprova.",
   "error.remote.localServerAccountRemovalFailed":
     "Il server è eliminato sul suo computer, ma l’account lo elenca ancora. Eliminalo di nuovo per rimuoverlo dall’account.",
+} as const satisfies PartialTranslation<typeof source>;

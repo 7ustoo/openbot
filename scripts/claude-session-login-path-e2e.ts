@@ -5,12 +5,21 @@ import { join, resolve } from "node:path";
 import { ClaudeAgentClient } from "../src/backend/claude-client";
 import { runInLoginShell } from "../src/backend/cli";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import { prepareLoginShell, stopClients, writeProviderReport } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/claude-session-login-path-e2e");
 const report: { passed: boolean; sessionPath?: string; error?: string } = { passed: false };
 
 const root = await mkdtemp(join(tmpdir(), "openbot-claude-login-path-e2e-"));
 let client: ClaudeAgentClient | null = null;
+
+try {
+  const home = join(root, "home");
+  const tools = join(home, "tools");
+  await mkdir(tools, { recursive: true });
+  const initFile = join(home, "tools.sh");
+  await writeFile(initFile, `PATH=${JSON.stringify(tools)}:"$PATH"\nexport PATH\n`);
+  await prepareLoginShell(home, `. ${JSON.stringify(initFile)}\n`);
 
   const shellPath = await runCauseEffect(runInLoginShell('printf %s "$PATH"'));
   assert.ok(shellPath.includes(tools), "Precondition: the login shell puts the tool folder on PATH.");
@@ -49,4 +58,13 @@ let client: ClaudeAgentClient | null = null;
   });
   report.sessionPath = sessionPath;
   assert.ok(sessionPath.split(":").includes(tools), "The Claude session starts with the login-shell folder.");
-  if (client) await runCauseEffect(client.stop()).catch(() => undefined);
+  report.passed = true;
+} catch (error) {
+  report.error = error instanceof Error ? error.message : String(error);
+} finally {
+  if (client) await stopClients([client]);
+  await rm(root, { recursive: true, force: true });
+}
+
+process.stdout.write(await writeProviderReport(OUT, report));
+process.exit(report.passed ? 0 : 1);

@@ -365,7 +365,9 @@ export const messages = {
   "marketplace.plugin.vercel.prompt.recentDeployments": "오늘 배포 목록과 상태를 알려 줘.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "지난 한 시간 동안 런타임 오류가 발생한 라우트가 뭐야?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, 저장소, 로그",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare를 사용하면 에이전트가 Cloudflare API로 Workers, DNS 레코드, R2, D1, KV를 나열하고 관리하고, Workers 로그를 조회하고, Cloudflare 문서를 검색할 수 있어요. 사용자는 각자 브라우저에서 자신의 Cloudflare 계정으로 로그인해요. Cloudflare 동의 페이지에서 Read only를 선택하세요. 기본값인 Minimal에서는 에이전트가 Workers, 로그, DNS 레코드를 볼 수 없어요. 쓰기 권한이 있으면 에이전트가 Workers를 배포하고 삭제하고, DNS 레코드를 바꾸고, 계정의 다른 설정도 바꿀 수 있어요.",
+  "marketplace.plugin.cloudflare.app":
     "브라우저 로그인으로 쓰는 Cloudflare API MCP 서버로 Workers, DNS, 스토리지, 로그를 다뤄요.",
   "marketplace.plugin.cloudflare.prompt.workers": "내 Cloudflare 계정에 배포된 Workers는 뭐가 있어?",
   "marketplace.plugin.cloudflare.prompt.errors": "지난 한 시간 동안 오류를 기록한 Cloudflare Workers는 뭐야?",
@@ -465,7 +467,9 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.week": "다음 주에 예약된 게시물은 무엇인가요?",
   "marketplace.plugin.postiz.prompt.draft": "새 릴리스에 대한 LinkedIn 게시물 초안을 작성해 줘. 단, 예약하지는 마.",
   "marketplace.plugin.trypost.tagline": "소셜 미디어 게시 예약",
+  "marketplace.plugin.trypost.description":
     "TryPost를 사용하면 에이전트가 연결된 채널을 나열하고, X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest 등에 게시물의 초안을 작성하고, 예약하고, 대기열에 넣고, 게시할 수 있어요. 분석을 읽고, 아이디어와 승인을 관리하고, 게시 시간을 정할 수도 있어요. 브라우저에서 TryPost 계정에 로그인하고 워크스페이스를 선택하세요. 에이전트가 게시물을 바로 게시할 수 있으니, 승인하기 전에 각 게시물을 검토하세요.",
+  "marketplace.plugin.trypost.app":
     "채널, 게시물, 대기열, 아이디어, 분석을 브라우저 로그인 방식의 TryPost MCP 서버로 제공해요.",
   "marketplace.plugin.trypost.prompt.week": "이번 주에 예약된 게시물은 뭐야?",
   "marketplace.plugin.trypost.prompt.draft": "새 릴리스에 대한 LinkedIn 게시물 초안을 써 줘. 하지만 예약은 하지 마.",

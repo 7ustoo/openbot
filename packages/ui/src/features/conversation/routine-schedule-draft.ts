@@ -147,7 +147,7 @@ export function routineHoursLabel(window: RoutineHoursWindow, minute = 0, text: 
   }
   const start = splitClock(window.start);
   const end = splitClock(window.end);
-  if (start.meridiem === end.meridiem && window.end >= window.start) {
+  if (text.format.hour12 && start.meridiem === end.meridiem && window.end >= window.start) {
     return t("routine.hours.windowSameHalf", {
       start: shortClockDigits(start),
       end: shortClockDigits(end),
@@ -169,8 +169,11 @@ function shortClockDigits(parts: RoutineClockParts): string {
 }
 
 export function formatRoutineClockShort(value: RoutineClock, text: RoutineText = currentText()): string {
-  const parts = splitClock(value);
-  return routineClockText(shortClockDigits(parts), parts.meridiem === "PM", text);
+  if (text.format.hour12) {
+    const parts = splitClock(value);
+    return routineClockText(shortClockDigits(parts), parts.meridiem === "PM", text);
+  }
+  return formatRoutineClock(value, text);
 }
 
 export function routineRunsPerDayLabel(
@@ -288,7 +291,7 @@ export interface RoutineClockParts {
 export function splitClock(value: RoutineClock): RoutineClockParts {
   const minutes = routineTimeMinutes(value);
   const hour24 = Math.floor(minutes / 60) % 24;
-  return { hour: hour24 % 12 || 12, minute: minutes % 60, meridiem: hour24 >= 12 ? "PM" : "AM" };
+  return { ...clockHourFrom24(hour24), minute: minutes % 60 };
 }
 
 export function joinClock(parts: RoutineClockParts): RoutineClock {
@@ -296,6 +299,17 @@ export function joinClock(parts: RoutineClockParts): RoutineClock {
   const hour24 = parts.meridiem === "PM" ? hour + 12 : hour;
   const minute = clamp(Math.trunc(parts.minute), 0, 59);
   return `${String(hour24).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+export function clockHour24(value: RoutineClock): number {
+  const { hour, meridiem } = splitClock(value);
+  return (hour % 12) + (meridiem === "AM" ? 0 : 12);
+}
+
+export function clockHourFrom24(hour24: number): Pick<RoutineClockParts, "hour" | "meridiem"> {
+  const value = Math.trunc(clamp(hour24, 0, 23));
+  if (value < 12) return { hour: value || 12, meridiem: "AM" };
+  return { hour: value === 12 ? value : value - 12, meridiem: "PM" };
 }
 
 export function typedClockHour(typed: number, meridiem: RoutineMeridiem): Pick<RoutineClockParts, "hour" | "meridiem"> {

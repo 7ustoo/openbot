@@ -447,11 +447,18 @@ export function isClaudeTaskNotification(text: string): boolean {
   return text.startsWith("<task-notification>") || text.startsWith(`<${LOST_BACKGROUND_WORK_TAG}>`);
 }
 
+export function isClaudeCompactionSummary(text: string): boolean {
+  return text.startsWith("This session is being continued from a previous conversation that ran out of context.");
+}
 
 export function isClaudeLocalCommand(text: string): boolean {
   return /^<(?:command-name|local-command-stdout|local-command-stderr)>/.test(text.trimStart());
 }
 
+export function isClaudeInterruptMarker(text: string): boolean {
+  const marker = text.trim();
+  return marker.startsWith("[Request interrupted by user") && marker.indexOf("]") === marker.length - 1;
+}
 
 function isStoredClaudeNotice(message: ConversationMessage): boolean {
   return (

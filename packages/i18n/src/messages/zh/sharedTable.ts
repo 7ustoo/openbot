@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/sharedTable";
+
+export const messages = {
   "sharedTable.title": "表格",
   "sharedTable.description": "助手在任务之间保存的数据，并标明创建每组记录的助手",
   "sharedTable.close": "关闭表格",
@@ -14,3 +18,4 @@
   "sharedTable.records": {
     other: "共 {count} 条记录",
   },
+} as const satisfies PartialTranslation<typeof source>;

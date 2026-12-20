@@ -1,12 +1,28 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/usage";
+
+export const messages = {
+  "usage.metric.cost": "Maliyet",
   "usage.metric.tokens": "Token",
+  "usage.period.days7": "7 gün",
+  "usage.period.days30": "30 gün",
+  "usage.period.days90": "90 gün",
+  "usage.period.year": "1 yıl",
   "usage.unavailable": "Mevcut değil",
   "usage.noCostEstimate": "Maliyet tahmini yok",
+  "usage.exactCost": "{amount} USD",
+  "usage.tokensAmount": "{tokens} token",
+  "usage.chart.costDescription":
     "Sağlayıcıya göre USD cinsinden tahmini maliyet. Kesin değerler Günlük verileri görüntüle ile kullanılabilir.",
+  "usage.chart.tokensDescription":
     "Sağlayıcıya göre önbellek okumaları hariç token sayısı. Kesin değerler Günlük verileri görüntüle ile kullanılabilir.",
   "usage.chart.weekOf": "{date} haftası",
+  "usage.column.cost": "Maliyet",
   "usage.column.share": "Oran",
   "usage.column.tokens": "Token",
   "usage.column.cacheHitRate": "Önbellek isabet oranı",
+  "usage.column.date": "Tarih",
+  "usage.column.costUsd": "Maliyet · USD",
   "usage.column.loads": "Yükleme",
   "usage.column.agents": "Ajanlar",
   "usage.empty": "Bu aralıkta kayıtlı kullanım yok.",
@@ -40,6 +56,9 @@
   "usage.totals.assistantMessages": "Asistanın tamamlanan mesajları",
   "usage.breakdown.title": "Dağılım",
   "usage.breakdown.label": "Kullanım dağılımı",
+  "usage.breakdown.model": "Model",
+  "usage.breakdown.agent": "Ajan",
+  "usage.breakdown.day": "Gün",
   "usage.breakdown.skill": "Beceri",
   "usage.breakdown.byModel": "Kullanım, modele göre",
   "usage.breakdown.byAgent": "Kullanım, ajana göre",
@@ -50,12 +69,14 @@
   "usage.footer": "Veri toplama başladı: {started} · Güncellendi: {updated}",
   "usage.updatedNever": "hiç",
   "usage.about.title": "Tahminler hakkında bilgi",
+  "usage.about.body":
     "USD cinsinden API eşdeğeri token maliyeti. Bu bir tahmindir, abonelik ücreti değildir. Ayrı araç ve medya ücretleri hesaplanmaz. Bilinmeyen fiyatlar ve eksik kullanım kullanılamıyor olarak kalır. Paylar yalnızca bilinen tutarları kullanır; kısmi veriler toplamları olduğundan düşük gösterebilir.",
   "usage.about.tokens":
     "Token sayıları önbellek okumalarını içermez. Bir turdaki her model isteği önbellekteki konuşmayı yeniden okur, bu yüzden önbellek okumaları diğer token'ların katları kadar olabilir. Toplamlar bunları “Önbelleğe alınan girdi” olarak gösterir.",
   "usage.about.cacheHitRate":
     "Önbellek isabet oranı, önbelleğe alınan girdinin tüm girdiye bölümüdür: önbelleğe alınan girdi, önbelleğe alınmayan girdi ve önbellek oluşturma.",
   "usage.panel.label": "Ajanların kullanımı",
+  "usage.panel.title": "Kullanım",
   "usage.panel.allAgents": "Bütün ajanlar",
   "usage.panel.workflows": "İş akışları",
   "usage.panel.agents": "Kullanım için ajanlar",
@@ -63,6 +84,7 @@
   "usage.panel.period": "Kullanım aralığı",
   "usage.panel.refresh": "Kullanım bilgisini yenile",
   "usage.panel.loading": "Kullanım bilgisi yükleniyor…",
+  "usage.panel.unsupported":
     "Bu ana makine ajan analitiğini desteklemiyor. Bu görünümü kullanmak için ana makineyi güncelleyin.",
   "usage.panel.loadFailed": "Kullanım yüklenemedi. Bağlantıyı ve tarih aralığını denetleyin.",
   "usage.machine.label": "Makine kullanımı. CPU: {cpu}, bellek: {memory}",
@@ -88,3 +110,4 @@
   "usage.savings.planPrice": "{plan} · {price}/ay",
   "usage.savings.planSelect": "{provider} planı",
   "usage.savings.hide": "Tasarrufu gizle",
+} as const satisfies PartialTranslation<typeof source>;

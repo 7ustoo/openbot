@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/update";
+
+export const messages = {
   "error.update.unsupported": "已安装的桌面版本才提供更新。",
   "error.update.notReady": "没有可安装的更新。",
   "error.update.restartFailed": "OpenBot 重启失败，更新没有安装。",
@@ -18,6 +22,7 @@
   "error.update.checkNoRelease": "没有找到适用于此平台的已发布更新。OpenBot 会在几分钟后自动重试。",
   "error.update.managedByNix": "此 OpenBot 副本的更新由 Nix 安装。请使用 Nix 更新它。",
   "error.update.managedByHost": "这台 Mac 上的更新由主机安装。更新会保持就绪，直到主机进行维护。",
+  "error.update.siblingSession":
     "此应用的另一个 OpenBot 会话仍在运行。请先在其他每个 macOS 用户账户中停止 OpenBot，然后重新安装更新。",
   "error.update.siblingSessionSameAccount": "此用户账户中仍有另一个 OpenBot 进程在运行。请退出它，然后重新安装更新。",
   "error.update.siblingCheckFailed": "无法验证其他 OpenBot 会话。请在安装之前重试。",
@@ -30,3 +35,4 @@
   "error.update.remoteDisabled": "这台电脑已关闭来自服务器管理员的更新。",
   "error.update.restartStarted": "OpenBot 正在重启，以便安装更新。",
   "error.update.alreadyRestarting": "OpenBot 正在重启中。",
+} as const satisfies PartialTranslation<typeof source>;

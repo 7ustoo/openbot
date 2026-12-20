@@ -1,15 +1,27 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/usage";
+
+export const messages = {
   "usage.metric.cost": "Costi",
+  "usage.metric.tokens": "Token",
   "usage.period.days7": "Ultimi 7 giorni",
   "usage.period.days30": "Ultimi 30 giorni",
   "usage.period.days90": "Ultimi 90 giorni",
   "usage.period.year": "Ultimo anno",
+  "usage.unavailable": "Non disponibile",
   "usage.noCostEstimate": "Nessuna stima del costo",
+  "usage.exactCost": "{amount} USD",
+  "usage.tokensAmount": "{tokens} token",
+  "usage.chart.costDescription":
     "Costo stimato in USD per provider. I valori esatti sono disponibili con Visualizza dati giornalieri.",
+  "usage.chart.tokensDescription":
     "Token senza letture della cache per provider. I valori esatti sono disponibili con Visualizza dati giornalieri.",
   "usage.chart.weekOf": "Settimana del {date}",
   "usage.column.cost": "Costi",
   "usage.column.share": "Percentuale",
+  "usage.column.tokens": "Token",
   "usage.column.cacheHitRate": "Percentuale di hit della cache",
+  "usage.column.date": "Data",
   "usage.column.costUsd": "Costi · USD",
   "usage.column.loads": "Caricamenti",
   "usage.column.agents": "Agenti",
@@ -39,10 +51,14 @@
   "usage.totals.cachedInput": "Input dalla cache",
   "usage.totals.uncachedInput": "Input senza cache",
   "usage.totals.cacheCreation": "Scrittura nella cache",
+  "usage.totals.output": "Output",
   "usage.totals.userMessages": "Messaggi dell’utente",
   "usage.totals.assistantMessages": "Messaggi dell’assistente completati",
   "usage.breakdown.title": "Ripartizione",
   "usage.breakdown.label": "Dettaglio dell’utilizzo",
+  "usage.breakdown.model": "Modello",
+  "usage.breakdown.agent": "Agente",
+  "usage.breakdown.day": "Giorno",
   "usage.breakdown.skill": "Skill",
   "usage.breakdown.byModel": "Utilizzo suddiviso per modello",
   "usage.breakdown.byAgent": "Utilizzo suddiviso per agente",
@@ -51,19 +67,24 @@
   "usage.breakdown.skillEmpty": "Nessuna skill caricata in questo periodo.",
   "usage.unknownModel": "Modello non noto",
   "usage.footer": "Raccolta avviata il {started} · Aggiornato {updated}",
+  "usage.updatedNever": "mai",
   "usage.about.title": "Su queste stime",
+  "usage.about.body":
     "Costo dei token in USD equivalente all’API. È una stima, non un addebito dell’abbonamento. Le tariffe separate di strumenti e contenuti multimediali non sono calcolate. I prezzi sconosciuti e l’utilizzo incompleto restano non disponibili. Le quote usano solo importi noti; dati parziali possono far sottostimare i totali.",
   "usage.about.tokens":
     "I conteggi dei token non includono le letture dalla cache. Ogni richiesta al modello in un turno rilegge la conversazione in cache, quindi le letture dalla cache possono essere molte volte superiori agli altri token. I totali le mostrano come «Input in cache».",
   "usage.about.cacheHitRate":
     "La percentuale di hit della cache è l’input in cache diviso per tutto l’input: input in cache, input non in cache e creazione della cache.",
   "usage.panel.label": "Utilizzo degli agenti",
+  "usage.panel.title": "Utilizzo",
+  "usage.panel.allAgents": "Tutti gli agenti",
   "usage.panel.workflows": "Flussi di lavoro",
   "usage.panel.agents": "Agenti dell’utilizzo",
   "usage.panel.metric": "Metrica dell’utilizzo",
   "usage.panel.period": "Periodo dell’utilizzo",
   "usage.panel.refresh": "Aggiorna utilizzo",
   "usage.panel.loading": "Caricamento dell’utilizzo…",
+  "usage.panel.unsupported":
     "Questo host non supporta le analisi degli agenti. Aggiorna l’host per usare questa vista.",
   "usage.panel.loadFailed": "Impossibile caricare l’utilizzo. Controlla la connessione e l’intervallo di date.",
   "usage.machine.label": "Uso della macchina. CPU: {cpu}, memoria: {memory}",
@@ -92,3 +113,4 @@
   "usage.savings.planPrice": "{plan} · {price}/mese",
   "usage.savings.planSelect": "Piano {provider}",
   "usage.savings.hide": "Nascondi risparmio",
+} as const satisfies PartialTranslation<typeof source>;

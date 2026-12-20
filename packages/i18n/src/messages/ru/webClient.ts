@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/webClient";
+
+export const messages = {
   "webClient.loading": "OpenBot загружается…",
   "webClient.loadingLine.wake": "Агенты ещё просыпаются…",
   "webClient.loadingLine.coffee": "Готовим агентам кофе…",
@@ -23,6 +27,7 @@
   "webClient.notice.findingHosts": "Поиск ваших серверов",
   "webClient.notice.hostsFailed": "Не удалось загрузить ваши серверы",
   "webClient.notice.connectComputer": "Подключите сервер",
+  "webClient.connect.description":
     "Запустите OpenBot на своём компьютере, чтобы общаться с агентами из этого браузера. К серверу можно также присоединиться по приглашению.",
   "webClient.connect.descriptionHosted":
     "Создайте размещённый сервер, чтобы общаться с агентами из этого браузера. Также можно запустить OpenBot на своём компьютере или присоединиться к серверу по приглашению.",
@@ -38,6 +43,7 @@
   "webClient.otherTab.description": "OpenBot может использовать сервер только в одной вкладке одновременно.",
   "webClient.otherTab.useHere": "Использовать здесь",
   "webClient.agent.modelsFailed": "Не удалось загрузить модели сервера.",
+  "webClient.agent.refreshFailed":
     "Агент создан, но рабочее пространство не обновилось. Перезагрузите страницу, прежде чем повторять.",
   "webClient.agent.unconfirmed":
     "Результат не подтверждён. Закройте эту форму и проверьте сервер, прежде чем повторять.",
@@ -58,12 +64,14 @@
   "webClient.error.invitationOffline": "Приглашение принято, но сервер не в сети. Повторите попытку.",
   "webClient.error.otherConversation": "Сервер вернул другой диалог.",
   "webClient.error.messageTooLong": "Слишком длинное сообщение.",
+  "webClient.error.deliveryUnconfirmed":
     "Доставка сообщения не подтверждена. Прежде чем отправлять снова, обновите страницу и просмотрите диалог.",
   "webClient.error.sidebarLayout": "Этот сервер не поддерживает изменение структуры боковой панели.",
   "webClient.error.deleteOffline": "Подключитесь к серверу, прежде чем удалять агента.",
   "webClient.error.attachmentLimit": "В сообщении может быть не больше вложений: {limit}.",
   "webClient.error.linkBlocked": "Открыть эту ссылку нельзя.",
   "webClient.error.fileTransfer": "Не удалось передать файл.",
+  "webClient.error.noLocks":
     "Этот браузер не может защитить соединение с сервером. Используйте актуальный браузер для компьютера.",
   "webClient.error.otherTab": "Этот сервер открыт в другой вкладке. Закройте то подключение, прежде чем повторять.",
   "webClient.error.connectionClosed": "Соединение браузера закрыто.",
@@ -74,15 +82,19 @@
   "webClient.error.connectionChanging": "Подключение к серверу меняется.",
   "webClient.error.identityChanged": "Идентификатор сервера изменился. Подключение отклонено.",
   "webClient.error.connectionUnavailable": "Подключение к серверу недоступно.",
+  "webClient.error.incompatible":
     "Этот сервер несовместим с веб-версией OpenBot. Обновите сервер и заново загрузите страницу.",
+  "webClient.error.sendUnconfirmed":
     "Доставка сообщения не подтверждена. Обновите страницу, прежде чем отправлять его снова.",
   "webClient.error.fileType": "Обновите сервер, чтобы прикреплять файлы этого типа.",
   "webClient.error.uploadCancelled": "Загрузка вложения отменена.",
   "webClient.error.duplication": "Этот сервер не поддерживает дублирование агентов.",
   "webClient.error.connectServerFirst": "Для начала подключитесь к этому серверу.",
+  "webClient.error.agentInstallNotAllowed":
     "Добавить здесь агента может только владелец или администратор, а на сервере должна работать актуальная версия OpenBot.",
   "webClient.error.linkDesktopOnly": "Эту ссылку можно открыть только в приложении для компьютера.",
   "webClient.error.saveEndpointOffline": "Подключитесь к серверу, чтобы сохранить эндпоинт.",
   "webClient.error.removeEndpointOffline": "Подключитесь к серверу, чтобы удалить эндпоинт.",
   "webClient.error.hostNotConnected": "Сервер не подключён.",
   "webClient.error.memberNotFound": "Такого участника нет.",
+} as const satisfies PartialTranslation<typeof source>;

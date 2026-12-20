@@ -1,5 +1,11 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/settings";
+
+export const messages = {
+  "settings.language.title": "Idioma",
   "settings.language.description": "Menus, botões e mensagens do OpenBot aparecem neste idioma.",
   "settings.language.system": "Igual ao sistema",
+  "settings.appearance.title": "Aparência",
   "settings.appearance.theme.title": "Tema",
   "settings.appearance.theme.description": "Cores claras ou escuras. “Sistema” segue o ajuste do seu dispositivo.",
   "settings.appearance.theme.system": "Sistema",
@@ -53,7 +59,16 @@
   "settings.logoColor.description": "Aparece no Dock, na barra de tarefas e na Dynamic Island.",
   "settings.logoColor.buildNote":
     "Esta compilação mantém sua própria cor de logotipo. A escolha vale para o app de produção.",
+  "settings.logoColor.lavender": "Lavanda",
+  "settings.logoColor.green": "Verde",
   "settings.logoColor.gold": "Ouro",
+  "settings.logoColor.terracotta": "Terracota",
+  "settings.logoColor.blue": "Azul",
+  "settings.logoColor.rose": "Rosê",
+  "settings.logoColor.pink": "Rosa",
+  "settings.logoColor.beige": "Bege",
+  "settings.logoColor.gray": "Cinza",
+  "settings.logoColor.white": "Branco",
   "settings.chatBackground.title": "Fundo do chat",
   "settings.chatBackground.description":
     "Cada tema mantém a sua própria cor. Uma cor que dificulta a leitura do texto fica mais escura ou mais clara.",
@@ -131,18 +146,27 @@
   "settings.useGpu.restartTitle": "Reinicialização necessária",
   "settings.useGpu.restartDescription":
     "O OpenBot usa esta escolha depois de reiniciar. Ele reinicia quando os agentes estiverem ociosos.",
+  "settings.useGpu.restart": "Reiniciar o OpenBot",
   "settings.externalLinks.title": "Links externos abrem em",
   "settings.externalLinks.description":
     "Links de chats, páginas de login e páginas de cobrança abrem aqui. Com o OpenBot, só os links dos chats da janela principal com agentes deste computador abrem no OpenBot. Os outros links abrem no navegador padrão.",
   "settings.externalLinks.defaultBrowser": "Navegador predefinido",
+  "settings.externalLinks.openbot": "OpenBot",
+  "settings.externalLinks.defaultBrowserNamed": "Navegador padrão ({name})",
   "settings.externalLinks.otherApp": "Outro app…",
   "settings.externalLinks.command": "Comando…",
   "settings.externalLinks.commandLabel": "Comando do navegador",
   "settings.externalLinks.commandPlaceholder": "Caminho do programa ou comando",
   "settings.externalLinks.useCommand": "Usar",
+  "settings.externalLinks.fallback.title": "Não foi possível abrir {name}",
   "settings.externalLinks.fallback.description": "O link abriu no navegador padrão.",
+  "settings.sendShortcut.title": "Atalho de envio",
+  "settings.sendShortcut.description": "Escolha as teclas que enviam uma mensagem neste dispositivo e navegador.",
   "settings.chatOrder.description":
     "Escolha como a barra lateral ordena as conversas neste dispositivo. Manual e Atividade recente desativam o grupo Não lidas.",
+  "settings.sendShortcut.enter": "Enter para enviar",
+  "settings.sendShortcut.modEnterMac": "⌘Enter para enviar",
+  "settings.sendShortcut.modEnterWin": "Ctrl+Enter para enviar",
   "settings.showAgentSteps.title": "Mostrar etapas do agente",
   "settings.showAgentSteps.description":
     "Abre por padrão o raciocínio, as etapas de ferramentas e as mudanças de memória de cada turno neste dispositivo e navegador.",
@@ -208,10 +232,13 @@
   "settings.backgroundProcesses.stop": "Parar",
   "settings.backgroundProcesses.stopLabel": "Parar o processo {pid}",
   "settings.backgroundProcesses.stopFailed": "Não foi possível parar o processo.",
+  "settings.keepRemoteSessions.title": "Conexão rápida a servidores",
+  "settings.keepRemoteSessions.description":
     "Mantenha a conexão com os servidores em que você entrou entre as inicializações. O OpenBot inicia cerca de um segundo mais rápido. Ao sair do OpenBot, o serviço do OpenBot não fecha a conexão.",
   "settings.permissions.title": "Permissões",
   "settings.notifications.whatYouHear": "Sobre o que você é avisado",
   "settings.notifications.allDevices": "Todos os meus dispositivos",
+  "settings.notifications.thisComputer": "Este computador",
   "settings.notifications.thisBrowser": "Este navegador",
   "settings.notificationMatrix.muteOptions": "Opções de silêncio de {name}",
   "settings.notificationMatrix.levelsOf": "Notificações de {name}",
@@ -225,6 +252,7 @@
   "settings.notificationMatrix.thisComputerOnly": "Só este computador",
   "settings.notificationMatrix.thisBrowserOnly": "Só este navegador",
   "settings.notificationMatrix.updateServer": "Atualize o OpenBot neste servidor para escolher agentes",
+  "settings.notificationMatrix.loading": "Carregando agentes…",
   "settings.notificationMatrix.loadFailed": "Não foi possível carregar os agentes deste servidor.",
   "settings.notificationRules.defaultsDescription":
     "Ative cada tipo de notificação que você quiser. Este é o padrão para todos os servidores, agentes e canais.",
@@ -260,6 +288,7 @@
   "settings.notificationRules.wholeServer": "Servidor inteiro",
   "settings.notificationRules.offline": "Offline. Você pode mudar isso quando o servidor voltar.",
   "settings.notificationRules.loadFailed": "Não foi possível carregar as notificações deste servidor.",
+  "settings.notificationRules.unknownAgent": "Agente removido",
   "settings.notificationRules.unknownChannel": "Canal removido",
   "settings.notificationRules.usesServer": "Usa {server}: {summary}",
   "settings.notificationRules.deviceOnly": "Só {device}",
@@ -315,6 +344,7 @@
   "settings.notificationPreview.title": "Mostrar prévia da mensagem",
   "settings.notificationPreview.description": "Mostre nas notificações o início da resposta ou da pergunta do agente.",
   "settings.testNotification.title": "Testar notificação",
+  "settings.testNotification.description":
     "Exiba uma agora. Se ela não aparecer, permita as notificações do OpenBot nas configurações do sistema.",
   "settings.testNotification.action": "Fazer teste",
   "settings.testNotification.failed": "Falha ao exibir uma notificação.",
@@ -334,6 +364,7 @@
   "settings.notch.title": "Funcionamento",
   "settings.notch.show.title": "Mostrar o status no entalhe do MacBook",
   "settings.notch.show.titleTopOfScreen": "Mostrar o status no topo da tela",
+  "settings.notch.show.description":
     "Mostre a atividade dos agentes e os itens que precisam de atenção na parte de cima de cada tela.",
   "settings.notch.xwayland.title": "Reinício necessário",
   "settings.notch.xwayland.description":
@@ -350,8 +381,11 @@
   "settings.notch.servers.title": "Servidores",
   "settings.notch.servers.description": "Escolha os servidores cujos itens a ilha mostra.",
   "settings.notch.servers.later": "Mostrar servidores adicionados depois",
+  "settings.notch.size.title": "Tamanho",
   "settings.notch.size.description": "Em uma tela com entalhe, a ilha nunca fica menor que o entalhe.",
   "settings.notch.size.reset": "Restaurar o padrão",
+  "settings.notch.size.width": "Largura",
+  "settings.notch.size.height": "Altura",
   "settings.notch.size.previewNotch": "Tela embutida",
   "settings.notch.size.previewIsland": "Monitor externo",
   "settings.agentDock.title": "Comportamento",
@@ -401,7 +435,9 @@
   "settings.agentDock.agents.description": "Os agentes de {server}. Cada servidor tem seu próprio dock.",
   "settings.agentDock.agents.empty": "Este servidor ainda não tem agentes.",
   "settings.analytics.title": "Vincular a análise à minha conta",
+  "settings.analytics.description":
     "Ativado: metadados de uso e confiabilidade vão para a análise auto-hospedada do OpenBot com o ID e o e-mail da sua conta, os sites que você e seus agentes visitam, o uso de ferramentas e um resumo diário da sua configuração. Desativado: só o uso básico, como turnos e contagem de tokens, vai com um ID de instalação aleatório. Chats, arquivos e prompts nunca são enviados.",
+  "settings.analytics.webDescription":
     "Ativado: os metadados de uso e confiabilidade vão para o serviço de análise hospedado pelo próprio OpenBot com o ID e o e-mail da sua conta. Desativado: os mesmos metadados vão só com um ID de instalação aleatório. Chats, arquivos e prompts nunca são enviados. Esta configuração se aplica a este navegador.",
   "settings.telemetryOff.title": "Desativar toda a telemetria",
   "settings.telemetryOff.description":
@@ -410,6 +446,7 @@
   "settings.telemetryOff.confirmDescription":
     "O OpenBot para de enviar dados de uso e relatórios de erro deste app e do servidor deste computador. Quando algo falhar, não veremos, então a correção pode demorar mais.",
   "settings.telemetryOff.confirm": "Desativar",
+  "settings.tab.general.title": "Geral",
   "settings.tab.general.description": "Escolha como os chats funcionam e o que o OpenBot compartilha.",
   "settings.tab.agents.title": "Agentes",
   "settings.tab.agents.description":
@@ -419,14 +456,18 @@
   "settings.tab.voice.title": "Voz",
   "settings.tab.voice.description":
     "Ditado na caixa de mensagem. Os modelos locais rodam neste computador; o ElevenLabs e o Groq rodam na nuvem.",
+  "settings.tab.computerUse.title": "Uso do computador",
   "settings.tab.computerUse.description":
     "Permita que os agentes do OpenBot deste computador vejam e usem os apps dele. Agentes de outro servidor usam o computador desse servidor.",
+  "settings.tab.profile.title": "Perfil",
   "settings.tab.profile.description": "Defina como você aparece no OpenBot.",
   "settings.tab.mobileConnect.title": "Mobile Connect",
   "settings.tab.mobileConnect.description": "Entre com segurança no seu celular.",
+  "settings.tab.dynamicIsland.title": "Dynamic Island",
   "settings.tab.dynamicIsland.description": "Escolha quando a ilha aparece e qual o tamanho dela.",
   "settings.tab.agentDock.title": "Dock de agentes",
   "settings.tab.agentDock.description": "Escolha onde o dock aparece e quais agentes ficam nele.",
+  "settings.tab.updates.title": "Atualizações",
   "settings.tab.updates.description": "Mantenha o OpenBot em dia neste computador.",
   "settings.tab.billing.title": "Faturamento",
   "settings.tab.billing.description": "Licença, planos dos servidores, forma de pagamento e faturas.",
@@ -439,6 +480,7 @@
   "settings.appBehavior.startTitle": "Iniciar e sair",
   "settings.appBehavior.backgroundTitle": "Segundo plano",
   "settings.sections.group.account": "Conta",
+  "settings.sections.group.thisComputer": "Este computador",
   "settings.sections.label": "Seções de configurações",
   "settings.panel.resize": "Redimensionar o painel direito",
   "settings.preferences.loadFailed": "Não foi possível carregar suas configurações.",
@@ -446,12 +488,15 @@
   "settings.agentSelect.placeholder": "Selecione um agente",
   "settings.agentSelect.empty": "Sem agentes locais",
   "settings.agentSelect.label": "Instalar para",
+  "settings.disconnect.action": "Desconectar",
+  "settings.disconnect.pending": "Desconectando…",
   "settings.mobileConnect.phones.title": "Seus celulares",
   "settings.mobileConnect.phones.description": "Celulares que usam o OpenBot com esta conta.",
   "settings.mobileConnect.phones.add": "Adicionar celular",
   "settings.mobileConnect.phones.empty.title": "Nenhum celular ainda",
   "settings.mobileConnect.phones.empty.description":
     "Converse com seus agentes e acompanhe o trabalho deles pelo celular.",
+  "settings.mobileConnect.devices.lastActive": "Última atividade: {time}",
   "settings.mobileConnect.add.title": "Adicionar um celular",
   "settings.mobileConnect.add.question": "O OpenBot está instalado no celular?",
   "settings.mobileConnect.add.signIn.title": "Sim, entrar",
@@ -467,6 +512,7 @@
   "settings.mobileConnect.qr.signIn": "Leia no app OpenBot",
   "settings.mobileConnect.qr.permanent": "Código permanente",
   "settings.mobileConnect.qr.connected": "{name} conectado",
+  "settings.mobileConnect.step.open": "Abra o OpenBot no celular.",
   "settings.mobileConnect.step.scan": "Toque em Ler código QR.",
   "settings.mobileConnect.step.point": "Aponte a câmera para esta tela.",
   "settings.mobileConnect.code.expired": "Código expirado",
@@ -481,6 +527,7 @@
   "settings.mobileConnect.generating": "Criando…",
   "settings.mobileConnect.code.cancel": "Cancelar código",
   "settings.mobileConnect.qrLabel": "Código QR de login do Conectar celular",
+  "settings.mobileConnect.link.title": "Link permanente",
   "settings.mobileConnect.link.create": "Gerar link",
   "settings.mobileConnect.link.cardHint": "Para um celular em que você entra com frequência",
   "settings.mobileConnect.link.usedBy": { one: "Usado por {count} celular", other: "Usado por {count} celulares" },
@@ -524,8 +571,13 @@
     "Tailscale ou este Wi-Fi. Os dispositivos ainda entram com o OpenBot. Chats e arquivos nunca passam pelos servidores do OpenBot, e os dispositivos só se conectam nessa rede.",
   "settings.mobileConnect.route.error.load": "Não foi possível carregar como os dispositivos se conectam.",
   "settings.mobileConnect.route.error.save": "Não foi possível alterar como os dispositivos se conectam.",
+  "settings.mobileConnect.disconnectInfo.description":
     "O acesso é revogado na hora. O app para celular pode continuar mostrando a tela atual até ser reaberto ou voltar do segundo plano.",
+  "settings.mobileConnect.devices.via.code": "Código de uso único",
+  "settings.mobileConnect.devices.via.link": "Link permanente",
+  "settings.mobileConnect.devices.disconnectLabel": "Desconectar {name}",
   "settings.mobileConnect.platform.mobile": "Móvel",
+  "settings.mobileConnect.error.loadBeforeGenerate":
     "Falha ao carregar os dispositivos conectados antes de gerar um código.",
   "settings.mobileConnect.error.generate": "Não foi possível gerar um código do Mobile Connect.",
   "settings.mobileConnect.error.cancel": "Não foi possível cancelar o código.",
@@ -596,6 +648,8 @@
   "settings.profile.insights.cost": "Custo estimado",
   "settings.profile.teammates.title": "Colegas mais ativos",
   "settings.profile.models.title": "Uso de modelos",
+  "settings.profile.account.title": "Conta",
+  "settings.profile.email.title": "E-mail",
   "settings.profile.email.description": "Serve para fazer login no OpenBot.",
   "settings.profile.deletion.title": "Excluir conta",
   "settings.profile.deletion.description":
@@ -644,6 +698,7 @@
   "settings.profile.deletion.dialog.hold": "Segure para excluir a conta",
   "settings.profile.deletion.dialog.holdHint": "Mantenha o botão pressionado por 2 segundos.",
   "settings.profile.sessions.title": "Sessões de conta",
+  "settings.profile.sessions.description":
     "As sessões continuam ativas até você sair ou desconectá-las. Desconectar também encerra as conexões remotas ativas desta conta.",
   "settings.profile.sessions.loading": "Carregando as sessões…",
   "settings.profile.sessions.refresh": "Atualizar as sessões",
@@ -666,6 +721,7 @@
   "settings.updates.earlyAccess.title": "Acesso antecipado",
   "settings.updates.earlyAccess.description":
     "O OpenBot recebe cada versão enquanto ela é liberada, antes da maioria dos computadores.",
+  "settings.updates.version": "Versão {version}",
   "settings.updates.versionUnknown": "Não identificada",
   "settings.updates.earlyAccess.unstable": "Pode ser instável",
   "settings.updates.followsStable": "Você recebe as atualizações do canal Estável.",
@@ -674,6 +730,7 @@
   "settings.updates.autoDownload.title": "Fazer download automático de atualizações",
   "settings.updates.autoDownload.description": "Baixe as novas versões assim que estiverem disponíveis.",
   "settings.updates.managed.title": "Gerenciadas pelo Host Manager",
+  "settings.updates.managed.description":
     "As atualizações deste Mac são gerenciadas automaticamente pelo OpenBot Host Manager. Todos os usuários compartilham o mesmo aplicativo OpenBot e são atualizados juntos quando os usuários registrados estão ociosos.",
   "settings.updates.target.latest": "A última atualização do OpenBot",
   "settings.updates.host.upToDate": "Atualizado. O OpenBot Host Manager mantém este Mac em dia.",
@@ -697,10 +754,17 @@
   "settings.updates.status.unsupported": "As atualizações não estão disponíveis nesta versão.",
   "settings.updates.actionFailed": "Falha ao atualizar o OpenBot.",
   "settings.updates.autoInstall.title": "Instalação automática de atualizações",
+  "settings.updates.autoInstall.description":
     "O OpenBot reinicia com uma atualização baixada quando os agentes estão ociosos. Os membros dos seus servidores são desconectados por pouco tempo.",
+  "settings.updates.idleRestart.title": "Reiniciar o OpenBot",
+  "settings.updates.idleRestart.relaunchDescription":
     "O OpenBot reinicia quando nenhum agente está trabalhando. As rotinas continuam sendo executadas até lá.",
+  "settings.updates.idleRestart.updateDescription":
     "O OpenBot instala {target} quando nenhum agente está trabalhando. As rotinas continuam sendo executadas até lá.",
+  "settings.updates.idleRestart.relaunch": "Reiniciar quando ocioso",
+  "settings.updates.idleRestart.update": "Instalar quando ocioso",
   "settings.updates.allowRemote.title": "Permitir atualizações por membros do servidor",
+  "settings.updates.allowRemote.description":
     "Todos os membros do servidor que estiverem conectados podem pedir uma atualização quando este computador estiver ocioso. Donos e admins também podem forçar uma reinicialização.",
   "settings.hostedSites.title": "Sites no ar",
   "settings.hostedSites.unavailable": "A hospedagem de sites não está disponível.",
@@ -708,10 +772,12 @@
     one: "{used} de {count} site em uso",
     other: "{used} de {count} sites em uso",
   },
+  "settings.hostedSites.expiryNote":
     "Os sites expiram 30 dias após a publicação. Peça a um agente que publique ou atualize um site.",
   "settings.hostedSites.empty": "Este servidor ainda não tem um site hospedado. Peça a um agente que publique um.",
   "settings.hostedSites.expires": "Válido até {date}",
   "settings.hostedSites.expiryUnavailable": "Expiração indisponível",
+  "settings.hostedSites.blocked": "Bloqueado",
   "settings.hostedSites.unlinked": "Sem vínculo com um servidor",
   "settings.hostedSites.openLabel": "Ir para {hostname}",
   "settings.hostedSites.deleteLabel": "Apagar {hostname}",
@@ -726,6 +792,7 @@
   "settings.hostedServers.add": "Novo servidor",
   "settings.hostedServers.planSpec": "{plan} · {vcpu} vCPU · {memory} GB de memória · {disk} GB de armazenamento",
   "settings.hostedServers.creating": "Criando servidor…",
+  "settings.hostedServers.usageNote":
     "Um servidor é interrompido cerca de 15 minutos após a última mensagem ou alteração, mesmo com um app aberto. Pressionar uma tecla ou clicar no app, uma mensagem ou uma rotina agendada o inicia de novo. Os agentes e as rotinas dele funcionam com este computador desligado.",
   "settings.hostedServers.empty": "Você ainda não possui um servidor hospedado.",
   "settings.hostedServers.loading": "Carregando servidores hospedados…",
@@ -739,9 +806,11 @@
   "settings.hostedServers.state.stopping": "Desligando",
   "settings.hostedServers.state.stopped": "Desligado",
   "settings.hostedServers.state.waking": "Iniciando de novo",
+  "settings.hostedServers.state.error": "Erro",
   "settings.hostedServers.state.deleted": "Apagado",
   "settings.hostedServers.errorDescription": "Não foi possível iniciar o servidor. Inicie-o para tentar de novo.",
   "settings.hostedServers.paymentDescription": "A configuração começa quando o Stripe confirma o pagamento.",
+  "settings.hostedServers.planEndedDescription":
     "O plano terminou, então o servidor parou. Os dados dele continuam. Renove o plano para iniciá-lo.",
   "settings.hostedServers.planEndedKeptUntil":
     "O plano terminou, então o servidor parou. Seus dados são mantidos até {date}. Renove o plano antes disso para iniciá-lo.",
@@ -756,6 +825,7 @@
   "settings.hostedServers.wakeLabel": "Ligar {name}",
   "settings.hostedServers.deleteLabel": "Apagar {name}",
   "settings.hostedServers.deleteTitle": "Apagar {name}?",
+  "settings.hostedServers.deleteDescription":
     "Isso exclui o servidor para sempre, com os agentes, as conversas e os arquivos dele. Não é possível desfazer.",
   "settings.hostedServers.deleteConfirmLabel": "Para confirmar, digite {name}",
   "settings.hostedServers.deleteNameMismatch": "O nome não confere.",
@@ -764,6 +834,7 @@
   "settings.hostedServers.createFailed": "Falha ao criar o servidor.",
   "settings.hostedServers.wakeFailed": "Falha ao ligar o servidor.",
   "settings.hostedServers.deleteFailed": "Falha ao apagar o servidor.",
+  "settings.hostedServers.plan.label": "Plano",
   "settings.hostedServers.plan.recommended": "Mais vantajoso",
   "settings.hostedServers.plan.soldOut": "Esgotado",
   "settings.hostedServers.plan.perMonth": "por mês",
@@ -779,8 +850,11 @@
   "settings.hostedServers.plan.license.team": "O trabalho precisa de uma licença Team",
   "settings.hostedServers.plan.speed.base": "Velocidade padrão",
   "settings.hostedServers.plan.speed.faster": "{factor}× mais veloz",
+  "settings.hostedServers.plan.starter.name": "Starter",
   "settings.hostedServers.plan.starter.summary": "Para um agente e algumas rotinas.",
+  "settings.hostedServers.plan.standard.name": "Standard",
   "settings.hostedServers.plan.standard.summary": "Indicado para uma equipe pequena com rotinas todo dia.",
+  "settings.hostedServers.plan.pro.name": "Pro",
   "settings.hostedServers.plan.pro.summary": "Para muitos agentes e trabalho intenso no navegador.",
   "settings.voice.dictation.section": "Ditado",
   "settings.voice.model.parakeet.description": "Rápido. Detecta sozinho o idioma falado, em 25 idiomas europeus.",
@@ -892,6 +966,8 @@
   "settings.shortcuts.command.forward": "Avançar",
   "settings.shortcuts.command.toggleSidebar": "Mostrar ou ocultar a barra lateral",
   "settings.shortcuts.command.showShortcuts": "Mostrar atalhos de teclado",
+  "settings.shortcuts.command.openSettings": "Abrir configurações",
+  "settings.shortcuts.command.stopAllAgents": "Parar todos os agentes",
   "settings.shortcuts.command.switchAgent": "Trocar de agente",
   "settings.shortcuts.command.switchServer": "Trocar de servidor",
   "settings.shortcuts.command.zoom": "Zoom",
@@ -930,6 +1006,7 @@
   "settings.voice.model.search": "Pesquisar modelos",
   "settings.voice.model.filter": "Mostrar",
   "settings.voice.model.filter.all": "Todos",
+  "settings.voice.model.filter.local": "Este computador",
   "settings.voice.model.filter.cloud": "Nuvem",
   "settings.voice.model.suggested": "Sugeridos para {languages}",
   "settings.voice.model.changeLanguages": "Alterar idiomas",
@@ -978,6 +1055,7 @@
   "settings.transfer.summary.label": "O que o arquivo contém",
   "settings.transfer.count.files": "{size} de arquivos",
   "settings.transfer.count.noFiles": "Nenhum arquivo",
+  "settings.transfer.count.settings": "Configurações do servidor",
   "settings.transfer.count.noSettings": "Sem configurações do servidor",
   "settings.transfer.includeAgent": "Incluir {name}",
   "settings.transfer.export.title": "Exportar este servidor",
@@ -987,6 +1065,8 @@
   "settings.transfer.meter.files": "de {total} em arquivos do espaço de trabalho",
   "settings.transfer.part.agents": "Agentes e sua configuração",
   "settings.transfer.part.agentsDescription": "{contents}. Sempre no arquivo.",
+  "settings.transfer.part.settings": "Configurações do servidor",
+  "settings.transfer.part.chats": "Histórico de chats",
   "settings.transfer.part.chatsDescription":
     "Os chats e threads laterais com seus arquivos, e o histórico de execuções das rotinas. Os agentes continuam esses chats com o contexto deles.",
   "settings.transfer.part.channels": "Mensagens dos canais",
@@ -1054,6 +1134,7 @@
   "settings.transfer.copy.title": "Copiar agentes para outro servidor",
   "settings.transfer.copy.from": "De",
   "settings.transfer.copy.to": "Para",
+  "settings.transfer.copy.chooseServer": "Escolha um servidor",
   "settings.transfer.copy.search": "Buscar agentes",
   "settings.transfer.copy.agentsOn": "Agentes em {server}",
   "settings.transfer.copy.all": { one: "Todos os agentes ({count})", other: "Todos os agentes ({count})" },
@@ -1124,3 +1205,4 @@
   "settings.googleApps.apps.bar": "{app}: {calls} em {month}",
   "settings.googleApps.tierNotice":
     "O Google muda a política para estes apps em {date}. A partir dessa data, as chamadas gratuitas e os preços podem mudar.",
+} as const satisfies PartialTranslation<typeof source>;

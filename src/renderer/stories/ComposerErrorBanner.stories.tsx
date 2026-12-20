@@ -2,6 +2,7 @@ import { Button } from "@openbot/ui";
 import { ComposerErrorBanner } from "@openbot/ui/features/conversation/ComposerErrorBanner";
 import { ComposerUsageLimitNotice } from "@openbot/ui/features/conversation/ComposerNotice";
 import type { JSX } from "@solidjs/web";
+import { createSignal, Show } from "solid-js";
 import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
@@ -85,10 +86,19 @@ export const GeminiVerificationRequired: Story = {
   ),
 };
 
+function DismissibleLimit() {
+  const [reset, setReset] = createSignal<number | null>(USAGE_RESETS_AT);
+  return (
+    <Show when={reset()} keyed>
+      {(time) => <ComposerUsageLimitNotice provider="codex" onDismiss={() => setReset(null)} resetsAt={time} />}
+    </Show>
+  );
+}
+
 export const BesideTheUsageLimit: Story = {
   render: (args) => (
     <ComposerStack>
-      <ComposerUsageLimitNotice provider="codex" resetsAt={USAGE_RESETS_AT} />
+      <DismissibleLimit />
       <ComposerErrorBanner {...args} />
     </ComposerStack>
   ),

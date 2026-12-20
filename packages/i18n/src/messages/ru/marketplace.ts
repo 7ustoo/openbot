@@ -1,6 +1,14 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/marketplace";
+
+export const messages = {
   "marketplace.category.coding": "Разработка",
+  "marketplace.category.design": "Дизайн",
   "marketplace.category.dataAnalytics": "Аналитика и данные",
+  "marketplace.category.documents": "Документы",
   "marketplace.category.productivity": "Эффективность",
+  "marketplace.category.research": "Исследования",
+  "marketplace.category.automation": "Автоматизация",
   "marketplace.category.other": "Прочее",
   "marketplace.loadFailed": "Не удалось загрузить маркетплейс.",
   "marketplace.loading.skills": "Навыки загружаются",
@@ -11,16 +19,24 @@
   "marketplace.version": "Версия: {version}",
   "marketplace.title": "Маркетплейс",
   "marketplace.kinds": "Типы содержимого маркетплейса",
+  "marketplace.tab.agents": "Агенты",
+  "marketplace.tab.skills": "Навыки",
 
   "marketplace.description.apps": "Подключите инструменты и сервисы, с которыми работают ваши агенты.",
   "marketplace.description.agents": "Готовые агенты со своими инструкциями и навыками.",
   "marketplace.description.skills": "Инструкции, которые учат агента выполнять задачу или работать с инструментом.",
   "marketplace.plugins.missing": "В каталоге OpenBot нет такого плагина.",
   "marketplace.agents.loadingDetail": "Загружаем сведения об агенте…",
+  "marketplace.agents.skills": "Навыки",
+  "marketplace.agents.routines": "Регулярные задачи",
   "marketplace.agents.routineInactive": "Выключена",
 
   "marketplace.agents.by": "автор: {name}",
   "marketplace.agents.routineCount": {
+    one: "{count} регулярная задача",
+    few: "{count} регулярные задачи",
+    many: "{count} регулярных задач",
+    other: "{count} регулярной задачи",
   },
   "marketplace.agents.yours": "Ваши агенты",
   "marketplace.agents.all": "Все агенты",
@@ -36,42 +52,60 @@
   "marketplace.try.readFailed": "OpenBot не смог прочитать навыки этого агента. Повторите попытку.",
   "marketplace.try.enable": "Включите этот навык в настройках агента, чтобы попробовать его.",
   "marketplace.try.repair": "Исправьте этот навык в настройках агента, чтобы попробовать его.",
+  "marketplace.try.update": "Обновите этот навык, чтобы попробовать эту версию.",
   "marketplace.try.composerUnavailable": "Поле ввода для агента недоступно.",
   "marketplace.open": "Открыть {name}",
+  "marketplace.tab.apps": "Приложения",
   "marketplace.crumbs.label": "Путь",
   "marketplace.search.label": "Поиск по маркетплейсу",
+  "marketplace.search.placeholder": "Поиск",
+  "marketplace.installs": {
     one: "Установок: {installs}",
     few: "Установок: {installs}",
     many: "Установок: {installs}",
     other: "Установок: {installs}",
+  },
   "marketplace.filter.clear": "Очистить фильтры",
   "marketplace.noMatch.apps": "Нет приложений, подходящих под этот поиск.",
   "marketplace.noMatch.filters": "По этим фильтрам ничего не найдено.",
+  "marketplace.noMatch.showAgents": {
     one: "Показать агентов: {count}",
     few: "Показать агентов: {count}",
     many: "Показать агентов: {count}",
     other: "Показать агентов: {count}",
+  },
+  "marketplace.noMatch.showApps": {
     one: "Показать приложения: {count}",
     few: "Показать приложения: {count}",
     many: "Показать приложения: {count}",
     other: "Показать приложения: {count}",
+  },
+  "marketplace.noMatch.showSkills": {
     one: "Показать навыки: {count}",
     few: "Показать навыки: {count}",
     many: "Показать навыки: {count}",
     other: "Показать навыки: {count}",
+  },
   "marketplace.empty.agents": "В маркетплейсе пока нет агентов.",
   "marketplace.empty.apps": "В маркетплейсе пока нет приложений.",
   "marketplace.empty.skills": "В маркетплейсе пока нет навыков.",
   "marketplace.properties.creator": "Создатель",
+  "marketplace.properties.category": "Категория",
+  "marketplace.properties.version": "Версия",
   "marketplace.properties.updated": "Дата обновления",
   "marketplace.properties.installs": "Число установок",
+  "marketplace.agent.add": "Добавить",
   "marketplace.agent.addNamed": "Добавить {name}",
+  "marketplace.agent.addAgent": "Добавить агента",
   "marketplace.agent.added": "Уже добавлен",
   "marketplace.agent.updateAvailable": "Есть обновление",
+  "marketplace.agent.update": "Обновить",
   "marketplace.agent.openChat": "Перейти в чат",
+  "marketplace.app.connect": "Подключить",
   "marketplace.app.reconnect": "Подключить заново",
   "marketplace.app.connectNamed": "Подключить {name}",
   "marketplace.app.reconnectNamed": "Подключить заново: {name}",
+  "marketplace.app.connected": "Подключено",
   "marketplace.app.attention": "Нужно внимание",
 
   "marketplace.app.partialTitle": "{name}: установка не завершена",
@@ -79,6 +113,7 @@
   "marketplace.app.pausedTitle": "{name} выключено",
   "marketplace.app.pausedDescription": "Агенты не получают инструменты {name}. «Переподключить» включит его.",
   "marketplace.app.notConnected": "Не подключён",
+  "marketplace.app.paused": "Приостановлено",
   "marketplace.app.custom": "MCP-сервер",
   "marketplace.app.githubTagline": "Репозитории, задачи и pull request'ы",
   "marketplace.app.onePasswordTagline": "Вход на сайты с общими логинами",
@@ -128,14 +163,20 @@
   "marketplace.xApp.agentDoesWork":
     "Пересказывает, переводит, пишет черновики ответов, сохраняет заметки и ставит напоминания",
   "marketplace.xApp.agentDoesNoPost": "Никогда не публикует в X: ответ ждёт в его чате",
+  "marketplace.xApp.addAgent": "Добавить агента",
   "marketplace.xApp.doneTitle": "X готов",
   "marketplace.xApp.doneDescription": "Ответьте на пост в X и упомяните @openbot_. Ответ ждёт в чате X.",
   "marketplace.app.onePasswordCategory": "Логины и управление учётными данными",
   "marketplace.app.yourApps": "Мои приложения",
   "marketplace.app.off": "Выключено",
   "marketplace.app.addCustom": "Добавить своё",
+  "marketplace.app.server": "Сервер",
+  "marketplace.app.command": "Команда",
+  "marketplace.app.address": "Адрес",
   "marketplace.app.disconnect.title": "Отключить {name}",
+  "marketplace.app.disconnect.description":
     "Удалить {name} и его навыки с этого компьютера. Позже его можно подключить снова.",
+  "marketplace.app.disconnect.action": "Отключить",
   "marketplace.app.remove.title": "Убрать сервер",
   "marketplace.app.remove.description": "Агенты перестанут пользоваться этим сервером, а его настройки удалятся.",
   "marketplace.app.remove.action": "Убрать",
@@ -184,10 +225,13 @@
   "marketplace.app.signInDescription":
     "{name} отклонил сохранённый вход. Ваши агенты не смогут его использовать, пока вы не войдёте снова.",
   "marketplace.plugin.aave.tagline": "Aave: данные и транзакции",
+  "marketplace.plugin.aave.description":
     "Aave помогает изучать актуальные рынки Aave V3 и V4, просматривать позиции кошельков и управление DAO, моделировать кредитные операции и готовить некастодиальные транзакции. Каждая транзакция возвращается неподписанной: плагин читает рынки и составляет вызов, а кошелёк остаётся у пользователя.",
+  "marketplace.plugin.aave.app":
     "Актуальные рынки V3 и V4, позиции кошельков, управление DAO и подготовленные транзакции через один сервер MCP.",
   "marketplace.plugin.aave.prompt.stablecoinYield": "Где сейчас можно заработать больше всего на стейблкоинах в Aave?",
   "marketplace.plugin.aave.prompt.usdcRates": "Что сейчас платит больше по USDC: Aave V3 или V4 на Ethereum?",
+  "marketplace.plugin.aave.prompt.healthFactor":
     "Каков коэффициент здоровья у 0x0a42b2f3a0d54157dbd7cc346335a4f1909fc02c и как далеко он от ликвидации?",
   "marketplace.plugin.t3Code.tagline": "Запуск и отслеживание веток T3 Code",
   "marketplace.plugin.t3Code.description":
@@ -222,21 +266,30 @@
     "Только эти агенты получают инструменты T3 Code. Это можно изменить позже на этой странице.",
   "marketplace.t3Code.agents.label": "Агенты, которые могут использовать T3 Code",
   "marketplace.plugin.canva.tagline": "Дизайны, ассеты и экспорт",
+  "marketplace.plugin.canva.description":
     "Canva позволяет создавать и редактировать дизайны словами, искать по собственной библиотеке дизайнов, загружать и упорядочивать ресурсы, экспортировать в формате, нужном для канала, и оставлять комментарии там, где идёт работа. Каждый пользователь входит в собственный аккаунт Canva, и агент может делать всё, что доступно этому аккаунту.",
+  "marketplace.plugin.canva.app":
     "Создание и редактирование дизайнов, поиск по библиотеке, управление ресурсами и брендом, экспорт и комментарии через один MCP-сервер.",
   "marketplace.plugin.canva.prompt.recentDesign": "Покажи мой последний отредактированный дизайн в Canva.",
+  "marketplace.plugin.canva.prompt.socialResize":
     "Измени размер моего постера к запуску для Instagram и экспортируй оба варианта в PNG.",
+  "marketplace.plugin.canva.prompt.deckFromNotes":
     "Преврати эти заметки к релизу в презентацию Canva из шести слайдов.",
   "marketplace.plugin.linear.tagline": "Задачи и приоритизация проектов",
+  "marketplace.plugin.linear.description":
     "Linear позволяет агентам перечислять назначенные задачи, разбирать бэклог, обновлять статусы и составлять черновики новых задач в рабочем пространстве, к которому принадлежит аккаунт, в который выполнен вход. Каждый пользователь входит в собственный аккаунт Linear через браузер.",
+  "marketplace.plugin.linear.app":
     "Поиск задач, разбор, обновление статусов и создание задач через сервер MCP Linear со входом через браузер.",
   "marketplace.plugin.linear.prompt.myWeek": "Какие задачи назначены мне на эту неделю?",
   "marketplace.plugin.linear.prompt.backlog": "Разбери бэклог: что устарело, заблокировано или осталось без владельца?",
   "marketplace.plugin.linear.prompt.newIssue": "Создай задачу о сбое в очереди синхронизации с шагами воспроизведения.",
   "marketplace.plugin.notion.tagline": "Документация и база знаний",
+  "marketplace.plugin.notion.description":
     "Notion позволяет агентам читать и писать страницы, искать по рабочему пространству и вести заметки о встречах и спецификации там, где команда уже работает. Каждый пользователь входит в собственный аккаунт Notion через браузер.",
+  "marketplace.plugin.notion.app":
     "Поиск, чтение и запись страниц и навигация по рабочему пространству через MCP-сервер Notion со входом через браузер.",
   "marketplace.plugin.notion.prompt.findSpec": "Найди актуальную спецификацию запуска и кратко опиши открытые вопросы.",
+  "marketplace.plugin.notion.prompt.meetingNotes":
     "Преврати эти пункты в структурированную заметку о встрече в пространстве моей команды.",
   "marketplace.plugin.notion.prompt.updateDoc": "Обнови документ по онбордингу новым чек-листом релиза.",
 
@@ -271,16 +324,24 @@
     "Поразмышляй над моими воспоминаниями в Hindsight: какие закономерности ты видишь в моей работе за последний месяц?",
   "marketplace.plugin.hindsight.hint.apiKey": "Создайте ключ на странице Connect в Hindsight Cloud.",
   "marketplace.plugin.figma.tagline": "Макеты и прототипы",
+  "marketplace.plugin.figma.description":
     "Figma позволяет агентам читать файлы дизайна, изучать компоненты, стили и переменные и передавать инженерам производственные спецификации. Она подключается к серверу MCP в приложении Figma для компьютера на этом компьютере. Сервер может только читать дизайны; поддержка записи в разработке.",
+  "marketplace.plugin.figma.app":
     "Контекст дизайна, метаданные, переменные и скриншоты через сервер MCP в приложении Figma для компьютера. Пока только чтение.",
+  "marketplace.plugin.figma.prompt.handoff":
     "Подготовь передачу файла оформления заказа: перечисли экраны, компоненты и стили.",
   "marketplace.plugin.figma.prompt.audit": "Проверь этот файл на непоследовательные отступы и использование цвета.",
   "marketplace.plugin.figma.prompt.assets": "Выгрузи маркетинговые значки в масштабе 2x для пакета приложения.",
   "marketplace.plugin.paper.tagline": "Дизайн-холст на основе HTML и CSS",
+  "marketplace.plugin.paper.description":
     "Paper позволяет агентам читать и записывать файл дизайна, открытый в Paper Desktop: изучать артборды, выделения, вычисленные стили, JSX и токены, а также создавать и менять фреймы, текст и стили. Установите Paper Desktop, один раз откройте его и откройте файл, прежде чем начинать. OpenBot запускает Paper CLI, который устанавливает Paper Desktop. Ключ для Paper не нужен. Инструменты записи меняют открытый файл, поэтому проверяйте каждую запись, прежде чем одобрить её.",
+  "marketplace.plugin.paper.app":
     "Читает и записывает открытый файл Paper Desktop через локальный сервер MCP, который ретранслирует Paper CLI. Нужен Paper Desktop с открытым файлом.",
+  "marketplace.plugin.paper.prompt.implement":
     "Реализуй выбранный фрейм Paper в этой кодовой базе по нашим правилам оформления кода.",
+  "marketplace.plugin.paper.prompt.codeToDesign":
     "Возьми стили из этого репозитория и спроектируй в Paper страницу настроек.",
+  "marketplace.plugin.paper.prompt.tokens":
     "Перечисли токены дизайна в открытом файле Paper и сравни их с нашей темой.",
   "marketplace.plugin.higgsfield.tagline": "ИИ-изображения, видео и аудио",
   "marketplace.plugin.higgsfield.description":
@@ -320,7 +381,9 @@
   "marketplace.plugin.appleApps.prompt.schedule":
     "Найдите последнее письмо о встрече по проекту и добавьте эту встречу в мой календарь.",
   "marketplace.plugin.sentry.tagline": "Ошибки и разбор сбоев",
+  "marketplace.plugin.sentry.description":
     "Sentry позволяет агентам искать недавние ошибки, изучать трассировки стека и затронутые релизы и кратко описывать, что сломалось после деплоя. Каждый пользователь входит в собственный аккаунт Sentry через браузер.",
+  "marketplace.plugin.sentry.app":
     "Поиск ошибок, изучение проблем и состояние релизов через сервер MCP Sentry со входом через браузер.",
   "marketplace.plugin.sentry.prompt.newErrors": "Какие новые ошибки появились после деплоя вчера?",
   "marketplace.plugin.sentry.prompt.topCrash": "Объясни главный сбой в мобильном проекте и его вероятную причину.",
@@ -332,6 +395,8 @@
     "Проекты, задачи, merge requests, репозитории и пайплайны CI через сервер MCP GitLab со входом через браузер.",
   "marketplace.plugin.gitlab.prompt.reviewQueue": "Какие merge requests ждут моего ревью?",
   "marketplace.plugin.gitlab.prompt.failedPipeline": "Почему упал последний пайплайн в основной ветке?",
+  "marketplace.plugin.gitlab.prompt.newIssue":
+    "Заведите задачу о сбое в очереди синхронизации с шагами воспроизведения.",
   "marketplace.plugin.vercel.tagline": "Деплои, логи сборки и проекты",
   "marketplace.plugin.vercel.description":
     "Vercel позволяет агентам просматривать проекты и последние деплои, читать логи сборки и выполнения и выяснять, почему сборка не удалась. Каждый пользователь входит в свой аккаунт Vercel через браузер и выбирает команды, которые могут использовать агенты. В этих командах у агентов те же права, что и у аккаунта пользователя. Они также могут изменять переменные окружения, домены, DNS-записи и деплои, а также покупать домены.",
@@ -341,7 +406,9 @@
   "marketplace.plugin.vercel.prompt.recentDeployments": "Покажите сегодняшние деплои и их статус.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "На каких маршрутах были ошибки выполнения за последний час?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, хранилище и журналы",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare позволяет агентам перечислять Workers, записи DNS, R2, D1 и KV и управлять ими через API Cloudflare, запрашивать журналы Workers и искать по документации Cloudflare. Каждый пользователь входит в собственный аккаунт Cloudflare через браузер. На странице согласия Cloudflare выберите Read only: вариант по умолчанию, Minimal, не позволяет агентам видеть Workers, журналы и записи DNS. С правами на запись агенты могут развёртывать и удалять Workers, менять записи DNS и другие настройки аккаунта.",
+  "marketplace.plugin.cloudflare.app":
     "Workers, DNS, хранилище и журналы через сервер API MCP Cloudflare со входом через браузер.",
   "marketplace.plugin.cloudflare.prompt.workers": "Какие Workers задеплоены в моём аккаунте Cloudflare?",
   "marketplace.plugin.cloudflare.prompt.errors": "В каких Cloudflare Workers за последний час были ошибки?",
@@ -355,12 +422,14 @@
   "marketplace.plugin.supabase.prompt.tables": "Покажите таблицы и столбцы моей базы данных Supabase.",
   "marketplace.plugin.supabase.prompt.errors": "Какие ошибки записал мой проект Supabase за последний час?",
   "marketplace.plugin.context7.tagline": "Свежая документация по библиотекам",
+  "marketplace.plugin.context7.description":
     "Context7 получает актуальную документацию и справочники API для библиотек и фреймворков, чтобы ответы соответствовали версии, которую проект действительно использует. Ему не нужны ни аккаунт, ни ключ.",
   "marketplace.plugin.context7.app": "Поиск актуальной документации библиотек через сервер MCP Context7 без входа.",
   "marketplace.plugin.context7.prompt.apiCheck": "Каков актуальный API виртуализированных списков в этом фреймворке?",
   "marketplace.plugin.context7.prompt.migrate": "Что изменилось между версиями 2 и 3 этого маршрутизатора?",
   "marketplace.plugin.context7.prompt.example": "Покажи актуальный пример загрузки файлов с аутентификацией.",
   "marketplace.plugin.stripe.tagline": "Платежи и проверка выставления счетов",
+  "marketplace.plugin.stripe.description":
     "Stripe позволяет агентам искать платежи, клиентов и счета и составлять черновики платёжных ссылок в аккаунте, доступном вошедшему пользователю. Каждый пользователь входит в собственный аккаунт Stripe через браузер.",
   "marketplace.plugin.stripe.app": "Поиск платежей, клиентов и счетов через MCP-сервер Stripe со входом через браузер.",
   "marketplace.plugin.stripe.prompt.payment": "Найди этот платёж и объясни, почему он не прошёл.",
@@ -379,24 +448,30 @@
   "marketplace.plugin.revenuecat.hint.apiKey":
     "В панели RevenueCat откройте API keys в своём проекте и создайте секретный API-ключ. Для просмотра данных достаточно ключа только для чтения.",
   "marketplace.plugin.posthog.tagline": "Аналитика продукта и флаги",
+  "marketplace.plugin.posthog.description":
     "PostHog позволяет агентам запрашивать события и воронки, изучать флаги функций и кратко описывать, что изменилось после релиза. Личный ключ API из настроек проекта передаётся в одном заголовке Authorization.",
+  "marketplace.plugin.posthog.app":
     "Доступ к событиям, воронкам и флагам функций через сервер MCP PostHog с личным ключом API.",
   "marketplace.plugin.posthog.prompt.funnel": "Что с воронкой регистрации за последние 14 дней?",
   "marketplace.plugin.posthog.prompt.flag": "Какие флаги функций включены у этого пользователя?",
   "marketplace.plugin.posthog.prompt.release": "Изменилась ли активация после прошлонедельного релиза?",
   "marketplace.plugin.airtable.tagline": "Записи и базы",
+  "marketplace.plugin.airtable.description":
     "Airtable позволяет агентам перечислять базы, читать и обновлять записи и кратко описывать содержимое таблиц. Ключ API со страницы аккаунта передаётся локальному серверу в одной переменной среды.",
   "marketplace.plugin.airtable.app": "Список баз и доступ к записям через локальный сервер MCP с ключом API Airtable.",
   "marketplace.plugin.airtable.prompt.bases": "Какие базы мне доступны?",
   "marketplace.plugin.airtable.prompt.records": "Кратко опиши таблицу трекера запуска.",
   "marketplace.plugin.airtable.prompt.update": "Отметь выпущенные функции как выполненные в базе дорожной карты.",
   "marketplace.plugin.firecrawl.tagline": "Извлечение данных из веба и поиск",
+  "marketplace.plugin.firecrawl.description":
     "Firecrawl позволяет агентам собирать данные со страниц, извлекать структурированные данные и искать в вебе через один API. Ключ API с панели Firecrawl передаётся локальному серверу в одной переменной среды.",
+  "marketplace.plugin.firecrawl.app":
     "Сбор данных со страниц, извлечение и веб-поиск через локальный сервер MCP с ключом API Firecrawl.",
   "marketplace.plugin.firecrawl.prompt.scrape": "Извлеки таблицу цен с этой страницы как структурированные данные.",
   "marketplace.plugin.firecrawl.prompt.research": "Изучи цены конкурентов и укажи страницу-источник для каждой.",
   "marketplace.plugin.firecrawl.prompt.monitor": "Что изменилось на нашей странице журнала изменений в этом месяце?",
   "marketplace.plugin.braveSearch.tagline": "Приватный поиск в вебе",
+  "marketplace.plugin.braveSearch.description":
     "Brave Search позволяет агентам искать в вебе и получать местные результаты без отслеживания. Ключ API с панели Brave Search API передаётся локальному серверу в одной переменной среды.",
   "marketplace.plugin.braveSearch.app": "Веб-поиск и местный поиск через локальный сервер MCP с ключом API Brave.",
   "marketplace.plugin.braveSearch.prompt.search": "Что пишут рецензенты об этой версии фреймворка?",
@@ -412,6 +487,7 @@
   "marketplace.plugin.obsidian.prompt.log": "Добавьте сводку сегодняшней работы в мою заметку «Журнал работы».",
   "marketplace.plugin.obsidian.hint.apiKey": "В Obsidian откройте Settings > Local REST API и скопируйте API-ключ.",
   "marketplace.plugin.resend.tagline": "Транзакционные письма",
+  "marketplace.plugin.resend.description":
     "Resend позволяет агентам отправлять транзакционные письма и проверять доставку через один API. Ключ API с панели Resend передаётся локальному серверу в одной переменной среды.",
   "marketplace.plugin.resend.app": "Отправка писем и проверка доставки через локальный сервер MCP с ключом API Resend.",
   "marketplace.plugin.resend.prompt.send": "Отправь черновик анонса запуска в бета-рассылку.",
@@ -437,14 +513,21 @@
   "marketplace.plugin.postiz.prompt.draft":
     "Подготовь черновик поста в LinkedIn о нашем новом релизе, но не планируй его.",
   "marketplace.plugin.trypost.tagline": "Планировщик публикаций в соцсетях",
+  "marketplace.plugin.trypost.description":
     "TryPost позволяет агентам перечислять ваши подключённые каналы, а также составлять черновики, планировать, ставить в очередь и публиковать посты в X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest и других сетях. Агенты также могут читать аналитику, управлять идеями и согласованиями и задавать время публикаций. Войдите в свой аккаунт TryPost через браузер и выберите рабочее пространство. Агенты могут опубликовать пост сразу, поэтому проверяйте каждый пост, прежде чем одобрить его.",
+  "marketplace.plugin.trypost.app":
     "Каналы, посты, очередь, идеи и аналитика через сервер MCP TryPost со входом через браузер.",
   "marketplace.plugin.trypost.prompt.week": "Какие публикации запланированы на эту неделю?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Составь черновик поста в LinkedIn о нашем новом релизе, но не планируй его.",
+  "marketplace.plugin.trypost.prompt.analytics":
     "У каких моих публикаций за прошлый месяц было больше всего вовлечённости?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub и ещё более 1000 приложений",
+  "marketplace.plugin.composio.description":
     "Composio подключает ваших агентов к Gmail, Slack, GitHub и более чем 1000 других приложений через один сервер MCP. Войдите в свой аккаунт Composio. Когда агенту нужно приложение, он попросит вас его подключить.",
+  "marketplace.plugin.composio.app":
     "Приложения, которые вы подключаете в своём аккаунте Composio. Агент просит подключить приложение, когда оно ему нужно.",
+  "marketplace.plugin.composio.prompt.inbox":
     "Кратко опиши мою непрочитанную почту и составь черновики ответов на срочные письма.",
   "marketplace.plugin.composio.prompt.handoff": "Опубликуй краткое описание этого пул-реквеста в канале нашей команды.",
   "marketplace.plugin.composio.prompt.apps": "Какие приложения и действия ты можешь использовать через Composio?",
@@ -615,6 +698,7 @@
   "marketplace.auth.apiKey": "API-ключ",
   "marketplace.auth.personalApiKey": "Личный API-ключ",
   "marketplace.auth.createKey": "Создать ключ",
+  "marketplace.skill.doc": "SKILL.md",
   "marketplace.try.in": "Опробовать в {name}",
   "marketplace.skills.yours": "Ваши навыки",
   "marketplace.skills.seeAll": "Показать все",
@@ -635,10 +719,15 @@
   "marketplace.skills.featured": "Рекомендуемые",
   "marketplace.skills.all": "Все навыки",
   "marketplace.skills.count": {
+    one: "{count} навык",
+    few: "{count} навыка",
+    many: "{count} навыков",
+    other: "{count} навыка",
   },
   "marketplace.skills.searchIn": "Поиск: {name}",
   "marketplace.skills.missing": "Этого навыка нет в каталоге.",
   "marketplace.skills.state.off": "Выключен",
+  "marketplace.skills.state.repair": "Требует восстановления",
   "marketplace.skills.state.update": "Есть обновление",
   "marketplace.skills.state.modified": "Изменён вами",
   "marketplace.skills.stateOn": "{state}: {agents}",
@@ -660,6 +749,7 @@
     few: "Агентов: {count}",
     many: "Агентов: {count}",
     other: "Агентов: {count}",
+  },
   "marketplace.skills.allAgents": "все агенты",
   "marketplace.skills.agentsTitle": "Агенты · {total}",
   "marketplace.skills.agents.search": "Поиск агентов",
@@ -671,6 +761,7 @@
     few: "Удалить {name} у всех {count} агентов",
     many: "Удалить {name} у всех {count} агентов",
     other: "Удалить {name} у всех {count} агентов",
+  },
   "marketplace.skills.agent.toggle": "«{name}»: {agent}",
   "marketplace.skills.agent.remove": "Удалить",
   "marketplace.skills.agent.removeName": "Удалить «{name}»: {agent}",
@@ -727,6 +818,7 @@
     other: "Удалить {count}",
   },
   "marketplace.skills.library.select": "Выбрать {name}",
+  "marketplace.skills.library.toDelete": "Навыки для удаления",
   "marketplace.skills.library.confirmManyTitle": {
     one: "Удалить {count} навык?",
     few: "Удалить {count} навыка?",
@@ -746,24 +838,31 @@
   "marketplace.notice.appConnected": "{name} подключено.",
   "marketplace.notice.appDisconnected": "{name} отключено.",
   "marketplace.notice.serverRemoved": "{name} удалено.",
+  "marketplace.notice.skillInstalled": {
     one: "{name} установлено для {count} агента.",
     few: "{name} установлено для {count} агентов.",
     many: "{name} установлено для {count} агентов.",
     other: "{name} установлено для {count} агента.",
+  },
+  "marketplace.notice.skillRemoved": {
     one: "{name} удалено у {count} агента.",
     few: "{name} удалено у {count} агентов.",
     many: "{name} удалено у {count} агентов.",
     other: "{name} удалено у {count} агента.",
+  },
   "marketplace.error.skillPartial": "{name} не изменился у этих агентов: {agents}. {reason}",
   "marketplace.error.openLink": "Ссылка не открылась.",
   "marketplace.error.copyLink": "Ссылку не удалось скопировать.",
   "marketplace.error.connectNoServer": "Чтобы подключить это приложение, выберите локальный сервер.",
   "marketplace.error.installNoServer": "Чтобы установить плагин, выберите локальный сервер.",
   "marketplace.error.installNoAgent": "Чтобы установить навыки этого плагина, выберите агента.",
+  "marketplace.error.installLocalOnHost":
     "Установите {name} на компьютере, на котором работают эти агенты: его приложение запускает свой сервер на этом компьютере.",
+  "marketplace.error.installOnHost":
     "Установите {name} на компьютере, на котором работают эти агенты: его приложению нужен вход через браузер.",
   "marketplace.error.appInvalid": "{name} нельзя добавить: {reason}",
 
+  "marketplace.error.appNotConnected": "Не удалось подключить «{name}»: {reason}",
   "marketplace.error.uninstallNoServer": "Чтобы удалить плагин, выберите локальный сервер.",
   "marketplace.error.uninstallPartial": "Часть {name} не удалось удалить. {failures}",
   "marketplace.error.actionFailed": "Не удалось выполнить действие в маркетплейсе. Повторите попытку.",
@@ -786,3 +885,4 @@
   "marketplace.plugin.outlookCalendar.prompt.schedule":
     "Запланируй 30-минутную встречу по проекту на завтра после обеда в моем календаре Outlook.",
   "marketplace.plugin.outlookCalendar.prompt.invites": "Покажи приглашения в календаре, на которые я еще не ответил.",
+} as const satisfies PartialTranslation<typeof source>;

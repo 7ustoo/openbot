@@ -1,20 +1,33 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/mcp";
+
+export const messages = {
   "mcp.connect.unreachable": "Il server non è raggiungibile.",
+  "mcp.connect.title": "Connetti {name}",
   "mcp.connect.notConnected": "Non connesso",
   "mcp.connect.close": "Chiudi la finestra di connessione di {name}",
   "mcp.connect.getKey": "Richiedi una chiave",
   "mcp.connect.useKey": "Usa invece una chiave API",
   "mcp.connect.useSignIn": "Accedi invece",
+  "mcp.connect.keyDescription":
     "Incolla una credenziale dal tuo account {name}. OpenBot si connette con essa e la conserva su {host}.",
+  "mcp.connect.thisComputer": "questo computer",
+  "mcp.connect.noCredentialDescription":
     "{name} non richiede nessuna credenziale. OpenBot si connette una volta per vedere quali strumenti offre.",
+  "mcp.connect.connect": "Connetti",
   "mcp.connect.required": "Campo obbligatorio.",
   "mcp.connect.keptOn": "Resta salvata su {host}.",
   "mcp.connect.httpsLinkRequired": "Inserisci un link https da {hostname}.",
+  "mcp.local.description":
     "{name} esegue questo server nella sua app desktop, su questo computer. Attivalo lì, poi connettiti.",
   "mcp.local.stepsTitle": "Avvia il server in {name}",
+  "mcp.local.address": "Indirizzo",
   "mcp.local.docs": "Istruzioni di configurazione",
+  "mcp.signIn.description":
     "Accedi al tuo account {name}. OpenBot ottiene gli strumenti che quell'account può raggiungere, e nessuna password.",
   "mcp.signIn.waiting": "Attendo il browser…",
   "mcp.signIn.continue": "Prosegui su {name}",
+  "mcp.signIn.pageDescription": "Questa pagina è aperta nel browser su {host}. Accedi da lì.",
   "mcp.signIn.copyHint": "Se la pagina non si carica, copia il link e aprilo in un altro browser.",
   "mcp.signIn.copyLink": "Copia link",
   "mcp.signIn.pasteHint":
@@ -38,20 +51,27 @@
   "mcp.status.noAnswer": "Senza risposta",
   "mcp.status.didNotStart": "Non partito",
   "mcp.status.unreachable": "Non raggiungibile",
+  "mcp.server.providerLimitNote":
     "Solo Claude e Codex: un server con una cartella di lavoro non viene fornito agli altri provider.",
+  "mcp.server.runtimeDownloading":
     "Download del runtime con cui si avvia un server STDIO. Alcuni potrebbero non avviarsi finché non finisce.",
+  "mcp.server.runtimeDownloadingProgress":
     "Download del runtime con cui si avvia un server STDIO ({percent}%). Alcuni potrebbero non avviarsi finché non finisce.",
+  "mcp.server.runtimeDownloadFailed":
     "Il runtime con cui si avvia un server STDIO non è stato scaricato. Un server si avvia comunque se questo computer ha Node.",
   "mcp.panel.saveFailed": "Impossibile salvare quella modifica.",
   "mcp.panel.noAnswer": "Il server non ha dato risposta.",
   "mcp.panel.connectTitle": "Connetti a un MCP personalizzato",
   "mcp.panel.editTitle": "Modifica il server MCP",
   "mcp.panel.enable": "Abilita {name}",
+  "mcp.panel.detailsTitle": "Dettagli",
   "mcp.panel.detailsDescription": "Assegna un nome a questo server e scegli in che modo OpenBot lo raggiunge.",
   "mcp.panel.transport": "Tipo di trasporto",
+  "mcp.panel.name": "Nome",
   "mcp.panel.namePlaceholder": "Come si chiama il server MCP",
   "mcp.panel.launchTitle": "Lancio",
   "mcp.panel.command": "Comando da lanciare",
+  "mcp.panel.commandDescription":
     "Solo il programma. L'avvio non legge questo campo come una riga di comando, quindi una parola come serve-sqlite va negli Argomenti qui sotto.",
   "mcp.panel.arguments": "Parametri",
   "mcp.panel.argumentsDescription":
@@ -69,26 +89,39 @@
   "mcp.panel.passthroughVariable": "Variabile passata {position}",
   "mcp.panel.removePassthroughVariable": "Rimuovi variabile passata {position}",
   "mcp.panel.workingDirectory": "Directory di lavoro",
+  "mcp.panel.workingDirectoryDescription":
     "Gli agenti Claude e Codex e il test di connessione avviano il server qui. Lasciala vuota per dare questo server a ogni provider: gli altri provider non possono impostare una cartella, quindi saltano un server che ne indica una.",
+  "mcp.panel.endpointTitle": "Endpoint",
   "mcp.panel.endpointDescription": "Tutti i provider possono usare un server MCP HTTP.",
   "mcp.panel.serverUrl": "Indirizzo del server",
   "mcp.panel.headers": "Header",
+  "mcp.panel.addHeader": "Aggiungi header",
   "mcp.panel.headerKey": "Chiave dell'header {position}",
+  "mcp.panel.headerValue": "Valore dell'header {position}",
   "mcp.panel.removeHeader": "Rimuovi header {position}",
+  "mcp.panel.key": "Chiave",
+  "mcp.panel.value": "Valore",
+  "mcp.panel.testTitle": "Test",
+  "mcp.panel.testDescription":
     "Si connette una volta con queste impostazioni e riporta gli strumenti che offre. Non salva le impostazioni del server.",
   "mcp.panel.testConnection": "Verifica la connessione",
   "mcp.panel.notTested": "Non ancora verificato.",
+  "mcp.panel.signIn": "Accedi",
   "mcp.panel.signOut": "Esci dall’account",
   "mcp.panel.cancelSignIn": "Annulla l'accesso",
   "mcp.panel.useAddress": "Usa questo indirizzo",
   "mcp.panel.signInTo": "Accedi con {name}",
   "mcp.panel.noSignInNeeded": "{name} non richiede l’accesso. Funziona già.",
+  "mcp.panel.signInWaiting": {
     one: "Completa l’accesso nel browser. OpenBot smette di aspettare dopo {count} minuto.",
     many: "Completa l’accesso nel browser. OpenBot smette di aspettare dopo {count} di minuti.",
     other: "Completa l’accesso nel browser. OpenBot smette di aspettare dopo {count} minuti.",
+  },
+  "mcp.panel.signInWaitingOn": {
     one: "Sto aprendo la pagina di accesso su {host}. OpenBot smette di attendere dopo {count} minuto.",
     many: "Sto aprendo la pagina di accesso su {host}. OpenBot smette di attendere dopo {count} di minuti.",
     other: "Sto aprendo la pagina di accesso su {host}. OpenBot smette di attendere dopo {count} minuti.",
+  },
   "mcp.panel.appTitle": "App per l’accesso",
   "mcp.panel.appDescription":
     "Usa un'app OAuth che hai registrato presso il provider del server. OpenBot la usa quando il server non può registrare OpenBot da solo. Lasciala vuota per far registrare OpenBot.",
@@ -127,3 +160,4 @@
   "mcp.signIn.relaySend": "Manda",
   "mcp.panel.callbackUrlRelayed":
     "La pagina di accesso si apre nel browser, e OpenBot sul tuo computer invia l'accesso a {host}. Aggiungi questo URL esatto agli URL di reindirizzamento consentiti dell'app.",
+} as const satisfies PartialTranslation<typeof source>;

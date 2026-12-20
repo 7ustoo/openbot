@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/workspace";
+
+export const messages = {
   "mobile.workspace.status.notConnected": "尚未连接",
   "mobile.workspace.status.online": "已在线",
   "mobile.workspace.status.offline": "已离线",
@@ -10,6 +14,7 @@
   "mobile.workspace.status.retryIn": "{seconds} 秒后再试",
   "mobile.workspace.status.savedCopy": "已保存的副本",
   "mobile.workspace.status.tryNow": "立即重试",
+  "mobile.workspace.section.agents": "助手",
   "mobile.workspace.error.directoryUnavailable": "无法获取服务器目录。",
   "mobile.workspace.error.sectionsLoadFailed": "无法加载文件夹，请重试。",
   "mobile.workspace.error.transportNotReady": "移动端传输尚未就绪。",
@@ -18,6 +23,7 @@
   "mobile.workspace.error.leaveOwnServer": "只有已加入的远程服务器才能退出。",
   "mobile.workspace.error.removeOwnedServerOnly": "只有所有者可以移除此服务器。",
   "mobile.workspace.error.agentNotOnHost": "助手不在这台主机上。",
+  "mobile.workspace.error.filesUnsupported": "这台主机不支持文件管理。请更新主机上的 OpenBot。",
   "mobile.workspace.error.agentUnavailableOnHost": "此主机上没有该助手。",
   "mobile.workspace.error.agentUnavailable": "此助手暂不可用。",
   "mobile.workspace.error.formUnavailable": "此表单已不可用。",
@@ -36,3 +42,4 @@
   "mobile.workspace.error.connectFailed": "无法连接到服务器。",
   "mobile.workspace.error.disconnectFailed": "服务器未能正常断开连接。",
   "mobile.workspace.error.queueEditRejected": "主机未接受此次编辑。",
+} as const satisfies PartialTranslation<typeof source>;

@@ -406,7 +406,9 @@ export const messages = {
   "marketplace.plugin.vercel.prompt.recentDeployments": "Wypisz dzisiejsze wdrożenia i ich status.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "Które ścieżki miały błędy działania w ostatniej godzinie?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, magazyn danych i logi",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare pozwala agentom wyświetlać Workers, rekordy DNS, R2, D1 i KV oraz nimi zarządzać przez API Cloudflare, przeszukiwać logi Workers oraz dokumentację Cloudflare. Każdy użytkownik loguje się przez przeglądarkę na własne konto Cloudflare. Na stronie zgody Cloudflare wybierz Read only: domyślna opcja, Minimal, nie pozwala agentom zobaczyć Workers, logów ani rekordów DNS. Z uprawnieniami do zapisu agenci mogą wdrażać i usuwać Workers, zmieniać rekordy DNS oraz inne ustawienia konta.",
+  "marketplace.plugin.cloudflare.app":
     "Workers, DNS, magazyn danych i logi przez serwer MCP API Cloudflare z logowaniem w przeglądarce.",
   "marketplace.plugin.cloudflare.prompt.workers": "Jakie Workery są wdrożone na moim koncie Cloudflare?",
   "marketplace.plugin.cloudflare.prompt.errors": "Które Workery Cloudflare zapisały błędy w ciągu ostatniej godziny?",
@@ -514,10 +516,14 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.draft":
     "Przygotuj szkic posta na LinkedIn o naszym nowym wydaniu, ale go nie planuj.",
   "marketplace.plugin.trypost.tagline": "Planowanie postów w mediach społecznościowych",
+  "marketplace.plugin.trypost.description":
     "TryPost pozwala agentom wyświetlać połączone kanały oraz tworzyć szkice, planować, kolejkować i publikować posty na platformach X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest i innych. Agenci mogą też czytać analitykę, zarządzać pomysłami i zatwierdzeniami oraz ustawiać godziny publikacji. Zaloguj się przez przeglądarkę na swoje konto TryPost i wybierz obszar roboczy. Agent może opublikować post od razu, dlatego sprawdź każdy post, zanim go zatwierdzisz.",
+  "marketplace.plugin.trypost.app":
     "Kanały, posty, kolejka, pomysły i analityka przez serwer MCP TryPost z logowaniem w przeglądarce.",
   "marketplace.plugin.trypost.prompt.week": "Jakie posty są zaplanowane na ten tydzień?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Przygotuj szkic posta na LinkedIn o naszym nowym wydaniu, ale nie planuj jego publikacji.",
+  "marketplace.plugin.trypost.prompt.analytics":
     "Które z moich postów z ubiegłego miesiąca wywołały największe zaangażowanie?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub i ponad 1000 innych aplikacji",
   "marketplace.plugin.composio.description":

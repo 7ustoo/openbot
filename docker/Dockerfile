@@ -18,7 +18,7 @@ RUN apt-get update \
   && apt-get upgrade --yes \
   && sed -e '/^#/d' -e '/^$/d' -e '/^apparmor$/d' /tmp/packages.txt /tmp/optional-packages.txt \
     | xargs apt-get install --yes --no-install-recommends \
-      git less openssh-client procps ripgrep tini unzip xz-utils \
+      fonts-noto-cjk git less openssh-client procps ripgrep tini unzip xz-utils \
   && rm -rf /var/lib/apt/lists/* /tmp/packages.txt /tmp/optional-packages.txt
 RUN userdel --remove ubuntu \
   && useradd --uid 1000 --user-group --home-dir /data --create-home --shell /bin/bash openbot \

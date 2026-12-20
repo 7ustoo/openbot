@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/shared";
+
+export const messages = {
   "mobile.shared.crop.choose": "Применить",
   "mobile.shared.crop.label": "Обрезка фото",
   "mobile.shared.crop.hint": "Перетаскивайте, чтобы сдвинуть фото. Сводите пальцы, чтобы изменить масштаб.",
@@ -5,6 +9,7 @@
   "mobile.shared.photo.openFailed": "Не удалось открыть это фото. Повторите попытку.",
   "mobile.shared.photo.tooLarge": "OpenBot не смог уменьшить это фото до нужного размера. Выберите другое, попроще.",
   "mobile.shared.save.changes": "Сохранить правки",
+  "mobile.shared.permission.openSettings": "Открыть Настройки",
   "mobile.shared.permission.notNow": "Не сейчас",
   "mobile.shared.permission.camera.title": "Доступ к камере выключен",
   "mobile.shared.permission.camera.body":
@@ -26,3 +31,4 @@
   "mobile.shared.unavailable.updateBody": "Обновите OpenBot на этом сервере, чтобы пользоваться этим на телефоне.",
   "mobile.shared.unavailable.offlineTitle": "Этот сервер не в сети",
   "mobile.shared.unavailable.offlineBody": "Это появится, когда сервер подключится.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,8 +1,45 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/import";
+
+export const messages = {
+  "import.count.agent": {
+    one: "{count} агент",
+    few: "{count} агента",
+    many: "{count} агентов",
+    other: "{count} агента",
+  },
+  "import.count.channel": {
+    one: "{count} канал",
+    few: "{count} канала",
+    many: "{count} каналов",
+    other: "{count} канала",
+  },
+  "import.count.skill": {
+    one: "{count} навык",
+    few: "{count} навыка",
+    many: "{count} навыков",
+    other: "{count} навыка",
+  },
+  "import.count.routine": {
+    one: "{count} регулярная задача",
+    few: "{count} регулярные задачи",
+    many: "{count} регулярных задач",
+    other: "{count} регулярной задачи",
+  },
+  "import.count.memory": {
     one: "{count} воспоминание",
     few: "{count} воспоминания",
     many: "{count} воспоминаний",
     other: "{count} воспоминания",
+  },
+  "import.count.file": {
+    one: "{count} файл",
+    few: "{count} файла",
+    many: "{count} файлов",
+    other: "{count} файла",
+  },
   "import.guide.title": "Перенесите своих агентов из Grok Bot",
+  "import.guide.lede":
     "Агент экспорта в Grok Bot упаковывает имена, инструкции, аватары, навыки, регулярные задачи, воспоминания и выбранные вами файлы в один .zip-файл.",
   "import.guide.openFailed": "Экспорт не удалось открыть",
   "import.guide.step1": "Добавьте агент экспорта в Grok Bot",
@@ -14,9 +51,12 @@
   "import.guide.agentNote": "Установите готовый агент на его странице в Grok Bot. В экспорт он не попадает.",
   "import.guide.skillCopied": "Навык скопирован в буфер",
   "import.guide.saveFile": "Сохранить как файл…",
+  "import.guide.skillNote":
     "Добавьте этот навык новому агенту в Grok Bot, который нужен только для экспорта. В экспорт он не попадёт.",
   "import.guide.step2": "Пошлите ему такое сообщение",
+  "import.guide.copyMessage": "Копировать сообщение",
   "import.guide.messageCopied": "Сообщение скопировано в буфер",
+  "import.guide.messageNote":
     "Агент спросит, можно ли включить файлы рабочего пространства, и сохранит .zip-файл в «Загрузки».",
   "import.guide.step3": "Выберите .zip-файл",
   "import.guide.reading": "Читаем экспорт…",
@@ -37,6 +77,8 @@
   "import.review.chooseAnother": "Указать другой файл",
   "import.review.startFailed": "Не удалось начать импорт",
   "import.review.warnings": "Часть элементов не перенесётся",
+  "import.review.agents": "Агенты",
+  "import.review.channels": "Каналы",
   "import.review.selected": "Отмечено: {selected} из {total}",
   "import.review.importItem": "Импортировать: {name}",
   "import.review.importing": "Импортируем…",
@@ -44,6 +86,7 @@
   "import.review.channelWithout": "Будет импортирован без: {names}.",
   "import.review.nameExists": "Агент с именем {name} уже есть. При импорте будет добавлен ещё один.",
   "import.review.duplicatesTitle": "Импортировать повторяющихся агентов?",
+  "import.review.duplicatesDescription":
     "Эти агенты уже есть на этом сервере: {names}. При импорте каждый из них будет добавлен ещё раз. Каждая копия — отдельный агент со своими чатами, файлами и записями памяти.",
   "import.review.duplicatesConfirm": "Импорт дубликатов",
   "import.result.title": "Импорт выполнен",
@@ -53,6 +96,7 @@
   "import.result.notImportedBoth": "Не удалось импортировать: {agents} и {channels}.",
   "import.result.imported": "Перенесено",
   "import.result.open": "Открыть: {name}",
+  "import.result.channel": "Канал",
   "import.result.notImportedTitle": "Не вошло в импорт",
   "import.result.warnings": "Некоторые элементы не удалось перенести",
   "import.source.ledeServer":
@@ -62,3 +106,4 @@
   "import.hermes.notFoundServer": "На этом сервере нет профилей Hermes",
   "import.hermes.notFoundServerNote":
     "OpenBot читает папку Hermes на сервере. Чтобы импортировать Hermes с этого компьютера, экспортируйте файл .zip из Hermes.",
+} as const satisfies PartialTranslation<typeof source>;

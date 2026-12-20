@@ -1,24 +1,35 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/mcp";
+
+export const messages = {
   "mcp.connect.unreachable": "Bu sunucuya ulaşılamadı.",
+  "mcp.connect.title": "{name} bağlantısını kur",
   "mcp.connect.notConnected": "Bağlantı yok",
   "mcp.connect.close": "{name} bağlantısını kapat",
   "mcp.connect.getKey": "Anahtar al",
   "mcp.connect.useKey": "Bunun yerine API anahtarı kullan",
   "mcp.connect.useSignIn": "Bunun yerine oturum aç",
+  "mcp.connect.keyDescription":
     "{name} hesabınızdan bir kimlik bilgisi yapıştırın. OpenBot bununla bağlanır ve {host} üzerinde saklar.",
+  "mcp.connect.thisComputer": "bu bilgisayar",
+  "mcp.connect.noCredentialDescription":
     "{name} kimlik bilgisi istemiyor. OpenBot hangi araçları sunduğunu görmek için bir kez bağlanır.",
   "mcp.connect.connect": "Bağlantı kur",
   "mcp.connect.required": "Gerekli.",
   "mcp.connect.keptOn": "{host} üzerinde saklanır.",
   "mcp.connect.httpsLinkRequired": "{hostname} alan adından bir https bağlantısı yazın.",
+  "mcp.local.description":
     "{name}, bu sunucuyu masaüstü uygulamasında, bu bilgisayarda çalıştırır. Önce orada açın, sonra bağlanın.",
   "mcp.local.stepsTitle": "Sunucuyu {name} içinde açın",
   "mcp.local.address": "Bağlantı adresi",
   "mcp.local.docs": "Kurulum rehberi",
+  "mcp.signIn.description":
     "{name} hesabınızda oturum açın. OpenBot, o hesabın erişebildiği araçları alır; parola almaz.",
   "mcp.signIn.waiting": "Tarayıcıdan yanıt bekleniyor…",
   "mcp.signIn.continue": "{name} hesabıyla sürdür",
   "mcp.signIn.pageDescription": "Bu sayfa {host} üzerindeki tarayıcıda açık. Burada oturum açın.",
   "mcp.signIn.copyHint": "Sayfa yüklenmezse bağlantıyı kopyalayıp başka bir tarayıcıda aç.",
+  "mcp.signIn.copyLink": "Bağlantıyı kopyala",
   "mcp.signIn.pasteHint":
     "Başka bir cihazda oturum açarsan, sonunda o tarayıcının gösterdiği adresi kopyalayıp buraya yapıştır.",
   "mcp.test.connected": {
@@ -42,8 +53,11 @@
   "mcp.status.unreachable": "Ulaşılamıyor",
   "mcp.server.providerLimitNote":
     "Yalnızca Claude ve Codex: Çalışma dizini olan bir sunucu diğer sağlayıcılara verilmez.",
+  "mcp.server.runtimeDownloading":
     "STDIO sunucusunu başlatan çalışma ortamı indiriliyor. İndirme bitene kadar bir sunucu başlamayabilir.",
+  "mcp.server.runtimeDownloadingProgress":
     "STDIO sunucusunu başlatan çalışma ortamı indiriliyor (%{percent}). İndirme bitene kadar bir sunucu başlamayabilir.",
+  "mcp.server.runtimeDownloadFailed":
     "STDIO sunucusunu başlatan çalışma ortamı indirilemedi. Bu bilgisayarda Node varsa sunucu yine de başlar.",
   "mcp.panel.saveFailed": "Bu değişiklik kaydedilirken bir sorun çıktı.",
   "mcp.panel.noAnswer": "Bu sunucu yanıt vermedi.",
@@ -57,6 +71,7 @@
   "mcp.panel.namePlaceholder": "MCP sunucusu adı",
   "mcp.panel.launchTitle": "Çalıştırma",
   "mcp.panel.command": "Başlatma komutu",
+  "mcp.panel.commandDescription":
     "Yalnızca program. Başlatma bu alanı komut satırı olarak okumaz; serve-sqlite gibi bir sözcük aşağıdaki Bağımsız değişkenler alanına yazılır.",
   "mcp.panel.arguments": "Argümanlar",
   "mcp.panel.argumentsDescription":
@@ -64,6 +79,7 @@
   "mcp.panel.addArgument": "Argüman ekle",
   "mcp.panel.argument": "Bağımsız değişken {position}",
   "mcp.panel.removeArgument": "{position}. argümanı sil",
+  "mcp.panel.environmentVariables": "Ortam değişkenleri",
   "mcp.panel.addEnvironmentVariable": "Yeni ortam değişkeni ekle",
   "mcp.panel.environmentVariableKey": "{position}. ortam değişkeninin anahtarı",
   "mcp.panel.environmentVariableValue": "{position}. ortam değişkeninin değeri",
@@ -73,7 +89,9 @@
   "mcp.panel.passthroughVariable": "Aktarım değişkeni {position}",
   "mcp.panel.removePassthroughVariable": "{position}. aktarılan değişkeni sil",
   "mcp.panel.workingDirectory": "Çalışma klasörü",
+  "mcp.panel.workingDirectoryDescription":
     "Claude ve Codex ajanları ile bağlantı testi sunucuyu burada başlatır. Bu sunucuyu her sağlayıcıya vermek için boş bırakın: diğer sağlayıcılar dizin belirleyemez, bu yüzden dizin belirten bir sunucuyu atlarlar.",
+  "mcp.panel.endpointTitle": "Uç nokta",
   "mcp.panel.endpointDescription": "Her sağlayıcı bir HTTP MCP sunucusunu kullanabilir.",
   "mcp.panel.serverUrl": "Sunucu adresi (URL)",
   "mcp.panel.headers": "Üst bilgiler",
@@ -83,6 +101,8 @@
   "mcp.panel.removeHeader": "{position}. üst bilgiyi kaldır",
   "mcp.panel.key": "Ad",
   "mcp.panel.value": "İçerik",
+  "mcp.panel.testTitle": "Test",
+  "mcp.panel.testDescription":
     "Bu ayarlarla bir kez bağlanıp sunucunun sağladığı araçları listeler. Sunucu ayarları kaydedilmez.",
   "mcp.panel.testConnection": "Bağlantıyı dene",
   "mcp.panel.notTested": "Henüz denenmedi.",
@@ -131,9 +151,12 @@
   "mcp.signIn.relayDeviceDescription":
     "Tarayıcınızda {page} üzerinde oturum açın ve işlemi orada bitirin. {host} oturum açmayı kendisi algılar.",
   "mcp.signIn.relayOpen": "Oturum açma sayfasını aç",
+  "mcp.signIn.relayCopy": "Bağlantıyı kopyala",
   "mcp.signIn.relayPasteHint": "Tarayıcı OpenBot'a geri dönmezse gösterdiği adresi kopyalayıp buraya yapıştırın.",
   "mcp.signIn.relayPasteRequired":
     "OpenBot oturum açmayı tarayıcıdan kendisi alamaz. Bitirdiğinizde tarayıcının gösterdiği adresi kopyalayıp buraya yapıştırın.",
+  "mcp.signIn.relayAddress": "Tarayıcı adresi",
   "mcp.signIn.relaySend": "Gönder",
   "mcp.panel.callbackUrlRelayed":
     "Oturum açma sayfası tarayıcınızda açılır ve bilgisayarınızdaki OpenBot oturum açmayı {host} sunucusuna gönderir. Bu URL'yi tam olarak uygulamanın izin verilen yönlendirme URL'lerine ekleyin.",
+} as const satisfies PartialTranslation<typeof source>;

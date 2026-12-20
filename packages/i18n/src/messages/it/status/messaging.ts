@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/messaging";
+
+export const messages = {
   "status.messaging.working": "Me ne sto occupando…",
   "status.messaging.queued": "In attesa che finisca una richiesta precedente. La risposta arriva qui.",
   "status.messaging.busy": "Ci sono troppe richieste in coda. Riprova più tardi.",
@@ -31,11 +35,19 @@
   "status.messaging.onlyRequester": "Solo {user} può farlo. Può rispondere anche l’host OpenBot.",
   "status.messaging.hostOnly": "Solo l’host OpenBot può rispondere a questa richiesta.",
   "status.messaging.filesSkipped": "Non sono stati inviati alcuni file: {names}.",
+  "status.messaging.orchestratorName": "Slack Orchestrator",
+  "status.messaging.orchestratorTitle": "Risponde in Slack e interpella il team",
+  "status.messaging.discordNoAgent":
     "Qui non c’è ancora nessun agente in grado di rispondere. Aggiungi il Discord Orchestrator da OpenBot.",
+  "status.messaging.discordOrchestratorName": "Discord Orchestrator",
+  "status.messaging.discordOrchestratorTitle": "Risponde in Discord e interpella il team",
+  "status.messaging.integrationsSection": "Integrazioni",
   "status.messaging.signInReceived": "OpenBot ha ricevuto l’installazione di Slack. Puoi chiudere questa scheda.",
   "status.messaging.signInUnknown":
     "OpenBot non ha avviato questa installazione di Slack. Avviala di nuovo in OpenBot.",
+  "status.messaging.telegramNoAgent":
     "Qui non c’è ancora nessun agente in grado di rispondere. In OpenBot vai su Marketplace > App > Telegram e premi Aggiungi agente.",
+  "status.messaging.telegramLinked":
     "OpenBot è collegato a questa chat. Per interpellare gli agenti, menziona {bot} oppure rispondi a un messaggio di OpenBot.",
   "status.messaging.telegramNotLinked":
     "OpenBot non è collegato a questa chat. Per collegarlo, apri l’app OpenBot, vai su Marketplace → App → Telegram e seleziona «Aggiungi a un gruppo» o «Apri una chat diretta».",
@@ -49,6 +61,8 @@
     "OpenBot non è riuscito a collegare questa chat. Attendi qualche minuto. Poi, in OpenBot, vai su Marketplace → App → Telegram e seleziona di nuovo «Aggiungi a un gruppo» o «Apri una chat diretta».",
   "status.messaging.telegramLinkRefusedGroup":
     "OpenBot non è riuscito a collegare questo gruppo. Cause possibili: il link è scaduto, il server OpenBot ha il numero massimo di chat oppure un altro account OpenBot è collegato a questo gruppo. In OpenBot, vai su Marketplace → App → Telegram e seleziona di nuovo «Aggiungi a un gruppo».",
+  "status.messaging.telegramOrchestratorName": "Telegram Orchestrator",
+  "status.messaging.telegramOrchestratorTitle": "Risponde in Telegram e interpella il team",
   "status.messaging.whatsappGroupFailed": "Non ho potuto completare la tua richiesta.",
   "status.messaging.whatsappNoAgent":
     "Nessun agente può ancora rispondere qui. Aggiungi il WhatsApp Orchestrator in OpenBot.",
@@ -72,3 +86,4 @@
     "WhatsApp non ha accettato tutta questa risposta, quindi la persona ne ha ricevuto solo una parte.",
   "status.messaging.whatsappOrchestratorName": "WhatsApp Orchestrator",
   "status.messaging.whatsappOrchestratorTitle": "Risponde su WhatsApp e consulta il team",
+} as const satisfies PartialTranslation<typeof source>;

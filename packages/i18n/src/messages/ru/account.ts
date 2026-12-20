@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/account";
+
+export const messages = {
   "account.menu.billing": "Платежи",
   "account.menu.sendFeedback": "Написать отзыв",
   "account.menu.signOut": "Выйти из аккаунта",
@@ -23,14 +27,17 @@
   "account.usage.resetIn.minutes": "{minutes} мин",
   "account.usage.resetIn.hours": "{hours} ч {minutes} мин",
   "account.usage.resetIn.days": "{days} д {hours} ч",
+  "account.usage.window.limit": "Лимит",
   "account.usage.window.weekly": "Неделя",
   "account.usage.window.monthly": "За месяц",
   "account.usage.window.daily": "За день",
   "account.usage.window.fiveHour": "5 часов",
+  "account.usage.window.hours": {
     one: "{count}-часовой",
     few: "{count}-часовой",
     many: "{count}-часовой",
     other: "{count}-часовой",
+  },
   "account.usage.window.minutes": "{minutes} мин.",
   "account.usage.window.cursorModels": "Модели Cursor",
   "account.usage.window.otherModels": "Другие модели",
@@ -73,6 +80,7 @@
   "account.login.connectingSecurely": "Защищённое подключение…",
   "account.login.email": "Электронная почта",
   "account.login.emailRequired": "Введите адрес электронной почты.",
+  "account.login.emailInvalid": "Введите корректный адрес электронной почты.",
   "account.login.emailSuggestion": "Возможно, вы имели в виду {email}?",
   "account.login.checkDelivery": "Узнать, дошёл ли код",
   "account.login.checkAgainIn": "Новая проверка через {time}",
@@ -135,6 +143,7 @@
   "account.extensionSignIn.snooze1h": "На 1 час",
   "account.extensionSignIn.snooze8h": "На 8 часов",
   "account.extensionSignIn.snooze24h": "На 24 часа",
+  "account.extensionSignIn.snoozeOff": "Пока я не включу снова",
   "account.extensionSignIn.approvedTitle": "Вход в расширение выполнен",
   "account.extensionSignIn.approvedBody": "Теперь расширение использует {email}.",
   "account.extensionSignIn.blockedTitle": "Вход заблокирован",
@@ -148,3 +157,4 @@
   "account.extensionSignIn.expiredBody": "Расширение перестало ждать. Начните заново в расширении.",
   "account.extensionSignIn.failed": "Не удалось ответить на запрос на вход.",
   "account.extensionSignIn.undo": "Отменить",
+} as const satisfies PartialTranslation<typeof source>;

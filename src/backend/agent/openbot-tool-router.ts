@@ -112,6 +112,7 @@ import {
   workspaceAccessEnforced,
 } from "@openbot/contracts/ipc";
 import { isOneOf, isString } from "@openbot/contracts/runtime-values";
+import { isUiBlockId, normalizeUiBlockSpec } from "@openbot/contracts/ui-blocks";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, maskIdentifiers, redactText, registerSecretValue, toLogValue } from "@openbot/logging";
 import { Duration, Effect, Fiber, Option, Result } from "effect";
@@ -143,9 +144,13 @@ import type { McpOperationError } from "../mcp-effects";
 import { agentMcpServers, codexDeferredMcpServers, openCodeMcpServers } from "../mcp-provider-shapes";
 import { type MessagingThreads, PLATFORM_NAMES } from "../messaging/messaging-threads";
 import { isMessagingOutboundCall } from "../messaging/messaging-tools";
-import { CHAT_VISUAL_PREVIEW_DEFAULT_WIDTH, htmlPreviewToolSchema, htmlRenderToolSchema } from "../openbot-tools";
+import {
   ACKNOWLEDGE_REQUEST_ACTIONS,
   acknowledgeRequestToolSchema,
+  askUiToolSchema,
+  CHAT_VISUAL_PREVIEW_DEFAULT_WIDTH,
+  htmlPreviewToolSchema,
+  htmlRenderToolSchema,
   MARKETPLACE_APP_IDS,
   readHealthToolSchema,
   removeApiKeyToolSchema,
@@ -161,6 +166,7 @@ import { CHAT_VISUAL_PREVIEW_DEFAULT_WIDTH, htmlPreviewToolSchema, htmlRenderToo
   setBackdropToolSchema,
   webSearchToolSchema,
   writeHealthToolSchema,
+} from "../openbot-tools";
 import {
   findOutlookDraft,
   OUTLOOK_SEND_ACTION_ID,
@@ -356,6 +362,7 @@ import { type AgentSidebar, handleSidebarTool, SIDEBAR_TOOL_NAMES } from "./side
 import { LOCAL_SKILL_TOOL_DEFINITIONS, type LocalSkillTools, runLocalSkillTool } from "./skill-tools";
 import { keepTeammateApprovals, teammateLimits } from "./teammate-limits";
 import { isDynamicToolCall } from "./thread-items";
+import { toolCallIdempotencyKey } from "./tool-call-idempotency";
 import {
   ANTIGRAVITY_DEFERRED_MCP_NOTE,
   browserToolsPrimer,
@@ -1292,8 +1299,8 @@ export class OpenBotToolRouter {
               this.#attention.surfaceDynamicPrompt(client, toolRequest);
               return;
             }
-            if (toolRequest.params.tool === "ask_ui") {
-              this.#askUi(client, toolRequest, toolRequest.params);
+            if (toolRequest.params.tool === "ask_ui")
+              return this.#askUi(client, toolRequest, toolRequest.params.arguments);
             if (toolRequest.params.tool === "acknowledge_request") {
               this.#acknowledgeRequest(client, toolRequest, toolRequest.params);
               return;
@@ -1374,15 +1381,7 @@ export class OpenBotToolRouter {
               return;
             }
             const tool = toolRequest.params.tool;
-              Effect.sync(() => {
-                const message = this.#hooks.redactMcp(
-                  CHANNEL_AGENT_TOOL_NAMES.has(tool)
-                    ? channelAgentToolErrorMessage(tool, error)
-                    : profileAgentToolErrorMessage(tool, error),
-                );
-                if (!(error instanceof z.ZodError)) logger.warn("A profile tool failed.", { tool, error: message });
-                return openBotToolFailure(message);
-              });
+            const correctableFailure = (error: unknown) => Effect.sync(() => this.#describeFailure(tool, error));
             const correctableTool =
               PROFILE_TOOL_NAMES.has(tool) ||
               CHANNEL_AGENT_TOOL_NAMES.has(tool) ||
@@ -1519,7 +1518,32 @@ export class OpenBotToolRouter {
       : mcpToolCallResponse(outcome.success.result);
   });
 
-        "The block breaks a rule: ids and option labels must be unique, an id must not be botId or a similar name, and a value must be one of its options. Correct the block and retry.",
+  #describeFailure(tool: string, error: unknown) {
+    const explain = CHANNEL_AGENT_TOOL_NAMES.has(tool) ? channelAgentToolErrorMessage : profileAgentToolErrorMessage;
+    const message = this.#hooks.redactMcp(explain(tool, error));
+    if (error instanceof z.ZodError) return openBotToolFailure(message);
+    logger.warn("An OpenBot tool failed.", { tool, error: message });
+    return openBotToolFailure(message);
+  }
+
+  #askUi(client: AgentClient, request: AppServerRequest, input: unknown): void {
+    const result = askUiToolSchema.safeParse(input);
+    if (!result.success) {
+      const details = z.prettifyError(result.error);
+      client.respond(request.id, openBotToolFailure(`${details}\nCorrect the arguments and retry.`));
+      return;
+    }
+    const { block, blockId = randomUUID() } = result.data;
+    const spec = normalizeUiBlockSpec(block);
+    if (spec && isUiBlockId(blockId)) {
+      this.#attention.surfaceUiBlock(client, request, { blockId, spec });
+      return;
+    }
+    const invalid =
+      "The block breaks a rule: ids and option labels must be unique, an id must not be botId or a similar name, and a value must be one of its options. Correct the block and retry.";
+    client.respond(request.id, openBotToolFailure(invalid));
+  }
+
   #locationTool(client: AgentClient, request: AppServerRequest, params: DynamicToolCallParams) {
     const agentId = this.#conversation.agentForThread(params.threadId);
     if (!agentId) throw new Error("The calling OpenBot agent is unknown.");
@@ -5131,7 +5155,7 @@ export class OpenBotToolRouter {
           ...(messagingReturn ? { messagingReturn } : {}),
           ...(senderTaskId ? { senderTaskId } : {}),
           ...(taskId ? { taskId } : {}),
-          idempotencyKey: `${params.threadId}:${params.turnId}:${params.callId}`,
+          idempotencyKey: toolCallIdempotencyKey(params),
         })
         .pipe(toToolOperationFailed);
       const deliveries = yield* this.#steerDeliveries(receipt.deliveries);

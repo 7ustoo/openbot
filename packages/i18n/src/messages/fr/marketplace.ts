@@ -405,9 +405,12 @@ export const messages = {
   "marketplace.plugin.vercel.prompt.runtimeErrors":
     "Quelles routes ont eu des erreurs d’exécution au cours de la dernière heure ?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, stockage et logs",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare permet aux agents de lister et de gérer Workers, les enregistrements DNS, R2, D1 et KV via l’API Cloudflare, d’interroger les journaux de Workers et de rechercher dans la documentation Cloudflare. Chaque utilisateur se connecte à son propre compte Cloudflare dans le navigateur. Sur la page de consentement de Cloudflare, choisissez Read only : la valeur par défaut, Minimal, ne permet pas aux agents de voir les Workers, les journaux ni les enregistrements DNS. Avec des droits d’écriture, les agents peuvent déployer et supprimer des Workers, modifier des enregistrements DNS et changer d’autres paramètres du compte.",
+  "marketplace.plugin.cloudflare.app":
     "Workers, DNS, stockage et logs, via le serveur MCP de l’API Cloudflare, avec connexion depuis le navigateur.",
   "marketplace.plugin.cloudflare.prompt.workers": "Quels Workers sont déployés sur mon compte Cloudflare ?",
+  "marketplace.plugin.cloudflare.prompt.errors":
     "Quels Workers Cloudflare ont enregistré des erreurs dans la dernière heure ?",
   "marketplace.plugin.cloudflare.prompt.dns": "Liste les enregistrements DNS de chaque zone de mon compte Cloudflare.",
   "marketplace.plugin.supabase.tagline": "Bases de données, journaux et edge functions",
@@ -521,9 +524,12 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.draft":
     "Rédige un post LinkedIn sur notre nouvelle version, mais ne le planifie pas.",
   "marketplace.plugin.trypost.tagline": "Planification des publications sur les réseaux sociaux",
+  "marketplace.plugin.trypost.description":
     "TryPost permet aux agents de lister vos canaux connectés, et de rédiger, planifier, mettre en file d’attente et publier des posts sur X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest et plus encore. Les agents peuvent aussi lire les statistiques, gérer les idées et les validations, et définir les horaires de publication. Connectez-vous à votre compte TryPost dans le navigateur et choisissez un espace de travail. Les agents peuvent publier un post immédiatement : relisez chaque post avant de l’approuver.",
+  "marketplace.plugin.trypost.app":
     "Canaux, posts, file d’attente, idées et statistiques, via le serveur MCP de TryPost avec connexion dans le navigateur.",
   "marketplace.plugin.trypost.prompt.week": "Quels posts sont planifiés pour cette semaine ?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Rédigez un post LinkedIn sur notre nouvelle version, mais ne le planifiez pas.",
   "marketplace.plugin.trypost.prompt.analytics": "Lesquels de mes posts du mois dernier ont eu le plus d’engagement ?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub et plus de 1 000 autres apps",

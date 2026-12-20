@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/channel";
+
+export const messages = {
   "channel.retry.backupModel": "Modello di riserva",
   "channel.parallel.label": "Agenti contemporaneamente",
   "channel.parallel.default": "{count} (predefinito)",
@@ -26,6 +30,7 @@
   "channel.retry.canceled": "Attività annullata",
   "channel.activity.one": "{name} è al lavoro",
   "channel.activity.many": "{names} e {last} sono al lavoro",
+  "channel.activity.status": "{sentence}: {label}",
   "channel.stoppedTask.label": "Attività fermata per {name}",
   "channel.stoppedTask.reassignLabel": "Riassegna l’attività interrotta di {name}",
   "channel.stoppedTask.cancel": "Annulla attività",
@@ -65,6 +70,7 @@
   "channel.panel.label": "Pannello laterale del canale",
   "channel.panel.close": "Chiudi il pannello laterale del canale",
   "channel.settings.title": "Impostazioni di questo canale",
+  "channel.settings.memories": "Memorie",
   "channel.settings.folders.title": "Cartelle",
   "channel.settings.folders.description":
     "Tutti i membri di {channel} possono modificare file ed eseguire comandi in queste cartelle.",
@@ -103,6 +109,7 @@
     "Tutti i messaggi e i file di questo canale vengono eliminati da OpenBot e i membri li dimenticano. Non puoi annullare. Membri, istruzioni, memorie, routine e attività non cambiano.",
   "channel.settings.deleteHistory.confirm": "Elimina cronologia",
   "channel.settings.deleteHistory.failed": "Impossibile eliminare la cronologia.",
+  "channel.settings.routines": "Routine",
   "channel.settings.routineCount": {
     one: "{count} impostata",
     many: "{count} di impostate",
@@ -114,12 +121,16 @@
   "channel.create.noMatches": "Nessun agente trovato per questa ricerca.",
   "channel.create.noAgentsHint": "Per aggiungere un agente a questo canale, devi prima crearlo.",
   "channel.form.name": "Nome canale",
+  "channel.form.nameShort": "Nome",
   "channel.form.namePlaceholder": "Per esempio: Progetto Falcon",
+  "channel.form.title": "Titolo",
   "channel.form.titleLabel": "Titolo per il canale",
   "channel.form.titlePlaceholder": "Descrivi di cosa si occupa questo canale",
+  "channel.form.instructions": "Istruzioni",
   "channel.form.instructionsLabel": "Istruzioni per il canale",
   "channel.form.instructionsResize": "Ridimensiona le istruzioni",
   "channel.form.instructionsPlaceholder": "Di cosa si occuperà questo canale?",
+  "channel.members.title": "Membri",
   "channel.members.unavailable": "Membro {id} non disponibile",
   "channel.members.isLead": "{name} guida il canale",
   "channel.members.makeLeadLabel": "Nomina {name} guida del canale",
@@ -161,3 +172,4 @@
   "channel.error.update": "Impossibile aggiornare il canale.",
   "channel.error.loadOlder": "Caricamento dei messaggi precedenti non riuscito.",
   "channel.error.delete": "Eliminazione del canale non riuscita.",
+} as const satisfies PartialTranslation<typeof source>;

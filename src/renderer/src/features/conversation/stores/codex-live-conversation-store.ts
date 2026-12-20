@@ -5,6 +5,7 @@ import { currentText } from "@openbot/ui/text";
 import { createStore, onCleanup } from "solid-js";
 import { SPEECH_LEVEL_COUNT } from "../../speech/speech-playback";
 import { voiceCaptureError } from "../voice-status";
+import { createTalkControl } from "../voice-talk-mode";
 
 const LEVEL_INTERVAL_MS = 80;
 const LEVEL_FLOOR_DB = -60;
@@ -254,13 +255,20 @@ export function createCodexLiveConversation(deps: { agentId: string; serverId: s
     reply.srcObject = null;
   }
 
-  function toggleMute(): void {
-    endHold(false);
-    holdReply();
-    endHold(true);
-    endHold(false);
-    if (!muted) applyMute(true);
-  }
+  const talk = createTalkControl({
+    modeChanged(push) {
+      endHold(false);
+      if (muted !== push) applyMute(push);
+    },
+    pressed() {
+      holdReply();
+      if (muted) applyMute(false);
+    },
+    released(cancelled) {
+      endHold(!cancelled);
+      if (!muted) applyMute(true);
+    },
+  });
 
   function holdReply(): void {
     if (step !== "speaking" && (step !== "thinking" || awaitingAgent)) return;
@@ -273,9 +281,13 @@ export function createCodexLiveConversation(deps: { agentId: string; serverId: s
     holding = false;
     if (stopReply) interrupt();
     if (silencedTurn === null && !silenceNextReply) reply.muted = false;
-    for (const track of microphone?.getAudioTracks() ?? []) track.enabled = !muted;
+  }
+
+  function applyMute(disableInput: boolean): void {
+    muted = disableInput;
+    for (const track of microphone?.getAudioTracks() ?? []) track.enabled = !disableInput;
     setState((draft) => {
-      draft.muted = muted;
+      draft.muted = disableInput;
     });
     if (!muted && failed && !disposed) {
       failed = false;
@@ -311,11 +323,11 @@ export function createCodexLiveConversation(deps: { agentId: string; serverId: s
   return {
     phase,
     muted: () => state.muted,
+    ...talk.actions,
     error: () => state.error,
     downloadProgress: () => null,
     levels: () => state.levels,
-    toggleMute,
-    cancelTalking,
+    toggleMute: () => applyMute(!muted),
     interrupt,
   };
 }

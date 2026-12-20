@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/backend";
+
+export const messages = {
   "error.backend.eventsUnavailable": "该主机不支持事件。",
   "error.backend.databaseIntegrity": "OpenBot 数据库未通过完整性检查。",
   "error.backend.creditsHoldAdminOnly": "只有此服务器的所有者或管理员可以允许助手使用积分。",
@@ -151,10 +155,12 @@
   "error.backend.channelRoutineLimit": "一个频道最多可以有 {limit} 个自动化任务。",
   "error.backend.agentRoutineLimit": "一个助手最多可以有 {limit} 个自动化任务。",
   "error.backend.agentMemoryLimit": "一个助手最多可以有 {limit} 条记忆。",
+  "error.backend.agentMemoryLimitReached":
     "你已有 {saved} 条记忆，上限为 {limit} 条。要腾出空间，请按 memoryId 把两条相关记忆的合并文本更新到其中一条，再忘掉另一条，或忘掉一条已不再正确的记忆。然后重试。",
   "error.backend.agentMemoryArchivesLeastUsed":
     "你已有 {saved} 条记忆，上限为 {limit} 条。保存这条记忆后，最久未使用的记忆会移入归档。search_memories 也能找到已归档的记忆并恢复它们。",
   "error.backend.agentMemoryArchiveFull": "此助手有 {limit} 条记忆，都无法移入归档。请先删除或归档一条记忆。",
+  "error.backend.agentMemoryLimitExceeded":
     "你已有 {saved} 条记忆，上限为 {limit} 条。用户把上限设得低于已保存的记忆数量。不要为了腾出空间而忘掉记忆。请告诉用户这条记忆没有保存。",
   "error.backend.channelHistoryArriving": "有一条共享消息仍在传入。请在它完成后再继续。",
   "error.backend.channelHistoryLeadRequired": "选择一位频道负责人来准备共享历史记录。",
@@ -201,7 +207,9 @@
   "error.backend.routineInstructionRequired": "需要自动化任务的指令。",
   "error.backend.routineInstructionTooLong": "自动化任务的指令太长。",
   "error.backend.routineScheduleInvalid": "自动化任务的计划无效。",
+  "error.backend.routineIntervalTooShort":
     "自动化任务的间隔至少为 {minutes} 分钟。请使用不少于 {minutes} 分钟的间隔，或每日、每周、cron 计划。",
+  "error.backend.routineIntervalTooShortFixed":
     "自动化任务的间隔至少为 {minutes} 分钟。请使用不少于 {minutes} 分钟的间隔，或固定时间。",
   "error.backend.routineCronTooOften": "自定义计划的运行间隔不能短于 {minutes} 分钟。",
   "error.backend.routineAnchorInvalid": "自动化任务的间隔基准时间无效。",
@@ -232,12 +240,14 @@
   "error.backend.routineFlowDuplicate": "这些助手在该自动化任务中已经连接。",
   "error.backend.routineFlowCycle": "该连接会形成循环。",
   "error.backend.routineFlowLinkLimit": "一个自动化任务最多可以有 {limit} 个连接。",
+  "error.backend.agentWaitLimit":
     "此智能体已有 {count} 个未结束的等待。请先用 openbot.close_wait 关闭一个等待，再开启新的。",
   "error.backend.agentWaitGone": "该等待未开启。助手已将其关闭，或有人取消了它。",
   "error.backend.agentWaitNoRequest": "等待需要一条消息才能继续。这一轮没有消息。",
   "error.backend.agentWaitOwnChatOnly": "请在自己的对话或侧边线程中开启等待。频道或消息对话无法等待。",
   "error.backend.agentWaitNoteRequired": "请写一条简短的备注，说明该等待的用途。",
   "error.backend.agentWaitRoutineGone": "该助手没有这个 ID 的自动化任务。",
+  "error.backend.agentWaitNoRoutine":
     "只有你的某个自动化任务的运行才能唤醒等待，而你没有自动化任务。请先用 openbot.create_routine 创建一个，再开启等待。",
   "error.backend.markUnreadRemoteUnsupported": "仅本电脑上的助手可以将消息标为未读。",
   "error.backend.messageDeleteUnsupported": "此服务器不支持删除消息。",
@@ -278,6 +288,7 @@
   "error.backend.mcpCommandNotFound": "找不到命令：{command}",
   "error.backend.mcpProviderLimit":
     "此智能体只能使用有限数量的 MCP 服务器。要使用此服务器，请关闭智能体不需要的 MCP 服务器。",
+  "error.backend.mcpRegistrationRefused":
     "该登录服务器暂不接受 OpenBot 作为应用。这不是你的账户的问题。请用其他方式连接，例如本地 MCP 服务器。",
   "error.backend.mcpRegistrationUnavailable":
     "登录服务器无法将 OpenBot 注册为应用，这与你的账号无关。要连接，请在 市场、应用 中保存此服务器，然后为它添加登录应用。",
@@ -338,10 +349,13 @@
   "error.backend.mcpServerUnreachable": "OpenBot 无法连接该服务器。请检查 URL 和你的网络。",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot 不信任该服务器的安全证书。请确认运行 OpenBot 的电脑信任此证书。如果你是在 OpenBot 启动后才信任它的，请在那台电脑上退出 OpenBot，然后重新打开。",
+  "error.backend.mcpLocalServerOff":
     "这台电脑上 {address} 没有服务器响应。请启动该服务器，或在运行它的应用中将其开启，然后重试。",
   "error.backend.mcpServerBlocked": "这台电脑阻止了与该服务器的连接。请检查你的防火墙或安全软件，然后重试。",
+  "error.backend.mcpServerIncompatible":
     "该地址上有响应，但不是通过 Streamable HTTP 的 MCP 服务器。请检查 URL，并更新运行该服务器的应用。",
   "error.backend.mcpServerKeyNotAccepted": "服务器没有接受该 API 密钥。请检查密钥，然后重试。",
+  "error.backend.mcpRemoteBridge":
     "{reason} 此命令运行的是 mcp-remote 桥接。请改为选择 Streamable HTTP 并使用 URL {url}，OpenBot 会帮你登录。",
   "error.backend.oauthNotHttps": "OAuth 端点 {origin} 不是 https，因此没有发送凭据。",
   "error.backend.oauthTooManyRedirects": "OAuth 端点重定向的次数太多。",
@@ -486,6 +500,7 @@
     "此服务器使用 API 密钥，而不是登录。在“请求头”中，将键设为 Authorization，将值设为 Bearer、一个空格和你的 API 密钥。",
   "error.backend.mcpSignInAppUrl": "登录应用需要有效的服务器 URL。",
   "error.backend.mcpSignInAppClientId": "输入登录应用的客户端 ID。",
+  "error.backend.mcpSignInAppIssuerChanged":
     "该 MCP 服务器的登录服务器已变化，因此 OpenBot 没有把登录应用发给它。如果这个变化是正确的，请移除该登录应用后重新添加。",
   "error.backend.mcpSignInAppNoServer": "添加登录应用之前，请先把此 MCP 服务器保存为 URL 服务器。",
   "error.backend.mcpSignInAppUnavailable": "这台电脑无法保存登录应用。",
@@ -524,3 +539,4 @@
   "error.backend.webhookDomainNotForwarded":
     "{domain} 没有将 Webhook 请求原样发送到 hooks.openbot.run。请检查代理，然后重试。",
   "error.backend.dashboardPageChanged": "仪表盘页面已更改。请检查后重试。",
+} as const satisfies PartialTranslation<typeof source>;

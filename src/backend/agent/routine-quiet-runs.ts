@@ -1,14 +1,21 @@
 import type { AgentProviderRef } from "@openbot/contracts/agent-providers";
 import { isNarrationItemId, showsNarration } from "@openbot/contracts/conversation-narration";
+import {
+  CONVERSATION_PLAN_ITEM_TYPE,
   CONVERSATION_SUBAGENTS_ITEM_TYPE,
+  type ConversationMessage,
+  type ConversationSnapshot,
   type ConversationTurnTrace,
   type QueueDelivery,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
   type RoutineRun,
   routineQuietStepsItemId,
   isTeammateRequest as teammateRequest,
+} from "@openbot/contracts/ipc";
 import { bridgedToolName, getString, type ThreadItem } from "../protocol";
+
 export const ROUTINE_NO_UPDATE_MARKER = "[[no-update]]";
+
 const HERMES_SILENT_MARKER = "[silent]";
 
 const FILLER_ANSWERS = new Set(["empty", "no output", "no reply", "no_reply", "no response", "no text"]);
@@ -69,8 +76,11 @@ export function quietTeammateTurnDelivery(
   return quietTeammateDelivery(delivery, followsUpOwnAnswer) || (teammateRequest(delivery) && answered(delivery));
 }
 
+export function isNoUpdateAnswer(text: string): boolean {
   const answer = text.trim();
   return answer === ROUTINE_NO_UPDATE_MARKER || answer.toLowerCase() === HERMES_SILENT_MARKER;
+}
+
 export function isFillerAnswer(text: string): boolean {
   const phrase = text
     .replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, "")
@@ -113,27 +123,42 @@ export function settleQuietRoutineTurn(
   provider: AgentProviderRef | undefined,
   routineRun = false,
 ): boolean {
-  const markers = new Set(
-    turnMessages.filter((message) => isTextAnswer(message) && (noUpdateCalled || isNoUpdateAnswer(message.text))),
-  );
-  const lookalikes = new Set(
-    routineRun
-      ? turnMessages.filter(
-          (message) => isTextAnswer(message) && !markers.has(message) && isRoutineNoUpdateLookalike(message.text),
-        )
-      : [],
-  );
-  if (markers.size === 0 && lookalikes.size === 0 && !noUpdateCalled) return false;
-    (message) => !markers.has(message) && !lookalikes.has(message) && !isWorkNote(message) && carriesContent(message),
-  const narration = quietNarration(provider);
-  const dropped = reported
-    ? markers
-    : new Set(turnMessages.filter((message) => !keptQuietAnswer(message) && !narration(message)));
-    if (!message) continue;
-    if (dropped.has(message)) snapshot.messages.splice(index, 1);
-    else if (!reported && message.turnId === turnId && message.author === "assistant") {
-      snapshot.messages[index] = { ...message, itemType: ROUTINE_QUIET_ANSWER_ITEM_TYPE };
+  const own = (message: ConversationMessage) => message.turnId === turnId && message.author === "assistant";
+  let quietSignal = noUpdateCalled;
+  let reported = false;
+  const markers = new Set<ConversationMessage>();
+  for (const message of snapshot.messages) {
+    if (!own(message) || isWorkNote(message)) continue;
+    if (isTextAnswer(message)) {
+      if (noUpdateCalled || isNoUpdateAnswer(message.text)) {
+        markers.add(message);
+        quietSignal = true;
+        continue;
+      }
+      if (routineRun && isRoutineNoUpdateLookalike(message.text)) {
+        quietSignal = true;
+        continue;
+      }
     }
+    if (carriesContent(message)) reported = true;
+  }
+  if (!quietSignal) return false;
+
+  const narration = quietNarration(provider);
+  let kept = 0;
+  for (const message of snapshot.messages) {
+    if (!reported && own(message)) {
+      if (keptQuietAnswer(message) || narration(message)) {
+        snapshot.messages[kept++] = { ...message, itemType: ROUTINE_QUIET_ANSWER_ITEM_TYPE };
+      }
+    } else if (!markers.has(message)) {
+      snapshot.messages[kept++] = message;
+    }
+  }
+  snapshot.messages.length = kept;
+  return !reported;
+}
+
 export function quietRunStepsMessage(
   turnId: string,
   trace: ConversationTurnTrace,
@@ -209,13 +234,26 @@ export function keptQuietAnswer(message: ConversationMessage): boolean {
   return isTextAnswer(message) && message.text.trim() !== "" && !isNoUpdateAnswer(message.text);
 }
 
+function hasNonTextContent(message: ConversationMessage): boolean {
+  const { itemType, attachments, imageGeneration, videoGeneration } = message;
+  return itemType === "question_prompt" || Boolean(attachments?.length || imageGeneration || videoGeneration);
+}
+
 export function isTextAnswer(message: ConversationMessage): boolean {
-    !message.imageGeneration &&
-    !message.videoGeneration
-  return (
-    message.itemType === "commentary" ||
-    message.itemType === CONVERSATION_PLAN_ITEM_TYPE ||
-    message.itemType === CONVERSATION_SUBAGENTS_ITEM_TYPE
-  );
-    Boolean(message.imageGeneration) ||
-    Boolean(message.videoGeneration)
+  return !(isWorkNote(message) || hasNonTextContent(message));
+}
+
+function isWorkNote({ itemType }: ConversationMessage): boolean {
+  switch (itemType) {
+    case "commentary":
+    case CONVERSATION_PLAN_ITEM_TYPE:
+    case CONVERSATION_SUBAGENTS_ITEM_TYPE:
+      return true;
+    default:
+      return false;
+  }
+}
+
+function carriesContent(message: ConversationMessage): boolean {
+  return hasNonTextContent(message) || message.text.trim().length > 0;
+}

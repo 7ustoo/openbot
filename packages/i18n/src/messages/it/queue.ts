@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/queue";
+
+export const messages = {
   "queue.label": "Coda di messaggi",
   "queue.moved": "Il messaggio in coda è stato spostato alla posizione {position} di {total}.",
+  "queue.attachment": "Allegato",
   "queue.hold.named": "In attesa: {name} sta lavorando in {channel}",
   "queue.hold.unnamed": "In attesa: questo agente sta lavorando in {channel}",
   "queue.hold.providerRestart": "In attesa - {provider} si riavvia quando le attività in corso sono finite",
@@ -10,9 +15,11 @@
   "queue.item.steerLabel": "Indirizza il messaggio {position} in coda",
   "queue.item.steerTooltip": "Indirizza questo messaggio",
   "queue.item.steering": "Indirizzamento in corso",
+  "queue.item.steer": "Indirizza",
   "queue.item.sendNowLabel": "Ferma l’agente e invia ora il messaggio in coda {position}",
   "queue.item.sendNowTooltip": "Ferma l’agente e invia ora questo messaggio",
   "queue.item.sendNow": "Invia ora",
+  "queue.item.notSteered": "Non indirizzato",
   "queue.item.steerFallback.steerFailed": "L’indirizzamento non è riuscito, quindi il messaggio resta in coda.",
   "queue.item.steerFallback.routineRun": "È in corso una routine, quindi il messaggio resta in coda.",
   "queue.item.steerFallback.agentRequest":
@@ -26,3 +33,4 @@
   "queue.deleteHeld.title": "Vuoi eliminare il messaggio in coda?",
   "queue.deleteHeld.body": "Un altro dispositivo sta modificando questo messaggio. L’agente non lo riceverà.",
   "queue.deleteHeld.keep": "Conserva",
+} as const satisfies PartialTranslation<typeof source>;

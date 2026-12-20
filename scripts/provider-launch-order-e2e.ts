@@ -43,7 +43,22 @@ if (process.argv.includes("--version")) {
   process.exit(0);
 }
 fs.appendFileSync(process.env.FAKE_LAUNCH_LOG, "codex\\n");
-    case "account/read": result = { account: { type: "chatgpt", email: "fixture@example.com" } }; break;
+const replies = new Map([
+  ["initialize", {}],
+  ["config/read", { layers: [], config: { mcp_servers: {} } }],
+  ["config/batchWrite", {}],
+  ["account/read", { account: { email: "fixture@example.com", type: "chatgpt" } }],
+  ["account/rateLimits/read", { rateLimitsByLimitId: null, rateLimits: null }],
+  ["plugin/list", { marketplaces: [] }],
+  ["model/list", { data: [{ displayName: "GPT-5.5", model: "gpt-5.5" }] }],
+]);
+const rpc = require("node:readline").createInterface({ input: process.stdin, crlfDelay: Infinity });
+rpc.on("line", line => {
+  const { id, method } = JSON.parse(line);
+  if (id === undefined) return;
+  const result = replies.get(method);
+  const error = { code: -32601, message: "Unsupported fixture method" };
+  console.log(JSON.stringify(result ? { id, result } : { id, error }));
 });
 `;
 

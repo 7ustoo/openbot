@@ -34,7 +34,9 @@ const AVATAR_HUE_NAMES = {
 const profileFields = {
   name: z.string().trim().min(1).max(INPUT_LIMITS.agentName),
   title: z.string().max(INPUT_LIMITS.agentTitle),
-  description: z.string().max(INPUT_LIMITS.agentDescription),
+  description: z
+    .string()
+    .max(INPUT_LIMITS.agentDescription)
     .describe(`A short summary of the agent's work, at most ${INPUT_LIMITS.agentDescription} characters.`),
   avatarSeed: z.string().regex(AVATAR_SEED_PATTERN, "Invalid avatar seed."),
   avatarHue: z
@@ -201,6 +203,7 @@ export const readAgentToolSchema = z
       .optional(),
   })
   .strict();
+
 export const PROFILE_TOOL_NAMES: ReadonlySet<string> = new Set([
   "list_models",
   "read_agent",
@@ -237,7 +240,21 @@ export function profileToolErrorMessage(
   unsupportedFields: (path: readonly PropertyKey[]) => string = () => UNSUPPORTED_PROFILE_FIELDS,
 ): string {
   if (!(error instanceof z.ZodError)) return error instanceof Error ? error.message : String(error);
-    if (issue.code === "unrecognized_keys") return unsupportedFields(issue.path);
+  const details: string[] = [];
+  for (const issue of error.issues) {
+    if (issue.code === "unrecognized_keys") {
+      details.push(unsupportedFields(issue.path));
+      continue;
+    }
+    const field = issue.path.join(".") || "arguments";
+    if (issue.code === "too_big" && issue.origin === "string" && typeof issue.input === "string") {
+      details.push(`${field} has ${issue.input.length} characters. Reduce it to ${issue.maximum} characters or fewer.`);
+    } else {
+      details.push(`${field}: ${issue.message}`);
+    }
+  }
+  return `${details.join(" ")} Correct the arguments and retry.`;
+}
 
 const PROFILE_TOOL_FIELDS: ReadonlyMap<string, readonly string[]> = new Map([
   ["create_agent", Object.keys(createAgentToolSchema.shape)],

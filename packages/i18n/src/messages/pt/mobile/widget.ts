@@ -20,6 +20,7 @@ export const messages = {
   "mobile.widget.chats.noReply": "Ainda sem resposta.",
   "mobile.widget.routines.title": "Rotinas",
   "mobile.widget.routines.next": "Próxima rotina",
+  "mobile.widget.routines.empty": "Nenhuma rotina agendada.",
   "mobile.widget.routines.failed": "A última execução falhou: {name}",
   "mobile.widget.locked.title": "O OpenBot está bloqueado",
   "mobile.widget.locked.detail": "Abra o OpenBot e desbloqueie-o para ver seus agentes.",
@@ -29,6 +30,7 @@ export const messages = {
   "mobile.widget.actions.choose.title": "Escolha um agente para os atalhos",
   "mobile.widget.actions.choose.detail": "Escolha-o no OpenBot em Ajustes > Atalhos.",
   "mobile.widget.actions.camera": "Tirar uma foto",
+  "mobile.widget.actions.photos": "Adicionar fotos",
   "mobile.widget.actions.dictate": "Ditar",
   "mobile.widget.actions.voice": "Iniciar uma conversa por voz",
   "mobile.widget.custom.unsupported":

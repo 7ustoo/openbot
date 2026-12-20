@@ -23,4 +23,5 @@ export const messages = {
   "mobile.share.extension.sent": "Отправлено: {name}",
   "mobile.share.extension.failed": "OpenBot не смог это отправить. Откройте приложение и отправьте оттуда.",
   "mobile.share.extension.unconfirmed": "Сервер не подтвердил сообщение. Проверьте чат, прежде чем отправлять снова.",
+  "mobile.share.extension.openApp": "Открыть OpenBot",
 } as const satisfies PartialTranslation<typeof source>;

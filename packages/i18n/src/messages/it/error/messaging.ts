@@ -1,12 +1,19 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/messaging";
+
+export const messages = {
   "error.messaging.notConnected": "Questo workspace Slack non è connesso.",
   "error.messaging.unsupported": "Questo computer non può connettersi a Slack.",
+  "error.messaging.relayUnavailable":
     "OpenBot non può ricevere eventi Slack su questo computer. Accedi, dai un nome a questo computer e riprova.",
   "error.messaging.discordNotConnected": "Questo server Discord non è connesso.",
   "error.messaging.discordUnsupported": "Questo computer non può connettersi a Discord.",
+  "error.messaging.discordRelayUnavailable":
     "OpenBot non può ricevere eventi Discord su questo computer. Accedi, dai un nome a questo computer e riprova.",
   "error.messaging.discordRolesUnsupported": "OpenBot non può ancora elencare i ruoli di Discord. Riprova più tardi.",
   "error.messaging.telegramNotConnected": "Questa chat Telegram non è connessa.",
   "error.messaging.telegramUnsupported": "Questo computer non può connettersi a Telegram.",
+  "error.messaging.telegramRelayUnavailable":
     "OpenBot non riesce a raggiungere Telegram su questo computer. Accedi, assegna un nome a questo computer e riprova.",
   "error.messaging.telegramRelayUnreachable":
     "OpenBot non riesce a connettersi al suo servizio da questo computer. Controlla la connessione a Internet, la VPN, il proxy o il firewall e riprova.",
@@ -23,3 +30,4 @@
   "error.messaging.whatsappRequestEnded":
     "Questa richiesta è terminata. Chiedi alla persona di scrivere di nuovo per ricevere un nuovo codice.",
   "error.messaging.memoryLimit": "Un workspace connesso può avere al massimo {limit} memorie. Eliminane prima una.",
+} as const satisfies PartialTranslation<typeof source>;

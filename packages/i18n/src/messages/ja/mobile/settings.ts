@@ -91,7 +91,7 @@ export const messages = {
   "mobile.settings.sessions.disconnect": "切断",
   "mobile.settings.sessions.disconnectFailed": "デバイスの接続を解除できませんでした。",
   "mobile.settings.dictation.footer":
-    "音声会話や音声入力で、端末の音声認識に話す言語です。「自動」は、スマートフォンの設定の言語のうち、対応している最初の言語を使います。",
+    "音声会話や音声入力で、端末の音声認識に話す言語です。「自動」は、入力に使っているキーボードの言語を使い、なければスマートフォンの設定の言語のうち、対応している最初の言語を使います。",
   "mobile.settings.dictation.serviceFooter":
     "音声会話や音声入力で話す言語です。「自動」では、音声サービスが言語を判別します。",
   "mobile.settings.dictation.automatic": "自動",

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/provider";
+
+export const messages = {
   "status.provider.downloadStopped": "Загрузка прервана. Попробуйте ещё раз.",
   "status.provider.downloadFailed": "Не удалось загрузить. Повторите попытку.",
   "status.provider.updateWaiting": "Обновление начнётся, когда завершится текущий ход.",
@@ -44,3 +48,4 @@
     "Claude Code настроен на использование ключа API Anthropic. Anthropic списывает каждый запрос с кредита API этого ключа, а не с вашего плана Claude. Чтобы использовать план, удалите ключ из настроек Claude Code или из переменных среды, затем перезапустите OpenBot.",
   "status.provider.accountRemovesAfterTurn":
     "OpenBot удалит этот аккаунт, когда закончатся текущие ходы. Затем его агенты будут использовать другие аккаунты.",
+} as const satisfies PartialTranslation<typeof source>;

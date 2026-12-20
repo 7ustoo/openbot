@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/import";
+
+export const messages = {
   "import.count.agent": {
     other: "{count} 个智能体",
   },
@@ -17,6 +21,7 @@
     other: "共 {count} 个文件",
   },
   "import.guide.title": "从 Grok Bot 迁移你的助手",
+  "import.guide.lede":
     "Grok Bot 中的导出助手会把名称、指令、头像、技能、自动化任务、记忆，以及你选择包含的文件，打包成一个 .zip 文件。",
   "import.guide.openFailed": "无法打开该导出文件",
   "import.guide.step1": "把导出智能体添加到 Grok Bot",
@@ -81,6 +86,7 @@
   "import.review.channelWithout": "导入时不含 {names}。",
   "import.review.nameExists": "已有名为 {name} 的助手。导入会再添加一个。",
   "import.review.duplicatesTitle": "要导入重复的智能体吗？",
+  "import.review.duplicatesDescription":
     "这些助手在该服务器上已存在：{names}。导入会为每个助手再添加一份副本。每份副本都是独立的助手，有自己的对话、文件和记忆。",
   "import.review.duplicatesConfirm": "导入重复项",
   "import.result.title": "已完成导入",
@@ -94,6 +100,7 @@
   "import.result.notImportedBoth": "未能导入 {agents}和{channels}。",
   "import.result.imported": "导入成功",
   "import.result.open": "打开“{name}”",
+  "import.result.channel": "频道",
   "import.result.notImportedTitle": "没有导入的内容",
   "import.result.warnings": "有些项目没有迁移",
   "import.source.title": "你的智能体现在在哪里？",
@@ -169,3 +176,4 @@
   "import.hermes.reason.gateway": "请在 OpenBot 中重新连接它们。自动化任务会保留其文本。",
   "import.hermes.reason.secrets": "未复制。工具需要时，请在 OpenBot 中重新输入各个密钥。",
   "import.hermes.reason.history": "对话历史会留在 Hermes 中。记忆会保留它学到的内容。",
+} as const satisfies PartialTranslation<typeof source>;

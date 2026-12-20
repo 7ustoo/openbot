@@ -5,9 +5,10 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentClient } from "../src/backend/agent-client";
 import { runCauseEffect } from "../src/backend/effect-boundary";
-import { type AppServerNotification, type AppServerRequest, getString, isRecord } from "../src/backend/protocol";
+import { type AppServerRequest, getString, isRecord } from "../src/backend/protocol";
 import { requireProviderDriver } from "../src/backend/provider-drivers";
 import { completeLines } from "./complete-lines";
+import { completeProviderTurn, providerExited } from "./provider-fakes/host";
 
 const out = resolve(import.meta.dirname, "../.openbot-build/hermes-session-processes-e2e");
 const root = await mkdtemp(join(tmpdir(), "openbot-hermes-processes-"));
@@ -111,28 +112,9 @@ async function readLog(path: string): Promise<LogEntry[]> {
     .map((line) => JSON.parse(line));
 }
 
-
 async function turn(client: AgentClient, threadId: string, model: string): Promise<void> {
-  });
-  const timer = setTimeout(() => fail(new Error("Turn completion deadline expired.")), 20_000);
-    }
-  };
-  client.on("notification", listener);
-  try {
-    await Promise.all([
-      runCauseEffect(
-        client.request(
-          "turn/start",
-          { threadId, model, input: [{ type: "text", text: "Call whoami." }] },
-          (value) => value,
-        ),
-      ),
-      done,
-    ]);
-  } finally {
-    clearTimeout(timer);
-    client.off("notification", listener);
-  }
+  const input = [{ type: "text", text: "Call whoami." }];
+  await completeProviderTurn(client, threadId, input, model, 20_000);
 }
 
 const cases = [
@@ -226,7 +208,7 @@ try {
   const started = (await Promise.all(Object.values(logs).map(readLog)))
     .flat()
     .filter((entry) => entry.event === "start");
-  report.cleanup = started.map((entry) => ({ pid: entry.pid, stopped: !running(entry.pid) }));
+  report.cleanup = started.map((entry) => ({ pid: entry.pid, stopped: providerExited(entry.pid) }));
   const cleaned = report.cleanup.every((child) => child.stopped);
   if (!cleaned) report.errors.push("Owned child cleanup was not confirmed.");
   report.passed =

@@ -37,6 +37,8 @@ interface CachedServer {
   channels: { channels: ChannelSummary[]; pages: ChannelPage[] } | null;
 }
 
+type WorkspaceCacheWarmIds = Partial<Record<"conversations" | "channels", ReadonlySet<string>>>;
+
 export const WORKSPACE_CACHE_SYNC_COLLECTIONS: ReadonlySet<string> = new Set([
   AGENTS_SYNC_COLLECTION.name,
   CHANNELS_SYNC_COLLECTION.name,
@@ -58,6 +60,7 @@ export function workspaceSyncFingerprint(state: WorkspaceSyncState): string {
 export interface CachedPages {
   conversations: ConversationPage[];
   channelPages: ChannelPage[];
+  warmed?: { conversations: string[]; channels: string[] } | null;
   syncLogs?: ReadonlyMap<string, SyncSeedLog>;
 }
 
@@ -218,6 +221,13 @@ function decodeCachedChannels(value: unknown): CachedServer["channels"] {
   } catch {
     return null;
   }
+}
+
+function cachedPrefetchIds(value: unknown): CachedPages["warmed"] {
+  const strings = (list: unknown): string[] => (Array.isArray(list) ? list.filter(isString) : []);
+  return isDynamicRecord(value)
+    ? { conversations: strings(value.conversations), channels: strings(value.channels) }
+    : null;
 }
 
 function decodeCachedChannelSummaries(value: unknown): ChannelSummary[] | null {
@@ -435,6 +445,7 @@ function pagesDecoder(pagesId: string) {
     return {
       conversations: value.conversations.map(decodeConversationPage),
       channelPages: value.channelPages.map(decodeChannelPage),
+      warmed: cachedPrefetchIds(value.warmed),
       syncLogs: decodeSyncLogs(value),
     };
   };

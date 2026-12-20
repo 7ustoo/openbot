@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/browser";
+
+export const messages = {
   "browser.action.open": "Открытие страницы…",
   "browser.action.listTabs": "Проверка вкладок…",
   "browser.action.snapshot": "Чтение страницы…",
@@ -22,25 +26,33 @@
   "browser.action.recordingStart": "Запуск записи…",
   "browser.action.recordingStop": "Сохранение записи…",
   "browser.action.closeTab": "Закрытие вкладки…",
+  "browser.panel.label": "Браузер",
   "browser.empty.title": "Перейдите на страницу",
   "browser.empty.description": "Здесь агент может просматривать сайты во время работы.",
   "browser.address.label": "Адресная строка браузера",
   "browser.address.placeholder": "Введите запрос для Google или адрес",
   "browser.tabs.label": "Вкладки в браузере",
   "browser.tab.controlledBy": "{title}, под управлением {name}",
+  "browser.tab.controllerFallback": "агент",
+  "browser.tab.controlStatus": "{name}: {action}",
   "browser.tab.closeHint": "Чтобы закрыть, нажмите Delete или Control/Command W",
   "browser.tab.closeNamed": "Закрыть «{name}»",
   "browser.tab.closeUnnamed": "Закрыть вкладку",
   "browser.newTab": "Новая вкладка",
   "browser.backToChat": "Вернуться в чат",
   "browser.fullView.open": "Открыть в полном виде",
+  "browser.goBack": "Назад",
+  "browser.goForward": "Вперёд",
   "browser.reload": "Обновить страницу",
   "browser.stopLoading": "Остановить загрузку",
   "browser.recording.label": "Браузер записывается",
+  "browser.recording.badge": "REC",
+  "browser.diagnosticErrors": {
     one: "{count} диагностическая ошибка браузера",
     few: "{count} диагностические ошибки браузера",
     many: "{count} диагностических ошибок браузера",
     other: "{count} диагностической ошибки браузера",
+  },
   "browser.pip.open": "Открыть браузер в режиме «Картинка в картинке»",
   "browser.pip.window": "Браузер в режиме «Картинка в картинке»",
   "browser.pip.controls": "Элементы управления окном браузера",
@@ -73,6 +85,7 @@
   "browser.preview.pageFallback": "Страница в браузере",
   "browser.preview.open": "Открыть «{title}»",
   "browser.preview.image": "Предпросмотр «{title}»",
+  "browser.preview.openLabel": "Открыть",
   "browser.preview.close": "Закрыть «{title}»",
   "browser.fullView.pageShownElsewhere":
     "Сейчас браузер показывает другую страницу. Выберите эту страницу, чтобы показать её здесь.",
@@ -83,11 +96,14 @@
   "browser.secret.submitOnce": "Единожды отправить на {origin}",
   "browser.secret.notAddedToChat": "Это значение не попадает в чат.",
   "browser.secret.codeLength": "{digits}-значный код",
+  "browser.secret.password": "Пароль",
   "browser.secret.signInPage": "Страница авторизации",
   "browser.secret.openSignInPage": "Показать страницу входа в браузере",
   "browser.secret.openInBrowser": "Показать в браузере",
+  "browser.secret.submit": "Отправить",
   "browser.secret.submitting": "Отправляем…",
   "browser.secret.takeOver": "Перехватить",
+  "browser.secret.failed": "Не удалось выполнить запрос. Проверьте подключение и повторите попытку.",
   "browser.secret.ended": "Этот запрос на вход завершён. Попросите агента повторить попытку.",
   "browser.secret.vaultSkip.agentScript":
     "OpenBot не использовал ваши сохранённые учётные данные, потому что агент запустил скрипт на этом сайте. Чтобы их использовать, закройте другие вкладки этого сайта, а затем попросите агента перезагрузить страницу и попробовать снова.",
@@ -194,6 +210,10 @@
   "browser.profiles.create": "Добавить",
   "browser.profiles.usage": "{agents} · {tabs}",
   "browser.profiles.agents": {
+    one: "{count} агент",
+    few: "{count} агента",
+    many: "{count} агентов",
+    other: "{count} агента",
   },
   "browser.profiles.tabs": {
     one: "{count} открытая вкладка",
@@ -296,3 +316,4 @@
   "browser.elementNotes.message.source": "Источник",
   "browser.elementNotes.message.hint":
     "Чтобы выполнить действие с элементом, вызови openbot_browser на этой вкладке с целью css: и селектором из заметки.",
+} as const satisfies PartialTranslation<typeof source>;

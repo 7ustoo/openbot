@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/site";
+
+export const messages = {
   "error.site.absolutePath": "Укажите абсолютный путь к папке сайта.",
   "error.site.rootSymlink": "В размещённых сайтах нельзя использовать символические ссылки.",
   "error.site.notDirectory": "Источником сайта должна быть папка.",
@@ -40,3 +44,4 @@
     other:
       "Этот компьютер не является сервером, и его аккаунт достиг лимита в {count} активного сайта. Чтобы опубликовать ещё один сайт, удалите сайт или используйте облачный сервер с тарифом, в котором больше сайтов.",
   },
+} as const satisfies PartialTranslation<typeof source>;

@@ -11,6 +11,7 @@ export const messages = {
   "common.statusMessages.failed": "Error",
   "common.statusMessages.noAnswer": "Sin respuesta escrita",
   "common.statusMessages.hint": "Deja el campo vacío para usar el mensaje predeterminado.",
+  "common.cancel": "Cancelar",
   "common.save": "Guardar",
   "common.close": "Cerrar",
   "common.delete": "Eliminar",

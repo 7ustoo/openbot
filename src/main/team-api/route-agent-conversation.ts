@@ -19,6 +19,7 @@ import {
   type TeamApiRequestContext,
 } from "./request-context";
 import {
+  type AgentListing,
   conversationForCapabilities,
   markerExclusionsForCapabilities,
   memberSender,
@@ -27,22 +28,25 @@ import {
   pageAnchor,
   pageLimit,
   readJson,
+  readListedAgentBody,
+  requireListedAgent,
   stringArray,
   stringField,
   WEBRTC_FRAME_BODY_BUDGET,
 } from "./request-helpers";
 
 export interface AgentConversationRouteDependencies {
-  agents: Pick<
-    TeamApiAgents,
-    | "meetEnabled"
-    | "readConversationFor"
-    | "readConversationPageFor"
-    | "markConversationRead"
-    | "markConversationUnread"
-    | "sendMessage"
-    | "setMessageReaction"
-  >;
+  agents: AgentListing &
+    Pick<
+      TeamApiAgents,
+      | "meetEnabled"
+      | "readConversationFor"
+      | "readConversationPageFor"
+      | "markConversationRead"
+      | "markConversationUnread"
+      | "sendMessage"
+      | "setMessageReaction"
+    >;
 }
 
 export async function routeAgentConversation(
@@ -52,11 +56,12 @@ export async function routeAgentConversation(
 ): Promise<RouteOutcome> {
   const { method, url, request, member, protocol, capabilities, json, empty } = context;
 
-  if (method === "GET" && action === "conversation") {
-    const conversation = await runCauseEffect(agents.readConversationFor(agentId, member.id));
-    return json(200, conversationForCapabilities(conversation, capabilities));
-  }
-  if (method === "GET" && action === "conversation-page") {
+  if (method === "GET" && (action === "conversation" || action === "conversation-page")) {
+    requireListedAgent(agents, agentId);
+    if (action === "conversation") {
+      const conversation = await runCauseEffect(agents.readConversationFor(agentId, member.id));
+      return json(200, conversationForCapabilities(conversation, capabilities));
+    }
     const anchor = pageAnchor(url);
     const exclusions = markerExclusionsForCapabilities(capabilities);
     for (let limit = pageLimit(url); ; limit = Math.floor(limit / 2)) {
@@ -92,13 +97,13 @@ export async function routeAgentConversation(
     if (protocol < TEAM_PROTOCOL_V3 || !capabilities.has("conversation-unread")) {
       throw new HttpError(400, sourceText("error.team.markUnreadUnsupported"));
     }
-    await readJson(request);
+    await readListedAgentBody(request, agents, agentId);
     const state = await runCauseEffect(agents.markConversationUnread(agentId, member.id));
     conversationReadChanged(context, agentId);
     return json(200, state);
   }
   if (method === "POST" && action === "conversation/read") {
-    const body = await readJson(request);
+    const body = await readListedAgentBody(request, agents, agentId);
     const state = await runCauseEffect(
       agents.markConversationRead(
         agentId,
@@ -124,6 +129,7 @@ export async function routeAgentConversation(
     const body = await readJson(request);
     const emoji = body.emoji;
     if (emoji !== null && !isMessageReaction(emoji)) throw new HttpError(400, "Invalid emoji.");
+    requireListedAgent(agents, agentId);
     await runCauseEffect(
       agents.setMessageReaction(
         {

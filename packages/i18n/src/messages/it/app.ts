@@ -1,5 +1,11 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/app";
+
+export const messages = {
   "app.loading": "Avvio di OpenBot in corso",
   "app.leftPanel.resize": "Cambia la larghezza della barra laterale sinistra",
+  "app.host.thisMac": "Questo Mac",
+  "app.host.thisComputer": "Questo computer",
   "app.agent.noMessages": "Nessun messaggio per ora",
   "app.action.unavailable": "L’azione non è disponibile",
   "app.error.actionFailed": "Non è stato possibile completare l’azione. Riprova.",
@@ -13,6 +19,7 @@
   "app.errorStatus.edit": "Impossibile modificare il messaggio in coda",
   "app.errorStatus.reorder": "Impossibile riordinare la coda",
   "app.errorStatus.stop": "Impossibile fermare l'agente",
+  "app.errorStatus.messageLoad": "Impossibile caricare i messaggi",
   "app.errorStatus.acknowledge": "Impossibile chiudere l'avviso di errore",
   "app.provider.connected": "{name} è connesso",
   "app.provider.signedInAs": "Hai effettuato l’accesso come {account}.",
@@ -25,12 +32,15 @@
   "app.provider.restartFailed": "Riavvio di {name} non riuscito",
   "app.provider.included": "{name} fa parte di OpenBot.",
   "app.clipboard.copyFailed": "Non è stato possibile copiare il testo.",
+  "app.avatar.type": "Scegli un'immagine PNG, JPEG, GIF o WebP.",
   "app.avatar.size": "Scegli un’immagine più piccola di 10 MB.",
   "app.avatar.processingUnavailable": "L’elaborazione delle immagini non è disponibile.",
   "app.avatar.tooLarge":
     "OpenBot non è riuscito a rimpicciolire abbastanza questa immagine. Scegli un’immagine più semplice.",
   "app.avatar.processFailed": "L’elaborazione di questa immagine non è riuscita.",
+  "app.chart.total": "Totale",
   "app.modelVariant.default": "Standard",
+  "app.qrCode.label": "Codice QR",
   "app.qrCode.unavailable": "Il codice QR non è disponibile",
   "app.questionnaire.progress": "Avanzamento del questionario",
   "app.questionnaire.step": "Domanda {current} su {total}",
@@ -40,6 +50,7 @@
   "app.rail.label": "Pagine",
   "app.rail.website": "Sito web di OpenBot",
   "app.rail.agents": "Agenti",
+  "app.rail.schedule": "Pianificazione",
   "app.rail.tasks": "Thread",
   "app.rail.workflows": "Flussi di lavoro",
   "app.rail.usage": "Utilizzo",
@@ -132,5 +143,8 @@
     one: "{count} impostazione corrispondente.",
     other: "{count} impostazioni corrispondenti.",
   },
+  "app.standingApproval.description":
     "{name} passa ad Accesso completo. Eseguirà comandi e strumenti, modificherà file, pubblicherà siti e amplierà da solo il proprio accesso al filesystem e alla rete sul computer in cui è in esecuzione, senza chiedere di nuovo. Puoi cambiarlo nelle impostazioni Permessi dell’agente.",
+  "app.standingApproval.descriptionUnnamed":
     "Questo agente passa ad Accesso completo. Eseguirà comandi e strumenti, modificherà file, pubblicherà siti e amplierà da solo il proprio accesso al filesystem e alla rete sul computer in cui è in esecuzione, senza chiedere di nuovo. Puoi cambiarlo nelle impostazioni Permessi dell’agente.",
+} as const satisfies PartialTranslation<typeof source>;

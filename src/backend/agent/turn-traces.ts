@@ -94,6 +94,7 @@ export class TurnTraces {
       command?: string | null;
       shell?: boolean;
       recipientAgentIds?: string[] | null;
+      error?: string | null;
       tool?: string | null;
       result?: string | null;
       evidence?: string | null;

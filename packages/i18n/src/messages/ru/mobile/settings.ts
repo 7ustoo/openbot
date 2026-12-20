@@ -1,9 +1,17 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/settings";
+
+export const messages = {
   "mobile.settings.saveFailed": "Не удалось сохранить этот параметр. Повторите попытку.",
+  "mobile.settings.language.title": "Язык",
   "mobile.settings.language.row": "Язык в приложении",
   "mobile.settings.language.system": "Системный",
+  "mobile.settings.language.footer":
     "«Как в системе» — это первый язык в настройках телефона. Текст, который ещё не переведён, показывается на английском.",
+  "mobile.settings.language.restartTitle": "Перезапустить OpenBot?",
   "mobile.settings.language.restartBody":
     "Этот язык читается в другом направлении. Экраны сменят направление при следующем запуске OpenBot. Если после перезапуска экраны выглядят неправильно, закройте OpenBot в переключателе приложений и откройте его снова.",
+  "mobile.settings.language.restartNow": "Перезапустить сейчас",
   "mobile.settings.language.restartFailed":
     "Не удалось перезапустить OpenBot. Экраны сменят направление, когда вы снова откроете OpenBot.",
   "mobile.settings.dictation.language": "Язык для диктовки",
@@ -12,6 +20,7 @@
   "mobile.settings.about.resources": "Полезные ссылки",
   "mobile.settings.about.website": "Веб-сайт",
   "mobile.settings.about.privacy": "Политика приватности",
+  "mobile.settings.home.profile": "Профиль",
   "mobile.settings.home.preferences": "Предпочтения",
   "mobile.settings.home.about": "О приложении OpenBot",
   "mobile.settings.home.support": "Помощь",
@@ -31,6 +40,7 @@
   "mobile.settings.billing.pricePerMonth": "{price} / месяц",
   "mobile.settings.billing.pricePerYear": "{price} / год",
   "mobile.settings.billing.status.trialing": "Пробный период",
+  "mobile.settings.billing.status.pastDue": "Платёж не прошёл",
   "mobile.settings.billing.status.unpaid": "Не оплачен",
   "mobile.settings.billing.status.paused": "Приостановлен",
   "mobile.settings.credits.title": "Кредиты",
@@ -63,17 +73,21 @@
   "mobile.settings.support.discordHint": "Самый быстрый способ получить помощь",
   "mobile.settings.support.message": "Напишите нам в X",
   "mobile.settings.support.issues": "Написать о проблеме на GitHub",
+  "mobile.settings.support.helpFooter":
     "Расскажите, что произошло и когда. Приложите файл журнала поддержки к обращению в Discord или к issue на GitHub.",
   "mobile.settings.support.log": "Журнал для поддержки",
   "mobile.settings.support.show": "Показать журнал",
   "mobile.settings.support.save": "Сохранить журнал в файл",
+  "mobile.settings.support.events": {
     one: "Событий: {count}",
     few: "Событий: {count}",
     many: "Событий: {count}",
     other: "Событий: {count}",
+  },
   "mobile.settings.support.clear": "Стереть журнал",
   "mobile.settings.support.clearTitle": "Стереть журнал поддержки?",
   "mobile.settings.support.clearBody": "Все события в журнале на этом телефоне будут удалены.",
+  "mobile.settings.support.logFooter":
     "Журнал хранится на этом телефоне. OpenBot отправляет его строки, только когда вы сами отправляете отчёт об ошибке в приложении на телефоне, и карточка отчёта сначала показывает их вам. В журнал попадают шаги подключения, запросы и ошибки. Сообщения и файлы в него не попадают, а пароли и токены скрываются. Прочитайте файл, прежде чем отправлять его кому-либо.",
   "mobile.settings.support.saveFailed": "Файл журнала сохранить не удалось. Попробуйте ещё раз.",
   "mobile.settings.support.sharingUnavailable": "На этом телефоне нельзя делиться файлами.",
@@ -82,6 +96,7 @@
   "mobile.settings.support.empty": "Пока нет событий.",
   "mobile.settings.sessions.kindDesktop": "ПК",
   "mobile.settings.sessions.kindMobile": "мобильное устройство",
+  "mobile.settings.sessions.kindHostedServer": "облачный сервер",
   "mobile.settings.sessions.title": "Устройства с входом в аккаунт",
   "mobile.settings.sessions.loading": "Сеансы загружаются…",
   "mobile.settings.sessions.refresh": "Обновить список сеансов",
@@ -91,9 +106,11 @@
   "mobile.settings.sessions.rowCurrent": "{kind} · Последняя активность: {date} · Это устройство",
   "mobile.settings.sessions.rowRevocable": "{kind} · Последняя активность: {date} · Нажмите, чтобы отключить",
   "mobile.settings.sessions.disconnectTitle": "Отключить {name}?",
+  "mobile.settings.sessions.disconnectBody":
     "Заодно завершатся активные удалённые подключения аккаунта. После этого устройство сможет снова войти.",
   "mobile.settings.sessions.disconnect": "Отсоединить",
   "mobile.settings.sessions.disconnectFailed": "Не удалось отключить устройство.",
+  "mobile.settings.dictation.footer":
     "Язык, на котором вы говорите с распознаванием речи на телефоне, в голосовом диалоге и при диктовке. «Автоматически» выбирает язык клавиатуры, которой вы пользуетесь, а затем первый поддерживаемый язык из настроек телефона.",
   "mobile.settings.dictation.serviceFooter":
     "Язык, на котором вы говорите, в голосовом разговоре и при диктовке. В режиме «Автоматически» сервис распознавания сам определяет язык.",
@@ -107,6 +124,7 @@
   "mobile.settings.appearance.system": "Как в системе",
   "mobile.settings.appearance.light": "Светлое",
   "mobile.settings.appearance.dark": "Тёмное",
+  "mobile.settings.appearance.theme": "Тема",
   "mobile.settings.appearance.appIcon": "Значок приложения",
   "mobile.settings.appearance.appIconFailed": "Не удалось изменить значок приложения. Попробуйте ещё раз.",
   "mobile.settings.appIcon.description": "Выберите вид для экрана «Домой». Вернуться можно в любой момент.",
@@ -199,8 +217,10 @@
   "mobile.settings.animations.motionFooter":
     "«Меньше» уменьшает движение во всём приложении и оставляет анимации ниже выключенными. Если в настройках телефона включено «Уменьшение движения», приложение тоже уменьшает движение.",
   "mobile.settings.animations.agentFaces": "Анимированные лица агентов",
+  "mobile.settings.animations.agentFacesFooter":
     "Лица на аватарах агентов двигаются, пока агенты работают и отдыхают. Если выключить, лица замирают, а персонажи на экранах приветствия и пустого главного экрана перестают парить.",
   "mobile.settings.animations.textReveal": "Анимировать ответы",
+  "mobile.settings.animations.textRevealFooter":
     "Ответ печатается слово за словом, а его пузырь плавно растёт. Если выключить, текст появляется по мере поступления.",
   "mobile.settings.animations.searchTransitions": "Анимация результатов поиска",
   "mobile.settings.animations.searchTransitionsFooter":
@@ -211,6 +231,8 @@
   "mobile.settings.feedback.repliesFooter":
     "Вибрация, пока в чате появляется ответ агента. Остальная вибрация остаётся включённой.",
   "mobile.settings.feedback.retry": "Повторить сохранение настройки тактильного отклика",
+  "mobile.settings.liveActivities.title": "Live Activities",
+  "mobile.settings.liveActivities.footer":
     "Показывает работу агентов, сообщения, вопросы и запросы на одобрение на экране блокировки и в Dynamic Island, пока работает OpenBot.",
   "mobile.settings.liveActivities.toggle": "Показывать, чем заняты агенты",
   "mobile.settings.liveActivities.retry": "Ещё раз сохранить настройку Live Activities",
@@ -246,6 +268,7 @@
   "mobile.settings.notifications.mute.for3Hours": "На 3 часа",
   "mobile.settings.notifications.mute.for8Hours": "На 8 часов",
   "mobile.settings.notifications.mute.for24Hours": "На 24 часа",
+  "mobile.settings.notifications.mute.untilTurnedOn": "Пока я не включу снова",
   "mobile.settings.notifications.mute.until": "До {time}",
   "mobile.settings.notifications.serverFooter":
     "События этого сервера, о которых уведомляет этот телефон. У приложения для компьютера свои настройки.",
@@ -365,9 +388,12 @@
   "mobile.settings.notificationRules.unsupported":
     "Обновите OpenBot на этом сервере, чтобы использовать эти настройки уведомлений.",
   "mobile.settings.privacy.title": "Приватность",
+  "mobile.settings.privacy.footer":
     "Данные об использовании функций и результатах подключения с этого телефона всегда попадают в аналитику OpenBot. Включено: вместе с ID аккаунта и адресом электронной почты. Выключено: только со случайным ID установки. Содержимое сообщений и файлы не отправляются.",
   "mobile.settings.privacy.analytics": "Связывать аналитику с моим аккаунтом",
   "mobile.settings.privacy.retry": "Ещё раз сохранить настройку приватности",
+  "mobile.settings.conversations.title": "Диалоги",
+  "mobile.settings.conversations.hiddenChats": "Скрытые чаты",
   "mobile.settings.conversations.largeFiles": "Скачивать большие файлы автоматически",
   "mobile.settings.conversations.largeFilesFooter":
     "Изображения, видео и аудио больше {small} скачиваются только по нажатию. Включите, чтобы скачивать их сразу, до {large}. Это может расходовать много мобильного трафика.",
@@ -402,8 +428,10 @@
   "mobile.settings.profile.saveName": "Подтвердить имя",
   "mobile.settings.profile.editPhoto": "Сменить фото профиля",
   "mobile.settings.profile.addPhoto": "Загрузить фото профиля",
+  "mobile.settings.profile.name": "Имя",
   "mobile.settings.profile.namePlaceholder": "Добавьте своё имя",
   "mobile.settings.profile.email": "Почта",
+  "mobile.settings.profile.security": "Безопасность",
   "mobile.settings.profile.accountSessions": "Сеансы учётной записи",
   "mobile.settings.profile.signOutTitle": "Выйти из аккаунта?",
   "mobile.settings.profile.signOutBody":
@@ -455,6 +483,7 @@
   "mobile.settings.profile.share": "Поделиться",
   "mobile.settings.profile.shareTitle": "Поделиться активностью",
   "mobile.settings.profile.share.caption": "Мои последние полгода с OpenBot",
+  "mobile.settings.profile.share.createFailed": "Не удалось создать изображение.",
   "mobile.settings.profile.share.fileName": "openbot-activity.png",
   "mobile.settings.voice.title": "Голос",
   "mobile.settings.voice.sample": "Привет. Так я буду читать вам свои ответы.",
@@ -674,6 +703,7 @@
   "mobile.settings.agents.setAll": "Задать всем",
   "mobile.settings.agents.setAllLabel": "{setting}: задать всем агентам",
   "mobile.settings.agents.agentLabel": "{setting}: {agent}",
+  "mobile.settings.agents.steer": "Направлять агентов, пока они работают",
   "mobile.settings.agents.steerFooter":
     "Новые сообщения присоединяются к текущей работе агента, а не встают в очередь. У агентов, которые этого не поддерживают, они ждут в очереди.",
   "mobile.settings.agents.planCardFooter": "Перед долгой задачей агент показывает свой план.",
@@ -721,16 +751,20 @@
   "mobile.settings.shortcuts.none": "Нет",
   "mobile.settings.shortcuts.unsupported": "Для быстрых команд нужна iOS 26 или новее.",
   "mobile.settings.shortcuts.card.agents": "Агенты",
+  "mobile.settings.shortcuts.card.noAgents": "Агентов пока нет",
   "mobile.settings.shortcuts.card.setUp.title": "Откройте OpenBot, чтобы настроить команды",
+  "mobile.settings.shortcuts.card.setUp.action": "Открыть OpenBot",
   "mobile.settings.shortcuts.card.noAgent.title": "Выберите агента для команд",
   "mobile.settings.shortcuts.card.noAgent.detail": "Команды отправляют одному агенту.",
   "mobile.settings.shortcuts.card.noAgent.action": "Выбрать агента",
   "mobile.settings.shortcuts.card.locked.title": "OpenBot заблокирован",
+  "mobile.settings.shortcuts.card.locked.action": "Открыть OpenBot",
   "mobile.settings.shortcuts.card.message": "Написать {name}",
   "mobile.settings.shortcuts.card.messagePrompt": "Сообщение для {name}",
   "mobile.settings.shortcuts.card.talk": "Поговорить с агентом {name}",
   "mobile.settings.shortcuts.changeAgent": "Сменить агента",
   "mobile.settings.shortcuts.chooseAgent": "Выберите агента для быстрых команд.",
+  "mobile.settings.shortcuts.unavailable": "Агент недоступен",
   "mobile.settings.shortcuts.search": "Искать агентов",
   "mobile.settings.shortcuts.noMatches": "Нет агентов по этому запросу.",
   "mobile.settings.shortcuts.talk.title": "Talk to Agent",
@@ -772,6 +806,7 @@
   "mobile.settings.invite.perk.youDetail": "для вас, с каждого платежа друга, в счёт ваших платежей",
   "mobile.settings.invite.admit": "Вход для одного друга",
   "mobile.settings.invite.tearHint": "Оторвите по линии",
+  "mobile.settings.invite.copy": "Скопировать ссылку",
   "mobile.settings.invite.stub": "Корешок билета с вашей ссылкой",
   "mobile.settings.invite.stubHint": "Оторвите его, чтобы поделиться ссылкой-приглашением.",
   "mobile.settings.invite.shareMessage": "Присоединяйтесь к OpenBot и получите скидку {percent} на тариф:",
@@ -822,3 +857,4 @@
     "Подключите этот телефон к {car}, чтобы записать голос микрофоном машины. Делайте это на стоянке.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Голосовые диалоги в {car} выключены, пока вы снова не запишете голос в машине.",
+} as const satisfies PartialTranslation<typeof source>;

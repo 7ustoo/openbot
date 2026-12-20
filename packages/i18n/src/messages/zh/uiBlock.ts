@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/uiBlock";
+
+export const messages = {
   "uiBlock.status.answered": "已作答",
   "uiBlock.status.waiting": "等待你操作",
   "uiBlock.outcome.expired": "没有在规定时间内回答",
@@ -9,15 +13,19 @@
   "uiBlock.confirm.accept": "确定",
   "uiBlock.confirm.autoActionLabel": "{action}（{seconds} 秒）",
   "uiBlock.confirm.autoActionClock": "{action} · {time}",
+  "uiBlock.confirm.previewLabel": "预览",
   "uiBlock.confirm.showFullPreview": "展开全部",
   "uiBlock.confirm.hideFullPreview": "折叠",
+  "uiBlock.choice.submit": "发送",
   "uiBlock.choice.shortcutHint": "按 {first} 到 {last} 进行选择",
   "uiBlock.quick.label": "快速回复",
+  "uiBlock.form.submit": "提交",
   "uiBlock.form.required": "此字段为必填项",
   "uiBlock.form.choose": "选择一个选项",
   "uiBlock.form.notSet": "尚未设置",
   "uiBlock.form.invalid": "有些回答不正确。请检查后重试。",
   "uiBlock.form.hiddenValue": "已隐藏",
+  "uiBlock.skip": "跳过",
   "uiBlock.error.answerFailed": "无法发送你的回答。请重试。",
   "uiBlock.health.summary": "健康 · {types}",
   "uiBlock.health.onPhoneRead": "要共享这些数据，请在 iPhone 上的 OpenBot 中打开这个对话。",
@@ -41,3 +49,4 @@
   "uiBlock.health.type.carbohydrates": "碳水化合物",
   "uiBlock.health.type.fat": "脂肪",
   "uiBlock.health.type.mindfulMinutes": "正念分钟数",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/host";
+
+export const messages = {
   "error.host.iceServersMissing": "O Signal remoto não forneceu servidores ICE.",
   "error.host.keyRotationUnavailable": "Este servidor não pode alterar a chave sem o serviço de contas.",
   "error.host.keyRotationRefused":
@@ -23,10 +27,15 @@
   "error.host.signalHomeUnknown": "Este servidor do Signal não está disponível.",
   "error.host.turnLimitInvalid": "Este limite de threads não é válido.",
   "error.host.agentLimitInvalid": "Este limite de agentes não é válido.",
+  "error.host.maintenanceInterrupted":
     "A manutenção do computador anfitrião foi interrompida. Verifique o aplicativo e redefina o estado do computador anfitrião antes de tentar de novo.",
+  "error.host.updateFailed":
     "A atualização do computador anfitrião falhou durante {phase}. Verifique a propriedade do pacote, a assinatura, o status dos tenants e o espaço livre em disco antes de redefinir o estado.",
   "error.host.tenantsNotIdle": "Os tenants não ficaram ociosos por cinco minutos dentro de duas horas.",
+  "error.host.tenantShutdownTimeout":
     "O desligamento dos tenants excedeu o tempo limite. Nenhuma substituição do aplicativo foi iniciada.",
+  "error.host.tenantHealthMissing":
     "Os relatórios de saúde dos tenants estão ausentes ou indicam problemas após a reinicialização. Inspecione as sessões dos tenants antes de outra atualização.",
   "error.host.sharedInstructionsInvalid": "Este texto não é válido ou é longo demais.",
   "error.host.personalityInvalid": "Este estilo de resposta não é conhecido.",
+} as const satisfies PartialTranslation<typeof source>;

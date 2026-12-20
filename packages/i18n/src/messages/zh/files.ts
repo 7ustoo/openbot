@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/files";
+
+export const messages = {
   "files.category.workspaces": "智能体工作区",
   "files.category.attachments": "附件文件",
   "files.category.generated": "智能体生成的文件",
@@ -131,6 +135,7 @@
   "files.storage.agents": "智能体",
   "files.storage.largestChats": "占用最多的聊天",
   "files.storage.files": "文件数",
+  "files.storage.rowLabel": "{name}，{size}",
   "files.storage.measuringFolder": "正在计算 OpenBot 文件夹的占用…",
   "files.storage.measured": "{time}统计",
   "files.storage.free": "此磁盘剩余 {size}",
@@ -197,3 +202,4 @@
   "files.conversation.workspaces": "工作区文件夹",
   "files.conversation.emptyTitle": "此对话中没有文件",
   "files.conversation.emptyDescription": "你添加的附件和助手生成的文件会显示在这里。",
+} as const satisfies PartialTranslation<typeof source>;

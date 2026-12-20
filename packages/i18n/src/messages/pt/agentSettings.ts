@@ -1,19 +1,33 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agentSettings";
+
+export const messages = {
+  "agentSettings.session.title": "Configurações do provedor",
+  "agentSettings.session.readFailed": "Não foi possível ler as configurações do provedor.",
   "agentSettings.session.pending": "As alterações salvas são aplicadas antes do próximo turno.",
   "agentSettings.session.unavailable": "O valor salvo {value} não está disponível. Escolha outro valor ou redefina-o.",
+  "agentSettings.session.effective": "Valor atual do provedor: {value}",
   "agentSettings.session.reset": "Redefinir",
   "agentSettings.session.resetNamed": "Redefinir {name}",
   "agentSettings.label": "Configurações deste agente",
+  "agentSettings.title": "Configurações",
   "agentSettings.loadFailed": "Não foi possível carregar as configurações",
   "agentSettings.backToDetails": "Voltar para os detalhes",
   "agentSettings.closeDetails": "Ocultar detalhes",
+  "agentSettings.backToSettings": "Voltar às configurações",
   "agentSettings.permissions.title": "Permissões",
   "agentSettings.folders.title": "Pastas",
   "agentSettings.folders.valueNone": "Nenhuma adicionada",
   "agentSettings.folders.valueCount": { one: "{count} adicionada", other: "{count} adicionadas" },
   "agentSettings.folders.valueMissing": { one: "{count} não encontrada", other: "{count} não encontradas" },
+  "agentSettings.folders.valueAll": "Todos os arquivos",
   "agentSettings.folders.valueDrop": "Solte para adicionar",
+  "agentSettings.folders.add": "Adicionar pasta…",
+  "agentSettings.folders.addLabel": "Adicionar pasta",
   "agentSettings.folders.drop": "Solte para adicionar a pasta",
+  "agentSettings.folders.always": "Sempre incluída",
   "agentSettings.folders.added": "Adicionada",
+  "agentSettings.folders.workspace": "Espaço de trabalho",
   "agentSettings.folders.shared": "Pasta compartilhada",
   "agentSettings.folders.notFound": "Não encontrada em {path}",
   "agentSettings.folders.locate": "Localizar…",
@@ -79,6 +93,7 @@
   "agentSettings.backupModels.empty": "Nenhuma ordem definida. {name} oferece cada modelo disponível.",
   "agentSettings.backupModels.add": "Adicionar modelo de reserva",
   "agentSettings.backupModels.moveUp": "Mover {model} para cima",
+  "agentSettings.backupModels.moveDown": "Mover {model} para baixo",
   "agentSettings.backupModels.remove": "Remover {model}",
   "agentSettings.backupModels.limited": "Limite de uso atingido · ignorado",
   "agentSettings.backupModels.unavailable": "Indisponível agora · ignorado",
@@ -105,10 +120,16 @@
   "agentSettings.voice.list.distinct": "Dar a cada agente uma voz própria",
   "agentSettings.voice.list.noMatch": "Nenhum agente corresponde.",
   "agentSettings.voice.list.saveFailed": "Não foi possível salvar as vozes dos agentes. Tente novamente.",
+  "agentSettings.name": "Nome",
+  "agentSettings.nameLabel": "Nome do agente",
+  "agentSettings.agentTitle": "Título",
+  "agentSettings.agentTitleLabel": "Título do agente",
   "agentSettings.agentTitlePlaceholder": "Explique o que o seu agente faz",
   "agentSettings.description": "Descrição",
   "agentSettings.descriptionLabel": "Descrição do agente",
   "agentSettings.descriptionResize": "Redimensionar descrição",
+  "agentSettings.descriptionPlaceholder": "Para que serve este agente",
+  "agentSettings.instructions": "Instruções",
   "agentSettings.instructionsLabel": "Instruções para o agente",
   "agentSettings.instructionsEdit": "Editar instruções",
   "agentSettings.instructionsChangedWhileEditing":
@@ -117,8 +138,10 @@
   "agentSettings.avatar.edit": "Editar o avatar do agente",
   "agentSettings.avatar.editor": "Editor do avatar",
   "agentSettings.avatar.attachFiles": "Adicionar anexos",
+  "agentSettings.avatar.image": "Imagem",
   "agentSettings.avatar.replaceImage": "Trocar imagem",
   "agentSettings.avatar.uploadImage": "Carregar imagem",
+  "agentSettings.avatar.imageHint": "PNG, JPEG, GIF ou WebP · recorte quadrado",
   "agentSettings.avatar.resetToId": "Redefinir para o ID",
   "agentSettings.avatar.shape": "Forma",
   "agentSettings.avatar.shuffle": "Rosto aleatório",
@@ -130,20 +153,27 @@
   "agentSettings.avatar.eyes": "Olhos",
   "agentSettings.avatar.eyesLabel": "Olhos do avatar",
   "agentSettings.avatar.eyesOption": "Olhos {number}",
+  "agentSettings.avatar.color": "Cor",
+  "agentSettings.avatar.colorLabel": "Cor do avatar",
   "agentSettings.avatar.autoColor": "Cor do avatar: automática",
+  "agentSettings.avatar.autoInitial": "A",
   "agentSettings.avatar.hueColor": "Cor {hue} do avatar",
   "agentSettings.avatar.saveFailed": "Falha ao salvar o avatar do agente.",
   "agentSettings.avatar.processFailed": "Falha ao processar o avatar do agente.",
   "agentSettings.runtime.model": "Modelo usado pelo agente",
   "agentSettings.runtime.modelUnavailable": "Os modelos ficam disponíveis depois que a CLI de um agente se conecta.",
+  "agentSettings.runtime.access": "Acesso",
+  "agentSettings.runtime.accessLabel": "Acesso do agente",
   "agentSettings.runtime.busyMessage": "Durante o trabalho",
   "agentSettings.runtime.busyMessageLabel": "Mensagens enquanto o agente trabalha",
   "agentSettings.runtime.workingDirectory": "Pasta de trabalho",
   "agentSettings.runtime.notAvailable": "Ainda indisponível",
+  "agentSettings.runtime.fullAccessNote":
     "O agente roda com acesso completo ao computador a partir do seu espaço de trabalho e da pasta compartilhada.",
   "agentSettings.runtime.askNote":
     "Ele pergunta antes de usar uma ferramenta do OpenBot ou publicar um site, e quando o provedor pede aprovação.",
   "agentSettings.runtime.fullNote": "Ele age sem perguntar, exceto pelas perguntas que faz a você.",
+  "agentSettings.access.workspace": "Espaço de trabalho",
   "agentSettings.access.ask": "Perguntar antes",
   "agentSettings.access.full": "Acesso total",
   "agentSettings.busyMessage.appDefaultQueue": "Padrão do app (Fila)",
@@ -163,6 +193,7 @@
     "O agente começa do zero e ainda pode consultar este chat quando precisar. Sua configuração é mantida.",
   "agentSettings.newChat.button": "Começar",
   "agentSettings.newChat.confirmTitle": "Começar um novo chat com {name}?",
+  "agentSettings.newChat.confirmDescription":
     "O agente começa do zero e ainda pode consultar este chat quando precisar. As mensagens continuam visíveis acima de um divisor. As instruções, o modelo, as ferramentas, as memórias, o espaço de trabalho e o navegador não mudam.",
   "agentSettings.newChat.confirm": "Começar novo chat",
   "agentSettings.newChat.failed": "Falha ao começar um novo chat.",
@@ -183,6 +214,7 @@
   "agentSettings.deleteAgent.button": "Excluir",
   "agentSettings.fullAccess.title": "Dar acesso total a este agente?",
   "agentSettings.fullAccess.askTitle": "Deixar este agente trabalhar fora do espaço de trabalho?",
+  "agentSettings.fullAccess.description":
     "O agente poderá então ler, alterar e excluir qualquer arquivo que sua conta de usuário alcance, executar qualquer comando e usar a rede. Uma instrução mal interpretada ou uma página da web maliciosa pode chegar aos seus arquivos pessoais.",
   "agentSettings.fullAccess.noApproval":
     "O agente executará comandos, alterará arquivos, usará ferramentas e publicará sites sem perguntar a você antes.",
@@ -190,18 +222,24 @@
   "agentSettings.fullAccess.askConfirm": "Usar Perguntar antes",
   "agentSettings.links.usage": "Consumo",
   "agentSettings.links.apps": "Apps",
+  "agentSettings.links.appsScope": "Todos os agentes",
+  "agentSettings.links.memories": "Memórias",
   "agentSettings.links.memoriesCount": {
     one: "{count} guardada",
     other: "{count} guardadas",
   },
+  "agentSettings.links.skills": "Habilidades",
   "agentSettings.links.skillsCount": {
     one: "{count} vinculada",
     other: "{count} vinculadas",
   },
+  "agentSettings.links.tables": "Tabelas",
   "agentSettings.links.tablesCount": {
     one: "{count} tabela",
     other: "{count} tabelas",
   },
+  "agentSettings.links.files": "Arquivos",
+  "agentSettings.links.routines": "Rotinas",
   "agentSettings.links.routinesCount": {
     one: "{count} definida",
     other: "{count} definidas",
@@ -209,11 +247,18 @@
   "agentSettings.checkIn.label": "Verifica por conta própria",
   "agentSettings.checkIn.routineName": "Verificação",
   "agentSettings.checkIn.failed": "Não foi possível alterar a verificação. Tente novamente.",
+  "agentSettings.runtime.workspaceNote":
     "Somente o espaço de trabalho limita as gravações ao espaço de trabalho deste agente, à pasta compartilhada e às pastas temporárias. A leitura e a rede continuam disponíveis.",
+  "agentSettings.runtime.workspaceEnforcedCommand":
     "Um comando que precise gravar fora desses locais pede sua aprovação.",
+  "agentSettings.runtime.workspaceEnforcedClaude":
     "A edição de um arquivo fora desses locais pede sua aprovação. Um comando não pode gravar fora desses locais.",
+  "agentSettings.runtime.workspaceUnlimited":
     "O Uso do computador e o navegador do OpenBot não têm limite; você pode desativar o Uso do computador abaixo.",
+  "agentSettings.computerUse.title": "Uso do computador",
   "agentSettings.computerUse.description": "Permitir que este agente controle apps neste computador",
+  "agentSettings.automation.title": "Scripts locais",
+  "agentSettings.automation.description":
     "Permitir que scripts no computador anfitrião enviem mensagens, executem rotinas, respondam perguntas e aceitem ou recusem aprovações",
   "agentSettings.agentNewChat.title": "O agente inicia novos chats",
   "agentSettings.agentNewChat.description":
@@ -246,6 +291,7 @@
   "agentSettings.memorySource.localTitle": "Conectar {name} para {agent}",
   "agentSettings.memorySource.localDescription":
     "{agent} salva e encontra as memórias no seu servidor {name}. As memórias que o OpenBot salvou continuam.",
+  "agentSettings.memorySource.serverAddress": "Endereço do servidor",
   "agentSettings.memorySource.apiKey": "Chave de API (opcional)",
   "agentSettings.memorySource.apiKeyPlaceholder": "Deixe em branco se não precisar",
   "agentSettings.memorySource.apiKeySavedPlaceholder": "Salva — deixe em branco para manter",
@@ -266,4 +312,6 @@
   "agentSettings.browserProfile.manage": "Gerenciar",
   "agentSettings.browserProfile.movedNote":
     "Os logins nos sites ficam no perfil antigo. O agente precisa entrar nesses sites novamente.",
+  "agentSettings.runtime.workspaceEnforcedProcess":
     "Todo o processo de {provider} roda em uma sandbox, então uma gravação fora dela falha. Disponível apenas no macOS.",
+} as const satisfies PartialTranslation<typeof source>;

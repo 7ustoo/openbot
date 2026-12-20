@@ -1,16 +1,27 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { BrowserElementNote, BrowserElementPickerLabels, BrowserTab } from "@openbot/contracts/ipc";
 import { redactText } from "@openbot/logging";
 import { Schema } from "effect";
-import { app, BrowserWindow, nativeImage, type WebContents, webContents } from "electron";
+import { app, type BrowserWindow, nativeImage, type WebContents, webContents } from "electron";
 import { BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams } from "../src/backend/protocol";
+import {
+  argument,
+  destroyFixture,
+  fixturePaths,
+  fixtureProgress,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 import { parseBrowserToolText } from "./browser-snapshot-text";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
 const LABELS: BrowserElementPickerLabels = {
   placeholder: "What should change here?",
@@ -46,8 +57,7 @@ document.addEventListener("click", (event) => { window.pageClicks++; event.stopP
 document.addEventListener("pointerdown", (event) => { try { document.body.setPointerCapture(event.pointerId); } catch {} });
 </script>`;
 
-const cases: string[] = [];
-let currentPhase = "entry";
+const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 
 function site(request: IncomingMessage, response: ServerResponse): void {
   const url = new URL(request.url ?? "/", "http://fixture");
@@ -60,12 +70,16 @@ let browser: BrowserHost | undefined;
 let window: BrowserWindow | undefined;
 const server = createServer(site);
 
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
   try {
-    const origin = `http://127.0.0.1:${await listen()}`;
+    const origin = `http://127.0.0.1:${await listenOnLoopback(server)}`;
     await app.whenReady();
     phase("electron-ready");
-    window = new BrowserWindow({
-      show: false,
+    window = hiddenFixtureWindow();
+    browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"));
     const host = browser;
     const tabOf = (tabId: string) => host.listTabs().find((tab) => tab.id === tabId);
     const changed = (test: () => boolean) =>
@@ -350,9 +364,20 @@ const server = createServer(site);
       scope:
         "Owned hidden native process, temporary profile, and a loopback fixture page. BrowserHost and the element picker with real input events: no Team API transport, no renderer, no real site.",
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase(),
+      cases,
+      reason: redactText(String(error)),
+    });
+    process.exitCode = 1;
+  } finally {
+    phase("native-cleanup");
+    await destroyFixture(browser, window);
     if (server.listening) {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -454,14 +479,4 @@ async function clickPin(contents: WebContents, selector: string): Promise<void> 
   await contents.executeJavaScript(
     `new Promise((resolve) => { const seen = () => (document.activeElement && document.activeElement !== document.body ? resolve() : requestAnimationFrame(seen)); seen(); })`,
   );
-}
-
-async function listen(): Promise<number> {
-  return address.port;
-}
-
-function phase(name: string): void {
-  currentPhase = name;
-    process.stdout.write(`${JSON.stringify({ runId, case: name, status: "passed" })}\n`);
-  }
 }

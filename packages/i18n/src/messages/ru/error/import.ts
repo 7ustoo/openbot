@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/import";
+
+export const messages = {
   "error.import.manifestNotJson": "{manifest} не является корректным JSON.",
   "error.import.notAgentExport": "{manifest} не является экспортом агента OpenBot.",
+  "error.import.newerExportSkill":
     "Этот экспорт сделан более новой версией навыка экспорта. Обновите OpenBot и попробуйте ещё раз.",
   "error.import.noAgents": "В экспорте агентов нет.",
   "error.import.tooManyAgents": "В экспорте больше агентов, чем допустимо: {limit}.",
@@ -8,7 +13,9 @@
   "error.import.membersLeftOut": "{name}: участники, которые не являются агентами в этом экспорте, пропущены.",
   "error.import.leadNotMember": "{name}: ведущий не входит в участники, поэтому у канала нет ведущего.",
   "error.import.routineLimit": "{name}: импортируются только первые регулярные задачи, не больше {limit}.",
+  "error.import.routineInvalid":
     "{name}: регулярная задача «{routine}» пропущена, потому что её имя, текст или расписание недопустимы.",
+  "error.import.memoriesSkipped":
     "{name}: пропущено записей памяти: {skipped}, потому что они пусты или длиннее {limit} символов.",
   "error.import.memoryLimit": "{name}: импортируются только первые записи памяти, не больше {limit}.",
   "error.import.manifestMissing": "В экспорте должен быть {manifest}.",
@@ -31,17 +38,20 @@
     "{name}: файлам нужно {size} ГБ свободного места на диске, а свободно {free} ГБ. Освободите место и импортируйте агента снова.",
   "error.import.remoteExpandedTooLarge":
     "После распаковки экспорт должен занимать меньше 500 МБ и содержать не больше файлов: {limit}.",
+  "error.import.zipInvalid":
     "Выбранный файл не является корректным .zip. Если Grok Bot ещё сохраняет его, подождите и выберите его снова.",
   "error.import.entryDamaged": "Файл в экспорте повреждён.",
   "error.import.foldersSkipped":
     "Файлы в папках .git и node_modules не импортируются: {number}. Инструмент может создать их снова.",
   "error.import.empty": "Экспорт ничего не содержит.",
+  "error.import.remoteZipTooLarge":
     "Чтобы импортировать на подключённый сервер, экспорт должен быть файлом .zip размером меньше 100 МБ.",
   "error.import.hostBusy": "Сервер читает другие экспорты. Повторите попытку через несколько минут.",
   "error.import.uploadDiskSpace":
     "Для экспорта нужно {size} ГБ свободного места на сервере, а свободно {free} ГБ. Освободите место на сервере и выберите экспорт снова.",
   "error.import.remoteZipTooLargeOldHost":
     "Этот сервер принимает экспорт размером до 100 МБ. Обновите OpenBot на сервере, чтобы импортировать экспорт большего размера.",
+  "error.import.skillKept":
     "{name}: на сервере уже есть навык «{skill}», и агент будет использовать его. Чтобы обновить навык, обратитесь к администратору.",
   "error.import.skillRenamed":
     "{name}: имя навыка «{skill}» слишком похоже на имя другого навыка, поэтому он сохранён как «{renamed}».",
@@ -60,6 +70,7 @@
   "error.import.transferSettingsInvalid": "Настройки приложения в файле некорректны, поэтому они не импортированы.",
   "error.import.transferModelMissing":
     "{name}: модель «{model}» здесь пока недоступна, поэтому агент использует модель по умолчанию. Выберите модель снова, когда её провайдер будет готов.",
+  "error.import.transferSettingSkipped": "{name}: не импортировано. {reason}",
   "error.import.transferRunsSkipped": "{name}: история запусков регулярной задачи «{routine}» не импортирована.",
   "error.import.transferSharedSkillsSkipped": "Не удалось прочитать общие навыки, поэтому их нет в файле.",
   "error.import.transferSharedSkillsNotAdded": "Не удалось добавить на этот сервер общие навыки из файла.",
@@ -94,3 +105,4 @@
     "Файлы в общей папке ({number}) уже есть здесь, поэтому они оставлены без изменений.",
   "error.import.transferPartSkipped":
     "Некоторые части файла не удалось импортировать. Остальные части уже на этом сервере, поэтому не импортируйте файл повторно.",
+} as const satisfies PartialTranslation<typeof source>;

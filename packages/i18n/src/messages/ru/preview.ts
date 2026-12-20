@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/preview";
+
+export const messages = {
   "preview.panel.label": "Предпросмотр файла",
   "preview.panel.resize": "Изменить размер предпросмотра файла",
   "preview.panel.copy": "Копировать текст файла",
@@ -8,6 +12,7 @@
   "preview.panel.transfer.speed": "{size}/с",
   "preview.panel.transfer.timeLeft": "осталось {time}",
   "preview.panel.close": "Закрыть предпросмотр файла",
+  "preview.panel.back": "Назад",
   "preview.panel.rawMarkdown": "Показать исходник Markdown",
   "preview.panel.rawHtml": "Показать исходник HTML",
   "preview.panel.wrapLines": "Переносить длинные строки",
@@ -30,3 +35,4 @@
   "preview.document.readFailed": "Не удалось прочитать этот документ.",
   "preview.document.empty": "В этом документе нет текста для показа.",
   "preview.document.truncated": "Просмотр ограничен первой частью документа.",
+} as const satisfies PartialTranslation<typeof source>;

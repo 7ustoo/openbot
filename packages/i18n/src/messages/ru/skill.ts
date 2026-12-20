@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/skill";
+
+export const messages = {
+  "skill.title": "Навыки",
   "skill.close": "Закрыть панель навыков",
   "skill.detailsDescription": "{name}: подробности",
   "skill.assignedDescription": "Навыки агента {name}",
@@ -10,10 +15,12 @@
   "skill.emptyAssigned": "Этому агенту ещё не назначены навыки.",
   "skill.folderSkill": "Этот навык установлен не через OpenBot. Изменить или удалить его можно здесь: {location}.",
   "skill.moreFor": "Дополнительно для {name}",
+  "skill.update": "Обновить",
   "skill.updateName": "Обновить «{name}»",
   "skill.enableName": "Включить «{name}»",
   "skill.repair": "Починить",
   "skill.uninstall": "Удалить навык",
+  "skill.version": "v{version}",
   "skill.versionUpdate": "v{installed} · доступна новая v{available}",
   "skill.loadFailed": "Навыки не загрузились.",
   "skill.loadDetailsFailed": "Не удалось загрузить подробности навыка.",
@@ -23,7 +30,9 @@
   "skill.updateFailed": "Обновить навык не удалось.",
   "skill.confirm.replaceTitle": "Перезаписать локальные изменения?",
   "skill.confirm.removeTitle": "Убрать этот навык?",
+  "skill.confirm.replaceBody":
     "При обновлении локальные файлы навыка будут заменены последней версией пакета. Ваши правки в папке навыка пропадут.",
+  "skill.confirm.removeModifiedBody":
     "В рабочем пространстве агента есть локальные изменения этого навыка. При удалении эти файлы будут стёрты. Сообщения в чатах сохранятся.",
   "skill.confirm.removeBody": "OpenBot удалит этот навык у агента. История чатов сохранится.",
   "skill.confirm.replace": "Перезаписать навык",
@@ -36,6 +45,8 @@
   "skill.unavailable.saving": "Дождитесь, пока навык сохранится, и попробуйте снова.",
   "skill.unavailable.composer": "Недоступно поле ввода агента.",
   "skill.toolbar.source": "Источник навыка",
+  "skill.toolbar.all": "Все",
+  "skill.toolbar.local": "Локальные",
   "skill.toolbar.enabled": "Активные",
   "skill.toolbar.create": "Новый навык",
   "skill.local.loadFailed": "Локальные навыки не загрузились.",
@@ -48,6 +59,7 @@
   "skill.local.empty": "Локальных навыков ещё нет.",
   "skill.preview.label": "Предпросмотр: {name}",
   "skill.preview.creator": "Автор — {name}",
+
   "skill.preview.examplePrompt": "Помогите мне использовать этот навык.",
   "skill.preview.try": "Опробовать навык",
   "skill.preview.linkFailed": "Ссылка не открылась.",
@@ -68,3 +80,4 @@
   "skill.marketplace.confirmAgents": "Агенты: {agents}.",
   "skill.marketplace.limitReason": "У агента может быть не больше {limit} навыков.",
   "skill.marketplace.cannotRemove": "OpenBot не может удалить встроенный навык или навык, который он не устанавливал.",
+} as const satisfies PartialTranslation<typeof source>;

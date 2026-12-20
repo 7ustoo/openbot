@@ -8,8 +8,8 @@ import { REMOTE_TICKET_AUDIENCE, REMOTE_TICKET_PROTOCOL_VERSION } from "@openbot
 import { app, BrowserWindow } from "electron";
 import { exportJWK, type JWK, SignJWT } from "jose";
 import { z } from "zod";
+import { argument } from "./electron-fixture";
 
-};
 const projectRoot = argument("project-root");
 const pagePath = argument("page");
 const reportPath = argument("report-path");

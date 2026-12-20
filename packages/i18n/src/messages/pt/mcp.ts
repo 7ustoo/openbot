@@ -1,17 +1,29 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/mcp";
+
+export const messages = {
   "mcp.connect.unreachable": "Falha ao acessar esse servidor.",
+  "mcp.connect.title": "Conectar {name}",
   "mcp.connect.notConnected": "Desconectado",
   "mcp.connect.close": "Fechar janela de conexão de {name}",
   "mcp.connect.getKey": "Obter chave",
   "mcp.connect.useKey": "Usar uma chave de API em vez disso",
   "mcp.connect.useSignIn": "Entrar em vez disso",
+  "mcp.connect.keyDescription":
     "Cole uma credencial da sua conta do {name}. O OpenBot se conecta com ela e a mantém em {host}.",
+  "mcp.connect.thisComputer": "este computador",
+  "mcp.connect.noCredentialDescription":
     "O {name} não pede credencial. O OpenBot se conecta uma vez para ver quais ferramentas ele oferece.",
+  "mcp.connect.connect": "Conectar",
   "mcp.connect.required": "Campo obrigatório.",
   "mcp.connect.keptOn": "Mantida em {host}.",
   "mcp.connect.httpsLinkRequired": "Insira um link https de {hostname}.",
+  "mcp.local.description":
     "O {name} executa este servidor no app para computador, neste computador. Ative-o lá e depois conecte.",
   "mcp.local.stepsTitle": "Ative o servidor no {name}",
+  "mcp.local.address": "Endereço",
   "mcp.local.docs": "Tutorial de configuração",
+  "mcp.signIn.description":
     "Entre na sua conta do {name}. O OpenBot recebe as ferramentas que essa conta alcança, e nenhuma senha.",
   "mcp.signIn.waiting": "Esperando o navegador…",
   "mcp.signIn.continue": "Continuar para o {name}",
@@ -39,23 +51,35 @@
   "mcp.status.noAnswer": "Sem resposta",
   "mcp.status.didNotStart": "Não iniciou",
   "mcp.status.unreachable": "Inacessível",
+  "mcp.server.providerLimitNote":
     "Somente Claude e Codex: um servidor com diretório de trabalho não é entregue aos outros provedores.",
+  "mcp.server.runtimeDownloading":
     "Baixando o runtime com que um servidor STDIO é iniciado. Um servidor pode não iniciar até o fim do download.",
+  "mcp.server.runtimeDownloadingProgress":
     "Baixando o runtime com que um servidor STDIO é iniciado ({percent}%). Um servidor pode não iniciar até o fim do download.",
+  "mcp.server.runtimeDownloadFailed":
     "O runtime com que um servidor STDIO é iniciado não foi baixado. Um servidor ainda inicia se este computador tiver o Node.",
   "mcp.panel.saveFailed": "Falha ao salvar essa alteração.",
   "mcp.panel.noAnswer": "Esse servidor não deu resposta.",
   "mcp.panel.connectTitle": "Conectar a um MCP próprio",
   "mcp.panel.editTitle": "Editar o servidor MCP",
   "mcp.panel.enable": "Habilitar {name}",
+  "mcp.panel.detailsTitle": "Detalhes",
   "mcp.panel.detailsDescription": "Dê um nome ao servidor e escolha como o OpenBot chega até ele.",
+  "mcp.panel.transport": "Transporte",
+  "mcp.panel.name": "Nome",
+  "mcp.panel.namePlaceholder": "Nome do servidor MCP",
   "mcp.panel.launchTitle": "Execução",
   "mcp.panel.command": "Comando de inicialização",
+  "mcp.panel.commandDescription":
     "Só o programa. A inicialização não lê este campo como uma linha de comando, então uma palavra como serve-sqlite vai em Argumentos, abaixo.",
+  "mcp.panel.arguments": "Argumentos",
   "mcp.panel.argumentsDescription":
     "Coloque cada argumento em uma linha própria, por exemplo -y em uma linha e o nome do pacote na seguinte. Mantenha em uma só linha um caminho de pasta com espaços.",
   "mcp.panel.addArgument": "Incluir argumento",
+  "mcp.panel.argument": "Argumento {position}",
   "mcp.panel.removeArgument": "Remover o argumento {position}",
+  "mcp.panel.environmentVariables": "Variáveis de ambiente",
   "mcp.panel.addEnvironmentVariable": "Incluir variável de ambiente",
   "mcp.panel.environmentVariableKey": "Variável de ambiente {position}: chave",
   "mcp.panel.environmentVariableValue": "Variável de ambiente {position}: valor",
@@ -65,13 +89,20 @@
   "mcp.panel.passthroughVariable": "Variável de repasse {position}",
   "mcp.panel.removePassthroughVariable": "Remover variável de repasse {position}",
   "mcp.panel.workingDirectory": "Pasta de trabalho",
+  "mcp.panel.workingDirectoryDescription":
     "Os agentes Claude e Codex e o teste de conexão iniciam o servidor aqui. Deixe vazio para entregar este servidor a todos os provedores: os outros provedores não conseguem definir um diretório, então ignoram um servidor que indica um.",
+  "mcp.panel.endpointTitle": "Endpoint",
   "mcp.panel.endpointDescription": "Todo provedor pode usar um servidor MCP HTTP.",
+  "mcp.panel.serverUrl": "URL do servidor",
+  "mcp.panel.headers": "Cabeçalhos",
   "mcp.panel.addHeader": "Incluir cabeçalho",
   "mcp.panel.headerKey": "Cabeçalho {position}: chave",
   "mcp.panel.headerValue": "Cabeçalho {position}: valor",
   "mcp.panel.removeHeader": "Remover o cabeçalho {position}",
+  "mcp.panel.key": "Chave",
+  "mcp.panel.value": "Valor",
   "mcp.panel.testTitle": "Testar",
+  "mcp.panel.testDescription":
     "Conecta uma vez com estas configurações e informa as ferramentas que o servidor oferece. Não salva as configurações do servidor.",
   "mcp.panel.testConnection": "Testar a conexão",
   "mcp.panel.notTested": "Nenhum teste feito ainda.",
@@ -124,6 +155,8 @@
   "mcp.signIn.relayPasteHint": "Se o navegador não voltar ao OpenBot, copie o endereço que ele mostra e cole aqui.",
   "mcp.signIn.relayPasteRequired":
     "O OpenBot não consegue receber o login do navegador sozinho. Quando terminar, copie o endereço que o navegador mostra e cole aqui.",
+  "mcp.signIn.relayAddress": "Endereço do navegador",
   "mcp.signIn.relaySend": "Enviar",
   "mcp.panel.callbackUrlRelayed":
     "A página de login abre no seu navegador, e o OpenBot no seu computador envia o login para {host}. Adicione exatamente esta URL às URLs de redirecionamento permitidas do app.",
+} as const satisfies PartialTranslation<typeof source>;

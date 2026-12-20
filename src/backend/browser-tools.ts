@@ -13,6 +13,11 @@ import { TWO_STEP_KEY_LIMIT } from "@openbot/contracts/two-step-code";
 import { UI_BLOCK_LIMITS, UI_VAULT_REQUEST_KINDS } from "@openbot/contracts/ui-blocks";
 import { z } from "zod";
 import { advertisedJsonSchema } from "./agent/advertised-json-schema";
+import {
+  BROWSER_FILL_FIELDS_MAX_FIELDS,
+  BROWSER_FILL_FIELDS_MAX_TEXT_BYTES,
+  BROWSER_FILL_FIELDS_MAX_TIMEOUT_MS,
+} from "./browser-fill-fields";
 import { BROWSER_ELEMENT_REF, repairBrowserStep, repairBrowserToolInput } from "./browser-tool-input";
 import { PASSWORD_MANAGER_BRAND_NAMES } from "./password-vault";
 
@@ -146,6 +151,38 @@ const typeFields = {
   mode: z.enum(["replace", "append"]).optional(),
   submit: z.boolean().optional(),
 };
+const fieldInput = z.strictObject({
+  ref: identifier,
+  text: z.string().max(BROWSER_FILL_FIELDS_MAX_TEXT_BYTES),
+});
+
+const fillFieldsTool = browserTool({
+  name: "fill_fields",
+  description:
+    "Replace 1 to 16 already inspected ordinary main-frame text fields from one fresh snapshot, with at most 16 KiB combined UTF-8 text. Performs one queued operation and returns one final snapshot. Does not submit. Refuses known password, code, and payment fields: use fill_card for card fields. Partial results report confirmed and uncertain zero-based indices. Read the page before continuing; never automatically retry or undo a partial fill.",
+  shape: {
+    tabId,
+    revision,
+    fields: z
+      .array(fieldInput)
+      .min(1)
+      .max(BROWSER_FILL_FIELDS_MAX_FIELDS)
+      .superRefine((entries, context) => {
+        const seen = new Set<string>();
+        const utf8 = new TextEncoder();
+        let total = 0;
+        for (const { ref, text } of entries) {
+          seen.add(ref);
+          total += utf8.encode(text).length;
+        }
+        if (seen.size !== entries.length) context.addIssue({ code: "custom", message: "Duplicate field refs." });
+        if (total > BROWSER_FILL_FIELDS_MAX_TEXT_BYTES) {
+          context.addIssue({ code: "custom", message: "Combined field text exceeds 16 KiB UTF-8." });
+        }
+      }),
+    timeoutMs: z.number().int().min(1).max(BROWSER_FILL_FIELDS_MAX_TIMEOUT_MS).optional(),
+  },
+});
 const pressFields = { key: requiredString(128), target: browserTargetSchema.optional(), timeoutMs: timeout };
 const hoverFields = { target: browserTargetSchema, timeoutMs: timeout };
 const scrollFields = {
@@ -453,7 +490,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
     description: `Type in a unique target via trusted CDP input. ${ACTION_RESULT} Omit target for keystrokes at focus. For a canvas grid, focus the cell first. Tab advances a column and newline commits a row. Check focus for the destination. Mode requires a target.`,
     shape: { tabId, ...typeFields, snapshot: actionSnapshot },
   }),
-      "Replace 1 to 16 already inspected ordinary main-frame text fields from one fresh snapshot, with at most 16 KiB combined UTF-8 text. Performs one queued operation and returns one final snapshot. Does not submit. Refuses known password, code, and payment fields: use fill_card for card fields. Partial results report confirmed and uncertain zero-based indices. Read the page before continuing; never automatically retry or undo a partial fill.",
+  fillFieldsTool,
   browserTool({
     name: "press",
     description: `Press a key or shortcut such as Enter, Control+A, or Meta+Shift+P. ${ACTION_RESULT}`,

@@ -96,6 +96,7 @@ export const messages = {
   "followUps.noAgents": "Adicione um agente para começar.",
   "followUps.invalidDate": "Insira uma data e hora locais válidas.",
   "followUps.details": "Detalhes",
+  "followUps.hide": "Ocultar detalhes",
   "followUps.noDeadline": "Sem prazo",
   "followUps.withTime": "Incluir horário",
   "followUps.mailbox": "Caixa de e-mail",

@@ -109,10 +109,27 @@ function keepIdleConnections(server: HttpServer): HttpServer {
   return server;
 }
 
-  namespaces: ReadonlyMap<string, DynamicToolNamespace>;
-  calledAt: number | null;
+class BridgeMember {
+  readonly namespaces: ReadonlyMap<string, DynamicToolNamespace>;
+  calledAt: number | null = null;
+
+  constructor(
+    public threadId: string,
+    readonly activeTurnId: () => string | null,
+    tools: DynamicToolNamespace[],
+  ) {
+    this.namespaces = new Map(tools.map((group) => [group.name, group]));
+  }
+
+  invocation() {
+    return { threadId: this.threadId, turnId: this.activeTurnId() ?? randomUUID(), callId: randomUUID() };
+  }
+}
+
 interface BridgeRoute {
   namespace: DynamicToolNamespace;
+  members: BridgeMember[];
+  shareKey: string | null;
   call: (
     params: {
       threadId: string;
@@ -126,7 +143,6 @@ interface BridgeRoute {
     detachAfterMs: number | undefined,
     subagent: boolean,
   ) => Effect.Effect<DynamicToolResult, ProviderClientOperationError>;
-  activeTurnId: () => string | null;
   running: Map<RequestId, AbortController>;
   reached: boolean;
   tokens: string[];
@@ -144,6 +160,7 @@ export class LocalMcpBridge {
   #closes = 0;
   #closing: Deferred.Deferred<void, McpOperationError> | null = null;
   readonly #routes = new Map<string, BridgeRoute>();
+  readonly #openShared = new Map<string, BridgeRoute>();
   readonly #closedShared = new Map<string, BridgeRoute>();
   #trafficEvents: Array<{ at: number; kind: TrafficKind }> = [];
   readonly #silentSockets = new Map<Socket, number>();
@@ -154,22 +171,25 @@ export class LocalMcpBridge {
     namespaces: DynamicToolNamespace[],
     activeTurnId: () => string | null,
     call: BridgeRoute["call"],
+    directory?: string,
   ): Effect.fn.Return<LocalMcpSession, McpOperationError> {
     const closes = this.#closes;
     if (this.#closing) return yield* mcpFailure(new Error("The local OpenBot MCP bridge closed."));
     yield* this.#listen();
     if (closes !== this.#closes) return yield* mcpFailure(new Error("The local OpenBot MCP bridge closed."));
-    const member: BridgeMember = {
-      threadId,
-      activeTurnId,
-      namespaces: new Map(namespaces.map((namespace) => [namespace.name, namespace])),
-      calledAt: null,
-    };
+    const member = new BridgeMember(threadId, activeTurnId, namespaces);
+    const directoryKey = directory === undefined ? null : JSON.stringify(directory);
     const routes = namespaces.map((namespace) => {
-      const token = randomBytes(32).toString("base64url");
-      if (shared) {
-        if (shared.dropped) this.#renewToken(shared, member);
-        return shared;
+      const shareKey = directoryKey === null ? null : `${directoryKey}:${namespace.name}`;
+      if (shareKey !== null) {
+        const route = this.#openShared.get(shareKey);
+        if (route) {
+          route.members.push(member);
+          route.namespace = namespace;
+          if (route.dropped) this.#renewToken(route, member);
+          return route;
+        }
+      }
       const closed = shareKey === null ? undefined : this.#closedShared.get(shareKey);
       const closedToken = closed?.tokens.at(-1);
       if (shareKey !== null && closed && closedToken !== undefined) {
@@ -180,7 +200,7 @@ export class LocalMcpBridge {
         closed.sentBy = member;
         closed.tokens = [closedToken];
         this.#routes.set(closedToken, closed);
-        this.#shared.set(shareKey, closedToken);
+        this.#openShared.set(shareKey, closed);
         if (closed.dropped) this.#renewToken(closed, member);
         return closed;
       }
@@ -200,7 +220,7 @@ export class LocalMcpBridge {
         exchanges: [],
       };
       this.#routes.set(token, route);
-      if (shareKey !== null) this.#shared.set(shareKey, token);
+      if (shareKey !== null) this.#openShared.set(shareKey, route);
       return route;
     });
     const servers = () =>
@@ -213,7 +233,9 @@ export class LocalMcpBridge {
     const current = servers();
     return {
       servers: current,
-      setThreadId: (nextThreadId) => {
+      setThreadId(threadId) {
+        member.threadId = threadId;
+      },
       reached: () => routes.every((route) => route.reached),
       dropped: (sentAt, limitMs) => {
         const now = Date.now();
@@ -256,18 +278,23 @@ export class LocalMcpBridge {
           })),
         };
       },
-        for (const route of routes) {
-          for (const token of route.tokens) this.#routes.delete(token);
-          if (route.shareKey !== null && route.tokens.includes(this.#shared.get(route.shareKey) ?? "")) {
-            this.#closedShared.set(route.shareKey, route);
-          }
-        }
-      },
       close: () => {
-        for (const token of tokens) this.#routes.delete(token);
+        for (const route of routes) this.#leaveRoute(route, member);
       },
     };
   });
+
+  #leaveRoute(route: BridgeRoute, member: BridgeMember): void {
+    const { shareKey, tokens, members } = route;
+    for (let index = members.length - 1; index >= 0; index--) {
+      if (members[index] === member) members.splice(index, 1);
+    }
+    if (members.length) return;
+    for (const token of tokens) this.#routes.delete(token);
+    if (shareKey === null || this.#openShared.get(shareKey) !== route) return;
+    this.#openShared.delete(shareKey);
+    this.#closedShared.set(shareKey, route);
+  }
 
   #renewToken(route: BridgeRoute, member: BridgeMember): void {
     const token = randomBytes(32).toString("base64url");
@@ -278,13 +305,14 @@ export class LocalMcpBridge {
     route.dropped = false;
     member.calledAt = null;
     this.#routes.set(token, route);
-    if (route.shareKey !== null) this.#shared.set(route.shareKey, token);
+    if (route.shareKey !== null) this.#openShared.set(route.shareKey, route);
   }
 
   readonly close = Effect.fn("LocalMcpBridge.close")(function* (this: LocalMcpBridge) {
     if (this.#closing) return yield* Deferred.await(this.#closing);
     this.#closes += 1;
     this.#routes.clear();
+    this.#openShared.clear();
     this.#closedShared.clear();
     this.#trafficEvents = [];
     this.#silentSockets.clear();
@@ -416,15 +444,15 @@ export class LocalMcpBridge {
       runCauseEffect(
         Effect.gen({ self: this }, function* (): Effect.fn.Return<CallToolResult, McpOperationError> {
           const caller = extra._meta?.[OPENCODE_SESSION_META];
-          const inTurn = route.members.filter((candidate) => candidate.activeTurnId() !== null);
-          if (inTurn.length > 1 && !route.members.some((candidate) => candidate.threadId === caller))
-            return yield* mcpFailure(new Error(`The ${route.namespace.name} call did not name its session.`));
-          const member =
-            route.members.find((candidate) => candidate.threadId === caller) ?? inTurn[0] ?? route.members.at(-1);
-          const tool = member.namespaces
-            .get(route.namespace.name)
-            ?.tools.find((candidate) => candidate.name === params.name);
-          if (!tool) return yield* mcpFailure(new Error(`Unknown ${route.namespace.name} tool: ${params.name}`));
+          const named = route.members.find(({ threadId }) => threadId === caller);
+          const active = route.members.filter((session) => session.activeTurnId() !== null);
+          const namespace = route.namespace.name;
+          if (!named && active.length > 1)
+            return yield* mcpFailure(new Error(`The ${namespace} call did not name its session.`));
+          const member = named ?? active[0] ?? route.members.at(-1);
+          if (member === undefined) return yield* mcpFailure(new Error(`The ${namespace} session closed.`));
+          const tool = member.namespaces.get(namespace)?.tools.find((candidate) => candidate.name === params.name);
+          if (!tool) return yield* mcpFailure(new Error(`Unknown ${namespace} tool: ${params.name}`));
           if (token === route.tokens.at(-1)) member.calledAt = Date.now();
           const abandoned = new AbortController();
           const abandon = () => abandoned.abort();
@@ -447,9 +475,7 @@ export class LocalMcpBridge {
             return yield* route
               .call(
                 {
-                  threadId: route.threadId,
-                  turnId: route.activeTurnId() ?? randomUUID(),
-                  callId: randomUUID(),
+                  ...member.invocation(),
                   namespace: route.namespace.name,
                   tool: tool.name,
                   arguments: params.arguments ?? {},

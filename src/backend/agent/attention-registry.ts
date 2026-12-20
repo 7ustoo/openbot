@@ -12,6 +12,7 @@ import type {
   BrowserTab,
   BrowserTakeoverRequest,
   BrowserVaultSkipReason,
+  ConversationMessageSender,
   ConversationNearPayment,
   CreditsHold,
   LocalBrowserSecretResponse,
@@ -33,13 +34,28 @@ import {
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
 import { normalizeTwoStepKey, twoStepKeySecret } from "@openbot/contracts/two-step-code";
+import {
+  type ConversationUiBlock,
+  normalizeConversationUiBlock,
   UI_BLOCK_LIMITS,
+  UI_BLOCK_TEXT_ACTION_ID,
+  UI_BLOCK_VERSION,
   type UiBlockAutoAnswer,
+  type UiBlockResponse,
+  type UiBlockSpec,
+  type UiBlockState,
   type UiBlockValue,
   type UiVaultRequestKind,
   type UiVaultSavedItem,
+  uiBlockActionIsPrivileged,
   uiBlockAnswersFromResponse,
+  uiBlockFallbackQuestions,
+  uiBlockHasPrivilegedAction,
+  uiBlockOutcomeText,
+  uiBlockResponseFromAnswers,
   uiConfirmPreviewEdit,
+  validateUiBlockResponse,
+} from "@openbot/contracts/ui-blocks";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText, registerSecretValue, toLogValue } from "@openbot/logging";
 import { Deferred, Effect, Option, Result, Schema } from "effect";
@@ -124,12 +140,14 @@ import {
   MCP_TOOL_CONSENT_ALLOW_ONCE,
   mcpElicitationQuestions,
   mcpElicitationResult,
+  mcpToolCallConsent,
   OWNER_DECISION_PROMPT_NOTE,
   promptQuestions,
   promptQuestionsProblem,
   promptResolution,
   questionPromptText,
   SPOKEN_TURN_PROMPT_NOTE,
+  uiBlockPromptResult,
   userMessagePromptResult,
   validPromptQuestions,
   vaultLateAnswerText,
@@ -155,7 +173,7 @@ export interface McpApprovalCard {
 interface PendingPrompt {
   client: PromptClient;
   id: RequestId;
-  responseKind: "dynamic-tool" | "mcp-elicitation" | "user-input";
+  responseKind: "dynamic-tool" | "mcp-elicitation" | "user-input" | "ui-block";
   params: unknown;
   agentId: string;
   publicThreadId: string;
@@ -223,6 +241,8 @@ export type AgentPersonWait = "approval" | "answer" | "browser";
 
 export interface LateAnswerTarget {
   taskId?: string;
+}
+
 export interface SurfacedUiBlock {
   blockId: string;
   spec: UiBlockSpec;
@@ -241,6 +261,9 @@ export interface SurfacedUiBlock {
   health?: UiBlockHealthRequest;
 }
 
+export interface PromptResponder {
+  sender?: ConversationMessageSender;
+  privileged: boolean;
   automatic?: boolean;
 }
 
@@ -700,7 +723,7 @@ export interface AttentionBrowserHost {
 }
 
 export interface AttentionRegistryOptions {
-  conversation: ConversationRuntime;
+  conversation: Pick<ConversationRuntime, "agentForThread" | "emitConversation" | "ensureSnapshot" | "publicThreadId">;
   browser: AttentionBrowserHost;
   hostedSites: HostedSiteApprovals;
   routines: RoutineAttention;
@@ -754,7 +777,7 @@ export type LocalAttentionResponse =
 
 export class AttentionRegistry {
   readonly #localHandles = new WeakMap<PendingPrompt | PendingApproval | PendingBrowserTakeover, string>();
-  readonly #conversation: ConversationRuntime;
+  readonly #conversation: AttentionRegistryOptions["conversation"];
   readonly #browser: AttentionBrowserHost;
   readonly #hostedSites: HostedSiteApprovals;
   readonly #routines: RoutineAttention;
@@ -1162,9 +1185,13 @@ export class AttentionRegistry {
         : { answers: input.answers };
       if (!edit) throw new Error(sourceText("error.backend.uiBlockAnswerInvalid"));
       const { answers } = edit;
+      const questionIds = new Set(pending.questions.map((question) => question.id));
       if (Object.keys(answers).some((id) => !questionIds.has(id))) {
+        throw new Error(sourceText("error.backend.promptAnswerMismatch"));
+      }
       const uiBlockResponse = pending.uiBlock ? uiBlockAnswer(pending.uiBlock.spec, answers, responder) : null;
       const preview = uiBlockResponse ? edit.preview : undefined;
+      this.#routines.markRunningForTurn(getString(pending.params, "turnId"));
 
       const result = done
         ? confirmedActionPromptResult(done.pending.uiBlock?.blockId ?? "", done.output)
@@ -1195,6 +1222,9 @@ export class AttentionRegistry {
       this.#prompts.delete(input.requestId);
       clearTimeout(pending.autoAnswer?.timer);
       clearTimeout(pending.detach?.timer);
+      this.#emitInputResolved("prompt", input.requestId, pending.agentId);
+      try {
+        if (pending.uiBlock) {
           const frozenResponse = pending.uiBlock.vault && !savedItem ? null : uiBlockResponse;
           const state = answeredUiBlockState(
             pending.uiBlock.spec,
@@ -1216,6 +1246,8 @@ export class AttentionRegistry {
             state.outcome = sourceText(saved.created ? "status.agent.vaultAdded" : "status.agent.vaultUpdated", {
               name: saved.key.name,
             }).slice(0, UI_BLOCK_LIMITS.outcome);
+          this.#resolvePersistedPrompt(
+            pending,
             frozenResponse ? promptResolution(pending.questions, answers) : { status: "cancelled" },
             state,
             savedItem?.saved,
@@ -1225,6 +1257,7 @@ export class AttentionRegistry {
           const resolution = promptResolution(pending.questions, answers);
           this.#resolvePersistedPrompt(pending, resolution);
           this.#showWelcomeAnswer(pending, resolution, responder);
+        }
       } catch (error) {
         this.#emitError("prompt_persistence_failed", error, pending.agentId);
       }
@@ -1885,8 +1918,7 @@ export class AttentionRegistry {
     let closed = false;
     for (const pending of [...this.#approvals.values()]) {
       if (!pending.ownerCall?.waiting || pending.ownerCall.scope !== scope) continue;
-      this.#approvals.delete(pending.id);
-      this.#cancelApproval(pending);
+      this.#dismissApproval(pending.id, pending);
       this.#heldOwnerAnswers.delete(pending.ownerCall.key);
       closed = true;
     }
@@ -2717,15 +2749,37 @@ export class AttentionRegistry {
     return result;
   }).bind(this);
 
+  #directPromptOwner(params: unknown) {
+    const thread = getString(params, "threadId");
+    const turnId = getString(params, "turnId");
+    if (!thread || !turnId) return null;
+    const agentId = this.#conversation.agentForThread(thread);
+    if (!agentId) return null;
+    const publicThreadId = this.#conversation.publicThreadId(agentId, thread);
+    return publicThreadId ? { agentId, turnId, publicThreadId } : null;
+  }
+
+  #publishPrompt(pending: PendingPrompt): void {
+    const { id, turnId, publicThreadId, agentId, questions, subagent } = pending;
+    this.#prompts.set(id, pending);
+    this.#routines.markNeedsAttention(turnId);
+    this.#emit({
+      type: "prompt",
+      requestId: id,
+      threadId: publicThreadId,
+      agentId,
+      turnId,
+      questions,
+      ...(subagent ? { detached: true as const } : {}),
+    });
+  }
+
   surfaceDynamicPrompt(client: AgentClient, request: AppServerRequest): void {
-    const threadId = getString(request.params, "threadId");
-    const turnId = getString(request.params, "turnId");
-    const agentId = threadId ? this.#conversation.agentForThread(threadId) : undefined;
-    const publicThreadId = threadId && agentId ? this.#conversation.publicThreadId(agentId, threadId) : null;
+    const owner = this.#directPromptOwner(request.params);
     const args = getRecord(request.params, "arguments");
     const questions = promptQuestions(args);
     const problem = promptQuestionsProblem(questions);
-    if (!threadId || !turnId || !agentId || !publicThreadId || problem) {
+    if (!owner || problem) {
       client.respond(request.id, {
         success: false,
         contentItems: [
@@ -2739,6 +2793,7 @@ export class AttentionRegistry {
       });
       return;
     }
+    const { agentId, publicThreadId, turnId } = owner;
     if (this.#messagingThread(publicThreadId)) {
       client.respond(request.id, {
         success: false,
@@ -2769,17 +2824,7 @@ export class AttentionRegistry {
       ...(request.subagent ? { subagent: true as const } : {}),
     };
     this.#limitQuestion(request, pending);
-    this.#prompts.set(request.id, pending);
-    this.#routines.markNeedsAttention(turnId);
-    this.#emit({
-      type: "prompt",
-      requestId: request.id,
-      agentId,
-      threadId: publicThreadId,
-      turnId,
-      ...(request.subagent ? { detached: true as const } : {}),
-      questions,
-    });
+    this.#publishPrompt(pending);
   }
 
   surfaceUiBlock(
@@ -2788,30 +2833,33 @@ export class AttentionRegistry {
     block: SurfacedUiBlock,
     autoAnswer?: { actionId: string; afterMs: number; allowed?: true },
   ): void {
+    const owner = this.#directPromptOwner(request.params);
+    const { id, params } = request;
+    const refuse = (text: string) => {
+      client.respond(id, { success: false, contentItems: [{ type: "inputText", text }] });
+    };
     const auto: UiBlockAutoAnswer | undefined = autoAnswer && {
       actionId: autoAnswer.actionId,
       at: new Date(Date.now() + autoAnswer.afterMs).toISOString(),
       ...(autoAnswer.allowed ? { allowed: true } : {}),
     };
-      state: auto ? { status: "pending", autoAnswer: auto } : { status: "pending" },
-      ...(block.vault ? { vault: { kind: block.vault.kind } } : {}),
-      ...(block.apiKey?.vault ? { apiKey: true } : {}),
-      ...(block.location ? { location: true } : {}),
-      ...(block.health ? { health: block.health } : {}),
+    const uiBlock = pendingUiBlock(block, auto);
+    const questions = uiBlockFallbackQuestions(block.spec);
+    if (!owner || !uiBlock || !validPromptQuestions(questions)) {
+      refuse("OpenBot could not show this block.");
+      return;
+    }
+    const { publicThreadId, agentId, turnId } = owner;
     if (this.#messagingThread(publicThreadId)) {
-      client.respond(request.id, {
-        success: false,
-        contentItems: [{ type: "inputText", text: MESSAGING_QUESTION_REFUSED }],
-      });
+      refuse(MESSAGING_QUESTION_REFUSED);
       return;
     }
     if (!auto && this.#messagingRequestTurn(agentId, turnId)) {
-      client.respond(request.id, {
-        success: false,
-        contentItems: [{ type: "inputText", text: MESSAGING_REQUEST_CARD_REFUSED }],
-      });
+      refuse(MESSAGING_REQUEST_CARD_REFUSED);
       return;
     }
+
+    const messageId = this.#persistQuestionPrompt(agentId, publicThreadId, turnId, id, questions, uiBlock);
     this.#expireDetachedInChat(agentId, publicThreadId, turnId);
     let autoAnswerTimer: PendingPrompt["autoAnswer"];
     if (auto && autoAnswer) {
@@ -2820,13 +2868,22 @@ export class AttentionRegistry {
       autoAnswerTimer = { state: auto, timer };
     }
     const pending: PendingPrompt = {
+      ...owner,
+      id,
+      params,
+      client,
+      messageId,
+      questions,
+      uiBlock: block,
+      responseKind: "ui-block",
       ...(autoAnswerTimer ? { autoAnswer: autoAnswerTimer } : {}),
       ...(request.subagent ? { subagent: true as const } : {}),
     };
     if (block.vault || ((block.apiKey || plainBlock(block, auto, questions)) && providerStopsCall(request)))
       this.#scheduleDetach(request, pending);
-    this.#prompts.set(request.id, pending);
-      ...(request.subagent ? { detached: true as const } : {}),
+    this.#publishPrompt(pending);
+  }
+
   #answerAutomatically(requestId: RequestId): void {
     const pending = this.#prompts.get(requestId);
     if (!pending?.uiBlock || !pending.autoAnswer) return;
@@ -2889,20 +2946,9 @@ export class AttentionRegistry {
       questions,
     };
     if (client.userInputNote) this.#limitQuestion(request, pending);
-    this.#prompts.set(request.id, pending);
-    this.#routines.markNeedsAttention(turnId);
-    this.#emit({
-      type: "prompt",
-      requestId: request.id,
-      agentId,
-      threadId: publicThreadId,
-      turnId,
-      questions,
-    });
+    this.#publishPrompt(pending);
   }
 
-  #answerMcpToolConsentWithoutAsking(client: PromptClient, request: AppServerRequest, agentId: string): boolean {
-    if (!this.#answersMcpToolConsent(request.params, agentId)) return false;
   #answersMcpToolConsent(params: unknown, agentId: string): boolean {
     return mcpToolCallConsent(params) && this.#answersForAgent(agentId);
   }
@@ -2979,6 +3025,10 @@ export class AttentionRegistry {
       return;
     }
     const { agentId, publicThreadId, turnId, params } = owner;
+    if (this.#answersMcpToolConsent(request.params, agentId)) {
+      client.respond(request.id, { action: "accept", content: {}, _meta: null });
+      return;
+    }
     if (this.#messagingThread(publicThreadId) || this.#messagingRequestTurn(agentId, turnId)) {
       client.respond(
         request.id,
@@ -2989,7 +3039,7 @@ export class AttentionRegistry {
 
     const messageId = this.#persistQuestionPrompt(agentId, publicThreadId, turnId, request.id, questions);
     this.#expireDetachedInChat(agentId, publicThreadId, turnId);
-    this.#prompts.set(request.id, {
+    this.#publishPrompt({
       client,
       id: request.id,
       responseKind: "mcp-elicitation",
@@ -2998,15 +3048,6 @@ export class AttentionRegistry {
       publicThreadId,
       turnId,
       messageId,
-      questions,
-    });
-    this.#routines.markNeedsAttention(turnId);
-    this.#emit({
-      type: "prompt",
-      requestId: request.id,
-      agentId,
-      threadId: publicThreadId,
-      turnId,
       questions,
     });
   }
@@ -3028,9 +3069,7 @@ export class AttentionRegistry {
       const pendingThreadId = getString(pending.params, "threadId") ?? getString(pending.params, "conversationId");
       const pendingTurnId = getString(pending.params, "turnId");
       if (pendingThreadId === threadId && (!pendingTurnId || pendingTurnId === turnId)) {
-        this.#approvals.delete(requestId);
-        pending.decide?.("cancel");
-        this.#emitInputResolved("approval", requestId, pending.approval.agentId);
+        this.#dismissApproval(requestId, pending);
       }
     }
     for (const [requestId, pending] of this.#takeovers) {
@@ -3205,9 +3244,7 @@ export class AttentionRegistry {
     const approval = this.#approvalOfCall(client, requestId);
     if (approval) {
       this.#routines.markRunningForTurn(approval.approval.turnId);
-      this.#approvals.delete(approval.id);
-      approval.decide?.("cancel");
-      this.#emitInputResolved("approval", requestId, approval.approval.agentId);
+      this.#dismissApproval(approval.id, approval);
       changed = true;
     }
     for (const [key, takeover] of this.#takeovers) {
@@ -3321,13 +3358,43 @@ export class AttentionRegistry {
     }
   }
 
-    if (pending.decide || !pending.client.running) return;
+  #dismissApproval(key: RequestId, pending: PendingApproval): void {
+    this.#approvals.delete(key);
+    const {
+      client,
+      id,
+      approval: { agentId },
+      hostedSiteMutation,
+    } = pending;
+    this.#emitInputResolved("approval", id, agentId);
+    if (pending.decide) {
+      pending.decide("cancel");
+      return;
+    }
+    if (!client.running) return;
+    if (!hostedSiteMutation) {
+      try {
+        const response = approvalReply(
+          pending.method,
+          pending.params,
+          "decline",
+          "This approval request is no longer pending.",
+        );
+        client.respond(id, response);
+      } catch (error) {
+        logger.warn("Unable to answer a cleared approval", { error: toLogValue(error) });
+      }
+      return;
+    }
+    const decline = this.#hostedSites.resolveApproval(hostedSiteMutation, { client, id, agentId }, "decline");
+    const report = (error: unknown) => Effect.sync(() => this.#emitError("approval_cleanup_failed", error, agentId));
+    Effect.runFork(decline.pipe(Effect.catch(report), Effect.catchDefect(report)));
+  }
+
   clearApprovals(client?: AgentClient): void {
     for (const [requestId, pending] of this.#approvals) {
       if (client && pending.client !== client) continue;
-      this.#approvals.delete(requestId);
-      pending.decide?.("cancel");
-      this.#emitInputResolved("approval", requestId, pending.approval.agentId);
+      this.#dismissApproval(requestId, pending);
     }
   }
 
@@ -3593,6 +3660,7 @@ export class AttentionRegistry {
     turnId: string,
     requestId: RequestId,
     questions: AgentPromptQuestion[],
+    uiBlock?: ConversationUiBlock,
   ): string {
     const snapshot = this.#conversation.ensureSnapshot(agentId, publicThreadId);
     const messageId = `question-prompt:${turnId}:${String(requestId)}`;
@@ -3612,14 +3680,20 @@ export class AttentionRegistry {
           questions: structuredClone(questions),
           resolution: null,
         },
+        ...(uiBlock ? { uiBlock } : {}),
       });
       this.#conversation.emitConversation(snapshot, "prompt.requested", { turnId, requestId });
     }
     return messageId;
   }
 
+  #resolvePersistedPrompt(
+    pending: PendingPrompt,
+    resolution: AgentPromptResolution,
+    uiBlockState?: UiBlockState,
     vaultSaved?: UiVaultSavedItem,
     preview?: string,
+  ): void {
     const snapshot = this.#conversation.ensureSnapshot(pending.agentId, pending.publicThreadId);
     const message = snapshot.messages.find((candidate) => candidate.id === pending.messageId);
     if (!message?.questionPrompt || message.questionPrompt.resolution !== null) return;
@@ -3634,13 +3708,7 @@ export class AttentionRegistry {
       message.questionPrompt.questions = editedQuestions;
     }
     message.text = questionPromptText(message.questionPrompt.questions, resolution);
-      const vault = message.uiBlock.vault && vaultSaved ? { ...message.uiBlock.vault, saved: vaultSaved } : undefined;
-      const frozen = normalizeConversationUiBlock({
-        ...message.uiBlock,
-        state: uiBlockState,
-        ...(vault ? { vault } : {}),
-      });
-      if (frozen?.vault) message.uiBlock.vault = frozen.vault;
+    if (uiBlockState && message.uiBlock) updateUiBlockState(message.uiBlock, uiBlockState, vaultSaved);
     this.#conversation.emitConversation(snapshot, "prompt.resolved", {
       turnId: pending.turnId,
       requestId: pending.id,
@@ -3691,9 +3759,64 @@ function welcomeAnswerText(questions: AgentPromptQuestion[], resolution: AgentPr
   return response?.status === "answered" && response.answers ? response.answers.join(", ").trim() : "";
 }
 
-    throw new ForbiddenAttentionAnswer(sourceText("error.backend.uiBlockActionNotAllowed"));
-  autoAnswer: UiBlockAutoAnswer | undefined,
-  if (autoAnswer && responder?.automatic) state.autoAnswer = { ...autoAnswer, done: true };
+function pendingUiBlock(block: SurfacedUiBlock, autoAnswer?: UiBlockAutoAnswer) {
+  const { blockId, spec, location, vault, health, apiKey } = block;
+  const state: UiBlockState = { status: "pending" };
+  if (autoAnswer) state.autoAnswer = autoAnswer;
+  const visible: ConversationUiBlock = { blockId, spec, state, version: UI_BLOCK_VERSION };
+  if (health) visible.health = health;
+  if (location) visible.location = true;
+  if (vault) visible.vault = { kind: vault.kind };
+  if (apiKey?.vault) visible.apiKey = true;
+  return normalizeConversationUiBlock(visible);
+}
+
+function updateUiBlockState(block: ConversationUiBlock, state: UiBlockState, saved?: UiVaultSavedItem): void {
+  const candidate = { ...block, state };
+  if (block.vault && saved) candidate.vault = { ...block.vault, saved };
+  const accepted = normalizeConversationUiBlock(candidate);
+  if (!accepted) {
+    block.state = { status: state.status === "answered" ? "closed" : state.status };
+    return;
+  }
+  block.state = accepted.state;
+  if (accepted.vault) block.vault = accepted.vault;
+}
+
+function uiBlockAnswer(
+  spec: UiBlockSpec,
+  answers: Readonly<Record<string, readonly string[]>>,
+  responder?: PromptResponder,
+) {
+  const submitted = uiBlockResponseFromAnswers(spec, answers);
+  if (submitted === null) return null;
+  const valid = validateUiBlockResponse(spec, submitted);
+  if (!valid) throw new Error(sourceText("error.backend.uiBlockAnswerInvalid"));
+  if (!responder || responder.privileged) return valid;
+
+  const { actionId } = valid;
+  const restricted =
+    actionId === UI_BLOCK_TEXT_ACTION_ID ? uiBlockHasPrivilegedAction(spec) : uiBlockActionIsPrivileged(spec, actionId);
+  if (restricted) throw new ForbiddenAttentionAnswer(sourceText("error.backend.uiBlockActionNotAllowed"));
+  return valid;
+}
+
+function answeredUiBlockState(
+  spec: UiBlockSpec,
+  response: UiBlockResponse | null,
+  responder?: PromptResponder,
+  autoAnswer?: UiBlockAutoAnswer,
+): UiBlockState {
+  const outcome = response && uiBlockOutcomeText(spec, response);
+  return {
+    ...(response ? { status: "answered", response } : { status: "closed" }),
+    ...(outcome?.trim() ? { outcome } : {}),
+    ...(autoAnswer && responder?.automatic ? { autoAnswer: { ...autoAnswer, done: true } } : {}),
+    ...(responder?.sender ? { respondedBy: structuredClone(responder.sender) } : {}),
+    respondedAt: new Date().toISOString(),
+  };
+}
+
 class AttentionOperationFailed extends Schema.TaggedError<AttentionOperationFailed>()("AttentionOperationFailed", {
   cause: Schema.Defect(),
 }) {}

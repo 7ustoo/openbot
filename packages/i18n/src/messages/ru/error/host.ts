@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/host";
+
+export const messages = {
   "error.host.iceServersMissing": "Удалённый Signal не передал серверы ICE.",
   "error.host.keyRotationUnavailable": "Этот сервер не может сменить ключ без службы учётных записей.",
   "error.host.keyRotationRefused":
@@ -22,10 +26,14 @@
   "error.host.signalHomeUnknown": "Этот сервер Signal недоступен.",
   "error.host.turnLimitInvalid": "Это ограничение потоков недопустимо.",
   "error.host.agentLimitInvalid": "Это ограничение числа агентов недопустимо.",
+  "error.host.maintenanceInterrupted":
     "Обслуживание хоста прервалось. Прежде чем пробовать снова, проверьте приложение и сбросьте состояние хоста.",
+  "error.host.updateFailed":
     "Не удалось обновить хост на этапе «{phase}». Проверьте владельца пакета, подпись, состояние тенантов и свободное место на диске, прежде чем сбрасывать состояние.",
   "error.host.tenantsNotIdle": "Тенанты не простаивали пять минут подряд в течение двух часов.",
   "error.host.tenantShutdownTimeout": "Время остановки тенантов истекло. Замена приложения не начиналась.",
+  "error.host.tenantHealthMissing":
     "После перезапуска нет отчётов о состоянии тенантов или они показывают сбой. Проверьте сеансы тенантов, прежде чем обновлять снова.",
   "error.host.sharedInstructionsInvalid": "Этот текст недопустим или слишком длинный.",
   "error.host.personalityInvalid": "Этот стиль ответов неизвестен.",
+} as const satisfies PartialTranslation<typeof source>;

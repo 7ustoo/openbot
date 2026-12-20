@@ -1,9 +1,14 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/account";
+
+export const messages = {
   "account.menu.billing": "Faturalama",
   "account.menu.sendFeedback": "Geri bildirim paylaş",
   "account.menu.signOut": "Oturumu kapat",
   "account.menu.signingOut": "Oturum kapatılıyor…",
   "account.menu.updateFailed": "OpenBot güncellemesi yapılamadı.",
   "account.menu.signOutFailed": "Oturum kapatılamadı.",
+  "account.usage.title": "Kullanım",
   "account.usage.refreshing": "Yenileme sürüyor",
   "account.usage.refreshTitle": "Kullanım bilgisini yenile",
   "account.usage.poolOn": "Havuz açık",
@@ -23,6 +28,9 @@
   "account.usage.resetIn.hours": "{hours} sa {minutes} dk",
   "account.usage.resetIn.days": "{days} g {hours} sa",
   "account.usage.window.limit": "Sınır",
+  "account.usage.window.weekly": "Haftalık",
+  "account.usage.window.monthly": "Aylık",
+  "account.usage.window.daily": "Günlük",
   "account.usage.window.fiveHour": "5 saat",
   "account.usage.window.hours": {
     one: "{count} saat",
@@ -39,6 +47,7 @@
   "account.usage.paceLines.hide": "Tempo çizgilerini gizle",
   "account.update.failedRetry": "Güncelleme yapılamadı. Yeniden deneyin.",
   "account.update.managedByHost": "Ana makine yönetiyor",
+  "account.update.restart": "Yeniden başlat",
   "account.update.retrying": "Yeniden deneniyor",
   "account.update.restarting": "Yeniden başlıyor",
   "account.update.starting": "Başlıyor",
@@ -51,6 +60,7 @@
   "account.update.downloadLabel": "Güncellemeyi indir. Yeni güncelleme var.",
   "account.update.available": "Yeni güncelleme var",
   "account.update.ready": "Güncelleme hazırlandı",
+  "account.update.notInstalled": "Yükleme başarısız",
   "account.update.progress": "Güncelleme indirme durumu",
   "account.login.connectingTitle": "OpenBot ile bağlantı kuruluyor",
   "account.login.unavailableTitle": "Hizmete ulaşılamıyor",
@@ -66,6 +76,7 @@
   "account.login.codeAccepted": "Kod kabul edildi.",
   "account.login.codeSent": "{email} adresine kod gönderildi.",
   "account.login.connectingSecurely": "Güvenli bağlantı kuruluyor…",
+  "account.login.email": "E-posta",
   "account.login.emailRequired": "Bir e-posta adresi girmeniz gerekiyor.",
   "account.login.emailInvalid": "Girdiğiniz e-posta adresi geçerli değil.",
   "account.login.emailSuggestion": "{email} mı demek istediniz?",
@@ -140,3 +151,4 @@
   "account.extensionSignIn.expiredBody": "Uzantı beklemeyi bıraktı. Uzantıda yeniden başlayın.",
   "account.extensionSignIn.failed": "Oturum açma isteği yanıtlanamadı.",
   "account.extensionSignIn.undo": "Geri al",
+} as const satisfies PartialTranslation<typeof source>;

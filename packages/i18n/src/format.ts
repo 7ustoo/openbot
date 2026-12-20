@@ -10,6 +10,7 @@ export interface AppFormat {
   percent: (value: number, options?: Intl.NumberFormatOptions) => string;
   currencyUsd: (value: number, options?: Intl.NumberFormatOptions) => string;
   date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => string;
+  readonly hour12: boolean;
   list: (items: readonly string[]) => string;
   fileSize: (bytes: number) => string;
   fileSizeAmount: (bytes: number, total: number) => string;
@@ -52,6 +53,25 @@ function compactNumber(locale: string | undefined, value: number): string {
   }
 }
 
+export function clockUsesDayPeriod(locale: string | null) {
+  try {
+    const clock = dateFormat(locale ?? undefined, { timeZone: "UTC", hour: "numeric" });
+    const options = clock.resolvedOptions();
+    switch (options.hourCycle) {
+      case "h11":
+      case "h12":
+        return true;
+      case "h23":
+      case "h24":
+        return false;
+      default:
+        return options.hour12 ?? !clock.format(13 * 60 * 60 * 1000).includes("13");
+    }
+  } catch {
+    return true;
+  }
+}
+
 const formats = new Map<string, AppFormat>();
 
 export function createFormat(locale: TranslatedLocale, intlLocale: string | null = locale): AppFormat {
@@ -86,6 +106,7 @@ export function createFormat(locale: TranslatedLocale, intlLocale: string | null
     currencyUsd: (value, options) =>
       numberFormat(tag, { style: "currency", currency: "USD", ...options }).format(value),
     date: (value, options) => dateFormat(tag, options).format(value),
+    hour12: clockUsesDayPeriod(intlLocale),
     list: (items) => {
       if (typeof Intl.ListFormat === "function") {
         return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(items);

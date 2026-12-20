@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/voice";
+
+export const messages = {
   "error.voice.downloadFailed": "Ses modeli indirilemedi. Yeniden deneyin.",
   "error.voice.downloadUnreachable":
     "OpenBot, ses modelini indirmek için huggingface.co adresine bağlanamadı. İnternet bağlantısını ve proxy ayarlarını kontrol edin, sonra tekrar deneyin.",
@@ -10,6 +14,7 @@
   "error.voice.runtimeUnavailable": "Yerel ses yazıya dökme bu platformda kullanılamıyor.",
   "error.voice.modelUnavailable": "Ses modeli şu anda kullanılamıyor.",
   "error.voice.transcriptionTimedOut": "Ses yazıya dökme zaman aşımına uğradı.",
+  "error.voice.prepareRequired":
     "Yerel ses yazıya dökme kullanılamıyor. `bun run voice:prepare` komutunu çalıştırıp OpenBot'u yeniden başlatın.",
   "error.voice.runtimeLoadFailed":
     "Yerel ses yazıya dökme başlatılamadı. OpenBot'u güncelleyin veya Ayarlar → Ses bölümünde bir bulut dikte modeli ya da bir ses sunucusu seçin.",
@@ -61,3 +66,4 @@
     "Gemini canlı ses bağlantısı koptu. Yeniden başlatmak için mikrofonun sesini açın.",
   "error.voice.server.modelUnsupported":
     "{host}, {model} ile yazıya dökemiyor. Ayarlar → Ses bölümünde ses sunucusu için başka bir dikte modeli seçin.",
+} as const satisfies PartialTranslation<typeof source>;

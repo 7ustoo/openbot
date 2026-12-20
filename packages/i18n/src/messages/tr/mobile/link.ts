@@ -1,8 +1,14 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/link";
+
+export const messages = {
   "mobile.link.connectFailed": "OpenBot bağlantı kuramadı. Yeniden deneyin.",
   "mobile.link.invite.signInTitle": "Bu sunucuya katılmak için oturum açın",
+  "mobile.link.invite.signInDescription":
     "Bilgisayarınızdaki OpenBot'ta QR kodu tarayın. Sonra daveti inceleyebilirsiniz.",
   "mobile.link.invite.cancel": "Davetten vazgeç",
   "mobile.link.pairing.title": "Bu telefonu bağla",
+  "mobile.link.pairing.alreadySignedIn":
     "Oturumunuz zaten açık. Başka bir hesabı bağlamadan önce Ayarlar'dan çıkış yapın.",
   "mobile.link.pairing.description": "Bu Mobile Connect bağlantısını masaüstünüzden siz istediyseniz devam edin.",
   "mobile.link.pairing.accountService":
@@ -21,6 +27,7 @@
     "Bu bağlantı geçerli değil, artık erişilebilir değil ya da mobilde desteklenmiyor.",
   "mobile.link.unavailable.home": "Ana sayfaya git",
   "mobile.link.template.signInTitle": "Bu ajanı eklemek için oturum açın",
+  "mobile.link.template.signInDescription":
     "Bilgisayarınızdaki OpenBot'ta QR kodu tarayın. Sonra ajanı eklemeden önce inceleyebilirsiniz.",
   "mobile.link.template.loading": "Ajan getiriliyor…",
   "mobile.link.template.creator": "Geliştiren: {name}",
@@ -42,4 +49,6 @@
   "mobile.link.template.notFound.description": "Bu paylaşılan ajan yok veya geliştiricisi yayından kaldırdı.",
   "mobile.link.template.error.title": "Ajan getirilemedi",
   "mobile.link.template.error.loadFailed": "Paylaşılan ajan okunamadı. Yeniden deneyin.",
+  "mobile.link.template.error.unsupported":
     "Bu sunucu paylaşılan ajan ekleyemiyor. Sunucuyu çalıştıran bilgisayardaki OpenBot'u güncelleyin.",
+} as const satisfies PartialTranslation<typeof source>;

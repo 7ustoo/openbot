@@ -33,6 +33,7 @@ import { OwnChatColorTrigger } from "@openbot/ui/features/settings/ChatColorSett
 import { LanguageSelect } from "@openbot/ui/features/settings/LanguageSelect";
 import { NotificationMatrix, NotificationScopeTitle } from "@openbot/ui/features/settings/NotificationMatrix";
 import { NotificationRules } from "@openbot/ui/features/settings/NotificationRules";
+import { SendShortcutRow } from "@openbot/ui/features/settings/SendShortcutSelect";
 import { SettingsDialogShell, type SettingsPagePlacement } from "@openbot/ui/features/settings/SettingsDialogShell";
 import { SettingsProfileTab } from "@openbot/ui/features/settings/SettingsProfileTab";
 import { SidebarChatOrderSelect } from "@openbot/ui/features/settings/SidebarChatOrderSelect";
@@ -50,6 +51,7 @@ import { setCompactMessageActions, useCompactMessageActions } from "../../compac
 import { playSoundChoice, readTaskSound, setTaskSound } from "../../completion-sound";
 import { webReportsEnabled } from "../../error-reports";
 import { useLayout } from "../../layout";
+import { currentDevicePlatform, setSendShortcutMode, useSendShortcutMode } from "../../send-shortcut-preference";
 import { setTextStyle, useTextStyle } from "../../text-style-preference";
 import { setVoiceTalkKey, useVoiceTalkKey } from "../conversation/voice-talk-key";
 import { ChatBackdropSetting } from "../settings/ChatBackdropSetting";
@@ -138,6 +140,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
     () => props.usage,
   );
   const [taskSound, setTaskSoundChoice] = createSignal(readTaskSound());
+  const shortcut = useSendShortcutMode();
   const layout = useLayout();
   const showAgentSteps = useShowAgentSteps();
   const showAcpNotes = useShowAcpNotes();
@@ -305,6 +308,12 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
         <Tabs.Content value="preferences" class="settings-modal-tab-panel" data-tab="preferences">
           <SettingsSection title={t("settings.appBehavior.title")}>
             <ItemGroup class="settings-modal-card">
+              <SendShortcutRow
+                value={shortcut()}
+                devicePlatform={currentDevicePlatform()}
+                mount={modalElement}
+                onChange={setSendShortcutMode}
+              />
               <Item class="settings-modal-row">
                 <ItemContent>
                   <ItemTitle>{t("sidebar.order.title")}</ItemTitle>
@@ -428,6 +437,8 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                   <TalkKeyRecorder binding={talkKey()} onChange={(key) => setVoiceTalkKey(key, talkKey().platform)} />
                 </ItemActions>
               </Item>
+            </ItemGroup>
+          </SettingsSection>
           <SettingsSection title={t("settings.voice.live.section")}>
             <ItemGroup class="settings-modal-card">
               <SwitchField

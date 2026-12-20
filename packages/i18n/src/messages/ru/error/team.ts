@@ -1,8 +1,13 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/team";
+
+export const messages = {
   "error.team.ownerNotLinked": "Этот хост не привязан к аккаунту владельца OpenBot.",
   "error.team.ownerEmailRequired": "Войдите с адресом электронной почты OpenBot, с которым создан этот хост.",
   "error.team.hostNotConfigured": "Хост команды ещё не настроен.",
   "error.team.alreadyConfigured": "Сервер команды уже был настроен.",
   "error.team.identityCreateFailed": "Идентификатор команды создать не удалось.",
+  "error.team.accountChangedDuringCreate":
     "Пока создавался этот сервер, учётная запись, с которой выполнен вход, сменилась.",
   "error.team.notConfigured": "Этот OpenBot ещё не настроен.",
   "error.team.keyRotationMissing": "Нет ожидающей смены ключа сервера.",
@@ -30,6 +35,7 @@
   "error.team.serverNotConfigured": "Сервер команды ещё не настроен.",
   "error.team.accountChangedDuringRequest":
     "Пока выполнялся запрос, учётная запись, с которой выполнен вход, сменилась.",
+  "error.team.serverFileUnreadable":
     "Не удалось прочитать файл сервера команды на этом компьютере. Переместите его в сторону, прежде чем настраивать сервер, чтобы он не был перезаписан.",
   "error.team.emailInvalid": "Введите действительный адрес электронной почты.",
   "error.team.accountNameTooLong": "Имя учётной записи слишком длинное.",
@@ -37,6 +43,7 @@
   "error.team.avatarUrlInvalid": "URL аватара аккаунта недопустим.",
   "error.team.serverNameLength": "Имя сервера должно содержать от {min} до {max} символов.",
   "error.team.serverNameHostname": "Из имени сервера должно получаться допустимое публичное имя хоста.",
+  "error.team.usernameInvalid":
     "Имя пользователя: от 3 до 32 символов, допускаются буквы, цифры, точки, дефисы и подчёркивания.",
   "error.team.passwordLength": "Длина пароля: от 12 до 256 символов.",
   "error.team.bindFailed": "Не удалось привязать Team API.",
@@ -193,6 +200,7 @@
   "error.team.logoNotFound": "Логотипа сервера нет.",
   "error.team.updateRequired": "Нужно обновление.",
   "error.team.defaultProviderRequiresV4": "Для провайдера по умолчанию на хосте нужен Team API v4.",
+  "error.team.newAgentProviderLocalOnly":
     "Новый агент запустился бы на провайдере, который может использовать только хост. Смените провайдера хоста по умолчанию.",
   "error.team.hostAnalyticsUnsupported": "Аналитика хоста в этом клиенте недоступна.",
   "error.team.profileGenerationUnsupported": "Создание профиля в этом клиенте недоступно.",
@@ -238,3 +246,4 @@
   "error.team.remoteChatContentRequired": "Настройка внешнего контента должна быть включена или выключена.",
   "error.team.turnRetryUnsupported": "Этот сервер не может повторить ход. Обновите OpenBot на сервере.",
   "error.team.retryModelInvalid": "Модель для повтора недопустима.",
+} as const satisfies PartialTranslation<typeof source>;

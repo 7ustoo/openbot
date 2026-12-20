@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agentSettings";
+
+export const messages = {
   "agentSettings.session.title": "Opzioni del provider",
   "agentSettings.session.readFailed": "Non è stato possibile leggere le impostazioni del provider.",
   "agentSettings.session.pending": "Le modifiche salvate si applicano prima del turno successivo.",
@@ -7,6 +11,7 @@
   "agentSettings.session.reset": "Reimposta",
   "agentSettings.session.resetNamed": "Ripristina {name}",
   "agentSettings.label": "Impostazioni dell’agente",
+  "agentSettings.title": "Impostazioni",
   "agentSettings.loadFailed": "Impossibile caricare le impostazioni",
   "agentSettings.backToDetails": "Indietro ai dettagli",
   "agentSettings.closeDetails": "Chiudi il pannello dei dettagli",
@@ -18,6 +23,8 @@
   "agentSettings.folders.valueMissing": { one: "{count} non trovata", other: "{count} non trovate" },
   "agentSettings.folders.valueAll": "Tutti i file",
   "agentSettings.folders.valueDrop": "Rilascia per aggiungere",
+  "agentSettings.folders.add": "Aggiungi cartella…",
+  "agentSettings.folders.addLabel": "Aggiungi cartella",
   "agentSettings.folders.drop": "Rilascia per aggiungere la cartella",
   "agentSettings.folders.always": "Sempre inclusa",
   "agentSettings.folders.added": "Aggiunta",
@@ -98,6 +105,7 @@
   "agentSettings.groups.brain": "Mente",
   "agentSettings.groups.knows": "Cosa sa",
   "agentSettings.groups.does": "Cosa fa",
+  "agentSettings.groups.rules": "Regole",
   "agentSettings.saveFailed": "Impossibile salvare le impostazioni dell’agente.",
   "agentSettings.voice.title": "Voce",
   "agentSettings.voice.default": "Predefinita",
@@ -112,13 +120,17 @@
   "agentSettings.voice.list.distinct": "Dai a ogni agente una voce diversa",
   "agentSettings.voice.list.noMatch": "Nessun agente corrisponde.",
   "agentSettings.voice.list.saveFailed": "Impossibile salvare le voci dell’agente. Riprova.",
+  "agentSettings.name": "Nome",
   "agentSettings.nameLabel": "Nome dell’agente",
+  "agentSettings.agentTitle": "Titolo",
   "agentSettings.agentTitleLabel": "Titolo dell’agente",
   "agentSettings.agentTitlePlaceholder": "Spiega cosa fa il tuo agente",
 
   "agentSettings.description": "Descrizione",
   "agentSettings.descriptionLabel": "Descrizione dell'agente",
   "agentSettings.descriptionResize": "Ridimensiona la descrizione",
+  "agentSettings.descriptionPlaceholder": "A cosa serve questo agente",
+  "agentSettings.instructions": "Istruzioni",
   "agentSettings.instructionsLabel": "Istruzioni dell’agente",
   "agentSettings.instructionsEdit": "Modifica istruzioni",
   "agentSettings.instructionsChangedWhileEditing":
@@ -127,9 +139,11 @@
   "agentSettings.avatar.edit": "Modifica l’avatar dell’agente",
   "agentSettings.avatar.editor": "Editor dell’avatar",
   "agentSettings.avatar.attachFiles": "Allega dei file",
+  "agentSettings.avatar.image": "Immagine",
   "agentSettings.avatar.replaceImage": "Sostituisci immagine",
   "agentSettings.avatar.uploadImage": "Carica immagine",
 
+  "agentSettings.avatar.imageHint": "PNG, JPEG, GIF o WebP · ritaglio quadrato",
   "agentSettings.avatar.resetToId": "Ripristina dall’ID",
   "agentSettings.avatar.shape": "Forma",
   "agentSettings.avatar.shuffle": "Volto casuale",
@@ -141,38 +155,51 @@
   "agentSettings.avatar.eyes": "Occhi",
   "agentSettings.avatar.eyesLabel": "Occhi dell’avatar",
   "agentSettings.avatar.eyesOption": "Occhi {number}",
+  "agentSettings.avatar.color": "Colore",
   "agentSettings.avatar.colorLabel": "Colore dell’avatar",
   "agentSettings.avatar.autoColor": "Colore automatico dell'avatar",
+  "agentSettings.avatar.autoInitial": "A",
+  "agentSettings.avatar.hueColor": "Colore dell'avatar: {hue}",
   "agentSettings.avatar.saveFailed": "Impossibile salvare l’avatar dell’agente.",
   "agentSettings.avatar.processFailed": "Impossibile elaborare l’avatar dell’agente.",
   "agentSettings.runtime.model": "Modello dell’agente",
   "agentSettings.runtime.modelUnavailable": "I modelli sono disponibili dopo la connessione di una CLI dell’agente.",
+  "agentSettings.runtime.access": "Accesso",
   "agentSettings.runtime.accessLabel": "Accesso dell’agente",
   "agentSettings.runtime.busyMessage": "Mentre lavora",
   "agentSettings.runtime.busyMessageLabel": "Messaggi mentre l’agente lavora",
   "agentSettings.runtime.workingDirectory": "Directory di lavoro",
   "agentSettings.runtime.notAvailable": "Non è ancora disponibile",
+  "agentSettings.runtime.fullAccessNote":
     "L’agente viene eseguito con accesso completo al computer dal suo workspace e dalla cartella condivisa.",
 
   "agentSettings.runtime.askNote":
     "Ti chiede prima di usare un tool di OpenBot o pubblicare un sito, e quando il suo provider chiede un'approvazione.",
   "agentSettings.runtime.fullNote": "Agisce senza chiedere, tranne per le domande che ti rivolge.",
   "agentSettings.access.workspace": "Limitato al workspace",
+
   "agentSettings.access.ask": "Chiedi prima",
   "agentSettings.access.full": "Accesso totale",
   "agentSettings.busyMessage.appDefaultQueue": "Predefinito dell’app (Coda)",
   "agentSettings.busyMessage.appDefaultSteer": "Predefinito dell’app (Indirizza)",
+  "agentSettings.busyMessage.hostDefaultQueue": "Predefinita dell'host (Coda)",
+  "agentSettings.busyMessage.hostDefaultSteer": "Predefinita dell'host (Indirizza)",
   "agentSettings.busyMessage.queue": "Metti in coda",
+  "agentSettings.busyMessage.steer": "Indirizza",
+  "agentSettings.busyMessage.steerUnsupported":
     "Con {provider} non si può indirizzare un turno già avviato. I messaggi inviati nel frattempo restano in coda.",
+
   "agentSettings.notificationLevel.title": "Avvisami",
   "agentSettings.notificationLevel.server": "Predefinita del server ({level})",
   "agentSettings.notificationLevel.note":
     "Questa scelta vale solo per te e si applica a tutti i tuoi dispositivi. Quando il server è silenziato o impostato su Nessuna, anche questo agente resta in silenzio.",
+  "agentSettings.newChat.title": "Nuova chat",
 
   "agentSettings.newChat.description":
     "L'agente riparte da zero e può ancora consultare questa chat quando serve. La sua configurazione resta.",
   "agentSettings.newChat.button": "Avvia",
   "agentSettings.newChat.confirmTitle": "Vuoi iniziare una nuova chat con {name}?",
+  "agentSettings.newChat.confirmDescription":
     "L’agente riparte da zero e può comunque consultare questa chat quando serve. I messaggi restano visibili sopra un divisore. Istruzioni, modello, strumenti, memorie, workspace e browser non cambiano.",
   "agentSettings.newChat.confirm": "Inizia nuova chat",
   "agentSettings.newChat.failed": "La nuova chat non è partita.",
@@ -191,29 +218,38 @@
     "L’agente, la sua chat, le memorie, le routine e il workspace vengono eliminati da OpenBot.",
   "agentSettings.deleteAgent.button": "Cancella",
   "agentSettings.fullAccess.title": "Dare a questo agente l’accesso completo?",
+
   "agentSettings.fullAccess.askTitle": "Far lavorare questo agente fuori dal suo workspace?",
+  "agentSettings.fullAccess.description":
     "L’agente potrà leggere, modificare ed eliminare qualsiasi file raggiungibile dal tuo account utente, eseguire qualsiasi comando e usare la rete. Un’istruzione fraintesa o una pagina web dannosa possono arrivare ai tuoi file personali.",
   "agentSettings.fullAccess.noApproval":
     "L'agente eseguirà comandi, modificherà file, userà tool e pubblicherà siti senza chiedertelo prima.",
   "agentSettings.fullAccess.confirm": "Consenti accesso completo",
   "agentSettings.fullAccess.askConfirm": "Passa a Chiedi prima",
   "agentSettings.links.usage": "Consumo",
+
   "agentSettings.links.apps": "App",
+  "agentSettings.links.appsScope": "Tutti gli agenti",
+  "agentSettings.links.memories": "Memorie",
   "agentSettings.links.memoriesCount": {
     one: "{count} salvata",
     many: "{count} di salvate",
     other: "{count} salvate",
   },
+  "agentSettings.links.skills": "Skill",
   "agentSettings.links.skillsCount": {
     one: "{count} associata",
     many: "{count} di associate",
     other: "{count} associate",
   },
+  "agentSettings.links.tables": "Tabelle",
   "agentSettings.links.tablesCount": {
     one: "{count} tabella",
     many: "{count} di tabelle",
     other: "{count} tabelle",
   },
+  "agentSettings.links.files": "File",
+  "agentSettings.links.routines": "Routine",
   "agentSettings.links.routinesCount": {
     one: "{count} impostata",
     many: "{count} di impostate",
@@ -222,11 +258,17 @@
   "agentSettings.checkIn.label": "Si fa sentire da solo",
   "agentSettings.checkIn.routineName": "Controllo",
   "agentSettings.checkIn.failed": "Impossibile modificare il controllo. Riprova.",
+  "agentSettings.runtime.workspaceNote":
     "Solo workspace limita le scritture al workspace di questo agente, alla cartella condivisa e alle cartelle temporanee. Lettura e rete restano disponibili.",
   "agentSettings.runtime.workspaceEnforcedCommand": "Un comando che deve scrivere all'esterno te lo chiede prima.",
+  "agentSettings.runtime.workspaceEnforcedClaude":
     "Una modifica a un file all'esterno te la chiede prima. Un comando non può scrivere all'esterno.",
+  "agentSettings.runtime.workspaceUnlimited":
     "Il Controllo del computer e il browser di OpenBot non sono limitati; puoi disattivare il Controllo del computer qui sotto.",
+  "agentSettings.computerUse.title": "Controllo del computer",
   "agentSettings.computerUse.description": "Consenti a questo agente di controllare le app su questo computer",
+  "agentSettings.automation.title": "Script locali",
+  "agentSettings.automation.description":
     "Consenti agli script sull’host di inviare messaggi, eseguire routine, rispondere alle domande e accettare o rifiutare le approvazioni",
   "agentSettings.agentNewChat.title": "L'agente avvia nuove chat",
   "agentSettings.agentNewChat.description":
@@ -248,6 +290,7 @@
   "agentSettings.memorySource.signedIn": "Autenticato",
   "agentSettings.memorySource.connected": "Connesso",
   "agentSettings.memorySource.signIn": "Accedi",
+  "agentSettings.memorySource.signingIn": "Accesso in corso",
   "agentSettings.memorySource.connect": "Connetti",
   "agentSettings.memorySource.connecting": "Connessione",
   "agentSettings.memorySource.cloud": "Cloud",
@@ -258,6 +301,7 @@
   "agentSettings.memorySource.localTitle": "Connetti {name} per {agent}",
   "agentSettings.memorySource.localDescription":
     "{agent} salva e trova le sue memorie sul tuo server {name}. Le memorie salvate da OpenBot restano.",
+  "agentSettings.memorySource.serverAddress": "Indirizzo del server",
   "agentSettings.memorySource.apiKey": "Chiave API (facoltativa)",
   "agentSettings.memorySource.apiKeyPlaceholder": "Lascia vuoto se non serve",
   "agentSettings.memorySource.apiKeySavedPlaceholder": "Salvata — lascia vuoto per tenerla",
@@ -278,4 +322,6 @@
   "agentSettings.browserProfile.manage": "Gestisci",
   "agentSettings.browserProfile.movedNote":
     "Gli accessi ai siti restano nel profilo precedente. L'agente deve accedere di nuovo a questi siti.",
+  "agentSettings.runtime.workspaceEnforcedProcess":
     "L’intero processo di {provider} viene eseguito in una sandbox, quindi una scrittura all’esterno non riesce. Disponibile solo su macOS.",
+} as const satisfies PartialTranslation<typeof source>;

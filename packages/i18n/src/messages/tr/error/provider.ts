@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/provider";
+
+export const messages = {
   "error.provider.mcpConfig":
     "OpenBot, MCP sunucularını Codex yapılandırmasına kaydedemedi. Codex config.toml dosyanızın geçerli ve yazılabilir olduğunu denetleyin, ardından OpenBot'u yeniden başlatın.",
   "error.provider.computerUseConfig":
@@ -19,11 +23,16 @@
     "{provider} bu mesajı OpenBot araçları olmadan çalıştırdı; bu yüzden ajan takım arkadaşlarına ulaşamadı, tarayıcıyı kullanamadı ve dosya ekleyemedi. Yeniden deneyin.",
   "error.provider.acpOwnMcpServerFailed":
     "{provider}, {name} MCP sunucusunu başlatamadı, bu yüzden yanıt durdu. Bu sunucu OpenBot'ta değil, kendi {provider} ayarlarınızda. Sunucuyu orada kaldırın veya onarın, ardından yeni bir sohbet başlatın.",
+  "error.provider.endpointsReadOnly":
     "Kayıtlı uç noktalar OpenBot'un daha yeni bir sürümüyle yazılmış veya dosya okunamıyor. Değiştirmek için OpenBot'u güncelleyin.",
+  "error.provider.endpointNoSecureStorage":
     "Bu bilgisayarda güvenli depolama yok, bu yüzden bir API anahtarı veya üstbilgi kaydedilemez. Onları kaldırın veya kimlik bilgisi gerektirmeyen bir uç nokta kullanın.",
+  "error.provider.endpointDuplicate":
     "Bu sağlayıcı kimliğiyle kayıtlı bir uç nokta zaten var. Önce onu kaldırın ya da başka bir kimlik kullanın.",
   "error.provider.endpointNotSaved": "Bu uç nokta kayıtlı değil. Listeyi yenileyin ve yeniden deneyin.",
+  "error.provider.endpointKeyForNewAddress":
     "Adres yeni bir ana makine veya bağlantı noktası içeriyor. Kayıtlı olanlar ona gitmesin diye API anahtarını ve üstbilgileri yeniden girin.",
+  "error.provider.endpointSecretUnreadable":
     "Bu bilgisayar kayıtlı API anahtarını ve üstbilgileri okuyamıyor. Hiçbiri kaybolmasın diye API anahtarını ve üstbilgileri yeniden girin.",
   "error.provider.discoveryTimeout": "{host} süresi içinde yanıt vermedi.",
   "error.provider.discoveryUnreachable": "OpenBot, {host} ile bağlantı kuramadı.",
@@ -32,7 +41,9 @@
   "error.provider.discoveryHttp": "{host} HTTP {status} koduyla yanıt verdi.",
   "error.provider.discoveryTooLarge": "{host} adresinden gelen model listesi çok büyük.",
   "error.provider.discoveryInvalid": "{host} adresinden OpenAI uyumlu bir model listesi gelmedi.",
+  "error.provider.detectionSettingsReadOnly":
     "Algılama ayarları OpenBot'un daha yeni bir sürümüyle yazılmış veya dosya okunamıyor. Değiştirmek için OpenBot'u güncelleyin.",
+  "error.provider.detectionEntryInvalid":
     "Bir adres parolasız bir http:// veya https:// URL'si olmalı, bir klasör ise mutlak bir yol olmalı.",
   "error.provider.detectionEntriesTooMany": "Adres ya da klasör sayısı fazla.",
   "error.provider.credentialFileUnreadable": "Sağlayıcının kimlik bilgisi dosyası okunamadı.",
@@ -66,6 +77,7 @@
   "error.provider.bunChecksum": "Bun çalışma zamanı sağlama toplamı uyuşmuyor.",
   "error.provider.bunLicenseChecksum": "Bun lisansı sağlama toplamı uyuşmuyor.",
   "error.provider.bunxDamaged": "Bun paket yöneticisinin çalıştırıcısı yok ya da bozuk.",
+  "error.provider.releaseSourcesUnreachable":
     "Sağlayıcı sürüm kaynaklarına OpenBot ile ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
   "error.provider.runtimesUnsupported": "Sağlayıcı çalışma zamanları bu platformda desteklenmiyor.",
   "error.provider.closing": "OpenBot kapatılıyor.",
@@ -84,6 +96,7 @@
   "error.provider.downloadSize": "Çalışma zamanı indirmesinin boyutu beklenmedik.",
   "error.provider.downloadIntegrity": "Çalışma zamanı indirmesi bütünlük denetiminden geçemedi.",
   "error.provider.runtimeReplacing": "Çalışma zamanı yüklenemedi, çünkü başka bir örnek onu değiştiriyor.",
+  "error.provider.runtimeFilesInUse":
     "Çalışma zamanı yüklenemedi, çünkü başka bir program dosyalarını açık tutuyor. Onu kapatıp tekrar deneyin.",
   "error.provider.runtimeInstallFailed":
     "İndirme tamamlandı, ancak OpenBot dosyaları yükleyemedi. Virüsten koruma yazılımı veya başka bir program onları engelliyor olabilir. Tekrar deneyin.",
@@ -110,6 +123,7 @@
   "error.provider.idInvalid": "Sağlayıcı kimliği küçük harf, rakam, `-` veya `_` olmalı.",
   "error.provider.baseUrlInvalid": "Temel URL, geçerli bir URL değil.",
   "error.provider.baseUrlProtocol": "Temel URL http:// veya https:// ile başlamalı.",
+  "error.provider.baseUrlCredentials":
     "Temel URL kullanıcı adı veya parola içermemeli. Kimlik bilgisini bir üstbilgiye koyun.",
   "error.provider.modelsRequired": "En az bir model gerekli.",
   "error.provider.modelsTooMany": "Model sayısı fazla.",
@@ -117,6 +131,8 @@
   "error.provider.modelIdDuplicate": "İki modelin kimliği aynı.",
   "error.provider.contextWindowInvalid":
     "Bir modelin bağlam penceresi {min} ile {max} arasında tam sayı bir token sayısı olmalıdır.",
+  "error.provider.maxOutputInvalid":
+    "Bir modelin en fazla çıktısı {min} ile {max} arasında tam sayı bir token sayısı olmalıdır.",
   "error.provider.maxOutputAboveWindow": "Bir modelin en fazla çıktısı, bağlam penceresinden küçük olmalı.",
   "error.provider.reasoningEffortsInvalid": "Bir modelin efor düzeyleri geçerli değil.",
   "error.provider.inputsInvalid": "Bir modelin girdi türleri geçerli değil.",
@@ -137,19 +153,23 @@
   "error.provider.acpModelsNotLoaded": "{provider} modellerini yükleyemedi. Mesajınızı yeniden gönderin.",
   "error.provider.acpNoModels": "ACP CLI hiçbir ACP modeli duyurmadı. OpenBot yedek bir model tahmin etmez.",
   "error.provider.endpointRemoveBusy": "Bu uç noktayı kaldırmak için önce etkin turun ve kuyruğun bitmesini bekleyin.",
+  "error.provider.codexOutdated": "Codex CLI {version} çok eski. OpenBot 0.156.0 veya daha yenisini gerektirir.",
   "error.provider.codexNotStarted": "Codex CLI bulundu ama başlatılamadı.",
+  "error.provider.codexNotStartedHint":
     "Codex CLI bulundu ama başlatılamadı. Yeni bir terminalde `codex --version` çalıştırın.",
   "error.provider.codexManagedNotStarted": "ChatGPT indirildi ancak başlatılamadı. OpenBot içinde yeniden indirin.",
   "error.provider.codexMissing": "ChatGPT indirilmemiş. Devam etmek için OpenBot'ta indirin.",
   "error.provider.claudeOutdated":
     "Claude Code {version} eski kalmış. OpenBot için 2.1.232 ya da daha yeni bir sürüm gerekir.",
   "error.provider.claudeNotStarted": "Claude CLI bulundu ama başlatılamadı.",
+  "error.provider.claudeNotStartedHint":
     "Claude CLI bulundu ama başlatılamadı. Yeni bir terminalde `claude --version` çalıştırın.",
   "error.provider.claudeManagedNotStarted": "Claude indirildi ancak başlatılamadı. OpenBot içinde yeniden indirin.",
   "error.provider.claudeMissing": "Claude indirilmemiş. Devam etmek için OpenBot'ta indirin.",
   "error.provider.grokOutdated":
     "Grok CLI {version} eski kalmış. OpenBot için 1.0.5 ya da daha yeni bir sürüm gerekir.",
   "error.provider.grokNotStarted": "Grok CLI bulundu ama başlatılamadı.",
+  "error.provider.grokNotStartedHint":
     "Grok CLI bulundu ama başlatılamadı. Yeni bir terminalde `grok --version` çalıştırın.",
   "error.provider.grokMissing": "Grok indirilmemiş. Devam etmek için OpenBot'ta indirin.",
   "error.provider.opencodeNotStarted": "OpenCode başlatılamadı. Bir terminalde `opencode --version` çalıştırın.",
@@ -161,7 +181,9 @@
   "error.provider.bunVersionUnreadable": "Bun çalışma zamanı sürümü okunamadı.",
   "error.provider.connectBeforeProfile": "Profil oluşturmadan önce seçilen sağlayıcıya bağlanın.",
   "error.provider.cliNotReady": "{provider} CLI hazır değil ya da oturum açılmamış.",
+  "error.provider.cliTimedOut":
     "{provider} süresi içinde yanıt vermedi. Bilgisayar yoğun olabilir. OpenBot yeniden deneyecek.",
+  "error.provider.cliTimedOutRefresh":
     "{provider} süresi içinde yanıt vermedi. Bilgisayar yoğun olabilir. Yeniden denemek için sağlayıcıları yenileyin.",
   "error.provider.stoppedBeforeStart": "{provider}, bu mesaj başlamadan önce durdu. Mesajı yeniden gönderin.",
   "error.provider.sessionStartTimedOut":
@@ -192,10 +214,12 @@
   "error.provider.codeLoginNotWaiting": "Kod bekleyen bir oturum açma işlemi yok. Oturum açmayı yeniden başlatın.",
   "error.provider.codeLoginBadCode": "Giriş sayfasında görünen kodu yapıştırın.",
   "error.provider.codeLoginRefused": "Sağlayıcı kodu kabul etmedi. Oturum açmayı yeniden başlatın.",
+  "error.provider.codeLoginUnsupported":
     "Bu sunucu yapıştırılan kodla oturum açamıyor. Sunucu bilgisayarında, onun tarayıcısında oturum açın.",
   "error.provider.claudeLoginNotSaved":
     "Claude oturum açma bilgisini Mac'e kaydedemedi. OpenBot'un çalıştığı Mac'i yeniden başlatın, sonra Claude'u tekrar bağlayın.",
   "error.provider.cliBusyRetry": "{provider} CLI bir tur üzerinde çalışıyor. Bitmesini bekleyip tekrar deneyin.",
+  "error.provider.cliSigningIn":
     "{provider} CLI oturum açıyor. Oturum açmayı bitirin veya iptal edin, sonra güncelleyin.",
   "error.provider.cliBusyUpdate": "{provider} CLI bir tur üzerinde çalışıyor. Bitmesini bekleyip güncelleyin.",
   "error.provider.cliSelectFailed": "OpenBot yüklü yönetilen CLI'ı seçemedi.",
@@ -245,13 +269,16 @@
     "OpenCode, OpenBot'a kaydettiğiniz anahtarı kullanmadı. OpenCode'un kendisinin sakladığı başka bir OpenCode Go anahtarını kullandı ve OpenCode Go bu anahtarı reddetti. Bu anahtarı kaldırmak için ajanı çalıştıran bilgisayarda bir terminalde `opencode auth logout opencode-go` komutunu çalıştırın ve anahtarı seçin. Ardından yeniden deneyin.",
   "error.provider.opencodeGoRequestRefused":
     "OpenCode Go isteği reddetti. Yeni bir API anahtarı bunu düzeltmez. OpenCode Go planınız etkin olmayabilir veya OpenCode Go ağınızı engelliyor olabilir: bazı hizmetler VPN'leri, proxy'leri veya bazı ülkeleri engeller. Planınızın OpenCode Console'da etkin olduğundan emin olun ya da VPN'i kapatın, sonra yeniden deneyin. Başka bir model de seçebilirsiniz.",
+  "error.provider.opencodeServiceFailure":
     "OpenCode, yerel hizmeti başarısız olduğu için bu turu tamamlayamadı. Tekrar deneyin. Hata sürerse Ayarlar'da OpenCode'u yeniden bağlayın.",
   "error.provider.opencodeStorageFailure":
     "OpenCode bu turu kendi depolama alanına kaydedemediği için tur durdu. Mesajınızı yeniden gönderin. Bu sık oluyorsa aynı anda daha az OpenCode ajanı çalıştırın ve diskte boş alan olduğundan emin olun.",
   "error.provider.opencodeEventTooLarge":
     "Bir ajan OpenCode için fazla büyük bir dosya açtığı için OpenCode durdu. Bu, tüm OpenCode ajanlarının çalışmasını aynı anda durdurdu. Mesajınızı yeniden gönderin. Ajanlarınıza yaklaşık 7 MB'tan büyük dosyaları açmamalarını söyleyin.",
   "error.provider.opencodeStillStarting": "OpenCode zamanında yüklenmeyi bitiremedi. OpenBot yeniden deneyecek.",
+  "error.provider.opencodeRateLimited":
     "Model sağlayıcısı, hız sınırı nedeniyle isteği reddetti. Birkaç dakika bekleyin veya başka bir model seçin, sonra tekrar deneyin.\n{detail}",
+  "error.provider.opencodeBilling":
     "Model sağlayıcısı, hesabın faturalandırması nedeniyle isteği reddetti. Beklemek bunu çözmez. Sağlayıcı hesabına bir ödeme yöntemi veya bakiye ekleyin ya da başka bir model seçin.\n{detail}",
   "error.provider.opencodeInvalidUpload":
     "OpenCode'un model sağlayıcısı geçersiz bir yükleme isteği bildirdi. Başka bir model seçin ve devam edin. Kayıtlı rutinleri yeniden oluşturmadan önce denetleyin.\n{detail}",
@@ -265,6 +292,7 @@
     "Model sağlayıcısının planı dakikada yalnızca {limit} token kabul ediyor. Bu mesaj, ajanın talimatlarını ve araçlarını da içerdiği için {requested} token gerektiriyor. Beklemek veya daha kısa bir mesaj bunu düzeltmez. Başka bir model ya da sağlayıcı hesabında daha büyük bir plan seçin.",
   "error.provider.opencodeFreeLimit":
     "Ücretsiz OpenCode modelleri kullanım sınırına ulaştı. Tüm ücretsiz modeller bu sınırı paylaşır. Devam etmek için OpenCode ayarlarına bir OpenCode Go anahtarı yapıştırın veya başka bir sağlayıcının modelini seçin.",
+  "error.provider.opencodeProviderFailed":
     "Model sağlayıcısında kendi tarafında bir hata oluştu. Sebep sizin bağlantınız değil. Daha sonra tekrar deneyin veya başka bir model seçin.\n{detail}",
   "error.provider.opencodeModelUnavailable":
     "Bu model sizin için kullanılamıyor. Bu ajan için başka bir model seçin.\n{detail}",
@@ -280,6 +308,7 @@
     "Model sağlayıcısı bu modeli şu anda hesabınıza sunmuyor. Başka bir model seçin, ardından mesajınızı yeniden gönderin.",
   "error.provider.opencodeSafetyBlocked":
     "Model sağlayıcısı, güvenlik kuralları nedeniyle bu mesajı engelledi. İsteğinizi farklı kelimelerle yeniden gönderin. Sonraki mesajlarınızı da engellerse yeni bir sohbet başlatın veya başka bir model seçin.",
+  "error.provider.opencodeNetwork":
     "OpenCode model sağlayıcısına bağlanamadı. OpenBot'u çalıştıran bilgisayarın ağ bağlantısını kontrol edip tekrar deneyin.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT önceki bir başlatmadan sonra yerel geçmişini hâlâ hazırlıyor. Birkaç dakika bekleyin, sonra yeniden deneyin.",
@@ -328,6 +357,7 @@
   "error.provider.chatgptPageFailed": "ChatGPT bağlantı sayfası OpenBot tarafından açılamadı.",
   "error.provider.noneReady": "Hazır bir ajan sağlayıcısı yok.",
   "error.provider.claudeTurnActive": "Bağlamını yenilemeden önce etkin Claude turunu bekleyin.",
+  "error.provider.codexLoginRequired":
     "Codex, ChatGPT aboneliğiyle oturum açmayı gerektirir. `codex login` çalıştırın.",
   "error.provider.cliUpdateFailed": "OpenBot {provider} CLI'ı güncelleyemedi. {reason}",
   "error.provider.tryAgain": "Yeniden deneyin.",
@@ -465,6 +495,7 @@
     "Claude Code istekleri Anthropic'e değil, {host} adresine gönderiyor: bu API adresini Claude Code ayarları veya ortam değişkenleri belirliyor. {host}, isteği Claude planınız yüzünden değil, hesap bakiyesi yüzünden reddetti. {host} hesabınıza bakiye ekleyin ya da ajanın model menüsünde başka bir model seçin.\n{detail}",
   "error.provider.claudeServiceBlocked":
     "Claude hizmeti bu isteği engelledi. Bu genellikle Claude tarafında kısa süreli bir sorundur, hesabınızla ilgili değildir. Mesajı birkaç dakika sonra yeniden gönderin.",
+  "error.provider.foreignReasoning":
     "{provider}, bu sohbetteki önceki akıl yürütmeyi kabul etmedi, çünkü onu farklı bir hesap veya API anahtarı almıştı. OpenBot, sohbet geçmişiyle yeni bir {provider} oturumu başlattı. Tekrar deneyin.",
   "error.provider.blankHistoryText":
     "Kayıtlı geçmişinde boş bir mesaj olduğu için model bu sohbeti kabul etmedi. OpenBot sohbet geçmişiyle yeni bir {provider} oturumu başlattı. Tekrar deneyin.",
@@ -530,6 +561,7 @@
   "error.provider.geminiBrowserOpenFailed":
     "Gemini oturum açma sayfasını tarayıcınızda açamadı. Varsayılan tarayıcınızı kontrol edin, ardından yeniden bağlanın.",
   "error.provider.acpSignInFailed": "Giriş işlemi bitmedi.",
+  "error.provider.acpSignInFailedReason": "Oturum açma tamamlanmadı: {reason}",
   "error.provider.acpSignInNetwork":
     "Oturum açma, sağlayıcının sunucusuna ulaşamadı. OpenBot'u çalıştıran bilgisayarın ağ bağlantısını ve DNS ayarlarını kontrol edip yeniden deneyin.",
   "error.provider.acpSignOutFailed": "Oturum kapatma tamamlanmadı.",
@@ -547,6 +579,7 @@
     "Gemini bu hesabın ayar dosyasını açamıyor, bu yüzden oturum açamıyor. Bu hesabı kaldırın ve yeniden ekleyin.",
   "error.provider.geminiSettingsUnreadable":
     "Gemini bu bilgisayarda ayar dosyasını açamıyor, bu yüzden oturum açamıyor. Gemini kullanan diğer uygulamaları kapatın, ardından OpenBot'u kapatıp yeniden açın.",
+  "error.provider.geminiVerificationRequired":
     "Gemini'nin yanıt verebilmesi için Google'ın hesabınızı doğrulaması gerekiyor. Google hesabınızı bir tarayıcıda doğrulayın, ardından mesajınızı yeniden gönderin.",
   "error.provider.keyProviderRefused":
     "{provider} kayıtlı API anahtarını reddetti. Ayarlar'da anahtarı değiştirin veya kaldırın, ardından yeniden deneyin.",
@@ -558,12 +591,17 @@
     "Model hizmeti isteği reddetti. Başka bir model seçin veya hizmette bu modele erişiminizi kontrol edin.",
   "error.provider.modelServiceRefusedReason":
     "Model hizmeti isteği reddetti: {reason}. Başka bir model seçin veya hizmette bu modele erişiminizi kontrol edin.",
+  "error.provider.messageTooLarge":
     "OpenBot, {limit} MB'tan büyük bir mesaj gönderdiği için {provider} sağlayıcısını durdurdu.",
+  "error.provider.customAgentIdInvalid":
     "Bir ajan kimliği küçük harf, rakam veya `-` olmalı ve yerleşik bir sağlayıcının kimliği olmamalı.",
+  "error.provider.customAgentEnvInvalid":
     "Bir değişken adı harf, rakam veya `_` olmalı ve rakamla başlamamalı. Her adı bir kez kullanın, en fazla 16 ad.",
   "error.provider.customAgentUsagePromptInvalid": "Kullanım komutu en fazla 256 karakterlik tek bir satır olmalıdır.",
+  "error.provider.customAgentCommandInvalid":
     "Komut tam bir yol, ~/ ile başlayan bir yol veya boşluksuz bir komut adı olmalı.",
   "error.provider.customAgentArgsInvalid": "Argümanlar satır sonu içeremez. En çok 32 argüman kullanabilirsiniz.",
+  "error.provider.customAgentWindowsScript":
     "Bir .cmd veya .bat komutunun bağımsız değişkenlerinde yalnızca harf, rakam ve - _ . , : = @ + / \\ olabilir.",
   "error.provider.customAgentNotFound": "{command} komutu OpenBot tarafından bulunamıyor. Komutun tam yolunu yazın.",
   "error.provider.customAgentCheckTimedOut": "Ajandan 20 saniye içinde yanıt gelmedi.",
@@ -575,7 +613,9 @@
   "error.provider.customAgentNone": "Kayıtlı özel ajan yok.",
   "error.provider.customAgentMissing": "Bu özel ajan artık kayıtlı değil. Farklı bir model seçin.",
   "error.provider.customAgentSignIn": "Ajanın kendi komutuyla oturum açın, sonra tekrar deneyin.",
+  "error.provider.customAgentsReadOnly":
     "Kayıtlı özel ajanlar OpenBot'un daha yeni bir sürümüyle yazılmış veya dosya okunamıyor. Değiştirmek için OpenBot'u güncelleyin.",
+  "error.provider.customAgentNoSecureStorage":
     "Bu bilgisayarda güvenli depolama yok, bu yüzden ortam değerleri kaydedilemez. Onları kaldırıp tekrar deneyin.",
   "error.provider.customAgentNotSaved": "Bu özel ajan kayıtlı değil. Listeyi yenileyin ve yeniden deneyin.",
   "error.provider.customAgentWorkspaceOnly":
@@ -712,3 +752,4 @@
   "error.provider.hermesNeedsGitCurl": "Hermes Agent için git ve curl gerekir. Bunları kurun, sonra yeniden deneyin.",
   "error.provider.registryRemoveBusy":
     "Kaldırmadan önce ajan kurulumunun ve etkin ACP çalışmasının bitmesini bekleyin.",
+} as const satisfies PartialTranslation<typeof source>;

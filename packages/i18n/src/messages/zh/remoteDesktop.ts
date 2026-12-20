@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/remoteDesktop";
+
+export const messages = {
   "remoteDesktop.controlFailed": "远程控制失败。请重新连接后重试。",
   "remoteDesktop.startFailed": "远程控制启动失败。",
   "remoteDesktop.disconnectFailed": "远程控制断开失败。",
@@ -7,13 +11,18 @@
   "remoteDesktop.selectDisplay": "挑选显示器",
   "remoteDesktop.backToOpenBot": "回到 OpenBot",
   "remoteDesktop.disconnect": "断开",
+  "remoteDesktop.viewerTitle": "Sunshine 远程桌面",
   "remoteDesktop.viewerLoadFailed": "无法加载 Moonlight 查看器。",
   "remoteDesktop.streamNotReady": "服务器没有启动串流。Sunshine 可能已在服务器上停止。请重试。",
   "remoteDesktop.hostOfflineTitle": "服务器已离线",
   "remoteDesktop.hostOfflineMessage": "请先重新连接服务器，再打开其桌面。",
   "remoteDesktop.openFailed": "桌面打不开",
   "remoteDesktop.notSharingTitle": "{name} 没有共享其屏幕",
+  "remoteDesktop.notSharingDescription":
     "服务器阻止 OpenBot 录制其屏幕。请在该服务器上打开“系统设置 → 隐私与安全性 → 屏幕录制”，开启 OpenBot，然后回到这里重试。",
+  "remoteDesktop.setup.check.screenRecording": "屏幕录制",
+  "remoteDesktop.setup.check.accessibility": "辅助功能",
+  "remoteDesktop.setup.check.service": "Sunshine 服务",
   "remoteDesktop.setup.check.displays": "显示器是否可用",
   "remoteDesktop.setup.check.guiSession": "macOS 用户登录会话",
   "remoteDesktop.setup.state.notChecked": "尚未检查",
@@ -22,6 +31,7 @@
   "remoteDesktop.setup.state.blocked": "被拦截",
   "remoteDesktop.setup.state.unavailable": "暂不可用",
   "remoteDesktop.setup.state.failed": "检查未通过",
+  "remoteDesktop.setup.state.available": "可用",
   "remoteDesktop.setup.checkFailed": "无法检查远程桌面设置。",
   "remoteDesktop.setup.openFailed": "macOS 设置打不开。",
   "remoteDesktop.setup.cleanupUnconfirmed": "测试连接结束时，清理情况未得到确认。",
@@ -34,6 +44,7 @@
   "remoteDesktop.setup.checkAgain": "再次检查",
   "remoteDesktop.setup.grantAccess": "给 {name} 开通访问权限",
   "remoteDesktop.setup.grant": "开通",
+  "remoteDesktop.setup.grantHelp":
     "请让 Sunshine 账户保持登录在这台 Mac 上。在该账户中，前往“系统设置 → 隐私与安全性”授予访问权限。点“授予”会打开一个辅助窗口，把 Sunshine.app 拖进权限列表。",
   "remoteDesktop.setup.restartRequired":
     "Sunshine 需要重启。请结束正在进行的远程桌面会话，然后再次检查。正在进行的会话不会被重启。",
@@ -68,3 +79,4 @@
   "remoteDesktop.host.trayTooltip": "OpenBot：远程控制已开启",
   "remoteDesktop.host.trayControlledBy": "{name} 正在控制此电脑",
   "remoteDesktop.host.stopAll": "停止所有远程控制",
+} as const satisfies PartialTranslation<typeof source>;

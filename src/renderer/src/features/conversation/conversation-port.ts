@@ -24,6 +24,7 @@ export interface ConversationPort {
     | "markConversationRead"
     | "markConversationUnread"
     | "readConversationPage"
+    | "releaseFilePreview"
     | "searchConversationMessages"
     | "sendMessage"
     | "setMessagePinned"
@@ -58,6 +59,23 @@ export interface ConversationPort {
 
 export function conversationPort(): ConversationPort {
   return window.openbot;
+}
+
+export function releaseFilePreviewPage(pageUrl: string | undefined): void {
+  if (pageUrl) {
+    const release = conversationPort().agent.releaseFilePreview(pageUrl);
+    void release.catch(() => undefined);
+  }
+}
+
+export function previewPageOwner() {
+  let held: string | undefined;
+  return (page?: string) => {
+    if (held === page) return;
+    const previous = held;
+    held = page;
+    if (previous) releaseFilePreviewPage(previous);
+  };
 }
 
 export interface SharedTableCalls {

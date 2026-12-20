@@ -10,6 +10,7 @@ import {
   UNOPENED_FILE,
   writeKeysFile,
 } from "./push-notification-files";
+import { clearPushNotificationInbox } from "./push-notification-inbox";
 import { type PushNotificationsNative, SOUND_PREVIEW_KEY } from "./push-notifications-native.types";
 
 const UNREADABLE_TEXT_FILE = "push-notification-unreadable.txt";
@@ -40,11 +41,15 @@ export const pushNotificationsNative: PushNotificationsNative | null = {
   },
   takeUnopened: () => takeUnopened(appGroupFile(UNOPENED_FILE)),
   removeKeys() {
-    for (const name of [KEYS_FILE, UNREADABLE_TEXT_FILE, UNOPENED_FILE, TAKEN_UNOPENED_FILE, BADGE_FILE]) {
-      const file = appGroupFile(name);
-      if (file?.exists) file.delete();
+    try {
+      for (const name of [KEYS_FILE, UNREADABLE_TEXT_FILE, UNOPENED_FILE, TAKEN_UNOPENED_FILE, BADGE_FILE]) {
+        const file = appGroupFile(name);
+        if (file?.exists) file.delete();
+      }
+    } finally {
+      clearPushNotificationInbox();
+      void Notifications.setBadgeCountAsync(0).catch(() => undefined);
     }
-    void Notifications.setBadgeCountAsync(0).catch(() => undefined);
   },
   async setBadge(count) {
     const file = appGroupFile(BADGE_FILE);

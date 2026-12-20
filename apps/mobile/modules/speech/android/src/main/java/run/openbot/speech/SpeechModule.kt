@@ -14,6 +14,7 @@ import android.media.PlaybackParams
 import android.media.audiofx.AcousticEchoCanceler
 import android.net.Uri
 import android.os.Build
+import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
@@ -329,6 +330,8 @@ class SpeechModule : Module() {
     }
 
     AsyncFunction("keyboardLanguage") {
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      val keyboard = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
       val subtype = keyboard?.currentInputMethodSubtype ?: return@AsyncFunction null
       if (subtype.mode != "keyboard") return@AsyncFunction null
       keyboardLocale(subtype).toLanguageTag().takeUnless { it == "und" }

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/app";
+
+export const messages = {
   "app.loading": "OpenBot 加载中",
   "app.leftPanel.resize": "调整左侧边栏大小",
   "app.host.thisMac": "此 Mac",
@@ -35,6 +39,7 @@
   "app.avatar.processFailed": "OpenBot 处理不了这张图片。",
   "app.chart.total": "总计",
   "app.modelVariant.default": "默认值",
+  "app.qrCode.label": "二维码",
   "app.qrCode.unavailable": "没有可用的二维码",
   "app.questionnaire.progress": "问题完成进度",
   "app.questionnaire.step": "第 {current} 个问题，共 {total} 个",
@@ -47,6 +52,7 @@
   "app.rail.schedule": "计划",
   "app.rail.tasks": "话题",
   "app.rail.workflows": "工作流",
+  "app.rail.usage": "用量",
   "app.rail.credits": "积分",
   "app.rail.creditsBalance": { other: "积分 · {amount} 积分" },
   "app.rail.creditsBalanceAgentsOff": { other: "积分 · {amount} 积分 · 智能体无法使用积分" },
@@ -68,6 +74,8 @@
   "app.rail.crm": "CRM",
   "app.rail.email": "邮件",
   "app.rail.dashboard": "仪表板",
+  "app.rail.marketplace": "市场",
+  "app.rail.settings": "设置",
   "app.rail.hideItem": "隐藏{name}",
   "app.rail.showItem": "显示{name}",
   "app.rail.itemHidden": "已隐藏{name}",
@@ -78,6 +86,8 @@
   "app.rail.settingsNotice": "设置，{notice}",
   "app.rail.more": "更多",
   "app.rail.pinPage": "将{name}固定到侧栏",
+  "app.page.serverFallback": "服务器",
+  "app.help.label": "帮助",
   "app.help.whatsNew": "更新内容",
   "app.help.changelog": "完整更新记录",
   "app.help.guides": "使用指南",
@@ -125,6 +135,11 @@
   "app.settingsPage.results": "设置查找结果",
   "app.settingsPage.noResults": "找不到相符的设置。",
   "app.settingsPage.marketplaceApps": "连接器和 MCP 服务器",
+  "app.settingsPage.resultCount": {
     other: "{count} 个匹配的设置。",
+  },
+  "app.standingApproval.description":
     "{name} 将切换为完全访问。它会在运行它的电脑上运行命令和工具、更改文件、发布网站，并扩大自己的文件系统和网络访问权限，而不再询问。你可以在该助手的“权限”设置中更改。",
+  "app.standingApproval.descriptionUnnamed":
     "此助手将切换为完全访问。它会在运行它的电脑上运行命令和工具、更改文件、发布网站，并扩大自己的文件系统和网络访问权限，而不再询问。你可以在该助手的“权限”设置中更改。",
+} as const satisfies PartialTranslation<typeof source>;

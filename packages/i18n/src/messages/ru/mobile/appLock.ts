@@ -63,6 +63,7 @@ export const messages = {
     many: "Слишком много попыток. Повторите через {count} минут.",
     other: "Слишком много попыток. Повторите через {count} минуты.",
   },
+  "mobile.appLock.lock.checkFailed": "Не удалось проверить PIN-код. Повторите попытку.",
   "mobile.appLock.lock.pinMissing":
     "На этом телефоне нет PIN-кода для OpenBot. Выйдите, чтобы сбросить блокировку приложения.",
   "mobile.appLock.lock.loadFailed": "Не удалось прочитать настройки блокировки приложения.",

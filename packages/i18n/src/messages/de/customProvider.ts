@@ -34,6 +34,8 @@ export const messages = {
   "customProvider.error.modelIdInvalid":
     "Diese Modell-ID kann nicht verwendet werden. Entferne Leerzeichen, Anführungszeichen und andere Satzzeichen.",
   "customProvider.error.contextWindowInvalid": "Gib eine ganze Zahl von Tokens zwischen {min} und {max} ein.",
+  "customProvider.error.maxOutputInvalid": "Gib eine ganze Zahl von Tokens zwischen {min} und {max} ein.",
+  "customProvider.error.maxOutputNeedsWindow": "Die maximale Ausgabe braucht ein Kontextfenster.",
   "customProvider.error.maxOutputAboveWindow": "Die maximale Ausgabe muss kleiner als das Kontextfenster sein.",
   "customProvider.error.headerNameRequired": "Gib einen Header-Namen ein.",
   "customProvider.error.headerNameInvalid": "Verwende einen gültigen HTTP-Header-Namen.",
@@ -82,6 +84,8 @@ export const messages = {
   "customProvider.model.contextWindow": "Kontextfenster von Modell {number}",
   "customProvider.model.contextWindowPlaceholder": "Tokens",
   "customProvider.model.contextWindowColumn": "Kontextfenster",
+  "customProvider.model.maxOutput": "Maximale Ausgabe von Modell {number}",
+  "customProvider.model.maxOutputPlaceholder": "Tokens",
   "customProvider.model.maxOutputColumn": "Max. Ausgabe",
   "customProvider.model.efforts": "Denkaufwand von Modell {number}",
   "customProvider.model.effortsLabel": "Denkaufwand",

@@ -1,15 +1,21 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/app";
+
+export const messages = {
   "mobile.app.route.scanQrCode": "扫一扫二维码",
   "mobile.app.route.actionsNeeded": "需要处理",
   "mobile.app.route.newChannel": "新频道",
   "mobile.app.route.createAgent": "创建智能体",
   "mobile.app.route.addSharedAgent": "添加共享智能体",
   "mobile.app.route.newSection": "新建文件夹",
+  "mobile.app.route.settings": "设置",
   "mobile.app.route.profile": "我的资料",
   "mobile.app.route.accountSessions": "账号登录会话",
   "mobile.app.route.about": "关于 OpenBot",
   "mobile.app.route.support": "获取支持",
   "mobile.app.route.supportLog": "支持日志",
   "mobile.app.route.hiddenChats": "已隐藏的聊天",
+  "mobile.app.route.share": "分享",
   "mobile.app.route.deletedChannels": "被删除的频道",
   "mobile.app.route.cropPhoto": "移动和缩放",
   "mobile.app.route.queuedMessages": "排队中的消息",
@@ -21,6 +27,7 @@
   "mobile.app.route.messageOptions": "消息的选项",
   "mobile.app.route.editMessage": "修改消息",
   "mobile.app.route.serverOptions": "服务器的选项",
+  "mobile.app.route.members": "成员",
   "mobile.app.route.hostedServerPlans": "云端服务器",
   "mobile.app.route.hostedServerSetup": "设置",
   "mobile.app.route.schedule": "日程",
@@ -29,6 +36,8 @@
   "mobile.app.route.workflowRun": "运行",
   "mobile.app.route.routine": "例行任务",
   "mobile.app.route.threads": "话题",
+  "mobile.app.route.usage": "用量",
+  "mobile.app.route.remoteDesktop": "控制电脑",
   "mobile.app.route.marketplace": "市场",
   "mobile.app.route.library": "资料库",
   "mobile.app.route.dashboard": "仪表板",
@@ -46,6 +55,7 @@
   "mobile.app.update.storeFailed": "请打开 App Store 或 Google Play 更新 OpenBot。",
   "mobile.app.update.whatsNew": "新功能",
   "mobile.app.update.hideWhatsNew": "收起",
+  "mobile.app.update.releaseTitle": "OpenBot {version}",
   "mobile.app.update.group.notice": "需要操作",
   "mobile.app.update.group.added": "新增",
   "mobile.app.update.group.changed": "变更",
@@ -82,3 +92,4 @@
   "mobile.app.rate.feedbackThanks": "谢谢，我们会阅读每一条消息。",
   "mobile.app.rate.openFailed": "无法打开页面。",
   "mobile.app.notification.unreadable": "你有一条新通知。打开 OpenBot 查看。",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,13 +1,19 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/team";
+
+export const messages = {
   "error.team.ownerNotLinked": "Questo host non è collegato a un account proprietario OpenBot.",
   "error.team.ownerEmailRequired": "Accedi con l’email di OpenBot che ha creato questo host.",
   "error.team.hostNotConfigured": "L’host del team non è configurato.",
   "error.team.alreadyConfigured": "Il server del team risulta già configurato.",
   "error.team.identityCreateFailed": "Non è stato possibile creare l’identità del team.",
+  "error.team.accountChangedDuringCreate":
     "L'account con cui hai effettuato l'accesso è cambiato mentre il server veniva creato.",
   "error.team.notConfigured": "Questa installazione di OpenBot non è stata configurata.",
   "error.team.keyRotationMissing": "Nessun cambio della chiave del server è in attesa.",
   "error.team.serverNotActive": "Questo server non è più quello attivo per l’account con cui hai effettuato l’accesso.",
   "error.team.logoInvalid": "Scegli un'immagine PNG, JPEG o WebP valida fino a 512 KB.",
+  "error.team.ownerMembershipConflict":
     "L'appartenenza del proprietario nel control plane è in conflitto con questo host.",
   "error.team.ownerIdentityMismatch": "L'identità del proprietario nel control plane non corrisponde a questo host.",
   "error.team.permanentInviteEmail": "Un link di invito permanente non può avere un indirizzo email.",
@@ -28,7 +34,9 @@
   "error.team.ownerCannotChange": "L’account del proprietario non può essere modificato.",
   "error.team.ownerCannotRemove": "L’account del proprietario non può essere rimosso.",
   "error.team.serverNotConfigured": "Il server del team non è stato configurato.",
+  "error.team.accountChangedDuringRequest":
     "L’account con cui hai effettuato l’accesso è cambiato mentre la richiesta era in corso.",
+  "error.team.serverFileUnreadable":
     "Il file del server del team di questo computer non è leggibile. Mettilo da parte prima di configurare un server, per non sovrascriverlo.",
   "error.team.emailInvalid": "L’indirizzo email non è valido.",
   "error.team.accountNameTooLong": "Il nome dell’account è troppo lungo.",
@@ -36,6 +44,7 @@
   "error.team.avatarUrlInvalid": "L’URL dell’avatar dell’account non è valido.",
   "error.team.serverNameLength": "Il nome del server deve avere tra {min} e {max} caratteri.",
   "error.team.serverNameHostname": "Il nome del server deve produrre un hostname pubblico valido.",
+  "error.team.usernameInvalid":
     "Il nome utente deve contenere da 3 a 32 lettere, numeri, punti, trattini o trattini bassi.",
   "error.team.passwordLength": "La password deve avere tra 12 e 256 caratteri.",
   "error.team.bindFailed": "Impossibile mettere in ascolto l'API del team.",
@@ -208,6 +217,7 @@
   "error.team.logoNotFound": "Nessun logo del server trovato.",
   "error.team.updateRequired": "Aggiornamento richiesto.",
   "error.team.defaultProviderRequiresV4": "Il provider predefinito dell'host richiede Team API v4.",
+  "error.team.newAgentProviderLocalOnly":
     "Un nuovo agente userebbe un provider utilizzabile solo dall’host. Cambia il provider predefinito dell’host.",
   "error.team.hostAnalyticsUnsupported": "Le analisi dell’host non sono supportate da questo client.",
   "error.team.profileGenerationUnsupported": "Questo client non è in grado di generare il profilo.",
@@ -259,3 +269,4 @@
   "error.team.remoteChatContentRequired": "L'impostazione dei contenuti remoti deve essere attiva o disattiva.",
   "error.team.turnRetryUnsupported": "Questo server non può ripetere un turno. Aggiorna OpenBot sul server.",
   "error.team.retryModelInvalid": "Il modello per il nuovo tentativo non è valido.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/share";
+
+export const messages = {
   "mobile.share.signInTitle": "登录后分享",
   "mobile.share.signInDescription": "扫描电脑上 OpenBot 显示的二维码，然后就能选择由哪个助手或频道接收你分享的内容。",
   "mobile.share.reading": "正在读取分享的内容…",
@@ -17,3 +21,5 @@
   "mobile.share.extension.sent": "已发送给 {name}",
   "mobile.share.extension.failed": "OpenBot 无法发送这些内容。请打开应用，从应用中发送。",
   "mobile.share.extension.unconfirmed": "服务器没有确认这条消息。再次发送前，请先查看聊天。",
+  "mobile.share.extension.openApp": "打开 OpenBot",
+} as const satisfies PartialTranslation<typeof source>;

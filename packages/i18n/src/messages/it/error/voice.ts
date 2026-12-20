@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/voice";
+
+export const messages = {
   "error.voice.downloadFailed": "Il download del modello vocale non è riuscito. Riprova.",
   "error.voice.downloadUnreachable":
     "OpenBot non è riuscito a connettersi a huggingface.co per scaricare il modello vocale. Controlla la connessione a Internet e le impostazioni del proxy, poi riprova.",
@@ -11,6 +15,7 @@
   "error.voice.runtimeUnavailable": "Su questa piattaforma non è disponibile la trascrizione vocale in locale.",
   "error.voice.modelUnavailable": "Il modello vocale non è raggiungibile.",
   "error.voice.transcriptionTimedOut": "Tempo scaduto per la trascrizione vocale.",
+  "error.voice.prepareRequired":
     "La trascrizione vocale in locale non è disponibile. Lancia `bun run voice:prepare` e riavvia OpenBot.",
   "error.voice.runtimeLoadFailed":
     "Non è stato possibile avviare la trascrizione vocale in locale. Aggiorna OpenBot, oppure scegli un modello di dettatura cloud o un server vocale in Impostazioni → Voce.",
@@ -65,3 +70,4 @@
     "La voce dal vivo di Gemini ha perso la connessione. Riattiva il microfono per avviarla di nuovo.",
   "error.voice.server.modelUnsupported":
     "{host} non può trascrivere con {model}. In Impostazioni → Voce, scegli un altro modello di dettatura per il server vocale.",
+} as const satisfies PartialTranslation<typeof source>;

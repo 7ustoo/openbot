@@ -94,15 +94,14 @@ export function isCodexTurnNotRunning(error: unknown): boolean {
   );
 }
 
-      CODEX_MISSING_SOURCE_ROLLOUT.test(error.message) ||
-      isCodexUnconfiguredThreadProvider(error))
-  );
-}
+const MISSING_CODEX_HISTORY = [/thread not found:|\bno rollout found\b/i, CODEX_MISSING_SOURCE_ROLLOUT];
 
 function isCodexUnconfiguredThreadProvider(error: AppServerError): boolean {
   return (
     getString(error.data, "type") === "modelProviderNotConfigured" ||
     /^This chat uses model provider .+, which is no longer configured\./.test(error.message)
+  );
+}
 
 export function isCodexCompactionRefusal(error: unknown): boolean {
   return (
@@ -336,7 +335,12 @@ export function isMissingProviderSessionError(error: unknown, provider: AgentPro
   if (error instanceof RequestError) return false;
   if (provider === "claude") return error instanceof MissingClaudeSessionError;
   if (error instanceof MissingPiSessionError) return true;
-  if (provider === "codex") return isCodexMissingThreadError(error);
+  if (provider === "codex") {
+    if (!(error instanceof AppServerError)) return false;
+    return (
+      MISSING_CODEX_HISTORY.some((pattern) => pattern.test(error.message)) || isCodexUnconfiguredThreadProvider(error)
+    );
+  }
   if (
     (provider !== "grok" &&
       provider !== "opencode" &&
@@ -511,7 +515,19 @@ function bridgedTool(item: ThreadItem) {
   return name ? BUILTIN_TOOL_CATALOG.find((entry) => entry.name === name) : acpBridgedTool(item);
 }
 
-const TOOL_RESULT_PROGRESS = "Reviewing the latest tool result…";
+const TOOL_RESULT_PROGRESS = sourceText("status.agent.toolResultReviewing");
+
+const toolProgressMessages = [
+  [/(search|browser|fetch|navigate|open_url|web)/u, "status.agent.sourcesSearching", "status.agent.sourcesReviewing"],
+  [/(read|find|list|get|inspect|snapshot)/u, "status.agent.informationGathering", "status.agent.informationReviewing"],
+  [/(test|check|lint|build|verify)/u, "status.agent.workChecking", "status.agent.workReviewing"],
+  [
+    /(write|edit|patch|create|update|delete|move|filechange)/u,
+    "status.agent.changesMaking",
+    "status.agent.changesReviewing",
+  ],
+  [/(agent|delegate|message|send)/u, "status.agent.agentCoordinating", "status.agent.agentResponseReviewing"],
+] as const;
 
 export function openBotTool(item: ThreadItem): string | null {
   const bridged = bridgedToolName(item);
@@ -608,6 +624,7 @@ function resultParts(value: unknown, depth = 0): string[] {
   if (isString(value)) {
     const text = value.trim();
     return text ? [text] : [];
+  }
   if (Array.isArray(value)) return value.flatMap((entry) => resultParts(entry, depth + 1));
   if (!isRecord(value)) return [];
   for (const key of RESULT_TEXT_KEYS) {
@@ -623,6 +640,9 @@ function reportedError(part: string): string {
     return getString(JSON.parse(part), "error")?.trim() || part;
   } catch {
     return part;
+  }
+}
+
 const FAILURE_WINDOW = CONVERSATION_TRACE_TEXT_LIMIT * 16;
 
 function isShellCommand(item: ThreadItem): boolean {
@@ -698,7 +718,7 @@ export function isToolItem(item: ThreadItem): boolean {
 export function toolProgressText(item: ThreadItem, completed: boolean): string | null {
   if (!isToolItem(item)) return null;
   if (completed && getString(item, "status") === "failed") {
-    return "A tool step failed; reviewing the result and deciding what to try next…";
+    return sourceText("status.agent.toolStepFailed");
   }
 
   const descriptor = [
@@ -751,25 +771,13 @@ export function toolProgressText(item: ThreadItem, completed: boolean): string |
   if (isToolLoading(item, openBot)) {
     return completed ? TOOL_RESULT_PROGRESS : sourceText("status.agent.toolStepWorking");
   }
-  if (/(search|browser|fetch|navigate|open_url|web)/u.test(descriptor)) {
-    return completed ? "Reviewing the sources and information I found…" : "Searching for current information…";
-  }
-  if (/(read|find|list|get|inspect|snapshot)/u.test(descriptor)) {
-    return completed ? "Reviewing the information I gathered…" : "Gathering the relevant information…";
-  }
-  if (/(test|check|lint|build|verify)/u.test(descriptor)) {
-    return completed ? "Reviewing the verification results…" : "Checking the work…";
-  }
-  if (/(write|edit|patch|create|update|delete|move|filechange)/u.test(descriptor)) {
-    return completed ? "Reviewing the changes I made…" : "Making the requested changes…";
-  }
-  if (/(agent|delegate|message|send)/u.test(descriptor)) {
-    return completed ? "Reviewing the other agent’s response…" : "Coordinating with another agent…";
+  for (const [pattern, running, reviewing] of toolProgressMessages) {
+    if (pattern.test(descriptor)) return sourceText(completed ? reviewing : running);
   }
   if (!completed && isShellCommand(item)) {
     return sourceText("status.agent.commandRunningUnnamed");
   }
-  return completed ? TOOL_RESULT_PROGRESS : "Working through the next tool-assisted step…";
+  return completed ? TOOL_RESULT_PROGRESS : sourceText("status.agent.toolStepWorking");
 }
 
 const TOOL_USAGE_ACTIVITIES: Readonly<Record<ToolUsageKind, AgentStepActivity>> = {

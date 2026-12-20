@@ -892,8 +892,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
       );
       if (!this.options.profileGeneration && process.platform === "win32")
         args.push(...(yield* piWindowsShellArguments(cwd, this.#environment())));
-      const instructions = getString(params, "developerInstructions");
-      if (instructions) args.push("--append-system-prompt", instructions);
+      args.push(...(yield* piInstructionArguments(extension.path, getString(params, "developerInstructions"))));
       if (!this.#running) return yield* providerFailure(new Error(sourceText("error.provider.piStopped")));
       const environment = { ...extension?.environment, ...keyExtension?.environment };
       const sessionArgs = startsOnSession && requestedId ? ["--session", requestedId] : [];
@@ -1847,6 +1846,16 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     });
   }
 }
+
+const piInstructionArguments = Effect.fn("PiAgentClient.instructionArguments")(function* (
+  extensionPath: string,
+  content: string | null,
+) {
+  if (!content) return [];
+  const file = join(dirname(extensionPath), "instructions.md");
+  yield* providerCall(() => writeFile(file, content, { mode: 0o600 }));
+  return ["--append-system-prompt", file];
+});
 
 function withJsonForms(values: readonly string[]): string[] {
   return values.flatMap((value) => [value, JSON.stringify(value).slice(1, -1)]);

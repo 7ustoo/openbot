@@ -3,7 +3,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, type Page } from "playwright-core";
 
+import { dockStoryOptions } from "./browser-fixture";
+
 const OUT = resolve(import.meta.dirname, "../.openbot-build/browser-dock-error-e2e");
+const { storybook, browserExecutable } = dockStoryOptions();
 
 const STORY_ID = "conversation-browserdock--notes-not-sent";
 const HELD = "Chief cannot take messages now. Go back to the chat to see why.";

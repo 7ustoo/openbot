@@ -44,7 +44,9 @@ try {
   await mkdir(workspace);
   await mkdir(shared);
   await installFakeAgent(executable, "directories");
+
   const store = new CustomAgentStore({ path: join(root, "custom-agents.json"), cipher: xorCipher });
+  await runCauseEffect(store.load());
   for (const mode of MODES) {
     await runCauseEffect(
       store.save({

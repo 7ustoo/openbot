@@ -1,15 +1,13 @@
-  { name: "backtick-fence", input: "```js\nconst x = 1;\n```\nDone.", expected: "Done." },
-  { name: "tilde-fence-info-backtick", input: "~~~ uses `tick`\nx\n~~~\nDone.", expected: "Done." },
-  { name: "backtick-fence-only", input: "```js\nconst x = 1;\n```", expected: "`const x = 1;`" },
-  "packages/team-client/src/message-summary.ts",
-        listAgents: () => [],
-    assert.equal(
-      service.showsEvent("fixture-session", { agentId: "fixture-agent", kind: "reply" }, null, Date.now()),
-      true,
-    );
-        result.cleanup.registrationRemoved = !service.showsEvent(
-          "fixture-session",
-          { agentId: "fixture-agent", kind: "reply" },
-          null,
-          Date.now(),
-        );
+import { checkWidgetReplies } from "./live-activity-autolink-e2e";
+
+const command = "```git status``` shows changes.";
+const block = "```ts\nlet result = true;\n```";
+const tail = "The file is ready.";
+
+await checkWidgetReplies("inline-fence", [
+  ["inline-triple-backticks", command, command],
+  ["inline-triple-backticks-then-line", `${command}\nRead the list.`, `${command} Read the list.`],
+  ["backtick-fence", `${block}\n${tail}`, tail],
+  ["tilde-fence-info-backtick", `~~~ use \`code\` here\nhello\n~~~\n${tail}`, tail],
+  ["backtick-fence-only", block, "`let result = true;`"],
+]);

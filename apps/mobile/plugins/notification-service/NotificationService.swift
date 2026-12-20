@@ -38,6 +38,9 @@ final class NotificationService: UNNotificationServiceExtension {
     case .failure(let reason):
       UnopenedNotifications.record(reason, servers: keys.servers.count)
     case .success(let notification):
+      if let preview = notification.sealedReply {
+        try? InboxDelivery(id: request.identifier, serverId: notification.serverId, sealed: preview).save()
+      }
       if let badge = AppBadge.next(for: notification.kind) { content.badge = badge }
       content.title = notification.title
       content.body = notification.body
@@ -136,8 +139,48 @@ struct OpenedNotification {
   let kind: String
   let title: String
   let body: String
+  let sealedReply: String?
   /// Set when the phone has more than one server, so the notification says which one it is.
   let serverName: String?
+}
+
+private struct InboxDelivery: Encodable {
+  let version = 1
+  let id: String
+  let serverId: String
+  let sealed: String
+  let receivedAt = Int64(Date().timeIntervalSince1970 * 1000)
+
+  private var fileName: String {
+    var suffix = ""
+    for scalar in id.unicodeScalars.prefix(48) {
+      suffix.append(CharacterSet.alphanumerics.contains(scalar) ? String(scalar) : "_")
+    }
+    if suffix.isEmpty { suffix = UUID().uuidString }
+    return "\(receivedAt)-\(suffix).json"
+  }
+
+  func save() throws {
+    guard let inbox = NotificationKeys.appGroupFile("push-notification-inbox") else { return }
+    let storage = FileManager.default
+    try storage.createDirectory(at: inbox, withIntermediateDirectories: true)
+    let bytes = try JSONEncoder().encode(self)
+    try bytes.write(
+      to: inbox.appendingPathComponent(fileName),
+      options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+    )
+    let names = try storage.contentsOfDirectory(atPath: inbox.path)
+    let oldestAllowed = receivedAt - 86_400_000
+    var remaining = 20
+    for name in names.sorted(by: >) where name.hasSuffix(".json") {
+      let timestamp = Int64(name.prefix { $0 != "-" })
+      if remaining > 0 && (timestamp ?? receivedAt) >= oldestAllowed {
+        remaining -= 1
+      } else {
+        try? storage.removeItem(at: inbox.appendingPathComponent(name))
+      }
+    }
+  }
 }
 
 enum SealedNotification {
@@ -179,6 +222,7 @@ enum SealedNotification {
         let title = json["title"] as? String,
         let text = json["body"] as? String
       else { return .failure(.contentBroken) }
+      let isReplyPreview = kind == "reply" && (json["previewText"] as? String)?.isEmpty == false
       return .success(OpenedNotification(
         serverId: server.serverId,
         agentId: agentId,
@@ -186,6 +230,7 @@ enum SealedNotification {
         kind: kind,
         title: title,
         body: text,
+        sealedReply: isReplyPreview ? sealed : nil,
         serverName: servers.count > 1 ? server.name : nil
       ))
     }

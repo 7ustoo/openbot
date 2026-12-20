@@ -85,7 +85,7 @@ interface OpenCodeProviderOptions {
 interface OpenCodeModelEntry {
   readonly id?: string;
   readonly name: string;
-  readonly limit?: { readonly context: number; readonly output: 0 };
+  readonly limit?: { readonly context: number; readonly output: number };
   readonly variants?: Readonly<Record<string, { readonly reasoningEffort: string }>>;
   readonly modalities?: { readonly input: readonly string[]; readonly output: readonly string[] };
   readonly provider?: { readonly npm: string };

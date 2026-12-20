@@ -119,6 +119,7 @@ export const messages = {
   "status.agent.dashboardUpdating": "Actualizando el Panel…",
   "status.agent.widgetUpdating": "Actualizando un widget de la pantalla de inicio…",
   "status.agent.skillReading": "Leyendo una habilidad…",
+  "status.agent.toolStepFailed":
     "Un paso con una herramienta falló; reviso el resultado y decido qué probar a continuación…",
   "status.agent.toolResultReviewing": "Reviso el último resultado de la herramienta…",
   "status.agent.sourcesSearching": "Busco información actual…",

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/island";
+
+export const messages = {
   "island.surface.label": "OpenBot, MacBook çentiği",
   "island.surface.labelIsland": "OpenBot Dynamic Island",
   "island.surface.interactionArea": "Dynamic Island dokunma alanı",
@@ -36,16 +40,19 @@
   "island.action.approve": "Onay ver",
   "island.action.later": "Sonra",
   "island.action.dismiss": "Kapat",
+  "island.action.answerInOpenBot": "OpenBot'ta yanıtla",
   "island.action.stopAgent": "Durdur: {name}",
   "island.action.failed": "Bu işlem başarısız oldu. Tekrar deneyin.",
   "island.action.expand": "{label} öğesini genişlet",
   "island.action.collapse": "{label} öğesini daralt",
   "island.failure.fallback": "Görev tamamlanamadan durdu.",
   "island.failure.title": "Görev tamamlanamadı",
+  "island.failure.detail": "Görev tamamlanamadan durdu. Tekrar denemek için konuşmayı açın.",
   "island.takeover.fallback": "Ajan devam edebilsin diye tarayıcıdaki adımı siz bitirin.",
   "island.takeover.title": "Tarayıcı adımı sizi bekliyor",
   "island.takeover.detail": "Tarayıcıda oturum açma, doğrulama veya onayı tamamlayın.",
   "island.approval.fallback": "İstenen işlemi çalışmadan önce inceleyin.",
+  "island.approval.openOnDesktop":
     "Onaylamadan önce tüm ayrıntılara bakmak için bu isteği masaüstü uygulamasında açın.",
   "island.approval.command": "Çalıştırılacak komut",
   "island.approval.files": "Dosya listesi",
@@ -59,12 +66,15 @@
   "island.permission.network": "ağı kullanma",
   "island.permission.limited": "Ajanın erişimi sınırlı",
   "island.reply.placeholder": "Yanıtla: {name}",
+  "island.reply.answerPlaceholder": "Yanıtınızı yazın",
   "island.reply.answerPlaceholderWithOptions": "Ya da kendi yanıtınızı yazın",
   "island.reply.send": "Gönder",
   "island.question.suggestedAnswers": "Yanıt önerileri",
+  "island.question.option": "{label}. {description}",
   "island.question.defaultHeader": "Ajanınızdan bir soru",
   "island.question.defaultText": "Soruyu cevaplamak için OpenBot'u açın.",
   "island.question.optionFallback": "Seçenek {number}",
   "island.task.working": "İsteğiniz üzerinde çalışıyor",
   "island.error.openRemoteTitle": "Bu uzak öğe açılamadı",
   "island.error.openRemote": "Bu öğe açılamadı. Tekrar deneyin.",
+} as const satisfies PartialTranslation<typeof source>;

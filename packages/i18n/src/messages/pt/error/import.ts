@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/import";
+
+export const messages = {
   "error.import.manifestNotJson": "{manifest} não contém JSON válido.",
   "error.import.notAgentExport": "{manifest} não é uma exportação de agentes do OpenBot.",
+  "error.import.newerExportSkill":
     "Esta exportação foi feita por uma habilidade de exportação mais nova. Atualize o OpenBot e tente novamente.",
   "error.import.noAgents": "Não há agentes na exportação.",
   "error.import.tooManyAgents": "A exportação tem mais de {limit} agentes.",
@@ -8,7 +13,9 @@
   "error.import.membersLeftOut": "{name}: os membros que não são agentes desta exportação ficaram de fora.",
   "error.import.leadNotMember": "{name}: o líder não é um membro, então o canal fica sem líder.",
   "error.import.routineLimit": "{name}: somente as primeiras {limit} rotinas foram importadas.",
+  "error.import.routineInvalid":
     "{name}: a rotina “{routine}” foi ignorada porque o nome, o texto ou o agendamento dela é inválido.",
+  "error.import.memoriesSkipped":
     "{name}: {skipped} memórias foram ignoradas porque estão vazias ou têm mais de {limit} caracteres.",
   "error.import.memoryLimit": "{name}: somente as primeiras {limit} memórias foram importadas.",
   "error.import.manifestMissing": "A exportação precisa incluir {manifest}.",
@@ -29,17 +36,22 @@
   "error.import.tooManyFiles": "A exportação deve ter no máximo {limit} arquivos.",
   "error.import.diskSpace":
     "{name}: os arquivos precisam de {size} GB de espaço livre em disco, e há {free} GB livres. Libere espaço e importe o agente novamente.",
+  "error.import.remoteExpandedTooLarge":
+    "A exportação descompactada deve ter menos de 500 MB e menos de {limit} arquivos.",
+  "error.import.zipInvalid":
     "O arquivo selecionado não é um .zip válido. Se o Grok Bot ainda está salvando, aguarde e escolha-o de novo.",
   "error.import.entryDamaged": "O arquivo está danificado na exportação.",
   "error.import.foldersSkipped":
     "{number} arquivos nas pastas .git e node_modules ficam de fora. Uma ferramenta pode criá-los de novo.",
   "error.import.empty": "Não há nada na exportação.",
+  "error.import.remoteZipTooLarge":
     "Para importar em um servidor em que você entrou, a exportação deve ser um .zip com menos de 100 MB.",
   "error.import.hostBusy": "O servidor está lendo outras exportações. Tente de novo em alguns minutos.",
   "error.import.uploadDiskSpace":
     "A exportação precisa de {size} GB de espaço livre no servidor, e há {free} GB livres. Libere espaço no servidor e escolha a exportação novamente.",
   "error.import.remoteZipTooLargeOldHost":
     "Este servidor aceita uma exportação de até 100 MB. Atualize o OpenBot no servidor para importar uma exportação maior.",
+  "error.import.skillKept":
     "{name}: o servidor já tem a habilidade “{skill}”, então o agente usa essa habilidade. Peça a um administrador que a atualize.",
   "error.import.skillRenamed":
     '{name}: o nome da habilidade "{skill}" é parecido demais com o de outra habilidade, por isso ela é salva como "{renamed}".',
@@ -94,3 +106,4 @@
   "error.import.transferSharedKept": "{number} arquivos da pasta Shared já estão aqui, então são mantidos como estão.",
   "error.import.transferPartSkipped":
     "Algumas partes do arquivo não puderam ser importadas. As outras partes estão neste servidor, então não importe o arquivo de novo.",
+} as const satisfies PartialTranslation<typeof source>;

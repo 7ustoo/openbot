@@ -4,6 +4,7 @@ import type { messages as source } from "../en/usage";
 
 export const messages = {
   "usage.metric.cost": "花費",
+  "usage.metric.tokens": "Token",
   "usage.period.days7": "近 7 天",
   "usage.period.days30": "近 30 天",
   "usage.period.days90": "近 90 天",

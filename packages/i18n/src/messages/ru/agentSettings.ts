@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agentSettings";
+
+export const messages = {
   "agentSettings.session.title": "Настройки провайдера",
   "agentSettings.session.readFailed": "Не удалось прочитать настройки провайдера.",
   "agentSettings.session.pending": "Сохранённые изменения вступят в силу перед следующим ходом.",
@@ -7,9 +11,11 @@
   "agentSettings.session.reset": "Сбросить параметр",
   "agentSettings.session.resetNamed": "Сбросить {name}",
   "agentSettings.label": "Параметры агента",
+  "agentSettings.title": "Настройки",
   "agentSettings.loadFailed": "Не удалось загрузить настройки",
   "agentSettings.backToDetails": "Назад к сведениям",
   "agentSettings.closeDetails": "Закрыть сведения",
+  "agentSettings.backToSettings": "Назад к настройкам",
   "agentSettings.permissions.title": "Доступ",
   "agentSettings.folders.title": "Папки",
   "agentSettings.folders.valueNone": "Не добавлены",
@@ -32,6 +38,7 @@
   "agentSettings.folders.drop": "Отпустите, чтобы добавить папку",
   "agentSettings.folders.always": "Всегда включена",
   "agentSettings.folders.added": "Добавлена",
+  "agentSettings.folders.workspace": "Рабочее пространство",
   "agentSettings.folders.shared": "Общая папка",
   "agentSettings.folders.notFound": "Не найдена в {path}",
   "agentSettings.folders.locate": "Найти…",
@@ -107,6 +114,8 @@
   "agentSettings.backupModels.position": "Резервная модель {position}",
   "agentSettings.backupModels.empty": "Порядок не задан. {name} предлагает каждую доступную модель.",
   "agentSettings.backupModels.add": "Добавить резервную модель",
+  "agentSettings.backupModels.moveUp": "Переместить {model} вверх",
+  "agentSettings.backupModels.moveDown": "Переместить {model} вниз",
   "agentSettings.backupModels.remove": "Убрать {model}",
   "agentSettings.backupModels.limited": "Лимит использования исчерпан · пропущена",
   "agentSettings.backupModels.unavailable": "Сейчас недоступна · пропущена",
@@ -133,13 +142,17 @@
   "agentSettings.voice.list.distinct": "Дать каждому агенту свой голос",
   "agentSettings.voice.list.noMatch": "Нет подходящих агентов.",
   "agentSettings.voice.list.saveFailed": "Не удалось сохранить голоса агента. Повторите попытку.",
+  "agentSettings.name": "Имя",
   "agentSettings.nameLabel": "Имя для агента",
   "agentSettings.agentTitle": "Должность",
   "agentSettings.agentTitleLabel": "Должность агента",
   "agentSettings.agentTitlePlaceholder": "Опишите, чем занимается ваш агент",
 
   "agentSettings.description": "Описание",
+  "agentSettings.descriptionLabel": "Описание агента",
   "agentSettings.descriptionResize": "Изменить размер описания",
+  "agentSettings.descriptionPlaceholder": "Для чего нужен этот агент",
+  "agentSettings.instructions": "Инструкции",
   "agentSettings.instructionsLabel": "Инструкции для агента",
   "agentSettings.instructionsEdit": "Изменить инструкции",
   "agentSettings.instructionsChangedWhileEditing":
@@ -151,6 +164,8 @@
   "agentSettings.avatar.image": "Картинка",
   "agentSettings.avatar.replaceImage": "Заменить картинку",
   "agentSettings.avatar.uploadImage": "Выбрать картинку",
+
+  "agentSettings.avatar.imageHint": "PNG, JPEG, GIF или WebP · квадратная обрезка",
   "agentSettings.avatar.resetToId": "Сбросить к ID",
   "agentSettings.avatar.shape": "Форма",
   "agentSettings.avatar.shuffle": "Случайное лицо",
@@ -162,38 +177,51 @@
   "agentSettings.avatar.eyes": "Глаза",
   "agentSettings.avatar.eyesLabel": "Глаза аватара",
   "agentSettings.avatar.eyesOption": "Глаза {number}",
+  "agentSettings.avatar.color": "Цвет",
   "agentSettings.avatar.colorLabel": "Цвет для аватара",
   "agentSettings.avatar.autoColor": "Цвет аватара: автоматически",
+  "agentSettings.avatar.autoInitial": "А",
   "agentSettings.avatar.hueColor": "Цвет аватара — {hue}",
   "agentSettings.avatar.saveFailed": "Аватар агента не удалось сохранить.",
   "agentSettings.avatar.processFailed": "Аватар агента не удалось обработать.",
   "agentSettings.runtime.model": "Модель для агента",
   "agentSettings.runtime.modelUnavailable": "Модели появятся после подключения CLI агента.",
+  "agentSettings.runtime.access": "Доступ",
   "agentSettings.runtime.accessLabel": "Уровень доступа агента",
   "agentSettings.runtime.busyMessage": "Пока агент работает",
   "agentSettings.runtime.busyMessageLabel": "Сообщения во время работы агента",
   "agentSettings.runtime.workingDirectory": "Рабочий каталог",
   "agentSettings.runtime.notAvailable": "Ещё недоступно",
+  "agentSettings.runtime.fullAccessNote":
     "У агента полный доступ к компьютеру; он работает из своего рабочего пространства и общей папки.",
 
   "agentSettings.runtime.askNote":
     "Агент спрашивает вас, прежде чем использовать инструмент OpenBot или опубликовать сайт, а также когда его провайдер запрашивает одобрение.",
   "agentSettings.runtime.fullNote": "Он действует без подтверждений, кроме вопросов, которые задаёт вам.",
+
+  "agentSettings.access.workspace": "Рабочее пространство",
   "agentSettings.access.ask": "Сначала спрашивать",
+  "agentSettings.access.full": "Полный доступ",
   "agentSettings.busyMessage.appDefaultQueue": "По умолчанию (очередь)",
   "agentSettings.busyMessage.appDefaultSteer": "По умолчанию (направлять)",
   "agentSettings.busyMessage.hostDefaultQueue": "Очередь (по умолчанию на хосте)",
   "agentSettings.busyMessage.hostDefaultSteer": "Направлять (по умолчанию на хосте)",
+  "agentSettings.busyMessage.queue": "Очередь",
+  "agentSettings.busyMessage.steer": "Направлять",
+  "agentSettings.busyMessage.steerUnsupported":
     "{provider} не умеет направлять уже идущий ход. Сообщения, отправленные во время работы, ждут в очереди.",
+
   "agentSettings.notificationLevel.title": "Уведомлять меня",
   "agentSettings.notificationLevel.server": "{level} (по умолчанию на сервере)",
   "agentSettings.notificationLevel.note":
     "Этот выбор действует только для вас и на всех ваших устройствах. Если уведомления сервера выключены или выбрано «Ничего», этот агент тоже молчит.",
+  "agentSettings.newChat.title": "Новый чат",
 
   "agentSettings.newChat.description":
     "Агент начнёт заново, но при необходимости найдёт сообщения этого чата. Настройки сохранятся.",
   "agentSettings.newChat.button": "Запустить",
   "agentSettings.newChat.confirmTitle": "Начать новый чат с агентом {name}?",
+  "agentSettings.newChat.confirmDescription":
     "Агент начнёт с чистого листа, но при необходимости сможет посмотреть этот чат. Сообщения останутся видны над разделителем. Инструкции, модель, инструменты, память, рабочее пространство и браузер не изменятся.",
   "agentSettings.newChat.confirm": "Запустить новый чат",
   "agentSettings.newChat.failed": "Новый чат не удалось начать.",
@@ -212,41 +240,62 @@
     "Агент, его чат, память, регулярные задачи и рабочее пространство удаляются из OpenBot.",
   "agentSettings.deleteAgent.button": "Удалить",
   "agentSettings.fullAccess.title": "Выдать этому агенту полный доступ?",
+
   "agentSettings.fullAccess.askTitle": "Разрешить этому агенту работать за пределами рабочего пространства?",
+  "agentSettings.fullAccess.description":
     "Тогда агент сможет читать, изменять и удалять любые файлы, доступные вашей учётной записи, выполнять любые команды и пользоваться сетью. Одна неверно понятая инструкция или вредоносная веб-страница могут добраться до ваших личных файлов.",
   "agentSettings.fullAccess.noApproval":
     "Тогда агент будет выполнять команды, изменять файлы, использовать инструменты и публиковать сайты, не спрашивая вас.",
   "agentSettings.fullAccess.confirm": "Выдать полный доступ",
   "agentSettings.fullAccess.askConfirm": "Выбрать «Сначала спрашивать»",
   "agentSettings.links.usage": "Расход",
+
   "agentSettings.links.apps": "Приложения",
   "agentSettings.links.appsScope": "Все агенты",
   "agentSettings.links.memories": "Воспоминания",
+  "agentSettings.links.memoriesCount": {
     one: "сохранено: {count}",
     few: "сохранено: {count}",
     many: "сохранено: {count}",
     other: "сохранено: {count}",
+  },
+  "agentSettings.links.skills": "Навыки",
+  "agentSettings.links.skillsCount": {
     one: "назначено: {count}",
     few: "назначено: {count}",
     many: "назначено: {count}",
     other: "назначено: {count}",
+  },
+  "agentSettings.links.tables": "Таблицы",
+  "agentSettings.links.tablesCount": {
     one: "Таблиц: {count}",
     few: "Таблиц: {count}",
     many: "Таблиц: {count}",
     other: "Таблиц: {count}",
+  },
+  "agentSettings.links.files": "Файлы",
   "agentSettings.links.routines": "Автозадачи",
+  "agentSettings.links.routinesCount": {
     one: "настроено: {count}",
     few: "настроено: {count}",
     many: "настроено: {count}",
     other: "настроено: {count}",
+  },
   "agentSettings.checkIn.label": "Проверяет сам",
   "agentSettings.checkIn.routineName": "Проверка",
   "agentSettings.checkIn.failed": "Не удалось изменить проверку. Повторите попытку.",
+  "agentSettings.runtime.workspaceNote":
     "Режим «Рабочее пространство» ограничивает запись рабочим пространством агента, общей папкой и временными папками. Чтение и сеть остаются доступны.",
+  "agentSettings.runtime.workspaceEnforcedCommand":
     "Если команде нужно записать данные за пределами рабочего пространства, сначала она спросит вас.",
+  "agentSettings.runtime.workspaceEnforcedClaude":
     "Изменение файла за пределами рабочего пространства сначала требует вашего подтверждения. Команда не может записывать за его пределами.",
+  "agentSettings.runtime.workspaceUnlimited":
     "Управление компьютером и браузер OpenBot не ограничены. Управление компьютером можно отключить ниже.",
+  "agentSettings.computerUse.title": "Управление компьютером",
   "agentSettings.computerUse.description": "Агент сможет управлять приложениями на этом компьютере",
+  "agentSettings.automation.title": "Локальные скрипты",
+  "agentSettings.automation.description":
     "Разрешить скриптам на хосте отправлять сообщения, запускать регулярные задачи, отвечать на вопросы и подтверждать или отклонять запросы на разрешение",
   "agentSettings.agentNewChat.title": "Агент начинает новые чаты",
   "agentSettings.agentNewChat.description":
@@ -300,4 +349,6 @@
   "agentSettings.browserProfile.manage": "Настроить",
   "agentSettings.browserProfile.movedNote":
     "Входы на сайты остаются в старом профиле. Агенту нужно снова войти на эти сайты.",
+  "agentSettings.runtime.workspaceEnforcedProcess":
     "Весь процесс {provider} работает в песочнице, поэтому запись за пределами рабочего пространства не удастся. Доступно только в macOS.",
+} as const satisfies PartialTranslation<typeof source>;

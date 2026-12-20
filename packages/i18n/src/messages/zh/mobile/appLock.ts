@@ -53,8 +53,10 @@ export const messages = {
   "mobile.appLock.lock.forgotPin": "忘记 PIN 码？",
   "mobile.appLock.lock.signOut": "退出登录",
   "mobile.appLock.lock.signOutTitle": "退出 OpenBot 登录？",
+  "mobile.appLock.lock.signOutBody":
     "这会移除应用锁，并在这部手机上退出登录。请在桌面版 OpenBot 中扫描新的二维码重新连接。",
   "mobile.appLock.lock.delete": "删除一位数字",
   "mobile.appLock.lock.progress": {
     other: "已输入 {count}/4 位数字",
   },
+} as const satisfies PartialTranslation<typeof source>;

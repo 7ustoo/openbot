@@ -1,25 +1,36 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { BrowserTab } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { redactText } from "@openbot/logging";
-import { app, BrowserWindow } from "electron";
+import { app, type BrowserWindow } from "electron";
 import { BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import {
+  argument,
+  destroyFixture,
+  fixturePaths,
+  fixtureProgress,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
 app.commandLine.appendSwitch("ignore-certificate-errors");
 
 const USERNAME = "fixture-user";
 const PASSWORD = "fixture-password";
 const WRONG_PASSWORD = "fixture-wrong";
-const cases: string[] = [];
+const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 const requests: { path: string; authorization: "none" | "right" | "wrong" }[] = [];
-let currentPhase = "entry";
 
 function authorization(request: IncomingMessage): "none" | "right" | "wrong" {
   const header = request.headers.authorization;
@@ -65,6 +76,10 @@ let window: BrowserWindow | undefined;
 let secureServer: ReturnType<typeof createHttpsServer> | undefined;
 const plain = createHttpServer(site);
 
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
   try {
     const keyPath = join(fixtureRoot, "key.pem");
     const certificatePath = join(fixtureRoot, "certificate.pem");
@@ -88,12 +103,12 @@ const plain = createHttpServer(site);
       { stdio: "ignore" },
     );
     secureServer = createHttpsServer({ key: await readFile(keyPath), cert: await readFile(certificatePath) }, site);
-    const secureOrigin = `https://127.0.0.1:${await listen(secureServer)}`;
-    const plainOrigin = `http://127.0.0.1:${await listen(plain)}`;
+    const secureOrigin = `https://127.0.0.1:${await listenOnLoopback(secureServer)}`;
+    const plainOrigin = `http://127.0.0.1:${await listenOnLoopback(plain)}`;
     await app.whenReady();
     phase("electron-ready");
-    window = new BrowserWindow({
-      show: false,
+    window = hiddenFixtureWindow();
+    browser = new BrowserHost(window, join(fixtureRoot, "downloads"), join(fixtureRoot, "tabs.json"));
     const host = browser;
     const tabOf = (tabId: string) => host.listTabs().find((tab) => tab.id === tabId);
     const changed = (test: () => boolean) =>
@@ -191,24 +206,25 @@ const plain = createHttpServer(site);
       scope:
         "Owned hidden native process, temporary profile, and loopback HTTP and HTTPS fixture sites with HTTP Basic sign-in. BrowserHost only: no Team API transport, no renderer, no real site.",
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase(),
+      cases,
+      reason: redactText(String(error)),
+    });
+    process.exitCode = 1;
+  } finally {
+    phase("native-cleanup");
+    await destroyFixture(browser, window);
     for (const server of [secureServer, plain]) {
       if (!server?.listening) continue;
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
     app.exit(Number(process.exitCode ?? 0));
-  }
-}
-
-async function listen(server: ReturnType<typeof createHttpServer> | ReturnType<typeof createHttpsServer>) {
-  return address.port;
-}
-
-function phase(name: string): void {
-  currentPhase = name;
-    process.stdout.write(`${JSON.stringify({ runId, case: name, status: "passed" })}\n`);
   }
 }

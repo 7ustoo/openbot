@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/settings";
+
+export const messages = {
+  "settings.language.title": "Язык",
   "settings.language.description": "Меню, кнопки и сообщения OpenBot отображаются на этом языке.",
   "settings.language.system": "Системный",
   "settings.appearance.title": "Внешний вид",
@@ -50,12 +55,18 @@
   "settings.startupAnimation.description": "Показывать анимацию агентов, пока OpenBot открывается.",
   "settings.logoColor.title": "Цвет лого",
   "settings.logoColor.description": "Отображается в Dock, на панели задач и в Dynamic Island.",
+  "settings.logoColor.buildNote":
     "В этой сборке цвет логотипа остаётся прежним. Выбор применяется к приложению из релиза.",
+  "settings.logoColor.lavender": "Лавандовый",
+  "settings.logoColor.green": "Зелёный",
   "settings.logoColor.gold": "Золотистый",
   "settings.logoColor.terracotta": "Терракота",
   "settings.logoColor.blue": "Голубой",
   "settings.logoColor.rose": "Розовый",
   "settings.logoColor.pink": "Ярко-розовый",
+  "settings.logoColor.beige": "Бежевый",
+  "settings.logoColor.gray": "Серый",
+  "settings.logoColor.white": "Белый",
   "settings.chatBackground.title": "Фон чата",
   "settings.chatBackground.description":
     "Каждая тема хранит свой цвет. Цвет, на котором текст трудно читать, становится темнее или светлее.",
@@ -131,15 +142,19 @@
   "settings.useGpu.restartTitle": "Нужен перезапуск",
   "settings.useGpu.restartDescription":
     "OpenBot применит этот выбор после перезапуска. Он перезапустится, когда агенты будут свободны.",
+  "settings.useGpu.restart": "Перезапустить OpenBot",
   "settings.externalLinks.title": "Где открывать внешние ссылки",
   "settings.externalLinks.description":
     "Здесь открываются ссылки из чатов, страниц входа и оплаты. При выборе OpenBot в OpenBot открываются только ссылки из чатов главного окна с агентами на этом компьютере. Остальные ссылки открываются в основном браузере.",
   "settings.externalLinks.defaultBrowser": "Браузере по умолчанию",
+  "settings.externalLinks.openbot": "OpenBot",
+  "settings.externalLinks.defaultBrowserNamed": "Основной браузер ({name})",
   "settings.externalLinks.otherApp": "Другое приложение…",
   "settings.externalLinks.command": "Команда…",
   "settings.externalLinks.commandLabel": "Команда браузера",
   "settings.externalLinks.commandPlaceholder": "Путь к программе или команда",
   "settings.externalLinks.useCommand": "Применить",
+  "settings.externalLinks.fallback.title": "Не удалось открыть {name}",
   "settings.externalLinks.fallback.description": "Ссылка открылась в основном браузере.",
   "settings.sendShortcut.title": "Клавиши отправки",
   "settings.sendShortcut.description": "Выберите клавиши для отправки сообщения на этом устройстве и в этом браузере.",
@@ -158,6 +173,7 @@
   "settings.compactMessageActions.description":
     "Показывает «Реакция», «Ответить» и «Ещё» рядом с сообщением, а время — между сообщениями. Если выключено, все действия и время показываются под каждым сообщением.",
   "settings.busyMessage.title": "Направлять агентов во время работы",
+  "settings.busyMessage.description":
     "Новые сообщения попадают в текущую работу агента, а не в очередь. Если агент так не умеет, новые сообщения остаются в очереди.",
   "settings.agentDefaults.title": "По умолчанию",
   "settings.agentDefaults.description": "Агенты следуют этим настройкам, если вы не измените их для агента.",
@@ -218,6 +234,7 @@
   "settings.backgroundProcesses.stopLabel": "Остановить процесс {pid}",
   "settings.backgroundProcesses.stopFailed": "Не удалось остановить процесс.",
   "settings.keepRemoteSessions.title": "Ускоренное подключение к серверам",
+  "settings.keepRemoteSessions.description":
     "Сохранять подключение к серверам, к которым вы присоединились, между запусками. OpenBot запускается примерно на секунду быстрее. Когда вы закрываете OpenBot, служба OpenBot не разрывает подключение.",
   "settings.permissions.title": "Разрешения",
   "settings.notifications.whatYouHear": "О чём вы получаете уведомления",
@@ -236,6 +253,7 @@
   "settings.notificationMatrix.thisComputerOnly": "Только этот компьютер",
   "settings.notificationMatrix.thisBrowserOnly": "Только этот браузер",
   "settings.notificationMatrix.updateServer": "Обновите OpenBot на этом сервере, чтобы выбирать агентов",
+  "settings.notificationMatrix.loading": "Загрузка агентов…",
   "settings.notificationMatrix.loadFailed": "Не удалось загрузить агентов этого сервера.",
   "settings.notificationRules.defaultsDescription":
     "Включите каждый нужный вид уведомлений. Это значение по умолчанию для всех серверов, агентов и каналов.",
@@ -271,6 +289,7 @@
   "settings.notificationRules.wholeServer": "Весь сервер",
   "settings.notificationRules.offline": "Не в сети. Изменить можно, когда сервер вернётся.",
   "settings.notificationRules.loadFailed": "Не удалось загрузить уведомления этого сервера.",
+  "settings.notificationRules.unknownAgent": "Удалённый агент",
   "settings.notificationRules.unknownChannel": "Удалённый канал",
   "settings.notificationRules.usesServer": "Как {server}: {summary}",
   "settings.notificationRules.deviceOnly": "Только {device}",
@@ -325,6 +344,7 @@
   "settings.notificationPreview.title": "Показывать текст сообщения",
   "settings.notificationPreview.description": "Показывать в уведомлениях начало ответа или вопроса агента.",
   "settings.testNotification.title": "Проверочное уведомление",
+  "settings.testNotification.description":
     "Показать уведомление сейчас. Если оно не появилось, разрешите уведомления OpenBot в системных настройках.",
   "settings.testNotification.action": "Отправить проверку",
   "settings.testNotification.failed": "Уведомление показать не удалось.",
@@ -344,6 +364,7 @@
   "settings.notch.title": "Режим",
   "settings.notch.show.title": "Выводить статус в вырезе MacBook",
   "settings.notch.show.titleTopOfScreen": "Показывать статус вверху экрана",
+  "settings.notch.show.description":
     "Показывать работу агентов и то, что требует внимания, в верхней части каждого экрана.",
   "settings.notch.xwayland.title": "Нужен перезапуск",
   "settings.notch.xwayland.description":
@@ -363,6 +384,8 @@
   "settings.notch.size.title": "Размеры",
   "settings.notch.size.description": "На экране с вырезом остров никогда не бывает меньше выреза.",
   "settings.notch.size.reset": "Сбросить размер",
+  "settings.notch.size.width": "Ширина",
+  "settings.notch.size.height": "Высота",
   "settings.notch.size.previewNotch": "Встроенный экран",
   "settings.notch.size.previewIsland": "Внешний экран",
   "settings.agentDock.title": "Поведение",
@@ -410,7 +433,9 @@
   "settings.agentDock.agents.description": "Агенты сервера {server}. У каждого сервера свой док.",
   "settings.agentDock.agents.empty": "На этом сервере пока нет агентов.",
   "settings.analytics.title": "Связывать аналитику с моим аккаунтом",
+  "settings.analytics.description":
     "Включено: метаданные об использовании и надёжности уходят в собственную аналитику OpenBot вместе с ID и адресом электронной почты вашего аккаунта, сайтами, которые посещаете вы и ваши агенты, использованием инструментов и ежедневной сводкой вашей настройки. Выключено: уходят только базовые данные об использовании, например число ходов и токенов, со случайным ID установки. Чаты, файлы и запросы никогда не отправляются.",
+  "settings.analytics.webDescription":
     "Включено: метаданные об использовании и надёжности уходят в собственную аналитику OpenBot вместе с ID и адресом электронной почты вашего аккаунта. Выключено: те же метаданные уходят только со случайным ID установки. Чаты, файлы и запросы никогда не отправляются. Этот параметр действует для этого браузера.",
   "settings.telemetryOff.title": "Отключить всю телеметрию",
   "settings.telemetryOff.description":
@@ -432,11 +457,15 @@
   "settings.tab.computerUse.title": "Управление компьютером",
   "settings.tab.computerUse.description":
     "Разрешите агентам OpenBot на этом компьютере видеть его приложения и работать с ними. Агенты на другом сервере используют компьютер этого сервера.",
+  "settings.tab.profile.title": "Профиль",
   "settings.tab.profile.description": "Настройте, как вы выглядите в OpenBot.",
+  "settings.tab.mobileConnect.title": "Mobile Connect",
   "settings.tab.mobileConnect.description": "Безопасный вход с телефона.",
+  "settings.tab.dynamicIsland.title": "Dynamic Island",
   "settings.tab.dynamicIsland.description": "Выберите, когда показывать остров и какого он размера.",
   "settings.tab.agentDock.title": "Док агентов",
   "settings.tab.agentDock.description": "Выберите, где показывается док и какие агенты в нём.",
+  "settings.tab.updates.title": "Обновления",
   "settings.tab.updates.description": "Поддерживайте OpenBot на этом компьютере актуальным.",
   "settings.tab.billing.title": "Платежи",
   "settings.tab.billing.description": "Лицензия, тарифы серверов, способ оплаты и счета.",
@@ -464,6 +493,7 @@
   "settings.mobileConnect.phones.add": "Добавить телефон",
   "settings.mobileConnect.phones.empty.title": "Телефонов пока нет",
   "settings.mobileConnect.phones.empty.description": "Общайтесь с агентами и следите за их работой с телефона.",
+  "settings.mobileConnect.devices.lastActive": "Последняя активность: {time}",
   "settings.mobileConnect.add.title": "Добавление телефона",
   "settings.mobileConnect.add.question": "OpenBot установлен на телефоне?",
   "settings.mobileConnect.add.signIn.title": "Да, войти",
@@ -478,18 +508,22 @@
   "settings.mobileConnect.qr.signIn": "Сканируйте в приложении OpenBot",
   "settings.mobileConnect.qr.permanent": "Постоянный код",
   "settings.mobileConnect.qr.connected": "Подключено: {name}",
+  "settings.mobileConnect.step.open": "Откройте OpenBot на телефоне.",
   "settings.mobileConnect.step.scan": "Нажмите «Сканировать QR-код».",
   "settings.mobileConnect.step.point": "Наведите камеру на этот экран.",
   "settings.mobileConnect.code.expired": "Код истёк",
   "settings.mobileConnect.code.none": "Нет активного кода",
   "settings.mobileConnect.code.new": "Новый код",
   "settings.mobileConnect.install.platformLabel": "Телефон",
+  "settings.mobileConnect.app.copyLink": "Копировать ссылку",
+  "settings.mobileConnect.app.linkCopied": "Ссылка скопирована",
   "settings.mobileConnect.iosApp.qrLabel": "QR-код App Store",
   "settings.mobileConnect.androidApp.qrLabel": "QR-код Google Play",
   "settings.mobileConnect.signIn.title": "Войдите на телефоне",
   "settings.mobileConnect.generating": "Создаём…",
   "settings.mobileConnect.code.cancel": "Отменить код",
   "settings.mobileConnect.qrLabel": "QR-код входа Mobile Connect",
+  "settings.mobileConnect.link.title": "Постоянная ссылка",
   "settings.mobileConnect.link.create": "Создать ссылку",
   "settings.mobileConnect.link.cardHint": "Для телефона, на котором вы часто входите",
   "settings.mobileConnect.link.usedBy": {
@@ -510,6 +544,7 @@
   "settings.mobileConnect.link.private.title": "Не показывайте этот код другим",
   "settings.mobileConnect.link.private.description":
     "Любой, кто его отсканирует, может войти в ваш аккаунт, пока вы его не отзовёте. Код скроется через {time}.",
+  "settings.mobileConnect.link.replace": "Создать новую ссылку",
   "settings.mobileConnect.link.revoke": "Отозвать",
   "settings.mobileConnect.link.qrLabel": "QR-код постоянного Mobile Connect",
   "settings.mobileConnect.link.created": "Создана {date}",
@@ -537,9 +572,13 @@
     "Tailscale или эта сеть Wi-Fi. Устройства по-прежнему входят через OpenBot. Чаты и файлы никогда не проходят через серверы OpenBot, а устройства подключаются только в этой сети.",
   "settings.mobileConnect.route.error.load": "Не удалось загрузить способ подключения устройств.",
   "settings.mobileConnect.route.error.save": "Не удалось изменить способ подключения устройств.",
+  "settings.mobileConnect.disconnectInfo.description":
     "Доступ отзывается сразу. Мобильное приложение может продолжать показывать текущий экран, пока его не откроют заново или не вернут из фонового режима.",
+  "settings.mobileConnect.devices.via.code": "Одноразовый код",
+  "settings.mobileConnect.devices.via.link": "Постоянная ссылка",
   "settings.mobileConnect.devices.disconnectLabel": "Отсоединить {name}",
   "settings.mobileConnect.platform.mobile": "Телефон",
+  "settings.mobileConnect.error.loadBeforeGenerate":
     "Перед созданием кода не удалось загрузить список подключённых устройств.",
   "settings.mobileConnect.error.generate": "Код Mobile Connect создать не удалось.",
   "settings.mobileConnect.error.cancel": "Не удалось отменить код.",
@@ -571,6 +610,7 @@
   "settings.profile.share.save": "Сохранить",
   "settings.profile.share.copied": "Изображение скопировано",
   "settings.profile.share.copyFailed": "Не удалось скопировать изображение.",
+  "settings.profile.share.createFailed": "Не удалось создать изображение.",
   "settings.profile.share.fileName": "openbot-activity.png",
   "settings.profile.share.caption": "Мои последние полгода с OpenBot",
   "settings.profile.activity.title": "Активность на этом компьютере",
@@ -673,18 +713,21 @@
   "settings.profile.deletion.dialog.hold": "Удерживайте, чтобы удалить аккаунт",
   "settings.profile.deletion.dialog.holdHint": "Удерживайте кнопку 2 секунды.",
   "settings.profile.sessions.title": "Сеансы учётной записи",
+  "settings.profile.sessions.description":
     "Сеансы остаются активными, пока вы не выйдете или не отключите их. При отключении также завершаются активные удалённые подключения этого аккаунта.",
   "settings.profile.sessions.loading": "Сеансы загружаются…",
   "settings.profile.sessions.refresh": "Обновить список сеансов",
   "settings.profile.sessions.thisDevice": "Текущее устройство",
   "settings.profile.sessions.kind.desktop": "ПК",
   "settings.profile.sessions.kind.mobile": "Телефон",
+  "settings.profile.sessions.kind.hostedServer": "Облачный сервер",
   "settings.profile.sessions.hostedServerNote":
     "Отключение завершает сеанс сервера. Перезапустите сервер, чтобы он снова вошёл.",
   "settings.profile.sessions.hostedServerPoolNote":
     "Этот сервер остаётся в аккаунте. Чтобы удалить его, откройте Платежи.",
   "settings.profile.sessions.details": "{kind} · Вход: {signedIn} · Последняя активность: {lastActive}",
   "settings.profile.sessions.disconnectLabel": "Отключить сеанс {name} для {signedIn}",
+  "settings.profile.sessions.loadFailed": "Не удалось загрузить сеансы аккаунта. Повторите попытку.",
   "settings.profile.sessions.disconnectFailed": "Не удалось отключить этот сеанс. Повторите попытку.",
   "settings.profile.sessions.disconnectConfirm.title": "Отключить этот сеанс?",
   "settings.profile.sessions.disconnectConfirm.description":
@@ -702,8 +745,10 @@
   "settings.updates.autoDownload.title": "Загружать обновления автоматически",
   "settings.updates.autoDownload.description": "Скачивать новые версии, как только они появляются.",
   "settings.updates.managed.title": "Управляется Host Manager",
+  "settings.updates.managed.description":
     "Обновлениями на этом Mac автоматически управляет OpenBot Host Manager. У всех пользователей одно и то же приложение OpenBot, и оно обновляется для всех сразу, когда зарегистрированные пользователи простаивают.",
   "settings.updates.target.latest": "Новейшее обновление OpenBot",
+  "settings.updates.host.upToDate":
     "Установлена последняя версия. OpenBot Host Manager поддерживает этот Mac в актуальном состоянии.",
   "settings.updates.host.ready": "{target} скачано. Ждём, пока остальные пользователи этого Mac будут простаивать.",
   "settings.updates.host.installing": "Установка: {target}…",
@@ -725,20 +770,27 @@
   "settings.updates.status.unsupported": "Эта сборка не поддерживает обновления.",
   "settings.updates.actionFailed": "OpenBot обновить не удалось.",
   "settings.updates.autoInstall.title": "Автоматическая установка обновлений",
+  "settings.updates.autoInstall.description":
     "OpenBot перезапускается в скачанное обновление, когда агенты простаивают. Участники ваших серверов ненадолго отключаются.",
   "settings.updates.idleRestart.title": "Перезапуск OpenBot",
+  "settings.updates.idleRestart.relaunchDescription":
     "OpenBot перезапустится, когда ни один агент не работает. До этого регулярные задачи продолжают выполняться.",
+  "settings.updates.idleRestart.updateDescription":
     "OpenBot установит {target}, когда ни один агент не работает. До этого регулярные задачи продолжают выполняться.",
   "settings.updates.idleRestart.relaunch": "Перезапустить в простое",
   "settings.updates.idleRestart.update": "Установить в простое",
   "settings.updates.allowRemote.title": "Разрешить обновления участникам сервера",
+  "settings.updates.allowRemote.description":
     "Все участники сервера с входом в аккаунт могут запросить обновление, когда этот компьютер простаивает. Владельцы и администраторы могут также принудительно перезапустить его.",
   "settings.hostedSites.title": "Размещённые сайты",
   "settings.hostedSites.unavailable": "Хостинг сайтов недоступен.",
+  "settings.hostedSites.usage": {
     one: "Сайтов: {used} из {count}",
     few: "Сайтов: {used} из {count}",
     many: "Сайтов: {used} из {count}",
     other: "Сайтов: {used} из {count}",
+  },
+  "settings.hostedSites.expiryNote":
     "Сайты истекают через 30 дней после публикации. Попросите агента опубликовать или обновить сайт.",
   "settings.hostedSites.empty": "На этом сервере ещё нет размещённых сайтов. Попросите агента опубликовать сайт.",
   "settings.hostedSites.expires": "Действует до {date}",
@@ -758,6 +810,7 @@
   "settings.hostedServers.add": "Новый сервер",
   "settings.hostedServers.planSpec": "{plan} · {vcpu} vCPU, память {memory} ГБ, диск {disk} ГБ",
   "settings.hostedServers.creating": "Создаём…",
+  "settings.hostedServers.usageNote":
     "Сервер останавливается примерно через 15 минут после последнего сообщения или изменения, даже если приложение открыто. Нажатие клавиши или клик в приложении, сообщение или регулярная задача по расписанию запускают его снова. Его агенты и регулярные задачи работают и при выключенном компьютере.",
   "settings.hostedServers.empty": "Облачных серверов у вас ещё нет.",
   "settings.hostedServers.loading": "Облачные серверы загружаются…",
@@ -772,8 +825,10 @@
   "settings.hostedServers.state.stopped": "Выключен",
   "settings.hostedServers.state.waking": "Повторный запуск",
   "settings.hostedServers.state.error": "Сбой",
+  "settings.hostedServers.state.deleted": "Удалён",
   "settings.hostedServers.errorDescription": "Не удалось запустить сервер. Запустите его, чтобы повторить попытку.",
   "settings.hostedServers.paymentDescription": "Настройка начнётся, когда Stripe подтвердит платёж.",
+  "settings.hostedServers.planEndedDescription":
     "Тариф закончился, поэтому сервер остановлен. Его данные сохранены. Продлите тариф, чтобы запустить сервер.",
   "settings.hostedServers.planEndedKeptUntil":
     "Тариф закончился, поэтому сервер остановлен. Данные хранятся до {date}. Продлите тариф до этой даты, чтобы запустить сервер.",
@@ -788,6 +843,7 @@
   "settings.hostedServers.wakeLabel": "Включить {name}",
   "settings.hostedServers.deleteLabel": "Удалить сервер {name}",
   "settings.hostedServers.deleteTitle": "Удалить сервер {name}?",
+  "settings.hostedServers.deleteDescription":
     "Сервер будет удалён навсегда вместе с агентами, диалогами и файлами. Это нельзя отменить.",
   "settings.hostedServers.deleteConfirmLabel": "Для подтверждения введите {name}",
   "settings.hostedServers.deleteNameMismatch": "Название введено неверно.",
@@ -803,10 +859,12 @@
   "settings.hostedServers.plan.disk": "Диск {count} ГБ",
   "settings.hostedServers.plan.linux": "Linux-машина",
   "settings.hostedServers.plan.startsOnUse": "Запускается при обращении",
+  "settings.hostedServers.plan.members": {
     one: "Не больше {count} участника",
     few: "Не больше {count} участников",
     many: "Не больше {count} участников",
     other: "Не больше {count} участника",
+  },
   "settings.hostedServers.plan.sites": {
     one: "До {count} размещённого сайта",
     few: "До {count} размещённых сайтов",
@@ -817,8 +875,11 @@
   "settings.hostedServers.plan.license.team": "Для работы нужна лицензия Team",
   "settings.hostedServers.plan.speed.base": "Скорость: базовая",
   "settings.hostedServers.plan.speed.faster": "{factor}× быстрее",
+  "settings.hostedServers.plan.starter.name": "Starter",
   "settings.hostedServers.plan.starter.summary": "Подойдёт для одного агента и пары регулярных задач.",
+  "settings.hostedServers.plan.standard.name": "Standard",
   "settings.hostedServers.plan.standard.summary": "Подойдёт небольшой команде с ежедневными регулярными задачами.",
+  "settings.hostedServers.plan.pro.name": "Pro",
   "settings.hostedServers.plan.pro.summary": "Для множества агентов и интенсивной работы в браузере.",
   "settings.voice.dictation.section": "Диктовка",
   "settings.voice.model.parakeet.description": "Быстрая. Сама определяет язык речи, 25 европейских языков.",
@@ -931,6 +992,8 @@
   "settings.shortcuts.command.forward": "Вперёд",
   "settings.shortcuts.command.toggleSidebar": "Показать или скрыть боковую панель",
   "settings.shortcuts.command.showShortcuts": "Показать сочетания клавиш",
+  "settings.shortcuts.command.openSettings": "Открыть настройки",
+  "settings.shortcuts.command.stopAllAgents": "Остановить всех агентов",
   "settings.shortcuts.command.switchAgent": "Сменить агента",
   "settings.shortcuts.command.switchServer": "Сменить сервер",
   "settings.shortcuts.command.zoom": "Масштаб",
@@ -1018,6 +1081,7 @@
   "settings.transfer.summary.label": "Что содержит файл",
   "settings.transfer.count.files": "Файлы: {size}",
   "settings.transfer.count.noFiles": "Нет файлов",
+  "settings.transfer.count.settings": "Настройки сервера",
   "settings.transfer.count.noSettings": "Нет настроек сервера",
   "settings.transfer.includeAgent": "Включить в перенос: {name}",
   "settings.transfer.export.title": "Экспорт этого сервера",
@@ -1027,6 +1091,7 @@
   "settings.transfer.meter.files": "из {total} в файлах рабочих пространств",
   "settings.transfer.part.agents": "Агенты и их настройка",
   "settings.transfer.part.agentsDescription": "{contents}. Всегда в файле.",
+  "settings.transfer.part.settings": "Настройки сервера",
   "settings.transfer.part.chats": "История чатов",
   "settings.transfer.part.chatsDescription":
     "Чаты и боковые ветки с их файлами, а также история запусков регулярных задач. Агенты продолжат эти чаты с их контекстом.",
@@ -1035,6 +1100,7 @@
     "Сообщения каналов, в которых состоят экспортируемые агенты, с их файлами и историей запусков регулярных задач каналов.",
   "settings.transfer.part.files": "Файлы рабочих пространств",
   "settings.transfer.part.filesDescription": "Файлы, созданные агентами, и общая папка.",
+  "settings.transfer.part.preferences": "Параметры сервера",
   "settings.transfer.part.preferencesDescription":
     "Название, логотип, часовой пояс, характер, настройки агентов по умолчанию, выбор моделей, настройки памяти и навыков, а также уровни уведомлений и закрепления каждого участника.",
   "settings.transfer.export.settingsDescription":
@@ -1085,6 +1151,7 @@
   },
   "settings.transfer.import.submitSettings": "Импортировать настройки сервера",
   "settings.transfer.import.importing": "Импорт…",
+  "settings.transfer.import.failed": "Импорт не завершён",
   "settings.transfer.result.imported": {
     one: "Импортирован {count} агент",
     few: "Импортировано {count} агента",
@@ -1095,12 +1162,14 @@
   "settings.transfer.result.signIn": "Повторный вход",
   "settings.transfer.result.signInText": "Вход в этих провайдеров был выполнен на другом сервере, но не здесь.",
   "settings.transfer.result.signInButton": "Войти в {provider}",
+  "settings.transfer.result.notImported": "Не импортировано",
   "settings.transfer.result.warnings": "Проверьте",
   "settings.transfer.copy.tileTitle": "Копировать на другой сервер",
   "settings.transfer.copy.tileText": "Отправьте агентов на другой ваш сервер.",
   "settings.transfer.copy.title": "Копировать агентов на другой сервер",
   "settings.transfer.copy.from": "Откуда",
   "settings.transfer.copy.to": "Куда",
+  "settings.transfer.copy.chooseServer": "Выберите сервер",
   "settings.transfer.copy.search": "Поиск агентов",
   "settings.transfer.copy.agentsOn": "Агенты на {server}",
   "settings.transfer.copy.all": {
@@ -1109,6 +1178,7 @@
     many: "Все агенты ({count})",
     other: "Все агенты ({count})",
   },
+  "settings.transfer.copy.noAgents": "На этом сервере нет агентов.",
   "settings.transfer.copy.new": "Новый",
   "settings.transfer.copy.notCopied":
     "Их каналы, схемы регулярных задач, рабочие процессы и общая папка тоже копируются. Ключи API, входы в аккаунты, коннекторы и история чатов не копируются. Настройте их заново на другом сервере.",
@@ -1191,3 +1261,4 @@
   "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
   "settings.googleApps.tierNotice":
     "Google меняет правила для этих приложений {date}. С этой даты бесплатные вызовы и цены могут измениться.",
+} as const satisfies PartialTranslation<typeof source>;

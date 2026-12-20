@@ -43,9 +43,11 @@ import { deleteSavedComposerDrafts, openAccountComposerDrafts } from "@/features
 import { deleteHealthAlwaysAllowed } from "@/features/chat/model/health-always-allowed";
 import { deleteLocationAlwaysAllowed } from "@/features/chat/model/location-always-allowed";
 import { deleteSideQuestions } from "@/features/chat/model/side-questions";
+import { clearPushNotificationInbox } from "@/features/push-notifications/push-notification-inbox";
 import { perfMarks } from "@/features/screen-metrics/perf-marks";
 import { deleteMcpSignInReturns } from "@/features/servers/model/mcp-sign-in-returns";
 import { deleteAgentBackdrops } from "@/features/settings/model/chat-backdrop";
+import { deleteAgentAvatars } from "@/features/workspace/model/agent-avatar-cache";
 import { type QueryScope, queryKeys } from "@/features/workspace/model/query-keys";
 import { deleteSignalHomes } from "@/features/workspace/model/signal-homes";
 import { prefetchTrustedHostKeys } from "@/features/workspace/model/trusted-host-keys";
@@ -104,13 +106,17 @@ function workspaceCacheReady(session: MobileSession): Promise<void> {
 
 function deletePhoneCopy() {
   void deleteWorkspaceCaches();
-  deleteAgentBackdrops();
-  deleteAgentAvatars();
-  deleteChatMedia();
-  deleteLocationAlwaysAllowed();
-  deleteHealthAlwaysAllowed();
-  deleteSignalHomes();
-  deleteMcpSignInReturns();
+  for (const clear of [
+    clearPushNotificationInbox,
+    deleteAgentBackdrops,
+    deleteAgentAvatars,
+    deleteChatMedia,
+    deleteLocationAlwaysAllowed,
+    deleteHealthAlwaysAllowed,
+    deleteSignalHomes,
+    deleteMcpSignInReturns,
+  ])
+    clear();
   clearStateLayer();
   deleteSavedComposerDrafts();
 }
@@ -300,6 +306,7 @@ export function MobileSessionProvider({ children }: PropsWithChildren) {
     if (!current) return;
     await mobileAnalytics.operation("account_sign_out", {}, () => logoutMobileSession(current));
     if (sessionRef.current && sameCredential(sessionRef.current, current)) setCurrentSession(null);
+    else deleteAgentAvatars();
   }, [setCurrentSession]);
 
   const updateProfile = useCallback(

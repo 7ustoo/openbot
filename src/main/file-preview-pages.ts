@@ -1,11 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { extname, join, relative, sep } from "node:path";
+import { CHAT_VISUAL_PAGE_LIMIT, isChatVisualMimeType } from "@openbot/contracts/chat-visual";
 import { ATTACHMENT_LIMITS } from "@openbot/contracts/input-limits";
+import { isFilePreviewPageUrl } from "@openbot/contracts/ipc";
 import { runCauseEffect } from "../backend/effect-boundary";
 import { isPathInside } from "../backend/path-containment";
 import { attachmentDocumentHeaders, chatVisualResponse, staticChatVisualOptions } from "./chat-visual-protocol";
 import { inlineContentDisposition } from "./content-disposition";
 import { fileResponse } from "./file-response";
+
 const PAGE_ASSET_TYPES: Readonly<Record<string, string>> = {
   ".aac": "audio/aac",
   ".avif": "image/avif",
@@ -61,20 +65,55 @@ function pageAssetType(path: string): string | undefined {
   return PAGE_ASSET_TYPES[extname(path).toLowerCase()];
 }
 
-  readonly #pages = new Map<string, FilePreviewPage>();
+function rendererPages(generation: number) {
+  return { generation, entries: new Map<string, FilePreviewPage>() };
+}
+
+export class FilePreviewPages {
+  #renderer = rendererPages(0);
+
+  constructor(private readonly capacity = 8) {}
+
+  get generation() {
+    return this.#renderer.generation;
+  }
+
+  clear(): void {
+    this.#renderer = rendererPages(this.generation + 1);
+  }
+
+  release(address: string): void {
+    this.#renderer.entries.delete(address);
+  }
+
   add(mimeType: string, bytes: Uint8Array, generation: number, folder?: string, name?: string): string | undefined {
-      bytes.byteLength > pageByteLimit(mimeType) ||
-    this.#pages.set(address, {
-      bytes: bytes.slice(),
+    const { entries } = this.#renderer;
+    if (generation !== this.generation || entries.size >= this.capacity) return undefined;
+    if (bytes.byteLength > pageByteLimit(mimeType)) return undefined;
+
+    const url = new URL(randomUUID(), "openbot-visual://preview/");
+    entries.set(url.href, {
+      bytes: new Uint8Array(bytes),
       pdf: isPdfMimeType(mimeType),
       ...(folder ? { folder } : {}),
       ...(name ? { name } : {}),
     });
+    return url.href;
+  }
+
+  get(url: URL) {
     return this.#page(url)?.bytes;
   }
 
   #page(url: URL): FilePreviewPage | undefined {
     if (url.username || url.password || (url.search && !staticChatVisualOptions(url))) return undefined;
+
+    const lookup = new URL(url.href);
+    lookup.hash = "";
+    lookup.search = "";
+    return isFilePreviewPageUrl(lookup.href) ? this.#renderer.entries.get(lookup.href) : undefined;
+  }
+
   async response(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const page = request.method === "GET" ? this.#page(url) : undefined;
@@ -93,7 +132,7 @@ function pageAssetType(path: string): string | undefined {
   async #asset(url: URL, range: string | null): Promise<Response | undefined> {
     const match = /^\/([^/]+)\/(.+)$/u.exec(url.pathname);
     if (url.username || url.password || !match?.[1] || !match[2]) return undefined;
-    const folder = this.#pages.get(`${url.protocol}//${url.host}/${match[1]}`)?.folder;
+    const folder = this.#renderer.entries.get(`${url.protocol}//${url.host}/${match[1]}`)?.folder;
     if (!folder) return undefined;
     let path: string;
     try {
@@ -122,3 +161,7 @@ function pageAssetType(path: string): string | undefined {
     } catch {
       return undefined;
     }
+  }
+}
+
+export const filePreviewPages = new FilePreviewPages();

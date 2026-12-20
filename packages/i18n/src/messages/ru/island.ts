@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/island";
+
+export const messages = {
   "island.surface.label": "Вырез MacBook в OpenBot",
   "island.surface.labelIsland": "Dynamic Island OpenBot",
   "island.surface.interactionArea": "Зона взаимодействия Dynamic Island",
@@ -10,6 +14,8 @@
   "island.label.failed": "OpenBot: сбой задачи",
   "island.label.externalDisplay": "{label} (внешний дисплей)",
   "island.badge.working": "В работе",
+  "island.badge.message": "Сообщение",
+  "island.badge.question": "Вопросы",
   "island.badge.approval": "Одобрение",
   "island.badge.takeover": "Взять управление",
   "island.badge.failed": "Ошибка",
@@ -18,14 +24,18 @@
   "island.status.needsYou": "ждёт вас",
   "island.status.needsApproval": "ждёт одобрения",
   "island.status.asks": "задаёт вопрос",
+  "island.message.unread": {
     one: "Непрочитанных: {count}",
     few: "Непрочитанных: {count}",
     many: "Непрочитанных: {count}",
     other: "Непрочитанных: {count}",
+  },
+  "island.moreRequests": {
     one: "+{count} ещё запрос",
     few: "+{count} ещё запроса",
     many: "+{count} ещё запросов",
     other: "+{count} ещё запроса",
+  },
   "island.action.openChat": "Перейти в чат",
   "island.action.openDetails": "Подробнее",
   "island.action.takeOver": "Перехватить",
@@ -46,7 +56,12 @@
   "island.takeover.title": "В браузере нужно ваше действие",
   "island.takeover.detail": "Выполните вход, проверку или подтверждение согласия в браузере.",
   "island.approval.fallback": "Просмотрите запрошенное действие до его выполнения.",
+  "island.approval.openOnDesktop":
     "Откройте этот запрос в приложении для компьютера, чтобы увидеть все подробности перед одобрением.",
+  "island.approval.command": "Команда",
+  "island.approval.files": "Файлы",
+  "island.approval.workspace": "Рабочее пространство агента",
+  "island.approval.access": "Доступ",
   "island.approval.title.command": "Требуется проверка команды",
   "island.approval.title.fileChange": "Требуется проверка изменений файлов",
   "island.approval.title.permissions": "Требуется проверка разрешений",
@@ -56,11 +71,14 @@
   "island.permission.limited": "У агента ограниченный доступ",
   "island.reply.placeholder": "Ответить {name}",
   "island.reply.answerPlaceholder": "Введите ответ",
+  "island.reply.answerPlaceholderWithOptions": "Или введите свой ответ",
   "island.reply.send": "Отправить",
   "island.question.suggestedAnswers": "Предлагаемые ответы",
+  "island.question.option": "{label}. {description}",
   "island.question.defaultHeader": "Ваш агент спрашивает",
   "island.question.defaultText": "Чтобы ответить на этот вопрос, откройте OpenBot.",
   "island.question.optionFallback": "Опция {number}",
   "island.task.working": "Выполняю ваш запрос",
   "island.error.openRemoteTitle": "Этот удалённый элемент не удалось открыть",
   "island.error.openRemote": "Этот элемент не открылся. Попробуйте ещё раз.",
+} as const satisfies PartialTranslation<typeof source>;

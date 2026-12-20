@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/voice";
+
+export const messages = {
   "error.voice.downloadFailed": "Не удалось скачать голосовую модель. Повторите попытку.",
   "error.voice.downloadUnreachable":
     "OpenBot не удалось подключиться к huggingface.co, чтобы загрузить голосовую модель. Проверьте подключение к интернету и настройки прокси, затем повторите попытку.",
@@ -12,9 +16,11 @@
   "error.voice.runtimeUnavailable": "На этой платформе локальное распознавание голоса недоступно.",
   "error.voice.modelUnavailable": "Модель для голоса недоступна.",
   "error.voice.transcriptionTimedOut": "Время ожидания расшифровки голоса истекло.",
+  "error.voice.prepareRequired":
     "Локальное распознавание голоса недоступно. Запустите `bun run voice:prepare` и перезапустите OpenBot.",
   "error.voice.runtimeLoadFailed":
     "Не удалось запустить локальное распознавание голоса. Обновите OpenBot или выберите облачную модель диктовки или голосовой сервер в разделе «Настройки» → «Голос».",
+  "error.voice.transcriptionFailed": "OpenBot не удалось расшифровать эту запись.",
   "error.voice.notUnderstood":
     "OpenBot не удалось разобрать эту запись. Скажите ещё раз или проверьте язык и модель распознавания речи в разделе «Настройки» → «Голос».",
   "error.voice.videoModelMissing":
@@ -28,7 +34,7 @@
   "error.voice.cloud.termsRequired": "Примите условия ElevenLabs в своём аккаунте ElevenLabs и повторите попытку.",
   "error.voice.cloud.streamEnded": "Передача диктовки прервалась. Запишите ещё раз.",
   "error.voice.cloud.tooLong": "Запись слишком длинная.",
-  "error.voice.cloud.keySaveFailed": "Не удалось сохранить API-ключ ElevenLabs.",
+  "error.voice.cloud.keySaveFailed": "Не удалось сохранить API-ключ {provider}.",
   "error.voice.speech.runtimeUnavailable": "Локальный синтез речи недоступен на этой платформе.",
   "error.voice.speech.modelRequired": "Скачайте модель синтеза речи в разделе «Настройки» → «Голос».",
   "error.voice.speech.timedOut": "Время чтения ответа вслух истекло.",
@@ -63,3 +69,4 @@
     "Живой голос Gemini потерял соединение. Включите микрофон, чтобы запустить его снова.",
   "error.voice.server.modelUnsupported":
     "{host} не может распознавать речь с моделью {model}. В Настройки → Голос выберите другую модель диктовки для голосового сервера.",
+} as const satisfies PartialTranslation<typeof source>;

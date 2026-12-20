@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/mcp";
+
+export const messages = {
   "error.mcp.redirectByName": "К этому адресу нельзя обратиться по имени.",
   "error.mcp.redirectNotSignIn": "Этот адрес не относится к входу.",
   "error.mcp.redirectRefused": "Вход отклонён. Вернитесь в OpenBot и попробуйте ещё раз.",
@@ -22,3 +26,4 @@
     "Страница входа сервера не защищает свой обратный адрес, поэтому OpenBot не открывает её на этом компьютере.",
   "error.mcp.relayAddressInvalid":
     "Это не тот адрес, которым завершается этот вход. Скопируйте полный адрес из браузера.",
+} as const satisfies PartialTranslation<typeof source>;

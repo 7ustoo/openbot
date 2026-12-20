@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agentSettings";
+
+export const messages = {
   "agentSettings.session.title": "服务商的设置",
   "agentSettings.session.readFailed": "读取服务商设置失败。",
   "agentSettings.session.pending": "已保存的更改会在下一轮对话前生效。",
@@ -6,10 +10,12 @@
   "agentSettings.session.reset": "恢复默认设置",
   "agentSettings.session.resetNamed": "重置{name}",
   "agentSettings.label": "助手的设置",
+  "agentSettings.title": "设置",
   "agentSettings.loadFailed": "设置加载失败",
   "agentSettings.backToDetails": "回到详情",
   "agentSettings.closeDetails": "关闭详情页",
   "agentSettings.backToSettings": "回到设置",
+  "agentSettings.permissions.title": "权限",
   "agentSettings.folders.title": "文件夹",
   "agentSettings.folders.valueNone": "未添加",
   "agentSettings.folders.valueCount": { one: "已添加 {count} 个", other: "已添加 {count} 个" },
@@ -65,8 +71,12 @@
     other: "最多可以排除 {count} 个文件夹",
   },
   "agentSettings.advanced.title": "高级设置",
+  "agentSettings.backupModels.title": "备用模型",
+  "agentSettings.backupModels.valueAsk": "先询问",
   "agentSettings.backupModels.valueAutomatic": "自动切换",
+  "agentSettings.backupModels.valueCount": { one: "{mode} · {count}", other: "{mode} · {count}" },
   "agentSettings.backupModels.intro": "当 {model} 在 {name} 开始写入前达到用量上限时，{name} 会询问你使用哪个模型。",
+  "agentSettings.backupModels.introAutomatic":
     "当 {model} 达到用量上限或消费上限时，{name} 会切换到顺序中第一个可用的模型。如果 {model} 在 {name} 开始写入前因服务商错误而失败，{name} 也会切换。",
   "agentSettings.backupModels.ask": "切换前先询问",
   "agentSettings.backupModels.order": "先后顺序",
@@ -80,12 +90,14 @@
   "agentSettings.backupModels.limited": "已达用量上限 · 已跳过",
   "agentSettings.backupModels.unavailable": "目前不可用 · 已跳过",
   "agentSettings.backupModels.workspaceOnly": "不支持仅工作区 · 已跳过",
+  "agentSettings.backupModels.withAccount": "{model} · {account}",
   "agentSettings.backupModels.withProvider": "{model} · {provider}",
   "agentSettings.backupModels.note":
     "当 {name} 开始工作后因用量上限而中断，{name} 会在顺序中第一个可用的模型上继续同一项工作。上限解除后，或服务商出错 10 分钟后，会切回 {model}。",
   "agentSettings.groups.brain": "大脑",
   "agentSettings.groups.knows": "知识",
   "agentSettings.groups.does": "行动",
+  "agentSettings.groups.rules": "规则",
   "agentSettings.saveFailed": "保存助手设置失败。",
   "agentSettings.voice.title": "声音",
   "agentSettings.voice.default": "默认",
@@ -98,15 +110,19 @@
   "agentSettings.voice.list.title": "助手声音",
   "agentSettings.voice.list.search": "搜索助手",
   "agentSettings.voice.list.distinct": "为每个助手设置不同的声音",
+  "agentSettings.voice.list.noMatch": "没有匹配的助手。",
   "agentSettings.voice.list.saveFailed": "无法保存助手语音。请重试。",
   "agentSettings.name": "名字",
   "agentSettings.nameLabel": "助手的名字",
   "agentSettings.agentTitle": "头衔",
   "agentSettings.agentTitleLabel": "助手头衔",
   "agentSettings.agentTitlePlaceholder": "描述你的助手负责做什么",
+
   "agentSettings.description": "描述",
   "agentSettings.descriptionLabel": "助手描述",
   "agentSettings.descriptionResize": "调整描述大小",
+  "agentSettings.descriptionPlaceholder": "这个助手用来做什么",
+  "agentSettings.instructions": "指令",
   "agentSettings.instructionsLabel": "助手的指令",
   "agentSettings.instructionsEdit": "编辑指令",
   "agentSettings.instructionsChangedWhileEditing": "你编辑时，代理更改了它的指令。再次保存即可替换它的版本。",
@@ -119,6 +135,7 @@
   "agentSettings.avatar.uploadImage": "上传图像",
   "agentSettings.avatar.imageHint": "PNG、JPEG、GIF 或 WebP · 方形裁剪",
   "agentSettings.avatar.resetToId": "恢复为 ID 头像",
+
   "agentSettings.avatar.shape": "形状",
   "agentSettings.avatar.shuffle": "随机面孔",
   "agentSettings.avatar.style": "头像风格",
@@ -132,6 +149,7 @@
   "agentSettings.avatar.color": "色彩",
   "agentSettings.avatar.colorLabel": "头像的颜色",
   "agentSettings.avatar.autoColor": "头像颜色自动选取",
+  "agentSettings.avatar.autoInitial": "A",
   "agentSettings.avatar.hueColor": "{hue}头像颜色",
   "agentSettings.avatar.saveFailed": "助手头像保存失败。",
   "agentSettings.avatar.processFailed": "助手头像处理失败。",
@@ -147,21 +165,28 @@
   "agentSettings.runtime.askNote": "使用 OpenBot 工具或发布网站之前，以及服务商请求批准时，它会先询问你。",
   "agentSettings.runtime.fullNote": "它会直接行动而不询问，向你提出的问题除外。",
   "agentSettings.access.workspace": "仅限工作区",
+  "agentSettings.access.ask": "先询问",
+  "agentSettings.access.full": "完全访问",
   "agentSettings.busyMessage.appDefaultQueue": "应用的默认方式（排队）",
   "agentSettings.busyMessage.appDefaultSteer": "应用的默认方式（引导）",
 
   "agentSettings.busyMessage.hostDefaultQueue": "主机默认（排队）",
   "agentSettings.busyMessage.hostDefaultSteer": "主机默认（引导）",
+  "agentSettings.busyMessage.queue": "排队",
+  "agentSettings.busyMessage.steer": "引导",
   "agentSettings.busyMessage.steerUnsupported":
     "{provider} 无法引导正在运行的轮次。助手工作时发送的消息会在队列中等待。",
+
   "agentSettings.notificationLevel.title": "通知我",
   "agentSettings.notificationLevel.server": "服务器默认（{level}）",
   "agentSettings.notificationLevel.note":
     "此选项仅对你生效，并适用于你的所有设备。当服务器已静音或设为“无”时，此助手也保持静默。",
   "agentSettings.newChat.title": "新聊天",
+
   "agentSettings.newChat.description": "助手会重新开始，需要时仍可查找当前对话，已有设置保持不变。",
   "agentSettings.newChat.button": "启动",
   "agentSettings.newChat.confirmTitle": "与{name}开始新聊天？",
+  "agentSettings.newChat.confirmDescription":
     "助手会重新开始，需要时仍可查阅这段对话。消息会保留在分隔线上方。指令、模型、工具、记忆、工作区和浏览器均不变。",
   "agentSettings.newChat.confirm": "开始新聊天",
   "agentSettings.newChat.failed": "无法开始新聊天。",
@@ -179,16 +204,20 @@
   "agentSettings.deleteAgent.button": "删去",
   "agentSettings.fullAccess.title": "授予此助手完全访问权限？",
   "agentSettings.fullAccess.askTitle": "允许此助手在其工作区之外工作？",
+  "agentSettings.fullAccess.description":
     "助手随后可以读取、更改和删除你的用户账户能访问的任何文件，运行任何命令，并使用网络。一条被误解的指令或一个恶意网页都可能触及你的个人文件。",
   "agentSettings.fullAccess.noApproval": "助手随后会直接运行命令、更改文件、使用工具和发布网站，而不先询问你。",
   "agentSettings.fullAccess.confirm": "开启完全访问",
   "agentSettings.fullAccess.askConfirm": "改为先询问",
   "agentSettings.links.usage": "使用量",
+
   "agentSettings.links.apps": "应用",
   "agentSettings.links.appsScope": "所有助手",
+  "agentSettings.links.memories": "记忆",
   "agentSettings.links.memoriesCount": {
     other: "已存 {count} 条",
   },
+  "agentSettings.links.skills": "技能",
   "agentSettings.links.skillsCount": {
     other: "已分配 {count} 项",
   },
@@ -196,6 +225,7 @@
   "agentSettings.links.tablesCount": {
     other: "{count} 个表格",
   },
+  "agentSettings.links.files": "文件",
   "agentSettings.links.routines": "例行任务",
   "agentSettings.links.routinesCount": {
     other: "已配置 {count} 项",
@@ -203,11 +233,14 @@
   "agentSettings.checkIn.label": "主动查看",
   "agentSettings.checkIn.routineName": "主动查看",
   "agentSettings.checkIn.failed": "无法更改主动查看。请重试。",
+  "agentSettings.runtime.workspaceNote":
     "“仅限工作区”会将写入限制在此助手的工作区、共享文件夹和临时文件夹内。读取和网络访问仍可使用。",
   "agentSettings.runtime.workspaceEnforcedCommand": "必须在外部写入的命令会先询问你。",
   "agentSettings.runtime.workspaceEnforcedClaude": "在外部编辑文件会先询问你。命令无法在外部写入。",
   "agentSettings.runtime.workspaceUnlimited": "Computer Use 和 OpenBot 浏览器不受限制；你可以在下方关闭 Computer Use。",
+  "agentSettings.computerUse.title": "Computer Use",
   "agentSettings.computerUse.description": "允许此助手控制这台电脑上的应用",
+  "agentSettings.automation.title": "本地脚本",
   "agentSettings.automation.description": "允许主机上的脚本发送消息、运行自动化任务、回答问题，以及接受或拒绝批准请求",
   "agentSettings.agentNewChat.title": "助手自行开启新对话",
   "agentSettings.agentNewChat.description": "当对话变长时，允许助手开启新对话。它会先保存笔记。",
@@ -221,6 +254,7 @@
   "agentSettings.builtinMemory.description":
     "助手会保存并读取自己的记忆。关闭后只使用记忆应用，例如 Mem0。已保存的记忆会保留。",
   "agentSettings.memorySource.title": "记忆",
+  "agentSettings.memorySource.openbot": "OpenBot",
   "agentSettings.memorySource.off": "关闭",
   "agentSettings.memorySource.account": "{name} 账号",
   "agentSettings.memorySource.server": "{name} 服务器",
@@ -258,4 +292,6 @@
     "每个配置文件保留各自的登录状态和 Cookie。更改会关闭助手已打开的标签页。",
   "agentSettings.browserProfile.manage": "管理设置",
   "agentSettings.browserProfile.movedNote": "网站登录状态保留在旧配置中。助手必须重新登录这些网站。",
+  "agentSettings.runtime.workspaceEnforcedProcess":
     "整个 {provider} 进程都在沙盒中运行，因此在外部写入会失败。仅适用于 macOS。",
+} as const satisfies PartialTranslation<typeof source>;

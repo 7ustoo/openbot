@@ -1,7 +1,12 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/memory";
+
+export const messages = {
   "memory.title": "Anılar",
   "memory.single": "Bellek",
   "memory.backToSettings": "Ayarlara dön",
   "memory.backToList": "Belleklere dön",
+  "memory.closePane": "Ayrıntıları kapat",
   "memory.add": "Anı ekle",
   "memory.new": "Yeni anı",
   "memory.newPlaceholder": "Kalıcı bir bilgi ya da tercih yazın",
@@ -10,9 +15,11 @@
   "memory.group.relevant": "Gerektiğinde kullanılır",
   "memory.everyChat": "Her sohbette kullan",
   "memory.inclusion.automatic": "Ajan karar versin",
+  "memory.limitAgent":
     "Bu ajan {limit} bellek sınırına ulaştı. Başka bir bellek eklemeden önce bir belleği düzenleyin, birleştirin veya silin.",
   "memory.limitAgentArchive":
     "Bu ajan {limit} bellek sınırına ulaştı. Yeni bir bellek, en az kullanılan belleği arşive taşır.",
+  "memory.limitChannel":
     "Bu kanal {limit} bellek sınırına ulaştı. Başka bir bellek eklemeden önce bir belleği düzenleyin, birleştirin veya silin.",
   "memory.loading": "Anılar yükleniyor…",
   "memory.search": "Belleklerde ara",
@@ -43,6 +50,7 @@
   "memory.unknownDate": "Tarih bilinmiyor",
   "memory.clearAll": "Tüm anıları temizle",
   "memory.clearTitle": "Tüm anılar temizlensin mi?",
+  "memory.clearDescription":
     "OpenBot, {name} için kayıtlı {total} belleğin tümünü kalıcı olarak kaldırır. Özgün mesajlar konuşma geçmişinde kalır.",
   "memory.loadFailed": "Anılar yüklenemedi.",
   "memory.saveFailed": "Anı kaydedilemedi.",
@@ -53,3 +61,4 @@
   "memory.deleteUndo.title": "Bellek silindi",
   "memory.deleteUndo.action": "Geri al",
   "memory.clearFailed": "Anılar temizlenemedi.",
+} as const satisfies PartialTranslation<typeof source>;

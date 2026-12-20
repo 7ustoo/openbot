@@ -1,10 +1,16 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/menu";
+
+export const messages = {
   "menu.stopAllAgents": "停止所有智能体",
   "menu.checkForUpdates": "检查是否有更新…",
+  "menu.preferences": "设置…",
   "menu.actualSize": "原始大小",
   "menu.zoomIn": "放大",
   "menu.zoomOut": "缩小",
   "menu.closeDeveloperTools": "关闭开发者工具",
   "menu.copyEmailAddress": "复制邮箱地址",
+  "menu.copyLink": "复制链接",
   "menu.copyImage": "复制图片",
   "menu.quit": "退出 OpenBot",
   "menu.quitConfirmTitle": "退出 OpenBot？",
@@ -15,8 +21,11 @@
   "menu.closeWorkingBody":
     "退出 OpenBot 后，智能体会停止。请让它继续运行，以便它们完成工作。要再次显示窗口，请打开 OpenBot。",
   "menu.closeKeepRunning": "继续运行",
+  "menu.trayOpen": "打开 OpenBot",
   "menu.trayToggle": "显示或隐藏 OpenBot",
   "menu.trayQuit": "退出 OpenBot",
+  "menu.trayTooltip": "OpenBot",
+  "menu.trayComputerUse": "Computer Use",
   "menu.trayStopComputerUse": "停止 {name}",
   "menu.trayStopAllComputerUse": "停止所有 Computer Use",
   "menu.trayMoreComputerUse": "更多助手",
@@ -29,3 +38,4 @@
   "menu.pasteAndMatchStyle": "粘贴并匹配样式",
   "menu.delete": "删除",
   "menu.selectAll": "全选",
+} as const satisfies PartialTranslation<typeof source>;

@@ -74,6 +74,7 @@ import {
 } from "./development-profile";
 import { tintDevelopmentIcon } from "./development-worktree-icon";
 import { stopStuckExitAfterLimit } from "./exit-watchdog";
+import { filePreviewPages } from "./file-preview-pages";
 import { hostAllowsTenantLaunch } from "./host-update-coordinator";
 import { hostedDiskRestoreProbe, takeHostedServerEnvironment } from "./hosted-server-bootstrap";
 import { takeHostingDeveloperKey } from "./hosted-server-service";
@@ -150,6 +151,7 @@ import { stopAppImageCrashpadHandlerAtExit } from "./linux-appimage-crashpad";
 import { relaunchApp } from "./linux-appimage-relaunch";
 import { installLinuxDesktopEntry } from "./linux-desktop-entry";
 import { configureLinuxGpu, readLinuxGpuMode } from "./linux-gpu-mode";
+import { configureLinuxPasswordStore } from "./linux-password-store";
 import {
   keepAboveAppsXWayland,
   restartOnXWaylandForAboveApps,
@@ -177,7 +179,7 @@ import { MessageLinkRelay, openMessageLink } from "./message-link-relay";
 import { recoverFromBlockedWindow, recoverFromNewerDatabase } from "./newer-database-recovery";
 import { removeOrcaPaneEnvironment } from "./orca-pane-environment";
 import { forwardOwnerTransferReloads } from "./owner-transfer-reloads";
-import { startMainLog } from "./provider-log";
+import { flushMainLog, startMainLog } from "./provider-log";
 import { notifyRemoteControlStarted } from "./remote-control-question";
 import { watchRemoteHostDirectory } from "./remote-server-host-directory";
 import { predatesRemoteChatContent } from "./remote-server-summaries";
@@ -337,13 +339,13 @@ const developmentRemoteDebuggingPort = !app.isPackaged
   : null;
 const analyticsCaptureUrl = !app.isPackaged ? readAnalyticsCaptureUrl(process.env.OPENBOT_ANALYTICS_CAPTURE_URL) : null;
 app.commandLine.appendSwitch("disable-features", "FedCm");
-// On some Linux GPU drivers the GPU process dies with no fallback mode left, and Chromium then
-// stops the main process with SIGTRAP ("GPU process isn't usable. Goodbye."). Software rendering
-// keeps the window up. The renderer sandbox stays on.
-if (process.platform === "linux") app.disableHardwareAcceleration();
 if (developmentRemoteDebuggingPort) {
   app.commandLine.appendSwitch("remote-debugging-port", developmentRemoteDebuggingPort);
   app.commandLine.appendSwitch("remote-debugging-address", "127.0.0.1");
+}
+if (configureLinuxPasswordStore()) {
+  const desktop = process.env.XDG_CURRENT_DESKTOP ?? "";
+  logger.info(`Using gnome-libsecret because Chromium did not select a keyring for "${desktop}".`);
 }
 if (commandLineUserDataDirectory) {
   app.setPath("userData", resolve(commandLineUserDataDirectory));
@@ -637,6 +639,11 @@ function quitGuard(): QuitGuard {
   return services?.appBehavior.quitGuard ?? DEFAULT_QUIT_GUARD;
 }
 
+function resetRendererSession(): void {
+  deepLinkReceiverReady = false;
+  filePreviewPages.clear();
+}
+
 const windows = createMainWindowController({
   holder: windowHolder,
   statePath: join(app.getPath("userData"), MAIN_WINDOW_STATE_FILE),
@@ -651,8 +658,9 @@ const windows = createMainWindowController({
   getServices: () => services,
   getTranslate: () => services?.language.translate ?? translateFor(resolveLocale("system", app.getLocale())),
   getLayoutDirection: () => localeDirection(services?.language.locale ?? resolveLocale("system", app.getLocale())),
-  onRendererLoadStarted: () => {
-    deepLinkReceiverReady = false;
+  onRendererLoadStarted: resetRendererSession,
+  onRendererGone: () => {
+    resetRendererSession();
     services?.browser.releaseUserControlHeldBy({ kind: "local" });
   },
   onMainWindowCreated: (window) => {
@@ -885,10 +893,12 @@ function registerIpcHandlers({
   contextCompactionSizes,
   providerEnvironment,
   modelVisibility,
+  remoteSessionReuse,
   externalLinkPreference,
   externalLinks,
   openLink,
   remoteNetworkRoute,
+  remoteSessionCache,
   appBehavior,
   agentInitialization,
   sidebarLayout,
@@ -970,11 +980,13 @@ function registerIpcHandlers({
       busyMessageMode,
       agentDefaults,
       agentMemoryLimit,
+      remoteSessionReuse,
       externalLinkPreference,
       externalLinks,
       openLink,
       remoteNetworkRoute,
       applyRemoteNetworkRoute: () => runCauseEffect(host.applyNetworkRoute()),
+      remoteSessionCache,
       appBehavior,
       language,
       logoColor,
@@ -1963,11 +1975,23 @@ if (!hasSingleInstanceLock) {
       remoteServers.on("remoteChatContent", forwardRemoteChatContent);
       remoteServers.on("attachmentDownload", forwardAttachmentDownload);
       remoteServers.on("attachmentImportProgress", forwardAttachmentImportProgress);
+      const connectAfterSignIn = built.centralAuthInitialization.pipe(
+        Effect.match({
+          onFailure: () => undefined,
+          onSuccess: () => {
+            const account = built.centralAuth.getState();
+            if (account.status === "signed_in") remoteServers.connectActiveServer();
+          },
+        }),
+      );
+      void Effect.runPromise(connectAfterSignIn).catch((error) =>
+        logger.warn("Unable to start the selected server's connection:", toLogValue(error)),
+      );
       updater.on("status", forwardUpdateStatus);
       updater.on("status", (status) => {
         if (!shutdownStarted || status.errorCode !== "install_failed") return;
         logger.error("OpenBot update install failed after shutdown preparation and will exit now.");
-        app.exit(0);
+        exitAfterLogFlush();
       });
       built.requestedUpdate.on("preference", forwardUpdatePreference);
       updater.start();
@@ -2426,11 +2450,17 @@ function forceExitAfterShutdownDeadline(deadlineMs: number): void {
     logger.error(`OpenBot did not quit within ${deadlineMs} ms and will exit now.`);
     runMarker?.quitTimedOut();
     closeDatabaseBeforeExit("The database did not close before the forced exit.");
-    app.exit(0);
+    exitAfterLogFlush();
   }, deadlineMs);
 }
 
-  ).finally(() => app.exit(startHaltExitCode ?? 0));
+function exitAfterLogFlush(): void {
+  const updateLog = services?.updater.flushLog() ?? Effect.void;
+  const logs = Effect.zip(flushMainLog(), updateLog, { concurrent: true });
+  const flush = Effect.timeoutOption(logs, "2 seconds");
+  void Effect.runPromise(flush).finally(() => app.exit(startHaltExitCode ?? 0));
+}
+
 function holdRoutinesOverUpdateRestart(): void {
   try {
     holdRoutinesOverRestart(join(app.getPath("userData"), ROUTINE_HOLD_FILE), new Date());

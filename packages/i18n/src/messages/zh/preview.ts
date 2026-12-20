@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/preview";
+
+export const messages = {
   "preview.panel.label": "文件预览窗格",
   "preview.panel.resize": "调整文件预览大小",
   "preview.panel.copy": "复制文件文本",
@@ -30,3 +34,4 @@
   "preview.document.readFailed": "无法读取此文档。",
   "preview.document.empty": "此文档没有可显示的文本。",
   "preview.document.truncated": "预览仅限文档的前一部分。",
+} as const satisfies PartialTranslation<typeof source>;

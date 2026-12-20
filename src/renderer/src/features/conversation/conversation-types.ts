@@ -79,13 +79,16 @@ export interface VoiceLiveTranscript extends ConversationTarget {
 
 export type BrowserTakeoverRequest = Extract<AgentEvent, { type: "browser-takeover-requested" }>["request"];
 
-  onError?: ((error: unknown) => void) | undefined;
+export type PromptAnswerOptions = { onError?: ((cause: unknown) => void) | undefined };
+export type PromptAnswer = (answers: Record<string, string[]>, callbacks?: PromptAnswerOptions) => Promise<boolean>;
+
 export interface ApprovalAnswerOptions extends PromptAnswerOptions {
   scope?: "request" | undefined;
 }
 
 export interface ConversationChannelSource {
   id: string;
+  loading?(): boolean;
   name: () => string;
   readOnly: () => boolean;
   author: (message: AgentMessage) => ChatMessageAuthor;
@@ -202,6 +205,7 @@ export interface ConversationProps {
   remoteDesktopSessionActive: boolean;
   remoteDesktopVisible: boolean;
   prompt: Extract<AgentEvent, { type: "prompt" }> | undefined;
+  promptUiBlock?: AgentMessage["uiBlock"];
   approval: Extract<AgentEvent, { type: "approval" }>["approval"] | undefined;
   usageLimitAsk?: UsageLimitAskCardProps | undefined;
   usageLimited?: ((choice: AgentModelChoice) => boolean) | undefined;
@@ -240,7 +244,7 @@ export interface ConversationProps {
   onSearchThreads?: ((query: string) => Promise<ComposerThreadMessageMatch[]>) | undefined;
   onOpenSearchMessage?: ((messageId: string) => Promise<void>) | undefined;
   onTypingChange: (agentId: string, typing: boolean) => void;
-  onAnswerPrompt: (answers: Record<string, string[]>) => Promise<boolean>;
+  onAnswerPrompt: PromptAnswer;
   onPromptResolutionPresented?: ((agentId: string, turnId: string, requestId: string | number) => void) | undefined;
   onRespondToApproval: (decision: "accept" | "decline") => Promise<boolean>;
   onAlwaysAllowApproval?: (() => Promise<boolean>) | undefined;

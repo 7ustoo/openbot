@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { AgentBrowserProfile } from "@openbot/contracts/ipc";
 import { redactText } from "@openbot/logging";
 import { app, BrowserWindow, session, type WebContents, webContents } from "electron";
@@ -10,9 +10,20 @@ import { z } from "zod";
 import { BrowserHost } from "../src/backend/browser-host";
 import { agentBrowserSessionKey } from "../src/backend/browser-state";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import {
+  argument,
+  fixturePaths,
+  fixtureProgress,
+  hiddenFixtureWindow,
+  launchFixture,
+  listenOnLoopback,
+  writeFixtureReport,
+} from "./browser-electron-fixture";
 
+const { fixtureRoot, reportPath } = fixturePaths();
+const runId = argument("run-id");
 
-const cases: string[] = [];
+const { cases, phase, recordCases, currentPhase } = fixtureProgress(runId);
 const statePath = join(fixtureRoot, "tabs.json");
 const storedStateSchema = z.object({
   version: z.literal(2),
@@ -57,6 +68,14 @@ const hostOptions = {
 };
 
 let browser: BrowserHost | undefined;
+
+void launchFixture(fixtureRoot, main);
+
+async function main(): Promise<void> {
+  phase("entry-start");
+  try {
+    const fixturePort = await listenOnLoopback(server);
+    const origin = `http://127.0.0.1:${fixturePort}`;
     const page = (name: string) => `${origin}/${name}`;
     await app.whenReady();
     phase("electron-ready");
@@ -196,9 +215,20 @@ let browser: BrowserHost | undefined;
       scope:
         "Owned hidden native process, temporary profile, and a loopback page. BrowserHost with agent sessions, named browser profiles, popups, a restart from the saved tab file, and session clearing. No provider calls, no agent service, no profile database, no Team API transport.",
     };
-      reportPath,
-      `${JSON.stringify({ status: "failed", runId, sourceSha: argument("source-sha"), phase: currentPhase, cases, reason: redactText(String(error)) }, null, 2)}\n`,
-    );
+    await writeFixtureReport(reportPath, report);
+  } catch (error) {
+    await writeFixtureReport(reportPath, {
+      status: "failed",
+      runId,
+      sourceSha: argument("source-sha"),
+      phase: currentPhase(),
+      cases,
+      reason: redactText(String(error)),
+    });
+    process.exitCode = 1;
+  } finally {
+    phase("native-cleanup");
+    if (browser) await runCauseEffect(browser.destroy());
     for (const window of BrowserWindow.getAllWindows()) window.destroy();
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -207,9 +237,7 @@ let browser: BrowserHost | undefined;
 }
 
 function newWindow(): BrowserWindow {
-  return new BrowserWindow({
-    show: false,
-  });
+  return hiddenFixtureWindow();
 }
 
 function values(who: string): StoredValues {
@@ -271,10 +299,4 @@ async function readValues(contents: WebContents): Promise<StoredValues> {
     return { cookie: document.cookie, local: localStorage.getItem("who"), indexed };
   })()`),
   );
-}
-
-function phase(name: string): void {
-  currentPhase = name;
-    process.stdout.write(`${JSON.stringify({ runId, case: name, status: "passed" })}\n`);
-  }
 }

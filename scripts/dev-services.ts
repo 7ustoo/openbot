@@ -131,15 +131,9 @@ export function createDevelopmentServiceSpec(
 
   const isTestClient = name === "test-client";
   const outputDirectory = isTestClient ? "out-dev-test-client" : "out-dev-app";
-  const electronVite = join(
-    projectRoot,
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "electron-vite.cmd" : "electron-vite",
-  );
   return {
     name,
-    executable: electronVite,
+    executable: resolvePackageBin(projectRoot, "electron-vite"),
     args: ["dev", "--watch", "--outDir", outputDirectory, "--entry", join(outputDirectory, "main", "start.js")],
     cwd: projectRoot,
     env: {
@@ -346,12 +340,12 @@ async function main(): Promise<void> {
       ? await attachMobileTunnels(specs)
       : null;
 
-  // After the lock, because seeding a profile takes long enough that a sibling
-  // worktree should not wait behind it to choose its own ports.
-  const seed = developmentProfileToSeed(specs);
-  if (seed) seedDevelopmentProfile(seed.profile, seed.env);
-
   try {
+    const profileToInitialize = developmentProfileToSeed(specs);
+    if (profileToInitialize) {
+      const { profile, env } = profileToInitialize;
+      seedDevelopmentProfile(profile, env);
+    }
     await runDevelopmentServices(specs, stack);
   } catch (error) {
     closeTunnels?.();

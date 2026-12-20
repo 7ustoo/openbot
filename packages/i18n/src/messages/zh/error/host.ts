@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/host";
+
+export const messages = {
   "error.host.iceServersMissing": "远程 Signal 没有提供 ICE 服务器。",
   "error.host.keyRotationUnavailable": "没有账户服务，该服务器无法更换密钥。",
   "error.host.keyRotationRefused": "账户服务不接受新的服务器密钥。当前密钥继续使用。",
@@ -29,3 +33,4 @@
   "error.host.tenantHealthMissing": "重启后租户的健康报告缺失或不正常。请先检查租户会话，再进行下一次更新。",
   "error.host.sharedInstructionsInvalid": "此文本无效或过长。",
   "error.host.personalityInvalid": "此回复风格未知。",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/search";
+
+export const messages = {
   "mobile.search.clear": "清空搜索",
   "mobile.search.close": "退出搜索",
   "mobile.search.goTo": "跳转到",
@@ -19,8 +23,13 @@
   "mobile.search.thread.startedBy": "{name} 发起了话题",
   "mobile.search.thread.failedFor": "{name} 的话题失败",
   "mobile.search.thread.tryAgain": "重试",
+  "mobile.search.filter.all": "全部",
+  "mobile.search.filter.agents": "助手",
   "mobile.search.filter.channels": "频道",
+  "mobile.search.filter.messages": "消息",
+  "mobile.search.filter.files": "文件",
   "mobile.search.filter.routines": "例行任务",
+  "mobile.search.filter.settings": "设置",
   "mobile.search.clearFilter": "清空筛选",
   "mobile.search.seeAll": "显示全部",
   "mobile.search.seeAllLabel": "显示全部{section}",
@@ -33,4 +42,8 @@
   "mobile.search.errorBody": "请检查与这台电脑的连接，然后重试。",
   "mobile.search.showMore": "展开更多消息",
   "mobile.search.showMoreFiles": "展开更多文件",
+  "mobile.search.youWrote": "你：{text}",
+  "mobile.search.authorText": "{author}：{text}",
+  "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "暂停中",
+} as const satisfies PartialTranslation<typeof source>;

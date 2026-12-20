@@ -5,6 +5,7 @@ import type {
   AgentExchangeSummary,
   AgentInstructionsChange,
   AgentModelId,
+  AgentPendingRuntime,
   AgentReasoningEffort,
   AgentTask,
   AttachmentSummary,
@@ -14,6 +15,7 @@ import type {
   ChannelRoutingConversationEvent,
   ClientAgentSummary,
   ConversationMemoryChange,
+  ConversationMessage,
   ConversationMessageSender,
   ConversationNearPayment,
   ConversationPlan,
@@ -136,8 +138,19 @@ export interface RoutineRunCardControls {
   onStop?: (() => void) | undefined;
 }
 
-  card?: boolean;
+export interface RoutineRunMarkerModel extends Omit<RoutineRunConversationEvent, "status">, RoutineRunMarkerTransition {
+  kind: "routine-run";
+  sourceAgentId: string | null;
+  previousTransitions?: Array<RoutineRunMarkerTransition>;
   expanded?: boolean;
+  card?: boolean;
+}
+
+interface RoutineRunList {
+  timestamp: string;
+  runs: { id: string; marker: RoutineRunMarkerModel }[];
+}
+
 export type ChatActionMarkerModel =
   | (SkillConversationEvent & {
       kind: "skill-lifecycle";
@@ -159,22 +172,10 @@ export type ChatActionMarkerModel =
       status: "completed";
       timestamp: string;
     }
-  | {
-      kind: "routine-run-cards";
-      runs: Array<{ id: string; marker: RoutineRunMarkerModel }>;
-      timestamp: string;
-    }
-  | {
-      kind: "routine-run";
-      sourceAgentId: string | null;
-      routineId: string;
-      runId: string;
-      routineName: string;
-      status: "queued" | RoutineRunConversationEvent["status"];
-      timestamp: string;
-      expanded?: boolean;
-      previousTransitions?: RoutineRunMarkerTransition[];
-    }
+  | RoutineRunMarkerModel
+  | (RoutineRunList & { kind: "routine-run-cards" })
+  | (RoutineRunList &
+      Pick<RoutineRunMarkerModel, "routineId" | "routineName" | "expanded"> & { kind: "routine-run-group" })
   | {
       kind: "activity-group";
       groupId: string;
@@ -275,6 +276,7 @@ export interface AgentMessage {
   imageGeneration?: ImageGenerationInfo | undefined;
   videoGeneration?: VideoGenerationInfo | undefined;
   questionPrompt?: ConversationQuestionPrompt | undefined;
+  uiBlock?: NonNullable<ConversationMessage["uiBlock"]>;
   nearPayment?: ConversationNearPayment | undefined;
   citations?: MessageCitation[];
   exchange?: AgentExchangeSummary | undefined;
@@ -326,6 +328,7 @@ export interface AgentProfile {
   additionalFolders?: ClientAgentSummary["additionalFolders"];
   excludedFolders?: ClientAgentSummary["excludedFolders"];
   usageLimitReturn?: ClientAgentSummary["usageLimitReturn"];
+  pendingRuntime?: AgentPendingRuntime | undefined;
   threadId: string | null;
   workspacePath?: string;
   avatarSeed: string;

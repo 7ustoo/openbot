@@ -18,7 +18,9 @@ import {
 import { useText } from "@openbot/ui/text";
 import { clamp, mix } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
+import { createEffect, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
 import { TalkKeyCaps } from "./TalkKeyCaps";
+import {
   completesTalkKey,
   isTalkKeyPart,
   type TalkKeyBinding,
@@ -28,6 +30,51 @@ import { TalkKeyCaps } from "./TalkKeyCaps";
 } from "./talk-key";
 
 export type VoicePhase = "starting" | "listening" | "thinking" | "speaking" | "offline";
+
+const TALK_OPTIONS = [
+  { value: "open", label: "conversation.voice.talkMode.open", Icon: AudioLines },
+  { value: "push", label: "conversation.voice.talkMode.push", Icon: Hand },
+] as const;
+
+export type VoiceTalkMode = (typeof TALK_OPTIONS)[number]["value"];
+
+interface TalkModeControl {
+  talkMode: VoiceTalkMode;
+  onTalkModeChange(mode: VoiceTalkMode): void;
+}
+
+interface TalkInput {
+  talkKey: TalkKeyBinding;
+  talking: boolean;
+  onTalkStart(): void;
+  onTalkEnd(): void;
+}
+
+function TalkModePicker(props: TalkModeControl) {
+  const { t } = useText();
+  function select(value: string) {
+    const option = TALK_OPTIONS.find((entry) => entry.value === value);
+    if (option) props.onTalkModeChange(option.value);
+  }
+  return (
+    <SlidingTabs.Root onChange={select} value={props.talkMode}>
+      <SlidingTabs.List aria-label={t("conversation.voice.talkMode")} class="voice-pill-modes">
+        <For each={TALK_OPTIONS}>
+          {(entry) => (
+            <SlidingTabs.Trigger aria-label={t(entry.label)} class="voice-pill-mode" value={entry.value}>
+              <entry.Icon aria-hidden="true" />
+            </SlidingTabs.Trigger>
+          )}
+        </For>
+      </SlidingTabs.List>
+    </SlidingTabs.Root>
+  );
+}
+
+function typingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || target.matches("input, textarea, select");
+}
 
 const PHASE_LABELS: Record<VoicePhase, AppTextKey> = {
   starting: "conversation.voice.phase.starting",
@@ -41,7 +88,7 @@ const PILL_LEVELS = 12;
 const FRAME_GAP = 2;
 const ROOT = 8;
 
-export interface VoicePillProps {
+export interface VoicePillProps extends TalkModeControl, TalkInput {
   agent: AgentProfile;
   phase: VoicePhase;
   muted: boolean;
@@ -50,7 +97,6 @@ export interface VoicePillProps {
   onOpenVoiceSettings?: (() => void) | undefined;
   downloadProgress?: number | null | undefined;
   onToggleMute: () => void;
-  talkKey: TalkKeyBinding;
   onTalkCancel: () => void;
   onInterrupt: () => void;
   onEnd: () => void;
@@ -63,11 +109,27 @@ export interface VoicePillProps {
 export function VoicePill(props: VoicePillProps) {
   const { t, format } = useText();
   const speed = () => format.number(props.speed ?? 1);
+  const openMic = () => props.talkMode === "open";
+  const visible = () => props.open !== false;
   const downloadProgress = () => (props.phase === "starting" ? (props.downloadProgress ?? null) : null);
   const downloading = () => downloadProgress() !== null;
-  const hearing = () => props.phase === "listening" && !props.muted;
-  const live = () =>
-    !props.muted && (props.phase === "listening" || props.phase === "thinking" || props.phase === "speaking");
+  const unavailable = () => props.phase === "offline" || props.phase === "starting";
+  const mutedInOpenMode = () => openMic() && props.muted;
+  const mood = (): "waiting" | "working" => (unavailable() || mutedInOpenMode() ? "waiting" : "working");
+  function status() {
+    if (props.phase === "listening") {
+      if (mutedInOpenMode()) return t("conversation.voice.phase.muted");
+      if (!openMic() && !props.talking) return t("conversation.voice.talkMode.push");
+    }
+    return t(PHASE_LABELS[props.phase]);
+  }
+  function waveform(mode: VoiceTalkMode) {
+    if (props.talkMode !== mode) return null;
+    const hearing = !props.muted && props.phase === "listening";
+    if (!hearing && props.phase !== "speaking") return null;
+    return props.levels.slice(-PILL_LEVELS);
+  }
+  const openLevels = () => waveform("open") ?? [];
   const filterId = `voice-pill-goo-${createUniqueId()}`;
   const downloadLabelId = `voice-pill-download-${createUniqueId()}`;
   let dock!: HTMLDivElement;
@@ -75,6 +137,10 @@ export function VoicePill(props: VoicePillProps) {
   let neck!: HTMLDivElement;
   let shape!: HTMLDivElement;
   let face!: HTMLElement;
+  let talkPad: HTMLButtonElement | null = null;
+  function bindPad(button: HTMLButtonElement) {
+    talkPad = button;
+  }
   let slot!: HTMLDivElement;
   let wave!: HTMLDivElement;
   let padFace!: HTMLSpanElement;
@@ -89,7 +155,7 @@ export function VoicePill(props: VoicePillProps) {
   const open = motion.spring(0, LIQUID_OPEN);
   const closing = motion.spring(0, SOFT);
   const length = motion.spring(0, SNAPPY);
-  const talk = motion.spring(untrack(push) ? 1 : 0, SNAPPY);
+  const talk = motion.spring(untrack(openMic) ? 0 : 1, SNAPPY);
 
   function measure() {
     depth = face.offsetHeight;
@@ -153,24 +219,21 @@ export function VoicePill(props: VoicePillProps) {
     face.style.transform = `translateY(${top - gap}px) scale(${0.96 + 0.04 * reveal})`;
   }
 
-  createEffect(
-    () => props.open ?? true,
-    (shown) => {
-      if (shown) {
-        if (open.value < 0.02) closing.jump(0);
-        else closing.to(0);
-        open.to(1, undefined, LIQUID_OPEN);
-      } else {
-        if (open.value > 0.98) closing.jump(1);
-        else closing.to(1);
-        open.to(0, () => untrack(() => props.onClosed)?.(), LIQUID_CLOSE);
-      }
-      if (ready) motion.kick();
-    },
-  );
+  createEffect(visible, (shown) => {
+    if (shown) {
+      if (open.value < 0.02) closing.jump(0);
+      else closing.to(0);
+      open.to(1, undefined, LIQUID_OPEN);
+    } else {
+      if (open.value > 0.98) closing.jump(1);
+      else closing.to(1);
+      open.to(0, () => untrack(() => props.onClosed)?.(), LIQUID_CLOSE);
+    }
+    if (ready) motion.kick();
+  });
 
   createEffect(
-    () => push() || downloading(),
+    () => !openMic() || downloading(),
     (wide) => {
       talk.to(wide ? 1 : 0);
       if (ready) motion.kick();
@@ -192,41 +255,68 @@ export function VoicePill(props: VoicePillProps) {
     observer.observe(dock);
     let holding = false;
     const keyTalks = (event: KeyboardEvent) => {
+      if (!visible() || openMic()) return false;
       const key = props.talkKey.key;
+      if (!completesTalkKey(event, key)) return false;
       const target = event.target;
-      return (
-        completesTalkKey(event, key) &&
-      );
+      if (talkKeyTypes(key) && typingTarget(target)) return false;
+      if (!talkKeyPresses(key) || !(target instanceof Element)) return true;
+      return !target.closest("button, a") || talkPad?.contains(target) === true;
     };
-      if (holding) {
-        if (isTalkKeyPart(event.code, props.talkKey.key)) {
-          if (props.talkKey.key.code !== null) event.preventDefault();
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (holding) {
+          if (isTalkKeyPart(event.code, props.talkKey.key)) {
+            if (props.talkKey.key.code !== null) event.preventDefault();
+            return;
+          }
+          holding = false;
+          props.onTalkCancel();
           return;
         }
+        if (event.repeat || !keyTalks(event)) return;
+        if (props.talkKey.key.code !== null) event.preventDefault();
+        holding = true;
+        props.onTalkStart();
+      },
+      options,
+    );
+    window.addEventListener(
+      "keyup",
+      (event) => {
+        if (!holding || !isTalkKeyPart(event.code, props.talkKey.key)) return;
+        if (props.talkKey.key.code !== null) event.preventDefault();
         holding = false;
-        props.onTalkCancel();
-        return;
-      }
-      if (event.repeat || !keyTalks(event)) return;
-      if (props.talkKey.key.code !== null) event.preventDefault();
-      holding = true;
-      props.onTalkStart();
-      if (!holding || !isTalkKeyPart(event.code, props.talkKey.key)) return;
-      if (props.talkKey.key.code !== null) event.preventDefault();
-      holding = false;
+        props.onTalkEnd();
+      },
+      options,
+    );
     const release = () => {
       if (!holding) return props.onTalkEnd();
       holding = false;
       props.onTalkCancel();
     };
+    window.addEventListener("blur", release, options);
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (document.visibilityState === "hidden") release();
+      },
+      options,
+    );
     return () => {
       observer.disconnect();
       motion.stop();
+      listeners.abort();
+      release();
     };
   });
 
   return (
-    <div class="voice-pill-dock" data-closing={props.open === false ? "" : undefined} ref={dock}>
+    <div class="voice-pill-dock" data-closing={visible() ? undefined : ""} ref={dock}>
       <div class="voice-pill-blur" aria-hidden="true">
         <div />
         <div />
@@ -254,30 +344,31 @@ export function VoicePill(props: VoicePillProps) {
         class="voice-pill"
         aria-label={t("conversation.voice.label", { name: props.agent.name })}
         data-phase={props.phase}
-        data-muted={props.muted ? "" : undefined}
-        inert={props.open === false ? true : undefined}
+        data-muted={mutedInOpenMode() ? "" : undefined}
+        inert={visible() ? undefined : true}
         ref={face}
       >
-        <AgentAvatar
-          agent={props.agent}
-          mood={live() ? "working" : "waiting"}
-          motion="idle"
-          workingFaces
-          class="voice-pill-avatar"
-        />
+        <AgentAvatar agent={props.agent} mood={mood()} motion="idle" workingFaces class="voice-pill-avatar" />
         <span class="voice-pill-phase sr-only" aria-live="polite">
-          {t(props.muted && props.phase === "listening" ? "conversation.voice.phase.muted" : PHASE_LABELS[props.phase])}
+          {status()}
         </span>
         <div class="voice-pill-talk-slot" data-downloading={downloading() ? "" : undefined} ref={slot}>
-          <div class="voice-pill-wave" inert={push() ? true : undefined} ref={wave}>
-              levels={!push() && (hearing() || props.phase === "speaking") ? props.levels.slice(-PILL_LEVELS) : []}
+          <div class="voice-pill-wave" inert={openMic() ? undefined : true} ref={wave}>
+            <VoiceWaveform class="voice-pill-waveform" levels={openLevels()} />
           </div>
+          <HoldToTalk
+            buttonRef={bindPad}
             faceRef={(element) => {
               padFace = element;
             }}
-            inactive={!push()}
-            levels={push() && (hearing() || props.phase === "speaking") ? props.levels.slice(-PILL_LEVELS) : null}
+            inactive={openMic()}
+            disabled={unavailable()}
+            levels={waveform("push")}
             talkKey={props.talkKey}
+            talking={props.talking}
+            onTalkStart={props.onTalkStart}
+            onTalkEnd={props.onTalkEnd}
+          />
           <Show when={downloading()}>
             <div
               class="voice-pill-download"
@@ -295,6 +386,7 @@ export function VoicePill(props: VoicePillProps) {
             </div>
           </Show>
         </div>
+        <TalkModePicker talkMode={props.talkMode} onTalkModeChange={props.onTalkModeChange} />
         <Show when={props.onCycleSpeed}>
           {(cycleSpeed) => (
             <PillAction
@@ -307,7 +399,12 @@ export function VoicePill(props: VoicePillProps) {
             </PillAction>
           )}
         </Show>
-        <div class="voice-pill-mute" inert={push() ? true : undefined}>
+        <div class="voice-pill-mute" inert={openMic() ? undefined : true}>
+          <PillAction onClick={props.onToggleMute} pressed={props.muted} text={t("conversation.voice.mute")}>
+            <Show when={!props.muted} fallback={<MicOff aria-hidden="true" />}>
+              <Mic aria-hidden="true" />
+            </Show>
+          </PillAction>
         </div>
         <PillAction
           text={t("conversation.voice.interrupt")}
@@ -343,18 +440,71 @@ export function VoicePill(props: VoicePillProps) {
   );
 }
 
-  faceRef: (element: HTMLSpanElement) => void;
+interface HoldToTalkProps extends TalkInput {
+  buttonRef(element: HTMLButtonElement): void;
+  faceRef(element: HTMLSpanElement): void;
   inactive: boolean;
-  talkKey: TalkKeyBinding;
+  disabled: boolean;
+  levels: readonly number[] | null;
+}
+
+function HoldToTalk(props: HoldToTalkProps) {
+  const { t } = useText();
+  const label = () => t("conversation.voice.holdToTalk");
+  const pressed = (): "true" | "false" => (props.talking ? "true" : "false");
+  const inert = () => props.inactive || undefined;
+  function capture(event: PointerEvent & { currentTarget: HTMLButtonElement }) {
+    if (event.button === 0) {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      props.onTalkStart();
+    }
+  }
+  function pressEnter(event: KeyboardEvent) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (!event.repeat) props.onTalkStart();
+    }
+  }
+  function releaseEnter(event: KeyboardEvent) {
+    if (event.key === "Enter") release();
+  }
+  function release() {
+    props.onTalkEnd();
+  }
+  return (
+    <Button
+      class="voice-pill-talk"
+      type="button"
+      size="sm"
+      variant="ghost"
+      ref={props.buttonRef}
+      inert={inert()}
+      disabled={props.disabled}
+      aria-label={label()}
       aria-keyshortcuts={talkKeyAria(props.talkKey.key)}
-      inert={props.inactive ? true : undefined}
-      onBlur={() => props.onEnd()}
+      aria-pressed={pressed()}
+      onPointerDown={capture}
+      onLostPointerCapture={release}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onBlur={release}
+      onKeyDown={pressEnter}
+      onKeyUp={releaseEnter}
+      onContextMenu={(event: MouseEvent) => event.preventDefault()}
+    >
       <span class="voice-pill-talk-face" ref={props.faceRef}>
         <span class="voice-pill-talk-row">
+          <Mic aria-hidden="true" />
+          <span class="voice-pill-talk-hint">{label()}</span>
           <TalkKeyCaps binding={props.talkKey} class="voice-pill-talk-key" />
         </span>
         <Show when={props.levels}>{(levels) => <VoiceWaveform levels={levels()} class="voice-pill-waveform" />}</Show>
       </span>
+    </Button>
+  );
+}
+
 function PillAction(props: {
   text: string;
   label?: string;

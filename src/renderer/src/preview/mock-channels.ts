@@ -1,5 +1,4 @@
 import { leadingAddress } from "@openbot/contracts/chat-tag-references";
-import { expandChatTagReferences } from "@openbot/contracts/chat-tag-references";
 import type {
   AgentEvent,
   Channel,
@@ -29,6 +28,7 @@ import {
   isContextResetMarker,
   withBrowserMember,
 } from "@openbot/contracts/ipc";
+import { markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import { sourceText } from "@openbot/i18n/source";
 import { avatarImageDataUrl } from "@openbot/ui/avatar-image";
 
@@ -83,7 +83,7 @@ export function createMockChannels(
           lastMessage: latest
             ? {
                 authorName: latest.author.name,
-                text: expandChatTagReferences(latest.message.text),
+                text: markdownPreviewText(latest.message.text),
                 at: latest.message.createdAt,
               }
             : null,

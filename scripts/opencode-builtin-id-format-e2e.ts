@@ -51,6 +51,10 @@ function answer(request: IncomingMessage, response: ServerResponse, body: string
   response.writeHead(404).end("404 page not found");
 }
 
+const server = createServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => {
+    body += chunk;
   });
   request.on("end", () => answer(request, response, body));
 });

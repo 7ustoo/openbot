@@ -1,45 +1,68 @@
 export interface MarkdownListEdit {
   text: string;
   caret: number;
+  replacements?: MarkdownListReplacement[];
+}
+
+export interface MarkdownListReplacement {
+  start: number;
+  end: number;
+  text: string;
 }
 
 const LIST_ITEM = /^([ \t]*)(?:([-*+])|(\d{1,9})([.)]))([ \t]+)(\[[ xX]\][ \t]+)?/u;
 const THEMATIC_BREAK = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/u;
 const CODE_FENCE = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(`{3,}|~{3,})(.*)$/u;
 
-  shift: 1 | -1,
-    if (!line.trim() || line.length - line.trimStart().length > indent.length) {
-      lineStart += line.length + 1;
-      continue;
-    }
-    replacements.push({ start, end: start + itemNumber.length, text: String(expected + shift) });
-    lines[index] = `${line.slice(0, indent.length)}${expected + shift}${line.slice(indent.length + itemNumber.length)}`;
-export function markdownListLineBreak(text: string, caret: number): MarkdownListEdit | null {
-  const lineStart = text.lastIndexOf("\n", caret - 1) + 1;
-  const nextBreak = text.indexOf("\n", caret);
-  const lineEnd = nextBreak === -1 ? text.length : nextBreak;
-  const line = text.slice(lineStart, lineEnd);
-  if (THEMATIC_BREAK.test(line) || insideCodeFence(text.slice(0, lineEnd))) return null;
-  const item = LIST_ITEM.exec(line);
-  if (!item || lineStart + item[0].length > caret) return null;
-
-  const [marker, indent = "", bullet, number, delimiter, spacing = " ", task] = item;
-  const currentNumber = number === undefined ? null : Number(number);
-  const renumber = (shift: 1 | -1) =>
-    currentNumber === null || delimiter === undefined
-      ? { text, replacements: [] }
-      : renumberFollowingItems(text, lineEnd, indent, currentNumber, delimiter, shift);
-  if (!line.slice(marker.length).trim()) {
-    const renumbered = renumber(-1);
-    return {
-      text: renumbered.text.slice(0, lineStart) + renumbered.text.slice(lineEnd),
-      caret: lineStart,
-      ...(renumbered.replacements.length > 0 ? { replacements: renumbered.replacements } : {}),
-    };
+function numberedSiblings(
+  input: string,
+  after: number,
+  marker: RegExpExecArray,
+  delta: number,
+): MarkdownListReplacement[] {
+  const [, prefix = "", , digits, suffix] = marker;
+  if (!digits) return [];
+  const edits: MarkdownListReplacement[] = [];
+  const siblings = /\n([^\n]*)/gu;
+  siblings.lastIndex = after;
+  for (const match of input.matchAll(siblings)) {
+    const content = match[1] ?? "";
+    const body = content.trimStart();
+    if (!body || content.length - body.length > prefix.length) continue;
+    const next = LIST_ITEM.exec(content);
+    const expected = Number(digits) + edits.length + 1;
+    if (!next?.[3] || next[1] !== prefix || next[4] !== suffix || Number(next[3]) !== expected) break;
+    const offset = match.index + 1 + prefix.length;
+    edits.push({ start: offset, end: offset + next[3].length, text: String(expected + delta) });
   }
-  const insert = `\n${indent}${nextMarker}${spacing}${task ? "[ ] " : ""}`;
-  const renumbered = renumber(1);
-    ...(renumbered.replacements.length > 0 ? { replacements: renumbered.replacements } : {}),
+  return edits;
+}
+
+export function markdownListLineBreak(text: string, caret: number): MarkdownListEdit | null {
+  const begin = text.lastIndexOf("\n", caret - 1) + 1;
+  const newline = text.indexOf("\n", caret);
+  const end = newline < 0 ? text.length : newline;
+  const row = text.slice(begin, end);
+  const match = LIST_ITEM.exec(row);
+  if (!match || caret - begin < match[0].length || THEMATIC_BREAK.test(row)) return null;
+  if (insideCodeFence(text.substring(0, end))) return null;
+
+  const [, padding = "", symbol, number, punctuation, gap, check] = match;
+  const continuing = Boolean(row.slice(match[0].length).trim());
+  const marker = symbol ?? String(Number(number) + 1) + punctuation;
+  const inserted = continuing ? ["\n", padding, marker, gap, check ? "[ ] " : ""].join("") : "";
+  const left = continuing ? caret : begin;
+  const replacements = numberedSiblings(text, end, match, continuing ? 1 : -1);
+  const buffer = [text.substring(0, left), inserted];
+  let offset = continuing ? caret : end;
+  for (const change of replacements) {
+    buffer.push(text.slice(offset, change.start), change.text);
+    offset = change.end;
+  }
+  buffer.push(text.slice(offset));
+  const result: MarkdownListEdit = { text: buffer.join(""), caret: left + inserted.length };
+  if (replacements.length) result.replacements = replacements;
+  return result;
 }
 
 export type MarkdownListIndentDirection = "in" | "out";

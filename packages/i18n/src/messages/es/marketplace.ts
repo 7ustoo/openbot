@@ -399,7 +399,9 @@ export const messages = {
   "marketplace.plugin.vercel.prompt.recentDeployments": "Lista los despliegues de hoy y su estado.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "¿Qué rutas tuvieron errores de ejecución en la última hora?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, almacenamiento y logs",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare permite a los agentes listar y gestionar Workers, registros DNS, R2, D1 y KV a través de la API de Cloudflare, consultar los logs de Workers y buscar en la documentación de Cloudflare. Cada usuario inicia sesión en su propia cuenta de Cloudflare desde el navegador. En la página de consentimiento de Cloudflare, elige Read only: el valor predeterminado, Minimal, no permite que los agentes vean Workers, logs ni registros DNS. Con permisos de escritura, los agentes pueden desplegar y eliminar Workers, cambiar registros DNS y modificar otros ajustes de la cuenta.",
+  "marketplace.plugin.cloudflare.app":
     "Workers, DNS, almacenamiento y logs, mediante el servidor MCP de la API de Cloudflare con inicio de sesión en el navegador.",
   "marketplace.plugin.cloudflare.prompt.workers": "¿Qué Workers hay desplegados en mi cuenta de Cloudflare?",
   "marketplace.plugin.cloudflare.prompt.errors": "¿Qué Cloudflare Workers registraron errores en la última hora?",
@@ -513,9 +515,12 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.draft":
     "Redacta un post de LinkedIn sobre nuestra nueva versión, pero no lo programes.",
   "marketplace.plugin.trypost.tagline": "Programación de publicaciones en redes sociales",
+  "marketplace.plugin.trypost.description":
     "TryPost permite a los agentes listar tus canales conectados, y redactar, programar, poner en cola y publicar publicaciones en X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest y más. Los agentes también pueden leer analíticas, gestionar ideas y aprobaciones, y definir horarios de publicación. Inicia sesión en tu cuenta de TryPost desde el navegador y elige un espacio de trabajo. Los agentes pueden publicar al instante, así que revisa cada publicación antes de aprobarla.",
+  "marketplace.plugin.trypost.app":
     "Canales, publicaciones, cola, ideas y analíticas, mediante el servidor MCP de TryPost con inicio de sesión en el navegador.",
   "marketplace.plugin.trypost.prompt.week": "¿Qué publicaciones están programadas para esta semana?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Redacta una publicación de LinkedIn sobre nuestra nueva versión, pero no la programes.",
   "marketplace.plugin.trypost.prompt.analytics":
     "¿Cuáles de mis publicaciones del mes pasado tuvieron más interacción?",

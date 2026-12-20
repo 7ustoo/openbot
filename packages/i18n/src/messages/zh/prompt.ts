@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/prompt";
+
+export const messages = {
   "prompt.question.label": "助手的提问",
   "prompt.question.cancelled": "提问已作废",
   "prompt.question.expired": "提问已失效",
@@ -8,6 +12,7 @@
   "prompt.question.cancel": "放弃回答",
   "prompt.question.privatePlaceholder": "请输入保密回答",
   "prompt.question.customAnswerFor": "对“{question}”的自定义回答",
+  "prompt.question.skip": "跳过",
   "prompt.question.chooseAll": "选择所有适用项。",
   "prompt.question.somethingElse": "其他",
   "prompt.question.typeAnswer": "输入你的回答",
@@ -16,7 +21,9 @@
   "prompt.approval.answerFailed": "无法回复此审批。请重试。",
   "prompt.approval.grantFailed": "无法保存长期批准。请重试。",
   "prompt.approval.label": "助手审批",
+  "prompt.approval.files": "文件",
   "prompt.approval.agentWorkspace": "助手的工作区",
+  "prompt.approval.allow": "允许",
   "prompt.approval.alwaysAllow": "总是允许",
   "prompt.approval.allowForRequest": "本次请求中允许",
   "prompt.approval.deny": "不允许",
@@ -42,6 +49,7 @@
   "prompt.browser.title.cancelled": "{host} 上的步骤已取消",
   "prompt.browser.title.pending": "请到 {host} 完成这一步",
   "prompt.browser.cancelled": "已作废",
+  "prompt.browser.reload":
     "OpenBot 无法完成密码或验证码的输入。这些字段可能已再次变空。请重新输入所有值，并完成页面上的所有验证。完成登录后，请先重新加载浏览器页面，再选择“我已完成”。在页面重新加载之前，页面检查会一直被阻止。",
   "prompt.browser.continuing": "{name} 继续执行中。",
   "prompt.browser.cancelledBody": "这个浏览器步骤已被取消。",
@@ -108,3 +116,4 @@
   "prompt.creditsHold.mutedServer": "此服务器上的助手不会请求积分",
   "prompt.creditsHold.mutedServerUndo": "要再次收到这些请求，请在服务器设置中打开“{setting}”。",
   "prompt.creditsHold.mutedMember": "助手不会再向你请求积分",
+} as const satisfies PartialTranslation<typeof source>;

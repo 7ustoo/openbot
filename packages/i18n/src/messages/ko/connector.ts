@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/connector";
 
 export const messages = {
+  "connector.github.title": "GitHub",
+  "connector.github.description":
     "이 컴퓨터의 모든 에이전트가 내 GitHub 저장소, 이슈, 풀 리퀘스트와 gh, git을 사용할 수 있어요.",
   "connector.github.connect": "GitHub 연결",
   "connector.github.pendingTitle": "GitHub에 이 코드를 입력하세요",

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/site";
+
+export const messages = {
   "error.site.absolutePath": "Sitenin dizini için mutlak bir yol seçin.",
   "error.site.rootSymlink": "Barındırılan sitelerde sembolik bağlantı kullanılamaz.",
   "error.site.notDirectory": "Site kaynağı bir dizin olmalı.",
@@ -36,3 +40,4 @@
     other:
       "Bu bilgisayar bir sunucu değil ve hesabı {count} etkin site sınırına ulaştı. Başka bir site yayımlamak için bir siteyi silin veya daha fazla site içeren bir plana sahip bulut sunucusu kullanın.",
   },
+} as const satisfies PartialTranslation<typeof source>;

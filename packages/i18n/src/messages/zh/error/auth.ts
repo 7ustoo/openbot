@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/auth";
+
+export const messages = {
   "error.auth.serviceUnavailable": "OpenBot 无法连接账户服务。请检查 API 是否在运行，然后重试。",
   "error.auth.sessionTimeout": "OpenBot 未及时响应。请检查网络连接，然后重试。",
+  "error.auth.networkBlocked":
     "此网络上的防火墙或代理阻止了 OpenBot 访问 {host}。请让网络管理员允许 {host}，然后重试。",
   "error.auth.signInFirst": "请先登录你的 OpenBot 账户。",
   "error.auth.signInRequired": "需要登录。",
@@ -20,3 +25,4 @@
   "error.auth.deliveryTimeout": "OpenBot 未能及时确认是否送达。验证码可能仍会到达；请先检查是否收到，再重新发送。",
   "error.auth.deliveryInterrupted": "在 OpenBot 确认送达之前，连接已中断。请检查是否收到，以免再发送一个验证码。",
   "error.auth.deliveryUnknown": "OpenBot 无法确认登录验证码是否已发送。请先检查是否收到，再重新发送。",
+} as const satisfies PartialTranslation<typeof source>;

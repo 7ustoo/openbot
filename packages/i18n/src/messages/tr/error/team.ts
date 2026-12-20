@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/team";
+
+export const messages = {
   "error.team.ownerNotLinked": "Bu ana makine bir OpenBot sahip hesabına bağlı değil.",
   "error.team.ownerEmailRequired": "Bu ana makineyi oluşturan OpenBot e-postasıyla oturum açın.",
   "error.team.hostNotConfigured": "Ekip ana makinesi yapılandırılmadı.",
@@ -29,6 +33,7 @@
   "error.team.ownerCannotRemove": "Sahip hesabı çıkarılamaz.",
   "error.team.serverNotConfigured": "Ekip sunucusu yapılandırılmadı.",
   "error.team.accountChangedDuringRequest": "İstek sürerken oturum açılan hesap değişti.",
+  "error.team.serverFileUnreadable":
     "Bu bilgisayarın ekip sunucusu dosyası okunamadı. Üzerine yazılmaması için sunucuyu yapılandırmadan önce dosyayı başka bir yere taşıyın.",
   "error.team.emailInvalid": "Lütfen geçerli bir e-posta adresi yazın.",
   "error.team.accountNameTooLong": "Hesap adı fazla uzun.",
@@ -191,6 +196,7 @@
   "error.team.logoNotFound": "Sunucu logosu yok.",
   "error.team.updateRequired": "Güncelleme gerekiyor.",
   "error.team.defaultProviderRequiresV4": "Ana makinenin varsayılan sağlayıcısı için Team API v4 gerekir.",
+  "error.team.newAgentProviderLocalOnly":
     "Yeni ajan, yalnızca ana makinenin kullanabildiği bir sağlayıcıyla başlardı. Ana makinenin varsayılan sağlayıcısını değiştirin.",
   "error.team.hostAnalyticsUnsupported": "Ana makine analitiği bu istemcide desteklenmiyor.",
   "error.team.profileGenerationUnsupported": "Profil oluşturma bu istemcide desteklenmiyor.",
@@ -237,3 +243,4 @@
   "error.team.remoteChatContentRequired": "Uzak içerik ayarı açık veya kapalı olmalıdır.",
   "error.team.turnRetryUnsupported": "Bu sunucu bir turu yeniden deneyemez. Sunucudaki OpenBot'u güncelleyin.",
   "error.team.retryModelInvalid": "Yeniden deneme modeli geçerli değil.",
+} as const satisfies PartialTranslation<typeof source>;

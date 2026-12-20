@@ -135,6 +135,7 @@ interface UpdateServiceOptions {
   autoDownload: boolean;
   earlyAccess?: boolean;
   beforeInstall: (install: UpdateInstallPreparation) => Promise<void>;
+  stageInstall?(): Effect.Effect<void, UpdateOperationFailure>;
   checkSiblingInstances?: (() => Effect.Effect<readonly OpenBotSiblingInstance[], SiblingScanFailed>) | undefined;
   currentUid?: number | undefined;
   platform?: NodeJS.Platform;
@@ -196,25 +197,12 @@ function unsupportedMessage(): string {
 
 export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   readonly #updater: UpdateAdapter;
-  readonly #options: Required<
-    Pick<UpdateServiceOptions, "currentVersion" | "enabled" | "platform" | "initialCheckDelayMs" | "checkIntervalMs">
-  > &
-    Pick<UpdateServiceOptions, "beforeInstall" | "checkSiblingInstances" | "logDirectory" | "shipItDirectory"> & {
-      | "appBundlePath"
-      | "restartFromInstalledCopy"
-      | "appImagePath"
-      | "beforeInstall"
-      | "checkSiblingInstances"
-      | "currentUid"
-      | "handoverPath"
-      | "installRecordPath"
-      | "logDirectory"
-      | "notInstalledUpdate"
-      | "openDownloadPage"
-      | "shipItDirectory"
-      | "updaterCacheDirectory"
-      phaseTimeoutsMs: Record<UpdateBusyPhase, number>;
-    };
+  readonly #options: UpdateServiceOptions & {
+    platform: NodeJS.Platform;
+    initialCheckDelayMs: number;
+    checkIntervalMs: number;
+    phaseTimeoutsMs: Record<UpdateBusyPhase, number>;
+  };
   #status: UpdateStatus;
   #checkTimer: ReturnType<typeof setTimeout> | null = null;
   #phaseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -227,6 +215,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   #operation: UpdateOperation = "check";
   #history: UpdateDiagnosticEvent[] = [];
   readonly #logLock = Semaphore.makeUnsafe(1);
+  readonly #pendingDiagnostics = new Set<Fiber.Fiber<void, UpdateOperationFailure>>();
   readonly #workScope = Scope.makeUnsafe();
   #autoDownload: boolean;
   #earlyAccess: boolean;
@@ -281,11 +270,23 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       message: options.enabled ? null : unsupportedMessage(),
       errorCode: null,
     };
-    this.on("diagnostic", (event) => {
-      const directory = this.#options.logDirectory;
-      if (directory) this.#fork(this.#logLock.withPermit(appendUpdateLog(directory, event)));
-    });
+    const logFolder = options.logDirectory;
+    if (logFolder) this.on("diagnostic", (event) => this.#writeDiagnostic(logFolder, event));
     this.#recordStatus();
+  }
+
+  #writeDiagnostic(directory: string, entry: UpdateDiagnosticEvent) {
+    const append = this.#logLock.withPermit(appendUpdateLog(directory, entry));
+    const job = Effect.runFork(append);
+    this.#pendingDiagnostics.add(job);
+    job.addObserver(() => this.#pendingDiagnostics.delete(job));
+  }
+
+  flushLog(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
+      const current = Array.from(this.#pendingDiagnostics);
+      if (current.length) yield* Fiber.awaitAll(current);
+    });
   }
 
   start(scheduleChecks = true): void {
@@ -349,6 +350,8 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     if (!this.#checksScheduled || !this.#options.enabled || this.#checkTimer) return;
     this.#scheduleCheck(this.#options.initialCheckDelayMs, true);
   }
+
+  readonly installHandedOff = () => this.#teardownCommitted;
 
   getStatus(): UpdateStatus {
     const status = { ...this.#status };
@@ -901,7 +904,12 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     this.#markReady(this.#downloadedVersion);
   }
 
-      return sourceText("error.update.siblingSessionSameAccount");
+  #siblingSessionMessage(siblings: readonly OpenBotSiblingInstance[]): string {
+    const { currentUid } = this.#options;
+    const differentAccount = currentUid === undefined || siblings.some(({ uid }) => uid !== currentUid);
+    return differentAccount ? SIBLING_SESSION_MESSAGE : sourceText("error.update.siblingSessionSameAccount");
+  }
+
   stop(): Effect.Effect<void> {
     return Effect.sync(() => {
       if (this.#checkTimer) clearTimeout(this.#checkTimer);

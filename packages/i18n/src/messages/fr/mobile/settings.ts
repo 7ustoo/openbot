@@ -94,7 +94,7 @@ export const messages = {
   "mobile.settings.sessions.disconnect": "Déconnecter",
   "mobile.settings.sessions.disconnectFailed": "Impossible de déconnecter l’appareil.",
   "mobile.settings.dictation.footer":
-    "La langue que vous parlez à la reconnaissance du téléphone, dans une conversation vocale et en dictée. « Automatique » utilise la première langue des réglages de votre téléphone qu’elle prend en charge.",
+    "La langue que vous parlez à la reconnaissance du téléphone, dans une conversation vocale et en dictée. « Automatique » utilise la langue du clavier avec lequel vous écrivez, sinon la première langue des réglages de votre téléphone qu’elle prend en charge.",
   "mobile.settings.dictation.serviceFooter":
     "La langue que vous parlez, dans une conversation vocale et en dictée. Avec « Automatique », le service vocal détecte la langue.",
   "mobile.settings.dictation.automatic": "Automatique",

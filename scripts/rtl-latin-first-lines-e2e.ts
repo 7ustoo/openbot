@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, type Locator, type Page } from "playwright-core";
+import { dockStoryOptions } from "./browser-fixture";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/rtl-latin-first-lines-e2e");
+const { storybook, browserExecutable } = dockStoryOptions();
 
 interface LineCase {
   name: string;

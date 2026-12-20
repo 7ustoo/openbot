@@ -1,5 +1,12 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/marketplace";
+
+export const messages = {
   "marketplace.category.coding": "Sviluppo software",
+  "marketplace.category.design": "Design",
   "marketplace.category.dataAnalytics": "Dati e analytics",
+  "marketplace.category.documents": "Documenti",
+  "marketplace.category.productivity": "Produttività",
   "marketplace.category.research": "Ricerche",
   "marketplace.category.automation": "Automazioni",
   "marketplace.category.other": "Varie",
@@ -10,18 +17,25 @@
   "marketplace.noMatch.agents": "Nessun agente trovato per questa ricerca.",
   "marketplace.loadMore": "Carica altri",
   "marketplace.version": "Versione: {version}",
+  "marketplace.title": "Marketplace",
   "marketplace.kinds": "Tipi di contenuto del marketplace",
+  "marketplace.tab.agents": "Agenti",
+  "marketplace.tab.skills": "Skill",
 
   "marketplace.description.apps": "Collega gli strumenti e i servizi con cui lavorano i tuoi agenti.",
   "marketplace.description.agents": "Agenti pronti all’uso, con istruzioni e skill proprie.",
   "marketplace.description.skills":
     "Istruzioni con cui un agente impara a svolgere un compito o a usare uno strumento.",
   "marketplace.plugins.missing": "Questo plugin non figura nel catalogo di OpenBot.",
+
   "marketplace.agents.loadingDetail": "Caricamento dettagli agente…",
+  "marketplace.agents.skills": "Skill",
+  "marketplace.agents.routines": "Routine",
   "marketplace.agents.routineInactive": "Inattiva",
   "marketplace.agents.by": "di {name}",
   "marketplace.agents.routineCount": { one: "{count} routine", other: "{count} routine" },
   "marketplace.agents.yours": "I tuoi agenti",
+  "marketplace.agents.all": "Tutti gli agenti",
   "marketplace.agents.missing": "Questo agente non è nel Marketplace.",
   "marketplace.agents.trust.reviewed":
     "Creato da un altro utente di OpenBot. OpenBot lo ha revisionato prima della pubblicazione.",
@@ -31,6 +45,7 @@
   "marketplace.agents.trust.pendingBeforeAdd":
     "Condiviso dal suo creatore prima della revisione di OpenBot. Una volta aggiunto, può agire per tuo conto.",
   "marketplace.agents.source.pending": "Non ancora esaminato",
+
   "marketplace.skill.loading": "Caricamento skill",
   "marketplace.try.readFailed": "Non è stato possibile leggere le skill di questo agente. Riprova.",
   "marketplace.try.enable": "Attiva questa skill nelle impostazioni dell’agente per provarla.",
@@ -38,8 +53,10 @@
   "marketplace.try.update": "Per provare questa versione, aggiorna la skill.",
   "marketplace.try.composerUnavailable": "Il campo di scrittura dell’agente non è disponibile.",
   "marketplace.open": "Vai a {name}",
+  "marketplace.tab.apps": "App",
   "marketplace.crumbs.label": "Percorso",
   "marketplace.search.label": "Cerca nel marketplace",
+  "marketplace.search.placeholder": "Cerca",
   "marketplace.installs": {
     one: "{installs} installazione",
     many: "{installs} di installazioni",
@@ -67,11 +84,23 @@
   "marketplace.empty.apps": "Nel marketplace non ci sono ancora app.",
   "marketplace.empty.skills": "Nel marketplace non ci sono ancora skill.",
   "marketplace.properties.creator": "Creatore",
+  "marketplace.properties.category": "Categoria",
+  "marketplace.properties.version": "Versione",
 
+  "marketplace.properties.updated": "Ultimo aggiornamento",
+  "marketplace.properties.installs": "Installazioni",
+  "marketplace.agent.add": "Aggiungi",
+  "marketplace.agent.addNamed": "Aggiungi {name}",
   "marketplace.agent.addAgent": "Aggiungi l’agente",
+  "marketplace.agent.added": "Aggiunto",
 
   "marketplace.agent.updateAvailable": "Aggiornabile",
+  "marketplace.agent.update": "Aggiorna",
   "marketplace.agent.openChat": "Apri la chat",
+  "marketplace.app.connect": "Connetti",
+  "marketplace.app.reconnect": "Riconnetti",
+  "marketplace.app.connectNamed": "Connetti {name}",
+  "marketplace.app.reconnectNamed": "Riconnetti {name}",
   "marketplace.app.connected": "Connesso",
   "marketplace.app.attention": "Da controllare",
 
@@ -81,6 +110,8 @@
   "marketplace.app.pausedDescription": "Gli agenti non ricevono gli strumenti di {name}. Riconnetti la attiva.",
   "marketplace.app.notConnected": "Non connessa",
   "marketplace.app.paused": "In pausa",
+  "marketplace.app.custom": "Server MCP",
+  "marketplace.app.githubTagline": "Repository, issue e pull request",
   "marketplace.app.onePasswordTagline": "Accedi ai siti con i login che condividi",
   "marketplace.app.slackTagline": "Menzioni e messaggi diretti in Slack",
   "marketplace.app.discordTagline": "Menzioni e messaggi diretti in Discord",
@@ -93,6 +124,7 @@
   "marketplace.xApp.description":
     "X aggiunge a questo server un agente, chiamato anch’esso X. Su X, rispondi a un post qualsiasi e menziona @openbot_ con ciò che vuoi: riassumerlo, tradurlo, scrivere una bozza di risposta, salvare una nota o impostare un promemoria. L’estensione OpenBot per Chrome legge il post e lo invia all’agente X, e X pubblica la tua risposta come sempre. La risposta ti aspetta nella chat di X in OpenBot. L’agente X non pubblica, non mette Mi piace, non segue nessuno e non invia messaggi su X.",
   "marketplace.xApp.developer": "OpenBot",
+  "marketplace.xApp.notSetUp": "Non configurato",
   "marketplace.xApp.setUp": "Configura",
   "marketplace.xApp.howTitle": "Come funziona",
   "marketplace.xApp.howReplyTitle": "Rispondi su X.",
@@ -125,15 +157,23 @@
   "marketplace.xApp.agentDoesReceive": "Riceve ogni post a cui rispondi su X con @openbot_",
   "marketplace.xApp.agentDoesWork": "Riassume, traduce, scrive bozze di risposta, salva note e imposta promemoria",
   "marketplace.xApp.agentDoesNoPost": "Non pubblica mai su X: la risposta ti aspetta nella sua chat",
+  "marketplace.xApp.addAgent": "Aggiungi agente",
   "marketplace.xApp.doneTitle": "X è pronto",
   "marketplace.xApp.doneDescription":
     "Rispondi a un post su X e menziona @openbot_. La risposta ti aspetta nella chat di X.",
   "marketplace.app.onePasswordCategory": "Gestione di login e credenziali",
+  "marketplace.app.yourApps": "Le tue app",
   "marketplace.app.off": "Disattivata",
   "marketplace.app.addCustom": "Aggiungi personalizzata",
+  "marketplace.app.server": "Server",
+  "marketplace.app.command": "Comando",
+  "marketplace.app.address": "Indirizzo",
   "marketplace.app.disconnect.title": "Disconnetti {name}",
+  "marketplace.app.disconnect.description":
     "Rimuovi {name} e le sue skill da questo computer. Potrai connetterlo di nuovo in seguito.",
+  "marketplace.app.disconnect.action": "Disconnetti",
   "marketplace.app.remove.title": "Elimina server",
+  "marketplace.app.remove.description":
     "I tuoi agenti non potranno più usare questo server e le sue impostazioni verranno cancellate.",
   "marketplace.app.remove.action": "Elimina",
   "marketplace.app.remove.confirmTitle": "Eliminare {name}?",
@@ -181,10 +221,14 @@
   "marketplace.app.signInDescription":
     "{name} ha rifiutato l’accesso salvato. I tuoi agenti non possono usarlo finché non accedi di nuovo.",
   "marketplace.plugin.aave.tagline": "Dati e operazioni su Aave",
+  "marketplace.plugin.aave.description":
     "Aave aiuta gli utenti a esplorare i mercati Aave V3 e V4 in tempo reale, controllare le posizioni dei wallet e la governance della DAO, simulare azioni di prestito e preparare transazioni non custodial. Ogni transazione viene restituita non firmata: il plugin legge i mercati e scrive la chiamata, mentre il wallet resta all'utente.",
+  "marketplace.plugin.aave.app":
     "Mercati V3 e V4 in tempo reale, posizioni dei wallet, governance della DAO e transazioni preparate, tramite un unico server MCP.",
+  "marketplace.plugin.aave.prompt.stablecoinYield":
     "Dove posso ottenere il rendimento più alto sulle stablecoin tra i mercati di Aave in questo momento?",
   "marketplace.plugin.aave.prompt.usdcRates": "Quale paga di più per USDC in questo momento, Aave V3 o V4 su Ethereum?",
+  "marketplace.plugin.aave.prompt.healthFactor":
     "Qual è l'health factor di 0x0a42b2f3a0d54157dbd7cc346335a4f1909fc02c, e quanto è lontano dalla liquidazione?",
   "marketplace.plugin.t3Code.tagline": "Avvia e segui i thread di T3 Code",
   "marketplace.plugin.t3Code.description":
@@ -202,6 +246,7 @@
   "marketplace.t3Code.where.title": "Dove viene eseguito T3 Code?",
   "marketplace.t3Code.where.description": "OpenBot si connette al server MCP di quel T3 Code.",
   "marketplace.t3Code.where.choice": "Dove viene eseguito T3 Code",
+  "marketplace.t3Code.where.here": "Questo computer",
   "marketplace.t3Code.where.server": "Server {name}",
   "marketplace.t3Code.where.found": "Trovato",
   "marketplace.t3Code.where.looking": "Ricerca",
@@ -220,21 +265,32 @@
     "Solo questi agenti ricevono gli strumenti di T3 Code. Puoi cambiarlo più tardi in questa pagina.",
   "marketplace.t3Code.agents.label": "Agenti che possono usare T3 Code",
   "marketplace.plugin.canva.tagline": "Progetti grafici, risorse ed esportazioni",
+  "marketplace.plugin.canva.description":
     "Canva permette agli utenti di creare e modificare design a parole, cercare nella propria libreria di design, caricare e organizzare risorse, esportare nel formato che serve a un canale e lasciare commenti dove si lavora. Ogni utente accede al proprio account Canva, e l'agente può fare ciò che può fare quell'account.",
+  "marketplace.plugin.canva.app":
     "Creazione e modifica di design, ricerca nella libreria, gestione di risorse e brand, esportazioni e commenti, tramite un unico server MCP.",
   "marketplace.plugin.canva.prompt.recentDesign": "Mostrami il mio design Canva modificato più di recente.",
+  "marketplace.plugin.canva.prompt.socialResize":
     "Ridimensiona il mio poster di lancio per Instagram ed esporta entrambi come PNG.",
+  "marketplace.plugin.canva.prompt.deckFromNotes":
     "Con queste note di rilascio crea una presentazione Canva di sei slide.",
   "marketplace.plugin.linear.tagline": "Issue e smistamento dei progetti",
+  "marketplace.plugin.linear.description":
     "Linear permette agli agenti di elencare le issue assegnate, fare il triage del backlog, aggiornare gli stati e scrivere nuove issue nel workspace a cui appartiene l'account con cui si è effettuato l'accesso. Ogni utente accede al proprio account Linear tramite il browser.",
+  "marketplace.plugin.linear.app":
     "Ricerca di issue, triage, aggiornamenti di stato e creazione di issue, tramite il server MCP di Linear con accesso dal browser.",
   "marketplace.plugin.linear.prompt.myWeek": "Quali attività ho in carico questa settimana?",
+  "marketplace.plugin.linear.prompt.backlog":
     "Smista il backlog: cosa è fermo da troppo, bloccato o senza assegnatario?",
+  "marketplace.plugin.linear.prompt.newIssue":
     "Apri una issue per il crash nella coda di sincronizzazione con i passaggi per riprodurlo.",
   "marketplace.plugin.notion.tagline": "Documenti e base di conoscenza",
+  "marketplace.plugin.notion.description":
     "Notion permette agli agenti di leggere e scrivere pagine, cercare nel workspace e tenere note delle riunioni e specifiche dove il team già lavora. Ogni utente accede al proprio account Notion tramite il browser.",
+  "marketplace.plugin.notion.app":
     "Ricerca, lettura e scrittura di pagine e navigazione del workspace, tramite il server MCP di Notion con accesso dal browser.",
   "marketplace.plugin.notion.prompt.findSpec": "Trova la specifica di lancio attuale e riassumi le domande aperte.",
+  "marketplace.plugin.notion.prompt.meetingNotes":
     "Trasforma questi punti in una nota di riunione strutturata nel mio spazio del team.",
   "marketplace.plugin.notion.prompt.updateDoc": "Inserisci la nuova checklist di rilascio nel documento di onboarding.",
 
@@ -271,16 +327,24 @@
     "Rifletti sui miei ricordi in Hindsight: quali schemi vedi nel mio lavoro dell'ultimo mese?",
   "marketplace.plugin.hindsight.hint.apiKey": "Crea una chiave nella pagina Connect di Hindsight Cloud.",
   "marketplace.plugin.figma.tagline": "Progetti grafici e prototipi",
+  "marketplace.plugin.figma.description":
     "Figma permette agli agenti di leggere i file di design, ispezionare componenti, stili e variabili e passare le specifiche di produzione agli ingegneri. Si connette al server MCP nell'app desktop di Figma, su questo computer. Il server può solo leggere i design; il supporto alla scrittura è in lavorazione.",
+  "marketplace.plugin.figma.app":
     "Contesto del design, metadati, variabili e screenshot, tramite il server MCP nell'app desktop di Figma. Per ora in sola lettura.",
+  "marketplace.plugin.figma.prompt.handoff":
     "Prepara la consegna del file del checkout: elenca schermate, componenti e stili.",
   "marketplace.plugin.figma.prompt.audit": "Controlla in questo file l'uso incoerente di spaziatura e colori.",
   "marketplace.plugin.figma.prompt.assets": "Estrai le icone di marketing a 2x per il bundle dell’app.",
   "marketplace.plugin.paper.tagline": "Canvas di design basato su HTML e CSS",
+  "marketplace.plugin.paper.description":
     "Paper permette agli agenti di leggere e scrivere il file di design aperto in Paper Desktop: ispezionare artboard, selezioni, stili calcolati, JSX e token, e creare o modificare frame, testo e stili. Installa Paper Desktop, aprilo una volta e apri un file prima di iniziare. OpenBot avvia la CLI di Paper che Paper Desktop installa. Paper non richiede nessuna chiave. Gli strumenti di scrittura modificano il file aperto, quindi controlla ogni scrittura prima di approvarla.",
+  "marketplace.plugin.paper.app":
     "Legge e modifica il file aperto in Paper Desktop usando il server MCP locale inoltrato dalla CLI di Paper. Serve Paper Desktop con un file aperto.",
+  "marketplace.plugin.paper.prompt.implement":
     "Implementa in questo codebase il frame di Paper selezionato, con le nostre convenzioni di codice.",
+  "marketplace.plugin.paper.prompt.codeToDesign":
     "Usa gli stili di questo repository e disegna una pagina delle impostazioni in Paper.",
+  "marketplace.plugin.paper.prompt.tokens":
     "Elenca i token di design nel file Paper aperto e confrontali con il nostro tema.",
   "marketplace.plugin.higgsfield.tagline": "Immagini, video e audio con l'IA",
   "marketplace.plugin.higgsfield.description":
@@ -321,9 +385,12 @@
   "marketplace.plugin.appleApps.prompt.schedule":
     "Trova l'email più recente sulla riunione del progetto e aggiungi la riunione al mio calendario.",
   "marketplace.plugin.sentry.tagline": "Errori e analisi dei crash",
+  "marketplace.plugin.sentry.description":
     "Sentry permette agli agenti di cercare gli errori recenti, ispezionare stack trace e release interessate e riassumere cosa si è rotto dopo un deploy. Ogni utente accede al proprio account Sentry tramite il browser.",
+  "marketplace.plugin.sentry.app":
     "Ricerca di errori, ispezione delle issue e salute delle release, tramite il server MCP di Sentry con accesso dal browser.",
   "marketplace.plugin.sentry.prompt.newErrors": "Quali nuovi errori sono comparsi dopo il deploy di ieri?",
+  "marketplace.plugin.sentry.prompt.topCrash":
     "Spiega il crash principale nel progetto mobile e la sua probabile causa.",
   "marketplace.plugin.sentry.prompt.releaseHealth": "Quanto è in salute la release attuale rispetto alla precedente?",
   "marketplace.plugin.gitlab.tagline": "Issue, merge request e pipeline",
@@ -333,6 +400,7 @@
     "Progetti, issue, merge request, repository e pipeline CI, tramite il server MCP di GitLab con accesso dal browser.",
   "marketplace.plugin.gitlab.prompt.reviewQueue": "Quali merge request aspettano la mia revisione?",
   "marketplace.plugin.gitlab.prompt.failedPipeline": "Perché è fallita l'ultima pipeline sul branch predefinito?",
+  "marketplace.plugin.gitlab.prompt.newIssue":
     "Apri una issue per il crash nella coda di sincronizzazione con i passaggi per riprodurlo.",
   "marketplace.plugin.vercel.tagline": "Deploy, log di build e progetti",
   "marketplace.plugin.vercel.description":
@@ -343,7 +411,9 @@
   "marketplace.plugin.vercel.prompt.recentDeployments": "Elenca i deploy di oggi e il loro stato.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "Quali route hanno avuto errori di runtime nell'ultima ora?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, archiviazione e log",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare permette agli agenti di elencare e gestire Workers, record DNS, R2, D1 e KV tramite l'API di Cloudflare, interrogare i log dei Workers e cercare nella documentazione di Cloudflare. Ogni utente accede al proprio account Cloudflare tramite il browser. Nella pagina di consenso di Cloudflare scegli Sola lettura: l'opzione predefinita, Minimal, non permette agli agenti di vedere Workers, log o record DNS. Con i permessi di scrittura gli agenti possono distribuire ed eliminare Workers, modificare i record DNS e cambiare altre impostazioni dell'account.",
+  "marketplace.plugin.cloudflare.app":
     "Workers, DNS, archiviazione e log, tramite il server MCP dell'API di Cloudflare con accesso dal browser.",
   "marketplace.plugin.cloudflare.prompt.workers": "Quali Worker sono distribuiti nel mio account Cloudflare?",
   "marketplace.plugin.cloudflare.prompt.errors": "Quali Cloudflare Workers hanno registrato errori nell'ultima ora?",
@@ -357,13 +427,17 @@
   "marketplace.plugin.supabase.prompt.tables": "Elenca le tabelle e le colonne del mio database Supabase.",
   "marketplace.plugin.supabase.prompt.errors": "Quali errori ha registrato il mio progetto Supabase nell'ultima ora?",
   "marketplace.plugin.context7.tagline": "Documentazione sempre aggiornata delle librerie",
+  "marketplace.plugin.context7.description":
     "Context7 recupera la documentazione aggiornata e i riferimenti API di librerie e framework, così le risposte usano la versione che il progetto esegue davvero. Non richiede né un account né una chiave.",
+  "marketplace.plugin.context7.app":
     "Ricerca della documentazione aggiornata delle librerie, tramite il server MCP di Context7 senza accesso.",
   "marketplace.plugin.context7.prompt.apiCheck": "Qual è l’API attuale per le liste virtualizzate in questo framework?",
   "marketplace.plugin.context7.prompt.migrate": "Cosa cambia passando dalla v2 alla v3 di questo router?",
   "marketplace.plugin.context7.prompt.example": "Mostra un esempio aggiornato di caricamento file con autenticazione.",
   "marketplace.plugin.stripe.tagline": "Pagamenti e revisione della fatturazione",
+  "marketplace.plugin.stripe.description":
     "Stripe permette agli agenti di cercare pagamenti, clienti e fatture e di preparare link di pagamento, nell'account a cui l'utente con l'accesso effettuato può arrivare. Ogni utente accede al proprio account Stripe tramite il browser.",
+  "marketplace.plugin.stripe.app":
     "Consultazione di pagamenti, clienti e fatture tramite il server MCP di Stripe, con accesso dal browser.",
   "marketplace.plugin.stripe.prompt.payment": "Cerca questo pagamento e spiega perché non è riuscito.",
   "marketplace.plugin.stripe.prompt.customer": "Riassumi le fatture e il saldo da pagare di questo cliente.",
@@ -380,27 +454,35 @@
   "marketplace.plugin.revenuecat.hint.apiKey":
     "Nella dashboard di RevenueCat, apri API keys nel tuo progetto e crea una chiave API segreta. Una chiave di sola lettura basta per vedere i dati.",
   "marketplace.plugin.posthog.tagline": "Analisi del prodotto e flag",
+  "marketplace.plugin.posthog.description":
     "PostHog permette agli agenti di interrogare eventi e funnel, ispezionare i feature flag e riassumere cosa è cambiato dopo una release. Una chiave API personale dalle impostazioni del progetto va in un'unica intestazione Authorization.",
+  "marketplace.plugin.posthog.app":
     "Accesso a eventi, funnel e feature flag tramite il server MCP di PostHog, con una chiave API personale.",
   "marketplace.plugin.posthog.prompt.funnel": "Com'è il funnel di registrazione negli ultimi 14 giorni?",
   "marketplace.plugin.posthog.prompt.flag": "Quali feature flag sono attive per questo utente?",
   "marketplace.plugin.posthog.prompt.release": "L'attivazione è cambiata dopo la release della settimana scorsa?",
   "marketplace.plugin.airtable.tagline": "Basi e record",
+  "marketplace.plugin.airtable.description":
     "Airtable permette agli agenti di elencare le base, leggere e aggiornare i record e riassumere il contenuto delle tabelle. Una chiave API dalla pagina dell'account viene passata al server locale come un'unica variabile d'ambiente.",
+  "marketplace.plugin.airtable.app":
     "Elenco delle basi e accesso ai record tramite un server MCP locale, con una chiave API di Airtable.",
   "marketplace.plugin.airtable.prompt.bases": "A quali basi posso accedere?",
   "marketplace.plugin.airtable.prompt.records": "Fammi un riepilogo della tabella di monitoraggio del lancio.",
   "marketplace.plugin.airtable.prompt.update":
     "Segna come completate le funzionalità rilasciate nella base della roadmap.",
   "marketplace.plugin.firecrawl.tagline": "Estrazione e ricerca sul web",
+  "marketplace.plugin.firecrawl.description":
     "Firecrawl permette agli agenti di fare scraping di pagine, estrarre dati strutturati e cercare sul web tramite un'unica API. Una chiave API dalla dashboard di Firecrawl viene passata al server locale come un'unica variabile d'ambiente.",
+  "marketplace.plugin.firecrawl.app":
     "Scraping delle pagine, estrazione di contenuti e ricerca sul web tramite un server MCP locale, con una chiave API di Firecrawl.",
   "marketplace.plugin.firecrawl.prompt.scrape": "Estrai da questa pagina la tabella dei prezzi come dati strutturati.",
   "marketplace.plugin.firecrawl.prompt.research": "Cerca i prezzi dei concorrenti e cita ogni pagina di origine.",
   "marketplace.plugin.firecrawl.prompt.monitor":
     "Cosa è stato modificato questo mese nella pagina del nostro changelog?",
   "marketplace.plugin.braveSearch.tagline": "Ricerca sul web con privacy",
+  "marketplace.plugin.braveSearch.description":
     "Brave Search permette agli agenti di cercare sul web e i risultati locali senza tracciamento. Una chiave API dalla dashboard dell'API di Brave Search viene passata al server locale come un'unica variabile d'ambiente.",
+  "marketplace.plugin.braveSearch.app":
     "Ricerca sul web e locale, tramite un server MCP locale con una chiave API di Brave.",
   "marketplace.plugin.braveSearch.prompt.search": "Qual è il giudizio dei recensori su questa versione del framework?",
   "marketplace.plugin.braveSearch.prompt.news": "Trova gli annunci di oggi per quest’area di prodotto.",
@@ -416,10 +498,13 @@
     "Aggiungi un riepilogo del lavoro di oggi alla mia nota Registro di lavoro.",
   "marketplace.plugin.obsidian.hint.apiKey": "In Obsidian, apri Settings > Local REST API e copia la chiave API.",
   "marketplace.plugin.resend.tagline": "Email di tipo transazionale",
+  "marketplace.plugin.resend.description":
     "Resend permette agli agenti di inviare email transazionali e controllarne la consegna tramite un'unica API. Una chiave API dalla dashboard di Resend viene passata al server locale come un'unica variabile d'ambiente.",
+  "marketplace.plugin.resend.app":
     "Invio di email e verifica della consegna tramite un server MCP locale, con una chiave API di Resend.",
   "marketplace.plugin.resend.prompt.send": "Invia la bozza dell’annuncio di lancio alla lista dei beta tester.",
   "marketplace.plugin.resend.prompt.status": "L’email della fattura è arrivata al cliente?",
+  "marketplace.plugin.resend.prompt.template":
     "Scrivi la bozza di un'email di reimpostazione della password per il nuovo flusso.",
   "marketplace.plugin.omnisend.tagline": "Marketing via email e SMS",
   "marketplace.plugin.omnisend.description":
@@ -443,17 +528,23 @@
   "marketplace.plugin.postiz.prompt.draft":
     "Scrivi una bozza di post LinkedIn sulla nostra nuova versione, ma non programmarla.",
   "marketplace.plugin.trypost.tagline": "Pianificazione dei social media",
+  "marketplace.plugin.trypost.description":
     "TryPost permette agli agenti di elencare i tuoi canali connessi, e di scrivere bozze, pianificare, mettere in coda e pubblicare post su X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest e altri. Gli agenti possono anche leggere le analisi, gestire idee e approvazioni e impostare gli orari di pubblicazione. Accedi al tuo account TryPost tramite il browser e scegli un workspace. Gli agenti possono pubblicare un post subito, quindi controlla ogni post prima di approvarlo.",
+  "marketplace.plugin.trypost.app":
     "Canali, post, coda, idee e analisi, tramite il server MCP di TryPost con accesso dal browser.",
   "marketplace.plugin.trypost.prompt.week": "Quali post sono pianificati per questa settimana?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Scrivi la bozza di un post LinkedIn sulla nostra nuova release, ma non pianificarlo.",
   "marketplace.plugin.trypost.prompt.analytics":
     "Quali dei miei post del mese scorso hanno ottenuto più coinvolgimento?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub e oltre 1.000 altre app",
+  "marketplace.plugin.composio.description":
     "Composio connette i tuoi agenti a Gmail, Slack, GitHub e a più di 1.000 altre app tramite un unico server MCP. Accedi con il tuo account Composio. Quando un agente ha bisogno di un'app, ti chiede di connetterla.",
+  "marketplace.plugin.composio.app":
     "Le app che connetti nel tuo account Composio. Un agente ti chiede di connettere un'app quando ne ha bisogno.",
   "marketplace.plugin.composio.prompt.inbox":
     "Riassumi le mie email non lette e scrivi le bozze di risposta a quelle urgenti.",
+  "marketplace.plugin.composio.prompt.handoff":
     "Pubblica un riassunto di questa pull request nel canale del nostro team.",
   "marketplace.plugin.composio.prompt.apps": "Quali app e azioni riesci a usare con Composio?",
   "marketplace.plugin.composio.hint.apiKey":
@@ -634,6 +725,7 @@
   "marketplace.auth.apiKey": "Chiave API",
   "marketplace.auth.personalApiKey": "Chiave API personale",
   "marketplace.auth.createKey": "Genera una chiave",
+  "marketplace.skill.doc": "SKILL.md",
   "marketplace.try.in": "Prova con {name}",
 
   "marketplace.skills.yours": "Le tue skill",
@@ -660,6 +752,7 @@
   "marketplace.skills.missing": "Questa skill non è nel Marketplace.",
   "marketplace.skills.state.off": "Disattivata",
   "marketplace.skills.state.repair": "Da riparare",
+  "marketplace.skills.state.update": "Aggiornamento disponibile",
   "marketplace.skills.state.modified": "Modificata da te",
   "marketplace.skills.stateOn": "{state} su {agents}",
   "marketplace.skills.version": "Versione {version}",
@@ -677,6 +770,7 @@
   "marketplace.skills.status.notAdded": "Non aggiunta",
   "marketplace.skills.status.on": "Attiva su {agents}",
   "marketplace.skills.agentCount": { one: "{count} agente", other: "{count} agenti" },
+  "marketplace.skills.allAgents": "tutti gli agenti",
   "marketplace.skills.agentsTitle": "Agenti · {total}",
   "marketplace.skills.agents.search": "Cerca agenti",
   "marketplace.skills.agents.searchName": "Cerca gli agenti con {name}",
@@ -715,6 +809,7 @@
   "marketplace.skills.library.confirm": "Elimina skill",
   "marketplace.skills.library.removedFrom": { one: "Rimossa da {count} agente", other: "Rimossa da {count} agenti" },
   "marketplace.skills.library.unused": "Su nessun agente",
+  "marketplace.skills.library.selectAll": "Seleziona tutto",
   "marketplace.skills.library.deleteCount": { one: "Elimina {count}", other: "Elimina {count}" },
   "marketplace.skills.library.select": "Seleziona {name}",
   "marketplace.skills.library.toDelete": "Skill da eliminare",
@@ -728,28 +823,37 @@
   },
   "marketplace.notice.agentAdded": "{name} è stato aggiunto.",
   "marketplace.notice.agentUpdated": "{name} è stato aggiornato.",
+
   "marketplace.notice.appConnected": "{name} connessa.",
   "marketplace.notice.appDisconnected": "{name} disconnessa.",
   "marketplace.notice.serverRemoved": "{name} è stato eliminato.",
+  "marketplace.notice.skillInstalled": {
     one: "{name} è stata installata su {count} agente.",
     many: "{name} è stata installata su {count} di agenti.",
     other: "{name} è stata installata su {count} agenti.",
+  },
+  "marketplace.notice.skillRemoved": {
     one: "{name} è stata rimossa da {count} agente.",
     many: "{name} è stata rimossa da {count} di agenti.",
     other: "{name} è stata rimossa da {count} agenti.",
+  },
   "marketplace.error.skillPartial": "Per questi agenti {name} è rimasta invariata: {agents}. {reason}",
   "marketplace.error.openLink": "Il link non si è aperto.",
   "marketplace.error.copyLink": "Il link non è stato copiato.",
   "marketplace.error.connectNoServer": "Seleziona un server locale per connettere questa app.",
   "marketplace.error.installNoServer": "Per installare un plugin, scegli un server locale.",
   "marketplace.error.installNoAgent": "Scegli un agente per installare le skill di questo plugin.",
+  "marketplace.error.installLocalOnHost":
     "Installa {name} sul computer che esegue questi agenti: la sua app avvia il proprio server su quel computer.",
+  "marketplace.error.installOnHost":
     "Installa {name} sul computer che esegue questi agenti: la sua app richiede l'accesso dal browser.",
   "marketplace.error.appInvalid": "{name} non può essere aggiunta: {reason}",
 
+  "marketplace.error.appNotConnected": "Impossibile connettere {name}: {reason}",
   "marketplace.error.uninstallNoServer": "Per disinstallare un plugin, scegli un server locale.",
   "marketplace.error.uninstallPartial": "Non è stato possibile rimuovere una parte di {name}. {failures}",
   "marketplace.error.actionFailed": "Impossibile completare l'azione del marketplace. Riprova.",
+  "marketplace.thisAgent": "questo agente",
   "marketplace.plugin.outlookMail.tagline": "Ricerca email, bozze e cartelle",
   "marketplace.plugin.outlookMail.description":
     "Outlook Mail consente agli agenti di cercare e leggere email e conversazioni, scrivere e modificare bozze, organizzare cartelle e contrassegnare i messaggi come letti o contrassegnati. Un agente invia email solo con approvazione: scrive una bozza, OpenBot mostra destinatari, oggetto e testo e l'email parte solo quando il proprietario o un amministratore del server preme Invia. Gli agenti non possono eliminare definitivamente le email normali. Funziona con account personali Outlook.com e account aziendali o scolastici Microsoft 365 tramite Microsoft Graph direttamente da questo server. Un'email di un'altra persona può contenere istruzioni per l'agente, quindi controlla cosa fa dopo aver letto email non attendibili.",
@@ -768,3 +872,4 @@
   "marketplace.plugin.outlookCalendar.prompt.schedule":
     "Pianifica un allineamento di progetto di 30 minuti domani pomeriggio nel mio calendario Outlook.",
   "marketplace.plugin.outlookCalendar.prompt.invites": "Mostra gli inviti del calendario a cui non ho ancora risposto.",
+} as const satisfies PartialTranslation<typeof source>;

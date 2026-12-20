@@ -41,6 +41,7 @@ import type {
   NotificationPreference,
   PublishHostedSiteInput,
   RemoteNetworkRoutePreference,
+  RemoteSessionReusePreference,
   RendererTimingReport,
   ReplaceHostedSiteInput,
   SaveSetupInput,
@@ -206,6 +207,12 @@ export function parseExternalLinkPreference(input: unknown): ExternalLinkPrefere
   const target = isDynamicRecord(input) ? decodeExternalLinkTarget(input.target) : null;
   if (!target) throw new Error("The external link setting is required.");
   return { target };
+}
+
+export function parseRemoteSessionReusePreference(input: unknown): RemoteSessionReusePreference {
+  const keepBetweenRuns = isDynamicRecord(input) ? input.keepBetweenRuns : undefined;
+  if (isBoolean(keepBetweenRuns)) return { keepBetweenRuns };
+  throw new Error("The remote session setting is required.");
 }
 
 export function parseRemoteNetworkRoutePreference(input: unknown): RemoteNetworkRoutePreference {

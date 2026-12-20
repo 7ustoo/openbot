@@ -218,6 +218,15 @@ export const messages = defineMessages("marketplace", {
   "marketplace.app.signInDescription":
     "{name} refused the saved sign-in. Your agents cannot use it until you sign in again.",
 
+  "marketplace.plugin.aave.tagline": "Aave data and transactions",
+  "marketplace.plugin.aave.description":
+    "Aave helps users explore live Aave V3 and V4 markets, review wallet positions and DAO governance, simulate lending actions, and prepare non-custodial transactions. Every transaction is returned unsigned: the plugin reads the markets and writes the call, and the wallet stays with the user.",
+  "marketplace.plugin.aave.app":
+    "Live V3 and V4 markets, wallet positions, DAO governance, and prepared transactions, over one MCP server.",
+  "marketplace.plugin.aave.prompt.stablecoinYield": "Where can I earn the most on stablecoins across Aave right now?",
+  "marketplace.plugin.aave.prompt.usdcRates": "Which pays more for USDC right now, Aave V3 or V4 on Ethereum?",
+  "marketplace.plugin.aave.prompt.healthFactor":
+    "What's the health factor of 0x0a42b2f3a0d54157dbd7cc346335a4f1909fc02c, and how far from liquidation?",
   "marketplace.plugin.t3Code.tagline": "Start and follow T3 Code threads",
   "marketplace.plugin.t3Code.description":
     "Let agents start T3 Code threads in your projects, wait for them and read their results. T3 Code decides what OpenBot may do: Read only, Supervised or Full access.",
@@ -250,6 +259,31 @@ export const messages = defineMessages("marketplace", {
   "marketplace.t3Code.agents.description":
     "Only these agents get the T3 Code tools. You can change this later on this page.",
   "marketplace.t3Code.agents.label": "Agents that can use T3 Code",
+  "marketplace.plugin.canva.tagline": "Designs, assets and exports",
+  "marketplace.plugin.canva.description":
+    "Canva lets users create and edit designs in words, search their own design library, upload and organize assets, export in the format a channel needs, and leave comments where the work is. Each user signs in to their own Canva account, and the agent can do what that account can do.",
+  "marketplace.plugin.canva.app":
+    "Design creation and editing, library search, asset and brand management, exports, and comments, over one MCP server.",
+  "marketplace.plugin.canva.prompt.recentDesign": "Show me my most recently edited Canva design.",
+  "marketplace.plugin.canva.prompt.socialResize": "Resize my launch poster for Instagram and export both as PNG.",
+  "marketplace.plugin.canva.prompt.deckFromNotes": "Turn these release notes into a six-slide Canva presentation.",
+  "marketplace.plugin.linear.tagline": "Issues and project triage",
+  "marketplace.plugin.linear.description":
+    "Linear lets agents list assigned issues, triage the backlog, update statuses, and draft new issues in the workspace the signed-in account belongs to. Each user signs in to their own Linear account through the browser.",
+  "marketplace.plugin.linear.app":
+    "Issue search, triage, status updates, and issue creation, over Linear's MCP server with browser sign-in.",
+  "marketplace.plugin.linear.prompt.myWeek": "What is assigned to me this week?",
+  "marketplace.plugin.linear.prompt.backlog": "Triage the backlog: what is stale, blocked, or missing an owner?",
+  "marketplace.plugin.linear.prompt.newIssue": "File an issue for the crash in the sync queue with reproduction steps.",
+  "marketplace.plugin.notion.tagline": "Docs and knowledge base",
+  "marketplace.plugin.notion.description":
+    "Notion lets agents read and write pages, search the workspace, and keep meeting notes and specs where the team already works. Each user signs in to their own Notion account through the browser.",
+  "marketplace.plugin.notion.app":
+    "Page search, reading, writing, and workspace navigation, over Notion's MCP server with browser sign-in.",
+  "marketplace.plugin.notion.prompt.findSpec": "Find the current launch spec and summarize the open questions.",
+  "marketplace.plugin.notion.prompt.meetingNotes":
+    "Turn these bullets into a structured meeting note in my team space.",
+  "marketplace.plugin.notion.prompt.updateDoc": "Update the onboarding doc with the new release checklist.",
   "marketplace.plugin.cobrain.tagline": "Shared memory for your AI agents",
   "marketplace.plugin.cobrain.description":
     "Cobrain is a Markdown memory that every AI you connect can read and write. Agents load the context of a client or project before working, search past notes and decisions, and save what they learn so the next thread starts where the last one ended. Each user signs in to their own Cobrain account.",
@@ -277,6 +311,25 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.hindsight.prompt.reflect":
     "Reflect on my Hindsight memories: what patterns do you see in my last month of work?",
   "marketplace.plugin.hindsight.hint.apiKey": "Create a key on the Connect page of Hindsight Cloud.",
+  "marketplace.plugin.figma.tagline": "Designs and prototypes",
+  "marketplace.plugin.figma.description":
+    "Figma lets agents read design files, inspect components, styles and variables, and hand production specs to engineers. It connects to the MCP server in the Figma desktop app, on this computer. The server can read designs only; write support is in progress.",
+  "marketplace.plugin.figma.app":
+    "Design context, metadata, variables and screenshots, over the MCP server in the Figma desktop app. Read-only for now.",
+  "marketplace.plugin.figma.prompt.handoff": "Hand off the checkout file: list screens, components, and styles.",
+  "marketplace.plugin.figma.prompt.audit": "Audit this file for inconsistent spacing and color use.",
+  "marketplace.plugin.figma.prompt.assets": "Extract the marketing icons at 2x for the app bundle.",
+  "marketplace.plugin.paper.tagline": "Design canvas built on HTML and CSS",
+  "marketplace.plugin.paper.description":
+    "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. OpenBot starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
+  "marketplace.plugin.paper.app":
+    "Reads and writes the open Paper Desktop file, over the local MCP server that the Paper CLI relays. Needs Paper Desktop with a file open.",
+  "marketplace.plugin.paper.prompt.implement":
+    "Implement the selected Paper frame in this codebase, with our code conventions.",
+  "marketplace.plugin.paper.prompt.codeToDesign":
+    "Use the styles in this repository and design a settings page in Paper.",
+  "marketplace.plugin.paper.prompt.tokens":
+    "List the design tokens in the open Paper file and compare them with our theme.",
   "marketplace.plugin.higgsfield.tagline": "AI images, videos and audio",
   "marketplace.plugin.higgsfield.description":
     "Higgsfield lets agents generate images, videos, characters and audio with Higgsfield models such as Seedance, Kling, Veo and MiniMax Hailuo, check the credit balance, and browse the Asset Library. Results are saved to the user's Higgsfield Assets. Each user signs in to their own Higgsfield account through the browser. Every generation uses credits of that account at standard rates, also on an unlimited plan.",
@@ -314,6 +367,14 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.appleApps.prompt.today": "What is on my Apple Calendar today and tomorrow?",
   "marketplace.plugin.appleApps.prompt.schedule":
     "Find the latest email about the project meeting and add the meeting to my calendar.",
+  "marketplace.plugin.sentry.tagline": "Errors and crash triage",
+  "marketplace.plugin.sentry.description":
+    "Sentry lets agents search recent errors, inspect stack traces and affected releases, and summarize what broke after a deploy. Each user signs in to their own Sentry account through the browser.",
+  "marketplace.plugin.sentry.app":
+    "Error search, issue inspection, and release health, over Sentry's MCP server with browser sign-in.",
+  "marketplace.plugin.sentry.prompt.newErrors": "What new errors appeared since yesterday's deploy?",
+  "marketplace.plugin.sentry.prompt.topCrash": "Explain the top crash in the mobile project and its likely cause.",
+  "marketplace.plugin.sentry.prompt.releaseHealth": "How healthy is the current release compared to the last one?",
   "marketplace.plugin.gitlab.tagline": "Issues, merge requests and pipelines",
   "marketplace.plugin.gitlab.description":
     "GitLab lets agents search projects, read and create issues, review and update merge requests, read repository files and commits, and check CI pipelines and jobs on GitLab.com. Each user signs in to their own GitLab account through the browser. Agents get the same permissions as the user: they can push commits, change issues and merge requests, and merge them. For a self-hosted GitLab, add an MCP server with your GitLab address followed by /api/v4/mcp in the MCP servers settings, and sign in there.",
@@ -330,6 +391,14 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.vercel.prompt.failedBuild": "Why did the last production deployment fail?",
   "marketplace.plugin.vercel.prompt.recentDeployments": "List the deployments from today and their status.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "Which routes had runtime errors in the last hour?",
+  "marketplace.plugin.cloudflare.tagline": "Workers, DNS, storage and logs",
+  "marketplace.plugin.cloudflare.description":
+    "Cloudflare lets agents list and manage Workers, DNS records, R2, D1 and KV through the Cloudflare API, query Workers logs, and search the Cloudflare docs. Each user signs in to their own Cloudflare account through the browser. On Cloudflare's consent page, choose Read only: the default, Minimal, does not let agents see Workers, logs or DNS records. With write permissions, agents can deploy and delete Workers, change DNS records and change other account settings.",
+  "marketplace.plugin.cloudflare.app":
+    "Workers, DNS, storage, and logs, over Cloudflare's API MCP server with browser sign-in.",
+  "marketplace.plugin.cloudflare.prompt.workers": "Which Workers are deployed in my Cloudflare account?",
+  "marketplace.plugin.cloudflare.prompt.errors": "Which Cloudflare Workers logged errors in the last hour?",
+  "marketplace.plugin.cloudflare.prompt.dns": "List the DNS records of each zone in my Cloudflare account.",
   "marketplace.plugin.supabase.tagline": "Databases, logs and edge functions",
   "marketplace.plugin.supabase.description":
     "Supabase lets agents list projects, run SQL, read table schemas and logs, check security and performance advisors, manage edge functions and branches, and search the Supabase docs. Each user signs in to their own Supabase account through the browser and chooses an organization. Agents get full access: they can run SQL that changes or deletes data, apply migrations, deploy edge functions, and create or pause projects.",
@@ -338,6 +407,22 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.supabase.prompt.projects": "Which projects are in my Supabase organization?",
   "marketplace.plugin.supabase.prompt.tables": "List the tables and columns of my Supabase database.",
   "marketplace.plugin.supabase.prompt.errors": "Which errors did my Supabase project log in the last hour?",
+  "marketplace.plugin.context7.tagline": "Current library documentation",
+  "marketplace.plugin.context7.description":
+    "Context7 fetches current documentation and API references for libraries and frameworks, so answers use the version the project actually runs. It needs no account and no key.",
+  "marketplace.plugin.context7.app":
+    "Current library documentation lookup, over the Context7 MCP server with no sign-in.",
+  "marketplace.plugin.context7.prompt.apiCheck": "What is the current API for virtualized lists in this framework?",
+  "marketplace.plugin.context7.prompt.migrate": "What changed between v2 and v3 of this router?",
+  "marketplace.plugin.context7.prompt.example": "Show a current example for authenticated file uploads.",
+  "marketplace.plugin.stripe.tagline": "Payments and billing review",
+  "marketplace.plugin.stripe.description":
+    "Stripe lets agents look up payments, customers, and invoices, and draft payment links, in the account the signed-in user can reach. Each user signs in to their own Stripe account through the browser.",
+  "marketplace.plugin.stripe.app":
+    "Payment, customer, and invoice lookup, over Stripe's MCP server with browser sign-in.",
+  "marketplace.plugin.stripe.prompt.payment": "Look up this payment and explain why it failed.",
+  "marketplace.plugin.stripe.prompt.customer": "Summarize this customer's invoices and outstanding balance.",
+  "marketplace.plugin.stripe.prompt.link": "Draft a payment link for the Pro plan at 49 per month.",
   "marketplace.plugin.revenuecat.tagline": "Subscriptions, products and paywalls",
   "marketplace.plugin.revenuecat.description":
     "RevenueCat lets agents read and change the setup of your in-app subscriptions: apps, products, entitlements, offerings, packages, paywalls and experiments. Agents can also look up customers and their purchases, and read charts and metrics. A RevenueCat secret API key goes into one Authorization header. The key reaches one project. With a read-only key, agents can only read. With a write key, agents can submit products to the App Store for review, grant entitlements to customers, and delete packages, targeting rules and webhooks.",
@@ -350,6 +435,37 @@ export const messages = defineMessages("marketplace", {
     "Which entitlements does this RevenueCat customer have, and when do they expire?",
   "marketplace.plugin.revenuecat.hint.apiKey":
     "In the RevenueCat dashboard, open API keys in your project and create a secret API key. A read-only key is enough to view data.",
+  "marketplace.plugin.posthog.tagline": "Product analytics and flags",
+  "marketplace.plugin.posthog.description":
+    "PostHog lets agents query events and funnels, inspect feature flags, and summarize what changed after a release. A personal API key from the project settings goes into one Authorization header.",
+  "marketplace.plugin.posthog.app":
+    "Event, funnel, and feature-flag access, over PostHog's MCP server with a personal API key.",
+  "marketplace.plugin.posthog.prompt.funnel": "How does the signup funnel look for the last 14 days?",
+  "marketplace.plugin.posthog.prompt.flag": "Which feature flags are enabled for this user?",
+  "marketplace.plugin.posthog.prompt.release": "Did activation change after last week's release?",
+  "marketplace.plugin.airtable.tagline": "Bases and records",
+  "marketplace.plugin.airtable.description":
+    "Airtable lets agents list bases, read and update records, and summarize table contents. An API key from the account page is passed to the local server as one environment variable.",
+  "marketplace.plugin.airtable.app":
+    "Base listing and record access, over a local MCP server with an Airtable API key.",
+  "marketplace.plugin.airtable.prompt.bases": "What bases do I have access to?",
+  "marketplace.plugin.airtable.prompt.records": "Summarize the launch tracker table.",
+  "marketplace.plugin.airtable.prompt.update": "Mark the shipped features as done in the roadmap base.",
+  "marketplace.plugin.firecrawl.tagline": "Web extraction and search",
+  "marketplace.plugin.firecrawl.description":
+    "Firecrawl lets agents scrape pages, extract structured data, and search the web through one API. An API key from the Firecrawl dashboard is passed to the local server as one environment variable.",
+  "marketplace.plugin.firecrawl.app":
+    "Page scraping, extraction, and web search, over a local MCP server with a Firecrawl API key.",
+  "marketplace.plugin.firecrawl.prompt.scrape": "Extract the pricing table from this page as structured data.",
+  "marketplace.plugin.firecrawl.prompt.research": "Research competitor pricing and cite each source page.",
+  "marketplace.plugin.firecrawl.prompt.monitor": "What changed on our changelog page this month?",
+  "marketplace.plugin.braveSearch.tagline": "Private web search",
+  "marketplace.plugin.braveSearch.description":
+    "Brave Search lets agents search the web and local results without tracking. An API key from the Brave Search API dashboard is passed to the local server as one environment variable.",
+  "marketplace.plugin.braveSearch.app": "Web and local search, over a local MCP server with a Brave API key.",
+  "marketplace.plugin.braveSearch.prompt.search": "What are reviewers saying about this framework version?",
+  "marketplace.plugin.braveSearch.prompt.news": "Find today's announcements for this product area.",
+  "marketplace.plugin.braveSearch.prompt.compare": "Compare these two vendors with cited sources.",
   "marketplace.plugin.obsidian.tagline": "Notes in your vault",
   "marketplace.plugin.obsidian.description":
     "Obsidian lets agents search, read and write the notes in your vault, so the vault can be their memory. The local server connects to the Local REST API plugin in the Obsidian app on this computer. The plugin's API key is passed to the local server as one environment variable. Keep Obsidian open while agents use it.",
@@ -359,6 +475,13 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.obsidian.prompt.save": "Save this decision as a new note in my vault.",
   "marketplace.plugin.obsidian.prompt.log": "Add a summary of today's work to my Work log note.",
   "marketplace.plugin.obsidian.hint.apiKey": "In Obsidian, open Settings > Local REST API and copy the API key.",
+  "marketplace.plugin.resend.tagline": "Transactional email",
+  "marketplace.plugin.resend.description":
+    "Resend lets agents send transactional email and check delivery through one API. An API key from the Resend dashboard is passed to the local server as one environment variable.",
+  "marketplace.plugin.resend.app": "Email sending and delivery checks, over a local MCP server with a Resend API key.",
+  "marketplace.plugin.resend.prompt.send": "Send the launch announcement draft to the beta list.",
+  "marketplace.plugin.resend.prompt.status": "Did the invoice email reach the customer?",
+  "marketplace.plugin.resend.prompt.template": "Draft a password-reset email for the new flow.",
   "marketplace.plugin.omnisend.tagline": "Email and SMS marketing",
   "marketplace.plugin.omnisend.description":
     "Omnisend lets agents read campaign and form reports, find contacts and segments, and create and edit campaigns, automations, email templates, forms and products. Each user connects with an API key from their own Omnisend account. Agents can do what the key allows, which can include sending campaigns and deleting data.",
@@ -378,9 +501,22 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.postiz.prompt.channels": "Which social media channels are connected to Postiz?",
   "marketplace.plugin.postiz.prompt.week": "Which posts are scheduled for next week?",
   "marketplace.plugin.postiz.prompt.draft": "Draft a LinkedIn post about our new release, but do not schedule it.",
+  "marketplace.plugin.trypost.tagline": "Social media scheduling",
+  "marketplace.plugin.trypost.description":
+    "TryPost lets agents list your connected channels, and draft, schedule, queue and publish posts on X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest and more. Agents can also read analytics, manage ideas and approvals, and set posting times. Sign in to your TryPost account through the browser and choose a workspace. Agents can publish a post immediately, so review each post before you approve it.",
+  "marketplace.plugin.trypost.app":
+    "Channels, posts, queue, ideas and analytics, over TryPost's MCP server with browser sign-in.",
+  "marketplace.plugin.trypost.prompt.week": "Which posts are scheduled for this week?",
+  "marketplace.plugin.trypost.prompt.draft": "Draft a LinkedIn post about our new release, but do not schedule it.",
+  "marketplace.plugin.trypost.prompt.analytics": "Which of my posts from last month had the most engagement?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub and 1,000+ more apps",
+  "marketplace.plugin.composio.description":
     "Composio connects your agents to Gmail, Slack, GitHub and more than 1,000 other apps through one MCP server. Sign in with your Composio account. When an agent needs an app, it asks you to connect that app.",
+  "marketplace.plugin.composio.app":
     "The apps you connect in your Composio account. An agent asks you to connect an app when it needs it.",
+  "marketplace.plugin.composio.prompt.inbox": "Summarize my unread email and draft replies to the urgent ones.",
+  "marketplace.plugin.composio.prompt.handoff": "Post a summary of this pull request to our team channel.",
+  "marketplace.plugin.composio.prompt.apps": "Which apps and actions can you use through Composio?",
   "marketplace.plugin.composio.hint.apiKey":
     "Use the Composio Connect key that starts with ck_. Find it in your Composio account, in Settings > Sessions & API Key. A project key that starts with ak_ does not work here, because it needs its own session address.",
   "marketplace.plugin.neon.tagline": "Postgres projects, branches and migrations",
@@ -544,6 +680,7 @@ export const messages = defineMessages("marketplace", {
   "marketplace.auth.apiKey": "API key",
   "marketplace.auth.personalApiKey": "Personal API key",
   "marketplace.auth.createKey": "Create a key",
+
   "marketplace.skill.doc": "SKILL.md",
   "marketplace.try.in": "Try in {name}",
 

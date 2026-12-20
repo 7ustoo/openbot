@@ -601,11 +601,9 @@ export class ConversationWriter {
             )
             .run(status, new Date().toISOString(), sequence, input.threadId, input.detail.turnId);
         }
-          this.#core
-            .statement(
-              `UPDATE projection_turns
-            )
-            .run(new Date().toISOString(), sequence, input.threadId);
+        if (input.eventType === "turn.interrupted-by-restart") {
+          this.#interruptOpenTurns(input.threadId, sequence);
+        }
         this.#core
           .statement(`
           INSERT INTO projection_thread_activities
@@ -830,6 +828,15 @@ export class ConversationWriter {
       },
     );
     return result.revision;
+  }
+
+  #interruptOpenTurns(threadId: string, sequence: number): void {
+    const statement = this.#core.statement(`
+      UPDATE projection_turns
+      SET last_event_sequence = $sequence, completed_at = COALESCE(completed_at, $now), status = 'interrupted'
+      WHERE status = 'running' AND thread_id = $thread
+    `);
+    statement.run({ thread: threadId, sequence, now: new Date().toISOString() });
   }
 
   #threadRevision(threadId: string): number {

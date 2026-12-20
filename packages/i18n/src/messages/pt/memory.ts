@@ -1,5 +1,12 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/memory";
+
+export const messages = {
+  "memory.title": "Memórias",
   "memory.single": "Memória",
+  "memory.backToSettings": "Voltar às configurações",
   "memory.backToList": "Voltar às memórias",
+  "memory.closePane": "Fechar detalhes",
   "memory.add": "Incluir memória",
   "memory.new": "Memória nova",
   "memory.newPlaceholder": "Registre um fato ou uma preferência duradoura",
@@ -7,9 +14,12 @@
   "memory.group.always": "Sempre usadas",
   "memory.group.relevant": "Usadas quando relevantes",
   "memory.everyChat": "Usar em todo chat",
+  "memory.inclusion.automatic": "Deixar o agente decidir",
+  "memory.limitAgent":
     "Este agente atingiu o limite de {limit} memórias. Edite, una ou exclua uma memória antes de adicionar outra.",
   "memory.limitAgentArchive":
     "Este agente atingiu o limite de {limit} memórias. Uma nova memória move a memória menos usada para o arquivo.",
+  "memory.limitChannel":
     "Este canal atingiu o limite de {limit} memórias. Edite, una ou exclua uma memória antes de adicionar outra.",
   "memory.loading": "Carregando as memórias…",
   "memory.search": "Buscar memórias",
@@ -40,6 +50,7 @@
   "memory.unknownDate": "Data não informada",
   "memory.clearAll": "Apagar todas as memórias",
   "memory.clearTitle": "Apagar todas as memórias?",
+  "memory.clearDescription":
     "O OpenBot vai remover permanentemente todas as {total} memórias salvas de {name}. As mensagens originais continuam no histórico da conversa.",
   "memory.loadFailed": "Falha ao carregar as memórias.",
   "memory.saveFailed": "Falha ao salvar a memória.",
@@ -50,3 +61,4 @@
   "memory.deleteUndo.title": "Memória excluída",
   "memory.deleteUndo.action": "Desfazer",
   "memory.clearFailed": "Falha ao apagar as memórias.",
+} as const satisfies PartialTranslation<typeof source>;

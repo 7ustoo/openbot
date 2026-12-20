@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/routine";
+
+export const messages = {
   "routine.kind.once": "Tek seferlik",
   "routine.kind.hourly": "Her saat",
   "routine.kind.daily": "Her gün",
@@ -9,6 +13,9 @@
   "routine.feed.eventAgent": "Ajan: {name}",
   "routine.feed.eventChannel": "Kanal: {name}",
   "routine.feed.eventTimezone": "Zaman dilimi: {timezone}",
+  "routine.clock.am": "ÖÖ",
+  "routine.clock.pm": "ÖS",
+  "routine.clock.withMeridiem": "{time} {meridiem}",
   "routine.summary.hourly": "Her saat :{minute}'de",
   "routine.summary.daily": "Her gün {time}",
   "routine.summary.dailySentence": "Her gün {time}",
@@ -22,6 +29,7 @@
   "routine.summary.intervalHours": "{amount} saatte bir",
   "routine.summary.intervalDays": "{amount} günde bir",
   "routine.summary.advanced": "Ayrıntılı zamanlama",
+  "routine.summary.cron": "Cron {expression}",
   "routine.draftSummary.once": "{date} tarihinde {time}, bir kez",
   "routine.draftSummary.everyHours": {
     one: "Saat başı",
@@ -47,12 +55,15 @@
   "routine.days.everyDay": "Haftanın her günü",
   "routine.days.weekdays": "Hafta içi günleri",
   "routine.days.weekends": "Cumartesi ve pazar",
+  "routine.days.range": "{first}–{last}",
   "routine.days.count": {
     one: "{count} gün",
     other: "{count} gün",
   },
   "routine.hours.allDay": "Gün boyu",
   "routine.hours.allDayAt": "Tüm gün :{minute}'de",
+  "routine.hours.window": "{start}–{end}",
+  "routine.hours.windowSameHalf": "{start}–{end} {meridiem}",
   "routine.hours.everyShort": "Her {hours} sa",
   "routine.hours.runsPerDay": {
     one: "Günde bir defa",
@@ -73,6 +84,7 @@
   "routine.date.choose": "Tarih seç",
   "routine.date.previousMonth": "Bir önceki ay",
   "routine.date.nextMonth": "Bir sonraki ay",
+  "routine.time.chipLabel": "{label}: {time}",
   "routine.time.hour": "{label} için saat",
   "routine.time.minute": "{label} için dakika",
   "routine.time.meridiem": "{label} için ÖÖ/ÖS",
@@ -90,6 +102,7 @@
   "routine.picker.cronExpression": "Cron",
   "routine.picker.lateMonthDay": "{day}. günü bulunmayan aylarda çalışmaz.",
   "routine.picker.cronHint": "Beş alan sırasıyla: dakika, saat, ayın günü, ay, haftanın günü.",
+
   "routine.history.title": "Geçmiş",
   "routine.history.empty": "Henüz çalışmadı.",
   "routine.history.manualRun": "Elle · {time}",
@@ -121,6 +134,8 @@
   "routine.card.actions": "{name} için diğer işlemler",
   "routine.runStatus.queued": "Sırada",
   "routine.runStatus.running": "Çalışıyor…",
+
+  "routine.runStatus.needsAttention": "Dikkat gerekiyor",
   "routine.runStatus.succeeded": "Tamamlandı",
   "routine.runStatus.failed": "Başarısız",
   "routine.runStatus.interrupted": "Yarıda kesildi",
@@ -149,12 +164,15 @@
   "routine.card.created": "Rutin eklendi",
   "routine.card.updated": "Rutin yenilendi",
   "routine.card.open": "{name} rutinini göster",
+
   "routine.card.webhookCreated": "Webhook rutini oluşturuldu",
   "routine.card.webhookSecretNote": "İmza sırrını almak için yeniden oluşturun. Ajan sırrı almaz.",
   "routine.card.webhookSecretAgentNote": "İmza sırrını almak için yeniden oluşturun ya da {name} ajanına verin.",
   "routine.card.webhookUpdated": "Webhook rutini güncellendi",
+  "routine.card.webhookChanged": "Değişiklikler kaydedilmedi",
   "routine.card.webhookSaveFailed": "Olaylar kaydedilemedi.",
   "routine.card.webhookFiltersInvalid": "Bir filtrenin JSON Pointer'ı geçerli değil.",
+
   "routine.timezoneMove.title": "Saat diliminiz artık {zone}",
   "routine.timezoneMove.description": {
     one: "{server} üzerindeki {count} rutin {from} saatine göre çalışıyor. {zone} saatine taşınsın mı? Saati aynı kalır.",
@@ -188,14 +206,18 @@
   "routine.calendar.viewDay": "Günlük",
   "routine.calendar.viewWeek": "Haftalık",
   "routine.calendar.viewMonth": "Ay",
+  "routine.calendar.range": "{start} – {end}",
   "routine.calendar.clockChange": "Saatler {day} günü değişir. Rutinler yerel saatlerini korur.",
   "routine.calendar.openDay": "{day} gününe git",
+  "routine.calendar.runLabel": "{name}, {time}, {status}",
   "routine.calendar.more": {
     one: "{count} tane daha",
     other: "{count} tane daha",
   },
+  "routine.calendar.showAll": {
     one: "{day} günündeki çalıştırmayı göster",
     other: "{day} günündeki {count} çalıştırmanın tümünü göster",
+  },
   "routine.calendar.upcoming": "Sıradaki çalışmalar",
   "routine.calendar.upcomingEmpty": "Sırada çalışma yok.",
   "routine.calendar.dayEmpty": "Bu gün hiç çalışma yok.",
@@ -216,7 +238,10 @@
   "routine.calendar.sample.inboxZero": "9:04'te gelen\nkutusu boş",
   "routine.calendar.sample.papers": "2'si okumaya\ndeğer",
   "routine.calendar.sample.replies": "4 yanıt,\n1 arama ayarlı",
+  "routine.calendar.loading": "Rutinler yükleniyor…",
+  "routine.calendar.loadFailed": "Rutinler yüklenemedi.",
   "routine.calendar.tomorrowAt": "Yarın {time}",
+  "routine.calendar.entryMeta": "{when} · {schedule} · {status}",
   "routine.calendar.workflowRunLabel": "{name} iş akışı, {time}, {status}",
   "routine.calendar.openWorkflow": "{name} iş akışını göster",
   "routine.calendar.workflowEntryMeta": "İş akışı · {when} · {schedule} · {status}",
@@ -232,8 +257,11 @@
   "routine.settings.deleteFailed": "Bu rutin silinirken bir sorun çıktı.",
   "routine.settings.testFailed": "Deneme çalıştırması başlatılamadı.",
   "routine.settings.missing": '"{name}" rutini artık yok.',
+
   "routine.settings.backToRoutines": "Rutinlere dön",
   "routine.settings.backToSettings": "Ayarlara geri dön",
+  "routine.settings.routine": "Rutin",
+  "routine.settings.routines": "Rutinler",
   "routine.settings.closeDetails": "Ayrıntıları gizle",
   "routine.settings.create": "Rutin oluştur",
   "routine.settings.loading": "Rutinler getiriliyor…",
@@ -362,3 +390,4 @@
     "Bu alan adındaki bir proxy her isteği değiştirmeden hooks.openbot.run adresine göndermelidir. Bu sunucudaki tüm webhook uç noktaları onu kullanır. Varsayılanı kullanmak için boş bırakın.",
   "routine.webhook.domainChecking": "Alan adı denetleniyor…",
   "routine.webhook.domainFailed": "Alan adı kaydedilemedi.",
+} as const satisfies PartialTranslation<typeof source>;

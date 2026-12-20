@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/connector";
+
+export const messages = {
+  "connector.github.title": "GitHub",
   "connector.github.description": "这台电脑上的每个助手都可以使用你的 GitHub 仓库、Issue 和合并请求，以及 gh 和 git。",
   "connector.github.connect": "接入 GitHub",
   "connector.github.pendingTitle": "在 GitHub 上输入此验证码",
@@ -40,7 +45,9 @@
   "connector.github.codeLabel": "代码：{code}",
   "connector.github.failedTitle": "GitHub 未能连接",
   "connector.github.cancelConnecting": "取消接入 GitHub",
+  "connector.github.connectedSummary": {
     other: "{count} 个仓库 · 这台电脑上的每个助手",
+  },
   "connector.github.done": "好了",
   "connector.github.later": "以后再说",
   "connector.github.disconnectConfirmTitle": "要解除 GitHub 连接吗？",
@@ -48,11 +55,15 @@
   "connector.github.disconnectEffectTools": "每个助手都会失去 GitHub 工具以及 gh 和 git。",
   "connector.github.disconnectEffectRevoke": "随后会打开 GitHub，你可以在那里撤销 OpenBot 的授权。",
   "connector.github.disconnectEffectKept": "对话、文件和助手记忆会保留在这台电脑上。",
+  "connector.github.descriptionHost":
     "{host}上的每个助手都可以使用你的 GitHub 仓库、Issue 和合并请求，以及 gh 和 git。",
+  "connector.github.connectedSummaryHost": {
     other: "{count} 个仓库 · {host}上的每个助手",
+  },
   "connector.github.disconnectConfirmDescriptionHost": "断开连接会从 {host} 上移除 @{login} 的登录信息。",
   "connector.github.disconnectEffectKeptHost": "对话、文件和助手记忆会保留在 {host} 上。",
   "connector.github.keepConnected": "继续保持连接",
+  "connector.github.close": "关闭",
   "connector.github.accountsTitle": "账号",
   "connector.github.accountsDescription": "智能体使用能访问对应仓库的账号。第一个账号是默认账号。",
   "connector.github.addAccount": "添加账号",
@@ -67,12 +78,15 @@
   "connector.dangerZone": "危险区域",
   "connector.statusUnknown": "未知状态",
   "connector.readFailed": "OpenBot 无法读取此连接的状态。",
+  "connector.slack.title": "Slack",
   "connector.slack.description": "人们在 Slack 中提及 @OpenBot 或给它发私信。Slack 调度助手会询问合适的助手并回答。",
   "connector.slack.statusConnected": "已接入",
   "connector.slack.statusAttention": "需要处理",
   "connector.slack.summaryConnected": "{workspace} · Slack 调度助手负责回答",
   "connector.slack.summaryNoAgent": "{workspace} · 暂无助手应答",
+  "connector.slack.attentionTitle": {
     other: "{count} 个工作区需要处理",
+  },
   "connector.slack.attentionDescription": "下方的状态说明了该怎么做。",
   "connector.slack.connect": "接入 Slack",
   "connector.slack.addAgent": "加入助手",
@@ -89,10 +103,16 @@
   "connector.slack.reconnect": "重新接入",
   "connector.slack.pause": "暂停",
   "connector.slack.resume": "继续",
+  "connector.slack.rowAction": "{action}：{name}",
+  "connector.slack.orchestratorTitle": "Slack 调度助手",
+  "connector.slack.orchestratorDescription":
     "此助手接收来自 Slack 的所有请求。简短的请求由它自己回答，其他工作交给合适的助手，并在讨论串中发布回答。",
   "connector.slack.orchestratorNone": "暂无助手应答",
   "connector.slack.orchestratorNoneDescription": "请添加 Slack 调度助手，否则 Slack 不会得到回复。",
+  "connector.slack.inviteNote":
     "OpenBot 会自行加入所有公开频道，以及之后新建的每个公开频道。对于私有频道，请邀请它：/invite @OpenBot。",
+  "connector.slack.stepWorkspace": "工作区",
+  "connector.slack.stepAgent": "助手",
   "connector.slack.connectTitle": "接入 Slack 工作区",
   "connector.slack.connectDescription": "OpenBot 会在工作区中安装一个名为 OpenBot 的应用，并加入所有公开频道。",
   "connector.slack.connectStepBrowser": "Slack 会在你的浏览器中打开",
@@ -102,6 +122,7 @@
   "connector.slack.connectWaiting": "正在等待 Slack。请在浏览器中完成安装。",
   "connector.slack.agentStepTitle": "加入 Slack 调度助手",
   "connector.slack.agentStepDescription": "这个新助手会回复人们在 {workspace} 中发给 @OpenBot 的所有内容。",
+  "connector.slack.orchestratorName": "Slack 调度助手",
   "connector.slack.orchestratorRole": "在 Slack 中回答，并向团队求助",
   "connector.slack.orchestratorDoesReceive": "首先接收每个 Slack 请求",
   "connector.slack.orchestratorDoesDelegate": "会把每项任务分给最合适的助手",
@@ -117,6 +138,7 @@
   "connector.slack.removeEffectKept": "对话和 Slack 调度助手仍保留在 OpenBot 里。",
   "connector.slack.removeEffectDeleted": "Slack 调度助手及其对话会从 OpenBot 中删除。",
   "connector.slack.keep": "继续保持连接",
+  "connector.slack.close": "关闭",
   "connector.slack.addWorkspace": "加入工作区",
   "connector.slack.limitReached": {
     other: "最多只能连接 {count} 个工作区。",
@@ -124,12 +146,17 @@
   "connector.slack.summaryMany": {
     other: "{count} 个工作区 · Slack 调度助手负责回答",
   },
+
+  "connector.discord.title": "Discord",
+  "connector.discord.description":
     "人们在 Discord 服务器的频道中提及 @OpenBot。Discord 调度助手会询问合适的助手并回答。",
   "connector.discord.statusConnected": "已接入",
   "connector.discord.statusAttention": "需要处理",
   "connector.discord.summaryConnected": "{workspace} · Discord 调度助手负责回答",
   "connector.discord.summaryNoAgent": "{workspace} · 暂无助手应答",
+  "connector.discord.attentionTitle": {
     other: "{count} 个 Discord 服务器需要处理",
+  },
   "connector.discord.attentionDescription": "下方的状态说明了该怎么做。",
   "connector.discord.connect": "接入 Discord",
   "connector.discord.addAgent": "加入助手",
@@ -147,10 +174,15 @@
   "connector.discord.reconnect": "重新接入",
   "connector.discord.pause": "暂停",
   "connector.discord.resume": "继续",
+  "connector.discord.rowAction": "{action}：{name}",
+  "connector.discord.orchestratorTitle": "Discord 调度助手",
+  "connector.discord.orchestratorDescription":
     "此助手接收来自 Discord 的所有请求。简短的请求由它自己回答，其他工作交给合适的助手，并在频道中回复答案。",
   "connector.discord.orchestratorNone": "暂无助手应答",
   "connector.discord.orchestratorNoneDescription": "请添加 Discord 调度助手，否则 Discord 不会得到回复。",
   "connector.discord.channelsNote": "OpenBot 能看到其角色有权查看的频道。",
+  "connector.discord.stepWorkspace": "Discord 服务器",
+  "connector.discord.stepAgent": "助手",
   "connector.discord.connectTitle": "接入 Discord 服务器",
   "connector.discord.connectDescription": "OpenBot 会在该 Discord 服务器里加入一个机器人，名为 OpenBot。",
   "connector.discord.connectStepBrowser": "Discord 会在你的浏览器中打开",
@@ -160,6 +192,7 @@
   "connector.discord.connectWaiting": "正在等待 Discord。请在浏览器中完成授权。",
   "connector.discord.agentStepTitle": "加入 Discord 调度助手",
   "connector.discord.agentStepDescription": "这个新助手会回复人们在 {workspace} 中发给 @OpenBot 的所有内容。",
+  "connector.discord.orchestratorName": "Discord 调度助手",
   "connector.discord.orchestratorRole": "在 Discord 中回答，并向团队求助",
   "connector.discord.orchestratorDoesReceive": "首先接收每个 Discord 请求",
   "connector.discord.orchestratorDoesDelegate": "会把每项任务分给最合适的助手",
@@ -176,6 +209,7 @@
   "connector.discord.removeEffectKept": "对话和 Discord 调度助手仍保留在 OpenBot 里。",
   "connector.discord.removeEffectDeleted": "Discord 调度助手及其对话会从 OpenBot 中删除。",
   "connector.discord.keep": "继续保持连接",
+  "connector.discord.close": "关闭",
   "connector.discord.addWorkspace": "加入 Discord 服务器",
   "connector.discord.limitReached": {
     other: "最多只能连接 {count} 个 Discord 服务器。",
@@ -198,12 +232,20 @@
   "connector.discord.accessSave": "保存",
   "connector.discord.accessHostUpdate": "请更新 {host} 上的 OpenBot 以选择角色。",
 
+  "connector.telegram.title": "Telegram",
+  "connector.telegram.description":
     "将 OpenBot 机器人添加到 Telegram 群组，或与它打开私聊。Telegram 调度助手会询问合适的助手并回答。",
   "connector.telegram.statusConnected": "已接入",
   "connector.telegram.statusAttention": "需要处理",
+  "connector.telegram.summaryConnected": {
     other: "{count} 个聊天 · Telegram 调度助手负责回答",
+  },
+  "connector.telegram.summaryNoAgent": {
     other: "{count} 个聊天 · 暂无助手应答",
+  },
+  "connector.telegram.attentionTitle": {
     other: "{count} 个聊天需要处理",
+  },
   "connector.telegram.attentionDescription": "下方的状态说明了该怎么做。",
   "connector.telegram.connect": "接入 Telegram",
   "connector.telegram.addAgent": "加入助手",
@@ -212,11 +254,14 @@
   "connector.telegram.groupDescription": "人们提及该机器人或回复它的消息。",
   "connector.telegram.directDescription": "此聊天中的每条消息都会交给 Telegram 调度助手。",
   "connector.telegram.helpRemoved": "机器人已被移除，或该群组已变为超级群组。请用「关联聊天」重新关联。",
+  "connector.telegram.helpRelayUnavailable":
     "OpenBot 无法在这台电脑上接收 Telegram 消息。请登录，在“服务器设置”中为这台电脑命名，并保持 OpenBot 打开。",
+  "connector.telegram.helpRelayUnavailableHost":
     "{host}上的 OpenBot 无法接收 Telegram 消息。请在 {host} 上登录，在“服务器设置”中为服务器命名，并保持 OpenBot 打开。",
   "connector.telegram.helpError": "OpenBot 无法访问此聊天。请重新连接，或断开该聊天。",
   "connector.telegram.helpNotLinked": "此聊天未关联到此服务器。选择“重新连接”进行关联。",
   "connector.telegram.retryAt": "Telegram 要求 OpenBot 等待。它将在 {time}重试。",
+  "connector.telegram.pause": "暂停",
   "connector.telegram.resume": "继续",
   "connector.telegram.reconnect": "重新接入",
   "connector.telegram.disconnectChat": "解除连接",
@@ -224,14 +269,20 @@
   "connector.telegram.disconnectAllSummary": "所有聊天都将断开，其他人无法再通过 OpenBot 机器人联系你的助手。",
   "connector.telegram.disconnectAllSummaryOrchestrator":
     "所有聊天都将断开，Telegram 调度助手及其对话将从 OpenBot 中删除。",
+  "connector.telegram.rowAction": "{action}：{name}",
   "connector.telegram.linkChat": "关联聊天",
   "connector.telegram.addToGroup": "添加到群组",
   "connector.telegram.openDirectChat": "打开私聊",
+  "connector.telegram.orchestratorTitle": "Telegram 调度助手",
+  "connector.telegram.orchestratorDescription":
     "此助手接收你所有 Telegram 聊天中发给 OpenBot 的消息。简短的消息由它自己回答，其他工作交给合适的助手，并在聊天中发布回答。",
   "connector.telegram.orchestratorNone": "暂无助手应答",
   "connector.telegram.orchestratorNoneDescription": "请添加 Telegram 调度助手，否则 Telegram 不会得到回复。",
   "connector.telegram.mentionNote": "在群组中，提及该机器人或回复它的消息。在私聊中，每条消息都会交给该机器人。",
+  "connector.telegram.stepChat": "聊天",
+  "connector.telegram.stepAgent": "助手",
   "connector.telegram.connectTitle": "绑定 Telegram 聊天",
+  "connector.telegram.connectDescription":
     "将 OpenBot 机器人添加到群组，或与它打开私聊。一个机器人为你所有的聊天服务。",
   "connector.telegram.connectStepBrowser": "Telegram 会在你的浏览器中打开",
   "connector.telegram.connectStepPick": "选取群组，或在私聊中按“开始”",
@@ -239,6 +290,7 @@
   "connector.telegram.connectWaiting": "正在等待 Telegram。请在 Telegram 中选择聊天。",
   "connector.telegram.agentStepTitle": "加入 Telegram 调度助手",
   "connector.telegram.agentStepDescription": "这个新助手会回答 {chat} 以及你之后关联的每个聊天中发给 OpenBot 的消息。",
+  "connector.telegram.orchestratorName": "Telegram 调度助手",
   "connector.telegram.orchestratorRole": "在 Telegram 中回答，并向团队求助",
   "connector.telegram.orchestratorDoesReceive": "首先接收每条发给 OpenBot 的 Telegram 消息",
   "connector.telegram.orchestratorDoesDelegate": "会把每项任务分给最合适的助手",
@@ -252,6 +304,7 @@
   "connector.telegram.removeEffectKept": "对话和 Telegram 调度助手仍保留在 OpenBot 里。",
   "connector.telegram.removeEffectDeleted": "这是最后一个聊天，所以 Telegram 调度助手及其对话会从 OpenBot 中删除。",
   "connector.telegram.keep": "继续保持连接",
+  "connector.telegram.close": "关闭",
   "connector.whatsapp.title": "WhatsApp",
   "connector.whatsapp.description": "把一个 WhatsApp 号码关联到这台电脑。WhatsApp 调度助手会找到合适的助手来回答。",
   "connector.whatsapp.descriptionHost":
@@ -270,6 +323,7 @@
     one: "{count} 个号码需要关注",
     other: "{count} 个号码需要关注",
   },
+  "connector.whatsapp.attentionDescription": "下方状态说明了该怎么做。",
   "connector.whatsapp.connect": "关联 WhatsApp",
   "connector.whatsapp.addAgent": "添加助手",
   "connector.whatsapp.actionFailed": "WhatsApp 没有接受该更改",
@@ -308,6 +362,8 @@
   "connector.whatsapp.failureLanguage": "通知语言",
   "connector.whatsapp.orchestratorTitle": "WhatsApp 调度助手",
   "connector.whatsapp.orchestratorDescription":
+    "该助手接收你所有已关联号码中发给 OpenBot 的消息。简单的问题它自己回答，其余的交给合适的助手处理，并在 WhatsApp 中回答。",
+  "connector.whatsapp.orchestratorNone": "还没有助手回答",
   "connector.whatsapp.orchestratorNoneDescription": "请添加 WhatsApp 调度助手，否则 WhatsApp 中不会有人回答。",
   "connector.whatsapp.note": "在个人号码上，请在“给自己发消息”聊天中发消息。你允许的人给该号码发消息。",
   "connector.whatsapp.stepNumber": "号码",
@@ -354,6 +410,7 @@
   "connector.whatsapp.orchestratorName": "WhatsApp 调度助手",
   "connector.whatsapp.orchestratorRole": "在 WhatsApp 中回答并调度团队",
   "connector.whatsapp.orchestratorDoesReceive": "优先接收所有发给 OpenBot 的 WhatsApp 消息",
+  "connector.whatsapp.orchestratorDoesDelegate": "把每项任务交给最合适的助手",
   "connector.whatsapp.orchestratorDoesAnswer": "在 WhatsApp 聊天中回答",
   "connector.whatsapp.orchestratorModel": "模型",
   "connector.whatsapp.doneTitle": "OpenBot 已关联到 {number}",
@@ -401,7 +458,10 @@
   "connector.whatsapp.deny": "拒绝",
   "connector.whatsapp.deniedToast": "已拒绝 {name} 的请求",
   "connector.whatsapp.deniedToastDetail": "如果对方再次发消息，这里会显示新的请求。",
+  "connector.onePassword.title": "1Password",
+  "connector.onePassword.description":
     "通过服务账户与 OpenBot 共享一个专用的 1Password 保管库，让助手可以在 OpenBot 浏览器中登录网站。",
+  "connector.onePassword.howItWorks":
     "连接后，会在你的 1Password 账户中创建一个“Shared with OpenBot”保管库，以及一个只能读取该保管库的服务账户。OpenBot 会在这台电脑上的浏览器中填写已保存的登录信息，因此只有你移入该保管库的项目才会被共享。助手永远看不到密码。",
   "connector.onePassword.connect": "接入 1Password",
   "connector.onePassword.setupTitle": "开始设置",
@@ -411,6 +471,7 @@
   "connector.onePassword.stepCliReady": "已安装 {version} 版。",
   "connector.onePassword.stepCliMissing": "OpenBot 会从 1Password 将其下载到自己的文件夹中，无需管理员密码。",
   "connector.onePassword.stepCliManual": "OpenBot 无法在这台电脑上安装它。请从 1Password 安装，然后回到此页面。",
+  "connector.onePassword.installCli": "安装",
   "connector.onePassword.stepAppTitle": "启用 CLI 集成",
   "connector.onePassword.stepAppDescription":
     "在 1Password 应用中，打开“设置”>“开发者”，并开启“与 1Password CLI 集成”。",
@@ -419,10 +480,12 @@
   "connector.onePassword.openAppFailed": "OpenBot 未能打开 1Password。",
   "connector.onePassword.checkAgain": "再检查一次",
   "connector.onePassword.stepVaultTitle": "创建共享保管库",
+  "connector.onePassword.stepVaultDescription":
     "OpenBot 会创建“Shared with OpenBot”保管库和一个只能读取它的服务账户。1Password 会请你批准。",
   "connector.onePassword.useTokenDescription": "不走这些步骤，改为粘贴 1Password.com 上的服务账号令牌。",
   "connector.onePassword.useTokenAction": "使用令牌",
   "connector.onePassword.tokenLabel": "服务账户令牌",
+  "connector.onePassword.tokenPlaceholder": "ops_…",
   "connector.onePassword.connectWithToken": "接入",
   "connector.onePassword.approveInApp": "请到 1Password 应用里批准此请求",
   "connector.onePassword.cancel": "放弃",
@@ -438,16 +501,24 @@
   },
   "connector.onePassword.disconnect": "解除连接",
   "connector.onePassword.disconnectTitle": "解除 1Password 连接",
+  "connector.onePassword.disconnectSummary":
     "OpenBot 会忘记该令牌。保管库和服务账户仍保留在 1Password 中；如果不再需要，请在那里移除它们。",
   "connector.onePassword.actionFailed": "OpenBot 未能更改 1Password 连接。",
   "connector.onePassword.statusConnected": "已接入",
   "connector.onePassword.statusConnecting": "正在连接",
+  "connector.onePassword.descriptionHost":
     "通过服务账户与 {host} 上的 OpenBot 共享一个专用的 1Password 保管库，让 {host} 上的助手可以在其浏览器中登录网站。",
+  "connector.onePassword.howItWorksHost":
     "{host} 通过服务账户令牌连接。请在 1Password.com 上创建一个只能读取你与 OpenBot 共享的保管库的服务账户，然后在此粘贴其令牌。{host} 会检查并保存该令牌；这台电脑不会保存。助手永远看不到密码。",
+  "connector.onePassword.disconnectSummaryHost":
     "{host} 会忘记该令牌。保管库和服务账户仍保留在 1Password 中；如果不再需要，请在那里移除它们。",
+  "connector.bitwarden.title": "Bitwarden",
   "connector.bitwarden.description": "使用 Bitwarden 填写浏览器登录信息。",
+  "connector.bitwarden.setup":
     "安装 Bitwarden CLI 并使用 bw login 登录。创建一个名为 Shared with OpenBot 的文件夹，只把允许助手使用的登录信息放进去。运行 bw unlock --raw，并将会话密钥粘贴到下方。不要粘贴你的主密码。",
+  "connector.bitwarden.scope":
     "这台电脑上的所有助手都可以使用 Shared with OpenBot 中匹配的登录信息。OpenBot 使用精确的 HTTPS 来源。它不会使用需要主密码提示或自定义 URI 匹配规则的项目。",
+  "connector.bitwarden.session":
     "会话密钥仅保存在内存中。保管库 8 小时未使用或 OpenBot 退出后，请重新连接。断开连接会停止 OpenBot 的访问；不会锁定其他 Bitwarden 客户端。",
   "connector.bitwarden.sessionKey": "Bitwarden 的会话密钥",
   "connector.bitwarden.connect": "接入 Bitwarden",
@@ -462,6 +533,7 @@
   "connector.bitwarden.descriptionHost": "使用 Bitwarden 或 Vaultwarden 填写 {host} 上的浏览器登录信息。",
   "connector.bitwarden.setupHost":
     "{host} 使用自己的 Bitwarden CLI 登录。请在你的保管库中创建一个名为 Shared with OpenBot 的文件夹，只把允许助手使用的登录信息放进去。在网页保管库中，打开“设置”›“安全”›“密钥”，查看你的 API 密钥。然后在下方输入服务器地址、client_id、client_secret 和你的主密码。",
+  "connector.bitwarden.scopeHost":
     "{host} 上的所有助手都可以使用 Shared with OpenBot 中匹配的登录信息。OpenBot 使用精确的 HTTPS 来源。它不会使用需要主密码提示或自定义 URI 匹配规则的项目。",
   "connector.bitwarden.sessionHost":
     "{host} 会加密保存 API 密钥和主密码，因此重启后可以再次解锁。这台电脑不会保存它们。断开连接会将它们从 {host} 上移除。{host} 必须能通过 HTTPS 访问该服务器地址。",
@@ -536,3 +608,4 @@
     "OpenBot 会删除它在 {host} 上的访问密钥。保管库及其登录信息保留在你的 Proton 账户中。",
   "connector.protonPass.disconnect": "断开连接",
   "connector.protonPass.actionFailed": "OpenBot 无法更改 Proton Pass 连接。",
+} as const satisfies PartialTranslation<typeof source>;

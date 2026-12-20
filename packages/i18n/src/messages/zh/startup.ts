@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/startup";
+
+export const messages = {
   "startup.failedTitle": "OpenBot 没能启动",
   "startup.failedBody": "{message}\n\n你的本地数据没有被重置或覆盖。有关恢复步骤，请查看故障排除指南。",
   "startup.damagedDataBody":
@@ -5,6 +9,7 @@
   "startup.archiveChangedTitle": "OpenBot 文件已被更改",
   "startup.archiveChangedBody":
     "另一个程序更改了 OpenBot 的文件 app.asar。OpenBot 现在仍在运行，但退出后将无法再次打开。\n\n要修复 OpenBot，请重新安装。你的本地数据会保留。",
+  "startup.archiveChangedDownload": "下载 OpenBot",
   "startup.filesDamagedBody": "部分 OpenBot 文件已损坏或缺失。\n\n要修复 OpenBot，请重新安装。你的本地数据会保留。",
   "startup.newerDataUpdatingTitle": "正在更新 OpenBot",
   "startup.newerDataUpdatingBody":
@@ -12,6 +17,7 @@
   "startup.newerDataTitle": "请安装最新版 OpenBot",
   "startup.newerDataBody":
     "较新版本的 OpenBot 保存了你的数据，此版本（{version}）无法打开这些数据。请安装最新版本以打开你的数据。\n\n你的本地数据未被重置或覆盖。",
+  "startup.newerDataDownload": "下载 OpenBot",
   "startup.newerDataGuide": "打开指南",
   "startup.newerDataQuit": "退出",
   "startup.newerDataLoopTitle": "最新版本的 OpenBot 未能打开",
@@ -43,3 +49,4 @@
   "startup.recoveryActionFailed": "OpenBot 无法执行此操作。",
   "startup.databaseCheckTitle": "正在检查数据库",
   "startup.databaseCheckBody": "OpenBot 会在打开前检查你的数据。数据库较大时，这可能需要几分钟。",
+} as const satisfies PartialTranslation<typeof source>;

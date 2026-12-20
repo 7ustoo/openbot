@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/site";
+
+export const messages = {
   "error.site.absolutePath": "请选择网站目录的绝对路径。",
   "error.site.rootSymlink": "托管网站中不允许使用符号链接。",
   "error.site.notDirectory": "网站源必须是目录。",
@@ -34,3 +38,4 @@
     other:
       "该电脑不是服务器，其账户已达到 {count} 个活跃站点的上限。要发布其他站点，请删除一个站点，或使用站点更多套餐的云服务器。",
   },
+} as const satisfies PartialTranslation<typeof source>;

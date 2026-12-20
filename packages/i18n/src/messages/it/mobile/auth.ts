@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/auth";
+
+export const messages = {
   "mobile.auth.logo.animate": "Anima il logo OpenBot",
   "mobile.auth.logo.animateHint": "Fa fare l’occhiolino al logo",
   "mobile.auth.scanQrCode": "Scansiona codice QR",
@@ -14,6 +18,7 @@
   "mobile.auth.scanner.keepCentered": "Tieni il codice QR al centro dell’inquadratura.",
   "mobile.auth.scanner.connectFallback": "OpenBot non è riuscito a collegare questo telefono.",
   "mobile.auth.scanner.cameraFailed": "Non è stato possibile avviare la fotocamera. Riprova.",
+  "mobile.auth.camera.pairingReason":
     "OpenBot usa la fotocamera solo per scansionare il codice QR monouso mostrato nell’app desktop.",
   "mobile.auth.camera.invitationReason": "OpenBot usa la fotocamera solo per scansionare il codice QR dell’invito.",
   "mobile.auth.signIn.title": "I tuoi agenti, dovunque.",
@@ -26,11 +31,13 @@
     "Se usi OpenBot in un browser o su un server, tocca Continua con l'email. Usa l'email del tuo account OpenBot.",
   "mobile.auth.signIn.emailButton": "Continua con l'email",
   "mobile.auth.done.title": "Connesso",
+  "mobile.auth.done.body": "Hai effettuato l'accesso.",
   "mobile.auth.email.title": "Accedi con l'email",
   "mobile.auth.email.description": "Inserisci il tuo indirizzo email. Ti invieremo un codice monouso.",
   "mobile.auth.email.label": "Email",
   "mobile.auth.email.placeholder": "tu@esempio.com",
   "mobile.auth.email.send": "Invia il codice",
+  "mobile.auth.email.sending": "Invio del codice…",
   "mobile.auth.email.tryAgainIn": "Riprova tra {time}",
   "mobile.auth.email.tryAgainInHours": { one: "Riprova tra {count} ora", other: "Riprova tra {count} ore" },
   "mobile.auth.email.tryAgainInDays": { one: "Riprova tra {count} giorno", other: "Riprova tra {count} giorni" },
@@ -38,17 +45,25 @@
   "mobile.auth.email.humanCheckHint":
     "I codici non sono arrivati? Controlla la cartella spam. Oppure completa una breve verifica per ricevere un altro codice.",
   "mobile.auth.email.spamHint": "Non hai ricevuto il codice? Controlla la cartella spam o posta indesiderata.",
+  "mobile.auth.email.checkDelivery": "Controlla la consegna",
+  "mobile.auth.email.checkAgainIn": "Controlla di nuovo tra {time}",
   "mobile.auth.email.codeTitle": "Controlla la posta in arrivo",
+  "mobile.auth.email.codeSent": "Abbiamo inviato un codice a {email}.",
   "mobile.auth.email.codeLabel": "Codice monouso",
   "mobile.auth.email.verifying": "Verifica…",
   "mobile.auth.email.verified": "Verificato",
+  "mobile.auth.email.resend": "Invia di nuovo il codice",
+  "mobile.auth.email.resendIn": "Invia di nuovo tra {time}",
   "mobile.auth.email.resending": "Invio di un nuovo codice…",
   "mobile.auth.email.codeResent": "Abbiamo inviato un nuovo codice.",
+  "mobile.auth.email.sendNewCode": "Invia un nuovo codice",
   "mobile.auth.email.changeEmail": "Cambia email",
   "mobile.auth.email.useQrCode": "Scansiona invece un codice QR",
   "mobile.auth.email.companyNotice": "Questa email accede con il tuo account aziendale.",
   "mobile.auth.email.companyContinue": "Continua con l’accesso aziendale",
   "mobile.auth.email.companyWaiting": "In attesa dell’accesso aziendale…",
+  "mobile.auth.email.developmentCode": "Codice di sviluppo: {code}",
+  "mobile.auth.email.error.invalidEmail": "Inserisci un indirizzo email valido.",
   "mobile.auth.email.suggestion": "Intendevi {email}?",
   "mobile.auth.email.error.undeliverable":
     "Le email a questo indirizzo vengono respinte. Controlla l’indirizzo o usa un’altra email.",
@@ -56,6 +71,7 @@
   "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot non è riuscito a confermare l'invio del codice. Controlla la consegna prima di inviare un altro codice.",
   "mobile.auth.email.error.sendFailed": "OpenBot non è riuscito a inviare il codice. Riprova.",
+  "mobile.auth.email.error.codeIncorrect": "Il codice non è corretto. Riprova.",
   "mobile.auth.email.error.codeExpired": "Questo codice è scaduto. Invia un nuovo codice.",
   "mobile.auth.email.error.tooManyAttempts": "Troppi codici errati. Invia un nuovo codice.",
   "mobile.auth.email.error.verifyFailed": "OpenBot non è riuscito a verificare il codice. Riprova.",
@@ -64,12 +80,16 @@
   "mobile.auth.error.invalidCode": "Questo non è un codice Mobile Connect di OpenBot valido.",
   "mobile.auth.error.codeOutdated": "Genera un nuovo codice Mobile Connect in un’app desktop aggiornata.",
   "mobile.auth.error.alreadySignedIn": "Hai già effettuato l’accesso. Esci prima di connettere un altro account.",
+  "mobile.auth.error.desktopUnreachable":
     "OpenBot non è riuscito a raggiungere il tuo desktop. Tieni entrambi i dispositivi sulla stessa rete Wi-Fi e consenti l’accesso alla rete locale.",
+  "mobile.auth.error.accountServiceUnreachable":
     "OpenBot non è riuscito a contattare il servizio account. Verifica la connessione e riprova.",
   "mobile.auth.error.codeExpired": "Questo codice Mobile Connect non è valido oppure è scaduto.",
+  "mobile.auth.error.revokePreviousFailed":
     "Non è stato possibile revocare la sessione mobile precedente. Controlla la connessione e scansiona di nuovo.",
   "mobile.auth.error.verifyFailed": "OpenBot non ha potuto verificare questa sessione mobile.",
   "mobile.auth.error.sessionsLoadFailed": "Impossibile caricare le sessioni dell’account. Riprova.",
+  "mobile.auth.error.useSignOut": "Usa «Esci» per scollegare questo dispositivo.",
   "mobile.auth.error.desktopSession": "Le sessioni desktop non possono essere disconnesse dal telefono.",
   "mobile.auth.error.disconnectFailed": "Impossibile disconnettere questa sessione. Aggiorna e riprova.",
   "mobile.auth.error.nameLength": "Inserisci un nome visualizzato da 3 a 20 caratteri.",
@@ -93,6 +113,7 @@
   "mobile.auth.extensionSignIn.snooze1h": "Per 1 ora",
   "mobile.auth.extensionSignIn.snooze8h": "Per 8 ore",
   "mobile.auth.extensionSignIn.snooze24h": "Per 24 ore",
+  "mobile.auth.extensionSignIn.snoozeOff": "Finché non le riattivo",
   "mobile.auth.extensionSignIn.snoozedTitle": "Richieste di accesso sospese",
   "mobile.auth.extensionSignIn.snoozedBody":
     "OpenBot ha negato questa richiesta. Le nuove richieste di accesso dell’estensione restano nascoste fino a {time}.",
@@ -109,3 +130,4 @@
     "OpenBot non ha raggiunto il servizio account. L’estensione è ancora in attesa.",
   "mobile.auth.extensionSignIn.expiredTitle": "Richiesta scaduta",
   "mobile.auth.extensionSignIn.expiredBody": "L’estensione ha smesso di attendere. Ricomincia dall’estensione.",
+} as const satisfies PartialTranslation<typeof source>;

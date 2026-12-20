@@ -1,3 +1,4 @@
+import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type { CreateAgentInput } from "@openbot/contracts/ipc";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";

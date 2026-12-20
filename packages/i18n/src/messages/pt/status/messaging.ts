@@ -1,8 +1,13 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/messaging";
+
+export const messages = {
   "status.messaging.working": "Cuidando disso…",
   "status.messaging.queued": "Aguardando o fim de uma solicitação anterior. A resposta chegará aqui.",
   "status.messaging.busy": "Há muitas solicitações em espera. Tente de novo mais tarde.",
   "status.messaging.requestRefused":
     "Uma mensagem de {name} não chegou ao agente porque havia muitas solicitações na fila. Envie de novo quando o agente estiver livre.",
+  "status.messaging.failed":
     "O OpenBot não conseguiu concluir esta solicitação. O anfitrião do OpenBot tem os detalhes.",
   "status.messaging.stalled":
     "O agente não mostrou progresso por muito tempo, então o OpenBot encerrou esta solicitação. Envie a mensagem de novo.",
@@ -21,6 +26,7 @@
   "status.messaging.approvalCommand": "Rodar um comando",
   "status.messaging.approvalFileChange": "Modificar arquivos",
   "status.messaging.approvalPermissions": "Pedir mais permissões",
+  "status.messaging.approve": "Aprovar",
   "status.messaging.deny": "Recusar",
   "status.messaging.approvedBy": "{user} aprovou.",
   "status.messaging.deniedBy": "{user} recusou.",
@@ -35,6 +41,7 @@
     "Nenhum agente pode responder aqui ainda. Adicione o Orquestrador do Discord no OpenBot.",
   "status.messaging.discordOrchestratorName": "Orquestrador do Discord",
   "status.messaging.discordOrchestratorTitle": "Responde no Discord e consulta a equipe",
+  "status.messaging.integrationsSection": "Integrações",
   "status.messaging.signInReceived": "O OpenBot recebeu a instalação do Slack. Pode fechar esta aba.",
   "status.messaging.signInUnknown": "O OpenBot não iniciou esta instalação do Slack. Inicie-a de novo no OpenBot.",
   "status.messaging.telegramNoAgent":
@@ -77,3 +84,4 @@
     "O WhatsApp não aceitou toda esta resposta, então a pessoa recebeu só uma parte.",
   "status.messaging.whatsappOrchestratorName": "Orquestrador do WhatsApp",
   "status.messaging.whatsappOrchestratorTitle": "Responde no WhatsApp e consulta a equipe",
+} as const satisfies PartialTranslation<typeof source>;

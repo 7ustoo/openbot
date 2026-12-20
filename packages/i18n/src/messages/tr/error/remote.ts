@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/remote";
+
+export const messages = {
   "error.remote.desktopSetupClientUpdate": "Uzak masaüstü kurulumunu kullanabilmek için istemciyi güncelleyin.",
   "error.remote.desktopSetupUnavailable": "Uzak masaüstü kurulumu mevcut değil.",
   "error.remote.desktopTestUnavailable": "Uzak masaüstü testi mevcut değil.",
@@ -14,8 +18,10 @@
   "error.remote.linuxNeedsX11": "Linux'ta uzak masaüstü için bir X11 oturumu gerekir. Wayland desteklenmez.",
   "error.remote.macosUpdateRequired":
     "Uzak masaüstü için ana bilgisayarda macOS {version} veya sonrası gerekir. Ana bilgisayarda macOS'i güncelleyin, sonra yeniden deneyin.",
+  "error.remote.runtimeMissing":
     "Sunshine ve Moonlight Web çalışma zamanı eksik veya bu ana makinede desteklenmiyor. OpenBot'un tam sürümünü bir Mac'e, bir Windows x64 ana makinesine veya bir Linux x64 ana makinesine yükleyin, sonra OpenBot'u yeniden başlatın.",
   "error.remote.testActive": "Uzak masaüstü testi devam ediyor. Test bitince yeniden deneyin.",
+  "error.remote.screenRecordingDenied":
     "Ana makine, OpenBot'un ekranını kaydetmesine izin vermedi. Ana makinede ekran kaydına izin verin, sonra tekrar deneyin.",
   "error.remote.windowsSessionDisconnected":
     "Ana makinedeki Windows oturumunun bağlantısı kesik, bu yüzden paylaşılacak ekran yok. Ana makinenin ekranında Windows'ta oturum açın, ardından tekrar deneyin.",
@@ -67,6 +73,7 @@
   "error.remote.inviteAcceptedOtherHost": "Hesap hizmeti farklı bir ana makineyi kabul etti.",
   "error.remote.inviteIdentityChanged": "Davet kabul edilirken davetin ana makine kimliği değişti.",
   "error.remote.localServerRemove": "Yerel sunucuyu kaldıramazsınız.",
+  "error.remote.desktopSetupHostUpdate":
     "Uzak masaüstü kurulumunu kontrol etmek için ana makinede OpenBot'u güncelleyin.",
   "error.remote.desktopTestHostUpdate": "Uzak masaüstü kurulumunu test etmek için ana makinede OpenBot'u güncelleyin.",
   "error.remote.viewerProxyUnavailable": "Yerel uzak görüntüleyici proxy'si mevcut değil.",
@@ -144,8 +151,10 @@
   "error.remote.serverDisconnected": "Sunucunun bağlantısı kesildi.",
   "error.remote.preferencesUnreadable": "Saklanan sohbet tercihlerine erişilemedi.",
   "error.remote.accountAuthRequired": "Hesap kimlik doğrulaması gerekiyor.",
+  "error.remote.pairedIdentityChanged":
     "Eşleştirilmiş masaüstü kimliği eksik veya değişmiş. O masaüstünden yeni bir kod tarayın.",
   "error.remote.permanentInviteNoEmail": "Kalıcı davetler e-postayla gönderilemez.",
+  "error.remote.selfHostedInviteNoEmail":
     "Kendi barındırdığınız bir hesap hizmetinden gelen davet e-postayla gönderilemez. Bağlantıyı kopyalayın.",
   "error.remote.inviteOtherService": "Bu davet başka bir OpenBot hizmetine ait.",
   "error.remote.inviteFingerprintMismatch": "Davetin ana makine kimliği parmak iziyle eşleşmiyor.",
@@ -213,12 +222,17 @@
   "error.remote.hostOtherAccount": "Bu ana makine başka bir hesaba ait.",
   "error.remote.remoteNotConfigured": "Bu OpenBot hizmetinde uzak bağlantılar ayarlanmamış.",
   "error.remote.hostRefused": "Ana makine isteği reddetti ({status}).",
+  "error.remote.formUnavailable": "Bu form artık kullanılamıyor.",
   "error.remote.hostedServerRemoval": "Barındırılan bir sunucuyu silmek için Faturalandırma'yı kullanın.",
   "error.remote.hostRemoved": "Sahibi bu sunucuyu hesaptan kaldırdı.",
   "error.remote.ownerTransferSelf": "Bu sunucunun sahibi zaten sizsiniz. Yeni sahibin e-posta adresini girin.",
   "error.remote.ownerTransferHosted": "OpenBot'un barındırdığı bir sunucunun sahibi değiştirilemez.",
   "error.remote.ownerTransferInvalid":
     "Bu sahiplik devri artık geçerli değil. Sahibinden yeniden göndermesini isteyin.",
+  "error.remote.channelsUnsupported": "Kanalları kullanmak için bu masaüstü sunucusunu güncelleyin.",
+  "error.remote.channelDeleteUnsupported": "Kanalları silmek için bu masaüstü sunucusunu güncelleyin.",
+  "error.remote.historyRefreshFailed": "Mesaj gönderildi, ancak sohbet geçmişi yenilenemedi.",
+  "error.remote.taskHistoryRefreshFailed": "Görev değiştirildi, ancak sohbet geçmişi yenilenemedi.",
   "error.remote.serverNotLoaded": "OpenBot sunucuyu yükleyemedi. Tekrar deneyin.",
   "error.remote.localServerNotStarted":
     "Bu bilgisayardaki sunucu başlamadı. Tekrar deneyin. Başlamazsa OpenBot'u bu bilgisayarda yeniden başlatın.",
@@ -232,3 +246,4 @@
     "Bu bilgisayardaki aracıların, iş akışlarının ve dosya aktarımlarının tamamlanmasını bekleyin. Ardından tekrar deneyin.",
   "error.remote.localServerAccountRemovalFailed":
     "Sunucu kendi bilgisayarında silindi ancak hesap onu hâlâ listeliyor. Hesaptan kaldırmak için yeniden silin.",
+} as const satisfies PartialTranslation<typeof source>;

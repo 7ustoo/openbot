@@ -23,6 +23,7 @@ import {
   usableMcpServers,
 } from "../src/backend/mcp-provider-shapes";
 import { decodeRecordResponse, getRecord, getString } from "../src/backend/protocol";
+import { modelStreamServer } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/codex-mcp-name-clash-e2e");
 const NL = String.fromCharCode(10);
@@ -54,29 +55,18 @@ interface ModelItem {
   content: Array<{ type: string; text: string }>;
 }
 
-interface ModelEvent {
-  type: string;
-  response?: {
-    id: string;
-    status: string;
-    output?: ModelItem[];
-    usage?: { input_tokens: number; output_tokens: number; total_tokens: number };
-  };
-  output_index?: number;
-  item?: ModelItem;
-}
-
 async function startFakeModel() {
   const offered: string[][] = [];
-      offered.push((parsed.tools ?? []).flatMap((tool) => (tool.name?.startsWith("mcp__") ? [tool.name] : [])).sort());
-      const item: ModelItem = {
-        type: "message",
-        role: "assistant",
-        id: "m",
-        content: [{ type: "output_text", text: "done" }],
-      };
-          id: "r",
-    });
+  const server = modelStreamServer((body) => {
+    const parsed: ResponsesRequest = JSON.parse(body || "{}");
+    offered.push((parsed.tools ?? []).flatMap((tool) => (tool.name?.startsWith("mcp__") ? [tool.name] : [])).sort());
+    const item: ModelItem = {
+      type: "message",
+      role: "assistant",
+      id: "m",
+      content: [{ type: "output_text", text: "done" }],
+    };
+    return item;
   });
   return { offered, ...(await listen(server)) };
 }

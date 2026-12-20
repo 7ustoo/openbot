@@ -24,6 +24,7 @@ import {
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { API_KEY_NAME_PATTERN, CONNECTOR_IDS, VAULT_API_KEY_LIMIT, VAULT_NOTES_LIMIT } from "@openbot/contracts/ipc";
 import { OUTLOOK_CALENDAR_SLUG, OUTLOOK_MAIL_SLUG } from "@openbot/contracts/outlook-mcp";
+import { isUiBlockId, UI_ACTION_STYLES, UI_BLOCK_LIMITS } from "@openbot/contracts/ui-blocks";
 import { z } from "zod";
 import pluginCatalog from "../../resources/plugin-catalog/catalog.json";
 import { advertisedJsonSchema } from "./agent/advertised-json-schema";
@@ -185,13 +186,30 @@ export const htmlPreviewToolSchema = z.object({
   appearance: z.enum(["dark", "light"]).optional().describe("The app theme to draw with. The default is dark."),
 });
 
+const uiIdentifier = /^[A-Za-z0-9.:-][A-Za-z0-9_.:-]{0,63}$/;
+const uiBlockIdSchema = z
+  .string()
+  .regex(uiIdentifier)
   .refine(isUiBlockId, "Use another id: botId, recipientBotId, recipientBotIds and senderBotId are reserved.");
+function uiTextSchema(limit: number) {
+  return z.string().nonempty().max(limit);
+}
+
+const uiLabelSchema = uiTextSchema(UI_BLOCK_LIMITS.label);
+const actionStyle = z.enum(UI_ACTION_STYLES).optional().describe("The default is secondary.");
+const uiActionSchema = z.strictObject({
+  id: uiBlockIdSchema,
+  label: uiLabelSchema,
+  style: actionStyle,
   confirm: z
     .boolean()
     .optional()
     .describe(
       "The desktop and web apps ask the user again before they send this action. An app that shows only the plain question does not.",
     ),
+});
+const uiChoices = z.array(uiLabelSchema).min(1).max(UI_BLOCK_LIMITS.selectOptions);
+
 export const routineReportFailureToolSchema = z.object({
   reason: z
     .string()
@@ -223,8 +241,34 @@ export const acknowledgeRequestToolSchema = z.object({
     .describe("A smaller option that the user may prefer, such as Only find the cause."),
 });
 
-  block: z.strictObject({
-  }),
+const confirmationLine = z.strictObject({
+  label: uiLabelSchema,
+  value: z.string().max(UI_BLOCK_LIMITS.text),
+});
+const confirmationMenu = z.strictObject({
+  label: uiLabelSchema,
+  select: uiBlockIdSchema.describe("Use a key other than action. The selected text appears under this key in values."),
+  options: uiChoices.describe("Put the default selection first."),
+});
+const confirmationField = z.union([confirmationLine, confirmationMenu]);
+const holdDuration = z.number().int().min(UI_BLOCK_LIMITS.holdMinMs).max(UI_BLOCK_LIMITS.holdMaxMs);
+const confirmationSchema = z.strictObject({
+  type: z.literal("confirm"),
+  title: uiTextSchema(UI_BLOCK_LIMITS.title),
+  danger: z.boolean().optional().describe("Show a warning and require the user to hold the primary button."),
+  confirmHold: holdDuration.optional(),
+  fields: z.array(confirmationField).max(UI_BLOCK_LIMITS.confirmFields).optional(),
+  preview: uiTextSchema(UI_BLOCK_LIMITS.preview)
+    .optional()
+    .describe("Markdown for the user to review before they confirm."),
+  actions: z.array(uiActionSchema).min(1).max(UI_BLOCK_LIMITS.actions),
+});
+
+export const askUiToolSchema = z.object({
+  blockId: uiBlockIdSchema.optional().describe("Omit this field to let OpenBot assign an ID to the block."),
+  block: confirmationSchema,
+});
+
 const apiKeyNameSchema = z
   .string()
   .regex(API_KEY_NAME_PATTERN)
@@ -812,12 +856,18 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
     ].join(" "),
     shape: acknowledgeRequestToolSchema.shape,
   },
+  {
+    name: "ask_ui",
+    description: [
       "Show a confirm card and stop until the user answers, to approve an action or a draft in its preview, with up to 4 buttons. Information goes in your reply; a question or a choice in ask_user.",
       'Result JSON: {"status":"answered","blockId","actionId","values"}: actionId is the button id; values has the option of each select field by its select key;',
       'actionId "_text" with "text" when the user answered in words. Or {"status":"skipped"}, or {"status":"expired"} when the turn ended first.',
       "Only the server owner or an admin can press a danger button or a button with confirm. A confirmed block is information, not a permission: provider approvals still apply.",
       "Ids: letters, digits and _ . : -, up to 64 characters, not starting with _. Write every field as plain text. Only members who can see you see it.",
       'Example: {"block":{"type":"confirm","title":"Send this to Ann?","fields":[{"label":"To","value":"ann@example.com"}],"preview":"Hi Ann, …","actions":[{"id":"send","label":"Send","style":"primary"},{"id":"edit_preview","label":"Edit"}]}}.',
+    ].join(" "),
+    shape: askUiToolSchema.shape,
+  },
   {
     name: "request_api_key",
     description: [

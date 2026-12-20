@@ -14,6 +14,7 @@ import type {
   NotificationRules,
 } from "@openbot/contracts/ipc";
 import type { LiveActivityRelayPush } from "@openbot/contracts/live-activity-relay";
+import { NOTIFICATION_SEALED_LIMIT } from "@openbot/contracts/notification-relay";
 import {
   TEAM_BOOTSTRAP_CAPABILITIES,
   TEAM_CURRENT_CAPABILITIES,
@@ -33,7 +34,11 @@ import {
   liveActivityKeys,
 } from "@openbot/team-client/live-activity-seal";
 import { defaultNotificationDefaults } from "@openbot/team-client/notification-rules";
-import { type PushNotificationContent, pushNotificationKeys } from "@openbot/team-client/push-notification-seal";
+import {
+  openPushNotification,
+  type PushNotificationContent,
+  pushNotificationKeys,
+} from "@openbot/team-client/push-notification-seal";
 import { Effect } from "effect";
 import {
   liveActivityRoute,
@@ -181,13 +186,15 @@ function readTask(agentId: string, taskId: string): ConversationSnapshot {
   };
 }
 
+let latestReply: ConversationPage["messages"][number] | null = null;
+
 function mainPage(): ConversationPage {
   return {
     agentId: AGENT,
     threadId: MAIN_THREAD,
     activeTurnId: null,
     revision: 1,
-    messages: [],
+    messages: latestReply ? [latestReply] : [],
     references: {},
     pageInfo: { hasOlder: false, olderCursor: null },
   };
@@ -849,6 +856,73 @@ try {
     assert.equal(await sideThreadDestination(target(null), unread, 1_000), null);
     return { loads };
   });
+
+  await step(
+    "Only iPhone main replies include preview data. The sealed payload stays within its size limit.",
+    async () => {
+      liveActivity.remove(IPHONE);
+      registerAndroid(NEW_PHONE, newCapabilities);
+      const originalName = agent.name;
+      const createdAt = new Date(Date.UTC(2026, 10, 30, 12)).toISOString();
+      const receive = (offset: number, device: string) =>
+        waitFor(
+          `a reply for ${device}`,
+          () => sent.slice(offset).find((entry) => entry.push.sessionId === device) ?? null,
+        );
+
+      async function reply(name: string, text: string) {
+        const offset = sent.length;
+        const id = `reply-${name}`;
+        const turnId = `turn-${name}`;
+        latestReply = { id, text, author: "assistant", createdAt, turnId, status: "completed" };
+        events.emit("event", turn(MAIN_THREAD, turnId));
+        const request = await receive(offset, IPHONE);
+        const { sealed } = request.push;
+        assert(sealed.length <= NOTIFICATION_SEALED_LIMIT);
+        const payload = openPushNotification(sealed, SERVER, pushNotificationKeys(secretOf(IPHONE)));
+        assert(payload);
+        assert.equal(payload.previewText, opened(request).previewText);
+        return { id, payload, length: sealed.length, offset };
+      }
+
+      function withoutPreview(content: PushNotificationContent) {
+        const { messageId, createdAt, previewText, previewTruncated } = content;
+        for (const value of [messageId, createdAt, previewText, previewTruncated]) assert.equal(value, undefined);
+      }
+
+      try {
+        for (const [name, text] of [
+          ["markdown", "A **short** answer."],
+          ["punctuation", "One more thing…"],
+        ] as const) {
+          const { id, payload, offset } = await reply(name, text);
+          assert.equal(payload.messageId, id);
+          assert.equal(payload.createdAt, createdAt);
+          assert.equal(payload.previewText, text);
+          assert.equal(payload.previewTruncated, undefined);
+          withoutPreview(opened(await receive(offset, NEW_PHONE)));
+        }
+        const side = sent.length;
+        events.emit("event", sideTurn("preview-other-thread"));
+        assert.equal(opened(await receive(side, IPHONE)).previewText, undefined);
+
+        const long = await reply("large", "文章".repeat(900));
+        assert.equal(long.payload.messageId, long.id);
+        assert.equal(long.payload.createdAt, createdAt);
+        assert.equal(long.payload.previewTruncated, true);
+        const shortened = long.payload.previewText;
+        assert(shortened && shortened.length > 100 && shortened.endsWith("…"));
+
+        agent.name = "abcde".repeat(500);
+        withoutPreview((await reply("large-title", "Preview with a long agent name")).payload);
+        return { cjkSealedChars: long.length, cjkPreviewChars: shortened.length };
+      } finally {
+        latestReply = null;
+        agent.name = originalName;
+        phones.remove(NEW_PHONE);
+      }
+    },
+  );
 
   passed = true;
 } catch (error) {

@@ -43,6 +43,7 @@ export const messages = {
     "OpenBot geçiş anahtarınızın bir kopyasını tutmaz. Bu cüzdan için yalnızca siz imza atabilirsiniz.",
   "vault.near.backup.checked": "{date} tarihinde kontrol edildi",
   "vault.near.backup.check": "Yedeği kontrol et",
+  "vault.near.backup.checkAgain": "Tekrar kontrol et",
   "vault.near.backup.useAnother": "Başka geçiş anahtarı kullan",
   "vault.near.backup.keep": "Bu geçiş anahtarını tut",
   "vault.near.backup.accept": "Bu cihazı kaybedersem fonları kaybedebileceğimi anlıyorum.",
@@ -96,6 +97,7 @@ export const messages = {
   "vault.near.domainAria": "Bugün {domain} alanına ödenen: {spent} / {limit}",
   "vault.near.domainActions": "{domain} işlemleri",
   "vault.near.changeLimit": "Limiti değiştir",
+  "vault.near.alwaysTitle": "{domain} için her zaman izin verilsin mi?",
   "vault.near.limitTitle": "{domain} için günlük limit",
   "vault.near.alwaysBody":
     "Ajanlar, günlük limite kadar {domain} alanına sormadan öder. Diğer ödemeler için yine sohbette size sorulur.",

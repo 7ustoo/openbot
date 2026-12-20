@@ -56,6 +56,7 @@ export const messages = {
   "crm.field.edit": "Editar {field}: {value}",
   "crm.planField.name": "Nome",
   "crm.planField.amount": "Preço",
+  "crm.planField.every": "Período de cobrança",
   "crm.paymentField.label": "Descrição",
   "crm.paymentField.amount": "Valor",
   "crm.paymentField.dueOn": "Data de vencimento",
@@ -63,6 +64,7 @@ export const messages = {
   "crm.paymentField.paidAt": "Data de pagamento",
 
   "crm.owner.none": "Sem responsável",
+  "crm.owner.unknown": "Agente removido",
   "crm.actor.agent": "Um agente",
   "crm.actor.owner": "Você",
 
@@ -124,10 +126,12 @@ export const messages = {
   "crm.private.show": "Mostrar {field} aos agentes",
   "crm.private.hidden": "Os agentes não podem ler {field}",
 
+  "crm.filter.add": "Adicionar filtro",
   "crm.filter.short": "Filtrar",
   "crm.filter.clear": "Limpar filtros",
   "crm.filter.find": "Buscar um filtro",
   "crm.filter.findValue": "Buscar {field}",
+  "crm.filter.none": "Nenhum resultado",
   "crm.filter.remove": "Remover o filtro {field}",
   "crm.filter.more": { one: "{first} e mais {count}", other: "{first} e mais {count}" },
   "crm.filter.status": "Status",
@@ -318,6 +322,7 @@ export const messages = {
   "crm.form.planEditTitle": "Editar plano",
   "crm.form.addPlan": "Adicionar plano",
   "crm.form.planName": "Nome do plano",
+  "crm.form.every": "Período de cobrança",
   "crm.form.startsOn": "Data de início",
   "crm.form.splitTitle": "Dividir {invoice}",
   "crm.form.split": "Dividir",

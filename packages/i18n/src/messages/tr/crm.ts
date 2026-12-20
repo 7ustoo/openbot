@@ -128,6 +128,7 @@ export const messages = {
 
   "crm.filter.add": "Filtre ekle",
   "crm.filter.short": "Filtre",
+  "crm.filter.clear": "Filtreleri temizle",
   "crm.filter.find": "Filtre bul",
   "crm.filter.findValue": "Bul: {field}",
   "crm.filter.none": "Sonuç yok",
@@ -323,6 +324,7 @@ export const messages = {
   "crm.form.addPlan": "Plan ekle",
   "crm.form.planName": "Plan adı",
   "crm.form.every": "Faturalama dönemi",
+  "crm.form.startsOn": "Başlangıç tarihi",
   "crm.form.splitTitle": "Böl: {invoice}",
   "crm.form.split": "Böl",
   "crm.form.splitSum": "Parçaların toplamı {sum}. Toplam {amount} olmalı.",
@@ -353,6 +355,7 @@ export const messages = {
   "crm.source.errorRateLimited": "{source} çok fazla istek aldı. Sonraki senkronizasyon yeniden dener.",
   "crm.source.errorNetwork": "OpenBot {source} ile bağlantı kuramıyor. Sonraki senkronizasyon yeniden dener.",
   "crm.source.errorFailed": "{source} OpenBot'un okuyamadığı bir yanıt gönderdi. Sonraki senkronizasyon yeniden dener.",
+  "crm.source.skipped": "İçe aktarılmadı",
   "crm.source.skippedCurrency": "Başka para birimi: {rows}",
   "crm.source.skippedInterval": "Başka faturalama aralığı: {rows}",
   "crm.source.skippedLimit": "CRM sınırını aşıyor: {rows}",
@@ -361,6 +364,7 @@ export const messages = {
   "crm.connectors.search": "Bağlayıcı ara",
   "crm.connectors.synced": "{time} eşitlendi",
   "crm.source.disconnect": "Bağlantıyı kes",
+  "crm.source.disconnectTitle": "{source} bağlantısı kesilsin mi?",
   "crm.source.disconnectBody":
     "OpenBot senkronizasyonu durdurur ve anahtarı siler. İçe aktarılan satırlar kalır ve bunları değiştirebilirsiniz.",
 } as const satisfies PartialTranslation<typeof source>;

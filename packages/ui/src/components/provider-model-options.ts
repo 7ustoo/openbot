@@ -8,10 +8,15 @@ import type {
   CustomProviderSummary,
   ProviderRuntimeStatus,
 } from "@openbot/contracts/ipc";
-import { CUSTOM_AGENT_DEFAULT_MODEL, isCustomProviderModelId, isFreeOpencodeModel } from "@openbot/contracts/ipc";
+import {
+  agentProviderName,
+  CUSTOM_AGENT_DEFAULT_MODEL,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
+  isAgentProvider,
+  isFreeOpencodeModel,
   isFreeOpencodeModelName,
   isKnownAgentProvider,
+} from "@openbot/contracts/ipc";
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import { currentText } from "../text";
 
@@ -42,7 +47,45 @@ export interface PickerModelGroup {
   models: PickerModel[];
 }
 
-  "github-copilot": "GitHub Copilot",
+const SERVICE_NAMES = new Map([
+  ["chatgpt", "ChatGPT"],
+  ["gemini", "Gemini"],
+  ["github", "GitHub"],
+  ["github-copilot", agentProviderName("copilot")],
+  ["openai", "OpenAI"],
+]);
+
+function providerLabel(id: string): string {
+  const key = id.toLowerCase();
+  if (isAgentProvider(key)) return agentProviderName(key);
+  const title = SERVICE_NAMES.get(key);
+  if (title) return title;
+  const words = id.split(/[-_\s]+/);
+  if (words.at(-1) === "") words.pop();
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+}
+
+function modelGroupName(model: PickerModel) {
+  const { service, provider } = model;
+  if (provider !== "acp" || !service.includes("/")) return service;
+  const path = service.split("/");
+  const label = providerLabel(path.pop() ?? "");
+  return `${path.join("/")} · ${label}`;
+}
+
+function modelDisplayParts(model: ClientAgentModelOption) {
+  const parts = splitServiceName(model.provider, model.name);
+  if (model.provider !== "acp") return parts;
+  const route = model.id.split("/", 3);
+  const provider = route.length === 3 ? route[1] : undefined;
+  const nameParts = parts.name.split("/");
+  if (nameParts.length > 1 && (!provider || provider === nameParts[0])) nameParts.shift();
+  return {
+    service: provider ? [parts.service, provider].join("/") : parts.service,
+    name: nameParts.join("/"),
+  };
+}
+
 function openRouterLab(id: string): string {
   return id.split("/", 1)[0] ?? "";
 }
@@ -112,7 +155,7 @@ export function pickerModels(
           variants: [],
         };
       }
-      let { service, name } = splitServiceName(model.provider, model.name);
+      let { service, name } = modelDisplayParts(model);
       let piEndpointModel = false;
       if (model.provider === "pi") {
         const separator = model.id.indexOf("/");
@@ -134,11 +177,13 @@ export function pickerModels(
           name = name.slice(provider + 3);
         }
       }
+      const firstCharacter = name.search(/[^\s:–—-]/);
+      name = firstCharacter < 0 ? model.id : name.slice(firstCharacter);
       return {
         id: model.id,
         provider: model.provider,
         name,
-        service: separator < 0 ? "" : model.name.slice(0, separator),
+        service,
         free:
           (model.provider === "opencode" && isFreeOpencodeModel(model.id, name)) ||
           (model.provider === "openrouter" && model.id.endsWith(":free")) ||
@@ -157,9 +202,9 @@ export function groupPickerModels(models: PickerModel[], search: string): Picker
   const tiers = new Map<string, number>();
   for (const model of models) {
     if (!`${model.service} ${model.name}`.toLowerCase().includes(query)) continue;
-    const group = groups.get(model.service) ?? { name: model.service, models: [] };
-    group.models.push(model);
-    groups.set(model.service, group);
+    const group = groups.get(model.service);
+    if (group) group.models.push(model);
+    else groups.set(model.service, { name: modelGroupName(model), models: [model] });
     tiers.set(model.service, Math.min(tiers.get(model.service) ?? modelTier(model), modelTier(model)));
   }
   for (const group of groups.values()) group.models.sort((left, right) => modelTier(left) - modelTier(right));

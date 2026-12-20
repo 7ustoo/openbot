@@ -15,6 +15,7 @@ export const messages = {
   "mobile.channel.retry.pauseAll": "Alle pogingen pauzeren",
   "mobile.channel.retry.settings": "Opnieuw proberen",
   "mobile.channel.retry.cost": "Na een beurt van meer dan USD 0,25 slechts één keer opnieuw proberen.",
+  "mobile.channel.route.info": "Info",
   "mobile.channel.route.memories": "Herinneringen",
   "mobile.channel.route.memory": "Herinnering",
   "mobile.channel.route.routines": "Routines",

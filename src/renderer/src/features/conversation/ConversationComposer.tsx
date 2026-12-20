@@ -69,12 +69,14 @@ import { useText } from "@openbot/ui/text";
 import { usesTouchLayout } from "@openbot/ui/utils";
 import { createEffect, createMemo, createSignal, createStore, For, Loading, lazy, Show, snapshot } from "solid-js";
 import { reportErrorBanner, reportNotification } from "../../error-reports";
+import { deviceSendShortcut, sendShortcutAriaKey, sendShortcutHintKey } from "../../send-shortcut-preference";
 import { readableAgentError } from "../agents/agent-error-text";
 import { customProviderRestartMessage } from "../custom-providers/custom-provider-restart";
 import { screenAskForChat } from "../screen-ask/screen-ask-preference";
 import { speechReading } from "../speech/speech-playback";
 import { stopSpokenReply } from "../speech/speech-replies";
 import { ConversationBrowserTabNotice } from "./ConversationBrowserTabNotice";
+import { copyComposerSelection, pasteComposerCopy } from "./composer-clipboard";
 import { createComposerResize } from "./composer-resize";
 import { useConversationController } from "./conversation-controller-context";
 import { composerDraftKey } from "./conversation-keys";
@@ -125,6 +127,7 @@ export function ConversationComposer() {
     editingDeliveryId,
     editingPendingSave,
     openAttachmentPicker,
+    pasteFiles,
     presentedQueueDeliveries,
     previewAttachment,
     openExternalMessageUrl,
@@ -540,12 +543,25 @@ export function ConversationComposer() {
     const email = status?.accounts?.find((account) => account.id === agentAccountId())?.email ?? status?.email;
     return JSON.stringify([props.agent?.provider, agentAccountId(), email]);
   };
-      spent.covers &&
-      dismissedUsageLimits[usageNoticeAccount()]?.[currentChatConversationKey() ?? ""] !== spent.key
-      account: usageNoticeAccount(),
-        (limit) => agentUsageLimit(limit) && (limit.primary !== null || limit.secondary !== null),
-    ({ account, spent, loaded }) => {
-          delete state[account];
+  const usageNotice = () => {
+    const limit = usageExhausted();
+    if (!limit?.covers || signInRequired()) return null;
+    const chat = currentChatConversationKey() ?? "";
+    return dismissedUsageLimits[usageNoticeAccount()]?.[chat] === limit.key ? null : limit;
+  };
+  const recoveredAccount = () => {
+    if (usageExhausted()) return null;
+    const reported = props.accountUsage?.limits.some(
+      (limit) => agentUsageLimit(limit) && (limit.primary !== null || limit.secondary !== null),
+    );
+    return reported ? usageNoticeAccount() : null;
+  };
+  createEffect(recoveredAccount, (account) => {
+    if (account === null) return;
+    setDismissedUsageLimits((dismissed) => {
+      delete dismissed[account];
+    });
+  });
   createEffect(
     () => usageExhausted()?.resetsAt ?? null,
     (resetsAt) => {
@@ -577,12 +593,12 @@ export function ConversationComposer() {
     if (step.total === 1) return t("composer.send.answer");
     return step.current < step.total ? t("composer.send.nextQuestion") : t("composer.send.answers");
   };
-  const sendKeyShortcuts = () =>
-    voicePhase() === "recording" ? undefined : sendShortcutAriaKey(deviceSendShortcut(props.platform));
+  const shortcut = () => deviceSendShortcut(props.platform);
+  const sendKeyShortcuts = () => (voicePhase() === "recording" ? undefined : sendShortcutAriaKey(shortcut()));
   const sendTitle = () =>
     voicePhase() === "recording"
       ? undefined
-      : t(sendShortcutHintKey(deviceSendShortcut(props.platform), editingDeliveryId() ? "save" : "send"));
+      : t(sendShortcutHintKey(shortcut(), editingDeliveryId() ? "save" : "send"));
   const sendFromButton = () => {
     submitComposer();
     if (!usesTouchLayout()) setComposerFocusRequest((current) => current + 1);
@@ -985,7 +1001,16 @@ export function ConversationComposer() {
               placeholder={
                 !agentReady()
                   ? props.agentsConnecting
+                    ? t("common.connecting")
                     : props.runtime || props.server?.kind === "remote"
+                      ? props.server?.state === "online"
+                        ? t("composer.placeholder.hostSetup")
+                        : props.server?.hostedSleep === "sleeping"
+                          ? t("composer.placeholder.hostSleeping")
+                          : props.server?.hostedSleep === "waking"
+                            ? t("composer.placeholder.hostWaking")
+                            : t("composer.placeholder.connectHost")
+                      : t("composer.placeholder.cliSetup")
                   : replyTarget()
                     ? t("composer.placeholder.reply")
                     : composerAnswersPrompt()
@@ -1009,14 +1034,14 @@ export function ConversationComposer() {
               }}
               onSubmit={submitComposer}
               onSteer={steerOnTab()}
-              sendShortcut={deviceSendShortcut(props.platform)}
+              sendShortcut={shortcut()}
               dictation={{ text: voiceLiveText(), final: voicePhase() === "transcribing" }}
               onPasteFiles={(files, selection, text) => pasteFiles(files, selection, undefined, text)}
               onCopyAttachments={(clipboard, text, attachments, remaining) => {
                 const copied = copyComposerSelection(clipboard, text, attachments, props.runtime?.previewAttachment);
                 if (remaining !== undefined) releaseCutAttachments(attachments, remaining, copied);
               }}
-              }}
+              onPasteAttachments={(clipboard, selection) => pasteComposerCopy(clipboard, selection, pasteFiles)}
               onOpenAttachment={(attachment) =>
                 canPreviewAttachment(attachment)
                   ? void previewAttachment(attachment)

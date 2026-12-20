@@ -274,6 +274,10 @@ export const messages = {
   "chat.marker.runGroup.accessible": {
     other: "{name}, 완료된 실행 {count}회, {time}",
   },
+  "chat.marker.accessible.named": "{label}, {name}",
+  "chat.marker.accessible.message": "{label} {agent}, {status}",
+  "chat.marker.accessible.routing": "{label} {agent}",
+  "chat.marker.accessible.messageGroup": "{label} {agents}",
   "chat.marker.history.invoked": "호출됨",
   "chat.marker.history.resumed": "재개됨",
   "chat.marker.history.started": "시작됨",

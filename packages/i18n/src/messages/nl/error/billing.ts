@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/billing";
 
 export const messages = {
+  "error.billing.lifecycleFailed":
     "Het abonnement van de server kon niet worden gewijzigd. Vernieuw Facturering en probeer het opnieuw.",
   "error.billing.confirmMismatch": "Typ de naam van de server om hem te verwijderen.",
   "error.billing.restartBusy": "De server kan nu niet herstarten. Probeer het over een minuut opnieuw.",

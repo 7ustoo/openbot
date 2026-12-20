@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/billing";
+
+export const messages = {
   "error.billing.lifecycleFailed": "Sunucu planı değiştirilemedi. Faturalandırma'yı yenileyin ve tekrar deneyin.",
   "error.billing.confirmMismatch": "Silmek için sunucu adını yazın.",
   "error.billing.restartBusy": "Sunucu şu anda yeniden başlatılamıyor. Bir dakika sonra tekrar deneyin.",
@@ -39,3 +43,4 @@
   "error.billing.notStripePage": "Faturalama sayfası bir Stripe sayfası değil.",
   "error.billing.customServerOfferMissing": "Bu sunucunun ödenecek bir planı yok.",
   "error.billing.checkoutUnavailable": "Ödeme şu anda başlatılamıyor. Bir dakika sonra yeniden deneyin.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -5,11 +5,11 @@ import {
   windowsGpuChoiceAtStart,
   windowsGpuRelaunchArguments,
 } from "../src/main/windows-gpu-recovery";
+import { configureProbeProfile } from "./electron-probe-profile";
 
+const { argument, userDataPath } = configureProbeProfile();
 const withoutRecovery = process.argv.includes("--without-recovery");
-const recovery = withoutRecovery
-  ? null
-  : configureWindowsGpu({ ownsInstance: true, platform: "win32", userDataPath: argument("user-data") });
+const recovery = withoutRecovery ? null : configureWindowsGpu({ ownsInstance: true, platform: "win32", userDataPath });
 const softwareMarkerLeft = process.argv.some((item) => item.startsWith("--openbot-software-rendering"));
 void app.whenReady().then(async () => {
   recovery?.onSoftwareRestart({

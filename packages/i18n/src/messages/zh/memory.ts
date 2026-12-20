@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/memory";
+
+export const messages = {
+  "memory.title": "记忆",
   "memory.single": "记忆",
   "memory.backToSettings": "返回设置",
   "memory.backToList": "返回记忆",
@@ -52,3 +57,4 @@
   "memory.deleteUndo.title": "记忆已被删除",
   "memory.deleteUndo.action": "撤回",
   "memory.clearFailed": "无法清除记忆。",
+} as const satisfies PartialTranslation<typeof source>;

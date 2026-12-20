@@ -14,7 +14,7 @@ import type { CompactRoutineCalendar } from "@openbot/contracts/team-protocol/ro
 import { errorReference } from "@openbot/user-errors/reference";
 import { Effect } from "effect";
 import { type CalendarDay, calendarDayOf } from "./routine-calendar-dates";
-import { nextValidRoutineOccurrence, validateRoutineSchedule } from "./routine-schedule";
+import { nextValidRoutineOccurrence, validateStoredRoutineSchedule } from "./routine-schedule";
 
 const PARALLEL_REQUESTS = 8;
 const HOST_CALENDAR_SPLITS = 3;

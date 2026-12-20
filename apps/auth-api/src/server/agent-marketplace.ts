@@ -112,6 +112,7 @@ export class AgentMarketplace {
         if (input.verified !== undefined) clauses.push(`agents.verified = ${input.verified ? 1 : 0}`);
         const sort: MarketplaceSort = input.sort === "installs" ? "installs" : "updated";
         const cursor = decodeMarketplaceCursor(input.cursor, sort);
+        if (cursor && !("legacyUpdatedAt" in cursor)) {
           const primary = sort === "installs" ? "agents.installs" : "agents.featured";
           clauses.push(
             `(${primary} < ? OR (${primary} = ? AND (agents.updated_at < ? OR (agents.updated_at = ? AND agents.id < ?))))`,

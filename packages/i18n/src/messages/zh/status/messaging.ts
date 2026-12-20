@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/messaging";
+
+export const messages = {
   "status.messaging.working": "处理中…",
   "status.messaging.queued": "等待中：之前的请求尚未完成，回答会发到这里。",
   "status.messaging.busy": "等待中的请求太多。请稍后重试。",
@@ -9,6 +13,7 @@
   "status.messaging.noAgent": "这里还没有可以回答的助手。请在 OpenBot 中添加 Slack 调度助手。",
   "status.messaging.delegated": "一位队友正在处理。答案会发到这里。",
   "status.messaging.delegatedBehindOtherWork": "团队成员完成当前工作后会开始处理，回答会发到这里。",
+  "status.messaging.delegatedTo": "团队成员 {agent} 正在处理，回答会发到这里。",
   "status.messaging.delegatedToBusy": "团队成员 {agent} 完成当前工作后会开始处理，回答会发到这里。",
   "status.messaging.stopped": "已经停下。",
   "status.messaging.stop": "停下",
@@ -70,3 +75,4 @@
   "status.messaging.whatsappPartlyDelivered": "WhatsApp 没有接受这条回答的全部内容，所以对方只收到了一部分。",
   "status.messaging.whatsappOrchestratorName": "WhatsApp 调度助手",
   "status.messaging.whatsappOrchestratorTitle": "在 WhatsApp 中回答并调度团队",
+} as const satisfies PartialTranslation<typeof source>;

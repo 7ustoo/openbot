@@ -1,6 +1,12 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/memory";
+
+export const messages = {
   "memory.title": "Записи памяти",
   "memory.single": "Запись",
+  "memory.backToSettings": "Назад к настройкам",
   "memory.backToList": "Назад к памяти",
+  "memory.closePane": "Закрыть описание",
   "memory.add": "Добавить запись памяти",
   "memory.new": "Новая запись памяти",
   "memory.newPlaceholder": "Добавьте устойчивый факт или предпочтение",
@@ -9,9 +15,11 @@
   "memory.group.relevant": "Используется по необходимости",
   "memory.everyChat": "Использовать в каждом чате",
   "memory.inclusion.automatic": "Решает агент",
+  "memory.limitAgent":
     "У этого агента достигнут лимит в {limit} записей памяти. Измените, объедините или удалите запись, прежде чем добавлять новую.",
   "memory.limitAgentArchive":
     "У этого агента достигнут лимит в {limit} записей памяти. Новая запись переносит в архив запись, которая используется реже всего.",
+  "memory.limitChannel":
     "У этого канала достигнут лимит в {limit} записей памяти. Измените, объедините или удалите запись, прежде чем добавлять новую.",
   "memory.loading": "Загрузка записей памяти…",
   "memory.search": "Поиск по памяти",
@@ -42,12 +50,15 @@
   "memory.unknownDate": "Дата не указана",
   "memory.clearAll": "Очистить все записи памяти",
   "memory.clearTitle": "Очистить все записи памяти?",
+  "memory.clearDescription":
     "OpenBot навсегда удалит все сохранённые записи памяти ({total}) для {name}. Исходные сообщения останутся в истории диалога.",
   "memory.loadFailed": "Не удалось загрузить записи памяти.",
   "memory.saveFailed": "Не удалось сохранить запись памяти.",
+  "memory.updateFailed": "Не удалось обновить запись памяти.",
   "memory.deleteFailed": "Не удалось удалить запись памяти.",
   "memory.archiveFailed": "Не удалось архивировать запись памяти.",
   "memory.restoreFailed": "Не удалось восстановить запись памяти.",
   "memory.deleteUndo.title": "Запись удалена",
   "memory.deleteUndo.action": "Отменить",
   "memory.clearFailed": "Не удалось очистить записи памяти.",
+} as const satisfies PartialTranslation<typeof source>;

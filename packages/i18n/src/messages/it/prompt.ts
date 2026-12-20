@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/prompt";
+
+export const messages = {
   "prompt.question.label": "Domande dell’agente",
   "prompt.question.cancelled": "Domande interrotte",
   "prompt.question.expired": "Domande non più valide",
@@ -11,12 +15,15 @@
   "prompt.question.skip": "Ignora",
   "prompt.question.chooseAll": "Scegli tutte le opzioni valide.",
   "prompt.question.somethingElse": "Altro",
+  "prompt.question.typeAnswer": "Scrivi la tua risposta",
   "prompt.question.emptyTitle": "Nessuna domanda da rispondere.",
   "prompt.question.emptyBody": "L’agente continuerà quando avrà bisogno di un’altra decisione.",
   "prompt.approval.answerFailed": "Non è stato possibile rispondere a questa approvazione. Riprova.",
   "prompt.approval.grantFailed": "Impossibile salvare l’approvazione permanente. Riprova.",
   "prompt.approval.label": "Approvazione dell’agente",
+  "prompt.approval.files": "File",
   "prompt.approval.agentWorkspace": "Workspace dell'agente",
+  "prompt.approval.allow": "Consenti",
   "prompt.approval.alwaysAllow": "Consenti ogni volta",
   "prompt.approval.allowForRequest": "Consenti per questa richiesta",
   "prompt.approval.deny": "Rifiuta",
@@ -43,19 +50,24 @@
   "prompt.browser.title.cancelled": "Passaggio interrotto su {host}",
   "prompt.browser.title.pending": "Concludi il passaggio su {host}",
   "prompt.browser.cancelled": "Interrotto",
+  "prompt.browser.reload":
     "OpenBot non è riuscito a finire di inserire la password o il codice. I campi potrebbero essere di nuovo vuoti. Digita di nuovo tutti i valori e completa ogni controllo sulla pagina. Termina l’accesso, poi ricarica la pagina del browser prima di scegliere «Ho finito». L’ispezione della pagina resta bloccata finché la pagina non viene ricaricata.",
   "prompt.browser.continuing": "{name} sta proseguendo.",
   "prompt.browser.cancelledBody": "Il passaggio nel browser è stato interrotto.",
+  "prompt.browser.pendingBody":
     "Apri la pagina per completare l’accesso, la verifica o il consenso. Poi lascia continuare {name}.",
+  "prompt.browser.openPage": "Apri {title}",
   "prompt.browser.openFailed": "Impossibile aprire la pagina nella finestra principale. Riprova.",
   "prompt.browser.done": "Ho terminato",
   "prompt.browser.pageFallback": "Pagina web",
+  "prompt.browser.hostFallback": "il browser",
   "prompt.browser.signInBlocked.title": "{host} ha bloccato l’accesso da {server}",
   "prompt.browser.signInBlocked.cancelledTitle": "Accesso a {host} annullato",
   "prompt.browser.signInBlocked.body":
     "Accedi su questo computer. OpenBot invia solo l’accesso a {host} a {server}, e {name} continua.",
   "prompt.browser.signInBlocked.desktopBody":
     "{host} non accetta un accesso dal server. Apri questa chat nell’app desktop di OpenBot sul tuo computer e accedi da lì. Poi {name} continua.",
+  "prompt.browser.signInBlocked.cancelledBody": "L’accesso è stato annullato.",
   "prompt.browser.signInBlocked.waiting": "In attesa dell’accesso",
   "prompt.browser.signInBlocked.waitingButton": "In attesa dell’accesso…",
   "prompt.browser.signInBlocked.page": "{host} su {server}",
@@ -110,3 +122,4 @@
   "prompt.creditsHold.mutedServerUndo":
     "Per ricevere di nuovo queste richieste, attiva «{setting}» nelle impostazioni del server.",
   "prompt.creditsHold.mutedMember": "Gli agenti non ti chiederanno crediti",
+} as const satisfies PartialTranslation<typeof source>;

@@ -582,69 +582,133 @@ async function seedAgents(agentStore: AgentStore, agentModel: SeededAgentModel):
   return agents;
 }
 
-const spreadsheetNumberFormatCases: { id: string; value: number; format: string }[] = [
-  { id: "dollar-prefix", value: 1234.5, format: '"$"#,##0.00' },
-  { id: "negative-dollar-prefix", value: -1234.5, format: '"$"#,##0.00' },
-  { id: "spaced-prefix", value: 1234.5, format: '"USD "0.00' },
-  { id: "prefix-and-percent", value: 0.125, format: '"Gain "0.0%' },
-  { id: "suffix", value: 2.5, format: '0.00" kg"' },
-  { id: "text-only", value: 1234.5, format: '"Total"' },
-];
+type SheetExample = [label: string, value: number, format: number | string];
 
-const escapeXmlAttribute = (value: string): string => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
-
-function caseWorkbookXlsx(input: {
-  sheetName: string;
-  date1904: boolean;
-  formats: string[];
-  styles: number[];
-  cases: { id: string; value: number; style: number }[];
-}): Uint8Array {
-    "xl/workbook.xml": `<workbook xmlns="${NS}" xmlns:r="${REL}">${input.date1904 ? '<workbookPr date1904="1"/>' : ""}<sheets><sheet name="${input.sheetName}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-      ${input.formats.length ? `<numFmts count="${input.formats.length}">${input.formats.map((code, index) => `<numFmt numFmtId="${164 + index}" formatCode="${escapeXmlAttribute(code)}"/>`).join("")}</numFmts>` : ""}
-      <cellXfs count="${input.styles.length}">${input.styles.map((id) => `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>`).join("")}</cellXfs>
-      ${input.cases
-            `<row r="${index + 2}"><c r="A${index + 2}" t="inlineStr"><is><t>${entry.id}</t></is></c><c r="B${index + 2}" s="${entry.style}"><v>${entry.value}</v></c></row>`,
-function spreadsheetDatesXlsx(system: "1900" | "1904"): Uint8Array {
-  const workbook = spreadsheetDateWorkbooks.find((entry) => entry.system === system);
-  if (!workbook) throw new Error("Missing spreadsheet date fixture.");
-  return caseWorkbookXlsx({
-    sheetName: `Dates ${workbook.system}`,
-    date1904: workbook.system === "1904",
-    formats: [],
-    styles: [0, 14, 22, 21],
-    cases: workbook.cases.map((entry) => ({ id: entry.id, value: entry.serial, style: entry.style })),
-  });
+function dateSamples(epoch: "1900" | "1904"): SheetExample[] {
+  const rows: SheetExample[] = [];
+  const classic = epoch === "1900";
+  for (const serial of classic ? [1, 59, 60, 61] : [0, 59]) rows.push([`date-${serial}`, serial, 14]);
+  if (classic) {
+    for (const time of [1.5, 60.5]) rows.push([`datetime-${time}`, time, 22]);
+    rows.push(["modern-45292", 45292, 14]);
+  }
+  rows.push(["plain-number", 60, 0], ["time-only", 0.5, 21]);
+  return rows;
 }
 
-function spreadsheetNumberFormatsXlsx(): Uint8Array {
-  const formats = [...new Set(spreadsheetNumberFormatCases.map((entry) => entry.format))];
-  return caseWorkbookXlsx({
-    sheetName: "Number formats",
-    date1904: false,
-    formats,
-    styles: [0, ...formats.map((_format, index) => 164 + index)],
-    cases: spreadsheetNumberFormatCases.map((entry) => ({
-      id: entry.id,
-      value: entry.value,
-      style: formats.indexOf(entry.format) + 1,
-    })),
-  });
+function amountSamples(): SheetExample[] {
+  const currency = '"$"#,##0.00';
+  return [
+    ["dollar-prefix", 1234.5, currency],
+    ["negative-dollar-prefix", -1234.5, currency],
+    ["spaced-prefix", 1234.5, '"USD "0.00'],
+    ["prefix-and-percent", 0.125, '"Gain "0.0%'],
+    ["suffix", 2.5, '0.00" kg"'],
+    ["text-only", 1234.5, '"Total"'],
+  ];
 }
+
+function previewWorkbook(example: "1900" | "1904" | "number-formats") {
+  const dates = example !== "number-formats";
+  const cases = dates ? dateSamples(example) : amountSamples();
+  const formats = new Map<string, number>();
+  const ids = [0];
+  function cellStyle(format: string | number) {
+    let id: number;
+    if (typeof format === "number") id = format;
+    else {
+      id = formats.get(format) ?? 164 + formats.size;
+      formats.set(format, id);
+    }
+    if (!ids.includes(id)) ids.push(id);
+    return ids.indexOf(id);
+  }
+  const xmlText = (s: string) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  const label = (at: string, text: string) => `<c t="inlineStr" r="${at}"><is><t>${xmlText(text)}</t></is></c>`;
+  const rows = [`<row r="1">${label("A1", "Case")}${label("B1", "Value")}</row>`];
+  for (const [name, value, format] of cases) {
+    const row = rows.length + 1;
+    rows.push(
+      `<row r="${row}">${label(`A${row}`, name)}<c s="${cellStyle(format)}" r="B${row}"><v>${value}</v></c></row>`,
+    );
+  }
+  const ns = "http://schemas.openxmlformats.org";
+  const sheet = `${ns}/spreadsheetml/2006/main`;
+  const office = `${ns}/officeDocument/2006/relationships`;
+  const pkg = `${ns}/package/2006`;
+  const parts: Record<string, Uint8Array> = {};
+  function xml(path: string, body: string) {
+    parts[path] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>${body}`);
+  }
+  function links(path: string, targets: Record<string, string>) {
+    const tags = Object.entries(targets).map(
+      ([type, target], i) => `<Relationship Target="${target}" Type="${office}/${type}" Id="rId${i + 1}"/>`,
+    );
+    xml(path, `<Relationships xmlns="${pkg}/relationships">${tags.join("")}</Relationships>`);
+  }
+  const types = { workbook: "sheet.main", styles: "styles", "worksheets/sheet1": "worksheet" };
+  const overrides = Object.entries(types).map(
+    ([path, kind]) =>
+      `<Override ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${kind}+xml" PartName="/xl/${path}.xml"/>`,
+  );
+  xml(
+    "[Content_Types].xml",
+    `<Types xmlns="${pkg}/content-types"><Default ContentType="application/vnd.openxmlformats-package.relationships+xml" Extension="rels"/><Default ContentType="application/xml" Extension="xml"/>${overrides.join("")}</Types>`,
+  );
+  links("_rels/.rels", { officeDocument: "xl/workbook.xml" });
+  links("xl/_rels/workbook.xml.rels", { worksheet: "worksheets/sheet1.xml", styles: "styles.xml" });
+  const title = dates ? `Dates ${example}` : "Number formats";
+  xml(
+    "xl/workbook.xml",
+    `<workbook xmlns:r="${office}" xmlns="${sheet}"><workbookPr date1904="${Number(example === "1904")}"/><sheets><sheet sheetId="1" name="${title}" r:id="rId1"/></sheets></workbook>`,
+  );
+  const numFmts = Array.from(formats, ([fmt, id]) => `<numFmt formatCode="${xmlText(fmt)}" numFmtId="${id}"/>`);
+  const styles = ids.map(
+    (id) => `<xf xfId="0" borderId="0" fillId="0" fontId="0" numFmtId="${id}" applyNumberFormat="1"/>`,
+  );
+  xml(
+    "xl/styles.xml",
+    `<styleSheet xmlns="${sheet}">
+ <numFmts count="${numFmts.length}">${numFmts.join("")}</numFmts>
+ <fonts count="1"><font/></fonts>
+ <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+ <borders count="1"><border/></borders>
+ <cellStyleXfs count="1"><xf borderId="0" fontId="0" fillId="0" numFmtId="0"/></cellStyleXfs>
+ <cellXfs count="${styles.length}">${styles.join("")}</cellXfs>
+ </styleSheet>`,
+  );
+  xml("xl/worksheets/sheet1.xml", `<worksheet xmlns="${sheet}"><sheetData>${rows.join("")}</sheetData></worksheet>`);
+  return zipSync(parts);
+}
+
+type SeedFiles = Record<
+  | "brief"
+  | "metrics"
+  | "evidence"
+  | "image"
+  | "log"
+  | "svg"
+  | "pdf"
+  | "audio"
+  | "video"
+  | "spreadsheet"
+  | "spreadsheetDates1900"
+  | "spreadsheetDates1904"
+  | "spreadsheetNumberFormats",
+  AttachmentSummary
+>;
 
 async function seedAttachments(
   mailbox: MailboxStore,
   agents: Map<string, AgentSummary>,
   transferDirectories: string[],
-): Promise<
-  Record<
-    "brief" | "metrics" | "evidence" | "image" | "log" | "svg" | "pdf" | "audio" | "spreadsheet",
-    | "video"
-    | "spreadsheetDates1904"
-    | "spreadsheetNumberFormats",
-    AttachmentSummary
-  >
-> {
+): Promise<SeedFiles> {
+  const workbook = (example: "1900" | "1904" | "number-formats") =>
+    store(chief, {
+      name: `spreadsheet-${example === "number-formats" ? example : `dates-${example}`}.xlsx`,
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      bytes: previewWorkbook(example),
+    });
   const chief = requireAgent(agents, "chief");
   const research = requireAgent(agents, "research");
   const launch = requireAgent(agents, "launch");
@@ -727,11 +791,9 @@ async function seedAttachments(
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       bytes: previewXlsx(),
     }),
-    spreadsheetNumberFormats: await store(chief, {
-      name: "spreadsheet-number-formats.xlsx",
-      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      bytes: spreadsheetNumberFormatsXlsx(),
-    }),
+    spreadsheetDates1900: await workbook("1900"),
+    spreadsheetDates1904: await workbook("1904"),
+    spreadsheetNumberFormats: await workbook("number-formats"),
   };
 }
 
@@ -739,15 +801,14 @@ async function seedConversations(
   agentStore: AgentStore,
   mailbox: MailboxStore,
   agents: Map<string, AgentSummary>,
-  attachments: Record<
-    "brief" | "metrics" | "evidence" | "image" | "log" | "svg" | "pdf" | "audio" | "spreadsheet",
-    | "video"
-    | "spreadsheetDates1904"
-    | "spreadsheetNumberFormats",
-    AttachmentSummary
-  >,
+  attachments: SeedFiles,
   clock: SeedClock,
 ): Promise<void> {
+  const samples = [
+    attachments.spreadsheetDates1900,
+    attachments.spreadsheetDates1904,
+    attachments.spreadsheetNumberFormats,
+  ];
   const message = (id: string, author: ConversationMessage["author"], text: string, ago: number): ConversationMessage =>
     conversationMessage(clock, id, author, text, ago);
   const mention = (agentId: string): string => mentionAgent(agents, agentId);
@@ -868,13 +929,19 @@ async function seedConversations(
           attachments.spreadsheet,
         ],
       },
-            "Open these workbooks to check spreadsheet dates and number formats:",
-            `- ${file(attachments.spreadsheetNumberFormats)}`,
-        attachments: [
-          attachments.spreadsheetDates1900,
-          attachments.spreadsheetDates1904,
-          attachments.spreadsheetNumberFormats,
-        ],
+      {
+        ...message(
+          "chief-assistant-spreadsheet-dates",
+          "assistant",
+          [
+            "Check the date and number formats in these spreadsheets.",
+            "",
+            ...samples.map((sample) => `- ${file(sample)}`),
+          ].join("\n"),
+          42 * MINUTE,
+        ),
+        attachments: samples,
+      },
       message(
         "chief-assistant-rich-previews",
         "assistant",

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/skill";
+
+export const messages = {
   "error.skill.symlinks": "В пакетах навыков не может быть символических ссылок.",
   "error.skill.expandedTooLarge": "Распакованный навык должен занимать меньше 10 МБ.",
   "error.skill.irregularEntry": "В пакетах навыков могут быть только обычные файлы и папки.",
@@ -25,9 +29,11 @@
   "error.skill.replaceModified": "В этом навыке есть локальные изменения. Чтобы продолжить, подтвердите замену.",
   "error.skill.removeModified": "В этом навыке есть локальные изменения. Подтвердите удаление, чтобы удалить их.",
   "error.skill.notFound": "Такого навыка нет.",
+  "error.skill.disableModified":
     "В этом навыке есть локальные изменения. Прежде чем отключать его, сохраните или согласуйте обе копии у провайдеров.",
   "error.skill.disableNeedsRepair": "Прежде чем отключить этот навык, его нужно восстановить.",
   "error.skill.enableNeedsRepair": "Прежде чем включить этот навык, его нужно восстановить.",
+  "error.skill.providerFolderOccupied":
     "Папка провайдера для этого навыка занята. Прежде чем включать навык, переместите или согласуйте её файлы.",
   "error.skill.chooseLocalAgent": "Сперва выберите локального агента.",
   "error.skill.localLibraryUnavailable": "Локальная библиотека навыков недоступна.",
@@ -35,6 +41,7 @@
   "error.skill.installPathSymlink": "В путях установки навыков не может быть символических ссылок.",
   "error.skill.duplicateSlug": 'Два навыка называются "{slug}". Переименуйте один из них, прежде чем публиковать.',
   "error.skill.publishNeedsRepair": "У {name} есть локальные изменения, или его нужно восстановить перед публикацией.",
+  "error.skill.publishUntracked":
     "{name} установлен до появления учёта точных версий. Обновите или восстановите его перед публикацией.",
   "error.skill.tooManySkills": "У агента может быть не больше {limit} навыков.",
   "error.skill.ownSkillExists":
@@ -68,3 +75,4 @@
   "error.skill.githubTooLarge": "OpenBot не может прочитать все файлы {repository}. Репозиторий слишком большой.",
   "error.skill.githubHostTooOld": "Обновите этот сервер, чтобы добавлять навыки из GitHub.",
   "error.skill.publishGithub": "{name} взят из GitHub. Публиковать можно только навыки, которые вы создали.",
+} as const satisfies PartialTranslation<typeof source>;

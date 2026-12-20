@@ -37,7 +37,7 @@ interface Report {
   limitOne?: { first: string; second: string; secondHold: string | null; limit: number };
   raisedLimit?: { second: string; limit: number };
   stop?: { states: string[]; outcomes: Array<string | null> };
-  providerSwitch?: { refused: boolean; message: string | null; target: string | null };
+  providerSwitch?: ReturnType<typeof switchReport>;
   switchHold?: { first: string; third: string; thirdHold: string | null; thirdAfterRevert?: string };
   errorField?: { present: boolean };
   restored?: { taskLimit: number | null };
@@ -64,6 +64,21 @@ const session = await connectToDevApp(instance.remoteDebuggingPort, createOpenBo
   ownerPid: instance.pid,
 });
 const page = session.page;
+
+function switchReport(target: string | null, updated?: ClientAgentSummary) {
+  if (!updated) return { target, refused: false };
+  return {
+    target,
+    refused: false,
+    provider: updated.provider,
+    pendingProvider: updated.pendingRuntime?.provider ?? null,
+    pendingModel: updated.pendingRuntime?.model ?? null,
+  };
+}
+
+function requestRuntime({ provider, model }: Pick<AgentSummary, "provider" | "model">) {
+  return page.evaluate((request) => window.openbot.agent.updateAgent(request), { agentId, provider, model });
+}
 
 function listTasks(): Promise<AgentTasksSnapshot> {
   return page.evaluate((id) => window.openbot.agent.listTasks(id), agentId);
@@ -153,29 +168,11 @@ try {
   const target = models.filter(isAgentModelOption).find((model) => model.provider !== before.provider) ?? null;
   const running = await listTasks();
   if (target && taskIn(running, first.id).state === "running") {
-    const outcome = await page.evaluate(
-      async ({ id, provider, model }) => {
-        try {
-          await window.openbot.agent.updateAgent({ agentId: id, provider, model });
-          return { refused: false, message: null };
-        } catch (error) {
-          return { refused: true, message: error instanceof Error ? error.message : String(error) };
-        }
-      },
-      { id: agentId, provider: target.provider, model: target.id },
-    );
-    report.providerSwitch = { ...outcome, target: `${target.provider}/${target.id}` };
-    if (!outcome.refused) {
-      // Put the agent back before the assertion fails.
-      await page.evaluate(
-        ({ id, provider, model }) => window.openbot.agent.updateAgent({ agentId: id, provider, model }),
-        { id: agentId, provider: before.provider, model: before.model },
-      );
-    }
-    assert.ok(outcome.refused, "The provider switch was not refused while a task ran.");
-    assert.ok(
-      outcome.message?.includes(sourceText("error.agent.waitForTasksBeforeProviderChange")),
-      `Unexpected switch error: ${outcome.message}`,
+    const update = await requestRuntime({ provider: target.provider, model: target.id });
+    report.providerSwitch = switchReport(`${target.provider}/${target.id}`, update);
+    assert.equal(report.providerSwitch.refused, false, "The provider switch is queued while a task runs.");
+    assert.equal(update.provider, before.provider, "The running provider stays until the task ends.");
+    assert.deepEqual([update.pendingRuntime?.provider, update.pendingRuntime?.model], [target.provider, target.id]);
     await setTaskLimit(3);
     const third = await startTask(SHORT_PROMPT);
     const switchWaits = await waitForTasks(
@@ -189,14 +186,14 @@ try {
     };
     assert.equal(report.switchHold.first, "running", "The third task waits while the first task still runs.");
     assert.equal(report.switchHold.third, "queued", "No new turn starts on the old provider while a switch waits.");
-    );
+    await requestRuntime(before);
     const reverted = await waitForTasks(
       "the new task starts when the queued switch is removed",
       (snapshot) => taskIn(snapshot, third.id).state !== "queued",
     );
     report.switchHold.thirdAfterRevert = taskIn(reverted, third.id).state;
   } else {
-    report.providerSwitch = { refused: false, message: null, target: null };
+    report.providerSwitch = switchReport(null);
   }
 
   for (const taskId of [first.id, second.id]) {

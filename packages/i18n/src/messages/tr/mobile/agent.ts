@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/agent";
+
+export const messages = {
   "mobile.agent.session.title": "Sağlayıcı ayarları",
   "mobile.agent.session.failed": "Sağlayıcı ayarları değiştirilemedi.",
   "mobile.agent.session.readFailed": "Sağlayıcı ayarları okunamadı.",
@@ -28,6 +32,7 @@
   "mobile.agent.appearance.eyesOption": "Gözler {number}",
   "mobile.agent.appearance.colorHeading": "Renk",
   "mobile.agent.appearance.randomFace": "Rastgele yüz",
+  "mobile.agent.appearance.resetFace": "Kimliğe sıfırla",
   "mobile.agent.appearance.photo": "Görsel",
   "mobile.agent.appearance.color": "Avatarın rengi",
   "mobile.agent.appearance.automatic": "Otomatik seçim",
@@ -70,10 +75,14 @@
   "mobile.agent.files.category.chats": "Sohbet kayıtları",
   "mobile.agent.files.total": "{name} toplam {size} yer kaplıyor",
   "mobile.agent.files.chatsBySize": "Sohbetler (boyuta göre)",
+  "mobile.agent.files.fileCount": {
     one: "{count} adet dosya",
     other: "{count} adet dosya",
+  },
+  "mobile.agent.files.messageCount": {
     one: "{count} adet mesaj",
     other: "{count} adet mesaj",
+  },
   "mobile.agent.files.files": "Dosya listesi",
   "mobile.agent.files.empty": "{name} adlı ajana gönderdiğiniz dosyalar ve ajanın oluşturduğu dosyalar burada görünür.",
   "mobile.agent.files.truncated": "Ana makine sadece en büyük dosyaları listeler.",
@@ -95,8 +104,10 @@
   "mobile.agent.photo.remove": "Fotoğrafı sil",
   "mobile.agent.usage.oneYear": "Bir yıl",
   "mobile.agent.usage.custom": "Özel",
+  "mobile.agent.usage.days": {
     one: "{count} günlük",
     other: "{count} günlük",
+  },
   "mobile.agent.usage.startDate": "Başlangıç günü",
   "mobile.agent.usage.endDate": "Bitiş günü",
   "mobile.agent.usage.unsupported": "Bu ana makine ajan analitiğini desteklemiyor.",
@@ -106,7 +117,9 @@
   "mobile.agent.info.usage.reconnect": "Kullanım bilgisini getirmek için tekrar bağlanın.",
   "mobile.agent.info.usage.failed": "Kullanım bilgisi getirilemedi.",
   "mobile.agent.info.memories.title": "Bellekler",
+  "mobile.agent.info.memories.loading": "Bellekler yükleniyor…",
   "mobile.agent.info.memories.reconnect": "Bellekleri yüklemek için yeniden bağlanın.",
+  "mobile.agent.info.memories.failed": "Bellekler yüklenemedi.",
   "mobile.agent.info.archivedMemories.title": "Arşivlenmiş bellekler",
   "mobile.agent.info.archivedMemories.loading": "Arşivlenmiş bellekler yükleniyor…",
   "mobile.agent.info.archivedMemories.reconnect": "Arşivlenmiş bellekleri yüklemek için yeniden bağlanın.",
@@ -144,8 +157,11 @@
   "mobile.agent.info.skillsUnsupported": "Bu ana makine becerileri desteklemiyor. Ana makinede OpenBot'u güncelleyin.",
   "mobile.agent.info.noSkills": "Şimdilik beceri yok.",
   "mobile.agent.info.skillsManaged": "Bu ajanın becerilerini ana makine yönetir.",
+  "mobile.agent.info.skillsAddOnComputer":
     "Bu ajanla bir beceri oluşturmak için + düğmesini kullanın. Pazar yeri becerilerini bir bilgisayardaki OpenBot'tan veya web uygulamasından ekleyin.",
+  "mobile.agent.info.filesUnsupported":
     "Bu ana makinede dosya yönetimi desteklenmiyor. Ana makinede OpenBot'u güncelleyin.",
+  "mobile.agent.info.memoryGone": "Bu bellek artık mevcut değil.",
   "mobile.agent.info.routineGone": "Bu rutin artık kullanılamıyor.",
   "mobile.agent.skill.workspaceFolder": "Çalışma klasörü",
   "mobile.agent.skill.updateAvailable": "v{version} çıktı",
@@ -153,9 +169,11 @@
   "mobile.agent.skill.modified": "Değişmiş",
   "mobile.agent.skill.disabled": "Kapalı",
   "mobile.agent.skill.create": "Yeni beceri oluştur",
+  "mobile.agent.skill.uninstall": "Kaldır",
   "mobile.agent.skill.uninstallNamed": "{name} kaldır",
   "mobile.agent.skill.uninstallTitle": "{name} becerisini kaldırmak istiyor musunuz?",
   "mobile.agent.skill.uninstallBody": "OpenBot bu beceriyi ajandan kaldırır. Sohbet geçmişi korunur.",
+  "mobile.agent.skill.uninstallModifiedBody":
     "Bu becerinin ajan çalışma alanında yerel değişiklikleri var. Kaldırma bu dosyaları siler. Sohbet geçmişi kalır.",
   "mobile.agent.skill.uninstalling": "Kaldırma sürüyor…",
   "mobile.agent.skill.uninstallFailed": "{name} kaldırılırken bir sorun çıktı.",
@@ -171,6 +189,7 @@
   "mobile.agent.skill.replace": "Değiştir",
   "mobile.agent.skill.enableFailed": "{name} etkinleştirilemedi.",
   "mobile.agent.skill.disableFailed": "{name} devre dışı bırakılamadı.",
+  "mobile.agent.skill.manageUnsupported":
     "Bu ana makine becerileri değiştiremiyor. Ana makinedeki OpenBot'u güncelleyin.",
   "mobile.agent.discard.title": "Değişiklikler silinsin mi?",
   "mobile.agent.discard.body": "Yaptığınız değişiklikler kaydedilmedi.",
@@ -250,6 +269,7 @@
   "mobile.agent.webhook.activity.ignoredEventType": "Yok sayıldı: başka olay türü",
   "mobile.agent.webhook.activity.ignoredFilter": "Yok sayıldı: filtreler eşleşmedi",
   "mobile.agent.webhook.activity.ignoredInactive": "Yok sayıldı: rutin duraklatıldı",
+  "mobile.agent.record.channelInstructionsPlaceholder": "Bu kanalın ne yapması gerektiğini açıklayın.",
   "mobile.agent.record.agentInstructionsPlaceholder": "Bu ajanın ne yapması gerektiğini anlatın.",
   "mobile.agent.record.schedule.daily": "Günde bir",
   "mobile.agent.record.schedule.weekdays": "Hafta içi her gün",
@@ -278,6 +298,8 @@
   "mobile.agent.record.cronHint":
     "Beş alan: dakika, saat, ayın günü, ay ve haftanın günü. Örneğin 0 9 * * 1-5 hafta içi 9:00'da çalışır.",
   "mobile.agent.record.problem.invalidDate": "Bu ayda bu gün yok.",
+  "mobile.agent.record.problem.cronRequired": "Bir cron ifadesi girin.",
+  "mobile.agent.record.problem.cronTooLong": "Cron ifadesi çok uzun.",
   "mobile.agent.record.cronExpression": "Cron",
   "mobile.agent.record.scheduleKept": "Başka bir zamanlama seçmezseniz mevcut zamanlama korunur.",
   "mobile.agent.record.day": "Hangi gün",
@@ -303,6 +325,7 @@
   "mobile.agent.record.resultDestinationUnsupported":
     "Bu sunucu rutin yanıtlarını bir mesajlaşma yerine gönderemiyor. Sunucudaki OpenBot'u güncelleyin.",
   "mobile.agent.record.enabled": "Açık",
+  "mobile.agent.record.routine": "Rutin",
   "mobile.agent.record.testStarting": "Başlıyor…",
   "mobile.agent.record.testRun": "Test çalıştır",
   "mobile.agent.record.deleteRoutineTitle": "Rutini silmek istiyor musunuz?",
@@ -318,12 +341,14 @@
   "mobile.agent.runtime.unavailable": "Mevcut değil",
   "mobile.agent.runtime.updateToUse": "{name} kullanmak için OpenBot'u güncelleyin",
   "mobile.agent.runtime.hostDefault": "Ana makine varsayılanı",
+  "mobile.agent.runtime.provider": "Sağlayıcı",
   "mobile.agent.runtime.customProvider": "Kendi ayarım",
   "mobile.agent.runtime.account": "Hesap",
   "mobile.agent.runtime.accountNumbered": "Hesap {number}",
   "mobile.agent.runtime.accountApiKeyNumbered": "API anahtarı {number}",
   "mobile.agent.runtime.accountApiKey": "API anahtarı",
   "mobile.agent.runtime.accountUnsupported": "Bu ana makine uzak bir cihazdan ajan hesabını değiştiremez.",
+  "mobile.agent.runtime.model": "Model",
   "mobile.agent.runtime.reasoning": "Muhakeme",
   "mobile.agent.runtime.effort.none": "Yok",
   "mobile.agent.runtime.effort.minimal": "Minimum",
@@ -337,10 +362,12 @@
   "mobile.agent.runtime.loadingModels": "Modeller getiriliyor…",
   "mobile.agent.runtime.noModels": "Bu sağlayıcıda kullanılabilecek model yok.",
   "mobile.agent.runtime.searchModels": "Modellerde ara",
+  "mobile.agent.runtime.noMatches": "Aramanızla eşleşen model yok.",
   "mobile.agent.runtime.openrouterNoMatches":
     "Aramanızla eşleşen model yok. openrouter.ai üzerindeki gizlilik, sağlayıcı ve koruma (guardrail) ayarlarınız bu listedeki bazı modelleri gizleyebilir.",
   "mobile.agent.runtime.workspaceOnlyUnavailable":
     'Bu sağlayıcı Windows ve Linux\'ta "Yalnızca çalışma alanı" ile çalışmaz. Kullanmak için önce "İzinler"i değiştirin.',
+  "mobile.agent.runtime.usageLimit": "Kullanım sınırına ulaşıldı",
   "mobile.agent.runtime.usageLimitWindow": "{window} sınırı",
   "mobile.agent.runtime.usageLimitResets": "{limit} · {time} tarihinde sıfırlanır",
   "mobile.agent.access.title": "Erişim izni",
@@ -355,6 +382,7 @@
   "mobile.agent.access.fullNote": "Ajan, size sorduğu sorular hariç, sormadan hareket eder.",
   "mobile.agent.access.fullTitle": "Bu ajana sınırsız erişim vermek istiyor musunuz?",
   "mobile.agent.access.askTitle": "Bu ajan çalışma alanının dışında çalışabilsin mi?",
+  "mobile.agent.access.fullBody":
     "Ajan bundan sonra ana makine kullanıcı hesabının erişebildiği her dosyayı okuyabilir, değiştirebilir ve silebilir, her komutu çalıştırabilir ve ağı kullanabilir.",
   "mobile.agent.access.noApproval":
     "Ajan bundan sonra size önce sormadan komut çalıştırır, dosyaları değiştirir, araç kullanır ve site yayımlar.",
@@ -362,7 +390,7 @@
   "mobile.agent.access.askConfirm": "Önce sor",
   "mobile.agent.access.failed": "Ajanın erişimi değiştirilemedi.",
   "mobile.agent.access.unsupported": "Bu ana makine, ajan erişimini uzak bir cihazdan değiştiremez.",
-  "mobile.agent.host.computerUse": "Computer Use",
+  "mobile.agent.host.computerUse": "Bilgisayar Kullanımı",
   "mobile.agent.host.computerUseFooter": "Bu ajanın ana makinedeki uygulamaları kontrol etmesine izin verin.",
   "mobile.agent.host.automation": "Yerel betikler",
   "mobile.agent.host.automationFooter":
@@ -382,6 +410,7 @@
   "mobile.agent.backupModels.empty": "Sıra ayarlanmadı. {name} uygun her modeli sunar.",
   "mobile.agent.backupModels.add": "Yedek model ekle",
   "mobile.agent.backupModels.search": "Modellerde ara",
+  "mobile.agent.backupModels.noMatches": "Aramanızla eşleşen model yok.",
   "mobile.agent.backupModels.readFailed": "Yedek modeller okunamadı.",
   "mobile.agent.backupModels.moveUp": "{model} modelini yukarı taşı",
   "mobile.agent.backupModels.moveDown": "{model} modelini aşağı taşı",
@@ -454,6 +483,7 @@
   "mobile.agent.builtinMemory.label": "OpenBot belleği",
   "mobile.agent.builtinMemory.footer":
     "Ajan kendi belleklerini kaydeder ve okur. Yalnızca Mem0 gibi bir bellek uygulaması kullanmak için kapatın. Kayıtlı bellekler kalır.",
+  "mobile.agent.workspace.title": "Çalışma alanı klasörü",
   "mobile.agent.workspace.footer": "Bu ajanın ana makinedeki klasörü.",
   "mobile.agent.advanced.behavior": "Davranış",
   "mobile.agent.advanced.workspace": "Çalışma alanı",
@@ -470,6 +500,7 @@
   "mobile.agent.voice.saveFailed": "Ses değiştirilemedi. Yeniden deneyin.",
   "mobile.agent.voice.unsupported":
     "Bu ana bilgisayar ajan seslerini desteklemiyor. Ana bilgisayardaki OpenBot’u güncelleyin.",
+  "mobile.agent.notificationLevel.title": "Şunun hakkında bildir",
   "mobile.agent.notificationLevel.server": "Sunucu ayarı",
   "mobile.agent.notificationLevel.serverValue": "Sunucu ayarı ({level})",
   "mobile.agent.notificationLevel.footer":
@@ -480,15 +511,26 @@
   "mobile.agent.newChat.starting": "Yeni sohbet başlatılıyor…",
   "mobile.agent.newChat.footer":
     "Ajan sıfırdan başlar ve gerektiğinde bu sohbette arama yapabilir. Yapılandırması kalır.",
+  "mobile.agent.newChat.confirmTitle": "{name} ile yeni bir sohbet başlatılsın mı?",
+  "mobile.agent.newChat.confirmBody":
     "Ajan sıfırdan başlar ve gerektiğinde bu sohbette arama yapabilir. Mesajlar bir ayırıcının üzerinde görünür kalır. Talimatlar, model, araçlar, bellekler, çalışma alanı ve tarayıcı değişmez.",
+  "mobile.agent.newChat.confirm": "Yeni sohbet başlat",
+  "mobile.agent.newChat.failed": "Yeni bir sohbet başlatılamadı",
   "mobile.agent.newChat.failedBody": "Ana makine yeni bir sohbet başlatamadı.",
   "mobile.agent.newChat.unsupported": "Bu ana makine uzak bir cihazdan yeni sohbet başlatamaz.",
   "mobile.agent.agentNewChat.title": "Ajan yeni sohbetler başlatır",
   "mobile.agent.agentNewChat.footer":
     "Sohbeti uzadığında ajanın yeni bir sohbet başlatmasına izin verir. Önce notlarını kaydeder.",
   "mobile.agent.tables.title": "Tablolar",
+  "mobile.agent.tables.loading": "Tablolar yükleniyor…",
+  "mobile.agent.tables.failed": "Tablolar yüklenemedi.",
+  "mobile.agent.tables.empty":
+    "Henüz tablo yok. Bir görev turlar arasında kayıtlara ihtiyaç duyduğunda ajan bunu kendisi oluşturur ve her ajan kullanabilir.",
   "mobile.agent.tables.note":
     "Bu ana makinedeki tüm ajanlar bu tabloları paylaşır. Silinen bir tablo her ajan için kaybolur.",
+  "mobile.agent.tables.madeOutside": "OpenBot dışında oluşturuldu · herhangi bir ajan silebilir",
+  "mobile.agent.tables.keptBy": "{name} tarafından tutuluyor",
+  "mobile.agent.tables.keptByDeleted": "Artık var olmayan bir ajan tarafından tutuluyor",
   "mobile.agent.tables.notCounted": "Sayılmadı",
   "mobile.agent.tables.records": { one: "{count} kayıt", other: "{count} kayıt" },
   "mobile.agent.tables.deleteNamed": "{name} tablosunu sil",
@@ -515,11 +557,17 @@
   "mobile.agent.publish.notIncluded": "Dosyalar ve bellekler yayımlanmaz.",
   "mobile.agent.publish.shareLink": "Bağlantıyı paylaş",
   "mobile.agent.publish.publish": "Yayımla",
+  "mobile.agent.publish.skillsError": "Beceriler yayımlanamıyor: {reason}",
   "mobile.agent.publish.publishing": "Yayımlanıyor…",
   "mobile.agent.publish.update": "Güncelle",
   "mobile.agent.publish.updating": "Güncelleniyor…",
+  "mobile.agent.publish.unpublish": "Yayından kaldır",
+  "mobile.agent.publish.unpublishing": "Yayından kaldırılıyor…",
   "mobile.agent.publish.unpublishTitle": "Bu ajan yayından kaldırılsın mı?",
   "mobile.agent.publish.unpublishBody": "Bağlantı artık çalışmaz.",
+  "mobile.agent.publish.publishFailed": "Ajan yayımlanamadı",
+  "mobile.agent.publish.updateFailed": "Ajan güncellenemedi",
+  "mobile.agent.publish.unpublishFailed": "Ajan yayından kaldırılamadı",
   "mobile.agent.publish.failedBody": "Ana makine bu eylemi tamamlayamadı.",
   "mobile.agent.publish.unsupported": "Bu ana makine uzak bir cihazdan ajan yayımlayamaz.",
   "mobile.agent.usage.tokensWithoutCacheReads": "Önbellek okumaları hariç token'lar",
@@ -551,7 +599,9 @@
   "mobile.agent.usage.modelLine": "{provider} · {tokens} adet token · {cost}",
   "mobile.agent.usage.share": "Bilinen token'ların %{percent}",
   "mobile.agent.usage.noModels": "Bu aralıkta model kullanımı kaydedilmedi.",
+  "mobile.agent.usage.partial":
     "Kısmi veri: kullanım verisi olmayan {missingUsage} tur, {incomplete} eksik kayıt, maliyet tahmini olmayan {unpriced} kayıt.",
+  "mobile.agent.usage.costNote":
     "USD cinsinden API karşılığı maliyet. Bu tahmine abonelik ücretleri, araçlar ve medya ücretleri dahil değildir.",
   "mobile.agent.usage.tokensNote":
     "Token sayıları önbellek okumalarını içermez. Bir turdaki her model isteği önbellekteki konuşmayı yeniden okur, bu yüzden önbellek okumaları diğer token'ların katları kadar olabilir. Token dökümü bunları “Önbelleğe alınmış girdi” olarak gösterir.",
@@ -584,11 +634,14 @@
   "mobile.agent.list.openPinnedWithTitle": "{name} için sabitlenen sohbeti aç, {title}",
   "mobile.agent.list.withState": "{label}. {state}",
   "mobile.agent.list.unread": {
+    one: "{count} okunmamış mesaj",
+    other: "{count} okunmamış mesaj",
   },
   "mobile.agent.list.unreadThreads": {
     one: "Mesaj dizilerinde {count} okunmamış mesaj",
     other: "Mesaj dizilerinde {count} okunmamış mesaj",
   },
+  "mobile.agent.list.waiting.title": "Size ihtiyacı var",
   "mobile.agent.list.waiting.label": {
     one: "Size ihtiyacı var, {count} ajan",
     other: "Size ihtiyacı var, {count} ajan",
@@ -598,8 +651,12 @@
   "mobile.agent.list.waiting.action.question": "Yanıtla",
   "mobile.agent.list.waiting.action.approval": "İncele",
   "mobile.agent.list.waiting.action.takeover": "Devral",
+  "mobile.agent.list.waiting.state.question": "Yanıtınızı bekliyor",
+  "mobile.agent.list.waiting.state.approval": "Onayınızı bekliyor",
+  "mobile.agent.list.waiting.state.takeover": "Tarayıcıda sizi bekliyor",
   "mobile.agent.attention.unsupported":
     "Bu sunucu sizi bekleyen işleri listeleyemiyor. Sunucuyu en yeni sürüme güncelleyin.",
+  "mobile.agent.attention.label": "Size ihtiyacı var: {total}",
   "mobile.agent.attention.loadFailed": "Sizi bekleyenler yüklenemedi.",
   "mobile.agent.attention.offline": "Kayıtlı kopya. İşlem yapmak için sunucuya bağlanın.",
   "mobile.agent.attention.state.reply": "Mesaj dizisinde yeni yanıt",
@@ -614,6 +671,7 @@
   "mobile.agent.form.name": "İsim",
   "mobile.agent.add.namePlaceholder": "Ajanınıza bir ad verin",
   "mobile.agent.add.descriptionLabel": "Bu ajan ne konuda yardım etmeli?",
+  "mobile.agent.add.descriptionPlaceholder":
     "Gezi planlasın, seçenekleri karşılaştırsın veya günlük işlerde yardım etsin.",
   "mobile.agent.add.nameRequired": "Ajana bir isim verin.",
   "mobile.agent.add.providerSetupTitle": "Önce bir sağlayıcı ayarlayın",
@@ -627,6 +685,7 @@
   "mobile.agent.edit.title": "Unvan",
   "mobile.agent.edit.titlePlaceholder": "Ajanınızın ne yaptığını anlatın",
   "mobile.agent.edit.description": "Açıklama",
+  "mobile.agent.edit.descriptionPlaceholder": "Bu ajanın amacı nedir",
   "mobile.agent.instructions.length": "{length} / {limit}",
   "mobile.agent.instructions.tooLong": "Talimatları {limit} karaktere kısaltın. Daha uzun talimatlar kaydedilmez.",
   "mobile.agent.edit.unavailable": "Bu ajan kullanılamıyor. Düzenlemeleriniz bu sayfayı kapatana kadar korunur.",
@@ -648,6 +707,7 @@
   "mobile.agent.home.connecting": "Sunucuyla bağlantı kuruluyor",
   "mobile.agent.home.loadingServers": "Sunucularınız getiriliyor",
   "mobile.agent.home.addAgent": "Ajanı ekle",
+  "mobile.agent.home.newChannel": "Yeni kanal",
   "mobile.agent.home.serversFailed": "Sunucularınız getirilemedi",
   "mobile.agent.home.serversFailedBody": "Masaüstü uygulamasının çalıştığından emin olun ve tekrar deneyin.",
   "mobile.agent.home.noServers": "Ulaşılabilir sunucu yok",
@@ -665,6 +725,7 @@
   "mobile.agent.home.noAgents": "Bu sunucuda hiç ajan yok",
   "mobile.agent.home.noAgentsBody": "Telefonunuzdan iş yapmaya başlamak için bir ajan ekleyin.",
   "mobile.agent.home.chatOptions": "Sohbetle ilgili seçenekler",
+  "mobile.agent.home.markAllRead": "Tümünü okundu olarak işaretle",
   "mobile.agent.home.sort.title": "Sohbetleri sırala",
   "mobile.agent.home.sort.manual": "Elle",
   "mobile.agent.home.sort.recent": "Son etkinlik",
@@ -782,3 +843,4 @@
   "mobile.agent.runtime.modelsFailed": "Modeller yüklenemedi.",
   "mobile.agent.record.changeFailedTitle": "Rutin değiştirilemedi",
   "mobile.agent.record.resultDestination.saveFailedTitle": "Yanıtların gideceği yer değiştirilemedi",
+} as const satisfies PartialTranslation<typeof source>;

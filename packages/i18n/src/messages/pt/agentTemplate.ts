@@ -1,10 +1,19 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agentTemplate";
+
+export const messages = {
   "agentTemplate.creator": "De {name}",
+  "agentTemplate.section.instructions": "Instruções",
+  "agentTemplate.section.skills": "Habilidades",
   "agentTemplate.section.noSkills": "Sem habilidades.",
+  "agentTemplate.section.routines": "Rotinas",
   "agentTemplate.section.noRoutines": "Sem rotinas.",
   "agentTemplate.skill.local": "Habilidade local (apenas SKILL.md)",
   "agentTemplate.skill.marketplace": "Habilidade do marketplace, versão {version}",
   "agentTemplate.routine.paused": "Em pausa",
   "agentTemplate.install.title": "Incluir {name}",
+  "agentTemplate.install.nameFallback": "agente compartilhado",
+  "agentTemplate.install.description":
     "Leia as instruções, as habilidades e as rotinas deste agente compartilhado antes de adicioná-lo.",
   "agentTemplate.install.loading": "Carregando o agente…",
   "agentTemplate.install.pending": "Incluindo…",
@@ -14,18 +23,28 @@
   "agentTemplate.install.addedTo": "{name} foi adicionado a {server}",
   "agentTemplate.install.added": "{name} foi adicionado",
   "agentTemplate.install.ready": "As instruções, habilidades e rotinas dele estão prontas.",
+  "agentTemplate.publish.title": "Publicar {name}",
+  "agentTemplate.publish.nameFallback": "agente",
+  "agentTemplate.publish.description":
     "Compartilhe este agente como modelo. As instruções, habilidades e rotinas dele são publicadas. Arquivos e memórias não são.",
+  "agentTemplate.publish.published": "Publicado",
   "agentTemplate.publish.unpublish": "Cancelar publicação",
   "agentTemplate.publish.unpublishing": "Cancelando publicação…",
   "agentTemplate.publish.unpublishFailed": "Não foi possível cancelar a publicação do agente.",
   "agentTemplate.publish.lastUpdated": "Última atualização: {date}",
+  "agentTemplate.publish.context": "Contexto",
+  "agentTemplate.publish.publish": "Publicar",
+  "agentTemplate.publish.publishing": "Publicando…",
   "agentTemplate.publish.publishFailed": "Falha ao publicar o agente.",
   "agentTemplate.publish.copyLink": "Copiar o link",
   "agentTemplate.publish.copyFailed": "Falha ao copiar o link.",
+  "agentTemplate.publish.update": "Atualizar",
+  "agentTemplate.publish.updating": "Atualizando…",
   "agentTemplate.publish.updateFailed": "Falha ao atualizar o agente.",
   "agentTemplate.publish.skillsError": "Não é possível publicar as habilidades: {reason}",
   "agentTemplate.publish.filesNotPublished": "Arquivos e memórias não são publicados.",
   "agentTemplate.publish.skillsAttention": "Habilidades exigem atenção",
+  "agentTemplate.publish.instructionsAndSkills": "Instruções e habilidades",
   "agentTemplate.publish.noRoutines": "Sem rotinas",
   "agentTemplate.publish.routinesMore": {
     one: "{name} e mais {count} rotina",
@@ -39,3 +58,4 @@
   "agentTemplate.publish.copyHint": "Use Copiar link para compartilhar.",
   "agentTemplate.publish.unpublished": "Publicação do agente cancelada",
   "agentTemplate.publish.linkRemoved": "O link deixou de funcionar.",
+} as const satisfies PartialTranslation<typeof source>;

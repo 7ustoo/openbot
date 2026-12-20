@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/preview";
+
+export const messages = {
   "preview.panel.label": "Anteprima file",
   "preview.panel.resize": "Ridimensiona l’anteprima del file",
   "preview.panel.copy": "Copia il testo contenuto nel file",
@@ -8,6 +12,7 @@
   "preview.panel.transfer.speed": "{size}/s",
   "preview.panel.transfer.timeLeft": "mancano {time}",
   "preview.panel.close": "Chiudi l’anteprima del file",
+  "preview.panel.back": "Indietro",
   "preview.panel.rawMarkdown": "Vedi il sorgente Markdown",
   "preview.panel.rawHtml": "Vedi il sorgente HTML",
   "preview.panel.wrapLines": "A capo automatico",
@@ -31,3 +36,4 @@
   "preview.document.readFailed": "Impossibile leggere questo documento.",
   "preview.document.empty": "Questo documento non contiene testo da mostrare.",
   "preview.document.truncated": "Anteprima limitata alla prima parte del documento.",
+} as const satisfies PartialTranslation<typeof source>;

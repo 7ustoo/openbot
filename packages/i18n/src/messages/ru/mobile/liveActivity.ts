@@ -1,28 +1,45 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/liveActivity";
+
+export const messages = {
+  "mobile.liveActivity.appName": "OpenBot",
   "mobile.liveActivity.badge.working": "В работе",
+  "mobile.liveActivity.badge.message": "Сообщение",
+  "mobile.liveActivity.badge.question": "Вопросы",
   "mobile.liveActivity.badge.approval": "Подтверждение",
   "mobile.liveActivity.badge.takeover": "Перехват",
   "mobile.liveActivity.badge.failed": "Сбой",
+  "mobile.liveActivity.unread": {
     one: "Непрочитанных: {count}",
     few: "Непрочитанных: {count}",
     many: "Непрочитанных: {count}",
     other: "Непрочитанных: {count}",
+  },
+  "mobile.liveActivity.moreRequests": {
     one: "ещё {count} запрос",
     few: "ещё {count} запроса",
     many: "ещё {count} запросов",
     other: "ещё {count} запроса",
+  },
+  "mobile.liveActivity.moreChats": {
     one: "ещё {count}",
     few: "ещё {count}",
     many: "ещё {count}",
     other: "ещё {count}",
+  },
   "mobile.liveActivity.planStep": "Шаг {current} из {total}",
   "mobile.liveActivity.question.fallback": "{name} ожидает вашего ответа.",
+  "mobile.liveActivity.approval.fallback": "Проверьте запрошенное действие, прежде чем оно выполнится.",
   "mobile.liveActivity.takeover.fallback": "Завершите шаг в браузере, и агент продолжит работу.",
+  "mobile.liveActivity.failed.fallback": "Задача остановилась, не успев завершиться.",
+  "mobile.liveActivity.failed.title": "{name}: {title}",
   "mobile.liveActivity.button.decline": "Отказать",
   "mobile.liveActivity.button.approve": "Разрешить",
   "mobile.liveActivity.button.openDetails": "Открыть подробности",
   "mobile.liveActivity.stale.label": "Неактуально",
   "mobile.liveActivity.stale.detail": "Откройте OpenBot, чтобы увидеть текущее состояние.",
   "mobile.liveActivity.confirm.title": "Разрешить эту команду?",
+  "mobile.liveActivity.confirm.cancel": "Отмена",
   "mobile.liveActivity.confirm.approve": "Разрешить",
   "mobile.liveActivity.requestChanged": "Запрос был изменён. Откройте чат и проверьте его.",
   "mobile.liveActivity.error.openChat": "Чат открыть не удалось",
@@ -35,6 +52,7 @@
   "mobile.liveActivity.error.decisionFallback": "Откройте этот запрос на компьютере.",
   "mobile.liveActivity.island.taskWorking": "Выполняю ваш запрос",
   "mobile.liveActivity.island.questionHeader": "Вопрос от вашего агента",
+  "mobile.liveActivity.island.questionText": "Откройте OpenBot, чтобы ответить на этот вопрос.",
   "mobile.liveActivity.island.optionFallback": "Пункт {number}",
   "mobile.liveActivity.island.takeoverTitle": "Нужен ваш шаг в браузере",
   "mobile.liveActivity.island.takeoverDetail": "Завершите вход, проверку или согласие в браузере.",
@@ -48,3 +66,4 @@
   "mobile.liveActivity.voiceCall.mute": "Без звука",
   "mobile.liveActivity.voiceCall.unmute": "Включить звук",
   "mobile.liveActivity.voiceCall.end": "Завершить",
+} as const satisfies PartialTranslation<typeof source>;

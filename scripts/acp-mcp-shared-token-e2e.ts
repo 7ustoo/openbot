@@ -1,5 +1,12 @@
+import assert from "node:assert/strict";
 import { connect } from "node:net";
+import { resolve } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { redactText } from "@openbot/logging";
+import { Effect } from "effect";
+import { runCauseEffect } from "../src/backend/effect-boundary";
 import {
   type DynamicToolNamespace,
   LocalMcpBridge,
@@ -7,7 +14,44 @@ import {
   type LocalMcpTrace,
 } from "../src/backend/local-mcp-bridge";
 import { isRecord, PROVIDER_STOPPED_WAITING } from "../src/backend/protocol";
-  trace?: LocalMcpTrace;
+import { writeProviderReport } from "./provider-fakes/host";
+
+const calls: string[] = [];
+const refusals: string[] = [];
+const report: { passed: boolean; calls: string[]; refusals: string[]; trace?: LocalMcpTrace } = {
+  calls,
+  refusals,
+  passed: false,
+};
+const identity = {
+  name: "whoami",
+  type: "function" as const,
+  inputSchema: { properties: {}, type: "object" as const },
+};
+const namespace: DynamicToolNamespace = { tools: [identity], name: "openbot", type: "namespace" };
+const turns = new Map<string, string | null>();
+const bridge = new LocalMcpBridge();
+function open(id: string, cwd?: string) {
+  const current = () => turns.get(id) ?? null;
+  const session = bridge.createSession(
+    id,
+    [namespace],
+    current,
+    ({ threadId }) => {
+      const result = { type: "inputText" as const, text: threadId };
+      return Effect.succeed({ contentItems: [result], success: true });
+    },
+    cwd,
+  );
+  return runCauseEffect(session);
+}
+
+function authorization({ servers }: LocalMcpSession) {
+  const credential = servers[0]?.headers.find(({ name }) => name === "Authorization")?.value;
+  assert.ok(credential, "The MCP connection must supply its bearer token.");
+  return credential;
+}
+
 function asTransport(inner: {
   start(): Promise<void>;
   send: Transport["send"];
@@ -32,18 +76,43 @@ function asTransport(inner: {
 }
 
 async function whoami(session: LocalMcpSession, caller?: string): Promise<string> {
-      asTransport(
-        }),
-      ),
+  const [server] = session.servers;
+  assert.ok(server);
+  const credentials = { Authorization: authorization(session) };
+  const connection = new StreamableHTTPClientTransport(new URL(server.url), { requestInit: { headers: credentials } });
+  const client = new Client({ version: "1.0.0", name: "e2e-opencode" });
+  try {
+    await client.connect(asTransport(connection));
     const result = await client.callTool({
       name: "whoami",
       arguments: {},
       ...(caller === undefined ? {} : { _meta: { "ai.opencode/sessionID": caller } }),
     });
+    const part = Array.isArray(result.content) && result.content[0];
+    const answer = isRecord(part) && typeof part.text === "string" ? part.text : "";
+    calls.push(answer);
+    return answer;
+  } finally {
+    await client.close().catch(() => undefined);
+  }
+}
+
 function withToken(session: LocalMcpSession, token: string): LocalMcpSession {
-  const server = session.servers[0];
+  const [server] = session.servers;
   assert.ok(server);
-  return { ...session, servers: [{ ...server, headers: [{ name: "Authorization", value: token }] }] };
+  const headers = [{ value: token, name: "Authorization" }];
+  return { ...session, servers: [{ ...server, headers }] };
+}
+
+async function refused(session: LocalMcpSession) {
+  return whoami(session).then(
+    () => false,
+    (cause) => {
+      const reason = redactText(String(cause));
+      refusals.push(reason);
+      return reason.includes("unauthorized");
+    },
+  );
 }
 
 async function untilTrue(condition: () => boolean): Promise<void> {
@@ -54,10 +123,56 @@ async function untilTrue(condition: () => boolean): Promise<void> {
   }
 }
 
+async function checkDirectory() {
+  const path = "/agents/borae";
+  const a = "thread-first";
+  const b = "thread-second";
+  const first = await open(a, path);
+  const second = await open(b, path);
+  const token = authorization(first);
+  assert.ok(token === authorization(second), "Chats in one directory must share credentials.");
+  for (const [active, idle, connection, turn] of [
+    [a, b, second, "turn-1"],
+    [b, a, first, "turn-2"],
+  ] as const) {
+    turns.set(idle, null);
+    turns.set(active, turn);
+    assert.equal(await whoami(connection), active);
+  }
+  turns.set(a, "turn-1b");
+  assert.equal(await whoami(first, b), b);
+  assert.equal(await whoami(second, a), a);
+  turns.set(a, null);
+  turns.set(b, null);
+  second.close();
+  turns.set(a, "turn-3");
+  assert.equal(await whoami(first), a);
+  const renamed = "thread-first-renamed";
+  first.setThreadId(renamed);
+  turns.set(renamed, "turn-4");
+  assert.equal(await whoami(first), renamed);
+  first.close();
+  assert.ok(await refused(first));
+  const next = await open("thread-third", path);
+  assert.ok(authorization(next) === token);
+  next.close();
+}
 
-  assert.equal(await whoami(first, "thread-second"), "thread-second", "The named session gets the call.");
-  assert.equal(await whoami(second, "thread-first"), "thread-first", "The named session gets the call.");
-  assert.equal(authorization(third), authorization(first), "A new session after the last close gets the same token.");
+async function checkIsolation() {
+  const own = await open("thread-own");
+  const other = await open("thread-other");
+  assert.ok(authorization(own) !== authorization(other));
+  other.close();
+  assert.equal(await whoami(own), "thread-own");
+  own.close();
+  const directories = [await open("thread-left", "/agents/left"), await open("thread-right", "/agents/right")];
+  assert.equal(new Set(directories.map(authorization)).size, directories.length);
+  for (const session of directories) session.close();
+}
+
+try {
+  await checkDirectory();
+  await checkIsolation();
   const slow = await open("thread-slow", "/agents/slow");
   const firstToken = authorization(slow);
   assert.equal(slow.dropped(Date.now(), 30_000), false, "A session request that just left has not given up.");
@@ -264,3 +379,9 @@ async function untilTrue(condition: () => boolean): Promise<void> {
   );
   disconnectSession.close();
 
+  report.passed = true;
+} finally {
+  await runCauseEffect(bridge.close());
+  const directory = resolve(import.meta.dirname, "../.openbot-build/acp-mcp-shared-token-e2e");
+  process.stdout.write(await writeProviderReport(directory, report));
+}

@@ -40,6 +40,7 @@ import {
   SelectValue,
   Switch,
   SwitchField,
+  Text,
   Textarea,
   toast,
   Webhook,
@@ -156,6 +157,53 @@ interface AgentRoutinesSettingsProps {
 function codeUnitOrder(a: string, b: string): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
+}
+
+function RoutineInstruction(props: {
+  channel: boolean;
+  instruction: string;
+  validate: boolean;
+  change: (instruction: string) => void;
+}) {
+  const { t } = useText();
+  const label = "agent-routine-instruction-label";
+  const error = "agent-routine-instruction-error";
+  const hint = "agent-routine-no-update-hint";
+  const missing = () => props.validate && props.instruction.trim().length === 0;
+  const description = () => {
+    const ids: string[] = [];
+    if (missing()) ids.push(error);
+    if (!props.channel) ids.push(hint);
+    return ids.length ? ids.join(" ") : undefined;
+  };
+  const placeholder = () =>
+    props.channel
+      ? t("routine.settings.instructionPlaceholderChannel")
+      : t("routine.settings.instructionPlaceholderAgent");
+  return (
+    <div class="settings-field agent-routine-instruction-field">
+      <span id={label}>{t("routine.settings.instruction")}</span>
+      <Textarea
+        value={props.instruction}
+        onValueChange={props.change}
+        maxlength={INPUT_LIMITS.routineInstruction}
+        placeholder={placeholder()}
+        invalid={missing()}
+        aria-labelledby={label}
+        aria-describedby={description()}
+      />
+      <Show when={missing()}>
+        <Text as="p" variant="caption" tone="danger" class="agent-routine-field-error" id={error}>
+          {t("routine.settings.instructionRequired")}
+        </Text>
+      </Show>
+      <Show when={!props.channel}>
+        <Text tone="muted" variant="caption" id={hint}>
+          {t("routine.settings.instructionNoUpdateHint")}
+        </Text>
+      </Show>
+    </div>
+  );
 }
 
 export function AgentRoutinesSettings(props: AgentRoutinesSettingsProps) {
@@ -1229,38 +1277,12 @@ export function AgentRoutinesSettings(props: AgentRoutinesSettingsProps) {
                   />
                 </Show>
               </section>
-              <label class="settings-field agent-routine-instruction-field">
-                <span>{t("routine.settings.instruction")}</span>
-                <Textarea
-                  invalid={showErrors() && !current().instruction.trim()}
-                  value={current().instruction}
-                  placeholder={
-                    props.port.ownerNoun === "channel"
-                      ? t("routine.settings.instructionPlaceholderChannel")
-                      : t("routine.settings.instructionPlaceholderAgent")
-                  }
-                  maxlength={INPUT_LIMITS.routineInstruction}
-                  aria-describedby={
-                    [
-                      showErrors() && !current().instruction.trim() ? "agent-routine-instruction-error" : "",
-                      props.port.ownerNoun === "channel" ? "" : "agent-routine-no-update-hint",
-                    ]
-                      .filter(Boolean)
-                      .join(" ") || undefined
-                  }
-                  onValueChange={(instruction) => changeDraft((value) => ({ ...value, instruction }))}
-                />
-                <Show when={showErrors() && !current().instruction.trim()}>
-                  <Text
-                    as="p"
-                    id="agent-routine-instruction-error"
-                    variant="caption"
-                    tone="danger"
-                    class="agent-routine-field-error"
-                  >
-                    {t("routine.settings.instructionRequired")}
-                  </Text>
-                </Show>
+              <RoutineInstruction
+                channel={props.port.ownerNoun === "channel"}
+                instruction={current().instruction}
+                validate={showErrors()}
+                change={(instruction) => changeDraft((value) => ({ ...value, instruction }))}
+              />
               <Show
                 when={
                   props.port.limitPolicy &&

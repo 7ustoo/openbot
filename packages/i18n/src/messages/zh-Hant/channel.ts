@@ -31,6 +31,7 @@ export const messages = {
   "channel.retry.canceled": "已取消任務",
   "channel.activity.one": "{name} 工作中",
   "channel.activity.many": "{names}和 {last} 正在工作",
+  "channel.activity.status": "{sentence}：{label}",
   "channel.stoppedTask.label": "{name}的已停止任務",
   "channel.stoppedTask.reassignLabel": "重新分配{name}的已停止任務",
   "channel.stoppedTask.cancel": "取消任務",

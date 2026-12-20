@@ -55,6 +55,9 @@ export function ConversationQuestionPrompt(props: {
         return (
           <Loading>
             <Show
+              when={pendingPromptBlock()}
+              fallback={
+                <QuestionPromptBubble
                   questions={shownQuestions()}
                   elementRef={(element) => props.elementRef?.(element)}
                   registerComposerAnswer={props.registerComposerAnswer}

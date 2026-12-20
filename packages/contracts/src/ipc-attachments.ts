@@ -342,6 +342,15 @@ export interface FilePreview {
   mimeType: string;
   previewKind: FilePreviewKind;
   bytes: Uint8Array | null;
+  pageUrl?: string;
+}
+
+const previewOrigin = "openbot-visual://preview/";
+const previewIdentifier = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
+
+export function isFilePreviewPageUrl(value: unknown): value is string {
+  if (typeof value !== "string" || !value.startsWith(previewOrigin)) return false;
+  return previewIdentifier.test(value.slice(previewOrigin.length));
 }
 
 export function filePreviewKindForFile(name: string, mimeType: string): FilePreviewKind {

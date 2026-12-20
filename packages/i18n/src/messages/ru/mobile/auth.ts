@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/auth";
+
+export const messages = {
   "mobile.auth.logo.animate": "Оживить логотип OpenBot",
   "mobile.auth.logo.animateHint": "Логотип подмигивает",
   "mobile.auth.scanQrCode": "Считать QR-код",
@@ -14,6 +18,7 @@
   "mobile.auth.scanner.keepCentered": "Держите QR-код по центру рамки.",
   "mobile.auth.scanner.connectFallback": "OpenBot не смог подключить этот телефон.",
   "mobile.auth.scanner.cameraFailed": "Не удалось запустить камеру. Повторите попытку.",
+  "mobile.auth.camera.pairingReason":
     "OpenBot использует камеру только для сканирования одноразового QR-кода, который показывает приложение для компьютера.",
   "mobile.auth.camera.invitationReason": "Камера нужна OpenBot только для того, чтобы сканировать QR-код приглашения.",
   "mobile.auth.signIn.title": "Ваши агенты всегда с вами.",
@@ -33,6 +38,7 @@
   "mobile.auth.email.placeholder": "you@example.com",
   "mobile.auth.email.send": "Отправить код",
   "mobile.auth.email.sending": "Отправка кода…",
+  "mobile.auth.email.tryAgainIn": "Повторить через {time}",
   "mobile.auth.email.tryAgainInHours": {
     one: "Повторить через {count} час",
     few: "Повторить через {count} часа",
@@ -49,16 +55,24 @@
   "mobile.auth.email.humanCheckHint":
     "Коды не пришли? Проверьте папку «Спам». Или пройдите короткую проверку, чтобы получить ещё один код.",
   "mobile.auth.email.spamHint": "Не получили код? Проверьте папку «Спам» или «Нежелательная почта».",
+  "mobile.auth.email.checkDelivery": "Проверить доставку",
+  "mobile.auth.email.checkAgainIn": "Проверить снова через {time}",
+  "mobile.auth.email.codeTitle": "Проверьте почту",
+  "mobile.auth.email.codeSent": "Мы отправили код на {email}.",
+  "mobile.auth.email.codeLabel": "Одноразовый код",
   "mobile.auth.email.verifying": "Проверка…",
   "mobile.auth.email.verified": "Подтверждено",
   "mobile.auth.email.resend": "Отправить код снова",
   "mobile.auth.email.resendIn": "Отправить снова через {time}",
   "mobile.auth.email.resending": "Отправка нового кода…",
   "mobile.auth.email.codeResent": "Мы отправили новый код.",
+  "mobile.auth.email.sendNewCode": "Отправить новый код",
   "mobile.auth.email.changeEmail": "Изменить адрес",
+  "mobile.auth.email.useQrCode": "Сканировать QR-код",
   "mobile.auth.email.companyNotice": "Этот адрес входит через аккаунт компании.",
   "mobile.auth.email.companyContinue": "Продолжить со входом через компанию",
   "mobile.auth.email.companyWaiting": "Ожидание входа через компанию…",
+  "mobile.auth.email.developmentCode": "Код для разработки: {code}",
   "mobile.auth.email.error.invalidEmail": "Введите действительный адрес эл. почты.",
   "mobile.auth.email.suggestion": "Возможно, вы имели в виду {email}?",
   "mobile.auth.email.error.undeliverable":
@@ -67,6 +81,7 @@
   "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot не удалось подтвердить отправку кода. Проверьте доставку, прежде чем отправлять новый код.",
   "mobile.auth.email.error.sendFailed": "OpenBot не удалось отправить код. Повторите попытку.",
+  "mobile.auth.email.error.codeIncorrect": "Неверный код. Повторите попытку.",
   "mobile.auth.email.error.codeExpired": "Срок действия кода истёк. Отправьте новый код.",
   "mobile.auth.email.error.tooManyAttempts": "Слишком много неверных кодов. Отправьте новый код.",
   "mobile.auth.email.error.verifyFailed": "OpenBot не удалось проверить код. Повторите попытку.",
@@ -75,9 +90,12 @@
   "mobile.auth.error.invalidCode": "Это недопустимый код Mobile Connect для OpenBot.",
   "mobile.auth.error.codeOutdated": "Создайте новый код Mobile Connect в обновлённом приложении для компьютера.",
   "mobile.auth.error.alreadySignedIn": "Вы уже вошли в аккаунт. Выйдите, прежде чем подключать другой.",
+  "mobile.auth.error.desktopUnreachable":
     "OpenBot не удалось подключиться к вашему компьютеру. Держите оба устройства в одной сети Wi-Fi и разрешите доступ к локальной сети.",
+  "mobile.auth.error.accountServiceUnreachable":
     "OpenBot не удалось подключиться к службе аккаунтов. Проверьте подключение и повторите попытку.",
   "mobile.auth.error.codeExpired": "Этот код Mobile Connect недействителен или срок его действия истёк.",
+  "mobile.auth.error.revokePreviousFailed":
     "Не удалось отозвать предыдущий мобильный сеанс. Проверьте подключение и отсканируйте код снова.",
   "mobile.auth.error.verifyFailed": "OpenBot не смог проверить этот мобильный сеанс.",
   "mobile.auth.error.sessionsLoadFailed": "Сеансы аккаунта не загрузились. Попробуйте ещё раз.",
@@ -104,6 +122,7 @@
   "mobile.auth.extensionSignIn.snooze1h": "На 1 час",
   "mobile.auth.extensionSignIn.snooze8h": "На 8 часов",
   "mobile.auth.extensionSignIn.snooze24h": "На 24 часа",
+  "mobile.auth.extensionSignIn.snoozeOff": "Пока я не включу снова",
   "mobile.auth.extensionSignIn.snoozedTitle": "Запросы на вход отложены",
   "mobile.auth.extensionSignIn.snoozedBody":
     "OpenBot отклонил этот запрос. Новые запросы на вход от расширения скрыты до {time}.",
@@ -115,6 +134,8 @@
   "mobile.auth.extensionSignIn.blockedTitle": "Вход заблокирован",
   "mobile.auth.extensionSignIn.blockedBody":
     "Число не совпало, поэтому никто не вошёл. Если вы этого не запрашивали, просто проигнорируйте.",
+  "mobile.auth.extensionSignIn.failedTitle": "Не удалось ответить",
   "mobile.auth.extensionSignIn.failedBody": "OpenBot не смог связаться с сервисом аккаунтов. Расширение всё ещё ждёт.",
   "mobile.auth.extensionSignIn.expiredTitle": "Срок запроса истёк",
   "mobile.auth.extensionSignIn.expiredBody": "Расширение перестало ждать. Начните заново в расширении.",
+} as const satisfies PartialTranslation<typeof source>;

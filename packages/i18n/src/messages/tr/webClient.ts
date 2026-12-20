@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/webClient";
+
+export const messages = {
   "webClient.loading": "OpenBot açılıyor…",
   "webClient.loadingLine.wake": "Ajanlar uyanıyor…",
   "webClient.loadingLine.coffee": "Ajanlar için kahve demleniyor…",
@@ -21,7 +25,9 @@
   "webClient.phoneApp.continue": "Tarayıcıda devam et",
   "webClient.notice.connecting": "Sunucunuza bağlanılıyor",
   "webClient.notice.findingHosts": "Sunucularınız aranıyor",
+  "webClient.notice.hostsFailed": "Sunucularınız yüklenemedi",
   "webClient.notice.connectComputer": "Bir sunucu bağlayın",
+  "webClient.connect.description":
     "Bu tarayıcıdan ajanlarınızla sohbet etmek için OpenBot'u bilgisayarınızda çalıştırın. Bir davetle bir sunucuya da katılabilirsiniz.",
   "webClient.connect.descriptionHosted":
     "Bu tarayıcıdan ajanlarınızla sohbet etmek için barındırılan bir sunucu oluşturun. OpenBot'u bilgisayarınızda da çalıştırabilir veya bir davetle bir sunucuya katılabilirsiniz.",
@@ -37,6 +43,7 @@
   "webClient.otherTab.description": "OpenBot bir sunucuyu aynı anda yalnızca bir sekmede kullanabilir.",
   "webClient.otherTab.useHere": "Burada kullan",
   "webClient.agent.modelsFailed": "Sunucu modelleri yüklenemedi.",
+  "webClient.agent.refreshFailed":
     "Ajan oluşturuldu, ancak çalışma alanı yenilenemedi. Yeniden denemeden önce sayfayı yenileyin.",
   "webClient.agent.unconfirmed": "Sonuç doğrulanmadı. Bu formu kapatın ve tekrar denemeden önce sunucuyu kontrol edin.",
   "webClient.error.usageOffline": "Kullanımı görüntülemek için sunucunuza bağlanın.",
@@ -45,15 +52,18 @@
     "Bu sunucuda konuşma tanıma ayarlanmamış. Sahibi veya bir yönetici, Sunucu ayarları → Ajanlar → Konuşma tanıma bölümünden bir model seçebilir.",
   "webClient.voice.notUnderstood":
     "OpenBot bu kaydı anlayamadı. Yeniden konuşun. Bu tekrar olursa, bu sunucunun sahibi veya bir yönetici Sunucu ayarları → Ajanlar → Konuşma tanıma bölümünden başka bir model seçebilir.",
+  "webClient.settings.preferences.title": "Tercihler",
   "webClient.settings.preferences.description": "OpenBot'un bu tarayıcıdaki dilini ve seslerini seçin.",
   "webClient.error.checkConversation": "Yeniden göndermeden önce konuşmayı denetleyin.",
   "webClient.error.hostReported": "Sunucu bir hata bildirdi. Konuşmayı ve sunucu durumunu kontrol edin.",
   "webClient.error.requestFailed": "İstek tamamlanamadı.",
   "webClient.error.accessEnded": "Bu sunucuya erişim sona erdi.",
+  "webClient.error.hostsFailed": "Sunucularınız yüklenemedi.",
   "webClient.error.enterInvitation": "Davet bağlantısını girin.",
   "webClient.error.invitationOffline": "Davet kabul edildi, ancak sunucu çevrim dışı. Tekrar deneyin.",
   "webClient.error.otherConversation": "Sunucu başka bir konuşma döndürdü.",
   "webClient.error.messageTooLong": "Mesaj uzunluk sınırını aşıyor.",
+  "webClient.error.deliveryUnconfirmed":
     "Mesajın iletildiği doğrulanmadı. Yeniden göndermeden önce sayfayı yenileyin ve konuşmayı denetleyin.",
   "webClient.error.sidebarLayout": "Bu sunucu kenar çubuğu düzeni değişikliklerini desteklemiyor.",
   "webClient.error.deleteOffline": "Bir ajanı silmeden önce sunucunuza bağlanın.",
@@ -70,15 +80,18 @@
   "webClient.error.connectionChanging": "Sunucu bağlantısı değişiyor.",
   "webClient.error.identityChanged": "Sunucu kimliği değişti. Bağlantı reddedildi.",
   "webClient.error.connectionUnavailable": "Sunucu bağlantısı kullanılamıyor.",
+  "webClient.error.incompatible":
     "Bu sunucu OpenBot web ile uyumlu değil. Sunucuyu güncelleyip bu sayfayı yeniden yükleyin.",
   "webClient.error.sendUnconfirmed": "Mesajın iletildiği doğrulanmadı. Yeniden göndermeden önce sayfayı yenileyin.",
   "webClient.error.fileType": "Bu dosya türünü eklemek için sunucuyu güncelleyin.",
   "webClient.error.uploadCancelled": "Ek yükleme iptal edildi.",
   "webClient.error.duplication": "Bu sunucu ajan çoğaltmayı desteklemiyor.",
   "webClient.error.connectServerFirst": "Önce bu sunucuyla bağlantı kurun.",
+  "webClient.error.agentInstallNotAllowed":
     "Buraya yalnızca sahip veya yönetici ajan ekleyebilir ve sunucuda güncel bir OpenBot çalışmalıdır.",
   "webClient.error.linkDesktopOnly": "Bu bağlantıyı yalnızca masaüstü uygulaması açabilir.",
   "webClient.error.saveEndpointOffline": "Bir uç noktayı kaydetmek için sunucunuza bağlanın.",
   "webClient.error.removeEndpointOffline": "Bir uç noktayı kaldırmak için sunucunuza bağlanın.",
   "webClient.error.hostNotConnected": "Sunucu bağlı değil.",
   "webClient.error.memberNotFound": "Üye bulunamadı.",
+} as const satisfies PartialTranslation<typeof source>;

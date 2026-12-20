@@ -1,4 +1,10 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/app";
+
+export const messages = {
   "mobile.app.route.scanQrCode": "QR kodu tara",
+  "mobile.app.route.actionsNeeded": "Gerekli işlemler",
+  "mobile.app.route.newChannel": "Yeni kanal",
   "mobile.app.route.createAgent": "Yeni ajan oluştur",
   "mobile.app.route.addSharedAgent": "Paylaşılan ajan ekle",
   "mobile.app.route.newSection": "Yeni klasör",
@@ -10,6 +16,7 @@
   "mobile.app.route.supportLog": "Destek günlüğü",
   "mobile.app.route.hiddenChats": "Saklanan sohbetler",
   "mobile.app.route.share": "Paylaş",
+  "mobile.app.route.deletedChannels": "Silinen kanallar",
   "mobile.app.route.cropPhoto": "Taşı ve Ölçekle",
   "mobile.app.route.queuedMessages": "Sıradaki mesajlar",
   "mobile.app.route.pinnedMessages": "Sabitlenen mesajlar",
@@ -30,6 +37,7 @@
   "mobile.app.route.routine": "Rutin",
   "mobile.app.route.threads": "Mesaj dizileri",
   "mobile.app.route.usage": "Kullanım",
+  "mobile.app.route.remoteDesktop": "Bilgisayarı kontrol et",
   "mobile.app.route.marketplace": "Pazaryeri",
   "mobile.app.route.library": "Kitaplık",
   "mobile.app.route.dashboard": "Pano",
@@ -55,8 +63,10 @@
   "mobile.app.update.group.removed": "Kaldırıldı",
   "mobile.app.update.group.deprecated": "Kullanımdan kalktı",
   "mobile.app.update.group.security": "Güvenlik",
+  "mobile.app.update.requiredTitle": "Güncelleme gerekli",
   "mobile.app.update.requiredBody":
     "OpenBot {version} artık desteklenmiyor. Devam etmek için {minimum} veya daha yeni bir sürüme güncelleyin.",
+  "mobile.app.update.notesFailed": "Sürüm notları yüklenemedi.",
   "mobile.app.update.notesEmpty": "Bu sürüm için henüz sürüm notu yok.",
   "mobile.app.update.fullChangelog": "Tüm değişiklikler",
   "mobile.app.update.quickTitle": "Hızlı güncelleme hazır",
@@ -86,3 +96,4 @@
   "mobile.app.rate.feedbackThanks": "Teşekkürler, her mesajı okuyoruz.",
   "mobile.app.rate.openFailed": "Sayfa açılamadı.",
   "mobile.app.notification.unreadable": "Yeni bir bildiriminiz var. Görmek için OpenBot'u açın.",
+} as const satisfies PartialTranslation<typeof source>;

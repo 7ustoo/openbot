@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/remote";
+
+export const messages = {
   "error.remote.desktopSetupClientUpdate": "Обновите клиент, чтобы использовать настройку удалённого рабочего стола.",
   "error.remote.desktopSetupUnavailable": "Настроить удалённый рабочий стол сейчас нельзя.",
   "error.remote.desktopTestUnavailable": "Проверить удалённый рабочий стол сейчас нельзя.",
@@ -15,8 +19,10 @@
   "error.remote.linuxNeedsX11": "Для удалённого рабочего стола в Linux нужен сеанс X11. Wayland не поддерживается.",
   "error.remote.macosUpdateRequired":
     "Для удалённого рабочего стола на хосте нужна macOS {version} или новее. Обновите macOS на хосте и повторите попытку.",
+  "error.remote.runtimeMissing":
     "Среда выполнения Sunshine и Moonlight Web отсутствует или не поддерживается на этом хосте. Установите полный выпуск OpenBot на Mac, хост Windows x64 или хост Linux x64, затем перезапустите OpenBot.",
   "error.remote.testActive": "Идёт проверка удалённого рабочего стола. Повторите попытку, когда она закончится.",
+  "error.remote.screenRecordingDenied":
     "Хост не разрешил OpenBot записывать экран. Выдайте на хосте разрешение на запись экрана и повторите попытку.",
   "error.remote.windowsSessionDisconnected":
     "Сеанс Windows на хосте отключён, поэтому нет экрана для показа. Войдите в Windows на экране хоста и повторите попытку.",
@@ -38,9 +44,13 @@
   "error.remote.localTestListenerUnavailable": "Локальный тестовый слушатель недоступен.",
   "error.remote.localTestNotFound": "Локальный сеанс проверки не найден.",
   "error.remote.runtimeUnavailable": "Среда выполнения удалённого рабочего стола недоступна.",
+  "error.remote.sunshineStartFailed":
     "На хосте не стартовал Sunshine. Просмотрите журналы удалённого рабочего стола на хосте и попробуйте снова.",
+  "error.remote.moonlightStartFailed":
     "На хосте не стартовал Moonlight Web. Просмотрите журналы удалённого рабочего стола на хосте и попробуйте снова.",
+  "error.remote.pairingFailed":
     "Moonlight не удалось выполнить сопряжение с Sunshine на хосте. Повторите попытку. Если проблема останется, перезапустите OpenBot на хосте.",
+  "error.remote.runtimeStartFailed":
     "Среда выполнения удалённого рабочего стола не запустилась на хосте. Проверьте журналы удалённого рабочего стола на хосте и повторите попытку.",
   "error.remote.hostUnreachable": "Связаться с хостом не удаётся.",
   "error.remote.signInToHostAgain": "Выполните вход на этот хост повторно.",
@@ -65,7 +75,9 @@
   "error.remote.inviteAcceptedOtherHost": "Служба учётных записей приняла другой хост.",
   "error.remote.inviteIdentityChanged": "Идентификатор хоста приглашения изменился, пока приглашение принималось.",
   "error.remote.localServerRemove": "Локальный сервер удалить нельзя.",
+  "error.remote.desktopSetupHostUpdate":
     "Чтобы проверить настройку удалённого рабочего стола, обновите OpenBot на хосте.",
+  "error.remote.desktopTestHostUpdate":
     "Чтобы протестировать настройку удалённого рабочего стола, обновите OpenBot на хосте.",
   "error.remote.viewerProxyUnavailable": "Локальный прокси удалённого просмотра недоступен.",
   "error.remote.viewerTransportInvalid": "Транспорт просмотра удалённого рабочего стола недопустим.",
@@ -143,8 +155,10 @@
   "error.remote.serverDisconnected": "Соединение с сервером разорвано.",
   "error.remote.preferencesUnreadable": "Сохранённые настройки чата прочитать не удалось.",
   "error.remote.accountAuthRequired": "Необходима аутентификация учётной записи.",
+  "error.remote.pairedIdentityChanged":
     "Идентификатор сопряжённого компьютера отсутствует или изменился. Отсканируйте новый код на этом компьютере.",
   "error.remote.permanentInviteNoEmail": "Постоянные приглашения нельзя отправить по эл. почте.",
+  "error.remote.selfHostedInviteNoEmail":
     "Приглашение от самостоятельно размещённой службы аккаунтов нельзя отправить по электронной почте. Скопируйте ссылку.",
   "error.remote.inviteOtherService": "Это приглашение выдано другой службой OpenBot.",
   "error.remote.inviteFingerprintMismatch": "Идентификатор хоста в приглашении не соответствует его отпечатку.",
@@ -176,6 +190,7 @@
   "error.remote.signalInvalidMessage": "Signal вернул недопустимое сообщение.",
   "error.remote.sessionInvalid": "Удалённый сеанс недействителен.",
   "error.remote.ticketInvalid": "Билет подключения недействителен.",
+  "error.remote.mobileUpdateRequired":
     "Прежде чем подключаться, обновите OpenBot Mobile или приложение для компьютера.",
   "error.remote.connectionStepFailed": "Этот шаг подключения выполнить не удалось.",
   "error.remote.signalNotConnected": "Нет подключения к Signal.",
@@ -213,12 +228,17 @@
   "error.remote.hostOtherAccount": "Этот хост принадлежит другому аккаунту.",
   "error.remote.remoteNotConfigured": "Удалённые подключения не настроены в этой службе OpenBot.",
   "error.remote.hostRefused": "Хост отклонил запрос ({status}).",
+  "error.remote.formUnavailable": "Эта форма больше недоступна.",
   "error.remote.hostedServerRemoval": "Чтобы удалить размещённый сервер, используйте раздел «Оплата».",
   "error.remote.hostRemoved": "Владелец удалил этот сервер из аккаунта.",
   "error.remote.ownerTransferSelf": "Этот сервер уже принадлежит вам. Введите email нового владельца.",
   "error.remote.ownerTransferHosted": "Сервер, который размещает OpenBot, не может сменить владельца.",
   "error.remote.ownerTransferInvalid":
     "Эта передача владения больше недоступна. Попросите владельца отправить её снова.",
+  "error.remote.channelsUnsupported": "Обновите этот сервер на компьютере, чтобы использовать каналы.",
+  "error.remote.channelDeleteUnsupported": "Обновите этот сервер на компьютере, чтобы удалять каналы.",
+  "error.remote.historyRefreshFailed": "Сообщение отправлено, но историю чата обновить не удалось.",
+  "error.remote.taskHistoryRefreshFailed": "Задача изменена, но историю чата обновить не удалось.",
   "error.remote.serverNotLoaded": "Не удалось загрузить сервер. Повторите попытку.",
   "error.remote.localServerNotStarted":
     "Сервер на этом компьютере не запустился. Повторите попытку. Если он не запустится, перезапустите OpenBot на этом компьютере.",
@@ -232,3 +252,4 @@
     "Дождитесь завершения работы агентов, рабочих процессов и передачи файлов на этом компьютере. Затем повторите попытку.",
   "error.remote.localServerAccountRemovalFailed":
     "Сервер удалён на своём компьютере, но в аккаунте он ещё есть. Удалите его ещё раз, чтобы убрать из аккаунта.",
+} as const satisfies PartialTranslation<typeof source>;

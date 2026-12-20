@@ -94,7 +94,7 @@ export const messages = {
   "mobile.settings.sessions.disconnect": "Trennen",
   "mobile.settings.sessions.disconnectFailed": "Das Gerät konnte nicht getrennt werden.",
   "mobile.settings.dictation.footer":
-    "Die Sprache, die du mit der Erkennung des Telefons sprichst, in einem Sprachgespräch und beim Diktieren. Automatisch verwendet die erste Sprache in den Telefoneinstellungen, die sie unterstützt.",
+    "Die Sprache, die du mit der Erkennung des Telefons sprichst, in einem Sprachgespräch und beim Diktieren. Automatisch verwendet die Sprache der Tastatur, mit der du schreibst, und sonst die erste Sprache in den Telefoneinstellungen, die sie unterstützt.",
   "mobile.settings.dictation.serviceFooter":
     "Die Sprache, die du sprichst, in einem Sprachgespräch und beim Diktieren. Bei Automatisch erkennt der Sprachdienst die Sprache selbst.",
   "mobile.settings.dictation.automatic": "Automatisch",

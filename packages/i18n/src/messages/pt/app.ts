@@ -1,4 +1,11 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/app";
+
+export const messages = {
+  "app.loading": "Carregando o OpenBot",
   "app.leftPanel.resize": "Ajustar largura da barra lateral esquerda",
+  "app.host.thisMac": "Este Mac",
+  "app.host.thisComputer": "Este computador",
   "app.agent.noMessages": "Ainda não há mensagens",
   "app.action.unavailable": "Ação não disponível",
   "app.error.actionFailed": "Falha ao concluir a ação. Tente de novo.",
@@ -12,6 +19,7 @@
   "app.errorStatus.edit": "Não foi possível editar a mensagem na fila",
   "app.errorStatus.reorder": "Não foi possível reordenar a fila",
   "app.errorStatus.stop": "Não foi possível parar o agente",
+  "app.errorStatus.messageLoad": "Não foi possível carregar as mensagens",
   "app.errorStatus.acknowledge": "Não foi possível dispensar o aviso de falha",
   "app.provider.connected": "{name} foi conectado",
   "app.provider.signedInAs": "Você entrou como {account}.",
@@ -21,12 +29,16 @@
   "app.provider.codeExpiredDescription": "Ninguém o digitou a tempo. Esse código não funciona mais.",
   "app.provider.connectFailed": "Falha ao conectar {name}",
   "app.provider.connectFailedRetry": "O OpenBot não pôde conectar {name}. Tente de novo.",
+  "app.provider.restartFailed": "Não foi possível reiniciar {name}",
   "app.provider.included": "{name} já vem com o OpenBot.",
   "app.clipboard.copyFailed": "Falha ao copiar o texto.",
+  "app.avatar.type": "Escolha uma imagem PNG, JPEG, GIF ou WebP.",
   "app.avatar.size": "Escolha uma imagem com menos de 10 MB.",
   "app.avatar.processingUnavailable": "O processamento de imagens está indisponível.",
   "app.avatar.tooLarge": "O OpenBot não pôde reduzir esta imagem o bastante. Escolha uma imagem mais simples.",
   "app.avatar.processFailed": "O OpenBot não pôde processar esta imagem.",
+  "app.chart.total": "Total",
+  "app.modelVariant.default": "Padrão",
   "app.qrCode.label": "QR code",
   "app.qrCode.unavailable": "QR code indisponível",
   "app.questionnaire.progress": "Andamento das perguntas",
@@ -120,6 +132,7 @@
   "app.rail.mediaCreditsMeta": "Créditos",
   "app.rail.mediaCreditsWindow": "{credits} de {quota} créditos da equipe",
   "app.settingsPage.title": "Suas configurações",
+  "app.settingsPage.serverSettings": "Configurações do servidor {server}",
   "app.settingsPage.search": "Pesquisar configurações",
   "app.settingsPage.searchPlaceholder": "Pesquisar configurações…",
   "app.settingsPage.results": "Resultados da pesquisa de configurações",
@@ -129,5 +142,8 @@
     one: "{count} configuração correspondente.",
     other: "{count} configurações correspondentes.",
   },
+  "app.standingApproval.description":
     "{name} passa para Acesso completo. Ele vai executar comandos e ferramentas, alterar arquivos, publicar sites e ampliar o próprio acesso ao sistema de arquivos e à rede no computador em que roda, sem pedir de novo. Você pode mudar isso nas configurações de Permissões do agente.",
+  "app.standingApproval.descriptionUnnamed":
     "Este agente passa para Acesso completo. Ele vai executar comandos e ferramentas, alterar arquivos, publicar sites e ampliar o próprio acesso ao sistema de arquivos e à rede no computador em que roda, sem pedir de novo. Você pode mudar isso nas configurações de Permissões do agente.",
+} as const satisfies PartialTranslation<typeof source>;

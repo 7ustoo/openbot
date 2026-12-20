@@ -16,13 +16,66 @@ function unexpected(operation: string): Error {
   return new Error(`Unexpected boundary call: ${operation}`);
 }
 
-type AgentSummary = ReturnType<InstanceTransferOptions["agents"]["listAgents"]>[number];
+type TransferAgents = InstanceTransferOptions["agents"];
+type TransferSettings = InstanceTransferOptions["settings"];
+type TransferSkills = InstanceTransferOptions["skills"];
+type AgentSummary = ReturnType<TransferAgents["listAgents"]>[number];
+type Operation = keyof TransferAgents | keyof TransferSettings;
+
+function forbidden(operation: Operation) {
+  return (): never => {
+    throw unexpected(operation);
+  };
+}
+
+function failedOperation(operation: Operation) {
+  return () => Effect.fail(unexpected(operation));
+}
+
+function offlineSkills(): TransferSkills {
+  function libraryError(method: keyof ReturnType<TransferSkills["library"]>) {
+    return () => {
+      const cause = unexpected(`library.${method}`);
+      return Effect.fail(new LocalSkillFailure({ cause }));
+    };
+  }
+  const catalog = {
+    create: libraryError("create"),
+    revise: libraryError("revise"),
+    withdraw: libraryError("withdraw"),
+    list: libraryError("list"),
+  };
+  return {
+    installLocal() {
+      const cause = unexpected("installLocal");
+      return Effect.fail(new SkillMarketplaceFailure({ cause }));
+    },
+    library: () => catalog,
+  };
+}
+
+function transferSettings(overrides: Partial<TransferSettings>): TransferSettings {
+  return {
+    signedInProviders: () => [],
+    providersOff: forbidden("providersOff"),
+    customProviders: forbidden("customProviders"),
+    saveCustomProvider: failedOperation("saveCustomProvider"),
+    customAgents: failedOperation("customAgents"),
+    mcpServers: forbidden("mcpServers"),
+    saveMcpServer: failedOperation("saveMcpServer"),
+    sidebar: forbidden("sidebar"),
+    mutateSidebar: failedOperation("mutateSidebar"),
+    routineFlowLinks: failedOperation("routineFlowLinks"),
+    connectRoutineFlow: failedOperation("connectRoutineFlow"),
+    ...overrides,
+  };
+}
 
 export function emptyInstanceTransferService(
   uploadDirectory: string,
   exported: readonly AgentSummary[] = [],
   ownerMemberId?: () => string | null,
-  settingsOverrides: Partial<InstanceTransferOptions["settings"]> = {},
+  settingsOverrides: Partial<TransferSettings> = {},
 ): InstanceTransferService {
   const forExported =
     <T>(operation: string, value: T) =>
@@ -30,7 +83,7 @@ export function emptyInstanceTransferService(
       if (exported.some((agent) => agent.id === agentId)) return value;
       throw unexpected(operation);
     };
-  const agents: InstanceTransferOptions["agents"] = {
+  const agents: TransferAgents = {
     listAgents: () => [...exported],
     agentLimit: () => 100,
     listRoutines: forExported("listRoutines", []),
@@ -52,7 +105,16 @@ export function emptyInstanceTransferService(
       throw unexpected("setMemoryInclusion");
     },
     resolveAvatar: forExported("resolveAvatar", null),
-    setAgentHidden: (_input) => Effect.fail(unexpected("setAgentHidden")),
+    listModels: forbidden("listModels"),
+    createRoutine: forbidden("createRoutine"),
+    createMemory: forbidden("createMemory"),
+    memoryLimit: forbidden("memoryLimit"),
+    initializeMemorySelection: forbidden("initializeMemorySelection"),
+    createAgentProfile: failedOperation("createAgentProfile"),
+    updateAgent: failedOperation("updateAgent"),
+    setAvatar: failedOperation("setAvatar"),
+    setAgentHidden: failedOperation("setAgentHidden"),
+    deleteAgent: failedOperation("deleteAgent"),
     readTransferHistory: (_agentId) => {
       throw unexpected("readTransferHistory");
     },
@@ -104,7 +166,6 @@ export function emptyInstanceTransferService(
     },
     deleteChannel: (_channelId) => Effect.fail(unexpected("deleteChannel")),
   };
-    ...settingsOverrides,
   const preference = <T>(name: string, value: T) => ({
     get: () => value,
     set: (_value: T) => Effect.fail(unexpected(`serverPreferences.${name}.set`)),
@@ -138,6 +199,8 @@ export function emptyInstanceTransferService(
       limitCredits: GOOGLE_APPS_DEFAULT_LIMIT,
     }),
   };
+  const options: InstanceTransferOptions = {
+    uploadDirectory,
     ...(ownerMemberId ? { ownerMemberId } : {}),
     serverPreferences,
     channelActor: () => ({ id: "local", name: "You" }),
@@ -145,8 +208,8 @@ export function emptyInstanceTransferService(
     userDataPath: dirname(uploadDirectory),
     appVersion: "e2e",
     agents,
-    skills,
-    settings,
+    skills: offlineSkills(),
+    settings: transferSettings(settingsOverrides),
     timezone: () => "UTC",
   };
   return new InstanceTransferService(options);

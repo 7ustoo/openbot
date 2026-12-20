@@ -5,8 +5,9 @@ import type {
   RoutineRunMarkerModel,
   RoutineRunMarkerTransition,
 } from "@openbot/ui/data";
+import { startsDay } from "./agent-message-timeline";
 
-type RoutineRunMarker = Extract<ChatActionMarkerModel, { kind: "routine-run" }>;
+type RoutineRunMarker = RoutineRunMarkerModel;
 
 interface IndexedTransition extends RoutineRunMarkerTransition {
   index: number;
@@ -54,8 +55,53 @@ export function summarizeRoutineRunMessages(messages: readonly AgentMessage[]): 
 function routineRunMarker(message: AgentMessage): RoutineRunMarker | null {
   return message.actionMarker?.kind === "routine-run" ? message.actionMarker : null;
 }
-    if (!marker || marker.expanded) {
-  return marker?.status === "succeeded" && !marker.card ? marker : null;
+
+function collapsibleRun(row: AgentMessage): RoutineRunMarker | null {
+  const run = routineRunMarker(row);
+  if (!run || run.expanded || run.card || run.status !== "succeeded") return null;
+  return run;
+}
+
+export function groupRoutineRunMarkers(
+  messages: readonly AgentMessage[],
+  firstUnreadMessageId?: string | null,
+): AgentMessage[] {
+  const timeline: AgentMessage[] = [];
+  let index = 0;
+  while (index < messages.length) {
+    const row = messages[index++];
+    if (!row) continue;
+    const run = collapsibleRun(row);
+    if (!run) {
+      timeline.push(row);
+      continue;
+    }
+    const runs = [{ id: row.id, marker: run }];
+    let tail = row;
+    let latest = run;
+    for (let next = messages[index]; next && next.id !== firstUnreadMessageId; next = messages[index]) {
+      const match = collapsibleRun(next);
+      if (!match || match.routineId !== run.routineId || startsDay(tail, next)) break;
+      runs.push({ id: next.id, marker: match });
+      tail = next;
+      latest = match;
+      index++;
+    }
+    if (runs.length === 1) timeline.push(row);
+    else {
+      const { routineId, routineName, timestamp } = latest;
+      const actionMarker: RoutineRunGroupMarker = {
+        kind: "routine-run-group",
+        runs,
+        routineId,
+        routineName,
+        timestamp,
+      };
+      timeline.push({ ...row, actionMarker });
+    }
+  }
+  return timeline;
+}
 
 type RoutineRunGroupMarker = Extract<ChatActionMarkerModel, { kind: "routine-run-group" }>;
 

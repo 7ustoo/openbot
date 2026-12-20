@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/files";
+
+export const messages = {
   "files.category.workspaces": "Ajanların çalışma alanları",
   "files.category.attachments": "Ekli dosyalar",
   "files.category.generated": "Ajanların dosyaları",
@@ -21,6 +25,8 @@
   "files.sort.newest": "Yeniden eskiye",
   "files.sort.largest": "Büyükten küçüğe",
   "files.sort.name": "İsim",
+  "files.day.today": "Bugün",
+  "files.day.yesterday": "Dün",
   "files.count": {
     one: "{count} adet dosya",
     other: "{count} adet dosya",
@@ -105,6 +111,7 @@
   "files.folder.changeFailed": "Klasörler değiştirilemedi",
   "files.drag.onlyAgent": "Yalnızca {name} içinde taşınabilir",
   "files.drag.mixedAgents": "Birden fazla ajanın dosyaları birlikte taşınamaz",
+  "files.action.reveal": "Finder'da göster",
   "files.action.showInChat": "Sohbette aç",
   "files.action.moreActions": "{name} için diğer işlemler",
   "files.status.missing": "Yok",
@@ -133,10 +140,12 @@
   "files.storage.measureFailed": "Depolama ölçülemedi.",
   "files.storage.byType": "Türlere göre depolama",
   "files.storage.emptyTitle": "Henüz bir şey depolanmadı",
+  "files.storage.emptyDescription":
     "OpenBot'u kullanmaya başladığınızda ajan çalışma alanları, sohbet dosyaları ve sohbet geçmişi burada görünür.",
   "files.storage.agents": "Ajan listesi",
   "files.storage.largestChats": "En çok yer kaplayan sohbetler",
   "files.storage.files": "Dosya listesi",
+  "files.storage.rowLabel": "{name}, {size}",
   "files.storage.measuringFolder": "OpenBot klasörünün boyutu hesaplanıyor…",
   "files.storage.measured": "Ölçüm: {time}",
   "files.storage.free": "Bu diskte {size} boş",
@@ -154,6 +163,7 @@
   "files.machine.diskDetail": "{used} / {total} · {free} boş",
   "files.machine.memoryDetail": "{used} / {total}",
   "files.machine.cores": { one: "{cores} çekirdek", other: "{cores} çekirdek" },
+  "files.machine.unknown": "Kullanılamıyor",
   "files.machine.used": "{percent} kullanımda",
   "files.machine.diskAbove": "Disk kullanımı {level} üzerinde",
   "files.machine.memoryAbove": "Bellek kullanımı {level} üzerinde",
@@ -195,11 +205,14 @@
   "files.agent.openWorkspace": "Çalışma alanı klasörünü göster",
   "files.agent.chatsBySize": "Boyutuna göre sohbetler",
   "files.agent.listLabel": "{name} ajanının dosyaları",
+  "files.agent.emptyDescription":
     "{name} adlı ajana gönderdiğiniz dosyalar ve ajanın oluşturduğu dosyalar burada görünür.",
   "files.conversation.label": "{title} sohbetindeki dosyalar",
   "files.conversation.title": "Sohbet dosyaları",
   "files.conversation.summary": "{files} · sohbet boyutu {size}",
   "files.conversation.close": "Dosya listesini kapat",
+  "files.conversation.workspace": "Çalışma alanı klasörü",
   "files.conversation.workspaces": "Çalışma alanı klasörleri",
   "files.conversation.emptyTitle": "Bu sohbette hiç dosya yok",
   "files.conversation.emptyDescription": "Eklediğiniz dosyalar ve ajanın oluşturduğu dosyalar burada görünür.",
+} as const satisfies PartialTranslation<typeof source>;

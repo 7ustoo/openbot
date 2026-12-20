@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/billing";
+
+export const messages = {
+  "error.billing.lifecycleFailed":
     "Non è stato possibile modificare il piano del server. Aggiorna la fatturazione e riprova.",
   "error.billing.confirmMismatch": "Digita il nome del server per eliminarlo.",
   "error.billing.restartBusy": "Al momento non è possibile riavviare il server. Riprova tra un minuto.",
@@ -41,3 +46,4 @@
   "error.billing.notStripePage": "La pagina di fatturazione non è una pagina di Stripe.",
   "error.billing.customServerOfferMissing": "Questo server non ha un piano da pagare.",
   "error.billing.checkoutUnavailable": "Il pagamento non può iniziare ora. Riprova tra un minuto.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/mcp";
+
+export const messages = {
   "error.mcp.redirectByName": "无法通过名称访问此地址。",
   "error.mcp.redirectNotSignIn": "此地址不属于任何登录流程。",
   "error.mcp.redirectRefused": "登录被拒绝。请回到 OpenBot 后重试。",
@@ -18,3 +22,4 @@
   "error.mcp.signInLinkNotReady": "登录页面尚未打开。请稍后再试。",
   "error.mcp.relayNoState": "该服务器的登录页面没有保护其返回地址，因此 OpenBot 不会在这台电脑上打开它。",
   "error.mcp.relayAddressInvalid": "这不是此次登录结束时的地址。请从浏览器中复制完整地址。",
+} as const satisfies PartialTranslation<typeof source>;

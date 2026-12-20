@@ -98,6 +98,7 @@ export const messages = {
   "followUps.noAgents": "Чтобы начать, добавьте агента.",
   "followUps.invalidDate": "Укажите допустимые местные дату и время.",
   "followUps.details": "Подробности",
+  "followUps.hide": "Скрыть подробности",
   "followUps.noDeadline": "Без срока",
   "followUps.withTime": "Указать время",
   "followUps.mailbox": "Почтовый ящик",

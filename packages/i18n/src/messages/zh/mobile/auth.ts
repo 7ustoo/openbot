@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/auth";
+
+export const messages = {
   "mobile.auth.logo.animate": "让 OpenBot 标志动起来",
   "mobile.auth.logo.animateHint": "让标志眨眼",
   "mobile.auth.scanQrCode": "扫一扫二维码",
@@ -30,6 +34,8 @@
   "mobile.auth.email.title": "使用邮箱登录",
   "mobile.auth.email.description": "输入你的邮箱地址。我们会向你发送一次性验证码。",
   "mobile.auth.email.label": "电子邮箱",
+  "mobile.auth.email.placeholder": "you@example.com",
+  "mobile.auth.email.send": "发送验证码",
   "mobile.auth.email.sending": "验证码发送中…",
   "mobile.auth.email.tryAgainIn": "{time}后再试",
   "mobile.auth.email.tryAgainInHours": { other: "{count} 小时后再试" },
@@ -42,6 +48,7 @@
   "mobile.auth.email.checkAgainIn": "{time}后再检查",
   "mobile.auth.email.codeTitle": "请查收你的邮件",
   "mobile.auth.email.codeSent": "我们已向 {email} 发送了验证码。",
+  "mobile.auth.email.codeLabel": "一次性验证码",
   "mobile.auth.email.verifying": "验证中…",
   "mobile.auth.email.verified": "验证通过",
   "mobile.auth.email.resend": "再发一次验证码",
@@ -59,6 +66,7 @@
   "mobile.auth.email.suggestion": "你是不是想输入 {email}？",
   "mobile.auth.email.error.undeliverable": "发往此地址的邮件被退回。请检查地址或使用其他邮箱。",
   "mobile.auth.email.error.wait": "请稍候，再请求新的验证码。",
+  "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot 无法确认验证码是否已发送。发送新的验证码前，请先检查送达情况。",
   "mobile.auth.email.error.sendFailed": "OpenBot 无法发送验证码。请重试。",
   "mobile.auth.email.error.codeIncorrect": "验证码不正确。请重试。",
@@ -70,6 +78,7 @@
   "mobile.auth.error.invalidCode": "这不是有效的 OpenBot 移动端连接码。",
   "mobile.auth.error.codeOutdated": "请在已更新的桌面应用中生成新的移动端连接码。",
   "mobile.auth.error.alreadySignedIn": "你已登录。连接其他账号前，请先退出登录。",
+  "mobile.auth.error.desktopUnreachable":
     "OpenBot 无法连接到你的桌面端。请让两台设备保持在同一个 Wi-Fi 网络中，并允许本地网络访问。",
   "mobile.auth.error.accountServiceUnreachable": "OpenBot 无法连接到账号服务。请检查网络连接后重试。",
   "mobile.auth.error.codeExpired": "此移动端连接码无效或已过期。",
@@ -98,6 +107,7 @@
   "mobile.auth.extensionSignIn.snooze1h": "1 小时",
   "mobile.auth.extensionSignIn.snooze8h": "8 小时",
   "mobile.auth.extensionSignIn.snooze24h": "24 小时",
+  "mobile.auth.extensionSignIn.snoozeOff": "直到我重新开启",
   "mobile.auth.extensionSignIn.snoozedTitle": "登录请求已暂停",
   "mobile.auth.extensionSignIn.snoozedBody": "OpenBot 已拒绝此请求。在 {time} 之前，扩展程序的新登录请求将保持隐藏。",
   "mobile.auth.extensionSignIn.snoozedBodyOff":
@@ -111,3 +121,4 @@
   "mobile.auth.extensionSignIn.failedBody": "OpenBot 无法连接账号服务。扩展程序仍在等待。",
   "mobile.auth.extensionSignIn.expiredTitle": "请求已过期",
   "mobile.auth.extensionSignIn.expiredBody": "扩展程序已停止等待。请在扩展程序中重新开始。",
+} as const satisfies PartialTranslation<typeof source>;

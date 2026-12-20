@@ -1,5 +1,7 @@
+import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sitePage";
 
+export const messages = {
   "sitePage.error.title": "无法加载此页面",
   "sitePage.error.body": "请检查网络连接并重新加载页面。如果仍然无法加载，请返回首页。",
   "sitePage.error.reload": "刷新此页面",
@@ -14,6 +16,7 @@ import type { messages as source } from "../en/sitePage";
   "sitePage.join.noApp": "没有应用？{browser}或{download}。",
   "sitePage.join.noAppMobile": "没有应用？{browser}。",
   "sitePage.join.browserLink": "在此浏览器中加入",
+  "sitePage.join.downloadLink": "下载 OpenBot",
   "sitePage.join.notOpened": "如果此电脑上有 OpenBot，请先启动它，然后再次点击“{open}”。如果没有，请先下载。",
   "sitePage.join.mobile": "如果已安装 OpenBot，请点按{open}。你也可以把此链接粘贴到应用的“添加服务器”中。",
   "sitePage.join.email": "如果邀请是通过电子邮件发来的，请使用该邮箱地址登录 OpenBot。",
@@ -274,6 +277,7 @@ import type { messages as source } from "../en/sitePage";
   "sitePage.marketplace.emptySkillsCategory": "此类别中还没有技能。",
   "sitePage.marketplace.emptyAgentsQuery": "没有与“{query}”匹配的助手。",
   "sitePage.marketplace.emptySkillsQuery": "没有与“{query}”匹配的技能。",
+  "sitePage.marketplace.emptyApps": "没有匹配的应用。",
   "sitePage.marketplace.breadcrumb": "导航路径",
   "sitePage.marketplace.addToOpenBot": "添加到 OpenBot",
   "sitePage.marketplace.addFromApp": "{name} 需要在 OpenBot 中添加。获取应用后，再次打开此链接。",
@@ -441,6 +445,7 @@ import type { messages as source } from "../en/sitePage";
   "sitePage.landing.faq.safety.answer":
     "助手可以读取和修改文件、运行命令、使用网络并控制内置浏览器，且不会每次都征求你的同意。只把你信得过的任务交给它们，并做好备份。",
   "sitePage.landing.faq.compare": "对比 OpenBot",
+  "sitePage.landing.download.title": "下载 OpenBot",
   "sitePage.landing.download.description":
     "选择你的平台。在一个桌面应用中运行 Codex、Claude、Gemini、Grok、OpenCode、Muse Code、Pi 或你自己的模型，并用手机与助手交流。",
   "sitePage.landing.download.available": "可用",
@@ -518,6 +523,7 @@ import type { messages as source } from "../en/sitePage";
   "sitePage.site.cta.title": "认识你的第一位队友",
   "sitePage.site.cta.description":
     "用你已付费的套餐运行 Codex、Claude、Gemini、Grok 或你自己的模型，每个助手都有独立的工作区和上下文。你的工作始终留在你的电脑上。",
+  "sitePage.site.downloadOpenBot": "下载 OpenBot",
   "sitePage.site.contact": "联系我们",
   "sitePage.site.footer.description":
     "在你自己的电脑上拥有持久的 AI 队友。用你已付费的套餐运行 Codex、Claude、Gemini、Grok、Muse Code、Pi 或你自己的模型。",
@@ -541,3 +547,4 @@ import type { messages as source } from "../en/sitePage";
   "sitePage.site.footer.available": "支持 macOS、Windows、Linux、iOS 和 Android",
   "sitePage.site.footer.made": "在波兰用{love}打造",
   "sitePage.site.footer.love": "爱",
+} as const satisfies PartialTranslation<typeof source>;

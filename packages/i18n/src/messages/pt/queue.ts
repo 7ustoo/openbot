@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/queue";
+
+export const messages = {
   "queue.label": "Mensagens na fila",
   "queue.moved": "Mensagem da fila movida para a posição {position} de {total}.",
   "queue.attachment": "Arquivo anexado",
@@ -29,3 +33,4 @@
   "queue.deleteHeld.title": "Excluir mensagem da fila?",
   "queue.deleteHeld.body": "Esta mensagem está sendo editada em outro dispositivo. O agente não a receberá.",
   "queue.deleteHeld.keep": "Não apagar",
+} as const satisfies PartialTranslation<typeof source>;

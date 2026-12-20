@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/skill";
+
+export const messages = {
   "error.skill.symlinks": "技能包里不能带符号链接。",
   "error.skill.expandedTooLarge": "展开后的技能必须小于 10 MB。",
   "error.skill.irregularEntry": "技能包里只能放常规文件和文件夹。",
@@ -66,3 +70,4 @@
   "error.skill.githubTooLarge": "OpenBot 无法读取 {repository} 的所有文件。仓库太大。",
   "error.skill.githubHostTooOld": "请更新此服务器，以便从 GitHub 添加技能。",
   "error.skill.publishGithub": "{name} 来自 GitHub。你只能发布自己创建的技能。",
+} as const satisfies PartialTranslation<typeof source>;

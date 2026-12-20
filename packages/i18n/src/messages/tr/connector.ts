@@ -1,20 +1,33 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/connector";
+
+export const messages = {
+  "connector.github.title": "GitHub",
+  "connector.github.description":
     "Bu bilgisayardaki her ajan GitHub depolarınızı, issue ve pull request'lerinizi, gh ve git'i kullanabilir.",
   "connector.github.connect": "GitHub'a bağlan",
   "connector.github.pendingTitle": "Bu kodu GitHub'da girin",
   "connector.github.pendingDescription": "GitHub tarayıcınızda açıldı. Bağlanmak için kodu orada yazın.",
   "connector.github.waiting": "GitHub'dan yanıt bekleniyor",
+  "connector.github.copyCode": "Kodu kopyala",
+  "connector.github.codeCopied": "Kopyalandı",
   "connector.github.openGitHub": "GitHub'ı aç",
   "connector.github.cancel": "Vazgeç",
   "connector.github.connectedAs": "@{login} olarak bağlı",
+  "connector.github.repositoriesTitle": "Depolar",
+  "connector.github.repositoriesDescription":
     "Ajanlar yalnızca OpenBot GitHub Uygulamasının kurulu olduğu depoları kullanabilir.",
   "connector.github.chooseRepositories": "Depo seçin",
   "connector.github.repositoriesLoading": "GitHub'daki depolar okunuyor",
   "connector.github.repositoriesFailed": "OpenBot, depoları GitHub'dan okuyamadı.",
   "connector.github.noRepositories": "OpenBot GitHub Uygulaması henüz hiçbir depoya kurulu değil.",
+  "connector.github.moreRepositories": {
     one: "{count} depo daha var",
     other: "{count} depo daha var",
+  },
   "connector.github.private": "Özel",
   "connector.github.disconnect": "Bağlantıyı kes",
+  "connector.github.disconnectTitle": "GitHub bağlantısını kes",
   "connector.github.disconnectSummary": "Her ajan GitHub erişimini kaybeder. Sohbetleriniz ve dosyalarınız kalır.",
   "connector.github.expiredTitle": "GitHub bağlantısı geçerliliğini yitirdi",
   "connector.github.expiredDescription":
@@ -24,8 +37,11 @@
   "connector.github.statusConnected": "Bağlı",
   "connector.github.statusConnecting": "Bağlantı kuruluyor",
   "connector.github.statusExpired": "Süresi bitti",
+  "connector.github.accountTitle": "Hesap",
+  "connector.github.filterPlaceholder": {
     one: "{count} depo içinde ara",
     other: "{count} depo içinde ara",
+  },
   "connector.github.filterLabel": "Depoları süz",
   "connector.github.noMatch": "“{query}” ile eşleşen depo yok.",
   "connector.github.stepSignIn": "Oturum aç",
@@ -34,8 +50,10 @@
   "connector.github.codeLabel": "Kod: {code}",
   "connector.github.failedTitle": "GitHub bağlanmadı",
   "connector.github.cancelConnecting": "GitHub bağlantısından vazgeç",
+  "connector.github.connectedSummary": {
     one: "{count} depo · bu bilgisayardaki tüm ajanlar için",
     other: "{count} depo · bu bilgisayardaki tüm ajanlar için",
+  },
   "connector.github.done": "Tamam",
   "connector.github.later": "Sonra",
   "connector.github.disconnectConfirmTitle": "GitHub bağlantısı koparılsın mı?",
@@ -54,6 +72,7 @@
     "Bağlantıyı kesmek @{login} oturumunu {host} sunucusundan kaldırır.",
   "connector.github.disconnectEffectKeptHost": "Sohbetler, dosyalar ve ajan belleği {host} sunucusunda kalır.",
   "connector.github.keepConnected": "Bağlı tut",
+  "connector.github.close": "Kapat",
   "connector.github.accountsTitle": "Hesaplar",
   "connector.github.accountsDescription": "Ajanlar her depoya erişebilen hesabı kullanır. İlk hesap varsayılandır.",
   "connector.github.addAccount": "Hesap ekle",
@@ -70,13 +89,18 @@
   "connector.dangerZone": "Riskli bölge",
   "connector.statusUnknown": "Bilinmiyor",
   "connector.readFailed": "OpenBot, bu bağlantının durumunu okuyamadı.",
+  "connector.slack.title": "Slack",
+  "connector.slack.description":
     "Kişiler Slack'te @OpenBot'tan söz eder veya ona doğrudan mesaj gönderir. Slack Orchestrator doğru ajana sorar ve yanıtlar.",
   "connector.slack.statusConnected": "Bağlı",
 
+  "connector.slack.statusAttention": "Dikkat gerekiyor",
   "connector.slack.summaryConnected": "{workspace} · Slack Orchestrator yanıtlıyor",
   "connector.slack.summaryNoAgent": "{workspace} · Henüz yanıtlayan ajan yok",
+  "connector.slack.attentionTitle": {
     one: "{count} çalışma alanı dikkat gerektiriyor",
     other: "{count} çalışma alanı dikkat gerektiriyor",
+  },
   "connector.slack.attentionDescription": "Aşağıdaki durum ne yapılacağını söyler.",
   "connector.slack.connect": "Slack'e bağlan",
   "connector.slack.addAgent": "Ajanı ekle",
@@ -89,17 +113,24 @@
     "Tüm çalışma alanlarının bağlantısı kesilir. Kimse ajanlarınıza artık @OpenBot üzerinden ulaşamaz.",
   "connector.slack.disconnectAllSummaryOrchestrator":
     "Tüm çalışma alanlarının bağlantısı kesilir. Slack Düzenleyicisi ve sohbetleri OpenBot'tan silinir.",
+  "connector.slack.missingScopes":
     "OpenBot'un Slack'te şu izinleri yok: {scopes}. Çalışma alanının bağlantısını kesin, sonra yeniden bağlayın.",
   "connector.slack.retryAt": "Slack, OpenBot'tan beklemesini istedi. {time} saatinde yeniden dener.",
   "connector.slack.reconnect": "Yeniden bağlan",
   "connector.slack.pause": "Duraklat",
   "connector.slack.resume": "Devam et",
+  "connector.slack.rowAction": "{action}: {name}",
   "connector.slack.orchestratorTitle": "Slack Orchestrator",
+  "connector.slack.orchestratorDescription":
     "Bu ajan Slack'ten gelen her isteği alır. Kısa olanları kendisi yanıtlar, diğer işleri doğru ajana verir ve yanıtı ileti dizisine gönderir.",
   "connector.slack.orchestratorNone": "Henüz yanıtlayan ajan yok",
   "connector.slack.orchestratorNoneDescription": "Slack Orchestrator'ı ekleyin, yoksa Slack yanıt alamaz.",
+  "connector.slack.inviteNote":
     "OpenBot tüm herkese açık kanallara ve sonradan açılanlara kendisi katılır. Özel kanal için onu davet edin: /invite @OpenBot.",
+  "connector.slack.stepWorkspace": "Çalışma alanı",
+  "connector.slack.stepAgent": "Ajan",
   "connector.slack.connectTitle": "Slack çalışma alanı bağla",
+  "connector.slack.connectDescription":
     "OpenBot, çalışma alanına OpenBot adlı bir uygulama kurar ve tüm herkese açık kanallara katılır.",
   "connector.slack.connectStepBrowser": "Slack, tarayıcınızda açılacak",
   "connector.slack.connectStepAllow": "Sağ üstten çalışma alanını seçin, ardından İzin ver'e basın",
@@ -114,11 +145,13 @@
   "connector.slack.orchestratorDoesReceive": "Her Slack isteğini ilk o alır",
   "connector.slack.orchestratorDoesDelegate": "Her görevi en uygun ajana verir",
   "connector.slack.orchestratorDoesAnswer": "Yanıtı Slack ileti dizisinde paylaşır",
+  "connector.slack.orchestratorModel": "Model",
   "connector.slack.doneTitle": "OpenBot, {workspace} içinde",
   "connector.slack.doneDescription":
     "Herhangi bir herkese açık kanalda @OpenBot'tan söz edin veya ona doğrudan mesaj gönderin.",
   "connector.slack.done": "Tamam",
   "connector.slack.disconnectTitle": "{workspace} bağlantısı koparılsın mı?",
+  "connector.slack.disconnectDescription":
     "OpenBot, {workspace} içinde yanıt vermeyi bırakır ve Slack belirtecini bu bilgisayardan kaldırır.",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot {workspace} içinde yanıt vermeyi durdurur ve Slack belirtecini {host} sunucusundan kaldırır.",
@@ -126,6 +159,7 @@
   "connector.slack.removeEffectKept": "Konuşmalar ve Slack Orchestrator OpenBot'ta kalır.",
   "connector.slack.removeEffectDeleted": "Slack Düzenleyicisi ve konuşmaları OpenBot'tan silinir.",
   "connector.slack.keep": "Bağlı kalsın",
+  "connector.slack.close": "Kapat",
   "connector.slack.addWorkspace": "Çalışma alanı ekle",
   "connector.slack.limitReached": {
     one: "En fazla {count} çalışma alanı bağlayabilirsiniz.",
@@ -140,11 +174,14 @@
   "connector.discord.description":
     "Kullanıcılar bir Discord sunucusunun kanalında @OpenBot'tan bahseder. Discord Düzenleyicisi doğru ajana sorar ve yanıtlar.",
   "connector.discord.statusConnected": "Bağlandı",
+  "connector.discord.statusAttention": "Dikkat gerekiyor",
   "connector.discord.summaryConnected": "{workspace} · Discord Düzenleyicisi yanıtlıyor",
+  "connector.discord.summaryNoAgent": "{workspace} · Henüz yanıt veren bir ajan yok",
   "connector.discord.attentionTitle": {
     one: "{count} Discord sunucusu için işlem gerekiyor",
     other: "{count} Discord sunucusu için işlem gerekiyor",
   },
+  "connector.discord.attentionDescription": "Aşağıdaki durum ne yapılması gerektiğini belirtir.",
   "connector.discord.connect": "Discord'a bağlan",
   "connector.discord.addAgent": "Ajan ekle",
   "connector.discord.actionFailed": "Discord değişikliği kabul etmedi",
@@ -167,6 +204,7 @@
   "connector.discord.orchestratorTitle": "Discord Düzenleyicisi",
   "connector.discord.orchestratorDescription":
     "Bu ajan Discord'dan gelen her isteği alır. Kısa olanları kendisi yanıtlar, diğer işleri doğru ajana iletir ve yanıtı kanalda verir.",
+  "connector.discord.orchestratorNone": "Henüz yanıt veren bir ajan yok",
   "connector.discord.orchestratorNoneDescription":
     "Discord Düzenleyicisini ekleyin, aksi takdirde Discord yanıt alamaz.",
   "connector.discord.channelsNote": "OpenBot, rolünün görebildiği kanalları görür.",
@@ -180,18 +218,23 @@
   "connector.discord.connectInDiscord": "Discord'da bağlan",
   "connector.discord.connectWaiting": "Discord bekleniyor. Yetkilendirmeyi tarayıcınızda tamamlayın.",
   "connector.discord.agentStepTitle": "Discord Düzenleyicisini ekleyin",
+  "connector.discord.agentStepDescription": "Bu yeni ajan, {workspace} içinde @OpenBot'a gönderilen her şeyi yanıtlar.",
   "connector.discord.orchestratorName": "Discord Düzenleyicisi",
   "connector.discord.orchestratorRole": "Discord'da yanıt verir ve ekibe sorar",
   "connector.discord.orchestratorDoesReceive": "Her Discord isteğini ilk olarak alır",
+  "connector.discord.orchestratorDoesDelegate": "Her görevi en uygun ajana iletir",
   "connector.discord.orchestratorDoesAnswer": "Yanıtı Discord kanalında verir",
   "connector.discord.orchestratorModel": "Model",
   "connector.discord.doneTitle": "OpenBot {workspace} içinde",
   "connector.discord.doneDescription": "Bir kanalda @OpenBot'tan bahsedin. Devam etmek için OpenBot'a yanıt verin.",
   "connector.discord.done": "Bitti",
+  "connector.discord.disconnectTitle": "{workspace} bağlantısı kesilsin mi?",
   "connector.discord.disconnectDescription":
     "OpenBot {workspace} içinde yanıt vermeyi bırakır ve Discord bağlantısını bu bilgisayardan kaldırır.",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot {workspace} içinde yanıt vermeyi bırakır ve Discord bağlantısını {host} sunucusundan kaldırır.",
+  "connector.discord.disconnectEffect":
+    "{workspace} içindeki kişiler artık @OpenBot aracılığıyla ajanlarınıza ulaşamaz.",
   "connector.discord.removeEffectKept": "Konuşmalar ve Discord Düzenleyicisi OpenBot'ta kalır.",
   "connector.discord.removeEffectDeleted": "Discord Düzenleyicisi ve konuşmaları OpenBot'tan silinir.",
   "connector.discord.keep": "Bağlı tut",
@@ -224,6 +267,7 @@
   "connector.telegram.description":
     "OpenBot botunu bir Telegram grubuna ekleyin veya botla doğrudan bir sohbet açın. Telegram Düzenleyicisi doğru ajana sorar ve yanıtlar.",
   "connector.telegram.statusConnected": "Bağlandı",
+  "connector.telegram.statusAttention": "Dikkat gerekiyor",
   "connector.telegram.summaryConnected": {
     one: "{count} sohbet · Telegram Düzenleyicisi yanıtlıyor",
     other: "{count} sohbet · Telegram Düzenleyicisi yanıtlıyor",
@@ -236,6 +280,7 @@
     one: "{count} sohbet için işlem gerekiyor",
     other: "{count} sohbet için işlem gerekiyor",
   },
+  "connector.telegram.attentionDescription": "Aşağıdaki durum ne yapılması gerektiğini belirtir.",
   "connector.telegram.connect": "Telegram'a bağlan",
   "connector.telegram.addAgent": "Ajan ekle",
   "connector.telegram.actionFailed": "Telegram değişikliği kabul etmedi",
@@ -267,6 +312,7 @@
   "connector.telegram.orchestratorTitle": "Telegram Düzenleyicisi",
   "connector.telegram.orchestratorDescription":
     "Bu ajan tüm Telegram sohbetlerinizden OpenBot'a gelen mesajları alır. Kısa olanları kendisi yanıtlar, diğer işleri doğru ajana iletir ve yanıtı sohbette paylaşır.",
+  "connector.telegram.orchestratorNone": "Henüz yanıt veren bir ajan yok",
   "connector.telegram.orchestratorNoneDescription":
     "Telegram Düzenleyicisini ekleyin, aksi takdirde Telegram yanıt alamaz.",
   "connector.telegram.mentionNote":
@@ -286,10 +332,12 @@
   "connector.telegram.orchestratorName": "Telegram Düzenleyicisi",
   "connector.telegram.orchestratorRole": "Telegram'da yanıt verir ve ekibe sorar",
   "connector.telegram.orchestratorDoesReceive": "OpenBot'a gelen her Telegram mesajını ilk olarak alır",
+  "connector.telegram.orchestratorDoesDelegate": "Her görevi en uygun ajana iletir",
   "connector.telegram.orchestratorDoesAnswer": "Yanıtı Telegram sohbetinde paylaşır",
   "connector.telegram.orchestratorModel": "Model",
   "connector.telegram.doneTitle": "OpenBot {chat} içinde",
   "connector.telegram.done": "Bitti",
+  "connector.telegram.disconnectTitle": "{chat} bağlantısı kesilsin mi?",
   "connector.telegram.leaveDescription":
     "OpenBot botu {chat} sohbetinden ayrılır ve OpenBot orada yanıt vermeyi bırakır.",
   "connector.telegram.disconnectEffect":
@@ -305,6 +353,7 @@
   "connector.whatsapp.descriptionHost":
     "Bir WhatsApp numarasını bu sunucuya bağlayın. WhatsApp Düzenleyicisi doğru ajana sorar ve yanıtlar.",
   "connector.whatsapp.statusConnected": "Bağlandı",
+  "connector.whatsapp.statusAttention": "Dikkat gerekiyor",
   "connector.whatsapp.summaryConnected": {
     one: "{count} numara · WhatsApp Düzenleyicisi yanıtlıyor",
     other: "{count} numara · WhatsApp Düzenleyicisi yanıtlıyor",
@@ -317,6 +366,7 @@
     one: "{count} numara için işlem gerekiyor",
     other: "{count} numara için işlem gerekiyor",
   },
+  "connector.whatsapp.attentionDescription": "Aşağıdaki durum ne yapılması gerektiğini belirtir.",
   "connector.whatsapp.connect": "WhatsApp'ı bağla",
   "connector.whatsapp.addAgent": "Ajan ekle",
   "connector.whatsapp.actionFailed": "WhatsApp değişikliği kabul etmedi",
@@ -359,6 +409,7 @@
   "connector.whatsapp.orchestratorTitle": "WhatsApp Düzenleyicisi",
   "connector.whatsapp.orchestratorDescription":
     "Bu ajan bağlı tüm numaralarınızdan OpenBot'a gelen mesajları alır. Kısa olanları kendisi yanıtlar, diğer işleri doğru ajana iletir ve WhatsApp'ta yanıt verir.",
+  "connector.whatsapp.orchestratorNone": "Henüz yanıt veren bir ajan yok",
   "connector.whatsapp.orchestratorNoneDescription":
     "WhatsApp Düzenleyicisini ekleyin, aksi takdirde WhatsApp yanıt alamaz.",
   "connector.whatsapp.note":
@@ -409,10 +460,12 @@
   "connector.whatsapp.orchestratorName": "WhatsApp Düzenleyicisi",
   "connector.whatsapp.orchestratorRole": "WhatsApp'ta yanıt verir ve ekibe sorar",
   "connector.whatsapp.orchestratorDoesReceive": "OpenBot'a gelen her WhatsApp mesajını ilk olarak alır",
+  "connector.whatsapp.orchestratorDoesDelegate": "Her görevi en uygun ajana iletir",
   "connector.whatsapp.orchestratorDoesAnswer": "Yanıtı WhatsApp sohbetinde paylaşır",
   "connector.whatsapp.orchestratorModel": "Model",
   "connector.whatsapp.doneTitle": "OpenBot {number} ile bağlandı",
   "connector.whatsapp.done": "Bitti",
+  "connector.whatsapp.disconnectTitle": "{number} bağlantısı kesilsin mi?",
   "connector.whatsapp.disconnectDescription":
     "OpenBot {number} üzerinde WhatsApp oturumunu kapatır. OpenBot kapalıysa cihazı WhatsApp > Bağlı cihazlar bölümünden de kaldırın.",
   "connector.whatsapp.disconnectEffect": "Kişiler artık {number} üzerinden ajanlarınıza ulaşamaz.",
@@ -591,6 +644,7 @@
   "connector.protonPass.doneDescription":
     "Ajanların oturum açabilmesi için oturum bilgilerini “{vault}” kasasına taşıyın.",
   "connector.protonPass.failedTitle": "Proton Pass bağlanmadı",
+  "connector.protonPass.copyLink": "Bağlantıyı kopyala",
   "connector.protonPass.linkCopied": "Kopyalandı",
   "connector.protonPass.openAgain": "Yeniden aç",
   "connector.protonPass.done": "Bitti",
@@ -620,3 +674,4 @@
     "OpenBot {host} üzerindeki erişim anahtarını siler. Kasa ve içindeki oturum bilgileri Proton hesabınızda kalır.",
   "connector.protonPass.disconnect": "Bağlantıyı kes",
   "connector.protonPass.actionFailed": "OpenBot, Proton Pass bağlantısını değiştiremedi.",
+} as const satisfies PartialTranslation<typeof source>;

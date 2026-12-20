@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/messaging";
+
+export const messages = {
   "status.messaging.working": "Работаю…",
   "status.messaging.queued": "Ожидание: предыдущий запрос ещё выполняется. Ответ придёт сюда.",
   "status.messaging.busy": "В очереди слишком много запросов. Повторите попытку позже.",
@@ -32,9 +36,11 @@
   "status.messaging.filesSkipped": "Часть файлов не отправлена: {names}.",
   "status.messaging.orchestratorName": "Slack-оркестратор",
   "status.messaging.orchestratorTitle": "Отвечает в Slack и спрашивает команду",
+  "status.messaging.discordNoAgent":
     "Пока нет агента, который мог бы здесь ответить. Добавьте оркестратор Discord в OpenBot.",
   "status.messaging.discordOrchestratorName": "Discord-оркестратор",
   "status.messaging.discordOrchestratorTitle": "Отвечает в Discord и спрашивает команду",
+  "status.messaging.integrationsSection": "Интеграции",
   "status.messaging.signInReceived": "OpenBot получил подтверждение установки Slack. Эту вкладку можно закрыть.",
   "status.messaging.signInUnknown": "OpenBot не начинал эту установку Slack. Начните её снова в OpenBot.",
   "status.messaging.telegramNoAgent":
@@ -77,3 +83,4 @@
     "WhatsApp принял этот ответ не полностью, поэтому человек получил только его часть.",
   "status.messaging.whatsappOrchestratorName": "Оркестратор WhatsApp",
   "status.messaging.whatsappOrchestratorTitle": "Отвечает в WhatsApp и обращается к команде",
+} as const satisfies PartialTranslation<typeof source>;

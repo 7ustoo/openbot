@@ -7,9 +7,11 @@ import {
   parseStreamingChatMarkdown,
 } from "../apps/mobile/src/features/chat/model/chat-markdown-parser";
 import { messageChipFileNames } from "../apps/mobile/src/features/chat/model/message-file-target";
+import { dockStoryOptions } from "./browser-fixture";
 import { updateStoryArgs } from "./storybook-args";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/markdown-rendering-e2e");
+const { storybook, browserExecutable } = dockStoryOptions();
 
 const REVIEW = "conversation-messagebody--markdown-review";
 const GUIDE = "https://openbot.run/docs";

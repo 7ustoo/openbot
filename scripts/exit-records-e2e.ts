@@ -1,24 +1,15 @@
 import assert from "node:assert/strict";
-import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, openSync, readdirSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import type { ChildProcess } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
-import { withoutElectronRuntimeFlags } from "./electron-spawn-env";
+import { buildDesktopProbe, reportDesktopProbe, startDesktopProbe, until } from "./desktop-probe";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, ".openbot-build", "exit-records-e2e");
-const STATE_TIMEOUT_MS = 30_000;
 const CRASH_RECORD_LIMIT_MS = 5_000;
-const electronPath = join(
-  ROOT,
-  "node_modules",
-  "electron",
-  "dist",
-  readFileSync(join(ROOT, "node_modules", "electron", "path.txt"), "utf8").trim(),
-);
 
 await mkdir(OUT, { recursive: true });
 const root = await mkdtemp(join(tmpdir(), "openbot-exit-records-"));
@@ -35,27 +26,19 @@ interface TraceLine {
 const results: { crashRecordMs?: number; crashSpan?: TraceLine; dumpCount?: number; mainLogHasQuit?: boolean } = {};
 
 try {
-  const build = spawnSync(process.execPath, [
-    "build",
-    join(ROOT, "scripts", "exit-records-electron.ts"),
-    "--target=node",
+  buildDesktopProbe("exit-records", bundle);
 
   const readyFile = join(root, "ready.json");
-  const log = openSync(join(OUT, "electron.log"), "w");
-  const app = spawn(electronPath, [bundle, `--user-data=${userData}`, `--ready-file=${readyFile}`], {
-    env: withoutElectronRuntimeFlags(process.env),
-    stdio: ["pipe", log, log],
+  const probe = startDesktopProbe({ bundle, userData, readyFile, log: join(OUT, "electron.log") });
+  child = probe.child;
+  const crashDumps = await probe.ready((ready) => {
+    assert.ok(isDynamicRecord(ready) && typeof ready.crashDumps === "string", "the ready file names the dump folder");
+    return ready.crashDumps;
   });
-  child = app;
-  closeSync(log);
-  const exited = new Promise<number | null>((done) => app.once("exit", (code) => done(code)));
-  const ready = JSON.parse(readFileSync(readyFile, "utf8"));
-  assert.ok(isDynamicRecord(ready) && typeof ready.crashDumps === "string", "the ready file names the dump folder");
-  const crashDumps = ready.crashDumps;
 
   const tracePath = join(userData, "logs", "trace.ndjson");
   const crashedAt = Date.now();
-  app.stdin?.write("crash\n");
+  probe.child.stdin?.write("crash\n");
   const span = await until(
     () => readLines(tracePath).find((line) => line.kind === "crash" && line.name === "renderer_gone"),
     "a renderer_gone span in the trace",
@@ -75,8 +58,8 @@ try {
     "dumps are under the user data",
   );
 
-  app.stdin?.end("quit\n");
-  assert.equal(await exited, 0, "Electron quits cleanly");
+  probe.child.stdin?.end("quit\n");
+  assert.equal((await probe.exited).code, 0, "Electron quits cleanly");
   const mainLog = readFileSync(join(userData, "logs", "main", "main.log"), "utf8");
   results.mainLogHasQuit = mainLog.includes("Quitting: quit.");
   assert.ok(results.mainLogHasQuit, "the main log has the quit line");
@@ -86,11 +69,7 @@ try {
 } finally {
   if (child?.pid !== undefined && child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
   await rm(root, { recursive: true, force: true });
-  await writeFile(join(OUT, "report.json"), `${JSON.stringify({ passed, results, error }, null, 2)}\n`);
-  process.stdout.write(
-    `${passed ? "PASS" : "FAIL"}${error ? `: ${error}` : ""}: report in ${join(OUT, "report.json")}\n`,
-  );
-  if (!passed) process.exitCode = 1;
+  await reportDesktopProbe(OUT, { passed, results, error });
 }
 
 function readLines(path: string): TraceLine[] {
@@ -121,7 +100,4 @@ function parseLine(line: string): TraceLine | null {
 function filesUnder(directory: string): string[] {
   if (!existsSync(directory)) return [];
   return readdirSync(directory, { recursive: true, encoding: "utf8" }).map((path) => join(directory, path));
-}
-
-  }
 }

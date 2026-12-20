@@ -1273,11 +1273,46 @@ const VERCEL: MarketplacePluginDetail = {
   shareUrl: "https://openbot.run/plugins/vercel",
 };
 
+const CLOUDFLARE: MarketplacePluginDetail = {
+  id: "plugin-cloudflare",
+  slug: "cloudflare",
+  name: "Cloudflare",
+  tagline: "Workers, DNS, storage and logs",
+  description:
+    "Cloudflare lets agents list and manage Workers, DNS records, R2, D1 and KV through the Cloudflare API, query Workers logs, and search the Cloudflare docs. Each user signs in to their own Cloudflare account through the browser. On Cloudflare's consent page, choose Read only: the default, Minimal, does not let agents see Workers, logs or DNS records. With write permissions, agents can deploy and delete Workers, change DNS records and change other account settings.",
+  category: "coding",
   creatorName: "Cloudflare",
   iconUrl: "https://developers.cloudflare.com/favicon.png",
   version: "1.0.1",
+  prompts: [
+    { id: "prompt-workers", text: "Which Workers are deployed in my Cloudflare account?" },
+    { id: "prompt-errors", text: "Which Cloudflare Workers logged errors in the last hour?" },
+    { id: "prompt-dns", text: "List the DNS records of each zone in my Cloudflare account." },
+  ],
+  apps: [
+    {
+      id: "app-cloudflare-mcp",
+      name: "Cloudflare",
+      description: "Workers, DNS, storage, and logs, over Cloudflare's API MCP server with browser sign-in.",
       iconUrl: "https://developers.cloudflare.com/favicon.png",
+      server: {
+        name: "cloudflare",
+        transport: "http",
+        url: "https://mcp.cloudflare.com/mcp",
+        auth: [{ id: "cloudflare-oauth", kind: "link", label: "Sign in" }],
+      },
+    },
+  ],
+  websiteUrl: "https://www.cloudflare.com",
+  privacyPolicyUrl: "https://www.cloudflare.com/privacypolicy/",
+  termsUrl: "https://www.cloudflare.com/website-terms/",
+  skills: [],
+  installs: 0,
+  featured: false,
   updatedAt: "2026-11-10T00:00:00.000Z",
+  shareUrl: "https://openbot.run/plugins/cloudflare",
+};
+
 const SUPABASE: MarketplacePluginDetail = {
   id: "plugin-supabase",
   slug: "supabase",
@@ -1318,7 +1353,47 @@ const SUPABASE: MarketplacePluginDetail = {
   shareUrl: "https://openbot.run/plugins/supabase",
 };
 
+const OUTER: MarketplacePluginDetail = {
+  id: "plugin-outer",
+  slug: "outer",
+  name: "Outer",
+  tagline: "Hosted apps with a database, sign-in and email",
+  description:
     "Outer hosts the apps your agent builds, with a database, sign-in and email, at a link you can share. The agent creates the app, writes and deploys its code, checks logs and errors, and rolls back a bad change. Each user signs in to their own Outer account, and the agent works only on that account's apps. In those apps, agents get the same rights as the user's account. They can also delete apps, restore a database from a backup, set app secrets and custom domains, and add collaborators by email.",
+  category: "coding",
+  creatorName: "Outer",
+  iconUrl: "https://outer.now/apple-touch-icon.png",
+  version: "1.0.0",
+  prompts: [
+    { id: "prompt-rsvp-app", text: "Build an RSVP page for my birthday dinner on Outer and send me the link." },
+    { id: "prompt-app-errors", text: "Check my Outer apps for errors from the last day and fix what you find." },
+    { id: "prompt-add-sign-in", text: "Add sign-in to my Outer app so only my team can see the dashboard." },
+  ],
+  apps: [
+    {
+      id: "app-outer-mcp",
+      name: "Outer",
+      description:
+        "App creation, code changes, deploys, logs, data and rollbacks, over Outer's MCP server with browser sign-in.",
+      iconUrl: "https://outer.now/apple-touch-icon.png",
+      server: {
+        name: "outer",
+        transport: "http",
+        url: "https://outer.now/mcp",
+        auth: [{ id: "outer-oauth", kind: "link", label: "Sign in" }],
+      },
+    },
+  ],
+  websiteUrl: "https://outer.now/?utm_source=openbot",
+  privacyPolicyUrl: "https://outer.now/privacy",
+  termsUrl: "https://outer.now/terms",
+  skills: [],
+  installs: 0,
+  featured: false,
+  updatedAt: "2026-11-10T00:00:00.000Z",
+  shareUrl: "https://openbot.run/plugins/outer",
+};
+
 const NEON: MarketplacePluginDetail = {
   id: "plugin-neon",
   slug: "neon",
@@ -2200,6 +2275,87 @@ const POSTIZ: MarketplacePluginDetail = {
   shareUrl: "https://openbot.run/plugins/postiz",
 };
 
+const TRYPOST: MarketplacePluginDetail = {
+  id: "plugin-trypost",
+  slug: "trypost",
+  name: "TryPost",
+  tagline: "Social media scheduling",
+  description:
+    "TryPost lets agents list your connected channels, and draft, schedule, queue and publish posts on X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest and more. Agents can also read analytics, manage ideas and approvals, and set posting times. Sign in to your TryPost account through the browser and choose a workspace. Agents can publish a post immediately, so review each post before you approve it.",
+  category: "automation",
+  creatorName: "TryPost",
+  iconUrl: "https://app.trypost.it/images/integrations/openbot.png",
+  version: "1.0.0",
+  prompts: [
+    { id: "prompt-week", text: "Which posts are scheduled for this week?" },
+    { id: "prompt-draft", text: "Draft a LinkedIn post about our new release, but do not schedule it." },
+    { id: "prompt-analytics", text: "Which of my posts from last month had the most engagement?" },
+  ],
+  apps: [
+    {
+      id: "app-trypost-mcp",
+      name: "TryPost",
+      description: "Channels, posts, queue, ideas and analytics, over TryPost's MCP server with browser sign-in.",
+      iconUrl: "https://app.trypost.it/images/integrations/openbot.png",
+      server: {
+        name: "trypost",
+        transport: "http",
+        url: "https://app.trypost.it/mcp/trypost",
+        auth: [{ id: "trypost-oauth", kind: "link", label: "Sign in" }],
+      },
+    },
+  ],
+  websiteUrl: "https://trypost.it",
+  privacyPolicyUrl: "https://trypost.it/en/privacy",
+  termsUrl: "https://trypost.it/en/terms",
+  skills: [],
+  installs: 0,
+  featured: false,
+  updatedAt: "2026-11-10T00:00:00.000Z",
+  shareUrl: "https://openbot.run/plugins/trypost",
+};
+
+const BULKPUBLISH: MarketplacePluginDetail = {
+  id: "plugin-bulkpublish",
+  slug: "bulkpublish",
+  name: "BulkPublish",
+  tagline: "Social media scheduling",
+  description:
+    "BulkPublish lets agents list your connected social media channels, upload images and video, and draft, schedule or publish posts on 15 networks, such as Instagram, TikTok, YouTube, LinkedIn, X and Pinterest. Agents can also read post analytics, and read and answer comments, direct messages and reviews in the Inbox. Sign in to your BulkPublish account through the browser. Agents can publish a post immediately, so review each post before you approve it.",
+  category: "automation",
+  creatorName: "BulkPublish",
+  iconUrl: "https://raw.githubusercontent.com/bulkpublish/bulkpublish-ai-toolkit/main/assets/logo.png",
+  version: "1.0.0",
+  prompts: [
+    { id: "prompt-channels", text: "Which social media channels are connected to BulkPublish?" },
+    { id: "prompt-week", text: "Which posts are scheduled for next week?" },
+    { id: "prompt-draft", text: "Draft a LinkedIn post about our new release, but do not schedule it." },
+  ],
+  apps: [
+    {
+      id: "app-bulkpublish-mcp",
+      name: "BulkPublish",
+      description:
+        "Channels, posts, media, analytics and the Inbox, over BulkPublish's MCP server with browser sign-in.",
+      iconUrl: "https://raw.githubusercontent.com/bulkpublish/bulkpublish-ai-toolkit/main/assets/logo.png",
+      server: {
+        name: "bulkpublish",
+        transport: "http",
+        url: "https://mcp.bulkpublish.com/mcp",
+        auth: [{ id: "bulkpublish-oauth", kind: "link", label: "Sign in" }],
+      },
+    },
+  ],
+  websiteUrl: "https://www.bulkpublish.com",
+  privacyPolicyUrl: "https://www.bulkpublish.com/privacy/",
+  termsUrl: "https://www.bulkpublish.com/terms/",
+  skills: [],
+  installs: 0,
+  featured: false,
+  updatedAt: "2026-11-10T00:00:00.000Z",
+  shareUrl: "https://openbot.run/plugins/bulkpublish",
+};
+
 const COMPOSIO: MarketplacePluginDetail = {
   id: "plugin-composio",
   slug: "composio",
@@ -2258,11 +2414,46 @@ const COMPOSIO: MarketplacePluginDetail = {
   shareUrl: "https://openbot.run/plugins/composio",
 };
 
+const CLICKUP: MarketplacePluginDetail = {
+  id: "plugin-clickup",
+  slug: "clickup",
+  name: "ClickUp",
+  tagline: "Tasks, docs and team updates",
+  description:
     "ClickUp lets agents search tasks, docs, comments and chat, create and update tasks, lists and docs, post comments, send chat messages and track time. Each user signs in to their own ClickUp account through the browser. Agents get the same permissions as the user. They can move tasks to the trash and delete comments.",
+  category: "productivity",
+  creatorName: "ClickUp",
   iconUrl: "https://clickup.com/favicons/apple-touch-icon.png",
+  version: "1.0.0",
+  prompts: [
+    { id: "prompt-find-tasks", text: "Find my open ClickUp tasks due this week." },
+    { id: "prompt-create-task", text: "Create a ClickUp task for these action items and assign it to me." },
+    { id: "prompt-summarize-doc", text: "Find the latest project update in ClickUp and summarize the open questions." },
+  ],
+  apps: [
+    {
+      id: "app-clickup-mcp",
+      name: "ClickUp",
       description: "Tasks, docs, comments, chat and time tracking, over ClickUp's MCP server with browser sign-in.",
       iconUrl: "https://clickup.com/favicons/apple-touch-icon.png",
+      server: {
+        name: "clickup",
+        transport: "http",
+        url: "https://mcp.clickup.com/mcp",
+        auth: [{ id: "clickup-oauth", kind: "link", label: "Sign in" }],
+      },
+    },
+  ],
+  websiteUrl: "https://clickup.com",
+  privacyPolicyUrl: "https://clickup.com/terms/privacy",
+  termsUrl: "https://clickup.com/terms",
+  skills: [],
+  installs: 0,
+  featured: false,
   updatedAt: "2026-11-10T00:00:00.000Z",
+  shareUrl: "https://openbot.run/plugins/clickup",
+};
+
 const COINBASE: MarketplacePluginDetail = {
   id: "plugin-coinbase",
   slug: "coinbase",
@@ -11068,7 +11259,9 @@ export const MARKETPLACE_PLUGINS: MarketplacePluginDetail[] = [
   APPSIGNAL,
   GITLAB,
   VERCEL,
+  CLOUDFLARE,
   SUPABASE,
+  OUTER,
   NEON,
   PRISMA,
   NETLIFY,
@@ -11087,7 +11280,10 @@ export const MARKETPLACE_PLUGINS: MarketplacePluginDetail[] = [
   RESEND,
   OMNISEND,
   POSTIZ,
+  TRYPOST,
+  BULKPUBLISH,
   COMPOSIO,
+  CLICKUP,
   COINBASE,
   ROBINHOOD,
   PLUGIN_1INCH,

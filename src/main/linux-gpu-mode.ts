@@ -1,10 +1,21 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
+import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { app, type Details, powerMonitor } from "electron";
+import { isMissingFileError } from "../backend/file-errors";
 import { countCrashDumps } from "./run-marker";
+
+const GPU_START_FILE = "gpu-start.json";
+const GPU_CRASH_FILE = "gpu-crash.json";
 const GPU_RECORD_VERSION = 2;
+const STARTUP_GRACE_MS = 30_000;
 const GPU_EXIT_ON_CONTEXT_LOST = 34 << 8;
 const GPU_RESTART_LOOP_LIMIT = 10;
 const GPU_RESTART_LOOP_WINDOW_MS = 60_000;
+
+const logger = createOpenBotLogger("linux-gpu");
+
 interface GpuFailureRecord {
   chromium: string;
   retried: boolean;
@@ -12,21 +23,57 @@ interface GpuFailureRecord {
 
 interface UnfinishedStart extends GpuFailureRecord {
   crashed: boolean;
-type LinuxGpuModeReason =
-  | "server"
-  | "unfinished-start-retry"
-interface LinuxGpuModeInput {
+}
+
+const accelerationByReason = {
+  default: true,
+  server: true,
+  "not-linux": true,
+  "environment-on": true,
+  "environment-off": false,
+  "unfinished-start": false,
+  "unfinished-start-retry": true,
+  "gpu-process-crash": false,
+};
+
+export type LinuxGpuMode = {
+  reason: keyof typeof accelerationByReason;
+  hardwareAcceleration: boolean;
+};
+
+function gpuMode(reason: LinuxGpuMode["reason"]): LinuxGpuMode {
+  return { reason, hardwareAcceleration: accelerationByReason[reason] };
+}
+
+function resolveLinuxGpuMode(input: {
+  platform: NodeJS.Platform;
   server: boolean;
+  disableGpu: string | undefined;
   chromiumMajor: string;
+  crash: GpuFailureRecord | undefined;
   unfinishedStart: UnfinishedStart | undefined;
-function resolveLinuxGpuMode(input: LinuxGpuModeInput): LinuxGpuMode {
-  if (!input.server && input.disableGpu === "0") return { hardwareAcceleration: true, reason: "environment-on" };
-  if (input.server) return { hardwareAcceleration: true, reason: "server" };
-    if (input.unfinishedStart.crashed || input.unfinishedStart.retried) {
-      return { hardwareAcceleration: false, reason: "unfinished-start" };
-    }
-    return { hardwareAcceleration: true, reason: "unfinished-start-retry" };
+}): LinuxGpuMode {
+  const { platform, server, disableGpu, chromiumMajor, crash, unfinishedStart } = input;
+  if (platform !== "linux") return gpuMode("not-linux");
+  switch (disableGpu) {
+    case "1":
+      return gpuMode("environment-off");
+    case "0":
+      if (!server) return gpuMode("environment-on");
+  }
+  if (crash?.chromium === chromiumMajor) return gpuMode("gpu-process-crash");
+  if (server) return gpuMode("server");
+  if (unfinishedStart?.chromium !== chromiumMajor) return gpuMode("default");
+  return gpuMode(unfinishedStart.crashed || unfinishedStart.retried ? "unfinished-start" : "unfinished-start-retry");
+}
+
+export type ConfigureLinuxGpuOptions = {
   server: boolean;
+  ownsInstance: boolean;
+  userDataPath: string;
+  startConfirmMs?: number;
+};
+
 export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGpuMode {
   const linux = process.platform === "linux";
   return resolveLinuxGpuMode({
@@ -39,22 +86,47 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
   });
 }
 
-  const chromiumMajor = chromiumMajorVersion();
-  const mode = readLinuxGpuMode(options.userDataPath, options.server);
-  if (runsWebGlOnCpu(mode, options.server)) app.commandLine.appendSwitch("enable-unsafe-swiftshader");
+export function configureLinuxGpu({
+  userDataPath,
+  server,
+  ownsInstance,
+  startConfirmMs,
+}: ConfigureLinuxGpuOptions): LinuxGpuMode {
+  const mode = readLinuxGpuMode(userDataPath, server);
+  if (process.platform !== "linux") return mode;
+
+  if (runsWebGlOnCpu(mode, server)) app.commandLine.appendSwitch("enable-unsafe-swiftshader");
+  if (mode.reason === "server") startGpuProcessOnSwiftShader(ownsInstance);
+  if (!mode.hardwareAcceleration) {
+    app.disableHardwareAcceleration();
     app.commandLine.appendSwitch("disable-gpu-process-crash-limit");
-    if (options.ownsInstance) quitOnGpuRestartLoop();
-    if (options.ownsInstance && (mode.reason === "gpu-process-crash" || mode.reason === "unfinished-start")) {
-          `Remove ${mode.reason === "gpu-process-crash" ? crashPath : startPath}` +
-          `${options.server ? "" : " or set OPENBOT_DISABLE_GPU=0"} to try the GPU again.`,
-  if (options.ownsInstance && mode.reason === "unfinished-start-retry") {
+    if (ownsInstance) {
+      quitOnGpuRestartLoop();
+      if (mode.reason === "gpu-process-crash" || mode.reason === "unfinished-start") {
+        const marker = join(userDataPath, mode.reason === "unfinished-start" ? GPU_START_FILE : GPU_CRASH_FILE);
+        const override = server ? "" : " or set OPENBOT_DISABLE_GPU=0";
+        logger.warn(
+          `Using software rendering (${mode.reason}). Remove ${marker}${override} to retry hardware acceleration.`,
+        );
+      }
+    }
+  } else if (ownsInstance) {
+    monitorGpu(userDataPath, mode, startConfirmMs ?? STARTUP_GRACE_MS);
+  }
+  return mode;
+}
+
+function monitorGpu(userDataPath: string, mode: LinuxGpuMode, confirmAfterMs: number): void {
+  const chromiumMajor = chromiumMajorVersion();
+  const crashPath = join(userDataPath, GPU_CRASH_FILE);
+  if (mode.reason === "unfinished-start-retry") {
     logger.warn("The previous start stopped before it was confirmed, with no crash dump. The GPU gets one more start.");
   }
-  if (mode.reason === "server") startGpuProcessOnSwiftShader(options.ownsInstance);
   if (mode.reason !== "server") {
+    const startPath = join(userDataPath, GPU_START_FILE);
     writeGpuFailure(startPath, chromiumMajor, mode.reason === "unfinished-start-retry");
     const confirmStart = () => removeFile(startPath);
-    void app.whenReady().then(() => setTimeout(confirmStart, options.startConfirmMs ?? DEFAULT_START_CONFIRM_MS));
+    void app.whenReady().then(() => setTimeout(confirmStart, confirmAfterMs));
     app.once("before-quit", confirmStart);
   }
   let stopping = false;
@@ -63,9 +135,27 @@ export function readLinuxGpuMode(userDataPath: string, server: boolean): LinuxGp
   };
   app.once("before-quit", stop);
   void app.whenReady().then(() => powerMonitor.on("shutdown", stop));
-    if (stopping || details.type !== "GPU" || !GPU_FAILURE_REASONS.has(details.reason)) return;
-    if (details.reason === "abnormal-exit" && details.exitCode === GPU_EXIT_ON_CONTEXT_LOST) return;
+  app.on("child-process-gone", (_, details) => {
+    if (stopping || !isGpuFailure(details)) return;
+    logger.warn(`GPU failure: ${details.reason} (exit code ${details.exitCode}).`);
     writeGpuFailure(crashPath, chromiumMajor);
+  });
+}
+
+function isGpuFailure({ type, reason, exitCode }: Details): boolean {
+  if (type !== "GPU") return false;
+  switch (reason) {
+    case "abnormal-exit":
+      return exitCode !== GPU_EXIT_ON_CONTEXT_LOST;
+    case "launch-failed":
+    case "crashed":
+    case "oom":
+      return true;
+    default:
+      return false;
+  }
+}
+
 function runsWebGlOnCpu(mode: LinuxGpuMode, server: boolean): boolean {
   return server ? mode.reason === "server" : mode.reason !== "environment-off";
 }
@@ -106,9 +196,20 @@ function chromiumMajorVersion(): string {
   return process.versions.chrome?.split(".")[0] ?? "";
 }
 
-    if (!isDynamicRecord(parsed) || parsed.version !== GPU_RECORD_VERSION || !isString(parsed.chromium))
-      return undefined;
-    return { chromium: parsed.chromium, retried: parsed.retried === true };
+function readGpuFailure(path: string): GpuFailureRecord | undefined {
+  try {
+    const value = JSON.parse(readFileSync(path, "utf8"));
+    if (isDynamicRecord(value) && value.version === GPU_RECORD_VERSION && isString(value.chromium)) {
+      return { chromium: value.chromium, retried: value.retried === true };
+    }
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !isMissingFileError(error)) {
+      logger.warn(`Cannot read GPU record ${path}:`, toLogValue(error));
+    }
+  }
+  return undefined;
+}
+
 function readUnfinishedStart(path: string): UnfinishedStart | undefined {
   const record = readGpuFailure(path);
   if (!record) return undefined;
@@ -121,8 +222,24 @@ function readUnfinishedStart(path: string): UnfinishedStart | undefined {
   return { ...record, crashed: countCrashDumps(app.getPath("crashDumps"), writtenAt, Number.POSITIVE_INFINITY) > 0 };
 }
 
+function updateRecord(path: string, operation: "write" | "remove", update: () => void): void {
+  try {
+    update();
+  } catch (error) {
+    logger.warn(`Cannot ${operation} GPU record ${path}:`, toLogValue(error));
+  }
+}
+
 function writeGpuFailure(path: string, chromiumMajor: string, retried = false): void {
+  updateRecord(path, "write", () => {
+    mkdirSync(dirname(path), { mode: 0o700, recursive: true });
     writeFileSync(
       path,
       JSON.stringify({ version: GPU_RECORD_VERSION, chromium: chromiumMajor, ...(retried ? { retried } : {}) }),
     );
+  });
+}
+
+function removeFile(path: string): void {
+  updateRecord(path, "remove", () => rmSync(path, { force: true }));
+}

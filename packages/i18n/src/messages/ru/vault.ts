@@ -7,6 +7,7 @@ export const messages = {
   "vault.near.open": "Открыть криптокошелёк",
   "vault.near.connect": "Подключить",
   "vault.near.signedOut": "Войдите в OpenBot, чтобы настроить криптокошелёк.",
+  "vault.near.paused": "Приостановлено",
   "vault.near.failed": "Не удалось изменить криптокошелёк.",
   "vault.near.waiting": "Ожидание вашей подписи в браузере…",
   "vault.near.waitingShort": "Ожидание подписи",
@@ -41,6 +42,7 @@ export const messages = {
     "OpenBot не хранит копию вашего ключа доступа. Только вы можете подписывать операции этого кошелька.",
   "vault.near.backup.checked": "Проверено {date}",
   "vault.near.backup.check": "Проверить копию",
+  "vault.near.backup.checkAgain": "Проверить снова",
   "vault.near.backup.useAnother": "Использовать другой ключ доступа",
   "vault.near.backup.keep": "Оставить этот ключ доступа",
   "vault.near.backup.accept": "Я понимаю, что могу потерять средства, если потеряю это устройство.",
@@ -68,6 +70,7 @@ export const messages = {
     other: "Все результаты ({count})",
   },
   "vault.near.noAgentMatch": "Нет агентов по запросу «{query}».",
+  "vault.near.noAgents": "Агентов пока нет.",
   "vault.near.noneCanPay": "Ни один агент не может платить",
   "vault.near.namesCanPay": "Могут платить: {names}",
   "vault.near.allCanPay": "Все агенты могут платить",
@@ -108,6 +111,7 @@ export const messages = {
   "vault.near.domainAria": "Сегодня на {domain} оплачено {spent} из {limit}",
   "vault.near.domainActions": "Действия для {domain}",
   "vault.near.changeLimit": "Изменить лимит",
+  "vault.near.alwaysTitle": "Всегда разрешать {domain}?",
   "vault.near.limitTitle": "Дневной лимит для {domain}",
   "vault.near.alwaysBody":
     "Агенты платят на {domain} без вопросов, в пределах дневного лимита. О других платежах вас по-прежнему спросят в чате.",
@@ -132,5 +136,6 @@ export const messages = {
   "vault.near.approved": "Одобрено",
   "vault.near.rejected": "Отклонено",
   "vault.near.paymentFailed": "Ошибка",
+  "vault.near.notConfirmed": "Не подтверждено",
   "vault.near.openTransaction": "Открыть транзакцию",
 } as const satisfies PartialTranslation<typeof source>;

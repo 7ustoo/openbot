@@ -225,6 +225,7 @@ export function ComposerUsageLimitNotice(props: {
   resetsAt?: number | null;
   onCredits?: boolean;
   onShown?: () => void;
+  onDismiss: () => void;
 }) {
   const { t, format } = useText();
   createEffect(
@@ -243,11 +244,12 @@ export function ComposerUsageLimitNotice(props: {
       ? t("composer.usageLimit.resets", { provider, reset })
       : t("composer.usageLimit.selectModel", { provider });
   };
-  return <ComposerNotice tone="danger" title={t("composer.usageLimit.title")} body={body()} />;
+  return (
     <ComposerNotice
       tone={props.onCredits ? "warning" : "danger"}
       title={props.onCredits ? t("composer.usageLimit.creditsTitle") : t("composer.usageLimit.title")}
       body={body()}
       onDismiss={props.onDismiss}
     />
+  );
 }

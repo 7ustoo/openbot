@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/link";
+
+export const messages = {
   "mobile.link.connectFailed": "OpenBot 无法连接。请重试。",
   "mobile.link.invite.signInTitle": "登录以加入此服务器",
   "mobile.link.invite.signInDescription": "请在你电脑上的 OpenBot 中扫描二维码，然后就可以查看邀请。",
@@ -13,6 +17,7 @@
   "mobile.link.plugin.view": "查看这个插件",
   "mobile.link.email.title": "请在电脑上打开这封邮件",
   "mobile.link.email.description": "邮件页面在你电脑上的 OpenBot 中。你也可以在浏览器中打开这封邮件。",
+  "mobile.link.email.browser": "在浏览器中打开",
   "mobile.link.email.openFailed": "无法在浏览器中打开这封邮件。",
   "mobile.link.unavailable.title": "此链接已失效",
   "mobile.link.unavailable.description": "此链接无效、已不可用，或在手机上不受支持。",
@@ -22,7 +27,9 @@
   "mobile.link.template.loading": "正在加载智能体…",
   "mobile.link.template.creator": "创建者：{name}",
   "mobile.link.template.section.instructions": "指令内容",
+  "mobile.link.template.section.skills": "技能",
   "mobile.link.template.section.noSkills": "无技能。",
+  "mobile.link.template.section.routines": "自动化任务",
   "mobile.link.template.section.noRoutines": "无自动化任务。",
   "mobile.link.template.skill.local": "本地技能（仅含 SKILL.md）",
   "mobile.link.template.skill.marketplace": "来自市场的技能，版本 {version}",
@@ -38,3 +45,4 @@
   "mobile.link.template.error.title": "无法加载智能体",
   "mobile.link.template.error.loadFailed": "无法读取共享智能体。请重试。",
   "mobile.link.template.error.unsupported": "此服务器无法添加共享智能体。请在运行该服务器的电脑上更新 OpenBot。",
+} as const satisfies PartialTranslation<typeof source>;

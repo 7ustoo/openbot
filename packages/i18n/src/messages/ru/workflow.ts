@@ -53,6 +53,7 @@ export const messages = {
   "workflow.board.live.chooseImageOutput": "Выберите выход для изображения.",
   "workflow.board.live.chooseFileOutput": "Выберите выход для файла.",
 
+  "workflow.picker.noMatches": "Ничего не найдено",
 
   "workflow.node.port.input": "Вход: {name}",
   "workflow.node.port.output": "Выход: {name}",
@@ -128,6 +129,7 @@ export const messages = {
   "workflow.agent.task": "Задача",
   "workflow.agent.taskPlaceholder": "Скажите агенту, что делать",
   "workflow.agent.pill": "Агент: {name}",
+  "workflow.agent.choose": "Выберите агента",
   "workflow.agent.removed": "Агент удалён",
   "workflow.agent.removedLabel": "Агент удалён. Выберите агента",
   "workflow.agent.list": "Агенты",
@@ -197,6 +199,10 @@ export const messages = {
   "workflow.media.batch": "Количество",
   "workflow.media.batchCount": "×{value}",
   "workflow.media.batchImages": {
+    one: "{count} изображение",
+    few: "{count} изображения",
+    many: "{count} изображений",
+    other: "{count} изображения",
   },
   "workflow.media.batchVideos": {
     one: "{count} видео",
@@ -272,6 +278,7 @@ export const messages = {
   "workflow.trigger.type": "Тип",
   "workflow.trigger.runLastEvent": "По последнему событию",
   "workflow.trigger.webhook.address": "Адрес",
+  "workflow.trigger.nextRunName": "Следующий запуск",
 
   "workflow.condition.title": "Условие",
   "workflow.condition.name": "условие",
@@ -355,11 +362,13 @@ export const messages = {
   "workflow.discord.action": "Действие",
   "workflow.discord.action.reply": "Ответить",
   "workflow.discord.action.post": "Опубликовать в канале",
+  "workflow.discord.action.react": "Добавить реакцию",
   "workflow.discord.emoji": "Эмодзи",
   "workflow.discord.emoji.check": "Галочка",
   "workflow.discord.emoji.eyes": "Глаза",
   "workflow.discord.emoji.party": "Хлопушка",
   "workflow.discord.emoji.cross": "Крестик",
+  "workflow.slack.workspace": "Рабочее пространство",
   "workflow.slack.chooseWorkspace": "Выбрать пространство",
   "workflow.slack.action.reply": "Ответить в треде",
   "workflow.email.mailbox": "Ящик",
@@ -391,6 +400,7 @@ export const messages = {
   "workflow.telegram.action": "Действие",
   "workflow.telegram.action.reply": "Ответить",
   "workflow.telegram.action.post": "Опубликовать в чате",
+  "workflow.telegram.action.react": "Добавить реакцию",
   "workflow.telegram.emoji": "Эмодзи",
   "workflow.telegram.emoji.thumbsUp": "Палец вверх",
   "workflow.telegram.emoji.eyes": "Глаза",
@@ -565,6 +575,10 @@ export const messages = {
   "workflow.canvas.kind.note": "Стикер",
   "workflow.canvas.selection": "Выделение",
   "workflow.canvas.selected": {
+    one: "Выбран {count}",
+    few: "Выбрано {count}",
+    many: "Выбрано {count}",
+    other: "Выбрано {count}",
   },
   "workflow.canvas.group.make": "Сгруппировать",
   "workflow.canvas.group.ungroup": "Разгруппировать",
@@ -607,6 +621,7 @@ export const messages = {
   "workflow.canvas.presence.following": "Вы следите за {name}",
   "workflow.canvas.start.title": "Начать с шаблона",
   "workflow.canvas.start.blank": "Пустой холст",
+  "workflow.template.morningBrief.title": "Утренняя сводка",
   "workflow.template.morningBrief.brief": "Каждое утро в 08:00 — 5 строк новостей по вашим темам.",
   "workflow.template.morningBrief.task":
     "Найди новости за последний день по этим темам: ИИ, стартапы. Напиши 5 самых важных, по одной строке, со ссылкой.",
@@ -698,6 +713,7 @@ export const messages = {
   "workflow.runs.filter.failed": "Ошибки",
   "workflow.runs.viewing": "Просмотр: {item}",
   "workflow.runs.backToLatest": "К последнему",
+  "workflow.runs.empty": "Запусков пока нет",
   "workflow.runs.noMatches": "Нет запусков по запросу «{query}».",
   "workflow.runs.noFilterMatches": "Подходящих запусков нет.",
   "workflow.runs.section.waiting": "В очереди",

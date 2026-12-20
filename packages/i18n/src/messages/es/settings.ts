@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/settings";
 
 export const messages = {
+  "settings.language.title": "Idioma",
   "settings.language.description": "OpenBot muestra los menús, botones y mensajes en este idioma.",
   "settings.language.system": "Predeterminado del sistema",
   "settings.appearance.title": "Apariencia",
@@ -232,6 +233,7 @@ export const messages = {
   "settings.backgroundProcesses.stopLabel": "Detener el proceso {pid}",
   "settings.backgroundProcesses.stopFailed": "No se pudo detener el proceso.",
   "settings.keepRemoteSessions.title": "Conexión rápida con los servidores",
+  "settings.keepRemoteSessions.description":
     "Mantén la conexión con los servidores a los que te has unido entre inicios. OpenBot arranca aproximadamente un segundo más rápido. Al cerrar OpenBot, el servicio de OpenBot no cierra la conexión.",
   "settings.permissions.title": "Permisos",
   "settings.notifications.whatYouHear": "Sobre qué te avisamos",

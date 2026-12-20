@@ -1,5 +1,14 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/customProvider";
+
+export const messages = {
+  "customProvider.registry.title": "Registro ACP",
+  "customProvider.registry.description":
     "Installa gli agenti su questo server. «Rimuovi runtime» mantiene impostazioni, credenziali e conversazioni dell'agente.",
   "customProvider.registry.search": "Ricerca nel registro",
+  "customProvider.registry.empty": "Nessun agente corrisponde a questa ricerca.",
+  "customProvider.registry.install": "Installa",
+  "customProvider.registry.update": "Aggiorna",
   "customProvider.registry.remove": "Rimuovi il runtime",
   "customProvider.registry.searchFailed": "Impossibile cercare nel registro. Riprova.",
   "customProvider.registry.statusFailed": "Impossibile controllare l'avanzamento dell'installazione. OpenBot riprova.",
@@ -8,10 +17,12 @@
   "customProvider.registry.removeFailed": "Impossibile rimuovere il runtime. Riprova.",
   "customProvider.registry.cancelFailed": "Impossibile annullare l'installazione. Riprova.",
   "customProvider.error.providerIdRequired": "Inserisci un ID provider.",
+  "customProvider.error.providerIdPattern":
     "Usa lettere minuscole, numeri, trattini o underscore; il primo carattere deve essere una lettera o un numero.",
   "customProvider.error.providerIdLength": "Mantieni l’ID del provider sotto i {max} caratteri.",
   "customProvider.error.providerIdBuiltIn":
     "Esiste già un provider integrato in OpenBot con il nome {id}. Scegli un altro ID.",
+  "customProvider.error.providerIdSaved":
     "Esiste già un endpoint salvato con il nome {id}. Rimuovilo prima, oppure scegli un altro ID.",
   "customProvider.error.displayNameRequired": "Il nome visualizzato è obbligatorio.",
   "customProvider.error.displayNameLength": "Mantieni il nome visualizzato sotto i {max} caratteri.",
@@ -20,8 +31,11 @@
   "customProvider.error.modelsLimit": "Non aggiungere più di {max} modelli.",
   "customProvider.error.modelIdRequired": "Inserisci un ID modello.",
   "customProvider.error.modelIdDuplicate": "{id} è già presente nell’elenco di questo provider.",
+  "customProvider.error.modelIdInvalid":
     "Questo ID del modello non può essere usato. Rimuovi spazi, virgolette e altri segni di punteggiatura.",
   "customProvider.error.contextWindowInvalid": "Inserisci un numero intero di token tra {min} e {max}.",
+  "customProvider.error.maxOutputInvalid": "Inserisci un numero intero di token tra {min} e {max}.",
+  "customProvider.error.maxOutputNeedsWindow": "L’output massimo richiede una finestra di contesto.",
   "customProvider.error.maxOutputAboveWindow": "L’output massimo deve essere minore della finestra di contesto.",
   "customProvider.error.headerNameRequired": "Inserisci un nome per l’header.",
   "customProvider.error.headerNameInvalid": "Il nome dell’intestazione HTTP non è valido.",
@@ -56,8 +70,10 @@
   "customProvider.field.baseUrl": "URL base",
   "customProvider.field.harness": "Usa",
   "customProvider.field.harnessHint": "Il provider che invia le richieste a questo endpoint.",
+  "customProvider.field.apiKey": "Chiave API",
   "customProvider.field.apiKeyHint": "Facoltativa. Lascia vuoto se gestisci l’autenticazione tramite header.",
   "customProvider.field.apiKeyKeptHint": "Una chiave è già salvata. Lascia vuoto per mantenerla.",
+  "customProvider.models": "Modelli",
   "customProvider.model.id": "ID modello {number}",
   "customProvider.model.idColumn": "ID del modello",
   "customProvider.model.name": "Nome visualizzato modello {number}",
@@ -65,6 +81,8 @@
   "customProvider.model.contextWindow": "Finestra di contesto del modello {number}",
   "customProvider.model.contextWindowPlaceholder": "Token",
   "customProvider.model.contextWindowColumn": "Finestra di contesto",
+  "customProvider.model.maxOutput": "Output massimo del modello {number}",
+  "customProvider.model.maxOutputPlaceholder": "Token",
   "customProvider.model.maxOutputColumn": "Output massimo",
   "customProvider.model.efforts": "Impegno del modello {number}",
   "customProvider.model.effortsLabel": "Impegno",
@@ -81,18 +99,25 @@
   "customProvider.headers": "Intestazioni",
   "customProvider.header.name": "Nome dell’header {number}",
   "customProvider.header.value": "Valore dell’header {number}",
+  "customProvider.header.valuePlaceholder": "valore",
+  "customProvider.header.keptPlaceholder": "Salvato. Lascia vuoto per mantenerlo.",
   "customProvider.header.remove": "Rimuovi l’header {number}",
   "customProvider.header.add": "Aggiungi un’intestazione",
+  "customProvider.submit": "Invia",
   "customProvider.discovery.find": "Cerca i modelli",
   "customProvider.discovery.refresh": "Trova di nuovo",
   "customProvider.discovery.loading": "Sto chiedendo a {url} i suoi modelli.",
+  "customProvider.discovery.found": {
     one: "L’endpoint elenca {count} modello. Seleziona i modelli da aggiungere.",
     many: "L’endpoint elenca {count} di modelli. Seleziona i modelli da aggiungere.",
     other: "L’endpoint elenca {count} modelli. Seleziona i modelli da aggiungere.",
+  },
   "customProvider.discovery.empty": "L’endpoint non elenca modelli. Aggiungi tu gli ID dei modelli.",
   "customProvider.discovery.choose": "Scegli i modelli",
   "customProvider.discovery.search": "Cerca modelli",
+  "customProvider.discovery.selectAll": "Seleziona tutto",
   "customProvider.discovery.deselectAll": "Deseleziona tutto",
+  "customProvider.discovery.noMatch": "Nessun modello corrisponde alla ricerca.",
   "customProvider.discovery.unlisted": {
     one: "{count} modello non è in questo elenco: {names}.",
     other: "{count} modelli non sono in questo elenco: {names}.",
@@ -103,7 +128,11 @@
   "customProvider.preset.description": "Seleziona un server di modelli locale, un endpoint oppure un agente ACP.",
   "customProvider.preset.heading": "Aggiunta personalizzata",
   "customProvider.preset.subtitle": "Modelli per OpenCode o Pi, o un agente tutto suo.",
+  "customProvider.preset.models": "Modelli",
+  "customProvider.preset.agents": "Agenti",
+  "customProvider.preset.ollama": "Ollama",
   "customProvider.preset.ollamaDescription": "Modelli locali all’indirizzo 127.0.0.1:11434.",
+  "customProvider.preset.lmstudio": "LM Studio",
   "customProvider.preset.lmstudioDescription": "Modelli locali all’indirizzo 127.0.0.1:1234.",
   "customProvider.preset.openaiCompatible": "Endpoint compatibile OpenAI",
   "customProvider.preset.openaiCompatibleDescription": "Qualsiasi server con l’API di chat di OpenAI.",
@@ -119,19 +148,33 @@
   "customProvider.detected.scanning": "Sto cercando modelli e agenti locali.",
   "customProvider.detected.scanAgain": "Ripeti la ricerca",
   "customProvider.detected.empty": "OpenBot non ha trovato nessun server di modelli locale né agente ACP.",
+  "customProvider.detected.add": "Aggiungi",
+  "customProvider.detected.addLabel": "Aggiungi {name}",
   "customProvider.detected.added": "Già aggiunto",
+  "customProvider.detected.nameVersion": "{name} {version}",
+  "customProvider.detected.modelsDetail": {
+    one: "{count} modello · {location}",
+    other: "{count} modelli · {location}",
+  },
+  "customProvider.detected.agentDetail": "Agente ACP · {location}",
+  "customProvider.detected.edit": "Modifica",
+  "customProvider.detected.editLabel": "Modifica {name}",
+  "customProvider.detected.hide": "Nascondi {name}",
   "customProvider.detected.showHidden": "Mostra i nascosti ({count})",
   "customProvider.detection.title": "Rilevamento automatico locale",
   "customProvider.detection.saveFailed": "Le impostazioni di rilevamento non sono state salvate.",
   "customProvider.detection.description": "I posti in cui OpenBot cerca server di modelli locali e agenti ACP.",
   "customProvider.detection.enabled": "Cerca modelli e agenti in locale",
+  "customProvider.detection.enabledDescription":
     "OpenBot controlla gli indirizzi predefiniti di Ollama e LM Studio e cerca nel tuo PATH gli agenti ACP noti.",
   "customProvider.detection.enabledDescriptionServer":
     "Il server controlla gli indirizzi predefiniti di Ollama e LM Studio e cerca gli agenti ACP noti nel suo PATH.",
   "customProvider.detection.addresses": "Indirizzi di altri server di modelli",
+  "customProvider.detection.address.label": "Indirizzo {number}",
   "customProvider.detection.address.remove": "Rimuovi l’indirizzo {number}",
   "customProvider.detection.address.add": "Aggiungi un indirizzo",
   "customProvider.detection.folders": "Cartelle aggiuntive per gli agenti",
+  "customProvider.detection.folder.label": "Cartella {number}",
   "customProvider.detection.folder.remove": "Rimuovi cartella {number}",
   "customProvider.detection.folder.add": "Aggiungi una cartella",
   "customProvider.detection.error.folderInvalid": "Inserisci un percorso completo, ad esempio {example}.",
@@ -143,8 +186,11 @@
   "customProvider.acp.displayNamePlaceholder": "Il mio agente personale",
   "customProvider.acp.agentId": "ID dell’agente",
   "customProvider.acp.agentIdHint": "Lettere minuscole, numeri o trattini. Non potrai cambiarlo più tardi.",
+  "customProvider.acp.command": "Comando",
   "customProvider.acp.commandHint": "Il programma da eseguire. OpenBot lo cerca nel PATH.",
   "customProvider.acp.commandHintServer": "Il programma da avviare. Il server lo cerca nel proprio PATH.",
+  "customProvider.acp.args": "Argomenti",
+  "customProvider.acp.argsHint":
     "Separa gli argomenti con uno spazio. Racchiudi tra virgolette quelli che contengono spazi.",
   "customProvider.acp.usagePrompt": "Comando di utilizzo",
   "customProvider.acp.usagePromptHint":
@@ -167,6 +213,7 @@
   },
   "customProvider.acp.checkFailed": "L’agente non ha risposto",
   "customProvider.acp.trustTitle": "Questo comando gira sul tuo computer",
+  "customProvider.acp.trustDescription":
     "OpenBot lo avvia con il tuo account utente. L’agente può leggere e modificare file ed eseguire comandi. Aggiungi solo un agente di cui ti fidi.",
   "customProvider.acp.hostTrustTitle": "Questo comando viene eseguito sul server",
   "customProvider.acp.hostTrustDescription":
@@ -184,6 +231,7 @@
   "customProvider.acp.error.envValueRequired": "Questa variabile richiede un valore.",
   "customProvider.acp.error.envValueLength": "Mantieni il valore sotto i {max} caratteri.",
   "customProvider.acp.error.usagePromptInvalid": "Usa una sola riga di massimo {max} caratteri.",
+  "customProvider.acp.error.agentIdPattern":
     "Usa lettere minuscole, numeri o trattini, iniziando con una lettera o un numero. Usa al massimo 40 caratteri.",
   "customProvider.agents.title": "I tuoi agenti personalizzati",
   "customProvider.agents.description": "Agenti ACP avviati da OpenBot su questo computer.",
@@ -192,18 +240,24 @@
   "customProvider.agents.add": "Aggiungi un agente",
   "customProvider.agents.restart": "Riavvia agenti",
   "customProvider.agents.cancelRestart": "Annulla riavvio",
+  "customProvider.agents.restartPending":
     "Gli agenti personalizzati si riavviano quando le attività in corso si fermano.",
   "customProvider.agents.commandMissing": "{command} · Non trovato",
   "customProvider.agents.envCount": {
     one: "1 variabile impostata",
     other: "{count} variabili impostate",
   },
+  "customProvider.agents.editLabel": "Modifica {name}",
+  "customProvider.agents.deleteLabel": "Elimina {name}",
+  "customProvider.agents.confirmDescription":
     "Le sue variabili salvate vengono scartate e ogni agente che lo usa passa a un modello predefinito.",
   "customProvider.agents.saveFailed": "OpenBot non ha potuto salvare questo agente.",
   "customProvider.agents.saved.restarted": "Salvataggio completato. OpenBot ha riavviato gli agenti personalizzati.",
+  "customProvider.agents.saved.skippedBusy":
     "Salvato. Gli agenti personalizzati si riavviano quando l’attività in corso si ferma.",
   "customProvider.agents.saved.notRunning": "Salvato. Gli agenti personalizzati lo leggeranno al prossimo avvio.",
   "customProvider.agents.removed.restarted": "Rimozione completata. OpenBot ha riavviato gli agenti personalizzati.",
+  "customProvider.agents.removed.skippedBusy":
     "Rimosso. Gli agenti personalizzati si riavviano quando l’attività in corso si ferma.",
   "customProvider.agents.removed.notRunning": "Rimosso. Gli agenti personalizzati lo leggeranno al prossimo avvio.",
   "customProvider.list.title": "I tuoi provider personalizzati",
@@ -214,5 +268,8 @@
   "customProvider.list.apiKeySaved": "Chiave API già salvata",
   "customProvider.list.runsOn": "Usa {name}",
   "customProvider.list.editLabel": "Modifica {name}",
+  "customProvider.list.deleteLabel": "Elimina {name}",
   "customProvider.list.confirmTitle": "Vuoi rimuovere {name}?",
+  "customProvider.list.confirmDescription":
     "La sua chiave API viene scartata, i suoi modelli scompaiono dal selettore e ogni agente che ne usa uno passa a un modello predefinito.",
+} as const satisfies PartialTranslation<typeof source>;

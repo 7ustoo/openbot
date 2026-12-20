@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/queue";
+
+export const messages = {
   "queue.label": "待发消息队列",
   "queue.moved": "已将排队消息移到第 {position} 位，共 {total} 条。",
+  "queue.attachment": "附件",
   "queue.hold.named": "请稍候 - {name} 正在 {channel} 中处理任务",
   "queue.hold.unnamed": "等待中 - 此助手正在 {channel} 中工作",
   "queue.hold.providerRestart": "等待中 - {provider} 将在运行中的任务结束后重启",
@@ -10,6 +15,7 @@
   "queue.item.steerLabel": "引导排队的第 {position} 条消息",
   "queue.item.steerTooltip": "引导此消息",
   "queue.item.steering": "正在引导",
+  "queue.item.steer": "引导",
   "queue.item.sendNowLabel": "停止代理并立即发送队列中的消息 {position}",
   "queue.item.sendNowTooltip": "停止代理并立即发送此消息",
   "queue.item.sendNow": "立即发送",
@@ -26,3 +32,4 @@
   "queue.deleteHeld.title": "删除排队的消息？",
   "queue.deleteHeld.body": "另一台设备正在编辑此消息。助手不会收到它。",
   "queue.deleteHeld.keep": "不删除",
+} as const satisfies PartialTranslation<typeof source>;

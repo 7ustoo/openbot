@@ -8,6 +8,7 @@ import {
   CHANNEL_PARALLEL_LIMIT_CAPABILITY,
   CHANNEL_TASK_CANCEL_CAPABILITY,
   CHANNEL_TASK_RETRY_CAPABILITY,
+  type ChannelCommand,
   type ChannelDraft,
   type ChannelMessage,
   type ChannelPreview,
@@ -77,12 +78,26 @@ export type ChannelSettingsAgents = Pick<
   | "listChannelRoutineRuns"
 >;
 
-function firstChannelPageLimit(messagesAfterRead: number): number {
-  return Math.min(DEFAULT_CHANNEL_PAGE_LIMIT, Math.max(REMOTE_INITIAL_CHANNEL_PAGE_LIMIT, messagesAfterRead + 1));
+function channelPageSize(
+  store: ChannelService["store"],
+  channelId: string,
+  memberId: string | undefined,
+  beforeSequence: number | undefined,
+): number {
+  const capacity = 100;
+  if (memberId === undefined || beforeSequence !== undefined) return capacity;
+  const unread = store.messagesAfterRead(channelId, memberId, capacity);
+  if (unread >= capacity) return capacity;
+  return Math.max(24, unread + 1);
+}
+
+const NO_HIDDEN_AGENTS: ReadonlySet<string> = new Set();
+
 export async function routeChannels(
   context: TeamApiRequestContext,
   channels: ChannelService | undefined,
   agents: ChannelSettingsAgents,
+  hiddenAgentIds: ReadonlySet<string> = NO_HIDDEN_AGENTS,
 ): Promise<RouteOutcome> {
   const { method, url, capabilities, member, request, json, empty } = context;
   const list = method === "GET" && url.pathname === CHANNEL_ROUTES.list;
@@ -97,7 +112,9 @@ export async function routeChannels(
   if (!list && !read && !command && !remove && !settings && !image) return "unmatched";
   if (!channels || !capabilities.has(CHANNEL_CHATS_CAPABILITY))
     throw new HttpError(400, sourceText("error.team.channelsUnsupported"));
-  const channelHiddenAgentIds: ReadonlySet<string> = canAdministerServer(member.role) ? new Set() : hiddenAgentIds;
+  const channelHiddenAgentIds: ReadonlySet<string> = canAdministerServer(member.role)
+    ? NO_HIDDEN_AGENTS
+    : hiddenAgentIds;
   if (image) return routeChannelImage(context, channels, channelHiddenAgentIds);
   if (list) return json(200, visiblePeerChannels(channels, member, hiddenAgentIds));
   if (read) {
@@ -149,8 +166,12 @@ export async function routeChannels(
         name: member.name ?? "Team member",
         unusableAgentIds: agentsWithoutChat(context, channels, input.channelId, channelHiddenAgentIds),
       },
-      (queued) =>
-        keepLongInstructions(keepHiddenMembers(queued, channels, hiddenAgentIds, channelHiddenAgentIds), channels),
+      (queued) => {
+        if (queued.type !== "save") return queued;
+        const draft = restoreOmittedMembers(queued, channels.store, { hiddenAgentIds, channelHiddenAgentIds });
+        return keepLongInstructions(draft, channels);
+      },
+    ),
   );
   if (input.type === "send") context.sentMessage(input.operationId);
   return json(200, peerChannel(channel));
@@ -173,10 +194,7 @@ export function channelReadPage(
   const taskStarts = capabilities.has(CHANNEL_TASK_STARTS_CAPABILITY) && beforeSequence === undefined;
   const settingLinks = capabilities.has(SETTING_LINK_MARKERS_CAPABILITY);
   const pageTasksOnly = capabilities.has(CHANNEL_PAGE_TASKS_CAPABILITY);
-  const initialLimit =
-    beforeSequence === undefined && memberId !== undefined
-      ? firstChannelPageLimit(channels.store.messagesAfterRead(channelId, memberId, DEFAULT_CHANNEL_PAGE_LIMIT))
-      : DEFAULT_CHANNEL_PAGE_LIMIT;
+  const initialLimit = channelPageSize(channels.store, channelId, memberId, beforeSequence);
   const newest = channels.store.pageWithoutExtent(channelId, beforeSequence, initialLimit);
   const tasks = visibleTasks(
     channels,
@@ -392,7 +410,22 @@ export function shownChannelMessage(
   return !hiddenAuthor(item, hiddenAgentIds) && (settingLinks || settingLinkEvent(item.message) === null);
 }
 
-  channelHiddenAgentIds: ReadonlySet<string>,
+function restoreOmittedMembers(
+  input: Extract<ChannelCommand, { type: "save" }>,
+  store: ChannelService["store"],
+  {
+    hiddenAgentIds,
+    channelHiddenAgentIds,
+  }: {
+    hiddenAgentIds: ReadonlySet<string>;
+    channelHiddenAgentIds: ReadonlySet<string>;
+  },
+): ChannelCommand {
+  if (!hiddenAgentIds.size || !store.exists(input.channelId)) return input;
+  const stored = store.get(input.channelId);
+  const omitted = new Set(hiddenAgentIds);
+  for (const member of input.draft.members) omitted.delete(member.agentId);
+  const kept = stored.members.filter(({ agentId }) => omitted.has(agentId));
   const keepsLead =
     stored.leadAgentId !== null &&
     (channelHiddenAgentIds.has(stored.leadAgentId) ||
@@ -406,6 +439,8 @@ export function shownChannelMessage(
     ...input,
     draft: { ...input.draft, members: [...input.draft.members, ...kept], leadAgentId, ...(browser ? { browser } : {}) },
   };
+}
+
 function peerInstructions(text: string): string {
   if (text.length <= INPUT_LIMITS.agentDescription) return text;
   const cut = text.slice(0, INPUT_LIMITS.agentDescription);

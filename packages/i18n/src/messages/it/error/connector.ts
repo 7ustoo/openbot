@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/connector";
+
+export const messages = {
   "error.connector.githubUnavailable": "Questa build di OpenBot non ha un’app GitHub.",
   "error.connector.githubDenied": "L’accesso a GitHub è stato rifiutato.",
   "error.connector.githubCodeExpired": "Il codice GitHub è scaduto. Connetti di nuovo GitHub.",
@@ -47,8 +51,11 @@
   "error.connector.nearPaymentUnknown": "Questo pagamento non attende più una risposta.",
   "error.connector.nearRuleFull": "Una regola di pagamento può avere al massimo {limit} destinatari.",
   "error.connector.nearRulesFull": "Il wallet può avere al massimo {limit} regole di pagamento.",
+  "error.connector.onePasswordCliMissing":
     "OpenBot non trova la CLI di 1Password. Installala e attiva la sua integrazione nell’app 1Password, oppure usa un token di account di servizio.",
+  "error.connector.onePasswordCliInstallFailed":
     "OpenBot non è riuscito a installare la CLI di 1Password. Controlla la connessione a internet, poi riprova.",
+  "error.connector.onePasswordCliSignedOut":
     "La CLI di 1Password non ha effettuato l’accesso. Attiva la sua integrazione nell’app 1Password, poi connettiti di nuovo.",
   "error.connector.onePasswordAppUnreachable":
     "OpenBot non riesce a raggiungere l'app 1Password. Apri 1Password e sbloccalo. In Impostazioni > Sviluppatore, verifica che «Integra con la CLI di 1Password» sia attivo. Poi riprova.",
@@ -62,11 +69,13 @@
   "error.connector.onePasswordRateLimited": "1Password ha ricevuto troppe richieste. Attendi qualche minuto e riprova.",
   "error.connector.onePasswordRequestLimit":
     "1Password ha ricevuto troppe richieste dai service account. Riprova tra 1 ora. Se non funziona ancora, il tuo account 1Password ha raggiunto il limite giornaliero: riprova tra 24 ore. Tutti i service account del tuo account contano per questo limite.",
+  "error.connector.onePasswordNoVault":
     "L’account di servizio non può leggere nessuna cassaforte. Dagli accesso a una cassaforte, poi riprova.",
   "error.connector.onePasswordReadFailed":
     "OpenBot non riesce a leggere i tuoi login in 1Password. Disconnetti 1Password e poi ricollegalo.",
   "error.connector.onePasswordFileUnreadable": "Il file della connessione a 1Password è illeggibile.",
   "error.connector.onePasswordFileTooLarge": "Il file della connessione a 1Password è troppo grande.",
+  "error.connector.bitwardenFailed":
     "Impossibile leggere Bitwarden. Installa la CLI bw, accedi, sbloccala e crea una sola cartella chiamata Shared with OpenBot. Connettiti con una nuova chiave di sessione.",
   "error.connector.bitwardenCliMissing":
     "OpenBot non trova la CLI di Bitwarden. Installa bw, verifica che funzioni in un nuovo terminale, poi connetti di nuovo.",
@@ -105,3 +114,4 @@
   "error.connector.protonPassSignInTimeout": "L’accesso a Proton ha richiesto troppo tempo. Connetti di nuovo.",
   "error.connector.protonPassSetupFailed":
     "Impossibile creare la cassaforte Shared with OpenBot o la sua chiave di accesso in Proton Pass. Connetti di nuovo.",
+} as const satisfies PartialTranslation<typeof source>;

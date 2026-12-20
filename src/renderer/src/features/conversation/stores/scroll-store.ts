@@ -15,6 +15,7 @@ import {
   anchorNewMessages,
   countableTimelineMessage,
   type NewMessageTally,
+  silentAgentAnswer,
   tallyNewMessages,
 } from "@openbot/ui/features/conversation/new-message-tally";
 import {

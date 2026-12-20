@@ -149,13 +149,30 @@ interface StoredFinishedEdit {
   saveHash?: string;
 }
 
+export interface UsageLimitContinuation {
+  turnId: string;
+  workSteps: string;
+  previousTurnIds: string[];
   recapSent?: true;
+}
+
 interface PlanContinuationMarker {
   turnIds: string[];
   queued?: true;
 }
 
-interface StoredDelivery {
+interface UsageLimitState {
+  resumeAfterUsageLimit?: UsageLimitContinuation;
+}
+
+function trackUsageLimitTurn(state: UsageLimitContinuation | undefined, turnId: string): UsageLimitState {
+  if (!state) return {};
+  const history = new Set(state.previousTurnIds);
+  history.add(turnId);
+  return { resumeAfterUsageLimit: { ...state, previousTurnIds: Array.from(history) } };
+}
+
+interface StoredDelivery extends UsageLimitState {
   editId?: string | undefined;
   finishedEditOutcomes?: Record<string, StoredFinishedEdit> | undefined;
   id: string;
@@ -330,11 +347,12 @@ export interface MailboxStoredFile {
   createdAt: string | null;
 }
 
-export interface DeliveryContext {
+export interface DeliveryContext extends UsageLimitState {
   delivery: QueueDelivery;
   managedAttachments: Array<AttachmentSummary & { path: string }>;
   voiceMessage?: AttachmentSummary & { path: string };
   planContinuation?: PlanContinuationMarker;
+  channelId?: string;
   senderTaskId?: string;
   senderChannelId?: string;
   restartedResult?: true;
@@ -352,6 +370,11 @@ const EMPTY_STATE: StoredState = {
   idempotency: {},
   reactions: [],
 };
+
+export interface CommittedChannelAttachments extends Pick<QueueDelivery, "text" | "attachments"> {
+  accept: Effect.Effect<void>;
+  revert: Effect.Effect<void, StoredStateFailure>;
+}
 
 export const MAILBOX_CONVERSATION_MESSAGE_LIMIT = 100;
 
@@ -940,8 +963,9 @@ export class MailboxStore {
       draftIds: string[];
       sourcePaths?: string[];
       sender?: StoredMessage["sender"];
+      assertOpen?: () => void;
     },
-  ): Effect.fn.Return<{ text: string; attachments: AttachmentSummary[] }, StoredStateFailure> {
+  ): Effect.fn.Return<CommittedChannelAttachments, StoredStateFailure> {
     try {
       const ids = new Set(input.draftIds);
       if (ids.size !== input.draftIds.length) throw new Error("Duplicate attachment drafts.");
@@ -959,6 +983,10 @@ export class MailboxStore {
       const attachments = yield* this.#files
         .commitMessageTransfer(input.messageId, sender, [], input.messageId, createdAt, sourcePaths)
         .pipe(Effect.mapError(({ cause }) => new StoredStateFailure({ cause })));
+      const discard = this.#files
+        .remove(this.#files.transferRoot(input.messageId))
+        .pipe(Effect.mapError(({ cause }) => new StoredStateFailure({ cause })));
+      yield* storedSync(() => input.assertOpen?.()).pipe(Effect.tapError(() => discard));
       const committedByDraftId = new Map(drafts.map((draft, index) => [draft.id, attachments[index]] as const));
       const message: StoredMessage = {
         channelId: input.channelId,
@@ -982,17 +1010,45 @@ export class MailboxStore {
         this.#state.messages = this.#state.messages.filter((candidate) => candidate !== message);
         for (const draft of drafts)
           if (!this.#state.drafts.some((candidate) => candidate.id === draft.id)) this.#state.drafts.push(draft);
-        yield* this.#files
-          .remove(this.#files.transferRoot(input.messageId))
-          .pipe(Effect.mapError(({ cause }) => new StoredStateFailure({ cause })));
+        yield* discard;
         throw error;
       }
-        this.#changes.messageIds.add(message.id);
-        for (const draft of drafts) this.#changes.draftIds.add(draft.id);
+      const paths = drafts.map(({ path }) => path);
+      return {
+        text: message.text,
+        attachments: attachments.map(toAttachmentSummary),
+        accept: this.#files.removeAttachmentDirectories(paths).pipe(Effect.ignore),
+        revert: storedSync(() => this.#restoreChannelDrafts(message, drafts)).pipe(
+          Effect.andThen(discard.pipe(Effect.ignore)),
+          Effect.uninterruptible,
+        ),
+      };
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
     }
   }, this.#holdChannelDrafts).bind(this);
+
+  #restoreChannelDrafts(message: StoredMessage, consumed: readonly StoredDraft[]): void {
+    const { messages, drafts } = this.#state;
+    const changes = this.#snapshotChanges();
+    const available = new Set(drafts.map(({ id }) => id));
+    const returned = drafts.slice();
+    for (const draft of consumed) {
+      if (!available.has(draft.id)) returned.push(draft);
+      this.#changes.draftIds.add(draft.id);
+    }
+    this.#changes.messageIds.add(message.id);
+    this.#state.drafts = returned;
+    this.#state.messages = messages.filter((row) => row !== message);
+    try {
+      this.#persist("channel.attachments-reverted", `mailbox:channel-attachments-reverted:${message.id}`);
+    } catch (error) {
+      this.#state.drafts = drafts;
+      this.#state.messages = messages;
+      this.#restoreChanges(changes);
+      throw error;
+    }
+  }
 
   listQueue(agentId: string): QueueSnapshot {
     const executionMessageIds = this.#executionMessageIds();
@@ -2635,17 +2691,23 @@ export class MailboxStore {
     return delivery ? this.#context(delivery) : null;
   }
 
-    const delivery = this.#deliveriesFor(agentId).find(
-        candidate.id === messageId ||
-        (candidate.resumeAfterUsageLimit !== undefined &&
-          (candidate.turnId === messageId || candidate.resumeAfterUsageLimit.previousTurnIds.includes(messageId))) ||
-        candidate.planContinuation?.turnIds.includes(messageId) === true,
-    if (delivery) return this.#context(delivery);
+  deliveryForProviderMessage(agentId: string, messageId: string): DeliveryContext | null {
+    for (const delivery of this.#deliveriesFor(agentId)) {
+      const { resumeAfterUsageLimit, planContinuation } = delivery;
+      const resumed =
+        resumeAfterUsageLimit &&
+        (delivery.turnId === messageId || resumeAfterUsageLimit.previousTurnIds.includes(messageId));
+      if (delivery.id === messageId || resumed || planContinuation?.turnIds.includes(messageId)) {
+        return this.#context(delivery);
+      }
+    }
     for (const origin of runIdOrigins(messageId).slice(1)) {
       const run = this.#agentDelivery(agentId, origin);
       if (run) return this.#context(run);
     }
     return null;
+  }
+
   deliveryForMessage(messageId: string, recipientAgentId: string): DeliveryContext | null {
     const delivery = this.#deliveriesOfMessage(messageId).find(
       (candidate) => candidate.recipientAgentId === recipientAgentId,
@@ -3359,6 +3421,7 @@ export class MailboxStore {
         ...(startedAt === undefined || knownStart !== undefined
           ? {}
           : { turnStarts: { ...stored?.turnStarts, [turnId]: startedAt } }),
+        ...trackUsageLimitTurn(continuation, turnId),
         ...(planContinuation
           ? { planContinuation: { turnIds: [...new Set([...planContinuation.turnIds, turnId])] } }
           : {}),
@@ -3956,14 +4019,13 @@ export class MailboxStore {
   requeueRefused = Effect.fn("MailboxStore.requeueRefused")(function* (
     this: MailboxStore,
     deliveryId: string,
+    resumeAfterUsageLimit?: UsageLimitContinuation,
     finished = false,
   ): Effect.fn.Return<void, StoredStateFailure> {
     try {
-      yield* this.#updateDeliveryEffect(deliveryId, finished ? ["completed"] : ["starting", "running"], {
-        status: "queued",
-        turnId: null,
-        error: null,
-      });
+      const patch: Partial<StoredDelivery> = { status: "queued", turnId: null, error: null };
+      if (resumeAfterUsageLimit) patch.resumeAfterUsageLimit = resumeAfterUsageLimit;
+      yield* this.#updateDeliveryEffect(deliveryId, finished ? ["completed"] : ["starting", "running"], patch);
     } catch (cause) {
       return yield* new StoredStateFailure({ cause });
     }
@@ -4574,9 +4636,13 @@ export class MailboxStore {
     const message = this.#requireMessage(delivery.messageId, messages);
     const restarted = this.#restarted(delivery);
     const restartedTurnId = this.#restartedTurnId(delivery);
+    const { channelId } = message;
+    const { resumeAfterUsageLimit } = delivery;
     return {
       delivery: this.#publicDelivery(delivery, positions, message),
+      ...(resumeAfterUsageLimit ? { resumeAfterUsageLimit } : {}),
       ...(delivery.planContinuation ? { planContinuation: delivery.planContinuation } : {}),
+      ...(channelId ? { channelId } : {}),
       ...(message.senderTaskId ? { senderTaskId: message.senderTaskId } : {}),
       ...(message.senderChannelId ? { senderChannelId: message.senderChannelId } : {}),
       ...(restarted ? { restartedResult: true as const } : {}),
@@ -4606,6 +4672,7 @@ export class MailboxStore {
       finishedEditOutcomes: _finishedEditOutcomes,
       steeredAt: _steeredAt,
       steerFallback,
+      resumeAfterUsageLimit: _resumeAfterUsageLimit,
       planContinuation: _planContinuation,
       turnStarts: _turnStarts,
       ...publicDelivery
@@ -5277,6 +5344,13 @@ function isStoredMessage(value: unknown): value is StoredMessage {
   );
 }
 
+function validUsageLimitState(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!isRecord(value)) return false;
+  const { previousTurnIds, workSteps, turnId } = value;
+  return Array.isArray(previousTurnIds) && previousTurnIds.every(isString) && isString(turnId) && isString(workSteps);
+}
+
 function isStoredDelivery(value: unknown): value is StoredDelivery {
   return (
     isRecord(value) &&
@@ -5297,11 +5371,11 @@ function isStoredDelivery(value: unknown): value is StoredDelivery {
     (isString(value.error) || value.error === null) &&
     isString(value.createdAt) &&
     (value.steeredAt === undefined || (isString(value.steeredAt) && Number.isFinite(Date.parse(value.steeredAt)))) &&
-    (value.steerFallback === undefined || isOneOf(QUEUE_STEER_FALLBACKS, value.steerFallback))
+    (value.steerFallback === undefined || isOneOf(QUEUE_STEER_FALLBACKS, value.steerFallback)) &&
     (value.turnStarts === undefined ||
       (isRecord(value.turnStarts) &&
         Object.values(value.turnStarts).every((at) => isString(at) && Number.isFinite(Date.parse(at))))) &&
-        value.resumeAfterUsageLimit.previousTurnIds.every(isString))) &&
+    validUsageLimitState(value.resumeAfterUsageLimit) &&
     (value.planContinuation === undefined ||
       (isRecord(value.planContinuation) &&
         Array.isArray(value.planContinuation.turnIds) &&

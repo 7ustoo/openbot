@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { app } from "electron";
 import { ChatVisualPreviewer } from "../src/main/chat-visual-preview";
+import { argument } from "./electron-fixture";
 
-};
 const outDir = argument("out-dir");
 const runId = argument("run-id");
 

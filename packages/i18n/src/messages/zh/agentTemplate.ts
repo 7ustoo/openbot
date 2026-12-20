@@ -1,4 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agentTemplate";
+
+export const messages = {
   "agentTemplate.creator": "作者：{name}",
+  "agentTemplate.section.instructions": "指令",
+  "agentTemplate.section.skills": "技能",
   "agentTemplate.section.noSkills": "暂无技能。",
   "agentTemplate.section.routines": "例行任务",
   "agentTemplate.section.noRoutines": "没有例行任务。",
@@ -17,6 +23,7 @@
   "agentTemplate.install.added": "已添加 {name}",
   "agentTemplate.install.ready": "其指令、技能和自动化任务已就绪。",
   "agentTemplate.publish.title": "发布“{name}”",
+  "agentTemplate.publish.nameFallback": "助手",
   "agentTemplate.publish.description": "将此助手作为模板分享。其指令、技能和自动化任务会被发布，文件和记忆不会。",
   "agentTemplate.publish.published": "已上线",
   "agentTemplate.publish.unpublish": "下架",
@@ -24,9 +31,12 @@
   "agentTemplate.publish.unpublishFailed": "下架助手失败。",
   "agentTemplate.publish.lastUpdated": "上次更新：{date}",
   "agentTemplate.publish.context": "背景信息",
+  "agentTemplate.publish.publish": "发布",
   "agentTemplate.publish.publishing": "发布中…",
   "agentTemplate.publish.publishFailed": "发布助手失败。",
+  "agentTemplate.publish.copyLink": "复制链接",
   "agentTemplate.publish.copyFailed": "链接复制失败。",
+  "agentTemplate.publish.update": "更新",
   "agentTemplate.publish.updating": "更新中…",
   "agentTemplate.publish.updateFailed": "更新助手失败。",
   "agentTemplate.publish.skillsError": "无法发布这些技能：{reason}",
@@ -45,3 +55,4 @@
   "agentTemplate.publish.copyHint": "使用“复制链接”进行分享。",
   "agentTemplate.publish.unpublished": "助手已下架",
   "agentTemplate.publish.linkRemoved": "这个链接已不能再使用。",
+} as const satisfies PartialTranslation<typeof source>;

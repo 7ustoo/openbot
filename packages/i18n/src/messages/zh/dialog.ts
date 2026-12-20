@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/dialog";
+
+export const messages = {
   "dialog.chooseSiteDirectory": "选择静态网站目录",
   "dialog.chooseAgentFolder": "为 {agent} 选择文件夹",
   "dialog.chooseChannelFolder": "为 {channel} 选择文件夹",
@@ -22,3 +26,4 @@
   "dialog.filter.workflow": "OpenBot 工作流文件",
   "dialog.chooseExternalLinkApp": "选择浏览器",
   "dialog.filter.applications": "应用程序",
+} as const satisfies PartialTranslation<typeof source>;

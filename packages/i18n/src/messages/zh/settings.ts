@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/settings";
+
+export const messages = {
   "settings.language.title": "界面语言",
   "settings.language.description": "OpenBot 会用此语言显示菜单、按钮和消息。",
   "settings.language.system": "系统默认",
@@ -130,10 +134,12 @@
   "settings.useGpu.description": "如果灵动岛或智能体停靠栏出现黑点，请关闭此项。关闭后动画会不那么流畅。",
   "settings.useGpu.restartTitle": "需要重启",
   "settings.useGpu.restartDescription": "OpenBot 重启后才会使用此选择。它会在智能体空闲时重启。",
+  "settings.useGpu.restart": "重启 OpenBot",
   "settings.externalLinks.title": "外部链接的打开方式",
   "settings.externalLinks.description":
     "聊天、登录页面和账单页面中的链接在这里打开。选择 OpenBot 时，只有主窗口中与这台电脑上的助手聊天时的链接在 OpenBot 中打开。其他链接在默认浏览器中打开。",
   "settings.externalLinks.defaultBrowser": "系统默认浏览器",
+  "settings.externalLinks.openbot": "OpenBot",
   "settings.externalLinks.defaultBrowserNamed": "默认浏览器（{name}）",
   "settings.externalLinks.otherApp": "其他应用…",
   "settings.externalLinks.command": "命令…",
@@ -211,6 +217,7 @@
   "settings.backgroundProcesses.stopLabel": "停止进程 {pid}",
   "settings.backgroundProcesses.stopFailed": "无法停止该进程。",
   "settings.keepRemoteSessions.title": "加快连接服务器的速度",
+  "settings.keepRemoteSessions.description":
     "在两次启动之间保持与你已加入的服务器的连接。OpenBot 启动会快约一秒。你退出 OpenBot 时，OpenBot 服务不会关闭该连接。",
   "settings.permissions.title": "权限设置",
   "settings.notifications.whatYouHear": "你会收到哪些通知",
@@ -403,6 +410,7 @@
   "settings.analytics.title": "将分析数据关联到我的账号",
   "settings.analytics.description":
     "开启：使用情况和可靠性元数据连同你的账号 ID 和邮箱发送到 OpenBot 自托管的分析服务，包括你和你的助手访问的网站、工具使用情况和每日设置摘要。关闭：仅随一个随机安装 ID 发送基本使用情况，例如轮次和 token 数量。绝不发送聊天、文件和提示词。",
+  "settings.analytics.webDescription":
     "开启：使用情况和可靠性元数据会连同你的账号 ID 和电子邮件发送到 OpenBot 自托管的分析服务。关闭：相同的元数据只会连同随机的安装 ID 发送。聊天、文件和提示词绝不会被发送。此设置适用于当前浏览器。",
   "settings.telemetryOff.title": "关闭所有遥测",
   "settings.telemetryOff.description":
@@ -419,6 +427,7 @@
   "settings.tab.notifications.description": "选择 OpenBot 如何提醒你。",
   "settings.tab.voice.title": "语音功能",
   "settings.tab.voice.description": "消息框中的听写。本地模型在本机运行，ElevenLabs 和 Groq 在云端运行。",
+  "settings.tab.computerUse.title": "Computer Use",
   "settings.tab.computerUse.description":
     "允许这台电脑上 OpenBot 的助手查看并操作这台电脑上的应用。其他服务器上的助手使用那台服务器的电脑。",
   "settings.tab.profile.title": "我的资料",
@@ -472,6 +481,7 @@
   "settings.mobileConnect.qr.signIn": "在 OpenBot 应用中扫描",
   "settings.mobileConnect.qr.permanent": "永久二维码",
   "settings.mobileConnect.qr.connected": "{name} 已连接",
+  "settings.mobileConnect.step.open": "在手机上打开 OpenBot。",
   "settings.mobileConnect.step.scan": "轻点“扫描二维码”。",
   "settings.mobileConnect.step.point": "将相机对准该屏幕。",
   "settings.mobileConnect.code.expired": "验证码已过期",
@@ -526,6 +536,7 @@
     "Tailscale 或此 Wi-Fi。设备仍通过 OpenBot 登录。聊天和文件绝不经过 OpenBot 服务器，设备只能在该网络上连接。",
   "settings.mobileConnect.route.error.load": "无法加载设备的连接方式。",
   "settings.mobileConnect.route.error.save": "无法更改设备的连接方式。",
+  "settings.mobileConnect.disconnectInfo.description":
     "访问权限会立即被撤销。手机应用可能会一直显示当前画面，直到你重新打开它或把它从后台调回前台。",
   "settings.mobileConnect.devices.via.code": "一次性代码",
   "settings.mobileConnect.devices.via.link": "长期有效的链接",
@@ -639,6 +650,7 @@
   "settings.profile.deletion.dialog.hold": "按住以删除账号",
   "settings.profile.deletion.dialog.holdHint": "按住按钮 2 秒。",
   "settings.profile.sessions.title": "账户会话",
+  "settings.profile.sessions.description":
     "会话会一直保持登录，直到你退出登录或断开它们。断开连接也会结束此账号当前的远程连接。",
   "settings.profile.sessions.loading": "会话加载中…",
   "settings.profile.sessions.refresh": "刷新会话列表",
@@ -666,6 +678,7 @@
   "settings.updates.autoDownload.title": "自动下载新版本",
   "settings.updates.autoDownload.description": "一旦有新版本，就自动下载。",
   "settings.updates.managed.title": "更新由 Host Manager 负责",
+  "settings.updates.managed.description":
     "这台 Mac 的更新由 OpenBot Host Manager 自动管理。所有用户共用同一个 OpenBot 应用，并在已注册的用户都空闲时一起更新。",
   "settings.updates.target.latest": "OpenBot 最新更新",
   "settings.updates.host.upToDate": "已是最新。OpenBot Host Manager 会让这台 Mac 保持最新。",
@@ -688,13 +701,16 @@
   "settings.updates.status.unsupported": "此构建不支持更新。",
   "settings.updates.actionFailed": "OpenBot 更新失败。",
   "settings.updates.autoInstall.title": "自动安装新版本",
+  "settings.updates.autoInstall.description":
     "助手空闲时，OpenBot 会重启并安装已下载的更新。你服务器的成员会短暂断开连接。",
   "settings.updates.idleRestart.title": "重新启动 OpenBot",
   "settings.updates.idleRestart.relaunchDescription": "助手空闲时 OpenBot 会重启。自动化任务在此之前会照常运行。",
+  "settings.updates.idleRestart.updateDescription":
     "没有助手在工作时，OpenBot 会安装 {target}。在此之前，自动化任务会继续运行。",
   "settings.updates.idleRestart.relaunch": "等空闲后重启",
   "settings.updates.idleRestart.update": "等空闲后安装",
   "settings.updates.allowRemote.title": "允许服务器成员发起更新",
+  "settings.updates.allowRemote.description":
     "这台电脑空闲时，所有已登录的服务器成员都可以请求更新。所有者和管理员还可以强制重启。",
   "settings.hostedSites.title": "已上线的站点",
   "settings.hostedSites.unavailable": "暂不提供站点托管。",
@@ -720,6 +736,7 @@
   "settings.hostedServers.add": "新增服务器",
   "settings.hostedServers.planSpec": "{plan} · {vcpu} vCPU，{memory} GB 内存，{disk} GB 存储",
   "settings.hostedServers.creating": "创建中…",
+  "settings.hostedServers.usageNote":
     "服务器会在最后一条消息或更改约 15 分钟后停止，即使应用仍处于打开状态。在应用中按键或点击、发送消息，或有计划的自动化任务到点，都会让它重新启动。你的电脑关机时，其助手和自动化任务也能工作。",
   "settings.hostedServers.empty": "你目前还没有云托管服务器。",
   "settings.hostedServers.loading": "托管服务器加载中…",
@@ -814,6 +831,7 @@
   "settings.voice.downloadFailed": "无法开始下载。请重试。",
   "settings.voice.cancelFailed": "下载没能停止。",
   "settings.voice.removeFailed": "无法移除该模型。请重试。",
+  "settings.voice.model.elevenlabs.description":
     "把你的语音流式传输到 ElevenLabs。文字会在你说话时显示，并且保持固定。使用你自己的 API 密钥，ElevenLabs 按每次使用计费。",
   "settings.voice.model.groqTurbo.description":
     "停止后将每段录音发送给 Groq。速度快，支持多种语言。使用你自己的 API 密钥，Groq 会按次计费。",
@@ -1014,6 +1032,7 @@
   "settings.transfer.import.openFailed": "这个文件打不开",
   "settings.transfer.import.contains": "此文件包含",
   "settings.transfer.import.source": "OpenBot {version} · {date} 导出",
+  "settings.transfer.import.sourceNoDate": "OpenBot {version}",
   "settings.transfer.import.warnings": "开始导入之前",
   "settings.transfer.import.agentsLabel": "文件中的智能体",
   "settings.transfer.import.nameExists": "名称重复",
@@ -1109,3 +1128,4 @@
   "settings.googleApps.apps.description": "此服务器上的所有 Google 账号和成员。",
   "settings.googleApps.apps.bar": "{app}：{month} {calls}",
   "settings.googleApps.tierNotice": "Google 将于 {date} 更改这些应用的政策。从该日期起，免费调用次数和价格可能会变化。",
+} as const satisfies PartialTranslation<typeof source>;

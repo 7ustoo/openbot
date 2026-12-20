@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/import";
+
+export const messages = {
   "import.count.agent": {
     one: "{count} adet ajan",
     other: "{count} adet ajan",
@@ -20,6 +24,7 @@
     other: "{count} adet dosya",
   },
   "import.guide.title": "Ajanlarınızı Grok Bot'tan buraya getirin",
+  "import.guide.lede":
     "Grok Bot'taki bir dışa aktarma ajanı; adları, talimatları, avatarları, becerileri, rutinleri, bellekleri ve eklediğiniz dosyaları tek bir .zip dosyasında toplar.",
   "import.guide.openFailed": "Dışa aktarma dosyası açılamadı",
   "import.guide.step1": "Grok Bot'a dışa aktarma ajanını ekleyin",
@@ -31,10 +36,12 @@
   "import.guide.agentNote": "Hazır ajanı Grok Bot sayfasından kurun. Dışa aktarma bu ajanı içermez.",
   "import.guide.skillCopied": "Beceri panoya kopyalandı",
   "import.guide.saveFile": "Dosya olarak kaydet…",
+  "import.guide.skillNote":
     "Bu beceriyi Grok Bot'ta yeni bir ajana ekleyin; yalnızca dışa aktarma için kullanılır. Dışa aktarma bu beceriyi içermez.",
   "import.guide.step2": "Ona şu mesajı gönderin",
   "import.guide.copyMessage": "Mesajı panoya al",
   "import.guide.messageCopied": "Mesaj panoya kopyalandı",
+  "import.guide.messageNote":
     "Çalışma alanı dosyalarını ekleyip ekleyemeyeceğini sorar, sonra .zip dosyasını İndirilenler klasörüne kaydeder.",
   "import.guide.step3": ".zip dosyasını belirleyin",
   "import.guide.reading": "Dışa aktarma okunuyor…",
@@ -64,6 +71,7 @@
   "import.review.channelWithout": "{names} dahil edilmeden içe aktarılır.",
   "import.review.nameExists": "{name} adlı bir ajan zaten var. İçe aktarma bir tane daha ekler.",
   "import.review.duplicatesTitle": "Aynı olan ajanlar da içe aktarılsın mı?",
+  "import.review.duplicatesDescription":
     "Bu ajanlar bu sunucuda zaten var: {names}. İçe aktarma her birinin ikinci bir kopyasını ekler. Her kopya; kendi sohbetleri, dosyaları ve bellekleri olan ayrı bir ajandır.",
   "import.review.duplicatesConfirm": "Kopyalarıyla birlikte aktar",
   "import.result.title": "İçe aktarma bitti",
@@ -83,3 +91,4 @@
   "import.hermes.notFoundServer": "Bu sunucuda Hermes profili yok",
   "import.hermes.notFoundServerNote":
     "OpenBot, sunucunun Hermes klasörünü okur. Hermes'i bu bilgisayardan içe aktarmak için Hermes'ten bir .zip dosyası dışa aktarın.",
+} as const satisfies PartialTranslation<typeof source>;

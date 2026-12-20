@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/account";
+
+export const messages = {
   "account.menu.billing": "Faturamento",
   "account.menu.sendFeedback": "Enviar feedback",
   "account.menu.signOut": "Sair da conta",
@@ -23,6 +27,7 @@
   "account.usage.resetIn.minutes": "{minutes} min",
   "account.usage.resetIn.hours": "{hours} h {minutes} min",
   "account.usage.resetIn.days": "{days} d {hours} h",
+  "account.usage.window.limit": "Limite",
   "account.usage.window.weekly": "Por semana",
   "account.usage.window.monthly": "Por mês",
   "account.usage.window.daily": "Por dia",
@@ -31,6 +36,7 @@
     one: "{count} h",
     other: "{count} h",
   },
+  "account.usage.window.minutes": "{minutes} min",
   "account.usage.window.cursorModels": "Modelos do Cursor",
   "account.usage.window.otherModels": "Outros modelos",
   "account.usage.window.total": "Total",
@@ -41,7 +47,10 @@
   "account.usage.paceLines.hide": "Ocultar linhas de ritmo",
   "account.update.failedRetry": "Falha na atualização. Tente novamente.",
   "account.update.managedByHost": "Gerenciada pelo anfitrião",
+  "account.update.restart": "Reiniciar",
   "account.update.retrying": "Tentando de novo",
+  "account.update.restarting": "Reiniciando",
+  "account.update.starting": "Iniciando",
   "account.update.managedByHostLabel": "Atualização controlada pelo computador anfitrião",
   "account.update.retryingLabel": "Tentando atualizar de novo",
   "account.update.downloadingLabel": "Baixando a atualização, {percent}%",
@@ -67,6 +76,7 @@
   "account.login.codeAccepted": "O código foi aceito.",
   "account.login.codeSent": "Um código foi enviado para {email}.",
   "account.login.connectingSecurely": "Estabelecendo conexão segura…",
+  "account.login.email": "E-mail",
   "account.login.emailRequired": "Insira seu endereço de e-mail.",
   "account.login.emailInvalid": "Insira um endereço de e-mail válido.",
   "account.login.emailSuggestion": "Você quis dizer {email}?",
@@ -135,3 +145,4 @@
   "account.extensionSignIn.expiredBody": "A extensão parou de esperar. Comece de novo na extensão.",
   "account.extensionSignIn.failed": "Não foi possível responder ao pedido de entrada.",
   "account.extensionSignIn.undo": "Desfazer",
+} as const satisfies PartialTranslation<typeof source>;

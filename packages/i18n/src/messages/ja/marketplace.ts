@@ -391,11 +391,15 @@ export const messages = {
   "marketplace.plugin.vercel.prompt.recentDeployments": "今日のデプロイとそのステータスを一覧にしてください。",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "過去 1 時間にランタイムエラーが発生したルートはどれですか？",
   "marketplace.plugin.cloudflare.tagline": "Workers・DNS・ストレージ・ログ",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare を使うと、エージェントは Cloudflare API を通じて Workers、DNS レコード、R2、D1、KV を一覧表示・管理し、Workers のログを照会し、Cloudflare のドキュメントを検索できます。各ユーザーはブラウザーで自分の Cloudflare アカウントにサインインします。Cloudflare の同意画面では、Read only を選んでください。既定の Minimal では、エージェントは Workers、ログ、DNS レコードを確認できません。書き込み権限があると、エージェントは Workers のデプロイや削除、DNS レコードの変更、アカウントのその他の設定の変更ができます。",
+  "marketplace.plugin.cloudflare.app":
     "Workers、DNS、ストレージ、ログを、ブラウザーでサインインして使う Cloudflare API の MCP サーバー経由で扱えます。",
+  "marketplace.plugin.cloudflare.prompt.workers":
     "自分の Cloudflare アカウントにデプロイされている Workers を教えてください。",
   "marketplace.plugin.cloudflare.prompt.errors":
     "過去 1 時間にエラーをログに記録した Cloudflare Workers はどれですか？",
+  "marketplace.plugin.cloudflare.prompt.dns":
     "自分の Cloudflare アカウントにある各ゾーンの DNS レコードを一覧表示してください。",
   "marketplace.plugin.supabase.tagline": "データベース、ログ、Edge Functions",
   "marketplace.plugin.supabase.description":
@@ -506,9 +510,12 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.draft":
     "新しいリリースについての LinkedIn 投稿の下書きを作成して。ただし予約はしないで。",
   "marketplace.plugin.trypost.tagline": "ソーシャルメディアの投稿予約",
+  "marketplace.plugin.trypost.description":
     "TryPost を使うと、エージェントは接続済みのチャンネルを一覧表示し、X、LinkedIn、Instagram、Facebook、TikTok、YouTube、Threads、Bluesky、Mastodon、Pinterest などへの投稿の下書き作成、予約、キュー登録、公開ができます。分析の閲覧、アイデアや承認の管理、投稿時間の設定もできます。ブラウザーで TryPost アカウントにサインインし、ワークスペースを選びます。エージェントは投稿をすぐに公開できるため、承認する前に各投稿を確認してください。",
+  "marketplace.plugin.trypost.app":
     "チャンネル、投稿、キュー、アイデア、分析を、ブラウザーでサインインする TryPost の MCP サーバーで提供します。",
   "marketplace.plugin.trypost.prompt.week": "今週に予約されている投稿を教えてください。",
+  "marketplace.plugin.trypost.prompt.draft":
     "新しいリリースについての LinkedIn 投稿の下書きを作ってください。ただし、予約はしないでください。",
   "marketplace.plugin.trypost.prompt.analytics": "先月の投稿のうち、エンゲージメントが最も高かったものはどれですか？",
   "marketplace.plugin.composio.tagline": "Gmail、Slack、GitHub など 1,000 以上のアプリ",

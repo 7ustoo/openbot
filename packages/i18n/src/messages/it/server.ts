@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/server";
+
+export const messages = {
   "server.connection.planEnded": "Il piano di {name} è scaduto",
   "server.connection.wakeFailed": "Non è stato possibile avviare {name}",
   "server.connection.startTimeout": "{name} non è partito in tempo",
@@ -6,6 +10,7 @@
   "server.connection.moving": "Spostamento di {name} su {plan}",
   "server.connection.startProgress": "{step} · {time}",
   "server.connection.providerLimit": "Il provider cloud limita ora i nuovi avvii. OpenBot riproverà a breve.",
+  "server.connection.updating": "Aggiornamento di {name}",
   "server.connection.loading": "{name} si sta caricando",
   "server.connection.connecting": "Collegamento a {name} in corso",
   "server.connection.reconnecting": "Nuovo collegamento a {name} in corso",
@@ -14,18 +19,22 @@
     "Verifica che il suo computer sia acceso e che OpenBot sia aperto. Se lo sono, prova un'altra rete.",
   "server.connection.blocked": "{name} richiede un tuo intervento",
   "server.connection.nextRetry": "Nuovo tentativo tra {seconds} secondi.",
+  "server.connection.wakeHint": "Usa questo workspace o seleziona «Riprova» per avviare il server.",
   "server.connection.planHint": "Apri le impostazioni dell’account per controllare il piano del server.",
   "server.connection.loadingHint": "Mentre questo server si carica, puoi sceglierne un altro.",
+  "server.connection.cachedHint":
     "I contenuti caricati e le bozze vengono conservati. Le azioni del server riprenderanno dopo la riconnessione.",
   "server.connection.computerOffline":
     "{name} è offline. Verifica che il suo computer sia acceso, che OpenBot sia aperto e che Pubblica questo server sia attivo in Impostazioni server > Membri.",
   "server.connection.conversationFailed": "Non è stato possibile caricare la conversazione. Riprova.",
   "server.connection.panelsFailed": "Non è stato possibile caricare alcuni pannelli del workspace. Riprova.",
   "server.connection.retry": "Prova di nuovo",
+  "server.connection.manage": "Apri impostazioni",
   "server.connection.restored": "Il collegamento a {name} è stato ripristinato",
   "server.connection.details": "Dettagli",
 
   "server.status.steps": "Passaggi di connessione",
+  "server.status.updateCause": "{name} si riavvia per installare OpenBot {version}.",
   "server.status.updateCauseNoVersion": "{name} si riavvia per installare un aggiornamento di OpenBot.",
   "server.status.wakeCause": "{name} era fermo. OpenBot lo avvia di nuovo.",
   "server.status.connectCause": "Questa app si connette a {name}.",
@@ -39,13 +48,19 @@
   "server.status.stepLoad": "Carica il workspace",
   "server.status.stepLoadDetail": "Agenti e chat vengono caricati dal server.",
   "server.status.elapsed": "Trascorso: {time}",
+
   "server.compatibility.updateClientTitle": "Aggiorna l’app OpenBot",
+  "server.compatibility.updateHostTitle": "Aggiorna OpenBot su {name}",
   "server.compatibility.unsafeDataTitle": "L’host ha restituito dati non sicuri",
   "server.compatibility.cannotConnectTitle": "Non è stato possibile connettersi a {name}",
   "server.compatibility.safeModeTitle": "{name} non si avvia",
+  "server.compatibility.updateClientDescription":
     "Questa app supporta solo protocolli più vecchi di quelli dell’host. Aggiorna questa app, poi riprova.",
+  "server.compatibility.updateHostDescription":
     "L’host supporta solo protocolli più vecchi di quelli di questa app. Aggiorna l’host, poi riprova.",
+  "server.compatibility.unsafeDataDescription":
     "OpenBot ha chiuso questo collegamento perché un payload noto non era valido. I dati correnti del tuo workspace non sono stati toccati.",
+  "server.compatibility.clientVersion": "Versione del client",
   "server.compatibility.hostVersion": "Versione dell’host",
   "server.compatibility.negotiatedProtocol": "Protocollo concordato",
   "server.compatibility.unknown": "Sconosciuto",
@@ -67,11 +82,15 @@
   "server.join.verifiedHost": "Host controllato",
   "server.join.access": "Accessi",
   "server.join.expires": "Scadenza",
+  "server.join.never": "Mai",
+  "server.join.account": "Account",
   "server.join.emailBound": "Questo invito funziona solo per il destinatario dell’email.",
   "server.join.unknownDate": "Non nota",
   "server.add.title": "Usa OpenBot 24 ore su 24 su un server esterno",
+  "server.add.description":
     "I server di OpenBot mantengono in esecuzione i tuoi agenti e le tue routine, anche quando il computer è spento. Ci occupiamo noi dell’infrastruttura e della manutenzione, così il tuo server è pronto all’uso senza alcuna configurazione tecnica.",
   "server.add.billing.label": "Periodicità di fatturazione",
+  "server.add.currency.label": "Valuta",
   "server.add.billing.monthly": "Al mese",
   "server.add.billing.yearly": "All’anno",
   "server.add.billing.save": "Risparmi il {percent}%",
@@ -92,6 +111,7 @@
   "server.add.regularPrice": "Prezzo pieno {price}",
   "server.add.choosePlan": "Seleziona {plan}",
   "server.add.custom.title": "Ti serve più potenza o una soluzione su misura?",
+  "server.add.custom.description":
     "Ottieni un’infrastruttura dedicata, spazio aggiuntivo o funzioni su misura per il tuo flusso di lavoro.",
   "server.add.custom.action": "Scrivici",
   "server.add.join.action": "Entra in un server",
@@ -101,6 +121,7 @@
   "server.local.nameLabel": "Nome del server",
   "server.local.create": "Crea server",
   "server.local.creating": "Creazione del server…",
+  "server.local.createFailed": "Impossibile creare il server.",
   "server.local.createFailedRetry": "Qualcosa è andato storto. Riprova. Se non funziona ancora, riavvia OpenBot.",
   "server.local.limitReached":
     "Puoi avere al massimo {limit} server su questo computer. Eliminane uno per crearne un altro.",
@@ -140,8 +161,10 @@
   "server.install.sshAgentPrompt":
     "Connettiti via SSH al mio server Linux e installa OpenBot come server.\n\nIndirizzo SSH (user@host):",
   "server.add.limit.title": "Questo account ha raggiunto il numero massimo di server",
+  "server.add.limit.description": {
     one: "Un account può avere {count} server a pagamento. Per aggiungere un server, eliminane prima uno.",
     other: "Un account può avere {count} server a pagamento. Per aggiungere un server, eliminane prima uno.",
+  },
   "server.add.limit.manage": "Gestisci server",
   "server.upgrade.title": "I tuoi agenti stanno esaurendo lo spazio",
   "server.upgrade.description":
@@ -149,6 +172,7 @@
   "server.upgrade.used": "{used} di {total} usati",
   "server.hosted.progressTitle": "Preparazione di {name}",
   "server.hosted.paymentTitle": "Concludi il pagamento nel browser",
+  "server.hosted.paymentDescription": "La configurazione parte quando Stripe conferma il pagamento.",
   "server.hosted.openPayment": "Riapri la pagina del pagamento",
   "server.hosted.openingPayment": "Apertura in corso…",
   "server.hosted.paymentFailed": "Non è stato possibile aprire la pagina di pagamento.",
@@ -159,19 +183,24 @@
   "server.hosted.step.connect": "Connetti al tuo account",
   "server.hosted.detail.create.reserve": "Riserva di una macchina privata",
   "server.hosted.detail.create.copy": "Copia di OpenBot sulla macchina",
+  "server.hosted.detail.create.key": "Aggiunta di una chiave di accesso monouso",
   "server.hosted.detail.start.boot": "Accensione della macchina",
   "server.hosted.detail.start.restore": "Ripristino dei dati",
   "server.hosted.detail.start.moveSave": "Salvataggio dei dati",
   "server.hosted.detail.start.moveCopy": "Copia dei dati sulla nuova macchina",
   "server.hosted.detail.start.app": "Avvio di OpenBot",
+  "server.hosted.detail.start.wait": "In attesa della risposta di OpenBot",
   "server.hosted.detail.connect.signIn": "Accesso a tuo nome",
+  "server.hosted.detail.connect.publish": "Aggiunta del server al tuo account",
   "server.hosted.detail.connect.check": "Controllo della connessione",
   "server.hosted.readyTitle": "{name} è pronto all’uso",
   "server.hosted.readyDescription": "Funziona anche quando questo computer è spento e riparte quando lo usi.",
+  "server.hosted.open": "Apri il server",
   "server.hosted.failedTitle": "Non è stato possibile avviare il server",
   "server.hosted.failedDescription": "Riprova. Se fallisce di nuovo, elimina il server in Impostazioni.",
   "server.hosted.tryAgain": "Prova di nuovo",
   "server.role.admin": "Admin",
+  "server.role.member": "Membro",
   "server.mute.for15Minutes": "Per un quarto d’ora",
   "server.mute.for1Hour": "Per un’ora",
   "server.mute.for3Hours": "Per tre ore",
@@ -183,7 +212,9 @@
   "server.notificationLevel.all": "Tutta l’attività",
   "server.notificationLevel.needsMe": "Solo se serve il mio intervento",
   "server.notificationLevel.nothing": "Nessuna",
+  "server.state.online": "online",
   "server.state.connecting": "in connessione",
+  "server.state.offline": "offline",
   "server.state.error": "in errore",
   "server.state.incompatible": "non compatibile",
   "server.state.sleeping": "in stand-by",
@@ -197,9 +228,11 @@
   "server.menu.layoutRail": "Colonna dei server",
   "server.menu.layoutMenu": "Menu server",
   "server.rail.moved": "Server spostato alla posizione {position} di {total}.",
+  "server.rail.label": "Server",
   "server.rail.addRemote": "Aggiungi server remoto",
   "server.rail.add": "Aggiungi un nuovo server",
   "server.rail.buttonLabel": "Il server {name}",
+  "server.rail.thisComputer": "su questo computer",
   "server.rail.notificationsMuted": "notifiche disattivate",
   "server.rail.actions": "Azioni sul server",
   "server.rail.unmute": "Riattiva le notifiche",
@@ -219,6 +252,7 @@
     one: "{count} giorno",
     other: "{count} giorni",
   },
+  "server.plan.ended": "Piano terminato",
   "server.plan.status": "piano terminato, eliminato il {date}",
   "server.plan.deletedOn": "Eliminato il {date}",
   "server.plan.dialogTitle": "Non lasciare andare i tuoi agenti",
@@ -242,6 +276,7 @@
   "server.paywall.perYear": "all’anno",
   "server.paywall.subscribe": "Abbonati",
   "server.paywall.checkoutFailed": "Il pagamento non si è aperto",
+  "server.paywall.checkoutTitle": "Completa il pagamento nel browser",
   "server.paywall.checkoutDescription": "I tuoi agenti si stanno preparando.",
   "server.paywall.openCheckoutAgain": "Riapri il pagamento",
   "server.paywall.active": "{name} è attivo",
@@ -255,13 +290,18 @@
   "server.settings.unavailable": "Questo server non è raggiungibile.",
   "server.settings.identityRefreshFailed": "Impossibile aggiornare l’identità del server.",
   "server.settings.loadFailed": "Non è stato possibile caricare le impostazioni del server.",
+  "server.settings.identityLocalOnly":
     "Il nome e il logo di questo server si possono cambiare solo sul computer che lo esegue.",
   "server.settings.publicationLocalOnly": "La pubblicazione può essere cambiata solo dal server locale.",
   "server.compatibility.versionMismatchTitle": "Versioni di OpenBot non uguali su {name}",
+  "server.compatibility.versionMismatchDescription":
     "Il collegamento usa il protocollo {protocol}. Alcune funzioni più recenti potrebbero mancare. Client {clientVersion}; host {hostVersion}.",
+  "server.compatibility.versionMismatchUpdateHostDescription":
     "Per usare tutte le funzioni, aggiorna OpenBot su {name}. Il collegamento usa il protocollo {protocol}. Client {clientVersion}; host {hostVersion}.",
+  "server.compatibility.versionMismatchUpdateClientDescription":
     "Per usare tutte le funzioni, aggiorna questa app OpenBot. Il collegamento usa il protocollo {protocol}. Client {clientVersion}; host {hostVersion}.",
   "server.connection.failedTitle": "La connessione non è riuscita",
+  "server.connection.failedDescription":
     "Impossibile connettersi a questo server. Controlla che l’host sia online e riprova.",
   "server.notifications.changeFailedTitle": "Non è stato possibile cambiare le notifiche del server",
   "server.notifications.changeFailedDescription": "Impossibile salvare l’impostazione. Riprova.",
@@ -269,9 +309,12 @@
   "server.import.tryAgain": "Prova di nuovo.",
   "server.import.readFailed": "Impossibile leggere l’esportazione.",
   "server.import.applyFailed": "L’importazione non è stata completata.",
+  "server.role.owner": "Proprietario",
   "server.settings.generalTitle": "Generale",
   "server.settings.generalDescription": "Gestisci nome, logo e preferenze di questo server.",
+  "server.settings.membersTitle": "Membri",
   "server.settings.membersDescription": "Pubblica questo server, invita persone e gestisci l'accesso.",
+  "server.settings.desktopTitle": "Desktop remoto",
   "server.settings.desktopDescription": "Configura il desktop di questo server o connettiti a esso.",
   "server.settings.storageTitle": "Spazio di archiviazione",
   "server.settings.storageDescription": "Scopri cosa OpenBot conserva sul disco di questo server e libera spazio.",
@@ -282,13 +325,19 @@
   "server.settings.transferTitle": "Trasferimento",
   "server.settings.transferDescription":
     "Sposta gli agenti e le impostazioni di questo server in un file o da un file.",
+  "server.settings.routinesTitle": "Routine",
+  "server.settings.routinesDescription":
     "Mostra la pianificazione delle routine di questo computer in un’app di calendario.",
+  "server.routineFeed.title": "Feed del calendario",
   "server.routineFeed.offTitle": "Il feed del calendario non è attivo",
+  "server.routineFeed.offDescription":
     "Crea un URL privato, poi iscriviti in Calendario di Apple (Sul mio Mac) o in un’altra app di calendario che lo legga su questo computer. Ogni esecuzione dei prossimi 30 giorni appare come evento. Le routine in pausa non vengono mostrate.",
   "server.routineFeed.create": "Crea l’URL del feed",
   "server.routineFeed.urlLabel": "Indirizzo del feed",
   "server.routineFeed.agentLabel": "Filtra per agente",
+  "server.routineFeed.allAgents": "Tutti gli agenti e i canali",
   "server.routineFeed.copy": "Copia URL",
+  "server.routineFeed.privacy":
     "Chiunque abbia questo URL può leggere i nomi delle routine e gli orari di esecuzione. L’URL funziona solo su questo computer, quindi Google Calendar e iCloud non possono leggerlo.",
   "server.routineFeed.regenerate": "Nuovo indirizzo",
   "server.routineFeed.regenerateLabel": "Crea un nuovo URL. Quello vecchio smette di funzionare.",
@@ -341,6 +390,10 @@
   "server.settings.memoryDescription": "Scegli cosa ricordano e imparano gli agenti su questo server.",
   "server.settings.memoriesCard": "Memorie",
   "server.settings.learningCard": "Apprendimento",
+  "server.settings.sections": "Sezioni delle impostazioni del server",
+  "server.settings.identity": "Identità",
+  "server.settings.logo": "Logo del server",
+  "server.settings.name": "Nome del server",
   "server.settings.nameOwnerOnly": "Questo nome può essere cambiato solo dal proprietario del server.",
   "server.settings.nameDescription": "Compare negli inviti e negli spazi condivisi.",
   "server.settings.namePlaceholder": "es. Studio di design",
@@ -356,6 +409,7 @@
   "server.settings.appearanceAutoColor": "Colore automatico del server",
   "server.settings.appearanceColorOption": "Colore del server: {color}",
   "server.settings.appearanceReset": "Ripristina forma e colore",
+  "server.settings.access": "Accesso",
   "server.companySignIn.desktopOnly": "Configura il single sign-on nell’app desktop di OpenBot.",
   "server.settings.publish": "Pubblica il server",
   "server.settings.published": "Il server è stato pubblicato",
@@ -383,6 +437,7 @@
   "server.settings.signalHomeAutomaticUsing": "Automatico ({name})",
   "server.settings.signalHomeOption": "{name} · {latency}",
   "server.settings.signalHomeLatency": "{latency} ms",
+  "server.settings.signalHomeNoAnswer": "Nessuna risposta",
   "server.settings.signalHomePlaceHelsinki1": "Helsinki 1",
   "server.settings.signalHomePlaceHelsinki2": "Helsinki 2",
   "server.settings.signalHomePlaceSanJose1": "San Jose 1",
@@ -423,6 +478,7 @@
     "Impossibile caricare la soglia di approvazione dei crediti di questo server.",
   "server.settings.mediaApprovalAgents": "Gli agenti possono usare crediti",
   "server.settings.mediaApprovalAsk": "Chiedi quando servono crediti",
+  "server.settings.memoryLimit": "Memorie per agente",
   "server.settings.memoryLimitDescription": "Quante memorie può conservare ogni agente su questo server.",
   "server.settings.memoryLimitLoadFailed": "Impossibile caricare il limite di memorie di questo server.",
   "server.settings.memoryReview": "Revisione delle memorie",
@@ -464,14 +520,17 @@
     "{date}. La chiave precedente e la nuova chiave hanno firmato questa modifica.",
   "server.settings.hostKeyOwnerOnly": "Solo il proprietario può cambiare la chiave del server.",
   "server.settings.removeTitle": "Rimuovi server",
+  "server.settings.removeDescription":
     "Elimina questo server dal servizio account per tutti i membri. Fallo quando il suo computer non è più disponibile.",
   "server.settings.removeConfirmTitle": "Vuoi rimuovere {name}?",
+  "server.settings.removeConfirmDescription":
     "Questo rimuove il server dal servizio account per tutti i membri e termina l’accesso remoto. File e chat sul suo computer restano intatti. Per usarlo di nuovo, registralo da quel computer.",
   "server.settings.removing": "Rimozione in corso…",
   "server.settings.removedTitle": "{name} è stato rimosso",
   "server.settings.leaveTitle": "Lascia il server",
   "server.settings.leaveDescription": "Rimuovi questo server dal tuo elenco. Il server e gli altri membri restano.",
   "server.settings.leaveConfirmTitle": "Lasciare {name}?",
+  "server.settings.leaveConfirmDescription":
     "Perderai l’accesso a questo server. Ti servirà un altro invito per unirti di nuovo.",
   "server.settings.leaving": "Uscita in corso…",
   "server.settings.leftTitle": "Hai lasciato {name}",
@@ -486,6 +545,7 @@
   "server.settings.restartHide": "Nascondi",
   "server.settings.restartProgressTitle": "Riavvio di {name}",
   "server.settings.restartProgressDescription": "{time} · di solito circa un minuto. Puoi nascondere questa finestra.",
+  "server.settings.restartDoneTitle": "{name} è di nuovo online",
   "server.settings.restartDoneDescription": "Il riavvio ha richiesto {time}.",
   "server.settings.restartFailedTitle": "{name} non si è avviato",
   "server.settings.restartFailedDescription": "Il server si è fermato, ma non si è riavviato.",
@@ -515,6 +575,7 @@
   "server.members.makeAdmin": "Rendi admin",
   "server.members.makeAdminTitle": "Rendere {name} un admin?",
   "server.members.makeMemberTitle": "Rendere {name} un membro?",
+  "server.members.roleChangeDescription":
     "{name} potrebbe essere scollegato da questo server e dovrà poi ricollegarsi.",
   "server.roles.everyone": "Tutti",
   "server.roles.allMembers": "Tutti i membri",
@@ -535,6 +596,7 @@
   "server.roles.agentsTitle": { other: "Agenti – {count}" },
   "server.roles.otherAgents": { other: "Altri agenti – {count}" },
   "server.roles.everyoneLevel": "Tutti: {level}",
+  "server.roles.addAgents": "Aggiungi agenti",
   "server.roles.addAgentsTo": "Aggiungi agenti a {role}",
   "server.roles.addCount": { one: "Aggiungi {count} agente", other: "Aggiungi {count} agenti" },
   "server.roles.chooseAgents": "Scegli agenti",
@@ -551,10 +613,13 @@
   "server.agentAccess.level.manage": "Può gestire",
   "server.invite.invalidEmail": "Inserisci un indirizzo email corretto.",
   "server.invite.title": "Invita altre persone",
+  "server.invite.description":
     "Gli inviti monouso scadono dopo 24 ore. Un link permanente non scade mai e vale per chiunque lo riceva.",
   "server.invite.method": "Modalità di invito",
+  "server.invite.email": "Email",
   "server.invite.link": "Link dell’invito",
   "server.invite.permaLink": "Link fisso",
+  "server.invite.emailAddress": "Indirizzo email",
   "server.invite.linkLabel": "Link dell’invito",
   "server.invite.linkPlaceholder": "Crea un link monouso privato.",
   "server.invite.permanentLink": "Link permanente dell’invito",
@@ -567,9 +632,11 @@
   "server.invite.newLink": "Altro link",
   "server.invite.copyLink": "Copia link",
   "server.invite.showQr": "Mostra il codice QR dell’invito",
+  "server.invite.permaHint":
     "Non scade mai e si può usare più volte. Chiunque abbia questo link può entrare; per disattivarlo, revocalo.",
   "server.invite.full": {
     one: "Questo server ha il massimo di {count} membro. Rimuovi un membro per invitare una nuova persona.",
+    other: "Questo server ha il massimo di {count} membri. Rimuovi un membro per invitare una nuova persona.",
   },
   "server.invite.qrLabel": "Codice QR dell’invito",
   "server.invite.qrDescription": "Scansiona questo codice in OpenBot Mobile per unirti a questo server.",
@@ -577,6 +644,7 @@
   "server.invite.expired": "Invito non più valido",
   "server.invite.sent": "Invito spedito",
   "server.invite.linkReady": "Il link dell’invito è pronto",
+  "server.invite.acceptedDescription":
     "Il membro è entrato in questo server. Per invitare un’altra persona, crea un nuovo link.",
   "server.invite.expiredDescription": "Per invitare qualcuno, crea un nuovo link.",
   "server.invite.linkReadyDescription": "Condividi il link o scansiona il codice QR in OpenBot Mobile.",
@@ -590,6 +658,7 @@
     other: "Non scade mai · {count} accessi",
   },
   "server.invite.expires": "Scadenza: {date}",
+  "server.invite.revoke": "Revoca",
   "server.invite.revokeTitle": "Vuoi revocare questo invito?",
   "server.invite.revokeDescription": "L’invito smette di funzionare. Chi si è unito con esso resta membro.",
   "server.desktop.accessTitle": "Accesso al desktop da remoto",
@@ -600,6 +669,7 @@
   "server.desktop.needsX11Session": "Serve una sessione X11",
   "server.desktop.sessions": "Senza supervisione: {unattended} · Sessioni attive: {active}/{max}",
   "server.desktop.unattendedEnabled": "abilitato",
+  "server.desktop.unattendedUnavailable": "non disponibile",
   "server.desktop.clientUpdateRequired": "Aggiornamento del client necessario",
   "server.desktop.hostUpdateRequired": "Aggiornamento dell’host necessario",
   "server.desktop.connectionUnavailable": "Collegamento non disponibile",
@@ -608,6 +678,7 @@
   "server.desktop.hostUpdateDescription": "Aggiorna OpenBot sull’host per usare il controllo remoto.",
   "server.desktop.serviceAvailable": "Servizio attivo",
   "server.desktop.serviceNotReady": "Il servizio non è pronto",
+  "server.desktop.serviceNotReadyDescription":
     "Avvia il controllo remoto per verificare i componenti e i permessi dell’host. L’host segnalerà ogni errore di configurazione.",
   "server.desktop.remoteControl": "Controllo da remoto",
   "server.desktop.startHint": "Avvia il controllo remoto dal pulsante del monitor nell’intestazione del server.",
@@ -626,9 +697,14 @@
   "server.desktop.policyLoadFailed": "Impossibile caricare le impostazioni del controllo remoto.",
   "server.desktop.policySaveFailed": "Impossibile salvare le impostazioni del controllo remoto.",
   "server.desktop.stopFailed": "Impossibile interrompere il controllo remoto.",
+  "server.settings.providersTitle": "Provider",
   "server.settings.providersDescription": "Gestisci i provider di IA del computer su cui gira questo server.",
   "server.settings.providersSwitchNote": "Passa a {name} per gestirne i provider di IA.",
+  "server.settings.providersSwitch": "Passa a questo server",
+  "server.settings.updatesTitle": "Aggiornamenti",
   "server.settings.updatesDescription": "Aggiorna OpenBot sul computer su cui gira questo server.",
+  "server.update.hostTitle": "OpenBot su {name}",
+  "server.update.version": "OpenBot {version}",
   "server.update.status.idle": "Cerca aggiornamenti per trovare l’ultima versione.",
   "server.update.status.checking": "Verifica aggiornamenti in corso…",
   "server.update.status.available": "La versione {version} è disponibile.",
@@ -639,19 +715,29 @@
   "server.update.status.upToDate": "Su {name} OpenBot è aggiornato.",
   "server.update.status.checkFailed": "{name} non è riuscito a cercare aggiornamenti. Riprova.",
   "server.update.status.downloadFailed": "{name} non è riuscito a scaricare l’aggiornamento. Riprova.",
+  "server.update.status.installFailed":
     "{name} non è riuscito a installare l’aggiornamento. Assicurati che nessun altro utente di quel computer esegua OpenBot, poi riprova.",
+  "server.update.releaseCheckFailed":
     "{name} non è riuscito a leggere il feed delle versioni. Controlla la connessione di rete dell’host, poi riprova.",
+  "server.update.releaseUnavailable":
     "La ricerca delle versioni non è disponibile per questa build. Chiedi all’amministratore dell’host di cercare una versione compatibile.",
   "server.update.externalTitle": "L’host controlla l’installazione",
+  "server.update.path.hostManager":
     "OpenBot Host Manager installa gli aggiornamenti quando tutti gli utenti sono inattivi. Se un aggiornamento non parte, chiedi all’amministratore dell’host di controllare lo stato di Host Manager.",
+  "server.update.path.hosted":
     "Il servizio ospitato scarica gli aggiornamenti in background. Un aggiornamento scaricato parte al successivo avvio del server. Attendi che il lavoro in corso finisca prima di fermare e riprendere il server. Se resta su una versione vecchia, contatta l’amministratore dell’host.",
+  "server.update.path.system":
     "Sull’host, esegui sudo openbot update per installare l’ultima versione. Questo comando ferma OpenBot. Attendi prima che il lavoro in corso finisca. I download automatici vengono installati al successivo avvio.",
+  "server.update.path.container":
     "Sull’host Docker, scarica la nuova immagine di OpenBot e ricrea il container con gli stessi volumi di dati. Attendi prima che il lavoro in corso finisca. Mantieni i volumi esistenti per conservare i tuoi dati.",
+  "server.update.path.manual":
     "Questa installazione non può sostituirsi da sola. Chiedi all’amministratore dell’host di installare la versione compatibile da github.com/openbot-hub/openbot/releases. Mantieni i dati di OpenBot esistenti.",
+  "server.update.path.unavailable":
     "Questa è una versione di sviluppo. Per cercare aggiornamenti usa una versione di OpenBot installata.",
   "server.update.check": "Verifica aggiornamenti",
   "server.update.start": "Aggiorna se inattivo",
   "server.update.restartNow": "Riavvia adesso",
+  "server.update.cancel": "Annulla aggiornamento",
   "server.update.scheduledTitle": "{name} si riavvierà quando i suoi agenti saranno inattivi",
   "server.update.scheduledNowTitle": "{name} si riavvia quando l’aggiornamento è stato scaricato",
   "server.update.requestedBy": "{member} ha chiesto questo aggiornamento.",
@@ -659,6 +745,7 @@
   "server.update.autoDownloadTitle": "Scarica automaticamente gli aggiornamenti",
   "server.update.autoDownloadDescription": "{name} scarica ogni nuova versione di OpenBot non appena viene rilasciata.",
   "server.update.autoInstallTitle": "Installa automaticamente gli aggiornamenti",
+  "server.update.autoInstallDescription":
     "{name} si riavvia con un aggiornamento scaricato quando i suoi agenti sono inattivi. I membri vengono disconnessi per poco tempo e si riconnettono automaticamente.",
   "server.update.earlyAccessTitle": "Accesso anticipato",
   "server.update.earlyAccessDescription":
@@ -666,10 +753,12 @@
   "server.update.earlyAccessUnstable": "Potrebbe essere instabile",
   "server.update.waitingFor": "Attesa di {reasons}.",
   "server.update.disabledTitle": "Gli aggiornamenti da remoto sono disattivati",
+  "server.update.disabledDescription":
     "L’utente di {name} ha disattivato gli aggiornamenti dai membri del server. Chiedigli di aggiornare OpenBot, oppure di aprire Impostazioni > Aggiornamenti su quel computer e attivare «Consenti aggiornamenti dai membri del server».",
   "server.update.managedTitle": "Un Host Manager controlla gli aggiornamenti",
   "server.update.managedDescription": "OpenBot Host Manager aggiorna {name}. Contatta l’amministratore dell’host.",
   "server.update.unsupportedTitle": "{name} non è in grado di aggiornarsi da solo",
+  "server.update.unsupportedDescription":
     "Questa build di OpenBot non ha un programma di aggiornamento. Installa una nuova versione su {name}.",
   "server.update.restarting": "Riavvio in corso…",
   "server.update.loadFailed": "Lo stato degli aggiornamenti di {name} non è stato caricato.",
@@ -679,6 +768,7 @@
     "{name} usa OpenBot {current}. Prima scarica l'aggiornamento, poi si riavvia.",
   "server.update.dialog.offerReadyDescription":
     "{name} usa OpenBot {current}. L'aggiornamento è scaricato. {name} si riavvia per installarlo.",
+  "server.update.dialog.progressTitle": "Aggiornamento di {name}",
   "server.update.dialog.progressDescription": "{time} · Puoi nascondere questa finestra.",
   "server.update.dialog.doneTitle": "{name} usa OpenBot {version}",
   "server.update.dialog.doneDescription": "L'aggiornamento ha richiesto {time}.",
@@ -686,6 +776,7 @@
   "server.update.dialog.restartFailed": "{name} non è di nuovo online. Controlla l'host, poi riprova.",
   "server.update.dialog.notInstalled": "{name} si è riavviato con OpenBot {current}. Riprova l'aggiornamento.",
   "server.update.dialog.steps": "Passaggi dell'aggiornamento",
+  "server.update.dialog.downloadStep": "Scarica OpenBot {version}",
   "server.update.dialog.downloadPending": "Gli agenti continuano a lavorare durante il download.",
   "server.update.dialog.downloadPreparing": "Preparazione del download…",
   "server.update.dialog.downloadRunning": "{progress} · Gli agenti continuano a lavorare.",
@@ -694,6 +785,7 @@
   "server.update.dialog.restartPending": "I membri perdono la connessione per circa un minuto.",
   "server.update.dialog.restartWaiting": "In attesa della fine di {reasons}.",
   "server.update.dialog.restartSoon": "Il riavvio inizia tra un momento.",
+  "server.update.dialog.restartRunning": "Avvio di OpenBot {version}…",
   "server.update.dialog.onlineStep": "Di nuovo online",
   "server.update.dialog.onlinePending": "I membri si riconnettono automaticamente.",
   "server.update.dialog.onlineDone": "Su OpenBot {version} dopo {time}.",
@@ -706,6 +798,7 @@
   "server.update.dialog.downloading": "Download…",
   "server.update.dialog.downloadingProgress": "Download… {progress}",
   "server.update.dialog.waiting": "In attesa…",
+  "server.update.dialog.cancelRestart": "Annulla il riavvio",
   "server.update.dialog.later": "Più tardi",
   "server.update.dialog.hide": "Nascondi",
   "server.update.dialog.hiddenTitle": "Aggiornamento per {name}",
@@ -726,8 +819,10 @@
   "server.update.reason.other": "altre attività",
   "server.restartNotice.waitingTitle": "{name} si riavvierà per installare un aggiornamento",
   "server.restartNotice.waitingVersionTitle": "{name} si riavvierà per installare OpenBot {version}",
+  "server.restartNotice.waitingDescription":
     "Il riavvio attende che i suoi agenti siano inattivi. Resti disconnesso per poco tempo, poi OpenBot si riconnette automaticamente.",
   "server.restartNotice.restartingTitle": "{name} sta per riavviarsi per installare un aggiornamento",
+  "server.restartNotice.restartingDescription":
     "OpenBot si riconnette automaticamente quando {name} è di nuovo disponibile.",
   "server.restartNotice.backTitle": "{name} è di nuovo in linea",
   "server.settings.personalityTitle": "Personalità",
@@ -794,6 +889,7 @@
     "Gli agenti di questo server potranno eseguire comandi, leggere e scrivere file, aprire pagine, acquisire screenshot e usare le tue app con mouse e tastiera tramite Computer Use su questo computer quando glielo chiedi. Solo i tuoi messaggi possono usarlo, e solo mentre OpenBot è aperto qui.",
   "server.settings.computerAccessMode": "Approvazione",
   "server.settings.computerAccessAsk": "Chiedi ogni volta",
+  "server.settings.computerAccessFull": "Accesso completo",
   "server.settings.computerAccessAskDescription":
     "OpenBot ti chiede conferma prima di ogni azione. Puoi consentire sempre un agente finché non disattivi la condivisione o chiudi OpenBot.",
   "server.settings.computerAccessFullDescription":
@@ -816,3 +912,4 @@
   "server.settings.computerName": "Nome del computer",
   "server.settings.computerNameDescription":
     "Gli agenti usano questo nome per questo computer. Tutti i server con cui lo condividi vedono lo stesso nome. Lascialo vuoto per usare il nome di sistema.",
+} as const satisfies PartialTranslation<typeof source>;

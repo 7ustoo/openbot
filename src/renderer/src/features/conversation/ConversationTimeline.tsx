@@ -255,6 +255,46 @@ export function ConversationTimeline() {
     messagePins,
   } = useConversationViewScope();
   const ChannelMessageStatus = channel?.MessageStatus;
+  function promptHistory(
+    message: () => AgentMessage | undefined,
+    question: NonNullable<AgentMessage["questionPrompt"]>,
+  ) {
+    const complete = () => {
+      const block = message()?.uiBlock;
+      return block?.state.status === "pending" ? undefined : block;
+    };
+    const open = (url: string) => void openExternalMessageUrl(url);
+    return (
+      <Show when={complete() || question.resolution}>
+        <article class="question-prompt-history-entry" data-chat-search-message={message()?.id}>
+          <Show
+            when={complete()}
+            fallback={
+              <Show when={question.resolution} keyed>
+                {(value) => (
+                  <QuestionPromptBubble
+                    onOpenLink={open}
+                    resolution={value}
+                    questions={question.questions}
+                    onSubmit={async () => false}
+                  />
+                )}
+              </Show>
+            }
+          >
+            {(saved) => (
+              <UiBlockPrompt
+                onOpenLink={open}
+                agents={props.agents}
+                block={saved()}
+                onSelectAgent={props.onSelectAgent}
+              />
+            )}
+          </Show>
+        </article>
+      </Show>
+    );
+  }
   const { t, format } = useText();
   const controller = useConversationController();
   const remoteChatContent = useRemoteChatContent();
@@ -937,7 +977,16 @@ export function ConversationTimeline() {
         >
           <ReplyReturnButton onBack={() => void replyJump.returnToReply()} onStay={replyJump.stayHere} />
         </Show>
-        <Show when={props.loaded}>
+        <Show
+          when={props.loaded}
+          fallback={
+            <Show when={channel?.loading?.()}>
+              <div role="status" class="conversation-history-status">
+                {t("conversation.direct.loading")}
+              </div>
+            </Show>
+          }
+        >
           <Show when={props.loadingOlder || props.olderError}>
             <div class="conversation-history-status" role={props.olderError ? "alert" : "status"}>
               <Show when={props.olderError} fallback={t("chat.history.loadingOlder")}>
@@ -1894,20 +1943,7 @@ export function ConversationTimeline() {
                           </ChatMessageRow>
                         }
                       >
-                        {(questionPrompt) => (
-                          <Show when={questionPrompt.resolution} keyed>
-                            {(resolution) => (
-                                      onOpenLink={(url) => void openExternalMessageUrl(url)}
-                              <article data-chat-search-message={message()?.id} class="question-prompt-history-entry">
-                                <QuestionPromptBubble
-                                  questions={questionPrompt.questions}
-                                  resolution={resolution}
-                                  onSubmit={async () => false}
-                                />
-                              </article>
-                            )}
-                          </Show>
-                        )}
+                        {(question) => promptHistory(message, question)}
                       </Show>
                     </ChatRowBoundary>
                   </div>

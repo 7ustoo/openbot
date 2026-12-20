@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/provider";
+
+export const messages = {
   "error.provider.mcpConfig":
     "OpenBot не удалось зарегистрировать серверы MCP в конфигурации Codex. Проверьте, что файл config.toml Codex корректен и доступен для записи, затем перезапустите OpenBot.",
+  "error.provider.computerUseConfig":
     "OpenBot не удалось зарегистрировать Computer Use в конфигурации Codex. Проверьте, что ваш config.toml для Codex корректен и доступен для записи, затем перезапустите OpenBot. Чтобы продолжить без Computer Use, отключите его в настройках агента.",
   "error.provider.codexUnresponsive": "Codex перестал отвечать, поэтому OpenBot завершил его процесс.",
   "error.provider.acpUnresponsive": "{provider} не ответил вовремя, поэтому OpenBot завершил его процесс.",
@@ -18,11 +23,16 @@
     "{provider} выполнил это сообщение без инструментов OpenBot, поэтому агент не смог связаться с коллегами, воспользоваться браузером или прикрепить файлы. Повторите попытку.",
   "error.provider.acpOwnMcpServerFailed":
     "{provider} не удалось запустить MCP-сервер {name}, поэтому ответ остановлен. Этот сервер находится в ваших собственных настройках {provider}, а не в OpenBot. Удалите или исправьте его там, затем начните новый чат.",
+  "error.provider.endpointsReadOnly":
     "Сохранённые эндпоинты записаны более новой версией OpenBot, или файл не читается. Обновите OpenBot, чтобы их изменить.",
+  "error.provider.endpointNoSecureStorage":
     "На этом компьютере нет защищённого хранилища, поэтому ключ API и заголовок сохранить нельзя. Удалите их или используйте эндпоинт без учётных данных.",
+  "error.provider.endpointDuplicate":
     "Эндпоинт с таким ID провайдера уже сохранён. Сначала удалите его или выберите другой ID.",
   "error.provider.endpointNotSaved": "Эндпоинт ещё не сохранён. Обновите список и попробуйте снова.",
+  "error.provider.endpointKeyForNewAddress":
     "У адреса новый хост или порт. Введите ключ API и заголовки заново, чтобы сохранённые не попали на этот адрес.",
+  "error.provider.endpointSecretUnreadable":
     "Этот компьютер не может прочитать сохранённый ключ API и заголовки. Введите ключ API и заголовки заново, чтобы ничего не потерялось.",
   "error.provider.discoveryTimeout": "Ответа от {host} не последовало в срок.",
   "error.provider.discoveryUnreachable": "OpenBot не удалось подключиться к {host}.",
@@ -31,7 +41,9 @@
   "error.provider.discoveryHttp": "{host} ответил с кодом HTTP {status}.",
   "error.provider.discoveryTooLarge": "Список моделей, полученный от {host}, чрезмерно большой.",
   "error.provider.discoveryInvalid": "От {host} пришёл не тот список моделей: нужен формат, совместимый с OpenAI.",
+  "error.provider.detectionSettingsReadOnly":
     "Настройки обнаружения записаны более новой версией OpenBot, или файл не читается. Обновите OpenBot, чтобы их изменить.",
+  "error.provider.detectionEntryInvalid":
     "Адрес должен быть URL с http:// или https:// без пароля, а папка — абсолютным путём.",
   "error.provider.detectionEntriesTooMany": "Адресов или папок слишком много.",
   "error.provider.credentialFileUnreadable": "Файл учётных данных провайдера нельзя прочитать.",
@@ -65,6 +77,7 @@
   "error.provider.bunChecksum": "Контрольная сумма среды выполнения Bun не совпала.",
   "error.provider.bunLicenseChecksum": "Контрольная сумма лицензии Bun не совпала.",
   "error.provider.bunxDamaged": "Программа запуска менеджера пакетов Bun отсутствует или повреждена.",
+  "error.provider.releaseSourcesUnreachable":
     "OpenBot не удалось подключиться к источникам релизов провайдера. Проверьте подключение и повторите попытку.",
   "error.provider.runtimesUnsupported": "На этой платформе среды выполнения провайдеров не поддерживаются.",
   "error.provider.closing": "OpenBot завершает работу.",
@@ -83,6 +96,7 @@
   "error.provider.downloadSize": "У скачанной среды выполнения неожиданный размер.",
   "error.provider.downloadIntegrity": "Скачанная среда выполнения не прошла проверку целостности.",
   "error.provider.runtimeReplacing": "Не удалось установить среду выполнения: её заменяет другой экземпляр.",
+  "error.provider.runtimeFilesInUse":
     "Не удалось установить среду выполнения: другая программа держит её файлы открытыми. Закройте её и повторите попытку.",
   "error.provider.runtimeInstallFailed":
     "Загрузка завершена, но OpenBot не смог установить файлы. Их может блокировать антивирус или другая программа. Повторите попытку.",
@@ -109,12 +123,14 @@
   "error.provider.idInvalid": "ID провайдера может состоять только из строчных букв, цифр, `-` или `_`.",
   "error.provider.baseUrlInvalid": "Базовый URL не является URL.",
   "error.provider.baseUrlProtocol": "Базовый URL должен начинаться с http:// либо https://.",
+  "error.provider.baseUrlCredentials":
     "В базовом URL не должно быть имени пользователя и пароля. Передайте учётные данные в заголовке.",
   "error.provider.modelsRequired": "Необходимо указать как минимум одну модель.",
   "error.provider.modelsTooMany": "Моделей слишком много.",
   "error.provider.modelIdCharacter": "В идентификаторе модели есть недопустимый символ.",
   "error.provider.modelIdDuplicate": "Идентификатор у двух моделей совпадает.",
   "error.provider.contextWindowInvalid": "Контекстное окно модели должно быть целым числом токенов от {min} до {max}.",
+  "error.provider.maxOutputInvalid": "Максимальный вывод модели должен быть целым числом токенов от {min} до {max}.",
   "error.provider.maxOutputAboveWindow": "Максимальный вывод модели должен быть меньше её контекстного окна.",
   "error.provider.reasoningEffortsInvalid": "Уровни усилий модели недопустимы.",
   "error.provider.inputsInvalid": "Типы входных данных модели недопустимы.",
@@ -123,6 +139,7 @@
   "error.provider.headerNameTooLong": "Имя заголовка чрезмерно длинное.",
   "error.provider.headerNameDuplicate": "У двух заголовков одинаковые имена.",
   "error.provider.headerValueInvalid": "Значение заголовка не задано или чрезмерно длинное.",
+  "error.provider.headerValueMissing": "Введите значение заголовка {name}.",
   "error.provider.apiKeyTooLong": "Ключ API слишком длинный.",
   "error.provider.localOnly": "Провайдеров можно менять только на компьютере, на котором работают агенты.",
   "error.provider.keyRequired": "Необходим ключ провайдера.",
@@ -131,22 +148,27 @@
   "error.provider.noModel": "У выбранного провайдера нет доступных моделей.",
   "error.provider.noModelNamed": "У {provider} нет доступных моделей.",
   "error.provider.acpModelsNotLoaded": "{provider} не смог загрузить свои модели. Отправьте сообщение ещё раз.",
+  "error.provider.acpNoModels":
     "ACP CLI не объявил ни одной модели ACP. OpenBot не будет подбирать запасную модель наугад.",
+  "error.provider.endpointRemoveBusy":
     "Дождитесь завершения активного хода и очереди, прежде чем удалять этот эндпоинт.",
   "error.provider.codexOutdated": "Codex CLI {version} устарел. OpenBot требует версию 0.156.0 или новее.",
   "error.provider.codexNotStarted": "Codex CLI найден, но его не удалось запустить.",
+  "error.provider.codexNotStartedHint":
     "Codex CLI найден, но его не удалось запустить. Выполните `codex --version` в новом терминале.",
   "error.provider.codexManagedNotStarted":
     "ChatGPT загружен, но запустить его не удалось. Загрузите его заново в OpenBot.",
   "error.provider.codexMissing": "ChatGPT не скачан. Скачайте его в OpenBot, чтобы продолжить.",
   "error.provider.claudeOutdated": "Claude Code {version} устарел. OpenBot требует версию 2.1.232 или новее.",
   "error.provider.claudeNotStarted": "Claude CLI найден, но его не удалось запустить.",
+  "error.provider.claudeNotStartedHint":
     "Claude CLI найден, но его не удалось запустить. Выполните `claude --version` в новом терминале.",
   "error.provider.claudeManagedNotStarted":
     "Claude загружен, но запустить его не удалось. Загрузите его заново в OpenBot.",
   "error.provider.claudeMissing": "Claude не скачан. Скачайте его в OpenBot, чтобы продолжить.",
   "error.provider.grokOutdated": "Grok CLI {version} устарел. OpenBot требует версию 1.0.5 или новее.",
   "error.provider.grokNotStarted": "Grok CLI найден, но его не удалось запустить.",
+  "error.provider.grokNotStartedHint":
     "Grok CLI найден, но его не удалось запустить. Выполните `grok --version` в новом терминале.",
   "error.provider.grokMissing": "Grok не скачан. Скачайте его в OpenBot, чтобы продолжить.",
   "error.provider.opencodeNotStarted": "OpenCode не стартовал. Запустите в терминале `opencode --version`.",
@@ -160,6 +182,7 @@
   "error.provider.cliNotReady": "CLI {provider} не готов или не выполнен вход.",
   "error.provider.cliTimedOut":
     "{provider} не успел ответить. Возможно, компьютер перегружен. OpenBot попробует снова.",
+  "error.provider.cliTimedOutRefresh":
     "{provider} не успел ответить. Возможно, компьютер перегружен. Чтобы попробовать снова, обновите список провайдеров.",
   "error.provider.stoppedBeforeStart": "{provider} остановился до начала этого сообщения. Отправьте сообщение ещё раз.",
   "error.provider.sessionStartTimedOut":
@@ -188,6 +211,7 @@
   "error.provider.codeLoginNotWaiting": "Ни один вход не ждёт код. Начните вход заново.",
   "error.provider.codeLoginBadCode": "Вставьте код, который показала страница входа.",
   "error.provider.codeLoginRefused": "Провайдер отверг код. Начните вход с самого начала.",
+  "error.provider.codeLoginUnsupported":
     "Этот сервер не поддерживает вход со вставленным кодом. Выполните вход на компьютере сервера, в его браузере.",
   "error.provider.claudeLoginNotSaved":
     "Claude не удалось сохранить вход на Mac. Перезапустите Mac, на котором работает OpenBot, и снова подключите Claude.",
@@ -202,8 +226,10 @@
   "error.provider.cliActivateFailed": "OpenBot не удалось активировать управляемый CLI.",
   "error.provider.noMainlandChinaSignIn": "У {provider} нет входа для материкового Китая.",
   "error.provider.cliNewVersionNotStarted": "Новая версия не запустилась.",
+  "error.provider.cliBusyReconnect":
     "{provider} CLI выполняет ход. Дождитесь его завершения, затем подключитесь снова.",
   "error.provider.cliBusySignOut": "CLI {provider} обрабатывает ход. Дождитесь окончания, затем отключите.",
+  "error.provider.opencodeCredentialsRejected":
     "Провайдер модели отклонил ключ API. Исправьте ключ OpenCode в настройках или ключ провайдера командой `opencode auth login`. Затем повторите попытку или выберите другую модель.\n{detail}",
   "error.provider.opencodeAuthRequired":
     "OpenCode не выполнил вход у провайдера модели «{provider}». Выберите модель с меткой «Бесплатно» или подключите провайдера: вставьте ключ OpenCode Go в настройках OpenCode или выполните `opencode auth login` в терминале. Затем повторите попытку.",
@@ -239,14 +265,18 @@
     "OpenCode не использовал ключ, сохранённый в OpenBot. Он использовал другой ключ OpenCode Go, который OpenCode хранит сам, и OpenCode Go отклонил этот ключ. Чтобы удалить этот ключ, выполните `opencode auth logout opencode-go` в терминале на компьютере, где работает агент, и выберите ключ. Затем повторите попытку.",
   "error.provider.opencodeGoRequestRefused":
     "OpenCode Go отклонил запрос. Новый API-ключ это не исправит. Возможно, ваш план OpenCode Go не активен или OpenCode Go блокирует вашу сеть: некоторые сервисы блокируют VPN, прокси или некоторые страны. Проверьте в OpenCode Console, что план активен, или отключите VPN, затем повторите попытку. Также можно выбрать другую модель.",
+  "error.provider.opencodeServiceFailure":
     "OpenCode не смог завершить этот ход: сбой его локальной службы. Повторите попытку. Если ошибка повторяется, подключите OpenCode заново в настройках.",
   "error.provider.opencodeStorageFailure":
     "OpenCode не смог сохранить этот ход в своём хранилище, поэтому ход остановлен. Отправьте сообщение ещё раз. Если это происходит часто, запускайте меньше агентов OpenCode одновременно и проверьте, что на диске есть свободное место.",
   "error.provider.opencodeEventTooLarge":
     "OpenCode остановился, потому что агент открыл слишком большой для него файл. Из-за этого работа всех агентов OpenCode остановилась одновременно. Отправьте сообщение ещё раз. Попросите агентов не открывать файлы больше примерно 7 МБ.",
   "error.provider.opencodeStillStarting": "OpenCode не успел загрузиться. OpenBot попробует снова.",
+  "error.provider.opencodeRateLimited":
     "Провайдер модели отклонил запрос из-за ограничения частоты запросов. Подождите несколько минут или выберите другую модель, затем повторите попытку.\n{detail}",
+  "error.provider.opencodeBilling":
     "Провайдер модели отклонил запрос из-за оплаты учётной записи. Ожидание не поможет. Добавьте способ оплаты или средства в учётной записи провайдера либо выберите другую модель.\n{detail}",
+  "error.provider.opencodeInvalidUpload":
     "Провайдер модели OpenCode сообщил о недопустимом запросе загрузки. Выберите другую модель и продолжите. Проверьте сохранённые регулярные задачи, прежде чем создавать их заново.\n{detail}",
   "error.provider.opencodeUnreadableContent":
     "Эта модель не может прочитать файл или изображение в этом чате. OpenBot начал новый сеанс OpenCode с историей чата. Отправьте сообщение ещё раз без файла или выберите модель, которая читает файлы. Если вы добавили эту модель в своего провайдера, снимите отметку «Изображения» в разделе «Принимает» в его настройках.",
@@ -258,6 +288,7 @@
     "Тариф провайдера моделей принимает только {limit} токенов в минуту. Этому сообщению нужно {requested} токенов, потому что оно также содержит инструкции и инструменты агента. Ожидание или более короткое сообщение не поможет. Выберите другую модель или тариф побольше в аккаунте провайдера.",
   "error.provider.opencodeFreeLimit":
     "Бесплатные модели OpenCode исчерпали лимит использования. Этот лимит общий для всех бесплатных моделей. Чтобы продолжить, вставьте ключ OpenCode Go в настройках OpenCode или выберите модель другого провайдера.",
+  "error.provider.opencodeProviderFailed":
     "У провайдера модели произошёл сбой на его стороне. Причина не в вашем подключении. Повторите попытку позже или выберите другую модель.\n{detail}",
   "error.provider.opencodeModelUnavailable":
     "Эта модель вам недоступна. Выберите другую модель для этого агента.\n{detail}",
@@ -273,6 +304,7 @@
     "Провайдер модели сейчас не предоставляет эту модель вашему аккаунту. Выберите другую модель и отправьте сообщение ещё раз.",
   "error.provider.opencodeSafetyBlocked":
     "Провайдер модели заблокировал это сообщение из-за своих правил безопасности. Отправьте запрос снова другими словами. Если он заблокирует и следующие сообщения, начните новый чат или выберите другую модель.",
+  "error.provider.opencodeNetwork":
     "OpenCode не удалось подключиться к провайдеру модели. Проверьте сетевое подключение компьютера, на котором работает OpenBot, затем повторите попытку.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT ещё готовит локальную историю после предыдущего запуска. Подождите несколько минут и повторите попытку.",
@@ -454,6 +486,7 @@
     "Claude Code отправляет запросы на {host}, а не в Anthropic: этот адрес API задан в настройках Claude Code или в переменных окружения. {host} отклонил запрос из-за баланса аккаунта, а не из-за тарифа Claude. Пополните баланс аккаунта {host} или выберите другую модель в меню моделей агента.\n{detail}",
   "error.provider.claudeServiceBlocked":
     "Сервис Claude заблокировал этот запрос. Обычно это короткий сбой на стороне Claude, а не проблема с вашим аккаунтом. Отправьте сообщение снова через несколько минут.",
+  "error.provider.foreignReasoning":
     "{provider} не принял прежние рассуждения в этом чате, потому что их получила другая учётная запись или другой ключ API. OpenBot начал новый сеанс {provider} с историей чата. Повторите попытку.",
   "error.provider.blankHistoryText":
     "Модель не приняла этот чат, потому что в его сохранённой истории есть пустое сообщение. OpenBot начал новую сессию {provider} с историей чата. Повторите попытку.",
@@ -519,6 +552,7 @@
   "error.provider.geminiBrowserOpenFailed":
     "Gemini не удалось открыть страницу входа в браузере. Проверьте браузер по умолчанию и подключитесь снова.",
   "error.provider.acpSignInFailed": "Вход не завершился.",
+  "error.provider.acpSignInFailedReason": "Вход не завершён: {reason}",
   "error.provider.acpSignInNetwork":
     "Не удалось связаться с сервером провайдера при входе. Проверьте подключение к сети и настройки DNS компьютера, на котором работает OpenBot, и повторите попытку.",
   "error.provider.acpSignOutFailed": "Выход не завершён.",
@@ -536,6 +570,7 @@
     "Gemini не может открыть файл настроек этого аккаунта, поэтому не может войти. Удалите этот аккаунт и добавьте его снова.",
   "error.provider.geminiSettingsUnreadable":
     "Gemini не может открыть свой файл настроек на этом компьютере, поэтому не может войти. Закройте другие приложения, которые используют Gemini, затем закройте и снова откройте OpenBot.",
+  "error.provider.geminiVerificationRequired":
     "Google нужно подтвердить ваш аккаунт, прежде чем Gemini сможет ответить. Подтвердите аккаунт Google в браузере, затем отправьте сообщение снова.",
   "error.provider.keyProviderRefused":
     "{provider} отклонил сохранённый ключ API. Замените или удалите ключ в настройках, затем повторите попытку.",
@@ -548,23 +583,31 @@
   "error.provider.modelServiceRefusedReason":
     "Сервис модели отклонил запрос: {reason}. Выберите другую модель или проверьте свой доступ к этой модели в сервисе.",
   "error.provider.messageTooLarge": "OpenBot остановил {provider}: он отправил сообщение больше {limit} МБ.",
+  "error.provider.customAgentIdInvalid":
     "ID агента может состоять только из строчных букв, цифр или `-` и не может совпадать с ID встроенного провайдера.",
+  "error.provider.customAgentEnvInvalid":
     "Имя переменной может состоять из букв, цифр или `_` и не должно начинаться с цифры. Каждое имя используйте один раз, не больше 16 имён.",
   "error.provider.customAgentUsagePromptInvalid":
     "Команда использования должна быть одной строкой не длиннее 256 символов.",
+  "error.provider.customAgentCommandInvalid":
     "Команда должна быть полным путём, путём, который начинается с ~/, или именем команды без пробелов.",
+  "error.provider.customAgentArgsInvalid":
     "Аргумент не может содержать перевод строки. Используйте не больше 32 аргументов.",
+  "error.provider.customAgentWindowsScript":
     "В аргументах команды .cmd или .bat допустимы только буквы, цифры и символы - _ . , : = @ + / \\",
   "error.provider.customAgentNotFound": "OpenBot не может найти {command}. Укажите команду с полным путём.",
   "error.provider.customAgentCheckTimedOut": "За 20 секунд агент не дал ответа.",
   "error.provider.customAgentCheckStopped": "Агент завершил работу, не успев ответить.",
   "error.provider.customAgentProtocolVersion": "Агент работает по ACP версии {version}, а OpenBot — по версии 1.",
   "error.provider.customAgentCheckFailed": "Агент не ответил как ACP-агент.",
+  "error.provider.customAgentRemoveBusy":
     "Дождитесь завершения активного хода и очереди, прежде чем удалять этого пользовательского агента.",
   "error.provider.customAgentNone": "Нет сохранённых пользовательских агентов.",
   "error.provider.customAgentMissing": "Этот пользовательский агент сейчас не сохранён. Выберите другую модель.",
   "error.provider.customAgentSignIn": "Войдите с помощью собственной команды агента, затем повторите попытку.",
+  "error.provider.customAgentsReadOnly":
     "Сохранённые пользовательские агенты записаны более новой версией OpenBot, или файл не читается. Обновите OpenBot, чтобы их изменить.",
+  "error.provider.customAgentNoSecureStorage":
     "На этом компьютере нет защищённого хранилища, поэтому значения переменных среды сохранить нельзя. Удалите их и попробуйте снова.",
   "error.provider.customAgentNotSaved": "Этот пользовательский агент не сохранён. Обновите список и повторите попытку.",
   "error.provider.customAgentWorkspaceOnly":
@@ -575,6 +618,7 @@
   "error.provider.off": "{provider} отключён в OpenBot. Сначала включите его в настройках провайдеров.",
   "error.provider.inUse": "{provider} используется агентом. Смените его модель, прежде чем отключать этого провайдера.",
   "error.provider.useBusy": "Дождитесь окончания проверки провайдера или входа и повторите попытку.",
+  "error.provider.useSettingsReadOnly":
     "Сохранённые настройки провайдера не читаются. Обновите OpenBot, прежде чем их менять.",
   "error.provider.useChangeFailed": "OpenBot не смог изменить настройку провайдера.",
   "error.provider.accountsUnsupported": "{provider} поддерживает только один аккаунт.",
@@ -703,3 +747,4 @@
   "error.provider.hermesNeedsGitCurl": "Hermes Agent нужны git и curl. Установите их и попробуйте ещё раз.",
   "error.provider.registryRemoveBusy":
     "Дождитесь окончания установки агента и активной работы ACP, прежде чем удалять его.",
+} as const satisfies PartialTranslation<typeof source>;

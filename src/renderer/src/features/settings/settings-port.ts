@@ -13,6 +13,7 @@ export interface SettingsPort {
   chooseExternalLinkApp: OpenBotDesktopApi["chooseExternalLinkApp"];
   onExternalLinkFallback: OpenBotDesktopApi["onExternalLinkFallback"];
   getRemoteNetworkRoute: OpenBotDesktopApi["getRemoteNetworkRoute"];
+  getRemoteSessionReusePreference: OpenBotDesktopApi["getRemoteSessionReusePreference"];
   onAgentMemoryLimitPreference: OpenBotDesktopApi["onAgentMemoryLimitPreference"];
   onAnalyticsPreference: OpenBotDesktopApi["onAnalyticsPreference"];
   onApprovalAutomation: OpenBotDesktopApi["onApprovalAutomation"];
@@ -23,6 +24,7 @@ export interface SettingsPort {
   setAppBehaviorPreference: OpenBotDesktopApi["setAppBehaviorPreference"];
   setExternalLinkPreference: OpenBotDesktopApi["setExternalLinkPreference"];
   setRemoteNetworkRoute: OpenBotDesktopApi["setRemoteNetworkRoute"];
+  setRemoteSessionReusePreference: OpenBotDesktopApi["setRemoteSessionReusePreference"];
   setTelemetryPreference: OpenBotDesktopApi["setTelemetryPreference"];
   agent: Pick<
     OpenBotDesktopApi["agent"],

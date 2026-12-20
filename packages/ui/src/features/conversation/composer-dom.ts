@@ -14,6 +14,45 @@ export function serializeEditor(editor: HTMLDivElement): string {
   return Array.from(editor.childNodes).map(serializeNode).join("");
 }
 
+export type ComposerSelection = ReturnType<typeof serializedEditorSelection>;
+export type ComposerPasteResult = ReturnType<typeof insertAtSelection>;
+
+export function placeSerializedCaret(editor: HTMLDivElement, position: number): void {
+  const selection = editor.ownerDocument.getSelection();
+  if (!selection) return;
+  let offset = 0;
+  let consumed = 0;
+  for (const node of editorSegments(editor)) {
+    if (consumed >= position) break;
+    const length = serializeNode(node).length;
+    offset += isTextNode(node) ? Math.min(length, position - consumed) : 1;
+    consumed += length;
+  }
+  selectOffsets(editor, selection, offset);
+}
+
+function serializedOffset(editor: HTMLDivElement, container: Node, offset: number): number {
+  const range = editor.ownerDocument.createRange();
+  range.setStart(editor, 0);
+  range.setEnd(container, offset);
+  const prefix = range.cloneContents();
+  return Array.from(prefix.childNodes, serializeNode).join("").length;
+}
+
+export function serializedEditorSelection(editor: HTMLDivElement) {
+  const selection = editor.ownerDocument.getSelection();
+  if (selection?.rangeCount) {
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) {
+      const start = serializedOffset(editor, range.startContainer, range.startOffset);
+      const end = range.collapsed ? start : serializedOffset(editor, range.endContainer, range.endOffset);
+      return { start, end };
+    }
+  }
+  const position = serializeEditor(editor).length;
+  return { start: position, end: position };
+}
+
 function serializeNode(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
   if (!(node instanceof HTMLElement)) return "";
@@ -105,11 +144,44 @@ export function insertPlainText(editor: HTMLDivElement, text: string): void {
   selection?.addRange(caretRange);
 }
 
-  if (typeof document.execCommand === "function" && runEditCommand("insertHTML", content.innerHTML)) {
+function applyListEdit(
+  editor: HTMLDivElement,
+  selection: Selection,
+  start: number,
+  prefix: string,
+  changes: readonly MarkdownListReplacement[],
+): boolean {
+  if (!changes.length) return false;
+  const end = changes.reduce((last, change) => Math.max(last, change.end), start);
+  const range = rangeFromTextOffsets(editor, start, end);
+  if (!range) return false;
+  const fragment = range.cloneContents();
+  if (fragment.querySelector('[contenteditable="false"]')) return false;
+  const doc = editor.ownerDocument;
+  const block = doc.createElement("div");
+  block.append(fragment);
+  for (let index = changes.length - 1; index >= 0; index--) {
+    const change = changes[index];
+    if (!change) continue;
+    const marker = rangeFromTextOffsets(block, change.start - start, change.end - start);
+    if (!marker) return false;
+    marker.deleteContents();
+    marker.insertNode(doc.createTextNode(change.text));
+  }
+  block.prepend(prefix);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  if (typeof document.execCommand === "function" && runEditCommand("insertHTML", block.innerHTML)) return true;
+  range.deleteContents();
+  fragment.append(...block.childNodes);
+  range.insertNode(fragment);
+  return true;
+}
+
 export function insertLineBreak(editor: HTMLDivElement): void {
-  const selection = window.getSelection();
+  const selection = editor.ownerDocument.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-  if (!range?.collapsed || !editor.contains(range.commonAncestorContainer)) {
+  if (!selection || !range?.collapsed || !editor.contains(range.startContainer)) {
     insertPlainText(editor, "\n");
     return;
   }
@@ -121,37 +193,45 @@ export function insertLineBreak(editor: HTMLDivElement): void {
     return;
   }
   if (edit.caret > caret) {
-    insertPlainText(editor, edit.text.slice(caret, edit.caret));
-      replaceTextRanges(editor, selection, edit.replacements ?? [], insert.length);
-    placeCaret(editor, selection, edit.caret);
+    const continuation = edit.text.slice(caret, edit.caret);
+    const markers = edit.replacements ?? [];
+    if (!applyListEdit(editor, selection, caret, continuation, markers)) {
+      insertPlainText(editor, continuation);
+      replaceTextRanges(editor, selection, markers, continuation.length);
+    }
+    selectOffsets(editor, selection, edit.caret);
     return;
   }
   const lineBreak = text.indexOf("\n", caret);
   const marker = { start: edit.caret, end: lineBreak === -1 ? text.length : lineBreak, text: "" };
   const replacements = [marker, ...(edit.replacements ?? [])];
-  if (edit.replacements && replaceListRange(editor, selection, edit.caret, "", replacements)) {
-    placeCaret(editor, selection, edit.caret);
+  if (edit.replacements && applyListEdit(editor, selection, edit.caret, "", replacements)) {
+    selectOffsets(editor, selection, edit.caret);
     return;
   }
-  replaceTextRanges(editor, selection, replacements, 0);
+  replaceTextRanges(editor, selection, replacements);
 }
 
 function replaceTextRanges(
   editor: HTMLDivElement,
   selection: Selection,
-  replacements: MarkdownListReplacement[],
-  offset: number,
+  replacements: readonly MarkdownListReplacement[],
+  offset = 0,
 ): void {
-  for (const replacement of replacements.toReversed()) {
-    const replacementRange = rangeFromTextOffsets(editor, replacement.start + offset, replacement.end + offset);
+  for (let index = replacements.length; index > 0; index--) {
+    const change = replacements[index - 1];
+    if (change && selectOffsets(editor, selection, offset + change.start, offset + change.end)) {
+      insertPlainText(editor, change.text);
+    }
   }
 }
 
-function placeCaret(editor: HTMLDivElement, selection: Selection, offset: number): void {
-  const caretRange = rangeFromTextOffsets(editor, offset, offset);
-  if (!caretRange) return;
+function selectOffsets(editor: HTMLDivElement, selection: Selection, start: number, end = start): boolean {
+  const range = rangeFromTextOffsets(editor, start, end);
+  if (!range) return false;
   selection.removeAllRanges();
-  selection.addRange(caretRange);
+  selection.addRange(range);
+  return true;
 }
 
 function replaceIndentSpan(
@@ -165,15 +245,12 @@ function replaceIndentSpan(
   if (!first || !last) return false;
   const span = text.slice(first.start, last.end);
   if (span.includes(EDITOR_TOKEN)) return false;
-  const target = rangeFromTextOffsets(editor, first.start, last.end);
-  if (!target) return false;
+  if (!selectOffsets(editor, selection, first.start, last.end)) return false;
   const indented = replacements.reduceRight(
     (result, replacement) =>
       result.slice(0, replacement.start - first.start) + replacement.text + result.slice(replacement.end - first.start),
     span,
   );
-  selection.removeAllRanges();
-  selection.addRange(target);
   insertPlainText(editor, indented);
   return true;
 }
@@ -188,19 +265,9 @@ export function indentListItems(editor: HTMLDivElement, direction: MarkdownListI
   const edit = markdownListIndent(text, start, end, direction);
   if (!edit) return false;
   if (!replaceIndentSpan(editor, selection, text, edit.replacements)) {
-    for (const replacement of edit.replacements.toReversed()) {
-      const target = rangeFromTextOffsets(editor, replacement.start, replacement.end);
-      if (!target) continue;
-      selection.removeAllRanges();
-      selection.addRange(target);
-      insertPlainText(editor, replacement.text);
-    }
+    replaceTextRanges(editor, selection, edit.replacements);
   }
-  const moved = rangeFromTextOffsets(editor, edit.start, edit.end);
-  if (moved) {
-    selection.removeAllRanges();
-    selection.addRange(moved);
-  }
+  selectOffsets(editor, selection, edit.start, edit.end);
   return true;
 }
 
@@ -412,6 +479,15 @@ export function insertAtSelection(
   inserted: string,
   at: { before: string; selection: ComposerSelection } | undefined,
 ): { value: string; caret: number } {
+  const replace = at?.before === current ? at.selection : undefined;
+  const start = replace?.start ?? current.length;
+  const end = replace?.end ?? current.length;
+  const separator = !replace && current && inserted ? " " : "";
+  const addition = separator + inserted;
+  return {
+    value: current.slice(0, start) + addition + current.slice(end),
+    caret: start + addition.length,
+  };
 }
 
 export function insertPastedText(

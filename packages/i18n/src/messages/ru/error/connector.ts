@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/connector";
+
+export const messages = {
   "error.connector.githubUnavailable": "В этой сборке OpenBot нет GitHub App.",
   "error.connector.githubDenied": "GitHub отклонил вход.",
   "error.connector.githubCodeExpired": "Срок действия кода GitHub истёк. Подключите GitHub снова.",
@@ -47,8 +51,11 @@
   "error.connector.nearPaymentUnknown": "Этот платёж больше не ждёт ответа.",
   "error.connector.nearRuleFull": "В правиле платежей может быть не более {limit} получателей.",
   "error.connector.nearRulesFull": "В кошельке может быть не более {limit} правил платежей.",
+  "error.connector.onePasswordCliMissing":
     "OpenBot не находит 1Password CLI. Установите его и включите его интеграцию в приложении 1Password либо используйте токен сервисной учётной записи.",
+  "error.connector.onePasswordCliInstallFailed":
     "OpenBot не смог установить 1Password CLI. Проверьте подключение к интернету и повторите попытку.",
+  "error.connector.onePasswordCliSignedOut":
     "В 1Password CLI не выполнен вход. Включите его интеграцию в приложении 1Password и подключитесь снова.",
   "error.connector.onePasswordAppUnreachable":
     "OpenBot не может связаться с приложением 1Password. Откройте 1Password и разблокируйте его. В разделе «Настройки» > «Разработчик» проверьте, что параметр «Integrate with 1Password CLI» включён. Затем повторите попытку.",
@@ -63,11 +70,13 @@
     "1Password получил слишком много запросов. Подождите несколько минут и повторите попытку.",
   "error.connector.onePasswordRequestLimit":
     "1Password получил слишком много запросов от сервисных аккаунтов. Повторите попытку через 1 час. Если ошибка не исчезнет, ваш аккаунт 1Password достиг дневного лимита: повторите попытку через 24 часа. Все сервисные аккаунты вашего аккаунта учитываются в этом лимите.",
+  "error.connector.onePasswordNoVault":
     "Сервисная учётная запись не может читать ни одно хранилище. Дайте ей доступ к хранилищу и повторите попытку.",
   "error.connector.onePasswordReadFailed":
     "OpenBot не может прочитать ваши логины в 1Password. Отключите 1Password, затем подключите его снова.",
   "error.connector.onePasswordFileUnreadable": "Файл подключения к 1Password нельзя прочитать.",
   "error.connector.onePasswordFileTooLarge": "Файл подключения к 1Password слишком большой.",
+  "error.connector.bitwardenFailed":
     "Не удалось прочитать данные Bitwarden. Установите bw CLI, войдите, разблокируйте его и создайте одну папку с именем Shared with OpenBot. Подключитесь с новым ключом сеанса.",
   "error.connector.bitwardenCliMissing":
     "OpenBot не находит Bitwarden CLI. Установите bw, проверьте, что он работает в новом терминале, и подключитесь снова.",
@@ -106,3 +115,4 @@
   "error.connector.protonPassSignInTimeout": "Вход в Proton занял слишком много времени. Подключитесь снова.",
   "error.connector.protonPassSetupFailed":
     "Не удалось создать в Proton Pass хранилище Shared with OpenBot или его ключ доступа. Подключитесь снова.",
+} as const satisfies PartialTranslation<typeof source>;

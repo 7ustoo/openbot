@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/workspace";
+
+export const messages = {
   "mobile.workspace.status.notConnected": "Bağlantı yok",
   "mobile.workspace.status.online": "Çevrimiçi",
   "mobile.workspace.status.offline": "Çevrimdışı",
@@ -19,6 +23,7 @@
   "mobile.workspace.error.leaveOwnServer": "Yalnızca katıldığınız uzak sunuculardan ayrılabilirsiniz.",
   "mobile.workspace.error.removeOwnedServerOnly": "Bu sunucuyu yalnızca sahibi kaldırabilir.",
   "mobile.workspace.error.agentNotOnHost": "Bu ajan bu ana makinede bulunmuyor.",
+  "mobile.workspace.error.filesUnsupported":
     "Bu ana makinede dosya yönetimi desteklenmiyor. Ana makinede OpenBot'u güncelleyin.",
   "mobile.workspace.error.agentUnavailableOnHost": "Bu ajana bu ana makinede ulaşılamıyor.",
   "mobile.workspace.error.agentUnavailable": "Ajana ulaşılamıyor.",
@@ -28,6 +33,7 @@
   "mobile.workspace.alert.preferencesTitle": "Sohbet tercihleri saklanamadı",
   "mobile.workspace.alert.preferencesBody": "Eski tercihleriniz olduğu gibi duruyor. Lütfen yeniden deneyin.",
   "mobile.workspace.alert.updateRequiredTitle": "Güncelleme gerekiyor",
+  "mobile.workspace.alert.updateRequiredUnread":
     "Konuşmaları okunmadı yapabilmek için bu masaüstü sunucusunu güncelleyin.",
   "mobile.workspace.alert.markUnreadTitle": "Okunmadı yapılamadı",
   "mobile.workspace.alert.markUnreadBody": "Sunucuyla yeniden bağlantı kurup bir daha deneyin.",
@@ -38,3 +44,4 @@
   "mobile.workspace.error.connectFailed": "Sunucuyla bağlantı kurulamadı.",
   "mobile.workspace.error.disconnectFailed": "Sunucu bağlantısı düzgün kesilmedi.",
   "mobile.workspace.error.queueEditRejected": "Ana makine bu değişikliği geri çevirdi.",
+} as const satisfies PartialTranslation<typeof source>;

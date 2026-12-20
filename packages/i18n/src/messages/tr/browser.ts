@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/browser";
+
+export const messages = {
   "browser.action.open": "Sayfa açılıyor…",
   "browser.action.listTabs": "Sekmeler kontrol ediliyor…",
   "browser.action.snapshot": "Sayfa içeriği okunuyor…",
@@ -22,12 +26,15 @@
   "browser.action.recordingStart": "Kayda başlanıyor…",
   "browser.action.recordingStop": "Kayıt saklanıyor…",
   "browser.action.closeTab": "Bir sekme kapatılıyor…",
+  "browser.panel.label": "Tarayıcı",
   "browser.empty.title": "Sayfa açarak başlayın",
   "browser.empty.description": "Ajan, çalışırken burada gezinebilir.",
   "browser.address.label": "Tarayıcı adres çubuğu",
   "browser.address.placeholder": "Google'da arama yapın ya da URL girin",
   "browser.tabs.label": "Tarayıcının sekmeleri",
   "browser.tab.controlledBy": "{title}, {name} denetiminde",
+  "browser.tab.controllerFallback": "ajan",
+  "browser.tab.controlStatus": "{name}: {action}",
   "browser.tab.closeHint": "Kapatmak için Delete veya Control/Command+W tuşlarına basın",
   "browser.tab.closeNamed": "Kapat: {name}",
   "browser.tab.closeUnnamed": "Bu tarayıcı sekmesini kapat",
@@ -40,8 +47,10 @@
   "browser.stopLoading": "Yüklemeyi durdur",
   "browser.recording.label": "Tarayıcı kaydı sürüyor",
   "browser.recording.badge": "REC",
+  "browser.diagnosticErrors": {
     one: "{count} adet tarayıcı tanılama hatası",
     other: "{count} adet tarayıcı tanılama hatası",
+  },
   "browser.pip.open": "Tarayıcıyı Resim içinde Resim olarak aç",
   "browser.pip.window": "Tarayıcı (Resim içinde Resim)",
   "browser.pip.controls": "Tarayıcı penceresi denetimleri",
@@ -73,6 +82,7 @@
   "browser.preview.pageFallback": "Tarayıcıdaki sayfa",
   "browser.preview.open": "Aç: {title}",
   "browser.preview.image": "{title} sayfasının önizlemesi",
+  "browser.preview.openLabel": "Aç",
   "browser.preview.close": "Kapat: {title}",
   "browser.fullView.pageShownElsewhere":
     "Tarayıcı şu anda başka bir sayfa gösteriyor. Burada göstermek için bu sayfayı seçin.",
@@ -86,7 +96,11 @@
   "browser.secret.password": "Parola",
   "browser.secret.signInPage": "Oturum açma sayfası",
   "browser.secret.openSignInPage": "Oturum açma sayfasını tarayıcıda aç",
+  "browser.secret.openInBrowser": "Tarayıcıda aç",
+  "browser.secret.submit": "Gönder",
+  "browser.secret.submitting": "Gönderiliyor…",
   "browser.secret.takeOver": "Denetimi al",
+  "browser.secret.failed": "İstek tamamlanamadı. Bağlantıyı kontrol edip tekrar deneyin.",
   "browser.secret.ended": "Bu oturum açma isteği sona erdi. Ajandan tekrar denemesini isteyin.",
   "browser.secret.vaultSkip.agentScript":
     "Bir ajan bu sitede bir betik çalıştırdığı için OpenBot kayıtlı oturum bilgilerinizi kullanmadı. Kullanmak için bu sitenin diğer sekmelerini kapatın, ardından ajandan sayfayı yeniden yüklemesini ve tekrar denemesini isteyin.",
@@ -131,6 +145,9 @@
   "browser.dock.show": "Mesaj kutusunu göster",
   "browser.dock.replied": "{name} yanıt verdi",
   "browser.dock.needsYou": "{name} bu sayfada size ihtiyaç duyuyor",
+  "browser.dock.needsAnswer": "{name} yanıtınızı bekliyor",
+  "browser.dock.needsApproval": "{name} onayınızı bekliyor",
+  "browser.dock.answerInChat": "Sohbette yanıtla",
   "browser.dock.held.question": "Önce soruyu yanıtlayın. Sonra notları gönderin.",
   "browser.dock.held.uploading": "Dosya yüklemesi bitene kadar bekleyin. Sonra yeniden gönderin.",
   "browser.dock.held.uploadFailed": "Bir dosya yüklenmedi. Yeniden denemek veya kaldırmak için sohbete dönün.",
@@ -250,6 +267,7 @@
   "browser.location.description": "Yalnızca güvendiğiniz sitelere izin verin.",
   "browser.location.block": "Engelle",
   "browser.location.allow": "İzin ver",
+  "browser.location.allowAlways": "Her zaman izin ver",
   "browser.location.unavailable": "Bu cihazın konumu alınamadı.",
   "browser.location.answerFailed": "Konum isteği yanıtlanamadı.",
   "browser.elementNotes.pick": "Öğelere yorum ekle",
@@ -273,3 +291,4 @@
   "browser.elementNotes.message.source": "Kaynak",
   "browser.elementNotes.message.hint":
     "Bir öğe üzerinde işlem yapmak için bu sekmede css: hedefi ve notun seçicisiyle openbot_browser çağır.",
+} as const satisfies PartialTranslation<typeof source>;

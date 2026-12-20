@@ -1,18 +1,40 @@
 import { type VaultItemKind, type VaultSaveInput, vaultExpiryText } from "@openbot/contracts/ipc";
+import {
+  type ConversationUiBlock,
   isSecretFormField,
   UI_API_KEY_SCOPE_FIELD_ID,
   UI_BLOCK_SUBMIT_ACTION_ID,
   UI_VAULT_SECRET_FIELDS,
+  type UiBlockResponse,
+  type UiBlockState,
+  uiBlockAnswersFromResponse,
+  uiBlockFallbackQuestions,
+  uiBlockOutcomeText,
   uiConfirmAnswersWithPreview,
+} from "@openbot/contracts/ui-blocks";
 import { localizeGmailSendCard } from "@openbot/i18n/source";
 import { HealthRequestCard } from "@openbot/ui/features/conversation/HealthRequestCard";
+import { MarkdownMessageText } from "@openbot/ui/features/conversation/MarkdownMessageText";
+import { UiBlockingBlock } from "@openbot/ui/features/conversation/ui-blocks/UiBlockingBlock";
 import type { VaultRequestScope } from "@openbot/ui/features/vault/VaultPanel";
 import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
+import { useText } from "@openbot/ui/text";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
+import type { ConversationProps, PromptAnswer } from "./conversation-types";
+
+export interface UiBlockPromptProps extends Pick<ConversationProps, "agents"> {
+  block: ConversationUiBlock;
   agentId?: string | undefined;
+  onSelectAgent: (agentId: string) => void;
+  onOpenLink: (url: string) => void;
+  onAnswer?: PromptAnswer | undefined;
   canEditPreview?: boolean | undefined;
   onUnsentPreviewChange?: ((text: string | undefined) => void) | undefined;
   onUnsavedKeyChange?: ((save: (() => Promise<boolean>) | undefined) => void) | undefined;
+  onAnswered?: (() => void) | undefined;
+  elementRef?: ((element: HTMLElement | undefined) => void) | undefined;
+}
+
 function vaultFormValues(input: VaultSaveInput): Record<string, string> {
   switch (input.kind) {
     case "login":
@@ -59,12 +81,71 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
   };
 }
 
-  const { t, format, errorMessage, sourceText, locale } = useText();
+type Submission = { phase: "sending" } | { phase: "failed"; message: string } | { phase: "sent"; state: UiBlockState };
+
+function createSubmission(props: UiBlockPromptProps) {
+  const { t, errorMessage } = useText();
+  const [submission, change] = createSignal<Submission>();
+  const current = () => {
+    const host = props.block.state;
+    const local = submission();
+    return host.status === "pending" && local?.phase === "sent" ? local.state : host;
+  };
+  const error = () => {
+    const result = submission();
+    return result?.phase === "failed" ? result.message : undefined;
+  };
+  const busy = () => submission()?.phase === "sending";
+  let sending = false;
+  async function send(answers: Parameters<PromptAnswer>[0], state: UiBlockState, vault = false) {
+    if (sending || !props.onAnswer || current().status !== "pending") return;
+    sending = true;
+    change({ phase: "sending" });
+    let failure: unknown;
+    let accepted = false;
+    try {
+      accepted = await props.onAnswer(answers, {
+        onError(cause) {
+          failure = cause;
+        },
+      });
+    } catch (cause) {
+      failure = cause;
+    } finally {
+      sending = false;
+    }
+    if (accepted) {
+      change({ phase: "sent", state });
+      props.onAnswered?.();
+      return;
+    }
+    const fallback = t("uiBlock.error.answerFailed");
+    if (vault) {
+      change(undefined);
+      throw failure ?? new Error(fallback);
+    }
+    change({ phase: "failed", message: failure === undefined ? fallback : errorMessage(failure, fallback) });
+  }
+  return { current, busy, error, send };
+}
+
+export function UiBlockPrompt(props: UiBlockPromptProps) {
+  const { format, sourceText, locale } = useText();
   const shownSpec = createMemo(() =>
     props.block.spec.type === "confirm" ? localizeGmailSendCard(props.block.spec, locale()) : props.block.spec,
   );
-    if (current.status === "closed" && current.outcome) return { ...current, outcome: sourceText(current.outcome) };
-    const outcome = uiBlockOutcomeText(shownSpec(), current.response, format.list);
+  const { current, busy, error, send } = createSubmission(props);
+  const register = (element: HTMLElement | undefined) => props.elementRef?.(element);
+  onCleanup(() => register(undefined));
+  const state = createMemo(() => {
+    const snapshot = current();
+    if (snapshot.status === "answered" && snapshot.response) {
+      const outcome = uiBlockOutcomeText(shownSpec(), snapshot.response, format.list);
+      if (outcome.trim()) return { ...snapshot, outcome };
+    }
+    if (snapshot.status === "closed" && snapshot.outcome) return { ...snapshot, outcome: sourceText(snapshot.outcome) };
+    return snapshot;
+  });
   let previewDraft: string | undefined;
   const unsentPreview = () => {
     const spec = props.block.spec;
@@ -76,11 +157,19 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
     props.onUnsentPreviewChange?.(unsentPreview());
   }
 
-  function respond(response: UiBlockResponse, preview?: string): void {
+  async function respond(response: UiBlockResponse, preview?: string) {
+    const answers = uiConfirmAnswersWithPreview(props.block.spec, response, preview);
     props.onUnsentPreviewChange?.(undefined);
-    void send(uiConfirmAnswersWithPreview(spec, response, preview), {
-    }).then(() => {
-      if (state().status === "pending") props.onUnsentPreviewChange?.(unsentPreview());
+    await send(answers, { response, status: "answered" });
+    if (current().status === "pending") props.onUnsentPreviewChange?.(unsentPreview());
+  }
+
+  function skip() {
+    const cancelled: Parameters<PromptAnswer>[0] = {};
+    for (const { id } of uiBlockFallbackQuestions(props.block.spec)) cancelled[id] = [];
+    void send(cancelled, { status: "closed" });
+  }
+  const decline = () => (props.onAnswer ? skip : undefined);
   const apiKeyRequest = createMemo(() => apiKeyRequestOf(props.block));
 
   const prefill = () => {
@@ -110,26 +199,19 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
     const values = Object.fromEntries(Object.entries(answerValues).filter(([, value]) => value !== ""));
     const response: UiBlockResponse = { actionId: UI_BLOCK_SUBMIT_ACTION_ID, values };
     const kept = Object.fromEntries(Object.entries(values).filter(([id]) => !secrets.includes(id)));
-    let failure: unknown;
-    setBusy(true);
-    setError(undefined);
-    const completed = await answer(uiBlockAnswersFromResponse(props.block.spec, response), {
-      onError: (cause) => {
-        failure = cause;
+    await send(
+      uiBlockAnswersFromResponse(props.block.spec, response),
+      {
+        status: "answered",
+        response: { actionId: response.actionId, values: kept },
       },
-    }).catch((cause: unknown) => {
-      failure = cause;
-      return false;
-    });
-    setBusy(false);
-    if (!completed) throw failure ?? new Error(t("uiBlock.error.answerFailed"));
-    setSent({ status: "answered", response: { actionId: UI_BLOCK_SUBMIT_ACTION_ID, values: kept } });
-    props.onAnswered?.();
+      true,
+    );
   }
-
   const vaultRequest = (): VaultItemKind | undefined =>
     props.block.vault?.kind ?? (apiKeyRequest() ? "apiKey" : undefined);
 
+  return (
     <Show when={props.block.health} fallback={vaultOrBlockCard()}>
       {(health) => (
         <HealthRequestCard
@@ -139,10 +221,12 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
           outcome={state().outcome}
           busy={busy()}
           error={error()}
-          onDecline={props.onAnswer ? skip : undefined}
-          elementRef={(element) => props.elementRef?.(element)}
+          onDecline={decline()}
+          elementRef={register}
         />
+      )}
     </Show>
+  );
 
   function vaultOrBlockCard() {
     return (
@@ -163,12 +247,31 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
             error={error()}
             busy={busy()}
             onSave={props.onAnswer ? saveVaultItem : undefined}
-            onSkip={props.onAnswer ? skip : undefined}
+            onSkip={decline()}
             onUnsavedKeyChange={props.onUnsavedKeyChange}
-            elementRef={(element) => props.elementRef?.(element)}
+            elementRef={register}
           />
         )}
       </Show>
+    );
+  }
+
+  function renderPreview(body: string) {
+    const links = {
+      get agents() {
+        return props.agents;
+      },
+      get onSelectAgent() {
+        return props.onSelectAgent;
+      },
+      get onOpenLink() {
+        return props.onOpenLink;
+      },
+    };
+    return (
+      <div class="message-markdown">
+        <MarkdownMessageText {...links} imagesAsLinks body={body} />
+      </div>
     );
   }
 
@@ -178,12 +281,15 @@ function apiKeyRequestOf(block: ConversationUiBlock): ApiKeyRequest | undefined 
         spec={shownSpec()}
         state={state()}
         busy={busy()}
+        error={error()}
+        disabled={!props.onAnswer}
+        onRespond={respond}
         canEditPreview={props.canEditPreview}
         onPreviewDraftChange={changePreviewDraft}
-              imagesAsLinks
-            />
-          </div>
-        )}
+        onSkip={decline()}
+        elementRef={register}
+        renderPreview={renderPreview}
       />
     );
   }
+}

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/backend";
+
+export const messages = {
   "error.backend.eventsUnavailable": "Su questo host gli eventi non sono disponibili.",
   "error.backend.databaseIntegrity": "Il database di OpenBot non ha superato il controllo di integrità.",
   "error.backend.creditsHoldAdminOnly":
@@ -9,6 +13,7 @@
   "error.backend.webhookSettingsInvalid": "Verifica le impostazioni del webhook e riprova.",
   "error.backend.webhookSenderSecretInvalid":
     "Incolla il segreto di firma completo del mittente. Ha da 16 a 1024 caratteri e nessuno spazio.",
+  "error.backend.webhookRouteUnavailable":
     "La route webhook pubblica non è pronta. Controlla la connessione dell’host e riprova.",
   "error.backend.browserViewRemoteOnly": "La vista in diretta del browser è disponibile solo per un host remoto.",
   "error.backend.browserViewUnsupported": "Questo host remoto non supporta la vista in diretta del browser.",
@@ -18,7 +23,9 @@
   "error.backend.windowTemporarilyUnavailable": "La finestra di OpenBot non è temporaneamente disponibile.",
   "error.backend.windowUnavailable": "La finestra di OpenBot non è disponibile al momento.",
   "error.backend.sunshineApiHttp": "L’API di Sunshine non è riuscita con HTTP {status}.",
+  "error.backend.sunshinePortsUnavailable":
     "Impossibile riservare una famiglia di porte Sunshine libera per il Desktop remoto.",
+  "error.backend.moonlightPortsUnavailable":
     "Impossibile riservare un intervallo di porte WebRTC Moonlight libero per il Desktop remoto.",
   "error.backend.iceServerNoPort": "Il server ICE del Desktop remoto non ha ottenuto una porta.",
   "error.backend.remoteDesktopStoppedWhileStarting": "Il runtime del desktop remoto è stato fermato durante l’avvio.",
@@ -41,6 +48,7 @@
   "error.backend.moonlightWebExited": "Moonlight Web è terminato prima che {url} fosse pronto.",
   "error.backend.moonlightWebNotReady": "Moonlight Web non è pronto.",
   "error.backend.channelDeleteUnsupported": "L’eliminazione dei canali non è supportata da questo server.",
+  "error.backend.browserNavigateUnsupported":
     "Questo host remoto non permette di navigare dalla barra degli indirizzi in una scheda già aperta.",
   "error.backend.browserUserControlBusy":
     "Questa scheda del browser attende un segreto. Rispondi prima alla richiesta del segreto.",
@@ -88,6 +96,7 @@
     "Il provider non è riuscito a completare questa richiesta {attempts} volte e riprova. Questa chat usa il {percent}% della finestra di contesto del modello. Se l'agente non continua, interrompi il turno: OpenBot compatterà la chat prima del prossimo messaggio.",
   "error.backend.sharedDataUnavailable": "Dati condivisi non disponibili.",
   "error.backend.shuttingDown": "OpenBot è in fase di chiusura.",
+  "error.backend.channelUnconfirmedStart":
     "Il canale ha l’avvio di un’assegnazione non confermato. Controlla il risultato prima di eliminarlo.",
   "error.backend.channelNotFound": "Il canale non è stato trovato.",
   "error.backend.channelMemberUnavailable": "Uno dei membri del canale non è disponibile.",
@@ -113,7 +122,9 @@
   "error.backend.channelTaskComplete": "Questa attività è già conclusa.",
   "error.backend.channelTaskNotStopped": "Si può annullare solo un'attività interrotta o non riuscita.",
   "error.backend.channelSelectAgent": "Scegli un agente.",
+  "error.backend.channelLeadRequired":
     "Scegli un responsabile del canale disponibile oppure assegna questa attività a un membro.",
+  "error.backend.channelRoutingTooLong":
     "Questa richiesta supera il limite del contesto di instradamento. Scegli un membro oppure invia una richiesta più breve.",
   "error.backend.channelTaskMemberRequired": "Seleziona un membro per questa attività.",
   "error.backend.channelTaskStopped": "Interrotta. Continua o riassegna questa attività.",
@@ -158,8 +169,10 @@
   "error.backend.channelAssigneeReassign": "Il membro assegnato non è disponibile. Riassegna questa attività.",
   "error.backend.channelAssignmentChanged": "L’assegnazione in questo canale è cambiata.",
   "error.backend.channelMemberRequired": "Scegli un membro disponibile di questo canale.",
+  "error.backend.memoryEssentialBudget":
     "Le memorie essenziali superano il limite del prompt. Imposta una voce su “cerca quando serve”, poi riprova.",
   "error.backend.memorySelectionConflict": "La memoria è stata modificata. Ricaricala e riprova.",
+  "error.backend.memorySelectionUserControlled":
     "L’utente controlla questa selezione di memoria. Mantieni la scelta dell’utente.",
   "error.backend.memorySearchQuery": "Inserisci una o più parole di ricerca, fino a 256 caratteri.",
   "error.backend.memoryOperationFailed": "L’operazione sulla memoria non è riuscita. Riprova.",
@@ -184,15 +197,19 @@
   "error.backend.channelRoutineLimit": "Ogni canale può avere al massimo {limit} routine.",
   "error.backend.agentRoutineLimit": "Ogni agente può avere al massimo {limit} routine.",
   "error.backend.agentMemoryLimit": "Ogni agente può avere al massimo {limit} memorie.",
+  "error.backend.agentMemoryLimitReached":
     "Hai {saved} memorie su {limit}. Per fare spazio, aggiorna una memoria tramite memoryId con il testo combinato di due memorie correlate, poi dimentica l’altra, oppure dimentica una memoria che non è più vera. Poi riprova.",
   "error.backend.agentMemoryArchivesLeastUsed":
     "Hai {saved} memorie su {limit}. Quando questa memoria viene salvata, la memoria usata meno di recente passa nell’archivio. search_memories trova anche le memorie archiviate e le ripristina.",
   "error.backend.agentMemoryArchiveFull":
     "Questo agente ha {limit} memorie e nessuna può passare nell’archivio. Prima elimina o archivia una memoria.",
+  "error.backend.agentMemoryLimitExceeded":
     "Hai {saved} memorie e il limite è {limit}. L’utente ha impostato il limite al di sotto del numero di memorie salvate. Non dimenticare memorie per fare spazio. Di’ all’utente che questa memoria non è stata salvata.",
   "error.backend.channelHistoryArriving": "Un messaggio condiviso è ancora in arrivo. Riprendi quando sarà completo.",
+  "error.backend.channelHistoryLeadRequired":
     "Per preparare la cronologia condivisa, scegli un responsabile del canale.",
   "error.backend.channelHistoryInvalid": "Il riassunto della cronologia non è valido. Riprendi per riprovare.",
+  "error.backend.channelContextTooLong":
     "Questa assegnazione supera il limite del contesto condiviso. Invia una richiesta più breve oppure riassegnala.",
   "error.backend.draftAttachmentLimit": "Tieni al massimo {limit} allegati nella bozza.",
   "error.backend.recipientRequired": "È richiesto almeno un destinatario.",
@@ -214,6 +231,7 @@
   "error.backend.queueOrderStale": "L’ordine della coda non è aggiornato. Aggiorna la coda e riprova.",
   "error.backend.fileGone": "Il file non c’è o è già stato eliminato.",
   "error.backend.managedAttachmentChanged": "L’allegato gestito manca o è cambiato: {name}",
+  "error.backend.mailboxStateCorrupt":
     "Lo stato della casella è danneggiato o proviene da una versione di OpenBot più recente; non viene sovrascritto.",
   "error.backend.recipientDeleting":
     "Il destinatario è in fase di eliminazione. Riprova quando l’eliminazione è terminata.",
@@ -236,8 +254,11 @@
   "error.backend.routineInstructionRequired": "Serve l’istruzione della routine.",
   "error.backend.routineInstructionTooLong": "L’istruzione della routine è troppo lunga.",
   "error.backend.routineScheduleInvalid": "Pianificazione della routine non valida.",
+  "error.backend.routineIntervalTooShort":
     "Un intervallo per le routine deve durare almeno {minutes} minuti. Usa {minutes} minuti o più, oppure una pianificazione giornaliera, settimanale o cron.",
+  "error.backend.routineIntervalTooShortFixed":
     "Un intervallo per le routine deve durare almeno {minutes} minuti. Usa {minutes} minuti o più, oppure un orario preciso.",
+  "error.backend.routineCronTooOften":
     "Le pianificazioni personalizzate non possono scattare più spesso di ogni {minutes} minuti.",
   "error.backend.routineAnchorInvalid": "L’ancora dell’intervallo della routine non è valida.",
   "error.backend.routineNoOccurrence": "La pianificazione non ha alcuna occorrenza nei prossimi cinque anni.",
@@ -249,19 +270,24 @@
   "error.backend.routineCronFieldEmpty": "Il campo {field} di cron è vuoto.",
   "error.backend.routineDeletionBusy": "Un’altra eliminazione di routine è già in corso per questo agente.",
   "error.backend.routineWaitForAgent": "Attendi che l’operazione dell’agente finisca prima di eseguire una routine.",
+  "error.backend.routineRunStarting":
     "L’esecuzione di questa routine si sta ancora avviando. Riprova dopo l’avvio del suo turno.",
+  "error.backend.routineRunNoSession":
     "OpenBot non può interrompere l’esecuzione attiva della routine perché la sua sessione del provider non è disponibile.",
   "error.backend.interruptSelf": "Un agente non può interrompersi da solo.",
+  "error.backend.interruptOtherWork":
     "Questo agente sta lavorando a un’attività che il tuo messaggio non ha avviato. Solo l’utente o chi ha inviato quell’attività può fermarla.",
   "error.backend.interruptSharedWork":
     "Il turno di questo agente lavora sul tuo messaggio e anche su un messaggio dell'utente o di un altro agente. Solo l'utente può fermarlo, con Ferma l'agente nella chat di quell'agente.",
   "error.backend.interruptStarting": "Questo agente sta ancora avviando un turno. Riprova dopo l’avvio del turno.",
+  "error.backend.interruptNoSession":
     "OpenBot non può interrompere questo agente perché la sessione del suo provider non è disponibile.",
   "error.backend.memoryTextRequired": "Serve il testo della memoria.",
   "error.backend.memoryTextTooLong": "Il testo della memoria supera la lunghezza consentita.",
   "error.backend.mcpServerGone": "Il server MCP non esiste più.",
   "error.backend.routineFlowLinkGone": "Questa connessione non esiste più.",
   "error.backend.routineFlowSameAgent": "Un agente non può affidare il lavoro a sé stesso.",
+  "error.backend.routineFlowIntoOwner":
     "La routine inizia con il proprio agente, quindi quell’agente non può ricevere lavoro da un altro.",
   "error.backend.routineFlowNotOnPath": "L’agente non è ancora nella routine. Prima collegalo alla routine.",
   "error.backend.routineFlowDuplicate": "Questi agenti sono già collegati tra loro in questa routine.",
@@ -324,6 +350,7 @@
   "error.backend.mcpCommandNotFound": "Il comando non è stato trovato: {command}",
   "error.backend.mcpProviderLimit":
     "Questo agente può usare solo un numero limitato di server MCP. Per usare questo server, disattiva un server MCP che non serve all’agente.",
+  "error.backend.mcpRegistrationRefused":
     "Il server di accesso non accetta ancora OpenBot come app. La causa non è il tuo account. Usa un altro modo per connetterti, come un server MCP locale.",
   "error.backend.mcpRegistrationUnavailable":
     "Il server di accesso non può registrare OpenBot come app. La causa non è il tuo account. Per connetterti, salva questo server in Marketplace, App, poi aggiungi un’app di accesso.",
@@ -334,7 +361,9 @@
   "error.backend.mcpSignInAbandoned": "L’accesso MCP è stato abbandonato.",
   "error.backend.mcpSignInNoBrowser": "Questo accesso MCP non riesce ad aprire un browser.",
   "error.backend.mcpSignInNotWebPage": "L’indirizzo di accesso non è una pagina web.",
+  "error.backend.mcpSignInRequired": "Questo server richiede l'accesso. Scegli «Accedi» per continuare nel browser.",
   "error.backend.mcpSignInOnHost": "Questo server richiede un accesso. Accedi nell’OpenBot sul computer host.",
+  "error.backend.mcpSignInNeedsHttps":
     "Questo server richiede un accesso e OpenBot accede solo tramite https. Cambia l’URL in {url}.",
   "error.backend.mcpSignInOtherAddress":
     "Questo server accetta l’accesso solo su {url}. Cambia l’URL con questo indirizzo, poi accedi di nuovo.",
@@ -342,9 +371,11 @@
   "error.backend.mcpSignInTimedOut": "L’accesso non è stato completato nel browser.",
   "error.backend.mcpSignInRefused": "La pagina di accesso ha rifiutato l'accesso. Accedi di nuovo.",
   "error.backend.mcpSignInResponseTimedOut": "La risposta dell’accesso non è arrivata in tempo.",
+  "error.backend.mcpSignInMetadataUnreadable":
     "OpenBot non è riuscito a leggere le informazioni di accesso di questo server. Controlla l’indirizzo del server e riprova.",
   "error.backend.mcpSignInAnswerUnreadable":
     "Il server di accesso ha inviato una risposta che OpenBot non può leggere. Se il servizio ti fornisce una chiave API o un token, aggiungilo nelle impostazioni di questo server, poi verifica di nuovo la connessione.",
+  "error.backend.mcpServerExited":
     "Il server si è fermato prima di rispondere. Esegui il comando in un terminale per vedere il suo errore.",
   "error.backend.mcpServerExitedWithOutput": "Il server si è fermato prima di rispondere. Ha scritto: {detail}",
   "error.backend.mcpServerDownloadFailed":
@@ -389,14 +420,19 @@
     "OpenBot non è riuscito a raggiungere il server. Controlla l’URL e la tua rete.",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot non considera attendibile il certificato di sicurezza di questo server. Assicurati che il computer che esegue OpenBot lo consideri attendibile. Se l'hai reso attendibile dopo l'avvio di OpenBot, chiudi OpenBot su quel computer e riaprilo.",
+  "error.backend.mcpLocalServerOff":
     "Nessun server risponde a {address} su questo computer. Avvia il server, oppure attivalo nell’app che lo esegue, poi riprova.",
+  "error.backend.mcpServerBlocked":
     "Questo computer ha bloccato la connessione al server. Controlla il firewall o il software di sicurezza e riprova.",
+  "error.backend.mcpServerIncompatible":
     "Qualcosa ha risposto a questo indirizzo, ma non come server MCP su Streamable HTTP. Controlla l’URL e aggiorna l’app che esegue il server.",
   "error.backend.mcpServerKeyNotAccepted":
     "Il server non ha accettato la chiave API. Controlla la chiave, poi riprova.",
+  "error.backend.mcpRemoteBridge":
     "{reason} Questo comando esegue il bridge mcp-remote. Scegli invece Streamable HTTP con l’URL {url}, e OpenBot ti fa accedere.",
   "error.backend.oauthNotHttps": "L’endpoint OAuth {origin} non è https, quindi le credenziali non sono state inviate.",
   "error.backend.oauthTooManyRedirects": "L’endpoint OAuth ha reindirizzato troppe volte.",
+  "error.backend.oauthRedirectOrigin":
     "L’endpoint OAuth ha reindirizzato a {origin}, quindi le credenziali non sono state inoltrate.",
   "error.backend.oauthTimedOut": "L'endpoint OAuth {origin} non ha risposto in tempo.",
   "error.backend.oauthResponseTooLarge": "L'endpoint OAuth {origin} ha inviato una risposta troppo grande.",
@@ -457,10 +493,12 @@
   "error.backend.editFinished": "Questa modifica è già conclusa.",
   "error.backend.editCancelled": "Questa modifica è stata annullata, quindi il messaggio conserva il testo originale.",
   "error.backend.editSaved": "Questa modifica è già salvata.",
+  "error.backend.editSavedDifferent":
     "Questa modifica era già stata salvata con un contenuto diverso. Le tue modifiche non sono state salvate.",
   "error.backend.useChannelTaskControlsWork": "Usa i controlli delle attività del canale per il lavoro del canale.",
   "error.backend.steerTurnChanged":
     "Il turno attivo è cambiato prima che fosse possibile indirizzare questo messaggio.",
+  "error.backend.steerUnsupported":
     "Questo provider non può indirizzare un turno già in corso. Il messaggio rimane in coda.",
   "error.backend.steerRoutineRun": "È in corso una routine. Il tuo messaggio resta in coda e parte dopo la routine.",
   "error.backend.steerQueuedOnly": "Solo i messaggi in coda possono essere indirizzati.",
@@ -517,24 +555,32 @@
     "Il computer usato da questo profilo apre solo siti pubblici. Non apre indirizzi di una rete locale, quindi la pagina non si è aperta.",
   "error.backend.browserCertificateUntrusted":
     "Il certificato di sicurezza di questo sito non è attendibile, quindi la pagina non si è aperta.",
+  "error.backend.browserLowMemory":
     "Questo server ha poca memoria, quindi il browser non può aprire un’altra scheda. Chiudi una scheda oppure attendi che gli altri agenti finiscano.",
   "error.backend.browserNoMemory":
     "Su questo server la memoria è quasi finita, quindi il browser non può aprire una scheda ora. Attendi che gli altri agenti finiscano, poi riprova.",
   "error.backend.browserOpenFailed": "Apertura di {url} non riuscita: {reason}",
+  "error.backend.popupSecureInput":
     "I popup sono bloccati durante l’inserimento sicuro. Termina o annulla l’inserimento sicuro, poi riprova dalla pagina.",
+  "error.backend.popupUnsupportedType":
     "Questo tipo di popup non è supportato. Usa un normale link o il pulsante di accesso nella pagina.",
+  "error.backend.popupUnsupportedAddress":
     "Questo popup usa un indirizzo non supportato. Usa un’opzione di accesso HTTP o HTTPS nella pagina.",
+  "error.backend.popupTabLimit":
     "Il limite di schede del browser è stato raggiunto. Chiudi una scheda, poi riprova dalla pagina.",
   "error.backend.popupLoadFailed": "Impossibile caricare il popup. Riprova l’accesso dalla pagina originale.",
   "error.backend.browserTabNotFound": "La scheda del browser non è stata trovata.",
   "error.backend.authActive": "L’autenticazione è già attiva.",
+  "error.backend.authWebPageRequired": "L'autenticazione sicura richiede HTTP/HTTPS.",
   "error.backend.authDigitsRange": "I codici di autenticazione devono avere da 4 a 12 cifre.",
   "error.backend.authExpired": "Richiesta di autenticazione scaduta.",
   "error.backend.authDigitsRequired": "Inserisci tutte le cifre richieste.",
   "error.backend.browserViewProtected": "La vista del browser è protetta durante l’autenticazione.",
   "error.backend.browserPreviewPageChanged": "La pagina del browser è cambiata durante l’anteprima. Riprova.",
   "error.backend.browserInputProtected": "L’input del browser è protetto durante l’autenticazione.",
+  "error.backend.mcpServerHttpCredentials":
     "Il server ha risposto con {status}. Verifica la chiave API o le altre credenziali.",
+  "error.backend.mcpServerHttpUrl":
     "Il server ha risposto {status}. Controlla l’URL. Il link potrebbe essere sbagliato, scaduto o eliminato.",
   "error.backend.mcpServerTemporaryFailure": "{host} ha un problema in questo momento. Riprova tra qualche minuto.",
   "error.backend.mcpServerBlocksNetwork":
@@ -597,3 +643,4 @@
   "error.backend.webhookDomainNotForwarded":
     "{domain} non invia le richieste webhook senza modifiche a hooks.openbot.run. Controlla il proxy, poi riprova.",
   "error.backend.dashboardPageChanged": "La pagina della dashboard è cambiata. Controllala e riprova.",
+} as const satisfies PartialTranslation<typeof source>;

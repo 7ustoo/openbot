@@ -14,6 +14,8 @@ export const messages = {
     "Откройте это приглашение в OpenBot. Приложение проверит сервер и попросит подтверждения перед подключением.",
   "sitePage.join.invalid":
     "Эта ссылка-приглашение недействительна или неполна. Попросите владельца сервера о новом приглашении.",
+  "sitePage.join.open": "Открыть OpenBot",
+  "sitePage.join.browser": "Открыть в браузере",
   "sitePage.join.noApp": "Нет приложения? {browser} или {download}.",
   "sitePage.join.noAppMobile": "Нет приложения? {browser}.",
   "sitePage.join.browserLink": "Присоединитесь в этом браузере",
@@ -23,7 +25,9 @@ export const messages = {
   "sitePage.join.mobile":
     "Если OpenBot установлен, нажмите «{open}». Также можно вставить эту ссылку в «Добавить сервер» в приложении.",
   "sitePage.join.email": "Если приглашение пришло по электронной почте, войдите в OpenBot с этим адресом.",
+  "sitePage.connect.title": "Вернуться в OpenBot",
   "sitePage.connect.failedTitle": "Подключение не завершено",
+  "sitePage.connect.openApp": "Открыть OpenBot",
   "sitePage.connect.tryAgainApp": "Повторить в OpenBot",
   "sitePage.connect.tryAgainBrowser": "Повторить в браузере",
   "sitePage.connect.doneInWebClient": "Ваша вкладка OpenBot завершает подключение к {name}. Эту вкладку можно закрыть.",
@@ -246,6 +250,7 @@ export const messages = {
   "sitePage.contact.message": "Сообщение",
   "sitePage.contact.optional": "Необязательно",
   "sitePage.contact.placeholder": "Чем мы можем помочь?",
+  "sitePage.contact.emailInvalid": "Введите корректный адрес эл. почты",
   "sitePage.contact.messageEmpty": "Напишите сообщение",
   "sitePage.contact.topic.setup": "Индивидуальная настройка",
   "sitePage.contact.topic.partnership": "Партнёрство",
@@ -254,6 +259,7 @@ export const messages = {
   "sitePage.contact.send": "Отправить",
   "sitePage.contact.sending": "Отправка…",
   "sitePage.contact.privacy": "Мы используем ваш адрес только для ответа.",
+  "sitePage.contact.privacyLink": "Конфиденциальность",
   "sitePage.contact.limited": "Слишком много сообщений. Попробуйте позже или напишите на {email}.",
   "sitePage.contact.failed": "Не удалось отправить. Попробуйте снова или напишите на {email}.",
   "sitePage.contact.sentTitle": "Сообщение отправлено",
@@ -289,12 +295,14 @@ export const messages = {
   "sitePage.marketplace.emptyAgentsCategory": "В этой категории пока нет агентов.",
   "sitePage.marketplace.emptySkillsCategory": "В этой категории пока нет навыков.",
   "sitePage.marketplace.emptyAgentsQuery": "Нет агентов по запросу «{query}».",
+  "sitePage.marketplace.emptySkillsQuery": "Нет навыков по запросу «{query}».",
   "sitePage.marketplace.emptyApps": "Нет подходящих приложений.",
   "sitePage.marketplace.breadcrumb": "Навигационная цепочка",
   "sitePage.marketplace.addToOpenBot": "Добавить в OpenBot",
   "sitePage.marketplace.addFromApp":
     "{name} добавляется в самом OpenBot. Установите приложение и снова откройте эту ссылку.",
   "sitePage.marketplace.downloadFor": "Скачать для {platform}",
+  "sitePage.marketplace.copyLink": "Копировать ссылку",
   "sitePage.marketplace.copied": "Скопировано",
   "sitePage.marketplace.trust.agentReviewed":
     "Создано другим пользователем OpenBot. OpenBot проверил это перед публикацией. После добавления может действовать от вашего имени.",
@@ -315,6 +323,7 @@ export const messages = {
   "sitePage.marketplace.routineOff": "Сначала выключена",
   "sitePage.marketplace.missing.title": "Нет в каталоге",
   "sitePage.marketplace.missing.body": "Автор удалил это, OpenBot не одобрил это, или ссылка неверна.",
+  "sitePage.marketplace.missing.open": "Открыть каталог",
   "sitePage.landing.title": "OpenBot: команда ИИ-агентов на вашем компьютере",
   "sitePage.landing.description":
     "Бесплатное приложение для компьютера, которое запускает ИИ-агентов командой прямо на вашем компьютере — с подпиской ChatGPT, Claude, Gemini или Grok, за которую вы уже платите, или с вашей собственной моделью.",
@@ -343,6 +352,7 @@ export const messages = {
   "sitePage.landing.machine.status.test": "{agent} запускает тесты с помощью {provider}.",
   "sitePage.landing.machine.channels": "Общие каналы",
   "sitePage.landing.machine.routines": "Рутины",
+  "sitePage.landing.machine.morning": "Утренняя сводка",
   "sitePage.landing.machine.daily": "Ежедневно",
   "sitePage.landing.machine.play": "Запустить анимацию",
   "sitePage.landing.machine.pause": "Приостановить анимацию",
@@ -383,6 +393,7 @@ export const messages = {
   "sitePage.landing.picture.persist.before": "Готово. Изменила 4 файла и написала миграцию.",
   "sitePage.landing.picture.persist.switch": "{agent} теперь работает на {provider}",
   "sitePage.landing.picture.persist.after": "Продолжаю с миграции биллинга. Дальше — её тест.",
+  "sitePage.landing.picture.local.title": "На этом компьютере",
   "sitePage.landing.picture.local.workspaces": "Рабочие пространства",
   "sitePage.landing.picture.local.conversations": "Разговоры",
   "sitePage.landing.picture.local.files": "Файлы",
@@ -413,6 +424,7 @@ export const messages = {
   "sitePage.landing.teams.statement": "ИИ-коллеги для всей компании.",
   "sitePage.landing.teams.description":
     "Мы запускаем OpenBot на управляемых серверах и настраиваем его под вашу команду и инструменты.",
+  "sitePage.landing.teams.contact": "Связаться с нами",
   "sitePage.landing.teams.learn": "Подробнее о Teams",
   "sitePage.landing.teams.servers.label": "Управляемые серверы",
   "sitePage.landing.teams.servers.title": "Всегда в работе",
@@ -459,6 +471,7 @@ export const messages = {
   "sitePage.landing.faq.safety.answer":
     "Агенты могут читать и изменять файлы, выполнять команды, пользоваться сетью и управлять встроенным браузером, не спрашивая каждый раз. Давайте им только те задачи, которым доверяете, и делайте резервные копии.",
   "sitePage.landing.faq.compare": "Сравнить OpenBot",
+  "sitePage.landing.download.title": "Скачать OpenBot",
   "sitePage.landing.download.description":
     "Выберите платформу. Запускайте Codex, Claude, Gemini, Grok, OpenCode, Muse Code, Pi или свою модель в одном приложении для компьютера и общайтесь с агентами с телефона.",
   "sitePage.landing.download.available": "Доступно",
@@ -478,6 +491,7 @@ export const messages = {
   "sitePage.referral.card.from": "От: {name}",
   "sitePage.referral.card.invite": "Приглашение",
   "sitePage.referral.card.offer": "скидка на первый платёж",
+  "sitePage.referral.card.code": "Код приглашения",
   "sitePage.referral.keep": {
     one: "Этот браузер хранит код {count} день.",
     few: "Этот браузер хранит код {count} дня.",
@@ -538,6 +552,7 @@ export const messages = {
   "sitePage.site.cta.title": "Знакомьтесь с первым коллегой",
   "sitePage.site.cta.description":
     "Запускайте Codex, Claude, Gemini, Grok или свою модель по подпискам, за которые вы уже платите, — у каждого агента своё рабочее пространство и контекст. Ваша работа остаётся на вашем компьютере.",
+  "sitePage.site.downloadOpenBot": "Скачать OpenBot",
   "sitePage.site.contact": "Контакты",
   "sitePage.site.footer.description":
     "Постоянные ИИ-коллеги на вашем компьютере. Запускайте Codex, Claude, Gemini, Grok, Muse Code, Pi или свою модель по подпискам, за которые вы уже платите.",
@@ -547,6 +562,7 @@ export const messages = {
   "sitePage.site.footer.marketplace": "Каталог",
   "sitePage.site.footer.teams": "Teams",
   "sitePage.site.footer.license": "Лицензия",
+  "sitePage.site.footer.privacy": "Политика конфиденциальности",
   "sitePage.site.footer.terms": "Условия",
   "sitePage.site.footer.commercialLicense": "Коммерческая лицензия",
   "sitePage.site.footer.troubleshooting": "Решение проблем",

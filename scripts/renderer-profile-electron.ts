@@ -6,8 +6,8 @@ import { app, BrowserWindow, protocol, type WebContents } from "electron";
 import { HostAnalytics, type HostOpenPanelClient } from "../src/main/analytics";
 import { isRendererProfileFrame, isRendererProfileStack } from "../src/main/main-loop-profile";
 import { RendererProfiler } from "../src/main/renderer-profile";
+import { argument } from "./electron-fixture";
 
-};
 const reportPath = argument("report-path");
 const runId = argument("run-id");
 

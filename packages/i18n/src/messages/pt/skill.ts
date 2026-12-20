@@ -1,3 +1,8 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/skill";
+
+export const messages = {
+  "skill.title": "Habilidades",
   "skill.close": "Fechar as habilidades",
   "skill.detailsDescription": "Detalhes sobre {name}",
   "skill.assignedDescription": "Habilidades dadas a {name}",
@@ -10,8 +15,12 @@
   "skill.emptyAssigned": "Nenhuma habilidade foi atribuída a este agente ainda.",
   "skill.folderSkill": "O OpenBot não instalou esta habilidade. Edite-a ou remova-a em {location}.",
   "skill.moreFor": "Mais opções para {name}",
+  "skill.update": "Atualizar",
+  "skill.updateName": "Atualizar {name}",
   "skill.enableName": "Ligar {name}",
   "skill.repair": "Consertar",
+  "skill.uninstall": "Desinstalar",
+  "skill.version": "v{version}",
   "skill.versionUpdate": "v{installed} · disponível: v{available}",
   "skill.loadFailed": "Falha ao carregar as habilidades.",
   "skill.loadDetailsFailed": "Falha ao carregar os detalhes da habilidade.",
@@ -21,7 +30,9 @@
   "skill.updateFailed": "Falha ao atualizar a habilidade.",
   "skill.confirm.replaceTitle": "Substituir as alterações locais?",
   "skill.confirm.removeTitle": "Quer remover esta habilidade?",
+  "skill.confirm.replaceBody":
     "Atualizar esta habilidade substitui os arquivos locais pelo pacote mais recente dela. As suas edições nesta pasta de habilidade serão perdidas.",
+  "skill.confirm.removeModifiedBody":
     "Esta habilidade tem alterações locais na área de trabalho do agente. Remover exclui esses arquivos. As mensagens originais do chat continuam.",
   "skill.confirm.removeBody": "O OpenBot removerá esta habilidade do agente. O histórico do chat continua.",
   "skill.confirm.replace": "Trocar habilidade",
@@ -29,10 +40,12 @@
   "skill.unavailable.readOnly": "As habilidades remotas são somente leitura.",
   "skill.unavailable.add": "Adicione esta habilidade para testá-la.",
   "skill.unavailable.repair": "Repare esta habilidade para testá-la.",
+  "skill.unavailable.updateVersion": "Atualize esta habilidade para testar esta versão.",
   "skill.unavailable.updateRevision": "Atualize esta habilidade para testar esta revisão.",
   "skill.unavailable.saving": "Espere esta habilidade terminar de ser salva e depois teste-a.",
   "skill.unavailable.composer": "O campo de mensagem do agente não está disponível.",
   "skill.toolbar.source": "Fonte da habilidade",
+  "skill.toolbar.all": "Todas",
   "skill.toolbar.local": "Locais",
   "skill.toolbar.enabled": "Ativas",
   "skill.toolbar.create": "Nova habilidade",
@@ -60,4 +73,6 @@
   },
   "skill.marketplace.undone": "A alteração em {name} foi desfeita.",
   "skill.marketplace.confirmAgents": "Agentes: {agents}.",
+  "skill.marketplace.limitReason": "Um agente pode ter até {limit} habilidades.",
   "skill.marketplace.cannotRemove": "O OpenBot não pode remover uma habilidade integrada nem uma que ele não instalou.",
+} as const satisfies PartialTranslation<typeof source>;

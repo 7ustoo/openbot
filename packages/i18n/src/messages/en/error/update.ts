@@ -27,6 +27,8 @@ export const messages = defineMessages("error.update", {
     "Updates on this Mac are installed by the host. The update stays ready until the host's maintenance runs.",
   "error.update.siblingSession":
     "Another OpenBot session is still running from this application. Stop OpenBot in every other macOS user account first, then install the update again.",
+  "error.update.siblingSessionSameAccount":
+    "Another OpenBot process is still running in this user account. Quit it, then install the update again.",
   "error.update.siblingCheckFailed": "Could not verify other OpenBot sessions. Try again before installing.",
   "error.update.readOnlyLocation":
     "OpenBot cannot install updates from this location. Quit OpenBot. In Finder, drag OpenBot into the Applications folder (if it is already there, drag it out and back in). Then open OpenBot and install the update again.",

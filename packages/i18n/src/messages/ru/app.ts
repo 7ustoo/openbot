@@ -1,9 +1,17 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/app";
+
+export const messages = {
   "app.loading": "Загружаем OpenBot",
   "app.leftPanel.resize": "Изменить ширину левой панели",
+  "app.host.thisMac": "Этот Mac",
+  "app.host.thisComputer": "Этот компьютер",
   "app.agent.noMessages": "Пока нет ни одного сообщения",
   "app.action.unavailable": "Это действие сейчас недоступно",
   "app.error.actionFailed": "Действие не выполнено. Попробуйте ещё раз.",
   "app.errorStatus.queueLoad": "Не удалось загрузить сообщения в очереди",
+  "app.errorStatus.answer": "Не удалось отправить ответ",
+  "app.errorStatus.approval": "Не удалось отправить решение",
   "app.errorStatus.browserTakeover": "Не удалось завершить перехват браузера",
   "app.errorStatus.cancel": "Не удалось отменить сообщение в очереди",
   "app.errorStatus.waitCancel": "Не удалось отменить ожидание",
@@ -11,6 +19,7 @@
   "app.errorStatus.edit": "Не удалось изменить сообщение в очереди",
   "app.errorStatus.reorder": "Не удалось изменить порядок очереди",
   "app.errorStatus.stop": "Не удалось остановить агента",
+  "app.errorStatus.messageLoad": "Не удалось загрузить сообщения",
   "app.errorStatus.acknowledge": "Не удалось закрыть уведомление об ошибке",
   "app.provider.connected": "{name}: подключено",
   "app.provider.signedInAs": "Вы вошли как {account}.",
@@ -23,12 +32,14 @@
   "app.provider.restartFailed": "{name} не удалось перезапустить",
   "app.provider.included": "{name} уже входит в состав OpenBot.",
   "app.clipboard.copyFailed": "Текст не удалось скопировать.",
+  "app.avatar.type": "Выберите изображение PNG, JPEG, GIF или WebP.",
   "app.avatar.size": "Выберите изображение меньше 10 МБ.",
   "app.avatar.processingUnavailable": "Изображения сейчас нельзя обработать.",
   "app.avatar.tooLarge": "OpenBot не смог достаточно уменьшить это изображение. Выберите более простое изображение.",
   "app.avatar.processFailed": "OpenBot не удалось обработать это изображение.",
   "app.chart.total": "Всего",
   "app.modelVariant.default": "Стандартная",
+  "app.qrCode.label": "QR-код",
   "app.qrCode.unavailable": "QR-кода нет",
   "app.questionnaire.progress": "Ход ответов на вопросы",
   "app.questionnaire.step": "Вопрос {current}/{total}",
@@ -88,6 +99,7 @@
   "app.page.serverFallback": "Сервер",
   "app.help.label": "Справка",
   "app.help.whatsNew": "Что нового",
+  "app.help.changelog": "Полный список изменений",
   "app.help.guides": "Руководства",
   "app.help.discord": "Присоединиться к Discord",
   "app.help.reportProblem": "Сообщить о проблеме",
@@ -132,6 +144,7 @@
   "app.rail.mediaCreditsMeta": "Кредиты",
   "app.rail.mediaCreditsWindow": "{credits} из {quota} кредитов команды",
   "app.settingsPage.title": "Ваши настройки",
+  "app.settingsPage.serverSettings": "Настройки сервера {server}",
   "app.settingsPage.search": "Поиск в настройках",
   "app.settingsPage.searchPlaceholder": "Поиск в настройках…",
   "app.settingsPage.results": "Результаты поиска в настройках",
@@ -143,5 +156,8 @@
     many: "{count} подходящих настроек.",
     other: "{count} подходящей настройки.",
   },
+  "app.standingApproval.description":
     "Агент {name} перейдёт в режим «Полный доступ». Он будет без повторных вопросов выполнять команды и инструменты, изменять файлы, публиковать сайты и расширять собственный доступ к файловой системе и сети на компьютере, где запущен. Это можно изменить в настройках разрешений агента.",
+  "app.standingApproval.descriptionUnnamed":
     "Этот агент перейдёт в режим «Полный доступ». Он будет без повторных вопросов выполнять команды и инструменты, изменять файлы, публиковать сайты и расширять собственный доступ к файловой системе и сети на компьютере, где запущен. Это можно изменить в настройках разрешений агента.",
+} as const satisfies PartialTranslation<typeof source>;

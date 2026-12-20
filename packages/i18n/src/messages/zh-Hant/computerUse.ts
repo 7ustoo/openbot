@@ -36,6 +36,7 @@ export const messages = {
   "computerUse.compact.description": "讓 OpenBot 檢視這台電腦上的應用並與之互動。",
   "computerUse.granted": "已授權",
   "computerUse.opening": "開啟中…",
+  "computerUse.manage": "管理",
   "computerUse.grant": "授權",
   "computerUse.manageLabel": "管理「{permission}」",
   "computerUse.grantLabel": "授權{permission}",

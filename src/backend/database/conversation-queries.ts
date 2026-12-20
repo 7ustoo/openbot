@@ -326,6 +326,8 @@ export class ConversationQueries {
       turns.set(threadId, [...(turns.get(threadId) ?? []), requiredStringColumn(row, "turn_id")]);
     }
     return turns;
+  }
+
   readSentMessageStats(): SentMessageStats {
     const row = databaseRow(
       this.#core.connection

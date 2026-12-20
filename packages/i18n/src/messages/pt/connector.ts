@@ -1,11 +1,21 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/connector";
+
+export const messages = {
+  "connector.github.title": "GitHub",
+  "connector.github.description":
     "Todos os agentes neste computador podem usar seus repositórios, issues e pull requests do GitHub, além do gh e do git.",
   "connector.github.connect": "Conectar o GitHub",
   "connector.github.pendingTitle": "Insira este código no GitHub",
   "connector.github.pendingDescription": "O GitHub foi aberto no seu navegador. Digite o código lá para conectar.",
   "connector.github.waiting": "Esperando o GitHub",
   "connector.github.copyCode": "Copiar o código",
+  "connector.github.codeCopied": "Copiado",
   "connector.github.openGitHub": "Abrir o GitHub",
+  "connector.github.cancel": "Cancelar",
   "connector.github.connectedAs": "Conta conectada: @{login}",
+  "connector.github.repositoriesTitle": "Repositórios",
+  "connector.github.repositoriesDescription":
     "Os agentes só podem usar os repositórios em que o app OpenBot do GitHub está instalado.",
   "connector.github.chooseRepositories": "Selecionar repositórios",
   "connector.github.repositoriesLoading": "Lendo os repositórios no GitHub",
@@ -15,12 +25,18 @@
     one: "Mais {count} repositório",
     other: "Mais {count} repositórios",
   },
+  "connector.github.private": "Privado",
+  "connector.github.disconnect": "Desconectar",
   "connector.github.disconnectTitle": "Desconectar o GitHub",
   "connector.github.disconnectSummary": "Todos os agentes perdem o GitHub. Seus chats e arquivos permanecem.",
   "connector.github.expiredTitle": "A conexão com o GitHub perdeu a validade",
   "connector.github.expiredDescription": "Conecte-se de novo como @{login} para dar o GitHub de volta aos agentes.",
+  "connector.github.reconnect": "Reconectar",
   "connector.github.actionFailed": "O OpenBot não pôde alterar a conexão com o GitHub.",
+  "connector.github.statusConnected": "Conectado",
+  "connector.github.statusConnecting": "Conectando",
   "connector.github.statusExpired": "Expirado",
+  "connector.github.accountTitle": "Conta",
   "connector.github.filterPlaceholder": {
     one: "Filtrar por {count} repositório",
     other: "Filtrar por {count} repositórios",
@@ -28,12 +44,15 @@
   "connector.github.filterLabel": "Filtrar os repositórios",
   "connector.github.noMatch": "Nenhum repositório coincide com “{query}”.",
   "connector.github.stepSignIn": "Fazer login",
+  "connector.github.stepConnected": "Conectado",
   "connector.github.requestingCode": "O OpenBot está pedindo um código ao GitHub.",
   "connector.github.codeLabel": "Código: {code}",
   "connector.github.failedTitle": "O GitHub não foi conectado",
   "connector.github.cancelConnecting": "Cancelar a conexão com o GitHub",
+  "connector.github.connectedSummary": {
     one: "{count} repositório · todos os agentes deste computador",
     other: "{count} repositórios · todos os agentes deste computador",
+  },
   "connector.github.done": "Pronto",
   "connector.github.later": "Depois",
   "connector.github.disconnectConfirmTitle": "Desconectar o GitHub?",
@@ -50,6 +69,7 @@
   "connector.github.disconnectConfirmDescriptionHost": "Desconectar remove o login de @{login} de {host}.",
   "connector.github.disconnectEffectKeptHost": "Os chats, arquivos e a memória dos agentes continuam em {host}.",
   "connector.github.keepConnected": "Continuar conectado",
+  "connector.github.close": "Fechar",
   "connector.github.accountsTitle": "Contas",
   "connector.github.accountsDescription":
     "Os agentes usam a conta que acede a cada repositório. A primeira conta é a predefinida.",
@@ -66,32 +86,47 @@
   "connector.dangerZone": "Área de risco",
   "connector.statusUnknown": "Desconhecido",
   "connector.readFailed": "O OpenBot não conseguiu ler o estado desta conexão.",
+  "connector.slack.title": "Slack",
+  "connector.slack.description":
     "As pessoas mencionam @OpenBot no Slack ou enviam uma mensagem direta a ele. O Orquestrador do Slack consulta o agente certo e responde.",
+  "connector.slack.statusConnected": "Conectado",
   "connector.slack.statusAttention": "Requer atenção",
   "connector.slack.summaryConnected": "{workspace} · O Slack Orchestrator responde",
   "connector.slack.summaryNoAgent": "{workspace} · Ainda nenhum agente responde",
+  "connector.slack.attentionTitle": {
     one: "{count} espaço de trabalho requer atenção",
     other: "{count} espaços de trabalho requerem atenção",
+  },
   "connector.slack.attentionDescription": "O status abaixo diz o que fazer.",
   "connector.slack.connect": "Conectar o Slack",
   "connector.slack.addAgent": "Incluir agente",
   "connector.slack.actionFailed": "O Slack recusou a alteração",
   "connector.slack.workspaceTitle": "Espaços de trabalho",
   "connector.slack.workspaceDescription": "As pessoas mencionam @OpenBot ou enviam uma mensagem direta a ele.",
+  "connector.slack.disconnectWorkspace": "Desconectar",
   "connector.slack.disconnectAllTitle": "Desconectar Slack",
   "connector.slack.disconnectAllSummary":
     "Todos os workspaces são desconectados. Ninguém poderá falar com seus agentes pelo @OpenBot.",
   "connector.slack.disconnectAllSummaryOrchestrator":
     "Todos os workspaces são desconectados. O Orquestrador do Slack e as conversas dele são excluídos do OpenBot.",
+  "connector.slack.missingScopes":
     "O OpenBot não tem estas permissões no Slack: {scopes}. Desconecte o espaço de trabalho e conecte-o de novo.",
   "connector.slack.retryAt": "O Slack pediu que o OpenBot aguarde. Ele tenta de novo às {time}.",
+  "connector.slack.reconnect": "Reconectar",
   "connector.slack.pause": "Pausar",
+  "connector.slack.resume": "Retomar",
+  "connector.slack.rowAction": "{action}: {name}",
   "connector.slack.orchestratorTitle": "Slack Orchestrator",
+  "connector.slack.orchestratorDescription":
     "Este agente recebe todas as solicitações do Slack. Ele responde sozinho às curtas, passa o restante ao agente certo e publica a resposta na conversa.",
   "connector.slack.orchestratorNone": "Ainda nenhum agente responde",
   "connector.slack.orchestratorNoneDescription": "Adicione o Orquestrador do Slack, ou o Slack não recebe resposta.",
+  "connector.slack.inviteNote":
     "O OpenBot entra sozinho em todos os canais públicos, inclusive nos novos. Em um canal privado, convide-o: /invite @OpenBot.",
+  "connector.slack.stepWorkspace": "Espaço de trabalho",
+  "connector.slack.stepAgent": "Agente",
   "connector.slack.connectTitle": "Conectar um espaço de trabalho no Slack",
+  "connector.slack.connectDescription":
     "O OpenBot instala um app no espaço de trabalho, chamado OpenBot, e entra em todos os canais públicos.",
   "connector.slack.connectStepBrowser": "O Slack abrirá no seu navegador",
   "connector.slack.connectStepAllow": "Selecione o espaço de trabalho no canto superior direito e clique em Permitir",
@@ -99,23 +134,28 @@
   "connector.slack.connectInSlack": "Conectar pelo Slack",
   "connector.slack.connectWaiting": "Aguardando o Slack. Conclua a instalação no navegador.",
   "connector.slack.agentStepTitle": "Adicionar o Slack Orchestrator",
+  "connector.slack.agentStepDescription":
     "Este novo agente responde a tudo o que as pessoas enviam para @OpenBot em {workspace}.",
   "connector.slack.orchestratorName": "Slack Orchestrator",
   "connector.slack.orchestratorRole": "Responde no Slack e pergunta à equipe",
   "connector.slack.orchestratorDoesReceive": "Todas as solicitações do Slack chegam primeiro a ele",
   "connector.slack.orchestratorDoesDelegate": "Entrega cada tarefa ao agente mais adequado",
   "connector.slack.orchestratorDoesAnswer": "Publica a resposta no tópico do Slack",
+  "connector.slack.orchestratorModel": "Modelo",
   "connector.slack.doneTitle": "O OpenBot está ativo em {workspace}",
   "connector.slack.doneDescription": "Mencione @OpenBot em qualquer canal público ou envie uma mensagem direta a ele.",
   "connector.slack.done": "Pronto",
   "connector.slack.disconnectTitle": "Desconectar de {workspace}?",
+  "connector.slack.disconnectDescription":
     "O OpenBot deixa de responder em {workspace} e remove o token do Slack deste computador.",
   "connector.slack.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove o token do Slack de {host}.",
+  "connector.slack.disconnectEffect":
     "As pessoas em {workspace} não conseguem mais falar com seus agentes por meio de @OpenBot.",
   "connector.slack.removeEffectKept": "As conversas e o Orquestrador do Slack permanecem no OpenBot.",
   "connector.slack.removeEffectDeleted": "O Orquestrador do Slack e as conversas dele são excluídos do OpenBot.",
   "connector.slack.keep": "Continuar conectado",
+  "connector.slack.close": "Fechar",
   "connector.slack.addWorkspace": "Adicionar espaço de trabalho",
   "connector.slack.limitReached": {
     one: "Você pode conectar no máximo {count} espaço de trabalho.",
@@ -129,12 +169,16 @@
   "connector.discord.description":
     "As pessoas mencionam @OpenBot em um canal de um servidor do Discord. O Orquestrador do Discord consulta o agente certo e responde.",
   "connector.discord.statusConnected": "Conectado",
+  "connector.discord.statusAttention": "Precisa de atenção",
   "connector.discord.summaryConnected": "{workspace} · O Orquestrador do Discord responde",
+  "connector.discord.summaryNoAgent": "{workspace} · Nenhum agente responde ainda",
   "connector.discord.attentionTitle": {
     one: "{count} servidor do Discord precisa de atenção",
     other: "{count} servidores do Discord precisam de atenção",
   },
+  "connector.discord.attentionDescription": "O estado abaixo informa o que fazer.",
   "connector.discord.connect": "Conectar Discord",
+  "connector.discord.addAgent": "Adicionar agente",
   "connector.discord.actionFailed": "O Discord não aceitou a alteração",
   "connector.discord.workspaceTitle": "Servidores do Discord",
   "connector.discord.workspaceDescription": "Mencione @OpenBot em um canal. Responda ao OpenBot para continuar.",
@@ -154,6 +198,7 @@
   "connector.discord.orchestratorTitle": "Orquestrador do Discord",
   "connector.discord.orchestratorDescription":
     "Este agente recebe todas as solicitações do Discord. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e responde no canal.",
+  "connector.discord.orchestratorNone": "Nenhum agente responde ainda",
   "connector.discord.orchestratorNoneDescription":
     "Adicione o Orquestrador do Discord para que o Discord receba respostas.",
   "connector.discord.channelsNote": "O OpenBot vê os canais que a função dele pode visualizar.",
@@ -167,12 +212,15 @@
   "connector.discord.connectInDiscord": "Conectar no Discord",
   "connector.discord.connectWaiting": "Aguardando o Discord. Conclua a autorização no seu navegador.",
   "connector.discord.agentStepTitle": "Adicionar o Orquestrador do Discord",
+  "connector.discord.agentStepDescription":
     "Este novo agente responde a tudo o que as pessoas enviam para @OpenBot em {workspace}.",
   "connector.discord.orchestratorName": "Orquestrador do Discord",
   "connector.discord.orchestratorRole": "Responde no Discord e consulta a equipe",
   "connector.discord.orchestratorDoesReceive": "Recebe primeiro todas as solicitações do Discord",
+  "connector.discord.orchestratorDoesDelegate": "Atribui cada tarefa ao agente mais adequado",
   "connector.discord.orchestratorDoesAnswer": "Responde no canal do Discord",
   "connector.discord.orchestratorModel": "Modelo",
+  "connector.discord.doneTitle": "O OpenBot está em {workspace}",
   "connector.discord.doneDescription": "Mencione @OpenBot em um canal. Responda ao OpenBot para continuar.",
   "connector.discord.done": "Concluir",
   "connector.discord.disconnectTitle": "Desconectar {workspace}?",
@@ -180,9 +228,11 @@
     "O OpenBot para de responder em {workspace} e remove a conexão do Discord deste computador.",
   "connector.discord.disconnectDescriptionHost":
     "O OpenBot para de responder em {workspace} e remove a conexão do Discord de {host}.",
+  "connector.discord.disconnectEffect":
     "As pessoas em {workspace} não conseguem mais falar com seus agentes por meio de @OpenBot.",
   "connector.discord.removeEffectKept": "As conversas e o Orquestrador do Discord continuam no OpenBot.",
   "connector.discord.removeEffectDeleted": "O Orquestrador do Discord e as conversas dele são excluídos do OpenBot.",
+  "connector.discord.keep": "Manter conectado",
   "connector.discord.close": "Fechar",
   "connector.discord.addWorkspace": "Adicionar servidor do Discord",
   "connector.discord.limitReached": {
@@ -212,6 +262,7 @@
   "connector.telegram.description":
     "Adicione o bot do OpenBot a um grupo do Telegram ou abra um chat direto com ele. O Orquestrador do Telegram consulta o agente certo e responde.",
   "connector.telegram.statusConnected": "Conectado",
+  "connector.telegram.statusAttention": "Precisa de atenção",
   "connector.telegram.summaryConnected": {
     one: "{count} chat · O Orquestrador do Telegram responde",
     other: "{count} chats · O Orquestrador do Telegram responde",
@@ -224,7 +275,9 @@
     one: "{count} chat precisa de atenção",
     other: "{count} chats precisam de atenção",
   },
+  "connector.telegram.attentionDescription": "O estado abaixo informa o que fazer.",
   "connector.telegram.connect": "Conectar Telegram",
+  "connector.telegram.addAgent": "Adicionar agente",
   "connector.telegram.actionFailed": "O Telegram não aceitou a alteração",
   "connector.telegram.chatsTitle": "Chats",
   "connector.telegram.groupDescription": "As pessoas mencionam o bot ou respondem às mensagens dele.",
@@ -255,6 +308,7 @@
   "connector.telegram.orchestratorTitle": "Orquestrador do Telegram",
   "connector.telegram.orchestratorDescription":
     "Este agente recebe as mensagens para o OpenBot de todos os seus chats do Telegram. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e publica a resposta no chat.",
+  "connector.telegram.orchestratorNone": "Nenhum agente responde ainda",
   "connector.telegram.orchestratorNoneDescription":
     "Adicione o Orquestrador do Telegram para que o Telegram receba respostas.",
   "connector.telegram.mentionNote":
@@ -274,8 +328,10 @@
   "connector.telegram.orchestratorName": "Orquestrador do Telegram",
   "connector.telegram.orchestratorRole": "Responde no Telegram e consulta a equipe",
   "connector.telegram.orchestratorDoesReceive": "Recebe primeiro todas as mensagens do Telegram para o OpenBot",
+  "connector.telegram.orchestratorDoesDelegate": "Atribui cada tarefa ao agente mais adequado",
   "connector.telegram.orchestratorDoesAnswer": "Publica a resposta no chat do Telegram",
   "connector.telegram.orchestratorModel": "Modelo",
+  "connector.telegram.doneTitle": "O OpenBot está em {chat}",
   "connector.telegram.done": "Concluir",
   "connector.telegram.disconnectTitle": "Desconectar {chat}?",
   "connector.telegram.leaveDescription": "O bot do OpenBot sai de {chat} e o OpenBot para de responder lá.",
@@ -284,6 +340,7 @@
   "connector.telegram.removeEffectKept": "As conversas e o Orquestrador do Telegram continuam no OpenBot.",
   "connector.telegram.removeEffectDeleted":
     "Este é o último chat, então o Orquestrador do Telegram e as conversas dele são excluídos do OpenBot.",
+  "connector.telegram.keep": "Manter conectado",
   "connector.telegram.close": "Fechar",
   "connector.whatsapp.title": "WhatsApp",
   "connector.whatsapp.description":
@@ -291,6 +348,7 @@
   "connector.whatsapp.descriptionHost":
     "Vincule um número do WhatsApp a este servidor. O Orquestrador do WhatsApp consulta o agente certo e responde.",
   "connector.whatsapp.statusConnected": "Conectado",
+  "connector.whatsapp.statusAttention": "Precisa de atenção",
   "connector.whatsapp.summaryConnected": {
     one: "{count} número · O Orquestrador do WhatsApp responde",
     other: "{count} números · O Orquestrador do WhatsApp responde",
@@ -303,7 +361,9 @@
     one: "{count} número precisa de atenção",
     other: "{count} números precisam de atenção",
   },
+  "connector.whatsapp.attentionDescription": "O estado abaixo informa o que fazer.",
   "connector.whatsapp.connect": "Vincular WhatsApp",
+  "connector.whatsapp.addAgent": "Adicionar agente",
   "connector.whatsapp.actionFailed": "O WhatsApp não aceitou a alteração",
   "connector.whatsapp.numbersTitle": "Números",
   "connector.whatsapp.linkNumber": "Vincular um número",
@@ -347,6 +407,7 @@
   "connector.whatsapp.orchestratorTitle": "Orquestrador do WhatsApp",
   "connector.whatsapp.orchestratorDescription":
     "Este agente recebe as mensagens para o OpenBot de todos os seus números vinculados. Ele mesmo responde às curtas, encaminha o restante do trabalho ao agente certo e responde no WhatsApp.",
+  "connector.whatsapp.orchestratorNone": "Nenhum agente responde ainda",
   "connector.whatsapp.orchestratorNoneDescription":
     "Adicione o Orquestrador do WhatsApp para que o WhatsApp receba respostas.",
   "connector.whatsapp.note":
@@ -399,6 +460,7 @@
   "connector.whatsapp.orchestratorName": "Orquestrador do WhatsApp",
   "connector.whatsapp.orchestratorRole": "Responde no WhatsApp e consulta a equipe",
   "connector.whatsapp.orchestratorDoesReceive": "Recebe primeiro todas as mensagens do WhatsApp para o OpenBot",
+  "connector.whatsapp.orchestratorDoesDelegate": "Atribui cada tarefa ao agente mais adequado",
   "connector.whatsapp.orchestratorDoesAnswer": "Responde no chat do WhatsApp",
   "connector.whatsapp.orchestratorModel": "Modelo",
   "connector.whatsapp.doneTitle": "O OpenBot está vinculado a {number}",
@@ -503,11 +565,23 @@
     "{host} se conecta com um token de conta de serviço. No 1Password.com, crie uma conta de serviço que possa ler apenas o cofre que você compartilha com o OpenBot e cole o token dela aqui. {host} verifica o token e o guarda; este computador não. Os agentes nunca veem uma senha.",
   "connector.onePassword.disconnectSummaryHost":
     "{host} esquece o token. O cofre e a conta de serviço continuam no 1Password; remova-os lá se não precisar mais deles.",
+  "connector.bitwarden.title": "Bitwarden",
+  "connector.bitwarden.description": "Preencher logins do navegador a partir do Bitwarden.",
+  "connector.bitwarden.setup":
+    "Instale a CLI do Bitwarden e entre com bw login. Crie uma pasta chamada Shared with OpenBot e coloque nela apenas os logins que os agentes podem usar. Execute bw unlock --raw e cole a chave de sessão abaixo. Não cole sua senha mestra.",
+  "connector.bitwarden.scope":
+    "Todos os agentes deste computador podem usar logins correspondentes em Shared with OpenBot. O OpenBot usa origens HTTPS exatas. Ele não usa itens que exigem senha mestra ou regra personalizada de URI.",
+  "connector.bitwarden.session":
+    "A chave de sessão fica na memória. Conecte de novo após 8 horas sem uso do cofre ou após o OpenBot fechar. Desconectar interrompe o acesso do OpenBot; não bloqueia outros clientes Bitwarden.",
+  "connector.bitwarden.sessionKey": "Chave de sessão do Bitwarden",
+  "connector.bitwarden.connect": "Conectar Bitwarden",
+  "connector.bitwarden.disconnect": "Desconectar Bitwarden",
   "connector.bitwarden.disconnectAction": "Desconectar",
   "connector.bitwarden.disconnectSummary":
     "O OpenBot esquece a chave de sessão. Os agentes não podem mais preencher logins do Bitwarden. Os outros clientes do Bitwarden continuam desbloqueados.",
   "connector.bitwarden.disconnectSummaryHost":
     "{host} remove a chave de API e a senha mestra. Os agentes em {host} não podem mais preencher logins do Bitwarden.",
+  "connector.bitwarden.connected": "Conectado",
   "connector.bitwarden.actionFailed": "O OpenBot não conseguiu alterar a conexão com o Bitwarden.",
   "connector.bitwarden.descriptionHost":
     "Preencha logins do navegador em {host} a partir do Bitwarden ou do Vaultwarden.",
@@ -517,6 +591,7 @@
     "Todos os agentes em {host} podem usar os logins correspondentes em Shared with OpenBot. O OpenBot usa origens HTTPS exatas. Ele não usa itens que pedem a senha mestra nem itens com uma regra personalizada de correspondência de URI.",
   "connector.bitwarden.sessionHost":
     "{host} guarda a chave de API e a senha mestra criptografadas, para desbloquear de novo depois de reiniciar. Este computador não as guarda. Desconectar as remove de {host}. {host} precisa acessar o endereço do servidor por HTTPS.",
+  "connector.bitwarden.serverUrl": "Endereço do servidor",
   "connector.bitwarden.folderTitle": "Pasta compartilhada",
   "connector.bitwarden.folderDescription":
     "Mova um login para esta pasta no Bitwarden para que os agentes possam usá-lo. Remova-o para parar.",
@@ -595,3 +670,4 @@
     "O OpenBot exclui a chave de acesso dele em {host}. O cofre e os logins dele ficam na sua conta Proton.",
   "connector.protonPass.disconnect": "Desconectar",
   "connector.protonPass.actionFailed": "O OpenBot não conseguiu alterar a conexão do Proton Pass.",
+} as const satisfies PartialTranslation<typeof source>;

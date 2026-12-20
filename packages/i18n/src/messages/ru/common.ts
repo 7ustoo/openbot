@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/common";
+
+export const messages = {
   "common.statusMessages.title": "Сообщения о состоянии",
   "common.statusMessages.working": "В работе",
   "common.statusMessages.queued": "Ожидание",
@@ -8,10 +12,21 @@
   "common.statusMessages.noAnswer": "Нет письменного ответа",
   "common.statusMessages.hint": "Оставьте поле пустым, чтобы использовать стандартное сообщение.",
   "common.cancel": "Отменить",
+  "common.save": "Сохранить",
+  "common.close": "Закрыть",
+  "common.delete": "Удалить",
+  "common.remove": "Убрать",
   "common.edit": "Править",
+  "common.rename": "Переименовать",
   "common.retry": "Ещё раз",
   "common.copy": "Скопировать",
+  "common.copied": "Скопировано",
+  "common.done": "Готово",
+  "common.back": "Назад",
   "common.continue": "Далее",
+  "common.add": "Добавить",
+  "common.create": "Создать",
+  "common.open": "Открыть",
   "common.search": "Найти",
   "common.noMatches": "Нет совпадений",
   "common.loading": "Загружаем…",
@@ -25,3 +40,4 @@
   "common.scrollRight": "Прокрутить вправо",
   "common.scrollUp": "Прокрутить вверх",
   "common.scrollDown": "Прокрутить вниз",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/shared";
+
+export const messages = {
   "mobile.shared.crop.choose": "Tamam",
   "mobile.shared.crop.label": "Fotoğrafı kes",
   "mobile.shared.crop.hint": "Fotoğrafı taşımak için sürükleyin. Ölçeklemek için çimdikleyin.",
@@ -25,3 +29,4 @@
   "mobile.shared.unavailable.updateBody": "Bunu telefonunuzda kullanmak için bu sunucudaki OpenBot'u güncelleyin.",
   "mobile.shared.unavailable.offlineTitle": "Bu sunucu çevrimdışı",
   "mobile.shared.unavailable.offlineBody": "Sunucu bağlandığında bu görünür.",
+} as const satisfies PartialTranslation<typeof source>;

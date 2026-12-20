@@ -193,6 +193,8 @@ export const messages = {
   "routine.calendar.viewDay": "按日",
   "routine.calendar.viewWeek": "按周",
 
+  "routine.calendar.viewMonth": "月",
+  "routine.calendar.range": "{start} – {end}",
   "routine.calendar.clockChange": "{day}時鐘會調整。自動化任務保持本機時間。",
   "routine.calendar.openDay": "顯示{day}",
   "routine.calendar.runLabel": "{name}，{time}，{status}",

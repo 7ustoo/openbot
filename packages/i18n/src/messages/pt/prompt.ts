@@ -1,4 +1,9 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/prompt";
+
+export const messages = {
   "prompt.question.label": "Perguntas feitas pelo agente",
+  "prompt.question.cancelled": "Perguntas canceladas",
   "prompt.question.expired": "Perguntas vencidas",
   "prompt.question.answersSent": "Respostas já enviadas",
   "prompt.question.skipped": "Pulada",
@@ -10,11 +15,15 @@
   "prompt.question.skip": "Ignorar",
   "prompt.question.chooseAll": "Escolha todas as opções que se aplicam.",
   "prompt.question.somethingElse": "Outra coisa",
+  "prompt.question.typeAnswer": "Digite sua resposta",
   "prompt.question.emptyTitle": "Não há perguntas esperando por resposta.",
   "prompt.question.emptyBody": "O agente continua quando precisar de outra decisão.",
   "prompt.approval.answerFailed": "Não foi possível responder a esta aprovação. Tente de novo.",
   "prompt.approval.grantFailed": "Não foi possível salvar a aprovação permanente. Tente de novo.",
   "prompt.approval.label": "Aprovação pedida pelo agente",
+  "prompt.approval.files": "Arquivos",
+  "prompt.approval.agentWorkspace": "Espaço de trabalho do agente",
+  "prompt.approval.allow": "Permitir",
   "prompt.approval.alwaysAllow": "Permitir sempre",
   "prompt.approval.allowForRequest": "Permitir neste pedido",
   "prompt.approval.deny": "Recusar",
@@ -41,14 +50,17 @@
   "prompt.browser.title.cancelled": "Etapa cancelada em {host}",
   "prompt.browser.title.pending": "Conclua a etapa em {host}",
   "prompt.browser.cancelled": "Cancelada",
+  "prompt.browser.reload":
     "O OpenBot não conseguiu terminar de digitar a senha ou o código. Os campos podem estar vazios de novo. Digite todos os valores outra vez e conclua qualquer verificação na página. Termine o login e recarregue a página do navegador antes de escolher “Terminei”. A inspeção da página continua bloqueada até ela ser recarregada.",
   "prompt.browser.continuing": "{name} segue com a tarefa.",
   "prompt.browser.cancelledBody": "A etapa do navegador foi cancelada.",
+  "prompt.browser.pendingBody":
     "Abra a página para concluir o login, a verificação ou o consentimento. Depois deixe {name} continuar.",
   "prompt.browser.openPage": "Ir para {title}",
   "prompt.browser.openFailed": "Não foi possível abrir a página na janela principal. Tente novamente.",
   "prompt.browser.done": "Já terminei",
   "prompt.browser.pageFallback": "Página aberta no navegador",
+  "prompt.browser.hostFallback": "o navegador",
   "prompt.browser.signInBlocked.title": "{host} bloqueou o login a partir de {server}",
   "prompt.browser.signInBlocked.cancelledTitle": "Login em {host} cancelado",
   "prompt.browser.signInBlocked.body":
@@ -109,3 +121,4 @@
   "prompt.creditsHold.mutedServerUndo":
     "Para receber esses pedidos de novo, ative “{setting}” nas configurações do servidor.",
   "prompt.creditsHold.mutedMember": "Os agentes não vão pedir créditos a você",
+} as const satisfies PartialTranslation<typeof source>;

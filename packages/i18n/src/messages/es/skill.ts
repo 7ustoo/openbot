@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/skill";
 
 export const messages = {
+  "skill.title": "Habilidades",
   "skill.close": "Cerrar habilidades",
   "skill.detailsDescription": "Detalles de {name}",
   "skill.assignedDescription": "Habilidades asignadas a {name}",

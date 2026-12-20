@@ -1,4 +1,12 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/liveActivity";
+
+export const messages = {
+  "mobile.liveActivity.appName": "OpenBot",
   "mobile.liveActivity.badge.working": "In lavorazione",
+  "mobile.liveActivity.badge.message": "Messaggio",
+  "mobile.liveActivity.badge.question": "Domande",
+  "mobile.liveActivity.badge.approval": "Approvazione",
   "mobile.liveActivity.badge.takeover": "Subentra",
   "mobile.liveActivity.badge.failed": "Fallito",
   "mobile.liveActivity.unread": {
@@ -18,12 +26,14 @@
   "mobile.liveActivity.approval.fallback": "Controlla l’azione richiesta prima che venga eseguita.",
   "mobile.liveActivity.takeover.fallback": "Completa il passaggio nel browser così l’agente può continuare.",
   "mobile.liveActivity.failed.fallback": "L’attività si è fermata prima di finire.",
+  "mobile.liveActivity.failed.title": "{name}: {title}",
   "mobile.liveActivity.button.decline": "Nega",
   "mobile.liveActivity.button.approve": "Consenti",
   "mobile.liveActivity.button.openDetails": "Mostra i dettagli",
   "mobile.liveActivity.stale.label": "Dati non aggiornati",
   "mobile.liveActivity.stale.detail": "Apri OpenBot per vedere lo stato aggiornato.",
   "mobile.liveActivity.confirm.title": "Vuoi approvare questo comando?",
+  "mobile.liveActivity.confirm.cancel": "Annulla",
   "mobile.liveActivity.confirm.approve": "Consenti",
   "mobile.liveActivity.requestChanged": "La richiesta è cambiata. Apri la chat per rivederla.",
   "mobile.liveActivity.error.openChat": "Non è stato possibile aprire la chat",
@@ -38,12 +48,16 @@
   "mobile.liveActivity.island.questionHeader": "Una domanda del tuo agente",
   "mobile.liveActivity.island.questionText": "Per rispondere a questa domanda, apri OpenBot.",
   "mobile.liveActivity.island.optionFallback": "Scelta {number}",
+  "mobile.liveActivity.island.takeoverTitle": "Un passaggio nel browser richiede te",
   "mobile.liveActivity.island.takeoverDetail": "Completa l’accesso, la verifica o il consenso nel browser.",
   "mobile.liveActivity.island.failureTitle": "Compito fallito",
+  "mobile.liveActivity.island.failureDetail":
     "L’attività si è fermata prima di finire. Apri la conversazione per riprovare.",
   "mobile.liveActivity.island.approvalCommand": "Il comando va controllato",
+  "mobile.liveActivity.island.approvalFileChange": "Le modifiche ai file vanno controllate",
   "mobile.liveActivity.island.approvalPermissions": "I permessi vanno controllati",
   "mobile.liveActivity.androidChannel": "Aggiornamenti live",
   "mobile.liveActivity.voiceCall.mute": "Silenzia",
   "mobile.liveActivity.voiceCall.unmute": "Riattiva",
   "mobile.liveActivity.voiceCall.end": "Termina",
+} as const satisfies PartialTranslation<typeof source>;

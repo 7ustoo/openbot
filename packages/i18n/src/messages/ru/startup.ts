@@ -1,10 +1,16 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/startup";
+
+export const messages = {
   "startup.failedTitle": "Не удалось запустить OpenBot",
+  "startup.failedBody":
     "{message}\n\nВаши локальные данные не сброшены и не перезаписаны. Шаги восстановления описаны в руководстве по устранению неполадок.",
   "startup.damagedDataBody":
     "Данные OpenBot на этом компьютере повреждены, и OpenBot не может их открыть. Ваши локальные данные не были сброшены или перезаписаны.\n\nНе удаляйте папку данных OpenBot. Сделайте её копию, прежде чем пробовать снова. Если OpenBot не откроется после нескольких попыток, он покажет окно восстановления. Там можно экспортировать диагностику и отправить файл вместе с отчётом.",
   "startup.archiveChangedTitle": "Файлы OpenBot изменены",
   "startup.archiveChangedBody":
     "Другая программа изменила файл OpenBot app.asar. Сейчас OpenBot работает, но после выхода он больше не запустится.\n\nЧтобы исправить это, установите OpenBot заново. Ваши локальные данные сохранятся.",
+  "startup.archiveChangedDownload": "Скачать OpenBot",
   "startup.filesDamagedBody":
     "Некоторые файлы OpenBot повреждены или отсутствуют.\n\nЧтобы исправить это, установите OpenBot заново. Ваши локальные данные сохранятся.",
   "startup.newerDataUpdatingTitle": "Обновление OpenBot",
@@ -13,6 +19,7 @@
   "startup.newerDataTitle": "Установите последнюю версию OpenBot",
   "startup.newerDataBody":
     "Более новая версия OpenBot сохранила ваши данные, и эта версия ({version}) не может их открыть. Установите последнюю версию, чтобы открыть данные.\n\nВаши локальные данные не были сброшены или перезаписаны.",
+  "startup.newerDataDownload": "Скачать OpenBot",
   "startup.newerDataGuide": "Открыть руководство",
   "startup.newerDataQuit": "Выйти",
   "startup.newerDataLoopTitle": "Последняя версия OpenBot не открылась",
@@ -50,3 +57,4 @@
   "startup.databaseCheckTitle": "Проверка базы данных",
   "startup.databaseCheckBody":
     "OpenBot проверяет ваши данные перед запуском. Для большой базы данных это может занять несколько минут.",
+} as const satisfies PartialTranslation<typeof source>;

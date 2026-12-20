@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/notification";
+
+export const messages = {
   "notification.needsInput": "需要你的输入。",
   "notification.needsApproval": "需要你的批准。",
   "notification.needsBrowserStep": "需要你在浏览器中完成一步。",
@@ -12,8 +16,12 @@
   "notification.channelTitle": "{agent} 在 {channel}",
   "notification.channelMessage": "发来了一条消息。",
   "notification.usageLimit.title": "{provider} 账户已达到额度上限",
+  "notification.usageLimit.body": {
     other: "{count} 个助手在等待。OpenBot 稍后会重试。",
+  },
+  "notification.usageLimit.bodyResets": {
     other: "{count} 个助手在等待。{reset} 重置。",
+  },
   "notification.machineAlert.disk": "{server}：磁盘已用 {percent}",
   "notification.machineAlert.memory": "{server}：内存已用 {percent}",
   "notification.machineAlert.cpu": "{server}：CPU 占用 {percent}",
@@ -22,3 +30,4 @@
   "notification.welcome": "助手需要你时，OpenBot 会在这里告诉你。",
   "notification.toast.region": "通知提醒",
   "notification.toast.close": "关掉通知",
+} as const satisfies PartialTranslation<typeof source>;

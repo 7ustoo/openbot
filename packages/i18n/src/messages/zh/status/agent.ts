@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/agent";
+
+export const messages = {
   "status.agent.followUpsFailedTitle": "修复 {pull} 的检查",
   "status.agent.followUpsFailedReason": "最新提交的 GitHub 检查失败。",
   "status.agent.mcpToolApproval": "使用 {app} 应用：{tool}",
@@ -206,3 +210,4 @@
   "status.agent.gmailSend.cancel": "不发送",
   "status.agent.gmailSend.sendAlways": "发送，不再询问",
   "status.agent.gmailSend.automaticTitle": "正在发送此邮件",
+} as const satisfies PartialTranslation<typeof source>;

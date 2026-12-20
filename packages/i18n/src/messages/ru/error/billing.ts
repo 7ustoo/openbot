@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/billing";
+
+export const messages = {
   "error.billing.lifecycleFailed": "Не удалось изменить тариф сервера. Обновите раздел «Оплата» и повторите попытку.",
   "error.billing.confirmMismatch": "Введите название сервера, чтобы удалить его.",
   "error.billing.restartBusy": "Сейчас сервер нельзя перезапустить. Повторите попытку через минуту.",
@@ -39,3 +43,4 @@
   "error.billing.notStripePage": "Страница оплаты не относится к Stripe.",
   "error.billing.customServerOfferMissing": "У этого сервера нет тарифа для оплаты.",
   "error.billing.checkoutUnavailable": "Сейчас нельзя начать оплату. Повторите через минуту.",
+} as const satisfies PartialTranslation<typeof source>;

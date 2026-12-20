@@ -52,6 +52,7 @@ export const messages = {
   "dashboard.tabs.list": "Открытые страницы панели",
   "dashboard.tabs.actions": "Действия вкладки панели",
   "dashboard.tabs.name": "Название страницы",
+  "dashboard.tabs.open": "Открыть страницу",
   "dashboard.switcher.main": "Главная",
   "dashboard.switcher.live": "Обновляется по расписанию",
   "dashboard.doc.sources": {
@@ -69,6 +70,7 @@ export const messages = {
   "dashboard.doc.removeConfirm.text":
     "Страница будет удалена для всех участников этого сервера. Это действие нельзя отменить.",
   "dashboard.doc.publish": "Опубликовать в интернете",
+  "dashboard.doc.unpublish": "Снять с публикации",
   "dashboard.doc.copyPublicLink": "Копировать публичную ссылку",
   "dashboard.doc.published": "Публичная",
   "dashboard.doc.publicOutdated": "Публичная страница устарела",
@@ -79,6 +81,7 @@ export const messages = {
   "dashboard.doc.publishConfirm.protectedText":
     "Открыть эту страницу могут только те, у кого есть ссылка и пароль. Публичная страница не меняется, пока вы её не обновите.",
   "dashboard.doc.publishConfirm.confirm": "Опубликовать",
+  "dashboard.doc.linkCopied": "Ссылка скопирована",
   "dashboard.doc.protected": "Защищена паролем",
   "dashboard.doc.password.optional": "Пароль (необязательно)",
   "dashboard.doc.password.label": "Пароль",
@@ -91,6 +94,7 @@ export const messages = {
   "dashboard.doc.password.title": "Пароль для «{title}»",
   "dashboard.doc.password.text": "Публичная ссылка не изменится. OpenBot не сможет показать пароль снова.",
   "dashboard.doc.password.save": "Сохранить",
+  "dashboard.doc.unpublishConfirm.title": "Снять «{title}» с публикации?",
   "dashboard.doc.unpublishConfirm.text":
     "Публичная ссылка перестанет работать для всех, у кого она есть. Если опубликовать страницу снова, у неё будет новая ссылка.",
   "dashboard.doc.makeMain": "Сделать главной панелью",

@@ -84,6 +84,8 @@ export const messages = {
   "mobile.widget.custom.refresh.title": "Güncellemeler",
   "mobile.widget.custom.refresh.auto": "Otomatik güncelle",
   "mobile.widget.custom.refresh.interval": "Güncelle",
+  "mobile.widget.custom.refresh.every15": "Her 15 dakikada bir",
+  "mobile.widget.custom.refresh.every30": "Her 30 dakikada bir",
   "mobile.widget.custom.refresh.every60": "Her saat",
   "mobile.widget.custom.refresh.every180": "Her 3 saatte bir",
   "mobile.widget.custom.refresh.every360": "Her 6 saatte bir",

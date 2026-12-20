@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/auth";
+
+export const messages = {
   "mobile.auth.logo.animate": "OpenBot logosunu canlandır",
   "mobile.auth.logo.animateHint": "Logoya göz kırptırır",
   "mobile.auth.scanQrCode": "QR kodu tara",
@@ -14,6 +18,7 @@
   "mobile.auth.scanner.keepCentered": "QR kodu çerçevenin ortasında tutun.",
   "mobile.auth.scanner.connectFallback": "OpenBot bu telefonla bağlantı kuramadı.",
   "mobile.auth.scanner.cameraFailed": "Kamera açılamadı. Yeniden deneyin.",
+  "mobile.auth.camera.pairingReason":
     "OpenBot kamerayı yalnızca masaüstü uygulamasında gösterilen tek kullanımlık QR kodu taramak için kullanır.",
   "mobile.auth.camera.invitationReason": "OpenBot kamerayı yalnızca davetin QR kodunu taramak için kullanır.",
   "mobile.auth.signIn.title": "Ajanlarınız her an yanınızda.",
@@ -33,6 +38,8 @@
   "mobile.auth.email.label": "E-posta",
   "mobile.auth.email.placeholder": "you@example.com",
   "mobile.auth.email.send": "Kod gönder",
+  "mobile.auth.email.sending": "Kod gönderiliyor…",
+  "mobile.auth.email.tryAgainIn": "{time} sonra tekrar deneyin",
   "mobile.auth.email.tryAgainInHours": {
     one: "{count} saat sonra tekrar deneyin",
     other: "{count} saat sonra tekrar deneyin",
@@ -45,24 +52,33 @@
   "mobile.auth.email.humanCheckHint":
     "Kodlar gelmedi mi? Spam klasörünüze bakın. Ya da bir kod daha almak için kısa bir doğrulamayı tamamlayın.",
   "mobile.auth.email.spamHint": "Kodu almadınız mı? Spam veya gereksiz klasörünüze bakın.",
-  "mobile.auth.email.checkAgainIn": "{time} sonra tekrar kontrol et",
+  "mobile.auth.email.checkDelivery": "Teslimatı kontrol et",
+  "mobile.auth.email.checkAgainIn": "{time} sonra tekrar kontrol edin",
+  "mobile.auth.email.codeTitle": "Gelen kutunuzu kontrol edin",
+  "mobile.auth.email.codeSent": "{email} adresine bir kod gönderdik.",
+  "mobile.auth.email.codeLabel": "Tek kullanımlık kod",
   "mobile.auth.email.verifying": "Doğrulanıyor…",
   "mobile.auth.email.verified": "Doğrulandı",
   "mobile.auth.email.resend": "Kodu yeniden gönder",
   "mobile.auth.email.resendIn": "{time} sonra yeniden gönder",
+  "mobile.auth.email.resending": "Yeni kod gönderiliyor…",
   "mobile.auth.email.codeResent": "Yeni bir kod gönderdik.",
   "mobile.auth.email.sendNewCode": "Yeni kod gönder",
+  "mobile.auth.email.changeEmail": "E-postayı değiştir",
   "mobile.auth.email.useQrCode": "Bunun yerine QR kodu tara",
   "mobile.auth.email.companyNotice": "Bu e-posta şirket hesabınızla oturum açar.",
   "mobile.auth.email.companyContinue": "Şirket oturumuyla devam et",
   "mobile.auth.email.companyWaiting": "Şirket oturumu bekleniyor…",
   "mobile.auth.email.developmentCode": "Geliştirme kodu: {code}",
+  "mobile.auth.email.error.invalidEmail": "Geçerli bir e-posta adresi girin.",
   "mobile.auth.email.suggestion": "{email} mı demek istediniz?",
   "mobile.auth.email.error.undeliverable":
     "Bu adrese gönderilen e-posta geri döndü. Adresi kontrol edin veya başka bir e-posta kullanın.",
+  "mobile.auth.email.error.wait": "Başka bir kod istemeden önce bekleyin.",
   "mobile.auth.email.error.deliveryUnconfirmed":
     "OpenBot kodun gönderildiğini doğrulayamadı. Başka bir kod göndermeden önce teslimatı kontrol edin.",
   "mobile.auth.email.error.sendFailed": "OpenBot kodu gönderemedi. Tekrar deneyin.",
+  "mobile.auth.email.error.codeIncorrect": "Bu kod yanlış. Tekrar deneyin.",
   "mobile.auth.email.error.codeExpired": "Bu kodun süresi doldu. Yeni bir kod gönderin.",
   "mobile.auth.email.error.tooManyAttempts": "Çok fazla yanlış kod. Yeni bir kod gönderin.",
   "mobile.auth.email.error.verifyFailed": "OpenBot kodu doğrulayamadı. Tekrar deneyin.",
@@ -71,9 +87,12 @@
   "mobile.auth.error.invalidCode": "Bu, geçerli bir OpenBot Mobile Connect kodu değil.",
   "mobile.auth.error.codeOutdated": "Güncel bir masaüstü uygulamasında yeni bir Mobile Connect kodu oluşturun.",
   "mobile.auth.error.alreadySignedIn": "Zaten oturum açtınız. Başka bir hesap bağlamadan önce oturumu kapatın.",
+  "mobile.auth.error.desktopUnreachable":
     "OpenBot masaüstünüze ulaşamadı. İki cihazı aynı Wi-Fi ağında tutun ve Yerel Ağ erişimine izin verin.",
+  "mobile.auth.error.accountServiceUnreachable":
     "OpenBot hesap hizmetine erişemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.",
   "mobile.auth.error.codeExpired": "Bu Mobile Connect kodu geçerli değil ya da süresi geçmiş.",
+  "mobile.auth.error.revokePreviousFailed":
     "Önceki mobil oturum iptal edilemedi. Bağlantınızı kontrol edip yeniden tarayın.",
   "mobile.auth.error.verifyFailed": "OpenBot bu mobil oturumu doğrulayamıyor.",
   "mobile.auth.error.sessionsLoadFailed": "Hesap oturumları getirilemedi. Yeniden deneyin.",
@@ -117,3 +136,4 @@
   "mobile.auth.extensionSignIn.failedBody": "OpenBot hesap hizmetine ulaşamadı. Uzantı hâlâ bekliyor.",
   "mobile.auth.extensionSignIn.expiredTitle": "İsteğin süresi doldu",
   "mobile.auth.extensionSignIn.expiredBody": "Uzantı beklemeyi bıraktı. Uzantıda yeniden başlayın.",
+} as const satisfies PartialTranslation<typeof source>;

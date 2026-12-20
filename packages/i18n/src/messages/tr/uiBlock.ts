@@ -1,3 +1,6 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/uiBlock";
+
 export const messages = {
   "uiBlock.status.waiting": "Sizi bekliyor",
   "uiBlock.outcome.autoAllowed": "{outcome} (izin verildiği gibi sormadan)",

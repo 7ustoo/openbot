@@ -17,6 +17,7 @@ export const messages = {
   "mobile.onboarding.server.cloudBody": "OpenBot'un sizin için çalıştırdığı bir sunucuyu kullanın.",
   "mobile.onboarding.server.invitation": "Davet",
   "mobile.onboarding.server.invitationBody": "Birinin sizinle paylaştığı bir sunucuya katılın.",
+  "mobile.onboarding.server.computerTitle": "Bilgisayarınızı bağlayın",
   "mobile.onboarding.server.computerSteps":
     "Bu telefonda oturumu kapatın. Ardından bilgisayarınızda OpenBot'u açın, Ayarlar → Mobil Bağlantı bölümüne gidin, “Telefon ekle” → “Evet, oturum aç” seçeneğini seçin ve kodu bu telefonla tarayın.",
   "mobile.onboarding.server.signOut": "Oturumu kapat",

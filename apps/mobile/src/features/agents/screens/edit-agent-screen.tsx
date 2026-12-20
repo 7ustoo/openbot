@@ -1,3 +1,4 @@
+import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   agentPermissionLevel,
   canAdministerServer,
@@ -410,13 +411,15 @@ function AgentForm({
             editable={!saving}
             onChangeText={(value) => change({ title: value })}
           />
-          <SheetFormField label="Role" maxLength={240} value={description} onChangeText={setDescription} />
+          <SheetFormField
             label={t("mobile.agent.edit.description")}
             appearance="soft"
             placeholder={t("mobile.agent.edit.descriptionPlaceholder")}
             multiline
+            value={description}
             editable={!saving}
             onChangeText={(value) => change({ description: value })}
+          />
           <InstructionsLimit text={description} />
         </>
       ) : null}

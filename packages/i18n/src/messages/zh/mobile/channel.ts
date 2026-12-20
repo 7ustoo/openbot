@@ -21,6 +21,7 @@ export const messages = {
   "mobile.channel.route.routines": "自动化任务",
   "mobile.channel.route.routine": "自动化任务",
   "mobile.channel.list.deleteTitle": "要删除 {name} 吗？",
+  "mobile.channel.list.deleteBody":
     "这会停用该频道。它的历史记录会保留在“已删除的频道”中，仅供预览，你可以从那里恢复。成员智能体会保留。",
   "mobile.channel.list.deleteFailed": "删除频道失败",
   "mobile.channel.list.deleteFailedBody": "无法删除此频道。请重试。",
@@ -55,6 +56,7 @@ export const messages = {
   "mobile.channel.deleted.restoreFailedBody": "无法恢复此频道。请重试。",
   "mobile.channel.chat.fallbackName": "未命名频道",
   "mobile.channel.chat.deletedNotice": "频道已删除。仅供预览。",
+  "mobile.channel.chat.waitBusy": "等待中 - {name} 正在 {channel} 中工作",
   "mobile.channel.chat.waitFull": "等待中 - 正在运行的任务结束后 {name} 将开始",
   "mobile.channel.chat.waitPlace": "等待中 - 有空位后 {name} 将开始。正在工作：{working}",
   "mobile.channel.chat.waitFolder": "等待中 - {holder} 先于 {name} 使用文件夹 {folder}",
@@ -90,6 +92,7 @@ export const messages = {
   "mobile.channel.form.removeUnavailable": "移除不可用的智能体",
   "mobile.channel.form.lead": "主导智能体",
   "mobile.channel.form.searchAgents": "搜索助手",
+  "mobile.channel.form.noMatches": "没有匹配的助手。",
   "mobile.channel.form.agentOptions": "选项",
   "mobile.channel.form.selectAll": "全选",
   "mobile.channel.form.deselectAll": "取消全选",
@@ -98,6 +101,7 @@ export const messages = {
   "mobile.channel.folders.description": "{channel} 的所有成员都可以在这些文件夹中更改文件和运行命令。",
   "mobile.channel.folders.removeBody": "{channel} 的成员不能再更改 {folder} 中的文件",
   "mobile.channel.form.deleteTitle": "要删除频道吗？",
+  "mobile.channel.form.deleteBody":
     "这会停用该频道。它的历史记录会保留在“已删除的频道”中，仅供预览，你可以从那里恢复。成员智能体会保留。",
   "mobile.channel.form.delete": "删除此频道",
   "mobile.channel.newConversation.title": "新对话",
@@ -107,6 +111,7 @@ export const messages = {
   "mobile.channel.newConversation.confirmBody":
     "成员会忘记此频道之前的消息。消息仍显示在分隔线上方。成员、指令、记忆和例行任务不变。",
   "mobile.channel.newConversation.confirm": "开始新对话",
+  "mobile.channel.newConversation.failed": "无法开始新对话",
   "mobile.channel.newConversation.failedBody": "主机无法开始新会话。",
   "mobile.channel.compact.title": "压缩上下文",
   "mobile.channel.compact.compacting": "正在开始压缩…",
@@ -156,3 +161,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "无法加载任务操作。",
   "mobile.channel.actions.refreshFailedTitle": "无法刷新记录",
   "mobile.channel.actions.changeFailedTitle": "无法更改任务",
+} as const satisfies PartialTranslation<typeof source>;

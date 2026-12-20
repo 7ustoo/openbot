@@ -234,6 +234,13 @@ interface RemoteSyncedListOptions {
 
 const LAZY: RemoteSyncedListOptions = { lazy: true };
 
+function retainListedScopes(...targets: { retain(serverId: string, ids: ReadonlySet<string>): void }[]) {
+  return (serverId: string, rows: readonly { id: string }[]) => {
+    const ids = new Set(rows.map(({ id }) => id));
+    for (const target of targets) target.retain(serverId, ids);
+  };
+}
+
 class RemoteSyncedList<Entity> implements RemoteSyncRegistration {
   readonly name: string;
   readonly capability: TeamCurrentCapability;
@@ -785,14 +792,8 @@ export class RemoteServerSync {
 
   constructor(options: RemoteServerSyncOptions) {
     this.#options = options;
-    this.agents.onSynced((serverId, agents) => {
-      const agentIds = new Set(agents.map((agent) => agent.id));
-      this.routines.retain(serverId, agentIds);
-      this.queues.retain(serverId, agentIds);
-      this.agentPages.retain(serverId, agentIds);
-    });
-    this.channels.onSynced((serverId, channels) => {
-      this.channelPages.retain(serverId, new Set(channels.map((channel) => channel.id)));
+    this.agents.onSynced(retainListedScopes(this.routines, this.queues, this.agentPages));
+    this.channels.onSynced(retainListedScopes(this.channelPages));
   }
 
   wrote(serverId: string, method: string, path: string): void {
@@ -826,7 +827,10 @@ export class RemoteServerSync {
     return this.settled(serverId, scope, reader, read).pipe(
       Effect.flatMap((synced) => syncedOrRequest(synced, request)),
     );
-    return this.channelPages.latest(serverId, channelId);
+  }
+
+  readonly latestChannelPage = this.channelPages.latest.bind(this.channelPages);
+
   latestConversationPage(
     serverId: string,
     agentId: string,

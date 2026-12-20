@@ -51,6 +51,8 @@ extraResources:
     to: plugin-catalog
   - from: resources/agent-import
     to: agent-import
+  - from: resources/cli
+    to: cli
   - from: resources/agent-runtime
     to: agent-runtime
   - from: build/icon-production.png

@@ -36,6 +36,8 @@ export const messages = defineMessages("island", {
   "island.action.answerInOpenBot": "Answer in OpenBot",
   "island.action.stopAgent": "Stop {name}",
   "island.action.failed": "That did not work. Try again.",
+  "island.action.expand": "Expand {label}",
+  "island.action.collapse": "Collapse {label}",
   "island.failure.fallback": "The task stopped before it could finish.",
   "island.failure.title": "Task failed",
   "island.failure.detail": "The task stopped before it could finish. Open the conversation to try again.",

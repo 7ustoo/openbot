@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/onboarding";
+
+export const messages = {
   "onboarding.readFailed.title": "OpenBot 读取不到你的设置。",
   "onboarding.readFailed.description": "你的本地数据没有改变。请重试。如果问题仍然存在，请重新设置 OpenBot。",
   "onboarding.readFailed.setUpAgain": "再次设置",
@@ -30,6 +34,7 @@
   "onboarding.setup.continueWith": "继续使用 {provider}",
   "onboarding.setup.chooseProvider": "挑选服务商",
   "onboarding.setup.providerList": "{providers}或 {last}",
+  "onboarding.setup.providerSeparator": "、",
   "onboarding.provider.freeName": "OpenBot Free",
   "onboarding.provider.chatGPTPlan": "ChatGPT Plus 或 Pro 套餐",
   "onboarding.provider.claudePlan": "Claude Pro 或 Max 套餐",
@@ -56,6 +61,7 @@
   "onboarding.provider.moreDetail": "这里有更多套餐",
   "onboarding.provider.moreSearch": "查找服务商",
   "onboarding.provider.moreNoMatch": "没有与“{query}”匹配的结果。",
+  "onboarding.provider.fallbackName": "服务商",
   "onboarding.provider.defaultLabel": "首选服务商",
   "onboarding.provider.label": "选定你的 AI 服务商",
   "onboarding.provider.hintChange": "之后每个助手都能单独改用别的服务商。",
@@ -112,3 +118,4 @@
   "onboarding.server.label": "选择此服务器的 AI 服务商",
   "onboarding.server.hint": "登录信息保留在此服务器上。",
   "onboarding.server.continue": "下一步",
+} as const satisfies PartialTranslation<typeof source>;

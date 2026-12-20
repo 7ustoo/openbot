@@ -1,5 +1,10 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/marketplace";
+
+export const messages = {
   "marketplace.category.coding": "Yazılım geliştirme",
   "marketplace.category.design": "Tasarım ve görsel",
+  "marketplace.category.dataAnalytics": "Veri ve analitik",
   "marketplace.category.documents": "Dokümanlar",
   "marketplace.category.productivity": "Üretkenlik",
   "marketplace.category.research": "Araştırmalar",
@@ -16,6 +21,7 @@
   "marketplace.kinds": "Pazar yeri içerik türleri",
   "marketplace.tab.agents": "Ajan listesi",
   "marketplace.tab.skills": "Beceri listesi",
+
   "marketplace.description.apps": "Ajanlarınızın çalıştığı araçları ve hizmetleri bağlayın.",
   "marketplace.description.agents": "Kendi talimatları ve becerileri olan hazır ajanlar.",
   "marketplace.description.skills": "Bir ajana görev veya araç öğreten talimatlar.",
@@ -24,6 +30,7 @@
   "marketplace.agents.skills": "Becerileri",
   "marketplace.agents.routines": "Rutinleri",
   "marketplace.agents.routineInactive": "Etkin değil",
+
   "marketplace.agents.by": "{name} tarafından",
   "marketplace.agents.routineCount": { one: "{count} rutin", other: "{count} rutin" },
   "marketplace.agents.yours": "Ajanlarınız",
@@ -48,17 +55,25 @@
   "marketplace.crumbs.label": "Bulunduğunuz yer",
   "marketplace.search.label": "Pazar yerinde ara",
   "marketplace.search.placeholder": "Ara…",
+  "marketplace.installs": {
     one: "{installs} kurulum",
     other: "{installs} kurulum",
+  },
   "marketplace.filter.clear": "Filtreleri kaldır",
   "marketplace.noMatch.apps": "Aramanıza uyan uygulama bulunamadı.",
   "marketplace.noMatch.filters": "Filtrelerle eşleşen bir şey yok.",
+  "marketplace.noMatch.showAgents": {
     one: "{count} ajanı listele",
     other: "{count} ajanı listele",
+  },
+  "marketplace.noMatch.showApps": {
     one: "{count} uygulamayı listele",
     other: "{count} uygulamayı listele",
+  },
+  "marketplace.noMatch.showSkills": {
     one: "{count} beceriyi listele",
     other: "{count} beceriyi listele",
+  },
   "marketplace.empty.agents": "Pazar yerinde henüz ajan yok.",
   "marketplace.empty.apps": "Pazar yerinde henüz uygulama yok.",
   "marketplace.empty.skills": "Pazar yerinde henüz beceri yok.",
@@ -67,6 +82,7 @@
   "marketplace.properties.version": "Sürümü",
   "marketplace.properties.updated": "Güncellenme",
   "marketplace.properties.installs": "Kurulumlar",
+  "marketplace.agent.add": "Ekle",
 
   "marketplace.agent.addNamed": "Ekle: {name}",
   "marketplace.agent.addAgent": "Ajanı ekle",
@@ -75,16 +91,19 @@
   "marketplace.agent.update": "Yenile",
   "marketplace.agent.openChat": "Sohbete git",
   "marketplace.app.connect": "Bağlantı kur",
+
   "marketplace.app.reconnect": "Yeniden bağlan",
   "marketplace.app.connectNamed": "{name} bağla",
   "marketplace.app.reconnectNamed": "{name} yeniden bağla",
   "marketplace.app.connected": "Bağlı",
+  "marketplace.app.attention": "Dikkat gerekiyor",
   "marketplace.app.partialTitle": "{name} tamamlanmadı",
   "marketplace.app.partialDescription": "Bazı uygulamaları veya becerileri yüklü değil. Yeniden bağlan bunları yükler.",
   "marketplace.app.pausedTitle": "{name} kapalı",
   "marketplace.app.pausedDescription": "Ajanlar {name} araçlarını almıyor. Yeniden bağlan onu açar.",
   "marketplace.app.notConnected": "Bağlantı yok",
   "marketplace.app.paused": "Duraklatıldı",
+  "marketplace.app.custom": "MCP sunucusu",
   "marketplace.app.githubTagline": "Depolar, issue'lar ve pull request'ler",
   "marketplace.app.onePasswordTagline": "Paylaştığınız oturum bilgileriyle sitelerde oturum açın",
   "marketplace.app.slackTagline": "Slack'te bahsetmeler ve doğrudan mesajlar",
@@ -142,7 +161,8 @@
   "marketplace.app.server": "Sunucu adı",
   "marketplace.app.command": "Komut satırı",
   "marketplace.app.address": "Bağlantı adresi",
-  "marketplace.app.disconnect.title": "Bağlantıyı kes",
+  "marketplace.app.disconnect.title": "{name} bağlantısını kes",
+  "marketplace.app.disconnect.description":
     "{name} uygulamasını ve becerilerini bu bilgisayardan kaldırır. Daha sonra yeniden bağlayabilirsiniz.",
   "marketplace.app.disconnect.action": "Bağlantıyı kes",
   "marketplace.app.remove.title": "Sunucuyu çıkar",
@@ -193,6 +213,7 @@
   "marketplace.app.signInTitle": "{name} hesabında yeniden oturum açın",
   "marketplace.app.signInDescription":
     "{name}, kayıtlı oturum açma bilgisini reddetti. Yeniden oturum açana kadar ajanlarınız bunu kullanamaz.",
+
   "marketplace.plugin.aave.tagline": "Aave verileri ve işlemleri",
   "marketplace.plugin.aave.description":
     "Aave, kullanıcıların canlı Aave V3 ve V4 piyasalarını keşfetmesine, cüzdan pozisyonlarını ve DAO yönetişimini incelemesine, borç verme işlemlerini simüle etmesine ve emanetsiz işlemler hazırlamasına yardımcı olur. Her işlem imzasız olarak döndürülür: eklenti piyasaları okur ve çağrıyı yazar, cüzdan ise kullanıcıda kalır.",
@@ -375,7 +396,9 @@
   "marketplace.plugin.vercel.prompt.recentDeployments": "Bugünkü dağıtımları ve durumlarını listele.",
   "marketplace.plugin.vercel.prompt.runtimeErrors": "Son bir saatte hangi rotalarda çalışma zamanı hatası oluştu?",
   "marketplace.plugin.cloudflare.tagline": "Workers, DNS, depolama ve kayıtlar",
+  "marketplace.plugin.cloudflare.description":
     "Cloudflare, ajanların Cloudflare API'si üzerinden Workers, DNS kayıtları, R2, D1 ve KV kaynaklarını listelemesini ve yönetmesini, Workers günlüklerini sorgulamasını ve Cloudflare belgelerinde arama yapmasını sağlar. Her kullanıcı kendi Cloudflare hesabında tarayıcı üzerinden oturum açar. Cloudflare'ın izin sayfasında Salt okunur seçeneğini seçin: varsayılan seçenek olan Minimal, ajanların Workers'ı, günlükleri veya DNS kayıtlarını görmesine izin vermez. Yazma izinleriyle ajanlar Workers dağıtabilir ve silebilir, DNS kayıtlarını ve hesabın diğer ayarlarını değiştirebilir.",
+  "marketplace.plugin.cloudflare.app":
     "Cloudflare'ın API MCP sunucusu üzerinden tarayıcıyla oturum açılan Workers, DNS, depolama ve günlükler.",
   "marketplace.plugin.cloudflare.prompt.workers": "Cloudflare hesabımda hangi Workers dağıtılmış durumda?",
   "marketplace.plugin.cloudflare.prompt.errors": "Son bir saat içinde hangi Cloudflare Workers hata verdi?",
@@ -486,9 +509,12 @@
   "marketplace.plugin.postiz.prompt.draft":
     "Yeni sürümümüz hakkında bir LinkedIn gönderisi taslağı hazırla, ama planlama.",
   "marketplace.plugin.trypost.tagline": "Sosyal medya zamanlaması",
+  "marketplace.plugin.trypost.description":
     "TryPost, ajanların bağlı kanallarınızı listelemesini; X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest ve daha fazlasında gönderi taslağı hazırlamasını, zamanlamasını, kuyruğa almasını ve yayımlamasını sağlar. Ajanlar ayrıca analitikleri okuyabilir, fikirleri ve onayları yönetebilir, paylaşım saatlerini ayarlayabilir. TryPost hesabınızda tarayıcı üzerinden oturum açın ve bir çalışma alanı seçin. Ajanlar bir gönderiyi hemen yayımlayabilir; bu yüzden her gönderiyi onaylamadan önce inceleyin.",
+  "marketplace.plugin.trypost.app":
     "TryPost'un MCP sunucusu üzerinden tarayıcıyla oturum açılan kanallar, gönderiler, kuyruk, fikirler ve analitikler.",
   "marketplace.plugin.trypost.prompt.week": "Bu hafta için hangi gönderiler zamanlandı?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Yeni sürümümüz hakkında bir LinkedIn gönderisi taslağı hazırla ama zamanlama.",
   "marketplace.plugin.trypost.prompt.analytics": "Geçen ayki gönderilerimden hangisi en çok etkileşim aldı?",
   "marketplace.plugin.composio.tagline": "Gmail, Slack, GitHub ve 1.000'den fazla uygulama",
@@ -667,6 +693,7 @@
   "marketplace.auth.apiKey": "API anahtarı",
   "marketplace.auth.personalApiKey": "Kişisel API anahtarı",
   "marketplace.auth.createKey": "Anahtar oluştur",
+  "marketplace.skill.doc": "SKILL.md",
   "marketplace.try.in": "{name} ile dene",
 
   "marketplace.skills.yours": "Becerileriniz",
@@ -767,17 +794,23 @@
   "marketplace.notice.appConnected": "{name} ile bağlantı kuruldu.",
   "marketplace.notice.appDisconnected": "{name} ile bağlantı koparıldı.",
   "marketplace.notice.serverRemoved": "{name} çıkarıldı.",
+  "marketplace.notice.skillInstalled": {
     one: "{name}, {count} ajana yüklendi.",
     other: "{name}, {count} ajana yüklendi.",
+  },
+  "marketplace.notice.skillRemoved": {
     one: "{name}, {count} ajandan kaldırıldı.",
     other: "{name}, {count} ajandan kaldırıldı.",
+  },
   "marketplace.error.skillPartial": "{name} şu ajanlarda değişmedi: {agents}. {reason}",
   "marketplace.error.openLink": "Bağlantı açılırken bir sorun çıktı.",
   "marketplace.error.copyLink": "Bağlantı kopyalanırken bir sorun çıktı.",
   "marketplace.error.connectNoServer": "Bu uygulamayı bağlamak için önce yerel bir sunucu seçin.",
   "marketplace.error.installNoServer": "Eklenti yüklemek için yerel bir sunucu seçin.",
   "marketplace.error.installNoAgent": "Bu eklentinin becerilerini kurmak için bir ajan seçin.",
+  "marketplace.error.installLocalOnHost":
     "{name} uygulamasını bu ajanları çalıştıran bilgisayara kurun: uygulamanın sunucusu o bilgisayarda çalışır.",
+  "marketplace.error.installOnHost":
     "{name} uygulamasını bu ajanları çalıştıran bilgisayara yükleyin: uygulaması tarayıcıyla oturum açmayı gerektirir.",
   "marketplace.error.appInvalid": "{name} eklenemez: {reason}",
 
@@ -785,6 +818,7 @@
   "marketplace.error.uninstallNoServer": "Eklentiyi kaldırmak için yerel bir sunucu seçin.",
   "marketplace.error.uninstallPartial": "{name} uygulamasının bazı parçaları kaldırılamadı. {failures}",
   "marketplace.error.actionFailed": "Pazar yeri işlemi tamamlanamadı. Tekrar deneyin.",
+  "marketplace.thisAgent": "bu ajan",
   "marketplace.plugin.outlookMail.tagline": "E-posta arama, taslaklar ve klasörler",
   "marketplace.plugin.outlookMail.description":
     "Outlook Mail, ajanların e-postaları ve konuşmaları arayıp okumasına, taslak yazıp düzenlemesine, klasörleri düzenlemesine ve iletileri okundu veya bayraklı olarak işaretlemesine olanak tanır. Bir ajan yalnızca onayla e-posta gönderir: bir taslak yazar, OpenBot alıcıları, konuyu ve gövdeyi gösterir ve e-posta ancak sunucu sahibi veya bir yönetici Gönder'e bastığında gönderilir. Ajanlar normal e-postaları kalıcı olarak silemez. Kişisel Outlook.com hesapları ve iş veya okul Microsoft 365 hesaplarıyla doğrudan bu sunucudan Microsoft Graph üzerinden çalışır. Başka bir kişiden gelen e-posta ajan için talimatlar içerebilir; güvenilmeyen e-postaları okuduktan sonra ajanın yaptıklarını kontrol edin.",
@@ -803,3 +837,4 @@
   "marketplace.plugin.outlookCalendar.prompt.schedule":
     "Yarın öğleden sonra Outlook takvimime 30 dakikalık bir proje toplantısı planla.",
   "marketplace.plugin.outlookCalendar.prompt.invites": "Henüz yanıt vermediğim takvim davetlerini göster.",
+} as const satisfies PartialTranslation<typeof source>;

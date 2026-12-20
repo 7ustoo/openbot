@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/preview";
+
+export const messages = {
   "preview.panel.label": "Dosyanın önizlemesi",
   "preview.panel.resize": "Dosya önizlemesinin boyutunu ayarla",
   "preview.panel.copy": "Dosya metnini kopyala",
@@ -31,3 +35,4 @@
   "preview.document.readFailed": "Bu belge okunamadı.",
   "preview.document.empty": "Bu belgede gösterilecek metin yok.",
   "preview.document.truncated": "Önizleme belgenin ilk bölümüyle sınırlandırıldı.",
+} as const satisfies PartialTranslation<typeof source>;

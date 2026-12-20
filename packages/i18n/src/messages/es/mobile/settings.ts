@@ -100,7 +100,7 @@ export const messages = {
   "mobile.settings.sessions.disconnect": "Desconectar",
   "mobile.settings.sessions.disconnectFailed": "No se pudo desconectar el dispositivo.",
   "mobile.settings.dictation.footer":
-    "El idioma que hablas al reconocimiento del teléfono, en una conversación de voz y al dictar. «Automático» usa el primer idioma de los ajustes del teléfono que admite.",
+    "El idioma que hablas al reconocimiento del teléfono, en una conversación de voz y al dictar. «Automático» usa el idioma del teclado con el que escribes y, si no, el primer idioma de los ajustes del teléfono que admite.",
   "mobile.settings.dictation.serviceFooter":
     "El idioma que hablas, en una conversación de voz y al dictar. Con «Automático», el servicio de voz detecta el idioma.",
   "mobile.settings.dictation.automatic": "Automático",

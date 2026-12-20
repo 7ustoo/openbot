@@ -18,6 +18,10 @@ export const messages = {
   "mobile.car.agent.question": "Вопрос",
   "mobile.car.agent.waiting": "Ждёт",
   "mobile.car.channel.unread": {
+    one: "{count} новое сообщение",
+    few: "{count} новых сообщения",
+    many: "{count} новых сообщений",
+    other: "{count} нового сообщения",
   },
   "mobile.car.channel.none": "Нет новых сообщений",
   "mobile.car.workflow.never": "Ещё не запускался",
@@ -26,6 +30,7 @@ export const messages = {
   "mobile.car.workflow.failed": "Ошибка",
   "mobile.car.workflow.stopped": "Остановлен",
   "mobile.car.workflow.approval": "Ждёт одобрения",
+  "mobile.car.empty.title": "Агентов пока нет",
   "mobile.car.empty.detail": "Здесь появятся агенты, которых вы добавите в OpenBot.",
   "mobile.car.signedOut.title": "Вы вышли из OpenBot",
   "mobile.car.signedOut.detail": "Ваши агенты появятся здесь после входа.",

@@ -1,6 +1,7 @@
 import type { AgentStatus, BrowserTakeoverRequest, CentralAuthUser } from "@openbot/contracts/ipc";
 import { createMemo, Show } from "solid-js";
 import { useNavigation } from "../../navigation";
+import { usePlatform } from "../../platform";
 import { quitShortcutHintShown } from "../../quit-shortcut-hint";
 import { useTurns } from "../../turns";
 import { useAuth } from "../account/account-context";
@@ -45,6 +46,8 @@ export function WorkspaceChannelConversation(props: { account: () => CentralAuth
 
 function DesktopChannelConversation(props: { channelId: string; account: () => CentralAuthUser }) {
   const channels = useChannels();
+  const platform = usePlatform();
+  const device = () => platform.appInfo()?.platform;
   const scope = useServerScope();
   const connectors = useConnectors();
   const { selectAgent, messageFocusRequest, globalSearchOpen } = useNavigation();
@@ -135,10 +138,11 @@ function DesktopChannelConversation(props: { channelId: string; account: () => C
     <Conversation
       channel={view.source}
       notice={<ChannelErrorNotice />}
+      platform={device()}
       connectors={connectors.active}
       appSettingOpener={appSettingRowOpener(
         () => ({
-          platform: platform.appInfo()?.platform,
+          platform: device(),
           chatWindow: platform.secondaryWindow,
           proactivity: activeServerSupportsCapability("follow-ups-v1"),
         }),

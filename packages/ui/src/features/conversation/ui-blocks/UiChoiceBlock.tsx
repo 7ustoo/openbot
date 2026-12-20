@@ -1,112 +1,215 @@
+import {
   UI_BLOCK_LIMITS,
+  UI_BLOCK_SUBMIT_ACTION_ID,
   UI_BLOCK_TEXT_ACTION_ID,
-  type UiQuickRepliesBlock as UiQuickRepliesSpec,
+  UI_CHOICE_VALUES_KEY,
+  type UiBlockSpec,
+  type UiChoiceOption,
+} from "@openbot/contracts/ui-blocks";
 import { Button, Input, Kbd } from "@openbot/ui";
-export function UiChoiceBlock(props: UiBlockProps<UiChoiceSpec | UiQuickRepliesSpec>) {
-  const replies = () => props.spec.type === "quick_replies";
-  const multiple = () => props.spec.type === "choice" && props.spec.multiple === true;
-  const allowText = () => props.spec.type === "quick_replies" && props.spec.allowText === true;
-  const label = () => props.spec.title ?? t("uiBlock.quick.label");
-    props.spec.type === "choice"
-      ? props.spec.options.filter((option) => option.selected === true).map((option) => option.id)
-      : [],
-  const [draft, setDraft] = createSignal("");
-  let customInput: HTMLInputElement | undefined;
-  let arrowMove = false;
-    const response = state().response;
-    if (!frozen()) return picked();
-    if (replies()) return response?.actionId ? [response.actionId] : [];
-    const stored = response?.values?.[UI_CHOICE_VALUES_KEY];
-    return Array.isArray(stored) ? stored : [];
-  const answerInRows = () => chosen().some((id) => props.spec.options.some((option) => option.id === id));
-  function reply(id: string): void {
+import { createMemo, createStore, createUniqueId, For, Show, untrack } from "solid-js";
+import { useText } from "../../../text";
+import { cx } from "../../../utils";
+import { UiBlockCard } from "./UiBlockCard";
+import { createBlockInteraction, optionIndexForKey, optionLetter, type UiBlockProps } from "./ui-block-support";
+
+type Selection = Extract<UiBlockSpec, { type: "choice" | "quick_replies" }>;
+
+function createSelection(props: UiBlockProps<Selection>) {
+  const interaction = createBlockInteraction(props);
+  const { state, frozen, locked, respond } = interaction;
+  const quick = () => props.spec.type === "quick_replies";
+  const custom = () => props.spec.type === "quick_replies" && !!props.spec.allowText;
+  const multi = () => props.spec.type === "choice" && !!props.spec.multiple;
+  const options = (): UiChoiceOption[] => props.spec.options;
+  const [draft, update] = createStore({
+    text: "",
+    ids: untrack(() => (quick() ? [] : options().flatMap((item) => (item.selected ? [item.id] : [])))),
+  });
+  const selected = createMemo(() => {
+    if (!frozen()) return new Set(draft.ids);
+    const recorded = state().response;
+    if (quick()) return new Set(recorded?.actionId ? [recorded.actionId] : []);
+    const values = recorded?.values?.[UI_CHOICE_VALUES_KEY];
+    return new Set(Array.isArray(values) ? values : []);
+  });
+  const ordered = createMemo(() => options().flatMap((item) => (selected().has(item.id) ? [item.id] : [])));
+  const canSubmit = () => !locked() && (quick() ? Boolean(draft.text.trim()) : ordered().length > 0);
+
+  function choose(id: string) {
     if (locked()) return;
-    setPicked([id]);
-    sendUiBlockResponse(props.spec, { actionId: id }, props.onRespond);
+    const single = !multi();
+    update((value) => {
+      if (single) value.ids = [id];
+      else {
+        const index = value.ids.indexOf(id);
+        if (index < 0) value.ids.push(id);
+        else value.ids.splice(index, 1);
+      }
+    });
   }
 
-  function sendText(): void {
-    const text = draft().trim();
-    if (locked() || text === "") return;
-    setPicked([]);
-    sendUiBlockResponse(props.spec, { actionId: UI_BLOCK_TEXT_ACTION_ID, text }, props.onRespond);
+  function activate(id: string) {
+    choose(id);
+    if (quick()) respond({ actionId: id });
   }
 
-  function handleKey(event: KeyboardEvent, id: string): void {
-    if (event.key.startsWith("Arrow")) {
-      arrowMove = true;
-      return;
+  function edit(text: string) {
+    update((value) => {
+      value.text = text;
+      value.ids = [];
+    });
+  }
+
+  function submit() {
+    if (!canSubmit()) return;
+    if (quick()) {
+      edit(draft.text);
+      respond({ actionId: UI_BLOCK_TEXT_ACTION_ID, text: draft.text.trim() });
+    } else {
+      respond({ actionId: UI_BLOCK_SUBMIT_ACTION_ID, values: { [UI_CHOICE_VALUES_KEY]: ordered() } });
     }
-    if (replies() && (event.key === "Enter" || event.key === " ")) {
+  }
+
+  return {
+    ...interaction,
+    quick,
+    multi,
+    custom,
+    options,
+    draft,
+    selected,
+    ordered,
+    canSubmit,
+    choose,
+    activate,
+    edit,
+    submit,
+  };
+}
+
+export function UiChoiceBlock(props: UiBlockProps<Selection>) {
+  const { t } = useText();
+  const choice = createSelection(props);
+  const hint = createUniqueId();
+  const question = () => props.spec.title ?? t("uiBlock.quick.label");
+  const buttonText = () => (props.spec.type === "choice" && props.spec.submit) || t("uiBlock.choice.submit");
+  const instruction = () => (!choice.frozen() && choice.multi() ? t("prompt.question.chooseAll") : undefined);
+  const type = () => (choice.multi() ? "checkbox" : "radio");
+  const last = () => optionLetter(Math.min(25, choice.options().length - Number(!choice.custom())));
+  let input: HTMLInputElement | undefined;
+  let navigating = false;
+
+  function shortcut(event: KeyboardEvent, id: string) {
+    if (event.ctrlKey || event.metaKey || event.altKey || choice.locked()) return;
+    navigating = event.key.startsWith("Arrow");
+    if (navigating) return;
+    const position = optionIndexForKey(event.key);
+    const target = choice.options()[position];
+    if (target) {
       event.preventDefault();
-      reply(id);
-      return;
-    }
-    const index = optionIndexForKey(event.key);
-    if (allowText() && index === props.spec.options.length) {
+      choice.activate(target.id);
+    } else if (choice.custom() && position === choice.options().length) {
       event.preventDefault();
-      customInput?.focus();
-      return;
+      input?.focus();
+    } else if (choice.quick() && (event.key === " " || event.key === "Enter")) {
+      event.preventDefault();
+      choice.activate(id);
     }
-    const option = props.spec.options[index];
-    if (replies()) reply(option.id);
-    else toggle(option.id);
   }
 
-  function handleClick(id: string): void {
-    const fromArrow = arrowMove;
-    arrowMove = false;
-    if (replies() && !fromArrow) reply(id);
-  const lastLetter = () => optionLetter(Math.min(props.spec.options.length + (allowText() ? 1 : 0), 26) - 1);
-  const subtitle = () => (multiple() && !frozen() ? t("prompt.question.chooseAll") : undefined);
-  const submitLabel = () => (props.spec.type === "choice" && props.spec.submit) || t("uiBlock.choice.submit");
-  const submitDisabled = () => locked() || (replies() ? draft().trim() === "" : picked().length === 0);
-  const onSubmit = () => (replies() ? sendText() : submit());
-  const actions = () =>
-    !replies() || allowText() ? (
-      <Button type="button" size="sm" disabled={submitDisabled()} onClick={onSubmit}>
-        {submitLabel()}
+  function optionRow(item: UiChoiceOption, index: () => number) {
+    const checked = () => choice.selected().has(item.id);
+    return (
+      <label
+        class="ui-block-option"
+        data-disabled={choice.locked() ? "" : undefined}
+        data-checked={checked() ? "" : undefined}
+      >
+        <Input
+          type={type()}
+          name={`${hint}-choice`}
+          class="ui-block-option-input"
+          aria-label={item.label}
+          disabled={choice.locked()}
+          checked={checked()}
+          onKeyDown={(event) => shortcut(event, item.id)}
+          onKeyUp={() => {
+            navigating = false;
+          }}
+          onClick={() => {
+            if (choice.quick() && !navigating) choice.activate(item.id);
+            navigating = false;
+          }}
+          onChange={() => choice.choose(item.id)}
+        />
+        <Kbd aria-hidden="true" class="ui-block-option-key">
+          {optionLetter(index())}
+        </Kbd>
+        <span class="ui-block-option-label">{item.label}</span>
+        <Show when={item.meta}>
+          <span class="ui-block-option-meta">{item.meta}</span>
+        </Show>
+      </label>
+    );
+  }
+
+  function actions() {
+    if (choice.quick() && !choice.custom()) return;
+    return (
+      <Button onClick={choice.submit} disabled={!choice.canSubmit()} size="sm" type="button">
+        {buttonText()}
       </Button>
-    ) : undefined;
-      subtitle={subtitle()}
-      answerInBody={answerInRows()}
-      waiting={props.disabled !== true}
+    );
+  }
+
+  return (
+    <UiBlockCard
+      {...choice.card}
+      class={cx("ui-block-choice", props.class)}
+      subtitle={instruction()}
+      answerInBody={choice.ordered().length > 0}
       actions={actions()}
-      <fieldset class="ui-block-options" aria-label={label()} aria-describedby={frozen() ? undefined : hintId}>
-                onClick={() => handleClick(option.id)}
-                onKeyDown={(event) => handleKey(event, option.id)}
-                onKeyUp={() => (arrowMove = false)}
-              <Show when={"meta" in option && option.meta}>
-                {(meta) => <span class="ui-block-option-meta">{meta()}</span>}
-        <Show when={allowText() && !frozen()}>
+    >
+      <fieldset class="ui-block-options" aria-describedby={choice.frozen() ? undefined : hint} aria-label={question()}>
+        <For each={choice.options()}>{optionRow}</For>
+        <Show when={choice.custom() && !choice.frozen()}>
           <label
             class="ui-block-option ui-block-option-custom"
-            data-checked={draft().trim() ? "" : undefined}
-            data-disabled={locked() ? "" : undefined}
+            data-disabled={choice.locked() ? "" : undefined}
+            data-checked={choice.draft.text.trim() ? "" : undefined}
           >
-            <Kbd class="ui-block-option-key" aria-hidden="true">
-              {optionLetter(props.spec.options.length)}
+            <Kbd aria-hidden="true" class="ui-block-option-key">
+              {optionLetter(choice.options().length)}
             </Kbd>
             <Input
-              ref={(element) => (customInput = element)}
               class="ui-block-option-custom-input"
-              type="text"
               size="sm"
-              value={draft()}
-              maxlength={UI_BLOCK_LIMITS.fieldValue}
-              placeholder={t("prompt.question.somethingElse")}
-              aria-label={t("prompt.question.customAnswerFor", { question: label() })}
-              disabled={locked()}
-              onValueChange={(value) => {
-                setDraft(value);
-                setPicked([]);
+              type="text"
+              ref={(element) => {
+                input = element;
               }}
+              disabled={choice.locked()}
+              aria-label={t("prompt.question.customAnswerFor", { question: question() })}
+              placeholder={t("prompt.question.somethingElse")}
+              maxlength={UI_BLOCK_LIMITS.fieldValue}
+              value={choice.draft.text}
+              onValueChange={choice.edit}
               onKeyDown={(event) => {
-                if (event.isComposing || event.keyCode === 229 || event.key !== "Enter") return;
+                if (event.isComposing || event.keyCode === 229) return;
+                if (event.key !== "Enter") return;
                 event.preventDefault();
-                sendText();
+                choice.submit();
               }}
             />
           </label>
         </Show>
-        <p id={hintId} class="sr-only">
+      </fieldset>
+      <Show when={!choice.frozen()}>
+        <p class="sr-only" id={hint}>
+          {t("uiBlock.choice.shortcutHint", { first: optionLetter(0), last: last() })}
+        </p>
+      </Show>
+    </UiBlockCard>
+  );
+}

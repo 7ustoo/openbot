@@ -1,7 +1,13 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/settings";
+
+export const messages = {
   "mobile.settings.saveFailed": "无法保存此设置。请重试。",
+  "mobile.settings.language.title": "语言",
   "mobile.settings.language.row": "界面语言",
   "mobile.settings.language.system": "与系统一致",
   "mobile.settings.language.footer": "“跟随系统”使用手机设置中的第一种语言。尚未翻译的文字会显示为英文。",
+  "mobile.settings.language.restartTitle": "重启 OpenBot？",
   "mobile.settings.language.restartBody":
     "该语言的阅读方向相反。OpenBot 下次启动时，界面会切换方向。如果重启后界面仍不正常，请在应用切换器中关闭 OpenBot，然后重新打开。",
   "mobile.settings.language.restartNow": "立即重启",
@@ -11,8 +17,10 @@
   "mobile.settings.about.openFailed": "无法打开链接。请重试。",
   "mobile.settings.about.resources": "资源",
   "mobile.settings.about.website": "网站",
+  "mobile.settings.about.privacy": "隐私政策",
   "mobile.settings.home.profile": "我的资料",
   "mobile.settings.home.preferences": "偏好",
+  "mobile.settings.home.about": "关于 OpenBot",
   "mobile.settings.home.support": "支持与帮助",
   "mobile.settings.home.supportHint": "寻求帮助，并保存支持日志",
   "mobile.settings.home.account": "账号",
@@ -59,6 +67,7 @@
   "mobile.settings.support.clear": "清除日志",
   "mobile.settings.support.clearTitle": "清除支持日志？",
   "mobile.settings.support.clearBody": "这会删除这部手机上日志中的所有事件。",
+  "mobile.settings.support.logFooter":
     "日志保存在这部手机上。只有当你发送手机应用的错误报告时，OpenBot 才会发送其中的几行，并且报告卡片会先显示给你看。日志记录连接步骤、请求和错误，不记录消息或文件，并会隐去密码和令牌。分享之前请先阅读该文件。",
   "mobile.settings.support.saveFailed": "无法保存日志文件。请重试。",
   "mobile.settings.support.sharingUnavailable": "这部手机不支持分享。",
@@ -81,7 +90,7 @@
   "mobile.settings.sessions.disconnect": "断开",
   "mobile.settings.sessions.disconnectFailed": "无法断开该设备。",
   "mobile.settings.dictation.footer":
-    "在语音对话和听写中，你对手机语音识别说的语言。“自动”会使用手机设置中第一个受支持的语言。",
+    "在语音对话和听写中，你对手机语音识别说的语言。“自动”会使用你打字所用键盘的语言，其次是手机设置中第一个受支持的语言。",
   "mobile.settings.dictation.serviceFooter": "在语音对话和听写中你说的语言。选择“自动”时，语音服务会自己识别语言。",
   "mobile.settings.dictation.automatic": "自动识别",
   "mobile.settings.dictation.otherEngineInUse":
@@ -186,12 +195,14 @@
   "mobile.settings.animations.textReveal": "回复动画",
   "mobile.settings.animations.textRevealFooter": "回复会逐字打出，气泡也会平滑地变大。关闭后，文字会在到达时直接显示。",
   "mobile.settings.animations.searchTransitions": "为搜索结果添加动画",
+  "mobile.settings.animations.searchTransitionsFooter":
     "搜索结果和搜索消息在变化时会以轻微模糊的效果淡入淡出。减少动态效果时只淡入淡出。关闭后会立即切换。",
   "mobile.settings.feedback.footer": "在这台设备上，为应用内的操作提供触感反馈。",
   "mobile.settings.feedback.haptics": "震动反馈",
   "mobile.settings.feedback.replies": "回复触感反馈",
   "mobile.settings.feedback.repliesFooter": "聊天中智能体回复显示时的振动。其他触感反馈保持开启。",
   "mobile.settings.feedback.retry": "重新保存触感反馈设置",
+  "mobile.settings.liveActivities.title": "实时活动",
   "mobile.settings.liveActivities.footer":
     "OpenBot 运行期间，在锁定屏幕和灵动岛上显示助手的工作进度、消息、提问和审批请求。",
   "mobile.settings.liveActivities.toggle": "显示助手动态",
@@ -210,6 +221,7 @@
   "mobile.settings.notifications.sound": "声音",
   "mobile.settings.notifications.playSound": "播放声音",
   "mobile.settings.notifications.soundOff": "关闭",
+  "mobile.settings.notifications.sound.openbot": "OpenBot",
   "mobile.settings.notifications.sound.warm": "柔和",
   "mobile.settings.notifications.sound.mech": "机械感",
   "mobile.settings.notifications.sound.bubble": "水泡",
@@ -616,6 +628,7 @@
   "mobile.settings.agents.setAll": "全部设置",
   "mobile.settings.agents.setAllLabel": "为所有助手设置{setting}",
   "mobile.settings.agents.agentLabel": "{agent}的{setting}",
+  "mobile.settings.agents.steer": "助手工作时的消息处理方式",
   "mobile.settings.agents.steerFooter":
     "新消息会并入助手当前的工作，而不是进入队列。不支持此功能的助手会让消息在队列中等待。",
   "mobile.settings.agents.planCardFooter": "长任务开始前，助手会先显示计划。",
@@ -658,10 +671,12 @@
   "mobile.settings.shortcuts.card.agents": "智能体",
   "mobile.settings.shortcuts.card.noAgents": "还没有智能体",
   "mobile.settings.shortcuts.card.setUp.title": "打开 OpenBot 以设置快捷指令",
+  "mobile.settings.shortcuts.card.setUp.action": "打开 OpenBot",
   "mobile.settings.shortcuts.card.noAgent.title": "为快捷指令选择一个智能体",
   "mobile.settings.shortcuts.card.noAgent.detail": "快捷指令发送给一个智能体。",
   "mobile.settings.shortcuts.card.noAgent.action": "选择智能体",
   "mobile.settings.shortcuts.card.locked.title": "OpenBot 已锁定",
+  "mobile.settings.shortcuts.card.locked.action": "打开 OpenBot",
   "mobile.settings.shortcuts.card.message": "给 {name} 发消息",
   "mobile.settings.shortcuts.card.messagePrompt": "发给 {name} 的消息",
   "mobile.settings.shortcuts.card.talk": "与 {name} 语音对话",
@@ -755,3 +770,4 @@
     "在你用车载麦克风录制声音之前，{car} 中的语音对话保持关闭。车载麦克风听到的声音与手机不同，所以 OpenBot 会为车辆单独保存一份录音。",
   "mobile.settings.voice.carPlay.connect": "将这部手机连接到 {car}，即可用车载麦克风录制。请在停车时进行。",
   "mobile.settings.voice.carPlay.deleteBody": "在你重新在车内录制声音之前，{car} 中的语音对话保持关闭。",
+} as const satisfies PartialTranslation<typeof source>;

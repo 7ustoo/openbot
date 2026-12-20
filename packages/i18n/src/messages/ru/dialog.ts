@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/dialog";
+
+export const messages = {
   "dialog.chooseSiteDirectory": "Укажите папку статического сайта",
   "dialog.chooseAgentFolder": "Выберите папку для агента {agent}",
   "dialog.chooseChannelFolder": "Выберите папку для канала {channel}",
@@ -6,6 +10,7 @@
   "dialog.filter.skillPackages": "Пакеты с навыками",
   "dialog.filter.images": "Картинки",
   "dialog.filter.supportedFiles": "Допустимые файлы",
+  "dialog.filter.attachment": "Вложение",
   "dialog.filter.zipArchive": "ZIP-архив",
   "dialog.filter.jsonDocument": "Файл JSON",
   "dialog.chooseAgentExport": "Укажите экспорт агента",
@@ -18,3 +23,4 @@
   "dialog.filter.workflow": "Файлы рабочих процессов OpenBot",
   "dialog.chooseExternalLinkApp": "Выберите браузер",
   "dialog.filter.applications": "Приложения",
+} as const satisfies PartialTranslation<typeof source>;

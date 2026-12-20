@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/update";
+
+export const messages = {
   "update.action.check": "Verifica aggiornamenti",
   "update.action.checking": "Verifica aggiornamenti in corso…",
   "update.action.download": "Scarica aggiornamento",
@@ -12,7 +16,9 @@
   "update.provider.checking": "Ricerca di aggiornamenti di {name}",
   "update.provider.available": "È disponibile un aggiornamento per {name}",
   "update.provider.updating": "{name} si sta aggiornando",
+
   "update.provider.downloading": "Download di {name}",
+  "update.provider.downloaded": "{name} è stato scaricato",
   "update.provider.setupFailed": "Configurazione di {name} non riuscita",
   "update.provider.downloadFailedRetry": "Il download non è riuscito. Riprova.",
   "update.provider.waiting": "Aggiornamento di {name} in attesa",
@@ -34,6 +40,7 @@
   "update.scheduled.cancelFailed": "Impossibile annullare l’aggiornamento.",
   "update.idleRestart.relaunchTitle": "OpenBot si riavvierà quando gli agenti non staranno lavorando",
   "update.idleRestart.updateTitle": "OpenBot installa l’aggiornamento quando gli agenti sono inattivi",
+
   "update.idleRestart.description": "Le routine continuano a essere eseguite fino ad allora.",
   "update.idleRestart.waitingFor": "Attesa di {reasons}.",
   "update.idleRestart.cancel": "Interrompi il riavvio",
@@ -48,6 +55,7 @@
   "update.idleRestart.failedTitle": "OpenBot non è stato riavviato",
   "update.whatsNew.title": "Cosa c’è di nuovo in OpenBot",
   "update.whatsNew.description": "Le funzioni e le modifiche introdotte con questa versione di OpenBot.",
+  "update.whatsNew.version": "Versione {version}",
   "update.whatsNew.updatedFrom": "Aggiornato dalla {from} alla {to}",
   "update.whatsNew.group.added": "Nuove funzioni",
   "update.whatsNew.group.changed": "Migliorie",
@@ -60,8 +68,10 @@
   "update.whatsNew.hideFixes": "Nascondi correzioni",
   "update.whatsNew.loading": "Caricamento delle note di rilascio in corso…",
   "update.whatsNew.failed.title": "Non è stato possibile caricare le note di rilascio",
+  "update.whatsNew.failed.body":
     "Verifica di essere online e riprova. Il changelog completo mostra comunque tutte le modifiche.",
   "update.whatsNew.empty.title": "Questa versione non introduce nuove funzioni",
+  "update.whatsNew.empty.body":
     "Questa versione non ha note da mostrare qui. Per tutte le modifiche consulta il changelog completo.",
   "update.whatsNew.changelog": "Elenco completo delle modifiche",
 
@@ -70,5 +80,7 @@
   "update.required.title": "Aggiornamento richiesto",
   "update.required.description":
     "OpenBot {version} non è più supportato. Aggiorna alla versione {minimum} o successiva per continuare.",
+  "update.required.download": "Scarica OpenBot",
   "update.required.continue": "Continua senza aggiornare",
   "update.required.failed": "L’aggiornamento non è stato completato.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,9 +1,48 @@
+// @vitest-environment node
+
+import { describe, expect, it } from "vitest";
 import {
   decodeAgentTask,
   decodeAgentTaskReadStates,
   decodeFilePreview,
   decodeOptionalFilePreviewPageUrl,
 } from "./conversation-decoding";
+
+const pageUrl = "openbot-visual://preview/b47203c0-4b90-48ad-87e2-d18905b9cf00";
+
+describe("preview response validation", () => {
+  const bytes = new TextEncoder().encode("<p>Test</p>");
+  const response = {
+    bytes,
+    size: bytes.byteLength,
+    name: "index.html",
+    previewKind: "text",
+    mimeType: "text/html",
+  };
+
+  it("accepts either form of the HTML result", () => {
+    for (const input of [response, { ...response, pageUrl }]) {
+      expect(decodeFilePreview(input)).toEqual(input);
+    }
+  });
+
+  it("rejects malformed, privileged and non-preview URL values", () => {
+    const invalid = {
+      filesystem: "file:///etc/hosts",
+      executable: "javascript:void(0)",
+      web: "https://example.org/",
+      renderer: "openbot-app://app/index.html",
+      traversal: "openbot-visual://preview/../../index.html",
+      query: `${pageUrl}?file=/index.html`,
+      missing: null,
+      numeric: 1,
+    };
+    for (const [caseName, value] of Object.entries(invalid)) {
+      expect(() => decodeFilePreview({ ...response, pageUrl: value }), caseName).toThrow(
+        "Invalid file preview response.",
+      );
+    }
+  });
 
   it("gives a backdrop page only an isolated preview address, or null when the page store is full", () => {
     expect(decodeOptionalFilePreviewPageUrl(pageUrl)).toBe(pageUrl);
@@ -12,6 +51,7 @@ import {
       expect(() => decodeOptionalFilePreviewPageUrl(address)).toThrow("Invalid file preview page URL response.");
     }
   });
+});
 
 const task = {
   id: "task-1",

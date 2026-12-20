@@ -501,9 +501,12 @@ export const messages = {
   "marketplace.plugin.postiz.prompt.draft":
     "Stel een LinkedIn-bericht op over onze nieuwe release, maar plan het niet in.",
   "marketplace.plugin.trypost.tagline": "Social media inplannen",
+  "marketplace.plugin.trypost.description":
     "Met TryPost kunnen agents je gekoppelde kanalen tonen en berichten opstellen, inplannen, in de wachtrij zetten en publiceren op X, LinkedIn, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Mastodon, Pinterest en meer. Agents kunnen ook analyses lezen, ideeën en goedkeuringen beheren en publicatietijden instellen. Log via de browser in op je TryPost-account en kies een werkruimte. Agents kunnen een bericht direct publiceren, dus controleer elk bericht voordat je het goedkeurt.",
+  "marketplace.plugin.trypost.app":
     "Kanalen, berichten, wachtrij, ideeën en analyses, via de MCP-server van TryPost met inloggen in de browser.",
   "marketplace.plugin.trypost.prompt.week": "Welke berichten staan deze week gepland?",
+  "marketplace.plugin.trypost.prompt.draft":
     "Stel een LinkedIn-bericht op over onze nieuwe release, maar plan het niet in.",
   "marketplace.plugin.trypost.prompt.analytics":
     "Welke van mijn berichten van vorige maand kregen de meeste interactie?",

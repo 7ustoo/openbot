@@ -1,11 +1,12 @@
 import type { WithdrawFeedbackStatus } from "@openbot/contracts/ipc";
 import { Heading, Text } from "@openbot/ui";
-import type { AgentProfile, ChatActionMarkerModel } from "@openbot/ui/data";
+import type { AgentMessage, AgentProfile, ChatActionMarkerModel } from "@openbot/ui/data";
 import { ChatActionMarker } from "@openbot/ui/features/conversation/ChatActionMarker";
-import { createSignal } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { AgentSkillsModal } from "../src/features/conversation/AgentSkillsModal";
+import { groupRoutineRunMarkers } from "../src/features/conversation/routine-run-timeline";
 
 const agents: AgentProfile[] = [
   agent("research", "Research"),
@@ -277,6 +278,35 @@ export const RoutineRunSummary: Story = {
   ),
 };
 
+export const RoutineRunGroup: Story = {
+  render: () => {
+    const title = "Routine run group";
+    const markers = groupRoutineRunMarkers(watchMessages()).flatMap(({ actionMarker }) => actionMarker ?? []);
+    return (
+      <main class="foundation-story">
+        <Heading as="h1" size="lg">
+          {title}
+        </Heading>
+        <Text tone="secondary">
+          Open either group to see the completed runs. The failed run stays between the groups.
+        </Text>
+        <section aria-label={title} class="chat-primitives-stage chat-primitives-stage-narrow">
+          <For each={markers}>
+            {(marker) => (
+              <ChatActionMarker
+                agents={agents}
+                marker={marker}
+                onOpenRoutine={onOpenRoutine}
+                onSelectAgent={onSelectAgent}
+              />
+            )}
+          </For>
+        </section>
+      </main>
+    );
+  },
+};
+
 export const AgentMessageGroup: Story = {
   render: () => (
     <main class="foundation-story">
@@ -439,6 +469,29 @@ function routineMarker(
     status,
     timestamp,
   };
+}
+
+function watchMessages(): AgentMessage[] {
+  return ["17:15", "17:30", "17:45", "18:00", "18:15", "18:30", "18:45"].map((time): AgentMessage => {
+    const id = `watch-${time}`;
+    const at = `2026-09-01T${time}:00.000Z`;
+    const marker = routineMarker(time === "18:15" ? "failed" : "succeeded");
+    return {
+      id,
+      time,
+      author: "agent",
+      body: "",
+      actionMarker: {
+        ...marker,
+        runId: id,
+        routineName: "Watchdog",
+        routineId: "routine-watch",
+        sourceAgentId: "research",
+        timestamp: at,
+        previousTransitions: [{ timestamp: at, status: "running" }],
+      },
+    };
+  });
 }
 
 function lifecycleMarker(

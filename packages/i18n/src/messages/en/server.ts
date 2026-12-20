@@ -675,7 +675,7 @@ export const messages = defineMessages("server", {
   "server.members.removeDescription": "This person will lose access to the server and its shared conversations.",
   "server.members.remove": "Remove member",
   "server.members.title": "Server members",
-  "server.members.count": { other: "{count} members" },
+  "server.members.count": { one: "{count} member", other: "{count} members" },
   "server.members.limitCount": { other: "{count} of {limit} members" },
   "server.members.search": "Search members",
   "server.members.noMatch": "No members match this search.",

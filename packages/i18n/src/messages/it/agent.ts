@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/agent";
+
+export const messages = {
   "agent.access.workspaceOnly": "Limitato al workspace",
   "agent.setup.nameFallback": "Agente nuovo",
   "agent.setup.titleAdditional": "Crea un altro agente",
@@ -7,6 +11,7 @@
   "agent.setup.colorOption": "Colore dell’agente: {color}",
   "agent.setup.face": "Aspetto dell’agente",
   "agent.setup.faceOption": "Aspetto dell’agente {number}",
+  "agent.setup.name": "Nome",
   "agent.setup.purpose": "In cosa dovrebbe aiutare questo agente?",
   "agent.setup.purposePlaceholder": "Pianifica viaggi, confronta opzioni o aiuta con il lavoro di tutti i giorni.",
   "agent.description.tooLong":
@@ -59,6 +64,7 @@
   "agent.screenAsk.box": "Rettangolo",
   "agent.screenAsk.pen": "Disegna",
   "agent.screenAsk.highlight": "Evidenzia",
+  "agent.screenAsk.cover": "Nascondi dettagli",
   "agent.screenAsk.shortcut": "Fai clic sui tasti per impostare una scorciatoia che funzioni in tutte le app.",
   "agent.screenAsk.taken": "{shortcut} non è disponibile. Prova un’altra scorciatoia.",
   "agent.screenAsk.takenNotice.title": "{shortcut} non apre OpenBot",
@@ -100,14 +106,19 @@
   "agent.error.createFailed": "Impossibile creare l'agente. Riprova.",
   "agent.error.duplicateTitle": "Impossibile duplicare l’agente",
   "agent.error.duplicateFailed": "La copia di questo agente non è riuscita. Prova di nuovo.",
+  "agent.error.deleteFailed": "Impossibile eliminare l'agente",
   "agent.error.hideFailed": "Impossibile nascondere l’agente",
   "agent.error.restoreFailed": "Impossibile ripristinare l’agente",
   "agent.error.hiddenFailed": "La modifica non è stata salvata. Riprova.",
+  "agent.error.muteFailed": "Impossibile modificare le notifiche",
+  "agent.error.settingsFailed": "Impossibile salvare le impostazioni dell'agente",
+  "agent.error.adminOnly":
     "Le impostazioni dell’agente possono essere modificate solo da un amministratore del server.",
   "agent.error.continueFailed": "L’agente non è riuscito a continuare. Riprova.",
   "agent.error.copyDetails": "Copia dettagli",
   "agent.error.mcpNotStarted": "Il server MCP non è partito",
   "agent.error.mcpNotStartedSeveral": "Server MCP non avviati",
+  "agent.error.openMarketplace": "Apri il Marketplace",
   "agent.error.provider": "Il provider ha restituito un errore",
   "agent.error.run": "{provider} · {model}",
   "agent.error.providerNamed": "Errore di {provider}",
@@ -115,6 +126,16 @@
   "agent.modelSwitch.toastBody": "Il modello precedente ha avuto un errore del provider.",
   "agent.modelSwitch.toastBodyNoLicense": "Google dice che il tuo account non può usare il modello precedente.",
   "agent.modelSwitch.showError": "Mostra errore",
+  "agent.color.red": "Rosso",
+  "agent.color.orange": "Arancione",
+  "agent.color.yellow": "Giallo",
+  "agent.color.lime": "Lime",
+  "agent.color.green": "Verde",
+  "agent.color.cyan": "Ciano",
+  "agent.color.blue": "Blu",
+  "agent.color.indigo": "Indaco",
+  "agent.color.violet": "Viola",
+  "agent.color.magenta": "Magenta",
   "agent.color.grey": "Grigio",
   "agent.color.pink": "Rosa",
   "agent.color.sky": "Azzurro",
@@ -122,3 +143,4 @@
   "agent.color.wine": "Bordeaux",
   "agent.color.brown": "Marrone",
   "agent.color.sand": "Sabbia",
+} as const satisfies PartialTranslation<typeof source>;

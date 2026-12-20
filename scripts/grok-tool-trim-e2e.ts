@@ -78,6 +78,10 @@ function answer(response: ServerResponse): void {
     );
   response.writeHead(200, { "content-type": "text/event-stream" });
   send({ type: "response.created", response: { ...body, status: "in_progress", output: [] } });
+  send({ type: "response.output_item.done", output_index: 0, item });
+  send({
+    type: "response.completed",
+    response: {
       ...body,
       status: "completed",
       output: [item],

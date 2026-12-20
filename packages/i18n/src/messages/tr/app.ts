@@ -1,4 +1,11 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/app";
+
+export const messages = {
+  "app.loading": "OpenBot yükleniyor",
   "app.leftPanel.resize": "Sol kenar çubuğunun boyutunu ayarla",
+  "app.host.thisMac": "Bu Mac",
+  "app.host.thisComputer": "Bu bilgisayar",
   "app.agent.noMessages": "Henüz hiç mesaj yok",
   "app.action.unavailable": "İşlem kullanılamıyor",
   "app.error.actionFailed": "İşlem tamamlanamadı. Tekrar deneyin.",
@@ -12,6 +19,7 @@
   "app.errorStatus.edit": "Kuyruktaki mesaj düzenlenemedi",
   "app.errorStatus.reorder": "Kuyruk yeniden sıralanamadı",
   "app.errorStatus.stop": "Ajan durdurulamadı",
+  "app.errorStatus.messageLoad": "Mesajlar yüklenemedi",
   "app.errorStatus.acknowledge": "Hata bildirimi kapatılamadı",
   "app.provider.connected": "{name} bağlantısı kuruldu",
   "app.provider.signedInAs": "{account} olarak oturum açıldı.",
@@ -24,10 +32,14 @@
   "app.provider.restartFailed": "{name} yeniden başlatılırken hata oluştu",
   "app.provider.included": "{name}, OpenBot'a dahildir.",
   "app.clipboard.copyFailed": "Metin panoya kopyalanamadı.",
+  "app.avatar.type": "Bir PNG, JPEG, GIF veya WebP görseli seçin.",
   "app.avatar.size": "Boyutu 10 MB'ın altında bir görsel seçin.",
   "app.avatar.processingUnavailable": "Görsel işleme mevcut değil.",
   "app.avatar.tooLarge": "OpenBot bu görselin boyutunu yeterince düşüremedi. Daha basit bir görsel seçin.",
   "app.avatar.processFailed": "Bu görsel OpenBot tarafından işlenemedi.",
+  "app.chart.total": "Toplam",
+  "app.modelVariant.default": "Varsayılan",
+  "app.qrCode.label": "QR kodu",
   "app.qrCode.unavailable": "QR kodu mevcut değil",
   "app.questionnaire.progress": "Soruların ilerleyişi",
   "app.questionnaire.step": "{total} sorudan {current}. soru",
@@ -120,6 +132,7 @@
   "app.rail.mediaCreditsMeta": "Kredi",
   "app.rail.mediaCreditsWindow": "{quota} ekip kredisinden {credits}",
   "app.settingsPage.title": "Ayarlarınız",
+  "app.settingsPage.serverSettings": "{server} sunucu ayarları",
   "app.settingsPage.search": "Ayarlarda ara",
   "app.settingsPage.searchPlaceholder": "Ayarlarda ara…",
   "app.settingsPage.results": "Ayar arama sonuçları",
@@ -129,5 +142,8 @@
     one: "{count} eşleşen ayar.",
     other: "{count} eşleşen ayar.",
   },
+  "app.standingApproval.description":
     "{name}, Tam erişime geçer. Çalıştığı bilgisayarda yeniden sormadan komut ve araç çalıştırır, dosyaları değiştirir, siteleri yayımlar, kendi dosya sistemi ve ağ erişimini genişletir. Bunu ajanın İzinler ayarlarından değiştirebilirsiniz.",
+  "app.standingApproval.descriptionUnnamed":
     "Bu ajan Tam erişime geçer. Çalıştığı bilgisayarda yeniden sormadan komut ve araç çalıştırır, dosyaları değiştirir, siteleri yayımlar, kendi dosya sistemi ve ağ erişimini genişletir. Bunu ajanın İzinler ayarlarından değiştirebilirsiniz.",
+} as const satisfies PartialTranslation<typeof source>;

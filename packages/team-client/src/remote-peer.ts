@@ -161,6 +161,7 @@ import {
   iceServerErrorDetail,
   onlyPrivateHostCandidates,
 } from "./ice-diagnostics";
+import { createPathProbe, PROBE_TICK_MS, pathCounters } from "./remote-path-check";
 import {
   createPathWatch,
   PATH_WATCH_INTERVAL_MS,
@@ -342,7 +343,7 @@ export interface RemoteTeamDiagnostic {
     | "signal-moved"
     | "signal-error"
     | "host-waiting"
-    | "host-busy"
+    | "path-check"
     | "event-reset"
     | "event-gap"
     | "resume"
@@ -899,12 +900,10 @@ export function createRemoteTeamPeer(
       : null;
   }
 
+  function readPath(connection: RTCPeerConnection) {
     return peerCall(() => connection.getStats()).pipe(
-      Effect.map((stats) => {
-        const pair = selectedPair(stats);
-        return pair ? (Number(pair.bytesReceived) || 0) + (Number(pair.responsesReceived) || 0) : null;
-      }),
-      Effect.catch(() => Effect.succeed(null)),
+      Effect.map((report) => pathCounters(selectedPair(report))),
+      Effect.orElseSucceed(() => null),
     );
   }
 
@@ -1380,6 +1379,7 @@ export function createRemoteTeamPeer(
     state.signalReady = false;
     state.signalAnswered = false;
     state.signalOpenedAt = 0;
+    let refusal: Extract<SignalServerMessage, { type: "error" }>["code"] | null = null;
     const opened = () => {
       if (state.closed || peer !== state || state.socket !== socket) return;
       state.signalOpenedAt = Date.now();
@@ -1414,6 +1414,7 @@ export function createRemoteTeamPeer(
         return;
       }
       if (!message) return;
+      if (message.type === "error") refusal = message.code;
       if (message.type === "team-relay-grant" || message.type === "team-relay-unavailable") {
         if (message.connectionId !== state.connectionId || !state.relayRequested || state.binding || state.relay)
           return;
@@ -2493,8 +2494,16 @@ export function createRemoteTeamPeer(
           }),
         );
         const connection = state.connection;
-          bytesReceived: sent.bytesReceived,
-          limitMs: timeoutMs,
+        const baseline = checksConnection && connection ? yield* readPath(connection) : null;
+        const probe = checksConnection
+          ? createPathProbe(baseline, {
+              started: Date.now(),
+              buffered: state.channels.rpc?.bufferedAmount ?? 0,
+              payload,
+              fresh: !state.answeredRequest,
+              timeout: timeoutMs,
+            })
+          : null;
         const answer = Deferred.makeUnsafe<{ status: number; body: TeamProtocolV2Json }, RemotePeerError>();
         const response = yield* Effect.acquireUseRelease(
           Effect.sync(() => {
@@ -2511,27 +2520,26 @@ export function createRemoteTeamPeer(
               if (checksConnection) failPeer(state, error, actions);
               else probePath(state, "request timeout");
             };
-            const busyHostDeadline = Date.now() + Math.min(BUSY_HOST_COMPATIBILITY_TIMEOUT_MS, timeoutMs);
-            // A path that still receives data reaches a host that is only slow. A path that receives
-            // nothing, as after a network change, is replaced at once.
             const checkPath = () => {
-              if (!connection || pathReceived === null || Date.now() >= busyHostDeadline) return expire();
-              const before = pathReceived;
-              void runPeerEffect(receivedOnPath(connection)).then((received) => {
+              const observe = probe?.observe;
+              if (!observe || !connection) return expire();
+              void runPeerEffect(readPath(connection)).then((reading) => {
                 if (pendingRequests.get(requestId) !== pending) return;
-                if (received === null || received <= before) return expire();
-                pathReceived = received;
-                diagnose(state, "host-busy", "compatibility check waits");
-                pending.timer = setTimeout(checkPath, Math.min(compatibilityTimeout, busyHostDeadline - Date.now()));
-                  pending.timer = clientRuntime.setTimeout(checkPath, verdict.recheckAt - sample.at);
-                const restartEnds = state.iceRestartAt === null ? 0 : state.iceRestartAt + ICE_RESTART_PROBE_MS;
-                if (sample.at < restartEnds && !state.closed && peer === state) {
-                  pending.timer = clientRuntime.setTimeout(
-                    checkPath,
-                    Math.min(PATH_CHECK_INTERVAL_MS, restartEnds - sample.at),
-                  );
+                if (reading === null) return expire();
+                const time = Date.now();
+                const step = observe(reading, time);
+                if ("delay" in step) {
+                  pending.timer = clientRuntime.setTimeout(checkPath, step.delay);
                   return;
                 }
+                const restartRemaining =
+                  state.iceRestartAt === null ? 0 : state.iceRestartAt + ICE_RESTART_PROBE_MS - time;
+                if (restartRemaining > 0 && peer === state && !state.closed) {
+                  pending.timer = clientRuntime.setTimeout(checkPath, Math.min(restartRemaining, PROBE_TICK_MS));
+                  return;
+                }
+                diagnose(state, "path-check", step.failure);
+                expire();
               }, expire);
             };
             const resolve = (value: { status: number; body: TeamProtocolV2Json }) =>
@@ -2543,11 +2551,8 @@ export function createRemoteTeamPeer(
               reject,
               profile: startRemoteRequest(method, path, payload),
               conditional,
-              timer: checksConnection
-                ? clientRuntime.setTimeout(
-                    checkPath,
-                    Math.min(arm ? PATH_CHECK_INTERVAL_MS : unmeasuredProbeMs(!state.answeredRequest), timeoutMs),
-                  )
+              timer: probe
+                ? clientRuntime.setTimeout(checkPath, probe.firstDelay)
                 : startRemoteRequestDeadline(
                     timeoutMs,
                     () => state.lastAnswerAt,
@@ -3225,6 +3230,7 @@ export function createRemoteTeamPeer(
     return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(size)));
   }
 }
+
 function candidateType(candidate: string): string {
   const word = candidate.split(" ")[2]?.toLowerCase();
   const protocol = word === "udp" || word === "tcp" ? word : "unknown";
@@ -3249,7 +3255,6 @@ function candidateCounts(candidates: Set<string>): string {
   }
   return counts.size === 0 ? "none" : [...counts].map(([type, count]) => `${type}:${count}`).join(" ");
 }
-
 
 function sendsBlockExtensions(state: PeerState): boolean {
   return (state.hostProtocol ?? 0) >= TEAM_PROTOCOL_V9;

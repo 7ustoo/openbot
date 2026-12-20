@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/team";
+
+export const messages = {
   "error.team.ownerNotLinked": "该主机尚未关联到 OpenBot 所有者账户。",
   "error.team.ownerEmailRequired": "请使用创建此主机的 OpenBot 邮箱登录。",
   "error.team.hostNotConfigured": "团队主机尚未配置。",
@@ -117,6 +121,7 @@
   "error.team.clientComputerUnsupported": "该服务器不支持共享电脑。请在运行它的电脑上更新 OpenBot。",
   "error.team.clientComputerCommandUnknown": "助手不再等待你电脑上的这项操作。",
   "error.team.routineFlowsUnsupported": "该服务器不支持自动化任务流程。请在运行它的电脑上更新 OpenBot。",
+  "error.team.routineCanvasTooLarge":
     "该自动化任务画布太大，无法发送到此设备。请在运行该服务器的电脑上缩短自动化任务的指令。",
   "error.team.conversationPageTooLarge":
     "该对话中有一条消息太大，无法发送到此设备。请在运行该服务器的电脑上打开这个对话。",
@@ -229,3 +234,4 @@
   "error.team.remoteChatContentRequired": "远程内容设置必须为开启或关闭。",
   "error.team.turnRetryUnsupported": "此服务器无法重试一轮。请更新服务器上的 OpenBot。",
   "error.team.retryModelInvalid": "重试模型无效。",
+} as const satisfies PartialTranslation<typeof source>;

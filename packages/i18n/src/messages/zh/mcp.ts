@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/mcp";
+
+export const messages = {
   "mcp.connect.unreachable": "连不上该服务器。",
   "mcp.connect.title": "接入 {name}",
   "mcp.connect.notConnected": "尚未接入",
@@ -14,10 +18,12 @@
   "mcp.connect.httpsLinkRequired": "请输入来自 {hostname} 的 https 链接。",
   "mcp.local.description": "{name} 在这台电脑上的桌面应用中运行此服务器。请先在那里开启，然后再连接。",
   "mcp.local.stepsTitle": "在 {name} 中启动服务器",
+  "mcp.local.address": "地址",
   "mcp.local.docs": "设置指南",
   "mcp.signIn.description": "登录你的 {name} 账号。OpenBot 会获得该账号可使用的工具，但不会获得密码。",
   "mcp.signIn.waiting": "等待浏览器响应…",
   "mcp.signIn.continue": "继续前往 {name}",
+  "mcp.signIn.pageDescription": "该页面已在 {host} 的浏览器中打开，请在这里登录。",
   "mcp.signIn.copyHint": "如果页面无法加载，请复制链接并在其他浏览器中打开。",
   "mcp.signIn.copyLink": "复制链接",
   "mcp.signIn.pasteHint": "如果你在其他设备上登录，请在完成后复制该设备浏览器显示的地址并粘贴到这里。",
@@ -29,6 +35,7 @@
   "mcp.status.failed": "未成功",
   "mcp.status.enabled": "已开启",
   "mcp.status.disabled": "已关闭",
+  "mcp.status.signedIn": "已登录",
   "mcp.status.signingIn": "登录中…",
   "mcp.status.signInNeeded": "需要先登录",
   "mcp.status.signInAppNeeded": "需要登录应用",
@@ -39,6 +46,7 @@
   "mcp.status.unreachable": "无法访问",
   "mcp.server.providerLimitNote": "仅限 Claude 和 Codex：带工作目录的服务器不会提供给其他服务商。",
   "mcp.server.runtimeDownloading": "正在下载启动 STDIO 服务器所用的运行时。下载完成前，服务器可能无法启动。",
+  "mcp.server.runtimeDownloadingProgress":
     "正在下载启动 STDIO 服务器所用的运行时（{percent}%）。下载完成前，服务器可能无法启动。",
   "mcp.server.runtimeDownloadFailed": "启动 STDIO 服务器所用的运行时下载失败。如果这台电脑装有 Node，服务器仍可启动。",
   "mcp.panel.saveFailed": "这项更改保存失败。",
@@ -53,6 +61,7 @@
   "mcp.panel.namePlaceholder": "MCP 服务器的名称",
   "mcp.panel.launchTitle": "启动设置",
   "mcp.panel.command": "用于启动的命令",
+  "mcp.panel.commandDescription":
     "仅填写程序。启动时不会把此字段当作命令行解析，所以像 serve-sqlite 这样的词应填在下面的参数中。",
   "mcp.panel.arguments": "命令参数",
   "mcp.panel.argumentsDescription":
@@ -60,6 +69,7 @@
   "mcp.panel.addArgument": "新增参数",
   "mcp.panel.argument": "第 {position} 个参数",
   "mcp.panel.removeArgument": "删除第 {position} 个参数",
+  "mcp.panel.environmentVariables": "环境变量",
   "mcp.panel.addEnvironmentVariable": "新增环境变量",
   "mcp.panel.environmentVariableKey": "第 {position} 个环境变量的名称",
   "mcp.panel.environmentVariableValue": "第 {position} 个环境变量的值",
@@ -69,6 +79,7 @@
   "mcp.panel.passthroughVariable": "第 {position} 个传递变量",
   "mcp.panel.removePassthroughVariable": "删除第 {position} 个传递变量",
   "mcp.panel.workingDirectory": "工作文件夹",
+  "mcp.panel.workingDirectoryDescription":
     "Claude 和 Codex 智能体以及连接测试会在此目录启动服务器。留空则把此服务器提供给所有服务商：其他服务商无法设置目录，所以会跳过指定了目录的服务器。",
   "mcp.panel.endpointTitle": "接入点",
   "mcp.panel.endpointDescription": "所有服务商都能使用 HTTP 类型的 MCP 服务器。",
@@ -80,26 +91,36 @@
   "mcp.panel.removeHeader": "删除第 {position} 个标头",
   "mcp.panel.key": "名称",
   "mcp.panel.value": "内容",
+  "mcp.panel.testTitle": "测试",
   "mcp.panel.testDescription": "用这些设置连接一次，并报告它提供的工具。不会保存服务器设置。",
   "mcp.panel.testConnection": "测试连接情况",
   "mcp.panel.notTested": "还没有测试过。",
+  "mcp.panel.signIn": "登录",
+  "mcp.panel.signOut": "退出登录",
   "mcp.panel.cancelSignIn": "放弃登录",
   "mcp.panel.useAddress": "使用此地址",
   "mcp.panel.signInTo": "登录到 {name}",
   "mcp.panel.noSignInNeeded": "{name} 无需登录，可以直接使用。",
+  "mcp.panel.signInWaiting": {
     other: "请在浏览器中完成登录。{count} 分钟后 OpenBot 将停止等待。",
+  },
+  "mcp.panel.signInWaitingOn": {
     other: "正在{host}上打开登录页面。{count} 分钟后 OpenBot 将停止等待。",
+  },
   "mcp.panel.appTitle": "登录用应用",
+  "mcp.panel.appDescription":
     "使用你在服务器提供方处注册的 OAuth 应用。当服务器无法自行注册 OpenBot 时，OpenBot 会使用它。留空则由 OpenBot 自行注册。",
   "mcp.panel.appSaveFirst": "请先保存此服务器，然后才能添加登录应用。",
   "mcp.panel.appUrlChanged": "请先保存新的服务器 URL。登录应用属于已保存的 URL。",
   "mcp.panel.appLoadFailed": "登录用应用读取失败。",
   "mcp.panel.callbackUrl": "回调网址",
   "mcp.panel.callbackUrlDescription": "将此 URL 原样添加到应用允许的重定向 URL 中。",
+  "mcp.panel.callbackUrlOnHost":
     "{host} 使用自己的浏览器登录，所以此 URL 位于{host}上。请将此 URL 原样添加到应用允许的重定向 URL 中。",
   "mcp.panel.callbackUrlUnavailable": "没有可用的回调网址。",
   "mcp.panel.copyCallbackUrl": "复制回调网址",
   "mcp.panel.clientId": "客户端编号",
+  "mcp.panel.clientSecret": "客户端密钥",
   "mcp.panel.clientSecretDescription": "可选。仅适用于带有密钥的应用。",
   "mcp.panel.clientSecretSaved": "密钥已保存。输入新密钥即可替换。",
   "mcp.panel.clientSecretRemoved": "保存应用时会移除该密钥。",
@@ -111,6 +132,7 @@
   "mcp.panel.appSaved": "应用已保存。登录后即可使用。",
   "mcp.panel.appRemoved": "已移除应用。",
   "mcp.signIn.relayDescription": "在浏览器中登录 {page}。完成后，OpenBot 会把登录结果发送到 {host}。",
+  "mcp.signIn.relayOpenDescription":
     "在浏览器中的 {page} 登录。完成后，把浏览器显示的地址粘贴到这里。然后 OpenBot 会把登录信息发送到{host}。",
   "mcp.signIn.relayDeviceDescription": "在浏览器中登录 {page} 并完成。{host} 会自动获取登录结果。",
   "mcp.signIn.relayOpen": "打开登录页",
@@ -119,4 +141,6 @@
   "mcp.signIn.relayPasteRequired": "OpenBot 无法自行从浏览器获取登录信息。完成后，请复制浏览器显示的地址并粘贴到这里。",
   "mcp.signIn.relayAddress": "浏览器地址栏",
   "mcp.signIn.relaySend": "发出",
+  "mcp.panel.callbackUrlRelayed":
     "登录页面会在你的浏览器中打开，你电脑上的 OpenBot 会把登录信息发送到{host}。请将此 URL 原样添加到应用允许的重定向 URL 中。",
+} as const satisfies PartialTranslation<typeof source>;

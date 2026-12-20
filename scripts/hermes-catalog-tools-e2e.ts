@@ -224,4 +224,8 @@ try {
   report.passed = true;
 } finally {
   await Promise.all(clients.map((client) => client.close().catch(() => undefined)));
+  await runCauseEffect(bridge.close());
+  await mkdir(OUT, { recursive: true });
+  await writeFile(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }

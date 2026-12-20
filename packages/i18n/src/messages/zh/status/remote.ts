@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/remote";
+
+export const messages = {
   "status.remote.setupMacOnly": "权限设置仅适用于 macOS。",
   "status.remote.setupInstallHost": "请安装远程桌面主机组件，然后再次检查。",
   "status.remote.setupUpdateRuntime": "请更新远程桌面运行时，以检查 macOS 权限。",
@@ -15,12 +19,23 @@
   "status.remote.suspendedDetail": "连接前，请更新 OpenBot 手机版或桌面应用。\n{detail}",
   "status.remote.cooldownDetail": "尝试 {limit} 次后连接失败。{minutes}:{seconds} 后重试。\n{detail}",
   "status.remote.cooldown": "尝试 {limit} 次后连接失败。{minutes}:{seconds} 后重试。",
+  "status.remote.connectionLostDetail": {
     other: "连接已断开。{count} 秒后重试。\n{detail}",
+  },
+  "status.remote.connectionLost": {
     other: "连接已断开。{count} 秒后重试。",
+  },
+  "status.remote.attemptFailedDetail": {
     other: "连接尝试失败。{count} 秒后重试。\n{detail}",
+  },
+  "status.remote.attemptFailed": {
     other: "连接尝试失败。{count} 秒后重试。",
+  },
+  "status.remote.reconnectingDetail": {
     other: "正在重新连接 {attempt}/{count}\n{detail}",
   },
   "status.remote.reconnecting": {
     other: "正在重新连接 {attempt}/{count}",
+  },
   "status.remote.messageCut": "[此消息有 {size} MB 未在此设备上显示。请在运行服务器的电脑上打开以阅读全文。]",
+} as const satisfies PartialTranslation<typeof source>;

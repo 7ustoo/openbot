@@ -10,6 +10,7 @@ import {
   useMobileWorkspaceReader,
   useMobileWorkspaceSelector,
 } from "@/features/workspace/context/mobile-workspace-context";
+import { avatarForQuery } from "@/features/workspace/model/agent-avatar-cache";
 import { queryKeys } from "@/features/workspace/model/query-keys";
 import { showsOnline } from "@/features/workspace/model/server-status";
 
@@ -53,6 +54,7 @@ export function AgentPhoto({
       if (!agentId || !serverId || !avatarUrl) throw new Error("The agent avatar is unavailable.");
       return workspace().loadAgentAvatar(agentId, avatarUrl, serverId);
     },
+    initialData: avatarForQuery(serverId, agentId, avatarUrl),
     staleTime: Infinity,
   });
   const uri = imageUrl === undefined ? photo.data : imageUrl;

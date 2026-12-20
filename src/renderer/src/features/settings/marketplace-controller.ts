@@ -88,6 +88,7 @@ import type { McpServerSignIn, McpServerTools } from "../servers/mcp-server-tool
 import { mcpSignInRecord } from "../servers/mcp-servers";
 import { desktopMarketplaceCalls, type MarketplaceCalls, type MarketplaceSignInRelay } from "./marketplace-calls";
 import { createPluginAppConfig } from "./marketplace-plugin-catalog";
+import { localizedPlugin } from "./marketplace-plugin-text";
 import { agentHomeCache, marketplaceErrorMessage, skillHomeCache } from "./marketplace-shared";
 import {
   cancelRemoval,
@@ -928,9 +929,12 @@ export function createMarketplaceController(
   }
 
   const t3CodeUrl = () => servers().find(isT3CodeRow)?.url;
-  const localPlugins = createMemo(() =>
-    [...(props.plugins ?? []), t3CodePlugin(t3CodeUrl())].map((plugin) => localizedPlugin(plugin, t)),
-  );
+  const translatedPlugins = createMemo(() => {
+    const catalog = props.plugins?.map((plugin) => localizedPlugin(plugin, t)) ?? [];
+    catalog.push(localizedPlugin(t3CodePlugin(t3CodeUrl()), t));
+    return catalog;
+  });
+
   const connector = (id: string) => {
     if (!isConnectorId(id)) return undefined;
     const entry = props.connectors?.get(id);
@@ -952,7 +956,7 @@ export function createMarketplaceController(
   });
 
   const apps = createMemo((): MarketplaceApp[] => {
-    const plugins = props.plugins ?? [];
+    const plugins = translatedPlugins();
     return [
       ...(props.connectors?.available() ?? []).map((controller): MarketplaceApp => {
         const listing = CONNECTOR_LISTINGS[controller.id];

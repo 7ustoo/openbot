@@ -24,6 +24,7 @@ export const messages = {
   "mobile.widget.routines.failed": "上次运行失败：{name}",
   "mobile.widget.locked.title": "OpenBot 已锁定",
   "mobile.widget.locked.detail": "打开 OpenBot 并解锁即可查看你的助手。",
+  "mobile.widget.signedOut.title": "登录 OpenBot",
   "mobile.widget.signedOut.detail": "登录后即可在此查看你的助手。",
   "mobile.widget.actions.ask": "问 {name}",
   "mobile.widget.actions.choose.title": "为快捷指令选择一个助手",

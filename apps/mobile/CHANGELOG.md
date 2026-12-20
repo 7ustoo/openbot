@@ -181,6 +181,10 @@ the [root changelog](../../CHANGELOG.md).
   itself, so short Portuguese phrases could come out in another language or alphabet.
 - The text under Preferred languages now says where to set the language that you speak.
 - A large attachment download no longer fails or stays on "Downloading…" when the connection has a short problem during the download. The phone now continues the download from where it stopped.
+- Control computer, its screen, its help, its menu and its connection stats show in the language of
+  the app. Before, they showed in English in all languages other than Hebrew and Thai.
+- The credits line at the bottom of the server drawer shows in the language of the app. Before, it
+  showed in English in all languages other than Thai.
 - The app no longer stops for about a second soon after it opens, or again and again while a reply
   comes in, when you use the routines widget and your agents have routines that run every few
   minutes. The widget now works out only the next runs that it can show, not every run of the next
@@ -420,6 +424,9 @@ the [root changelog](../../CHANGELOG.md).
   iPhone hides the reply and request text in the widgets.
 - On Android, the widgets update when a reply or an agent change arrives while the app is in the
   background.
+- Connect BulkPublish from the Apps marketplace with browser sign-in, so agents can list your social
+  media channels, draft, schedule and publish posts, read analytics, and answer comments and
+  messages.
 - OpenBot shows on the CarPlay screen, for the server that you selected. You can change the server
   from the Agents tab. The Agents tab puts the requests that wait for you first, then your pinned
   and recent agents. Tap an agent to talk to it by voice, with Mute, Stop and End on the
@@ -945,6 +952,10 @@ the [root changelog](../../CHANGELOG.md).
   繁體中文 there to change. Notifications use the new language when the server is on the new
   OpenBot version.
 - Plan limits show the Gemini 5-hour and weekly room again when the server is on the new version.
+- Cache sealed reply push notifications in the iOS Notification Service Extension and show the
+  reply preview immediately when opening the chat before the server connection finishes (requires a
+  new iOS app build because it changes the native notification extension, and an updated server to
+  include preview payloads).
 - On iPhone, the new Talk to Agent shortcut starts a voice conversation with the agent that you
   chose in Settings > Shortcuts. You can put it on the Action Button. The app does not open: the
   Dynamic Island and the Lock Screen show the conversation. It uses your chosen speech recognition
@@ -987,7 +998,11 @@ the [root changelog](../../CHANGELOG.md).
 - A muted agent shows no unread count in the chat list, the pinned agents and the folder counts, and
   it does not go to the Unread group. Its replies stay unread in the chat, and a question or an
   approval still shows. Unmute the agent to see its count again.
+- On direct Wi-Fi and Ethernet connections (skipped on cellular and VPN), the most recently active uncached channels and chats warm in the background after the active server connects and save behind visited chats in the encrypted workspace cache.
 - Server settings no longer offer an account pool for Gemini. On a server before this version, a Gemini pool that is on still shows, so you can turn it off.
+- Throttle secondary resume reads (thread read counts, branches, routines, usage, skills, MCP
+  servers, and browser tabs) through the mobile background request lane so active chats and
+  channels load faster on remote servers.
 - A voice conversation now listens to your voice and not to the room. People who talk farther from
   the phone no longer keep the conversation listening, and their words stay out of your message.
   On Android this needs a speech recognition model other than the phone's own recognizer. On
@@ -1173,6 +1188,10 @@ the [root changelog](../../CHANGELOG.md).
 
 - A workflow asset step that has a video or audio file shows the file name. Before, the step said that the file was no longer on the server. When you choose a picture for that step, it becomes a picture step again.
 - A reply in a thread, such as the own chat of a routine, that comes while the app is open now sends a notification when you leave the app, if you did not open that thread. Before, the reply showed only in that thread, and no notification came. The computer or server that runs your agents must be on the new OpenBot version.
+- After you update the app from the App Store or Google Play, dictation with the phone recognizer listens in the
+  language of the keyboard you type with when Dictation language is Automatic. Before, it used the
+  first language in your phone settings, so on a phone set to English, speech in Portuguese came out
+  as English words.
 - On iPhone with Show Borders on in the accessibility settings, the chat header shows the agent name
   and the thread line in full, and the "..." button stays on the screen. Before, the name and the
   thread line moved inside the name pill and were cut off, and a ring around the "..." button went
@@ -1231,7 +1250,10 @@ the [root changelog](../../CHANGELOG.md).
 
 ### Changed
 
-- When speech recognition fails or does not finish, the app does not send: the text stays in the message box. (#8300)
+- You can tap Send while dictation records. The app stops the recording, waits for the full
+  transcript and sends the message one time. When speech recognition fails or does not finish,
+  the app does not send: the text stays in the message box. Before, Send was not available until
+  you stopped dictation (#8300).
 - Reconnect faster after the connection to a server drops. A failed attempt is tried again after
   0.5, 1.2, 2.7 and 4.8 seconds, and the wait after 5 failed attempts is 15 seconds. Before, the
   waits were 2, 4, 8 and 16 seconds, then 30 seconds.
@@ -1258,7 +1280,7 @@ the [root changelog](../../CHANGELOG.md).
   could show the server as online while no new messages arrived, until a request timed out.
 - Reconnect at once after a move to another Wi-Fi network. Before, the app waited until a request
   timed out.
-- A chat with unread messages still loads 50. When the server is on the new version, a channel with no unread messages also opens on 24 messages instead of 100, and a channel with unread messages opens on all the messages after your last read one, up to 100.
+- Agent chats with no unread messages load 24 messages on the first page instead of 50, so switching chats over a remote connection is faster. A chat with unread messages still loads 50. When the server is on the new version, a channel with no unread messages also opens on 24 messages instead of 100, and a channel with unread messages opens on all the messages after your last read one, up to 100. Scrolling up continues to load older pages.
 - The app now connects again after you tap Refresh connection while a server is offline. Before, the connection could wait with no end until you closed the app or signed out and in again.
 
 ## [1.4.14.1] - 2026-11-26
@@ -2187,6 +2209,8 @@ the [root changelog](../../CHANGELOG.md).
 - Agent info > Model has a Speed choice in place of the Fast mode switch: Standard, Fast and, for a model that has it, Ultrafast. Claude agents can now use fast mode too: the app asks you to confirm the higher price first. Ultrafast and Claude fast mode need a server on the next OpenBot release; an older server keeps Standard and Fast.
 - Connect Sunra from the Apps marketplace with browser sign-in, so agents can make images, videos,
   audio and 3D models with your Sunra credits.
+- Connect TryPost from the Apps marketplace with browser sign-in, so agents can list your social media
+  channels, draft, schedule, queue and publish posts, and read analytics.
 - Server settings › Transfer has "Copy to another server" in the mobile app. Choose the server to copy to, select the agents, and copy them in one step, with no file to save and open. The agents keep their workspace files, and their channels and the Shared folder are copied too. API keys, sign-ins, connectors, and chat history are not copied. It shows when you are an owner or admin of two or more online servers. A server does not need a new version.
 - The Library has folders. The folder button at the bottom of the screen shows where you are. Tap it to choose all files, an agent, a folder, or the files of deleted agents. Make, rename and delete folders, and move a file into a folder from its menu. A change on the desktop app, on another phone or by an agent shows at once. The server must run an OpenBot version with Library folders; live changes need this version on the server.
 - Settings > Haptics has a Reply haptics switch. Turn it off to stop the taps while an agent's reply appears, and keep the other haptics.
@@ -2699,10 +2723,14 @@ the [root changelog](../../CHANGELOG.md).
   the queue, and the card grows smoothly to show that row.
 - You can now attach SVG images to a chat on a server that supports them. The agent gets the SVG
   file and reads its text. Replace on an SVG opens the file picker.
+- On Android, the app icon can follow the themed icons setting of the phone, and its colors match the
+  wallpaper. The launcher also gives the icon its own shape. Before, the icon did not change with
+  this setting.
 - The app keeps an encrypted copy of your agents and recent chats on the phone. After a start they
   show at once, while the app connects to the server. Sign-out deletes the copy.
 - You can swipe left on your own message to reply to it, as you swipe right on a message of an
   agent. Before, only the Reply button under your message did this.
+- Connect a ClickUp account from the Apps marketplace to search and update tasks, docs and team comments.
 - Keep pinned agents and channels the same on the phone and on the desktop app. The server keeps the
   pins of each user, and a pin or unpin on the phone shows on the computer, and the reverse. A pin
   made without a connection goes to the server at the next connect. A server with an earlier version
@@ -2967,6 +2995,8 @@ the [root changelog](../../CHANGELOG.md).
 - Open a run to see the status and output of each step. Approve or decline a step that waits, retry a step that failed, or stop the run.
 - Edit a workflow on the phone: change its name and trigger, add steps, change their settings, move them, duplicate them and delete them. Make a new workflow with the + button.
 - The Marketplace now lists Trello. Agents can work with your boards, lists and cards after you sign in to Trello.
+- Dutch interface. Choose Nederlands in Settings > App language, or keep System default on an
+  iPhone that uses Dutch.
 - An owner or admin can connect Bitwarden or Vaultwarden on a joined server, in Server settings ›
   Connectors. Enter the server address, the API key and the master password. The server keeps them;
   the phone does not.
@@ -3023,6 +3053,7 @@ the [root changelog](../../CHANGELOG.md).
 - When the owner of a server changes the server key, the app follows the change that the old and the new key both signed. Before, the app showed "Server identity changed" and asked for a new scan.
 - Korean interface. Choose 한국어 in Settings > App language, or keep System default on an
   iPhone that uses Korean.
+- Simplified Chinese for the phone app. Select 简体中文 in Settings, or use a Chinese phone language.
 - A server's Anthropic API key shows as the "API key" account in an agent's account choice. Select
   it to bill that agent to the key.
 - Show a dot on the tab button of the browser when a page opens a new tab behind the tab on screen. The tab list marks each new tab with the same dot. The dot goes away when you show the new tab.
@@ -3035,7 +3066,7 @@ the [root changelog](../../CHANGELOG.md).
   that you named.
 - The hosted server plans show that the Starter plan is sold out.
 - The mobile app uses Expo SDK 58 and React Native 0.88.
-- Each photo downloads one time, not again for the Live Activity.
+- Agent photos stay on the phone. A photo that the phone has shows at once, also before the app connects, and the app does not download it again. Each photo downloads one time, not again for the Live Activity. The phone keeps up to 20 MB of photos. The photos of a server go when you remove the server, and all photos go when you sign out.
 - The agent settings no longer say that Grok cannot steer a running turn. A desktop app or a server
   with this release steers the message into the running Grok turn.
 - In the browser, the tabs button opens a sheet. The address field shows the site of the page. Tap it to type an address or a search. It has buttons to go back and forward, copy the link and reload the page. The sheet also has New tab, Share and Close tab, and the list of the agent's tabs. You can close each tab in the list.
@@ -3052,6 +3083,12 @@ the [root changelog](../../CHANGELOG.md).
 - The app asks the server for unread counts once, not once for each message, while replies arrive.
 - An hourly routine can now run between two times that cross midnight, for example from 8:00 PM to 10:00 AM. Before, the routine editor showed "The end time must be after the start time." and did not save the routine. A run after midnight uses the days of its own date: with Monday to Friday, a run at 2:00 AM on Saturday does not occur.
 - On Android 12 and 13, the app no longer closes unexpectedly while the splash screen goes away. Before, version 1.4.1 did not include the fix.
+- When you open the app again after a short time away, it connects to a server again in seconds. Before, on a server that uses a relay, the app could show the server as connected and load no chats for up to a minute.
+- The chat on screen loads before task lists, routines, usage and agent photos. Before, these reads for every agent went first after you opened the app again, and the chat waited behind them.
+- Live Activities cut a long code span with emoji at the correct length. Before, the cut could split
+  an emoji into half a character, and the text stopped too early.
+- Live Activities show a reply that starts with inline code in three backticks, such as
+  ```` ```npm install``` first ````. Before, that line disappeared and the next lines showed as code.
 - On Android, selected text in the message box and other text fields stays visible in light and dark mode.
 - Show long model names in full in the model menu on Android. A long name goes onto more than one line.
 - Open chats faster on Android. The latest messages show while the chat slides in.
@@ -3196,6 +3233,7 @@ the [root changelog](../../CHANGELOG.md).
 
 - Fix translations with the wrong meaning or a mixed term. Before, the Polish app showed some
   Russian text.
+- Routine calendars now use the earliest next scheduled time when clocks move back. Some schedules skipped a run in the first occurrence of a repeated hour or missed a run when the clock moved back several hours.
 - The Live Activity now follows the notification choices of each server. Before, it showed the
   agents of a server that you muted or set to Nothing. Now it stops showing that server at once when
   you mute it or turn its notifications off, and it shows the server again when the mute ends.
@@ -3298,6 +3336,8 @@ the [root changelog](../../CHANGELOG.md).
 - Edit on a message that waits to send no longer deletes the saved message. Before, when you left the chat or closed the app before you sent the change, the message and its files were lost. Now the message stays in the chat, stopped, until you send it again, edit it or cancel it.
 - The Live Activity showed "Working" after the agent finished its reply. It now stops when the turn
   ends.
+- Keep the numbers in a Markdown list in order when you add an item between existing items in the
+  message box. Before, the new item and the item below it had the same number.
 - A swipe now closes the server list immediately after a swipe opens it. Before, for a short time, the swipe did not close the list, and a touch on the chat list behind it moved or held a chat row.
 - A notification, a Live Activity or an app icon quick action now closes the server list when it opens a screen. Before, the screen could open under the open server list.
 - On iPhone, agent avatars get their colors back when the server connects again. Before, some avatars stayed gray.
@@ -3317,6 +3357,8 @@ the [root changelog](../../CHANGELOG.md).
 
 - The owner of a hosted server can restart it from Server settings. The app asks before the restart.
   The server stops and starts again, and the app connects again when the server is back.
+- Italian interface. Choose Italiano in Settings > App language, or keep System default on an
+  iPhone that uses Italian.
 - Get a notification when an agent finishes, stops with an error, or needs your input, an approval,
   or a step in the browser while OpenBot is not on screen. It shows the agent name and the start of
   the reply, the question, or the action to approve, and a tap opens the chat. Apple and the OpenBot
@@ -3364,6 +3406,8 @@ the [root changelog](../../CHANGELOG.md).
 - Animations settings. In Settings > Animations, you can turn off all animations, as Reduce Motion
   does. You can also turn off only the zoom into a chat, the agent faces, the compact message
   field, or the reply animation. The Reduce Motion setting of the phone still applies.
+- Russian interface. Choose Русский in Settings > App language, or keep System default on an iPhone
+  that uses Russian.
 - Add Spanish and German to the app language settings.
 - Hide the "Waiting for replies" list in the queued messages sheet when every teammate replied or failed.
 - Use an agent's browser from your phone. Tap the globe in the chat header to see the agent's tab
@@ -3430,6 +3474,8 @@ the [root changelog](../../CHANGELOG.md).
 
 - Voice mode on iOS. The Cancel and Send buttons no longer show as small circles behind the voice
   button while you speak, or behind the composer after the voice mode closes.
+- Show the answers that an agent waits for, and the latest channel message, as plain text. Before,
+  these previews showed raw Markdown marks such as `**` and `#`.
 - A message that you send to a running turn now shows after what the agent did before it. Before, it moved up to the turn's first message.
 - Prevent a server connection from closing with “Signal message is invalid” when the browser sends an empty ICE completion marker.
 - Keep the connection to your computer when you open the app again while the connection still
@@ -3438,6 +3484,7 @@ the [root changelog](../../CHANGELOG.md).
 - The agent's browser follows the light or dark appearance of the app.
 - Live Activity answer buttons show as one capsule each and share the full width.
 - The owner of a server can now remove it from the account in server settings, also when its computer is offline or gone. Before, an owner could not remove such a server. The removal applies to all members and all devices. Members lose access, and connected Slack, Discord, Telegram and webhook routes stop. If you add the server again, invite its members again and set up its connections again. Old webhook URLs do not work again.
+- Open a chat of an agent on a connected server that is not the active one, for example from a Live Activity, and OpenBot now loads the messages, loads older messages and marks them read on the agent's own server. Before, it asked the active server.
 - Report failed browser Live View connections and input as failures instead of normal view termination. Release failed sessions so the view can be opened again.
 - Tasks card. The step in progress shows all its lines at each text size. Before, a larger text
   size cut off the bottom of the step, and the next step touched it.
@@ -3460,6 +3507,8 @@ the [root changelog](../../CHANGELOG.md).
 ### Added
 
 - In an agent chat on a team, each message from another person stands on the right, with your messages, and shows their name. Their bubble has their own color, so it does not look like yours. Messages sent before this update show as yours.
+- Turkish (`tr`) language support in mobile app settings and interfaces.
+- Brazilian Portuguese for the iPhone app. Select Português (Brasil) in Settings, or use your phone language.
 - More of the iPhone app is in Turkish, including agents, chats, channels, servers and usage.
 - Routines for a server. Touch and hold a server in the server list, then select Routines. The week view shows the runs of each day with the agents that do them. Swipe the days to change the week. Select Day in the header to see one day; today also shows the next runs. Select a run to open its routine.
 - Buy a cloud server from the iPhone app. Tap + in the server list, choose a plan, and pay on a secure Stripe page. The app shows the setup until the server is ready, and the server shows on your computer too.
@@ -3501,6 +3550,7 @@ the [root changelog](../../CHANGELOG.md).
 - Reconnect as soon as the phone gets a network again, not at the next planned attempt.
 - Keep a new connection over a slow mobile network. Before, the first check of the desktop stopped
   after 3 seconds and started the connection again.
+- The iPhone app now shows the year on a date that is not from the current year. Before, a message from last year and one from this month could show the same day and month, and the list could not be read by recency.
 - The app no longer stops at start with "Cannot find native module 'ExpoWidgets'" in a build without Live Activities. It opens without them.
 - When you ask an agent to create a routine from the iPhone app, the routine now runs in the
   phone's timezone. Before, it ran in the server's timezone. The server must be updated too.

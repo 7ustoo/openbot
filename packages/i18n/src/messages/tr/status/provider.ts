@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/provider";
+
+export const messages = {
   "status.provider.downloadStopped": "İndirme durdu. Yeniden deneyin.",
   "status.provider.downloadFailed": "İndirme başarısız oldu. Yeniden deneyin.",
   "status.provider.updateWaiting": "Güncelleme, geçerli tur bitince başlar.",
@@ -43,3 +47,4 @@
     "Claude Code bir Anthropic API anahtarı kullanacak şekilde ayarlı. Anthropic her isteği Claude planınızdan değil, anahtarın API kredisinden ücretlendirir. Planınızı kullanmak için anahtarı Claude Code ayarlarından veya ortam değişkenlerinden kaldırın, ardından OpenBot'u yeniden başlatın.",
   "status.provider.accountRemovesAfterTurn":
     "OpenBot, süren turlar bitince bu hesabı kaldırır. Ajanları sonra başka hesapları kullanır.",
+} as const satisfies PartialTranslation<typeof source>;

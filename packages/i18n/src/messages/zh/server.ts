@@ -1,9 +1,14 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/server";
+
+export const messages = {
   "server.connection.planEnded": "{name} 的套餐已到期",
   "server.connection.wakeFailed": "{name} 启动失败",
   "server.connection.startTimeout": "{name} 未能按时启动",
   "server.connection.sleeping": "{name} 正在休眠",
   "server.connection.waking": "{name} 启动中",
   "server.connection.moving": "正在将 {name} 迁移到 {plan}",
+  "server.connection.startProgress": "{step} · {time}",
   "server.connection.providerLimit": "云服务商目前限制新的启动。OpenBot 稍后会重试。",
   "server.connection.updating": "{name} 更新中",
   "server.connection.loading": "{name} 加载中",
@@ -44,9 +49,11 @@
   "server.compatibility.updateHostTitle": "请更新 {name} 上的 OpenBot",
   "server.compatibility.unsafeDataTitle": "主机发来了不安全的数据",
   "server.compatibility.cannotConnectTitle": "无法连接 {name}",
+
   "server.compatibility.safeModeTitle": "{name} 无法启动",
   "server.compatibility.updateClientDescription": "此应用只支持比主机更旧的协议。请更新此应用，然后重试。",
   "server.compatibility.updateHostDescription": "主机只支持比此应用更旧的协议。请更新主机，然后重试。",
+  "server.compatibility.unsafeDataDescription":
     "由于一个已知的数据负载无效，OpenBot 已中止此连接。你当前的工作区数据没有被更改。",
   "server.compatibility.clientVersion": "客户端的版本",
   "server.compatibility.hostVersion": "主机的版本",
@@ -75,6 +82,7 @@
   "server.join.emailBound": "此邀请仅对其电子邮件收件人有效。",
   "server.join.unknownDate": "不详",
   "server.add.title": "在外部服务器上 24/7 运行 OpenBot",
+  "server.add.description":
     "OpenBot 服务器让你的助手和自动化任务持续运行，即使你的电脑已关机。基础设施和维护由我们负责，无需任何技术设置，服务器即开即用。",
   "server.add.billing.label": "付款周期",
   "server.add.currency.label": "币种",
@@ -139,6 +147,7 @@
   "server.install.sshAgentPrompt":
     "通过 SSH 连接到我的 Linux 服务器，并在上面把 OpenBot 安装为服务器。\n\nSSH 地址（user@host）：",
   "server.add.limit.title": "此账号的服务器数量已达上限",
+  "server.add.limit.description": {
     other: "一个账号最多可以有 {count} 台付费服务器。要添加服务器，请先删除一台。",
   },
   "server.add.limit.manage": "前往管理服务器",
@@ -150,6 +159,7 @@
   "server.upsell.modal.stopped": "已停下",
   "server.upsell.notice.title.local": {
     other: "有 {count} 个自动化任务需要这台电脑保持开机",
+  },
   "server.upsell.notice.title.remote": {
     other: "有 {count} 个自动化任务需要 {server} 保持开启",
   },
@@ -264,6 +274,7 @@
   "server.paywall.perYear": "每年",
   "server.paywall.subscribe": "订阅",
   "server.paywall.checkoutFailed": "无法打开结账页面",
+  "server.paywall.checkoutTitle": "请在浏览器中完成付款",
   "server.paywall.checkoutDescription": "你的智能体正在准备。",
   "server.paywall.openCheckoutAgain": "重新打开结账页面",
   "server.paywall.active": "{name} 已激活",
@@ -280,8 +291,11 @@
   "server.settings.identityLocalOnly": "此服务器的名称和徽标只能在运行它的电脑上更改。",
   "server.settings.publicationLocalOnly": "只有本地服务器可以更改发布状态。",
   "server.compatibility.versionMismatchTitle": "{name} 上的 OpenBot 版本各不相同",
+  "server.compatibility.versionMismatchDescription":
     "连接使用协议 {protocol}。部分较新的功能可能无法使用。客户端 {clientVersion}；主机 {hostVersion}。",
+  "server.compatibility.versionMismatchUpdateHostDescription":
     "请更新 {name} 上的 OpenBot 以使用全部功能。连接使用协议 {protocol}。客户端 {clientVersion}；主机 {hostVersion}。",
+  "server.compatibility.versionMismatchUpdateClientDescription":
     "请更新此 OpenBot 应用以使用全部功能。连接使用协议 {protocol}。客户端 {clientVersion}；主机 {hostVersion}。",
   "server.connection.failedTitle": "没有连上",
   "server.connection.failedDescription": "无法连接到此服务器。请确认主机在线，然后重试。",
@@ -312,12 +326,14 @@
   "server.settings.routinesDescription": "在日历应用中显示这台电脑的自动化任务计划。",
   "server.routineFeed.title": "日历订阅源",
   "server.routineFeed.offTitle": "日历订阅源已关闭",
+  "server.routineFeed.offDescription":
     "生成一个私有 URL，然后在“Apple 日历”（“在我的 Mac 上”）或其他在这台电脑上读取它的日历应用中订阅。未来 30 天的每次运行都会显示为一个事件。已暂停的自动化任务不会显示。",
   "server.routineFeed.create": "生成订阅源 URL",
   "server.routineFeed.urlLabel": "订阅源 URL",
   "server.routineFeed.agentLabel": "智能体筛选",
   "server.routineFeed.allAgents": "所有智能体和频道",
   "server.routineFeed.copy": "复制 URL",
+  "server.routineFeed.privacy":
     "任何拥有此 URL 的人都能读取自动化任务的名称和运行时间。该 URL 只在这台电脑上有效，因此 Google 日历和 iCloud 无法读取它。",
   "server.routineFeed.regenerate": "新 URL",
   "server.routineFeed.regenerateLabel": "生成新 URL。旧 URL 将失效。",
@@ -491,6 +507,7 @@
   "server.settings.removeTitle": "移除此服务器",
   "server.settings.removeDescription": "从账号服务中为所有成员移除此服务器。当它所在的电脑不再可用时使用。",
   "server.settings.removeConfirmTitle": "要移除 {name} 吗？",
+  "server.settings.removeConfirmDescription":
     "这会从账号服务中为所有成员移除该服务器，并结束远程访问。其所在电脑上的文件和聊天保持不变。要再次使用，请在那台电脑上重新注册。",
   "server.settings.removing": "移除中…",
   "server.settings.removedTitle": "{name} 已移除",
@@ -501,6 +518,7 @@
   "server.settings.leaving": "正在退出…",
   "server.settings.leftTitle": "你已退出 {name}",
   "server.settings.restartConfirmTitle": "要重启 {name} 吗？",
+  "server.settings.restartConfirmDescription":
     "服务器会停止后再次启动，大约需要一分钟。正在进行的助手回合会停止，在服务器恢复之前成员会断开连接。文件和聊天会保留。",
   "server.settings.restartTitle": "重新启动",
   "server.settings.restarting": "重启中…",
@@ -621,6 +639,7 @@
   "server.invite.showQr": "显示邀请用的二维码",
   "server.invite.permaHint": "永不过期，可多次使用。任何拿到此链接的人都可以加入；撤销后即可停用。",
   "server.invite.full": {
+    other: "该服务器成员已达上限 {count} 人，请先移除成员再邀请新成员。",
   },
   "server.invite.qrLabel": "邀请用的二维码",
   "server.invite.qrDescription": "在 OpenBot 手机版中扫描此二维码，即可加入此服务器。",
@@ -682,6 +701,7 @@
   "server.settings.updatesTitle": "软件更新",
   "server.settings.updatesDescription": "更新运行此服务器的电脑上的 OpenBot。",
   "server.update.hostTitle": "位于 {name} 的 OpenBot",
+  "server.update.version": "OpenBot {version}",
   "server.update.status.idle": "检查更新以查找最新版本。",
   "server.update.status.checking": "正在查看有无更新…",
   "server.update.status.available": "{version} 可用。",
@@ -696,10 +716,15 @@
   "server.update.releaseCheckFailed": "{name} 无法读取发布源。请检查主机的网络连接，然后重试。",
   "server.update.releaseUnavailable": "此构建不支持发布检查。请让主机管理员检查是否有兼容的版本。",
   "server.update.externalTitle": "由主机控制安装",
+  "server.update.path.hostManager":
     "所有用户都空闲时，OpenBot Host Manager 会安装更新。如果更新没有开始，请让主机管理员检查 Host Manager 的状态。",
+  "server.update.path.hosted":
     "托管服务会在后台下载更新。下载好的更新会在服务器下次启动时开始安装。停止并恢复服务器之前，请等待进行中的工作完成。如果它一直停在旧版本，请联系主机管理员。",
+  "server.update.path.system":
     "在主机上运行 sudo openbot update 来安装最新版本。该命令会停止 OpenBot，请先等待进行中的工作完成。自动下载的更新会在下次启动时安装。",
+  "server.update.path.container":
     "在 Docker 主机上，拉取新的 OpenBot 镜像，并使用相同的数据卷重新创建容器。请先等待进行中的工作完成。保留现有数据卷即可保住你的数据。",
+  "server.update.path.manual":
     "此安装无法自行更新。请让主机管理员从 github.com/openbot-hub/openbot/releases 安装兼容的版本，并保留现有的 OpenBot 数据。",
   "server.update.path.unavailable": "这是开发版本。请使用已安装的 OpenBot 正式版本来检查更新。",
   "server.update.check": "查看有无更新",
@@ -713,6 +738,7 @@
   "server.update.autoDownloadTitle": "自动下载新版本",
   "server.update.autoDownloadDescription": "OpenBot 每发布新版本，{name} 就会下载。",
   "server.update.autoInstallTitle": "自动安装新版本",
+  "server.update.autoInstallDescription":
     "当助手空闲时，{name} 会重启并安装已下载的更新。成员会短暂断开连接，之后自动重新连接。",
   "server.update.earlyAccessTitle": "抢先体验",
   "server.update.earlyAccessDescription": "{name} 会在每个版本分批推送期间，先于大多数服务器收到它。",
@@ -730,6 +756,7 @@
   "server.update.hostAction": "更新这台主机",
   "server.update.dialog.offerTitle": "把 {name} 升级到 OpenBot {version}",
   "server.update.dialog.offerDescription": "{name} 使用的是 OpenBot {current}。它会先下载更新，然后重启。",
+  "server.update.dialog.offerReadyDescription":
     "{name} 使用的是 OpenBot {current}。更新已下载。{name} 会重启以安装更新。",
   "server.update.dialog.progressTitle": "正在升级 {name}",
   "server.update.dialog.progressDescription": "{time} · 你可以隐藏此窗口。",
@@ -867,6 +894,8 @@
   "server.computer.approve.computerUse": "使用这台电脑的鼠标、键盘和屏幕：{tool}\n\n{arguments}",
   "server.computer.approve.deny": "不允许",
   "server.computer.approve.allow": "允许",
+  "server.computer.approve.always": "始终允许该助手",
   "server.settings.computerName": "电脑名称",
   "server.settings.computerNameDescription":
     "助手用这个名称称呼这台电脑。你与之共享的所有服务器都看到同一个名称。留空则使用系统名称。",
+} as const satisfies PartialTranslation<typeof source>;

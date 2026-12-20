@@ -5,6 +5,7 @@ export const messages = {
   "sitePage.error.title": "Não foi possível carregar esta página",
   "sitePage.error.body":
     "Verifique sua conexão e recarregue a página. Se ela ainda não carregar, volte para a página inicial.",
+  "sitePage.error.reload": "Recarregar página",
   "sitePage.error.home": "Voltar ao início",
   "sitePage.join.title": "Entrar em um servidor do OpenBot",
   "sitePage.join.description": "Abra um convite privado para um servidor no OpenBot.",
@@ -14,6 +15,7 @@ export const messages = {
   "sitePage.join.invalid":
     "Este link de convite não é válido ou está incompleto. Peça um novo convite ao proprietário do servidor.",
   "sitePage.join.open": "Abrir OpenBot",
+  "sitePage.join.browser": "Abrir no navegador",
   "sitePage.join.noApp": "Não tem o app? {browser} ou {download}.",
   "sitePage.join.noAppMobile": "Não tem o app? {browser}.",
   "sitePage.join.browserLink": "Entre por este navegador",
@@ -23,6 +25,7 @@ export const messages = {
   "sitePage.join.mobile":
     "Se o OpenBot estiver instalado, toque em {open}. Você também pode colar este link em Adicionar servidor no app.",
   "sitePage.join.email": "Se o convite chegou por e-mail, entre no OpenBot com esse endereço de e-mail.",
+  "sitePage.connect.title": "Voltar ao OpenBot",
   "sitePage.connect.failedTitle": "A conexão não foi concluída",
   "sitePage.connect.openApp": "Abrir OpenBot",
   "sitePage.connect.tryAgainApp": "Tentar no OpenBot",
@@ -94,6 +97,7 @@ export const messages = {
   "sitePage.nearSign.failure.tooLarge": "A assinatura é grande demais para enviar ao OpenBot.",
   "sitePage.nearSign.failure.failed": "A assinatura não foi concluída. Tente novamente.",
   "sitePage.humanCheck.pageTitle": "Confirme que você é uma pessoa",
+  "sitePage.humanCheck.eyebrow": "Código de acesso",
   "sitePage.humanCheck.loading": "Carregando a verificação",
   "sitePage.humanCheck.intro":
     "Conclua a verificação abaixo. Depois o OpenBot poderá enviar mais um código de acesso para o seu e-mail.",
@@ -254,6 +258,7 @@ export const messages = {
   "sitePage.contact.topic.partnership": "Parceria",
   "sitePage.contact.topic.press": "Imprensa",
   "sitePage.contact.topic.other": "Outro assunto",
+  "sitePage.contact.send": "Enviar mensagem",
   "sitePage.contact.sending": "Enviando…",
   "sitePage.contact.privacy": "Usamos seu e-mail só para responder a você.",
   "sitePage.contact.privacyLink": "Privacidade",
@@ -388,6 +393,7 @@ export const messages = {
   "sitePage.landing.picture.persist.before": "Pronto. Alterei 4 arquivos e escrevi a migração.",
   "sitePage.landing.picture.persist.switch": "{agent} agora usa {provider}",
   "sitePage.landing.picture.persist.after": "Continuo a partir da migração de cobrança. O próximo é o teste dela.",
+  "sitePage.landing.picture.local.title": "Neste computador",
   "sitePage.landing.picture.local.workspaces": "Espaços de trabalho",
   "sitePage.landing.picture.local.conversations": "Conversas",
   "sitePage.landing.picture.local.files": "Arquivos",
@@ -556,6 +562,7 @@ export const messages = {
   "sitePage.site.footer.marketplace": "Loja",
   "sitePage.site.footer.teams": "Equipes",
   "sitePage.site.footer.license": "Licença",
+  "sitePage.site.footer.privacy": "Política de privacidade",
   "sitePage.site.footer.terms": "Termos",
   "sitePage.site.footer.commercialLicense": "Licença comercial",
   "sitePage.site.footer.troubleshooting": "Solução de problemas",

@@ -17,6 +17,7 @@ import {
   ProviderStoppedError,
   RequestTimeoutError,
 } from "./agent-client";
+import { cliSpawnTarget } from "./cli";
 import { CodexCommandWaits } from "./codex-command-waits";
 import { sessionWaitTargets } from "./codex-session-waits";
 import { encodedAfterProvider, listedModelValue } from "./encoded-model-id";

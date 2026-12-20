@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/host";
+
+export const messages = {
   "error.host.iceServersMissing": "Remote Signal ICE sunucularını sağlamadı.",
   "error.host.keyRotationUnavailable": "Bu sunucu, hesap hizmeti olmadan anahtarını değiştiremez.",
   "error.host.keyRotationRefused":
@@ -22,10 +26,14 @@
   "error.host.signalHomeUnknown": "Bu Signal sunucusu kullanılamıyor.",
   "error.host.turnLimitInvalid": "Bu iş parçacığı sınırı geçerli değil.",
   "error.host.agentLimitInvalid": "Bu ajan sınırı geçerli değil.",
+  "error.host.maintenanceInterrupted":
     "Ana makine bakımı kesintiye uğradı. Yeniden denemeden önce uygulamayı doğrulayın ve ana makine durumunu sıfırlayın.",
+  "error.host.updateFailed":
     "Ana makine güncellemesi {phase} aşamasında başarısız oldu. Durumu sıfırlamadan önce paket sahipliğini, imzalamayı, kiracı durumunu ve boş disk alanını doğrulayın.",
   "error.host.tenantsNotIdle": "Kiracılar iki saat içinde beş dakika boyunca boşta kalmadı.",
   "error.host.tenantShutdownTimeout": "Kiracı kapatma işlemi zaman aşımına uğradı. Uygulama değiştirme başlatılmadı.",
+  "error.host.tenantHealthMissing":
     "Yeniden başlatmanın ardından kiracı sağlık raporları yok ya da sağlıksız. Başka bir güncellemeden önce kiracı oturumlarını inceleyin.",
   "error.host.sharedInstructionsInvalid": "Bu metin geçersiz veya çok uzun.",
   "error.host.personalityInvalid": "Bu yanıt stili bilinmiyor.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,11 +1,12 @@
 # Local scripts API
 
-A script on the computer that runs OpenBot can send an agent a message, run a routine, read pending
-questions and approvals, and submit responses. Enable **Local scripts** for each agent that the
-integration needs. Use this API for a local Slack bridge or to report a build result.
-routine, read pending questions and approvals, submit responses, change the agent's model,
-provider account, profile and instructions, manage its routines, create a teammate, and start a new
-chat with the agent. Enable **Local scripts** for each agent that the integration needs. Use this API
+Use **Local scripts** to give a script access to selected agents on the computer that runs OpenBot.
+For example, a local Slack bridge can send a message and wait for an answer. A build script can
+report a result or start a routine. You can also give an agent a task from a terminal.
+
+A script can read and answer pending questions and approvals. It can change the model, provider
+account, profile and instructions, manage routines, create a teammate and start a new chat.
+Enable **Local scripts** separately for each agent that the script needs.
 
 ```sh
 long-job; curl -sS -X POST "$(cat "$OPENBOT_AUTOMATION/url")/v1/agents/<agentId>/routines/<routineId>/run" \
@@ -16,20 +17,71 @@ long-job; curl -sS -X POST "$(cat "$OPENBOT_AUTOMATION/url")/v1/agents/<agentId>
 
 `$OPENBOT_AUTOMATION` is not set by OpenBot. It stands for the folder below.
 
-- Windows: `resources\cli\openbot-cli.mjs` in the install folder. The default folder is
-  `%LOCALAPPDATA%\Programs\OpenBot`.
-openbot-cli agent create "Ada" "Rex" --description "Reviews PRs" --task "Review open PRs"
-openbot-cli agent profile "Ada" --title "Lead" --description "Plans the work"
-openbot-cli agent instructions "Ada"                # prints AGENTS.md
-openbot-cli agent instructions "Ada" --set notes.md # replaces it; "-" reads standard input
-openbot-cli routine list "Ada"
-openbot-cli routine create "Ada" "Standup" --instruction "Post the plan" --schedule '{"kind":"daily","time":"09:00"}'
-openbot-cli routine update "Ada" <routineId> --pause # or --resume, --name, --instruction, --schedule
-openbot-cli routine delete "Ada" <routineId>
+## Command line
+
+Use `openbot-cli` to call the API from a terminal. Install Node 18 or later. Find the command
+in the OpenBot application resources.
+
+- On macOS, use `/Applications/OpenBot.app/Contents/Resources/cli/openbot-cli.mjs`.
+- On Linux, find `resources/cli/openbot-cli.mjs` in the installation folder. For an AppImage,
+  copy this file out of the image first.
+- On Windows, find `resources\cli\openbot-cli.mjs` in the installation folder. The default
+  folder is `%LOCALAPPDATA%\Programs\OpenBot`.
+
+Use these examples on macOS. Set `delivery_id`, `account_id` and `routine_id` to the required IDs.
+Use the last example only if you want to delete that routine.
+
+```sh
+run_openbot_cli() {
+  node /Applications/OpenBot.app/Contents/Resources/cli/openbot-cli.mjs "$@"
+}
+run_openbot_cli list
+run_openbot_cli run "Ada" "Check the test results and list the failures." --wait
+run_openbot_cli run "Ada" - --json --wait < task.md
+run_openbot_cli status "Ada" "$delivery_id"
+run_openbot_cli agent set-account "Ada" "$account_id"
+run_openbot_cli agent set-model "Ada" claude-opus-5-5 --effort high
+run_openbot_cli agent new-chat "Ada"
+run_openbot_cli agent create "Ada" "Rex" --description "Reviews PRs" --task "Review open PRs"
+run_openbot_cli agent profile "Ada" --title "Lead" --description "Plans the work"
+run_openbot_cli agent instructions "Ada"
+run_openbot_cli agent instructions "Ada" --set notes.md
+run_openbot_cli routine list "Ada"
+run_openbot_cli routine create "Ada" "Standup" --instruction "Post the plan" --schedule '{"kind":"daily","time":"09:00"}'
+run_openbot_cli routine update "Ada" "$routine_id" --pause
+run_openbot_cli routine delete "Ada" "$routine_id"
+```
+
+The `instructions` command prints `AGENTS.md`. The `--set` option replaces it with a file or reads
+from standard input if the file name is `-`. For `routine update`, use `--resume` to start a paused
+routine again. Use `--name`, `--instruction` or `--schedule` to change it.
+
+`list` shows the agents that allow local scripts. For `<agent>`, enter the exact ID or a unique
+name. The command ignores case in names. Use `default` for `<accountId>` to use the provider's
+own sign-in.
+
+- `run` returns the delivery ID when OpenBot queues the message. Give this ID to `status` to
+  check the delivery later. Use `-` to read the task from standard input.
+- Add `--wait` to get the answer when the turn ends. The default wait is `30m`. Use `--timeout`
+  with a value such as `90s`, `5m` or `2h` to change it. The task continues after a timeout.
+- To retry a message, use the same `--id <key>` on each attempt. Otherwise, each call sends a
+  new message. See `POST /v1/agents/:agentId/messages` below.
+- Add `--json` to get one JSON object. The object includes `ok` and `exitCode`. A command error
+  also includes an `error` message.
+
+| Code | Result |
+| --- | --- |
+| 0 | The command succeeded. With `run --wait`, the agent finished the turn. |
 | 1 | The turn failed, was stopped or was cancelled, OpenBot refused the request, or the delivery is unknown. |
+| 2 | Check the arguments. If more than one agent has this name, use the ID. |
 | 3 | The agent waits for a person: a question, an approval or a browser takeover, also of an earlier turn that this task waits behind. Answer it in OpenBot or through the routes below, then use `status`. |
+| 4 | The wait expired. The task is still active. |
+| 5 | The command cannot reach OpenBot or find the agent. Check that OpenBot is running and that the agent allows local scripts. |
+
 The command reads the files below each time and sends the token only in a request header. When
 OpenBot restarts during a wait, the command reads the new files and continues the wait.
+For a different profile, set `OPENBOT_AUTOMATION_DIR` to its automation folder.
+
 ## Turn it on
 
 The setting is per agent and is off by default. Open the agent's settings, select **Permissions**,
@@ -146,12 +198,48 @@ Keep `clientMessageId` (1–128 characters) stable when you retry the same messa
 returns the first receipt for that agent and key for 24 hours, including after a restart. Use a new
 key for new work. Attachments are not supported by this route.
 
+### `GET /v1/agents/:agentId/deliveries/:deliveryId`
+
+Use the delivery ID in the receipt to get the result for one agent. This read does not count
+against the request limit. OpenBot returns `404` if the delivery no longer exists or belongs
+to another agent.
+
+The delivery can be `queued`, `starting` or `running`. Its final `status` is `completed`, `failed`,
+`interrupted` or `cancelled`. The `answer` field stays `null` until the delivery ends. It then
+contains the last answer of the turn, or `null` if there was no answer.
+
+```json
+{
+  "id": "delivery-1",
+  "status": "completed",
+  "turnId": "turn-1",
+  "error": null,
+  "answer": "The tests pass."
+}
+```
+
+### `POST /v1/agents/:agentId/settings`
+
+Use this route to change the model and account settings. Set `Content-Type: application/json`
+and include at least one of the fields in this example.
+
+```json
+{
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "reasoningEffort": "high",
+  "providerAccountId": "default"
+}
+```
+
+For `providerAccountId`, use an account ID from
 **Settings > Providers**, `default` for the provider's own sign-in, or `null`. A `model` without
 `provider` uses the provider that lists the model, and a `provider` without `model` uses the
 provider's default model. When the new model does not support the agent's effort, the effort
 becomes the model's default. A model or an effort that the providers do not list gives `409` with the
 valid values. A change of provider or account waits until the agent is idle: while it works, the
-answer is `409` with the reason. A
+answer is `409` with the reason. On success, OpenBot returns `200`. The response contains
+`id`, `name`, `provider`, `model`, `reasoningEffort` and
 `providerAccountId`. Other fields, such as the name, permissions or Local scripts, give `400`. Change
 the name, title and description with the profile route below, and the permissions and Local scripts
 in OpenBot.
@@ -226,6 +314,18 @@ with `id`, `name`, `title`, `description`, `provider`, `model`, `reasoningEffort
 scripts, which follows **Server Settings › Agent defaults › Local scripts**. When it is `false`, turn
 the setting on in the new agent's settings to message it from a script. This request uses the request
 limit of this agent.
+
+### `POST /v1/agents/:agentId/context/clear`
+
+Send an empty request body to start a **New chat**. The next turn uses a new provider session.
+The agent no longer receives the previous conversation as context. You can still read the old
+messages above the divider. The agent keeps its instructions, model, tools, memories, workspace
+and browser.
+
+A successful call returns `200` with `{ "ok": true }`. If the agent is busy or its queue contains
+messages, OpenBot returns `409` and the reason. Wait until the agent is idle and try again.
+This call does not count against the request limit.
+
 ### `GET /v1/agents/:agentId/pending`
 
 Poll this route for requests that need a person. No conversation history or browser content is
@@ -316,9 +416,9 @@ Invoke-RestMethod -Method Post `
   $(cat token)"`. On Linux, other users can read the arguments of a running process. Use
   `-H @headers`.
 - OpenBot logs the agent and the routine of each run, never the payload.
-- A process that runs as the same OS user can read the token. Turn the setting on only for agents
-  that you want such processes to message and control, including approval decisions.
-  agent's model, provider account, profile, instructions and routines, new teammates, and a new chat.
+- Any process that runs under your OS account can read the token. Enable access only if you
+  trust these processes to send messages, make approval decisions and change the agent's model,
+  provider account, profile, instructions and routines. They can also create teammates and start a new chat.
   A script cannot change the agent's permissions or turn Local scripts on. A teammate that a script
   creates gets the agent's limits and the server's default for Local scripts.
 - OpenBot logs the agent and the ID of each change, never the instruction or profile text.

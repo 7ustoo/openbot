@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, type Locator, type Page } from "playwright-core";
+import { dockStoryOptions } from "./browser-fixture";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/reply-quote-markdown-e2e");
+const { storybook, browserExecutable } = dockStoryOptions();
 
 interface QuoteResult {
   text: string;
@@ -51,6 +53,12 @@ function assertMarkdownQuote(quote: QuoteResult, where: string): void {
   assert.ok(quote.text.includes("<b>the notes</b>"), `${where}: raw HTML must show as text.`);
 }
 
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch(
+  browserExecutable ? { executablePath: resolve(browserExecutable), args: ["--no-sandbox"] } : { channel: "chrome" },
+);
+try {
+  const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
 
   await openStory(page, "conversation-messagebody--reply-markdown-original");
   report.sent = await readQuote(page.locator(".message-reply-context .message-reply-quote"));

@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/sidebar";
+
+export const messages = {
   "sidebar.frame.label": "Navigazione tra gli agenti",
   "sidebar.nav.label": "Elenco chat",
   "sidebar.nav.freeArea": "Spazio libero della barra laterale",
@@ -37,6 +41,7 @@
   "sidebar.topbar.expand": "Apri la barra laterale",
   "sidebar.topbar.collapse": "Comprimi la barra laterale",
   "sidebar.topbar.openMarketplace": "Vai al Marketplace",
+  "sidebar.topbar.marketplace": "Marketplace",
   "sidebar.topbar.back": "Indietro",
   "sidebar.topbar.backTo": "Torna a {name}",
   "sidebar.topbar.forward": "Avanti",
@@ -59,6 +64,7 @@
   "sidebar.section.unassigned": "Senza sezione",
   "sidebar.section.chatCount": { one: "{count} chat", other: "{count} chat" },
   "sidebar.section.count": { one: "({count})", other: "({count})" },
+  "sidebar.section.people": "Persone",
   "sidebar.section.fallback": "Cartella",
   "sidebar.folder.newInside": "Nuova sottocartella",
   "sidebar.folder.topLevel": "Livello principale",
@@ -80,6 +86,8 @@
   "sidebar.agentMenu.edit": "Modifica l’agente",
   "sidebar.agentMenu.duplicate": "Duplica l’agente",
   "sidebar.agentMenu.duplicating": "Duplicazione in corso…",
+  "sidebar.agentMenu.markRead": "Segna come letto",
+  "sidebar.agentMenu.markUnread": "Segna come non letto",
   "sidebar.agentMenu.mute": "Silenzia agente",
   "sidebar.agentMenu.unmute": "Riattiva le notifiche",
   "sidebar.agentMenu.delete": "Elimina l’agente",
@@ -108,8 +116,11 @@
     other: "{count} messaggi da leggere",
   },
   "sidebar.people.online": "Connessi ora",
+  "sidebar.people.offline": "Offline",
+  "sidebar.people.unread": {
     one: "{count} messaggio diretto da leggere",
     other: "{count} messaggi diretti da leggere",
+  },
   "sidebar.state.working": "Sta pensando",
   "sidebar.state.responded": "Risposta ricevuta",
   "sidebar.state.unread": {
@@ -123,6 +134,7 @@
   "sidebar.state.waitingQuestion": "Attende la tua risposta",
   "sidebar.state.waitingApproval": "Attende la tua approvazione",
   "sidebar.state.waitingTakeover": "Ti attende nel browser",
+  "sidebar.state.waitingDetail": "{state}: {detail}",
   "sidebar.waiting.title": "Serve il tuo intervento",
   "sidebar.waiting.label": { one: "Ha bisogno di te, {count} chat", other: "Hanno bisogno di te, {count} chat" },
   "sidebar.unread.title": "Non lette",
@@ -156,8 +168,11 @@
   "sidebar.state.usageLimitChip": "Limite raggiunto",
   "sidebar.delete.pending": "Eliminazione in corso…",
   "sidebar.delete.title": "Vuoi eliminare {name}?",
+  "sidebar.delete.agentDescription":
     "Questo rimuove dall’app l’agente e la sua conversazione OpenBot. Coda, memorie, routine e workspace dell’agente vengono eliminati. La cronologia salvata a parte dal provider CLI collegato non viene eliminata.",
+  "sidebar.delete.channelDescription":
     "Questo ferma il canale. La sua cronologia resta in Canali eliminati solo per l’anteprima. Da lì puoi ripristinarlo. Gli agenti membri vengono mantenuti.",
+  "sidebar.delete.sectionDescription":
     "Le chat e le cartelle in questa cartella salgono di un livello. Nessun agente o canale viene eliminato.",
   "sidebar.delete.failed": "Non è stato possibile eliminare questo elemento. Riprova.",
   "sidebar.announce.updateFailed": "Non è stato possibile aggiornare la barra laterale. Riprova.",
@@ -166,6 +181,8 @@
   "sidebar.announce.movedTo": "{name} è stato spostato in {section}.",
   "sidebar.announce.pinned": "{name} è stato fissato in alto.",
   "sidebar.announce.movedPinned": "Chat fissata spostata alla posizione {position} di {total}.",
+  "sidebar.announce.personFallback": "persona",
+  "sidebar.announce.chatFallback": "chat",
   "sidebar.mobileApp.pocketTitle": "I tuoi agenti, in tasca",
   "sidebar.mobileApp.iphone": "iPhone",
   "sidebar.mobileApp.android": "Android",
@@ -200,3 +217,4 @@
   "sidebar.community.joinDiscord": "Entra su Discord",
   "sidebar.community.followX": "Segui OpenBot su X",
   "sidebar.community.dismiss": "Chiudi l'invito alla community",
+} as const satisfies PartialTranslation<typeof source>;

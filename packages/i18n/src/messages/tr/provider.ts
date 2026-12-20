@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/provider";
+
+export const messages = {
   "provider.availableHere": "Bu bilgisayarda mevcut",
   "provider.availableOnHost": "{name} makinesinde çalışır",
   "provider.custom.name": "Kendi sağlayıcınız",
@@ -23,6 +27,7 @@
   "provider.status.connecting": "Bağlantı kuruluyor",
   "provider.status.updateAvailable": "Güncelleme var",
   "provider.status.settingUp": "Kuruluyor",
+
   "provider.status.updateFailed": "Güncelleme başarısız",
   "provider.status.updateWaiting": "Bekliyor",
   "provider.status.setupFailed": "Kurulum başarısız",
@@ -34,6 +39,7 @@
   "provider.status.updateRequired": "Güncelleme gerekiyor",
   "provider.status.unavailable": "Mevcut değil",
   "provider.status.checking": "Kontrol ediliyor",
+
   "provider.status.off": "Kapalı",
   "provider.gemini.hostSignIn":
     "Gemini'yi bağlamak için ana makinede OpenBot'u açın ve Sunucu ayarları > Sağlayıcılar bölümünde Bağlan'ı seçin. Google ile oturum açmak için o ana makinede bir tarayıcı gerekir. Uzaktan oturum açma desteklenmez.",
@@ -43,6 +49,7 @@
   "provider.action.restart": "Baştan başlat",
   "provider.action.updateTo": "{version} sürümüne geç",
   "provider.action.checkForUpdates": "Güncelleme var mı bak",
+
   "provider.lastError": "Son hata: {detail}",
   "provider.action.copyDiagnostics": "Tanılamayı kopyala",
   "provider.action.cancelRestart": "Baştan başlatmayı iptal et",
@@ -76,6 +83,7 @@
   "provider.aria.codeFallback": "{name} için kodla oturum aç",
   "provider.aria.addressFallback": "{name} için oturum açma adresini yapıştır",
   "provider.aria.moreActions": "{name} için diğer işlemler",
+
   "provider.aria.use": "OpenBot'ta {name} kullan",
   "provider.use.inUseOne":
     "{agent}, {name} kullanıyor. Bu ajanın modelini değiştirin, ardından {name} sağlayıcısını kapatın.",
@@ -110,6 +118,7 @@
   "provider.codeLogin.linkStep": "{name} hesabında oturum açın. OpenBot kendiliğinden devam eder.",
   "provider.codeLogin.thisComputerDescription":
     "Bu bağlantıyı bu bilgisayardaki bir tarayıcıda açın. OpenBot burada bekler.",
+  "provider.codeLogin.copyLink": "Bağlantıyı kopyala",
   "provider.codeLogin.chatgptDeviceSetting":
     "Bir bilgisayarda ChatGPT'de güvenlik ayarlarını açın ve Codex için cihaz koduyla oturum açmayı açın. İş hesabında bunu çalışma alanı yöneticiniz açar.",
   "provider.useApp.title": "{name} bağlantısını OpenBot uygulamasında yapın",
@@ -121,7 +130,9 @@
   "provider.region.mainlandChina": "{site} (Çin)",
   "provider.region.global": "{site} (küresel)",
   "provider.picker.noEndpoints": "Henüz hiç uç nokta yok",
+  "provider.picker.customCounts": "{endpoints} · {agents}",
   "provider.picker.agentModel": "Ajanın modeli",
+  "provider.picker.model": "Model",
   "provider.picker.title": "Ajan için model seçin",
   "provider.picker.providers": "Model sağlayıcılar",
   "provider.picker.downloading": "İndiriliyor %{percent}",
@@ -145,14 +156,17 @@
   "provider.picker.showCustomModels": "Modelleri göster",
   "provider.picker.museNoModels":
     "Muse bu hesap için model göndermedi. Muse, bu ajanın çalıştığı ülkede kullanılamıyor olabilir. Başka bir sağlayıcıdan model seçin.",
+  "provider.picker.customEmpty":
     "OpenAI uyumlu bir uç nokta ekleyin: bu bilgisayardaki bir model sunucusu veya temel URL'si ve anahtarı olan herhangi bir hizmet.",
   "provider.picker.customPending":
     "Uç noktalarınızın modelleri henüz yüklenmedi. Sağlayıcı bunları geçerli görevi durduktan sonra okur.",
   "provider.picker.customUnlisted": "{name}, uç noktalarınızın modellerini listelemiyor.",
   "provider.picker.editEndpoints": "Uç noktaları düzenle",
   "provider.picker.defaultModelLabel": "{name} (varsayılan)",
+  "provider.picker.usageLimit": "Kullanım sınırına ulaşıldı",
   "provider.picker.usageLimitWindow": "{window} sınırı",
   "provider.picker.usageLimitResets": "{limit} · {time} tarihinde sıfırlanır",
+  "provider.picker.usageLimitLabel": "{name}, kullanım sınırına ulaşıldı",
   "provider.picker.usageLimitResetsLabel": "{name}, kullanım sınırına ulaşıldı, {time} tarihinde sıfırlanır",
   "provider.picker.effort": "Efor düzeyi",
   "provider.picker.effortLabel": "Ajanın akıl yürütme eforu",
@@ -183,6 +197,7 @@
   "provider.effort.max": "En yüksek",
   "provider.effort.ultra": "Ultra",
   "provider.effort.persistent": "Kalıcı",
+
   "provider.museKey.title": "Muse için Meta API anahtarı",
   "provider.museKey.description":
     "Ana makineye bir Meta API anahtarı kaydedin veya oturum açmak için Muse CLI'yi kullanın.",
@@ -234,6 +249,7 @@
     "OpenRouter modellerini kullanmak için ana makineye bir OpenRouter API anahtarı kaydedin. OpenBot bunları indirdiği Pi CLI'da çalıştırır.",
   "provider.openrouterKey.label": "OpenRouter API anahtarı",
   "provider.openCodeKey.title": "OpenCode Go'da oturum açın",
+  "provider.openCodeKey.description":
     "Ücretsiz modeller için hesap gerekmez. Bir anahtar, ücretli Go modellerinin kilidini açar.",
   "provider.openCodeKey.unreadable": "Kayıtlı anahtar okunamıyor. Yeniden yapıştırın veya kaldırın.",
   "provider.openCodeKey.saved": "Anahtar kaydedildi. Değiştirmek için yeni bir anahtar yapıştırın.",
@@ -257,6 +273,7 @@
   "provider.account.usedBy": "Kullanan: {agents}",
   "provider.account.sameEmail": "{name} ile aynı e-posta",
   "provider.account.failed": "Oturum açılamadı",
+  "provider.account.moreActions": "{name} için diğer eylemler",
   "provider.account.renameLabel": "{name} adı",
   "provider.account.signInAgain": "Tekrar oturum aç",
   "provider.account.cancelSignIn": "Oturum açmayı iptal et",
@@ -293,6 +310,7 @@
   "provider.account.poolCount": "{accounts} havuzu",
   "provider.account.poolInUse": "{pool} · {name} kullanımda",
   "provider.settings.accountsPooledDescription": "{count}/{max}. Ajanlar bu hesapları paylaşır.",
+  "provider.settings.disconnectTitle": "{name} bağlantısı kesilsin mi?",
   "provider.settings.disconnectOthers": "Diğer {provider} hesapları, {provider} yeniden bağlanana kadar bekler.",
   "provider.settings.disconnectBackup":
     "{agents}, hazır bir yedek model varsa onu kullanır. Yoksa yeniden oturum açana kadar çalışamaz.",
@@ -379,8 +397,10 @@
   },
   "provider.settings.modelsSearch": "Model ara",
   "provider.settings.modelsHideAll": "Tümünü gizle",
+  "provider.settings.modelsReset": "Varsayılana sıfırla",
   "provider.settings.modelsShowAll": "Tümünü göster",
   "provider.settings.modelShow": "{name} ({id}) modelini model seçicide göster",
+  "provider.settings.modelsNoMatch": "Aramanızla eşleşen model yok.",
   "provider.settings.modelsLoadFailed": "Bu sunucunun modelleri yüklenemedi.",
   "provider.settings.deleteTitle": "{name} sil",
   "provider.settings.deleteOn":
@@ -391,3 +411,4 @@
   "provider.settings.disconnectLocalOnly":
     "OpenBot bu bilgisayarda {provider} oturumunu kapatır. Terminalindeki {provider} CLI kendi oturumunu korur.",
   "provider.settings.updateAll": "Tümünü güncelle",
+} as const satisfies PartialTranslation<typeof source>;

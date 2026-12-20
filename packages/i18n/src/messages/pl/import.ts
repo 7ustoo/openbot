@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/import";
 
 export const messages = {
+  "import.count.agent": {
     one: "{count} agent",
     few: "{count} agentów",
     many: "{count} agentów",

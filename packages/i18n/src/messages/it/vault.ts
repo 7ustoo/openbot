@@ -61,6 +61,7 @@ export const messages = {
   "vault.near.allAgents": { one: "Tutti gli agenti ({count})", other: "Tutti gli agenti ({count})" },
   "vault.near.allMatches": { one: "Tutti i risultati ({count})", other: "Tutti i risultati ({count})" },
   "vault.near.noAgentMatch": "Nessun agente corrisponde a “{query}”.",
+  "vault.near.noAgents": "Ancora nessun agente.",
   "vault.near.noneCanPay": "Nessun agente può pagare",
   "vault.near.namesCanPay": "Pagamento consentito: {names}",
   "vault.near.allCanPay": "Tutti gli agenti possono pagare",
@@ -96,6 +97,7 @@ export const messages = {
   "vault.near.domainAria": "{spent} di {limit} pagati a {domain} oggi",
   "vault.near.domainActions": "Azioni per {domain}",
   "vault.near.changeLimit": "Modifica limite",
+  "vault.near.alwaysTitle": "Consentire sempre {domain}?",
   "vault.near.limitTitle": "Limite giornaliero per {domain}",
   "vault.near.alwaysBody":
     "Gli agenti pagano {domain} senza chiedere, fino al limite giornaliero. Per gli altri pagamenti ti chiedono comunque in chat.",

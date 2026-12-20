@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/channel";
+
+export const messages = {
   "channel.retry.backupModel": "Modelo de reserva",
   "channel.parallel.label": "Agentes ao mesmo tempo",
   "channel.parallel.default": "{count} (padrão)",
@@ -26,6 +30,7 @@
   "channel.retry.canceled": "Tarefa cancelada",
   "channel.activity.one": "{name} trabalha agora",
   "channel.activity.many": "{names} e {last} trabalham agora",
+  "channel.activity.status": "{sentence}: {label}",
   "channel.stoppedTask.label": "Tarefa interrompida de {name}",
   "channel.stoppedTask.reassignLabel": "Atribuir de novo a tarefa interrompida de {name}",
   "channel.stoppedTask.cancel": "Cancelar tarefa",
@@ -59,7 +64,10 @@
   "channel.conversation.archivedNotice": "Canal excluído. Somente prévia.",
   "channel.composer.label": "Mensagem ao canal",
   "channel.composer.placeholder": "Enviar mensagem a {name}",
+  "channel.panel.label": "Painel do canal",
   "channel.panel.close": "Fechar o painel do canal",
+  "channel.settings.title": "Configurações do canal",
+  "channel.settings.memories": "Memórias",
   "channel.settings.folders.title": "Pastas",
   "channel.settings.folders.description":
     "Todos os membros de {channel} podem alterar arquivos e executar comandos nestas pastas.",
@@ -96,6 +104,7 @@
     "Todas as mensagens e arquivos deste canal são excluídos do OpenBot e os membros os esquecem. Não é possível desfazer. Membros, instruções, memórias, rotinas e tarefas não mudam.",
   "channel.settings.deleteHistory.confirm": "Excluir histórico",
   "channel.settings.deleteHistory.failed": "Não foi possível excluir o histórico.",
+  "channel.settings.routines": "Rotinas",
   "channel.settings.routineCount": {
     one: "{count} definida",
     other: "{count} definidas",
@@ -105,15 +114,23 @@
   "channel.create.searchAgents": "Pesquisar agentes",
   "channel.create.noMatches": "Nenhum agente corresponde a esta pesquisa.",
   "channel.create.noAgentsHint": "Crie um agente para incluí-lo neste canal.",
+  "channel.form.name": "Nome do canal",
+  "channel.form.nameShort": "Nome",
   "channel.form.namePlaceholder": "Ex.: Projeto Falcão",
+  "channel.form.title": "Título",
+  "channel.form.titleLabel": "Título do canal",
   "channel.form.titlePlaceholder": "Explique o que este canal faz",
+  "channel.form.instructions": "Instruções",
   "channel.form.instructionsLabel": "Instruções para o canal",
   "channel.form.instructionsResize": "Redimensionar instruções",
   "channel.form.instructionsPlaceholder": "No que este canal vai trabalhar?",
+  "channel.members.title": "Membros",
   "channel.members.unavailable": "Membro {id} indisponível",
   "channel.members.isLead": "O líder do canal é {name}",
   "channel.members.makeLeadLabel": "Tornar {name} o líder do canal",
+  "channel.members.lead": "Líder do canal",
   "channel.members.makeLead": "Definir como líder do canal",
+  "channel.members.remove": "Remover {name}",
   "channel.members.removeUnavailable": "Remover o membro indisponível {id}",
   "channel.members.add": "Incluir membro",
   "channel.members.empty": "Um canal precisa de um membro para poder encaminhar o trabalho.",
@@ -149,3 +166,4 @@
   "channel.error.update": "Falha ao atualizar o canal.",
   "channel.error.loadOlder": "Falha ao carregar as mensagens anteriores.",
   "channel.error.delete": "Falha ao excluir este canal.",
+} as const satisfies PartialTranslation<typeof source>;

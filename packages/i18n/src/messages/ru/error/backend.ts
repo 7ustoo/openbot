@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/backend";
+
+export const messages = {
   "error.backend.eventsUnavailable": "На этом хосте события недоступны.",
   "error.backend.databaseIntegrity": "База данных OpenBot не прошла проверку целостности.",
   "error.backend.creditsHoldAdminOnly":
@@ -9,6 +13,7 @@
   "error.backend.webhookSettingsInvalid": "Проверьте настройки вебхука и попробуйте ещё раз.",
   "error.backend.webhookSenderSecretInvalid":
     "Вставьте полный секрет подписи отправителя. В нём от 16 до 1024 символов и нет пробелов.",
+  "error.backend.webhookRouteUnavailable":
     "Публичный маршрут вебхука не готов. Проверьте подключение к хосту и повторите попытку.",
   "error.backend.browserViewRemoteOnly": "Просмотр браузера в реальном времени доступен только для удалённого хоста.",
   "error.backend.browserViewUnsupported": "Этот удалённый хост не поддерживает просмотр браузера в реальном времени.",
@@ -18,7 +23,9 @@
   "error.backend.windowTemporarilyUnavailable": "Окно OpenBot пока недоступно.",
   "error.backend.windowUnavailable": "Окно OpenBot отсутствует.",
   "error.backend.sunshineApiHttp": "API Sunshine завершилось ошибкой HTTP {status}.",
+  "error.backend.sunshinePortsUnavailable":
     "Не удалось зарезервировать свободный набор портов Sunshine для удалённого рабочего стола.",
+  "error.backend.moonlightPortsUnavailable":
     "Не получилось занять свободный диапазон портов Moonlight WebRTC для удалённого рабочего стола.",
   "error.backend.iceServerNoPort": "Сервер ICE удалённого рабочего стола не получил порт.",
   "error.backend.remoteDesktopStoppedWhileStarting": "Среду удалённого рабочего стола остановили во время запуска.",
@@ -41,6 +48,7 @@
   "error.backend.moonlightWebExited": "Moonlight Web завершил работу, прежде чем {url} стал готов.",
   "error.backend.moonlightWebNotReady": "Moonlight Web не стал готов к работе.",
   "error.backend.channelDeleteUnsupported": "Удаление каналов этим сервером не поддерживается.",
+  "error.backend.browserNavigateUnsupported":
     "Этот удалённый хост не поддерживает переход по адресной строке в уже открытой вкладке.",
   "error.backend.browserUserControlBusy": "Эта вкладка браузера ждёт секрет. Сначала ответьте на запрос секрета.",
   "error.backend.browserTeachBusy":
@@ -87,6 +95,7 @@
     "Провайдер не выполнил этот запрос {attempts} раза и пробует снова. Этот чат занимает {percent}% окна контекста модели. Если агент не продолжит, остановите ход: тогда OpenBot сожмёт чат перед следующим сообщением.",
   "error.backend.sharedDataUnavailable": "Общие данные сейчас недоступны.",
   "error.backend.shuttingDown": "OpenBot закрывается.",
+  "error.backend.channelUnconfirmedStart":
     "Для канала не подтверждён запуск назначения. Прежде чем удалять канал, проверьте итог.",
   "error.backend.channelNotFound": "Такого канала нет.",
   "error.backend.channelMemberUnavailable": "Участник канала сейчас недоступен.",
@@ -113,6 +122,7 @@
   "error.backend.channelTaskNotStopped": "Отменить можно только остановленную или неудавшуюся задачу.",
   "error.backend.channelSelectAgent": "Нужно выбрать агента.",
   "error.backend.channelLeadRequired": "Выберите ведущего канала из доступных или поручите задачу участнику.",
+  "error.backend.channelRoutingTooLong":
     "Этот запрос превышает лимит контекста распределения. Выберите участника или отправьте более короткий запрос.",
   "error.backend.channelTaskMemberRequired": "Выберите, кто будет выполнять эту задачу.",
   "error.backend.channelTaskStopped": "Остановлено. Продолжите или переназначьте эту задачу.",
@@ -192,6 +202,7 @@
   "error.backend.channelHistoryArriving": "Общее сообщение ещё поступает. Возобновите, когда оно придёт полностью.",
   "error.backend.channelHistoryLeadRequired": "Чтобы подготовить общую историю, выберите ведущего канала.",
   "error.backend.channelHistoryInvalid": "Сводка истории недопустима. Возобновите, чтобы повторить попытку.",
+  "error.backend.channelContextTooLong":
     "Это назначение превышает лимит общего контекста. Отправьте более короткий запрос или назначьте его заново.",
   "error.backend.draftAttachmentLimit": "К черновику можно прикрепить не больше вложений: {limit}.",
   "error.backend.recipientRequired": "Нужен как минимум один получатель.",
@@ -213,6 +224,7 @@
   "error.backend.queueOrderStale": "Порядок очереди устарел. Обновите очередь и попробуйте ещё раз.",
   "error.backend.fileGone": "Файла не существует, или он уже удалён.",
   "error.backend.managedAttachmentChanged": "Управляемое вложение пропало или было изменено: {name}",
+  "error.backend.mailboxStateCorrupt":
     "Состояние почтового ящика повреждено или создано более новой версией OpenBot; перезаписывать его нельзя.",
   "error.backend.recipientDeleting": "Получатель удаляется. Повторите попытку, когда удаление завершится.",
   "error.backend.recipientHidden": "Этот агент скрыт. Восстановите его, чтобы отправлять сообщения.",
@@ -234,7 +246,9 @@
   "error.backend.routineInstructionRequired": "Нужна инструкция для регулярной задачи.",
   "error.backend.routineInstructionTooLong": "Инструкция для регулярной задачи слишком длинная.",
   "error.backend.routineScheduleInvalid": "Расписание регулярной задачи недопустимо.",
+  "error.backend.routineIntervalTooShort":
     "Интервал регулярной задачи должен быть не короче {minutes} мин. Используйте {minutes} мин или больше либо ежедневное, еженедельное расписание или cron.",
+  "error.backend.routineIntervalTooShortFixed":
     "Интервал регулярной задачи должен быть не короче {minutes} мин. Используйте {minutes} мин или больше либо фиксированное время.",
   "error.backend.routineCronTooOften": "Собственное расписание должно срабатывать не чаще чем раз в {minutes} мин.",
   "error.backend.routineAnchorInvalid": "Точка отсчёта интервала регулярной задачи недопустима.",
@@ -249,8 +263,10 @@
   "error.backend.routineWaitForAgent": "Прежде чем запускать регулярную задачу, дождитесь окончания операции агента.",
   "error.backend.routineRunStarting":
     "Этот запуск регулярной задачи ещё начинается. Повторите попытку, когда начнётся его ход.",
+  "error.backend.routineRunNoSession":
     "OpenBot не может прервать текущий запуск регулярной задачи, потому что сеанс провайдера недоступен.",
   "error.backend.interruptSelf": "Агент не может прервать самого себя.",
+  "error.backend.interruptOtherWork":
     "Этот агент работает над задачей, которую начало не ваше сообщение. Остановить её может только пользователь или отправитель этой задачи.",
   "error.backend.interruptSharedWork":
     "Ход этого агента обрабатывает ваше сообщение, а также сообщение пользователя или другого агента. Остановить его может только пользователь кнопкой «Остановить агента» в чате этого агента.",
@@ -261,6 +277,7 @@
   "error.backend.mcpServerGone": "Этого MCP-сервера больше нет.",
   "error.backend.routineFlowLinkGone": "Такой связи уже нет.",
   "error.backend.routineFlowSameAgent": "Агент не может передавать работу сам себе.",
+  "error.backend.routineFlowIntoOwner":
     "Регулярная задача начинается со своего агента, поэтому он не может принимать работу от другого.",
   "error.backend.routineFlowNotOnPath":
     "Этот агент ещё не участвует в регулярной задаче. Сначала подключите его к ней.",
@@ -322,6 +339,7 @@
   "error.backend.mcpCommandNotFound": "Не найдена команда: {command}",
   "error.backend.mcpProviderLimit":
     "Этот агент может использовать только ограниченное число серверов MCP. Чтобы использовать этот сервер, выключите сервер MCP, который агенту не нужен.",
+  "error.backend.mcpRegistrationRefused":
     "Сервер входа пока не принимает OpenBot как приложение. Причина не в вашем аккаунте. Подключитесь другим способом, например через локальный MCP-сервер.",
   "error.backend.mcpRegistrationUnavailable":
     "Сервер входа не может зарегистрировать OpenBot как приложение. Дело не в вашем аккаунте. Чтобы подключиться, сохраните этот сервер в разделе Каталог, Приложения, затем добавьте к нему приложение входа.",
@@ -342,6 +360,7 @@
   "error.backend.mcpSignInTimedOut": "Вход в браузере не был завершён.",
   "error.backend.mcpSignInRefused": "Страница входа отказала в доступе. Войдите снова.",
   "error.backend.mcpSignInResponseTimedOut": "Ответ на вход не пришёл вовремя.",
+  "error.backend.mcpSignInMetadataUnreadable":
     "OpenBot не смог прочитать сведения о входе на этом сервере. Проверьте адрес сервера и повторите попытку.",
   "error.backend.mcpSignInAnswerUnreadable":
     "Сервер входа прислал ответ, который OpenBot не может прочитать. Если сервис выдаёт API-ключ или токен, добавьте его в настройки этого сервера и снова проверьте подключение.",
@@ -524,17 +543,22 @@
     "Компьютер, который использует этот профиль, открывает только общедоступные сайты. Он не открывает адреса в локальной сети, поэтому страница не открылась.",
   "error.backend.browserCertificateUntrusted":
     "Сертификат безопасности этого сайта не является доверенным, поэтому страница не открылась.",
+  "error.backend.browserLowMemory":
     "На этом сервере мало памяти, поэтому браузер не может открыть ещё одну вкладку. Закройте вкладку или дождитесь, пока другие агенты закончат.",
   "error.backend.browserNoMemory":
     "На этом сервере почти закончилась память, поэтому браузер сейчас не может открыть вкладку. Дождитесь завершения работы других агентов и повторите попытку.",
   "error.backend.browserOpenFailed": "Открыть {url} не удалось: {reason}",
+  "error.backend.popupSecureInput":
     "Во время безопасного ввода всплывающие окна блокируются. Завершите или отмените безопасный ввод и повторите с самой страницы.",
+  "error.backend.popupUnsupportedType":
     "Этот тип всплывающих окон не поддерживается. Используйте обычную ссылку или кнопку входа на странице.",
+  "error.backend.popupUnsupportedAddress":
     "Это всплывающее окно использует неподдерживаемый адрес. Используйте на странице вход по HTTP или HTTPS.",
   "error.backend.popupTabLimit": "Достигнут лимит вкладок браузера. Закройте вкладку и повторите с самой страницы.",
   "error.backend.popupLoadFailed": "Не удалось загрузить всплывающее окно. Повторите вход на исходной странице.",
   "error.backend.browserTabNotFound": "Нет такой вкладки браузера.",
   "error.backend.authActive": "Аутентификация уже выполняется.",
+  "error.backend.authWebPageRequired": "Безопасная аутентификация требует HTTP/HTTPS.",
   "error.backend.authDigitsRange": "Коды аутентификации состоят из 4–12 цифр.",
   "error.backend.authExpired": "Срок действия запроса аутентификации истёк.",
   "error.backend.authDigitsRequired": "Введите нужное количество цифр.",
@@ -542,6 +566,7 @@
   "error.backend.browserPreviewPageChanged": "Страница браузера изменилась во время превью. Повторите попытку.",
   "error.backend.browserInputProtected": "Ввод в браузере защищён во время аутентификации.",
   "error.backend.mcpServerHttpCredentials": "Сервер ответил: {status}. Проверьте API-ключ или другие учётные данные.",
+  "error.backend.mcpServerHttpUrl":
     "Сервер ответил {status}. Проверьте URL. Ссылка могла быть неверной, устаревшей или удалённой.",
   "error.backend.mcpServerTemporaryFailure": "У {host} сейчас проблема. Повторите попытку через несколько минут.",
   "error.backend.mcpServerBlocksNetwork":
@@ -600,3 +625,4 @@
   "error.backend.webhookDomainNotForwarded":
     "{domain} не отправляет запросы вебхуков без изменений на hooks.openbot.run. Проверьте прокси, затем повторите попытку.",
   "error.backend.dashboardPageChanged": "Страница панели изменилась. Проверьте её и повторите попытку.",
+} as const satisfies PartialTranslation<typeof source>;

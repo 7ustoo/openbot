@@ -243,6 +243,26 @@ Troubleshooting:
   instance (`NEXT_PUBLIC_BACKEND_URL`) followed by `/mcp`, and the same
   `Authorization` header, in the MCP servers settings.
 
+## TryPost
+
+TryPost operates the [MCP server](https://docs.trypost.it/ai/introduction) at
+`https://app.trypost.it/mcp/trypost`. Select **Sign in** and use the browser to authorize one
+workspace. You do not need to enter an API key. Each connection gives the agent access to the
+workspace you select on the consent screen.
+
+The server returns a `Bearer` challenge with HTTP `401`. Its protected-resource metadata
+identifies `https://app.trypost.it` as the authorization server. It supports dynamic client
+registration and the S256 challenge method.
+
+- **TryPost Cloud** requires an active subscription for MCP. If you get HTTP `402` with
+  "Active subscription required.", activate the subscription for that workspace in TryPost.
+  Then test the connection again.
+- **Self-hosted TryPost** includes MCP without a subscription. In the MCP servers settings,
+  add the address of your instance with `/mcp/trypost` at the end. Select **Sign in**.
+- **Missing posts or channels** can indicate that the connection uses a different workspace.
+  In the MCP servers settings, select **Sign out** on the TryPost server. Select **Sign in**
+  and choose the workspace that contains the posts and channels.
+
 ## Adobe Analytics
 
 The listing connects to Adobe's own MCP server at `https://aa-mcp.adobe.io/mcp`

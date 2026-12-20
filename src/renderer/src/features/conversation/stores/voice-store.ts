@@ -151,6 +151,7 @@ export function createVoiceStore(deps: VoiceStoreDeps) {
     const generation = ++resources.voiceRequestGeneration;
     deps.setVoicePhase("preparing");
     deps.setVoiceModelProgress(null);
+    let releaseMicrophone: (() => void) | undefined;
     let cloud: VoiceCloudStream | undefined;
     try {
       const voice = conversationRuntime(deps.props).voice;
@@ -182,14 +183,20 @@ export function createVoiceStore(deps: VoiceStoreDeps) {
       deps.setVoicePhase("requesting");
       deps.setVoiceModelProgress(null);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      if (resources.voiceDisposed || !stillOpen() || resources.voiceRequestGeneration !== generation) {
+      releaseMicrophone = () => {
         for (const track of stream.getTracks()) track.stop();
+        if (resources.voiceStream !== stream) return;
+        resources.voiceStream = undefined;
+        resources.voiceRecorder = undefined;
+      };
+      if (resources.voiceDisposed || !stillOpen() || resources.voiceRequestGeneration !== generation) {
+        releaseMicrophone();
         if (!resources.voiceDisposed && resources.voiceRequestGeneration === generation) deps.setVoicePhase("idle");
         return;
       }
       cloud = streamed ? await openCloudStream(destination, fail, stillOpen, generation) : undefined;
       if (streamed && !cloud) {
-        for (const track of stream.getTracks()) track.stop();
+        releaseMicrophone();
         return;
       }
       const recorder = new MediaRecorder(stream);
@@ -228,6 +235,7 @@ export function createVoiceStore(deps: VoiceStoreDeps) {
       deps.setVoicePhase("recording");
       resources.voiceRecordingTimer = setTimeout(stopVoiceRecordingAtLimit, VOICE_AUDIO_LIMITS.maximumSeconds * 1_000);
     } catch (error) {
+      releaseMicrophone?.();
       if (cloud && resources.voiceCloudStream === cloud) cancelCloudStream();
       if (resources.voiceRequestGeneration === generation) deps.setVoicePhase("idle");
       fail(voiceCaptureError(error));

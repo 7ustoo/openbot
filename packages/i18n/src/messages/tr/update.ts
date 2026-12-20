@@ -1,9 +1,17 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/update";
+
+export const messages = {
   "update.action.check": "Güncellemeleri kontrol et",
+  "update.action.checking": "Güncellemeler kontrol ediliyor…",
+  "update.action.download": "Güncellemeyi indir",
+  "update.action.downloading": "Güncelleme indiriliyor…",
   "update.action.restart": "Yeniden başlat ve güncelle",
   "update.action.restarting": "Yeniden başlıyor…",
   "update.action.retryDownload": "İndirmeyi yeniden dene",
   "update.managedByHost": "Ana makinece yönetiliyor",
   "update.upToDate": "Güncel durumda",
+  "update.provider.update": "Güncelle",
   "update.provider.upToDate": "{name} güncel durumda",
   "update.provider.checking": "{name} güncellemeleri kontrol ediliyor",
   "update.provider.available": "{name} güncellemesi var",
@@ -12,9 +20,11 @@
   "update.provider.downloading": "{name} indiriliyor",
   "update.provider.downloaded": "{name} indirildi",
   "update.provider.setupFailed": "{name} kurulamadı",
+  "update.provider.downloadFailedRetry": "İndirme başarısız oldu. Tekrar deneyin.",
   "update.provider.waiting": "{name} güncellemesi bekliyor",
   "update.provider.failed": "{name} güncellenemedi",
   "update.provider.settingUp": "Kuruluyor",
+  "update.provider.failedRetry": "Güncelleme başarısız oldu. Tekrar deneyin.",
   "update.provider.unknownVersion": "sürüm bilinmiyor",
   "update.provider.remoteHost": "Sağlayıcı CLI güncellemelerini, onları barındıran bilgisayar çalıştırır.",
   "update.provider.unavailable": "Sağlayıcı güncellemeleri mevcut değil.",
@@ -30,10 +40,12 @@
   "update.scheduled.cancelFailed": "Güncellemeden vazgeçilemedi.",
   "update.idleRestart.relaunchTitle": "Ajanlar boşta olduğunda OpenBot yeniden başlar",
   "update.idleRestart.updateTitle": "Ajanlar boşta olduğunda OpenBot güncellemeyi kurar",
+
   "update.idleRestart.description": "Rutinler o zamana kadar çalışmaya devam eder.",
   "update.idleRestart.waitingFor": "Şunlar bekleniyor: {reasons}.",
   "update.idleRestart.cancel": "Yeniden başlatmadan vazgeç",
   "update.idleRestart.openSettings": "Güncelleme ayarları",
+  "update.idleRestart.restartNow": "Şimdi yeniden başlat",
   "update.idleRestart.restartNowTitle": "OpenBot şimdi yeniden başlatılsın mı?",
   "update.idleRestart.restartNowDescription": "Bitmemiş ajan turları ve rutin çalıştırmaları şimdi durur.",
   "update.idleRestart.keepWaiting": "Beklemeye devam et",
@@ -55,15 +67,19 @@
   "update.whatsNew.hideFixes": "Düzeltmeleri daralt",
   "update.whatsNew.loading": "Sürüm notları getiriliyor…",
   "update.whatsNew.failed.title": "Sürüm notları alınamadı",
+  "update.whatsNew.failed.body":
     "Çevrimiçi olduğunuzdan emin olun ve yeniden deneyin. Tam değişiklik günlüğü de tüm değişiklikleri gösterir.",
   "update.whatsNew.empty.title": "Bu sürüm yeni özellik içermiyor",
+  "update.whatsNew.empty.body":
     "Bu sürümde burada gösterilecek not yok. Tam değişiklik günlüğü tüm değişiklikleri gösterir.",
   "update.whatsNew.changelog": "Tam değişiklik günlüğü",
 
   "update.whatsNew.changelogFailed": "OpenBot sürüm günlüğünü açamadı.",
   "update.whatsNew.done": "Tamam",
+  "update.required.title": "Güncelleme gerekli",
   "update.required.description":
     "OpenBot {version} artık desteklenmiyor. Devam etmek için {minimum} veya daha yeni bir sürüme güncelleyin.",
   "update.required.download": "OpenBot’u indir",
   "update.required.continue": "Güncellemeden devam et",
   "update.required.failed": "Güncelleme tamamlanmadı.",
+} as const satisfies PartialTranslation<typeof source>;

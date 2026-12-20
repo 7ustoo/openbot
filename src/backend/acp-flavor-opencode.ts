@@ -411,6 +411,7 @@ export const OPENCODE_ACP_FLAVOR: AcpFlavor = {
   attemptRetry: isOpenCodeAttemptRetry,
   finishedCompaction: openCodeFinishedCompaction,
   messagePerId: true,
+  mcpServersPerDirectory: true,
   mcpConnectLimitMs: 30_000,
   openToolStallMs: 30 * 60_000,
   relayStdioMcpServers: true,

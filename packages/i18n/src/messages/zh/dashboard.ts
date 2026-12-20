@@ -73,6 +73,7 @@ export const messages = {
   "dashboard.doc.password.optional": "密码（可选）",
   "dashboard.doc.password.label": "密码",
   "dashboard.doc.password.hint": "只有知道密码的人才能打开此页面。请使用 8 到 128 个字符。",
+  "dashboard.doc.password.invalid": "请使用 8 到 128 个字符。",
   "dashboard.doc.password.set": "设置密码",
   "dashboard.doc.password.change": "更改密码",
   "dashboard.doc.password.remove": "移除密码",

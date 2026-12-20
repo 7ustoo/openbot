@@ -49,6 +49,7 @@ import {
   ORDER_METADATA,
 } from "@openbot/contracts/license";
 import { referralShare } from "@openbot/contracts/referral";
+import { redactText } from "@openbot/logging";
 import { type Browser, chromium } from "playwright-core";
 import { z } from "zod";
 import { readLocalRuntimeVars } from "../apps/auth-api/src/server/runtime-env";
@@ -410,7 +411,10 @@ function d1<T>(sql: string, schema: z.ZodType<T>): T[] {
     ["d1", "execute", ...target, "--json", "--command", sql],
     { cwd: join(ROOT, "apps/auth-api"), encoding: "utf8", env },
   );
-  if (result.status !== 0) throw new Error(`D1 failed: ${result.stderr.slice(0, 400)}`);
+  if (result.error || result.status !== 0) {
+    const cause = result.error?.message || result.stderr?.trim() || result.signal || String(result.status);
+    throw new Error(`D1 command failed. ${redactText(cause).slice(0, 400)}`);
+  }
   return d1ResultSchema
     .parse(JSON.parse(result.stdout))
     .flatMap((entry) => entry.results)

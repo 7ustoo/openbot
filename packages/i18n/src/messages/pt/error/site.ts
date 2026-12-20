@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/site";
+
+export const messages = {
   "error.site.absolutePath": "Informe o caminho absoluto do diretório do site.",
   "error.site.rootSymlink": "Sites hospedados não aceitam links simbólicos.",
   "error.site.notDirectory": "A origem do site precisa ser um diretório.",
@@ -36,3 +40,4 @@
     other:
       "Este computador não é um servidor, e a conta dele atingiu o limite de {count} sites ativos. Para publicar outro site, exclua um site ou use um servidor na nuvem com um plano que tenha mais sites.",
   },
+} as const satisfies PartialTranslation<typeof source>;

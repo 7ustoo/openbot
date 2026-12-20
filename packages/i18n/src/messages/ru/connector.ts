@@ -1,21 +1,32 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/connector";
+
+export const messages = {
+  "connector.github.title": "GitHub",
+  "connector.github.description":
     "Все агенты на этом компьютере могут использовать ваши репозитории, задачи и пул-реквесты GitHub, а также gh и git.",
   "connector.github.connect": "Связать с GitHub",
   "connector.github.pendingTitle": "Введите код на странице GitHub",
   "connector.github.pendingDescription": "GitHub открылся в браузере. Введите там код, чтобы подключить.",
   "connector.github.waiting": "Ждём GitHub",
   "connector.github.copyCode": "Копировать код",
+  "connector.github.codeCopied": "Скопировано",
   "connector.github.openGitHub": "Перейти на GitHub",
   "connector.github.cancel": "Отменить",
   "connector.github.connectedAs": "Вход выполнен как @{login}",
+  "connector.github.repositoriesTitle": "Репозитории",
+  "connector.github.repositoriesDescription":
     "Агенты могут работать только с репозиториями, куда установлено приложение OpenBot GitHub App.",
   "connector.github.chooseRepositories": "Указать репозитории",
   "connector.github.repositoriesLoading": "Читаем репозитории из GitHub",
   "connector.github.repositoriesFailed": "OpenBot не смог прочитать репозитории из GitHub.",
   "connector.github.noRepositories": "Приложение OpenBot GitHub App пока не установлено ни в одном репозитории.",
+  "connector.github.moreRepositories": {
     one: "Ещё репозиториев: {count}",
     few: "Ещё репозиториев: {count}",
     many: "Ещё репозиториев: {count}",
     other: "Ещё репозиториев: {count}",
+  },
   "connector.github.private": "Приватный",
   "connector.github.disconnect": "Отсоединить",
   "connector.github.disconnectTitle": "Отсоединить GitHub",
@@ -23,15 +34,18 @@
   "connector.github.expiredTitle": "Срок подключения к GitHub истёк",
   "connector.github.expiredDescription":
     "Подключитесь ещё раз как @{login}, чтобы агенты снова получили доступ к GitHub.",
+  "connector.github.reconnect": "Переподключить",
   "connector.github.actionFailed": "OpenBot не смог изменить подключение к GitHub.",
   "connector.github.statusConnected": "Подключён",
   "connector.github.statusConnecting": "Подключается",
   "connector.github.statusExpired": "Просрочено",
   "connector.github.accountTitle": "Учётная запись",
+  "connector.github.filterPlaceholder": {
     one: "Поиск среди {count} репозитория",
     few: "Поиск среди {count} репозиториев",
     many: "Поиск среди {count} репозиториев",
     other: "Поиск среди {count} репозитория",
+  },
   "connector.github.filterLabel": "Отфильтровать репозитории",
   "connector.github.noMatch": "Нет репозиториев, подходящих под «{query}».",
   "connector.github.stepSignIn": "Авторизация",
@@ -40,10 +54,12 @@
   "connector.github.codeLabel": "Код: {code}",
   "connector.github.failedTitle": "Не удалось подключить GitHub",
   "connector.github.cancelConnecting": "Отменить подключение к GitHub",
+  "connector.github.connectedSummary": {
     one: "Репозиториев: {count} · для всех агентов на этом компьютере",
     few: "Репозиториев: {count} · для всех агентов на этом компьютере",
     many: "Репозиториев: {count} · для всех агентов на этом компьютере",
     other: "Репозиториев: {count} · для всех агентов на этом компьютере",
+  },
   "connector.github.done": "Завершить",
   "connector.github.later": "Не сейчас",
   "connector.github.disconnectConfirmTitle": "Отсоединить GitHub?",
@@ -62,6 +78,7 @@
   "connector.github.disconnectConfirmDescriptionHost": "При отключении вход @{login} будет удалён с сервера {host}.",
   "connector.github.disconnectEffectKeptHost": "Чаты, файлы и память агентов останутся на сервере {host}.",
   "connector.github.keepConnected": "Оставить подключение",
+  "connector.github.close": "Закрыть",
   "connector.github.accountsTitle": "Аккаунты",
   "connector.github.accountsDescription":
     "Агенты используют аккаунт, у которого есть доступ к нужному репозиторию. Первый аккаунт используется по умолчанию.",
@@ -78,17 +95,22 @@
   "connector.dangerZone": "Опасные действия",
   "connector.statusUnknown": "Неизвестно",
   "connector.readFailed": "OpenBot не удалось прочитать состояние этого подключения.",
+  "connector.slack.title": "Slack",
+  "connector.slack.description":
     "Люди упоминают @OpenBot в Slack или пишут ему личные сообщения. Slack Orchestrator спрашивает нужного агента и отвечает.",
   "connector.slack.statusConnected": "Подключён",
   "connector.slack.statusAttention": "Нужно внимание",
   "connector.slack.summaryConnected": "{workspace} · отвечает Slack Orchestrator",
   "connector.slack.summaryNoAgent": "{workspace} · пока нет агента для ответов",
+  "connector.slack.attentionTitle": {
     one: "{count} рабочая область требует внимания",
     few: "{count} рабочие области требуют внимания",
     many: "{count} рабочих областей требуют внимания",
     other: "{count} рабочей области требуют внимания",
+  },
   "connector.slack.attentionDescription": "Что делать, сказано в статусе ниже.",
   "connector.slack.connect": "Связать со Slack",
+  "connector.slack.addAgent": "Добавить агента",
   "connector.slack.actionFailed": "Slack отклонил изменение",
 
   "connector.slack.workspaceTitle": "Рабочие пространства",
@@ -99,17 +121,24 @@
     "Все рабочие пространства будут отключены. Связаться с вашими агентами через @OpenBot будет нельзя.",
   "connector.slack.disconnectAllSummaryOrchestrator":
     "Все рабочие пространства будут отключены. Оркестратор Slack и его разговоры будут удалены из OpenBot.",
+  "connector.slack.missingScopes":
     "У OpenBot нет этих разрешений в Slack: {scopes}. Отключите рабочую область и подключите её снова.",
   "connector.slack.retryAt": "Slack попросил OpenBot подождать. Следующая попытка — {time}.",
+  "connector.slack.reconnect": "Переподключить",
   "connector.slack.pause": "Приостановить",
   "connector.slack.resume": "Продолжить",
+  "connector.slack.rowAction": "{action}: {name}",
   "connector.slack.orchestratorTitle": "Slack Orchestrator",
+  "connector.slack.orchestratorDescription":
     "Этот агент получает все запросы из Slack. На короткие он отвечает сам, остальную работу передаёт подходящему агенту и публикует ответ в обсуждении.",
   "connector.slack.orchestratorNone": "Нет агента для ответов",
   "connector.slack.orchestratorNoneDescription": "Добавьте Slack Orchestrator, иначе Slack не получит ответа.",
+  "connector.slack.inviteNote":
     "OpenBot сам присоединяется ко всем публичным каналам, в том числе новым. В приватный канал его нужно пригласить: /invite @OpenBot.",
   "connector.slack.stepWorkspace": "Рабочая область",
+  "connector.slack.stepAgent": "Агент",
   "connector.slack.connectTitle": "Подключите рабочую область Slack",
+  "connector.slack.connectDescription":
     "OpenBot устанавливает в рабочую область одно приложение с именем OpenBot и присоединяется ко всем публичным каналам.",
   "connector.slack.connectStepBrowser": "Slack откроется в вашем браузере",
   "connector.slack.connectStepAllow": "Выберите рабочую область в правом верхнем углу и нажмите «Разрешить»",
@@ -117,16 +146,19 @@
   "connector.slack.connectInSlack": "Подключить через Slack",
   "connector.slack.connectWaiting": "Ждём Slack. Закончите установку в браузере.",
   "connector.slack.agentStepTitle": "Добавьте Slack Orchestrator",
+  "connector.slack.agentStepDescription":
     "Этот новый агент отвечает на всё, что люди отправляют @OpenBot в рабочей области {workspace}.",
   "connector.slack.orchestratorName": "Slack Orchestrator",
   "connector.slack.orchestratorRole": "Отвечает в Slack и спрашивает команду",
   "connector.slack.orchestratorDoesReceive": "Первым получает все запросы из Slack",
   "connector.slack.orchestratorDoesDelegate": "Передаёт каждую задачу самому подходящему агенту",
   "connector.slack.orchestratorDoesAnswer": "Публикует ответ в обсуждении Slack",
+  "connector.slack.orchestratorModel": "Модель",
   "connector.slack.doneTitle": "OpenBot в рабочей области {workspace}",
   "connector.slack.doneDescription": "Упомяните @OpenBot в любом публичном канале или напишите ему личное сообщение.",
   "connector.slack.done": "Завершить",
   "connector.slack.disconnectTitle": "Отсоединить {workspace}?",
+  "connector.slack.disconnectDescription":
     "OpenBot перестанет отвечать в {workspace} и сотрёт свой токен Slack на этом компьютере.",
   "connector.slack.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит свой токен Slack с {host}.",
@@ -134,6 +166,7 @@
   "connector.slack.removeEffectKept": "Диалоги и Slack Orchestrator останутся в OpenBot.",
   "connector.slack.removeEffectDeleted": "Оркестратор Slack и его диалоги будут удалены из OpenBot.",
   "connector.slack.keep": "Оставить подключение",
+  "connector.slack.close": "Закрыть",
   "connector.slack.addWorkspace": "Добавить пространство",
   "connector.slack.limitReached": {
     one: "Можно подключить не более {count} рабочего пространства.",
@@ -147,17 +180,23 @@
     many: "{count} рабочих областей · отвечает Slack Orchestrator",
     other: "{count} рабочей области · отвечает Slack Orchestrator",
   },
+
+  "connector.discord.title": "Discord",
+  "connector.discord.description":
     "Люди упоминают @OpenBot в канале сервера Discord. Discord Orchestrator спрашивает нужного агента и отвечает.",
   "connector.discord.statusConnected": "Подключён",
   "connector.discord.statusAttention": "Нужно внимание",
   "connector.discord.summaryConnected": "{workspace} · отвечает Discord Orchestrator",
   "connector.discord.summaryNoAgent": "{workspace} · пока нет агента для ответов",
+  "connector.discord.attentionTitle": {
     one: "Серверов Discord, требующих внимания: {count}",
     few: "Серверов Discord, требующих внимания: {count}",
     many: "Серверов Discord, требующих внимания: {count}",
     other: "Серверов Discord, требующих внимания: {count}",
+  },
   "connector.discord.attentionDescription": "Что делать, сказано в статусе ниже.",
   "connector.discord.connect": "Связать с Discord",
+  "connector.discord.addAgent": "Добавить агента",
   "connector.discord.actionFailed": "Discord отклонил изменение",
   "connector.discord.workspaceTitle": "Серверы Discord",
   "connector.discord.workspaceDescription": "Упомяните @OpenBot в канале. Чтобы продолжить, ответьте OpenBot.",
@@ -167,15 +206,21 @@
     "Все серверы будут отключены. Связаться с вашими агентами через @OpenBot будет нельзя.",
   "connector.discord.disconnectAllSummaryOrchestrator":
     "Все серверы будут отключены. Оркестратор Discord и его разговоры будут удалены из OpenBot.",
+  "connector.discord.missingScopes":
     "В Discord у OpenBot нет этих разрешений: {scopes}. Отсоедините сервер Discord и подключите его заново.",
   "connector.discord.retryAt": "Discord попросил OpenBot подождать. Следующая попытка — {time}.",
+  "connector.discord.reconnect": "Переподключить",
   "connector.discord.pause": "Приостановить",
   "connector.discord.resume": "Продолжить",
+  "connector.discord.rowAction": "{action}: {name}",
   "connector.discord.orchestratorTitle": "Discord Orchestrator",
+  "connector.discord.orchestratorDescription":
     "Этот агент получает все запросы из Discord. На короткие он отвечает сам, остальную работу передаёт подходящему агенту и отправляет ответ в канал.",
   "connector.discord.orchestratorNone": "Нет агента для ответов",
   "connector.discord.orchestratorNoneDescription": "Добавьте Discord Orchestrator, иначе Discord не получит ответа.",
   "connector.discord.channelsNote": "OpenBot видит каналы, которые доступны его роли.",
+  "connector.discord.stepWorkspace": "Сервер Discord",
+  "connector.discord.stepAgent": "Агент",
   "connector.discord.connectTitle": "Подключите сервер Discord",
   "connector.discord.connectDescription": "OpenBot добавляет на сервер Discord одного бота с именем OpenBot.",
   "connector.discord.connectStepBrowser": "Discord откроется в вашем браузере",
@@ -184,23 +229,28 @@
   "connector.discord.connectInDiscord": "Подключить через Discord",
   "connector.discord.connectWaiting": "Ждём Discord. Завершите авторизацию в браузере.",
   "connector.discord.agentStepTitle": "Добавьте Discord Orchestrator",
+  "connector.discord.agentStepDescription":
     "Этот новый агент отвечает на всё, что люди отправляют @OpenBot на сервере {workspace}.",
   "connector.discord.orchestratorName": "Discord Orchestrator",
   "connector.discord.orchestratorRole": "Отвечает в Discord и спрашивает команду",
   "connector.discord.orchestratorDoesReceive": "Первым получает все запросы из Discord",
   "connector.discord.orchestratorDoesDelegate": "Передаёт каждую задачу самому подходящему агенту",
   "connector.discord.orchestratorDoesAnswer": "Отправляет ответ в канал Discord",
+  "connector.discord.orchestratorModel": "Модель",
   "connector.discord.doneTitle": "OpenBot на сервере {workspace}",
   "connector.discord.doneDescription": "Упомяните @OpenBot в канале. Чтобы продолжить, ответьте OpenBot.",
   "connector.discord.done": "Завершить",
   "connector.discord.disconnectTitle": "Отсоединить {workspace}?",
+  "connector.discord.disconnectDescription":
     "OpenBot перестанет отвечать на сервере {workspace} и удалит подключение к Discord с этого компьютера.",
   "connector.discord.disconnectDescriptionHost":
     "OpenBot перестанет отвечать в {workspace} и удалит подключение к Discord с {host}.",
+  "connector.discord.disconnectEffect":
     "Люди с сервера {workspace} больше не смогут обращаться к вашим агентам через @OpenBot.",
   "connector.discord.removeEffectKept": "Диалоги и Discord Orchestrator останутся в OpenBot.",
   "connector.discord.removeEffectDeleted": "Оркестратор Discord и его диалоги будут удалены из OpenBot.",
   "connector.discord.keep": "Оставить подключение",
+  "connector.discord.close": "Закрыть",
   "connector.discord.addWorkspace": "Добавить сервер Discord",
   "connector.discord.limitReached": {
     one: "Можно подключить не более {count} сервера Discord.",
@@ -233,6 +283,7 @@
   "connector.telegram.description":
     "Добавьте бота OpenBot в группу Telegram или откройте с ним личный чат. Оркестратор Telegram спрашивает нужного агента и отвечает.",
   "connector.telegram.statusConnected": "Подключено",
+  "connector.telegram.statusAttention": "Требует внимания",
   "connector.telegram.summaryConnected": {
     one: "{count} чат · отвечает Оркестратор Telegram",
     few: "{count} чата · отвечает Оркестратор Telegram",
@@ -251,7 +302,9 @@
     many: "{count} чатов требуют внимания",
     other: "{count} чата требуют внимания",
   },
+  "connector.telegram.attentionDescription": "Статус ниже подскажет, что делать.",
   "connector.telegram.connect": "Подключить Telegram",
+  "connector.telegram.addAgent": "Добавить агента",
   "connector.telegram.actionFailed": "Telegram не принял изменение",
   "connector.telegram.chatsTitle": "Чаты",
   "connector.telegram.groupDescription": "Люди упоминают бота или отвечают на его сообщения.",
@@ -268,6 +321,7 @@
   "connector.telegram.retryAt": "Telegram попросил OpenBot подождать. Следующая попытка в {time}.",
   "connector.telegram.pause": "Приостановить",
   "connector.telegram.resume": "Возобновить",
+  "connector.telegram.reconnect": "Переподключить",
   "connector.telegram.disconnectChat": "Отключить",
   "connector.telegram.disconnectAllTitle": "Отключить Telegram",
   "connector.telegram.disconnectAllSummary":
@@ -281,6 +335,7 @@
   "connector.telegram.orchestratorTitle": "Оркестратор Telegram",
   "connector.telegram.orchestratorDescription":
     "Этот агент получает сообщения для OpenBot из всех ваших чатов Telegram. Короткие он обрабатывает сам, остальную работу передаёт нужному агенту и публикует ответ в чате.",
+  "connector.telegram.orchestratorNone": "Пока никто не отвечает",
   "connector.telegram.orchestratorNoneDescription": "Добавьте Оркестратора Telegram, иначе Telegram не получит ответа.",
   "connector.telegram.mentionNote":
     "В группе упомяните бота или ответьте на его сообщение. В личном чате каждое сообщение получает бот.",
@@ -299,8 +354,10 @@
   "connector.telegram.orchestratorName": "Оркестратор Telegram",
   "connector.telegram.orchestratorRole": "Отвечает в Telegram и обращается к команде",
   "connector.telegram.orchestratorDoesReceive": "Первым получает каждое сообщение Telegram для OpenBot",
+  "connector.telegram.orchestratorDoesDelegate": "Передаёт каждую задачу наиболее подходящему агенту",
   "connector.telegram.orchestratorDoesAnswer": "Публикует ответ в чате Telegram",
   "connector.telegram.orchestratorModel": "Модель",
+  "connector.telegram.doneTitle": "OpenBot теперь в {chat}",
   "connector.telegram.done": "Готово",
   "connector.telegram.disconnectTitle": "Отключить {chat}?",
   "connector.telegram.leaveDescription": "Бот OpenBot покинет {chat}, и OpenBot перестанет там отвечать.",
@@ -309,6 +366,7 @@
   "connector.telegram.removeEffectKept": "Диалоги и Оркестратор Telegram останутся в OpenBot.",
   "connector.telegram.removeEffectDeleted":
     "Это последний чат, поэтому Оркестратор Telegram и его диалоги будут удалены из OpenBot.",
+  "connector.telegram.keep": "Оставить подключённым",
   "connector.telegram.close": "Закрыть",
   "connector.whatsapp.title": "WhatsApp",
   "connector.whatsapp.description":
@@ -316,6 +374,7 @@
   "connector.whatsapp.descriptionHost":
     "Привяжите номер WhatsApp к этому серверу. Оркестратор WhatsApp спрашивает нужного агента и отвечает.",
   "connector.whatsapp.statusConnected": "Подключено",
+  "connector.whatsapp.statusAttention": "Требует внимания",
   "connector.whatsapp.summaryConnected": {
     one: "{count} номер · отвечает Оркестратор WhatsApp",
     few: "{count} номера · отвечает Оркестратор WhatsApp",
@@ -334,7 +393,9 @@
     many: "{count} номеров требуют внимания",
     other: "{count} номера требуют внимания",
   },
+  "connector.whatsapp.attentionDescription": "Статус ниже подскажет, что делать.",
   "connector.whatsapp.connect": "Привязать WhatsApp",
+  "connector.whatsapp.addAgent": "Добавить агента",
   "connector.whatsapp.actionFailed": "WhatsApp не принял изменение",
   "connector.whatsapp.numbersTitle": "Номера",
   "connector.whatsapp.linkNumber": "Привязать номер",
@@ -351,6 +412,7 @@
   "connector.whatsapp.retryAt": "WhatsApp попросил OpenBot подождать. Следующая попытка в {time}.",
   "connector.whatsapp.pause": "Приостановить",
   "connector.whatsapp.resume": "Возобновить",
+  "connector.whatsapp.reconnect": "Переподключить",
   "connector.whatsapp.linkAgain": "Привязать заново",
   "connector.whatsapp.disconnect": "Отключить",
   "connector.whatsapp.disconnectAllTitle": "Отключить WhatsApp",
@@ -375,6 +437,7 @@
   "connector.whatsapp.orchestratorTitle": "Оркестратор WhatsApp",
   "connector.whatsapp.orchestratorDescription":
     "Этот агент получает сообщения для OpenBot со всех ваших привязанных номеров. Короткие он обрабатывает сам, остальную работу передаёт нужному агенту и отвечает в WhatsApp.",
+  "connector.whatsapp.orchestratorNone": "Пока никто не отвечает",
   "connector.whatsapp.orchestratorNoneDescription": "Добавьте Оркестратора WhatsApp, иначе WhatsApp не получит ответа.",
   "connector.whatsapp.note":
     "На личном номере пишите в чат «Сообщение себе». Люди, которым вы разрешили, пишут на этот номер.",
@@ -423,6 +486,7 @@
   "connector.whatsapp.orchestratorName": "Оркестратор WhatsApp",
   "connector.whatsapp.orchestratorRole": "Отвечает в WhatsApp и обращается к команде",
   "connector.whatsapp.orchestratorDoesReceive": "Первым получает каждое сообщение WhatsApp для OpenBot",
+  "connector.whatsapp.orchestratorDoesDelegate": "Передаёт каждую задачу наиболее подходящему агенту",
   "connector.whatsapp.orchestratorDoesAnswer": "Отвечает в чате WhatsApp",
   "connector.whatsapp.orchestratorModel": "Модель",
   "connector.whatsapp.doneTitle": "OpenBot привязан к {number}",
@@ -472,7 +536,10 @@
   "connector.whatsapp.deny": "Отклонить",
   "connector.whatsapp.deniedToast": "Запрос от {name} отклонён",
   "connector.whatsapp.deniedToastDetail": "Если этот человек напишет снова, здесь появится новый запрос.",
+  "connector.onePassword.title": "1Password",
+  "connector.onePassword.description":
     "Откройте OpenBot доступ к отдельному хранилищу 1Password через сервисную учётную запись, чтобы агенты могли входить на сайты в браузере OpenBot.",
+  "connector.onePassword.howItWorks":
     "При подключении в вашем аккаунте 1Password создаётся хранилище «Shared with OpenBot» и сервисная учётная запись, которая может читать только его. OpenBot подставляет сохранённые логины в своём браузере на этом компьютере, поэтому общим становится только то, что вы переместите в это хранилище. Агенты никогда не видят пароль.",
   "connector.onePassword.connect": "Связать с 1Password",
   "connector.onePassword.setupTitle": "Начальная настройка",
@@ -480,19 +547,25 @@
   "connector.onePassword.stepCliChecking": "Ищем 1Password CLI на этом компьютере",
   "connector.onePassword.stepCliInstalling": "Загружаем 1Password CLI с сайта 1Password",
   "connector.onePassword.stepCliReady": "Версия {version} установлена.",
+  "connector.onePassword.stepCliMissing":
     "OpenBot загрузит его с сайта 1Password в собственную папку. Пароль администратора не нужен.",
+  "connector.onePassword.stepCliManual":
     "OpenBot не может установить его на этом компьютере. Установите его из 1Password и вернитесь на эту страницу.",
+  "connector.onePassword.installCli": "Установить",
   "connector.onePassword.stepAppTitle": "Включение интеграции с CLI",
+  "connector.onePassword.stepAppDescription":
     "В приложении 1Password откройте «Настройки» > «Разработчик» и включите «Интеграция с 1Password CLI».",
   "connector.onePassword.stepAppReady": "Приложение 1Password даёт CLI возможность создать общее хранилище.",
   "connector.onePassword.openApp": "Запустить 1Password",
   "connector.onePassword.openAppFailed": "OpenBot не смог открыть 1Password.",
   "connector.onePassword.checkAgain": "Проверить ещё раз",
   "connector.onePassword.stepVaultTitle": "Создание общего хранилища",
+  "connector.onePassword.stepVaultDescription":
     "OpenBot создаст хранилище «Shared with OpenBot» и сервисную учётную запись, которая сможет только читать его. 1Password попросит вас подтвердить действие.",
   "connector.onePassword.useTokenDescription": "Вместо этих шагов вставьте токен сервисного аккаунта с 1Password.com.",
   "connector.onePassword.useTokenAction": "Использовать токен",
   "connector.onePassword.tokenLabel": "Токен сервисной учётной записи",
+  "connector.onePassword.tokenPlaceholder": "ops_…",
   "connector.onePassword.connectWithToken": "Связать",
   "connector.onePassword.approveInApp": "Подтвердите запрос в 1Password",
   "connector.onePassword.cancel": "Отменить",
@@ -500,14 +573,18 @@
   "connector.onePassword.chooseAccountDescription": "OpenBot создаст общее хранилище в выбранном аккаунте.",
   "connector.onePassword.useAccount": "Работать с этим аккаунтом",
   "connector.onePassword.vaultTitle": "Хранилище для общего доступа",
+  "connector.onePassword.vaultDescription":
     "Переместите логин в это хранилище в 1Password, чтобы агенты могли входить с его помощью. Уберите его оттуда, чтобы это прекратить.",
   "connector.onePassword.loginsLoading": "Читаем логины из 1Password",
+  "connector.onePassword.loginCount": {
     one: "Логинов: {count}",
     few: "Логинов: {count}",
     many: "Логинов: {count}",
     other: "Логинов: {count}",
+  },
   "connector.onePassword.disconnect": "Отсоединить",
   "connector.onePassword.disconnectTitle": "Отсоединить 1Password",
+  "connector.onePassword.disconnectSummary":
     "OpenBot забудет токен. Хранилище и сервисная учётная запись останутся в 1Password; если они больше не нужны, удалите их там.",
   "connector.onePassword.actionFailed": "OpenBot не смог изменить подключение к 1Password.",
   "connector.onePassword.statusConnected": "Подключён",
@@ -518,9 +595,13 @@
     "{host} подключается по токену сервисного аккаунта. На 1Password.com создайте сервисный аккаунт, который может читать только хранилище, открытое для OpenBot, и вставьте сюда его токен. {host} проверяет токен и хранит его; этот компьютер его не хранит. Агенты никогда не видят пароль.",
   "connector.onePassword.disconnectSummaryHost":
     "{host} забудет токен. Хранилище и сервисный аккаунт останутся в 1Password; если они больше не нужны, удалите их там.",
+  "connector.bitwarden.title": "Bitwarden",
   "connector.bitwarden.description": "Подставляйте логины в браузере из Bitwarden.",
+  "connector.bitwarden.setup":
     "Установите Bitwarden CLI и войдите командой bw login. Создайте папку Shared with OpenBot и положите в неё только те логины, которые можно использовать агентам. Выполните bw unlock --raw и вставьте ключ сеанса ниже. Не вставляйте мастер-пароль.",
+  "connector.bitwarden.scope":
     "Все агенты на этом компьютере могут использовать подходящие логины из папки Shared with OpenBot. OpenBot сопоставляет только точные HTTPS-источники. Он не использует записи, для которых нужен запрос мастер-пароля или особое правило сопоставления URI.",
+  "connector.bitwarden.session":
     "Ключ сеанса хранится только в памяти. Подключитесь снова, если хранилище не использовалось 8 часов или OpenBot завершил работу. Отключение закрывает доступ OpenBot, но не блокирует другие клиенты Bitwarden.",
   "connector.bitwarden.sessionKey": "Ключ сеанса Bitwarden",
   "connector.bitwarden.connect": "Связать с Bitwarden",
@@ -586,6 +667,7 @@
   "connector.protonPass.doneTitle": "Proton Pass подключён",
   "connector.protonPass.doneDescription": "Переместите учётные данные в «{vault}», чтобы агенты могли входить с ними.",
   "connector.protonPass.failedTitle": "Proton Pass не подключён",
+  "connector.protonPass.copyLink": "Копировать ссылку",
   "connector.protonPass.linkCopied": "Скопировано",
   "connector.protonPass.openAgain": "Открыть снова",
   "connector.protonPass.done": "Готово",
@@ -596,9 +678,11 @@
   "connector.protonPass.expiredTitle": "Срок ключа Proton Pass истёк",
   "connector.protonPass.expiredDescription":
     "Агенты не могут входить с общими учётными данными, пока вы не войдёте снова.",
+  "connector.protonPass.reconnect": "Переподключить",
   "connector.protonPass.planTitle": "Для Proton Pass нужен план с Pass Plus",
   "connector.protonPass.planDescription":
     "Для Proton Pass CLI нужен план Proton, который включает Pass Plus. Другие платные планы, например Mail Plus, его не включают. Смените план и подключитесь снова.",
+  "connector.protonPass.vaultTitle": "Общее хранилище",
   "connector.protonPass.vaultDescription":
     "Агенты могут входить с учётными данными из этого хранилища. Переместите в него учётные данные, чтобы поделиться ими.",
   "connector.protonPass.loginCount": {
@@ -618,3 +702,4 @@
     "OpenBot удаляет свой ключ доступа на {host}. Хранилище и его учётные данные остаются в вашем аккаунте Proton.",
   "connector.protonPass.disconnect": "Отключить",
   "connector.protonPass.actionFailed": "OpenBot не смог изменить подключение Proton Pass.",
+} as const satisfies PartialTranslation<typeof source>;

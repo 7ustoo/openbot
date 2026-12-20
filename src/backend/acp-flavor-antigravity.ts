@@ -41,11 +41,19 @@ const GEMINI_VERIFICATION_REQUIRED = new RegExp(
 );
 const GEMINI_WARNING_ANSWER = /^\n\u26A0 /u;
 const GEMINI_RETRY_NOTICE = /^\n?⚠ API error \(attempt (\d+)\): /u;
-  `${GEMINI_EXECUTION_ERROR_ANSWER.source}|${GEMINI_CONNECTION_LOST_ANSWER.source}|${GEMINI_VERIFICATION_ANSWER.source}|${GEMINI_WARNING_ANSWER.source}|${GEMINI_VERIFICATION_PROMPT_ANSWER.source}`,
+const geminiFailurePatterns = [
+  GEMINI_EXECUTION_ERROR_ANSWER,
+  GEMINI_CONNECTION_LOST_ANSWER,
+  GEMINI_VERIFICATION_ANSWER,
+  GEMINI_WARNING_ANSWER,
+  GEMINI_VERIFICATION_PROMPT_ANSWER,
+];
+const GEMINI_FAILURE_ANSWER = new RegExp(geminiFailurePatterns.map(({ source }) => source).join("|"), "u");
 
 function geminiAccountLink(text: string): string | null {
   return GEMINI_ACCOUNT_LINK.exec(text)?.[0].replace(/[.,;:]+$/u, "") ?? null;
 }
+const GEMINI_EMPTY_OUTPUT_FAILURE =
   /\bmodel output must contain either output text or tool calls, these cannot both be empty\b|\bModel produced invalid output\b/iu;
 const GEMINI_TEXT_TOOL_CALL = {
   starts: ["```tool_code", "call:default_api:", "print(default_api."],
@@ -468,11 +476,12 @@ export const ANTIGRAVITY_ACP_FLAVOR: AcpFlavor = {
   failureCause: (error) => (error === "refusal" ? "usage_limit" : null),
   sdkHarness: {
     failedSession: (stderrLine) => GEMINI_SDK_FAILURE.exec(stderrLine)?.[1],
-    answerIsFailure: GEMINI_EXECUTION_ERROR_ANSWER,
+    answerIsFailure: GEMINI_FAILURE_ANSWER,
     retryNotice: (text) => {
       const attempt = GEMINI_RETRY_NOTICE.exec(text)?.[1];
       return attempt ? Number(attempt) : null;
     },
+    emptyOutputFailure: GEMINI_EMPTY_OUTPUT_FAILURE,
     textToolCall: GEMINI_TEXT_TOOL_CALL,
     turnFailure: (answer) => geminiAnswerFailure(answer).message,
     fallbackCause: geminiTurnFailureCause,

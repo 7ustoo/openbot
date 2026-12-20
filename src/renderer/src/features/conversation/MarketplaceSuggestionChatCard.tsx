@@ -12,6 +12,7 @@ import { useText } from "@openbot/ui/text";
 import { createMemo } from "solid-js";
 import type { ConnectorRegistry } from "../connectors/connector-registry";
 import { marketplacePlugins } from "../settings/marketplace-plugin-source";
+import { localizedPlugin } from "../settings/marketplace-plugin-text";
 import { useConversationViewScope } from "./conversation-scope";
 import { dismissMarketplaceSuggestion, marketplaceSuggestionDismissed } from "./marketplace-suggestion-dismissals";
 
@@ -43,6 +44,7 @@ export function MarketplaceSuggestionChatCard(props: MarketplaceSuggestionChatCa
     if (known) return t(known.tagline);
     const found = plugin();
     return found ? localizedPlugin(found, t).tagline : "";
+  };
   const pluginState = (): MarketplaceSuggestionState => {
     const apps = plugin()?.apps ?? [];
     const held = apps.map((app) => (props.mcpServers ?? []).some((config) => isPluginAppConfig(config, app)));

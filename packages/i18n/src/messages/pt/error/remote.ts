@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/remote";
+
+export const messages = {
   "error.remote.desktopSetupClientUpdate": "Atualize o cliente para usar a configuração de área de trabalho remota.",
   "error.remote.desktopSetupUnavailable": "Não há configuração de área de trabalho remota disponível.",
   "error.remote.desktopTestUnavailable": "O teste da área de trabalho remota está indisponível.",
@@ -11,11 +15,14 @@
   "error.remote.controlSessionEnded": "A sessão de controle remoto foi encerrada.",
   "error.remote.testPanelFailed": "O anfitrião não conseguiu abrir o painel de teste.",
   "error.remote.sessionCapacity": "O anfitrião já tem quatro sessões ativas.",
+  "error.remote.linuxNeedsX11":
     "A área de trabalho remota no Linux precisa de uma sessão X11. O Wayland não é compatível.",
   "error.remote.macosUpdateRequired":
     "A área de trabalho remota precisa do macOS {version} ou posterior no host. Atualize o macOS no host e tente novamente.",
+  "error.remote.runtimeMissing":
     "O ambiente de execução do Sunshine e do Moonlight Web está ausente ou não é compatível com este computador anfitrião. Instale a versão completa do OpenBot em um Mac, em um computador anfitrião Windows x64 ou Linux x64 e reinicie o OpenBot.",
   "error.remote.testActive": "Há um teste da área de trabalho remota ativo. Tente de novo quando ele terminar.",
+  "error.remote.screenRecordingDenied":
     "O computador anfitrião não permitiu que o OpenBot grave a tela dele. Conceda a gravação de tela no computador anfitrião e tente novamente.",
   "error.remote.windowsSessionDisconnected":
     "A sessão do Windows no computador anfitrião está desconectada, então não há tela para compartilhar. Entre no Windows na tela do computador anfitrião e tente novamente.",
@@ -70,13 +77,16 @@
   "error.remote.inviteIdentityChanged":
     "A identidade do computador anfitrião do convite mudou enquanto ele era aceito.",
   "error.remote.localServerRemove": "Não é possível remover o servidor local.",
+  "error.remote.desktopSetupHostUpdate":
     "Atualize o OpenBot no anfitrião para verificar a configuração da área de trabalho remota.",
+  "error.remote.desktopTestHostUpdate":
     "Atualize o OpenBot no anfitrião para testar a configuração da área de trabalho remota.",
   "error.remote.viewerProxyUnavailable": "Não há proxy local do visualizador remoto disponível.",
   "error.remote.viewerTransportInvalid": "O transporte do visualizador remoto não é válido.",
   "error.remote.viewerProxyNoPort": "O proxy local do visualizador remoto ficou sem porta.",
   "error.remote.inviteNeedsConnection":
     "O computador anfitrião precisa se conectar uma vez antes de poder criar convites.",
+  "error.remote.permanentInviteUnsupported":
     "Esta conexão com o servidor não oferece suporte a links de convite permanentes.",
   "error.remote.bridgeStartFailed": "A ponte Team WebRTC não conseguiu iniciar.",
   "error.remote.bridgeStopped": "A ponte WebRTC da equipe parou.",
@@ -149,11 +159,13 @@
   "error.remote.serverDisconnected": "O servidor foi desconectado.",
   "error.remote.preferencesUnreadable": "Não foi possível ler as preferências de chat salvas.",
   "error.remote.accountAuthRequired": "A autenticação da conta é obrigatória.",
+  "error.remote.pairedIdentityChanged":
     "A identidade do computador desktop pareado está ausente ou mudou. Escaneie um novo código nesse computador.",
   "error.remote.permanentInviteNoEmail": "Não é possível enviar convites permanentes por e-mail.",
   "error.remote.selfHostedInviteNoEmail":
     "Um convite de um serviço de conta auto-hospedado não pode ser enviado por e-mail. Copie o link.",
   "error.remote.inviteOtherService": "Este convite é de outro serviço do OpenBot.",
+  "error.remote.inviteFingerprintMismatch":
     "A identidade do computador anfitrião do convite não corresponde à impressão digital dele.",
   "error.remote.inviteHostKeyMissing": "A chave do anfitrião do convite está ausente.",
   "error.remote.inviteKeyConflict": "O convite entra em conflito com a chave de anfitrião confiável.",
@@ -177,6 +189,7 @@
   "error.remote.serverRequestFailed": "Falha na solicitação ao servidor.",
   "error.remote.sessionNotActive": "A sessão remota está inativa.",
   "error.remote.accountSessionEnded": "A sessão da conta foi encerrada.",
+  "error.remote.hostOffline": "O computador anfitrião está offline.",
   "error.remote.sessionEnded": "A sessão remota foi encerrada.",
   "error.remote.ticketInvalidOrExpired": "O ticket remoto é inválido ou expirou.",
   "error.remote.signalInvalidMessage": "O Signal devolveu uma mensagem inválida.",
@@ -222,11 +235,17 @@
   "error.remote.hostOtherAccount": "Este computador anfitrião pertence a outra conta.",
   "error.remote.remoteNotConfigured": "As conexões remotas não estão configuradas neste serviço do OpenBot.",
   "error.remote.hostRefused": "O computador anfitrião recusou a solicitação ({status}).",
+  "error.remote.formUnavailable": "Este formulário não está mais disponível.",
+  "error.remote.hostedServerRemoval": "Use a seção Cobrança para excluir um servidor hospedado.",
   "error.remote.hostRemoved": "O proprietário removeu este servidor da conta.",
   "error.remote.ownerTransferSelf": "Você já é o proprietário deste servidor. Digite o e-mail do novo proprietário.",
   "error.remote.ownerTransferHosted": "Um servidor hospedado pela OpenBot não pode mudar de proprietário.",
   "error.remote.ownerTransferInvalid":
     "Esta transferência de propriedade não está mais disponível. Peça ao proprietário para enviá-la de novo.",
+  "error.remote.channelsUnsupported": "Atualize este servidor no computador para usar canais.",
+  "error.remote.channelDeleteUnsupported": "Atualize este servidor no computador para excluir canais.",
+  "error.remote.historyRefreshFailed": "A mensagem foi enviada, mas não foi possível atualizar o histórico do chat.",
+  "error.remote.taskHistoryRefreshFailed": "A tarefa foi alterada, mas não foi possível atualizar o histórico do chat.",
   "error.remote.serverNotLoaded": "O OpenBot não conseguiu carregar o servidor. Tente novamente.",
   "error.remote.localServerNotStarted":
     "O servidor neste computador não iniciou. Tente novamente. Se ele não iniciar, reinicie o OpenBot neste computador.",
@@ -240,3 +259,4 @@
     "Aguarde a conclusão das tarefas dos agentes, dos fluxos de trabalho e das transferências de arquivos neste computador. Depois tente novamente.",
   "error.remote.localServerAccountRemovalFailed":
     "O servidor foi excluído no computador dele, mas a conta ainda o mostra. Exclua de novo para removê-lo da conta.",
+} as const satisfies PartialTranslation<typeof source>;

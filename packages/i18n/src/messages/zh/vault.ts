@@ -1,5 +1,7 @@
+import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/vault";
 
+export const messages = {
   "vault.items.title": "保存的条目",
   "vault.items.description":
     "该服务器上的所有助手都可以使用这些项目。OpenBot 会把密码、卡号和安全码直接填入页面，助手不会看到它们。助手从文件中读取 API 密钥，而不是从对话中读取。",
@@ -243,3 +245,4 @@ import type { messages as source } from "../en/vault";
   "vault.near.paymentFailed": "失败",
   "vault.near.notConfirmed": "未确认",
   "vault.near.openTransaction": "打开交易",
+} as const satisfies PartialTranslation<typeof source>;

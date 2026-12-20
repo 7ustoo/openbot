@@ -1,3 +1,7 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/import";
+
+export const messages = {
   "import.count.agent": {
     one: "{count} agente",
     other: "{count} agentes",
@@ -23,6 +27,7 @@
     other: "{count} arquivos",
   },
   "import.guide.title": "Leve seus agentes do Grok Bot",
+  "import.guide.lede":
     "Um agente de exportação no Grok Bot junta nomes, instruções, avatares, habilidades, rotinas, memórias e os arquivos que você incluir em um só arquivo .zip.",
   "import.guide.openFailed": "Falha ao abrir a exportação",
   "import.guide.step1": "Inclua o agente de exportação no Grok Bot",
@@ -34,10 +39,12 @@
   "import.guide.agentNote": "Instale o agente pronto a partir da página dele no Grok Bot. A exportação não o inclui.",
   "import.guide.skillCopied": "A habilidade foi copiada",
   "import.guide.saveFile": "Salvar o arquivo…",
+  "import.guide.skillNote":
     "Adicione esta habilidade a um novo agente no Grok Bot, usado só para a exportação. A exportação não o inclui.",
   "import.guide.step2": "Envie esta mensagem a ele",
   "import.guide.copyMessage": "Copiar a mensagem",
   "import.guide.messageCopied": "A mensagem foi copiada",
+  "import.guide.messageNote":
     "Ele pergunta se pode incluir arquivos do espaço de trabalho e depois salva o arquivo .zip em Downloads.",
   "import.guide.step3": "Escolher o arquivo .zip",
   "import.guide.reading": "Lendo o arquivo de exportação…",
@@ -52,15 +59,23 @@
   "import.review.exported": "Exportação de {date}",
   "import.review.fileSize": "{size} em arquivos",
   "import.review.noFiles": "Sem arquivos do espaço de trabalho",
+  "import.review.importAgents": "Importar {agents}",
+  "import.review.importBoth": "Importar {agents} e {channels}",
   "import.review.reading": "Analisando…",
   "import.review.chooseAnother": "Selecionar outro",
   "import.review.startFailed": "A importação não foi iniciada",
   "import.review.warnings": "Alguns itens não serão movidos",
+  "import.review.agents": "Agentes",
+  "import.review.channels": "Canais",
   "import.review.selected": "{selected} de {total} marcados",
+  "import.review.importItem": "Importar {name}",
+  "import.review.importing": "Importando…",
   "import.review.channelNeedsMember": "Selecione pelo menos um dos agentes dele para importá-lo.",
   "import.review.channelWithout": "Será importado sem {names}.",
   "import.review.nameExists": "Um agente chamado {name} já existe. Com a importação, entra mais um.",
   "import.review.duplicatesTitle": "Importar agentes em duplicidade?",
+  "import.review.duplicatesDescription":
+    "Estes agentes já existem neste servidor: {names}. A importação adiciona uma segunda cópia de cada um. Cada cópia é um agente separado, com seus próprios chats, arquivos e memórias.",
   "import.review.duplicatesConfirm": "Importar mesmo assim",
   "import.result.title": "Importação finalizada",
   "import.result.importedAgents": "Importação de {agents} concluída",
@@ -68,6 +83,8 @@
   "import.result.notImported": "Não foi possível importar {items}.",
   "import.result.notImportedBoth": "Não foi possível importar {agents} e {channels}.",
   "import.result.imported": "Já importado",
+  "import.result.open": "Abrir {name}",
+  "import.result.channel": "Canal",
   "import.result.notImportedTitle": "Não foi importado",
   "import.result.warnings": "Alguns itens não foram movidos",
   "import.source.ledeServer": "O OpenBot os copia para o servidor. Você vê cada item antes de qualquer mudança.",
@@ -76,3 +93,4 @@
   "import.hermes.notFoundServer": "Nenhum perfil do Hermes neste servidor",
   "import.hermes.notFoundServerNote":
     "O OpenBot lê a pasta do Hermes no servidor. Para importar o Hermes deste computador, exporte um arquivo .zip pelo Hermes.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -136,6 +136,7 @@ interface Entry {
   changeTimer: ReturnType<typeof setTimeout> | null;
   changeReadAt: number;
   changeMissed: boolean;
+  prefetched: Set<string>;
   channelsSync: SyncBinding<SyncCollection<ChannelSummary>> | null;
   logReleases: Map<string, () => void>;
 }
@@ -184,6 +185,7 @@ export class MobileChannelStore {
         changeTimer: null,
         changeReadAt: 0,
         changeMissed: false,
+        prefetched: new Set(),
         channelsSync: null,
         logReleases: new Map(),
       };
@@ -294,13 +296,18 @@ export class MobileChannelStore {
       pages: new Map(pages.filter((page) => ids.has(page.channel.id)).map((page) => [page.channel.id, page])),
     });
   }
-  restorePages(serverId: string, pages: ChannelPage[]) {
+  restorePages(serverId: string, pages: ChannelPage[], warmedIds?: ReadonlySet<string>) {
     const entry = this.entries.get(serverId);
     if (!entry?.state.channels.length || !pages.length) return;
     const ids = new Set(entry.state.channels.map((channel) => channel.id));
     const next = new Map(entry.state.pages);
-    for (const page of pages)
-      if (ids.has(page.channel.id) && !next.has(page.channel.id)) next.set(page.channel.id, page);
+    for (const id of next.keys()) ids.delete(id);
+    for (const page of pages) {
+      const { id } = page.channel;
+      if (!ids.delete(id)) continue;
+      next.set(id, page);
+      if (warmedIds?.has(id)) this.markPrefetched(entry, id);
+    }
     if (next.size !== entry.state.pages.size) this.publish(entry, { pages: next });
   }
   cachedChannels(serverId: string): { channels: ChannelSummary[]; pages: ChannelPage[] } | null {
@@ -332,6 +339,7 @@ export class MobileChannelStore {
     const entry = this.entry(serverId);
     entry.observed.set(channelId, (entry.observed.get(channelId) ?? 0) + 1);
     if (entry.observed.get(channelId) === 1) {
+      entry.prefetched.delete(channelId);
       if (this.logs && !entry.logReleases.has(channelId))
         entry.logReleases.set(channelId, this.logs.retain(serverId, channelId));
       void this.refresh(serverId);
@@ -398,8 +406,29 @@ export class MobileChannelStore {
     }
     return this.read(serverId, entry);
   }
+  private markPrefetched(entry: Entry, id: string) {
+    if (!entry.observed.has(id)) entry.prefetched.add(id);
+  }
+  async prefetch(serverId: string, channelId: string): Promise<boolean> {
+    const source = this.entry(serverId);
+    const { writes, state } = source;
+    const canAccept = () => this.active && source.valid && source.writes === writes && !source.observed.has(channelId);
+    if (!state.supported || state.pages.has(channelId) || !canAccept()) return false;
+    const incoming = await this.request("POST", CHANNEL_ROUTES.read, decodeChannelPage, { channelId }, serverId);
+    if (!canAccept() || !source.state.channels.some(({ id }) => id === channelId)) return false;
+    const held = source.state.pages.get(channelId);
+    if (held && held.channel.revision > incoming.channel.revision) return false;
+    const page = mergeLatestChannelPage(held, incoming);
+    if (page === held) return false;
+    this.markPrefetched(source, channelId);
+    this.publishPage(source, channelId, page);
+    return true;
+  }
   hasObserved(serverId: string): boolean {
     return (this.entries.get(serverId)?.observed.size ?? 0) > 0;
+  }
+  warmedChannelIds(serverId: string): ReadonlySet<string> {
+    return this.entries.get(serverId)?.prefetched ?? new Set<string>();
   }
   private read(serverId: string, entry: Entry): Promise<void> {
     if (entry.pending) {

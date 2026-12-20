@@ -1,6 +1,11 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/status/agent";
+
+export const messages = {
   "status.agent.followUpsFailedTitle": "Correggi i controlli di {pull}",
   "status.agent.followUpsFailedReason": "Un controllo GitHub non è riuscito sull’ultimo commit.",
   "status.agent.mcpToolApproval": "Usa l’app {app}: {tool}",
+  "status.agent.claudeWriteOutside":
     "Scrivi {path}, fuori dal workspace dell’agente, dalla cartella condivisa e dalle cartelle temporanee.",
   "status.agent.contextCleared": "Contesto cancellato. Qui inizia una nuova chat.",
   "status.agent.instructionsChanged": "Ha aggiornato le sue istruzioni",
@@ -118,6 +123,7 @@
   "status.agent.dashboardUpdating": "Aggiornamento della Dashboard…",
   "status.agent.widgetUpdating": "Aggiornamento di un widget della schermata Home…",
   "status.agent.skillReading": "Lettura di una skill…",
+  "status.agent.toolStepFailed":
     "Un passaggio con uno strumento non è riuscito; esamino il risultato e decido cosa provare dopo…",
   "status.agent.toolResultReviewing": "Esamino l’ultimo risultato dello strumento…",
   "status.agent.sourcesSearching": "Cerco informazioni aggiornate…",
@@ -192,3 +198,4 @@
   "status.agent.gmailSend.cancel": "Non inviare",
   "status.agent.gmailSend.sendAlways": "Invia, non chiedere più",
   "status.agent.gmailSend.automaticTitle": "Invio di questa email",
+} as const satisfies PartialTranslation<typeof source>;
