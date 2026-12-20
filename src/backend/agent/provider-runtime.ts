@@ -4945,7 +4945,10 @@ export class ProviderRuntime implements ProviderPort {
         this.#authenticateClient(provider, cli, { interruptibleStart: true }),
         ({ client }) =>
           this.wakesAfterIdleStop(provider)
-            ? this.#modelCatalog.relist(provider, { quiet: true, releasedClient: client })
+            ? this.#modelCatalog.relist(provider, {
+                quiet: true,
+                released: { client, current: () => this.wakesAfterIdleStop(provider) },
+              })
             : Effect.succeed(false),
         ({ client }) =>
           client.stop().pipe(Effect.ignore, Effect.andThen(this.#hooks.onClientStopped(client)), Effect.ignore),

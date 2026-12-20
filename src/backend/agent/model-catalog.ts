@@ -212,7 +212,7 @@ export class ModelCatalog {
           const signedOut = this.#options.isSignedOut(provider);
           if (catalog.hiddenWhenSignedOut && signedOut && !client)
             return { provider, models: [], fresh: false, timedOut: false, failed: false };
-          if (!client) return { provider, models: previous, fresh: false, timedOut: false, failed: false };
+          if (!client) return { provider, models: previous, kept: true, fresh: false, timedOut: false, failed: false };
           const startedAt = performance.now();
           return yield* Effect.gen({ self: this }, function* () {
             const [{ models: sorted, listed }, sourceChanged] = yield* Effect.all(
@@ -258,7 +258,12 @@ export class ModelCatalog {
         }),
       { concurrency: "unbounded" },
     );
-    this.#models = withPublicIds(discovered.flatMap((entry) => entry.models));
+    const latest = this.#models;
+    this.#models = withPublicIds(
+      discovered.flatMap((entry) =>
+        "kept" in entry ? latest.filter((model) => model.provider === entry.provider) : entry.models,
+      ),
+    );
     return {
       fresh: new Set(discovered.filter((entry) => entry.fresh).map((entry) => entry.provider)),
       timedOut: timeouts,
@@ -270,13 +275,16 @@ export class ModelCatalog {
   readonly relist = Effect.fn("ModelCatalog.relist")(function* (
     this: ModelCatalog,
     provider: AgentProvider,
-    options: { quiet?: boolean; onQuietFailure?: () => void; releasedClient?: AgentClient } = {},
+    options: {
+      quiet?: boolean;
+      onQuietFailure?: () => void;
+      released?: { client: AgentClient; current(): boolean };
+    } = {},
   ) {
-    const client = options.releasedClient ?? this.#options.client(provider);
+    const client = options.released?.client ?? this.#options.client(provider);
     const catalog = BUILT_IN_PROVIDER_DRIVERS.find((driver) => driver.id === provider)?.catalog ?? {};
     if (!client) return false;
-    const current = () =>
-      options.releasedClient ? !this.#options.client(provider) : this.#options.client(provider) === client;
+    const current = () => (options.released ? options.released.current() : this.#options.client(provider) === client);
     const startedAt = performance.now();
     const result = yield* Effect.result(this.read(client, catalog, this.#options.requestTimeoutMs));
     if (!current()) return false;
@@ -294,7 +302,7 @@ export class ModelCatalog {
     const { models, listed } = result.success;
     logger.info("A provider listed its models.", { provider, count: models.length, durationMs });
     if ((catalog.fallback || options.quiet) && listed === 0) return false;
-    if (!options.releasedClient) yield* this.#readSource(provider, client, catalog);
+    if (!options.released) yield* this.#readSource(provider, client, catalog);
     if (!current()) return false;
     const before = this.#models;
     this.#models = withPublicIds(
