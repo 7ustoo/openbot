@@ -247,8 +247,8 @@ const confirmationLine = z.strictObject({
 });
 const confirmationMenu = z.strictObject({
   label: uiLabelSchema,
-  select: uiBlockIdSchema.describe("Use a key other than action. The selected text appears under this key in values."),
-  options: uiChoices.describe("Put the default selection first."),
+  select: uiBlockIdSchema.describe("Key for the selected text in values. Do not use action."),
+  options: uiChoices.describe("Put the default option first."),
 });
 const confirmationField = z.union([confirmationLine, confirmationMenu]);
 const holdDuration = z.number().int().min(UI_BLOCK_LIMITS.holdMinMs).max(UI_BLOCK_LIMITS.holdMaxMs);
@@ -258,14 +258,12 @@ const confirmationSchema = z.strictObject({
   danger: z.boolean().optional().describe("Show a warning and require the user to hold the primary button."),
   confirmHold: holdDuration.optional(),
   fields: z.array(confirmationField).max(UI_BLOCK_LIMITS.confirmFields).optional(),
-  preview: uiTextSchema(UI_BLOCK_LIMITS.preview)
-    .optional()
-    .describe("Markdown for the user to review before they confirm."),
+  preview: uiTextSchema(UI_BLOCK_LIMITS.preview).optional().describe("Markdown to review before confirmation."),
   actions: z.array(uiActionSchema).min(1).max(UI_BLOCK_LIMITS.actions),
 });
 
 export const askUiToolSchema = z.object({
-  blockId: uiBlockIdSchema.optional().describe("Omit this field to let OpenBot assign an ID to the block."),
+  blockId: uiBlockIdSchema.optional().describe("OpenBot sets the block ID if you omit it."),
   block: confirmationSchema,
 });
 

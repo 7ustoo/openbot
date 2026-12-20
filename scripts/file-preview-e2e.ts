@@ -9,6 +9,7 @@ await checkWorktreeApp("file-preview-e2e", { results }, async (page, out) => {
   assert(sample && text, "Specify --file and --rendered-text.");
   const main = page.getByRole("main", { name: "Conversation" });
   const preview = page.getByRole("complementary", { exact: true, name: "File preview" });
+  const previewTitle = preview.getByRole("heading", { exact: true, name: sample });
   const iframe = preview.locator("iframe");
   const close = preview.getByRole("button", { exact: true, name: "Close file preview" });
   const toggle = preview.getByRole("button", { exact: true, name: "Show HTML source" });
@@ -17,7 +18,7 @@ await checkWorktreeApp("file-preview-e2e", { results }, async (page, out) => {
   const addresses = new Set<string>();
   async function show() {
     await main.getByRole("button", { exact: true, name: `Open workspace file ${sample}` }).click();
-    await preview.getByRole("heading", { exact: true, name: sample }).waitFor();
+    await previewTitle.waitFor();
     await rendered.waitFor();
     const url = await iframe.getAttribute("src");
     assert.ok(url);

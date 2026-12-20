@@ -88,7 +88,7 @@ export function startDesktopProbe(options: ProbeOptions) {
 
 export async function reportDesktopProbe<T>(
   out: string,
-  report: { passed: boolean; error?: string } & ({ steps: T[] } | { results: T }),
+  report: { passed: boolean; error: string | undefined } & ({ steps: T[] } | { results: T }),
 ): Promise<void> {
   const path = join(out, "report.json");
   const error = report.error && redactText(report.error);

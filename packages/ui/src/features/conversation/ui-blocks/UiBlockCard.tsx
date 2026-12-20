@@ -46,7 +46,7 @@ const outcomes = {
 
 function OutcomeLine(props: { status: Exclude<UiBlockStatus, "pending">; text: string }) {
   const Icon = outcomes[props.status].icon;
-  const className = () => (props.status === "answered" ? "ui-block-outcome-check" : undefined);
+  const className = () => (props.status === "answered" ? "ui-block-outcome-check" : "");
   return (
     <p data-status={props.status} class="ui-block-outcome">
       <Icon class={className()} aria-hidden="true" />
