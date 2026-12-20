@@ -19,11 +19,17 @@ const OLD_MUSE_VERSION = "1.4.28-R10562.1";
 function museBinary(): string {
   const chosen = process.env.OPENBOT_MUSE_PATH;
   if (chosen) return chosen;
-  const root = join(homedir(), ".config/OpenBot/provider-runtimes/muse", `${process.platform}-${process.arch}`);
+  const appData =
+    process.platform === "darwin"
+      ? join(homedir(), "Library/Application Support")
+      : process.platform === "win32"
+        ? (process.env.APPDATA ?? join(homedir(), "AppData/Roaming"))
+        : (process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"));
+  const root = join(appData, "OpenBot/provider-runtimes/muse", `${process.platform}-${process.arch}`);
   const versions = existsSync(root) ? readdirSync(root).sort(compareReleases) : [];
   const newest = versions.at(-1);
   if (!newest) throw new Error("Install Muse in OpenBot, or set OPENBOT_MUSE_PATH to a Muse program.");
-  return join(root, newest, "bin/muse");
+  return join(root, newest, process.platform === "win32" ? "bin/muse.exe" : "bin/muse");
 }
 
 const plainTool = { name: "plain_tool", inputSchema: { type: "object", properties: { query: { type: "string" } } } };
@@ -46,6 +52,30 @@ const APPS: Record<string, unknown[]> = {
       inputSchema: {
         type: "object",
         properties: { body: { anyOf: [{ type: "object" }, { type: "array", items: { $ref: "#/properties/body" } }] } },
+      },
+    },
+    { name: "root_loop", inputSchema: { type: "object", properties: { child: { $ref: "#" } } } },
+    {
+      name: "items_loop",
+      inputSchema: {
+        type: "object",
+        properties: {
+          list: {
+            type: "array",
+            items: { type: "object", properties: { sub: { $ref: "#/properties/list/items" } } },
+          },
+        },
+      },
+    },
+    {
+      name: "index_loop",
+      inputSchema: {
+        type: "object",
+        properties: {
+          x: {
+            anyOf: [{ type: "object", properties: { next: { $ref: "#/properties/x/anyOf/0" } } }, { type: "string" }],
+          },
+        },
       },
     },
   ],
@@ -275,12 +305,20 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
     "Muse gets the app, without its looping tools.",
   );
   assert.ok(
-    current.request.notice.includes("mcp__pointer.indirect_loop") &&
-      current.request.notice.includes("mcp__pointer.path_loop"),
+    ["indirect_loop", "path_loop", "root_loop", "items_loop", "index_loop"].every((tool) =>
+      current.request.notice.includes(`mcp__pointer.${tool}`),
+    ),
     "Muse tells the model which tools it left out.",
   );
   assert.ok(
-    !current.request.text.includes("#TreeNode") && !current.request.text.includes("list.json"),
+    [
+      "#TreeNode",
+      "list.json",
+      "#/$defs/Node",
+      "#/properties/body",
+      "#/properties/list/items",
+      "#/properties/x/anyOf/0",
+    ].every((ref) => !current.request.text.includes(ref)),
     "No loop reaches the model.",
   );
 
