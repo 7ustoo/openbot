@@ -11,7 +11,7 @@ import { makeGitWorkspace, removeRun } from "./claude-agent-harness";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/claude-routine-mcp-reconnect-e2e");
 const MODEL = "claude-haiku-5-5";
-const FAIL_MS = 8_000;
+const FAIL_MS = 60_000;
 const TURN_DEADLINE_MS = 180_000;
 const MARKER = "REPORT-16316-OK";
 const PROMPT =

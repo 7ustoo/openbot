@@ -166,6 +166,7 @@ import {
   type McpServerSource,
   type McpToolRuntimeSource,
   mcpAgentParam,
+  type UsableMcpServer,
   usableMcpServers,
 } from "./mcp-provider-shapes";
 import { type StdioMcpRelay, startStdioMcpRelay } from "./mcp-stdio-relay";
@@ -565,7 +566,7 @@ const CLAUDE_STOP_CONFIRM_MS = 10_000;
 
 const CLAUDE_STEER_CANCEL_MS = 2_000;
 
-const CLAUDE_MCP_START_WAIT_MS = 30_000;
+const CLAUDE_MCP_START_WAIT_MS = 150_000;
 
 const CLAUDE_MCP_STATUS_TIMEOUT_MS = 2_000;
 
@@ -577,7 +578,7 @@ const CLAUDE_MCP_RECONNECT_TIMEOUT_MS = 10_000;
 
 const CLAUDE_MCP_FIRST_RECONNECT_DELAY_MS = 1_000;
 
-const CLAUDE_MCP_LAST_RECONNECT_DELAY_MS = 4_000;
+const CLAUDE_MCP_LAST_RECONNECT_DELAY_MS = 30_000;
 
 const CLAUDE_COMPACT_COMMAND = "/compact";
 
@@ -947,6 +948,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #turnEndUsage = new Map<string, ClaudeTurnEndUsage>();
   readonly #prepared = new Map<string, ClaudePreparedCompaction>();
   readonly #adoptedCopies = new Set<string>();
+  readonly #mcpStartWaits = new Set<ThreadRuntime>();
   #running = false;
   #scope = Scope.makeUnsafe();
 
@@ -1094,6 +1096,11 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     yield* Effect.forEach(prepared, (preparation) => this.#deleteCopy(preparation), { discard: true });
     this.#serverRequests.rejectAll("Claude session stopped.");
   });
+
+  endMcpStartWait(agentId: string): void {
+    for (const runtime of this.#mcpStartWaits)
+      if (runtime.config.agentId === agentId) this.#mcpStartWaits.delete(runtime);
+  }
 
   releaseIdleThreads(): Effect.Effect<void, ProviderClientOperationError> {
     return this.#threads.releaseIdle();
@@ -2292,7 +2299,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (config.persistSession) this.#takenPrompts.set(threadId, runtime.promptIds);
     yield* Effect.forkIn(this.#watchStall(runtime), this.#scope);
     if (handoff && !resume && !config.persistSession)
-      yield* this.#settleMcpStartup(runtime, new Set(Object.keys(handoff.servers)));
+      yield* this.#settleMcpStartup(runtime, mcpServersToSettle(handoff.servers, usable ?? []));
   });
 
   readonly #settleMcpStartup = Effect.fnUntraced(function* (
@@ -2302,11 +2309,23 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   ) {
     const query = runtime.query;
     if (names.size === 0 || !query.mcpServerStatus || !query.reconnectMcpServer) return;
+    this.#mcpStartWaits.add(runtime);
+    yield* this.#awaitMcpStartup(runtime, names).pipe(
+      Effect.ensuring(Effect.sync(() => this.#mcpStartWaits.delete(runtime))),
+    );
+  });
+
+  readonly #awaitMcpStartup = Effect.fnUntraced(function* (
+    this: ClaudeAgentClient,
+    runtime: ThreadRuntime,
+    names: ReadonlySet<string>,
+  ) {
+    const query = runtime.query;
     const deadline = Date.now() + CLAUDE_MCP_START_WAIT_MS;
     let delay = CLAUDE_MCP_FIRST_RECONNECT_DELAY_MS;
     let nextReconnectAt = 0;
     let reconnected = false;
-    while (this.#threads.get(runtime.id) === runtime) {
+    while (this.#threads.get(runtime.id) === runtime && this.#mcpStartWaits.has(runtime)) {
       const read = yield* providerCall(() => query.mcpServerStatus?.() ?? null).pipe(
         Effect.timeoutOption(CLAUDE_MCP_STATUS_TIMEOUT_MS),
         Effect.orElseSucceed(() => null),
@@ -2319,7 +2338,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       }
       if (Date.now() >= deadline) {
         queryLogger.warn("An unattended Claude run starts without some MCP servers.", {
-          failed: startup?.failed.length ?? null,
+          failed: startup?.failed ?? null,
           pending: startup?.pending ?? null,
         });
         return;
@@ -5262,6 +5281,11 @@ function claudeMcpStartup(rows: unknown, names: ReadonlySet<string>): { pending:
     if (status === "failed" && !isMcpSignInDiagnostic(getString(row, "error") ?? "")) failed.push(name);
   }
   return { pending, failed };
+}
+
+function mcpServersToSettle(servers: Record<string, ClaudeMcpServer>, usable: readonly UsableMcpServer[]): Set<string> {
+  const ended = new Set(usable.flatMap((server) => (server.signInEnded ? [server.config.name] : [])));
+  return new Set(Object.keys(servers).filter((name) => !ended.has(name)));
 }
 
 function failedClaudeMcpServers(servers: unknown): string[] {

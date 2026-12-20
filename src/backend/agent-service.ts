@@ -1310,6 +1310,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           return this.interrupt(agentId, turnId, taskThreadId).pipe(toRoutineOperationFailed);
         },
         awaitDrain: (agentId) => this.#drain.taskFor(agentId)?.pipe(toRoutineOperationFailed),
+        endMcpStartWait: (agentId) => this.#providers.endMcpStartWait(agentId),
         syncMailboxMessages: (snapshot) => this.#mailboxSync.syncMailboxMessages(snapshot),
         listAgents: () => this.listAgents(),
         excludedAgents: () => new Set([...this.#duplication.pendingAgents(), ...this.#removal.deleting()]),
