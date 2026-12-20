@@ -408,6 +408,7 @@ interface ThreadConfig {
   writeAreas: string[];
   excludedInstructionFiles: string[];
   agentId: string | null;
+  routineThreadId: string | null;
 }
 
 interface ActiveTurn {
@@ -1097,9 +1098,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#serverRequests.rejectAll("Claude session stopped.");
   });
 
-  endMcpStartWait(agentId: string): void {
+  endMcpStartWait(routineThreadId: string): void {
     for (const runtime of this.#mcpStartWaits)
-      if (runtime.config.agentId === agentId) this.#mcpStartWaits.delete(runtime);
+      if (runtime.config.routineThreadId === routineThreadId) this.#mcpStartWaits.delete(runtime);
   }
 
   releaseIdleThreads(): Effect.Effect<void, ProviderClientOperationError> {
@@ -2298,7 +2299,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#threads.add(runtime);
     if (config.persistSession) this.#takenPrompts.set(threadId, runtime.promptIds);
     yield* Effect.forkIn(this.#watchStall(runtime), this.#scope);
-    if (handoff && !resume && !config.persistSession)
+    if (handoff && (config.routineThreadId !== null || (!resume && !config.persistSession)))
       yield* this.#settleMcpStartup(runtime, mcpServersToSettle(handoff.servers, usable ?? []));
   });
 
@@ -5056,6 +5057,7 @@ function readThreadConfig(params: unknown): ThreadConfig {
         ? params.excludedInstructionFiles.filter((value): value is string => isString(value))
         : [],
     agentId: mcpAgentParam(params),
+    routineThreadId: getString(params, "routineThreadId"),
   };
 }
 

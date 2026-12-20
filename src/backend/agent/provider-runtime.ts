@@ -1120,9 +1120,9 @@ export class ProviderRuntime implements ProviderPort {
     });
   }).bind(this);
 
-  endMcpStartWait(agentId: string): void {
-    for (const client of this.#clients.values()) client.endMcpStartWait?.(agentId);
-    for (const { client } of this.#confined.values()) client.endMcpStartWait?.(agentId);
+  endMcpStartWait(routineThreadId: string): void {
+    for (const client of this.#clients.values()) client.endMcpStartWait?.(routineThreadId);
+    for (const { client } of this.#confined.values()) client.endMcpStartWait?.(routineThreadId);
   }
 
   readonly releaseQuietBackgroundThreads = Effect.fn("ProviderRuntime.releaseQuietBackgroundThreads")(function* (
