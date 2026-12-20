@@ -12,21 +12,11 @@ import {
   type UpdateRoutineInput,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
-import { Effect } from "effect";
 import { projectChatMessages } from "../apps/mobile/src/features/chat/model/chat-messages";
-import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
-import { RoutineScheduler } from "../src/backend/agent/routine-scheduler";
-import { AgentRoutineStore } from "../src/backend/agent-routine-store";
-import { AgentStore } from "../src/backend/agent-store";
 import { AgentThreadStore } from "../src/backend/agent-threads/agent-thread-store";
-import { AgentWaitStore } from "../src/backend/agent-waits/agent-wait-store";
-import { AgentWaits } from "../src/backend/agent-waits/agent-waits";
 import { runCauseEffect } from "../src/backend/effect-boundary";
-import { MailboxStore } from "../src/backend/mailbox-store";
-import { OpenBotDatabase } from "../src/backend/openbot-database";
-import { RoutineTimer } from "../src/backend/routine-timer";
 import { parseCreateRoutine, parseUpdateRoutine } from "../src/main/ipc/agent-inputs";
-import { routineTestThreads } from "./routine-test-threads";
+import { openFixture as openRoutineFixture } from "./routine-scheduler-fixture";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, ".openbot-build", "routine-pause-resume-e2e");
@@ -40,113 +30,23 @@ const {
   toAgentMessages(messages: readonly ConversationMessage[]): { actionMarker?: { kind: string; text?: string } }[];
 } = await import(DESKTOP_PROJECTION_MODULE);
 
-interface Fixture {
-  database: OpenBotDatabase;
-  conversation: ConversationRuntime;
-  mailbox: MailboxStore;
-  scheduler: RoutineScheduler;
-  runs: AgentRoutineStore;
-  agentId: string;
-  notices(): ConversationMessage[];
-  events: AgentEvent[];
-  errors: string[];
-  close(): void;
-}
+type Fixture = Awaited<ReturnType<typeof openFixture>>;
 
-async function openFixture(root: string): Promise<Fixture> {
-  const database = new OpenBotDatabase(join(root, "state"));
-  const store = new AgentStore(join(root, "state"), join(root, "home"), database);
-  const mailbox = new MailboxStore(join(root, "state"), store.sharedRoot, database);
-  let conversation: ConversationRuntime | undefined;
-  try {
-    await runCauseEffect(store.initialize());
-    await runCauseEffect(mailbox.initialize());
-    const agent =
-      store.list()[0] ??
-      (await runCauseEffect(
-        store.createAgent({
-          name: "Pause fixture",
-          description: "Synthetic pause fixture",
-          avatarSeed: "routine-pause",
-          avatarHue: null,
-        }),
-      ));
-    const events: AgentEvent[] = [];
-    const errors: string[] = [];
-    conversation = new ConversationRuntime(
-      store,
-      () => {},
-      () => store.list(),
-    );
-    const runtime = conversation;
-    const timer = new RoutineTimer(
-      () => [],
-      () => false,
-      (code) => errors.push(code),
-    );
-    const waits = new AgentWaits({
-      store: new AgentWaitStore({ database }),
-      mailbox,
-      hooks: {
-        emit: () => {},
-        ownsRoutine: () => true,
-        hasRoutine: () => true,
-        requireKnownAgent: () => {},
-        isSideThread: () => false,
-      },
-    });
-    const scheduler = new RoutineScheduler({
-      store,
-      mailbox,
-      conversation: runtime,
-      timer,
-      waits,
-      timezone: () => "UTC",
-      hooks: {
-        emit: (event) => events.push(event),
-        emitError: (code) => errors.push(code),
-        redactMcp: (text) => text.replace("test-private-value", "[redacted]"),
-        emitQueue: () => {},
-        scheduleDrain: () => {},
-        interrupt: () => Effect.void,
-        awaitDrain: () => undefined,
-        syncMailboxMessages: () => {},
-        listAgents: () => store.list(),
-        excludedAgents: () => new Set(),
-        isRunning: () => false,
-        usageLimited: () => false,
-        routineThread: routineTestThreads(store, mailbox, conversation),
-        waitThread: () => null,
-        queueHold: () => null,
-        routineDeleted: () => Effect.void,
-        checkScriptSkips: () => Effect.succeed(false),
-        forkRun: (run) => {
-          Effect.runFork(run);
-        },
-      },
-    });
-    return {
-      database,
-      conversation: runtime,
-      mailbox,
-      scheduler,
-      runs: new AgentRoutineStore(database),
-      agentId: agent.id,
-      notices: () =>
-        database.readConversation(agent.id, store.get(agent.id)?.threadId ?? null).messages.filter(isTurnFailureNotice),
-      events,
-      errors,
-      close() {
-        timer.dispose();
-        runtime.dispose();
-        database.close();
-      },
-    };
-  } catch (error) {
-    conversation?.dispose();
-    database.close();
-    throw error;
+async function openFixture(root: string) {
+  const events: AgentEvent[] = [];
+  const host = await openRoutineFixture(root, {
+    profile: { name: "Pause fixture", description: "Synthetic pause fixture", avatarSeed: "routine-pause" },
+    hooks: {
+      emit: (event) => events.push(event),
+      redactMcp: (text) => text.replace("test-private-value", "[redacted]"),
+    },
+  });
+  const { database, store, agentId } = host;
+  function notices() {
+    const thread = store.get(agentId)?.threadId ?? null;
+    return database.readConversation(agentId, thread).messages.filter(isTurnFailureNotice);
   }
+  return { ...host, events, notices };
 }
 
 interface Step {

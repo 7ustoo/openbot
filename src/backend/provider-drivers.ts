@@ -582,6 +582,7 @@ export interface ProviderClientContext {
   readonly waitsForPerson?: (threadId: string, turnId: string) => boolean;
   readonly claudeCompactWindow?: () => number | null;
   readonly codexTurnContext?: TurnContext;
+  readonly claudeTurnContext?: TurnContext;
   readonly providerEnvironment?: (provider: ProviderEnvironmentProvider) => Readonly<Record<string, string>>;
   readonly fitImage?: ImageFitter | null;
 }
@@ -968,6 +969,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         context.waitsForPerson,
         claudeUserSetupDirectory(context),
         context.promptSuggestions,
+        context.claudeTurnContext,
       ),
     authState: (account) => ({ kind: "claude", email: account?.email ?? null }),
     validateAccount: () => undefined,
@@ -1712,27 +1714,28 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       modelFields: steeringFields,
     },
     resolveCli: () => Effect.succeed(CUSTOM_AGENTS_CLI),
-    createClient: (_cli, timeout, context, confinement) =>
-      new CustomAcpAgentsClient(
-        () => savedCustomAgents(context),
-        (config, executable, folder, history, launchPath) =>
-          customAgentChild(config, executable, folder, timeout, context, confinement, false, history, launchPath),
-        undefined,
-        context.history?.("acp"),
-        confinement !== undefined,
-      ),
-    createProfileClient: (_cli, timeout, context) =>
-      new CustomAcpAgentsClient(
-        () => savedCustomAgents(context),
-        (config, executable, folder, history, launchPath) =>
-          customAgentChild(config, executable, folder, timeout, context, undefined, true, history, launchPath),
-        undefined,
-        context.history?.("acp"),
-      ),
+    createClient: (_cli, timeout, context, confinement) => customAgentClient(timeout, context, false, confinement),
+    createProfileClient: (_cli, timeout, context) => customAgentClient(timeout, context, true),
     authState: () => ({ kind: "acp", email: null }),
     validateAccount: () => undefined,
   },
 ] as const;
+
+function customAgentClient(
+  timeout: number,
+  context: ProviderClientContext,
+  profile: boolean,
+  confinement?: ProcessConfinement,
+) {
+  return new CustomAcpAgentsClient(
+    () => savedCustomAgents(context),
+    (config, executable, folder, history, launchPath) =>
+      customAgentChild(config, executable, folder, timeout, context, confinement, profile, history, launchPath),
+    undefined,
+    context.history?.("acp"),
+    confinement !== undefined,
+  );
+}
 
 function customAgentChild(
   config: CustomAgentConfig,
@@ -1745,11 +1748,14 @@ function customAgentChild(
   history?: AcpHistoryPersistence,
   launchPath?: string | null,
 ): AgentClient {
-  const env = {
-    ...(launchPath ? { PATH: launchPath } : {}),
-    ...Object.fromEntries(config.env.map((entry) => [entry.name, entry.value])),
-  };
-  const values = config.env.map((entry) => entry.value);
+  const entries = new Map<string, string>();
+  if (launchPath) entries.set("PATH", launchPath);
+  const values: string[] = [];
+  for (const { name, value } of config.env) {
+    entries.set(name, value);
+    values.push(value);
+  }
+  const env = Object.fromEntries(entries);
   return new AcpAgentClient({ executable, version: "", source: "system" }, timeout, {
     launchProcess: context.launchProcess,
     hostedPlan: context.hostedPlan,

@@ -45,15 +45,17 @@ expired handle cannot answer a later provider request. Pending details are not t
 snapshot budget. The HTTP boundary redacts outgoing values. Browser takeovers and secret questions
 are notices only and direct the person to OpenBot. Messages and routine runs share the rate limit.
 
-## Scheduled routine changes
+## Changes to a routine before it starts
 
-The agent scheduler reads the due list once per pass. It reads each routine again before it starts
-that occurrence, because queueing an earlier run can yield. A paused or deleted routine, a replaced
-trigger, or a moved due time leaves the old list without starting work. An edit that keeps the same
-trigger and due time uses the current instruction and policies. The run row still commits before
-the trigger advances or completes, so restart recovery keeps the same run and mailbox delivery.
+The scheduler takes one list of due routines for each pass. Another operation can change a
+routine while the scheduler queues a previous run. Before starting each run, the scheduler
+reads the routine again. It skips that occurrence if the routine was deleted or paused, if the
+trigger changed or if the due time moved. Otherwise, it uses the latest instruction and policies.
 
-## Quiet routine runs
+The scheduler commits the run record before it advances or completes the trigger. After a
+restart, recovery can reuse the same run and mailbox delivery.
+
+## How a routine can finish without a message
 
 A scheduled, script or webhook run of an agent routine can end without news, in two ways. No person
 waits for the answer of such a run (`quietRoutineRun`). The run history stores what started a manual
@@ -74,12 +76,11 @@ item type `routine_quiet_answer`. A quiet answer does not count as unread, does 
 preview, and only a Team API client with `routine-quiet-answers-v1` gets it; the desktop chat and the web
 client show it under its run, which starts closed. `history_read` marks it `quiet`, so the agent does not
 say that the user saw it.
-The turn puts back the agent preview from
-before the run (the run start shows the task there; memory only, so after a restart the task stays),
-and its `turn-completed`
-event has `quiet: true`, which stops the desktop notification and the completion sound. The run
-marker and the run history stay. A marker inside a longer answer is a report and is shown. A Test run
-is never quiet.
+The task replaces the agent preview when the run starts. A quiet turn restores the previous
+preview from memory. If OpenBot restarts first, the task stays in the preview.
+The `turn-completed` event sets `quiet: true`. The desktop app then suppresses both the notification
+and the completion sound. The run marker and history remain visible. A longer answer that contains
+a marker is a report and stays visible. A Test run is never quiet.
 
 A teammate update ends quiet in the same way. It is a teammate's message with `expectsReply` false
 that does not reply to a message of the agent (`quietTeammateDelivery`), so nobody waits for the
@@ -199,11 +200,12 @@ the source thread, OpenBot keeps the warning in the existing routine thread with
 The notice includes the routine name after redaction. It does not go to the result destination.
 The trigger, next run time and active state stay the same.
 
-When the only answer is the marker, a routine run, including a Test run, keeps the marker out of
-the conversation and its preview. The provider history import
-(`src/backend/provider-history-import.ts`) decides from the staged items alone: in a turn that a
-routine delivery started, it skips each answer that is only the marker, and when every answer is
-the marker it skips the turn's thinking too, so a later import does not bring a quiet turn back.
+If a routine returns only the marker, OpenBot omits it from the conversation and the preview.
+This rule also applies to a Test run. During a history import,
+`src/backend/provider-history-import.ts` checks the staged items and the deliveries that started
+the turn. It omits answers that contain only the marker. When all answers in a quiet routine
+turn are markers, the import also omits the thinking text. This keeps a later import from
+restoring the hidden turn.
 
 ## Routine check scripts
 
@@ -1412,7 +1414,13 @@ open tasks (`INPUT_LIMITS.agentTasks`, the size of the task list), so each open 
 limit, `start_task` archives nothing. When a new task would leave no free place, it archives the oldest
 idle tasks that the agent started, that hold no teammate request and that have no message from a person,
 to keep one place free for a new thread of the user, a branch or a routine (#20815). When no task
-qualifies, the new task can take the last place, and at the limit `start_task` fails. A message to a
+qualifies, the new task can take the last place, and at the limit `start_task` fails. When the user starts a
+new thread or a branch, or restores a thread, at the limit, OpenBot archives the oldest open thread that is finished, holds no
+teammate request, has no live side session and waits for no answer, approval or browser takeover of
+the user (`AgentTasks.#archiveOldestToFreeAPlace`, `AgentTasks.restore`, `waitsForUser` hook). Only when no thread qualifies
+does the start or restore fail. At start and then each hour, the host also archives each such thread with no activity for 14 days
+(`AgentTasks.archiveIdleThreads`, `IDLE_THREAD_ARCHIVE_MS`); a turn start, a turn end and a restore
+count as activity, reading does not. Routine threads are not part of either. A message to a
 running task waits in the task, or steers the turn when the agent's busy-message mode is "steer"
 and the provider steers natively, as in the main chat. Stop interrupts the task turn; close moves
 the task to "Closed" on the phone and to "Archived" on desktop and the web when no message of it waits, starts or runs, and reopen moves it back. Boot recovery registers the task threads and
@@ -2192,22 +2200,28 @@ no cause, and WebKit calls a script `click()` on a link a click. iOS keeps the p
 and third-party cookies, because its `incognito` clears every web view of the app. An Android build
 without the native module shows the page with no scripts. `html_preview` lets the agent look at a page before it publishes it: the main
 process draws it in a hidden window with its own in-memory session (`ChatVisualPreviewer`)
-and returns a PNG, the content height and the console lines. The file preview shows an HTML file in
-the same frame. On desktop, a shared or workspace HTML file preview gives the client a temporary
-`openbot-visual://preview/<token>` page URL beside its bytes. `FilePreviewPages` keeps only local HTML
-that already passed the existing file-access checks, in a bounded in-memory registry. The page
-protocol accepts only an opaque token, never a file path, and uses the same sandbox response as
-HTML attachments. The server-owned preview state releases its page on replacement, close or
-disposal; stale preview responses release their unused pages. Main clears the registry before an
-application-controlled renderer load, after a main-frame document navigation commits, when the renderer
-exits, or when its web contents are destroyed. Cancelled navigations retain the live renderer's pages and
-deep-link readiness. A generation captured before file resolution prevents old requests from registering
-pages after a clear. Accepted
-addresses remain valid until release or clear, including when the user switches to source and back. At
-most eight pages can be held. A full registry or a page above the existing 8 MB limit falls back
-to source. Only local file previews use this HTML MIME override; attachment imports keep their
-existing MIME types. Downloaded remote files keep their existing preview path and are not registered here.
-`FilePreview` is local IPC data; this optional field does not cross the Team API or change its frozen adapters.
+and returns a PNG, the content height and the console lines. The file preview uses the same
+frame for HTML.
+
+On desktop, `FilePreview` can include a temporary `openbot-visual://preview/<token>` URL with
+the file bytes. The main process checks access before it reads a local shared or workspace
+file. For a joined server, it registers eligible bytes after the download. The URL exists only
+in local IPC. It does not cross the Team API or change the released adapters.
+
+`FilePreviewPages` holds up to eight pages in memory, including PDF previews. The protocol
+looks up a page by its opaque token. A file path cannot select a page. HTML uses the sandbox
+response for HTML attachments. A local HTML preview can load supported assets from its folder.
+Downloaded bytes have no local asset folder. If the registry is full or the HTML exceeds 8 MiB,
+the client can show the source. Preview handling does not change the MIME type of an imported
+attachment.
+
+The preview state for the server releases the page when the preview closes, changes or is
+disposed of. It also releases pages from obsolete responses. Switching between source and
+preview keeps the URL valid. The main process clears the registry before an app-controlled
+renderer load, after a main-frame navigation commits, when the renderer exits or when its web
+contents are destroyed. A cancelled navigation keeps the current pages and deep-link readiness.
+Each request reads the registry generation before file resolution. After a clear, the registry
+rejects results from older generations.
 
 Codex fixes dynamic tools at provider-session creation; resume does not update them. A local
 `provider-toolsets` manifest records the tool fingerprint for each new Codex session. Sessions with

@@ -784,32 +784,30 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
     text += `${ATTACHED_FILES_HEADER}${managedAttachments.map((item) => `- ${item.name}: ${item.path}`).join("\n")}`;
     text += pastedTextBlocks(context, sources);
   }
-  if (context.resumeAfterUsageLimit) {
-    const continuationState = context.resumeAfterUsageLimit;
-    const progress = redactSecrets(
-      snapshot.messages
-        .filter(
-          (message) =>
-            message.turnId !== undefined &&
-            continuationState.previousTurnIds.includes(message.turnId) &&
-            message.author === "assistant" &&
-            message.itemType !== "commentary",
-        )
-        .map((message) => renderHandoffMessage(message, agentNames))
-        .join("\n\n"),
-    );
-    const continuation = [
+  const interrupted = context.resumeAfterUsageLimit;
+  if (interrupted) {
+    const turns = new Set(interrupted.previousTurnIds);
+    const excerpts: string[] = [];
+    for (const message of snapshot.messages) {
+      if (message.author !== "assistant" || message.itemType === "commentary") continue;
+      if (message.turnId !== undefined && turns.has(message.turnId))
+        excerpts.push(renderHandoffMessage(message, agentNames));
+    }
+    const progress = redactSecrets(excerpts.join("\n\n"));
+    const sections = [
       HANDOFF_START,
       "The previous provider stopped after starting this task: it reached its usage limit or failed with an error.",
-      "Continue the unfinished task from the conversation and captured work steps. The request below is the original goal, not a new task. Do not repeat completed actions. Check the outcome of any interrupted action before you retry it. If the task is already complete, report the result.",
-      ...(progress ? ["--- interrupted task progress ---", progress.slice(-8000)] : []),
+      "Continue the unfinished task below. Use the conversation and the work record to find the first unfinished step. Keep completed work. Before you retry an interrupted action, check whether it succeeded. If all steps are complete, report the result.",
+    ];
+    if (progress) sections.push("--- interrupted task progress ---", progress.slice(-8000));
+    const steps = redactText(interrupted.workSteps);
+    sections.push(
       "--- captured work steps ---",
-      redactText(continuationState.workSteps) ||
-        "Captured work steps are unavailable. Inspect the saved work before you repeat an action.",
-      "These excerpts can be incomplete. Read more history or inspect the saved work when needed.",
+      steps || "No work steps are available. Check what was saved before you repeat any action.",
+      "The record can omit earlier work. Check the history and saved files when necessary.",
       HANDOFF_END,
-    ].join("\n\n");
-    notes.push(continuation);
+    );
+    notes.push(sections.join("\n\n"));
   }
   if (delivery.sender.kind === "user" && !sources.externalChat && !context.channelId) {
     const guidance =

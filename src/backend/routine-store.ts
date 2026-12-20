@@ -268,7 +268,8 @@ export class RoutineStore {
   }
 
   protected createRoutine(ownerId: string, input: RoutineInputFields, now = new Date()): OwnedRoutine {
-    this.#validateInput(input.name, input.instruction, input.timezone, input.schedule, null);
+    this.#validateFields(input.name, input.instruction);
+    validateRoutineSchedule(input.schedule, input.timezone);
     this.#validateCheckScript(input.checkScript);
     this.#assertBelowLimit(ownerId);
     const routineId = randomUUID();
@@ -320,7 +321,8 @@ export class RoutineStore {
     const name = input.name ?? current.name;
     const instruction = input.instruction ?? current.instruction;
     const schedule = normalizeRoutineSchedule(input.schedule ?? current.trigger.schedule, now);
-    this.#validateInput(name, instruction, current.timezone, schedule, current.trigger.schedule);
+    this.#validateFields(name, instruction);
+    this.#validateSchedule(schedule, current.timezone, current.trigger.schedule);
     this.#validateCheckScript(input.checkScript);
     const active = input.active ?? current.active;
     const limitPolicy = limitPolicyFor(schedule, input.limitPolicy ?? current.limitPolicy);
@@ -394,8 +396,8 @@ export class RoutineStore {
     let schedule: RoutineSchedule | null = null;
     if (trigger.kind === "schedule") {
       schedule = normalizeRoutineSchedule(trigger.schedule, now);
-      const stored = current?.trigger.kind === "schedule" ? current.trigger.schedule : null;
-      this.#validateSchedule(schedule, input.timezone, stored);
+      const previous = current?.trigger;
+      this.#validateSchedule(schedule, input.timezone, previous?.kind === "schedule" ? previous.schedule : undefined);
     } else {
       validateWebhookTrigger(trigger.eventType, trigger.filters);
     }
@@ -1437,21 +1439,10 @@ export class RoutineStore {
     );
   }
 
-  #validateInput(
-    name: string,
-    instruction: string,
-    timezone: string,
-    schedule: RoutineSchedule,
-    stored: RoutineSchedule | null,
-  ): void {
-    this.#validateFields(name, instruction);
-    this.#validateSchedule(schedule, timezone, stored);
-  }
-
-  #validateSchedule(schedule: RoutineSchedule, timezone: string, stored: RoutineSchedule | null): void {
-    if (stored && JSON.stringify(stored) === JSON.stringify(schedule))
-      validateStoredRoutineSchedule(schedule, timezone);
-    else validateRoutineSchedule(schedule, timezone);
+  #validateSchedule(schedule: RoutineSchedule, timezone: string, previous?: RoutineSchedule): void {
+    const unchanged = previous !== undefined && JSON.stringify(schedule) === JSON.stringify(previous);
+    const validate = unchanged ? validateStoredRoutineSchedule : validateRoutineSchedule;
+    validate(schedule, timezone);
   }
 
   #validateFields(name: string, instruction: string): void {
