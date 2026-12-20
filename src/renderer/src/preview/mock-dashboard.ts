@@ -2,6 +2,7 @@ import {
   applyDashboardChange,
   type DashboardCard,
   type DashboardCardBody,
+  type DashboardChange,
   type DashboardSnapshot,
   dashboardNearestSize,
   dashboardSizeFits,
@@ -12,6 +13,13 @@ const DAY_MS = 86_400_000;
 const FIRST_DAY = Date.UTC(2026, 8, 7);
 const UPDATED_AT = "2026-12-04T08:30:00.000Z";
 const weeks = Array.from({ length: 12 }, (_, index) => index);
+const fortnight = Array.from({ length: 14 }, (_, day) => `Apr ${day + 1}`);
+const revenue = {
+  kind: "stat",
+  value: "$7,800",
+  trend: [4200, 4800, 4600, 5500, 5750, 4900, 5200, 6150, 5800, 6400, 7250, 6800, 7100, 7800],
+  sparkline: { variant: "area", unit: "$", labels: fortnight },
+} satisfies DashboardCardBody;
 
 function isoDay(offset: number): string {
   return new Date(FIRST_DAY + offset * DAY_MS).toISOString().slice(0, 10);
@@ -160,6 +168,7 @@ export const MOCK_DASHBOARD: DashboardSnapshot = {
         value: "27",
         change: { text: "4 fewer", direction: "down", tone: "bad" },
         trend: [18, 22, 31, 29, 35, 33, 31, 27],
+        sparkline: { labels: ["Nov 27", "Nov 28", "Nov 29", "Nov 30", "Dec 1", "Dec 2", "Dec 3", "Dec 4"] },
       },
       2,
       1,
@@ -201,7 +210,7 @@ export const MOCK_DASHBOARD: DashboardSnapshot = {
       1,
       "Keep a note of new replies",
     ),
-    card("weekly-runs", "chief", "Weekly runs by agent", RUNS, 3, 2, "Chart how much each agent works"),
+    card("weekly-runs", "chief", "Weekly runs by agent", RUNS, 4, 2, "Chart how much each agent works"),
     { ...card("budget", "chief", "Budget this month", BUDGET, 1, 2), refresh: { everySeconds: 3600, failure: "exit" } },
     card("provider-tokens", "research", "Tokens by provider", TOKENS, 2, 2, "Compare token use by provider"),
     card("token-share", "chief", "Token share", SHARE, 2, 2),
@@ -372,6 +381,7 @@ export const MOCK_DASHBOARD_ALL_CHARTS: DashboardSnapshot = {
 
 const NUMBER_FORMS: readonly [string, string, DashboardCardBody][] = [
   ["plain", "Leads found", { kind: "stat", value: "1,240", caption: "Since Monday" }],
+  ["revenue", "Revenue", revenue],
   [
     "change",
     "Runs this week",
@@ -450,13 +460,33 @@ export const MOCK_DASHBOARD_NUMBER_FORMS: DashboardSnapshot = {
   ),
 };
 
+async function mockCardRefresh(card: DashboardCard): Promise<DashboardChange | null> {
+  await new Promise<void>((resolve) => window.setTimeout(resolve, 600));
+  if (!card.refresh || card.refresh.failure) return null;
+  const body = card.body;
+  if (card.id === "runs-week" && body.kind === "stat") {
+    return { type: "update", cardId: card.id, patch: { body: { ...body, value: String(Number(body.value) + 1) } } };
+  }
+  return null;
+}
+
 export function createMockDashboard(
   seed: DashboardSnapshot,
   onChanged: (cards: number) => void,
-): Pick<StorageDesktopApi, "getDashboard" | "changeDashboard"> {
+): Pick<StorageDesktopApi, "getDashboard" | "changeDashboard" | "refreshDashboardCard"> {
   let dashboard = structuredClone(seed);
   return {
     getDashboard: async () => structuredClone(dashboard),
+    refreshDashboardCard: async ({ cardId }) => {
+      const card = dashboard.cards.find((item) => item.id === cardId);
+      if (!card) return { ok: false };
+      if (!card.refresh) return { ok: true, card: structuredClone(card) };
+      const change = await mockCardRefresh(card);
+      if (!change || !dashboard.cards.includes(card)) return { ok: false };
+      dashboard = applyDashboardChange(dashboard, change, new Date().toISOString());
+      onChanged(dashboard.cards.length);
+      return { ok: true };
+    },
     changeDashboard: async (action) => {
       dashboard = applyDashboardChange(dashboard, action, new Date().toISOString());
       onChanged(dashboard.cards.length);
