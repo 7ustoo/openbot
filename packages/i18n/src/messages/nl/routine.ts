@@ -391,5 +391,14 @@ export const messages = {
   "routine.webhook.domainChecking": "Domein controleren…",
   "routine.end.cutoffNotice":
     "Routine “{name}” heeft de eindtijd bereikt en is gestopt. Er worden geen controles meer uitgevoerd.",
+  "routine.settings.endTime.label": "Eindtijd",
+  "routine.settings.endTime.help":
+    "Op dit tijdstip stopt OpenBot de routine en plaatst één update in de chat. De agent kan haar eerder beëindigen als de taak klaar is.",
+  "routine.settings.endTime.add": "Eindtijd toevoegen",
+  "routine.settings.endTime.remove": "Eindtijd verwijderen",
+  "routine.settings.endsAt": "Eindigt {time}",
+  "routine.settings.endedDone": "Afgerond · {time}",
+  "routine.settings.endedCutoff": "Gestopt op de eindtijd · {time}",
+  "routine.settings.endTime.resumeHint": "Stel een latere eindtijd in of verwijder die om deze routine te hervatten.",
   "routine.webhook.domainFailed": "Het domein kon niet worden opgeslagen.",
 } as const satisfies PartialTranslation<typeof source>;
