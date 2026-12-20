@@ -4996,15 +4996,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     agentId: string,
     retry: boolean,
   ) {
-    if (!this.#usageLimits.mayDrain(agentId)) return;
-    for (const turnId of this.#mailbox.runningTurnIdsOutsideFinishCheck(agentId)) {
-      const settlement = this.#endedTurnSettlement(agentId, turnId, retry);
+    const turnIds = yield* lifecycleStep("find running turns", () =>
+      this.#mailbox.runningTurnIdsOutsideFinishCheck(agentId),
+    );
+    for (const turnId of turnIds) {
+      const settlement = yield* lifecycleStep("find ended turn", () =>
+        this.#endedTurnSettlement(agentId, turnId, retry),
+      );
       if (!settlement) continue;
       logger.warn("A message stayed running after its turn ended. It ends with its turn.", { agentId, turnId });
       this.#endedTurnSettleAttempts.add(turnId);
       yield* this.#turn.settleOrphanedTurn(agentId, settlement.threadId, turnId, settlement.terminal);
-      if (this.#mailbox.findDeliveriesByTurn(agentId, turnId).length === 0)
-        this.#endedTurnSettleAttempts.delete(turnId);
+      const open = yield* lifecycleStep("find open deliveries", () =>
+        this.#mailbox.findDeliveriesByTurn(agentId, turnId),
+      );
+      if (open.length === 0) this.#endedTurnSettleAttempts.delete(turnId);
     }
   });
 
