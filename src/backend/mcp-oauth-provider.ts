@@ -879,6 +879,7 @@ class McpOAuthClientProvider implements OAuthClientProvider {
   #registrationStatus: number | null = null;
   #redirectRefused = false;
   #signInPageMissing = false;
+  #registeredWithoutMetadata = false;
 
   constructor(options: ClientProviderOptions) {
     this.#options = options;
@@ -1200,6 +1201,8 @@ class McpOAuthClientProvider implements OAuthClientProvider {
   saveClientInformation(information: OAuthClientInformationFull): Promise<void> {
     return runCauseEffect(
       Effect.gen({ self: this }, function* () {
+        if (this.#registrationPending && !this.#discoveryState?.authorizationServerMetadata)
+          this.#registeredWithoutMetadata = true;
         this.#registrationPending = false;
         this.#registrationStatus = null;
         this.#redirectRefused = false;
@@ -1355,7 +1358,8 @@ class McpOAuthClientProvider implements OAuthClientProvider {
       Effect.gen({ self: this }, function* () {
         if (this.#options.isAbandoned() || this.#options.isSettled()) return;
         if (!this.#options.state) return yield* mcpFailure(new Error(sourceText("error.backend.mcpSignInNoBrowser")));
-        if (!this.#discoveryState?.authorizationServerMetadata) return yield* this.#refuseGuessedSignInPage();
+        if (!this.#discoveryState?.authorizationServerMetadata && !this.#registeredWithoutMetadata)
+          return yield* this.#refuseGuessedSignInPage();
         if (!isAuthorizationUrlSafe(authorizationUrl))
           return yield* mcpFailure(new Error(sourceText("error.backend.mcpSignInNotWebPage")));
         const { app, neededScope, tokens } = this.#record();
@@ -1403,8 +1407,11 @@ class McpOAuthClientProvider implements OAuthClientProvider {
         if (
           this.#options.hasUnboundCredentials &&
           (!this.#options.legacyIssuer || !issuersMatch(this.#options.legacyIssuer, discovery.authorizationServerUrl))
-        )
+        ) {
+          if (metadata && this.#record().signInPageMissingAt !== undefined)
+            yield* this.#save({ signInPageMissingAt: undefined });
           return;
+        }
         yield* this.#save({
           discovery: {
             authorizationServerUrl: discovery.authorizationServerUrl,

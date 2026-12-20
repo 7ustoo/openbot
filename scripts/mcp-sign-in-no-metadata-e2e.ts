@@ -18,7 +18,7 @@ const REDIRECT_URL = "http://127.0.0.1:28417/mcp-auth";
 const KEY_TEXT = sourceText("error.backend.mcpServerBearerKey");
 const UNREADABLE_TEXT = sourceText("error.backend.mcpSignInMetadataUnreadable");
 
-type Publishes = "nothing" | "resource-only" | "everything";
+type Publishes = "nothing" | "resource-only" | "everything" | "default-addresses";
 
 interface FakeServer {
   url: string;
@@ -49,7 +49,10 @@ async function fakeServer(): Promise<FakeServer> {
       response.writeHead(status, { "content-type": "application/json", ...headers });
       response.end(JSON.stringify(value));
     };
-    if (path === "/issuer/register" && request.method === "POST" && state.publishes === "everything") {
+    const registers =
+      (path === "/issuer/register" && state.publishes === "everything") ||
+      (path === "/register" && state.publishes === "default-addresses");
+    if (registers && request.method === "POST") {
       const chunks: Buffer[] = [];
       request.on("data", (chunk: Buffer) => chunks.push(chunk));
       request.on("end", () => {
@@ -59,7 +62,10 @@ async function fakeServer(): Promise<FakeServer> {
       return;
     }
     if (path === "/mcp") return send(401, { error: "unauthorized" }, { "www-authenticate": "Bearer" });
-    if (path === "/.well-known/oauth-protected-resource/mcp" && state.publishes !== "nothing")
+    if (
+      path === "/.well-known/oauth-protected-resource/mcp" &&
+      (state.publishes === "resource-only" || state.publishes === "everything")
+    )
       return send(200, { resource: `${origin}/mcp`, authorization_servers: [`${origin}/issuer`] });
     if (path === "/.well-known/oauth-authorization-server/issuer" && state.publishes === "everything")
       return send(200, {
@@ -187,6 +193,17 @@ async function main(): Promise<void> {
     });
     checkRefusedAsKeyOnly(lost, "lostAt");
     report.cases.push(lost);
+
+    server.publishes = "default-addresses";
+    const legacy = await runCase("default-addresses-without-metadata", server, new Map(), null);
+    check(legacy, legacy.pagesOpened.length === 1, `the sign-in opened ${legacy.pagesOpened.length} pages`);
+    check(
+      legacy,
+      legacy.pagesOpened[0] === `${server.origin}/authorize`,
+      `the sign-in opened ${legacy.pagesOpened[0]}`,
+    );
+    check(legacy, !legacy.savedFields.includes("signInPageMissingAt"), "a server that registered was saved as missing");
+    report.cases.push(legacy);
 
     server.publishes = "resource-only";
     const advertised = await runCase("advertised-issuer-without-metadata", server, new Map(), {
