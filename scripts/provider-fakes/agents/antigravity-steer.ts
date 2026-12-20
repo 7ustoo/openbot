@@ -7,6 +7,7 @@ const open = new Map<string, AcpRequest>();
 const waiting = new Set<string>();
 const explaining = new Set<string>();
 const researching = new Set<string>();
+const lateTakes = new Set<string>();
 const sessionCwds = new Map<string, string>();
 const STARTED_AT = new Date().toISOString();
 let sessions = 0;
@@ -85,6 +86,17 @@ serveFakeAcpAgent(
           message: `Can't add this prompt to session ${sessionId}: the running prompt is waiting for a permission or question answer; answer it or send session/cancel, then send this prompt again`,
         });
         return;
+      }
+      if (previous && lateTakes.delete(sessionId)) {
+        peer.say(sessionId, "Looking at the logs.");
+        peer.update(sessionId, {
+          sessionUpdate: "tool_call",
+          toolCallId: "tool-late",
+          title: "tail app.log",
+          kind: "execute",
+          status: "in_progress",
+        });
+        peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "tool-late", status: "completed" });
       }
       if (previous) {
         open.delete(sessionId);
@@ -270,8 +282,9 @@ serveFakeAcpAgent(
         });
         return;
       }
-      if (text === "research") researching.add(sessionId);
-      if (text !== "work" && text !== "parallel work" && text !== "research") {
+      if (text === "research" || text === "research late") researching.add(sessionId);
+      if (text === "research late") lateTakes.add(sessionId);
+      if (text !== "work" && text !== "parallel work" && !researching.has(sessionId)) {
         peer.say(sessionId, "ok");
         answer(peer, request);
         return;

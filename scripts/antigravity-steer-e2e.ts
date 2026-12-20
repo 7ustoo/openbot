@@ -53,7 +53,7 @@ interface Report {
   steered?: Finished & { turnId: string; prompts: LogEntry[]; cancelSent: boolean };
   twice?: Finished & { prompts: LogEntry[] };
   answerBeforeSteer?: { status: string | null; items: CompletedItem[] };
-  replyAfterSteer?: { fromUser: CompletedItem[]; fromTeammate: CompletedItem[] };
+  replyAfterSteer?: { fromUser: CompletedItem[]; fromTeammate: CompletedItem[]; lateTake: CompletedItem[] };
   beforeAnswer?: Finished & { events: string[] };
   wrongTurn?: { refused: string; prompts: number };
   afterTurn?: { refused: string; prompts: number };
@@ -382,7 +382,7 @@ try {
     "The answer before a steer must not also show as a step note.",
   );
 
-  const researchReplies = async (fromUser: boolean) => {
+  const researchReplies = async (fromUser: boolean, prompt = "research") => {
     const items: CompletedItem[] = [];
     const collect = (notification: AppServerNotification) => {
       if (notification.method !== "item/completed" || getString(notification.params, "threadId") !== thread) return;
@@ -396,7 +396,7 @@ try {
       });
     };
     client.on("notification", collect);
-    const research = await startTurn(client, thread, log, "research");
+    const research = await startTurn(client, thread, log, prompt);
     assert.equal(await steer(client, thread, research.id, "how far are you", false, fromUser), research.id);
     const finished = await research.done;
     client.off("notification", collect);
@@ -405,7 +405,8 @@ try {
   };
   const fromUser = await researchReplies(true);
   const fromTeammate = await researchReplies(false);
-  report.replyAfterSteer = { fromUser, fromTeammate };
+  const lateTake = await researchReplies(true, "research late");
+  report.replyAfterSteer = { fromUser, fromTeammate, lateTake };
   assert.deepEqual(
     fromUser.map(({ phase, text }) => ({ phase, text })),
     [
@@ -421,6 +422,15 @@ try {
       { phase: "final_answer", text: "All 6 files are done." },
     ],
     "Text after a message that is not from the user must stay a step note.",
+  );
+  assert.deepEqual(
+    lateTake.map(({ phase, text }) => ({ phase, text })),
+    [
+      { phase: "commentary", text: "Looking at the logs." },
+      { phase: "final_answer", text: "Halfway: how far are you" },
+      { phase: "final_answer", text: "All 6 files are done." },
+    ],
+    "A note that the agent writes before it takes the user's message must stay a step note.",
   );
 
   const slow = await startTurn(client, thread, log, "slow start");
