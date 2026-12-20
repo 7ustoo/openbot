@@ -2854,8 +2854,12 @@ async function run() {
         assert.ok(joined.delivery.text.includes("also the address"), "The third mention did not join.");
         assert.ok(joined.delivery.text.includes("and the phone number"), "The fourth mention did not join.");
         assert.equal(requestsOf(first).length, 1, "The first mention lost its request.");
-        assert.equal(requestsOf(third).length, 0, "The third mention made its own request.");
-        assert.equal(requestsOf(fourth).length, 0, "The fourth mention made its own request.");
+        for (const entry of [third, fourth])
+          assert.equal(
+            agents.messaging.store.linkByKey(connectionId(agents), GROUP, entry.key.id ?? ""),
+            null,
+            `${entry.key.id} made its own thread.`,
+          );
         const [otherRequest] = requestsOf(otherMention);
         assert.ok(otherRequest, "The other member's mention has no request.");
         assert.deepEqual(mailbox.messagingOrigin(otherRequest.delivery.id)?.mergedMessageIds ?? [], []);
