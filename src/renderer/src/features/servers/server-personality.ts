@@ -7,7 +7,7 @@ const [styles, setStyles] = createSignal<ReadonlyMap<string, ResponseStyle>>(new
 const reading = new Set<string>();
 const readAgain = new Set<string>();
 
-export interface ServerPersonalityRead {
+interface ServerPersonalityRead {
   serverId: string;
   occasion: string;
 }
