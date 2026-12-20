@@ -323,7 +323,7 @@ function check(entry: CaseResult, condition: boolean, text: string): void {
 async function localCase(
   name: string,
   finish: 0 | 1 | "cancel",
-  via: "browser" | "paste" = "browser",
+  via: "browser" | "chat" | "field" = "browser",
 ): Promise<CaseResult> {
   const server = await fakeServer();
   const browser = fakeBrowser();
@@ -343,9 +343,14 @@ async function localCase(
       const page = browser.pages[finish];
       assert.ok(page, "the page opened");
       const approved = server.approve(page.url);
-      if (via === "paste") {
-        const address = `${approved.redirectUri}?code=${approved.code}&state=${encodeURIComponent(approved.state)}`;
-        const outcome = await runCauseEffect(setup.oauth.finishSignInAddress(server.url, address));
+      if (via !== "browser") {
+        const address = new URL(approved.redirectUri);
+        address.searchParams.set("code", approved.code);
+        address.searchParams.set("state", approved.state);
+        const outcome =
+          via === "chat"
+            ? await runCauseEffect(setup.oauth.finishSignInAddress(server.url, address.href))
+            : setup.oauth.receiveSignInAddress(server.url, address.href);
         assert.equal(outcome, "received", "the pasted address finished the sign-in of its page");
       } else
         assert.ok(setup.oauth.receiveAuthorizationCode(approved.state, approved.code), "a sign-in waited for the page");
@@ -563,9 +568,11 @@ async function main(): Promise<void> {
       checkSignedIn(entry, finish);
       report.cases.push(entry);
     }
-    const pastedHere = await localCase("this computer: paste the address of page 1", 0, "paste");
-    checkSignedIn(pastedHere, 0);
-    report.cases.push(pastedHere);
+    for (const via of ["chat", "field"] as const) {
+      const entry = await localCase(`this computer: paste the address of page 1 in the ${via}`, 0, via);
+      checkSignedIn(entry, 0);
+      report.cases.push(entry);
+    }
     const cancelled = await localCase("this computer: Cancel ends both pages", "cancel");
     for (const [index, result] of cancelled.results.entries())
       check(cancelled, result.error === CANCELLED, `press ${index + 1} ended with ${JSON.stringify(result)}`);
