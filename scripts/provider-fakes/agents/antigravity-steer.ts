@@ -6,6 +6,7 @@ const MODELS = { availableModels: [{ modelId: "gemini-fake", name: "Gemini Fake"
 const open = new Map<string, AcpRequest>();
 const waiting = new Set<string>();
 const explaining = new Set<string>();
+const researching = new Set<string>();
 const sessionCwds = new Map<string, string>();
 const STARTED_AT = new Date().toISOString();
 let sessions = 0;
@@ -130,6 +131,25 @@ serveFakeAcpAgent(
           });
           return;
         }
+        if (researching.delete(sessionId)) {
+          peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "tool-1", status: "completed" });
+          peer.say(sessionId, `Halfway: ${text}`);
+          peer.update(sessionId, {
+            sessionUpdate: "tool_call",
+            toolCallId: "tool-research",
+            title: "grep -r release",
+            kind: "execute",
+            status: "in_progress",
+          });
+          peer.update(sessionId, {
+            sessionUpdate: "tool_call_update",
+            toolCallId: "tool-research",
+            status: "completed",
+          });
+          peer.say(sessionId, "All 6 files are done.");
+          answer(peer, request);
+          return;
+        }
         if (text.startsWith("more")) {
           open.set(sessionId, request);
           return;
@@ -250,7 +270,8 @@ serveFakeAcpAgent(
         });
         return;
       }
-      if (text !== "work" && text !== "parallel work") {
+      if (text === "research") researching.add(sessionId);
+      if (text !== "work" && text !== "parallel work" && text !== "research") {
         peer.say(sessionId, "ok");
         answer(peer, request);
         return;
