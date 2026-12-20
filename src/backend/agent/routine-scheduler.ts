@@ -345,7 +345,7 @@ export class RoutineScheduler implements RoutineDueSource {
   }
 
   quietRunForDelivery(deliveryId: string): boolean {
-    const run = this.#routines.runForDelivery(deliveryId) ?? this.linkedRunForDelivery(deliveryId);
+    const run = this.runForDelivery(deliveryId) ?? this.linkedRunForDelivery(deliveryId);
     if (run !== null) return quietRoutineRun(run);
     return this.workflowRunSource(deliveryId) !== null && !this.workflowStepFeedsWork(deliveryId);
   }
@@ -544,14 +544,10 @@ export class RoutineScheduler implements RoutineDueSource {
                 this.#store.database,
                 () => {
                   for (const run of activeRuns) {
-                    if (run.status === "queued" && run.deliveryId) {
-                      if (this.#mailbox.getDelivery(run.deliveryId)?.delivery.status === "queued") {
-                        this.#mailbox.cancelNow(input.agentId, run.deliveryId);
-                      }
-                    }
+                    if (run.status === "queued" && run.deliveryId) this.#cancelIfQueued(input.agentId, run.deliveryId);
                     this.#routines.updateRunStatus(run.id, "cancelled");
                   }
-                  this.#cancelQueuedRoutineDeliveries(input.agentId, input.routineId);
+                  this.#removeRoutineQueue(input);
                   this.#routines.delete(input.agentId, input.routineId);
                 },
                 () => this.#mailbox.restorePersistedState(),
@@ -567,14 +563,11 @@ export class RoutineScheduler implements RoutineDueSource {
                   beforeMutate: (snapshot) => {
                     const transitionMessages: ConversationMessage[] = [];
                     for (const run of activeRuns) {
-                      if (run.status === "queued" && run.deliveryId) {
-                        if (this.#mailbox.getDelivery(run.deliveryId)?.delivery.status === "queued") {
-                          this.#mailbox.cancelNow(input.agentId, run.deliveryId);
-                        }
-                      }
+                      if (run.status === "queued" && run.deliveryId)
+                        this.#cancelIfQueued(input.agentId, run.deliveryId);
                       transitionMessages.push(this.#appendRunTransition(snapshot, run, "cancelled").message);
                     }
-                    this.#cancelQueuedRoutineDeliveries(input.agentId, input.routineId);
+                    this.#removeRoutineQueue(input);
                     return transitionMessages;
                   },
                   onRollback: () => this.#mailbox.restorePersistedState(),
@@ -1096,9 +1089,11 @@ export class RoutineScheduler implements RoutineDueSource {
         if (!active()) break;
         if (this.#hooks.excludedAgents().has(due.routine.agentId)) continue;
         const run = yield* routineStep(() => {
-          const current = this.#routines.get(due.routine.agentId, due.routine.id);
-          if (!current?.active || current.trigger.id !== due.triggerId || current.trigger.nextRunAt !== due.nextRunAt)
-            return null;
+          const { agentId, id } = due.routine;
+          const current = this.#routines.get(agentId, id);
+          if (!current?.active) return null;
+          const { id: trigger, nextRunAt } = current.trigger;
+          if (due.triggerId !== trigger || due.nextRunAt !== nextRunAt) return null;
           changedAgents.add(current.agentId);
           if (current.trigger.schedule.kind === "once") return this.#routines.recordDue(current, now, null);
           const runOpen = this.#hasLiveRun(current.agentId, current.id);
@@ -1291,8 +1286,7 @@ export class RoutineScheduler implements RoutineDueSource {
         return yield* new RoutineOperationFailed({ cause: new Error("Unable to create the routine delivery.") });
       const queued = yield* routineStep(() => {
         if (!this.#routines.activeRuns(run.agentId, run.routineId).some((entry) => entry.id === run.id)) {
-          if (this.#mailbox.getDelivery(deliveryId)?.delivery.status === "queued")
-            this.#mailbox.cancelNow(agent.id, deliveryId);
+          this.#cancelIfQueued(agent.id, deliveryId);
           return this.#routines.listRuns(run.agentId, run.routineId).find((entry) => entry.id === run.id) ?? null;
         }
         try {
@@ -1303,11 +1297,9 @@ export class RoutineScheduler implements RoutineDueSource {
             return attached;
           });
         } catch (error) {
-          if (this.#mailbox.getDelivery(deliveryId)?.delivery.status === "queued")
-            this.#mailbox.cancelNow(agent.id, deliveryId);
-          if (!this.#routines.getRecord(run.agentId, run.routineId))
-            throw new RoutineInputError(sourceText("error.backend.routineGone"));
-          throw error;
+          this.#cancelIfQueued(agent.id, deliveryId);
+          if (this.#routines.getRecord(run.agentId, run.routineId)) throw error;
+          throw new RoutineInputError(sourceText("error.backend.routineGone"));
         }
       });
       if (queued?.deliveryId !== deliveryId) {
@@ -1401,22 +1393,30 @@ export class RoutineScheduler implements RoutineDueSource {
     }).pipe(Effect.catch(keepInRun));
   });
 
-  #runsToCancelOnDeletion(agentId: string, routineId: string, interruptedRuns: RoutineRun[]): RoutineRun[] {
-    const current = new Map(this.#routines.activeRuns(agentId, routineId).map((run) => [run.id, run]));
-    const runs = interruptedRuns.map((run) => current.get(run.id) ?? run);
-    const known = new Set(runs.map((run) => run.id));
-    for (const run of current.values()) {
-      if (known.has(run.id)) continue;
-      const status = run.deliveryId ? this.#mailbox.getDelivery(run.deliveryId)?.delivery.status : undefined;
-      if (!run.deliveryId || status === "queued") runs.push(run);
-    }
-    return runs;
+  #cancelIfQueued(agentId: string, deliveryId: string): void {
+    const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
+    if (delivery?.status === "queued") this.#mailbox.cancelNow(agentId, deliveryId);
   }
 
-  #cancelQueuedRoutineDeliveries(agentId: string, routineId: string): void {
-    for (const deliveryId of this.#mailbox.queuedDeliveryIds(agentId)) {
-      const sender = this.#mailbox.getDelivery(deliveryId)?.delivery.sender;
-      if (sender?.kind === "routine" && sender.routineId === routineId) this.#mailbox.cancelNow(agentId, deliveryId);
+  #runsToCancelOnDeletion(agentId: string, routineId: string, interrupted: readonly RoutineRun[]): RoutineRun[] {
+    const selected = new Map(interrupted.map((run) => [run.id, run]));
+    for (const run of this.#routines.activeRuns(agentId, routineId)) {
+      if (!selected.has(run.id) && run.deliveryId) {
+        const delivery = this.#mailbox.getDelivery(run.deliveryId);
+        if (delivery?.delivery.status !== "queued") continue;
+      }
+      selected.set(run.id, run);
+    }
+    return [...selected.values()];
+  }
+
+  #removeRoutineQueue({ agentId, routineId }: { agentId: string; routineId: string }): void {
+    const queued = this.#mailbox.queuedDeliveryIds(agentId);
+    for (const id of queued) {
+      const delivery = this.#mailbox.getDelivery(id);
+      const sender = delivery?.delivery.sender;
+      if (sender?.kind !== "routine" || sender.routineId !== routineId) continue;
+      this.#mailbox.cancelNow(agentId, id);
     }
   }
 

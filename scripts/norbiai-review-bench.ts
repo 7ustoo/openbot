@@ -66,19 +66,27 @@ function snapshot(dir: string, pair: ReturnType<typeof prepare>, variant: Varian
     writeFileSync(path, value);
   };
   const commit = () => {
-    git(repo, ["add", "."]);
-    git(repo, ["commit", "--quiet", "-m", "Update source"]);
+    git(repo, ["add", "--all", "--force", "."]);
+    git(repo, ["commit", "--quiet", "--no-verify", "-m", "Update source"]);
     return git(repo, ["rev-parse", "HEAD"]);
   };
   const files = [sample.file, ...(sample.context ?? [])];
-  for (const [file, contents] of reviewer) {
-    if (file === runner || file === profile || files.some((path) => path.startsWith(`${dirname(file)}/`))) {
-      write(file, contents);
-    }
-  }
-  for (const path of sample.context ?? []) write(path, blob(before, path));
+  execFileSync("sh", ["-c", 'git -C "$1" archive "$2" | tar -x -C "$3"', "sh", root, before, repo]);
+  for (const [file, contents] of reviewer) write(file, contents);
+  if (variant === "before") rmSync(join(repo, sample.file));
   const baseSha = commit();
-  assert.equal(git(repo, ["ls-tree", baseSha, "--", sample.file]), "");
+  const entries = (cwd: string, ref: string) =>
+    execFileSync("git", ["ls-tree", "-r", "-z", ref], { cwd, encoding: "utf8", maxBuffer: 1 << 26 })
+      .split("\0")
+      .filter((entry) => {
+        const path = entry.slice(entry.indexOf("\t") + 1);
+        return entry && !reviewer.has(path) && path !== sample.file;
+      });
+  assert.deepEqual(entries(repo, baseSha), entries(root, before));
+  assert.equal(
+    git(repo, ["ls-tree", "--object-only", baseSha, "--", sample.file]),
+    variant === "before" ? "" : source("rev-parse", `${before}:${sample.file}`),
+  );
   for (const path of files) write(path, blob(pair[variant], path));
   const headSha = commit();
   for (const path of files) {
@@ -135,7 +143,21 @@ function review(pair: ReturnType<typeof prepare>, variant: Variant, index: numbe
       env: { FULL_REVIEW: "true", GITHUB_REPOSITORY: "offline/review", REVIEW_TIMEOUT_MS: "900000" },
     });
     const { data, meta } = result.posted();
-    if (data.status === "error") throw new Error(`#${sample.pr} review did not complete. ${data.error}`);
+    const { tokens, seconds, toolCalls } = meta;
+    if (data.status === "error") {
+      assert(live, `#${sample.pr} review did not complete. ${data.error}`);
+      return {
+        baseTree,
+        line,
+        passed: false,
+        matched: false,
+        findings: [],
+        error: String(data.error),
+        tokens,
+        seconds,
+        toolCalls,
+      };
+    }
     assert(data.status === "pass" || data.status === "fail");
     assert.equal(meta.effort, "high");
     assert.equal(meta.model, "gemini-4-neon");
@@ -161,16 +183,7 @@ function review(pair: ReturnType<typeof prepare>, variant: Variant, index: numbe
       assert.equal(passed, variant === "before" ? expected === "target" : ["clear", "advisory"].includes(expected));
       return { baseTree, line, inputBytes: Buffer.byteLength(prompt), control: expected };
     }
-    return {
-      baseTree,
-      line,
-      passed,
-      matched,
-      findings,
-      tokens: meta.tokens,
-      seconds: meta.seconds,
-      toolCalls: meta.toolCalls,
-    };
+    return { baseTree, line, passed, matched, findings, error: undefined, tokens, seconds, toolCalls };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -214,6 +227,9 @@ function main() {
     const score =
       live && complete
         ? {
+            failedReviews: results.flatMap((r) =>
+              (["broken", "fixed"] as const).filter((side) => r[side].error).map((side) => `${r.pr} ${side}`),
+            ),
             missed: results.filter((r) => !r.broken.passed).map((r) => r.pr),
             blockedAfterFix: results.filter((r) => !r.fixed.passed).map((r) => r.pr),
             repeatedAfterFix: results.filter((r) => r.fixed.matched).map((r) => r.pr),
@@ -234,7 +250,6 @@ function main() {
     const { sample, before, after } = pair;
     const broken = review(pair, "before", index, files);
     const fixed = review(pair, "after", index, files);
-    assert.equal(broken.baseTree, fixed.baseTree);
     results.push({ pr: sample.pr, before, after, file: sample.file, issue: sample.issue, broken, fixed });
     save();
     process.stdout.write(`[${index + 1}/${pairs.length}] #${sample.pr} ${live ? "reviewed" : "verified"}\n`);
