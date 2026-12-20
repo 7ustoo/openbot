@@ -44,6 +44,16 @@ export interface BrowserDockOverlayOptions {
   preloadPath: string;
   load: (contents: WebContents) => Promise<void>;
   forwardShortcut: (input: Input) => boolean;
+  onPageSpace?: ((space: number) => void) | undefined;
+}
+
+function userHoldsPage(presentation: BrowserDockPresentation | null): boolean {
+  const island = presentation?.island;
+  return island?.kind === "activity" && island.control !== "agent";
+}
+
+function layerHeight(frameHeight: number): number {
+  return Math.ceil(frameHeight / HEIGHT_STEP) * HEIGHT_STEP;
 }
 
 export interface BrowserDockLayout {
@@ -104,6 +114,7 @@ export class BrowserDockOverlay {
   #height = INITIAL_HEIGHT;
   #glass: BrowserDockGlass[] = [];
   #anchor: BrowserDockAnchor | null = null;
+  #pageSpace = 0;
   #seq = -1;
   #shrinkTimer: ReturnType<typeof setTimeout> | null = null;
   #shown = false;
@@ -135,6 +146,7 @@ export class BrowserDockOverlay {
     if (this.#destroyed) return;
     if (isDeepStrictEqual(this.#presentation, presentation) && (presentation === null || this.#view)) return;
     this.#presentation = presentation;
+    this.#updatePageSpace(null);
     yield* this.#present();
   }).bind(this);
 
@@ -153,8 +165,23 @@ export class BrowserDockOverlay {
     this.#seq = frame.seq;
     this.#glass = frame.glass;
     this.#anchor = frame.anchor ?? null;
-    if (frame.height > 0) this.#resize(Math.ceil(frame.height / HEIGHT_STEP) * HEIGHT_STEP);
+    this.#updatePageSpace(frame);
+    if (frame.height > 0) this.#resize(layerHeight(frame.height));
     this.#sync();
+  }
+
+  #updatePageSpace(frame: BrowserDockFrame | null): void {
+    const space = userHoldsPage(this.#presentation) ? this.#heldPageSpace(frame) : 0;
+    if (space === this.#pageSpace) return;
+    this.#pageSpace = space;
+    this.#options.onPageSpace?.(space);
+  }
+
+  #heldPageSpace(frame: BrowserDockFrame | null): number {
+    if (!frame || frame.height <= 0 || frame.height >= BROWSER_DOCK_LIMITS.frameSize) return this.#pageSpace;
+    const tucked = (frame.anchor?.width ?? BROWSER_DOCK_OVERLAY_WIDTH) < BROWSER_DOCK_OVERLAY_WIDTH;
+    if (this.#pageSpace === 0 && !tucked) return 0;
+    return Math.max(this.#pageSpace, layerHeight(frame.height));
   }
 
   #resize(height: number): void {
