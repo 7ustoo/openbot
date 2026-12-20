@@ -3125,7 +3125,12 @@ export function createConversationViewScope(props: ConversationProps) {
     if (controller.voiceSessions.active(ownerId)) controller.voiceSessions.stop(ownerId);
     else if (!voiceConversationAvailable()) return;
     else if (liveVoiceOffOnServer())
-      setGptLiveVoiceOffer({ agentId: ownerId, serverId: props.server?.id ?? "local", startsCall: true });
+      setGptLiveVoiceOffer({
+        agentId: ownerId,
+        serverId: props.server?.id ?? "local",
+        startsCall: true,
+        serverSignIn: true,
+      });
     else controller.voiceSessions.start(ownerId);
   }
   function liveVoiceOffOnServer() {

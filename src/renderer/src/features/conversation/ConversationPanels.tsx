@@ -142,6 +142,7 @@ function VoiceConversationPane(pill: VoicePillPresence) {
             agentId: ownerId,
             serverId: server?.id ?? LOCAL_SERVER_ID,
             startsCall: false,
+            serverSignIn: server?.kind === "remote",
           });
       },
       () => setKind(ports.codex ? "codex-live" : "transcribed"),

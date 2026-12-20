@@ -880,7 +880,7 @@ export function ConversationComposer() {
             {(offer) => (
               <ComposerNotice
                 tone="info"
-                body={t(offer().startsCall ? "composer.voice.gptLiveNotice.server" : "composer.voice.gptLiveNotice")}
+                body={t(offer().serverSignIn ? "composer.voice.gptLiveNotice.server" : "composer.voice.gptLiveNotice")}
                 action={
                   <Button type="button" size="sm" onClick={() => void turnOnGptLiveVoice()}>
                     {t("composer.voice.gptLiveNotice.action")}

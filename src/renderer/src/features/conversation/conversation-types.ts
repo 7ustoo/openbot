@@ -75,6 +75,7 @@ export interface ConversationTarget {
 
 export interface GptLiveVoiceOffer extends ConversationTarget {
   startsCall: boolean;
+  serverSignIn: boolean;
 }
 
 export interface VoiceLiveTranscript extends ConversationTarget {

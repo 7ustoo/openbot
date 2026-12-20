@@ -582,7 +582,8 @@ export function createWebConversationRuntime(
     },
     get enableLiveVoice() {
       if (!adminRequest || !onHostEvent || hasCapability?.(LIVE_VOICE_CAPABILITY) !== true) return undefined;
-      return webLiveVoice() || webGeminiLive() ? undefined : () => setWebLiveVoice(true);
+      const geminiChosen = webGeminiLive() && hasCapability?.(GEMINI_LIVE_VOICE_CAPABILITY) === true;
+      return webLiveVoice() || geminiChosen ? undefined : () => setWebLiveVoice(true);
     },
     get geminiLive() {
       if (!adminRequest || !onHostEvent || hasCapability?.(GEMINI_LIVE_VOICE_CAPABILITY) !== true || !webGeminiLive())
