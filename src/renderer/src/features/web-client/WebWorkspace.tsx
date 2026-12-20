@@ -4980,6 +4980,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       <Conversation
                         runtime={runtime}
                         appSettingOpener={webSettingOpener}
+                        onOpenDashboardPage={dashboardPageOpener()}
                         channel={channelView.source}
                         notice={<ChannelErrorNotice />}
                         connectors={connectors}
