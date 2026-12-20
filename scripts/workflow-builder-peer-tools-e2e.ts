@@ -56,7 +56,7 @@ const finishTurn = (threadId, turnId, text) => {
   write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
 };
 const callTools = (threadId, turnId, calls) => {
-  const ids = calls.map((call) => "tool-" + turnId + "-" + call.label);
+  const ids = calls.map((call) => "tool-" + turnId + ":" + call.label);
   pending.set(turnId, { threadId, open: new Set(ids) });
   calls.forEach((call, index) => {
     const request = { id: ids[index], method: "item/tool/call", params: { threadId, turnId, callId: ids[index], namespace: "openbot", tool: call.tool, arguments: call.arguments } };
@@ -192,7 +192,7 @@ function toolOutcomes(threadId: string): Partial<Record<Label, ToolOutcome>> {
         isRecord(entry) &&
         getString(entry, "method") === null &&
         typeof entry.id === "string" &&
-        entry.id.endsWith(`-${label}`) &&
+        entry.id.endsWith(`:${label}`) &&
         entries.some(
           (call) =>
             isRecord(call) &&
