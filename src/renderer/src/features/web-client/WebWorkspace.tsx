@@ -378,6 +378,7 @@ import { Conversation, createConversationController } from "../conversation/Conv
 import { clearStoredQueueEdit } from "../conversation/composer-draft";
 import { ConversationControllerProvider } from "../conversation/conversation-controller-context";
 import { composerDraftKey } from "../conversation/conversation-keys";
+import { latestIncomingConversationMessage } from "../conversation/conversation-read-state";
 import type {
   AgentSettingsRequest,
   ConversationThreads,
@@ -2889,13 +2890,13 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     () => {
       if (!readsOpenChat()) return null;
       const page = workspace.conversation()?.page;
-      const messageId = page?.messages.at(-1)?.id ?? null;
+      const reply = latestIncomingConversationMessage(page?.messages ?? []);
       const unread = (readState()?.unreadCount ?? 0) > 0;
       return {
         visit: `${workspace.state.host?.hostId ?? ""}:${workspace.state.selectedId ?? ""}:${page?.threadId ?? ""}`,
-        messageId,
+        messageId: reply?.id ?? null,
         unread,
-        readThrough: !unread && messageId !== null && readState()?.throughMessageId === messageId,
+        readThrough: !unread && reply !== undefined && reply.status !== "streaming",
       };
     },
     (shown) => {
