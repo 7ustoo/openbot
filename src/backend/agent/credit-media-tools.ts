@@ -384,7 +384,7 @@ function chosenModel(
     const preferred = ofKind.find((candidate) => candidate.id === id);
     if (preferred && fits(preferred)) return preferred;
   }
-  return ofKind.find(fits);
+  return ofKind.find(fits) ?? ofKind.find((candidate) => takesInputs(candidate, inputs));
 }
 
 function plannedJob(
@@ -509,11 +509,16 @@ function approvalOffer(
   models: readonly CreditMediaModel[],
   kind: CreditMediaGenerationKind,
   planned: PlannedJob,
+  args: JobArguments,
   defaultModels: readonly string[],
   balance: CreditMediaBalance | null,
 ): MediaApprovalOffer {
   const others = models.filter(
-    (model) => model.kind === kind && model.id !== planned.model.id && inputProblem(model, planned.inputs) === null,
+    (model) =>
+      model.kind === kind &&
+      model.id !== planned.model.id &&
+      inputProblem(model, planned.inputs) === null &&
+      !ignoresSilence(model, args),
   );
   const offered = [planned.model, ...others].slice(0, MEDIA_APPROVAL_MODEL_LIMIT);
   return {
@@ -754,7 +759,7 @@ export class CreditMediaTools {
           ? sourceText("status.agent.creditImageApproval", { model: name, credits: first.cost })
           : sourceText("status.agent.creditVideoApproval", { model: name, credits: first.cost });
       const balance = yield* paying.balance();
-      const approval = yield* call.approve(reason, approvalOffer(models, kind, first, defaultModels, balance));
+      const approval = yield* call.approve(reason, approvalOffer(models, kind, first, args, defaultModels, balance));
       run.facts.approval = {
         accepted: approval.accepted,
         via: approval.via,
