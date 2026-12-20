@@ -3328,6 +3328,14 @@ async function run() {
                 text: "Check my order.",
               }),
             ]);
+          const friendRequests = agents
+            .listAgents()
+            .flatMap((agent) => agents.messaging.store.links(agent.id))
+            .filter((link) => link.platformChannelId === GROUP)
+            .flatMap((link) => mailbox.unresolvedMessagingDeliveries(link.linkId))
+            .filter(({ delivery }) => mailbox.messagingOrigin(delivery.id)?.authorId === FRIEND);
+          assert.equal(friendRequests.length, 2, "The member does not have two open group requests.");
+          for (const { delivery } of friendRequests) await runCauseEffect(mailbox.markStarting(delivery.id));
           const beforeBusy = phone.sent.length;
           ask(FRIEND, "IN-BUSY");
           const busy = sourceTranslateFor("pt")("status.messaging.busy");
@@ -3346,6 +3354,8 @@ async function run() {
             "the custom private queue limit notice",
           );
           assert.ok(!phone.sent.slice(beforeBusy).some(({ jid }) => jid === GROUP));
+          for (const { delivery } of friendRequests)
+            await runCauseEffect(mailbox.markTerminal(delivery.id, "completed"));
           await runCauseEffect(messaging.setWhatsAppOwnNumber(OWNER, true));
           phone.current().receive([message({ chat: direct, id: directId, text: "When will the order arrive?" })]);
           await until(() => phone.reactedTo(directId), "the request to a personal number");
