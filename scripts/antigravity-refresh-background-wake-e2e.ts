@@ -31,8 +31,8 @@ const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
 interface LogLine {
   event: string;
-  sessionId?: string;
-  text?: string;
+  sessionId?: string | undefined;
+  text?: string | undefined;
 }
 
 const unused = () => Effect.die(new Error("Not used by this check."));
@@ -69,10 +69,10 @@ async function waitFor<T>(label: string, read: () => Promise<T | null | undefine
 
 const report: {
   passed: boolean;
-  commandSession?: string;
-  wakePromptSession?: string;
+  commandSession?: string | undefined;
+  wakePromptSession?: string | undefined;
   wakeReply?: string;
-  nextMessageSession?: string;
+  nextMessageSession?: string | undefined;
   prompts?: LogLine[];
   error?: string;
 } = { passed: false };
