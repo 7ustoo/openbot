@@ -1886,6 +1886,7 @@ export class BrowserHost {
           const error = operationFailure.cause;
           tab.diagnostics.clearDiagnostics();
           this.#takeoverTabIds.delete(tabId);
+          this.#syncAttachedView();
           return yield* browserFailure(error);
         }),
       ),

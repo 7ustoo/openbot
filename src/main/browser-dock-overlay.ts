@@ -171,7 +171,14 @@ export class BrowserDockOverlay {
   }
 
   #updatePageSpace(frame: BrowserDockFrame | null): void {
-    const space = userHoldsPage(this.#presentation) ? this.#heldPageSpace(frame) : 0;
+    this.#setPageSpace(userHoldsPage(this.#presentation) ? this.#heldPageSpace(frame) : 0);
+  }
+
+  #clearPageSpace(): void {
+    this.#setPageSpace(0);
+  }
+
+  #setPageSpace(space: number): void {
     if (space === this.#pageSpace) return;
     this.#pageSpace = space;
     this.#options.onPageSpace?.(space);
@@ -204,6 +211,7 @@ export class BrowserDockOverlay {
     this.#cancelShrink();
     this.#presentation = null;
     this.#page = null;
+    this.#clearPageSpace();
     const window = this.#options.mainWindow;
     for (const glass of this.#glassViews) {
       if (!window.isDestroyed()) window.contentView.removeChildView(glass);
@@ -298,6 +306,7 @@ export class BrowserDockOverlay {
       this.#height = INITIAL_HEIGHT;
       this.#glass = [];
       this.#anchor = null;
+      this.#clearPageSpace();
     }
     if (!window.isDestroyed()) window.contentView.removeChildView(view);
     if (!view.webContents.isDestroyed()) view.webContents.close();
