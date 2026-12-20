@@ -144,7 +144,7 @@ async function runScenario(root: string, scenario: ScenarioReport["scenario"]): 
           model: MODEL,
           developerInstructions: "You are Ada, an assistant that runs daily routines.",
           persistSession,
-          ...(scenario === "routine-thread" ? { routineThreadId: "routine-thread-e2e" } : {}),
+          ...(scenario === "chat" ? {} : { routineThreadId: `${scenario}-e2e` }),
         },
         (value) => getString(getRecord(value, "thread"), "id") ?? "",
       ),

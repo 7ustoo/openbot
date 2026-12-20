@@ -567,7 +567,9 @@ const CLAUDE_STOP_CONFIRM_MS = 10_000;
 
 const CLAUDE_STEER_CANCEL_MS = 2_000;
 
-const CLAUDE_MCP_START_WAIT_MS = 150_000;
+const CLAUDE_MCP_START_WAIT_MS = 30_000;
+
+const CLAUDE_MCP_ROUTINE_START_WAIT_MS = 150_000;
 
 const CLAUDE_MCP_STATUS_TIMEOUT_MS = 2_000;
 
@@ -579,7 +581,9 @@ const CLAUDE_MCP_RECONNECT_TIMEOUT_MS = 10_000;
 
 const CLAUDE_MCP_FIRST_RECONNECT_DELAY_MS = 1_000;
 
-const CLAUDE_MCP_LAST_RECONNECT_DELAY_MS = 30_000;
+const CLAUDE_MCP_LAST_RECONNECT_DELAY_MS = 4_000;
+
+const CLAUDE_MCP_ROUTINE_LAST_RECONNECT_DELAY_MS = 30_000;
 
 const CLAUDE_COMPACT_COMMAND = "/compact";
 
@@ -949,7 +953,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #turnEndUsage = new Map<string, ClaudeTurnEndUsage>();
   readonly #prepared = new Map<string, ClaudePreparedCompaction>();
   readonly #adoptedCopies = new Set<string>();
-  readonly #mcpStartWaits = new Set<ThreadRuntime>();
+  readonly #endedMcpStartWaits = new Map<string, number>();
   #running = false;
   #scope = Scope.makeUnsafe();
 
@@ -1099,8 +1103,16 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   });
 
   endMcpStartWait(routineThreadId: string): void {
-    for (const runtime of this.#mcpStartWaits)
-      if (runtime.config.routineThreadId === routineThreadId) this.#mcpStartWaits.delete(runtime);
+    const now = Date.now();
+    for (const [id, endedAt] of this.#endedMcpStartWaits)
+      if (now - endedAt >= CLAUDE_MCP_ROUTINE_START_WAIT_MS) this.#endedMcpStartWaits.delete(id);
+    this.#endedMcpStartWaits.set(routineThreadId, now);
+  }
+
+  #mcpStartWaitEnded(runtime: ThreadRuntime): boolean {
+    const id = runtime.config.routineThreadId;
+    const endedAt = id === null ? undefined : this.#endedMcpStartWaits.get(id);
+    return endedAt !== undefined && Date.now() - endedAt < CLAUDE_MCP_ROUTINE_START_WAIT_MS;
   }
 
   releaseIdleThreads(): Effect.Effect<void, ProviderClientOperationError> {
@@ -2310,23 +2322,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   ) {
     const query = runtime.query;
     if (names.size === 0 || !query.mcpServerStatus || !query.reconnectMcpServer) return;
-    this.#mcpStartWaits.add(runtime);
-    yield* this.#awaitMcpStartup(runtime, names).pipe(
-      Effect.ensuring(Effect.sync(() => this.#mcpStartWaits.delete(runtime))),
-    );
-  });
-
-  readonly #awaitMcpStartup = Effect.fnUntraced(function* (
-    this: ClaudeAgentClient,
-    runtime: ThreadRuntime,
-    names: ReadonlySet<string>,
-  ) {
-    const query = runtime.query;
-    const deadline = Date.now() + CLAUDE_MCP_START_WAIT_MS;
+    const routine = runtime.config.routineThreadId !== null;
+    const deadline = Date.now() + (routine ? CLAUDE_MCP_ROUTINE_START_WAIT_MS : CLAUDE_MCP_START_WAIT_MS);
+    const lastDelay = routine ? CLAUDE_MCP_ROUTINE_LAST_RECONNECT_DELAY_MS : CLAUDE_MCP_LAST_RECONNECT_DELAY_MS;
     let delay = CLAUDE_MCP_FIRST_RECONNECT_DELAY_MS;
     let nextReconnectAt = 0;
     let reconnected = false;
-    while (this.#threads.get(runtime.id) === runtime && this.#mcpStartWaits.has(runtime)) {
+    while (this.#threads.get(runtime.id) === runtime && !this.#mcpStartWaitEnded(runtime)) {
       const read = yield* providerCall(() => query.mcpServerStatus?.() ?? null).pipe(
         Effect.timeoutOption(CLAUDE_MCP_STATUS_TIMEOUT_MS),
         Effect.orElseSucceed(() => null),
@@ -2356,7 +2358,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           { concurrency: "unbounded", discard: true },
         );
         nextReconnectAt = Date.now() + delay;
-        delay = Math.min(delay * 2, CLAUDE_MCP_LAST_RECONNECT_DELAY_MS);
+        delay = Math.min(delay * 2, lastDelay);
       }
       yield* Effect.sleep(Math.max(0, Math.min(CLAUDE_MCP_STATUS_POLL_MS, deadline - Date.now())));
     }
