@@ -140,7 +140,7 @@ export function copyChatMessage(message: AgentMessage, plainText: string, previe
     : writeClipboardText(plainText);
 }
 
-export async function copyMessageWithAttachments(
+async function copyMessageWithAttachments(
   body: string,
   plainText: string,
   attachments: AttachmentSummary[],
@@ -172,7 +172,7 @@ function fragmentId(markup: string): string | undefined {
   }
 }
 
-export function readComposerCopy(clipboard: DataTransfer): PastedComposerCopy | null {
+function readComposerCopy(clipboard: DataTransfer): PastedComposerCopy | null {
   const snapshot = latestCopy;
   if (!snapshot || fragmentId(clipboard.getData("text/html")) !== snapshot.id) return null;
   const sourceIds: string[] = [];

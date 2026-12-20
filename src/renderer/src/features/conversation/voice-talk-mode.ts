@@ -6,8 +6,8 @@ const talk = createModePreference<VoiceTalkMode>("openbot:voice-talk-mode", (sto
   stored === "open" ? "open" : "push",
 );
 
-export const useVoiceTalkMode = () => talk.mode;
-export const setVoiceTalkMode = talk.save;
+const useVoiceTalkMode = () => talk.mode;
+const setVoiceTalkMode = talk.save;
 
 interface TalkEvents {
   modeChanged(push: boolean): void;

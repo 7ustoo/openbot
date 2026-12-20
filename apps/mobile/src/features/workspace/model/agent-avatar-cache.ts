@@ -121,7 +121,7 @@ export function savedAgentAvatar(server: string, agent: string, url: string) {
   return readCached([server, agent], url);
 }
 
-export function saveAgentAvatar(server: string, agent: string, url: string, data: string) {
+function saveAgentAvatar(server: string, agent: string, url: string, data: string) {
   const uri = persist([server, agent], url, data);
   if (uri !== data && savedAgentAvatarNotice === null)
     savedAgentAvatarNotice = setTimeout(noticeSavedAgentAvatars, SAVED_NOTICE_DELAY_MS);

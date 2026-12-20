@@ -7,11 +7,7 @@ import {
 } from "@openbot/ui/features/conversation/send-shortcut";
 import { createSignal } from "solid-js";
 
-export {
-  type SendShortcutMode,
-  sendShortcutAriaKey,
-  sendShortcutHintKey,
-} from "@openbot/ui/features/conversation/send-shortcut";
+export { sendShortcutAriaKey, sendShortcutHintKey } from "@openbot/ui/features/conversation/send-shortcut";
 
 export function createModePreference<Mode extends string>(key: string, decode: (stored: string | null) => Mode) {
   return createShortcutPreference(key, decode, (mode) => mode);

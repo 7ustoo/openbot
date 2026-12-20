@@ -78,7 +78,7 @@ export const fillDocumentId = Effect.fn("BrowserFillFields.document")(function* 
   return id;
 });
 
-export const FILL_FIELD_STATE_FUNCTION = String.raw`function(previous, site, selectAll, written, needsFocus) {
+const FILL_FIELD_STATE_FUNCTION = String.raw`function(previous, site, selectAll, written, needsFocus) {
   const field = this;
   if (top !== window || site !== location.origin) return null;
   if (field.ownerDocument !== document || !field.isConnected) return null;

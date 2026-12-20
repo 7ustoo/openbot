@@ -30,9 +30,9 @@ const getReads = new Set<string>([
   TEAM_API_ROUTES.browser.tabs,
 ]);
 
-export const BACKGROUND_READS_IN_FLIGHT = 2;
+const BACKGROUND_READS_IN_FLIGHT = 2;
 
-export function isBackgroundRead(method: string, path: string) {
+function isBackgroundRead(method: string, path: string) {
   const query = path.indexOf("?");
   const endpoint = query < 0 ? path : path.slice(0, query);
   if (method === "POST") return postReads.has(endpoint);
@@ -98,7 +98,7 @@ export function createDownloadQueue(inFlight = 1): DownloadQueue {
   };
 }
 
-export function createRequestLimiter(limit: number) {
+function createRequestLimiter(limit: number) {
   const backlog: Array<() => void> = [];
   let available = limit;
   function release() {
