@@ -444,11 +444,11 @@ export function openAttachmentForServer(
         await copyFile(attachment.path, filePath);
         return;
       }
-      if (input.action === "reveal") {
+      if (input.action === "reveal" || !isOpenableAttachmentName(attachment.path)) {
         shell.showItemInFolder(attachment.path);
         return;
       }
-      await openOrRevealPath(attachment.path);
+      await openPath(await copyForOpening(attachment));
     },
     remote: async (target) => {
       const downloaded = await runCauseEffect(
@@ -490,6 +490,16 @@ async function cacheRemoteFile(
   const target = join(cacheFolder, safeFileName(downloaded.name) || "file");
   await writeFile(target, downloaded.bytes, { mode: 0o600 });
   await chmod(target, 0o600);
+  return target;
+}
+
+export const OPENED_ATTACHMENTS_DIRECTORY = "opened-attachments";
+
+async function copyForOpening(attachment: { path: string; name: string }): Promise<string> {
+  const folder = join(app.getPath("userData"), OPENED_ATTACHMENTS_DIRECTORY, randomUUID());
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const target = join(folder, safeFileName(attachment.name) || basename(attachment.path));
+  await copyFile(attachment.path, target, constants.COPYFILE_EXCL);
   return target;
 }
 
