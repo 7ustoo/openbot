@@ -34,6 +34,7 @@ interface Case {
   pagesOpened: string[];
   needsSignInBefore: boolean;
   needsSignInAfter: boolean;
+  signedInAfter: boolean;
   savedFields: string[];
   failures: string[];
 }
@@ -159,6 +160,7 @@ async function runCase(
     pagesOpened: pages.map((page) => `${new URL(page).origin}${new URL(page).pathname}`),
     needsSignInBefore,
     needsSignInAfter: oauth.needsSignIn(server.url),
+    signedInAfter: oauth.signedIn(server.url),
     savedFields: Object.keys(records.get(key) ?? {}).sort(),
     failures: [],
   };
@@ -193,6 +195,16 @@ async function main(): Promise<void> {
     });
     checkRefusedAsKeyOnly(lost, "lostAt");
     report.cases.push(lost);
+
+    const renewal = await runCase("tokens-that-need-a-new-grant", server, new Map(), {
+      client: { client_id: "old-client", redirect_uris: [REDIRECT_URL], issuer: `${server.origin}/` },
+      tokens: { access_token: "old-access", token_type: "Bearer", refresh_token: "old-refresh" },
+      obtainedAt: Date.now(),
+      renewalFailedAt: Date.now(),
+    });
+    checkRefusedAsKeyOnly(renewal, "tokens");
+    check(renewal, !renewal.signedInAfter, "a server that takes a key still shows as signed in");
+    report.cases.push(renewal);
 
     server.publishes = "default-addresses";
     const legacy = await runCase("default-addresses-without-metadata", server, new Map(), null);

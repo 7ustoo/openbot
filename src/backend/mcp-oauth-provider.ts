@@ -613,6 +613,7 @@ export class McpOAuth implements McpOAuthAuthority {
   signedIn(url: string): boolean {
     const key = mcpOAuthAccountKey(url);
     const record = key === null ? undefined : this.#options.storage.read(key);
+    if (record?.signInPageMissingAt !== undefined) return false;
     return Boolean(record?.tokens && (record.tokens.refresh_token || !expiringSoon(record, 0)));
   }
 
