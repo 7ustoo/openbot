@@ -138,7 +138,7 @@ import {
 } from "./opencode-usage";
 import { openCodeWindowsShellEnv } from "./opencode-windows-shell";
 import { openRouterServiceTiers } from "./openrouter-service-tiers";
-import { PiAgentClient } from "./pi-client";
+import { PI_LISTING_FILES, PiAgentClient } from "./pi-client";
 import {
   antigravityStatePaths,
   COPILOT_CONFINED_ENV,
@@ -664,6 +664,7 @@ interface ProviderModelCatalog {
   readonly partialListAtStart?: true;
   readonly relistAfterStart?: true;
   readonly relistWhileRunning?: true;
+  listingFiles?(): readonly string[];
   modelName?(id: string): string | null;
   modelFields?(
     model: ModelListResponse["data"][number],
@@ -795,7 +796,10 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
     id: "pi",
     signIn: { kind: "terminal", timeoutMs: CLI_LOGIN_TIMEOUT_MS },
     signInFiles: () => ["auth.json", "models.json"].map((name) => join(piAgentDirectory(), name)),
-    catalog: { relistWhileRunning: true },
+    catalog: {
+      relistWhileRunning: true,
+      listingFiles: () => PI_LISTING_FILES.map((name) => join(piAgentDirectory(), name)),
+    },
     resolveCli: resolvePiCli,
     createClient: (cli, timeout, context, confinement) => piClient("pi", cli, timeout, context, confinement),
     createProfileClient: (cli, timeout, context) => piProfileClient("pi", cli, timeout, context),

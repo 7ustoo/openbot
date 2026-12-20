@@ -435,6 +435,7 @@ export class ProviderRuntime implements ProviderPort {
   #removingCustomRuntime = false;
   readonly #released = new Set<AgentProvider>();
   readonly #stoppedForIdleness = new Set<AgentProvider>();
+  readonly #releasedListings = new Map<AgentProvider, { listed: string; seen: string; readAt: number }>();
   readonly #restartsWhenIdle = new Map<AgentProvider, NodeJS.Timeout | null>();
   readonly #restartsKeepingTurns = new Set<AgentProvider>();
   readonly #restartWaitsSince = new Map<AgentProvider, number>();
@@ -1041,6 +1042,11 @@ export class ProviderRuntime implements ProviderPort {
     this.#released.add(provider);
     if (idle) this.#stoppedForIdleness.add(provider);
     else this.#stoppedForIdleness.delete(provider);
+    const listingFiles = idle ? requireProviderDriver(provider).catalog?.listingFiles?.() : undefined;
+    if (listingFiles) {
+      const version = filesVersion(listingFiles);
+      this.#releasedListings.set(provider, { listed: version, seen: version, readAt: 0 });
+    } else this.#releasedListings.delete(provider);
     this.#startFailures.delete(provider);
     this.#conversation.unloadClientThreads(client);
     yield* client.stop().pipe(toProviderOperationFailed).pipe(Effect.ignore);
@@ -1643,6 +1649,7 @@ export class ProviderRuntime implements ProviderPort {
         Effect.runFork(
           Effect.exit(this.#releaseIdleProviders()).pipe(
             Effect.andThen(Effect.exit(this.#hooks.afterIdleCheck?.() ?? Effect.void)),
+            Effect.andThen(Effect.exit(this.#relistReleasedProviders())),
             Effect.andThen(this.#rereadModels()),
             Effect.forkIn(this.#scope),
           ),
@@ -3393,6 +3400,7 @@ export class ProviderRuntime implements ProviderPort {
     this.#signInCheck = null;
     this.#signInFiles.clear();
     this.#released.clear();
+    this.#releasedListings.clear();
     const loginClient = this.#codexLogin.dispose();
     const stopCliLogins = this.#cliLogin.dispose();
     this.#providerConnectionCommands.clear();
@@ -4917,6 +4925,39 @@ export class ProviderRuntime implements ProviderPort {
     const client = this.#clients.get(provider);
     if (client) this.#hooks.onModelsRelisted?.(provider, this.configRevision(client));
     return true;
+  });
+
+  readonly #relistReleasedProviders = Effect.fn("ProviderRuntime.relistReleasedProviders")(function* (
+    this: ProviderRuntime,
+  ) {
+    for (const [provider, listing] of this.#releasedListings) {
+      const listingFiles = requireProviderDriver(provider).catalog?.listingFiles?.();
+      const cli = this.#cli.get(provider);
+      if (!listingFiles || !cli || !this.wakesAfterIdleStop(provider) || this.#relisting.has(provider)) continue;
+      const version = yield* readFilesVersion(listingFiles);
+      const settled = version === listing.seen;
+      listing.seen = version;
+      const now = Date.now();
+      if (!settled || version === listing.listed || now - listing.readAt < MODEL_LIST_REREAD_MS) continue;
+      listing.readAt = now;
+      this.#relisting.add(provider);
+      const listed = yield* Effect.acquireUseRelease(
+        this.#authenticateClient(provider, cli, { interruptibleStart: true }),
+        ({ client }) =>
+          this.wakesAfterIdleStop(provider)
+            ? this.#modelCatalog.relist(provider, { quiet: true, releasedClient: client })
+            : Effect.succeed(false),
+        ({ client }) =>
+          client.stop().pipe(Effect.ignore, Effect.andThen(this.#hooks.onClientStopped(client)), Effect.ignore),
+      ).pipe(
+        Effect.catch(() => Effect.succeed(false)),
+        Effect.ensuring(Effect.sync(() => this.#releaseRelisting(provider))),
+      );
+      if (!listed) continue;
+      listing.listed = version;
+      logger.info("Read the models of an idle provider again after its files changed.", { provider });
+      this.#setStatus({});
+    }
   });
 
   readonly #rereadModels = Effect.fn("ProviderRuntime.rereadModels")(function* (this: ProviderRuntime) {

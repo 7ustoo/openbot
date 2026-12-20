@@ -146,7 +146,7 @@ const PI_DIALOG_METHODS = ["confirm", "select", "input", "editor"];
 const PI_CATALOG_REFRESH_TIMEOUT_MS = 4_000;
 const PI_CATALOG_REFRESH_REUSE_MS = 10 * 60_000;
 const PI_MODEL_LISTING_REUSE_MS = 60_000;
-const PI_LISTING_FILES = ["auth.json", "models.json", "settings.json"];
+export const PI_LISTING_FILES = ["auth.json", "models.json", "settings.json"];
 
 interface PiListedModel {
   id: string;
