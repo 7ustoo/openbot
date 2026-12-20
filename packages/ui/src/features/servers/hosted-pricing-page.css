@@ -213,6 +213,12 @@
   margin-top: calc((1lh - var(--openbot-icon-md)) / 2);
 }
 
+:where(:root:not([data-openbot-color-scheme="light"]))
+  :is(.hosted-pricing-consent-action, .server-paywall-consent)
+  .ui-checkbox-visual {
+  border-color: var(--openbot-border-focus);
+}
+
 .hosted-pricing-consent label {
   color: var(--openbot-text-secondary);
   cursor: pointer;
