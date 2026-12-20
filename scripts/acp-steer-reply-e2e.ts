@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { AGENT_PROVIDERS, type ConversationMessage } from "@openbot/contracts/ipc";
+import { AGENT_PROVIDERS, type AgentEvent, type ConversationMessage } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
@@ -221,6 +221,23 @@ const desktopUpdates = (messages: ConversationMessage[], showAcpNotes: boolean) 
   );
 };
 
+function noteBeforeSteerShown(agentId: string): Promise<void> {
+  return new Promise((done) => {
+    const listen = (event: AgentEvent) => {
+      if (event.type !== "conversation-delta" || event.agentId !== agentId || !event.messageId.endsWith(":assistant"))
+        return;
+      agents.off("event", listen);
+      const shownAt = Date.parse(event.createdAt);
+      const afterShown = () => {
+        if (Date.now() > shownAt) done();
+        else setTimeout(afterShown, 1);
+      };
+      afterShown();
+    };
+    agents.on("event", listen);
+  });
+}
+
 const answersSteer = (text: string, steer: string) => text.startsWith("answer:") && text.endsWith(steer);
 
 const sameShape = (shown: readonly string[], expected: readonly ((text: string) => boolean)[]) =>
@@ -242,10 +259,9 @@ try {
   await waitFor("the first turn to end", () => idle(agent.id));
   const threadId = store.list().find((item) => item.id === agent.id)?.threadId;
   if (!threadId) throw new Error("The agent has no chat thread.");
+  const noteShown = noteBeforeSteerShown(agent.id);
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "ask" }));
-  await waitFor("the turn to run", () =>
-    deliveries(agent.id).some((delivery) => delivery.text === "ask" && delivery.status === "running"),
-  );
+  await noteShown;
   for (const steer of STEERS) {
     await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: steer }));
     await waitForSteer(steer);
