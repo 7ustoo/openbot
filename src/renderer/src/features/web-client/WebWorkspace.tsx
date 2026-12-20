@@ -2878,13 +2878,23 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       };
     },
   );
+  let replyShownWhileReadable: { visit: string; messageId: string | null } | null = null;
   createEffect(
-    () =>
-      (readState()?.unreadCount ?? 0) > 0 && readsOpenChat()
-        ? (workspace.conversation()?.page?.messages.at(-1)?.id ?? null)
-        : null,
-    (unread) => {
-      if (unread)
+    () => {
+      if (!readsOpenChat()) return null;
+      const page = workspace.conversation()?.page;
+      return {
+        visit: `${workspace.state.host?.hostId ?? ""}:${workspace.state.selectedId ?? ""}:${page?.threadId ?? ""}`,
+        messageId: page?.messages.at(-1)?.id ?? null,
+        unread: (readState()?.unreadCount ?? 0) > 0,
+      };
+    },
+    (shown) => {
+      if (!shown) return;
+      const previous = replyShownWhileReadable;
+      replyShownWhileReadable = { visit: shown.visit, messageId: shown.messageId };
+      const replyShown = previous?.visit === shown.visit && previous.messageId === shown.messageId;
+      if (shown.unread && shown.messageId && !replyShown)
         void workspace.markRead().catch(() =>
           toast.error(t("chat.unread.markReadFailed"), {
             report: { operation: "other", source: "system", cause_code: "unknown" },
@@ -3419,6 +3429,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   async function openAgentChat(id: string) {
     setCreating(false);
     setHeldUnreadAgentId(null);
+    replyShownWhileReadable = null;
     showAgents();
     setMessageFocusRequest(null);
     channels.close();
