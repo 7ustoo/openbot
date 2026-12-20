@@ -149,6 +149,7 @@ export interface DrainHooks {
   followPendingRuntime(agentId: string): boolean;
   pendingRuntimeWaits(agentId: string): boolean;
   settleStaleTaskTurns(agentId: string): void;
+  settleEndedTurnDeliveries(agentId: string): void;
   turnEndState(turnId: string): "completing" | "ended" | null;
   turnRunning(turnId: string): boolean;
   staleTurnSettlement(
@@ -671,6 +672,7 @@ export class DrainScheduler {
   }
 
   #scheduleDrain(agentId: string, followUsageLimit = true): void {
+    this.#hooks.settleEndedTurnDeliveries(agentId);
     if (this.#scheduleLane(mainLane(agentId), followUsageLimit)) return;
     this.#scheduleSideLanes(agentId);
   }
