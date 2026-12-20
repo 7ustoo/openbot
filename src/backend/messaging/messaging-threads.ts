@@ -83,6 +83,7 @@ export interface MessagingReceiveInput {
   sourcePaths: string[];
   origin: Omit<MessagingOrigin, "linkId">;
   idempotencyKey: string;
+  joinsWaitingInChat?: true;
 }
 
 export type MessagingReceiveResult =
@@ -771,12 +772,17 @@ export class MessagingThreads {
     input: MessagingReceiveInput,
     byAuthor: readonly DeliveryContext[],
   ): Effect.fn.Return<MessagingReceiveResult | null, MessagingThreadFailed> {
-    const target = byAuthor.findLast(
-      (context) =>
-        context.delivery.status === "queued" &&
-        this.#mailbox.messagingOrigin(context.delivery.id)?.linkId === link.linkId,
+    const waiting = byAuthor.filter((context) => context.delivery.status === "queued");
+    const sameThread = waiting.findLast(
+      (context) => this.#mailbox.messagingOrigin(context.delivery.id)?.linkId === link.linkId,
     );
-    if (!target) return null;
+    const found = sameThread
+      ? { target: sameThread, targetLink: link }
+      : input.joinsWaitingInChat
+        ? this.#newestWaitingInChat(link, waiting)
+        : null;
+    if (!found) return null;
+    const { target, targetLink } = found;
     const quote = input.origin.replyTo;
     const added = [
       quote ? `(In reply to ${quote.authorName}: ${quote.text.slice(0, REPLY_CHARACTERS)})` : "",
@@ -797,11 +803,32 @@ export class MessagingThreads {
       })
       .pipe(toMessagingThreadFailed);
     if (!merged) return null;
-    yield* threadsStep(() => this.store.touch(link.linkId));
+    yield* threadsStep(() => this.store.touch(targetLink.linkId));
     this.#hooks.queueChanged(agentId);
     this.#hooks.schedule(agentId);
-    return { status: "queued", link, deliveryId: target.delivery.id, waiting: false, merged: true };
+    return { status: "queued", link: targetLink, deliveryId: target.delivery.id, waiting: false, merged: true };
   });
+
+  #newestWaitingInChat(
+    link: MessagingLink,
+    waiting: readonly DeliveryContext[],
+  ): { target: DeliveryContext; targetLink: MessagingLink } | null {
+    let newest: { target: DeliveryContext; targetLink: MessagingLink } | null = null;
+    for (const context of waiting) {
+      const linkId = this.#mailbox.messagingOrigin(context.delivery.id)?.linkId;
+      const candidate = linkId ? this.store.link(linkId) : null;
+      if (
+        !candidate ||
+        candidate.isDirect ||
+        candidate.connectionId !== link.connectionId ||
+        candidate.platformChannelId !== link.platformChannelId
+      )
+        continue;
+      if (!newest || context.delivery.createdAt >= newest.target.delivery.createdAt)
+        newest = { target: context, targetLink: candidate };
+    }
+    return newest;
+  }
 
   threadForDelivery(deliveryId: string): string | null {
     const origin = this.#mailbox.messagingOrigin(deliveryId);
