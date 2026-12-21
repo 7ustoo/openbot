@@ -178,7 +178,13 @@ import {
 import type { SessionStart } from "./thread-lifecycle";
 import { type ToolOutcome, TurnTraces, traceMessage } from "./turn-traces";
 import { collectProviderUsage } from "./usage-collection";
-import { type RunAccount, USAGE_LIMIT_METHOD, type UsageLimitGate } from "./usage-limit-gate";
+import {
+  type RunAccount,
+  runAccountOf,
+  USAGE_LIMIT_METHOD,
+  type UsageLimitGate,
+  type UsageLimitKey,
+} from "./usage-limit-gate";
 import { codexSandboxMode } from "./workspace-sandbox";
 
 const logger = createOpenBotLogger("turn-lifecycle");
@@ -543,7 +549,7 @@ export class TurnLifecycle {
   readonly #hooks: TurnHooks;
   readonly fileHistory = new ThreadFileHistory(() => this.#store.database);
   readonly #failedTurns = new Map<string, string>();
-  readonly #limitFailures = new Map<string, { turnId: string; key: string | null }>();
+  readonly #limitFailures = new Map<string, UsageLimitKey & { turnId: string }>();
   readonly #observedCompactions = new Map<string, string>();
   readonly #itemTurns = new Map<string, string>();
   readonly #traces = new TurnTraces();
@@ -875,11 +881,34 @@ export class TurnLifecycle {
     this.#hooks.emitRuntimeSnapshot();
   }
 
-  leftLimitedModel(agentId: string, leftKey: string | null): void {
+  movedOffLimitedModel(agentId: string, current: UsageLimitKey): void {
     const failure = this.#limitFailures.get(agentId);
-    if (!failure || failure.key === null || failure.key !== leftKey) return;
+    if (
+      !failure ||
+      (failure.provider === current.provider &&
+        failure.model === current.model &&
+        failure.accountId === current.accountId)
+    )
+      return;
     this.#limitFailures.delete(agentId);
     this.acknowledgeFailedTurn(agentId, failure.turnId);
+  }
+
+  #limitFailureOf(
+    agentId: string,
+    turnId: string,
+    model: string | null,
+    run: RunAccount | undefined,
+  ): (UsageLimitKey & { turnId: string }) | null {
+    const agent = this.#store.get(agentId);
+    if (!agent) return null;
+    const { provider, accountId } = run ?? runAccountOf(agent);
+    return { turnId, provider, accountId, model: model ?? agent.model };
+  }
+
+  #runsOn(agentId: string, limit: UsageLimitKey): boolean {
+    const agent = this.#store.get(agentId);
+    return agent !== undefined && runAccountOf(agent).provider === limit.provider && agent.model === limit.model;
   }
 
   readonly requeueFailedTurn = Effect.fn("TurnLifecycle.requeueFailedTurn")(function* (
@@ -2276,7 +2305,10 @@ export class TurnLifecycle {
         if (started?.unprompted) this.#noteSelfStartedOrigins(turnId, started.continues);
         const snapshot = this.#conversation.ensureSnapshot(agentId, publicThreadId);
         snapshot.activeTurnId = turnId;
-        if (laneId === null || laneId === MESSAGING_LANE) this.#failedTurns.delete(agentId);
+        if (laneId === null || laneId === MESSAGING_LANE) {
+          this.#failedTurns.delete(agentId);
+          this.#limitFailures.delete(agentId);
+        }
         const origin = starting?.sender.kind ?? "unknown";
         if (!unprompted) {
           const association = Deferred.makeUnsafe<void, TurnOperationFailed>();
@@ -3831,10 +3863,17 @@ export class TurnLifecycle {
       }
       const outcome = requeued || compactionContinuation ? "interrupted" : status;
       const ownLane = !taskTurn && this.#conversation.channelForThread(snapshot.threadId) === null;
-      if (ownLane && outcome === "failed") {
+      const limitFailure =
+        ownLane && outcome === "failed" && (limited || failureCause === "usage_limit")
+          ? this.#limitFailureOf(agentId, turnId, model, run)
+          : null;
+      if (ownLane && outcome === "failed" && (limitFailure === null || this.#runsOn(agentId, limitFailure))) {
         this.#failedTurns.set(agentId, turnId);
-        if (limited || failureCause === "usage_limit") this.#limitFailures.set(agentId, { turnId, key: failedKey });
-      } else if (ownLane) this.#failedTurns.delete(agentId);
+        if (limitFailure) this.#limitFailures.set(agentId, limitFailure);
+      } else if (ownLane) {
+        this.#failedTurns.delete(agentId);
+        this.#limitFailures.delete(agentId);
+      }
       const failure = refusedFailure ?? safetyBlock ?? reportedError;
       if (refused) yield* this.#hooks.dropRefusedSession(agentId, threadId);
       if (refused || safetyBlock !== null) {

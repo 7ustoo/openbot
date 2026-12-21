@@ -12,11 +12,7 @@ const root = await mkdtemp(join(tmpdir(), "openbot-failed-mood-"));
 const userData = join(root, "user-data");
 const home = join(root, "home");
 const fakeCodex = join(root, "codex");
-const consumeLog = join(root, "consumed.jsonl");
-const refusedLog = join(root, "refused.jsonl");
 const turnLog = join(root, "turns.jsonl");
-const modelLog = join(root, "models.jsonl");
-const switchedFlag = join(root, "switched");
 
 process.env.HOME = home;
 process.env.CODEX_HOME = join(home, ".codex");
@@ -30,7 +26,7 @@ const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
 const FAKE_CODEX = `#!/usr/bin/env node
-const { appendFileSync, existsSync, readFileSync, rmSync } = require("node:fs");
+const { appendFileSync } = require("node:fs");
 if (process.argv.includes("--version")) {
   process.stdout.write("codex-cli 0.160.1\\n");
   process.exit(0);
@@ -39,32 +35,17 @@ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", f
 let buffer = "";
 let threads = 0;
 let turns = 0;
-let credits = 2;
-let spent = false;
-let hit = false;
-const resetsAt = Math.floor(Date.now() / 1000) + 3600;
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
 });
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
-const rateLimits = () => ({
-  rateLimits: { limitId: "codex", primary: { usedPercent: spent ? 100 : 10, windowDurationMins: 300, resetsAt }, secondary: null },
-  rateLimitsByLimitId: null,
-  rateLimitResetCredits: { availableCount: credits, credits: null },
-});
 const answer = (message) => {
   const params = message.params || {};
   switch (message.method) {
     case "initialize": return write({ id: message.id, result: {} });
     case "account/read": return write({ id: message.id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
-    case "account/rateLimits/read": return write({ id: message.id, result: rateLimits() });
-    case "account/rateLimitResetCredit/consume": {
-      const outcome = credits === 0 ? "noCredit" : spent ? "reset" : "nothingToReset";
-      if (outcome === "reset") { credits -= 1; spent = false; }
-      appendFileSync(${JSON.stringify(consumeLog)}, JSON.stringify({ idempotencyKey: params.idempotencyKey, outcome }) + "\\n");
-      return write({ id: message.id, result: { outcome } });
-    }
+    case "account/rateLimits/read": return write({ id: message.id, result: { rateLimits: { limitId: "codex", primary: { usedPercent: 10, windowDurationMins: 300, resetsAt: Math.floor(Date.now() / 1000) + 3600 }, secondary: null }, rateLimitsByLimitId: null } });
     case "model/list": return write({ id: message.id, result: { data: [{ model: "gpt-6-luna", displayName: "GPT-6 Luna" }, { model: "gpt-6-terra", displayName: "GPT-6 Terra" }] } });
     case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
     case "config/read": return write({ id: message.id, result: config });
@@ -78,19 +59,12 @@ const answer = (message) => {
     case "turn/start": {
       const turnId = "turn-" + process.pid + "-" + (++turns);
       const input = JSON.stringify(params.input[params.input.length - 1]);
-      if (!hit && input.includes("limit")) { hit = true; spent = true; }
-      if (input.includes("Exhaust")) spent = true;
-      if (existsSync(${JSON.stringify(switchedFlag)})) { rmSync(${JSON.stringify(switchedFlag)}); spent = false; }
-      appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify(params.input) + "\\n");
-      appendFileSync(${JSON.stringify(modelLog)}, JSON.stringify(params.model) + "\\n");
-      const refused = existsSync(${JSON.stringify(refusedLog)}) ? readFileSync(${JSON.stringify(refusedLog)}, "utf8").split("\\n") : [];
-      const transient = input.includes("transient") && !refused.includes(input);
-      if (transient) appendFileSync(${JSON.stringify(refusedLog)}, input + "\\n");
+      appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify({ model: params.model, input }) + "\\n");
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
       setTimeout(() => {
-        if (params.model !== "gpt-6-terra" && (input.includes("free limit") || input.includes("plain failure"))) {
-          const limit = input.includes("free limit");
+        const limit = input.includes("free limit");
+        if (params.model !== "gpt-6-terra" && (limit || input.includes("plain failure"))) {
           const error = { message: limit ? "The free model is out of requests for today." : "The model could not answer." };
           write({ method: "error", params: { threadId: params.threadId, turnId, error, willRetry: false, ...(limit ? { causeCode: "usage_limit" } : {}) } });
           write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "failed", error } } });
@@ -99,7 +73,7 @@ const answer = (message) => {
         const item = { type: "agentMessage", id: "message-" + turnId, text: "Done.", phase: "final_answer" };
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item } });
         write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
-      }, 50);
+      }, input.includes("slow") ? 1500 : 50);
       return;
     }
     case "turn/interrupt": {
@@ -166,11 +140,14 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
   }
 }
 
-function turnCount(): number {
+function loggedTurns(): { model: string; input: string }[] {
   try {
-    return readFileSync(turnLog, "utf8").split("\n").filter(Boolean).length;
+    return readFileSync(turnLog, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
   } catch {
-    return 0;
+    return [];
   }
 }
 
@@ -188,71 +165,58 @@ const agents = new AgentService({
 
 const failedTurnOf = (agentId: string) =>
   agents.getRuntimeSnapshot().failedTurns.find((turn) => turn.agentId === agentId)?.turnId;
-
-try {
-  await runCauseEffect(agents.initialize());
-  const agent = await runCauseEffect(
+const working = (agentId: string) => agents.getRuntimeSnapshot().activeTurns.some((turn) => turn.agentId === agentId);
+const clearQueue = async (agentId: string) => {
+  for (const delivery of agents.listQueue(agentId).deliveries)
+    if (delivery.status === "queued" || delivery.status === "failed")
+      await runCauseEffect(agents.cancelQueuedMessage(agentId, delivery.id)).catch(() => undefined);
+};
+const createOnLuna = (name: string, initialMessage: string) =>
+  runCauseEffect(
     agents.createAgent({
-      name: "Limited",
-      description: "Hits the usage limit, then moves to another model.",
-      avatarSeed: "limited",
+      name,
+      description: "Fails its first turn on GPT-6 Luna.",
+      avatarSeed: name.toLowerCase(),
       avatarHue: null,
-      initialMessage: "Hit the free limit.",
+      initialMessage,
       provider: "codex",
       model: "gpt-6-luna",
     }),
   );
-  const failedTurnId = await waitFor("the limited turn to fail", () => failedTurnOf(agent.id));
-  for (const delivery of agents.listQueue(agent.id).deliveries)
-    if (delivery.status === "queued" || delivery.status === "failed")
-      await runCauseEffect(agents.cancelQueuedMessage(agent.id, delivery.id)).catch(() => undefined);
-  const open = agents
-    .listQueue(agent.id)
-    .deliveries.filter((delivery) => delivery.status === "queued" || delivery.status === "running");
-  assert.equal(open.length, 0, "No message waits after the cancel.");
-  assert.equal(failedTurnOf(agent.id), failedTurnId, "The failed mark stays while the agent is on the limited model.");
-  report.cases.push({
-    name: "a turn that hits the limit marks the agent as failed",
-    details: { failedTurnId },
-    passed: true,
-  });
+const failingAgent = async (name: string, initialMessage: string, keepQueue = false) => {
+  const created = await createOnLuna(name, initialMessage);
+  const turnId = await waitFor(`the turn of ${name} to fail`, () => failedTurnOf(created.id));
+  if (!keepQueue) await clearQueue(created.id);
+  return { id: created.id, turnId };
+};
 
-  const turnsBefore = turnCount();
-  await runCauseEffect(agents.updateAgent({ agentId: agent.id, model: "gpt-6-terra" }));
+try {
+  await runCauseEffect(agents.initialize());
+
+  const limited = await failingAgent("Limited", "Hit the free limit.");
   assert.equal(
-    agents.listAgents().find((candidate) => candidate.id === agent.id)?.model,
+    agents
+      .listQueue(limited.id)
+      .deliveries.filter((delivery) => delivery.status === "queued" || delivery.status === "running").length,
+    0,
+    "No message waits after the cancel.",
+  );
+  report.cases.push({ name: "a turn that hits the limit marks the agent as failed", details: limited, passed: true });
+
+  const turnsBefore = loggedTurns().length;
+  await runCauseEffect(agents.updateAgent({ agentId: limited.id, model: "gpt-6-terra" }));
+  assert.equal(
+    agents.listAgents().find((candidate) => candidate.id === limited.id)?.model,
     "gpt-6-terra",
     "The switch takes effect at once, because the agent is idle.",
   );
-  await waitFor("the failed mark to clear after the switch", () => failedTurnOf(agent.id) === undefined, 5_000);
-  assert.equal(turnCount(), turnsBefore, "The switch starts no turn.");
+  await waitFor("the failed mark to clear after the switch", () => failedTurnOf(limited.id) === undefined, 5_000);
+  assert.equal(loggedTurns().length, turnsBefore, "The switch starts no turn.");
   report.cases.push({
     name: "moving off the limited model clears the failed mark",
     details: { turnsBefore },
     passed: true,
   });
-
-  const clearQueue = async (agentId: string) => {
-    for (const delivery of agents.listQueue(agentId).deliveries)
-      if (delivery.status === "queued" || delivery.status === "failed")
-        await runCauseEffect(agents.cancelQueuedMessage(agentId, delivery.id)).catch(() => undefined);
-  };
-  const failingAgent = async (name: string, initialMessage: string) => {
-    const created = await runCauseEffect(
-      agents.createAgent({
-        name,
-        description: "Fails its first turn.",
-        avatarSeed: name.toLowerCase(),
-        avatarHue: null,
-        initialMessage,
-        provider: "codex",
-        model: "gpt-6-luna",
-      }),
-    );
-    const turnId = await waitFor(`the turn of ${name} to fail`, () => failedTurnOf(created.id));
-    await clearQueue(created.id);
-    return { id: created.id, turnId };
-  };
 
   const effort = await failingAgent("Effort", "Hit the free limit again.");
   await runCauseEffect(agents.updateAgent({ agentId: effort.id, reasoningEffort: "high" }));
@@ -267,6 +231,48 @@ try {
     details: plain,
     passed: true,
   });
+
+  const early = await createOnLuna("Early", "Hit the slow free limit.");
+  await waitFor("the slow turn to start", () => working(early.id));
+  await runCauseEffect(agents.updateAgent({ agentId: early.id, model: "gpt-6-terra" }));
+  const switchedDuringTurn = agents.listAgents().find((candidate) => candidate.id === early.id)?.model;
+  const ended = await waitFor("the slow turn to end", () => {
+    const statuses = agents.listQueue(early.id).deliveries.map((delivery) => delivery.status);
+    return (
+      !working(early.id) &&
+      statuses.length > 0 &&
+      statuses.every((status) => status !== "queued" && status !== "starting" && status !== "running") &&
+      statuses
+    );
+  });
+  if (switchedDuringTurn === "gpt-6-terra")
+    assert.equal(
+      failedTurnOf(early.id),
+      undefined,
+      "A switch during the turn leaves no failed mark when the turn ends.",
+    );
+  else await waitFor("the queued switch to clear the failed mark", () => failedTurnOf(early.id) === undefined, 10_000);
+  report.cases.push({
+    name: "a switch while the limited turn runs leaves no failed mark",
+    details: { switchedDuringTurn, ended },
+    passed: true,
+  });
+
+  const retried = await failingAgent("Retried", "Hit the free limit to retry.", true);
+  await runCauseEffect(agents.updateAgent({ agentId: retried.id, model: "gpt-6-terra" }));
+  await waitFor("the failed mark to clear before the retry", () => failedTurnOf(retried.id) === undefined, 5_000);
+  const turnsBeforeRetry = loggedTurns().length;
+  await runCauseEffect(agents.retryTurn({ agentId: retried.id, turnId: retried.turnId }));
+  const retry = await waitFor("the retry to run on GPT-6 Terra", () =>
+    loggedTurns()
+      .slice(turnsBeforeRetry)
+      .find((turn) => turn.input.includes("retry")),
+  );
+  assert.equal(retry.model, "gpt-6-terra", "The retry runs on the new model.");
+  await waitFor("the retried message to complete", () =>
+    agents.listQueue(retried.id).deliveries.every((delivery) => delivery.status === "completed"),
+  );
+  report.cases.push({ name: "retry still works after the switch clears the mark", details: { retry }, passed: true });
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

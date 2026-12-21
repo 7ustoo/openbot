@@ -4889,9 +4889,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #forgetFailureOfLeftModel(left: AgentModelChoice | undefined, agent: AgentSummary): void {
-    if (!left || sameAgentModelChoice(left, agentModelChoice(agent))) return;
-    const leftLimit = usageLimitOf(left);
-    this.#turn.leftLimitedModel(agent.id, this.#usageLimits.failureKey(agent.id, leftLimit.model, leftLimit));
+    const current = agentModelChoice(agent);
+    if (left && !sameAgentModelChoice(left, current)) this.#turn.movedOffLimitedModel(agent.id, usageLimitOf(current));
   }
 
   #accountPin(
