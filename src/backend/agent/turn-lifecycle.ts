@@ -367,6 +367,7 @@ export interface TurnHooks {
   requestTimezone?(deliveryId: string): { timezone: string; userTimezone: boolean };
   awaitsChannelResult(agentId: string, taskId: string | null, turnIds: ReadonlySet<string> | null): boolean;
   briefedTaskWorks(agentId: string, taskId: string | null, turnIds: ReadonlySet<string> | null): boolean;
+  waitsForEvent(agentId: string, taskId: string | null): boolean;
   routineRunEndedQuiet?(turnId: string): void;
   emitToolUsage(usage: ToolUsageSignal): void;
   turnModel(agentId: string, turnId: string): string | null;
@@ -3918,7 +3919,8 @@ export class TurnLifecycle {
         (this.#mailbox.awaitsTeammate(agentId, laneTaskId, null) ||
           this.#teammateWorksInBackground(agentId, laneTaskId) ||
           this.#hooks.awaitsChannelResult(agentId, laneTaskId, null) ||
-          this.#hooks.briefedTaskWorks(agentId, laneTaskId, null));
+          this.#hooks.briefedTaskWorks(agentId, laneTaskId, null) ||
+          this.#hooks.waitsForEvent(agentId, laneTaskId));
       const turnPlan = continuationPlan(
         snapshot.messages.find((message) => message.id === `${turnId}:plan`)?.plan ?? null,
         planMark,

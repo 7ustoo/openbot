@@ -1716,6 +1716,116 @@ try {
     return { turns: 1 };
   });
 
+  await check("a later turn in a chat with an open wait does not continue, and other work still does", async () => {
+    const agent = await createAgent("Watcher");
+    const routine = current.service.createRoutine(
+      {
+        agentId: agent.id,
+        name: "Job check",
+        instruction: "Check the job.",
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "custom", expression: "0 * * * *" },
+      },
+      { recordConversationEvent: false },
+    );
+    const mark = loggedTurns().length;
+    const opened = await send(
+      agent.id,
+      `Run the import job. ${plan({
+        steps: [],
+        commands: ["start-import"],
+        calls: [{ tool: "await_event", arguments: { note: "Wait for the import job.", routineId: routine.id } }],
+        answer: "The import job runs. I wait for it.",
+      })}`,
+    );
+    assert.equal(await settled(opened), "completed");
+    assert.equal(current.service.listWaits(agent.id).waits.length, 1, "The wait is open.");
+    const mainThread = turnsSince(mark).find((turn) => turn.text.includes("Run the import job."))?.threadId;
+    const checks = loggedChecks().length;
+    const asked = loggedTurns().length;
+    const news = await send(
+      agent.id,
+      `Any news? ${verdicts({ verdict: "waiting" })} ${plan({
+        steps: [],
+        commands: ["ps import"],
+        answer: "The import job still runs. Next, I'll report the result when the job ends.",
+      })}`,
+    );
+    assert.equal(await settled(news), "completed");
+    assert.deepEqual(
+      turnsSince(asked)
+        .filter((turn) => turn.threadId === mainThread)
+        .map((turn) => turn.note),
+      [false],
+      "The status turn does not continue while the wait is open.",
+    );
+    const check = loggedChecks().slice(checks);
+    assert.equal(check.length, 1, "One finish check runs.");
+    assert.ok(check[0]?.text.includes("an open wait for an event"), "The finish check knows about the open wait.");
+    const quietChecks = loggedChecks().length;
+    const quiet = loggedTurns().length;
+    const status = await send(
+      agent.id,
+      `Status? ${verdicts({ verdict: "waiting" })} ${plan({ steps: [], answer: "I'm checking the import job." })}`,
+    );
+    assert.equal(await settled(status), "completed");
+    assert.deepEqual(
+      turnsSince(quiet)
+        .filter((turn) => turn.threadId === mainThread)
+        .map((turn) => turn.note),
+      [false],
+      "A turn with no tool does not continue on a next step while the wait is open.",
+    );
+    assert.equal(loggedChecks().length - quietChecks, 1, "The finish check runs in place of the next-step note.");
+    assert.equal(continuationLines(agent.id).length, 0, "No continuation line shows.");
+    const other = loggedTurns().length;
+    const count = await send(
+      agent.id,
+      `Count the files. ${plan(
+        {
+          steps: [
+            ["Collect", "completed"],
+            ["Count", "pending"],
+          ],
+        },
+        {
+          steps: [
+            ["Collect", "completed"],
+            ["Count", "completed"],
+          ],
+          answer: "There are 12 files.",
+        },
+      )}`,
+    );
+    assert.equal(await settled(count), "completed");
+    assert.deepEqual(
+      turnsSince(other).map((turn) => turn.note),
+      [false, true],
+      "New work in the same chat still continues.",
+    );
+    const sideMark = loggedTurns().length;
+    const task = await runCauseEffect(
+      current.service.startTask({
+        agentId: agent.id,
+        text: `Check the links. ${plan(
+          { steps: [], answer: "I'm checking the links." },
+          { steps: [], answer: "All links work." },
+        )}`,
+      }),
+    );
+    await waitFor("the side thread to finish", () =>
+      current.service.readTask(agent.id, task.id).messages.some((message) => message.text === "All links work."),
+    );
+    assert.deepEqual(
+      turnsSince(sideMark).map((turn) => turn.note),
+      [false, true],
+      "A wait in the main chat does not hold a side thread.",
+    );
+    assert.equal(current.service.listWaits(agent.id).waits.length, 1, "The wait stays open.");
+    return { turns: turnsSince(mark).length, checks: check.length };
+  });
+
   await check("Stop during a continuation ends the chain, and the next message works", async () => {
     const agent = await createAgent("Stopped");
     const mark = loggedTurns().length;

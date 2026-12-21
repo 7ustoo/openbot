@@ -103,6 +103,17 @@ export class AgentWaits {
     this.#changed(agentId);
   }
 
+  waitsInChat(agentId: string, taskId: string | null): boolean {
+    return this.#store
+      .list(agentId)
+      .some(
+        (wait) =>
+          !(wait.wakeDeliveryId && this.#isPending(wait.wakeDeliveryId)) &&
+          this.#mailbox.getDelivery(wait.requestMessageId) !== null &&
+          this.#mailbox.taskIdForDelivery(wait.requestMessageId) === taskId,
+      );
+  }
+
   countByAgent(): Map<string, number> {
     return this.#store.countByAgent();
   }
