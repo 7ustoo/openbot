@@ -3867,7 +3867,8 @@ export class TurnLifecycle {
         ownLane && outcome === "failed" && (limited || failureCause === "usage_limit")
           ? this.#limitFailureOf(agentId, turnId, model, run)
           : null;
-      if (ownLane && outcome === "failed" && (limitFailure === null || this.#runsOn(agentId, limitFailure))) {
+      const staleLimitFailure = limitFailure !== null && !this.#runsOn(agentId, limitFailure);
+      if (ownLane && outcome === "failed" && !staleLimitFailure) {
         this.#failedTurns.set(agentId, turnId);
         if (limitFailure) this.#limitFailures.set(agentId, limitFailure);
       } else if (ownLane) {
@@ -4340,6 +4341,7 @@ export class TurnLifecycle {
           ? { routineReport: { threadId: reportedTo, taskId: this.#hooks.taskForThread(reportedTo) } }
           : {}),
       });
+      if (staleLimitFailure) this.#hooks.emitRuntimeSnapshot();
       const directChat =
         outcome === "completed" &&
         ownLane &&

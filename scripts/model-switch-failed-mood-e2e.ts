@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
+import { AGENT_PROVIDERS, type AgentEvent } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 
@@ -232,6 +232,16 @@ try {
     passed: true,
   });
 
+  const seen: { agentId: string | null; event: string }[] = [];
+  const recordEvent = (event: AgentEvent) => {
+    if (event.type === "turn-completed") seen.push({ agentId: event.agentId, event: `completed:${event.status}` });
+    if (event.type === "runtime-snapshot")
+      seen.push({
+        agentId: null,
+        event: `snapshot:${event.snapshot.failedTurns.map((turn) => turn.agentId).join(",")}`,
+      });
+  };
+  agents.on("event", recordEvent);
   const early = await createOnLuna("Early", "Hit the slow free limit.");
   await waitFor("the slow turn to start", () => working(early.id));
   await runCauseEffect(agents.updateAgent({ agentId: early.id, model: "gpt-6-terra" }));
@@ -245,6 +255,14 @@ try {
       statuses
     );
   });
+  agents.off("event", recordEvent);
+  const completedAt = seen.findLastIndex((entry) => entry.agentId === early.id && entry.event.startsWith("completed:"));
+  const lastSnapshot = seen.slice(completedAt + 1).findLast((entry) => entry.event.startsWith("snapshot:"));
+  assert.ok(completedAt >= 0, "The slow turn sends turn-completed.");
+  assert.ok(
+    lastSnapshot !== undefined && !lastSnapshot.event.includes(early.id),
+    `A runtime snapshot with no failed turn follows turn-completed, so clients drop the face: ${JSON.stringify(seen.slice(completedAt))}`,
+  );
   if (switchedDuringTurn === "gpt-6-terra")
     assert.equal(
       failedTurnOf(early.id),
@@ -254,7 +272,7 @@ try {
   else await waitFor("the queued switch to clear the failed mark", () => failedTurnOf(early.id) === undefined, 10_000);
   report.cases.push({
     name: "a switch while the limited turn runs leaves no failed mark",
-    details: { switchedDuringTurn, ended },
+    details: { switchedDuringTurn, ended, afterCompleted: seen.slice(completedAt) },
     passed: true,
   });
 
