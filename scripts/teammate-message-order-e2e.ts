@@ -76,33 +76,54 @@ async function checkFollowUpWaitsBehindHeldAnswer(mailbox: MailboxStore): Promis
     },
     agentId,
   );
-  const followUp = await deliveryOf(
-    mailbox,
-    { sender: { kind: "agent", agentId: FAST_TEAMMATE }, recipientAgentIds: [agentId], text: "Also check the tests" },
-    agentId,
-  );
-  assert.equal(mailbox.waitsBehindEarlierMessage(followUp.deliveryId), true, "The follow-up waits behind the answer.");
-  assert.equal(mailbox.waitsBehindEarlierMessage(answer.deliveryId), false, "The answer waits for nothing earlier.");
-  assert.equal(mailbox.nextQueued(agentId), null, "The follow-up does not start before the held answer.");
-  report.checks.push("Held answer: a later message from the same teammate does not start first");
-
+  assert.equal(mailbox.nextQueued(agentId), null, "The answer waits while the other teammate works.");
   const other = await deliveryOf(
     mailbox,
     { sender: { kind: "agent", agentId: OTHER_TEAMMATE }, recipientAgentIds: [agentId], text: "Unrelated" },
     agentId,
   );
-  assert.equal(mailbox.waitsBehindEarlierMessage(other.deliveryId), false, "Another teammate does not wait.");
+  assert.equal(
+    mailbox.waitsBehindEarlierMessage(other.deliveryId, new Set()),
+    false,
+    "Another teammate does not wait.",
+  );
   assert.equal(mailbox.nextQueued(agentId)?.delivery.id, other.deliveryId, "Another teammate's message starts.");
-  await runTurn(mailbox, other.deliveryId, `${agentId}-turn-other`);
-  await endTurn(mailbox, other.deliveryId);
-  report.checks.push("Held answer: a message from another teammate still starts");
+  report.checks.push("Held answer: a message from another teammate still starts and does not release the answer");
 
-  await endTurn(mailbox, request.deliveryId);
-  assert.equal(mailbox.nextQueued(agentId)?.delivery.id, answer.deliveryId, "The answer starts first when released.");
+  const followUp = await deliveryOf(
+    mailbox,
+    { sender: { kind: "agent", agentId: FAST_TEAMMATE }, recipientAgentIds: [agentId], text: "Also check the tests" },
+    agentId,
+  );
+  assert.equal(
+    mailbox.waitsBehindEarlierMessage(followUp.deliveryId, new Set()),
+    true,
+    "The follow-up waits behind the answer.",
+  );
+  assert.equal(
+    mailbox.waitsBehindEarlierMessage(followUp.deliveryId, new Set([answer.deliveryId])),
+    false,
+    "The follow-up can steer after an answer whose steer is in progress.",
+  );
+  assert.equal(
+    mailbox.waitsBehindEarlierMessage(answer.deliveryId, new Set()),
+    false,
+    "The answer waits for nothing earlier.",
+  );
+  assert.equal(
+    mailbox.nextQueued(agentId)?.delivery.id,
+    answer.deliveryId,
+    "A later message from the same teammate releases the held answer, so it starts first.",
+  );
+  report.checks.push("Held answer: a later message from the same teammate releases it and waits behind it");
+
   await runTurn(mailbox, answer.deliveryId, `${agentId}-turn-answer`);
   await endTurn(mailbox, answer.deliveryId);
+  assert.equal(mailbox.nextQueued(agentId)?.delivery.id, other.deliveryId, "The queue keeps its order.");
+  await runTurn(mailbox, other.deliveryId, `${agentId}-turn-other`);
+  await endTurn(mailbox, other.deliveryId);
   assert.equal(mailbox.nextQueued(agentId)?.delivery.id, followUp.deliveryId, "The follow-up starts after the answer.");
-  report.checks.push("Held answer released: the answer starts, then the follow-up");
+  report.checks.push("Held answer released: the answer starts before the follow-up");
 }
 
 async function checkFollowUpWaitsBehindQuestionBack(mailbox: MailboxStore): Promise<void> {
@@ -140,7 +161,7 @@ async function checkFollowUpWaitsBehindQuestionBack(mailbox: MailboxStore): Prom
   );
   assert.equal(mailbox.joinsRunningTurn(original.deliveryId), false, "The question back waits for the turn end.");
   assert.equal(
-    mailbox.waitsBehindEarlierMessage(followUp.deliveryId),
+    mailbox.waitsBehindEarlierMessage(followUp.deliveryId, new Set()),
     true,
     "The follow-up does not join the running turn before the question.",
   );

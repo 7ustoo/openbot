@@ -876,6 +876,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #unsavedTurnEnds = new Map<string, string>();
   readonly #failedStops = new Map<string, string>();
   readonly #steersAfterTurnStart = new Map<string, { agentId: string; taskId: string | null; threadId: string }>();
+  readonly #steeringDeliveries = new Set<string>();
 
   readonly #requestedNewChats = new Map<string, { by: "self" } | { by: "teammate"; requesterId: string }>();
   #slotRetryQueued = false;
@@ -9271,7 +9272,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       deliveryId,
       steerTurnId,
       explain,
-    ).pipe(Effect.ensuring(afterSteer));
+    ).pipe(
+      Effect.ensuring(afterSteer),
+      Effect.ensuring(Effect.sync(() => this.#steeringDeliveries.delete(deliveryId))),
+    );
+    this.#steeringDeliveries.add(deliveryId);
     if (wait) return yield* steer;
     yield* steer.pipe(Effect.forkIn(this.#scope));
     return null;
@@ -9374,9 +9379,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #steerAgentMessage(recipientAgentId: string, deliveryId: string, wait: boolean): Effect.Effect<AgentMessageSteer> {
     const agent = this.#store.get(recipientAgentId);
-    if (!agent) return Effect.succeed(null);
-    if (this.#mailbox.waitsBehindEarlierMessage(deliveryId)) return Effect.succeed("behind-earlier-message");
-    if (!this.#mailbox.joinsRunningTurn(deliveryId)) return Effect.succeed(null);
+    if (!agent || !this.#mailbox.joinsRunningTurn(deliveryId)) return Effect.succeed(null);
+    if (this.#mailbox.waitsBehindEarlierMessage(deliveryId, this.#steeringDeliveries))
+      return Effect.succeed("behind-earlier-message");
     const taskId = this.#mailbox.taskIdForDelivery(deliveryId);
     if (taskId === null && this.#waitsForTeammateNewChat(recipientAgentId, deliveryId)) return Effect.succeed(null);
     const task = taskId === null ? null : this.#runningTask(recipientAgentId, taskId);
