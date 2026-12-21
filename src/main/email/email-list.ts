@@ -328,13 +328,15 @@ export const gmailConversationUids = Effect.fn("EmailList.gmailConversation")(fu
         client.fetchAll([...uids], { uid: true, threadId: true }, { uid: true }),
       );
       const threadIds = [...new Set(rows.flatMap((row) => (row.threadId ? [row.threadId] : [])))];
-      const found = new Set(uids);
+      const given = new Set(uids);
+      const extra = new Set<number>();
       for (const threadId of threadIds) {
         const matched = yield* session.call((client) => client.search({ threadId }, { uid: true }));
         if (matched === false) return yield* Effect.fail(emailError("server"));
-        for (const uid of matched ?? []) found.add(uid);
+        for (const uid of matched ?? []) if (!given.has(uid)) extra.add(uid);
       }
-      return [...found].sort((left, right) => left - right).slice(-CONVERSATION_UIDS);
+      const newestExtra = [...extra].sort((left, right) => left - right).slice(-CONVERSATION_UIDS);
+      return [...given, ...newestExtra].sort((left, right) => left - right);
     }),
   );
 });

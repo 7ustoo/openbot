@@ -744,7 +744,6 @@ export class AgentEmailTools {
         const conversation = movesMail(input.action)
           ? yield* Effect.result(email.conversationRefs({ accountId: handle.accountId, refs: handle.refs }))
           : null;
-        if (conversation && Result.isFailure(conversation)) unverified.push(id);
         const targets = conversation && Result.isSuccess(conversation) ? conversation.success : handle.refs;
         const moved: EmailMessageRef[] = [];
         let error: string | null = null;
@@ -768,6 +767,7 @@ export class AgentEmailTools {
         }
         if (movesMail(input.action) && moved.length > 0)
           handles.set(id, { ...handle, refs: moved.slice(-EMAIL_LIMITS.refs) });
+        if (conversation && Result.isFailure(conversation)) unverified.push(id);
         done += 1;
       }
       return openBotToolResult({
