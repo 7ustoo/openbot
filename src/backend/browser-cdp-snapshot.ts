@@ -35,7 +35,7 @@ const MAX_FRAME_DOCUMENTS = 12;
 const MAX_SERIALIZED_SNAPSHOT_BYTES = 128 * 1024;
 export const SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE =
   "The page is too large to list all of its elements in time, so this element list is incomplete. To use an element that is not in the list, use a css target, or read the part of the page that you need with evaluate.";
-export const PAGE_HIDDEN_STATE = "hidden-by-page:true";
+const PAGE_HIDDEN_STATE = "hidden-by-page:true";
 type HiddenSubtreeRule = "strict" | "drawn" | "drawn-usable" | "drawn-visible" | "drawn-control";
 type SnapshotPassKind = "strict" | "drawn" | "visible" | "hidden-overlays";
 type SnapshotMode = Exclude<SnapshotPassKind, "hidden-overlays">;
