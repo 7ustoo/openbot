@@ -590,6 +590,7 @@ export const messages = {
   "chat.message.agentFallback": "وكيل",
   "chat.message.memberFallback": "عضو في الفريق",
   "chat.message.attachment": "مرفق",
+  "chat.message.fromThread": "من السلسلة",
   "chat.message.showFull": "عرض الرسالة كاملة",
   "chat.message.showLess": "عرض أقل",
   "chat.message.stoppedBeforeText": "توقف الوكيل قبل أن يكتب ردًا. أرسل رسالة للمتابعة.",

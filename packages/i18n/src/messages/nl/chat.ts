@@ -420,6 +420,7 @@ export const messages = {
   "chat.message.agentFallback": "Agent",
   "chat.message.memberFallback": "Teamlid",
   "chat.message.attachment": "Bijlage",
+  "chat.message.fromThread": "Uit de thread",
   "chat.message.showFull": "Hele bericht tonen",
   "chat.message.showLess": "Minder tonen",
   "chat.message.stoppedBeforeText":

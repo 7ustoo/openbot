@@ -392,6 +392,7 @@ export const messages = {
   "chat.message.agentFallback": "เอเจนต์",
   "chat.message.memberFallback": "สมาชิกทีม",
   "chat.message.attachment": "ไฟล์แนบ",
+  "chat.message.fromThread": "จากเธรด",
   "chat.message.showFull": "แสดงข้อความทั้งหมด",
   "chat.message.showLess": "แสดงน้อยลง",
   "chat.message.stoppedBeforeText": "เอเจนต์หยุดก่อนที่จะเขียนคำตอบ ส่งข้อความเพื่อทำต่อ",

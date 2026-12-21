@@ -528,6 +528,7 @@ export const messages = {
   "chat.message.agentFallback": "Агент",
   "chat.message.memberFallback": "Член команды",
   "chat.message.attachment": "Вложение",
+  "chat.message.fromThread": "Из ветки",
   "chat.message.showFull": "Показать всё сообщение",
   "chat.message.showLess": "Свернуть",
   "chat.message.stoppedBeforeText": "Агент остановился, не написав ответ. Отправьте сообщение, чтобы продолжить.",

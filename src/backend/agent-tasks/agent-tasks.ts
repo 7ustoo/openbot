@@ -26,6 +26,7 @@ import {
 import { agentThreadRequestsOf } from "@openbot/contracts/team-protocol/agent-thread-requests-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
+import { shownTaskReportId, shownTaskReportTaskId } from "@openbot/team-client/agent-tasks";
 import { Deferred, Effect, Schema, Semaphore } from "effect";
 import { z } from "zod";
 import type { ConversationRuntime } from "../agent/conversation-runtime";
@@ -77,8 +78,6 @@ const NOTED_REPORTS_KEPT = 200;
 const DIRECT_REPORTS_KEPT = 200;
 
 const BRIEF_TURNS_KEPT = 200;
-
-const SHOWN_TASK_REPORT_PREFIX = "task-report:";
 
 const OPEN_THREADS_IN_TURN_NOTE = 12;
 
@@ -1227,7 +1226,7 @@ export class AgentTasks implements TaskLanes {
         ),
       );
     const answer = this.#hooks.turnAnswer(task.agentId, task.threadId, event.turnId)?.trim() ?? "";
-    const shownId = shownReportId(task.taskId, event.turnId);
+    const shownId = shownTaskReportId(task.taskId, event.turnId);
     const mainThreadId = this.#hooks.agent(task.agentId)?.threadId ?? null;
     if (direct && mainThreadId !== null) {
       const createdAt = this.#showReport(task, mainThreadId, event.turnId, shownId, answer);
@@ -1270,7 +1269,7 @@ export class AgentTasks implements TaskLanes {
   #decideDirectReport(task: AgentThreadRecord, event: AgentTurnCompletedEvent): boolean {
     if (event.status !== "completed" || !this.#hooks.agent(task.agentId)?.threadId) return false;
     const answer = this.#hooks.turnAnswer(task.agentId, task.threadId, event.turnId)?.trim() ?? "";
-    const shownId = shownReportId(task.taskId, event.turnId);
+    const shownId = shownTaskReportId(task.taskId, event.turnId);
     if (!this.#showsReportDirectly(task, answer, shownId)) return false;
     this.#directReports.add(shownId);
     const oldest = this.#directReports.values().next().value;
@@ -1279,7 +1278,7 @@ export class AgentTasks implements TaskLanes {
   }
 
   reportShownInMainChat(taskId: string, turnId: string): boolean {
-    return this.#directReports.has(shownReportId(taskId, turnId));
+    return this.#directReports.has(shownTaskReportId(taskId, turnId));
   }
 
   #showsReportDirectly(task: AgentThreadRecord, answer: string, shownId: string): boolean {
@@ -1334,7 +1333,7 @@ export class AgentTasks implements TaskLanes {
       const message = messages[index];
       if (!message || batchIds.has(message.id)) continue;
       if (message.delivery && message.delivery.status !== "queued" && message.delivery.status !== "cancelled") break;
-      const taskId = shownReportTaskId(message.id);
+      const taskId = shownTaskReportTaskId(message.id);
       const task = taskId === null ? null : this.#store.task(taskId);
       if (!task || task.agentId !== agentId || this.#notedReports.has(message.id)) continue;
       reports.unshift({ id: message.id, taskId: task.taskId, title: task.title, text: message.text });
@@ -1542,17 +1541,6 @@ function messagedTaskResult(task: AgentThreadRecord, running: boolean): OpenBotT
 
 function isStartedTask(task: AgentThreadRecord): boolean {
   return task.origin === "agent" && task.routineId === null && task.branch === null;
-}
-
-function shownReportId(taskId: string, turnId: string): string {
-  return `${SHOWN_TASK_REPORT_PREFIX}${taskId}:${turnId}`;
-}
-
-function shownReportTaskId(messageId: string): string | null {
-  if (!messageId.startsWith(SHOWN_TASK_REPORT_PREFIX)) return null;
-  const rest = messageId.slice(SHOWN_TASK_REPORT_PREFIX.length);
-  const end = rest.lastIndexOf(":");
-  return end > 0 ? rest.slice(0, end) : null;
 }
 
 function taskReportText(task: AgentThreadRecord, status: string, answer: string): string {

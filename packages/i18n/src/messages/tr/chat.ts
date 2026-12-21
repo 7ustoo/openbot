@@ -431,6 +431,7 @@ export const messages = {
   "chat.message.agentFallback": "Ajan",
   "chat.message.memberFallback": "Takım üyesi",
   "chat.message.attachment": "Ek",
+  "chat.message.fromThread": "Mesaj dizisinden",
   "chat.message.showFull": "Mesajın tamamını göster",
   "chat.message.showLess": "Daha az göster",
   "chat.message.stoppedBeforeText": "Ajan bir yanıt yazmadan durdu. Devam etmek için bir mesaj gönderin.",

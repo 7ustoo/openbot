@@ -1463,6 +1463,18 @@
   flex: none;
 }
 
+.message-source-thread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--openbot-space-1);
+  min-width: 0;
+  margin: -1px 0 7px;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+  line-height: 15px;
+}
+
 @keyframes message-reply-spin {
   to {
     transform: rotate(360deg);

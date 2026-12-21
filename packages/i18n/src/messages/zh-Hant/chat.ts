@@ -438,6 +438,7 @@ export const messages = {
   "chat.message.agentFallback": "助手",
   "chat.message.memberFallback": "團隊成員",
   "chat.message.attachment": "附件",
+  "chat.message.fromThread": "來自討論串",
   "chat.message.showFull": "顯示完整訊息",
   "chat.message.showLess": "收起",
   "chat.message.stoppedBeforeText": "助手在寫出回覆之前就停止了。傳送訊息即可繼續。",

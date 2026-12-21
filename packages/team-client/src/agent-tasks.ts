@@ -38,6 +38,19 @@ export interface TasksSection {
   count: number;
 }
 
+const SHOWN_TASK_REPORT_PREFIX = "task-report:";
+
+export function shownTaskReportId(taskId: string, turnId: string): string {
+  return `${SHOWN_TASK_REPORT_PREFIX}${taskId}:${turnId}`;
+}
+
+export function shownTaskReportTaskId(messageId: string): string | null {
+  if (!messageId.startsWith(SHOWN_TASK_REPORT_PREFIX)) return null;
+  const rest = messageId.slice(SHOWN_TASK_REPORT_PREFIX.length);
+  const end = rest.lastIndexOf(":");
+  return end > 0 ? rest.slice(0, end) : null;
+}
+
 export const isAgentTaskOpen = (task: AgentTask): boolean => task.state !== "closed";
 export const isAgentTaskListed = (task: AgentTask): boolean => task.routineThreadOpened !== false;
 export const isAgentTaskActive = (task: AgentTask): boolean => task.state === "running" || task.state === "queued";

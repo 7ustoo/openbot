@@ -398,6 +398,7 @@ export const messages = {
   "chat.message.agentFallback": "エージェント",
   "chat.message.memberFallback": "チームメンバー",
   "chat.message.attachment": "添付ファイル",
+  "chat.message.fromThread": "スレッドから",
   "chat.message.showFull": "メッセージ全体を表示",
   "chat.message.showLess": "折りたたむ",
   "chat.message.stoppedBeforeText":

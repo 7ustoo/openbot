@@ -19,9 +19,11 @@ import {
   LoaderCircle,
   Pin,
   PinOff,
+  Split,
   Trash2,
   Wallpaper,
 } from "@openbot/ui";
+import { ReferenceChip } from "@openbot/ui/reference-chip";
 import { prefersReducedMotion } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
 import {
@@ -262,6 +264,11 @@ function fileImage(file: MessageImageFile, url: string): AttachmentSummary {
   };
 }
 
+export interface MessageSourceThread {
+  id: string;
+  name: string;
+}
+
 export function MessageBody(props: {
   animate?: boolean | undefined;
   message: AgentMessage;
@@ -269,6 +276,7 @@ export function MessageBody(props: {
   referencedAuthorName?: string | undefined;
   onOpenReference?: (() => void) | undefined;
   referenceState?: "loading" | "unavailable" | undefined;
+  sourceThread?: MessageSourceThread | undefined;
   agents: AgentProfile[];
   skills?: InstalledSkill[] | undefined;
   onSelectAgent: (agentId: string) => void;
@@ -710,6 +718,20 @@ export function MessageBody(props: {
           <Info class="message-reply-unavailable-icon" aria-hidden="true" />
           {t("chat.reply.originalUnavailable")}
         </p>
+      </Show>
+      <Show when={props.sourceThread}>
+        {(thread) => (
+          <p class="message-source-thread">
+            <span>{t("chat.message.fromThread")}</span>
+            <ReferenceChip
+              kind="thread"
+              name={thread().name}
+              class="message-reference-chip"
+              icon={<Split />}
+              onClick={props.onOpenTag ? () => props.onOpenTag?.("thread", thread().id) : undefined}
+            />
+          </p>
+        )}
       </Show>
       <div class="message-content-resize" ref={(element) => (messageContentResize = element)}>
         <div class="message-content-blocks" ref={(element) => (messageContent = element)}>

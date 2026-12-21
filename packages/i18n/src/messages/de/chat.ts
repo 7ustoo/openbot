@@ -440,6 +440,7 @@ export const messages = {
   "chat.message.agentFallback": "Agent",
   "chat.message.memberFallback": "Teammitglied",
   "chat.message.attachment": "Anhang",
+  "chat.message.fromThread": "Aus dem Thread",
   "chat.message.showFull": "Ganze Nachricht",
   "chat.message.showLess": "Weniger",
   "chat.message.stoppedBeforeText":

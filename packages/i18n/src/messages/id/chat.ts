@@ -427,6 +427,7 @@ export const messages = {
   "chat.message.agentFallback": "Agen",
   "chat.message.memberFallback": "Anggota tim",
   "chat.message.attachment": "Lampiran",
+  "chat.message.fromThread": "Dari utas",
   "chat.message.showFull": "Tampilkan pesan lengkap",
   "chat.message.showLess": "Tampilkan lebih sedikit",
   "chat.message.stoppedBeforeText": "Agen berhenti sebelum menulis balasan. Kirim pesan untuk melanjutkan.",

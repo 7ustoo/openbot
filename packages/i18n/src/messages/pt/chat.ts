@@ -436,6 +436,7 @@ export const messages = {
   "chat.message.agentFallback": "Agente",
   "chat.message.memberFallback": "Integrante da equipe",
   "chat.message.attachment": "Anexo",
+  "chat.message.fromThread": "Do tópico",
   "chat.message.showFull": "Mostrar mensagem inteira",
   "chat.message.showLess": "Mostrar menos",
   "chat.message.stoppedBeforeText": "O agente parou antes de escrever uma resposta. Envie uma mensagem para continuar.",

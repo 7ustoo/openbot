@@ -402,6 +402,7 @@ export const messages = {
   "chat.message.agentFallback": "에이전트",
   "chat.message.memberFallback": "팀 멤버",
   "chat.message.attachment": "첨부 파일",
+  "chat.message.fromThread": "스레드에서",
   "chat.message.showFull": "전체 메시지 보기",
   "chat.message.showLess": "간단히 보기",
   "chat.message.stoppedBeforeText": "에이전트가 답변을 쓰기 전에 멈췄어요. 계속하려면 메시지를 보내세요.",

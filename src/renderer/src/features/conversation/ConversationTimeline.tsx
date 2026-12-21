@@ -1,4 +1,5 @@
 import type { AgentProviderId } from "@openbot/contracts/agent-providers";
+import { referenceName } from "@openbot/contracts/chat-tag-references";
 import { chatVisualReply } from "@openbot/contracts/chat-visual";
 import {
   type AgentApproval,
@@ -8,6 +9,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { speechTextFromMarkdown } from "@openbot/contracts/speech-text";
 import { FEEDBACK_WITHDRAW_CAPABILITY } from "@openbot/contracts/team-protocol/feedback-withdraw-v1";
+import { shownTaskReportTaskId } from "@openbot/team-client/agent-tasks";
 import { feedbackApproval } from "@openbot/team-client/feedback-approval";
 import { Button } from "@openbot/ui";
 import type { AgentMessage, ChatActionMarkerModel, MessageKind } from "@openbot/ui/data";
@@ -253,6 +255,7 @@ export function ConversationTimeline() {
     toggleSubagentPanel,
     sideThreadOpen,
     messagePins,
+    taggableThreads,
   } = useConversationViewScope();
   const ChannelMessageStatus = channel?.MessageStatus;
   function promptHistory(
@@ -1744,6 +1747,11 @@ export function ConversationTimeline() {
                 const rowReadAloud = () => (compactActions() ? undefined : messageReadAloud());
                 const rowBranch = () => (compactActions() ? undefined : branchAction(message() ?? initialMessage));
                 const rowActionTime = () => Boolean(channel) || !compactActions();
+                const sourceThread = () => {
+                  const id = shownTaskReportTaskId(message()?.id ?? "");
+                  const thread = id === null ? undefined : taggableThreads().find((task) => task.id === id);
+                  return thread ? { id: thread.id, name: referenceName(thread.title) } : undefined;
+                };
                 return (
                   <div
                     data-index={virtualRow.index}
@@ -1810,6 +1818,7 @@ export function ConversationTimeline() {
                             referencedAuthorName={referencedAuthorName()}
                             onOpenReference={openReference}
                             referenceState={replyJump.referenceState(message(), referencedMessage())}
+                            sourceThread={sourceThread()}
                             reactions={channel ? undefined : displayedReactions()}
                             reactionOverflowCount={message()?.reactionSummary?.overflowCount}
                             onRemoveReaction={() => {

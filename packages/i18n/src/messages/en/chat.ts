@@ -435,6 +435,7 @@ export const messages = defineMessages("chat", {
   "chat.message.agentFallback": "Agent",
   "chat.message.memberFallback": "Team member",
   "chat.message.attachment": "Attachment",
+  "chat.message.fromThread": "From thread",
   "chat.message.showFull": "Show full message",
   "chat.message.showLess": "Show less",
   "chat.message.stoppedBeforeText": "The agent stopped before it wrote a reply. Send a message to continue.",

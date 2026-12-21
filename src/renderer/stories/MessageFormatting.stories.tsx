@@ -142,3 +142,21 @@ export const SolidOwnMessage: Story = {
 export const LightSolidOwnMessage: Story = {
   render: () => <Replies chatColor="#e5a50a" solid />,
 };
+
+export const SideThreadReport: Story = {
+  render: () => {
+    const [profile] = STORY_AGENTS;
+    return (
+      <main class="foundation-story">
+        <ChatMessageRow
+          message={reply("task-report:thread-release-notes:turn-1", SHORT_BODY)}
+          author={{ kind: "agent", name: "Chief", agent: profile }}
+          agents={STORY_AGENTS}
+          sourceThread={{ id: "thread-release-notes", name: "Check the release notes" }}
+          onOpenTag={fn()}
+          {...callbacks}
+        />
+      </main>
+    );
+  },
+};

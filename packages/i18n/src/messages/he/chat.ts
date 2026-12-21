@@ -434,6 +434,7 @@ export const messages = {
   "chat.message.agentFallback": "סוכן",
   "chat.message.memberFallback": "חבר צוות",
   "chat.message.attachment": "קובץ מצורף",
+  "chat.message.fromThread": "מהשרשור",
   "chat.message.showFull": "הצגת ההודעה המלאה",
   "chat.message.showLess": "הצגת פחות",
   "chat.message.stoppedBeforeText": "הסוכן נעצר לפני שכתב תשובה. יש לשלוח הודעה כדי להמשיך.",

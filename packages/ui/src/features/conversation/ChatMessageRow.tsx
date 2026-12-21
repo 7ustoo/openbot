@@ -21,7 +21,7 @@ import type { AttachmentDownloads, AttachmentMediaSource } from "./AttachmentCar
 import { chatBubbleColor, useBackdropBubbles } from "./BackdropBubbles";
 import type { ImageCopies } from "./ImageLightbox";
 import type { MessageImageFile } from "./MarkdownMessageText";
-import { conversationBubbleVariant, MessageBody } from "./MessageRendering";
+import { conversationBubbleVariant, MessageBody, type MessageSourceThread } from "./MessageRendering";
 import { solidBubbleTakesDarkText } from "./own-bubble";
 
 export interface ChatMessageAuthor {
@@ -48,6 +48,7 @@ export interface ChatMessageRowProps {
   referencedAuthorName?: string | undefined;
   onOpenReference?: (() => void) | undefined;
   referenceState?: "loading" | "unavailable" | undefined;
+  sourceThread?: MessageSourceThread | undefined;
   pinned?: boolean | undefined;
   reactions?: readonly ConversationReaction[] | undefined;
   reactionOverflowCount?: number | undefined;
@@ -206,6 +207,7 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
       referencedAuthorName={props.referencedAuthorName}
       onOpenReference={props.onOpenReference}
       referenceState={props.referenceState}
+      sourceThread={props.sourceThread}
       agents={props.agents}
       skills={props.skills}
       onSelectAgent={props.onSelectAgent}
