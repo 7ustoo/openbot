@@ -6,5 +6,4 @@
   running. If the agent still repeats the call, OpenBot stops the turn after a few calls, and this
   also stops its background work. On a joined server, the server must also be on the new version.
 - An agent that asked for a new chat and then called "nothing to report" again and again in the same
-  turn was never stopped. Now OpenBot stops that turn after the repeated call, and the new chat
-  starts.
+  turn was never stopped. Now OpenBot stops that turn after the repeated call.
