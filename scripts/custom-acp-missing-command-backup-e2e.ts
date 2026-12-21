@@ -30,7 +30,10 @@ const goneCommand = join(root, "runtime", "1.0.0", "gone-agent");
 const spareCommand = join(root, "bin", "spare-agent");
 const goneLog = join(root, "gone.jsonl");
 const spareLog = join(root, "spare.jsonl");
+const crashyCommand = join(root, "bin", "crashy-agent");
+const crashyLog = join(root, "crashy.jsonl");
 const MAIN = "gone/fast";
+const CRASHY = "crashy/fast";
 const BACKUP = "spare/fast";
 const WAIT_MS = 60_000;
 
@@ -58,6 +61,7 @@ const report: {
     switchNotes: string[];
   };
   secondAgentNotes?: string[];
+  crashAfterStart?: { writerStatus: string; writerError: string | null; editorStatus: string; editorNotes: string[] };
   passed: boolean;
   error?: string;
 } = { checks: [], passed: false };
@@ -108,11 +112,10 @@ async function prompts(log: string): Promise<number> {
 const customAgents = new CustomAgentStore({ path: join(root, "custom-agents.json"), cipher: xorCipher });
 await installFakeAgent(goneCommand, "custom-acp");
 await installFakeAgent(spareCommand, "custom-acp");
+await installFakeAgent(crashyCommand, "custom-acp");
 await runCauseEffect(customAgents.load());
-for (const [id, name, command, log] of [
-  ["gone", "Gone", goneCommand, goneLog],
-  ["spare", "Spare", spareCommand, spareLog],
-] as const) {
+
+async function saveCustomAgent(id: string, name: string, command: string, log: string, crash = false) {
   await runCauseEffect(
     customAgents.save({
       id,
@@ -123,11 +126,16 @@ for (const [id, name, command, log] of [
         { name: "FAKE_LOG", value: log },
         { name: "FAKE_TITLE", value: name },
         { name: "FAKE_MODELS", value: "1" },
+        ...(crash ? [{ name: "FAKE_CRASH", value: "1" }] : []),
       ],
       usagePrompt: null,
     }),
   );
 }
+
+await saveCustomAgent("gone", "Gone", goneCommand, goneLog);
+await saveCustomAgent("spare", "Spare", spareCommand, spareLog);
+await saveCustomAgent("crashy", "Crashy", crashyCommand, crashyLog);
 
 const credentials = {
   apiKey: () => null,
@@ -178,24 +186,29 @@ try {
   await waitFor("the greeting to end", () =>
     service.listQueue(agent.id).deliveries.every((delivery) => ["completed", "failed"].includes(delivery.status)),
   );
-  const research = await runCauseEffect(
-    service.createAgent({
-      name: "Research",
-      description: "Finds facts.",
-      avatarSeed: "research",
-      avatarHue: null,
-      provider: "acp",
-      model: MAIN,
-      initialMessage: "Hello.",
-    }),
-  );
-  await waitFor("both greetings to end", () =>
-    [agent.id, research.id].every((id) =>
+  const newAgent = (name: string, model: string) =>
+    runCauseEffect(
+      service.createAgent({
+        name,
+        description: "Answers questions.",
+        avatarSeed: name.toLowerCase(),
+        avatarHue: null,
+        provider: "acp",
+        model,
+        initialMessage: "Hello.",
+      }),
+    );
+  const research = await newAgent("Research", MAIN);
+  const writer = await newAgent("Writer", CRASHY);
+  const editor = await newAgent("Editor", CRASHY);
+  await waitFor("the greetings to end", () =>
+    [agent.id, research.id, writer.id, editor.id].every((id) =>
       service.listQueue(id).deliveries.every((delivery) => ["completed", "failed"].includes(delivery.status)),
     ),
   );
   pass("The main custom agent answers before its command is removed", (await prompts(goneLog)) >= 2);
-  for (const agentId of [agent.id, research.id])
+  pass("The crashing custom agent answers before it crashes", (await prompts(crashyLog)) >= 2);
+  for (const agentId of [agent.id, research.id, writer.id, editor.id])
     await runCauseEffect(
       service.updateAgent({
         agentId,
@@ -269,6 +282,53 @@ try {
   const researchNotes = await switchNotesOf(researchId);
   report.secondAgentNotes = researchNotes;
   pass("Its switch note also names the missing command", namesMissing(researchNotes), JSON.stringify(researchNotes));
+
+  await saveCustomAgent("crashy", "Crashy", crashyCommand, crashyLog, true);
+  await runCauseEffect(service.stop());
+  ({ store, mailbox, service } = startService());
+  await runCauseEffect(service.initialize());
+  const crashSince = events.length;
+  const sparePromptsBeforeCrash = await prompts(spareLog);
+  const writerReceipt = await runCauseEffect(service.sendMessage({ agentId: writer.id, text: "Draft it." }));
+  const writerDelivery = writerReceipt.deliveries[0]?.id;
+  assert.ok(writerDelivery, "The Writer message has a delivery.");
+  const writerStatus = await waitFor("the Writer message to end", () => ended(writerDelivery));
+  const writerError = mailbox.getDelivery(writerDelivery)?.delivery.error ?? null;
+  pass(
+    "A program that starts and then fails does not move the agent to its backup",
+    writerStatus === "failed" &&
+      store.get(writer.id)?.model === CRASHY &&
+      (await prompts(spareLog)) === sparePromptsBeforeCrash,
+    `${writerStatus} ${store.get(writer.id)?.model}: ${writerError}`,
+  );
+
+  await saveCustomAgent("crashy", "Crashy", crashyCommand, crashyLog);
+  const crashyPromptsBefore = await prompts(crashyLog);
+  const editorReceipt = await runCauseEffect(service.sendMessage({ agentId: editor.id, text: "Check it." }));
+  const editorDelivery = editorReceipt.deliveries[0]?.id;
+  assert.ok(editorDelivery, "The Editor message has a delivery.");
+  const editorStatus = await waitFor("the Editor message to end", () => ended(editorDelivery));
+  const editorNotes = await switchNotesOf(editor.id);
+  report.crashAfterStart = { writerStatus, writerError, editorStatus, editorNotes };
+  pass(
+    "Another agent on that model is not held, and its own program answers",
+    editorStatus === "completed" &&
+      store.get(editor.id)?.model === CRASHY &&
+      (await prompts(crashyLog)) > crashyPromptsBefore,
+    `${editorStatus} ${store.get(editor.id)?.model}`,
+  );
+  const editorEvents = events
+    .slice(crashSince)
+    .filter(
+      (event) =>
+        ((event.type === "error" && event.code === "delivery_start_failed") || event.type === "model-switch-error") &&
+        event.agentId === editor.id,
+    );
+  pass(
+    "It gets no switch note and no error of the first agent",
+    editorNotes.length === 0 && editorEvents.length === 0,
+    JSON.stringify({ editorNotes, editorEvents }),
+  );
 
   report.passed = true;
 } catch (error) {

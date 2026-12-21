@@ -2246,8 +2246,11 @@ provider does not offer, a missing license and a usage reading of a full window 
 
 A turn that wrote text or ran a tool fails with its error, as with no backup. Tasks, channel tasks,
 a refused `turn/start`, and a provider that fails to start do not fail over. One exception: when a
-custom ACP agent's program does not start as a session opens (its command is not found, it closes, or
-`initialize` fails), `CustomAcpAgentsClient` marks the error `ProviderProgramStartError`. The drain
+custom ACP agent's command is not found, or the custom agent was removed, as a session opens,
+`CustomAcpAgentsClient` marks the error `ProviderProgramStartError`. These checks run before the
+program starts and are the same for every agent that uses it. A program that starts and then closes or
+fails `initialize` is not marked: that failure can depend on one agent (its folder or its Workspace only
+sandbox), so it does not hold the model for other agents. The drain
 then moves the messages to the backup as for a start timeout and holds the model for 10 minutes.
 The switch note of each agent that moves off that model in the hold names the start error
 (`status.agent.modelSwitchedForStartFailure`, at most 300 characters), so the user knows to fix the

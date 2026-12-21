@@ -19,7 +19,6 @@ import {
   type DiagnosticOrigin,
   ProviderProgramStartError,
   ProviderStoppedError,
-  RequestTimeoutError,
 } from "./agent-client";
 import { agentLaunchPath } from "./cli";
 import { causeHelpers } from "./effect-boundary";
@@ -40,21 +39,8 @@ import {
 } from "./protocol";
 import { ProviderClientOperationError, toProviderClientOperationError } from "./provider-client-effects";
 import type { ProviderHistoryConsumer, ProviderHistoryFragment, ProviderHistoryRequest } from "./provider-history";
-import { TimeoutError } from "./with-timeout";
 
 const { sync: customStep } = causeHelpers(ProviderClientOperationError);
-
-const toProgramStartFailure = Effect.mapError(
-  (error: { readonly cause: unknown }) =>
-    new ProviderClientOperationError({
-      cause:
-        error.cause instanceof TimeoutError ||
-        error.cause instanceof RequestTimeoutError ||
-        error.cause instanceof ProviderStoppedError
-          ? error.cause
-          : new ProviderProgramStartError(error.cause),
-    }),
-);
 
 export interface CustomAgentConfig {
   readonly id: string;
@@ -445,7 +431,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
           const agentId = yield* customStep(() => this.#modelAgent(params));
           const cwd = yield* customStep(() => requiredCwd(params));
           this.#sessionKeys.add(childKey(agentId, cwd));
-          const child = yield* this.#child(agentId, cwd).pipe(toProgramStartFailure);
+          const child = yield* this.#child(agentId, cwd).pipe(toProviderClientOperationError);
           const response = yield* child
             .request(method, forChild(params, null), decodeRecordResponse, timeoutMs)
             .pipe(toProviderClientOperationError);
@@ -464,7 +450,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
           const agentId = yield* customStep(() => this.#routedAgent(params));
           const cwd = yield* customStep(() => requiredCwd(params));
           this.#sessionKeys.add(childKey(agentId, cwd));
-          const child = yield* this.#child(agentId, cwd).pipe(toProgramStartFailure);
+          const child = yield* this.#child(agentId, cwd).pipe(toProviderClientOperationError);
           const held = { child, sessionId: ownSessionId(threadId, agentId, cwd) };
           this.#sessions.set(threadId, held);
           return yield* child.request(method, forChild(params, held.sessionId), decodeRecordResponse, timeoutMs).pipe(
@@ -619,13 +605,15 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
       const config = this.#source().find((candidate) => candidate.id === agentId);
       if (!config)
         return yield* new ProviderClientOperationError({
-          cause: new Error(sourceText("error.provider.customAgentMissing")),
+          cause: new ProviderProgramStartError(new Error(sourceText("error.provider.customAgentMissing"))),
         });
       yield* customStep(() => assertAgentArgs(config.args));
       const executable = yield* this.#resolve(config.command).pipe(toProviderClientOperationError);
       if (!executable)
         return yield* new ProviderClientOperationError({
-          cause: new Error(sourceText("error.provider.customAgentNotFound", { command: config.command })),
+          cause: new ProviderProgramStartError(
+            new Error(sourceText("error.provider.customAgentNotFound", { command: config.command })),
+          ),
         });
       yield* customStep(() => assertWindowsScriptArgs(executable, config.args));
       const launchPath = yield* agentLaunchPath().pipe(toProviderClientOperationError);
