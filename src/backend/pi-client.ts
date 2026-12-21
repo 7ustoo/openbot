@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { access, mkdir, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -1436,18 +1436,20 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
         item,
         filePaths: piToolFilePaths(item.tool, item.arguments, thread.cwd),
       });
-      if (done) this.#countRepeatedStep(thread, turn, id, item);
+      if (done) this.#countRepeatedStep(thread, turn, id, item, getRecord(record, "result")?.content);
     }
   }
 
-  #countRepeatedStep(thread: PiThread, turn: PiTurn, id: string, step: ThreadItem): void {
+  #countRepeatedStep(thread: PiThread, turn: PiTurn, id: string, step: ThreadItem, content: unknown): void {
     if (turn.unprompted || turn.recentSteps.some((recent) => recent.id === id)) return;
     const failed = step.status === "failed";
     if (!failed && waitsOrPolls(step.tool, step.arguments)) {
       turn.recentSteps = [];
       return;
     }
-    const output = JSON.stringify(step.contentItems ?? null);
+    const output = createHash("sha256")
+      .update(JSON.stringify(content ?? null))
+      .digest("hex");
     const key = repeatedStepKey(step.tool, step.arguments, output);
     turn.recentSteps = withRepeatedStep(turn.recentSteps, { id, key, output, failed });
     const repeated = repeatsSteps(turn.recentSteps);

@@ -267,7 +267,7 @@ try {
       ?.includes(STOP_NOTE) ?? false;
   if (!report.stopNoteInNextPrompt) report.failures.push("the next message: the prompt has no OpenBot stop note.");
 
-  for (const text of ["DIFFERENT-FAILED-CALLS", "POLL-UNTIL-READY"]) {
+  for (const text of ["DIFFERENT-FAILED-CALLS", "POLL-UNTIL-READY", "CHANGING-SCREENSHOTS"]) {
     const result = await runCase(text);
     if (
       result.status !== "completed" ||

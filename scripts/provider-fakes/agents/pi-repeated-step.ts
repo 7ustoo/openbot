@@ -21,7 +21,7 @@ interface ScriptedStep {
   toolName: string;
   args: RpcRecord;
   isError: boolean;
-  text: string;
+  content: RpcRecord[];
 }
 
 function log(entry: RpcRecord): void {
@@ -51,21 +51,28 @@ function scriptFor(text: string): ((index: number) => ScriptedStep) | null {
       toolName: "mcp__openbot__tool_call",
       args: { arguments: {} },
       isError: true,
-      text: JSON.stringify({ error: NAMELESS_CALL_ERROR }),
+      content: [{ type: "text", text: JSON.stringify({ error: NAMELESS_CALL_ERROR }) }],
     });
   if (text.includes("DIFFERENT-FAILED-CALLS"))
     return (index) => ({
       toolName: "mcp__openbot__tool_call",
       args: { name: `openbot.missing_${index}`, arguments: {} },
       isError: true,
-      text: JSON.stringify({ error: `No tool named openbot.missing_${index}.` }),
+      content: [{ type: "text", text: JSON.stringify({ error: `No tool named openbot.missing_${index}.` }) }],
     });
   if (text.includes("POLL-UNTIL-READY"))
     return () => ({
       toolName: "bash",
       args: { command: "sleep 1; cat build-status.txt" },
       isError: false,
-      text: "still building",
+      content: [{ type: "text", text: "still building" }],
+    });
+  if (text.includes("CHANGING-SCREENSHOTS"))
+    return (index) => ({
+      toolName: "mcp__openbot_browser__screenshot",
+      args: { tabId: "tab-1" },
+      isError: false,
+      content: [{ type: "image", data: Buffer.from(`frame ${index}`).toString("base64"), mimeType: "image/png" }],
     });
   return null;
 }
@@ -80,7 +87,7 @@ function step(index: number, scripted: ScriptedStep): void {
     toolName: scripted.toolName,
     args: scripted.args,
     isError: scripted.isError,
-    result: { content: [{ type: "text", text: scripted.text }] },
+    result: { content: scripted.content },
   });
 }
 
