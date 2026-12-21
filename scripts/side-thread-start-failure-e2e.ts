@@ -166,6 +166,7 @@ const teamBrowser: TeamApiBrowser = {
 interface Host {
   database: InstanceType<typeof OpenBotDatabase>;
   agents: InstanceType<typeof AgentService>;
+  mailbox: InstanceType<typeof MailboxStore>;
   server: InstanceType<typeof TeamApiServer>;
   port: number;
 }
@@ -203,7 +204,7 @@ async function startHost(): Promise<Host> {
     appVersion: HOST_VERSION,
   });
   const port = await Effect.runPromise(server.start());
-  return { database, agents, server, port };
+  return { database, agents, mailbox, server, port };
 }
 
 async function stopHost(): Promise<void> {
@@ -348,10 +349,14 @@ try {
   );
   await stopHost();
   host = await startHost();
+  const senderToken = await login();
   await writeFile(sessionFailFlag, "");
-  await runCauseEffect(
-    current().agents.sendMessage({ agentId: agent.id, taskId: existing.id, text: `${EXISTING_THREAD_MARK}${LONG}` }),
-  );
+  const sent = await call(AGENT_TASKS_ROUTES.send, senderToken, {
+    agentId: agent.id,
+    taskId: existing.id,
+    text: `${EXISTING_THREAD_MARK}${LONG}`,
+  });
+  assert.equal(sent.status, 202, `The Team API thread send failed: ${JSON.stringify(sent.body)}`);
   const existingRow = await waitFor("the failed message in the existing thread", () =>
     failedRow(current().agents.readTask(agent.id, existing.id, "chat").messages, EXISTING_THREAD_MARK),
   );
@@ -364,6 +369,14 @@ try {
     "An existing thread shows its message that could not start, after its earlier messages",
     earlierIndexes.every((index) => index >= 0 && index < failedIndex),
     { failedIndex, earlierIndexes, rows: existingRows.map((message) => message.text.slice(0, 20)) },
+  );
+  const storedSender = current().mailbox.senderMember(
+    current().mailbox.getDelivery(existingRow.id)?.delivery.messageId ?? "",
+  );
+  check(
+    "The failed message keeps the member who sent it, so that member can delete it",
+    !!storedSender && existingRow.senderMember?.id === storedSender.id,
+    { stored: storedSender?.id ?? null, row: existingRow.senderMember?.id ?? null },
   );
   const mainTexts = await mainChatTexts(agent.id);
   check(

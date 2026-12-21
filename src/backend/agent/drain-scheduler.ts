@@ -2014,13 +2014,17 @@ export class DrainScheduler {
     this.#conversation.registerTaskThread(agentId, threadId);
     const snapshot = this.#conversation.executionSnapshot(threadId);
     if (!snapshot) return;
+    const senderMember = this.#mailbox.senderMember(delivery.messageId);
     const existing = snapshot.messages.find((message) => message.id === delivery.id);
-    if (existing) existing.status = "failed";
-    else
+    if (existing) {
+      existing.status = "failed";
+      if (senderMember && !existing.senderMember) existing.senderMember = { ...senderMember };
+    } else
       snapshot.messages.push({
         id: delivery.id,
         author: "user",
         source: "user",
+        ...(senderMember ? { senderMember: { ...senderMember } } : {}),
         replyToMessageId: delivery.replyToMessageId,
         attachments: delivery.attachments,
         delivery: { id: delivery.id, status: "failed", position: null },
