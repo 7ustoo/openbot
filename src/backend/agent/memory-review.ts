@@ -389,9 +389,7 @@ export class MemoryReview {
       const skillInput = yield* this.#skillInput(agentId, messages);
       if (!memoryEnabled && !skillInput) return yield* this.#saveCursor(conversation);
       const browsing = options.browsing && memoryEnabled ? yield* options.browsing.pending(agentId) : [];
-      const instructions = memoryEnabled
-        ? yield* promptInstructionsFile(agent.workspacePath, []).pipe(Effect.orElseSucceed(() => null))
-        : null;
+      const instructions = memoryEnabled ? yield* promptInstructionsFile(agent.workspacePath, []) : null;
       const prompt = memoryReviewPrompt(
         agent,
         { ...base, memories: memoryEnabled ? redacted : [] },
