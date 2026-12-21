@@ -1,7 +1,11 @@
 import { attachmentMimeTypeForName, playableMediaKind } from "@openbot/contracts/attachment-files";
+import { attachmentReferenceIds } from "@openbot/contracts/attachment-references";
 import type { AttachmentSummary } from "@openbot/contracts/ipc";
-import { AttachmentCards, thumbnailLimitFor } from "@openbot/ui/features/conversation/AttachmentCards";
-import { messageFileReferences } from "@openbot/ui/features/conversation/FileReference";
+import {
+  AttachmentCards,
+  type AttachmentMediaSource,
+  thumbnailLimitFor,
+} from "@openbot/ui/features/conversation/AttachmentCards";
 import { ImageGeneration } from "@openbot/ui/features/conversation/ImageGeneration";
 import { ImageGallery, isLightboxImage } from "@openbot/ui/features/conversation/ImageLightbox";
 import { IMAGE_LOAD_RETRY_DELAYS_MS } from "@openbot/ui/features/conversation/image-load-retry";
@@ -24,6 +28,15 @@ function isPlayableMedia(attachment: AttachmentSummary): boolean {
 
 function isImage(attachment: AttachmentSummary): boolean {
   return attachment.kind === "image" || attachment.previewKind === "image";
+}
+
+function decodes(url: string): Promise<boolean> {
+  const image = new Image();
+  image.src = url;
+  return image.decode().then(
+    () => true,
+    () => false,
+  );
 }
 
 export function MessageFiles(props: {
@@ -54,14 +67,7 @@ export function MessageFiles(props: {
     loadedCopies.set(attachment.id, copy);
     return copy;
   };
-  const referencedIds = createMemo(
-    () =>
-      new Set(
-        messageFileReferences(props.text, props.attachments)
-          .filter((reference) => reference.kind === "attachment")
-          .map((reference) => reference.attachment.id),
-      ),
-  );
+  const referencedIds = createMemo(() => attachmentReferenceIds(props.text));
   const standalone = createMemo(() =>
     props.attachments.filter(
       (attachment) => !referencedIds().has(attachment.id) || isImage(attachment) || isPlayableMedia(attachment),
@@ -90,8 +96,12 @@ export function MessageFiles(props: {
       .catch(() => false)
       .then((loaded) => {
         if (disposed) return;
-        if (loaded && props.media.url(attachment.id)) {
+        const url = loaded ? props.media.url(attachment.id) : undefined;
+        if (url) {
           loading.delete(attachment.id);
+          void decodes(url).then((shown) => {
+            if (!shown && !disposed) markUnloaded(attachment.id);
+          });
           return;
         }
         const delay = loaded ? undefined : IMAGE_LOAD_RETRY_DELAYS_MS[attempt];
@@ -114,7 +124,7 @@ export function MessageFiles(props: {
     }
   });
   createEffect(
-    () => pictures().filter((attachment) => !attachment.previewUrl),
+    () => shownImages().filter(arriving),
     (waiting) => {
       for (const attachment of waiting) {
         if (shownBefore.has(attachment.id) || loading.has(attachment.id)) continue;
@@ -123,6 +133,15 @@ export function MessageFiles(props: {
       }
     },
   );
+  const cardMedia: AttachmentMediaSource = {
+    url: (id) => props.media.url(id),
+    load: (attachment, limit) => props.media.load(attachment, limit),
+    thumbnailLimit: props.media.thumbnailLimit,
+    thumbnailLimitFor: (attachment) =>
+      unloaded().has(attachment.id) ? -1 : thumbnailLimitFor(props.media, attachment),
+    generatedImageLimit: props.media.generatedImageLimit,
+    mediaLimit: props.media.mediaLimit,
+  };
   const open = (attachment: AttachmentSummary) => openAttachment(props.media, attachment);
   const save = (attachment: AttachmentSummary) => saveAttachment(props.media, attachment);
 
@@ -157,7 +176,7 @@ export function MessageFiles(props: {
       </Show>
       <Show when={files().length > 0}>
         <div class={props.mine ? "ch-files ch-files-user" : "ch-files"}>
-          <AttachmentCards attachments={files()} mediaSource={props.media} onPreview={open} onAction={save} />
+          <AttachmentCards attachments={files()} mediaSource={cardMedia} onPreview={open} onAction={save} />
         </div>
       </Show>
     </>

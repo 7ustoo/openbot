@@ -22,7 +22,10 @@ const chipPicture = `chart-${run}.png`;
 const noteFile = `notes-${run}.txt`;
 const namedFile = `plan-${run}.txt`;
 const galleryPictures = [`left-${run}.png`, `right-${run}.png`];
-const chipText = `Reply with the single word ok. Do not use tools. Here is the chart @[${chipPicture}](attachment:ID) and the plan @[${namedFile}](attachment:PLAN) for ${run}.`;
+const sharedPath = `Shared/projects/brief-${run}.md`;
+const chipText = `Reply with the single word ok. Do not use tools. Here is the chart @[${chipPicture}](attachment:ID) and the plan @[${namedFile}](attachment:PLAN) for ${run}. See ${sharedPath} too.`;
+const brokenPicture = `broken-${run}.png`;
+const brokenText = `Reply with the single word ok. Do not use tools. Broken picture for ${run}.`;
 const galleryText = `Reply with the single word ok. Do not use tools. Two pictures for ${run}.`;
 const channelName = `Pictures ${run}`;
 const channelText = `Channel chart @[${chipPicture}](attachment:ID) for ${run}.`;
@@ -35,6 +38,7 @@ interface MessageCheck {
   pictureCardShown: boolean;
   otherFileCardShown: boolean | null;
   namedFileChipOnly?: boolean;
+  sharedPathKept?: boolean;
 }
 
 interface Report {
@@ -42,6 +46,7 @@ interface Report {
   agentId: string;
   chat?: MessageCheck;
   gallery?: { tilesLoaded: number; pictureCardsShown: number };
+  brokenPicture?: { cardShown: boolean; largeShown: boolean };
   channel?: MessageCheck;
   panelWidth?: number;
   horizontalScroll?: boolean;
@@ -85,10 +90,14 @@ async function shot(page: Page, label: string): Promise<void> {
   report.screenshots.push(path);
 }
 
-async function importFiles(files: { name: string; color?: string; text?: string }[]): Promise<DraftAttachment[]> {
+async function importFiles(
+  files: { name: string; color?: string; text?: string; broken?: boolean }[],
+): Promise<DraftAttachment[]> {
   return host.page.evaluate(async (entries) => {
     const data = await Promise.all(
       entries.map(async (entry) => {
+        if (entry.broken)
+          return { name: entry.name, mimeType: "image/png", bytes: new TextEncoder().encode("not a picture") };
         if (entry.text !== undefined)
           return { name: entry.name, mimeType: "text/plain", bytes: new TextEncoder().encode(entry.text) };
         const canvas = document.createElement("canvas");
@@ -201,6 +210,13 @@ try {
     text: galleryText,
     attachmentDraftIds: gallery.map((file) => file.id),
   });
+  const [broken] = await importFiles([{ name: brokenPicture, broken: true }]);
+  assert.ok(broken, "The host did not import the broken picture.");
+  await host.page.evaluate((input) => window.openbot.agent.sendMessage(input), {
+    agentId,
+    text: brokenText,
+    attachmentDraftIds: [broken.id],
+  });
   const sent = await waitFor(
     host.page,
     "the host has both messages with their files",
@@ -279,6 +295,9 @@ try {
         .locator(".message-attachments")
         .getByRole("button", { name: english("attachment.preview", { name: namedFile }) })
         .count()) === 0,
+    sharedPathKept:
+      ((await chat.bubble.textContent()) ?? "").includes(sharedPath) &&
+      (await chat.bubble.getByRole("button", { name: /brief-/ }).count()) === 0,
   };
 
   const galleryBubble = userBubble(page, `Two pictures for ${run}.`);
@@ -304,6 +323,18 @@ try {
   };
   await galleryBubble.evaluate((element) => element.scrollIntoView({ block: "end" }));
   await shot(page, "2-chat-gallery");
+  await userBubble(page, `Broken picture for ${run}.`).waitFor({ timeout: UI_WAIT_MS });
+  const brokenCard = page
+    .locator(".message-attachments")
+    .getByRole("button", { name: english("attachment.preview", { name: brokenPicture }) });
+  report.brokenPicture = {
+    cardShown: await brokenCard
+      .first()
+      .waitFor({ timeout: UI_WAIT_MS })
+      .then(() => true)
+      .catch(() => false),
+    largeShown: await largePictureLoaded(page, brokenPicture),
+  };
   const layout = await page.evaluate(() => ({
     panelWidth: Math.round(document.querySelector(".ch-list")?.getBoundingClientRect().width ?? 0),
     horizontalScroll:
@@ -366,6 +397,9 @@ try {
     }
     assert.equal(report.chat.otherFileCardShown, true, "The text file is not shown as a card.");
     assert.equal(report.chat.namedFileChipOnly, true, "The file that the text names is not only a chip.");
+    assert.equal(report.chat.sharedPathKept, true, "The shared path in your message is not kept as text.");
+    assert.equal(report.brokenPicture.cardShown, true, "The broken picture has no file card.");
+    assert.equal(report.brokenPicture.largeShown, false, "The broken picture shows as a large picture.");
     assert.equal(report.gallery.tilesLoaded, 2, "The gallery does not show both pictures.");
     assert.equal(report.gallery.pictureCardsShown, 0, "The gallery pictures also show as cards.");
     assert.equal(report.horizontalScroll, false, "The panel scrolls sideways.");

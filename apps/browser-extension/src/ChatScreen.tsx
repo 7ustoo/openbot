@@ -4,7 +4,7 @@ import { QuestionPromptBubble } from "@openbot/ui/components/QuestionPromptBubbl
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { AgentActivityIndicator, nextAgentActivityLabel } from "@openbot/ui/features/conversation/AgentActivity";
 import { MarkdownMessageText } from "@openbot/ui/features/conversation/MarkdownMessageText";
-import { RichMessageText, safeBrowserUrl } from "@openbot/ui/features/conversation/RichMessageText";
+import { safeBrowserUrl } from "@openbot/ui/features/conversation/RichMessageText";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { avatarAgent, bubbleColors, composerAgents, lookProfile } from "./agent-look";
@@ -12,6 +12,7 @@ import { ChatComposer } from "./ChatComposer";
 import { MessageFiles, openAttachment } from "./MessageFiles";
 import { createMenuPresence } from "./menu-presence";
 import { stickToBottom } from "./stick-to-bottom";
+import { UserMessageText } from "./UserMessageText";
 import { isChatMessage, type OpenChat, type Workspace } from "./workspace";
 
 const SLIDE_MS = 340;
@@ -235,7 +236,7 @@ function ChatView(props: ChatScreenProps & { chat: OpenChat; agent: ClientAgentS
                     when={message().author !== "user"}
                     fallback={
                       <div class="ch-bubble ch-user">
-                        <RichMessageText
+                        <UserMessageText
                           body={message().text}
                           agents={mentionAgents()}
                           attachments={message().attachments}
