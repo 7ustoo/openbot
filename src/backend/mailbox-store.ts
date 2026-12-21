@@ -2442,13 +2442,13 @@ export class MailboxStore {
     const sender = this.#teammateSender(delivery, messages);
     if (sender === null) return false;
     const lane = this.#laneOf(delivery, messages);
-    return this.#queuedFor(delivery.recipientAgentId).some(
+    const nearestLater = this.#queuedFor(delivery.recipientAgentId).find(
       (later) =>
         compareQueueOrder(delivery, later) < 0 &&
         this.#teammateSender(later, messages) === sender &&
-        this.#laneOf(later, messages) === lane &&
-        !this.#isHeldReply(later, messages),
+        this.#laneOf(later, messages) === lane,
     );
+    return nearestLater !== undefined && !this.#isHeldReply(nearestLater, messages);
   }
 
   #teammateSender(delivery: StoredDelivery, messages?: ReadonlyMap<string, StoredMessage>): string | null {
