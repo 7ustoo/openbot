@@ -2047,8 +2047,10 @@ if (!hasSingleInstanceLock) {
       void requestDesktopNotificationPermission(built.notificationPreference, language.translate).catch((error) =>
         logger.warn("Unable to ask for notification permission:", toLogValue(error)),
       );
+      const canAskScreen = (mode: "area" | "quick") =>
+        mode === "quick" ? built.screenAsk.hasWorkspace : built.screenAsk.hasAgent;
       const openScreen = (mode: "area" | "quick") => {
-        if (!built.screenAsk.hasWorkspace) reopenMainWindow();
+        if (!canAskScreen(mode)) reopenMainWindow();
         else if (mode === "quick") built.screenAsk.openMode();
         else built.screenAsk.open();
       };
@@ -2073,7 +2075,7 @@ if (!hasSingleInstanceLock) {
             ? {
                 icon: loadMenuBarIcon(),
                 version: app.isPackaged ? app.getVersion() : developmentVersion,
-                canAskScreen: () => built.screenAsk.hasWorkspace,
+                canAskScreen,
                 screenShortcut: () => built.screenAsk.accelerator,
                 modeShortcut: () => built.screenAsk.modeAccelerator,
                 toggle: () => {

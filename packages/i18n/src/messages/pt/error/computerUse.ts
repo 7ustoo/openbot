@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Esta versão do OpenBot não tem nenhum aplicativo para arrastar.",
   "error.computerUse.helpWindowChanged": "A janela de ajuda de permissões mudou antes de o arrasto começar.",
   "error.computerUse.noAppToShow": "Esta versão do OpenBot não tem nenhum aplicativo para mostrar.",
-  "error.computerUse.screenModel": "O Glide precisa de um agente Codex ou Claude cujo modelo esteja disponível.",
+  "error.computerUse.screenModel": "O Glide precisa de um modelo disponível do Codex ou Claude que possa ler imagens.",
   "error.computerUse.assistantFailed": "O assistente não conseguiu concluir esta etapa. Tente novamente.",
   "error.computerUse.findTarget":
     "Permita o acesso à tela para encontrar esse item. Você também pode mover o ponteiro até ele e dizer “Mark here”.",

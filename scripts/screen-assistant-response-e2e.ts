@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import type { ScreenAssistantView } from "@openbot/contracts/ipc";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
-import { glideCanClear, glideClear, glideReady, glideType } from "./glide-panel-e2e-support";
+import {
+  glideCanClear,
+  glideClear,
+  glideReady,
+  glideTextField,
+  glideWaitForSend,
+  openTestGlide,
+} from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client");
@@ -89,26 +96,7 @@ const ink = () =>
 try {
   assert.ok(!ink());
   for (const p of panels()) assert.equal(await p.getByRole("region").count(), 0);
-  const target = await page.evaluate(async () => {
-    const api = window.openbot;
-    const server = (await api.servers.list()).find((item) => item.active);
-    if (
-      server?.state !== "online" ||
-      (server.kind === "remote" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(server.apiUrl ?? "").hostname))
-    )
-      throw Error("Use a local development host.");
-    const agent = (await api.agent.listAgents(server.id)).find(
-      (a) =>
-        a.provider === "codex" && (!a.providerAccountId || a.providerAccountId === "default") && a.fastMode !== false,
-    );
-    if (!agent) throw Error("No default Codex agent with Fast available.");
-    const offer = (await api.agent.listModels(server.id)).find(
-      (m) => m.id === "gpt-6.1-terra" && m.provider === "codex",
-    );
-    if (offer?.fastServiceTier !== "priority") throw Error("Terra Fast is unavailable.");
-    return { agentId: agent.id, serverId: server.id };
-  });
-  await page.evaluate((target) => window.openbot.screenAsk.openMode(target), target);
+  const target = await openTestGlide(page, suite === "provider" ? "codex" : undefined);
   const panel = await waitFor(
     page,
     "a fresh panel",
@@ -126,28 +114,21 @@ try {
       const host: Probe = window;
       window.addEventListener(
         "submit",
-        () => {
+        (event) => {
           const sample: EventSample = { start: now() };
           host.responseSample = sample;
-          const feedback = () => {
-            if (sample.receipt !== undefined) return;
+          const form = event.target;
+          if (!(form instanceof HTMLFormElement)) return;
+          const observer = new MutationObserver(() => {
+            if (host.responseSample !== sample || form.getAttribute("aria-busy") !== "true") return;
+            observer.disconnect();
             sample.receipt = now();
             requestAnimationFrame(() => {
               sample.feedbackFrame = now();
             });
-          };
-          queueMicrotask(() => {
-            if (document.querySelector('[aria-busy="true"]')) feedback();
           });
-          const status = document.querySelector('[role="status"]');
-          if (status) {
-            const observer = new MutationObserver(() => {
-              observer.disconnect();
-              if (host.responseSample === sample) feedback();
-            });
-            observer.observe(status, { childList: true, subtree: true, characterData: true });
-            requestAnimationFrame(() => requestAnimationFrame(() => observer.disconnect()));
-          }
+          observer.observe(form, { attributes: true, attributeFilter: ["aria-busy"] });
+          requestAnimationFrame(() => requestAnimationFrame(() => observer.disconnect()));
         },
         true,
       );
@@ -161,8 +142,7 @@ try {
     });
     let installed = false;
     for (const [key, text, kind, ...expected] of suite === "local" ? local : suite === "shapes" ? shapes : complex) {
-      await glideType(panel);
-      const box = panel.getByRole("textbox");
+      const box = await glideTextField(panel);
       await box.fill(text);
       const canvas = await waitFor(page, "a prepared overlay", async () => ink(), Boolean, 15000);
       assert.ok(canvas);
@@ -191,9 +171,7 @@ try {
         const host: Probe = window;
         delete host.responseSample;
       });
-      const mute = panel.getByRole("button", { name: "Mute the microphone", pressed: true });
-      if (await mute.isVisible()) await mute.click();
-      await panel.getByRole("button", { name: "Open microphone", pressed: false }).waitFor();
+      assert.equal(await panel.getByRole("button", { name: "Mute the microphone" }).count(), 0);
       result.attempts++;
       writeReport(name, result);
       await box.press("Enter");
@@ -253,9 +231,9 @@ try {
       writeReport(name, result);
       process.stdout.write(`${JSON.stringify(row)}\n`);
       if (suite === "local" || process.argv.includes("--expect-local")) assert.ok(!view.model);
-      if (suite === "provider") assert.equal(view.model, "gpt-6.1-terra");
+      if (suite === "provider") assert.equal(view.model, target.model);
       if (view.error) throw Error("Glide could not complete a command.");
-      await box.waitFor({ state: "hidden", timeout: 6000 });
+      await glideWaitForSend(panel);
       await glideClear(panel);
       await waitFor(
         page,

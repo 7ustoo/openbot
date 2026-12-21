@@ -2117,15 +2117,6 @@ Network traffic can also occur when:
   transcript is not added to the chat; no recording is kept. OpenAI handles the audio and the text
   under its own policy and the user's ChatGPT plan. The setting is saved in `speech-preference.json`
   in the application data folder. It is off by default;
-- the user turns on Codex live voice in **Settings → Glide** and speaks to Glide. OpenBot opens a
-  realtime voice session with OpenAI through the default Codex sign-in of this computer, as above,
-  also when Glide uses an agent on a joined server. The session starts when the microphone turns
-  on. The microphone audio then goes from this computer to OpenAI, and the spoken reply comes back,
-  until the user mutes the microphone or closes Glide. OpenAI gets the Glide voice instructions and
-  the voice name. It does not get screen pictures or the chat history. The voice sends each request
-  to Glide on this computer, not to the agent's chat. Glide's short reply, with secrets masked, then
-  goes to OpenAI to be spoken. No transcript or recording is kept. The setting is saved in the
-  local storage of the app window. It is off by default;
 - a member of a server that this computer hosts starts live voice in an agent's chat from their
   desktop or phone. The member's device sends a WebRTC offer to this computer through the Team API,
   and OpenBot answers it as above, with the Codex sign-in of this computer: the call uses the ChatGPT
@@ -2799,12 +2790,19 @@ A highlight leaves the text visible. Check the selection for sensitive informati
 The host of the chat stores the attachment. The agent’s provider can receive it. On a joined server,
 the picture comes from your computer and the selected area goes to that server.
 
-When you open **Glide** directly, the microphone and screen capture are off.
-OpenBot loads an empty drawing window on this computer. This step does not contact a model.
-When you open the text field, start the microphone or allow screen control, OpenBot can
-prepare an empty session on the selected Codex account. On a joined server that supports
-this step, the preparation request contains only the agent ID. This step sends no text,
-audio or picture from you to the model.
+When you open **Glide** directly, the microphone and screen control are on by default.
+In **Settings > Glide**, select the input mode and choose whether to share the screen.
+These settings and the push-to-talk key stay on this computer. The push-to-talk key works
+while Glide has focus. Glide records while you hold the key or the microphone button.
+Release it to send your request. If Glide loses focus during a hold, it discards that recording.
+Typing mode stops microphone capture and discards pending recordings. A typed request
+does not start the microphone. Screen access is a separate setting.
+
+Glide uses the active server and its default provider account. You can choose a model
+for Glide. It does not need a chat agent. The server records usage separately for Glide.
+OpenBot can prepare an empty session on the Codex account. A preparation request to a
+joined server identifies Glide and can include the model and Fast mode setting. It
+contains no chat agent ID, request text, audio or picture.
 You can type a request or turn on only the microphone. OpenBot can show its pointer,
 check that it heard you and change the size or color of a reply without a model request.
 OpenBot can draw simple shapes, labels and flows on the overlay without a model request.
@@ -2858,9 +2856,10 @@ Waiting requests stay in memory on this computer. OpenBot can send related click
 to the model together. Clearing the queue cancels waiting requests. It cannot recall a
 request that OpenBot already sent to a provider.
 
-**Start** requests screen control and starts the microphone after confirmation.
-You can also select **Allow screen control** without starting the microphone.
-Check the agent, server and display in the confirmation. The assistant can then see the
+Screen control starts when Glide opens, also when the microphone is off.
+To use Glide without it, turn off **Share the screen** in **Settings > Glide**.
+If you turn it off while Glide can see the screen, Glide closes.
+With screen control on, Glide can see the
 entire display, open apps, click, and type on this computer with Computer Use.
 While access is on, OpenBot can check the display for changes even between tasks.
 It covers the area behind the control. It keeps only the latest changed picture in memory
@@ -2874,8 +2873,8 @@ answers. It can compare pictures on your computer to send fewer requests when th
 does not change. It keeps up to three small earlier pictures in memory and adds them below the current
 picture. A new task, Stop or the end of observation clears them. The server uses a temporary
 file for each picture and removes it after the step.
-Say “Stop” to interrupt a task. Select **Stop screen control** or close the control to end access.
-You must confirm again each time you turn it on. An action or request already sent can still finish.
+Say “Stop” to interrupt a task. Close Glide to end access.
+When **Share the screen** is on, Glide uses that choice without asking again. An action or request already sent can still finish.
 
 When you start **Glide** from a selection, OpenBot asks for confirmation before it
 starts the microphone and includes pictures of that area. The area and the black covers
@@ -2885,11 +2884,11 @@ This option leaves the agent’s Computer Use permissions unchanged.
 
 Both ways to start Glide use the dictation service you selected in **Settings > Voice**.
 A cloud service or your own voice server can receive the audio, including “Stop” and “Close Glide”.
-OpenBot handles these commands on your computer. It does not send them to the agent. When a spoken request
-needs the agent, OpenBot sends the text without the recording. With the microphone on,
-the quick panel listens during work and transcription. It keeps up to 12 more spoken
-requests in memory for transcription in order. Stop clears pending audio and keeps
-the microphone on. Mute and Close clear pending audio and stop the microphone.
+OpenBot handles these commands on your computer. For other spoken requests, OpenBot
+sends the text to the model without the recording when a model is necessary.
+With an open microphone, the quick panel listens during work and transcription.
+It keeps up to 12 more spoken requests in memory for transcription in order.
+Stop clears pending audio. Mute and Close also stop microphone capture.
 An audio request already sent to a dictation service can still finish. You can type while muted.
 
 **Smart Turn** is off by default. When you turn it on, the desktop app can use up to the last

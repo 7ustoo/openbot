@@ -178,10 +178,12 @@ import {
   DEFAULT_PROVIDER_ACCOUNT_ID,
   DEFAULT_RESPONSE_STYLE,
   GITHUB_CONNECTOR_MCP_SERVER_NAME,
+  GLIDE_USAGE_ID,
   type HostSharedInstructions,
   isAgentAnswer,
   isContextResetMarker,
   isCustomProviderHarness,
+  isGlideModel,
   type MacPermissionId,
   type MediaApprovalCreditsSetting,
   type MediaApprovalOffer,
@@ -312,13 +314,7 @@ import {
 import type { ImageFitter } from "./agent/image-reader";
 import { InstructionsChanges } from "./agent/instructions-changes";
 import type { AgentLibraryFolders } from "./agent/library-folder-tools";
-import {
-  LiveVoice,
-  type LiveVoiceOwner,
-  type LiveVoiceRelayed,
-  type LiveVoiceReply,
-  type LiveVoiceRoute,
-} from "./agent/live-voice";
+import { LiveVoice, type LiveVoiceOwner, type LiveVoiceRelayed, type LiveVoiceReply } from "./agent/live-voice";
 import { MailboxSync } from "./agent/mailbox-sync";
 import { type GitHubConnectorSource, McpGateway, type TestMcpServerOptions } from "./agent/mcp-gateway";
 import { isMcpTaskSender } from "./agent/mcp-task-access";
@@ -397,6 +393,7 @@ import { localTimezone } from "./agent/routine-tools";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
 import { redactScreenAnswer, screenInkObserver } from "./agent/screen-assistant-ink";
 import {
+  SCREEN_ASSISTANT_PROVIDERS,
   screenAssistantModel,
   screenAssistantOutput,
   screenAssistantPrompt,
@@ -2959,6 +2956,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (
         input.agentId &&
         input.agentId !== WORKFLOWS_USAGE_ID &&
+        input.agentId !== GLIDE_USAGE_ID &&
         !this.listAgents().some((agent) => agent.id === input.agentId)
       )
         throw new Error(sourceText("error.team.agentNotFound"));
@@ -3937,11 +3935,43 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return { separate, model, scope, current };
   }
 
+  #glideModel(choice: ScreenAssistantPreparation) {
+    const models = this.#startingModels().filter(isGlideModel);
+    const selected = choice.model
+      ? models.find((option) => option.id === choice.model)
+      : runnableStartingChoice(models, this.#preference(), this.getStatus().providers ?? [], {
+          developmentDefaults: this.#developmentDefaults,
+          providerAvailable: (provider) => this.#providerAvailable(provider),
+        })?.model;
+    return selected
+      ? screenAssistantModel({ provider: selected.provider, model: selected.id }, [selected], choice)
+      : null;
+  }
+
+  readonly #listedGlideModel = Effect.fn("AgentService.listedGlideModel")(function* (
+    this: AgentService,
+    choice: ScreenAssistantPreparation,
+  ) {
+    const listed = this.#glideModel(choice);
+    if (listed) return listed;
+    yield* Effect.forEach(
+      SCREEN_ASSISTANT_PROVIDERS,
+      (provider) => this.#providers.listProviderModels(provider).pipe(Effect.ignore),
+      { concurrency: "unbounded", discard: true },
+    );
+    return this.#glideModel(choice);
+  });
+
   readonly prepareScreenAssistant = Effect.fn("AgentService.prepareScreenAssistant")(function* (
     this: AgentService,
     input: ScreenAssistantPreparation,
   ) {
     if (this.#stopping) return;
+    if ("glide" in input) {
+      const model = this.#glideModel(input);
+      if (model?.provider === "codex") yield* this.#warmGenerations.prepareScreen(model);
+      return;
+    }
     const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
     if (agent?.provider !== "codex") return;
     const { model, scope, separate } = this.#screenModel(agent, input);
@@ -3955,21 +3985,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       onDrawing?: (prefix: string, redact: (text: string) => string) => void,
     ) {
       const failed = (message: string) => new ProfileGenerationFailed({ cause: new Error(message) });
-      const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
-      if (!agent) return yield* failed(sourceText("error.agent.gone"));
       if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
-      const provider = agent.provider;
+      const agent =
+        "glide" in input ? undefined : this.listAgents().find((candidate) => candidate.id === input.agentId);
+      if (!("glide" in input) && !agent) return yield* failed(sourceText("error.agent.gone"));
+      const glide = "glide" in input ? yield* this.#listedGlideModel(input) : null;
+      const provider = agent?.provider ?? glide?.provider;
       if (provider !== "codex" && provider !== "claude")
         return yield* failed(sourceText("error.computerUse.screenModel"));
       yield* this.#providers.ensureProvider(provider);
       if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
       if (this.#profileClients.busy()) return yield* failed(sourceText("error.agent.sideQuestionBusy"));
-      const { model, scope, separate, current } = this.#screenModel(agent, input);
+      const { model, scope, separate, current } = agent
+        ? this.#screenModel(agent, input)
+        : { model: glide, scope: undefined, separate: false, current: () => !this.#stopping };
       if (!model) return yield* failed(sourceText("error.computerUse.screenModel"));
       const usage = sideSessionUsageObserver(
         "screen-assistant",
         this.#store.database.usage,
-        agent.id,
+        agent?.id ?? GLIDE_USAGE_ID,
         provider,
         model.id,
       );
@@ -3995,7 +4029,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             scope,
             current,
           );
-        const client = this.#providers.createProfileClient(provider, agent.providerAccountId);
+        const client = this.#providers.createProfileClient(provider, agent?.providerAccountId);
         return this.#profileClients.run(client, (cancelled) =>
           generateTextWithoutTools(
             client,
@@ -8018,22 +8052,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#liveVoice.stop(sessionId, memberId);
   }
 
-  startGlideVoice(
-    sdp: string,
-    voice: CodexLiveVoice | null,
-    route: LiveVoiceRoute,
-  ): Effect.Effect<VoiceLiveSession, AgentLifecycleFailed> {
-    return this.#liveVoice
-      .startRouted(sdp, voice, route)
-      .pipe(
-        Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "startGlideVoice", cause: failure.cause })),
-      );
-  }
-
-  sayGlideVoice(sessionId: string, text: string): void {
-    this.#liveVoice.say(sessionId, text);
-  }
-
   geminiLiveAvailable(): boolean {
     return this.#geminiLive.available();
   }
@@ -8139,7 +8157,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   readonly #liveVoiceRelay = Effect.fn("AgentService.liveVoiceRelay")(function* (
     this: AgentService,
-    agent: AgentSummary | undefined,
+    agent: AgentSummary,
   ) {
     const codexFailure = (cause: unknown) => ({
       cause: this.#providers.signInRequired("codex") ? new Error(sourceText("error.voice.live.signIn")) : cause,

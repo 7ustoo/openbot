@@ -44,6 +44,7 @@ const assistant = new ScreenAssistant({
     navigationWithoutField: unexpected,
     containsPoints: unexpected,
     focusAt: unexpected,
+    besidePopover: unexpected,
     prepareClick: unexpected,
     perform: unexpected,
   },

@@ -16,6 +16,7 @@ import { RemoteComputerUse } from "../src/main/client-computer-use";
 import { CuaDriverActionTap } from "../src/main/cua-driver-action-tap";
 import { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
 import { parseAnswerLine } from "../src/main/cua-driver-structured-text";
+import { createExternalLinkPreferenceStore, ExternalLinkOpener } from "../src/main/external-link-opener";
 import { ScreenAssistant } from "../src/main/screen-assistant";
 import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
@@ -41,6 +42,12 @@ const size = { width: 1000, height: 640 };
 let switched = false;
 let otherDisplayInFront = true;
 let besideFront = false;
+let popoverInFront = false;
+let consentInFront = false;
+let inputRefused = false;
+const popover = { x: -1200, y: 20, width: 200, height: 100 };
+const consent = { x: -1200, y: 200, width: 200, height: 160 };
+const popoverPoint = { x: 312, y: 25 };
 let activePid = 0;
 let moved = false;
 let title = "Draft";
@@ -102,6 +109,7 @@ const daemon = createServer((socket) => {
         const { name, args } = message;
         assert.ok(typeof name === "string" && isDynamicRecord(args));
         if (name === "list_windows") {
+          events.emit("windows");
           const front = {
             ...target,
             app_name: systemDialog ? "SecurityAgent" : target.app_name,
@@ -121,6 +129,20 @@ const daemon = createServer((socket) => {
                 bounds: { ...front.bounds, x: 12 },
               },
               { ...front, pid: 4400, window_id: 60, z_index: 20, is_on_screen: false },
+              ...(consentInFront
+                ? [
+                    {
+                      ...front,
+                      pid: 4700,
+                      window_id: 104,
+                      z_index: 60,
+                      title: "",
+                      app_name: "UserNotificationCenter",
+                      bounds: consent,
+                    },
+                  ]
+                : []),
+              ...(popoverInFront ? [{ ...front, window_id: 77, z_index: 12, title: "", bounds: popover }] : []),
               front,
               ...(besideFront
                 ? [{ ...front, pid: 4600, window_id: 103, z_index: 5, app_name: "Browser", bounds: display }]
@@ -149,6 +171,11 @@ const daemon = createServer((socket) => {
             socket.write(
               `${JSON.stringify({ ok: false, error: "Background drag is unavailable for this Electron window on macOS." })}\n`,
             );
+            continue;
+          }
+          if (inputRefused) {
+            inputRefused = false;
+            socket.write(`${JSON.stringify({ ok: false, error: "The element is stale." })}\n`);
             continue;
           }
           if (permissionRequest) {
@@ -187,6 +214,16 @@ const driver = new RemoteComputerUse({
 });
 let sharing = false;
 const openedPages: string[] = [];
+let defaultBrowser = "Firefox.app";
+const links = new ExternalLinkOpener({
+  preference: createExternalLinkPreferenceStore(join(work, "links.json")),
+  platform: "darwin",
+  defaultBrowserName: () => defaultBrowser,
+  openDefault: async (url) => {
+    openedPages.push(url);
+  },
+  onFallback: () => assert.fail("Unexpected browser fallback"),
+});
 const desktop = new ScreenAssistantDesktop({
   nativeButtons: () => true,
   frontmostApp: (pid) => activePid === pid,
@@ -199,10 +236,7 @@ const desktop = new ScreenAssistantDesktop({
   agentColor: "#3b93f0",
   serverName: "Fixture",
   permitted: () => sharing,
-  openPage: (url: string) =>
-    Effect.sync(() => {
-      openedPages.push(url);
-    }),
+  openPage: (url: string) => links.open(url),
   toDesktop: (rect) => rect,
   coveringWindows: () => new Set(),
 });
@@ -224,6 +258,7 @@ const codexAgent = { provider: "codex", model: "gpt-6.1-terra" } as const;
 const claudeAgent = { provider: "claude", model: "claude-haiku-5-5" } as const;
 const holdNarration = Promise.withResolvers<void>();
 const plans: DynamicRecord[] = [];
+const unplanned: string[] = [];
 const requests: string[] = [];
 let view: ScreenAssistantView | undefined;
 const states: ScreenAssistantView[] = [];
@@ -232,6 +267,7 @@ const rawFrames: Uint8Array[] = [];
 let screenshots = 0;
 let fixedFrame: number | undefined;
 let interrupted = 0;
+let modelTeardown = Promise.resolve();
 let disposed = false;
 let lateFrame = false;
 const drawings: ReturnType<typeof observeInk>[] = [];
@@ -241,6 +277,7 @@ let cursorReads = 0;
 const previews: ({ x: number; y: number } | null)[] = [];
 const assistant = new ScreenAssistant({
   desktop,
+  linkBrowser: () => links.browserName(),
   surface: {
     display,
     panel: () => ({ x: -950, y: 0, width: 300, height: 110 }),
@@ -279,6 +316,7 @@ const assistant = new ScreenAssistant({
       }
       requests.push(prompt);
       const plan = plans.shift();
+      if (!plan) unplanned.push(prompt.split("\n").at(-1) ?? prompt);
       assert.ok(plan, "No decision for this step");
       assert.equal(image, sharing ? `fixture-${screenshots}` : undefined);
       events.emit("request");
@@ -287,7 +325,7 @@ const assistant = new ScreenAssistant({
           Effect.ensuring(
             Effect.sync(() => {
               interrupted++;
-            }),
+            }).pipe(Effect.andThen(Effect.promise(() => modelTeardown))),
           ),
         );
       const agent = requests.length % 2 ? codexAgent : claudeAgent;
@@ -333,6 +371,16 @@ async function turn(text: string, ...replies: DynamicRecord[]) {
   say(text);
   await idle();
   assert.equal(plans.length, 0);
+  assert.deepEqual(unplanned, [], text);
+  return latest();
+}
+async function rejectedTurn(text: string, plan: DynamicRecord) {
+  plans.push(...Array.from({ length: 12 }, () => plan));
+  say(text);
+  await idle();
+  assert.ok(plans.length > 0 && plans.length < 12, text);
+  plans.length = 0;
+  assert.deepEqual(unplanned, [], text);
   return latest();
 }
 const actions = (summary: string, ...list: DynamicRecord[]) => ({ mode: "done", summary, actions: list });
@@ -384,6 +432,7 @@ async function checkInkPreview() {
   const invalid = await hold(sketchRequest, { raw: "invalid" });
   drawings.at(-1)?.(alternate, keep);
   assert.equal(latest().marks[0]?.text, "Changed");
+  plans.push({ raw: "invalid" });
   invalid();
   await idle();
   assert.ok(latest().error);
@@ -678,7 +727,7 @@ try {
     ["x", "label", 100, 100, 400, 200, "Hi", "extra"],
     ["x", "path", 100, 100, 400, 200, { points: [[-5, 800]] }],
   ]) {
-    const invalidMark = await turn("Update the diagram.", { mode: "done", marks: [invalid] });
+    const invalidMark = await rejectedTurn("Update the diagram.", { mode: "done", marks: [invalid] });
     assert.ok(invalidMark.error);
     assert.deepEqual(invalidMark.marks, revision.marks);
   }
@@ -804,7 +853,7 @@ try {
   assert.equal(page.error, null);
   assert.equal(received.length, beforeOpen);
   assert.deepEqual(openedPages, ["https://sketch.example/board"]);
-  assert.match(requests.at(-1) ?? "", /Opened https:\/\/sketch\.example\/board in a new tab/u);
+  assert.match(requests.at(-1) ?? "", /Sent https:\/\/sketch\.example\/board to the configured browser/u);
   assert.match(requests.at(-1) ?? "", /Input sent: Open Sketch\. /u);
   const size = { width: 1000, height: 1000 };
   for (const url of [
@@ -817,6 +866,79 @@ try {
   checked(
     "A website opens through the OpenBot link opener, not the driver, the next step learns that the page opened, and only an https address without sign-in details is accepted",
   );
+  const siteQuestion = { mode: "ask", reply: "Do you mean Sketch Board?" };
+  const refused = { mode: "done", reply: "I cannot open Sketch Board in Firefox." };
+  const siteRequest = "Uh do you mind opening Sketch Bored in my Firefox?";
+  const siteURL = "https://sketch.example/new";
+  const openSite = { ...actions("Open Sketch Board.", { kind: "open", url: siteURL }), mode: "continue", nextMs: 0 };
+  const firstSiteStep = requests.length;
+  plans.push(siteQuestion);
+  say(siteRequest, true);
+  await idle();
+  plans.push(refused, openSite, { mode: "done", reply: "The board is open." });
+  say("Yes.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(plans.length, 0);
+  assert.equal(requests.length, firstSiteStep + 4);
+  assert.match(requests[firstSiteStep + 1] ?? "", /"linkBrowser":"Firefox"/u);
+  const retryPrompt = requests[firstSiteStep + 2] ?? "";
+  assert.match(retryPrompt, /"linkBrowser":"Firefox"/u);
+  assert.match(retryPrompt, /"pendingRequest":"Uh do you mind opening Sketch Bored in my Firefox\?"/u);
+  assert.match(retryPrompt, /Do you mean Sketch Board\?/u);
+  assert.match(requests.at(-1) ?? "", /"control":false/u);
+  assert.equal(latest().reply?.text, "The board is open.");
+  assert.equal(received.length, beforeOpen);
+  assert.deepEqual(openedPages, ["https://sketch.example/board", siteURL]);
+  checked(
+    "A voice confirmation keeps the website and browser. After an empty decision, Glide checks once and opens one tab.",
+  );
+  await turn(siteRequest, siteQuestion);
+  const secondRefusal = await turn("Yes.", refused, refused);
+  assert.equal(secondRefusal.error, null);
+  assert.equal(secondRefusal.reply?.text, refused.reply);
+  await turn(siteRequest, siteQuestion);
+  const declined = await turn("No.", { mode: "done", reply: "Cancelled." });
+  assert.equal(declined.error, null);
+  assert.doesNotMatch(requests.at(-1) ?? "", /"linkBrowser"/u);
+  await turn("Open Sketch Bored in Safari.", siteQuestion);
+  const otherBrowser = await turn("Yes.", { mode: "done", reply: "Safari is not the selected browser." });
+  assert.equal(otherBrowser.error, null);
+  assert.doesNotMatch(requests.at(-1) ?? "", /"linkBrowser"/u);
+  assert.equal(openedPages.length, 2);
+  assert.equal(received.length, beforeOpen);
+  checked("The check stops after one decision. Glide skips it for a negative answer or a different browser.");
+  for (const action of [
+    { kind: "click", x: 124, y: 222 },
+    { kind: "focus", app: "Firefox" },
+  ]) {
+    await turn(siteRequest, siteQuestion);
+    const blocked = await turn("Yes.", refused, actions("Use another action.", action));
+    assert.equal(blocked.reply?.text, refused.reply);
+    assert.equal(blocked.error, null);
+  }
+  await turn(siteRequest, siteQuestion);
+  defaultBrowser = "Safari.app";
+  const changedBrowser = await turn("Yes.", refused);
+  assert.equal(changedBrowser.error, null);
+  assert.doesNotMatch(requests.at(-1) ?? "", /"linkBrowser"/u);
+  defaultBrowser = "Firefox.app";
+  assert.equal(openedPages.length, 2);
+  assert.equal(received.length, beforeOpen);
+  checked("The extra check cannot click, focus an app, or continue after a change of browser.");
+  await turn(siteRequest, { ...openSite, mode: "done", memory: "The board is open.", reply: "Ready." });
+  const afterOpen = await turn("Yes.", { mode: "done", reply: "Ready." });
+  assert.equal(afterOpen.error, null);
+  assert.doesNotMatch(requests.at(-1) ?? "", /"linkBrowser"/u);
+  await turn(siteRequest, siteQuestion);
+  sharing = false;
+  const noSharing = await turn("Yes.", { mode: "done", reply: "Screen sharing is off." });
+  assert.equal(noSharing.error, null);
+  assert.doesNotMatch(requests.at(-1) ?? "", /"linkBrowser"/u);
+  sharing = true;
+  assert.equal(openedPages.length, 3);
+  assert.equal(received.length, beforeOpen);
+  checked("A completed action and a change to screen sharing cannot trigger a second attempt.");
   const count = received.length;
   const draft = await turn(
     "Open Drafts and enter sample text.",
@@ -902,7 +1024,7 @@ try {
     await turn(cue, { mode: "done", reply: "No input." });
     assert.equal(received.length, afterKeys);
   }
-  const mixedDrawing = await turn("Change the diagram.", {
+  const mixedDrawing = await rejectedTurn("Change the diagram.", {
     ...actions("Move the focus.", { kind: "key", name: "tab" }),
     marks: [["a", "box", 80, 200, 320, 280]],
   });
@@ -1096,11 +1218,11 @@ try {
     '["done",20,600,"Off window"]',
     '["watch",400,220,"Select the circle"]',
   ]) {
-    const rejected = await turn("Click the circle.", { raw });
+    const rejected = await rejectedTurn("Click the circle.", { raw });
     assert.ok(rejected.error);
     assert.equal(received.length, before);
   }
-  const unrelated = await turn("What is on my screen?", short);
+  const unrelated = await rejectedTurn("What is on my screen?", short);
   assert.ok(unrelated.error);
   assert.equal(received.length, before);
   checked("Only a complete single click can use a short reply. Confirmations and target checks still apply.");
@@ -1155,6 +1277,68 @@ try {
   besideFront = false;
   before = received.length;
   checked("A step that points at a window behind the front window brings that window forward and plans again.");
+  popoverInFront = true;
+  const bothButtons = actions(
+    "Press two buttons",
+    { kind: "click", x: 300, y: 220 },
+    { kind: "click", x: 400, y: 220 },
+  );
+  const underPopover = await turn("Press both buttons in the document.", bothButtons);
+  assert.equal(underPopover.error, null);
+  assert.deepEqual(
+    received.slice(before).map((call) => [call.name, call.args.window_id]),
+    [
+      ["click", 42],
+      ["click", 42],
+    ],
+  );
+  before = received.length;
+  const inPopover = await turn(
+    "Close the tip.",
+    actions("Close the tip", { kind: "click", ...popoverPoint }, { kind: "wait", ms: 30 }),
+  );
+  assert.equal(inPopover.error, null);
+  assert.deepEqual(
+    received.slice(before).map((call) => [call.name, call.args.window_id]),
+    [["click", 77]],
+  );
+  popoverInFront = false;
+  before = received.length;
+  checked("A tip above its window does not block input. Glide sends each click to the tip or to the window below it.");
+  consentInFront = true;
+  const besideConsent = await turn("Click a button.", actions("Press a button", { kind: "click", x: 400, y: 220 }));
+  assert.equal(besideConsent.error, null);
+  assert.match(requests.at(-1) ?? "", /"front":"Sketch"/u);
+  assert.deepEqual(
+    received.slice(before).map((call) => [call.name, call.args.window_id]),
+    [["click", 42]],
+  );
+  before = received.length;
+  const onConsent = await rejectedTurn("Click a button.", actions("Press a button", { kind: "click", x: 300, y: 180 }));
+  assert.ok(onConsent.error);
+  assert.equal(received.length, before);
+  consentInFront = false;
+  checked("A macOS consent dialog does not become the front window, and Glide never sends a click to it.");
+  inputRefused = true;
+  const refusedOnce = await turn("Click a button", actions("Choose a button", { kind: "click", x: 400, y: 220 }), {
+    mode: "done",
+    reply: "The button is pressed.",
+  });
+  assert.equal(refusedOnce.error, null);
+  assert.equal(refusedOnce.reply?.text, "The button is pressed.");
+  assert.match(requests.at(-1) ?? "", /computer did not accept the last step/u);
+  assert.equal(received.length, before);
+  checked("When the driver refuses an input, Glide looks at a fresh picture and plans again.");
+  const unreadableOnce = await turn(
+    "Click the circle.",
+    { raw: "Sure, one moment." },
+    { raw: '["done",400,220,"Select the circle"]' },
+  );
+  assert.equal(unreadableOnce.error, null);
+  assert.match(requests.at(-1) ?? "", /^Your last answer to this request did not have a valid format/u);
+  assert.equal(received.length, before + 1);
+  before = received.length;
+  checked("One unreadable answer does not show an error. Glide asks the model again.");
   for (const plan of [
     actions("Unsupported action", { kind: "run", command: "bad" }),
     actions("  ", { kind: "click", x: 120, y: 120 }),
@@ -1168,7 +1352,7 @@ try {
     { ...send, repeat: { count: 5, intervalMs: 500 } },
     { mode: "ask", reply: "Continue?", actions: [{ kind: "key", name: "space" }], summary: "Pause" },
   ]) {
-    const rejected = await turn("Try the next fixture.", plan);
+    const rejected = await rejectedTurn("Try the next fixture.", plan);
     assert.ok(rejected.error);
     assert.equal(received.length, before);
   }
@@ -1178,7 +1362,7 @@ try {
     actions("Extra input", { kind: "click", x: 400, y: 220 }, { kind: "key", name: "return" }),
     { ...actions("Click again", { kind: "click", x: 400, y: 220 }), mode: "watch" },
   ]) {
-    const rejected = await turn("Click a button once.", plan);
+    const rejected = await rejectedTurn("Click a button once.", plan);
     assert.ok(rejected.error);
     assert.equal(received.length, before);
   }
@@ -1227,9 +1411,9 @@ try {
   assert.equal(strips[1]?.length, 3);
   assert.match(requests.at(-1) ?? "", /"earlier":\[\d+/u);
   assert.match(requests.at(-1) ?? "", /The score is 1 to 0/u);
-  const oldTile = await turn(
+  plans.push(watch);
+  const oldTile = await rejectedTurn(
     "Watch for the next turn.",
-    watch,
     actions("Click in the history row", { kind: "click", x: 500, y: 680 }),
   );
   assert.ok(oldTile.error);
@@ -1360,7 +1544,7 @@ try {
     '["done",[[150,160],[240,160],[360,160]],"Send the changes"]',
     '["confirm",[[150,160],[240,160],[360,160]],"Confirm three"]',
   ]) {
-    const rejected = await turn(named, { raw });
+    const rejected = await rejectedTurn(named, { raw });
     assert.ok(rejected.error);
     assert.equal(received.length, sequenceEnd);
   }
@@ -1370,11 +1554,11 @@ try {
     "Click Red, then Send and Post.",
     "What is on my screen?",
   ]) {
-    const rejected = await turn(text, three);
+    const rejected = await rejectedTurn(text, three);
     assert.ok(rejected.error);
     assert.equal(received.length, sequenceEnd);
   }
-  const mixed = await turn(
+  const mixed = await rejectedTurn(
     named,
     actions(
       "Select colors",
@@ -1606,6 +1790,7 @@ try {
   assert.equal(latest().reply?.text, "Which person?");
   const failPlan = await hold("Try a bad action.", { mode: "done", actions: [{ kind: "invalid" }] });
   say("Down.");
+  plans.push({ mode: "done", actions: [{ kind: "invalid" }] });
   failPlan();
   await idle();
   assert.ok(latest().error);
@@ -1654,6 +1839,27 @@ try {
   assert.equal(latest().queued, 0);
   assert.equal(received.length, approvedAt);
   checked("An explicit correction cancels the active decision and all waiting input");
+
+  const teardown = Promise.withResolvers<void>();
+  modelTeardown = teardown.promise;
+  const beforeSlow = requests.length;
+  const revisionsSlow = interrupted;
+  plans.push({ hold: true }, { hold: true }, { mode: "done", reply: "Green." });
+  say("Choose the green swatch.");
+  await until("request", () => requests.length === beforeSlow + 1);
+  await run(assistant.stop());
+  assert.equal(interrupted, revisionsSlow + 1);
+  assert.equal(latest().busy, false);
+  say("Choose the yellow swatch.");
+  await until("request", () => requests.length === beforeSlow + 2);
+  say("Actually, choose green.", true);
+  await idle();
+  assert.equal(interrupted, revisionsSlow + 2);
+  assert.equal(latest().reply?.text, "Green.");
+  assert.equal(received.length, approvedAt);
+  teardown.resolve();
+  modelTeardown = Promise.resolve();
+  checked("Stop and a correction do not wait until the model process of the old decision ends");
 
   assistant.command({ kind: "clear" });
   const markRequests = requests.length;
@@ -1720,7 +1926,7 @@ try {
   assert.equal(answerArrow.marks.at(-1)?.color, "#ffe34a");
   assert.equal(answerArrow.reply, null);
   await turn("Point to Export.", { mode: "ask", reply: "Which one?" });
-  assert.ok((await turn("Left.", send)).error);
+  assert.ok((await rejectedTurn("Left.", send)).error);
   await turn("Point to Export.", { mode: "ask", reply: "Which one?" });
   const beforeSwitch = screenshots;
   switched = true;
@@ -1753,13 +1959,13 @@ try {
     { raw: '["point",1001,160]' },
     { raw: '["point",500,20]' },
   ]) {
-    const bad = await turn("Point out Export.", plan);
+    const bad = await rejectedTurn("Point out Export.", plan);
     assert.ok(bad.error, JSON.stringify(plan));
     assert.deepEqual(bad.marks, []);
     assert.equal(bad.confirmation, null);
   }
-  assert.ok((await turn("Describe this app.", selectedPoint)).error);
-  assert.ok((await turn("Draw arrows on the overlay.", { ...namedTarget, ...send })).error);
+  assert.ok((await rejectedTurn("Describe this app.", selectedPoint)).error);
+  assert.ok((await rejectedTurn("Draw arrows on the overlay.", { ...namedTarget, ...send })).error);
   assert.deepEqual(latest().marks, []);
   const many = await turn("Circle both buttons.", {
     mode: "done",
@@ -2061,7 +2267,7 @@ try {
   const choicesAt = received.length;
   const choose = (clicks: number[]) => ({ mode: "done", clicks, summary: "Select both buttons." });
   for (const invalid of [[1], [1, 1], [0, 2], [1.5, 2], [1, 3], [1, 2]]) {
-    const result = await turn("Click Atlas, then Birch.", choose(invalid));
+    const result = await rejectedTurn("Click Atlas, then Birch.", choose(invalid));
     assert.ok(result.error);
     assert.equal(received.length, choicesAt);
   }
@@ -2259,6 +2465,103 @@ try {
   assert.match(screenAssistantPrompt("codex", editPrompt), /\[kind,x,y,text\] for a label/u);
   assert.match(screenAssistantPrompt("claude", editPrompt), /\{kind:"label",x,y,text\}/u);
   checked("A short edit batch draws a path, line and label in the document. Claude keeps the original edit format.");
+  for (const [length, segments] of [
+    [240, 16],
+    [140, 16],
+    [100, 16],
+    [66, 14],
+    [56, 12],
+    [48, 10],
+    [40, 8],
+    [32, 6],
+    [26, 4],
+  ] as const) {
+    const roundStart: number = received.length;
+    events.once("action", () => {
+      fixedFrame = (fixedFrame ?? 0) + 1;
+    });
+    const round = await turn(
+      "Draw a ring on the chart.",
+      drawing([{ kind: "ellipse", x: 300, y: 320, x2: 300 + length, y2: 320 + length }]),
+    );
+    assert.equal(round.error, null);
+    const sides = received.slice(roundStart).filter(({ name }) => name === "drag");
+    assert.equal(sides.length, segments);
+  }
+  const plainLines = [
+    { kind: "line", x: 300, y: 320, x2: 400, y2: 320 },
+    { kind: "line", x: 400, y: 320, x2: 400, y2: 420 },
+    { kind: "line", x: 400, y: 420, x2: 300, y2: 420 },
+  ];
+  const uncoverSoon = () => {
+    let looks = 0;
+    const look = () => {
+      if (++looks < 3) return;
+      events.off("windows", look);
+      switched = false;
+    };
+    events.on("windows", look);
+  };
+  const coverAfterDrag = (uncover: boolean) => {
+    const covered = () => {
+      if (received.at(-1)?.name !== "drag") return;
+      events.off("action", covered);
+      fixedFrame = (fixedFrame ?? 0) + 1;
+      switched = true;
+      if (uncover) uncoverSoon();
+    };
+    events.on("action", covered);
+  };
+  const drags = (from: number) => received.slice(from).filter(({ name }) => name === "drag").length;
+  const briefStart = received.length;
+  const briefRequests = requests.length;
+  coverAfterDrag(true);
+  const uncovered = await turn("Draw three sides on the chart.", drawing(plainLines));
+  assert.equal(uncovered.error, null);
+  assert.equal(drags(briefStart), 3);
+  assert.equal(requests.length, briefRequests + 1);
+  const earlyStart = received.length;
+  const earlyRequests = requests.length;
+  events.once("request", () => {
+    switched = true;
+    uncoverSoon();
+  });
+  events.once("action", () => {
+    fixedFrame = (fixedFrame ?? 0) + 1;
+  });
+  const early = await turn("Draw three more sides on the chart.", drawing(plainLines));
+  assert.equal(early.error, null);
+  assert.equal(drags(earlyStart), 3);
+  assert.equal(requests.length, earlyRequests + 1);
+  const lostStart = received.length;
+  const lostRequests = requests.length;
+  coverAfterDrag(false);
+  plans.push(drawing(plainLines), { mode: "ask", reply: "Two sides are missing. Should I draw them?" });
+  say("Draw three sides on the chart again.");
+  await idle();
+  switched = false;
+  assert.equal(latest().error, null);
+  assert.equal(drags(lostStart), 1);
+  assert.equal(requests.length, lostRequests + 2);
+  assert.match(requests.at(-1) ?? "", /Not drawn yet[^\n]*\[\[400,320,400,420\],\[400,420,300,420\]\]/u);
+  checked(
+    "A drawing continues after another window covers the app for a moment, also before the first line. If the window stays, the model gets the missing lines.",
+  );
+  const longStart = received.length;
+  events.once("action", () => {
+    fixedFrame = (fixedFrame ?? 0) + 1;
+  });
+  const long = await turn(
+    "Draw a row of rings on the chart.",
+    drawing(
+      Array.from({ length: 6 }, (_, i) => ({ kind: "ellipse", x: 220 + 60 * i, y: 320, x2: 320 + 60 * i, y2: 420 })),
+    ),
+  );
+  assert.equal(long.error, null);
+  assert.equal(received.slice(longStart).filter(({ name }) => name === "drag").length, 96);
+  checked(
+    "A small ellipse uses fewer and longer lines, measured in display pixels. A drawing with six ellipses is permitted.",
+  );
   const actionCount = received.length;
   const edit = drawing([line]);
   const connect = "Connect the two labels.";
@@ -2302,7 +2605,6 @@ try {
     drawing([{ ...line, x: 1002 }]),
     drawing([{ ...line, x: 425, y: 60 }]),
     drawing([{ ...line, x: 425, y: 52, x2: 605, y2: 52 }]),
-    drawing([{ ...line, x: 570, y: 320 }]),
     drawing([
       {
         kind: "path",
@@ -2313,7 +2615,6 @@ try {
       },
     ]),
     drawing([{ kind: "label", x: 440, y: 310, text: "secret\nnext" }], { text: "t" }),
-    drawing(Array.from({ length: 6 }, () => ({ ...line, kind: "ellipse" }))),
     { ...edit, summary: "Send the document." },
     { ...edit, mode: "ask", reply: "Would you like this?" },
     { ...edit, repeat: { count: 2, intervalMs: 500 } },
@@ -2324,11 +2625,47 @@ try {
     { ...write, check: { ...region, y: 926 } },
   ]) {
     controls = [{ name: "Search" }];
-    const rejected = await turn(connect, invalid);
+    const rejected = await rejectedTurn(connect, invalid);
     assert.ok(rejected.error, JSON.stringify(invalid));
     assert.equal(received.length, actionCount);
   }
+  const overButton = drawing([{ ...line, x: 570, y: 320 }]);
+  const tool = ["escape", "p"];
+  nextControls = [];
+  events.once("action", () => {
+    fixedFrame = (fixedFrame ?? 0) + 1;
+    events.once("action", () => {
+      events.once("action", () => {
+        fixedFrame = (fixedFrame ?? 0) + 1;
+      });
+    });
+  });
+  const welcomeRequests = requests.length;
+  const welcomed = await turn(connect, overButton);
+  assert.equal(welcomed.error, null);
+  assert.equal(requests.length, welcomeRequests + 1);
+  assert.deepEqual(
+    received.slice(actionCount).map(({ name, args }) => args.key ?? name),
+    [...tool, ...tool, "drag", "escape"],
+  );
+  controls = [{ name: "Search" }];
+  const coveredStart = received.length;
+  const where = { mode: "ask", reply: "Where can I draw it?" };
+  const covered = await turn(connect, overButton, overButton, overButton, where);
+  assert.equal(covered.error, null);
+  assert.equal(covered.reply?.text, where.reply);
+  assert.match(requests.at(-3) ?? "", /an empty board hides its welcome buttons/u);
+  assert.match(requests.at(-2) ?? "", /writes on a button \(search\)/u);
+  assert.match(requests.at(-1) ?? "", /choose a free area/u);
+  assert.deepEqual(
+    received.slice(coveredStart).map(({ args }) => args.key),
+    tool,
+  );
+  checked(
+    "A drawing on a button selects the drawing tool first. When the button is gone, the same plan continues. If the button stays, Glide looks again, draws nothing and asks.",
+  );
   controls = [];
+  const lateStart = received.length;
   const releaseEdit = await hold(connect, edit);
   say("On the left.", true);
   plans.push(lookAgain);
@@ -2339,7 +2676,7 @@ try {
   assert.equal(latest().error, null);
   lookedAgain();
   assert.equal(latest().queued, 0);
-  assert.equal(received.length, actionCount);
+  assert.equal(received.length, lateStart);
   const releaseStale = await hold(connect, edit);
   fixedFrame = 73;
   plans.push(lookAgain);
@@ -2347,10 +2684,10 @@ try {
   await idle();
   assert.equal(latest().error, null);
   lookedAgain();
-  assert.equal(received.length, actionCount);
+  assert.equal(received.length, lateStart);
   fixedFrame = undefined;
   checked(
-    "Invalid plans, hidden points, button overlap, stale regions or changed windows stop all edits before input. A changed window or region gets a new look.",
+    "Invalid plans, hidden points, stale regions or changed windows stop all edits before input. A changed window or region gets a new look.",
   );
   assistant.command({ kind: "clear" });
   const subject = { kind: "near", x: 740, y: 320, x2: 820, y2: 352, side: "below" };
@@ -2389,11 +2726,11 @@ try {
     { kind: "at", x: 1580, y: 140 },
     { ...subject, actions: [] },
   ]) {
-    const unsafe = await turn("Check the chart again.", { mode: "done", reply: "Bad", replyPosition: bad });
+    const unsafe = await rejectedTurn("Check the chart again.", { mode: "done", reply: "Bad", replyPosition: bad });
     assert.ok(unsafe.error);
     assert.equal(unsafe.reply?.text, "Noon.");
   }
-  assert.equal(received.length, actionCount);
+  assert.equal(received.length, lateStart);
   checked(
     "The client scales answer bounds, honors the requested position and follows a drawing by ID. Bad hints never trigger input.",
   );
@@ -2433,14 +2770,14 @@ try {
     hiddenAnswer();
     await idle();
     assert.equal(latest().reply, null);
-    assert.equal(received.length, actionCount);
+    assert.equal(received.length, lateStart);
     checked("A hidden answer cannot return when the provider completes the current task.");
   }
   const after = requests.length;
   lateFrame = true;
   await turn("The display changes during capture.");
   assert.equal(requests.length, after);
-  assert.equal(received.length, actionCount);
+  assert.equal(received.length, lateStart);
   checked("Revocation during a capture or a decision cancels the request and its queue");
   const controlPrompts = requests.filter((prompt) => prompt.includes('"control":true'));
   assert.ok(controlPrompts.length > 0);

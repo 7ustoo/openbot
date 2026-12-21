@@ -62,13 +62,10 @@ export const messages = {
   "agent.screenAsk.live.hint": "每次请求都会附上所选区域的新截图。说“{command}”可停止任务。",
   "agent.screenAsk.live.collapse": "隐藏聊天",
   "agent.screenAsk.live.expand": "显示聊天",
-  "agent.screenAsk.live.go": "开始",
   "agent.screenAsk.live.include": "允许控制屏幕",
-  "agent.screenAsk.live.unshare": "停止控制屏幕",
   "agent.screenAsk.live.type": "输入请求",
   "agent.screenAsk.live.clear": "清除绘图和回复",
   "agent.screenAsk.live.queue": "将请求加入队列",
-  "agent.screenAsk.live.clearQueue": "清空等待中的请求",
   "agent.screenAsk.live.approve": "确认",
   "agent.screenAsk.live.displayConfirm": "允许 {server} 上的 {agent} 查看并控制屏幕“{display}”吗？",
   "agent.screenAsk.live.displayDetail":

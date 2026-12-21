@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "בגרסה הזו של OpenBot אין אפליקציה לגרירה.",
   "error.computerUse.helpWindowChanged": "חלון העזרה להרשאות השתנה לפני תחילת הגרירה.",
   "error.computerUse.noAppToShow": "בגרסה הזו של OpenBot אין אפליקציה להצגה.",
-  "error.computerUse.screenModel": "Glide צריך סוכן Codex או Claude שהמודל שלו זמין.",
+  "error.computerUse.screenModel": "Glide זקוק למודל זמין של Codex או Claude שיכול לקרוא תמונות.",
   "error.computerUse.assistantFailed": "העוזר לא הצליח להשלים את השלב הזה. יש לנסות שוב.",
   "error.computerUse.findTarget":
     "יש לאפשר גישה למסך כדי למצוא את הפריט הזה. אפשר גם להזיז את הסמן אליו ולומר ״Mark here״.",

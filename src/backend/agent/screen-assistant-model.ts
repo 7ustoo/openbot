@@ -177,6 +177,8 @@ export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt
   return prompt;
 }
 
+export const SCREEN_ASSISTANT_PROVIDERS = ["codex", "claude"] as const satisfies readonly AgentSummary["provider"][];
+
 export interface ScreenModelChoice {
   model?: AgentModelId;
   fastMode?: boolean;

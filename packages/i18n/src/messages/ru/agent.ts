@@ -68,13 +68,10 @@ export const messages = {
     "Каждый запрос включает новый снимок выбранной области. Скажите «{command}», чтобы остановить задачу.",
   "agent.screenAsk.live.collapse": "Скрыть чат",
   "agent.screenAsk.live.expand": "Показать чат",
-  "agent.screenAsk.live.go": "Начать",
   "agent.screenAsk.live.include": "Разрешить управление экраном",
-  "agent.screenAsk.live.unshare": "Остановить управление экраном",
   "agent.screenAsk.live.type": "Введите запрос",
   "agent.screenAsk.live.clear": "Удалить рисунки и ответ",
   "agent.screenAsk.live.queue": "Добавить в очередь",
-  "agent.screenAsk.live.clearQueue": "Очистить очередь запросов",
   "agent.screenAsk.live.approve": "Подтвердить",
   "agent.screenAsk.live.displayConfirm":
     "Разрешить агенту {agent} на сервере {server} видеть экран «{display}» и управлять им?",

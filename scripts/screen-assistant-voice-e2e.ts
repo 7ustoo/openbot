@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
 import {
+  DEFAULT_GLIDE_PREFERENCES,
   DEFAULT_SPEECH_SETTINGS,
   DEFAULT_VOICE_SETTINGS,
+  type GlideInput,
   SCREEN_ASSISTANT_QUEUE_LIMIT,
+  type ScreenAskModeChange,
   type ScreenAssistantView,
 } from "@openbot/contracts/ipc";
 import { connectChannelE2e, writeReport } from "./channel-e2e-support";
-import { glideToggleShare, glideType, glideUntilSharing } from "./glide-panel-e2e-support";
+import { glideWaitForInputBubble } from "./glide-panel-e2e-support";
 
 type EventKind = "start" | "end" | "cancel" | "recorded" | "transcribe" | "say" | "stop" | "close";
 
@@ -22,9 +27,14 @@ interface GlideVoice {
   ready: () => boolean;
   tracks: () => number;
   speak: (resume: boolean) => number;
+  talk: () => number;
+  hush: () => void;
   release: (text: string | null) => void;
   submission: () => string | undefined;
   respond: (queued: number | null) => void;
+  reopen: (input?: GlideInput, screen?: boolean) => void;
+  sharing: () => boolean;
+  dismiss: () => void;
   blocked: () => number;
   dispose: () => Promise<void>;
 }
@@ -54,7 +64,9 @@ try {
   await page.evaluate(async (url) => {
     const frame = document.createElement("iframe");
     frame.name = "glide-voice-test";
-    frame.style.cssText = "position:fixed;top:8px;left:8px;width:580px;height:220px;z-index:2147483647;border:0";
+    frame.width = "376";
+    frame.height = "93";
+    frame.style.cssText = "position:fixed;top:8px;left:8px;z-index:2147483647;border:0";
     const loaded = new Promise<void>((resolve) => {
       frame.onload = () => resolve();
     });
@@ -65,7 +77,20 @@ try {
   const frame = page.frame({ url });
   assert.ok(frame);
   await frame.evaluate(
-    async ({ voiceSettings, speechSettings }) => {
+    async ({ voiceSettings, speechSettings, preferences }) => {
+      const readStorage = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key) {
+        if (key === "openbot:glide-talk-key") return JSON.stringify({ code: "KeyG" });
+        if (key === "openbot:glide-preferences")
+          return JSON.stringify({
+            microphone: false,
+            screen: false,
+            model: "agent",
+            agent: "old",
+            replyColor: "invalid",
+          });
+        return readStorage.call(this, key);
+      };
       const api = window.parent.openbot;
       const audio = new AudioContext();
       const tone = audio.createOscillator();
@@ -123,6 +148,10 @@ try {
         streams.flatMap((stream) => stream.getTracks()).filter((track) => track.readyState === "live");
       let submitted: { text: string; receipt: ReturnType<typeof Promise.withResolvers<void>> } | undefined;
       let notify: ((view: ScreenAssistantView) => void) | undefined;
+      let modeChange: ((change: ScreenAskModeChange) => void) | undefined;
+      let closeId = 0;
+      let sharing = false;
+      const dismiss = () => modeChange?.({ mode: "closing", id: ++closeId });
       const publish = (busy: boolean, queued: number) => {
         notify?.({ busy, queued, title: "", confirmation: null, error: null, marks: [], model: "", reply: null });
       };
@@ -134,6 +163,15 @@ try {
           resume = continuation;
           pulse();
           return events.length;
+        },
+        talk: () => {
+          remaining = Number.POSITIVE_INFINITY;
+          gain.gain.value = 0.18;
+          return events.length;
+        },
+        hush: () => {
+          remaining = 0;
+          gain.gain.value = floor;
         },
         release: (text) => {
           const request = pending.shift();
@@ -153,6 +191,14 @@ try {
           }
         },
         blocked: () => blocked,
+        dismiss,
+        sharing: () => sharing,
+        reopen: (input, screen = false) => {
+          sharing = false;
+          window.frameElement?.setAttribute("height", "93");
+          const start = input ? { ...workspace, glide: { ...preferences, input, screen } } : workspace;
+          modeChange?.({ mode: "quick", workspace: start, topInset: 33 });
+        },
         dispose: async () => {
           submitted?.receipt.resolve();
           for (const request of pending) request.resolve("");
@@ -160,23 +206,10 @@ try {
           await audio.close();
         },
       };
-      window.close = () => stamp("close");
-      const agent = {
-        id: "voice-fixture",
-        name: "Ada",
-        title: "",
-        description: "",
-        avatarSeed: "Ada",
-        avatarColor: null,
-        avatarHue: null,
-        avatarUrl: null,
-      };
       const workspace = {
-        agents: [agent],
-        agentId: agent.id,
         serverId: "local",
         serverName: "Fixture",
-        shortcut: null,
+        modeShortcut: { ctrl: true, alt: true, shift: false, meta: false, code: "Space" } as const,
       };
       const model = { modelId: "parakeet-tdt-0.6b-v3", phase: "ready", progress: null, message: null } as const;
       window.openbot = {
@@ -205,8 +238,22 @@ try {
         },
         screenAsk: {
           ...api.screenAsk,
-          takeSnapshot: async () => ({ mode: "quick", workspace }),
+          takeSnapshot: async () => ({ mode: "quick", workspace, topInset: 33 }),
           ready: async () => undefined,
+          onModeChange: (listener) => {
+            modeChange = listener;
+            return () => {
+              modeChange = undefined;
+            };
+          },
+          dismissMode: async () => {
+            if (tracks().length) return unexpected();
+            dismiss();
+          },
+          modeClosed: async (id) => {
+            if (id !== closeId || tracks().length) return unexpected();
+            stamp("close", id);
+          },
           onReplies: () => () => {},
           onAssistantView: (listener) => {
             notify = listener;
@@ -214,8 +261,14 @@ try {
               notify = undefined;
             };
           },
-          setIncludeScreen: async (enabled) => enabled,
-          setCompact: async () => undefined,
+          setIncludeScreen: async (enabled) => {
+            sharing = enabled;
+            return enabled;
+          },
+          setCompact: async (size) => {
+            const height = size === "typing" ? 149 : size === "typing-expanded" ? 281 : size ? 93 : 225;
+            window.frameElement?.setAttribute("height", String(height));
+          },
           captureSession: unexpected,
           assistantCommand: async (command) => {
             if (command.kind === "prepare") return;
@@ -242,8 +295,18 @@ try {
       const entry = "/src/helper.tsx";
       await import(entry);
     },
-    { voiceSettings: DEFAULT_VOICE_SETTINGS, speechSettings: DEFAULT_SPEECH_SETTINGS },
+    {
+      voiceSettings: DEFAULT_VOICE_SETTINGS,
+      speechSettings: DEFAULT_SPEECH_SETTINGS,
+      preferences: DEFAULT_GLIDE_PREFERENCES,
+    },
   );
+  const saved = await frame.evaluate(async () => {
+    const preference = "/src/features/screen-ask/glide-preference.ts";
+    return (await import(preference)).glidePreferences();
+  });
+  assert.deepEqual(saved, { ...DEFAULT_GLIDE_PREFERENCES, input: "muted", screen: false });
+  checks.push("An old agent choice or an invalid color cannot turn on a muted microphone or screen access.");
   const ready = () => frame.waitForFunction(() => window.glideVoice.ready(), undefined, { timeout: 8000 });
   const read = async () => {
     events = await frame.evaluate(() => window.glideVoice.events);
@@ -259,6 +322,12 @@ try {
   };
   const speak = (resume = false) => frame.evaluate((resume) => window.glideVoice.speak(resume), resume);
   const release = (text: string | null) => frame.evaluate((text) => window.glideVoice.release(text), text);
+  const picture = async (file: string) => {
+    if (!process.argv.includes("--pictures")) return;
+    const out = resolve(".openbot-build", name);
+    mkdirSync(out, { recursive: true });
+    await page.locator('iframe[name="glide-voice-test"]').screenshot({ path: resolve(out, file) });
+  };
   const mute = frame.getByRole("button", { name: "Mute the microphone" });
   const open = frame.getByRole("button", { name: "Open microphone" });
   await frame.getByRole("button", { name: "Start with the microphone and screen control" }).click();
@@ -304,13 +373,27 @@ try {
   await wait("transcribe", blocked);
   const next = await speak();
   await wait("recorded", next);
-  await frame.getByRole("button", { name: "Stop", exact: true }).click();
+  const end = frame.getByRole("button", { name: /^(?:Stop|Close Glide)$/ });
+  assert.equal(await end.count(), 1);
+  await picture("stop.png");
+  const talk = frame.getByRole("button", { name: "Mute the microphone" });
+  const shown = await talk.evaluate((button) => {
+    const visible = (selector: string) => Number(getComputedStyle(button.querySelector(selector) ?? button).opacity);
+    return { words: visible(".screen-assistant-talk-row"), wave: visible(".screen-assistant-listening") };
+  });
+  assert.deepEqual(shown, { words: 0, wave: 1 });
+  assert.equal(await talk.getByRole("status").innerText(), "Transcribing voice prompt");
+  checks.push("The wave stays on during transcription. The status text is for screen readers only.");
+  await frame.getByRole("button", { name: "Stop", exact: true }).dblclick();
   const stopped = await wait("stop", blocked);
+  await frame.getByRole("button", { name: "Close Glide", exact: true }).waitFor();
+  assert.equal(await end.count(), 1);
   const ids = (rows: VoiceEvent[], kind: EventKind) =>
     rows.filter((event) => event.kind === kind).map((event) => event.id);
   assert.deepEqual(ids(stopped, "cancel"), ids(stopped, "start"));
   await release("Discard after Stop.");
   await ready();
+  checks.push("One button stops the work and then changes to Close. A double-click on Stop does not close Glide.");
   checks.push("Stop cancels the active and queued IDs before releasing a late transcript.");
   const muted = await speak();
   await wait("transcribe", muted);
@@ -318,6 +401,24 @@ try {
   await wait("cancel", muted);
   await release("Discard after mute.");
   await frame.waitForFunction(() => window.glideVoice.tracks() === 0);
+  const status = open.getByRole("status");
+  await status.waitFor();
+  const toolbar = frame.getByRole("region", { name: "Glide" });
+  assert.ok(
+    await toolbar.evaluate((bar) => {
+      const bounds = bar.getBoundingClientRect();
+      return bounds.top >= 33 && bounds.bottom <= innerHeight && bounds.height === 48;
+    }),
+  );
+  assert.ok(await status.evaluate((label) => label.clientWidth > 0 && label.scrollWidth === label.clientWidth));
+  const caps = open.locator("kbd");
+  assert.equal(await caps.count(), 3);
+  if (process.platform === "darwin") {
+    const label = await status.boundingBox();
+    const space = await caps.last().boundingBox();
+    assert.ok(label && space && space.y >= label.y && space.y + space.height <= label.y + label.height);
+  }
+  checks.push("The compact toolbar fits below the menu bar and shows the full muted status and the Glide shortcut.");
   await open.click();
   await ready();
   const spokenStop = await speak();
@@ -325,9 +426,192 @@ try {
   await release("Stop.");
   await wait("stop", spokenStop);
   checks.push("Mute discards the old command and the next spoken Stop works.");
-  await glideToggleShare(frame);
-  await open.or(mute).waitFor();
+  const entry = frame.getByRole("textbox");
+  const stop = frame.getByRole("button", { name: "Stop", exact: true });
+  const submit = async (text: string) => {
+    await entry.fill(text);
+    await entry.press("Enter");
+    await frame.waitForFunction((value) => window.glideVoice.submission() === value, text, { timeout: 3000 });
+  };
+  const respond = (queued: number | null) => frame.evaluate((queued) => window.glideVoice.respond(queued), queued);
+  const closing = await speak();
+  await wait("start", closing);
+  await frame.getByRole("button", { name: "Close Glide", exact: true }).click();
+  await wait("close", closing);
+  await frame.locator(".screen-assistant").waitFor({ state: "detached" });
+  await frame.waitForFunction(() => window.glideVoice.tracks() === 0);
+  checks.push("Close stops the microphone before the animation and removes the controls at the end.");
+  const starts = ids(events, "start");
+  assert.deepEqual(
+    starts,
+    [...new Set(starts)].sort((a, b) => Number(a) - Number(b)),
+  );
+  assert.deepEqual(ids(events, "cancel").sort(), starts.slice(2).sort());
+  assert.deepEqual(ids(events, "say"), [firstId, secondId]);
+  checks.push("Each remaining ID is cancelled once. No screen data or provider requests are used.");
+  const start = frame.getByRole("button", { name: "Start with the microphone and screen control" });
+  await frame.evaluate(() => window.glideVoice.reopen());
+  await start.click();
   await ready();
+  const interrupted = await frame.evaluate(async () => {
+    window.glideVoice.dismiss();
+    await new Promise(requestAnimationFrame);
+    const tracks = window.glideVoice.tracks();
+    const reversing = !!document.querySelector(".screen-assistant[inert]");
+    window.glideVoice.reopen();
+    return { tracks, reversing };
+  });
+  assert.equal(interrupted.tracks, 0);
+  await start.waitFor();
+  assert.equal(await frame.evaluate(() => window.glideVoice.sharing()), false);
+  await start.click();
+  await ready();
+  const ending = await speak();
+  await wait("transcribe", ending);
+  await release("Close Glide.");
+  await wait("close", ending);
+  await toolbar.waitFor({ state: "detached" });
+  assert.deepEqual(ids(events, "close"), interrupted.reversing ? [1, 3] : [1, 2, 3]);
+  checks.push("Reopen during close starts a fresh session. Screen access and the microphone stay off.");
+  checks.push("The voice command closes the new session. The earlier close cannot hide it.");
+  const quiet = async () => {
+    await frame.waitForFunction(() => window.glideVoice.tracks() === 0, undefined, { timeout: 2000 });
+  };
+  const close = async () => {
+    await frame.getByRole("button", { name: "Close Glide", exact: true }).click();
+    await quiet();
+    await toolbar.waitFor({ state: "detached", timeout: 2000 });
+  };
+  const untilSharing = async () => {
+    await frame.waitForFunction(() => window.glideVoice.sharing(), undefined, { timeout: 3000 });
+  };
+  const push = frame.getByRole("tab", { name: "Push to talk" });
+  const pad = frame.getByRole("button", { name: "Hold to talk" });
+  const key = (down: boolean, code = "KeyG") =>
+    frame.evaluate(
+      ({ down, code }) => {
+        const event = new KeyboardEvent(down ? "keydown" : "keyup", {
+          code,
+          key: code.slice(-1).toLowerCase(),
+          bubbles: true,
+          cancelable: true,
+        });
+        return (document.activeElement ?? document.body).dispatchEvent(event);
+      },
+      { down, code },
+    );
+  const speakWhileHeld = async () => {
+    await ready();
+    const offset = await speak();
+    await wait("start", offset);
+    await frame.waitForFunction(
+      (from) => {
+        const start = window.glideVoice.events[from];
+        return start && performance.now() - start.at > 330;
+      },
+      offset,
+      { timeout: 2000 },
+    );
+    return offset;
+  };
+  const hold = async () => {
+    assert.equal(await key(true), false);
+    return speakWhileHeld();
+  };
+
+  await frame.evaluate(() => window.glideVoice.reopen("push", true));
+  await untilSharing();
+  await pad.waitFor({ timeout: 4000 });
+  await quiet();
+  assert.equal(await push.getAttribute("aria-selected"), "true");
+  assert.equal(await pad.getAttribute("aria-keyshortcuts"), "G");
+  assert.equal(await toolbar.locator(".agent-avatar").count(), 0);
+  const short = (await read()).length;
+  await key(true);
+  await key(false);
+  await quiet();
+  assert.equal(await key(true, "KeyV"), true);
+  await key(false, "KeyV");
+  await quiet();
+  assert.ok(!(await read()).slice(short).some((event) => event.kind === "transcribe"));
+  checks.push("Glide starts in push-to-talk mode without an agent. A short press and another key send nothing.");
+  await pad.hover();
+  await page.mouse.down();
+  let pointer: number;
+  try {
+    pointer = await speakWhileHeld();
+    await key(true);
+    await key(false);
+    assert.equal(await frame.evaluate(() => window.glideVoice.tracks()), 1);
+    await page.mouse.move(1, 1);
+  } finally {
+    await page.mouse.up();
+  }
+  await quiet();
+  await wait("transcribe", pointer);
+  await release("Pointer request.");
+  const pointerEvents = await wait("say", pointer);
+  assert.deepEqual(
+    pointerEvents.map((event) => event.kind),
+    ["start", "end", "recorded", "transcribe", "say"],
+  );
+  checks.push("The hold button keeps recording across a shortcut press. Releasing outside it sends one request.");
+  const held = await hold();
+  assert.deepEqual(
+    (await read()).slice(held).map((event) => event.kind),
+    ["start"],
+  );
+  await key(false);
+  await quiet();
+  const utterance = await wait("transcribe", held);
+  assert.deepEqual(
+    utterance.map((event) => event.kind),
+    ["start", "end", "recorded", "transcribe"],
+  );
+  const again = await hold();
+  await key(false);
+  await quiet();
+  await release("First key request.");
+  await wait("transcribe", again);
+  await release("Second key request.");
+  await frame.waitForFunction(
+    () => window.glideVoice.events.some((event) => event.text === "Second key request."),
+    undefined,
+    { timeout: 3000 },
+  );
+  assert.deepEqual(
+    (await read())
+      .slice(held)
+      .filter((event) => event.kind === "say")
+      .map((event) => event.text),
+    ["First key request.", "Second key request."],
+  );
+  checks.push(
+    "Each release stops the microphone immediately. Two holds send two requests in order during transcription.",
+  );
+  const cancelled = await hold();
+  await frame.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await quiet();
+  await key(false);
+  const dropped = await wait("cancel", cancelled);
+  assert.equal(
+    dropped.some((event) => event.kind === "transcribe"),
+    false,
+  );
+  checks.push("Loss of focus stops the microphone and discards the held request.");
+  await close();
+
+  const bubble = frame.locator(".screen-assistant-input");
+  const folded = async () => {
+    await bubble.waitFor({ state: "hidden", timeout: 4000 });
+    await frame.waitForFunction(() => window.innerHeight === 93, undefined, { timeout: 2000 });
+  };
+  await frame.evaluate(() => window.glideVoice.reopen("open"));
+  await ready();
+  assert.equal(await frame.getByRole("button", { name: "Type a request" }).count(), 0);
+  assert.equal(await frame.getByRole("button", { name: /screen control$/ }).count(), 0);
+  assert.equal(await bubble.isVisible(), false);
+  assert.equal(await frame.evaluate(() => window.glideVoice.sharing()), false);
   const privateStart = await speak();
   await wait("transcribe", privateStart);
   await release("Text only.");
@@ -337,23 +621,54 @@ try {
     ["recorded", "transcribe", "say"],
   );
   assert.equal(privateVoice.at(-1)?.id, undefined);
-  checks.push("Speech without screen access sends no pointer events or ID.");
-  await mute.click();
-  await frame.waitForFunction(() => window.glideVoice.tracks() === 0);
-  const entry = frame.getByRole("textbox");
-  const stop = frame.getByRole("button", { name: "Stop", exact: true });
-  const submit = async (text: string) => {
-    await entry.fill(text);
-    await entry.press("Enter");
-    await frame.waitForFunction((value) => window.glideVoice.submission() === value, text, { timeout: 3000 });
-  };
-  const respond = (queued: number | null) => frame.evaluate((queued) => window.glideVoice.respond(queued), queued);
-  await glideType(frame);
+  await close();
+  checks.push("With screen access off in Settings, speech sends no pointer events or ID.");
+  await frame.evaluate(() => window.glideVoice.reopen("open", true));
+  await untilSharing();
+  await ready();
+  checks.push(
+    "Glide starts screen access and the microphone from the saved settings. The panel has no screen control button.",
+  );
+  const talking = await frame.evaluate(() => window.glideVoice.talk());
+  await wait("start", talking);
+  await frame.waitForFunction(
+    (offset) => {
+      const start = window.glideVoice.events.slice(offset).find((event) => event.kind === "start");
+      return start !== undefined && performance.now() - start.at > 1500;
+    },
+    talking,
+    { timeout: 4000 },
+  );
+  assert.equal(await bubble.isVisible(), false);
+  assert.ok(!(await read()).slice(talking).some((event) => event.kind === "transcribe"));
+  await picture("speaking.png");
+  await frame.evaluate(() => window.glideVoice.hush());
+  await wait("transcribe", talking);
+  await release("Draw a red box around Save.");
+  const sent = await wait("say", talking);
+  assert.deepEqual(
+    sent.filter((event) => event.kind === "say").map((event) => event.text),
+    ["Draw a red box around Save."],
+  );
+  assert.equal(sent.filter((event) => event.kind === "transcribe").length, 1);
+  await folded();
+  await close();
+  checks.push("Speech sends one final request. The panel does not show the words or read partial speech.");
+
+  await frame.evaluate(() => window.glideVoice.reopen("type"));
+  await entry.waitFor({ timeout: 3000 });
+  assert.ok(await entry.evaluate((box) => document.activeElement === box));
+  await glideWaitForInputBubble(frame);
+  await quiet();
+  assert.equal(await key(true), true);
+  await key(false);
+  assert.equal(await entry.inputValue(), "");
   await submit("Keep my draft.");
-  await stop.and(frame.locator(":enabled")).waitFor({ timeout: 3000 });
+  await stop.waitFor({ timeout: 3000 });
   await respond(null);
   await frame.getByRole("alert").waitFor();
-  await stop.and(frame.locator(":disabled")).waitFor();
+  await stop.waitFor({ state: "detached" });
+  await glideWaitForInputBubble(frame);
   assert.equal(await entry.inputValue(), "Keep my draft.");
   await submit("Please draw a diagram.");
   await entry.fill("The next request.");
@@ -362,38 +677,35 @@ try {
   assert.equal(await entry.inputValue(), "The next request.");
   await submit("The next request.");
   await respond(SCREEN_ASSISTANT_QUEUE_LIMIT);
-  const clearQueue = frame.getByRole("button", { name: /Clear waiting requests/ });
-  await clearQueue.waitFor();
+  await stop.waitFor();
   await entry.fill("Do not send this.");
-  await clearQueue.click();
-  await clearQueue.waitFor({ state: "hidden" });
   await entry.press("Escape");
-  await stop.and(frame.locator(":disabled")).waitFor();
+  await stop.waitFor({ state: "detached" });
   assert.equal(await entry.inputValue(), "Do not send this.");
-  await glideType(frame);
-  checks.push(
-    "Stop is available before delivery. A rejected request, a queued request, Clear and Escape preserve drafts.",
-  );
+  assert.ok(await entry.evaluate((box) => document.activeElement === box));
+  await quiet();
+  checks.push("Typing at startup focuses the text field and keeps the microphone off.");
+  checks.push("Stop is available before delivery. A rejected request, a queued request and Escape preserve drafts.");
+  await entry.press("Escape");
+  await toolbar.waitFor({ state: "detached", timeout: 2000 });
+  await frame.evaluate(() => window.glideVoice.reopen("type"));
+  await entry.waitFor({ timeout: 3000 });
+  assert.equal(await entry.inputValue(), "");
+  checks.push("Escape closes Glide when it is idle. The next session starts with an empty text field.");
   await open.click();
   await ready();
-  await glideToggleShare(frame);
-  await glideUntilSharing(frame, true);
-  await ready();
-  const closing = await speak();
-  await wait("start", closing);
-  await frame.getByRole("button", { name: "Close Glide", exact: true }).click();
-  await wait("close", closing);
-  await frame.waitForFunction(() => window.glideVoice.tracks() === 0);
-  const starts = ids(events, "start");
-  assert.deepEqual(
-    starts,
-    [...new Set(starts)].sort((a, b) => Number(a) - Number(b)),
-  );
-  assert.deepEqual(ids(events, "cancel").sort(), starts.slice(2).sort());
-  assert.deepEqual(ids(events, "say"), [firstId, secondId, undefined]);
+  await folded();
+  const spoken = await speak();
+  await wait("transcribe", spoken);
+  await release("Spoken after typing.");
+  await wait("say", spoken);
+  await folded();
+  await push.click();
+  await quiet();
+  await close();
+  checks.push("The microphone button changes from typing to voice. Push to talk then stops the open microphone.");
   assert.equal(await frame.evaluate(() => window.glideVoice.blocked()), 0);
   assert.deepEqual(failures, []);
-  checks.push("Each remaining ID is cancelled once. No screen data or provider requests are used.");
   passed = true;
 } finally {
   const frame = page.frame({ url });

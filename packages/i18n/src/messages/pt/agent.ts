@@ -68,13 +68,10 @@ export const messages = {
     "Cada pedido inclui uma nova imagem da área selecionada. Diga “{command}” para interromper a tarefa.",
   "agent.screenAsk.live.collapse": "Ocultar conversa",
   "agent.screenAsk.live.expand": "Mostrar conversa",
-  "agent.screenAsk.live.go": "Iniciar",
   "agent.screenAsk.live.include": "Permitir o controle da tela",
-  "agent.screenAsk.live.unshare": "Parar o controle da tela",
   "agent.screenAsk.live.type": "Digite uma solicitação",
   "agent.screenAsk.live.clear": "Limpar desenhos e resposta",
   "agent.screenAsk.live.queue": "Adicionar à fila",
-  "agent.screenAsk.live.clearQueue": "Limpar pedidos em espera",
   "agent.screenAsk.live.approve": "Confirmar",
   "agent.screenAsk.live.displayConfirm": "Permitir que {agent} em {server} veja e controle a tela “{display}”?",
   "agent.screenAsk.live.displayDetail":

@@ -2,16 +2,17 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type {
-  OpenBotDesktopApi,
-  QueueDelivery,
-  ScreenAskReplies,
-  ScreenAskSession,
-  ScreenAssistantView,
+import {
+  GLIDE_USAGE_ID,
+  type OpenBotDesktopApi,
+  type QueueDelivery,
+  type ScreenAskReplies,
+  type ScreenAskSession,
+  type ScreenAssistantView,
 } from "@openbot/contracts/ipc";
 import { screenSessionImage } from "../src/main/screen-session-image";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
-import { glideReady, glideSharing, glideToggleShare, glideType } from "./glide-panel-e2e-support";
+import { glideReady, glideTextField, glideWaitForInputBubble, openTestGlide } from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client");
@@ -63,8 +64,10 @@ interface TestSession {
   releaseDraft: () => void;
   holdSpeech: (wav: string, deliver?: boolean | "confirm action") => Promise<void>;
   releaseSpeech: () => void;
+  hearAs: (text: string | null) => void;
+  askToConfirm: () => void;
   tracks: () => number;
-  speak: (wav: string, continuation?: string) => Promise<void>;
+  speak: (wav: string, continuation?: string, waitForEnd?: boolean) => Promise<void>;
 }
 
 declare global {
@@ -94,26 +97,29 @@ page.on("pageerror", (error) => failed.push(error.message));
 const bounds = { width: 940, height: 680, x: 0, y: 0 };
 const panel = quick ? { x: 282, y: 8, width: 376, height: 196 } : { x: 425, y: 100, width: 432, height: 360 };
 try {
-  const target = await page.evaluate(async () => {
-    const api = window.openbot;
-    const server = (await api.servers.list()).find((item) => item.active);
-    if (server?.state !== "online") throw new Error("The development server is offline.");
-    if (
-      server.kind === "remote" &&
-      !["localhost", "127.0.0.1", "[::1]"].includes(new URL(server.apiUrl ?? "").hostname)
-    )
-      throw new Error("Join the local development server first.");
-    const settings = await api.voice.getSettings();
-    if (settings.modelId !== "parakeet-tdt-0.6b-v3" || (await api.voice.getServer())?.routes.dictation)
-      throw new Error("This check uses the local Parakeet model.");
-    const agent = (await api.agent.listAgents(server.id))[0];
-    if (!agent) throw new Error("No test agent.");
-    const denied = await api.screenAsk.captureSession().then(
-      () => false,
-      () => true,
-    );
-    return { kind: server.kind, serverId: server.id, serverName: server.name, agentId: agent.id, denied };
-  });
+  const target = await page.evaluate(
+    async (glideId) => {
+      const api = window.openbot;
+      const server = (await api.servers.list()).find((item) => item.active);
+      if (server?.state !== "online") throw new Error("The development server is offline.");
+      if (
+        server.kind === "remote" &&
+        !["localhost", "127.0.0.1", "[::1]"].includes(new URL(server.apiUrl ?? "").hostname)
+      )
+        throw new Error("Join the local development server first.");
+      const settings = await api.voice.getSettings();
+      if (settings.modelId !== "parakeet-tdt-0.6b-v3" || (await api.voice.getServer())?.routes.dictation)
+        throw new Error("This check uses the local Parakeet model.");
+      const agentId = glideId ?? (await api.agent.listAgents(server.id))[0]?.id;
+      if (!agentId) throw new Error("No test agent.");
+      const denied = await api.screenAsk.captureSession().then(
+        () => false,
+        () => true,
+      );
+      return { kind: server.kind, serverId: server.id, serverName: server.name, agentId, denied };
+    },
+    quick ? GLIDE_USAGE_ID : null,
+  );
   assert.equal(target.kind, service === "app" ? "local" : "remote");
   assert.ok(target.denied);
   if (quick) {
@@ -126,7 +132,7 @@ try {
       if ((await helper.getByRole("application").count()) || (await helper.getByRole("region").count()))
         throw new Error("Close the current screen panel before this test.");
     }
-    await page.evaluate(({ serverId, agentId }) => window.openbot.screenAsk.openMode({ serverId, agentId }), target);
+    await openTestGlide(page);
     const helper = await waitFor(
       page,
       "the quick panel",
@@ -140,22 +146,11 @@ try {
     assert.ok(helper);
     try {
       await helper.getByRole("region", { name: "Glide", exact: true }).waitFor();
-      await helper.getByRole("button", { name: "Open microphone" }).waitFor();
-      await glideType(helper);
-      const entry = helper.getByRole("textbox");
+      const entry = await glideTextField(helper);
       await entry.fill("Check the draft");
-      await entry.press("Escape");
-      await entry.waitFor({ state: "hidden" });
-      if (process.argv.includes("--pictures")) {
-        await helper.mouse.move(1, 1);
-        await helper.screenshot({ path: resolve(out, "native.png"), omitBackground: true, animations: "disabled" });
-      }
-      await glideType(helper);
-      assert.equal(await entry.inputValue(), "Check the draft");
+      await glideWaitForInputBubble(helper);
       if (process.argv.includes("--pictures"))
         await helper.screenshot({ path: resolve(out, "typing.png"), omitBackground: true, animations: "disabled" });
-      await entry.press("Escape");
-      await entry.waitFor({ state: "hidden" });
       const closed = helper.waitForEvent("close");
       await helper.keyboard.press("Escape").catch((error) => {
         if (!helper.isClosed()) throw error;
@@ -273,6 +268,7 @@ try {
       let speechStarted: ReturnType<typeof Promise.withResolvers<void>> | undefined;
       let heldSpeech: ReturnType<typeof Promise.withResolvers<void>> | undefined;
       let deliverSpeech: boolean | "confirm action" = false;
+      let heardAs: string | null = null;
       let lastCheck = 0;
       let nextWords: string | undefined;
       let releaseCheck: (() => void) | undefined;
@@ -291,6 +287,10 @@ try {
           heldSpeech = undefined;
           speechStarted = undefined;
         },
+        hearAs: (text) => {
+          heardAs = text;
+        },
+        askToConfirm: () => show?.({ ...idle, confirmation: { requestId: "draft", text: "Send the draft?" } }),
         startPending(deliveryId, turnId) {
           if (!publish) throw new Error("Missing session listener.");
           publish({
@@ -305,12 +305,14 @@ try {
         },
         tracks: () =>
           streams.flatMap((stream) => stream.getTracks()).filter((track) => track.readyState === "live").length,
-        speak: async (wav, continuation) => {
+        speak: async (wav, continuation, waitForEnd) => {
           nextWords = continuation;
           const source = context.createBufferSource();
           source.buffer = await context.decodeAudioData(Uint8Array.fromBase64(wav).buffer);
           source.connect(microphone);
           source.start(context.currentTime + 0.4);
+          if (waitForEnd)
+            await new Promise<void>((done) => source.addEventListener("ended", () => done(), { once: true }));
         },
       };
       window.close = () => {
@@ -415,6 +417,7 @@ try {
             turnPauseMs: 2000,
           }),
           transcribe: async (input) => {
+            if (heardAs !== null) return { text: heardAs };
             if (heldSpeech) {
               const deliver = deliverSpeech;
               speechStarted?.resolve();
@@ -450,10 +453,14 @@ try {
         agent: testAgent,
         screenAsk: {
           ...api.screenAsk,
+          onModeChange: () => () => {},
+          dismissMode: async () => {
+            results.closed = true;
+          },
           takeSnapshot: async () => {
             if (quick) {
               resize(panel.width, 64);
-              return { mode: "quick", workspace };
+              return { mode: "quick", workspace: { serverId, serverName } };
             }
             return {
               workspace,
@@ -474,10 +481,6 @@ try {
             if (command.kind === "say") {
               results.messages.push(command.text);
               if (!session) results.privateRequests++;
-              if (command.text === "Send the draft.") {
-                show({ ...idle, confirmation: { requestId: "draft", text: "Send the draft?" } });
-                return;
-              }
               show({
                 ...idle,
                 busy: Boolean(session),
@@ -521,8 +524,10 @@ try {
             const pixels = await window.sampleScreen(session, ++results.captures);
             return { ...session.area, bgra: Uint8Array.fromBase64(pixels) };
           },
-          setCompact: async (compact) => {
-            if (!compact) resize(panel.width, panel.height);
+          setCompact: async (size) => {
+            if (size === "typing") resize(panel.width, 116);
+            else if (size === "typing-expanded") resize(panel.width, 248);
+            else if (!size) resize(panel.width, panel.height);
             else if (quick) resize(panel.width, 64);
             else resize(380, 128);
           },
@@ -547,13 +552,11 @@ try {
   const unmute = frame.getByRole("button", { name: "Open microphone" });
   const mute = frame.getByRole("button", { name: "Mute the microphone" });
   const endSession = async () => {
-    const close = frame.getByRole("button", { name: "Close Glide", exact: true });
-    await close.waitFor();
     if (end) {
       await unmute.click();
       await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
       await frame.evaluate((wav) => window.testScreenSession.speak(wav), end);
-    } else await close.click();
+    } else await frame.getByRole("button", { name: "Close Glide", exact: true }).click();
     await frame.waitForFunction(() => window.testScreenSession.results.closed);
   };
   if (quick) {
@@ -574,58 +577,27 @@ try {
         timeout: 6500,
       });
     };
-    const send = async (text: string) => {
-      await glideType(frame);
-      await composer.fill(text);
-      await composer.press("Enter");
-      await composer.waitFor({ state: "hidden" });
+    const sayAs = async (text: string) => {
+      await frame.evaluate((text) => window.testScreenSession.hearAs(text), text);
+      await frame.evaluate((wav) => window.testScreenSession.speak(wav), direction);
+      await frame.waitForFunction((text) => window.testScreenSession.results.messages.at(-1) === text, text);
+      await frame.evaluate(() => window.testScreenSession.hearAs(null));
     };
-    await frame.getByRole("button", { name: "More actions" }).waitFor();
+    await frame.getByRole("tab", { name: "Push to talk" }).waitFor();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
     const start = frame.getByRole("button", { name: "Start with the microphone and screen control" });
     await start.click();
     await frame.waitForFunction(() => window.testScreenSession.results.confirmations === 1);
-    await waitFor(
-      page,
-      "screen control off",
-      () => glideSharing(frame),
-      (on) => !on,
-    );
-    await unmute.waitFor();
+    await start.waitFor();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
     await start.click();
-    await waitFor(
-      page,
-      "screen control on",
-      () => glideSharing(frame),
-      (on) => on,
-    );
     await mute.waitFor();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await mute.click();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 0);
-    await glideToggleShare(frame);
-    await waitFor(
-      page,
-      "screen control off",
-      () => glideSharing(frame),
-      (on) => !on,
-    );
-    await send("What changed?");
-    await frame.waitForFunction(() => window.testScreenSession.results.privateRequests === 1);
     await unmute.click();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
-    await frame.evaluate((wav) => window.testScreenSession.holdSpeech(wav), direction);
-    await speakWhileWaiting(goUp);
-    await glideToggleShare(frame);
-    await waitFor(
-      page,
-      "screen control on",
-      () => glideSharing(frame),
-      (on) => on,
-    );
-    await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
-    await frame.evaluate(() => window.testScreenSession.releaseSpeech());
+    await sayAs("What changed?");
     await mute.click();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 0);
     await unmute.click();
@@ -664,43 +636,57 @@ try {
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await frame.evaluate((wav) => window.testScreenSession.holdSpeech(wav, "confirm action"), direction);
     await speakWhileWaiting(goUp);
-    await send("Send the draft.");
+    await frame.evaluate(() => window.testScreenSession.askToConfirm());
     const confirm = frame.getByRole("button", { name: "Confirm", exact: true }).last();
     await confirm.waitFor();
     await frame.evaluate(() => window.testScreenSession.releaseSpeech());
-    assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 1);
-    assert.equal(await frame.evaluate(() => window.testScreenSession.results.messages.length), 6);
-    await mute.click();
-    await frame.waitForFunction(() => window.testScreenSession.tracks() === 0);
+    assert.equal(await frame.evaluate(() => window.testScreenSession.results.messages.length), 5);
     await picture("confirmation.png");
     await frame.getByRole("button", { name: "Cancel" }).click();
-    await send("Send the draft.");
+    await confirm.waitFor({ state: "hidden" });
+    await frame.evaluate(() => window.testScreenSession.askToConfirm());
     await confirm.click();
-    await glideToggleShare(frame);
-    await waitFor(
-      page,
-      "screen control off",
-      () => glideSharing(frame),
-      (on) => !on,
-    );
-    await send("Text only.");
+    await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
+    await sayAs("Text only.");
+    await mute.click();
+    await frame.getByRole("tab", { name: "Push to talk" }).click();
+    const pad = frame.getByRole("button", { name: "Hold to talk" });
+    await pad.focus();
+    await page.keyboard.down("Space");
+    try {
+      await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
+      await frame.evaluate((wav) => window.testScreenSession.speak(wav, undefined, true), moves);
+      assert.equal(await frame.evaluate(() => window.testScreenSession.results.messages.length), 6);
+    } finally {
+      await page.keyboard.up("Space");
+    }
+    await frame.waitForFunction(() => window.testScreenSession.tracks() === 0);
+    await frame.waitForFunction(() => window.testScreenSession.results.messages.length === 7);
+    if (end) {
+      await frame.getByRole("tab", { name: "Open microphone" }).click();
+      await mute.click();
+    } else {
+      await frame.getByRole("button", { name: "Stop", exact: true }).click();
+      await frame.waitForFunction(() => window.testScreenSession.results.stopped.length === 3);
+    }
     await endSession();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
     const results = await frame.evaluate(() => window.testScreenSession.results);
     assert.deepEqual(results.steered, ["dismiss", "accept"]);
-    assert.equal(results.confirmations, 3);
-    assert.equal(results.messages.length, 8);
+    assert.equal(results.confirmations, 2);
+    assert.equal(results.messages.length, 7);
     assert.ok(!results.messages.includes("confirm action"));
-    assert.ok((results.dictationSamples[0] ?? 0) > 128000);
+    assert.ok(Math.max(...results.dictationSamples) > 128000);
     assert.equal(results.messages[0], "What changed?");
     assert.match(results.messages[1] ?? "", /settings.*dark mode/i);
     assert.match(results.messages[2] ?? "", /^left[.!?]?$/iu);
     assert.match(results.messages[3] ?? "", /right.*down.*left.*up/iu);
     assert.match(results.messages[4] ?? "", /^go up[.!?]?$/iu);
-    assert.equal(results.messages[7], "Text only.");
+    assert.equal(results.messages[5], "Text only.");
+    assert.match(results.messages[6] ?? "", /right.*down.*left.*up/iu);
     assert.ok(results.predictions.some((value) => value !== null && value >= 0.7));
-    assert.deepEqual(results.stopped, ["computer", "computer"]);
-    assert.equal(results.privateRequests, 2);
+    assert.deepEqual(results.stopped, Array(end ? 2 : 3).fill("computer"));
+    assert.equal(results.privateRequests, 0);
     assert.equal(results.watching, false);
     assert.equal(results.captures, 0);
     assert.deepEqual(failed, []);

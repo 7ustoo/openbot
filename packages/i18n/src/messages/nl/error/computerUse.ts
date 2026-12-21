@@ -5,7 +5,8 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Deze build van OpenBot heeft geen app om te slepen.",
   "error.computerUse.helpWindowChanged": "Het hulpvenster voor toestemmingen is gewijzigd voordat het slepen begon.",
   "error.computerUse.noAppToShow": "Deze build van OpenBot heeft geen app om te tonen.",
-  "error.computerUse.screenModel": "Glide heeft een Codex- of Claude-agent nodig waarvan het model beschikbaar is.",
+  "error.computerUse.screenModel":
+    "Glide heeft een beschikbaar Codex- of Claude-model nodig dat afbeeldingen kan lezen.",
   "error.computerUse.assistantFailed": "De assistent kon deze stap niet voltooien. Probeer het opnieuw.",
   "error.computerUse.findTarget":
     "Geef toegang tot het scherm om dit onderdeel te vinden. Je kunt ook de aanwijzer erop zetten en ‘Mark here’ zeggen.",

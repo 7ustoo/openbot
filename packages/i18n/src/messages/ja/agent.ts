@@ -67,13 +67,10 @@ export const messages = {
   "agent.screenAsk.live.hint": "依頼ごとに選択範囲の新しい画像を送ります。「{command}」と言うとタスクが停止します。",
   "agent.screenAsk.live.collapse": "チャットを隠す",
   "agent.screenAsk.live.expand": "チャットを表示",
-  "agent.screenAsk.live.go": "開始",
   "agent.screenAsk.live.include": "画面の操作を許可",
-  "agent.screenAsk.live.unshare": "画面の操作を停止",
   "agent.screenAsk.live.type": "リクエストを入力",
   "agent.screenAsk.live.clear": "描画と回答を消去",
   "agent.screenAsk.live.queue": "リクエストをキューに追加",
-  "agent.screenAsk.live.clearQueue": "待機中のリクエストをクリア",
   "agent.screenAsk.live.approve": "確認",
   "agent.screenAsk.live.displayConfirm": "{server} の {agent} に画面「{display}」の表示と操作を許可しますか？",
   "agent.screenAsk.live.displayDetail":

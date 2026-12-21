@@ -1,18 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { avatarHeadColor } from "@openbot/brand/bloub-avatar";
 import {
-  GLIDE_AGENT_MODEL,
-  type GlidePreferences,
+  GLIDE_USAGE_ID,
+  type GlideWorkspace,
   IPC_ENDPOINTS,
   LOCAL_SERVER_ID,
   SCREEN_INK_LIMIT,
   type ScreenAskImage,
-  type ScreenAskWorkspace,
   type ScreenAssistantView,
   type ScreenInkMark,
 } from "@openbot/contracts/ipc";
 import {
   decodeScreenAssistantAnswer,
+  GLIDE_CAPABILITY,
   SCREEN_ASSISTANT_CAPABILITY,
   SCREEN_ASSISTANT_IMAGE_LIMIT,
   SCREEN_ASSISTANT_INK_CAPABILITY,
@@ -21,8 +20,8 @@ import {
   SCREEN_ASSISTANT_PREPARE_ROUTE,
   SCREEN_ASSISTANT_REPLY_CAPABILITY,
   SCREEN_ASSISTANT_ROUTE,
+  type ScreenAssistantPreparation,
   type ScreenAssistantPreviewEvent,
-  type ScreenAssistantStep,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import type { AppTranslate } from "@openbot/i18n";
 import { isFixedSourceText, sourceText } from "@openbot/i18n/source";
@@ -41,13 +40,13 @@ import type { ScreenFrameHistory } from "./screen-assistant-frames";
 import { observeInk, safeReplyPreview } from "./screen-assistant-ink-stream";
 
 export interface AssistantPanel {
-  workspace: ScreenAskWorkspace;
+  workspace: GlideWorkspace;
   display: Rectangle;
   workArea: Rectangle;
   panel: BrowserWindow;
+  panelBounds: () => Rectangle;
   cursor: () => Point;
   capture: () => Effect.Effect<ScreenAskImage, Error>;
-  published: (view: ScreenAssistantView) => void;
   sharing: () => boolean;
 }
 
@@ -62,6 +61,7 @@ interface AssistantBridgeOptions extends AssistantPanel {
   translate: AppTranslate;
   createInk: (bounds: Rectangle) => BrowserWindow;
   loadInk: (window: BrowserWindow) => Promise<void>;
+  linkBrowser: () => string;
   openPage: (url: string) => Effect.Effect<void, unknown>;
 }
 
@@ -108,10 +108,13 @@ export interface AssistantSession extends Pick<ScreenAssistant, "command" | "clo
 
 export function createScreenAssistant(options: AssistantBridgeOptions): AssistantSession {
   const { workspace, display, panel, driver, windows, toDesktop, sharing, remote } = options;
-  const { serverId, serverName, agentId } = workspace;
-  const agent = workspace.agents.find((entry) => entry.id === agentId);
-  const agentColor = agent ? avatarHeadColor(agent.avatarSeed, agent.avatarHue, agent.avatarColor) : null;
-  const modelChoice = glideModelChoice(workspace.glide);
+  const { serverId, serverName, glide } = workspace;
+  const name = options.translate("agent.screenAsk.live.title");
+  const modelChoice: ScreenAssistantPreparation = {
+    glide: true,
+    ...(glide?.model && { model: glide.model }),
+    ...(glide && { fastMode: glide.fastMode }),
+  };
   const coveringWindows = () => {
     const ids = options.coveringWindows();
     if (!panel.isDestroyed()) ids.delete(Number(panel.getMediaSourceId().split(":")[1]));
@@ -123,10 +126,9 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     toDesktop,
     display,
     coveringWindows,
-    target: { serverId, agentId },
+    target: { serverId, agentId: GLIDE_USAGE_ID },
     serverName,
-    agentName: agent?.name ?? "",
-    agentColor,
+    agentName: name,
     permitted: sharing,
     openPage: options.openPage,
   });
@@ -150,7 +152,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
         }
       : source;
     if (!view.reply || panel.isDestroyed()) return view;
-    const { x, y, width, height } = panel.getBounds();
+    const { x, y, width, height } = options.panelBounds();
     return {
       ...view,
       replyLayout: {
@@ -176,7 +178,8 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
   panel.on("move", reposition);
   const assistant = new ScreenAssistant({
     desktop,
-    surface: { display, cursor: options.cursor, panel: () => panel.getBounds() },
+    linkBrowser: options.linkBrowser,
+    surface: { display, cursor: options.cursor, panel: options.panelBounds },
     translate: options.translate,
     sharing,
     observe: options.observe,
@@ -194,29 +197,36 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
             id: "target",
             kind: "pointer",
             ...spot,
-            ...(agent && agentColor ? { text: agent.name.slice(0, 360), color: agentColor } : {}),
+            text: name,
           }
         : null;
       paint();
     },
     prepare: () => {
-      if (serverId === LOCAL_SERVER_ID) return options.service.prepareScreenAssistant({ agentId, ...modelChoice });
-      if (!remote.supportsCapability(serverId, SCREEN_ASSISTANT_PREPARE_CAPABILITY)) return Effect.void;
+      if (serverId === LOCAL_SERVER_ID) return options.service.prepareScreenAssistant(modelChoice);
+      if (
+        !remote.supportsCapability(serverId, GLIDE_CAPABILITY) ||
+        !remote.supportsCapability(serverId, SCREEN_ASSISTANT_PREPARE_CAPABILITY)
+      )
+        return Effect.void;
       return remote
         .request(serverId, SCREEN_ASSISTANT_PREPARE_ROUTE, acceptEmpty, {
           method: "POST",
-          body: { agentId, ...modelChoice },
+          body: modelChoice,
           timeoutMs: 5_000,
         })
         .pipe(Effect.ignore);
     },
     step: (prompt, image, drawing) => {
-      const input = { agentId, prompt, ...(image ? { image } : {}), ...modelChoice };
+      const input = { prompt, ...(image ? { image } : {}), ...modelChoice };
       if (serverId === LOCAL_SERVER_ID)
         return options.service
           .screenAssistantStep(input, drawing ? observeInk(drawing) : undefined)
           .pipe(Effect.mapError(publicFailure));
-      if (!remote.supportsCapability(serverId, SCREEN_ASSISTANT_CAPABILITY))
+      if (
+        !remote.supportsCapability(serverId, SCREEN_ASSISTANT_CAPABILITY) ||
+        !remote.supportsCapability(serverId, GLIDE_CAPABILITY)
+      )
         return Effect.fail(new Error(sourceText("error.team.hostUpdateRequired")));
       const replies = drawing?.reply && remote.supportsCapability(serverId, SCREEN_ASSISTANT_REPLY_CAPABILITY);
       if (
@@ -259,17 +269,10 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     },
     publish: (view, prepare = false) => {
       if (panel.isDestroyed() || !panel.isVisible() || (prepare && ink)) return;
-      if (!prepare) {
-        sendToRenderer(panel, IPC_ENDPOINTS.screenAsk.assistantView, view);
-        options.published(view);
-      }
+      if (!prepare) sendToRenderer(panel, IPC_ENDPOINTS.screenAsk.assistantView, view);
       if (ink && view.marks === previousMarks && latest?.reply === view.reply) return;
       previousMarks = view.marks;
-      const marks = view.marks.map((mark) =>
-        mark.kind === "pointer" && agent && agentColor
-          ? { ...mark, text: agent.name.slice(0, 360), color: agentColor }
-          : mark,
-      );
+      const marks = view.marks.map((mark) => (mark.kind === "pointer" ? { ...mark, text: name } : mark));
       latest = { ...view, marks, confirmation: null, error: null, queued: 0, progress: null };
       if (!ink && (prepare || view.busy || view.reply || view.marks.length)) {
         const window = options.createInk(display);
@@ -312,9 +315,4 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
       return inkView(latest);
     },
   };
-}
-
-function glideModelChoice(glide: GlidePreferences | undefined): Pick<ScreenAssistantStep, "model" | "fastMode"> {
-  if (!glide) return {};
-  return { ...(glide.model === GLIDE_AGENT_MODEL ? {} : { model: glide.model }), fastMode: glide.fastMode };
 }

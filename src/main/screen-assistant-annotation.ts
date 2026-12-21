@@ -30,6 +30,16 @@ export function visiblePoint({ display, panel }: AnnotationSurface, { x, y }: Po
   return inside(spot, display) && !(mask && inside(spot, mask));
 }
 
+export function pointerSpot(surface: AnnotationSurface): Point | null {
+  const { display } = surface;
+  const point = surface.cursor();
+  const spot = {
+    x: (1000 * (point.x - display.x)) / display.width,
+    y: (1000 * (point.y - display.y)) / display.height,
+  };
+  return visiblePoint(surface, spot) ? spot : null;
+}
+
 export function targetFor(text: string, surface: AnnotationSurface): ScreenAnnotation["target"] {
   const { display } = surface;
   const name = text.replace(/^(?:at|around|on|in|to|over|by|pointing (?:at|to)) /u, "").replace(/^the /u, "");

@@ -71,13 +71,10 @@ export const messages = {
     "Jede Anfrage enthält ein neues Bild des gewählten Bereichs. Sag „{command}“, um die Aufgabe zu stoppen.",
   "agent.screenAsk.live.collapse": "Chat ausblenden",
   "agent.screenAsk.live.expand": "Chat anzeigen",
-  "agent.screenAsk.live.go": "Start",
   "agent.screenAsk.live.include": "Bildschirmsteuerung erlauben",
-  "agent.screenAsk.live.unshare": "Bildschirmsteuerung beenden",
   "agent.screenAsk.live.type": "Anfrage eingeben",
   "agent.screenAsk.live.clear": "Zeichnungen und Antwort löschen",
   "agent.screenAsk.live.queue": "Anfrage einreihen",
-  "agent.screenAsk.live.clearQueue": "Wartende Anfragen entfernen",
   "agent.screenAsk.live.approve": "Bestätigen",
   "agent.screenAsk.live.displayConfirm": "Darf {agent} auf {server} den Bildschirm „{display}“ sehen und steuern?",
   "agent.screenAsk.live.displayDetail":

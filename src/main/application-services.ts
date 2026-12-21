@@ -64,7 +64,7 @@ import { AGENT_THREAD_FILES_ROUTES } from "@openbot/contracts/team-protocol/agen
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CLIENT_COMPUTER_USE_CAPABILITY } from "@openbot/contracts/team-protocol/client-computer-v1";
 import { OPENBOT_MCP_LINK_ROUTE } from "@openbot/contracts/team-protocol/openbot-mcp-v1";
-import { SCREEN_ASSISTANT_CAPABILITY } from "@openbot/contracts/team-protocol/screen-assistant-v1";
+import { GLIDE_CAPABILITY, SCREEN_ASSISTANT_CAPABILITY } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactSecrets, registerSecretValue, toLogValue } from "@openbot/logging";
 import { REMOTE_ACCOUNT_CHECK_INTERVAL_MS } from "@openbot/team-client";
@@ -402,7 +402,6 @@ import {
   waylandLayerShellAvailable,
   x11OverlaysShow,
 } from "./linux-wayland-output";
-import { liveVoiceOf } from "./live-voice-choice";
 import { localRoutineFeedDocument } from "./local-routine-calendar";
 import {
   formatLocalServerMembersRequest,
@@ -1343,6 +1342,7 @@ export async function createApplicationServices({
   const externalLinks = new ExternalLinkOpener({
     preference: externalLinkPreference,
     platform: process.platform,
+    defaultBrowserName: () => app.getApplicationNameForProtocol("https:"),
     openDefault: (url) => shell.openExternal(url),
     onFallback: (fallback) =>
       sendToRenderer(
@@ -1543,22 +1543,12 @@ export async function createApplicationServices({
   const screenAsk = new ScreenAskWindowController({
     available: windowKind !== null && !hasSeparateAgentDisplay(process.platform),
     onShortcutRecording: (recording) => selectionSpeech.setShortcutSuspended(recording),
-    liveVoice: {
-      start: (sdp, route) =>
-        service
-          .startGlideVoice(sdp, liveVoiceOf(speech.getSettings()), route)
-          .pipe(
-            Effect.mapError((failure) =>
-              failure.cause instanceof Error ? failure.cause : new Error(sourceText("error.voice.live.disconnected")),
-            ),
-          ),
-      say: (sessionId, text) => service.sayGlideVoice(sessionId, text),
-      stop: (sessionId) => service.stopLiveVoice(sessionId),
-    },
     screen,
     ...desktopShortcuts,
     assistantSupported: (serverId) =>
-      serverId === LOCAL_SERVER_ID || remoteServers.supportsCapability(serverId, SCREEN_ASSISTANT_CAPABILITY),
+      serverId === LOCAL_SERVER_ID ||
+      (remoteServers.supportsCapability(serverId, SCREEN_ASSISTANT_CAPABILITY) &&
+        remoteServers.supportsCapability(serverId, GLIDE_CAPABILITY)),
     createAssistant: (panel) =>
       createScreenAssistant({
         ...panel,
@@ -1574,6 +1564,7 @@ export async function createApplicationServices({
         translate: language.translate,
         createInk: createComputerUseHighlightWindow,
         loadInk: loadScreenInkRenderer,
+        linkBrowser: () => externalLinks.browserName(),
         openPage: (url) => externalLinks.open(url),
       }),
     captureDisplay: (displayId, live) => {
@@ -1582,8 +1573,9 @@ export async function createApplicationServices({
     },
     getMainWindow: windows.getMainWindow,
     presentMainWindow: showMainWindow,
-    confirmSession: (window, agent, server, source) =>
+    confirmSession: (window, name, server, source) =>
       Effect.tryPromise(() => {
+        const agent = name ?? language.translate("agent.screenAsk.live.title");
         const whole = "display" in source;
         return dialog.showMessageBox(window, {
           type: "question",

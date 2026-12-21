@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Ta kompilacja OpenBot nie ma aplikacji do przeciągnięcia.",
   "error.computerUse.helpWindowChanged": "Okno pomocy uprawnień zmieniło się przed rozpoczęciem przeciągania.",
   "error.computerUse.noAppToShow": "Ta kompilacja OpenBot nie ma aplikacji do pokazania.",
-  "error.computerUse.screenModel": "Glide wymaga agenta Codex lub Claude z dostępnym modelem.",
+  "error.computerUse.screenModel": "Glide wymaga dostępnego modelu Codex lub Claude, który odczytuje obrazy.",
   "error.computerUse.assistantFailed": "Asystent nie mógł wykonać tego kroku. Spróbuj ponownie.",
   "error.computerUse.findTarget":
     "Zezwól na dostęp do ekranu, aby znaleźć ten element. Możesz też przesunąć na niego wskaźnik i powiedzieć „Mark here”.",

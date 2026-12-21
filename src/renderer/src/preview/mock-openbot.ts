@@ -1715,6 +1715,9 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     screenAsk: {
       configure: async () => ({ askScreen: "unavailable", screenMode: "unavailable" }),
       openMode: async () => undefined,
+      dismissMode: async () => undefined,
+      onModeChange: () => () => undefined,
+      modeClosed: async () => undefined,
       setIncludeScreen: async () => false,
       assistantCommand: async () => undefined,
       takeInk: async () => ({
@@ -1727,11 +1730,6 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         confirmation: null,
       }),
       onAssistantView: () => () => undefined,
-      startLive: async () => {
-        throw new Error("Glide live voice requires the desktop app.");
-      },
-      stopLive: async () => undefined,
-      onLiveEvent: () => () => undefined,
       previewShortcut: async () => "unavailable",
       open: async () => undefined,
       startSession: async () => false,

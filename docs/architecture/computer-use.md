@@ -165,58 +165,73 @@ It does not capture the desktop. The reports go to `.openbot-build/screen-ask-e2
 The **Glide** global shortcut, app menu and chat menu open the same OpenBot helper.
 Press Control+Space on Mac or Ctrl+Space on Windows and Linux to open or close Glide.
 The development app adds Option on Mac and Alt on Windows and Linux.
-The main process selects the display under the pointer
-and fixes the session to the selected agent and server. It sends a `quick` launch with workspace
-data only. The control appears above other apps without taking focus. By default it starts
-with the microphone and screen access on. The microphone uses the desktop dictation settings,
-or Codex live voice when its Glide switch is on.
+The main process selects the display under the pointer and the active server.
+A `quick` launch contains a `GlideWorkspace` with the server ID and name, shortcut and
+Glide settings. It contains no agents, chat or picture. A change of agent does not
+affect Glide. A change of server ends the session. With no agents, the main window
+can still configure Glide. The separate area selector needs an agent for the chat.
 
-Settings > Glide holds the Glide shortcut and the device settings of Glide. The Keyboard tab
-does not show the Glide shortcut, but it still uses it to find conflicts, and **Reset all**
-does not reset it. On Mac, the tab shows the Screen Recording, Accessibility and Microphone
-access with a button that opens each system pane. The renderer saves the other settings in
-`localStorage` (`openbot:glide-preferences`) and sends them in the optional `glide` field of
-`ScreenAskWorkspace` with `screenAsk.configure`:
+**Settings > Glide** contains the global shortcut and a separate push-to-talk key.
+The Keyboard tab checks the global shortcut for conflicts. **Reset all** leaves it
+unchanged. The push-to-talk key uses `openbot:glide-talk-key` in this computer's
+local storage. The toolbar listens for that key only while it has focus in
+push-to-talk mode. The chat voice key has its own setting.
 
-- **When Glide opens**: turn on the microphone, and turn on screen access. Both are on by
-  default. With screen access on, the main process accepts the saved choice as the approval and
-  does not show the confirmation. `setIncludeScreen` waits until the panel shows before it checks.
-- **Replies on the screen**: the text size and color that Glide uses when the model gives none.
-- **Agent**: the agent whose provider, account, name and color Glide uses. **Current agent**
-  (`agent: null`) follows the chat that is open. A chosen agent is saved with its server
-  (`{ serverId, agentId }`). The main process uses it only for the Glide shortcut, and only
-  while that server is active and the agent is in `ScreenAskWorkspace.agents`. Otherwise
-  Glide uses the open agent.
-- **Model**: **Agent's model** (`model: "agent"`, the default) or a model from the list of that
-  agent's provider. The list shows only Codex and Claude models that accept pictures and are
-  not older or kept models. A model ID goes in `model` of `ScreenAssistantStep` and
-  `ScreenAssistantPreparation`; no `model` means the agent's model. The host uses the agent's
-  model when it cannot find that ID, and uses low reasoning effort when the model supports it.
-  A change of agent resets a model ID to the agent's model.
-- **Fast mode**: a switch, on by default (`fastMode: true`). It shows only for a Codex model
-  that lists a Fast tier. Glide sends `fastMode` with each step and preparation. Claude
-  has no Fast tier in Glide.
-- **Codex live voice**: a switch, off by default (`liveVoice: false`). See
-  [Glide live voice](#glide-live-voice).
+On Mac, the settings page also shows Screen Recording, Accessibility and Microphone
+permissions. The renderer saves the other settings in `openbot:glide-preferences`
+and sends them in the `glide` field of `screenAsk.configure`.
 
-The panel uses the agent picture from the Agent Dock, the voice waveform from chat and
-the current OpenBot theme. It is one 48 px toolbar: the agent picture, then the microphone
-segment, which shows the voice waveform while Glide listens or one status line, then a group
-of two toggles (Type a request and screen control), then Clear drawings when there is a
-mark or a reply, the queue count when requests wait, Stop and Close. Stop stays in place
-and is off while Glide is idle. Before the first start, the microphone segment requests
-screen access. After confirmation, it starts voice and screen control.
+- **Input mode** can be open microphone, push to talk, typing or muted.
+  The default is open microphone. A previous `microphone: false` keeps the microphone off.
+- **Share the screen** is on by default. The main process accepts the saved choice as
+  approval. `setIncludeScreen` waits for the panel to appear before it checks.
+- **Replies on the screen** sets the text size and color when the model gives none.
+- **Model** can be automatic or an available Codex or Claude model that accepts pictures.
+  Automatic uses the host's starting model selection with this list. Previous preferences
+  for an agent are ignored. The old model value `"agent"` becomes automatic.
+  An unavailable explicit choice gives an error. It cannot change the active chat model.
+- **Fast mode** is on by default. A Codex model must offer the Fast tier to use it.
+  Glide sends `fastMode` with each preparation and step.
 
-When Electron shows the quick panel, the main process prepares an empty drawing
-window. This does not open a model session or start capture. The drawing window
+On Mac, the main process keeps one empty helper ready. It can move that helper to the
+display under the pointer when Glide opens. Only the active window can control the session.
+The waiting window can request its own launch data. It receives the data only when it
+becomes active. When you close Glide, the session ends and the toolbar moves back to
+the top edge. The window loses screen access and the microphone stops at the start of
+the animation. If you open Glide again before the animation ends, it reverses direction.
+Glide can use the same window for a new session until the next empty window is ready.
+It starts with the saved settings and an empty draft. A screen lock, a server change or
+an app shutdown closes the window immediately.
+
+The toolbar opens from the top edge of the display. On Mac, the window starts at that edge.
+The controls stay below the menu bar. The transparent strip above them passes pointer
+events to the menu bar. Only the area below the strip counts as the panel when Glide
+places a reply, checks a target or masks the panel in a screen image.
+With Reduce Motion on, the controls appear and disappear at once. The 48 px toolbar
+shows a waveform or status line and a choice of open microphone or push to talk.
+The waveform stays on during transcription and pulses if this takes longer than a moment.
+The transcription status is text for screen readers only.
+In typing mode, a second bubble below the toolbar holds a text field and the microphone stays
+off. The window grows by 56 px for the bubble and the gap. It returns to its previous size after
+the bubble closes. Permission requests and errors appear between the toolbar and the bubble.
+Sending text keeps the field open. The microphone button closes the field and starts the
+microphone. Typing is available only as a start option. In voice mode, the panel does not show
+the words of the user.
+The other controls clear drawings and replies, and stop work or close Glide. One button does both:
+it is Stop during transcription and work, and Close when Glide is idle. The panel has no
+control for screen access: the `screen` preference in Settings > Glide sets it for each session.
+If the user turns off that preference while a session has access, the main process closes Glide.
+
+Without saved screen access, the main process prepares an empty drawing window when
+Electron shows the quick panel. This does not open a model session or start capture. The drawing window
 loads the appearance settings, pointer and drawing code. The other helper windows
 also load the interactive controls. The panel shows that it received a request
 before it waits for the main process. It keeps the draft if the request fails.
 
-Only the focused control can ask for screen access. A native dialog names the display, agent and
-server. Cancel is the default. Each step can capture the display, including during an observation
+If the workspace has no Glide preferences, only the focused control can ask for access. A native
+dialog names Glide, the display and the server. Cancel is the default. Each step can capture the display, including during an observation
 loop. It masks the control and sends a resized JPEG with the request. The main process checks the
-active session before using an image or issuing input. Turning off access, closing the window,
+active session before using an image or issuing input. Turning off the preference, closing the window,
 a change of display or server, screen lock and sleep end the session. Pending confirmations expire
 after one minute. Stop cancels only this control's work. A separate transparent window draws
 the replies and marks. It receives no mouse input or confirmation identifiers. For each visible
@@ -279,12 +294,15 @@ can change the saved drawing for this session. A provider that sends only the
 final structured answer still works.
 
 `ScreenAssistant` keeps a short history in memory. It asks for one decision at a time.
-The quick panel keeps the current microphone stream open during work and transcription.
+With an open microphone, the quick panel keeps the stream open during work and transcription.
 At the end of each phrase, the renderer starts the next recorder on the same stream.
+In push-to-talk mode, the renderer starts capture on press. Release ends the recording
+and stops the stream. A hold shorter than 300 ms, loss of focus or a cancelled press
+discards the current recording. The transcription queue belongs to the session. It can
+finish the previous recording after the microphone stops. Typing clears pending audio.
 It transcribes one recording at a time and holds up to 12 more recordings in memory.
 Stop invalidates the transcription results and starts a fresh recording if the microphone
-is on. Mute and Close also release the stream. A change of screen access discards pending
-recordings before the new session. A new approval prompt also clears pending
+is on. Mute and Close also release the stream. A new approval prompt also clears pending
 speech so that an earlier recording cannot approve the action.
 With screen control on, the quick panel sends the start, pause and cancellation of
 each phrase with a local ID. It cannot supply coordinates. At each pause the main
@@ -295,7 +313,7 @@ The client refreshes its local observation at the pause. It sends no speculative
 requests to the model.
 The quick panel accepts up to 12 more typed or spoken requests during work. The client
 redacts and queues the text in memory. It runs one request at a time in submission order.
-The count button or “Clear the queue” removes only waiting requests. Stop or Escape in
+“Clear the queue” removes only waiting requests. Stop or Escape in
 the active panel cancels the current request and clears the queue. An explicit correction
 such as “Actually, choose blue” replaces the task. Instructions during Watch steer it.
 A local replacement drawing can appear while the previous provider request closes.
@@ -351,6 +369,16 @@ tip at that position. It keeps local positions out of model requests while scree
 “Undo the last mark” removes one drawing. “Hide your pointer” leaves the drawings in place.
 An answer that arrives after Clear cannot restore the old drawing or reply.
 
+When a request says “this”, “that”, “these”, “those”, “here” or “there” and screen
+access is on, Glide reads the mouse position once: at the end of speech for a spoken
+request, and at submission for a typed request. A position behind the panel or outside
+the display is dropped. Each step of that task sends it as `userPointer` in canvas pixels,
+with a rule that “this” and “that” mean the item under it. A request without these words
+does not read the mouse. “Click this” uses the Glide pointer when Glide shows one, and the
+mouse position otherwise. “Click it”, “click that” and “click there” use only the Glide
+pointer and fail when it is gone, so a lost pointer never becomes a click at the mouse.
+`scripts/screen-assistant-user-pointer-e2e.ts` covers these rules.
+
 On Mac, the client first looks for a named button in the front window through
 Accessibility. It checks the process, window, title, bounds and element counts. It uses
 an exact, unique label and a visible, enabled button that supports a press. It can
@@ -396,12 +424,16 @@ for consequential actions. The main process also checks the action, its summary 
 These checks cannot identify the effect of every control in a third-party app.
 
 To visit a website, the model returns an `open` action with an `https` address and no user name
-or password. The client opens the address with `ExternalLinkOpener.open`, the same path as an
-OpenBot link: the browser chosen in Settings, else the default browser. The page opens in a new tab
-in front. The next step observes the page. The driver's `launch_app` with `urls` is not used: it
-opens the tab in the background, and the browser keeps the old tab selected. Without this action,
-the model typed the address into the app in front, for example the address
-`https://excalidraw.com` into a code editor.
+or password. The client sends the address to `ExternalLinkOpener.open`. It uses the browser in
+Settings or the system default. The next step checks the screen before the model reports success.
+The driver's `launch_app` with `urls` can leave the new tab in the background.
+
+With screen control on, the desktop checks the browser name in a direct request such as
+“Open the board in Firefox”. If it matches, the prompt tells the model that `open` uses that
+browser. The client sends no list of browsers or application paths. After a short affirmative
+answer to a question about the site, the client checks the browser name again. If another app
+is in front and the model ends the request without an action, Glide asks it to check the request
+once more. The same permission and address checks apply. This check never repeats an action.
 
 One decision can contain up to 12 independent actions in order. The panel shows the
 current action and the total. If the next action depends on a change, the model must ask
@@ -473,8 +505,9 @@ the exact number of distinct positions, plain left clicks and no modifiers. It c
 pointer positions against the window and panel before a sequence. Each input requires a new check
 of the process, window, title and bounds. A change of target stops queued input.
 Consecutive simple inputs can skip the driver delay. Explicit waits still apply.
-Stop ends the driver session. A later request gets a new local driver ID. The agent,
-provider and conversation keep their identity.
+Stop ends the driver session. Stop and a correction do not wait until the model process of
+the old decision ends. Its late output has no effect. A later request gets a new local driver ID. Glide keeps
+its server and model settings.
 On a Mac, plain clicks and drags go to the verified window in the background.
 For local navigation keys, the client can use the foreground if the window is first
 across displays and AppKit reports that its app is active. It checks both again before
@@ -490,7 +523,7 @@ the latest element token and tree revision. A stale token never triggers a retry
 the old coordinates. The driver reports pointer coordinates in window pixels.
 The cursor uses a shorter move for clicks that skip the driver delay.
 OpenBot converts the start and end of a drag to the coordinates of the display. The
-agent’s name and color come from the client. A pointer on the drawing layer sends no
+client labels the pointer Glide. A pointer on the drawing layer sends no
 input. The drawing layer can show the intended position while the client checks the
 action. This preview stays out of the conversation and the model prompt. A click,
 scroll or drag uses the Computer Use cursor without a colored window border. A token action can place it from the
@@ -506,8 +539,10 @@ the app reached the requested state.
 
 For an editor with single-letter tool shortcuts, the planner can specify up to six
 paths, outlines or labels in one step. The planner selects each tool and its positions
-from the task and the screen. The client converts the edits to at most 48 key, drag,
-click and text inputs. Each line segment is one drag with the line tool. A background
+from the task and the screen. The client converts the edits to key, drag, click and text
+inputs. Each line segment is one drag with the line tool. An ellipse uses 16 segments, or
+fewer when a segment would be shorter than 22 display pixels: Excalidraw drops a dragged
+line shorter than 20 pixels. A background
 click sends no pointer move, so a web editor such as Excalidraw puts the next point of
 a line at the last pointer position and each line has no length. It rejects mixed
 action lists, covered targets and known button hits, also at the ends of each drag.
@@ -530,6 +565,19 @@ go to the browser menu and not to the page. The planner thus removes its own edi
 the undo button of the editor, or with a selection box drag and then Delete, which needs
 a confirmation.
 
+An empty Excalidraw board shows welcome buttons where a drawing usually goes. When a
+drawing touches a button, the client first selects the drawing tool, which hides those
+buttons. If the area is then free, the client takes a fresh picture for its check and
+draws the same plan. If a button stays, the client asks the model to plan again. After
+2 more covered plans it draws nothing and asks the user for a free area.
+
+Another app can cover the window for a moment. For a drawing, the client waits up to 3 s
+for the same window to come back, before the first input and between the inputs. For other
+steps it checks the window once after the answer. It keeps the answer if the same window
+is in front. If a drawing stops in the middle, the next request to the model lists the
+lines and labels that are not drawn yet. Consent dialogs of the system do not count as the
+front window.
+
 When the front window, a button or a checked area changes before the input of a step,
 the client drops the step and sends no input for it. It then looks again: it clears the
 target, takes a fresh picture and asks the model to continue, with a note that the screen
@@ -550,16 +598,17 @@ When the driver refuses the first drag without sending it, the client can ask fo
 different method on a fresh picture. It blocks another drag and any request to use
 the system pointer in that recovery. It does not retry permission errors.
 
-`AgentService.screenAssistantStep` runs without tools. It uses the Glide model of the
-selected account (the agent's model by default) with low reasoning effort if available. Each Codex decision
+If the model list of a provider is not loaded, for example right after the app starts, the
+first Glide request loads it.
+`AgentService.screenAssistantStep` runs without tools. Glide uses the default provider
+account for its own model. It uses low reasoning effort if available. Each Codex decision
 uses a separate temporary thread. It omits coding skills and environment details and
-keeps permission instructions.
+keeps permission instructions. The server records usage with `openbot:glide` so it
+stays separate from chat and workflow usage.
 
 Glide requests the Fast tier that the Codex account lists for the model while the
-**Fast mode** setting is on. Without a `fastMode` value, an explicit Standard setting on
-the agent disables Fast. A separate account uses its own list
-of models and speeds. Glide sends the speed with the thread and the turn. It does
-not change the speed of a chat, a workflow or a Claude request.
+**Fast mode** setting is on. Glide sends the speed with the thread and the turn.
+It does not change the speed of a chat, a workflow or a Claude request.
 
 On Codex, opening the text field, starting the microphone or
 allowing screen control can prepare an empty thread. This needs a running Codex
@@ -573,24 +622,26 @@ Before it uses a thread once, Glide checks the model, speed and other settings,
 including the list of disabled tool servers. A change of client, a different
 configuration or a workflow request discards the spare thread. If the next thread
 is still opening when the answer arrives, the host stops that client. The usual
-five-minute idle limit applies. An additional Codex account can reuse its own client
-while its provider process and model list are available. Glide checks the account
-again before the turn starts. A client is never shared between accounts.
+five-minute idle limit applies. A client is never shared between accounts.
 
 For clients that request the new drawing format, the Codex
 adapter asks for short arrays for overlay marks and canvas edits. The client converts
 each array to named fields before the usual checks. Claude keeps its original schema.
-The chat model and thread stay unchanged. For a joined server, `screen-assistant-v1` on Team API protocol 10
-gates `POST /v1/screen-assistant/step`. A host with `screen-assistant-prepare-v1` can also
-accept `POST /v1/screen-assistant/prepare` with only the agent ID. Older hosts skip
-preparation. With `screen-assistant-ink-v1`, a drawing can use
+The chat model and thread stay unchanged. On a joined server, Glide requires both
+`screen-assistant-v1` and `glide-v1` on Team API protocol 10. The client sends
+`glide: true`, the optional model ID and Fast mode to `POST /v1/screen-assistant/step`.
+With `screen-assistant-prepare-v1`, it can also send those settings without a prompt or
+picture to `POST /v1/screen-assistant/prepare`. The server rejects a request that specifies
+both Glide and an agent ID. An administrator can use Glide on an empty server. Other members
+need chat access to at least one visible agent. A legacy request with an agent ID still
+requires chat access to that agent. With `screen-assistant-ink-v1`, a drawing can use
 `POST /v1/screen-assistant/ink` instead of the step route. The host sends complete
 marks only to the requesting member and session. The client checks the request ID,
 sequence and marks. With `screen-assistant-reply-v1` on both the request and its
 event connection, this route can also send an early answer and its position to
 that session. The client ignores a late or duplicate event. A null preview clears
 the early answer. Without this capability, the client waits for the final text.
-Without drawing support, the client uses the normal step route. All three routes require chat access. The host uses a temporary
+Without drawing support, the client uses the normal step route. The host uses a temporary
 directory for the image. Only the desktop client runs the controller, captures its display
 and sends input to its applications. Glide uses no remote input grant for another computer.
 
@@ -608,7 +659,7 @@ uses generated sound and a test transcriber. The test does not use a microphone.
 pointer request from submission to the next drawing frame. Add
 `--suite=shapes --live-provider --expect-local` for six simple drawings or `--suite=provider --live-provider`
 for three complex drawings. The live option allows requests on the signed-in Codex
-account. The test requires Terra Fast. It keeps screen control and the microphone off.
+account. For the native checks, turn off screen access and choose typing at startup. For the provider timing check, select a Codex model in Settings > Glide.
 The frame time does not measure when the physical display shows the pixels.
 With the development app running, use
 `bun scripts/screen-assistant-live-e2e.ts --allow-mutations --service=app` to
@@ -616,7 +667,7 @@ check the native windows, replies, point positions, undo, hide and clear. Add `-
 to save the panel and transparent drawing layer. With no provider, this also saves
 the two test pointers in `highlights.png`. Only the other agent has a colored border.
 Add `--live-provider` to send one
-sample drawing request to the agent's provider. It does not share the display or microphone.
+sample drawing request to the provider that Glide uses. It does not share the display or microphone.
 Add `--queue` with `--live-provider` to test queued edits, clearing the queue, Escape and an
 unsent draft. This starts a second request to test cancellation.
 Add `--narrate` with `--live-provider` to send two speech transcripts in sequence.
@@ -715,25 +766,6 @@ It waits for the driver before the next click. It reuses the width and checks th
 identity, bounds and expected target for every input. Each local result has `task: "track"`
 and `model: "local"`. Only the practice click uses a model. This measures a repeated visual
 task. It does not measure a new request to a model for each click.
-
-### Glide live voice
-
-With **Codex live voice** on, the panel uses `createCodexLiveConversation` in place of local
-dictation. The session starts at the first microphone unmute. The renderer sends its WebRTC offer
-with `screenAsk.startLive`, and the main process accepts it only from the main frame of the Glide
-panel. `AgentService.startGlideVoice` opens the call with the voice name from Settings > Voice,
-the Glide routing and instructions, and the session key `glide`, so a Glide call never stops an
-agent's call. A new Glide call stops the old one. The voice sends each request as a handoff, and
-the main process sends it to the panel with the `screenAsk.liveEvent` event (`request`). The panel
-then sends it to the Glide loop as a spoken `say` command. After each step, the main process gives
-the new reply to `LiveVoice.say`, which masks secrets and asks the voice to read it. Errors show
-in the panel and are not spoken. The panel does not stop the voice for a confirmation, because
-the voice reads it.
-
-The call is local only, also when Glide uses an agent on a joined server. It uses the default
-Codex sign-in of this computer, and the handoffs go to the Glide loop on this computer, which
-controls the windows of this computer. Model steps still go to the host. So no Team API capability
-is necessary. The global Codex live voice switch in Settings > Voice does not change Glide.
 
 ### Glide with a selection
 

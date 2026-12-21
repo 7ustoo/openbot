@@ -1,10 +1,11 @@
 import {
   type AppInfo,
-  type ClientAgentModelOption,
   type ComputerUseState,
-  GLIDE_AGENT_MODEL,
+  GLIDE_INPUTS,
   GLIDE_REPLY_COLORS,
   GLIDE_REPLY_SIZES,
+  type GlideInput,
+  isGlideModel,
   type MacPermissionId,
   type MicrophoneAccess,
 } from "@openbot/contracts/ipc";
@@ -26,6 +27,7 @@ import {
   SwitchField,
 } from "@openbot/ui";
 import { ShortcutRow } from "@openbot/ui/features/settings/KeyboardShortcutsSettings";
+import { TalkKeyRecorder } from "@openbot/ui/features/settings/TalkKeyRecorder";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
@@ -34,16 +36,26 @@ import { shortcutEnvironment, useShortcutOverrides } from "../../keyboard-shortc
 import { useAgents } from "../agents/agents-context";
 import { MacPermissionRow, PermissionRow } from "../computer-use/ComputerUseSetup";
 import { computerUsePort } from "../computer-use/computer-use-port";
+import { setVoiceTalkKey, useVoiceTalkKey } from "../conversation/voice-talk-key";
 import { changeGlidePreferences, glidePreferences } from "../screen-ask/glide-preference";
 import { screenAskPort } from "../screen-ask/screen-ask-port";
-import { useServers } from "../servers/servers-context";
 
 const AUTOMATIC_COLOR = "automatic";
 const COLOR_VALUES = [AUTOMATIC_COLOR, ...GLIDE_REPLY_COLORS] as const;
 const SIZE_CHOICES: string[] = GLIDE_REPLY_SIZES.map(String);
 const COLOR_CHOICES: string[] = [...COLOR_VALUES];
-const CURRENT_AGENT = ":current";
-const GLIDE_PROVIDERS = new Set(["codex", "claude"]);
+const AUTOMATIC_MODEL = ":automatic";
+const INPUT_CHOICES = [...GLIDE_INPUTS];
+const INPUT_LABEL = {
+  open: "conversation.voice.talkMode.open",
+  push: "conversation.voice.talkMode.push",
+  type: "agent.screenAsk.live.type",
+  muted: "conversation.voice.phase.muted",
+} as const satisfies Record<GlideInput, AppTextKey>;
+
+function glideInput(value: string) {
+  return GLIDE_INPUTS.find((input) => input === value) ?? "muted";
+}
 
 const SIZE_LABEL = {
   14: "settings.glide.replySize.small",
@@ -72,77 +84,32 @@ function colorLabel(value: string): AppTextKey {
   return color ? COLOR_LABEL[color] : COLOR_LABEL[AUTOMATIC_COLOR];
 }
 
-function glideModels(options: readonly ClientAgentModelOption[], provider: string | undefined) {
-  if (!provider || !GLIDE_PROVIDERS.has(provider)) return [];
-  return options.filter(
-    (option) =>
-      option.provider === provider &&
-      option.listing !== "kept" &&
-      option.listing !== "older" &&
-      (option.inputs === undefined || option.inputs.includes("image")),
-  );
-}
-
-function GlideAgentAndModel(props: { selectMount?: HTMLElement | undefined }): JSX.Element {
+function GlideModelSettings(props: { selectMount?: HTMLElement | undefined }): JSX.Element {
   const { t } = useText();
-  const { activeServerId } = useServers();
-  const { agentList, activeAgent, modelOptions, userHiddenAgentIds } = useAgents();
+  const { modelOptions } = useAgents();
   const preferences = glidePreferences;
-  const agents = createMemo(() => {
-    const hidden = userHiddenAgentIds();
-    return agentList().filter((agent) => !hidden.has(agent.id));
-  });
-  const chosenAgent = createMemo(() => {
-    const chosen = preferences().agent;
-    if (chosen?.serverId !== activeServerId()) return undefined;
-    return agents().find((agent) => agent.id === chosen.agentId);
-  });
-  const glideAgent = () => chosenAgent() ?? activeAgent();
-  const models = createMemo(() => glideModels(modelOptions(), glideAgent()?.provider));
-  const agentChoices = createMemo(() => [CURRENT_AGENT, ...agents().map((agent) => agent.id)]);
+  const models = createMemo(() => modelOptions().filter(isGlideModel));
   const modelChoices = createMemo(() => {
     const ids = models().map((option) => option.id);
     const saved = preferences().model;
-    const kept = saved === GLIDE_AGENT_MODEL || ids.includes(saved) ? [] : [saved];
-    return [GLIDE_AGENT_MODEL, ...kept, ...ids.filter((id) => id !== GLIDE_AGENT_MODEL)];
+    if (saved && !ids.includes(saved)) ids.unshift(saved);
+    return [AUTOMATIC_MODEL, ...ids];
   });
-  const glideModel = createMemo(() => {
-    const saved = preferences().model;
-    const id = saved === GLIDE_AGENT_MODEL ? glideAgent()?.model : saved;
-    return models().find((option) => option.id === id);
-  });
-  const fastModeAvailable = () => glideModel()?.provider === "codex" && !!glideModel()?.fastServiceTier;
-  const agentText = (value: string) =>
-    agents().find((agent) => agent.id === value)?.name ?? t("settings.glide.agent.current");
+  const fastModeAvailable = () =>
+    models().some(
+      (option) =>
+        option.provider === "codex" &&
+        option.fastServiceTier &&
+        (!preferences().model || option.id === preferences().model),
+    );
   const modelText = (value: string) =>
-    value === GLIDE_AGENT_MODEL
-      ? t("settings.glide.model.agent")
+    value === AUTOMATIC_MODEL
+      ? t("settings.glide.model.automatic")
       : (models().find((option) => option.id === value)?.name ?? value);
-  function chooseAgent(value: string): void {
-    const serverId = activeServerId();
-    const agent = value === CURRENT_AGENT || !serverId ? null : { serverId, agentId: value };
-    changeGlidePreferences({ agent, model: GLIDE_AGENT_MODEL });
-  }
 
   return (
     <SettingsSection title={t("settings.glide.choice.title")}>
       <ItemGroup class="settings-modal-card">
-        <Item data-settings-row="settings.glide.agent.title" class="settings-modal-row">
-          <ItemContent>
-            <ItemTitle>{t("settings.glide.agent.title")}</ItemTitle>
-            <ItemDescription>{t("settings.glide.agent.description")}</ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <GlideSelect
-              value={chosenAgent()?.id ?? CURRENT_AGENT}
-              choices={agentChoices()}
-              text={agentText}
-              label={t("settings.glide.agent.title")}
-              mount={props.selectMount}
-              onChange={chooseAgent}
-            />
-          </ItemActions>
-        </Item>
         <Item data-settings-row="settings.glide.model.title" class="settings-modal-row">
           <ItemContent>
             <ItemTitle>{t("settings.glide.model.title")}</ItemTitle>
@@ -150,12 +117,12 @@ function GlideAgentAndModel(props: { selectMount?: HTMLElement | undefined }): J
           </ItemContent>
           <ItemActions>
             <GlideSelect
-              value={preferences().model}
+              value={preferences().model ?? AUTOMATIC_MODEL}
               choices={modelChoices()}
               text={modelText}
               label={t("settings.glide.model.title")}
               mount={props.selectMount}
-              onChange={(model) => changeGlidePreferences({ model })}
+              onChange={(model) => changeGlidePreferences({ model: model === AUTOMATIC_MODEL ? null : model })}
             />
           </ItemActions>
         </Item>
@@ -168,13 +135,6 @@ function GlideAgentAndModel(props: { selectMount?: HTMLElement | undefined }): J
             description={t("settings.glide.fastMode.description")}
           />
         </Show>
-        <SwitchField
-          data-settings-row="settings.glide.liveVoice.title"
-          checked={preferences().liveVoice}
-          onChange={(liveVoice) => changeGlidePreferences({ liveVoice })}
-          label={t("settings.glide.liveVoice.title")}
-          description={t("settings.glide.liveVoice.description")}
-        />
       </ItemGroup>
     </SettingsSection>
   );
@@ -300,6 +260,7 @@ export function SettingsGlideTab(props: {
   const preferences = glidePreferences;
   const color = () => preferences().replyColor ?? AUTOMATIC_COLOR;
   const mac = () => props.platform === "darwin";
+  const talkKey = useVoiceTalkKey(() => props.platform, "glide");
 
   return (
     <>
@@ -314,6 +275,18 @@ export function SettingsGlideTab(props: {
             readSelection={selectionShortcut.settings()}
             onChange={(key) => modeShortcut.change(key)}
           />
+          <Item data-settings-row="settings.glide.talkKey.title" class="settings-modal-row">
+            <ItemContent>
+              <ItemTitle>{t("settings.glide.talkKey.title")}</ItemTitle>
+              <ItemDescription>{t("settings.glide.talkKey.description")}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <TalkKeyRecorder
+                binding={talkKey()}
+                onChange={(key) => setVoiceTalkKey(key, talkKey().platform, "glide")}
+              />
+            </ItemActions>
+          </Item>
         </ItemGroup>
       </SettingsSection>
 
@@ -323,13 +296,22 @@ export function SettingsGlideTab(props: {
 
       <SettingsSection title={t("settings.glide.start.title")}>
         <ItemGroup class="settings-modal-card">
-          <SwitchField
-            data-settings-row="settings.glide.start.microphone.title"
-            checked={preferences().microphone}
-            onChange={(microphone) => changeGlidePreferences({ microphone })}
-            label={t("settings.glide.start.microphone.title")}
-            description={t("settings.glide.start.microphone.description")}
-          />
+          <Item data-settings-row="settings.glide.start.input.title" class="settings-modal-row">
+            <ItemContent>
+              <ItemTitle>{t("settings.glide.start.input.title")}</ItemTitle>
+              <ItemDescription>{t("settings.glide.start.input.description")}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <GlideSelect
+                value={preferences().input}
+                choices={INPUT_CHOICES}
+                text={(value) => t(INPUT_LABEL[glideInput(value)])}
+                label={t("settings.glide.start.input.title")}
+                mount={props.selectMount}
+                onChange={(value) => changeGlidePreferences({ input: glideInput(value) })}
+              />
+            </ItemActions>
+          </Item>
           <SwitchField
             data-settings-row="settings.glide.start.screen.title"
             checked={preferences().screen}
@@ -377,7 +359,7 @@ export function SettingsGlideTab(props: {
         </ItemGroup>
       </SettingsSection>
 
-      <GlideAgentAndModel selectMount={props.selectMount} />
+      <GlideModelSettings selectMount={props.selectMount} />
     </>
   );
 }

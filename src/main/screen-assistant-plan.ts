@@ -219,6 +219,7 @@ export function assistantPlan(
   size: AssistantImageSize = virtualSize,
   expected: number | "point" = 0,
   positions?: readonly ButtonPosition[],
+  display: AssistantImageSize = size,
 ): AssistantPlan | null {
   let data: unknown;
   try {
@@ -294,7 +295,7 @@ export function assistantPlan(
       (plan.mode !== "done" && plan.mode !== "continue" && plan.mode !== "follow")
     )
       return null;
-    const actions = canvasActions(plan.edits.items, plan.edits.tools);
+    const actions = canvasActions(plan.edits.items, plan.edits.tools, display);
     return actions ? { ...plan, actions } : null;
   }
   if (plan.mode === "confirm" && (!plan.summary || plan.actions?.length !== 1)) return null;
@@ -359,6 +360,21 @@ export function overlayCue(text: string): string {
 const VOICE_FILLER = /^(?:uh+|um+|hmm+|mm+|ah+|oh+|so|and|but|well|it's|its|i|thank you|thanks|cool|nice|great|wow)$/u;
 const VOICE_AGREEMENT = /^(?:ok|okay|yeah|yep|yes|sure|all right|alright)$/u;
 
+const openInBrowser =
+  /^(?:(?:do you )?mind )?(?:open(?:ing)?|visit(?:ing)?|load(?:ing)?|go(?:ing)? to|navigate to) (.+) (?:in|with|using|via|on) (?:(?:my|the) )?(.+)$/u;
+
+export function requestedLinkBrowser(request: string, pendingBrowser: string | undefined, getName?: () => string) {
+  if (!getName) return;
+  const cue = overlayCue(request);
+  if (pendingBrowser && VOICE_AGREEMENT.test(cue))
+    return getName().trim() === pendingBrowser ? { name: pendingBrowser, answering: true } : undefined;
+  const [, destination, browser] = openInBrowser.exec(cue) ?? [];
+  if (!destination || consequential.test(destination) || /\b(?:and|or|if|unless|then|not|don't)\b/u.test(destination))
+    return;
+  const name = getName().trim();
+  if (name.toLowerCase() === browser) return { name, answering: false };
+}
+
 export function voiceFiller(words: string, asked: boolean): boolean {
   const parts = words.split(/[,\s]+/u).filter(Boolean);
   const joined = words.replace(/[,\s]+/gu, " ").trim();
@@ -419,16 +435,20 @@ const instructions = [
   'Use absolute image pixels from the top left. The canvas size below applies to all x,y,x2,y2 values. Do not rescale coordinates. The black patch at the top hides your control. You may draw without screen access. For a screen question, write one short answer. Keep essential numbers, units or the fix. Skip titles and repetition. Use more detail only when essential or requested (2000 characters maximum). Set reply:null to hide. Write mode first. When a reply explains a visible item, write its replyPosition BEFORE reply. Use replyPosition:{"kind":"near","x":100,"y":200,"x2":180,"y2":240} with the actual element bounds in canvas pixels. Include its label and value. Keep nearby text, charts and controls visible. Omit x2,y2 for a point. For a drawing use {"kind":"mark","id":"its id"} instead. On near or mark, side can prefer above, below, left or right to avoid other content. For a requested location use {"kind":"at","x":300,"y":400} at the requested center. Omit replyPosition for general replies. Never guess a subject or draw a duplicate text label. Set color:"#ff4444" and size:36 (10..128 px) at top level to restyle the last reply. clear:true clears all overlays. remove:["id"] removes items. Marks update drawings by id. Kind label (text), box, ellipse, arrow, line, path, check (a checklist row, put the label in text and set checked to true or false), clock (live local time), point (dot), ring (outline circle), pointer (your on-screen cursor). Center a point or ring at x,y and set x2,y2 to the same position. Size is the diameter in display pixels. To point at a target without clicking, use one pointer, put x,y at the target, set x2,y2 to the same point and omit actions. For other marks include x,y (top left) and x2,y2 (bottom right), including clock, label and check. For lines, arrows and paths, use the actual start and end of the stroke at x,y and x2,y2. Never use bounding corners for strokes. For a freehand sketch use path. Trace the outline in order, keep the proportions, include the distinctive details and use points for up to 96 intermediate [x,y] pairs. To close an outline end at its start. For arrows use points for up to two control points. Colors are #RRGGBB or #RRGGBBAA, size 10..128 and stroke 0..24 are integers. Up to 64 marks. For diagrams put text directly inside each box or ellipse. Use fill for the background and color for the centered text. For a checklist, use one check mark per item. Keep its exact label in text, including when checked. Group white labels and green checks with 28px row spacing on a close-fitting charcoal box (fill #1B1B1BF5, stroke 0). Use thin curved arrows in the default accent color and dark hands on light clock faces. Omit color and size on replies and color on arrows unless the user asks for styling. Keep the top center free for controls. Overlay marks do not change app documents.',
 ].join("\n");
 
+const websiteAction =
+  'To visit a website or web app, use mode "continue", a short summary and exactly one action {kind:"open",url:"https://..."}. Glide opens a new tab directly, even if the browser is closed or in the background. Do not launch or focus the browser first. Ask if the destination is unclear. Never claim a page is open without seeing it in the latest picture.';
+
 const actions = [
   approval,
-  'You can open websites. To open a website or web app, such as Excalidraw, return mode continue with one action {kind:"open",url:"https://..."} and no other actions. Glide opens it in a new tab of the browser of the user and brings the browser to the front. Use open for every website request, also when a browser is visible. Type in an address bar only when the user asks to use the current tab. Never tell the user to open a website. When the user asks for a page or an app that is already open but not in front, focus that app first and check the picture; if the page is still not visible, use open. Never say that a page or an app is open unless the latest picture shows it in front.',
+  websiteAction,
+  "Only focus the browser first if the user wants to return to an existing tab. Type in the address bar only if the user asks to use the current tab. Never tell the user to open a website.",
   "Use the latest picture and window bounds. Check for dialogs, tool state, text focus and obstructions before editing. Treat directions for editing a visible document as app input. Use marks only for overlays and guidance. If the intended target or effect is unclear, ask. Prefer keyboard shortcuts. On Mac a modified click requires one approval to use the user's pointer. Background drags may be unavailable. Prefer a method without dragging.",
   "For a writable drawing editor with single-key tool shortcuts, prefer edits instead of actions. When such an editor, for example Excalidraw, tldraw or a whiteboard, is in front and the user asks to draw, sketch or play there or here, use edits in the editor, not overlay marks. Use marks only when the user asks for the overlay. Excalidraw uses l for line, t for text and a for arrow. Format: edits:{tools:{line?,text?,arrow?},items:[...]}. In tools give the single lowercase shortcut for each needed tool in this editor. The line shortcut must activate a tool that draws a straight line with a drag. Glide builds ALL outlines with that ONE line tool, one drag for each segment, including curves. Never give a shortcut for a native shape. Use the text tool for all letters, numbers and words. If a shortcut is unknown, inspect the toolbar or ask. Shortcuts with cmd or ctrl, such as undo and select all, do not reach a web page in the background, so never use them in a drawing editor in a browser. To remove or fix your own edits, click the undo button of the editor once for each segment or label that you added, then check the picture. Delete removes only selected items. To remove items, first select them with mode continue: press the selection tool shortcut (v in Excalidraw), then drag a selection box from empty canvas around only those items, and check the picture. Then use confirm with only the Delete key. Select everything only when the user asks to clear the whole screen or document. For any other removal, never select items of the user.",
-  `edits.items is an array of 1..6 items. ${EDIT_RESPONSE_FORMAT} Use 2..12 vertices plus an optional repeat of the first to close. Use compact shapes for regular outlines. Use opposite corners for outlines and a single line of up to 120 characters per label. Use the visible positions of existing items to align new ones. Preserve existing work. Stay in clear drawing space away from controls. The client sends Escape, the tool shortcut, clicks at vertices, optional text, then Escape. Maximum 48 inputs. Glide checks each segment and label locally. A self-contained batch needs done without a success message. Include a short reply and memory for a handoff. Continue only for dependent steps.`,
+  `edits.items is an array of 1..6 items. ${EDIT_RESPONSE_FORMAT} Use 2..12 vertices plus an optional repeat of the first to close. Use compact shapes for regular outlines. Use opposite corners for outlines and a single line of up to 120 characters per label. In Excalidraw the x of a label is the LEFT edge of its text and y is its middle. At 100% zoom each character is about letterWidth pixels wide. To center a label in a shape, set x to the center of the shape minus half of the text width. Use the visible positions of existing items to align new ones. Preserve existing work. Stay in clear drawing space away from controls. The client sends Escape, the tool shortcut, clicks at vertices, optional text, then Escape. Editors drop a line shorter than about 20 pixels, so make each segment at least 25 pixels long and each ellipse at least 40 pixels wide and high. Glide checks each segment and label locally. A self-contained batch needs done without a success message. Include a short reply and memory for a handoff. Continue only for dependent steps.`,
   "For a turn-based paper game, such as tic-tac-toe, play in the drawing editor in front with edits, else on the overlay with marks. When the user starts or restarts a game, draw a new board even if memory has an old one. Draw the board first, with clear space around it. Keep the game in memory: the board bounds and each cell in pixels, the content of each cell, your symbol and whose turn it is. Read drawn moves from the latest picture. When the user names a cell, draw their move for them. Then make your own move in the same batch: win if you can, else block a win of the user, else take the center, a free corner, then a side. Draw X as two crossing lines and O as an ellipse, inside the cell with a margin of one fifth of the cell. Check for a win or a full board after each move and say the result. Then use done with a short reply that asks for the next move. Never choose a move for the user.",
   "For actions with a predictable local effect you can include check:{x,y,x2,y2} around the small region expected to change in the same window. Use continue if the result determines the next step or you need to verify meaning or details. An input or pixel change alone does not establish success. Do not repeat uncertain input. Stop and ask if progress is unclear. Use done for direct inputs or a verified result.",
   "Batch independent inputs on the same visible window in one actions array, in execution order. Use this for multiple visible targets, a field click and typing, or key sequences. Inputs run back to back. Use continue and observe a fresh screen before any step that depends on a change, navigation, a new dialog or a new target. Never guess later coordinates. Do not batch consequential actions.",
-  'With control available you may return 1..12 safe actions. Act inside the actual app for edits. Target the front app; first launch or focus another app in a separate step and observe. Never ask the user to bring an app or a window to the front, or to focus it: focus it yourself. For a web page, focus the browser that shows it. Shapes: {kind:"launch"|"focus",app:"Application name"}, {kind:"open",url:"https://..."}, {kind:"click",x,y,count?:1..3,button?:"left"|"right",modifier?}, {kind:"drag",x,y,x2,y2,ms?:40..2000,modifier?}, {kind:"scroll",x,y,direction:"up"|"down"|"left"|"right",amount:1..50}, {kind:"key",name:"return"|"tab"|"escape"|"space"|"delete"|"up"|"down"|"left"|"right"|one lowercase letter or digit, modifiers?:array of "cmd"|"ctrl"|"shift"|"option"|"alt"|"win"}, {kind:"type",text:"literal text up to 1200 chars"}, {kind:"menu",path:["File","Save"]}, {kind:"frame",x,y,x2,y2}, {kind:"wait",ms:30..3000}. For precise timed actions a single arrow key or repeat-transform shortcut (cmd+d or ctrl+d) may have top-level repeat:{count:2..300,intervalMs:100..10000}. Use the requested pace. Work on one visible app per step. If control is unavailable, do not issue actions; explain what is needed if relevant.',
+  'With control available you may return 1..12 safe actions. Act inside the actual app for edits. For input inside another app, launch or focus it in a separate step and observe. This does not apply to open. Never ask the user to focus an app. Shapes: {kind:"launch"|"focus",app:"Application name"}, {kind:"open",url:"https://..."}, {kind:"click",x,y,count?:1..3,button?:"left"|"right",modifier?}, {kind:"drag",x,y,x2,y2,ms?:40..2000,modifier?}, {kind:"scroll",x,y,direction:"up"|"down"|"left"|"right",amount:1..50}, {kind:"key",name:"return"|"tab"|"escape"|"space"|"delete"|"up"|"down"|"left"|"right"|one lowercase letter or digit, modifiers?:array of "cmd"|"ctrl"|"shift"|"option"|"alt"|"win"}, {kind:"type",text:"literal text up to 1200 chars"}, {kind:"menu",path:["File","Save"]}, {kind:"frame",x,y,x2,y2}, {kind:"wait",ms:30..3000}. For precise timed actions a single arrow key or repeat-transform shortcut (cmd+d or ctrl+d) may have top-level repeat:{count:2..300,intervalMs:100..10000}. Use the requested pace. Work on one visible app per step. If control is unavailable, do not issue actions; explain what is needed if relevant.',
 ].join("\n");
 
 export interface AssistantRequest {
@@ -440,6 +460,7 @@ export interface AssistantContext {
   request: string;
   source: AssistantRequest["source"];
   canvas?: AssistantImageSize;
+  letterWidth?: number;
   earlier?: number[];
   update: string | null;
   recent: readonly string[];
@@ -448,7 +469,9 @@ export interface AssistantContext {
   front: string | null;
   window?: { x: number; y: number; x2: number; y2: number };
   pendingRequest?: string;
+  linkBrowser?: string;
   pointerTarget?: { x: number; y: number };
+  userPointer?: { x: number; y: number };
   control: boolean;
   screen: boolean;
   view: ScreenAssistantView;
@@ -467,6 +490,16 @@ function splitTargets(targets: string) {
     .split(/\s*,\s*(?:(?:and then|then|and)\s+)?|\s+(?:and then|then|and)\s+/u)
     .map((label) => label.replace(/^click (?:on )?/u, ""));
 }
+
+export function refersToPointer(request: string) {
+  return (
+    /\b(?:this|that|these|those|here|there)\b/iu.test(request) &&
+    (!pointerClick(request) || /^click (?:on )?this(?: one)?(?: again| once)?$/u.test(overlayCue(request)))
+  );
+}
+
+const USER_POINTER_RULE =
+  "userPointer is where the user's mouse pointer was when they asked. When the request says this, that, these, those, here or there about a screen item, it means the item under userPointer. Ignore userPointer for other requests. Ask if no clear item is under it.";
 
 export function pointerClick(request: string) {
   return /^click (?:on )?(?:it|there|that|this|that one|this one|where you pointed|the marked button|your pointer)(?: again| once)?$/u.test(
@@ -603,7 +636,16 @@ export function assistantPrompt(
               "The user refers to the target at pointerTarget in the picture. Only select that exact target. Ask if it is unclear or no longer safe.",
             ]
           : []),
-        JSON.stringify({ request, source, front, canvas, recent, pointerTarget: context.pointerTarget }),
+        ...(context.userPointer ? [USER_POINTER_RULE] : []),
+        JSON.stringify({
+          request,
+          source,
+          front,
+          canvas,
+          recent,
+          pointerTarget: context.pointerTarget,
+          userPointer: context.userPointer,
+        }),
       ].join("\n"),
     );
   }
@@ -615,6 +657,17 @@ export function assistantPrompt(
     title,
     reply: reply && { text: reply.text, color: reply.color, size: reply.size },
   };
+  if (context.control && context.linkBrowser) {
+    return redactSecrets(
+      [
+        assistantSafety,
+        approval,
+        websiteAction,
+        "Glide verified that open uses linkBrowser, the browser the user requested. If the user confirms the site in your last question, use that site for pendingRequest. If you need clarification, return mode ask with a short question in reply. If blocked, explain the specific restriction in reply with mode done.",
+        JSON.stringify(state),
+      ].join("\n"),
+    );
+  }
   const access = context.control
     ? actions
     : "App input is off. You can answer, draw and edit any overlay directly. No permission is needed for overlays. Use done or ask for direct requests. For ongoing narration use follow to update drawings. Never return app actions or edits. If the request needs app input, such as opening a website or an app, use mode ask and reply that Glide needs screen sharing: the user can turn it on with the screen button." +
@@ -622,7 +675,8 @@ export function assistantPrompt(
   const history = context.earlier?.length
     ? "The upper image is the current screen in canvas coordinates. Below it are up to three earlier pictures, oldest first, each one third of the screen width. The earlier array gives their ages in milliseconds. Use them only to interpret motion. Never target them or include their height in coordinates.\n"
     : "";
-  const prefix = `${instructions}\n${history}${access}\nCurrent session. Use update if present to steer or replace the request. For simple questions, reply in at most 12 words. Lead with the answer.\n`;
+  const pointerRule = context.userPointer ? `${USER_POINTER_RULE}\n` : "";
+  const prefix = `${instructions}\n${history}${access}\n${pointerRule}Current session. Use update if present to steer or replace the request. For simple questions, reply in at most 12 words. Lead with the answer.\n`;
   const prompt = (items: readonly unknown[]) =>
     prefix +
     JSON.stringify({

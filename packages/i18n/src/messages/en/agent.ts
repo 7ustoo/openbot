@@ -67,13 +67,10 @@ export const messages = defineMessages("agent", {
     "Each request includes a new image of the selected area. Say “{command}” to stop the task.",
   "agent.screenAsk.live.collapse": "Hide chat",
   "agent.screenAsk.live.expand": "Show chat",
-  "agent.screenAsk.live.go": "Start",
   "agent.screenAsk.live.include": "Allow screen control",
-  "agent.screenAsk.live.unshare": "Stop screen control",
   "agent.screenAsk.live.type": "Type a request",
   "agent.screenAsk.live.clear": "Clear drawings and reply",
   "agent.screenAsk.live.queue": "Queue request",
-  "agent.screenAsk.live.clearQueue": "Clear waiting requests",
   "agent.screenAsk.live.approve": "Confirm",
   "agent.screenAsk.live.displayConfirm": "Let {agent} on {server} see and control “{display}”?",
   "agent.screenAsk.live.displayDetail":

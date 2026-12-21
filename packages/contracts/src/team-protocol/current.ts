@@ -299,6 +299,7 @@ import { ROUTINE_RUN_PLACE_CAPABILITY } from "./routine-run-place-v1";
 import { ROUTINE_THREAD_TURN_CAPABILITY } from "./routine-thread-turn-v1";
 import { ROUTINES_ONCE_CAPABILITY } from "./routines-once-v1";
 import {
+  GLIDE_CAPABILITY,
   SCREEN_ASSISTANT_CAPABILITY,
   SCREEN_ASSISTANT_INK_CAPABILITY,
   SCREEN_ASSISTANT_PREPARE_CAPABILITY,
@@ -1189,6 +1190,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [SCREEN_ASSISTANT_PREPARE_CAPABILITY, V10],
   [SCREEN_ASSISTANT_INK_CAPABILITY, V10],
   [SCREEN_ASSISTANT_REPLY_CAPABILITY, V10],
+  [GLIDE_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

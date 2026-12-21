@@ -1,16 +1,15 @@
 import { DEFAULT_GLIDE_PREFERENCES, type GlidePreferences, isGlidePreferences } from "@openbot/contracts/ipc";
+import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { createSignal } from "solid-js";
 
 const STORAGE_KEY = "openbot:glide-preferences";
 const GLIDE_KEYS = [
-  "microphone",
+  "input",
   "screen",
   "replySize",
   "replyColor",
   "model",
   "fastMode",
-  "liveVoice",
-  "agent",
 ] as const satisfies readonly (keyof GlidePreferences)[];
 
 function copyChoice<K extends keyof GlidePreferences>(
@@ -22,11 +21,15 @@ function copyChoice<K extends keyof GlidePreferences>(
 }
 
 function choicesFrom(saved: unknown): Partial<GlidePreferences> {
-  if (typeof saved !== "object" || saved === null) return {};
-  const merged = { ...DEFAULT_GLIDE_PREFERENCES, ...saved };
-  if (!isGlidePreferences(merged)) return {};
+  if (!isDynamicRecord(saved)) return {};
   const choices: Partial<GlidePreferences> = {};
-  for (const key of GLIDE_KEYS) if (Object.hasOwn(saved, key)) copyChoice(choices, merged, key);
+  for (const key of GLIDE_KEYS) {
+    if (!Object.hasOwn(saved, key)) continue;
+    const candidate = { ...DEFAULT_GLIDE_PREFERENCES, [key]: saved[key] };
+    if (isGlidePreferences(candidate)) copyChoice(choices, candidate, key);
+  }
+  if (!choices.input && (saved.microphone === false || Object.hasOwn(saved, "input"))) choices.input = "muted";
+  if (choices.screen === undefined && Object.hasOwn(saved, "screen")) choices.screen = false;
   return choices;
 }
 

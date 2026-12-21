@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { ChatWindowTarget } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
-import { containsSecret } from "@openbot/logging";
-import { Effect, Fiber } from "effect";
+import { containsSecret, createOpenBotLogger, redactSecrets } from "@openbot/logging";
+import { Effect, Fiber, Result } from "effect";
 import type { Rectangle } from "electron";
 import { type RemoteComputerUse, type RemoteComputerUseAgent, remoteComputerUseId } from "./client-computer-use";
 import { type DriverWindow, readWindows } from "./computer-use-target-window";
@@ -77,22 +77,32 @@ export function keyboardFollow(previous: AssistantAction | undefined, action: As
   return previous.kind === "type" ? "window" : null;
 }
 
+function holdsPoint(bounds: Rectangle, x: number, y: number): boolean {
+  return x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height;
+}
+
 function startsInside(window: Rectangle, parent: Rectangle): boolean {
-  return (
-    window.x >= parent.x &&
-    window.y >= parent.y &&
-    window.x < parent.x + parent.width &&
-    window.y < parent.y + parent.height
-  );
+  return holdsPoint(parent, window.x, window.y);
+}
+
+function attachedPopover(window: AssistantTarget | undefined, parent: AssistantTarget | undefined): boolean {
+  if (!window || !parent || window.title || !parent.title || window.pid !== parent.pid) return false;
+  const a = window.bounds;
+  const b = parent.bounds;
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
 export function needsSystemPointer(action: AssistantAction): boolean {
   return process.platform === "darwin" && action.kind === "click" && Boolean(action.modifier);
 }
 
+const logger = createOpenBotLogger("screen-assistant");
 const opposite = { up: "down", down: "up", left: "right", right: "left" } as const;
 const sensitiveApp =
   /(?:securityagent|terminal|iterm|powershell|command prompt|cmd\.exe|script editor|automator|keychain access|passwords|1password|bitwarden|authenticator|console|warp|alacritty|kitty|ghostty|hyper|system settings|activity monitor|task manager|regedit)/iu;
+const systemDialogApp = "UserNotificationCenter";
+const WINDOW_RETURN_MS = 3_000;
+const WINDOW_RETURN_POLL_MS = 100;
 const changed = () => new Error(sourceText("error.computerUse.changed"));
 const unavailable = () => new Error(sourceText("error.computerUse.enable"));
 const refused = () => new Error(sourceText("error.computerUse.assistantFailed"));
@@ -124,12 +134,28 @@ function interruptedBeforeInput({ message }: { message: string }) {
   return message.includes("input interrupted: desktop changed after target validation");
 }
 
+export class DriverRefusal extends Error {}
+
 function driverFailure({ message }: { message: string }) {
   if (message.startsWith("That window is a system security or consent prompt")) return permissionRequest();
   if (message.startsWith("Background drag is unavailable"))
     return new Error(sourceText("error.computerUse.backgroundDrag"));
-  return refused();
+  logger.warn("The driver refused a Glide action.", { reason: redactSecrets(message).slice(0, 300) });
+  return new DriverRefusal(sourceText("error.computerUse.assistantFailed"));
 }
+
+export const untilWindowReturns = Effect.fn("ScreenAssistant.untilWindowReturns")(function* <A>(
+  check: Effect.Effect<A, Error>,
+) {
+  const deadline = performance.now() + WINDOW_RETURN_MS;
+  for (;;) {
+    const result = yield* Effect.result(check);
+    if (Result.isSuccess(result)) return result.success;
+    if (result.failure.message !== changed().message || performance.now() >= deadline)
+      return yield* Effect.fail(result.failure);
+    yield* Effect.sleep(WINDOW_RETURN_POLL_MS);
+  }
+});
 
 export function sameAssistantWindow(a: AssistantTarget, b: AssistantTarget): boolean {
   return (
@@ -171,6 +197,8 @@ export class ScreenAssistantDesktop {
   #agent: RemoteComputerUseAgent;
   #scrollSize: (PreparedClick & { expires: number; reversed: boolean }) | null = null;
   #keptWidth: (PreparedClick & { expires: number }) | null = null;
+  #passedPopover: number | null = null;
+  #systemDialogs: Rectangle[] = [];
 
   constructor(options: AssistantDesktopOptions) {
     this.#options = options;
@@ -202,6 +230,7 @@ export class ScreenAssistantDesktop {
   stop(): Effect.Effect<void> {
     this.#scrollSize = null;
     this.#keptWidth = null;
+    this.#passedPopover = null;
     const agent = this.#agent;
     return this.#options.driver.stop(this.cursorAgentId).pipe(
       Effect.ensuring(
@@ -222,7 +251,12 @@ export class ScreenAssistantDesktop {
         Effect.mapError(unavailable),
         Effect.map((payload) => {
           const covers = this.#options.coveringWindows();
-          return readWindows(payload)
+          const windows = readWindows(payload);
+          this.#systemDialogs = windows
+            .filter((window) => window.appName === systemDialogApp && window.onScreen && window.onCurrentSpace)
+            .map((window) => toDesktop(window.bounds));
+          return windows
+            .filter((window) => window.appName !== systemDialogApp)
             .filter((window) => window.pid !== process.pid || covers.has(window.windowId))
             .filter(
               (window) =>
@@ -247,8 +281,32 @@ export class ScreenAssistantDesktop {
     });
   }
 
-  front(): Effect.Effect<AssistantTarget | null, Error> {
+  #reachable() {
     return this.#windows().pipe(
+      Effect.map((windows) =>
+        windows[0]?.windowId === this.#passedPopover && attachedPopover(windows[0], windows[1])
+          ? windows.slice(1)
+          : windows,
+      ),
+    );
+  }
+
+  readonly besidePopover = Effect.fn("ScreenAssistant.besidePopover")(function* (
+    this: ScreenAssistantDesktop,
+    actions: readonly AssistantAction[],
+    target: AssistantTarget,
+  ) {
+    const [popover, parent] = yield* this.#windows();
+    if (!popover || !parent || !attachedPopover(popover, parent)) return null;
+    const other = target.windowId === popover.windowId ? parent : popover;
+    if (target.windowId !== popover.windowId && target.windowId !== parent.windowId) return null;
+    if (!this.containsPoints(actions, other)) return null;
+    this.#passedPopover = other === parent ? popover.windowId : null;
+    return other;
+  }).bind(this);
+
+  front(): Effect.Effect<AssistantTarget | null, Error> {
+    return this.#reachable().pipe(
       Effect.flatMap(([window]) =>
         window?.appName === "SecurityAgent" ? Effect.fail(permissionRequest()) : Effect.succeed(window ?? null),
       ),
@@ -280,7 +338,7 @@ export class ScreenAssistantDesktop {
     this.#keptWidth = null;
     const width = yield* this.#readWidth(target);
     yield* this.#verify(target);
-    const point = pointInWindow(this.#options.display, target.bounds, width, x, y);
+    const point = this.#pointIn(target.bounds, width, x, y);
     if (!point) return yield* Effect.fail(changed());
     return point;
   });
@@ -344,7 +402,7 @@ export class ScreenAssistantDesktop {
     expected: AssistantTarget | null,
     follow: KeyboardFollow,
   ) {
-    const windows = yield* this.#windows();
+    const windows = yield* this.#reachable();
     const [current] = windows;
     if (current?.appName === "SecurityAgent") return yield* Effect.fail(permissionRequest());
     if (!current || !expected || current.pid !== expected.pid || current.appName !== expected.appName)
@@ -366,10 +424,7 @@ export class ScreenAssistantDesktop {
     x: number,
     y: number,
   ) {
-    const display = this.#options.display;
-    const shown = (yield* this.#windows()).find((window) =>
-      pointInWindow(display, window.bounds, window.bounds.width, x, y),
-    );
+    const shown = (yield* this.#windows()).find((window) => this.#pointIn(window.bounds, window.bounds.width, x, y));
     if (
       !shown ||
       shown.topmost ||
@@ -378,13 +433,25 @@ export class ScreenAssistantDesktop {
       sensitiveApp.test(shown.appName)
     )
       return null;
-    yield* this.#call("bring_to_front", { pid: shown.pid, window_id: shown.windowId });
-    return shown;
+    return yield* this.#call("bring_to_front", { pid: shown.pid, window_id: shown.windowId }).pipe(
+      Effect.as(shown),
+      Effect.catch((error) => (error instanceof DriverRefusal ? Effect.succeed(null) : Effect.fail(error))),
+    );
   }).bind(this);
 
+  #underSystemDialog(x: number, y: number): boolean {
+    const { display } = this.#options;
+    const left = display.x + (display.width * x) / 1000;
+    const top = display.y + (display.height * y) / 1000;
+    return this.#systemDialogs.some((dialog) => holdsPoint(dialog, left, top));
+  }
+
+  #pointIn(window: Rectangle, width: number, x: number, y: number) {
+    return this.#underSystemDialog(x, y) ? null : pointInWindow(this.#options.display, window, width, x, y);
+  }
+
   containsPoints(actions: readonly AssistantAction[], target: AssistantTarget | null): boolean {
-    const inside = (x: number, y: number) =>
-      target && pointInWindow(this.#options.display, target.bounds, target.bounds.width, x, y);
+    const inside = (x: number, y: number) => target && this.#pointIn(target.bounds, target.bounds.width, x, y);
     return actions.every((action) => {
       if (action.kind === "click" || action.kind === "scroll") return !!inside(action.x, action.y);
       if (action.kind === "drag") return !!inside(action.x, action.y) && !!inside(action.x2, action.y2);
@@ -470,7 +537,9 @@ export class ScreenAssistantDesktop {
       prepared,
       button,
       follow,
+      windowReturns,
     }: {
+      windowReturns?: boolean;
       follow?: KeyboardFollow | null;
       waitForChange?: boolean;
       allowSystemPointer?: boolean;
@@ -492,7 +561,8 @@ export class ScreenAssistantDesktop {
       if (!openPage) return yield* Effect.fail(refused());
       return yield* openPage(action.url).pipe(Effect.mapError(refused));
     }
-    const current = follow ? yield* this.#followed(expected, follow) : yield* this.#verify(expected);
+    const check = follow ? this.#followed(expected, follow) : this.#verify(expected);
+    const current = yield* windowReturns ? untilWindowReturns(check) : check;
     const { pid, windowId, bounds } = current;
     const target = { pid, window_id: windowId };
     if (button && action.kind === "click" && plainClick(action)) {
@@ -574,7 +644,7 @@ export class ScreenAssistantDesktop {
     const reversed = wheel ? yield* Fiber.join(wheel) : (previous?.reversed ?? false);
     if (button) yield* this.checkButton(current, button);
     else if ((!ready && kept === null) || wheel) yield* this.#verify(current);
-    const point = pointInWindow(display, bounds, width, action.x, action.y);
+    const point = this.#pointIn(bounds, width, action.x, action.y);
     if (!point) return yield* Effect.fail(changed());
     if (action.kind === "scroll") {
       yield* this.#call("scroll", {
@@ -610,7 +680,7 @@ export class ScreenAssistantDesktop {
         ),
       );
     }
-    const to = pointInWindow(display, bounds, width, action.x2, action.y2);
+    const to = this.#pointIn(bounds, width, action.x2, action.y2);
     if (!to) return yield* Effect.fail(changed());
     return yield* this.#call("drag", {
       ...input,

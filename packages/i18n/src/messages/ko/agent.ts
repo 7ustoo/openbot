@@ -68,13 +68,10 @@ export const messages = {
     "요청할 때마다 선택한 영역의 새 이미지를 보냅니다. 작업을 중지하려면 “{command}”라고 말하세요.",
   "agent.screenAsk.live.collapse": "채팅 숨기기",
   "agent.screenAsk.live.expand": "채팅 표시",
-  "agent.screenAsk.live.go": "시작",
   "agent.screenAsk.live.include": "화면 제어 허용",
-  "agent.screenAsk.live.unshare": "화면 제어 중지",
   "agent.screenAsk.live.type": "요청 입력",
   "agent.screenAsk.live.clear": "그림과 답변 지우기",
   "agent.screenAsk.live.queue": "요청을 대기열에 추가",
-  "agent.screenAsk.live.clearQueue": "대기 중인 요청 지우기",
   "agent.screenAsk.live.approve": "확인",
   "agent.screenAsk.live.displayConfirm": "{server}의 {agent}에게 ‘{display}’ 화면을 보고 제어하도록 허용할까요?",
   "agent.screenAsk.live.displayDetail":

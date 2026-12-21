@@ -2,6 +2,7 @@ import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   AGENT_DOCK_LIMITS,
   LOCAL_SERVER_ID,
+  type ScreenAskQuickLaunch,
   type ScreenAskRect,
   type ScreenAskReplies,
   type ScreenAskSession,
@@ -17,6 +18,7 @@ import { createEffect, createMemo, createSignal, createStore, flush, onCleanup, 
 import { deviceSendShortcut } from "../../send-shortcut-preference";
 import { createAgentDockVoice } from "../agent-dock/agent-dock-voice";
 import { ScreenAskConversation } from "./ScreenAskConversation";
+import { ScreenAssistantDrip } from "./ScreenAssistantDrip";
 import { ScreenAssistantPanel } from "./ScreenAssistantPanel";
 import { createScreenMarkup, ScreenEditor } from "./ScreenEditor";
 import { ScreenSelection } from "./ScreenSelection";
@@ -60,8 +62,10 @@ export function ScreenAskSurface() {
   const [replies, setReplies] = createSignal<ScreenAskReplies>();
   const [chatting, setChatting] = createSignal(false);
   const [session, setSession] = createSignal<ScreenAskSession>();
-  const [quick, setQuick] = createSignal<ScreenAskSnapshot["workspace"]>();
+  const [quick, setQuick] = createSignal<ScreenAskQuickLaunch>();
   const [quickShown, setQuickShown] = createSignal(false);
+  const [closing, setClosing] = createSignal<number>();
+  const [face, setFace] = createSignal<HTMLElement>();
   const [compact, setCompact] = createSignal(false);
   let tasks: ReturnType<typeof screenSessionTasks> | undefined;
   let revision = 0;
@@ -148,16 +152,40 @@ export function ScreenAskSurface() {
     },
   );
 
+  async function showQuick(launch: ScreenAskQuickLaunch) {
+    setClosing(undefined);
+    setQuickShown(false);
+    setQuick(launch);
+    flush();
+    try {
+      await port.screenAsk.ready();
+      if (quick() === launch && !closing()) setQuickShown(true);
+    } catch {
+      if (quick() === launch && !closing()) close();
+    }
+  }
+
+  function dismissQuick() {
+    const launch = quick();
+    if (!launch || closing()) return;
+    void port.screenAsk.dismissMode().catch(() => {
+      if (quick() === launch && !closing()) close();
+    });
+  }
+
+  function finishClose(id: number) {
+    if (closing() !== id) return;
+    setQuick(undefined);
+    setFace(undefined);
+    setQuickShown(false);
+    setClosing(undefined);
+    void port.screenAsk.modeClosed(id).catch(() => {});
+  }
+
   async function load() {
     const launch = await port.screenAsk.takeSnapshot();
+    if ("mode" in launch) return showQuick(launch);
     const { workspace } = launch;
-    if ("mode" in launch) {
-      setQuick(workspace);
-      flush();
-      await port.screenAsk.ready();
-      setQuickShown(true);
-      return;
-    }
     const { image, cursor, workArea, draft } = launch;
     const { view, targets } = showScreenImage(canvas, image);
     setState((s) => {
@@ -174,6 +202,10 @@ export function ScreenAskSurface() {
   }
 
   onSettled(() => {
+    const unlisten = port.screenAsk.onModeChange((change) => {
+      if (change.mode === "quick") void showQuick(change);
+      else if (quick()) setClosing(change.id);
+    });
     const unsubscribe = port.screenAsk.onReplies((update) => {
       if (update.messageId !== replies()?.messageId) return;
       setReplies(update);
@@ -195,6 +227,7 @@ export function ScreenAskSurface() {
     void load().catch(close);
     return () => {
       revision++;
+      unlisten();
       unsubscribe();
       window.removeEventListener("keydown", onKey);
     };
@@ -443,8 +476,20 @@ export function ScreenAskSurface() {
   };
   return (
     <>
+      <Show when={Boolean(quick())}>
+        <ScreenAssistantDrip shown={quickShown()} face={face()} closing={closing()} onClosed={finishClose} />
+      </Show>
       <Show when={quick()} keyed>
-        {(target) => <ScreenAssistantPanel workspace={target} shown={quickShown()} onClose={close} />}
+        {(launch) => (
+          <ScreenAssistantPanel
+            workspace={launch.workspace}
+            topInset={launch.topInset ?? 0}
+            shown={quickShown()}
+            closing={Boolean(closing())}
+            onFace={setFace}
+            onClose={dismissQuick}
+          />
+        )}
       </Show>
       <canvas ref={canvas} hidden={!preview()} inert class="screen-ask-image" />
       <canvas ref={overlay} hidden={!preview() || !markup.marks().length} inert class="screen-ask-image" />

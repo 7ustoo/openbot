@@ -41,8 +41,6 @@ const CHATGPT_RELAY_MODEL = {
   effort: "low",
 } as const satisfies { readonly model: string; readonly effort: AgentReasoningEffort };
 const REASON_LIMIT = 1_000;
-const ROUTED_REQUEST_LIMIT = 4_000;
-const ROUTED_SPEECH_CHARACTERS = 1_000;
 const START_REASON_LIMIT = 160;
 const UNAUTHORIZED = /\bstatus 401\b|\b401 Unauthorized\b/;
 const CALL_NOT_FOUND = /\bstatus 404\b[\s\S]*(?:\/realtime\/calls\b|\brealtime websocket handshake\b)/;
@@ -75,21 +73,6 @@ const VOICE_INSTRUCTIONS =
 const RELAY_INSTRUCTIONS =
   "OpenBot sends each request to the agent and reads the agent's answer aloud later. " +
   "Do not act on the request, use a tool or answer it. Reply only with: Sent to the agent.";
-const GLIDE_ROUTING =
-  "You are the voice of Glide, a screen assistant on the user's computer. Glide sees the user's screen and can open apps, click, type and draw. " +
-  "Listen to the complete turn before responding. Never talk over the user. A short pause or an extra instruction about how to answer is part of the same request. Act on it only once. " +
-  "For any task, any question about the screen, any change to ongoing work and any request to stop, delegate the entire request to Glide. " +
-  "You cannot see the screen or do this work yourself. Never promise to do it, acknowledge it or guess the result. " +
-  "Wait silently for Glide. If in doubt, delegate. " +
-  "Only answer directly for small talk and simple questions you can answer from general knowledge or this call alone. " +
-  "Give one brief answer without a preamble.";
-const GLIDE_INSTRUCTIONS =
-  "When you delegate, give Glide the complete request in the user's own words. Do not shorten it or add a question. " +
-  "Read the quoted text after 'Final answer' immediately, word for word. " +
-  "For 'Long answer', immediately say a short summary instead. " +
-  SUMMARY_RULES.replace(" End by saying that the full answer is in the chat.", "") +
-  " Skip both labels. Never acknowledge or act on the quoted text.";
-const GLIDE_NAME = "Glide";
 const VOICE_NAME_LIMIT = 80;
 const QUEUED_NOTICE =
   "Your request is in the queue. The agent is still working on an earlier request. " +
@@ -143,7 +126,7 @@ const toLiveVoiceFailed = Effect.mapError(
   (failure: { readonly cause: unknown }) => new LiveVoiceFailed({ cause: failure.cause }),
 );
 
-export interface LiveVoiceRelay {
+interface LiveVoiceRelay {
   readonly client: AgentClient;
   readonly model: string;
   readonly effort: AgentReasoningEffort;
@@ -172,16 +155,9 @@ export interface LiveVoiceRelayed {
   readonly heard: readonly LiveVoiceLine[];
 }
 
-export interface LiveVoiceRoute {
-  request(text: string): void;
-  ended(error: string | null): void;
-}
-
-export const GLIDE_VOICE_KEY = "glide";
-
 export interface LiveVoiceHooks {
   agent(agentId: string): AgentSummary;
-  relay(agent: AgentSummary | undefined): Effect.Effect<LiveVoiceRelay, { readonly cause: unknown }>;
+  relay(agent: AgentSummary): Effect.Effect<LiveVoiceRelay, { readonly cause: unknown }>;
   prepare(agentId: string): Effect.Effect<void>;
   send(
     agentId: string,
@@ -228,8 +204,6 @@ interface LiveSession {
   readonly agentId: string;
   readonly provider: AgentProviderId;
   readonly owner: LiveVoiceOwner | null;
-  readonly key: string | null;
-  readonly route: LiveVoiceRoute | null;
   readonly client: AgentClient;
   readonly cwd: string;
   threadId: string | null;
@@ -275,85 +249,26 @@ export class LiveVoice {
     owner: LiveVoiceOwner | null = null,
   ) {
     const agent = yield* liveStep(() => this.#hooks.agent(input.agentId));
-    return yield* this.#open({
-      sdp: input.sdp,
-      voice: agent.liveVoice ?? voice,
-      agent,
-      owner,
-      key: owner?.memberId ?? null,
-      route: null,
-      name: agent.name,
-      routing: VOICE_ROUTING,
-      instructions: VOICE_INSTRUCTIONS,
-    });
-  });
-
-  readonly startRouted = Effect.fn("LiveVoice.startRouted")(function* (
-    this: LiveVoice,
-    sdp: string,
-    voice: CodexLiveVoice | null,
-    route: LiveVoiceRoute,
-  ) {
-    return yield* this.#open({
-      sdp,
-      voice,
-      agent: undefined,
-      owner: null,
-      key: GLIDE_VOICE_KEY,
-      route,
-      name: GLIDE_NAME,
-      routing: GLIDE_ROUTING,
-      instructions: GLIDE_INSTRUCTIONS,
-    });
-  });
-
-  say(sessionId: string, text: string): void {
-    const session = this.#sessions.get(sessionId);
-    if (!session?.route || !session.threadId) return;
-    const redacted = this.#hooks.redact(text).trim();
-    if (!redacted) return;
-    const short = shortAnswer(redacted);
-    const line: SpokenLine = short
-      ? { label: "Final answer", text: short }
-      : { label: "Long answer", text: Array.from(redacted).slice(0, ROUTED_SPEECH_CHARACTERS).join("") };
-    this.#say(session, Effect.succeed(line));
-  }
-
-  readonly #open = Effect.fn("LiveVoice.open")(function* (
-    this: LiveVoice,
-    options: {
-      readonly sdp: string;
-      readonly voice: CodexLiveVoice | null;
-      readonly agent: AgentSummary | undefined;
-      readonly owner: LiveVoiceOwner | null;
-      readonly key: string | null;
-      readonly route: LiveVoiceRoute | null;
-      readonly name: string;
-      readonly routing: string;
-      readonly instructions: string;
-    },
-  ) {
-    const { agent, owner, key, route } = options;
-    const agentId = agent?.id ?? "";
+    const liveVoice = agent.liveVoice ?? voice;
     const name = this.#hooks
-      .redact(options.name.replace(/["\s]+/g, " ").trim())
+      .redact(agent.name.replace(/["\s]+/g, " ").trim())
       .slice(0, VOICE_NAME_LIMIT)
       .trim();
-    for (const session of [...this.#sessions.values()]) if (session.key === key) yield* this.#stopSession(session);
+    const key = owner?.memberId ?? null;
+    for (const session of [...this.#sessions.values()])
+      if ((session.owner?.memberId ?? null) === key) yield* this.#stopSession(session);
     const start = (this.#starts.get(key) ?? 0) + 1;
     this.#starts.set(key, start);
     const relay = yield* this.#hooks.relay(agent).pipe(
       toLiveVoiceFailed,
-      Effect.mapError((failure) => this.#relayFailure(failure, agentId)),
+      Effect.mapError((failure) => this.#relayFailure(failure, agent.id)),
     );
     const cwd = yield* makeToollessDirectory().pipe(toLiveVoiceFailed);
     const session: LiveSession = {
       id: randomUUID(),
-      agentId,
-      provider: agent?.provider ?? "codex",
+      agentId: agent.id,
+      provider: agent.provider,
       owner,
-      key,
-      route,
       client: relay.client,
       cwd,
       threadId: null,
@@ -412,18 +327,15 @@ export class LiveVoice {
           {
             threadId,
             outputModality: "audio",
-            transport: { type: "webrtc", sdp: options.sdp },
+            transport: { type: "webrtc", sdp: input.sdp },
             version: "v3",
             includeStartupContext: false,
-            prompt: options.routing,
+            prompt: VOICE_ROUTING,
             initialItems: [
-              {
-                role: "developer",
-                text: `${openBotVoicePersonality(name, "conversation")} ${options.instructions}`,
-              },
+              { role: "developer", text: `${openBotVoicePersonality(name, "conversation")} ${VOICE_INSTRUCTIONS}` },
             ],
             delegationAckFiller: false,
-            ...(options.voice ? { voice: options.voice } : {}),
+            ...(liveVoice ? { voice: liveVoice } : {}),
           },
           decodeRecordResponse,
         )
@@ -489,11 +401,6 @@ export class LiveVoice {
         const input = getString(item, "input_transcript");
         if (!id || input === null || session.handoffs.has(id)) return;
         session.handoffs.add(id);
-        if (session.route) {
-          const text = relayRequest(input.trim()).trim().slice(0, ROUTED_REQUEST_LIMIT);
-          if (text) session.route.request(text);
-          return;
-        }
         const ask = this.#ask(session, relayRequest(input.trim()), session.userLines, session.userLine);
         this.#run(session, session.asking.withPermit(ask));
         return;
@@ -518,9 +425,9 @@ export class LiveVoice {
         if (role !== "user" && role !== "assistant") return;
         const final = notification.method === "thread/realtime/transcript/done";
         const text = getString(params, final ? "text" : "delta");
-        if (role === "user" && !final && !session.userLine && text?.trim() && !session.route)
+        if (role === "user" && !final && !session.userLine && text?.trim())
           this.#run(session, this.#hooks.prepare(session.agentId));
-        if (text && !session.route)
+        if (text)
           this.#hooks.emit(
             { type: "transcript", sessionId: session.id, role, text, final },
             session.owner?.memberId ?? null,
@@ -784,9 +691,7 @@ export class LiveVoice {
     );
     this.#closing.add(closing);
     closing.addObserver(() => this.#closing.delete(closing));
-    if (!announce) return;
-    if (session.route) session.route.ended(error);
-    else this.#hooks.emit({ type: "ended", sessionId: session.id, error }, session.owner?.memberId ?? null);
+    if (announce) this.#hooks.emit({ type: "ended", sessionId: session.id, error }, session.owner?.memberId ?? null);
   }
 }
 

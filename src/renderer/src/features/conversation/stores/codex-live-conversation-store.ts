@@ -40,23 +40,16 @@ function loudness(analyser: AnalyserNode, samples: Float32Array<ArrayBuffer>): n
   return Math.min(1, Math.max(0, (db - LEVEL_FLOOR_DB) / LEVEL_RANGE_DB));
 }
 
-export function createCodexLiveConversation(deps: {
-  agentId: string;
-  serverId: string;
-  port?: CodexLivePort;
-  startMuted?: boolean;
-  inlineErrors?: boolean;
-}) {
+export function createCodexLiveConversation(deps: { agentId: string; serverId: string; port?: CodexLivePort }) {
   const port = deps.port ?? codexLivePort();
-  const startMuted = deps.startMuted === true;
   const [state, setState] = createStore<LiveState>({
-    step: startMuted ? "listening" : "starting",
-    muted: startMuted,
+    step: "starting",
+    muted: false,
     error: null,
     levels: quietLevels(),
   });
   let disposed = false;
-  let failed = startMuted;
+  let failed = false;
   let sessionId: string | null = null;
   let starting = false;
   const endedEarly = new Map<string, string | null>();
@@ -69,8 +62,8 @@ export function createCodexLiveConversation(deps: {
   let meterTimer: ReturnType<typeof setInterval> | undefined;
   const reply = new Audio();
   reply.autoplay = true;
-  let step: LiveStep = startMuted ? "listening" : "starting";
-  let muted = startMuted;
+  let step: LiveStep = "starting";
+  let muted = false;
   let currentReply: unknown = null;
   let silencedTurn: unknown = null;
   let silenceNextReply = false;
@@ -101,15 +94,11 @@ export function createCodexLiveConversation(deps: {
 
   function failEnded(error: string | null): void {
     const { t, errorMessage } = currentText();
-    const message = error
-      ? errorMessage(new Error(error), t("error.voice.live.disconnected"))
-      : t("error.voice.live.disconnected");
-    if (deps.inlineErrors) {
-      fail(message);
-      return;
-    }
     fail(null);
-    toast.error(message, { id: endedToastId });
+    toast.error(
+      error ? errorMessage(new Error(error), t("error.voice.live.disconnected")) : t("error.voice.live.disconnected"),
+      { id: endedToastId },
+    );
   }
 
   const stopEvents = port.onLiveEvent((event: VoiceLiveEvent) => {
@@ -328,7 +317,7 @@ export function createCodexLiveConversation(deps: {
   }
   onCleanup(dispose);
 
-  if (!startMuted) void start();
+  void start();
 
   const phase = (): VoicePhase => state.step;
   return {
@@ -340,6 +329,5 @@ export function createCodexLiveConversation(deps: {
     levels: () => state.levels,
     toggleMute: () => applyMute(!muted),
     interrupt,
-    dispose,
   };
 }

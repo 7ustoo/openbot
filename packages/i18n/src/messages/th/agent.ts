@@ -63,13 +63,10 @@ export const messages = {
   "agent.screenAsk.live.hint": "ทุกคำขอจะมีภาพใหม่ของพื้นที่ที่เลือก พูดว่า “{command}” เพื่อหยุดงาน",
   "agent.screenAsk.live.collapse": "ซ่อนแชต",
   "agent.screenAsk.live.expand": "แสดงแชต",
-  "agent.screenAsk.live.go": "เริ่ม",
   "agent.screenAsk.live.include": "อนุญาตให้ควบคุมหน้าจอ",
-  "agent.screenAsk.live.unshare": "หยุดควบคุมหน้าจอ",
   "agent.screenAsk.live.type": "พิมพ์คำขอ",
   "agent.screenAsk.live.clear": "ลบภาพวาดและคำตอบ",
   "agent.screenAsk.live.queue": "เพิ่มคำขอลงในคิว",
-  "agent.screenAsk.live.clearQueue": "ล้างคำขอที่รออยู่",
   "agent.screenAsk.live.approve": "ยืนยัน",
   "agent.screenAsk.live.displayConfirm": "อนุญาตให้ {agent} บน {server} ดูและควบคุมหน้าจอ “{display}” หรือไม่",
   "agent.screenAsk.live.displayDetail":

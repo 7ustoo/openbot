@@ -5,7 +5,8 @@ export const messages = {
   "error.computerUse.noAppToDrag": "OpenBot'un bu derlemesinde sürüklenecek uygulama yok.",
   "error.computerUse.helpWindowChanged": "Sürükleme başlamadan önce izin yardım penceresi değişti.",
   "error.computerUse.noAppToShow": "OpenBot'un bu derlemesinde gösterilecek uygulama yok.",
-  "error.computerUse.screenModel": "Glide, modeli kullanılabilir olan bir Codex veya Claude ajanı gerektirir.",
+  "error.computerUse.screenModel":
+    "Glide için görüntüleri okuyabilen, kullanılabilir bir Codex veya Claude modeli gerekir.",
   "error.computerUse.assistantFailed": "Asistan bu adımı tamamlayamadı. Tekrar deneyin.",
   "error.computerUse.findTarget":
     "Bu öğeyi bulmak için ekran erişimine izin verin. Ayrıca işaretçiyi öğenin üzerine getirip “Mark here” diyebilirsiniz.",

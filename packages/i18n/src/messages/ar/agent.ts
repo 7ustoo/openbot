@@ -65,13 +65,10 @@ export const messages = {
   "agent.screenAsk.live.hint": "يتضمن كل طلب صورة جديدة للمنطقة المحددة. قل «{command}» لإيقاف المهمة.",
   "agent.screenAsk.live.collapse": "إخفاء الدردشة",
   "agent.screenAsk.live.expand": "إظهار الدردشة",
-  "agent.screenAsk.live.go": "بدء",
   "agent.screenAsk.live.include": "السماح بالتحكم في الشاشة",
-  "agent.screenAsk.live.unshare": "إيقاف التحكم في الشاشة",
   "agent.screenAsk.live.type": "اكتب طلبًا",
   "agent.screenAsk.live.clear": "مسح الرسوم والرد",
   "agent.screenAsk.live.queue": "إضافة الطلب إلى قائمة الانتظار",
-  "agent.screenAsk.live.clearQueue": "مسح الطلبات المنتظرة",
   "agent.screenAsk.live.approve": "تأكيد",
   "agent.screenAsk.live.displayConfirm": "هل تسمح لـ {agent} على {server} برؤية الشاشة «{display}» والتحكم فيها؟",
   "agent.screenAsk.live.displayDetail":

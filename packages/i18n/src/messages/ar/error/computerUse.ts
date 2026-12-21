@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "لا يحتوي هذا الإصدار من OpenBot على تطبيق للسحب.",
   "error.computerUse.helpWindowChanged": "تغيّرت نافذة مساعدة الأذونات قبل بدء السحب.",
   "error.computerUse.noAppToShow": "لا يحتوي هذا الإصدار من OpenBot على تطبيق للعرض.",
-  "error.computerUse.screenModel": "يحتاج Glide إلى وكيل Codex أو Claude يتوفر نموذجه.",
+  "error.computerUse.screenModel": "يحتاج Glide إلى نموذج Codex أو Claude متاح يمكنه قراءة الصور.",
   "error.computerUse.assistantFailed": "تعذر على المساعد إكمال هذه الخطوة. حاول مرة أخرى.",
   "error.computerUse.findTarget":
     "اسمح بالوصول إلى الشاشة للعثور على هذا العنصر. يمكنك أيضًا تحريك المؤشر إليه وقول «Mark here».",

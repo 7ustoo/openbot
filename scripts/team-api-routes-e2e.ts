@@ -755,6 +755,7 @@ import {
 import { ROUTINE_THREAD_TURN_CAPABILITY } from "@openbot/contracts/team-protocol/routine-thread-turn-v1";
 import { ROUTINES_ONCE_CAPABILITY, ROUTINES_ONCE_ROUTES } from "@openbot/contracts/team-protocol/routines-once-v1";
 import {
+  GLIDE_CAPABILITY,
   SCREEN_ASSISTANT_CAPABILITY,
   SCREEN_ASSISTANT_IMAGE_LIMIT,
   SCREEN_ASSISTANT_INK_CAPABILITY,
@@ -2233,8 +2234,8 @@ const fakeAgents: TeamApiAgents = {
   sidebarChatIds: unused("sidebarChatIds"),
   listConversationReads: unused("listConversationReads"),
   generateProfile: unused("generateProfile"),
-  prepareScreenAssistant: (agentId) => {
-    record("prepareScreenAssistant", agentId);
+  prepareScreenAssistant: (input) => {
+    record("prepareScreenAssistant", input);
     return Effect.void;
   },
   screenAssistantStep: (input, show) => {
@@ -22096,7 +22097,12 @@ try {
     const earlier = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
     check(
       "only protocol 10 advertises the screen assistant",
-      [...withPreparation.capabilities, SCREEN_ASSISTANT_INK_CAPABILITY, SCREEN_ASSISTANT_REPLY_CAPABILITY].every(
+      [
+        ...withPreparation.capabilities,
+        SCREEN_ASSISTANT_INK_CAPABILITY,
+        SCREEN_ASSISTANT_REPLY_CAPABILITY,
+        GLIDE_CAPABILITY,
+      ].every(
         (name) =>
           list(field(compatibility.body, "capabilities")).includes(name) &&
           !list(field(earlier.body, "capabilities")).includes(name),
@@ -22109,6 +22115,40 @@ try {
       image:
         "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYyLjI4LjEwMgD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABMAAEBAAAAAAAAAAAAAAAAAAAABgEBAQAAAAAAAAAAAAAAAAAABgcQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAQABADASIAAhEAAxEA/9oADAMBAAIRAxEAPwCLAE1/f//Z",
     };
+    const independent = {
+      ...enabled,
+      capabilities: [...withPreparation.capabilities, GLIDE_CAPABILITY, SCREEN_ASSISTANT_INK_CAPABILITY],
+    };
+    const preferences = { glide: true, model: "gpt-5.6-terra", fastMode: true };
+    const request = { ...preferences, prompt: json.prompt };
+    const withoutGlide = await call("POST", SCREEN_ASSISTANT_ROUTE, { ...enabled, json: request });
+    const mixed = await call("POST", SCREEN_ASSISTANT_ROUTE, { ...independent, json: { ...json, ...preferences } });
+    const unrecognized = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, {
+      ...independent,
+      json: { ...preferences, glide: false },
+    });
+    const access = accessLevels;
+    accessLevels = {
+      revision: access.revision + 1,
+      everyone: Object.fromEntries(agents.map(({ id }) => [id, "view" as const])),
+      roles: [],
+    };
+    const deniedGlide = await call("POST", SCREEN_ASSISTANT_ROUTE, { ...independent, json: request });
+    const deniedGlidePreparation = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, {
+      ...independent,
+      json: preferences,
+    });
+    accessLevels = access;
+    check(
+      "Glide requires its own capability, an unambiguous target and permission to use a model",
+      [withoutGlide, mixed, unrecognized].every((reply) => reply.status === 400) &&
+        [deniedGlide, deniedGlidePreparation].every((reply) =>
+          errorIs(reply, 403, sourceText("error.kind.permission")),
+        ) &&
+        !callsOf("prepareScreenAssistant").length &&
+        !callsOf("screenAssistantStep").length,
+      [withoutGlide, mixed, unrecognized, deniedGlide, deniedGlidePreparation].map((reply) => summary(reply)),
+    );
     const unsupported = await call("POST", SCREEN_ASSISTANT_ROUTE, { protocol, token, json });
     const drawing = { step: json, requestId: "ink-1", width: 1600, height: 900 };
     const invalidInk = [
@@ -22197,7 +22237,7 @@ try {
       "a member with chat access can prepare Glide without a model turn",
       ready.status === 200 &&
         isDeepStrictEqual(ready.body, {}) &&
-        isDeepStrictEqual(callsOf("prepareScreenAssistant"), [[json.agentId]]) &&
+        isDeepStrictEqual(callsOf("prepareScreenAssistant"), [[prepare]]) &&
         callsOf("screenAssistantStep").length === 0,
       summary(ready),
     );
@@ -22324,6 +22364,38 @@ try {
     } finally {
       for (const { socket } of clients) socket.close();
       await call("POST", TEAM_API_ROUTES.auth.logout, { token: otherToken, json: {} });
+    }
+    const independentCodec = optionalRouteCodec(SCREEN_ASSISTANT_ROUTE);
+    assert.ok(independentCodec);
+    const independentAnswer = await call("POST", SCREEN_ASSISTANT_ROUTE, {
+      ...independent,
+      json: independentCodec.request(request),
+    });
+    const independentInk = await call("POST", SCREEN_ASSISTANT_INK_ROUTE, {
+      ...independent,
+      json: { ...drawing, step: request },
+    });
+    check(
+      "A member with chat access can use Glide and its drawing route without an agent ID",
+      [independentAnswer, independentInk].every((reply) => reply.status === 200) &&
+        isDeepStrictEqual(callsOf("screenAssistantStep").slice(-2), [[request], [request]]),
+      [summary(independentAnswer), summary(independentInk)],
+    );
+    const savedAgents = agents.splice(0);
+    try {
+      const admin = { ...independent, token: adaToken };
+      const prewarm = await call("POST", SCREEN_ASSISTANT_PREPARE_ROUTE, { ...admin, json: preferences });
+      const step = await call("POST", SCREEN_ASSISTANT_ROUTE, { ...admin, json: request });
+      check(
+        "An administrator can prepare and use Glide when the server has no agents",
+        prewarm.status === 200 &&
+          step.status === 200 &&
+          isDeepStrictEqual(callsOf("prepareScreenAssistant").at(-1), [preferences]) &&
+          isDeepStrictEqual(callsOf("screenAssistantStep").at(-1), [request]),
+        [summary(prewarm), summary(step)],
+      );
+    } finally {
+      agents.push(...savedAgents);
     }
   }
 

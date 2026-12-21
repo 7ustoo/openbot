@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Diese Version von OpenBot hat keine Anwendung zum Ziehen.",
   "error.computerUse.helpWindowChanged": "Das Hilfefenster für Berechtigungen wurde geändert, bevor das Ziehen begann.",
   "error.computerUse.noAppToShow": "Diese Version von OpenBot hat keine Anwendung zum Anzeigen.",
-  "error.computerUse.screenModel": "Glide braucht einen Codex- oder Claude-Agenten, dessen Modell verfügbar ist.",
+  "error.computerUse.screenModel": "Glide braucht ein verfügbares Codex- oder Claude-Modell, das Bilder lesen kann.",
   "error.computerUse.assistantFailed": "Der Assistent konnte diesen Schritt nicht abschließen. Versuche es erneut.",
   "error.computerUse.findTarget":
     "Erlaube den Bildschirmzugriff, um dieses Element zu finden. Du kannst auch den Mauszeiger dorthin bewegen und „Mark here“ sagen.",

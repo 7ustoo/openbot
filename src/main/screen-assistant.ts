@@ -24,6 +24,7 @@ import {
   drawingOnly,
   outlineMark,
   outlineSelection,
+  pointerSpot,
   pointMarks,
   previousPoint,
   type ScreenAnnotation,
@@ -38,15 +39,17 @@ import {
   namedButton,
   type ScreenButton,
 } from "./screen-assistant-buttons";
-import { editSamples } from "./screen-assistant-canvas";
+import { editSamples, missingEdits } from "./screen-assistant-canvas";
 import {
   type AssistantTarget,
+  DriverRefusal,
   inputFollowsInOrder,
   keyboardFollow,
   needsSystemPointer,
   type PreparedClick,
   type ScreenAssistantDesktop,
   sameAssistantWindow,
+  untilWindowReturns,
 } from "./screen-assistant-desktop";
 import { ScreenFrameHistory, type ScreenRegion, screenTiles, visualCheck } from "./screen-assistant-frames";
 import type { ScreenInkProgress } from "./screen-assistant-ink-stream";
@@ -70,6 +73,8 @@ import {
   pointerClick,
   pointPrompt,
   quickReply,
+  refersToPointer,
+  requestedLinkBrowser,
   voiceFiller,
 } from "./screen-assistant-plan";
 import {
@@ -93,6 +98,7 @@ import { type ScreenTargetTracker, trackScreenTarget } from "./screen-assistant-
 
 export interface ScreenAssistantOptions {
   surface: AnnotationSurface;
+  linkBrowser?: () => string;
   desktop: Pick<
     ScreenAssistantDesktop,
     | "available"
@@ -104,6 +110,7 @@ export interface ScreenAssistantOptions {
     | "navigationWithoutField"
     | "containsPoints"
     | "focusAt"
+    | "besidePopover"
     | "prepareClick"
     | "perform"
     | "finish"
@@ -129,6 +136,7 @@ interface QueuedRequest extends AssistantRequest {
   utteranceId?: number;
   annotation: ScreenAnnotation | null;
   replyRequest: ReplyRequest | null;
+  pointer: Point | null;
 }
 
 interface PendingInk {
@@ -163,9 +171,16 @@ interface PendingAction {
 
 const APPROVAL_MS = 60_000;
 const MAX_STEPS = 48;
+const EDITOR_LETTER_WIDTH = 10;
 const WINDOW_RECOVERIES = 2;
 const WINDOW_CHANGED =
   "The screen or the front window changed before Glide finished the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request. If the right window is not in front, focus its app yourself.";
+const INPUT_REFUSED =
+  "The computer did not accept the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request with another safe method. Do not repeat input that already had its effect.";
+const DRAWING_COVERED =
+  "Your drawing starts, ends or writes on a button, so Glide drew nothing. Glide only selected the drawing tool, because an empty board hides its welcome buttons then. Inspect this fresh picture and plan the drawing again. Keep the position if the buttons are gone. Otherwise draw in an area without buttons.";
+const UNREADABLE_ANSWER =
+  "Your last answer to this request did not have a valid format or used something that is not permitted here, so nothing was sent or shown. Answer again and follow each format rule below exactly.";
 const WATCH_SAMPLE_MS = 550;
 const FIRST_WATCH_SAMPLE_MS = 90;
 const UNCHANGED_SAMPLES = 20;
@@ -180,6 +195,16 @@ const initialView = (): ScreenAssistantView => ({
 });
 
 const failed = () => new Error(sourceText("error.computerUse.assistantFailed"));
+
+function withoutTeardownWait<A, E>(work: Effect.Effect<A, E>): Effect.Effect<A, E> {
+  return Effect.uninterruptibleMask((restore) =>
+    Effect.forkDetach(work, { startImmediately: true, uninterruptible: false }).pipe(
+      Effect.flatMap((fiber) =>
+        restore(Fiber.join(fiber)).pipe(Effect.onInterrupt(() => Effect.sync(() => fiber.interruptUnsafe()))),
+      ),
+    ),
+  );
+}
 
 function overlayCanvas({ width, height }: AssistantImageSize) {
   const longSide = Math.round((10 * Math.max(width, height)) / Math.min(width, height)) * 100;
@@ -246,10 +271,22 @@ function phrase(text: string): string {
     .trim();
 }
 
+function opensOnePage(plan: AssistantPlan): boolean {
+  return (
+    (plan.mode === "continue" || plan.mode === "done" || plan.mode === "confirm") &&
+    plan.actions?.length === 1 &&
+    plan.actions[0]?.kind === "open"
+  );
+}
+
+function replyOnly(plan: AssistantPlan): boolean {
+  return !plan.actions && !plan.edits && !plan.marks?.length && !plan.clear && !plan.remove?.length;
+}
+
 function actionResult(actions: readonly AssistantAction[], summary: string | undefined, changed: boolean): string {
   const pages = actions.flatMap((action) => (action.kind === "open" ? [action.url] : []));
   if (pages.length === actions.length)
-    return `Opened ${pages.join(" and ")} in a new tab of the browser of the user and brought the browser to the front. The page is open even if the user has since switched to another app.`;
+    return `Sent ${pages.join(" and ")} to the configured browser. Do not open it again. Check the latest picture before reporting success.`;
   const sent = summary?.replace(/[.\s]+$/u, "");
   return `Input sent${sent ? `: ${sent}` : ""}. ${changed ? "Visible change detected. " : ""}Check the current screen before assuming success.`;
 }
@@ -264,10 +301,11 @@ export class ScreenAssistant {
   #request = "";
   #source: "voice" | "typed" = "typed";
   #memory = "";
-  #pendingRequest = "";
+  #pendingRequest: { text: string; browser?: string } | null = null;
   #pointQuestion: PointQuestion | null = null;
   #recent: string[] = [];
   #result = "";
+  #undrawn = "";
   #pending: PendingAction | null = null;
   #expiry: ReturnType<typeof setTimeout> | undefined;
   #active: Fiber.Fiber<void> | null = null;
@@ -277,6 +315,7 @@ export class ScreenAssistant {
   readonly #privateMarks = new WeakSet<ScreenInkMark>();
   #ink: PendingInk | null = null;
   #tracked: TrackedPointer | null = null;
+  #userPointer: Point | null = null;
   #cleared = 0;
   #pointerHidden = 0;
   #replyHidden = 0;
@@ -541,6 +580,7 @@ export class ScreenAssistant {
       ...(utteranceId !== undefined ? { utteranceId } : {}),
       annotation,
       replyRequest,
+      pointer: sharing && refersToPointer(text) ? pointerSpot(surface) : null,
     };
     logger.info("Glide received a request.", {
       source: request.source,
@@ -575,7 +615,7 @@ export class ScreenAssistant {
         if (local) {
           this.#watching = false;
           this.#updates = "";
-          this.#pendingRequest = "";
+          this.#pendingRequest = null;
           this.#start(Effect.void, local);
           return;
         }
@@ -586,6 +626,7 @@ export class ScreenAssistant {
         this.#start(this.#annotate(text, request.annotation, undefined, utteranceId, replyRequest));
         return;
       }
+      if (request.pointer) this.#userPointer = request.pointer;
       this.#updates = [this.#updates, text].filter(Boolean).join("\n").slice(-SCREEN_ASSISTANT_TEXT);
       this.#start(this.#recovered(this.#loop(this.#updates, false, utteranceId, replyRequest)));
       return;
@@ -632,7 +673,7 @@ export class ScreenAssistant {
     };
   }
 
-  #begin({ text, source, annotation, utteranceId, replyRequest }: QueuedRequest) {
+  #begin({ text, source, annotation, utteranceId, replyRequest, pointer }: QueuedRequest) {
     this.#observation.start();
     this.#watching = false;
     this.#updates = "";
@@ -644,7 +685,8 @@ export class ScreenAssistant {
       }
       return Effect.fail(new Error(sourceText("error.computerUse.markPosition")));
     }
-    if (pointerClick(text)) {
+    this.#userPointer = pointerClick(text) && this.#tracked ? null : pointer;
+    if (pointerClick(text) && !this.#userPointer) {
       if (!this.#tracked) return Effect.fail(new Error(sourceText("error.computerUse.changed")));
       if (this.#tracked.button) return this.#clickPointer(this.#tracked, text);
       this.#target = this.#tracked.window;
@@ -692,7 +734,7 @@ export class ScreenAssistant {
     this.#request = text;
     this.#result = "";
     if (command) {
-      this.#pendingRequest = "";
+      this.#pendingRequest = null;
       this.#hidePointer();
       return this.#drive(command);
     }
@@ -738,19 +780,20 @@ export class ScreenAssistant {
   #recovered(task: Effect.Effect<void, Error>, verify = false, left = WINDOW_RECOVERIES): Effect.Effect<void, Error> {
     return task.pipe(
       Effect.catch((error) => {
+        const refused = error instanceof DriverRefusal;
         if (
           left <= 0 ||
-          error.message !== sourceText("error.computerUse.changed") ||
+          !(refused || error.message === sourceText("error.computerUse.changed")) ||
           this.#pending ||
           !this.#options.sharing() ||
           this.#options.desktop.stopped()
         )
           return Effect.fail(error);
-        logger.info("Glide looks again after the screen changed.", { left });
+        logger.info("Glide looks again after an interrupted step.", { left, refused });
         this.#target = null;
         this.#previewAt(null);
         this.#observation.invalidate();
-        this.#result = WINDOW_CHANGED;
+        this.#result = `${refused ? INPUT_REFUSED : WINDOW_CHANGED}${this.#undrawn}`;
         return this.#recovered(this.#loop(null, verify), verify, left - 1);
       }),
     );
@@ -761,6 +804,7 @@ export class ScreenAssistant {
     this.#previewAt(null);
     this.#suppressPreview = false;
     this.#ink = null;
+    this.#undrawn = "";
     const revision = ++this.#revision;
     const before = this.#active;
     const active = { ...this.#view, busy: true, error: null, confirmation: null, progress: null, title: "" };
@@ -800,6 +844,10 @@ export class ScreenAssistant {
       ),
     );
     if (revision === this.#revision && this.#view.busy) this.#active = fiber;
+  }
+
+  #step(...input: Parameters<ScreenAssistantOptions["step"]>) {
+    return withoutTeardownWait(this.#options.step(...input));
   }
 
   readonly #drain = Effect.fn("ScreenAssistant.drain")(function* (
@@ -887,7 +935,7 @@ export class ScreenAssistant {
           return yield* Effect.fail(new Error(sourceText("error.computerUse.stoppedByUser")));
         const request = previous?.request ?? text;
         const clarification = previous ? { question: previous.question, answer: text } : undefined;
-        const answer = yield* this.#options.step(pointPrompt(request, image.size, clarification), image.jpeg);
+        const answer = yield* this.#step(pointPrompt(request, image.size, clarification), image.jpeg);
         if (!sharing() || desktop.stopped())
           return yield* Effect.fail(new Error(sourceText("error.computerUse.stoppedByUser")));
         const plan = assistantPlan(redactSecrets(answer.text), image.size, "point");
@@ -902,7 +950,7 @@ export class ScreenAssistant {
           )
             return;
           this.#following = false;
-          this.#pendingRequest = "";
+          this.#pendingRequest = null;
           this.#pointQuestion = { request, question: plan.reply, annotation, window };
           this.#show(renderPlan(this.#replyStyle, this.#view, { mode: "ask", reply: plan.reply }));
           return;
@@ -1034,7 +1082,7 @@ export class ScreenAssistant {
       0,
     );
     if (prompt.length > SCREEN_ASSISTANT_PROMPT_LIMIT) return yield* Effect.fail(failed());
-    const answer = yield* this.#options.step(prompt, image.jpeg, {
+    const answer = yield* this.#step(prompt, image.jpeg, {
       size: image.size,
       reply: (preview) => {
         if (!live() || replyHidden !== this.#replyHidden) return;
@@ -1054,7 +1102,7 @@ export class ScreenAssistant {
     if (!live()) return;
     this.#ink = null;
     const show = replyHidden === this.#replyHidden;
-    this.#pendingRequest = show && plan.mode === "ask" ? text : "";
+    this.#pendingRequest = show && plan.mode === "ask" ? { text } : null;
     this.#request = text;
     if (plan.mode === "ask") this.#queue.length = 0;
     this.#show(
@@ -1099,7 +1147,7 @@ export class ScreenAssistant {
       needsAssistantConfirmation(plan, button.name)
     )
       return yield* Effect.fail(changed());
-    this.#pendingRequest = "";
+    this.#pendingRequest = null;
     yield* this.#execute(plan, window, { buttons: [button] });
   });
 
@@ -1179,7 +1227,10 @@ export class ScreenAssistant {
     let separateClick = false;
     let dragUnavailable = false;
     let checkWindow = true;
+    let reviewPage: AssistantPlan | null = null;
     let refocused = 0;
+    let covered = 0;
+    let unreadable = false;
     for (let step = 0; step < MAX_STEPS; step++) {
       if (desktop.stopped()) return yield* Effect.fail(new Error(sourceText("error.computerUse.stoppedByUser")));
       const screen = options.sharing();
@@ -1188,8 +1239,8 @@ export class ScreenAssistant {
       const keepTarget = checkWindow || separateClick || dragUnavailable;
       if (keepTarget && !verify && this.#target && !inspect)
         return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
-      const target = inspect ? yield* this.#front(keepTarget && !verify) : null;
-      const refers = !verify && step === 0 && pointerClick(update ?? this.#request);
+      let target = inspect ? yield* this.#front(keepTarget && !verify) : null;
+      const refers = !verify && step === 0 && pointerClick(update ?? this.#request) && !this.#userPointer;
       const reference = refers ? this.#tracked : null;
       if (refers && (!reference || !control || !target || !sameAssistantWindow(reference.window, target)))
         return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
@@ -1222,7 +1273,7 @@ export class ScreenAssistant {
           if (cleared !== this.#cleared || !options.sharing() || desktop.stopped()) return;
           const mark = outlineMark(options.surface, current.bounds, outline, randomUUID());
           if (!mark) return yield* Effect.fail(new Error(sourceText("error.computerUse.markPosition")));
-          this.#pendingRequest = "";
+          this.#pendingRequest = null;
           this.#show(renderPlan(this.#replyStyle, this.#view, { mode: "done", marks: [mark] }));
           return;
         }
@@ -1237,7 +1288,7 @@ export class ScreenAssistant {
             actions: selected.map((button) => ({ kind: "click", ...button.center })),
           };
           if (!needsAssistantConfirmation(local, this.#request)) {
-            this.#pendingRequest = "";
+            this.#pendingRequest = null;
             this.#hidePointer();
             yield* this.#execute(local, target, { buttons: selected });
             return;
@@ -1265,20 +1316,39 @@ export class ScreenAssistant {
         return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
       const selectedMark = reference?.mark;
       const canvas = image?.size ?? overlayCanvas(options.surface.display);
+      const browser =
+        control && (step === 0 || reviewPage) && !update && !this.#result && !this.#userPointer
+          ? requestedLinkBrowser(this.#request, this.#pendingRequest?.browser, options.linkBrowser)
+          : undefined;
+      if (reviewPage && !browser?.answering) return;
+      const checkOpen =
+        !reviewPage &&
+        browser?.answering &&
+        this.#view.reply &&
+        target &&
+        target.appName.toLowerCase() !== browser.name.toLowerCase();
       const current: AssistantContext = {
         request: this.#request,
         source: this.#source,
         update,
         recent: this.#recent,
         memory: this.#memory,
-        result: verify ? `${this.#result} Report the visible result only. Do not retry or continue.` : this.#result,
+        result: reviewPage
+          ? "No input was sent. Check the original request and the answer again. Use only a single open action if clear and safe. Otherwise ask or explain the restriction."
+          : verify
+            ? `${this.#result} Report the visible result only. Do not retry or continue.`
+            : this.#result,
         front: target?.appName ?? null,
+        ...(browser && { linkBrowser: browser.name }),
         control,
         screen,
         view: screen
           ? this.#view
           : { ...this.#view, marks: this.#view.marks.filter((mark) => !this.#privateMarks.has(mark)) },
         canvas,
+        ...(control && {
+          letterWidth: Math.round((EDITOR_LETTER_WIDTH * 10 * canvas.width) / options.surface.display.width) / 10,
+        }),
         ...(selectedMark
           ? {
               pointerTarget: {
@@ -1287,10 +1357,18 @@ export class ScreenAssistant {
               },
             }
           : {}),
+        ...(this.#userPointer && image && !selectedMark
+          ? {
+              userPointer: {
+                x: Math.round((this.#userPointer.x * canvas.width) / 1000),
+                y: Math.round((this.#userPointer.y * canvas.height) / 1000),
+              },
+            }
+          : {}),
         ...(image && target && control ? { window: windowPixels(options.surface, target, image.size) } : {}),
         ...(earlier.length ? { earlier } : {}),
-        ...(this.#pendingRequest && this.#pendingRequest !== this.#request
-          ? { pendingRequest: this.#pendingRequest.slice(0, 600) }
+        ...(this.#pendingRequest && this.#pendingRequest.text !== this.#request
+          ? { pendingRequest: this.#pendingRequest.text.slice(0, 600) }
           : {}),
       };
       const { context, clicks, waiting } = reference
@@ -1302,7 +1380,8 @@ export class ScreenAssistant {
             visiblePoint(options.surface, spot),
           )
         : { names: requested };
-      const prompt = assistantPrompt(context, clicks, positions);
+      const request = assistantPrompt(context, clicks, positions);
+      const prompt = unreadable ? `${UNREADABLE_ANSWER}\n${request}` : request;
       if (prompt.length > SCREEN_ASSISTANT_PROMPT_LIMIT) return yield* Effect.fail(failed());
       const first = labels[0] && namedButton(buttons, labels[0]);
       if (first) this.#previewAt(first.center);
@@ -1316,7 +1395,7 @@ export class ScreenAssistant {
         (streamMarks || streamReply) && !verify && cleared === this.#cleared ? { target, screen, marks: [] } : null;
       this.#ink = ink;
       const asked = performance.now();
-      const decision = options.step(
+      const decision = this.#step(
         prompt,
         image?.jpeg,
         ink
@@ -1329,17 +1408,18 @@ export class ScreenAssistant {
                     this.#show({});
                   }
                 : undefined,
-              reply: streamReply
-                ? (preview) => {
-                    if (this.#ink !== ink || this.#closed || desktop.stopped() || replyHidden !== this.#replyHidden)
-                      return;
-                    ink.preview = preview && {
-                      reply: preview.reply,
-                      ...screenReplyLayout(preview, image?.regions, options.surface.display, requestedPosition),
-                    };
-                    this.#show({});
-                  }
-                : undefined,
+              reply:
+                streamReply && !checkOpen
+                  ? (preview) => {
+                      if (this.#ink !== ink || this.#closed || desktop.stopped() || replyHidden !== this.#replyHidden)
+                        return;
+                      ink.preview = preview && {
+                        reply: preview.reply,
+                        ...screenReplyLayout(preview, image?.regions, options.surface.display, requestedPosition),
+                      };
+                      this.#show({});
+                    }
+                  : undefined,
             }
           : undefined,
       );
@@ -1350,14 +1430,10 @@ export class ScreenAssistant {
         this.#queue.length = 0;
         return;
       }
-      if (abandoned) {
-        if (cleared !== this.#cleared) return;
-        logger.info("Glide dropped a step because the front window changed.", { step });
-        return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
-      }
+      if (abandoned && cleared !== this.#cleared) return;
       if (ink) this.#view = { ...this.#view, model: answer.model };
       else this.#show({ model: answer.model });
-      const plan = assistantPlan(redactSecrets(answer.text), canvas, clicks, positions);
+      let plan = assistantPlan(redactSecrets(answer.text), canvas, clicks, positions, options.surface.display);
       logger.info("Glide planned a step.", {
         step,
         source: this.#source,
@@ -1380,7 +1456,35 @@ export class ScreenAssistant {
           : {}),
       });
       if (!plan?.actions) this.#previewAt(null);
-      if (!plan || (drawings && plan.actions)) return yield* Effect.fail(failed());
+      if (!plan || (drawings && plan.actions) || (plan.mode === "ignore" && this.#source !== "voice")) {
+        if (unreadable) return yield* Effect.fail(failed());
+        unreadable = true;
+        logger.info("Glide asks again after an unreadable answer.", { step });
+        history.clear();
+        this.#show({});
+        step--;
+        continue;
+      }
+      unreadable = false;
+      if (target && plan.edits) yield* untilWindowReturns(this.#front(true));
+      else if (target && abandoned) yield* this.#front(true);
+      if (
+        checkOpen &&
+        plan.mode === "done" &&
+        replyOnly(plan) &&
+        replyHidden === this.#replyHidden &&
+        cleared === this.#cleared
+      ) {
+        reviewPage = plan;
+        continue;
+      }
+      if (reviewPage) {
+        if (cleared !== this.#cleared || replyHidden !== this.#replyHidden || options.linkBrowser?.() !== browser?.name)
+          return;
+        const reply = replyOnly(plan) && (plan.mode === "ask" || plan.mode === "done");
+        if (!opensOnePage(plan) && !reply) plan = reviewPage;
+        reviewPage = null;
+      }
       checkWindow = !plan.actions?.some((action) => action.kind !== "wait");
       if (drawings && target && plan.marks?.length) yield* this.#front(true);
       if (drawings && cleared !== this.#cleared) {
@@ -1398,7 +1502,6 @@ export class ScreenAssistant {
       if (plan.mode === "ask" || (verify && plan.mode !== "done") || (clicks && !plan.actions && plan.mode === "done"))
         this.#queue.length = 0;
       if (plan.mode === "ignore") {
-        if (this.#source !== "voice") return yield* Effect.fail(failed());
         if (!update && !this.#following && !this.#result) this.#request = "";
         if (this.#following || !update) return;
         update = null;
@@ -1417,6 +1520,15 @@ export class ScreenAssistant {
         return yield* Effect.fail(new Error(sourceText("error.computerUse.backgroundDrag")));
       if (plan.actions && (!control || !desktop.available()))
         return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
+      const beside =
+        target && plan.actions && !desktop.containsPoints(plan.actions, target)
+          ? yield* desktop.besidePopover(plan.actions, target)
+          : null;
+      if (beside) {
+        target = beside;
+        this.#target = beside;
+        this.#observation.invalidate();
+      }
       const outside = target ? plan.actions?.find((action) => !desktop.containsPoints([action], target)) : undefined;
       if (outside && "x" in outside && refocused < WINDOW_RECOVERIES) {
         refocused++;
@@ -1443,11 +1555,55 @@ export class ScreenAssistant {
           )
         : [];
       const candidates =
-        !direct && target && (editEnds.length || plan.actions?.some((action) => action.kind === "click"))
+        (!direct || beside) && target && (editEnds.length || plan.actions?.some((action) => action.kind === "click"))
           ? yield* desktop.buttons(target)
           : buttons;
-      const bound = bindButtons(candidates, plan.actions ?? [], labels, options.surface.display);
-      const editEndButtons = bindButtons(candidates, editEnds, [], options.surface.display);
+      const planned = plan.actions ?? [];
+      const underPlan = (found: readonly ScreenButton[]) => {
+        const bound = bindButtons(found, planned, labels, options.surface.display);
+        const editEndButtons = bindButtons(found, editEnds, [], options.surface.display);
+        const free = !!bound && !!editEndButtons && ![...bound, ...editEndButtons].some(Boolean);
+        return { bound, editEndButtons, free };
+      };
+      let under = underPlan(candidates);
+      let tiles = image?.tiles;
+      if (plan.edits && target && !under.free && !covered && !needsAssistantConfirmation(plan, this.#request)) {
+        const selectTool = planned.slice(0, 2);
+        if (selectTool.every((action) => action.kind === "key")) {
+          yield* this.#front(true);
+          yield* this.#execute({ mode: "continue", actions: selectTool }, target, { drawing: true, shortcut: true });
+          this.#show({ progress: null });
+          yield* Effect.sleep(250);
+          const cleared = underPlan(yield* desktop.buttons(target));
+          if (cleared.free) {
+            yield* this.#front(true);
+            this.#observation.invalidate();
+            tiles = yield* this.#withFrame((frame) => screenTiles(frame));
+            under = cleared;
+            logger.info("Glide removed the buttons under a drawing.", { step });
+          }
+        }
+      }
+      const { bound, editEndButtons } = under;
+      if (plan.edits && target && !under.free && !needsAssistantConfirmation(plan, this.#request)) {
+        covered++;
+        const names = [...(bound ?? []), ...(editEndButtons ?? [])].flatMap((button) => (button ? [button.name] : []));
+        logger.info("Glide found a button under a drawing.", { covered, buttons: names.length });
+        this.#result =
+          covered === 1
+            ? DRAWING_COVERED
+            : `Your drawing still starts, ends or writes on a button${names.length ? ` (${redactSecrets([...new Set(names)].join(", ")).slice(0, 120)})` : ""}, so Glide sent no input. Draw in an area without buttons.`;
+        if (covered > WINDOW_RECOVERIES) {
+          this.#queue.length = 0;
+          this.#result =
+            "Your drawing covers a button again, so Glide drew nothing. In one short sentence, ask the user to choose a free area for the drawing. No more inputs.";
+          verify = true;
+        }
+        this.#observation.invalidate();
+        history.clear();
+        checkWindow = true;
+        continue;
+      }
       if (
         !bound ||
         !editEndButtons ||
@@ -1496,7 +1652,7 @@ export class ScreenAssistant {
           ? options.translate("agent.screenAsk.live.usePointer", { action: plan.summary })
           : plan.summary;
         if (text.length > 300) return yield* Effect.fail(failed());
-        this.#pendingRequest = "";
+        this.#pendingRequest = null;
         this.#following = false;
         this.#hidePointer();
         const requestId = randomUUID();
@@ -1517,8 +1673,8 @@ export class ScreenAssistant {
         });
         return;
       }
-      const samples = plan.edits ? editSamples(plan.edits.items) : [];
-      const check = image?.tiles && (plan.edits || plan.check) ? visualCheck(image.tiles, samples, plan.check) : null;
+      const samples = plan.edits ? editSamples(plan.edits.items, options.surface.display) : [];
+      const check = tiles && (plan.edits || plan.check) ? visualCheck(tiles, samples, plan.check) : null;
       if (plan.edits || plan.check) {
         if (
           !check ||
@@ -1527,7 +1683,7 @@ export class ScreenAssistant {
           samples.some((group) => group.some((point) => !visiblePoint(options.surface, point)))
         )
           return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
-        yield* this.#front(true);
+        yield* plan.edits ? untilWindowReturns(this.#front(true)) : this.#front(true);
         this.#observation.invalidate();
         if (!(yield* this.#withFrame((frame) => check(frame, false))))
           return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
@@ -1553,8 +1709,11 @@ export class ScreenAssistant {
           !options.sharing() ||
           desktop.stopped() ||
           (this.#view.progress && this.#view.progress.position > 1)
-        )
+        ) {
+          const position = this.#view.progress?.position;
+          if (plan.edits && plan.actions && position) this.#undrawn = missingEdits(plan.actions, position - 1, canvas);
           return yield* Effect.fail(outcome.failure);
+        }
         dragUnavailable = true;
         this.#previewAt(null);
         this.#show({ progress: null });
@@ -1566,6 +1725,7 @@ export class ScreenAssistant {
         continue;
       }
       if (!outcome.success) return;
+      this.#undrawn = "";
       if (check && !(yield* this.#checkResult(check))) {
         this.#queue.length = 0;
         if (plan.edits) {
@@ -1587,8 +1747,11 @@ export class ScreenAssistant {
       this.#pendingRequest =
         plan.edits ||
         (currentOverlay && replyHidden === this.#replyHidden && (plan.mode === "ask" || (plan.memory && plan.reply)))
-          ? this.#request
-          : "";
+          ? {
+              text: this.#request,
+              ...(plan.mode === "ask" && browser && !browser.answering && { browser: browser.name }),
+            }
+          : null;
       if (currentOverlay) {
         const visible =
           replyHidden !== this.#replyHidden || (plan.actions && plan.mode === "continue")
@@ -1603,6 +1766,7 @@ export class ScreenAssistant {
       if (plan.mode !== "continue" && plan.mode !== "follow") this.#following = false;
       if ((clicks && plan.actions) || verify || (plan.mode !== "continue" && plan.mode !== "watch")) return;
       if (!screen) return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
+      if (browser && opensOnePage(plan)) verify = true;
       watching = plan.mode === "watch";
       if (watching && this.#queue.length) return;
       if (!watching || plan.actions) history.clear();
@@ -1702,6 +1866,7 @@ export class ScreenAssistant {
         const follow = keyboardFollow(actions[index - 1], action);
         const used = yield* desktop.perform(action, follow ? keyTarget : target, {
           follow,
+          windowReturns: drawing,
           waitForChange,
           allowSystemPointer: confirmed && needsSystemPointer(action),
           shortcut,
@@ -1722,7 +1887,7 @@ export class ScreenAssistant {
   stop(): Effect.Effect<void> {
     this.#revision++;
     this.#ink = null;
-    this.#pendingRequest = "";
+    this.#pendingRequest = null;
     this.#dismissPointQuestion();
     this.#canvasCursor = false;
     this.#previewAt(null);

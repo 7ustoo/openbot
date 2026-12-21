@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import {
+  DEFAULT_GLIDE_PREFERENCES,
   isScreenAskImage,
   type ScreenAskImage,
   type ScreenAskSnapshot,
@@ -30,6 +31,8 @@ const MAIN = 1;
 const DOCK = 2;
 const PICKER = 3;
 const OTHER = 4;
+const WAITING = 5;
+const CLOSING = 6;
 const agent = {
   id: "agent-1",
   name: "Ada",
@@ -60,9 +63,13 @@ function frame(id: number, embedded = false, url = "openbot-app://app/helper.htm
 function register() {
   const controller = {
     rendererId: PICKER,
+    waitingRendererId: WAITING,
+    closingRendererId: CLOSING,
     configure: vi.fn(() => ({ askScreen: "on", screenMode: "on" }) as const),
     open: vi.fn(),
     openMode: vi.fn(),
+    dismissMode: vi.fn(),
+    modeClosed: vi.fn(),
     assistantCommand: vi.fn(),
     takeInk: vi.fn(),
     setIncludeScreen: vi.fn((value: boolean) => Effect.succeed(value)),
@@ -78,8 +85,6 @@ function register() {
     showChat: vi.fn(),
     openMainChat: vi.fn(),
     publishReplies: vi.fn(),
-    startLive: vi.fn(() => Effect.succeed({ sessionId: "live-1", sdp: "answer" })),
-    stopLive: vi.fn(() => Effect.void),
   };
   return { controller, call: bind(controller) };
 }
@@ -100,9 +105,10 @@ function bind(controller: ScreenAskIpcDependencies["screenAsk"]) {
   return call;
 }
 
-function consentWindow() {
+function consentWindow(topInset = 0) {
   const bounds = { x: 0, y: 0, width: 900, height: 600 };
-  const display = { id: 2, label: "External monitor", bounds, workArea: bounds, scaleFactor: 1 };
+  const workArea = { ...bounds, y: topInset, height: bounds.height - topInset };
+  const display = { id: 2, label: "External monitor", bounds, workArea, scaleFactor: 1 };
   let visible = false;
   let focused = false;
   const picker = Object.assign(new BrowserWindow(), {
@@ -127,6 +133,7 @@ function consentWindow() {
     },
     destroy: vi.fn(),
     setBounds: vi.fn(),
+    setIgnoreMouseEvents: vi.fn(),
     setMovable: vi.fn(),
     getBounds: () => ({ ...bounds, x: 500 }),
   });
@@ -174,7 +181,6 @@ function consentWindow() {
     showInDock: () => false,
     onShortcutRecording: vi.fn(),
     stopControl: () => Effect.void,
-    liveVoice: { start: vi.fn(), say: vi.fn(), stop: vi.fn(() => Effect.void) },
   });
   const call = bind(controller);
   const sender = frame(PICKER);
@@ -204,11 +210,16 @@ describe("screen selection access", () => {
       frame(DOCK),
       frame(OTHER),
       frame(PICKER, true),
+      frame(CLOSING, true),
+      frame(WAITING, true),
+      frame(WAITING, false, "https://example.com/"),
       frame(PICKER, false, "https://example.com/"),
     ]) {
       expect(() => call("previewShortcut", sender, shortcut)).toThrow();
       expect(() => call("takeSnapshot", sender)).toThrow();
       expect(() => call("ready", sender)).toThrow();
+      expect(() => call("dismissMode", sender)).toThrow();
+      expect(() => call("modeClosed", sender, 1)).toThrow();
       expect(() => call("rememberDraft", sender, { ...target, text: "question" })).toThrow();
       expect(() => call("startSession", sender, { ...target, area: selection, covers: [] })).toThrow();
       expect(() => call("captureSession", sender)).toThrow();
@@ -216,6 +227,7 @@ describe("screen selection access", () => {
       expect(() => call("assistantCommand", sender, { kind: "say", text: "hello" })).toThrow();
       expect(() => call("stopControl", sender)).toThrow();
       expect(() => call("setCompact", sender, true)).toThrow();
+      expect(() => call("setCompact", sender, "typing")).toThrow();
       expect(() => call("setSending", sender, true)).toThrow();
       expect(() => call("openMainChat", sender)).toThrow();
       expect(() => call("showChat", sender, chat)).toThrow();
@@ -232,6 +244,25 @@ describe("screen selection access", () => {
     expect(controller.setSending).not.toHaveBeenCalled();
     expect(controller.openMainChat).not.toHaveBeenCalled();
     expect(await call("takeSnapshot", frame(PICKER))).toEqual(snapshot);
+    expect(controller.takeSnapshot).toHaveBeenCalledWith(PICKER);
+    await call("takeSnapshot", frame(WAITING));
+    expect(controller.takeSnapshot).toHaveBeenCalledWith(WAITING);
+    expect(() => call("ready", frame(WAITING))).toThrow();
+    expect(() => call("dismissMode", frame(WAITING))).toThrow();
+    expect(() => call("modeClosed", frame(WAITING), 1)).toThrow();
+    expect(() => call("modeClosed", frame(PICKER), 1)).toThrow();
+    expect(() => call("takeSnapshot", frame(CLOSING))).toThrow();
+    expect(() => call("setIncludeScreen", frame(CLOSING), true)).toThrow();
+    expect(() => call("assistantCommand", frame(CLOSING), { kind: "prepare" })).toThrow();
+    expect(() => call("dismissMode", frame(CLOSING))).toThrow();
+    for (const id of [0, -1, 0.1, Infinity, "1", null]) expect(() => call("modeClosed", frame(CLOSING), id)).toThrow();
+    call("dismissMode", frame(PICKER));
+    call("modeClosed", frame(CLOSING), 1);
+    expect(controller.dismissMode).toHaveBeenCalledOnce();
+    expect(controller.modeClosed).toHaveBeenCalledWith(1);
+    expect(() => call("captureSession", frame(WAITING))).toThrow();
+    expect(() => call("setIncludeScreen", frame(WAITING), true)).toThrow();
+    expect(() => call("assistantCommand", frame(WAITING), { kind: "prepare" })).toThrow();
     call("ready", frame(PICKER));
     expect(() => call("setSending", frame(PICKER), "false")).toThrow();
     call("setSending", frame(PICKER), true);
@@ -242,29 +273,6 @@ describe("screen selection access", () => {
     expect(controller.showChat).toHaveBeenCalledWith(chat);
     controller.rendererId = OTHER;
     expect(() => call("takeSnapshot", frame(PICKER))).toThrow();
-  });
-
-  it("only starts and stops Glide live voice for the picker main frame with a valid offer", async () => {
-    const { call, controller } = register();
-    for (const sender of [
-      frame(MAIN),
-      frame(DOCK),
-      frame(OTHER),
-      frame(PICKER, true),
-      frame(PICKER, false, "https://example.com/"),
-    ]) {
-      expect(() => call("startLive", sender, { sdp: "offer" })).toThrow();
-      expect(() => call("stopLive", sender, { sessionId: "live-1" })).toThrow();
-    }
-    for (const payload of [undefined, {}, { sdp: "" }, { sdp: 1 }, { sdp: "offer", agentId: "agent-1" }])
-      expect(() => call("startLive", frame(PICKER), payload)).toThrow();
-    expect(() => call("stopLive", frame(PICKER), {})).toThrow();
-    expect(controller.startLive).not.toHaveBeenCalled();
-    expect(controller.stopLive).not.toHaveBeenCalled();
-    expect(await call("startLive", frame(PICKER), { sdp: "offer" })).toEqual({ sessionId: "live-1", sdp: "answer" });
-    await call("stopLive", frame(PICKER), { sessionId: "live-1" });
-    expect(controller.startLive).toHaveBeenCalledWith("offer");
-    expect(controller.stopLive).toHaveBeenCalledWith("live-1");
   });
 
   it("checks the selected area and all covers before it asks for permission", async () => {
@@ -286,6 +294,8 @@ describe("screen selection access", () => {
     expect(await call("setIncludeScreen", frame(PICKER), true)).toBe(true);
     expect(await call("setIncludeScreen", frame(PICKER), false)).toBe(false);
     expect(() => call("setCompact", frame(PICKER), "false")).toThrow();
+    expect(() => call("setCompact", frame(PICKER), 116)).toThrow();
+    expect(() => call("setCompact", frame(PICKER), { height: 116 })).toThrow();
     call("setCompact", frame(PICKER), true);
     expect(controller.setCompact).toHaveBeenCalledWith(true);
     await call("stopControl", frame(PICKER));
@@ -308,6 +318,7 @@ describe("screen selection access", () => {
       expect(capture).toHaveBeenCalledOnce();
       confirm.mockReturnValue(Effect.succeed(true));
       expect(await call("startSession", sender, session)).toBe(true);
+      expect(() => call("setCompact", sender, "typing")).toThrow();
       expect(await call("startSession", sender, { ...session, covers: [] })).toBe(false);
       expect(await call("setIncludeScreen", sender, true)).toBe(false);
       expect(() => call("showChat", sender, { ...chat, selection: null })).toThrow();
@@ -335,14 +346,29 @@ describe("screen selection access", () => {
     }
   });
 
-  it("prepares only the empty drawing window when the quick panel opens", async () => {
-    const { call, controller, sender, assistant, capture, confirm, createAssistant } = consentWindow();
+  it("opens Glide without an agent and prepares only the empty drawing window", async () => {
+    const { call, controller, picker, sender, assistant, capture, confirm, createAssistant } = consentWindow();
+    const glide = { ...DEFAULT_GLIDE_PREFERENCES, input: "push", screen: false };
+    const server = { serverId: workspace.serverId, serverName: workspace.serverName, glide };
+    const empty = { ...server, agentId: null, agents: [], shortcut: null };
     try {
-      call("configure", frame(MAIN), { ...workspace, shortcut: null });
-      call("openMode", frame(MAIN), target);
-      await call("takeSnapshot", sender);
+      call("configure", frame(MAIN), empty);
+      call("openMode", frame(MAIN), { serverId: "other" });
+      expect(controller.rendererId).toBeUndefined();
+      call("openMode", frame(MAIN), { serverId: server.serverId });
+      expect(await call("takeSnapshot", sender)).toMatchObject({ mode: "quick", workspace: server });
+      call("configure", frame(MAIN), { ...workspace, glide });
+      call("configure", frame(MAIN), empty);
+      expect(controller.rendererId).toBe(PICKER);
       expect(createAssistant).not.toHaveBeenCalled();
       await call("ready", sender);
+      const bounds = { x: 262, y: 0, width: 376 };
+      call("setCompact", sender, "typing");
+      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 116 }, false);
+      call("setCompact", sender, "typing-expanded");
+      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 248 }, false);
+      call("setCompact", sender, true);
+      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 60 }, false);
       expect(assistant.prepareOverlay).toHaveBeenCalledOnce();
       expect(assistant.command).not.toHaveBeenCalled();
       expect(createAssistant.mock.calls[0]?.[0].sharing()).toBe(false);
@@ -360,6 +386,7 @@ describe("screen selection access", () => {
   });
 
   it("keeps the quick panel private until consent and drops late images after revocation", async () => {
+    const topInset = process.platform === "darwin" ? 33 : 0;
     const {
       call,
       controller,
@@ -372,14 +399,18 @@ describe("screen selection access", () => {
       pending,
       createAssistant,
       assistant,
-    } = consentWindow();
+    } = consentWindow(topInset);
     const source = { ...workspace, shortcut: null };
     try {
       call("configure", frame(MAIN), source);
       call("openMode", frame(MAIN), { ...target, agentId: "other" });
       expect(controller.rendererId).toBeUndefined();
       call("openMode", frame(MAIN), target);
-      expect(await call("takeSnapshot", sender)).toEqual({ mode: "quick", workspace: source });
+      expect(await call("takeSnapshot", sender)).toEqual({
+        mode: "quick",
+        workspace: { serverId: source.serverId, serverName: source.serverName },
+        ...(topInset && { topInset }),
+      });
       const beforeShow = call("setIncludeScreen", sender, true);
       picker.showInactive();
       expect(await beforeShow).toBe(false);
@@ -390,7 +421,7 @@ describe("screen selection access", () => {
       expect(() => call("showChat", sender, chat)).toThrow();
       await expect(call("captureSession", sender)).rejects.toThrow();
       expect(await call("setIncludeScreen", sender, true)).toBe(false);
-      expect(confirm).toHaveBeenCalledWith(picker, agent.name, workspace.serverName, { display: "External monitor" });
+      expect(confirm).toHaveBeenCalledWith(picker, null, workspace.serverName, { display: "External monitor" });
       await expect(call("captureSession", sender)).rejects.toThrow();
       expect(capture).not.toHaveBeenCalled();
       expect(createAssistant).not.toHaveBeenCalled();
@@ -413,6 +444,11 @@ describe("screen selection access", () => {
       expect([image.width, image.height]).toEqual([900, 600]);
       expect([...image.bgra.slice(0, 4)]).toEqual([255, 255, 255, 255]);
       expect([...image.bgra.slice(-4)]).toEqual([0, 0, 0, 255]);
+      const mask = panel.panelBounds();
+      expect(mask.y).toBe(topInset);
+      const start = (mask.y * image.width + mask.x) * 4;
+      expect([...image.bgra.slice(start, start + 4)]).toEqual([0, 0, 0, 255]);
+      if (topInset) expect(image.bgra[start - image.width * 4]).toBe(255);
       capture.mockImplementationOnce(() =>
         Effect.promise(() => {
           requested.resolve();
@@ -520,15 +556,44 @@ describe("screen selection access", () => {
       expect(() => call("openMode", sender, target)).toThrow();
     }
     expect(() => call("open", frame(MAIN), { serverId: "local" })).toThrow();
-    expect(() => call("openMode", frame(MAIN), { serverId: "local" })).toThrow();
+    for (const invalid of [{}, { serverId: "" }, { ...target, agentId: null }, { ...target, extra: true }])
+      expect(() => call("openMode", frame(MAIN), invalid)).toThrow();
     expect(controller.openMode).not.toHaveBeenCalled();
     call("openMode", frame(MAIN), target);
     call("openMode", frame(DOCK), target);
-    expect(controller.openMode.mock.calls).toEqual([[target], [target]]);
+    call("openMode", frame(MAIN), { serverId: "local" });
+    expect(controller.openMode.mock.calls).toEqual([[target], [target], [{ serverId: "local" }]]);
     expect(controller.open).not.toHaveBeenCalled();
     call("open", frame(MAIN), target);
     call("open", frame(DOCK), target);
     expect(controller.open.mock.calls).toEqual([[target], [target]]);
+  });
+
+  it("closes Glide when the user turns off the saved screen access", async () => {
+    const { call, controller, sender, picker, confirm, createAssistant, assistant } = consentWindow(0);
+    const glide = { ...DEFAULT_GLIDE_PREFERENCES, screen: true };
+    const configure = (next: typeof glide) =>
+      call("configure", frame(MAIN), { ...workspace, shortcut: null, glide: next });
+    try {
+      configure(glide);
+      call("openMode", frame(MAIN), target);
+      await call("takeSnapshot", sender);
+      picker.show();
+      expect(await call("setIncludeScreen", sender, true)).toBe(true);
+      expect(confirm).not.toHaveBeenCalled();
+      const panel = createAssistant.mock.calls[0]?.[0];
+      if (!panel) throw new Error("Missing assistant session.");
+      configure({ ...glide, replySize: 24 });
+      expect(panel.sharing()).toBe(true);
+      expect(assistant.close).not.toHaveBeenCalled();
+      configure({ ...glide, screen: false });
+      expect(panel.sharing()).toBe(false);
+      expect(assistant.close).toHaveBeenCalledOnce();
+      expect(controller.rendererId).toBeUndefined();
+      await expect(Effect.runPromise(panel.capture())).rejects.toThrow();
+    } finally {
+      controller.destroy();
+    }
   });
 
   it("only accepts workspace and reply data from the main window", () => {
@@ -553,23 +618,21 @@ describe("screen selection access", () => {
   it("only accepts valid Glide settings and answers microphone requests for the main window", async () => {
     const { call, controller } = register();
     const glide = {
-      microphone: true,
+      input: "push",
       screen: false,
       replySize: 24,
       replyColor: "#FFD60A",
       model: "gpt-6.1-terra",
       fastMode: false,
-      liveVoice: false,
-      agent: { serverId: workspace.serverId, agentId: workspace.agentId },
     };
     for (const invalid of [
       { ...glide, model: "gpt 6" },
       { ...glide, model: "" },
       { ...glide, agent: { serverId: workspace.serverId } },
-      { ...glide, agent: { ...glide.agent, extra: true } },
+      { ...glide, input: "other" },
+      { ...glide, model: "agent" },
       { microphone: true, screen: false, replySize: 24, replyColor: null, model: "agent", agent: null },
       { ...glide, fastMode: "yes" },
-      { ...glide, liveVoice: "yes" },
       { ...glide, replySize: 500 },
       { ...glide, replyColor: "red" },
       { ...glide, extra: true },
@@ -578,6 +641,10 @@ describe("screen selection access", () => {
     expect(controller.configure).not.toHaveBeenCalled();
     call("configure", frame(MAIN), { ...workspace, glide });
     expect(controller.configure).toHaveBeenCalledWith({ ...workspace, glide });
+    const standalone = { ...workspace, agentId: null, agents: [], shortcut: null, glide };
+    call("configure", frame(MAIN), standalone);
+    expect(controller.configure).toHaveBeenCalledWith(standalone);
+    expect(() => call("configure", frame(MAIN), { ...standalone, agents: [agent] })).toThrow();
     for (const sender of [frame(MAIN, true), frame(DOCK), frame(PICKER), frame(OTHER)]) {
       expect(() => call("microphoneAccess", sender)).toThrow();
       expect(() => call("requestMicrophone", sender)).toThrow();

@@ -1,6 +1,7 @@
 import {
   type ConversationMessage,
   DEFAULT_SPEECH_SETTINGS,
+  GLIDE_USAGE_ID,
   LOCAL_SERVER_ID,
   SCREEN_ASSISTANT_QUEUE_LIMIT,
   SPEECH_MODEL,
@@ -88,19 +89,20 @@ interface VoiceConversationState {
 }
 
 interface VoiceCaptureDeps {
-  agentId: string;
   serverId: string;
   voice: VoiceCapturePort;
   serverOnline: () => boolean;
 }
 
 interface ScreenVoiceDeps extends VoiceCaptureDeps {
+  agentId?: string;
   screenCommand: (text: string, utteranceId?: number) => Promise<boolean>;
   screenUtterance?: (phase: "start" | "end" | "cancel", utteranceId: number) => void;
   quick?: boolean;
 }
 
 export interface VoiceConversationDeps extends VoiceCaptureDeps {
+  agentId: string;
   screenCommand?: never;
   agent: Pick<ConversationRuntime["agent"], "importAttachmentData" | "discardDraftAttachment">;
   hearsAudio: () => boolean;
@@ -138,11 +140,11 @@ interface Turn extends Recording {
   timers: Array<ReturnType<typeof setInterval>>;
   spoke: boolean;
   roomNoise: boolean;
-  commands: SpokenCommand[];
 }
 
 export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoiceDeps) {
-  const target = { agentId: deps.agentId, serverId: deps.serverId };
+  const commands: SpokenCommand[] = [];
+  const target = { agentId: deps.agentId ?? GLIDE_USAGE_ID, serverId: deps.serverId };
   const quick = Boolean(deps.screenCommand && deps.quick);
   const notifyUtterance = deps.screenCommand && deps.quick ? deps.screenUtterance : undefined;
   let nextUtteranceId = 0;
@@ -160,6 +162,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     downloadProgress: null,
   });
   let generation = 0;
+  let captureRequest = 0;
   let disposed = false;
   let turn: Turn | undefined;
   let preparation: "idle" | "loading" | "ready" = "idle";
@@ -206,11 +209,15 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
         if (held && step === "listening") void resumeReply();
         return;
       }
+      const minimumHoldMs = 300;
+      if (quick) {
+        releaseTalk(!cancelled && durationMs >= minimumHoldMs);
+        return;
+      }
       if (cancelled) {
         applyMute(true);
         return;
       }
-      const minimumHoldMs = 300;
       const submit = durationMs >= minimumHoldMs;
       if (submit && turn?.spoke && (step === "transcribing" || step === "waiting")) {
         releaseWhenListening = true;
@@ -515,6 +522,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
 
   async function openTurn(own: number): Promise<void> {
     if (muted || disposed || !online) return;
+    const request = ++captureRequest;
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -522,7 +530,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
         video: false,
       });
     } catch (error) {
-      if (own !== generation || disposed) return;
+      if (request !== captureRequest || own !== generation || disposed) return;
       desktopAnalytics.track("voice_turn", {
         server_kind: serverKind,
         transcription: transcription(),
@@ -536,7 +544,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       });
       return;
     }
-    if (own !== generation || disposed || muted || !online || turn) {
+    if (request !== captureRequest || own !== generation || disposed || muted || !online || turn) {
       for (const track of stream.getTracks()) track.stop();
       return;
     }
@@ -550,7 +558,6 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       startedAt: performance.now(),
       spoke: false,
       roomNoise: false,
-      commands: [],
       heldCheck: undefined,
     };
     turn = current;
@@ -751,7 +758,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
 
   const localCommand = () => Boolean(deps.screenCommand && !cloud && !ownServer);
 
-  function endTurn(current: Turn): void {
+  function endTurn(current: Turn, keepRecording = true): void {
     if (!acceptingSpeech() || current.recorder.state !== "recording") return;
     const ended = currentRecording(current);
     if (current.utterance) {
@@ -763,10 +770,10 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     const commandAudio = localCommand() ? current.smartTurn?.commandAudio(durationMs) : undefined;
     current.spoke = false;
     current.heldCheck = undefined;
-    record(current, createRecorder(current.stream));
+    if (keepRecording) record(current, createRecorder(current.stream));
     setStep("transcribing");
     if (quick) {
-      if (current.commands.length > SCREEN_ASSISTANT_QUEUE_LIMIT) {
+      if (commands.length > SCREEN_ASSISTANT_QUEUE_LIMIT) {
         cancelUtterance(ended);
         ended.recorder.stop();
         commandAudio?.fill(0);
@@ -778,9 +785,9 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       const stopped = new Promise<void>((resolve) => {
         ended.recorder.addEventListener("stop", () => resolve(), { once: true });
       });
-      current.commands.push({ recording: ended, audio: commandAudio, stopped, durationMs });
+      commands.push({ recording: ended, audio: commandAudio, stopped, durationMs });
       ended.recorder.stop();
-      if (current.commands.length === 1) void deliverCommands(current, current.own);
+      if (commands.length === 1) void deliverCommands(current.own);
       return;
     }
     setState((draft) => {
@@ -791,9 +798,9 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     ended.recorder.stop();
   }
 
-  async function deliverCommands(current: Turn, own: number) {
-    while (current.commands.length && generation === own && !disposed) {
-      const command = current.commands[0];
+  async function deliverCommands(own: number) {
+    while (commands.length && generation === own && !disposed) {
+      const command = commands[0];
       if (!command) break;
       await command.stopped;
       if (generation !== own || disposed) return;
@@ -803,19 +810,18 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
         cancelUtterance(command.recording);
       }
       if (generation !== own || disposed) return;
-      current.commands.shift();
+      commands.shift();
     }
     if (generation === own && !disposed) setStep("listening");
   }
 
-  function discardCommands(current: Turn) {
-    cancelUtterance(current);
-    for (const command of current.commands) {
+  function discardCommands() {
+    for (const command of commands) {
       cancelUtterance(command.recording);
       command.audio?.fill(0);
       command.recording.chunks.length = 0;
     }
-    current.commands.length = 0;
+    commands.length = 0;
   }
 
   async function finishTurn(
@@ -1045,10 +1051,16 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
   }
 
   function releaseTurn(): void {
+    discardCommands();
+    releaseMicrophone();
+  }
+
+  function releaseMicrophone(): void {
+    captureRequest++;
     const current = turn;
     if (!current) return;
     turn = undefined;
-    discardCommands(current);
+    cancelUtterance(current);
     clearSilentMicrophone();
     stopCapture(current);
     if (current.recorder.state !== "inactive") current.recorder.stop();
@@ -1065,6 +1077,15 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
   }
 
   function releaseTalk(submit = true): void {
+    if (quick) {
+      if (submit && turn) endTurn(turn, false);
+      setMuted(true);
+      releaseMicrophone();
+      setState((draft) => {
+        draft.levels = quietLevels();
+      });
+      return;
+    }
     if (submit && step === "listening" && turn?.recorder.state === "recording") {
       endTurn(turn);
       setMuted(true);
@@ -1124,7 +1145,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
 
   function interrupt(): void {
     if (quick && turn && (step === "listening" || step === "transcribing")) {
-      discardCommands(turn);
+      discardCommands();
+      cancelUtterance(turn);
       turn.spoke = false;
       turn.heldCheck = undefined;
       resumeListening();

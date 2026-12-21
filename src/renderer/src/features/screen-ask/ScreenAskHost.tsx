@@ -1,9 +1,9 @@
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   AGENT_DOCK_LIMITS,
+  type ScreenAskConfiguration,
   type ScreenAskReplies,
   type ScreenAskTarget,
-  type ScreenAskWorkspace,
 } from "@openbot/contracts/ipc";
 import type { AgentMessage } from "@openbot/ui/data";
 import { isDockMessage } from "@openbot/ui/features/agent-dock/AgentDockChat";
@@ -49,7 +49,7 @@ export function ScreenAskHost() {
     questionAt: string | undefined;
   } | null>(null);
   const workspace = createMemo(
-    (): ScreenAskWorkspace | null => {
+    (): ScreenAskConfiguration | null => {
       const server = activeServer();
       if (!server || (server.kind === "remote" && server.state !== "online")) return null;
       const current = activeAgent()?.id;
@@ -65,16 +65,15 @@ export function ScreenAskHost() {
             conversations[agent.id]?.windowMode !== "around",
         }));
       const selected = agents.find((agent) => agent.id === current) ?? agents[0];
-      if (!selected) return null;
-      return {
+      const glide = {
         serverId: server.id,
         serverName: server.name.slice(0, AGENT_DOCK_LIMITS.displayLabel),
-        agentId: selected.id,
-        agents,
-        shortcut: screenShortcut.shortcut(),
         modeShortcut: modeShortcut.shortcut(),
         glide: glidePreferences(),
       };
+      return selected
+        ? { ...glide, agentId: selected.id, agents, shortcut: screenShortcut.shortcut() }
+        : { ...glide, agentId: null, agents: [], shortcut: null };
     },
     { equals: sameData },
   );
@@ -92,7 +91,7 @@ export function ScreenAskHost() {
         .screenAsk.configure(next.workspace)
         .then((status) => {
           if (generation !== request) return;
-          screenShortcut.configured(next.workspace ? status.askScreen : "unavailable", next.change);
+          screenShortcut.configured(next.workspace?.agentId ? status.askScreen : "unavailable", next.change);
           modeShortcut.configured(next.workspace ? status.screenMode : "unavailable", next.modeChange);
         })
         .catch(() => {

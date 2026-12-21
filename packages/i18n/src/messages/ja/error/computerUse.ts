@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "この OpenBot ビルドにはドラッグするアプリケーションがありません。",
   "error.computerUse.helpWindowChanged": "ドラッグを開始する前に、権限のヘルプウィンドウが変わりました。",
   "error.computerUse.noAppToShow": "この OpenBot ビルドには表示するアプリケーションがありません。",
-  "error.computerUse.screenModel": "Glide には、モデルが利用可能な Codex または Claude のエージェントが必要です。",
+  "error.computerUse.screenModel": "Glide には、画像を読み取れる利用可能な Codex または Claude のモデルが必要です。",
   "error.computerUse.assistantFailed": "アシスタントはこの手順を完了できませんでした。もう一度お試しください。",
   "error.computerUse.findTarget":
     "この項目を見つけるには、画面へのアクセスを許可してください。項目にポインタを合わせて「Mark here」と言うこともできます。",

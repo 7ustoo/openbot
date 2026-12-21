@@ -1,5 +1,6 @@
-import { agentAccessRank } from "@openbot/contracts/ipc";
+import { agentAccessRank, canAdministerServer } from "@openbot/contracts/ipc";
 import {
+  GLIDE_CAPABILITY,
   parseScreenAssistantInk,
   parseScreenAssistantPreparation,
   parseScreenAssistantStep,
@@ -25,14 +26,12 @@ import { readJson, requireAgentLevel } from "./request-helpers";
 
 function inkObserver(
   context: TeamApiRequestContext,
-  { requestId, width, height, step: { agentId } }: ReturnType<typeof parseScreenAssistantInk>,
+  { requestId, width, height }: ReturnType<typeof parseScreenAssistantInk>,
+  permitted: () => boolean,
   send: (event: ScreenAssistantPreviewEvent) => void,
 ) {
   let sequence = 0;
-  const active = () =>
-    !context.response.destroyed &&
-    !context.response.writableEnded &&
-    agentAccessRank(context.agentLevel(agentId)) >= agentAccessRank("chat");
+  const active = () => !context.response.destroyed && !context.response.writableEnded && permitted();
   return observeInk({
     size: { width, height },
     reply: context.capabilities.has(SCREEN_ASSISTANT_REPLY_CAPABILITY)
@@ -83,15 +82,26 @@ export async function routeScreenAssistant(
   } catch {
     throw new HttpError(400, sourceText("error.team.requestFailed"));
   }
-  if (hiddenAgentIds.has(input.agentId) || !agents.listAgents().some((agent) => agent.id === input.agentId))
-    throw new HttpError(404, sourceText("error.team.agentNotFound"));
-  requireAgentLevel(context, input.agentId, "chat");
+  const canChat = (id: string) => agentAccessRank(context.agentLevel(id)) >= agentAccessRank("chat");
+  const permitted = () =>
+    "glide" in input
+      ? canAdministerServer(context.member.role) ||
+        agents.listAgents().some(({ id }) => !hiddenAgentIds.has(id) && canChat(id))
+      : canChat(input.agentId);
+  if ("glide" in input) {
+    if (!capabilities.has(GLIDE_CAPABILITY)) throw new HttpError(400, sourceText("error.team.requestFailed"));
+    if (!permitted()) throw new HttpError(403, sourceText("error.kind.permission"));
+  } else {
+    if (hiddenAgentIds.has(input.agentId) || !agents.listAgents().some((agent) => agent.id === input.agentId))
+      throw new HttpError(404, sourceText("error.team.agentNotFound"));
+    requireAgentLevel(context, input.agentId, "chat");
+  }
   try {
     if (input.prompt === undefined) {
       await runCauseEffect(agents.prepareScreenAssistant(input));
       return json(200, {});
     }
-    const observe = drawing ? inkObserver(context, drawing, sendInk) : undefined;
+    const observe = drawing ? inkObserver(context, drawing, permitted, sendInk) : undefined;
     return json(200, await runCauseEffect(agents.screenAssistantStep(input, observe)));
   } catch (error) {
     if (error instanceof Error && isFixedSourceText(error.message)) throw new HttpError(409, error.message);

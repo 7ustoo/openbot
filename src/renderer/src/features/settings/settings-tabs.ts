@@ -341,22 +341,21 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
     group: "settings.sections.group.thisComputer",
     rows: [
       { titleKey: SHORTCUT_TITLES.screenMode, descriptionKey: "agent.screenAsk.live.shortcut" },
+      { titleKey: "settings.glide.talkKey.title", descriptionKey: "settings.glide.talkKey.description" },
       {
         titleKey: "settings.glide.permissions.title",
         descriptionKey: "settings.glide.permissions.description",
         macOS: true,
       },
       {
-        titleKey: "settings.glide.start.microphone.title",
-        descriptionKey: "settings.glide.start.microphone.description",
+        titleKey: "settings.glide.start.input.title",
+        descriptionKey: "settings.glide.start.input.description",
       },
       { titleKey: "settings.glide.start.screen.title", descriptionKey: "settings.glide.start.screen.description" },
       { titleKey: "settings.glide.replySize.title", descriptionKey: "settings.glide.replySize.description" },
       { titleKey: "settings.glide.replyColor.title", descriptionKey: "settings.glide.replyColor.description" },
-      { titleKey: "settings.glide.agent.title", descriptionKey: "settings.glide.agent.description" },
       { titleKey: "settings.glide.model.title", descriptionKey: "settings.glide.model.description" },
       { titleKey: "settings.glide.fastMode.title", descriptionKey: "settings.glide.fastMode.description" },
-      { titleKey: "settings.glide.liveVoice.title", descriptionKey: "settings.glide.liveVoice.description" },
     ],
   },
   {

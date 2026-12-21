@@ -5,7 +5,8 @@ export const messages = {
   "error.computerUse.noAppToDrag": "В этой сборке OpenBot нет приложения, которое можно перетащить.",
   "error.computerUse.helpWindowChanged": "Окно справки по разрешениям изменилось до начала перетаскивания.",
   "error.computerUse.noAppToShow": "В этой сборке OpenBot нет приложения, которое можно показать.",
-  "error.computerUse.screenModel": "Glide нужен агент Codex или Claude с доступной моделью.",
+  "error.computerUse.screenModel":
+    "Для Glide нужна доступная модель Codex или Claude, которая может распознавать изображения.",
   "error.computerUse.assistantFailed": "Ассистенту не удалось выполнить этот шаг. Повторите попытку.",
   "error.computerUse.findTarget":
     "Разрешите доступ к экрану, чтобы найти этот элемент. Можно также навести на него указатель и сказать «Mark here».",

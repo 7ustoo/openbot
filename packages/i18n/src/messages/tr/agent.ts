@@ -69,13 +69,10 @@ export const messages = {
     "Her istek seçili alanın yeni bir görüntüsünü içerir. Görevi durdurmak için “{command}” deyin.",
   "agent.screenAsk.live.collapse": "Sohbeti gizle",
   "agent.screenAsk.live.expand": "Sohbeti göster",
-  "agent.screenAsk.live.go": "Başlat",
   "agent.screenAsk.live.include": "Ekran denetimine izin ver",
-  "agent.screenAsk.live.unshare": "Ekran denetimini durdur",
   "agent.screenAsk.live.type": "Bir istek yazın",
   "agent.screenAsk.live.clear": "Çizimleri ve yanıtı temizle",
   "agent.screenAsk.live.queue": "İsteği sıraya ekle",
-  "agent.screenAsk.live.clearQueue": "Bekleyen istekleri temizle",
   "agent.screenAsk.live.approve": "Onayla",
   "agent.screenAsk.live.displayConfirm": "{server} üzerindeki {agent}, “{display}” ekranını görsün ve denetlesin mi?",
   "agent.screenAsk.live.displayDetail":

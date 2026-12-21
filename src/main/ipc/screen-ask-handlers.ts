@@ -1,12 +1,12 @@
 import {
+  isGlideTarget,
   isGlobalShortcutKey,
   isScreenAskChat,
+  isScreenAskConfiguration,
   isScreenAskDraft,
   isScreenAskReplies,
   isScreenAskSession,
-  isScreenAskWorkspace,
   isScreenAssistantCommand,
-  isScreenAssistantLiveStart,
   type MicrophoneAccess,
 } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
@@ -14,20 +14,21 @@ import type { IpcMainInvokeEvent } from "electron";
 import type { ScreenAskWindowController } from "../screen-ask-window";
 import { parseChatWindowTarget } from "./app-inputs";
 import { authorizedHandler, eventHandler, type IpcGroupHandlers } from "./define-ipc-group";
-import { parseVoiceLiveStop } from "./voice-inputs";
 
 export interface ScreenAskIpcDependencies {
   screenAsk: Pick<
     ScreenAskWindowController,
     | "rendererId"
+    | "waitingRendererId"
+    | "closingRendererId"
     | "configure"
     | "previewShortcut"
     | "open"
     | "openMode"
+    | "dismissMode"
+    | "modeClosed"
     | "setIncludeScreen"
     | "assistantCommand"
-    | "startLive"
-    | "stopLive"
     | "takeInk"
     | "takeSnapshot"
     | "ready"
@@ -73,7 +74,7 @@ export function screenAskIpcHandlers({
       configure: authorizedHandler(
         fromMain,
         (value) => {
-          if (value === null || isScreenAskWorkspace(value)) return value;
+          if (value === null || isScreenAskConfiguration(value)) return value;
           throw new Error("Invalid screen selection workspace.");
         },
         (_event, workspace) => screenAsk.configure(workspace),
@@ -87,7 +88,30 @@ export function screenAskIpcHandlers({
         (_event, shortcut) => screenAsk.previewShortcut(shortcut),
       ),
       open: authorizedHandler(fromLauncher, parseChatWindowTarget, (_event, target) => screenAsk.open(target)),
-      openMode: authorizedHandler(fromLauncher, parseChatWindowTarget, (_event, target) => screenAsk.openMode(target)),
+      openMode: authorizedHandler(
+        fromLauncher,
+        (value) => {
+          if (isGlideTarget(value)) return value;
+          throw new Error("Invalid Glide target.");
+        },
+        (_event, target) => screenAsk.openMode(target),
+      ),
+      dismissMode: eventHandler((event) => {
+        fromSelection(event);
+        screenAsk.dismissMode();
+      }),
+      modeClosed: authorizedHandler(
+        (event) => {
+          if (!mainFrame(event) || event.sender.id !== screenAsk.closingRendererId)
+            throw new Error("Expected the closing screen selection window.");
+        },
+        (value) => {
+          if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0)
+            throw new Error("Invalid screen selection close request.");
+          return value;
+        },
+        (_event, id) => screenAsk.modeClosed(id),
+      ),
       takeInk: eventHandler((event) => {
         if (!mainFrame(event)) throw new Error("Expected the drawing window.");
         return screenAsk.takeInk(event.sender.id);
@@ -100,17 +124,6 @@ export function screenAskIpcHandlers({
         },
         (_event, command) => screenAsk.assistantCommand(command),
       ),
-      startLive: authorizedHandler(
-        fromSelection,
-        (value) => {
-          if (isScreenAssistantLiveStart(value)) return value;
-          throw new Error("Invalid Glide live voice start.");
-        },
-        (_event, { sdp }) => Effect.runPromise(screenAsk.startLive(sdp)),
-      ),
-      stopLive: authorizedHandler(fromSelection, parseVoiceLiveStop, (_event, { sessionId }) =>
-        Effect.runPromise(screenAsk.stopLive(sessionId)),
-      ),
       setIncludeScreen: authorizedHandler(
         fromSelection,
         (value) => {
@@ -120,8 +133,12 @@ export function screenAskIpcHandlers({
         (_event, enabled) => Effect.runPromise(screenAsk.setIncludeScreen(enabled)),
       ),
       takeSnapshot: eventHandler((event) => {
-        fromSelection(event);
-        return Effect.runPromise(screenAsk.takeSnapshot());
+        if (
+          !mainFrame(event) ||
+          (event.sender.id !== screenAsk.rendererId && event.sender.id !== screenAsk.waitingRendererId)
+        )
+          throw new Error("Expected the screen selection window.");
+        return Effect.runPromise(screenAsk.takeSnapshot(event.sender.id));
       }),
       ready: eventHandler((event) => {
         fromSelection(event);
@@ -142,8 +159,8 @@ export function screenAskIpcHandlers({
       setCompact: authorizedHandler(
         fromSelection,
         (value) => {
-          if (typeof value !== "boolean") throw new Error("Invalid screen session size.");
-          return value;
+          if (typeof value === "boolean" || value === "typing" || value === "typing-expanded") return value;
+          throw new Error("Invalid screen session size.");
         },
         (_event, compact) => screenAsk.setCompact(compact),
       ),

@@ -6,7 +6,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "此版本的 OpenBot 沒有可拖動的應用。",
   "error.computerUse.helpWindowChanged": "在開始拖動之前，權限幫助視窗已發生變化。",
   "error.computerUse.noAppToShow": "此版本的 OpenBot 沒有可顯示的應用。",
-  "error.computerUse.screenModel": "Glide 需要一個模型可用的 Codex 或 Claude 智慧體。",
+  "error.computerUse.screenModel": "Glide 需要可讀取影像且可用的 Codex 或 Claude 模型。",
   "error.computerUse.assistantFailed": "助手無法完成此步驟。請重試。",
   "error.computerUse.findTarget": "請允許訪問螢幕以查詢該項目。你也可以將指標移到該項目上，然後說「Mark here」。",
   "error.computerUse.markPosition": "請在此螢幕上選擇面板以外的一個點。",

@@ -14,13 +14,14 @@ export function screenAskForChat(
   agentId: string | undefined,
   mode: "area" | "quick" = "area",
 ) {
-  if (!serverId || !agentId || !screenShortcut.available()) return;
+  if (!serverId) return;
   if (mode === "quick" && !modeShortcut.available()) return;
   if (mode === "quick")
     return () => {
       void screenAskPort()
-        .screenAsk.openMode({ serverId, agentId })
+        .screenAsk.openMode({ serverId })
         .catch(() => undefined);
     };
+  if (!agentId || !screenShortcut.available()) return;
   return () => openScreenAsk(serverId, agentId);
 }

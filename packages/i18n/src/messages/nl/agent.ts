@@ -71,13 +71,10 @@ export const messages = {
     "Elk verzoek bevat een nieuwe afbeelding van het gekozen gebied. Zeg ‘{command}’ om de taak te stoppen.",
   "agent.screenAsk.live.collapse": "Chat verbergen",
   "agent.screenAsk.live.expand": "Chat tonen",
-  "agent.screenAsk.live.go": "Start",
   "agent.screenAsk.live.include": "Schermbediening toestaan",
-  "agent.screenAsk.live.unshare": "Schermbediening stoppen",
   "agent.screenAsk.live.type": "Typ een verzoek",
   "agent.screenAsk.live.clear": "Tekeningen en antwoord wissen",
   "agent.screenAsk.live.queue": "In de wachtrij zetten",
-  "agent.screenAsk.live.clearQueue": "Wachtende verzoeken wissen",
   "agent.screenAsk.live.approve": "Bevestigen",
   "agent.screenAsk.live.displayConfirm": "Mag {agent} op {server} het scherm ‘{display}’ zien en bedienen?",
   "agent.screenAsk.live.displayDetail":

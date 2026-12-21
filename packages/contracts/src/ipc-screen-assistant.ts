@@ -1,6 +1,5 @@
 import { integerInRange, isBoundedString } from "./ipc-bounded-values";
 import { isScreenAskRect, type ScreenAskRect } from "./ipc-screen-ask";
-import { VOICE_LIVE_LIMITS } from "./ipc-voice";
 import { isDynamicRecord, isOneOf, isValueArray } from "./runtime-values";
 import {
   isScreenInkMark,
@@ -58,30 +57,6 @@ export function isScreenAssistantCommand(value: unknown): value is ScreenAssista
   if (value.kind === "accept" || value.kind === "dismiss")
     return size === 2 && isBoundedString(value.requestId, 64) && value.requestId.length > 0;
   return (value.kind === "clear" || value.kind === "clearQueue" || value.kind === "prepare") && size === 1;
-}
-
-export interface ScreenAssistantLiveStart {
-  sdp: string;
-}
-
-export type ScreenAssistantLiveEvent =
-  | { type: "request"; sessionId: string; text: string }
-  | { type: "ended"; sessionId: string; error: string | null };
-
-export function isScreenAssistantLiveStart(value: unknown): value is ScreenAssistantLiveStart {
-  return (
-    isDynamicRecord(value) &&
-    Object.keys(value).length === 1 &&
-    isBoundedString(value.sdp, VOICE_LIVE_LIMITS.maximumSdpLength) &&
-    value.sdp.length > 0
-  );
-}
-
-export function isScreenAssistantLiveEvent(value: unknown): value is ScreenAssistantLiveEvent {
-  if (!isDynamicRecord(value) || Object.keys(value).length !== 3 || !isBoundedString(value.sessionId, 64)) return false;
-  if (value.type === "request")
-    return isBoundedString(value.text, SCREEN_ASSISTANT_TEXT) && value.text.trim().length > 0;
-  return value.type === "ended" && (value.error === null || isBoundedString(value.error, 2_000));
 }
 
 export interface ScreenAssistantView {

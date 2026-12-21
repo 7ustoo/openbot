@@ -68,13 +68,10 @@ export const messages = {
     "Do każdego polecenia dołączymy nowy obraz zaznaczonego obszaru. Powiedz „{command}”, aby zatrzymać zadanie.",
   "agent.screenAsk.live.collapse": "Ukryj czat",
   "agent.screenAsk.live.expand": "Pokaż czat",
-  "agent.screenAsk.live.go": "Start",
   "agent.screenAsk.live.include": "Zezwól na sterowanie ekranem",
-  "agent.screenAsk.live.unshare": "Zakończ sterowanie ekranem",
   "agent.screenAsk.live.type": "Wpisz polecenie",
   "agent.screenAsk.live.clear": "Usuń rysunki i odpowiedź",
   "agent.screenAsk.live.queue": "Dodaj do kolejki",
-  "agent.screenAsk.live.clearQueue": "Wyczyść oczekujące polecenia",
   "agent.screenAsk.live.approve": "Potwierdź",
   "agent.screenAsk.live.displayConfirm":
     "Zezwolić agentowi {agent} na serwerze {server} na podgląd i sterowanie ekranem „{display}”?",

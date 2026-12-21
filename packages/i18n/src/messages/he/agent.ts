@@ -67,13 +67,10 @@ export const messages = {
   "agent.screenAsk.live.hint": "כל בקשה כוללת תמונה חדשה של האזור שנבחר. כדי לעצור את המשימה יש לומר ״{command}״.",
   "agent.screenAsk.live.collapse": "הסתרת הצ׳אט",
   "agent.screenAsk.live.expand": "הצגת הצ׳אט",
-  "agent.screenAsk.live.go": "התחלה",
   "agent.screenAsk.live.include": "אישור שליטה במסך",
-  "agent.screenAsk.live.unshare": "הפסקת השליטה במסך",
   "agent.screenAsk.live.type": "הקלדת בקשה",
   "agent.screenAsk.live.clear": "ניקוי הציורים והתשובה",
   "agent.screenAsk.live.queue": "הוספת בקשה לתור",
-  "agent.screenAsk.live.clearQueue": "ניקוי הבקשות הממתינות",
   "agent.screenAsk.live.approve": "אישור",
   "agent.screenAsk.live.displayConfirm": "לאפשר ל־{agent} בשרת {server} לראות את המסך „{display}” ולשלוט בו?",
   "agent.screenAsk.live.displayDetail":

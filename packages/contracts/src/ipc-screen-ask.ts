@@ -8,7 +8,7 @@ import {
   isAgentDockAgent,
   isAgentDockMessage,
 } from "./ipc-agent-dock";
-import { type AgentModelId, isAgentModel } from "./ipc-agent-identity";
+import { type AgentModelId, type ClientAgentModelOption, isAgentModel } from "./ipc-agent-identity";
 import type { ChatWindowTarget } from "./ipc-app-auth";
 import { integerInRange, isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import { type GlobalShortcutKey, type GlobalShortcutStatus, isGlobalShortcutKey } from "./ipc-global-shortcut";
@@ -23,54 +23,90 @@ export interface ScreenShortcutStatuses {
   screenMode: GlobalShortcutStatus;
 }
 
-export const GLIDE_AGENT_MODEL = "agent";
-export type GlideModel = typeof GLIDE_AGENT_MODEL | AgentModelId;
+export const GLIDE_INPUTS = ["open", "push", "type", "muted"] as const;
+export type GlideInput = (typeof GLIDE_INPUTS)[number];
+export type ScreenAskPanelSize = boolean | "typing" | "typing-expanded";
+export function isGlideModel(option: ClientAgentModelOption): boolean {
+  return (
+    (option.provider === "codex" || option.provider === "claude") &&
+    option.listing !== "kept" &&
+    option.listing !== "older" &&
+    !option.workspaceOnlyUnavailable &&
+    (option.inputs === undefined || option.inputs.includes("image"))
+  );
+}
 export const GLIDE_REPLY_SIZES = [14, 18, 24, 32] as const;
 export const GLIDE_REPLY_COLORS = ["#FFFFFF", "#FFD60A", "#64D2FF", "#30D158", "#FF9F0A", "#FF6482"] as const;
 
 export interface GlidePreferences {
-  microphone: boolean;
+  input: GlideInput;
   screen: boolean;
   replySize: number;
   replyColor: string | null;
-  model: GlideModel;
+  model: AgentModelId | null;
   fastMode: boolean;
-  liveVoice: boolean;
-  agent: ChatWindowTarget | null;
 }
 
 export const DEFAULT_GLIDE_PREFERENCES: GlidePreferences = {
-  microphone: true,
+  input: "open",
   screen: true,
   replySize: 18,
   replyColor: null,
-  model: GLIDE_AGENT_MODEL,
+  model: null,
   fastMode: true,
-  liveVoice: false,
-  agent: null,
 };
 
 export function isGlidePreferences(value: unknown): value is GlidePreferences {
   return (
     isDynamicRecord(value) &&
-    Object.keys(value).length === 8 &&
-    isBoolean(value.microphone) &&
+    Object.keys(value).length === 6 &&
+    isOneOf(GLIDE_INPUTS, value.input) &&
     isBoolean(value.screen) &&
     integerInRange(value.replySize, 10, 128) &&
     (value.replyColor === null || screenInkColor(value.replyColor)) &&
-    isAgentModel(value.model) &&
-    isBoolean(value.fastMode) &&
-    isBoolean(value.liveVoice) &&
-    (value.agent === null || isGlideAgent(value.agent))
+    (value.model === null || (value.model !== "agent" && isAgentModel(value.model))) &&
+    isBoolean(value.fastMode)
   );
 }
 
-function isGlideAgent(value: unknown): value is ChatWindowTarget {
+export interface GlideTarget {
+  serverId: string;
+  agentId?: string;
+}
+
+export function isGlideTarget(value: unknown): value is GlideTarget {
   return (
     isDynamicRecord(value) &&
-    Object.keys(value).length === 2 &&
     isIdentifier(value.serverId) &&
-    isIdentifier(value.agentId)
+    (Object.hasOwn(value, "agentId")
+      ? Object.keys(value).length === 2 && isIdentifier(value.agentId)
+      : Object.keys(value).length === 1)
+  );
+}
+
+export interface GlideWorkspace {
+  serverId: string;
+  serverName: string;
+  modeShortcut?: GlobalShortcutKey | null;
+  glide?: GlidePreferences;
+}
+
+export function isGlideWorkspace(value: unknown): value is GlideWorkspace {
+  return (
+    hasGlideFields(value) &&
+    Object.keys(value).every(
+      (key) => key === "serverId" || key === "serverName" || key === "modeShortcut" || key === "glide",
+    )
+  );
+}
+
+function hasGlideFields(value: unknown): value is GlideWorkspace {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.serverId) &&
+    isBoundedString(value.serverName, AGENT_DOCK_LIMITS.displayLabel) &&
+    (value.modeShortcut === undefined || value.modeShortcut === null || isGlobalShortcutKey(value.modeShortcut)) &&
+    (value.glide === undefined || isGlidePreferences(value.glide))
   );
 }
 
@@ -81,13 +117,14 @@ export function isMicrophoneAccess(value: unknown): value is MicrophoneAccess {
   return isOneOf(MICROPHONE_ACCESS, value);
 }
 
-export interface ScreenAskWorkspace extends ChatWindowTarget {
-  serverName: string;
+export interface ScreenAskWorkspace extends ChatWindowTarget, GlideWorkspace {
   agents: (AgentDockAgent & { mainChat?: boolean })[];
   shortcut: GlobalShortcutKey | null;
-  modeShortcut?: GlobalShortcutKey | null;
-  glide?: GlidePreferences;
 }
+
+export type ScreenAskConfiguration =
+  | ScreenAskWorkspace
+  | (GlideWorkspace & { agentId: null; agents: []; shortcut: null; glide: GlidePreferences });
 
 export interface ScreenAskRect {
   x: number;
@@ -128,7 +165,14 @@ export interface ScreenAskSnapshot {
   cursor: { x: number; y: number };
 }
 
-export type ScreenAskLaunch = ScreenAskSnapshot | { mode: "quick"; workspace: ScreenAskWorkspace };
+export interface ScreenAskQuickLaunch {
+  mode: "quick";
+  workspace: GlideWorkspace;
+  topInset?: number;
+}
+
+export type ScreenAskLaunch = ScreenAskSnapshot | ScreenAskQuickLaunch;
+export type ScreenAskModeChange = ScreenAskQuickLaunch | { mode: "closing"; id: number };
 
 export interface ScreenAskTarget extends ChatWindowTarget {
   messageId: string;
@@ -147,15 +191,11 @@ export interface ScreenAskReplies extends ScreenAskTarget {
   wait: AgentDockWaitReason | null;
 }
 
-export function isScreenAskWorkspace(value: unknown): value is ScreenAskWorkspace {
+export function isScreenAskConfiguration(value: unknown): value is ScreenAskConfiguration {
   return (
     isDynamicRecord(value) &&
-    isIdentifier(value.serverId) &&
-    isBoundedString(value.serverName, AGENT_DOCK_LIMITS.displayLabel) &&
-    isIdentifier(value.agentId) &&
+    hasGlideFields(value) &&
     (value.shortcut === null || isGlobalShortcutKey(value.shortcut)) &&
-    (value.modeShortcut === undefined || value.modeShortcut === null || isGlobalShortcutKey(value.modeShortcut)) &&
-    (value.glide === undefined || isGlidePreferences(value.glide)) &&
     isValueArray(value.agents) &&
     value.agents.length <= INPUT_LIMITS.hostAgents &&
     value.agents.every(
@@ -164,8 +204,14 @@ export function isScreenAskWorkspace(value: unknown): value is ScreenAskWorkspac
         (agent.mainChat === undefined || isBoolean(agent.mainChat)) &&
         isAgentDockAgent(agent),
     ) &&
-    value.agents.some((agent) => agent.id === value.agentId)
+    (value.agentId === null
+      ? value.agents.length === 0 && value.shortcut === null && !!value.glide
+      : isIdentifier(value.agentId) && value.agents.some((agent) => agent.id === value.agentId))
   );
+}
+
+export function isScreenAskWorkspace(value: unknown): value is ScreenAskWorkspace {
+  return isScreenAskConfiguration(value) && value.agentId !== null;
 }
 
 export function isScreenAskRect(value: unknown): value is ScreenAskRect {

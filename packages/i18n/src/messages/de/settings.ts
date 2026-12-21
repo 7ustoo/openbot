@@ -469,8 +469,11 @@ export const messages = {
   "settings.glide.microphone.title": "Mikrofon",
   "settings.glide.microphone.description": "Glide kann Ihre gesprochenen Anfragen hören.",
   "settings.glide.start.title": "Wenn Glide öffnet",
-  "settings.glide.start.microphone.title": "Mikrofon einschalten",
-  "settings.glide.start.microphone.description": "Glide hört zu, sobald es öffnet.",
+  "settings.glide.talkKey.title": "Taste für Push-to-Talk",
+  "settings.glide.talkKey.description":
+    "Halte im Modus „Push-to-Talk“ die Taste gedrückt, wenn Glide den Fokus hat. Lass sie los, um die Anfrage zu senden.",
+  "settings.glide.start.input.title": "Eingabemodus",
+  "settings.glide.start.input.description": "Beim Tippen bleibt das Mikrofon aus.",
   "settings.glide.start.screen.title": "Bildschirm teilen",
   "settings.glide.start.screen.description":
     "Glide sieht und bedient den Bildschirm, sobald es geöffnet wird. Es fragt nicht jedes Mal.",
@@ -490,19 +493,13 @@ export const messages = {
   "settings.glide.replyColor.green": "Grün",
   "settings.glide.replyColor.orange": "Orange",
   "settings.glide.replyColor.pink": "Rosa",
-  "settings.glide.choice.title": "Agent und Modell",
-  "settings.glide.agent.title": "Agent",
-  "settings.glide.agent.description":
-    "Glide nutzt den Anbieter und das Konto dieses Agenten. Aktueller Agent folgt dem geöffneten Chat.",
-  "settings.glide.agent.current": "Aktueller Agent",
+  "settings.glide.choice.title": "Modelleinstellungen",
   "settings.glide.model.title": "Modell",
-  "settings.glide.model.description": "Wähle das Modell des Agenten oder ein anderes Modell seines Anbieters.",
-  "settings.glide.model.agent": "Modell des Agenten",
+  "settings.glide.model.description":
+    "Glide verwendet ein Modell auf dem aktiven Server. Du brauchst keinen Chat-Agenten.",
+  "settings.glide.model.automatic": "Automatisch",
   "settings.glide.fastMode.title": "Schnellmodus",
   "settings.glide.fastMode.description": "Das Modell antwortet früher und verbraucht mehr Nutzung deines Plans.",
-  "settings.glide.liveVoice.title": "Codex-Live-Sprache",
-  "settings.glide.liveVoice.description":
-    "Glide spricht mit dir über OpenAI-Live-Sprache mit der Codex-Anmeldung dieses Computers. Deine Stimme und die Antworten von Glide gehen an OpenAI.",
   "settings.tab.profile.title": "Profil",
   "settings.tab.profile.description": "Verwalte, wie du in OpenBot angezeigt wirst.",
   "settings.tab.mobileConnect.title": "Mobilverbindung",

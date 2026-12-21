@@ -71,13 +71,10 @@ export const messages = {
     "Chaque demande inclut une nouvelle image de la zone sélectionnée. Dites « {command} » pour arrêter la tâche.",
   "agent.screenAsk.live.collapse": "Masquer la discussion",
   "agent.screenAsk.live.expand": "Afficher la discussion",
-  "agent.screenAsk.live.go": "Démarrer",
   "agent.screenAsk.live.include": "Autoriser le contrôle de l’écran",
-  "agent.screenAsk.live.unshare": "Arrêter le contrôle de l’écran",
   "agent.screenAsk.live.type": "Saisir une demande",
   "agent.screenAsk.live.clear": "Effacer les dessins et la réponse",
   "agent.screenAsk.live.queue": "Ajouter à la file",
-  "agent.screenAsk.live.clearQueue": "Effacer les demandes en attente",
   "agent.screenAsk.live.approve": "Confirmer",
   "agent.screenAsk.live.displayConfirm": "Autoriser {agent} sur {server} à voir et à contrôler l’écran « {display} » ?",
   "agent.screenAsk.live.displayDetail":

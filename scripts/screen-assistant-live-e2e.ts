@@ -3,7 +3,14 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { SCREEN_ASSISTANT_QUEUE_LIMIT, type ScreenAssistantView } from "@openbot/contracts/ipc";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
-import { glideCanClear, glideClear, glideReady, glideSharing, glideType } from "./glide-panel-e2e-support";
+import {
+  glideCanClear,
+  glideClear,
+  glideReady,
+  glideTextField,
+  glideWaitForSend,
+  openTestGlide,
+} from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client");
@@ -120,19 +127,11 @@ const result: {
 try {
   assert.ok(!ink());
   for (const panel of panels()) assert.equal(await panel.getByRole("region").count(), 0);
-  const target = await page.evaluate(async (provider) => {
-    const api = window.openbot;
-    const server = (await api.servers.list()).find((item) => item.active);
-    if (
-      server?.state !== "online" ||
-      (server.kind === "remote" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(server.apiUrl ?? "").hostname))
-    )
-      throw new Error("Run only against the development host.");
-    const agent = (await api.agent.listAgents(server.id)).find((item) => item.provider === provider);
-    if (!agent) throw new Error("No matching provider on this server.");
-    return { agentId: agent.id, serverId: server.id, model: agent.model, provider: agent.provider, name: agent.name };
-  }, argument("provider") ?? "claude");
-  await page.evaluate(({ serverId, agentId }) => window.openbot.screenAsk.openMode({ serverId, agentId }), target);
+  const target = await openTestGlide(page, argument("provider"));
+  const checkModel = (model: string) => {
+    if (target.model) assert.equal(model, target.model);
+    else assert.ok(target.models.some((option) => option.id === model));
+  };
   const panel = await waitFor(
     page,
     "the live panel",
@@ -145,7 +144,6 @@ try {
   );
   assert.ok(panel);
   try {
-    await panel.getByRole("button", { name: "Open microphone" }).waitFor();
     await panel.evaluate(() => {
       const views: ScreenAssistantView[] = [];
       const times: number[] = [];
@@ -172,11 +170,11 @@ try {
     });
     const box = panel.getByRole("textbox");
     const say = async (text: string) => {
-      await glideType(panel);
+      await glideTextField(panel);
       await box.fill(text);
       const start = performance.now();
       await box.press("Enter");
-      await box.waitFor({ state: "hidden" });
+      await glideWaitForSend(panel);
       return start;
     };
     const settled = async (from = 0) => {
@@ -209,7 +207,7 @@ try {
       });
       assert.ok(original);
       const cursorStart = await say("Show your cursor");
-      const label = overlay.getByText(target.name, { exact: true });
+      const label = overlay.getByText("Glide", { exact: true });
       await label.waitFor({ timeout: 8000 });
       result.cursorMs = Math.round(performance.now() - cursorStart);
       if (process.argv.includes("--pictures"))
@@ -325,7 +323,6 @@ try {
       );
       assert.deepEqual(await readMarks(), []);
       result.cleared = true;
-      assert.equal(await glideSharing(panel), false);
       result.reply = true;
       if (process.argv.includes("--pictures")) await captureHighlights();
     } else if (sketch) {
@@ -338,13 +335,12 @@ try {
       result.marks = state.marks.map((mark) => mark.kind);
       result.vertices = state.marks.reduce((total, mark) => total + (mark.points?.length ?? 0), 0);
       assert.equal(state.error, null);
-      assert.equal(state.model, target.model);
+      checkModel(state.model);
       const overlay = ink();
       assert.ok(overlay);
       if (process.argv.includes("--pictures"))
         await overlay.screenshot({ path: resolve(out, "sketch.png"), omitBackground: true, animations: "disabled" });
       assert.ok(state.marks.some((mark) => mark.kind === "path" && (mark.points?.length ?? 0) > 2));
-      assert.equal(await glideSharing(panel), false);
       await glideClear(panel);
       await waitFor(
         page,
@@ -353,7 +349,7 @@ try {
         (can) => !can,
       );
     } else {
-      await glideType(panel);
+      await glideTextField(panel);
       await box.fill(
         "Show the reply Ready to sketch. On the right, draw a small live clock and a checklist underneath with two checked items, Draw the face and Add the hands. Keep it all on the overlay.",
       );
@@ -399,7 +395,8 @@ try {
         };
         await panel.getByRole("button", { name: "Queue request" }).waitFor({ timeout: 4000 });
         await enqueue('Show text "Discarded"', 1);
-        await panel.getByRole("button", { name: /Clear waiting requests/ }).click();
+        await box.fill("Clear the queue");
+        await box.press("Enter");
         await waitForCount(0);
         await enqueue("Make that red.", 1);
         await enqueue("Make it way bigger.", 2);
@@ -436,9 +433,8 @@ try {
         await panel.getByRole("alert").waitFor({ state: "hidden", timeout: 2000 });
         result.keptDraft = true;
         await box.fill("");
-        await glideType(panel);
       }
-      assert.equal(state.model, target.model);
+      checkModel(state.model);
       assert.ok(state.marks.some((item) => item.kind === "clock"));
       assert.ok(state.marks.filter((item) => item.kind === "check" && item.checked).length >= 2);
       const captions = state.marks.map((item) => item.text).join(" ");
@@ -471,13 +467,19 @@ try {
       );
       await overlay.getByText(/ready to sketch/iu).waitFor({ state: "detached" });
       if (queue) {
-        await glideType(panel);
         await box.fill("Draw a clock and a blue circle on the overlay.");
         await box.press("Enter");
         await panel.getByRole("button", { name: "Queue request" }).waitFor({ timeout: 4000 });
         await box.fill('Show text "Discarded"');
         await panel.getByRole("button", { name: "Queue request" }).click();
-        await panel.getByRole("button", { name: /Clear waiting requests/ }).waitFor({ timeout: 4000 });
+        await panel.waitForFunction(
+          () => {
+            const host: Window & { assistantViews?: ScreenAssistantView[] } = window;
+            return host.assistantViews?.at(-1)?.queued === 1;
+          },
+          undefined,
+          { timeout: 4000 },
+        );
         assert.ok(await box.evaluate((field) => field.ownerDocument.activeElement === field));
         await box.fill("Keep this draft");
         await box.press("Escape");
@@ -492,8 +494,6 @@ try {
         );
         assert.equal(await box.inputValue(), "Keep this draft");
         assert.ok(await box.isVisible());
-        await box.press("Escape");
-        await box.waitFor({ state: "hidden", timeout: 4000 });
         result.cancelledByEscape = true;
         const latency = await panel.evaluate(async () => {
           const host: Window & { panelAckMs?: number[]; panelFrameMs?: number[] } = window;
@@ -524,7 +524,6 @@ try {
         const labels = diagram.marks.map((mark) => mark.text).join(" ");
         assert.match(labels, /Intake/iu);
         assert.match(labels, /Review/iu);
-        assert.equal(await glideSharing(panel), false);
         if (process.argv.includes("--pictures"))
           await overlay.screenshot({ path: resolve(out, "diagram.png"), omitBackground: true, animations: "disabled" });
         await panel.evaluate(() =>
@@ -539,12 +538,6 @@ try {
         );
       }
     }
-    const after = await page.evaluate(
-      async ({ serverId, agentId }) =>
-        (await window.openbot.agent.listAgents(serverId)).find((item) => item.id === agentId)?.model,
-      target,
-    );
-    assert.equal(after, target.model);
     result.passed = true;
   } catch (error) {
     if (!panel.isClosed()) {

@@ -15,7 +15,7 @@ export interface BackgroundTray {
 interface MacMenuBar {
   icon: NativeImage | null;
   version: string;
-  canAskScreen: () => boolean;
+  canAskScreen: (mode: "area" | "quick") => boolean;
   screenShortcut: () => string | null;
   modeShortcut: () => string | null;
   toggle: () => void;
@@ -127,9 +127,8 @@ export function createBackgroundTray(options: {
     const mode = menu.getMenuItemById("screen-mode");
     if (menuBar && (ask || mode)) {
       menu.on("menu-will-show", () => {
-        const enabled = menuBar.canAskScreen();
-        if (ask) ask.enabled = enabled;
-        if (mode) mode.enabled = enabled;
+        if (ask) ask.enabled = menuBar.canAskScreen("area");
+        if (mode) mode.enabled = menuBar.canAskScreen("quick");
       });
     }
     tray.setContextMenu(menu);

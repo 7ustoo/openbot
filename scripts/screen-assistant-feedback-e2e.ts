@@ -68,6 +68,7 @@ const assistant = new ScreenAssistant({
     navigationWithoutField: unexpected,
     containsPoints: unexpected,
     focusAt: unexpected,
+    besidePopover: unexpected,
     prepareClick: unexpected,
     perform: unexpected,
   },
@@ -295,24 +296,28 @@ try {
     say("Instead, draw a red ellipse on the right on the overlay.");
     await cleanup.requested.promise;
     if (latest().marks.length === 1 && latest().marks[0]?.kind === "ellipse") beforeRelease++;
-    assert.equal(latest().busy, true);
+    await idle();
     say("On the overlay draw a blue box on the left.");
-    assert.equal(latest().queued, 1);
+    await idle();
+    const kinds = () => latest().marks.map((mark) => mark.kind);
+    assert.deepEqual(kinds(), ["ellipse", "box"]);
+    requests.at(-1)?.partial?.(done("Stale preview"));
+    assert.equal(latest().reply, null);
     cleanup.released.resolve();
     cleanup = undefined;
     held.resolve(done("Stale reply"));
-    await idle();
-    assert.deepEqual(
-      latest().marks.map((mark) => mark.kind),
-      ["ellipse", "box"],
-    );
+    await held.promise;
+    assert.deepEqual(kinds(), ["ellipse", "box"]);
     assert.equal(latest().reply, null);
+    assert.equal(latest().queued, 0);
   }
   assert.equal(interrupts, 23);
   assert.equal(requests.length, 28);
   assert.equal(inputs, 0);
   assert.equal(beforeRelease, 3);
-  checks.push("A local correction appears before provider cleanup. Other work waits for cleanup.");
+  checks.push(
+    "A local correction and the next request finish before provider cleanup. Late output of the old request has no effect.",
+  );
   clear();
   pattern = "left";
   cursor = { x: -500, y: 250 };

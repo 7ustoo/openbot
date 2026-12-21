@@ -1,18 +1,33 @@
 import type { Point } from "electron";
-import type { AssistantAction, CanvasEdit, CanvasTools } from "./screen-assistant-plan";
+import type { AssistantAction, AssistantImageSize, CanvasEdit, CanvasTools } from "./screen-assistant-plan";
 
-function vertices(edit: Exclude<CanvasEdit, { kind: "label" }>): Point[] {
+const SHORTEST_DRAWN_LINE_PX = 22;
+const ELLIPSE_SEGMENTS = [16, 14, 12, 10, 8, 6] as const;
+const SMALLEST_ELLIPSE_SEGMENTS = 4;
+
+function ellipse({ x, y }: Point, horizontal: number, vertical: number, size: AssistantImageSize): Point[] {
+  const outline = (segments: number) =>
+    Array.from({ length: segments + 1 }, (_, i) => {
+      const angle = (2 * Math.PI * (i % segments)) / segments;
+      return { x: x + horizontal * Math.cos(angle), y: y + vertical * Math.sin(angle) };
+    });
+  const drawable = (points: readonly Point[]) =>
+    points.every((point, index) => {
+      const last = points[index - 1];
+      if (!last) return true;
+      const width = ((point.x - last.x) * size.width) / 1000;
+      const height = ((point.y - last.y) * size.height) / 1000;
+      return Math.hypot(width, height) >= SHORTEST_DRAWN_LINE_PX;
+    });
+  return ELLIPSE_SEGMENTS.map(outline).find(drawable) ?? outline(SMALLEST_ELLIPSE_SEGMENTS);
+}
+
+function vertices(edit: Exclude<CanvasEdit, { kind: "label" }>, size: AssistantImageSize): Point[] {
   if (edit.kind === "path") return edit.points.map(([x, y]) => ({ x, y }));
   const { kind, x, y, x2, y2 } = edit;
   const cx = (x + x2) / 2;
   const cy = (y + y2) / 2;
-  if (kind === "ellipse") {
-    const points = Array.from({ length: 10 }, (_, i) => ({
-      x: cx + (x2 - cx) * Math.cos((Math.PI * i) / 5),
-      y: cy + (y2 - cy) * Math.sin((Math.PI * i) / 5),
-    }));
-    return [...points, { x: x2, y: cy }];
-  }
+  if (kind === "ellipse") return ellipse({ x: cx, y: cy }, x2 - cx, y2 - cy, size);
   if (kind === "rectangle")
     return [
       { x, y },
@@ -35,7 +50,11 @@ function vertices(edit: Exclude<CanvasEdit, { kind: "label" }>): Point[] {
   ];
 }
 
-export function canvasActions(edits: readonly CanvasEdit[], tools: CanvasTools): AssistantAction[] | null {
+export function canvasActions(
+  edits: readonly CanvasEdit[],
+  tools: CanvasTools,
+  size: AssistantImageSize,
+): AssistantAction[] | null {
   const shortcuts = Object.values(tools);
   if (new Set(shortcuts).size !== shortcuts.length) return null;
   const escapeKey = { kind: "key", name: "escape" } as const;
@@ -61,7 +80,7 @@ export function canvasActions(edits: readonly CanvasEdit[], tools: CanvasTools):
         Math.min(Math.abs(edit.x2 - edit.x), Math.abs(edit.y2 - edit.y)) < 6
       )
         return null;
-      const points = vertices(edit);
+      const points = vertices(edit, size);
       if (points.length > 12 && (points[0]?.x !== points.at(-1)?.x || points[0]?.y !== points.at(-1)?.y)) return null;
       for (const [index, point] of points.entries()) {
         const last = points[index - 1];
@@ -73,17 +92,33 @@ export function canvasActions(edits: readonly CanvasEdit[], tools: CanvasTools):
     }
     actions.push(escapeKey);
   }
-  return actions.length <= 48 ? actions : null;
+  return actions;
 }
 
-export function editSamples(edits: readonly CanvasEdit[]): Point[][] {
+export function missingEdits(actions: readonly AssistantAction[], sent: number, size: AssistantImageSize): string {
+  const across = (x: number) => Math.round((x * size.width) / 1000);
+  const down = (y: number) => Math.round((y * size.height) / 1000);
+  const lines: number[][] = [];
+  const labels: string[] = [];
+  for (const [index, action] of actions.entries()) {
+    if (index < sent) continue;
+    if (action.kind === "drag") lines.push([across(action.x), down(action.y), across(action.x2), down(action.y2)]);
+    else if (action.kind === "type") labels.push(action.text);
+    else if (action.kind === "key" && actions[index - 1]?.kind === "click")
+      labels.push(action.modifiers ? action.name.toUpperCase() : action.name);
+  }
+  if (!lines.length && !labels.length) return "";
+  return ` Glide sent ${sent} of ${actions.length} inputs of your drawing. Not drawn yet, in pixels of the earlier picture: lines [x,y,x2,y2] ${JSON.stringify(lines)}, labels ${JSON.stringify(labels)}. Draw these missing parts now if this picture does not show them. Do not say that the drawing is complete before that.`;
+}
+
+export function editSamples(edits: readonly CanvasEdit[], size: AssistantImageSize): Point[][] {
   const groups: Point[][] = [];
   for (const edit of edits) {
     if (edit.kind === "label") {
       groups.push([{ x: edit.x, y: edit.y }]);
       continue;
     }
-    const points = vertices(edit);
+    const points = vertices(edit, size);
     for (const [index, end] of points.entries()) {
       const start = points[index - 1];
       if (!start) continue;

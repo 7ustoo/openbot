@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   decodeScreenAskImage,
   decodeScreenAskLaunch,
+  decodeScreenAskModeChange,
   decodeScreenAskReplies,
   decodeScreenAskTarget,
   decodeScreenAssistantView,
@@ -203,11 +204,22 @@ describe("screen selection bridge", () => {
   });
 
   it("keeps the quick panel separate from the display snapshot", () => {
-    const launch = { mode: "quick", workspace: snapshot.workspace };
+    const { serverId, serverName } = snapshot.workspace;
+    const launch = { mode: "quick", workspace: { serverId, serverName } };
+    expect(() => decodeScreenAskLaunch({ ...launch, workspace: snapshot.workspace })).toThrow();
     expect(decodeScreenAskLaunch(launch)).toEqual(launch);
+    expect(decodeScreenAskModeChange(launch)).toEqual(launch);
+    expect(decodeScreenAskModeChange({ mode: "closing", id: 2 })).toEqual({ mode: "closing", id: 2 });
+    expect(() => decodeScreenAskModeChange(snapshot)).toThrow();
+    expect(() => decodeScreenAskModeChange({ ...snapshot, mode: "quick" })).toThrow();
+    for (const id of [-1, 0, 0.5, Infinity, "2", null])
+      expect(() => decodeScreenAskModeChange({ mode: "closing", id })).toThrow();
+    expect(decodeScreenAskLaunch({ ...launch, topInset: 33 })).toEqual({ ...launch, topInset: 33 });
+    for (const topInset of [-1, 0.5, NaN, Infinity, "33", null])
+      expect(() => decodeScreenAskLaunch({ ...launch, topInset })).toThrow();
     expect(() => decodeScreenAskLaunch({ ...snapshot, mode: "quick" })).toThrow();
     expect(() =>
-      decodeScreenAskLaunch({ ...launch, workspace: { ...snapshot.workspace, modeShortcut: true } }),
+      decodeScreenAskLaunch({ ...launch, workspace: { ...launch.workspace, modeShortcut: true } }),
     ).toThrow();
     expect(() => decodeScreenAskLaunch({ ...launch, mode: "anything" })).toThrow();
     expect(decodeScreenShortcuts({ askScreen: "on", screenMode: "taken" })).toEqual({
