@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { sourceText } from "@openbot/i18n/source";
@@ -98,8 +98,10 @@ process.stdin.on("data", (chunk) => {
     if (message.method === "initialize")
       write({ id: message.id, result: { protocolVersion: 1, authMethods: [{ id: "oauth-personal", name: "Google" }], agentCapabilities: {} } });
     else if (message.method === "authenticate") {
-      mkdirSync(folder, { recursive: true });
-      appendFileSync(join(folder, "acp-server-20261213_000000-" + process.pid + ".log"), logLine + NL);
+      try {
+        mkdirSync(folder, { recursive: true });
+        appendFileSync(join(folder, "acp-server-20261213_000000-" + process.pid + ".log"), logLine + NL);
+      } catch {}
     }
   }
 });
@@ -128,6 +130,13 @@ const REFUSAL_CASES = [
   {
     name: "refusal-of-an-earlier-attempt",
     earlierLogLine: signInLogLine("verification_required"),
+    logLine: "I1213 21:48:37.270841     401 login_telemetry.go:221] [auth-login] attempt=1 step=started",
+    expected: sourceText("error.provider.acpSignInTimedOut"),
+  },
+  {
+    name: "log-folder-unreadable-at-start",
+    earlierLogLine: signInLogLine("verification_required"),
+    unreadableAtStart: true,
     logLine: "I1213 21:48:37.270841     401 login_telemetry.go:221] [auth-login] attempt=1 step=started",
     expected: sourceText("error.provider.acpSignInTimedOut"),
   },
@@ -239,6 +248,9 @@ async function signInWithRefusalLog(
       `${entry.earlierLogLine}\n`,
     );
   }
+  const logFolder = join(geminiDir, "antigravity-acp", "log");
+  const unreadableAtStart = "unreadableAtStart" in entry;
+  if (unreadableAtStart) await chmod(logFolder, 0o000);
   const exit = await Effect.runPromiseExit(
     Effect.scoped(
       Effect.gen(function* () {
@@ -250,6 +262,7 @@ async function signInWithRefusalLog(
           timeoutMs,
           refusal: antigravitySignInRefusal,
         });
+        if (unreadableAtStart) yield* Effect.promise(() => chmod(logFolder, 0o755));
         yield* login.done;
       }),
     ),

@@ -16,6 +16,7 @@ import {
   GOOGLE_TIMED_QUOTA,
 } from "./agent/provider-diagnostics";
 import { readAntigravitySubagentUsage } from "./antigravity-subagent-usage";
+import { isMissingFileError } from "./file-errors";
 import { getRecord, getString, isRecord } from "./protocol";
 
 const GEMINI_QUOTA_CHUNK = /^\s*(?:\u26A0 )?Usage Limit Reached\n\n([\s\S]*)$/u;
@@ -265,18 +266,18 @@ function antigravityLogFolder(argv: readonly string[]): string | null {
   return home && appData ? join(home, appData, "log") : null;
 }
 
-function existingLogNames(folder: string): Set<string> {
+function existingLogNames(folder: string): Set<string> | null {
   try {
     return new Set(readdirSync(folder));
-  } catch {
-    return new Set();
+  } catch (error) {
+    return isMissingFileError(error) ? new Set() : null;
   }
 }
 
 export function antigravitySignInRefusal(argv: readonly string[]): () => Promise<string | null> {
   const folder = antigravityLogFolder(argv);
-  if (!folder) return () => Promise.resolve(null);
-  const before = existingLogNames(folder);
+  const before = folder ? existingLogNames(folder) : null;
+  if (!folder || !before) return () => Promise.resolve(null);
   return async () => {
     const names = await readdir(folder).catch(() => []);
     for (const name of names) {
