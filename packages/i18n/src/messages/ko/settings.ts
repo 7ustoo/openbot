@@ -458,8 +458,7 @@ export const messages = {
   "settings.glide.start.microphone.title": "마이크 켜기",
   "settings.glide.start.microphone.description": "Glide가 열리자마자 듣기 시작합니다.",
   "settings.glide.start.screen.title": "화면 공유",
-  "settings.glide.start.screen.description":
-    "Glide가 열리자마자 화면을 보고 사용할 권한을 요청합니다. 매번 확인합니다.",
+  "settings.glide.start.screen.description": "Glide가 열리자마자 화면을 보고 사용합니다. 매번 묻지 않습니다.",
   "settings.glide.reply.title": "화면의 답변",
   "settings.glide.replySize.title": "글자 크기",
   "settings.glide.replySize.description": "모델이 크기를 고르지 않을 때 이 크기를 사용합니다.",
@@ -476,11 +475,19 @@ export const messages = {
   "settings.glide.replyColor.green": "초록색",
   "settings.glide.replyColor.orange": "주황색",
   "settings.glide.replyColor.pink": "분홍색",
+  "settings.glide.choice.title": "에이전트 및 모델",
+  "settings.glide.agent.title": "에이전트",
+  "settings.glide.agent.description":
+    "Glide는 이 에이전트의 제공업체와 계정을 사용합니다. 현재 에이전트는 열려 있는 채팅을 따릅니다.",
+  "settings.glide.agent.current": "현재 에이전트",
   "settings.glide.model.title": "모델",
-  "settings.glide.model.description":
-    "빠른 모델은 더 빨리 답합니다. 에이전트의 모델은 더 어려운 작업을 할 수 있습니다.",
-  "settings.glide.model.fast": "빠른 모델",
+  "settings.glide.model.description": "에이전트의 모델 또는 해당 제공업체의 다른 모델을 고르세요.",
   "settings.glide.model.agent": "에이전트의 모델",
+  "settings.glide.fastMode.title": "빠른 모드",
+  "settings.glide.fastMode.description": "모델이 더 빨리 답하고 요금제 사용량을 더 많이 씁니다.",
+  "settings.glide.liveVoice.title": "Codex 라이브 음성",
+  "settings.glide.liveVoice.description":
+    "Glide가 이 컴퓨터의 Codex 로그인으로 OpenAI 라이브 음성을 사용해 대화합니다. 음성과 Glide의 답변은 OpenAI로 전송됩니다.",
   "settings.tab.profile.title": "프로필",
   "settings.tab.profile.description": "OpenBot에서 내가 표시되는 방식을 관리해요.",
   "settings.tab.mobileConnect.title": "모바일 연결",

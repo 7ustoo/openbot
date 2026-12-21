@@ -475,7 +475,7 @@ export const messages = {
   "settings.glide.start.microphone.description": "Glide écoute dès son ouverture.",
   "settings.glide.start.screen.title": "Partager l'écran",
   "settings.glide.start.screen.description":
-    "Glide demande à voir et utiliser l'écran dès son ouverture. Vous confirmez à chaque fois.",
+    "Glide voit et utilise l'écran dès son ouverture. Il ne demande pas à chaque fois.",
   "settings.glide.reply.title": "Réponses à l'écran",
   "settings.glide.replySize.title": "Taille du texte",
   "settings.glide.replySize.description": "Glide utilise cette taille quand le modèle n'en choisit pas.",
@@ -492,11 +492,19 @@ export const messages = {
   "settings.glide.replyColor.green": "Vert",
   "settings.glide.replyColor.orange": "Orange",
   "settings.glide.replyColor.pink": "Rose",
+  "settings.glide.choice.title": "Agent et modèle",
+  "settings.glide.agent.title": "Agent",
+  "settings.glide.agent.description":
+    "Glide utilise le fournisseur et le compte de cet agent. Agent actuel suit la discussion ouverte.",
+  "settings.glide.agent.current": "Agent actuel",
   "settings.glide.model.title": "Modèle",
-  "settings.glide.model.description":
-    "Le modèle rapide répond plus tôt. Le modèle de l'agent peut faire des tâches plus difficiles.",
-  "settings.glide.model.fast": "Modèle rapide",
+  "settings.glide.model.description": "Choisissez le modèle de l'agent ou un autre modèle de son fournisseur.",
   "settings.glide.model.agent": "Modèle de l'agent",
+  "settings.glide.fastMode.title": "Mode rapide",
+  "settings.glide.fastMode.description": "Le modèle répond plus tôt et utilise davantage l'usage de votre forfait.",
+  "settings.glide.liveVoice.title": "Voix en direct Codex",
+  "settings.glide.liveVoice.description":
+    "Glide vous parle avec la voix en direct d'OpenAI et la connexion Codex de cet ordinateur. Votre voix et les réponses de Glide vont à OpenAI.",
   "settings.tab.profile.title": "Profil",
   "settings.tab.profile.description": "Gérer votre apparence dans OpenBot.",
   "settings.tab.mobileConnect.title": "Appli mobile",

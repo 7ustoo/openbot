@@ -61,6 +61,7 @@ export function ScreenAskSurface() {
   const [chatting, setChatting] = createSignal(false);
   const [session, setSession] = createSignal<ScreenAskSession>();
   const [quick, setQuick] = createSignal<ScreenAskSnapshot["workspace"]>();
+  const [quickShown, setQuickShown] = createSignal(false);
   const [compact, setCompact] = createSignal(false);
   let tasks: ReturnType<typeof screenSessionTasks> | undefined;
   let revision = 0;
@@ -154,6 +155,7 @@ export function ScreenAskSurface() {
       setQuick(workspace);
       flush();
       await port.screenAsk.ready();
+      setQuickShown(true);
       return;
     }
     const { image, cursor, workArea, draft } = launch;
@@ -442,7 +444,7 @@ export function ScreenAskSurface() {
   return (
     <>
       <Show when={quick()} keyed>
-        {(target) => <ScreenAssistantPanel workspace={target} onClose={close} />}
+        {(target) => <ScreenAssistantPanel workspace={target} shown={quickShown()} onClose={close} />}
       </Show>
       <canvas ref={canvas} hidden={!preview()} inert class="screen-ask-image" />
       <canvas ref={overlay} hidden={!preview() || !markup.marks().length} inert class="screen-ask-image" />

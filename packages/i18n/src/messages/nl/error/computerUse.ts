@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Deze build van OpenBot heeft geen app om te slepen.",
   "error.computerUse.helpWindowChanged": "Het hulpvenster voor toestemmingen is gewijzigd voordat het slepen begon.",
   "error.computerUse.noAppToShow": "Deze build van OpenBot heeft geen app om te tonen.",
-  "error.computerUse.fastModel": "Gebruik een Codex-account met GPT Terra of een Claude-account met Haiku.",
+  "error.computerUse.screenModel": "Glide heeft een Codex- of Claude-agent nodig waarvan het model beschikbaar is.",
   "error.computerUse.assistantFailed": "De assistent kon deze stap niet voltooien. Probeer het opnieuw.",
   "error.computerUse.findTarget":
     "Geef toegang tot het scherm om dit onderdeel te vinden. Je kunt ook de aanwijzer erop zetten en ‘Mark here’ zeggen.",
@@ -18,8 +18,6 @@ export const messages = {
   "error.computerUse.changed": "Het doelvenster is veranderd. Zeg wat ik nu moet doen.",
   "error.computerUse.backgroundDrag":
     "Ik kan in dit venster alleen slepen als ik je aanwijzer verplaats. Ik ben gestopt.",
-  "error.computerUse.canvasChanged":
-    "Ik kon de tekening niet controleren. Houd het tekengebied in beeld en zeg wat ik nu moet doen.",
   "error.computerUse.limit": "Ik heb de taak gepauzeerd. Vraag me om door te gaan.",
   "error.computerUse.noDriver": "Deze computer heeft geen driver voor Computerbesturing.",
   "error.computerUse.socketPathTooLong":

@@ -65,8 +65,10 @@ export function canvasActions(edits: readonly CanvasEdit[], tools: CanvasTools):
       if (points.length > 12 && (points[0]?.x !== points.at(-1)?.x || points[0]?.y !== points.at(-1)?.y)) return null;
       for (const [index, point] of points.entries()) {
         const last = points[index - 1];
-        if (last && Math.hypot(point.x - last.x, point.y - last.y) < 3) return null;
-        actions.push({ kind: "click", ...point });
+        if (!last) continue;
+        if (Math.hypot(point.x - last.x, point.y - last.y) < 3) return null;
+        if (index > 1) actions.push({ kind: "key", name: tool });
+        actions.push({ kind: "drag", x: last.x, y: last.y, x2: point.x, y2: point.y });
       }
     }
     actions.push(escapeKey);

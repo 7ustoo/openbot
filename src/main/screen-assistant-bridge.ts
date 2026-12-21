@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { avatarHeadColor } from "@openbot/brand/bloub-avatar";
 import {
+  GLIDE_AGENT_MODEL,
+  type GlidePreferences,
   IPC_ENDPOINTS,
   LOCAL_SERVER_ID,
   SCREEN_INK_LIMIT,
@@ -20,6 +22,7 @@ import {
   SCREEN_ASSISTANT_REPLY_CAPABILITY,
   SCREEN_ASSISTANT_ROUTE,
   type ScreenAssistantPreviewEvent,
+  type ScreenAssistantStep,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import type { AppTranslate } from "@openbot/i18n";
 import { isFixedSourceText, sourceText } from "@openbot/i18n/source";
@@ -44,6 +47,7 @@ export interface AssistantPanel {
   panel: BrowserWindow;
   cursor: () => Point;
   capture: () => Effect.Effect<ScreenAskImage, Error>;
+  published: (view: ScreenAssistantView) => void;
   sharing: () => boolean;
 }
 
@@ -58,6 +62,7 @@ interface AssistantBridgeOptions extends AssistantPanel {
   translate: AppTranslate;
   createInk: (bounds: Rectangle) => BrowserWindow;
   loadInk: (window: BrowserWindow) => Promise<void>;
+  openPage: (url: string) => Effect.Effect<void, unknown>;
 }
 
 function encodeDisplay(image: ScreenAskImage, history: ScreenFrameHistory) {
@@ -106,7 +111,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
   const { serverId, serverName, agentId } = workspace;
   const agent = workspace.agents.find((entry) => entry.id === agentId);
   const agentColor = agent ? avatarHeadColor(agent.avatarSeed, agent.avatarHue, agent.avatarColor) : null;
-  const modelChoice = workspace.glide?.model === "agent" ? { model: "agent" as const } : {};
+  const modelChoice = glideModelChoice(workspace.glide);
   const coveringWindows = () => {
     const ids = options.coveringWindows();
     if (!panel.isDestroyed()) ids.delete(Number(panel.getMediaSourceId().split(":")[1]));
@@ -123,6 +128,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     agentName: agent?.name ?? "",
     agentColor,
     permitted: sharing,
+    openPage: options.openPage,
   });
   let ink: BrowserWindow | null = null;
   let latest: ScreenAssistantView | null = null;
@@ -253,7 +259,10 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     },
     publish: (view, prepare = false) => {
       if (panel.isDestroyed() || !panel.isVisible() || (prepare && ink)) return;
-      if (!prepare) sendToRenderer(panel, IPC_ENDPOINTS.screenAsk.assistantView, view);
+      if (!prepare) {
+        sendToRenderer(panel, IPC_ENDPOINTS.screenAsk.assistantView, view);
+        options.published(view);
+      }
       if (ink && view.marks === previousMarks && latest?.reply === view.reply) return;
       previousMarks = view.marks;
       const marks = view.marks.map((mark) =>
@@ -303,4 +312,9 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
       return inkView(latest);
     },
   };
+}
+
+function glideModelChoice(glide: GlidePreferences | undefined): Pick<ScreenAssistantStep, "model" | "fastMode"> {
+  if (!glide) return {};
+  return { ...(glide.model === GLIDE_AGENT_MODEL ? {} : { model: glide.model }), fastMode: glide.fastMode };
 }

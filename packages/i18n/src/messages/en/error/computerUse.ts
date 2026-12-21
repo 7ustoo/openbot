@@ -4,7 +4,7 @@ export const messages = defineMessages("error.computerUse", {
   "error.computerUse.noAppToDrag": "This build of OpenBot has no application to drag.",
   "error.computerUse.helpWindowChanged": "The permission help window changed before the drag started.",
   "error.computerUse.noAppToShow": "This build of OpenBot has no application to show.",
-  "error.computerUse.fastModel": "Use a Codex account with GPT Terra or a Claude account with Haiku.",
+  "error.computerUse.screenModel": "Glide needs a Codex or Claude agent whose model is available.",
   "error.computerUse.assistantFailed": "The assistant could not complete this step. Try again.",
   "error.computerUse.findTarget":
     "Allow screen access to find that item. You can also move your pointer to it and say “Mark here”.",
@@ -14,8 +14,6 @@ export const messages = defineMessages("error.computerUse", {
   "error.computerUse.enable": "Enable Computer Use in OpenBot and allow screen access to control apps.",
   "error.computerUse.changed": "The target window changed. Tell me what to do next.",
   "error.computerUse.backgroundDrag": "I cannot drag in this window without moving your pointer. I stopped.",
-  "error.computerUse.canvasChanged":
-    "I could not verify the drawing. Keep the canvas in view and tell me what to do next.",
   "error.computerUse.limit": "I paused this task. Ask me to continue.",
   "error.computerUse.noDriver": "This computer has no Computer Use driver.",
   "error.computerUse.socketPathTooLong":

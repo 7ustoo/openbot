@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "В этой сборке OpenBot нет приложения, которое можно перетащить.",
   "error.computerUse.helpWindowChanged": "Окно справки по разрешениям изменилось до начала перетаскивания.",
   "error.computerUse.noAppToShow": "В этой сборке OpenBot нет приложения, которое можно показать.",
-  "error.computerUse.fastModel": "Используйте аккаунт Codex с GPT Terra или аккаунт Claude с Haiku.",
+  "error.computerUse.screenModel": "Glide нужен агент Codex или Claude с доступной моделью.",
   "error.computerUse.assistantFailed": "Ассистенту не удалось выполнить этот шаг. Повторите попытку.",
   "error.computerUse.findTarget":
     "Разрешите доступ к экрану, чтобы найти этот элемент. Можно также навести на него указатель и сказать «Mark here».",
@@ -18,8 +18,6 @@ export const messages = {
   "error.computerUse.changed": "Целевое окно изменилось. Скажите, что делать дальше.",
   "error.computerUse.backgroundDrag":
     "Чтобы перетащить объект в этом окне, нужно переместить ваш указатель. Я остановил действие.",
-  "error.computerUse.canvasChanged":
-    "Мне не удалось проверить рисунок. Оставьте холст на экране и скажите, что делать дальше.",
   "error.computerUse.limit": "Задача приостановлена. Попросите меня продолжить.",
   "error.computerUse.noDriver": "Драйвера управления компьютером на этом компьютере нет.",
   "error.computerUse.socketPathTooLong":

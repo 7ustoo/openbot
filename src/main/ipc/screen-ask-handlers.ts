@@ -6,6 +6,7 @@ import {
   isScreenAskSession,
   isScreenAskWorkspace,
   isScreenAssistantCommand,
+  isScreenAssistantLiveStart,
   type MicrophoneAccess,
 } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
@@ -13,6 +14,7 @@ import type { IpcMainInvokeEvent } from "electron";
 import type { ScreenAskWindowController } from "../screen-ask-window";
 import { parseChatWindowTarget } from "./app-inputs";
 import { authorizedHandler, eventHandler, type IpcGroupHandlers } from "./define-ipc-group";
+import { parseVoiceLiveStop } from "./voice-inputs";
 
 export interface ScreenAskIpcDependencies {
   screenAsk: Pick<
@@ -24,6 +26,8 @@ export interface ScreenAskIpcDependencies {
     | "openMode"
     | "setIncludeScreen"
     | "assistantCommand"
+    | "startLive"
+    | "stopLive"
     | "takeInk"
     | "takeSnapshot"
     | "ready"
@@ -95,6 +99,17 @@ export function screenAskIpcHandlers({
           throw new Error("Invalid screen assistant command.");
         },
         (_event, command) => screenAsk.assistantCommand(command),
+      ),
+      startLive: authorizedHandler(
+        fromSelection,
+        (value) => {
+          if (isScreenAssistantLiveStart(value)) return value;
+          throw new Error("Invalid Glide live voice start.");
+        },
+        (_event, { sdp }) => Effect.runPromise(screenAsk.startLive(sdp)),
+      ),
+      stopLive: authorizedHandler(fromSelection, parseVoiceLiveStop, (_event, { sessionId }) =>
+        Effect.runPromise(screenAsk.stopLive(sessionId)),
       ),
       setIncludeScreen: authorizedHandler(
         fromSelection,

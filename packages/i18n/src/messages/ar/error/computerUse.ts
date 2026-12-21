@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "لا يحتوي هذا الإصدار من OpenBot على تطبيق للسحب.",
   "error.computerUse.helpWindowChanged": "تغيّرت نافذة مساعدة الأذونات قبل بدء السحب.",
   "error.computerUse.noAppToShow": "لا يحتوي هذا الإصدار من OpenBot على تطبيق للعرض.",
-  "error.computerUse.fastModel": "استخدم حساب Codex مع GPT Terra أو حساب Claude مع Haiku.",
+  "error.computerUse.screenModel": "يحتاج Glide إلى وكيل Codex أو Claude يتوفر نموذجه.",
   "error.computerUse.assistantFailed": "تعذر على المساعد إكمال هذه الخطوة. حاول مرة أخرى.",
   "error.computerUse.findTarget":
     "اسمح بالوصول إلى الشاشة للعثور على هذا العنصر. يمكنك أيضًا تحريك المؤشر إليه وقول «Mark here».",
@@ -15,7 +15,6 @@ export const messages = {
   "error.computerUse.enable": "للتحكم في التطبيقات، فعّل استخدام الكمبيوتر في OpenBot واسمح بالوصول إلى الشاشة.",
   "error.computerUse.changed": "تغيرت النافذة المستهدفة. أخبرني بما تريد فعله الآن.",
   "error.computerUse.backgroundDrag": "لا يمكنني السحب في هذه النافذة من دون تحريك مؤشرك. توقفت.",
-  "error.computerUse.canvasChanged": "تعذّر عليّ التحقق من الرسم. أبقِ لوحة الرسم ظاهرة وأخبرني بما تريد فعله الآن.",
   "error.computerUse.limit": "أوقفت هذه المهمة مؤقتًا. اطلب مني المتابعة.",
   "error.computerUse.noDriver": "لا يوجد على هذا الحاسوب برنامج تشغيل للتحكم في الحاسوب.",
   "error.computerUse.socketPathTooLong": "طول مسار مقبس التحكم في الحاسوب {length} حرفًا، ويسمح هذا النظام بـ {limit}.",

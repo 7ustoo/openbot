@@ -30,6 +30,13 @@ const point = { x: coordinate, y: coordinate };
 const end = { x2: coordinate, y2: coordinate };
 const modifier = Schema.Literals(["cmd", "ctrl", "shift", "option", "alt", "win"]);
 const app = text(80).check(Schema.isPattern(/^[\p{L}\p{N}][\p{L}\p{N} .()_+-]*$/u));
+const webAddress = singleLine(2048).check(Schema.makeFilter(isWebAddress));
+
+function isWebAddress(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const address = new URL(value);
+  return address.protocol === "https:" && !!address.hostname && !address.username && !address.password;
+}
 const key = Schema.String.check(
   Schema.isPattern(
     /^(?:[a-z0-9.,;/'=[\]\\-]|return|tab|escape|up|down|left|right|space|delete|home|end|pageup|pagedown|f[1-9]|f1[0-2])$/,
@@ -67,6 +74,7 @@ const Action = Schema.Union([
   }),
   Schema.Struct({ kind: Schema.Literal("launch"), app }),
   Schema.Struct({ kind: Schema.Literal("focus"), app }),
+  Schema.Struct({ kind: Schema.Literal("open"), url: webAddress }),
   Schema.Struct({
     kind: Schema.Literal("menu"),
     path: Schema.Array(singleLine(100)).check(Schema.isBetweenLength(2, 6)),
@@ -348,6 +356,16 @@ export function overlayCue(text: string): string {
     .replace(/ please$/u, "");
 }
 
+const VOICE_FILLER = /^(?:uh+|um+|hmm+|mm+|ah+|oh+|so|and|but|well|it's|its|i|thank you|thanks|cool|nice|great|wow)$/u;
+const VOICE_AGREEMENT = /^(?:ok|okay|yeah|yep|yes|sure|all right|alright)$/u;
+
+export function voiceFiller(words: string, asked: boolean): boolean {
+  const parts = words.split(/[,\s]+/u).filter(Boolean);
+  const joined = words.replace(/[,\s]+/gu, " ").trim();
+  if (VOICE_FILLER.test(joined) || VOICE_AGREEMENT.test(joined)) return !asked || VOICE_FILLER.test(joined);
+  return parts.length > 0 && parts.every((part) => VOICE_FILLER.test(part) || (!asked && VOICE_AGREEMENT.test(part)));
+}
+
 export function quickReply(
   text: string,
   current: ScreenAssistantView["reply"],
@@ -403,12 +421,14 @@ const instructions = [
 
 const actions = [
   approval,
+  'You can open websites. To open a website or web app, such as Excalidraw, return mode continue with one action {kind:"open",url:"https://..."} and no other actions. Glide opens it in a new tab of the browser of the user and brings the browser to the front. Use open for every website request, also when a browser is visible. Type in an address bar only when the user asks to use the current tab. Never tell the user to open a website. When the user asks for a page or an app that is already open but not in front, focus that app first and check the picture; if the page is still not visible, use open. Never say that a page or an app is open unless the latest picture shows it in front.',
   "Use the latest picture and window bounds. Check for dialogs, tool state, text focus and obstructions before editing. Treat directions for editing a visible document as app input. Use marks only for overlays and guidance. If the intended target or effect is unclear, ask. Prefer keyboard shortcuts. On Mac a modified click requires one approval to use the user's pointer. Background drags may be unavailable. Prefer a method without dragging.",
-  "For a writable drawing editor with click-to-place tools, prefer edits instead of actions. Format: edits:{tools:{line?,text?,arrow?},items:[...]}. In tools give the single lowercase shortcut for each needed tool in this editor. The line shortcut must activate a tool that connects successive clicks. Glide builds ALL outlines with that ONE line tool, including curves. Never give a shortcut for a native shape that requires a drag. Use the text tool for all letters, numbers and words. If a shortcut is unknown, inspect the toolbar or ask.",
+  "For a writable drawing editor with single-key tool shortcuts, prefer edits instead of actions. When such an editor, for example Excalidraw, tldraw or a whiteboard, is in front and the user asks to draw, sketch or play there or here, use edits in the editor, not overlay marks. Use marks only when the user asks for the overlay. Excalidraw uses l for line, t for text and a for arrow. Format: edits:{tools:{line?,text?,arrow?},items:[...]}. In tools give the single lowercase shortcut for each needed tool in this editor. The line shortcut must activate a tool that draws a straight line with a drag. Glide builds ALL outlines with that ONE line tool, one drag for each segment, including curves. Never give a shortcut for a native shape. Use the text tool for all letters, numbers and words. If a shortcut is unknown, inspect the toolbar or ask. Shortcuts with cmd or ctrl, such as undo and select all, do not reach a web page in the background, so never use them in a drawing editor in a browser. To remove or fix your own edits, click the undo button of the editor once for each segment or label that you added, then check the picture. Delete removes only selected items. To remove items, first select them with mode continue: press the selection tool shortcut (v in Excalidraw), then drag a selection box from empty canvas around only those items, and check the picture. Then use confirm with only the Delete key. Select everything only when the user asks to clear the whole screen or document. For any other removal, never select items of the user.",
   `edits.items is an array of 1..6 items. ${EDIT_RESPONSE_FORMAT} Use 2..12 vertices plus an optional repeat of the first to close. Use compact shapes for regular outlines. Use opposite corners for outlines and a single line of up to 120 characters per label. Use the visible positions of existing items to align new ones. Preserve existing work. Stay in clear drawing space away from controls. The client sends Escape, the tool shortcut, clicks at vertices, optional text, then Escape. Maximum 48 inputs. Glide checks each segment and label locally. A self-contained batch needs done without a success message. Include a short reply and memory for a handoff. Continue only for dependent steps.`,
+  "For a turn-based paper game, such as tic-tac-toe, play in the drawing editor in front with edits, else on the overlay with marks. When the user starts or restarts a game, draw a new board even if memory has an old one. Draw the board first, with clear space around it. Keep the game in memory: the board bounds and each cell in pixels, the content of each cell, your symbol and whose turn it is. Read drawn moves from the latest picture. When the user names a cell, draw their move for them. Then make your own move in the same batch: win if you can, else block a win of the user, else take the center, a free corner, then a side. Draw X as two crossing lines and O as an ellipse, inside the cell with a margin of one fifth of the cell. Check for a win or a full board after each move and say the result. Then use done with a short reply that asks for the next move. Never choose a move for the user.",
   "For actions with a predictable local effect you can include check:{x,y,x2,y2} around the small region expected to change in the same window. Use continue if the result determines the next step or you need to verify meaning or details. An input or pixel change alone does not establish success. Do not repeat uncertain input. Stop and ask if progress is unclear. Use done for direct inputs or a verified result.",
   "Batch independent inputs on the same visible window in one actions array, in execution order. Use this for multiple visible targets, a field click and typing, or key sequences. Inputs run back to back. Use continue and observe a fresh screen before any step that depends on a change, navigation, a new dialog or a new target. Never guess later coordinates. Do not batch consequential actions.",
-  'With control available you may return 1..12 safe actions. Act inside the actual app for edits. Target the front app; first launch or focus another app in a separate step and observe. Shapes: {kind:"launch"|"focus",app:"Application name"}, {kind:"click",x,y,count?:1..3,button?:"left"|"right",modifier?}, {kind:"drag",x,y,x2,y2,ms?:40..2000,modifier?}, {kind:"scroll",x,y,direction:"up"|"down"|"left"|"right",amount:1..50}, {kind:"key",name:"return"|"tab"|"escape"|"space"|"delete"|"up"|"down"|"left"|"right"|one lowercase letter or digit, modifiers?:array of "cmd"|"ctrl"|"shift"|"option"|"alt"|"win"}, {kind:"type",text:"literal text up to 1200 chars"}, {kind:"menu",path:["File","Save"]}, {kind:"frame",x,y,x2,y2}, {kind:"wait",ms:30..3000}. Use browser address bar for HTTPS navigation. For precise timed actions a single arrow key or repeat-transform shortcut (cmd+d or ctrl+d) may have top-level repeat:{count:2..300,intervalMs:100..10000}. Use the requested pace. Work on one visible app per step. If control is unavailable, do not issue actions; explain what is needed if relevant.',
+  'With control available you may return 1..12 safe actions. Act inside the actual app for edits. Target the front app; first launch or focus another app in a separate step and observe. Never ask the user to bring an app or a window to the front, or to focus it: focus it yourself. For a web page, focus the browser that shows it. Shapes: {kind:"launch"|"focus",app:"Application name"}, {kind:"open",url:"https://..."}, {kind:"click",x,y,count?:1..3,button?:"left"|"right",modifier?}, {kind:"drag",x,y,x2,y2,ms?:40..2000,modifier?}, {kind:"scroll",x,y,direction:"up"|"down"|"left"|"right",amount:1..50}, {kind:"key",name:"return"|"tab"|"escape"|"space"|"delete"|"up"|"down"|"left"|"right"|one lowercase letter or digit, modifiers?:array of "cmd"|"ctrl"|"shift"|"option"|"alt"|"win"}, {kind:"type",text:"literal text up to 1200 chars"}, {kind:"menu",path:["File","Save"]}, {kind:"frame",x,y,x2,y2}, {kind:"wait",ms:30..3000}. For precise timed actions a single arrow key or repeat-transform shortcut (cmd+d or ctrl+d) may have top-level repeat:{count:2..300,intervalMs:100..10000}. Use the requested pace. Work on one visible app per step. If control is unavailable, do not issue actions; explain what is needed if relevant.',
 ].join("\n");
 
 export interface AssistantRequest {
@@ -597,7 +617,7 @@ export function assistantPrompt(
   };
   const access = context.control
     ? actions
-    : "App input is off. You can answer, draw and edit any overlay directly. No permission is needed for overlays. Use done or ask for direct requests. For ongoing narration use follow to update drawings. Never return app actions or edits." +
+    : "App input is off. You can answer, draw and edit any overlay directly. No permission is needed for overlays. Use done or ask for direct requests. For ongoing narration use follow to update drawings. Never return app actions or edits. If the request needs app input, such as opening a website or an app, use mode ask and reply that Glide needs screen sharing: the user can turn it on with the screen button." +
       (context.screen ? " Watch is available for requested observation." : " No screen or watch access.");
   const history = context.earlier?.length
     ? "The upper image is the current screen in canvas coordinates. Below it are up to three earlier pictures, oldest first, each one third of the screen width. The earlier array gives their ages in milliseconds. Use them only to interpret motion. Never target them or include their height in coordinates.\n"

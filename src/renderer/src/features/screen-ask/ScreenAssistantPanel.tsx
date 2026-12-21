@@ -5,18 +5,24 @@ import {
   type ScreenAssistantCommand,
   type ScreenAssistantView,
 } from "@openbot/contracts/ipc";
-import { ArrowUp, Button, Input, Keyboard, Layers, Mic, MicOff, Monitor, Plus, Progress, Trash2, X } from "@openbot/ui";
+import { ArrowUp, Button, Hand, Input, Keyboard, Layers, Mic, MicOff, Plus, Progress, Trash2, X } from "@openbot/ui";
 import { createScrollFades } from "@openbot/ui/components/createScrollFades";
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { StopIcon } from "@openbot/ui/features/conversation/ConversationIcons";
 import { VoiceWaveform } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createSignal, createStore, flush, onSettled, Show } from "solid-js";
+import { type CodexLivePort, createCodexLiveConversation } from "../conversation/stores/codex-live-conversation-store";
 import { createVoiceConversation } from "../conversation/stores/voice-conversation-store";
 import { screenAskPort } from "./screen-ask-port";
 import { screenEndCommand, screenStopCommand } from "./screen-session";
 
-export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onClose: () => void }) {
+type GlideVoice = Pick<
+  ReturnType<typeof createVoiceConversation>,
+  "dispose" | "interrupt" | "toggleMute" | "muted" | "phase" | "error" | "levels" | "downloadProgress"
+>;
+
+export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; shown: boolean; onClose: () => void }) {
   const { t, format, errorMessage } = useText();
   const port = screenAskPort();
   const consentFades = createScrollFades();
@@ -35,32 +41,50 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
   let input: HTMLInputElement | undefined;
   let closeAfterWork = false;
   let lastView: ScreenAssistantView | undefined;
-  const voice = createVoiceConversation({
-    agentId: props.workspace.agentId,
-    serverId: props.workspace.serverId,
-    voice: port.voice,
-    serverOnline: () => true,
-    quick: true,
-    screenUtterance: (phase, utteranceId) => {
-      if (!state.sharing || state.confirming || state.stopping) return;
-      void port.screenAsk.assistantCommand({ kind: "speech", phase, utteranceId }).catch(() => {});
-    },
-    screenCommand: async (text, utteranceId) => {
-      if (/^(?:uh+|um+|h+m+|erm+|er+)[.!?,…]?$/iu.test(text.trim())) return false;
-      if (screenStopCommand(text, t("agent.screenAsk.live.stopWord"))) {
-        await stop();
-        return false;
-      }
-      if (
-        screenEndCommand(text, t("agent.screenAsk.live.end")) ||
-        /^(?:hang up|end (?:the )?call|end screen mode)[.!?]?$/iu.test(text.trim())
-      ) {
-        close();
-        return false;
-      }
-      return command({ kind: "say", text, voice: true, ...(state.sharing && utteranceId ? { utteranceId } : {}) });
-    },
-  });
+  const liveVoice = props.workspace.glide?.liveVoice === true;
+  async function heard(text: string, utteranceId?: number) {
+    if (/^(?:uh+|um+|h+m+|erm+|er+)[.!?,…]?$/iu.test(text.trim())) return false;
+    if (screenStopCommand(text, t("agent.screenAsk.live.stopWord"))) {
+      await stop();
+      return false;
+    }
+    if (
+      screenEndCommand(text, t("agent.screenAsk.live.end")) ||
+      /^(?:hang up|end (?:the )?call|end screen mode)[.!?]?$/iu.test(text.trim())
+    ) {
+      close();
+      return false;
+    }
+    return command({ kind: "say", text, voice: true, ...(state.sharing && utteranceId ? { utteranceId } : {}) });
+  }
+  const livePort: CodexLivePort = {
+    startLive: (input) => port.screenAsk.startLive({ sdp: input.sdp }),
+    stopLive: (input) => port.screenAsk.stopLive(input),
+    onLiveEvent: (listener) =>
+      port.screenAsk.onLiveEvent((event) => {
+        if (event.type === "ended") listener(event);
+      }),
+  };
+  const voice: GlideVoice = liveVoice
+    ? createCodexLiveConversation({
+        agentId: props.workspace.agentId,
+        serverId: props.workspace.serverId,
+        port: livePort,
+        startMuted: true,
+        inlineErrors: true,
+      })
+    : createVoiceConversation({
+        agentId: props.workspace.agentId,
+        serverId: props.workspace.serverId,
+        voice: port.voice,
+        serverOnline: () => true,
+        quick: true,
+        screenUtterance: (phase, utteranceId) => {
+          if (!state.sharing || state.confirming || state.stopping) return;
+          void port.screenAsk.assistantCommand({ kind: "speech", phase, utteranceId }).catch(() => {});
+        },
+        screenCommand: heard,
+      });
   const confirmation = () => view()?.confirmation;
   const busy = () => Boolean(view()?.busy || confirmation());
   const queued = () => view()?.queued ?? 0;
@@ -90,18 +114,14 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
   const working = () => state.dispatching > 0 || busy() || (!voice.muted() && voice.phase() === "thinking");
   const mood = () => {
     if (error()) return "failed";
-    if (confirmation()) return "waiting";
-    if (working()) return "working";
-    if (listening()) return "waiting";
+    if (working() && !confirmation()) return "working";
     if (view()?.reply) return "responded";
     return "idle";
   };
   const microphone = () => (voice.muted() ? t("conversation.voice.talkMode.open") : t("conversation.voice.mute"));
-  const identityAction = () => {
-    if (state.started) return t("agent.screenAsk.live.type");
-    if (state.sharing) return microphone();
-    return t("agent.screenAsk.live.quickHint");
-  };
+  const talkLabel = () => (canStart() ? t("agent.screenAsk.live.quickHint") : microphone());
+  const live = () => !voice.muted();
+  const talkPressed = () => (canStart() ? undefined : pressed(!voice.muted()));
   const shareLabel = () => (state.sharing ? t("agent.screenAsk.live.unshare") : t("agent.screenAsk.live.include"));
   const pressed = (value: boolean): "true" | "false" => (value ? "true" : "false");
   const status = () => {
@@ -200,8 +220,12 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
       if (resumeMicrophone && voice.muted()) voice.toggleMute();
     }
   }
+  function prepare() {
+    if (state.confirming || state.stopping) return;
+    void port.screenAsk.assistantCommand({ kind: "prepare" }).catch(() => {});
+  }
   function microphoneToggle() {
-    if (voice.muted()) void command({ kind: "prepare" });
+    if (voice.muted()) prepare();
     setState((next) => {
       next.started = true;
       next.error = "";
@@ -212,15 +236,10 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
     if (state.confirming) return;
     if (state.started || state.sharing || (await toggleShare())) microphoneToggle();
   }
-  function startAsSaved(signal: AbortSignal) {
+  function startAsSaved() {
     const glide = props.workspace.glide;
     if (glide?.microphone && voice.muted()) microphoneToggle();
-    if (!glide?.screen || state.sharing) return;
-    const share = () => {
-      if (!signal.aborted && !state.sharing) void toggleShare();
-    };
-    if (document.hasFocus()) share();
-    else window.addEventListener("focus", share, { once: true, signal });
+    if (glide?.screen && !state.sharing) void toggleShare();
   }
   function typeRequest() {
     closeAfterWork = false;
@@ -230,7 +249,7 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
     flush();
     if (state.typing) {
       input?.focus();
-      void command({ kind: "prepare" });
+      prepare();
     }
   }
   async function send() {
@@ -250,6 +269,15 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
       if (settled) next.typing = false;
     });
   }
+  let startedAsSaved = false;
+  createEffect(
+    () => props.shown,
+    (shown) => {
+      if (!shown || startedAsSaved) return;
+      startedAsSaved = true;
+      startAsSaved();
+    },
+  );
   let wasExpanded = false;
   createEffect(expanded, (open) => {
     if (wasExpanded === open) return;
@@ -258,7 +286,8 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
   });
   onSettled(() => {
     const unlisten = port.screenAsk.onAssistantView((next) => {
-      if (next.confirmation && next.confirmation.requestId !== lastView?.confirmation?.requestId) voice.interrupt();
+      if (!liveVoice && next.confirmation && next.confirmation.requestId !== lastView?.confirmation?.requestId)
+        voice.interrupt();
       if (lastView?.queued === SCREEN_ASSISTANT_QUEUE_LIMIT && next.queued !== SCREEN_ASSISTANT_QUEUE_LIMIT) {
         setState((draft) => {
           if (draft.error === t("error.computerUse.queueFull")) draft.error = "";
@@ -283,11 +312,14 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
       }
     };
     window.addEventListener("keydown", key);
-    const started = new AbortController();
-    startAsSaved(started.signal);
+    const unlistenLive = liveVoice
+      ? port.screenAsk.onLiveEvent((event) => {
+          if (event.type === "request") void heard(event.text);
+        })
+      : undefined;
     return () => {
-      started.abort();
       unlisten();
+      unlistenLive?.();
       consentFades.stop();
       window.removeEventListener("keydown", key);
     };
@@ -299,79 +331,39 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
       aria-label={t("agent.screenAsk.live.title")}
     >
       <div class="screen-assistant-head">
-        <Button
-          class="screen-assistant-identity"
-          variant="ghost"
-          title={[name(), context(), status(), identityAction()].join(" · ")}
-          aria-description={identityAction()}
-          aria-busy={pressed(working())}
-          disabled={state.confirming}
-          onClick={() => (state.started ? typeRequest() : void start())}
-        >
+        <span class="screen-assistant-identity" role="img" aria-label={name()} title={[name(), context()].join(" · ")}>
           <AgentAvatar class="screen-assistant-avatar" agent={agent()} mood={mood()} motion="idle" workingFaces />
-          <span class="screen-assistant-copy">
-            <strong>
-              <span>{name()}</span>
-              <Show when={listening() && working()}>
-                <VoiceWaveform levels={voice.levels().slice(-5)} class="screen-assistant-active-wave" />
-              </Show>
-            </strong>
-            <span role="status">{status()}</span>
+        </span>
+        <Button
+          class="screen-assistant-talk"
+          variant="ghost"
+          aria-label={talkLabel()}
+          title={talkLabel()}
+          aria-pressed={talkPressed()}
+          aria-busy={pressed(working())}
+          data-live={live() ? "" : undefined}
+          disabled={state.confirming}
+          onClick={() => (canStart() ? void start() : microphoneToggle())}
+        >
+          <span class="screen-assistant-disc">
+            <Show when={state.started && voice.muted()} fallback={<Mic aria-hidden="true" />}>
+              <MicOff aria-hidden="true" />
+            </Show>
           </span>
+          <Show
+            when={listening() && !working()}
+            fallback={
+              <span class="screen-assistant-status" role="status">
+                {status()}
+              </span>
+            }
+          >
+            <span class="screen-assistant-listening" role="status" aria-label={status()}>
+              <VoiceWaveform levels={voice.levels()} class="screen-assistant-wave" />
+            </span>
+          </Show>
         </Button>
-        <Show when={listening() && !working()}>
-          <VoiceWaveform levels={voice.levels().slice(-10)} class="screen-assistant-wave" />
-        </Show>
-        <div class="screen-assistant-tools">
-          <Show when={view()?.reply || view()?.marks.length}>
-            <Button
-              size="icon-sm"
-              aria-label={t("agent.screenAsk.live.clear")}
-              title={t("agent.screenAsk.live.clear")}
-              variant="ghost"
-              onClick={() => void command({ kind: "clear" })}
-            >
-              <Trash2 aria-hidden="true" />
-            </Button>
-          </Show>
-          <Show when={canStart()}>
-            <Button
-              size="sm"
-              class="screen-assistant-start"
-              aria-label={t("agent.screenAsk.live.quickHint")}
-              title={t("agent.screenAsk.live.quickHint")}
-              disabled={state.confirming}
-              onClick={() => void start()}
-            >
-              {t("agent.screenAsk.live.go")}
-            </Button>
-          </Show>
-          <Show when={queued() > 0}>
-            <Button
-              size="sm"
-              class="screen-assistant-queue"
-              aria-label={clearQueue()}
-              title={clearQueue()}
-              variant="ghost"
-              onClick={() => void command({ kind: "clearQueue" })}
-            >
-              <Layers class="screen-assistant-layers" aria-hidden="true" />
-              <X class="screen-assistant-remove" aria-hidden="true" />
-              {format.number(queued())}
-            </Button>
-          </Show>
-          <Show when={working()}>
-            <Button
-              size="icon-sm"
-              class="screen-assistant-stop"
-              aria-label={t("chat.awaiting.stop")}
-              title={t("chat.awaiting.stop")}
-              disabled={state.stopping}
-              onClick={() => void stop()}
-            >
-              <StopIcon />
-            </Button>
-          </Show>
+        <div class="screen-assistant-modes">
           <Button
             size="icon-sm"
             aria-label={t("agent.screenAsk.live.type")}
@@ -391,21 +383,45 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
             disabled={state.confirming}
             onClick={() => void toggleShare()}
           >
-            <Monitor aria-hidden="true" />
+            <Hand aria-hidden="true" />
           </Button>
+        </div>
+        <div class="screen-assistant-tools">
+          <Show when={view()?.reply || view()?.marks.length}>
+            <Button
+              size="icon-sm"
+              aria-label={t("agent.screenAsk.live.clear")}
+              title={t("agent.screenAsk.live.clear")}
+              variant="ghost"
+              onClick={() => void command({ kind: "clear" })}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          </Show>
+          <Show when={queued() > 0}>
+            <Button
+              size="sm"
+              class="screen-assistant-queue"
+              aria-label={clearQueue()}
+              title={clearQueue()}
+              variant="ghost"
+              onClick={() => void command({ kind: "clearQueue" })}
+            >
+              <Layers class="screen-assistant-layers" aria-hidden="true" />
+              <X class="screen-assistant-remove" aria-hidden="true" />
+              {format.number(queued())}
+            </Button>
+          </Show>
           <Button
             size="icon-sm"
-            aria-label={microphone()}
-            title={microphone()}
             variant="ghost"
-            class="screen-assistant-mic"
-            aria-pressed={pressed(!voice.muted())}
-            disabled={state.confirming}
-            onClick={microphoneToggle}
+            class="screen-assistant-stop"
+            aria-label={t("chat.awaiting.stop")}
+            title={t("chat.awaiting.stop")}
+            disabled={!working() || state.stopping}
+            onClick={() => void stop()}
           >
-            <Show when={state.started && voice.muted()} fallback={<Mic aria-hidden="true" />}>
-              <MicOff aria-hidden="true" />
-            </Show>
+            <StopIcon />
           </Button>
           <Button
             size="icon-sm"

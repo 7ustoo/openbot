@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { SCREEN_ASSISTANT_QUEUE_LIMIT, type ScreenAssistantView } from "@openbot/contracts/ipc";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
+import { glideCanClear, glideClear, glideReady, glideSharing, glideType } from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client");
@@ -136,8 +137,7 @@ try {
     page,
     "the live panel",
     async () => {
-      for (const item of panels())
-        if (await item.getByRole("button", { name: "Allow screen control", pressed: false }).isVisible()) return item;
+      for (const item of panels()) if (await glideReady(item)) return item;
       return null;
     },
     Boolean,
@@ -170,10 +170,9 @@ try {
         views.push(value);
       });
     });
-    const type = panel.getByRole("button", { name: "Type a request" });
     const box = panel.getByRole("textbox");
     const say = async (text: string) => {
-      await type.click();
+      await glideType(panel);
       await box.fill(text);
       const start = performance.now();
       await box.press("Enter");
@@ -197,7 +196,6 @@ try {
       assert.ok(view);
       return view;
     };
-    const clear = panel.getByRole("button", { name: "Clear drawings and reply" });
     if (!provider) {
       const start = await say('Show text "First light"');
       const overlay = await waitFor(page, "the drawing layer", async () => ink(), Boolean, 15000);
@@ -261,8 +259,13 @@ try {
       const hidden = await readInk();
       assert.equal(hidden.reply, null);
       assert.deepEqual(hidden.marks, [ring]);
-      await clear.click();
-      await clear.waitFor({ state: "detached" });
+      await glideClear(panel);
+      await waitFor(
+        page,
+        "the cleared drawings",
+        () => glideCanClear(panel),
+        (can) => !can,
+      );
       result.positionedReply = true;
       const drawn = await say("Point to 62%, 44%.");
       await label.waitFor({ timeout: 8000 });
@@ -313,11 +316,16 @@ try {
         (await readMarks()).map((mark) => mark.kind),
         ["ring", "arrow"],
       );
-      await clear.click();
-      await clear.waitFor({ state: "detached" });
+      await glideClear(panel);
+      await waitFor(
+        page,
+        "the cleared drawings",
+        () => glideCanClear(panel),
+        (can) => !can,
+      );
       assert.deepEqual(await readMarks(), []);
       result.cleared = true;
-      assert.equal(await panel.getByRole("button", { name: "Allow screen control", pressed: false }).count(), 1);
+      assert.equal(await glideSharing(panel), false);
       result.reply = true;
       if (process.argv.includes("--pictures")) await captureHighlights();
     } else if (sketch) {
@@ -330,17 +338,22 @@ try {
       result.marks = state.marks.map((mark) => mark.kind);
       result.vertices = state.marks.reduce((total, mark) => total + (mark.points?.length ?? 0), 0);
       assert.equal(state.error, null);
-      assert.match(state.model, target.provider === "claude" ? /haiku/u : /terra/u);
+      assert.equal(state.model, target.model);
       const overlay = ink();
       assert.ok(overlay);
       if (process.argv.includes("--pictures"))
         await overlay.screenshot({ path: resolve(out, "sketch.png"), omitBackground: true, animations: "disabled" });
       assert.ok(state.marks.some((mark) => mark.kind === "path" && (mark.points?.length ?? 0) > 2));
-      assert.ok(await panel.getByRole("button", { name: "Allow screen control", pressed: false }).isVisible());
-      await clear.click();
-      await clear.waitFor({ state: "detached" });
+      assert.equal(await glideSharing(panel), false);
+      await glideClear(panel);
+      await waitFor(
+        page,
+        "the cleared drawings",
+        () => glideCanClear(panel),
+        (can) => !can,
+      );
     } else {
-      await type.click();
+      await glideType(panel);
       await box.fill(
         "Show the reply Ready to sketch. On the right, draw a small live clock and a checklist underneath with two checked items, Draw the face and Add the hands. Keep it all on the overlay.",
       );
@@ -423,9 +436,9 @@ try {
         await panel.getByRole("alert").waitFor({ state: "hidden", timeout: 2000 });
         result.keptDraft = true;
         await box.fill("");
-        await type.click();
+        await glideType(panel);
       }
-      assert.match(state.model, target.provider === "claude" ? /haiku/u : /terra/u);
+      assert.equal(state.model, target.model);
       assert.ok(state.marks.some((item) => item.kind === "clock"));
       assert.ok(state.marks.filter((item) => item.kind === "check" && item.checked).length >= 2);
       const captions = state.marks.map((item) => item.text).join(" ");
@@ -449,11 +462,16 @@ try {
         await overlay.screenshot({ path: resolve(out, "drawing.png"), omitBackground: true, animations: "disabled" });
         await panel.screenshot({ path: resolve(out, "control.png"), omitBackground: true, animations: "disabled" });
       }
-      await clear.click();
-      await clear.waitFor({ state: "detached" });
+      await glideClear(panel);
+      await waitFor(
+        page,
+        "the cleared drawings",
+        () => glideCanClear(panel),
+        (can) => !can,
+      );
       await overlay.getByText(/ready to sketch/iu).waitFor({ state: "detached" });
       if (queue) {
-        await type.click();
+        await glideType(panel);
         await box.fill("Draw a clock and a blue circle on the overlay.");
         await box.press("Enter");
         await panel.getByRole("button", { name: "Queue request" }).waitFor({ timeout: 4000 });
@@ -506,14 +524,19 @@ try {
         const labels = diagram.marks.map((mark) => mark.text).join(" ");
         assert.match(labels, /Intake/iu);
         assert.match(labels, /Review/iu);
-        assert.ok(await panel.getByRole("button", { name: "Allow screen control", pressed: false }).isVisible());
+        assert.equal(await glideSharing(panel), false);
         if (process.argv.includes("--pictures"))
           await overlay.screenshot({ path: resolve(out, "diagram.png"), omitBackground: true, animations: "disabled" });
         await panel.evaluate(() =>
           window.openbot.screenAsk.assistantCommand({ kind: "say", voice: true, text: "Stop drawing." }),
         );
-        await clear.click();
-        await clear.waitFor({ state: "detached" });
+        await glideClear(panel);
+        await waitFor(
+          page,
+          "the cleared drawings",
+          () => glideCanClear(panel),
+          (can) => !can,
+        );
       }
     }
     const after = await page.evaluate(

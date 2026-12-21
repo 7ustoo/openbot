@@ -6,6 +6,7 @@ import {
   type ScreenAssistantView,
 } from "@openbot/contracts/ipc";
 import { connectChannelE2e, writeReport } from "./channel-e2e-support";
+import { glideToggleShare, glideType, glideUntilSharing } from "./glide-panel-e2e-support";
 
 type EventKind = "start" | "end" | "cancel" | "recorded" | "transcribe" | "say" | "stop" | "close";
 
@@ -324,7 +325,7 @@ try {
   await release("Stop.");
   await wait("stop", spokenStop);
   checks.push("Mute discards the old command and the next spoken Stop works.");
-  await frame.getByRole("button", { name: "Stop screen control", pressed: true }).click();
+  await glideToggleShare(frame);
   await open.or(mute).waitFor();
   await ready();
   const privateStart = await speak();
@@ -339,7 +340,6 @@ try {
   checks.push("Speech without screen access sends no pointer events or ID.");
   await mute.click();
   await frame.waitForFunction(() => window.glideVoice.tracks() === 0);
-  const keyboard = frame.getByRole("button", { name: "Type a request" });
   const entry = frame.getByRole("textbox");
   const stop = frame.getByRole("button", { name: "Stop", exact: true });
   const submit = async (text: string) => {
@@ -348,12 +348,12 @@ try {
     await frame.waitForFunction((value) => window.glideVoice.submission() === value, text, { timeout: 3000 });
   };
   const respond = (queued: number | null) => frame.evaluate((queued) => window.glideVoice.respond(queued), queued);
-  await keyboard.click();
+  await glideType(frame);
   await submit("Keep my draft.");
-  await stop.waitFor({ timeout: 3000 });
+  await stop.and(frame.locator(":enabled")).waitFor({ timeout: 3000 });
   await respond(null);
   await frame.getByRole("alert").waitFor();
-  await stop.waitFor({ state: "hidden" });
+  await stop.and(frame.locator(":disabled")).waitFor();
   assert.equal(await entry.inputValue(), "Keep my draft.");
   await submit("Please draw a diagram.");
   await entry.fill("The next request.");
@@ -368,16 +368,16 @@ try {
   await clearQueue.click();
   await clearQueue.waitFor({ state: "hidden" });
   await entry.press("Escape");
-  await stop.waitFor({ state: "hidden" });
+  await stop.and(frame.locator(":disabled")).waitFor();
   assert.equal(await entry.inputValue(), "Do not send this.");
-  await keyboard.click();
+  await glideType(frame);
   checks.push(
     "Stop is available before delivery. A rejected request, a queued request, Clear and Escape preserve drafts.",
   );
   await open.click();
   await ready();
-  await frame.getByRole("button", { name: "Allow screen control" }).click();
-  await frame.getByRole("button", { name: "Stop screen control", pressed: true }).waitFor();
+  await glideToggleShare(frame);
+  await glideUntilSharing(frame, true);
   await ready();
   const closing = await speak();
   await wait("start", closing);

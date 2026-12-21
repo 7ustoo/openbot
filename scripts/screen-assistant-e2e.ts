@@ -11,6 +11,7 @@ import { redactSecrets } from "@openbot/logging";
 import { Effect } from "effect";
 import { screenInkSnapshot } from "../src/backend/agent/screen-assistant-ink";
 import { screenAssistantModel, screenAssistantPrompt } from "../src/backend/agent/screen-assistant-model";
+import { redactMcpValues } from "../src/backend/mcp-redaction";
 import { RemoteComputerUse } from "../src/main/client-computer-use";
 import { CuaDriverActionTap } from "../src/main/cua-driver-action-tap";
 import { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
@@ -18,6 +19,7 @@ import { parseAnswerLine } from "../src/main/cua-driver-structured-text";
 import { ScreenAssistant } from "../src/main/screen-assistant";
 import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
+import { assistantPlan } from "../src/main/screen-assistant-plan";
 
 const directory = ".openbot-build/screen-assistant";
 mkdirSync(directory, { recursive: true });
@@ -38,6 +40,7 @@ const display = { x: -1600, y: 0, width: 1600, height: 1024 };
 const size = { width: 1000, height: 640 };
 let switched = false;
 let otherDisplayInFront = true;
+let besideFront = false;
 let activePid = 0;
 let moved = false;
 let title = "Draft";
@@ -119,6 +122,9 @@ const daemon = createServer((socket) => {
               },
               { ...front, pid: 4400, window_id: 60, z_index: 20, is_on_screen: false },
               front,
+              ...(besideFront
+                ? [{ ...front, pid: 4600, window_id: 103, z_index: 5, app_name: "Browser", bounds: display }]
+                : []),
             ],
           };
         } else if (name === "get_window_state" && args.tree_format === "elements") {
@@ -180,6 +186,7 @@ const driver = new RemoteComputerUse({
   encodeImage: () => null,
 });
 let sharing = false;
+const openedPages: string[] = [];
 const desktop = new ScreenAssistantDesktop({
   nativeButtons: () => true,
   frontmostApp: (pid) => activePid === pid,
@@ -192,6 +199,10 @@ const desktop = new ScreenAssistantDesktop({
   agentColor: "#3b93f0",
   serverName: "Fixture",
   permitted: () => sharing,
+  openPage: (url: string) =>
+    Effect.sync(() => {
+      openedPages.push(url);
+    }),
   toDesktop: (rect) => rect,
   coveringWindows: () => new Set(),
 });
@@ -209,6 +220,8 @@ const models = [
   option("codex", "gpt-6.1-terra"),
   option("claude", "claude-haiku-5-5"),
 ];
+const codexAgent = { provider: "codex", model: "gpt-6.1-terra" } as const;
+const claudeAgent = { provider: "claude", model: "claude-haiku-5-5" } as const;
 const holdNarration = Promise.withResolvers<void>();
 const plans: DynamicRecord[] = [];
 const requests: string[] = [];
@@ -277,7 +290,8 @@ const assistant = new ScreenAssistant({
             }),
           ),
         );
-      const model = screenAssistantModel({ provider: requests.length % 2 ? "codex" : "claude" }, models);
+      const agent = requests.length % 2 ? codexAgent : claudeAgent;
+      const model = screenAssistantModel(agent, models);
       assert.ok(model);
       assert.equal(model.defaultReasoningEffort, "low");
       const { waitForSpeech, waitForFrames, raw, gate, ...decision } = plan;
@@ -322,6 +336,8 @@ async function turn(text: string, ...replies: DynamicRecord[]) {
   return latest();
 }
 const actions = (summary: string, ...list: DynamicRecord[]) => ({ mode: "done", summary, actions: list });
+const lookAgain = { mode: "ask", reply: "The screen changed. What should I do next?" };
+const lookedAgain = () => assert.match(requests.at(-1) ?? "", /front window changed before Glide finished/u);
 const send = actions("Send the draft to Alex.", { kind: "click", x: 600, y: 340 });
 async function hold(text: string, plan: DynamicRecord) {
   const count = requests.length;
@@ -775,6 +791,32 @@ try {
   assert.equal(screenshots, 2);
   assert.match(requests.at(-1) ?? "", /Input sent: Open Sketch/u);
   checked("Application launch and focus with a new image after a step");
+  const beforeOpen = received.length;
+  const page = await turn(
+    "Open the sketch board.",
+    {
+      ...actions("Open the sketch board.", { kind: "open", url: "https://sketch.example/board" }),
+      mode: "continue",
+      nextMs: 0,
+    },
+    { mode: "done", reply: null },
+  );
+  assert.equal(page.error, null);
+  assert.equal(received.length, beforeOpen);
+  assert.deepEqual(openedPages, ["https://sketch.example/board"]);
+  assert.match(requests.at(-1) ?? "", /Opened https:\/\/sketch\.example\/board in a new tab/u);
+  assert.match(requests.at(-1) ?? "", /Input sent: Open Sketch\. /u);
+  const size = { width: 1000, height: 1000 };
+  for (const url of [
+    "http://sketch.example",
+    "https://user:secret@sketch.example",
+    "javascript:alert(1)",
+    "file:///etc",
+  ])
+    assert.equal(assistantPlan(JSON.stringify(actions("Open", { kind: "open", url })), size), null, url);
+  checked(
+    "A website opens through the OpenBot link opener, not the driver, the next step learns that the page opened, and only an https address without sign-in details is accepted",
+  );
   const count = received.length;
   const draft = await turn(
     "Open Drafts and enter sample text.",
@@ -959,17 +1001,21 @@ try {
   const movedPrompt = await turn("Send it.", { ...send, mode: "confirm" });
   assert.ok(movedPrompt.confirmation);
   moved = true;
+  plans.push({ mode: "done", reply: "The window moved. Nothing was sent." });
   assistant.command({ kind: "accept", requestId: movedPrompt.confirmation.requestId });
   await idle();
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(received.length, before);
   moved = false;
   const newTab = await turn("Send it.", send);
   assert.ok(newTab.confirmation);
   title = "Other tab";
+  plans.push({ mode: "done", reply: "The tab changed. Nothing was sent." });
   assistant.command({ kind: "accept", requestId: newTab.confirmation.requestId });
   await idle();
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(received.length, before);
   title = "Draft";
   const removal = await turn("Remove the old draft.", {
@@ -984,9 +1030,11 @@ try {
   checked("Choice, approval, dismissal, unrelated speech, changed tabs and changed targets");
   const replaced = await turn("Send it.", send);
   assert.ok(replaced.confirmation);
+  plans.push({ mode: "done", reply: "The draft changed. Nothing was sent." });
   assistant.command({ kind: "accept", requestId: replaced.confirmation.requestId });
   await idle();
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(received.length, before);
   checked("Approval cannot send a click after content at the target changes in the same window.");
   fixedFrame = 21;
@@ -1063,22 +1111,50 @@ try {
     actions("Move an item", { kind: "drag", x: 300, y: 220, x2: 500, y2: 60 }),
     actions("Pick two items", { kind: "click", x: 300, y: 220 }, { kind: "click", x: 500, y: 60 }),
   ]) {
-    assert.equal((await turn("Select items in the document.", plan)).error, sourceText("error.computerUse.changed"));
+    const looked: number = requests.length;
+    assert.equal(
+      (await turn("Select items in the document.", plan, plan, plan)).error,
+      sourceText("error.computerUse.changed"),
+    );
     assert.equal(received.length, before);
+    assert.equal(requests.length, looked + 3);
+    assert.match(requests.at(-1) ?? "", /front window changed before Glide finished/u);
   }
-  checked("A click, scroll or drag under the panel stops the entire sequence before input.");
+  checked("A click, scroll or drag under the panel sends no input. Glide looks again twice, then stops.");
   changeDuringRead = true;
-  const changed = await turn("Click a button", actions("Choose a button", { kind: "click", x: 400, y: 220 }));
-  assert.equal(changed.error, sourceText("error.computerUse.changed"));
+  const changed = await turn("Click a button", actions("Choose a button", { kind: "click", x: 400, y: 220 }), {
+    mode: "done",
+    reply: "The window changed. Nothing was clicked.",
+  });
+  assert.equal(changed.error, null);
   assert.equal(received.length, before);
+  assert.match(requests.at(-1) ?? "", /front window changed before Glide finished/u);
   switched = false;
   changeDuringRead = false;
   renameDuringRead = true;
-  const renamed = await turn("Click a button", actions("Select a button", { kind: "click", x: 400, y: 220 }));
-  assert.equal(renamed.error, sourceText("error.computerUse.changed"));
+  const renamed = await turn("Click a button", actions("Select a button", { kind: "click", x: 400, y: 220 }), {
+    mode: "done",
+    reply: "The tab changed. Nothing was clicked.",
+  });
+  assert.equal(renamed.error, null);
   assert.equal(received.length, before);
   renameDuringRead = false;
   title = "Draft";
+  checked("A window that changes during a step gets a new look with a fresh picture, not an error.");
+  besideFront = true;
+  const focused = await turn("Click the board.", actions("Click the board", { kind: "click", x: 20, y: 600 }), {
+    mode: "done",
+    reply: "The board is in front.",
+  });
+  assert.equal(focused.error, null);
+  assert.deepEqual(
+    received.slice(before).map((call) => [call.name, call.args.pid, call.args.window_id]),
+    [["bring_to_front", 4600, 103]],
+  );
+  assert.match(requests.at(-1) ?? "", /Browser, which was not in front/u);
+  besideFront = false;
+  before = received.length;
+  checked("A step that points at a window behind the front window brings that window forward and plans again.");
   for (const plan of [
     actions("Unsupported action", { kind: "run", command: "bad" }),
     actions("  ", { kind: "click", x: 120, y: 120 }),
@@ -1312,16 +1388,18 @@ try {
   checked("A direct sequence accepts only the requested number of distinct plain clicks inside the active window");
   const changing = await hold(named, three);
   say("Down.");
+  plans.push({ mode: "ask", reply: "The window changed after the first click. Should I continue?" });
   events.once("action", () => {
     switched = true;
   });
   changing();
   await idle();
   switched = false;
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
   assert.equal(received.length, sequenceEnd + 1);
   assert.equal(latest().queued, 0);
-  checked("A window change after the first click prevents the other clicks and the next request");
+  assert.match(requests.at(-1) ?? "", /front window changed before Glide finished/u);
+  checked("A window change after the first click prevents the other clicks. Glide looks again and can ask.");
 
   const groupAt = received.length;
   const callsAt = requests.length;
@@ -1882,8 +1960,9 @@ try {
       { name: "Preview", offset: 200 },
     ];
   });
-  const staleBatch = await turn("Click Preview, then click Search.");
-  assert.equal(staleBatch.error, sourceText("error.computerUse.changed"));
+  const staleBatch = await turn("Click Preview, then click Search.", lookAgain);
+  assert.equal(staleBatch.error, null);
+  lookedAgain();
   assert.equal(received.length, localStart + 3);
   controls = [{ name: "Search" }, { name: "Send", offset: 200 }];
   await turn("Click Search, then click Send.", { mode: "ask", reply: "Which message?" });
@@ -1894,8 +1973,8 @@ try {
   controls = [{ name: "Search" }];
   nextControls = [{ name: "Search", offset: 20 }];
   const changedOutline = await turn("Draw a box around the Search button on the overlay.");
-  assert.equal(changedOutline.error, sourceText("error.computerUse.changed"));
-  assert.ok(!changedOutline.marks.some((mark) => mark.kind === "box"));
+  assert.equal(changedOutline.error, null);
+  assert.ok(changedOutline.marks.some((mark) => mark.kind === "box"));
   controls = [{ name: "Search" }, { name: "Search", offset: 200 }];
   const ambiguous = await turn("Draw a box around the Search button on the overlay.", {
     mode: "ask",
@@ -1912,9 +1991,11 @@ try {
   assert.equal(received.length, pressed);
   controls = [{ name: "Atlas", offset: 20 }];
   say("Undo.");
+  plans.push(lookAgain);
   releaseButton();
   await idle();
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(received.length, pressed);
   assert.equal(latest().queued, 0);
   assert.equal(previews.at(-1), null);
@@ -1934,17 +2015,20 @@ try {
     [{ name: "Atlas", offset: 200 }],
   ]) {
     controls = rows;
-    assert.equal((await turn("Click Atlas.", atlas)).error, sourceText("error.computerUse.changed"));
+    assert.equal((await turn("Click Atlas.", atlas, lookAgain)).error, null);
+    lookedAgain();
     assert.equal(received.length, pressed);
   }
   controls = [{ name: "Atlas" }, { name: "Birch" }];
-  assert.equal((await turn("Click Atlas.", atlas)).error, sourceText("error.computerUse.changed"));
+  assert.equal((await turn("Click Atlas.", atlas, lookAgain)).error, null);
+  lookedAgain();
   assert.equal(received.length, pressed);
   controls = [{ name: "Search" }, { name: "Delete" }];
   await turn("Click Search.", { mode: "ask", reply: "Which button?" });
   assert.equal(received.length, pressed);
   controls = [{ name: "Delete" }];
-  assert.equal((await turn("Click the red button.", atlas)).error, sourceText("error.computerUse.changed"));
+  assert.equal((await turn("Click the red button.", atlas, lookAgain)).error, null);
+  lookedAgain();
   assert.equal(received.length, pressed);
   checked("Overlapping native targets and an undisclosed Delete action stop before input.");
   controls = [{ name: "Search" }];
@@ -1957,9 +2041,11 @@ try {
   assert.ok(pendingPress);
   assert.equal(received.length, pressed);
   controls = [{ name: "Send", disabled: true }];
+  plans.push({ mode: "done", reply: "Send is off now. Nothing was sent." });
   assistant.command({ kind: "accept", requestId: pendingPress.requestId });
   await idle();
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(received.length, pressed);
   checked(
     "Duplicate, disabled, mismatched and truncated controls do not trigger a local click. Approval rechecks Send.",
@@ -2131,7 +2217,7 @@ try {
     drawing([{ kind: "path", points: [...corners, corners[0]] }]),
   );
   assert.equal(outline.error, null);
-  assert.equal(received.slice(startOutline).filter((item) => item.name === "click").length, 13);
+  assert.equal(received.slice(startOutline).filter((item) => item.name === "drag").length, 12);
   const modelCount = requests.length;
   await turn("Press left.");
   assert.equal(requests.length, modelCount);
@@ -2163,7 +2249,8 @@ try {
   );
   assert.equal(shortEdits.error, null);
   const editable = received.slice(rowStart);
-  assert.equal(editable.filter(({ name }) => name === "click").length, 6);
+  assert.equal(editable.filter(({ name }) => name === "click").length, 1);
+  assert.equal(editable.filter(({ name }) => name === "drag").length, 3);
   assert.deepEqual(
     editable.filter(({ name }) => name === "type_text").map(({ args }) => args.text),
     ["Frost"],
@@ -2244,22 +2331,26 @@ try {
   controls = [];
   const releaseEdit = await hold(connect, edit);
   say("On the left.", true);
+  plans.push(lookAgain);
   switched = true;
   releaseEdit();
   await idle();
   switched = false;
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(latest().queued, 0);
   assert.equal(received.length, actionCount);
   const releaseStale = await hold(connect, edit);
   fixedFrame = 73;
+  plans.push(lookAgain);
   releaseStale();
   await idle();
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(received.length, actionCount);
   fixedFrame = undefined;
   checked(
-    "Invalid plans, hidden points, button overlap, stale regions or changed windows stop all edits before input.",
+    "Invalid plans, hidden points, button overlap, stale regions or changed windows stop all edits before input. A changed window or region gets a new look.",
   );
   assistant.command({ kind: "clear" });
   const subject = { kind: "near", x: 740, y: 320, x2: 820, y2: 352, side: "below" };
@@ -2351,11 +2442,16 @@ try {
   assert.equal(requests.length, after);
   assert.equal(received.length, actionCount);
   checked("Revocation during a capture or a decision cancels the request and its queue");
+  const controlPrompts = requests.filter((prompt) => prompt.includes('"control":true'));
+  assert.ok(controlPrompts.length > 0);
   for (const prompt of requests)
-    for (const provider of ["codex", "claude"] as const)
-      assert.doesNotMatch(redactSecrets(screenAssistantPrompt(provider, prompt)), /\[redacted-unscanned\]/u);
+    for (const provider of ["codex", "claude"] as const) {
+      const sent = redactMcpValues(screenAssistantPrompt(provider, prompt), ["private-value"], redactSecrets);
+      assert.doesNotMatch(sent, /\[redacted-unscanned\]/u);
+      assert.ok(sent.endsWith(prompt.slice(prompt.lastIndexOf("\n"))));
+    }
   checked(
-    "The model receives the decision format for point, click, queue and drawing requests after secret redaction.",
+    "The model receives the decision format and the full session state for point, click, queue, control and drawing requests after the app server mask.",
   );
   await run(assistant.stop());
   assistant.close();

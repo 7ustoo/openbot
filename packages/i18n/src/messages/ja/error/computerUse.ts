@@ -5,8 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "この OpenBot ビルドにはドラッグするアプリケーションがありません。",
   "error.computerUse.helpWindowChanged": "ドラッグを開始する前に、権限のヘルプウィンドウが変わりました。",
   "error.computerUse.noAppToShow": "この OpenBot ビルドには表示するアプリケーションがありません。",
-  "error.computerUse.fastModel":
-    "GPT Terra が使える Codex アカウントか、Haiku が使える Claude アカウントを使用してください。",
+  "error.computerUse.screenModel": "Glide には、モデルが利用可能な Codex または Claude のエージェントが必要です。",
   "error.computerUse.assistantFailed": "アシスタントはこの手順を完了できませんでした。もう一度お試しください。",
   "error.computerUse.findTarget":
     "この項目を見つけるには、画面へのアクセスを許可してください。項目にポインタを合わせて「Mark here」と言うこともできます。",
@@ -19,8 +18,6 @@ export const messages = {
   "error.computerUse.changed": "対象のウィンドウが変わりました。次の操作を指示してください。",
   "error.computerUse.backgroundDrag":
     "このウィンドウでドラッグするにはポインターを動かす必要があるため、操作を停止しました。",
-  "error.computerUse.canvasChanged":
-    "描画を確認できませんでした。キャンバスを表示したまま、次の操作を指示してください。",
   "error.computerUse.limit": "タスクを一時停止しました。続行するには指示してください。",
   "error.computerUse.noDriver": "このコンピューターには Computer Use ドライバーがありません。",
   "error.computerUse.socketPathTooLong":

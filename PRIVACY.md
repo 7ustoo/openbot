@@ -2117,6 +2117,15 @@ Network traffic can also occur when:
   transcript is not added to the chat; no recording is kept. OpenAI handles the audio and the text
   under its own policy and the user's ChatGPT plan. The setting is saved in `speech-preference.json`
   in the application data folder. It is off by default;
+- the user turns on Codex live voice in **Settings → Glide** and speaks to Glide. OpenBot opens a
+  realtime voice session with OpenAI through the default Codex sign-in of this computer, as above,
+  also when Glide uses an agent on a joined server. The session starts when the microphone turns
+  on. The microphone audio then goes from this computer to OpenAI, and the spoken reply comes back,
+  until the user mutes the microphone or closes Glide. OpenAI gets the Glide voice instructions and
+  the voice name. It does not get screen pictures or the chat history. The voice sends each request
+  to Glide on this computer, not to the agent's chat. Glide's short reply, with secrets masked, then
+  goes to OpenAI to be spoken. No transcript or recording is kept. The setting is saved in the
+  local storage of the app window. It is off by default;
 - a member of a server that this computer hosts starts live voice in an agent's chat from their
   desktop or phone. The member's device sends a WebRTC offer to this computer through the Team API,
   and OpenBot answers it as above, with the Codex sign-in of this computer: the call uses the ChatGPT

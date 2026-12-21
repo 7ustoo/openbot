@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "OpenBot'un bu derlemesinde sürüklenecek uygulama yok.",
   "error.computerUse.helpWindowChanged": "Sürükleme başlamadan önce izin yardım penceresi değişti.",
   "error.computerUse.noAppToShow": "OpenBot'un bu derlemesinde gösterilecek uygulama yok.",
-  "error.computerUse.fastModel": "GPT Terra içeren bir Codex hesabı veya Haiku içeren bir Claude hesabı kullanın.",
+  "error.computerUse.screenModel": "Glide, modeli kullanılabilir olan bir Codex veya Claude ajanı gerektirir.",
   "error.computerUse.assistantFailed": "Asistan bu adımı tamamlayamadı. Tekrar deneyin.",
   "error.computerUse.findTarget":
     "Bu öğeyi bulmak için ekran erişimine izin verin. Ayrıca işaretçiyi öğenin üzerine getirip “Mark here” diyebilirsiniz.",
@@ -17,8 +17,6 @@ export const messages = {
   "error.computerUse.changed": "Hedef pencere değişti. Şimdi ne yapmam gerektiğini söyleyin.",
   "error.computerUse.backgroundDrag":
     "Bu pencerede sürükleme yapmak için işaretçinizi hareket ettirmem gerekiyor. İşlemi durdurdum.",
-  "error.computerUse.canvasChanged":
-    "Çizimi doğrulayamadım. Tuvali görünür tutun ve şimdi ne yapmam gerektiğini söyleyin.",
   "error.computerUse.limit": "Bu görevi duraklattım. Devam etmemi isteyin.",
   "error.computerUse.noDriver": "Bu bilgisayarda Bilgisayar Kullanımı sürücüsü yok.",
   "error.computerUse.socketPathTooLong":

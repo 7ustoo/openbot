@@ -43,6 +43,7 @@ const assistant = new ScreenAssistant({
     checkButton: unexpected,
     navigationWithoutField: unexpected,
     containsPoints: unexpected,
+    focusAt: unexpected,
     prepareClick: unexpected,
     perform: unexpected,
   },
@@ -233,7 +234,7 @@ try {
   assert.deepEqual(latest().reply, {
     text: "90 ms below the goal.",
     color: "#ff423d",
-    size: 24,
+    size: 27,
     position: { kind: "at", x: 1000, y: 1000 },
   });
   local("Move your answer to 160px, 430px.", true);

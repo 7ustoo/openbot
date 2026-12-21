@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Diese Version von OpenBot hat keine Anwendung zum Ziehen.",
   "error.computerUse.helpWindowChanged": "Das Hilfefenster für Berechtigungen wurde geändert, bevor das Ziehen begann.",
   "error.computerUse.noAppToShow": "Diese Version von OpenBot hat keine Anwendung zum Anzeigen.",
-  "error.computerUse.fastModel": "Verwende ein Codex-Konto mit GPT Terra oder ein Claude-Konto mit Haiku.",
+  "error.computerUse.screenModel": "Glide braucht einen Codex- oder Claude-Agenten, dessen Modell verfügbar ist.",
   "error.computerUse.assistantFailed": "Der Assistent konnte diesen Schritt nicht abschließen. Versuche es erneut.",
   "error.computerUse.findTarget":
     "Erlaube den Bildschirmzugriff, um dieses Element zu finden. Du kannst auch den Mauszeiger dorthin bewegen und „Mark here“ sagen.",
@@ -18,8 +18,6 @@ export const messages = {
   "error.computerUse.changed": "Das Zielfenster hat sich geändert. Sag mir, was ich als Nächstes tun soll.",
   "error.computerUse.backgroundDrag":
     "Ich kann in diesem Fenster nur mit deinem Mauszeiger ziehen. Ich habe angehalten.",
-  "error.computerUse.canvasChanged":
-    "Ich konnte die Zeichnung nicht prüfen. Lass die Zeichenfläche sichtbar und sag mir, was ich als Nächstes tun soll.",
   "error.computerUse.limit": "Ich habe die Aufgabe angehalten. Bitte mich, fortzufahren.",
   "error.computerUse.noDriver": "Dieser Computer hat keinen Treiber für die Computersteuerung.",
   "error.computerUse.socketPathTooLong":

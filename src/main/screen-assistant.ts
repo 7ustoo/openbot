@@ -15,7 +15,7 @@ import {
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import type { AppTranslate } from "@openbot/i18n";
 import { isFixedSourceText, sourceText } from "@openbot/i18n/source";
-import { redactSecrets } from "@openbot/logging";
+import { createOpenBotLogger, redactSecrets, toLogValue } from "@openbot/logging";
 import { Cause, Deferred, Effect, Fiber, Result } from "effect";
 import type { Point } from "electron";
 import {
@@ -70,6 +70,7 @@ import {
   pointerClick,
   pointPrompt,
   quickReply,
+  voiceFiller,
 } from "./screen-assistant-plan";
 import {
   DEFAULT_REPLY_STYLE,
@@ -84,6 +85,10 @@ import {
 } from "./screen-assistant-reply";
 import { localShapes } from "./screen-assistant-shapes";
 import { ScreenSpeech } from "./screen-assistant-speech";
+
+const logger = createOpenBotLogger("screen-assistant");
+const logsRequestText = !!process.env.ELECTRON_RENDERER_URL;
+
 import { type ScreenTargetTracker, trackScreenTarget } from "./screen-assistant-tracking";
 
 export interface ScreenAssistantOptions {
@@ -98,6 +103,7 @@ export interface ScreenAssistantOptions {
     | "checkButton"
     | "navigationWithoutField"
     | "containsPoints"
+    | "focusAt"
     | "prepareClick"
     | "perform"
     | "finish"
@@ -157,6 +163,9 @@ interface PendingAction {
 
 const APPROVAL_MS = 60_000;
 const MAX_STEPS = 48;
+const WINDOW_RECOVERIES = 2;
+const WINDOW_CHANGED =
+  "The screen or the front window changed before Glide finished the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request. If the right window is not in front, focus its app yourself.";
 const WATCH_SAMPLE_MS = 550;
 const FIRST_WATCH_SAMPLE_MS = 90;
 const UNCHANGED_SAMPLES = 20;
@@ -235,6 +244,14 @@ function phrase(text: string): string {
     .toLowerCase()
     .replace(/[.,!?]+$/gu, "")
     .trim();
+}
+
+function actionResult(actions: readonly AssistantAction[], summary: string | undefined, changed: boolean): string {
+  const pages = actions.flatMap((action) => (action.kind === "open" ? [action.url] : []));
+  if (pages.length === actions.length)
+    return `Opened ${pages.join(" and ")} in a new tab of the browser of the user and brought the browser to the front. The page is open even if the user has since switched to another app.`;
+  const sent = summary?.replace(/[.\s]+$/u, "");
+  return `Input sent${sent ? `: ${sent}` : ""}. ${changed ? "Visible change detected. " : ""}Check the current screen before assuming success.`;
 }
 
 export class ScreenAssistant {
@@ -423,6 +440,10 @@ export class ScreenAssistant {
     const surface = this.#speech.surface(utteranceId);
     const text = redactSecrets(command.text.trim());
     const words = phrase(text);
+    if (command.voice && voiceFiller(words, Boolean(this.#pendingRequest))) {
+      logger.info("Glide ignored a voice filler.", { chars: text.length });
+      return;
+    }
     if (/^(?:clear|cancel) (?:the )?(?:queue|waiting requests)$/u.test(words)) {
       this.command({ kind: "clearQueue" });
       return;
@@ -521,6 +542,14 @@ export class ScreenAssistant {
       annotation,
       replyRequest,
     };
+    logger.info("Glide received a request.", {
+      source: request.source,
+      chars: text.length,
+      busy: this.#view.busy,
+      queued: this.#queue.length,
+      correction,
+      ...(logsRequestText ? { text: redactSecrets(text) } : {}),
+    });
     if ((this.#view.busy || this.#pending) && !correction && !this.#watching) {
       if (this.#queue.length >= SCREEN_ASSISTANT_QUEUE_LIMIT)
         throw new Error(sourceText("error.computerUse.queueFull"));
@@ -558,7 +587,7 @@ export class ScreenAssistant {
         return;
       }
       this.#updates = [this.#updates, text].filter(Boolean).join("\n").slice(-SCREEN_ASSISTANT_TEXT);
-      this.#start(this.#loop(this.#updates, false, utteranceId, replyRequest));
+      this.#start(this.#recovered(this.#loop(this.#updates, false, utteranceId, replyRequest)));
       return;
     }
     this.#target = null;
@@ -632,7 +661,7 @@ export class ScreenAssistant {
         this.#queue.shift();
       }
       if (update !== text) this.#show({});
-      return this.#loop(update, false, utteranceId, replyRequest);
+      return this.#recovered(this.#loop(update, false, utteranceId, replyRequest));
     }
     this.#following = false;
     const question = this.#pointQuestion;
@@ -668,7 +697,7 @@ export class ScreenAssistant {
       return this.#drive(command);
     }
     this.#watching = /^(?:watch|monitor|follow the action)\b/iu.test(text);
-    return this.#loop(null, false, utteranceId, replyRequest);
+    return this.#recovered(this.#loop(null, false, utteranceId, replyRequest));
   }
 
   #decide(requestId: string, approved: boolean): void {
@@ -682,12 +711,15 @@ export class ScreenAssistant {
       return;
     }
     this.#start(
-      this.#approve(pending).pipe(
-        Effect.andThen(() => {
-          this.#result = `The user approved this exact step. Input sent: ${pending.plan.summary}`;
-          this.#record(this.#result);
-          return this.#loop(null, true);
-        }),
+      this.#recovered(
+        this.#approve(pending).pipe(
+          Effect.andThen(() => {
+            this.#result = `The user approved this exact step. Input sent: ${pending.plan.summary}`;
+            this.#record(this.#result);
+            return this.#loop(null, true);
+          }),
+        ),
+        true,
       ),
     );
   }
@@ -702,6 +734,27 @@ export class ScreenAssistant {
     }
     return yield* this.#execute(pending.plan, pending.target, { confirmed: true, buttons: pending.buttons });
   });
+
+  #recovered(task: Effect.Effect<void, Error>, verify = false, left = WINDOW_RECOVERIES): Effect.Effect<void, Error> {
+    return task.pipe(
+      Effect.catch((error) => {
+        if (
+          left <= 0 ||
+          error.message !== sourceText("error.computerUse.changed") ||
+          this.#pending ||
+          !this.#options.sharing() ||
+          this.#options.desktop.stopped()
+        )
+          return Effect.fail(error);
+        logger.info("Glide looks again after the screen changed.", { left });
+        this.#target = null;
+        this.#previewAt(null);
+        this.#observation.invalidate();
+        this.#result = WINDOW_CHANGED;
+        return this.#recovered(this.#loop(null, verify), verify, left - 1);
+      }),
+    );
+  }
 
   #start(task: Effect.Effect<void, Error>, replacement?: AssistantPlan): void {
     this.#pace = null;
@@ -721,6 +774,7 @@ export class ScreenAssistant {
           Effect.sync(() => {
             if (revision !== this.#revision || Cause.hasInterruptsOnly(cause)) return;
             const failure = Cause.findError(cause);
+            logger.warn("A Glide task failed.", toLogValue(Cause.squash(cause)));
             const message =
               Result.isSuccess(failure) && isFixedSourceText(failure.success.message)
                 ? failure.success.message
@@ -1125,6 +1179,7 @@ export class ScreenAssistant {
     let separateClick = false;
     let dragUnavailable = false;
     let checkWindow = true;
+    let refocused = 0;
     for (let step = 0; step < MAX_STEPS; step++) {
       if (desktop.stopped()) return yield* Effect.fail(new Error(sourceText("error.computerUse.stoppedByUser")));
       const screen = options.sharing();
@@ -1260,6 +1315,7 @@ export class ScreenAssistant {
       const ink: PendingInk | null =
         (streamMarks || streamReply) && !verify && cleared === this.#cleared ? { target, screen, marks: [] } : null;
       this.#ink = ink;
+      const asked = performance.now();
       const decision = options.step(
         prompt,
         image?.jpeg,
@@ -1294,10 +1350,35 @@ export class ScreenAssistant {
         this.#queue.length = 0;
         return;
       }
-      if (abandoned) return;
+      if (abandoned) {
+        if (cleared !== this.#cleared) return;
+        logger.info("Glide dropped a step because the front window changed.", { step });
+        return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
+      }
       if (ink) this.#view = { ...this.#view, model: answer.model };
       else this.#show({ model: answer.model });
       const plan = assistantPlan(redactSecrets(answer.text), canvas, clicks, positions);
+      logger.info("Glide planned a step.", {
+        step,
+        source: this.#source,
+        update: update !== null,
+        requestChars: context.request.length,
+        screen,
+        control,
+        front: target?.appName ?? null,
+        model: answer.model,
+        ms: Math.round(performance.now() - asked),
+        mode: plan?.mode ?? null,
+        actions: plan?.actions?.map((action) => action.kind) ?? [],
+        ...(logsRequestText
+          ? {
+              request: redactSecrets(update ?? context.request),
+              clicks,
+              state: redactSecrets(prompt.slice(prompt.lastIndexOf("\n") + 1)).slice(0, 4000),
+              answer: redactSecrets(answer.text).slice(0, 800),
+            }
+          : {}),
+      });
       if (!plan?.actions) this.#previewAt(null);
       if (!plan || (drawings && plan.actions)) return yield* Effect.fail(failed());
       checkWindow = !plan.actions?.some((action) => action.kind !== "wait");
@@ -1336,12 +1417,43 @@ export class ScreenAssistant {
         return yield* Effect.fail(new Error(sourceText("error.computerUse.backgroundDrag")));
       if (plan.actions && (!control || !desktop.available()))
         return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
+      const outside = target ? plan.actions?.find((action) => !desktop.containsPoints([action], target)) : undefined;
+      if (outside && "x" in outside && refocused < WINDOW_RECOVERIES) {
+        refocused++;
+        this.#previewAt(null);
+        const shown = yield* desktop.focusAt(outside.x, outside.y);
+        if (shown) yield* this.#front(false);
+        this.#observation.invalidate();
+        history.clear();
+        checkWindow = false;
+        this.#result = shown
+          ? `Your last step pointed at ${shown.appName}, which was not in front. Glide brought it to the front and sent no other input. Inspect this fresh picture and plan the step again in that window.`
+          : "Your last step pointed outside the front window, so Glide sent no input. Act only inside the front window. To use another app, focus it in a separate step first.";
+        logger.info("Glide focused the window under a step.", { app: shown?.appName ?? null });
+        continue;
+      }
+      const editEnds: AssistantAction[] = plan.edits
+        ? (plan.actions ?? []).flatMap((action) =>
+            action.kind === "drag"
+              ? [
+                  { kind: "click", x: action.x, y: action.y },
+                  { kind: "click", x: action.x2, y: action.y2 },
+                ]
+              : [],
+          )
+        : [];
       const candidates =
-        !direct && target && plan.actions?.some((action) => action.kind === "click")
+        !direct && target && (editEnds.length || plan.actions?.some((action) => action.kind === "click"))
           ? yield* desktop.buttons(target)
           : buttons;
       const bound = bindButtons(candidates, plan.actions ?? [], labels, options.surface.display);
-      if (!bound || bound.some((button) => button && (plan.edits || !visiblePoint(options.surface, button.center))))
+      const editEndButtons = bindButtons(candidates, editEnds, [], options.surface.display);
+      if (
+        !bound ||
+        !editEndButtons ||
+        editEndButtons.some(Boolean) ||
+        bound.some((button) => button && (plan.edits || !visiblePoint(options.surface, button.center)))
+      )
         return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
       const click = plan.actions?.[0];
       if (reference && click) {
@@ -1456,9 +1568,15 @@ export class ScreenAssistant {
       if (!outcome.success) return;
       if (check && !(yield* this.#checkResult(check))) {
         this.#queue.length = 0;
-        if (plan.edits) return yield* Effect.fail(new Error(sourceText("error.computerUse.canvasChanged")));
-        this.#result =
-          "The expected area did not visibly change after the input. The result is uncertain. Explain what you can see and ask the user how to proceed. No more inputs.";
+        if (plan.edits) {
+          if (plan.memory !== undefined) this.#memory = plan.memory;
+          this.#record(
+            `Unverified edits: ${plan.summary}. Glide sent them, but the picture did not change as expected. Check the latest picture before you draw again.`,
+          );
+        }
+        this.#result = plan.edits
+          ? `Glide sent these edits: ${plan.summary}. The picture near them did not change as expected. Look at this fresh picture. In one short sentence, say what is drawn now, then ask the user if you should draw the missing part again. No more inputs.`
+          : "The expected area did not visibly change after the input. The result is uncertain. Explain what you can see and ask the user how to proceed. No more inputs.";
         verify = true;
         history.clear();
         continue;
@@ -1480,9 +1598,7 @@ export class ScreenAssistant {
               : plan;
         this.#show(renderPlan(this.#replyStyle, this.#view, visible, hidden === this.#pointerHidden));
       }
-      this.#result = plan.actions
-        ? `Input sent: ${plan.summary}. ${check ? "Visible change detected." : ""} Check the current screen before assuming success.`
-        : "Observed screen.";
+      this.#result = plan.actions ? actionResult(plan.actions, plan.summary, Boolean(check)) : "Observed screen.";
       if (plan.actions) this.#record(this.#result);
       if (plan.mode !== "continue" && plan.mode !== "follow") this.#following = false;
       if ((clicks && plan.actions) || verify || (plan.mode !== "continue" && plan.mode !== "watch")) return;

@@ -6,7 +6,7 @@ export const messages = {
   "error.computerUse.helpWindowChanged":
     "La finestra della guida ai permessi è cambiata prima dell’inizio del trascinamento.",
   "error.computerUse.noAppToShow": "Questa build di OpenBot non ha alcuna applicazione da mostrare.",
-  "error.computerUse.fastModel": "Usa un account Codex con GPT Terra o un account Claude con Haiku.",
+  "error.computerUse.screenModel": "Glide richiede un agente Codex o Claude con un modello disponibile.",
   "error.computerUse.assistantFailed": "L’assistente non ha potuto completare questo passaggio. Riprova.",
   "error.computerUse.findTarget":
     "Consenti l’accesso allo schermo per trovare questo elemento. Puoi anche spostare il puntatore su di esso e dire «Mark here».",
@@ -19,8 +19,6 @@ export const messages = {
   "error.computerUse.changed": "La finestra di destinazione è cambiata. Dimmi cosa fare ora.",
   "error.computerUse.backgroundDrag":
     "Non posso trascinare in questa finestra senza spostare il puntatore. Ho interrotto l’azione.",
-  "error.computerUse.canvasChanged":
-    "Non ho potuto verificare il disegno. Mantieni visibile l’area di disegno e dimmi cosa fare ora.",
   "error.computerUse.limit": "Ho sospeso l’attività. Chiedimi di continuare.",
   "error.computerUse.noDriver": "Questo computer non ha un driver per il Controllo del computer.",
   "error.computerUse.socketPathTooLong":

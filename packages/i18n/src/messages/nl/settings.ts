@@ -470,7 +470,7 @@ export const messages = {
   "settings.glide.start.microphone.description": "Glide luistert zodra het opent.",
   "settings.glide.start.screen.title": "Scherm delen",
   "settings.glide.start.screen.description":
-    "Glide vraagt het scherm te zien en te gebruiken zodra het opent. Je bevestigt het elke keer.",
+    "Glide ziet en gebruikt het scherm zodra het opent. Het vraagt niet elke keer.",
   "settings.glide.reply.title": "Antwoorden op het scherm",
   "settings.glide.replySize.title": "Tekstgrootte",
   "settings.glide.replySize.description": "Glide gebruikt deze grootte als het model er geen kiest.",
@@ -487,11 +487,20 @@ export const messages = {
   "settings.glide.replyColor.green": "Groen",
   "settings.glide.replyColor.orange": "Oranje",
   "settings.glide.replyColor.pink": "Roze",
+  "settings.glide.choice.title": "Agent en model",
+  "settings.glide.agent.title": "Agent",
+  "settings.glide.agent.description":
+    "Glide gebruikt de provider en het account van deze agent. Huidige agent volgt de open chat.",
+  "settings.glide.agent.current": "Huidige agent",
   "settings.glide.model.title": "Model",
-  "settings.glide.model.description":
-    "Het snelle model antwoordt eerder. Het model van de agent kan moeilijkere taken doen.",
-  "settings.glide.model.fast": "Snel model",
+  "settings.glide.model.description": "Kies het model van de agent of een ander model van de provider.",
   "settings.glide.model.agent": "Model van de agent",
+  "settings.glide.fastMode.title": "Snelle modus",
+  "settings.glide.fastMode.description":
+    "Het model antwoordt eerder en gebruikt meer van het gebruik van je abonnement.",
+  "settings.glide.liveVoice.title": "Codex live spraak",
+  "settings.glide.liveVoice.description":
+    "Glide praat met je via OpenAI live spraak met de Codex-aanmelding van deze computer. Je stem en de antwoorden van Glide gaan naar OpenAI.",
   "settings.tab.profile.title": "Profiel",
   "settings.tab.profile.description": "Beheer hoe je in OpenBot verschijnt.",
   "settings.tab.mobileConnect.title": "Mobile Connect",

@@ -38,6 +38,7 @@ export interface AssistantDesktopOptions {
   agentColor?: string | null;
   serverName: string;
   permitted: () => boolean;
+  openPage?: (url: string) => Effect.Effect<void, unknown>;
 }
 
 export type AssistantTarget = Pick<DriverWindow, "pid" | "windowId" | "appName" | "bounds" | "title"> & {
@@ -360,6 +361,27 @@ export class ScreenAssistantDesktop {
     return yield* Effect.fail(changed());
   });
 
+  readonly focusAt = Effect.fn("ScreenAssistant.focusAt")(function* (
+    this: ScreenAssistantDesktop,
+    x: number,
+    y: number,
+  ) {
+    const display = this.#options.display;
+    const shown = (yield* this.#windows()).find((window) =>
+      pointInWindow(display, window.bounds, window.bounds.width, x, y),
+    );
+    if (
+      !shown ||
+      shown.topmost ||
+      shown.pid === process.pid ||
+      shown.appName === "SecurityAgent" ||
+      sensitiveApp.test(shown.appName)
+    )
+      return null;
+    yield* this.#call("bring_to_front", { pid: shown.pid, window_id: shown.windowId });
+    return shown;
+  }).bind(this);
+
   containsPoints(actions: readonly AssistantAction[], target: AssistantTarget | null): boolean {
     const inside = (x: number, y: number) =>
       target && pointInWindow(this.#options.display, target.bounds, target.bounds.width, x, y);
@@ -465,6 +487,11 @@ export class ScreenAssistantDesktop {
     if (action.kind === "wait") return yield* Effect.sleep(action.ms);
     if (action.kind === "launch" || action.kind === "focus")
       return yield* this.#activate(action.app, action.kind === "launch");
+    if (action.kind === "open") {
+      const { openPage } = this.#options;
+      if (!openPage) return yield* Effect.fail(refused());
+      return yield* openPage(action.url).pipe(Effect.mapError(refused));
+    }
     const current = follow ? yield* this.#followed(expected, follow) : yield* this.#verify(expected);
     const { pid, windowId, bounds } = current;
     const target = { pid, window_id: windowId };

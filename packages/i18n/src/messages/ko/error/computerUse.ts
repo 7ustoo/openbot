@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "이 OpenBot 빌드에는 끌어올 애플리케이션이 없어요.",
   "error.computerUse.helpWindowChanged": "끌기를 시작하기 전에 권한 도움말 창이 바뀌었어요.",
   "error.computerUse.noAppToShow": "이 OpenBot 빌드에는 표시할 애플리케이션이 없어요.",
-  "error.computerUse.fastModel": "GPT Terra를 지원하는 Codex 계정이나 Haiku를 지원하는 Claude 계정을 사용하세요.",
+  "error.computerUse.screenModel": "Glide에는 모델을 사용할 수 있는 Codex 또는 Claude 에이전트가 필요합니다.",
   "error.computerUse.assistantFailed": "어시스턴트가 이 단계를 완료하지 못했습니다. 다시 시도하세요.",
   "error.computerUse.findTarget":
     "이 항목을 찾으려면 화면 접근을 허용하세요. 항목 위로 포인터를 옮기고 “Mark here”라고 말해도 됩니다.",
@@ -16,7 +16,6 @@ export const messages = {
   "error.computerUse.enable": "앱을 제어하려면 OpenBot에서 컴퓨터 사용을 켜고 화면 접근을 허용하세요.",
   "error.computerUse.changed": "대상 창이 바뀌었습니다. 다음에 할 작업을 알려 주세요.",
   "error.computerUse.backgroundDrag": "이 창에서 드래그하려면 포인터를 움직여야 해서 작업을 멈췄습니다.",
-  "error.computerUse.canvasChanged": "그림을 확인하지 못했습니다. 캔버스를 화면에 표시한 채로 다음 작업을 알려 주세요.",
   "error.computerUse.limit": "작업을 일시 중지했습니다. 계속하려면 요청해 주세요.",
   "error.computerUse.noDriver": "이 컴퓨터에는 컴퓨터 제어 드라이버가 없어요.",
   "error.computerUse.socketPathTooLong":

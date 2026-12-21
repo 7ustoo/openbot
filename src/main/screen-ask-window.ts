@@ -13,13 +13,17 @@ import {
   type ScreenAskTarget,
   type ScreenAskWorkspace,
   type ScreenAssistantCommand,
+  type ScreenAssistantLiveEvent,
+  type ScreenAssistantView,
   type ScreenShortcutStatuses,
   screenAskPanel,
+  type VoiceLiveSession,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Deferred, Effect } from "effect";
 import type { BrowserWindow, Display, Point, Rectangle } from "electron";
+import type { LiveVoiceRoute } from "../backend/agent/live-voice";
 import type { ScreenCaptureFailed } from "../backend/agent/screen-capture";
 import { DesktopShortcut, type DesktopShortcutOptions } from "./desktop-shortcut";
 import { forceActivateX11Window } from "./linux-x11-activation";
@@ -33,8 +37,8 @@ const STANDBY_DELAY_MS = 1_500;
 const DRAFT_LIFETIME_MS = 60_000;
 const SESSION_PANEL = { width: 432, height: 360 };
 const COMPACT_PANEL = { width: 380, height: 128 };
-const QUICK_PANEL = { width: 376, height: 64 };
-const QUICK_CONTROLS = { width: 376, height: 196 };
+const QUICK_PANEL = { width: 376, height: 52 };
+const QUICK_CONTROLS = { width: 376, height: 184 };
 
 type ScreenAskDisplay = Pick<Display, "id" | "label" | "scaleFactor" | "bounds" | "workArea">;
 
@@ -61,6 +65,18 @@ interface ScreenAskOptions extends DesktopShortcutOptions {
   loadWindow: (window: BrowserWindow) => Promise<void>;
   showInDock: (target: ScreenAskTarget, displayId: number) => boolean;
   reportFailure: (reason: "permission" | "denied" | "capture" | "send") => void;
+  liveVoice: {
+    start: (sdp: string, route: LiveVoiceRoute) => Effect.Effect<VoiceLiveSession, Error>;
+    say: (sessionId: string, text: string) => void;
+    stop: (sessionId: string) => Effect.Effect<void>;
+  };
+}
+
+interface GlideLiveVoice {
+  readonly sessionId: string;
+  readonly entry: SelectionWindow;
+  reply: string | null;
+  confirmation: string | null;
 }
 
 interface SelectionWindow {
@@ -119,6 +135,7 @@ export class ScreenAskWindowController {
   #standbyFailed = false;
   #destroyed = false;
   readonly #followed = new WeakSet<BrowserWindow>();
+  #live: GlideLiveVoice | null = null;
 
   constructor(options: ScreenAskOptions) {
     this.#options = options;
@@ -274,7 +291,8 @@ export class ScreenAskWindowController {
     }
     if (this.#selection?.opened) this.close();
     try {
-      this.#start({ ...workspace, agentId: target?.agentId ?? workspace.agentId }, quick);
+      const agentId = target?.agentId ?? (quick ? glideAgentId(workspace) : undefined) ?? workspace.agentId;
+      this.#start({ ...workspace, agentId }, quick);
     } catch {
       this.close();
       this.#options.reportFailure("capture");
@@ -518,6 +536,66 @@ export class ScreenAskWindowController {
     this.#assistantFor(command)?.command(command);
   }
 
+  readonly startLive = Effect.fn("ScreenAsk.startLive")(function* (this: ScreenAskWindowController, sdp: string) {
+    const entry = this.#selection;
+    if (!entry || !this.#liveAllowed(entry))
+      return yield* Effect.fail(new Error(sourceText("error.backend.windowUnavailable")));
+    yield* this.stopLive();
+    const window = entry.window;
+    let sessionId = "";
+    const send = (event: ScreenAssistantLiveEvent) => {
+      if (event.sessionId && !window.isDestroyed()) sendToRenderer(window, IPC_ENDPOINTS.screenAsk.liveEvent, event);
+    };
+    const started = yield* this.#options.liveVoice.start(sdp, {
+      request: (text) => {
+        if (this.#live?.sessionId === sessionId && this.#liveAllowed(entry)) send({ type: "request", sessionId, text });
+      },
+      ended: (error) => {
+        if (this.#live?.sessionId === sessionId) this.#live = null;
+        send({ type: "ended", sessionId, error });
+      },
+    });
+    sessionId = started.sessionId;
+    if (!this.#liveAllowed(entry)) {
+      yield* this.#options.liveVoice.stop(sessionId);
+      return yield* Effect.fail(new Error(sourceText("error.backend.windowUnavailable")));
+    }
+    this.#live = { sessionId, entry, reply: null, confirmation: null };
+    return started;
+  }).bind(this);
+
+  stopLive(sessionId?: string): Effect.Effect<void> {
+    const live = this.#live;
+    if (!live || (sessionId !== undefined && live.sessionId !== sessionId)) return Effect.void;
+    this.#live = null;
+    return this.#options.liveVoice.stop(live.sessionId);
+  }
+
+  #liveAllowed(entry: SelectionWindow): boolean {
+    return (
+      entry === this.#selection &&
+      entry.shown &&
+      !entry.window.isDestroyed() &&
+      entry.window.isVisible() &&
+      entry.session?.kind === "quick" &&
+      this.modeAvailable &&
+      this.#workspace?.glide?.liveVoice === true
+    );
+  }
+
+  #speak(entry: SelectionWindow, view: ScreenAssistantView): void {
+    const live = this.#live;
+    if (!live || live.entry !== entry) return;
+    const confirmation = view.confirmation?.text ?? null;
+    if (confirmation && confirmation !== live.confirmation) this.#options.liveVoice.say(live.sessionId, confirmation);
+    live.confirmation = confirmation;
+    if (!view.reply) live.reply = null;
+    const reply = view.busy ? null : (view.reply?.text ?? null);
+    if (!reply || reply === live.reply) return;
+    live.reply = reply;
+    this.#options.liveVoice.say(live.sessionId, reply);
+  }
+
   #assistantFor(command: ScreenAssistantCommand): AssistantSession | undefined {
     const entry = this.#selection;
     const session = entry?.session;
@@ -547,6 +625,7 @@ export class ScreenAskWindowController {
         workArea: relativeWorkArea(entry.display),
         cursor: () => this.#options.screen.getCursorScreenPoint(),
         capture: () => this.#captureFrame(session),
+        published: (view) => this.#speak(entry, view),
         sharing: () =>
           entry === this.#selection &&
           entry.session === session &&
@@ -564,6 +643,7 @@ export class ScreenAskWindowController {
     enabled: boolean,
   ) {
     const entry = this.#selection;
+    if (entry?.opened && !entry.shown && enabled) yield* untilShown(entry.window);
     if (!entry?.shown || entry.session?.kind !== "quick" || entry.snapshot || !entry.window.isVisible()) return false;
     const session = entry.session;
     if (!enabled) {
@@ -574,16 +654,17 @@ export class ScreenAskWindowController {
     }
     const workspace = this.#workspace;
     const agent = workspace?.agents.find((item) => item.id === session.agentId);
+    const savedApproval = workspace?.glide?.screen === true;
     if (
       !this.modeAvailable ||
       !agent ||
       workspace?.serverId !== session.serverId ||
       entry.confirming ||
-      !entry.window.isFocused()
+      (!savedApproval && !entry.window.isFocused())
     )
       return false;
     if (session.includeScreen) return true;
-    const approved = yield* this.#confirm(entry, agent.name, workspace.serverName, null);
+    const approved = savedApproval || (yield* this.#confirm(entry, agent.name, workspace.serverName, null));
     if (!approved || entry.session !== session || !this.modeAvailable) return false;
     entry.assistant?.close();
     entry.assistant = undefined;
@@ -813,6 +894,7 @@ export class ScreenAskWindowController {
     entry?.abort.abort();
     if (entry?.shortcutPreview === "recording") this.#options.onShortcutRecording(false);
     entry?.assistant?.close();
+    if (this.#live && this.#live.entry === entry) Effect.runFork(this.stopLive());
     if (entry?.shortcutPreview && this.available) {
       const restored = this.#shortcut.configure(this.#workspace?.shortcut ?? null);
       if (restored === "taken") this.#shortcut.configure(null);
@@ -841,4 +923,22 @@ export class ScreenAskWindowController {
     this.#shortcutListeners.clear();
     this.close();
   }
+}
+
+function untilShown(window: BrowserWindow): Effect.Effect<void> {
+  return Effect.callback<void>((resume) => {
+    const done = () => resume(Effect.void);
+    window.once("show", done);
+    window.once("closed", done);
+    return Effect.sync(() => {
+      window.off("show", done);
+      if (!window.isDestroyed()) window.off("closed", done);
+    });
+  });
+}
+
+function glideAgentId(workspace: ScreenAskWorkspace): string | undefined {
+  const chosen = workspace.glide?.agent;
+  if (chosen?.serverId !== workspace.serverId) return undefined;
+  return workspace.agents.some((agent) => agent.id === chosen.agentId) ? chosen.agentId : undefined;
 }

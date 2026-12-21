@@ -698,7 +698,12 @@ import type {
   ScreenAskWorkspace,
   ScreenShortcutStatuses,
 } from "./ipc-screen-ask";
-import type { ScreenAssistantCommand, ScreenAssistantView } from "./ipc-screen-assistant";
+import type {
+  ScreenAssistantCommand,
+  ScreenAssistantLiveEvent,
+  ScreenAssistantLiveStart,
+  ScreenAssistantView,
+} from "./ipc-screen-assistant";
 import type {
   SelectionPopupAction,
   SelectionPopupState,
@@ -1187,6 +1192,9 @@ export const IPC_ENDPOINTS = {
     assistantCommand: request<ScreenAssistantCommand, void>()("screen-ask:assistant-command"),
     takeInk: request<undefined, ScreenAssistantView>()("screen-ask:take-ink"),
     assistantView: event<ScreenAssistantView>()("screen-ask:assistant-view"),
+    startLive: request<ScreenAssistantLiveStart, VoiceLiveSession>()("screen-ask:start-live"),
+    stopLive: request<VoiceLiveStop, void>()("screen-ask:stop-live"),
+    liveEvent: event<ScreenAssistantLiveEvent>()("screen-ask:live-event"),
     setIncludeScreen: request<boolean, boolean>()("screen-ask:set-include-screen"),
     takeSnapshot: request<undefined, ScreenAskLaunch>()("screen-ask:take-snapshot"),
     ready: request<undefined, void>()("screen-ask:ready"),

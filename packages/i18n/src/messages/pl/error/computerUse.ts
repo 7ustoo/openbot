@@ -5,7 +5,7 @@ export const messages = {
   "error.computerUse.noAppToDrag": "Ta kompilacja OpenBot nie ma aplikacji do przeciągnięcia.",
   "error.computerUse.helpWindowChanged": "Okno pomocy uprawnień zmieniło się przed rozpoczęciem przeciągania.",
   "error.computerUse.noAppToShow": "Ta kompilacja OpenBot nie ma aplikacji do pokazania.",
-  "error.computerUse.fastModel": "Użyj konta Codex z modelem GPT Terra lub konta Claude z modelem Haiku.",
+  "error.computerUse.screenModel": "Glide wymaga agenta Codex lub Claude z dostępnym modelem.",
   "error.computerUse.assistantFailed": "Asystent nie mógł wykonać tego kroku. Spróbuj ponownie.",
   "error.computerUse.findTarget":
     "Zezwól na dostęp do ekranu, aby znaleźć ten element. Możesz też przesunąć na niego wskaźnik i powiedzieć „Mark here”.",
@@ -17,8 +17,6 @@ export const messages = {
     "Włącz Sterowanie komputerem w OpenBot i zezwól na dostęp do ekranu, aby sterować aplikacjami.",
   "error.computerUse.changed": "Okno docelowe się zmieniło. Powiedz mi, co zrobić dalej.",
   "error.computerUse.backgroundDrag": "Przeciąganie w tym oknie wymaga przesunięcia kursora. Zatrzymuję działanie.",
-  "error.computerUse.canvasChanged":
-    "Nie udało mi się sprawdzić rysunku. Zostaw widoczny obszar rysowania i powiedz mi, co zrobić dalej.",
   "error.computerUse.limit": "Zadanie zostało wstrzymane. Poproś mnie o kontynuację.",
   "error.computerUse.noDriver": "Ten komputer nie ma sterownika Sterowania komputerem.",
   "error.computerUse.socketPathTooLong":

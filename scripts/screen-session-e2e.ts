@@ -11,6 +11,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import { screenSessionImage } from "../src/main/screen-session-image";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
+import { glideReady, glideSharing, glideToggleShare, glideType } from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client");
@@ -130,8 +131,7 @@ try {
       page,
       "the quick panel",
       async () => {
-        for (const item of helpers())
-          if (await item.getByRole("button", { name: "Allow screen control", pressed: false }).isVisible()) return item;
+        for (const item of helpers()) if (await glideReady(item)) return item;
         return null;
       },
       (item) => item !== null,
@@ -141,8 +141,7 @@ try {
     try {
       await helper.getByRole("region", { name: "Glide", exact: true }).waitFor();
       await helper.getByRole("button", { name: "Open microphone" }).waitFor();
-      const type = helper.getByRole("button", { name: "Type a request" });
-      await type.click();
+      await glideType(helper);
       const entry = helper.getByRole("textbox");
       await entry.fill("Check the draft");
       await entry.press("Escape");
@@ -151,7 +150,7 @@ try {
         await helper.mouse.move(1, 1);
         await helper.screenshot({ path: resolve(out, "native.png"), omitBackground: true, animations: "disabled" });
       }
-      await type.click();
+      await glideType(helper);
       assert.equal(await entry.inputValue(), "Check the draft");
       if (process.argv.includes("--pictures"))
         await helper.screenshot({ path: resolve(out, "typing.png"), omitBackground: true, animations: "disabled" });
@@ -545,7 +544,6 @@ try {
   );
   page.setDefaultTimeout(15_000);
   const composer = frame.getByRole("textbox");
-  const share = frame.getByRole("button", { name: "Allow screen control" });
   const unmute = frame.getByRole("button", { name: "Open microphone" });
   const mute = frame.getByRole("button", { name: "Mute the microphone" });
   const endSession = async () => {
@@ -569,7 +567,6 @@ try {
           'html:has(iframe[name="screen-session-test"]),body:has(>iframe[name="screen-session-test"]){background:transparent!important}body:has(>iframe[name="screen-session-test"]) > :not(iframe){visibility:hidden!important}',
       });
     };
-    const type = frame.getByRole("button", { name: "Type a request" });
     const speakWhileWaiting = async (wav: string) => {
       const before = await frame.evaluate(() => window.testScreenSession.results.recordings);
       await frame.evaluate((audio) => window.testScreenSession.speak(audio), wav);
@@ -578,36 +575,55 @@ try {
       });
     };
     const send = async (text: string) => {
-      await type.click();
+      await glideType(frame);
       await composer.fill(text);
       await composer.press("Enter");
       await composer.waitFor({ state: "hidden" });
     };
-    await type.waitFor();
+    await frame.getByRole("button", { name: "More actions" }).waitFor();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
     const start = frame.getByRole("button", { name: "Start with the microphone and screen control" });
-    const revoke = frame.getByRole("button", { name: "Stop screen control", pressed: true });
     await start.click();
     await frame.waitForFunction(() => window.testScreenSession.results.confirmations === 1);
-    await share.waitFor();
+    await waitFor(
+      page,
+      "screen control off",
+      () => glideSharing(frame),
+      (on) => !on,
+    );
     await unmute.waitFor();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
     await start.click();
-    await revoke.waitFor();
+    await waitFor(
+      page,
+      "screen control on",
+      () => glideSharing(frame),
+      (on) => on,
+    );
     await mute.waitFor();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await mute.click();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 0);
-    await revoke.click();
-    await share.waitFor();
+    await glideToggleShare(frame);
+    await waitFor(
+      page,
+      "screen control off",
+      () => glideSharing(frame),
+      (on) => !on,
+    );
     await send("What changed?");
     await frame.waitForFunction(() => window.testScreenSession.results.privateRequests === 1);
     await unmute.click();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await frame.evaluate((wav) => window.testScreenSession.holdSpeech(wav), direction);
     await speakWhileWaiting(goUp);
-    await share.click();
-    await revoke.waitFor();
+    await glideToggleShare(frame);
+    await waitFor(
+      page,
+      "screen control on",
+      () => glideSharing(frame),
+      (on) => on,
+    );
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await frame.evaluate(() => window.testScreenSession.releaseSpeech());
     await mute.click();
@@ -660,8 +676,13 @@ try {
     await frame.getByRole("button", { name: "Cancel" }).click();
     await send("Send the draft.");
     await confirm.click();
-    await revoke.click();
-    await share.waitFor();
+    await glideToggleShare(frame);
+    await waitFor(
+      page,
+      "screen control off",
+      () => glideSharing(frame),
+      (on) => !on,
+    );
     await send("Text only.");
     await endSession();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);

@@ -213,8 +213,10 @@ const check = (name: string, condition: boolean) => {
 };
 let passed = false;
 try {
-  const fast = screenAssistantModel({ provider: "codex" }, [model]);
-  const standard = screenAssistantModel({ provider: "codex", fastMode: false }, [model]);
+  const fast = screenAssistantModel({ provider: "codex", model: model.id, fastMode: false }, [model], {
+    fastMode: true,
+  });
+  const standard = screenAssistantModel({ provider: "codex", model: model.id }, [model], { fastMode: false });
   assert.ok(fast && standard);
   await Effect.runPromise(
     Effect.all([warm.prepareScreen(fast), warm.prepareScreen(fast)], { concurrency: "unbounded" }),

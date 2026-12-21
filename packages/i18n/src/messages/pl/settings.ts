@@ -469,7 +469,7 @@ export const messages = {
   "settings.glide.start.microphone.description": "Glide słucha od razu po otwarciu.",
   "settings.glide.start.screen.title": "Udostępnij ekran",
   "settings.glide.start.screen.description":
-    "Glide od razu po otwarciu prosi o dostęp do ekranu. Za każdym razem to potwierdzasz.",
+    "Glide od razu po otwarciu widzi i obsługuje ekran. Nie pyta za każdym razem.",
   "settings.glide.reply.title": "Odpowiedzi na ekranie",
   "settings.glide.replySize.title": "Rozmiar tekstu",
   "settings.glide.replySize.description": "Glide używa tego rozmiaru, gdy model go nie wybierze.",
@@ -486,11 +486,19 @@ export const messages = {
   "settings.glide.replyColor.green": "Zielony",
   "settings.glide.replyColor.orange": "Pomarańczowy",
   "settings.glide.replyColor.pink": "Różowy",
+  "settings.glide.choice.title": "Agent i model",
+  "settings.glide.agent.title": "Agent",
+  "settings.glide.agent.description":
+    "Glide używa dostawcy i konta tego agenta. Bieżący agent podąża za otwartym czatem.",
+  "settings.glide.agent.current": "Bieżący agent",
   "settings.glide.model.title": "Model",
-  "settings.glide.model.description":
-    "Szybki model odpowiada wcześniej. Model agenta radzi sobie z trudniejszymi zadaniami.",
-  "settings.glide.model.fast": "Szybki model",
+  "settings.glide.model.description": "Wybierz model agenta lub inny model jego dostawcy.",
   "settings.glide.model.agent": "Model agenta",
+  "settings.glide.fastMode.title": "Tryb szybki",
+  "settings.glide.fastMode.description": "Model odpowiada wcześniej i zużywa więcej limitu Twojego planu.",
+  "settings.glide.liveVoice.title": "Głos na żywo Codex",
+  "settings.glide.liveVoice.description":
+    "Glide rozmawia z Tobą przez głos na żywo OpenAI z logowaniem do Codex na tym komputerze. Twój głos i odpowiedzi Glide trafiają do OpenAI.",
   "settings.tab.profile.title": "Profil",
   "settings.tab.profile.description": "Zarządzaj tym, jak wyglądasz w OpenBot.",
   "settings.tab.mobileConnect.title": "Mobile Connect",

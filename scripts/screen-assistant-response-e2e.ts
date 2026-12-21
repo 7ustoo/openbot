@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { ScreenAssistantView } from "@openbot/contracts/ipc";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
+import { glideCanClear, glideClear, glideReady, glideType } from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client");
@@ -112,8 +113,7 @@ try {
     page,
     "a fresh panel",
     async () => {
-      for (const p of panels())
-        if (await p.getByRole("button", { name: "Allow screen control", pressed: false }).isVisible()) return p;
+      for (const p of panels()) if (await glideReady(p)) return p;
       return null;
     },
     Boolean,
@@ -161,7 +161,7 @@ try {
     });
     let installed = false;
     for (const [key, text, kind, ...expected] of suite === "local" ? local : suite === "shapes" ? shapes : complex) {
-      await panel.getByRole("button", { name: "Type a request" }).click();
+      await glideType(panel);
       const box = panel.getByRole("textbox");
       await box.fill(text);
       const canvas = await waitFor(page, "a prepared overlay", async () => ink(), Boolean, 15000);
@@ -191,8 +191,9 @@ try {
         const host: Probe = window;
         delete host.responseSample;
       });
-      assert.ok(await panel.getByRole("button", { name: "Allow screen control", pressed: false }).isVisible());
-      assert.ok(await panel.getByRole("button", { name: "Open microphone", pressed: false }).isVisible());
+      const mute = panel.getByRole("button", { name: "Mute the microphone", pressed: true });
+      if (await mute.isVisible()) await mute.click();
+      await panel.getByRole("button", { name: "Open microphone", pressed: false }).waitFor();
       result.attempts++;
       writeReport(name, result);
       await box.press("Enter");
@@ -255,9 +256,13 @@ try {
       if (suite === "provider") assert.equal(view.model, "gpt-6.1-terra");
       if (view.error) throw Error("Glide could not complete a command.");
       await box.waitFor({ state: "hidden", timeout: 6000 });
-      const clear = panel.getByRole("button", { name: "Clear drawings and reply" });
-      await clear.click();
-      await clear.waitFor({ state: "detached" });
+      await glideClear(panel);
+      await waitFor(
+        page,
+        "the cleared drawings",
+        () => glideCanClear(panel),
+        (can) => !can,
+      );
     }
     assert.ok(result.samples.every((row) => "valid" in row && row.valid));
     result.passed = true;

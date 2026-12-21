@@ -402,6 +402,7 @@ import {
   waylandLayerShellAvailable,
   x11OverlaysShow,
 } from "./linux-wayland-output";
+import { liveVoiceOf } from "./live-voice-choice";
 import { localRoutineFeedDocument } from "./local-routine-calendar";
 import {
   formatLocalServerMembersRequest,
@@ -1542,6 +1543,18 @@ export async function createApplicationServices({
   const screenAsk = new ScreenAskWindowController({
     available: windowKind !== null && !hasSeparateAgentDisplay(process.platform),
     onShortcutRecording: (recording) => selectionSpeech.setShortcutSuspended(recording),
+    liveVoice: {
+      start: (sdp, route) =>
+        service
+          .startGlideVoice(sdp, liveVoiceOf(speech.getSettings()), route)
+          .pipe(
+            Effect.mapError((failure) =>
+              failure.cause instanceof Error ? failure.cause : new Error(sourceText("error.voice.live.disconnected")),
+            ),
+          ),
+      say: (sessionId, text) => service.sayGlideVoice(sessionId, text),
+      stop: (sessionId) => service.stopLiveVoice(sessionId),
+    },
     screen,
     ...desktopShortcuts,
     assistantSupported: (serverId) =>
@@ -1561,6 +1574,7 @@ export async function createApplicationServices({
         translate: language.translate,
         createInk: createComputerUseHighlightWindow,
         loadInk: loadScreenInkRenderer,
+        openPage: (url) => externalLinks.open(url),
       }),
     captureDisplay: (displayId, live) => {
       computerUsePermissionHelp.closeScreenRecordingHelp();

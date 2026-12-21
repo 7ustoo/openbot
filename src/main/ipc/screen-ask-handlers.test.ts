@@ -78,6 +78,8 @@ function register() {
     showChat: vi.fn(),
     openMainChat: vi.fn(),
     publishReplies: vi.fn(),
+    startLive: vi.fn(() => Effect.succeed({ sessionId: "live-1", sdp: "answer" })),
+    stopLive: vi.fn(() => Effect.void),
   };
   return { controller, call: bind(controller) };
 }
@@ -172,6 +174,7 @@ function consentWindow() {
     showInDock: () => false,
     onShortcutRecording: vi.fn(),
     stopControl: () => Effect.void,
+    liveVoice: { start: vi.fn(), say: vi.fn(), stop: vi.fn(() => Effect.void) },
   });
   const call = bind(controller);
   const sender = frame(PICKER);
@@ -239,6 +242,29 @@ describe("screen selection access", () => {
     expect(controller.showChat).toHaveBeenCalledWith(chat);
     controller.rendererId = OTHER;
     expect(() => call("takeSnapshot", frame(PICKER))).toThrow();
+  });
+
+  it("only starts and stops Glide live voice for the picker main frame with a valid offer", async () => {
+    const { call, controller } = register();
+    for (const sender of [
+      frame(MAIN),
+      frame(DOCK),
+      frame(OTHER),
+      frame(PICKER, true),
+      frame(PICKER, false, "https://example.com/"),
+    ]) {
+      expect(() => call("startLive", sender, { sdp: "offer" })).toThrow();
+      expect(() => call("stopLive", sender, { sessionId: "live-1" })).toThrow();
+    }
+    for (const payload of [undefined, {}, { sdp: "" }, { sdp: 1 }, { sdp: "offer", agentId: "agent-1" }])
+      expect(() => call("startLive", frame(PICKER), payload)).toThrow();
+    expect(() => call("stopLive", frame(PICKER), {})).toThrow();
+    expect(controller.startLive).not.toHaveBeenCalled();
+    expect(controller.stopLive).not.toHaveBeenCalled();
+    expect(await call("startLive", frame(PICKER), { sdp: "offer" })).toEqual({ sessionId: "live-1", sdp: "answer" });
+    await call("stopLive", frame(PICKER), { sessionId: "live-1" });
+    expect(controller.startLive).toHaveBeenCalledWith("offer");
+    expect(controller.stopLive).toHaveBeenCalledWith("live-1");
   });
 
   it("checks the selected area and all covers before it asks for permission", async () => {
@@ -354,9 +380,9 @@ describe("screen selection access", () => {
       expect(controller.rendererId).toBeUndefined();
       call("openMode", frame(MAIN), target);
       expect(await call("takeSnapshot", sender)).toEqual({ mode: "quick", workspace: source });
-      expect(await call("setIncludeScreen", sender, true)).toBe(false);
-      picker.show();
-      picker.blur();
+      const beforeShow = call("setIncludeScreen", sender, true);
+      picker.showInactive();
+      expect(await beforeShow).toBe(false);
       expect(await call("setIncludeScreen", sender, true)).toBe(false);
       expect(confirm).not.toHaveBeenCalled();
       picker.focus();
@@ -526,9 +552,24 @@ describe("screen selection access", () => {
 
   it("only accepts valid Glide settings and answers microphone requests for the main window", async () => {
     const { call, controller } = register();
-    const glide = { microphone: true, screen: false, replySize: 24, replyColor: "#FFD60A", model: "agent" };
+    const glide = {
+      microphone: true,
+      screen: false,
+      replySize: 24,
+      replyColor: "#FFD60A",
+      model: "gpt-6.1-terra",
+      fastMode: false,
+      liveVoice: false,
+      agent: { serverId: workspace.serverId, agentId: workspace.agentId },
+    };
     for (const invalid of [
-      { ...glide, model: "gpt" },
+      { ...glide, model: "gpt 6" },
+      { ...glide, model: "" },
+      { ...glide, agent: { serverId: workspace.serverId } },
+      { ...glide, agent: { ...glide.agent, extra: true } },
+      { microphone: true, screen: false, replySize: 24, replyColor: null, model: "agent", agent: null },
+      { ...glide, fastMode: "yes" },
+      { ...glide, liveVoice: "yes" },
       { ...glide, replySize: 500 },
       { ...glide, replyColor: "red" },
       { ...glide, extra: true },

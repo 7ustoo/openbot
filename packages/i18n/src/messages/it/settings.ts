@@ -471,8 +471,7 @@ export const messages = {
   "settings.glide.start.microphone.title": "Attiva il microfono",
   "settings.glide.start.microphone.description": "Glide ascolta appena si apre.",
   "settings.glide.start.screen.title": "Condividi lo schermo",
-  "settings.glide.start.screen.description":
-    "Glide chiede di vedere e usare lo schermo appena si apre. Confermi ogni volta.",
+  "settings.glide.start.screen.description": "Glide vede e usa lo schermo appena si apre. Non chiede ogni volta.",
   "settings.glide.reply.title": "Risposte sullo schermo",
   "settings.glide.replySize.title": "Dimensione del testo",
   "settings.glide.replySize.description": "Glide usa questa dimensione quando il modello non ne sceglie una.",
@@ -489,11 +488,19 @@ export const messages = {
   "settings.glide.replyColor.green": "Verde",
   "settings.glide.replyColor.orange": "Arancione",
   "settings.glide.replyColor.pink": "Rosa",
+  "settings.glide.choice.title": "Agente e modello",
+  "settings.glide.agent.title": "Agente",
+  "settings.glide.agent.description":
+    "Glide usa il provider e l'account di questo agente. Agente attuale segue la chat aperta.",
+  "settings.glide.agent.current": "Agente attuale",
   "settings.glide.model.title": "Modello",
-  "settings.glide.model.description":
-    "Il modello veloce risponde prima. Il modello dell'agente può svolgere compiti più difficili.",
-  "settings.glide.model.fast": "Modello veloce",
+  "settings.glide.model.description": "Scegli il modello dell'agente o un altro modello del suo provider.",
   "settings.glide.model.agent": "Modello dell'agente",
+  "settings.glide.fastMode.title": "Modalità veloce",
+  "settings.glide.fastMode.description": "Il modello risponde prima e usa più utilizzo del tuo piano.",
+  "settings.glide.liveVoice.title": "Voce dal vivo di Codex",
+  "settings.glide.liveVoice.description":
+    "Glide parla con te con la voce dal vivo di OpenAI e l'accesso a Codex di questo computer. La tua voce e le risposte di Glide vanno a OpenAI.",
   "settings.tab.profile.title": "Profilo",
   "settings.tab.profile.description": "Gestisci come ti mostri in OpenBot.",
   "settings.tab.mobileConnect.title": "Mobile Connect",

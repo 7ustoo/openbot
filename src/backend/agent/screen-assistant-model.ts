@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { imageSizeFromBytes } from "@openbot/contracts/image-size";
-import { type AgentModelOption, type AgentSummary, SCREEN_INK_KINDS } from "@openbot/contracts/ipc";
+import { type AgentModelId, type AgentModelOption, type AgentSummary, SCREEN_INK_KINDS } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
@@ -27,6 +27,7 @@ const side = kind("above", "below", "left", "right");
 
 const actionChoices = [
   object({ kind: kind("launch", "focus"), app: string }),
+  object({ kind: kind("open"), url: string }, ["kind", "url"]),
   object({ kind: kind("type"), text: string }),
   object({ kind: kind("key"), name: string, modifiers: strings }, ["kind", "name"]),
   object(
@@ -176,26 +177,27 @@ export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt
   return prompt;
 }
 
-const FAST_MODELS = {
-  codex: ["gpt-6.1-terra", "gpt-5.6-terra"],
-  claude: ["claude-haiku-5-5", "claude-haiku-4-5"],
-};
+export interface ScreenModelChoice {
+  model?: AgentModelId;
+  fastMode?: boolean;
+}
 
 export function screenAssistantModel(
   agent: Pick<AgentSummary, "provider" | "fastMode"> & Partial<Pick<AgentSummary, "model">>,
   models: readonly AgentModelOption[],
-  choice?: "agent",
+  choice: ScreenModelChoice = {},
 ): AgentModelOption | null {
   const { provider } = agent;
   if (provider !== "codex" && provider !== "claude") return null;
-  const ids = choice === "agent" ? [agent.model ?? ""] : FAST_MODELS[provider];
+  const fast = choice.fastMode ?? agent.fastMode !== false;
+  const ids = [choice.model, agent.model].filter((id) => id !== undefined && id !== "agent");
   for (const id of ids) {
     const model = models.find((option) => option.provider === provider && option.id === id);
     if (!model) continue;
     const { fastServiceTier, ...settings } = model;
     return {
       ...settings,
-      ...(provider === "codex" && agent.fastMode !== false && fastServiceTier ? { fastServiceTier } : {}),
+      ...(provider === "codex" && fast && fastServiceTier ? { fastServiceTier } : {}),
       defaultReasoningEffort: model.supportedReasoningEfforts.includes("low") ? "low" : model.defaultReasoningEffort,
     };
   }

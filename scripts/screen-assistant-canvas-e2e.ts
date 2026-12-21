@@ -139,6 +139,7 @@ export async function testCanvas(
         let tool = "";
         let skipLine = false;
         let start: { x: number; y: number } | undefined;
+        let pressed: { x: number; y: number } | undefined;
         const events: string[] = [];
         let editor: HTMLInputElement | undefined;
         const onKey = (event: KeyboardEvent) => {
@@ -163,6 +164,10 @@ export async function testCanvas(
           start = undefined;
         };
         window.addEventListener("keydown", onKey, true);
+        canvas.onpointerdown = (event) => {
+          if (!event.isTrusted || event.button !== 0) return;
+          pressed = { x: event.clientX, y: event.clientY };
+        };
         canvas.onpointerup = (event) => {
           if (!event.isTrusted || event.button !== 0) return;
           const x = event.clientX,
@@ -177,20 +182,19 @@ export async function testCanvas(
             editor.focus();
             return;
           }
-          if (tool !== "p") return;
-          if (start) {
-            if (skipLine) {
-              skipLine = false;
-              ctx.fillRect(canvas.width / 2, canvas.height * 0.8, 24, 24);
-              return;
-            }
-            ctx.beginPath();
-            ctx.moveTo(start.x, start.y);
-            ctx.lineTo(x, y);
-            ctx.stroke();
-            events.push(`line ${start.x} ${start.y} ${x} ${y}`);
+          const from = pressed;
+          pressed = undefined;
+          if (tool !== "p" || !from || Math.hypot(x - from.x, y - from.y) < 3) return;
+          if (skipLine) {
+            skipLine = false;
+            ctx.fillRect(canvas.width / 2, canvas.height * 0.8, 24, 24);
+            return;
           }
-          start = { x, y };
+          ctx.beginPath();
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          events.push(`line ${from.x} ${from.y} ${x} ${y}`);
         };
         window.testDrawing = {
           events,
@@ -371,10 +375,10 @@ export async function testCanvas(
         dispose: () => {},
       });
       try {
-        const turn = async (command: string, decision?: unknown) => {
+        const turn = async (command: string, ...planned: unknown[]) => {
           const started = performance.now();
           done = Promise.withResolvers<ScreenAssistantView>();
-          if (!live) decisions.push(decision);
+          if (!live) decisions.push(...planned);
           assistant.command({ kind: "say", text: command, voice: true });
           const view = await done.promise;
           report.turns.push({
@@ -496,9 +500,12 @@ export async function testCanvas(
               items: [{ kind: "line", x: cx - 100, y: cy + 100, x2: cx + 100, y2: cy + 100 }],
             },
           };
-          const failed = await turn("Draw a line below the triangle.", line);
-          assert.equal(failed.error, sourceText("error.computerUse.canvasChanged"));
-          assert.equal((await events()).slice(before).filter((event) => event.startsWith("click ")).length, 2);
+          const recovery = "Only part of the line is drawn. Should I draw it again?";
+          const failed = await turn("Draw a line below the triangle.", line, { mode: "done", reply: recovery });
+          assert.equal(failed.error, null);
+          assert.equal(failed.reply?.text, recovery);
+          assert.match(prompts.at(-1) ?? "", /did not change as expected/u);
+          assert.equal((await events()).slice(before).filter((event) => event.startsWith("click ")).length, 1);
           assert.equal((await turn("Try the line now.", line)).error, null);
           assert.equal((await events()).slice(before).filter((event) => event.startsWith("line ")).length, 1);
           report.checkedLines = true;

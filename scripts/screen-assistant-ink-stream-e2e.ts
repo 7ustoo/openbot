@@ -92,7 +92,7 @@ async function replayTurn(chunks: string[], answer = chunks.join(""), hidden: st
     () => {
       reads++;
       const values = [...hidden];
-      return (text) => redactSecrets(redactMcpValues(text, values));
+      return (text) => redactMcpValues(text, values, redactSecrets);
     },
     observeInk({
       size,
@@ -201,7 +201,7 @@ try {
   const escaped = `${start}["a","box",80,90,400,270,"Private\\u0020label"]]}`;
   assert.deepEqual(await replayTurn([escaped]), { changes: [["a"]], reads: 1 });
   assert.deepEqual(await replayTurn([escaped], escaped, [hidden]), { changes: [], reads: 1 });
-  const redact = (text: string) => redactSecrets(redactMcpValues(text, [hidden]));
+  const redact = (text: string) => redactMcpValues(text, [hidden], redactSecrets);
   assert.equal(assistantPlan(redactScreenAnswer(escaped, redact), size)?.marks?.[0]?.text, MASKED_VALUE);
   assert.equal(redactScreenAnswer(escaped + " ".repeat(SCREEN_ASSISTANT_REPLY_LIMIT), redact), "");
   assert.equal(redactScreenAnswer(path.join(""), redact), path.join(""));

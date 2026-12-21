@@ -67,6 +67,7 @@ const assistant = new ScreenAssistant({
     checkButton: unexpected,
     navigationWithoutField: unexpected,
     containsPoints: unexpected,
+    focusAt: unexpected,
     prepareClick: unexpected,
     perform: unexpected,
   },

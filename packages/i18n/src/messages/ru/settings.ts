@@ -468,7 +468,7 @@ export const messages = {
   "settings.glide.start.microphone.description": "Glide слушает сразу после открытия.",
   "settings.glide.start.screen.title": "Показать экран",
   "settings.glide.start.screen.description":
-    "Glide сразу после открытия просит доступ к экрану. Вы подтверждаете каждый раз.",
+    "Glide сразу после открытия видит экран и управляет им. Он не спрашивает каждый раз.",
   "settings.glide.reply.title": "Ответы на экране",
   "settings.glide.replySize.title": "Размер текста",
   "settings.glide.replySize.description": "Glide использует этот размер, если модель не выбрала свой.",
@@ -485,11 +485,19 @@ export const messages = {
   "settings.glide.replyColor.green": "Зелёный",
   "settings.glide.replyColor.orange": "Оранжевый",
   "settings.glide.replyColor.pink": "Розовый",
+  "settings.glide.choice.title": "Агент и модель",
+  "settings.glide.agent.title": "Агент",
+  "settings.glide.agent.description":
+    "Glide использует провайдера и аккаунт этого агента. Текущий агент следует за открытым чатом.",
+  "settings.glide.agent.current": "Текущий агент",
   "settings.glide.model.title": "Модель",
-  "settings.glide.model.description":
-    "Быстрая модель отвечает раньше. Модель агента справляется с более сложными задачами.",
-  "settings.glide.model.fast": "Быстрая модель",
+  "settings.glide.model.description": "Выберите модель агента или другую модель его провайдера.",
   "settings.glide.model.agent": "Модель агента",
+  "settings.glide.fastMode.title": "Быстрый режим",
+  "settings.glide.fastMode.description": "Модель отвечает раньше и расходует больше лимита вашего плана.",
+  "settings.glide.liveVoice.title": "Живой голос Codex",
+  "settings.glide.liveVoice.description":
+    "Glide говорит с вами через живой голос OpenAI с входом в Codex на этом компьютере. Ваш голос и ответы Glide отправляются в OpenAI.",
   "settings.tab.profile.title": "Профиль",
   "settings.tab.profile.description": "Настройте, как вы выглядите в OpenBot.",
   "settings.tab.mobileConnect.title": "Mobile Connect",

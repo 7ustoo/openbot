@@ -82,6 +82,10 @@ interface Result {
   warmup?: boolean;
 }
 const run = Effect.runPromise;
+const BENCHMARK_MODELS: Readonly<Partial<Record<string, string>>> = {
+  codex: "gpt-6.1-terra",
+  claude: "claude-haiku-5-5",
+};
 const parameter = (key: string) => process.argv.find((arg) => arg.startsWith(`--${key}=`))?.split("=")[1];
 const elapsed = (start: number) => Math.round(performance.now() - start);
 
@@ -180,7 +184,7 @@ export async function listedAssistantModel(client: AgentClient, requested?: Benc
       assert.ok(effort && selected.reasoningEffortConfigurable !== false, "The model does not offer that effort.");
       return { ...selected, defaultReasoningEffort: effort };
     }
-    const model = screenAssistantModel(client, models);
+    const model = screenAssistantModel({ provider: client.provider, model: BENCHMARK_MODELS[client.provider] }, models);
     assert.ok(model, "The provider does not list a supported Glide model.");
     assert.ok(!fast || model.fastServiceTier, "The model does not offer Fast.");
     return model;

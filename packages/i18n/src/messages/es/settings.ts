@@ -471,8 +471,7 @@ export const messages = {
   "settings.glide.start.microphone.title": "Activar el micrófono",
   "settings.glide.start.microphone.description": "Glide escucha en cuanto se abre.",
   "settings.glide.start.screen.title": "Compartir la pantalla",
-  "settings.glide.start.screen.description":
-    "Glide pide ver y usar la pantalla en cuanto se abre. Lo confirmas cada vez.",
+  "settings.glide.start.screen.description": "Glide ve y usa la pantalla en cuanto se abre. No pregunta cada vez.",
   "settings.glide.reply.title": "Respuestas en la pantalla",
   "settings.glide.replySize.title": "Tamaño del texto",
   "settings.glide.replySize.description": "Glide usa este tamaño cuando el modelo no elige uno.",
@@ -489,11 +488,19 @@ export const messages = {
   "settings.glide.replyColor.green": "Verde",
   "settings.glide.replyColor.orange": "Naranja",
   "settings.glide.replyColor.pink": "Rosa",
+  "settings.glide.choice.title": "Agente y modelo",
+  "settings.glide.agent.title": "Agente",
+  "settings.glide.agent.description":
+    "Glide usa el proveedor y la cuenta de este agente. Agente actual sigue el chat abierto.",
+  "settings.glide.agent.current": "Agente actual",
   "settings.glide.model.title": "Modelo",
-  "settings.glide.model.description":
-    "El modelo rápido responde antes. El modelo del agente puede hacer tareas más difíciles.",
-  "settings.glide.model.fast": "Modelo rápido",
+  "settings.glide.model.description": "Elige el modelo del agente u otro modelo de su proveedor.",
   "settings.glide.model.agent": "Modelo del agente",
+  "settings.glide.fastMode.title": "Modo rápido",
+  "settings.glide.fastMode.description": "El modelo responde antes y usa más del uso de tu plan.",
+  "settings.glide.liveVoice.title": "Voz en directo de Codex",
+  "settings.glide.liveVoice.description":
+    "Glide habla contigo con la voz en directo de OpenAI y el inicio de sesión de Codex de este ordenador. Tu voz y las respuestas de Glide van a OpenAI.",
   "settings.tab.profile.title": "Perfil",
   "settings.tab.profile.description": "Gestiona cómo apareces en OpenBot.",
   "settings.tab.mobileConnect.title": "Conexión móvil",

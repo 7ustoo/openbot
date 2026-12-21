@@ -240,7 +240,7 @@ import type {
   ScreenAssistantStep,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger, redactSecrets, redactText, toLogValue } from "@openbot/logging";
+import { createOpenBotLogger, redactText, toLogValue } from "@openbot/logging";
 import { meetCommand } from "@openbot/team-client/meet-transcript";
 import { workflowMediaCreditsOf, workflowMediaProvidersOf } from "@openbot/team-client/workflow-decoding";
 import { type CauseCode, classifyFailure, isCauseCode } from "@openbot/telemetry";
@@ -312,7 +312,13 @@ import {
 import type { ImageFitter } from "./agent/image-reader";
 import { InstructionsChanges } from "./agent/instructions-changes";
 import type { AgentLibraryFolders } from "./agent/library-folder-tools";
-import { LiveVoice, type LiveVoiceOwner, type LiveVoiceRelayed, type LiveVoiceReply } from "./agent/live-voice";
+import {
+  LiveVoice,
+  type LiveVoiceOwner,
+  type LiveVoiceRelayed,
+  type LiveVoiceReply,
+  type LiveVoiceRoute,
+} from "./agent/live-voice";
 import { MailboxSync } from "./agent/mailbox-sync";
 import { type GitHubConnectorSource, McpGateway, type TestMcpServerOptions } from "./agent/mcp-gateway";
 import { isMcpTaskSender } from "./agent/mcp-task-access";
@@ -3899,15 +3905,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "generate profile", cause: failure.cause })),
   ).bind(this);
 
-  #screenModel(agent: AgentSummary, choice: ScreenAssistantStep["model"]) {
+  #screenModel(agent: AgentSummary, choice: Pick<ScreenAssistantStep, "model" | "fastMode">) {
     const { provider, providerAccountId: accountId } = agent;
     const separate = !!accountId && accountId !== DEFAULT_PROVIDER_ACCOUNT_ID;
     const listed =
       provider === "codex" && separate ? this.#providers.listedAccountModels(provider, accountId) : undefined;
     const model = screenAssistantModel(
-      listed === null ? { provider, fastMode: false, model: agent.model } : agent,
+      agent,
       listed ?? this.#agentModels(agent),
-      choice,
+      listed === null ? { ...choice, fastMode: false } : choice,
     );
     const current = () => {
       const selected = this.#store.get(agent.id);
@@ -3938,7 +3944,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#stopping) return;
     const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
     if (agent?.provider !== "codex") return;
-    const { model, scope, separate } = this.#screenModel(agent, input.model);
+    const { model, scope, separate } = this.#screenModel(agent, input);
     if (model && (!separate || scope)) yield* this.#warmGenerations.prepareScreen(model, scope);
   }).bind(this);
 
@@ -3954,12 +3960,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
       const provider = agent.provider;
       if (provider !== "codex" && provider !== "claude")
-        return yield* failed(sourceText("error.computerUse.fastModel"));
+        return yield* failed(sourceText("error.computerUse.screenModel"));
       yield* this.#providers.ensureProvider(provider);
       if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
       if (this.#profileClients.busy()) return yield* failed(sourceText("error.agent.sideQuestionBusy"));
-      const { model, scope, separate, current } = this.#screenModel(agent, input.model);
-      if (!model) return yield* failed(sourceText("error.computerUse.fastModel"));
+      const { model, scope, separate, current } = this.#screenModel(agent, input);
+      if (!model) return yield* failed(sourceText("error.computerUse.screenModel"));
       const usage = sideSessionUsageObserver(
         "screen-assistant",
         this.#store.database.usage,
@@ -3967,10 +3973,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         provider,
         model.id,
       );
-      const snapshot = () => {
-        const mask = this.#mcp.redactionSnapshot();
-        return (text: string) => redactSecrets(mask(text));
-      };
+      const snapshot = () => this.#mcp.redactionSnapshot();
       const preview = onDrawing && screenInkObserver(snapshot, onDrawing);
       const observe: GenerationObserver = (notification, prefix) => {
         usage(notification);
@@ -8015,6 +8018,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#liveVoice.stop(sessionId, memberId);
   }
 
+  startGlideVoice(
+    sdp: string,
+    voice: CodexLiveVoice | null,
+    route: LiveVoiceRoute,
+  ): Effect.Effect<VoiceLiveSession, AgentLifecycleFailed> {
+    return this.#liveVoice
+      .startRouted(sdp, voice, route)
+      .pipe(
+        Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "startGlideVoice", cause: failure.cause })),
+      );
+  }
+
+  sayGlideVoice(sessionId: string, text: string): void {
+    this.#liveVoice.say(sessionId, text);
+  }
+
   geminiLiveAvailable(): boolean {
     return this.#geminiLive.available();
   }
@@ -8120,7 +8139,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   readonly #liveVoiceRelay = Effect.fn("AgentService.liveVoiceRelay")(function* (
     this: AgentService,
-    agent: AgentSummary,
+    agent: AgentSummary | undefined,
   ) {
     const codexFailure = (cause: unknown) => ({
       cause: this.#providers.signInRequired("codex") ? new Error(sourceText("error.voice.live.signIn")) : cause,

@@ -5,12 +5,14 @@ import {
   isScreenAskSnapshot,
   isScreenAskTarget,
   isScreenAskWorkspace,
+  isScreenAssistantLiveEvent,
   isScreenAssistantView,
   type MicrophoneAccess,
   type ScreenAskImage,
   type ScreenAskLaunch,
   type ScreenAskReplies,
   type ScreenAskTarget,
+  type ScreenAssistantLiveEvent,
   type ScreenAssistantView,
   type ScreenShortcutStatuses,
 } from "@openbot/contracts/ipc";
@@ -38,6 +40,11 @@ export function decodeScreenSessionStarted(value: unknown): boolean {
 export function decodeScreenAssistantView(value: unknown): ScreenAssistantView {
   if (isScreenAssistantView(value)) return value;
   throw new Error("Invalid screen assistant view.");
+}
+
+export function decodeScreenAssistantLiveEvent(value: unknown): ScreenAssistantLiveEvent {
+  if (isScreenAssistantLiveEvent(value)) return value;
+  throw new Error("Invalid screen assistant live voice event.");
 }
 
 export function decodeScreenAskImage(value: unknown): ScreenAskImage {

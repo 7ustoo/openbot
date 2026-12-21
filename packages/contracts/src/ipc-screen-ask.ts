@@ -8,6 +8,7 @@ import {
   isAgentDockAgent,
   isAgentDockMessage,
 } from "./ipc-agent-dock";
+import { type AgentModelId, isAgentModel } from "./ipc-agent-identity";
 import type { ChatWindowTarget } from "./ipc-app-auth";
 import { integerInRange, isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import { type GlobalShortcutKey, type GlobalShortcutStatus, isGlobalShortcutKey } from "./ipc-global-shortcut";
@@ -22,8 +23,8 @@ export interface ScreenShortcutStatuses {
   screenMode: GlobalShortcutStatus;
 }
 
-export const GLIDE_MODELS = ["fast", "agent"] as const;
-export type GlideModel = (typeof GLIDE_MODELS)[number];
+export const GLIDE_AGENT_MODEL = "agent";
+export type GlideModel = typeof GLIDE_AGENT_MODEL | AgentModelId;
 export const GLIDE_REPLY_SIZES = [14, 18, 24, 32] as const;
 export const GLIDE_REPLY_COLORS = ["#FFFFFF", "#FFD60A", "#64D2FF", "#30D158", "#FF9F0A", "#FF6482"] as const;
 
@@ -33,25 +34,43 @@ export interface GlidePreferences {
   replySize: number;
   replyColor: string | null;
   model: GlideModel;
+  fastMode: boolean;
+  liveVoice: boolean;
+  agent: ChatWindowTarget | null;
 }
 
 export const DEFAULT_GLIDE_PREFERENCES: GlidePreferences = {
-  microphone: false,
-  screen: false,
+  microphone: true,
+  screen: true,
   replySize: 18,
   replyColor: null,
-  model: "fast",
+  model: GLIDE_AGENT_MODEL,
+  fastMode: true,
+  liveVoice: false,
+  agent: null,
 };
 
 export function isGlidePreferences(value: unknown): value is GlidePreferences {
   return (
     isDynamicRecord(value) &&
-    Object.keys(value).length === 5 &&
+    Object.keys(value).length === 8 &&
     isBoolean(value.microphone) &&
     isBoolean(value.screen) &&
     integerInRange(value.replySize, 10, 128) &&
     (value.replyColor === null || screenInkColor(value.replyColor)) &&
-    isOneOf(GLIDE_MODELS, value.model)
+    isAgentModel(value.model) &&
+    isBoolean(value.fastMode) &&
+    isBoolean(value.liveVoice) &&
+    (value.agent === null || isGlideAgent(value.agent))
+  );
+}
+
+function isGlideAgent(value: unknown): value is ChatWindowTarget {
+  return (
+    isDynamicRecord(value) &&
+    Object.keys(value).length === 2 &&
+    isIdentifier(value.serverId) &&
+    isIdentifier(value.agentId)
   );
 }
 
