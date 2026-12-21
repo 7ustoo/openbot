@@ -599,6 +599,10 @@ export const messages = {
   "error.backend.taskMoveRefused":
     "Solo un messaggio che hai inviato soltanto a questo agente può essere eseguito come attività.",
   "error.backend.taskNotFound": "Questa attività non è disponibile.",
+  "error.backend.taskNotYours":
+    "Non hai avviato questo thread come attività, quindi gli strumenti delle attività non possono modificarlo. L’utente può archiviarlo da Tutti i thread.",
+  "error.backend.taskNotYoursArchived":
+    "Non hai avviato questo thread come attività, quindi gli strumenti delle attività non possono modificarlo. È già archiviato.",
   "error.backend.taskClosed": "Questa attività è chiusa. Riaprila per inviare un messaggio.",
   "error.backend.taskStillRunning": "Questa attività è ancora in corso. Attendi che si fermi, poi chiudila.",
   "error.backend.threadNotFound": "Questo thread non è disponibile.",

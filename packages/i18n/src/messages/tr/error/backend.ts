@@ -573,6 +573,10 @@ export const messages = {
   "error.backend.taskMoveRefused":
     "Görev olarak yalnızca, doğrudan ve tek başına bu ajana gönderdiğiniz bir mesaj çalışabilir.",
   "error.backend.taskNotFound": "Bu görev kullanılamıyor.",
+  "error.backend.taskNotYours":
+    "Bu mesaj dizisini görev olarak siz başlatmadınız, bu yüzden görev araçları onu değiştiremez. Kullanıcı onu Tüm mesaj dizileri bölümünden arşivleyebilir.",
+  "error.backend.taskNotYoursArchived":
+    "Bu mesaj dizisini görev olarak siz başlatmadınız, bu yüzden görev araçları onu değiştiremez. Zaten arşivlendi.",
   "error.backend.taskClosed": "Bu görev kapalı. Mesaj göndermek için yeniden açın.",
   "error.backend.taskStillRunning": "Bu görev hâlâ çalışıyor. Durmasını bekleyin, ardından kapatın.",
   "error.backend.threadNotFound": "Bu mesaj dizisi kullanılamıyor.",

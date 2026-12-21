@@ -606,6 +606,10 @@ export const messages = {
   "error.backend.taskMoveRefused":
     "Alleen een bericht dat je alleen naar deze agent hebt gestuurd, kan als taak draaien.",
   "error.backend.taskNotFound": "Deze taak is niet beschikbaar.",
+  "error.backend.taskNotYours":
+    "Je hebt deze thread niet als taak gestart, dus taaktools kunnen de thread niet wijzigen. De gebruiker kan de thread archiveren via Alle threads.",
+  "error.backend.taskNotYoursArchived":
+    "Je hebt deze thread niet als taak gestart, dus taaktools kunnen de thread niet wijzigen. De thread is al gearchiveerd.",
   "error.backend.taskClosed": "Deze taak is gesloten. Open de taak opnieuw om een bericht te sturen.",
   "error.backend.taskStillRunning": "Deze taak draait nog. Wacht tot de taak stopt en sluit hem dan.",
   "error.backend.threadNotFound": "Deze thread is niet beschikbaar.",

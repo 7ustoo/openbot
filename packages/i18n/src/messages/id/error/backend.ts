@@ -616,6 +616,10 @@ export const messages = {
   "error.backend.taskMoveRefused":
     "Hanya pesan yang Anda kirim khusus kepada agen ini yang dapat dijalankan sebagai tugas.",
   "error.backend.taskNotFound": "Tugas ini tidak tersedia.",
+  "error.backend.taskNotYours":
+    "Anda tidak memulai utas ini sebagai tugas, jadi alat tugas tidak dapat mengubahnya. Pengguna dapat mengarsipkannya dari Semua utas.",
+  "error.backend.taskNotYoursArchived":
+    "Anda tidak memulai utas ini sebagai tugas, jadi alat tugas tidak dapat mengubahnya. Utas ini sudah diarsipkan.",
   "error.backend.taskClosed": "Tugas ini ditutup. Buka kembali untuk mengirim pesan.",
   "error.backend.taskStillRunning": "Tugas ini masih berjalan. Tunggu hingga berhenti, lalu tutup.",
   "error.backend.threadNotFound": "Utas ini tidak tersedia.",

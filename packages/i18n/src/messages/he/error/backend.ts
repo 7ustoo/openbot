@@ -545,6 +545,10 @@ export const messages = {
   "error.backend.mcpSignInAppUnavailable": "המחשב הזה אינו יכול לשמור אפליקציית התחברות.",
   "error.backend.taskMoveRefused": "רק הודעה ששלחת לסוכן הזה לבדו יכולה לרוץ כמשימה.",
   "error.backend.taskNotFound": "המשימה הזו אינה זמינה.",
+  "error.backend.taskNotYours":
+    "לא התחלת את השרשור הזה כמשימה, ולכן כלי המשימות לא יכולים לשנות אותו. המשתמש יכול להעביר אותו לארכיון מתוך כל השרשורים.",
+  "error.backend.taskNotYoursArchived":
+    "לא התחלת את השרשור הזה כמשימה, ולכן כלי המשימות לא יכולים לשנות אותו. הוא כבר בארכיון.",
   "error.backend.taskClosed": "המשימה הזו סגורה. יש לפתוח אותה שוב כדי לשלוח הודעה.",
   "error.backend.taskStillRunning": "המשימה הזו עדיין רצה. יש להמתין עד שתיעצר ואז לסגור אותה.",
   "error.backend.threadNotFound": "השרשור הזה אינו זמין.",

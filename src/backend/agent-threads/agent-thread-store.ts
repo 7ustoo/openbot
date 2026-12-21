@@ -83,6 +83,10 @@ export function agentThreadCreationKey(threadId: string): string {
   return `agent-thread:${threadId}`;
 }
 
+export function isStartedTask(task: AgentThreadRecord): boolean {
+  return task.origin === "agent" && task.routineId === null && task.branch === null;
+}
+
 export const HIDDEN_ROUTINE_THREAD = "hidden-until-opened";
 
 export class AgentThreadStore {

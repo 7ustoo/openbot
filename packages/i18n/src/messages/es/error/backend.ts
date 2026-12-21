@@ -599,6 +599,10 @@ export const messages = {
   "error.backend.mcpSignInAppUnavailable": "Este equipo no puede guardar una app de inicio de sesión.",
   "error.backend.taskMoveRefused": "Solo un mensaje que enviaste únicamente a este agente puede ejecutarse como tarea.",
   "error.backend.taskNotFound": "Esta tarea no está disponible.",
+  "error.backend.taskNotYours":
+    "No iniciaste este hilo como tarea, así que las herramientas de tareas no pueden cambiarlo. El usuario puede archivarlo desde Todos los hilos.",
+  "error.backend.taskNotYoursArchived":
+    "No iniciaste este hilo como tarea, así que las herramientas de tareas no pueden cambiarlo. Ya está archivado.",
   "error.backend.taskClosed": "Esta tarea está cerrada. Vuelve a abrirla para enviar un mensaje.",
   "error.backend.taskStillRunning": "Esta tarea sigue en ejecución. Espera a que se detenga y después ciérrala.",
   "error.backend.threadNotFound": "Este hilo no está disponible.",

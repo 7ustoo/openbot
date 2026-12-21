@@ -11,7 +11,7 @@ import { redactSecrets } from "@openbot/logging";
 import { Effect } from "effect";
 import { z } from "zod";
 import type { AgentStore } from "../agent-store";
-import type { AgentThreadRecord, ThreadListPosition } from "../agent-threads/agent-thread-store";
+import { type AgentThreadRecord, isStartedTask, type ThreadListPosition } from "../agent-threads/agent-thread-store";
 import { HistoryReferenceUnavailable } from "../database/agent-history-queries";
 import type { ProviderSession } from "../database/provider-sessions";
 import { openBotToolResult } from "./routine-tools";
@@ -221,6 +221,7 @@ interface ThreadEntry {
   taskId: string;
   title: string;
   kind?: "chat" | "routine" | "branch";
+  yourTask?: true;
   archived?: true;
   current?: true;
   outcome?: string;
@@ -302,6 +303,7 @@ export class HistoryTools {
           taskId,
           title,
           ...(kind ? { kind } : {}),
+          ...(record && isStartedTask(record) ? { yourTask: true as const } : {}),
           ...(record?.closedAt ? { archived: true as const } : {}),
           ...(threadId === currentThreadId ? { current: true as const } : {}),
           ...(record?.outcome ? { outcome: record.outcome } : {}),

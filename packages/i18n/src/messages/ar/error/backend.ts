@@ -555,6 +555,10 @@ export const messages = {
   "error.backend.mcpSignInAppUnavailable": "لا يمكن لهذا الحاسوب الاحتفاظ بتطبيق تسجيل دخول.",
   "error.backend.taskMoveRefused": "يمكن تشغيل الرسالة التي أرسلتها إلى هذا الوكيل وحده فقط كمهمة.",
   "error.backend.taskNotFound": "هذه المهمة غير متاحة.",
+  "error.backend.taskNotYours":
+    "لم تبدأ هذه السلسلة كمهمة، لذا لا تستطيع أدوات المهام تغييرها. يمكن للمستخدم أرشفتها من كل السلاسل.",
+  "error.backend.taskNotYoursArchived":
+    "لم تبدأ هذه السلسلة كمهمة، لذا لا تستطيع أدوات المهام تغييرها. إنها مؤرشفة بالفعل.",
   "error.backend.taskClosed": "هذه المهمة مغلقة. افتحها مرة أخرى لإرسال رسالة.",
   "error.backend.taskStillRunning": "لا تزال هذه المهمة قيد التشغيل. انتظر حتى تتوقف، ثم أغلقها.",
   "error.backend.threadNotFound": "هذه السلسلة غير متاحة.",

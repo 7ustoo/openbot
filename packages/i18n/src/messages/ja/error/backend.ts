@@ -599,6 +599,10 @@ export const messages = {
   "error.backend.mcpSignInAppUnavailable": "このコンピューターではサインインアプリを保存できません。",
   "error.backend.taskMoveRefused": "タスクとして実行できるのは、このエージェントだけに送信したメッセージのみです。",
   "error.backend.taskNotFound": "このタスクは利用できません。",
+  "error.backend.taskNotYours":
+    "このスレッドはタスクとして開始されていないため、タスクツールでは変更できません。ユーザーは「すべてのスレッド」からアーカイブできます。",
+  "error.backend.taskNotYoursArchived":
+    "このスレッドはタスクとして開始されていないため、タスクツールでは変更できません。すでにアーカイブされています。",
   "error.backend.taskClosed": "このタスクは閉じています。メッセージを送信するには、もう一度開いてください。",
   "error.backend.taskStillRunning": "このタスクはまだ実行中です。停止するまで待ってから閉じてください。",
   "error.backend.threadNotFound": "このスレッドは利用できません。",

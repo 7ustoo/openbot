@@ -43,6 +43,7 @@ import {
   type AgentThreadRecord,
   type AgentThreadStore,
   copyBranchMessages,
+  isStartedTask,
   type ThreadListPosition,
 } from "../agent-threads/agent-thread-store";
 import type { MailboxStore, TaskWork } from "../mailbox-store";
@@ -839,6 +840,14 @@ export class AgentTasks implements TaskLanes {
     return task && isStartedTask(task) && task.agentId === agentId ? task : null;
   }
 
+  #notStartedFailure(agentId: string, taskId: string): OpenBotToolResponse {
+    const thread = this.#store.task(taskId);
+    if (thread?.agentId !== agentId) return openBotToolFailure(sourceText("error.backend.taskNotFound"));
+    return openBotToolFailure(
+      sourceText(thread.closedAt === null ? "error.backend.taskNotYours" : "error.backend.taskNotYoursArchived"),
+    );
+  }
+
   readonly #message = Effect.fn("AgentTasks.message")(function* (
     this: AgentTasks,
     params: DynamicToolCallParams,
@@ -846,7 +855,7 @@ export class AgentTasks implements TaskLanes {
     input: z.infer<typeof messageTaskToolSchema>,
   ): Effect.fn.Return<OpenBotToolResponse> {
     const task = this.#startedBy(caller.agentId, input.taskId);
-    if (!task) return openBotToolFailure(sourceText("error.backend.taskNotFound"));
+    if (!task) return this.#notStartedFailure(caller.agentId, input.taskId);
     const idempotencyKey = `message-task:${createHash("sha256")
       .update(JSON.stringify([caller.agentId, params.turnId, params.callId]))
       .digest("hex")}`;
@@ -896,7 +905,7 @@ export class AgentTasks implements TaskLanes {
     taskId: string,
   ): Effect.fn.Return<OpenBotToolResponse> {
     const task = this.#startedBy(caller.agentId, taskId);
-    if (!task) return openBotToolFailure(sourceText("error.backend.taskNotFound"));
+    if (!task) return this.#notStartedFailure(caller.agentId, taskId);
     if (task.closedAt === null) {
       const closed = yield* this.#hooks.closeTask(caller.agentId, task.taskId).pipe(
         Effect.as(true),
@@ -1538,10 +1547,6 @@ function messagedTaskResult(task: AgentThreadRecord, running: boolean): OpenBotT
     state: running ? "queued after the current turn of the task" : "sent",
     note: "The task answers in its own conversation, and OpenBot shows that answer to the user in your main chat. Continue with other work or end your turn.",
   });
-}
-
-function isStartedTask(task: AgentThreadRecord): boolean {
-  return task.origin === "agent" && task.routineId === null && task.branch === null;
 }
 
 function shownReportId(taskId: string, turnId: string): string {

@@ -623,6 +623,10 @@ export const messages = {
   "error.backend.taskMoveRefused":
     "Nur eine Nachricht, die du allein an diesen Agenten gesendet hast, kann als Aufgabe laufen.",
   "error.backend.taskNotFound": "Diese Aufgabe ist nicht verfügbar.",
+  "error.backend.taskNotYours":
+    "Du hast diesen Thread nicht als Aufgabe gestartet, daher können Aufgaben-Tools ihn nicht ändern. Der Nutzer kann ihn unter „Alle Threads“ archivieren.",
+  "error.backend.taskNotYoursArchived":
+    "Du hast diesen Thread nicht als Aufgabe gestartet, daher können Aufgaben-Tools ihn nicht ändern. Er ist bereits archiviert.",
   "error.backend.taskClosed": "Diese Aufgabe ist geschlossen. Öffne sie wieder, um eine Nachricht zu senden.",
   "error.backend.taskStillRunning": "Diese Aufgabe läuft noch. Warte, bis sie stoppt, und schließe sie dann.",
   "error.backend.threadNotFound": "Dieser Thread ist nicht verfügbar.",

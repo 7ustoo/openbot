@@ -608,6 +608,10 @@ export const messages = {
   "error.backend.mcpSignInAppUnavailable": "Cet ordinateur ne peut pas conserver d’app de connexion.",
   "error.backend.taskMoveRefused": "Seul un message envoyé uniquement à cet agent peut s’exécuter comme tâche.",
   "error.backend.taskNotFound": "Cette tâche n’est pas disponible.",
+  "error.backend.taskNotYours":
+    "Vous n’avez pas lancé ce fil comme tâche, donc les outils de tâche ne peuvent pas le modifier. L’utilisateur peut l’archiver depuis Tous les fils.",
+  "error.backend.taskNotYoursArchived":
+    "Vous n’avez pas lancé ce fil comme tâche, donc les outils de tâche ne peuvent pas le modifier. Il est déjà archivé.",
   "error.backend.taskClosed": "Cette tâche est fermée. Rouvrez-la pour envoyer un message.",
   "error.backend.taskStillRunning": "Cette tâche est toujours en cours. Attendez qu’elle s’arrête, puis fermez-la.",
   "error.backend.threadNotFound": "Ce fil n’est pas disponible.",

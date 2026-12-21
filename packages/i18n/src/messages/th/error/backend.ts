@@ -535,6 +535,8 @@ export const messages = {
   "error.backend.mcpSignInAppUnavailable": "คอมพิวเตอร์เครื่องนี้เก็บแอปลงชื่อเข้าใช้ไม่ได้",
   "error.backend.taskMoveRefused": "เฉพาะข้อความที่คุณส่งถึงเอเจนต์นี้เพียงรายเดียวเท่านั้นที่รันเป็นงานได้",
   "error.backend.taskNotFound": "งานนี้ไม่พร้อมใช้งาน",
+  "error.backend.taskNotYours": "คุณไม่ได้เริ่มเธรดนี้เป็นงาน เครื่องมืองานจึงเปลี่ยนเธรดนี้ไม่ได้ ผู้ใช้เก็บถาวรได้จากเธรดทั้งหมด",
+  "error.backend.taskNotYoursArchived": "คุณไม่ได้เริ่มเธรดนี้เป็นงาน เครื่องมืองานจึงเปลี่ยนเธรดนี้ไม่ได้ เธรดนี้ถูกเก็บถาวรแล้ว",
   "error.backend.taskClosed": "งานนี้ปิดแล้ว เปิดอีกครั้งเพื่อส่งข้อความ",
   "error.backend.taskStillRunning": "งานนี้ยังทำงานอยู่ รอจนกว่าจะหยุด แล้วปิด",
   "error.backend.threadNotFound": "เธรดนี้ไม่พร้อมใช้งาน",

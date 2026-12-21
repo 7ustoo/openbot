@@ -604,6 +604,10 @@ export const messages = {
   "error.backend.taskMoveRefused":
     "Só uma mensagem que você enviou apenas para este agente pode ser executada como tarefa.",
   "error.backend.taskNotFound": "Esta tarefa não está disponível.",
+  "error.backend.taskNotYours":
+    "Você não iniciou este tópico como tarefa, então as ferramentas de tarefa não podem alterá-lo. O usuário pode arquivá-lo em Todos os tópicos.",
+  "error.backend.taskNotYoursArchived":
+    "Você não iniciou este tópico como tarefa, então as ferramentas de tarefa não podem alterá-lo. Ele já está arquivado.",
   "error.backend.taskClosed": "Esta tarefa está fechada. Abra-a de novo para enviar uma mensagem.",
   "error.backend.taskStillRunning": "Esta tarefa ainda está em execução. Aguarde até ela parar e depois feche-a.",
   "error.backend.threadNotFound": "Este tópico não está disponível.",

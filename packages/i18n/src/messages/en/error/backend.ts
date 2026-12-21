@@ -598,6 +598,10 @@ export const messages = defineMessages("error.backend", {
   "error.backend.mcpSignInAppUnavailable": "This computer cannot keep a sign-in app.",
   "error.backend.taskMoveRefused": "Only a message that you sent to this agent alone can run as a task.",
   "error.backend.taskNotFound": "This task is not available.",
+  "error.backend.taskNotYours":
+    "You did not start this thread as a task, so task tools cannot change it. The user can archive it from All threads.",
+  "error.backend.taskNotYoursArchived":
+    "You did not start this thread as a task, so task tools cannot change it. It is already archived.",
   "error.backend.taskClosed": "This task is closed. Open it again to send a message.",
   "error.backend.taskStillRunning": "This task still runs. Wait until it stops, then close it.",
   "error.backend.threadNotFound": "This thread is not available.",

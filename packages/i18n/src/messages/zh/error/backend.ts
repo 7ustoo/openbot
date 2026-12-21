@@ -508,6 +508,8 @@ export const messages = {
   "error.backend.mcpSignInAppUnavailable": "这台电脑无法保存登录应用。",
   "error.backend.taskMoveRefused": "只有你单独发给此智能体的消息才能作为任务运行。",
   "error.backend.taskNotFound": "此任务不可用。",
+  "error.backend.taskNotYours": "你没有将此话题作为任务启动，因此任务工具无法更改它。用户可以在“全部话题”中将其归档。",
+  "error.backend.taskNotYoursArchived": "你没有将此话题作为任务启动，因此任务工具无法更改它。它已归档。",
   "error.backend.taskClosed": "该任务已关闭。请重新打开它，再发送消息。",
   "error.backend.taskStillRunning": "此任务仍在运行。请等它停止后再关闭。",
   "error.backend.threadNotFound": "该话题不可用。",
