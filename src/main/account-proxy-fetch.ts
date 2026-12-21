@@ -41,12 +41,13 @@ function accountResponse(response: IncomingMessage, method: string): Response {
   });
 }
 
-function sendThroughProxy(input: Request, proxy: URL): Promise<Response | null> {
+function sendThroughProxy(input: Request, proxy: URL, byteLength: number | undefined): Promise<Response | null> {
   return new Promise((resolve, reject) => {
     const { method, signal } = input;
     const agent = new HttpsProxyAgent(proxy, { signal, rejectUnauthorized: true });
     const headers = Object.fromEntries(input.headers);
     headers["accept-encoding"] = "identity";
+    if (byteLength !== undefined) headers["content-length"] = String(byteLength);
     const outgoing = request(input.url, { agent, method, headers, signal, rejectUnauthorized: true });
     outgoing.on("error", reject);
     outgoing.once("proxyConnect", ({ statusCode }: { statusCode: number }) => {
@@ -83,10 +84,12 @@ export function accountProxyFetch(apiUrl: string): typeof sessionFetch {
     let options = init;
     for (let redirects = 0; ; redirects++) {
       const current = new Request(redirects === 0 ? input : url, options);
+      const body = options?.body;
+      const byteLength = body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? body.byteLength : undefined;
       let response: Response | null;
       try {
         const proxy = await resolveAccountProxy(current.url, current.signal);
-        response = proxy ? await sendThroughProxy(current, proxy) : null;
+        response = proxy ? await sendThroughProxy(current, proxy, byteLength) : null;
       } catch (cause) {
         current.signal.throwIfAborted();
         throw new TypeError("fetch failed", { cause });
