@@ -37,12 +37,48 @@ export const SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE =
   "The page is too large to list all of its elements in time, so this element list is incomplete. To use an element that is not in the list, use a css target, or read the part of the page that you need with evaluate.";
 export const PAGE_HIDDEN_STATE = "hidden-by-page:true";
 type HiddenSubtreeRule = "strict" | "drawn" | "drawn-usable" | "drawn-visible" | "drawn-control";
-type SnapshotPass = "strict" | "drawn" | "visible";
-const PASS_RULES: Readonly<Record<SnapshotPass, { text: HiddenSubtreeRule; controls: HiddenSubtreeRule }>> = {
+type SnapshotPassKind = "strict" | "drawn" | "visible" | "hidden-overlays";
+type SnapshotMode = Exclude<SnapshotPassKind, "hidden-overlays">;
+const PASS_RULES: Readonly<Record<SnapshotPassKind, { text: HiddenSubtreeRule; controls: HiddenSubtreeRule }>> = {
   strict: { text: "strict", controls: "strict" },
   drawn: { text: "drawn", controls: "drawn-usable" },
   visible: { text: "drawn-visible", controls: "drawn-control" },
+  "hidden-overlays": { text: "drawn", controls: "drawn-usable" },
 };
+const HIDDEN_OVERLAY_TEXT_LABEL = "Dialog marked aria-hidden:";
+const HIDDEN_OVERLAY_STATE = "aria-hidden:true";
+
+const HIDDEN_OVERLAY_ROOTS = `(() => {
+  const selector = '[role~="dialog" i], [role~="alertdialog" i], [aria-modal="true" i], dialog[open]';
+  let found;
+  try { found = document.querySelectorAll(selector + ', [popover]:popover-open'); } catch { found = document.querySelectorAll(selector); }
+  const view = document.defaultView;
+  const width = view?.innerWidth ?? 0;
+  const height = view?.innerHeight ?? 0;
+  const overlays = [];
+  for (const node of found) {
+    if (overlays.some(overlay => overlay.contains(node))) continue;
+    if (!node.closest('[aria-hidden="true" i]') || node.closest('[inert]')) continue;
+    if (typeof node.checkVisibility === 'function' && !node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const box = [...node.getClientRects()].find(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < height && rect.left < width);
+    if (!box) continue;
+    const left = Math.max(box.left, 0);
+    const top = Math.max(box.top, 0);
+    const spanX = Math.min(box.right, width) - left;
+    const spanY = Math.min(box.bottom, height) - top;
+    const points = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]];
+    const onTop = points.some(([x, y]) => {
+      const hit = document.elementFromPoint(left + spanX * x, top + spanY * y);
+      return !!hit && node.contains(hit);
+    });
+    if (onTop) overlays.push(node);
+  }
+  return overlays;
+})()`;
+
+function passRoots(pass: SnapshotPassKind): string {
+  return pass === "hidden-overlays" ? HIDDEN_OVERLAY_ROOTS : "[document]";
+}
 
 const SVG_RESOURCE_TAGS = [
   "clipPath",
@@ -135,13 +171,13 @@ export const collectBoundedSnapshot = Effect.fn("Browser.collectBoundedSnapshot"
   controlDeadline?: number,
 ) {
   const strict = yield* collectSnapshotPass(send, captures, revision, includeText, "strict", deadline, controlDeadline);
-  if (!includeText || strict.controlsIncomplete || strict.elements.length > 0) return { ...strict, fallback: false };
-  if (!strict.text)
+  if (!includeText || strict.controlsIncomplete || strict.hasPageControls) return { ...strict, fallback: false };
+  if (!strict.hasPageContent)
     return {
       ...(yield* collectSnapshotPass(send, captures, revision, includeText, "drawn", deadline, controlDeadline)),
       fallback: true,
     };
-  if (strict.hasOpenModal) return { ...strict, fallback: false };
+  if (strict.hasOpenModal || strict.hasHiddenOverlay) return { ...strict, fallback: false };
   const drawn = yield* collectSnapshotPass(send, captures, revision, includeText, "visible", deadline, controlDeadline);
   if (drawn.controlsIncomplete || !drawnAddsContent(strict.text, drawn)) return { ...strict, fallback: false };
   for (const element of drawn.elements) element.states.push(PAGE_HIDDEN_STATE);
@@ -173,12 +209,10 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
   captures: SnapshotTarget[],
   revision: number,
   includeText: boolean,
-  pass: SnapshotPass,
+  mode: SnapshotMode,
   deadline?: number,
   controlDeadline?: number,
 ) {
-  const drawnOnly = pass !== "strict";
-  const rules = PASS_RULES[pass];
   const targets = new Map<string, TargetRecord>();
   const elements: BrowserElement[] = [];
   const textParts: string[] = [];
@@ -186,7 +220,6 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
   let hasVisualSurface = false;
   let hasFrame = captures.length > 1;
   let hasRoot = true;
-  let hasOpenModal = false;
   let truncated = false;
   let controlsIncomplete = false;
   const documents: Array<{ capture: SnapshotTarget; contextId?: number }> = [];
@@ -199,77 +232,92 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
     frameBudget -= frames.length;
     documents.push(...frames.map((contextId) => ({ capture, contextId })));
   }
+  let hasPageContent = false;
+  let hasPageControls = false;
+  let hasOpenModal = false;
+  let hasHiddenOverlay = false;
+  const passes: SnapshotPassKind[] = mode === "strict" ? ["hidden-overlays", "strict"] : [mode];
   for (const { capture, contextId } of documents) {
-    yield* browserSync(() => assertBeforeDeadline(deadline));
-    if (includeText) {
-      const remainingText = Math.max(0, MAX_SNAPSHOT_TEXT - textLength);
-      const summary = yield* collectPageSummaryEffect(
-        send,
-        capture.sessionId,
-        remainingText,
-        rules.text,
-        contextId,
-      ).pipe(Effect.catch(() => Effect.succeed(null)));
-      if (summary) {
-        if (summary.text) {
-          textParts.push(summary.text);
-          textLength += summary.text.length;
+    for (const pass of passes) {
+      yield* browserSync(() => assertBeforeDeadline(deadline));
+      const overlayPass = pass === "hidden-overlays";
+      let hasOverlays = true;
+      if (includeText) {
+        const label = overlayPass ? `${HIDDEN_OVERLAY_TEXT_LABEL} ` : "";
+        const remainingText = Math.max(0, MAX_SNAPSHOT_TEXT - textLength - label.length);
+        const summary = yield* collectPageSummaryEffect(send, capture.sessionId, remainingText, pass, contextId).pipe(
+          Effect.catch(() => Effect.succeed(null)),
+        );
+        if (summary) {
+          if (summary.text) {
+            textParts.push(`${label}${summary.text}`);
+            textLength += label.length + summary.text.length;
+            if (!overlayPass) hasPageContent = true;
+          }
+          truncated ||= summary.truncated;
+          hasVisualSurface ||= summary.hasVisualSurface;
+          hasFrame ||= summary.hasFrame;
+          hasOverlays = summary.roots > 0;
+          if (overlayPass) hasHiddenOverlay ||= hasOverlays;
+          else hasOpenModal ||= summary.hasOpenModal;
+          if (!overlayPass && !capture.sessionId && contextId === undefined) hasRoot = summary.hasRoot;
         }
-        truncated ||= summary.truncated;
-        hasVisualSurface ||= summary.hasVisualSurface;
-        hasFrame ||= summary.hasFrame;
-        hasOpenModal ||= summary.hasOpenModal;
-        if (!capture.sessionId && contextId === undefined) hasRoot = summary.hasRoot;
+      }
+      const remainingElements = MAX_SNAPSHOT_ELEMENTS - elements.length;
+      if (remainingElements <= 0 || !hasOverlays) continue;
+      const collected = yield* withinControlBudget(
+        (capture.sessionId || contextId !== undefined) && deadline === undefined
+          ? collectActionableNodesEffect(send, capture, remainingElements, pass, undefined, contextId).pipe(
+              Effect.catch(() => Effect.succeed([])),
+            )
+          : collectActionableNodesEffect(send, capture, remainingElements, pass, deadline, contextId),
+        controlDeadline,
+      );
+      if (Option.isNone(collected)) {
+        controlsIncomplete = true;
+        break;
+      }
+      if (!overlayPass && collected.value.length > 0) {
+        hasPageContent = true;
+        hasPageControls = true;
+      }
+      for (const candidate of collected.value) {
+        const properties = Array.isArray(candidate.ax.properties) ? candidate.ax.properties.filter(isRecord) : [];
+        const states = properties
+          .filter((property) =>
+            ["checked", "disabled", "expanded", "focused", "pressed", "readonly", "required", "selected"].includes(
+              stringValue(property.name),
+            ),
+          )
+          .map((property) => `${stringValue(property.name)}:${axValue(property.value)}`);
+        if (overlayPass) states.push(HIDDEN_OVERLAY_STATE);
+        const frameId = stringValue(candidate.node.frameId) || capture.targetId || "";
+        const ref = `${revision}:${capture.targetId ?? "main"}:${candidate.backendNodeId}`;
+        const element: BrowserElement = {
+          ref,
+          role: candidate.role,
+          name: candidate.name,
+          description: axValue(candidate.ax.description).slice(0, 500),
+          tag: (stringValue(candidate.node.localName) || stringValue(candidate.node.nodeName)).toLowerCase(),
+          value: (candidate.rangeValue ?? axValue(candidate.ax.value)).slice(0, MAX_SNAPSHOT_ELEMENT_VALUE) || null,
+          states,
+          disabled: states.includes("disabled:true"),
+          bounds: null,
+          frame: frameId ? { id: frameId, url: redactedMetadataUrl(capture.url) } : null,
+        };
+        elements.push(element);
+        targets.set(ref, {
+          backendNodeId: candidate.backendNodeId,
+          ...(capture.targetId === undefined ? {} : { targetId: capture.targetId }),
+          element,
+          visibleText: candidate.visibleText,
+          ...(pass === "strict" ? {} : { drawnOnly: true as const }),
+          ...(contextId === undefined ? {} : { ownFrame: true as const }),
+        });
+        if (elements.length >= MAX_SNAPSHOT_ELEMENTS) break;
       }
     }
-    const remainingElements = MAX_SNAPSHOT_ELEMENTS - elements.length;
-    if (remainingElements <= 0) continue;
-    const collected = yield* withinControlBudget(
-      (capture.sessionId || contextId !== undefined) && deadline === undefined
-        ? collectActionableNodesEffect(send, capture, remainingElements, rules.controls, undefined, contextId).pipe(
-            Effect.catch(() => Effect.succeed([])),
-          )
-        : collectActionableNodesEffect(send, capture, remainingElements, rules.controls, deadline, contextId),
-      controlDeadline,
-    );
-    if (Option.isNone(collected)) {
-      controlsIncomplete = true;
-      break;
-    }
-    for (const candidate of collected.value) {
-      const properties = Array.isArray(candidate.ax.properties) ? candidate.ax.properties.filter(isRecord) : [];
-      const states = properties
-        .filter((property) =>
-          ["checked", "disabled", "expanded", "focused", "pressed", "readonly", "required", "selected"].includes(
-            stringValue(property.name),
-          ),
-        )
-        .map((property) => `${stringValue(property.name)}:${axValue(property.value)}`);
-      const frameId = stringValue(candidate.node.frameId) || capture.targetId || "";
-      const ref = `${revision}:${capture.targetId ?? "main"}:${candidate.backendNodeId}`;
-      const element: BrowserElement = {
-        ref,
-        role: candidate.role,
-        name: candidate.name,
-        description: axValue(candidate.ax.description).slice(0, 500),
-        tag: (stringValue(candidate.node.localName) || stringValue(candidate.node.nodeName)).toLowerCase(),
-        value: (candidate.rangeValue ?? axValue(candidate.ax.value)).slice(0, MAX_SNAPSHOT_ELEMENT_VALUE) || null,
-        states,
-        disabled: states.includes("disabled:true"),
-        bounds: null,
-        frame: frameId ? { id: frameId, url: redactedMetadataUrl(capture.url) } : null,
-      };
-      elements.push(element);
-      targets.set(ref, {
-        backendNodeId: candidate.backendNodeId,
-        ...(capture.targetId === undefined ? {} : { targetId: capture.targetId }),
-        element,
-        visibleText: candidate.visibleText,
-        ...(drawnOnly ? { drawnOnly: true as const } : {}),
-        ...(contextId === undefined ? {} : { ownFrame: true as const }),
-      });
-      if (elements.length >= MAX_SNAPSHOT_ELEMENTS) break;
-    }
+    if (controlsIncomplete) break;
   }
   const text = textParts.join(" ").replace(/\s+/g, " ").trim();
   return {
@@ -282,7 +330,10 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
     hasVisualSurface,
     hasFrame,
     hasRoot,
+    hasPageContent,
+    hasPageControls,
     hasOpenModal,
+    hasHiddenOverlay,
   };
 });
 
@@ -322,7 +373,7 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
   send: SendCommand,
   sessionId: string | undefined,
   maxText: number,
-  rule: HiddenSubtreeRule,
+  pass: SnapshotPassKind,
   frameContextId?: number,
 ) {
   const contextId = frameContextId ?? (yield* automationContextId(send, sessionId));
@@ -332,7 +383,8 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
       expression: `(() => {
         const maxNodes = ${MAX_SNAPSHOT_SCANNED_NODES};
         const maxText = ${maxText};
-        const roots = [document];
+        const roots = ${passRoots(pass)};
+        const rootCount = roots.length;
         const seen = new Set();
         const inView = { parts: [], chars: 0 };
         const outside = { parts: [], chars: 0 };
@@ -351,7 +403,7 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
           const root = roots.shift();
           if (!root || seen.has(root)) continue;
           seen.add(root);
-          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ${skipHiddenSubtrees(rule)});
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ${skipHiddenSubtrees(PASS_RULES[pass].text)});
           let node;
           while ((node = walker.nextNode()) && scanned < maxNodes) {
             scanned++;
@@ -394,7 +446,7 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
         if (scanned >= maxNodes) truncated = true;
         const text = [...inView.parts, ...outside.parts].join(' ');
         if (text.length > maxText) truncated = true;
-        return { text: text.slice(0, maxText), truncated, hasVisualSurface, hasFrame, hasOpenModal, hasRoot: document.documentElement !== null };
+        return { text: text.slice(0, maxText), truncated, hasVisualSurface, hasFrame, hasOpenModal, hasRoot: document.documentElement !== null, roots: rootCount };
       })()`,
       contextId,
       returnByValue: true,
@@ -407,8 +459,9 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
     truncated: value?.truncated === true,
     hasVisualSurface: value?.hasVisualSurface === true,
     hasFrame: value?.hasFrame === true,
-    hasOpenModal: value?.hasOpenModal === true,
     hasRoot: value?.hasRoot !== false,
+    roots: numberValue(value?.roots),
+    hasOpenModal: value?.hasOpenModal === true,
   };
 });
 
@@ -707,13 +760,7 @@ export const drawnRoleMatches = Effect.fn("Browser.drawnRoleMatches")(function* 
   deadline?: number,
   limit = MAX_TARGET_CANDIDATES,
 ) {
-  const controls = yield* collectActionableNodesEffect(
-    send,
-    capture,
-    MAX_SNAPSHOT_CANDIDATES,
-    "drawn-control",
-    deadline,
-  );
+  const controls = yield* collectActionableNodesEffect(send, capture, MAX_SNAPSHOT_CANDIDATES, "visible", deadline);
   return controls
     .filter(
       (control) =>
@@ -933,11 +980,11 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
   send: SendCommand,
   capture: SnapshotTarget,
   limit: number,
-  rule: HiddenSubtreeRule,
+  pass: SnapshotPassKind,
   deadline?: number,
   frameContextId?: number,
 ) {
-  const drawnOnly = rule !== "strict";
+  const drawnOnly = pass !== "strict";
   yield* browserSync(() => assertBeforeDeadline(deadline));
   yield* Effect.all([send("DOM.enable", {}, capture.sessionId), send("Accessibility.enable", {}, capture.sessionId)], {
     concurrency: "unbounded",
@@ -957,7 +1004,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
   const collection = yield* send(
     "Runtime.evaluate",
     {
-      expression: actionableNodesExpression(MAX_SNAPSHOT_CANDIDATES, rule),
+      expression: actionableNodesExpression(MAX_SNAPSHOT_CANDIDATES, PASS_RULES[pass].controls, pass),
       contextId,
       returnByValue: false,
     },
@@ -1044,10 +1091,10 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
   return results;
 });
 
-function actionableNodesExpression(limit: number, rule: HiddenSubtreeRule): string {
+function actionableNodesExpression(limit: number, rule: HiddenSubtreeRule, pass: SnapshotPassKind): string {
   return `(() => {
     const roles = new Set(${JSON.stringify([...ACTIONABLE_ROLES])});
-    const roots = [document];
+    const roots = ${passRoots(pass)};
     const seenRoots = new Set();
     const inView = [];
     const outside = [];
