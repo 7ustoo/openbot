@@ -7,7 +7,7 @@ import { currentRequestColo } from "./request-continent";
 export const OBSERVED_OBJECTS = ["AccountLive", "HostState"] as const;
 export type ObservedObject = (typeof OBSERVED_OBJECTS)[number];
 
-export interface ObjectCallFailures {
+interface ObjectCallFailures {
   readonly object: ObservedObject;
   readonly method: string;
   readonly kind: ObjectFailure;
@@ -50,7 +50,7 @@ function minuteOf(now: number): string {
   return `${new Date(now).toISOString().slice(0, 16)}Z`;
 }
 
-export function noteObjectCallFailure(object: ObservedObject, method: string, error: unknown, now = Date.now()) {
+function noteObjectCallFailure(object: ObservedObject, method: string, error: unknown, now = Date.now()) {
   const kind = objectFailure(error);
   const requestColo = currentRequestColo();
   const colo = requestColo && OBJECT_FAILURE_COLO_PATTERN.test(requestColo) ? requestColo : "unknown";
@@ -147,7 +147,7 @@ function observedFactory<S extends object>(object: ObservedObject, method: strin
   }
 }
 
-export function observedNamespace<T extends Rpc.DurableObjectBranded | undefined>(
+function observedNamespace<T extends Rpc.DurableObjectBranded | undefined>(
   namespace: DurableObjectNamespace<T>,
   object: ObservedObject,
 ): DurableObjectNamespace<T> {
