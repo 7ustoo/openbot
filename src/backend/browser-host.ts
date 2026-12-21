@@ -668,6 +668,7 @@ export class BrowserHost {
   readonly #userControlWaiters = new Map<string, Set<Deferred.Deferred<void>>>();
   readonly #cacheTaintedOrigins = new WeakMap<Session, Set<string>>();
   readonly #originPurges = new WeakMap<Session, Map<string, Promise<boolean>>>();
+  readonly #waitingOriginPurges = new WeakMap<Session, Set<string>>();
   #persistLock = Semaphore.makeUnsafe(1);
   readonly #scope = Scope.makeUnsafe();
   #destroying: Deferred.Deferred<void, BrowserOperationError> | null = null;
@@ -2372,13 +2373,7 @@ export class BrowserHost {
     delete tab.workerExposedOrigins;
     const target = this.#tabSession(tab);
     for (const origin of new Set([...(scripted ?? []), ...(exposed ?? [])])) {
-      if (!this.#cacheTaintedOrigins.get(target)?.has(origin)) continue;
-      void this.#purgeOrigin(target, origin, ["cachestorage"]);
-      void this.#originStoppedLoading(target, origin).then(() =>
-        target.clearStorageData({ origin, storages: ["serviceworkers"] }).catch((error: unknown) => {
-          logger.warn("Unable to clear a site's service workers", { origin, error: toLogValue(error) });
-        }),
-      );
+      if (this.#cacheTaintedOrigins.get(target)?.has(origin)) this.#purgeOriginWhenLoaded(target, origin);
     }
     if (!scripted) return;
     const connected = this.#connectedTabs(tab);
@@ -2433,10 +2428,13 @@ export class BrowserHost {
     const dirty = origins.filter((origin) => tainted?.has(origin));
     if (!tainted || dirty.length === 0) return false;
     const clean = servedByWorker ? [] : dirty.filter((origin) => !this.#originOpenElsewhere(target, origin, tab));
+    const waiting = this.#waitingOriginPurges.get(target);
     const purges = dirty.map((origin) =>
       servedByWorker || clean.includes(origin)
         ? this.#purgeOrigin(target, origin)
-        : (this.#originPurges.get(target)?.get(origin) ?? Promise.resolve(true)),
+        : waiting?.has(origin)
+          ? this.#purgeOrigin(target, origin, ["cachestorage"])
+          : (this.#originPurges.get(target)?.get(origin) ?? Promise.resolve(true)),
     );
     if (!(yield* Effect.promise(() => Promise.all(purges))).every(Boolean)) return true;
     if (this.#agentCodeReaches(tab, origins)) return true;
@@ -2447,6 +2445,17 @@ export class BrowserHost {
     for (const origin of dirty) markWorkerExposedOrigin(tab, origin);
     return true;
   });
+
+  #purgeOriginWhenLoaded(target: Session, origin: string): void {
+    const waiting = this.#waitingOriginPurges.get(target) ?? new Set<string>();
+    this.#waitingOriginPurges.set(target, waiting);
+    if (waiting.has(origin)) return;
+    waiting.add(origin);
+    void this.#originStoppedLoading(target, origin).then(() => {
+      waiting.delete(origin);
+      return this.#purgeOrigin(target, origin);
+    });
+  }
 
   #purgeOrigin(
     target: Session,
