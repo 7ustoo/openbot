@@ -151,6 +151,7 @@ function VisualFrame(props: ChatVisualProps) {
       style={filled() ? undefined : `height: ${chatVisualFrameHeight(reported(), props.height)}px`}
       onLoad={() => {
         if (frame && untrack(theme)) frame.contentWindow?.postMessage(chatVisualThemeMessage(visualTheme(frame)), "*");
+        if (shown()) frame?.contentWindow?.postMessage(chatVisualDisplayModeMessage("fullscreen"), "*");
       }}
     />
   );
@@ -285,13 +286,13 @@ function VisualFrame(props: ChatVisualProps) {
   onSettled(() => {
     if (frame) setTheme(visualTheme(frame));
     window.addEventListener("message", onMessage);
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("pointerdown", onPointerDown);
     box?.addEventListener("toggle", onToggle);
     box?.addEventListener("click", onBoxClick);
     return () => {
       window.removeEventListener("message", onMessage);
-      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("pointerdown", onPointerDown);
       releaseSelectionAction(dismiss);
       box?.removeEventListener("toggle", onToggle);

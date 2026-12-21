@@ -470,7 +470,7 @@ exitFullscreen:()=>request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}
 get displayMode(){return displayMode;}
 });
 if(parentWindow!==window){
-const enterPageFullscreen=function(){const target=this;return request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"fullscreen",fill:true}).then((result)=>{if(!result||result.mode!=="fullscreen")throw new TypeError("Full screen was refused.");if(fullscreenTarget===target)return;const previous=fullscreenTarget;fullscreenTarget=target;if(previous){mark(previous,false);fullscreenChanged(previous);}mark(target,true);fullscreenChanged(target);});};
+const enterPageFullscreen=function(){const target=this;return request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"fullscreen",fill:true}).then((result)=>{if(!result||result.mode!=="fullscreen")throw new TypeError("Full screen was refused.");displayMode="fullscreen";if(fullscreenTarget===target)return;const previous=fullscreenTarget;fullscreenTarget=target;if(previous){mark(previous,false);fullscreenChanged(previous);}mark(target,true);fullscreenChanged(target);});};
 const exitPageFullscreen=()=>fullscreenTarget?request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}).then(()=>{leaveFullscreen();}):Promise.reject(new TypeError("The page is not in full screen."));
 const define=(owner,name,descriptor)=>{try{Object.defineProperty(owner,name,Object.assign({configurable:true},descriptor));}catch{}};
 for(const name of ["requestFullscreen","webkitRequestFullscreen","webkitRequestFullScreen"])define(Element.prototype,name,{writable:true,value:enterPageFullscreen});
