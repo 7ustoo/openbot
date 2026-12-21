@@ -1614,6 +1614,10 @@ export class ProviderRuntime implements ProviderPort {
       if (key.startsWith(releasedUsageKey(provider, ""))) this.#releasedUsage.delete(key);
   }
 
+  #retryUsageAfterRecovery(provider: AgentProvider): void {
+    if (requireProviderDriver(provider).retriesUsageAfterRecovery) this.#usageGates.get(provider)?.endFailureWait();
+  }
+
   #usageGate(provider: AgentProvider): UsageReadGate {
     let gate = this.#usageGates.get(provider);
     if (!gate) {
@@ -3726,6 +3730,7 @@ export class ProviderRuntime implements ProviderPort {
                   : provider;
               const primaryAccount = this.#accounts.get(primaryProvider);
               if (previousClient) this.#conversation.unloadClientThreads(previousClient);
+              this.#retryUsageAfterRecovery(provider);
               this.#setStatus({
                 phase: "ready",
                 cliVersion: this.#cli.get(primaryProvider)?.version ?? null,
@@ -4208,6 +4213,7 @@ export class ProviderRuntime implements ProviderPort {
           this.#compactionModes.set(provider, candidate.contextCompaction ?? "unsupported");
           this.#activatedAt.set(provider, Date.now());
           this.#setOwnAccount(provider, authenticated);
+          this.#retryUsageAfterRecovery(provider);
           activated.push(provider);
           this.#setStatus({
             providers: updateProviderStatus(this.#status.providers, provider, {
@@ -4784,10 +4790,11 @@ export class ProviderRuntime implements ProviderPort {
     return this.#signInRechecks.has(provider);
   }
 
-  recheckSignInsAfterWake(): void {
+  recheckAfterWake(): void {
     if (this.#hooks.isStopping()) return;
     for (const driver of BUILT_IN_PROVIDER_DRIVERS) {
       const provider = driver.id;
+      this.#retryUsageAfterRecovery(provider);
       if (
         !driver.hasSavedSignIn?.() ||
         !this.signInRequired(provider) ||
