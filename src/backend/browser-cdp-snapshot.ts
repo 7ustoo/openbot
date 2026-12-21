@@ -794,7 +794,6 @@ export const visibleTextObjectMatches = Effect.fn("Browser.visibleTextObjectMatc
     "Runtime.evaluate",
     {
       expression: `(() => {
-        const roles = new Set(${JSON.stringify([...ACTIONABLE_ROLES])});
         const needle = ${JSON.stringify(target.text.trim().toLocaleLowerCase())};
         const exact = ${target.exact === true};
         const plainText = ${plainText};
@@ -805,12 +804,7 @@ export const visibleTextObjectMatches = Effect.fn("Browser.visibleTextObjectMatc
         let truncated = false;
         const isCandidate = node => {
           if (node.nodeType !== 1) return false;
-          const explicitRole = (node.getAttribute('role') || '').trim().split(/\\s+/)[0].toLowerCase();
-          const tag = node.localName;
-          const semantic = tag === 'button' || tag === 'summary' || (tag === 'a' && node.hasAttribute('href')) ||
-            tag === 'select' || tag === 'textarea' || (tag === 'input' && node.type !== 'hidden') || node.isContentEditable;
-          if (!semantic && !roles.has(explicitRole)) return false;
-          return node.getClientRects().length > 0;
+          return ${CONTROL_TEST};
         };
         const ownText = node => [...node.childNodes]
           .filter(child => child.nodeType === 3)
@@ -1093,7 +1087,6 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
 
 function actionableNodesExpression(limit: number, rule: HiddenSubtreeRule, pass: SnapshotPassKind): string {
   return `(() => {
-    const roles = new Set(${JSON.stringify([...ACTIONABLE_ROLES])});
     const roots = ${passRoots(pass)};
     const seenRoots = new Set();
     const inView = [];
@@ -1107,12 +1100,7 @@ function actionableNodesExpression(limit: number, rule: HiddenSubtreeRule, pass:
     };
     const isCandidate = node => {
       if (node.nodeType !== 1) return false;
-      const explicitRole = (node.getAttribute('role') || '').trim().split(/\\s+/)[0].toLowerCase();
-      const tag = node.localName;
-      const semantic = tag === 'button' || tag === 'summary' || (tag === 'a' && node.hasAttribute('href')) ||
-        tag === 'select' || tag === 'textarea' || (tag === 'input' && node.type !== 'hidden') || node.isContentEditable;
-      if (!semantic && !roles.has(explicitRole)) return false;
-      return node.getClientRects().length > 0;
+      return ${CONTROL_TEST};
     };
     const limit = ${Math.max(0, limit)};
     while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && inView.length < limit) {
