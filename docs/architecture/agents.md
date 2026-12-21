@@ -833,7 +833,10 @@ separate continuation message (`#wakeInRequestChat`). That message continues the
 again. A failure there keeps the wait in the run's place and does not fail the run. `AgentTasks.waitThread` opens an archived side thread again.
 
 `ThreadLifecycle.ensureThread` saves one provider session for each routine thread. Runs and
-user replies in that thread share the session. Archiving the thread keeps the session binding.
+user replies in that thread share the session. A question in a turn that a user reply starts there
+stays open when the agent stops waiting, as in a side thread, and a late answer goes to that thread
+as a message. A question in a run's turn waits in its call and expires when the provider stops
+waiting (#35334). Archiving the thread keeps the session binding.
 After a restart, the host resumes the session. The source chat and other routines keep their
 own sessions. Usage records use the ID of the saved session. Only a routine delivery without
 a worker on the main queue uses `startTransientRoutine`. This keeps old queued deliveries

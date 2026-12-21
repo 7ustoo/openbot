@@ -1767,10 +1767,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       noteVaultChange: (agentId, threadId, turnId, text) => this.#tools.postVaultNote(agentId, threadId, turnId, text),
       apiKeys: options.agentApiKeys ?? null,
       codexSubagentParent: (childThreadId) => this.#turn.codexSubagentParent(childThreadId),
-      lateAnswerTarget: (agentId, publicThreadId) => {
-        if (store.get(agentId)?.threadId === publicThreadId) return {};
+      lateAnswerTarget: (agentId, publicThreadId, turnId) => {
+        const agent = store.get(agentId);
+        if (agent?.threadId === publicThreadId) return {};
         const taskId = this.#tasks.taskForThread(publicThreadId);
-        return taskId && !this.#tasks.isRoutineThreadId(publicThreadId) ? { taskId } : null;
+        if (!taskId) return null;
+        if (!this.#tasks.isRoutineThreadId(publicThreadId)) return { taskId };
+        const userTurn =
+          agent !== undefined && turnId !== undefined && !this.#routineRunsTurn(agent, publicThreadId, turnId);
+        return userTurn ? { taskId } : null;
       },
       sendLateAnswer: (agentId, target, text, sender) =>
         Effect.runFork(

@@ -752,7 +752,7 @@ export interface AttentionRegistryOptions {
   noteVaultChange?(agentId: string, threadId: string, turnId: string, text: string): void;
   apiKeys?: AgentApiKeys | null | undefined;
   codexSubagentParent?(childThreadId: string): CodexSubagentParent | undefined;
-  lateAnswerTarget?(agentId: string, publicThreadId: string): LateAnswerTarget | null;
+  lateAnswerTarget?(agentId: string, publicThreadId: string, turnId?: string): LateAnswerTarget | null;
   sendLateAnswer?(
     agentId: string,
     target: LateAnswerTarget,
@@ -801,7 +801,7 @@ export class AttentionRegistry {
   readonly #noteVaultChange: (agentId: string, threadId: string, turnId: string, text: string) => void;
   readonly #apiKeys: AgentApiKeys | null;
   readonly #codexSubagentParent: (childThreadId: string) => CodexSubagentParent | undefined;
-  readonly #lateAnswerTarget: (agentId: string, publicThreadId: string) => LateAnswerTarget | null;
+  readonly #lateAnswerTarget: (agentId: string, publicThreadId: string, turnId?: string) => LateAnswerTarget | null;
   readonly #sendLateAnswer: NonNullable<AttentionRegistryOptions["sendLateAnswer"]>;
   readonly #userAnswerLimitMs: number;
   readonly #prompts = new Map<RequestId, PendingPrompt>();
@@ -3272,7 +3272,7 @@ export class AttentionRegistry {
   }
 
   #scheduleDetach(request: AppServerRequest, pending: PendingPrompt): void {
-    const target = this.#lateAnswerTarget(pending.agentId, pending.publicThreadId);
+    const target = this.#lateAnswerTarget(pending.agentId, pending.publicThreadId, pending.turnId);
     if (!target) return;
     const deadlines = [request.detachAfterMs, request.answerBeforeMs].filter((ms) => ms !== undefined);
     pending.detach = {
@@ -3294,7 +3294,7 @@ export class AttentionRegistry {
   #detachForLateAnswer(requestId: RequestId, pending: PendingPrompt, note?: string): boolean {
     const savesOnlyOnHost = pending.uiBlock?.apiKey !== undefined || pending.uiBlock?.vault !== undefined;
     if (pending.saving || (!savesOnlyOnHost && pending.questions.some((question) => question.isSecret))) return false;
-    const target = this.#lateAnswerTarget(pending.agentId, pending.publicThreadId);
+    const target = this.#lateAnswerTarget(pending.agentId, pending.publicThreadId, pending.turnId);
     return target !== null && this.#detachPrompt(requestId, pending, target, note);
   }
 
