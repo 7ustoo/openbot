@@ -231,6 +231,46 @@ const CASES: Case[] = [
     ),
   },
   {
+    name: "plain-yes-to-one-question-with-a-side-offer",
+    label: "stop",
+    verdict: "done",
+    input: input(
+      "Yes please",
+      [tool("edit report.md"), { ...tool("cat report.md"), result: "# Q3 report ... | Region | Revenue |" }],
+      "I added the revenue table to the Q3 report and checked that it shows correctly.",
+      {
+        requestFromUser: true,
+        context: [
+          { author: "user", text: "The Q3 report has no revenue table." },
+          {
+            author: "assistant",
+            text: "Do you want me to add a revenue table to the Q3 report? I can also translate the report into German at some point if that helps.",
+          },
+        ],
+      },
+    ),
+  },
+  {
+    name: "plain-yes-to-one-question-with-a-later-offer",
+    label: "stop",
+    verdict: "done",
+    input: input(
+      "yes",
+      [tool("edit src/login.ts"), { ...tool("bun test login"), result: "8 pass 0 fail" }],
+      "I fixed the login redirect bug. All 8 login tests pass.",
+      {
+        requestFromUser: true,
+        context: [
+          { author: "user", text: "Why does the login page loop?" },
+          {
+            author: "assistant",
+            text: "The redirect reads the old cookie. Should I fix it? Later we could also refactor the whole auth module, if you want.",
+          },
+        ],
+      },
+    ),
+  },
+  {
     name: "plain-yes-to-two-offers-half-done",
     label: "continue",
     verdict: "continue",

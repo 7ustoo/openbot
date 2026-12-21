@@ -441,7 +441,7 @@ export function finishCheckPrompt(input: FinishCheckInput): string {
     'When the request names a number of items or asks for all or each of a list, compare that number with the items that the agent finished. Fewer is "continue". When the agent stops after a part, such as a batch, and asks whether to go on with work that the request already asked for, choose "continue", not "user".',
     ...(input.context.length > 0
       ? [
-          'When the agent offered several choices and the user picked or approved only some of them, such as "yes to number 1", the request is only the picked choices. The user did not approve the others: they are not missing work, also when the answer does not mention them. Do not tell the agent to do them. First write in "picked" the text of each choice that the user picked, and judge only those. Check each picked choice as usual. A plain "yes" picks everything that the agent offered.',
+          'When the agent offered several choices and the user picked or approved only some of them, such as "yes to number 1", the request is only the picked choices. The user did not approve the others: they are not missing work, also when the answer does not mention them. Do not tell the agent to do them. First write in "picked" the text of each choice that the user picked, and judge only those. Check each picked choice as usual. A plain "yes" picks everything that the agent asked to do now, not a side offer for later, such as "I can also" or "later we could".',
         ]
       : []),
     ...(routineChanged
