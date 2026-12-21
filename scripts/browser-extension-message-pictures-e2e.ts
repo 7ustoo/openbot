@@ -20,8 +20,9 @@ const email = argument("email") ?? "openbot-dev-host@example.com";
 const run = crypto.randomUUID().slice(0, 6);
 const chipPicture = `chart-${run}.png`;
 const noteFile = `notes-${run}.txt`;
+const namedFile = `plan-${run}.txt`;
 const galleryPictures = [`left-${run}.png`, `right-${run}.png`];
-const chipText = `Reply with the single word ok. Do not use tools. Here is the chart @[${chipPicture}](attachment:ID) for ${run}.`;
+const chipText = `Reply with the single word ok. Do not use tools. Here is the chart @[${chipPicture}](attachment:ID) and the plan @[${namedFile}](attachment:PLAN) for ${run}.`;
 const galleryText = `Reply with the single word ok. Do not use tools. Two pictures for ${run}.`;
 const channelName = `Pictures ${run}`;
 const channelText = `Channel chart @[${chipPicture}](attachment:ID) for ${run}.`;
@@ -33,6 +34,7 @@ interface MessageCheck {
   largePictureLoaded: boolean;
   pictureCardShown: boolean;
   otherFileCardShown: boolean | null;
+  namedFileChipOnly?: boolean;
 }
 
 interface Report {
@@ -46,13 +48,21 @@ interface Report {
   pageErrors: string[];
   screenshots: string[];
   passed: boolean;
+  evidenceOnly: boolean;
 }
 
 const host = await connectChannelE2e(NAME);
 const agentId =
   argument("agent") ?? (await host.page.evaluate(async () => (await window.openbot.agent.listAgents())[0]?.id ?? ""));
 assert.ok(agentId, "The host has no agent.");
-const report: Report = { mode: before ? "before" : "after", agentId, pageErrors: [], screenshots: [], passed: false };
+const report: Report = {
+  mode: before ? "before" : "after",
+  agentId,
+  pageErrors: [],
+  screenshots: [],
+  passed: false,
+  evidenceOnly: before,
+};
 const build = spawnSync("bun", ["run", "build", "--", "--mode", "development"], {
   cwd: EXTENSION,
   env: { ...process.env, VITE_OPENBOT_API_URL: authApi },
@@ -171,12 +181,16 @@ try {
   );
   assert.ok(agentName, "The host has no agent with this id.");
 
-  const [chart, note] = await importFiles([{ name: chipPicture }, { name: noteFile, text: `Notes ${run}` }]);
-  assert.ok(chart && note, "The host did not import the files.");
+  const [chart, note, plan] = await importFiles([
+    { name: chipPicture },
+    { name: noteFile, text: `Notes ${run}` },
+    { name: namedFile, text: `Plan ${run}` },
+  ]);
+  assert.ok(chart && note && plan, "The host did not import the files.");
   await host.page.evaluate((input) => window.openbot.agent.sendMessage(input), {
     agentId,
-    text: chipText.replace("ID", chart.id),
-    attachmentDraftIds: [chart.id, note.id],
+    text: chipText.replace("ID", chart.id).replace("PLAN", plan.id),
+    attachmentDraftIds: [chart.id, note.id, plan.id],
   });
   const gallery = await importFiles([
     { name: galleryPictures[0] ?? "", color: "#e4572e" },
@@ -257,6 +271,14 @@ try {
     largePictureLoaded: chat.largePicture,
     pictureCardShown: chat.pictureCardShown,
     otherFileCardShown: chat.otherFileCardShown,
+    namedFileChipOnly:
+      (await chat.bubble
+        .getByRole("button", { name: english("chat.file.openAttached", { name: namedFile }) })
+        .count()) > 0 &&
+      (await page
+        .locator(".message-attachments")
+        .getByRole("button", { name: english("attachment.preview", { name: namedFile }) })
+        .count()) === 0,
   };
 
   const galleryBubble = userBubble(page, `Two pictures for ${run}.`);
@@ -343,12 +365,13 @@ try {
       assert.equal(check.pictureCardShown, false, `The ${label} picture also shows as a card.`);
     }
     assert.equal(report.chat.otherFileCardShown, true, "The text file is not shown as a card.");
+    assert.equal(report.chat.namedFileChipOnly, true, "The file that the text names is not only a chip.");
     assert.equal(report.gallery.tilesLoaded, 2, "The gallery does not show both pictures.");
     assert.equal(report.gallery.pictureCardsShown, 0, "The gallery pictures also show as cards.");
     assert.equal(report.horizontalScroll, false, "The panel scrolls sideways.");
     assert.deepEqual(report.pageErrors, [], "The panel threw errors.");
+    report.passed = true;
   }
-  report.passed = true;
 } catch (error) {
   const page = context.pages().find((candidate) => candidate.url().endsWith("/sidepanel.html"));
   if (page) await shot(page, "failure").catch(() => undefined);

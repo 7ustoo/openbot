@@ -1,8 +1,11 @@
+import { attachmentMimeTypeForName, playableMediaKind } from "@openbot/contracts/attachment-files";
 import type { AttachmentSummary } from "@openbot/contracts/ipc";
 import { AttachmentCards, thumbnailLimitFor } from "@openbot/ui/features/conversation/AttachmentCards";
+import { messageFileReferences } from "@openbot/ui/features/conversation/FileReference";
 import { ImageGeneration } from "@openbot/ui/features/conversation/ImageGeneration";
 import { ImageGallery, isLightboxImage } from "@openbot/ui/features/conversation/ImageLightbox";
-import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
+import { IMAGE_LOAD_RETRY_DELAYS_MS } from "@openbot/ui/features/conversation/image-load-retry";
+import { createEffect, createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import type { AttachmentMedia } from "./attachment-media";
 
 export function openAttachment(media: AttachmentMedia, attachment: AttachmentSummary): void {
@@ -15,46 +18,106 @@ function saveAttachment(media: AttachmentMedia, attachment: AttachmentSummary): 
   void media.save(attachment).catch(() => undefined);
 }
 
-export function MessageFiles(props: { attachments: AttachmentSummary[]; media: AttachmentMedia; mine: boolean }) {
+function isPlayableMedia(attachment: AttachmentSummary): boolean {
+  return playableMediaKind(attachment.mimeType || attachmentMimeTypeForName(attachment.name)) !== null;
+}
+
+function isImage(attachment: AttachmentSummary): boolean {
+  return attachment.kind === "image" || attachment.previewKind === "image";
+}
+
+export function MessageFiles(props: {
+  text: string;
+  attachments: AttachmentSummary[];
+  media: AttachmentMedia;
+  mine: boolean;
+}) {
   const [unloaded, setUnloaded] = createSignal<ReadonlySet<string>>(new Set());
+  const markUnloaded = (id: string) => setUnloaded((current) => (current.has(id) ? current : new Set(current).add(id)));
+  const shownBefore = new Set<string>();
+  const loading = new Set<string>();
+  const retryTimers = new Set<ReturnType<typeof setTimeout>>();
+  let disposed = false;
+  onCleanup(() => {
+    disposed = true;
+    for (const timer of retryTimers) clearTimeout(timer);
+    retryTimers.clear();
+  });
   const loadedCopies = new Map<string, AttachmentSummary>();
-  const shown = createMemo(() =>
-    props.attachments.map((attachment) => {
-      if (attachment.previewUrl || attachment.previewKind !== "image") return attachment;
-      const url = props.media.url(attachment.id);
-      if (!url) return attachment;
-      const key = `${attachment.id}\0${url}`;
-      const known = loadedCopies.get(key);
-      if (known) return known;
-      const copy = { ...attachment, previewUrl: url };
-      loadedCopies.set(key, copy);
-      return copy;
-    }),
+  const withUrl = (attachment: AttachmentSummary) => {
+    if (attachment.previewUrl || attachment.previewKind !== "image") return attachment;
+    const url = props.media.url(attachment.id);
+    if (!url) return attachment;
+    const known = loadedCopies.get(attachment.id);
+    if (known?.previewUrl === url) return known;
+    const copy = { ...attachment, previewUrl: url };
+    loadedCopies.set(attachment.id, copy);
+    return copy;
+  };
+  const referencedIds = createMemo(
+    () =>
+      new Set(
+        messageFileReferences(props.text, props.attachments)
+          .filter((reference) => reference.kind === "attachment")
+          .map((reference) => reference.attachment.id),
+      ),
   );
+  const standalone = createMemo(() =>
+    props.attachments.filter(
+      (attachment) => !referencedIds().has(attachment.id) || isImage(attachment) || isPlayableMedia(attachment),
+    ),
+  );
+  const shownImages = createMemo(() => standalone().filter(isImage).map(withUrl));
   const arriving = (attachment: AttachmentSummary) =>
     attachment.previewKind === "image" &&
     !attachment.previewUrl &&
     attachment.size <= thumbnailLimitFor(props.media, attachment) &&
     !unloaded().has(attachment.id);
   const pictures = createMemo(() => {
-    const ready = shown().filter(isLightboxImage);
-    const waiting = shown().filter(arriving);
+    const ready = shownImages().filter((attachment) => isLightboxImage(attachment) && !unloaded().has(attachment.id));
+    const waiting = shownImages().filter(arriving);
     return ready.length + waiting.length === 1 ? [...ready, ...waiting] : ready;
   });
   const files = createMemo(() => {
-    const inPictures = new Set(pictures());
-    return shown().filter((attachment) => !inPictures.has(attachment));
+    const inPictures = new Set(pictures().map((attachment) => attachment.id));
+    return standalone().filter((attachment) => !inPictures.has(attachment.id));
+  });
+  const load = (attachment: AttachmentSummary, attempt = 0): void => {
+    void props.media
+      .load(attachment)
+      .catch(() => false)
+      .then((loaded) => {
+        if (disposed) return;
+        if (loaded && props.media.url(attachment.id)) {
+          loading.delete(attachment.id);
+          return;
+        }
+        const delay = loaded ? undefined : IMAGE_LOAD_RETRY_DELAYS_MS[attempt];
+        if (delay === undefined) {
+          loading.delete(attachment.id);
+          markUnloaded(attachment.id);
+          return;
+        }
+        const timer = setTimeout(() => {
+          retryTimers.delete(timer);
+          load(attachment, attempt + 1);
+        }, delay);
+        retryTimers.add(timer);
+      });
+  };
+  createEffect(shownImages, (images) => {
+    for (const attachment of images) {
+      if (attachment.previewUrl) shownBefore.add(attachment.id);
+      else if (shownBefore.has(attachment.id)) markUnloaded(attachment.id);
+    }
   });
   createEffect(
     () => pictures().filter((attachment) => !attachment.previewUrl),
     (waiting) => {
       for (const attachment of waiting) {
-        void props.media
-          .load(attachment)
-          .catch(() => false)
-          .then((loaded) => {
-            if (!loaded) setUnloaded((current) => new Set(current).add(attachment.id));
-          });
+        if (shownBefore.has(attachment.id) || loading.has(attachment.id)) continue;
+        loading.add(attachment.id);
+        load(attachment);
       }
     },
   );

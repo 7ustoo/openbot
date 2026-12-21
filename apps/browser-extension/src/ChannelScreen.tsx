@@ -139,7 +139,12 @@ function ChannelView(props: {
                   </Show>
                   <Show when={entry().message.attachments?.length ? entry().message.attachments : undefined}>
                     {(files) => (
-                      <MessageFiles attachments={files()} media={props.workspace.media} mine={mine(entry())} />
+                      <MessageFiles
+                        text={entry().message.text}
+                        attachments={files()}
+                        media={props.workspace.media}
+                        mine={mine(entry())}
+                      />
                     )}
                   </Show>
                   <Show when={entry().message.text.trim()}>

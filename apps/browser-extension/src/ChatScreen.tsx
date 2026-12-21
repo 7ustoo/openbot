@@ -223,6 +223,7 @@ function ChatView(props: ChatScreenProps & { chat: OpenChat; agent: ClientAgentS
                 <Show when={message().attachments?.length ? message().attachments : undefined}>
                   {(files) => (
                     <MessageFiles
+                      text={message().text}
                       attachments={files()}
                       media={props.workspace.media}
                       mine={message().author === "user"}
