@@ -126,6 +126,112 @@ async function checkFollowUpWaitsBehindHeldAnswer(mailbox: MailboxStore): Promis
   report.checks.push("Held answer released: the answer starts before the follow-up");
 }
 
+async function groupRequest(mailbox: MailboxStore, agentId: string, key: string): Promise<string> {
+  const request = await deliveryOf(
+    mailbox,
+    {
+      sender: { kind: "agent", agentId },
+      recipientAgentIds: [FAST_TEAMMATE, STUCK_TEAMMATE],
+      text: `Check ${key}`,
+      idempotencyKey: `${agentId}:${key}`,
+    },
+    STUCK_TEAMMATE,
+  );
+  await runTurn(mailbox, request.deliveryId, `${STUCK_TEAMMATE}-${agentId}-${key}`);
+  return request.messageId;
+}
+
+async function answerOf(
+  mailbox: MailboxStore,
+  agentId: string,
+  sender: string,
+  requestId: string,
+): Promise<{ messageId: string; deliveryId: string }> {
+  return deliveryOf(
+    mailbox,
+    {
+      sender: { kind: "agent", agentId: sender },
+      recipientAgentIds: [agentId],
+      text: `Answer from ${sender}`,
+      replyToMessageId: requestId,
+      expectsReply: false,
+    },
+    agentId,
+  );
+}
+
+async function checkHeldAnswersDoNotReleaseEachOther(mailbox: MailboxStore): Promise<void> {
+  const agentId = "agent-two-held-answers";
+  const first = await deliveryOf(
+    mailbox,
+    { sender: { kind: "user" }, recipientAgentIds: [agentId], text: "Ask both twice" },
+    agentId,
+  );
+  await runTurn(mailbox, first.deliveryId, `${agentId}-turn-1`);
+  const firstRequest = await groupRequest(mailbox, agentId, "first");
+  const secondRequest = await groupRequest(mailbox, agentId, "second");
+  const firstAnswer = await answerOf(mailbox, agentId, FAST_TEAMMATE, firstRequest);
+  const secondAnswer = await answerOf(mailbox, agentId, FAST_TEAMMATE, secondRequest);
+  await endTurn(mailbox, first.deliveryId);
+  assert.equal(mailbox.nextQueued(agentId), null, "Two held answers from one teammate do not release each other.");
+  report.checks.push("Two held answers from one teammate: both wait while the other teammate works");
+
+  const note = await deliveryOf(
+    mailbox,
+    { sender: { kind: "agent", agentId: FAST_TEAMMATE }, recipientAgentIds: [agentId], text: "One more thing" },
+    agentId,
+  );
+  assert.equal(
+    mailbox.nextQueued(agentId)?.delivery.id,
+    firstAnswer.deliveryId,
+    "A later plain message releases both answers, and the first answer starts first.",
+  );
+  await runTurn(mailbox, firstAnswer.deliveryId, `${agentId}-turn-first-answer`);
+  await endTurn(mailbox, firstAnswer.deliveryId);
+  assert.equal(mailbox.nextQueued(agentId)?.delivery.id, secondAnswer.deliveryId, "The second answer starts next.");
+  await runTurn(mailbox, secondAnswer.deliveryId, `${agentId}-turn-second-answer`);
+  await endTurn(mailbox, secondAnswer.deliveryId);
+  assert.equal(mailbox.nextQueued(agentId)?.delivery.id, note.deliveryId, "The plain message starts last.");
+  report.checks.push("Two held answers from one teammate: a later plain message releases them in send order");
+}
+
+async function checkReadyAnswerJoinsBatchWithItsSendersNote(mailbox: MailboxStore): Promise<void> {
+  const agentId = "agent-answer-behind-note";
+  const first = await deliveryOf(
+    mailbox,
+    { sender: { kind: "user" }, recipientAgentIds: [agentId], text: "Ask both" },
+    agentId,
+  );
+  await runTurn(mailbox, first.deliveryId, `${agentId}-turn-1`);
+  const request = await deliveryOf(
+    mailbox,
+    {
+      sender: { kind: "agent", agentId },
+      recipientAgentIds: [FAST_TEAMMATE, STUCK_TEAMMATE],
+      text: "Check this",
+      idempotencyKey: `${agentId}:request`,
+    },
+    STUCK_TEAMMATE,
+  );
+  await runTurn(mailbox, request.deliveryId, `${STUCK_TEAMMATE}-${agentId}`);
+  const fastAnswer = await answerOf(mailbox, agentId, FAST_TEAMMATE, request.messageId);
+  const note = await deliveryOf(
+    mailbox,
+    { sender: { kind: "agent", agentId: STUCK_TEAMMATE }, recipientAgentIds: [agentId], text: "Halfway there" },
+    agentId,
+  );
+  const stuckAnswer = await answerOf(mailbox, agentId, STUCK_TEAMMATE, request.messageId);
+  await endTurn(mailbox, request.deliveryId);
+  await endTurn(mailbox, first.deliveryId);
+  assert.equal(mailbox.nextQueued(agentId)?.delivery.id, fastAnswer.deliveryId, "The first answer starts.");
+  assert.deepEqual(
+    mailbox.repliesToStartWith(fastAnswer.deliveryId).map((context) => context.delivery.id),
+    [note.deliveryId, stuckAnswer.deliveryId],
+    "The other answer joins the same turn after the earlier message of its sender.",
+  );
+  report.checks.push("Answers in one turn: a teammate's earlier message joins the turn before its answer");
+}
+
 async function checkFollowUpWaitsBehindQuestionBack(mailbox: MailboxStore): Promise<void> {
   const agentId = "agent-question-back";
   const first = await deliveryOf(
@@ -178,6 +284,8 @@ try {
   await runCauseEffect(mailbox.initialize());
   await checkFollowUpWaitsBehindHeldAnswer(mailbox);
   await checkFollowUpWaitsBehindQuestionBack(mailbox);
+  await checkHeldAnswersDoNotReleaseEachOther(mailbox);
+  await checkReadyAnswerJoinsBatchWithItsSendersNote(mailbox);
   report.passed = true;
 } finally {
   database.close();

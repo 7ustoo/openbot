@@ -2415,19 +2415,19 @@ export class MailboxStore {
     const delivery = this.#deliveryById(deliveryId);
     if (delivery?.status !== "queued") return false;
     const queued = this.#queuedFor(delivery.recipientAgentId);
-    return this.#waitsBehindSameSender(delivery, queued, this.#messagesById(), passing);
+    return this.#earlierFromSameSender(delivery, queued, this.#messagesById(), passing).length > 0;
   }
 
-  #waitsBehindSameSender(
+  #earlierFromSameSender(
     delivery: StoredDelivery,
     queued: readonly StoredDelivery[],
     messages: ReadonlyMap<string, StoredMessage>,
     passing: ReadonlySet<string>,
-  ): boolean {
+  ): StoredDelivery[] {
     const sender = this.#teammateSender(delivery, messages);
-    if (sender === null) return false;
+    if (sender === null) return [];
     const lane = this.#laneOf(delivery, messages);
-    return queued.some(
+    return queued.filter(
       (earlier) =>
         compareQueueOrder(earlier, delivery) < 0 &&
         !passing.has(earlier.id) &&
@@ -2446,7 +2446,8 @@ export class MailboxStore {
       (later) =>
         compareQueueOrder(delivery, later) < 0 &&
         this.#teammateSender(later, messages) === sender &&
-        this.#laneOf(later, messages) === lane,
+        this.#laneOf(later, messages) === lane &&
+        !this.#isHeldReply(later, messages),
     );
   }
 
@@ -2465,17 +2466,16 @@ export class MailboxStore {
     const lane = this.#laneOf(next, messages);
     const queued = this.#queuedFor(next.recipientAgentId);
     const startingWith = new Set([next.id]);
-    return this.#contexts(
-      queued.filter((candidate) => {
-        if (candidate.id === next.id || !this.#mayStart(candidate) || this.#laneOf(candidate, messages) !== lane)
-          return false;
-        const reply = this.#requireMessage(candidate.messageId, messages);
-        if (!isAnswer(reply) || reply.replyToMessageId !== requestId) return false;
-        if (this.#waitsBehindSameSender(candidate, queued, messages, startingWith)) return false;
-        startingWith.add(candidate.id);
-        return true;
-      }),
-    );
+    for (const candidate of queued) {
+      if (startingWith.has(candidate.id) || !this.#mayStart(candidate) || this.#laneOf(candidate, messages) !== lane)
+        continue;
+      const reply = this.#requireMessage(candidate.messageId, messages);
+      if (!isAnswer(reply) || reply.replyToMessageId !== requestId) continue;
+      const earlier = this.#earlierFromSameSender(candidate, queued, messages, startingWith);
+      if (earlier.some((item) => !this.#mayStart(item) || this.#isHeldReply(item, messages))) continue;
+      for (const item of [...earlier, candidate]) startingWith.add(item.id);
+    }
+    return this.#contexts(queued.filter((candidate) => candidate.id !== next.id && startingWith.has(candidate.id)));
   }
 
   userMessagesToStartWith(deliveryId: string): DeliveryContext[] {
