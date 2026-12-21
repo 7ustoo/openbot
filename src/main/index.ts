@@ -808,12 +808,12 @@ function attachWindowsSessionEndHandlers(window: BrowserWindow): void {
   });
 }
 
-function routinesAndSignInsAfterWake(service: ApplicationServices["service"]): RoutineWakeOptions["routines"] {
+function routinesAndProvidersAfterWake(service: ApplicationServices["service"]): RoutineWakeOptions["routines"] {
   return {
     suspendRoutines: () => service.suspendRoutines(),
     resumeRoutines: () => {
       service.resumeRoutines();
-      service.recheckProviderSignInsAfterWake();
+      service.recheckProvidersAfterWake();
     },
   };
 }
@@ -1177,6 +1177,7 @@ function registerIpcHandlers({
     }),
     ...marketplaceLinkIpcHandlers({
       takePendingListing: () => takePendingDeepLink("marketplace")?.link ?? null,
+      takePendingMcpInstall: () => takePendingDeepLink("mcp-install")?.request ?? null,
     }),
     ...emailLinkIpcHandlers({
       takePending: () => takePendingDeepLink("email")?.link ?? null,
@@ -1554,6 +1555,8 @@ function sendDeepLink(window: BrowserWindow, link: RendererDeepLink): boolean {
       return sendToRenderer(window, IPC_ENDPOINTS.marketplace.openListing, link.link);
     case "email":
       return sendToRenderer(window, IPC_ENDPOINTS.emailLinks.open, link.link);
+    case "mcp-install":
+      return sendToRenderer(window, IPC_ENDPOINTS.marketplace.openMcpInstall, link.request);
   }
 }
 
@@ -2010,7 +2013,7 @@ if (!hasSingleInstanceLock) {
         );
       if (localServerChild) {
         const childRoutineWake = new RoutineWake({
-          routines: routinesAndSignInsAfterWake(service),
+          routines: routinesAndProvidersAfterWake(service),
           isOnline: () => net.isOnline(),
         });
         powerMonitor.on("suspend", () => childRoutineWake.suspend());
@@ -2240,7 +2243,7 @@ if (!hasSingleInstanceLock) {
       powerMonitor.on("resume", () => built.messaging.resume());
       powerMonitor.on("resume", renewHostSignal);
       const routineWake = new RoutineWake({
-        routines: routinesAndSignInsAfterWake(service),
+        routines: routinesAndProvidersAfterWake(service),
         isOnline: () => net.isOnline(),
       });
       powerMonitor.on("suspend", () => routineWake.suspend());
