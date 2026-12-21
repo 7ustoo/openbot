@@ -384,7 +384,7 @@ export function persistedMcpToolApproval(
   if (result._meta?.persist !== "always" || !mcpToolCallConsent(params)) return null;
   const server = getString(params, "serverName");
   const tool = getString(getRecord(params, "_meta"), "tool_name");
-  return server && tool ? { server, tool } : null;
+  return server && server !== CODEX_APPS_MCP_SERVER_NAME && tool ? { server, tool } : null;
 }
 
 export function mcpElicitationResult(
