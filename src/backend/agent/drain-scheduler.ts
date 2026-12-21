@@ -965,7 +965,7 @@ export class DrainScheduler {
           const error = verified.failure.cause;
           const reason = this.#hooks.redactMcp(error instanceof Error ? error.message : String(error));
           yield* this.#mailbox.markTerminal(companion.id, "failed", reason).pipe(toDeliveryStartFailed);
-          this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, companion.id);
+          yield* this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, companion.id);
           failedCompanions.add(companion.id);
         }
       }
@@ -1676,7 +1676,7 @@ export class DrainScheduler {
             }
           }
           yield* this.#mailbox.markTerminal(delivery.id, "failed", reason).pipe(toDeliveryStartFailed);
-          this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, delivery.id);
+          yield* this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, delivery.id);
           for (const { delivery: companion } of batch) {
             if (companion.id !== delivery.id)
               yield* this.#mailbox.restoreQueued(companion.id).pipe(toDeliveryStartFailed);
@@ -1991,7 +1991,23 @@ export class DrainScheduler {
     return this.#startingDeliveries.get(provider) ?? 0;
   }
 
-  #keepFailedTaskMessage(agentId: string, taskId: string | null, deliveryId: string): void {
+  #keepFailedTaskMessage(agentId: string, taskId: string | null, deliveryId: string): Effect.Effect<void> {
+    return Effect.try({
+      try: () => this.#writeFailedTaskMessage(agentId, taskId, deliveryId),
+      catch: (cause) => cause,
+    }).pipe(
+      Effect.catch((cause) =>
+        Effect.sync(() =>
+          logger.warn("A failed thread message could not be kept in its thread.", {
+            agentId,
+            reason: this.#hooks.redactMcp(cause instanceof Error ? cause.message : String(cause)),
+          }),
+        ),
+      ),
+    );
+  }
+
+  #writeFailedTaskMessage(agentId: string, taskId: string | null, deliveryId: string): void {
     const threadId = taskId === null ? null : this.#tasks.threadId(taskId);
     const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
     if (!threadId || delivery?.status !== "failed" || delivery.sender.kind !== "user") return;

@@ -255,10 +255,14 @@ async function remoteThreadMessages(token: string, agentId: string, taskId: stri
   return response.body.messages;
 }
 
-async function waitFor<T>(label: string, read: () => T | null | undefined | false, timeoutMs = 30_000): Promise<T> {
+async function waitFor<T>(
+  label: string,
+  read: () => T | null | undefined | false | Promise<T | null | undefined | false>,
+  timeoutMs = 30_000,
+): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const value = read();
+    const value = await read();
     if (value) return value;
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}.`);
     await new Promise((done) => setTimeout(done, 25));
@@ -281,11 +285,15 @@ function check(name: string, passed: boolean, detail: unknown): void {
   assert.ok(passed, `${name}: ${JSON.stringify(detail)}`);
 }
 
-async function mainChatTexts(agentId: string): Promise<string[]> {
+async function mainChatMessages(agentId: string): Promise<ConversationMessage[]> {
   const page = await runCauseEffect(
     current().agents.readConversationPageFor(agentId, "local", { type: "latest" }, 50, undefined, "chat"),
   );
-  return page.messages.map((message) => message.text);
+  return page.messages;
+}
+
+async function mainChatTexts(agentId: string): Promise<string[]> {
+  return (await mainChatMessages(agentId)).map((message) => message.text);
 }
 
 const NEW_THREAD_MARK = "NEWTHREADMARK";
@@ -307,10 +315,10 @@ try {
       initialMessage: "Hello.",
     }),
   );
-  await waitFor("the first reply", () =>
-    current()
-      .agents.listQueue(agent.id)
-      .deliveries.every((delivery) => !["queued", "starting", "running"].includes(delivery.status)),
+  await waitFor("the first reply", async () =>
+    (await mainChatMessages(agent.id)).some(
+      (message) => message.author === "assistant" && message.status === "completed",
+    ),
   );
 
   await writeFile(sessionFailFlag, "");
@@ -347,14 +355,16 @@ try {
   const existingRow = await waitFor("the failed message in the existing thread", () =>
     failedRow(current().agents.readTask(agent.id, existing.id, "chat").messages, EXISTING_THREAD_MARK),
   );
-  const existingTexts = current()
-    .agents.readTask(agent.id, existing.id, "chat")
-    .messages.map((message) => message.text.slice(0, 20));
-  check("An existing thread shows its message that could not start, after its earlier messages", true, {
-    status: existingRow.status,
-    delivery: existingRow.delivery,
-    rows: existingTexts,
-  });
+  const existingRows = current().agents.readTask(agent.id, existing.id, "chat").messages;
+  const failedIndex = existingRows.findIndex((message) => message.id === existingRow.id);
+  const earlierIndexes = ["user", "assistant"].map((author) =>
+    existingRows.findIndex((message) => message.author === author && message.status === "completed"),
+  );
+  check(
+    "An existing thread shows its message that could not start, after its earlier messages",
+    earlierIndexes.every((index) => index >= 0 && index < failedIndex),
+    { failedIndex, earlierIndexes, rows: existingRows.map((message) => message.text.slice(0, 20)) },
+  );
   const mainTexts = await mainChatTexts(agent.id);
   check(
     "The main chat does not show the thread messages",
