@@ -387,6 +387,10 @@ const BASE_STYLE = [
   "::-webkit-scrollbar{display:none}",
   "body{margin:0;color:var(--foreground);font:14px/1.5 var(--font-sans)}",
   "img:not(a img,button img,label img){cursor:zoom-in}",
+  "[data-openbot-fullscreen]:not(:root){position:fixed!important;inset:0!important;margin:0!important;",
+  "box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;",
+  "min-height:0!important;max-width:none!important;max-height:none!important;transform:none!important;",
+  "object-fit:contain;z-index:2147483647}",
 ].join("");
 
 const STORAGE_STAND_IN_QUOTA = 5 * 1_024 * 1_024;
@@ -440,7 +444,8 @@ const pending=new Map();
 const request=(method,params)=>new Promise((resolve,reject)=>{const id=nextId++;pending.set(id,{resolve,reject});send({id,method,params});});
 let fullscreenTarget=null;
 const fullscreenChanged=(target)=>{for(const type of ["fullscreenchange","webkitfullscreenchange"])(target.isConnected?target:document).dispatchEvent(new Event(type,{bubbles:true,composed:true}));};
-const leaveFullscreen=()=>{const target=fullscreenTarget;if(!target)return;fullscreenTarget=null;fullscreenChanged(target);};
+const mark=(target,on)=>{try{if(on)target.setAttribute("data-openbot-fullscreen","");else target.removeAttribute("data-openbot-fullscreen");}catch{}};
+const leaveFullscreen=()=>{const target=fullscreenTarget;if(!target)return;fullscreenTarget=null;mark(target,false);fullscreenChanged(target);};
 addEventListener("message",(event)=>{
 const data=event.data;
 if(event.source!==parentWindow||!data||data.jsonrpc!=="2.0")return;
@@ -465,7 +470,7 @@ exitFullscreen:()=>request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}
 get displayMode(){return displayMode;}
 });
 if(parentWindow!==window){
-const enterPageFullscreen=function(){const target=this;return request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"fullscreen",fill:true}).then((result)=>{if(!result||result.mode!=="fullscreen")throw new TypeError("Full screen was refused.");if(fullscreenTarget===target)return;fullscreenTarget=target;fullscreenChanged(target);});};
+const enterPageFullscreen=function(){const target=this;return request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"fullscreen",fill:true}).then((result)=>{if(!result||result.mode!=="fullscreen")throw new TypeError("Full screen was refused.");if(fullscreenTarget===target)return;const previous=fullscreenTarget;fullscreenTarget=target;if(previous){mark(previous,false);fullscreenChanged(previous);}mark(target,true);fullscreenChanged(target);});};
 const exitPageFullscreen=()=>fullscreenTarget?request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}).then(()=>{leaveFullscreen();}):Promise.reject(new TypeError("The page is not in full screen."));
 const define=(owner,name,descriptor)=>{try{Object.defineProperty(owner,name,Object.assign({configurable:true},descriptor));}catch{}};
 for(const name of ["requestFullscreen","webkitRequestFullscreen","webkitRequestFullScreen"])define(Element.prototype,name,{writable:true,value:enterPageFullscreen});
@@ -489,7 +494,7 @@ const target=event.composedPath()[0];
 if(!escape&&target instanceof Element&&(fields.has(target.tagName)||target.isContentEditable))return;
 const late=(next)=>{
 removeEventListener("keydown",late);
-if(next!==event||event.defaultPrevented)return;
+if(next!==event||(event.defaultPrevented&&!(escape&&fullscreenTarget)))return;
 send({method:"${CHAT_VISUAL_KEY_DOWN}",params:{key:event.key,code:event.code,metaKey:event.metaKey,ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,altKey:event.altKey,modifierAltGraph:event.getModifierState("AltGraph")}});
 };
 addEventListener("keydown",late);

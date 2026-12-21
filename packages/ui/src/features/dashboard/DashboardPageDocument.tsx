@@ -90,6 +90,7 @@ export type DashboardPageDocumentProps = Readonly<{
   onOpenLink: (url: string) => void;
   publishing?: DashboardPagePublishing | undefined;
   remoteContent?: boolean | undefined;
+  macWindowControls?: boolean | undefined;
   htmlSource?: string | null | undefined;
   actionsMount?: HTMLElement | undefined;
   modelPicker?: DashboardModelPicker | undefined;
@@ -1559,6 +1560,7 @@ export function DashboardPageDocument(props: DashboardPageDocumentProps) {
                   onQuote={props.readOnly ? undefined : quoteVisual}
                   onMessage={props.readOnly ? undefined : draftVisual}
                   remoteContent={props.remoteContent}
+                  macWindowControls={props.macWindowControls}
                 />
               </div>
             )}

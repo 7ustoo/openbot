@@ -113,6 +113,10 @@
   padding: 0;
 }
 
+.chat-visual-box[data-whole-window][data-mac-controls]:popover-open .message-preview-dialog-header {
+  padding-inline-start: calc(82px * var(--window-buttons-scale, 1));
+}
+
 .chat-visual-actions {
   position: absolute;
   top: var(--openbot-space-2);

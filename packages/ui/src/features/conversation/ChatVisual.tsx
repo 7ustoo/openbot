@@ -159,8 +159,8 @@ function VisualFrame(props: ChatVisualProps) {
   const shown = () => box?.matches(":popover-open") === true;
 
   const enterFullscreen = (whole = false) => {
-    if (!box?.popover || shown()) return;
-    setWholeWindow(whole);
+    if (whole) setWholeWindow(true);
+    if (!box || shown()) return;
     box.showPopover();
     frame?.focus({ preventScroll: true });
   };
@@ -313,8 +313,9 @@ function VisualFrame(props: ChatVisualProps) {
         "chat-visual-reply": props.fill !== true,
         "chat-visual-box-fill": props.fill === true,
       }}
-      popover={props.fill && !props.fullScreenAction ? undefined : "manual"}
+      popover="manual"
       data-whole-window={wholeWindow() ? "" : undefined}
+      data-mac-controls={props.macWindowControls ? "" : undefined}
     >
       <section class="chat-visual-surface" aria-label={fullscreen() ? props.title : undefined}>
         <Show when={fullscreen()}>
