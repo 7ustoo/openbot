@@ -37,6 +37,12 @@ export const SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE =
   "The page is too large to list all of its elements in time, so this element list is incomplete. To use an element that is not in the list, use a css target, or read the part of the page that you need with evaluate.";
 export const PAGE_HIDDEN_STATE = "hidden-by-page:true";
 type HiddenSubtreeRule = "strict" | "drawn" | "drawn-usable" | "drawn-visible" | "drawn-control";
+type SnapshotPass = "strict" | "drawn" | "visible";
+const PASS_RULES: Readonly<Record<SnapshotPass, { text: HiddenSubtreeRule; controls: HiddenSubtreeRule }>> = {
+  strict: { text: "strict", controls: "strict" },
+  drawn: { text: "drawn", controls: "drawn-usable" },
+  visible: { text: "drawn-visible", controls: "drawn-control" },
+};
 
 const SVG_RESOURCE_TAGS = [
   "clipPath",
@@ -72,7 +78,7 @@ function skipHiddenSubtrees(rule: HiddenSubtreeRule): string {
 }
 
 const SKIP_HIDDEN_SUBTREES = skipHiddenSubtrees("strict");
-const OPEN_MODAL_TEST = `(node.localName === 'dialog' ? node.open : String(node.getAttribute('aria-modal')).toLowerCase() === 'true')`;
+const OPEN_MODAL_TEST = `(node.localName === 'dialog' ? node.matches(':modal') : String(node.getAttribute('aria-modal')).toLowerCase() === 'true')`;
 
 const ACTIONABLE_ROLES = new Set([
   "button",
@@ -93,6 +99,8 @@ const ACTIONABLE_ROLES = new Set([
   "textbox",
   "treeitem",
 ]);
+
+const CONTROL_TEST = `((node.localName === 'button' || node.localName === 'summary' || (node.localName === 'a' && node.hasAttribute('href')) || node.localName === 'select' || node.localName === 'textarea' || (node.localName === 'input' && node.type !== 'hidden') || node.isContentEditable || ${JSON.stringify([...ACTIONABLE_ROLES])}.includes((node.getAttribute('role') || '').trim().split(/\\s+/)[0].toLowerCase())) && node.getClientRects().length > 0)`;
 
 export interface TargetRecord {
   backendNodeId: number;
@@ -126,15 +134,15 @@ export const collectBoundedSnapshot = Effect.fn("Browser.collectBoundedSnapshot"
   deadline?: number,
   controlDeadline?: number,
 ) {
-  const strict = yield* collectSnapshotPass(send, captures, revision, includeText, false, deadline, controlDeadline);
+  const strict = yield* collectSnapshotPass(send, captures, revision, includeText, "strict", deadline, controlDeadline);
   if (!includeText || strict.controlsIncomplete || strict.elements.length > 0) return { ...strict, fallback: false };
   if (!strict.text)
     return {
-      ...(yield* collectSnapshotPass(send, captures, revision, includeText, true, deadline, controlDeadline)),
+      ...(yield* collectSnapshotPass(send, captures, revision, includeText, "drawn", deadline, controlDeadline)),
       fallback: true,
     };
   if (strict.hasOpenModal) return { ...strict, fallback: false };
-  const drawn = yield* collectSnapshotPass(send, captures, revision, includeText, true, deadline, controlDeadline);
+  const drawn = yield* collectSnapshotPass(send, captures, revision, includeText, "visible", deadline, controlDeadline);
   if (drawn.controlsIncomplete || !drawnAddsContent(strict.text, drawn)) return { ...strict, fallback: false };
   for (const element of drawn.elements) element.states.push(PAGE_HIDDEN_STATE);
   return { ...drawn, fallback: true };
@@ -165,10 +173,12 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
   captures: SnapshotTarget[],
   revision: number,
   includeText: boolean,
-  drawnOnly: boolean,
+  pass: SnapshotPass,
   deadline?: number,
   controlDeadline?: number,
 ) {
+  const drawnOnly = pass !== "strict";
+  const rules = PASS_RULES[pass];
   const targets = new Map<string, TargetRecord>();
   const elements: BrowserElement[] = [];
   const textParts: string[] = [];
@@ -197,7 +207,7 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
         send,
         capture.sessionId,
         remainingText,
-        drawnOnly,
+        rules.text,
         contextId,
       ).pipe(Effect.catch(() => Effect.succeed(null)));
       if (summary) {
@@ -216,10 +226,10 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
     if (remainingElements <= 0) continue;
     const collected = yield* withinControlBudget(
       (capture.sessionId || contextId !== undefined) && deadline === undefined
-        ? collectActionableNodesEffect(send, capture, remainingElements, drawnOnly, undefined, contextId).pipe(
+        ? collectActionableNodesEffect(send, capture, remainingElements, rules.controls, undefined, contextId).pipe(
             Effect.catch(() => Effect.succeed([])),
           )
-        : collectActionableNodesEffect(send, capture, remainingElements, drawnOnly, deadline, contextId),
+        : collectActionableNodesEffect(send, capture, remainingElements, rules.controls, deadline, contextId),
       controlDeadline,
     );
     if (Option.isNone(collected)) {
@@ -312,7 +322,7 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
   send: SendCommand,
   sessionId: string | undefined,
   maxText: number,
-  drawnOnly: boolean,
+  rule: HiddenSubtreeRule,
   frameContextId?: number,
 ) {
   const contextId = frameContextId ?? (yield* automationContextId(send, sessionId));
@@ -341,7 +351,7 @@ const collectPageSummaryEffect = Effect.fn("Browser.collectPageSummary")(functio
           const root = roots.shift();
           if (!root || seen.has(root)) continue;
           seen.add(root);
-          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ${skipHiddenSubtrees(drawnOnly ? "drawn" : "strict")});
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ${skipHiddenSubtrees(rule)});
           let node;
           while ((node = walker.nextNode()) && scanned < maxNodes) {
             scanned++;
@@ -477,6 +487,7 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
             let chars = 0;
             let scanned = 0;
             let hasOpenModal = false;
+            let hasControl = false;
             while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES} && chars < ${MAX_SCANNED_TEXT}) {
               if (performance.now() >= scanDeadline) return { matched: false, expired: true, hasOpenModal };
               const root = roots.shift();
@@ -502,16 +513,17 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
                 }
                 if (node.nodeType !== 1) continue;
                 if (${OPEN_MODAL_TEST}) hasOpenModal = true;
+                if (!drawn && !hasControl && ${CONTROL_TEST}) hasControl = true;
                 if ((node.localName === 'iframe' || node.localName === 'frame')) {
                   try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
                 }
                 if (node.shadowRoot) roots.push(node.shadowRoot);
               }
             }
-            return { matched: combined.includes(needle), expired: false, hasOpenModal };
+            return { matched: combined.includes(needle), expired: false, hasOpenModal, hasControl };
           };
           const strict = scan(false);
-          return strict.matched || strict.expired || strict.hasOpenModal ? strict : scan(true);
+          return strict.matched || strict.expired || strict.hasOpenModal || strict.hasControl ? strict : scan(true);
         })()`,
         contextId,
         returnByValue: true,
@@ -654,6 +666,40 @@ export const semanticAxMatches = Effect.fn("Browser.semanticAxMatches")(function
   return matches;
 });
 
+export const pageHidesItsControls = Effect.fn("Browser.pageHidesItsControls")(function* (
+  send: SendCommand,
+  capture: SnapshotTarget,
+) {
+  const contextId = yield* automationContextId(send, capture.sessionId);
+  const result = yield* send(
+    "Runtime.evaluate",
+    {
+      expression: `(() => {
+        const roots = [document];
+        const seen = new Set();
+        let scanned = 0;
+        while (roots.length && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
+          const root = roots.shift();
+          if (!root || seen.has(root)) continue;
+          seen.add(root);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, ${SKIP_HIDDEN_SUBTREES});
+          let node;
+          while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
+            scanned++;
+            if (${CONTROL_TEST} || ${OPEN_MODAL_TEST}) return false;
+            if (node.shadowRoot) roots.push(node.shadowRoot);
+          }
+        }
+        return true;
+      })()`,
+      contextId,
+      returnByValue: true,
+    },
+    capture.sessionId,
+  );
+  return recordValue(result.result)?.value === true;
+});
+
 export const drawnRoleMatches = Effect.fn("Browser.drawnRoleMatches")(function* (
   send: SendCommand,
   capture: SnapshotTarget,
@@ -664,11 +710,9 @@ export const drawnRoleMatches = Effect.fn("Browser.drawnRoleMatches")(function* 
   const controls = yield* collectActionableNodesEffect(
     send,
     capture,
-    MAX_SNAPSHOT_ELEMENTS,
-    true,
-    deadline,
-    undefined,
+    MAX_SNAPSHOT_CANDIDATES,
     "drawn-control",
+    deadline,
   );
   return controls
     .filter(
@@ -889,11 +933,11 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
   send: SendCommand,
   capture: SnapshotTarget,
   limit: number,
-  drawnOnly: boolean,
+  rule: HiddenSubtreeRule,
   deadline?: number,
   frameContextId?: number,
-  drawnRule: "drawn-usable" | "drawn-control" = "drawn-usable",
 ) {
+  const drawnOnly = rule !== "strict";
   yield* browserSync(() => assertBeforeDeadline(deadline));
   yield* Effect.all([send("DOM.enable", {}, capture.sessionId), send("Accessibility.enable", {}, capture.sessionId)], {
     concurrency: "unbounded",
@@ -913,7 +957,7 @@ const collectActionableNodesEffect = Effect.fn("Browser.collectActionableNodes")
   const collection = yield* send(
     "Runtime.evaluate",
     {
-      expression: actionableNodesExpression(MAX_SNAPSHOT_CANDIDATES, drawnOnly ? drawnRule : "strict"),
+      expression: actionableNodesExpression(MAX_SNAPSHOT_CANDIDATES, rule),
       contextId,
       returnByValue: false,
     },

@@ -35,6 +35,9 @@ interface PageSetup {
   announcer: boolean;
   header: boolean;
   modal: boolean;
+  dialog: boolean;
+  transparent: boolean;
+  carousel: boolean;
 }
 
 function page(setup: PageSetup): string {
@@ -46,7 +49,7 @@ document.getElementById('go').addEventListener('click', () => {
   history.pushState({}, '', '/booking/abc');
   document.title = 'Booking Confirmed';
   const main = document.getElementById('main');
-  main.innerHTML = '<h2>${DONE_TEXT}</h2><p>We sent an email with a calendar invitation and the meeting details to every attendee.</p><button id="calendar">Add to calendar</button>';
+  main.innerHTML = '<h2>${DONE_TEXT}</h2><p>We sent an email with a calendar invitation and the meeting details to every attendee.</p><button id="calendar">Add to calendar</button><input id="email" aria-label="Email">${setup.transparent ? '<button style="opacity:0">Hidden menu</button>' : ""}';
   document.getElementById('calendar').addEventListener('click', () => { window.calendarClicks += 1; });
   const root = document.getElementById('root');
   if (${JSON.stringify(setup.hide)} === 'aria') root.setAttribute('aria-hidden', 'true');
@@ -58,6 +61,19 @@ document.getElementById('go').addEventListener('click', () => {
     dialog.style.cssText = 'position:fixed;inset:0;background:rgba(255,255,255,.9);padding:40px';
     dialog.textContent = 'Processing';
     document.body.appendChild(dialog);
+  }
+  if (${setup.dialog}) {
+    const notice = document.createElement('dialog');
+    notice.textContent = 'Cookies keep you signed in';
+    document.body.appendChild(notice);
+    notice.show();
+  }
+  if (${setup.carousel}) {
+    const slide = document.createElement('div');
+    slide.setAttribute('aria-hidden', 'true');
+    slide.style.cssText = 'position:absolute;left:-3000px;top:0';
+    slide.innerHTML = '<p>Slide three text</p><button>Hidden slide button</button>';
+    document.body.appendChild(slide);
   }
   if (${setup.announcer}) {
     const host = document.createElement('next-route-announcer');
@@ -81,6 +97,9 @@ function setupFrom(url: URL): PageSetup {
     announcer: url.searchParams.get("announcer") === "1",
     header: url.searchParams.get("header") === "1",
     modal: url.searchParams.get("modal") === "1",
+    dialog: url.searchParams.get("dialog") === "1",
+    transparent: url.searchParams.get("transparent") === "1",
+    carousel: url.searchParams.get("carousel") === "1",
   };
 }
 
@@ -160,7 +179,7 @@ async function main(): Promise<void> {
       const elements = Array.isArray(payload.elements)
         ? payload.elements.flatMap((element) => (isDynamicRecord(element) ? [element] : []))
         : [];
-      return { elements, pageText: String(payload.text ?? "") };
+      return { elements, pageText: String(payload.text ?? ""), revision: Number(payload.revision) };
     };
     const named = (elements: DynamicRecord[], name: string) => elements.find((element) => element.name === name);
     const marked = (element: DynamicRecord | undefined) =>
@@ -209,6 +228,39 @@ async function main(): Promise<void> {
     const modalWait = await waitForDone(modal.tabId);
     assert.equal(modalWait.success, false, text(modalWait));
     recordCases("correct-modal-keeps-background-out");
+
+    const modalClick = await clickCalendar(modal.tabId);
+    assert.equal(modalClick.success, false, text(modalClick));
+    assert.equal(await modal.contents.executeJavaScript("window.calendarClicks", true), 0);
+    recordCases("correct-modal-blocks-background-role-click");
+
+    const notice = await navigatedPage("hide=aria&announcer=1&dialog=1&transparent=1");
+    const noticeSnapshot = await snapshot(notice.tabId, "non-modal-dialog-transparent-control");
+    assert.match(noticeSnapshot.pageText, new RegExp(DONE_TEXT, "u"));
+    assert(marked(named(noticeSnapshot.elements, "Add to calendar")), JSON.stringify(noticeSnapshot.elements));
+    assert.equal(named(noticeSnapshot.elements, "Hidden menu"), undefined);
+    recordCases("non-modal-dialog-keeps-fallback-without-transparent-controls");
+
+    const email = named(noticeSnapshot.elements, "Email");
+    assert(marked(email), JSON.stringify(noticeSnapshot.elements));
+    const typed = await call("type", {
+      tabId: notice.tabId,
+      target: { kind: "ref", ref: String(email?.ref), revision: noticeSnapshot.revision },
+      text: "guest@example.com",
+    });
+    assert.equal(typed.success, true, text(typed));
+    await waitUntil(notice.contents, "document.getElementById('email').value === 'guest@example.com'");
+    recordCases("type-uses-marked-field-ref");
+
+    const carousel = await navigatedPage("hide=none&carousel=1");
+    const slideWait = await call("wait_for", { tabId: carousel.tabId, text: "Slide three text", timeoutMs: 1500 });
+    assert.equal(slideWait.success, false, text(slideWait));
+    const slideClick = await call("click", {
+      tabId: carousel.tabId,
+      target: { kind: "role", role: "button", name: "Hidden slide button" },
+    });
+    assert.equal(slideClick.success, false, text(slideClick));
+    recordCases("page-with-controls-ignores-hidden-slides");
 
     const plain = await navigatedPage("hide=none&announcer=1");
     const plainSnapshot = await snapshot(plain.tabId, "plain-page");

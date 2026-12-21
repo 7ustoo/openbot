@@ -59,6 +59,7 @@ import {
   MAX_SNAPSHOT_SCANNED_NODES,
   MAX_TARGET_CANDIDATES,
   pageContainsText,
+  pageHidesItsControls,
   type SemanticMatch,
   SNAPSHOT_ELEMENTS_INCOMPLETE_NOTE,
   type SnapshotTarget,
@@ -3633,8 +3634,10 @@ export class BrowserCdpEngine {
     }
     if (target.kind === "role" && candidates.length === 0) {
       for (const capture of this.#snapshotTargets(Number.POSITIVE_INFINITY)) {
+        const hidden = yield* pageHidesItsControls(send, capture).pipe(Effect.catch(() => Effect.succeed(false)));
+        if (!hidden) continue;
         for (const candidate of yield* drawnRoleMatches(send, capture, target, deadline, limit).pipe(
-          skipGoneFrame(capture.sessionId, []),
+          Effect.catch(() => Effect.succeed([])),
         )) {
           const current = yield* this.#targetFingerprint(send, candidate.backendNodeId, candidate.sessionId, true).pipe(
             Effect.catch(() => Effect.succeed(null)),
