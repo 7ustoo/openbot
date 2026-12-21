@@ -15,7 +15,7 @@ const NAMELESS_CALL_ERROR =
 
 let sessionFile = join(process.env.FAKE_DIR ?? process.cwd(), `pi-${process.pid}.jsonl`);
 const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 };
-let running: { aborted: boolean } | null = null;
+let running: { text: string; steps: number; aborted: boolean } | null = null;
 
 interface ScriptedStep {
   toolName: string;
@@ -90,29 +90,31 @@ function done(): void {
 }
 
 function loop(text: string, script: (index: number) => ScriptedStep): void {
-  const state = { aborted: false };
+  const state = { text, steps: 0, aborted: false };
   running = state;
-  let index = 0;
   const next = () => {
-    if (state.aborted) {
-      log({ event: "stopped", text, steps: index, aborted: true });
-      assistant([], "aborted");
-      write({ type: "agent_settled" });
-      running = null;
-      return;
-    }
-    if (index >= STEP_CAP) {
-      log({ event: "stopped", text, steps: index, aborted: false });
+    if (state.aborted) return;
+    if (state.steps >= STEP_CAP) {
+      log({ event: "stopped", text, steps: state.steps, aborted: false });
       done();
       write({ type: "agent_settled" });
       running = null;
       return;
     }
-    index += 1;
-    step(index, script(index));
+    state.steps += 1;
+    step(state.steps, script(state.steps));
     setTimeout(next, STEP_PACE_MS);
   };
   next();
+}
+
+function abortRun(): void {
+  if (!running) return;
+  running.aborted = true;
+  log({ event: "stopped", text: running.text, steps: running.steps, aborted: true });
+  assistant([], "aborted");
+  write({ type: "agent_settled" });
+  running = null;
 }
 
 const handlers: Record<string, (command: RpcRecord) => void> = {
@@ -136,7 +138,7 @@ const handlers: Record<string, (command: RpcRecord) => void> = {
   },
   abort: (command) => {
     log({ event: "abort", running: running !== null });
-    if (running) running.aborted = true;
+    abortRun();
     answer(command);
   },
   clear_queue: (command) => answer(command, { steering: [], followUp: [] }),
