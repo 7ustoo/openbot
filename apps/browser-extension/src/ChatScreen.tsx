@@ -1,15 +1,15 @@
-import type { ClientAgentSummary } from "@openbot/contracts/ipc";
+import type { AttachmentSummary, ClientAgentSummary } from "@openbot/contracts/ipc";
 import { ArrowLeft, Check, ChevronDown, Plus, Settings } from "@openbot/ui";
 import { QuestionPromptBubble } from "@openbot/ui/components/QuestionPromptBubble";
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { AgentActivityIndicator, nextAgentActivityLabel } from "@openbot/ui/features/conversation/AgentActivity";
-import { AttachmentCards } from "@openbot/ui/features/conversation/AttachmentCards";
 import { MarkdownMessageText } from "@openbot/ui/features/conversation/MarkdownMessageText";
-import { safeBrowserUrl } from "@openbot/ui/features/conversation/RichMessageText";
+import { RichMessageText, safeBrowserUrl } from "@openbot/ui/features/conversation/RichMessageText";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { avatarAgent, bubbleColors, composerAgents, lookProfile } from "./agent-look";
 import { ChatComposer } from "./ChatComposer";
+import { MessageFiles, openAttachment } from "./MessageFiles";
 import { createMenuPresence } from "./menu-presence";
 import { stickToBottom } from "./stick-to-bottom";
 import { isChatMessage, type OpenChat, type Workspace } from "./workspace";
@@ -77,6 +77,7 @@ function ChatView(props: ChatScreenProps & { chat: OpenChat; agent: ClientAgentS
     const safe = safeBrowserUrl(url);
     if (safe) window.open(safe, "_blank", "noopener");
   }
+  const openFile = (attachment: AttachmentSummary) => openAttachment(props.workspace.media, attachment);
 
   createEffect(
     () => [messages().length, messages().at(-1)?.text.length, answering()] as const,
@@ -221,24 +222,28 @@ function ChatView(props: ChatScreenProps & { chat: OpenChat; agent: ClientAgentS
               <>
                 <Show when={message().attachments?.length ? message().attachments : undefined}>
                   {(files) => (
-                    <div class={message().author === "user" ? "ch-files ch-files-user" : "ch-files"}>
-                      <AttachmentCards
-                        attachments={files()}
-                        mediaSource={props.workspace.media}
-                        onPreview={(attachment) => {
-                          const url = props.workspace.media.url(attachment.id);
-                          if (url) window.open(url, "_blank", "noopener");
-                          else void props.workspace.media.save(attachment).catch(() => undefined);
-                        }}
-                        onAction={(attachment) => void props.workspace.media.save(attachment).catch(() => undefined)}
-                      />
-                    </div>
+                    <MessageFiles
+                      attachments={files()}
+                      media={props.workspace.media}
+                      mine={message().author === "user"}
+                    />
                   )}
                 </Show>
                 <Show when={message().text.trim()}>
                   <Show
                     when={message().author !== "user"}
-                    fallback={<div class="ch-bubble ch-user">{message().text}</div>}
+                    fallback={
+                      <div class="ch-bubble ch-user">
+                        <RichMessageText
+                          body={message().text}
+                          agents={mentionAgents()}
+                          attachments={message().attachments}
+                          onSelectAgent={(agentId) => props.onOpen(agentId, null)}
+                          onOpenLink={openLink}
+                          onOpenAttachment={openFile}
+                        />
+                      </div>
+                    }
                   >
                     <div class="ch-bubble ch-agent message-markdown">
                       <MarkdownMessageText
@@ -248,6 +253,7 @@ function ChatView(props: ChatScreenProps & { chat: OpenChat; agent: ClientAgentS
                         attachments={message().attachments}
                         onSelectAgent={(agentId) => props.onOpen(agentId, null)}
                         onOpenLink={openLink}
+                        onOpenAttachment={openFile}
                       />
                     </div>
                   </Show>

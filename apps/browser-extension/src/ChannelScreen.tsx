@@ -1,15 +1,15 @@
-import type { ChannelMessage, ChannelSummary } from "@openbot/contracts/ipc";
+import type { AttachmentSummary, ChannelMessage, ChannelSummary } from "@openbot/contracts/ipc";
 import { ArrowLeft } from "@openbot/ui";
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
 import { ChannelActivityIndicator, type ChannelWorker } from "@openbot/ui/features/channels/ChannelActivityIndicator";
 import { ChannelAvatar } from "@openbot/ui/features/channels/ChannelAvatar";
-import { AttachmentCards } from "@openbot/ui/features/conversation/AttachmentCards";
 import { MarkdownMessageText } from "@openbot/ui/features/conversation/MarkdownMessageText";
-import { safeBrowserUrl } from "@openbot/ui/features/conversation/RichMessageText";
+import { RichMessageText, safeBrowserUrl } from "@openbot/ui/features/conversation/RichMessageText";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, For, onSettled, Show } from "solid-js";
 import { avatarAgent, bubbleColors, composerAgents, lookProfile } from "./agent-look";
 import { ChatComposer } from "./ChatComposer";
+import { MessageFiles, openAttachment } from "./MessageFiles";
 import { stickToBottom } from "./stick-to-bottom";
 import { isChatMessage, type OpenChannel, type Workspace } from "./workspace";
 
@@ -72,6 +72,7 @@ function ChannelView(props: {
     const safe = safeBrowserUrl(url);
     if (safe) window.open(safe, "_blank", "noopener");
   }
+  const openFile = (attachment: AttachmentSummary) => openAttachment(props.workspace.media, attachment);
 
   createEffect(
     () => [entries().length, entries().at(-1)?.message.text.length, workers().length] as const,
@@ -138,22 +139,25 @@ function ChannelView(props: {
                   </Show>
                   <Show when={entry().message.attachments?.length ? entry().message.attachments : undefined}>
                     {(files) => (
-                      <div class={mine(entry()) ? "ch-files ch-files-user" : "ch-files"}>
-                        <AttachmentCards
-                          attachments={files()}
-                          mediaSource={props.workspace.media}
-                          onPreview={(attachment) => {
-                            const url = props.workspace.media.url(attachment.id);
-                            if (url) window.open(url, "_blank", "noopener");
-                            else void props.workspace.media.save(attachment).catch(() => undefined);
-                          }}
-                          onAction={(attachment) => void props.workspace.media.save(attachment).catch(() => undefined)}
-                        />
-                      </div>
+                      <MessageFiles attachments={files()} media={props.workspace.media} mine={mine(entry())} />
                     )}
                   </Show>
                   <Show when={entry().message.text.trim()}>
-                    <Show when={!mine(entry())} fallback={<div class="ch-bubble ch-user">{entry().message.text}</div>}>
+                    <Show
+                      when={!mine(entry())}
+                      fallback={
+                        <div class="ch-bubble ch-user">
+                          <RichMessageText
+                            body={entry().message.text}
+                            agents={agents()}
+                            attachments={entry().message.attachments}
+                            onSelectAgent={(agentId) => props.onOpenAgent(agentId)}
+                            onOpenLink={openLink}
+                            onOpenAttachment={openFile}
+                          />
+                        </div>
+                      }
+                    >
                       <div class="ch-bubble ch-agent message-markdown">
                         <MarkdownMessageText
                           body={entry().message.text}
@@ -162,6 +166,7 @@ function ChannelView(props: {
                           attachments={entry().message.attachments}
                           onSelectAgent={(agentId) => props.onOpenAgent(agentId)}
                           onOpenLink={openLink}
+                          onOpenAttachment={openFile}
                         />
                       </div>
                     </Show>
