@@ -491,6 +491,7 @@ export type AgentMessageSteer =
   | "provider-unsupported"
   | "routine-run"
   | "steer-failed"
+  | "behind-earlier-message"
   | null;
 
 export interface AgentFeedback {
