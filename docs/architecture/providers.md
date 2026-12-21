@@ -2245,9 +2245,13 @@ the agent goes on down the backup order. A spent balance, a refused sign-in, a m
 provider does not offer, a missing license and a usage reading of a full window get no try.
 
 A turn that wrote text or ran a tool fails with its error, as with no backup. Tasks, channel tasks,
-a refused `turn/start`, and a provider that fails to start do not fail over. A message runs again at
-most once for each model that failed it, so a move that cannot happen shows the error on the next
-failure; the check for a ready backup runs again when the turn ends.
+a refused `turn/start`, and a provider that fails to start do not fail over. One exception: when a
+custom ACP agent's program does not start as a session opens (its command is not found, it closes, or
+`initialize` fails), `CustomAcpAgentsClient` marks the error `ProviderProgramStartError`. The drain
+then moves the messages to the backup as for a start timeout, holds the model for 10 minutes, and
+shows the start error once in the chat, so the user knows to fix the command (#35501). A message
+runs again at most once for each model that failed it, so a move that cannot happen shows the error
+on the next failure; the check for a ready backup runs again when the turn ends.
 
 On Windows and Linux a Workspace only agent skips each backup on a `confined-process` provider,
 because the host cannot confine it (see `canConfineProcesses`). The Backup models page on desktop,

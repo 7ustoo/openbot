@@ -17,6 +17,7 @@ import {
   AgentProcessExitError,
   CUSTOM_ACP_CONTEXT_COMPACTION,
   type DiagnosticOrigin,
+  ProviderProgramStartError,
   ProviderStoppedError,
 } from "./agent-client";
 import { agentLaunchPath } from "./cli";
@@ -38,8 +39,16 @@ import {
 } from "./protocol";
 import { ProviderClientOperationError, toProviderClientOperationError } from "./provider-client-effects";
 import type { ProviderHistoryConsumer, ProviderHistoryFragment, ProviderHistoryRequest } from "./provider-history";
+import { TimeoutError } from "./with-timeout";
 
 const { sync: customStep } = causeHelpers(ProviderClientOperationError);
+
+const toProgramStartFailure = Effect.mapError(
+  (error: { readonly cause: unknown }) =>
+    new ProviderClientOperationError({
+      cause: error.cause instanceof TimeoutError ? error.cause : new ProviderProgramStartError(error.cause),
+    }),
+);
 
 export interface CustomAgentConfig {
   readonly id: string;
@@ -430,7 +439,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
           const agentId = yield* customStep(() => this.#modelAgent(params));
           const cwd = yield* customStep(() => requiredCwd(params));
           this.#sessionKeys.add(childKey(agentId, cwd));
-          const child = yield* this.#child(agentId, cwd).pipe(toProviderClientOperationError);
+          const child = yield* this.#child(agentId, cwd).pipe(toProgramStartFailure);
           const response = yield* child
             .request(method, forChild(params, null), decodeRecordResponse, timeoutMs)
             .pipe(toProviderClientOperationError);
@@ -449,7 +458,7 @@ export class CustomAcpAgentsClient extends EventEmitter<ClientEvents> implements
           const agentId = yield* customStep(() => this.#routedAgent(params));
           const cwd = yield* customStep(() => requiredCwd(params));
           this.#sessionKeys.add(childKey(agentId, cwd));
-          const child = yield* this.#child(agentId, cwd).pipe(toProviderClientOperationError);
+          const child = yield* this.#child(agentId, cwd).pipe(toProgramStartFailure);
           const held = { child, sessionId: ownSessionId(threadId, agentId, cwd) };
           this.#sessions.set(threadId, held);
           return yield* child.request(method, forChild(params, held.sessionId), decodeRecordResponse, timeoutMs).pipe(

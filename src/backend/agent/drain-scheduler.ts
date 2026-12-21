@@ -19,6 +19,7 @@ import {
   type AgentProvider,
   ProviderModelLimitedError,
   ProviderModelNotOfferedError,
+  ProviderProgramStartError,
   ProviderSessionBusyError,
   ProviderSessionOpenTimedOutError,
   ProviderSettingsConflictError,
@@ -1607,8 +1608,9 @@ export class DrainScheduler {
             );
             return;
           }
+          const programStartFailed = error instanceof ProviderProgramStartError;
           if (
-            (error instanceof TimeoutError || sessionOpenTimedOut) &&
+            (error instanceof TimeoutError || sessionOpenTimedOut || programStartFailed) &&
             !channelDelivery &&
             !messagingDelivery &&
             this.#hooks.mayFailOver(delivery.recipientAgentId)
@@ -1626,13 +1628,19 @@ export class DrainScheduler {
               false,
               requestedRun,
             );
-            logger.warn("The provider did not answer before the turn. The agent moves to its backup model.", {
-              agentId: delivery.recipientAgentId,
-              model: requestedModel,
-              reason: this.#hooks.redactMcp(timeout),
-            });
+            logger.warn(
+              programStartFailed
+                ? "The provider program did not start. The agent moves to its backup model."
+                : "The provider did not answer before the turn. The agent moves to its backup model.",
+              {
+                agentId: delivery.recipientAgentId,
+                model: requestedModel,
+                reason: this.#hooks.redactMcp(timeout),
+              },
+            );
             for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
+            if (programStartFailed) this.#hooks.emitError("delivery_start_failed", error, delivery.recipientAgentId);
             if (!this.#hooks.followUsageLimit(delivery.recipientAgentId))
               this.#providerTurnHolds.add(laneKey({ agentId: delivery.recipientAgentId, taskId: laneId }));
             return;

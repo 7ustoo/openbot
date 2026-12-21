@@ -1,0 +1,231 @@
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { AGENT_PROVIDERS, type AgentEvent, MODEL_SWITCH_ITEM_TYPES } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
+import { Effect } from "effect";
+import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
+import { installFakeAgent, readJsonl, xorCipher } from "./provider-fakes/host";
+
+const OUT = resolve(import.meta.dirname, "../.openbot-build/custom-acp-missing-command-backup-e2e");
+const root = await mkdtemp(join(tmpdir(), "openbot-custom-acp-missing-command-"));
+const userData = join(root, "user-data");
+const home = join(root, "home");
+const goneCommand = join(root, "runtime", "1.0.0", "gone-agent");
+const spareCommand = join(root, "bin", "spare-agent");
+const goneLog = join(root, "gone.jsonl");
+const spareLog = join(root, "spare.jsonl");
+const MAIN = "gone/fast";
+const BACKUP = "spare/fast";
+const WAIT_MS = 60_000;
+
+process.env.HOME = home;
+mkdirSync(home, { recursive: true });
+
+const { AgentService } = await import("../src/backend/agent-service");
+const { AgentStore } = await import("../src/backend/agent-store");
+const { runCauseEffect } = await import("../src/backend/effect-boundary");
+const { MailboxStore } = await import("../src/backend/mailbox-store");
+const { OpenBotDatabase } = await import("../src/backend/openbot-database");
+const { requireProviderDriver } = await import("../src/backend/provider-drivers");
+const { CustomAgentStore } = await import("../src/main/custom-agent-store");
+
+interface LogEntry {
+  event: string;
+  method?: string;
+}
+
+const report: {
+  checks: { name: string; passed: boolean; detail?: string }[];
+  firstMessage?: { status: string; error: string | null; agentModel: string; errors: string[]; switchNotes: number };
+  passed: boolean;
+  error?: string;
+} = { checks: [], passed: false };
+
+const unused = () => Effect.die(new Error("Not used by this check."));
+const browser: AgentBrowserHost = {
+  listTabs: () => [],
+  toolCanUseTab: () => false,
+  prepareSecret: unused,
+  beginTakeover: unused,
+  endTakeover: () => {},
+  resolveUploadTarget: unused,
+  handleDynamicTool: unused,
+  userControlTabFor: () => null,
+  awaitUserControlRelease: unused,
+  onChanged: () => () => {},
+  onControlChanged: () => () => {},
+  onDocumentChanged: () => () => {},
+  clearControls: () => {},
+  endControl: () => {},
+  close: () => Effect.void,
+  clearAgentSession: () => Effect.void,
+  shareTab: () => undefined,
+  unshareThread: () => undefined,
+  agentTab: () => null,
+};
+
+async function waitFor<T>(label: string, read: () => T | null | undefined | false, timeoutMs = WAIT_MS): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = read();
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}.`);
+    await new Promise((done) => setTimeout(done, 50));
+  }
+}
+
+function pass(name: string, condition: boolean, detail?: string) {
+  report.checks.push({ name, passed: condition, ...(detail === undefined ? {} : { detail }) });
+  assert.ok(condition, detail ? `${name}: ${detail}` : name);
+}
+
+async function prompts(log: string): Promise<number> {
+  const entries = await readJsonl<LogEntry>(log).catch(() => []);
+  return entries.filter((entry) => entry.event === "request" && entry.method === "session/prompt").length;
+}
+
+const customAgents = new CustomAgentStore({ path: join(root, "custom-agents.json"), cipher: xorCipher });
+await installFakeAgent(goneCommand, "custom-acp");
+await installFakeAgent(spareCommand, "custom-acp");
+await runCauseEffect(customAgents.load());
+for (const [id, name, command, log] of [
+  ["gone", "Gone", goneCommand, goneLog],
+  ["spare", "Spare", spareCommand, spareLog],
+] as const) {
+  await runCauseEffect(
+    customAgents.save({
+      id,
+      name,
+      command,
+      args: ["--acp"],
+      env: [
+        { name: "FAKE_LOG", value: log },
+        { name: "FAKE_TITLE", value: name },
+        { name: "FAKE_MODELS", value: "1" },
+      ],
+      usagePrompt: null,
+    }),
+  );
+}
+
+const credentials = {
+  apiKey: () => null,
+  customProviders: () => [],
+  mcpServers: () => [],
+  customAgents: () => customAgents.configs(),
+};
+const database = new OpenBotDatabase(userData);
+const events: AgentEvent[] = [];
+
+function startService() {
+  const store = new AgentStore(userData, home, database);
+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+  const service = new AgentService({
+    store,
+    mailbox,
+    browser,
+    credentials,
+    clientFactory: (_provider, cli) => requireProviderDriver("acp").createClient(cli, 20_000, credentials),
+    preferredProvider: "acp",
+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "acp"),
+  });
+  service.on("event", (event) => events.push(event));
+  return { store, mailbox, service };
+}
+
+let { store, mailbox, service } = startService();
+
+const ended = (deliveryId: string) => {
+  const value = mailbox.getDelivery(deliveryId)?.delivery.status;
+  return value === "completed" || value === "failed" || value === "interrupted" ? value : null;
+};
+
+try {
+  await runCauseEffect(service.initialize());
+  const agent = await runCauseEffect(
+    service.createAgent({
+      name: "Helper",
+      description: "Answers questions.",
+      avatarSeed: "helper",
+      avatarHue: null,
+      provider: "acp",
+      model: MAIN,
+      initialMessage: "Hello.",
+    }),
+  );
+  await waitFor("the greeting to end", () =>
+    service.listQueue(agent.id).deliveries.every((delivery) => ["completed", "failed"].includes(delivery.status)),
+  );
+  pass("The main custom agent answers before its command is removed", (await prompts(goneLog)) >= 1);
+  await runCauseEffect(
+    service.updateAgent({
+      agentId: agent.id,
+      backupModels: { automatic: true, order: [{ provider: "acp", model: BACKUP }] },
+    }),
+  );
+
+  await runCauseEffect(service.stop());
+  await rm(join(root, "runtime"), { recursive: true, force: true });
+  ({ store, mailbox, service } = startService());
+  await runCauseEffect(service.initialize());
+
+  const since = events.length;
+  const sparePromptsBefore = await prompts(spareLog);
+  const receipt = await runCauseEffect(service.sendMessage({ agentId: agent.id, text: "Are you there?" }));
+  const deliveryId = receipt.deliveries[0]?.id;
+  assert.ok(deliveryId, "The message has a delivery.");
+  const status = await waitFor("the message to end", () => ended(deliveryId));
+  const error = mailbox.getDelivery(deliveryId)?.delivery.error ?? null;
+  const errors = events
+    .slice(since)
+    .flatMap((event) =>
+      event.type === "error" && event.agentId === agent.id && event.code === "delivery_start_failed"
+        ? [event.message]
+        : [],
+    );
+  const snapshot = await runCauseEffect(service.readConversation(agent.id));
+  const switchNotes = snapshot.messages.filter(
+    (message) => message.itemType === MODEL_SWITCH_ITEM_TYPES["provider-error"],
+  ).length;
+  const agentModel = store.get(agent.id)?.model ?? "missing";
+  report.firstMessage = { status, error, agentModel, errors, switchNotes };
+
+  pass("The message is answered, not failed", status === "completed", `${status}: ${error}`);
+  pass("The backup custom agent answers it", (await prompts(spareLog)) > sparePromptsBefore);
+  pass("The agent moves to its backup model", agentModel === BACKUP, agentModel);
+  pass("The chat shows the switch note", switchNotes === 1, String(switchNotes));
+  const missing = sourceText("error.provider.customAgentNotFound", { command: goneCommand });
+  pass(
+    "The chat shows once that the main command is missing",
+    errors.length === 1 && errors[0] === missing,
+    JSON.stringify(errors),
+  );
+
+  const secondSince = events.length;
+  const second = await runCauseEffect(service.sendMessage({ agentId: agent.id, text: "One more question." }));
+  const secondId = second.deliveries[0]?.id;
+  assert.ok(secondId, "The second message has a delivery.");
+  const secondStatus = await waitFor("the second message to end", () => ended(secondId));
+  pass("The next message runs on the backup", secondStatus === "completed", secondStatus);
+  const secondErrors = events
+    .slice(secondSince)
+    .filter((event) => event.type === "error" && event.code === "delivery_start_failed");
+  pass("The next message shows no new error", secondErrors.length === 0, JSON.stringify(secondErrors));
+
+  report.passed = true;
+} catch (error) {
+  report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  process.exitCode = 1;
+} finally {
+  await runCauseEffect(service.stop()).catch(() => {});
+  database.close();
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  await rm(root, { recursive: true, force: true });
+  for (const check of report.checks) process.stdout.write(`${check.passed ? "PASS" : "FAIL"} ${check.name}\n`);
+  process.stdout.write(`${report.passed ? "PASS" : "FAIL"} ${join(OUT, "report.json")}\n`);
+  if (report.error) process.stdout.write(`${report.error}\n`);
+}
