@@ -965,6 +965,7 @@ export class DrainScheduler {
           const error = verified.failure.cause;
           const reason = this.#hooks.redactMcp(error instanceof Error ? error.message : String(error));
           yield* this.#mailbox.markTerminal(companion.id, "failed", reason).pipe(toDeliveryStartFailed);
+          this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, companion.id);
           failedCompanions.add(companion.id);
         }
       }
@@ -1675,6 +1676,7 @@ export class DrainScheduler {
             }
           }
           yield* this.#mailbox.markTerminal(delivery.id, "failed", reason).pipe(toDeliveryStartFailed);
+          this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, delivery.id);
           for (const { delivery: companion } of batch) {
             if (companion.id !== delivery.id)
               yield* this.#mailbox.restoreQueued(companion.id).pipe(toDeliveryStartFailed);
@@ -1987,6 +1989,31 @@ export class DrainScheduler {
 
   #starting(provider: AgentProvider): number {
     return this.#startingDeliveries.get(provider) ?? 0;
+  }
+
+  #keepFailedTaskMessage(agentId: string, taskId: string | null, deliveryId: string): void {
+    const threadId = taskId === null ? null : this.#tasks.threadId(taskId);
+    const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
+    if (!threadId || delivery?.status !== "failed" || delivery.sender.kind !== "user") return;
+    this.#conversation.registerTaskThread(agentId, threadId);
+    const snapshot = this.#conversation.executionSnapshot(threadId);
+    if (!snapshot) return;
+    const existing = snapshot.messages.find((message) => message.id === delivery.id);
+    if (existing) existing.status = "failed";
+    else
+      snapshot.messages.push({
+        id: delivery.id,
+        author: "user",
+        source: "user",
+        replyToMessageId: delivery.replyToMessageId,
+        attachments: delivery.attachments,
+        delivery: { id: delivery.id, status: "failed", position: null },
+        text: delivery.text,
+        createdAt: delivery.createdAt,
+        status: "failed",
+      });
+    this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
+    this.#conversation.emitConversation(snapshot);
   }
 
   #startReason(recipient: AgentSummary | undefined, error: unknown): string | null {
