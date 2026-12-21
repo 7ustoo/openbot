@@ -372,13 +372,14 @@ const agents = new AgentService({
 });
 const deliveries = (agentId: string) =>
   agents.listQueue(agentId).deliveries.map((delivery) => ({ status: delivery.status, sender: delivery.sender.kind }));
-try {
-  await runCauseEffect(agents.initialize());
+const startQuietWorker = async (name: string, teammateMessage: string) => {
+  const seed = `quiet-${name.toLowerCase().replaceAll(" ", "-")}`;
+  rmSync(workerReady, { force: true });
   const worker = await runCauseEffect(
     agents.createAgent({
-      name: "Worker",
+      name,
       description: "Waits for a background subagent.",
-      avatarSeed: "quiet-worker",
+      avatarSeed: seed,
       avatarHue: null,
       initialMessage: "quiet-worker",
       provider: "claude",
@@ -386,21 +387,26 @@ try {
     }),
   );
   writeFileSync(workerIdFile, worker.id);
-  await waitFor("the worker to start its background subagent", () => existsSync(workerReady));
-  await waitFor("the worker's first turn to end", () =>
+  await waitFor(`${name} to start its background subagent`, () => existsSync(workerReady));
+  await waitFor(`${name}'s first turn to end`, () =>
     deliveries(worker.id).every((delivery) => delivery.status === "completed"),
   );
   await runCauseEffect(
     agents.createAgent({
-      name: "Teammate",
-      description: "Sends the worker an update.",
-      avatarSeed: "quiet-teammate",
+      name: `${name} teammate`,
+      description: `Sends ${name} an update.`,
+      avatarSeed: `${seed}-teammate`,
       avatarHue: null,
-      initialMessage: "quiet-teammate",
+      initialMessage: teammateMessage,
       provider: "claude",
       model: CLAUDE_MODEL,
     }),
   );
+  return worker;
+};
+try {
+  await runCauseEffect(agents.initialize());
+  const worker = await startQuietWorker("Worker", "quiet-teammate");
   await waitFor("the worker to call routine_no_update twice", () =>
     events().some((entry) => entry.event === "no-update-called-twice"),
   );
@@ -435,34 +441,7 @@ try {
   assert.equal(repeatResult?.isError, true, "A repeated call while background work runs gets a refusal.");
   assert.match(repeatResult?.text ?? "", /already ended this turn/, "The refusal says that the turn already ended.");
   assert.doesNotMatch(repeatResult?.text ?? "", /user/i, "The refusal does not mention the user.");
-  rmSync(workerReady, { force: true });
-  const hungWorker = await runCauseEffect(
-    agents.createAgent({
-      name: "Hung worker",
-      description: "Waits for a background subagent, then hangs.",
-      avatarSeed: "quiet-hung-worker",
-      avatarHue: null,
-      initialMessage: "quiet-worker",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
-  writeFileSync(workerIdFile, hungWorker.id);
-  await waitFor("the hung worker to start its background subagent", () => existsSync(workerReady));
-  await waitFor("the hung worker's first turn to end", () =>
-    deliveries(hungWorker.id).every((delivery) => delivery.status === "completed"),
-  );
-  await runCauseEffect(
-    agents.createAgent({
-      name: "Hang teammate",
-      description: "Sends the hung worker an update.",
-      avatarSeed: "quiet-hang-teammate",
-      avatarHue: null,
-      initialMessage: "quiet-teammate-hang",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
+  await startQuietWorker("Hung worker", "quiet-teammate-hang");
   const hungPid = (
     await waitFor("the hung worker to call routine_no_update twice", () =>
       events().find((entry) => entry.event === "hang-no-update-called-twice"),
@@ -481,34 +460,7 @@ try {
     !report.events.some((entry) => entry.event === "background-stopped" && entry.pid === hungPid),
     "The hung worker's background subagent ends by itself, not by the stop.",
   );
-  rmSync(workerReady, { force: true });
-  const loopWorker = await runCauseEffect(
-    agents.createAgent({
-      name: "Looping worker",
-      description: "Waits for a background subagent, then repeats routine_no_update.",
-      avatarSeed: "quiet-loop-worker",
-      avatarHue: null,
-      initialMessage: "quiet-worker",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
-  writeFileSync(workerIdFile, loopWorker.id);
-  await waitFor("the looping worker to start its background subagent", () => existsSync(workerReady));
-  await waitFor("the looping worker's first turn to end", () =>
-    deliveries(loopWorker.id).every((delivery) => delivery.status === "completed"),
-  );
-  await runCauseEffect(
-    agents.createAgent({
-      name: "Loop teammate",
-      description: "Sends the looping worker an update.",
-      avatarSeed: "quiet-loop-teammate",
-      avatarHue: null,
-      initialMessage: "quiet-teammate-loop",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
+  await startQuietWorker("Looping worker", "quiet-teammate-loop");
   const loopPid = (
     await waitFor("the looping worker to start its loop", () =>
       events().find((entry) => entry.event === "loop-started"),
@@ -532,34 +484,7 @@ try {
     "The refusals come right after the first quiet call.",
   );
   assert.ok(loopResults.length < 20, "The loop ends after a few calls.");
-  rmSync(workerReady, { force: true });
-  const spentWorker = await runCauseEffect(
-    agents.createAgent({
-      name: "Spent worker",
-      description: "Waits for a background subagent, then stops after the refusals.",
-      avatarSeed: "quiet-spent-worker",
-      avatarHue: null,
-      initialMessage: "quiet-worker",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
-  writeFileSync(workerIdFile, spentWorker.id);
-  await waitFor("the spent worker to start its background subagent", () => existsSync(workerReady));
-  await waitFor("the spent worker's first turn to end", () =>
-    deliveries(spentWorker.id).every((delivery) => delivery.status === "completed"),
-  );
-  await runCauseEffect(
-    agents.createAgent({
-      name: "Spent teammate",
-      description: "Sends the spent worker an update.",
-      avatarSeed: "quiet-spent-teammate",
-      avatarHue: null,
-      initialMessage: "quiet-teammate-spent",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
+  await startQuietWorker("Spent worker", "quiet-teammate-spent");
   const spentPid = (
     await waitFor("the spent worker to use up its refusals", () =>
       events().find((entry) => entry.event === "spent-silent"),

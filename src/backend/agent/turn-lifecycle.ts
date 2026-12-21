@@ -3299,13 +3299,10 @@ export class TurnLifecycle {
   #refusesQuietRepeat(turnId: string): boolean {
     const running = this.#runningTurns.get(turnId);
     if (!running || !this.#stopKillsBackgroundWork(running.client, running.threadId)) return false;
-    if (this.#quietRepeatRefusalsSpent(turnId)) return false;
-    this.#quietRepeatRefusals.set(turnId, (this.#quietRepeatRefusals.get(turnId) ?? 0) + 1);
+    const refused = this.#quietRepeatRefusals.get(turnId) ?? 0;
+    if (refused >= QUIET_REPEAT_REFUSALS) return false;
+    this.#quietRepeatRefusals.set(turnId, refused + 1);
     return true;
-  }
-
-  #quietRepeatRefusalsSpent(turnId: string): boolean {
-    return (this.#quietRepeatRefusals.get(turnId) ?? 0) >= QUIET_REPEAT_REFUSALS;
   }
 
   #stopKillsBackgroundWork(client: AgentClient, threadId: string): boolean {
