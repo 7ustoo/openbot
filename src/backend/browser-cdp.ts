@@ -54,6 +54,7 @@ import {
   controlIdentity,
   cssObjectMatch,
   describeTargetCandidates,
+  drawnRoleMatches,
   fallbackRole,
   MAX_SNAPSHOT_SCANNED_NODES,
   MAX_TARGET_CANDIDATES,
@@ -3627,6 +3628,21 @@ export class BrowserCdpEngine {
     if (plainTextMatched) {
       for (const capture of this.#snapshotTargets(Number.POSITIVE_INFINITY)) {
         yield* collectTextMatches(capture, target, true);
+        if (candidates.length >= limit) break;
+      }
+    }
+    if (target.kind === "role" && candidates.length === 0) {
+      for (const capture of this.#snapshotTargets(Number.POSITIVE_INFINITY)) {
+        for (const candidate of yield* drawnRoleMatches(send, capture, target, deadline, limit).pipe(
+          skipGoneFrame(capture.sessionId, []),
+        )) {
+          const current = yield* this.#targetFingerprint(send, candidate.backendNodeId, candidate.sessionId, true).pipe(
+            Effect.catch(() => Effect.succeed(null)),
+          );
+          if (!current?.visible) continue;
+          candidates.push(candidate);
+          if (candidates.length >= limit) break;
+        }
         if (candidates.length >= limit) break;
       }
     }
