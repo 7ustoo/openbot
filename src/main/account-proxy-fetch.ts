@@ -41,6 +41,11 @@ function accountResponse(response: IncomingMessage, method: string): Response {
   });
 }
 
+function bodyByteLength(body: RequestInit["body"]): number | undefined {
+  if (typeof body === "string") return Buffer.byteLength(body);
+  return body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? body.byteLength : undefined;
+}
+
 function sendThroughProxy(input: Request, proxy: URL, byteLength: number | undefined): Promise<Response | null> {
   return new Promise((resolve, reject) => {
     const { method, signal } = input;
@@ -84,8 +89,7 @@ export function accountProxyFetch(apiUrl: string): typeof sessionFetch {
     let options = init;
     for (let redirects = 0; ; redirects++) {
       const current = new Request(redirects === 0 ? input : url, options);
-      const body = options?.body;
-      const byteLength = body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? body.byteLength : undefined;
+      const byteLength = bodyByteLength(options?.body);
       let response: Response | null;
       try {
         const proxy = await resolveAccountProxy(current.url, current.signal);
