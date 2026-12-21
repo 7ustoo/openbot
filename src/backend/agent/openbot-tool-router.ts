@@ -1299,10 +1299,8 @@ export class OpenBotToolRouter {
               this.#attention.surfaceDynamicPrompt(client, toolRequest);
               return;
             }
-            if (toolRequest.params.tool === "ask_ui") {
-              this.#askUi(client, toolRequest, toolRequest.params);
-              return;
-            }
+            if (toolRequest.params.tool === "ask_ui")
+              return this.#askUi(client, toolRequest, toolRequest.params.arguments);
             if (toolRequest.params.tool === "acknowledge_request") {
               this.#acknowledgeRequest(client, toolRequest, toolRequest.params);
               return;
@@ -1383,16 +1381,7 @@ export class OpenBotToolRouter {
               return;
             }
             const tool = toolRequest.params.tool;
-            const correctableFailure = (error: unknown) =>
-              Effect.sync(() => {
-                const message = this.#hooks.redactMcp(
-                  CHANNEL_AGENT_TOOL_NAMES.has(tool)
-                    ? channelAgentToolErrorMessage(tool, error)
-                    : profileAgentToolErrorMessage(tool, error),
-                );
-                if (!(error instanceof z.ZodError)) logger.warn("An OpenBot tool failed.", { tool, error: message });
-                return openBotToolFailure(message);
-              });
+            const correctableFailure = (error: unknown) => Effect.sync(() => this.#describeFailure(tool, error));
             const correctableTool =
               PROFILE_TOOL_NAMES.has(tool) ||
               CHANNEL_AGENT_TOOL_NAMES.has(tool) ||
@@ -1529,22 +1518,30 @@ export class OpenBotToolRouter {
       : mcpToolCallResponse(outcome.success.result);
   });
 
-  #askUi(client: AgentClient, request: AppServerRequest, params: DynamicToolCallParams): void {
-    const refuse = (message: string) => client.respond(request.id, openBotToolFailure(message));
-    const parsed = askUiToolSchema.safeParse(params.arguments);
-    if (!parsed.success) {
-      refuse(`${z.prettifyError(parsed.error)}\nCorrect the arguments and retry.`);
+  #describeFailure(tool: string, error: unknown) {
+    const explain = CHANNEL_AGENT_TOOL_NAMES.has(tool) ? channelAgentToolErrorMessage : profileAgentToolErrorMessage;
+    const message = this.#hooks.redactMcp(explain(tool, error));
+    if (error instanceof z.ZodError) return openBotToolFailure(message);
+    logger.warn("An OpenBot tool failed.", { tool, error: message });
+    return openBotToolFailure(message);
+  }
+
+  #askUi(client: AgentClient, request: AppServerRequest, input: unknown): void {
+    const result = askUiToolSchema.safeParse(input);
+    if (!result.success) {
+      const details = z.prettifyError(result.error);
+      client.respond(request.id, openBotToolFailure(`${details}\nCorrect the arguments and retry.`));
       return;
     }
-    const spec = normalizeUiBlockSpec(parsed.data.block);
-    const blockId = parsed.data.blockId ?? randomUUID();
-    if (!spec || !isUiBlockId(blockId)) {
-      refuse(
-        "The block breaks a rule: ids and option labels must be unique, an id must not be botId or a similar name, and a value must be one of its options. Correct the block and retry.",
-      );
+    const { block, blockId = randomUUID() } = result.data;
+    const spec = normalizeUiBlockSpec(block);
+    if (spec && isUiBlockId(blockId)) {
+      this.#attention.surfaceUiBlock(client, request, { blockId, spec });
       return;
     }
-    this.#attention.surfaceUiBlock(client, request, { blockId, spec });
+    const invalid =
+      "The block breaks a rule: ids and option labels must be unique, an id must not be botId or a similar name, and a value must be one of its options. Correct the block and retry.";
+    client.respond(request.id, openBotToolFailure(invalid));
   }
 
   #locationTool(client: AgentClient, request: AppServerRequest, params: DynamicToolCallParams) {

@@ -28,6 +28,7 @@ import {
   decodeChannelRoutines,
   decodeChannelSummaries,
   decodeCreditsAskMuted,
+  decodeDashboardRefreshResult,
   decodeDashboardSnapshot,
   decodeInstalledSkills,
   decodeLibraryFoldersSnapshot,
@@ -177,7 +178,11 @@ import {
   TEAM_ZIP_ATTACHMENTS_CAPABILITY,
 } from "@openbot/contracts/team-protocol/current";
 import { CUSTOM_WIDGETS_CAPABILITY, CUSTOM_WIDGETS_ROUTES } from "@openbot/contracts/team-protocol/custom-widgets-v1";
-import { DASHBOARD_CAPABILITY, DASHBOARD_ROUTES } from "@openbot/contracts/team-protocol/dashboard-v1";
+import {
+  DASHBOARD_CAPABILITY,
+  DASHBOARD_REFRESH_CAPABILITY,
+  DASHBOARD_ROUTES,
+} from "@openbot/contracts/team-protocol/dashboard-v1";
 import { EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/events-v1";
 import { FOLLOW_UPS_CAPABILITY } from "@openbot/contracts/team-protocol/follow-ups-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
@@ -254,6 +259,13 @@ import {
   ROUTINE_CHECK_SCRIPTS_CAPABILITY,
   ROUTINE_CHECK_SCRIPTS_ROUTES,
 } from "@openbot/contracts/team-protocol/routine-check-scripts-v1";
+import {
+  decodeRoutineEndTime,
+  decodeRoutineEndTimes,
+  ROUTINE_END_TIMES_CAPABILITY,
+  ROUTINE_END_TIMES_ROUTES,
+  type RoutineEndTimeEntry,
+} from "@openbot/contracts/team-protocol/routine-end-times-v1";
 import { ROUTINE_RECOVERY_CAPABILITY } from "@openbot/contracts/team-protocol/routine-recovery-v1";
 import { ROUTINE_RESULTS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-results-v1";
 import { ROUTINES_ONCE_CAPABILITY } from "@openbot/contracts/team-protocol/routines-once-v1";
@@ -424,6 +436,7 @@ import {
   rotateEventRoutineSecret,
   saveEventRoutine,
   saveHostBrowserProxy,
+  saveSkillSuggestion as saveHostSkillSuggestion,
   saveHostVaultItem,
   saveMcpServer,
   setAgentHidden,
@@ -539,7 +552,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { Effect } from "effect";
 import * as Crypto from "expo-crypto";
 import { createProviderAdmin } from "@/features/servers/model/provider-admin";
-import { saveAgentAvatar, savedAgentAvatar } from "@/features/workspace/model/agent-avatar-cache";
+import { savedAgentAvatar, saveUploadedAvatar } from "@/features/workspace/model/agent-avatar-cache";
 import { isConnectionStop } from "@/features/workspace/model/connection-waits";
 import { decodeConversationSearchPage } from "@/features/workspace/model/conversation";
 import { type QueryScope, queryKeys } from "@/features/workspace/model/query-keys";
@@ -610,6 +623,8 @@ type HostRequestActions = Pick<
   | "loadRoutineResultDestination"
   | "loadRoutineCheckScripts"
   | "removeRoutineCheckScript"
+  | "loadRoutineEndTimes"
+  | "setRoutineEndTime"
   | "setRoutineResultDestination"
   | "deleteEventRoutine"
   | "testEventRoutine"
@@ -653,6 +668,7 @@ type HostRequestActions = Pick<
   | "changeLibraryFolders"
   | "loadDashboard"
   | "changeDashboard"
+  | "refreshDashboardCard"
   | "loadCustomWidgets"
   | "changeCustomWidget"
   | "loadCustomWidgetPicture"
@@ -732,6 +748,7 @@ type HostRequestActions = Pick<
   | "setMemoryReview"
   | "loadSkillLearning"
   | "setSkillLearning"
+  | "saveSkillSuggestion"
   | "loadBrowsingMemory"
   | "setBrowsingMemory"
   | "loadRemoteChatContent"
@@ -879,6 +896,14 @@ function decodeHostFile(value: unknown, savedFile?: string): RemoteFileUpload {
   return { name: value.name, mimeType: value.mimeType, base64: value.base64, ...(saved ? { file: saved } : {}) };
 }
 
+function withRoutineEndTimeEntry(
+  entries: readonly RoutineEndTimeEntry[],
+  saved: RoutineEndTimeEntry,
+): RoutineEndTimeEntry[] {
+  const others = entries.filter((entry) => entry.routineId !== saved.routineId);
+  return saved.endsAt === undefined && saved.ended === undefined ? others : [...others, saved];
+}
+
 function hidesAgentsOnHost(capabilities: readonly string[] | undefined): boolean {
   return capabilities?.includes(AGENT_HIDDEN_CAPABILITY) ?? false;
 }
@@ -927,6 +952,7 @@ export function createHostRequestChecks(capabilities: ServerCapabilities): HostR
   return {
     canSearchFiles: (serverId) => has(serverId, CONVERSATION_FILE_SEARCH_CAPABILITY),
     canUseRoutineCards: (serverId) => has(serverId, ROUTINE_CARDS_CAPABILITY),
+    canUseRoutineEndTimes: (serverId) => has(serverId, ROUTINE_END_TIMES_CAPABILITY),
     canUseTasks: (serverId) => has(serverId, AGENT_TASKS_CAPABILITY),
     canUseAssistance: (serverId) => has(serverId, ASSISTANCE_CAPABILITY),
     canUseFollowUps: (serverId) => has(serverId, FOLLOW_UPS_CAPABILITY),
@@ -964,6 +990,7 @@ export function createHostRequestChecks(capabilities: ServerCapabilities): HostR
     canReadServerStorage: (serverId) => has(serverId, STORAGE_CAPABILITY),
     canOrganizeLibrary: (serverId) => has(serverId, STORAGE_CAPABILITY) && has(serverId, LIBRARY_FOLDERS_CAPABILITY),
     canUseDashboard: (serverId) => has(serverId, DASHBOARD_CAPABILITY),
+    canRefreshDashboardCard: (serverId) => has(serverId, DASHBOARD_REFRESH_CAPABILITY),
     canUseCustomWidgets: (serverId) => has(serverId, CUSTOM_WIDGETS_CAPABILITY),
     canLoadRoutineCalendar: (serverId) => has(serverId, ROUTINE_CALENDAR_CAPABILITY),
     canControlComputer: (serverId) => has(serverId, REMOTE_DESKTOP_CAPABILITY),
@@ -1082,6 +1109,8 @@ export function createHostRequestActions({
     capabilityApi(serverId, ROUTINE_RESULTS_CAPABILITY, "mobile.agent.record.resultDestinationUnsupported");
   const checkScriptsAdmin = (serverId: string) =>
     capabilityApi(serverId, ROUTINE_CHECK_SCRIPTS_CAPABILITY, "error.team.routineCheckScriptsUnsupported");
+  const endTimesApi = (serverId: string) =>
+    capabilityApi(serverId, ROUTINE_END_TIMES_CAPABILITY, "error.team.routineEndTimesUnsupported");
   const sessionSettingsAdmin = (serverId: string) =>
     capabilityApi(serverId, AGENT_SESSION_SETTINGS_CAPABILITY, "mobile.agent.session.unsupported");
   const foldersAdmin = (serverId: string) =>
@@ -1267,6 +1296,8 @@ export function createHostRequestActions({
     loadSkillLearning: async (serverId) => runTeamRequest(getHostSkillLearning(skillLearningAdmin(serverId))),
     setSkillLearning: async (mode, serverId) =>
       runTeamRequest(setHostSkillLearning(skillLearningAdmin(serverId), mode)),
+    saveSkillSuggestion: async (input, serverId) =>
+      runTeamRequest(saveHostSkillSuggestion(skillLearningAdmin(serverId), input)),
     loadBrowsingMemory: async (serverId) => runTeamRequest(getHostBrowsingMemory(browsingMemoryAdmin(serverId))),
     setBrowsingMemory: async (enabled, serverId) =>
       runTeamRequest(setHostBrowsingMemory(browsingMemoryAdmin(serverId), enabled)),
@@ -1592,6 +1623,15 @@ export function createHostRequestActions({
         routineId,
       });
     },
+    loadRoutineEndTimes: async (agentId, serverId) =>
+      endTimesApi(serverId)("POST", ROUTINE_END_TIMES_ROUTES.list, decodeRoutineEndTimes, { agentId }),
+    setRoutineEndTime: async (input, serverId) => {
+      const saved = await endTimesApi(serverId)("POST", ROUTINE_END_TIMES_ROUTES.set, decodeRoutineEndTime, input);
+      queryClient.setQueryData<RoutineEndTimeEntry[]>(
+        queryKeys.agentRoutineEndTimes(queryScope, serverId, input.agentId),
+        (current) => current && withRoutineEndTimeEntry(current, saved),
+      );
+    },
     deleteEventRoutine: (input, serverId) => runTeamRequest(deleteEventRoutine(eventsAdmin(serverId), input)),
     testEventRoutine: (input, serverId) => runTeamRequest(testEventRoutine(eventsAdmin(serverId), input)),
     rotateEventRoutineSecret: (input, serverId) =>
@@ -1631,24 +1671,30 @@ export function createHostRequestActions({
       };
       if (isOnceSchedule(input.schedule)) {
         requireReleasedScheduleOn(input.schedule, onceRoutines(serverId));
-        await saveAgentRecord(queryClient, queryKeys.agentOnceRoutines(queryScope, serverId, input.agentId), () =>
-          createOnceAgentRoutine(oncePost(serverId), { agentId: input.agentId, ...fields }),
+        const once = await saveAgentRecord(
+          queryClient,
+          queryKeys.agentOnceRoutines(queryScope, serverId, input.agentId),
+          () => createOnceAgentRoutine(oncePost(serverId), { agentId: input.agentId, ...fields }),
         );
-        return;
+        return once.id;
       }
-      await saveAgentRecord(queryClient, queryKeys.agentRecord(queryScope, serverId, input.agentId, "routines"), () =>
-        request(
-          "POST",
-          TEAM_API_ROUTES.agent.routines(input.agentId),
-          (value) => {
-            if (!isRoutine(value) || value.agentId !== input.agentId)
-              throw new Error("The host returned an invalid saved record.");
-            return value;
-          },
-          fields,
-          serverId,
-        ),
+      const created = await saveAgentRecord(
+        queryClient,
+        queryKeys.agentRecord(queryScope, serverId, input.agentId, "routines"),
+        () =>
+          request(
+            "POST",
+            TEAM_API_ROUTES.agent.routines(input.agentId),
+            (value) => {
+              if (!isRoutine(value) || value.agentId !== input.agentId)
+                throw new Error("The host returned an invalid saved record.");
+              return value;
+            },
+            fields,
+            serverId,
+          ),
       );
+      return created.id;
     },
     updateAgentRoutine: async (input, serverId) => {
       const changes = {
@@ -1989,6 +2035,10 @@ export function createHostRequestActions({
         decodeTeamProtocolV2Json(action),
         serverId,
       );
+    },
+    refreshDashboardCard: async (cardId, serverId) => {
+      requireCapability(capabilities, serverId, DASHBOARD_REFRESH_CAPABILITY, "mobile.server.dashboard.unsupported");
+      return request("POST", DASHBOARD_ROUTES.refresh, decodeDashboardRefreshResult, { cardId }, serverId);
     },
     loadCustomWidgets: async (serverId) => {
       requireCapability(capabilities, serverId, CUSTOM_WIDGETS_CAPABILITY, "mobile.widget.custom.unsupported");
@@ -2564,31 +2614,28 @@ function routineCalendarSource(
   };
 }
 
+function decodeAvatar(value: unknown) {
+  if (
+    !isDynamicRecord(value) ||
+    !isString(value.mimeType) ||
+    !isAvatarMimeType(value.mimeType) ||
+    !isString(value.base64)
+  )
+    throw new Error("The host returned an invalid avatar.");
+  return { mimeType: value.mimeType, base64: value.base64 };
+}
+
 export async function requestAgentAvatar(
   request: WorkspaceRequest,
   agentId: string,
   avatarUrl: string,
   serverId: string,
 ): Promise<string> {
-  const saved = savedAgentAvatar(serverId, agentId, avatarUrl);
-  if (saved) return saved;
-  const version = new URL(avatarUrl).searchParams.get("v");
-  if (!version) throw new Error("The agent avatar has no version.");
-  const dataUrl = await request(
-    "GET",
-    `${TEAM_API_ROUTES.agent.avatar(agentId)}?${new URLSearchParams({ v: version })}`,
-    (value) => {
-      if (
-        !isDynamicRecord(value) ||
-        !isString(value.mimeType) ||
-        !isAvatarMimeType(value.mimeType) ||
-        !isString(value.base64)
-      )
-        throw new Error("The host returned an invalid avatar.");
-      return `data:${value.mimeType};base64,${value.base64}`;
-    },
-    undefined,
-    serverId,
-  );
-  return saveAgentAvatar(serverId, agentId, avatarUrl, dataUrl);
+  const local = savedAgentAvatar(serverId, agentId, avatarUrl);
+  if (local !== null) return local;
+  const v = new URL(avatarUrl).searchParams.get("v");
+  if (!v) throw new Error("The agent avatar has no version.");
+  const route = TEAM_API_ROUTES.agent.avatar(agentId);
+  const image = await request("GET", `${route}?${new URLSearchParams({ v })}`, decodeAvatar, undefined, serverId);
+  return saveUploadedAvatar(serverId, agentId, avatarUrl, image);
 }

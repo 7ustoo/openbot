@@ -34,7 +34,8 @@ const RATE_LIMITERS = [
 ];
 const READ_CASES = [
   { id: "slow-read", kinds: ["host", "account"], expected: 101 },
-  { id: "timeout", kinds: ["host", "account"], expected: 503 },
+  { id: "timeout", kinds: ["account"], expected: 503 },
+  { id: "timeout", kinds: ["host"], expected: 101 },
   { id: "after-accept", kinds: ["host", "account"], expected: 503 },
   { id: "wrong-credential", kinds: ["host"], expected: 401 },
   { id: "expired-access", kinds: ["account"], expected: 401 },
@@ -44,7 +45,9 @@ const READ_CASES = [
 ] as const;
 const OUTAGE_HOST = "outage-rotation";
 const DELETED_HOST = "outage-deletion";
-const PROBE_IDS = [OUTAGE_HOST, DELETED_HOST, ...READ_CASES.map(({ id }) => id)];
+const UNREAD_HOST = "outage-unread";
+const RENEWED_HOST = "outage-renewed";
+const PROBE_IDS = [OUTAGE_HOST, DELETED_HOST, UNREAD_HOST, RENEWED_HOST, ...new Set(READ_CASES.map(({ id }) => id))];
 const USERS = ["alice", "bob", "dave", "erin", ...PROBE_IDS] as const;
 const MEMBERS = [
   ["alice", "owner"],
@@ -198,6 +201,7 @@ async function prepareProbe(): Promise<() => Promise<Unstable_DevWorker>> {
           { name: "HOST_STATE_THROWS", class_name: "ThrowingHostState" },
           { name: "ACCOUNT_LIVE", class_name: "MeasuredAccountLive" },
           { name: "APNS_PROVIDER_TOKEN", class_name: "ApnsProviderToken" },
+          { name: "TRUTH_COUNTERS", class_name: "ProbeTruthCounterSink" },
         ],
       },
       migrations: [
@@ -209,6 +213,7 @@ async function prepareProbe(): Promise<() => Promise<Unstable_DevWorker>> {
             "ThrowingHostState",
             "MeasuredAccountLive",
             "ApnsProviderToken",
+            "ProbeTruthCounterSink",
           ],
         },
       ],
@@ -235,6 +240,7 @@ async function prepareProbe(): Promise<() => Promise<Unstable_DevWorker>> {
         PROBE_STRICT_LIMIT_HOST_ID: STRICT_LIMIT_HOST_ID,
         SITE_REPORT_HASH_SECRET: "host-live-e2e-secret-not-for-production",
         AUTH_EXPOSE_DEVELOPMENT_CODE: "true",
+        TRUTH_COUNTER_SINK: "object",
       },
     }),
   );
@@ -552,6 +558,7 @@ async function checkCredentialOutage(service: Unstable_DevWorker) {
   const id = OUTAGE_HOST;
   const original = readToken(id);
   const replacement = readToken("replacement");
+  const renewed = readToken("renewed");
   const attempt = async (name: string, hostId: string, token: string, mode: "direct" | "outage", expected: number) => {
     const rows = async () => (await probe({ op: "host", hostId }, service)).rowsWritten;
     const before = await rows();
@@ -585,7 +592,12 @@ async function checkCredentialOutage(service: Unstable_DevWorker) {
   await attempt("an outage permits a matching recent host token", id, original, "outage", 101);
   await probe({ op: "rotate", hostId: id, hash: tokenHash(replacement) }, service);
   await probe({ op: "sync", id }, service);
-  await attempt("an outage asks a host with a new token to retry", id, replacement, "outage", 503);
+  await attempt("an outage asks a host with an unknown token to retry", id, MACHINE_TOKEN, "outage", 503);
+  await checkLiveFailureCount(
+    service,
+    "a recalled answer that the database does not confirm",
+    ".read.failed.connection_lost.recalled.database.unmatched.under1s",
+  );
   await attempt("a recalled answer cannot extend the old host token", id, original, "direct", 401);
   await attempt("a fresh answer accepts the new host token", id, replacement, "direct", 101);
 
@@ -597,6 +609,42 @@ async function checkCredentialOutage(service: Unstable_DevWorker) {
   await probe({ op: "sync", id: DELETED_HOST }, service);
   await attempt("a fresh deletion rejects the last valid token", DELETED_HOST, lastToken, "direct", 401);
   await attempt("an outage cannot confirm an old deletion", DELETED_HOST, lastToken, "outage", 503);
+  await checkLiveFailureCount(
+    service,
+    "a failed read that the database does not confirm",
+    ".read.failed.connection_lost.database.unmatched.under1s",
+  );
+  await probe({ op: "sync", id: RENEWED_HOST }, service);
+  await attempt(
+    "a fresh answer accepts a host token before renewal",
+    RENEWED_HOST,
+    readToken(RENEWED_HOST),
+    "direct",
+    101,
+  );
+  await probe({ op: "rotate", hostId: RENEWED_HOST, hash: tokenHash(renewed) }, service);
+  await probe({ op: "sync", id: RENEWED_HOST }, service);
+  await attempt(
+    "an outage accepts a renewed host token that the database confirms",
+    RENEWED_HOST,
+    renewed,
+    "outage",
+    101,
+  );
+  await attempt(
+    "an outage with no recalled answer asks an unknown token to retry",
+    UNREAD_HOST,
+    MACHINE_TOKEN,
+    "outage",
+    503,
+  );
+  await attempt(
+    "an outage with no recalled answer accepts a token the database confirms",
+    UNREAD_HOST,
+    readToken(UNREAD_HOST),
+    "outage",
+    101,
+  );
 }
 
 async function rowsWhilePending(
@@ -656,8 +704,45 @@ async function checkCredentialWait(service: Unstable_DevWorker) {
           (id !== "timeout" || (elapsedMs >= 9_900 && elapsedMs < 12_500)),
         { reply, elapsedMs, calls, before, during, after },
       );
+      if (host && id === "after-accept")
+        await checkLiveFailureCount(service, "a lost host upgrade", ".upgrade_failed.under1s");
     }
   }
+}
+
+async function checkHeldFailureSent(service: Unstable_DevWorker) {
+  await probe({ op: "held-failure" }, service);
+  const failures = await liveFailureCounted(service, ".probe_held.under1s", true).catch(
+    (error: Error) => error.message,
+  );
+  check("a held-back failure count is sent without a later failure", typeof failures !== "string", failures);
+}
+
+const LIVE_FAILURE_KIND = /^live\.host\.([A-Z]{3}|other)\.[a-z_.]+\.(under1s|1to5s|5to10s|over10s)$/;
+
+async function liveFailureCounted(
+  service: Unstable_DevWorker,
+  reason: string,
+  held = false,
+): Promise<Record<string, number>> {
+  let failures: Record<string, number> = {};
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    failures = (await probe({ op: "live-failures", held }, service)).failures ?? {};
+    if (Object.keys(failures).some((kind) => LIVE_FAILURE_KIND.test(kind) && kind.endsWith(reason))) return failures;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`No live failure count ends with ${reason}: ${JSON.stringify(failures)}`);
+}
+
+async function checkLiveFailureCount(service: Unstable_DevWorker, name: string, reason: string) {
+  const failures = await liveFailureCounted(service, reason).catch((error: Error) => error.message);
+  const kinds = typeof failures === "string" ? [] : Object.keys(failures);
+  check(
+    `${name} is counted as ${reason}`,
+    kinds.length > 0 &&
+      kinds.every((kind) => LIVE_FAILURE_KIND.test(kind) && !PROBE_IDS.some((id) => kind.includes(id))),
+    failures,
+  );
 }
 
 try {
@@ -835,6 +920,7 @@ const delayed = await startProbe();
 try {
   await checkCredentialOutage(delayed);
   await checkCredentialWait(delayed);
+  await checkHeldFailureSent(delayed);
 } catch (error) {
   check("credential checks completed", false, error instanceof Error ? error.message : String(error));
 } finally {

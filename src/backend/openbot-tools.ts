@@ -24,7 +24,7 @@ import {
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { API_KEY_NAME_PATTERN, CONNECTOR_IDS, VAULT_API_KEY_LIMIT, VAULT_NOTES_LIMIT } from "@openbot/contracts/ipc";
 import { OUTLOOK_CALENDAR_SLUG, OUTLOOK_MAIL_SLUG } from "@openbot/contracts/outlook-mcp";
-import { isUiBlockId, UI_BLOCK_LIMITS } from "@openbot/contracts/ui-blocks";
+import { isUiBlockId, UI_ACTION_STYLES, UI_BLOCK_LIMITS } from "@openbot/contracts/ui-blocks";
 import { z } from "zod";
 import pluginCatalog from "../../resources/plugin-catalog/catalog.json";
 import { advertisedJsonSchema } from "./agent/advertised-json-schema";
@@ -63,6 +63,7 @@ import {
   updateProfileToolSchema,
 } from "./agent/profile-tools";
 import { ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./agent/routine-quiet-runs";
+import { COMPLETE_ROUTINE_TOOL } from "./agent/routine-tools";
 import { captureScreenToolShape } from "./agent/screen-capture";
 import {
   assignAgentSectionToolSchema,
@@ -117,7 +118,7 @@ interface OpenBotToolDefinition {
 const VISUAL_PAGE_RULES = [
   "One HTML document, inline CSS and scripts. With remote content off, scripts and CDN/http(s) loads wait for Run page. No local paths, cookies, storage or popups. Web links open externally.",
   "Fluid reply width (360px on phones), transparent html/body, no outer card or banner. Use fixed px chart heights and natural page height, never 100vh or 100% height. Edges clip: use borders, not outlines or shadows.",
-  "Theme on :root (dark on desktop), body font/color supplied: --background (transparent), --foreground, --muted-foreground, --muted, --card, --card-foreground, --border, --accent, --destructive, --success, --chart-1 to --chart-6, --radius, --font-sans, --font-mono.",
+  "Theme on :root, body font/color supplied: --background (transparent), --foreground, --muted-foreground, --muted, --card, --card-foreground, --border, --accent, --destructive, --success, --chart-1 to --chart-8, --radius, --font-sans, --font-mono.",
 ].join(" ");
 
 const VISUAL_PAGE_ACTIONS = [
@@ -186,16 +187,21 @@ export const htmlPreviewToolSchema = z.object({
   appearance: z.enum(["dark", "light"]).optional().describe("The app theme to draw with. The default is dark."),
 });
 
+const uiIdentifier = /^[A-Za-z0-9.:-][A-Za-z0-9_.:-]{0,63}$/;
 const uiBlockIdSchema = z
   .string()
-  .regex(/^[A-Za-z0-9.:-][A-Za-z0-9_.:-]{0,63}$/)
+  .regex(uiIdentifier)
   .refine(isUiBlockId, "Use another id: botId, recipientBotId, recipientBotIds and senderBotId are reserved.");
-const uiTextSchema = (max: number) => z.string().min(1).max(max);
+function uiTextSchema(limit: number) {
+  return z.string().nonempty().max(limit);
+}
+
 const uiLabelSchema = uiTextSchema(UI_BLOCK_LIMITS.label);
+const actionStyle = z.enum(UI_ACTION_STYLES).optional().describe("The default is secondary.");
 const uiActionSchema = z.strictObject({
   id: uiBlockIdSchema,
   label: uiLabelSchema,
-  style: z.enum(["primary", "secondary", "ghost", "danger"]).optional().describe("The default is secondary."),
+  style: actionStyle,
   confirm: z
     .boolean()
     .optional()
@@ -203,7 +209,7 @@ const uiActionSchema = z.strictObject({
       "The desktop and web apps ask the user again before they send this action. An app that shows only the plain question does not.",
     ),
 });
-const uiStringOptionsSchema = (max: number) => z.array(uiLabelSchema).min(1).max(max);
+const uiChoices = z.array(uiLabelSchema).min(1).max(UI_BLOCK_LIMITS.selectOptions);
 
 export const routineReportFailureToolSchema = z.object({
   reason: z
@@ -236,29 +242,30 @@ export const acknowledgeRequestToolSchema = z.object({
     .describe("A smaller option that the user may prefer, such as Only find the cause."),
 });
 
+const confirmationLine = z.strictObject({
+  label: uiLabelSchema,
+  value: z.string().max(UI_BLOCK_LIMITS.text),
+});
+const confirmationMenu = z.strictObject({
+  label: uiLabelSchema,
+  select: uiBlockIdSchema.describe("Key for the selected text in values. Do not use action."),
+  options: uiChoices.describe("Put the default option first."),
+});
+const confirmationField = z.union([confirmationLine, confirmationMenu]);
+const holdDuration = z.number().int().min(UI_BLOCK_LIMITS.holdMinMs).max(UI_BLOCK_LIMITS.holdMaxMs);
+const confirmationSchema = z.strictObject({
+  type: z.literal("confirm"),
+  title: uiTextSchema(UI_BLOCK_LIMITS.title),
+  danger: z.boolean().optional().describe("Show a warning and require the user to hold the primary button."),
+  confirmHold: holdDuration.optional(),
+  fields: z.array(confirmationField).max(UI_BLOCK_LIMITS.confirmFields).optional(),
+  preview: uiTextSchema(UI_BLOCK_LIMITS.preview).optional().describe("Markdown to review before confirmation."),
+  actions: z.array(uiActionSchema).min(1).max(UI_BLOCK_LIMITS.actions),
+});
+
 export const askUiToolSchema = z.object({
-  blockId: uiBlockIdSchema.optional().describe("Your id for this block. OpenBot makes one when you omit it."),
-  block: z.strictObject({
-    type: z.literal("confirm"),
-    title: uiTextSchema(UI_BLOCK_LIMITS.title),
-    danger: z.boolean().optional().describe("Draw the block as dangerous; its primary button is held to press."),
-    confirmHold: z.number().int().min(UI_BLOCK_LIMITS.holdMinMs).max(UI_BLOCK_LIMITS.holdMaxMs).optional(),
-    fields: z
-      .array(
-        z.union([
-          z.strictObject({ label: uiLabelSchema, value: z.string().max(UI_BLOCK_LIMITS.text) }),
-          z.strictObject({
-            label: uiLabelSchema,
-            select: uiBlockIdSchema.describe("The key of the chosen option in values. Not action."),
-            options: uiStringOptionsSchema(UI_BLOCK_LIMITS.selectOptions).describe("The first one is the default."),
-          }),
-        ]),
-      )
-      .max(UI_BLOCK_LIMITS.confirmFields)
-      .optional(),
-    preview: uiTextSchema(UI_BLOCK_LIMITS.preview).optional().describe("Markdown, such as the body of a letter."),
-    actions: z.array(uiActionSchema).min(1).max(UI_BLOCK_LIMITS.actions),
-  }),
+  blockId: uiBlockIdSchema.optional().describe("OpenBot sets the block ID if you omit it."),
+  block: confirmationSchema,
 });
 
 const apiKeyNameSchema = z
@@ -445,7 +452,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: "dashboard",
     description:
-      'Dashboard cards. list with cardId includes chart lines. Only add or remove on request. add needs title, request (user words) and chart (chart block lines), number (optional caption, change, trend or progress), numbers (2-4 values) or text. By cardId: update title/request/content, move before another card or last, resize cols/rows 1-4 (errors suggest nearest fit), remove. refresh {command,everySeconds} runs in your workspace now and every 10-86400 seconds without a model turn. Output chart lines, number with optional caption on line 2, JSON like {"number":"7","trend":[3,7]} or numbers fields, or text. Use routines for judgment. refresh null stops.',
+      'Dashboard cards. list with cardId includes chart lines. Only add or remove on request. add needs title, request (user words), refresh and chart (chart lines), number (optional caption, change, progress, trend, sparkline), numbers (2-4 values) or text. By cardId: update title/request/content, move before another card or last, resize cols/rows 1-4, remove. refresh {command,everySeconds} runs in your workspace now and every 10-86400 s with no model; never call a model or agent from it (a routine can write a file that it prints). It prints chart lines, number with optional caption on line 2, JSON like {"number":"7","trend":[3,7]} or numbers fields, or text. refresh null stops.',
     shape: dashboardToolSchema.shape,
   },
   {
@@ -664,6 +671,14 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
       missedPolicy: routineMissedPolicyZodSchema.optional(),
       runIn: routineRunPlaceZodSchema.optional(),
       checkScript: routineCheckScriptZodSchema.optional(),
+      endsAt: z
+        .string()
+        .min(1)
+        .max(64)
+        .describe(
+          "End time of a temporary routine, such as a follow-up. ISO 8601 with offset, e.g. 2026-12-24T18:00:00+01:00. OpenBot then stops it and tells the user, with no model turn. If done earlier, call complete_routine.",
+        )
+        .optional(),
     },
   },
   {
@@ -718,6 +733,14 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
       missedPolicy: routineMissedPolicyUpdateZodSchema.optional(),
       runIn: routineRunPlaceZodSchema.optional(),
       checkScript: routineCheckScriptUpdateZodSchema.optional(),
+      endsAt: z
+        .string()
+        .max(64)
+        .nullable()
+        .describe(
+          "End time, ISO 8601 with offset; null removes it. Only a person's message can move it later, remove it, or resume an ended routine.",
+        )
+        .optional(),
     },
   },
   {
@@ -734,6 +757,14 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
       "Queue one manual test run of an existing routine for this agent, or for another local agent when agentId is provided.",
     shape: {
       agentId: z.string().min(1).max(INPUT_LIMITS.identifier).optional(),
+      routineId: z.string().min(1).max(INPUT_LIMITS.identifier),
+    },
+  },
+  {
+    name: COMPLETE_ROUTINE_TOOL,
+    description:
+      "End a routine with an end time when its condition is met early, such as when the awaited reply came. It stops for good; answer the user in the same turn. Only a person can resume it.",
+    shape: {
       routineId: z.string().min(1).max(INPUT_LIMITS.identifier),
     },
   },

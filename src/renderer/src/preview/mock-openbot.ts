@@ -63,6 +63,7 @@ import {
   type ArchivedAgentMemory,
   type ArchivedAgentTasksPage,
   type AttachmentImportEvent,
+  type AttachmentSummary,
   type AvatarHue,
   agentAccessAuditChanges,
   agentAutoApprovalEnabled,
@@ -209,7 +210,6 @@ import {
   type RemoteChatContentPreference,
   type RemoteDesktopSession,
   type RemoteNetworkRouteState,
-  type RemoteSessionReusePreference,
   type ReorderQueueInput,
   type RespondToPromptInput,
   type Routine,
@@ -630,7 +630,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
   let agentAccess: AgentAccessChange = { revision: 0, everyone: {}, roles: [] };
   let serverAudit: ServerAuditEntry[] = clone(STORY_SERVER_AUDIT_ENTRIES);
   const agentMemoryLimitListeners = new Set<(preference: AgentMemoryLimitPreference) => void>();
-  let remoteSessionReuse: RemoteSessionReusePreference = { ...DEFAULT_REMOTE_SESSION_REUSE_PREFERENCE };
+  let rememberSessions = DEFAULT_REMOTE_SESSION_REUSE_PREFERENCE.keepBetweenRuns;
   let externalLinks: ExternalLinkPreference = clone(DEFAULT_EXTERNAL_LINK_PREFERENCE);
   let remoteNetworkRoute: RemoteNetworkRouteState = { route: DEFAULT_REMOTE_NETWORK_ROUTE, tailscaleConnected: true };
   let appBehavior: AppBehaviorPreference = {
@@ -1501,6 +1501,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     missedPolicy?: Routine["missedPolicy"];
     runIn?: Routine["runIn"];
     checkScript?: Routine["checkScript"];
+    endsAt?: Routine["endsAt"];
   }): Routine {
     const now = new Date().toISOString();
     const routineId = crypto.randomUUID();
@@ -1515,6 +1516,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       missedPolicy: input.missedPolicy ?? "skip",
       runIn: input.runIn ?? "chat",
       ...(input.checkScript ? { checkScript: input.checkScript } : {}),
+      ...(input.endsAt ? { endsAt: input.endsAt } : {}),
       trigger: {
         id: crypto.randomUUID(),
         routineId,
@@ -1614,10 +1616,10 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       appBehavior = { ...appBehavior, ...change };
       return clone(appBehavior);
     },
-    getRemoteSessionReusePreference: async () => clone(remoteSessionReuse),
-    setRemoteSessionReusePreference: async ({ keepBetweenRuns }) => {
-      remoteSessionReuse = { keepBetweenRuns };
-      return clone(remoteSessionReuse);
+    getRemoteSessionReusePreference: async () => ({ keepBetweenRuns: rememberSessions }),
+    setRemoteSessionReusePreference: async (change) => {
+      rememberSessions = change.keepBetweenRuns;
+      return { keepBetweenRuns: rememberSessions };
     },
     getExternalLinkPreference: async () => clone(externalLinks),
     setExternalLinkPreference: async (preference) => {
@@ -3511,10 +3513,14 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       updateRoutine: async (input) => {
         const current = routines.get(input.agentId)?.find((routine) => routine.id === input.routineId);
         if (!current) throw new Error("Routine not found");
-        const { checkScript: savedCheckScript, ...kept } = current;
+        const { checkScript: savedCheckScript, endsAt: savedEndsAt, ended, ...kept } = current;
+        const endsAt = input.endsAt === undefined ? savedEndsAt : (input.endsAt ?? undefined);
+        const resumed = input.active === true && !current.active;
         const updated: Routine = {
           ...kept,
           ...(input.checkScript === null || savedCheckScript === undefined ? {} : { checkScript: savedCheckScript }),
+          ...(endsAt ? { endsAt } : {}),
+          ...(ended && !resumed ? { ended } : {}),
           ...(input.name === undefined ? {} : { name: input.name.trim() }),
           ...(input.instruction === undefined ? {} : { instruction: input.instruction.trim() }),
           ...(input.active === undefined ? {} : { active: input.active }),
@@ -3756,15 +3762,19 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       },
       chooseAttachments: async (_input) => [],
       importAttachmentData: async (data) =>
-        data.map((file) => ({
-          id: crypto.randomUUID(),
-          name: file.name,
-          mimeType: file.mimeType,
-          size: file.bytes.byteLength,
-          kind: file.mimeType.startsWith("image/") ? ("image" as const) : ("file" as const),
-          previewKind: file.mimeType.startsWith("image/") ? ("image" as const) : ("none" as const),
-          previewUrl: URL.createObjectURL(new Blob([new Uint8Array(file.bytes)], { type: file.mimeType })),
-        })),
+        data.map<AttachmentSummary>(({ bytes, mimeType, name }) => {
+          const image = mimeType.startsWith("image/");
+          const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });
+          return {
+            name,
+            mimeType,
+            id: crypto.randomUUID(),
+            size: blob.size,
+            kind: image ? "image" : "file",
+            previewKind: image ? "image" : "none",
+            previewUrl: URL.createObjectURL(blob),
+          };
+        }),
       onAttachmentImport: (listener) => {
         attachmentListeners.add(listener);
         return () => attachmentListeners.delete(listener);

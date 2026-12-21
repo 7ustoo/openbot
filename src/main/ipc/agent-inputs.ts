@@ -45,6 +45,7 @@ import {
   isMessageReaction,
   isProviderAccountId,
   isReasoningEffort,
+  isRoutineEndTime,
   isRoutineSchedule,
   isSpeechVoice,
   type ListArchivedAgentTasksInput,
@@ -140,7 +141,7 @@ export function parseAgentId(value: unknown): string {
 }
 
 export function parseAgentIdList(value: unknown): string[] {
-  return parseIdentifierList(value, "agent IDs", AGENT_ACTIVE_QUEUES_LIMIT);
+  return parseIdentifierList(value, "agent IDs");
 }
 
 export function parseChannelId(value: unknown): string {
@@ -157,8 +158,8 @@ export function parsePreviewPageHtml(value: unknown): string {
 }
 
 export function parseFilePreviewPageUrl(value: unknown): string {
-  if (!isFilePreviewPageUrl(value)) throw new Error("Invalid file preview page URL.");
-  return value;
+  if (isFilePreviewPageUrl(value)) return value;
+  throw new Error("Invalid file preview page URL.");
 }
 
 export function parseOptionalAgentId(value: unknown): string | undefined {
@@ -322,6 +323,14 @@ export function parseAgentMemoryArchive(value: unknown): AgentMemoryArchiveInput
 }
 
 export function parseCreateRoutine(value: unknown): CreateRoutineInput {
+  return routineCreation(value, false);
+}
+
+export function parseLocalCreateRoutine(value: unknown): CreateRoutineInput {
+  return routineCreation(value, true);
+}
+
+function routineCreation(value: unknown, endTime: boolean): CreateRoutineInput {
   if (!isObject(value)) throw new Error("Invalid routine creation request.");
   if (!isBoolean(value.active)) throw new Error("active must be a boolean.");
   return {
@@ -334,10 +343,19 @@ export function parseCreateRoutine(value: unknown): CreateRoutineInput {
     ...optionalLimitPolicy(value.limitPolicy),
     ...optionalMissedPolicy(value.missedPolicy),
     ...optionalRunPlace(value.runIn),
+    ...(endTime ? optionalEndTime(value.endsAt) : {}),
   };
 }
 
 export function parseUpdateRoutine(value: unknown): UpdateRoutineInput {
+  return routineUpdate(value, false);
+}
+
+export function parseLocalUpdateRoutine(value: unknown): UpdateRoutineInput {
+  return routineUpdate(value, true);
+}
+
+function routineUpdate(value: unknown, endTime: boolean): UpdateRoutineInput {
   if (!isObject(value)) throw new Error("Invalid routine update request.");
   const parsed: UpdateRoutineInput = {
     agentId: requireString(value.agentId, "agentId", INPUT_LIMITS.identifier),
@@ -362,8 +380,16 @@ export function parseUpdateRoutine(value: unknown): UpdateRoutineInput {
     if (value.checkScript !== null) throw new Error("checkScript can only be removed.");
     parsed.checkScript = null;
   }
+  if (endTime && value.endsAt === null) parsed.endsAt = null;
+  else if (endTime) Object.assign(parsed, optionalEndTime(value.endsAt));
   if (Object.keys(parsed).length === 2) throw new Error("A routine update is required.");
   return parsed;
+}
+
+function optionalEndTime(value: unknown): { endsAt?: string } {
+  if (value === undefined) return {};
+  if (!isRoutineEndTime(value)) throw new Error(sourceText("error.backend.routineEndTimeInvalid"));
+  return { endsAt: value };
 }
 
 function optionalLimitPolicy(value: unknown): { limitPolicy?: RoutineLimitPolicy } {
@@ -953,7 +979,17 @@ export function parseImportAttachments(value: unknown): ImportAttachmentsInput {
   if (!value.paths.every((path) => isString(path) && path.length > 0 && path.length <= INPUT_LIMITS.path)) {
     throw new Error("Invalid attachment path.");
   }
-  const data = value.data.map((item) => {
+  return {
+    paths: value.paths,
+    data: decodeAttachmentItems(value.data),
+    ...(value.requestId === undefined
+      ? {}
+      : { requestId: requireString(value.requestId, "requestId", INPUT_LIMITS.identifier) }),
+  };
+}
+
+function decodeAttachmentItems(items: unknown[]): ImportAttachmentsInput["data"] {
+  return items.map((item) => {
     if (
       !isObject(item) ||
       !isString(item.name) ||
@@ -966,18 +1002,13 @@ export function parseImportAttachments(value: unknown): ImportAttachmentsInput {
     }
     return { name: item.name, mimeType: item.mimeType, bytes: item.bytes };
   });
-  return {
-    paths: value.paths,
-    data,
-    ...(value.requestId === undefined
-      ? {}
-      : { requestId: requireString(value.requestId, "requestId", INPUT_LIMITS.identifier) }),
-  };
 }
 
 export function parseAttachmentData(value: unknown): ImportAttachmentsInput["data"] {
   if (!Array.isArray(value)) throw new Error("Invalid attachment data.");
-  return parseImportAttachments({ paths: [], data: value }).data;
+  if (value.length > INPUT_LIMITS.attachments)
+    throw new Error(sourceText("error.attachment.tooMany", { limit: INPUT_LIMITS.attachments }));
+  return decodeAttachmentItems(value);
 }
 
 export function parseChooseAttachments(value: unknown): ChooseAttachmentsInput {
@@ -1201,15 +1232,22 @@ export function parseReorderQueue(value: unknown): ReorderQueueInput {
   if (!isObject(value)) throw new Error("Invalid queue reorder request.");
   return {
     agentId: requireString(value.agentId, "agentId"),
-    deliveryIds: parseIdentifierList(value.deliveryIds, "delivery ids", INPUT_LIMITS.queueReorder),
+    deliveryIds: parseIdentifierList(value.deliveryIds, "delivery ids"),
     ...(value.taskId === undefined ? {} : { taskId: requireString(value.taskId, "taskId", INPUT_LIMITS.identifier) }),
   };
 }
 
-function parseIdentifierList(value: unknown, label: string, limit: number = INPUT_LIMITS.messageRecipients): string[] {
+const identifierLimits = {
+  "agent IDs": AGENT_ACTIVE_QUEUES_LIMIT,
+  "attachment ids": INPUT_LIMITS.messageRecipients,
+  "attachment drafts": INPUT_LIMITS.messageRecipients,
+  "delivery ids": INPUT_LIMITS.queueReorder,
+};
+
+function parseIdentifierList(value: unknown, label: keyof typeof identifierLimits): string[] {
   if (
     !Array.isArray(value) ||
-    value.length > limit ||
+    value.length > identifierLimits[label] ||
     !value.every((item) => isString(item) && item.length <= INPUT_LIMITS.identifier)
   ) {
     throw new Error(`Invalid ${label}.`);

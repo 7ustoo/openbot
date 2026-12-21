@@ -31,6 +31,11 @@ connection. A hosted site belongs to the server that published it. When the comp
 OpenBot is a registered server, its site requests to the account Worker also send that server's id and
 machine token. The account Worker already holds both, and uses them only to find the server and its
 plan's site limit.
+
+When you refresh a Dashboard card, the app sends only the card ID to the host. The host returns
+the saved card or runs its automatic update command. The command can contact the services it uses.
+The refresh button does not send a message to the agent.
+
 A Dashboard page stays on the host. Members with access to the agent can read it. An owner or
 admin can publish a copy or ask the agent to publish its own page in a direct OpenBot chat. The
 host removes known secret formats and uploads one HTML file to the account Worker. Anyone with
@@ -841,18 +846,22 @@ not available when OpenBot starts, OpenBot makes the same random key in
 is not available. Only the access rights of your user folder protect that file. The same rules as on
 macOS apply when the Windows protection works again and when you delete the file.
 
-The desktop app also keeps, for each joined server, the ID of its logical remote session and the
-Signal address, so that the next start asks only for a new ticket. The file
-(`openbot-remote-sessions-v1.bin`) is encrypted with the same storage protection and is not written
-when that protection is unavailable. It names only the account that signed in. A session ID gives no
-access without that account's session token. The app removes the file at sign-out or when another
-account signs in, when it starts with no account signed in, and forgets a server's session when it
-disconnects from the server or removes it. When the app quits, the session stays open in the account
-service for the next start; signing out or disconnecting the device's sign-in ends it, as before.
-Settings → General → Fast connection to servers turns this off. Off, the app removes the file at
-once, keeps nothing on disk, and ends each session when it quits. Turned on during a run, it keeps the
-sessions that are open at that time. The setting is on by default and is stored
-in `openbot-remote-session-reuse-preference-v1.json`.
+By default, the desktop app can reconnect to a joined server after you quit OpenBot. The account
+service keeps the logical session open. At the next start the app requests a new ticket. It saves
+the session ID and Signal address for each joined server in `openbot-remote-sessions-v1.bin`.
+This file belongs to the signed-in account. The app encrypts it with the storage protection
+described above. If that protection is unavailable, the app does not write the file. Access also
+requires the session token of the same account.
+
+The app deletes the file when you sign out, sign in with a different account or start OpenBot
+without a signed-in account. If you disconnect from a server or remove it, the app removes
+the saved session for that server. Signing out or revoking the device sign-in ends the session
+at the account service.
+
+To disable reuse, turn off **Settings → General → Fast connection to servers**. The app
+immediately deletes the file, stops saving sessions to disk and ends each session when you
+quit. If you turn the setting on again, the app saves the sessions that are open at that time.
+The app stores this setting in `openbot-remote-session-reuse-preference-v1.json`.
 
 The desktop app and the web client keep a copy of the agent and channel pictures that they loaded
 from a joined server, so that the agent pictures show while the server is offline, for example during its
@@ -1700,12 +1709,13 @@ no review reads are deleted after 30 days. Turning the setting off deletes all r
   a CSV export that an owner or admin picks in the iPhone app (`vault-import-v1`). That text goes once
   over the encrypted connection; the answer carries only the counts, and the phone deletes its copy
   of the file after it reads it.
-- `~/Library/Application Support/OpenBot/logs/trace.ndjson` is a local trace of IPC calls,
-  provider turns, main-process failures, and the steps of each connection to a joined server. Each
-  line holds a time, the IPC channel name, the turn origin, the failure origin (`uncaughtException`
-  or `unhandledRejection`) or the connection step (such as `remote-connect:ticket`), the duration,
-  and the outcome word. A connection step does not name the server. The failure's error text goes only to the redacted log. The trace holds no payloads,
-  messages, URLs, paths, or identifiers, and it goes through log redaction before it is written. It
+- OpenBot records IPC calls, provider turns, main-process failures and connection steps for
+  joined servers in `~/Library/Application Support/OpenBot/logs/trace.ndjson`. A record gives
+  the time, duration and result. It identifies the IPC channel, turn origin, failure type
+  (`uncaughtException` or `unhandledRejection`) or connection step (for example,
+  `remote-connect:ticket`). Connection records omit the server name. Only the redacted log
+  receives the error text. OpenBot applies log redaction before it writes the trace.
+  The trace contains no payloads, messages, URLs, paths or identifiers. It
   is kept to two files of 2 MB each and is never sent. It also records the exit of a renderer or
   helper process with its reason word and process type, each main-process delay of 1 second or more
   with the phase word described above, and the reason that OpenBot quit (such as
@@ -2268,12 +2278,11 @@ Network traffic can also occur when:
   download size) for Devin, and it reads a list of blocked
   versions and `native-runtime.lock.json` from `raw.githubusercontent.com/openbot-hub/openbot`. These requests contain no account, agent,
   conversation or file data;
-- an agent shows a visual reply, an agent checks its page with `html_preview`, or a user opens an
-  HTML attachment, shared file or workspace file in the file preview. The page is HTML that the
-  agent or the file wrote. It runs its scripts in a sandbox and can load scripts, styles, fonts
-  and images from any address, such as a
-  CDN. The server that holds those files gets the request and the network address of the computer,
-  but no OpenBot cookies. The page cannot read the app, the conversation or other
+- an agent shows a visual reply or checks a page with `html_preview`, or a user previews an
+  HTML attachment, shared file or workspace file. The HTML comes from the agent or the file.
+  A sandbox runs its scripts. The page can request scripts, styles, fonts and images from any
+  address, including a CDN. The server receives the request and the network address of the
+  computer. The request contains no OpenBot cookies. The page cannot read the app, the conversation or other
   files. `html_preview` draws the page in a hidden window that has its own
   session in memory. The web client gets the page through the host connection and runs it in a
   sandboxed `srcdoc` frame with an opaque origin, so the page cannot read the web client's storage
@@ -3329,33 +3338,44 @@ happened, such as "Finished working.". The host seals the notification with keys
 secret, as it seals a Live Activity update, and sends it to the OpenBot account service with the
 account session of the phone. The account service sends nothing when that session has ended, when
 the device signed out, or when the membership was removed. Otherwise it sends the notification to
-Apple with "OpenBot" as its only text. The account service receives only the push token, the session
-ID, the sealed bytes, the sound name, and the time. Apple receives the same values without the
-session ID. They cannot read the agent name or the text. The account service stores nothing from these requests and does not log them. Apple can
+Apple with "OpenBot" as its title and a fixed sentence in the language of the app, such as "You
+have a new notification. Open OpenBot to see it.", as its text. The account service receives only
+the push token, the session ID, the sealed bytes, that sentence, the sound name, and the time. Apple
+receives the same values without the session ID. They cannot read the agent name or the text. The
+sentence shows the language of the app to them. The account service stores nothing from these requests and does not log them. Apple can
 keep its own delivery logs under its own policy.
 
-On the phone, the notification extension of the app opens the notification with keys that the app
-keeps in its App Group, and iOS shows the agent name and the text. For main-chat replies with
-previews on, the sealed notification can also carry up to 1,500 characters of the redacted reply
-(shortened as needed to fit the sealed payload limit), its message ID, and its timestamp. The
-notification extension stores the sealed payload in the `push-notification-inbox/` folder of the
-App Group (protected until first unlock, at most 20 files) so the app can show the reply as soon as
-it opens before the host connection finishes. Opening the app deletes these files, and the app does
-not show a file that is older than 24 hours. The extension deletes the files older than 24 hours
-when it stores a new one, so a file stays longer only while no new reply notification arrives and
-the app is not opened. Sign-out, session expiry, and server removal delete them as well. A
-notification that the extension cannot open shows the app name and a fixed sentence that the app
-wrote, such as "You have a new notification. Open OpenBot to see it.", so the account service,
-Apple, or a host that does not have the keys of the phone cannot make it show its own text. The
-extension keeps a copy of that sentence without file protection, so it can show it before the first
-unlock after a restart. The copy holds only that sentence, and signing out deletes it. When the
-phone cannot open a notification, it keeps the time and the reason (for example "the keys file was
-locked") in a small file, and the app moves them into the support log of the phone. That file has no
-keys, names or text, and it does not leave the phone unless the user sends the support log. A host
-that has the keys can show text only in the name of its own server. Signing out removes the keys
-from the phone, asks each connected host to remove the registration, and makes a new phone secret.
-A host that does not get the request sends nothing more, because the account service refuses the
-ended session.
+On iPhone, the notification extension uses keys in the App Group to open each notification.
+iOS then shows the agent name and text. When previews are on, a sealed notification for a
+main-chat reply can also include the message ID, timestamp and up to 1,500 characters of
+redacted reply text. The host shortens the text if necessary to fit the sealed notification.
+
+The extension stores up to 20 sealed previews in the App Group folder `push-notification-inbox/`.
+iOS protects these files until the first unlock. The app can show a reply before it finishes
+connecting to the host. When the app opens, it deletes the files and ignores previews older
+than 24 hours. The extension also removes files older than 24 hours each time it saves a new
+preview. An older file can remain only while the app stays closed and no new reply arrives.
+Sign-out and session expiry delete the previews. Removing a server deletes its previews.
+
+If the extension cannot open the notification, iOS shows the app name and a message that the
+app supplied, such as "You have a new notification. Open OpenBot to see it." Apple, the account
+service and a host without the phone's keys cannot supply their own message. The phone shows the
+message that came with the notification only in two cases: it has lost both its keys and that
+message, or iOS stops the extension before it changes the notification. A host can send a
+notification only to a phone that gave it a push token. The phone gives the token only together
+with its keys, so such a host can already show its own text with the keys. A host with the keys can
+send text only under its own server name. To show the fixed message before the first unlock after a
+restart, the extension keeps a copy without file protection. That copy contains only the fixed
+message. Sign-out deletes it.
+
+The phone records the time and reason for each failure, for example a locked keys file. It
+also records the number of server keys. The app moves these details into the local support
+log. The failure file contains no keys, names or message text. These details leave the phone
+only if you send the support log.
+
+When you sign out, the app removes the keys, creates a new phone secret and asks each connected
+host to remove the registration. If a host misses this request, the account service still
+rejects notifications for the ended session.
 
 Notifications only inform: they have no buttons, also on a paired Apple Watch. The app keeps its
 sign-in, the keys of the hosts and the server list choices in the iOS keychain with access after the
