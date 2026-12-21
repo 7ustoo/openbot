@@ -4481,6 +4481,10 @@ export class ProviderRuntime implements ProviderPort {
         stderrLogger.warn("Mistral Vibe logged a diagnostic.", { provider: client.provider, message });
         return;
       }
+      if (client.provider === "muse") {
+        stderrLogger.warn("Muse logged a diagnostic.", { provider: client.provider, message });
+        return;
+      }
       if (
         isGlogBelowErrorDiagnostic(message) ||
         isRustLogBelowErrorDiagnostic(message) ||
