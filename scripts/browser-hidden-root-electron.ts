@@ -38,6 +38,9 @@ interface PageSetup {
   dialog: boolean;
   transparent: boolean;
   carousel: boolean;
+  overlay: boolean;
+  frame: boolean;
+  ariaModalDialog: boolean;
 }
 
 function page(setup: PageSetup): string {
@@ -67,6 +70,26 @@ document.getElementById('go').addEventListener('click', () => {
     notice.textContent = 'Cookies keep you signed in';
     document.body.appendChild(notice);
     notice.show();
+  }
+  if (${setup.overlay}) {
+    const sheet = document.createElement('div');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-hidden', 'true');
+    sheet.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:120px;background:#eee';
+    sheet.innerHTML = '<p>Cookie choices</p><button>Cancel</button>';
+    document.body.appendChild(sheet);
+  }
+  if (${setup.frame}) {
+    const frame = document.createElement('iframe');
+    frame.srcdoc = '<button>Chat with us</button>';
+    document.body.appendChild(frame);
+  }
+  if (${setup.ariaModalDialog}) {
+    const signIn = document.createElement('dialog');
+    signIn.setAttribute('aria-modal', 'true');
+    signIn.textContent = 'Sign in to continue';
+    document.body.appendChild(signIn);
+    signIn.show();
   }
   if (${setup.carousel}) {
     const slide = document.createElement('div');
@@ -100,6 +123,9 @@ function setupFrom(url: URL): PageSetup {
     dialog: url.searchParams.get("dialog") === "1",
     transparent: url.searchParams.get("transparent") === "1",
     carousel: url.searchParams.get("carousel") === "1",
+    overlay: url.searchParams.get("overlay") === "1",
+    frame: url.searchParams.get("frame") === "1",
+    ariaModalDialog: url.searchParams.get("ariamodal") === "1",
   };
 }
 
@@ -251,6 +277,49 @@ async function main(): Promise<void> {
     assert.equal(typed.success, true, text(typed));
     await waitUntil(notice.contents, "document.getElementById('email').value === 'guest@example.com'");
     recordCases("type-uses-marked-field-ref");
+
+    const fadedPage = await navigatedPage("hide=aria&announcer=1");
+    const fadedSnapshot = await snapshot(fadedPage.tabId, "marked-ref-turns-transparent");
+    const faded = named(fadedSnapshot.elements, "Add to calendar");
+    assert(marked(faded), JSON.stringify(fadedSnapshot.elements));
+    await fadedPage.contents.executeJavaScript("document.getElementById('calendar').style.opacity = '0'; true", true);
+    const fadedClick = await call("click", {
+      tabId: fadedPage.tabId,
+      target: { kind: "ref", ref: String(faded?.ref), revision: fadedSnapshot.revision },
+    });
+    assert.equal(fadedClick.success, false, text(fadedClick));
+    assert.equal(await fadedPage.contents.executeJavaScript("window.calendarClicks", true), 0);
+    recordCases("marked-ref-refuses-transparent-control");
+
+    const sheet = await navigatedPage("hide=aria&announcer=1&overlay=1");
+    const sheetSnapshot = await snapshot(sheet.tabId, "hidden-overlay-keeps-background-out");
+    assert.equal(named(sheetSnapshot.elements, "Add to calendar"), undefined);
+    const sheetWait = await waitForDone(sheet.tabId);
+    assert.equal(sheetWait.success, false, text(sheetWait));
+    const sheetClick = await clickCalendar(sheet.tabId);
+    assert.equal(sheetClick.success, false, text(sheetClick));
+    assert.equal(await sheet.contents.executeJavaScript("window.calendarClicks", true), 0);
+    recordCases("hidden-overlay-blocks-background-wait-and-role-click");
+
+    const framed = await navigatedPage("hide=aria&announcer=1&frame=1");
+    await waitUntil(framed.contents, "!!document.querySelector('iframe')?.contentDocument?.querySelector('button')");
+    const framedSnapshot = await snapshot(framed.tabId, "frame-control-keeps-background-out");
+    assert.equal(named(framedSnapshot.elements, "Add to calendar"), undefined);
+    const framedClick = await clickCalendar(framed.tabId);
+    assert.equal(framedClick.success, false, text(framedClick));
+    assert.equal(await framed.contents.executeJavaScript("window.calendarClicks", true), 0);
+    recordCases("frame-control-blocks-background-role-click");
+
+    const signIn = await navigatedPage("hide=aria&announcer=1&ariamodal=1");
+    const signInSnapshot = await snapshot(signIn.tabId, "aria-modal-dialog-keeps-background-out");
+    assert.match(signInSnapshot.pageText, /Sign in to continue/u);
+    assert.equal(named(signInSnapshot.elements, "Add to calendar"), undefined);
+    const signInWait = await waitForDone(signIn.tabId);
+    assert.equal(signInWait.success, false, text(signInWait));
+    const signInClick = await clickCalendar(signIn.tabId);
+    assert.equal(signInClick.success, false, text(signInClick));
+    assert.equal(await signIn.contents.executeJavaScript("window.calendarClicks", true), 0);
+    recordCases("aria-modal-dialog-blocks-background");
 
     const carousel = await navigatedPage("hide=none&carousel=1");
     const slideWait = await call("wait_for", { tabId: carousel.tabId, text: "Slide three text", timeoutMs: 1500 });

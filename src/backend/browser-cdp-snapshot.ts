@@ -114,7 +114,7 @@ function skipHiddenSubtrees(rule: HiddenSubtreeRule): string {
 }
 
 const SKIP_HIDDEN_SUBTREES = skipHiddenSubtrees("strict");
-const OPEN_MODAL_TEST = `(node.localName === 'dialog' ? node.matches(':modal') : String(node.getAttribute('aria-modal')).toLowerCase() === 'true')`;
+const OPEN_MODAL_TEST = `((node.localName === 'dialog' && node.matches(':modal')) || String(node.getAttribute('aria-modal')).toLowerCase() === 'true')`;
 
 const ACTIONABLE_ROLES = new Set([
   "button",
@@ -144,6 +144,7 @@ export interface TargetRecord {
   element: BrowserElement;
   visibleText: string;
   drawnOnly?: true;
+  opaqueOnly?: true;
   ownFrame?: true;
   unchangedSince?: number;
 }
@@ -312,6 +313,7 @@ const collectSnapshotPass = Effect.fn("Browser.collectSnapshotPass")(function* (
           element,
           visibleText: candidate.visibleText,
           ...(pass === "strict" ? {} : { drawnOnly: true as const }),
+          ...(pass === "visible" ? { opaqueOnly: true as const } : {}),
           ...(contextId === undefined ? {} : { ownFrame: true as const }),
         });
         if (elements.length >= MAX_SNAPSHOT_ELEMENTS) break;
@@ -576,7 +578,8 @@ export const pageContainsText = Effect.fn("Browser.pageContainsText")(function* 
             return { matched: combined.includes(needle), expired: false, hasOpenModal, hasControl };
           };
           const strict = scan(false);
-          return strict.matched || strict.expired || strict.hasOpenModal || strict.hasControl ? strict : scan(true);
+          if (strict.matched || strict.expired || strict.hasOpenModal || strict.hasControl) return strict;
+          return ${HIDDEN_OVERLAY_ROOTS}.length > 0 ? strict : scan(true);
         })()`,
         contextId,
         returnByValue: true,
@@ -728,6 +731,7 @@ export const pageHidesItsControls = Effect.fn("Browser.pageHidesItsControls")(fu
     "Runtime.evaluate",
     {
       expression: `(() => {
+        if (${HIDDEN_OVERLAY_ROOTS}.length > 0) return false;
         const roots = [document];
         const seen = new Set();
         let scanned = 0;
@@ -740,6 +744,9 @@ export const pageHidesItsControls = Effect.fn("Browser.pageHidesItsControls")(fu
           while ((node = walker.nextNode()) && scanned < ${MAX_SNAPSHOT_SCANNED_NODES}) {
             scanned++;
             if (${CONTROL_TEST} || ${OPEN_MODAL_TEST}) return false;
+            if (node.localName === 'iframe' || node.localName === 'frame') {
+              try { if (node.contentDocument) roots.push(node.contentDocument); } catch {}
+            }
             if (node.shadowRoot) roots.push(node.shadowRoot);
           }
         }
