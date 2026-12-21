@@ -843,8 +843,9 @@ export class AgentTasks implements TaskLanes {
   #notStartedFailure(agentId: string, taskId: string): OpenBotToolResponse {
     const thread = this.#store.task(taskId);
     if (thread?.agentId !== agentId) return openBotToolFailure(sourceText("error.backend.taskNotFound"));
+    if (thread.closedAt !== null) return openBotToolFailure(sourceText("error.backend.taskNotYoursArchived"));
     return openBotToolFailure(
-      sourceText(thread.closedAt === null ? "error.backend.taskNotYours" : "error.backend.taskNotYoursArchived"),
+      sourceText(thread.routineId === null ? "error.backend.taskNotYours" : "error.backend.taskNotYoursRoutine"),
     );
   }
 

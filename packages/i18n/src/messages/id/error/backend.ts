@@ -620,6 +620,8 @@ export const messages = {
     "Anda tidak memulai utas ini sebagai tugas, jadi alat tugas tidak dapat mengubahnya. Pengguna dapat mengarsipkannya dari Semua utas.",
   "error.backend.taskNotYoursArchived":
     "Anda tidak memulai utas ini sebagai tugas, jadi alat tugas tidak dapat mengubahnya. Utas ini sudah diarsipkan.",
+  "error.backend.taskNotYoursRoutine":
+    "Anda tidak memulai utas ini sebagai tugas, jadi alat tugas tidak dapat mengubahnya. Ini adalah jalannya rutinitas: pengguna dapat membukanya dari kartu rutinitas di obrolan, lalu mengarsipkannya.",
   "error.backend.taskClosed": "Tugas ini ditutup. Buka kembali untuk mengirim pesan.",
   "error.backend.taskStillRunning": "Tugas ini masih berjalan. Tunggu hingga berhenti, lalu tutup.",
   "error.backend.threadNotFound": "Utas ini tidak tersedia.",

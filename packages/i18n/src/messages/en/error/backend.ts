@@ -602,6 +602,8 @@ export const messages = defineMessages("error.backend", {
     "You did not start this thread as a task, so task tools cannot change it. The user can archive it from All threads.",
   "error.backend.taskNotYoursArchived":
     "You did not start this thread as a task, so task tools cannot change it. It is already archived.",
+  "error.backend.taskNotYoursRoutine":
+    "You did not start this thread as a task, so task tools cannot change it. It is a routine run: the user can open it from its routine card in the chat, then archive it.",
   "error.backend.taskClosed": "This task is closed. Open it again to send a message.",
   "error.backend.taskStillRunning": "This task still runs. Wait until it stops, then close it.",
   "error.backend.threadNotFound": "This thread is not available.",

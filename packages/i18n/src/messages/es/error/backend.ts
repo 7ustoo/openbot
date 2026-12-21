@@ -603,6 +603,8 @@ export const messages = {
     "No iniciaste este hilo como tarea, así que las herramientas de tareas no pueden cambiarlo. El usuario puede archivarlo desde Todos los hilos.",
   "error.backend.taskNotYoursArchived":
     "No iniciaste este hilo como tarea, así que las herramientas de tareas no pueden cambiarlo. Ya está archivado.",
+  "error.backend.taskNotYoursRoutine":
+    "No iniciaste este hilo como tarea, así que las herramientas de tareas no pueden cambiarlo. Es una ejecución de una rutina: el usuario puede abrirlo desde la tarjeta de la rutina en el chat y luego archivarlo.",
   "error.backend.taskClosed": "Esta tarea está cerrada. Vuelve a abrirla para enviar un mensaje.",
   "error.backend.taskStillRunning": "Esta tarea sigue en ejecución. Espera a que se detenga y después ciérrala.",
   "error.backend.threadNotFound": "Este hilo no está disponible.",

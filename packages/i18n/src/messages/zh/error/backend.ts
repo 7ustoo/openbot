@@ -510,6 +510,8 @@ export const messages = {
   "error.backend.taskNotFound": "此任务不可用。",
   "error.backend.taskNotYours": "你没有将此话题作为任务启动，因此任务工具无法更改它。用户可以在“全部话题”中将其归档。",
   "error.backend.taskNotYoursArchived": "你没有将此话题作为任务启动，因此任务工具无法更改它。它已归档。",
+  "error.backend.taskNotYoursRoutine":
+    "你没有将此话题作为任务启动，因此任务工具无法更改它。这是一次自动化任务运行：用户可以在聊天中的自动化任务卡片里打开它，然后将其归档。",
   "error.backend.taskClosed": "该任务已关闭。请重新打开它，再发送消息。",
   "error.backend.taskStillRunning": "此任务仍在运行。请等它停止后再关闭。",
   "error.backend.threadNotFound": "该话题不可用。",

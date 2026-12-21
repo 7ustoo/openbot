@@ -610,6 +610,8 @@ export const messages = {
     "Je hebt deze thread niet als taak gestart, dus taaktools kunnen de thread niet wijzigen. De gebruiker kan de thread archiveren via Alle threads.",
   "error.backend.taskNotYoursArchived":
     "Je hebt deze thread niet als taak gestart, dus taaktools kunnen de thread niet wijzigen. De thread is al gearchiveerd.",
+  "error.backend.taskNotYoursRoutine":
+    "Je hebt deze thread niet als taak gestart, dus taaktools kunnen de thread niet wijzigen. Het is een uitvoering van een routine: de gebruiker kan de thread openen via de routinekaart in de chat en daarna archiveren.",
   "error.backend.taskClosed": "Deze taak is gesloten. Open de taak opnieuw om een bericht te sturen.",
   "error.backend.taskStillRunning": "Deze taak draait nog. Wacht tot de taak stopt en sluit hem dan.",
   "error.backend.threadNotFound": "Deze thread is niet beschikbaar.",

@@ -603,6 +603,8 @@ export const messages = {
     "Non hai avviato questo thread come attività, quindi gli strumenti delle attività non possono modificarlo. L’utente può archiviarlo da Tutti i thread.",
   "error.backend.taskNotYoursArchived":
     "Non hai avviato questo thread come attività, quindi gli strumenti delle attività non possono modificarlo. È già archiviato.",
+  "error.backend.taskNotYoursRoutine":
+    "Non hai avviato questo thread come attività, quindi gli strumenti delle attività non possono modificarlo. È un’esecuzione di una routine: l’utente può aprirlo dalla scheda della routine nella chat e poi archiviarlo.",
   "error.backend.taskClosed": "Questa attività è chiusa. Riaprila per inviare un messaggio.",
   "error.backend.taskStillRunning": "Questa attività è ancora in corso. Attendi che si fermi, poi chiudila.",
   "error.backend.threadNotFound": "Questo thread non è disponibile.",

@@ -513,6 +513,8 @@ export const messages = {
   "error.backend.taskNotYours":
     "你沒有將此討論串作為任務啟動，因此任務工具無法更改它。使用者可以在「全部討論串」中將其歸檔。",
   "error.backend.taskNotYoursArchived": "你沒有將此討論串作為任務啟動，因此任務工具無法更改它。它已歸檔。",
+  "error.backend.taskNotYoursRoutine":
+    "你沒有將此討論串作為任務啟動，因此任務工具無法更改它。這是一次自動化任務執行：使用者可以在聊天中的自動化任務卡片裡開啟它，然後將其歸檔。",
   "error.backend.taskClosed": "該任務已關閉。請重新開啟它，再發送訊息。",
   "error.backend.taskStillRunning": "此任務仍在執行。請等它停止後再關閉。",
   "error.backend.threadNotFound": "該討論串不可用。",

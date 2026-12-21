@@ -565,6 +565,8 @@ export const messages = {
     "이 스레드는 작업으로 시작하지 않았으므로 작업 도구로 변경할 수 없어요. 사용자가 모든 스레드에서 보관할 수 있어요.",
   "error.backend.taskNotYoursArchived":
     "이 스레드는 작업으로 시작하지 않았으므로 작업 도구로 변경할 수 없어요. 이미 보관되어 있어요.",
+  "error.backend.taskNotYoursRoutine":
+    "이 스레드는 작업으로 시작하지 않았으므로 작업 도구로 변경할 수 없어요. 루틴 실행이에요. 사용자가 채팅의 루틴 카드에서 열고 보관할 수 있어요.",
   "error.backend.taskClosed": "이 작업은 닫혀 있어요. 메시지를 보내려면 다시 여세요.",
   "error.backend.taskStillRunning": "이 작업이 아직 실행 중이에요. 중지될 때까지 기다린 후 닫으세요.",
   "error.backend.threadNotFound": "이 스레드를 사용할 수 없어요.",

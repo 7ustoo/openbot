@@ -584,6 +584,8 @@ export const messages = {
     "Ten wątek nie został przez ciebie rozpoczęty jako zadanie, więc narzędzia zadań nie mogą go zmienić. Użytkownik może go zarchiwizować w widoku Wszystkie wątki.",
   "error.backend.taskNotYoursArchived":
     "Ten wątek nie został przez ciebie rozpoczęty jako zadanie, więc narzędzia zadań nie mogą go zmienić. Jest już zarchiwizowany.",
+  "error.backend.taskNotYoursRoutine":
+    "Ten wątek nie został przez ciebie rozpoczęty jako zadanie, więc narzędzia zadań nie mogą go zmienić. To uruchomienie rutyny: użytkownik może go otworzyć z karty rutyny na czacie, a potem zarchiwizować.",
   "error.backend.taskClosed": "To zadanie jest zamknięte. Otwórz je ponownie, aby wysłać wiadomość.",
   "error.backend.taskStillRunning": "To zadanie nadal działa. Poczekaj, aż się zatrzyma, a potem je zamknij.",
   "error.backend.threadNotFound": "Ten wątek jest niedostępny.",

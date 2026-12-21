@@ -612,6 +612,8 @@ export const messages = {
     "Vous n’avez pas lancé ce fil comme tâche, donc les outils de tâche ne peuvent pas le modifier. L’utilisateur peut l’archiver depuis Tous les fils.",
   "error.backend.taskNotYoursArchived":
     "Vous n’avez pas lancé ce fil comme tâche, donc les outils de tâche ne peuvent pas le modifier. Il est déjà archivé.",
+  "error.backend.taskNotYoursRoutine":
+    "Vous n’avez pas lancé ce fil comme tâche, donc les outils de tâche ne peuvent pas le modifier. C’est une exécution de routine : l’utilisateur peut l’ouvrir depuis la carte de la routine dans le chat, puis l’archiver.",
   "error.backend.taskClosed": "Cette tâche est fermée. Rouvrez-la pour envoyer un message.",
   "error.backend.taskStillRunning": "Cette tâche est toujours en cours. Attendez qu’elle s’arrête, puis fermez-la.",
   "error.backend.threadNotFound": "Ce fil n’est pas disponible.",

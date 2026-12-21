@@ -603,6 +603,8 @@ export const messages = {
     "このスレッドはタスクとして開始されていないため、タスクツールでは変更できません。ユーザーは「すべてのスレッド」からアーカイブできます。",
   "error.backend.taskNotYoursArchived":
     "このスレッドはタスクとして開始されていないため、タスクツールでは変更できません。すでにアーカイブされています。",
+  "error.backend.taskNotYoursRoutine":
+    "このスレッドはタスクとして開始されていないため、タスクツールでは変更できません。これはルーティンの実行です。ユーザーはチャット内のルーティンカードから開いて、アーカイブできます。",
   "error.backend.taskClosed": "このタスクは閉じています。メッセージを送信するには、もう一度開いてください。",
   "error.backend.taskStillRunning": "このタスクはまだ実行中です。停止するまで待ってから閉じてください。",
   "error.backend.threadNotFound": "このスレッドは利用できません。",

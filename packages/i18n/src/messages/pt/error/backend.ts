@@ -608,6 +608,8 @@ export const messages = {
     "Você não iniciou este tópico como tarefa, então as ferramentas de tarefa não podem alterá-lo. O usuário pode arquivá-lo em Todos os tópicos.",
   "error.backend.taskNotYoursArchived":
     "Você não iniciou este tópico como tarefa, então as ferramentas de tarefa não podem alterá-lo. Ele já está arquivado.",
+  "error.backend.taskNotYoursRoutine":
+    "Você não iniciou este tópico como tarefa, então as ferramentas de tarefa não podem alterá-lo. É uma execução de rotina: o usuário pode abri-lo pelo cartão da rotina no chat e depois arquivá-lo.",
   "error.backend.taskClosed": "Esta tarefa está fechada. Abra-a de novo para enviar uma mensagem.",
   "error.backend.taskStillRunning": "Esta tarefa ainda está em execução. Aguarde até ela parar e depois feche-a.",
   "error.backend.threadNotFound": "Este tópico não está disponível.",

@@ -627,6 +627,8 @@ export const messages = {
     "Du hast diesen Thread nicht als Aufgabe gestartet, daher können Aufgaben-Tools ihn nicht ändern. Der Nutzer kann ihn unter „Alle Threads“ archivieren.",
   "error.backend.taskNotYoursArchived":
     "Du hast diesen Thread nicht als Aufgabe gestartet, daher können Aufgaben-Tools ihn nicht ändern. Er ist bereits archiviert.",
+  "error.backend.taskNotYoursRoutine":
+    "Du hast diesen Thread nicht als Aufgabe gestartet, daher können Aufgaben-Tools ihn nicht ändern. Er ist ein Lauf einer Routine: Der Nutzer kann ihn über die Routinenkarte im Chat öffnen und dann archivieren.",
   "error.backend.taskClosed": "Diese Aufgabe ist geschlossen. Öffne sie wieder, um eine Nachricht zu senden.",
   "error.backend.taskStillRunning": "Diese Aufgabe läuft noch. Warte, bis sie stoppt, und schließe sie dann.",
   "error.backend.threadNotFound": "Dieser Thread ist nicht verfügbar.",

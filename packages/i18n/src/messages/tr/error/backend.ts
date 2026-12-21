@@ -577,6 +577,8 @@ export const messages = {
     "Bu mesaj dizisini görev olarak siz başlatmadınız, bu yüzden görev araçları onu değiştiremez. Kullanıcı onu Tüm mesaj dizileri bölümünden arşivleyebilir.",
   "error.backend.taskNotYoursArchived":
     "Bu mesaj dizisini görev olarak siz başlatmadınız, bu yüzden görev araçları onu değiştiremez. Zaten arşivlendi.",
+  "error.backend.taskNotYoursRoutine":
+    "Bu mesaj dizisini görev olarak siz başlatmadınız, bu yüzden görev araçları onu değiştiremez. Bu bir rutin çalıştırması: kullanıcı onu sohbetteki rutin kartından açıp arşivleyebilir.",
   "error.backend.taskClosed": "Bu görev kapalı. Mesaj göndermek için yeniden açın.",
   "error.backend.taskStillRunning": "Bu görev hâlâ çalışıyor. Durmasını bekleyin, ardından kapatın.",
   "error.backend.threadNotFound": "Bu mesaj dizisi kullanılamıyor.",
