@@ -80,7 +80,9 @@ export function MessageFiles(props: {
   });
   const files = createMemo(() => {
     const inPictures = new Set(pictures().map((attachment) => attachment.id));
-    return standalone().filter((attachment) => !inPictures.has(attachment.id));
+    const shownInReply = (attachment: AttachmentSummary) =>
+      !props.mine && referencedIds().has(attachment.id) && !isPlayableMedia(attachment);
+    return standalone().filter((attachment) => !inPictures.has(attachment.id) && !shownInReply(attachment));
   });
   const load = (attachment: AttachmentSummary, attempt = 0): void => {
     void props.media
