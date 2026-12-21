@@ -21,6 +21,7 @@ import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { CAPABILITIES_REQUIRED_CODE } from "@openbot/contracts/team-protocol/capability-session-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CLIENT_BROWSER_ROUTES } from "@openbot/contracts/team-protocol/client-browser-v1";
+import { CLIENT_COMPUTER_ROUTES } from "@openbot/contracts/team-protocol/client-computer-v1";
 import { INLINE_FILE_BODY_MAX_BYTES } from "@openbot/contracts/team-protocol/inline-file-bodies-v1";
 import { CHANNELS_SYNC_COLLECTION } from "@openbot/contracts/team-protocol/sync-collections";
 import { AGENT_MESSAGES_SYNC_LOG } from "@openbot/contracts/team-protocol/sync-logs";
@@ -48,6 +49,7 @@ import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { SidebarLayoutStore } from "../src/backend/sidebar-layout-store";
 import { ClientBrowserHub } from "../src/main/client-browser-hub";
+import { ClientComputerHub } from "../src/main/client-computer-hub";
 import type { TeamApiBrowser } from "../src/main/team-api/dependencies";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/remote-server-sync-webrtc-e2e");
@@ -680,6 +682,7 @@ class ObservedChromeHub extends ClientBrowserHub {
   }
 }
 const chromeHub = new ObservedChromeHub({ commandMs: 8_000, presenceMs: 60_000, reconnectMs: 1_500 });
+const computerHub = new ClientComputerHub({ presenceMs: 60_000, reconnectMs: 1_500, waitMs: () => 8_000 });
 let manager: Manager | undefined;
 let link: LoopbackLink | undefined;
 let clientTransport: InstanceType<typeof TeamWebRtcClientTransport> | undefined;
@@ -756,6 +759,7 @@ try {
         channels: service.channels,
         agentCount: () => hostAgentCount,
         clientBrowser: chromeHub,
+        clientComputer: computerHub,
       });
       const hostPort = await Effect.runPromise(server.start());
       const serverId = identity.serverId;
@@ -1466,6 +1470,58 @@ try {
         await runCauseEffect(client.wake());
         await share();
         assert.ok(chromeHub.tabs(ownerId) !== null, "The tabs did not come back after the long drop.");
+
+        const scriptFrom = sent.length;
+        const script = runTool("run_script", {
+          tabId,
+          script: 'await snapshot();\nawait sleep(4000);\nawait snapshot();\nreturn "done";',
+          finalSnapshot: false,
+        });
+        const firstStep = await until(client, () => sent[scriptFrom] ?? null);
+        chromeHub.resolve(ownerId, firstStep.sessionId, {
+          id: firstStep.id,
+          ok: true,
+          result: { text: "[e1] heading", image: null, tab: null },
+        });
+        loopback.cut();
+        const scriptResult = await script;
+        assert.ok(
+          !scriptResult.success &&
+            textOf(scriptResult).includes("The connection to the person's Chrome dropped") &&
+            !textOf(scriptResult).includes("No Chrome tabs are shared"),
+          `A script step after a drop gave: ${textOf(scriptResult)}`,
+        );
+        loopback.restore();
+        await runCauseEffect(client.wake());
+        await share();
+        await runCauseEffect(
+          transport.requestResponse(serverId, CLIENT_COMPUTER_ROUTES.presence, {
+            method: "POST",
+            body: {
+              sharing: true,
+              computer: {
+                id: "machine-owner",
+                name: "owner-pc",
+                platform: "linux",
+                home: "/home/owner",
+                shell: "/bin/bash",
+                access: "ask",
+              },
+            },
+          }),
+        );
+        assert.ok(computerHub.computers(ownerId).length === 1, "The shared computer is not listed.");
+        const lostBeforeComputer = chromeHub.lost;
+        loopback.cut();
+        await until(client, () => (chromeHub.lost > lostBeforeComputer ? true : null));
+        assert.equal(
+          computerHub.computers(ownerId).length,
+          0,
+          "A WebRTC drop kept the shared computer; only shared Chrome tabs wait for a reconnect.",
+        );
+        loopback.restore();
+        await runCauseEffect(client.wake());
+        await share();
 
         const lostBeforeRevoke = chromeHub.lost;
         loopback.cut();

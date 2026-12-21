@@ -42,6 +42,7 @@ interface Pending {
 }
 
 const RECONNECT_WAIT_MS = 15_000;
+const DELIVERY_WAIT_MS = 10_000;
 
 function refused(id: string, code: "not-shared" | "timeout"): ClientBrowserAnswer {
   return { id, ok: false, error: "", code };
@@ -152,7 +153,12 @@ export class ClientBrowserHub implements ClientBrowser {
   ): Effect.Effect<ClientBrowserResult, ClientBrowserFailed> {
     return Effect.suspend(() => {
       const sessions = this.#sessions(memberId);
-      if (!sessions.length) return Effect.fail(new ClientBrowserFailed({ code: "not-shared", message: "" }));
+      if (!sessions.length)
+        return Effect.fail(
+          this.dropped(memberId)
+            ? new ClientBrowserFailed({ code: "timeout", message: CHROME_DROPPED })
+            : new ClientBrowserFailed({ code: "not-shared", message: "" }),
+        );
       const current = sessions.find(({ sessionId }) => chromeKey(sessionId) === chrome);
       if (!current) return Effect.fail(new ClientBrowserFailed({ code: "not-found", message: "" }));
       const event: ClientBrowserCommandEvent = {
@@ -181,11 +187,14 @@ export class ClientBrowserHub implements ClientBrowser {
         this.#pending.set(event.id, pending);
         if (this.#send(memberId, sessionId, event)) return;
         pending.undelivered = event;
-        hold = setTimeout(() => {
-          if (!pending.undelivered || this.#pending.get(event.id) !== pending) return;
-          this.#pending.delete(event.id);
-          pending.answer(dropped(event.id));
-        }, this.#timing.reconnectMs);
+        hold = setTimeout(
+          () => {
+            if (!pending.undelivered || this.#pending.get(event.id) !== pending) return;
+            this.#pending.delete(event.id);
+            pending.answer(dropped(event.id));
+          },
+          Math.min(this.#timing.reconnectMs, DELIVERY_WAIT_MS),
+        );
         hold.unref?.();
       }).pipe(
         Effect.timeoutOrElse({
