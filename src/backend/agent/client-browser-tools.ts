@@ -34,7 +34,7 @@ export interface SharedChrome {
 
 export interface ClientBrowser {
   tabs(memberId: string): SharedChrome[] | null;
-  dropped?(memberId: string): boolean;
+  dropped(memberId: string): boolean;
   call(
     memberId: string,
     chrome: string,
@@ -281,7 +281,7 @@ export const runClientBrowserTool = Effect.fn("runClientBrowserTool")(function* 
     tabId = rest.join(":");
   }
   if (!browser || !memberId)
-    return failure(onlyRequester(requesters).some((id) => browser?.dropped?.(id)) ? CHROME_DROPPED : NOT_SHARED);
+    return failure(onlyRequester(requesters).some((id) => browser?.dropped(id)) ? CHROME_DROPPED : NOT_SHARED);
   const member = memberId;
   const call: ChromeCall = (next) => browser.call(member, chrome, agent, next);
   if (tool === "run_script") {
