@@ -54,7 +54,7 @@ function pathId(path: string): string | null {
   return path.length <= IDENTIFIER_LIMIT ? path : null;
 }
 
-function isGmailSession(session: ImapSession): boolean {
+export function isGmailSession(session: ImapSession): boolean {
   return session.client.capabilities.has(GMAIL_EXTENSION);
 }
 

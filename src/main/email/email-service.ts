@@ -60,6 +60,7 @@ import {
   deleteFolder,
   deleteTag,
   folderIcon,
+  isGmailSession,
   type MessageChangeResult,
   markFolderRead,
   moveMessages,
@@ -68,6 +69,7 @@ import {
   type PreferenceChange,
   placesAfterDelete,
   placesAfterRename,
+  refsByFolder,
   renameFolder,
   rulesAfterDelete,
   rulesAfterRename,
@@ -88,6 +90,7 @@ import { type FolderList, folderWithRole, listFolders, versionTracksChanges, ver
 import { closeImap, connectImap, ImapPool, type ImapSession, type MailAccess } from "./email-imap";
 import {
   type CachedListing,
+  gmailConversationUids,
   type ListedPage,
   listMessages,
   locateThreadMessages,
@@ -1523,6 +1526,23 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     return { thread: null } satisfies EmailLocateResult;
   });
 
+  const conversationRefs = Effect.fn("EmailService.conversationRefs")(function* (
+    input: Pick<EmailThreadInput, "accountId" | "refs">,
+  ) {
+    yield* load;
+    return yield* withSession(input.accountId, (session) =>
+      Effect.gen(function* () {
+        if (!isGmailSession(session)) return [...input.refs];
+        const refs: EmailMessageRef[] = [];
+        for (const [folderPath, uids] of refsByFolder(input.refs)) {
+          const found = yield* gmailConversationUids(session, folderPath, uids);
+          refs.push(...found.map((uid) => ({ folderPath, uid })));
+        }
+        return refs;
+      }),
+    );
+  });
+
   const attachment = Effect.fn("EmailService.attachment")(function* (input: EmailAttachmentInput) {
     yield* load;
     return yield* withSession(input.accountId, (session) => downloadAttachment(session, input));
@@ -1720,6 +1740,7 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     list: gated(list),
     thread: gated(thread),
     apply: gated(apply),
+    conversationRefs: gated(conversationRefs),
     send: gated(send),
     saveDraft: gated(saveDraft),
     deleteDraft: gated(deleteDraft),

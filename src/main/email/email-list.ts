@@ -315,6 +315,30 @@ export const locateThreadMessages = Effect.fn("EmailList.locate")(function* (
   );
 });
 
+const CONVERSATION_UIDS = 1_000;
+
+export const gmailConversationUids = Effect.fn("EmailList.gmailConversation")(function* (
+  session: ImapSession,
+  folderPath: string,
+  uids: readonly number[],
+) {
+  return yield* session.withMailbox(folderPath, () =>
+    Effect.gen(function* () {
+      const rows = yield* session.call((client) =>
+        client.fetchAll([...uids], { uid: true, threadId: true }, { uid: true }),
+      );
+      const threadIds = [...new Set(rows.flatMap((row) => (row.threadId ? [row.threadId] : [])))];
+      const found = new Set(uids);
+      for (const threadId of threadIds) {
+        const matched = yield* session.call((client) => client.search({ threadId }, { uid: true }));
+        if (matched === false) return yield* Effect.fail(emailError("server"));
+        for (const uid of matched ?? []) found.add(uid);
+      }
+      return [...found].sort((left, right) => left - right).slice(-CONVERSATION_UIDS);
+    }),
+  );
+});
+
 export const messageIdOf = Effect.fn("EmailList.messageIdOf")(function* (
   session: ImapSession,
   folderPath: string,

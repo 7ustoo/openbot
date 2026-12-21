@@ -77,6 +77,9 @@ export interface AgentEmail {
   list(input: EmailListInput): Effect.Effect<EmailListPage, AgentEmailFailure>;
   thread(input: EmailThreadInput): Effect.Effect<EmailThread, AgentEmailFailure>;
   apply(change: EmailChange): Effect.Effect<EmailApplyResult, AgentEmailFailure>;
+  conversationRefs(
+    input: Pick<EmailThreadInput, "accountId" | "refs">,
+  ): Effect.Effect<EmailMessageRef[], AgentEmailFailure>;
   send(input: EmailSendInput): Effect.Effect<EmailSendResult, AgentEmailFailure>;
   saveDraft(input: EmailDraftInput): Effect.Effect<EmailDraftResult, AgentEmailFailure>;
   templates(): Effect.Effect<EmailTemplateLibrary, AgentEmailFailure>;
@@ -93,6 +96,8 @@ export interface AgentEmail {
   setSendsWithoutAsking(agentId: string, allowed: boolean): Effect.Effect<void, AgentEmailFailure>;
 }
 
+const UNVERIFIED_NOTE =
+  "OpenBot could not look up the whole conversation for the unverified ids. Only the listed messages changed.";
 const FIND_DEFAULT = 15;
 const FIND_MAX = 50;
 const READ_IDS = 5;
@@ -723,6 +728,7 @@ export class AgentEmailTools {
         );
       if (input.action === "move" && !input.folder) return openBotToolFailure("Give folder for move.");
       const failed: { id: string; error: string }[] = [];
+      const unverified: string[] = [];
       let done = 0;
       for (const id of new Set(input.ids)) {
         const handle = handles.get(id);
@@ -735,10 +741,15 @@ export class AgentEmailTools {
           });
           continue;
         }
+        const conversation = movesMail(input.action)
+          ? yield* Effect.result(email.conversationRefs({ accountId: handle.accountId, refs: handle.refs }))
+          : null;
+        if (conversation && Result.isFailure(conversation)) unverified.push(id);
+        const targets = conversation && Result.isSuccess(conversation) ? conversation.success : handle.refs;
         const moved: EmailMessageRef[] = [];
         let error: string | null = null;
-        for (let index = 0; index < handle.refs.length; index += EMAIL_LIMITS.refs) {
-          const refs = handle.refs.slice(index, index + EMAIL_LIMITS.refs);
+        for (let index = 0; index < targets.length; index += EMAIL_LIMITS.refs) {
+          const refs = targets.slice(index, index + EMAIL_LIMITS.refs);
           const change = changeFor(input.action, handle.accountId, refs, target?.path ?? "", tagId ?? "");
           const result = yield* Effect.result(email.apply(change));
           if (Result.isFailure(result)) {
@@ -755,10 +766,15 @@ export class AgentEmailTools {
           failed.push({ id, error });
           continue;
         }
-        if (movesMail(input.action) && moved.length > 0) handles.set(id, { ...handle, refs: moved });
+        if (movesMail(input.action) && moved.length > 0)
+          handles.set(id, { ...handle, refs: moved.slice(-EMAIL_LIMITS.refs) });
         done += 1;
       }
-      return openBotToolResult({ done, ...(failed.length > 0 ? { failed } : {}) });
+      return openBotToolResult({
+        done,
+        ...(failed.length > 0 ? { failed } : {}),
+        ...(unverified.length > 0 ? { unverified, note: UNVERIFIED_NOTE } : {}),
+      });
     });
   }
 
