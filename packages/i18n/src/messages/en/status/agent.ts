@@ -5,6 +5,7 @@ export const messages = defineMessages("status.agent", {
   "status.agent.followUpsFailedReason": "A GitHub check failed on the latest commit.",
   "status.agent.mcpSignInPage": "{name} asks you to sign in on `{address}`. [Sign in]({url}), then choose Continue.",
   "status.agent.mcpSignInPageDoneDetail": "The agent tries the request again.",
+  "status.agent.mcpToolAlwaysAllowDetail": "Remember access to this tool. A chat that is busy now can still ask.",
   "status.agent.mcpSignInPageDecline": "Don't sign in",
   "status.agent.mcpSignInPageDeclineDetail": "The request stops.",
   "status.agent.mcpToolApproval": "Use the {app} app: {tool}",

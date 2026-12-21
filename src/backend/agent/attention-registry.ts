@@ -143,6 +143,7 @@ import {
   mcpElicitationResult,
   mcpToolCallConsent,
   OWNER_DECISION_PROMPT_NOTE,
+  persistedMcpToolApproval,
   promptQuestions,
   promptQuestionsProblem,
   promptResolution,
@@ -761,6 +762,7 @@ export interface AttentionRegistryOptions {
     sender: ConversationMessageSender | undefined,
   ): void;
   userAnswerLimitMs?: number;
+  mcpToolApprovalPersisted?(externalThreadId: string, approval: { server: string; tool: string }): void;
 }
 
 export interface CodexSubagentParent {
@@ -794,6 +796,7 @@ export class AttentionRegistry {
   readonly #emit: (event: AgentEvent) => void;
   readonly #emitError: (code: string, error: unknown, agentId?: string) => void;
   readonly #emitRuntimeSnapshot: () => void;
+  readonly #mcpToolApprovalPersisted: NonNullable<AttentionRegistryOptions["mcpToolApprovalPersisted"]>;
   readonly #passwordVault: PasswordVault | null;
   readonly #vaultItems: VaultItems | null;
   readonly #linkWallet: LinkWallet | null;
@@ -832,6 +835,7 @@ export class AttentionRegistry {
     this.#emit = options.emit;
     this.#emitError = options.emitError;
     this.#emitRuntimeSnapshot = options.emitRuntimeSnapshot;
+    this.#mcpToolApprovalPersisted = options.mcpToolApprovalPersisted ?? (() => {});
     this.#passwordVault = options.passwordVault ?? null;
     this.#vaultItems = options.vaultItems ?? null;
     this.#linkWallet = options.linkWallet ?? null;
@@ -1196,6 +1200,10 @@ export class AttentionRegistry {
       const preview = uiBlockResponse ? edit.preview : undefined;
       this.#routines.markRunningForTurn(getString(pending.params, "turnId"));
 
+      const elicitation =
+        !done && !pending.uiBlock && pending.responseKind === "mcp-elicitation"
+          ? mcpElicitationResult(pending.params, answers)
+          : null;
       const result = done
         ? confirmedActionPromptResult(done.pending.uiBlock?.blockId ?? "", done.output)
         : pending.uiBlock?.apiKey
@@ -1214,14 +1222,15 @@ export class AttentionRegistry {
                     )
                   : pending.responseKind === "dynamic-tool"
                     ? dynamicPromptResult(pending.questions, answers)
-                    : pending.responseKind === "mcp-elicitation"
-                      ? mcpElicitationResult(pending.params, answers)
-                      : {
-                          answers: Object.fromEntries(
-                            Object.entries(answers).map(([id, values]) => [id, { answers: values }]),
-                          ),
-                        };
-      if (!pending.detached) pending.client.respond(pending.id, result);
+                    : (elicitation ?? {
+                        answers: Object.fromEntries(
+                          Object.entries(answers).map(([id, values]) => [id, { answers: values }]),
+                        ),
+                      });
+      if (!pending.detached) {
+        pending.client.respond(pending.id, result);
+        this.#notePersistedMcpToolApproval(pending.params, elicitation);
+      }
       this.#prompts.delete(input.requestId);
       clearTimeout(pending.autoAnswer?.timer);
       clearTimeout(pending.detach?.timer);
@@ -2960,6 +2969,12 @@ export class AttentionRegistry {
     };
     if (client.userInputNote) this.#limitQuestion(request, pending);
     this.#publishPrompt(pending);
+  }
+
+  #notePersistedMcpToolApproval(params: unknown, result: ReturnType<typeof mcpElicitationResult> | null): void {
+    const approval = result && persistedMcpToolApproval(params, result);
+    const threadId = getString(params, "threadId");
+    if (approval && threadId) this.#mcpToolApprovalPersisted(threadId, approval);
   }
 
   #answersMcpToolConsent(params: unknown, agentId: string): boolean {

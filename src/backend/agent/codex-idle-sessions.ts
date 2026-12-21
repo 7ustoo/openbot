@@ -41,9 +41,9 @@ export class CodexIdleSessions {
     this.#releaseOver(client, this.#options.idleLimit);
   }
 
-  releaseIdle(): void {
+  releaseIdle(releases: (client: AgentClient) => boolean = () => true): void {
     const clients = new Set([...this.#sessions.values()].map((session) => session.client));
-    for (const client of clients) this.#releaseOver(client, 0);
+    for (const client of clients) if (releases(client)) this.#releaseOver(client, 0);
   }
 
   clientStopped(client: AgentClient): void {

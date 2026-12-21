@@ -83,6 +83,23 @@ export const readCodexMcpConfig = Effect.fn("Agent.readCodexMcpConfig")(function
   return yield* client.request("config/read", { includeLayers: true }, decodeRecordResponse);
 }, registrationLock.withPermit);
 
+const SAVED_APPROVAL_CHECKS = 20;
+const SAVED_APPROVAL_CHECK_MS = 250;
+
+export const codexToolApprovalSaved = Effect.fn("Agent.codexToolApprovalSaved")(function* (
+  client: AgentClient,
+  server: string,
+  tool: string,
+) {
+  for (let check = 0; check < SAVED_APPROVAL_CHECKS; check += 1) {
+    if (check > 0) yield* Effect.sleep(SAVED_APPROVAL_CHECK_MS);
+    const response = yield* client.request("config/read", {}, decodeRecordResponse);
+    const tools = getRecord(getRecord(getRecord(getRecord(response, "config"), "mcp_servers"), server), "tools");
+    if (getString(getRecord(tools, tool), "approval_mode") === "approve") return true;
+  }
+  return false;
+});
+
 function withPlaceholdersDisabled(
   servers: DynamicRecord,
   edit: (name: string, value: DynamicRecord) => void,

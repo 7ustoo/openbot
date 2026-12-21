@@ -188,7 +188,14 @@ function elicitationConsentQuestion(params: unknown, serverName: string | null):
     options: [
       { label: MCP_ELICITATION_ALLOW_ONCE, description: `Allow this ${subject} request.` },
       ...(persistence.includes("always")
-        ? [{ label: MCP_ELICITATION_ALLOW_ALWAYS, description: `Remember this access for future ${subject} requests.` }]
+        ? [
+            {
+              label: MCP_ELICITATION_ALLOW_ALWAYS,
+              description: mcpToolCallConsent(params)
+                ? sourceText("status.agent.mcpToolAlwaysAllowDetail")
+                : `Remember this access for future ${subject} requests.`,
+            },
+          ]
         : []),
       { label: MCP_ELICITATION_DECLINE, description: "Keep access blocked." },
     ],
@@ -368,6 +375,16 @@ export function mcpToolCallConsent(params: unknown): boolean {
   const schema = getRecord(params, "requestedSchema");
   const fields = getRecord(schema, "properties");
   return fields !== null && Object.keys(fields).length === 0;
+}
+
+export function persistedMcpToolApproval(
+  params: unknown,
+  result: { readonly _meta: DynamicRecord | null },
+): { server: string; tool: string } | null {
+  if (result._meta?.persist !== "always" || !mcpToolCallConsent(params)) return null;
+  const server = getString(params, "serverName");
+  const tool = getString(getRecord(params, "_meta"), "tool_name");
+  return server && tool ? { server, tool } : null;
 }
 
 export function mcpElicitationResult(

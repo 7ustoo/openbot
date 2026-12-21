@@ -267,6 +267,7 @@ import type { ChatVisualPreviewHost } from "./agent/chat-visual-preview";
 import type { ClientBrowser } from "./agent/client-browser-tools";
 import type { ClientComputer } from "./agent/client-computer-tools";
 import { CodexIdleSessions } from "./agent/codex-idle-sessions";
+import { codexToolApprovalSaved } from "./agent/codex-mcp-config";
 import type { SetCommitCoAuthor } from "./agent/commit-co-author-tool";
 import { ContextCompaction, type ContextCompactionReport, compactsOnRequest } from "./agent/context-compaction";
 import { ConversationReader } from "./agent/conversation-reader";
@@ -443,6 +444,7 @@ import { type AgentTaskBranchFailed, AgentTasks, type ShownTaskReport } from "./
 import { type AgentThreadRecord, AgentThreadStore } from "./agent-threads/agent-thread-store";
 import { AgentWaitStore } from "./agent-waits/agent-wait-store";
 import { AgentWaits } from "./agent-waits/agent-waits";
+import { CodexAppServerClient } from "./app-server-client";
 import { automationRunCommand } from "./automation-command";
 import { channelSync, toChannelOperationError } from "./channel-effects";
 import { type ChannelImageFile, ChannelImages } from "./channel-images";
@@ -1795,6 +1797,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             Effect.forkIn(this.#scope, { startImmediately: true }),
           ),
         ),
+      mcpToolApprovalPersisted: (externalThreadId, approval) =>
+        this.#releaseIdleCodexAfterSavedApproval(externalThreadId, approval),
     });
     this.#duplication = new DuplicationGate({
       store,
@@ -10013,6 +10017,27 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #senderRole(memberId: string | undefined): TeamRole | null {
     return memberId === undefined ? null : (this.#personRole?.(memberId) ?? null);
+  }
+
+  #releaseIdleCodexAfterSavedApproval(externalThreadId: string, approval: { server: string; tool: string }): void {
+    const client = this.#conversation.loadedClientFor(externalThreadId);
+    if (!(client instanceof CodexAppServerClient)) return;
+    const home = client.homeDirectory();
+    const sharesHome = (other: AgentClient) => other instanceof CodexAppServerClient && other.homeDirectory() === home;
+    Effect.runFork(
+      codexToolApprovalSaved(client, approval.server, approval.tool).pipe(
+        Effect.flatMap((saved) =>
+          Effect.sync(() => {
+            if (saved) this.#codexIdleSessions.releaseIdle(sharesHome);
+            else logger.warn("Codex did not save an always-allowed MCP tool approval.", approval);
+          }),
+        ),
+        Effect.catch((failure) =>
+          Effect.sync(() => logger.warn("Could not read a saved MCP tool approval.", toLogValue(failure))),
+        ),
+        Effect.forkIn(this.#scope, { startImmediately: true }),
+      ),
+    );
   }
 
   #emitError(
