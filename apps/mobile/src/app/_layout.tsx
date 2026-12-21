@@ -39,6 +39,7 @@ import { loadChatDetailPreferences } from "@/features/settings/model/chat-detail
 import { loadChatOrderPreference } from "@/features/settings/model/chat-order";
 import { loadChatPullPreference, loadChatSwipePreference } from "@/features/settings/model/chat-swipe";
 import { loadDictationLanguage } from "@/features/settings/model/dictation-language";
+import { loadDrawerSwipePreference } from "@/features/settings/model/drawer-swipe";
 import { loadHapticsPreference } from "@/features/settings/model/haptics";
 import { loadLargeFilePreference } from "@/features/settings/model/large-files";
 import { offerLayoutRestart } from "@/features/settings/model/layout-direction";
@@ -265,6 +266,7 @@ export default function RootLayout() {
         loadRoutineCollapsePreference(),
         loadChatDetailPreferences(),
         loadChatOrderPreference(),
+        loadDrawerSwipePreference(),
       ];
       const appLanguage = loadAppLanguage().catch(() => undefined);
       void appLanguage.then(() => offerLayoutRestart(splashColor.current, () => undefined));
