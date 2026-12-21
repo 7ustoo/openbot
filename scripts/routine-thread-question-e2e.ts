@@ -158,6 +158,7 @@ const report: {
   routineRun?: QuestionCase;
   userTurn?: QuestionCase;
   lateAnswer?: { reachedRoutineThread: boolean; cardStatus: string | null; turnText: string | null };
+  timerTurn?: { turnId: string; detached: boolean; resolution: string | null };
   checks: { name: string; passed: boolean }[];
   passed: boolean;
   error?: string;
@@ -213,6 +214,7 @@ function pass(name: string, condition: boolean, detail?: unknown) {
 }
 
 const providerStops = new Map<string, AbortController>();
+let detachAfterMs: number | undefined;
 const stopWaitingFor = (turnId: string) => {
   const controller = providerStops.get(turnId);
   assert.ok(controller, `No question call waits in ${turnId}.`);
@@ -253,6 +255,7 @@ const agents = new AgentService({
       providerStops.set(turnId, controller);
       Object.assign(request, {
         signal: request.signal ? AbortSignal.any([request.signal, controller.signal]) : controller.signal,
+        ...(detachAfterMs === undefined ? {} : { detachAfterMs }),
       });
     });
     return client;
@@ -378,6 +381,31 @@ try {
   pass(
     "the answered card leaves the open questions",
     !prompts(agent.id).some((entry) => entry.requestId === userCase.prompt.requestId),
+  );
+  await waitFor("the late answer turn to end", () =>
+    agents.listQueue(agent.id).deliveries.every((delivery) => ended(delivery.status)),
+  );
+
+  detachAfterMs = 300;
+  const knownPrompts = new Set([routineCase.prompt.requestId, userCase.prompt.requestId]);
+  await runCauseEffect(
+    agents.sendMessage({ agentId: agent.id, taskId: task.id, text: `One more. ${askCalls("Timer turn")}` }),
+  );
+  const timerPrompt = await waitFor("the timer question card", () =>
+    prompts(agent.id).find((entry) => !knownPrompts.has(entry.requestId)),
+  );
+  const timerDetached = await waitFor("the timer question to stay open", () =>
+    prompts(agent.id).find((entry) => entry.requestId === timerPrompt.requestId && entry.detached === true),
+  );
+  report.timerTurn = {
+    turnId: timerDetached.turnId,
+    detached: true,
+    resolution: questionMessage(agent.id, task.id, timerDetached.turnId)?.questionPrompt?.resolution?.status ?? null,
+  };
+  pass(
+    "a user-turn question in a routine thread stays open when its answer limit ends",
+    report.timerTurn.resolution === null && timerDetached.threadId === task.threadId,
+    report.timerTurn,
   );
   report.passed = true;
 } catch (error) {

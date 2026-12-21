@@ -1769,14 +1769,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       apiKeys: options.agentApiKeys ?? null,
       codexSubagentParent: (childThreadId) => this.#turn.codexSubagentParent(childThreadId),
       lateAnswerTarget: (agentId, publicThreadId, turnId) => {
-        const agent = store.get(agentId);
-        if (agent?.threadId === publicThreadId) return {};
+        if (store.get(agentId)?.threadId === publicThreadId) return {};
         const taskId = this.#tasks.taskForThread(publicThreadId);
         if (!taskId) return null;
         if (!this.#tasks.isRoutineThreadId(publicThreadId)) return { taskId };
-        const userTurn =
-          agent !== undefined && turnId !== undefined && !this.#routineRunsTurn(agent, publicThreadId, turnId);
-        return userTurn ? { taskId } : null;
+        return turnId !== undefined && !this.#routines.runsTurn(turnId) ? { taskId } : null;
       },
       sendLateAnswer: (agentId, target, text, sender) =>
         Effect.runFork(
