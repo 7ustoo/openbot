@@ -39,7 +39,15 @@ interface LogEntry {
 
 const report: {
   checks: { name: string; passed: boolean; detail?: string }[];
-  firstMessage?: { status: string; error: string | null; agentModel: string; errors: string[]; switchNotes: number };
+  firstMessage?: {
+    status: string;
+    error: string | null;
+    agentModel: string;
+    errors: string[];
+    switchErrors: string[];
+    switchNotes: string[];
+  };
+  secondAgentNotes?: string[];
   passed: boolean;
   error?: string;
 } = { checks: [], passed: false };
@@ -137,6 +145,7 @@ function startService() {
 }
 
 let { store, mailbox, service } = startService();
+let researchId = "";
 
 const ended = (deliveryId: string) => {
   const value = mailbox.getDelivery(deliveryId)?.delivery.status;
@@ -159,14 +168,32 @@ try {
   await waitFor("the greeting to end", () =>
     service.listQueue(agent.id).deliveries.every((delivery) => ["completed", "failed"].includes(delivery.status)),
   );
-  pass("The main custom agent answers before its command is removed", (await prompts(goneLog)) >= 1);
-  await runCauseEffect(
-    service.updateAgent({
-      agentId: agent.id,
-      backupModels: { automatic: true, order: [{ provider: "acp", model: BACKUP }] },
+  const research = await runCauseEffect(
+    service.createAgent({
+      name: "Research",
+      description: "Finds facts.",
+      avatarSeed: "research",
+      avatarHue: null,
+      provider: "acp",
+      model: MAIN,
+      initialMessage: "Hello.",
     }),
   );
+  await waitFor("both greetings to end", () =>
+    [agent.id, research.id].every((id) =>
+      service.listQueue(id).deliveries.every((delivery) => ["completed", "failed"].includes(delivery.status)),
+    ),
+  );
+  pass("The main custom agent answers before its command is removed", (await prompts(goneLog)) >= 2);
+  for (const agentId of [agent.id, research.id])
+    await runCauseEffect(
+      service.updateAgent({
+        agentId,
+        backupModels: { automatic: true, order: [{ provider: "acp", model: BACKUP }] },
+      }),
+    );
 
+  researchId = research.id;
   await runCauseEffect(service.stop());
   await rm(join(root, "runtime"), { recursive: true, force: true });
   ({ store, mailbox, service } = startService());
@@ -186,23 +213,26 @@ try {
         ? [event.message]
         : [],
     );
-  const snapshot = await runCauseEffect(service.readConversation(agent.id));
-  const switchNotes = snapshot.messages.filter(
-    (message) => message.itemType === MODEL_SWITCH_ITEM_TYPES["provider-error"],
-  ).length;
+  const switchErrors = events
+    .slice(since)
+    .flatMap((event) => (event.type === "model-switch-error" && event.agentId === agent.id ? [event.reason] : []));
+  const switchNotesOf = async (agentId: string) =>
+    (await runCauseEffect(service.readConversation(agentId))).messages
+      .filter((message) => message.itemType === MODEL_SWITCH_ITEM_TYPES["provider-error"])
+      .map((message) => message.text);
+  const switchNotes = await switchNotesOf(agent.id);
   const agentModel = store.get(agent.id)?.model ?? "missing";
-  report.firstMessage = { status, error, agentModel, errors, switchNotes };
+  report.firstMessage = { status, error, agentModel, errors, switchErrors, switchNotes };
 
   pass("The message is answered, not failed", status === "completed", `${status}: ${error}`);
   pass("The backup custom agent answers it", (await prompts(spareLog)) > sparePromptsBefore);
   pass("The agent moves to its backup model", agentModel === BACKUP, agentModel);
-  pass("The chat shows the switch note", switchNotes === 1, String(switchNotes));
   const missing = sourceText("error.provider.customAgentNotFound", { command: goneCommand });
-  pass(
-    "The chat shows once that the main command is missing",
-    errors.length === 1 && errors[0] === missing,
-    JSON.stringify(errors),
-  );
+  const namesMissing = (notes: string[]) =>
+    notes.length === 1 && notes[0]?.includes(missing) === true && notes[0].toLowerCase().endsWith(`${BACKUP}.`);
+  pass("The switch note names the missing command", namesMissing(switchNotes), JSON.stringify(switchNotes));
+  pass("The start error is not shown a second time", errors.length === 0, JSON.stringify(errors));
+  pass("The switch toast carries the start error", switchErrors.length === 1 && switchErrors[0] === missing);
 
   const secondSince = events.length;
   const second = await runCauseEffect(service.sendMessage({ agentId: agent.id, text: "One more question." }));
@@ -214,6 +244,21 @@ try {
     .slice(secondSince)
     .filter((event) => event.type === "error" && event.code === "delivery_start_failed");
   pass("The next message shows no new error", secondErrors.length === 0, JSON.stringify(secondErrors));
+  const notesAfterAnswers = await switchNotesOf(agent.id);
+  pass(
+    "The switch note still names the missing command after the backup answers",
+    namesMissing(notesAfterAnswers),
+    JSON.stringify(notesAfterAnswers),
+  );
+
+  const researchReceipt = await runCauseEffect(service.sendMessage({ agentId: researchId, text: "Any news?" }));
+  const researchDelivery = researchReceipt.deliveries[0]?.id;
+  assert.ok(researchDelivery, "The Research message has a delivery.");
+  const researchStatus = await waitFor("the Research message to end", () => ended(researchDelivery));
+  pass("Another agent on the held model is answered by the backup", researchStatus === "completed", researchStatus);
+  const researchNotes = await switchNotesOf(researchId);
+  report.secondAgentNotes = researchNotes;
+  pass("Its switch note also names the missing command", namesMissing(researchNotes), JSON.stringify(researchNotes));
 
   report.passed = true;
 } catch (error) {

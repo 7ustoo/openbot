@@ -6056,8 +6056,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
     const failure = failedOver && left ? this.#usageLimits.failureReason(usageLimitOf(left), agent.id) : null;
     const failureReason = failure ? redactText(this.#mcp.redact(failure)).trim() : "";
+    const startFailure =
+      failureReason && left && this.#usageLimits.failedToStart(usageLimitOf(left))
+        ? failureReason.length > START_FAILURE_NOTE_LIMIT
+          ? `${failureReason.slice(0, START_FAILURE_NOTE_LIMIT - 1).trimEnd()}…`
+          : failureReason
+        : "";
     const note = (email: boolean) => {
       const model = name(joined, email);
+      if (startFailure && left)
+        return sourceText("status.agent.modelSwitchedForStartFailure", {
+          previous: name(left, email),
+          reason: startFailure,
+          model,
+        });
       if (held === "spent" && left)
         return sourceText("status.agent.modelSwitchedForSpentBalance", { previous: name(left, email), model });
       if (held === "unlicensed" && left)
@@ -10218,6 +10230,8 @@ export class AgentLifecycleFailed extends Schema.TaggedError<AgentLifecycleFaile
 
 const POOL_READ_INTERVAL_MS = 4 * 60_000;
 const PROVIDER_ACCOUNT_REMOVAL_POLL_MS = 1_000;
+
+const START_FAILURE_NOTE_LIMIT = 300;
 
 type ModelMove = "return" | "trial-return" | "provider-error" | "next-turn" | "pool";
 

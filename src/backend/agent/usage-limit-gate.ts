@@ -66,6 +66,7 @@ interface ProviderFailure extends UsageLimitKey {
   unlicensed: boolean;
   reason: { agentId: string; text: string } | null;
   usageLimit: boolean;
+  programStart: boolean;
   timer: ReturnType<typeof setTimeout>;
 }
 
@@ -201,8 +202,12 @@ export class UsageLimitGate {
   }
 
   failureReason(limit: UsageLimitKey, agentId: string): string | null {
-    const reason = this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model))?.reason;
-    return reason?.agentId === agentId ? reason.text : null;
+    const failure = this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model));
+    return failure?.reason && (failure.programStart || failure.reason.agentId === agentId) ? failure.reason.text : null;
+  }
+
+  failedToStart(limit: UsageLimitKey): boolean {
+    return this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model))?.programStart === true;
   }
 
   isSpent(limit: UsageLimitKey): boolean {
@@ -298,9 +303,15 @@ export class UsageLimitGate {
       unlicensed: unlicensed || previous?.unlicensed === true,
       reason: reason ? { agentId, text: reason } : null,
       usageLimit,
+      programStart: false,
       timer: this.#armFailure(key, endsAt),
     });
     this.#hooks.emitRuntimeSnapshot();
+  }
+
+  markProgramStart(agentId: string, model: string | null, run?: RunAccount): void {
+    const failure = this.#failures.get(this.failureKey(agentId, model, run) ?? "");
+    if (failure) failure.programStart = true;
   }
 
   notOffered(agentId: string, model: string | null = null, reason: string | null = null, run?: RunAccount): void {

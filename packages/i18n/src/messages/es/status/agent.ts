@@ -16,6 +16,7 @@ export const messages = {
   "status.agent.routineSkippedRunOpen": "Omitida: la última ejecución no había terminado",
   "status.agent.routineSkippedUsageLimit": "Omitida: se alcanzó el límite de uso",
   "status.agent.modelSwitchedForError": "Error del proveedor. Se cambió a {model}.",
+  "status.agent.modelSwitchedForStartFailure": "{previous} no se inició. {reason} Se cambió a {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} no tiene créditos. Se cambió a {model}. Para volver a usarlo, añade créditos y luego selecciónalo.",
   "status.agent.modelSwitchedForNoLicense":

@@ -1628,6 +1628,8 @@ export class DrainScheduler {
               false,
               requestedRun,
             );
+            if (programStartFailed)
+              this.#usageLimits.markProgramStart(delivery.recipientAgentId, requestedModel, requestedRun);
             logger.warn(
               programStartFailed
                 ? "The provider program did not start. The agent moves to its backup model."
@@ -1640,9 +1642,10 @@ export class DrainScheduler {
             );
             for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
-            if (programStartFailed) this.#hooks.emitError("delivery_start_failed", error, delivery.recipientAgentId);
-            if (!this.#hooks.followUsageLimit(delivery.recipientAgentId))
+            if (!this.#hooks.followUsageLimit(delivery.recipientAgentId)) {
+              if (programStartFailed) this.#hooks.emitError("delivery_start_failed", error, delivery.recipientAgentId);
               this.#providerTurnHolds.add(laneKey({ agentId: delivery.recipientAgentId, taskId: laneId }));
+            }
             return;
           }
           const detail = this.#hooks.redactMcp(error instanceof Error ? error.message : String(error));

@@ -28,6 +28,7 @@ export const messages = {
   "status.agent.routineSkippedRunOpen": "Dilewati karena pelaksanaan terakhir belum selesai",
   "status.agent.routineSkippedUsageLimit": "Dilewati karena batas penggunaan tercapai",
   "status.agent.modelSwitchedForError": "Kesalahan penyedia. Beralih ke {model}.",
+  "status.agent.modelSwitchedForStartFailure": "{previous} tidak dapat dimulai. {reason} Beralih ke {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "Kredit {previous} habis. Beralih ke {model}. Untuk menggunakannya lagi, tambahkan kredit lalu pilih kembali.",
   "status.agent.modelSwitchedForNoLicense":

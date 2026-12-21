@@ -2248,8 +2248,11 @@ A turn that wrote text or ran a tool fails with its error, as with no backup. Ta
 a refused `turn/start`, and a provider that fails to start do not fail over. One exception: when a
 custom ACP agent's program does not start as a session opens (its command is not found, it closes, or
 `initialize` fails), `CustomAcpAgentsClient` marks the error `ProviderProgramStartError`. The drain
-then moves the messages to the backup as for a start timeout, holds the model for 10 minutes, and
-shows the start error once in the chat, so the user knows to fix the command (#35501). A message
+then moves the messages to the backup as for a start timeout and holds the model for 10 minutes.
+The switch note of each agent that moves off that model in the hold names the start error
+(`status.agent.modelSwitchedForStartFailure`, at most 300 characters), so the user knows to fix the
+command; it stays in the chat after the backup answers. When no backup can take the message, the
+start error shows as a chat error instead (#35501). A message
 runs again at most once for each model that failed it, so a move that cannot happen shows the error
 on the next failure; the check for a ready backup runs again when the turn ends.
 
