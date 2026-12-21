@@ -37,7 +37,7 @@ function accountResponse(response: IncomingMessage, method: string): Response {
   return new Response(body, {
     status,
     headers,
-    statusText: response.statusMessage,
+    ...(response.statusMessage === undefined ? {} : { statusText: response.statusMessage }),
   });
 }
 
