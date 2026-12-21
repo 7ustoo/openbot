@@ -1225,7 +1225,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
     params: unknown,
   ) {
     const turn = thread.turn;
-    if (!turn || turn.id !== getString(params, "expectedTurnId") || turn.stopped || turn.finishing)
+    if (!turn || turn.id !== getString(params, "expectedTurnId") || turn.stopped || turn.finishing || turn.openBotStop)
       return yield* providerFailure(new Error(sourceText("error.backend.steerTurnChanged")));
     const prompt = yield* piPrompt(params);
     yield* thread.rpc
@@ -1235,7 +1235,7 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
           failure.cause instanceof RequestTimeoutError ? this.#dropSteer(thread, turn, prompt.message) : Effect.void,
         ),
       );
-    if (thread.turn !== turn || turn.finishing || turn.stopped) {
+    if (thread.turn !== turn || turn.finishing || turn.stopped || turn.openBotStop) {
       yield* thread.rpc.request({ type: "clear_queue" }).pipe(Effect.ignore);
       return yield* providerFailure(new Error(sourceText("error.backend.steerTurnChanged")));
     }
