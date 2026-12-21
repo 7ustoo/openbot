@@ -4320,7 +4320,9 @@ export class OpenBotToolRouter {
     if (blocker.threadId === threadId) return BROWSER_TAKEOVER_BLOCKS_TOOLS;
     const taskId = this.#tasks.taskForThread(blocker.threadId);
     return taskId !== null && this.#tasks.has(agentId, taskId)
-      ? browserTakeoverBlocksInTask(this.#tasks.require(agentId, taskId).title)
+      ? browserTakeoverBlocksInTask(
+          this.#hooks.redactMcpForAgent(redactText(this.#tasks.require(agentId, taskId).title)),
+        )
       : BROWSER_TAKEOVER_BLOCKS_TOOLS;
   }
 
