@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,7 +11,19 @@ import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import { installFakeAgent, readJsonl, xorCipher } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/custom-acp-missing-command-backup-e2e");
-const root = await mkdtemp(join(tmpdir(), "openbot-custom-acp-missing-command-"));
+const ROOT_ENV = "OPENBOT_CUSTOM_ACP_MISSING_COMMAND_ROOT";
+if (!process.env[ROOT_ENV]) {
+  const root = await mkdtemp(join(tmpdir(), "openbot-custom-acp-missing-command-"));
+  const home = join(root, "home");
+  mkdirSync(home, { recursive: true });
+  const run = spawnSync(process.execPath, [import.meta.filename], {
+    stdio: "inherit",
+    env: { ...process.env, HOME: home, [ROOT_ENV]: root },
+  });
+  await rm(root, { recursive: true, force: true });
+  process.exit(run.status ?? 1);
+}
+const root = process.env[ROOT_ENV];
 const userData = join(root, "user-data");
 const home = join(root, "home");
 const goneCommand = join(root, "runtime", "1.0.0", "gone-agent");
@@ -20,9 +33,6 @@ const spareLog = join(root, "spare.jsonl");
 const MAIN = "gone/fast";
 const BACKUP = "spare/fast";
 const WAIT_MS = 60_000;
-
-process.env.HOME = home;
-mkdirSync(home, { recursive: true });
 
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");

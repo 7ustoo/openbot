@@ -19,6 +19,7 @@ import {
   type DiagnosticOrigin,
   ProviderProgramStartError,
   ProviderStoppedError,
+  RequestTimeoutError,
 } from "./agent-client";
 import { agentLaunchPath } from "./cli";
 import { causeHelpers } from "./effect-boundary";
@@ -46,7 +47,12 @@ const { sync: customStep } = causeHelpers(ProviderClientOperationError);
 const toProgramStartFailure = Effect.mapError(
   (error: { readonly cause: unknown }) =>
     new ProviderClientOperationError({
-      cause: error.cause instanceof TimeoutError ? error.cause : new ProviderProgramStartError(error.cause),
+      cause:
+        error.cause instanceof TimeoutError ||
+        error.cause instanceof RequestTimeoutError ||
+        error.cause instanceof ProviderStoppedError
+          ? error.cause
+          : new ProviderProgramStartError(error.cause),
     }),
 );
 
