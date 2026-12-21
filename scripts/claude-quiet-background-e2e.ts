@@ -137,6 +137,7 @@ const turn = (message) => {
     begin(message, "Ready.");
     finish(message, "Ready.");
     active = null;
+    fs.writeFileSync(${JSON.stringify(workerReady)}, sessionId);
     return;
   }
   if (text.includes("quiet-worker")) {
@@ -387,7 +388,7 @@ const agents = new AgentService({
 });
 const deliveries = (agentId: string) =>
   agents.listQueue(agentId).deliveries.map((delivery) => ({ status: delivery.status, sender: delivery.sender.kind }));
-const startQuietWorker = async (name: string, teammateMessage: string) => {
+const startQuietWorker = async (name: string, teammateMessage: string, initialMessage = "quiet-worker") => {
   const seed = `quiet-${name.toLowerCase().replaceAll(" ", "-")}`;
   rmSync(workerReady, { force: true });
   const worker = await runCauseEffect(
@@ -396,7 +397,7 @@ const startQuietWorker = async (name: string, teammateMessage: string) => {
       description: "Waits for a background subagent.",
       avatarSeed: seed,
       avatarHue: null,
-      initialMessage: "quiet-worker",
+      initialMessage,
       provider: "claude",
       model: CLAUDE_MODEL,
     }),
@@ -511,32 +512,7 @@ try {
     !report.events.some((entry) => entry.event === "interrupt" && entry.pid === spentPid),
     "OpenBot does not stop a turn that stops calling after its refusals while background work runs.",
   );
-  const idleWorker = await runCauseEffect(
-    agents.createAgent({
-      name: "New chat worker",
-      description: "Asks for a new chat, then repeats routine_no_update.",
-      avatarSeed: "quiet-new-chat-worker",
-      avatarHue: null,
-      initialMessage: "idle-worker",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
-  writeFileSync(workerIdFile, idleWorker.id);
-  await waitFor("the new chat worker's first turn to end", () =>
-    deliveries(idleWorker.id).every((delivery) => delivery.status === "completed"),
-  );
-  await runCauseEffect(
-    agents.createAgent({
-      name: "New chat teammate",
-      description: "Sends the new chat worker an update.",
-      avatarSeed: "quiet-new-chat-teammate",
-      avatarHue: null,
-      initialMessage: "quiet-teammate-new-chat",
-      provider: "claude",
-      model: CLAUDE_MODEL,
-    }),
-  );
+  await startQuietWorker("New chat worker", "quiet-teammate-new-chat", "idle-worker");
   const newChatPid = (
     await waitFor("the new chat worker to start its loop", () =>
       events().find((entry) => entry.event === "new-chat-loop-started"),
