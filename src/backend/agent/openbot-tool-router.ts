@@ -4655,7 +4655,7 @@ export class OpenBotToolRouter {
       const caller = this.#requireAgent(senderAgentId);
       const listed = this.#hooks.listModels();
       const statuses = this.#hooks.providerStatuses();
-      const named = requestedToolModel(args, listed, statuses);
+      const named = requestedToolModel(args, listed, statuses, (provider) => this.#hooks.hiddenModels?.(provider));
       if (named) requireRunnableProvider(named, statuses);
       const inherited =
         named === null
@@ -4725,7 +4725,7 @@ export class OpenBotToolRouter {
                   throw new Error(
                     sourceText("error.agent.modelNotListed", {
                       model: agent.model,
-                      models: modelList(models, agent.provider),
+                      models: modelList(models, agent.provider, (provider) => this.#hooks.hiddenModels?.(provider)),
                     }),
                   );
                 }
@@ -4831,6 +4831,7 @@ export class OpenBotToolRouter {
         runtimeRequest,
         requestModels(target, { provider, model, providerAccountId }, this.#hooks),
         statuses,
+        (ownProvider) => this.#hooks.hiddenModels?.(ownProvider),
       );
       requireRunnableChange(target, runtime, statuses);
       const ownProvider = runtime.provider ?? target.provider;
