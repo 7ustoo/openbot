@@ -2423,7 +2423,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
         sendsVoiceAudio: (provider) => this.#sendsVoiceAudio?.(provider) === true,
         sharedComputers: (memberId) => this.#sharedComputers(memberId),
-        senderRole: (memberId) => (memberId === undefined ? null : (this.#personRole?.(memberId) ?? null)),
+        senderRole: (memberId) => this.#senderRole(memberId),
         closedQuestions: (deliveryId) => this.#closedQuestionNotes.get(deliveryId)?.titles ?? [],
         chatGuidance: (...args) => this.followUps.chatGuidance(...args),
         reminderText: (agent, threadId, ref) => this.followUps.reminderText(agent, threadId, ref),
@@ -2564,7 +2564,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
         sendsVoiceAudio: (provider) => this.#sendsVoiceAudio?.(provider) === true,
         sharedComputers: (memberId) => this.#sharedComputers(memberId),
-        senderRole: (memberId) => (memberId === undefined ? null : (this.#personRole?.(memberId) ?? null)),
+        senderRole: (memberId) => this.#senderRole(memberId),
         closedQuestions: (deliveryId) => this.#closedQuestionNotes.get(deliveryId)?.titles ?? [],
         chatGuidance: (...args) => this.followUps.chatGuidance(...args),
         routineRunsTurn: (agent, threadId, turnId) => this.#routineRunsTurn(agent, threadId, turnId),
@@ -9916,6 +9916,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #sharedComputers(memberId: string | undefined): readonly ClientComputerInfo[] {
     return memberId === undefined ? [] : (this.#clientComputer?.computers(memberId) ?? []);
+  }
+
+  #senderRole(memberId: string | undefined): TeamRole | null {
+    return memberId === undefined ? null : (this.#personRole?.(memberId) ?? null);
   }
 
   #emitError(
