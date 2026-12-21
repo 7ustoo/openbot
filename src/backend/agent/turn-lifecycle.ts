@@ -406,6 +406,7 @@ export interface TurnHooks {
     memoryCommitted: boolean,
   ): Effect.Effect<void>;
   turnStopped(agentId: string, taskId: string | null, turnId: string): boolean;
+  turnInterrupted(agentId: string, taskId: string | null, turnId: string): boolean;
   newChatRequested(agentId: string): boolean;
   hasOpenWait(agentId: string, deliveryIds: readonly string[]): boolean;
   closeRoutineSession(externalThreadId: string, archive?: boolean): Effect.Effect<void>;
@@ -3258,7 +3259,7 @@ export class TurnLifecycle {
       const { client, threadId } = running;
       if (
         !this.#quietAfterNoUpdate(agentId, threadId, turnId) ||
-        this.#hooks.turnStopped(agentId, this.#taskForThread(agentId, threadId), turnId)
+        this.#hooks.turnInterrupted(agentId, this.#taskForThread(agentId, threadId), turnId)
       )
         return;
       if (this.#stopKillsBackgroundWork(client, threadId) && !this.#quietRepeats.has(turnId)) {

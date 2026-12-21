@@ -133,6 +133,12 @@ const interrupt = () => {
 const turn = (message) => {
   active = message;
   const text = JSON.stringify(message.message);
+  if (text.includes("idle-worker")) {
+    begin(message, "Ready.");
+    finish(message, "Ready.");
+    active = null;
+    return;
+  }
   if (text.includes("quiet-worker")) {
     begin(message, "Started.");
     backgroundRuns = true;
@@ -152,7 +158,9 @@ const turn = (message) => {
         ? "QUIET-LOOP"
         : text.includes("quiet-teammate-spent")
           ? "QUIET-SPENT"
-          : "QUIET-NOTE";
+          : text.includes("quiet-teammate-new-chat")
+            ? "QUIET-NEW-CHAT"
+            : "QUIET-NOTE";
     callTool(message, "send_message", { recipientAgentIds: [worker], text: note + " The build is live.", expectsReply: false }, () => {
       finish(message, "Sent.");
       active = null;
@@ -174,6 +182,13 @@ const turn = (message) => {
         }, ${BACKGROUND_END_MS});
       }),
     );
+    return;
+  }
+  if (text.includes("QUIET-NEW-CHAT")) {
+    begin(message, "");
+    log({ event: "new-chat-loop-started" });
+    const loop = () => callTool(message, "routine_no_update", {}, () => setTimeout(loop, 200));
+    callTool(message, "tool_call", { name: "openbot.start_new_chat", arguments: {} }, loop);
     return;
   }
   if (text.includes("QUIET-SPENT")) {
@@ -496,6 +511,50 @@ try {
     !report.events.some((entry) => entry.event === "interrupt" && entry.pid === spentPid),
     "OpenBot does not stop a turn that stops calling after its refusals while background work runs.",
   );
+  const idleWorker = await runCauseEffect(
+    agents.createAgent({
+      name: "New chat worker",
+      description: "Asks for a new chat, then repeats routine_no_update.",
+      avatarSeed: "quiet-new-chat-worker",
+      avatarHue: null,
+      initialMessage: "idle-worker",
+      provider: "claude",
+      model: CLAUDE_MODEL,
+    }),
+  );
+  writeFileSync(workerIdFile, idleWorker.id);
+  await waitFor("the new chat worker's first turn to end", () =>
+    deliveries(idleWorker.id).every((delivery) => delivery.status === "completed"),
+  );
+  await runCauseEffect(
+    agents.createAgent({
+      name: "New chat teammate",
+      description: "Sends the new chat worker an update.",
+      avatarSeed: "quiet-new-chat-teammate",
+      avatarHue: null,
+      initialMessage: "quiet-teammate-new-chat",
+      provider: "claude",
+      model: CLAUDE_MODEL,
+    }),
+  );
+  const newChatPid = (
+    await waitFor("the new chat worker to start its loop", () =>
+      events().find((entry) => entry.event === "new-chat-loop-started"),
+    )
+  ).pid;
+  await waitFor(
+    "OpenBot to stop the quiet turn that asked for a new chat",
+    () => events().some((entry) => entry.event === "interrupt" && entry.pid === newChatPid),
+    QUIET_LOOP_STOP_MS,
+  );
+  report.events = events();
+  const newChatResults = report.events.filter((entry) => entry.pid === newChatPid && entry.event === "tool-result");
+  assert.equal(
+    newChatResults.find((entry) => entry.name === "tool_call")?.isError,
+    false,
+    "The worker's start_new_chat call succeeds.",
+  );
+  assert.ok(noUpdateResults(newChatResults).length < 20, "The loop after start_new_chat ends after a few calls.");
   report.passed = true;
 } catch (error) {
   report.events = events();
