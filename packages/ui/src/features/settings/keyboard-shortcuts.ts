@@ -71,7 +71,7 @@ function both(code: string, modifiers: ShortcutModifiers): { mac: ShortcutChord;
 }
 
 const DEFAULTS: Record<ShortcutCommand, ShortcutDefaults> = {
-  screenMode: both("Space", { primary: true, shift: true }),
+  screenMode: both("Space", { ctrl: true }),
   askScreen: {
     mac: chord("Space", { alt: true }, true),
     other: chord("KeyQ", { alt: true }, false),

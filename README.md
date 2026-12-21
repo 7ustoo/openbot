@@ -52,8 +52,8 @@
 - [Chat in Obsidian](#obsidian-plugin) with an agent. Attach a note or only the text you select.
 - Shared desktop channel chats with one task owner, explicit delegation, shared history, and Stop, Resume, Reassign, Archive, and Restore controls.
 - A persistent embedded browser that agents can open, inspect, and control.
-- Open **Glide** from any app while OpenBot runs. Press `Cmd+Shift+Space` on Mac or
-  `Ctrl+Shift+Space` on Windows or Linux. In the development app, also hold `Option` on Mac
+- Open **Glide** from any app while OpenBot runs. Press `Control+Space` on Mac or
+  `Ctrl+Space` on Windows or Linux. In the development app, also hold `Option` on Mac
   or `Alt` on Windows or Linux. You can also select **Glide** in the chat **+** menu.
   A small panel shows your agent at the top of the display that contains the mouse pointer.
   Select **Start** and confirm the display to use voice and control apps. For voice only,

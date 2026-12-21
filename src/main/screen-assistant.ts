@@ -41,6 +41,8 @@ import {
 import { editSamples } from "./screen-assistant-canvas";
 import {
   type AssistantTarget,
+  inputFollowsInOrder,
+  keyboardFollow,
   needsSystemPointer,
   type PreparedClick,
   type ScreenAssistantDesktop,
@@ -222,11 +224,6 @@ function renderPlan(
     marks: visible,
     reply: placedReply(view, plan, visible),
   };
-}
-
-function consecutiveInput(action: AssistantAction): boolean {
-  if (action.kind === "click") return plainClick(action);
-  return action.kind === "type" || navigationKey(action);
 }
 
 function phrase(text: string): string {
@@ -1561,6 +1558,7 @@ export class ScreenAssistant {
         }
         last = performance.now();
       }
+      let keyTarget = target;
       for (const [index, action] of actions.entries()) {
         if (!this.#options.sharing() || !desktop.available())
           return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
@@ -1577,9 +1575,10 @@ export class ScreenAssistant {
           prepared = yield* desktop.prepareClick(target);
         const next = actions[index + 1];
         const waitForChange =
-          confirmed ||
-          (!drawing && !!next && next.kind !== "wait" && !(consecutiveInput(action) && consecutiveInput(next)));
-        yield* desktop.perform(action, target, {
+          confirmed || (!drawing && !!next && next.kind !== "wait" && !inputFollowsInOrder(action, next));
+        const follow = keyboardFollow(actions[index - 1], action);
+        const used = yield* desktop.perform(action, follow ? keyTarget : target, {
+          follow,
           waitForChange,
           allowSystemPointer: confirmed && needsSystemPointer(action),
           shortcut,
@@ -1588,6 +1587,7 @@ export class ScreenAssistant {
           ...(button ? { button } : {}),
         });
         this.#observation.invalidate();
+        keyTarget = used ?? target;
         if (next?.kind !== "click") this.#previewAt(null);
       }
     }

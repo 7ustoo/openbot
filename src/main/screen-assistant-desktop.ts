@@ -49,6 +49,42 @@ export interface PreparedClick {
   width: number;
 }
 
+function consecutiveInput(action: AssistantAction): boolean {
+  if (action.kind === "click") return plainClick(action);
+  return action.kind === "type" || navigationKey(action);
+}
+
+export function inputFollowsInOrder(action: AssistantAction, next: AssistantAction): boolean {
+  if (opensInput(action)) return false;
+  if (next.kind === "type" || next.kind === "key") return action.kind === "key" || consecutiveInput(action);
+  return consecutiveInput(action) && consecutiveInput(next);
+}
+
+const INPUT_SHORTCUTS = new Set(["l", "t", "n", "f"]);
+
+function opensInput(action: AssistantAction): boolean {
+  if (action.kind !== "key" || action.modifiers?.length !== 1) return false;
+  const [modifier] = action.modifiers;
+  return (modifier === "cmd" || modifier === "ctrl") && INPUT_SHORTCUTS.has(action.name);
+}
+
+export type KeyboardFollow = "window" | "app";
+
+export function keyboardFollow(previous: AssistantAction | undefined, action: AssistantAction): KeyboardFollow | null {
+  if (!previous || (action.kind !== "key" && action.kind !== "type")) return null;
+  if (opensInput(previous)) return "app";
+  return previous.kind === "type" ? "window" : null;
+}
+
+function startsInside(window: Rectangle, parent: Rectangle): boolean {
+  return (
+    window.x >= parent.x &&
+    window.y >= parent.y &&
+    window.x < parent.x + parent.width &&
+    window.y < parent.y + parent.height
+  );
+}
+
 export function needsSystemPointer(action: AssistantAction): boolean {
   return process.platform === "darwin" && action.kind === "click" && Boolean(action.modifier);
 }
@@ -64,6 +100,29 @@ const KEPT_WIDTH_MS = 30_000;
 function missingScreenshot({ message }: { message: string }) {
   return message.includes("get_window_state(") && /screenshot/iu.test(message);
 }
+const DRIVER_CHUNK_UNITS = 16;
+const SINGLE_CHUNK_RETRIES = 2;
+
+const DRIVER_CONTROL_CHARS = /[\n\r\t]/u;
+
+function oneDriverChunk(text: string): boolean {
+  return text.length <= DRIVER_CHUNK_UNITS && (text.length === 1 || !DRIVER_CONTROL_CHARS.test(text));
+}
+
+function splitFirstDriverChunk(text: string): readonly [string, string] {
+  let end = 0;
+  for (const char of text) {
+    if (DRIVER_CONTROL_CHARS.test(char)) return [text.slice(0, end || 1), text.slice(end || 1)];
+    if (end + char.length > DRIVER_CHUNK_UNITS) break;
+    end += char.length;
+  }
+  return [text.slice(0, end), text.slice(end)];
+}
+
+function interruptedBeforeInput({ message }: { message: string }) {
+  return message.includes("input interrupted: desktop changed after target validation");
+}
+
 function driverFailure({ message }: { message: string }) {
   if (message.startsWith("That window is a system security or consent prompt")) return permissionRequest();
   if (message.startsWith("Background drag is unavailable"))
@@ -226,10 +285,22 @@ export class ScreenAssistantDesktop {
   });
 
   #call(tool: string, args: DynamicRecord) {
+    return this.#rawCall(tool, args).pipe(Effect.mapError(driverFailure));
+  }
+
+  #rawCall(tool: string, args: DynamicRecord) {
     return Effect.suspend(() => {
       if (!this.available()) return Effect.fail(unavailable());
-      return this.#options.driver.call(this.#agent, tool, args).pipe(Effect.mapError(driverFailure), Effect.asVoid);
+      return this.#options.driver.call(this.#agent, tool, args).pipe(Effect.asVoid);
     });
+  }
+
+  #type(args: DynamicRecord & { text: string }) {
+    const retries = oneDriverChunk(args.text) ? SINGLE_CHUNK_RETRIES : 0;
+    return this.#rawCall("type_text", args).pipe(
+      Effect.retry({ times: retries, while: interruptedBeforeInput }),
+      Effect.mapError(driverFailure),
+    );
   }
 
   readonly #activate = Effect.fn("ScreenAssistant.activate")(function* (
@@ -265,6 +336,28 @@ export class ScreenAssistantDesktop {
     if (!current || !expected || !sameAssistantWindow(current, expected)) return yield* Effect.fail(changed());
     if (current.pid === process.pid || sensitiveApp.test(current.appName)) return yield* Effect.fail(refused());
     return current;
+  });
+
+  readonly #followed = Effect.fn("ScreenAssistant.followed")(function* (
+    this: ScreenAssistantDesktop,
+    expected: AssistantTarget | null,
+    follow: KeyboardFollow,
+  ) {
+    const windows = yield* this.#windows();
+    const [current] = windows;
+    if (current?.appName === "SecurityAgent") return yield* Effect.fail(permissionRequest());
+    if (!current || !expected || current.pid !== expected.pid || current.appName !== expected.appName)
+      return yield* Effect.fail(changed());
+    if (current.pid === process.pid || sensitiveApp.test(current.appName)) return yield* Effect.fail(refused());
+    const parent = windows.find((window) => window.pid === expected.pid && window.windowId === expected.windowId);
+    if (
+      current.windowId === expected.windowId &&
+      (follow === "app" || sameAssistantWindow(current, { ...expected, title: current.title }))
+    )
+      return current;
+    if (parent && !current.title && startsInside(current.bounds, parent.bounds)) return parent;
+    if (follow === "app") return current;
+    return yield* Effect.fail(changed());
   });
 
   containsPoints(actions: readonly AssistantAction[], target: AssistantTarget | null): boolean {
@@ -354,7 +447,9 @@ export class ScreenAssistantDesktop {
       activeKeys,
       prepared,
       button,
+      follow,
     }: {
+      follow?: KeyboardFollow | null;
       waitForChange?: boolean;
       allowSystemPointer?: boolean;
       shortcut?: boolean;
@@ -370,7 +465,7 @@ export class ScreenAssistantDesktop {
     if (action.kind === "wait") return yield* Effect.sleep(action.ms);
     if (action.kind === "launch" || action.kind === "focus")
       return yield* this.#activate(action.app, action.kind === "launch");
-    const current = yield* this.#verify(expected);
+    const current = follow ? yield* this.#followed(expected, follow) : yield* this.#verify(expected);
     const { pid, windowId, bounds } = current;
     const target = { pid, window_id: windowId };
     if (button && action.kind === "click" && plainClick(action)) {
@@ -410,7 +505,8 @@ export class ScreenAssistantDesktop {
         (key === "r" && modifiers?.includes("ctrl") && modifiers.includes("shift"))
       )
         return yield* Effect.fail(refused());
-      return yield* this.#call("press_key", { ...input, key, ...(modifiers ? { modifiers: [...modifiers] } : {}) });
+      yield* this.#call("press_key", { ...input, key, ...(modifiers ? { modifiers: [...modifiers] } : {}) });
+      return current;
     }
     if (action.kind === "type") {
       if (
@@ -418,7 +514,10 @@ export class ScreenAssistantDesktop {
         /(?:javascript:|data:text\/html|file:\/\/|shell:|powershell\.exe)/iu.test(action.text)
       )
         return yield* Effect.fail(refused());
-      return yield* this.#call("type_text", { ...input, text: action.text, literal: true });
+      const [first, rest] = follow === "app" && !direct ? splitFirstDriverChunk(action.text) : [action.text, ""];
+      yield* this.#type({ ...input, text: first, literal: true });
+      if (rest) yield* this.#type({ ...input, text: rest, literal: true });
+      return current;
     }
     if (action.kind === "menu") return yield* this.#call("invoke_menu", { ...target, path: [...action.path] });
     const { display, driver } = this.#options;

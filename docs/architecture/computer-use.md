@@ -163,7 +163,7 @@ It does not capture the desktop. The reports go to `.openbot-build/screen-ask-e2
 ### Glide
 
 The **Glide** global shortcut, app menu and chat menu open the same OpenBot helper.
-Press Cmd+Shift+Space on Mac or Ctrl+Shift+Space on Windows and Linux to open or close Glide.
+Press Control+Space on Mac or Ctrl+Space on Windows and Linux to open or close Glide.
 The development app adds Option on Mac and Alt on Windows and Linux.
 The main process selects the display under the pointer
 and fixes the session to the selected agent and server. It sends a `quick` launch with workspace
@@ -380,6 +380,34 @@ click because its session has no screenshot of the window, the client reads the 
 checks the window again and sends the click again. A kept width saves one screenshot, about
 100 ms, on each click. `bun scripts/glide-click-timing-e2e.ts` measures this in TextEdit
 and writes `.openbot-build/glide-click-timing/report.json`.
+
+After each action, the driver can watch the desktop events for a new window, a menu or a
+focus change. On cua-driver 0.82 this watch ends when the events stop, after about 100 ms
+when nothing changes. The client asks for this watch only when another action follows in the
+same plan, and not before typed text or a key that follows a plain click, typed text or a
+key (`inputFollowsInOrder`). Cmd or Ctrl with L, T, N or F keeps the watch, so that the
+driver sees the address bar suggestion window before the next text. Each window check before
+the next action still stops the plan when a new window or title appears.
+
+Keyboard input can follow a window change that the plan itself causes
+(`keyboardFollow`). After Cmd or Ctrl with L, T, N or F, the next typed text or key goes
+to the front window when it is from the same app: the new tab, the new document or the
+address bar suggestions. After typed text, the next text or key accepts a title change of
+the same window, or an untitled window of the same app whose corner is inside it, such as
+an autocomplete list. The plan continues in the window that the client used last. A click
+still needs the window of the observation, and other keys, such as Cmd+S, still stop at a
+new window or sheet.
+
+From cua-driver 0.82, foreground `type_text` sends the text in chunks of at most 16 UTF-16
+units and checks the desktop before each chunk. When the target app opens a window between
+two chunks, such as the Chrome address bar suggestions, the driver stops with `input
+interrupted: desktop changed after target validation`, and the first chunks stay typed. The
+client sends text after Cmd or Ctrl with L, T, N or F in two calls: the first chunk, then
+the rest. A text of one chunk sends no key when it is interrupted, so the client sends it
+again, at most two more times. Each foreground call into a browser activates it, waits for
+the front to settle and reads the field back, so the second call adds about 2 s in Chrome.
+`bun scripts/glide-input-wait-e2e.ts` compares the previous rule with this rule in TextEdit
+and Chrome and writes `.openbot-build/glide-input-wait/report.json`.
 
 On Mac, a direct request can name a sequence of different local controls such as
 “Click Preview, then click Search”. The client checks the entire list before the first
