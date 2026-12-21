@@ -273,7 +273,7 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
       this.#ask(
         { addonPath: this.#addonPath, speechDetector: this.#speechDetector, smartTurn: true, pcm },
         null,
-        1_500,
+        SPEECH_CHECK_TIMEOUT_MS,
       ).pipe(Effect.orElseSucceed(() => null)),
     );
     const answer = Option.getOrNull(result);

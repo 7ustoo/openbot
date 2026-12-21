@@ -49,6 +49,7 @@ const MODEL_DIRECTORIES: Record<LocalVoiceModelId, string> = {
 const PCM_FROM_JSON = `data:text/javascript,process.prependListener("message",(m)=>{if(m&&typeof m==="object"&&Array.isArray(m.pcm))m.pcm=Uint8Array.from(m.pcm)});`;
 const WAV_HEADER_BYTES = 44;
 const ONE_SECOND_BYTES = 32_000;
+const SLOW_SMART_TURN_START_MS = 2_500;
 const NO_CIPHER = { canPersist: () => false, encrypt: () => Buffer.alloc(0), decrypt: () => "" };
 
 const logger = createOpenBotLogger("voice-dictation-preload-e2e");
@@ -56,6 +57,7 @@ const logger = createOpenBotLogger("voice-dictation-preload-e2e");
 interface HostRecord {
   spawns: number;
   requests: number;
+  smartTurnRequests: number;
   responses: VoiceTranscriptionResponse[];
   waiters: (() => void)[];
 }
@@ -76,7 +78,14 @@ function hostFactory(electron: string, record: HostRecord): () => VoiceTranscrip
     return {
       send: (request) => {
         record.requests += 1;
-        child.send({ ...request, pcm: Array.from(request.pcm) });
+        const message = { ...request, pcm: Array.from(request.pcm) };
+        const deliver = () => {
+          if (child.connected) child.send(message);
+        };
+        if (!("smartTurn" in request)) return deliver();
+        record.smartTurnRequests += 1;
+        if (record.smartTurnRequests === 1) setTimeout(deliver, SLOW_SMART_TURN_START_MS);
+        else deliver();
       },
       onResponse: (listener) => {
         child.on("message", (message) => {
@@ -115,7 +124,7 @@ function silentWav(): Uint8Array {
 }
 
 async function checkModel(modelId: LocalVoiceModelId, electron: string, temporary: string) {
-  const record: HostRecord = { spawns: 0, requests: 0, responses: [], waiters: [] };
+  const record: HostRecord = { spawns: 0, requests: 0, smartTurnRequests: 0, responses: [], waiters: [] };
   const voice = new VoiceTranscriptionService({
     resourcesRoot: RESOURCES_ROOT,
     modelDirectories: MODEL_DIRECTORIES,
@@ -144,6 +153,13 @@ async function checkModel(modelId: LocalVoiceModelId, electron: string, temporar
     const transcribeStartedAt = performance.now();
     await Effect.runPromise(voice.transcribe(silentWav()));
     const firstTranscriptionMs = Math.round(performance.now() - transcribeStartedAt);
+    const slowStartedAt = performance.now();
+    const [slowStart, duringSlowStart] = await Promise.all([
+      Effect.runPromise(voice.predictTurnEnd(new Uint8Array(ONE_SECOND_BYTES))),
+      Effect.runPromise(voice.transcribe(silentWav())),
+    ]);
+    const slowStartMs = Math.round(performance.now() - slowStartedAt);
+    const spawnsAfterSlowStart = record.spawns;
     const afterLoad = await Effect.runPromise(voice.predictTurnEnd(new Uint8Array(ONE_SECOND_BYTES)));
     const afterPrediction = await Effect.runPromise(voice.transcribe(silentWav()));
     const requestsBeforeSecondPrepare = record.requests;
@@ -153,6 +169,9 @@ async function checkModel(modelId: LocalVoiceModelId, electron: string, temporar
       prepareStartsTheHost: spawnsAfterPrepare === 1 && requestsAfterPrepare === 1,
       loadSucceeds: loadAnswer !== undefined && "text" in loadAnswer,
       smartTurnSkipsBusyHost: answeredWhenPrepareReturned > 0 || duringLoad === null,
+      slowSmartTurnStartAnswers: slowStart !== null && slowStart < 0.7,
+      slowSmartTurnStartKeepsTheHost: spawnsAfterSlowStart === 1,
+      transcriptionWaitsForSlowSmartTurnStart: duringSlowStart.text === "",
       smartTurnUsesLoadedHost: afterLoad !== null && afterLoad < 0.7,
       transcriptionAfterPrediction: afterPrediction.text === "",
       transcriptionReusesTheLoadedHost: record.spawns === 1,
@@ -164,6 +183,7 @@ async function checkModel(modelId: LocalVoiceModelId, electron: string, temporar
       answeredWhenPrepareReturned,
       loadMs,
       firstTranscriptionMs,
+      slowStartMs,
       checks,
       ok: Object.values(checks).every(Boolean),
     };

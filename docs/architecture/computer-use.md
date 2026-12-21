@@ -801,6 +801,9 @@ The desktop preference `smartTurn` defaults to false. With an open microphone, t
 keeps up to eight seconds of mono audio at 16 kHz. After speech and 240 ms of quiet it asks
 the local transcription process for one prediction. Speech invalidates the previous prediction.
 A probability of at least 0.7 can end the turn after 400 ms of quiet. The configured pause ends the turn, including when the model is busy or unavailable.
+The first check after the process starts also loads the model. A check has 30 seconds, as the speech
+check has, so a slow load does not stop the process and unload the dictation model. The renderer does
+not wait for the answer and ignores one that comes after the pause.
 The quick control limits this pause to 650 ms. With local dictation in Glide,
 a short command that fits in the buffer uses the original samples. If the buffer does
 not contain the full command, the app uses the regular recording. In both cases the
