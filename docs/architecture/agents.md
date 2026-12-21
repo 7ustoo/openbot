@@ -2239,9 +2239,13 @@ message that holds the page) at the start of the draft, so it shows as a quote c
 page's next context replaces it. The frame script reports the text that the user selects in the
 page, and the chat or the panel shows the Quote action of a chat selection over it. Quote, or the
 quote shortcut in the page, adds the text as a quote of the page file, so the chip opens the page in
-the side panel. In the chat, full screen puts the frame's
+the side panel. In the chat and in the side panel, full screen puts the frame's
 box in the top layer with the Popover API, so the frame does not load again; it exits before the app
-opens a dialog for the page. Only the renderer's allowlist of shortcuts (`chat-visual-shortcuts.ts`)
+opens a dialog for the page. The frame has no fullscreen permission, so the frame script replaces the
+standard Fullscreen API (`requestFullscreen`, `exitFullscreen`, `fullscreenElement`,
+`fullscreenEnabled`, `fullscreenchange` and the `webkit` forms) with `ui/request-display-mode`. A
+request from that API has `fill: true`, and the page then fills the whole window. The promise rejects
+when the app stays inline. Dashboard pages do not get full screen. Only the renderer's allowlist of shortcuts (`chat-visual-shortcuts.ts`)
 leaves the page, as a key event on the frame element. Mobile runs the
 page in its own react-native-webview `WebView` (`html-page-view.native.tsx`), in the chat at the agent's
 height with no touches, and on the preview screen. It gets the base styles and the app theme from

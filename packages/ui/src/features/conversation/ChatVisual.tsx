@@ -76,6 +76,7 @@ interface ChatVisualProps {
   height?: number | undefined;
   failed?: boolean;
   fill?: boolean;
+  fullScreenAction?: boolean | undefined;
   onOpenLink: (url: string) => void;
   onOpenFile?: ((path: string) => void) | undefined;
   onMessage?: ((text: string) => void) | undefined;
@@ -114,6 +115,7 @@ function VisualFrame(props: ChatVisualProps) {
   const [theme, setTheme] = createSignal<ChatVisualTheme>();
   const [reported, setReported] = createSignal<number>();
   const [fullscreen, setFullscreen] = createSignal(false);
+  const [wholeWindow, setWholeWindow] = createSignal(false);
   const [image, setImage] = createSignal<ImageLightboxOpening | null>(null);
   const [selection, setSelection] = createSignal<{ text: string; rect: ChatVisualRect } | null>(null);
   const [running, setRunning] = createSignal(false);
@@ -156,8 +158,9 @@ function VisualFrame(props: ChatVisualProps) {
   const userActed = () => document.activeElement === frame && navigator.userActivation.isActive;
   const shown = () => box?.matches(":popover-open") === true;
 
-  const enterFullscreen = () => {
-    if (props.fill || !box || shown()) return;
+  const enterFullscreen = (whole = false) => {
+    if (!box?.popover || shown()) return;
+    setWholeWindow(whole);
     box.showPopover();
     frame?.focus({ preventScroll: true });
   };
@@ -167,6 +170,7 @@ function VisualFrame(props: ChatVisualProps) {
   const onToggle = () => {
     const open = shown();
     setFullscreen(open);
+    if (!open) setWholeWindow(false);
     frame?.contentWindow?.postMessage(chatVisualDisplayModeMessage(open ? "fullscreen" : "inline"), "*");
     if (!open && document.activeElement !== frame) expandButton?.focus({ preventScroll: true });
   };
@@ -217,7 +221,7 @@ function VisualFrame(props: ChatVisualProps) {
         return reply({});
       case "display-mode":
         if (message.mode === "inline") exitFullscreen();
-        else if (userActed()) enterFullscreen();
+        else if (userActed()) enterFullscreen(message.fill);
         reply({ mode: shown() ? "fullscreen" : "inline" });
         return;
       case "message":
@@ -309,7 +313,8 @@ function VisualFrame(props: ChatVisualProps) {
         "chat-visual-reply": props.fill !== true,
         "chat-visual-box-fill": props.fill === true,
       }}
-      popover={props.fill ? undefined : "manual"}
+      popover={props.fill && !props.fullScreenAction ? undefined : "manual"}
+      data-whole-window={wholeWindow() ? "" : undefined}
     >
       <section class="chat-visual-surface" aria-label={fullscreen() ? props.title : undefined}>
         <Show when={fullscreen()}>
@@ -342,7 +347,7 @@ function VisualFrame(props: ChatVisualProps) {
           </Show>
         </div>
       </section>
-      <Show when={!props.fill}>
+      <Show when={!props.fill || props.fullScreenAction}>
         <div class="chat-visual-actions">
           <Show when={props.onOpenInSidePanel}>
             {(open) => (
@@ -388,7 +393,7 @@ function VisualFrame(props: ChatVisualProps) {
             aria-label={t("chat.visual.fullScreen")}
             title={t("chat.visual.fullScreen")}
             data-cuelume-open=""
-            onClick={enterFullscreen}
+            onClick={() => enterFullscreen()}
           >
             <Maximize2 aria-hidden="true" />
           </Button>

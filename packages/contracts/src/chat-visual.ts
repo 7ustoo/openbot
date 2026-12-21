@@ -224,7 +224,7 @@ export type ChatVisualMessage =
   | { type: "size"; height: number }
   | { type: "open-link"; id: number | string; url: string }
   | { type: "open-file"; id: number | string; path: string }
-  | { type: "display-mode"; id: number | string; mode: ChatVisualDisplayMode }
+  | { type: "display-mode"; id: number | string; mode: ChatVisualDisplayMode; fill: boolean }
   | { type: "message"; id: number | string; text: string }
   | { type: "context"; id: number | string; text: string }
   | { type: "refused"; id: number | string }
@@ -296,7 +296,7 @@ export function parseChatVisualMessage(data: unknown): ChatVisualMessage | null 
     case CHAT_VISUAL_REQUEST_DISPLAY_MODE: {
       const id = requestId(data.id);
       return id !== null && isOneOf(DISPLAY_MODES, params.mode)
-        ? { type: "display-mode", id, mode: params.mode }
+        ? { type: "display-mode", id, mode: params.mode, fill: params.fill === true }
         : refused(id);
     }
     case CHAT_VISUAL_MESSAGE: {
@@ -438,6 +438,9 @@ const send=(message)=>parentWindow.postMessage(Object.assign({jsonrpc:"2.0"},mes
 let nextId=1,displayMode="inline";
 const pending=new Map();
 const request=(method,params)=>new Promise((resolve,reject)=>{const id=nextId++;pending.set(id,{resolve,reject});send({id,method,params});});
+let fullscreenTarget=null;
+const fullscreenChanged=(target)=>{for(const type of ["fullscreenchange","webkitfullscreenchange"])(target.isConnected?target:document).dispatchEvent(new Event(type,{bubbles:true,composed:true}));};
+const leaveFullscreen=()=>{const target=fullscreenTarget;if(!target)return;fullscreenTarget=null;fullscreenChanged(target);};
 addEventListener("message",(event)=>{
 const data=event.data;
 if(event.source!==parentWindow||!data||data.jsonrpc!=="2.0")return;
@@ -445,6 +448,7 @@ if(data.method==="${CHAT_VISUAL_HOST_CONTEXT_CHANGED}"){
 const params=data.params||{};
 apply(params.styles&&params.styles.variables);
 if(params.displayMode==="inline"||params.displayMode==="fullscreen")displayMode=params.displayMode;
+if(displayMode==="inline")leaveFullscreen();
 return;
 }
 const waiting=data.method===undefined&&pending.get(data.id);
@@ -460,6 +464,16 @@ requestFullscreen:()=>request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"fulls
 exitFullscreen:()=>request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}),
 get displayMode(){return displayMode;}
 });
+if(parentWindow!==window){
+const enterPageFullscreen=function(){const target=this;return request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"fullscreen",fill:true}).then((result)=>{if(!result||result.mode!=="fullscreen")throw new TypeError("Full screen was refused.");if(fullscreenTarget===target)return;fullscreenTarget=target;fullscreenChanged(target);});};
+const exitPageFullscreen=()=>fullscreenTarget?request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}).then(()=>{leaveFullscreen();}):Promise.reject(new TypeError("The page is not in full screen."));
+const define=(owner,name,descriptor)=>{try{Object.defineProperty(owner,name,Object.assign({configurable:true},descriptor));}catch{}};
+for(const name of ["requestFullscreen","webkitRequestFullscreen","webkitRequestFullScreen"])define(Element.prototype,name,{writable:true,value:enterPageFullscreen});
+for(const name of ["exitFullscreen","webkitExitFullscreen","webkitCancelFullScreen"])define(Document.prototype,name,{writable:true,value:exitPageFullscreen});
+for(const name of ["fullscreenElement","webkitFullscreenElement","webkitCurrentFullScreenElement"])define(Document.prototype,name,{get:()=>fullscreenTarget});
+for(const name of ["fullscreenEnabled","webkitFullscreenEnabled"])define(Document.prototype,name,{get:()=>true});
+for(const name of ["fullscreen","webkitIsFullScreen"])define(Document.prototype,name,{get:()=>fullscreenTarget!==null});
+}
 let lastHeight=-1;
 const report=()=>{const height=Math.ceil(root.getBoundingClientRect().height);if(height===lastHeight)return;lastHeight=height;send({method:"${CHAT_VISUAL_SIZE_CHANGED}",params:{height}});};
 new ResizeObserver(report).observe(root);
