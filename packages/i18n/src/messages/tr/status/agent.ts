@@ -4,6 +4,8 @@ import type { messages as source } from "../../en/status/agent";
 export const messages = {
   "status.agent.followUpsFailedTitle": "{pull} kontrollerini düzelt",
   "status.agent.followUpsFailedReason": "Son işlemede bir GitHub kontrolü başarısız oldu.",
+  "status.agent.mcpToolAlwaysAllowDetail":
+    "Bu araca erişimi hatırla. Şu anda meşgul olan bir sohbet yine de sorabilir.",
   "status.agent.mcpToolApproval": "{app} uygulamasını kullan: {tool}",
   "status.agent.claudeWriteOutside":
     "Ajanın çalışma alanı, paylaşılan klasör ve geçici klasörler dışındaki {path} yoluna yaz.",

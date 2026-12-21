@@ -4,6 +4,7 @@ import type { messages as source } from "../../en/status/agent";
 export const messages = {
   "status.agent.followUpsFailedTitle": "إصلاح الفحوص في {pull}",
   "status.agent.followUpsFailedReason": "فشل فحص في GitHub على آخر عملية إيداع.",
+  "status.agent.mcpToolAlwaysAllowDetail": "تذكّر الوصول إلى هذه الأداة. قد تسأل محادثة مشغولة الآن مرة أخرى.",
   "status.agent.mcpToolApproval": "استخدام تطبيق {app}: {tool}",
   "status.agent.claudeWriteOutside": "الكتابة إلى {path}، خارج مساحة عمل الوكيل والمجلد المشترك والمجلدات المؤقتة.",
   "status.agent.contextCleared": "تم مسح السياق. تبدأ دردشة جديدة هنا.",

@@ -4,6 +4,8 @@ import type { messages as source } from "../../en/status/agent";
 export const messages = {
   "status.agent.followUpsFailedTitle": "{pull} 검사 수정",
   "status.agent.followUpsFailedReason": "최근 커밋의 GitHub 검사가 실패했어요.",
+  "status.agent.mcpToolAlwaysAllowDetail":
+    "이 도구에 대한 접근을 기억해요. 지금 작업 중인 채팅은 다시 물어볼 수 있어요.",
   "status.agent.mcpToolApproval": "{app} 앱 사용: {tool}",
   "status.agent.claudeWriteOutside": "에이전트의 워크스페이스, 공유 폴더, 임시 폴더 밖에 있는 {path}에 써요.",
   "status.agent.contextCleared": "컨텍스트를 지웠어요. 여기서 새 채팅이 시작돼요.",

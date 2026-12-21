@@ -6,6 +6,7 @@ export const messages = {
   "status.agent.followUpsFailedReason": "Salah satu pemeriksaan GitHub gagal pada commit terbaru.",
   "status.agent.mcpSignInPage": "{name} meminta Anda masuk di `{address}`. [Masuk]({url}), lalu pilih Lanjutkan.",
   "status.agent.mcpSignInPageDoneDetail": "Agen mencoba lagi permintaan tersebut.",
+  "status.agent.mcpToolAlwaysAllowDetail": "Ingat akses ke alat ini. Obrolan yang sedang sibuk masih bisa bertanya.",
   "status.agent.mcpSignInPageDecline": "Jangan masuk",
   "status.agent.mcpSignInPageDeclineDetail": "Permintaan dihentikan.",
   "status.agent.mcpToolApproval": "Gunakan aplikasi {app}: {tool}",

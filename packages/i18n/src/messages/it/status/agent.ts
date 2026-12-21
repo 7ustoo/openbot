@@ -4,6 +4,8 @@ import type { messages as source } from "../../en/status/agent";
 export const messages = {
   "status.agent.followUpsFailedTitle": "Correggi i controlli di {pull}",
   "status.agent.followUpsFailedReason": "Un controllo GitHub non è riuscito sull’ultimo commit.",
+  "status.agent.mcpToolAlwaysAllowDetail":
+    "Ricorda l’accesso a questo strumento. Una chat occupata in questo momento può ancora chiedere.",
   "status.agent.mcpToolApproval": "Usa l’app {app}: {tool}",
   "status.agent.claudeWriteOutside":
     "Scrivi {path}, fuori dal workspace dell’agente, dalla cartella condivisa e dalle cartelle temporanee.",

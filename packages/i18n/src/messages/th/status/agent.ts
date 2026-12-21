@@ -6,6 +6,7 @@ export const messages = {
   "status.agent.followUpsFailedReason": "การตรวจสอบ GitHub สำหรับคอมมิตล่าสุดล้มเหลว",
   "status.agent.mcpSignInPage": "{name} ขอให้คุณลงชื่อเข้าใช้ที่ `{address}` [ลงชื่อเข้าใช้]({url}) แล้วเลือก “ดำเนินการต่อ”",
   "status.agent.mcpSignInPageDoneDetail": "เอเจนต์จะลองส่งคำขออีกครั้ง",
+  "status.agent.mcpToolAlwaysAllowDetail": "จดจำการเข้าถึงเครื่องมือนี้ แชทที่กำลังทำงานอยู่ยังอาจถามอีกได้",
   "status.agent.mcpSignInPageDecline": "ไม่ลงชื่อเข้าใช้",
   "status.agent.mcpSignInPageDeclineDetail": "คำขอจะหยุด",
   "status.agent.mcpToolApproval": "ใช้แอป {app}: {tool}",
