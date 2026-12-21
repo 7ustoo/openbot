@@ -12,6 +12,7 @@ import type { ChatWindowTarget } from "./ipc-app-auth";
 import { integerInRange, isBoundedString, isIdentifier } from "./ipc-bounded-values";
 import { type GlobalShortcutKey, type GlobalShortcutStatus, isGlobalShortcutKey } from "./ipc-global-shortcut";
 import { isBoolean, isDynamicRecord, isOneOf, isValueArray } from "./runtime-values";
+import { screenInkColor } from "./screen-ink-v1";
 
 export const SCREEN_ASK_FILE = "screen-selection.png";
 export const SCREEN_ASK_MAX_PIXELS = 4096 * 2160;
@@ -21,11 +22,52 @@ export interface ScreenShortcutStatuses {
   screenMode: GlobalShortcutStatus;
 }
 
+export const GLIDE_MODELS = ["fast", "agent"] as const;
+export type GlideModel = (typeof GLIDE_MODELS)[number];
+export const GLIDE_REPLY_SIZES = [14, 18, 24, 32] as const;
+export const GLIDE_REPLY_COLORS = ["#FFFFFF", "#FFD60A", "#64D2FF", "#30D158", "#FF9F0A", "#FF6482"] as const;
+
+export interface GlidePreferences {
+  microphone: boolean;
+  screen: boolean;
+  replySize: number;
+  replyColor: string | null;
+  model: GlideModel;
+}
+
+export const DEFAULT_GLIDE_PREFERENCES: GlidePreferences = {
+  microphone: false,
+  screen: false,
+  replySize: 18,
+  replyColor: null,
+  model: "fast",
+};
+
+export function isGlidePreferences(value: unknown): value is GlidePreferences {
+  return (
+    isDynamicRecord(value) &&
+    Object.keys(value).length === 5 &&
+    isBoolean(value.microphone) &&
+    isBoolean(value.screen) &&
+    integerInRange(value.replySize, 10, 128) &&
+    (value.replyColor === null || screenInkColor(value.replyColor)) &&
+    isOneOf(GLIDE_MODELS, value.model)
+  );
+}
+
+export const MICROPHONE_ACCESS = ["granted", "denied", "restricted", "not-determined", "unknown"] as const;
+export type MicrophoneAccess = (typeof MICROPHONE_ACCESS)[number];
+
+export function isMicrophoneAccess(value: unknown): value is MicrophoneAccess {
+  return isOneOf(MICROPHONE_ACCESS, value);
+}
+
 export interface ScreenAskWorkspace extends ChatWindowTarget {
   serverName: string;
   agents: (AgentDockAgent & { mainChat?: boolean })[];
   shortcut: GlobalShortcutKey | null;
   modeShortcut?: GlobalShortcutKey | null;
+  glide?: GlidePreferences;
 }
 
 export interface ScreenAskRect {
@@ -94,6 +136,7 @@ export function isScreenAskWorkspace(value: unknown): value is ScreenAskWorkspac
     isIdentifier(value.agentId) &&
     (value.shortcut === null || isGlobalShortcutKey(value.shortcut)) &&
     (value.modeShortcut === undefined || value.modeShortcut === null || isGlobalShortcutKey(value.modeShortcut)) &&
+    (value.glide === undefined || isGlidePreferences(value.glide)) &&
     isValueArray(value.agents) &&
     value.agents.length <= INPUT_LIMITS.hostAgents &&
     value.agents.every(

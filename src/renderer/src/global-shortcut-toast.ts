@@ -1,5 +1,9 @@
 import { toast } from "@openbot/ui";
-import { type ShortcutChord, shortcutText } from "@openbot/ui/features/settings/keyboard-shortcuts";
+import {
+  type GlobalShortcutCommand,
+  type ShortcutChord,
+  shortcutText,
+} from "@openbot/ui/features/settings/keyboard-shortcuts";
 import { useText } from "@openbot/ui/text";
 import { createEffect, onCleanup } from "solid-js";
 import { modeShortcut, screenShortcut, selectionShortcut } from "./global-shortcut-preference";
@@ -30,13 +34,16 @@ function writeShown(key: string, id: string | null): void {
   } catch {}
 }
 
-export function createGlobalShortcutToasts(openSettings: () => void): void {
+export function createGlobalShortcutToasts(openSettings: (command: GlobalShortcutCommand) => void): void {
   createShortcutToast(screenShortcut, openSettings);
   createShortcutToast(modeShortcut, openSettings);
   createShortcutToast(selectionShortcut, openSettings);
 }
 
-function createShortcutToast(preference: typeof screenShortcut, openSettings: () => void): void {
+function createShortcutToast(
+  preference: typeof screenShortcut,
+  openSettings: (command: GlobalShortcutCommand) => void,
+): void {
   const { t } = useText();
   const { id: toastId, shownKey } = TOASTS[preference.command];
   createEffect(
@@ -66,7 +73,7 @@ function createShortcutToast(preference: typeof screenShortcut, openSettings: ()
           label: notice.label,
           onClick: () => {
             toast.dismiss(toastId);
-            openSettings();
+            openSettings(preference.command);
           },
         },
       });

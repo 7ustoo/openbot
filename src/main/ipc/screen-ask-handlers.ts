@@ -6,6 +6,7 @@ import {
   isScreenAskSession,
   isScreenAskWorkspace,
   isScreenAssistantCommand,
+  type MicrophoneAccess,
 } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { IpcMainInvokeEvent } from "electron";
@@ -38,6 +39,7 @@ export interface ScreenAskIpcDependencies {
   >;
   mainRendererIds: () => ReadonlySet<number>;
   dockRendererIds: () => ReadonlySet<number>;
+  microphone: { status: () => MicrophoneAccess; request: () => Promise<MicrophoneAccess> };
 }
 
 function mainFrame(event: IpcMainInvokeEvent): boolean {
@@ -48,6 +50,7 @@ export function screenAskIpcHandlers({
   screenAsk,
   mainRendererIds,
   dockRendererIds,
+  microphone,
 }: ScreenAskIpcDependencies): Pick<IpcGroupHandlers, "screenAsk"> {
   const fromMain = (event: IpcMainInvokeEvent) => {
     if (!mainFrame(event) || !mainRendererIds().has(event.sender.id)) throw new Error("Expected the main window.");
@@ -169,6 +172,14 @@ export function screenAskIpcHandlers({
         },
         (_event, replies) => screenAsk.publishReplies(replies),
       ),
+      microphoneAccess: eventHandler((event) => {
+        fromMain(event);
+        return microphone.status();
+      }),
+      requestMicrophone: eventHandler((event) => {
+        fromMain(event);
+        return microphone.request();
+      }),
     },
   };
 }

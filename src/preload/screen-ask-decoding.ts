@@ -1,10 +1,12 @@
 import {
+  isMicrophoneAccess,
   isScreenAskImage,
   isScreenAskReplies,
   isScreenAskSnapshot,
   isScreenAskTarget,
   isScreenAskWorkspace,
   isScreenAssistantView,
+  type MicrophoneAccess,
   type ScreenAskImage,
   type ScreenAskLaunch,
   type ScreenAskReplies,
@@ -21,6 +23,11 @@ export function decodeScreenShortcuts(value: unknown): ScreenShortcutStatuses {
     askScreen: decodeGlobalShortcutStatus(value.askScreen),
     screenMode: decodeGlobalShortcutStatus(value.screenMode),
   };
+}
+
+export function decodeMicrophoneAccess(value: unknown): MicrophoneAccess {
+  if (isMicrophoneAccess(value)) return value;
+  throw new Error("Invalid microphone access.");
 }
 
 export function decodeScreenSessionStarted(value: unknown): boolean {

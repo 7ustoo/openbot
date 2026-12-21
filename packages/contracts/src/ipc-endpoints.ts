@@ -687,6 +687,7 @@ import type {
   UpdateRoutineInput,
 } from "./ipc-routines";
 import type {
+  MicrophoneAccess,
   ScreenAskChat,
   ScreenAskDraft,
   ScreenAskImage,
@@ -1201,6 +1202,8 @@ export const IPC_ENDPOINTS = {
     watch: event<ScreenAskTarget | null>()("screen-ask:watch"),
     publishReplies: request<ScreenAskReplies, void>()("screen-ask:publish-replies"),
     replies: event<ScreenAskReplies>()("screen-ask:replies"),
+    microphoneAccess: request<undefined, MicrophoneAccess>()("screen-ask:microphone-access"),
+    requestMicrophone: request<undefined, MicrophoneAccess>()("screen-ask:request-microphone"),
   },
   agentDock: {
     publishPresentation: request<AgentDockPresentation | null, void>()("agent-dock:publish-presentation"),

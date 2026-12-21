@@ -11,6 +11,7 @@ import {
   SCREEN_ASSISTANT_REPLY_CAPABILITY,
   SCREEN_ASSISTANT_REPLY_LIMIT,
   SCREEN_ASSISTANT_ROUTE,
+  type ScreenAssistantPreparation,
   type ScreenAssistantPreviewEvent,
   type ScreenAssistantStep,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
@@ -72,7 +73,7 @@ export async function routeScreenAssistant(
   )
     throw new HttpError(400, sourceText("error.team.requestFailed"));
   const body = await readJson(request);
-  let input: ScreenAssistantStep | { agentId: string; prompt?: never };
+  let input: ScreenAssistantStep | (ScreenAssistantPreparation & { prompt?: never });
   let drawing: ReturnType<typeof parseScreenAssistantInk> | undefined;
   try {
     if (ink) {
@@ -87,7 +88,7 @@ export async function routeScreenAssistant(
   requireAgentLevel(context, input.agentId, "chat");
   try {
     if (input.prompt === undefined) {
-      await runCauseEffect(agents.prepareScreenAssistant(input.agentId));
+      await runCauseEffect(agents.prepareScreenAssistant(input));
       return json(200, {});
     }
     const observe = drawing ? inkObserver(context, drawing, sendInk) : undefined;

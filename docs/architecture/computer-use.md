@@ -167,8 +167,23 @@ Press Control+Space on Mac or Ctrl+Space on Windows and Linux to open or close G
 The development app adds Option on Mac and Alt on Windows and Linux.
 The main process selects the display under the pointer
 and fixes the session to the selected agent and server. It sends a `quick` launch with workspace
-data only. The control appears above other apps without taking focus. It starts with the
-microphone and display off. The microphone uses the desktop dictation settings.
+data only. The control appears above other apps without taking focus. By default it starts
+with the microphone and display off. The microphone uses the desktop dictation settings.
+
+Settings > Glide holds the Glide shortcut and the device settings of Glide. The Keyboard tab
+does not show the Glide shortcut, but it still uses it to find conflicts, and **Reset all**
+does not reset it. On Mac, the tab shows the Screen Recording, Accessibility and Microphone
+access with a button that opens each system pane. The renderer saves the other settings in
+`localStorage` (`openbot:glide-preferences`) and sends them in the optional `glide` field of
+`ScreenAskWorkspace` with `screenAsk.configure`:
+
+- **When Glide opens**: turn on the microphone, and request screen access. Screen access
+  still shows the confirmation each time. With this setting on, the panel takes focus when it
+  opens, because the main process accepts a screen request only from a focused panel.
+- **Replies on the screen**: the text size and color that Glide uses when the model gives none.
+- **Model**: the fast model (GPT Terra with Codex, Haiku with Claude) or the agent's model.
+  The agent's model sends `model: "agent"` in `ScreenAssistantStep` and
+  `ScreenAssistantPreparation`, and uses low reasoning effort when the model supports it.
 The panel uses the agent picture from the Agent Dock, the voice waveform from chat and
 the current OpenBot theme. The keyboard button opens a text field. **Start** requests
 screen access. After confirmation, it starts voice and screen control. The microphone and

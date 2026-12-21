@@ -1,7 +1,7 @@
 import { integerInRange, isBoundedString, isIdentifier } from "../ipc-bounded-values";
 import { isDynamicRecord, isValueArray } from "../runtime-values";
 import { isScreenInkMark, isScreenReplyPosition, SCREEN_INK_LIMIT, type ScreenReplyPosition } from "../screen-ink-v1";
-import { adminRoute, empty, fields, identifier, type OptionalRouteCodec, string } from "./admin-wire";
+import { adminRoute, empty, fields, identifier, type OptionalRouteCodec, oneOf, string } from "./admin-wire";
 
 export const SCREEN_ASSISTANT_CAPABILITY = "screen-assistant-v1";
 export const SCREEN_ASSISTANT_ROUTE = "/v1/screen-assistant/step";
@@ -18,6 +18,12 @@ export interface ScreenAssistantStep {
   agentId: string;
   prompt: string;
   image?: string;
+  model?: "agent";
+}
+
+export interface ScreenAssistantPreparation {
+  agentId: string;
+  model?: "agent";
 }
 
 export interface ScreenAssistantAnswer {
@@ -49,14 +55,14 @@ export type ScreenAssistantPreviewEvent =
 const answer = fields({ model: identifier, text: string(SCREEN_ASSISTANT_REPLY_LIMIT) });
 
 export const SCREEN_ASSISTANT_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
-  [SCREEN_ASSISTANT_PREPARE_ROUTE, adminRoute(parseScreenAssistantPreparation, empty)],
+  [SCREEN_ASSISTANT_PREPARE_ROUTE, adminRoute(fields({ agentId: identifier }, { model: oneOf("agent") }), empty)],
   [SCREEN_ASSISTANT_INK_ROUTE, adminRoute(parseScreenAssistantInk, answer)],
   [
     SCREEN_ASSISTANT_ROUTE,
     adminRoute(
       fields(
         { agentId: identifier, prompt: string(SCREEN_ASSISTANT_PROMPT_LIMIT) },
-        { image: string(SCREEN_ASSISTANT_IMAGE_LIMIT) },
+        { image: string(SCREEN_ASSISTANT_IMAGE_LIMIT), model: oneOf("agent") },
       ),
       answer,
     ),
@@ -142,17 +148,23 @@ export function screenAssistantPreviewEvent(value: unknown): ScreenAssistantPrev
   return { type: value.type, requestId, sequence, preview };
 }
 
-export function parseScreenAssistantPreparation(value: unknown) {
-  if (!isDynamicRecord(value) || Object.keys(value).length !== 1 || !isIdentifier(value.agentId))
+export function parseScreenAssistantPreparation(value: unknown): ScreenAssistantPreparation {
+  if (
+    !isDynamicRecord(value) ||
+    Object.keys(value).some((key) => key !== "agentId" && key !== "model") ||
+    !isIdentifier(value.agentId) ||
+    (value.model !== undefined && value.model !== "agent")
+  )
     throw new Error("Invalid screen assistant preparation.");
-  return { agentId: value.agentId };
+  return { agentId: value.agentId, ...(value.model ? { model: value.model } : {}) };
 }
 
 export function parseScreenAssistantStep(value: unknown): ScreenAssistantStep {
   if (
     !isDynamicRecord(value) ||
-    Object.keys(value).some((key) => key !== "agentId" && key !== "prompt" && key !== "image") ||
+    Object.keys(value).some((key) => key !== "agentId" && key !== "prompt" && key !== "image" && key !== "model") ||
     !isIdentifier(value.agentId) ||
+    (value.model !== undefined && value.model !== "agent") ||
     !isBoundedString(value.prompt, SCREEN_ASSISTANT_PROMPT_LIMIT) ||
     !value.prompt.trim() ||
     (value.image !== undefined &&
@@ -161,7 +173,12 @@ export function parseScreenAssistantStep(value: unknown): ScreenAssistantStep {
         value.image.length % 4 !== 0))
   )
     throw new Error("Invalid screen assistant step.");
-  return { agentId: value.agentId, prompt: value.prompt, ...(value.image ? { image: value.image } : {}) };
+  return {
+    agentId: value.agentId,
+    prompt: value.prompt,
+    ...(value.image ? { image: value.image } : {}),
+    ...(value.model ? { model: value.model } : {}),
+  };
 }
 
 export function decodeScreenAssistantAnswer(value: unknown): ScreenAssistantAnswer {

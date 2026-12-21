@@ -72,9 +72,11 @@ import {
   quickReply,
 } from "./screen-assistant-plan";
 import {
+  DEFAULT_REPLY_STYLE,
   placedReply,
   type ReplyLayout,
   type ReplyRequest,
+  type ReplyStyle,
   readReplyRequest,
   replyLocation,
   replyRegions,
@@ -103,6 +105,7 @@ export interface ScreenAssistantOptions {
   translate: AppTranslate;
   sharing: () => boolean;
   observe?: () => boolean;
+  replyStyle?: ReplyStyle;
   capture: () => Effect.Effect<ScreenAskImage, Error>;
   encode: (image: ScreenAskImage, history: ScreenFrameHistory) => { jpeg: string; size: AssistantImageSize };
   prepare?: () => Effect.Effect<void>;
@@ -202,6 +205,7 @@ function visibleRegion({ display, panel }: AnnotationSurface, { bounds }: Assist
 }
 
 function renderPlan(
+  style: ReplyStyle,
   view: ScreenAssistantView,
   plan: AssistantPlan & ReplyLayout,
   showPointer = true,
@@ -222,7 +226,7 @@ function renderPlan(
     ...view,
     title: plan.title ?? view.title,
     marks: visible,
-    reply: placedReply(view, plan, visible),
+    reply: placedReply(view, plan, visible, style),
   };
 }
 
@@ -235,6 +239,7 @@ function phrase(text: string): string {
 
 export class ScreenAssistant {
   readonly #options: ScreenAssistantOptions;
+  readonly #replyStyle: ReplyStyle;
   readonly #observation: ScreenObservation;
   readonly #speech: ScreenSpeech;
   #view = initialView();
@@ -271,6 +276,7 @@ export class ScreenAssistant {
 
   constructor(options: ScreenAssistantOptions) {
     this.#options = options;
+    this.#replyStyle = options.replyStyle ?? DEFAULT_REPLY_STYLE;
     this.#speech = new ScreenSpeech(options);
     this.#observation = new ScreenObservation({
       allowed: () =>
@@ -303,7 +309,7 @@ export class ScreenAssistant {
     this.#view = { ...this.#view, ...change, queued: this.#queue.length };
     const position = this.#view.reply?.position;
     if (position?.kind === "mark" && !this.#view.marks.some((mark) => mark.id === position.id))
-      this.#view.reply = placedReply(this.#view, { mode: "done" }, this.#view.marks);
+      this.#view.reply = placedReply(this.#view, { mode: "done" }, this.#view.marks, this.#replyStyle);
     if (this.#tracked && !this.#view.marks.includes(this.#tracked.mark)) {
       this.#tracked.tracker.dispose();
       this.#tracked = null;
@@ -314,7 +320,7 @@ export class ScreenAssistant {
     const ink = this.#ink;
     const next =
       ink && (ink.marks.length || ink.preview)
-        ? renderPlan(this.#view, { mode: "done", marks: ink.marks, ...ink.preview })
+        ? renderPlan(this.#replyStyle, this.#view, { mode: "done", marks: ink.marks, ...ink.preview })
         : this.#view;
     this.#options.publish(next.busy && !next.title && this.#activity ? { ...next, title: this.#activity } : next);
   }
@@ -576,7 +582,7 @@ export class ScreenAssistant {
 
   #localOverlay(overlay: AssistantPlan, view = this.#view) {
     if (overlay.reply !== undefined) this.#pointQuestion = null;
-    const next = renderPlan({ ...view, error: null }, overlay);
+    const next = renderPlan(this.#replyStyle, { ...view, error: null }, overlay);
     if (!this.#options.sharing()) {
       for (const mark of overlay.marks ?? []) {
         const visible = next.marks.find((entry) => entry.id === mark.id);
@@ -844,7 +850,7 @@ export class ScreenAssistant {
           this.#following = false;
           this.#pendingRequest = "";
           this.#pointQuestion = { request, question: plan.reply, annotation, window };
-          this.#show(renderPlan(this.#view, { mode: "ask", reply: plan.reply }));
+          this.#show(renderPlan(this.#replyStyle, this.#view, { mode: "ask", reply: plan.reply }));
           return;
         }
         if (window) yield* this.#front(true);
@@ -873,7 +879,7 @@ export class ScreenAssistant {
       if (hidden !== this.#pointerHidden) return;
       return yield* this.#answerAt(text, annotation.question, spot, marks, replyRequest);
     }
-    const next = renderPlan(this.#view, { mode: "done", marks });
+    const next = renderPlan(this.#replyStyle, this.#view, { mode: "done", marks });
     if (!sharing()) {
       for (const mark of next.marks) if (marks.some((added) => added.id === mark.id)) this.#privateMarks.add(mark);
     }
@@ -999,6 +1005,7 @@ export class ScreenAssistant {
     if (plan.mode === "ask") this.#queue.length = 0;
     this.#show(
       renderPlan(
+        this.#replyStyle,
         { ...this.#view, model: answer.model },
         {
           mode: plan.mode,
@@ -1161,7 +1168,7 @@ export class ScreenAssistant {
           const mark = outlineMark(options.surface, current.bounds, outline, randomUUID());
           if (!mark) return yield* Effect.fail(new Error(sourceText("error.computerUse.markPosition")));
           this.#pendingRequest = "";
-          this.#show(renderPlan(this.#view, { mode: "done", marks: [mark] }));
+          this.#show(renderPlan(this.#replyStyle, this.#view, { mode: "done", marks: [mark] }));
           return;
         }
       }
@@ -1471,7 +1478,7 @@ export class ScreenAssistant {
             : plan.reply
               ? { ...plan, ...screenReplyLayout(plan, image?.regions, options.surface.display, requestedPosition) }
               : plan;
-        this.#show(renderPlan(this.#view, visible, hidden === this.#pointerHidden));
+        this.#show(renderPlan(this.#replyStyle, this.#view, visible, hidden === this.#pointerHidden));
       }
       this.#result = plan.actions
         ? `Input sent: ${plan.summary}. ${check ? "Visible change detected." : ""} Check the current screen before assuming success.`

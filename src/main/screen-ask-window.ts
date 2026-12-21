@@ -446,7 +446,12 @@ export class ScreenAskWindowController {
         if (this.#selection === entry && entry.window.isVisible() && this.modeAvailable)
           this.#assistantFor({ kind: "prepare" })?.prepareOverlay();
       });
-      entry.window.showInactive();
+      if (!this.#workspace?.glide?.screen) {
+        entry.window.showInactive();
+        return;
+      }
+      entry.window.show();
+      entry.window.focus();
       return;
     }
     entry.window.show();

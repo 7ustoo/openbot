@@ -1,6 +1,7 @@
 import type { AppInfo } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
 import {
+  AudioLines,
   Bell,
   CircleArrowDown,
   CreditCard,
@@ -32,6 +33,7 @@ export type SettingsTab =
   | "dynamic-island"
   | "agent-dock"
   | "computer-use"
+  | "glide"
   | "profile"
   | "billing"
   | "referral"
@@ -209,7 +211,6 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
     descriptionKey: "settings.tab.keyboard.description",
     icon: Keyboard,
     rows: [
-      { titleKey: SHORTCUT_TITLES.screenMode, descriptionKey: "agent.screenAsk.live.shortcut" },
       { titleKey: SHORTCUT_TITLES.askScreen, descriptionKey: "agent.screenAsk.shortcut" },
       {
         titleKey: SHORTCUT_TITLES.readSelection,
@@ -333,6 +334,29 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
     ],
   },
   {
+    value: "glide",
+    titleKey: "agent.screenAsk.live.title",
+    descriptionKey: "settings.tab.glide.description",
+    icon: AudioLines,
+    group: "settings.sections.group.thisComputer",
+    rows: [
+      { titleKey: SHORTCUT_TITLES.screenMode, descriptionKey: "agent.screenAsk.live.shortcut" },
+      {
+        titleKey: "settings.glide.permissions.title",
+        descriptionKey: "settings.glide.permissions.description",
+        macOS: true,
+      },
+      {
+        titleKey: "settings.glide.start.microphone.title",
+        descriptionKey: "settings.glide.start.microphone.description",
+      },
+      { titleKey: "settings.glide.start.screen.title", descriptionKey: "settings.glide.start.screen.description" },
+      { titleKey: "settings.glide.replySize.title", descriptionKey: "settings.glide.replySize.description" },
+      { titleKey: "settings.glide.replyColor.title", descriptionKey: "settings.glide.replyColor.description" },
+      { titleKey: "settings.glide.model.title", descriptionKey: "settings.glide.model.description" },
+    ],
+  },
+  {
     value: "updates",
     titleKey: "settings.tab.updates.title",
     descriptionKey: "settings.tab.updates.description",
@@ -370,6 +394,7 @@ export function settingsTabShown(
   if (tab === "proactivity") return window.proactivity === true;
   if (tab === "dynamic-island") return dynamicIslandSettingsShown(window.platform, window.chatWindow);
   if (tab === "agent-dock") return window.platform !== undefined && !window.chatWindow;
+  if (tab === "glide") return !window.chatWindow && modeShortcut.available();
   return true;
 }
 

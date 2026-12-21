@@ -54,6 +54,7 @@ export interface KeyboardShortcutsSettingsProps {
   screenMode?: GlobalShortcutSettings | undefined;
   readSelection?: GlobalShortcutSettings | undefined;
   readSelectionControls?: JSX.Element;
+  hiddenCommands?: readonly GlobalShortcutCommand[];
 }
 
 interface GlobalShortcutSettings {
@@ -63,8 +64,8 @@ interface GlobalShortcutSettings {
   onRecordingChange?: (recording: boolean) => void;
 }
 
-interface ShortcutRowProps
-  extends Omit<KeyboardShortcutsSettingsProps, "onChange" | "onResetAll" | "readSelectionControls"> {
+export interface ShortcutRowProps
+  extends Omit<KeyboardShortcutsSettingsProps, "onChange" | "onResetAll" | "readSelectionControls" | "hiddenCommands"> {
   command: ShortcutCommand;
   onChange: (key: ShortcutChord | null) => void;
 }
@@ -283,7 +284,7 @@ export function ScreenShortcutRecorder(props: RecorderProps): JSX.Element {
   );
 }
 
-function ShortcutRow(props: ShortcutRowProps): JSX.Element {
+export function ShortcutRow(props: ShortcutRowProps): JSX.Element {
   const { t } = useText();
   const { title, problem, control } = createShortcutRecorder(props, props.command);
   const globalControl = () => shortcutControl(props.command, props);
@@ -351,7 +352,10 @@ function FixedShortcutCaps(props: { fixed: FixedShortcut; environment: ShortcutE
 
 export function KeyboardShortcutsSettings(props: KeyboardShortcutsSettingsProps): JSX.Element {
   const { t } = useText();
-  const visible = (command: ShortcutCommand) => !globalShortcutCommand(command) || !!shortcutControl(command, props);
+  const visible = (command: ShortcutCommand) => {
+    if (!globalShortcutCommand(command)) return true;
+    return !props.hiddenCommands?.includes(command) && !!shortcutControl(command, props);
+  };
   const changed = () =>
     ALL_SHORTCUT_COMMANDS.some((command) => visible(command) && props.overrides[command] !== undefined);
 

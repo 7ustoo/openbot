@@ -12,8 +12,9 @@ import { ScreenAskWindowController } from "../screen-ask-window";
 import type { AssistantPanel } from "../screen-assistant-bridge";
 import { type ScreenAskIpcDependencies, screenAskIpcHandlers } from "./screen-ask-handlers";
 
-const { registrations } = vi.hoisted(() => ({
+const { registrations, microphone } = vi.hoisted(() => ({
   registrations: new Map<string, (event: unknown, payload?: unknown) => unknown>(),
+  microphone: { status: () => "granted" as const, request: async () => "granted" as const },
 }));
 
 vi.mock("electron", async () => ({
@@ -86,6 +87,7 @@ function bind(controller: ScreenAskIpcDependencies["screenAsk"]) {
     screenAsk: controller,
     mainRendererIds: () => new Set([MAIN]),
     dockRendererIds: () => new Set([DOCK]),
+    microphone,
   });
   for (const [name, bind] of Object.entries(screenAsk)) bind(name);
   const call = (name: keyof typeof screenAsk, event: ReturnType<typeof frame>, payload?: unknown) => {
@@ -520,6 +522,27 @@ describe("screen selection access", () => {
     call("configure", frame(MAIN), null);
     expect(controller.configure.mock.calls).toEqual([[workspace], [null]]);
     expect(controller.publishReplies).toHaveBeenCalledWith(update);
+  });
+
+  it("only accepts valid Glide settings and answers microphone requests for the main window", async () => {
+    const { call, controller } = register();
+    const glide = { microphone: true, screen: false, replySize: 24, replyColor: "#FFD60A", model: "agent" };
+    for (const invalid of [
+      { ...glide, model: "gpt" },
+      { ...glide, replySize: 500 },
+      { ...glide, replyColor: "red" },
+      { ...glide, extra: true },
+    ])
+      expect(() => call("configure", frame(MAIN), { ...workspace, glide: invalid })).toThrow();
+    expect(controller.configure).not.toHaveBeenCalled();
+    call("configure", frame(MAIN), { ...workspace, glide });
+    expect(controller.configure).toHaveBeenCalledWith({ ...workspace, glide });
+    for (const sender of [frame(MAIN, true), frame(DOCK), frame(PICKER), frame(OTHER)]) {
+      expect(() => call("microphoneAccess", sender)).toThrow();
+      expect(() => call("requestMicrophone", sender)).toThrow();
+    }
+    expect(call("microphoneAccess", frame(MAIN))).toBe("granted");
+    await expect(call("requestMicrophone", frame(MAIN))).resolves.toBe("granted");
   });
 
   it("only accepts supported global keys and rejects bare typing or accelerator strings", () => {

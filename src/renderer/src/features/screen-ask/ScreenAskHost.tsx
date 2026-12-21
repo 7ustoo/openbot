@@ -21,6 +21,7 @@ import { useAgents } from "../agents/agents-context";
 import { useConversation } from "../conversation/conversation-context";
 import { conversationPort } from "../conversation/conversation-port";
 import { useServers } from "../servers/servers-context";
+import { glidePreferences } from "./glide-preference";
 import { screenAskPort } from "./screen-ask-port";
 
 function fromQuestion(messages: readonly AgentMessage[], id: string, createdAt?: string) {
@@ -72,6 +73,7 @@ export function ScreenAskHost() {
         agents,
         shortcut: screenShortcut.shortcut(),
         modeShortcut: modeShortcut.shortcut(),
+        glide: glidePreferences(),
       };
     },
     { equals: sameData },

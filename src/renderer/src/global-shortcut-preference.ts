@@ -97,7 +97,7 @@ export const selectionShortcut = globalShortcutPreference("readSelection");
 
 export function resetKeyboardShortcuts(): void {
   const overrides = useShortcutOverrides()();
-  const active = [screenShortcut, modeShortcut, selectionShortcut].filter(
+  const active = [screenShortcut, selectionShortcut].filter(
     (item) => item.enabled() && item.available() && overrides[item.command],
   );
   if (active.length > 1) {
@@ -106,6 +106,6 @@ export function resetKeyboardShortcuts(): void {
     });
     for (const item of active) item.setSuspended(false);
   }
-  resetShortcuts(active.map((item) => item.command));
+  resetShortcuts([...active.map((item) => item.command), modeShortcut.command]);
   for (const item of active) item.change(null);
 }

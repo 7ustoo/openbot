@@ -433,6 +433,7 @@ import {
   decodeRoutineResultOptions,
 } from "./routine-result-decoding";
 import {
+  decodeMicrophoneAccess,
   decodeScreenAskImage,
   decodeScreenAskLaunch,
   decodeScreenAskReplies,
@@ -1049,6 +1050,8 @@ const openbotApi: OpenBotDesktopApi = {
     watch: decodeScreenAskTarget,
     publishReplies: decodeVoid,
     replies: decodeScreenAskReplies,
+    microphoneAccess: decodeMicrophoneAccess,
+    requestMicrophone: decodeMicrophoneAccess,
   }),
   agentDock: bridgeGroup(IPC_ENDPOINTS.agentDock, {
     publishPresentation: decodeVoid,

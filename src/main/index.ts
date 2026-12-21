@@ -177,6 +177,7 @@ import {
 } from "./main-window";
 import { ensureMacApplicationPresence, secondLaunchResponse } from "./main-window-state";
 import { MessageLinkRelay, openMessageLink } from "./message-link-relay";
+import { microphoneAccess } from "./microphone-access";
 import { recoverFromBlockedWindow, recoverFromNewerDatabase } from "./newer-database-recovery";
 import { removeOrcaPaneEnvironment } from "./orca-pane-environment";
 import { forwardOwnerTransferReloads } from "./owner-transfer-reloads";
@@ -1025,6 +1026,7 @@ function registerIpcHandlers({
       screenAsk,
       mainRendererIds: () => agentDock.mainRendererIds,
       dockRendererIds: () => agentDock.dockRendererIds,
+      microphone: microphoneAccess((url) => shell.openExternal(url)),
     }),
     ...agentDockIpcHandlers({
       agentDock,

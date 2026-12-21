@@ -143,10 +143,18 @@ export interface ReplyLayout {
   avoid?: Rectangle[];
 }
 
+export interface ReplyStyle {
+  size: number;
+  color: string | null;
+}
+
+export const DEFAULT_REPLY_STYLE: ReplyStyle = { size: 18, color: null };
+
 export function placedReply(
   view: ScreenAssistantView,
   plan: AssistantPlan & ReplyLayout,
   marks: readonly ScreenInkMark[],
+  style: ReplyStyle,
 ): ScreenAssistantView["reply"] {
   const old = plan.clear || plan.actions || plan.reply !== undefined ? null : view.reply;
   const text = plan.reply === undefined ? old?.text : plan.reply;
@@ -158,8 +166,8 @@ export function placedReply(
   return {
     text,
     ...(avoid && { avoid }),
-    size: plan.size ?? old?.size ?? 18,
-    color: plan.color ?? old?.color ?? null,
+    size: plan.size ?? old?.size ?? style.size,
+    color: plan.color ?? old?.color ?? style.color,
     ...(position && (position.kind !== "mark" || marks.some((mark) => mark.id === position.id)) ? { position } : {}),
   };
 }

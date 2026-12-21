@@ -106,6 +106,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
   const { serverId, serverName, agentId } = workspace;
   const agent = workspace.agents.find((entry) => entry.id === agentId);
   const agentColor = agent ? avatarHeadColor(agent.avatarSeed, agent.avatarHue, agent.avatarColor) : null;
+  const modelChoice = workspace.glide?.model === "agent" ? { model: "agent" as const } : {};
   const coveringWindows = () => {
     const ids = options.coveringWindows();
     if (!panel.isDestroyed()) ids.delete(Number(panel.getMediaSourceId().split(":")[1]));
@@ -173,6 +174,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     translate: options.translate,
     sharing,
     observe: options.observe,
+    ...(workspace.glide && { replyStyle: { size: workspace.glide.replySize, color: workspace.glide.replyColor } }),
     dispose: () => {
       panel.off("resize", reposition);
       panel.off("move", reposition);
@@ -192,18 +194,18 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
       paint();
     },
     prepare: () => {
-      if (serverId === LOCAL_SERVER_ID) return options.service.prepareScreenAssistant(agentId);
+      if (serverId === LOCAL_SERVER_ID) return options.service.prepareScreenAssistant({ agentId, ...modelChoice });
       if (!remote.supportsCapability(serverId, SCREEN_ASSISTANT_PREPARE_CAPABILITY)) return Effect.void;
       return remote
         .request(serverId, SCREEN_ASSISTANT_PREPARE_ROUTE, acceptEmpty, {
           method: "POST",
-          body: { agentId },
+          body: { agentId, ...modelChoice },
           timeoutMs: 5_000,
         })
         .pipe(Effect.ignore);
     },
     step: (prompt, image, drawing) => {
-      const input = { agentId, prompt, ...(image ? { image } : {}) };
+      const input = { agentId, prompt, ...(image ? { image } : {}), ...modelChoice };
       if (serverId === LOCAL_SERVER_ID)
         return options.service
           .screenAssistantStep(input, drawing ? observeInk(drawing) : undefined)

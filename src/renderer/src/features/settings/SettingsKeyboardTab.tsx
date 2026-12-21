@@ -16,6 +16,7 @@ import { SpeechSettingsRows } from "./SpeechSettingsRows";
 import { voicePort } from "./voice-port";
 
 const VOICES = [...SPEECH_VOICES];
+const GLIDE_TAB_COMMANDS = ["screenMode"] as const;
 
 function ReaderSettings(props: { selectMount?: HTMLElement | undefined }) {
   const { t } = useText();
@@ -68,6 +69,7 @@ export function SettingsKeyboardTab(props: { selectMount?: HTMLElement | undefin
       screenMode={modeShortcut.settings()}
       readSelection={selectionShortcut.settings()}
       readSelectionControls={<ReaderSettings selectMount={props.selectMount} />}
+      hiddenCommands={GLIDE_TAB_COMMANDS}
       onChange={(command, key) => {
         if (command === "askScreen") screenShortcut.change(key);
         else if (command === "screenMode") modeShortcut.change(key);

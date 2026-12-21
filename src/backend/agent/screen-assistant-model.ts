@@ -182,12 +182,14 @@ const FAST_MODELS = {
 };
 
 export function screenAssistantModel(
-  agent: Pick<AgentSummary, "provider" | "fastMode">,
+  agent: Pick<AgentSummary, "provider" | "fastMode"> & Partial<Pick<AgentSummary, "model">>,
   models: readonly AgentModelOption[],
+  choice?: "agent",
 ): AgentModelOption | null {
   const { provider } = agent;
   if (provider !== "codex" && provider !== "claude") return null;
-  for (const id of FAST_MODELS[provider]) {
+  const ids = choice === "agent" ? [agent.model ?? ""] : FAST_MODELS[provider];
+  for (const id of ids) {
     const model = models.find((option) => option.provider === provider && option.id === id);
     if (!model) continue;
     const { fastServiceTier, ...settings } = model;

@@ -1747,6 +1747,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onWatch: () => () => undefined,
       publishReplies: async () => undefined,
       onReplies: () => () => undefined,
+      microphoneAccess: async () => "granted",
+      requestMicrophone: async () => "granted",
     },
     agentDock: {
       publishPresentation: async () => undefined,

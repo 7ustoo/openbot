@@ -235,7 +235,10 @@ import {
 } from "@openbot/contracts/team-protocol/model-switch-error-v1";
 import type { ProviderAccountsPart } from "@openbot/contracts/team-protocol/provider-accounts-events-v1";
 import type { QueueEditRequest } from "@openbot/contracts/team-protocol/queue-edit-v1";
-import type { ScreenAssistantStep } from "@openbot/contracts/team-protocol/screen-assistant-v1";
+import type {
+  ScreenAssistantPreparation,
+  ScreenAssistantStep,
+} from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactSecrets, redactText, toLogValue } from "@openbot/logging";
 import { meetCommand } from "@openbot/team-client/meet-transcript";
@@ -3896,14 +3899,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "generate profile", cause: failure.cause })),
   ).bind(this);
 
-  #screenModel(agent: AgentSummary) {
+  #screenModel(agent: AgentSummary, choice: ScreenAssistantStep["model"]) {
     const { provider, providerAccountId: accountId } = agent;
     const separate = !!accountId && accountId !== DEFAULT_PROVIDER_ACCOUNT_ID;
     const listed =
       provider === "codex" && separate ? this.#providers.listedAccountModels(provider, accountId) : undefined;
     const model = screenAssistantModel(
-      listed === null ? { provider, fastMode: false } : agent,
+      listed === null ? { provider, fastMode: false, model: agent.model } : agent,
       listed ?? this.#agentModels(agent),
+      choice,
     );
     const current = () => {
       const selected = this.#store.get(agent.id);
@@ -3929,12 +3933,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   readonly prepareScreenAssistant = Effect.fn("AgentService.prepareScreenAssistant")(function* (
     this: AgentService,
-    agentId: string,
+    input: ScreenAssistantPreparation,
   ) {
     if (this.#stopping) return;
-    const agent = this.listAgents().find((candidate) => candidate.id === agentId);
+    const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
     if (agent?.provider !== "codex") return;
-    const { model, scope, separate } = this.#screenModel(agent);
+    const { model, scope, separate } = this.#screenModel(agent, input.model);
     if (model && (!separate || scope)) yield* this.#warmGenerations.prepareScreen(model, scope);
   }).bind(this);
 
@@ -3954,7 +3958,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       yield* this.#providers.ensureProvider(provider);
       if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
       if (this.#profileClients.busy()) return yield* failed(sourceText("error.agent.sideQuestionBusy"));
-      const { model, scope, separate, current } = this.#screenModel(agent);
+      const { model, scope, separate, current } = this.#screenModel(agent, input.model);
       if (!model) return yield* failed(sourceText("error.computerUse.fastModel"));
       const usage = sideSessionUsageObserver(
         "screen-assistant",

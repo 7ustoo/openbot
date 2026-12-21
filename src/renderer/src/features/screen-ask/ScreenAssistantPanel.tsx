@@ -212,6 +212,16 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
     if (state.confirming) return;
     if (state.started || state.sharing || (await toggleShare())) microphoneToggle();
   }
+  function startAsSaved(signal: AbortSignal) {
+    const glide = props.workspace.glide;
+    if (glide?.microphone && voice.muted()) microphoneToggle();
+    if (!glide?.screen || state.sharing) return;
+    const share = () => {
+      if (!signal.aborted && !state.sharing) void toggleShare();
+    };
+    if (document.hasFocus()) share();
+    else window.addEventListener("focus", share, { once: true, signal });
+  }
   function typeRequest() {
     closeAfterWork = false;
     setState((next) => {
@@ -273,7 +283,10 @@ export function ScreenAssistantPanel(props: { workspace: ScreenAskWorkspace; onC
       }
     };
     window.addEventListener("keydown", key);
+    const started = new AbortController();
+    startAsSaved(started.signal);
     return () => {
+      started.abort();
       unlisten();
       consentFades.stop();
       window.removeEventListener("keydown", key);
