@@ -92,6 +92,7 @@ let dragRejected = false;
 let systemDialog = false;
 let renameDuringRead = false;
 let ended = 0;
+let started = 0;
 let releaseCount = 0;
 const daemon = createServer((socket) => {
   sockets.add(socket);
@@ -111,7 +112,9 @@ const daemon = createServer((socket) => {
       if (message.method === "call") {
         const { name, args } = message;
         assert.ok(typeof name === "string" && isDynamicRecord(args));
-        if (name === "list_windows") {
+        if (name === "start_session") started++;
+        else if (name === "end_session") ended++;
+        else if (name === "list_windows") {
           events.emit("windows");
           const front = {
             ...target,
@@ -1934,7 +1937,7 @@ try {
   assert.equal(latest().busy, false);
   assert.equal(driver.active(), false);
   assert.equal(tap.sessions().length, 0);
-  assert.ok(ended > 0 && releaseCount > 0);
+  assert.ok(started > 0 && ended > 0 && releaseCount > 0);
   checked("Timed transforms and Stop release the driver session");
   const initial = requests.length;
   plans.push({ hold: true }, { mode: "ignore" }, { mode: "done", reply: "Ready" });

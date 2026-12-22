@@ -450,7 +450,11 @@ export function SettingsModal(props: SettingsModalProps) {
         </Show>
 
         <Tabs.Content value="computer-use" class="settings-modal-tab-panel" data-tab="computer-use">
-          <ComputerUseSetup variant="settings" canChangeBrowserProfileAccess={!props.chatWindow} />
+          <ComputerUseSetup
+            variant="settings"
+            canChangeBrowserProfileAccess={!props.chatWindow}
+            onRestartWhenIdle={props.onRestartWhenIdle}
+          />
         </Tabs.Content>
 
         <Show when={glideShown()}>

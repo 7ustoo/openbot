@@ -113,6 +113,7 @@ export class ModelCatalog {
     client: AgentClient,
     catalog: ProviderModelCatalog = {},
     timeoutMs?: number,
+    options: { localPiModels?: true } = {},
   ) {
     const serverModels = new Map<string, ModelListResponse["data"][number]>();
     const cursors = new Set<string>();
@@ -120,7 +121,7 @@ export class ModelCatalog {
     do {
       const response = yield* client.request(
         "model/list",
-        { limit: 100, includeHidden: true, ...(cursor ? { cursor } : {}) },
+        { limit: 100, includeHidden: true, ...options, ...(cursor ? { cursor } : {}) },
         decodeModelListResponse,
         providerCheckTimeoutMs(timeoutMs ?? (catalog.slowList ? this.#options.requestTimeoutMs : 5_000)),
       );
@@ -300,6 +301,11 @@ export class ModelCatalog {
     if ((catalog.fallback || options.quiet) && listed === 0) return false;
     yield* this.#readSource(provider, client, catalog);
     if (this.#options.client(provider) !== client) return false;
+    this.replaceProviderModels(provider, models);
+    return true;
+  });
+
+  replaceProviderModels(provider: AgentProvider, models: AgentModelOption[]): void {
     const current = this.#models;
     this.#models = withPublicIds(
       BUILT_IN_PROVIDER_DRIVERS.flatMap(({ id }) =>
@@ -307,6 +313,5 @@ export class ModelCatalog {
       ),
     );
     this.#answered.add(provider);
-    return true;
-  });
+  }
 }
