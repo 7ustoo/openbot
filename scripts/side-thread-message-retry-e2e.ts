@@ -20,7 +20,21 @@ import type { TeamApiBrowser } from "../src/main/team-api/dependencies";
 const OUT = resolve(import.meta.dirname, "../.openbot-build/side-thread-message-retry-e2e");
 const HOST_VERSION = "0.0.0-e2e";
 const OWNER = { username: "owner-user", password: "owner-password-123" };
-const root = await mkdtemp(join(tmpdir(), "openbot-side-thread-message-retry-"));
+const ROOT_VARIABLE = "OPENBOT_SIDE_THREAD_RETRY_E2E_ROOT";
+
+async function runWithOwnHome(): Promise<never> {
+  const created = await mkdtemp(join(tmpdir(), "openbot-side-thread-message-retry-"));
+  const child = Bun.spawn([process.execPath, import.meta.path], {
+    env: { ...process.env, [ROOT_VARIABLE]: created, HOME: join(created, "home") },
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  const code = await child.exited;
+  await rm(created, { recursive: true, force: true });
+  process.exit(code);
+}
+
+const root = process.env[ROOT_VARIABLE] ?? (await runWithOwnHome());
 const userData = join(root, "user-data");
 const home = join(root, "home");
 const install = join(root, "antigravity");

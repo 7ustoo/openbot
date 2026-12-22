@@ -757,6 +757,7 @@ function AgentTaskChat({
     setRetryingFailed(true);
     try {
       await retryThreadMessage(serverId, { agentId, taskId, messageId: failedMessageId });
+      setSendError(null);
       void refetchList();
       void refetchConversation();
     } catch (error) {

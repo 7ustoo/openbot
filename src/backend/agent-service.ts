@@ -10226,7 +10226,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#mailboxSync.emitQueue(input.agentId);
     this.#usageLimits.retry(input.agentId);
     this.#drain.scheduleDrain(input.agentId);
-  }).bind(this);
+  }, Effect.uninterruptible).bind(this);
 
   readonly #retryTurn = Effect.fn("AgentService.retryTurn")(function* (this: AgentService, input: RetryTurnInput) {
     const agent = yield* this.#store

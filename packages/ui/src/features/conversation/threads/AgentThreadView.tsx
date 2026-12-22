@@ -1300,35 +1300,33 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                   title={t("conversation.threads.view.failed")}
                   body={shown().body}
                   action={
-                    <Show
-                      when={props.onRetryFailed}
-                      fallback={
-                        <Show when={shown().details}>
-                          {(details) => (
-                            <CopyButton
-                              value={details()}
-                              variant="outline"
-                              size="sm"
-                              label={t("agent.error.copyDetails")}
-                              onCopyError={() => toast.error(t("app.clipboard.copyFailed"))}
-                            />
-                          )}
-                        </Show>
-                      }
-                    >
-                      {(retry) => (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          type="button"
-                          loading={retryingFailed()}
-                          loadingLabel={t("chat.retry.pending")}
-                          onClick={() => void retryFailed(retry())}
-                        >
-                          {t("common.retry")}
-                        </Button>
-                      )}
-                    </Show>
+                    <>
+                      <Show when={props.onRetryFailed}>
+                        {(retry) => (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            type="button"
+                            loading={retryingFailed()}
+                            loadingLabel={t("chat.retry.pending")}
+                            onClick={() => void retryFailed(retry())}
+                          >
+                            {t("common.retry")}
+                          </Button>
+                        )}
+                      </Show>
+                      <Show when={shown().details}>
+                        {(details) => (
+                          <CopyButton
+                            value={details()}
+                            variant="outline"
+                            size="sm"
+                            label={t("agent.error.copyDetails")}
+                            onCopyError={() => toast.error(t("app.clipboard.copyFailed"))}
+                          />
+                        )}
+                      </Show>
+                    </>
                   }
                 />
               );
