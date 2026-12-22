@@ -24,7 +24,7 @@ import { useThreadVisualReplyCard } from "./ChatVisualReply";
 import { ConversationBrowserLocation } from "./ConversationBrowserLocation";
 import { ConversationBrowserTakeover } from "./ConversationBrowserTakeover";
 import { ConversationQuestionPrompt } from "./ConversationQuestionPrompt";
-import { chatSearchOpensMessage } from "./chat-search";
+import { chatSearchMayMatch, chatSearchOpensMessage } from "./chat-search";
 import { latestVisibleAgentMessageId } from "./conversation-read-state";
 import { conversationRuntime } from "./conversation-runtime";
 import { useConversationViewScope } from "./conversation-scope";
@@ -307,7 +307,7 @@ export function ConversationThread() {
             showFullMessage={(message) =>
               threadSearchOpen() && chatSearchOpensMessage(message.body, threadSearchQuery())
             }
-            searchOpen={threadSearchOpen()}
+            searchedText={threadSearchOpen() ? (text) => chatSearchMayMatch(text, threadSearchQuery()) : undefined}
             task={current().threads.open ?? null}
             limit={current().threads.limit}
             agent={current().agent}

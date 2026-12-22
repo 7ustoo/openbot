@@ -134,6 +134,21 @@ export function chatSearchOpensMessage(text: string, query: string): boolean {
   return terms.every((term) => lower.includes(term));
 }
 
+const MARKDOWN_TARGET = /\]\([^)\n]*\)/gu;
+const NOT_LETTER = /[^\p{L}\p{N}]+/gu;
+
+export function chatSearchMayMatch(text: string, query: string): boolean {
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
+  if (terms.length === 0) return false;
+  const lower = text.toLocaleLowerCase();
+  const letters = [lower, lower.replace(MARKDOWN_TARGET, "")].map((source) => source.replace(NOT_LETTER, ""));
+  const symbols = lower.replaceAll("\\", "");
+  return terms.every((term) => {
+    const wanted = term.replace(NOT_LETTER, "");
+    return wanted ? letters.some((source) => source.includes(wanted)) : symbols.includes(term);
+  });
+}
+
 export function findChatSearchMatches(root: HTMLElement, query: string): ChatSearchMatch[] {
   const pattern = searchPattern(query);
   if (!pattern) return [];

@@ -59,6 +59,7 @@ import { ComposerSendControl } from "@openbot/ui/features/conversation/ComposerS
 import { ComposerStackCard } from "@openbot/ui/features/conversation/ComposerStackCard";
 import { ContextUsageMeter, type ContextUsageView } from "@openbot/ui/features/conversation/ContextUsage";
 import { ApprovalCard } from "@openbot/ui/features/conversation/ConversationPrompts";
+import { useCodePreviewKind } from "@openbot/ui/features/conversation/chat-chart-view";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import {
   CHAT_TIME_GAP_MS,
@@ -117,6 +118,7 @@ import { ChatRunDock, createChatRunDock } from "../ChatRunDock";
 import { createComposerRowsResize } from "../createComposerRowsResize";
 import { type AgentThreadBranchSource, BranchDivider } from "./BranchDivider";
 import { createThreadPlaceHold, drawnThreadMessage, threadMessageTop } from "./createThreadPlaceHold";
+import { drawsOtherText, threadRowText } from "./thread-search-text";
 import { canSendToThread, MAIN_THREAD_ID, type ThreadReadingPlace, type ThreadReadingPlaces } from "./thread-types";
 
 const HOLD_TEXT = {
@@ -304,7 +306,7 @@ export interface AgentThreadViewProps {
   readingPlaces?: ThreadReadingPlaces | undefined;
   leaveLatestRequest?: ThreadLeaveLatestRequest | undefined;
   showFullMessage?: ((message: AgentMessage) => boolean) | undefined;
-  searchOpen?: boolean | undefined;
+  searchedText?: ((text: string) => boolean) | undefined;
   sendShortcut?: SendShortcut | undefined;
   onCopyMessage?: ((message: AgentMessage) => void) | undefined;
   copiedMessageId?: string | null | undefined;
@@ -431,21 +433,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     if (messages.some((shown) => shown.id === place.messageId)) placeHold.start(place, false);
     else showEnd(element);
   }
-  const firstMessageId = createMemo(() => props.messages[0]?.id);
-  createEffect(
-    () => {
-      const firstId = firstMessageId();
-      return {
-        firstId,
-        taskId: untrack(() => props.task?.id),
-        place: scroller && !atEnd ? placeInView(scroller) : undefined,
-      };
-    },
-    ({ firstId, taskId, place }, previous) => {
-      if (!place || placeToRestore || !previous?.firstId) return;
-      if (previous.taskId === taskId && previous.firstId !== firstId) placeHold.start(place, true);
-    },
-  );
   function loadOlderNearTop(element: HTMLElement): void {
     const older = untrack(() => props.olderMessages);
     if (!older || older.loading || placeHold.waiting()) return;
@@ -888,20 +875,24 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     if (!untrack(drawnKeepIds).has(messageId)) setDrawnKeepIds((ids) => new Set(ids).add(messageId));
   };
   const shownById = createMemo(() => new Map(shownRows().map((message) => [message.id, message])));
-  const matchesSearch = (message: AgentMessage | undefined) => {
-    const shown = shownTeammateAnswer(message);
-    return shown !== undefined && props.showFullMessage?.(shown) === true;
+  const codePreviewKind = useCodePreviewKind();
+  const quotedName = (quoted: AgentMessage) =>
+    quoted.meetSpeaker ?? t(quoted.author === "you" ? "chat.message.you" : "chat.message.agentFallback");
+  const searchedRow = (message: AgentMessage, matches: (text: string) => boolean) => {
+    if (message.kind === "thinking") return false;
+    if (message.kind !== undefined && message.kind !== "text") return true;
+    if (message.body.trim() === "" || (message.attachments?.length ?? 0) > 0) return true;
+    if (message.imageGeneration || message.videoGeneration || message.voiceRecording) return true;
+    if (agentMessageMarker(message) || changeMarker(message)) return true;
+    const quoted = shownTeammateAnswer(referenced(message));
+    if ([message, quoted].some((shown) => shown && drawsOtherText(shown.body, codePreviewKind))) return true;
+    const quote = quoted && { name: quotedName(quoted), body: quoted.body };
+    return matches(threadRowText(shownTeammateAnswer(message) ?? message, quote, t));
   };
-  const searchedRow = (message: AgentMessage) =>
-    matchesSearch(message) ||
-    matchesSearch(referenced(message)) ||
-    (message.kind !== undefined && message.kind !== "text" && message.kind !== "thinking") ||
-    (message.attachments?.length ?? 0) > 0 ||
-    Boolean(agentMessageMarker(message)) ||
-    Boolean(changeMarker(message));
   const searchedRows = createMemo(() => {
-    const searched = props.searchOpen
-      ? shownRows().flatMap((message, index) => (searchedRow(message) ? [index] : []))
+    const matches = props.searchedText;
+    const searched = matches
+      ? shownRows().flatMap((message, index) => (searchedRow(message, matches) ? [index] : []))
       : [];
     const indexes = shownIndexById();
     const kept = [...drawnKeepIds()].flatMap((id) => indexes.get(id) ?? []);
@@ -921,6 +912,23 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     onListScroll: placeHold.noteListScroll,
     onRowsPlaced: placeHold.settle,
   });
+  const firstMessageId = createMemo(() => props.messages[0]?.id);
+  createEffect(
+    () => {
+      const firstId = firstMessageId();
+      const virtualized = messageVirtualizer.isVirtualized();
+      return {
+        firstId,
+        virtualized,
+        taskId: untrack(() => props.task?.id),
+        place: scroller && !atEnd ? placeInView(scroller) : undefined,
+      };
+    },
+    ({ firstId, virtualized, taskId, place }, previous) => {
+      if (!place || placeToRestore || !previous?.firstId || previous.taskId !== taskId) return;
+      if (previous.firstId !== firstId || previous.virtualized !== virtualized) placeHold.start(place, true);
+    },
+  );
   const drawnRows = createMemo(() =>
     messageVirtualizer.getVirtualItems().flatMap((item) => shownById().get(String(item.key)) ?? []),
   );
