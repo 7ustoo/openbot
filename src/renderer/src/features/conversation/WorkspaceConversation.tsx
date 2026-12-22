@@ -21,7 +21,7 @@ import type { UsageLimitAskCardProps } from "@openbot/ui/features/conversation/B
 import { unloadedHistory } from "@openbot/ui/features/conversation/ChatScrollRail";
 import { sidebarAgentWaits } from "@openbot/ui/features/sidebar/sidebar-agent-states";
 import { useText } from "@openbot/ui/text";
-import { createMemo } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import { findPromptMessage } from "../../app-message-projection";
 import { ProviderSignInDialogs } from "../../components/ProviderSignInDialogs";
 import { useNavigation } from "../../navigation";
@@ -49,6 +49,10 @@ import { useConnectors } from "../connectors/connectors-context";
 import { useCustomAgents } from "../custom-agents/custom-agents-context";
 import { useCustomProviders } from "../custom-providers/custom-providers-context";
 import { useDashboardPageOpener } from "../dashboard/dashboard-page-opener";
+import { isSetupStarted } from "../onboarding/first-run-profile";
+import { specialistTasks } from "../onboarding/first-run-specialist-tasks";
+import { specialistRole } from "../onboarding/first-run-specialists";
+import { useSetup } from "../onboarding/onboarding-context";
 import { useRemoteDesktop } from "../remote-desktop/remote-desktop-context";
 import { useServerActions } from "../servers/server-actions";
 import {
@@ -74,6 +78,7 @@ import { useConversation } from "./conversation-context";
 import { useConversationController } from "./conversation-controller-context";
 import type { ConversationThreads } from "./conversation-types";
 import { useDesktopMediaApproval } from "./desktop-media-approval";
+import { FirstChatPrompt } from "./FirstChatPrompt";
 import { readerCanDeleteMessage } from "./message-delete-access";
 import { trackUsageLimitShown, usageLimitAskFrom } from "./usage-limit-ask";
 
@@ -413,6 +418,49 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     return agentId ? searchAgentThreadMessages(agentId, query) : Promise.resolve([]);
   }
   const { t } = useText();
+  const setup = useSetup();
+  const welcome = createMemo(() => {
+    const target = setup.firstChat();
+    if (
+      !target ||
+      target.action === "resuming" ||
+      target.accountId !== props.account().id ||
+      target.serverId !== activeServer()?.id
+    )
+      return;
+    return target;
+  });
+  createEffect(
+    () => {
+      const target = welcome();
+      const after = target?.action === "start" ? target.after : undefined;
+      return (
+        target &&
+        conversations[target.agentId]?.messages.some(
+          (message) => message.author === "you" && (!after || !message.createdAt || message.createdAt > after),
+        )
+      );
+    },
+    (answered) => {
+      if (!answered) return;
+      const target = untrack(welcome);
+      if (target?.reviewOnly) return;
+      if (target?.action === "start") setup.setFirstChat({ ...target, reviewOnly: true, askNotify: true });
+      else if (target && isSetupStarted(target.draft)) setup.setFirstChat({ ...target, reviewOnly: true });
+      else setup.setFirstChat(undefined);
+    },
+  );
+  const firstChat = createMemo(() => {
+    const target = welcome();
+    const agent = activeAgent();
+    if (!target || target.agentId !== agent?.id || target.threadId !== agent.threadId) return;
+    return () => <FirstChatPrompt target={target} />;
+  });
+  const firstTasks = createMemo(() => {
+    const agent = activeAgent();
+    const role = agent && canChatWithAgent(agent.id) ? specialistRole(agent.avatarSeed) : undefined;
+    return role && specialistTasks(t, role);
+  });
   const agentTasks = useAgentTasks();
   const mainQueue = createMemo(() => {
     const agent = activeAgent();
@@ -498,6 +546,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   return (
     <>
       <Conversation
+        firstChat={firstChat()}
+        firstTasks={firstTasks()}
         contextState={contextStates()[activeAgent()?.id ?? ""]}
         meetEnabled={platform.appInfo()?.meetEnabled}
         platform={platform.appInfo()?.platform}
