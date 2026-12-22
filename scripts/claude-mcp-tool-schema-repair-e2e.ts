@@ -112,6 +112,13 @@ await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
 const address = server.address();
 assert(address && typeof address !== "string");
 const base = `http://127.0.0.1:${address.port}`;
+const redirector = createServer((_request, response) => {
+  response.writeHead(307, { location: `${base}/broken` }).end();
+});
+await new Promise<void>((done) => redirector.listen(0, "127.0.0.1", done));
+const redirectorAddress = redirector.address();
+assert(redirectorAddress && typeof redirectorAddress !== "string");
+const movedBase = `http://127.0.0.1:${redirectorAddress.port}`;
 
 function asTransport(inner: StreamableHTTPClientTransport): Transport {
   const transport: Transport = {
@@ -207,7 +214,7 @@ try {
         }),
     },
   });
-  const save = (name: string, path: string): McpServerConfig =>
+  const save = (name: string, path: string, origin = base): McpServerConfig =>
     store.save({
       id: "",
       name,
@@ -218,13 +225,14 @@ try {
       env: [],
       envPassthrough: [],
       workingDirectory: "",
-      url: `${base}${path}`,
+      url: `${origin}${path}`,
       headers: [{ key: "X-Api-Key", value: API_KEY }],
     });
   const good = save("good", "/good");
   const broken = save("broken", "/broken");
   const brokenEvents = save("broken-events", "/broken-events");
   const slow = save("slow-broken", "/slow-broken");
+  const moved = save("moved", "/mcp", movedBase);
 
   const before = await strictList(broken.url, { "X-Api-Key": API_KEY });
   assert("error" in before, "a strict client must refuse the broken list without the repair");
@@ -278,6 +286,15 @@ try {
   assert("url" in healthy && !healthy.proxied && healthy.url === good.url);
   checks.push({ name: "Codex agents and healthy servers keep the direct path", evidence: { codex, healthy } });
 
+  const movedProbe = await Effect.runPromise(inspectMcpServer(moved, 10_000));
+  assert.match(movedProbe.error ?? "", /307/u, "the probe must not follow a redirect to another origin");
+  const movedEndpoint = await runCauseEffect(gateway.endpoint(moved, "agent-claude"));
+  assert("url" in movedEndpoint && !movedEndpoint.proxied && movedEndpoint.url === moved.url);
+  checks.push({
+    name: "a server that redirects to another origin keeps the direct path",
+    evidence: { proxied: movedEndpoint.proxied, probeError: movedProbe.error },
+  });
+
   const late = await runCauseEffect(gateway.endpoint(slow, "agent-claude"));
   assert("url" in late && !late.proxied, "a slow check must not hold the agent start");
   assert.deepEqual(refreshes, [], "no refresh before the slow check ends");
@@ -300,6 +317,7 @@ try {
   if (gateway) await runCauseEffect(gateway.close());
   database.close();
   server.close();
+  redirector.close();
   await rm(folder, { recursive: true, force: true });
 }
 

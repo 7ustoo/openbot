@@ -299,7 +299,8 @@ export class McpOAuthProxy {
     if (!target) return refuseRequests(response, method, read, sourceText("error.backend.mcpOAuthSignInNeeded"));
     const client = this.#options.client;
     const named = read && client ? yield* mcpSync(() => withClientInfo(read, request, client, agentKey)) : read;
-    const approves = agentKey !== null && this.#options.approve !== undefined && googleServer(target.url);
+    const approves =
+      agentKey !== null && this.#options.approve !== undefined && target.token !== null && googleServer(target.url);
     const hidesForms =
       named !== null && agentKey !== null && (approves || this.#options.hidesElicitation?.(agentKey) === true);
     const body =
