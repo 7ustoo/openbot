@@ -207,6 +207,20 @@ serveFakeAcpAgent(
         }, toolMs);
         return;
       }
+      if (text === "tool-ask") {
+        const toolCall = { toolCallId: "tool-ask-1", title: "Delete old builds", kind: "execute" as const };
+        peer.update(sessionId, { sessionUpdate: "tool_call", ...toolCall, status: "pending" });
+        const options = [
+          { optionId: "allow", name: "Allow", kind: "allow_once" },
+          { optionId: "reject", name: "Reject", kind: "reject_once" },
+        ];
+        void peer.ask("session/request_permission", { sessionId, toolCall, options }).then(() => {
+          peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "tool-ask-1", status: "completed" });
+          peer.say(sessionId, "asked");
+          peer.reply(request, { stopReason: "end_turn" });
+        });
+        return;
+      }
       if (text === "stream") {
         peer.say(sessionId, "first part");
         setTimeout(() => {

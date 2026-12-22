@@ -8,6 +8,7 @@ import { AcpAgentClient } from "../src/backend/acp-client";
 import {
   type AcpCustomEndpoint,
   type AcpFlavor,
+  CURSOR_ACP_FLAVOR,
   customAgentFlavor,
   DEFAULT_ACP_FLAVOR,
   DEVIN_ACP_FLAVOR,
@@ -19,7 +20,7 @@ import { ANTIGRAVITY_ACP_FLAVOR } from "../src/backend/acp-flavor-antigravity";
 import { OPENCODE_ACP_FLAVOR } from "../src/backend/acp-flavor-opencode";
 import { type AgentClient, ProviderSessionBusyError } from "../src/backend/agent-client";
 import { runCauseEffect } from "../src/backend/effect-boundary";
-import { type AppServerNotification, getString, isRecord } from "../src/backend/protocol";
+import { type AppServerNotification, type AppServerRequest, getString, isRecord } from "../src/backend/protocol";
 import { installFakeAgent, readJsonl, runTurn, startThread, stopClients, type TurnResult } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/acp-turn-stall-e2e");
@@ -71,6 +72,16 @@ interface Report {
   };
   tool?: { status: string | null; elapsedMs: number };
   openTool?: { longToolStatus: string | null; hangStatus: string | null; error: string | null; elapsedMs: number };
+  cursorOpenStep?: {
+    longStepStatus: string | null;
+    hangStatus: string | null;
+    error: string | null;
+    elapsedMs: number;
+    next: string | null;
+    askStatus: string | null;
+    askReply: string;
+    askElapsedMs: number;
+  };
   stop?: { status: string | null; elapsedMs: number; next: string | null };
   stream?: { deltaBeforeCompletion: boolean; reply: string };
   antigravity?: { stalled: boolean; stopStatus: string | null };
@@ -117,7 +128,7 @@ const report: Report = { passed: false };
 const clients: AgentClient[] = [];
 
 async function open(
-  provider: "opencode" | "antigravity" | "cline" | "grok" | "mistral" | "hermes",
+  provider: "opencode" | "antigravity" | "cursor" | "cline" | "grok" | "mistral" | "hermes",
   flavor: AcpFlavor,
   log: string,
   env: Readonly<Record<string, string>> = {},
@@ -542,6 +553,51 @@ try {
   );
   assert.ok(openTool.elapsedMs >= TOOL_MS * 2, "The open tool call was ended at the open tool limit, not before.");
   assert.ok(openTool.elapsedMs < TOOL_MS * 6, "The open tool call did not hold the turn much past its limit.");
+
+  assert.equal(CURSOR_ACP_FLAVOR.openToolStallMs, 30 * 60_000, "Cursor ends a silent open step after 30 minutes.");
+  const cursorLimitMs = TOOL_MS * 2;
+  const cursor = await open(
+    "cursor",
+    { ...CURSOR_ACP_FLAVOR, openToolStallMs: cursorLimitMs, trustFolder: () => {} },
+    join(root, "cursor-open-step.jsonl"),
+  );
+  const answerLate = (request: AppServerRequest) => {
+    if (request.method.endsWith("/requestApproval"))
+      setTimeout(() => cursor.respond(request.id, { decision: "accept" }), cursorLimitMs + STALL_MS * 2);
+  };
+  cursor.on("request", answerLate);
+  const cursorThread = await startThread(cursor, { cwd: workspace });
+  const cursorLongThread = await startThread(cursor, { cwd: workspace });
+  const cursorAskThread = await startThread(cursor, { cwd: workspace });
+  const [cursorHang, cursorLong, cursorAsk] = await Promise.all([
+    timed(() => runTurn(cursor, cursorThread, { text: "tool-hang", timeoutMs: TOOL_MS * 10 })),
+    runTurn(cursor, cursorLongThread, { text: "tool" }),
+    timed(() => runTurn(cursor, cursorAskThread, { text: "tool-ask", timeoutMs: TOOL_MS * 10 })),
+  ]);
+  cursor.off("request", answerLate);
+  const cursorNext = await runTurn(cursor, cursorThread);
+  report.cursorOpenStep = {
+    longStepStatus: cursorLong.status,
+    hangStatus: cursorHang.value.status,
+    error: cursorHang.value.error,
+    elapsedMs: cursorHang.elapsedMs,
+    next: cursorNext.status,
+    askStatus: cursorAsk.value.status,
+    askReply: cursorAsk.value.reply,
+    askElapsedMs: cursorAsk.elapsedMs,
+  };
+  assert.equal(cursorLong.status, "completed", "A silent Cursor step shorter than the limit still completes.");
+  assert.equal(cursorHang.value.status, "failed", "A Cursor step that never ends fails the turn.");
+  assert.equal(
+    cursorHang.value.error,
+    sourceText("error.agent.stepStalled", { detail: sourceText("status.agent.informationGathering") }),
+    "The error names the open Cursor step.",
+  );
+  assert.ok(cursorHang.elapsedMs >= cursorLimitMs, "The Cursor turn was not ended before the open step limit.");
+  assert.equal(cursorNext.status, "completed", "The next Cursor message runs after the stalled step.");
+  assert.ok(cursorAsk.elapsedMs > cursorLimitMs, "The approval waited longer than the open step limit.");
+  assert.equal(cursorAsk.value.status, "completed", "A Cursor step that waits for the user stays open.");
+  assert.equal(cursorAsk.value.reply, "asked", "The Cursor turn goes on after the user's answer.");
 
   const stopThread = await startThread(client, { cwd: workspace });
   const stopping = timed(() => runTurn(client, stopThread, { text: "hang", timeoutMs: 30_000 }));
