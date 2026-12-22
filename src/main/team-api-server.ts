@@ -2128,14 +2128,7 @@ export class TeamApiServer {
                 connection.capabilities.has(LIVE_VOICE_CAPABILITY) &&
                 client.readyState === webSockets.WebSocket.OPEN,
             ),
-          mayChat: (memberId, agentId) => {
-            const current = this.#options.store.getMember(memberId);
-            return (
-              current !== null &&
-              !current.disabled &&
-              agentAccessRank(this.agentLevel(current, agentId)) >= agentAccessRank("chat")
-            );
-          },
+          mayChat: (memberId, agentId) => this.#mayChat(memberId, agentId),
         })) === "handled"
       )
         return;
@@ -3866,6 +3859,13 @@ export class TeamApiServer {
           owners.addedBy(mcpServerId, memberId),
         ),
     };
+  }
+
+  #mayChat(memberId: string, agentId: string): boolean {
+    const { store } = this.#options;
+    if (!store.getIdentity()) return false;
+    const member = store.getMember(memberId) ?? store.listMembers().find((candidate) => candidate.id === memberId);
+    return !!member && !member.disabled && agentAccessRank(this.agentLevel(member, agentId)) >= agentAccessRank("chat");
   }
 
   #accessMember(member: AccessMember | string): AccessMember {
