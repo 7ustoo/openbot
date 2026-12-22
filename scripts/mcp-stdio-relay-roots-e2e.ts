@@ -154,7 +154,13 @@ async function scenario(supportsRoots: boolean) {
       result: { content: [{ type: "text", text: supportsRoots ? JSON.stringify(providerRoots) : "-32601" }] },
     });
     report.checks.push(supportsRoots ? "Provider without GET replies on POST" : "Provider without roots");
-    if (!supportsRoots) return;
+    if (!supportsRoots) {
+      const events = await openEvents();
+      await owned(local);
+      events.close();
+      report.checks.push("OpenBot call with GET and no provider roots");
+      return;
+    }
     const events = await openEvents();
     const { reader } = events;
     const [withEvents] = await Promise.all([

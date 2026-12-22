@@ -298,13 +298,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       if (closing || !target) return resume(Effect.succeed(null));
       const id = `openbot-${randomBytes(12).toString("hex")}`;
       const forget = () => {
-        const removed = target.output.own.delete(id);
-        if (!target.output.own.size) {
-          for (const [rootId, forwarded] of target.output.transport?.forwardedRoots ?? []) {
-            if (forwarded.call === null) target.output.transport?.forwardedRoots.delete(rootId);
-          }
-        }
-        return removed;
+        return target.output.own.delete(id);
       };
       target.output.own.set(id, (answer) => {
         forget();
@@ -494,7 +488,7 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
         const relatedCall =
           output.handshake?.supportsRoots && output.pending.size === 1 && call?.[1] === "tools/call" ? call[0] : null;
         if (output.handshake?.supportsRoots) forwardRoots(request, relatedCall);
-        else refuseRoots(request);
+        else answerRoots(request);
         continue;
       }
       if ((isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) && message.id !== undefined) {
