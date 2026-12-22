@@ -534,6 +534,7 @@ import type { WorkflowTools } from "./workflows/workflow-tools";
 import { type MediaImageRole, type MediaPictureRole, mediaInputText } from "./workflows/workflow-walk";
 import type { WorkflowRunEnd } from "./workflows/workflows";
 import {
+  findWorkspacePath,
   listWorkspaceDirectory,
   type ResolvedSharedFile,
   resolveSharedFile,
@@ -6820,6 +6821,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     ).pipe(
       Effect.mapError(
         (failure) => new AgentLifecycleFailed({ operation: "resolve local workspace file", cause: failure.cause }),
+      ),
+    );
+  }).bind(this);
+
+  readonly findWorkspacePath = Effect.fn("AgentService.findWorkspacePath")(function* (
+    this: AgentService,
+    agentId: string,
+    inputPath: string,
+  ) {
+    const agent = yield* lifecycleStep("find workspace agent", () => this.#agentForFile(agentId));
+    return yield* findWorkspacePath(agent, inputPath).pipe(
+      Effect.mapError(
+        (failure) => new AgentLifecycleFailed({ operation: "find workspace path", cause: failure.cause }),
       ),
     );
   }).bind(this);
