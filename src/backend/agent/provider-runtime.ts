@@ -1737,7 +1737,7 @@ export class ProviderRuntime implements ProviderPort {
     const providers = BUILT_IN_PROVIDER_DRIVERS.map((driver) => driver.id);
     const startable = providers.filter((provider) => !this.#off.has(provider) && !this.#startStopped(provider));
     if (startable.includes("opencode") && this.#startWait("opencode"))
-      yield* this.#startProvider("opencode", { refreshRuntimeInBackground: true }).pipe(
+      yield* this.#startProvider("opencode", {}).pipe(
         Effect.ignore,
         Effect.forkIn(this.#scope, { startImmediately: true }),
       );

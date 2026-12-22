@@ -4624,6 +4624,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         throw new Error(sourceText("error.agent.initialMessageTooLong"));
       return text;
     });
+    yield* this.#awaitStartingProvider(input.provider);
     let agent = yield* this.#store
       .createAgent(input, profileOperationId)
       .pipe(
@@ -4675,7 +4676,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     needsModel: boolean,
     startOnRunnableProvider = false,
   ) {
-    const assign = this.#endpoints
+    return this.#endpoints
       .runExclusive(() =>
         Effect.gen({ self: this }, function* () {
           const available = this.#endpoints.available();
@@ -4742,21 +4743,27 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           (failure) => new AgentLifecycleFailed({ operation: "assignNewAgentModel", cause: failure.cause }),
         ),
       );
-    return Effect.suspend(() => this.#awaitStartingProvider(input.provider)).pipe(Effect.andThen(assign));
   }
 
   readonly #releaseLostTasks = Effect.fn("AgentService.releaseLostTasks")(function* (this: AgentService) {
     for (const [taskId, agentId] of this.#tasksToRelease) {
-      if (this.#providers.startsLate(this.#store.providerOf(agentId) ?? "codex")) continue;
+      const recovering = this.#mailbox
+        .unresolvedDeliveries()
+        .some(({ delivery }) => delivery.recipientAgentId === agentId && this.#boot.awaitsRecovery(delivery.id));
+      if (recovering || this.#providers.startsLate(this.#store.providerOf(agentId) ?? "codex")) continue;
       this.#tasksToRelease.delete(taskId);
       yield* this.#tasks.releaseAfterLostWork(taskId);
     }
   });
 
-  #awaitStartingProvider(chosen: AgentProvider | undefined): Effect.Effect<void> {
+  readonly #awaitStartingProvider = Effect.fn("AgentService.awaitStartingProvider")(function* (
+    this: AgentService,
+    chosen: AgentProvider | undefined,
+  ) {
     const anyProvider = !chosen && this.#startingChoice() === null;
-    return this.#providers.awaitLateStarts(anyProvider ? undefined : (chosen ?? this.#preference().provider));
-  }
+    yield* this.#providers.awaitLateStarts(anyProvider ? undefined : (chosen ?? this.#preference().provider));
+    if (this.#stopping) yield* Effect.interrupt;
+  });
 
   #startingModels(): AgentModelOption[] {
     return this.#endpoints
@@ -4819,6 +4826,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       workspaceOnly?: boolean;
     },
   ) {
+    yield* this.#awaitStartingProvider(input.provider);
     let agent = yield* this.#store
       .createAgent(input)
       .pipe(
@@ -6957,6 +6965,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (options.rosterLoaded) yield* options.rosterLoaded;
     if (options.beforeProviderStart) yield* options.beforeProviderStart;
     if (this.#stopping) return;
+    const openCodeStartsLate = this.#providers.startsLate("opencode");
     const starting = yield* this.#providers.start().pipe(
       Effect.mapError((error) => new AgentLifecycleFailed({ operation: "start providers", cause: error.cause })),
       Effect.forkIn(this.#scope, { startImmediately: true }),
@@ -6968,7 +6977,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       for (const agent of this.#store.list()) this.#mailboxSync.emitQueue(agent.id);
     });
     for (const agent of this.#store.list())
-      for (const taskId of this.#tasks.openTaskIds(agent.id)) this.#tasksToRelease.set(taskId, agent.id);
+      for (const taskId of this.#tasks.openTaskIds(agent.id))
+        if (openCodeStartsLate) this.#tasksToRelease.set(taskId, agent.id);
+        else yield* this.#tasks.releaseAfterLostWork(taskId);
     yield* this.#releaseLostTasks();
     yield* this.#routines
       .resumePendingRuns(this.#forkRoutineRun)

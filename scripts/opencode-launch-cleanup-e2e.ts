@@ -43,6 +43,7 @@ interface Report {
   launches: LaunchReport[];
   fewListsStartedWhileLocked?: boolean;
   duringWait?: { refreshedWhileLocked: boolean; newAgentProvider: string; lostThreadState: string | undefined };
+  onlyAgentProvider?: string;
   stopMs?: number;
   error?: string;
 }
@@ -106,6 +107,17 @@ function openService(on: readonly AgentProviderId[]) {
   };
   return { agents, close, loadStores };
 }
+
+const createAgent = (service: ReturnType<typeof openService>, name: string) =>
+  runCauseEffect(
+    service.agents.createAgent({
+      name,
+      description: "Made while OpenCode waits.",
+      avatarSeed: "new",
+      avatarHue: null,
+      initialMessage: "Hello.",
+    }),
+  );
 
 const lock = new DatabaseSync(databasePath);
 try {
@@ -211,15 +223,7 @@ try {
   );
   await runCauseEffect(waiting.agents.refreshProviders({ automatic: false }));
   const refreshedWhileLocked = lock.isTransaction;
-  const created = runCauseEffect(
-    waiting.agents.createAgent({
-      name: "New",
-      description: "Made while OpenCode waits.",
-      avatarSeed: "new",
-      avatarHue: null,
-      initialMessage: "Hello.",
-    }),
-  );
+  const created = createAgent(waiting, "New");
   await delay(LOCK_MS);
   lock.exec("ROLLBACK");
   const newAgent = await created;
@@ -236,12 +240,31 @@ try {
 
   addOldLists(lock);
   lock.exec("BEGIN IMMEDIATE");
+  const quiet = openService(["opencode"]);
+  await runCauseEffect(quiet.agents.initialize());
+  const only = createAgent(quiet, "Only");
+  await delay(1_000);
+  lock.exec("ROLLBACK");
+  report.onlyAgentProvider = (await only).provider ?? "";
+  assert.equal(report.onlyAgentProvider, "opencode", "A new agent must get a model of the late provider.");
+  await quiet.close();
+
+  addOldLists(lock);
+  lock.exec("BEGIN IMMEDIATE");
   const stopped = openService(["opencode"]);
   await runCauseEffect(stopped.agents.initialize());
+  const agentsBefore = stopped.agents.listAgents().length;
+  const abandoned = createAgent(stopped, "Abandoned").catch(() => null);
+  await delay(300);
   const stopAt = Date.now();
   await stopped.close();
   report.stopMs = Date.now() - stopAt;
+  await abandoned;
   lock.exec("ROLLBACK");
+  const reopened = openService(["opencode"]);
+  await reopened.loadStores();
+  assert.equal(reopened.agents.listAgents().length, agentsBefore, "A stop must not leave a half-made agent.");
+  await reopened.close();
   assert.ok(report.stopMs < 5_000, "A stop must end the wait.");
   assert.equal(report.fewListsStartedWhileLocked, true, "With few lists, OpenCode must start as before.");
   report.passed = true;
