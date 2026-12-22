@@ -2634,6 +2634,53 @@ try {
     return { answer };
   });
 
+  await check("a quiet result turn stays quiet through its continuation, and a confirmed answer does not", async () => {
+    const lead = await createAgent("Quietlead");
+    const helper = await createAgent("Quiethelper");
+    const resultTurns = async (label: string, firstAnswer: string) => {
+      const since = current.events.length;
+      const result = plan({
+        steps: [],
+        answer: `The ${label} log is stored. ${plan(
+          { steps: [["Store the log", "pending"]], commands: ["store log"], answer: firstAnswer },
+          { steps: [["Store the log", "completed"]], commands: ["check log"], answer: "[[no-update]]" },
+        )}`,
+      });
+      await send(
+        lead.id,
+        `Store the ${label} log. ${plan({
+          steps: [],
+          answer: `I asked for the ${label} log.`,
+          calls: [{ tool: "send_message", arguments: { recipientAgentIds: [helper.id], text: result } }],
+        })}`,
+      );
+      const completions = () =>
+        current.events
+          .slice(since)
+          .flatMap((event) => (event.type === "turn-completed" && event.agentId === lead.id ? [event] : []));
+      await waitFor(`the lead's ${label} turns`, () => completions().length === 3);
+      return completions().map((event) => ({ quiet: event.quiet === true, continues: event.continues === true }));
+    };
+    const notes = () => chatMessages(lead.id).filter((message) => message.id.endsWith(":answer-confirmed")).length;
+
+    const silent = await resultTurns("silent", "[[no-update]]");
+    assert.deepEqual(silent[1]?.continues, true, "The open plan step continues the result turn.");
+    assert.deepEqual(silent[2], { quiet: true, continues: false }, "The continuation of a quiet turn ends quiet.");
+    assert.equal(notes(), 0, "No confirmation line shows with no answer above it.");
+
+    const answered = await resultTurns("answered", "The answered log is stored.");
+    assert.deepEqual(answered[2], { quiet: false, continues: false }, "A confirmed answer still notifies the user.");
+    assert.equal(notes(), 1, "The confirmation line shows below the answer.");
+    assert.ok(
+      !chatMessages(lead.id).some(
+        (message) => message.author === "assistant" && message.text.includes("[[no-update]]"),
+      ),
+      "The marker is not in the chat.",
+    );
+    for (const agent of [lead, helper]) await runCauseEffect(current.service.deleteAgent(agent.id));
+    return { silent, answered };
+  });
+
   await check("a continuation that changes the result gives its new answer as the request's answer", async () => {
     const agent = await createAgent("Corrector");
     const checks = loggedChecks().length;

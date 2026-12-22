@@ -4035,12 +4035,16 @@ export class TurnLifecycle {
       if (deliveries.some((delivery) => delivery.delivery.sender.kind === "agent")) {
         dropPlaceholderAnswers(snapshot, turnId, this.#answeredEachTeammateRequest(deliveries));
       }
-      const droppedConfirmation = continuesRequest(deliveries, turnId) && dropNoUpdateAnswers(snapshot, turnId);
+      const settles = outcome === "completed" && reportedFailure === undefined;
+      const earlierAnswer = this.#earlierAnswer(agentId, turnId, deliveries, snapshot);
+      const endsQuietChain =
+        settles && earlierAnswer === undefined && !deliveries.some(({ delivery }) => delivery.sender.kind === "user");
+      const droppedConfirmation =
+        !endsQuietChain && continuesRequest(deliveries, turnId) && dropNoUpdateAnswers(snapshot, turnId);
       const answerText = latestTurnAnswer(snapshot.messages, turnId)?.text;
       const resultSent = (delivery: QueueDelivery) =>
         !this.#conversation.isExecutionThread(snapshot.threadId) &&
         this.#sendsResult(agentId, turnId, delivery, deliveries, answerText);
-      const settles = outcome === "completed" && reportedFailure === undefined;
       if (routineRun && !settles) this.#hooks.forgetRoutineSource(threadId);
       const lateResult =
         settles &&
@@ -4080,10 +4084,7 @@ export class TurnLifecycle {
       if (!quiet) this.#quietChannelTurns.delete(turnId);
       const latestAssistant = latestTurnAnswer(snapshot.messages, turnId);
       const confirmsAnswer =
-        settles &&
-        droppedConfirmation &&
-        latestAssistant === undefined &&
-        this.#earlierAnswer(agentId, turnId, deliveries, snapshot) !== undefined;
+        settles && droppedConfirmation && latestAssistant === undefined && earlierAnswer !== undefined;
       if (confirmsAnswer)
         for (const { delivery } of deliveries)
           yield* this.#mailbox.confirmPlanTurn(delivery.id, turnId).pipe(toTurnOperationFailed);
