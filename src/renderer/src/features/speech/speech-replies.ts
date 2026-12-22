@@ -42,7 +42,7 @@ import { voiceServer, voiceServerLoaded } from "./voice-server";
 const DICTATION_LIFETIME_MS = 10 * 60_000;
 const ANSWER_LOOKUP_LIMIT = 50;
 const LATER_REPLY_BYTES = 600;
-const SENTENCE = /[^.!?…。！？]+(?:[.!?…。！？]+|$)\s*/gu;
+const SENTENCE = /[^.!?…。！？\n]+(?:[.!?…。！？]+|\n|$)\s*/gu;
 
 export interface ChannelReplyView {
   messages: readonly ChannelMessage[];
@@ -74,6 +74,7 @@ interface DictatedMessage {
 interface FollowedCall {
   message: DictatedMessage;
   since: number;
+  hostTime: boolean;
   turns: Set<string>;
   spoken: Set<string>;
 }
@@ -305,6 +306,7 @@ export function readDictatedReplies(
   }
   if (event.type === "conversation-page") {
     prepareReplyAndReadUpdates(event.page.messages, { serverId, agentId: event.page.agentId });
+    readShownReports(event.page.messages, { serverId, agentId: event.page.agentId });
     return;
   }
   if (event.type === "queue-changed") {
@@ -357,7 +359,7 @@ function followCall(key: string, message: DictatedMessage): void {
   const later = { ...message, turnId: undefined, prepared: undefined };
   const call = followed.get(key);
   if (call) call.message = later;
-  else followed.set(key, { message: later, since: Number.POSITIVE_INFINITY, turns: new Set(), spoken: new Set() });
+  else followed.set(key, { message: later, since: Date.now(), hostTime: false, turns: new Set(), spoken: new Set() });
 }
 
 export function stopFollowingReplies(agent: SpeechAgent): void {
@@ -399,7 +401,7 @@ function readShownReports(messages: readonly ConversationMessage[], agent: Speec
     for (const listener of replyStartListeners) listener(agent);
     const ended = replyEndedUnlessDropped(agent);
     void readAfterReadings(
-      laterReplySpeech(report.text),
+      laterReplySpeech(report.text, call.message.language),
       { ...agent, messageId: report.id },
       call.message.language,
       "voice_conversation",
@@ -407,16 +409,30 @@ function readShownReports(messages: readonly ConversationMessage[], agent: Speec
   }
 }
 
-function laterReplySpeech(markdown: string): string {
+function laterReplySpeech(markdown: string, language: SpeechLanguage): string {
   const text = speechTextFromMarkdown(markdown);
   const encoder = new TextEncoder();
-  if (encoder.encode(text).length <= LATER_REPLY_BYTES) return markdown;
+  const bytes = (value: string) => encoder.encode(value).length;
+  if (bytes(text) <= LATER_REPLY_BYTES) return markdown;
   let lead = "";
   for (const [sentence] of text.matchAll(SENTENCE)) {
-    if (lead && encoder.encode(lead + sentence).length > LATER_REPLY_BYTES) break;
+    if (lead && bytes(lead + sentence) > LATER_REPLY_BYTES) break;
     lead += sentence;
   }
-  return `${lead.trim()} ${currentText().t("conversation.voice.fullAnswerInChat")}`;
+  const short = bytes(lead) > LATER_REPLY_BYTES ? cutAtWord(lead, LATER_REPLY_BYTES, bytes) : lead.trim();
+  const pointer = currentText().t("conversation.voice.fullAnswerInChat");
+  const pointerLanguage = speechLanguageOf(pointer, language);
+  return pointerLanguage === null || pointerLanguage === language ? `${short} ${pointer}` : short;
+}
+
+function cutAtWord(text: string, limit: number, bytes: (value: string) => number): string {
+  let cut = "";
+  for (const character of text) {
+    if (bytes(cut + character) > limit) break;
+    cut += character;
+  }
+  const space = cut.search(/\s\S*$/u);
+  return (space > cut.length / 2 ? cut.slice(0, space) : cut).trim();
 }
 
 function prepareReplyAndReadUpdates(messages: readonly ConversationMessage[], agent: SpeechAgent): void {
@@ -476,10 +492,13 @@ async function readReply(agent: SpeechAgent, turnId: string, message: DictatedMe
     const heard = answer !== undefined && read?.turnId === turnId && read.ids.has(answer.id);
     const call = followed.get(agentKey(agent));
     const answeredAt = answer?.createdAt ?? page.messages.at(-1)?.createdAt;
-    if (!later && call?.since === Number.POSITIVE_INFINITY && answeredAt) call.since = Date.parse(answeredAt);
+    if (!later && call && !call.hostTime && answeredAt) {
+      call.since = Date.parse(answeredAt);
+      call.hostTime = true;
+    }
     const text = heard ? "" : (answer?.text ?? "");
     await readAfterReadings(
-      later ? laterReplySpeech(text) : text,
+      later ? laterReplySpeech(text, message.language) : text,
       { ...agent, messageId: answer?.id ?? null },
       message.language,
       message.always ? "voice_conversation" : "dictation",

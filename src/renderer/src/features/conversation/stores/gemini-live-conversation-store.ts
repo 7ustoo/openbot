@@ -164,6 +164,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   const asking = new Set<string>();
   const heldResponses: unknown[] = [];
   const updates: string[] = [];
+  let modelTurnOwed = false;
   let heard: GeminiLiveLine[] = [];
   let userLine = "";
   let assistantLine = "";
@@ -179,7 +180,9 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   }
 
   function sendUpdates(): void {
-    if (!ready || step !== "listening" || asking.size > 0 || userLine.trim() || updates.length === 0) return;
+    if (!ready || modelTurnOwed || step !== "listening" || asking.size > 0 || userLine.trim()) return;
+    if (updates.length === 0) return;
+    modelTurnOwed = true;
     send({
       clientContent: {
         turns: updates.splice(0).map((text) => ({ role: "user", parts: [{ text }] })),
@@ -241,13 +244,17 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   }
 
   function respond(response: unknown): void {
-    if (ready && socket?.readyState === WebSocket.OPEN) send({ toolResponse: { functionResponses: [response] } });
-    else heldResponses.push(response);
+    if (ready && socket?.readyState === WebSocket.OPEN) {
+      modelTurnOwed = true;
+      send({ toolResponse: { functionResponses: [response] } });
+    } else heldResponses.push(response);
   }
 
   function sendHeldResponses(): void {
     const responses = heldResponses.splice(0);
-    if (responses.length > 0) send({ toolResponse: { functionResponses: responses } });
+    if (responses.length === 0) return;
+    modelTurnOwed = true;
+    send({ toolResponse: { functionResponses: responses } });
   }
 
   function flushLines(): void {
@@ -329,6 +336,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
 
   function onContent(content: GeminiServerContent): void {
     if (content.interrupted === true) {
+      modelTurnOwed = false;
       stopPlayback();
       silenced = false;
       if (step === "speaking") setStep(settledStep());
@@ -351,7 +359,9 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
       flushLines();
       silenced = false;
       turnDone = true;
+      modelTurnOwed = false;
       if (playing.size === 0 && step === "speaking") setStep(settledStep());
+      else sendUpdates();
     }
   }
 
@@ -363,6 +373,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
     const message = decoded.value;
     if (message.setupComplete !== undefined) {
       ready = true;
+      modelTurnOwed = false;
       reconnects = 0;
       startCapture();
       sendHeldResponses();
