@@ -499,7 +499,7 @@ export class BrowserCdpEngine {
       clear: (
         secrets: readonly string[],
         keepPassword: boolean,
-        splitCodes?: readonly string[],
+        stoppedEntryCodes?: readonly string[],
       ) => Effect.Effect<boolean, BrowserOperationError>;
       hide: (secret: string, shown: boolean) => void;
       kinds: Array<{ password: boolean; oneTimeCode: boolean }>;
@@ -875,16 +875,21 @@ export class BrowserCdpEngine {
       ...nodes.inputs.filter((_, index) => nodes.typedPasswords[index] && !nodes.kinds[index]?.oneTimeCode),
       ...(nodes.companion ? [nodes.companion] : []),
     ];
-    const clear = (secrets: readonly string[], keepPassword: boolean, splitCodes: readonly string[] = []) =>
+    const clear = (secrets: readonly string[], keepPassword: boolean, stoppedEntryCodes?: readonly string[]) =>
       this.#leaseEffect((send) =>
         Effect.gen({ self: this }, function* () {
           const kept = keepPassword ? keptPasswordNodes() : [];
           for (const node of [...nodes.inputs, ...(nodes.companion ? [nodes.companion] : [])]) {
-            const objectId = yield* this.#resolveObject(send, node.backendNodeId, node.sessionId, node.contextId).pipe(
-              Effect.catch(() => Effect.succeed(undefined)),
-            );
-            if (!objectId) continue;
-            yield* send("Runtime.releaseObject", { objectId }, node.sessionId).pipe(Effect.ignore);
+            if (stoppedEntryCodes) {
+              const objectId = yield* this.#resolveObject(
+                send,
+                node.backendNodeId,
+                node.sessionId,
+                node.contextId,
+              ).pipe(Effect.catch(() => Effect.succeed(undefined)));
+              if (!objectId) continue;
+              yield* send("Runtime.releaseObject", { objectId }, node.sessionId).pipe(Effect.ignore);
+            }
             const cleared = yield* this.#callOnNode(
               send,
               node.backendNodeId,
@@ -905,7 +910,7 @@ export class BrowserCdpEngine {
               functionDeclaration: SECRET_SCAN_FUNCTION,
               arguments: [{ value: secret }, { value: index === 0 && kept.length > 0 }],
             })),
-            ...splitCodes.map((code) => ({
+            ...(stoppedEntryCodes ?? []).map((code) => ({
               functionDeclaration: SPLIT_CODE_SCAN_FUNCTION,
               arguments: [{ value: code }],
             })),

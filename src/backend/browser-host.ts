@@ -2312,11 +2312,11 @@ export class BrowserHost {
             const clearValues = (
               values: readonly string[],
               keepQueueBlocked: KeepQueueBlocked,
-              splitCodes: readonly string[] = [],
+              stoppedEntryCodes?: readonly string[],
             ) =>
               boundEngineOperation(
                 tab,
-                entry.clear(values, keepPassword, splitCodes),
+                entry.clear(values, keepPassword, stoppedEntryCodes),
                 10_000,
                 "Authentication field cleanup timed out.",
                 keepQueueBlocked,
