@@ -80,16 +80,20 @@ function validField(key: string, value: unknown): boolean {
   if (key === "_meta" || key === "annotations" || key === "outputSchema") return isDynamicRecord(value);
   if (key === "icons") return Array.isArray(value) && value.every(validIcon);
   if (key === "execution")
-    return isDynamicRecord(value) && (value.taskSupport === undefined || TASK_SUPPORT.has(String(value.taskSupport)));
+    return (
+      isDynamicRecord(value) &&
+      (value.taskSupport === undefined || (isString(value.taskSupport) && TASK_SUPPORT.has(value.taskSupport)))
+    );
   return true;
 }
 
 function validIcon(icon: unknown): boolean {
   if (!isDynamicRecord(icon) || !isString(icon.src)) return false;
-  const { mimeType, sizes } = icon;
+  const { mimeType, sizes, theme } = icon;
   return (
     (mimeType === undefined || isString(mimeType)) &&
-    (sizes === undefined || (Array.isArray(sizes) && sizes.every(isString)))
+    (sizes === undefined || (Array.isArray(sizes) && sizes.every(isString))) &&
+    (theme === undefined || theme === "light" || theme === "dark")
   );
 }
 

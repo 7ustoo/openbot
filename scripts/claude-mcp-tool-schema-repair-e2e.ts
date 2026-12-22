@@ -34,13 +34,19 @@ const LOOSE_FIELDS_TOOL = {
   execution: { taskSupport: "x" },
   inputSchema: { type: "object", properties: { note: null } },
 };
+const ICON_THEME_TOOL = {
+  name: "icon_theme",
+  icons: [{ src: "https://example.com/icon.png", theme: "auto" }],
+  execution: { taskSupport: ["optional"] },
+  inputSchema: { type: "object" },
+};
 const ARRAY_TOOL = { name: "array_input", inputSchema: { type: "array", items: { type: "string" } } };
 const SLOW_LIST_MS = 6_000;
 const SERVERS: Record<string, { tools: unknown[]; events: boolean; listDelayMs?: number }> = {
   "/good": { tools: [VALID_TOOL], events: false },
   "/slow-broken": { tools: [VALID_TOOL, UNTYPED_TOOL], events: false, listDelayMs: SLOW_LIST_MS },
-  "/broken": { tools: [VALID_TOOL, UNTYPED_TOOL, LOOSE_FIELDS_TOOL, ARRAY_TOOL], events: false },
-  "/broken-events": { tools: [VALID_TOOL, UNTYPED_TOOL, LOOSE_FIELDS_TOOL, ARRAY_TOOL], events: true },
+  "/broken": { tools: [VALID_TOOL, UNTYPED_TOOL, LOOSE_FIELDS_TOOL, ICON_THEME_TOOL, ARRAY_TOOL], events: false },
+  "/broken-events": { tools: [VALID_TOOL, UNTYPED_TOOL, LOOSE_FIELDS_TOOL, ICON_THEME_TOOL, ARRAY_TOOL], events: true },
 };
 
 const upstreamAuthorizations = new Set<string>();
@@ -257,7 +263,7 @@ try {
 
   const probe = await Effect.runPromise(inspectMcpServer(broken, 10_000));
   assert.equal(probe.error, null);
-  assert.deepEqual(probe.repairedTools, ["untyped_input", "loose_fields"]);
+  assert.deepEqual(probe.repairedTools, ["untyped_input", "loose_fields", "icon_theme"]);
   assert.deepEqual(probe.droppedTools, ["array_input"]);
   checks.push({ name: "connection test names the repaired and left-out tools", evidence: probe });
 
@@ -267,11 +273,16 @@ try {
     assert(!endpoint.url.startsWith(base), "the Claude agent must get the repairing proxy");
     const listed = await strictList(endpoint.url, { Authorization: `Bearer ${endpoint.authorization}` });
     assert(!("error" in listed), `the repaired list must load: ${JSON.stringify(listed)}`);
-    assert.deepEqual(listed.tools, ["echo_text", "untyped_input", "loose_fields"]);
+    assert.deepEqual(listed.tools, ["echo_text", "untyped_input", "loose_fields", "icon_theme"]);
     assert.match(listed.called, /echo:hi/u);
     const realClaude = await realClaudeTools(endpoint.url, endpoint.authorization);
     if (realClaude !== null)
-      assert.deepEqual(realClaude, ["mcp__keyed__echo_text", "mcp__keyed__loose_fields", "mcp__keyed__untyped_input"]);
+      assert.deepEqual(realClaude, [
+        "mcp__keyed__echo_text",
+        "mcp__keyed__icon_theme",
+        "mcp__keyed__loose_fields",
+        "mcp__keyed__untyped_input",
+      ]);
     checks.push({
       name: `Claude agent loads the repaired list (${config.name})`,
       evidence: { ...listed, realClaude },
@@ -309,7 +320,7 @@ try {
     Authorization: `Bearer ${upgradedEndpoint.authorization}`,
   });
   assert(!("error" in upgradedList), `the upgraded server must load: ${JSON.stringify(upgradedList)}`);
-  assert.deepEqual(upgradedList.tools, ["echo_text", "untyped_input", "loose_fields"]);
+  assert.deepEqual(upgradedList.tools, ["echo_text", "untyped_input", "loose_fields", "icon_theme"]);
   checks.push({
     name: "a server that redirects from http to https on the same host loads through the repair route",
     evidence: { proxied: upgradedEndpoint.proxied, tools: upgradedList.tools },
