@@ -28,6 +28,8 @@ document.title = "listening";
 ${HELD_PICTURE}
 </script></body>`;
 
+const LAST_MESSAGE = "last message";
+
 const PRELOAD = `const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("probe", {
   getStatus: () => ipcRenderer.invoke(${JSON.stringify(IPC_ENDPOINTS.update.getStatus.channel)}),
@@ -123,8 +125,16 @@ async function embedPage(window: BrowserWindow): Promise<void> {
   await stopped;
 }
 
+async function assertReceived(window: BrowserWindow, expected: readonly object[], message?: string): Promise<void> {
+  window.webContents.send(IPC_ENDPOINTS.agent.scopedEvent.channel, LAST_MESSAGE);
+  await until(
+    () => window.webContents.executeJavaScript(`received.at(-1) === ${JSON.stringify(LAST_MESSAGE)}`),
+    "the window has all messages",
+  );
+  assert.deepEqual(await window.webContents.executeJavaScript("received.pop(); received"), expected, message);
+}
+
 async function verifySidebarLists(origin: string): Promise<void> {
-  const received = (window: BrowserWindow) => window.webContents.executeJavaScript("received");
   const joined = "joined-server";
   const before: AgentEvent = { type: "agents-changed", agents: [agent("a", "Old name"), agent("b", "Removed")] };
   const after: AgentEvent = { type: "agents-changed", agents: [agent("a", "New name")] };
@@ -158,17 +168,16 @@ async function verifySidebarLists(origin: string): Promise<void> {
     );
     for (const picture of heldPictures.splice(0)) picture.end();
     await Promise.all(stopped);
-    for (const window of windows) assert.deepEqual(await received(window), newest);
+    for (const window of windows) await assertReceived(window, newest);
     for (const window of windows) {
       await embedPage(window);
-      assert.deepEqual(await received(window), newest, "an embedded page sends no list again");
+      await assertReceived(window, newest, "an embedded page sends no list again");
     }
   }
   steps.push("After a start and a reload, each window gets the newest sidebar lists that it missed, one time.");
 
   forwarders.forwardAgentEvent(LOCAL_SERVER_ID, before);
-  for (const window of windows)
-    assert.deepEqual(await received(window), [...newest, { serverId: LOCAL_SERVER_ID, event: before }]);
+  for (const window of windows) await assertReceived(window, [...newest, { serverId: LOCAL_SERVER_ID, event: before }]);
   steps.push("A loaded window gets a sidebar list at once.");
 }
 
