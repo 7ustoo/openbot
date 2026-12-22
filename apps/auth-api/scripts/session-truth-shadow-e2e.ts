@@ -252,6 +252,11 @@ async function ageEntry(key, ms) {
   return true;
 }
 
+async function dropEntry(key) {
+  const cache = await caches.open("auth-sessions");
+  return await cache.delete(await entryRequest(key));
+}
+
 async function breakChanges(on) {
   failChanges = on;
   const cache = await caches.open("auth-sessions");
@@ -290,6 +295,10 @@ export default {
     if (url.pathname === "${PROBE_PREFIX}/age") {
       const body = await request.json();
       return Response.json({ found: await ageEntry(body.key, body.ms) });
+    }
+    if (url.pathname === "${PROBE_PREFIX}/drop") {
+      const body = await request.json();
+      return Response.json({ found: await dropEntry(body.key) });
     }
     if (url.pathname === "${PROBE_PREFIX}/object") {
       const body = await request.json();
@@ -1440,6 +1449,15 @@ async function ageCachedAnswer(worker: Worker, key: string, ms: number): Promise
   return decodeFound(await response.text()).found;
 }
 
+async function dropCachedAnswer(worker: Worker, key: string): Promise<boolean> {
+  const response = await fetch(`${worker.origin}${PROBE_PREFIX}/drop`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+  });
+  return decodeFound(await response.text()).found;
+}
+
 function busy(answer: { status: number; body: Json }): boolean {
   return answer.status === 503 && JSON.stringify(answer.body).includes("session_check_unavailable");
 }
@@ -1674,6 +1692,40 @@ async function phaseObject(start: (stage: Stage, keepCache?: boolean) => Promise
       watchStatus === watchHealthy.status &&
       Object.keys(afterOutage).some((kind) => kind.startsWith("object.failed")),
     { statuses: recovered, watch: watchStatus ?? null, counters: afterOutage },
+  );
+
+  const d4 = await signIn(outage, "truth-d@example.test");
+  const d4Access = await accessToken(outage, d4.token);
+  const d4Hash = await tokenHashOf(d4.token);
+  const beforeLink = await flushedCounters(outage);
+  const linking = await start("object", true);
+  const dropped = await dropCachedAnswer(linking, `token:${d4Hash}`);
+  const linked = await measure(linking, "object mode: session-token read from the session copy", [d.userId], () =>
+    request(linking, "/v1/me", { token: d4.token }),
+  );
+  const afterLink = await flushedCounters(linking);
+  const linkCount = (kind: string) => (afterLink[kind] ?? 0) - (beforeLink[kind] ?? 0);
+  const tokenMisses = Object.keys(afterLink).filter(
+    (kind) => kind.startsWith("answer.auth.miss.token") && linkCount(kind) > 0,
+  );
+  check(
+    "object: a session token with no cached answer uses the cached answer of its session, with no object read",
+    dropped &&
+      linked.value.status === 200 &&
+      linkCount("answer.cached.linked") === 1 &&
+      tokenMisses.length === 0 &&
+      linked.action.d1Writes === 0,
+    { dropped, status: linked.value.status, tokenMisses, action: { ...linked.action } },
+  );
+  const linkedLogout = await request(linking, "/v1/auth/logout", { method: "POST", token: d4.token });
+  const afterLinkedLogout = [
+    (await request(linking, "/v1/me", { token: d4.token })).status,
+    (await request(linking, "/v1/me", { token: d4Access })).status,
+  ];
+  check(
+    "object: after a sign-out, a session token that used the answer of its session stops at once",
+    linkedLogout.status === 204 && afterLinkedLogout.every((status) => status === 401),
+    { signOut: linkedLogout.status, after: afterLinkedLogout },
   );
 
   const rollback = await start("rollback");

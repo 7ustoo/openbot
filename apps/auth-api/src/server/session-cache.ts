@@ -345,6 +345,15 @@ function remember(key: SessionCacheKey, entry: CacheEntry) {
   if (!oldest.done) memo.delete(oldest.value);
 }
 
+const keepEntry = Effect.fn("SessionCache.keepEntry")(function* (key: SessionCacheKey, entry: CacheEntry, now: number) {
+  remember(key, entry);
+  const cache = yield* openCache();
+  if (!cache) return;
+  const request = yield* entryRequest(key);
+  const keptMs = Math.min(entry.readAt + SESSION_ENTRY_KEPT_MS, entry.expiresAt) - now;
+  yield* Effect.tryPromise(() => cache.put(request, cacheResponse(entry, keptMs)));
+});
+
 export class SessionCache {
   readonly #database: D1Database;
   readonly #sharedFeed: boolean;
@@ -474,16 +483,25 @@ export class SessionCache {
     function* (this: SessionCache, key: SessionCacheKey, session: CachedSession, mark: number, now: number) {
       const cachedUntil = Math.min(now + SESSION_CACHE_TTL_MS, session.expiresAt);
       if (cachedUntil <= now) return;
-      const entry: CacheEntry = { ...session, cachedUntil, readAt: now, changeMark: mark };
-      remember(key, entry);
-      const cache = yield* openCache();
-      if (!cache) return;
-      const request = yield* entryRequest(key);
-      yield* Effect.tryPromise(() =>
-        cache.put(request, cacheResponse(entry, Math.min(SESSION_ENTRY_KEPT_MS, session.expiresAt - now))),
-      );
+      yield* keepEntry(key, { ...session, cachedUntil, readAt: now, changeMark: mark }, now);
     },
     (operation) => Effect.ignore(operation),
+  ).bind(this);
+
+  readonly linked = Effect.fn("SessionCache.linked")(
+    function* (
+      this: SessionCache,
+      token: { readonly tokenHash: string; readonly sessionId: string; readonly userId: string },
+      now: number,
+    ) {
+      const key: SessionCacheKey = `session:${token.sessionId}`;
+      const { cached } = yield* this.lookup(key, now);
+      const entry = cached ? memo.get(key) : undefined;
+      if (!entry || entry.tokenHash !== token.tokenHash || entry.user.id !== token.userId) return null;
+      yield* keepEntry(`token:${token.tokenHash}`, entry, now).pipe(Effect.ignore);
+      return entry;
+    },
+    Effect.orElseSucceed((): CachedSession | null => null),
   ).bind(this);
 
   readonly forget = Effect.fn("SessionCache.forget")(
