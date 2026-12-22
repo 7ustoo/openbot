@@ -382,6 +382,11 @@ Revoke rule: a removed member must lose the host in 130 s or less. A removal sen
 next list does not show the host. When the notice does not arrive, the copy is too old after 120 s
 and the next list reads D1.
 
+Empty list: when the replica gives an empty list, the object reads the list again from the host D1
+primary. It keeps the bookmark of that read in memory, so its next lists read a replica until a
+`servers` or `profile` change. This writes no object row. A new or evicted object reads an empty
+list from the primary again. E2E: `bun run test:host-list-replica-reads`.
+
 Failures: when the call to the object fails (for example, the binding is not there), the route reads
 D1 as before. When the D1 read in the object fails, the route returns the same error and does not
 read D1 again, so an overload does not double the reads. A `RemoteControlPlaneError` keeps its
