@@ -1157,6 +1157,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#sandboxlessThreads.clear();
     const prepared = [...this.#prepared.values()];
     this.#prepared.clear();
+    for (const threadId of this.#labelSwitches.keys()) this.#turnContext.resend(threadId);
     const runtimes = this.#threads.clear();
     for (const runtime of runtimes) {
       if (runtime.activeTurn) this.#turnContext.resend(runtime.id);
@@ -3306,7 +3307,17 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     }
     next.activeTurn = turn;
     this.#threads.holdForTurn(next);
-    if (turn.stopRequested) return yield* this.#completeTurn(next, "interrupted", null);
+    if (previous.appliedPromptSuggestions === false) {
+      const muted = yield* providerCall(() => next.query.applyFlagSettings({ promptSuggestionEnabled: false })).pipe(
+        Effect.as(true),
+        Effect.catch(() => Effect.succeed(false)),
+      );
+      if (muted) next.appliedPromptSuggestions = false;
+    }
+    if (turn.stopRequested) {
+      this.#turnContext.resend(next.id);
+      return yield* this.#completeTurn(next, "interrupted", null);
+    }
     turn.billingFailed = false;
     turn.promptStarted = false;
     turn.lastActivityAt = Date.now();
