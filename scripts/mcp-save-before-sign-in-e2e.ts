@@ -28,6 +28,7 @@ const names = {
   rejected: "e2e-rejected",
   meta: "e2e-meta",
   keyApp: "e2e-key-app",
+  keyed: "e2e-keyed",
 };
 
 type Mode = "register" | "reject-token" | "refuse-registration" | "key-only";
@@ -84,6 +85,8 @@ interface Report {
   keyRefusalStillStops?: boolean;
   keyAppOpensSignIn?: boolean;
   keyAppKeptWithEdit?: boolean;
+  keyAppNeedsSignIn?: boolean;
+  changeKeyOpensKeyAccount?: boolean;
   metaKeptAfterCancel?: boolean;
   metaCallbackShown?: boolean;
   metaSignInHost?: string;
@@ -250,6 +253,61 @@ try {
   await clientId.waitFor();
   report.keyAppKeptWithEdit = (await isStored(names.keyApp)) && (await clientId.isEnabled());
 
+  await clientId.fill(OWN_CLIENT_ID);
+  await press(button(english("mcp.panel.saveApp")));
+  await page.getByText(english("mcp.panel.appSaved"), { exact: true }).waitFor();
+  await page.evaluate(
+    ({ id, name, url }) =>
+      window.openbot.agent.saveMcpServer(
+        {
+          config: {
+            id: "",
+            name,
+            transport: "http",
+            enabled: false,
+            command: "",
+            args: [],
+            env: [],
+            envPassthrough: [],
+            workingDirectory: "",
+            url,
+            headers: [{ key: "Authorization", value: "Bearer e2e-key" }],
+          },
+        },
+        id,
+      ),
+    { id: serverId, name: names.keyed, url: `${KEY_APP_URL}#account-e2e-keyed` },
+  );
+  if (service === "app")
+    report.keyAppNeedsSignIn = await waitFor(
+      page,
+      "the key app account needs a sign-in",
+      () =>
+        page.evaluate(
+          async ({ id, name }) => {
+            const row = (await window.openbot.agent.listMcpServers(id)).find((candidate) => candidate.name === name);
+            const states = await window.openbot.agent.listMcpSignIns(id);
+            return states.some((state) => state.mcpServerId === row?.id && state.needsSignIn);
+          },
+          { id: serverId, name: names.keyApp },
+        ),
+      Boolean,
+      UI_WAIT_MS * 2,
+    );
+  await press(button(english("app.rail.agents")).first());
+  await press(button(english("marketplace.title")).first());
+  await press(page.getByRole("button", { name: /^PostHog/ }).first());
+  const changeKey = button(english("provider.settings.changeKey"));
+  await changeKey.waitFor();
+  await screenshot("key-app-two-accounts");
+  await press(changeKey);
+  const keyField = page.getByRole("dialog").last().getByRole("textbox", { name: "Personal API key" });
+  report.changeKeyOpensKeyAccount = await keyField.waitFor().then(
+    () => true,
+    () => false,
+  );
+  await cancelSignInDialogs();
+
   await openForm(names.meta, META_URL);
   await press(formSave());
   await waitStored(names.meta);
@@ -292,6 +350,8 @@ try {
     report.keyRefusalStillStops === true &&
     report.keyAppOpensSignIn === true &&
     report.keyAppKeptWithEdit === true &&
+    (service !== "app" || report.keyAppNeedsSignIn === true) &&
+    report.changeKeyOpensKeyAccount === true &&
     report.metaKeptAfterCancel === true &&
     report.metaCallbackShown === true &&
     report.metaUsesOwnClient === true &&

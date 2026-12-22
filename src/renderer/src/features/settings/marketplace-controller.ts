@@ -1148,8 +1148,8 @@ export function createMarketplaceController(
     config: McpServerConfig,
     row: McpServerConfig = config,
     steps?: readonly string[],
-    here: readonly McpConnectFlow[] = flowsHere(app),
   ): Promise<McpServerConfig | null> {
+    const here = row.id === "" ? flowsHere(app) : accountFlows(app, row);
     const saved = savedKeyFlow(here, row);
     const [first, ...rest] = saved ? [saved, ...here.filter((flow) => flow !== saved)] : here;
     if (!first) return startedApp(app, config);
@@ -1731,13 +1731,7 @@ export function createMarketplaceController(
     mark(key, true);
     const analytics = desktopAnalytics.scope();
     const saved = await run(async () => {
-      const connected = await connectStep(
-        app,
-        currentPluginAppConfig(row, app),
-        row,
-        undefined,
-        accountFlows(app, row),
-      );
+      const connected = await connectStep(app, currentPluginAppConfig(row, app), row);
       if (!connected) return false;
       setServers(await calls().mcp.saveMcpServer({ config: { ...connected, enabled: true } }, serverId));
       return true;

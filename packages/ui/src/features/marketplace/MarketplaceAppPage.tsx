@@ -459,10 +459,8 @@ function ConnectionRow(props: { scope: MarketplaceScope; app: PluginApp; entry: 
         return t("marketplace.app.setup.open");
     }
   };
-  const editId = () => {
-    const account = listed().find((candidate) => candidate.signInNeeded) ?? listed()[0];
-    return canEditAccount(model(), props.entry, account) ? account?.id : undefined;
-  };
+  const account = () => listed().find((candidate) => candidate.signInNeeded) ?? listed()[0];
+  const editId = () => (canEditAccount(model(), props.entry, account()) ? account()?.id : undefined);
   const action = (): AppTextKey | null => {
     if (!connection().held || !model().canConnectApps()) return null;
     switch (setup()) {
@@ -499,7 +497,7 @@ function ConnectionRow(props: { scope: MarketplaceScope; app: PluginApp; entry: 
                 variant="outline"
                 size="sm"
                 disabled={model().appBusy(props.app.id)}
-                onClick={() => void model().reconnectApp(props.app, props.entry.id)}
+                onClick={() => void model().reconnectApp(props.app, props.entry.id, account()?.id)}
               >
                 {t(label())}
               </Button>
