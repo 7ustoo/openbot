@@ -1337,8 +1337,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         routineThread: (agentId, routineId, routineName) => this.#tasks.routineThread(agentId, routineId, routineName),
         archiveFinishedRoutine: (agentId, taskId) => this.#tasks.archiveFinishedRoutine(agentId, taskId),
         waitThread: (agentId, taskId) => this.#tasks.waitThread(agentId, taskId),
-        queueHold: (agentId, taskId) =>
-          taskId === null ? this.#drain.ownChatHold(agentId) : this.#drain.taskHold(agentId, taskId),
+        queueHold: (agentId, taskId) => this.#drain.laneHold(agentId, taskId),
         endNoticeShown: (report) => this.#reportShown(report),
         checkScriptSkips: (run, checkScript) => {
           const agent = this.listAgents().find((entry) => entry.id === run.agentId);
@@ -9049,7 +9048,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     input: SendMessageInput,
     sender: ConversationMessageSender | undefined,
     timezone: string | undefined,
-    queueWhenBusy = false,
+    fromScript = false,
     privileged = true,
   ): Effect.fn.Return<QueuedMessageReceipt, AgentLifecycleFailed> {
     const sendUserMessage = (idempotencyKey?: string) =>
@@ -9062,7 +9061,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         false,
         undefined,
         false,
-        queueWhenBusy,
+        fromScript,
         privileged,
       );
     if (!input.clientMessageId) return yield* sendUserMessage();
@@ -9090,7 +9089,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     agentSetup = false,
     relayed?: LiveVoiceRelayed,
     lateAnswer = false,
-    queueWhenBusy = false,
+    fromScript = false,
     privileged = true,
     reaction = false,
   ) {
@@ -9191,7 +9190,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#attention.asksUserInTurn(agent.id, targetThreadId, waitingTurnId, fromOwner);
     const spoken = relayed !== undefined || input.spoken === true;
     if (targetThreadId) {
-      if (!welcome && !agentSetup && !lateAnswer)
+      if (fromScript) this.#attention.cancelReleasedTakeovers(agent.id, targetThreadId);
+      else if (!welcome && !agentSetup && !lateAnswer)
         this.#attention.closeDetachedForUserMessage(agent.id, targetThreadId, privileged, spoken);
       this.#noteClosedQuestions(
         delivery.delivery.id,
@@ -9200,7 +9200,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
     }
     const releaseQuestions = Effect.sync(() => {
-      if (!targetThreadId) return;
+      if (!targetThreadId || fromScript) return;
       if (waitingTurnId && !this.#stopHolds(agent.id, task?.taskId ?? null, waitingTurnId))
         this.#attention.releaseForUserMessage(agent.id, targetThreadId, waitingTurnId, privileged, spoken, fromOwner);
     });
@@ -9212,7 +9212,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const steerFirst = providerForAgent(agent) === "claude";
     if (!steerFirst) yield* releaseQuestions;
     yield* this.#steerWhenBusy(
-      queueWhenBusy || openWelcome ? { ...agent, busyMessageMode: "queue" } : agent,
+      fromScript || openWelcome ? { ...agent, busyMessageMode: "queue" } : agent,
       task,
       snapshot,
       delivery.delivery.id,
