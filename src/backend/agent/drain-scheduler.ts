@@ -611,6 +611,15 @@ export class DrainScheduler {
     });
   }
 
+  #followBackup(lane: Lane, requestedModel: string | null, requestedRun: RunAccount | undefined): void {
+    const { agentId } = lane;
+    if (this.#hooks.followUsageLimit(agentId)) return;
+    const failed = this.#usageLimits.failureKey(agentId, requestedModel, requestedRun);
+    if (failed === null) return;
+    if (this.#usageLimits.failureKey(agentId) !== failed) this.scheduleDrain(agentId);
+    else this.#providerTurnHolds.add(laneKey(lane));
+  }
+
   #retryBusySession(agentId: string): Effect.Effect<void> {
     const entry = this.#busyRetryEntry(agentId);
     if (entry.waiting) return Effect.void;
@@ -1560,8 +1569,7 @@ export class DrainScheduler {
             }
             for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
-            if (!this.#hooks.followUsageLimit(delivery.recipientAgentId))
-              this.#providerTurnHolds.add(laneKey({ agentId: delivery.recipientAgentId, taskId: laneId }));
+            this.#followBackup({ agentId: delivery.recipientAgentId, taskId: laneId }, requestedModel, requestedRun);
             return;
           }
           const sessionStartTimedOut = isRequestTimeout(error, "thread/start");
@@ -1655,8 +1663,7 @@ export class DrainScheduler {
             });
             for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
-            if (!this.#hooks.followUsageLimit(delivery.recipientAgentId))
-              this.#providerTurnHolds.add(laneKey({ agentId: delivery.recipientAgentId, taskId: laneId }));
+            this.#followBackup({ agentId: delivery.recipientAgentId, taskId: laneId }, requestedModel, requestedRun);
             return;
           }
           const detail = this.#hooks.redactMcp(error instanceof Error ? error.message : String(error));
