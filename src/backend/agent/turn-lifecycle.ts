@@ -998,9 +998,11 @@ export class TurnLifecycle {
         options.keepRecoverable &&
         unresolved.length > 0 &&
         (!routineSession ||
-          unresolved.every(
-            (context) => context.restartedResult !== true && this.#hooks.retriesAfterRestart(context.delivery.id),
-          ))
+          (!quietStop &&
+            !this.#hooks.turnStopped(turn.agentId, this.#taskForThread(turn.agentId, turn.threadId), turnId) &&
+            unresolved.every(
+              (context) => context.restartedResult !== true && this.#hooks.retriesAfterRestart(context.delivery.id),
+            )))
       ) {
         this.#traces.drop(turnId);
         this.#showFinishedReplies(this.#replyMask.finishTurn(turnId));
