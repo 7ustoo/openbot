@@ -2298,7 +2298,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const settingSources = claudeSettingSources(config, userSetup);
     const cliEnvironment: NodeJS.ProcessEnv = {
       ...claudeEnvironment(this.#cli),
-      ...(launchPath ? { PATH: launchPath } : {}),
+      ...cliPathEnvironment(launchPath ? { launchPath } : {}),
       ...this.#environment(this.#onApiKey),
     };
     const {
@@ -2367,7 +2367,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
             handoff.servers,
             {
               ...claudeEnvironment(this.#cli),
-              ...(launchPath ? { PATH: launchPath } : {}),
+              ...cliPathEnvironment(launchPath ? { launchPath } : {}),
               ...this.#environment(false),
             },
             this.#launchProcess,
