@@ -408,6 +408,7 @@ export interface TurnHooks {
   followProviderModel(agentId: string, from: string, to: string): void;
   turnAccount(agentId: string, turnId: string): RunAccount | undefined;
   mayFailOver(agentId: string): boolean;
+  runsOnBackup(agentId: string, model: string | null): boolean;
   backupReadyAt(agentId: string): number | null;
   blockedBackups(agentId: string): BlockedBackups | null;
   poolHasOtherAccount(agentId: string): boolean;
@@ -3035,17 +3036,19 @@ export class TurnLifecycle {
             severity: notification.method === "warning" ? ("warning" as const) : ("error" as const),
           };
           yield* this.#providers.refreshUsageAfterLimit(source);
-          if (
+          const runningLimit =
             notification.method === "error" &&
+            agentId !== undefined &&
+            errorTurnId !== null &&
+            this.#runningTurns.has(errorTurnId);
+          const creditsPassOver =
+            runningLimit &&
             source.provider === "codex" &&
             error?.codexErrorInfo === "usageLimitExceeded" &&
             !planLimit &&
             isWorkspaceCreditsDiagnostic(message) &&
-            agentId &&
-            errorTurnId !== null &&
-            this.#runningTurns.has(errorTurnId) &&
-            this.#hooks.poolMovesOffAccount(agentId)
-          )
+            this.#hooks.poolMovesOffAccount(agentId);
+          if (creditsPassOver)
             yield* this.#markFailed(
               agentId,
               context.model,
@@ -3055,16 +3058,30 @@ export class TurnLifecycle {
               this.#runningTurns.get(errorTurnId),
             );
           if (
-            notification.method === "error" &&
-            agentId &&
-            errorTurnId !== null &&
-            this.#runningTurns.has(errorTurnId) &&
+            runningLimit &&
             !this.#limitedTurns.has(errorTurnId) &&
             this.#mayHoldError(agentId, errorTurnId, causeCode)
           ) {
             const link = accountLink(params);
             this.#failoverTurns.set(errorTurnId, { message, context, quiet: true, ...(link ? { link } : {}) });
             return;
+          }
+          if (
+            runningLimit &&
+            !creditsPassOver &&
+            !this.#limitedTurns.has(errorTurnId) &&
+            this.#hooks.runsOnBackup(agentId, context.model)
+          ) {
+            const failure = { message, context, quiet: true };
+            const run = this.#hooks.turnAccount(agentId, errorTurnId);
+            yield* this.#markFailed(
+              agentId,
+              context.model,
+              run,
+              failure,
+              yield* this.#spentWindowReset(agentId, context.model, run, failure),
+              this.#runningTurns.get(errorTurnId),
+            );
           }
           const held = planLimit || (errorTurnId !== null && this.#limitedTurns.has(errorTurnId));
           const taskId =
@@ -3138,16 +3155,18 @@ export class TurnLifecycle {
           this.#turnErrors.set(errorTurnId, reason);
           return;
         }
-        if (
+        const runningFailure =
           notification.method === "error" &&
-          agentId &&
+          agentId !== undefined &&
           errorTurnId !== null &&
-          this.#runningTurns.has(errorTurnId) &&
+          this.#runningTurns.has(errorTurnId);
+        const passedOver =
+          runningFailure &&
           POOL_PASS_OVER_CAUSES.has(context.causeCode) &&
           !isRefusedGeminiToken(source.provider, message) &&
           ((context.causeCode === "authentication" && this.#hooks.mayFailOver(agentId)) ||
-            this.#hooks.poolHasOtherAccount(agentId))
-        )
+            this.#hooks.poolHasOtherAccount(agentId));
+        if (passedOver)
           yield* this.#markFailed(
             agentId,
             context.model,
@@ -3170,6 +3189,22 @@ export class TurnLifecycle {
           this.#failoverTurns.set(errorTurnId, { message: shownMessage, context, ...(link ? { link } : {}) });
           return;
         }
+        if (
+          runningFailure &&
+          !passedOver &&
+          !this.#limitedTurns.has(errorTurnId) &&
+          context.causeCode !== "empty_answer" &&
+          FAILOVER_CAUSES.has(context.causeCode) &&
+          this.#hooks.runsOnBackup(agentId, context.model)
+        )
+          yield* this.#markFailed(
+            agentId,
+            context.model,
+            this.#hooks.turnAccount(agentId, errorTurnId),
+            { message, context },
+            null,
+            this.#runningTurns.get(errorTurnId),
+          );
         if (notification.method === "warning" && userErrorMessage(message, "") === "") {
           logger.info("A provider warning has no text to show.", {
             provider: source.provider,

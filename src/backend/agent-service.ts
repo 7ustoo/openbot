@@ -2697,6 +2697,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         },
         turnAccount: (agentId, turnId) => this.#drain.accountForTurn(agentId, turnId),
         mayFailOver: (agentId) => this.#mayFailOver(agentId),
+        runsOnBackup: (agentId, model) => this.#runsOnBackup(agentId, model),
         backupReadyAt: (agentId) => this.#backupReadyAt(agentId),
         blockedBackups: (agentId) => this.#blockedBackups(agentId),
         poolHasOtherAccount: (agentId) => this.#poolHasOtherAccount(agentId),
@@ -5666,6 +5667,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #mayFailOver(agentId: string): boolean {
     return this.#usageLimitBackup(agentId) !== undefined || this.#poolBackup(agentId);
+  }
+
+  #runsOnBackup(agentId: string, turnModel: string | null): boolean {
+    const agent = this.#store.get(agentId);
+    if (!agent?.usageLimitReturn || !agent.backupModels || (turnModel !== null && turnModel !== agent.model))
+      return false;
+    const current = agentModelChoice(agent);
+    return agent.backupModels.order.some((choice) => sameAgentModelChoice(choice, current));
   }
 
   #backupReadyAt(agentId: string): number | null {
