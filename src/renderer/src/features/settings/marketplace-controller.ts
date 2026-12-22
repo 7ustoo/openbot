@@ -906,7 +906,8 @@ export function createMarketplaceController(
   const accountName = (app: MarketplacePluginApp, row: McpServerConfig) =>
     row.name === app.server.name ? app.name : row.name;
   const accountRenamable = (app: MarketplacePluginApp, row: McpServerConfig) =>
-    mcpAccountFragment(row.url) !== null || (app.server.transport === "http" && row.url === app.server.url);
+    mcpAccountFragment(row.url) !== null ||
+    (app.server.transport === "http" && sameSignInAddress(row.url, app.server.url));
   const signsInWithoutKey = (app: MarketplacePluginApp, row: McpServerConfig) => {
     const flows = app.server.auth ?? [];
     return (
@@ -915,7 +916,7 @@ export function createMarketplaceController(
       app.server.transport === "http" &&
       row.transport === "http" &&
       row.headers.length === 0 &&
-      withoutMcpAccountFragment(row.url) === app.server.url
+      sameSignInAddress(withoutMcpAccountFragment(row.url), app.server.url)
     );
   };
   function appConnection(app: MarketplacePluginApp): MarketplaceAppConnection {
