@@ -296,12 +296,21 @@ function onePageSignIn(): string {
 }
 
 const FAILED_FILL_CASES = [
-  { name: "redrawn-code", kind: "code", setup: "", beforeSubmit: "step('code')", shows: "Second step", reloads: false },
+  {
+    name: "redrawn-code",
+    kind: "code",
+    setup: "",
+    beforeSubmit: "step('code')",
+    failure: "Authentication target changed.",
+    shows: "Second step",
+    reloads: false,
+  },
   {
     name: "redrawn-password",
     kind: "password",
     setup: "",
     beforeSubmit: "step('password')",
+    failure: "Authentication target changed.",
     shows: "Second step",
     reloads: false,
   },
@@ -310,6 +319,7 @@ const FAILED_FILL_CASES = [
     kind: "code",
     setup: "field.oninput = () => { if (field.value.length === 6) accept(); };",
     beforeSubmit: "",
+    failure: "Authentication target changed.",
     shows: "fixture-shown-once",
     reloads: false,
   },
@@ -319,6 +329,7 @@ const FAILED_FILL_CASES = [
     setup:
       "field.oninput = () => { if (field.value.length === 6) document.querySelector('#continue').outerHTML = '<button id=\"continue\">Next</button>'; };",
     beforeSubmit: "",
+    failure: "Authentication target changed.",
     shows: "Second step",
     reloads: false,
   },
@@ -327,8 +338,19 @@ const FAILED_FILL_CASES = [
     kind: "password",
     setup: "field.oninput = () => { if (field.value.length === 9) document.querySelector('#other').focus(); };",
     beforeSubmit: "",
+    failure: "Authentication target changed.",
     shows: "Second step",
     reloads: false,
+  },
+  {
+    name: "value-shortened-by-page",
+    kind: "password",
+    setup:
+      "field.maxLength = 12; field.oninput = () => { document.querySelector('h1').textContent = 'Second step ' + field.value; };",
+    beforeSubmit: "",
+    failure: "Authentication field did not keep the value.",
+    shows: "First step",
+    reloads: true,
   },
   {
     name: "value-shown-in-page",
@@ -336,6 +358,7 @@ const FAILED_FILL_CASES = [
     setup:
       "field.oninput = () => { if (field.value.length === 6) main.innerHTML = '<h1>Second step</h1><p>' + field.value + '</p>'; };",
     beforeSubmit: "",
+    failure: "Authentication target changed.",
     shows: "First step",
     reloads: true,
   },
@@ -407,6 +430,20 @@ async function runFailedFillPageScenario(browser: BrowserHost, loads: () => numb
       const recovered = browser.takeoverRecovery(tab.id);
       if (recovered) await runCauseEffect(recovered);
       const snapshot = JSON.stringify(await runCauseEffect(browser.snapshot(tab.id)));
+      const imageShown = await runCauseEffect(
+        browser.handleDynamicTool({
+          namespace: "openbot_browser",
+          tool: "screenshot",
+          threadId: "secret-thread",
+          ownerAgentId: "secret-agent",
+          turnId: "secret-turn",
+          callId: `failed-fill-image-${item.name}`,
+          arguments: { tabId: tab.id },
+        }),
+      ).then(
+        (result) => result.success,
+        () => false,
+      );
       const page: string = await contents.executeJavaScript(
         "JSON.stringify([document.body.innerText, ...[...document.querySelectorAll('input')].map((input) => input.value)])",
         true,
@@ -414,19 +451,21 @@ async function runFailedFillPageScenario(browser: BrowserHost, loads: () => numb
       const reloads = loads() - loadsBefore;
       results[item.name] = {
         passed:
-          failure.includes("Authentication target changed.") &&
+          failure.includes(item.failure) &&
+          (item.name !== "focus-moved-while-typing" || imageShown) &&
           released === !item.reloads &&
           viewResumed === !item.reloads &&
           reloads === (item.reloads ? 1 : 0) &&
           page.includes(item.shows) &&
-          !page.includes(secret) &&
-          !snapshot.includes(secret),
+          !page.includes(secret.slice(0, 6)) &&
+          !snapshot.includes(secret.slice(0, 6)),
         failure,
         released,
         viewResumed,
+        imageShown,
         reloads,
         page,
-        secretInSnapshot: snapshot.includes(secret),
+        secretInSnapshot: snapshot.includes(secret.slice(0, 6)),
       };
     } finally {
       await runCauseEffect(browser.close(tab.id));

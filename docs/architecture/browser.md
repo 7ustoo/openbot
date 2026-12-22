@@ -1127,7 +1127,7 @@ entry, the host releases the tab at once. When it typed a part or all of the val
 five seconds for a new page, then empties the fields and runs the same scan, also for the typed part.
 When it finds nothing, it keeps the document with the limits of a completed submit. In both cases the
 takeover card is an ordinary one, and the page does not load again when the person is done. A value that
-stays in the page, a timeout or a blocked navigation retains protection, and the page loads again with
+stays in the page, a value that the page changed, a timeout or a blocked navigation retains protection, and the page loads again with
 GET when the live view of the takeover starts or the takeover ends. The `secret-handoff` scenario writes
 `.openbot-build/browser-secret-failed-fill-page.json`. A new document releases the protection and
 clears navigation history; manual takeover

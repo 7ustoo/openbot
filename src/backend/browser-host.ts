@@ -79,7 +79,14 @@ import { refuseCookieBanners, stopCookieBanners } from "./browser-consent";
 import { BrowserControlSessions } from "./browser-control-sessions";
 import { browserViewCursor } from "./browser-cursor";
 import { BrowserDiagnostics } from "./browser-diagnostics";
-import { type BrowserOperationError, browserCall, browserFailure, browserSync } from "./browser-effects";
+import {
+  type BrowserOperationError,
+  browserCall,
+  browserFailure,
+  browserSync,
+  SECURE_INPUT_VALUE_CHANGED,
+  secureInputFailure,
+} from "./browser-effects";
 import { BrowserElementNotePicker } from "./browser-element-notes";
 import {
   type BrowserHostTab,
@@ -2254,7 +2261,7 @@ export class BrowserHost {
                   ? [secret, secret]
                   : [secret, ...(filledCode === undefined ? [] : spread(filledCode, codeFields))];
             const secrets = filledCode === undefined ? [secret] : [secret, filledCode];
-            const keepPassword = args.method === "password" && entry.keepsPassword;
+            let keepPassword = args.method === "password" && entry.keepsPassword;
             protection.submitted = true;
             this.#invalidateViews(tab);
             protection.running = true;
@@ -2312,14 +2319,18 @@ export class BrowserHost {
                 "Authentication field cleanup timed out.",
                 keepQueueBlocked,
               ).pipe(Effect.catch(() => Effect.succeed(false)));
-            const releaseAfterFailure = Effect.fnUntraced(function* (keepQueueBlocked: KeepQueueBlocked) {
-              if (protection.replaced) return;
+            const releaseAfterFailure = Effect.fnUntraced(function* (
+              error: BrowserOperationError,
+              keepQueueBlocked: KeepQueueBlocked,
+            ) {
+              if (protection.replaced || secureInputFailure(error) === SECURE_INPUT_VALUE_CHANGED) return;
               if (typed.length === 0) {
                 nothingTyped = true;
                 return;
               }
               if (!leaked) yield* waitForNewPage;
               if (protection.replaced || leaked) return;
+              keepPassword &&= typed[0] === secret;
               const entered = enteredValues();
               const cleared = yield* clearValues(entered, keepQueueBlocked);
               if (!cleared || protection.replaced || leaked) return;
@@ -2359,7 +2370,7 @@ export class BrowserHost {
                         submitSent && protection.replaced && isTimeoutError(error.cause)
                           ? Effect.void
                           : error === entryFailure
-                            ? releaseAfterFailure(keepQueueBlocked).pipe(Effect.andThen(Effect.fail(error)))
+                            ? releaseAfterFailure(error, keepQueueBlocked).pipe(Effect.andThen(Effect.fail(error)))
                             : Effect.fail(error),
                       ),
                     );
