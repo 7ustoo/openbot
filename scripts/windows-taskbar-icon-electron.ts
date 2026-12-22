@@ -46,6 +46,13 @@ function identitySetter(iconPath: string): () => void {
   };
 }
 
+function minimize(window: BrowserWindow): void {
+  window.minimize();
+  if (process.platform === "win32") return;
+  window.isVisible = () => false;
+  window.isMinimized = () => true;
+}
+
 function closeAll(): void {
   for (const { window } of buttons.values()) if (!window.isDestroyed()) window.destroy();
   buttons.clear();
@@ -72,6 +79,21 @@ async function run(): Promise<void> {
   assert.equal(overlay.shown, false, "A helper window must not get a taskbar button.");
   assert.equal(overlay.windowIcon, "blue.ico");
   cases.push("a refresh gives all open windows the new icon and gives no button to a helper window");
+  closeAll();
+
+  const open = trackedWindow(true);
+  const minimized = trackedWindow(true);
+  minimize(minimized.window);
+  await Effect.runPromise(
+    refreshTaskbarButtons([open.window, minimized.window], () => {
+      identitySetter("gold.ico")();
+      minimize(open.window);
+    }),
+  );
+  assert.equal(emptyMoments, 1, "The button of a minimized window must go with the others.");
+  assert.deepEqual([open.shown, minimized.shown], [true, true]);
+  assert.deepEqual([open.drawnIcon, minimized.drawnIcon], ["gold.ico", "gold.ico"]);
+  cases.push("a window that is minimized before or during the refresh takes the icon and keeps its button");
   closeAll();
 
   const hidden = trackedWindow(false);

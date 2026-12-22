@@ -184,7 +184,7 @@ export function setWindowTaskbarIdentity(window: BrowserWindow, identity: Window
 }
 
 function hasTaskbarButton(window: BrowserWindow): boolean {
-  return !window.isDestroyed() && window.isVisible();
+  return !window.isDestroyed() && (window.isVisible() || window.isMinimized());
 }
 
 function setTaskbarButtonShown(window: BrowserWindow, shown: boolean): void {
@@ -198,7 +198,7 @@ function setTaskbarButtonShown(window: BrowserWindow, shown: boolean): void {
 
 function restoreTaskbarButton(window: BrowserWindow): void {
   if (window.isDestroyed()) return;
-  if (window.isVisible()) setTaskbarButtonShown(window, true);
+  if (hasTaskbarButton(window)) setTaskbarButtonShown(window, true);
   else window.once("show", () => setTaskbarButtonShown(window, true));
 }
 

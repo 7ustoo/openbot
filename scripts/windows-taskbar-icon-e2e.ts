@@ -26,7 +26,7 @@ try {
     `--source-sha=${await sourceRevision()}`,
   ]);
   const report = z
-    .object({ runId: z.literal(runId), status: z.literal("passed"), cases: z.array(z.string()).length(5) })
+    .object({ runId: z.literal(runId), status: z.literal("passed"), cases: z.array(z.string()).length(6) })
     .parse(JSON.parse(await readFile(reportPath, "utf8")));
   process.stdout.write(`${JSON.stringify({ ...report, reportPath }, null, 2)}\n`);
 } finally {
