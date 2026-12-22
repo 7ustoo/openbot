@@ -21,6 +21,7 @@ const HEARD_LIMIT = 40;
 const HEARD_LINE_LIMIT = 4_000;
 const REQUEST_LIMIT = 20_000;
 const RECONNECT_LIMIT = 3;
+const MEMBER_QUIET_MS = 8_000;
 const REFUSED_CLOSE_CODES: ReadonlySet<number> = new Set([1007, 1008]);
 
 export type GeminiLivePort = Pick<
@@ -165,6 +166,8 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   const heldResponses: unknown[] = [];
   const updates: string[] = [];
   let modelTurnOwed = false;
+  let memberTalking = false;
+  let memberQuiet: ReturnType<typeof setTimeout> | undefined;
   let heard: GeminiLiveLine[] = [];
   let userLine = "";
   let assistantLine = "";
@@ -180,8 +183,8 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   }
 
   function sendUpdates(): void {
-    if (!ready || modelTurnOwed || step !== "listening" || asking.size > 0 || userLine.trim()) return;
-    if (updates.length === 0) return;
+    if (!ready || modelTurnOwed || memberTalking || talk.holding() || step !== "listening") return;
+    if (asking.size > 0 || userLine.trim() || updates.length === 0) return;
     modelTurnOwed = true;
     send({
       clientContent: {
@@ -189,6 +192,18 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
         turnComplete: true,
       },
     });
+  }
+
+  function memberTalks(): void {
+    memberTalking = true;
+    clearTimeout(memberQuiet);
+    memberQuiet = setTimeout(memberDone, MEMBER_QUIET_MS);
+  }
+
+  function memberDone(): void {
+    memberTalking = false;
+    clearTimeout(memberQuiet);
+    sendUpdates();
   }
 
   function settledStep(): LiveStep {
@@ -336,6 +351,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
 
   function onContent(content: GeminiServerContent): void {
     if (content.interrupted === true) {
+      memberTalks();
       modelTurnOwed = false;
       stopPlayback();
       silenced = false;
@@ -343,6 +359,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
     }
     const heardText = content.inputTranscription?.text;
     if (heardText) {
+      memberTalks();
       if (assistantLine.trim()) flushLines();
       userLine += heardText;
     }
@@ -360,6 +377,8 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
       silenced = false;
       turnDone = true;
       modelTurnOwed = false;
+      memberTalking = false;
+      clearTimeout(memberQuiet);
       if (playing.size === 0 && step === "speaking") setStep(settledStep());
       else sendUpdates();
     }
@@ -567,16 +586,19 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
       if (muted !== push) applyMute(push);
     },
     pressed() {
+      memberTalks();
       interrupt();
       if (muted) applyMute(false);
     },
     released() {
+      memberTalks();
       if (!muted) applyMute(true);
     },
   });
 
   function interrupt(): void {
     if (step !== "speaking") return;
+    memberTalks();
     stopPlayback();
     silenced = !turnDone;
     assistantLine = "";
@@ -586,6 +608,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   function dispose(): void {
     if (disposed) return;
     disposed = true;
+    clearTimeout(memberQuiet);
     toast.dismiss(endedToastId);
     stopEvents();
     release();
