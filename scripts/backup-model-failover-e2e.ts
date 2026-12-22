@@ -1087,7 +1087,7 @@ try {
         model: PRIMARY,
       }),
     );
-  await check("a Claude API spend limit holds only that model and account until its UTC reset", async () => {
+  async function withLimitedKey(name: string, automatic: boolean) {
     const accounts = new ProviderAccountStore(
       join(userData, "openbot-provider-accounts-v1.json"),
       join(root, "provider-accounts"),
@@ -1103,7 +1103,7 @@ try {
         .providers?.find((row) => row.id === "claude")
         ?.accounts?.some((candidate) => candidate.id === key.id && candidate.state === "connected"),
     );
-    const agent = await create("Monthly");
+    const agent = await create(name);
     await waitFor("the initial turn to end", () =>
       service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
     );
@@ -1112,7 +1112,7 @@ try {
         agentId: agent.id,
         providerAccountId: key.id,
         backupModels: {
-          automatic: true,
+          automatic,
           order: [{ provider: "claude", model: PRIMARY, providerAccountId: DEFAULT_PROVIDER_ACCOUNT_ID }],
         },
       }),
@@ -1120,6 +1120,53 @@ try {
     const reset = Math.floor(Date.now() / 60_000) * 60_000 + 25 * 60_000;
     const utc = new Date(reset).toISOString();
     writeFileSync(spendResetFile, `${utc.slice(0, 10)} at ${utc.slice(11, 16)} UTC`);
+    return { agent, key, reset };
+  }
+
+  async function leaveLimitedKey() {
+    useTestKey = false;
+    await restart();
+  }
+
+  async function sendWhatsApp(agentId: string, chat: string, text: string) {
+    const platformChannelId = `${chat}@g.us`;
+    const ends: { status: string; answer: string | null }[] = [];
+    const stopListening = service.messaging.onActivity((activity) => {
+      if (activity.type === "finished" && activity.link.platformChannelId === platformChannelId)
+        ends.push({ status: activity.status, answer: activity.answer });
+    });
+    try {
+      const connection = service.messaging.store.ensureConnection("whatsapp", "48100000000", "Phone");
+      service.messaging.store.updateConnection(connection.connectionId, { enabled: true });
+      const received = await runCauseEffect(
+        service.messaging.receive({
+          connectionId: connection.connectionId,
+          agentId,
+          platformChannelId,
+          threadKey: chat,
+          isDirect: false,
+          title: "Group",
+          text,
+          sourcePaths: [],
+          origin: { authorId: "48200000000", authorName: "Client", platformMessageId: `${chat}-message` },
+          idempotencyKey: `whatsapp:${chat}`,
+        }),
+      );
+      assert.equal(received.status, "queued");
+      const linkId = received.status === "queued" ? received.link.linkId : "";
+      await waitFor("the conversation's request to end", () => ends.length > 0);
+      await waitFor(
+        "the conversation's requests to settle",
+        () => mailbox.unresolvedMessagingDeliveries(linkId).length === 0,
+      );
+    } finally {
+      stopListening();
+    }
+    return ends;
+  }
+
+  await check("a Claude API spend limit holds only that model and account until its UTC reset", async () => {
+    const { agent, key, reset } = await withLimitedKey("Monthly", true);
     startClockControl();
     try {
       const before = turns().length;
@@ -1189,10 +1236,83 @@ try {
     } finally {
       stopClockControl();
       failing([]);
-      useTestKey = false;
-      await restart();
+      await leaveLimitedKey();
     }
   });
+  await check("a WhatsApp message at a Claude API spend limit moves to the backup and holds the key", async () => {
+    const { agent, key, reset } = await withLimitedKey("SpendReplier", true);
+    try {
+      const since = events.length;
+      const before = turns().length;
+      const ends = await sendWhatsApp(agent.id, "spend-backup", "monthly-api-limit");
+      const ran = turns()
+        .slice(before)
+        .map((turn) => turn.config === defaultClaudeConfig);
+      assert.deepEqual(ran, [false, true], "The message ran on the key, then on the backup.");
+      assert.deepEqual(ends, [{ status: "completed", answer: "Done." }], "The conversation gets the backup's answer.");
+      assert.deepEqual(errorsFor(agent.id, since), [], "No error shows for the moved turn.");
+      const { usageLimitReturn } = agentOf(agent.id);
+      assert.equal(usageLimitReturn?.providerAccountId, key.id);
+      assert.equal(usageLimitReturn?.cause, undefined, "The agent waits for the reset, not for a provider error.");
+      return { ran, ends, reset };
+    } finally {
+      await leaveLimitedKey();
+    }
+  });
+
+  for (const runIn of ["chat", "thread"] as const)
+    await check(`a routine run in a ${runIn} at a Claude API spend limit finishes on the backup`, async () => {
+      const { agent } = await withLimitedKey(`SpendRoutine-${runIn}`, true);
+      try {
+        const before = turns().length;
+        const routine = service.createRoutine({
+          agentId: agent.id,
+          name: "Spend limit check",
+          instruction: "monthly-api-limit: check the build and report.",
+          active: false,
+          timezone: "UTC",
+          schedule: { kind: "daily", time: "09:00" },
+          runIn,
+        });
+        await runCauseEffect(service.testRoutine({ agentId: agent.id, routineId: routine.id }));
+        const status = await waitFor("the routine run to end", () => {
+          const run = service.listRoutineRuns({ agentId: agent.id, routineId: routine.id })[0]?.status;
+          return run && run !== "running" && run !== "queued" ? run : null;
+        });
+        assert.equal(status, "succeeded", "The routine run succeeds on the backup.");
+        const ran = turns()
+          .slice(before)
+          .map((turn) => turn.config === defaultClaudeConfig);
+        assert.deepEqual(ran, [false, true], "The run started on the key and finished on the backup.");
+        return { status, ran };
+      } finally {
+        await leaveLimitedKey();
+      }
+    });
+
+  await check("a WhatsApp message at a Claude API spend limit with no backup fails with the error", async () => {
+    const { agent } = await withLimitedKey("SpendAloneReplier", false);
+    try {
+      const failsWithError = async (chat: string) => {
+        const since = events.length;
+        const [end] = await sendWhatsApp(agent.id, chat, "monthly-api-limit");
+        assert.equal(end?.status, "failed", "The conversation learns that the request failed.");
+        const errors = errorsFor(agent.id, since);
+        assert.equal(errors.length, 1, "The host shows the reason once.");
+        assert.match(JSON.stringify(errors), /regain access on/u, "The error names the reset date.");
+      };
+      await failsWithError("spend-alone");
+      const waiting = await submit(agent.id, "monthly-api-limit in the own chat");
+      await waitFor("the own chat to wait for the reset", () => usageLimitNotices(agent.id, 0).length > 0);
+      assert.equal(mailbox.getDelivery(waiting)?.delivery.status, "queued", "The own chat keeps its message.");
+      await failsWithError("spend-alone-held");
+      assert.equal(mailbox.getDelivery(waiting)?.delivery.status, "queued", "The own chat still waits.");
+      return { waiting };
+    } finally {
+      await leaveLimitedKey();
+    }
+  });
+
   const mover = await create("Mover");
   const stayer = await create("Stayer");
   await waitFor(
@@ -1651,38 +1771,7 @@ try {
     failing([PRIMARY]);
     const since = events.length;
     const before = turns().length;
-    const ends: { status: string; answer: string | null }[] = [];
-    const stopListening = service.messaging.onActivity((activity) => {
-      if (activity.type === "finished" && activity.link.platformChannelId === "failover@g.us")
-        ends.push({ status: activity.status, answer: activity.answer });
-    });
-    try {
-      const connection = service.messaging.store.ensureConnection("whatsapp", "48100000000", "Phone");
-      service.messaging.store.updateConnection(connection.connectionId, { enabled: true });
-      const received = await runCauseEffect(
-        service.messaging.receive({
-          connectionId: connection.connectionId,
-          agentId: replier.id,
-          platformChannelId: "failover@g.us",
-          threadKey: "failover",
-          isDirect: false,
-          title: "Group",
-          text: "work",
-          sourcePaths: [],
-          origin: { authorId: "48200000000", authorName: "Client", platformMessageId: "failover-message" },
-          idempotencyKey: "whatsapp:failover",
-        }),
-      );
-      assert.equal(received.status, "queued");
-      const linkId = received.status === "queued" ? received.link.linkId : "";
-      await waitFor("the conversation's request to end", () => ends.length > 0);
-      await waitFor(
-        "the conversation's requests to settle",
-        () => mailbox.unresolvedMessagingDeliveries(linkId).length === 0,
-      );
-    } finally {
-      stopListening();
-    }
+    const ends = await sendWhatsApp(replier.id, "failover", "work");
     const ran = turns()
       .slice(before)
       .map((turn) => turn.model);

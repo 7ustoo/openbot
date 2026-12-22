@@ -345,6 +345,7 @@ interface HeldProviderError {
   quiet?: boolean;
   link?: string;
   movesToBackup?: true;
+  spendReset?: number;
 }
 
 interface ImageLimitChat {
@@ -609,6 +610,7 @@ export class TurnLifecycle {
   readonly #deliveryStarts = new Map<string, DeliveryStart>();
   readonly #turnTimings = new Map<string, TurnTiming>();
   readonly #limitedTurns = new Map<string, UsageLimitReset>();
+  readonly #sideThreadSpendResets = new Map<string, number>();
   readonly #backupWaitTurns = new Set<string>();
   readonly #failoverTurns = new Map<string, HeldProviderError>();
   readonly #compactionFailures = new Map<string, HeldProviderError & { stalled?: true; loop?: true; exited?: true }>();
@@ -967,6 +969,7 @@ export class TurnLifecycle {
     this.#capacityNotices.clear();
     this.#retryNotices.clear();
     this.#limitedTurns.clear();
+    this.#sideThreadSpendResets.clear();
     this.#backupWaitTurns.clear();
     this.#unreadReports.clear();
     this.#selfStartedOrigins.clear();
@@ -1832,6 +1835,15 @@ export class TurnLifecycle {
     );
   }
 
+  #runsInSideThread(agentId: string, threadId: string): boolean {
+    const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
+    return (
+      this.#conversation.isExecutionThread(publicThreadId) &&
+      !this.#conversation.isTaskThread(publicThreadId) &&
+      this.#conversation.channelForThread(publicThreadId) === null
+    );
+  }
+
   #channelTask(threadId: string | null, deliveries: readonly DeliveryContext[]): boolean {
     return (
       this.#conversation.channelForThread(threadId) !== null ||
@@ -2105,6 +2117,7 @@ export class TurnLifecycle {
     run: RunAccount | undefined,
     failover: HeldProviderError,
   ): Effect.Effect<number | null> {
+    if (failover.spendReset !== undefined) return Effect.succeed(failover.spendReset);
     const { spent, refused, notOffered } = this.#failureFlags(failover);
     return spent && !refused && !notOffered
       ? this.#usageLimits.spentWindowReset(agentId, model, run)
@@ -2120,7 +2133,8 @@ export class TurnLifecycle {
     windowReset: number | null,
     turn: RunningTurn | undefined,
   ) {
-    if (windowReset !== null) yield* this.#usageLimits.reached(agentId, windowReset, model, run);
+    if (windowReset !== null)
+      yield* this.#usageLimits.reached(agentId, windowReset, model, run, false, failover.spendReset !== undefined);
     else {
       const { resetDelayMs, spent, refused, notOffered, unlicensed, usageLimit } = this.#failureFlags(failover);
       this.#usageLimits.failed(
@@ -2767,7 +2781,16 @@ export class TurnLifecycle {
       case USAGE_LIMIT_METHOD: {
         const turnId = getString(params, "turnId");
         if (turnId && this.#runningTurns.has(turnId)) {
-          this.#limitedTurns.set(turnId, readUsageLimitReset(params));
+          const limit = readUsageLimitReset(params);
+          if (
+            limit.spendLimit &&
+            limit.resetsAt !== null &&
+            agentId &&
+            threadId &&
+            this.#runsInSideThread(agentId, threadId)
+          )
+            this.#sideThreadSpendResets.set(turnId, limit.resetsAt);
+          else this.#limitedTurns.set(turnId, limit);
           this.#backupWaitTurns.delete(turnId);
         }
         return;
@@ -3651,8 +3674,11 @@ export class TurnLifecycle {
       const { resetsAt = null, spendLimit } = this.#limitedTurns.get(turnId) ?? {};
       this.#limitedTurns.delete(turnId);
       const backupWait = this.#backupWaitTurns.delete(turnId);
-      const failover = this.#failoverTurns.get(turnId);
+      const heldError = this.#failoverTurns.get(turnId);
       this.#failoverTurns.delete(turnId);
+      const spendReset = this.#sideThreadSpendResets.get(turnId);
+      this.#sideThreadSpendResets.delete(turnId);
+      const failover = heldError && spendReset !== undefined ? { ...heldError, spendReset } : heldError;
       const compactionFailure = this.#compactionFailures.get(turnId);
       this.#compactionFailures.delete(turnId);
       this.#deltas.flushTurn(turnId);

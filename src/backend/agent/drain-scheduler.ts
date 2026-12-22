@@ -509,7 +509,10 @@ export class DrainScheduler {
     if (!this.#duplication.mayDrain(agentId)) return "duplication";
     if (this.#compactionHolds(lane)) return "compaction";
     if (!this.#routines.mayDrain(agentId)) return "routine";
-    if (!this.#usageLimits.mayDrain(agentId) && !this.#usageLimits.mayTry(agentId)) return "usage-limit";
+    const chatAppRunsAtSpendLimit =
+      taskId === MESSAGING_LANE && this.#usageLimits.waitsForSpendReset(agentId) && !this.#hooks.mayFailOver(agentId);
+    if (!this.#usageLimits.mayDrain(agentId) && !this.#usageLimits.mayTry(agentId) && !chatAppRunsAtSpendLimit)
+      return "usage-limit";
     if (this.#usageLimits.passesOver(agentId) && this.#hooks.mayFailOver(agentId))
       return this.#usageLimits.failedWithoutLimit(agentId) ? "provider-failover" : "usage-limit";
     if (this.#hooks.pendingRuntimeWaits(agentId)) return "pending-runtime";

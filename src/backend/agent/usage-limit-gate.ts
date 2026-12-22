@@ -135,6 +135,14 @@ export class UsageLimitGate {
     return !agent || !this.#limits.has(limitKey(providerForAgent(agent), accountOf(agent), agent.model));
   }
 
+  waitsForSpendReset(agentId: string): boolean {
+    const agent = this.#agent(agentId);
+    return (
+      agent !== undefined &&
+      this.#limits.get(limitKey(providerForAgent(agent), accountOf(agent), agent.model))?.spendLimit === true
+    );
+  }
+
   waitsForBackup(agentId: string): boolean {
     const agent = this.#agent(agentId);
     return (
