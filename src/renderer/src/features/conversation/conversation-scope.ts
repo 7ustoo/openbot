@@ -2977,6 +2977,10 @@ export function createConversationViewScope(props: ConversationProps) {
     }
   });
 
+  const serverBrowserOnThisComputer = () =>
+    props.server?.kind !== "remote" ||
+    (props.server.thisComputer === true && serverSupportsCapability(props.server, "browser-view"));
+
   async function openExternalMessageUrl(url: string, options: { ownBrowser?: boolean; fromThread?: boolean } = {}) {
     const emailLink = parseWebAppEmailUrl(url);
     if (emailLink && openEmailLink(emailLink)) return;
@@ -2986,7 +2990,7 @@ export function createConversationViewScope(props: ConversationProps) {
       if (
         !options.ownBrowser &&
         props.openLinksInBrowser &&
-        props.server?.kind !== "remote" &&
+        serverBrowserOnThisComputer() &&
         props.browserEnabled !== false &&
         builtInBrowserPage(url) &&
         (await openBrowserAddress(url, true))
