@@ -1,5 +1,5 @@
 import type { BrowserTarget } from "@openbot/contracts/ipc";
-import { Effect } from "effect";
+import { Deferred, Effect } from "effect";
 import type { WebContents } from "electron";
 import { type BrowserOperationError, browserFailure, browserSync } from "./browser-effects";
 
@@ -46,6 +46,26 @@ export function waitForLoading(
       ? watchNavigation(contents, undefined, timeoutMs, documentCommitted ? "keep" : "stop", "load", documentCommitted)
       : Effect.void,
   );
+}
+
+export function waitForLoadEnd(contents: WebContents, timeoutMs: number): Effect.Effect<void> {
+  return Effect.suspend(() => {
+    if (contents.isDestroyed() || !contents.isLoading()) return Effect.void;
+    const ended = Deferred.makeUnsafe<void>();
+    const end = () => Deferred.doneUnsafe(ended, Effect.void);
+    contents.once("did-stop-loading", end);
+    contents.once("destroyed", end);
+    return Deferred.await(ended).pipe(
+      Effect.timeoutOption(timeoutMs),
+      Effect.asVoid,
+      Effect.ensuring(
+        Effect.sync(() => {
+          contents.off("did-stop-loading", end);
+          contents.off("destroyed", end);
+        }),
+      ),
+    );
+  });
 }
 
 export const stopLoadingAndWait = Effect.fn("Browser.stopLoadingAndWait")((contents: WebContents) => {

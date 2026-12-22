@@ -104,6 +104,7 @@ import {
   isCommittedNavigationTimeout,
   type NavigationEnd,
   navigateAndWait,
+  waitForLoadEnd,
   waitForLoading,
 } from "./browser-navigation";
 import { BrowserPageRequests } from "./browser-page-requests";
@@ -1476,8 +1477,7 @@ export class BrowserHost {
               if (!dialogWatch || !tab.engine.dialog || !tab.contents.isLoading()) return Effect.void;
               watchOutlivesOpen = true;
               return Effect.forkIn(
-                waitForLoading(tab.contents, Math.max(1, loadDeadline - Date.now()), () => true).pipe(
-                  Effect.ignore,
+                waitForLoadEnd(tab.contents, Math.max(1, loadDeadline - Date.now())).pipe(
                   Effect.ensuring(Effect.sync(dialogWatch.end)),
                 ),
                 tab.scope,
