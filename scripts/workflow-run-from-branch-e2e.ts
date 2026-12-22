@@ -104,6 +104,17 @@ const SKIP_WITH_LATER_STEP: WorkflowGraph = {
   strokes: [],
 };
 
+const FORK_AND_JOIN: WorkflowGraph = {
+  nodes: [
+    node("start", "trigger", 0, 0, { trigger: "manual" }),
+    node("gate", "condition", 300, 0, { rule: "The text needs a fix." }),
+    node("fix", "approval", 600, 300, { question: "Fix?" }),
+    node("publish", "approval", 900, 0, { question: "Publish?" }),
+  ],
+  edges: [edge("start", "gate"), edge("gate", "fix", "yes"), edge("gate", "publish", "no"), edge("fix", "publish")],
+  strokes: [],
+};
+
 let conditionAnswer = "no";
 const directory = await mkdtemp(join(tmpdir(), "openbot-workflow-run-from-branch-"));
 const database = new OpenBotDatabase(directory);
@@ -305,16 +316,70 @@ try {
     laterApproved.join() === "draft,publish" && (await stepsOf(workflows, laterFull.id)).includes("fix:skipped"),
     { laterApproved, steps: await stepsOf(workflows, laterFull.id) },
   );
-  const fromFix = (
-    await runCauseEffect(workflows.startRun({ workflowId: laterId, requestId: "from-fix-1", fromNodeId: "fix" }))
-  ).run;
-  const laterWaits = await waitingOrEnded(workflows, fromFix.id);
-  check(
-    "a run from the skipped fix step is not refused when a later step still runs",
-    laterWaits?.nodeId === "publish",
-    { step: laterWaits, steps: await stepsOf(workflows, fromFix.id) },
+  const laterBefore = await runCount(workflows, laterId);
+  const fromFix = await runCauseEffect(
+    workflows.startRun({ workflowId: laterId, requestId: "from-fix-1", fromNodeId: "fix" }),
+  ).then(
+    () => null,
+    (error: unknown) => failureText(error),
   );
-  await runCauseEffect(workflows.stopRun(fromFix.id));
+  check(
+    "a run from the skipped fix step is refused also when a later step would run again, and no run is stored",
+    fromFix?.includes(REFUSAL) === true && (await runCount(workflows, laterId)) === laterBefore,
+    fromFix,
+  );
+
+  const fork = await runCauseEffect(workflows.create({ title: "Fork and join" }));
+  const forkId = fork.summary.id;
+  const forkSaved = await runCauseEffect(
+    workflows.saveGraph({ workflowId: forkId, baseRevision: fork.revision, graph: FORK_AND_JOIN }),
+  );
+  check("the fork-and-join graph saves", forkSaved.ok, forkSaved);
+  const forkFull = (await runCauseEffect(workflows.startRun({ workflowId: forkId, requestId: "fork-1" }))).run;
+  const forkApproved = await approveUntilEnd(workflows, forkFull.id);
+  check(
+    "a full run of the fork takes the no branch to publish and skips the fix step",
+    forkApproved.join() === "publish" && (await stepsOf(workflows, forkFull.id)).includes("fix:skipped"),
+    { forkApproved, steps: await stepsOf(workflows, forkFull.id) },
+  );
+  const forkBefore = await runCount(workflows, forkId);
+  const fromForkFix = await runCauseEffect(
+    workflows.startRun({ workflowId: forkId, requestId: "fork-from-fix-1", fromNodeId: "fix" }),
+  ).then(
+    () => null,
+    (error: unknown) => failureText(error),
+  );
+  check(
+    "a run from the skipped fix step of the fork is refused, so publish does not run again",
+    fromForkFix?.includes(REFUSAL) === true && (await runCount(workflows, forkId)) === forkBefore,
+    fromForkFix,
+  );
+
+  const forkDetail = await runCauseEffect(workflows.get(forkId));
+  const changedRule = await runCauseEffect(
+    workflows.saveGraph({
+      workflowId: forkId,
+      baseRevision: forkDetail.revision,
+      graph: {
+        ...forkDetail.graph,
+        nodes: forkDetail.graph.nodes.map((each) =>
+          each.id === "gate" ? { ...each, fields: { ...each.fields, rule: "The text has a typo." } } : each,
+        ),
+      },
+    }),
+  );
+  check("the changed condition rule saves", changedRule.ok, changedRule);
+  conditionAnswer = "yes";
+  const askedAgain = (
+    await runCauseEffect(workflows.startRun({ workflowId: forkId, requestId: "fork-from-fix-2", fromNodeId: "fix" }))
+  ).run;
+  const fixWaits = await waitingOrEnded(workflows, askedAgain.id);
+  check(
+    "after the condition rule changed, a run from the fix step starts, asks the condition again and runs the fix step",
+    fixWaits?.nodeId === "fix",
+    { step: fixWaits, steps: await stepsOf(workflows, askedAgain.id) },
+  );
+  await runCauseEffect(workflows.stopRun(askedAgain.id));
 
   report.passed = true;
 } catch (error) {
