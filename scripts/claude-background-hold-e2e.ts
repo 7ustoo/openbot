@@ -443,6 +443,17 @@ try {
     assert.equal(afterSignIn.length, 2, "A new sign-in to a saved app must show the notice again.");
   });
 
+  signInApp.lost = true;
+  await sendAndWait(agent.id, "Go on after the lost sign-in without background work.");
+  const afterLostSignIn = await appsWaitNotices();
+  step("a lost sign-in on the held process gives no new app notice", () => {
+    assert.equal(
+      afterLostSignIn.length,
+      2,
+      "A lost sign-in adds no app, so the chat must not say again that one waits.",
+    );
+  });
+
   sample("ok");
   step("normal memory asks for no quiet release", () => {
     assert.equal(quietReleases, 0);

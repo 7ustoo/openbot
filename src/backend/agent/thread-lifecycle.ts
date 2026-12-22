@@ -120,6 +120,16 @@ const RUNTIME_RELOADED_ON_RESUME: ReadonlySet<AgentProvider> = new Set(["claude"
 
 export type RuntimeRefreshTiming = "now" | "after-background-work";
 
+interface AgentAppSet {
+  readonly set: string;
+  readonly awaitingSignIn: readonly string[];
+}
+
+interface NotedAppChange {
+  readonly set: string;
+  readonly signedIn: readonly string[];
+}
+
 type ProviderSessionStartReason =
   | "configuration-change"
   | "missing-session"
@@ -305,8 +315,8 @@ export class ThreadLifecycle {
   readonly #pendingRuntimeRefreshes = new Set<string>();
   readonly #mcpRuntimeRefreshes = new Set<string>();
   readonly #threadRuntimeRefreshes = new Map<string, number>();
-  readonly #loadedMcpFingerprints = new Map<string, string>();
-  readonly #notedMcpFingerprints = new Map<string, string>();
+  readonly #loadedMcpFingerprints = new Map<string, AgentAppSet>();
+  readonly #notedMcpFingerprints = new Map<string, NotedAppChange>();
   readonly #pendingStarts = new Map<string, number>();
   readonly #pendingMainStarts = new Map<string, number>();
   readonly #idleReleases = new Map<string, Deferred.Deferred<void>>();
@@ -1904,20 +1914,28 @@ export class ThreadLifecycle {
 
   readonly #noteWaitingApps = Effect.fnUntraced(function* (this: ThreadLifecycle, agent: AgentSummary, turnId: string) {
     const loaded = this.#loadedMcpFingerprints.get(agent.id);
-    const fingerprint = yield* this.#agentMcpSetFingerprint(agent);
-    if (fingerprint === null || loaded === undefined || loaded === fingerprint) return;
-    if (this.#notedMcpFingerprints.get(agent.id) === fingerprint) return;
-    this.#notedMcpFingerprints.set(agent.id, fingerprint);
+    const current = yield* this.#agentMcpSetFingerprint(agent);
+    if (current === null || loaded === undefined) return;
+    const signedInSince = loaded.awaitingSignIn.filter((id) => !current.awaitingSignIn.includes(id));
+    if (current.set === loaded.set && signedInSince.length === 0) return;
+    const noted = this.#notedMcpFingerprints.get(agent.id);
+    if (noted?.set === current.set && signedInSince.every((id) => noted.signedIn.includes(id))) return;
+    this.#notedMcpFingerprints.set(agent.id, {
+      set: current.set,
+      signedIn: [...new Set([...(noted?.signedIn ?? []), ...signedInSince])],
+    });
     this.#hooks.noteAppsWaitForBackgroundWork(agent.id, turnId);
   });
 
-  #agentMcpSetFingerprint(agent: AgentSummary): Effect.Effect<string | null> {
+  #agentMcpSetFingerprint(agent: AgentSummary): Effect.Effect<AgentAppSet | null> {
     const mainThreadId = agent.threadId;
     if (mainThreadId === null) return Effect.succeed(null);
     return Effect.try(() => {
       const configs = this.#agentMcpServers(agent, mainThreadId);
-      const awaitingSignIn = configs.filter((config) => this.#mcpAwaitsSignIn(config)).map((config) => config.id);
-      return JSON.stringify([this.#mcpSetFingerprint(configs, NO_MCP_TOOL_RUNTIMES), awaitingSignIn.sort()]);
+      return {
+        set: this.#mcpSetFingerprint(configs, NO_MCP_TOOL_RUNTIMES),
+        awaitingSignIn: configs.filter((config) => this.#mcpAwaitsSignIn(config)).map((config) => config.id),
+      };
     }).pipe(Effect.orElseSucceed(() => null));
   }
 
