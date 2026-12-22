@@ -1045,11 +1045,12 @@ refuses the token while no session of the directory is open. A stdio server gets
 command, arguments, environment or folder changes, or when it did not list its tools: OpenCode does not
 connect again to a server that failed with the same settings. Nothing is saved on disk, so an OpenBot
 restart adds one list for each directory and server. With the same address,
-OpenCode keeps the tool list that it knows. So before a session opens on a stdio server that no session
-uses, the relay starts that server, asks for its tools with the `initialize` request of OpenCode, and
-stops it. The server gets a new token when the answer is not the same, or does not come in 30 s, the time
-that OpenCode gives. A server whose tools change while a session of the directory is open keeps its
-address, as before.
+OpenCode does not connect again, and it keeps the tool list that it knows. So when the last session of a
+directory closes, the relay stops the stdio server but keeps the MCP session of OpenCode open. When a
+session opens there again, the relay starts the server behind that MCP session, sends it the `initialize`
+request of OpenCode again and asks for its tools. OpenCode sees no break, so no call is lost. The server
+gets a new token when the answer is not the same, or does not come in 30 s, the time that OpenCode gives.
+A server whose tools change while a session of the directory is open keeps its address, as before.
 
 `opencode-tool-list-cleanup.ts` removes the lists that earlier versions left. This is the only write of
 OpenBot to `opencode.db`. It runs one time for each OpenBot start, in a worker thread, when OpenBot starts

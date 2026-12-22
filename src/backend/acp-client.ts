@@ -143,7 +143,6 @@ import {
 } from "./mcp-provider-shapes";
 import { mcpSecretValues, redactMcpValues } from "./mcp-redaction";
 import {
-  listStdioMcpToolsAgain,
   type RelayedMcpToolOutcome,
   type StdioMcpLaunch,
   type StdioMcpRelay,
@@ -2712,18 +2711,16 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
                   sourceText("error.backend.mcpServerStartAbandoned", { provider: this.#label }),
                 ),
             };
-            const claimed =
+            const kept =
               key === null || !this.#mcpAddresses
-                ? Effect.succeed(undefined)
-                : this.#mcpAddresses.relays.claim(key, launch, (client) =>
-                    this.#untilStop(listStdioMcpToolsAgain(stdio, client)),
-                  );
+                ? Effect.succeed(null)
+                : this.#mcpAddresses.relays.open(key, launch, stdio, (work) => this.#untilStop(work));
             yield* Effect.uninterruptibleMask((restore) =>
-              Effect.exit(restore(claimed)).pipe(
-                Effect.flatMap((address) =>
-                  Effect.exit(
-                    startStdioMcpRelay({ ...stdio, address: Exit.isSuccess(address) ? address.value : undefined }),
-                  ),
+              Effect.exit(restore(kept)).pipe(
+                Effect.flatMap((opened) =>
+                  Exit.isSuccess(opened) && opened.value
+                    ? Effect.succeed(Exit.succeed(opened.value))
+                    : Effect.exit(startStdioMcpRelay(stdio)),
                 ),
                 Effect.flatMap((started) => {
                   if (Exit.isFailure(started) && entry.relay === relay) entry.launch = "";

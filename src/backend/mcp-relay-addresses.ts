@@ -1,35 +1,34 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type RequestListener, type Server } from "node:http";
-import type { JSONRPCRequest } from "@modelcontextprotocol/sdk/types.js";
 import { Effect } from "effect";
+import {
+  type KeptStdioMcpRelay,
+  type StdioMcpLaunch,
+  type StdioMcpRelay,
+  startKeptStdioMcpRelay,
+} from "./mcp-stdio-relay";
 import { type ProviderClientOperationError, providerCall } from "./provider-client-effects";
 
-export interface McpToolListing {
-  readonly client: JSONRPCRequest["params"];
-  readonly digest: string;
+interface KeptRelay {
+  readonly settings: string;
+  readonly relay: KeptStdioMcpRelay;
+  idle: boolean;
 }
 
-type ListAgain = (client: McpToolListing["client"]) => Effect.Effect<string | null>;
-
-export interface McpRelayAddress {
-  readonly url: string;
-  readonly token: string;
-  readonly listing: McpToolListing | null;
-  serve(listener: RequestListener): void;
-  release(listing: McpToolListing | null): void;
-}
+type WhileInUse = (work: Effect.Effect<boolean>) => Effect.Effect<boolean | null>;
 
 export class McpRelayAddresses {
   #listening: Promise<{ server: Server; url: string }> | null = null;
-  readonly #newest = new Map<string, { launch: string; token: string; idle: McpToolListing | null }>();
+  readonly #newest = new Map<string, KeptRelay>();
   readonly #serving = new Map<string, RequestListener>();
 
-  readonly claim = Effect.fn("McpRelayAddresses.claim")(function* (
+  readonly open = Effect.fn("McpRelayAddresses.open")(function* (
     this: McpRelayAddresses,
     owner: string,
-    launch: string,
-    listAgain: ListAgain,
-  ): Effect.fn.Return<McpRelayAddress, ProviderClientOperationError> {
+    settings: string,
+    launch: StdioMcpLaunch,
+    whileInUse: WhileInUse,
+  ): Effect.fn.Return<StdioMcpRelay, ProviderClientOperationError> {
     this.#listening ??= this.#listen();
     const listening = this.#listening;
     const { url } = yield* providerCall(() => listening).pipe(
@@ -40,38 +39,34 @@ export class McpRelayAddresses {
       ),
     );
     const last = this.#newest.get(owner);
-    const listing = last?.launch === launch ? last.idle : null;
-    let reused = false;
-    if (last && listing) {
-      last.idle = null;
-      const digest = yield* listAgain(listing.client).pipe(
-        Effect.onInterrupt(() =>
-          Effect.sync(() => {
-            last.idle = listing;
-          }),
-        ),
-      );
-      reused = digest === listing.digest;
+    if (last?.idle) {
+      last.idle = false;
+      const awake =
+        last.settings === settings &&
+        (yield* whileInUse(last.relay.wake(launch)).pipe(
+          Effect.onInterrupt(() =>
+            Effect.sync(() => {
+              last.idle = true;
+            }),
+          ),
+        ));
+      if (awake) return this.#handle(owner, last);
+      yield* last.relay.close().pipe(Effect.ignore);
     }
-    const claimed: { launch: string; token: string; idle: McpToolListing | null } = {
-      launch,
-      token: last && reused ? last.token : randomBytes(32).toString("base64url"),
-      idle: null,
-    };
-    const { token } = claimed;
-    this.#newest.set(owner, claimed);
-    return {
+    const token = randomBytes(32).toString("base64url");
+    const relay = startKeptStdioMcpRelay(launch, {
       url,
       token,
-      listing: reused ? listing : null,
       serve: (listener) => {
         this.#serving.set(token, listener);
       },
-      release: (latest) => {
+      release: () => {
         this.#serving.delete(token);
-        claimed.idle = latest;
       },
-    };
+    });
+    const kept: KeptRelay = { settings, relay, idle: false };
+    this.#newest.set(owner, kept);
+    return this.#handle(owner, kept);
   });
 
   readonly close = Effect.fn("McpRelayAddresses.close")(function* (
@@ -79,7 +74,12 @@ export class McpRelayAddresses {
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     const listening = this.#listening;
     this.#listening = null;
+    const kept = [...this.#newest.values()];
     this.#newest.clear();
+    yield* Effect.forEach(kept, ({ relay }) => relay.close().pipe(Effect.ignore), {
+      concurrency: "unbounded",
+      discard: true,
+    });
     this.#serving.clear();
     if (!listening) return;
     yield* providerCall(async () => {
@@ -89,6 +89,27 @@ export class McpRelayAddresses {
       await closed;
     });
   });
+
+  endSessions(): void {
+    for (const { relay, idle } of this.#newest.values()) if (idle) relay.endSession();
+  }
+
+  #handle(owner: string, kept: KeptRelay): StdioMcpRelay {
+    const { relay } = kept;
+    return {
+      url: relay.url,
+      token: relay.token,
+      callTool: relay.callTool,
+      close: () =>
+        Effect.suspend(() => {
+          if (kept.idle) return Effect.void;
+          const stopped = this.#newest.get(owner) === kept ? relay.sleep() : null;
+          if (!stopped) return relay.close();
+          kept.idle = true;
+          return stopped;
+        }),
+    };
+  }
 
   async #listen(): Promise<{ server: Server; url: string }> {
     const server = createServer((request, response) => {

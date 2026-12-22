@@ -4,7 +4,6 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import type { McpServerConfig } from "@openbot/contracts/ipc";
-import { Effect } from "effect";
 import type { AgentClient } from "../src/backend/agent-client";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { McpRelayAddresses } from "../src/backend/mcp-relay-addresses";
@@ -16,20 +15,44 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/opencode-mcp-address
 const NOTES_SERVER = `
 const { existsSync } = require("node:fs");
 const [flag, failure] = process.argv.slice(2);
-const updated = existsSync(flag + ".updated");
+let updated = existsSync(flag + ".updated");
 const tool = (name) => ({ name, description: name, inputSchema: { type: "object", properties: {} } });
 if (!existsSync(flag) && failure === "start") process.exit(1);
+const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\\n");
+let folders = null;
+let asking;
+const askFolders = () => {
+  send({ id: "folders", method: "roots/list" });
+  asking = setTimeout(askFolders, 200);
+};
+const waiting = [];
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
-  const { id, method, params } = JSON.parse(line);
-  if (id === undefined) return;
+  const message = JSON.parse(line);
+  if (message.method === "notifications/initialized") askFolders();
+  if (message.id === "folders") {
+    clearTimeout(asking);
+    folders = message.result?.roots.length ?? 0;
+    waiting.splice(0).forEach(answerRequest);
+  } else if (message.id !== undefined) {
+    if (message.method === "tools/list" && folders === null) waiting.push(message);
+    else answerRequest(message);
+  }
+});
+function answerRequest({ id, method, params }) {
   const result = {
-    initialize: () => ({ protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "notes", version: "1" } }),
+    initialize: () => ({ protocolVersion: params.protocolVersion, capabilities: { tools: { listChanged: true } }, serverInfo: { name: "notes", version: "1" } }),
     "tools/list": () => params?.cursor ? { tools: [tool("extra")] } : { tools: [tool("add")], ...(updated ? { nextCursor: "2" } : {}) },
-    "tools/call": () => ({ content: [{ type: "text", text: params.name === "add" ? "note saved" : "extra ran" }] }),
+    "tools/call": () => {
+      if (params.name === "add" && params.arguments?.grow) {
+        updated = true;
+        send({ method: "notifications/tools/list_changed" });
+      }
+      return { content: [{ type: "text", text: params.name === "add" ? "note saved in " + folders + " folder" : "extra ran" }] };
+    },
   }[method];
   const answer = result && (method !== "tools/list" || existsSync(flag)) ? { result: result() } : { error: { code: -32601, message: "Method not found" } };
-  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, ...answer }) + "\\n");
-});
+  send({ id, ...answer });
+}
 `;
 
 interface Report {
@@ -44,36 +67,23 @@ const report: Report = {
   steps: [],
 };
 
-async function checkAddresses() {
+async function checkAddresses(command: string, args: string[]) {
   const addresses = new McpRelayAddresses();
   const status = async (url: string, token: string) =>
     fetch(url, { headers: { authorization: `Bearer ${token}` } }).then(
       (response) => response.status,
       () => "unreachable",
     );
-  const listing = { client: undefined, digest: "tools" };
-  const claim = (launch: string, digest: string | null = listing.digest) =>
-    runCauseEffect(addresses.claim("folder", launch, () => Effect.succeed(digest)));
-  const first = await claim("a");
-  first.serve((_request, response) => response.writeHead(204).end());
-  assert.equal(await status(first.url, first.token), 204);
-  const parallel = await claim("a");
+  const open = () =>
+    runCauseEffect(addresses.open("folder", "settings", { command, args, env: {}, cwd: lab.root }, (work) => work));
+  const first = await open();
+  assert.notEqual(await status(first.url, first.token), 401);
+  const parallel = await open();
   assert.notEqual(parallel.token, first.token, "Two open servers must not share a token.");
-  parallel.serve((_request, response) => response.writeHead(204).end());
-  parallel.release(listing);
-  first.release(listing);
+  await runCauseEffect(first.close());
+  await runCauseEffect(parallel.close());
   assert.equal(await status(first.url, parallel.token), 401, "A closed server must refuse its token.");
-  const again = await claim("a");
-  assert.deepEqual([again.url, again.token], [first.url, parallel.token], "The newest server must keep its address.");
-  again.release(listing);
-  const updated = await claim("a", "other tools");
-  assert.notEqual(updated.token, again.token, "A server with other tools must get a new token.");
-  updated.release(listing);
-  const changed = await claim("b");
-  assert.notEqual(changed.token, updated.token, "Other launch settings must get a new token.");
-  changed.release(null);
-  const afterFailure = await claim("b");
-  assert.notEqual(afterFailure.token, changed.token, "A server that did not start must get a new token.");
+  assert.notEqual((await open()).token, parallel.token, "A server that listed no tools must get a new token.");
   await runCauseEffect(addresses.close());
   assert.equal(await status(first.url, first.token), "unreachable", "The port must close with OpenBot.");
 }
@@ -86,14 +96,18 @@ const lab = await openCodeLab("opencode-mcp-address-reuse", ({ prompt, toolAnswe
     return { text: `Done: ${answer}` };
   }
   const tool = prompt.includes("extra") ? "notes.extra" : prompt.includes("note") ? "notes.add" : "openbot.whoami";
-  return { code: `return await tools.${tool}({})` };
+  if (prompt.includes("four"))
+    return {
+      code: `return (await Promise.allSettled([1, 2, 3, 4].map(() => tools.${tool}({})))).map((call) => call.value ?? String(call.reason))`,
+    };
+  return { code: `return await tools.${tool}(${prompt.includes("grow") ? "{ grow: true }" : "{}"})` };
 });
 const host = new OpenCodeHost();
 try {
   report.openCodeVersion = lab.version;
-  await checkAddresses();
   const program = join(lab.root, "notes.cjs");
   await writeFile(program, NOTES_SERVER);
+  await checkAddresses("node", [program, lab.root]);
   const server = (name: string, flag: string, failure = "start"): McpServerConfig => ({
     id: name,
     name,
@@ -136,7 +150,7 @@ try {
     report.steps.push({ label, savedLists: await savedLists(), answers: answers.slice(-2) });
     return thread;
   };
-  const works = [/note saved/, /thread=/];
+  const works = [/note saved in 1 folder/, /thread=/];
 
   const first = lab.open(host, [server("notes", ready)]);
   const thread = await use(first, "a", "first chat", works);
@@ -146,6 +160,11 @@ try {
   await lab.stop(first);
 
   const second = lab.open(host, [server("notes", ready)]);
+  const four = ["Add four notes: note 1 to 4.", "Say four times who you are."];
+  const fourWorks = [/^(?!.*interrupted)(.*note saved in 1 folder){4}/s, /^(?!.*interrupted)(.*thread=){4}/s];
+  await use(second, "a", "four calls after an idle release", fourWorks, undefined, four);
+  await use(second, "a", "four calls in a new chat", fourWorks, undefined, four);
+  await use(second, "a", "four calls in an old chat", fourWorks, thread, four);
   await use(second, "a", "after an idle release", works);
   await use(second, "a", "first chat after an idle release", works, thread);
   assert.equal(await savedLists(), 2, "A new OpenCode client must keep the addresses.");
@@ -181,7 +200,7 @@ try {
   const updatable = join(lab.root, "updatable");
   await writeFile(updatable, "");
   const extra = ["Use the extra tool.", "Add a note."];
-  const updated = [/extra ran/, /note saved/];
+  const updated = [/extra ran/, /note saved in 1 folder/];
   const fifth = lab.open(host, [server("notes", updatable)]);
   const before = await savedLists();
   const updatedThread = await use(fifth, "d", "server before its update", works);
@@ -190,9 +209,21 @@ try {
   await use(fifth, "d", "old chat after the server update", updated, updatedThread, extra);
   assert.equal(await savedLists(), before + 3, "A server update must add one list only.");
   await rm(`${updatable}.updated`);
+  await use(fifth, "d", "new chat after the update is undone", works);
+  await use(fifth, "d", "tools that change in a new chat", [/note saved in 1 folder/, /extra ran/], undefined, [
+    "Add a note and grow.",
+    extra[0] ?? "",
+  ]);
   await lab.stop(fifth);
   const sixth = lab.open(host, [server("notes", updatable)]);
-  await use(sixth, "d", "server change after an idle release", [/Unknown tool/, /note saved/], undefined, extra);
+  await use(
+    sixth,
+    "d",
+    "server change after an idle release",
+    [/Unknown tool/, /note saved in 1 folder/],
+    undefined,
+    extra,
+  );
   await writeFile(program, "process.stdin.resume();");
   const opening = lab.chat(sixth, "d").then(
     () => "opened",

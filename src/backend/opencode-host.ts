@@ -29,6 +29,7 @@ export class OpenCodeHost {
       park: (addresses) =>
         Effect.suspend(() => {
           addresses.bridge.park();
+          addresses.relays.endSessions();
           this.#parked.push({ owner, addresses });
           return closeAddresses(this.#parked.splice(0, Math.max(0, this.#parked.length - MOST_PARKED_ADDRESSES)));
         }),
