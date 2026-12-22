@@ -21,7 +21,6 @@ import { Deferred, Effect, Exit, Option, Result, Schema, Scope } from "effect";
 import type { AgentProvider } from "../agent-client";
 import { causeHelpers } from "../effect-boundary";
 import { GoogleMcpUsage, type McpToolMeter } from "../google-mcp-usage";
-import { remoteProxyTakesLoopback } from "../loopback-proxy";
 import { OPENCODE_SENDS_MCP_FORMS_SINCE, openCodeHidesMcpForms } from "../mcp-approval-filter";
 import type { McpFormAnswer } from "../mcp-approval-relay";
 import type { McpOperationError } from "../mcp-effects";
@@ -231,7 +230,6 @@ export class McpGateway {
       return { url: config.url, authorization: yield* this.#githubAuthorization(), proxied: false };
     const direct = { url: withoutMcpAccountFragment(config.url), authorization: null, proxied: false };
     const repairs = !this.#proxied(config);
-    if (repairs && remoteProxyTakesLoopback(process.env)) return direct;
     if (repairs && !(yield* this.#claudeRefusesToolList(config, agentId))) return direct;
     const proxyRoute = mcpOAuthProxyRoute(config.id, config.url);
     const route = yield* this.#proxy
@@ -256,10 +254,7 @@ export class McpGateway {
   repairsToolListOf(agentId: string, config: McpServerConfig): boolean {
     if (!this.repairsToolLists(agentId) || config.transport !== "http") return false;
     if (config.id === GITHUB_CONNECTOR_MCP_SERVER_ID) return false;
-    if (this.#proxied(config)) return true;
-    return (
-      !remoteProxyTakesLoopback(process.env) && !this.#unrepairedRoutes.has(mcpOAuthProxyRoute(config.id, config.url))
-    );
+    return this.#proxied(config) || !this.#unrepairedRoutes.has(mcpOAuthProxyRoute(config.id, config.url));
   }
 
   readonly #claudeRefusesToolList = Effect.fnUntraced(function* (

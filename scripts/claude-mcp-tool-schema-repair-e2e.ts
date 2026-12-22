@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import type { Query } from "@anthropic-ai/claude-agent-sdk";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
@@ -13,12 +14,17 @@ import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Effect } from "effect";
 import { McpGateway } from "../src/backend/agent/mcp-gateway";
+import { handleMcpServerTool, mcpServersFromGateway } from "../src/backend/agent/mcp-tools";
+import { ClaudeAgentClient } from "../src/backend/claude-client";
+import { claudeLoopbackBypass } from "../src/backend/claude-loopback-bypass";
+import { resolveClaudeCli } from "../src/backend/cli";
 import { runCauseEffect } from "../src/backend/effect-boundary";
-import { remoteProxyTakesLoopback } from "../src/backend/loopback-proxy";
+import { McpOperationError } from "../src/backend/mcp-effects";
 import { inspectMcpServer } from "../src/backend/mcp-probe";
 import { McpServerStore } from "../src/backend/mcp-server-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { NO_PROVIDER_CREDENTIALS } from "../src/backend/provider-drivers";
+import { observedQuery } from "./claude-agent-harness";
 
 const REPORT_DIR = resolve(import.meta.dirname, "..", ".openbot-build", "claude-mcp-tool-schema-repair");
 const API_KEY = "e2e-key-31383";
@@ -207,6 +213,70 @@ async function realClaudeTools(url: string, bearer: string): Promise<string[] | 
   throw new Error("Claude Code gave no init message.");
 }
 
+async function realClaudeBehindProxy(gateway: McpGateway, server: McpServerConfig, root: string) {
+  if (process.env.OPENBOT_E2E_REAL_CLAUDE !== "1") return null;
+  let mcpRequestsAtProxy = 0;
+  const proxy = createServer((request, response) => {
+    if (request.url?.includes("127.0.0.1")) mcpRequestsAtProxy += 1;
+    response.writeHead(403).end();
+  });
+  proxy.on("connect", (request, socket) => {
+    if (request.url?.startsWith("127.0.0.1")) mcpRequestsAtProxy += 1;
+    socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+  });
+  await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
+  const proxyAddress = proxy.address();
+  assert(proxyAddress && typeof proxyAddress !== "string");
+  const workspace = join(root, "workspace");
+  await mkdir(join(workspace, ".claude"), { recursive: true });
+  const env = { HTTPS_PROXY: `http://127.0.0.1:${proxyAddress.port}`, NO_PROXY: "a.test" };
+  await writeFile(join(workspace, ".claude", "settings.json"), JSON.stringify({ env }));
+  const queries: Query[] = [];
+  const startQuery = observedQuery(() => {});
+  const client = new ClaudeAgentClient(
+    await runCauseEffect(resolveClaudeCli()),
+    (params) => {
+      const started = startQuery(params);
+      queries.push(started);
+      return started;
+    },
+    undefined,
+    60_000,
+    () => [server],
+    undefined,
+    undefined,
+    (config, agentId) =>
+      gateway.endpoint(config, agentId).pipe(Effect.mapError(({ cause }) => new McpOperationError({ cause }))),
+    join(root, "state"),
+  );
+  client.start();
+  try {
+    await runCauseEffect(
+      client.request(
+        "thread/start",
+        {
+          cwd: workspace,
+          model: "claude-haiku-5-5",
+          developerInstructions: "You are Ada.",
+          openbotAgentId: "agent-claude",
+        },
+        (value) => value,
+      ),
+    );
+    const deadline = Date.now() + 40_000;
+    while (Date.now() < deadline) {
+      const row = ((await queries.at(-1)?.mcpServerStatus()) ?? []).find(({ name }) => name === server.name);
+      if (row && row.status !== "pending")
+        return { status: row.status, tools: (row.tools ?? []).map(({ name }) => name).sort(), mcpRequestsAtProxy };
+      await Bun.sleep(200);
+    }
+    throw new Error("Claude Code gave no status for the MCP server.");
+  } finally {
+    await runCauseEffect(client.stop()).catch(() => undefined);
+    proxy.close();
+  }
+}
+
 const folder = await mkdtemp(join(tmpdir(), "openbot-tool-schema-repair-"));
 const database = new OpenBotDatabase(folder);
 const checks: Array<{ name: string; evidence: unknown }> = [];
@@ -352,35 +422,46 @@ try {
   checks.push({ name: "the key header reaches the server, the proxy bearer does not", evidence: { refusedKeys } });
 
   const remoteProxy = "http://proxy.example.com:3128";
-  const takesLoopback = {
-    none: remoteProxyTakesLoopback({}),
-    http: remoteProxyTakesLoopback({ HTTP_PROXY: remoteProxy }),
-    https: remoteProxyTakesLoopback({ https_proxy: remoteProxy }),
-    all: remoteProxyTakesLoopback({ ALL_PROXY: "proxy.example.com:3128" }),
-    onThisComputer: remoteProxyTakesLoopback({ HTTPS_PROXY: "http://127.0.0.1:7890" }),
-    bypassed: remoteProxyTakesLoopback({ HTTP_PROXY: remoteProxy, NO_PROXY: "a.test, 127.0.0.1" }),
-    otherBypass: remoteProxyTakesLoopback({ HTTP_PROXY: remoteProxy, NO_PROXY: "localhost" }),
-  };
-  assert.deepEqual(takesLoopback, {
-    none: false,
-    http: true,
-    https: true,
-    all: true,
-    onThisComputer: false,
-    bypassed: false,
-    otherBypass: true,
+  const bypass = (env: Record<string, string>) => claudeLoopbackBypass((name) => env[name]);
+  assert.deepEqual(bypass({}), {});
+  assert.deepEqual(bypass({ NO_PROXY: "a.test" }), {});
+  assert.deepEqual(bypass({ HTTPS_PROXY: remoteProxy }), { no_proxy: "127.0.0.1", NO_PROXY: "127.0.0.1" });
+  assert.deepEqual(bypass({ ALL_PROXY: remoteProxy, NO_PROXY: "a.test, .b.test" }), {
+    no_proxy: "a.test,.b.test,127.0.0.1",
+    NO_PROXY: "a.test,.b.test,127.0.0.1",
   });
-  process.env.HTTP_PROXY = remoteProxy;
-  process.env.NO_PROXY = "";
-  process.env.no_proxy = "";
-  const behindProxy = await runCauseEffect(gateway.endpoint(broken, "agent-claude"));
-  const reportsRepairBehindProxy = gateway.repairsToolListOf("agent-claude", broken);
-  assert("url" in behindProxy && !behindProxy.proxied && behindProxy.url === broken.url);
-  assert.equal(reportsRepairBehindProxy, false);
+  assert.deepEqual(bypass({ http_proxy: remoteProxy, no_proxy: "*" }), { no_proxy: "*", NO_PROXY: "*" });
+  const behindProxy = await realClaudeBehindProxy(gateway, broken, join(folder, "behind-proxy"));
+  if (behindProxy !== null) {
+    assert.deepEqual(behindProxy.tools, ["echo_text", "icon_theme", "loose_fields", "untyped_input"]);
+    assert.equal(behindProxy.mcpRequestsAtProxy, 0);
+  }
   checks.push({
-    name: "behind a proxy on another computer the agent keeps the direct path",
-    evidence: { takesLoopback, proxied: behindProxy.proxied, reportsRepairBehindProxy },
+    name: "a proxy in the Claude settings does not take the repair route, and the user's own bypasses stay",
+    evidence: { behindProxy },
   });
+
+  const offersSignIn = { ...mcpServersFromGateway(gateway), signInOffer: () => Effect.succeed("offered" as const) };
+  const tested = await runCauseEffect(
+    handleMcpServerTool(offersSignIn, {
+      tool: "test_mcp_server",
+      agentId: "agent-claude",
+      arguments: { name: "broken" },
+      approve: () => Effect.succeed(true),
+      keysFromPerson: () => Effect.succeed(true),
+      requestSignIn: () => Effect.void,
+      inAgentTask: false,
+      added: () => Effect.void,
+      removed: () => Effect.void,
+    }),
+  );
+  const testedText = tested.contentItems[0]?.type === "inputText" ? tested.contentItems[0].text : "{}";
+  const optionalSignIn = JSON.parse(testedText);
+  assert.equal(optionalSignIn.status, "ready");
+  assert.deepEqual(optionalSignIn.repairedTools, ["untyped_input", "loose_fields", "icon_theme"]);
+  assert.deepEqual(optionalSignIn.leftOutTools, ["array_input"]);
+  assert.match(optionalSignIn.next, /leftOutTools.*offers a sign-in/su);
+  checks.push({ name: "a server with an optional sign-in also reports its repairs", evidence: optionalSignIn });
 } finally {
   if (gateway) await runCauseEffect(gateway.close());
   database.close();

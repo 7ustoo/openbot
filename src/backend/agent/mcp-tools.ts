@@ -350,7 +350,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
           toolCount: outcome.toolCount,
           tools: outcome.tools,
           error: sourceText("error.backend.mcpSignInAppNeeded"),
-          next: SIGN_IN_APP_NEXT,
+          ...toolRepairs(servers, call.agentId, config, outcome, SIGN_IN_APP_NEXT),
         });
       if (offer === "offered") {
         if (yield* awaitsSignIn(servers, config)) {
@@ -369,7 +369,13 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
           server: describeServer(config, servers.signIns()),
           toolCount: outcome.toolCount,
           tools: outcome.tools,
-          next: `The server offers a sign-in, which some tools can need. When the user's request needs such a tool: ${signInNext(call)}`,
+          ...toolRepairs(
+            servers,
+            call.agentId,
+            config,
+            outcome,
+            `The server offers a sign-in, which some tools can need. When the user's request needs such a tool: ${signInNext(call)}`,
+          ),
         });
       }
       return yield* report(servers, call, config, outcome, false);
@@ -566,15 +572,22 @@ function toolRepairs(
   agentId: string | undefined,
   config: McpServerConfig,
   outcome: McpProbeOutcome,
+  signInOrEmptyNext: string | null,
 ) {
-  if (agentId === undefined || !servers.repairsToolLists(agentId)) return {};
+  const withNext = (repairNext: string | null) => {
+    const next = [repairNext, signInOrEmptyNext].filter((text) => text !== null).join(" ");
+    return next ? { next } : {};
+  };
+  if (agentId === undefined || !servers.repairsToolLists(agentId)) return withNext(null);
+  const { repairedTools = [], droppedTools = [] } = outcome;
   if (!servers.repairsToolListOf(agentId, config)) {
-    const refused = [...(outcome.repairedTools ?? []), ...(outcome.droppedTools ?? [])];
-    return refused.length ? { refusedTools: refused, next: REFUSED_TOOLS_NEXT } : {};
+    const refusedTools = [...repairedTools, ...droppedTools];
+    return refusedTools.length ? { refusedTools, ...withNext(REFUSED_TOOLS_NEXT) } : withNext(null);
   }
   return {
-    ...(outcome.repairedTools?.length ? { repairedTools: outcome.repairedTools } : {}),
-    ...(outcome.droppedTools?.length ? { leftOutTools: outcome.droppedTools, next: LEFT_OUT_TOOLS_NEXT } : {}),
+    ...(repairedTools.length ? { repairedTools } : {}),
+    ...(droppedTools.length ? { leftOutTools: droppedTools } : {}),
+    ...withNext(droppedTools.length ? LEFT_OUT_TOOLS_NEXT : null),
   };
 }
 
@@ -594,8 +607,7 @@ const report = Effect.fnUntraced(function* (
       toolCount: outcome.toolCount,
       tools: outcome.tools,
       ...(justSaved ? { appliesFrom: "the next turn of each agent" } : {}),
-      ...(outcome.toolCount === 0 ? { next: NO_TOOLS_NEXT } : {}),
-      ...toolRepairs(servers, call.agentId, saved, outcome),
+      ...toolRepairs(servers, call.agentId, saved, outcome, outcome.toolCount === 0 ? NO_TOOLS_NEXT : null),
     });
   if (outcome.error === null || outcome.needs === "sign_in") {
     const appNeeded = yield* signInAppNeeded(servers, saved, outcome);
