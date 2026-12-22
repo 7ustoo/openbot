@@ -415,6 +415,7 @@ export class DynamicIslandWindowController {
         current.webContents.invalidate();
         continue;
       }
+      if (this.#options.compositor?.runningNow === false) continue;
       yield* this.#createDisplayWindow(display, bounds).pipe(
         Effect.catch((error) =>
           Effect.sync(() =>

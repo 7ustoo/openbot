@@ -10,6 +10,7 @@ const SETTLE_MS = 2_000;
 
 export interface X11Compositor {
   readonly running: boolean;
+  readonly runningNow: boolean;
   onChange(listener: () => void): void;
   dispose(): void;
 }
@@ -49,12 +50,11 @@ function openWatch(): X11Compositor {
   const event = Buffer.alloc(24 * koffi.sizeof("long"));
   const listeners = new Set<() => void>();
   let running = owned();
+  let closed = false;
   let settle: ReturnType<typeof setTimeout> | undefined;
   const settled = () => {
     settle = undefined;
-    const now = owned();
-    if (now === running) return;
-    running = now;
+    running = owned();
     for (const listener of listeners) listener();
   };
   const poll = setInterval(() => {
@@ -67,8 +67,12 @@ function openWatch(): X11Compositor {
     get running() {
       return running;
     },
+    get runningNow() {
+      return !closed && owned();
+    },
     onChange: (listener) => void listeners.add(listener),
     dispose: () => {
+      closed = true;
       clearInterval(poll);
       clearTimeout(settle);
       listeners.clear();
