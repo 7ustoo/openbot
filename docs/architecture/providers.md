@@ -830,7 +830,7 @@ can also go away while OpenBot runs: a cleanup of AppData or an antivirus progra
 `codex-code-mode-host` and leave the `codex` program, which Windows keeps while it runs. Codex then
 fails each command, and the resolver does not check OpenBot's own copy for this file. When an
 agent starts a turn (`turn-started`), and at each provider status event,
-`repairDamagedCopies` checks the files that a descriptor lists in
+`repairDamagedCopies` checks the program file and the files that a descriptor lists in
 `requiredFiles` (Codex: the code-mode host and `rg`), for a ready copy that is in use and has no
 `OPENBOT_*_PATH`. When one is missing, it downloads the same release again, or the newer release
 that the release check knows. It runs the release lookup first when the known release is older,
