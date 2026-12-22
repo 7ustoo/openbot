@@ -472,6 +472,7 @@ export function createWebConversationRuntime(
           }
         : {}),
       listWorkspaceDirectory: ({ agentId, path }) => remote.workspaceDirectory(agentId, path),
+      findWorkspacePath: ({ agentId, path }) => remote.findWorkspacePath(agentId, path),
       readSpreadsheetCell: (input) => remote.readSpreadsheetCell(input),
       editSpreadsheetCell: (input) => remote.editSpreadsheetCell(input),
       openSpreadsheetPreview: (bytes) => openWebSpreadsheetPreview(bytes),
@@ -555,6 +556,7 @@ export function createWebConversationRuntime(
       setSettings: unavailable,
       getServer: async () => (await hostDictation()?.getServer()) ?? null,
       onModelStatus: () => () => {},
+      getModelStatus: unavailable,
       prepareModel: () => hostDictation()?.prepareModel() ?? unavailable(),
       downloadModel: unavailable,
       transcribe: (input) => hostDictation()?.transcribe(input) ?? unavailable(),

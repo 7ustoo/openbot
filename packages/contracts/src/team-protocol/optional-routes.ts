@@ -4,6 +4,7 @@ import { AGENT_ACCESS_CODECS } from "./agent-access-v1";
 import { AGENT_ACTIVE_QUEUES_CODECS } from "./agent-active-queues-v1";
 import { AGENT_ADMIN_CODECS } from "./agent-admin-v1";
 import { AGENT_ARCHIVED_THREADS_CODECS } from "./agent-archived-threads-v1";
+import { AGENT_BACKGROUND_WORK_STOP_CODECS } from "./agent-background-work-v1";
 import { AGENT_BACKUP_MODELS_CODECS } from "./agent-backup-models-v1";
 import { AGENT_BUILTIN_MEMORY_CODECS } from "./agent-builtin-memory-v1";
 import { AGENT_COLORS_CODECS } from "./agent-colors-v1";
@@ -179,6 +180,7 @@ import { ANDROID_PUSH_NOTIFICATIONS_CODECS } from "./push-notifications-android-
 import { PUSH_NOTIFICATIONS_CODECS } from "./push-notifications-v1";
 import { REMOTE_CHAT_CONTENT_CODECS } from "./remote-chat-content-v1";
 import { teamRoutePathname } from "./route-pathname";
+import { ROUTINE_CALENDAR_PAGE_CODECS } from "./routine-calendar-pages-v1";
 import { ROUTINE_CALENDAR_CODECS } from "./routine-calendar-v1";
 import { ROUTINE_CALENDAR_WORKFLOWS_CODECS } from "./routine-calendar-workflows-v1";
 import { ROUTINE_CARDS_CODECS } from "./routine-cards-v1";
@@ -250,6 +252,7 @@ import { WORKFLOWS_STEP_SETTINGS_CODECS } from "./workflows-step-settings-v1";
 import { WORKFLOWS_SUNRA_CODECS } from "./workflows-sunra-v1";
 import { WORKFLOWS_CODECS } from "./workflows-v1";
 import { WORKSPACE_DIRECTORY_CODECS } from "./workspace-directory-v1";
+import { WORKSPACE_PATH_FIND_CODECS } from "./workspace-path-find-v1";
 
 export type { OptionalRouteCodec } from "./admin-wire";
 
@@ -327,6 +330,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...PUSH_NOTIFICATION_VOICE_CALL_CODECS,
   ...HOSTED_SITES_CODECS,
   ...WORKSPACE_DIRECTORY_CODECS,
+  ...WORKSPACE_PATH_FIND_CODECS,
   ...SPREADSHEET_CELLS_CODECS,
   ...AGENT_HOST_SETTINGS_CODECS,
   ...AGENT_BACKUP_MODELS_CODECS,
@@ -503,7 +507,9 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...SERVER_RECAP_CODECS,
   ...AGENT_THREAD_UNREAD_CODECS,
   ...ROUTINE_CALENDAR_CODECS,
+  ...ROUTINE_CALENDAR_PAGE_CODECS,
   ...ROUTINE_CALENDAR_WORKFLOWS_CODECS,
+  ...AGENT_BACKGROUND_WORK_STOP_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {
