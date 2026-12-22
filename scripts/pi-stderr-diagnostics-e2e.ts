@@ -13,6 +13,8 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/pi-stderr-diagnostic
 const HARMLESS = "[omlx] could not reach http://127.0.0.1:8000/v1: fetch failed, the model list is empty";
 const TURN_CRASH = "TypeError: the fake extension crashed";
 const START_CRASH = "Error: the fake start crashed with key";
+const SOURCE_FRAME = `1 | (async function (exports, require) { "use strict";Object.defineProperty(exports, "__esModule", { value: true });exports.default = _default;async function _default() {setTimeout(() => {throw new Error("x");}, 0);}
+                                                                                                    ^`;
 const KEY = `sk-proj-${"a1B2c3D4".repeat(6)}`;
 
 const root = await mkdtemp(join(tmpdir(), "openbot-pi-stderr-"));
@@ -146,17 +148,28 @@ try {
   );
   await service.close();
 
-  service = openService(
-    "crashing",
-    await wrapper("crashing-pi", `echo "${START_CRASH} ${KEY}" >&2; echo "${HARMLESS}" >&2; exit 1`),
-  );
-  await runCauseEffect(service.agents.initialize());
-  report.crashedStart = { pi: service.pi(), errors: service.errors };
-  assert.equal(service.pi().state, "error");
-  for (const text of [service.pi().message, service.pi().lastError, ...service.errors.map((error) => error.message)]) {
-    assert.ok(text, "a Pi that does not start has an error text");
-    assert.ok(text.includes(START_CRASH), `a Pi that does not start gives the reason: ${text}`);
-    assert.ok(!text.includes(KEY), "the reason does not show a key");
+  const plainCrash = `${START_CRASH} ${KEY}\n${HARMLESS}\n`;
+  const framedCrash = `${HARMLESS}\n${SOURCE_FRAME}\n${START_CRASH} ${KEY}\n      at <anonymous> (extension.ts:1:346)\n\nBun v1.4.4 (Linux x64)\n`;
+  for (const [name, crash] of [
+    ["crashedStart", plainCrash],
+    ["crashedStartWithSourceFrame", framedCrash],
+  ] as const) {
+    const crashFile = join(root, `${name}.txt`);
+    await writeFile(crashFile, crash);
+    service = openService(name, await wrapper(name, `cat "${crashFile}" >&2; exit 1`));
+    await runCauseEffect(service.agents.initialize());
+    report[name] = { pi: service.pi(), errors: service.errors };
+    assert.equal(service.pi().state, "error");
+    for (const text of [
+      service.pi().message,
+      service.pi().lastError,
+      ...service.errors.map((error) => error.message),
+    ]) {
+      assert.ok(text, "a Pi that does not start has an error text");
+      assert.ok(text.includes(START_CRASH), `a Pi that does not start gives the reason: ${text}`);
+      assert.ok(!text.includes(KEY), "the reason does not show a key");
+    }
+    await service.close();
   }
   assert.ok(!logLines.some((line) => line.includes(KEY)), "the log does not hold a key");
 

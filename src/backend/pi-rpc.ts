@@ -17,7 +17,7 @@ import {
 } from "./provider-client-effects";
 import { endProcessGroupOnExit, PROVIDER_PROCESS_GROUP, withParentDeathSignal } from "./provider-process-group";
 import { registerProviderProcess } from "./provider-processes";
-import { createDiagnosticStream, lastCrashLine } from "./stderr-diagnostics";
+import { createDiagnosticStream } from "./stderr-diagnostics";
 import { stopWindowsProcessTree } from "./windows-process-tree";
 
 const PI_RECORD_LIMIT_BYTES = 256 * 1024 * 1024;
@@ -80,9 +80,9 @@ export class PiRpc extends EventEmitter<{ record: [DynamicRecord]; diagnostic: [
     let lastCrash: string | null = null;
     const diagnostics = createDiagnosticStream({
       redact: this.redact,
-      emit: (line) => {
+      emit: (line, crashLine) => {
         lastRecord = line;
-        lastCrash = lastCrashLine(line) ?? lastCrash;
+        lastCrash = crashLine ?? lastCrash;
         extensionFailure ??= PI_EXTENSION_FAILURE.exec(line.trim())?.[1] ?? null;
         this.emit("diagnostic", line);
       },
