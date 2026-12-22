@@ -191,6 +191,7 @@ const turn = (message) => {
     write({ type: "system", subtype: "background_tasks_changed", tasks: [task], session_id: sessionId, uuid: randomUUID() });
     assistant("The build runs in the background.");
     result({ is_error: false, result: "The build runs in the background." });
+    if (input.includes("switch-wait-crash")) return void setTimeout(() => process.exit(1), 1500);
     setTimeout(() => {
       write({ type: "system", subtype: "background_tasks_changed", tasks: [], session_id: sessionId, uuid: randomUUID() });
       setTimeout(() => {
@@ -2634,9 +2635,20 @@ try {
     );
     await waitFor("the account change to apply", () => agentOf(agent.id).providerAccountId === second.id);
     await waitFor("the old Claude session to end", () => !processRuns(report.pid));
+
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, providerAccountId: null }));
+    const crashed = turns().length;
+    const crashing = await send(agent.id, "switch-wait-crash: build in the background, then report.");
+    assert.equal(crashing.status, "completed", "The request that starts the second build completes.");
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, providerAccountId: second.id }));
+    assert.equal(agentOf(agent.id).pendingRuntime?.providerAccountId, second.id, "The second change waits.");
+    const woken = await waitFor("the turn for the lost build", () => turns().slice(crashed)[1]);
+    assert.equal(woken.config, defaultClaudeConfig, "The lost build is reported on the old account.");
+    await waitFor("the second change to apply", () => agentOf(agent.id).providerAccountId === second.id);
+    await waitFor("the reopened Claude session to end", () => !processRuns(woken.pid));
     assert.deepEqual(errorsFor(agent.id, since), [], "No error shows.");
     await restart();
-    return { reportPid: report.pid };
+    return { reportPid: report.pid, wokenPid: woken.pid };
   });
 
   await check("a refused sign-in skips a backup on the same account and shows the error", async () => {

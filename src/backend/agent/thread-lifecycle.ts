@@ -1917,15 +1917,6 @@ export class ThreadLifecycle {
     yield* this.#refreshThreadRuntime(threadId);
   }, Effect.uninterruptible).bind(this);
 
-  readonly endHandedOverContext = Effect.fn("ThreadLifecycle.endHandedOverContext")(function* (
-    this: ThreadLifecycle,
-    threadId: string,
-  ) {
-    const failedTurnImages = this.#failedTurnImages.get(threadId);
-    yield* this.#refreshThreadRuntime(threadId);
-    if (failedTurnImages) this.#failedTurnImages.set(threadId, failedTurnImages);
-  }, Effect.uninterruptible).bind(this);
-
   #activeTurnOf(agentId: string, threadId: string): string | null {
     const snapshot = [...this.#conversation.activeSnapshots()].find(
       ([id, candidate]) => id === agentId && candidate.threadId === threadId,
@@ -1938,17 +1929,34 @@ export class ThreadLifecycle {
     threadId: string,
     reloadProvider: AgentProvider | null = null,
   ) {
-    this.#threadRuntimeRefreshes.set(threadId, (this.#threadRuntimeRefreshes.get(threadId) ?? 0) + 1);
     const sessions = this.#store.database.listProviderSessions(threadId).filter((one) => one.state === "active");
     if (reloadProvider && sessions.length > 0 && sessions.every((one) => one.provider === reloadProvider)) {
+      this.#countRuntimeRefresh(threadId);
       for (const session of sessions) {
         yield* this.#releaseProviderSession(session.externalSessionId, undefined, true);
         this.#conversation.unloadThread(session.externalSessionId);
       }
       return;
     }
-    this.#store.database.deactivateProviderSessions(threadId);
     this.#failedTurnImages.delete(threadId);
+    yield* this.endSessions(this.deactivateSessions(threadId));
+  }, Effect.uninterruptible);
+
+  #countRuntimeRefresh(threadId: string): void {
+    this.#threadRuntimeRefreshes.set(threadId, (this.#threadRuntimeRefreshes.get(threadId) ?? 0) + 1);
+  }
+
+  deactivateSessions(threadId: string): ProviderSession[] {
+    this.#countRuntimeRefresh(threadId);
+    const sessions = this.#store.database.listProviderSessions(threadId).filter((one) => one.state === "active");
+    this.#store.database.deactivateProviderSessions(threadId);
+    return sessions;
+  }
+
+  readonly endSessions = Effect.fn("ThreadLifecycle.endSessions")(function* (
+    this: ThreadLifecycle,
+    sessions: readonly ProviderSession[],
+  ) {
     for (const session of sessions) {
       yield* this.#releaseProviderSession(session.externalSessionId);
       this.#hooks.endThreadWork(session.externalSessionId);
@@ -1958,7 +1966,7 @@ export class ThreadLifecycle {
       this.#pendingHandoffs.delete(session.externalSessionId);
       this.#routineSources.delete(session.externalSessionId);
     }
-  }, Effect.uninterruptible);
+  }, Effect.uninterruptible).bind(this);
 
   readonly #releaseProviderSession = Effect.fn("ThreadLifecycle.releaseProviderSession")(function* (
     this: ThreadLifecycle,

@@ -1187,6 +1187,7 @@ export class TurnLifecycle {
               }),
             ),
           ),
+          Effect.ensuring(Effect.sync(() => this.#hooks.scheduleDrain(agentId))),
           Effect.forkIn(this.#scope, { startImmediately: true }),
         ),
       );
@@ -2693,10 +2694,9 @@ export class TurnLifecycle {
         const waited = this.#waitingThreads.has(threadId);
         if (!runs && isRecord(params) && params.closed === true)
           this.#loseBackgroundWork(threadId, agentId, params.lost === true ? source : null);
-        if (runs === waited) return;
         if (runs) this.#waitingThreads.set(threadId, { agentId, client: source, since: Date.now() });
         else this.#waitingThreads.delete(threadId);
-        this.#hooks.emitRuntimeSnapshot();
+        if (runs !== waited) this.#hooks.emitRuntimeSnapshot();
         if (!runs) this.#hooks.scheduleDrain(agentId);
         return;
       }

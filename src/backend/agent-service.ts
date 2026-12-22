@@ -5440,8 +5440,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (providerChanged || previous?.model !== agent.model || previous?.reasoningEffort !== agent.reasoningEffort)
       this.#compaction.dropPreparedCompactions(agent.id);
     if (previous && providerChanged) {
-      for (const threadId of this.#handedOverThreads(previous)) yield* this.#threads.endHandedOverContext(threadId);
+      const ended = this.#handedOverThreads(previous).flatMap((id) => this.#threads.deactivateSessions(id));
       for (const [session, steps] of captures) yield* this.#threads.saveWorkSteps(session, steps);
+      yield* this.#threads.endSessions(ended);
     } else if (activeSession && (input.model || input.reasoningEffort)) {
       this.#store.database.updateProviderSessionConfig(
         activeSession.id,
