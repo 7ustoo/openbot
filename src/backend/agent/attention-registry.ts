@@ -153,6 +153,7 @@ import {
   type TakeoverPageChange,
   uiBlockPromptResult,
   userMessagePromptResult,
+  VAULT_FORM_OPEN_NOTE,
   validPromptQuestions,
   vaultLateAnswerText,
   vaultPromptResult,
@@ -191,6 +192,7 @@ interface PendingPrompt {
   detached?: LateAnswerTarget;
   detachedAt?: number;
   heldForOwner?: true;
+  keptAfterMessage?: true;
   subagent?: true;
 }
 
@@ -226,6 +228,10 @@ function closesForOwnerMessage(
 
 function staysOpenForSpeech(pending: PendingPrompt): boolean {
   return pending.uiBlock !== undefined && pending.autoAnswer === undefined;
+}
+
+function staysOpenForMessage(pending: PendingPrompt): boolean {
+  return pending.uiBlock?.vault !== undefined;
 }
 
 function waitsForPrivilegedAnswer(pending: PendingPrompt): boolean {
@@ -1029,7 +1035,7 @@ export class AttentionRegistry {
 
   hasAttentionFor(agentId: string): boolean {
     return (
-      [...this.#prompts.values()].some((pending) => pending.agentId === agentId) ||
+      [...this.#prompts.values()].some((pending) => pending.agentId === agentId && !pending.keptAfterMessage) ||
       [...this.#approvals.values()].some((pending) => pending.approval.agentId === agentId) ||
       [...this.#takeovers.values()].some((pending) => pending.request.agentId === agentId)
     );
@@ -3198,12 +3204,18 @@ export class AttentionRegistry {
         !privileged &&
         waitsForPrivilegedAnswer(pending) &&
         this.#detachForLateAnswer(requestId, pending, OWNER_DECISION_PROMPT_NOTE);
+      const keptForVault =
+        !keptForOwner &&
+        staysOpenForMessage(pending) &&
+        this.#detachForLateAnswer(requestId, pending, VAULT_FORM_OPEN_NOTE);
       const keptForSpeech =
         !keptForOwner &&
+        !keptForVault &&
         spoken &&
         staysOpenForSpeech(pending) &&
         this.#detachForLateAnswer(requestId, pending, SPOKEN_TURN_PROMPT_NOTE);
       if (keptForOwner) pending.heldForOwner = true;
+      else if (keptForVault) pending.keptAfterMessage = true;
       else if (!keptForSpeech) this.#closeForUserMessage(requestId, pending);
       changed = true;
     }
@@ -3224,6 +3236,10 @@ export class AttentionRegistry {
     for (const [requestId, pending] of this.#prompts) {
       if (!pending.detached || pending.saving) continue;
       if (pending.agentId !== agentId || pending.publicThreadId !== publicThreadId) continue;
+      if (staysOpenForMessage(pending)) {
+        pending.keptAfterMessage = true;
+        continue;
+      }
       if (!privileged && waitsForPrivilegedAnswer(pending)) continue;
       if (spoken && staysOpenForSpeech(pending)) continue;
       if (!this.#closeForUserMessage(requestId, pending)) continue;
@@ -3428,7 +3444,11 @@ export class AttentionRegistry {
           pending.id,
           pending.uiBlock?.apiKey
             ? apiKeyWaitingResult(pending.uiBlock.blockId)
-            : detachedPromptResult(pending.responseKind, note, pending.uiBlock?.note),
+            : detachedPromptResult(
+                pending.responseKind,
+                note ?? (staysOpenForMessage(pending) ? VAULT_FORM_OPEN_NOTE : undefined),
+                pending.uiBlock?.note,
+              ),
         );
       } catch (error) {
         logger.warn("Unable to answer a detached prompt", { error: toLogValue(error) });
