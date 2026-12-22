@@ -39,10 +39,10 @@ export function safeReplyPreview(preview: ScreenReplyPreview | null, redact: (te
 
 export interface ScreenInkProgress {
   size: AssistantImageSize;
-  display?: AssistantImageSize;
-  show?: (marks: ScreenInkMark[]) => void;
-  reply?: (preview: ScreenReplyPreview | null) => void;
-  edits?: (plan: AssistantPlan | null, text: string) => void;
+  display?: AssistantImageSize | undefined;
+  show?: ((marks: ScreenInkMark[]) => void) | undefined;
+  reply?: ((preview: ScreenReplyPreview | null) => void) | undefined;
+  edits?: ((plan: AssistantPlan | null, text: string) => void) | undefined;
 }
 
 export function observeInk({ size, display, show, reply, edits }: ScreenInkProgress) {

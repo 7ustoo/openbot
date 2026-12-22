@@ -112,7 +112,7 @@ function session(observing = false) {
 
 type Session = ReturnType<typeof session>;
 const checks: string[] = [];
-const samples: { typed?: number[]; spoken?: number[] } = {};
+const samples: { typed?: number[] | undefined; spoken?: number[] | undefined } = {};
 
 async function run(name: string, test: (app: Session) => Promise<void>, observing = false) {
   const app = session(observing);

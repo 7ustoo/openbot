@@ -573,7 +573,7 @@ export class ScreenAssistantDesktop {
       waitForChange?: boolean;
       shortcut?: boolean;
       activeKeys?: boolean;
-      prepared?: PreparedClick;
+      prepared?: PreparedClick | undefined;
       button?: ScreenButton;
     } = {},
   ) {

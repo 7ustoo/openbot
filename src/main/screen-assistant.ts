@@ -97,6 +97,7 @@ import {
 } from "./screen-assistant-plan";
 import {
   DEFAULT_REPLY_STYLE,
+  type PlacedPlan,
   placedReply,
   type ReplyLayout,
   type ReplyRequest,
@@ -172,7 +173,7 @@ interface PendingInk {
   screen: boolean;
   marks: ScreenInkMark[];
   retitled?: boolean;
-  preview?: (ScreenReplyPreview & ReplyLayout) | null;
+  preview?: (Pick<ScreenReplyPreview, "reply"> & ReplyLayout) | null;
 }
 
 interface TrackedPointer {
@@ -338,7 +339,7 @@ function visibleRegion({ display, panel }: AnnotationSurface, { bounds }: Assist
 function renderPlan(
   style: ReplyStyle,
   view: ScreenAssistantView,
-  plan: AssistantPlan & ReplyLayout,
+  plan: PlacedPlan,
   showPointer = true,
 ): ScreenAssistantView {
   const marks = new Map((plan.clear ? [] : view.marks).map((mark) => [mark.id, mark]));

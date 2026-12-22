@@ -140,8 +140,11 @@ function pointedReplyPosition(spot: Point, hint: ScreenReplyPosition | undefined
 }
 
 export interface ReplyLayout {
+  replyPosition?: ScreenReplyPosition | undefined;
   avoid?: Rectangle[];
 }
+
+export type PlacedPlan = Omit<AssistantPlan, "replyPosition"> & ReplyLayout;
 
 export interface ReplyStyle {
   size: number;
@@ -152,7 +155,7 @@ export const DEFAULT_REPLY_STYLE: ReplyStyle = { size: 18, color: null };
 
 export function placedReply(
   view: ScreenAssistantView,
-  plan: AssistantPlan & ReplyLayout,
+  plan: PlacedPlan,
   marks: readonly ScreenInkMark[],
   style: ReplyStyle,
 ): ScreenAssistantView["reply"] {

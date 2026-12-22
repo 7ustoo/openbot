@@ -78,8 +78,8 @@ async function captureHighlights() {
 
 const result: {
   passed: boolean;
-  model?: string;
-  error?: string | null;
+  model?: string | undefined;
+  error?: string | null | undefined;
   durationMs?: number;
   displayedMs?: number;
   drawingFrames?: { marks: number; receivedMs: number; frameMs: number }[];
@@ -92,7 +92,7 @@ const result: {
   reply?: boolean;
   positionedReply?: boolean;
   pointer?: boolean;
-  queued?: number;
+  queued?: number | undefined;
   keptDraft?: boolean;
   cancelledByEscape?: boolean;
   fullQueueKeptDraft?: boolean;

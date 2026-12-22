@@ -22,7 +22,7 @@ const other = { x: -300, y: 370 };
 const question = "Circle this and compare it with the 500 ms goal.";
 const requests: {
   prompt: string;
-  partial?: (text: string) => void;
+  partial: ((text: string) => void) | undefined;
   answer: ReturnType<typeof Promise.withResolvers<string>>;
 }[] = [];
 const frames: Uint8Array[] = [];

@@ -27,7 +27,7 @@ export function placeNeck(neck: HTMLElement, center: number, width: number, reac
 export function ScreenAssistantDrip<Close extends number | true>(props: {
   shown: boolean;
   face: HTMLElement | undefined;
-  anchor?: HTMLButtonElement;
+  anchor?: HTMLButtonElement | undefined;
   closing: Close | undefined;
   onClosed: (id: Close) => void;
 }) {

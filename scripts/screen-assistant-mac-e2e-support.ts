@@ -99,7 +99,8 @@ export async function listedAssistantModel(client: AgentClient) {
   await run(startToolless(client));
   try {
     const { models } = await run(catalog.read(client, {}, 60000));
-    const model = screenAssistantModel({ provider: client.provider, model: TEST_MODELS[client.provider] }, models);
+    const wanted = TEST_MODELS[client.provider];
+    const model = screenAssistantModel({ provider: client.provider, ...(wanted && { model: wanted }) }, models);
     assert.ok(model, "The provider does not list a supported Glide model.");
     return model;
   } finally {

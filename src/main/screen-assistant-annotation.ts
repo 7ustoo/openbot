@@ -139,7 +139,9 @@ export function outlineSelection(surface: AnnotationSurface, mark: ScreenInkMark
   if (!rect || matches.length !== 1 || rect.width > 240 || rect.height > 100 || Math.max(rect.width, rect.height) < 42)
     return mark;
   const bounds = { ...rect, x: rect.x + display.x, y: rect.y + display.y };
-  return outlineMark(surface, bounds, { kind: "ellipse", color: mark.color }, mark.id) ?? mark;
+  return (
+    outlineMark(surface, bounds, { kind: "ellipse", ...(mark.color ? { color: mark.color } : {}) }, mark.id) ?? mark
+  );
 }
 
 function pointTarget(cue: string) {
