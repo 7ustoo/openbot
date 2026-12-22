@@ -4,6 +4,7 @@ import { actionToast } from "../../action-toast";
 import { appPort } from "../../app-port";
 import { usePlatform } from "../../platform";
 import { useUsage } from "../usage/usage-context";
+import { useWindowPage } from "../window/window-page-context";
 import { serverHasDashboardPages } from "./dashboard-access";
 import { requestDashboardPage } from "./dashboard-pages-store";
 import { dashboardPort } from "./dashboard-port";
@@ -13,6 +14,7 @@ export type DashboardPageOpener = (pageId: string, trigger: HTMLElement | null) 
 export function useDashboardPageOpener(server: () => ServerSummary | undefined): () => DashboardPageOpener | undefined {
   const platform = usePlatform();
   const usage = useUsage();
+  const windowPage = useWindowPage();
   return () => {
     const current = server();
     if (platform.landingPreview || !current || !serverHasDashboardPages(current)) return undefined;
@@ -32,6 +34,7 @@ export function useDashboardPageOpener(server: () => ServerSummary | undefined):
           .catch(() => actionToast.error(currentText().t("dashboard.error.load")));
         return;
       }
+      windowPage.leavePricing();
       requestDashboardPage(serverId, pageId);
       usage.openDashboard(serverId, trigger);
     };
