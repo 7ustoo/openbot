@@ -149,19 +149,12 @@ type ProviderConnectionStatus = Pick<AgentProviderStatus, "id" | "off" | "state"
 
 export type ProviderConnectionErrors = ReadonlyMap<AgentProviderId, string>;
 
-function providerConnectionError(
-  { id, off, state, message }: ProviderConnectionStatus,
-  kept: string | undefined,
-): string | undefined {
-  if (off) return undefined;
-  if (state === "checking") return kept;
-  if (state !== "error" || !message) return undefined;
-  const says = (key: Parameters<typeof sourceTextValues>[1]) => sourceTextValues(message, key) !== null;
-  if (says("error.provider.serviceUnreachable")) return message;
-  const retriesStopped = says("error.provider.cliTimedOutRefresh") || says("error.provider.startPaused");
-  if (says("error.provider.serviceUnreachableRefresh") || (kept && retriesStopped))
-    return sourceText("error.provider.serviceUnreachableTryAgain", { provider: agentProviderName(id) });
-  return says("error.provider.cliTimedOut") ? kept : undefined;
+function providerConnectionError({ id, off, state, message }: ProviderConnectionStatus): string | undefined {
+  if (off || state !== "error" || !message) return undefined;
+  if (sourceTextValues(message, "error.provider.serviceUnreachable")) return message;
+  return sourceTextValues(message, "error.provider.serviceUnreachableRefresh")
+    ? sourceText("error.provider.serviceUnreachableTryAgain", { provider: agentProviderName(id) })
+    : undefined;
 }
 
 export function keepConnectionErrors(
@@ -170,7 +163,7 @@ export function keepConnectionErrors(
 ): ProviderConnectionErrors {
   return new Map(
     providers.flatMap((status): [AgentProviderId, string][] => {
-      const error = providerConnectionError(status, kept?.get(status.id));
+      const error = status.state === "checking" && !status.off ? kept?.get(status.id) : providerConnectionError(status);
       return error ? [[status.id, error]] : [];
     }),
   );

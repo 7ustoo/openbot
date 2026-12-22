@@ -4576,13 +4576,7 @@ export class ProviderRuntime implements ProviderPort {
                       message: sourceText("error.provider.signInExpired", { provider: providerLabel(provider) }),
                     })
                   : unreachable
-                    ? new Error(
-                        sourceText(
-                          retrying ? "error.provider.serviceUnreachable" : "error.provider.serviceUnreachableRefresh",
-                          { provider: providerLabel(provider) },
-                        ),
-                        { cause: error },
-                      )
+                    ? new Error(this.#serviceUnreachableMessage(provider, retrying), { cause: error })
                     : error;
               const message = this.#redactMcp(failed instanceof Error ? failed.message : String(failed));
               const failure = providerFailureStatus(provider, failed, cli?.version);
@@ -5064,6 +5058,7 @@ export class ProviderRuntime implements ProviderPort {
 
   #startStoppedMessage(provider: AgentProvider, reason?: string | null): string {
     if (this.#startWaitsForUser.has(provider) && userMustFixStart(reason)) return reason;
+    if (this.#serviceUnreachable.has(provider)) return this.#serviceUnreachableMessage(provider, false);
     if (reason === sourceText("error.provider.opencodeLocalServiceBlocked")) return reason;
     return sourceText("error.provider.startPaused", { provider: providerLabel(provider) });
   }
@@ -5151,10 +5146,17 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #retryAfterTimeout(provider: AgentProvider, schedule: boolean): string {
-    return sourceText(
-      this.#scheduleStartRetry(provider, schedule) ? "error.provider.cliTimedOut" : "error.provider.cliTimedOutRefresh",
-      { provider: providerLabel(provider) },
-    );
+    const retrying = this.#scheduleStartRetry(provider, schedule);
+    if (this.#serviceUnreachable.has(provider)) return this.#serviceUnreachableMessage(provider, retrying);
+    return sourceText(retrying ? "error.provider.cliTimedOut" : "error.provider.cliTimedOutRefresh", {
+      provider: providerLabel(provider),
+    });
+  }
+
+  #serviceUnreachableMessage(provider: AgentProvider, retrying: boolean): string {
+    return sourceText(retrying ? "error.provider.serviceUnreachable" : "error.provider.serviceUnreachableRefresh", {
+      provider: providerLabel(provider),
+    });
   }
 
   signInRecheckPending(provider: AgentProvider): boolean {

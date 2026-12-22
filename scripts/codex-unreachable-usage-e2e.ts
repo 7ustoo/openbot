@@ -192,18 +192,21 @@ try {
   writeFileSync(failurePath, "hang");
   await runCauseEffect(agents.refreshProvider("codex"));
   const timedOut = await shown();
-  assert.match(codex()?.message ?? "", /did not answer in time/);
   assert.equal(timedOut.unavailable, "readFailed");
   assert.equal(timedOut.connectionError, lost.connectionError);
   report.cases.push({ name: "a Retry that times out keeps the row and the error", details: timedOut });
 
-  const row = codex();
-  assert.ok(row);
-  const paused = { ...row, message: sourceText("error.provider.startPaused", { provider: "ChatGPT" }) };
   const tryAgain = sourceText("error.provider.serviceUnreachableTryAgain", { provider: "ChatGPT" });
-  assert.equal(keepConnectionErrors(connectionErrors, [paused]).get("codex"), tryAgain);
-  assert.equal(keepConnectionErrors(undefined, [paused]).size, 0, "A pause with no lost service shows no error.");
-  report.cases.push({ name: "the error stays when OpenBot stops the automatic retries", details: { tryAgain } });
+  const freshClientError = () => keepConnectionErrors(undefined, agents.getStatus().providers ?? []).get("codex");
+  assert.equal(freshClientError(), lost.connectionError, "A client that opens after the timeout gets the error.");
+  await waitFor("OpenBot to stop the automatic retries", () => freshClientError() === tryAgain, 80_000);
+  const stopped = await shown();
+  assert.equal(stopped.unavailable, "readFailed");
+  assert.equal(stopped.connectionError, tryAgain);
+  report.cases.push({
+    name: "three timeouts in a row keep the row and the error, also for a new client",
+    details: stopped,
+  });
 
   const usage = await runCauseEffect(agents.getUsage());
   const afterEvent = planLimitRows(withUsageEvent(usage, usage)).find((row) => row.provider === "codex");
