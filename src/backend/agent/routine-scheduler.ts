@@ -34,7 +34,7 @@ import { translateFor } from "@openbot/i18n";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { AGENT_CHECK_IN_INSTRUCTION, AGENT_CHECK_IN_SCHEDULE } from "@openbot/team-client/follow-ups";
-import { RoutineInputError } from "@openbot/team-client/routine-schedule";
+import { RoutineInputError, routineOnceInstant } from "@openbot/team-client/routine-schedule";
 import { Effect, Schema } from "effect";
 import { AgentRoutineStore } from "../agent-routine-store";
 import type { AgentStore } from "../agent-store";
@@ -494,9 +494,9 @@ export class RoutineScheduler implements RoutineDueSource {
 
   #turnOnCheckIn(agentId: string, name: string, timezone: string): void {
     if (this.checkInOn(agentId)) return;
-    const paused = this.list(agentId).find((routine) => routine.checkIn);
+    const paused = this.listRecords(agentId).find((routine) => routine.checkIn);
     if (paused) {
-      this.update({ agentId, routineId: paused.id, active: true });
+      this.saveRecord(agentId, paused.id, resumedCheckIn(paused));
       return;
     }
     this.create({
@@ -1977,6 +1977,24 @@ export class RoutineOperationFailed extends Schema.TaggedError<RoutineOperationF
 }) {}
 
 const { sync: routineStep, rewrap: toRoutineOperationFailed } = causeHelpers(RoutineOperationFailed);
+
+function resumedCheckIn(paused: OwnedRoutineRecord, now = Date.now()): RoutineRecordInput {
+  const { name, instruction, timezone, trigger, endsAt } = paused;
+  const resumed = {
+    name,
+    instruction,
+    active: true,
+    timezone,
+    ...(endsAt !== undefined && Date.parse(endsAt) <= now ? { endsAt: null } : {}),
+  };
+  if (trigger.kind === "webhook") {
+    const { eventType, filters } = trigger;
+    return { ...resumed, trigger: { kind: "webhook", eventType, filters, secretCiphertext: null } };
+  }
+  const { schedule } = trigger;
+  const passed = schedule.kind === "once" && routineOnceInstant(schedule, timezone).getTime() <= now;
+  return { ...resumed, trigger: { kind: "schedule", schedule: passed ? AGENT_CHECK_IN_SCHEDULE : schedule } };
+}
 
 function routineEndReached(routine: OwnedRoutineRecord, now = Date.now()): boolean {
   return routine.ended !== undefined || (routine.endsAt !== undefined && Date.parse(routine.endsAt) <= now);

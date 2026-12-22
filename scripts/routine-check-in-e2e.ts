@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { OpenBotDesktopApi, Routine } from "@openbot/contracts/ipc";
-import { AGENT_CHECK_IN_INSTRUCTION } from "@openbot/team-client/follow-ups";
+import { AGENT_CHECK_IN_INSTRUCTION, AGENT_CHECK_IN_SCHEDULE } from "@openbot/team-client/follow-ups";
 import { AgentRoutineStore } from "../src/backend/agent-routine-store";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { openFixture } from "./routine-scheduler-fixture";
@@ -106,6 +106,64 @@ try {
     assert.equal(only().id, id);
     assert.equal(only().active, true);
     assert.equal(only().instruction, EDITED);
+    return { active: active().length };
+  });
+
+  await step("On resumes a check-in whose end time or one-time run has passed", async () => {
+    const { agentId, scheduler, database } = fixture;
+    const { id } = only();
+    const soon = new Date(Date.now() + 60_000).toISOString();
+    scheduler.update({ agentId, routineId: id, active: false, endsAt: soon });
+    database.connection
+      .prepare("UPDATE projection_agent_routines SET ends_at = ? WHERE routine_id = ?")
+      .run("2026-01-01T10:00:00.000Z", id);
+    await client(true).set(true);
+    assert.equal(only().id, id);
+    assert.equal(only().active, true);
+    assert.equal(only().endsAt, undefined);
+    scheduler.update({
+      agentId,
+      routineId: id,
+      active: false,
+      schedule: { kind: "once", date: "2026-01-01", time: "10:00" },
+    });
+    await client(true).set(true);
+    assert.equal(only().id, id);
+    assert.equal(only().active, true);
+    assert.deepEqual(only().trigger.schedule, AGENT_CHECK_IN_SCHEDULE);
+    assert.equal(only().instruction, EDITED);
+    return { active: active().length };
+  });
+
+  await step("On resumes a paused webhook check-in with its secret and filters", async () => {
+    const { agentId, scheduler, database } = fixture;
+    const { id, timezone } = only();
+    const filters = [{ pointer: "/project", value: "acme" }];
+    scheduler.saveRecord(agentId, id, {
+      name: "Check-in",
+      instruction: EDITED,
+      active: false,
+      timezone,
+      trigger: { kind: "webhook", eventType: "issue.opened", filters, secretCiphertext: "sealed" },
+    });
+    await client(true).set(true);
+    const [record, ...others] = scheduler.listRecords(agentId);
+    assert.equal(others.length, 0);
+    assert.equal(record?.id, id);
+    assert.equal(record?.active, true);
+    assert.ok(record?.trigger.kind === "webhook");
+    assert.deepEqual(record.trigger.filters, filters);
+    const stored = database.connection
+      .prepare("SELECT secret_ciphertext FROM projection_routine_webhooks WHERE routine_id = ?")
+      .get(id);
+    assert.equal(stored?.secret_ciphertext, "sealed");
+    scheduler.saveRecord(agentId, id, {
+      name: "Check-in",
+      instruction: EDITED,
+      active: true,
+      timezone,
+      trigger: { kind: "schedule", schedule: AGENT_CHECK_IN_SCHEDULE },
+    });
     return { active: active().length };
   });
 

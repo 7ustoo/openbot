@@ -291,7 +291,8 @@ check-in stays connected to the switch.
   person or an agent, keeps the mark. Migration 88 marks the routines that had the default text. A
   check-in that was edited before migration 88 has no mark.
 - On keeps an active check-in, else resumes a paused one, else creates one. This is one synchronous step
-  on the host, so two clients cannot create two. Off removes each check-in.
+  on the host, so two clients cannot create two. A resumed check-in loses an end time that has passed,
+  and a one-time schedule that has passed becomes the default schedule. Off removes each check-in.
 - A copy of an agent and an instance transfer keep the mark. Agent publish and import do not carry it:
   the store marks an imported routine again only when it has the default text.
 - On a joined host the clients use the optional `routine-check-in-v1` capability
