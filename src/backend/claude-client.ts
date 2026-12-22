@@ -1593,8 +1593,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         const notRunning = turnId === null ? {} : { turnActive: false };
         const switching = this.#labelSwitches.get(threadId);
         if (switching) {
-          if (switching.id === turnId) switching.stopRequested = true;
-          return yield* providerSync(() => decoder(switching.id === turnId ? {} : notRunning));
+          const stopsSwitch = turnId === null || switching.id === turnId;
+          if (stopsSwitch) switching.stopRequested = true;
+          return yield* providerSync(() => decoder(stopsSwitch ? {} : notRunning));
         }
         if (this.#threads.isReleased(threadId)) return yield* providerSync(() => decoder(notRunning));
         const runtime = yield* providerSync(() => this.#requireThread(threadId));
@@ -3266,12 +3267,12 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     );
   }
 
-  #settleStandardLabel(runtime: ThreadRuntime, status: string): void {
+  #settleStandardLabel(runtime: ThreadRuntime, turn: ActiveTurn, status: string): void {
     if (status === "completed") {
       queryLogger.info("Claude accepted the standard client label for this sign-in.", { threadId: runtime.id });
       return;
     }
-    if (status !== "failed") return;
+    if (status !== "failed" || !turn.billingFailed) return;
     standardLabelSignIns.delete(this.#environment(false).CLAUDE_CONFIG_DIR ?? "");
     queryLogger.warn("Claude also refused the turn with the standard client label.", { threadId: runtime.id });
   }
@@ -3293,8 +3294,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     queryLogger.warn("Claude refused the OpenBot client label, so the turn runs again with the standard label.", {
       threadId: previous.id,
     });
-    const restarted = yield* Effect.exit(this.#restartWithStandardLabel(previous, prompt.message.uuid));
-    this.#labelSwitches.delete(previous.id);
+    const restarted = yield* this.#restartWithStandardLabel(previous, prompt.message.uuid).pipe(
+      Effect.ensuring(Effect.sync(() => this.#labelSwitches.delete(previous.id))),
+      Effect.exit,
+    );
     const next = this.#threads.get(previous.id);
     if (Exit.isFailure(restarted) || !next) {
       standardLabelSignIns.delete(folder);
@@ -3319,21 +3322,18 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     previous: ThreadRuntime,
     refusedPrompt: string | undefined,
   ) {
-    yield* this.#threads.close(previous);
-    if (refusedPrompt === undefined) return yield* this.#startThread(previous.id, previous.config, true);
-    const anchor = yield* claudeTranscriptParent(
-      previous.id,
-      previous.config.cwd,
-      refusedPrompt,
-      this.#historyOptions,
-    ).pipe(Effect.catch(() => Effect.succeed(null)));
-    const dropped =
-      anchor !== null &&
-      (yield* this.#startDroppingThread(previous.id, previous.config, {
-        resumeSessionAt: anchor,
-        resumeDropsTurn: refusedPrompt,
-      }));
-    if (!dropped) yield* this.#startThread(previous.id, previous.config, true);
+    yield* this.#threads.releaseNow(previous);
+    if (previous.consume) yield* Fiber.await(previous.consume);
+    const anchor =
+      refusedPrompt === undefined
+        ? null
+        : yield* claudeTranscriptParent(previous.id, previous.config.cwd, refusedPrompt, this.#historyOptions).pipe(
+            Effect.catch(() => Effect.succeed(null)),
+          );
+    if (anchor !== null && refusedPrompt !== undefined)
+      yield* this.#saveTurnDrop(previous.id, { resumeSessionAt: anchor, resumeDropsTurn: refusedPrompt });
+    yield* this.#threads.wake(previous.id).pipe(toProviderClientOperationError);
+    yield* this.#forgetTurnDrop(previous.id);
   });
 
   readonly #consume = Effect.fn("ClaudeAgentClient.consume")(function* (
@@ -3933,7 +3933,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       yield* Effect.forkIn(this.#retryWithStandardLabel(runtime, turn, error), this.#scope);
       return;
     }
-    if (turn?.labelRetried) this.#settleStandardLabel(runtime, status);
+    if (turn?.labelRetried) this.#settleStandardLabel(runtime, turn, status);
     yield* this.#completeTurn(runtime, status, error);
     const contextRequest = ++runtime.contextRequest;
     if (runtime.query.getContextUsage)
