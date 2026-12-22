@@ -504,7 +504,7 @@ export class SessionCache {
       yield* keepEntry(`token:${token.tokenHash}`, entry, now).pipe(Effect.ignore);
       return entry;
     },
-    Effect.orElseSucceed((): CachedSession | null => null),
+    Effect.orElseSucceed(() => null),
   ).bind(this);
 
   readonly forget = Effect.fn("SessionCache.forget")(
