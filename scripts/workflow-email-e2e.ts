@@ -87,6 +87,7 @@ const emailTrigger = node(
   0,
 );
 const webhookTrigger = node("trigger", "trigger", { trigger: "webhook" }, 0);
+const githubTrigger = node("github", "trigger", { trigger: "github", repository: "acme/app", event: "comment" }, 0);
 
 let nextUid = 100;
 const arrivalOf = (
@@ -306,16 +307,26 @@ try {
     (await waiting(pair)).join() === "pair 2",
     await waiting(pair),
   );
-  await runCauseEffect(workflows.clearQueue(pair));
+  const pairDetail = await runCauseEffect(workflows.get(pair));
+  await runCauseEffect(
+    workflows.saveGraph({
+      workflowId: pair,
+      baseRevision: pairDetail.revision,
+      graph: { ...pairDetail.graph, nodes: [...pairDetail.graph.nodes, githubTrigger] },
+    }),
+  );
+  check(
+    "a GitHub trigger that is added raises the limit, and the waiting email starts at once",
+    (await runCauseEffect(workflows.runs({ workflowId: pair, limit: 10 }))).runs.length === 2 &&
+      (await waiting(pair)).length === 0,
+    await waiting(pair),
+  );
   await runCauseEffect(workflows.stopAllRuns(pair));
 
   const withGitHub = graphOf({ ...emailTrigger, fields: { ...emailTrigger.fields, text: "mixed" } });
   const mixed = await workflowWith(workflows, "Mixed", {
     ...withGitHub,
-    nodes: [
-      ...withGitHub.nodes,
-      node("github", "trigger", { trigger: "github", repository: "acme/app", event: "comment" }, 0),
-    ],
+    nodes: [...withGitHub.nodes, githubTrigger],
     edges: [...withGitHub.edges, { id: "github-to-answer", from: "github", to: "answer", type: "text" }],
   });
   await receive(workflows, arrivalOf("mixed 1"));

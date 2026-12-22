@@ -62,7 +62,7 @@ const HAS_RUN_CAPACITY = `(
   SELECT COUNT(*) FROM workflow_runs AS r
   WHERE r.workflow_id = t.workflow_id AND r.status IN ('running', 'approval', 'stopping')
 ) < (
-  SELECT CASE WHEN ${RULE_MODE} = 'parallel' THEN ${RULE_LIMIT} ELSE 1 END
+  SELECT CASE WHEN w.concurrency_mode = 'parallel' THEN w.concurrency_limit ELSE 1 END
   FROM workflows AS w WHERE w.workflow_id = t.workflow_id
 )`;
 const NOT_PAUSED = `NOT EXISTS (SELECT 1 FROM workflows AS w WHERE w.workflow_id = t.workflow_id AND w.paused = 1)`;

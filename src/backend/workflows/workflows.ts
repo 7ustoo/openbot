@@ -532,6 +532,8 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
             : 1;
         const capsGitHub = (summary: WorkflowSummary): boolean =>
           concurrencyMode(summary) !== "skip" && store.concurrencyChosen(summary.id);
+        const scheduledRunLimit = (summary: WorkflowSummary): number =>
+          store.concurrencyChosen(summary.id) ? runLimit(summary) : 1;
         const openRunCount = (workflowId: string) =>
           runs.openRuns().filter((candidate) => candidate.workflowId === workflowId).length;
         const runItemText = (run: StoredWorkflowRun): string | undefined => {
@@ -1756,6 +1758,9 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
           );
         });
 
+        const drainAfterGraphChange = (workflowId: string): Effect.Effect<void, WorkflowFailed> =>
+          runs.queue.count(workflowId) > 0 ? locked(drainTriggerQueue(workflowId)) : Effect.void;
+
         const saveGraph = Effect.fn("Workflows.saveGraph")(function* (input: SaveWorkflowGraphInput, agentId?: string) {
           const result = yield* attempt(() =>
             store.saveGraph(input.workflowId, input.baseRevision, prepareGraph(input.graph), now()),
@@ -1764,6 +1769,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
             changed(input.workflowId, agentId);
             rearm();
             watchGitHub();
+            yield* drainAfterGraphChange(input.workflowId);
           }
           return result;
         });
@@ -1780,6 +1786,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
           changed(input.workflowId);
           rearm();
           watchGitHub();
+          yield* drainAfterGraphChange(input.workflowId);
           return detail;
         });
 
@@ -1878,7 +1885,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
               const trigger = detail?.graph.nodes.find((node) => node.id === input.nodeId);
               if (!detail || trigger?.kind !== "trigger" || trigger.fields.trigger !== "schedule") return;
               if (detail.summary.paused) return;
-              if (openRunCount(input.workflowId) >= runLimit(detail.summary)) return;
+              if (openRunCount(input.workflowId) >= scheduledRunLimit(detail.summary)) return;
               const scheduledFor = yield* attempt(input.claim);
               if (!scheduledFor) return;
               yield* begin(detail, trigger, {
