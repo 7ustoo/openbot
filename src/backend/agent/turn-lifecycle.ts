@@ -3406,6 +3406,10 @@ export class TurnLifecycle {
     this.#retriedAnswers.set(turnId, (this.#retriedAnswers.get(turnId) ?? new Set<string>()).add(answer.id));
   }
 
+  retriesAnswer(turnId: string, messageId: string): boolean {
+    return this.#retriedAnswers.get(turnId)?.has(messageId) ?? false;
+  }
+
   #dropRetriedAnswers(agentId: string, snapshot: ConversationSnapshot, turnId: string, replacementId: string): void {
     const retried = this.#retriedAnswers.get(turnId);
     if (!retried || (retried.size === 1 && retried.has(replacementId))) return;

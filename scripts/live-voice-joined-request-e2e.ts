@@ -23,6 +23,7 @@ const LONG_TRELLO = `Your Trello board has 3 overdue cards. ${"One card waits fo
 interface Reply {
   readonly text: string;
   readonly phase: "commentary" | "final_answer";
+  readonly retried?: boolean;
 }
 
 interface Scenario {
@@ -43,6 +44,7 @@ interface ControlChange {
 
 const note = (text: string): Reply => ({ text, phase: "commentary" });
 const final = (text: string): Reply => ({ text, phase: "final_answer" });
+const retried = (text: string): Reply => ({ text, phase: "final_answer", retried: true });
 
 const SCENARIOS: Readonly<Record<string, Scenario>> = {
   "gpt-progress-reply": { voice: "gpt", asks: [WEATHER], weather: [note(LISBON)], spoken: [LISBON, TRELLO] },
@@ -52,6 +54,12 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     asks: [WEATHER],
     weather: [final(LISBON), note("I continue with Trello.")],
     spoken: [LISBON, "I continue with Trello.", TRELLO],
+  },
+  "gpt-retried-reply": {
+    voice: "gpt",
+    asks: [WEATHER],
+    weather: [retried("Lisbon tomorrow: rain."), note("I check the weather again."), final(LISBON)],
+    spoken: ["I check the weather again.", LISBON, TRELLO],
   },
   "gpt-same-last-answer": { voice: "gpt", asks: [WEATHER], weather: [final(LISBON)], last: LISBON, spoken: [LISBON] },
   "gpt-one-character-reply": { voice: "gpt", asks: [WEATHER], weather: [final("5")], spoken: ["5", TRELLO] },
@@ -152,7 +160,10 @@ const answer = (m) => { const p = m.params || {};
       write({ id: m.id, result: { turnId: u } }); user(t, u, p.input);
       if (text.includes("Marta")) { held.delete(k); return done(t, u, "I sent the message to Marta, not to Anna."); }
       const asked = text.includes("Lisbon") ? "weather" : "train";
-      for (const line of control().replies[asked]) say(t, u, line.text, line.phase);
+      for (const line of control().replies[asked]) {
+        say(t, u, line.text, line.phase);
+        if (line.retried) write({ method: "error", params: { threadId: t, turnId: u, willRetry: true, error: { message: "stream disconnected" } } });
+      }
       return; }
     case "turn/interrupt": held.delete(p.threadId + "/" + p.turnId); write({ id: m.id, result: {} }); return write({ method: "turn/completed", params: { threadId: p.threadId, turn: { id: p.turnId, status: "interrupted" } } });
     default: return write({ id: m.id, result: {} });
@@ -282,7 +293,8 @@ async function runScenario(name: string, scenario: Scenario) {
       else await setControl({ ask, askId: `${name}-${index}` });
       await waitFor(`the request ${index}`, () => has(ask));
       const replied = ask === WEATHER ? replies.weather : replies.train;
-      for (const reply of replied) await waitFor(`the reply ${reply.text}`, () => has(reply.text));
+      for (const reply of replied.filter((line) => !line.retried))
+        await waitFor(`the reply ${reply.text}`, () => has(reply.text));
     }
     await setControl({ release: true });
     const spoken = () => (gemini ? results : speeches());
