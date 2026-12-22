@@ -2113,6 +2113,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                     limit.resetsAt,
                     selected.model,
                     runAccountOf(selected),
+                    false,
                     limit.spendLimit,
                   );
                 const failed: { causeCode: CauseCode; message: string } | null = providerError;
@@ -2476,6 +2477,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         servesModel: (model, provider, configRevision) => this.#endpoints.servesClient(model, provider, configRevision),
         requeueChannelDelivery: (deliveryId, continueWork) => this.channels.requeueForLimit(deliveryId, continueWork),
         mayFailOver: (agentId) => this.#mayFailOver(agentId),
+        mayContinueOnBackup: (agentId) => this.#mayContinueStoppedWork(agentId),
         turnEndState: (turnId) =>
           this.#turn.isCompleting(turnId) ? "completing" : this.#turn.hasEnded(turnId) ? "ended" : null,
         turnRunning: (turnId) => this.#turn.turnStartedAt(turnId) !== null,

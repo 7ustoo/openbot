@@ -152,8 +152,17 @@ const turn = (message) => {
   fs.appendFileSync(${JSON.stringify(turnLog)}, JSON.stringify({ model, failed: fails, input, pid: process.pid, config: process.env.CLAUDE_CONFIG_DIR }) + "\\n");
   if (input.includes("monthly-api-limit") && model === ${JSON.stringify(PRIMARY)} && process.env.ANTHROPIC_API_KEY === "test-limit-key") {
     const reset = fs.readFileSync(${JSON.stringify(spendResetFile)}, "utf8");
+    if (input.includes("monthly-api-limit-after-work")) assistant("Partial answer.");
     result({ is_error: true, api_error_status: 400, result: "API Error: 400 You have reached your specified API usage limits. You will regain access on " + reset + "." });
     return;
+  }
+  if (input.includes("held-claude-turn")) {
+    const release = () => {
+      if (!fs.existsSync(${JSON.stringify(heldTurnFile)})) return setTimeout(release, 25);
+      assistant("Done.");
+      result({ is_error: false, result: "Done." });
+    };
+    return release();
   }
   if (input.includes("usage-command") && model === ${JSON.stringify(PRIMARY)} && process.env.CLAUDE_CONFIG_DIR === ${JSON.stringify(defaultClaudeConfig)}) {
     const commands = ["build", "lint"].map((name) => {
@@ -983,19 +992,23 @@ async function failoverScenario(name: string) {
   return { agent, trace: observeAttempts() };
 }
 
-async function assignChannelWork(agentId: string, name: string, text: string) {
+async function assignChannelWork(agentId: string, name: string, text: string, routedMember?: string) {
   const author = { id: "local", name: "Alex" };
   const draft = {
     name,
     title: "",
     instructions: "Complete the requested steps.",
     leadAgentId: agentId,
-    members: [{ agentId }],
+    members: [{ agentId }, ...(routedMember ? [{ agentId: routedMember }] : [])],
   };
   const channelId = randomUUID();
   const operation = () => ({ channelId, operationId: randomUUID() });
   await runCauseEffect(service.channels.command({ ...operation(), type: "save", draft }, author));
-  const recipient = { recipientAgentId: agentId, replyToMessageId: null, attachmentDraftIds: [] };
+  const recipient = {
+    recipientAgentId: routedMember ? null : agentId,
+    replyToMessageId: null,
+    attachmentDraftIds: [],
+  };
   await runCauseEffect(service.channels.command({ ...operation(), type: "send", text, ...recipient }, author));
   return channelId;
 }
@@ -1308,6 +1321,55 @@ try {
       await failsWithError("spend-alone-held");
       assert.equal(mailbox.getDelivery(waiting)?.delivery.status, "queued", "The own chat still waits.");
       return { waiting };
+    } finally {
+      await leaveLimitedKey();
+    }
+  });
+
+  await check("stopped WhatsApp work at a Claude API spend limit waits for the move to the backup", async () => {
+    const { agent } = await withLimitedKey("SpendContinuer", false);
+    try {
+      await rm(heldTurnFile, { force: true });
+      const before = turns().length;
+      await runCauseEffect(service.startTask({ agentId: agent.id, text: "held-claude-turn" }));
+      await waitFor("the other thread to work", () =>
+        turns()
+          .slice(before)
+          .some((turn) => turn.input.includes("held-claude-turn")),
+      );
+      const sent = sendWhatsApp(agent.id, "spend-continue", "monthly-api-limit-after-work");
+      await waitFor("the key to be held", () =>
+        service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
+      );
+      writeFileSync(heldTurnFile, "release");
+      const ends = await sent;
+      const ran = turns()
+        .slice(before)
+        .filter((turn) => turn.input.includes("monthly-api-limit"))
+        .map((turn) => turn.config === defaultClaudeConfig);
+      assert.deepEqual(ran, [false, true], "The work stops on the key and continues on the backup.");
+      assert.equal(ends[0]?.status, "completed");
+      return { ran, ends };
+    } finally {
+      writeFileSync(heldTurnFile, "release");
+      await leaveLimitedKey();
+    }
+  });
+
+  await check("channel routing at a Claude API spend limit does not keep WhatsApp messages waiting", async () => {
+    const { agent } = await withLimitedKey("SpendRouter", false);
+    try {
+      const member = await create("SpendMember");
+      const before = turns().length;
+      await assignChannelWork(agent.id, "Spend routing", "monthly-api-limit", member.id);
+      await waitFor("the routing call to reach the limit", () =>
+        service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
+      );
+      const routed = turns().length - before;
+      assert.ok(routed > 0, "The key took the routing call.");
+      const [end] = await sendWhatsApp(agent.id, "spend-routing", "monthly-api-limit");
+      assert.equal(end?.status, "failed", "The conversation learns that the request failed.");
+      return { routed };
     } finally {
       await leaveLimitedKey();
     }
