@@ -3257,7 +3257,9 @@ export async function createApplicationServices({
     ],
     cost: (agentId, turnId, since) => store.database.usage.readTurnTotals(agentId, turnId, since)?.costUsd ?? null,
     files: (agentId, turnId) =>
-      store.database.readTurnAssistantMessages(agentId, turnId).flatMap((message) => message.attachments ?? []),
+      store.database
+        .readTurnAssistantMessages(agentId, mailbox.answerTurnId(agentId, turnId))
+        .flatMap((message) => message.attachments ?? []),
     actions: () => ({
       agents: service,
       workflows: workflowRuntime,

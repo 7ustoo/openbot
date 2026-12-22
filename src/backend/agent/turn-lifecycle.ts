@@ -4567,6 +4567,7 @@ export class TurnLifecycle {
       if (routineDelivery && outcome === "completed" && !continuation && !quiet && !markerAnswer) {
         const answer =
           latestAssistant ??
+          (confirmsAnswer ? this.#confirmedAnswer(agentId, turnId, snapshot) : undefined) ??
           snapshot.messages.findLast(
             (message) => message.turnId === turnId && message.author === "assistant" && message.attachments?.length,
           );

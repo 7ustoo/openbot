@@ -2471,6 +2471,52 @@ try {
     return { turns: 1 };
   });
 
+  await check("a routine still reports an answer that its continuation only confirms", async () => {
+    const agent = await createAgent("Dater");
+    const reviewer = await createAgent("Datechecker");
+    const result = "The checked release date is Friday.";
+    const review = plan({
+      steps: [],
+      answer: `The date is Friday. ${plan(
+        { steps: [["Check the date", "pending"]], commands: ["read notes"], answer: result },
+        { steps: [["Check the date", "completed"]], commands: ["read notes"], answer: "[[no-update]]" },
+      )}`,
+    });
+    const routine = current.service.createRoutine(
+      {
+        agentId: agent.id,
+        name: "Checked date",
+        active: false,
+        timezone: "UTC",
+        runIn: "chat",
+        schedule: { kind: "daily", time: "16:00" },
+        instruction: plan({
+          steps: [],
+          answer: "I asked for a check of the date.",
+          calls: [{ tool: "send_message", arguments: { recipientAgentIds: [reviewer.id], text: review } }],
+        }),
+      },
+      { recordConversationEvent: false },
+    );
+    const run = await runCauseEffect(current.service.testRoutine({ agentId: agent.id, routineId: routine.id }));
+    const worker = await waitFor("the routine's thread", () =>
+      current.service.listTasks(agent.id).tasks.find((task) => task.routineId === routine.id),
+    );
+    await waitFor("the confirmation in the worker", () =>
+      chatMessages(agent.id, worker.threadId).some((message) => message.id.endsWith(":answer-confirmed")),
+    );
+    await waitFor("the report in chat", () => chatMessages(agent.id).some((message) => message.text === result));
+    const reports = chatMessages(agent.id).filter((message) => message.text === result);
+    assert.equal(reports.length, 1, "The routine reports the confirmed answer once.");
+    assert.ok(reports[0]?.id.startsWith(routineReportMessageId(run.id)));
+    await waitFor(
+      "the worker to close",
+      () => current.service.listTasks(agent.id).tasks.find((task) => task.id === worker.id)?.state === "closed",
+    );
+    for (const member of [agent, reviewer]) await runCauseEffect(current.service.deleteAgent(member.id));
+    return { reports: reports.length };
+  });
+
   await check("a second teammate request keeps the routine and its source chat", async () => {
     const agent = await createAgent("Release");
     const reviewer = await createAgent("Reviewer");
