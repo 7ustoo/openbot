@@ -347,7 +347,7 @@ export function WorkflowsCanvas(props: {
                       </Show>
                     </AlertContent>
                     <AlertActions>
-                      <Button variant="outline" size="sm" onClick={() => workflows.retryLoad()}>
+                      <Button variant="outline" size="sm" onClick={() => void workflows.retryLoad()}>
                         {t("common.retry")}
                       </Button>
                     </AlertActions>

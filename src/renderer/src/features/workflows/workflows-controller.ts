@@ -790,6 +790,13 @@ export function createWorkflowsController(
     return libraryPictures();
   };
 
+  const readSurroundings = () => {
+    readPlaces();
+    readLevels();
+    readGitHubCatalog();
+    readFolders();
+  };
+
   const refreshNow = (workflowId: string | null, agentId?: string) => {
     if (
       workflowId !== null &&
@@ -806,12 +813,8 @@ export function createWorkflowsController(
       return;
     }
     if (failure() === undefined) read(workflowId ?? current, agentId).catch(report);
-    else startOpening();
-    if (workflowId !== null) return;
-    readPlaces();
-    readLevels();
-    readGitHubCatalog();
-    readFolders();
+    else void startOpening();
+    if (workflowId === null) readSurroundings();
   };
 
   const flushRefresh = () => {
@@ -970,12 +973,7 @@ export function createWorkflowsController(
     };
   });
 
-  untrack(() => {
-    readPlaces();
-    readLevels();
-    readGitHubCatalog();
-    readFolders();
-  });
+  untrack(readSurroundings);
   const openFirst = async (ticket: number) => {
     setFailure(undefined);
     const asked = untrack(() => requested?.workflowId());
@@ -1003,11 +1001,15 @@ export function createWorkflowsController(
   };
   const startOpening = () => {
     const ticket = ++opens;
-    Promise.resolve(ticket)
+    return Promise.resolve(ticket)
       .then(openFirst)
       .catch((error: unknown) => openFailed(error, ticket));
   };
-  startOpening();
+  const retryLoad = async () => {
+    await startOpening();
+    if (!disposed && untrack(failure) === undefined) readSurroundings();
+  };
+  void startOpening();
   createEffect(
     () => requested?.workflowId(),
     (workflowId) => {
@@ -1390,7 +1392,7 @@ export function createWorkflowsController(
       const failed = failure();
       return failed && errorMessage(failed.error, t("workflow.page.loadFailed"));
     },
-    retryLoad: () => refreshNow(null),
+    retryLoad,
     places,
     channels,
     discord,
