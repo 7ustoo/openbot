@@ -17,7 +17,7 @@ import {
   type ProviderModelSource,
 } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
-import { createOpenBotLogger } from "@openbot/logging";
+import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { Effect } from "effect";
 import { AcpAgentClient, type AcpHistoryPersistence } from "./acp-client";
 import {
@@ -285,7 +285,7 @@ const SIGN_IN_REASON_LIMIT = 300;
 function lastOutputLine(output: string): string {
   const lines = output.split(/\r?\n/u).map((line) => line.trim());
   const line = lines.findLast((candidate) => candidate.length > 0) ?? "";
-  return line.replace(/\bhttps?:\/\/\S+/giu, "<link>").slice(-SIGN_IN_REASON_LIMIT);
+  return redactText(line.replace(/\bhttps?:\/\/\S+/giu, "<link>")).slice(-SIGN_IN_REASON_LIMIT);
 }
 
 function claudeSignInFailure(output: string, exited: boolean): string | null {
