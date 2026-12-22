@@ -738,6 +738,32 @@ try {
   });
   assert.deepEqual(newRequest, ["Book a taxi."], "A new request replaces a repeat that waits for speech.");
 
+  const ownWords = [
+    { request: "Check gate ten.", lines: ["Can you check gate ten please?"] },
+    { request: "Check gate eleven please.", lines: ["Check gate eleven.", "Please."] },
+  ];
+  for (const { request, lines } of ownWords) {
+    const speak = () => {
+      for (const line of lines) server.userSays(line);
+    };
+    await failedRequest(request, () => {
+      speak();
+      server.voiceSays("Okay.");
+    });
+    for (const round of [1, 2]) {
+      const ownRetry = await deliveriesOf(() => {
+        handoff(request);
+        speak();
+      });
+      assert.equal(ownRetry.length, 1, `Late retry ${round} in the user's own words: ${request}`);
+      const exactRetry = await deliveriesOf(() => {
+        server.userSays(request);
+        handoff(request);
+      });
+      assert.equal(exactRetry.length, 1, `Retry ${round} in the words of the handoff: ${request}`);
+    }
+  }
+
   const otherSpeech = [
     { line: "Can you get me a cab?", voiceLine: null, next: "Get me a cab.", sent: ["Get me a cab."] },
     { line: "Never mind.", voiceLine: "Okay.", next: null, sent: [] },
