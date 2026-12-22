@@ -637,6 +637,12 @@ try {
   assert.equal(delivered.length, failedDeliveries + 1);
   assert.equal(server.answers.length, failuresSpoken + 1);
   assert.equal(delivered.at(-1)?.shown, "Check my seat.");
+  server.userSays("Check my seat.");
+  server.voiceSays("Trying again.");
+  assert.equal(await server.speechAfter(() => server.handoff("cannot-find-announced", "Check my seat.")), failed);
+  server.handoff("cannot-find-announced-again", "Check my seat.");
+  assert.equal(delivered.length, failedDeliveries + 2);
+  assert.equal(delivered.at(-1)?.request, "Check my seat.");
 
   const finish = (turnId: string, text: string) => {
     answer = { success: true, text, turnId };
