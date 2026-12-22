@@ -46,6 +46,7 @@ import {
   decodePendingMarketplaceListing,
   decodeProviderDetectionSettings,
   decodeSentMessageStats,
+  decodeSpeechDetected,
   decodeTelemetryPreference,
   decodeTurnProbability,
   decodeUpdatePreference,
@@ -158,6 +159,8 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
   ],
   ["a Smart Turn probability", decodeTurnProbability, 0.8],
   ["an unavailable Smart Turn prediction", decodeTurnProbability, null],
+  ["a speech check that found speech", decodeSpeechDetected, true],
+  ["an unavailable speech check", decodeSpeechDetected, null],
   ["a voice server", decodeVoiceServerSettings, voiceServer],
   ["no voice server", decodeVoiceServerSettings, null],
   [
@@ -612,6 +615,7 @@ const malformed: [string, (value: unknown) => unknown, unknown][] = [
   ["a negative Smart Turn probability", decodeTurnProbability, -0.5],
   ["a Smart Turn probability above one", decodeTurnProbability, 1.1],
   ["a Smart Turn probability that is not a number", decodeTurnProbability, Number.NaN],
+  ["a speech check that is not a boolean", decodeSpeechDetected, 1],
   ["a voice server with its key", decodeVoiceServerSettings, { ...voiceServer, apiKey: "sk-secret" }],
   [
     "a voice server that dictates with no model",

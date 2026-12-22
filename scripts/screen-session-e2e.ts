@@ -443,7 +443,7 @@ try {
               results.resumed = true;
               releaseCheck();
               releaseCheck = undefined;
-              return null;
+              return 0;
             }
             const value = await api.voice.predictTurnEnd(pcm);
             results.predictions.push(value);

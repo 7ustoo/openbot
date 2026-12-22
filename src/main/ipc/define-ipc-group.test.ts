@@ -84,6 +84,7 @@ function registerVoice(
     getSettings: handler(() => ({ ...SETTINGS, saved: true })),
     setSettings: payloadHandler(parseVoiceSettings, (settings) => settings),
     predictTurnEnd: payloadHandler(parseVoiceTurn, () => 0.9),
+    detectSpeech: payloadHandler(parseVoiceTurn, () => true),
     transcribe: withEvent
       ? eventPayloadHandler(decodeNote, (event, input) => transcribe(input, event))
       : payloadHandler(decodeNote, (input) => transcribe(input)),
@@ -129,10 +130,13 @@ describe("IPC group registration", () => {
     expect(registrations.has("voice:model-status")).toBe(false);
   });
 
-  it("only sends bounded PCM from a trusted renderer to Smart Turn", () => {
+  it.each([
+    ["Smart Turn", "voice:predict-turn-end", 0.9],
+    ["the speech check", "voice:detect-speech", true],
+  ])("only sends bounded PCM from a trusted renderer to %s", (_name, channel, answer) => {
     registerVoice(() => ({ text: "" }));
-    const predict = registrations.get("voice:predict-turn-end");
-    expect(predict?.(TRUSTED_EVENT, new Uint8Array(256_000))).toBe(0.9);
+    const predict = registrations.get(channel);
+    expect(predict?.(TRUSTED_EVENT, new Uint8Array(256_000))).toBe(answer);
     expect(() => predict?.(UNTRUSTED_EVENT, new Uint8Array(2))).toThrow("untrusted renderer");
     for (const invalid of [null, [], new Uint8Array(), new Uint8Array(3), new Uint8Array(256_002)])
       expect(() => predict?.(TRUSTED_EVENT, invalid)).toThrow("Invalid Smart Turn audio.");

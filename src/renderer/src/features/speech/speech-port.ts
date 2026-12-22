@@ -18,6 +18,7 @@ export interface SpeechPort {
     OpenBotDesktopApi["voice"],
     | "getSpeechSettings"
     | "predictTurnEnd"
+    | "detectSpeech"
     | "getGeminiLiveStatus"
     | "setSpeechSettings"
     | "getSpeechModelStatus"

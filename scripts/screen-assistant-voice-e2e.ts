@@ -100,6 +100,7 @@ try {
       const tone = audio.createOscillator();
       const gain = audio.createGain();
       const floor = 0.0004;
+      const toneLevel = 1_000;
       gain.gain.value = floor;
       tone.connect(gain);
       tone.start();
@@ -252,6 +253,8 @@ try {
           onModelStatus: () => () => {},
           onSpeechModelStatus: () => () => {},
           predictTurnEnd: async () => 1,
+          detectSpeech: async (pcm) =>
+            new Int16Array(pcm.slice().buffer).some((sample) => Math.abs(sample) > toneLevel),
           prepareAgent: unexpected,
           keepRecording: unexpected,
           startStream: unexpected,
@@ -340,13 +343,18 @@ try {
     return events;
   };
   const wait = async (kind: EventKind, offset: number) => {
+    const kinds: EventKind[] = kind === "transcribe" ? ["recorded", kind] : [kind];
     await frame.waitForFunction(
-      ({ kind, offset }) => window.glideVoice.events.slice(offset).some((event) => event.kind === kind),
-      { kind, offset },
+      ({ kinds, offset }) => {
+        const heard = window.glideVoice.events.slice(offset);
+        return kinds.every((kind) => heard.some((event) => event.kind === kind));
+      },
+      { kinds, offset },
       { timeout: 8000 },
     );
     return (await read()).slice(offset);
   };
+  const besidesRecorded = (rows: VoiceEvent[]) => rows.map(({ kind }) => kind).filter((kind) => kind !== "recorded");
   const speak = (resume = false) => frame.evaluate((resume) => window.glideVoice.speak(resume), resume);
   const release = (text: string | null) => frame.evaluate((text) => window.glideVoice.release(text), text);
   const picture = async (file: string) => {
@@ -361,25 +369,18 @@ try {
   await ready();
   const first = await speak(true);
   const paused = await wait("transcribe", first);
-  assert.deepEqual(
-    paused.map(({ kind }) => kind),
-    ["start", "end", "end", "recorded", "transcribe"],
-  );
+  assert.deepEqual(besidesRecorded(paused), ["start", "end", "end", "transcribe"]);
   const firstId = paused[0]?.id;
   assert.ok(firstId && paused[1]?.id === firstId && paused[2]?.id === firstId);
   checks.push("A pause and resumed speech update the same ID before transcription.");
   await frame.waitForFunction(() => document.documentElement.dataset.modelWakes === "0");
   checks.push("The start of speech wakes the local dictation model before the transcription.");
   const second = await speak();
-  const queued = await wait("recorded", second);
-  assert.deepEqual(
-    queued.map(({ kind }) => kind),
-    ["start", "end", "recorded"],
-  );
+  const queued = await wait("transcribe", second);
+  assert.deepEqual(besidesRecorded(queued), ["start", "end", "transcribe"]);
   const secondId = queued[0]?.id;
   assert.ok(secondId && secondId > firstId && queued[1]?.id === secondId);
   await release("Circle here.");
-  await wait("transcribe", second);
   await release("Actually, point here.");
   await frame.waitForFunction(() => window.glideVoice.events.filter((event) => event.kind === "say").length === 2);
   assert.deepEqual(
@@ -389,7 +390,7 @@ try {
       [secondId, "Actually, point here."],
     ],
   );
-  checks.push("A queued correction keeps its own ID while the first transcription is pending.");
+  checks.push("A queued correction keeps its own ID and is transcribed while the first transcription is pending.");
   for (const text of ["", "Um.", null]) {
     const offset = await speak();
     await wait("transcribe", offset);
@@ -401,7 +402,7 @@ try {
   const blocked = await speak();
   await wait("transcribe", blocked);
   const next = await speak();
-  await wait("recorded", next);
+  await wait("transcribe", next);
   const end = frame.getByRole("button", { name: /^(?:Stop|Close Glide)$/ });
   assert.equal(await end.count(), 1);
   await picture("stop.png");
@@ -421,6 +422,7 @@ try {
     rows.filter((event) => event.kind === kind).map((event) => event.id);
   assert.deepEqual(ids(stopped, "cancel"), ids(stopped, "start"));
   await release("Discard after Stop.");
+  await release("Discard the queued words.");
   await ready();
   checks.push("One button stops the work and then changes to Close. A double-click on Stop does not close Glide.");
   checks.push("Stop cancels the active and queued IDs before releasing a late transcript.");
@@ -764,10 +766,7 @@ try {
   await wait("transcribe", privateStart);
   await release("Text only.");
   const privateVoice = await wait("say", privateStart);
-  assert.deepEqual(
-    privateVoice.map(({ kind }) => kind),
-    ["recorded", "transcribe", "say"],
-  );
+  assert.deepEqual(besidesRecorded(privateVoice), ["transcribe", "say"]);
   assert.equal(privateVoice.at(-1)?.id, undefined);
   await close();
   checks.push("With screen access off in Settings, speech sends no pointer events or ID.");

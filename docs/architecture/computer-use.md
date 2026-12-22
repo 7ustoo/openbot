@@ -542,9 +542,9 @@ in screen order with the picture. The model selects the numbers in the requested
 The client rejects missing, repeated and out-of-range numbers. It also checks the order
 against the requested names before sending any input. The Accessibility labels, tokens
 and tree revision stay on the client. A model cannot request a click by token.
-For other direct clicks, the Codex adapter asks for a short JSON array. For one
-click, Claude uses a smaller response schema that permits only click actions and
-keeps the confirmation, clarification and refusal paths. The client checks the complete reply before it sends input. It requires
+For other direct clicks, the Codex adapter asks for a short JSON array. Claude
+returns a JSON object with click actions and keeps the confirmation, clarification and
+refusal paths. The client checks the complete reply before it sends input. It requires
 the exact number of distinct positions, plain left clicks and no modifiers. It checks all
 pointer positions against the window and panel before a sequence. Each input requires a new check
 of the process, window, title and bounds. A change of target stops queued input.
@@ -751,9 +751,15 @@ configuration or a workflow request discards the spare thread. If the next threa
 is still opening when the answer arrives, the host stops that client. The usual
 five-minute idle limit applies. A client is never shared between accounts.
 
-For clients that request the new drawing format, the Codex
-adapter asks for short arrays for overlay marks and canvas edits. The client converts
-each array to named fields before the usual checks. Claude keeps its original schema.
+For clients that request the new drawing format, the Codex and Claude
+adapters ask for short arrays for overlay marks and canvas edits. The client converts
+each array to named fields before the usual checks. Claude keeps its original format for clicks and for one target.
+Claude writes the JSON as plain text, without an output schema, because a schema makes the
+start of an answer slower. The adapter streams the text, so the first shapes can appear before
+the answer is complete. The host (`screen-answer-format.ts`) then removes a code fence and
+checks the answer against the output format. If the answer is not valid, the host asks once
+more with the schema. Current Claude models do not let a client turn thinking off, so the
+instructions ask for minimal thinking.
 The chat model and thread stay unchanged. On a joined server, Glide requires both
 `screen-assistant-v1` and `glide-v1` on Team API protocol 10. The client sends
 `glide: true`, the optional model ID and Fast mode to `POST /v1/screen-assistant/step`.
@@ -926,10 +932,33 @@ does not interrupt a turn. The session grants no Computer Use permissions.
 In both panels, the spoken command “Close Glide” closes the window. The renderer also accepts
 the translated name of the close button. It handles the command before it sends a request to the agent.
 
+### Voice capture in Glide
+
+With an open microphone, `voice-tap.ts` keeps the last 20 seconds of mono audio at 16 kHz. An
+AudioWorklet (`voice-tap-worklet.js`) sends the samples to the renderer. The Vite import has
+`no-inline`, because the content security policy permits only scripts from the app itself.
+
+Loudness alone does not start a turn. When the renderer hears a sound, `speech-check.ts` sends the
+last 480 ms to `voice:detect-speech`. The local transcription process answers with the Silero
+speech detector. Typing, knocks and rustle do not start a turn. After speech, six noise answers in a row end
+the turn, so noise after a request does not keep it open. The check also reads the quiet part before the end of a
+turn. If it contains soft speech, the turn continues, at most three times.
+The check gives `null` while the process transcribes or loads a model. The renderer uses
+loudness only after 30 such answers, or after 4 if the check never answered. Turns continue to work without the detector.
+
+With local dictation, the transcription starts after 320 ms of quiet. New speech discards it.
+The buffer stays full between turns, so the next request keeps its first word. Whispered speech is a known limit:
+the detector hears only a part of it, and a whispered request can lose words.
+
+With the dev app and a local model ready, run
+`bun scripts/glide-voice-capture-e2e.ts --allow-mutations`. It plays synthetic speech and noise
+through the real voice loop and sends nothing to an agent. The report is
+`.openbot-build/glide-voice-capture/report.json`. It gives the whisper result separately.
+
 ### Smart Turn
 
 The desktop preference `smartTurn` defaults to false. With an open microphone, the renderer
-keeps up to eight seconds of mono audio at 16 kHz. After speech and 240 ms of quiet it asks
+reads up to eight seconds of the current turn from the voice buffer. After speech and 240 ms of quiet it asks
 the local transcription process for one prediction. Speech invalidates the previous prediction.
 A probability of at least 0.7 can end the turn after 400 ms of quiet. The configured pause ends the turn, including when the model is busy or unavailable.
 The first check after the process starts also loads the model. A check has 30 seconds, as the speech

@@ -283,6 +283,22 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
     return answer && "probability" in answer ? answer.probability : null;
   }).bind(this);
 
+  readonly detectSpeech = Effect.fn("VoiceTranscription.detectSpeech")(function* (
+    this: VoiceTranscriptionService,
+    pcm: Uint8Array,
+  ) {
+    if (!existsSync(this.#addonPath) || !existsSync(this.#speechDetector)) return null;
+    const result = yield* this.#queue.withPermitsIfAvailable(1)(
+      this.#ask(
+        { addonPath: this.#addonPath, speechDetector: this.#speechDetector, pcm },
+        null,
+        SPEECH_CHECK_TIMEOUT_MS,
+      ).pipe(Effect.orElseSucceed(() => null)),
+    );
+    const answer = Option.getOrNull(result);
+    return answer && "speech" in answer ? answer.speech : null;
+  }).bind(this);
+
   readonly transcribe = Effect.fn("VoiceTranscription.transcribe")(
     (audio: Uint8Array, meetModel?: VoiceModelId): Effect.Effect<VoiceTranscriptionResult, VoiceOperationError> =>
       Effect.gen({ self: this }, function* () {
