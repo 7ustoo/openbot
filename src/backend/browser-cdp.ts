@@ -456,6 +456,7 @@ interface SecureSubmitDialogWatch {
 }
 
 const DIALOG_MESSAGE_LIMIT = 2_000;
+const SECURE_SUBMIT_ALERT_LIMIT = 3;
 const PERSON_ACTIVATION_MS = 5_000;
 const CANCEL_DIALOGS_EVENT = "-cancel-dialogs";
 const RUN_DIALOG_EVENT = "-run-dialog";
@@ -721,12 +722,14 @@ export class BrowserCdpEngine {
                 const text = values[0];
                 if (text === undefined || values.length !== 1)
                   return yield* browserFailure(new Error("Authentication target changed."));
+                if (submission === "on_input") onSubmitSent();
                 yield* writeHidden(send, companion, text);
               }
               for (const [index, node] of nodes.inputs.entries()) {
                 if (vault && companion) break;
                 if (generation !== this.#documentGeneration)
                   return yield* browserFailure(new Error("Authentication page changed."));
+                if (submission === "on_input" && index === nodes.inputs.length - 1) onSubmitSent();
                 if (nodes.hiddenPasswords[index]) {
                   const text = values[index];
                   if (text === undefined) return yield* browserFailure(new Error("Authentication target changed."));
@@ -2432,13 +2435,15 @@ export class BrowserCdpEngine {
   #acceptedSecureSubmitAlert(info: unknown, reply: unknown): boolean {
     const watch = this.#secureSubmitDialogs;
     if (!watch?.sent || !isRecord(info) || typeof reply !== "function") return false;
-    if (info.dialogType === "confirm" || info.dialogType === "prompt") {
+    if (info.dialogType === "confirm") {
       Deferred.doneUnsafe(watch.asked, Effect.void);
       return false;
     }
     if (info.dialogType !== "alert" || Date.now() - this.#personInputAt < PERSON_ACTIVATION_MS) return false;
-    const message = watch.filledValues.text(stringValue(info.messageText));
-    watch.alerts.push(redactText(this.#cardScrub.text(message)).slice(0, DIALOG_MESSAGE_LIMIT));
+    if (watch.alerts.length < SECURE_SUBMIT_ALERT_LIMIT) {
+      const message = watch.filledValues.text(stringValue(info.messageText));
+      watch.alerts.push(redactText(this.#cardScrub.text(message)).slice(0, DIALOG_MESSAGE_LIMIT));
+    }
     reply(true, "");
     return true;
   }
