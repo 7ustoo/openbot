@@ -126,6 +126,7 @@ import type {
   SendMessageInput,
   SendWorkflowBuilderInput,
   SentMessageStats,
+  SetAgentCheckInInput,
   SetAgentHiddenInput,
   SetAgentMemoryInclusionInput,
   SetAgentSessionSettingInput,
@@ -3588,6 +3589,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .delete(input, options)
       .pipe(
         Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "deleteRoutine", cause: failure.cause })),
+      );
+  }
+
+  agentCheckIn(agentId: string): boolean {
+    return this.#routines.checkInOn(agentId);
+  }
+
+  setAgentCheckIn(input: SetAgentCheckInInput): Effect.Effect<boolean, AgentLifecycleFailed> {
+    return this.#routines
+      .setCheckIn(input)
+      .pipe(
+        Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "setAgentCheckIn", cause: failure.cause })),
       );
   }
 
