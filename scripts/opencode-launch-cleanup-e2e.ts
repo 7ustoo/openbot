@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -38,7 +38,16 @@ interface LaunchReport {
   databaseLocked: boolean;
 }
 
-const report: { passed: boolean; launches: LaunchReport[]; stopMs?: number; error?: string } = {
+interface Report {
+  passed: boolean;
+  launches: LaunchReport[];
+  fewListsStartedWhileLocked?: boolean;
+  duringWait?: { refreshedWhileLocked: boolean; newAgentProvider: string; lostThreadState: string | undefined };
+  stopMs?: number;
+  error?: string;
+}
+
+const report: Report = {
   passed: false,
   launches: [],
 };
@@ -69,10 +78,10 @@ const starts = async () =>
 const listsLeft = (database: DatabaseSync) =>
   Number(database.prepare("SELECT count(*) AS total FROM kv WHERE key LIKE 'mcp/tools/%'").get()?.total);
 
-function addOldLists(database: DatabaseSync) {
+function addOldLists(database: DatabaseSync, total = OLD_LISTS) {
   const old = Date.now() - 2 * 24 * 60 * 60_000;
   const insert = database.prepare("INSERT OR REPLACE INTO kv (key, value, time_updated) VALUES (?, '{}', ?)");
-  for (let index = 0; index < OLD_LISTS; index += 1) insert.run(`mcp/tools/${index}`, old);
+  for (let index = 0; index < total; index += 1) insert.run(`mcp/tools/${index}`, old);
 }
 
 function openService(on: readonly AgentProviderId[]) {
@@ -172,6 +181,59 @@ try {
     await service.close();
   }
 
+  addOldLists(lock, 5);
+  lock.exec("BEGIN IMMEDIATE");
+  const few = openService(["opencode"]);
+  await runCauseEffect(few.agents.initialize());
+  await runCauseEffect(few.agents.sendMessage({ agentId: agent.id, text: "Few lists." }));
+  await completed(few, "Few lists.");
+  report.fewListsStartedWhileLocked = lock.isTransaction;
+  lock.exec("ROLLBACK");
+  const hang = join(root, "control/hang");
+  writeFileSync(hang, "");
+  const lost = await runCauseEffect(few.agents.startTask({ agentId: agent.id, text: "Lost work." }));
+  const threadState = (service: typeof first, id: string) =>
+    service.agents.listTasks(agent.id).tasks.find((task) => task.id === id)?.state;
+  await waitForProvider("the lost work to run", () => threadState(few, lost.id) === "running");
+  await few.close();
+  rmSync(hang);
+
+  addOldLists(lock);
+  lock.exec("BEGIN IMMEDIATE");
+  const waiting = openService(["opencode", "cursor"]);
+  let early = "";
+  await runCauseEffect(
+    waiting.agents.initialize({
+      beforeProviderStart: Effect.promise(async () => {
+        early = (await runCauseEffect(waiting.agents.startTask({ agentId: agent.id, text: "Early thread." }))).id;
+      }),
+    }),
+  );
+  await runCauseEffect(waiting.agents.refreshProviders({ automatic: false }));
+  const refreshedWhileLocked = lock.isTransaction;
+  const created = runCauseEffect(
+    waiting.agents.createAgent({
+      name: "New",
+      description: "Made while OpenCode waits.",
+      avatarSeed: "new",
+      avatarHue: null,
+      initialMessage: "Hello.",
+    }),
+  );
+  await delay(LOCK_MS);
+  lock.exec("ROLLBACK");
+  const newAgent = await created;
+  await waitForProvider("the answer in the early thread", () => threadState(waiting, early) === "idle");
+  await waitForProvider("the end of the lost work", () => threadState(waiting, lost.id) !== "running");
+  report.duringWait = {
+    refreshedWhileLocked,
+    newAgentProvider: newAgent.provider ?? "",
+    lostThreadState: threadState(waiting, lost.id),
+  };
+  assert.equal(refreshedWhileLocked, true, "A refresh must not wait for the cleanup.");
+  assert.equal(newAgent.provider, "opencode", "A new agent must wait for its provider.");
+  await waiting.close();
+
   addOldLists(lock);
   lock.exec("BEGIN IMMEDIATE");
   const stopped = openService(["opencode"]);
@@ -181,6 +243,7 @@ try {
   report.stopMs = Date.now() - stopAt;
   lock.exec("ROLLBACK");
   assert.ok(report.stopMs < 5_000, "A stop must end the wait.");
+  assert.equal(report.fewListsStartedWhileLocked, true, "With few lists, OpenCode must start as before.");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

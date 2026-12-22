@@ -794,6 +794,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     ),
   );
   readonly #openCodeHost = new OpenCodeHost();
+  readonly #tasksToRelease = new Map<string, string>();
   readonly #warmGenerations = new WarmGenerations({
     ownerFor: (provider) => this.#providers.currentClient(provider),
     createClient: (provider) => this.#providers.createProfileClient(provider),
@@ -1486,6 +1487,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                     : reportOriginalFailure(cause, (failure) => this.#emitError("delivery_reconcile_failed", failure)),
                 ),
               );
+            yield* this.#releaseLostTasks();
             yield* this.channels.recover();
             this.#channelRoutines.reconcileAll();
             yield* this.#backfillProviderHistory().pipe(Effect.forkIn(this.#scope));
@@ -4673,7 +4675,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     needsModel: boolean,
     startOnRunnableProvider = false,
   ) {
-    return this.#endpoints
+    const assign = this.#endpoints
       .runExclusive(() =>
         Effect.gen({ self: this }, function* () {
           const available = this.#endpoints.available();
@@ -4740,6 +4742,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           (failure) => new AgentLifecycleFailed({ operation: "assignNewAgentModel", cause: failure.cause }),
         ),
       );
+    return Effect.suspend(() => this.#awaitStartingProvider(input.provider)).pipe(Effect.andThen(assign));
+  }
+
+  readonly #releaseLostTasks = Effect.fn("AgentService.releaseLostTasks")(function* (this: AgentService) {
+    for (const [taskId, agentId] of this.#tasksToRelease) {
+      if (this.#providers.startsLate(this.#store.providerOf(agentId) ?? "codex")) continue;
+      this.#tasksToRelease.delete(taskId);
+      yield* this.#tasks.releaseAfterLostWork(taskId);
+    }
+  });
+
+  #awaitStartingProvider(chosen: AgentProvider | undefined): Effect.Effect<void> {
+    const anyProvider = !chosen && this.#startingChoice() === null;
+    return this.#providers.awaitLateStarts(anyProvider ? undefined : (chosen ?? this.#preference().provider));
   }
 
   #startingModels(): AgentModelOption[] {
@@ -6951,11 +6967,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     yield* lifecycleStep("publish queues", () => {
       for (const agent of this.#store.list()) this.#mailboxSync.emitQueue(agent.id);
     });
-    yield* Effect.forEach(
-      this.#store.list().flatMap((agent) => this.#tasks.openTaskIds(agent.id)),
-      (taskId) => this.#tasks.releaseAfterLostWork(taskId),
-      { discard: true },
-    );
+    for (const agent of this.#store.list())
+      for (const taskId of this.#tasks.openTaskIds(agent.id)) this.#tasksToRelease.set(taskId, agent.id);
+    yield* this.#releaseLostTasks();
     yield* this.#routines
       .resumePendingRuns(this.#forkRoutineRun)
       .pipe(

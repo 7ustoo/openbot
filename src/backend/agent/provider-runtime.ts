@@ -1712,6 +1712,13 @@ export class ProviderRuntime implements ProviderPort {
     return this.#lateStarts.has(provider) || this.#startWait(provider) !== null;
   }
 
+  awaitLateStarts(only?: AgentProvider): Effect.Effect<void> {
+    const starts = [...this.#lateStarts]
+      .filter((provider) => only === undefined || provider === only)
+      .flatMap((provider) => this.#providerStarts.get(provider) ?? []);
+    return Effect.forEach(starts, (start) => Deferred.await(start).pipe(Effect.ignore), { discard: true });
+  }
+
   readonly start = Effect.fn("ProviderRuntime.start")(function* (this: ProviderRuntime) {
     if (this.#scope.state._tag === "Closed") this.#scope = Scope.makeUnsafe();
     this.#idleCheck ??= setInterval(
@@ -2063,10 +2070,13 @@ export class ProviderRuntime implements ProviderPort {
       const providers = updateProviderStatus(this.#status.providers, provider, checking);
       this.#setStatus(this.#clients.size > 0 ? { providers } : { phase, providers });
     }
+    const afterStarts = Effect.sync(() => this.#lateStarts.delete(provider));
     const connect = Effect.suspend(() =>
-      wait && this.#hooks.isStopping() ? Effect.interrupt : this.#connect(phase, [provider], options),
+      wait && this.#hooks.isStopping()
+        ? Effect.interrupt
+        : this.#connect(phase, [provider], wait ? { ...options, afterStarts } : options),
     );
-    const exit = yield* Effect.exit(Effect.andThen(Effect.interruptible(wait ?? Effect.void), connect));
+    const exit = yield* Effect.exit(Effect.andThen(wait ?? Effect.void, connect));
     this.#lateStarts.delete(provider);
     yield* Deferred.done(completion, exit);
     if (this.#providerStarts.get(provider) === completion) this.#providerStarts.delete(provider);
@@ -3738,7 +3748,8 @@ export class ProviderRuntime implements ProviderPort {
     });
 
     const providers = BUILT_IN_PROVIDER_DRIVERS.map((driver) => driver.id).filter(
-      (provider) => !this.#off.has(provider) && !(automatic && this.#startPaused(provider)),
+      (provider) =>
+        !this.#off.has(provider) && !this.#lateStarts.has(provider) && !(automatic && this.#startPaused(provider)),
     );
     yield* this.#connectTogether(providers);
     return this.status();
@@ -4388,7 +4399,7 @@ export class ProviderRuntime implements ProviderPort {
       preferInstalled?: boolean;
       concurrency?: number;
       othersFollow?: boolean;
-      afterStarts?: Effect.Effect<void>;
+      afterStarts?: Effect.Effect<unknown>;
       skipReadyHook?: boolean;
       wake?: boolean;
       quietWindowsBlock?: boolean;

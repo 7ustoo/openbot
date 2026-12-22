@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Effect, Fiber } from "effect";
-import { openCodeDatabasePath } from "./opencode-usage";
+import { openCodeDatabasePath, readOpenCodeDatabase } from "./opencode-usage";
 import { getString, isRecord } from "./protocol";
 
 const FEWEST_LISTS = 200;
@@ -116,26 +116,41 @@ export const removeOldOpenCodeToolLists = (
     });
   });
 
+const MANY_LISTS_QUERY = `SELECT count(*) AS total FROM
+  (SELECT 1 FROM kv WHERE key >= 'mcp/tools/' AND key < 'mcp/tools0' LIMIT ${FEWEST_LISTS})`;
+
+function hasManyLists(path: string): boolean {
+  if (!existsSync(path)) return false;
+  try {
+    return readOpenCodeDatabase(path, (database) => database.prepare(MANY_LISTS_QUERY).get()?.total === FEWEST_LISTS);
+  } catch (error) {
+    return error instanceof Error && /database is locked/u.test(error.message);
+  }
+}
+
 export class OpenCodeToolListCleanup {
-  readonly #running = new Map<string, Fiber.Fiber<unknown>>();
+  readonly #checked = new Set<string>();
+  readonly #running = new Set<Fiber.Fiber<unknown>>();
   #waitUntil = 0;
 
   startOnce(env: NodeJS.ProcessEnv): void {
     const path = openCodeDatabasePath(env);
-    if (!path || this.#running.has(path) || !existsSync(path)) return;
-    this.#running.set(path, Effect.runFork(removeOldOpenCodeToolLists(path)));
+    if (!path || this.#checked.has(path)) return;
+    this.#checked.add(path);
+    if (!hasManyLists(path)) return;
+    this.#running.add(Effect.runFork(removeOldOpenCodeToolLists(path)));
     this.#waitUntil = Date.now() + LONGEST_START_WAIT_MS;
   }
 
   ended(): Effect.Effect<void> | null {
-    const running = [...this.#running.values()].filter((fiber) => !fiber.pollUnsafe());
+    const running = [...this.#running].filter((fiber) => !fiber.pollUnsafe());
     const left = this.#waitUntil - Date.now();
     if (running.length === 0 || left <= 0) return null;
     return Fiber.awaitAll(running).pipe(Effect.timeoutOption(left), Effect.asVoid);
   }
 
   readonly stop = Effect.fn("OpenCodeToolListCleanup.stop")(function* (this: OpenCodeToolListCleanup) {
-    yield* Fiber.interruptAll(this.#running.values());
+    yield* Fiber.interruptAll(this.#running);
   });
 }
 
