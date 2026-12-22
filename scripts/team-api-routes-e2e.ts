@@ -3653,6 +3653,8 @@ const clientComputer = new ClientComputerHub(
 const liveVoiceListeners = new Set<(event: VoiceLiveEvent, memberId: string | null) => void>();
 let liveVoiceStarts = 0;
 let liveVoiceStopped: (() => void) | null = null;
+let liveVoiceMayChat: (() => boolean) | null = null;
+let liveVoiceMayChatAtStop: boolean | null = null;
 const liveVoice: TeamApiLiveVoice = {
   prepareVoiceAgent: (agentId) => Effect.sync(() => record("prepareVoiceAgent", agentId)),
   startLiveVoice: (input, voice, owner) => {
@@ -3693,11 +3695,13 @@ const liveVoice: TeamApiLiveVoice = {
         }),
       );
     liveVoiceStarts += 1;
+    liveVoiceMayChat = owner ? () => owner.mayChat() : null;
     return Effect.succeed({ sessionId: `voice-${liveVoiceStarts}`, sdp: `answer to ${input.sdp}` });
   },
-  stopLiveVoice: (sessionId, memberId, accessLost) =>
+  stopLiveVoice: (sessionId, memberId) =>
     Effect.sync(() => {
-      record("stopLiveVoice", sessionId, memberId, ...(accessLost ? ["access lost"] : []));
+      record("stopLiveVoice", sessionId, memberId);
+      liveVoiceMayChatAtStop = liveVoiceMayChat?.() ?? null;
       liveVoiceStopped?.();
     }),
   subscribe: (listener) => {
@@ -22427,13 +22431,15 @@ try {
     accessLevels = { revision: 14, everyone: { "agent-ada": "view" }, roles: [] };
     for (const listener of accessListeners) listener(store.getIdentity()?.serverId ?? "", accessLevels);
     const stopsAfterRevoke = callsOf("stopLiveVoice").slice(1);
+    const mayChatAfterRevoke = liveVoiceMayChatAtStop;
     accessLevels = { revision: 15, everyone: {}, roles: [] };
     for (const listener of accessListeners) listener(store.getIdentity()?.serverId ?? "", accessLevels);
     check(
-      "a member who loses chat access to the agent loses the voice and its unsent words, and the host stops it only once",
+      "a member who loses chat access to the agent loses the voice and cannot send its last words, and the host stops it only once",
       revoked.status === 200 &&
         field(revoked.body, "sessionId") === "voice-2" &&
-        isDeepStrictEqual(stopsAfterRevoke, [["voice-2", bobId, "access lost"]]) &&
+        isDeepStrictEqual(stopsAfterRevoke, [["voice-2", bobId]]) &&
+        mayChatAfterRevoke === false &&
         callsOf("stopLiveVoice").length === 2,
       [summary(revoked), callsOf("stopLiveVoice")],
     );
@@ -22454,10 +22460,11 @@ try {
     liveVoiceStopped = null;
     adaSocket.socket.close();
     check(
-      "the host stops a member's voice and keeps its unsent words when the last event connection of its logical session closes",
+      "the host stops a member's voice, which can still send its last words, when the last event connection of its logical session closes",
       second.status === 200 &&
         field(second.body, "sessionId") === "voice-3" &&
         stoppedOnClose &&
+        liveVoiceMayChatAtStop === true &&
         isDeepStrictEqual(callsOf("stopLiveVoice").at(-1), ["voice-3", bobId]),
       [summary(second), callsOf("stopLiveVoice")],
     );

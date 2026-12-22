@@ -2128,6 +2128,14 @@ export class TeamApiServer {
                 connection.capabilities.has(LIVE_VOICE_CAPABILITY) &&
                 client.readyState === webSockets.WebSocket.OPEN,
             ),
+          mayChat: (memberId, agentId) => {
+            const current = this.#options.store.getMember(memberId);
+            return (
+              current !== null &&
+              !current.disabled &&
+              agentAccessRank(this.agentLevel(current, agentId)) >= agentAccessRank("chat")
+            );
+          },
         })) === "handled"
       )
         return;
@@ -3297,8 +3305,7 @@ export class TeamApiServer {
         this.#options.liveActivityPush?.disconnected(sessionId);
         this.#options.pushNotifications?.disconnected(sessionId);
         this.#options.browser.releaseUserControlHeldBy({ kind: "session", sessionId });
-        const signedIn = Boolean(this.#options.store.authenticate(connection.token));
-        if (signedIn) {
+        if (this.#options.store.authenticate(connection.token)) {
           this.#clientReconnects.set(sessionId, connection.token);
           for (const hub of this.#clientHubs()) hub.connectionLost(sessionId);
         } else for (const hub of this.#clientHubs()) hub.sessionEnded(sessionId);
@@ -3306,9 +3313,7 @@ export class TeamApiServer {
         if (liveVoice)
           for (const voice of this.#liveVoiceSessions.ofTeamSession(sessionId)) {
             this.#liveVoiceSessions.remove(voice.sessionId);
-            void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId, !signedIn)).catch(
-              () => undefined,
-            );
+            void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId)).catch(() => undefined);
           }
         const geminiLive = this.#options.geminiLive;
         if (geminiLive)
@@ -3968,7 +3973,7 @@ export class TeamApiServer {
       for (const voice of this.#liveVoiceSessions.all())
         if (agentAccessRank(this.agentLevel(voice.memberId, voice.agentId)) < agentAccessRank("chat")) {
           this.#liveVoiceSessions.remove(voice.sessionId);
-          void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId, true)).catch(() => undefined);
+          void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId)).catch(() => undefined);
         }
     const geminiLive = this.#options.geminiLive;
     if (geminiLive)

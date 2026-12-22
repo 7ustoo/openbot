@@ -114,6 +114,7 @@ const requestWords = (text: string) =>
     .toLocaleLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+const compactWords = (text: string) => requestWords(text).replaceAll(" ", "");
 
 const logger = createOpenBotLogger("live-voice");
 
@@ -143,6 +144,10 @@ export interface LiveVoiceOwner {
   readonly memberId: string;
   readonly sender: ConversationMessageSender | undefined;
   readonly privileged: boolean;
+}
+
+export interface CodexLiveVoiceOwner extends LiveVoiceOwner {
+  mayChat(): boolean;
 }
 
 interface LiveVoiceLine {
@@ -221,7 +226,7 @@ interface LiveSession {
   readonly id: string;
   readonly agentId: string;
   readonly provider: AgentProviderId;
-  readonly owner: LiveVoiceOwner | null;
+  readonly owner: CodexLiveVoiceOwner | null;
   readonly client: AgentClient;
   readonly cwd: string;
   threadId: string | null;
@@ -268,7 +273,7 @@ export class LiveVoice {
     this: LiveVoice,
     input: VoiceLiveStart,
     voice: CodexLiveVoice | null,
-    owner: LiveVoiceOwner | null = null,
+    owner: CodexLiveVoiceOwner | null = null,
   ) {
     const agent = yield* liveStep(() => this.#hooks.agent(input.agentId));
     const liveVoice = agent.liveVoice ?? voice;
@@ -388,12 +393,9 @@ export class LiveVoice {
     this: LiveVoice,
     sessionId: string,
     memberId: string | null = null,
-    accessLost = false,
   ) {
     const session = this.#sessions.get(sessionId);
-    if (!session || (session.owner?.memberId ?? null) !== memberId) return;
-    if (accessLost) discardWords(session);
-    yield* this.#stopSession(session);
+    if (session && (session.owner?.memberId ?? null) === memberId) yield* this.#stopSession(session);
   });
 
   observe(event: AgentEvent): void {
@@ -485,7 +487,7 @@ export class LiveVoice {
     const matched = pending && !pending.given && transcriptKey(pending.text) === expected;
     if (pending && !pending.given)
       yield* settleTranscript(session, pending, expected).pipe(Effect.timeoutOption(USER_LINE_WAIT_MS));
-    if (session.discardWords) return;
+    if (!maySend(session)) return;
     const last = session.lastAsk;
     dropHandedOver(session);
     const entries = session.heard.filter((entry) => entry.userLines <= userLines);
@@ -503,7 +505,8 @@ export class LiveVoice {
     const waits = this.#hooks.busy(session.agentId);
     const updated = matched && transcriptKey(said) !== expected;
     const extended = words && requestWords(said).startsWith(`${words} `);
-    const continued = Boolean(pending?.sentBefore);
+    const continued =
+      pending?.sentBefore && compactWords(pending.sentBefore + pending.text).endsWith(compactWords(text));
     const request = !text || (said && (repeated || updated || extended || continued)) ? said : text;
     const relayed: LiveVoiceRelayed = {
       shown: this.#hooks.redactForAgent(said || text),
@@ -536,7 +539,7 @@ export class LiveVoice {
   });
 
   readonly #sendUnsentWords = Effect.fn("LiveVoice.sendUnsentWords")(function* (this: LiveVoice, session: LiveSession) {
-    if (session.discardWords) return;
+    if (!maySend(session)) return;
     dropHandedOver(session);
     const last = session.lastAsk;
     const reply = session.assistantLine;
@@ -754,7 +757,7 @@ export class LiveVoice {
     if (session.stopping) return yield* Deferred.await(session.ended);
     session.stopping = true;
     yield* Effect.gen({ self: this }, function* () {
-      yield* lastTranscript(session).pipe(Effect.timeoutOption(USER_LINE_WAIT_MS));
+      if (maySend(session)) yield* lastTranscript(session).pipe(Effect.timeoutOption(USER_LINE_WAIT_MS));
       const threadId = session.threadId;
       session.threadId = null;
       const stop = threadId
@@ -812,6 +815,10 @@ function hasTranscript({ sentBefore, text }: OpenUserLine, expected: string): bo
   return sentBefore ? transcriptKey(sentBefore + text).endsWith(expected) : transcriptKey(text) === expected;
 }
 
+function maySend(session: LiveSession): boolean {
+  return !session.discardWords && (session.owner?.mayChat() ?? true);
+}
+
 function discardWords(session: LiveSession): void {
   session.discardWords = true;
   trackTranscript(session, "user", true, "");
@@ -837,11 +844,11 @@ function dropAwaitedTranscript(lines: LiveVoiceLine[], last: SentAsk | null): vo
 }
 
 function dropHandedOver(session: LiveSession): void {
-  const sent = [...(session.lastAsk?.words ?? [])].filter(Boolean);
+  const sent = [...(session.lastAsk?.words ?? [])].map(compactWords).filter(Boolean);
   const kept = session.heard.filter(({ sentBefore, line }) => {
     if (!sentBefore) return true;
-    const all = requestWords(`${sentBefore} ${line.text}`);
-    return !sent.some((words) => all.endsWith(words) && words.endsWith(requestWords(line.text)));
+    const spoken = compactWords(sentBefore + line.text);
+    return !sent.some((words) => spoken.endsWith(words) && words.endsWith(compactWords(line.text)));
   });
   session.heard.splice(0, session.heard.length, ...kept);
 }

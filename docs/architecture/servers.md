@@ -488,8 +488,9 @@ When the call ends, the host waits up to 2 seconds for the last transcript. Then
 that are not in the chat yet as one message of the member, and the agent works on them (#35892).
 Words that the voice answered itself stay out of the chat, and a request is not sent again. This is
 also true when the connection to OpenAI or the last event connection of the member drops. The host
-discards the words when the member lost access to the agent or signed out, when the start failed, and
-when the app closes.
+checks the member's access to the agent immediately before it sends, and discards the words when the
+member can no longer chat with the agent. It also discards them when the start failed and when the app
+closes.
 
 The host sends updates and answers to `thread/realtime/appendSpeech`. It asks the voice to read short
 answers exactly. For longer answers the voice gives a short summary. If the quoted answer and its

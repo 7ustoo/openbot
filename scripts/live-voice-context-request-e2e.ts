@@ -167,7 +167,8 @@ const summaries: string[] = [];
 const prepared: string[] = [];
 const routes: { provider: unknown; model: string | null }[] = [];
 const refusals: { signedOut: boolean; text: string | null }[] = [];
-const owner = { memberId: "member", sender: { id: "member", name: "Ana" }, privileged: false };
+let mayChat = true;
+const owner = { memberId: "member", sender: { id: "member", name: "Ana" }, privileged: false, mayChat: () => mayChat };
 let answer: LiveVoiceReply | null = { success: true, text: "**Done**." };
 let busy = false;
 let sendError: Error | null = null;
@@ -582,10 +583,10 @@ try {
 
   answer = null;
   const settled = () => Effect.runPromise(Effect.sleep("50 millis"));
-  const call = async (name: string, run: (stop: (accessLost?: boolean) => Promise<void>) => Promise<void> | void) => {
+  const call = async (name: string, run: (stop: () => Promise<void>) => Promise<void> | void) => {
     const from = delivered.length;
     const { session: started } = await startAgain();
-    await run((accessLost = false) => Effect.runPromise(voice.stop(started.sessionId, owner.memberId, accessLost)));
+    await run(() => Effect.runPromise(voice.stop(started.sessionId, owner.memberId)));
     await settled();
     const messages = delivered.slice(from).map(({ shown, request }) => ({ shown, request }));
     callEnds.push({ name, messages });
@@ -686,10 +687,37 @@ try {
     await call("the member loses access while the last words are transcribed", async (stop) => {
       server.userSays("Call Marta", false);
       const stopping = stop();
-      await stop(true);
+      mayChat = false;
+      server.userSays("Call Marta");
       await stopping;
     }),
     [],
+  );
+  mayChat = true;
+  assert.deepEqual(
+    await call("a request before its transcript goes to the agent complete and one time", async (stop) => {
+      await opening();
+      server.userSays(" . Also, book the small", false);
+      const sent = once(server, "delivery", { signal: AbortSignal.timeout(5_000) });
+      server.handoff("room", "Also, book the small room");
+      await sent;
+      server.userSays(" room", false);
+      server.userSays("Write a report . Also, book the small room");
+      await stop();
+    }),
+    [...same("Write a report"), { shown: "Also, book the small", request: "Also, book the small room" }],
+  );
+  assert.deepEqual(
+    await call("a request in a language without spaces is not sent again in part", async (stop) => {
+      server.userSays("帮我写报告", false);
+      const sent = once(server, "delivery", { signal: AbortSignal.timeout(5_000) });
+      server.handoff("chinese", "帮我写报告给安娜");
+      await sent;
+      server.userSays("给安娜", false);
+      server.userSays("帮我写报告给安娜");
+      await stop();
+    }),
+    [{ shown: "帮我写报告", request: "帮我写报告给安娜" }],
   );
   sendError = new Error("The queue is closed.");
   assert.deepEqual(
