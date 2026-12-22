@@ -171,6 +171,10 @@ export function AgentDockSurface() {
   createEffect(seatCount, () => {
     forgetRestShape();
   });
+  const layout = createMemo(() => `${presentation()?.edge} ${presentation()?.sizePercent}`);
+  createEffect(layout, () => {
+    renewRestShape();
+  });
   const stripOn = () => (presentation()?.autoHide ?? false) && (presentation()?.edgeStrip ?? false);
   const asks = createMemo(() => (presentation()?.seats ?? []).some((seat) => seat.state?.kind === "waiting"));
 
@@ -259,7 +263,16 @@ export function AgentDockSurface() {
       return;
     }
     if (tuckSlide === "moving") tuckSlide = null;
+    saveRestShape(parts);
+  }
+
+  function saveRestShape(parts: readonly AgentDockShapeRect[] | null) {
     if (REST_SHAPE_WHILE_TUCKING && !tuckSlide && !isTucked && !chatOpen && !shelfShown) restShape = parts;
+  }
+
+  function renewRestShape() {
+    forgetRestShape();
+    saveRestShape(dockShape);
   }
 
   function forgetRestShape() {
@@ -357,6 +370,7 @@ export function AgentDockSurface() {
     document.documentElement.addEventListener("mouseleave", onLeave);
     window.addEventListener("contextmenu", onContextMenu, true);
     window.addEventListener("blur", onBlur);
+    window.addEventListener("resize", renewRestShape);
     return () => {
       unsubscribe();
       stopCloseChat();
@@ -367,6 +381,7 @@ export function AgentDockSurface() {
       document.documentElement.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("contextmenu", onContextMenu, true);
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("resize", renewRestShape);
       stopTuckTimer();
       stopShrink();
     };
@@ -651,8 +666,9 @@ export function AgentDockSurface() {
             onHide={() => void perform({ type: "hide" }).catch(() => undefined)}
             results={results()}
             onShelfChange={(shown) => {
-              if (shown !== shelfShown) forgetRestShape();
+              const changed = shown !== shelfShown;
               shelfShown = shown;
+              if (changed) renewRestShape();
               sync();
             }}
           />
