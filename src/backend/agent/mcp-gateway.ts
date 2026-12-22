@@ -94,6 +94,7 @@ export interface McpGatewayHooks {
   mcpApproval?(agentId: string, prompt: McpApprovalPrompt, signal: AbortSignal): Effect.Effect<McpFormAnswer | null>;
   refreshAllAgentRuntimes(timing: RuntimeRefreshTiming): Effect.Effect<void, McpGatewayFailed>;
   reloadMcpServers?(): Effect.Effect<void>;
+  stopIdleMcpServer?(config: McpServerConfig): Effect.Effect<boolean>;
 }
 
 export interface GitHubConnectorSource {
@@ -422,12 +423,9 @@ export class McpGateway {
           }
         : (stored ?? undefined);
     if (options.interactive) {
-      const outcome = yield* inspectMcpServer(
+      const outcome = yield* this.#startAgainAfterIdleStop(
         config,
-        undefined,
-        this.#toolRuntimes(),
-        opened,
-        options.signInPlace ?? null,
+        inspectMcpServer(config, undefined, this.#toolRuntimes(), opened, options.signInPlace ?? null),
       ).pipe(toMcpGatewayFailed);
       return { toolCount: outcome.toolCount, error: outcome.error };
     }
@@ -445,15 +443,30 @@ export class McpGateway {
     return { toolCount: outcome.toolCount, error };
   });
 
+  #startAgainAfterIdleStop<Outcome extends { stoppedAtStart?: true }, Failure>(
+    config: McpServerConfig,
+    start: Effect.Effect<Outcome, Failure>,
+  ): Effect.Effect<Outcome, Failure> {
+    const stopIdle = this.#hooks.stopIdleMcpServer;
+    return start.pipe(
+      Effect.flatMap((outcome) => {
+        const saved = this.#servers.listEnabled().find((row) => row.id === config.id);
+        if (outcome.stoppedAtStart !== true || !saved || !stopIdle) return Effect.succeed(outcome);
+        return stopIdle(saved).pipe(Effect.flatMap((stopped) => (stopped ? start : Effect.succeed(outcome))));
+      }),
+    );
+  }
+
   readonly #probeStoredSignIn = Effect.fnUntraced(function* (
     this: McpGateway,
     config: McpServerConfig,
     oauth: Pick<McpOAuthAuthority, "accessToken" | "signIn"> | undefined,
     signInPlace: McpSignInPlace | null,
   ) {
-    const probe = inspectMcpServer(config, undefined, this.#toolRuntimes(), oauth, signInPlace).pipe(
-      toMcpGatewayFailed,
-    );
+    const probe = this.#startAgainAfterIdleStop(
+      config,
+      inspectMcpServer(config, undefined, this.#toolRuntimes(), oauth, signInPlace),
+    ).pipe(toMcpGatewayFailed);
     const outcome = yield* probe;
     const stored = this.#oauth;
     if (outcome.needs !== "sign_in" || !oauth || !stored || config.transport !== "http") return outcome;
@@ -522,7 +535,7 @@ export class McpGateway {
     const github = config.id === GITHUB_CONNECTOR_MCP_SERVER_ID ? yield* this.#githubAuthorization() : null;
     const stored = this.#oauth;
     const sent: { token: string | null } = { token: null };
-    const outcome = yield* callMcpServerTool(
+    const call = callMcpServerTool(
       config,
       name,
       args,
@@ -541,7 +554,8 @@ export class McpGateway {
                 ),
             }
           : undefined,
-    ).pipe(
+    );
+    const outcome = yield* this.#startAgainAfterIdleStop(config, call).pipe(
       Effect.tapError(() => (meter ? meter.give([name]) : Effect.void)),
       toMcpGatewayFailed,
     );

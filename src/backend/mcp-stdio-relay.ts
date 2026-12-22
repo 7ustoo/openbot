@@ -47,6 +47,7 @@ export interface StdioMcpRelay {
   token: string;
   close: () => Effect.Effect<void, ProviderClientOperationError>;
   callTool: (name: string, args: McpToolArguments) => Effect.Effect<RelayedMcpToolOutcome | null>;
+  isRunning: () => boolean;
 }
 
 type OwnAnswer = (answer: JSONRPCResultResponse | JSONRPCErrorResponse | null) => void;
@@ -73,6 +74,7 @@ interface ServerOutput {
 interface ServerProcess {
   readonly child: StreamedProcess;
   readonly forceStop: () => void;
+  stopping?: Promise<void>;
 }
 
 interface RunningServer {
@@ -246,9 +248,11 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       });
   };
 
+  const readyServer = () => running.findLast((entry) => entry.initialized && entry.child.stdin?.writable === true);
+
   const callTool = (name: string, args: McpToolArguments) =>
     Effect.callback<RelayedMcpToolOutcome | null>((resume, signal) => {
-      const target = running.findLast((entry) => entry.initialized && entry.child.stdin?.writable === true);
+      const target = readyServer();
       if (closing || !target) return resume(Effect.succeed(null));
       const id = `openbot-${randomBytes(12).toString("hex")}`;
       target.output.own.set(id, (answer) => {
@@ -304,6 +308,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
         await closed;
       }),
     callTool,
+    isRunning: () => !closing && readyServer() !== undefined,
   } satisfies StdioMcpRelay;
 });
 
@@ -433,7 +438,12 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
   return server;
 }
 
-function stopServer({ child, forceStop }: ServerProcess): Promise<void> {
+function stopServer(server: ServerProcess): Promise<void> {
+  server.stopping ??= endServer(server);
+  return server.stopping;
+}
+
+function endServer({ child, forceStop }: ServerProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
   if (process.platform === "win32") return Effect.runPromise(stopWindowsServerTree(child));
   return new Promise((resolve) => {

@@ -1133,6 +1133,19 @@ export class ProviderRuntime implements ProviderPort {
     });
   }).bind(this);
 
+  readonly stopIdleMcpServer = Effect.fn("ProviderRuntime.stopIdleMcpServer")(function* (
+    this: ProviderRuntime,
+    config: McpServerConfig,
+  ) {
+    const clients = [...this.#clients.values(), ...Array.from(this.#confined.values(), (entry) => entry.client)];
+    const stopped = yield* Effect.forEach(
+      clients,
+      (client) => client.stopIdleMcpServer?.(config).pipe(Effect.orElseSucceed(() => false)) ?? Effect.succeed(false),
+      { concurrency: "unbounded" },
+    );
+    return stopped.includes(true);
+  }).bind(this);
+
   readonly releaseQuietBackgroundThreads = Effect.fn("ProviderRuntime.releaseQuietBackgroundThreads")(function* (
     this: ProviderRuntime,
   ) {

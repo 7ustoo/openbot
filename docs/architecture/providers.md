@@ -545,6 +545,12 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   subagents and background tasks, also when nothing ran (#15853). So when OpenBot stops a session
   with no turn and no held work, the next prompt to that session starts with a note
   (`SESSION_RELOAD_NOTE`): no server restarted, and the agent's teammates and OpenBot tasks still run.
+- A stdio MCP server can permit only one copy, for example with a lock file. When a new copy for
+  `openbot.tool_call` or for a connection test stops before the MCP handshake, `McpGateway` asks the
+  ACP clients to stop the copy of an idle session (`stopIdleMcpServer`), waits until it stopped, and
+  starts the new copy one more time (#35763). A client stops nothing when the copy belongs to a session
+  with a turn or held work, or when more than one copy runs. Copies that Claude, Codex or Pi hold are
+  not stopped. Run `bun run test:mcp-single-instance-server` to check it.
 - One Codex app server holds every thread of its account, and stops the MCP servers of a thread only
   when it unloads that thread. `CodexIdleSessions` (`src/backend/agent/codex-idle-sessions.ts`)
   releases an agent session 5 minutes after its last turn ends. When a turn ends, it releases at once

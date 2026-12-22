@@ -1,27 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { type AcpHandler, type AcpParams, logEntry, serveFakeAcpAgent } from "../acp-agent";
+import { asTransport } from "../mcp-transport";
 
 type SessionServer = NonNullable<AcpParams["mcpServers"]>[number];
 
 const MODELS = [{ modelId: "copilot-fake", name: "Copilot Fake" }];
 let count = 0;
-
-function asTransport(inner: StreamableHTTPClientTransport): Transport {
-  const transport: Transport = {
-    start: () => {
-      inner.onclose = () => transport.onclose?.();
-      inner.onerror = (error) => transport.onerror?.(error);
-      inner.onmessage = (message) => transport.onmessage?.(message);
-      return inner.start();
-    },
-    send: (message, options) => inner.send(message, options),
-    close: () => inner.close(),
-    setProtocolVersion: (version) => inner.setProtocolVersion(version),
-  };
-  return transport;
-}
 
 async function listTools(server: SessionServer): Promise<string[]> {
   const client = new Client({ name: "fake-copilot", version: "1.0.105" });

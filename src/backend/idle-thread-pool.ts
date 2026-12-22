@@ -176,6 +176,16 @@ export class IdleThreadPool<Thread extends IdleThread, Released> {
     return this.#threads.get(thread.id) === thread && !thread.activeTurn && !this.#startingTurns.has(thread.id);
   }
 
+  #waitsForRelease(thread: Thread): boolean {
+    return thread.idleRelease !== null && thread.idleSince > 0 && this.#isIdle(thread);
+  }
+
+  #putAway(thread: Thread): void {
+    this.#released.set(thread.id, this.#options.snapshot(thread));
+    this.#threads.delete(thread.id);
+    this.#disarm(thread);
+  }
+
   releaseIdle(): Effect.Effect<void, ProviderClientOperationError> {
     return this.#releaseIdleOver(0);
   }
@@ -189,6 +199,22 @@ export class IdleThreadPool<Thread extends IdleThread, Released> {
     return closed;
   });
 
+  readonly stopIdleHolder = Effect.fn("IdleThreadPool.stopIdleHolder")(function* (
+    this: IdleThreadPool<Thread, Released>,
+    held: (thread: Thread) => object | null,
+    hasOtherWork: (thread: Thread) => boolean,
+  ) {
+    const holders = [...this.#threads.values()].filter((thread) => held(thread) !== null);
+    if (new Set(holders.map(held)).size !== 1) return false;
+    if (!holders.every((thread) => this.#waitsForRelease(thread) && !hasOtherWork(thread))) return false;
+    for (const thread of holders) this.#putAway(thread);
+    yield* Effect.forEach(holders, (thread) => this.#options.dispose(thread), {
+      concurrency: "unbounded",
+      discard: true,
+    });
+    return true;
+  }, Effect.uninterruptible);
+
   readonly releaseNow = Effect.fn("IdleThreadPool.releaseNow")(function* (
     this: IdleThreadPool<Thread, Released>,
     thread: Thread,
@@ -201,7 +227,7 @@ export class IdleThreadPool<Thread extends IdleThread, Released> {
     limit: number,
   ) {
     const idle = [...this.#threads.values()]
-      .filter((thread) => thread.idleRelease !== null && thread.idleSince > 0 && this.#isIdle(thread))
+      .filter((thread) => this.#waitsForRelease(thread))
       .sort((left, right) => left.idleSince - right.idleSince);
     for (const thread of idle.slice(0, Math.max(0, idle.length - limit))) {
       yield* this.#release(thread);
@@ -212,9 +238,7 @@ export class IdleThreadPool<Thread extends IdleThread, Released> {
     this: IdleThreadPool<Thread, Released>,
     thread: Thread,
   ) {
-    this.#released.set(thread.id, this.#options.snapshot(thread));
-    this.#threads.delete(thread.id);
-    this.#disarm(thread);
+    this.#putAway(thread);
     yield* Effect.forkIn(this.#options.dispose(thread), this.#options.scope(), { startImmediately: true });
   });
 }

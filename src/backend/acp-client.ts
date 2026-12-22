@@ -1255,6 +1255,16 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return this.#relayFor(externalThreadId, config) !== undefined;
   }
 
+  stopIdleMcpServer(config: McpServerConfig): Effect.Effect<boolean, ProviderClientOperationError> {
+    return this.#threads.stopIdleHolder(
+      (thread) => {
+        const relay = this.#relayFor(thread.id, config);
+        return relay?.isRunning() ? relay : null;
+      },
+      (thread) => thread.workHold !== null || thread.backgroundUntil !== 0 || this.#heldByBackgroundSubagent(thread),
+    );
+  }
+
   #relayFor(externalThreadId: string, config: McpServerConfig): StdioMcpRelay | undefined {
     const thread = this.#threads.get(externalThreadId);
     if (!thread || thread.relayed.byName.size === 0) return undefined;

@@ -74,10 +74,12 @@ const MCP_PROBE_TOOL_NAMES = 50;
 export interface McpProbeOutcome extends McpProbeResult {
   tools: string[];
   needs: McpProbeNeed | null;
+  stoppedAtStart?: true;
 }
 
 class McpProbeFailure extends Schema.TaggedError<McpProbeFailure>()("McpProbeFailure", {
   cause: Schema.Defect(),
+  atStart: Schema.optionalKey(Schema.Literal(true)),
 }) {}
 
 const { io: probeIo, rewrap: toMcpProbeFailure } = causeHelpers(McpProbeFailure);
@@ -135,7 +137,8 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
   tools: McpToolRuntimes,
   oauth?: Pick<McpOAuthAuthority, "accessToken">,
 ): Effect.fn.Return<
-  { result: McpToolCallResult } | { error: string; refusedScope?: string | null; status?: number; answered?: true },
+  | { result: McpToolCallResult; stoppedAtStart?: never }
+  | { error: string; refusedScope?: string | null; status?: number; answered?: true; stoppedAtStart?: true },
   McpShapeFailed
 > {
   const server = yield* usableMcpServer(
@@ -163,7 +166,7 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
         catch: (cause) => new McpProbeFailure({ cause }),
       }),
       ({ client, transport }) =>
-        probeIo((signal) => client.connect(transport, { signal })).pipe(
+        startIo((signal) => client.connect(transport, { signal })).pipe(
           Effect.timeoutOrElse({
             duration: timeoutMs,
             orElse: () => Effect.fail(new McpProbeFailure({ cause: new McpTimeout(timeoutMs) })),
@@ -173,6 +176,7 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
               client.callTool({ name, arguments: args }, undefined, { signal, timeout: MCP_TOOL_CALL_TIMEOUT_MS }),
             ),
           ),
+          Effect.catch((failure) => explainWithOutputEffect(failure, transport)),
         ),
       ({ client, transport }) => closeQuietlyEffect(client, transport),
     ),
@@ -188,8 +192,21 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
     ...(scope === undefined ? {} : { refusedScope: scope }),
     ...(status === null ? {} : { status }),
     ...(answered ? { answered: true } : {}),
+    ...stoppedAtStart(called.failure, config),
   };
 });
+
+function startIo(connect: (signal: AbortSignal) => Promise<void>) {
+  return probeIo(connect).pipe(
+    Effect.mapError(
+      ({ cause }) => new McpProbeFailure({ cause, ...(isConnectionClosed(cause) ? { atStart: true } : {}) }),
+    ),
+  );
+}
+
+function stoppedAtStart(failure: McpProbeFailure, config: McpServerConfig): { stoppedAtStart?: true } {
+  return failure.atStart && config.transport === "stdio" ? { stoppedAtStart: true } : {};
+}
 
 function serverAnswered(error: unknown): boolean {
   return (
@@ -276,7 +293,7 @@ const probeMcpServerEffect = Effect.fnUntraced(function* (
     const modern = yield* Effect.result(connectAndCountModernEffect(server, remainingMs));
     if (Result.isSuccess(modern)) return found(modern.success);
   }
-  if (!signIn) return failure(first.failure.cause);
+  if (!signIn) return { ...failure(first.failure.cause), ...stoppedAtStart(first.failure, config) };
   if (first.failure.cause instanceof UnauthorizedError) return yield* afterSignIn(signIn);
   if (httpStatus(first.failure.cause) !== 403 || hasCredentialHeader(config)) return failure(first.failure.cause);
   const begun = yield* Effect.result(signIn.begin("this-server"));
@@ -426,7 +443,7 @@ const countOverEffect = Effect.fnUntraced(function* (timeoutMs: number, open: ()
     Effect.try({ try: open, catch: (cause) => new McpProbeFailure({ cause }) }),
     ({ client, transport, connect, checkTool }) =>
       Effect.gen(function* () {
-        yield* probeIo(connect).pipe(Effect.mapError((failure) => unreadableInitialize(failure, transport)));
+        yield* startIo(connect).pipe(Effect.mapError((failure) => unreadableInitialize(failure, transport)));
         return yield* countToolsEffect(client, checkTool);
       }).pipe(
         Effect.timeoutOrElse({
@@ -451,7 +468,7 @@ const explainWithOutputEffect = Effect.fnUntraced(function* (
     failure.cause instanceof McpTimeout
       ? new McpTimeout(failure.cause.timeoutMs, { output: output.text, cut: output.cut })
       : new McpServerExit(output.text, output.cut);
-  return yield* Effect.fail(new McpProbeFailure({ cause }));
+  return yield* Effect.fail(new McpProbeFailure({ cause, ...(failure.atStart ? { atStart: true } : {}) }));
 });
 
 const MCP_STDERR_SHOWN = 1_000;
