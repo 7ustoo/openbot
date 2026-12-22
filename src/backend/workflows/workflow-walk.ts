@@ -225,7 +225,7 @@ export function startOnlySkips(
     sequence += 1;
     latest.set(nodeId, { ...step, sequence });
   }
-  const next = outgoing(graph.edges);
+  const next = outgoing(graph.edges.filter((edge) => scope.nodes.has(edge.from) && scope.nodes.has(edge.to)));
   for (let round = 0; round <= scope.nodes.size; round += 1) {
     const actions = nextActions(graph, scope.nodes, latest);
     const runs = actions.filter((action) => action.action === "run");

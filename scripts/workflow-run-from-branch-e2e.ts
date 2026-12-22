@@ -127,6 +127,26 @@ const PARALLEL_CHANGE: WorkflowGraph = {
   strokes: [],
 };
 
+const TWO_TRIGGERS: WorkflowGraph = {
+  nodes: [
+    node("first", "trigger", 0, 0, { trigger: "manual" }),
+    node("second", "trigger", 0, 300, { trigger: "manual" }),
+    node("draft", "approval", 300, 0, { question: "Draft?" }),
+    node("gate", "condition", 600, 0, { rule: "The draft needs a fix." }),
+    node("fix", "approval", 900, 300, { question: "Fix?" }),
+    node("publish", "approval", 1200, 0, { question: "Publish?" }),
+  ],
+  edges: [
+    edge("first", "draft"),
+    edge("second", "draft"),
+    edge("draft", "gate"),
+    edge("gate", "fix", "yes"),
+    edge("fix", "publish"),
+    edge("second", "publish"),
+  ],
+  strokes: [],
+};
+
 let conditionAnswer = "no";
 const directory = await mkdtemp(join(tmpdir(), "openbot-workflow-run-from-branch-"));
 const database = new OpenBotDatabase(directory);
@@ -433,6 +453,34 @@ try {
     "a run from the skipped fix step is refused also when changed notes on another branch would run first",
     fromParallelFix?.includes(REFUSAL) === true && (await runCount(workflows, parallelId)) === parallelBefore,
     fromParallelFix,
+  );
+
+  const triggers = await runCauseEffect(workflows.create({ title: "Two triggers" }));
+  const triggersId = triggers.summary.id;
+  const triggersSaved = await runCauseEffect(
+    workflows.saveGraph({ workflowId: triggersId, baseRevision: triggers.revision, graph: TWO_TRIGGERS }),
+  );
+  check("the graph with two triggers saves", triggersSaved.ok, triggersSaved);
+  const fromFirst = (
+    await runCauseEffect(workflows.startRun({ workflowId: triggersId, requestId: "triggers-1", fromNodeId: "first" }))
+  ).run;
+  await approveUntilEnd(workflows, fromFirst.id);
+  check(
+    "a run from the first trigger skips the fix step when the condition says no",
+    (await stepsOf(workflows, fromFirst.id)).includes("fix:skipped"),
+    await stepsOf(workflows, fromFirst.id),
+  );
+  const triggersBefore = await runCount(workflows, triggersId);
+  const fromTriggersFix = await runCauseEffect(
+    workflows.startRun({ workflowId: triggersId, requestId: "triggers-from-fix-1", fromNodeId: "fix" }),
+  ).then(
+    () => null,
+    (error: unknown) => failureText(error),
+  );
+  check(
+    "a run from the skipped fix step is refused when the unused second trigger reaches it only through a reused step",
+    fromTriggersFix?.includes(REFUSAL) === true && (await runCount(workflows, triggersId)) === triggersBefore,
+    fromTriggersFix,
   );
 
   report.passed = true;
