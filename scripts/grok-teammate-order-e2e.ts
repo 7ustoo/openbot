@@ -7,7 +7,7 @@ import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { z } from "zod";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
-import { installFakeAgent, readJsonl } from "./provider-fakes/host";
+import { installFakeAgent, readJsonl, waitForProvider } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/grok-steer-e2e");
 const root = await mkdtemp(join(tmpdir(), "openbot-grok-teammate-order-"));
@@ -165,16 +165,6 @@ const browser: AgentBrowserHost = {
   agentTab: () => null,
 };
 
-async function waitFor<T>(label: string, read: () => Promise<T | null | undefined | false>, timeoutMs = 30_000) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await read();
-    if (value) return value;
-    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}.`);
-    await new Promise((done) => setTimeout(done, 25));
-  }
-}
-
 const report: {
   passed: boolean;
   sendOutcome?: string | null;
@@ -236,7 +226,7 @@ try {
       model: "grok-fake",
     }),
   );
-  await waitFor("the Grok agent's first turn", async () => !busy(grok.id));
+  await waitForProvider("the Grok agent's first turn", async () => !busy(grok.id));
   const requester = await runCauseEffect(
     agents.createAgent({
       name: "Collaborateur",
@@ -248,7 +238,7 @@ try {
       model: "gpt-6-luna",
     }),
   );
-  await waitFor("the requester's first turn", async () => !busy(requester.id));
+  await waitForProvider("the requester's first turn", async () => !busy(requester.id));
 
   asksFirst.add(grok.id);
   writeFileSync(
@@ -259,13 +249,13 @@ try {
     }),
   );
   await runCauseEffect(agents.sendMessage({ agentId: requester.id, text: "STEP:first" }));
-  await waitFor("the long Grok turn for the first order", async () =>
+  await waitForProvider("the long Grok turn for the first order", async () =>
     (await grokEntries()).some((entry) => entry.event === "prompt" && entry.longWork === true),
   );
-  await waitFor("the requester's turn to end", async () => !busy(requester.id));
+  await waitForProvider("the requester's turn to end", async () => !busy(requester.id));
 
   await runCauseEffect(agents.sendMessage({ agentId: requester.id, text: "STEP:order" }));
-  const sent = await waitFor("the send_message result", async () =>
+  const sent = await waitForProvider("the send_message result", async () =>
     (await readJsonl<CodexToolLog>(codexLog)).find((entry) => entry.step === "order"),
   );
   const sentText = sent.result?.contentItems.map((item) => item.text).join("") ?? "";
@@ -275,13 +265,15 @@ try {
   report.queuedBecause = sentDelivery?.queuedBecause ?? null;
 
   writeFileSync(askFlag, "");
-  await waitFor("the Grok approval request", async () =>
+  await waitForProvider("the Grok approval request", async () =>
     (await grokEntries()).some((entry) => entry.event === "permission"),
   );
-  const approval = await waitFor("the approval card", async () => approvals.find((item) => item.agentId === grok.id));
+  const approval = await waitForProvider("the approval card", async () =>
+    approvals.find((item) => item.agentId === grok.id),
+  );
 
   await runCauseEffect(agents.respondToApproval({ requestId: approval.requestId, decision: "decline" }));
-  const answers = await waitFor("a message from the Grok agent to the requester", async () => {
+  const answers = await waitForProvider("a message from the Grok agent to the requester", async () => {
     const texts = fromGrok(requester.id, grok.id);
     return texts.length > 0 && !busy(grok.id) ? texts : null;
   });
