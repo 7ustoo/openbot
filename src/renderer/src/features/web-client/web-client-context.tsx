@@ -83,6 +83,7 @@ import {
   withWholeApproval,
 } from "@openbot/team-client/runtime-attention";
 import { markRemoteSync } from "@openbot/team-client/sync-profile";
+import { shownTurnProgress } from "@openbot/team-client/turn-progress";
 import { duplicateSection as duplicateSectionWith } from "@openbot/ui/features/sidebar/duplicate-section";
 import { currentText } from "@openbot/ui/text";
 import { errorReference, type UserErrorDetails } from "@openbot/user-errors";
@@ -747,18 +748,20 @@ export function createWebWorkspace(
             draft.prompts = draft.prompts.filter((item) => String(item.requestId) !== String(event.requestId));
           });
         } else if (event.type === "turn-progress") {
-          const { turnId, error } = event;
-          const detail = cleanAgentMessageText(event.detail);
+          const { turnId, error, callId } = event;
+          const shown = shownTurnProgress(event);
           setState((draft) => {
             draft.progress[event.agentId] = {
               turnId,
-              detail,
+              detail: cleanAgentMessageText(shown.detail),
               ...(event.running ? { running: true } : {}),
-              ...(event.activity ? { activity: event.activity } : {}),
+              ...(shown.activity ? { activity: shown.activity } : {}),
               ...(event.retry ? { retry: event.retry } : {}),
             };
           });
-          setStepLines((lines) => appendTurnStepLine(lines, turnId, detail, error));
+          setStepLines((lines) =>
+            appendTurnStepLine(lines, turnId, cleanAgentMessageText(event.detail), error, callId),
+          );
         } else if (event.type === "turn-started") {
           setState((draft) => {
             delete draft.progress[event.agentId];

@@ -7,6 +7,7 @@ interface TurnProgress {
   detail: string;
   running?: boolean;
   activity?: string;
+  openCount?: number;
 }
 
 export function workflowAgentProgress(
@@ -16,7 +17,8 @@ export function workflowAgentProgress(
 ): WorkflowAgentProgress | undefined {
   if (!progress?.detail.trim()) return undefined;
   const turn = lines[progress.turnId] ?? [];
-  const current = turn.at(-1)?.text === progress.detail ? turn.length - 1 : turn.length;
+  const shownLines = progress.openCount ?? (turn.at(-1)?.text === progress.detail ? 1 : 0);
+  const current = Math.max(0, turn.length - shownLines);
   return {
     agentId,
     detail: progress.detail,

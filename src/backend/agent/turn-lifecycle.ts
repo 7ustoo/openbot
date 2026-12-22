@@ -519,7 +519,7 @@ interface RunningTurn {
   lastNote: string | null;
   narrationStepKnown: boolean;
   narrationOpenTools: ReadonlySet<string>;
-  openTools: Set<string>;
+  openTools: Map<string, OpenTool>;
   openMcpTools: Map<string, string>;
   failureReports: Set<string>;
   lastEventAt: number;
@@ -529,6 +529,12 @@ interface RunningTurn {
   continues: readonly string[];
   taskReports: Map<string, string[]>;
   toolViewNoted: boolean;
+}
+
+interface OpenTool {
+  id: string;
+  text: string;
+  activity: AgentStepActivity;
 }
 
 export class TurnLifecycle {
@@ -2303,7 +2309,7 @@ export class TurnLifecycle {
           lastNote: null,
           narrationStepKnown: false,
           narrationOpenTools: new Set(),
-          openTools: new Set(),
+          openTools: new Map(),
           openMcpTools: new Map(),
           failureReports: new Set(),
           lastEventAt: Date.now(),
@@ -2420,7 +2426,7 @@ export class TurnLifecycle {
             running.narration = itemId;
             running.lastNote = itemId;
             running.narrationStepKnown = false;
-            running.narrationOpenTools = new Set(running.openTools);
+            running.narrationOpenTools = new Set(running.openTools.keys());
           }
         } else if (running && isRepeatedWork(item) && !keepsNarration(item, notification.method === "item/completed"))
           running.narration = null;
@@ -5042,11 +5048,16 @@ export class TurnLifecycle {
     const toolProgress = toolProgressText(item, completed);
     const running = this.#runningTurns.get(turnId);
     const openTools = running?.openTools;
-    let lastToolClosed = false;
+    let toolClosed = false;
     if (openTools && isToolItem(item) && isString(item.id)) {
       running.toolsSinceCompaction.add(item.id);
-      if (completed) lastToolClosed = openTools.delete(item.id) && openTools.size === 0;
-      else openTools.add(item.id);
+      if (completed) toolClosed = openTools.delete(item.id);
+      else
+        openTools.set(item.id, {
+          id: item.id,
+          text: toolProgress ?? sourceText("status.agent.toolStepWorking"),
+          activity: toolActivity(item, false) ?? "working",
+        });
       const mcpTool = completed ? undefined : toolUsage(item)?.tool;
       if (completed) running.openMcpTools.delete(item.id);
       else if (mcpTool) running.openMcpTools.set(item.id, mcpTool);
@@ -5062,16 +5073,22 @@ export class TurnLifecycle {
         toolProgress,
         activity,
         failure,
+        null,
+        completed || !isString(item.id) ? null : item.id,
       );
       return;
     }
-    if (lastToolClosed) {
+    if (toolClosed) {
+      const open = [...(openTools?.values() ?? [])].at(-1);
       this.#emitTurnProgress(
         agentId,
         this.#conversation.publicThreadId(agentId, threadId),
         turnId,
-        sourceText("status.agent.toolResultReviewing"),
-        "reviewing",
+        open?.text ?? sourceText("status.agent.toolResultReviewing"),
+        open?.activity ?? "reviewing",
+        null,
+        null,
+        open?.id,
       );
       return;
     }
@@ -5446,8 +5463,11 @@ export class TurnLifecycle {
     activity: AgentStepActivity | null = null,
     error: string | null = null,
     retry: TurnRetryWait | null = null,
+    callId: string | null = null,
   ): void {
-    const running = (this.#runningTurns.get(turnId)?.openTools.size ?? 0) > 0;
+    const open = [...(this.#runningTurns.get(turnId)?.openTools.values() ?? [])];
+    const running = open.length > 0;
+    const newest = activity && (open.length > 1 || activity === "reviewing") ? open.at(-1) : undefined;
     this.#hooks.emit({
       type: "turn-progress",
       agentId,
@@ -5458,6 +5478,10 @@ export class TurnLifecycle {
       ...(activity ? { activity } : {}),
       ...(error ? { error } : {}),
       ...(retry ? { retry } : {}),
+      ...(callId && callId.length <= INPUT_LIMITS.identifier ? { callId } : {}),
+      ...(newest && newest.text.length <= INPUT_LIMITS.promptQuestion
+        ? { openCalls: { count: open.length, detail: newest.text, activity: newest.activity } }
+        : {}),
     });
   }
 }

@@ -143,6 +143,7 @@ export const messages = {
   "status.agent.agentCoordinating": "Ik stem af met een andere agent…",
   "status.agent.agentResponseReviewing": "Ik bekijk het antwoord van de andere agent…",
   "status.agent.commandRunningUnnamed": "Een opdracht wordt uitgevoerd…",
+  "status.agent.stepsRunning": { one: "{count} stap wordt uitgevoerd…", other: "{count} stappen worden uitgevoerd…" },
   "status.agent.toolStepWorking": "Ik werk de volgende stap met een tool af…",
   "status.agent.webSearching": "Zoekt op het web naar ‘{query}’…",
   "status.agent.urlFetching": "Opent {host}…",

@@ -142,6 +142,12 @@ export const messages = {
   "status.agent.agentCoordinating": "Согласую действия с другим агентом…",
   "status.agent.agentResponseReviewing": "Изучаю ответ другого агента…",
   "status.agent.commandRunningUnnamed": "Выполнение команды…",
+  "status.agent.stepsRunning": {
+    one: "Выполнение {count} шага…",
+    few: "Выполнение {count} шагов…",
+    many: "Выполнение {count} шагов…",
+    other: "Выполнение {count} шага…",
+  },
   "status.agent.toolStepWorking": "Выполняю следующий шаг с инструментом…",
   "status.agent.webSearching": "Поиск в интернете: «{query}»…",
   "status.agent.urlFetching": "Открытие {host}…",

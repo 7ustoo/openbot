@@ -145,6 +145,7 @@ export const messages = {
   "status.agent.agentCoordinating": "กำลังประสานงานกับเอเจนต์อื่น…",
   "status.agent.agentResponseReviewing": "กำลังตรวจสอบคำตอบของเอเจนต์อื่น…",
   "status.agent.commandRunningUnnamed": "กำลังรันคำสั่ง…",
+  "status.agent.stepsRunning": { other: "กำลังดำเนินการ {count} ขั้นตอน…" },
   "status.agent.toolStepWorking": "กำลังดำเนินการขั้นตอนถัดไปด้วยเครื่องมือ…",
   "status.agent.webSearching": "กำลังค้นหาเว็บสำหรับ “{query}”…",
   "status.agent.urlFetching": "กำลังเข้าชม {host}…",

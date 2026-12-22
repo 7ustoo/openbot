@@ -131,6 +131,7 @@ export const messages = {
   "status.agent.agentCoordinating": "正在與另一個智慧體協調…",
   "status.agent.agentResponseReviewing": "正在檢視另一個智慧體的回覆…",
   "status.agent.commandRunningUnnamed": "正在執行命令…",
+  "status.agent.stepsRunning": { other: "正在執行 {count} 個步驟…" },
   "status.agent.toolStepWorking": "正在處理下一個藉助工具的步驟…",
   "status.agent.webSearching": "正在網上搜尋「{query}」…",
   "status.agent.urlFetching": "正在開啟 {host}…",

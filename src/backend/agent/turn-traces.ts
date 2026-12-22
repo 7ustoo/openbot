@@ -115,7 +115,7 @@ export class TurnTraces {
     if (step.kind !== "tool") step.kind = kind;
     if (kind === "tool" && !event.completed) trace.startedTools.add(itemId);
     if (event.shell) trace.commands.add(itemId);
-    if (kind === "tool" && step.text === undefined && event.text)
+    if (kind === "tool" && event.text && (step.text === undefined || (!event.completed && step.endedAt === null)))
       step.text = event.text.slice(0, CONVERSATION_TRACE_TEXT_LIMIT);
     const command = event.command?.trim();
     if (kind === "tool" && step.command === undefined && command)

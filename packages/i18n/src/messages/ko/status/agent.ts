@@ -136,6 +136,7 @@ export const messages = {
   "status.agent.agentCoordinating": "다른 에이전트와 조율하고 있어요…",
   "status.agent.agentResponseReviewing": "다른 에이전트의 응답을 살펴보고 있어요…",
   "status.agent.commandRunningUnnamed": "명령을 실행하는 중…",
+  "status.agent.stepsRunning": { other: "단계 {count}개를 실행하는 중…" },
   "status.agent.toolStepWorking": "도구를 활용하는 다음 단계를 진행하고 있어요…",
   "status.agent.webSearching": "웹에서 “{query}” 검색 중…",
   "status.agent.urlFetching": "{host} 여는 중…",

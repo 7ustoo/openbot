@@ -141,6 +141,7 @@ export const messages = {
   "status.agent.agentCoordinating": "Coordino con otro agente…",
   "status.agent.agentResponseReviewing": "Reviso la respuesta del otro agente…",
   "status.agent.commandRunningUnnamed": "Ejecutando un comando…",
+  "status.agent.stepsRunning": { one: "Ejecutando {count} paso…", other: "Ejecutando {count} pasos…" },
   "status.agent.toolStepWorking": "Avanzo con el siguiente paso con ayuda de herramientas…",
   "status.agent.webSearching": "Buscando en la web «{query}»…",
   "status.agent.urlFetching": "Abriendo {host}…",
