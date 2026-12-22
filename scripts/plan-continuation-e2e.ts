@@ -2563,7 +2563,9 @@ try {
         "No no-answer notice shows.",
       );
       assert.equal(errorsFor(agent.id, since).length, 0, "No error shows.");
-      return { answer: deliveryAnswer(agent.id, id) };
+      const answer = deliveryAnswer(agent.id, id);
+      await runCauseEffect(current.service.deleteAgent(agent.id));
+      return { answer };
     },
   );
 
@@ -2585,7 +2587,9 @@ try {
       !chatMessages(agent.id).some((message) => message.id.endsWith(":answer-confirmed")),
       "No confirmation line shows.",
     );
-    return { answer: deliveryAnswer(agent.id, id) };
+    const answer = deliveryAnswer(agent.id, id);
+    await runCauseEffect(current.service.deleteAgent(agent.id));
+    return { answer };
   });
 
   await check("a continuation that changes the result gives its new answer as the request's answer", async () => {
@@ -2610,7 +2614,9 @@ try {
       !chatMessages(agent.id).some((message) => message.id.endsWith(":answer-confirmed")),
       "No confirmation line shows.",
     );
-    return { answer: deliveryAnswer(agent.id, id) };
+    const answer = deliveryAnswer(agent.id, id);
+    await runCauseEffect(current.service.deleteAgent(agent.id));
+    return { answer };
   });
 
   await check("the finish check keeps a long list request going while each turn makes progress", async () => {
