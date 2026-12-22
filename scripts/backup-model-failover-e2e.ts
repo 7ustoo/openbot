@@ -1980,6 +1980,68 @@ try {
     }
   });
 
+  await check("with no credits, a routine that skips its run at a limit does not wait", async () => {
+    await restart();
+    const agent = await createCodex("Credits routine", heldClaudeModel);
+    await holdClaudeModel("usage-exhausted hold");
+    const runEnds = async (limitPolicy: "skip" | "wait") => {
+      const since = events.length;
+      const { id: routineId } = service.createRoutine({
+        agentId: agent.id,
+        name: `Credits ${limitPolicy}`,
+        instruction: `usage-tool-only usage-credits case:credits-${limitPolicy}`,
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "daily", time: "09:00" },
+        runIn: "thread",
+        limitPolicy,
+      });
+      const before = readLog<CodexTurn>(codexLog).length;
+      await runCauseEffect(service.testRoutine({ agentId: agent.id, routineId }));
+      await waitFor("the run to reach ChatGPT", () => readLog<CodexTurn>(codexLog).length > before);
+      const status = await waitFor("the run to stop", () => {
+        const run = service.listRoutineRuns({ agentId: agent.id, routineId })[0]?.status;
+        return run && run !== "running" && (limitPolicy === "wait" || run !== "queued") ? run : null;
+      });
+      return { status, shown: shownErrors(agent.id, since) };
+    };
+    const skipped = await runEnds("skip");
+    assert.deepEqual(
+      skipped,
+      { status: "cancelled", shown: [] },
+      "The run is skipped, and no text says that it waits.",
+    );
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, model: CODEX_MODEL, provider: "codex" }));
+    const waiting = await runEnds("wait");
+    assert.deepEqual(waiting, { status: "queued", shown: [waitText] }, "A run that waits at a limit stays queued.");
+    return { skipped, waiting };
+  });
+
+  await check("with no credits, the user can change the provider or delete the agent during the wait", async () => {
+    await restart();
+    const mover = await createCodex("Credits mover", heldClaudeModel);
+    const removed = await createCodex("Credits removed", heldClaudeModel);
+    await holdClaudeModel("usage-exhausted hold");
+    const trace = observeAttempts();
+    const deliveryId = await submit(mover.id, "usage-partial usage-credits case:credits-mover");
+    await submit(removed.id, "usage-partial usage-credits case:credits-removed");
+    for (const { id } of [mover, removed])
+      await waitFor("the text about the wait", () => shownErrors(id, trace.since).includes(waitText));
+    await waitsInQueue(deliveryId);
+    await waitFor("the other request to wait", () =>
+      service.listQueue(removed.id).deliveries.every(({ status }) => status === "queued" || status === "completed"),
+    );
+    await runCauseEffect(service.deleteAgent(removed.id));
+    assert.ok(!store.list().some(({ id }) => id === removed.id), "The waiting agent is deleted.");
+    await runCauseEffect(service.updateAgent({ agentId: mover.id, provider: "claude", model: BACKUP }));
+    await waitFor(
+      "the chosen provider to finish the request",
+      () => mailbox.getDelivery(deliveryId)?.delivery.status === "completed",
+    );
+    assert.deepEqual([agentOf(mover.id).provider, agentOf(mover.id).model], ["claude", BACKUP]);
+    return { attempts: trace.models() };
+  });
+
   await check("with no credits, a new message during the wait tries ChatGPT at once", async () => {
     await restart();
     const agent = await createCodex("Credits added", heldClaudeModel);

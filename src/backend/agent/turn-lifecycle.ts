@@ -382,6 +382,7 @@ export interface TurnHooks {
   backupReadyAt(agentId: string): number | null;
   backupMayRecover(agentId: string): boolean;
   startBackupWait(agentId: string, failedKey: string, deliveryIds: readonly string[]): boolean;
+  backupWaitStarted(agentId: string): void;
   blockedBackups(agentId: string): BlockedBackups | null;
   poolHasOtherAccount(agentId: string): boolean;
   poolMovesOffAccount(agentId: string): boolean;
@@ -3881,6 +3882,7 @@ export class TurnLifecycle {
           running?.failureReports,
         );
         if (marksFailure) yield* this.#markFailed(agentId, model, run, failover, windowReset, running);
+        if (waitsForBackup) this.#hooks.backupWaitStarted(agentId);
         if (tellsWait)
           this.#hooks.emitError("agent_warning", sourceText("error.agent.creditsWaitForBackup"), agentId, {
             ...failover.context,

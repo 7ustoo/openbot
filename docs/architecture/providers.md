@@ -2340,7 +2340,8 @@ limit hold applies until the reset instead, as when a ready backup takes over: i
 account and model, and the agent goes back after the reset. The chat shows
 `error.agent.creditsWaitForBackup` once. The queue is read again when a hold ends, each 5 minutes for a
 held backup that can get a try, and when the backup list or an account changes. A new message from the user, or a model that the user selects, tries
-ChatGPT at once. The wait does not stop a restart; it stays in memory, so after a restart the request runs
+ChatGPT at once. A routine that skips its run at a limit skips it here too, and the agent can
+move to another provider or be deleted, as at a plan limit. The wait does not stop a restart; it stays in memory, so after a restart the request runs
 again.
 
 A turn that wrote text or ran a tool fails with its error, as with no backup. Tasks, channel tasks,

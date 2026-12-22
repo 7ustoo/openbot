@@ -2647,6 +2647,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         backupReadyAt: (agentId) => this.#backupReadyAt(agentId),
         backupMayRecover: (agentId) => this.#backupMayRecover(agentId),
         startBackupWait: (agentId, failedKey, deliveryIds) => this.#startBackupWait(agentId, failedKey, deliveryIds),
+        backupWaitStarted: (agentId) => {
+          Effect.runFork(
+            this.#cancelSkippedRoutineRuns(agentId).pipe(
+              Effect.catch((failure) =>
+                Effect.sync(() => this.#emitError("usage_limit_hold_failed", failure.cause, agentId)),
+              ),
+              Effect.forkIn(this.#scope, { startImmediately: true }),
+            ),
+          );
+        },
         blockedBackups: (agentId) => this.#blockedBackups(agentId),
         poolHasOtherAccount: (agentId) => this.#poolHasOtherAccount(agentId),
         poolMovesOffAccount: (agentId) => this.#poolMovesOffAccount(agentId),
@@ -2765,7 +2775,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           }),
         folderHeld: (agentId) => this.#folderHeld(agentId),
         currentClient: (provider) => this.#providers.currentClient(provider),
-        usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId),
+        usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId) || this.#waitsForBackup(agentId),
         settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
       },
     });
@@ -5654,7 +5664,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .backupWaitDeliveries(agentId, failedKey)
       .some((id) => ["queued", "starting", "running"].includes(this.#mailbox.getDelivery(id)?.delivery.status ?? ""));
     this.#usageLimits.startBackupWait(agentId, failedKey, deliveryIds);
-    return !alreadyTold;
+    const skipped = this.#routinesSkippedAtLimit(agentId);
+    const waits = deliveryIds.some((id) => {
+      const sender = this.#mailbox.getDelivery(id)?.delivery.sender;
+      return sender?.kind !== "routine" || !skipped.has(sender.routineId);
+    });
+    return waits && !alreadyTold;
   }
 
   #blockedBackups(agentId: string): BlockedBackups | null {
@@ -7260,7 +7275,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #deliveryBlocksProviderChange(agentId: string, move: ModelMove | null): boolean {
-    if (move !== null || !this.#usageLimits.mayDrain(agentId)) return this.#mailbox.hasStartedDelivery(agentId);
+    if (move !== null || !this.#usageLimits.mayDrain(agentId) || this.#waitsForBackup(agentId))
+      return this.#mailbox.hasStartedDelivery(agentId);
     return this.#mailbox.hasUnfinishedDelivery(agentId);
   }
 
@@ -8944,18 +8960,35 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         yield* this.#mailbox.cancel(agentId, deliveryId).pipe(Effect.mapError(failed));
         this.#mailboxSync.emitQueue(agentId);
       }
-      const skipped = new Set(
-        this.#routines
-          .listRecordsFor(agentId)
-          .filter((routine) => routine.limitPolicy === "skip")
-          .map((routine) => routine.id),
-      );
-      if (skipped.size === 0) continue;
-      for (const delivery of [...this.listQueue(agentId).deliveries, ...this.#mailbox.taskRoutineDeliveries(agentId)]) {
-        if (delivery.status !== "queued" || delivery.sender.kind !== "routine") continue;
-        if (skipped.has(delivery.sender.routineId))
-          yield* this.#queue.cancel(agentId, delivery.id).pipe(Effect.mapError(failed));
-      }
+      yield* this.#cancelSkippedRoutineRuns(agentId);
+    }
+  });
+
+  #routinesSkippedAtLimit(agentId: string): Set<string> {
+    return new Set(
+      this.#routines
+        .listRecordsFor(agentId)
+        .filter((routine) => routine.limitPolicy === "skip")
+        .map((routine) => routine.id),
+    );
+  }
+
+  readonly #cancelSkippedRoutineRuns = Effect.fn("AgentService.cancelSkippedRoutineRuns")(function* (
+    this: AgentService,
+    agentId: string,
+  ) {
+    const skipped = this.#routinesSkippedAtLimit(agentId);
+    if (skipped.size === 0) return;
+    for (const delivery of [...this.listQueue(agentId).deliveries, ...this.#mailbox.taskRoutineDeliveries(agentId)]) {
+      if (delivery.status !== "queued" || delivery.sender.kind !== "routine") continue;
+      if (skipped.has(delivery.sender.routineId))
+        yield* this.#queue
+          .cancel(agentId, delivery.id)
+          .pipe(
+            Effect.mapError(
+              (failure) => new AgentLifecycleFailed({ operation: "settleHeldQueues", cause: failure.cause }),
+            ),
+          );
     }
   });
 
