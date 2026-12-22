@@ -5663,13 +5663,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const alreadyTold = this.#usageLimits
       .backupWaitDeliveries(agentId, failedKey)
       .some((id) => ["queued", "starting", "running"].includes(this.#mailbox.getDelivery(id)?.delivery.status ?? ""));
-    this.#usageLimits.startBackupWait(agentId, failedKey, deliveryIds);
     const skipped = this.#routinesSkippedAtLimit(agentId);
-    const waits = deliveryIds.some((id) => {
+    const waiting = [...new Set([...deliveryIds, ...this.#mailbox.queuedDeliveryIds(agentId)])].filter((id) => {
       const sender = this.#mailbox.getDelivery(id)?.delivery.sender;
-      return sender?.kind !== "routine" || !skipped.has(sender.routineId);
+      return (
+        !this.channels.store.assignmentForDelivery(id) && (sender?.kind !== "routine" || !skipped.has(sender.routineId))
+      );
     });
-    return waits && !alreadyTold;
+    this.#usageLimits.startBackupWait(agentId, failedKey, waiting);
+    return waiting.length > 0 && !alreadyTold;
   }
 
   #blockedBackups(agentId: string): BlockedBackups | null {

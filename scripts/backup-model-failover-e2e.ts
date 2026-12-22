@@ -2017,6 +2017,43 @@ try {
     return { skipped, waiting };
   });
 
+  await check("with no credits, a queued message says that it waits after a skipped routine run", async () => {
+    await restart();
+    await rm(heldTurnFile, { force: true });
+    const agent = await createCodex("Credits behind", heldClaudeModel);
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, busyMessageMode: "queue" }));
+    await holdClaudeModel("usage-exhausted hold");
+    const since = events.length;
+    const first = await submit(agent.id, "held-turn case:credits-first");
+    await waitFor("the first turn to run", () => mailbox.getDelivery(first)?.delivery.status === "running");
+    const next = await submit(agent.id, "Next step case:credits-next");
+    const { id: routineId } = service.createRoutine({
+      agentId: agent.id,
+      name: "Credits beside",
+      instruction: "usage-tool-only usage-credits case:credits-beside",
+      active: false,
+      timezone: "UTC",
+      schedule: { kind: "daily", time: "09:00" },
+      runIn: "thread",
+      limitPolicy: "skip",
+    });
+    await runCauseEffect(service.testRoutine({ agentId: agent.id, routineId }));
+    await waitFor(
+      "the run to be skipped",
+      () => service.listRoutineRuns({ agentId: agent.id, routineId })[0]?.status === "cancelled",
+    );
+    writeFileSync(heldTurnFile, "");
+    try {
+      await waitFor("the first turn to end", () => mailbox.getDelivery(first)?.delivery.status === "completed");
+      await settle();
+      assert.equal(mailbox.getDelivery(next)?.delivery.status, "queued", "The message waits for a backup.");
+      assert.deepEqual(shownErrors(agent.id, since), [waitText], "The chat says that the message waits.");
+      return { shown: shownErrors(agent.id, since) };
+    } finally {
+      await rm(heldTurnFile, { force: true });
+    }
+  });
+
   await check("with no credits, the user can change the provider or delete the agent during the wait", async () => {
     await restart();
     const mover = await createCodex("Credits mover", heldClaudeModel);
