@@ -17,15 +17,17 @@ export function workflowAgentProgress(
 ): WorkflowAgentProgress | undefined {
   if (!progress?.detail.trim()) return undefined;
   const turn = lines[progress.turnId] ?? [];
-  const shownLines = progress.openCount ?? (turn.at(-1)?.text === progress.detail ? 1 : 0);
-  const current = Math.max(0, turn.length - shownLines);
+  const current = turn.at(-1)?.text === progress.detail ? turn.length - 1 : turn.length;
+  const several = (progress.openCount ?? 0) > 1;
   return {
     agentId,
     detail: progress.detail,
-    previous: turn
-      .slice(0, current)
-      .reverse()
-      .find((line) => line.text !== progress.detail)?.text,
+    previous: several
+      ? undefined
+      : turn
+          .slice(0, current)
+          .reverse()
+          .find((line) => line.text !== progress.detail)?.text,
     activity: agentStepActivity(progress.activity),
     done: progress.running ? current : turn.length,
   };

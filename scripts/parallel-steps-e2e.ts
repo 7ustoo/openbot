@@ -185,7 +185,11 @@ try {
     olderHost.activity.every((text) => !/\d/u.test(text)),
     "An event without the new fields shows its own text.",
   );
-  assert.equal(olderHost.steps.filter((text) => text === PENDING).length, 1, "Without a call ID, equal lines join.");
+  assert.deepEqual(
+    olderHost.steps,
+    [PENDING, SLEEP, MEMORIES, REVIEW],
+    "Without a call ID, equal lines join and a repeated event adds no line.",
+  );
 
   const conversation = await runCauseEffect(agents.readConversation(agent.id));
   const trace = conversation.messages.find((message) => message.trace)?.trace;

@@ -207,7 +207,14 @@ interface WebWorkspaceState {
   prompts: Array<Extract<AgentEvent, { type: "prompt" }>>;
   progress: Record<
     string,
-    { turnId: string; detail: string; running?: boolean; activity?: string; retry?: TurnRetryWait }
+    {
+      turnId: string;
+      detail: string;
+      running?: boolean;
+      activity?: string;
+      retry?: TurnRetryWait;
+      openCount?: number;
+    }
   >;
   takeovers: BrowserTakeoverRequest[];
   contextStates: Record<string, AgentContextState>;
@@ -756,6 +763,7 @@ export function createWebWorkspace(
               detail: cleanAgentMessageText(shown.detail),
               ...(event.running ? { running: true } : {}),
               ...(shown.activity ? { activity: shown.activity } : {}),
+              ...(shown.openCount ? { openCount: shown.openCount } : {}),
               ...(event.retry ? { retry: event.retry } : {}),
             };
           });
