@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
+  "mobile.server.incomingMcp.relayHint": "Le richieste e le risposte passano da OpenBot. OpenBot non le memorizza.",
   "mobile.server.drawer.local": "In locale",
   "mobile.server.remoteDesktop.title": "Controlla computer",
   "mobile.server.remoteDesktop.unlockPrompt": "Sblocca per controllare il computer",
@@ -391,7 +392,7 @@ export const messages = {
   "mobile.server.settings.leave": "Lascia il server",
   "mobile.server.settings.removeTitle": "Vuoi rimuovere {name}?",
   "mobile.server.settings.removeBody":
-    "Questo rimuove il server dal servizio account per tutti i membri. File e chat sul suo computer restano. Per usarlo di nuovo, registralo da quel computer.",
+    "Questo rimuove il server dal tuo account su tutti i tuoi dispositivi e per tutti i membri. File e chat sul suo computer restano. Per usarlo di nuovo, attiva Pubblica il server in Impostazioni server > Membri nell’app OpenBot su quel computer. Se quel computer non ha una finestra di OpenBot, esegui openbot mobile-connect su di esso. Gli altri membri hanno bisogno di un nuovo invito.",
   "mobile.server.settings.remove": "Rimuovi il server",
   "mobile.server.settings.hide": "Nascondi il server",
   "mobile.server.settings.show": "Mostra il server",
@@ -1137,6 +1138,8 @@ export const messages = {
     "WhatsApp ha rimosso questo server dai dispositivi collegati. Collega di nuovo il numero.",
   "mobile.server.connectors.whatsapp.helpError":
     "OpenBot non riesce a raggiungere WhatsApp su questo numero. Riconnettiti, oppure disconnetti il numero.",
+  "mobile.server.connectors.whatsapp.helpReconnecting":
+    "OpenBot ha perso la connessione a WhatsApp e si riconnette da solo. I post degli agenti attendono qualche minuto.",
   "mobile.server.connectors.whatsapp.helpKeysUnreadable":
     "OpenBot non riesce a leggere le chiavi salvate di questo numero. Collega di nuovo il numero.",
   "mobile.server.connectors.whatsapp.retryAt":
@@ -1913,7 +1916,7 @@ export const messages = {
   "mobile.server.transfer.loading": "Lettura degli agenti…",
   "mobile.server.transfer.loadFailed": "Impossibile leggere gli agenti di questo server.",
   "mobile.server.transfer.contains": "Contenuto del file",
-  "mobile.server.transfer.filesSize": "{size} di file",
+  "mobile.server.transfer.filesSize": "{size} di file del workspace",
   "mobile.server.transfer.noFiles": "Nessun file",
   "mobile.server.transfer.settings": "Impostazioni server",
   "mobile.server.transfer.noSettings": "Nessuna impostazione server",

@@ -78,6 +78,7 @@ import {
   stopRevealingFileQuote,
   workspaceAgentOfPath,
 } from "./quoted-text";
+import { checkRestoredAttachments, isMissingAttachmentUpload } from "./restored-draft-attachments";
 import type { SkillSuggestionSaveResult } from "./SkillSuggestionChatCard";
 import { createActivityStore } from "./stores/activity-store";
 import { createBrowserStore } from "./stores/browser-store";
@@ -214,6 +215,7 @@ export function createConversationViewScope(props: ConversationProps) {
     setComposerFocusRequest,
     pendingSends,
     attachmentUploads,
+    restoredAttachmentDraftKeys,
     showComposerActions,
     setShowComposerActions,
     importingDrafts,
@@ -477,6 +479,7 @@ export function createConversationViewScope(props: ConversationProps) {
     updateCurrentDraft,
     clearSubmittedDraft,
     clearConversationError,
+    replaceConversationError,
     setConversationError,
     clearComposerError,
     setComposerErrorForTarget,
@@ -562,11 +565,41 @@ export function createConversationViewScope(props: ConversationProps) {
   });
   const removeUpload = (requestId: string) => {
     attachmentUploads.remove(requestId);
+    if (isMissingAttachmentUpload(requestId)) return;
     attachmentImports.delete(requestId);
     syncAttachmentImports();
     conversationRuntime(props).agent.discardAttachmentImport?.(requestId);
   };
-  const retryUpload = (requestId: string) => conversationRuntime(props).agent.retryAttachmentImport?.(requestId);
+  const reattachingUploads = new Map<string, string>();
+  const retryUpload = (requestId: string) => {
+    const missingTarget = isMissingAttachmentUpload(requestId) ? attachmentUploads.get(requestId)?.target : undefined;
+    if (missingTarget) reattachingUploads.set(composerDraftKey(missingTarget), requestId);
+    else conversationRuntime(props).agent.retryAttachmentImport?.(requestId);
+  };
+  const finishReattach = (target: ConversationTarget) => {
+    const key = composerDraftKey(target);
+    const requestId = reattachingUploads.get(key);
+    if (!requestId) return;
+    reattachingUploads.delete(key);
+    attachmentUploads.remove(requestId);
+  };
+  createEffect(
+    () => {
+      const target = currentTarget();
+      const online = props.server?.kind !== "remote" || props.server.state === "online";
+      return !channel && online ? target : undefined;
+    },
+    (target) => {
+      if (target)
+        void checkRestoredAttachments({
+          target,
+          pendingKeys: restoredAttachmentDraftKeys,
+          drafts: agentDrafts,
+          setDrafts: setAgentDrafts,
+          uploads: attachmentUploads,
+        });
+    },
+  );
   const currentPendingSends = createMemo(() => pendingSends.list(currentTarget()));
   const startingDeliveryIds = createMemo(() => {
     const ids = new Set<string>();
@@ -1136,6 +1169,7 @@ export function createConversationViewScope(props: ConversationProps) {
     timelineIndexById,
     scrollToIndex: (index) => messageVirtualizer.scrollToIndex(index),
     followsLatest: () => stickToLatest,
+    readerInputSince: (time) => readerDragging || (readerIntent?.at ?? 0) >= time,
     leaveLatest,
     placed: (element) => {
       updateScrollFade(element);
@@ -1289,6 +1323,7 @@ export function createConversationViewScope(props: ConversationProps) {
     setComposerError: setScopedComposerError,
     setComposerFocusRequest,
     clearConversationError,
+    replaceConversationError,
     setConversationError,
     viewIsMounted,
     setVoiceStopNotice: (target, notice) =>
@@ -2088,6 +2123,7 @@ export function createConversationViewScope(props: ConversationProps) {
         const target = retried?.target ?? currentTarget();
         if (target?.serverId === event.serverId) {
           attachmentImports.set(event.requestId, target);
+          finishReattach(target);
           clearConversationError(target);
           importSounds.started(event.requestId);
           if (event.files.length > 0) attachmentUploads.start(event.requestId, target, event.files);
@@ -2256,6 +2292,7 @@ export function createConversationViewScope(props: ConversationProps) {
           };
           unreadOpening = { ...unreadOpening, pending: false, holding: false };
           stickToLatest = false;
+          readingPlace.leaveAnswerStart();
           if (latestScrollFrame !== undefined) cancelAnimationFrame(latestScrollFrame);
           if (latestScrollSettleFrame !== undefined) cancelAnimationFrame(latestScrollSettleFrame);
           latestScrollFrame = undefined;
@@ -2425,6 +2462,7 @@ export function createConversationViewScope(props: ConversationProps) {
     const blocks = scrollElement ? messageTextBlocks(scrollElement, messageId) : [];
     const firstBlock = blocks[0];
     if (!firstBlock) return false;
+    readingPlace.leaveAnswerStart();
     stickToLatest = false;
     unreadOpening.holding = false;
     const range = highlightQuotedText(blocks, text);
@@ -2524,10 +2562,10 @@ export function createConversationViewScope(props: ConversationProps) {
         const cardWaits = requiredInteractionScrollTop(element) !== undefined;
         const start = readerMoved() || cardWaits ? undefined : answerStartOffset(element, messageId);
         if (settle) {
-          if (!stickToLatest && start !== undefined) element.scrollTop = start;
+          if (!stickToLatest && start !== undefined) readingPlace.showAnswerStart(element, start);
         } else if (start !== undefined && !readerLeftLatest && start < element.scrollHeight - element.clientHeight) {
           leaveLatest();
-          element.scrollTop = start;
+          readingPlace.showAnswerStart(element, start);
           place(true);
         } else if (stickToLatest) glideConversationBottom(element);
         updateScrollFade(element);
@@ -2988,6 +3026,7 @@ export function createConversationViewScope(props: ConversationProps) {
     updateVirtualScrollMargin();
   };
   function setStickToLatest(value: boolean) {
+    readingPlace.leaveAnswerStart();
     if (!value) {
       leaveLatest();
       return;
@@ -3010,11 +3049,12 @@ export function createConversationViewScope(props: ConversationProps) {
     stopChatGlides();
   }
   function readerFocusIn() {
-    if (readerDragging || !scrollElement) return;
+    if (readerDragging || !scrollElement || scrollElement.scrollTop === lastScrollTop) return;
+    readingPlace.leaveAnswerStart();
     if (scrollElement.scrollTop < lastScrollTop) {
       stopFollowingLatest();
       updateScrollFade(scrollElement);
-    } else if (scrollElement.scrollTop > lastScrollTop) unreadOpening.holding = false;
+    } else unreadOpening.holding = false;
   }
   function readerAboveShrinkingContent(element: HTMLDivElement): boolean {
     const maxScrollTop = element.scrollHeight - element.clientHeight;
@@ -3128,6 +3168,7 @@ export function createConversationViewScope(props: ConversationProps) {
   };
   const setAttachmentPickerElement = (element: HTMLInputElement) => {
     attachmentPicker = element;
+    element.addEventListener("cancel", () => reattachingUploads.clear());
   };
   if (channel)
     createEffect(
