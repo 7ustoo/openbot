@@ -286,13 +286,8 @@ export function createServerMembersSection(
 
   async function createInvite(licenseChecked = false): Promise<void> {
     const serverId = props.server.id;
-    const openRequest = props.initialSectionRequest;
     const mode = panels.invite.mode;
-    const isCurrentInvite = () =>
-      props.open &&
-      props.initialSectionRequest === openRequest &&
-      props.server.id === serverId &&
-      panels.invite.mode === mode;
+    const isCurrentInvite = () => props.open && props.server.id === serverId && panels.invite.mode === mode;
     const email = mode === "email" ? normalizeEmailAddress(panels.invite.email) : null;
     if (mode === "email" && !email) {
       setPanels((state) => {

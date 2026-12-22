@@ -288,7 +288,6 @@ const ServerSettings = createSimpleContext({
       const server = serverSettingsTarget();
       if (!server) throw new Error(currentText().t("server.settings.unavailable"));
       const analytics = desktopAnalytics.scope();
-      const openRequest = serverSettingsOpenRequest();
       try {
         const invite = await serverAdminPort(server).createInvite(input);
         analytics.track("team_action", {
@@ -298,12 +297,7 @@ const ServerSettings = createSimpleContext({
           role: input.role,
           email_bound: Boolean(input.email),
         });
-        if (
-          serverSettingsOpen() &&
-          serverSettingsOpenRequest() === openRequest &&
-          serverSettingsTargetId() === server.id
-        )
-          void refreshServerSettings(server.id);
+        if (serverSettingsOpen() && serverSettingsTargetId() === server.id) void refreshServerSettings(server.id);
         return invite;
       } catch (error) {
         analytics.track("team_action", {

@@ -43,7 +43,6 @@ export function createWebServerSettings(options: {
     error: null,
   });
   let request = 0;
-  let openRequest = 0;
   let restoreTarget: HTMLElement | null = null;
 
   function requireAdmin(): { server: ServerSummary; admin: WebAdminRuntime } {
@@ -116,7 +115,6 @@ export function createWebServerSettings(options: {
   }
 
   function open(trigger: HTMLElement | null): void {
-    openRequest += 1;
     request += 1;
     restoreTarget = trigger;
     previousPresence = "";
@@ -186,9 +184,8 @@ export function createWebServerSettings(options: {
       permanent?: boolean;
     }): Promise<InviteSummary> {
       const { server, admin } = requireAdmin();
-      const session = openRequest;
       const invite = await admin.team.createInvite(input);
-      if (state.open && session === openRequest && options.server()?.id === server.id) void refresh();
+      if (state.open && options.server()?.id === server.id) void refresh();
       return invite;
     },
     updateMember: async (input: UpdateTeamMemberInput): Promise<void> => {
