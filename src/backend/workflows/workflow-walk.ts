@@ -212,7 +212,7 @@ export function nextActions(
 
 export function startOnlySkips(
   graph: WorkflowGraph,
-  scope: { nodes: ReadonlySet<string>; reused: ReadonlySet<string> },
+  scope: { reused: ReadonlySet<string> },
   answered: ReadonlyMap<string, StoredWorkflowStep>,
   fromNodeId: string,
 ): boolean {
@@ -225,9 +225,11 @@ export function startOnlySkips(
     sequence += 1;
     latest.set(nodeId, { ...step, sequence });
   }
-  const next = outgoing(graph.edges.filter((edge) => scope.nodes.has(edge.from) && scope.nodes.has(edge.to)));
-  for (let round = 0; round <= scope.nodes.size; round += 1) {
-    const actions = nextActions(graph, scope.nodes, latest);
+  for (let round = 0; round <= graph.nodes.length; round += 1) {
+    const done = new Set([...latest.values()].filter((step) => step.status === "done").map((step) => step.nodeId));
+    const nodes = runScope(graph, { triggerNodeId: null, fromNodeId }, done).nodes;
+    const next = outgoing(graph.edges.filter((edge) => nodes.has(edge.from) && nodes.has(edge.to)));
+    const actions = nextActions(graph, nodes, latest);
     const runs = actions.filter((action) => action.action === "run");
     if (runs.some((action) => reach(action.nodeId, next).has(fromNodeId))) return false;
     const skips = actions.filter((action) => action.action === "skip");

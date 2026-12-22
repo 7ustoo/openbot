@@ -147,6 +147,27 @@ const TWO_TRIGGERS: WorkflowGraph = {
   strokes: [],
 };
 
+const OPTIONAL_RESEARCH: WorkflowGraph = {
+  nodes: [
+    node("start", "trigger", 0, 0, { trigger: "manual" }),
+    node("brief", "approval", 300, 0, { question: "Brief?" }),
+    node("gate", "condition", 600, 0, { rule: "The brief needs research." }),
+    node("research", "approval", 900, 300, { question: "Research?" }),
+    node("draft", "approval", 1200, 0, { question: "Draft?" }),
+    node("publish", "approval", 1500, 0, { question: "Publish?" }),
+  ],
+  edges: [
+    edge("start", "brief"),
+    edge("brief", "gate"),
+    edge("gate", "research", "yes"),
+    edge("research", "draft"),
+    edge("brief", "draft"),
+    edge("draft", "publish"),
+    edge("research", "publish"),
+  ],
+  strokes: [],
+};
+
 let conditionAnswer = "no";
 const directory = await mkdtemp(join(tmpdir(), "openbot-workflow-run-from-branch-"));
 const database = new OpenBotDatabase(directory);
@@ -481,6 +502,34 @@ try {
     "a run from the skipped fix step is refused when the unused second trigger reaches it only through a reused step",
     fromTriggersFix?.includes(REFUSAL) === true && (await runCount(workflows, triggersId)) === triggersBefore,
     fromTriggersFix,
+  );
+
+  const optional = await runCauseEffect(workflows.create({ title: "Optional research" }));
+  const optionalId = optional.summary.id;
+  const optionalSaved = await runCauseEffect(
+    workflows.saveGraph({ workflowId: optionalId, baseRevision: optional.revision, graph: OPTIONAL_RESEARCH }),
+  );
+  check("the graph with optional research saves", optionalSaved.ok, optionalSaved);
+  const optionalFull = (await runCauseEffect(workflows.startRun({ workflowId: optionalId, requestId: "optional-1" })))
+    .run;
+  const optionalApproved = await approveUntilEnd(workflows, optionalFull.id);
+  check(
+    "a full run skips the optional research and runs draft and publish",
+    optionalApproved.join() === "brief,draft,publish" &&
+      (await stepsOf(workflows, optionalFull.id)).includes("research:skipped"),
+    { optionalApproved, steps: await stepsOf(workflows, optionalFull.id) },
+  );
+  const fromPublish = await runCauseEffect(
+    workflows.startRun({ workflowId: optionalId, requestId: "optional-from-publish-1", fromNodeId: "publish" }),
+  ).then(
+    (detail) => ({ refused: null, runId: detail.run.id }),
+    (error: unknown) => ({ refused: failureText(error), runId: null }),
+  );
+  const publishApproved = fromPublish.runId ? await approveUntilEnd(workflows, fromPublish.runId) : [];
+  check(
+    "a run from publish, which ran in the last run, is not refused and runs publish again",
+    fromPublish.refused === null && publishApproved.includes("publish"),
+    { fromPublish, publishApproved },
   );
 
   report.passed = true;
