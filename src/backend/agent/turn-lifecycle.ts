@@ -1800,7 +1800,11 @@ export class TurnLifecycle {
         turnId,
         provider: source.provider,
       });
-      this.#mailbox.markResultTurnUnanswered(turnId);
+      for (const { delivery } of deliveries)
+        this.#mailbox.markResultUnanswered(
+          delivery.id,
+          this.#mailbox.teammateStillOnRequest(delivery) ? "open" : "settled",
+        );
       dropEmptyAttempts(messages, turnId);
       return false;
     }
@@ -4151,7 +4155,8 @@ export class TurnLifecycle {
           running,
         );
       if (failover?.context.causeCode === "empty_answer" && !channelTask)
-        this.#mailbox.markResultTurnUnanswered(turnId);
+        for (const { delivery } of deliveries)
+          if (teammateReply(delivery)) this.#mailbox.markResultUnanswered(delivery.id, "settled");
       if (failover && channelRetry !== "scheduled")
         this.#showFailoverError(agentId, threadId, failover, status === "failed" && !limited);
       if (compactionFailure && compactionContinuation)

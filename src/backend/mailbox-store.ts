@@ -76,7 +76,6 @@ const RESTARTED_RESULT_KEY_PREFIX = "restarted-result:";
 const RESTARTED_TURN_KEY_PREFIX = "restarted-turn:";
 const WELCOME_PENDING_STATUSES: ReadonlySet<QueueDeliveryStatus> = new Set(["queued", "starting", "running"]);
 const KEPT_DRAFT_MAX_AGE_MS = 24 * 60 * 60_000;
-const UNANSWERED_RESULT_TURN_LIMIT = 256;
 export const KEPT_DRAFT_SWEEP_INTERVAL_MS = 60 * 60_000;
 export interface MessagingOrigin {
   linkId: string;
@@ -177,6 +176,8 @@ function trackUsageLimitTurn(state: UsageLimitContinuation | undefined, turnId: 
   return { resumeAfterUsageLimit: { ...state, previousTurnIds: Array.from(history) } };
 }
 
+type UnansweredResult = "open" | "settled";
+
 interface StoredDelivery extends UsageLimitState {
   editId?: string | undefined;
   finishedEditOutcomes?: Record<string, StoredFinishedEdit> | undefined;
@@ -192,6 +193,7 @@ interface StoredDelivery extends UsageLimitState {
   steerFallback?: QueueSteerFallback;
   planContinuation?: PlanContinuationMarker;
   turnStarts?: DeliveryTurnStarts;
+  unansweredResult?: UnansweredResult;
 }
 
 export interface FailedTurnEvidence {
@@ -444,8 +446,7 @@ export class MailboxStore {
   #keptConversationStructure: ConversationStructure | undefined;
   #keptRequestHolders: KeptIndex<StoredMessage, Map<string, Set<string>>> | undefined;
   #keptAnsweredKeys: KeptIndex<StoredMessage, Set<string>> | undefined;
-  readonly #unansweredResultTurns = new Set<string>();
-  #keptAgentReplyKeys: KeptIndex<StoredMessage, Set<string>> | undefined;
+  #keptNewestReplies: KeptIndex<StoredMessage, Map<string, string>> | undefined;
   #keptExecutionMessageIds: KeptIndex<StoredMessage, Set<string>> | undefined;
   #keptMessageFiles: KeptIndex<StoredMessage, FileIndex> | undefined;
   #keptGeneratedFiles: KeptIndex<StoredGeneratedAttachment, FileIndex> | undefined;
@@ -1190,9 +1191,8 @@ export class MailboxStore {
 
   #awaitedThreadCandidates(): AwaitedThreadCandidate[] {
     const kept = this.#taskRequestDeliveries();
-    const answered = this.#answeredKeys();
     kept.requests = kept.requests.filter(
-      ({ delivery, message }) => !answered.has(`${message.id}:${delivery.recipientAgentId}`),
+      ({ delivery, message }) => !this.#answeredBy(delivery.recipientAgentId, message.id),
     );
     return kept.requests.flatMap(({ delivery, message }): AwaitedThreadCandidate[] => {
       const completed = delivery.status === "completed";
@@ -1656,6 +1656,12 @@ export class MailboxStore {
       !this.hasReplyFrom(agentId, requestId) &&
       taskIds.some((taskId) => this.taskStillWorks(agentId, taskId))
     );
+  }
+
+  #answeredBy(agentId: string, requestId: string): boolean {
+    if (!this.#answeredKeys().has(`${requestId}:${agentId}`)) return false;
+    const replyId = this.#newestReplyId(agentId, requestId);
+    return replyId === undefined || !this.#leftRequestOpen(replyId);
   }
 
   #answeredKeys(): ReadonlySet<string> {
@@ -3137,16 +3143,25 @@ export class MailboxStore {
   }
 
   hasReplyFrom(agentId: string, messageId: string): boolean {
-    this.#keptAgentReplyKeys = extendKeptIndex(
-      this.#keptAgentReplyKeys,
+    const replyId = this.#newestReplyId(agentId, messageId);
+    return replyId !== undefined && !this.#leftRequestOpen(replyId);
+  }
+
+  #newestReplyId(agentId: string, requestId: string): string | undefined {
+    this.#keptNewestReplies = extendKeptIndex(
+      this.#keptNewestReplies,
       this.#state.messages,
-      () => new Set(),
+      () => new Map(),
       (index, message) => {
         if (message.sender.kind === "agent" && message.replyToMessageId !== null)
-          index.add(`${message.replyToMessageId}:${message.sender.agentId}`);
+          index.set(`${message.replyToMessageId}:${message.sender.agentId}`, message.id);
       },
     );
-    return this.#keptAgentReplyKeys.index.has(`${messageId}:${agentId}`);
+    return this.#keptNewestReplies.index.get(`${requestId}:${agentId}`);
+  }
+
+  #leftRequestOpen(replyId: string): boolean {
+    return this.#deliveriesOfMessage(replyId).some((delivery) => delivery.unansweredResult === "open");
   }
 
   isFirstRequestSinceAsked(agentId: string, teammateId: string, messageId: string): boolean {
@@ -3201,7 +3216,7 @@ export class MailboxStore {
     const failedRequestNotes = this.#failedRequestNoteIds();
     return deliveries.slice(0, position).some((earlier) => {
       if (earlier.status !== "completed" || earlier.turnId === null || earlier.turnId === delivery.turnId) return false;
-      if (this.#unansweredResultTurns.has(earlier.turnId)) return false;
+      if (earlier.unansweredResult) return false;
       const answer = messages.get(earlier.messageId);
       return (
         answer !== undefined &&
@@ -3212,11 +3227,12 @@ export class MailboxStore {
     });
   }
 
-  markResultTurnUnanswered(turnId: string): void {
-    this.#unansweredResultTurns.add(turnId);
-    if (this.#unansweredResultTurns.size <= UNANSWERED_RESULT_TURN_LIMIT) return;
-    const [oldest] = this.#unansweredResultTurns;
-    if (oldest !== undefined) this.#unansweredResultTurns.delete(oldest);
+  markResultUnanswered(deliveryId: string, state: UnansweredResult): void {
+    const delivery = this.#deliveryById(deliveryId);
+    if (!delivery) return;
+    delivery.unansweredResult = state;
+    this.#changes.deliveryIds.add(delivery.id);
+    if (state === "open") this.#keptTaskRequestDeliveries = undefined;
   }
 
   repeatsUnansweredResult(deliveryId: string): boolean {
@@ -3225,18 +3241,17 @@ export class MailboxStore {
     const messages = this.#messagesById();
     const reply = messages.get(delivery.messageId);
     if (!reply || !isAnswer(reply)) return false;
-    return this.#deliveriesFor(delivery.recipientAgentId).some((earlier) => {
-      if (earlier.turnId === null || earlier.turnId === delivery.turnId) return false;
-      if (!this.#unansweredResultTurns.has(earlier.turnId)) return false;
-      const answer = messages.get(earlier.messageId);
-      return (
-        answer !== undefined &&
-        isAnswer(answer) &&
-        answersSameRequest(answer, reply) &&
-        answer.text === reply.text &&
-        this.#sameFiles(answer, reply)
-      );
+    const earlier = this.#deliveriesFor(delivery.recipientAgentId).flatMap((candidate) => {
+      if (!candidate.unansweredResult || candidate.turnId === delivery.turnId) return [];
+      const answer = messages.get(candidate.messageId);
+      return answer && isAnswer(answer) && answersSameRequest(answer, reply)
+        ? [{ answer, state: candidate.unansweredResult }]
+        : [];
     });
+    return (
+      earlier.some(({ state }) => state === "settled") &&
+      earlier.some(({ answer }) => answer.text === reply.text && this.#sameFiles(answer, reply))
+    );
   }
 
   #sameFiles(first: StoredMessage, second: StoredMessage): boolean {
@@ -3598,7 +3613,7 @@ export class MailboxStore {
     if (!delivery) return false;
     const request = this.#messagesById().get(delivery.messageId);
     if (request?.sender.kind !== "agent" || request.channelId) return false;
-    return this.#answeredKeys().has(`${request.id}:${delivery.recipientAgentId}`);
+    return this.#answeredBy(delivery.recipientAgentId, request.id);
   }
 
   cancel = Effect.fn("MailboxStore.cancel")(function* (
@@ -4816,6 +4831,7 @@ export class MailboxStore {
       resumeAfterUsageLimit: _resumeAfterUsageLimit,
       planContinuation: _planContinuation,
       turnStarts: _turnStarts,
+      unansweredResult: _unansweredResult,
       ...publicDelivery
     } = delivery;
     if (waitsForPlanContinuation(delivery)) {
@@ -4898,7 +4914,10 @@ export class MailboxStore {
       if (!allowed.includes(delivery.status)) return;
       const previous = structuredClone(delivery);
       Object.assign(delivery, patch);
-      if (patch.status === "queued") delete delivery.steeredAt;
+      if (patch.status === "queued") {
+        delete delivery.steeredAt;
+        delete delivery.unansweredResult;
+      }
       this.#changes.deliveryIds.add(delivery.id);
       try {
         this.#persist("delivery.updated");
@@ -5540,6 +5559,9 @@ function isStoredDelivery(value: unknown): value is StoredDelivery {
     (value.turnStarts === undefined ||
       (isRecord(value.turnStarts) &&
         Object.values(value.turnStarts).every((at) => isString(at) && Number.isFinite(Date.parse(at))))) &&
+    (value.unansweredResult === undefined ||
+      value.unansweredResult === "open" ||
+      value.unansweredResult === "settled") &&
     validUsageLimitState(value.resumeAfterUsageLimit) &&
     (value.planContinuation === undefined ||
       (isRecord(value.planContinuation) &&
