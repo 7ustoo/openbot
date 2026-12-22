@@ -2754,6 +2754,10 @@ export class MailboxStore {
     return delivery?.steeredAt !== undefined && delivery.turnId !== delivery.id;
   }
 
+  joinedOtherWorkAt(deliveryId: string): string | null {
+    return this.steeredIntoOtherWork(deliveryId) ? (this.#deliveryById(deliveryId)?.steeredAt ?? null) : null;
+  }
+
   findDeliveryByTurn(turnId: string): DeliveryContext | null {
     const delivery = this.#state.deliveries.find((candidate) => candidate.turnId === turnId);
     return delivery ? this.#context(delivery) : null;
