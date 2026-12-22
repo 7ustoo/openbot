@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
+import type { TeamClientKind } from "@openbot/contracts/team-protocol/client-kind-v1";
 import {
   TEAM_TURN_TRACE_CAPABILITY,
   TEAM_WEB_CLIENT_PROTOCOL,
@@ -977,7 +978,7 @@ function ackedThrough(frames: readonly { channel: Channel; data: string }[]): nu
   return through;
 }
 
-async function measureSharedPeerEarlyEvents(host: HostContext, clientKind: "phone" | "extension") {
+async function measureSharedPeerEarlyEvents(host: HostContext) {
   const signal = Bun.serve<{ id: number }>({
     port: 0,
     hostname: "127.0.0.1",
@@ -1039,7 +1040,7 @@ async function measureSharedPeerEarlyEvents(host: HostContext, clientKind: "phon
         },
       },
     },
-    { clientKind },
+    { clientKind: "phone" },
   );
   link.holdConfirmation = true;
   const connected = await Promise.race([
@@ -1062,7 +1063,6 @@ async function measureSharedPeerEarlyEvents(host: HostContext, clientKind: "phon
     connected,
     earlyFrames: toClient().filter((frame) => frame.channel === "events" && frame.early).length,
     earlySequences,
-    asksForTraces: asksForTraces(toHost()),
     replayed,
     ackedThrough: ackedThrough(toHost()),
     eventsDelivered: toClient().flatMap((frame) => {
@@ -1082,7 +1082,7 @@ async function measureSharedPeerEarlyEvents(host: HostContext, clientKind: "phon
   return outcome;
 }
 
-async function measureSharedPeerInlineCapabilities(host: HostContext) {
+async function measureSharedPeerInlineCapabilities(host: HostContext, clientKind: TeamClientKind) {
   const signal = Bun.serve<{ id: number }>({
     port: 0,
     hostname: "127.0.0.1",
@@ -1142,7 +1142,7 @@ async function measureSharedPeerInlineCapabilities(host: HostContext) {
     },
     {
       clientProtocol: TEAM_WEB_CLIENT_PROTOCOL,
-      clientKind: "web",
+      clientKind,
       wireSavings: true,
       conditionalReads: true,
       syncOnlyReload: true,
@@ -1462,9 +1462,10 @@ try {
   result.fast = fast;
   result.outage = outage;
   const desktopEarly = await measureDesktopEarlyEvents(host);
-  const sharedEarly = await measureSharedPeerEarlyEvents(host, "phone");
-  const extensionEarly = await measureSharedPeerEarlyEvents(host, "extension");
-  const sharedInlineCaps = await measureSharedPeerInlineCapabilities(host);
+  const sharedEarly = await measureSharedPeerEarlyEvents(host);
+  const sharedInlineCaps = await measureSharedPeerInlineCapabilities(host, "web");
+  const phoneInlineCaps = await measureSharedPeerInlineCapabilities(host, "phone");
+  const extensionInlineCaps = await measureSharedPeerInlineCapabilities(host, "extension");
   result.earlyEvents = { desktop: desktopEarly, shared: sharedEarly };
   result.inlineCapabilityAck = sharedInlineCaps;
   check(
@@ -1533,13 +1534,11 @@ try {
   );
   check(
     "only clients with a Trace view ask for traces",
-    sharedInlineCaps.asksForTraces && !sharedEarly.asksForTraces && !extensionEarly.asksForTraces,
-    JSON.stringify({
-      web: sharedInlineCaps.asksForTraces,
-      phone: sharedEarly.asksForTraces,
-      extension: extensionEarly.asksForTraces,
-      extensionConnected: extensionEarly.connected,
-    }),
+    [sharedInlineCaps, phoneInlineCaps, extensionInlineCaps].every((run) => run.connectedOk && run.readOk) &&
+      sharedInlineCaps.asksForTraces &&
+      !phoneInlineCaps.asksForTraces &&
+      !extensionInlineCaps.asksForTraces,
+    JSON.stringify({ web: sharedInlineCaps, phone: phoneInlineCaps, extension: extensionInlineCaps }),
   );
   check(
     "shared peer with wireSavings omits capability list on first RPC after inline auth-confirmed",
