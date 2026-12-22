@@ -102,9 +102,8 @@ async function startTree(launcher: ProcessLauncher): Promise<{ child: LaunchedPr
   return { child, grandchild };
 }
 
-async function measureTreeStops(hostPath: string) {
+async function measureTreeStops(launcher: ProcessLauncher) {
   if (process.platform !== "win32") return null;
-  const launcher = new ProcessLauncher(() => forkProcessLauncherHost(hostPath));
   const grandchildren: number[] = [];
   try {
     const killed = await startTree(launcher);
@@ -121,6 +120,29 @@ async function measureTreeStops(hostPath: string) {
   } finally {
     for (const pid of grandchildren.filter(processAlive)) process.kill(pid);
   }
+}
+
+async function disposeBeforeReady() {
+  const launcher = new ProcessLauncher(() => ({ ...forkProcessLauncherHost(hostPath), onEvent: () => {} }));
+  const pending = launcher.launch(nodeProgram(ORPHAN_HOLDER));
+  const done = settle(pending);
+  await Effect.runPromise(launcher.dispose());
+  const { exit } = await done;
+  return { signal: exit?.signal ?? null, started: pending.pid !== undefined };
+}
+
+async function launchDuringDispose() {
+  const launcher = new ProcessLauncher(() => forkProcessLauncherHost(hostPath));
+  const first = launcher.launch(nodeProgram(WAIT_PROGRAM));
+  await firstOutput(first);
+  const disposed = Effect.runPromise(launcher.dispose());
+  const late = launcher.launch(nodeProgram(ORPHAN_HOLDER));
+  const done = settle(late);
+  await disposed;
+  await done;
+  const stopped = late.pid !== undefined && (await grandchildStopped(late.pid));
+  if (late.pid !== undefined && processAlive(late.pid)) process.kill(late.pid);
+  return { stopped };
 }
 
 function percentile(samples: number[], q: number): number {
@@ -366,7 +388,15 @@ async function run() {
 
   await Effect.runPromise(launcher.dispose());
   await Effect.runPromise(failingLauncher.dispose());
-  const treeStops = await measureTreeStops(hostPath);
+  const treeStops = {
+    launcher: await measureTreeStops(new ProcessLauncher(() => forkProcessLauncherHost(hostPath))),
+    fallback: await measureTreeStops(
+      new ProcessLauncher(() => {
+        throw new Error("host start refused in this test");
+      }),
+    ),
+  };
+  const quit = { pending: await disposeBeforeReady(), late: await launchDuringDispose() };
 
   writeFileSync(
     reportPath,
@@ -387,6 +417,7 @@ async function run() {
         output,
         orphanPipe,
         treeStops,
+        quit,
         timing: { launcher: launcherTiming, direct: directTiming },
       },
       null,

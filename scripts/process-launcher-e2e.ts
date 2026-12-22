@@ -69,6 +69,12 @@ interface OrphanPipeStop {
 const stopsAtExit = (stop: OrphanPipeStop) =>
   stop.exit !== null && stop.holderAliveAtStop && stop.stopMs < stop.holdMs / 3 && stop.closedAfterHolder;
 
+interface TreeStops {
+  killExit: { code: number | null; signal: string | null } | null;
+  killEndsGrandchild: boolean;
+  disposeEndsGrandchild: boolean;
+}
+
 interface Report {
   pending: Record<
     "launcher" | "fallback",
@@ -100,11 +106,8 @@ interface Report {
     cancelled: OrphanPipeRead;
     pi: { holderAlive: boolean; exits: number; diagnostic: boolean; closed: boolean };
   };
-  treeStops: {
-    killExit: { code: number | null; signal: string | null } | null;
-    killEndsGrandchild: boolean;
-    disposeEndsGrandchild: boolean;
-  } | null;
+  treeStops: Record<"launcher" | "fallback", TreeStops | null>;
+  quit: { pending: { signal: string | null; started: boolean }; late: { stopped: boolean } };
   timing: { launcher: Timing; direct: Timing };
 }
 
@@ -126,6 +129,8 @@ await bundle("scripts/process-launcher-e2e-main.ts", "main");
 const exitCode = await runElectron();
 const report: Report = JSON.parse(readFileSync(REPORT, "utf8"));
 if (report.failure) throw new Error(report.failure);
+
+const isCancelled = (launch: Report["quit"]["pending"]) => launch.signal === "SIGKILL" && !launch.started;
 
 const checks: Array<[string, boolean]> = [
   ["Electron exited cleanly", exitCode === 0],
@@ -157,16 +162,21 @@ const checks: Array<[string, boolean]> = [
       report.orphanPipe.pi.diagnostic &&
       report.orphanPipe.pi.closed,
   ],
-  [
-    "a kill on Windows ends the program tree and reports the signal",
-    report.platform !== "win32" ||
-      (report.treeStops?.killEndsGrandchild === true && report.treeStops.killExit?.signal === "SIGTERM"),
-  ],
-  [
-    "dispose on Windows ends the program trees",
-    report.platform !== "win32" || report.treeStops?.disposeEndsGrandchild === true,
-  ],
+  ["dispose cancels a program that waits for the host", isCancelled(report.quit.pending)],
+  ["dispose also stops a program that starts during the stop", report.quit.late.stopped],
 ];
+if (report.platform === "win32") {
+  for (const path of ["launcher", "fallback"] as const) {
+    const stops = report.treeStops[path];
+    checks.push(
+      [
+        `a kill on Windows (${path}) ends the program tree and reports the signal`,
+        stops?.killEndsGrandchild === true && stops.killExit?.signal === "SIGTERM",
+      ],
+      [`dispose on Windows (${path}) ends the program trees`, stops?.disposeEndsGrandchild === true],
+    );
+  }
+}
 
 for (const [path, pending] of Object.entries(report.pending)) {
   checks.push([

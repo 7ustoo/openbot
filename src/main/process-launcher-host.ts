@@ -1,6 +1,6 @@
-import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { win32 } from "node:path";
+import { type ChildProcess, spawn } from "node:child_process";
 import { releaseProcessOutput } from "../backend/process-launch";
+import { type LaunchedProcessStop, launchedProcessStop } from "./launched-process-stop";
 import {
   isProcessLauncherRequest,
   type ProcessLauncherEvent,
@@ -10,7 +10,7 @@ import {
 type Send = (event: ProcessLauncherEvent) => void;
 
 const children = new Map<number, ChildProcess>();
-const stopSignals = new Map<number, NodeJS.Signals>();
+const stops = new Map<number, LaunchedProcessStop>();
 
 function errorCode(error: unknown): string | null {
   return typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
@@ -38,6 +38,8 @@ function start(request: Extract<ProcessLauncherRequest, { kind: "spawn" }>, send
     return;
   }
   children.set(id, child);
+  const stop = launchedProcessStop(child);
+  stops.set(id, stop);
   child.once("spawn", () => {
     if (child.pid !== undefined) send({ kind: "spawned", id, pid: child.pid });
   });
@@ -55,36 +57,12 @@ function start(request: Extract<ProcessLauncherRequest, { kind: "spawn" }>, send
       spawnFailed: child.pid === undefined,
     }),
   );
-  child.on("exit", (code, signal) => send({ kind: "exit", id, ...reportedEnd(id, code, signal) }));
+  child.on("exit", (code, signal) => send({ kind: "exit", id, ...stop.end(code, signal) }));
   child.on("close", (code, signal) => {
     children.delete(id);
-    send({ kind: "close", id, ...reportedEnd(id, code, signal) });
-    stopSignals.delete(id);
+    stops.delete(id);
+    send({ kind: "close", id, ...stop.end(code, signal) });
   });
-}
-
-function reportedEnd(id: number, code: number | null, signal: NodeJS.Signals | null) {
-  const stopSignal = stopSignals.get(id);
-  return signal || !stopSignal ? { code, signal } : { code: null, signal: stopSignal };
-}
-
-function stop(id: number, signal: NodeJS.Signals): void {
-  const child = children.get(id);
-  if (!child || child.exitCode !== null || child.signalCode !== null) return;
-  if (process.platform !== "win32" || child.pid === undefined) {
-    child.kill(signal);
-    return;
-  }
-  if (stopSignals.has(id)) return;
-  stopSignals.set(id, signal);
-  execFile(
-    win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe"),
-    ["/pid", String(child.pid), "/T", "/F"],
-    { windowsHide: true },
-    () => {
-      if (child.exitCode === null && child.signalCode === null) child.kill(signal);
-    },
-  );
 }
 
 function accept(message: unknown, send: Send): void {
@@ -105,7 +83,7 @@ function accept(message: unknown, send: Send): void {
       return;
     }
     case "kill":
-      stop(message.id, message.signal);
+      stops.get(message.id)?.stop(message.signal);
       return;
   }
 }
