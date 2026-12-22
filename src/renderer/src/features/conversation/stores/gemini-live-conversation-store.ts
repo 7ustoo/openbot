@@ -167,6 +167,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   const updates: string[] = [];
   let modelTurnOwed = false;
   let memberTalking = false;
+  let cutTurnOpen = false;
   let memberQuiet: ReturnType<typeof setTimeout> | undefined;
   let heard: GeminiLiveLine[] = [];
   let userLine = "";
@@ -351,6 +352,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
 
   function onContent(content: GeminiServerContent): void {
     if (content.interrupted === true) {
+      cutTurnOpen = true;
       memberTalks();
       modelTurnOwed = false;
       stopPlayback();
@@ -377,8 +379,11 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
       silenced = false;
       turnDone = true;
       modelTurnOwed = false;
-      memberTalking = false;
-      clearTimeout(memberQuiet);
+      if (cutTurnOpen) cutTurnOpen = false;
+      else {
+        memberTalking = false;
+        clearTimeout(memberQuiet);
+      }
       if (playing.size === 0 && step === "speaking") setStep(settledStep());
       else sendUpdates();
     }
