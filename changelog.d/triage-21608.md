@@ -1,4 +1,5 @@
 ### Fixed
 
-- The plan usage ring of a provider now comes back in the sidebar after you remove its API key, sign in
-  again or change the account. Before, it stayed hidden until you restarted OpenBot.
+- The plan usage ring of a provider now comes back in the sidebar when the first usage check after a key
+  change, a sign-out, an account change or turning the provider off and on fails. Before, the ring could stay
+  hidden until the provider started again for a chat.
