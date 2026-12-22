@@ -632,25 +632,155 @@ try {
   const failuresSpoken = server.answers.length;
   for (const id of ["cannot-find-again", "cannot-find-third", "cannot-find-fourth"])
     server.handoff(id, "Check my seat.");
-  server.userSays("Check my seat.");
-  assert.equal(await server.speechAfter(() => server.handoff("cannot-find-spoken", "Check my seat.")), failed);
+  const failureAfterRetry = await server.speechAfter(() => {
+    server.userSays("Check my seat.");
+    server.handoff("cannot-find-spoken", "Check my seat.");
+  });
+  assert.equal(failureAfterRetry, failed);
   assert.equal(delivered.length, failedDeliveries + 1);
   assert.equal(server.answers.length, failuresSpoken + 1);
   assert.equal(delivered.at(-1)?.shown, "Check my seat.");
-  for (const [index, announcement] of ["Trying again.", "One more time.", null].entries()) {
-    server.userSays("Check my seat.");
-    if (announcement) server.voiceSays(announcement);
-    const id = `cannot-find-announced-${index}`;
-    assert.equal(await server.speechAfter(() => server.handoff(id, "Check my seat.")), failed);
-    server.handoff(`${id}-again`, "Check my seat.");
-    assert.equal(delivered.length, failedDeliveries + 2 + index);
-    assert.equal(delivered.at(-1)?.request, "Check my seat.");
+
+  let handoffs = 0;
+  const forgetHeldRetry = async () => {
+    server.handoff(`forget-${handoffs++}`, RELAY_CONTEXT_COPY);
+    await setImmediate();
+  };
+  const deliveriesOf = async (action: () => void) => {
+    const before = delivered.length;
+    action();
+    for (let turn = 0; turn < 5; turn++) await setImmediate();
+    return delivered.slice(before).map(({ request }) => request);
+  };
+  const handoff = (text: string) => server.handoff(`order-${handoffs++}`, text);
+  const failedRequest = async (text: string, before: () => void) => {
+    await forgetHeldRetry();
+    before();
+    answer = { success: false, text: "The gate is closed." };
+    assert.equal(await server.speechAfter(() => handoff(text)), "The gate is closed.");
+  };
+  const retryOrders: { name: string; request: string; before: () => void }[] = [
+    { name: "one line", request: "Check gate one.", before: () => server.userSays("Check gate one.") },
+    {
+      name: "a voice line before the handoff",
+      request: "Check gate two.",
+      before: () => {
+        server.userSays("Check gate two.");
+        server.voiceSays("Okay.");
+      },
+    },
+    {
+      name: "two lines and a voice line",
+      request: "Check gate three please.",
+      before: () => {
+        server.userSays("Check gate three.");
+        server.userSays("Please.");
+        server.voiceSays("Okay.");
+      },
+    },
+    {
+      name: "other words and a voice line",
+      request: "Check gate four.",
+      before: () => {
+        server.userSays("Can you check gate four please?");
+        server.voiceSays("Okay.");
+      },
+    },
+  ];
+  for (const { name, request, before } of retryOrders) {
+    await failedRequest(request, before);
+    const repeats = await deliveriesOf(() => {
+      for (let repeat = 0; repeat < 3; repeat++) handoff(request);
+    });
+    assert.deepEqual(repeats, [], `No repeat: ${name}`);
+    await forgetHeldRetry();
+    for (const round of [1, 2]) {
+      const spoken = await deliveriesOf(() => {
+        server.userSays(request);
+        server.voiceSays("Trying again.");
+        handoff(request);
+      });
+      assert.deepEqual(spoken, [request], `Spoken retry ${round}: ${name}`);
+      const lateTranscript = await deliveriesOf(() => {
+        handoff(request);
+        server.userSays(request, false);
+        server.userSays(request);
+      });
+      assert.deepEqual(lateTranscript, [request], `Retry ${round} with a late transcript: ${name}`);
+      assert.deepEqual(await deliveriesOf(() => handoff(request)), [], `No repeat after retry ${round}: ${name}`);
+      await forgetHeldRetry();
+    }
   }
-  server.voiceSays("Checking.");
-  await server.speechAfter(() => server.handoff("late-transcript", "Check the gate."));
-  server.userSays("Check the gate.");
-  server.handoff("late-transcript-again", "Check the gate.");
-  assert.equal(delivered.length, failedDeliveries + 5);
+
+  const failure = "The gate is closed.";
+  await failedRequest("Check gate five.", () => server.voiceSays("Okay."));
+  const lateFirstTranscript = await deliveriesOf(() => {
+    handoff("Check gate five.");
+    server.userSays("Check gate five.");
+    server.voiceSays(failure);
+    handoff("Check gate five.");
+  });
+  assert.deepEqual(lateFirstTranscript, [], "The late transcript of the failed request is not a retry.");
+  await forgetHeldRetry();
+  assert.deepEqual(
+    await deliveriesOf(() => {
+      server.userSays("Check gate five.");
+      handoff("Check gate five.");
+    }),
+    ["Check gate five."],
+  );
+
+  const newRequest = await deliveriesOf(() => {
+    handoff("Check gate five.");
+    server.userSays("Book a ", false);
+    handoff("Book a taxi.");
+    server.userSays("Book a taxi.");
+  });
+  assert.deepEqual(newRequest, ["Book a taxi."], "A new request replaces a repeat that waits for speech.");
+
+  await failedRequest("Check gate eight.", () => server.userSays("Check gate eight."));
+  const queuedRequests = await deliveriesOf(() => {
+    const gate = Deferred.makeUnsafe<void>();
+    sendGate = gate;
+    server.userSays("Check gate eight.");
+    handoff("Check gate eight.");
+    handoff("Check gate eight.");
+    server.userSays("Book a train.");
+    handoff("Book a train.");
+    sendGate = null;
+    Deferred.doneUnsafe(gate, Effect.void);
+  });
+  assert.deepEqual(
+    queuedRequests,
+    ["Check gate eight.", "Book a train."],
+    "A queued repeat does not run after a newer request.",
+  );
+
+  await failedRequest("Check gate six.", () => server.voiceSays("Okay."));
+  assert.deepEqual(
+    await deliveriesOf(() => {
+      server.voiceSays(failure);
+      server.userSays("Check gate six.");
+      handoff("Check gate six.");
+    }),
+    ["Check gate six."],
+    "Speech after the spoken failure is a retry when the first transcript never came.",
+  );
+
+  await forgetHeldRetry();
+  server.userSays("Check gate seven.");
+  server.voiceSays("What?");
+  answer = { success: true, text: "Gate seven is open." };
+  await server.speechAfter(() => handoff("Check gate seven."));
+  assert.deepEqual(
+    await deliveriesOf(() => {
+      server.userSays("Check gate seven.");
+      handoff("Check gate seven.");
+    }),
+    [],
+    "A late transcript after a success does not send the request again.",
+  );
+  await forgetHeldRetry();
 
   const finish = (turnId: string, text: string) => {
     answer = { success: true, text, turnId };

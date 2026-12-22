@@ -113,6 +113,7 @@ function wholeSpeech(text: string): string | null {
 const HEARD_LINE_LIMIT = 20;
 const USER_LINE_WAIT_MS = 2_000;
 const MATCH_SETTLE_MS = 500;
+const RETRY_TRANSCRIPT_WAIT_MS = 3_000;
 const transcriptKey = (text: string) =>
   text
     .trim()
@@ -235,6 +236,7 @@ interface LiveSession {
   userLine: OpenUserLine | null;
   userLines: number;
   lastAsk: SentAsk | null;
+  heldRetry: HeldRetry | null;
   readonly handoffs: Set<string>;
   readonly asking: Semaphore.Semaphore;
   readonly answer: Deferred.Deferred<string, LiveVoiceFailed>;
@@ -252,7 +254,16 @@ interface LiveSession {
 interface SentAsk {
   readonly words: ReadonlySet<string>;
   readonly awaitingTranscript: boolean;
+  readonly heardUser: boolean;
   readonly deliveryId: string;
+}
+
+interface HeldRetry {
+  readonly ask: SentAsk;
+  readonly text: string;
+  readonly userLines: number;
+  readonly until: number;
+  speechStarted: boolean;
 }
 
 export class LiveVoice {
@@ -301,6 +312,7 @@ export class LiveVoice {
       userLine: null,
       userLines: 0,
       lastAsk: null,
+      heldRetry: null,
       handoffs: new Set(),
       asking: Semaphore.makeUnsafe(1),
       answer: Deferred.makeUnsafe<string, LiveVoiceFailed>(),
@@ -458,6 +470,7 @@ export class LiveVoice {
             session.owner?.memberId ?? null,
           );
         if (final || text) trackTranscript(session, role, final, text ?? "");
+        this.#sendHeldRetry(session);
         return;
       }
     }
@@ -475,7 +488,11 @@ export class LiveVoice {
     if (pending && !pending.given)
       yield* settleTranscript(session, pending, expected).pipe(Effect.timeoutOption(USER_LINE_WAIT_MS));
     if (!session.threadId) return;
+    session.heldRetry = null;
     const last = session.lastAsk;
+    const words = requestWords(text);
+    const repeated = last?.words.has(words) ? last : null;
+    const failed = repeated !== null && this.#hooks.reply(session.agentId, repeated.deliveryId)?.success === false;
     const entries = session.heard.filter((entry) => entry.userLines <= userLines);
     const heard = entries.map((entry) => entry.line);
     const partial = takePartial(session, pending);
@@ -483,7 +500,8 @@ export class LiveVoice {
     if (last?.awaitingTranscript) {
       const first = heard.findIndex((line) => line.role === "user");
       const line = heard[first];
-      if (line && last.words.has(requestWords(line.text))) heard.splice(first, 1);
+      const retried = failed && (last.heardUser || heard.slice(0, first).some((earlier) => earlier.fromAgent));
+      if (line && !retried && last.words.has(requestWords(line.text))) heard.splice(first, 1);
     }
     const said = heard
       .slice(heard.findLastIndex((line) => line.role === "assistant" && !line.fromAgent) + 1)
@@ -491,11 +509,14 @@ export class LiveVoice {
       .map((line) => line.text)
       .join("\n");
     if (!text && !said) return;
-    const words = requestWords(text);
-    const repeated = last?.words.has(words) ? last : null;
-    const failed = repeated && this.#hooks.reply(session.agentId, repeated.deliveryId)?.success === false;
-    const spokeAgain = failed ? heard.some((line) => line.role === "user") : said;
-    if (repeated && !spokeAgain) return;
+    const heardUser = heard.some((line) => line.role === "user");
+    if (repeated && failed && !heardUser) {
+      const until = performance.now() + RETRY_TRANSCRIPT_WAIT_MS;
+      session.heldRetry = { ask: repeated, text, userLines, until, speechStarted: false };
+      this.#sendHeldRetry(session);
+      return;
+    }
+    if (repeated && !failed && !said) return;
     session.heard.splice(0, entries.length);
     const since = Date.now();
     const waits = this.#hooks.busy(session.agentId);
@@ -521,10 +542,10 @@ export class LiveVoice {
         },
         onSuccess: (deliveryId) => {
           if (!session.threadId) return;
-          const transcribed = heard.some((line) => line.role === "user" && requestWords(line.text) === words);
           session.lastAsk = {
             words: new Set([words, requestWords(request)]),
-            awaitingTranscript: !said && !transcribed,
+            awaitingTranscript: !said,
+            heardUser,
             deliveryId,
           };
           session.updates.set(deliveryId, { since, texts: new Set(), said: new Set(), speech: new Map() });
@@ -535,6 +556,23 @@ export class LiveVoice {
       }),
     );
   });
+
+  #sendHeldRetry(session: LiveSession): void {
+    const held = session.heldRetry;
+    if (!held || session.userLines === held.userLines) return;
+    if (!held.speechStarted && performance.now() > held.until) {
+      session.heldRetry = null;
+      return;
+    }
+    held.speechStarted = true;
+    if (session.userLine) return;
+    session.heldRetry = null;
+    const { userLines } = session;
+    const retry = Effect.suspend(() =>
+      session.lastAsk === held.ask ? this.#ask(session, held.text, userLines, null) : Effect.void,
+    );
+    this.#run(session, session.asking.withPermit(retry));
+  }
 
   #answerSettled(session: LiveSession): void {
     if (!session.threadId) return;
