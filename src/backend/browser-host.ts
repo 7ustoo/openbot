@@ -486,6 +486,8 @@ function runBrowserTool<Name extends BrowserToolName>(
   return handlers[tool](call, params, hooks);
 }
 
+const RELOAD_STOP_WAIT_MS = 1_000;
+
 const SENT_FORM_RELOAD_REFUSED =
   "OpenBot did not reload this page: it came from a sent form, and a reload would send the form again. Do not reload it again. Continue on this page, or open a page with navigate url.";
 
@@ -3686,7 +3688,7 @@ export class BrowserHost {
               ),
             );
           } else if (direction === "reload") {
-            yield* stopLoadingAndWait(tab.contents);
+            yield* stopLoadingAndWait(tab.contents).pipe(Effect.timeoutOption(RELOAD_STOP_WAIT_MS));
             yield* loadKeepingCommittedPage(() => {
               tab.contents.reloadIgnoringCache();
               if (tab.contents.isLoading()) return true;

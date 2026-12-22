@@ -39,6 +39,8 @@ const scriptSchema = z.object({
 });
 
 let sentForms = 0;
+let hungFrameLoads = 0;
+let hungFrameRequested: () => void = () => {};
 
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -56,6 +58,19 @@ const server = createServer((request, response) => {
     return;
   }
   if (url.pathname === "/stalled-image" || url.pathname === "/never-commit") return;
+  if (url.pathname === "/hung-frame-page") {
+    const port = new URL(`http://${request.headers.host ?? ""}`).port;
+    response.end(
+      `<!doctype html><meta charset="utf-8"><title>Framed</title><p>Framed page</p><iframe src="http://localhost:${port}/hung-frame"></iframe>`,
+    );
+    return;
+  }
+  if (url.pathname === "/hung-frame") {
+    hungFrameLoads += 1;
+    hungFrameRequested();
+    response.end(hungFrameLoads === 1 ? "<!doctype html><script>for (;;) {}</script>" : "<!doctype html><p>Frame</p>");
+    return;
+  }
   if (url.pathname === "/slow-instances") {
     setTimeout(() => response.end("Instances: vm-1, vm-2"), 2_500);
     return;
@@ -808,6 +823,28 @@ async function main(): Promise<void> {
     assert.equal(loadingGetReload.success, true, text(loadingGetReload));
     recordCases("reload-of-loading-sent-form-page-fails-at-once", "reload-of-loading-get-page-still-loads");
     await close(sentForm.tab.id);
+    const framed = await open("/form");
+    const frameRequested = new Promise<void>((resolve) => {
+      hungFrameRequested = resolve;
+    });
+    void framed.contents.loadURL(`${origin}/hung-frame-page`).catch(() => {});
+    await frameRequested;
+    assert.equal(hungFrameLoads, 1, "The hung frame did not load once.");
+    const framedReloadStarted = Date.now();
+    const framedReload = await call("navigate", { tabId: framed.tab.id, direction: "reload", timeoutMs: 10_000 });
+    measurements.hungFrameReloadMs = Date.now() - framedReloadStarted;
+    assert.equal(framedReload.success, true, text(framedReload));
+    const snapshotStarted = Date.now();
+    const afterFramedReload = await call("snapshot", { tabId: framed.tab.id, image: "never" });
+    measurements.hungFrameSnapshotMs = Date.now() - snapshotStarted;
+    assert.equal(afterFramedReload.success, true, text(afterFramedReload));
+    assert(text(afterFramedReload).includes("/hung-frame-page"), text(afterFramedReload));
+    assert(
+      measurements.hungFrameSnapshotMs < 5_000,
+      `The tab waited after the reload of a page with a hung frame: ${measurements.hungFrameSnapshotMs} ms.`,
+    );
+    recordCases("reload-of-page-with-hung-frame-loads", "tab-works-after-reload-of-page-with-hung-frame");
+    await close(framed.tab.id);
 
     phase("tab-sleep");
     await runCauseEffect(host.destroy());
