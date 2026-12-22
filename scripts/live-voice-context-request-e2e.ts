@@ -764,21 +764,103 @@ try {
     }
   }
 
-  const otherSpeech = [
-    { line: "Can you get me a cab?", voiceLine: null, next: "Get me a cab.", sent: ["Get me a cab."] },
-    { line: "Never mind.", voiceLine: "Okay.", next: null, sent: [] },
+  const nextRequest = async (action: () => void) => {
+    const sent = once(server, "delivery", { signal: AbortSignal.timeout(5_000) });
+    const before = delivered.length;
+    action();
+    await sent;
+    for (let turn = 0; turn < 5; turn++) await setImmediate();
+    return delivered.slice(before).map(({ request, shown }) => ({ request, shown }));
+  };
+  const otherWords: { lines: string[]; voiceLine: string | null }[] = [
+    { lines: ["Try again."], voiceLine: null },
+    { lines: ["Yes, please try again."], voiceLine: "Trying again." },
+    { lines: ["Can you check gate nine again?"], voiceLine: null },
+    { lines: ["Please.", "Try gate nine again."], voiceLine: null },
+    { lines: ["Never mind."], voiceLine: "Okay." },
   ];
-  for (const { line, voiceLine, next, sent } of otherSpeech) {
+  for (const { lines, voiceLine } of otherWords) {
+    const spoken = lines.join("\n");
     await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
-    const requests = await deliveriesOf(() => {
+    const late = await nextRequest(() => {
       handoff("Check gate nine.");
-      server.userSays(line, false);
+      for (const line of lines) {
+        server.userSays(line, false);
+        server.userSays(line);
+      }
       if (voiceLine) server.voiceSays(voiceLine);
-      server.userSays(line);
-      if (next) handoff(next);
     });
-    assert.deepEqual(requests, sent, `Other speech does not send a waiting repeat: ${line}`);
+    assert.deepEqual(late, [{ request: spoken, shown: spoken }], `Late speech in other words is sent: ${spoken}`);
+    const repeats = await deliveriesOf(() => {
+      for (let repeat = 0; repeat < 3; repeat++) handoff("Check gate nine.");
+    });
+    assert.deepEqual(repeats, [], `No repeat after late speech in other words: ${spoken}`);
+
+    await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+    const inOrder = await nextRequest(() => {
+      for (const line of lines) server.userSays(line);
+      if (voiceLine) server.voiceSays(voiceLine);
+      handoff("Check gate nine.");
+    });
+    assert.deepEqual(inOrder, [{ request: spoken, shown: spoken }], `Speech before the handoff is sent: ${spoken}`);
+    const saidAgain = await nextRequest(() => {
+      handoff("Check gate nine.");
+      for (const line of lines) server.userSays(line);
+    });
+    assert.deepEqual(saidAgain, [{ request: spoken, shown: spoken }], `The same other words again: ${spoken}`);
   }
+
+  await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+  const retryBeforeThanks = await deliveriesOf(() => {
+    server.userSays("Check gate nine.");
+    server.voiceSays("Okay.");
+    server.userSays("Thanks.");
+    server.voiceSays("You are welcome.");
+    handoff("Check gate nine.");
+  });
+  assert.deepEqual(retryBeforeThanks, ["Check gate nine."], "Small talk does not replace a spoken retry.");
+  await forgetHeldRetry();
+
+  const beforeCab = delivered.length;
+  await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+  handoff("Check gate nine.");
+  server.userSays("Can you get me a cab?", false);
+  server.userSays("Can you get me a cab?");
+  handoff("Get me a cab.");
+  await failedRequest("Check gate twelve.", () => server.userSays("Check gate twelve."));
+  await nextRequest(() => {
+    handoff("Check gate twelve.");
+    server.userSays("One more time.");
+  });
+  assert.deepEqual(
+    delivered.slice(beforeCab).map(({ request }) => request),
+    ["Check gate nine.", "Get me a cab.", "Check gate twelve.", "One more time."],
+    "The handoff of a new request replaces the late speech.",
+  );
+
+  const now = performance.now.bind(performance);
+  await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+  handoff("Check gate nine.");
+  performance.now = () => now() + 60_000;
+  assert.deepEqual(
+    (await nextRequest(() => server.userSays("Check gate nine."))).map(({ request }) => request),
+    ["Check gate nine."],
+    "The same words are sent at any time.",
+  );
+  handoff("Check gate nine.");
+  performance.now = () => now() + 120_000;
+  const beforeLateTalk = delivered.length;
+  server.userSays("The weather is nice.");
+  performance.now = now;
+  await failedRequest("Check gate twelve.", () => server.userSays("Check gate twelve."));
+  await nextRequest(() => {
+    handoff("Check gate twelve.");
+    server.userSays("One more time.");
+  });
+  assert.ok(
+    delivered.slice(beforeLateTalk).every(({ request }) => !request.includes("Check gate nine.")),
+    "Other speech long after a repeat does not send it.",
+  );
 
   await failedRequest("Check gate eight.", () => server.userSays("Check gate eight."));
   const queuedRequests = await deliveriesOf(() => {

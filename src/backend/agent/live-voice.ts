@@ -113,7 +113,8 @@ function wholeSpeech(text: string): string | null {
 const HEARD_LINE_LIMIT = 20;
 const USER_LINE_WAIT_MS = 2_000;
 const MATCH_SETTLE_MS = 500;
-const RETRY_TRANSCRIPT_WAIT_MS = 3_000;
+const RETRY_TRANSCRIPT_WAIT_MS = 8_000;
+const RETRY_HANDOFF_WAIT_MS = 1_000;
 const transcriptKey = (text: string) =>
   text
     .trim()
@@ -254,7 +255,8 @@ interface LiveSession {
 interface SentAsk {
   readonly words: ReadonlySet<string>;
   readonly awaitingTranscript: boolean;
-  readonly spoken: ReadonlySet<string>;
+  readonly heardUser: boolean;
+  readonly requestWordings: ReadonlySet<string>;
   readonly deliveryId: string;
 }
 
@@ -263,7 +265,7 @@ interface HeldRetry {
   readonly text: string;
   readonly userLines: number;
   readonly until: number;
-  speechStarted: boolean;
+  spokenInTime: boolean | null;
 }
 
 export class LiveVoice {
@@ -470,7 +472,7 @@ export class LiveVoice {
             session.owner?.memberId ?? null,
           );
         if (final || text) trackTranscript(session, role, final, text ?? "");
-        this.#sendHeldRetry(session);
+        if (role === "user") this.#sendHeldRetry(session);
         return;
       }
     }
@@ -500,7 +502,7 @@ export class LiveVoice {
     if (last?.awaitingTranscript) {
       const first = heard.findIndex((line) => line.role === "user");
       const line = heard[first];
-      const retried = failed && (last.spoken.size > 0 || heard.slice(0, first).some((earlier) => earlier.fromAgent));
+      const retried = failed && (last.heardUser || heard.slice(0, first).some((earlier) => earlier.fromAgent));
       if (line && !retried && last.words.has(requestWords(line.text))) heard.splice(first, 1);
     }
     const said = heard
@@ -512,19 +514,25 @@ export class LiveVoice {
     const heardUser = heard.some((line) => line.role === "user");
     if (repeated && failed && !heardUser) {
       const until = performance.now() + RETRY_TRANSCRIPT_WAIT_MS;
-      session.heldRetry = { ask: repeated, text, userLines, until, speechStarted: false };
+      session.heldRetry = { ask: repeated, text, userLines, until, spokenInTime: null };
       this.#sendHeldRetry(session);
       return;
     }
     if (repeated && !failed && !said) return;
+    const spokenBeforeVoice = repeated && failed && !said;
+    const speech = !spokenBeforeVoice
+      ? said
+      : heard.some((line) => saysAgain(repeated, line))
+        ? text
+        : lastSpeech(heard).join("\n");
     session.heard.splice(0, entries.length);
     const since = Date.now();
     const waits = this.#hooks.busy(session.agentId);
-    const updated = matched && transcriptKey(said) !== expected;
-    const extended = words && requestWords(said).startsWith(`${words} `);
-    const request = !text || (said && (repeated || updated || extended)) ? said : text;
+    const updated = matched && transcriptKey(speech) !== expected;
+    const extended = words && requestWords(speech).startsWith(`${words} `);
+    const request = !text || (speech && (repeated || updated || extended)) ? speech : text;
     const relayed: LiveVoiceRelayed = {
-      shown: this.#hooks.redactForAgent(said || text),
+      shown: this.#hooks.redactForAgent(speech || text),
       request: this.#hooks.redactForAgent(request),
       heard: heard.map(({ role, text }) => ({ role, text: this.#hooks.redactForAgent(text) })),
     };
@@ -544,8 +552,12 @@ export class LiveVoice {
           if (!session.threadId) return;
           session.lastAsk = {
             words: new Set([words, requestWords(request)]),
-            awaitingTranscript: !said,
-            spoken: new Set([...(repeated?.spoken ?? []), ...lastSpeech(heard)]),
+            awaitingTranscript: !speech,
+            heardUser,
+            requestWordings:
+              repeated && failed
+                ? repeated.requestWordings
+                : new Set([request, ...lastSpeech(heard)].map(requestWords)),
             deliveryId,
           };
           session.updates.set(deliveryId, { since, texts: new Set(), said: new Set(), speech: new Map() });
@@ -560,25 +572,23 @@ export class LiveVoice {
   #sendHeldRetry(session: LiveSession): void {
     const held = session.heldRetry;
     if (!held || session.userLines === held.userLines) return;
-    if (!held.speechStarted && performance.now() > held.until) {
+    held.spokenInTime ??= performance.now() <= held.until;
+    if (session.userLine) return;
+    const sameWords = session.heard.some(
+      ({ userLines, line }) => userLines > held.userLines && saysAgain(held.ask, line),
+    );
+    if (!sameWords && !held.spokenInTime) {
       session.heldRetry = null;
       return;
     }
-    held.speechStarted = true;
-    if (session.userLine) return;
-    session.heldRetry = null;
-    const spokeAgain = session.heard.some(
-      ({ userLines, line }) =>
-        userLines > held.userLines &&
-        line.role === "user" &&
-        (held.ask.words.has(requestWords(line.text)) || held.ask.spoken.has(requestWords(line.text))),
-    );
-    if (!spokeAgain) return;
     const { userLines } = session;
     const retry = Effect.suspend(() =>
-      session.lastAsk === held.ask ? this.#ask(session, held.text, userLines, null) : Effect.void,
+      session.heldRetry === held && session.lastAsk === held.ask && session.userLines === userLines && !session.userLine
+        ? this.#ask(session, held.text, userLines, null)
+        : Effect.void,
     );
-    this.#run(session, session.asking.withPermit(retry));
+    const send = session.asking.withPermit(retry);
+    this.#run(session, sameWords ? send : send.pipe(Effect.delay(RETRY_HANDOFF_WAIT_MS)));
   }
 
   #answerSettled(session: LiveSession): void {
@@ -836,10 +846,14 @@ const settleTranscript = Effect.fn("LiveVoice.settleTranscript")(function* (
   }
 });
 
+function saysAgain(ask: SentAsk, { role, text }: LiveVoiceLine): boolean {
+  return role === "user" && ask.requestWordings.has(requestWords(text));
+}
+
 function lastSpeech(heard: readonly LiveVoiceLine[]): string[] {
   const end = heard.findLastIndex((line) => line.role === "user") + 1;
   const start = heard.slice(0, end).findLastIndex((line) => line.role === "assistant") + 1;
-  return heard.slice(start, end).map((line) => requestWords(line.text));
+  return heard.slice(start, end).map((line) => line.text);
 }
 
 function trackTranscript(session: LiveSession, role: LiveVoiceLine["role"], final: boolean, text: string): void {
