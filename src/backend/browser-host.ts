@@ -69,6 +69,7 @@ import { writeJsonFileAtomically } from "./atomic-json-file";
 import type { BrowserCardFillResult } from "./browser-card-fill";
 import {
   BrowserCdpEngine,
+  type BrowserDialog,
   type BrowserDialogOwner,
   type BrowserScreencastFrame,
   type BrowserUploadAssignment,
@@ -3153,32 +3154,32 @@ export class BrowserHost {
           dialogOwner,
         );
         this.#controls.updateTab(params, tab.id);
-        const settle = this.#enqueue(tab.id, (current) =>
-          current.engine.settle(AGENT_OPEN_SETTLE_MS, startedAt).pipe(Effect.ignore),
-        ).pipe(Effect.ignore);
-        const engine = this.#tabs.get(tab.id)?.engine;
-        if (engine) {
-          const dialogWatch = engine.watchDialogs(dialogOwner);
-          const pageDialog = yield* Effect.raceFirst(engine.nextDialog(), settle).pipe(
-            Effect.ensuring(Effect.sync(dialogWatch.end)),
-          );
-          if (pageDialog)
-            return textResult(dialogTabResult(tab.id, { ...pageDialog, agent: engine.dialogOwnedBy(dialogOwner) }));
-        }
-        let read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
-        for (
-          let again = 0;
-          again < OPEN_REDIRECT_READS &&
-          Result.isFailure(read) &&
-          read.failure.cause instanceof Error &&
-          read.failure.cause.message === SNAPSHOT_NAVIGATED_MESSAGE;
-          again += 1
-        ) {
-          const contents = this.#tabs.get(tab.id)?.contents;
-          if (contents?.isLoadingMainFrame())
-            yield* waitForLoading(contents, OPEN_REDIRECT_WAIT_MS).pipe(Effect.ignore);
-          read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
-        }
+        const settledRead = Effect.gen({ self: this }, function* () {
+          yield* this.#enqueue(tab.id, (current, keepQueueBlocked) =>
+            settleOpenedPage(current, startedAt, keepQueueBlocked),
+          ).pipe(Effect.ignore);
+          let read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
+          for (
+            let again = 0;
+            again < OPEN_REDIRECT_READS &&
+            Result.isFailure(read) &&
+            read.failure.cause instanceof Error &&
+            read.failure.cause.message === SNAPSHOT_NAVIGATED_MESSAGE;
+            again += 1
+          ) {
+            const contents = this.#tabs.get(tab.id)?.contents;
+            if (contents?.isLoadingMainFrame())
+              yield* waitForLoading(contents, OPEN_REDIRECT_WAIT_MS).pipe(Effect.ignore);
+            read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
+          }
+          return read;
+        });
+        const opened = this.#tabs.get(tab.id);
+        const outcome = opened
+          ? yield* readUntilDialog(opened, dialogOwner, settledRead)
+          : { read: yield* settledRead };
+        if ("dialog" in outcome) return textResult(dialogTabResult(tab.id, outcome.dialog));
+        const { read } = outcome;
         if (Result.isSuccess(read)) return snapshotTextResult(this.#snapshotReader(params), read.success);
         const error = read.failure.cause;
         return textResult({
@@ -5954,6 +5955,50 @@ function signInEnded(protection: NonNullable<BrowserHostTab["secret"]>): boolean
 function reloadWithGet(tab: BrowserHostTab): Effect.Effect<void, BrowserOperationError> {
   return navigateAndWait(tab.contents, () => tab.contents.loadURL(currentTabUrl(tab), browserLoadOptions()));
 }
+
+const settleOpenedPage = Effect.fn("BrowserHost.settleOpenedPage")(function* (
+  tab: BrowserHostTab,
+  startedAt: number,
+  keepQueueBlocked: KeepQueueBlocked,
+) {
+  const settling = yield* Effect.forkIn(tab.engine.settle(AGENT_OPEN_SETTLE_MS, startedAt), tab.scope, {
+    startImmediately: true,
+  });
+  yield* Fiber.join(settling).pipe(
+    Effect.onInterrupt(() =>
+      Effect.sync(() => {
+        if (tab.engine.cancelPendingCommands()) settling.interruptUnsafe();
+        keepQueueBlocked(Fiber.await(settling));
+      }),
+    ),
+  );
+});
+
+const readUntilDialog = Effect.fn("BrowserHost.readUntilDialog")(function* <A>(
+  tab: BrowserHostTab,
+  owner: BrowserDialogOwner,
+  read: Effect.Effect<A>,
+) {
+  const { engine } = tab;
+  const ownedDialog = (dialog: BrowserDialog) => ({ dialog: { ...dialog, agent: engine.dialogOwnedBy(owner) } });
+  if (engine.dialog) return ownedDialog(engine.dialog);
+  const watch = engine.watchDialogs(owner);
+  const dialogOpened = engine
+    .nextDialog()
+    .pipe(Effect.flatMap((dialog) => (dialog ? Effect.succeed(ownedDialog(dialog)) : Effect.never)));
+  const outcome = yield* Effect.raceFirst(dialogOpened, read.pipe(Effect.map((result) => ({ read: result })))).pipe(
+    Effect.ensuring(
+      Effect.suspend(() =>
+        engine.dialog
+          ? Effect.forkIn(Deferred.await(tab.queue).pipe(Effect.ensuring(Effect.sync(watch.end))), tab.scope, {
+              startImmediately: true,
+            })
+          : Effect.sync(watch.end),
+      ),
+    ),
+  );
+  return engine.dialog ? ownedDialog(engine.dialog) : outcome;
+});
 
 function untilStopped(
   tab: BrowserHostTab,

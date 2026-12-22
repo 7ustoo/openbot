@@ -8,6 +8,7 @@ const TAB_CLOSED = "Browser tab was closed during navigation.";
 const ERR_ABORTED = -3;
 const SUCCESSOR_TIMEOUT_MS = 10_000;
 const STOP_SETTLE_MS = 2_000;
+const READY_LOAD_GRACE_MS = 500;
 
 export type NavigationSettleSignal = (settle: () => void) => () => void;
 
@@ -53,6 +54,11 @@ export function waitForLoadEnd(contents: WebContents, timeoutMs: number): Effect
     if (contents.isDestroyed() || !contents.isLoading()) return Effect.void;
     const ended = Deferred.makeUnsafe<void>();
     const end = () => Deferred.doneUnsafe(ended, Effect.void);
+    let readyTimer: NodeJS.Timeout | undefined;
+    const ready = () => {
+      readyTimer ??= setTimeout(end, READY_LOAD_GRACE_MS);
+    };
+    contents.once("dom-ready", ready);
     contents.once("did-stop-loading", end);
     contents.once("destroyed", end);
     return Deferred.await(ended).pipe(
@@ -60,6 +66,8 @@ export function waitForLoadEnd(contents: WebContents, timeoutMs: number): Effect
       Effect.asVoid,
       Effect.ensuring(
         Effect.sync(() => {
+          clearTimeout(readyTimer);
+          contents.off("dom-ready", ready);
           contents.off("did-stop-loading", end);
           contents.off("destroyed", end);
         }),

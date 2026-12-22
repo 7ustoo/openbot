@@ -91,6 +91,10 @@ const server = createServer((request, response) => {
     response.end(
       "<!doctype html><title>busy</title><script>setTimeout(() => { while (true) {} }, 50)</script><img src='/stall'>",
     );
+  else if (request.url?.startsWith("/ask-after-"))
+    response.end(
+      `<!doctype html><title>start</title><p>Loaded</p><script>setTimeout(() => { document.title = 'first:' + confirm('First?') + ':second:' + confirm('Second?') }, ${Number(request.url.slice("/ask-after-".length))})</script>`,
+    );
   else if (request.url === "/ask-twice")
     response.end(
       "<!doctype html><title>start</title><script>document.title = 'first:' + confirm('First?'); alert('Second'); document.title += ':done'</script>",
@@ -317,6 +321,23 @@ async function main(): Promise<void> {
       assert.equal((await answer(second.tabId, second.dialog.id, true)).success, true);
       await waitUntil(async () => (await title(loadContents("/ask-twice"))) === "first:true:done");
       recordCases("open-load-dialogs-chained");
+
+      for (const delay of [150, 250, 350, 450]) {
+        const path = `/ask-after-${delay}`;
+        const late = parsedDialog(await call("open", { url: `${origin}${path}` }));
+        assert.equal(late.dialog.message, "First?");
+        assert(late.dialog.id, `The agent got no id for the dialog ${delay} ms after the load.`);
+        const next = parsedDialog(await answer(late.tabId, late.dialog.id, true));
+        assert.equal(next.dialog.message, "Second?");
+        assert(next.dialog.id, `The agent got no id for the second dialog ${delay} ms after the load.`);
+        assert.equal((await answer(next.tabId, next.dialog.id, false)).success, true);
+        await waitUntil(async () => (await title(loadContents(path))) === "first:true:second:false");
+        const read = await call("snapshot", { tabId: late.tabId, image: "never" });
+        assert.equal(read.success, true, text(read));
+        assert.match(text(read), /Loaded/);
+        assert.equal((await call("close_tab", { tabId: late.tabId })).success, true);
+      }
+      recordCases("open-dialogs-after-load-answered");
 
       const stalled = call("open", { url: `${origin}/stall` });
       let stalledTabId: string | undefined;
