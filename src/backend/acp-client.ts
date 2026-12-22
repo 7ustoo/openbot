@@ -464,6 +464,7 @@ interface AcpThread {
   mcpListed: boolean;
   mcpSentAt: number;
   mcpDropped: boolean;
+  toolsMissingWarning: boolean;
   relays: Effect.Effect<void>;
   relayed: RelayedMcpServers;
   activeTurn: AcpTurn | null;
@@ -816,6 +817,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   >();
   readonly #openingSessionProcesses = new Set<AcpConnection>();
   readonly #historyReplays = new Map<string, HistoryReplay>();
+  readonly #reopeningSessions = new Set<string>();
   readonly #backgroundReplays = new Map<string, SessionUpdate[]>();
   readonly #openingTurns = new Map<string, number>();
   #privateSession: { connection: ClientSideConnection; sessionId: string } | null = null;
@@ -2353,6 +2355,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     let closeRelays: Effect.Effect<void> | null = null;
     let relayedServers: RelayedMcpServers = { own: [], byName: new Map() };
     let retained = false;
+    const listsEachOpen = this.#flavor.mcpListedBeforeOpenReply === true && !this.#sessionProcesses;
     const relaysStdio =
       this.#flavor.relayStdioMcpServers === true ||
       (this.#flavor.relayStdioMcpServers === "unconfined" && !this.options.confine);
@@ -2365,6 +2368,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           (call, signal, detachAfterMs, subagent) => this.#callDynamicTool(call, signal, detachAfterMs, subagent),
           this.#flavor.mcpServersPerDirectory ? cwd : undefined,
           !this.#flavor.ignoresMcpProgress,
+          listsEachOpen,
         )
         .pipe(toProviderClientOperationError),
       (mcp) =>
@@ -2492,20 +2496,37 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             const connectLimit = this.#flavor.mcpConnectLimitMs;
             let mcpSentAt = sentAt;
             let mcpDropped = false;
-            if (connectLimit !== undefined && this.#supportsSessionResume && mcp.dropped(sentAt, connectLimit)) {
-              this.emit("diagnostic", `${this.#label} did not load OpenBot's tools in time. The session opens again.`);
+            const reopenWithNewTokens = (method: "resume" | "load") => {
               mcpServers = [...given, ...mcp.renew()];
-              const retriedAt = Date.now();
-              mcpSentAt = retriedAt;
-              const retry = this.#restoreSessionEffect(
+              mcpSentAt = Date.now();
+              const reopen = this.#restoreSessionEffect(
                 connection,
                 { sessionId: id, cwd, ...directories, mcpServers, ...meta },
-                "resume",
+                method,
               );
-              const retried = yield* Effect.result(this.#boundSessionOpen(retry, "session/resume", sessionTransport));
-              mcpDropped = mcp.dropped(retriedAt, connectLimit);
+              return Effect.result(this.#boundSessionOpen(reopen, `session/${method}`, sessionTransport));
+            };
+            if (connectLimit !== undefined && this.#supportsSessionResume && mcp.dropped(sentAt, connectLimit)) {
+              this.emit("diagnostic", `${this.#label} did not load OpenBot's tools in time. The session opens again.`);
+              const retried = yield* reopenWithNewTokens("resume");
+              mcpDropped = mcp.dropped(mcpSentAt, connectLimit);
               if (Result.isFailure(retried) || mcpDropped)
                 this.emit("diagnostic", `${this.#label} still did not load OpenBot's tools.`);
+            }
+            let toolsMissingWarning = false;
+            if (this.#flavor.mcpListedBeforeOpenReply && mcp.unlistedSince(sentAt)) {
+              const reopenMethod = this.#supportsSessionResume ? "resume" : "load";
+              this.#reopeningSessions.add(id);
+              const reopened = yield* reopenWithNewTokens(reopenMethod).pipe(
+                Effect.ensuring(Effect.sync(() => this.#reopeningSessions.delete(id))),
+              );
+              toolsMissingWarning = Result.isFailure(reopened) || mcp.unlistedSince(listsEachOpen ? mcpSentAt : sentAt);
+              logger.warn("An ACP agent opened a session without OpenBot's tools, so OpenBot opened it again.", {
+                provider: this.provider,
+                method: reopenMethod,
+                loaded: !toolsMissingWarning,
+                bridge: mcp.trace(sentAt),
+              });
             }
             if (this.#flavor.mcpServersLoadWithSession && !mcp.reached())
               throw new Error(sourceText("error.provider.acpMcpNotLoaded", { provider: this.#label }));
@@ -2531,6 +2552,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
               mcpListed: this.#listedInTime(mcp, sentAt, openedAt - sentAt),
               mcpSentAt,
               mcpDropped,
+              toolsMissingWarning,
               relays: closeRelays ?? Effect.void,
               relayed: relayedServers,
               activeTurn: null,
@@ -3297,6 +3319,17 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         ...(unprompted || wake ? { unprompted: true } : {}),
       },
     });
+    if (thread.toolsMissingWarning) {
+      thread.toolsMissingWarning = false;
+      this.emit("notification", {
+        method: "warning",
+        params: {
+          threadId: thread.id,
+          turnId: turn.id,
+          message: sourceText("error.provider.acpToolsMissingInChat", { provider: this.#label }),
+        },
+      });
+    }
     return turn;
   }
 
@@ -4148,6 +4181,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #sessionUpdate(notification: SessionNotification): void {
+    if (this.#reopeningSessions.has(notification.sessionId)) return;
     if (notification.sessionId === this.#privateSession?.sessionId) {
       const update = notification.update;
       if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text")
