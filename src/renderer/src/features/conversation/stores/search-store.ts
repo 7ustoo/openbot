@@ -31,6 +31,7 @@ export function createSearchStore(deps: SearchStoreDeps) {
 
   let chatSearchFrame: number | undefined;
   let revealedMessageId: string | undefined;
+  let searchedQuery: string | undefined;
 
   const matchMessageId = (match: ChatSearchMatch | undefined) => match?.message.dataset.chatSearchMessage;
 
@@ -109,11 +110,11 @@ export function createSearchStore(deps: SearchStoreDeps) {
         activeRemoteIndex: deps.activeChatSearchIndex(),
       };
     },
-    ({ open, query, remoteMessageIds, activeRemoteIndex }, previous) => {
+    ({ open, query, remoteMessageIds, activeRemoteIndex }) => {
       if (chatSearchFrame !== undefined) cancelAnimationFrame(chatSearchFrame);
-      const queryChanged = query !== previous?.query;
       if (!open || !query.trim()) {
         revealedMessageId = undefined;
+        searchedQuery = undefined;
         deps.setChatSearchMatches([]);
         if (remoteMessageIds.length > 0) deps.setChatSearchMessageIds([]);
         deps.setChatSearchTotal(0);
@@ -138,6 +139,8 @@ export function createSearchStore(deps: SearchStoreDeps) {
         chatSearchFrame = undefined;
         const scrollElement = deps.scrollElement();
         if (!scrollElement) return;
+        const queryChanged = query !== searchedQuery;
+        searchedQuery = query;
         const previousMatches = deps.chatSearchMatches();
         const matches = findChatSearchMatches(scrollElement, query);
         deps.setChatSearchMatches(matches);

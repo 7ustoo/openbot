@@ -1229,15 +1229,13 @@ export function createConversationViewScope(props: ConversationProps) {
     setChatSearchTotal: () => undefined,
     setActiveChatSearchIndex: setActiveThreadSearchIndex,
   });
-  createEffect(
-    () => {
-      const open = props.threads?.open;
-      return open === undefined ? undefined : (open?.id ?? null);
-    },
-    () => {
-      if (untrack(threadSearchOpen)) threadSearch.closeChatSearch(false);
-    },
-  );
+  const openThreadId = createMemo(() => {
+    const open = props.threads?.open;
+    return open === undefined ? undefined : (open?.id ?? null);
+  });
+  createEffect(openThreadId, () => {
+    if (untrack(threadSearchOpen)) threadSearch.closeChatSearch(false);
+  });
   createEffect(threadSearchOpen, (open) => {
     if (open && untrack(chatSearchOpen)) closeChatSearch(false);
   });
