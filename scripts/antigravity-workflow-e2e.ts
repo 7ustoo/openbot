@@ -162,6 +162,15 @@ try {
         await runCauseEffect(workflows.sweep());
         assert.equal(step()?.status, "running");
       }
+      if (task === "marker") {
+        await writeFile(join(root, "marker-changed"), "changed");
+        await waitFor("the step to wait again", async () => {
+          const calls = (await events()).filter((e) => e.task === task).map((e) => e.event);
+          return calls.includes("reply") && calls.lastIndexOf("list") > calls.indexOf("reply");
+        });
+        await runCauseEffect(workflows.sweep());
+        assert.equal(step()?.status, "running");
+      }
       const now = Date.now;
       try {
         if (task === "stop") await runCauseEffect(workflows.stopRun(run.id));
@@ -193,7 +202,7 @@ try {
       assert.equal(result.output, wait ? "Image ready" : task === "answered" ? "Immediate" : "");
     const calls = (await events()).filter((e) => e.task === task);
     assert.equal(calls.filter((e) => e.event === "start").length, 1);
-    const expectsPrompt = ["delayed", "echo", "silent", "pair", "inside", "blank", "whole"].includes(task);
+    const expectsPrompt = ["delayed", "echo", "silent", "pair", "inside", "blank", "whole", "marker"].includes(task);
     assert.equal(calls.filter((e) => e.event === "wake").length, wakesTwice.has(task) ? 2 : expectsPrompt ? 1 : 0);
   }
   await check("delayed", true);
@@ -208,6 +217,7 @@ try {
   await check("parts", true);
   await check("after", true);
   await check("whole", true);
+  await check("marker", true);
   await check("inside", true);
   await check("empty", false);
   await check("quiet", false);

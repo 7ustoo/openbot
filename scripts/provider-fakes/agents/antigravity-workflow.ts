@@ -13,13 +13,14 @@ const models = { availableModels: [{ modelId: "gemini-flash", name: "Gemini Flas
 const sessions = new Map<string, string>();
 const woken = new Set<string>();
 const replied = new Set<string>();
-const severalSubagents = new Set(["pair", "parts", "after", "whole"]);
+const severalSubagents = new Set(["pair", "parts", "after", "whole", "marker"]);
 const ownReplies: Readonly<Record<string, { after: string; text: string }>> = {
   direct: { after: "direct", text: "Image ready" },
   blank: { after: "blank", text: "\n" },
   parts: { after: "parts-changed", text: "First part" },
   after: { after: "after", text: "First part" },
   whole: { after: "whole", text: "Image ready" },
+  marker: { after: "marker-changed", text: WORK_STILL_RUNS_MARKER },
 };
 const finish = (task: string) => existsSync(join(process.env.FAKE_FINISH_DIR ?? "", task));
 
@@ -40,6 +41,7 @@ serveFakeAcpAgent({
       const ownReply = ownReplies[task];
       if (ownReply && !replied.has(sessionId) && finish(ownReply.after)) {
         replied.add(sessionId);
+        logEntry({ event: "reply", task });
         peer.say(sessionId, ownReply.text);
         peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
       }

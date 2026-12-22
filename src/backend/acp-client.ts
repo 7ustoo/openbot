@@ -661,9 +661,14 @@ function needsWorkflowText(turn: AcpTurn, response: PromptResponse): boolean {
   return endedWithoutText(turn, response) && !turn.waitTextItemId;
 }
 
+function saysWorkStillRuns(turn: AcpTurn): boolean {
+  return turn.text.trim() === WORK_STILL_RUNS_MARKER;
+}
+
 function hasPlainText(turn: AcpTurn): boolean {
   return (
     turn.text.trim() !== "" &&
+    !saysWorkStillRuns(turn) &&
     !turn.stopped &&
     !turn.providerError &&
     !turn.quietNoUpdate &&
@@ -3505,7 +3510,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           response = providerResult(reply);
         }
         const running: string = response.stopReason === "end_turn" && !staleWake ? this.#backgroundCommands(turn) : "";
-        if (turn.waitedForWorkflowText && turn.text.trim() === WORK_STILL_RUNS_MARKER) {
+        if (turn.waitedForWorkflowText && saysWorkStillRuns(turn)) {
           stillRuns = true;
           stillRunsReplies += 1;
           this.#endMessage(turn);
