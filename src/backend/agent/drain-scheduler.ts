@@ -984,7 +984,7 @@ export class DrainScheduler {
       yield* this.#threads.applyPendingRuntimeRefresh(
         agent,
         new Set(batch.map((item) => item.delivery.id)),
-        laneId === null ? delivery.id : null,
+        laneId === null && !ownSession ? delivery.id : null,
       );
       releaseRuntimeRefresh = this.#threads.holdRuntimeRefresh(agent.id, laneId !== null && laneId !== MESSAGING_LANE);
       const providerRunning = this.#providers.agentClientRunning(agent);

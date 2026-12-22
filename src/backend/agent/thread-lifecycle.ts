@@ -1858,23 +1858,28 @@ export class ThreadLifecycle {
     const unconfirmed = this.#mailbox.startingDeliveriesForAgent(agent.id);
     if (unconfirmed.some(({ delivery }) => !startingDeliveryIds.has(delivery.id))) return;
     let deferred = false;
+    let mainDeferred = false;
     let mainHeldByBackgroundWork = false;
     const threadIds = this.#store.database.activeProviderSessionThreads(agent.id);
     const reloadProvider = RUNTIME_RELOADED_ON_RESUME.has(agent.provider) ? agent.provider : null;
     const waitsForBackground = reloadProvider !== null && !this.#mcpRuntimeRefreshes.has(agent.id);
     for (const threadId of threadIds) {
-      if (this.#activeTurnOf(agent.id, threadId)) deferred = true;
-      else if (waitsForBackground && (yield* this.#runsBackgroundWork(threadId))) {
+      const main = threadId === agent.threadId;
+      if (this.#activeTurnOf(agent.id, threadId)) {
         deferred = true;
-        if (threadId === agent.threadId) mainHeldByBackgroundWork = true;
+        if (main) mainDeferred = true;
+      } else if (waitsForBackground && (yield* this.#runsBackgroundWork(threadId))) {
+        deferred = true;
+        if (main) mainDeferred = mainHeldByBackgroundWork = true;
       } else yield* this.#refreshThreadRuntime(threadId, reloadProvider);
     }
     if (!deferred) {
       this.#pendingRuntimeRefreshes.delete(agent.id);
       this.#mcpRuntimeRefreshes.delete(agent.id);
       this.#store.clearSessionSettingReset(agent.id, settingsIdentity);
-      yield* this.#recordLoadedMcpSet(agent);
-    } else if (mainHeldByBackgroundWork && mainTurnId !== null) yield* this.#noteWaitingApps(agent, mainTurnId);
+    }
+    if (!mainDeferred) yield* this.#recordLoadedMcpSet(agent);
+    else if (mainHeldByBackgroundWork && mainTurnId !== null) yield* this.#noteWaitingApps(agent, mainTurnId);
   }, Effect.uninterruptible).bind(this);
 
   readonly runsBackgroundWorkIn = Effect.fn("ThreadLifecycle.runsBackgroundWorkIn")(function* (
@@ -1907,7 +1912,7 @@ export class ThreadLifecycle {
     const mainThreadId = agent.threadId;
     if (mainThreadId === null) return Effect.succeed(null);
     return Effect.try(() =>
-      this.#mcpSetFingerprint(this.#agentMcpServers(agent, mainThreadId), this.#toolRuntimes()),
+      this.#mcpSetFingerprint(this.#agentMcpServers(agent, mainThreadId), NO_MCP_TOOL_RUNTIMES),
     ).pipe(Effect.orElseSucceed(() => null));
   }
 
