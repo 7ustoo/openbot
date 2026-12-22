@@ -814,7 +814,7 @@ function hasTranscript({ sentBefore, text }: OpenUserLine, expected: string): bo
 
 function discardWords(session: LiveSession): void {
   session.discardWords = true;
-  if (session.userLine) Deferred.doneUnsafe(session.userLine.changed, Effect.void);
+  trackTranscript(session, "user", true, "");
 }
 
 function unansweredWords(lines: readonly (LiveVoiceLine & { fromAgent?: boolean })[]): string {
