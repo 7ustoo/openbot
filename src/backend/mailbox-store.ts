@@ -2758,6 +2758,14 @@ export class MailboxStore {
     return this.steeredIntoOtherWork(deliveryId) ? (this.#deliveryById(deliveryId)?.steeredAt ?? null) : null;
   }
 
+  joinTimesOfTurn(agentId: string, turnId: string): string[] {
+    return this.#state.deliveries
+      .flatMap(({ recipientAgentId, turnId: joinedTurnId, id, steeredAt }) =>
+        recipientAgentId === agentId && joinedTurnId === turnId && id !== turnId && steeredAt ? [steeredAt] : [],
+      )
+      .sort();
+  }
+
   findDeliveryByTurn(turnId: string): DeliveryContext | null {
     const delivery = this.#state.deliveries.find((candidate) => candidate.turnId === turnId);
     return delivery ? this.#context(delivery) : null;

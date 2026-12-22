@@ -8351,24 +8351,35 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const reply = this.#liveVoiceReply(agentId, deliveryId);
     if (!reply?.success || !reply.turnId) return reply;
     const joinedAt = this.#mailbox.joinedOtherWorkAt(deliveryId);
-    const messages = this.#turnMessages(agentId, reply.turnId);
+    if (joinedAt === null) return { ...reply, texts: [...this.#answersBeforeJoins(agentId, reply.turnId), reply.text] };
+    const texts = this.#textsSince(agentId, reply.turnId, joinedAt);
+    return { ...reply, texts: texts.length > 0 ? texts : [reply.text] };
+  }
+
+  #answersBeforeJoins(agentId: string, turnId: string): string[] {
+    const answers = this.#turnMessages(agentId, turnId).filter(isAnswer);
+    return this.#mailbox
+      .joinTimesOfTurn(agentId, turnId)
+      .flatMap(
+        (joinedAt) => answers.findLast((answer) => Date.parse(answer.createdAt) < Date.parse(joinedAt))?.text ?? [],
+      );
+  }
+
+  #textsSince(agentId: string, turnId: string, since: string): string[] {
     const provider = this.#store.get(agentId)?.provider;
     const notes = new Set<string>();
-    const written =
-      joinedAt === null
-        ? []
-        : messages.filter(
-            (message) =>
-              Date.parse(message.createdAt) >= Date.parse(joinedAt) &&
-              (isAnswer(message) ||
-                (message.author === "assistant" &&
-                  message.itemType === "commentary" &&
-                  message.status === "completed" &&
-                  isNarrationItemId(message.id, provider) &&
-                  showsNarration(message.text, notes))),
-          );
-    const texts = written.map((message) => message.text);
-    return { ...reply, texts: texts.length > 0 ? texts : [reply.text] };
+    return this.#turnMessages(agentId, turnId)
+      .filter(
+        (message) =>
+          Date.parse(message.createdAt) >= Date.parse(since) &&
+          (isAnswer(message) ||
+            (message.author === "assistant" &&
+              message.itemType === "commentary" &&
+              message.status === "completed" &&
+              isNarrationItemId(message.id, provider) &&
+              showsNarration(message.text, notes))),
+      )
+      .map((message) => message.text);
   }
 
   #turnAnswer(agentId: string, turnId: string, threadId?: string): string | null {

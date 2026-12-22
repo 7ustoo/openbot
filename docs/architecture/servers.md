@@ -549,7 +549,8 @@ request again while the first waits gets the same answer and is not sent again.
 
 A request that joins a running turn gets the text that the agent wrote after the request: the replies,
 the progress updates and the last answer, in order (#26920). A session gets each text of a turn once. A
-request with no new text gets `[already said]`, and the model says nothing for it.
+request with no new text gets `[already said]`, and the model says nothing for it. When another message
+joins the turn of a request, that request also gets the answer that the agent wrote before the join.
 
 Each member has at most one session; a new start ends the earlier one. The start needs an open event
 connection of the same logical session, or it answers 409. A missing key, a key that Google refuses,

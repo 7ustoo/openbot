@@ -33,6 +33,7 @@ interface Scenario {
   readonly weather?: readonly Reply[];
   readonly train?: readonly Reply[];
   readonly last?: string;
+  readonly beforeJoin?: string;
   readonly spoken: readonly string[];
 }
 
@@ -110,6 +111,22 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     weather: [note(LISBON)],
     spoken: [TRELLO, LISBON],
   },
+  "gemini-own-answer-before-joined": {
+    voice: "gemini",
+    task: "",
+    asks: [TASK, WEATHER],
+    beforeJoin: TRELLO,
+    last: LISBON,
+    spoken: [`${TRELLO} ${LISBON}`, "[already said]"],
+  },
+  "gpt-own-answer-before-joined": {
+    voice: "gpt",
+    task: "",
+    asks: [TASK, WEATHER],
+    beforeJoin: TRELLO,
+    last: LISBON,
+    spoken: ["I open your Trello board.", TRELLO, LISBON],
+  },
   "gemini-own-turn": {
     voice: "gemini",
     task: "",
@@ -151,7 +168,7 @@ const answer = (m) => { const p = m.params || {};
     case "thread/read": return write({ id: m.id, result: { thread: { id: p.threadId, turns: [] } } });
     case "turn/start": { const u = "turn-" + P + "-" + (++turns), t = p.threadId, text = textOf(p.input); const last = text.split("\\n").pop();
       write({ id: m.id, result: { turn: { id: u, status: "inProgress", items: [] } } }); write({ method: "turn/started", params: { threadId: t, turn: { id: u } } }); user(t, u, p.input);
-      if (last.includes("TASK-HOLD")) { say(t, u, "I open your Trello board.", "commentary"); return hold(t, u, control().last); }
+      if (last.includes("TASK-HOLD")) { say(t, u, "I open your Trello board.", "commentary"); if (control().beforeJoin) say(t, u, control().beforeJoin, "final_answer"); return hold(t, u, control().last); }
       if (last.includes("TASK-DRAFT")) { say(t, u, "I write the message to Anna.", "commentary"); return hold(t, u, "I sent the message to Anna."); }
       if (last.includes("TASK-ASK")) { const id = "q-" + u; questions.set(id, [t, u]); return write({ id, method: "item/tool/requestUserInput", params: { threadId: t, turnId: u, itemId: "item-" + u, questions: [{ id: "day", header: "Day", question: "Which day?", isOther: true, isSecret: false, options: [{ label: "Monday", description: "" }, { label: "Friday", description: "" }] }] } }); }
       const reply = text.includes("OWN-TURN") ? "The seat is 12." : text.includes("Lisbon") ? "Lisbon tomorrow: sunny, 22 degrees." : text.includes("Marta") ? "I sent a second message, to Marta." : text.includes("Friday") ? "Booked for Friday." : "OK.";
@@ -217,7 +234,7 @@ async function runScenario(name: string, scenario: Scenario) {
   const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
   const replies = { weather: scenario.weather ?? [], train: scenario.train ?? [] };
-  const control = { replies, last: scenario.last ?? TRELLO };
+  const control = { replies, last: scenario.last ?? TRELLO, beforeJoin: scenario.beforeJoin };
   const setControl = async (value: ControlChange) => {
     await writeFile(`${controlPath}.next`, JSON.stringify({ ...control, ...value }));
     await rename(`${controlPath}.next`, controlPath);
@@ -292,6 +309,8 @@ async function runScenario(name: string, scenario: Scenario) {
         );
       else await setControl({ ask, askId: `${name}-${index}` });
       await waitFor(`the request ${index}`, () => has(ask));
+      const { beforeJoin } = scenario;
+      if (ask === TASK && beforeJoin) await waitFor("the answer before the join", () => has(beforeJoin));
       const replied = ask === WEATHER ? replies.weather : replies.train;
       for (const reply of replied.filter((line) => !line.retried))
         await waitFor(`the reply ${reply.text}`, () => has(reply.text));
