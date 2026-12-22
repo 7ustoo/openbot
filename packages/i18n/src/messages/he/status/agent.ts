@@ -57,8 +57,11 @@ export const messages = {
   "status.agent.screenCaptureWindow": "צילום החלון {name} ושליחת התמונה אל המודל של הסוכן.",
   "status.agent.screenCaptureRegion":
     "צילום אזור המסך ב-{x}, {y}, {width} × {height} נקודות ושליחת התמונה אל המודל של הסוכן.",
-  "status.agent.vaultCardFill":
-    "מילוי הכרטיס השמור {card} ב-{site}. אחרי האישור שלך, סוכנים יוכלו למלא את הכרטיס הזה באתר הזה בלי אישור. אפשר להסיר את האתר בהגדרות שרת > כספת.",
+  "status.agent.vaultCardPayment":
+    "תשלום של {amount} ל-{site} בכרטיס השמור {card}: {item}. אחרי האישור שלך, סוכנים יוכלו להשתמש בכרטיס הזה באתר הזה במסגרת מגבלות הכרטיס. אפשר להסיר את האתר בהגדרות השרת > כספת.",
+  "status.agent.vaultCardFillNoAmount":
+    "מילוי הכרטיס השמור {card} ב-{site}. הדף לא מציג סכום. אחרי האישור שלך, סוכנים יוכלו להשתמש בכרטיס הזה באתר הזה במסגרת מגבלות הכרטיס. אפשר להסיר את האתר בהגדרות השרת > כספת.",
+  "status.agent.vaultCardUsed": "הכרטיס {card} מולא ב-{site} עבור {amount}: {item}",
   "status.agent.solveSecurityCheck":
     "לאפשר לסוכן הזה לפתור את בדיקות האבטחה (CAPTCHA) של {site}. לאחר האישור, הוא יעשה זאת גם במשימות ובשגרות הבאות. כדי להפסיק, יש למחוק את הזיכרון של {site} בהגדרות הסוכן. אפשר לדחות כדי לפתור את הבדיקה הזו בעצמך.",
   "status.agent.reportProblem": "זה יהפוך לבעיה ציבורית ב-GitHub, עם גרסת האפליקציה והמערכת שלך. השם שלך לא מוצג.",
@@ -114,6 +117,13 @@ export const messages = {
   "status.agent.nearSummaryUnfreeze": "הסוכנים יכולים שוב לשלם מהארנק הזה, במסגרת הכללים שלך.",
   "status.agent.screenCaptureProgress": "מבקש לצלם את המסך…",
   "status.agent.screenCaptureReviewing": "בודק את צילום המסך…",
+  "status.agent.meetSearchNotConnected":
+    "לא הצלחתי לחפש באינטרנט. חיפוש באינטרנט בשיחות דורש את ChatGPT. יש לחבר או להפעיל אותו בהגדרות השרת ← ספקים.",
+  "status.agent.meetSearchUsageLimit":
+    "לא הצלחתי לחפש באינטרנט. חשבון ChatGPT הגיע למגבלת השימוש שלו. בקשו ממני שוב אחרי שהמגבלה תתאפס.",
+  "status.agent.meetSearchBusy": "לא הצלחתי לחפש באינטרנט. פועלים יותר מדי חיפושים. בקשו ממני שוב בעוד דקה.",
+  "status.agent.meetSearchFailed":
+    "החיפוש באינטרנט לא הסתיים. בקשו ממני שוב. אם הוא ייכשל שוב, בדקו את ChatGPT בהגדרות השרת ← ספקים.",
   "status.agent.browserOpening": "פותח דף אינטרנט…",
   "status.agent.browserReading": "קורא את דף האינטרנט…",
   "status.agent.browserClicking": "לוחץ בדף האינטרנט…",

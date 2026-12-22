@@ -34,6 +34,7 @@ import {
   WORKFLOW_BUILDER_AGENT_ID,
   withoutWorkflowBuilder,
 } from "@openbot/contracts/ipc";
+import { MCP_LINK_CHECK_CAPABILITY } from "@openbot/contracts/openbot-mcp";
 import { isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { ACP_REGISTRY_CAPABILITY } from "@openbot/contracts/team-protocol/acp-registry-v1";
@@ -275,6 +276,7 @@ import {
   VAULT_V2_CAPABILITY,
   VAULT_V3_CAPABILITY,
   VAULT_V4_CAPABILITY,
+  VAULT_V5_CAPABILITY,
   WEBHOOK_AGENT_SECRET_CAPABILITY,
   WEBHOOK_DOMAIN_CAPABILITY,
   WEBHOOK_SENDER_FORMATS_CAPABILITY,
@@ -4085,7 +4087,8 @@ export class TeamApiServer {
           return this.#options.mcpServers !== undefined && this.#options.mcpSignIns !== undefined;
         if (capability === MCP_MEMBER_ACCESS_CAPABILITY)
           return this.#options.mcpServers !== undefined && this.#options.mcpServerOwners !== undefined;
-        if (capability === OPENBOT_MCP_CAPABILITY) return this.#options.openbotMcp !== undefined;
+        if (capability === OPENBOT_MCP_CAPABILITY || capability === MCP_LINK_CHECK_CAPABILITY)
+          return this.#options.openbotMcp !== undefined;
         if (capability === MCP_ACCESS_CAPABILITY)
           return this.#options.mcpServers !== undefined && this.#options.mcpAccess !== undefined;
         if (capability === MCP_SIGN_IN_APP_CAPABILITY)
@@ -4126,6 +4129,7 @@ export class TeamApiServer {
         if (capability === VAULT_V2_CAPABILITY) return this.#options.vault !== undefined;
         if (capability === VAULT_V3_CAPABILITY) return this.#options.vault !== undefined;
         if (capability === VAULT_V4_CAPABILITY) return this.#options.vault !== undefined;
+        if (capability === VAULT_V5_CAPABILITY) return this.#options.vault !== undefined;
         if (capability === NEAR_WALLET_CAPABILITY) return this.#options.nearWallet !== undefined;
         if (capability === VAULT_MEMBER_SAVE_CAPABILITY) return this.#options.vault !== undefined;
         if (capability === PROVIDER_HOST_SIGN_IN_CAPABILITY) return this.#options.providerHostSignIns !== undefined;

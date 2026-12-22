@@ -438,6 +438,7 @@ import { sideSessionUsageObserver, workflowUsageObserver } from "./agent/usage-c
 import { runAccountOf, toUsageReadFailed, UsageLimitGate, type UsageLimitKey } from "./agent/usage-limit-gate";
 import type { VideoReaderHost } from "./agent/video-reader";
 import { isProfileBusy, WarmGenerations } from "./agent/warm-generations";
+import { WebSearchFailed, type WebSearchFailureReason } from "./agent/web-search-failed";
 import { removeWebhookSecretKey, type WebhookRoutineWriter } from "./agent/webhook-routine-tool";
 import {
   workflowGenerationError,
@@ -470,7 +471,7 @@ import { channelSync, toChannelOperationError } from "./channel-effects";
 import { type ChannelImageFile, ChannelImages } from "./channel-images";
 import { ChannelRequestReturns } from "./channel-request-returns";
 import { ChannelRoutineScheduler } from "./channel-routine-scheduler";
-import { ChannelService, channelLeadFailureText } from "./channel-service";
+import { ChannelService, channelLeadFailureText, channelResultId } from "./channel-service";
 import type { BundledProviderExecutables } from "./cli";
 import { coalescedPasses } from "./coalesced-passes";
 import type { ConversationMarkerExclusions } from "./conversation-read-store";
@@ -2624,6 +2625,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       reply: (agentId, deliveryId) => this.#liveVoiceReply(agentId, deliveryId),
       turn: (deliveryId) => this.#mailbox.getDelivery(deliveryId)?.delivery.turnId ?? null,
       questions: (agentId, turnId, requestId) => this.#attention.speakableQuestions(agentId, turnId, requestId),
+      queued: (deliveryId) => this.#mailbox.getDelivery(deliveryId)?.delivery.status === "queued",
+      queueNoticeDelay: Effect.sleep(2_000),
       busy: (agentId) => this.#drain.busyWithOtherWork(agentId, null),
       answer: (agentId, threadId, turnId) =>
         this.#store.get(agentId)?.threadId === threadId ? this.#turnAnswer(agentId, turnId) : null,
@@ -2748,6 +2751,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         requeueChannelDelivery: (deliveryId, continueWork, backupWait) =>
           this.channels.requeueForLimit(deliveryId, continueWork, backupWait),
         keepChannelDelivery: (deliveryId, costUsd) => this.channels.keepForRetry(deliveryId, costUsd),
+        channelResultPosted: (deliveryId) => {
+          const assignment = this.channels.store.assignmentForDelivery(deliveryId);
+          return (
+            !!assignment && this.channels.store.message(assignment.channelId, channelResultId(assignment)) !== null
+          );
+        },
         quietRoutineDelivery: (deliveryId) => this.#routines.quietRunForDelivery(deliveryId),
         routineRunEndedQuiet: (turnId) => {
           this.#tools.endQuietRoutineRun(turnId);
@@ -3055,7 +3064,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         },
         steerAgentMessage: (recipientAgentId, deliveryId) =>
           this.#steerAgentMessage(recipientAgentId, deliveryId, true),
-        searchWeb: (agentId, query) => this.#searchWeb(agentId, query),
+        searchWeb: (agentId, query) =>
+          this.#searchWeb(agentId, query).pipe(Effect.mapError(({ cause }) => new ToolOperationFailed({ cause }))),
         providerVersion: (provider) => this.getStatus().providers?.find((row) => row.id === provider)?.version ?? null,
         mcpSignInRequested: (agentId, threadId, server) => this.signInWaits.noteMcp({ agentId, threadId, server }),
       },
@@ -8409,24 +8419,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     agentId: string,
     query: string,
   ) {
-    const failed = (message: string) => new ToolOperationFailed({ cause: new Error(message) });
+    const failed = (message: string, reason: WebSearchFailureReason = "unfinished") =>
+      new WebSearchFailed({ reason, cause: new Error(message) });
+    const notReady = () =>
+      failed(
+        sourceText("error.agent.webSearchSignIn"),
+        this.#providers.needsConnection("codex") ? "not-connected" : "unfinished",
+      );
     const agent = this.listAgents().find((candidate) => candidate.id === agentId);
     if (!agent) return yield* failed(sourceText("error.agent.gone"));
     if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
-    if (!this.#profileClients.hasSpare()) return yield* failed(sourceText("error.agent.webSearchBusy"));
+    if (!this.#profileClients.hasSpare()) return yield* failed(sourceText("error.agent.webSearchBusy"), "busy");
     yield* this.#providers.ensureProvider("codex").pipe(
       Effect.tapError((failure) =>
         Effect.sync(() => logger.warn("Codex is not ready for a web search.", { agentId, error: failure })),
       ),
-      Effect.mapError(() => failed(sourceText("error.agent.webSearchSignIn"))),
+      Effect.mapError(notReady),
     );
     if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
-    if (!this.#profileClients.hasSpare()) return yield* failed(sourceText("error.agent.webSearchBusy"));
+    if (!this.#profileClients.hasSpare()) return yield* failed(sourceText("error.agent.webSearchBusy"), "busy");
     const model = this.#sideCodexModel();
     if (!model) return yield* failed(sourceText("error.provider.noModel"));
     const client = yield* Effect.try({
       try: () => this.#providers.createProfileClient("codex"),
-      catch: () => failed(sourceText("error.agent.webSearchSignIn")),
+      catch: notReady,
     });
     return yield* this.#profileClients
       .run(client, (cancelled) =>
@@ -8444,11 +8460,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           Effect.sync(() => logger.warn("Could not search the web.", { agentId, error: failure.cause })),
         ),
         Effect.mapError((failure) =>
-          failed(
-            failure instanceof GenerationUsageLimitError
-              ? sourceText("error.provider.usageLimitReached")
-              : sourceText("error.agent.webSearchFailed"),
-          ),
+          failure instanceof GenerationUsageLimitError
+            ? failed(sourceText("error.provider.usageLimitReached"), "usage-limit")
+            : failed(sourceText("error.agent.webSearchFailed")),
         ),
       );
   }).bind(this);

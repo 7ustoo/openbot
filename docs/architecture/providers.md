@@ -103,6 +103,17 @@ same. For this reason OpenBot does not request thinking summaries. The history i
 the chat already shows as a progress message. `scripts/claude-thinking-boundary-e2e.ts` tests this with a stand-in
 CLI, and `scripts/claude-progress-bubbles-smoke.ts` runs real models.
 
+Claude can write one more message in the same turn after a reply that ended with `stop_reason: "end_turn"`, for
+example when a Stop hook returns `additionalContext`. Claude Code sends no message for that hook. When thinking or a
+tool call comes before the new text, `claude-client.ts` closes the ended reply as a progress message with the id
+`<turn>:narration:reply:narration:<n>`, and the Natural and Classic styles show it. The id keeps the start that the
+history import reads and the end that released clients show. When only text follows, both texts stay one reply with an
+empty line between them, so chat apps, teammates, workflows and routines get the full text, and the history import
+finds that reply by the same separator. A follow-up that is only `NO_REPLY` is left out of that reply, because this
+token on the last line would keep a chat app from posting the answer. An ended reply that is only a silent marker
+(`NO_REPLY`, `[SILENT]` or `[[no-update]]`) stays in the steps, with the id `<turn>:narration:<n>:silent`. A blocking
+Stop hook (`Stop hook feedback:`) still makes a normal progress message, because Claude writes the reply again.
+
 "Use my Claude Code setup" (`settingSources` in `claude-client.ts`) is off by default, also after an
 upgrade. The user's agents, skills and plugins make each request of each agent larger, and a user
 with many agents pays for that on each turn. Do not turn the default on again.
@@ -2136,6 +2147,14 @@ and the user's own older Hermes then cannot read them. `resolveHermesCli` looks 
 On Windows, `where.exe` for each provider CLI also searches the User and Machine `PATH` that the registry
 holds now, after the `PATH` that OpenBot got at start, so a check finds a CLI that was installed or
 repaired while OpenBot was open.
+The version probe, the agent processes and the sign-in of the CLI get the same `PATH` as
+`launchPath` (`cliLaunchPath`), so an npm `.cmd` launcher also finds a Node.js that was installed while
+OpenBot was open. The variable keeps the name that the process has (`Path`), because two names that
+differ only in case break some Windows tools. `cmd.exe` cannot find a program with a `PATH` of more
+than 8,191 characters, so a longer result is not used and the start-time `PATH` stays. Custom agents
+and OpenBot's own lookup of MCP server commands (`agentLaunchPath`) keep the start-time `PATH`. A refresh
+by the user and a new start of one provider for a waiting routine read the registry again.
+`bun run test:windows-registry-path-cli` checks this with a simulated Windows; CI does not run it.
 
 A missing CLI is `not-installed`. On macOS and Linux, with no `OPENBOT_HERMES_PATH`, its row has a
 Download: `HermesInstaller` (`src/main/hermes-installer.ts`) runs the official installer as the
