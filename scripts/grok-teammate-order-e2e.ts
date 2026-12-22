@@ -296,6 +296,7 @@ try {
 
   assert.equal(report.approvalDeclined, true, "Grok gets the declined approval.");
   assert.equal(outcome, "queued", "The order to the busy Grok agent waits in the queue.");
+  assert.equal(report.queuedBecause, "own-turn", "The sender learns that the order waits for a turn of its own.");
   assert.equal(report.interjections, 0, "OpenBot does not steer the order into the running Grok turn.");
   assert.equal(report.grokFallbackRuns, 0, "Grok runs no hidden copy of the order.");
   assert.equal(report.grokRanOrderAsOwnPrompt, 1, "The follow-up order runs one time, in a turn of its own.");
