@@ -134,12 +134,14 @@ export class MobileConversationStore {
 
   #markMissedLatest(agentId: string, load: number) {
     if ((this.#latestReads.get(agentId) ?? 0) > load) return;
-    this.#upToDate.delete(agentId);
     this.#missedLatest.add(agentId);
+    if (this.#upToDate.delete(agentId)) this.#emit(agentId);
   }
 
   markStale() {
+    const stale = [...this.#upToDate];
     this.#upToDate.clear();
+    for (const agentId of stale) this.#emit(agentId);
   }
 
   invalidate(agentId: string) {
@@ -208,7 +210,7 @@ export class MobileConversationStore {
     this.#loads.delete(agentId);
     this.#olderLoads.delete(agentId);
     this.#beforeDetach.delete(agentId);
-    for (const listener of this.#listeners.get(agentId) ?? []) listener();
+    this.#emit(agentId);
   }
 
   removeMessage(agentId: string, messageId: string) {
@@ -256,6 +258,10 @@ export class MobileConversationStore {
       if (pending.byId.size === 0) this.#pendingReplies.delete(agentId);
       else pending.display = withReplies(agentId, this.#entries.get(agentId), pending, this.#indices.get(agentId));
     }
+    this.#emit(agentId);
+  }
+
+  #emit(agentId: string) {
     for (const listener of this.#listeners.get(agentId) ?? []) listener();
   }
 
@@ -471,9 +477,11 @@ export class MobileConversationStore {
             this.applyPage(page, undefined, load.attach);
           } while (load.dirty || (load.stale && this.isObserved(agentId)));
           if (load.stale) return page;
+          const wasUpToDate = this.#upToDate.has(agentId);
           this.#upToDate.add(agentId);
           this.#missedLatest.delete(agentId);
           this.#latestReads.set(agentId, serial);
+          if (!wasUpToDate) this.#emit(agentId);
           perfMarks.fresh("agent", agentId);
           return page;
         })
