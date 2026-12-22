@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -180,7 +180,7 @@ const decide = (text, model) => {
     const run = nextRun(mode);
     if (mode === "channel-narration-only" || mode === "channel-narration-after-step") return { kind: "narration", mode, after: true, only: mode === "channel-narration-only", calls: [], empty: false, reply: "" };
     if (mode === "late-quiet" || mode === "late-user" || mode === "thread-ack-quiet" || mode === "channel-return-quiet") return { kind: "result", mode, calls: [{ tool: "routine_no_update", arguments: {} }], empty: true, reply: "" };
-    const empty = (mode === "empty-until-note" && !text.includes(EMPTY_NOTE)) || mode === "empty-always" || mode === "pending-empty" || mode === "repeat-warned" || mode === "progress-hold" || (mode.startsWith("progress-") && text.includes("still working")) || mode === "repeat-new" || (mode === "repeat" && run > 1) || mode === "thread-empty-always" || mode === "chat-empty-always" || mode === "channel-empty-always" || mode === "channel-return-empty" || ((mode === "empty-once" || mode === "thread-empty-once" || mode === "chat-empty-once" || mode === "channel-empty-once") && run === 1) || ((mode === "empty-on-primary" || mode === "channel-retry-backup") && model === PRIMARY) || (mode === "restart-replay" && run > 1);
+    const empty = (mode === "empty-until-note" && !text.includes(EMPTY_NOTE)) || mode === "empty-always" || mode === "pending-empty" || mode === "repeat-warned" || mode === "progress-hold" || ((mode.startsWith("progress-") || mode.startsWith("question-")) && text.includes("still working")) || mode === "repeat-new" || (mode === "repeat" && run > 1) || mode === "thread-empty-always" || mode === "chat-empty-always" || mode === "channel-empty-always" || mode === "channel-return-empty" || ((mode === "empty-once" || mode === "thread-empty-once" || mode === "chat-empty-once" || mode === "channel-empty-once") && run === 1) || ((mode === "empty-on-primary" || mode === "channel-retry-backup") && model === PRIMARY) || (mode === "restart-replay" && run > 1);
     return { kind: "result", mode, calls: [], empty, crash: mode === "restart-replay" && run === 1, reply: "Team done." };
   }
   const named = /<<CALLS([\\s\\S]*?)CALLS>>/.exec(text);
@@ -188,15 +188,21 @@ const decide = (text, model) => {
   const question = /TEAM-QUESTION mode:([a-z-]+)/.exec(text);
   if (question) {
     const asker = /recipientAgentIds \\["([^"]+)"\\], replyToMessageId "([^"]+)"/.exec(text);
-    const progress = question[1].startsWith("progress-") && asker ? [{ tool: "send_message", arguments: { recipientAgentIds: [asker[1]], text: "TEAM-RESULT mode:" + question[1] + " still working", replyToMessageId: asker[2], expectsReply: false } }] : [];
+    const progress = (question[1].startsWith("progress-") || question[1].startsWith("question-")) && asker ? [{ tool: "send_message", arguments: { recipientAgentIds: [asker[1]], text: "TEAM-RESULT mode:" + question[1] + " still working", replyToMessageId: asker[2], expectsReply: question[1] === "question-thread" } }] : [];
+    if (question[1] === "question-thread") {
+      reportProgress = progress;
+      return { kind: "question", mode: question[1], calls: [{ tool: "start_task", arguments: { title: "ASKING-WORK", brief: "ASKING-WORK" } }], empty: false, reply: "Started." };
+    }
     if (question[1] === "progress-report") {
       reportProgress = progress;
       return { kind: "question", mode: question[1], calls: [{ tool: "start_task", arguments: { title: "REPORTED-WORK", brief: "REPORTED-WORK" } }], empty: false, reply: "Started." };
     }
     if (question[1] === "progress-task") return { kind: "question", mode: question[1], calls: [{ tool: "start_task", arguments: { title: "HELD-WORK", brief: "HELD-WORK" } }, ...progress], empty: false, reply: "Started." };
     const holds = progress.length > 0 || ["late-quiet", "late-user"].includes(question[1]);
-    return { kind: "question", mode: question[1], calls: progress, empty: false, fail: question[1] === "progress-fail", step: question[1] === "progress-fail", hold: question[1] === "pending-hold" ? RELEASE : holds ? RELEASE + "-" + question[1] : null, reply: "TEAM-RESULT mode:" + question[1] + (progress.length > 0 ? " FULL RESULT" : "") };
+    return { kind: "question", mode: question[1], calls: progress, empty: question[1] === "progress-silent", fail: question[1] === "progress-fail", step: question[1] === "progress-fail", hold: question[1] === "pending-hold" ? RELEASE : holds ? RELEASE + "-" + question[1] : null, reply: "TEAM-RESULT mode:" + question[1] + (progress.length > 0 ? " FULL RESULT" : "") };
   }
+  if (text.includes("BUSY-WORK")) return { kind: "chat", calls: [], empty: false, hold: RELEASE + "-busy", reply: "The other work is done." };
+  if (text.includes("ASKING-WORK")) return { kind: "chat", calls: text.includes("Task report from OpenBot") ? [] : reportProgress, empty: false, reply: "ASKING-WORK is done." };
   if (text.includes("REPORTED-WORK")) return text.includes("Task report from OpenBot") ? { kind: "question", mode: "progress-report", calls: reportProgress, empty: false, hold: RELEASE + "-progress-report", reply: "TEAM-RESULT mode:progress-report FULL RESULT" } : { kind: "chat", calls: [], empty: false, reply: "REPORTED-WORK is done." };
   if (text.includes("HELD-WORK")) return { kind: "chat", calls: [], empty: false, hold: text.includes("Task report from OpenBot") ? null : RELEASE + "-progress-task", reply: text.includes("Task report from OpenBot") ? "TEAM-RESULT mode:progress-task FULL RESULT" : "HELD-WORK is done." };
   const narration = /NARRATION-(AFTER|BEFORE)-STEP/.exec(text);
@@ -249,7 +255,10 @@ const answer = (message) => {
       write({ id: message.id, result: { turnId: params.expectedTurnId } });
       const item = { type: "userMessage", id: "steer-" + params.clientUserMessageId, clientId: params.clientUserMessageId, content: params.input };
       write({ method: "item/started", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
-      return write({ method: "item/completed", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
+      write({ method: "item/completed", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
+      const steered = (params.input || []).map((item) => item.text || "").join("\\n");
+      if (steered.includes("TEAM-QUESTION mode:question-steer")) callNext({ threadId: params.threadId, turnId: params.expectedTurnId, side: true, calls: decide(steered, null).calls });
+      return;
     }
     case "turn/interrupt": {
       write({ id: message.id, result: {} });
@@ -272,6 +281,7 @@ process.stdin.on("data", (chunk) => {
       else if (!message.method && waiting.has(message.id)) {
         const turn = waiting.get(message.id);
         waiting.delete(message.id);
+        if (turn.side) return;
         if (turn.kind === "report") {
           write({ method: "item/completed", params: { threadId: turn.threadId, turnId: turn.turnId, item: { ...turn.toolItem, status: "completed", contentItems: message.result?.contentItems ?? null, success: message.result?.success ?? false } } });
           const answer = JSON.stringify(message.result ?? message.error ?? null);
@@ -364,6 +374,14 @@ function fakeTurns(): FakeTurn[] {
     .map((line) => JSON.parse(line));
 }
 
+function steeredTexts(): string[] {
+  const file = `${fakeLog}.steers`;
+  if (!existsSync(file)) return [];
+  return completeLines(readFileSync(file, "utf8"))
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+}
+
 function reportToolAnswer(turnId: string): string {
   const calls: { turnId: string; answer: string }[] = completeLines(readFileSync(`${fakeLog}.tools`, "utf8"))
     .filter(Boolean)
@@ -385,13 +403,15 @@ await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
-const agents = new AgentService({
-  store,
-  mailbox,
-  browser,
-  preferredProvider: "codex",
-  offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
-});
+const createService = (mailboxStore: typeof mailbox) =>
+  new AgentService({
+    store,
+    mailbox: mailboxStore,
+    browser,
+    preferredProvider: "codex",
+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
+  });
+const agents = createService(mailbox);
 const events: AgentEvent[] = [];
 agents.on("event", (event) => events.push(event));
 
@@ -985,7 +1005,12 @@ try {
     },
   );
 
-  async function askForProgress(mode: string) {
+  const activeTurn = async (agentId: string) => (await runCauseEffect(agents.readConversation(agentId))).activeTurnId;
+
+  async function askForProgress(
+    mode: string,
+    finish: () => Promise<unknown> = async () => writeFileSync(`${releaseFile}-${mode}`, ""),
+  ) {
     const before = new Set(agents.listQueue(lead.id).deliveries.map((delivery) => delivery.id));
     const since = events.length;
     await runCauseEffect(
@@ -1018,7 +1043,7 @@ try {
       .get(progress.id);
     assert.match(String(stored?.delivery_json), /"unansweredResult":"open"/u, "A restart keeps the request open.");
     assert.ok(!("unansweredResult" in progress), "Clients do not get the stored mark.");
-    writeFileSync(`${releaseFile}-${mode}`, "");
+    await finish();
     const all = await waitFor(`the end of the teammate's ${mode} work to reach the lead`, () => {
       const found = results();
       return found.length === 2 && found.every((delivery) => ended(delivery.status)) ? found : null;
@@ -1068,12 +1093,90 @@ try {
     return { ...outcome, turns: outcome.turns(), repeated, changed };
   });
 
-  await check("after a quiet progress update, a teammate turn that fails tells the lead", async () => {
-    const outcome = await askForProgress("progress-fail");
-    assert.deepEqual(outcome.status, ["completed", "completed"]);
-    assert.match(outcome.last, /^Status: blocked/u);
-    assert.deepEqual(outcome.errors, []);
+  const endsWithNote = async (outcome: Awaited<ReturnType<typeof askForProgress>>, reason: RegExp) => {
+    assert.match(outcome.last, reason);
+    assert.match(outcome.last, /still working/u, "The note repeats the teammate's last message.");
+    assert.doesNotMatch(outcome.last, /Status: blocked|no written result|before the teammate/u);
+    assert.deepEqual(outcome.status, ["completed", "failed"], "The end of the work keeps the usual warning.");
+    assert.deepEqual(outcome.errors, [TEAMMATE_NO_ANSWER]);
     return { ...outcome, turns: outcome.turns() };
+  };
+
+  await check("after a quiet message, a teammate turn that ends with no text sends a neutral note", async () =>
+    endsWithNote(await askForProgress("progress-silent"), /ended with no new text/u),
+  );
+
+  await check("after a quiet message, a teammate turn that fails sends a neutral note with the reason", async () =>
+    endsWithNote(await askForProgress("progress-fail"), /stopped after its last message[\s\S]*refused the call/u),
+  );
+
+  await check("after a quiet message, a teammate turn that the user stops sends a neutral note", async () =>
+    endsWithNote(
+      await askForProgress("progress-stop", async () => {
+        const turnId = await activeTurn(alpha.id);
+        assert.ok(turnId);
+        await runCauseEffect(agents.interrupt(alpha.id, turnId));
+      }),
+      /stopped after its last message[\s\S]*The turn was stopped/u,
+    ),
+  );
+
+  async function askWithWarning(mode: string, start: () => Promise<unknown>) {
+    const before = new Set(agents.listQueue(lead.id).deliveries.map((delivery) => delivery.id));
+    const since = events.length;
+    await start();
+    const [result] = await waitFor(`the ${mode} message to end`, () => {
+      const found = newResults(lead.id, before);
+      return found.length > 0 && found.every((delivery) => ended(delivery.status)) ? found : null;
+    });
+    assert.equal(result?.status, "failed", "The warning shows when no end of the work follows.");
+    assert.deepEqual(errorsFor(lead.id, since), [TEAMMATE_NO_ANSWER]);
+    return { status: result?.status, errors: errorsFor(lead.id, since) };
+  }
+  const askAlpha = (mode: string) =>
+    runCauseEffect(
+      agents.sendMessage({
+        agentId: lead.id,
+        text: `Ask the team. ${calls({
+          tool: "send_message",
+          arguments: { recipientAgentIds: [alpha.id], text: `TEAM-QUESTION mode:${mode}`, expectsReply: true },
+        })}`,
+      }),
+    );
+  const teamIdle = () =>
+    waitFor("both agents to be idle", () =>
+      [lead.id, alpha.id].every((id) => agents.listQueue(id).deliveries.every((d) => ended(d.status))),
+    );
+
+  await check("a question from the teammate's thread that gets no answer keeps the warning", async () => {
+    const outcome = await askWithWarning("question-thread", () => askAlpha("question-thread"));
+    await teamIdle();
+    return outcome;
+  });
+
+  await check("an update for a request that a person steered into other work keeps the warning", async () => {
+    await runCauseEffect(agents.sendMessage({ agentId: alpha.id, text: "BUSY-WORK" }));
+    const turnId = await (async () => {
+      for (;;) {
+        const active = await activeTurn(alpha.id);
+        if (active) return active;
+        await new Promise((done) => setTimeout(done, 25));
+      }
+    })();
+    const outcome = await askWithWarning("question-steer", async () => {
+      await askAlpha("question-steer");
+      const waiting = await waitFor("the request to wait for the busy teammate", () =>
+        agents
+          .listQueue(alpha.id)
+          .deliveries.find((delivery) => delivery.status === "queued" && delivery.text.includes("question-steer")),
+      );
+      await runCauseEffect(
+        agents.steerQueuedMessage({ agentId: alpha.id, deliveryId: waiting.id, expectedTurnId: turnId }),
+      );
+    });
+    writeFileSync(`${releaseFile}-busy`, "");
+    await teamIdle();
+    return outcome;
   });
 
   await check("after a quiet progress update, the end of the teammate's own thread reaches the lead", async () => {
@@ -1847,6 +1950,7 @@ try {
 
   await check("a shown answer that the user steers into the busy agent's turn says that the user saw it", async () => {
     const mode = "shown-steer";
+    const steersBefore = steeredTexts().length;
     const before = new Set(agents.listQueue(lead.id).deliveries.map((delivery) => delivery.id));
     await runCauseEffect(agents.sendMessage({ agentId: lead.id, text: `ASK-LEAD-TASK mode:${mode}` }));
     const queued = await waitFor("the report to wait for the busy agent", () =>
@@ -1865,9 +1969,7 @@ try {
     );
     writeFileSync(`${releaseFile}-${mode}`, "");
     await waitFor("the lead to be idle", () => agents.listQueue(lead.id).deliveries.every((d) => ended(d.status)));
-    const steers: string[] = completeLines(readFileSync(`${fakeLog}.steers`, "utf8"))
-      .filter(Boolean)
-      .map((line) => JSON.parse(line));
+    const steers = steeredTexts().slice(steersBefore);
     assert.equal(steers.length, 1);
     assert.ok(steers[0]?.includes("OpenBot already showed this answer to the user"), JSON.stringify(steers));
     assert.ok(!steers[0]?.includes("give all results together after the last report"), JSON.stringify(steers));
@@ -2002,6 +2104,54 @@ try {
     assert.equal(outcome.turns.length, 1, `The agent runs once: ${JSON.stringify(outcome)}`);
     assert.notEqual(outcome.completed.continues, true, `No plan continuation starts: ${JSON.stringify(outcome)}`);
     return outcome;
+  });
+
+  await check("after a quiet message, the end of the work reaches the lead also when OpenBot restarts", async () => {
+    const asker = await createAgent("Asker");
+    const helper = await createAgent("Helper");
+    const before = new Set(agents.listQueue(asker.id).deliveries.map((delivery) => delivery.id));
+    await runCauseEffect(
+      agents.sendMessage({
+        agentId: asker.id,
+        text: `Ask the team. ${calls({
+          tool: "send_message",
+          arguments: {
+            recipientAgentIds: [helper.id],
+            text: "TEAM-QUESTION mode:progress-restart",
+            expectsReply: true,
+          },
+        })}`,
+      }),
+    );
+    const [progress] = await waitFor("the progress update to end", () => {
+      const found = newResults(asker.id, before);
+      return found.length === 1 && found.every((delivery) => ended(delivery.status)) ? found : null;
+    });
+    assert.equal(progress?.status, "completed");
+    await runCauseEffect(agents.stop());
+    writeFileSync(`${releaseFile}-progress-restart`, "");
+    const restarted = createService(new MailboxStore(userData, store.sharedRoot, store.database));
+    try {
+      await runCauseEffect(restarted.initialize());
+      const results = await waitFor(
+        "the end of the work to reach the lead after the restart",
+        () => {
+          const found = restarted
+            .listQueue(asker.id)
+            .deliveries.filter(
+              (delivery) => !before.has(delivery.id) && delivery.sender.kind === "agent" && delivery.replyToMessageId,
+            );
+          return found.length > 1 && found.every((delivery) => ended(delivery.status)) ? found : null;
+        },
+        40_000,
+      );
+      const last = results.at(-1)?.text ?? "";
+      assert.match(last, /FULL RESULT|Its last message/u);
+      assert.doesNotMatch(last, /Status: blocked/u);
+      return { status: results.map((delivery) => delivery.status), last };
+    } finally {
+      await runCauseEffect(restarted.stop());
+    }
   });
 
   report.passed = true;
