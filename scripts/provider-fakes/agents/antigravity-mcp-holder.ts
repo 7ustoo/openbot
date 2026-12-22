@@ -24,7 +24,7 @@ serveFakeAcpAgent({
     peer.reply(request, {
       protocolVersion: 1,
       agentInfo: { name: "Antigravity ACP Server", version: "1.5.10" },
-      agentCapabilities: { loadSession: true, sessionCapabilities: { resume: {} } },
+      agentCapabilities: { loadSession: true, sessionCapabilities: { resume: {}, close: {} } },
       authMethods: [],
     }),
   "session/new": async (request, peer) => {
@@ -42,6 +42,7 @@ serveFakeAcpAgent({
     logEntry({ event: "reopened", pid: process.pid });
     peer.reply(request, { models: MODELS });
   },
+  "session/close": (request) => logEntry({ event: "close asked", pid: process.pid, session: request.params.sessionId }),
   "session/prompt": async (request, peer) => {
     const text = request.params.prompt?.map((part) => part.text ?? "").join("") ?? "";
     const release = process.env.FAKE_RELEASE;

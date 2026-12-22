@@ -7,6 +7,7 @@ import { matchingSourceKeys } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Effect } from "effect";
 import { AcpAgentClient } from "../src/backend/acp-client";
+import { COPILOT_ACP_FLAVOR } from "../src/backend/acp-flavor";
 import { ANTIGRAVITY_ACP_FLAVOR } from "../src/backend/acp-flavor-antigravity";
 import { McpGateway } from "../src/backend/agent/mcp-gateway";
 import { runCauseEffect } from "../src/backend/effect-boundary";
@@ -72,6 +73,13 @@ process.stdin.on("data", (chunk) => {
 });
 `;
 
+const WRAPPER = `
+trap 'exit 0' TERM
+exec 3<&0
+"$0" "$1" <&3 &
+wait
+`;
+
 interface ServerEvent {
   event: string;
   pid: number;
@@ -121,6 +129,7 @@ try {
     mcpServers: () => store.listEnabled(),
   });
   clients.push(client);
+  let provider = client;
   client.start();
   await runCauseEffect(client.request("initialize", {}, (value) => value));
 
@@ -134,7 +143,7 @@ try {
       emitError: () => undefined,
       refreshAllAgentRuntimes: () => Effect.void,
       stopIdleMcpServer: (saved) =>
-        client.stopIdleMcpServer(saved).pipe(
+        provider.stopIdleMcpServer(saved).pipe(
           Effect.orElseSucceed(() => false),
           Effect.tap((stopped) =>
             Effect.sync(() => {
@@ -219,6 +228,36 @@ try {
   report.brokenAlone = refusal((await test(broken)).error, /Missing setting/u);
   assert.deepEqual(await since(before), ["broken"], "no idle chat means no second try");
   assert.equal(stops, 3);
+
+  if (process.platform !== "win32") {
+    await stopClients([client]);
+    await unlocked();
+    store.save({ ...config, name: "Wrapped", command: "/bin/sh", args: ["-c", WRAPPER, process.execPath, serverFile] });
+    const wrapped = store.list()[0];
+    assert.ok(wrapped);
+    const shared = new AcpAgentClient({ executable, version: "1.0.105", source: "managed" }, 20_000, {
+      provider: "copilot",
+      flavor: COPILOT_ACP_FLAVOR,
+      argv: ["--acp"],
+      env: {},
+      signInMessage: "Sign in to the fake agent.",
+      mcpServers: () => store.listEnabled(),
+    });
+    clients.push(shared);
+    provider = shared;
+    shared.start();
+    await runCauseEffect(shared.request("initialize", {}, (value) => value));
+    const chat = await startThread(shared, { cwd: root, model: "gemini-fake" });
+    assert.match((await runTurn(shared, chat, { text: "one", timeoutMs: 20_000 })).reply, /ready \d+/u);
+    assert.equal(shared.mcpServerCopies(wrapped), 1);
+    before = (await events()).length;
+    const wrappedCall = await runCauseEffect(gateway.callTool(wrapped, "status", {}));
+    assert.ok("result" in wrappedCall, `the call waits for the wrapped server: ${failure(wrappedCall)}`);
+    assert.equal(stops, 4);
+    assert.deepEqual(await since(before), ["refused", "started", "called status"]);
+    assert.ok((await readJsonl<ServerEvent>(agentLog)).some(({ event }) => event === "close asked"));
+    report.wrappedCall = await since(before);
+  }
 
   await mkdir(OUT, { recursive: true });
   const output = `${JSON.stringify({ passed: true, ...report }, null, 2)}\n`;

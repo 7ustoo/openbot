@@ -180,12 +180,6 @@ export class IdleThreadPool<Thread extends IdleThread, Released> {
     return thread.idleRelease !== null && thread.idleSince > 0 && this.#isIdle(thread);
   }
 
-  #putAway(thread: Thread): void {
-    this.#released.set(thread.id, this.#options.snapshot(thread));
-    this.#threads.delete(thread.id);
-    this.#disarm(thread);
-  }
-
   releaseIdle(): Effect.Effect<void, ProviderClientOperationError> {
     return this.#releaseIdleOver(0);
   }
@@ -199,20 +193,15 @@ export class IdleThreadPool<Thread extends IdleThread, Released> {
     return closed;
   });
 
-  readonly stopIdleHolder = Effect.fn("IdleThreadPool.stopIdleHolder")(function* (
+  readonly releaseIdleHolders = Effect.fn("IdleThreadPool.releaseIdleHolders")(function* (
     this: IdleThreadPool<Thread, Released>,
-    held: (thread: Thread) => object | null,
+    holds: (thread: Thread) => boolean,
     hasOtherWork: (thread: Thread) => boolean,
   ) {
-    const holders = [...this.#threads.values()].filter((thread) => held(thread) !== null);
-    if (new Set(holders.map(held)).size !== 1) return false;
+    const holders = [...this.#threads.values()].filter(holds);
     if (!holders.every((thread) => this.#waitsForRelease(thread) && !hasOtherWork(thread))) return false;
-    for (const thread of holders) this.#putAway(thread);
-    yield* Effect.forEach(holders, (thread) => this.#options.dispose(thread), {
-      concurrency: "unbounded",
-      discard: true,
-    });
-    return true;
+    for (const thread of holders) yield* this.#release(thread);
+    return holders.length > 0;
   }, Effect.uninterruptible);
 
   readonly releaseNow = Effect.fn("IdleThreadPool.releaseNow")(function* (
@@ -238,7 +227,9 @@ export class IdleThreadPool<Thread extends IdleThread, Released> {
     this: IdleThreadPool<Thread, Released>,
     thread: Thread,
   ) {
-    this.#putAway(thread);
+    this.#released.set(thread.id, this.#options.snapshot(thread));
+    this.#threads.delete(thread.id);
+    this.#disarm(thread);
     yield* Effect.forkIn(this.#options.dispose(thread), this.#options.scope(), { startImmediately: true });
   });
 }

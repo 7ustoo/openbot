@@ -139,7 +139,12 @@ import {
   type UsableMcpServer,
   usableMcpServers,
 } from "./mcp-provider-shapes";
-import { type RelayedMcpToolOutcome, type StdioMcpRelay, startStdioMcpRelay } from "./mcp-stdio-relay";
+import {
+  type RelayedMcpCopy,
+  type RelayedMcpToolOutcome,
+  type StdioMcpRelay,
+  startStdioMcpRelay,
+} from "./mcp-stdio-relay";
 import { McpToolCheck } from "./mcp-tool-check";
 import { PendingServerRequests } from "./pending-server-requests";
 import type { SpawnTarget } from "./process-confinement";
@@ -509,6 +514,10 @@ export interface AcpHistoryPersistence {
 }
 
 const ACP_SESSION_IDLE_RELEASE_MS = 5 * 60_000;
+
+const MCP_COPY_STOP_LIMIT_MS = 10_000;
+
+const MCP_COPY_STOP_POLL_MS = 50;
 
 export const ACP_SESSION_PROCESS_START_TIMEOUT_MS = 180_000;
 
@@ -1255,14 +1264,28 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return this.#relayFor(externalThreadId, config) !== undefined;
   }
 
-  stopIdleMcpServer(config: McpServerConfig): Effect.Effect<boolean, ProviderClientOperationError> {
-    return this.#threads.stopIdleHolder(
-      (thread) => {
-        const relay = this.#relayFor(thread.id, config);
-        return relay?.isRunning() ? relay : null;
-      },
+  mcpServerCopies(config: McpServerConfig): number {
+    return this.#runningMcpCopies(config).length;
+  }
+
+  readonly stopIdleMcpServer = Effect.fn("AcpAgentClient.stopIdleMcpServer")(function* (
+    this: AcpAgentClient,
+    config: McpServerConfig,
+  ): Effect.fn.Return<boolean, ProviderClientOperationError> {
+    const copies = this.#runningMcpCopies(config);
+    const released = yield* this.#threads.releaseIdleHolders(
+      (thread) => (this.#relayFor(thread.id, config)?.runningCopies().length ?? 0) > 0,
       (thread) => thread.workHold !== null || thread.backgroundUntil !== 0 || this.#heldByBackgroundSubagent(thread),
     );
+    if (!released) return false;
+    const deadline = Date.now() + MCP_COPY_STOP_LIMIT_MS;
+    while (Date.now() < deadline && !copies.every((copy) => copy.ended())) yield* Effect.sleep(MCP_COPY_STOP_POLL_MS);
+    return true;
+  });
+
+  #runningMcpCopies(config: McpServerConfig): RelayedMcpCopy[] {
+    const relays = new Set([...this.#threads.ids()].flatMap((id) => this.#relayFor(id, config) ?? []));
+    return [...relays].flatMap((relay) => relay.runningCopies());
   }
 
   #relayFor(externalThreadId: string, config: McpServerConfig): StdioMcpRelay | undefined {

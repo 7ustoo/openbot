@@ -28,7 +28,12 @@ import {
 import type { SpawnTarget } from "./process-confinement";
 import { type ProcessLaunch, type StreamedProcess, stopUnspawned } from "./process-launch";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
-import { endProcessGroupOnExit, PROVIDER_PROCESS_GROUP, withParentDeathSignal } from "./provider-process-group";
+import {
+  endProcessGroupOnExit,
+  PROVIDER_PROCESS_GROUP,
+  processGroupEnded,
+  withParentDeathSignal,
+} from "./provider-process-group";
 import { stopWindowsProcessTree } from "./windows-process-tree";
 
 export interface StdioMcpLaunch {
@@ -42,12 +47,16 @@ export interface StdioMcpLaunch {
 
 export type RelayedMcpToolOutcome = { result: McpToolCallResult } | { error: string };
 
+export interface RelayedMcpCopy {
+  ended: () => boolean;
+}
+
 export interface StdioMcpRelay {
   url: string;
   token: string;
   close: () => Effect.Effect<void, ProviderClientOperationError>;
   callTool: (name: string, args: McpToolArguments) => Effect.Effect<RelayedMcpToolOutcome | null>;
-  isRunning: () => boolean;
+  runningCopies: () => RelayedMcpCopy[];
 }
 
 type OwnAnswer = (answer: JSONRPCResultResponse | JSONRPCErrorResponse | null) => void;
@@ -248,11 +257,11 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       });
   };
 
-  const readyServer = () => running.findLast((entry) => entry.initialized && entry.child.stdin?.writable === true);
+  const readyServers = () => running.filter((entry) => entry.initialized && entry.child.stdin?.writable === true);
 
   const callTool = (name: string, args: McpToolArguments) =>
     Effect.callback<RelayedMcpToolOutcome | null>((resume, signal) => {
-      const target = readyServer();
+      const target = readyServers().at(-1);
       if (closing || !target) return resume(Effect.succeed(null));
       const id = `openbot-${randomBytes(12).toString("hex")}`;
       target.output.own.set(id, (answer) => {
@@ -308,7 +317,8 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
         await closed;
       }),
     callTool,
-    isRunning: () => !closing && readyServer() !== undefined,
+    runningCopies: () =>
+      closing ? [] : readyServers().map(({ child }) => ({ ended: () => processGroupEnded(child) })),
   } satisfies StdioMcpRelay;
 });
 
