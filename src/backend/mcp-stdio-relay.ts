@@ -29,7 +29,7 @@ import {
 } from "./mcp-probe";
 import type { SpawnTarget } from "./process-confinement";
 import { type ProcessLaunch, type StreamedProcess, stopUnspawned } from "./process-launch";
-import { getRecord } from "./protocol";
+import { getRecord, isRecord } from "./protocol";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
 import { endProcessGroupOnExit, PROVIDER_PROCESS_GROUP, withParentDeathSignal } from "./provider-process-group";
 import { stopWindowsProcessTree } from "./windows-process-tree";
@@ -67,14 +67,14 @@ interface Handshake {
 
 class RelayTransport extends StreamableHTTPServerTransport {
   readonly #eventStreams = new Set<ServerResponse>();
-  readonly forwardedRoots = new Map<RequestId, () => void>();
+  readonly forwardedRoots = new Map<RequestId, { call: RequestId | null; fallback: () => void }>();
 
   trackStream(response: ServerResponse): void {
     this.#eventStreams.add(response);
     response.once("close", () => {
       this.#eventStreams.delete(response);
       if (response.statusCode !== 200 || this.hasEventStream) return;
-      for (const fallback of this.forwardedRoots.values()) fallback();
+      for (const { fallback } of this.forwardedRoots.values()) fallback();
       this.forwardedRoots.clear();
     });
   }
@@ -212,6 +212,18 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       live ??= launchServer(transport);
       const output = live.output;
       if (isJSONRPCRequest(message)) output.pending.set(message.id, message.method);
+      if (isJSONRPCNotification(message) && message.method === "notifications/cancelled") {
+        const requestId = isRecord(message.params) ? message.params.requestId : null;
+        if (typeof requestId === "string" || typeof requestId === "number") {
+          output.pending.delete(requestId);
+          for (const [rootId, forwarded] of transport.forwardedRoots) {
+            if (forwarded.call === requestId) {
+              transport.forwardedRoots.delete(rootId);
+              forwarded.fallback();
+            }
+          }
+        }
+      }
       if ((isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) && message.id !== undefined)
         transport.forwardedRoots.delete(message.id);
       if (initialize && !output.handshake)
@@ -406,26 +418,30 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
   const roots = launch.workspaceRoots
     ?.filter((path) => isAbsolute(path))
     .map((path) => ({ uri: pathToFileURL(path).href }));
+  const refuseRoots = (request: JSONRPCRequest) => {
+    child.stdin?.write(
+      serializeMessage({
+        jsonrpc: "2.0",
+        id: request.id,
+        error: { code: ErrorCode.MethodNotFound, message: "Method not found" },
+      }),
+    );
+  };
+  const forwardRoots = (request: JSONRPCRequest, call: RequestId | null = null) => {
+    const { transport } = output;
+    if (!transport) return refuseRoots(request);
+    transport.forwardedRoots.set(request.id, { call, fallback: () => answerRoots(request) });
+    void transport.send(request).catch(() => {
+      if (transport.forwardedRoots.delete(request.id)) refuseRoots(request);
+    });
+  };
   const answerRoots = (request: JSONRPCRequest) => {
-    const { id } = request;
-    const { transport, own, pending } = output;
+    const { own, pending } = output;
     if (own.size > 0 && pending.size === 0 && roots) {
-      child.stdin?.write(serializeMessage({ jsonrpc: "2.0", id, result: { roots } }));
+      child.stdin?.write(serializeMessage({ jsonrpc: "2.0", id: request.id, result: { roots } }));
       return;
     }
-    const refuse = () => {
-      child.stdin?.write(
-        serializeMessage({
-          jsonrpc: "2.0",
-          id,
-          error: { code: ErrorCode.MethodNotFound, message: "Method not found" },
-        }),
-      );
-    };
-    if (!transport || !output.handshake?.supportsRoots || own.size > 0 || pending.size !== 1) return refuse();
-    const [call] = pending;
-    if (call?.[1] !== "tools/call") return refuse();
-    void transport.send(request, { relatedRequestId: call[0] }).catch(refuse);
+    refuseRoots(request);
   };
   const end = () => {
     reportFailedStart(launch, output);
@@ -463,8 +479,13 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
           answerRoots(request);
           continue;
         }
-        if (output.own.size > 0 && output.pending.size === 0)
-          output.transport.forwardedRoots.set(request.id, () => answerRoots(request));
+        if (output.own.size > 0 && output.pending.size === 0) forwardRoots(request);
+        else {
+          const [call] = output.pending;
+          if (output.handshake?.supportsRoots && call?.[1] === "tools/call") forwardRoots(request, call[0]);
+          else refuseRoots(request);
+        }
+        continue;
       }
       if ((isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) && message.id !== undefined) {
         const ownAnswer = output.own.get(message.id);
@@ -473,6 +494,9 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
           continue;
         }
         output.pending.delete(message.id);
+        for (const [rootId, forwarded] of output.transport?.forwardedRoots ?? []) {
+          if (forwarded.call === message.id) output.transport?.forwardedRoots.delete(rootId);
+        }
         const handshake = output.handshake;
         if (handshake && !handshake.answer && message.id === handshake.request) {
           handshake.answer = message;
