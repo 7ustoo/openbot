@@ -128,6 +128,7 @@ const ONCE_INSTRUCTION = "Check the open orders and report.";
 const SKIP_INSTRUCTION = "Check the new mail and report.";
 const REMINDER_INSTRUCTION = "Send the renewal reminder.";
 const INVOICE_INSTRUCTION = "Check the open invoices and report.";
+const ARCHIVE_INSTRUCTION = "Check the archive and report.";
 const RESTART_NOTE = "Do the routine again now.";
 
 interface TurnEntry {
@@ -695,6 +696,81 @@ try {
   );
   await waitFor("the agent queue to be idle after the crash", () => idle(service, orders.id), 30_000);
   const liveTurns = turns(ONCE_INSTRUCTION);
+  const archive = service.agents.createRoutine(
+    {
+      agentId: reminders.id,
+      name: "Archive check",
+      instruction: ARCHIVE_INSTRUCTION,
+      active: true,
+      timezone: "UTC",
+      schedule: { kind: "daily", time: "09:00" },
+      missedPolicy: "run-once",
+      runIn: "chat",
+    },
+    { legacyChat: true },
+  );
+  knownRuns.add(liveRun.id);
+  await writeFile(fakeHold, "");
+  makeDue(service, [once.id, archive.id]);
+  const downRun = await waitFor(
+    "a run-once routine run to run before its provider stays down",
+    () => runs(service, orders.id, once.id).find((run) => !knownRuns.has(run.id) && run.status === "running"),
+    90_000,
+  );
+  const archiveRun = await waitFor(
+    "a second run-once routine run to run before its provider stays down",
+    () => runs(service, reminders.id, archive.id).find((run) => run.status === "running"),
+    90_000,
+  );
+  await waitFor(
+    "both routine turns to hold before the provider stays down",
+    () => turns(ONCE_INSTRUCTION).length === 11 && turns(ARCHIVE_INSTRUCTION).length === 1,
+    30_000,
+  );
+  const downTurnId = latestTurnId(ONCE_INSTRUCTION);
+  await writeFile(fakeNoStart, "");
+  await stopCodexDuringTurn(service, ONCE_INSTRUCTION);
+  const stopResult = await runCauseEffect(service.agents.interrupt(orders.id, downTurnId)).then(
+    () => "ok",
+    (error: unknown) => String(error),
+  );
+  const downEnded = await waitFor(
+    "the stopped run to end while its provider stays down",
+    () => runs(service, orders.id, once.id).find((run) => run.id === downRun.id && runEnded(run)),
+    30_000,
+  );
+  const deleteResult = await runCauseEffect(
+    service.agents.deleteRoutine({ agentId: reminders.id, routineId: archive.id }),
+  ).then(
+    () => "ok",
+    (error: unknown) => String(error),
+  );
+  const archiveDeleted = !service.agents.listRoutines(reminders.id).some((routine) => routine.id === archive.id);
+  await close(service);
+  await rm(fakeNoStart);
+  service = open();
+  await runCauseEffect(service.agents.initialize());
+  await waitFor("Codex to start after the provider was down", () => codexAvailable(service), 30_000);
+  await waitFor(
+    "the queues to be idle after the provider was down",
+    () => idle(service, orders.id) && idle(service, reminders.id),
+    30_000,
+  );
+  const downRunAfter = runs(service, orders.id, once.id).find((run) => run.id === downRun.id);
+  pass("Stop works while the provider of a kept routine run cannot start", stopResult === "ok", stopResult);
+  pass("The stopped run ends as interrupted", downEnded.status === "interrupted", downEnded.status);
+  pass("Delete works while the provider of a kept routine run cannot start", deleteResult === "ok", deleteResult);
+  pass("The routine is deleted", archiveDeleted, archiveRun.status);
+  pass(
+    "The stopped run does not run again after a restart",
+    turns(ONCE_INSTRUCTION).length === 11 && downRunAfter?.status === "interrupted",
+    `${turns(ONCE_INSTRUCTION).length} ${downRunAfter?.status}`,
+  );
+  pass(
+    "The run of the deleted routine does not run again after a restart",
+    turns(ARCHIVE_INSTRUCTION).length === 1,
+    String(turns(ARCHIVE_INSTRUCTION).length),
+  );
   service.agents.updateRoutine({ agentId: orders.id, routineId: once.id, runIn: "thread" });
 
   await writeFile(fakeHold, "");

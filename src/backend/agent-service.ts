@@ -9321,6 +9321,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       Effect.runFork(this.#skipWelcome(agentId, welcome, turnId).pipe(Effect.forkIn(this.#scope)));
   }
 
+  #routineAwaitsRecovery(agentId: string, turnId: string): boolean {
+    const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
+    return (
+      deliveries.length > 0 &&
+      deliveries.every(({ delivery }) => delivery.sender.kind === "routine" && this.#boot.awaitsRecovery(delivery.id))
+    );
+  }
+
   #stoppedDelivery(deliveryId: string): boolean {
     const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
     if (!delivery?.turnId) return false;
@@ -9796,6 +9804,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         });
       return settled;
     }
+    if (
+      !mayStop &&
+      !turnClient?.running &&
+      !this.#turn.isCompleting(turnId) &&
+      !this.#turn.hasEnded(turnId) &&
+      this.#routineAwaitsRecovery(agentId, turnId)
+    )
+      return yield* this.#settleTurnWithoutProvider(agentId, turnId, executionThreadId);
     const client = yield* lifecycleStep("find interrupt provider", () =>
       this.#providers.requireReadyClientForAgent(agent),
     );
