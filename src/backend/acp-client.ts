@@ -1515,7 +1515,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         if (!this.#sessionProcesses && !thread?.transport && !thread?.activeTurn)
           yield* this.#endFailingProcess(sessionId, this.#serverLostEnd(), false);
         return yield* providerFailure(
-          new Error(sourceText("error.provider.acpConnectionLostBeforeSend", { provider: this.#label })),
+          new Error(
+            this.#flavor.lostServerMessage?.(method !== "turn/start", this.#label) ??
+              sourceText("error.provider.acpServerLost", { provider: this.#label }),
+          ),
         );
       }
       if (

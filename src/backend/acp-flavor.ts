@@ -133,6 +133,7 @@ export interface AcpFlavor {
   retryableSessionSetupFailure?(error: RequestError, detail: string): string | null;
   lostTurns?: { refusal: RegExp; unsent: RegExp; discard(sessionId: string): readonly string[] };
   refusesUntilRestart?(error: unknown): boolean;
+  lostServerMessage?(beforeSend: boolean, provider: string): string;
   lostServerUntilRestart?(error: unknown): boolean;
   serverLost?(error: unknown): boolean;
   sessionBusy?(error: unknown): boolean;
@@ -506,6 +507,12 @@ function hermesGatewayLost(error: unknown): boolean {
   );
 }
 
+function hermesLostServerMessage(beforeSend: boolean, provider: string): string {
+  return sourceText(beforeSend ? "error.provider.acpConnectionLostBeforeSend" : "error.provider.hermesConnectionLost", {
+    provider,
+  });
+}
+
 function hermesRefusal(error: unknown): boolean {
   return (
     error instanceof RequestError &&
@@ -594,6 +601,7 @@ export const HERMES_ACP_FLAVOR: AcpFlavor = {
   sessionNotFound: hermesSessionNotFound,
   lostTurns: HERMES_LOST_TURNS,
   refusesUntilRestart: hermesRefusal,
+  lostServerMessage: hermesLostServerMessage,
   lostServerUntilRestart: hermesGatewayLost,
   sessionBusy: hermesSessionBusy,
   configConflict: hermesRevisionConflict,
@@ -849,6 +857,7 @@ const CUSTOM_AGENT_FLAVORS: Readonly<Partial<Record<string, AcpFlavor>>> = {
     sessionNotFound: (error, sessionId) => hermesSessionNotFound(error) ?? ompSessionNotFound(error, sessionId),
     lostTurns: HERMES_LOST_TURNS,
     refusesUntilRestart: hermesRefusal,
+    lostServerMessage: hermesLostServerMessage,
     lostServerUntilRestart: hermesGatewayLost,
     sessionBusy: hermesSessionBusy,
     configConflict: hermesRevisionConflict,
