@@ -51,7 +51,7 @@ const workspaceRoots = [join(OUT, "My project #1"), join(OUT, "shared")];
 const local = JSON.stringify(workspaceRoots.map((path) => ({ uri: pathToFileURL(path).href })));
 const providerRoots = [{ uri: "file:///provider" }];
 const report: { passed: boolean; checks: string[] } = { passed: false, checks: [] };
-type EventReader = { read(): Promise<{ done: boolean; value?: Uint8Array }> };
+type EventReader = { read(): Promise<{ done: boolean; value?: Uint8Array | undefined }> };
 const streamBuffers = new WeakMap<EventReader, string>();
 
 async function nextEvent(reader: EventReader) {
