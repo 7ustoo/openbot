@@ -158,9 +158,9 @@ async function start(agentId: string) {
   return {
     turnId,
     deliveryId: assignment.deliveryId,
-    async finish(status: "completed" | "failed" = "completed") {
+    async finish(status: "completed" | "failed" = "completed", state = status) {
       assert(channels.event({ type: "turn-completed", agentId, threadId, turnId, status }));
-      await until(() => assignments().find((item) => item.id === assignment.id && item.state === status));
+      await until(() => assignments().find((item) => item.id === assignment.id && item.state === state));
     },
   };
 }
@@ -297,6 +297,26 @@ try {
     ["cancelled", "cancelled"],
   );
   checks.push("A skip after the subtask acted clears the wait");
+
+  const answered = await begin();
+  await answered.assign("other");
+  const answeredChild = await start("other");
+  await answered.lead.finish();
+  await runCauseEffect(
+    channels.tool(channelId, "other", answeredChild.turnId, randomUUID(), "channel_result", {
+      text: "The status is good.",
+    }),
+  );
+  assert.equal(await runCauseEffect(channels.requeueForLimit(answeredChild.deliveryId, true)), false);
+  await answeredChild.finish("failed", "completed");
+  assert.equal(
+    tasks().find((task) => task.parentTaskId === answered.parent.id)?.state,
+    "completed",
+    "A skip discarded a posted result.",
+  );
+  await (await start("lead")).finish();
+  assert.equal(channels.store.task(channelId, answered.parent.id)?.state, "completed");
+  checks.push("A skip keeps a result that the subtask already posted");
 
   channels.store.update({ ...channels.store.get(channelId), parallelLimit: 3 });
   for (const ending of ["finish", "limit", "continue", "wait", "backup", "recover"] as const) {

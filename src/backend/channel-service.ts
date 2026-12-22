@@ -2351,7 +2351,8 @@ export class ChannelService {
     if (continueWork) {
       if (!task) return false;
       if (skips) {
-        this.#skipEndingTurn(task, assignment);
+        const answered = this.store.message(assignment.channelId, channelResultId(assignment)) !== null;
+        if (!answered) this.#skipEndingTurn(task, assignment);
         return false;
       }
       this.#keepAssignment(this.store.get(assignment.channelId), assignment, task);
