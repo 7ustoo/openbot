@@ -618,7 +618,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
         turnLevels = [...turnLevels, db].slice(-TURN_LEVEL_SAMPLES);
         const lastingDb = turnLevels.toSorted((a, b) => b - a)[TURN_LEVEL_RANK - 1] ?? Number.NEGATIVE_INFINITY;
         turnDb = Math.max(lastingDb, turnDb - PEAK_FALL_DB);
-        const turnRange = Math.max(MIN_RANGE_DB, turnDb + TURN_LEVEL_HEADROOM_DB - noiseDb - NOISE_MARGIN_DB);
+        const turnPeakDb = Math.min(peakDb, turnDb + TURN_LEVEL_HEADROOM_DB);
+        const turnRange = Math.max(MIN_RANGE_DB, turnPeakDb - noiseDb - NOISE_MARGIN_DB);
         const turnLoudness = (db - noiseDb - NOISE_MARGIN_DB) / turnRange;
         const speaking = (step === "waiting" ? loudness : turnLoudness) >= SPEECH_LOUDNESS;
         silentFor = speaking ? 0 : silentFor + LEVEL_INTERVAL_MS;
