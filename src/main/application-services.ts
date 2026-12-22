@@ -1760,6 +1760,11 @@ export async function createApplicationServices({
       return hostId ? centralAuth.hostSiteCredential(hostId) : null;
     },
     (siteId) => dashboardPages.clearPublicationForSite(siteId),
+    {
+      hostId: () => teamStore.getIdentity()?.serverId ?? null,
+      register: () => host.register(),
+      warn: (message, cause) => logger.warn(message, toLogValue(cause)),
+    },
   );
   const billing = new BillingDesktopService(centralAuth, openLink);
   const referral = new ReferralDesktopService(centralAuth, openLink);
