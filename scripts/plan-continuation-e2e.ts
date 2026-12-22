@@ -2562,6 +2562,12 @@ try {
         !messages.some((message) => message.itemType === NO_ANSWER_NOTICE_ITEM_TYPE),
         "No no-answer notice shows.",
       );
+      assert.ok(confirmingTurn, "The delivery names the confirming turn.");
+      assert.equal(
+        latestTurnAnswer(messages, confirmingTurn)?.text,
+        json,
+        "Voice replies and notifications read the first answer for the confirming turn.",
+      );
       assert.equal(errorsFor(agent.id, since).length, 0, "No error shows.");
       const answer = deliveryAnswer(agent.id, id);
       await runCauseEffect(current.service.deleteAgent(agent.id));

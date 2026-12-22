@@ -8,6 +8,7 @@ import {
   type AgentSummary,
   agentProviderDescriptor,
   agentStepActivity,
+  answerConfirmedItemId,
   type BrowserControlState,
   type BrowserTab,
   CONVERSATION_PLAN_ITEM_TYPE,
@@ -3487,16 +3488,20 @@ export class TurnLifecycle {
     turnId: string,
     deliveries: readonly DeliveryContext[],
     snapshot: ConversationSnapshot,
-  ): string | null {
+  ): ConversationMessage | undefined {
     const earlier = deliveries[0]?.planContinuation?.turnIds.filter((id) => id !== turnId).at(-1);
-    return earlier === undefined ? null : this.#confirmedAnswer(agentId, earlier, snapshot);
+    return earlier === undefined ? undefined : this.#confirmedAnswer(agentId, earlier, snapshot);
   }
 
-  #confirmedAnswer(agentId: string, requestTurnId: string, snapshot: ConversationSnapshot): string | null {
+  #confirmedAnswer(
+    agentId: string,
+    requestTurnId: string,
+    snapshot: ConversationSnapshot,
+  ): ConversationMessage | undefined {
     const turnId = this.#mailbox.answerTurnId(agentId, requestTurnId);
     const loaded = snapshot.messages.filter((message) => message.turnId === turnId);
     const messages = loaded.length > 0 ? loaded : this.#store.database.readTurnAssistantMessages(agentId, turnId);
-    return latestTurnAnswer(messages, turnId)?.text ?? null;
+    return latestTurnAnswer(messages, turnId);
   }
 
   #threadSnapshot(agentId: string, threadId: string): ConversationSnapshot {
@@ -4078,7 +4083,7 @@ export class TurnLifecycle {
         settles &&
         droppedConfirmation &&
         latestAssistant === undefined &&
-        this.#earlierAnswer(agentId, turnId, deliveries, snapshot) !== null;
+        this.#earlierAnswer(agentId, turnId, deliveries, snapshot) !== undefined;
       if (confirmsAnswer)
         for (const { delivery } of deliveries)
           yield* this.#mailbox.confirmPlanTurn(delivery.id, turnId).pipe(toTurnOperationFailed);
@@ -4270,7 +4275,7 @@ export class TurnLifecycle {
         this.#mailbox.releaseMainLaneAfterFinishCheck(turnId);
         if (!continuation && !this.#conversation.isExecutionThread(snapshot.threadId) && terminal === "completed") {
           const resultText = confirmsAnswer
-            ? (this.#confirmedAnswer(agentId, turnId, snapshot) ?? undefined)
+            ? this.#confirmedAnswer(agentId, turnId, snapshot)?.text
             : quiet
               ? answerText
               : latestAssistant?.text;
@@ -4400,7 +4405,8 @@ export class TurnLifecycle {
           });
       } else if (confirmsAnswer) {
         snapshot.messages.push({
-          id: `${turnId}:answer-confirmed`,
+          id: answerConfirmedItemId(turnId),
+          replyToMessageId: this.#confirmedAnswer(agentId, turnId, snapshot)?.id ?? null,
           author: "system",
           source: "system",
           status: "completed",
