@@ -2568,6 +2568,14 @@ try {
         json,
         "Voice replies and notifications read the first answer for the confirming turn.",
       );
+      const threadId = current.store.list().find((entry) => entry.id === agent.id)?.threadId ?? null;
+      const page = current.database.readConversationPage(agent.id, threadId, { type: "latest" }, 1);
+      assert.ok(!page.messages.some((message) => message.text === json), "The short page does not hold the answer.");
+      assert.equal(
+        latestTurnAnswer(page.messages, confirmingTurn, page.references)?.text,
+        json,
+        "A short page still gives the first answer.",
+      );
       assert.equal(errorsFor(agent.id, since).length, 0, "No error shows.");
       const answer = deliveryAnswer(agent.id, id);
       await runCauseEffect(current.service.deleteAgent(agent.id));

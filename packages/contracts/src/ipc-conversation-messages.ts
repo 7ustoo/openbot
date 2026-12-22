@@ -399,11 +399,14 @@ export function answerConfirmedItemId(turnId: string): string {
 export function latestTurnAnswer(
   messages: readonly ConversationMessage[],
   turnId: string,
+  references: Readonly<Record<string, ConversationMessage>> = {},
 ): ConversationMessage | undefined {
   const own = messages.findLast((message) => message.turnId === turnId && isAgentAnswer(message));
   if (own) return own;
   const confirmedId = answerConfirmedItemId(turnId);
   const confirmation = messages.findLast((message) => message.author === "system" && message.id === confirmedId);
-  if (!confirmation?.replyToMessageId) return undefined;
-  return messages.findLast((message) => message.id === confirmation.replyToMessageId && isAgentAnswer(message));
+  const answerId = confirmation?.replyToMessageId;
+  if (!answerId) return undefined;
+  const answer = messages.findLast((message) => message.id === answerId) ?? references[answerId];
+  return answer && isAgentAnswer(answer) ? answer : undefined;
 }
