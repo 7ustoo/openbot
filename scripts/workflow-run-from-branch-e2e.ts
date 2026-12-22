@@ -115,6 +115,18 @@ const FORK_AND_JOIN: WorkflowGraph = {
   strokes: [],
 };
 
+const PARALLEL_CHANGE: WorkflowGraph = {
+  nodes: [
+    node("start", "trigger", 0, 0, { trigger: "manual" }),
+    node("gate", "condition", 300, 0, { rule: "The text needs a fix." }),
+    node("fix", "approval", 600, 300, { question: "Fix?" }),
+    node("notes", "prompt", 300, 600, { text: "Old notes" }),
+    node("publish", "approval", 900, 0, { question: "Publish?" }),
+  ],
+  edges: [edge("start", "gate"), edge("gate", "fix", "yes"), edge("fix", "publish"), edge("notes", "publish")],
+  strokes: [],
+};
+
 let conditionAnswer = "no";
 const directory = await mkdtemp(join(tmpdir(), "openbot-workflow-run-from-branch-"));
 const database = new OpenBotDatabase(directory);
@@ -380,6 +392,48 @@ try {
     { step: fixWaits, steps: await stepsOf(workflows, askedAgain.id) },
   );
   await runCauseEffect(workflows.stopRun(askedAgain.id));
+
+  conditionAnswer = "no";
+  const parallel = await runCauseEffect(workflows.create({ title: "Change on another branch" }));
+  const parallelId = parallel.summary.id;
+  const parallelSaved = await runCauseEffect(
+    workflows.saveGraph({ workflowId: parallelId, baseRevision: parallel.revision, graph: PARALLEL_CHANGE }),
+  );
+  check("the graph with a second input to publish saves", parallelSaved.ok, parallelSaved);
+  const parallelFull = (await runCauseEffect(workflows.startRun({ workflowId: parallelId, requestId: "parallel-1" })))
+    .run;
+  const parallelApproved = await approveUntilEnd(workflows, parallelFull.id);
+  check(
+    "a full run skips the fix step and runs publish on the notes",
+    parallelApproved.join() === "publish" && (await stepsOf(workflows, parallelFull.id)).includes("fix:skipped"),
+    { parallelApproved, steps: await stepsOf(workflows, parallelFull.id) },
+  );
+  const parallelDetail = await runCauseEffect(workflows.get(parallelId));
+  const changedNotes = await runCauseEffect(
+    workflows.saveGraph({
+      workflowId: parallelId,
+      baseRevision: parallelDetail.revision,
+      graph: {
+        ...parallelDetail.graph,
+        nodes: parallelDetail.graph.nodes.map((each) =>
+          each.id === "notes" ? { ...each, fields: { ...each.fields, text: "New notes" } } : each,
+        ),
+      },
+    }),
+  );
+  check("the changed notes save", changedNotes.ok, changedNotes);
+  const parallelBefore = await runCount(workflows, parallelId);
+  const fromParallelFix = await runCauseEffect(
+    workflows.startRun({ workflowId: parallelId, requestId: "parallel-from-fix-1", fromNodeId: "fix" }),
+  ).then(
+    () => null,
+    (error: unknown) => failureText(error),
+  );
+  check(
+    "a run from the skipped fix step is refused also when changed notes on another branch would run first",
+    fromParallelFix?.includes(REFUSAL) === true && (await runCount(workflows, parallelId)) === parallelBefore,
+    fromParallelFix,
+  );
 
   report.passed = true;
 } catch (error) {

@@ -225,11 +225,15 @@ export function startOnlySkips(
     sequence += 1;
     latest.set(nodeId, { ...step, sequence });
   }
+  const next = outgoing(graph.edges);
   for (let round = 0; round <= scope.nodes.size; round += 1) {
     const actions = nextActions(graph, scope.nodes, latest);
-    if (actions.length === 0 || actions.some((action) => action.action === "run")) return false;
-    if (actions.some((action) => action.nodeId === fromNodeId)) return true;
-    for (const { nodeId } of actions) {
+    const runs = actions.filter((action) => action.action === "run");
+    if (runs.some((action) => reach(action.nodeId, next).has(fromNodeId))) return false;
+    const skips = actions.filter((action) => action.action === "skip");
+    if (skips.some((action) => action.nodeId === fromNodeId)) return true;
+    if (skips.length === 0) return false;
+    for (const { nodeId } of skips) {
       const kind = kinds.get(nodeId);
       sequence += 1;
       if (kind) latest.set(nodeId, skippedStep(nodeId, kind, sequence));
