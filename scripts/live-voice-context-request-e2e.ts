@@ -850,6 +850,22 @@ try {
   });
   assert.deepEqual(chain, ["Try again.", "Never mind."], "A chain of failures never runs the old request.");
 
+  for (const voiceLine of ["Okay.", null]) {
+    await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+    const whileRunning = await deliveriesOf(() => {
+      server.once("delivery", () => {
+        answer = null;
+      });
+      for (const line of ["Try again.", "Never mind."]) {
+        server.userSays(line);
+        if (voiceLine) server.voiceSays(voiceLine);
+        handoff("Check gate nine.");
+        handoff("Check gate nine.");
+      }
+    });
+    assert.deepEqual(whileRunning, ["Try again.", "Never mind."], `Other words while a retry runs: ${voiceLine}`);
+  }
+
   const beforeCab = delivered.length;
   await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
   handoff("Check gate nine.");

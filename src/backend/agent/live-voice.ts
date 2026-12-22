@@ -517,9 +517,10 @@ export class LiveVoice {
       .join("\n");
     if (!text && !said) return;
     const heardUser = heard.some((line) => line.role === "user");
-    const repeatsUnsent = (lastFailed || !heardUser) && last?.unsentHandoffs.has(words) === true;
+    const repeatsUnsent = !repeatsRequest && last?.unsentHandoffs.has(words) === true;
     const repeated = repeatsRequest || repeatsUnsent ? last : null;
     const failed = repeated !== null && lastFailed;
+    const retry = failed || repeatsUnsent ? repeated : null;
     if (last && !heardUser && (failed || (!repeated && performance.now() <= last.lateHandoffUntil))) {
       const until = performance.now() + RETRY_TRANSCRIPT_WAIT_MS;
       if (!repeatsRequest) last.unsentHandoffs.add(words);
@@ -528,16 +529,12 @@ export class LiveVoice {
       this.#sendHeldRetry(session);
       return;
     }
-    if (repeated && !failed && !said) {
+    if (repeated && !said && !(retry && heardUser)) {
       session.heldRetry = waiting;
       return;
     }
-    const spokenBeforeVoice = repeated && failed && !said;
-    const speech = !spokenBeforeVoice
-      ? said
-      : heard.some((line) => saysAgain(repeated, line))
-        ? text
-        : lastSpeech(heard).join("\n");
+    const saidAgain = retry !== null && heard.some((line) => saysAgain(retry, line));
+    const speech = said || !retry ? said : saidAgain ? text : lastSpeech(heard).join("\n");
     session.heard.splice(0, entries.length);
     const since = Date.now();
     const waits = this.#hooks.busy(session.agentId);
@@ -563,17 +560,14 @@ export class LiveVoice {
         },
         onSuccess: (deliveryId) => {
           if (!session.threadId) return;
-          const earlier = last && (failed || lateSpeech) ? [...last.words, ...last.unsentHandoffs, words] : [];
+          const earlier = last && (retry || lateSpeech) ? [...last.words, ...last.unsentHandoffs, words] : [];
           session.lastAsk = {
-            words: new Set(failed ? [requestWords(request)] : [words, requestWords(request)]),
+            words: new Set(retry ? [requestWords(request)] : [words, requestWords(request)]),
             unsentHandoffs: new Set(earlier),
             awaitingTranscript: !speech,
             heardUser,
             lateHandoffUntil: lateSpeech === "other words" ? performance.now() + RETRY_TRANSCRIPT_WAIT_MS : 0,
-            requestWordings:
-              repeated && failed
-                ? repeated.requestWordings
-                : new Set([request, ...lastSpeech(heard)].map(requestWords)),
+            requestWordings: retry?.requestWordings ?? new Set([request, ...lastSpeech(heard)].map(requestWords)),
             deliveryId,
           };
           session.updates.set(deliveryId, { since, texts: new Set(), said: new Set(), speech: new Map() });
