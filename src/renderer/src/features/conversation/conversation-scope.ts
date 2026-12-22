@@ -1804,6 +1804,7 @@ export function createConversationViewScope(props: ConversationProps) {
   let scrollElement: HTMLDivElement | undefined;
   let virtualRoot: HTMLDivElement | undefined;
   let agentActivitySlot: HTMLDivElement | undefined;
+  let liveArea: HTMLDivElement | undefined;
   let interactionCard: HTMLElement | undefined;
   let scrollResizeObserver: ResizeObserver | undefined;
   let unreadMessagesDivider: HTMLDivElement | undefined;
@@ -2258,6 +2259,7 @@ export function createConversationViewScope(props: ConversationProps) {
     if (scrollElement) scrollResizeObserver.observe(scrollElement);
     if (virtualRoot) scrollResizeObserver.observe(virtualRoot);
     if (agentActivitySlot) scrollResizeObserver.observe(agentActivitySlot);
+    if (liveArea) scrollResizeObserver.observe(liveArea);
     if (interactionCard) scrollResizeObserver.observe(interactionCard);
     requestAnimationFrame(() => {
       const viewport = scrollElement;
@@ -3253,6 +3255,10 @@ export function createConversationViewScope(props: ConversationProps) {
     agentActivitySlot = element;
     scrollResizeObserver?.observe(element);
   };
+  const setLiveAreaElement = (element: HTMLDivElement) => {
+    liveArea = element;
+    scrollResizeObserver?.observe(element);
+  };
   function setRequiredInteractionElement(next: HTMLElement | undefined) {
     if (interactionCard === next) return;
     if (interactionCard) scrollResizeObserver?.unobserve(interactionCard);
@@ -3356,6 +3362,7 @@ export function createConversationViewScope(props: ConversationProps) {
     askSideQuestion,
     conversationPanelElement,
     setAgentActivitySlotElement,
+    setLiveAreaElement,
     setBrowserSurfaceElement,
     setBrowserPaneSurfaceElement,
     releaseBrowserPaneSurface,
