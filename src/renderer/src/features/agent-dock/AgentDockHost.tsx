@@ -82,6 +82,7 @@ import { createAgentConversationAccess, desktopAgentMessageDeleteAccess } from "
 import { narrationRows, placeTurnRowsByTime } from "../conversation/narration-rows";
 import { importPastedFiles } from "../conversation/stores/composer-actions";
 import { usageLimitAskFrom } from "../conversation/usage-limit-ask";
+import { type DashboardPageOpener, useDashboardPageOpener } from "../dashboard/dashboard-page-opener";
 import { openScreenAsk, screenAskAvailable } from "../screen-ask/screen-ask-preference";
 import { serverSupportsCapability } from "../servers/server-capabilities";
 import { useServers } from "../servers/servers-context";
@@ -869,6 +870,11 @@ function WindowAgentDock(props: { serverId: string }) {
   const media = useDesktopMediaApproval();
   const voice = createAgentDockVoice(() => props.serverId);
   const openTakeoverPage = useTakeoverPageOpener((agentId) => dock.mainTabOf(agentId));
+  const { activeServer } = useServers();
+  const dashboardPageOpener = useDashboardPageOpener(() => {
+    const server = activeServer();
+    return server?.id === props.serverId ? server : undefined;
+  });
   const answers: AgentDockChatAnswers = {
     approval: (approval, decision) => dock.respondToApproval(approval.agentId, approval.requestId, decision),
     prompt: (prompt, values) => dock.answerPrompt(prompt.agentId, prompt.threadId, prompt.requestId, values),
@@ -914,6 +920,7 @@ function WindowAgentDock(props: { serverId: string }) {
       agents={dock.agents()}
       onSelectAgent={(agentId) => selectAgent(agentId)}
       onOpenLink={(url) => void appPort().openUrl(withOpenBotSource(url))}
+      onOpenDashboardPage={withPageId(dashboardPageOpener())}
       onOpenSettings={() => openAppSettings(null, "agent-dock")}
       onHide={() => setAgentDockPreference({ shown: false })}
       results={dock.results()}
@@ -1075,6 +1082,10 @@ function ScreenAgentDock(props: { serverId: string }) {
   });
 
   return null;
+}
+
+function withPageId(opener: DashboardPageOpener | undefined): ((pageId: string) => void) | undefined {
+  return opener ? (pageId) => opener(pageId, null) : undefined;
 }
 
 function dockChannel(channel: ChannelSummary): AgentDockUiChannel {
