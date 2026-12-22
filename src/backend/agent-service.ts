@@ -6866,6 +6866,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } = {},
   ) {
     this.#stopping = false;
+    this.#providers.cleanOpenCodeToolLists();
     yield* this.#store
       .initialize()
       .pipe(
@@ -7826,6 +7827,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#attention.clearPrompts();
     this.#attention.clearBrowserTakeovers();
     this.#attention.clearApprovals();
+    yield* this.#openCodeHost.toolLists.stop();
     const clients = [...(yield* this.#providers.dispose()), ...this.#profileClients.release()];
     for (const client of clients) client.markTurnsStoppedForShutdown?.();
     for (const [agentId, snapshot] of this.#conversation.activeSnapshots()) {
@@ -9136,7 +9138,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ),
       );
     const provider = providerForAgent(agent);
-    if (!this.#providers.wakesAfterIdleStop(provider))
+    if (!this.#providers.wakesAfterIdleStop(provider) && !this.#providers.startsLate(provider))
       yield* this.#providers.ensureProvider(provider).pipe(
         Effect.catchIf(
           (failure) =>

@@ -511,6 +511,7 @@ export class ProviderRuntime implements ProviderPort {
   #disposals = 0;
   readonly #modelCatalog: ModelCatalog;
   readonly #off: Set<AgentProvider>;
+  readonly #lateStarts = new Set<AgentProvider>();
   readonly #saveProviderUse: (provider: AgentProvider, on: boolean) => Effect.Effect<void, ProviderOperationFailed>;
   readonly #idleRelease: ProviderIdleRelease | null;
   readonly #installedChosen: Set<AgentProvider>;
@@ -1696,6 +1697,21 @@ export class ProviderRuntime implements ProviderPort {
     );
   }
 
+  cleanOpenCodeToolLists(): void {
+    const { openCodeHost, agentEnvironment } = this.#credentials;
+    if (!this.#off.has("opencode")) openCodeHost?.toolLists.startOnce({ ...process.env, ...agentEnvironment?.() });
+  }
+
+  #startWait(provider: AgentProvider): Effect.Effect<void> | null {
+    if (provider !== "opencode" || this.#clients.has(provider)) return null;
+    this.cleanOpenCodeToolLists();
+    return this.#credentials.openCodeHost?.toolLists.ended() ?? null;
+  }
+
+  startsLate(provider: AgentProvider): boolean {
+    return this.#lateStarts.has(provider) || this.#startWait(provider) !== null;
+  }
+
   readonly start = Effect.fn("ProviderRuntime.start")(function* (this: ProviderRuntime) {
     if (this.#scope.state._tag === "Closed") this.#scope = Scope.makeUnsafe();
     this.#idleCheck ??= setInterval(
@@ -1712,7 +1728,13 @@ export class ProviderRuntime implements ProviderPort {
     this.#idleCheck.unref?.();
     this.#watchSignInFiles();
     const providers = BUILT_IN_PROVIDER_DRIVERS.map((driver) => driver.id);
-    const canStart = providers.filter((provider) => !this.#off.has(provider) && !this.#startStopped(provider));
+    const startable = providers.filter((provider) => !this.#off.has(provider) && !this.#startStopped(provider));
+    if (startable.includes("opencode") && this.#startWait("opencode"))
+      yield* this.#startProvider("opencode", { refreshRuntimeInBackground: true }).pipe(
+        Effect.ignore,
+        Effect.forkIn(this.#scope, { startImmediately: true }),
+      );
+    const canStart = startable.filter((provider) => !this.#lateStarts.has(provider));
     const first = canStart.includes(this.#preferredProvider) ? this.#preferredProvider : canStart[0];
     const startsPi = (provider: AgentProvider) => (requireProviderDriver(provider).cliProvider ?? provider) === "pi";
     const others = providers
@@ -2034,7 +2056,18 @@ export class ProviderRuntime implements ProviderPort {
     const completion = Deferred.makeUnsafe<void, ProviderOperationFailed>();
     this.#providerStarts.set(provider, completion);
     recordRestartActivity();
-    const exit = yield* Effect.exit(this.#connect(phase, [provider], options));
+    const wait = this.#startWait(provider);
+    if (wait) {
+      this.#lateStarts.add(provider);
+      const checking = { state: "checking", version: null, message: null } as const;
+      const providers = updateProviderStatus(this.#status.providers, provider, checking);
+      this.#setStatus(this.#clients.size > 0 ? { providers } : { phase, providers });
+    }
+    const connect = Effect.suspend(() =>
+      wait && this.#hooks.isStopping() ? Effect.interrupt : this.#connect(phase, [provider], options),
+    );
+    const exit = yield* Effect.exit(Effect.andThen(Effect.interruptible(wait ?? Effect.void), connect));
+    this.#lateStarts.delete(provider);
     yield* Deferred.done(completion, exit);
     if (this.#providerStarts.get(provider) === completion) this.#providerStarts.delete(provider);
     return yield* exit;
@@ -4593,7 +4626,8 @@ export class ProviderRuntime implements ProviderPort {
       this.#setStatus({ providers: finalProviderStatuses });
       return;
     }
-    if (this.#clients.size === 0 && options.othersFollow) {
+    const lateStart = [...this.#lateStarts].some((provider) => !requestedProviders.includes(provider));
+    if (this.#clients.size === 0 && (options.othersFollow || lateStart)) {
       this.#setStatus({ providers: finalProviderStatuses });
       return;
     }

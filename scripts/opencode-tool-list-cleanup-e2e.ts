@@ -14,6 +14,7 @@ import { openCodeLab } from "./provider-fakes/opencode-lab";
 const OUT = resolve(import.meta.dirname, "../.openbot-build/opencode-tool-list-cleanup");
 const OLD_LISTS = Number(process.env.OLD_LISTS ?? 3_000);
 const STARTS = 5;
+const LONG_LOCK_MS = 6_500;
 const DAY_MS = 24 * 60 * 60_000;
 const OLD = Date.now() - 2 * DAY_MS;
 const KV = "CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT, time_created INTEGER, time_updated INTEGER)";
@@ -75,12 +76,18 @@ async function checkSafeguards(folder: string) {
   });
   const writer = new DatabaseSync(busy);
   writer.exec("BEGIN IMMEDIATE");
-  const refused = await clean(busy);
+  const refused = await runCauseEffect(removeOldOpenCodeToolLists(busy, 2_000));
   writer.exec("ROLLBACK");
   writer.close();
   assert.deepEqual(refused, { found: 400, deleted: 0, stopped: "busy" });
   assert.equal(countOf(busy, "1"), 400);
-  assert.equal((await clean(busy))?.deleted, 400, "The next OpenBot start must finish the cleanup.");
+  const longLock = new DatabaseSync(busy);
+  longLock.exec("BEGIN IMMEDIATE");
+  const patient = clean(busy);
+  await delay(LONG_LOCK_MS);
+  longLock.exec("ROLLBACK");
+  longLock.close();
+  assert.deepEqual(await patient, { found: 400, deleted: 400, stopped: null }, "The cleanup must outlast a long lock.");
 }
 
 let working = true;

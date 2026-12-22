@@ -1049,11 +1049,12 @@ sessions with the same settings, OpenCode shows them after the first call of tha
 Reconnect, or after it unloads the directory.
 
 `opencode-tool-list-cleanup.ts` removes the lists that earlier versions left. This is the only write of
-OpenBot to `opencode.db`. It runs one time for each OpenBot start, in a worker thread, when the first
-OpenCode client starts and the database has 200 lists or more. It deletes only `mcp/tools/` keys that
-OpenCode did not update for a day, 20 in one transaction, with a lock wait of 100 ms. It stops when the
-database stays busy, and does nothing when the `kv` table has other columns. The lists are a cache: OpenCode
-saves a list again when it connects to the server. `scripts/opencode-mcp-address-reuse-e2e.ts` and
+OpenBot to `opencode.db`. It runs one time for each OpenBot start, in a worker thread, when OpenBot starts
+and the database has 200 lists or more. It deletes only `mcp/tools/` keys that OpenCode did not update for
+a day, 20 in one transaction, with a lock wait of 100 ms. It tries for 10 minutes while the database is
+busy. At launch, OpenCode starts when the cleanup ends, at most 3 minutes later, and no other provider
+waits for it. It does nothing when the `kv` table has other columns. The lists are a cache: OpenCode saves
+a list again when it connects to the server. `scripts/opencode-mcp-address-reuse-e2e.ts` and
 `scripts/opencode-tool-list-cleanup-e2e.ts` (`OLD_LISTS=<count>`) check both parts with the real CLI.
 
 The relay does not cover the MCP servers in the user's own OpenCode config. OpenCode starts them one

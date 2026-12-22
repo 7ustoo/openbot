@@ -12,7 +12,8 @@ const LISTS_PER_TRANSACTION = 20;
 const LOCK_WAIT_MS = 100;
 const REST_MS = 20;
 const BUSY_REST_MS = 1_000;
-const MOST_BUSY_TRIES = 5;
+const LONGEST_BUSY_MS = 10 * 60_000;
+const LONGEST_START_WAIT_MS = 3 * 60_000;
 
 const CLEANUP_WORKER_SOURCE = `
 const { DatabaseSync } = require("node:sqlite");
@@ -30,13 +31,26 @@ function listKeys() {
     db.close();
   }
 }
+let progress = Date.now();
+async function waitWhileBusy(error) {
+  if (!isBusy(error)) throw error;
+  if (Date.now() - progress >= workerData.longestBusyMs) return false;
+  await rest(${BUSY_REST_MS});
+  return true;
+}
 async function clean() {
-  const keys = listKeys();
+  let keys;
+  while (keys === undefined) {
+    try {
+      keys = listKeys();
+    } catch (error) {
+      if (!(await waitWhileBusy(error))) return { found: 0, deleted: 0, stopped: "busy" };
+    }
+  }
   if (keys === null) return { found: 0, deleted: 0, stopped: "unknown-format" };
   if (keys.length < ${FEWEST_LISTS}) return { found: keys.length, deleted: 0, stopped: "few-lists" };
   const db = new DatabaseSync(workerData.url);
   let deleted = 0;
-  let busy = 0;
   try {
     db.exec("PRAGMA busy_timeout = ${LOCK_WAIT_MS}; PRAGMA synchronous = NORMAL");
     const remove = db.prepare("DELETE FROM kv WHERE key = ? AND time_updated < ?");
@@ -49,14 +63,11 @@ async function clean() {
         db.exec("COMMIT");
         deleted += removed;
         index += ${LISTS_PER_TRANSACTION};
-        busy = 0;
+        progress = Date.now();
         await rest(${REST_MS});
       } catch (error) {
         if (db.isTransaction) db.exec("ROLLBACK");
-        if (!isBusy(error)) throw error;
-        busy += 1;
-        if (busy >= ${MOST_BUSY_TRIES}) return { found: keys.length, deleted, stopped: "busy" };
-        await rest(${BUSY_REST_MS});
+        if (!(await waitWhileBusy(error))) return { found: keys.length, deleted, stopped: "busy" };
       }
     }
     return { found: keys.length, deleted, stopped: null };
@@ -78,13 +89,16 @@ export interface OpenCodeToolListCleanupResult {
 
 const logger = createOpenBotLogger("opencode-tool-list-cleanup");
 
-export const removeOldOpenCodeToolLists = (path: string): Effect.Effect<OpenCodeToolListCleanupResult | null> =>
+export const removeOldOpenCodeToolLists = (
+  path: string,
+  longestBusyMs = LONGEST_BUSY_MS,
+): Effect.Effect<OpenCodeToolListCleanupResult | null> =>
   Effect.callback((resume) => {
     const url = pathToFileURL(path);
     url.searchParams.set("mode", "rw");
     let worker: Worker;
     try {
-      worker = new Worker(CLEANUP_WORKER_SOURCE, { eval: true, workerData: { path, url: url.href } });
+      worker = new Worker(CLEANUP_WORKER_SOURCE, { eval: true, workerData: { path, url: url.href, longestBusyMs } });
     } catch (error) {
       logger.warn("Could not start the cleanup of OpenCode's saved tool lists.", toLogValue(error));
       resume(Effect.succeed(null));
@@ -104,11 +118,20 @@ export const removeOldOpenCodeToolLists = (path: string): Effect.Effect<OpenCode
 
 export class OpenCodeToolListCleanup {
   readonly #running = new Map<string, Fiber.Fiber<unknown>>();
+  #waitUntil = 0;
 
   startOnce(env: NodeJS.ProcessEnv): void {
     const path = openCodeDatabasePath(env);
     if (!path || this.#running.has(path) || !existsSync(path)) return;
     this.#running.set(path, Effect.runFork(removeOldOpenCodeToolLists(path)));
+    this.#waitUntil = Date.now() + LONGEST_START_WAIT_MS;
+  }
+
+  ended(): Effect.Effect<void> | null {
+    const running = [...this.#running.values()].filter((fiber) => !fiber.pollUnsafe());
+    const left = this.#waitUntil - Date.now();
+    if (running.length === 0 || left <= 0) return null;
+    return Fiber.awaitAll(running).pipe(Effect.timeoutOption(left), Effect.asVoid);
   }
 
   readonly stop = Effect.fn("OpenCodeToolListCleanup.stop")(function* (this: OpenCodeToolListCleanup) {

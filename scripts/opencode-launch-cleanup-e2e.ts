@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout as delay } from "node:timers/promises";
+import { AGENT_PROVIDERS, type AgentProviderId } from "@openbot/contracts/ipc";
+import { Effect } from "effect";
+import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
+import { installFakeAgent, readJsonl, waitForProvider, writeProviderReport } from "./provider-fakes/host";
+
+const OUT = resolve(import.meta.dirname, "../.openbot-build/opencode-launch-cleanup");
+const root = await mkdtemp(join(tmpdir(), "openbot-opencode-launch-cleanup-"));
+const executable = join(root, "opencode/bin/opencode");
+const logPath = join(root, "fake.jsonl");
+const databasePath = join(root, "data/opencode/opencode.db");
+const OLD_LISTS = 400;
+const LOCK_MS = 6_500;
+process.env.HOME = join(root, "home");
+process.env.XDG_DATA_HOME = join(root, "data");
+process.env.OPENBOT_OPENCODE_PATH = executable;
+for (const folder of ["home", "control", "data/opencode"]) mkdirSync(join(root, folder), { recursive: true });
+
+const { AgentService } = await import("../src/backend/agent-service");
+const { AgentStore } = await import("../src/backend/agent-store");
+const { runCauseEffect } = await import("../src/backend/effect-boundary");
+const { MailboxStore } = await import("../src/backend/mailbox-store");
+const { OpenBotDatabase } = await import("../src/backend/openbot-database");
+
+interface LaunchReport {
+  name: string;
+  initializeMs: number;
+  sendMs: number;
+  phase: string;
+  openCodeState: string | undefined;
+  startsWhileLocked: number;
+  databaseLocked: boolean;
+}
+
+const report: { passed: boolean; launches: LaunchReport[]; stopMs?: number; error?: string } = {
+  passed: false,
+  launches: [],
+};
+const unused = () => Effect.die(new Error("Not used by this check."));
+const browser: AgentBrowserHost = {
+  listTabs: () => [],
+  toolCanUseTab: () => false,
+  beginTakeover: unused,
+  endTakeover: () => {},
+  userControlTabFor: () => null,
+  awaitUserControlRelease: unused,
+  resolveUploadTarget: unused,
+  handleDynamicTool: unused,
+  onChanged: () => () => {},
+  onControlChanged: () => () => {},
+  onDocumentChanged: () => () => {},
+  clearControls: () => {},
+  endControl: () => {},
+  close: () => Effect.void,
+  clearAgentSession: () => Effect.void,
+  shareTab: () => undefined,
+  unshareThread: () => undefined,
+  agentTab: () => null,
+};
+
+const starts = async () =>
+  (await readJsonl<{ event: string }>(logPath)).filter((line) => line.event === "start").length;
+const listsLeft = (database: DatabaseSync) =>
+  Number(database.prepare("SELECT count(*) AS total FROM kv WHERE key LIKE 'mcp/tools/%'").get()?.total);
+
+function addOldLists(database: DatabaseSync) {
+  const old = Date.now() - 2 * 24 * 60 * 60_000;
+  const insert = database.prepare("INSERT OR REPLACE INTO kv (key, value, time_updated) VALUES (?, '{}', ?)");
+  for (let index = 0; index < OLD_LISTS; index += 1) insert.run(`mcp/tools/${index}`, old);
+}
+
+function openService(on: readonly AgentProviderId[]) {
+  const userData = join(root, "user-data");
+  const database = new OpenBotDatabase(userData);
+  const store = new AgentStore(userData, join(root, "home"), database);
+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+  const agents = new AgentService({
+    store,
+    mailbox,
+    browser,
+    preferredProvider: "opencode",
+    offProviders: AGENT_PROVIDERS.filter((provider) => !on.includes(provider)),
+  });
+  const close = async () => {
+    await runCauseEffect(agents.stop());
+    database.close();
+  };
+  const loadStores = async () => {
+    await runCauseEffect(store.initialize());
+    await runCauseEffect(mailbox.initialize());
+  };
+  return { agents, close, loadStores };
+}
+
+const lock = new DatabaseSync(databasePath);
+try {
+  lock.exec(
+    "PRAGMA journal_mode = WAL; CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT, time_created INTEGER, time_updated INTEGER)",
+  );
+  await installFakeAgent(executable, "opencode-idle-wake", { FAKE_LOG: logPath, FAKE_CONTROL: join(root, "control") });
+  const first = openService(["opencode"]);
+  await runCauseEffect(first.agents.initialize());
+  const agent = await runCauseEffect(
+    first.agents.createAgent({
+      name: "Launch",
+      description: "Checks a launch during the cleanup.",
+      avatarSeed: "launch",
+      avatarHue: null,
+      initialMessage: "First message.",
+    }),
+  );
+  const completed = (service: typeof first, text: string) =>
+    waitForProvider(`the answer to "${text}"`, () =>
+      service.agents.listQueue(agent.id).deliveries.some((item) => item.text === text && item.status === "completed"),
+    );
+  await completed(first, "First message.");
+  await first.close();
+
+  const launches: ReadonlyArray<{ name: string; on: readonly AgentProviderId[]; sends?: "early" | "first" }> = [
+    { name: "OpenCode only", on: ["opencode"] },
+    { name: "with a provider that cannot start", on: ["opencode", "cursor"] },
+    { name: "message before the launch step", on: ["opencode"], sends: "early" },
+    { name: "message before the initialization", on: ["opencode"], sends: "first" },
+  ];
+  for (const { name, on, sends } of launches) {
+    addOldLists(lock);
+    const startsBefore = await starts();
+    lock.exec("BEGIN IMMEDIATE");
+    const lockedAt = Date.now();
+    const service = openService(on);
+    let sendMs = 0;
+    const send = async () => {
+      const sentAt = Date.now();
+      await runCauseEffect(service.agents.sendMessage({ agentId: agent.id, text: name }));
+      sendMs = Date.now() - sentAt;
+    };
+    if (sends === "first") {
+      await service.loadStores();
+      await send();
+    }
+    await runCauseEffect(
+      service.agents.initialize(sends === "early" ? { beforeProviderStart: Effect.promise(send) } : undefined),
+    );
+    const initializeMs = Date.now() - lockedAt;
+    if (!sends) await send();
+    await delay(Math.max(0, LOCK_MS - (Date.now() - lockedAt)));
+    const status = service.agents.getStatus();
+    const launch = {
+      name,
+      initializeMs,
+      sendMs,
+      phase: status.phase,
+      openCodeState: status.providers?.find((provider) => provider.id === "opencode")?.state,
+      startsWhileLocked: (await starts()) - startsBefore,
+      databaseLocked: lock.isTransaction,
+    };
+    report.launches.push(launch);
+    assert.equal(launch.startsWhileLocked, 0, "OpenCode must wait for the cleanup.");
+    assert.equal(launch.phase, "starting", "The app must not show that no provider works.");
+    assert.equal(launch.openCodeState, "checking");
+    assert.equal(launch.databaseLocked, true, "The launch and the message must not wait for the cleanup.");
+    lock.exec("ROLLBACK");
+    await completed(service, name);
+    assert.equal(listsLeft(lock), 0, "All old lists must go away after a long lock.");
+    assert.equal(await starts(), startsBefore + 1, "OpenCode must start one time.");
+    await service.close();
+  }
+
+  addOldLists(lock);
+  lock.exec("BEGIN IMMEDIATE");
+  const stopped = openService(["opencode"]);
+  await runCauseEffect(stopped.agents.initialize());
+  const stopAt = Date.now();
+  await stopped.close();
+  report.stopMs = Date.now() - stopAt;
+  lock.exec("ROLLBACK");
+  assert.ok(report.stopMs < 5_000, "A stop must end the wait.");
+  report.passed = true;
+} catch (error) {
+  report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  process.exitCode = 1;
+} finally {
+  lock.close();
+  await rm(root, { recursive: true, force: true });
+  await writeProviderReport(OUT, report);
+  process.stdout.write(`${report.passed ? "passed" : "failed"}: ${join(OUT, "report.json")}\n`);
+  process.exit();
+}
