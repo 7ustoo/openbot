@@ -527,9 +527,10 @@ export function closedQuestionsNote(titles: readonly string[]): string {
 export function detachedPromptResult(
   responseKind: "dynamic-tool" | "mcp-elicitation" | "user-input" | "ui-block",
   note = DETACHED_PROMPT_NOTE,
+  blockNote?: string,
 ): DynamicToolResult | { answers: Record<string, never>; note: string } {
   if (responseKind === "user-input") return { answers: {}, note };
-  const value = { status: "waiting", next: note };
+  const value = { status: "waiting", next: note, ...(blockNote ? { note: blockNote } : {}) };
   return { success: true, contentItems: [{ type: "inputText", text: JSON.stringify(value) }] };
 }
 
@@ -606,17 +607,19 @@ export function userMessagePromptResult(
   responseKind: "dynamic-tool" | "user-input" | "ui-block",
   blockId: string | undefined,
   userInputNote = false,
+  blockNote?: string,
 ): DynamicToolResult | { answers: Record<string, never>; note?: string } {
   if (responseKind === "user-input") return userInputNote ? { answers: {}, note: USER_MESSAGE_NOTE } : { answers: {} };
   const value = {
     status: "skipped",
     ...(blockId ? { blockId } : {}),
     next: USER_MESSAGE_NOTE,
+    ...(blockNote ? { note: blockNote } : {}),
   };
   return { success: true, contentItems: [{ type: "inputText", text: JSON.stringify(value) }] };
 }
 
-export type UiBlockPromptOutcome = { blockId: string } & (
+export type UiBlockPromptOutcome = { blockId: string; note?: string | undefined } & (
   | { status: "answered"; response: UiBlockResponse; preview?: string | undefined }
   | { status: "skipped" | "expired" }
 );
@@ -649,7 +652,8 @@ function blockResultValue(outcome: UiBlockPromptOutcome) {
 }
 
 export function uiBlockPromptResult(outcome: UiBlockPromptOutcome): DynamicToolResult {
-  const text = JSON.stringify(blockResultValue(outcome));
+  const value = blockResultValue(outcome);
+  const text = JSON.stringify(outcome.note ? { ...value, note: outcome.note } : value);
   return {
     success: outcome.status !== "expired",
     contentItems: [{ type: "inputText", text }],
