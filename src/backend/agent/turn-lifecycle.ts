@@ -628,7 +628,6 @@ export class TurnLifecycle {
   readonly #compactionDeadlines = new Map<string, NodeJS.Timeout>();
   readonly #failoverRetries = new Map<string, Set<string>>();
   readonly #emptyAnswerRetries = new Set<string>();
-  readonly #emptyResultDeliveries = new Set<string>();
   readonly #refusedRetries = new Set<string>();
   readonly #stoppedTaskDeliveries = new Map<string, { agentId: string; threadId: string }>();
   readonly #safetyBlockedTurns = new Map<string, SafetyBlock>();
@@ -991,7 +990,6 @@ export class TurnLifecycle {
     this.#failoverTurns.clear();
     this.#failoverRetries.clear();
     this.#emptyAnswerRetries.clear();
-    this.#emptyResultDeliveries.clear();
     this.#runningTurns.clear();
     this.#noUpdateTurns.clear();
     this.#turnPlanMarks.clear();
@@ -1802,6 +1800,7 @@ export class TurnLifecycle {
         turnId,
         provider: source.provider,
       });
+      this.#mailbox.markResultTurnUnanswered(turnId);
       dropEmptyAttempts(messages, turnId);
       return false;
     }
@@ -1873,7 +1872,7 @@ export class TurnLifecycle {
 
   #repeatsOrPrecedesResult(delivery: QueueDelivery): boolean {
     return (
-      this.#mailbox.repeatsResultOf(delivery.id, this.#emptyResultDeliveries) ||
+      this.#mailbox.repeatsUnansweredResult(delivery.id) ||
       (this.#emptyAnswerRetries.has(delivery.id) && this.#mailbox.teammateStillOnRequest(delivery))
     );
   }
@@ -4152,8 +4151,7 @@ export class TurnLifecycle {
           running,
         );
       if (failover?.context.causeCode === "empty_answer" && !channelTask)
-        for (const { delivery } of deliveries)
-          if (teammateReply(delivery)) keepNewest(this.#emptyResultDeliveries, delivery.id);
+        this.#mailbox.markResultTurnUnanswered(turnId);
       if (failover && channelRetry !== "scheduled")
         this.#showFailoverError(agentId, threadId, failover, status === "failed" && !limited);
       if (compactionFailure && compactionContinuation)

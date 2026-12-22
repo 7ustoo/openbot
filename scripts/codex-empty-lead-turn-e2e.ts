@@ -1013,7 +1013,25 @@ try {
       const results = newResults(lead.id, before);
       assert.equal(results.length, 1, "The teammate's end sends no second result after its own reply.");
       assert.deepEqual(errorsFor(lead.id, since), [], "No error shows after the teammate ends.");
-      return { progress: progress?.status, turns, results: results.map((d) => d.status) };
+      const repeated = await resendResult("TEAM-RESULT mode:progress-hold");
+      assert.deepEqual(repeated, { status: "completed", errors: [] }, "The same progress update again ends quietly.");
+      const final = await resendResult("TEAM-RESULT mode:progress-hold with the final result");
+      assert.deepEqual(
+        final,
+        { status: "failed", errors: [TEAMMATE_NO_ANSWER] },
+        "The final result keeps its warning.",
+      );
+      const all = fakeTurns().filter((turn) => turn.kind === "result" && turn.mode === "progress-hold");
+      assert.deepEqual(
+        all.slice(2).map((turn) => [turn.emptyNote === true, turn.repeatFraming === true]),
+        [
+          [false, false],
+          [false, false],
+          [true, false],
+        ],
+        `The final result runs once more and is not called handled: ${JSON.stringify(all)}`,
+      );
+      return { progress: progress?.status, turns: all, results: results.map((d) => d.status), repeated, final };
     },
   );
 

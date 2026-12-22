@@ -76,6 +76,7 @@ const RESTARTED_RESULT_KEY_PREFIX = "restarted-result:";
 const RESTARTED_TURN_KEY_PREFIX = "restarted-turn:";
 const WELCOME_PENDING_STATUSES: ReadonlySet<QueueDeliveryStatus> = new Set(["queued", "starting", "running"]);
 const KEPT_DRAFT_MAX_AGE_MS = 24 * 60 * 60_000;
+const UNANSWERED_RESULT_TURN_LIMIT = 256;
 export const KEPT_DRAFT_SWEEP_INTERVAL_MS = 60 * 60_000;
 export interface MessagingOrigin {
   linkId: string;
@@ -443,6 +444,7 @@ export class MailboxStore {
   #keptConversationStructure: ConversationStructure | undefined;
   #keptRequestHolders: KeptIndex<StoredMessage, Map<string, Set<string>>> | undefined;
   #keptAnsweredKeys: KeptIndex<StoredMessage, Set<string>> | undefined;
+  readonly #unansweredResultTurns = new Set<string>();
   #keptAgentReplyKeys: KeptIndex<StoredMessage, Set<string>> | undefined;
   #keptExecutionMessageIds: KeptIndex<StoredMessage, Set<string>> | undefined;
   #keptMessageFiles: KeptIndex<StoredMessage, FileIndex> | undefined;
@@ -3199,6 +3201,7 @@ export class MailboxStore {
     const failedRequestNotes = this.#failedRequestNoteIds();
     return deliveries.slice(0, position).some((earlier) => {
       if (earlier.status !== "completed" || earlier.turnId === null || earlier.turnId === delivery.turnId) return false;
+      if (this.#unansweredResultTurns.has(earlier.turnId)) return false;
       const answer = messages.get(earlier.messageId);
       return (
         answer !== undefined &&
@@ -3209,15 +3212,22 @@ export class MailboxStore {
     });
   }
 
-  repeatsResultOf(deliveryId: string, earlierDeliveryIds: ReadonlySet<string>): boolean {
+  markResultTurnUnanswered(turnId: string): void {
+    this.#unansweredResultTurns.add(turnId);
+    if (this.#unansweredResultTurns.size <= UNANSWERED_RESULT_TURN_LIMIT) return;
+    const [oldest] = this.#unansweredResultTurns;
+    if (oldest !== undefined) this.#unansweredResultTurns.delete(oldest);
+  }
+
+  repeatsUnansweredResult(deliveryId: string): boolean {
     const delivery = this.#deliveryById(deliveryId);
     if (!delivery) return false;
     const messages = this.#messagesById();
     const reply = messages.get(delivery.messageId);
     if (!reply || !isAnswer(reply)) return false;
     return this.#deliveriesFor(delivery.recipientAgentId).some((earlier) => {
-      if (earlier.id === delivery.id || !earlierDeliveryIds.has(earlier.id) || earlier.turnId === delivery.turnId)
-        return false;
+      if (earlier.turnId === null || earlier.turnId === delivery.turnId) return false;
+      if (!this.#unansweredResultTurns.has(earlier.turnId)) return false;
       const answer = messages.get(earlier.messageId);
       return (
         answer !== undefined &&
