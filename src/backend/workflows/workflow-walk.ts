@@ -217,8 +217,14 @@ export function startOnlySkips(
   fromNodeId: string,
 ): boolean {
   const kinds = new Map(graph.nodes.map((node) => [node.id, node.kind]));
-  const latest = new Map([...answered].filter(([id]) => scope.reused.has(id)));
-  let sequence = Math.max(0, ...[...latest.values()].map((step) => step.sequence));
+  const latest = new Map<string, StoredWorkflowStep>();
+  let sequence = 0;
+  for (const nodeId of scope.reused) {
+    const step = answered.get(nodeId);
+    if (!step) continue;
+    sequence += 1;
+    latest.set(nodeId, { ...step, sequence });
+  }
   let skippedFrom = false;
   for (let round = 0; round <= scope.nodes.size; round += 1) {
     const actions = nextActions(graph, scope.nodes, latest);

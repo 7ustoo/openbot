@@ -219,6 +219,28 @@ try {
   );
   check("the refused tool call stores no run", (await runCount(workflows, workflowId)) === before);
 
+  const soloGate = await runCauseEffect(workflows.runStep({ workflowId, nodeId: "gate", requestId: "gate-alone-1" }));
+  const soloDeadline = Date.now() + WAIT_MS;
+  const soloDone = async () =>
+    (await runCauseEffect(workflows.runs({ workflowId, limit: 50 }))).soloSteps.some(
+      (step) => step.id === soloGate.id && step.status === "done",
+    );
+  while (!(await soloDone())) {
+    if (Date.now() > soloDeadline) throw new Error("The condition did not answer alone.");
+    await new Promise((done) => setImmediate(done));
+  }
+  const afterSolo = await runCauseEffect(
+    workflows.startRun({ workflowId, requestId: "from-repair-after-solo", fromNodeId: "repair" }),
+  ).then(
+    () => null,
+    (error: unknown) => failureText(error),
+  );
+  check(
+    "after the condition ran alone with the same answer, a run from the repair step is still refused",
+    afterSolo?.includes(REFUSAL) === true && (await runCount(workflows, workflowId)) === before,
+    afterSolo,
+  );
+
   conditionAnswer = "yes";
   const fromGate = (
     await runCauseEffect(workflows.startRun({ workflowId, requestId: "from-gate-1", fromNodeId: "gate" }))
