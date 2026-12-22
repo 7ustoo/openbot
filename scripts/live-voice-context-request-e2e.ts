@@ -881,12 +881,20 @@ try {
     "A new request with a late transcript is still sent.",
   );
   const sameWordsAndVoice = await requestsOf(() => {
-    handoff("Book a plane.");
-    handoff("Book a plane.");
+    for (const text of ["Book a plane.", "Book a plane now.", "Book a plane."]) handoff(text);
     server.userSays("Book a plane.");
     server.voiceSays("Okay.");
   });
   assert.deepEqual(sameWordsAndVoice, ["Book a plane."], "The words of a waiting new request do not block it.");
+  performance.now = () => now() + 60_000;
+  assert.deepEqual(
+    await deliveriesOf(() => {
+      for (const text of ["Book a plane now.", "Book a plane."]) handoff(text);
+    }),
+    [],
+    "The other words of the handoff are still known after the send.",
+  );
+  performance.now = now;
   answer = { success: false, text: "The gate is closed." };
   performance.now = () => now() + 60_000;
   assert.deepEqual(
