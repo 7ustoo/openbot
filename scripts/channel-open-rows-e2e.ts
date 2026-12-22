@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -79,6 +79,7 @@ const answer = (message) => {
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
       running.set(turnId, { threadId: params.threadId });
+      fs.appendFileSync(RELEASE + "-prompts", JSON.stringify(text) + "\\n");
       if (text.includes("RETRY-") && !text.includes("Select the channel members")) {
         const itemId = "cut-" + turnId;
         const thread = { threadId: params.threadId, turnId };
@@ -208,6 +209,7 @@ async function createAgent(name: string) {
 
 async function createChannel(name: string) {
   const lead = await createAgent(`Lead ${name}`);
+  const helper = await createAgent(`Helper ${name}`);
   const channelId = randomUUID();
   await runCauseEffect(
     host.agents.channels.command(
@@ -215,7 +217,13 @@ async function createChannel(name: string) {
         type: "save",
         operationId: randomUUID(),
         channelId,
-        draft: { name, title: "", instructions: "", members: [{ agentId: lead.id }], leadAgentId: lead.id },
+        draft: {
+          name,
+          title: "",
+          instructions: "",
+          members: [{ agentId: lead.id }, { agentId: helper.id }],
+          leadAgentId: lead.id,
+        },
       },
       person,
     ),
@@ -223,7 +231,7 @@ async function createChannel(name: string) {
   return channelId;
 }
 
-async function send(channelId: string, text: string) {
+async function send(channelId: string, text: string, recipientAgentId: string | null = null) {
   await runCauseEffect(
     host.agents.channels.command(
       {
@@ -231,7 +239,7 @@ async function send(channelId: string, text: string) {
         operationId: randomUUID(),
         channelId,
         text,
-        recipientAgentId: null,
+        recipientAgentId,
         replyToMessageId: null,
         attachmentDraftIds: [],
       },
@@ -315,6 +323,21 @@ async function runScenario(name: string, followUps: readonly string[], how: "don
   return channelId;
 }
 
+async function stoppedNotesStayInContext(channelId: string) {
+  const { store } = host.agents.channels;
+  const helper = store.get(channelId).members[1];
+  const note = rows(channelId).find(({ message }) => message.text.startsWith("Working on "))?.message.text;
+  assert.ok(helper && note);
+  const request = "Say what is left to do.";
+  await send(channelId, request, helper.agentId);
+  const prompt = await waitFor("stopped: the prompt of the other agent", () =>
+    readFileSync(`${release}-prompts`, "utf8")
+      .split("\n")
+      .find((line) => line.includes(request)),
+  );
+  check("stopped: another agent still gets the notes of the stopped turn", prompt.includes(note), { note });
+}
+
 async function cutAnswerIsNoAnswer(name: string) {
   const channelId = await createChannel(name);
   await send(channelId, `RETRY-${name} build the page`);
@@ -359,7 +382,7 @@ const sameJson = (left: unknown, right: unknown) => JSON.stringify(left) === JSO
 
 try {
   await runCauseEffect(host.agents.initialize());
-  const [, followed] = await Promise.all([
+  const [, followed, , , stopped] = await Promise.all([
     runScenario("control", [], "done"),
     runScenario("follow-up", ["use a blue title"], "done"),
     runScenario("two-follow-ups", ["use a blue title", "add a footer"], "done"),
@@ -367,6 +390,7 @@ try {
     runScenario("stopped", ["use a blue title"], "stop"),
     cutAnswerIsNoAnswer("cut-answer"),
   ]);
+  await stoppedNotesStayInContext(stopped);
   await leftOpenByAnOlderVersion(followed);
   report.passed = report.checks.every((entry) => entry.passed);
 } catch (error) {
