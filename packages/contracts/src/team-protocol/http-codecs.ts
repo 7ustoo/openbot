@@ -72,7 +72,6 @@ export interface TeamHttpCodecOptions {
   agentSetupGuide?: boolean;
   memoryChanges?: boolean;
   turnStartedAt?: boolean;
-  turnTrace?: boolean;
   queueHold?: boolean;
   queueHoldSignIn?: boolean;
   queueWelcome?: boolean;

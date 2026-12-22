@@ -11,11 +11,11 @@ import {
   TEAM_BOOTSTRAP_CAPABILITIES,
   TEAM_CURRENT_CAPABILITIES,
   TEAM_TURN_STARTED_AT_CAPABILITY,
-  TEAM_TURN_TRACE_CAPABILITY,
   teamCapabilitiesForProtocol,
   teamCapabilityHeaders,
 } from "@openbot/contracts/team-protocol/current";
 import { teamHttpCodec } from "@openbot/contracts/team-protocol/http-codecs";
+import { TEAM_REPLY_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/reply-steps-v1";
 import { encodeTeamProtocolV8BaseCurrentEvent } from "@openbot/contracts/team-protocol/v8-base-adapter";
 import {
   createTeamProtocolV8Event,
@@ -35,6 +35,7 @@ import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import { SidebarLayoutStore } from "../src/backend/sidebar-layout-store";
+import { decodeRemoteBody } from "../src/main/remote-server-http";
 import type { TeamApiBrowser } from "../src/main/team-api/dependencies";
 import { createTurnSteps } from "../src/renderer/src/features/conversation/turn-steps";
 
@@ -474,12 +475,21 @@ try {
       "conversation.seeded",
     );
     const token = await login();
-    const without = teamCapabilitiesForProtocol(10).filter((item) => item !== TEAM_TURN_TRACE_CAPABILITY);
+    const without = teamCapabilitiesForProtocol(10).filter((item) => item !== TEAM_REPLY_STEPS_CAPABILITY);
+    let received: ConversationMessage | undefined;
     for (const path of [pagePath, TEAM_API_ROUTES.agent.conversation(agent.id)]) {
       const currentPage = await call("GET", path, { token });
       assert.equal(currentPage.status, 200);
-      const decoded = http.decodeResponse("GET", path, 200, currentPage.body);
-      const received = decodedMessages(decoded).find((row) => row.id === reply.id);
+      const decoded = decodeRemoteBody(
+        "GET",
+        path,
+        200,
+        currentPage.body,
+        TEAM_PROTOCOL_V10,
+        teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10),
+        (value) => value,
+      );
+      received = decodedMessages(decoded).find((row) => row.id === reply.id);
       assert.deepEqual(received?.trace, trace);
       assert.ok(!JSON.stringify(currentPage.body).includes("fixture-value"));
       for (const input of [{ capabilities: without }, { protocol: 9 }]) {
@@ -493,22 +503,6 @@ try {
         assert.ok(!JSON.stringify(previous.body).includes('"trace"'));
       }
     }
-    const traced = { ...page, messages: [reply], references: { [reply.id]: reply } };
-    const options = { turnTrace: true };
-    const rtc = encodeTeamProtocolV8WebRtcHttpResponse("GET", pagePath, 200, traced, options);
-    const result = decodeTeamProtocolV8WebRtcHttpResponse("GET", pagePath, 200, rtc);
-    assert.deepEqual(decodedMessages(result)[0]?.trace, trace);
-    const wire = encodeTeamProtocolV8BaseCurrentEvent({ type: "conversation-page", page: traced }, options);
-    assert.ok(wire);
-    assert.ok(!wire.includes("fixture-value"));
-    const frame = createTeamProtocolV8Event(1, JSON.parse(wire), options);
-    const read = decodeTeamProtocolV8CurrentEvent(frame);
-    assert.ok(read.status === "known" && read.event.type === "conversation-page");
-    assert.deepEqual(read.event.page.references[reply.id]?.trace, trace);
-    const invalid = JSON.parse(wire);
-    invalid.page.messages[0].trace.modelRequests = -1;
-    assert.throws(() => createTeamProtocolV8Event(1, invalid, options));
-    const received = read.event.page.messages[0];
     assert.ok(received?.trace);
     const spansFor = (message: ConversationMessage) =>
       createRoot((dispose) => {

@@ -5,9 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
-import type { TeamClientKind } from "@openbot/contracts/team-protocol/client-kind-v1";
 import {
-  TEAM_TURN_TRACE_CAPABILITY,
   TEAM_WEB_CLIENT_PROTOCOL,
   teamCapabilitiesForProtocol,
   teamCapabilityLists,
@@ -212,10 +210,6 @@ function requestPath(data: string): string | null {
 function requestHasCapabilities(data: string): boolean {
   const frame = jsonRecord(data);
   return frame?.type === "request" && isDynamicRecord(frame.payload) && frame.payload.capabilities !== undefined;
-}
-
-function asksForTraces(frames: readonly { data: string | ArrayBuffer }[]): boolean {
-  return frames.some(({ data }) => isString(data) && data.includes(`"${TEAM_TURN_TRACE_CAPABILITY}"`));
 }
 
 class HostLoopbackBridge extends TeamWebRtcBridge {
@@ -1082,7 +1076,7 @@ async function measureSharedPeerEarlyEvents(host: HostContext) {
   return outcome;
 }
 
-async function measureSharedPeerInlineCapabilities(host: HostContext, clientKind: TeamClientKind) {
+async function measureSharedPeerInlineCapabilities(host: HostContext) {
   const signal = Bun.serve<{ id: number }>({
     port: 0,
     hostname: "127.0.0.1",
@@ -1142,7 +1136,7 @@ async function measureSharedPeerInlineCapabilities(host: HostContext, clientKind
     },
     {
       clientProtocol: TEAM_WEB_CLIENT_PROTOCOL,
-      clientKind,
+      clientKind: "web",
       wireSavings: true,
       conditionalReads: true,
       syncOnlyReload: true,
@@ -1172,7 +1166,6 @@ async function measureSharedPeerInlineCapabilities(host: HostContext, clientKind
   const rpcRequests = link.toHost.filter((frame) => frame.channel === "rpc" && requestPath(frame.data) !== null);
   const outcome = {
     connectedOk: connected.ok,
-    asksForTraces: asksForTraces(link.toHost),
     readOk: firstRead.ok,
     readStatus: firstRead.status ?? null,
     rpcRequests: rpcRequests.length,
@@ -1463,9 +1456,7 @@ try {
   result.outage = outage;
   const desktopEarly = await measureDesktopEarlyEvents(host);
   const sharedEarly = await measureSharedPeerEarlyEvents(host);
-  const sharedInlineCaps = await measureSharedPeerInlineCapabilities(host, "web");
-  const phoneInlineCaps = await measureSharedPeerInlineCapabilities(host, "phone");
-  const extensionInlineCaps = await measureSharedPeerInlineCapabilities(host, "extension");
+  const sharedInlineCaps = await measureSharedPeerInlineCapabilities(host);
   result.earlyEvents = { desktop: desktopEarly, shared: sharedEarly };
   result.inlineCapabilityAck = sharedInlineCaps;
   check(
@@ -1531,14 +1522,6 @@ try {
         requestsWithCapabilities,
       })),
     ),
-  );
-  check(
-    "only clients with a Trace view ask for traces",
-    [sharedInlineCaps, phoneInlineCaps, extensionInlineCaps].every((run) => run.connectedOk && run.readOk) &&
-      sharedInlineCaps.asksForTraces &&
-      !phoneInlineCaps.asksForTraces &&
-      !extensionInlineCaps.asksForTraces,
-    JSON.stringify({ web: sharedInlineCaps, phone: phoneInlineCaps, extension: extensionInlineCaps }),
   );
   check(
     "shared peer with wireSavings omits capability list on first RPC after inline auth-confirmed",

@@ -58,7 +58,6 @@ import {
 } from "./remote-desktop-setup-v1";
 import { withConversationSubagents } from "./subagents-v1";
 import { withConversationTurnStarts } from "./turn-started-at-v1";
-import { withConversationTraces } from "./turn-trace-v1";
 import { withConversationUiBlocks } from "./ui-blocks-v1";
 import { withUsageGroups } from "./usage-groups-v1";
 import { withUsageReadFailedReason } from "./usage-read-failed-reason-v1";
@@ -212,7 +211,6 @@ export function encodeTeamProtocolV8CurrentHttpResponse(
     agentSetupGuide?: boolean;
     memoryChanges?: boolean;
     turnStartedAt?: boolean;
-    turnTrace?: boolean;
     queueHold?: boolean;
     queueHoldSignIn?: boolean;
     queueWelcome?: boolean;
@@ -232,7 +230,6 @@ export function encodeTeamProtocolV8CurrentHttpResponse(
     agentSetupGuide,
     memoryChanges,
     turnStartedAt,
-    turnTrace,
     queueHold,
     queueHoldSignIn,
     queueWelcome,
@@ -256,7 +253,6 @@ export function encodeTeamProtocolV8CurrentHttpResponse(
   const withPending = agentPendingRuntime && isAgentListRoute(method, path);
   const withGuide = agentSetupGuide && isAgentSummaryRoute(method, path);
   const withMemory = memoryChanges && isConversationRoute(method, path);
-  const withTraces = turnTrace && isConversationRoute(method, path);
   const withTurnStarts = turnStartedAt && isConversationRoute(method, path);
   if (
     !withUsage &&
@@ -270,8 +266,7 @@ export function encodeTeamProtocolV8CurrentHttpResponse(
     !withPending &&
     !withGuide &&
     !withMemory &&
-    !withTurnStarts &&
-    !withTraces
+    !withTurnStarts
   )
     return encoded;
   let output: TeamProtocolV8BaseJsonValue = parseJsonValue(encoded);
@@ -287,7 +282,6 @@ export function encodeTeamProtocolV8CurrentHttpResponse(
   if (withPending) output = withAgentPendingRuntimes(output, value, true);
   if (withGuide) output = withAgentSetupGuide(output, value);
   if (withMemory) output = withConversationMemoryChanges(output, value);
-  if (withTraces) output = withConversationTraces(output, value);
   if (withTurnStarts) output = withConversationTurnStarts(output, value);
   return JSON.stringify(output);
 }
@@ -370,7 +364,7 @@ export function decodeTeamProtocolV8CurrentHttpResponse(
     : decoded;
   const withExtent = isHistoryExtentRoute(method, path) ? withPageHistoryExtent(withUsage, value) : withUsage;
   if (!isConversationRoute(method, path)) return withExtent;
-  const withStarts = withConversationTurnStarts(
+  return withConversationTurnStarts(
     withConversationMemoryChanges(
       withConversationVideoGeneration(
         withConversationPromptMultiSelect(
@@ -383,7 +377,6 @@ export function decodeTeamProtocolV8CurrentHttpResponse(
     ),
     value,
   );
-  return withConversationTraces(withStarts, value);
 }
 
 function decodeFrozenResponse(
