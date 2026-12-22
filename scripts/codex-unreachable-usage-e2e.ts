@@ -197,6 +197,14 @@ try {
   assert.equal(timedOut.connectionError, lost.connectionError);
   report.cases.push({ name: "a Retry that times out keeps the row and the error", details: timedOut });
 
+  const row = codex();
+  assert.ok(row);
+  const paused = { ...row, message: sourceText("error.provider.startPaused", { provider: "ChatGPT" }) };
+  const tryAgain = sourceText("error.provider.serviceUnreachableTryAgain", { provider: "ChatGPT" });
+  assert.equal(keepConnectionErrors(connectionErrors, [paused]).get("codex"), tryAgain);
+  assert.equal(keepConnectionErrors(undefined, [paused]).size, 0, "A pause with no lost service shows no error.");
+  report.cases.push({ name: "the error stays when OpenBot stops the automatic retries", details: { tryAgain } });
+
   const usage = await runCauseEffect(agents.getUsage());
   const afterEvent = planLimitRows(withUsageEvent(usage, usage)).find((row) => row.provider === "codex");
   assert.equal(afterEvent?.unavailable, "readFailed", "A usage event keeps the unavailable row on the phone.");
