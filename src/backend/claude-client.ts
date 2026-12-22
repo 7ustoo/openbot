@@ -3307,13 +3307,6 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     }
     next.activeTurn = turn;
     this.#threads.holdForTurn(next);
-    if (previous.appliedPromptSuggestions === false) {
-      const muted = yield* providerCall(() => next.query.applyFlagSettings({ promptSuggestionEnabled: false })).pipe(
-        Effect.as(true),
-        Effect.catch(() => Effect.succeed(false)),
-      );
-      if (muted) next.appliedPromptSuggestions = false;
-    }
     if (turn.stopRequested) {
       this.#turnContext.resend(next.id);
       return yield* this.#completeTurn(next, "interrupted", null);
@@ -3345,6 +3338,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       yield* this.#saveTurnDrop(previous.id, { resumeSessionAt: anchor, resumeDropsTurn: refusedPrompt });
     yield* this.#threads.wake(previous.id).pipe(toProviderClientOperationError);
     yield* this.#forgetTurnDrop(previous.id);
+    const next = this.#threads.get(previous.id);
+    if (!next || previous.appliedPromptSuggestions !== false) return;
+    const muted = yield* providerCall(() => next.query.applyFlagSettings({ promptSuggestionEnabled: false })).pipe(
+      Effect.as(true),
+      Effect.catch(() => Effect.succeed(false)),
+    );
+    if (muted) next.appliedPromptSuggestions = false;
   });
 
   readonly #consume = Effect.fn("ClaudeAgentClient.consume")(function* (
