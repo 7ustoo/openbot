@@ -42,6 +42,7 @@ import {
 } from "./mcp-approval-relay";
 import { McpOperationError, mcpCall, mcpSync } from "./mcp-effects";
 import type { McpScopeRefusal } from "./mcp-oauth-provider";
+import { redirectStaysOnServer } from "./mcp-redirects";
 import { repairToolListMessage } from "./mcp-tool-schemas";
 import { handleMicrosoftGraphMcpRequest } from "./microsoft-graph-mcp";
 
@@ -768,7 +769,6 @@ const send = Effect.fn("McpOAuthProxy.send")(function* (
       signal: controller.signal,
     });
   }
-  const origin = new URL(target.url).origin;
   let url = new URL(target.url);
   url.hash = "";
   for (let hop = 0; ; hop += 1) {
@@ -785,7 +785,7 @@ const send = Effect.fn("McpOAuthProxy.send")(function* (
       location && (answer.status === 307 || answer.status === 308) && URL.canParse(location, url)
         ? new URL(location, url)
         : null;
-    if (!next || next.origin !== origin || hop >= MAX_REDIRECTS)
+    if (!next || !redirectStaysOnServer(url, next) || hop >= MAX_REDIRECTS)
       return yield* new McpOperationError({ cause: new Error("The MCP server redirected to another address.") });
     url = next;
   }

@@ -547,7 +547,7 @@ const LEFT_OUT_TOOLS_NEXT =
   "The server describes the input of the tools in leftOutTools in a form that Claude Code refuses, so OpenBot leaves them out and the other tools work. Tell the user that these tools stay unavailable until the maker of the server fixes them.";
 
 const REFUSED_TOOLS_NEXT =
-  "Claude Code refuses the tool list of this server because of the tools in refusedTools, so no tool of this server loads in this chat. Tell the user that the maker of the server must fix these tools.";
+  "Claude Code does not load the tools in refusedTools. Some Claude Code versions and setups then load no tool of this server. Tell the user that the maker of the server must fix these tools.";
 
 function toolRepairs(
   servers: AgentMcpServers,

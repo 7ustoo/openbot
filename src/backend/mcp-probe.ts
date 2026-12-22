@@ -51,6 +51,7 @@ import {
   usableMcpServer,
 } from "./mcp-provider-shapes";
 import { redactMcpSecrets, redactMcpValues } from "./mcp-redaction";
+import { redirectStaysOnServer } from "./mcp-redirects";
 import { repairToolList } from "./mcp-tool-schemas";
 import { withMicrosoftGraphMcpFetch } from "./microsoft-graph-mcp";
 import { UNTRUSTED_CERTIFICATE_CODES } from "./tls-certificate-errors";
@@ -621,12 +622,12 @@ function handoffUrl(server: ResolvedMcpServer): string {
 
 function challengeRecordingFetch(onChallenge: (challenge: McpChallenge) => void, resource: string): FetchLike {
   const run = withMicrosoftGraphMcpFetch(fetchAgainWhenNotConnected, resource);
+  let first: URL | undefined;
   return async (input, init) => {
+    const requested = new URL(input);
+    first ??= requested;
+    if (!redirectStaysOnServer(first, requested)) throw new Error("The MCP server redirected to another address.");
     const response = await refuseBotProtection(await run(input, init), input);
-    if (response.redirected && URL.canParse(response.url) && new URL(response.url).origin !== new URL(input).origin) {
-      await response.body?.cancel();
-      throw new Error("The MCP server redirected to another address.");
-    }
     if (response.status === 401 || response.status === 403) {
       const challenge = response.headers.get("www-authenticate") ?? "";
       const bearer = /(?:^|,)\s*bearer\b/iu.test(challenge);

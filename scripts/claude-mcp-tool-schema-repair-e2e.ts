@@ -119,6 +119,19 @@ await new Promise<void>((done) => redirector.listen(0, "127.0.0.1", done));
 const redirectorAddress = redirector.address();
 assert(redirectorAddress && typeof redirectorAddress !== "string");
 const movedBase = `http://127.0.0.1:${redirectorAddress.port}`;
+const UPGRADE_HOST = "upgrade.test";
+const realFetch = globalThis.fetch;
+async function upgradeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const url = new URL(input instanceof Request ? input.url : input);
+  if (url.hostname !== UPGRADE_HOST) return realFetch(input, init);
+  if (url.protocol === "http:") {
+    const location = `https://${UPGRADE_HOST}/broken`;
+    if (init?.redirect === "manual") return new Response(null, { status: 308, headers: { location } });
+    return upgradeFetch(location, init);
+  }
+  return realFetch(`${base}${url.pathname}`, init);
+}
+globalThis.fetch = Object.assign(upgradeFetch, { preconnect: realFetch.preconnect });
 
 function asTransport(inner: StreamableHTTPClientTransport): Transport {
   const transport: Transport = {
@@ -233,6 +246,7 @@ try {
   const brokenEvents = save("broken-events", "/broken-events");
   const slow = save("slow-broken", "/slow-broken");
   const moved = save("moved", "/mcp", movedBase);
+  const upgraded = save("upgraded", "/mcp", `http://${UPGRADE_HOST}`);
 
   const before = await strictList(broken.url, { "X-Api-Key": API_KEY });
   assert("error" in before, "a strict client must refuse the broken list without the repair");
@@ -286,6 +300,18 @@ try {
   assert("url" in healthy && !healthy.proxied && healthy.url === good.url);
   checks.push({ name: "Codex agents and healthy servers keep the direct path", evidence: { codex, healthy } });
 
+  const upgradedEndpoint = await runCauseEffect(gateway.endpoint(upgraded, "agent-claude"));
+  assert("url" in upgradedEndpoint && upgradedEndpoint.proxied && upgradedEndpoint.authorization);
+  const upgradedList = await strictList(upgradedEndpoint.url, {
+    Authorization: `Bearer ${upgradedEndpoint.authorization}`,
+  });
+  assert(!("error" in upgradedList), `the upgraded server must load: ${JSON.stringify(upgradedList)}`);
+  assert.deepEqual(upgradedList.tools, ["echo_text", "untyped_input", "loose_fields"]);
+  checks.push({
+    name: "a server that redirects from http to https on the same host loads through the repair route",
+    evidence: { proxied: upgradedEndpoint.proxied, tools: upgradedList.tools },
+  });
+
   const movedProbe = await Effect.runPromise(inspectMcpServer(moved, 10_000));
   assert.match(movedProbe.error ?? "", /307/u, "the probe must not follow a redirect to another origin");
   const movedEndpoint = await runCauseEffect(gateway.endpoint(moved, "agent-claude"));
@@ -318,6 +344,7 @@ try {
   database.close();
   server.close();
   redirector.close();
+  globalThis.fetch = realFetch;
   await rm(folder, { recursive: true, force: true });
 }
 
