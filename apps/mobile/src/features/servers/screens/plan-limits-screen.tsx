@@ -1,5 +1,10 @@
-import { agentProviderName } from "@openbot/contracts/ipc";
-import { type PlanLimitListedWindow, usagePaceRemainingPercent } from "@openbot/team-client/plan-limits";
+import { type AgentProviderId, agentProviderName } from "@openbot/contracts/ipc";
+import {
+  keepConnectionErrors,
+  type PlanLimitListedWindow,
+  usagePaceRemainingPercent,
+} from "@openbot/team-client/plan-limits";
+import { useMutation } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
@@ -17,7 +22,9 @@ import {
   planLimitWindowKey,
   usePlanLimits,
 } from "@/features/servers/model/plan-limits";
+import { useProviderAdmin, useServerProviderStatus } from "@/features/servers/model/use-server-providers";
 import { SettingsContent, SettingsNote, SettingsSection } from "@/features/settings/components/settings-content";
+import { RetryLine } from "@/shared/components/states/state-views";
 import { useText } from "@/shared/lib/text";
 
 const RING_SIZE = 34;
@@ -25,7 +32,9 @@ const RING_SIZE = 34;
 export function PlanLimitsScreen() {
   const { t } = useText();
   const { serverId } = useLocalSearchParams<{ serverId: string }>();
-  const { rows, notReported, accounts, loading } = usePlanLimits(serverId);
+  const { rows, notReported, accounts, loading, refresh } = usePlanLimits(serverId);
+  const providerStatus = useServerProviderStatus(serverId);
+  const connectionErrors = keepConnectionErrors(undefined, providerStatus.data?.providers ?? []);
   const lowest = lowestPlanLimitsFirst(rows);
   return (
     <SettingsContent>
@@ -40,9 +49,18 @@ export function PlanLimitsScreen() {
           </View>
           {row.unavailable ? (
             <View className="px-4 py-3">
-              <Typography.Paragraph className="text-grouped-secondary">
-                {planLimitUnavailableText(row.unavailable, t)}
-              </Typography.Paragraph>
+              {row.unavailable === "readFailed" && row.accountId === null && connectionErrors.has(row.provider) ? (
+                <ProviderConnectionError
+                  serverId={serverId}
+                  provider={row.provider}
+                  error={connectionErrors.get(row.provider) ?? ""}
+                  onRetried={() => Promise.all([providerStatus.refetch(), refresh()])}
+                />
+              ) : (
+                <Typography.Paragraph className="text-grouped-secondary">
+                  {planLimitUnavailableText(row.unavailable, t)}
+                </Typography.Paragraph>
+              )}
             </View>
           ) : null}
           {row.listedWindows.map((window, index) => (
@@ -66,6 +84,36 @@ export function PlanLimitsScreen() {
         </SettingsSection>
       ))}
     </SettingsContent>
+  );
+}
+
+function ProviderConnectionError({
+  serverId,
+  provider,
+  error,
+  onRetried,
+}: {
+  serverId: string;
+  provider: AgentProviderId;
+  error: string;
+  onRetried: () => Promise<unknown>;
+}) {
+  const { sourceText, errorMessage } = useText();
+  const { admin } = useProviderAdmin(serverId);
+  const retryProvider = admin?.retry;
+  const retry = useMutation({
+    mutationFn: async (run: (provider: AgentProviderId) => Promise<void>) => {
+      await run(provider);
+      await onRetried();
+    },
+  });
+  const message = sourceText(error);
+  return (
+    <RetryLine
+      message={retry.isError ? errorMessage(retry.error, message) : message}
+      retrying={retry.isPending}
+      {...(retryProvider ? { onRetry: () => retry.mutate(retryProvider) } : {})}
+    />
   );
 }
 

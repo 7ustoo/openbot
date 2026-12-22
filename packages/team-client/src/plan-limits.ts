@@ -3,9 +3,11 @@ import {
   type AccountUsageLimit,
   type AccountUsageWindow,
   type AgentProviderId,
+  type AgentProviderStatus,
   accountUsageCoversModel,
   accountUsageHasReading,
   agentProviderDescriptor,
+  agentProviderName,
   DEFAULT_PROVIDER_ACCOUNT_ID,
   decodeUsageCredits,
   type HostProviderAccounts,
@@ -19,6 +21,7 @@ import {
 import { decodeRecord } from "@openbot/contracts/ipc-decoding";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { USAGE_CREDITS_ROUTES } from "@openbot/contracts/team-protocol/usage-credits-v1";
+import { sourceText, sourceTextValues } from "@openbot/i18n/source";
 import { Effect, Schema } from "effect";
 import { listProviderAccounts, providerAccountUsage } from "./team-admin-requests";
 import type { TeamApiRequest } from "./team-api-requests";
@@ -140,6 +143,30 @@ function limitWindows(limit: AccountUsageLimit): PlanLimitWindow[] {
 function unavailableReading(limit: AccountUsageLimit): PlanLimitUnavailable | null {
   if (limit.readFailed === true) return "readFailed";
   return limit.accountId === undefined ? null : "noReading";
+}
+
+type ProviderConnectionStatus = Pick<AgentProviderStatus, "id" | "off" | "state" | "message">;
+
+export type ProviderConnectionErrors = ReadonlyMap<AgentProviderId, string>;
+
+export function providerConnectionError({ id, off, state, message }: ProviderConnectionStatus): string | null {
+  if (off || state !== "error" || !message) return null;
+  if (sourceTextValues(message, "error.provider.serviceUnreachable")) return message;
+  return sourceTextValues(message, "error.provider.serviceUnreachableRefresh")
+    ? sourceText("error.provider.serviceUnreachableTryAgain", { provider: agentProviderName(id) })
+    : null;
+}
+
+export function keepConnectionErrors(
+  kept: ProviderConnectionErrors | undefined,
+  providers: readonly ProviderConnectionStatus[],
+): ProviderConnectionErrors {
+  return new Map(
+    providers.flatMap((status): [AgentProviderId, string][] => {
+      const error = status.state === "checking" && !status.off ? kept?.get(status.id) : providerConnectionError(status);
+      return error ? [[status.id, error]] : [];
+    }),
+  );
 }
 
 export function planLimitRows(usage: AccountUsage | null | undefined): PlanLimitRow[] {
