@@ -421,16 +421,13 @@ try {
   );
   checks.push({ name: "the key header reaches the server, the proxy bearer does not", evidence: { refusedKeys } });
 
-  const remoteProxy = "http://proxy.example.com:3128";
   const bypass = (env: Record<string, string>) => claudeLoopbackBypass((name) => env[name]);
-  assert.deepEqual(bypass({}), {});
-  assert.deepEqual(bypass({ NO_PROXY: "a.test" }), {});
-  assert.deepEqual(bypass({ HTTPS_PROXY: remoteProxy }), { no_proxy: "127.0.0.1", NO_PROXY: "127.0.0.1" });
-  assert.deepEqual(bypass({ ALL_PROXY: remoteProxy, NO_PROXY: "a.test, .b.test" }), {
+  assert.deepEqual(bypass({}), { no_proxy: "127.0.0.1", NO_PROXY: "127.0.0.1" });
+  assert.deepEqual(bypass({ NO_PROXY: "a.test, .b.test" }), {
     no_proxy: "a.test,.b.test,127.0.0.1",
     NO_PROXY: "a.test,.b.test,127.0.0.1",
   });
-  assert.deepEqual(bypass({ http_proxy: remoteProxy, no_proxy: "*" }), { no_proxy: "*", NO_PROXY: "*" });
+  assert.deepEqual(bypass({ no_proxy: "*" }), { no_proxy: "*", NO_PROXY: "*" });
   const behindProxy = await realClaudeBehindProxy(gateway, broken, join(folder, "behind-proxy"));
   if (behindProxy !== null) {
     assert.deepEqual(behindProxy.tools, ["echo_text", "icon_theme", "loose_fields", "untyped_input"]);
