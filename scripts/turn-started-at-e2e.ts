@@ -451,6 +451,14 @@ try {
           endedAt: later(start, 600),
           durationMs: 200,
         },
+        {
+          id: "search",
+          kind: "tool" as const,
+          text: "Search",
+          startedAt: later(start, 3000),
+          endedAt: later(start, 3500),
+          durationMs: 500,
+        },
         { id: "text", kind: "message" as const, startedAt: later(start, 7000), endedAt: later(start, 7000) },
         { id: "missing", kind: "tool" as const, text: "Check", startedAt: later(start, 8000), endedAt: null },
         { id: "final", kind: "message" as const, startedAt: later(start, 9000), endedAt: later(start, 9000) },
@@ -535,16 +543,16 @@ try {
     assert.ok(tool?.end);
     assert.equal(tool.end - tool.start, 200);
     assert.equal(spans.find((row) => row.id === "missing")?.durationMs, null);
-    assert.deepEqual(
-      spans.flatMap((row) => (row.kind === "waiting" && row.end ? [row.end - row.start] : [])),
-      [6800, 1000],
-    );
+    const text = spans.find((row) => row.id === "text");
+    assert.deepEqual([text?.start, text?.end], [Date.parse(start) + 3500, Date.parse(start) + 7000]);
+    const waits = spans.flatMap((row) => (row.kind === "waiting" && row.end ? [row.end - row.start] : []));
+    assert.deepEqual(waits, [2800, 1000]);
     const { trace: _trace, ...legacy } = received;
     const fallback = spansFor(legacy);
     assert.equal(fallback[0]?.modelRequests, undefined);
     assert.equal(fallback.find((row) => row.id === "read")?.durationMs, null);
     assert.equal(fallback.find((row) => row.kind === "waiting")?.end, Date.parse(reply.createdAt));
-    return { requests: spans[0]?.modelRequests, toolMs: tool.end - tool.start, waits: [6800, 1000] };
+    return { requests: spans[0]?.modelRequests, toolMs: tool.end - tool.start, waits };
   });
 
   await step("a malformed start fails closed", () => {

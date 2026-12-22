@@ -96,11 +96,17 @@ function storedSpans(
     else if (step.kind === "progress") lines.push(step);
   }
   const spans: TraceSpan[] = [];
+  const traceStart = Date.parse(trace.startedAt);
+  let previousEnd = Number.isFinite(traceStart) ? traceStart : Number.NEGATIVE_INFINITY;
   for (const step of trace.steps) {
-    const start = Date.parse(step.startedAt);
-    if (!Number.isFinite(start)) continue;
+    const started = Date.parse(step.startedAt);
+    if (!Number.isFinite(started)) continue;
     const ended = Date.parse(step.endedAt ?? "");
-    const end = Math.max(start, Number.isFinite(ended) ? ended : turnEnd);
+    const recordedEnd = Math.max(started, Number.isFinite(ended) ? ended : turnEnd);
+    const end = Math.min(recordedEnd, started + (step.durationMs ?? Number.POSITIVE_INFINITY));
+    const whole = step.kind !== "tool" && end === started;
+    const start = whole && Number.isFinite(previousEnd) ? Math.min(previousEnd, started) : started;
+    previousEnd = Math.max(previousEnd, end);
     const failed = step.failed === true;
     if (step.kind === "reasoning") {
       const title = thoughtTitle(thoughts.get(step.id) ?? "");
@@ -126,7 +132,6 @@ function storedSpans(
         span.durationMs = null;
       } else if (step.durationMs !== undefined) {
         span.durationMs = step.durationMs;
-        span.end = Math.min(end, start + step.durationMs);
       }
       if (failed && step.error) span.error = step.error;
       if (step.recipientAgentIds?.length) {
