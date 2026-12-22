@@ -47,6 +47,7 @@ const WORD = /[\p{L}\p{N}]/u;
 const SILENT_RECORDING_MS = 4_000;
 const TURN_MAXIMUM_SECONDS = 120;
 const RESTART_QUIET_MS = 600;
+const SILENT_REPLY_LEVEL = 0.1;
 const RECORDING_SLICE_MS = 1_200;
 const DIGITAL_SILENCE_DB = -90;
 const SILENT_MICROPHONE_MS = 8_000;
@@ -116,7 +117,8 @@ interface Turn extends Recording {
   timers: Array<ReturnType<typeof setInterval>>;
   spoke: boolean;
   roomNoise: boolean;
-  heardAt: number | undefined;
+  heardOverReplyAt: number | undefined;
+  keptFromReply: boolean;
 }
 
 export function createVoiceConversation(deps: VoiceConversationDeps) {
@@ -260,7 +262,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     if (agent.serverId !== deps.serverId || agent.agentId !== deps.agentId) return;
     if (followingReplies > 0) followingReplies -= 1;
     else if (held) heldReplyEnded = true;
-    else if (step === "waiting") resumeListening(heardSpeechRecently(turn));
+    else if (step === "waiting") resumeListening(userSpeaksOverReplyEnd(turn));
     if (end === "failed" && online)
       setState((draft) => {
         draft.error = currentText().t("conversation.voice.replyFailed");
@@ -424,8 +426,9 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     await openTurn(own);
   }
 
-  function heardSpeechRecently(current: Turn | undefined): boolean {
-    return current?.heardAt !== undefined && performance.now() - current.heardAt < RESTART_QUIET_MS;
+  function userSpeaksOverReplyEnd(current: Turn | undefined): boolean {
+    const heardAt = current?.heardOverReplyAt;
+    return heardAt !== undefined && performance.now() - heardAt < RESTART_QUIET_MS;
   }
 
   function resumeListening(keepRecording = false): void {
@@ -434,7 +437,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       return;
     }
     turn.own = ++generation;
-    if (!turn.spoke && !keepRecording) restartRecording(turn);
+    if (keepRecording) turn.keptFromReply = true;
+    else if (!turn.spoke) restartRecording(turn);
     setStep("listening");
     setState((draft) => {
       draft.heard = "";
@@ -523,7 +527,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       startedAt: performance.now(),
       spoke: false,
       roomNoise: false,
-      heardAt: undefined,
+      heardOverReplyAt: undefined,
+      keptFromReply: false,
       heldCheck: undefined,
     };
     turn = current;
@@ -543,7 +548,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     current.recorder = recorder;
     current.chunks = chunks;
     current.startedAt = performance.now();
-    current.heardAt = undefined;
+    current.heardOverReplyAt = undefined;
+    current.keptFromReply = false;
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data.size > 0) chunks.push(event.data);
     });
@@ -614,15 +620,17 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
             draft.levels = [...draft.levels.slice(1), value];
           });
         silentFor = loudness >= SPEECH_LOUDNESS ? 0 : silentFor + LEVEL_INTERVAL_MS;
-        if (silentFor === 0) current.heardAt = performance.now();
+        const reply = step === "waiting" ? reading() : null;
+        const replySilent = reply !== null && (reply.levels.at(-1) ?? 1) < SILENT_REPLY_LEVEL;
+        if (silentFor === 0 && replySilent) current.heardOverReplyAt = performance.now();
         if (
           !current.spoke &&
           !talk.holding() &&
           silentFor >= RESTART_QUIET_MS &&
-          performance.now() - current.startedAt >= SILENT_RECORDING_MS
+          (current.keptFromReply || performance.now() - current.startedAt >= SILENT_RECORDING_MS)
         )
           restartRecording(current);
-        const replying = step === "waiting" && reading() !== null;
+        const replying = reply !== null;
         if (loudness >= (replying ? REPLY_SPEECH_LOUDNESS : SPEECH_LOUDNESS)) {
           loudFor += LEVEL_INTERVAL_MS;
           quietFor = 0;
