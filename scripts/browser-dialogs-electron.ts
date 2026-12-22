@@ -91,6 +91,17 @@ const server = createServer((request, response) => {
     response.end(
       "<!doctype html><title>busy</title><script>setTimeout(() => { while (true) {} }, 50)</script><img src='/stall'>",
     );
+  else if (request.url === "/redirect-to-ask")
+    response.end(
+      "<!doctype html><title>start</title><p>First</p><script>setTimeout(() => { location.href = '/ask-then-rest' }, 360)</script>",
+    );
+  else if (request.url === "/ask-then-rest")
+    setTimeout(() => {
+      response.write(
+        `<!doctype html><title>start</title><script>document.title = 'asked:' + confirm('Go on?')</script>${" ".repeat(2_000)}`,
+      );
+      setTimeout(() => response.end("<p>Rest of the page</p>"), 700);
+    }, 150);
   else if (request.url?.startsWith("/ask-after-"))
     response.end(
       `<!doctype html><title>start</title><p>Loaded</p><script>setTimeout(() => { document.title = 'first:' + confirm('First?') + ':second:' + confirm('Second?') }, ${Number(request.url.slice("/ask-after-".length))})</script>`,
@@ -338,6 +349,15 @@ async function main(): Promise<void> {
         assert.equal((await call("close_tab", { tabId: late.tabId })).success, true);
       }
       recordCases("open-dialogs-after-load-answered");
+
+      const redirected = parsedDialog(await call("open", { url: `${origin}/redirect-to-ask` }));
+      assert.equal(redirected.dialog.message, "Go on?");
+      assert(redirected.dialog.id, "The agent got no id for the dialog of the redirected page.");
+      assert.equal((await answer(redirected.tabId, redirected.dialog.id, true)).success, true);
+      await waitUntil(async () => !loadContents("/ask-then-rest").isLoading());
+      const rest = await call("snapshot", { tabId: redirected.tabId, image: "never" });
+      assert.match(text(rest), /Rest of the page/, "The dialog stopped the load of the redirected page.");
+      recordCases("open-dialog-after-redirect-keeps-loading");
 
       const stalled = call("open", { url: `${origin}/stall` });
       let stalledTabId: string | undefined;

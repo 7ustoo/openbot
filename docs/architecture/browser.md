@@ -948,7 +948,8 @@ The agent's `open` also watches: during the first load of its new tab, while the
 and until its snapshot is read. A dialog that the page opens in that time ends `open` with the same dialog
 result, and `readUntilDialog` keeps the watch until the stopped work of `open` leaves the tab queue, so
 `handle_dialog` also returns the next dialog of the same script. After a dialog during the load, the watch
-stays until the load ends, at most 500 ms after `dom-ready`: a slow image must not delay the answer. `open`
+stays until the load ends, at most 500 ms after `dom-ready`: a slow image must not delay the answer. The
+waits of `open` that a dialog can interrupt use `waitForLoadEnd`, which never stops the page. `open`
 sends `Page.enable` only after `loadURL` starts, because a tab with no page yet answers no CDP command.
 When a load time limit stops the page, `navigateAndWait` waits at most 2 s for its stop event: a page that a
 dialog or a busy script holds sends none, and `open` waited until the tab closed (#17955).

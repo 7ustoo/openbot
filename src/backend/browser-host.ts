@@ -263,6 +263,7 @@ const TAB_SET_TOOLS: ReadonlySet<string> = new Set(["open", "list_tabs", "status
 const VIEW_CONTEXT_MENU_MS = 1_500;
 const DIALOG_ACTION_WAIT_MS = 10_000;
 const OPEN_REDIRECT_WAIT_MS = 5_000;
+const OPEN_DIALOG_READY_GRACE_MS = 500;
 const AGENT_OPEN_LOAD_TIMEOUT_MS = 30_000;
 const AGENT_OPEN_SETTLE_MS = 5_000;
 const SIGN_IN_STORAGE_WRITE_TIMEOUT_MS = 5_000;
@@ -1478,7 +1479,7 @@ export class BrowserHost {
               if (!dialogWatch || !tab.engine.dialog || !tab.contents.isLoading()) return Effect.void;
               watchOutlivesOpen = true;
               return Effect.forkIn(
-                waitForLoadEnd(tab.contents, Math.max(1, loadDeadline - Date.now())).pipe(
+                waitForLoadEnd(tab.contents, Math.max(1, loadDeadline - Date.now()), OPEN_DIALOG_READY_GRACE_MS).pipe(
                   Effect.ensuring(Effect.sync(dialogWatch.end)),
                 ),
                 tab.scope,
@@ -3168,8 +3169,7 @@ export class BrowserHost {
             again += 1
           ) {
             const contents = this.#tabs.get(tab.id)?.contents;
-            if (contents?.isLoadingMainFrame())
-              yield* waitForLoading(contents, OPEN_REDIRECT_WAIT_MS).pipe(Effect.ignore);
+            if (contents?.isLoadingMainFrame()) yield* waitForLoadEnd(contents, OPEN_REDIRECT_WAIT_MS);
             read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
           }
           return read;
