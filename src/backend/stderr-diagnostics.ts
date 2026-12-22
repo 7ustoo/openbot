@@ -6,6 +6,18 @@ const ANSI_SEQUENCE = new RegExp(
   "gu",
 );
 
+export const CRASH_RECORD =
+  /\bpanicked at\b|^(?:\S+\s+)?FATAL\s|^(?:[A-Za-z]*Error|error|fatal)(?: ?\[[^\]]+\])?:\s*\S/u;
+
+export function lastCrashLine(record: string): string | null {
+  return (
+    record
+      .split("\n")
+      .map((line) => line.trim())
+      .findLast((line) => CRASH_RECORD.test(line)) ?? null
+  );
+}
+
 const DIAGNOSTIC_TEXT_LIMIT = 2_000;
 
 export function shortenDiagnostic(message: string): string {
