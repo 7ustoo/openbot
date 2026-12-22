@@ -5142,6 +5142,8 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   prompt={view.prompt()}
                   promptUiBlock={view.promptUiBlock()}
                   approval={view.approval()}
+                  threadApprovals={view.approvals()}
+                  threadApprovalsComplete={view.approvalsComplete()}
                   browserTakeover={browserTakeover()}
                   onSelectAgent={(id, tabId) => {
                     if (tabId !== undefined) agentThreads()?.tabs.open(id, tabId);
