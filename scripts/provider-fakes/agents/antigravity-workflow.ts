@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { WORK_STILL_RUNS_MARKER } from "../../../src/backend/agent/developer-instructions";
 import { logEntry, serveFakeAcpAgent } from "../acp-agent";
 
 if (process.argv.includes("--version")) {
@@ -10,6 +11,7 @@ if (process.argv.includes("-p")) process.exit(0);
 
 const models = { availableModels: [{ modelId: "gemini-flash", name: "Gemini Flash" }], currentModelId: "gemini-flash" };
 const sessions = new Map<string, string>();
+const woken = new Set<string>();
 const finish = (task: string) => existsSync(join(process.env.FAKE_FINISH_DIR ?? "", task));
 
 serveFakeAcpAgent({
@@ -26,11 +28,15 @@ serveFakeAcpAgent({
     const listed = Array.from(sessions, ([sessionId, task]) => {
       const ready = finish(task);
       logEntry({ event: "list", task, ready });
-      if (task === "direct" && ready) {
-        peer.say(sessionId, "Image ready");
+      if ((task === "direct" || (task === "blank" && !woken.has(sessionId))) && ready) {
+        peer.say(sessionId, task === "blank" ? "\n" : "Image ready");
         peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
       }
-      return { sessionId, cwd: request.params.cwd, updatedAt: new Date(ready ? 2000 : 1000).toISOString() };
+      return {
+        sessionId,
+        cwd: request.params.cwd,
+        updatedAt: new Date(ready ? 3000 : finish(`${task}-changed`) ? 2000 : 1000).toISOString(),
+      };
     });
     peer.reply(request, { sessions: listed });
   },
@@ -54,12 +60,14 @@ serveFakeAcpAgent({
       peer.say(sessionId, task === "quiet" ? "[[no-update]]" : task === "answered" ? "Immediate" : "\n");
     } else if (text.includes("<openbot_background_wake>")) {
       const origin = sessions.get(sessionId);
+      woken.add(sessionId);
       logEntry({ event: "wake", task: origin });
       if (origin === "echo") {
         peer.say(sessionId, "Repeated result");
         peer.update(sessionId, { sessionUpdate: "user_message_chunk", content: { type: "text", text } });
       }
-      peer.say(sessionId, origin === "silent" ? "\n" : "Image ready");
+      const stillRuns = origin === "early" && !finish(origin);
+      peer.say(sessionId, stillRuns ? WORK_STILL_RUNS_MARKER : origin === "silent" ? "\n" : "Image ready");
     } else peer.say(sessionId, "Ready");
     peer.reply(request, { stopReason: "end_turn" });
   },

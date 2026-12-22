@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS, latestTurnAnswer, type WorkflowStep } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
+import { WORK_STILL_RUNS_MARKER } from "../src/backend/agent/developer-instructions";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { WorkflowGitHubStore } from "../src/backend/workflows/workflow-github-store";
@@ -152,6 +153,14 @@ try {
       });
       const parent = step()?.turnId;
       assert.ok(parent);
+      if (task === "early") {
+        await writeFile(join(root, "early-changed"), "changed");
+        await waitFor("the agent to say that the work still runs", async () =>
+          (await events()).some((e) => e.task === task && e.event === "wake"),
+        );
+        await runCauseEffect(workflows.sweep());
+        assert.equal(step()?.status, "running");
+      }
       const now = Date.now;
       try {
         if (task === "stop") await runCauseEffect(workflows.stopRun(run.id));
@@ -165,6 +174,7 @@ try {
         Date.now = now;
       }
       assert.equal(step()?.turnId, parent);
+      assert.ok(!JSON.stringify(database.readTurnAssistantMessages(agent.id, parent)).includes(WORK_STILL_RUNS_MARKER));
     } else {
       await waitFor(`${task} to finish`, async () => {
         await runCauseEffect(workflows.sweep());
@@ -181,12 +191,14 @@ try {
       assert.equal(result.output, wait ? "Image ready" : task === "answered" ? "Immediate" : "");
     const calls = (await events()).filter((e) => e.task === task);
     assert.equal(calls.filter((e) => e.event === "start").length, 1);
-    const expectsPrompt = ["delayed", "echo", "silent"].includes(task);
-    assert.equal(calls.filter((e) => e.event === "wake").length, expectsPrompt ? 1 : 0);
+    const expectsPrompt = ["delayed", "echo", "silent", "blank"].includes(task);
+    assert.equal(calls.filter((e) => e.event === "wake").length, task === "early" ? 2 : expectsPrompt ? 1 : 0);
   }
   await check("delayed", true);
   await check("echo", true);
   await check("direct", true);
+  await check("early", true);
+  await check("blank", true);
   await check("stop", true);
   await check("silent", true);
   await check("empty", false);
