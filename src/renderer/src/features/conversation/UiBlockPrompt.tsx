@@ -13,6 +13,7 @@ import {
   uiConfirmAnswersWithPreview,
 } from "@openbot/contracts/ui-blocks";
 import { localizeGmailSendCard } from "@openbot/i18n/source";
+import type { AgentFileActions } from "@openbot/ui/features/conversation/agent-file-actions";
 import { HealthRequestCard } from "@openbot/ui/features/conversation/HealthRequestCard";
 import { MarkdownMessageText } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { UiBlockingBlock } from "@openbot/ui/features/conversation/ui-blocks/UiBlockingBlock";
@@ -21,9 +22,8 @@ import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
 import { useText } from "@openbot/ui/text";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
 import type { ConversationProps, PromptAnswer } from "./conversation-types";
-import type { QuestionFileActions } from "./question-file-actions";
 
-export interface UiBlockPromptProps extends Pick<ConversationProps, "agents">, QuestionFileActions {
+export interface UiBlockPromptProps extends Pick<ConversationProps, "agents">, AgentFileActions {
   block: ConversationUiBlock;
   agentId?: string | undefined;
   onSelectAgent: (agentId: string) => void;

@@ -1,18 +1,18 @@
-import type { AgentThreadViewProps } from "@openbot/ui/features/conversation/threads/AgentThreadView";
-
-export type OpenQuestionFile = NonNullable<AgentThreadViewProps["onOpenFile"]>;
+export type OpenAgentFile = (
+  kind: "shared" | "workspace",
+  agentId: string | undefined,
+  path: string,
+  asWritten?: string,
+) => void;
 
 type OpenFilePath = (path: string, asWritten?: string) => void;
 
-export interface QuestionFileActions {
+export interface AgentFileActions {
   onOpenSharedFile?: OpenFilePath | undefined;
   onOpenWorkspaceFile?: OpenFilePath | undefined;
 }
 
-export function questionFileActions(
-  open: OpenQuestionFile | undefined,
-  agentId: string | undefined,
-): QuestionFileActions {
+export function agentFileActions(open: OpenAgentFile | undefined, agentId: string | undefined): AgentFileActions {
   if (!open) return {};
   return {
     onOpenSharedFile: (path, asWritten) => open("shared", agentId, path, asWritten),

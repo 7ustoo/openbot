@@ -1,13 +1,13 @@
 import type { AgentMessage, AgentProfile } from "@openbot/ui/data";
+import { agentFileActions, type OpenAgentFile } from "@openbot/ui/features/conversation/agent-file-actions";
 import type { JSX } from "@solidjs/web";
 import { QuestionPromptBubble, UiBlockPrompt } from "./conversation-cards";
-import { type OpenQuestionFile, questionFileActions } from "./question-file-actions";
 
 interface ThreadQuestionCardOptions {
   agents: () => AgentProfile[];
   onSelectAgent: (agentId: string) => void;
   onOpenLink: (url: string) => void;
-  onOpenFile?: OpenQuestionFile | undefined;
+  onOpenFile?: OpenAgentFile | undefined;
   fileAgentId?: (() => string | undefined) | undefined;
 }
 
@@ -17,7 +17,7 @@ export function createThreadQuestionCard(options: ThreadQuestionCardOptions) {
     const resolution = prompt?.resolution;
     if (!prompt || !resolution) return undefined;
     const block = message.uiBlock?.state.status === "pending" ? undefined : message.uiBlock;
-    const files = () => questionFileActions(options.onOpenFile, options.fileAgentId?.());
+    const files = () => agentFileActions(options.onOpenFile, options.fileAgentId?.());
     return (
       <article data-chat-search-message={message.id} class="question-prompt-history-entry">
         {block ? (
