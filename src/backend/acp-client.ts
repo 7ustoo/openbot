@@ -53,6 +53,7 @@ import {
   type AcpCustomEndpoint,
   type AcpFlavor,
   type AcpMcpServerFailure,
+  type AcpProviderRefusal,
   type AcpReplyEvent,
   type AcpRetryCause,
   type AcpRetryNotice,
@@ -647,7 +648,7 @@ export interface AcpProviderOptions {
   localModel?: (modelId: string | null) => boolean;
   savedKey?: (modelId: string | null) => boolean;
   providerKeyStored?: (provider: string) => boolean;
-  providerRefusalStatus?: (sessionId: string) => number | null;
+  providerRefusal?: (sessionId: string) => AcpProviderRefusal | null;
   savedKeyShadowed?: () => boolean;
   redactValues?: () => readonly string[];
   profileGeneration?: boolean;
@@ -975,7 +976,15 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       error: null,
     };
     this.#historyReplays.set(request.threadId, replay);
-    try {
+    const release = Effect.gen({ self: this }, function* () {
+      controller.abort();
+      if (!replay.sourceDone) this.#abortHistoryReplay(replay);
+      if (this.#historyReplays.get(request.threadId) === replay) this.#historyReplays.delete(request.threadId);
+      resolveEnded();
+      const thread = this.#threads.get(request.threadId);
+      if (thread && !thread.activeTurn) yield* this.#threads.markIdle(thread);
+    });
+    return yield* Effect.gen({ self: this }, function* () {
       try {
         providerResult(
           yield* Effect.result(
@@ -1008,14 +1017,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
         });
       }
-    } finally {
-      controller.abort();
-      if (!replay.sourceDone) this.#abortHistoryReplay(replay);
-      this.#historyReplays.delete(request.threadId);
-      resolveEnded();
-      const thread = this.#threads.get(request.threadId);
-      if (thread && !thread.activeTurn) yield* this.#threads.markIdle(thread);
-    }
+    }).pipe(Effect.ensuring(release));
   });
 
   get #label(): string {
@@ -5563,7 +5565,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           this.options.savedKey?.(thread.currentModelId) ?? false,
           (provider) => this.options.providerKeyStored?.(provider) ?? false,
           this.#label,
-          () => this.options.providerRefusalStatus?.(thread.id) ?? null,
+          () => this.options.providerRefusal?.(thread.id) ?? null,
           () => this.options.savedKeyShadowed?.() ?? false,
           answer,
         ) ??

@@ -143,6 +143,7 @@ import {
   mcpElicitationResult,
   mcpToolCallConsent,
   OWNER_DECISION_PROMPT_NOTE,
+  promptOptionsProblem,
   promptQuestions,
   promptQuestionsProblem,
   promptResolution,
@@ -152,6 +153,7 @@ import {
   type TakeoverPageChange,
   uiBlockPromptResult,
   userMessagePromptResult,
+  VAULT_FORM_OPEN_NOTE,
   validPromptQuestions,
   vaultLateAnswerText,
   vaultPromptResult,
@@ -190,6 +192,7 @@ interface PendingPrompt {
   detached?: LateAnswerTarget;
   detachedAt?: number;
   heldForOwner?: true;
+  keptAfterMessage?: true;
   subagent?: true;
 }
 
@@ -209,8 +212,26 @@ function closesForUserMessage(
   );
 }
 
+function closesForOwnerMessage(
+  pending: PendingApproval,
+  agentId: string,
+  publicThreadId: string,
+  turnId: string,
+): boolean {
+  return (
+    pending.closesOnOwnerMessage === true &&
+    pending.approval.agentId === agentId &&
+    pending.executionThreadId === publicThreadId &&
+    pending.approval.turnId === turnId
+  );
+}
+
 function staysOpenForSpeech(pending: PendingPrompt): boolean {
   return pending.uiBlock !== undefined && pending.autoAnswer === undefined;
+}
+
+function staysOpenForMessage(pending: PendingPrompt): boolean {
+  return pending.uiBlock?.vault !== undefined;
 }
 
 function waitsForPrivilegedAnswer(pending: PendingPrompt): boolean {
@@ -376,6 +397,7 @@ interface PendingApproval {
   alwaysAsk?: boolean;
   ownerOnly?: boolean;
   needsPhone?: boolean;
+  closesOnOwnerMessage?: boolean;
   ownerCall?: OwnerCardCall;
   appTool?: string;
 }
@@ -389,7 +411,7 @@ interface OwnerCardCall {
   waiting?: true;
 }
 
-export type ToolApprovalDecision = "accept" | "decline" | "cancel";
+export type ToolApprovalDecision = "accept" | "decline" | "cancel" | "message";
 
 interface ToolAnswer {
   decision: ToolApprovalDecision;
@@ -1013,7 +1035,7 @@ export class AttentionRegistry {
 
   hasAttentionFor(agentId: string): boolean {
     return (
-      [...this.#prompts.values()].some((pending) => pending.agentId === agentId) ||
+      [...this.#prompts.values()].some((pending) => pending.agentId === agentId && !pending.keptAfterMessage) ||
       [...this.#approvals.values()].some((pending) => pending.approval.agentId === agentId) ||
       [...this.#takeovers.values()].some((pending) => pending.request.agentId === agentId)
     );
@@ -1856,16 +1878,18 @@ export class AttentionRegistry {
     return yield* Deferred.await(answer);
   }).bind(this);
 
-  readonly awaitPhoneFeedbackApproval = Effect.fn("AttentionRegistry.awaitPhoneFeedbackApproval")(function* (
+  readonly awaitFeedbackApproval = Effect.fn("AttentionRegistry.awaitFeedbackApproval")(function* (
     this: AttentionRegistry,
     client: AgentClient,
     request: AppServerRequest,
     approval: AgentApproval,
+    needsPhone: boolean,
   ) {
     return yield* this.#awaitToolAnswer(client, request, approval, {
       ownerOnly: true,
-      needsPhone: true,
+      needsPhone,
       callAgain: true,
+      closesOnOwnerMessage: true,
     });
   }).bind(this);
 
@@ -1880,6 +1904,7 @@ export class AttentionRegistry {
       readonly needsPhone?: boolean;
       readonly media?: MediaApprovalOffer;
       readonly callAgain?: boolean;
+      readonly closesOnOwnerMessage?: boolean;
       readonly appTool?: string;
     },
   ) {
@@ -1905,7 +1930,10 @@ export class AttentionRegistry {
           (pending) => pending.ownerCall?.waiting && pending.ownerCall.key === call.key,
         )
       : undefined;
-    if (call && !waiting) this.#closeReplacedOwnerCards(call.scope);
+    if (call && !waiting) {
+      this.#closeReplacedOwnerCards(call.scope);
+      this.#dropMessageAnswers(call.threadId, call.turnId);
+    }
     const pending = waiting
       ? Object.assign(waiting, { client, decide, ownerCall })
       : this.#holdApproval({
@@ -1919,6 +1947,7 @@ export class AttentionRegistry {
           ...(alwaysAsk ? { alwaysAsk: true } : {}),
           ...(options.ownerOnly ? { ownerOnly: true } : {}),
           ...(options.needsPhone ? { needsPhone: true } : {}),
+          ...(options.closesOnOwnerMessage ? { closesOnOwnerMessage: true } : {}),
           ...(ownerCall ? { ownerCall } : {}),
           ...(options.appTool ? { appTool: options.appTool } : {}),
         });
@@ -1955,6 +1984,12 @@ export class AttentionRegistry {
       closed = true;
     }
     if (closed) this.#emitRuntimeSnapshot();
+  }
+
+  #dropMessageAnswers(threadId: string, turnId: string): void {
+    for (const [key, held] of this.#heldOwnerAnswers)
+      if (held.answer.decision === "message" && held.threadId === threadId && held.turnId === turnId)
+        this.#heldOwnerAnswers.delete(key);
   }
 
   takeOwnerCardHandOver(requestId: RequestId): boolean {
@@ -2825,7 +2860,7 @@ export class AttentionRegistry {
     const owner = this.#directPromptOwner(request.params);
     const args = getRecord(request.params, "arguments");
     const questions = promptQuestions(args);
-    const problem = promptQuestionsProblem(questions);
+    const problem = promptOptionsProblem(args) ?? promptQuestionsProblem(questions);
     if (!owner || problem) {
       client.respond(request.id, {
         success: false,
@@ -3135,9 +3170,13 @@ export class AttentionRegistry {
     }
   }
 
-  asksUserInTurn(agentId: string, publicThreadId: string, turnId: string): boolean {
-    return [...this.#prompts.values()].some((pending) =>
-      closesForUserMessage(pending, agentId, publicThreadId, turnId),
+  asksUserInTurn(agentId: string, publicThreadId: string, turnId: string, fromOwner = false): boolean {
+    return (
+      [...this.#prompts.values()].some((pending) => closesForUserMessage(pending, agentId, publicThreadId, turnId)) ||
+      (fromOwner &&
+        [...this.#approvals.values()].some((pending) =>
+          closesForOwnerMessage(pending, agentId, publicThreadId, turnId),
+        ))
     );
   }
 
@@ -3147,8 +3186,17 @@ export class AttentionRegistry {
     turnId: string,
     privileged = true,
     spoken = false,
+    fromOwner = false,
   ): void {
     let changed = false;
+    for (const [requestId, pending] of this.#approvals) {
+      if (!fromOwner || !closesForOwnerMessage(pending, agentId, publicThreadId, turnId)) continue;
+      this.#routines.markRunningForTurn(turnId);
+      this.#approvals.delete(requestId);
+      this.#emitInputResolved("approval", requestId, agentId);
+      pending.decide?.("message");
+      changed = true;
+    }
     for (const [requestId, pending] of this.#prompts) {
       if (!closesForUserMessage(pending, agentId, publicThreadId, turnId)) continue;
       this.#routines.markRunningForTurn(turnId);
@@ -3156,12 +3204,18 @@ export class AttentionRegistry {
         !privileged &&
         waitsForPrivilegedAnswer(pending) &&
         this.#detachForLateAnswer(requestId, pending, OWNER_DECISION_PROMPT_NOTE);
+      const keptForVault =
+        !keptForOwner &&
+        staysOpenForMessage(pending) &&
+        this.#detachForLateAnswer(requestId, pending, VAULT_FORM_OPEN_NOTE);
       const keptForSpeech =
         !keptForOwner &&
+        !keptForVault &&
         spoken &&
         staysOpenForSpeech(pending) &&
         this.#detachForLateAnswer(requestId, pending, SPOKEN_TURN_PROMPT_NOTE);
       if (keptForOwner) pending.heldForOwner = true;
+      else if (keptForVault) pending.keptAfterMessage = true;
       else if (!keptForSpeech) this.#closeForUserMessage(requestId, pending);
       changed = true;
     }
@@ -3182,6 +3236,10 @@ export class AttentionRegistry {
     for (const [requestId, pending] of this.#prompts) {
       if (!pending.detached || pending.saving) continue;
       if (pending.agentId !== agentId || pending.publicThreadId !== publicThreadId) continue;
+      if (staysOpenForMessage(pending)) {
+        pending.keptAfterMessage = true;
+        continue;
+      }
       if (!privileged && waitsForPrivilegedAnswer(pending)) continue;
       if (spoken && staysOpenForSpeech(pending)) continue;
       if (!this.#closeForUserMessage(requestId, pending)) continue;
@@ -3386,7 +3444,11 @@ export class AttentionRegistry {
           pending.id,
           pending.uiBlock?.apiKey
             ? apiKeyWaitingResult(pending.uiBlock.blockId)
-            : detachedPromptResult(pending.responseKind, note, pending.uiBlock?.note),
+            : detachedPromptResult(
+                pending.responseKind,
+                note ?? (staysOpenForMessage(pending) ? VAULT_FORM_OPEN_NOTE : undefined),
+                pending.uiBlock?.note,
+              ),
         );
       } catch (error) {
         logger.warn("Unable to answer a detached prompt", { error: toLogValue(error) });
