@@ -125,7 +125,7 @@ export function ConversationHeader() {
     const agent = props.agent;
     const waitsForBackground = backgroundWorkHoldsModel();
     if (!agent || !(working() || runningThreads() > 0 || waitsForBackground)) return undefined;
-    const running: BadgeRuntime = (working() ? runningTurnRuntime() : null) ?? agent;
+    const running: BadgeRuntime = (working() && !waitsForBackground ? runningTurnRuntime() : null) ?? agent;
     const next: BadgeRuntime = agent.pendingRuntime ?? {
       provider: settingsProvider(),
       model: settingsModel(),
