@@ -7,16 +7,19 @@ import { serverSupportsCapability } from "../servers/server-capabilities";
 import { QuestionPromptBubble, UiBlockPrompt } from "./conversation-cards";
 import { useConversationViewScope } from "./conversation-scope";
 import type { ConversationProps, PromptAnswerOptions } from "./conversation-types";
+import { type OpenQuestionFile, questionFileActions } from "./question-file-actions";
 
 export function ConversationQuestionPrompt(props: {
   elementRef?: (element: HTMLElement | undefined) => void;
   onAnswer?: (answers: Record<string, string[]>, options?: PromptAnswerOptions) => Promise<boolean>;
   registerComposerAnswer?: ((answer: QuestionPromptComposerAnswer) => () => void) | undefined;
+  onOpenFile?: OpenQuestionFile | undefined;
   onUnsavedKeyChange?: ((save: (() => Promise<boolean>) | undefined) => void) | undefined;
 }) {
   const {
     props: view,
     openExternalMessageUrl,
+    openThreadFile,
     keepUnsentPromptAnswer,
     keepTypedPromptAnswers,
     typedPromptAnswersOfOpenPrompt,
@@ -47,6 +50,7 @@ export function ConversationQuestionPrompt(props: {
           if (latest && promptKey(latest) === entry.key) shown = withWholePromptText(shown, latest.questions);
           return shown.questions;
         };
+        const files = () => questionFileActions(props.onOpenFile ?? openThreadFile, entry.prompt.agentId);
         const presentResolution = () =>
           view.onPromptResolutionPresented?.(entry.prompt.agentId, entry.prompt.turnId, entry.prompt.requestId);
         const keepDrafts = (drafts: Record<string, string> | undefined) => {
@@ -67,6 +71,8 @@ export function ConversationQuestionPrompt(props: {
                   onSubmit={answer}
                   onResolutionPresented={presentResolution}
                   onOpenLink={(url) => void openExternalMessageUrl(url)}
+                  onOpenSharedFile={files().onOpenSharedFile}
+                  onOpenWorkspaceFile={files().onOpenWorkspaceFile}
                 />
               }
             >
@@ -77,6 +83,8 @@ export function ConversationQuestionPrompt(props: {
                   agentId={entry.prompt.agentId}
                   onSelectAgent={view.onSelectAgent}
                   onOpenLink={(url) => void openExternalMessageUrl(url)}
+                  onOpenSharedFile={files().onOpenSharedFile}
+                  onOpenWorkspaceFile={files().onOpenWorkspaceFile}
                   elementRef={(element) => props.elementRef?.(element)}
                   onAnswer={answer}
                   canEditPreview={serverSupportsCapability(view.server, UI_BLOCK_PREVIEW_EDIT_CAPABILITY)}

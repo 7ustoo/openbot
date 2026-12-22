@@ -105,6 +105,7 @@ import { McpSignInChatCard } from "./McpSignInChatCard";
 import { useMessageBackdropAction, watchAgentBackdrops } from "./message-backdrop";
 import { createMessageImageFiles, decodedPath } from "./message-image-files";
 import { nearWalletApi, useNearPaymentApproval } from "./near-payment-approval";
+import { questionFileActions } from "./question-file-actions";
 import { RoutineChatCard } from "./RoutineChatCard";
 import { createChatWebhookRoutines, RoutineWebhookChatCard } from "./RoutineWebhookChatCard";
 import { createRoutineRunFailures, type RoutineRunFailureSource } from "./routine-run-failures";
@@ -204,6 +205,7 @@ export function ConversationTimeline() {
     changeMarkerActions,
     openAgentSettingRow,
     openSharedFile,
+    openThreadFile,
     openWorkspaceFile,
     openQuote,
     openTaggedReference,
@@ -265,6 +267,7 @@ export function ConversationTimeline() {
       return block?.state.status === "pending" ? undefined : block;
     };
     const open = (url: string) => void openExternalMessageUrl(url);
+    const files = () => questionFileActions(openThreadFile, channel ? message()?.senderAgentId : props.agent?.id);
     return (
       <Show when={complete() || question.resolution}>
         <article class="question-prompt-history-entry" data-chat-search-message={message()?.id}>
@@ -275,6 +278,8 @@ export function ConversationTimeline() {
                 {(value) => (
                   <QuestionPromptBubble
                     onOpenLink={open}
+                    onOpenSharedFile={files().onOpenSharedFile}
+                    onOpenWorkspaceFile={files().onOpenWorkspaceFile}
                     resolution={value}
                     questions={question.questions}
                     onSubmit={async () => false}
@@ -286,6 +291,8 @@ export function ConversationTimeline() {
             {(saved) => (
               <UiBlockPrompt
                 onOpenLink={open}
+                onOpenSharedFile={files().onOpenSharedFile}
+                onOpenWorkspaceFile={files().onOpenWorkspaceFile}
                 agents={props.agents}
                 block={saved()}
                 onSelectAgent={props.onSelectAgent}

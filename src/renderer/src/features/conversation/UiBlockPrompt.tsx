@@ -21,8 +21,9 @@ import { VaultRequestCard } from "@openbot/ui/features/vault/VaultRequestCard";
 import { useText } from "@openbot/ui/text";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
 import type { ConversationProps, PromptAnswer } from "./conversation-types";
+import type { QuestionFileActions } from "./question-file-actions";
 
-export interface UiBlockPromptProps extends Pick<ConversationProps, "agents"> {
+export interface UiBlockPromptProps extends Pick<ConversationProps, "agents">, QuestionFileActions {
   block: ConversationUiBlock;
   agentId?: string | undefined;
   onSelectAgent: (agentId: string) => void;
@@ -266,6 +267,12 @@ export function UiBlockPrompt(props: UiBlockPromptProps) {
       },
       get onOpenLink() {
         return props.onOpenLink;
+      },
+      get onOpenSharedFile() {
+        return props.onOpenSharedFile;
+      },
+      get onOpenWorkspaceFile() {
+        return props.onOpenWorkspaceFile;
       },
     };
     return (

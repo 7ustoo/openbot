@@ -33,6 +33,7 @@ import { useMessageBackdropAction } from "./message-backdrop";
 import { useThreadNearPaymentCard } from "./NearPaymentThreadCard";
 import { classicThreadRows, naturalThreadRows } from "./narration-rows";
 import { nearWalletApi, useNearPaymentApproval } from "./near-payment-approval";
+import type { OpenQuestionFile } from "./question-file-actions";
 import { threadReadingPlaces } from "./reading-places";
 import { useThreadSettingLinkCard } from "./SettingLinkChatCard";
 import { createThreadQuestionCard } from "./ThreadQuestionCard";
@@ -123,6 +124,8 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     },
   );
   const fromThread = (open: () => void) => openFileFromThread(props.threadId, open);
+  const openFile: OpenQuestionFile = (kind, agentId, path, asWritten) =>
+    fromThread(() => openThreadFile(kind, agentId, path, asWritten));
   const draftKey = () => threadComposer.sideDraftKey(props.threadId);
   const shownAt = untrack(besideFocusRequest);
   const focusRequest = () => {
@@ -192,6 +195,8 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     agents: () => view.agents,
     onSelectAgent: (agentId) => view.onSelectAgent(agentId),
     onOpenLink: (url) => void openExternalMessageUrl(url, { fromThread: true }),
+    onOpenFile: openFile,
+    fileAgentId: () => view.agent?.id,
   });
   const branch = () => {
     if (!view.threads?.onBranch) return undefined;
@@ -294,9 +299,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             onSend={(text) => sendSide(current().thread, text)}
             onStop={() => current().thread.onStop()}
             onOpenLink={(url) => void openExternalMessageUrl(url, { fromThread: true })}
-            onOpenFile={(kind, agentId, path, asWritten) =>
-              fromThread(() => openThreadFile(kind, agentId, path, asWritten))
-            }
+            onOpenFile={openFile}
             onSelectAgent={view.onSelectAgent}
             onOpenWaitingAgent={openWaitingAgent}
             changeMarkerActions={changeMarkerActions}
