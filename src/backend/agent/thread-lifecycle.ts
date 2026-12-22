@@ -237,6 +237,7 @@ export interface ThreadLifecycleOptions {
   mcpEndpoint?: McpEndpointSource;
   mcpProxyFingerprint?: (configs: readonly McpServerConfig[]) => Effect.Effect<string | null, McpOperationError>;
   mcpProxiedServerIds?: (configs: readonly McpServerConfig[]) => readonly string[];
+  mcpAwaitsSignIn?: (config: McpServerConfig) => boolean;
   agentEnvironment?: (inherited?: NodeJS.ProcessEnv) => Readonly<Record<string, string>>;
   codexCommandCertificates?: () => Readonly<{ SSL_CERT_FILE?: string }>;
   passwordVaultConnected?: () => boolean;
@@ -274,6 +275,7 @@ export class ThreadLifecycle {
     configs: readonly McpServerConfig[],
   ) => Effect.Effect<string | null, McpOperationError>;
   readonly #mcpProxiedServerIds: (configs: readonly McpServerConfig[]) => readonly string[];
+  readonly #mcpAwaitsSignIn: (config: McpServerConfig) => boolean;
   readonly #agentEnvironment: () => Readonly<Record<string, string>>;
   readonly #codexCommandCertificates: () => Readonly<{ SSL_CERT_FILE?: string }>;
   readonly #passwordVaultConnected: () => boolean;
@@ -326,6 +328,7 @@ export class ThreadLifecycle {
     this.#mcpEndpoint = options.mcpEndpoint;
     this.#mcpProxyFingerprint = options.mcpProxyFingerprint ?? (() => Effect.succeed(null));
     this.#mcpProxiedServerIds = options.mcpProxiedServerIds ?? (() => []);
+    this.#mcpAwaitsSignIn = options.mcpAwaitsSignIn ?? (() => false);
     this.#agentEnvironment = options.agentEnvironment ?? (() => ({}));
     this.#codexCommandCertificates = options.codexCommandCertificates ?? (() => ({}));
     this.#passwordVaultConnected = options.passwordVaultConnected ?? (() => false);
@@ -1911,9 +1914,11 @@ export class ThreadLifecycle {
   #agentMcpSetFingerprint(agent: AgentSummary): Effect.Effect<string | null> {
     const mainThreadId = agent.threadId;
     if (mainThreadId === null) return Effect.succeed(null);
-    return Effect.try(() =>
-      this.#mcpSetFingerprint(this.#agentMcpServers(agent, mainThreadId), NO_MCP_TOOL_RUNTIMES),
-    ).pipe(Effect.orElseSucceed(() => null));
+    return Effect.try(() => {
+      const configs = this.#agentMcpServers(agent, mainThreadId);
+      const awaitingSignIn = configs.filter((config) => this.#mcpAwaitsSignIn(config)).map((config) => config.id);
+      return JSON.stringify([this.#mcpSetFingerprint(configs, NO_MCP_TOOL_RUNTIMES), awaitingSignIn.sort()]);
+    }).pipe(Effect.orElseSucceed(() => null));
   }
 
   readonly #runsBackgroundWork = Effect.fn("ThreadLifecycle.runsBackgroundWork")(function* (
