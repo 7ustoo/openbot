@@ -356,6 +356,7 @@ export interface ConversationThreads {
   onRespondApproval: (decision: "accept" | "decline", options?: PromptAnswerOptions) => Promise<boolean>;
   contextState: AgentContextState | undefined;
   onCompactContext?: (() => Promise<void>) | undefined;
+  onRetryFailed?: (() => Promise<boolean>) | undefined;
   onRunQueuedMessage?: ((deliveryId: string) => void) | undefined;
   queueActions?: ThreadQueueActions | undefined;
   onBranch?: ((sourceTaskId: string | null, messageId: string) => Promise<boolean>) | undefined;
@@ -405,4 +406,5 @@ export interface SideThread {
   onRespondApproval: (decision: "accept" | "decline", options?: PromptAnswerOptions) => Promise<boolean>;
   contextState: AgentContextState | undefined;
   onCompactContext?: (() => Promise<void>) | undefined;
+  onRetryFailed?: (() => Promise<boolean>) | undefined;
 }

@@ -266,7 +266,9 @@ function AgentTaskChat({
     readWholeApproval,
     respondToBrowserTakeover,
     respondToBrowserSecret,
+    retryThreadMessage,
   } = useMobileWorkspaceActions();
+  const retriesFailed = useMobileWorkspaceSelector((workspace) => workspace.canRetryThreadMessage(serverId));
   const online = showsOnline(server);
   const enabled = server?.state === "online" && tasksAllowed;
   const serverAgents = useMemo(() => agents.filter((item) => item.serverId === serverId), [agents, serverId]);
@@ -743,6 +745,36 @@ function AgentTaskChat({
   );
   const refetchConversation = conversation.refetch;
   const retryHistory = useCallback(() => void refetchConversation(), [refetchConversation]);
+  const failedMessageId = useMemo(() => {
+    if (!retriesFailed || !canChat || !threadMessages) return undefined;
+    const last = threadMessages.findLast((message) => message.author === "user");
+    return last?.delivery?.status === "failed" && !last.turnId ? last.id : undefined;
+  }, [retriesFailed, canChat, threadMessages]);
+  const [retryingFailed, setRetryingFailed] = useState(false);
+  const refetchList = list.refetch;
+  const retryFailed = useCallback(async () => {
+    if (!failedMessageId) return;
+    setRetryingFailed(true);
+    try {
+      await retryThreadMessage(serverId, { agentId, taskId, messageId: failedMessageId });
+      void refetchList();
+      void refetchConversation();
+    } catch (error) {
+      setSendError(errorMessage(error, t("mobile.chat.failure.retryFailed")));
+    } finally {
+      setRetryingFailed(false);
+    }
+  }, [
+    failedMessageId,
+    retryThreadMessage,
+    serverId,
+    agentId,
+    taskId,
+    refetchList,
+    refetchConversation,
+    errorMessage,
+    t,
+  ]);
   const listLimit = list.data?.limit ?? 1;
   const taskNotes = useMemo(() => {
     const hold = task ? agentTaskHoldText(task, listLimit, t) : null;
@@ -785,11 +817,16 @@ function AgentTaskChat({
                 ? errorMessage(task.error, t("mobile.chat.failure.fallback"))
                 : t("mobile.server.threads.failedBody")}
             </Typography.Paragraph>
+            {failedMessageId ? (
+              <View className="items-start">
+                <InlineAction label={t("common.retry")} disabled={retryingFailed} onPress={() => void retryFailed()} />
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>
     ) : null;
-  }, [isDraft, task, listLimit, t, errorMessage, target.name]);
+  }, [isDraft, task, listLimit, t, errorMessage, target.name, failedMessageId, retryingFailed, retryFailed]);
 
   const { menu: threadMenuActions, run: runThreadAction } = threadActions;
   const browserShown = browserAllowed && online && browserViewAvailable;

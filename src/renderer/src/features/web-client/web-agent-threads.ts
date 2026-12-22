@@ -9,6 +9,10 @@ import {
   withAgentThreadBranches,
 } from "@openbot/contracts/team-protocol/agent-thread-branches-v1";
 import { AGENT_THREAD_FILES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-files-v1";
+import {
+  AGENT_THREAD_MESSAGE_RETRY_CAPABILITY,
+  AGENT_THREAD_MESSAGE_RETRY_ROUTE,
+} from "@openbot/contracts/team-protocol/agent-thread-message-retry-v1";
 import { AGENT_THREAD_PAGES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import {
   AGENT_THREAD_QUEUE_CAPABILITY,
@@ -150,6 +154,9 @@ function webAgentTasksPort(
     deleteTaskMessage: async ({ agentId, taskId, messageId }) => {
       await request()("POST", MESSAGE_DELETE_ROUTES.task, () => undefined, { agentId, taskId, messageId });
     },
+    retryThreadMessage: async ({ agentId, taskId, messageId }) => {
+      await request()("POST", AGENT_THREAD_MESSAGE_RETRY_ROUTE, () => undefined, { agentId, taskId, messageId });
+    },
   };
 }
 
@@ -182,6 +189,7 @@ export function createWebAgentThreads(options: {
     filesAccepted: () => workspace.state.capabilities.includes(AGENT_THREAD_FILES_CAPABILITY),
     repliable: () => workspace.state.capabilities.includes(AGENT_THREAD_REPLIES_CAPABILITY),
     messageDeletable: () => workspace.state.capabilities.includes(MESSAGE_DELETE_CAPABILITY),
+    messageRetryable: () => workspace.state.capabilities.includes(AGENT_THREAD_MESSAGE_RETRY_CAPABILITY),
     pageable: () => workspace.state.capabilities.includes(AGENT_THREAD_PAGES_CAPABILITY),
     aroundReadable: () => workspace.state.capabilities.includes(MESSAGE_PINS_CAPABILITY),
     archivedPageable: () => workspace.state.capabilities.includes(AGENT_ARCHIVED_THREADS_CAPABILITY),

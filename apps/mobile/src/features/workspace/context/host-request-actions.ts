@@ -124,6 +124,10 @@ import {
 import { AGENT_TASKS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-tasks-v1";
 import { AGENT_THREAD_BRANCHES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-branches-v1";
 import { AGENT_THREAD_FILES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-files-v1";
+import {
+  AGENT_THREAD_MESSAGE_RETRY_CAPABILITY,
+  AGENT_THREAD_MESSAGE_RETRY_ROUTE,
+} from "@openbot/contracts/team-protocol/agent-thread-message-retry-v1";
 import { AGENT_THREAD_PAGES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import { AGENT_THREAD_READS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-reads-v1";
 import { AGENT_THREAD_REPLIES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-replies-v1";
@@ -895,6 +899,7 @@ type HostRequestActions = Pick<
   | "changeQueue"
   | "setMessageReaction"
   | "deleteMessage"
+  | "retryThreadMessage"
   | "downloadAttachment"
   | "hasAttachmentCopies"
   | "downloadAttachmentCopy"
@@ -1043,6 +1048,7 @@ export function createHostRequestChecks(capabilities: ServerCapabilities): HostR
     canReadModelSteering: (serverId) => has(serverId, MODEL_STEERING_CAPABILITY),
     canRetryMessage: (serverId) => has(serverId, TEAM_MESSAGE_CLIENT_ID_CAPABILITY),
     canDeleteMessages: (serverId) => has(serverId, MESSAGE_DELETE_CAPABILITY),
+    canRetryThreadMessage: (serverId) => has(serverId, AGENT_THREAD_MESSAGE_RETRY_CAPABILITY),
     canMarkUnreadFrom: (serverId) => has(serverId, CONVERSATION_UNREAD_FROM_CAPABILITY),
     canUseLiveVoice: (serverId) => has(serverId, LIVE_VOICE_CAPABILITY),
     canUseAgentVoices: (serverId) => has(serverId, AGENT_VOICES_CAPABILITY),
@@ -2556,6 +2562,16 @@ export function createHostRequestActions({
         const body = { agentId: target.agentId, messageId };
         await request("POST", MESSAGE_DELETE_ROUTES.agent, ignoreResponse, body, serverId);
       }
+    },
+    retryThreadMessage: async (serverId, input) => {
+      requireCapability(
+        capabilities,
+        serverId,
+        AGENT_THREAD_MESSAGE_RETRY_CAPABILITY,
+        "error.team.turnRetryUnsupported",
+      );
+      const body = { agentId: input.agentId, taskId: input.taskId, messageId: input.messageId };
+      await request("POST", AGENT_THREAD_MESSAGE_RETRY_ROUTE, ignoreResponse, body, serverId);
     },
     downloadAttachment: (serverId, attachmentId, largeDownload, progress, tapped, wanted) => {
       const key = attachmentDownloadKey(serverId, attachmentId);

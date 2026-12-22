@@ -73,6 +73,7 @@ import { AGENT_TASK_UI_BLOCKS_CAPABILITY } from "@openbot/contracts/team-protoco
 import { AGENT_TASKS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-tasks-v1";
 import { AGENT_THREAD_BRANCHES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-branches-v1";
 import { AGENT_THREAD_FILES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-files-v1";
+import { AGENT_THREAD_MESSAGE_RETRY_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-message-retry-v1";
 import { AGENT_THREAD_PAGES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import { AGENT_THREAD_QUEUE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-queue-v1";
 import { AGENT_THREAD_READS_EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-reads-events-v1";
@@ -626,6 +627,7 @@ import { routeAgentPublish } from "./team-api/route-agent-publish";
 import { routeAgentQueueTask } from "./team-api/route-agent-queue-task";
 import { routeAgentSessionSettings } from "./team-api/route-agent-session-settings";
 import { agentTasksWireSnapshot, routeAgentTasks, routeRoutineCards } from "./team-api/route-agent-tasks";
+import { routeAgentThreadMessageRetry } from "./team-api/route-agent-thread-message-retry";
 import { routeAgentThreadQueue } from "./team-api/route-agent-thread-queue";
 import { routeAgentThreadRequests } from "./team-api/route-agent-thread-requests";
 import {
@@ -1993,6 +1995,11 @@ export class TeamApiServer {
       if ((await routeAgentQueueTask(context, this.#options.agentTasks, hidden)) === "handled") return;
       if ((await routeAgentActiveQueues(context, this.#options.agents, hidden)) === "handled") return;
       if ((await routeAgentThreadQueue(context, this.#options.agentTasks, this.#options.agents, hidden)) === "handled")
+        return;
+      if (
+        (await routeAgentThreadMessageRetry(context, this.#options.agentTasks, this.#options.agents, hidden)) ===
+        "handled"
+      )
         return;
       if ((await routeAgentThreadRequests(context, this.#options.agentTasks, hidden)) === "handled") return;
       if ((await routeAgentUsageLimit(context, this.#options.agents, hidden)) === "handled") return;
@@ -4165,6 +4172,7 @@ export class TeamApiServer {
           return this.#options.agentTasks !== undefined;
         if (capability === AGENT_QUEUE_TASK_CAPABILITY) return this.#options.agentTasks !== undefined;
         if (capability === AGENT_THREAD_QUEUE_CAPABILITY) return this.#options.agentTasks !== undefined;
+        if (capability === AGENT_THREAD_MESSAGE_RETRY_CAPABILITY) return this.#options.agentTasks !== undefined;
         if (capability === AGENT_THREAD_REQUESTS_CAPABILITY) return this.#options.agentTasks !== undefined;
         if (capability === AGENT_THREAD_REQUESTS_EVENTS_CAPABILITY) return this.#options.agentTasks !== undefined;
         if (capability === AGENT_ACTIVE_QUEUES_CAPABILITY) return true;

@@ -24,6 +24,12 @@ export interface RetryTurnInput {
   model?: AgentModelChoice | undefined;
 }
 
+export interface RetryThreadMessageInput {
+  agentId: string;
+  taskId: string;
+  messageId: string;
+}
+
 function isAttemptCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= TURN_RETRY_ATTEMPT_LIMIT;
 }

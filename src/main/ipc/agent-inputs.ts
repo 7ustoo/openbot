@@ -70,6 +70,7 @@ import {
   type RespondToApprovalInput,
   type RespondToBrowserTakeoverInput,
   type RespondToPromptInput,
+  type RetryThreadMessageInput,
   type RetryTurnInput,
   ROUTINE_LIMIT_POLICIES,
   ROUTINE_MISSED_POLICIES,
@@ -1272,6 +1273,15 @@ export function parseRetryTurn(value: unknown): RetryTurnInput {
     agentId: requireString(value.agentId, "agentId"),
     turnId: requireString(value.turnId, "turnId"),
     ...(value.model ? { model: value.model } : {}),
+  };
+}
+
+export function parseRetryThreadMessage(value: unknown): RetryThreadMessageInput {
+  if (!isObject(value)) throw new Error("Invalid retry request.");
+  return {
+    agentId: requireString(value.agentId, "agentId", INPUT_LIMITS.identifier),
+    taskId: requireString(value.taskId, "taskId", INPUT_LIMITS.identifier),
+    messageId: requireString(value.messageId, "messageId", INPUT_LIMITS.identifier),
   };
 }
 

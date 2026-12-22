@@ -304,6 +304,7 @@ export function ConversationThread() {
             readingPlaces={readingPlaces()}
             leaveLatestRequest={threadSearchReveal()}
             failureText={props.server && props.server.kind !== "local" ? remoteAgentError : undefined}
+            onRetryFailed={current().threads.onRetryFailed}
             showFullMessage={(message) =>
               threadSearchOpen() && chatSearchOpensMessage(message.body, threadSearchQuery())
             }

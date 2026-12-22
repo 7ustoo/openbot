@@ -35,6 +35,7 @@ import { AGENT_TASK_LIMIT_CODECS } from "./agent-task-limit-v1";
 import { AGENT_TASKS_CODECS } from "./agent-tasks-v1";
 import { AGENT_THREAD_BRANCHES_CODECS } from "./agent-thread-branches-v1";
 import { AGENT_THREAD_FILES_CODECS } from "./agent-thread-files-v1";
+import { AGENT_THREAD_MESSAGE_RETRY_CODECS } from "./agent-thread-message-retry-v1";
 import { AGENT_THREAD_PAGES_CODECS } from "./agent-thread-pages-v1";
 import { AGENT_THREAD_QUEUE_CODECS } from "./agent-thread-queue-v1";
 import { AGENT_THREAD_READS_CODECS } from "./agent-thread-reads-v1";
@@ -374,6 +375,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...GITHUB_SKILLS_CODECS,
   ...AGENT_ARCHIVED_THREADS_CODECS,
   ...AGENT_THREAD_QUEUE_CODECS,
+  ...AGENT_THREAD_MESSAGE_RETRY_CODECS,
   ...AGENT_THREAD_REQUESTS_CODECS,
   ...AGENT_ACTIVE_QUEUES_CODECS,
   ...AGENT_USAGE_LIMIT_CODECS,

@@ -261,6 +261,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             task={current().thread.task}
             readingPlaces={readingPlaces()}
             failureText={view.server && view.server.kind !== "local" ? remoteAgentError : undefined}
+            onRetryFailed={current().thread.onRetryFailed}
             limit={view.threads?.limit ?? 1}
             agent={current().agent}
             agents={view.agents}

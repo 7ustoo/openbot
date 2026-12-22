@@ -30,6 +30,7 @@ export interface AgentTasksPort
   readTaskAround?: OpenBotDesktopApi["agent"]["readTaskAround"];
   branchTask?: OpenBotDesktopApi["agent"]["branchTask"];
   deleteTaskMessage?: ((input: { agentId: string; taskId: string; messageId: string }) => Promise<void>) | undefined;
+  retryThreadMessage?: ((input: { agentId: string; taskId: string; messageId: string }) => Promise<void>) | undefined;
   queue?: Pick<OpenBotDesktopApi["agent"], "cancelQueuedMessage" | "steerQueuedMessage" | "reorderQueue"> | undefined;
 }
 
@@ -61,6 +62,7 @@ export function agentTasksPort(server: string): AgentTasksPort {
     renameTask: (input) => agent.renameTask(input, server),
     deleteTask: (input, serverId) => agent.deleteTask(input, serverId ?? server),
     deleteTaskMessage: (input) => agent.deleteConversationMessage(input, server),
+    retryThreadMessage: (input) => agent.retryThreadMessage(input, server),
     listTaskReads: (agentId) => agent.listTaskReads(agentId, server),
     markTaskRead: (input) => agent.markTaskRead(input, server),
     queue: {

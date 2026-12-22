@@ -116,6 +116,10 @@ import {
   AGENT_THREAD_FILES_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-files-v1";
 import {
+  AGENT_THREAD_MESSAGE_RETRY_CAPABILITY,
+  AGENT_THREAD_MESSAGE_RETRY_ROUTE,
+} from "@openbot/contracts/team-protocol/agent-thread-message-retry-v1";
+import {
   AGENT_THREAD_PAGES_CAPABILITY,
   AGENT_THREAD_PAGES_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
@@ -352,6 +356,7 @@ import {
   parseReadPendingApprovalInput,
   parseRenameAgentTask,
   parseReorderQueue,
+  parseRetryThreadMessage,
   parseRetryTurn,
   parseRunQueuedMessageAsTask,
   parseSearchConversationFiles,
@@ -2059,6 +2064,19 @@ export function agentIpcHandlers({
                 body: parsed.model ? { turnId: parsed.turnId, model: parsed.model } : { turnId: parsed.turnId },
               },
             ),
+          );
+        },
+      }),
+      retryThreadMessage: scopedHandler(parseRetryThreadMessage, {
+        local: (parsed) => runCauseEffect(service.retryThreadMessage(parsed)),
+        remote: (parsed, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, AGENT_THREAD_MESSAGE_RETRY_CAPABILITY))
+            throw new Error(sourceText("error.team.turnRetryUnsupported"));
+          return runCauseEffect(
+            remoteServers.request(serverId, AGENT_THREAD_MESSAGE_RETRY_ROUTE, decodeVoid, {
+              method: "POST",
+              body: parsed,
+            }),
           );
         },
       }),

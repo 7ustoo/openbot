@@ -74,6 +74,8 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
     return newer ? { loading: newer.loading, onLoad: () => void tasks.loadLatest(agentId, taskId) } : undefined;
   };
   const focus = tabs.messageFocus();
+  const retryFailed = (taskId: string) =>
+    !readOnly && tasks.failedMessageId(taskId) ? () => tasks.retryFailedMessage(agentId, taskId) : undefined;
   const sideThread = (id: string): SideThread | undefined => {
     const task = list.find((entry) => entry.id === id);
     if (!task) return undefined;
@@ -95,6 +97,7 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
         return input.contextStates?.()[task.threadId];
       },
       onCompactContext: !readOnly && onCompactContext ? () => onCompactContext(task.id) : undefined,
+      onRetryFailed: retryFailed(task.id),
     };
   };
   const branchSource = (task: AgentTask): ConversationBranchSource | undefined => {
@@ -177,6 +180,7 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
       return open ? input.contextStates?.()[open.threadId] : undefined;
     },
     onCompactContext: !readOnly && open && onCompactContext ? () => onCompactContext(open.id) : undefined,
+    onRetryFailed: open ? retryFailed(open.id) : undefined,
     onRunQueuedMessage:
       !readOnly && tasks.queuedMessageMovable()
         ? (deliveryId) => void tabs.runQueuedMessage(agentId, deliveryId)

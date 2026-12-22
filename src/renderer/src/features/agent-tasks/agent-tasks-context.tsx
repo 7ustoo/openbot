@@ -1,4 +1,5 @@
 import { AGENT_ARCHIVED_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-archived-threads-v1";
+import { AGENT_THREAD_MESSAGE_RETRY_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-message-retry-v1";
 import { AGENT_THREAD_PAGES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import { AGENT_THREAD_QUEUE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-queue-v1";
 import { MESSAGE_DELETE_CAPABILITY } from "@openbot/contracts/team-protocol/message-delete-v1";
@@ -33,6 +34,7 @@ const AgentTasks = createSimpleContext({
       filesAccepted: () => local() || activeServerSupportsCapability("agent-thread-files-v1"),
       repliable: () => local() || activeServerSupportsCapability("agent-thread-replies-v1"),
       messageDeletable: () => local() || activeServerSupportsCapability(MESSAGE_DELETE_CAPABILITY),
+      messageRetryable: () => local() || activeServerSupportsCapability(AGENT_THREAD_MESSAGE_RETRY_CAPABILITY),
       pageable: () => local() || activeServerSupportsCapability(AGENT_THREAD_PAGES_CAPABILITY),
       aroundReadable: () => local() || activeServerSupportsCapability(MESSAGE_PINS_CAPABILITY),
       archivedPageable: () => local() || activeServerSupportsCapability(AGENT_ARCHIVED_THREADS_CAPABILITY),

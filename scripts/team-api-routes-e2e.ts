@@ -241,6 +241,10 @@ import {
   AGENT_THREAD_PAGES_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import {
+  AGENT_THREAD_MESSAGE_RETRY_CAPABILITY,
+  AGENT_THREAD_MESSAGE_RETRY_ROUTE,
+} from "@openbot/contracts/team-protocol/agent-thread-message-retry-v1";
+import {
   AGENT_THREAD_QUEUE_CAPABILITY,
   AGENT_THREAD_QUEUE_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-queue-v1";
@@ -2133,6 +2137,17 @@ const fakeAgents: TeamApiAgents = {
   },
   interrupt: (agentId, turnId) => Effect.sync(() => record("interrupt", agentId, turnId)),
   retryTurn: (input) => Effect.sync(() => record("retryTurn", input)),
+  retryThreadMessage: (input) => {
+    record("retryThreadMessage", input);
+    if (input.messageId === "delivery-started")
+      return Effect.fail(
+        new AgentLifecycleFailed({
+          operation: "retryThreadMessage",
+          cause: new Error(sourceText("error.agent.retryUnavailable")),
+        }),
+      );
+    return Effect.void;
+  },
   prepareImportedAttachments: (paths, data) =>
     Effect.sync(() => {
       record("prepareImportedAttachments", paths, data);
@@ -24395,6 +24410,44 @@ try {
           [{ ...order, deliveryIds: ["delivery-stale"] }],
         ]),
       [summary(reordered), summary(stale)],
+    );
+  }
+
+  {
+    const v10 = { capabilities: [AGENT_THREAD_MESSAGE_RETRY_CAPABILITY], protocol: TEAM_PROTOCOL_V10 };
+    const retry = { agentId: "agent-ada", taskId: "task-queued", messageId: "delivery-failed" };
+    const retriesBefore = callsOf("retryThreadMessage").length;
+    const olderPeer = await call("POST", AGENT_THREAD_MESSAGE_RETRY_ROUTE, {
+      token: bobToken,
+      capabilities: [AGENT_THREAD_QUEUE_CAPABILITY],
+      protocol: TEAM_PROTOCOL_V10,
+      json: retry,
+    });
+    accessLevels = { revision: 26, everyone: { "agent-ada": "view" }, roles: [] };
+    const viewer = await call("POST", AGENT_THREAD_MESSAGE_RETRY_ROUTE, { token: bobToken, ...v10, json: retry });
+    accessLevels = { revision: 27, everyone: {}, roles: [] };
+    check(
+      "a thread message retry from a peer without agent-thread-message-retry-v1, or by a member who can only view, is refused",
+      errorIs(olderPeer, 400, sourceText("error.team.turnRetryUnsupported")) &&
+        errorIs(viewer, 403, sourceText("error.team.agentViewOnly")) &&
+        callsOf("retryThreadMessage").length === retriesBefore,
+      [summary(olderPeer), summary(viewer)],
+    );
+    const retried = await call("POST", AGENT_THREAD_MESSAGE_RETRY_ROUTE, { token: bobToken, ...v10, json: retry });
+    const started = await call("POST", AGENT_THREAD_MESSAGE_RETRY_ROUTE, {
+      token: bobToken,
+      ...v10,
+      json: { ...retry, messageId: "delivery-started" },
+    });
+    check(
+      "a member retries a side-thread message that did not start, and a message that cannot be retried is refused with the host's message",
+      retried.status === 200 &&
+        errorIs(started, 409, sourceText("error.agent.retryUnavailable")) &&
+        isDeepStrictEqual(callsOf("retryThreadMessage").slice(retriesBefore), [
+          [retry],
+          [{ ...retry, messageId: "delivery-started" }],
+        ]),
+      [summary(retried), summary(started)],
     );
   }
 

@@ -130,6 +130,7 @@ interface SessionRetry {
 export interface DrainHooks {
   apiReference: typeof automaticApiReference;
   emitError(code: string, error: unknown, agentId?: string): void;
+  threadStartFailed(agentId: string, taskId: string, code: string, error: unknown): void;
   isStopping(): boolean;
   isDeleting(agentId: string): boolean;
   servesModel(model: string, provider: AgentProvider, configRevision: number | null): boolean;
@@ -965,6 +966,7 @@ export class DrainScheduler {
           const error = verified.failure.cause;
           const reason = this.#hooks.redactMcp(error instanceof Error ? error.message : String(error));
           yield* this.#mailbox.markTerminal(companion.id, "failed", reason).pipe(toDeliveryStartFailed);
+          yield* this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, companion.id);
           failedCompanions.add(companion.id);
         }
       }
@@ -1676,6 +1678,7 @@ export class DrainScheduler {
             }
           }
           yield* this.#mailbox.markTerminal(delivery.id, "failed", reason).pipe(toDeliveryStartFailed);
+          const keptInThread = yield* this.#keepFailedTaskMessage(delivery.recipientAgentId, taskId, delivery.id);
           for (const { delivery: companion } of batch) {
             if (companion.id !== delivery.id)
               yield* this.#mailbox.restoreQueued(companion.id).pipe(toDeliveryStartFailed);
@@ -1693,13 +1696,11 @@ export class DrainScheduler {
             model: requestedModel,
             reason: detail,
           });
+          const startError = threadInUse || stoppedReason ? reason : error;
           if (ref) this.#hooks.reminderFailed(ref);
-          else
-            this.#hooks.emitError(
-              "delivery_start_failed",
-              threadInUse || stoppedReason ? reason : error,
-              delivery.recipientAgentId,
-            );
+          else if (keptInThread && taskId !== null)
+            this.#hooks.threadStartFailed(delivery.recipientAgentId, taskId, "delivery_start_failed", startError);
+          else this.#hooks.emitError("delivery_start_failed", startError, delivery.recipientAgentId);
           this.scheduleDrain(delivery.recipientAgentId);
           if (delivery.sender.kind === "agent") this.scheduleDrain(delivery.sender.agentId);
         }),
@@ -1990,6 +1991,53 @@ export class DrainScheduler {
 
   #starting(provider: AgentProvider): number {
     return this.#startingDeliveries.get(provider) ?? 0;
+  }
+
+  #keepFailedTaskMessage(agentId: string, taskId: string | null, deliveryId: string): Effect.Effect<boolean> {
+    return Effect.try({
+      try: () => this.#writeFailedTaskMessage(agentId, taskId, deliveryId),
+      catch: (cause) => cause,
+    }).pipe(
+      Effect.catch((cause) =>
+        Effect.sync(() => {
+          logger.warn("A failed thread message could not be kept in its thread.", {
+            agentId,
+            reason: this.#hooks.redactMcp(cause instanceof Error ? cause.message : String(cause)),
+          });
+          return false;
+        }),
+      ),
+    );
+  }
+
+  #writeFailedTaskMessage(agentId: string, taskId: string | null, deliveryId: string): boolean {
+    const threadId = taskId === null ? null : this.#tasks.threadId(taskId);
+    const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
+    if (!threadId || delivery?.status !== "failed" || delivery.sender.kind !== "user") return false;
+    this.#conversation.registerTaskThread(agentId, threadId);
+    const snapshot = this.#conversation.executionSnapshot(threadId);
+    if (!snapshot) return false;
+    const senderMember = this.#mailbox.senderMember(delivery.messageId);
+    const existing = snapshot.messages.find((message) => message.id === delivery.id);
+    if (existing) {
+      existing.status = "failed";
+      if (senderMember && !existing.senderMember) existing.senderMember = { ...senderMember };
+    } else
+      snapshot.messages.push({
+        id: delivery.id,
+        author: "user",
+        source: "user",
+        ...(senderMember ? { senderMember: { ...senderMember } } : {}),
+        replyToMessageId: delivery.replyToMessageId,
+        attachments: delivery.attachments,
+        delivery: { id: delivery.id, status: "failed", position: null },
+        text: delivery.text,
+        createdAt: delivery.createdAt,
+        status: "failed",
+      });
+    this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
+    this.#conversation.emitConversation(snapshot);
+    return true;
   }
 
   #startReason(recipient: AgentSummary | undefined, error: unknown): string | null {

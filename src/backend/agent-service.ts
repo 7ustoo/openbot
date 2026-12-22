@@ -192,6 +192,7 @@ import {
   type RespondToCreditsHoldInput,
   type RespondToMediaApprovalInput,
   type ResponseStyle,
+  type RetryThreadMessageInput,
   type RetryTurnInput,
   ROUTINE_REPORTED_ANSWER_ITEM_TYPE,
   type ServerRecap,
@@ -2427,6 +2428,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       hooks: {
         apiReference: options.apiReference ?? automaticApiReference,
         emitError: (code, error, agentId) => this.#emitError(code, error, agentId),
+        threadStartFailed: (agentId, taskId, code, error) =>
+          this.#tasks.startFailed(taskId, this.#reportFailure(code, error, agentId)),
         redactMcp: (text) => this.#mcp.redact(text),
         tagReferences: (agentId, threadId) => this.#tagReferences(agentId, threadId),
         hasMeetingTranscript: (threadId) => this.#meet?.hasTranscript(threadId) ?? false,
@@ -9095,22 +9098,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           (failure) => new AgentLifecycleFailed({ operation: "load message agent", cause: failure.cause }),
         ),
       );
-    const provider = providerForAgent(agent);
-    if (!this.#providers.wakesAfterIdleStop(provider))
-      yield* this.#providers.ensureProvider(provider).pipe(
-        Effect.catchIf(
-          (failure) =>
-            this.#providers.signInRecheckPending(provider) &&
-            this.#providers.signInRequired(provider) &&
-            failure.cause instanceof Error &&
-            failure.cause.message ===
-              this.#providers.status().providers?.find((status) => status.id === provider)?.message,
-          () => Effect.void,
-        ),
-        Effect.mapError(
-          (failure) => new AgentLifecycleFailed({ operation: "ensure message provider", cause: failure.cause }),
-        ),
-      );
+    yield* this.#ensureMessageProvider(agent);
     yield* lifecycleStep("validate message recipient", validateRecipient);
     const taskId = input.taskId;
     const task = taskId
@@ -9216,6 +9204,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#drain.scheduleDrain(agent.id);
     return receipt;
   }, Effect.uninterruptible).bind(this);
+
+  #ensureMessageProvider(agent: AgentSummary): Effect.Effect<void, AgentLifecycleFailed> {
+    const provider = providerForAgent(agent);
+    if (this.#providers.wakesAfterIdleStop(provider)) return Effect.void;
+    return this.#providers.ensureProvider(provider).pipe(
+      Effect.catchIf(
+        (failure) =>
+          this.#providers.signInRecheckPending(provider) &&
+          this.#providers.signInRequired(provider) &&
+          failure.cause instanceof Error &&
+          failure.cause.message ===
+            this.#providers.status().providers?.find((status) => status.id === provider)?.message,
+        () => Effect.void,
+      ),
+      Effect.mapError(
+        (failure) => new AgentLifecycleFailed({ operation: "ensure message provider", cause: failure.cause }),
+      ),
+    );
+  }
 
   #tagReferences(agentId: string, threadId: string | null): TagReferenceSource {
     return {
@@ -10176,6 +10183,50 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   retryTurn(input: RetryTurnInput): Effect.Effect<void, AgentLifecycleFailed> {
     return this.#retryTurn(input);
   }
+
+  readonly retryThreadMessage = Effect.fn("AgentService.retryThreadMessage")(function* (
+    this: AgentService,
+    input: RetryThreadMessageInput,
+  ): Effect.fn.Return<void, AgentLifecycleFailed> {
+    const unavailable = () =>
+      new AgentLifecycleFailed({
+        operation: "retryThreadMessage",
+        cause: new Error(sourceText("error.agent.retryUnavailable")),
+      });
+    const task = yield* lifecycleStep("find retried thread", () =>
+      this.#tasks.requireOpen(input.agentId, input.taskId),
+    );
+    const agent = this.#store.get(input.agentId);
+    const delivery = this.#mailbox.getDelivery(input.messageId)?.delivery;
+    if (
+      delivery?.recipientAgentId !== input.agentId ||
+      delivery.status !== "failed" ||
+      delivery.turnId !== null ||
+      delivery.sender.kind !== "user" ||
+      this.#mailbox.taskIdForDelivery(delivery.id) !== input.taskId ||
+      !agent
+    )
+      return yield* unavailable();
+    yield* this.#ensureMessageProvider(agent);
+    yield* this.#mailbox
+      .requeueFailed(delivery.id)
+      .pipe(
+        Effect.mapError(
+          (failure) => new AgentLifecycleFailed({ operation: "retryThreadMessage", cause: failure.cause }),
+        ),
+      );
+    const snapshot = this.#conversation.executionSnapshot(task.threadId);
+    const message = snapshot?.messages.find((candidate) => candidate.id === delivery.id);
+    if (snapshot && message) {
+      message.status = "completed";
+      this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
+      this.#conversation.emitConversation(snapshot);
+    }
+    this.#tasks.changed(input.agentId);
+    this.#mailboxSync.emitQueue(input.agentId);
+    this.#usageLimits.retry(input.agentId);
+    this.#drain.scheduleDrain(input.agentId);
+  }).bind(this);
 
   readonly #retryTurn = Effect.fn("AgentService.retryTurn")(function* (this: AgentService, input: RetryTurnInput) {
     const agent = yield* this.#store

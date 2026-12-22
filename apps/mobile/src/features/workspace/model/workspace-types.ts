@@ -154,6 +154,7 @@ import type {
   RespondToApprovalInput,
   RespondToBrowserSecretInput,
   RespondToPromptInput,
+  RetryThreadMessageInput,
   RetryTurnInput,
   Routine,
   RoutineCalendar,
@@ -421,6 +422,7 @@ export interface MobileWorkspaceContextValue {
   canReadModelSteering: (serverId: string) => boolean;
   canRetryMessage: (serverId: string) => boolean;
   canDeleteMessages: (serverId: string) => boolean;
+  canRetryThreadMessage: (serverId: string) => boolean;
   canMarkUnreadFrom: (serverId: string) => boolean;
   attachmentSupport: (serverId: string) => AttachmentSupport;
   changeQueue: (
@@ -432,6 +434,7 @@ export interface MobileWorkspaceContextValue {
   editQueue: (agentId: string, serverId: string, input: QueueEditRequest) => Promise<QueueSnapshot>;
   setMessageReaction: (agentId: string, serverId: string, messageId: string, emoji: string | null) => Promise<void>;
   deleteMessage: (serverId: string, target: MessageDeleteTarget) => Promise<void>;
+  retryThreadMessage: (serverId: string, input: RetryThreadMessageInput) => Promise<void>;
   interruptTurn: (agentId: string, turnId: string, serverId?: string) => Promise<void>;
   retryTurn: (serverId: string, input: RetryTurnInput) => Promise<void>;
   channelStore: MobileChannelStore;
@@ -1090,6 +1093,7 @@ export type MobileWorkspaceCapabilityCheck =
   | "canReadModelSteering"
   | "canRetryMessage"
   | "canDeleteMessages"
+  | "canRetryThreadMessage"
   | "canMarkUnreadFrom"
   | "canUseLiveVoice"
   | "canUseAgentVoices"

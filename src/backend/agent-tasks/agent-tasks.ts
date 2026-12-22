@@ -231,6 +231,14 @@ export class AgentTasks implements TaskLanes {
     this.changed(task.agentId);
   }
 
+  startFailed(taskId: string, message: string): void {
+    const task = this.#store.task(taskId);
+    if (!task || task.closedAt !== null) return;
+    this.#store.setError(taskId, message.slice(0, INPUT_LIMITS.agentTaskError));
+    this.#store.setOutcome(taskId, "failed");
+    this.changed(task.agentId);
+  }
+
   snapshot(agentId: string): AgentTasksSnapshot {
     const tasks = this.#store.list(agentId);
     const work = tasks.some((task) => task.closedAt === null) ? this.#mailbox.taskWork(agentId) : new Map();

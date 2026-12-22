@@ -104,6 +104,7 @@ export interface AgentTasksOptions {
   filesAccepted: () => boolean;
   repliable: () => boolean;
   messageDeletable: () => boolean;
+  messageRetryable: () => boolean;
   pageable: () => boolean;
   aroundReadable: () => boolean;
   archivedPageable: () => boolean;
@@ -123,6 +124,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     filesAccepted,
     repliable,
     messageDeletable,
+    messageRetryable,
     pageable,
     aroundReadable,
     archivedPageable,
@@ -939,6 +941,19 @@ export function createAgentTasks(options: AgentTasksOptions) {
     });
   }
 
+  function failedMessageId(taskId: string): string | undefined {
+    if (!messageRetryable() || !port().retryThreadMessage) return undefined;
+    const last = state.conversations[taskId]?.messages.findLast((message) => message.author === "user");
+    return last?.delivery?.status === "failed" && !last.turnId ? last.id : undefined;
+  }
+
+  async function retryFailedMessage(agentId: string, taskId: string): Promise<boolean> {
+    const retry = port().retryThreadMessage;
+    const messageId = failedMessageId(taskId);
+    if (!retry || !messageId) return false;
+    return (await runAction(() => retry({ agentId, taskId, messageId }), "chat.retry.failed")) !== null;
+  }
+
   function taskReadHandler(agentId: string, taskId: string) {
     if (!readable() || state.history[taskId]?.hasNewer) return undefined;
     return (throughMessageId: string) => {
@@ -1100,6 +1115,8 @@ export function createAgentTasks(options: AgentTasksOptions) {
     deleteTask,
     canDeleteMessage,
     deleteTaskMessage,
+    failedMessageId,
+    retryFailedMessage,
     taskReadHandler,
     markAllTasksRead,
     taskHasMessage,

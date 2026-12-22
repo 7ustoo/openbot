@@ -459,6 +459,7 @@
     "./team-protocol/credits-hold-own-v1": "./src/team-protocol/credits-hold-own-v1.ts",
     "./team-protocol/openbot-credits-events-v1": "./src/team-protocol/openbot-credits-events-v1.ts",
     "./team-protocol/provider-environment-v1": "./src/team-protocol/provider-environment-v1.ts",
+    "./team-protocol/agent-thread-message-retry-v1": "./src/team-protocol/agent-thread-message-retry-v1.ts",
     "./team-protocol/agent-thread-queue-v1": "./src/team-protocol/agent-thread-queue-v1.ts",
     "./team-protocol/agent-active-queues-v1": "./src/team-protocol/agent-active-queues-v1.ts",
     "./team-protocol/agent-background-work-v1": "./src/team-protocol/agent-background-work-v1.ts",

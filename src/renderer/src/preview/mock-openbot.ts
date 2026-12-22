@@ -4247,6 +4247,21 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           turnId: `${input.turnId}-retry`,
         });
       },
+      retryThreadMessage: async (input) => {
+        const task = findTask(input.agentId, input.taskId);
+        const conversation = taskConversation(task);
+        const message = conversation.messages.find(
+          (candidate) => candidate.id === input.messageId && candidate.delivery?.status === "failed",
+        );
+        if (!message) throw new Error(sourceText("error.agent.retryUnavailable"));
+        message.status = "completed";
+        message.delivery = { id: input.messageId, status: "completed", position: null };
+        conversation.revision += 1;
+        task.outcome = "completed";
+        task.error = null;
+        emitAgentEvent({ type: "agent-task-conversation", taskId: task.id, snapshot: clone(conversation) });
+        emitTasks(input.agentId);
+      },
       clearContext: async (agentId: string) => {
         updateSnapshot(agentId, (snapshot) => {
           snapshot.messages.push({

@@ -309,6 +309,7 @@ export interface AgentThreadViewProps {
   onOpenWaitingAgent?: ((agentId: string) => void) | undefined;
   selectionActions?: AgentThreadSelectionActions | undefined;
   failureText?: ((error: string) => string) | undefined;
+  onRetryFailed?: (() => Promise<boolean>) | undefined;
   subagents?: AgentThreadSubagents | undefined;
 }
 
@@ -327,6 +328,16 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   const canSend = () => canSendToThread(props.task, props.readOnly);
   const attention = children(() => !props.readOnly && props.attention);
   const [sending, setSending] = createSignal(false);
+  const [retryingFailed, setRetryingFailed] = createSignal(false);
+  async function retryFailed(retry: () => Promise<boolean>): Promise<void> {
+    if (retryingFailed()) return;
+    setRetryingFailed(true);
+    try {
+      await retry();
+    } finally {
+      setRetryingFailed(false);
+    }
+  }
   const [addMenuOpen, setAddMenuOpen] = createSignal(false);
   const [skillPickerRequest, setSkillPickerRequest] = createSignal(0);
   const [selectionScope, setSelectionScope] = createSignal<HTMLElement>();
@@ -1289,15 +1300,33 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                   title={t("conversation.threads.view.failed")}
                   body={shown().body}
                   action={
-                    <Show when={shown().details}>
-                      {(details) => (
-                        <CopyButton
-                          value={details()}
+                    <Show
+                      when={props.onRetryFailed}
+                      fallback={
+                        <Show when={shown().details}>
+                          {(details) => (
+                            <CopyButton
+                              value={details()}
+                              variant="outline"
+                              size="sm"
+                              label={t("agent.error.copyDetails")}
+                              onCopyError={() => toast.error(t("app.clipboard.copyFailed"))}
+                            />
+                          )}
+                        </Show>
+                      }
+                    >
+                      {(retry) => (
+                        <Button
                           variant="outline"
                           size="sm"
-                          label={t("agent.error.copyDetails")}
-                          onCopyError={() => toast.error(t("app.clipboard.copyFailed"))}
-                        />
+                          type="button"
+                          loading={retryingFailed()}
+                          loadingLabel={t("chat.retry.pending")}
+                          onClick={() => void retryFailed(retry())}
+                        >
+                          {t("common.retry")}
+                        </Button>
                       )}
                     </Show>
                   }
