@@ -101,6 +101,7 @@ import {
   ProviderTurnActiveError,
   RequestTimeoutError,
   reportsMissingClaudeSession,
+  type UnfinishedBackgroundWork,
 } from "./agent-client";
 import { OPENBOT_BROWSER_NAMESPACE } from "./browser-tools";
 import { CHANNEL_TOOL_DEFINITIONS } from "./channel-tools";
@@ -735,6 +736,11 @@ function lostBackgroundTaskLine(task: ClaudeBackgroundTask): string {
   return `- Background task "${label}" (task ${task.id}).`;
 }
 
+function stoppedBackgroundTaskLine(task: ClaudeBackgroundTask): string {
+  const kind = task.type === "local_agent" ? "subagent" : task.type === "local_bash" ? "command" : "task";
+  return `Background ${kind} "${task.description || task.id}" was stopped before its result arrived, because the agent moved to another provider or account.`;
+}
+
 function lostBackgroundWorkNote(tasks: readonly ClaudeBackgroundTask[]): string {
   return [
     `<${LOST_BACKGROUND_WORK_TAG}>`,
@@ -1245,6 +1251,22 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       if (this.#lostWorkWakes.has(threadId)) return true;
       return thread !== undefined && (thread.backgroundTasks > 0 || thread.awaitsResultTurn);
     });
+  }
+
+  unfinishedBackgroundWork(threadId: string): UnfinishedBackgroundWork[] {
+    const runtime = this.#threads.get(threadId);
+    if (!runtime) return [];
+    const tasks = [
+      ...runtime.backgroundRoster,
+      ...(runtime.endedTaskReports.length > 0 ? [] : runtime.unreportedTasks),
+    ].filter((task) => runtime.taskTurns.get(task.id) !== SUBAGENT_OWNED_TASK);
+    return [
+      ...runtime.endedTaskReports,
+      ...tasks.map((task) => {
+        const origin = runtime.taskTurns.get(task.id);
+        return { origin: isString(origin) ? origin : null, text: stoppedBackgroundTaskLine(task) };
+      }),
+    ];
   }
 
   readonly #reportFailedMcpServers = Effect.fnUntraced(function* (

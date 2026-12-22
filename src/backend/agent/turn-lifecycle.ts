@@ -42,7 +42,7 @@ import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { type CauseCode, classifyFailure, isCauseCode } from "@openbot/telemetry";
 import { classifyUserError, userErrorMessage } from "@openbot/user-errors";
 import { Cause, Deferred, Effect, Exit, Result, Schedule, Schema, Scope } from "effect";
-import type { AgentClient, AgentProvider } from "../agent-client";
+import type { AgentClient, AgentProvider, UnfinishedBackgroundWork } from "../agent-client";
 import type { AgentStore } from "../agent-store";
 import type { BrowserOperationError } from "../browser-effects";
 import type { BrowserDynamicToolHooks } from "../browser-tool-actions";
@@ -2033,6 +2033,14 @@ export class TurnLifecycle {
       const lines = (running.taskReports.get(origin) ?? []).map((line) => this.#hooks.redactMcp(line));
       reports.set(origin, [...(reports.get(origin) ?? []), ...lines]);
     }
+    return this.#continuationsOf(agentId, reports, turnId);
+  }
+
+  #continuationsOf(
+    agentId: string,
+    reports: ReadonlyMap<string, readonly string[]>,
+    endedTurnId: string | null,
+  ): { deliveries: DeliveryContext[]; continuations: Map<string, UsageLimitContinuation> } | null {
     const deliveries: DeliveryContext[] = [];
     const continuations = new Map<string, UsageLimitContinuation>();
     for (const [earlier, lines] of reports) {
@@ -2044,7 +2052,11 @@ export class TurnLifecycle {
         continuations.set(context.delivery.id, {
           turnId: known?.turnId ?? earlier,
           previousTurnIds: [
-            ...new Set([...(known?.previousTurnIds ?? [context.delivery.turnId ?? earlier]), ...turns, turnId]),
+            ...new Set([
+              ...(known?.previousTurnIds ?? [context.delivery.turnId ?? earlier]),
+              ...turns,
+              ...(endedTurnId === null ? [] : [endedTurnId]),
+            ]),
           ],
           workSteps: [known?.workSteps, ...lines].filter(Boolean).join("\n\n").slice(-6000),
         });
@@ -2052,6 +2064,48 @@ export class TurnLifecycle {
     }
     return deliveries.length > 0 ? { deliveries, continuations } : null;
   }
+
+  readonly continueStoppedWork = Effect.fn("TurnLifecycle.continueStoppedWork")(function* (
+    this: TurnLifecycle,
+    agentId: string,
+    threadId: string,
+    work: readonly UnfinishedBackgroundWork[],
+  ) {
+    const snapshot = this.#conversation.ensureSnapshot(agentId, threadId);
+    const lastTurnId = snapshot.messages.findLast((message) => message.turnId !== undefined)?.turnId;
+    const reports = new Map<string, string[]>();
+    for (const { origin, text } of work) {
+      const turnId = origin ?? lastTurnId;
+      if (turnId) reports.set(turnId, [...(reports.get(turnId) ?? []), this.#hooks.redactMcp(text)]);
+    }
+    const continued = new Map<string, UsageLimitContinuation>();
+    for (const [turnId, lines] of reports)
+      for (const { delivery, resumeAfterUsageLimit } of this.#mailbox.queuedContinuationsOfTurn(agentId, turnId)) {
+        const waiting = continued.get(delivery.id) ?? resumeAfterUsageLimit;
+        if (!waiting) continue;
+        const { recapSent: _recapSent, ...continuation } = waiting;
+        const workSteps = [waiting.workSteps, ...lines].filter(Boolean).join("\n\n").slice(-6000);
+        continued.set(delivery.id, { ...continuation, workSteps });
+      }
+    const finished = this.#continuationsOf(agentId, reports, null);
+    for (const { delivery, resumeAfterUsageLimit } of finished?.deliveries ?? []) {
+      const continuation = finished?.continuations.get(delivery.id);
+      if (!continuation) continue;
+      const previousTurnIds = [
+        ...new Set([...(resumeAfterUsageLimit?.previousTurnIds ?? []), ...continuation.previousTurnIds]),
+      ];
+      continued.set(delivery.id, { ...continuation, previousTurnIds });
+    }
+    for (const [deliveryId, continuation] of continued) {
+      yield* this.#mailbox.requeueRefused(deliveryId, continuation, true).pipe(toTurnOperationFailed);
+      this.#mailboxSync.syncDeliveryMessage(snapshot, deliveryId);
+    }
+    if (continued.size > 0) {
+      this.#conversation.emitConversation(snapshot);
+      this.#mailboxSync.emitQueue(agentId);
+    }
+    return continued.size > 0;
+  });
 
   #requestsBehindTurn(agentId: string, turnId: string): { requests: DeliveryContext[]; turns: string[] } {
     const requests: DeliveryContext[] = [];

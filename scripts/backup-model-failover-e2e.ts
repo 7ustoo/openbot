@@ -192,6 +192,7 @@ const turn = (message) => {
     assistant("The build runs in the background.");
     result({ is_error: false, result: "The build runs in the background." });
     if (input.includes("switch-wait-crash")) return void setTimeout(() => process.exit(1), 1500);
+    if (input.includes("switch-wait-forever")) return;
     setTimeout(() => {
       write({ type: "system", subtype: "background_tasks_changed", tasks: [], session_id: sessionId, uuid: randomUUID() });
       setTimeout(() => {
@@ -611,6 +612,10 @@ class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   }
 
   canReleaseProcess = () => this.#real.canReleaseProcess();
+
+  unfinishedBackgroundWork(externalThreadId: string) {
+    return this.#real.unfinishedBackgroundWork(externalThreadId);
+  }
 
   releaseThread(externalThreadId: string) {
     return this.#real.releaseThread(externalThreadId);
@@ -2649,6 +2654,119 @@ try {
     assert.deepEqual(errorsFor(agent.id, since), [], "No error shows.");
     await restart();
     return { reportPid: report.pid, wokenPid: woken.pid };
+  });
+
+  const withSecondAccount = async (name: string) => {
+    failing([]);
+    const accounts = new ProviderAccountStore(
+      join(userData, "openbot-provider-accounts-v1.json"),
+      join(root, "provider-accounts"),
+    );
+    await runCauseEffect(accounts.load());
+    const second = await runCauseEffect(accounts.create("claude"));
+    assert.ok(second, "The second Claude account exists.");
+    await restart(accounts);
+    await waitFor("the second Claude account to connect", () =>
+      service
+        .getStatus()
+        .providers?.find((row) => row.id === "claude")
+        ?.accounts?.some((candidate) => candidate.id === second.id && candidate.state === "connected"),
+    );
+    const agent = await create(name);
+    await waitFor("the first turn to end", () =>
+      service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed"),
+    );
+    return { agent, second };
+  };
+
+  for (const waiting of ["task", "main chat"] as const) {
+    await check(`a move at a usage limit continues the background work of the agent's ${waiting}`, async () => {
+      const { agent, second } = await withSecondAccount(waiting === "task" ? "Taskwaiter" : "Chatwaiter");
+      await runCauseEffect(
+        service.updateAgent({
+          agentId: agent.id,
+          backupModels: {
+            automatic: true,
+            order: [
+              { provider: "claude", model: PRIMARY },
+              { provider: "claude", model: PRIMARY, providerAccountId: second.id },
+            ],
+          },
+        }),
+      );
+      const since = events.length;
+      const before = turns().length;
+      const ran = () => turns().slice(before);
+      const waits = "switch-wait-forever: keep the build running.";
+      const limited = "usage-watch: build and watch in the background, then deploy.";
+      const startTask = (text: string) => runCauseEffect(service.startTask({ agentId: agent.id, text }));
+      if (waiting === "task") await startTask(waits);
+      else await send(agent.id, waits);
+      const started = await waitFor("the background work to start", () =>
+        ran().find((turn) => turn.input.includes("switch-wait-forever")),
+      );
+      await waitFor("the background work row", () =>
+        service.getRuntimeSnapshot().backgroundWork?.some((work) => work.agentId === agent.id),
+      );
+      if (waiting === "task") await send(agent.id, limited);
+      else await startTask(limited);
+
+      const continuedOn = (text: string) =>
+        ran().filter((turn) => turn.config !== defaultClaudeConfig && turn.input.includes(text));
+      const [stopped] = await waitFor("the stopped work to continue on the backup", () => {
+        const found = continuedOn("keep the build running").filter((turn) =>
+          turn.input.includes("Continue the unfinished task"),
+        );
+        return found.length > 0 && found;
+      });
+      assert.ok(stopped?.input.includes("was stopped before its result arrived"), "The backup knows what stopped.");
+      const [refused] = await waitFor("the refused request to continue on the backup", () => {
+        const found = continuedOn("then deploy").filter((turn) => turn.input.includes("npm run watch"));
+        return found.length > 0 && found;
+      });
+      assert.ok(
+        refused?.input.includes("was stopped before its result arrived"),
+        "The backup knows the watch stopped.",
+      );
+      await waitFor("the old session to end", () => !processRuns(started.pid));
+      await waitFor(
+        "the requests to end",
+        () =>
+          service.listQueue(agent.id).deliveries.every((delivery) => delivery.status === "completed") &&
+          service
+            .listTasks(agent.id)
+            .tasks.every((task) => task.outcome === "completed" && !task.activeTurnId && !task.queuedMessages.length),
+      );
+      assert.equal(agentOf(agent.id).providerAccountId, second.id, "The agent is on its backup account.");
+      assert.equal(
+        ran().filter((turn) => turn.input.includes("captured work steps") && turn.input.includes("keep the build"))
+          .length,
+        1,
+        "The stopped work continues once.",
+      );
+      assert.deepEqual(errorsFor(agent.id, since), [], "No error shows.");
+      await restart();
+      return { startedPid: started.pid, continuedPid: stopped?.pid };
+    });
+  }
+
+  await check("an account change does not wait for background work in a channel", async () => {
+    const { agent, second } = await withSecondAccount("Channelwaiter");
+    const channelId = await assignChannelWork(agent.id, "Endless work", "switch-wait-forever: keep the build running.");
+    await completedChannelTask(channelId);
+    const [threadId] = service.channels.store.contextThreadsForAgent(agent.id);
+    assert.ok(threadId, "The channel has a thread for the agent.");
+    const session = database.listProviderSessions(threadId).find(({ state }) => state === "active");
+    assert.ok(session, "The channel thread has a session.");
+    await waitFor("the channel's background work", () =>
+      clients.some((client) => Effect.runSync(client.holdsBackgroundWork(session.externalSessionId))),
+    );
+    await runCauseEffect(service.updateAgent({ agentId: agent.id, providerAccountId: second.id }));
+    const moved = agentOf(agent.id);
+    assert.equal(moved.providerAccountId, second.id, "The change applies at once.");
+    assert.equal(moved.pendingRuntime, undefined, "No change waits.");
+    await restart();
+    return { providerAccountId: moved.providerAccountId };
   });
 
   await check("a refused sign-in skips a backup on the same account and shows the error", async () => {

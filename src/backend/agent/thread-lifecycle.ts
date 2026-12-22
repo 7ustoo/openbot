@@ -1957,16 +1957,24 @@ export class ThreadLifecycle {
     this: ThreadLifecycle,
     sessions: readonly ProviderSession[],
   ) {
-    for (const session of sessions) {
-      yield* this.#releaseProviderSession(session.externalSessionId);
-      this.#hooks.endThreadWork(session.externalSessionId);
-      this.#conversation.unbindThread(session.externalSessionId);
-      this.#conversation.unloadThread(session.externalSessionId);
-      this.#compaction.forgetThread(session.externalSessionId);
-      this.#pendingHandoffs.delete(session.externalSessionId);
-      this.#routineSources.delete(session.externalSessionId);
-    }
+    yield* Effect.forEach(sessions, (session) => this.#endSession(session.externalSessionId), {
+      concurrency: "unbounded",
+      discard: true,
+    });
   }, Effect.uninterruptible).bind(this);
+
+  readonly #endSession = Effect.fn("ThreadLifecycle.endSession")(function* (
+    this: ThreadLifecycle,
+    externalSessionId: string,
+  ) {
+    yield* this.#releaseProviderSession(externalSessionId);
+    this.#hooks.endThreadWork(externalSessionId);
+    this.#conversation.unbindThread(externalSessionId);
+    this.#conversation.unloadThread(externalSessionId);
+    this.#compaction.forgetThread(externalSessionId);
+    this.#pendingHandoffs.delete(externalSessionId);
+    this.#routineSources.delete(externalSessionId);
+  }, Effect.uninterruptible);
 
   readonly #releaseProviderSession = Effect.fn("ThreadLifecycle.releaseProviderSession")(function* (
     this: ThreadLifecycle,
