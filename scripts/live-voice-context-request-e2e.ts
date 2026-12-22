@@ -210,7 +210,7 @@ const voice = new LiveVoice({
       return String(delivered.length);
     }),
   reply: () => answer,
-  retriesAnswer: () => false,
+  leavesAnswerUnread: () => false,
   turn: (id) => (queuedIds.has(id) ? null : deliveryTurn),
   questions: (agentId, turnId, requestId) =>
     agentId === agent.id && turnId === "agent-turn" ? (pendingCards.get(requestId) ?? null) : null,

@@ -2602,7 +2602,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       send: (agentId, relayed, sender, privileged) => this.#sendLiveVoiceRequest(agentId, relayed, sender, privileged),
       reply: (agentId, deliveryId) => this.#liveVoiceReply(agentId, deliveryId),
       turn: (deliveryId) => this.#mailbox.getDelivery(deliveryId)?.delivery.turnId ?? null,
-      retriesAnswer: (turnId, messageId) => this.#turn.retriesAnswer(turnId, messageId),
+      leavesAnswerUnread: (turnId, messageId) => this.#turn.leavesAnswerUnread(turnId, messageId),
       questions: (agentId, turnId, requestId) => this.#attention.speakableQuestions(agentId, turnId, requestId),
       queued: (deliveryId) => this.#mailbox.getDelivery(deliveryId)?.delivery.status === "queued",
       queueNoticeDelay: Effect.sleep(2_000),
@@ -8357,7 +8357,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #answersBeforeJoins(agentId: string, turnId: string): string[] {
-    const answers = this.#turnMessages(agentId, turnId).filter(isAnswer);
+    const answers = this.#turnMessages(agentId, turnId).filter(
+      (message) => isAnswer(message) && !this.#turn.leavesAnswerUnread(turnId, message.id),
+    );
     return this.#mailbox
       .joinTimesOfTurn(agentId, turnId)
       .flatMap(
@@ -8368,10 +8370,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #textsSince(agentId: string, turnId: string, since: string): string[] {
     const provider = this.#store.get(agentId)?.provider;
     const notes = new Set<string>();
-    return this.#turnMessages(agentId, turnId)
+    const messages = this.#turnMessages(agentId, turnId);
+    const last = messages.findLast(isAnswer);
+    return messages
       .filter(
         (message) =>
           Date.parse(message.createdAt) >= Date.parse(since) &&
+          (message === last || !this.#turn.leavesAnswerUnread(turnId, message.id)) &&
           (isAnswer(message) ||
             (message.author === "assistant" &&
               message.itemType === "commentary" &&

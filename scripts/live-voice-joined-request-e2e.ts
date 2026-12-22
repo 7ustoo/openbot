@@ -24,6 +24,7 @@ interface Reply {
   readonly text: string;
   readonly phase: "commentary" | "final_answer";
   readonly retried?: boolean;
+  readonly cut?: boolean;
 }
 
 interface Scenario {
@@ -33,7 +34,7 @@ interface Scenario {
   readonly weather?: readonly Reply[];
   readonly train?: readonly Reply[];
   readonly last?: string;
-  readonly beforeJoin?: string;
+  readonly beforeJoin?: Reply;
   readonly spoken: readonly string[];
 }
 
@@ -45,6 +46,7 @@ interface ControlChange {
 
 const note = (text: string): Reply => ({ text, phase: "commentary" });
 const final = (text: string): Reply => ({ text, phase: "final_answer" });
+const cut = (text: string): Reply => ({ text, phase: "final_answer", cut: true });
 const retried = (text: string): Reply => ({ text, phase: "final_answer", retried: true });
 
 const SCENARIOS: Readonly<Record<string, Scenario>> = {
@@ -115,7 +117,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     voice: "gemini",
     task: "",
     asks: [TASK, WEATHER],
-    beforeJoin: TRELLO,
+    beforeJoin: final(TRELLO),
     last: LISBON,
     spoken: [`${TRELLO} ${LISBON}`, "[already said]"],
   },
@@ -123,9 +125,32 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     voice: "gpt",
     task: "",
     asks: [TASK, WEATHER],
-    beforeJoin: TRELLO,
+    beforeJoin: final(TRELLO),
     last: LISBON,
     spoken: ["I open your Trello board.", TRELLO, LISBON],
+  },
+  "gemini-own-answer-cut": {
+    voice: "gemini",
+    task: "",
+    asks: [TASK, WEATHER],
+    beforeJoin: cut("Your Trello board has"),
+    last: `${LISBON} ${TRELLO}`,
+    spoken: [`${LISBON} ${TRELLO}`, "[already said]"],
+  },
+  "gpt-own-answer-cut": {
+    voice: "gpt",
+    task: "",
+    asks: [TASK, WEATHER],
+    beforeJoin: cut("Your Trello board has"),
+    last: `${LISBON} ${TRELLO}`,
+    spoken: ["I open your Trello board.", `${LISBON} ${TRELLO}`],
+  },
+  "gemini-joined-reply-cut": {
+    voice: "gemini",
+    asks: [WEATHER, TRAIN],
+    weather: [cut("Lisbon tomorrow: sun")],
+    train: [note(`${LISBON} ${TRAIN_TIME}`)],
+    spoken: [`${LISBON} ${TRAIN_TIME} ${TRELLO}`, "[already said]"],
   },
   "gemini-own-turn": {
     voice: "gemini",
@@ -147,6 +172,12 @@ const write = (m) => process.stdout.write(JSON.stringify(m) + "\\n");
 const textOf = (i) => (i || []).filter((p) => p.type === "text").map((p) => p.text).join("\\n");
 const item = (threadId, turnId, it) => { write({ method: "item/started", params: { threadId, turnId, item: it } }); write({ method: "item/completed", params: { threadId, turnId, item: it } }); };
 const say = (t, u, text, phase) => item(t, u, { type: "agentMessage", id: "msg_" + (P * 1000 + (++items)).toString(16), text, phase });
+const sayLine = (t, u, line) => {
+  if (!line.cut) return say(t, u, line.text, line.phase);
+  const id = "msg_" + (P * 1000 + (++items)).toString(16);
+  write({ method: "item/started", params: { threadId: t, turnId: u, item: { type: "agentMessage", id, text: "", phase: line.phase } } });
+  write({ method: "item/agentMessage/delta", params: { threadId: t, turnId: u, itemId: id, delta: line.text } });
+};
 const user = (t, u, input) => item(t, u, { type: "userMessage", id: "user-" + P + "-" + (++items), content: input });
 const done = (t, u, text) => { say(t, u, text, "final_answer"); write({ method: "turn/completed", params: { threadId: t, turn: { id: u, status: "completed" } } }); };
 const held = new Map(), questions = new Map();
@@ -168,7 +199,7 @@ const answer = (m) => { const p = m.params || {};
     case "thread/read": return write({ id: m.id, result: { thread: { id: p.threadId, turns: [] } } });
     case "turn/start": { const u = "turn-" + P + "-" + (++turns), t = p.threadId, text = textOf(p.input); const last = text.split("\\n").pop();
       write({ id: m.id, result: { turn: { id: u, status: "inProgress", items: [] } } }); write({ method: "turn/started", params: { threadId: t, turn: { id: u } } }); user(t, u, p.input);
-      if (last.includes("TASK-HOLD")) { say(t, u, "I open your Trello board.", "commentary"); if (control().beforeJoin) say(t, u, control().beforeJoin, "final_answer"); return hold(t, u, control().last); }
+      if (last.includes("TASK-HOLD")) { say(t, u, "I open your Trello board.", "commentary"); if (control().beforeJoin) sayLine(t, u, control().beforeJoin); return hold(t, u, control().last); }
       if (last.includes("TASK-DRAFT")) { say(t, u, "I write the message to Anna.", "commentary"); return hold(t, u, "I sent the message to Anna."); }
       if (last.includes("TASK-ASK")) { const id = "q-" + u; questions.set(id, [t, u]); return write({ id, method: "item/tool/requestUserInput", params: { threadId: t, turnId: u, itemId: "item-" + u, questions: [{ id: "day", header: "Day", question: "Which day?", isOther: true, isSecret: false, options: [{ label: "Monday", description: "" }, { label: "Friday", description: "" }] }] } }); }
       const reply = text.includes("OWN-TURN") ? "The seat is 12." : text.includes("Lisbon") ? "Lisbon tomorrow: sunny, 22 degrees." : text.includes("Marta") ? "I sent a second message, to Marta." : text.includes("Friday") ? "Booked for Friday." : "OK.";
@@ -178,7 +209,7 @@ const answer = (m) => { const p = m.params || {};
       if (text.includes("Marta")) { held.delete(k); return done(t, u, "I sent the message to Marta, not to Anna."); }
       const asked = text.includes("Lisbon") ? "weather" : "train";
       for (const line of control().replies[asked]) {
-        say(t, u, line.text, line.phase);
+        sayLine(t, u, line);
         if (line.retried) write({ method: "error", params: { threadId: t, turnId: u, willRetry: true, error: { message: "stream disconnected" } } });
       }
       return; }
@@ -239,7 +270,7 @@ async function runScenario(name: string, scenario: Scenario) {
     await writeFile(`${controlPath}.next`, JSON.stringify({ ...control, ...value }));
     await rename(`${controlPath}.next`, controlPath);
   };
-  const speeches = () => {
+  const requests = (method: string) => {
     let text = "";
     try {
       text = readFileSync(logPath, "utf8");
@@ -249,13 +280,16 @@ async function runScenario(name: string, scenario: Scenario) {
     return completeLines(text)
       .filter(Boolean)
       .map((line) => JSON.parse(line))
-      .filter((entry) => isRecord(entry) && entry.method === "thread/realtime/appendSpeech")
-      .map((entry) => getString(getRecord(entry, "params"), "text") ?? "")
+      .filter((entry) => isRecord(entry) && entry.method === method)
+      .map((entry) => getRecord(entry, "params"));
+  };
+  const speeches = () =>
+    requests("thread/realtime/appendSpeech")
+      .map((params) => getString(params, "text") ?? "")
       .filter((speech) => !speech.startsWith("Your request is in the queue"))
       .map((speech) =>
         speech.startsWith("Final answer: ") ? JSON.parse(speech.slice("Final answer: ".length)) : speech,
       );
-  };
 
   await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
   await setControl({});
@@ -288,6 +322,10 @@ async function runScenario(name: string, scenario: Scenario) {
       }),
     );
     const read = () => runCauseEffect(agents.readConversation(agent.id));
+    const shows = async ({ text, cut }: Reply) =>
+      (await read()).messages.some(
+        (message) => message.text === text || (cut && message.text.length > 5 && text.startsWith(message.text)),
+      );
     const has = async (text: string) => (await read()).messages.some((message) => message.text === text);
     await waitFor("the welcome turn", async () => !(await read()).activeTurnId && (await has("OK.")));
     const task = scenario.task ?? TASK;
@@ -309,11 +347,13 @@ async function runScenario(name: string, scenario: Scenario) {
         );
       else await setControl({ ask, askId: `${name}-${index}` });
       await waitFor(`the request ${index}`, () => has(ask));
+      const joins = task ? index + 1 : index;
+      await waitFor(`the join of request ${index}`, () => requests("turn/steer").length >= joins);
       const { beforeJoin } = scenario;
-      if (ask === TASK && beforeJoin) await waitFor("the answer before the join", () => has(beforeJoin));
+      if (ask === TASK && beforeJoin) await waitFor("the answer before the join", () => shows(beforeJoin));
       const replied = ask === WEATHER ? replies.weather : replies.train;
       for (const reply of replied.filter((line) => !line.retried))
-        await waitFor(`the reply ${reply.text}`, () => has(reply.text));
+        await waitFor(`the reply ${reply.text}`, () => shows(reply));
     }
     await setControl({ release: true });
     const spoken = () => (gemini ? results : speeches());

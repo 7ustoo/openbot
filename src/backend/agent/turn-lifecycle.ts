@@ -196,6 +196,7 @@ import { codexSandboxMode } from "./workspace-sandbox";
 
 const logger = createOpenBotLogger("turn-lifecycle");
 const turnMetrics = createOpenBotLogger("provider-turn");
+const CUT_ANSWER_LIMIT = 50;
 const RETRY_NOTICE_ATTEMPTS = 3;
 const GAVE_UP_RETRY_LIMIT = 64;
 const UNLINKED_CODEX_CHILD_USAGE_LIMIT = 64;
@@ -621,6 +622,7 @@ export class TurnLifecycle {
   readonly #contextFullTurns = new Set<string>();
   readonly #turnRetries = new Map<string, number>();
   readonly #retriedAnswers = new Map<string, Set<string>>();
+  readonly #cutAnswers = new Set<string>();
   readonly #lastTurnItems = new Map<string, string>();
   readonly #capacityNotices = new Set<string>();
   readonly #retryNotices = new Set<string>();
@@ -990,6 +992,7 @@ export class TurnLifecycle {
     this.#contextFullTurns.clear();
     this.#turnRetries.clear();
     this.#retriedAnswers.clear();
+    this.#cutAnswers.clear();
     this.#lastTurnItems.clear();
     this.#capacityNotices.clear();
     this.#retryNotices.clear();
@@ -3406,8 +3409,17 @@ export class TurnLifecycle {
     this.#retriedAnswers.set(turnId, (this.#retriedAnswers.get(turnId) ?? new Set<string>()).add(answer.id));
   }
 
-  retriesAnswer(turnId: string, messageId: string): boolean {
-    return this.#retriedAnswers.get(turnId)?.has(messageId) ?? false;
+  leavesAnswerUnread(turnId: string, messageId: string): boolean {
+    return this.#cutAnswers.has(messageId) || (this.#retriedAnswers.get(turnId)?.has(messageId) ?? false);
+  }
+
+  #noteCutAnswer(message: ConversationMessage): void {
+    if (!isCutAnswer(message)) return;
+    this.#cutAnswers.add(message.id);
+    for (const id of this.#cutAnswers) {
+      if (this.#cutAnswers.size <= CUT_ANSWER_LIMIT) break;
+      this.#cutAnswers.delete(id);
+    }
   }
 
   #dropRetriedAnswers(agentId: string, snapshot: ConversationSnapshot, turnId: string, replacementId: string): void {
@@ -4177,6 +4189,7 @@ export class TurnLifecycle {
       for (const message of snapshot.messages) {
         if (message.status !== "streaming") continue;
         if (message.turnId !== turnId && this.#itemTurns.get(message.id) !== turnId) continue;
+        this.#noteCutAnswer(message);
         message.status = normalizeCompletionStatus(
           repeatable || resumed || failedOver || runsAgainHere || compactionContinuation || continuesAfterRefusal
             ? "interrupted"
@@ -4929,6 +4942,7 @@ export class TurnLifecycle {
         stopRunningSubagents(message.subagents, now, { background: false });
         if (message.subagents && this.#trackSubagents(agentId, turnId, message.subagents))
           this.#hooks.emitRuntimeSnapshot();
+        this.#noteCutAnswer(message);
         message.status = status;
         markIncompleteMediaGeneration(message, status);
         changedIds.add(message.id);
