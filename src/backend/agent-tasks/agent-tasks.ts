@@ -970,7 +970,7 @@ export class AgentTasks implements TaskLanes {
         sender: { kind: "agent", agentId: caller.agentId },
         requesterIds: caller.requesterIds,
         taskId: task.taskId,
-        heldRequestIds: this.#mailbox.openTeammateRequestIds(caller.agentId, params.turnId),
+        heldRequestIds: this.#mailbox.teammateRequestIdsOfTurn(caller.agentId, params.turnId),
         recipientAgentIds: [caller.agentId],
         text: input.brief,
         replyToMessageId: null,
@@ -1024,7 +1024,7 @@ export class AgentTasks implements TaskLanes {
     const waiting = [
       ...new Set(
         this.#mailbox
-          .openRequestsHeldByTask(task.agentId, task.taskId)
+          .requestsAwaitingTaskAnswer(task.agentId, task.taskId)
           .flatMap((requestId) => this.#mailbox.requestSenderAgentId(requestId) ?? []),
       ),
     ].map((agentId) => this.#hooks.agent(agentId)?.name ?? agentId);
@@ -1219,7 +1219,7 @@ export class AgentTasks implements TaskLanes {
 
   #reportsTurn(task: AgentThreadRecord, event: AgentTurnCompletedEvent): boolean {
     if (!isStartedTask(task) || task.closedAt !== null) return false;
-    const heldForTeammates = this.#mailbox.openRequestsHeldByTask(task.agentId, task.taskId).length > 0;
+    const heldForTeammates = this.#mailbox.requestsAwaitingTaskAnswer(task.agentId, task.taskId).length > 0;
     if (event.origin === "user" && !heldForTeammates) return false;
     if (
       (event.status === "interrupted" || heldForTeammates) &&
@@ -1282,7 +1282,7 @@ export class AgentTasks implements TaskLanes {
         sender: { kind: "agent", agentId: task.agentId },
         requesterIds: this.#mailbox.taskRequesterIds(task.taskId),
         senderTaskId: task.taskId,
-        heldRequestIds: this.#mailbox.openRequestsHeldByTask(task.agentId, task.taskId),
+        heldRequestIds: this.#mailbox.requestsAwaitingTaskAnswer(task.agentId, task.taskId),
         recipientAgentIds: [task.agentId],
         text,
         replyToMessageId: null,
@@ -1344,7 +1344,7 @@ export class AgentTasks implements TaskLanes {
       shownId.length <= INPUT_LIMITS.identifier &&
       answer.length > 0 &&
       answer.length <= TASK_REPORT_ANSWER_LIMIT &&
-      this.#mailbox.openRequestsHeldByTask(task.agentId, task.taskId).length === 0 &&
+      this.#mailbox.requestsAwaitingTaskAnswer(task.agentId, task.taskId).length === 0 &&
       !this.#briefedWithOtherTasks(task.taskId)
     );
   }

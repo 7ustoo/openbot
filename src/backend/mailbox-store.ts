@@ -148,6 +148,13 @@ interface StoredMessage {
   createdAt: string;
 }
 
+export interface TeammateReply {
+  id: string;
+  text: string;
+  createdAt: string;
+  final: boolean;
+}
+
 type QueueEditOutcome = "save" | "cancel";
 
 interface StoredFinishedEdit {
@@ -1585,13 +1592,16 @@ export class MailboxStore {
   }
 
   openTeammateRequestIds(agentId: string, turnId: string): string[] {
+    return this.teammateRequestIdsOfTurn(agentId, turnId).filter((requestId) => !this.hasReplyFrom(agentId, requestId));
+  }
+
+  teammateRequestIdsOfTurn(agentId: string, turnId: string): string[] {
     return this.findDeliveriesByTurn(agentId, turnId).flatMap(({ delivery, channelId }) =>
       delivery.sender.kind === "agent" &&
       delivery.sender.agentId !== agentId &&
       channelId === undefined &&
       delivery.replyToMessageId === null &&
-      this.expectsReply(delivery.messageId) &&
-      !this.hasReplyFrom(agentId, delivery.messageId)
+      this.expectsReply(delivery.messageId)
         ? [delivery.messageId]
         : [],
     );
@@ -1607,6 +1617,29 @@ export class MailboxStore {
 
   openRequestsHeldByTask(agentId: string, taskId: string): string[] {
     return this.requestsHeldByTask(agentId, taskId).filter((requestId) => !this.hasReplyFrom(agentId, requestId));
+  }
+
+  requestsAwaitingTaskAnswer(agentId: string, taskId: string): string[] {
+    return this.requestsHeldByTask(agentId, taskId).filter((requestId) => !this.hasTaskAnswer(agentId, requestId));
+  }
+
+  hasTaskAnswer(agentId: string, requestId: string): boolean {
+    const requestTurnIds = new Set(
+      this.#deliveriesOfMessage(requestId).flatMap((delivery) =>
+        delivery.recipientAgentId === agentId && delivery.turnId !== null
+          ? [delivery.turnId, ...(delivery.resumeAfterUsageLimit?.previousTurnIds ?? [])]
+          : [],
+      ),
+    );
+    const turnIds = this.#sourceTurnIds();
+    let held = false;
+    for (const message of this.#state.messages) {
+      if (message.sender.kind !== "agent" || message.sender.agentId !== agentId) continue;
+      if (message.heldRequestIds?.includes(requestId)) held = true;
+      else if (held && message.replyToMessageId === requestId && !requestTurnIds.has(turnIds.get(message.id) ?? ""))
+        return true;
+    }
+    return false;
   }
 
   requestsLeftByTask(agentId: string, taskId: string): string[] {
@@ -1660,11 +1693,17 @@ export class MailboxStore {
     exceptTaskIds: ReadonlySet<string> = new Set(),
     holders: ReadonlyMap<string, ReadonlySet<string>> = this.#requestHolders(),
   ): boolean {
-    const taskIds = [...(holders.get(`${agentId}:${requestId}`) ?? [])].filter((taskId) => !exceptTaskIds.has(taskId));
-    return (
-      taskIds.length > 0 &&
-      !this.hasReplyFrom(agentId, requestId) &&
-      taskIds.some((taskId) => this.taskStillWorks(agentId, taskId))
+    return !this.hasReplyFrom(agentId, requestId) && this.workingTaskHolds(agentId, requestId, exceptTaskIds, holders);
+  }
+
+  workingTaskHolds(
+    agentId: string,
+    requestId: string,
+    exceptTaskIds: ReadonlySet<string> = new Set(),
+    holders: ReadonlyMap<string, ReadonlySet<string>> = this.#requestHolders(),
+  ): boolean {
+    return [...(holders.get(`${agentId}:${requestId}`) ?? [])].some(
+      (taskId) => !exceptTaskIds.has(taskId) && this.taskStillWorks(agentId, taskId),
     );
   }
 
@@ -3157,6 +3196,20 @@ export class MailboxStore {
       },
     );
     return this.#keptAgentReplyKeys.index.has(`${messageId}:${agentId}`);
+  }
+
+  repliesFrom(agentId: string, requestId: string): TeammateReply[] {
+    return this.#state.messages.flatMap((message) =>
+      message.sender.kind === "agent" && message.sender.agentId === agentId && message.replyToMessageId === requestId
+        ? [{ id: message.id, text: message.text, createdAt: message.createdAt, final: message.expectsReply === false }]
+        : [],
+    );
+  }
+
+  isAutomaticResult(messageId: string): boolean {
+    return Object.entries(this.#state.idempotency).some(
+      ([key, id]) => id === messageId && key.startsWith(AUTO_RESULT_KEY_PREFIX),
+    );
   }
 
   isFirstRequestSinceAsked(agentId: string, teammateId: string, messageId: string): boolean {

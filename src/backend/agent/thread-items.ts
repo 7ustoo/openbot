@@ -621,6 +621,34 @@ function isToolLoading(item: ThreadItem, openBot: string | null): boolean {
   return TOOL_LOADING_NAMES.has(name) || (openBot !== null && TOOL_LOADING_NAMES.has(openBot));
 }
 
+const BOOKKEEPING_OPENBOT_TOOLS: ReadonlySet<string> = new Set([
+  "acknowledge_request",
+  "forget_memory",
+  "pin_message",
+  "react_to_user_message",
+  "remember",
+  "routine_no_update",
+  "send_message",
+]);
+
+const PLAN_TOOLS: ReadonlySet<string> = new Set([
+  "taskcreate",
+  "taskget",
+  "tasklist",
+  "taskupdate",
+  "todowrite",
+  "updateplan",
+  "updatetodos",
+]);
+
+export function isBookkeepingTool(item: ThreadItem): boolean {
+  const openBot = openBotTool(item);
+  if (isToolLoading(item, openBot)) return true;
+  if (openBot !== null && BOOKKEEPING_OPENBOT_TOOLS.has(openBot)) return true;
+  const name = getString(item, "name") ?? getString(item, "tool") ?? "";
+  return PLAN_TOOLS.has(name.toLowerCase().replace(/[^a-z]/gu, ""));
+}
+
 function browserTool(item: ThreadItem): string | null {
   const bridged = bridgedTool(item);
   if (bridged) return bridged.namespace === OPENBOT_BROWSER_NAMESPACE ? bridged.tool : null;

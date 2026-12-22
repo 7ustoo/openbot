@@ -116,6 +116,17 @@ request and a reply from a later turn do not count. The import also reads the st
 messages of the turn, because the provider history does not hold them. A reply to a message of the
 agent can hold the result that the user asked for, so it is never quiet.
 
+A reply that the agent sent does not always hold its result: it can be an acknowledgement, such as
+"On it." (#35627). OpenBot does not read the reply to decide this. When a tool step started after the
+last reply to the request, and the agent then wrote an answer, `#sendsResult` sends that answer too
+(`#followsReply`). Plan updates, `send_message` and other bookkeeping tools are not such a step
+(`isBookkeepingTool`), so a result and then a short line such as "Sent." stays one message. Empty
+text, filler and text that an earlier reply already holds are not sent. The same check applies to a turn
+that the provider starts when background work ends (`#relayLaterResult`). A task that the agent starts
+for the request holds it also after an acknowledgement: a reply from the turn that ran the request is
+not the answer of the task (`MailboxStore.hasTaskAnswer`). `hasReplyFrom` still counts each reply for
+the backup model, the restart and the failed request, so finished work does not run again.
+
 A quiet turn can start background work, such as a background command or subagent. When it ends while
 no turn runs, Claude starts a turn of its own to answer it, and no delivery started that turn. The
 Claude client keeps the turn that started each background task (`task_started`), and the turn that
