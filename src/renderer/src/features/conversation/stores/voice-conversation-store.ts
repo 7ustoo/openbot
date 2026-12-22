@@ -38,7 +38,7 @@ import { createTalkControl } from "../voice-talk-mode";
 import type { VoiceSend } from "./composer-actions";
 
 const LEVEL_INTERVAL_MS = 80;
-const SPEECH_ABOVE_NOISE_DB = 9.6;
+const SPEECH_LOUDNESS = 0.3;
 const SPEECH_START_MS = 240;
 const REPLY_SPEECH_LOUDNESS = 0.5;
 const REPLY_SPEECH_START_MS = 400;
@@ -54,6 +54,9 @@ const NOISE_RISE_DB = 0.1;
 const NOISE_MARGIN_DB = 6;
 const PEAK_FALL_DB = 0.05;
 const MIN_RANGE_DB = 12;
+const TURN_LEVEL_SAMPLES = 20;
+const TURN_LEVEL_RANK = 6;
+const TURN_LEVEL_HEADROOM_DB = 8;
 const RECORDING_TYPE = "audio/webm;codecs=opus";
 const RECORDING_BITS_PER_SECOND = 32_000;
 
@@ -571,6 +574,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     const samples = new Float32Array(analyser.fftSize);
     let noiseDb = Number.POSITIVE_INFINITY;
     let peakDb = Number.NEGATIVE_INFINITY;
+    let turnLevels: number[] = [];
+    let turnDb = Number.NEGATIVE_INFINITY;
     let shown = 0;
     let loudFor = 0;
     let quietFor = 0;
@@ -606,7 +611,16 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
           setState((draft) => {
             draft.levels = [...draft.levels.slice(1), value];
           });
-        const speaking = db - noiseDb >= SPEECH_ABOVE_NOISE_DB;
+        if (!current.spoke && loudFor === 0) {
+          turnLevels = [];
+          turnDb = Number.NEGATIVE_INFINITY;
+        }
+        turnLevels = [...turnLevels, db].slice(-TURN_LEVEL_SAMPLES);
+        const lastingDb = turnLevels.toSorted((a, b) => b - a)[TURN_LEVEL_RANK - 1] ?? Number.NEGATIVE_INFINITY;
+        turnDb = Math.max(lastingDb, turnDb - PEAK_FALL_DB);
+        const turnRange = Math.max(MIN_RANGE_DB, turnDb + TURN_LEVEL_HEADROOM_DB - noiseDb - NOISE_MARGIN_DB);
+        const turnLoudness = (db - noiseDb - NOISE_MARGIN_DB) / turnRange;
+        const speaking = (step === "waiting" ? loudness : turnLoudness) >= SPEECH_LOUDNESS;
         silentFor = speaking ? 0 : silentFor + LEVEL_INTERVAL_MS;
         if (
           !current.spoke &&
