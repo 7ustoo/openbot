@@ -25,7 +25,7 @@ import { routeChannels, visiblePeerChannels } from "../src/main/team-api/route-c
 const output = resolve(import.meta.dirname, "../.openbot-build/channel-routine-skip-e2e");
 const directory = await mkdtemp(join(tmpdir(), "openbot-skip-"));
 const database = new OpenBotDatabase(directory);
-const agents = ["lead", "limited", "other"].map(
+const agents = ["lead", "limited", "other", "worker", "helper"].map(
   (id): AgentSummary => ({
     id,
     name: id,
@@ -157,6 +157,7 @@ async function start(agentId: string) {
   const threadId = channels.store.context(channelId, agentId).threadId;
   return {
     turnId,
+    deliveryId: assignment.deliveryId,
     async finish() {
       assert(channels.event({ type: "turn-completed", agentId, threadId, turnId, status: "completed" }));
       await until(() => assignments().find((item) => item.id === assignment.id && item.state === "completed"));
@@ -282,6 +283,47 @@ try {
   await until(() => (rootState() === "cancelled" ? true : undefined));
   assert.equal(assignments().length, 7);
   checks.push("A skip after the lead finishes clears the wait");
+
+  const channel = channels.store.get(channelId);
+  channels.store.update({ ...channel, retryRule: "backup", parallelLimit: 3 });
+  for (const ending of ["finish", "limit", "retry", "recover"] as const) {
+    const tree = await begin();
+    await tree.assign("other");
+    const middle = await start("other");
+    await tree.lead.finish();
+    await tree.assign("worker", "other", middle.turnId);
+    const worker = await start("worker");
+    await tree.assign("helper", "worker", worker.turnId);
+    const helper = await start("helper");
+    const treeTasks = () => tasks().filter((task) => task.rootTaskId === tree.parent.id);
+    const owned = (agentId: string) => treeTasks().find((task) => task.ownerAgentId === agentId);
+    assert(await runCauseEffect(channels.requeueForLimit(middle.deliveryId)));
+    assert.equal(owned("lead")?.state, "cancelled");
+    assert.equal(owned("worker")?.state, "running", "A live turn must continue after its root is cancelled.");
+    if (ending === "limit") await runCauseEffect(channels.requeueForLimit(worker.deliveryId));
+    else if (ending === "retry") await runCauseEffect(channels.keepForRetry(worker.deliveryId, null));
+    else await worker.finish();
+    assert.equal(owned("worker")?.state, "cancelled", `${ending} left a task under a cancelled root.`);
+    assert.equal(owned("helper")?.state, "running");
+    await helper.finish();
+    const ended = owned("worker");
+    assert(ended);
+    if (ending === "recover") {
+      for (const state of ["queued", "waiting"] as const) {
+        save({ ...ended, state });
+        await runCauseEffect(channels.recover());
+        assert.equal(owned("worker")?.state, "cancelled", `Recovery left a ${state} task under a cancelled root.`);
+      }
+    }
+    assert.deepEqual(
+      treeTasks()
+        .map((task) => task.state)
+        .sort(),
+      ["cancelled", "cancelled", "cancelled", "completed"],
+    );
+    assert.equal(visiblePeerChannels(channels, { id: "member", role: "owner" }, new Set())[0]?.openTasks, 0);
+  }
+  checks.push("Work that ends after its root was cancelled does not wait or start again");
   assert.deepEqual(errors, []);
   mkdirSync(output, { recursive: true });
   writeFileSync(join(output, "report.json"), JSON.stringify({ checks }, null, 2));

@@ -2352,9 +2352,16 @@ export class ChannelService {
       this.#keepAssignment(this.store.get(assignment.channelId), assignment, task);
       return true;
     }
+    const requeued = () =>
+      this.#cancelUnderSkippedRoots(
+        this.store.tasks(assignment.channelId),
+        this.store.assignments(assignment.channelId),
+        task ? [queuedTask(task, task.revision + 1)] : [],
+        assignment,
+      );
     this.store.update(this.store.get(assignment.channelId), {
       assignments: [{ ...assignment, state: "interrupted" }],
-      tasks: skipped ?? (task ? [queuedTask(task, task.revision + 1)] : []),
+      tasks: skipped ?? requeued(),
     });
     this.resolveAssignmentTerminal(assignment.id);
     this.publish(assignment.channelId);
@@ -2396,7 +2403,15 @@ export class ChannelService {
       next.state = "waiting";
       next.retry = { attempt, limit, at: Date.now() + 15000 * 2 ** (attempt - 1) };
     }
-    this.store.update(channel, { tasks: [next], assignments: [{ ...assignment, state: "failed" }] });
+    this.store.update(channel, {
+      tasks: this.#cancelUnderSkippedRoots(
+        this.store.tasks(channelId),
+        this.store.assignments(channelId),
+        [next],
+        assignment,
+      ),
+      assignments: [{ ...assignment, state: "failed" }],
+    });
     this.resolveAssignmentTerminal(assignment.id);
     this.publish(channelId);
     yield* this.#scheduleRetry(next);
@@ -2501,6 +2516,39 @@ export class ChannelService {
   }
 
   #resolveSkippedParents(
+    tasks: ChannelTask[],
+    assignments: ChannelAssignment[],
+    updates?: ChannelTask[],
+    ending?: ChannelAssignment,
+  ): ChannelTask[] {
+    const released = this.#releaseSkippedParents(tasks, assignments, updates, ending);
+    return this.#cancelUnderSkippedRoots(tasks, assignments, released, ending);
+  }
+
+  #cancelUnderSkippedRoots(
+    tasks: ChannelTask[],
+    assignments: ChannelAssignment[],
+    updates: ChannelTask[],
+    ending?: ChannelAssignment,
+  ): ChannelTask[] {
+    const changes = new Map(updates.map((task) => [task.id, task]));
+    const latest = tasks.map((task) => changes.get(task.id) ?? task);
+    const cancelledRoots = new Set(
+      latest.filter((task) => task.rootTaskId === task.id && task.state === "cancelled").map((task) => task.id),
+    );
+    if (!cancelledRoots.size) return updates;
+    const assigned = new Set(
+      assignments.filter((item) => item.id !== ending?.id && activeAssignment(item)).map((item) => item.taskId),
+    );
+    for (const task of latest) {
+      if (task.state !== "queued" && task.state !== "waiting") continue;
+      if (!cancelledRoots.has(task.rootTaskId) || assigned.has(task.id)) continue;
+      if (this.hooks.cancelledRoutine?.(task)) changes.set(task.id, cancelSkippedTask(task));
+    }
+    return [...changes.values()];
+  }
+
+  #releaseSkippedParents(
     tasks: ChannelTask[],
     assignments: ChannelAssignment[],
     updates?: ChannelTask[],
