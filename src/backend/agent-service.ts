@@ -9323,9 +9323,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #stoppedDelivery(deliveryId: string): boolean {
     const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
+    if (!delivery?.turnId) return false;
+    const agentId = delivery.recipientAgentId;
     return (
-      !!delivery?.turnId &&
-      this.#stoppedTurn(delivery.recipientAgentId, this.#mailbox.taskIdForDelivery(deliveryId)) === delivery.turnId
+      this.#stoppedTurns.get(agentId) === delivery.turnId ||
+      this.#stoppedTurn(agentId, this.#mailbox.taskIdForDelivery(deliveryId)) === delivery.turnId
     );
   }
 

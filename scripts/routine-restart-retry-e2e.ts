@@ -173,6 +173,8 @@ interface ThreadRoutineExit {
   stoppedTurns: number;
   deletedRunStatus?: string;
   deletedTurns?: number;
+  agentStoppedRunStatus?: string;
+  agentStoppedTurns?: number;
 }
 
 interface NewerSlotRestart {
@@ -868,7 +870,36 @@ try {
     String(report.threadRoutineExit.stoppedTurns),
   );
 
-  const deletedRun = await startHeldThreadRun("a thread routine run to run before a delete", 4);
+  const agentStoppedRun = await startHeldThreadRun("a thread routine run to run before a chat-level stop", 4);
+  const agentStoppedTurnId = latestTurnId(INVOICE_INSTRUCTION);
+  const agentStopping = runCauseEffect(
+    service.agents.interrupt(invoices.id, agentStoppedTurnId, undefined, { dropsQueued: true }),
+  ).catch(() => {});
+  await waitFor("the chat-level stop to reach Codex", () => interruptSent(agentStoppedTurnId), 10_000);
+  await stopCodexDuringTurn(service, INVOICE_INSTRUCTION);
+  await agentStopping;
+  const agentStoppedEnded = await waitFor(
+    "the thread routine run stopped without its thread to end after the provider exits",
+    () => runs(service, invoices.id, threadRoutine.id).find((run) => run.id === agentStoppedRun.id && runEnded(run)),
+    60_000,
+  );
+  await waitFor("Codex to start again after the chat-level stop", () => codexAvailable(service), 30_000);
+  await waitFor("the Invoices queue to be idle after the chat-level stop", () => idle(service, invoices.id), 30_000);
+  const agentStoppedTurns = turns(INVOICE_INSTRUCTION).length - 3;
+  report.threadRoutineExit.agentStoppedRunStatus = agentStoppedEnded.status;
+  report.threadRoutineExit.agentStoppedTurns = agentStoppedTurns;
+  pass(
+    "A run-once thread routine stopped without its thread ID does not finish as succeeded when its provider exits",
+    agentStoppedEnded.status !== "succeeded",
+    agentStoppedEnded.status,
+  );
+  pass(
+    "The thread routine run stopped without its thread ID is not retried",
+    agentStoppedTurns === 1,
+    String(agentStoppedTurns),
+  );
+
+  const deletedRun = await startHeldThreadRun("a thread routine run to run before a delete", 5);
   const deletedTurnId = latestTurnId(INVOICE_INSTRUCTION);
   const deleting = runCauseEffect(
     service.agents.deleteRoutine({ agentId: invoices.id, routineId: threadRoutine.id }),
@@ -885,7 +916,7 @@ try {
     60_000,
   );
   await waitFor("the Invoices queue to be idle after the delete", () => idle(service, invoices.id), 30_000);
-  const deletedTurns = turns(INVOICE_INSTRUCTION).length - 3;
+  const deletedTurns = turns(INVOICE_INSTRUCTION).length - 4;
   const deletedRunStatus = service.agents.listRoutines(invoices.id).some((routine) => routine.id === threadRoutine.id)
     ? (runs(service, invoices.id, threadRoutine.id).find((run) => run.id === deletedRun.id)?.status ?? "missing")
     : "deleted";
