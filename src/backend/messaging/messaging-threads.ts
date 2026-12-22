@@ -24,6 +24,7 @@ import type { AttachmentOperationError } from "../attachment-effects";
 import { causeHelpers } from "../effect-boundary";
 import { cleanReplyReference, type DeliveryContext, type MailboxStore, type MessagingOrigin } from "../mailbox-store";
 import type { OpenBotDatabase } from "../openbot-database";
+import { redactionChangesEmbed } from "./discord/discord-embed-texts";
 import { MessagingHistoryStore } from "./messaging-history-store";
 import { MessagingMemoryStore } from "./messaging-memory-store";
 import { type MessagingContextMessage, messagingPromptText, REPLY_CHARACTERS } from "./messaging-prompt";
@@ -267,25 +268,8 @@ const POST_CHANGE_OTHER_PLACE =
 const POST_HOLDS_SECRET =
   "Nothing was sent: the post has a value that OpenBot keeps as a secret, or text that looks like a key or a password, and OpenBot does not post it to a chat app. Tell the user that you could not send it and that they can send it themselves. Do not post this value again in another form.";
 
-function embedTexts(embed: DiscordEmbed): string[] {
-  const texts = [
-    embed.title,
-    embed.description,
-    embed.url,
-    embed.author?.name,
-    embed.author?.url,
-    embed.author?.icon_url,
-    embed.footer?.text,
-    embed.footer?.icon_url,
-    embed.thumbnail?.url,
-    embed.image?.url,
-    ...(embed.fields ?? []).flatMap((field) => [field.name, field.value]),
-  ];
-  return texts.filter((text) => text !== undefined);
-}
-
 function postHoldsSecret(text: string, embeds: readonly DiscordEmbed[]): boolean {
-  return [text, ...embeds.flatMap(embedTexts)].some((value) => redactPostText(value) !== value);
+  return redactPostText(text) !== text || embeds.some(redactionChangesEmbed);
 }
 
 function historyResult(history: MessagingHistory, scope: "channel" | "conversation"): OpenBotToolResponse {
