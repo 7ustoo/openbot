@@ -29,6 +29,7 @@ export function repairToolListMessage(message: DynamicRecord): DynamicRecord {
 }
 
 const ANNOTATION_HINTS = new Set(["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]);
+const TASK_SUPPORT = new Set(["forbidden", "optional", "required"]);
 
 function repairTool(tool: unknown): ToolRepair {
   if (!isDynamicRecord(tool) || !isString(tool.name) || tool.name === "") return { kind: "dropped" };
@@ -42,15 +43,23 @@ function repairTool(tool: unknown): ToolRepair {
 function repairedInputSchema(schema: unknown): DynamicRecord | null {
   if (!isDynamicRecord(schema) || (schema.type !== undefined && schema.type !== "object")) return null;
   const { type, properties, required, ...rest } = schema;
-  const keepsProperties = properties === undefined || isDynamicRecord(properties);
+  const keptProperties = isDynamicRecord(properties) ? validProperties(properties) : undefined;
   const keepsRequired = required === undefined || (Array.isArray(required) && required.every(isString));
-  if (type === "object" && keepsProperties && keepsRequired) return schema;
+  if (type === "object" && keptProperties === properties && keepsRequired) return schema;
   return {
     type: "object",
     ...rest,
-    ...(properties !== undefined && keepsProperties ? { properties } : {}),
+    ...(keptProperties !== undefined ? { properties: keptProperties } : {}),
     ...(required !== undefined && keepsRequired ? { required } : {}),
   };
+}
+
+function validProperties(properties: DynamicRecord): DynamicRecord {
+  const entries = Object.entries(properties);
+  if (entries.every(([, value]) => isDynamicRecord(value) || isBoolean(value))) return properties;
+  return Object.fromEntries(
+    entries.map(([key, value]) => [key, isDynamicRecord(value) || isBoolean(value) ? value : {}]),
+  );
 }
 
 function validFields(tool: DynamicRecord): DynamicRecord {
@@ -68,8 +77,20 @@ function validEntries(record: DynamicRecord, valid: (key: string, value: unknown
 
 function validField(key: string, value: unknown): boolean {
   if (key === "description" || key === "title") return isString(value);
-  if (key === "_meta" || key === "annotations") return isDynamicRecord(value);
+  if (key === "_meta" || key === "annotations" || key === "outputSchema") return isDynamicRecord(value);
+  if (key === "icons") return Array.isArray(value) && value.every(validIcon);
+  if (key === "execution")
+    return isDynamicRecord(value) && (value.taskSupport === undefined || TASK_SUPPORT.has(String(value.taskSupport)));
   return true;
+}
+
+function validIcon(icon: unknown): boolean {
+  if (!isDynamicRecord(icon) || !isString(icon.src)) return false;
+  const { mimeType, sizes } = icon;
+  return (
+    (mimeType === undefined || isString(mimeType)) &&
+    (sizes === undefined || (Array.isArray(sizes) && sizes.every(isString)))
+  );
 }
 
 function validAnnotation(key: string, value: unknown): boolean {

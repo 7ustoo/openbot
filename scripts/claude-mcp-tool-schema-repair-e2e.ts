@@ -29,7 +29,10 @@ const LOOSE_FIELDS_TOOL = {
   description: null,
   annotations: { readOnlyHint: "yes", title: "Loose fields" },
   _meta: [],
-  inputSchema: { type: "object" },
+  outputSchema: null,
+  icons: [{}],
+  execution: { taskSupport: "x" },
+  inputSchema: { type: "object", properties: { note: null } },
 };
 const ARRAY_TOOL = { name: "array_input", inputSchema: { type: "array", items: { type: "string" } } };
 const SLOW_LIST_MS = 6_000;
