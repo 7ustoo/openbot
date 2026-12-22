@@ -141,6 +141,7 @@ export interface AgentMcpServers {
     name: string,
     args: McpToolArguments,
     agentId?: string,
+    owner?: string,
   ): Effect.Effect<{ result: McpToolCallResult } | { error: string }, ToolOperationFailed>;
 }
 
@@ -230,8 +231,8 @@ export function mcpServersFromGateway(
     allowsAgent,
     repairsToolLists: (agentId) => gateway.repairsToolLists(agentId),
     repairsToolListOf: (agentId, config, justSaved) => gateway.repairsToolListOf(agentId, config, justSaved),
-    callTool: (config, name, args, agentId) =>
-      prepared(config).pipe(Effect.andThen(gateway.callTool(config, name, args, agentId).pipe(toToolFailure))),
+    callTool: (config, name, args, agentId, owner) =>
+      prepared(config).pipe(Effect.andThen(gateway.callTool(config, name, args, agentId, owner).pipe(toToolFailure))),
   };
 }
 
@@ -274,7 +275,7 @@ const runMarketplaceAppStatus = Effect.fn("McpServerTools.marketplaceAppStatus")
       next: "The app is installed and turned off. Tell the user to turn it on in Marketplace, Apps, or call openbot.set_mcp_server_enabled when the user asks.",
     });
   const outcome = yield* servers.inspect(config);
-  if (outcome.error === null && !awaitsSignIn(servers, config))
+  if (outcome.error === null && !(yield* awaitsSignIn(servers, config)))
     return openBotToolResult({
       status: "ready",
       server,
@@ -352,6 +353,16 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
           next: SIGN_IN_APP_NEXT,
         });
       if (offer === "offered") {
+        if (yield* awaitsSignIn(servers, config)) {
+          const { status, ...signIn } = yield* askForSignIn(servers, call, config);
+          return openBotToolResult({
+            status,
+            server: describeServer(config, servers.signIns()),
+            toolCount: outcome.toolCount,
+            tools: outcome.tools,
+            ...signIn,
+          });
+        }
         yield* call.requestSignIn(config);
         return openBotToolResult({
           status: "ready",
@@ -522,7 +533,8 @@ export const searchSignIns = Effect.fn("McpServerTools.searchSignIns")(function*
     (config) =>
       Effect.gen(function* () {
         const outcome = yield* servers.inspect(config);
-        if (outcome.needs !== "sign_in" && !(outcome.error === null && awaitsSignIn(servers, config))) return null;
+        if (outcome.needs !== "sign_in" && !(outcome.error === null && (yield* awaitsSignIn(servers, config))))
+          return null;
         const appNeeded = yield* signInAppNeeded(
           servers,
           config,
@@ -576,7 +588,7 @@ const report = Effect.fnUntraced(function* (
 ): Effect.fn.Return<OpenBotToolResponse, ToolOperationFailed> {
   const saved = servers.list().find((candidate) => candidate.name === config.name) ?? config;
   const server = describeServer(saved, servers.signIns());
-  if (outcome.error === null && !awaitsSignIn(servers, saved))
+  if (outcome.error === null && !(yield* awaitsSignIn(servers, saved)))
     return openBotToolResult({
       status: "ready",
       server,
@@ -613,9 +625,10 @@ const report = Effect.fnUntraced(function* (
   return openBotToolResult({ status: "error", server, error });
 });
 
-function awaitsSignIn(servers: AgentMcpServers, config: McpServerConfig): boolean {
-  return servers.signIns().some((state) => state.mcpServerId === config.id && state.needsSignIn === true);
-}
+const awaitsSignIn = Effect.fnUntraced(function* (servers: AgentMcpServers, config: McpServerConfig) {
+  if (servers.signIns().some((state) => state.mcpServerId === config.id && state.needsSignIn === true)) return true;
+  return servers.signInFailure(config) !== null && (yield* servers.signInOffer(config)) === "offered";
+});
 
 function mergeServer(existing: McpServerConfig | undefined, input: z.infer<typeof saveMcpServerToolSchema>) {
   const base: McpServerConfig = existing ?? {
