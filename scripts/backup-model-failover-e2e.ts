@@ -394,7 +394,7 @@ function execute(thread, params, reply) {
       item({ type: "agentMessage", id: randomUUID(), phase: "final_answer", text: '{"title":"Finish the task"}' });
       return finish("completed");
     }
-    if (limited && !current.includes("usage-empty")) {
+    if (limited && !current.includes("usage-empty") && !input.includes("Continue the unfinished task")) {
       log(${JSON.stringify(workLog)}, { step: "checkpoint", caseId });
       item({
         command: "save-checkpoint " + caseId, exitCode: 0, cwd: params.cwd,
@@ -2097,6 +2097,48 @@ try {
       assert.deepEqual(trace.models(), [], "No backup runs.");
       return { codexTurns: trace.codex().length };
     } finally {
+      await rm(creditsAddedFile, { force: true });
+    }
+  });
+
+  await check("with no credits, a second message without new credits says again that it waits", async () => {
+    await restart();
+    const agent = await createCodex("Credits second", heldClaudeModel);
+    await holdClaudeModel("usage-exhausted hold");
+    const trace = observeAttempts();
+    const first = await submit(agent.id, "usage-partial usage-credits case:credits-second");
+    await waitFor("the text about the wait", () => shownErrors(agent.id, trace.since).length > 0);
+    await waitsInQueue(first);
+    const second = await submit(agent.id, "Did it work?");
+    await waitFor("ChatGPT to refuse the request again", () => trace.codex().length === 2);
+    await waitFor("the text to show again", () => shownErrors(agent.id, trace.since).length > 1);
+    assert.deepEqual(shownErrors(agent.id, trace.since), [waitText, waitText]);
+    for (const id of [first, second]) await waitsInQueue(id);
+    return { codexTurns: trace.codex().length };
+  });
+
+  await check("with no credits, credits that the user adds later still continue on ChatGPT", async () => {
+    await restart();
+    const agent = await createCodex("Credits later", heldClaudeModel);
+    startClockControl();
+    try {
+      await holdClaudeModel("usage-exhausted hold");
+      const trace = observeAttempts();
+      const deliveryId = await submit(agent.id, "usage-exhausted usage-credits case:credits-later");
+      await waitFor("the text about the wait", () => shownErrors(agent.id, trace.since).length > 0);
+      await waitsInQueue(deliveryId);
+      const waitedUntil = Date.now() + 8 * 60_000;
+      await advanceClockUntil("8 minutes of the wait", () => Date.now() >= waitedUntil, 10 * 60_000);
+      assert.deepEqual(trace.models(), [], "The agent does not try a backup that is still on hold.");
+      assert.equal(agentOf(agent.id).provider, "codex", "The agent stays on ChatGPT during the wait.");
+      writeFileSync(creditsAddedFile, "");
+      const next = await send(agent.id, "I added credits.");
+      assert.equal(next.status, "completed", `The new message completes: ${next.error}`);
+      assert.equal(mailbox.getDelivery(deliveryId)?.delivery.status, "completed", "The waiting request completes.");
+      assert.deepEqual(trace.models(), [], "No backup runs.");
+      return { codexTurns: trace.codex().length };
+    } finally {
+      stopClockControl();
       await rm(creditsAddedFile, { force: true });
     }
   });

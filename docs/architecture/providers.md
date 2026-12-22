@@ -2350,8 +2350,10 @@ in channel tasks. The model keeps the normal spent-balance hold, so other agents
 the agent saves no return to the empty model. When the usage reading also shows a full window, the plan
 limit hold applies until the reset instead, as when a ready backup takes over: it holds each agent on that
 account and model, and the agent goes back after the reset. The chat shows
-`error.agent.creditsWaitForBackup` once. The queue is read again when a hold ends, each 5 minutes for a
-held backup that can get a try, and when the backup list or an account changes. A new message from the user, or a model that the user selects, tries
+`error.agent.creditsWaitForBackup` once for the wait, and again when a new user message must also wait. The
+queue is read again when a hold ends and when the backup list or an account changes. A held backup gets no
+try during the wait: a failed try would leave the agent on the limited backup, and a message after the user
+adds credits would not reach ChatGPT. A new message from the user, or a model that the user selects, tries
 ChatGPT at once. A routine that skips its run at a limit skips it here too, and the agent can
 move to another provider or be deleted, as at a plan limit. The wait does not stop a restart; it stays in memory, so after a restart the request runs
 again.

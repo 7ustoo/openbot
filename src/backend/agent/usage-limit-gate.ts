@@ -92,7 +92,6 @@ interface UsageLimit extends UsageLimitKey {
 interface BackupWait {
   key: string;
   deliveryIds: ReadonlySet<string>;
-  timer: ReturnType<typeof setTimeout>;
 }
 
 export class UsageLimitGate {
@@ -138,21 +137,7 @@ export class UsageLimitGate {
 
   startBackupWait(agentId: string, key: string, deliveryIds: readonly string[]): void {
     const earlier = this.backupWaitDeliveries(agentId, key);
-    this.endBackupWait(agentId);
-    this.#backupWaits.set(agentId, {
-      key,
-      deliveryIds: new Set([...earlier, ...deliveryIds]),
-      timer: this.#armBackupWait(agentId),
-    });
-  }
-
-  #armBackupWait(agentId: string): ReturnType<typeof setTimeout> {
-    return setTimeout(() => {
-      const wait = this.#backupWaits.get(agentId);
-      if (!wait) return;
-      wait.timer = this.#armBackupWait(agentId);
-      this.#hooks.scheduleDrain(agentId);
-    }, HELD_BACKUP_TRIAL_MS);
+    this.#backupWaits.set(agentId, { key, deliveryIds: new Set([...earlier, ...deliveryIds]) });
   }
 
   backupWaitDeliveries(agentId: string, key: string): readonly string[] {
@@ -161,9 +146,6 @@ export class UsageLimitGate {
   }
 
   endBackupWait(agentId: string): boolean {
-    const wait = this.#backupWaits.get(agentId);
-    if (!wait) return false;
-    clearTimeout(wait.timer);
     return this.#backupWaits.delete(agentId);
   }
 
@@ -590,7 +572,6 @@ export class UsageLimitGate {
     this.#limits.clear();
     for (const failure of this.#failures.values()) clearTimeout(failure.timer);
     this.#failures.clear();
-    for (const wait of this.#backupWaits.values()) clearTimeout(wait.timer);
     this.#backupWaits.clear();
     this.#refusals.clear();
     this.#notOfferedStreaks.clear();

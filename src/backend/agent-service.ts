@@ -5661,9 +5661,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #startBackupWait(agentId: string, failedKey: string, deliveryIds: readonly string[]): boolean {
-    const alreadyTold = this.#usageLimits
-      .backupWaitDeliveries(agentId, failedKey)
-      .some((id) => ["queued", "starting", "running"].includes(this.#mailbox.getDelivery(id)?.delivery.status ?? ""));
+    const told = this.#usageLimits.backupWaitDeliveries(agentId, failedKey);
+    const alreadyTold = told.some((id) =>
+      ["queued", "starting", "running"].includes(this.#mailbox.getDelivery(id)?.delivery.status ?? ""),
+    );
     const skipped = this.#routinesSkippedAtLimit(agentId);
     const waiting = [...new Set([...deliveryIds, ...this.#mailbox.queuedDeliveryIds(agentId)])].filter((id) => {
       const sender = this.#mailbox.getDelivery(id)?.delivery.sender;
@@ -5671,8 +5672,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         !this.channels.store.assignmentForDelivery(id) && (sender?.kind !== "routine" || !skipped.has(sender.routineId))
       );
     });
+    const newMessage = waiting.some(
+      (id) => !told.includes(id) && this.#mailbox.getDelivery(id)?.delivery.sender.kind === "user",
+    );
     this.#usageLimits.startBackupWait(agentId, failedKey, waiting);
-    return waiting.length > 0 && !alreadyTold;
+    return waiting.length > 0 && (!alreadyTold || newMessage);
   }
 
   #blockedBackups(agentId: string): BlockedBackups | null {
@@ -5839,7 +5843,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #usageLimitBackup(agentId: string, startedWork = false): AgentBackupModelChoice | undefined {
     const agent = this.#store.get(agentId);
     if (!agent?.backupModels || (!agent.backupModels.automatic && !startedWork)) return undefined;
-    return this.#readyBackup(agent, true);
+    return this.#readyBackup(agent, !this.#usageLimits.isBackupWaiter(agentId));
   }
 
   #readyBackup(agent: AgentSummary, heldTrial = false): AgentBackupModelChoice | undefined {
