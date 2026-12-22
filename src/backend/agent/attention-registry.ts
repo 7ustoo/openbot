@@ -62,7 +62,13 @@ import { Deferred, Effect, Option, Result, Schema } from "effect";
 import { getDomain } from "tldts";
 import type { AgentApiKeys, SavedApiKey } from "../agent-api-keys";
 import type { AgentClient, AgentProvider } from "../agent-client";
-import { type BrowserOperationError, browserFailure, secureInputFailure } from "../browser-effects";
+import {
+  type BrowserOperationError,
+  browserFailure,
+  SECURE_INPUT_ADDRESS_BLOCKED,
+  SECURE_INPUT_CAUSE_UNKNOWN,
+  secureInputFailure,
+} from "../browser-effects";
 import type { AgentScriptTab, PreparedBrowserSecret } from "../browser-host";
 import type { BrowserCardVault } from "../browser-tool-actions";
 import { repairBrowserToolInput } from "../browser-tool-input";
@@ -1661,12 +1667,14 @@ export class AttentionRegistry {
       secret.cancel();
     } else {
       pending.submitting = true;
+      let retryStep: string | undefined;
       const outcome = yield* secret.submit(input.secret, pending.vaultLoginId !== undefined, vaultCode).pipe(
         Effect.catch((error) =>
           Effect.sync(() => {
-            const reason = secureInputFailure(error) ?? "";
-            logger.warn("Unable to complete the secure browser input", { reason: reason || "unknown" });
-            pending.secureInputFailed = reason;
+            const failure = secureInputFailure(error);
+            logger.warn("Unable to complete the secure browser input", { reason: failure?.reason ?? "unknown" });
+            pending.secureInputFailed = failure?.reason ?? "";
+            retryStep = failure?.retryStep;
             return "takeover" as const;
           }),
         ),
@@ -1677,7 +1685,8 @@ export class AttentionRegistry {
         ),
       );
       if (this.#takeovers.get(input.requestId) !== pending) return;
-      if (outcome !== "takeover") {
+      if (outcome === "address-blocked") pending.secureInputFailed = SECURE_INPUT_ADDRESS_BLOCKED;
+      else if (outcome !== "takeover") {
         if (outcome !== "submitted") {
           const method = getString(pending.params.arguments, "method");
           pending.clearedCode = {
@@ -1696,10 +1705,11 @@ export class AttentionRegistry {
         return;
       }
       if (pending.vaultLoginId !== undefined && this.#routines.runsTurn(pending.request.turnId)) {
-        const reason = pending.secureInputFailed ? ` ${pending.secureInputFailed}` : "";
+        const cause = pending.secureInputFailed || SECURE_INPUT_CAUSE_UNKNOWN;
+        const reason = retryStep ? `${cause} ${retryStep}` : cause;
         pending.resolve(
           browserTakeoverError(
-            `OpenBot could not finish filling saved login ${pending.vaultLoginId}.${reason} ${ROUTINE_SAVED_LOGIN_NOT_FILLED}`,
+            `OpenBot could not finish filling saved login ${pending.vaultLoginId}. ${reason} ${ROUTINE_SAVED_LOGIN_NOT_FILLED}`,
           ),
         );
         this.#resolveBrowserTakeover(input.requestId, pending, "cancel");

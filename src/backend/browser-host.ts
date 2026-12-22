@@ -459,7 +459,12 @@ export interface AgentScriptTab {
   ownerAgentId: string | null;
 }
 
-export type BrowserSecretOutcome = "submitted" | "takeover" | "page-stayed" | "page-stayed-password-kept";
+export type BrowserSecretOutcome =
+  | "submitted"
+  | "takeover"
+  | "address-blocked"
+  | "page-stayed"
+  | "page-stayed-password-kept";
 
 export interface PreparedBrowserSecret {
   request: BrowserSecretRequest;
@@ -2364,7 +2369,8 @@ export class BrowserHost {
                 }),
               ),
             );
-            if (leaked || !(protection.replaced || kept)) return "takeover";
+            if (leaked) return "address-blocked";
+            if (!(protection.replaced || kept)) return "takeover";
             if (!stayed || protection.replaced || !codeCleared) return "submitted";
             return keepPassword ? "page-stayed-password-kept" : "page-stayed";
           }),
