@@ -163,7 +163,8 @@ function VisualFrame(props: ChatVisualProps) {
     if (whole) setWholeWindow(true);
     if (!box || shown()) return;
     box.showPopover();
-    frame?.focus({ preventScroll: true });
+    if (staticPage()) frame?.blur();
+    else frame?.focus({ preventScroll: true });
   };
   const exitFullscreen = () => {
     if (box && shown()) box.hidePopover();
