@@ -104,6 +104,7 @@ import {
   replyRegions,
   screenReplyLayout,
 } from "./screen-assistant-reply";
+import { SpokenSentence } from "./screen-assistant-sentence";
 import { localShapes } from "./screen-assistant-shapes";
 import { ScreenSpeech } from "./screen-assistant-speech";
 
@@ -228,6 +229,9 @@ interface ApprovalSpeech {
 }
 
 const APPROVAL_MS = 60_000;
+const STOP_WORDS =
+  /^(?:stop|stop now|stop (?:drawing|playing|watching|working)|cancel task|pause task|stop everything|cancel all)$/u;
+const CORRECTION = /^(?:actually|instead|correction|scratch that|no,|wait,|stop,)(?:[,.!]?\s|$)/u;
 const MAX_STEPS = 48;
 const EDITOR_LETTER_WIDTH = 10;
 const WINDOW_RECOVERIES = 2;
@@ -248,6 +252,7 @@ const UNREADABLE_ANSWER =
   "Your last answer to this request did not have a valid format or used something that is not permitted here, so nothing was sent or shown. Answer again and follow each format rule below exactly.";
 const WATCH_SAMPLE_MS = 550;
 const EFFECT_WAITS_MS = [0, 150, 250, 300];
+const RESULT_WAITS_MS = [0, 40, 80, 160, 240, 480];
 const UNDO_SETTLE_MS = 60;
 const BUTTON_WAITS_MS = [0, 150, 250];
 const MAX_WITHOUT_EFFECT = 3;
@@ -432,6 +437,14 @@ export class ScreenAssistant {
   #raise: WindowRaise = { used: false };
   #pending: PendingAction | null = null;
   #expiry: ReturnType<typeof setTimeout> | undefined;
+  readonly #sentence = new SpokenSentence(({ text, utteranceId }) => {
+    if (this.#closed) return;
+    try {
+      this.#say(text, true, utteranceId);
+    } catch (error) {
+      this.#show({ error: error instanceof Error ? error.message : sourceText("error.computerUse.assistantFailed") });
+    }
+  });
   #approvalSpeech: ApprovalSpeech | null = null;
   #active: Fiber.Fiber<void> | null = null;
   #preparing: Fiber.Fiber<void> | null = null;
@@ -578,6 +591,7 @@ export class ScreenAssistant {
   command(command: ScreenAssistantCommand): void {
     if (this.#closed) return;
     if (command.kind === "speech") {
+      this.#sentence.signal(command);
       if (command.phase === "cancel")
         logger.info("Glide dropped a recording without words.", { utteranceId: command.utteranceId });
       if (!this.#stopping) {
@@ -616,23 +630,37 @@ export class ScreenAssistant {
       this.#decide(command.requestId, command.kind === "accept");
       return;
     }
-    const utteranceId = command.voice ? command.utteranceId : undefined;
-    const surface = this.#speech.surface(utteranceId);
-    const text = redactSecrets(command.text.trim());
-    const words = phrase(text);
-    if (command.voice && voiceFiller(text, Boolean(this.#pendingRequest || this.#pending))) {
-      logger.info("Glide ignored a voice filler.", { chars: text.length });
+    if (!command.voice) {
+      this.#say(command.text, false);
       return;
     }
+    const text = redactSecrets(command.text.trim());
+    if (voiceFiller(text, Boolean(this.#pendingRequest || this.#pending))) {
+      logger.info("Glide ignored a voice filler.", { chars: text.length });
+      this.#sentence.skip(command.utteranceId);
+      if (command.utteranceId !== undefined) this.#speech.forget(command.utteranceId);
+      return;
+    }
+    if (STOP_WORDS.test(phrase(text)) || closesTalk(text, true)) {
+      this.#say(text, true, command.utteranceId, this.#sentence.drop());
+      return;
+    }
+    if (CORRECTION.test(phrase(text))) this.#sentence.drop();
+    const canWait = !this.#pending && this.#queue.length < SCREEN_ASSISTANT_QUEUE_LIMIT;
+    const speech = this.#sentence.hear({ text, utteranceId: command.utteranceId }, canWait);
+    if (speech) this.#say(speech.text, true, speech.utteranceId);
+    else logger.info("Glide waits for the end of a sentence.", { chars: text.length });
+  }
+
+  #say(spoken: string, voice: boolean, utteranceId?: number, unfinished = false): void {
+    const surface = this.#speech.surface(utteranceId);
+    const text = redactSecrets(spoken.trim());
+    const words = phrase(text);
     if (/^(?:clear|cancel) (?:the )?(?:queue|waiting requests)$/u.test(words)) {
       this.command({ kind: "clearQueue" });
       return;
     }
-    if (
-      /^(?:stop|stop now|stop (?:drawing|playing|watching|working)|cancel task|pause task|stop everything|cancel all)$/u.test(
-        words,
-      )
-    ) {
+    if (STOP_WORDS.test(words)) {
       Effect.runFork(this.stop());
       return;
     }
@@ -651,7 +679,7 @@ export class ScreenAssistant {
     }
     const answer = this.#pending ? approvalAnswer(text, this.#view.confirmation?.text ?? "") : null;
     if (this.#pending && answer) {
-      logger.info("Glide received an answer to a confirmation.", { answer, voice: Boolean(command.voice) });
+      logger.info("Glide received an answer to a confirmation.", { answer, voice });
       this.#decide(this.#pending.requestId, answer === "yes");
       return;
     }
@@ -696,9 +724,9 @@ export class ScreenAssistant {
       this.#dismissPointQuestion();
       return;
     }
-    const occupied = this.#view.busy || Boolean(this.#pending);
+    const occupied = unfinished || this.#view.busy || Boolean(this.#pending);
     if (closesTalk(text, occupied)) {
-      logger.info("Glide closed the talk without a model decision.", { busy: occupied, voice: Boolean(command.voice) });
+      logger.info("Glide closed the talk without a model decision.", { busy: occupied, voice });
       this.#replyHidden++;
       this.#pendingRequest = null;
       this.#pointQuestion = null;
@@ -706,7 +734,7 @@ export class ScreenAssistant {
       if (occupied) Effect.runFork(this.stop());
       return;
     }
-    const correction = /^(?:actually|instead|correction|scratch that|no,|wait,|stop,)(?:[,.!]?\s|$)/u.test(words);
+    const correction = CORRECTION.test(words);
     const sharing = this.#options.sharing();
     const replyRequest = readReplyRequest(text, surface);
     const subject = replyRequest?.kind === "answer" ? (replyRequest.text ?? text) : text;
@@ -716,7 +744,7 @@ export class ScreenAssistant {
     });
     const request: QueuedRequest = {
       text,
-      source: command.voice ? "voice" : "typed",
+      source: voice ? "voice" : "typed",
       ...(utteranceId !== undefined ? { utteranceId } : {}),
       annotation,
       replyRequest,
@@ -733,7 +761,7 @@ export class ScreenAssistant {
     if ((this.#view.busy || this.#pending) && !correction && !this.#watching) {
       if (!this.#pending && this.#queue.length >= SCREEN_ASSISTANT_QUEUE_LIMIT)
         throw new Error(sourceText("error.computerUse.queueFull"));
-      if (command.voice) {
+      if (voice) {
         const heard = quickReply(text, null, () => this.#options.translate("agent.screenAsk.live.heard"));
         if (heard?.reply) {
           this.#localOverlay(heard);
@@ -745,7 +773,7 @@ export class ScreenAssistant {
         return;
       }
       this.#queue.push(request);
-      if (!command.voice || !this.#bargeIn(request)) this.#show({});
+      if (!voice || !this.#bargeIn(request)) this.#show({});
       return;
     }
     if (correction || this.#watching) {
@@ -1703,7 +1731,7 @@ export class ScreenAssistant {
     this: ScreenAssistant,
     visible: (image: ScreenAskImage, expectChange: boolean) => boolean,
   ) {
-    for (const delay of [0, 40, 80, 160, 240]) {
+    for (const delay of RESULT_WAITS_MS) {
       if (delay) yield* Effect.sleep(delay);
       if (!this.#options.sharing() || this.#options.desktop.stopped())
         return yield* Effect.fail(new Error(sourceText("error.computerUse.stoppedByUser")));
@@ -2597,6 +2625,7 @@ export class ScreenAssistant {
     this.#following = false;
     this.#pace = null;
     this.#updates = "";
+    this.#sentence.drop();
     this.#forgetApproval();
     const running = this.#active;
     const preparing = this.#preparing;

@@ -476,6 +476,19 @@ export function voiceFiller(text: string, asked: boolean): boolean {
   return parts.length > 0 && parts.every((part) => VOICE_FILLER.test(part) || (!asked && VOICE_AGREEMENT.test(part)));
 }
 
+const TRAILING_FILLER = /(?:[\s,.…-]+(?:uh+|um+|hmm+|erm*))*[\s,.…-]*$/iu;
+const FILLER_ENDS = /(?:^|[\s,.…-])(?:uh+|um+|hmm+|erm*)[\s,.…-]*$/iu;
+const NEVER_LAST_WORD = /(?:^|\s)(?:a|an|the|and|or|but|because)[\s,.…-]*$/iu;
+const SELDOM_LAST_WORD = /(?:^|\s)(?:my|your|to|with|of|for|from|into)[\s,…-]*$/iu;
+
+export function withoutTrailingFiller(text: string): string {
+  return text.replace(TRAILING_FILLER, "");
+}
+
+export function unfinishedSentence(text: string): boolean {
+  return FILLER_ENDS.test(text) || NEVER_LAST_WORD.test(text) || SELDOM_LAST_WORD.test(text);
+}
+
 export function closesTalk(text: string, busy: boolean): boolean {
   const spoken = spokenParts(text).join(" ");
   const rest = spoken.replace(CLOSING_WORDS, " ").replace(busy ? CLOSING_BUSY_WORDS : CLOSING_IDLE_WORDS, " ");
@@ -604,10 +617,25 @@ export function refersToPointer(request: string) {
 }
 
 const VOICE_RULE =
-  "The request is a speech transcript and can have misheard words. Read it by sound and by context. If a word does not fit, use the similar word that does and act on it: draw a nice cut means draw a nice cat, and excalibral means Excalidraw. Ask only if no meaning is likely or the action is consequential.";
+  "The request is a speech transcript and can have misheard words. Read it by sound and by context. If a word does not fit, use the similar word that does and act on it: draw a nice cut means draw a nice cat, and excalibral means Excalidraw. Draw is often heard as join, Joe or drawer: join me a tree means draw me a tree. A cut start of a word before the full word is a stutter: Mon Monday means Monday, so write only the full word. Ask only if no meaning is likely or the action is consequential.";
+
+const CAPITALIZED_PAIR = /(?<![\p{L}\p{N}])(\p{Lu}\p{L}+)[\s,…-]+(?=(\p{Lu}\p{L}+))/gu;
+
+function sharedStart(first: string, second: string): number {
+  const length = [...first].findIndex((letter, index) => letter !== second[index]);
+  return length < 0 ? first.length : length;
+}
+
+function stutterRule(request: string): string {
+  for (const [, first = "", second = ""] of request.matchAll(CAPITALIZED_PAIR)) {
+    if (second.length > first.length && sharedStart(first, second) >= Math.min(first.length, 3))
+      return `In the request, ${first} before ${second} is probably a stutter. Use only ${second} in text and replies. Keep both words only if ${first} is itself a well-known first name.\n`;
+  }
+  return "";
+}
 
 const FOLLOW_UP_RULE =
-  "If your last reply in recent was a question and the new request does not answer it, you probably misread the earlier request. Read both again without the game or task in memory, then do the most likely one. Never ask a similar question twice. Feedback such as too big, too small, wrong place or not like that is about the last thing you made. Change that thing now by a clear amount. Do not ask which one or how much.";
+  "If your last reply in recent was a question and the new request does not answer it, you probably misread the earlier request. Read both again without the game or task in memory, then do the most likely one. Never ask a similar question twice. Feedback such as too big, too small, wrong place or not like that is about the last thing you made. Change that thing now by a clear amount. Do not ask which one or how much. If the last thing you made is a written name or word and the new request is only a name or word, also if it is repeated, the user corrects the text: replace the written text with it. The user is not calling you and not talking to you by that name.";
 
 const USER_POINTER_RULE =
   "userPointer is where the user's mouse pointer was when they asked. When the request says this, that, these, those, here or there about a screen item, it means the item under userPointer. Ignore userPointer for other requests. Ask if no clear item is under it.";
@@ -787,7 +815,7 @@ export function assistantPrompt(
     ? "The upper image is the current screen in canvas coordinates. Below it are up to three earlier pictures, oldest first, each one third of the screen width. The earlier array gives their ages in milliseconds. Use them only to interpret motion. Never target them or include their height in coordinates.\n"
     : "";
   const pointerRule = context.userPointer ? `${USER_POINTER_RULE}\n` : "";
-  const spokenRule = context.source === "voice" ? `${VOICE_RULE}\n` : "";
+  const spokenRule = context.source === "voice" ? `${VOICE_RULE}\n${stutterRule(context.request)}` : "";
   const followUpRule = context.recent.length ? `${FOLLOW_UP_RULE}\n` : "";
   const prefix = `${instructions}\n${history}${access}\n${pointerRule}${spokenRule}${followUpRule}Current session. Use update if present to steer or replace the request. The user can say update while you still work. For background speech, a broken phrase or words not meant for you, set update:"ignored" and decide the request as if update is absent. If it adds to or changes the request, set update:"added" and do both parts. If it is a new request or a correction, set update:"replaced" and do only that. For simple questions, reply in at most 12 words. Lead with the answer.\n`;
   const prompt = (items: readonly unknown[]) =>

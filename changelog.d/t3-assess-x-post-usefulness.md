@@ -32,6 +32,9 @@
 - Glide keeps its answer when the title of the active window changes, for example when a page finishes loading. It keeps its question when another window comes to the front.
 - Glide draws circles, rectangles and diamonds in Excalidraw with the shape tools of the app. Each shape takes less than a second, and you can move it as one item. The first shape can appear before the full plan is ready. In other drawing apps it builds the shape from lines when it does not know the tool. It can draw on an empty board, where the welcome buttons are in the way.
 - Glide understands more requests with a misheard word, such as “Draw a cut” for “Draw a cat”. Say “It's too big” to change the last drawing. During a game, Glide also does other tasks.
+- When you pause in the middle of a sentence, Glide waits a moment for the rest and reads it as one request. A complete sentence starts at once.
+- When you stumble on a name, such as “Mar Martin”, Glide writes only the full name. Say the correct name again to replace a wrong one.
+- When a drawing app shows a new label or line late, Glide looks again before it writes it a second time.
 - Glide says that a page is open only when it sees the content of the page. If the browser shows an error page, Glide tries again.
 - When a click or a key changes nothing, Glide tries a different method. After three such inputs, it stops and asks you what to do.
 - Say “Undo that” directly after Glide draws in Excalidraw to remove the full drawing, or the finished part after Stop. The shapes that you drew before stay. In other cases, “Undo” takes back one step. In web apps, it uses the Undo button of the page.

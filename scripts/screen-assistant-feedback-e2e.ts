@@ -445,6 +445,81 @@ try {
   checks.push(
     "A selected value gets an outline. Its reply is stable and local placement data stays out of the next prompt.",
   );
+  clear();
+  pattern = undefined;
+  cursor = other;
+  const spoken = (index: number) => {
+    const prompt = requests[index]?.prompt ?? "";
+    return JSON.parse(prompt.slice(prompt.lastIndexOf("\n") + 1)).request;
+  };
+  const answerNext = async (index: number, expected: string) => {
+    await until(() => requests.length > index);
+    assert.equal(requests.length, index + 1);
+    assert.equal(spoken(index), expected);
+    requests[index]?.answer.resolve(done("Ready."));
+    await idle();
+  };
+  const hear = (text: string) => {
+    speech("start", ++id);
+    speech("end");
+    say(text, id);
+  };
+  let sent = requests.length;
+  const complete = performance.now();
+  hear("Tell me a short story about a lamp.");
+  await until(() => requests.length > sent);
+  const completeMs = performance.now() - complete;
+  assert.ok(completeMs < 500, String(completeMs));
+  await answerNext(sent, "Tell me a short story about a lamp.");
+  hear("Can you uh tell me a story about the uh");
+  assert.equal(latest().busy, false);
+  speech("start", ++id);
+  await new Promise((resolve) => setTimeout(resolve, 1_500));
+  assert.equal(requests.length, sent + 1);
+  speech("end");
+  say("Green lamp.", id);
+  await answerNext(sent + 1, "Can you uh tell me a story about the Green lamp.");
+  sent = requests.length;
+  speech("start", ++id);
+  speech("end");
+  const firstPart = id;
+  speech("start", ++id);
+  say("Tell me about a", firstPart);
+  speech("end");
+  say("Um.", id);
+  hear("Red lamp.");
+  await answerNext(sent, "Tell me about a Red lamp.");
+  const alone = performance.now();
+  hear("Tell me a story about the");
+  speech("start", ++id);
+  speech("cancel");
+  await until(() => requests.length > sent + 1);
+  const aloneMs = performance.now() - alone;
+  assert.ok(aloneMs >= 1_000 && aloneMs < 2_500, String(aloneMs));
+  await answerNext(sent + 1, "Tell me a story about the");
+  sent = requests.length;
+  for (const end of ["Stop.", "Never mind.", "Wait."]) {
+    hear("Tell me a story about the");
+    hear(end);
+  }
+  hear("Tell me a story about the");
+  hear("Actually, tell me a joke.");
+  await answerNext(sent, "Actually, tell me a joke.");
+  sent = requests.length;
+  for (const [index, [text, hint]] of [
+    ["Write the name Mar Martin.", "Use only Martin "],
+    ["Write the name Marta Nowak.", null],
+  ].entries()) {
+    hear(String(text));
+    await until(() => requests.length > sent + index);
+    const prompt = requests[sent + index]?.prompt ?? "";
+    assert.equal(prompt.includes("is probably a stutter"), hint !== null);
+    if (hint) assert.ok(prompt.includes(hint));
+    await answerNext(sent + index, String(text));
+  }
+  checks.push(
+    "An unfinished sentence waits for its next words and becomes one request. A complete sentence starts at once. Stop, Never mind and a correction drop the unfinished words. A cut start of a name adds a hint for the model.",
+  );
   passed = true;
 } finally {
   cleanup?.released.resolve();

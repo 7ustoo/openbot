@@ -558,6 +558,10 @@ The host does not ask again when it already received text, because Glide can hav
 If there is still no answer, Glide shows a short reply. The logs “Glide asks the model.” and “The model
 gave no answer in time.” contain the times and no request text. A Mac capture has a limit of 2 s, then
 Glide uses the other capture method.
+A spoken request that ends with a filler or with a word such as “the” or “and” waits up to 1.2 s for the next
+words (`src/main/screen-assistant-sentence.ts`). While the user speaks again, the limit is 20 s. Glide joins the
+parts into one request. If no words follow, it sends the first part alone. Stop, closing words and a correction
+drop the held part. There is no wait while Glide asks for permission.
 Glide opens the microphone before the check of the speech model is complete. Transcription waits for the
 check. If the check fails, Glide turns off the microphone and shows the error.
 On a Mac, plain clicks and drags go to the verified window in the background.

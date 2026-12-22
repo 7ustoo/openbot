@@ -27,7 +27,7 @@ export class ScreenSpeech {
     );
   }
 
-  #forget(id: number) {
+  forget(id: number) {
     const saved = this.#positions.get(id);
     if (!saved) return;
     clearTimeout(saved.expires);
@@ -37,13 +37,13 @@ export class ScreenSpeech {
   changedWindow(target: AssistantTarget | null) {
     this.controls.changedWindow(target);
     for (const [id, saved] of this.#positions) {
-      if (saved.window && (!target || !sameAssistantWindow(saved.window, target))) this.#forget(id);
+      if (saved.window && (!target || !sameAssistantWindow(saved.window, target))) this.forget(id);
     }
     this.#window = target;
   }
 
   signal({ phase, utteranceId }: Extract<ScreenAssistantCommand, { kind: "speech" }>, ready: boolean) {
-    this.#forget(utteranceId);
+    this.forget(utteranceId);
     if (phase === "cancel" || !this.#options.sharing()) {
       this.controls.clear(utteranceId);
       return;
@@ -53,7 +53,7 @@ export class ScreenSpeech {
       this.#positions.set(utteranceId, {
         point: { ...this.#options.surface.cursor() },
         window: this.#window,
-        expires: setTimeout(() => this.#forget(utteranceId), 30_000),
+        expires: setTimeout(() => this.forget(utteranceId), 30_000),
       });
       return;
     }
@@ -69,14 +69,14 @@ export class ScreenSpeech {
     const surface = this.#options.surface;
     if (utteranceId === undefined) return surface;
     const position = this.#positions.get(utteranceId);
-    this.#forget(utteranceId);
+    this.forget(utteranceId);
     return { ...surface, cursor: () => position?.point ?? { x: Number.NaN, y: Number.NaN } };
   }
 
   stop() {
     this.controls.clear();
     this.#window = null;
-    for (const id of this.#positions.keys()) this.#forget(id);
+    for (const id of this.#positions.keys()) this.forget(id);
     const worker = this.#worker;
     this.#worker = null;
     return worker ? Fiber.interrupt(worker) : Effect.void;

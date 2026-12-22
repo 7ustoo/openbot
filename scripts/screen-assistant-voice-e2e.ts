@@ -435,6 +435,11 @@ try {
   const toolbar = frame.getByRole("region", { name: "Glide" });
   const barWidth = () => frame.locator(".screen-assistant-bar").evaluate((bar) => bar.clientWidth);
   const settledWidth = async (fits: "folded" | "full" | "wave") => {
+    await frame.locator(".screen-assistant-bar").evaluate(async (bar) => {
+      bar.removeAttribute("data-last");
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
     await frame.waitForFunction(
       (fits) => {
         const bar = document.querySelector<HTMLElement>(".screen-assistant-bar");
@@ -443,6 +448,7 @@ try {
         if (fits === "full") return bar.clientWidth === full && !bar.style.width;
         if (fits === "wave") return bar.style.width === "136px";
         if (bar.clientWidth >= full - 40 || bar.style.width === "136px") return false;
+        if (bar.getAnimations().some((animation) => animation.playState === "running")) return false;
         const last = Number(bar.dataset.last);
         bar.dataset.last = String(bar.clientWidth);
         return last === bar.clientWidth;
