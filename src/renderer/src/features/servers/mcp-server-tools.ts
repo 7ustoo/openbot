@@ -3,9 +3,9 @@ import { useText } from "@openbot/ui/text";
 import type { McpPanelSignInApp } from "./McpSignInAppSection";
 import {
   isMcpKeyOnly,
-  isMcpRegistrationRefused,
   isMcpSignInCancelled,
   isMcpSignInOnHost,
+  isMcpSignInRejected,
   type McpServerConfig,
   type McpSignInState,
   type McpTestResult,
@@ -69,7 +69,7 @@ export function useMcpRuns(tools: () => McpServerTools) {
         kind: mcpFailureKind(result.error),
         ...(address ? { address } : {}),
         ...(isMcpKeyOnly(result.error) ? { keyOnly: true as const } : {}),
-        ...(isMcpRegistrationRefused(result.error) ? { registrationRefused: true as const } : {}),
+        ...(isMcpSignInRejected(result.error) ? { signInRejected: true as const } : {}),
       };
     }
     return { status: "passed", toolCount: result.toolCount };

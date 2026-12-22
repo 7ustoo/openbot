@@ -16,12 +16,19 @@ assert.ok(openedUrls, "Pass --opened-urls=<file> that a recording xdg-open on th
 const openedFile: string = openedUrls;
 const english = translateFor("en");
 const UI_WAIT_MS = 10_000;
+const DIALOG_CHANGE_MS = 1_000;
 const META_URL = "https://mcp.facebook.com/ads";
 const SKIPPED_PAGE_ANIMATION = "Transition was skipped";
 const OWN_CLIENT_ID = "123456789012345";
-const names = { cancelled: "e2e-cancelled", refused: "e2e-refused", keyOnly: "e2e-key-only", meta: "e2e-meta" };
+const names = {
+  cancelled: "e2e-cancelled",
+  refused: "e2e-refused",
+  keyOnly: "e2e-key-only",
+  rejected: "e2e-rejected",
+  meta: "e2e-meta",
+};
 
-type Mode = "register" | "refuse-registration" | "key-only";
+type Mode = "register" | "reject-token" | "refuse-registration" | "key-only";
 
 async function fakeServer(mode: Mode): Promise<{ url: string; close: () => void }> {
   let origin = "";
@@ -48,11 +55,13 @@ async function fakeServer(mode: Mode): Promise<{ url: string; close: () => void 
         code_challenge_methods_supported: ["S256"],
         token_endpoint_auth_methods_supported: ["none"],
       });
-    else if (path === "/register" && mode === "register") {
+    else if (path === "/register" && mode !== "refuse-registration") {
       let body = "";
       for await (const chunk of request) body += String(chunk);
       json(response, 201, { ...JSON.parse(body), client_id: "e2e-client" });
-    } else if (path === "/register") json(response, 403, { error: "access_denied" });
+    } else if (path === "/token" && mode === "reject-token")
+      json(response, 200, { access_token: "e2e-token", token_type: "Bearer", expires_in: 3600 });
+    else if (path === "/register") json(response, 403, { error: "access_denied" });
     else json(response, 404, {});
   };
   const server = createServer((request, response) => void answer(request, response));
@@ -69,6 +78,7 @@ interface Report {
   keptAfterCancel?: boolean;
   signInAppReadyOnCustomServer?: boolean;
   keptAfterRefusedRegistration?: boolean;
+  keptAfterRejectedToken?: boolean;
   keyRefusalStillStops?: boolean;
   metaKeptAfterCancel?: boolean;
   metaCallbackShown?: boolean;
@@ -81,10 +91,11 @@ interface Report {
 
 const report: Report = { service, passed: false };
 const pageErrors: string[] = [];
-const [register, refuse, keyOnly] = await Promise.all([
+const [register, refuse, keyOnly, reject] = await Promise.all([
   fakeServer("register"),
   fakeServer("refuse-registration"),
   fakeServer("key-only"),
+  fakeServer("reject-token"),
 ]);
 const session = await connectChannelE2e(NAME, service);
 const { page } = session;
@@ -110,14 +121,18 @@ const removeRows = async () => {
         mcpServerId: row.id,
       });
 };
-const press = async (target: Locator) => {
-  await target.waitFor();
-  await target.evaluate((element) => {
-    const options = { bubbles: true, button: 0, pointerType: "mouse" };
-    element.dispatchEvent(new PointerEvent("pointerdown", options));
-    element.dispatchEvent(new PointerEvent("pointerup", options));
-    element.dispatchEvent(new MouseEvent("click", options));
-  });
+const press = async (target: Locator, timeout = UI_WAIT_MS) => {
+  await target.waitFor({ timeout });
+  await target.evaluate(
+    (element) => {
+      const options = { bubbles: true, button: 0, pointerType: "mouse" };
+      element.dispatchEvent(new PointerEvent("pointerdown", options));
+      element.dispatchEvent(new PointerEvent("pointerup", options));
+      element.dispatchEvent(new MouseEvent("click", options));
+    },
+    undefined,
+    { timeout },
+  );
 };
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const formSave = () => button(english("common.save")).last();
@@ -144,7 +159,7 @@ async function cancelSignInDialogs(): Promise<void> {
       for (const name of cancelNames) {
         const cancel = open.getByRole("button", { name, exact: true }).first();
         if (await cancel.isVisible()) {
-          await press(cancel);
+          await press(cancel, DIALOG_CHANGE_MS).catch(() => undefined);
           break;
         }
       }
@@ -184,6 +199,26 @@ try {
   await press(formSave());
   await waitStored(names.refused);
   report.keptAfterRefusedRegistration = true;
+
+  if (service === "app") {
+    const seen = opened().length;
+    await openForm(names.rejected, reject.url);
+    await press(button(english("mcp.panel.signIn")));
+    const [signInPage] = await waitFor(
+      page,
+      "the sign-in page opens",
+      async () => opened().slice(seen),
+      (all) => all.length > 0,
+      UI_WAIT_MS,
+    );
+    const query = new URL(signInPage ?? "").searchParams;
+    await fetch(`${query.get("redirect_uri")}?code=e2e&state=${query.get("state")}`);
+    const notAccepted = english("error.backend.mcpSignInNotAccepted");
+    await page.getByText(notAccepted, { exact: true }).first().waitFor();
+    await press(formSave());
+    await waitStored(names.rejected);
+    report.keptAfterRejectedToken = true;
+  }
 
   await openForm(names.keyOnly, keyOnly.url);
   await press(formSave());
@@ -228,6 +263,7 @@ try {
     report.keptAfterCancel === true &&
     report.signInAppReadyOnCustomServer === true &&
     report.keptAfterRefusedRegistration === true &&
+    (service !== "app" || report.keptAfterRejectedToken === true) &&
     report.keyRefusalStillStops === true &&
     report.metaKeptAfterCancel === true &&
     report.metaCallbackShown === true &&
@@ -242,7 +278,7 @@ try {
   await removeRows();
   const path = writeReport(NAME, report);
   createOpenBotLogger(NAME).info("Wrote the report.", { report: path, passed: report.passed });
-  for (const server of [register, refuse, keyOnly]) server.close();
+  for (const server of [register, refuse, keyOnly, reject]) server.close();
   await session.close();
 }
 

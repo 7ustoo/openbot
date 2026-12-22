@@ -229,7 +229,7 @@ export function McpServerForm(props: McpServerFormProps) {
     const result = tested?.status === "passed" || tested?.status === "failed" ? tested : await testDraft();
     if (!result) return "stop";
     if (result.status === "passed") return "save";
-    if (props.id === null && result.registrationRefused) return "save";
+    if (props.id === null && result.signInRejected) return "save";
     if (result.kind === "refused") {
       setState((current) => {
         current.error = result.error;

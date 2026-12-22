@@ -81,8 +81,15 @@ export function isMcpKeyOnly(sourceText: string): boolean {
   return matchingSourceKeys(sourceText)[0] === "error.backend.mcpServerBearerKey";
 }
 
-export function isMcpRegistrationRefused(sourceText: string): boolean {
-  return matchingSourceKeys(sourceText)[0] === "error.backend.mcpRegistrationRefused";
+const SIGN_IN_REJECTIONS: ReadonlySet<string> = new Set([
+  "error.backend.mcpRegistrationRefused",
+  "error.backend.mcpSignInNotAccepted",
+  "error.backend.mcpSignInAccountRefused",
+]);
+
+export function isMcpSignInRejected(sourceText: string): boolean {
+  const key = matchingSourceKeys(sourceText)[0];
+  return key !== undefined && SIGN_IN_REJECTIONS.has(key);
 }
 
 export function mcpSignInAddress(sourceText: string): string | undefined {
@@ -120,7 +127,7 @@ export type McpTestState =
       kind: McpFailureKind;
       address?: string;
       keyOnly?: true;
-      registrationRefused?: true;
+      signInRejected?: true;
     };
 
 export function mcpSignInRecord(states: readonly McpSignInState[]): Record<string, McpSignInState> {
