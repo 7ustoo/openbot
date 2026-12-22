@@ -133,7 +133,7 @@ export interface AcpFlavor {
   retryableSessionSetupFailure?(error: RequestError, detail: string): string | null;
   lostTurns?: { refusal: RegExp; unsent: RegExp; discard(sessionId: string): readonly string[] };
   refusesUntilRestart?(error: unknown): boolean;
-  lostServerMessage?(beforeSend: boolean, provider: string): string;
+  lostServerMessage?(provider: string): string;
   lostServerUntilRestart?(error: unknown): boolean;
   serverLost?(error: unknown): boolean;
   sessionBusy?(error: unknown): boolean;
@@ -507,10 +507,8 @@ function hermesGatewayLost(error: unknown): boolean {
   );
 }
 
-function hermesLostServerMessage(beforeSend: boolean, provider: string): string {
-  return sourceText(beforeSend ? "error.provider.acpConnectionLostBeforeSend" : "error.provider.hermesConnectionLost", {
-    provider,
-  });
+function hermesLostServerMessage(provider: string): string {
+  return sourceText("error.provider.acpConnectionLostBeforeSend", { provider });
 }
 
 function hermesRefusal(error: unknown): boolean {

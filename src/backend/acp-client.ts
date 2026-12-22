@@ -1516,7 +1516,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           yield* this.#endFailingProcess(sessionId, this.#serverLostEnd(), false);
         return yield* providerFailure(
           new Error(
-            this.#flavor.lostServerMessage?.(method !== "turn/start", this.#label) ??
+            this.#flavor.lostServerMessage?.(this.#label) ??
               sourceText("error.provider.acpServerLost", { provider: this.#label }),
           ),
         );
