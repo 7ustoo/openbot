@@ -531,8 +531,8 @@ export function useChatMotion(
   const scrollToLatest = useCallback(() => {
     followLatest.current = true;
     setKeyboardLiftBehavior("whenAtEnd");
-    void listRef.current?.scrollToEnd({ animated: !reducedMotion });
-  }, [reducedMotion]);
+    void listRef.current?.scrollToEnd({ animated: false });
+  }, []);
   const pinToLatest = useCallback(() => {
     setPinnedToLatest(true);
     scrollToLatest();
