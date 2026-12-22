@@ -15,8 +15,6 @@ import {
 import { createSignal, onSettled } from "solid-js";
 import { appPort } from "./app-port";
 
-export { syncAppearance } from "./sync-appearance";
-
 function optimisticChoice<T extends string | boolean | null>(initial: T, save: (next: T) => Promise<T>) {
   const [value, setValue] = createSignal<T>(() => initial);
   let confirmed = initial;
