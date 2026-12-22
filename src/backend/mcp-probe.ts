@@ -49,6 +49,7 @@ import {
   mcpLaunchEnvironment,
   NO_MCP_TOOL_RUNTIMES,
   type ResolvedMcpServer,
+  toMcpShapeFailed,
   type UsableMcpServer,
   usableMcpServer,
 } from "./mcp-provider-shapes";
@@ -80,6 +81,7 @@ export interface McpProbeOutcome extends McpProbeResult {
   needs: McpProbeNeed | null;
   repairedTools?: string[];
   droppedTools?: string[];
+  scopeRefused?: true;
 }
 
 class McpProbeFailure extends Schema.TaggedError<McpProbeFailure>()("McpProbeFailure", {
@@ -107,6 +109,7 @@ export const inspectMcpServer = Effect.fnUntraced(function* (
   tools: McpToolRuntimes = NO_MCP_TOOL_RUNTIMES,
   oauth?: Pick<McpOAuthAuthority, "accessToken" | "signIn">,
   signInPlace: McpSignInPlace | null = null,
+  recordScopeRefusal?: McpOAuthAuthority["recordScopeRefusal"],
 ) {
   clearMcpCommandCache();
   return yield* Effect.acquireUseRelease(
@@ -123,7 +126,7 @@ export const inspectMcpServer = Effect.fnUntraced(function* (
                   .pipe(Effect.map((authorization) => ({ url: subject.url, authorization, proxied: false })))
             : undefined,
         );
-        return yield* probeMcpServerEffect(server, timeoutMs, signIn, signInPlace);
+        return yield* probeMcpServerEffect(server, timeoutMs, signIn, signInPlace, recordScopeRefusal);
       }),
     (signIn) => Effect.sync(() => signIn?.abandon()),
   );
@@ -449,7 +452,8 @@ const probeMcpServerEffect = Effect.fnUntraced(function* (
   timeoutMs: number,
   signIn: McpSignIn | null,
   signInPlace: McpSignInPlace | null,
-): Effect.fn.Return<McpProbeOutcome> {
+  recordScopeRefusal?: McpOAuthAuthority["recordScopeRefusal"],
+): Effect.fn.Return<McpProbeOutcome, McpShapeFailed> {
   const { config } = server;
   if (server.reason === "command_not_found" && isPaperDesktopServer(config))
     return { toolCount: 0, error: sourceText("error.backend.mcpPaperDesktopMissing"), tools: [], needs: null };
@@ -494,6 +498,20 @@ const probeMcpServerEffect = Effect.fnUntraced(function* (
     return begun.success ? yield* afterSignIn(signIn) : found(first.success);
   }
   const unexplained = seen.challenge;
+  if (
+    !signIn &&
+    recordScopeRefusal &&
+    server.authorization &&
+    unexplained?.scope !== undefined &&
+    !hasCredentialHeader(config)
+  ) {
+    const refusal = yield* recordScopeRefusal(config.url, server.authorization, unexplained.scope).pipe(
+      toMcpShapeFailed,
+    );
+    if (refusal === "unavailable")
+      return { toolCount: 0, error: sourceText("error.backend.mcpOAuthScopeUnavailable"), tools: [], needs: null };
+    return { ...failure(first.failure.cause), scopeRefused: true };
+  }
   if (!signIn && signInPlace !== null && unexplained && !hasCredentialHeader(config)) {
     const lookupMs = timeoutMs - (Date.now() - startedAt);
     if (unexplained.status === 401 && !unexplained.bearer)
