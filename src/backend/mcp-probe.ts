@@ -53,7 +53,7 @@ import {
   type UsableMcpServer,
   usableMcpServer,
 } from "./mcp-provider-shapes";
-import { redactMcpSecrets, redactMcpValues } from "./mcp-redaction";
+import { redactMcpSecrets, redactMcpServerReply, redactMcpValues } from "./mcp-redaction";
 import { withMicrosoftGraphMcpFetch } from "./microsoft-graph-mcp";
 import { UNTRUSTED_CERTIFICATE_CODES } from "./tls-certificate-errors";
 
@@ -1242,7 +1242,7 @@ function serverReason(error: unknown, status: number, config: McpServerConfig): 
   const body = failure?.message.slice(POST_FAILURE_PREFIX.length).trim();
   if (!body || body.startsWith("<")) return null;
   const reason = /^[{[]/u.test(body) ? structuredReason(body) : body;
-  return reason === null ? null : shortReason(redactMcpSecrets(firstLine(reason), config));
+  return reason === null ? null : shortReason(redactMcpServerReply(firstLine(reason), config));
 }
 
 function structuredReason(body: string): string | null {

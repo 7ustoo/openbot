@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { inspectMcpServer } from "../src/backend/mcp-probe";
 
 const REPORT_DIR = resolve(import.meta.dirname, "..", ".openbot-build", "mcp-server-http-reason");
-const SAVED_KEY = "sk-saved-key-7Hq2Zp91";
+const SAVED_KEY = "saved+7Hq2Zp91/x=";
 
 interface Answer {
   status: number;
@@ -46,7 +46,10 @@ const withReason = (reason: string) => sourceText("error.backend.mcpServerHttpSt
 const bare = sourceText("error.backend.mcpServerHttpStatus", { count: 400 });
 const longWords = Array.from({ length: 60 }, (_, index) => `word${index}`).join(" ");
 
-const cases: Array<{ name: string; answer: Answer; error: string }> = [
+const echoedKey: Answer = { status: 400, type: "text/plain", body: `Invalid API key ${SAVED_KEY} for this app` };
+const maskedKey = withReason("Invalid API key ••• for this app");
+
+const cases: Array<{ name: string; server?: Partial<McpServerConfig>; answer: Answer; error: string }> = [
   {
     name: "OAuth error description",
     answer: {
@@ -119,6 +122,18 @@ const cases: Array<{ name: string; answer: Answer; error: string }> = [
     error: withReason("The key ••• is not allowed here"),
   },
   {
+    name: "bare key of a Bearer header in the reason",
+    server: { headers: [{ key: "Authorization", value: `Bearer ${SAVED_KEY}` }] },
+    answer: echoedKey,
+    error: maskedKey,
+  },
+  {
+    name: "bare key of the address in the reason",
+    server: { url: `${config.url}?team=T1&api_key=${encodeURIComponent(SAVED_KEY)}`, headers: [] },
+    answer: echoedKey,
+    error: maskedKey,
+  },
+  {
     name: "long text cut at a space",
     answer: { status: 400, type: "text/plain", body: longWords },
     error: withReason(`${longWords.slice(0, longWords.lastIndexOf(" ", 200))}…`),
@@ -139,7 +154,7 @@ const results = [];
 try {
   for (const testCase of cases) {
     answer = testCase.answer;
-    const outcome = await Effect.runPromise(inspectMcpServer(config, 10_000));
+    const outcome = await Effect.runPromise(inspectMcpServer({ ...config, ...testCase.server }, 10_000));
     results.push({ name: testCase.name, status: testCase.answer.status, error: outcome.error });
     assert.equal(outcome.error, testCase.error, testCase.name);
     assert.ok(!outcome.error?.includes(SAVED_KEY), `${testCase.name}: the saved key is not shown`);
