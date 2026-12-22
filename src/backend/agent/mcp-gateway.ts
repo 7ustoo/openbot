@@ -21,6 +21,7 @@ import { Deferred, Effect, Exit, Option, Result, Schema, Scope } from "effect";
 import type { AgentProvider } from "../agent-client";
 import { causeHelpers } from "../effect-boundary";
 import { GoogleMcpUsage, type McpToolMeter } from "../google-mcp-usage";
+import { remoteProxyTakesLoopback } from "../loopback-proxy";
 import { OPENCODE_SENDS_MCP_FORMS_SINCE, openCodeHidesMcpForms } from "../mcp-approval-filter";
 import type { McpFormAnswer } from "../mcp-approval-relay";
 import type { McpOperationError } from "../mcp-effects";
@@ -157,6 +158,7 @@ export class McpGateway {
   readonly #agents: NonNullable<McpGatewayOptions["agents"]>;
   readonly #toolListChecks = new Map<string, ToolListCheck>();
   readonly #repairRoutes = new Set<string>();
+  readonly #unrepairedRoutes = new Set<string>();
   readonly #toolSessions = new McpToolSessions();
 
   constructor(options: McpGatewayOptions) {
@@ -229,6 +231,7 @@ export class McpGateway {
       return { url: config.url, authorization: yield* this.#githubAuthorization(), proxied: false };
     const direct = { url: withoutMcpAccountFragment(config.url), authorization: null, proxied: false };
     const repairs = !this.#proxied(config);
+    if (repairs && remoteProxyTakesLoopback(process.env)) return direct;
     if (repairs && !(yield* this.#claudeRefusesToolList(config, agentId))) return direct;
     const proxyRoute = mcpOAuthProxyRoute(config.id, config.url);
     const route = yield* this.#proxy
@@ -236,9 +239,12 @@ export class McpGateway {
       .pipe(Effect.result);
     if (Result.isFailure(route)) {
       this.#logger.warn("The MCP sign-in proxy did not start.", { cause: toLogValue(route.failure.cause) });
-      return repairs ? direct : { error: sourceText("error.backend.mcpOAuthProxyUnavailable") };
+      if (!repairs) return { error: sourceText("error.backend.mcpOAuthProxyUnavailable") };
+      this.#unrepairedRoutes.add(proxyRoute);
+      return direct;
     }
     if (repairs) this.#repairRoutes.add(proxyRoute);
+    this.#unrepairedRoutes.delete(proxyRoute);
     this.#handoff.recordSecret(route.success.bearer);
     return { url: route.success.url, authorization: route.success.bearer, proxied: true };
   });
@@ -247,10 +253,13 @@ export class McpGateway {
     return this.#agents().find((agent) => agent.id === agentId)?.provider === "claude";
   }
 
-  repairsToolListOf(agentId: string, config: McpServerConfig, justSaved = false): boolean {
+  repairsToolListOf(agentId: string, config: McpServerConfig): boolean {
     if (!this.repairsToolLists(agentId) || config.transport !== "http") return false;
     if (config.id === GITHUB_CONNECTOR_MCP_SERVER_ID) return false;
-    return justSaved || this.#proxied(config) || this.#repairRoutes.has(mcpOAuthProxyRoute(config.id, config.url));
+    if (this.#proxied(config)) return true;
+    return (
+      !remoteProxyTakesLoopback(process.env) && !this.#unrepairedRoutes.has(mcpOAuthProxyRoute(config.id, config.url))
+    );
   }
 
   readonly #claudeRefusesToolList = Effect.fnUntraced(function* (

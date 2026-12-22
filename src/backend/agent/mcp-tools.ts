@@ -135,7 +135,7 @@ export interface AgentMcpServers {
   forAgent(agentId: string): McpServerConfig[];
   allowsAgent(mcpServerId: string, agentId: string): boolean;
   repairsToolLists(agentId: string): boolean;
-  repairsToolListOf(agentId: string, config: McpServerConfig, justSaved: boolean): boolean;
+  repairsToolListOf(agentId: string, config: McpServerConfig): boolean;
   callTool(
     config: McpServerConfig,
     name: string,
@@ -230,7 +230,7 @@ export function mcpServersFromGateway(
     forAgent,
     allowsAgent,
     repairsToolLists: (agentId) => gateway.repairsToolLists(agentId),
-    repairsToolListOf: (agentId, config, justSaved) => gateway.repairsToolListOf(agentId, config, justSaved),
+    repairsToolListOf: (agentId, config) => gateway.repairsToolListOf(agentId, config),
     callTool: (config, name, args, agentId, owner) =>
       prepared(config).pipe(Effect.andThen(gateway.callTool(config, name, args, agentId, owner).pipe(toToolFailure))),
   };
@@ -566,10 +566,9 @@ function toolRepairs(
   agentId: string | undefined,
   config: McpServerConfig,
   outcome: McpProbeOutcome,
-  justSaved: boolean,
 ) {
   if (agentId === undefined || !servers.repairsToolLists(agentId)) return {};
-  if (!servers.repairsToolListOf(agentId, config, justSaved)) {
+  if (!servers.repairsToolListOf(agentId, config)) {
     const refused = [...(outcome.repairedTools ?? []), ...(outcome.droppedTools ?? [])];
     return refused.length ? { refusedTools: refused, next: REFUSED_TOOLS_NEXT } : {};
   }
@@ -596,7 +595,7 @@ const report = Effect.fnUntraced(function* (
       tools: outcome.tools,
       ...(justSaved ? { appliesFrom: "the next turn of each agent" } : {}),
       ...(outcome.toolCount === 0 ? { next: NO_TOOLS_NEXT } : {}),
-      ...toolRepairs(servers, call.agentId, saved, outcome, justSaved),
+      ...toolRepairs(servers, call.agentId, saved, outcome),
     });
   if (outcome.error === null || outcome.needs === "sign_in") {
     const appNeeded = yield* signInAppNeeded(servers, saved, outcome);

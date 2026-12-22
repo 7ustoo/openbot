@@ -14,6 +14,7 @@ import { createOpenBotLogger } from "@openbot/logging";
 import { Effect } from "effect";
 import { McpGateway } from "../src/backend/agent/mcp-gateway";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import { remoteProxyTakesLoopback } from "../src/backend/loopback-proxy";
 import { inspectMcpServer } from "../src/backend/mcp-probe";
 import { McpServerStore } from "../src/backend/mcp-server-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
@@ -292,19 +293,15 @@ try {
   const stdio: McpServerConfig = { ...broken, id: "stdio-row", transport: "stdio", command: "node", url: "" };
   const repairs = {
     claudeBroken: gateway.repairsToolListOf("agent-claude", broken),
-    claudeHealthy: gateway.repairsToolListOf("agent-claude", good),
+    claudeBeforeFirstStart: gateway.repairsToolListOf("agent-claude", slow),
     claudeStdio: gateway.repairsToolListOf("agent-claude", stdio),
     codexBroken: gateway.repairsToolListOf("agent-codex", broken),
-    claudeJustSaved: gateway.repairsToolListOf("agent-claude", good, true),
-    claudeStdioJustSaved: gateway.repairsToolListOf("agent-claude", stdio, true),
   };
   assert.deepEqual(repairs, {
     claudeBroken: true,
-    claudeHealthy: false,
+    claudeBeforeFirstStart: true,
     claudeStdio: false,
     codexBroken: false,
-    claudeJustSaved: true,
-    claudeStdioJustSaved: false,
   });
   checks.push({ name: "the test reports a repair only for a server that the gateway repairs", evidence: repairs });
 
@@ -353,6 +350,37 @@ try {
     "the proxy bearer must not reach the server",
   );
   checks.push({ name: "the key header reaches the server, the proxy bearer does not", evidence: { refusedKeys } });
+
+  const remoteProxy = "http://proxy.example.com:3128";
+  const takesLoopback = {
+    none: remoteProxyTakesLoopback({}),
+    http: remoteProxyTakesLoopback({ HTTP_PROXY: remoteProxy }),
+    https: remoteProxyTakesLoopback({ https_proxy: remoteProxy }),
+    all: remoteProxyTakesLoopback({ ALL_PROXY: "proxy.example.com:3128" }),
+    onThisComputer: remoteProxyTakesLoopback({ HTTPS_PROXY: "http://127.0.0.1:7890" }),
+    bypassed: remoteProxyTakesLoopback({ HTTP_PROXY: remoteProxy, NO_PROXY: "a.test, 127.0.0.1" }),
+    otherBypass: remoteProxyTakesLoopback({ HTTP_PROXY: remoteProxy, NO_PROXY: "localhost" }),
+  };
+  assert.deepEqual(takesLoopback, {
+    none: false,
+    http: true,
+    https: true,
+    all: true,
+    onThisComputer: false,
+    bypassed: false,
+    otherBypass: true,
+  });
+  process.env.HTTP_PROXY = remoteProxy;
+  process.env.NO_PROXY = "";
+  process.env.no_proxy = "";
+  const behindProxy = await runCauseEffect(gateway.endpoint(broken, "agent-claude"));
+  const reportsRepairBehindProxy = gateway.repairsToolListOf("agent-claude", broken);
+  assert("url" in behindProxy && !behindProxy.proxied && behindProxy.url === broken.url);
+  assert.equal(reportsRepairBehindProxy, false);
+  checks.push({
+    name: "behind a proxy on another computer the agent keeps the direct path",
+    evidence: { takesLoopback, proxied: behindProxy.proxied, reportsRepairBehindProxy },
+  });
 } finally {
   if (gateway) await runCauseEffect(gateway.close());
   database.close();
