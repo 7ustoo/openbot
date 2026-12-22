@@ -163,6 +163,7 @@ const callNext = (turn) => {
   });
 };
 const EMPTY_NOTE = "ended with no text and no step";
+let reportProgress = [];
 const decide = (text, model) => {
   if (text.includes(${JSON.stringify(THREAD_TITLE_MARKER)})) return { kind: "title", calls: [], empty: false, reply: '{"title":"Work"}' };
   const taskReport = /Task report from OpenBot[\\s\\S]*REPORT-SILENT mode:([a-z-]+)/.exec(text);
@@ -188,10 +189,15 @@ const decide = (text, model) => {
   if (question) {
     const asker = /recipientAgentIds \\["([^"]+)"\\], replyToMessageId "([^"]+)"/.exec(text);
     const progress = question[1].startsWith("progress-") && asker ? [{ tool: "send_message", arguments: { recipientAgentIds: [asker[1]], text: "TEAM-RESULT mode:" + question[1] + " still working", replyToMessageId: asker[2], expectsReply: false } }] : [];
+    if (question[1] === "progress-report") {
+      reportProgress = progress;
+      return { kind: "question", mode: question[1], calls: [{ tool: "start_task", arguments: { title: "REPORTED-WORK", brief: "REPORTED-WORK" } }], empty: false, reply: "Started." };
+    }
     if (question[1] === "progress-task") return { kind: "question", mode: question[1], calls: [{ tool: "start_task", arguments: { title: "HELD-WORK", brief: "HELD-WORK" } }, ...progress], empty: false, reply: "Started." };
     const holds = progress.length > 0 || ["late-quiet", "late-user"].includes(question[1]);
     return { kind: "question", mode: question[1], calls: progress, empty: false, fail: question[1] === "progress-fail", step: question[1] === "progress-fail", hold: question[1] === "pending-hold" ? RELEASE : holds ? RELEASE + "-" + question[1] : null, reply: "TEAM-RESULT mode:" + question[1] + (progress.length > 0 ? " FULL RESULT" : "") };
   }
+  if (text.includes("REPORTED-WORK")) return text.includes("Task report from OpenBot") ? { kind: "question", mode: "progress-report", calls: reportProgress, empty: false, hold: RELEASE + "-progress-report", reply: "TEAM-RESULT mode:progress-report FULL RESULT" } : { kind: "chat", calls: [], empty: false, reply: "REPORTED-WORK is done." };
   if (text.includes("HELD-WORK")) return { kind: "chat", calls: [], empty: false, hold: text.includes("Task report from OpenBot") ? null : RELEASE + "-progress-task", reply: text.includes("Task report from OpenBot") ? "TEAM-RESULT mode:progress-task FULL RESULT" : "HELD-WORK is done." };
   const narration = /NARRATION-(AFTER|BEFORE)-STEP/.exec(text);
   if (narration) return { kind: "narration", after: narration[1] === "AFTER", calls: [], empty: false, reply: "" };
@@ -1073,6 +1079,14 @@ try {
   await check("after a quiet progress update, the end of the teammate's own thread reaches the lead", async () => {
     const outcome = await askForProgress("progress-task");
     assert.equal(outcome.status[0], "completed");
+    assert.match(outcome.last, /FULL RESULT/u);
+    assert.deepEqual(outcome.errors, []);
+    return { ...outcome, turns: outcome.turns() };
+  });
+
+  await check("a progress update from the turn that reports the teammate's thread keeps the final answer", async () => {
+    const outcome = await askForProgress("progress-report");
+    assert.deepEqual(outcome.status, ["completed", "completed"]);
     assert.match(outcome.last, /FULL RESULT/u);
     assert.deepEqual(outcome.errors, []);
     return { ...outcome, turns: outcome.turns() };

@@ -5244,7 +5244,12 @@ export class TurnLifecycle {
         !requesterId ||
         !this.#store.has(requesterId) ||
         this.#mailbox.hasReplyFrom(agentId, requestId) ||
-        this.#mailbox.hasAgentMessageFromTurnTo(agentId, turnId, requesterId, turnRequestIds) ||
+        this.#mailbox.hasAgentMessageFromTurnTo(
+          agentId,
+          turnId,
+          requesterId,
+          new Set([...turnRequestIds, requestId]),
+        ) ||
         this.#mailbox.heldByTask(agentId, requestId, finishedTaskIds)
       )
         continue;

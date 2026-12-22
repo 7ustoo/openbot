@@ -1623,7 +1623,7 @@ export class MailboxStore {
           .filter((candidate) => candidate.recipientAgentId === agentId && candidate.turnId === turnId)
           .map((candidate) => candidate.messageId),
       );
-      return this.hasAgentMessageFromTurnTo(agentId, turnId, requesterId, turnRequestIds);
+      return this.hasAgentMessageFromTurnTo(agentId, turnId, requesterId, turnRequestIds.add(requestId));
     });
   }
 
