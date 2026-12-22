@@ -1356,25 +1356,6 @@ try {
     }
   });
 
-  await check("channel routing at a Claude API spend limit does not keep WhatsApp messages waiting", async () => {
-    const { agent } = await withLimitedKey("SpendRouter", false);
-    try {
-      const member = await create("SpendMember");
-      const before = turns().length;
-      await assignChannelWork(agent.id, "Spend routing", "monthly-api-limit", member.id);
-      await waitFor("the routing call to reach the limit", () =>
-        service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
-      );
-      const routed = turns().length - before;
-      assert.ok(routed > 0, "The key took the routing call.");
-      const [end] = await sendWhatsApp(agent.id, "spend-routing", "monthly-api-limit");
-      assert.equal(end?.status, "failed", "The conversation learns that the request failed.");
-      return { routed };
-    } finally {
-      await leaveLimitedKey();
-    }
-  });
-
   const mover = await create("Mover");
   const stayer = await create("Stayer");
   await waitFor(
@@ -3122,6 +3103,25 @@ try {
       return { status, provider: agentOf(agent.id).provider };
     } finally {
       writeFileSync(grokControl, "");
+    }
+  });
+
+  await check("channel routing at a Claude API spend limit does not keep WhatsApp messages waiting", async () => {
+    const { agent } = await withLimitedKey("SpendRouter", false);
+    try {
+      const member = await create("SpendMember");
+      const before = turns().length;
+      await assignChannelWork(agent.id, "Spend routing", "monthly-api-limit", member.id);
+      await waitFor("the routing call to reach the limit", () =>
+        service.getRuntimeSnapshot().usageLimits?.some((limit) => limit.agentId === agent.id),
+      );
+      const routed = turns().length - before;
+      assert.ok(routed > 0, "The key took the routing call.");
+      const [end] = await sendWhatsApp(agent.id, "spend-routing", "monthly-api-limit");
+      assert.equal(end?.status, "failed", "The conversation learns that the request failed.");
+      return { routed };
+    } finally {
+      await leaveLimitedKey();
     }
   });
 
