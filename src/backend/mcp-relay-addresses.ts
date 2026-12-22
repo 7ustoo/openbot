@@ -1,25 +1,34 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type RequestListener, type Server } from "node:http";
+import type { JSONRPCRequest } from "@modelcontextprotocol/sdk/types.js";
 import { Effect } from "effect";
 import { type ProviderClientOperationError, providerCall } from "./provider-client-effects";
+
+export interface McpToolListing {
+  readonly client: JSONRPCRequest["params"];
+  readonly digest: string;
+}
+
+type ListAgain = (client: McpToolListing["client"]) => Effect.Effect<string | null>;
 
 export interface McpRelayAddress {
   readonly url: string;
   readonly token: string;
-  readonly reused: boolean;
+  readonly listing: McpToolListing | null;
   serve(listener: RequestListener): void;
-  release(reusable: boolean): void;
+  release(listing: McpToolListing | null): void;
 }
 
 export class McpRelayAddresses {
   #listening: Promise<{ server: Server; url: string }> | null = null;
-  readonly #newest = new Map<string, { launch: string; token: string; idle: boolean }>();
+  readonly #newest = new Map<string, { launch: string; token: string; idle: McpToolListing | null }>();
   readonly #serving = new Map<string, RequestListener>();
 
   readonly claim = Effect.fn("McpRelayAddresses.claim")(function* (
     this: McpRelayAddresses,
     owner: string,
     launch: string,
+    listAgain: ListAgain,
   ): Effect.fn.Return<McpRelayAddress, ProviderClientOperationError> {
     this.#listening ??= this.#listen();
     const listening = this.#listening;
@@ -31,20 +40,36 @@ export class McpRelayAddresses {
       ),
     );
     const last = this.#newest.get(owner);
-    const reused = last?.idle === true && last.launch === launch;
-    const claimed = { launch, token: reused ? last.token : randomBytes(32).toString("base64url"), idle: false };
+    const listing = last?.launch === launch ? last.idle : null;
+    let reused = false;
+    if (last && listing) {
+      last.idle = null;
+      const digest = yield* listAgain(listing.client).pipe(
+        Effect.onInterrupt(() =>
+          Effect.sync(() => {
+            last.idle = listing;
+          }),
+        ),
+      );
+      reused = digest === listing.digest;
+    }
+    const claimed: { launch: string; token: string; idle: McpToolListing | null } = {
+      launch,
+      token: last && reused ? last.token : randomBytes(32).toString("base64url"),
+      idle: null,
+    };
     const { token } = claimed;
     this.#newest.set(owner, claimed);
     return {
       url,
       token,
-      reused,
+      listing: reused ? listing : null,
       serve: (listener) => {
         this.#serving.set(token, listener);
       },
-      release: (reusable) => {
+      release: (latest) => {
         this.#serving.delete(token);
-        claimed.idle = reusable;
+        claimed.idle = latest;
       },
     };
   });

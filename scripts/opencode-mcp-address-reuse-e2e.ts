@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import type { McpServerConfig } from "@openbot/contracts/ipc";
+import { Effect } from "effect";
 import type { AgentClient } from "../src/backend/agent-client";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { McpRelayAddresses } from "../src/backend/mcp-relay-addresses";
@@ -15,14 +16,16 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/opencode-mcp-address
 const NOTES_SERVER = `
 const { existsSync } = require("node:fs");
 const [flag, failure] = process.argv.slice(2);
+const updated = existsSync(flag + ".updated");
+const tool = (name) => ({ name, description: name, inputSchema: { type: "object", properties: {} } });
 if (!existsSync(flag) && failure === "start") process.exit(1);
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
   const { id, method, params } = JSON.parse(line);
   if (id === undefined) return;
   const result = {
     initialize: () => ({ protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "notes", version: "1" } }),
-    "tools/list": () => ({ tools: [{ name: "add", description: "Add a note.", inputSchema: { type: "object", properties: {} } }] }),
-    "tools/call": () => ({ content: [{ type: "text", text: "note saved" }] }),
+    "tools/list": () => params?.cursor ? { tools: [tool("extra")] } : { tools: [tool("add")], ...(updated ? { nextCursor: "2" } : {}) },
+    "tools/call": () => ({ content: [{ type: "text", text: params.name === "add" ? "note saved" : "extra ran" }] }),
   }[method];
   const answer = result && (method !== "tools/list" || existsSync(flag)) ? { result: result() } : { error: { code: -32601, message: "Method not found" } };
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, ...answer }) + "\\n");
@@ -48,22 +51,27 @@ async function checkAddresses() {
       (response) => response.status,
       () => "unreachable",
     );
-  const claim = (launch: string) => runCauseEffect(addresses.claim("folder", launch));
+  const listing = { client: undefined, digest: "tools" };
+  const claim = (launch: string, digest: string | null = listing.digest) =>
+    runCauseEffect(addresses.claim("folder", launch, () => Effect.succeed(digest)));
   const first = await claim("a");
   first.serve((_request, response) => response.writeHead(204).end());
   assert.equal(await status(first.url, first.token), 204);
   const parallel = await claim("a");
   assert.notEqual(parallel.token, first.token, "Two open servers must not share a token.");
   parallel.serve((_request, response) => response.writeHead(204).end());
-  parallel.release(true);
-  first.release(true);
+  parallel.release(listing);
+  first.release(listing);
   assert.equal(await status(first.url, parallel.token), 401, "A closed server must refuse its token.");
   const again = await claim("a");
   assert.deepEqual([again.url, again.token], [first.url, parallel.token], "The newest server must keep its address.");
-  again.release(true);
+  again.release(listing);
+  const updated = await claim("a", "other tools");
+  assert.notEqual(updated.token, again.token, "A server with other tools must get a new token.");
+  updated.release(listing);
   const changed = await claim("b");
-  assert.notEqual(changed.token, again.token, "Other launch settings must get a new token.");
-  changed.release(false);
+  assert.notEqual(changed.token, updated.token, "Other launch settings must get a new token.");
+  changed.release(null);
   const afterFailure = await claim("b");
   assert.notEqual(afterFailure.token, changed.token, "A server that did not start must get a new token.");
   await runCauseEffect(addresses.close());
@@ -77,7 +85,8 @@ const lab = await openCodeLab("opencode-mcp-address-reuse", ({ prompt, toolAnswe
     answers.push(answer);
     return { text: `Done: ${answer}` };
   }
-  return { code: `return await tools.${prompt.includes("note") ? "notes.add" : "openbot.whoami"}({})` };
+  const tool = prompt.includes("extra") ? "notes.extra" : prompt.includes("note") ? "notes.add" : "openbot.whoami";
+  return { code: `return await tools.${tool}({})` };
 });
 const host = new OpenCodeHost();
 try {
@@ -108,9 +117,16 @@ try {
       database.close();
     }
   };
-  const use = async (client: AgentClient, folder: string, label: string, expected: RegExp[], resumed?: string) => {
+  const use = async (
+    client: AgentClient,
+    folder: string,
+    label: string,
+    expected: RegExp[],
+    resumed?: string,
+    prompts = ["Add a note.", "Who are you?"],
+  ) => {
     const thread = await lab.chat(client, folder, resumed);
-    for (const [index, text] of ["Add a note.", "Who are you?"].entries()) {
+    for (const [index, text] of prompts.entries()) {
       const turn = await runTurn(client, thread, { text, timeoutMs: 40_000 });
       assert.equal(turn.error, null, `${label}: ${turn.error}`);
       assert.match(answers.at(-1) ?? "", expected[index] ?? /./, label);
@@ -161,6 +177,31 @@ try {
   await use(fourth, "c", "server that cannot list its tools", [/Unknown tool/, /thread=/]);
   await writeFile(listed, "");
   await use(fourth, "c", "server that lists its tools later", works);
+
+  const updatable = join(lab.root, "updatable");
+  await writeFile(updatable, "");
+  const extra = ["Use the extra tool.", "Add a note."];
+  const updated = [/extra ran/, /note saved/];
+  const fifth = lab.open(host, [server("notes", updatable)]);
+  const before = await savedLists();
+  const updatedThread = await use(fifth, "d", "server before its update", works);
+  await writeFile(`${updatable}.updated`, "");
+  await use(fifth, "d", "new chat after the server update", updated, undefined, extra);
+  await use(fifth, "d", "old chat after the server update", updated, updatedThread, extra);
+  assert.equal(await savedLists(), before + 3, "A server update must add one list only.");
+  await rm(`${updatable}.updated`);
+  await lab.stop(fifth);
+  const sixth = lab.open(host, [server("notes", updatable)]);
+  await use(sixth, "d", "server change after an idle release", [/Unknown tool/, /note saved/], undefined, extra);
+  await writeFile(program, "process.stdin.resume();");
+  const opening = lab.chat(sixth, "d").then(
+    () => "opened",
+    () => "refused",
+  );
+  await delay(1_000);
+  await lab.stop(sixth);
+  const stopped = await Promise.race([opening, delay(5_000, "pending", { ref: false })]);
+  assert.equal(stopped, "refused", "A chat must not wait for a server after OpenCode stopped.");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

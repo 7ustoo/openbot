@@ -142,7 +142,13 @@ import {
   usableMcpServers,
 } from "./mcp-provider-shapes";
 import { mcpSecretValues, redactMcpValues } from "./mcp-redaction";
-import { type RelayedMcpToolOutcome, type StdioMcpRelay, startStdioMcpRelay } from "./mcp-stdio-relay";
+import {
+  listStdioMcpToolsAgain,
+  type RelayedMcpToolOutcome,
+  type StdioMcpLaunch,
+  type StdioMcpRelay,
+  startStdioMcpRelay,
+} from "./mcp-stdio-relay";
 import { McpToolCheck } from "./mcp-tool-check";
 import type { McpAddresses, McpAddressLease } from "./opencode-host";
 import { PendingServerRequests } from "./pending-server-requests";
@@ -2636,6 +2642,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     );
   });
 
+  #untilStop<T>(work: Effect.Effect<T>): Effect.Effect<T | null> {
+    return Effect.acquireUseRelease(
+      Effect.forkIn(work, this.#scope, { startImmediately: true }),
+      (fiber) => Fiber.await(fiber).pipe(Effect.map((done) => (Exit.isSuccess(done) ? done.value : null))),
+      (fiber) => Fiber.interrupt(fiber),
+    );
+  }
+
   readonly #relayStdioMcpServers = Effect.fn("AcpAgentClient.relayStdioMcpServers")(function* (
     this: AcpAgentClient,
     servers: readonly AcpMcpServer[],
@@ -2666,63 +2680,68 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       for (const [key, value] of Object.entries(process.env)) if (value !== undefined) values[key] = value;
       return Object.assign(values, cliPathEnvironment(this.#cli), this.options.env, this.options.extraEnv?.());
     };
-    const relayed = yield* Effect.forEach(servers, (server) =>
-      Effect.gen({ self: this }, function* () {
-        if ("type" in server) return server;
-        const key = this.#flavor.mcpServersPerDirectory ? JSON.stringify([cwd, server.name]) : null;
-        const launch = JSON.stringify([server.command, server.args, server.env, server.cwd]);
-        const shared = key === null ? undefined : this.#sharedRelays.get(key);
-        const entry: SharedStdioRelay = shared ?? { launch, relay: Deferred.makeUnsafe(), replaced: [], users: 0 };
-        entry.users += 1;
-        used.push({ key, entry });
-        if (key !== null && !shared) this.#sharedRelays.set(key, entry);
-        if (!shared || entry.launch !== launch) {
-          if (shared) {
-            entry.replaced.push(entry.relay);
-            entry.relay = Deferred.makeUnsafe();
-            entry.launch = launch;
-          }
-          const relay = entry.relay;
-          const claimed =
-            key === null || !this.#mcpAddresses
-              ? Effect.succeed(undefined)
-              : this.#mcpAddresses.relays.claim(key, launch).pipe(Effect.orElseSucceed(() => undefined));
-          yield* Effect.exit(
-            claimed.pipe(
-              Effect.flatMap((address) =>
-                startStdioMcpRelay({
-                  address,
-                  command: server.command,
-                  args: server.args,
-                  env: { ...environment(), ...Object.fromEntries(server.env.map(({ name, value }) => [name, value])) },
-                  cwd: server.cwd ? resolve(cwd, server.cwd) : cwd,
-                  launchProcess: this.options.launchProcess,
-                  onStartAbandoned: () =>
-                    this.#reportFailedMcpServer(
-                      cwd,
-                      server.name,
-                      sourceText("error.backend.mcpServerStartAbandoned", { provider: this.#label }),
-                    ),
+    const relayed = yield* Effect.forEach(
+      servers,
+      (server) =>
+        Effect.gen({ self: this }, function* () {
+          if ("type" in server) return server;
+          const key = this.#flavor.mcpServersPerDirectory ? JSON.stringify([cwd, server.name]) : null;
+          const launch = JSON.stringify([server.command, server.args, server.env, server.cwd]);
+          const shared = key === null ? undefined : this.#sharedRelays.get(key);
+          const entry: SharedStdioRelay = shared ?? { launch, relay: Deferred.makeUnsafe(), replaced: [], users: 0 };
+          entry.users += 1;
+          used.push({ key, entry });
+          if (key !== null && !shared) this.#sharedRelays.set(key, entry);
+          if (!shared || entry.launch !== launch) {
+            if (shared) {
+              entry.replaced.push(entry.relay);
+              entry.relay = Deferred.makeUnsafe();
+              entry.launch = launch;
+            }
+            const relay = entry.relay;
+            const stdio: StdioMcpLaunch = {
+              command: server.command,
+              args: server.args,
+              env: { ...environment(), ...Object.fromEntries(server.env.map(({ name, value }) => [name, value])) },
+              cwd: server.cwd ? resolve(cwd, server.cwd) : cwd,
+              launchProcess: this.options.launchProcess,
+              onStartAbandoned: () =>
+                this.#reportFailedMcpServer(
+                  cwd,
+                  server.name,
+                  sourceText("error.backend.mcpServerStartAbandoned", { provider: this.#label }),
+                ),
+            };
+            const claimed =
+              key === null || !this.#mcpAddresses
+                ? Effect.succeed(undefined)
+                : this.#mcpAddresses.relays.claim(key, launch, (client) =>
+                    this.#untilStop(listStdioMcpToolsAgain(stdio, client)),
+                  );
+            yield* Effect.uninterruptibleMask((restore) =>
+              Effect.exit(restore(claimed)).pipe(
+                Effect.flatMap((address) =>
+                  Effect.exit(
+                    startStdioMcpRelay({ ...stdio, address: Exit.isSuccess(address) ? address.value : undefined }),
+                  ),
+                ),
+                Effect.flatMap((started) => {
+                  if (Exit.isFailure(started) && entry.relay === relay) entry.launch = "";
+                  return Deferred.done(relay, started);
                 }),
               ),
-            ),
-          ).pipe(
-            Effect.flatMap((started) => {
-              if (Exit.isFailure(started) && entry.relay === relay) entry.launch = "";
-              return Deferred.done(relay, started);
-            }),
-            Effect.uninterruptible,
-          );
-        }
-        const relay = yield* Deferred.await(entry.relay);
-        byName.set(server.name, relay);
-        return {
-          type: "http" as const,
-          name: server.name,
-          url: relay.url,
-          headers: [{ name: "Authorization", value: `Bearer ${relay.token}` }],
-        };
-      }),
+            );
+          }
+          const relay = yield* Deferred.await(entry.relay);
+          byName.set(server.name, relay);
+          return {
+            type: "http" as const,
+            name: server.name,
+            url: relay.url,
+            headers: [{ name: "Authorization", value: `Bearer ${relay.token}` }],
+          };
+        }),
+      { concurrency: "unbounded" },
     ).pipe(Effect.onError(() => close));
     return { servers: relayed, close, byName };
   });

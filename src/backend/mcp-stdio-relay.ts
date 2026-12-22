@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ReadBuffer, serializeMessage } from "@modelcontextprotocol/sdk/shared/stdio.js";
@@ -25,10 +25,15 @@ import {
   type McpToolArguments,
   type McpToolCallResult,
 } from "./mcp-probe";
-import type { McpRelayAddress } from "./mcp-relay-addresses";
+import type { McpRelayAddress, McpToolListing } from "./mcp-relay-addresses";
 import type { SpawnTarget } from "./process-confinement";
 import { type ProcessLaunch, type StreamedProcess, stopUnspawned } from "./process-launch";
-import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
+import {
+  type ProviderClientOperationError,
+  providerCall,
+  providerFailure,
+  providerSync,
+} from "./provider-client-effects";
 import { endProcessGroupOnExit, PROVIDER_PROCESS_GROUP, withParentDeathSignal } from "./provider-process-group";
 import { stopWindowsProcessTree } from "./windows-process-tree";
 
@@ -59,6 +64,7 @@ interface Handshake {
   request: RequestId;
   reply: RequestId;
   client: string;
+  params: JSONRPCRequest["params"];
   answer: ServerAnswer | null;
 }
 
@@ -66,7 +72,8 @@ interface ServerOutput {
   transport: StreamableHTTPServerTransport | null;
   pending: Set<RequestId>;
   listing: Set<RequestId>;
-  onListed: () => void;
+  toolPages: unknown[];
+  onListed: (listing: McpToolListing) => void;
   own: Map<RequestId, OwnAnswer>;
   handshake: Handshake | null;
   kept: boolean;
@@ -91,6 +98,8 @@ const STOP_GRACE_MS = 2_000;
 
 const OUTPUT_DRAIN_MS = 1_000;
 
+const LIST_AGAIN_LIMIT_MS = 30_000;
+
 export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (launch: StdioMcpLaunch) {
   const { address: keptAddress } = launch;
   const token = keptAddress?.token ?? randomBytes(32).toString("base64url");
@@ -101,7 +110,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
   const running: RunningServer[] = [];
   let starting: RunningServer | null = null;
   let closing = false;
-  let addressWorks = keptAddress?.reused === true;
+  let listed = keptAddress?.listing ?? null;
 
   const authorized = (request: IncomingMessage) => {
     const header = Buffer.from(request.headers.authorization ?? "");
@@ -109,20 +118,10 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
   };
 
   const launchServer = (transport: StreamableHTTPServerTransport) => {
-    addressWorks = false;
-    const output: ServerOutput = {
-      transport,
-      pending: new Set(),
-      listing: new Set(),
-      onListed: () => {
-        addressWorks = true;
-      },
-      own: new Map(),
-      handshake: null,
-      kept: false,
-      startSettled: false,
-      ended: false,
-    };
+    listed = null;
+    const output = serverOutput(transport, (listing) => {
+      listed = listing;
+    });
     const server = startServer(launch, output);
     const { child } = server;
     const entry: RunningServer = { child, server, initialized: false, output, keptUntil: null };
@@ -196,13 +195,17 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       const output = live.output;
       if (isJSONRPCRequest(message)) {
         output.pending.add(message.id);
-        if (message.method === "tools/list") output.listing.add(message.id);
+        if (message.method === "tools/list") {
+          if (message.params?.cursor === undefined) output.toolPages = [];
+          output.listing.add(message.id);
+        }
       }
       if (initialize && !output.handshake)
         output.handshake = {
           request: initialize.id,
           reply: initialize.id,
           client: handshakeClient(initialize),
+          params: initialize.params,
           answer: null,
         };
       if (isJSONRPCNotification(message) && message.method === "notifications/initialized") live.initialized = true;
@@ -261,23 +264,10 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
   };
 
   const callTool = (name: string, args: McpToolArguments) =>
-    Effect.callback<RelayedMcpToolOutcome | null>((resume, signal) => {
+    Effect.suspend(() => {
       const target = running.findLast((entry) => entry.initialized && entry.child.stdin?.writable === true);
-      if (closing || !target) return resume(Effect.succeed(null));
-      const id = `openbot-${randomBytes(12).toString("hex")}`;
-      target.output.own.set(id, (answer) => {
-        target.output.own.delete(id);
-        resume(Effect.succeed(relayedOutcome(answer)));
-      });
-      target.child.stdin?.write(
-        serializeMessage({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }),
-      );
-      signal.addEventListener("abort", () => {
-        if (!target.output.own.delete(id)) return;
-        target.child.stdin?.write(
-          serializeMessage({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: id } }),
-        );
-      });
+      if (closing || !target) return Effect.succeed(null);
+      return askServer(target, "tools/call", { name, arguments: args }).pipe(Effect.map(relayedOutcome));
     }).pipe(
       Effect.timeoutOrElse({
         duration: MCP_TOOL_CALL_TIMEOUT_MS,
@@ -300,7 +290,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       token,
       close: () =>
         providerCall(async () => {
-          if (!closing) keptAddress.release(addressWorks);
+          if (!closing) keptAddress.release(listed);
           closing = true;
           for (const entry of running) entry.output.startSettled = true;
           await stopServers();
@@ -340,6 +330,89 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
     callTool,
   } satisfies StdioMcpRelay;
 });
+
+export const listStdioMcpToolsAgain = (
+  launch: StdioMcpLaunch,
+  client: McpToolListing["client"],
+): Effect.Effect<string | null> =>
+  Effect.acquireUseRelease(
+    providerSync(() => {
+      let digest: string | null = null;
+      const output = serverOutput(null, (listing) => {
+        digest = listing.digest;
+      });
+      return { ...startServer(launch, output), output, digest: () => digest };
+    }),
+    (server) =>
+      Effect.gen(function* () {
+        const { output } = server;
+        const answer = yield* askServer(server, "initialize", client);
+        if (!answer || !isJSONRPCResultResponse(answer)) return null;
+        output.handshake = { request: answer.id, reply: answer.id, client: "", params: client, answer };
+        server.child.stdin?.write(serializeMessage({ jsonrpc: "2.0", method: "notifications/initialized" }));
+        let cursor: string | undefined;
+        do {
+          const page = yield* askServer(server, "tools/list", cursor === undefined ? undefined : { cursor });
+          if (!page || !isJSONRPCResultResponse(page)) return null;
+          cursor = saveToolPage(output, page);
+        } while (cursor !== undefined);
+        return server.digest();
+      }),
+    (server) => Effect.promise(() => stopServer(server)),
+  ).pipe(
+    Effect.timeoutOrElse({ duration: LIST_AGAIN_LIMIT_MS, orElse: () => Effect.succeed(null) }),
+    Effect.orElseSucceed(() => null),
+  );
+
+function askServer(
+  { child, output }: Pick<RunningServer, "child" | "output">,
+  method: string,
+  params: JSONRPCRequest["params"],
+): Effect.Effect<ServerAnswer | null> {
+  return Effect.callback((resume, signal) => {
+    if (output.ended) return resume(Effect.succeed(null));
+    const id = `openbot-${randomBytes(12).toString("hex")}`;
+    output.own.set(id, (answer) => {
+      output.own.delete(id);
+      resume(Effect.succeed(answer));
+    });
+    child.stdin?.write(serializeMessage({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) }));
+    signal.addEventListener("abort", () => {
+      if (!output.own.delete(id)) return;
+      child.stdin?.write(
+        serializeMessage({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: id } }),
+      );
+    });
+  });
+}
+
+function serverOutput(
+  transport: StreamableHTTPServerTransport | null,
+  onListed: ServerOutput["onListed"],
+): ServerOutput {
+  return {
+    transport,
+    pending: new Set(),
+    listing: new Set(),
+    toolPages: [],
+    onListed,
+    own: new Map(),
+    handshake: null,
+    kept: false,
+    startSettled: false,
+    ended: false,
+  };
+}
+
+function saveToolPage(output: ServerOutput, { result }: JSONRPCResultResponse): string | undefined {
+  output.toolPages.push(result.tools);
+  if (typeof result.nextCursor === "string") return result.nextCursor;
+  const { handshake } = output;
+  if (!handshake?.answer || !isJSONRPCResultResponse(handshake.answer)) return undefined;
+  const listed = JSON.stringify([handshake.answer.result, output.toolPages.flat()]);
+  output.onListed({ client: handshake.params, digest: createHash("sha256").update(listed).digest("hex") });
+  return undefined;
+}
 
 function relayedOutcome(answer: JSONRPCResultResponse | JSONRPCErrorResponse | null): RelayedMcpToolOutcome {
   if (answer === null) return { error: sourceText("error.backend.mcpServerStoppedDuringCall") };
@@ -435,7 +508,7 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
           continue;
         }
         output.pending.delete(message.id);
-        if (output.listing.delete(message.id) && isJSONRPCResultResponse(message)) output.onListed();
+        if (output.listing.delete(message.id) && isJSONRPCResultResponse(message)) saveToolPage(output, message);
         const handshake = output.handshake;
         if (handshake && !handshake.answer && message.id === handshake.request) {
           handshake.answer = message;
