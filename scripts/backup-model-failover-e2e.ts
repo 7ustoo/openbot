@@ -2854,6 +2854,51 @@ try {
     }
   });
 
+  await check("a new task waits for the return while a long main chat turn runs", async () => {
+    await restart();
+    const resetAt = Math.floor(Date.now() / 1000) + 20 * 60;
+    writeFileSync(usageWindowFile, String(resetAt));
+    await rm(heldClaudeFile, { force: true });
+    const agent = await createCodex("Busy chat", automaticBackups);
+    startClockControl();
+    try {
+      const outcome = await send(agent.id, "usage-empty case:busy-chat");
+      assert.equal(outcome.status, "completed", `The task completes on its backup: ${outcome.error}`);
+      assert.equal(agentOf(agent.id).provider, "claude", "The agent works on its backup.");
+      const chatDelivery = await submit(agent.id, "held-claude-turn case:busy-chat-turn");
+      await waitFor("the long chat turn to start", () =>
+        turns().some((turn) => turn.input.includes("case:busy-chat-turn")),
+      );
+      await advanceClockUntil("the usage limit to end", () => Date.now() > (resetAt + 2 * 60) * 1_000, 30 * 60_000);
+      await settle();
+      const task = await runCauseEffect(service.startTask({ agentId: agent.id, text: "Next case:busy-chat-task" }));
+      await settle();
+      assert.notEqual(
+        mailbox.getDelivery(chatDelivery)?.delivery.status,
+        "completed",
+        "The long chat turn still runs.",
+      );
+      assert.ok(
+        !turns().some((turn) => turn.input.includes("case:busy-chat-task")),
+        "The task does not start on the backup model.",
+      );
+      writeFileSync(heldClaudeFile, "release");
+      await waitFor("the task to run on the own model", () =>
+        readLog<CodexTurn>(codexLog).some((turn) => turn.input.includes("case:busy-chat-task")),
+      );
+      assert.equal(agentOf(agent.id).provider, "codex", "The agent is back on its own model.");
+      assert.ok(
+        !turns().some((turn) => turn.input.includes("case:busy-chat-task")),
+        "The task never runs on the backup model.",
+      );
+      return { taskId: task.id };
+    } finally {
+      stopClockControl();
+      writeFileSync(usageWindowFile, "");
+      writeFileSync(heldClaudeFile, "release");
+    }
+  });
+
   await check(
     "a turn that started before the limit and completes after it does not bring another agent back",
     async () => {

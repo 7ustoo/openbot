@@ -2556,6 +2556,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         pendingRuntimeWaits: (agentId) =>
           (Boolean(this.#store.get(agentId)?.pendingRuntime) || this.#returnDue(agentId)) &&
           this.#runtimeHandoverBusy(agentId),
+        proveReturnWhileBusy: (agentId) => this.#proveReturnWhileBusy(agentId),
         settleStaleTaskTurns: (agentId) => this.#settleStaleTaskTurnsOnce(agentId),
         signInWait: (agentId, provider) => this.signInWaits.note(agentId, provider),
         stoppedTurnBlocks: (agentId) => this.#stoppedTurnBlocks(agentId),
@@ -5632,7 +5633,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       };
     if (!agent.usageLimitReturn && !agent.backupModels) return null;
     if (this.#runsTurn(agentId) || this.#mailbox.hasStartedDelivery(agentId)) {
-      this.#proveReturnWhileBusy(agent);
+      this.#proveReturnWhileBusy(agentId);
       return null;
     }
     const move = (choice: AgentModelChoice, reasoningEffort = agent.reasoningEffort) =>
@@ -5674,8 +5675,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return returnsWithoutProof(returnTo) || this.#usageLimits.returnConfirmed(usageLimitOf(returnTo));
   }
 
-  #proveReturnWhileBusy(agent: AgentSummary): void {
-    const returnTo = agent.usageLimitReturn;
+  #proveReturnWhileBusy(agentId: string): void {
+    const returnTo = this.#store.get(agentId)?.usageLimitReturn;
     if (returnTo && !returnsWithoutProof(returnTo) && this.#usageLimitReady(returnTo))
       this.#usageLimits.returnCheck(usageLimitOf(returnTo));
   }
