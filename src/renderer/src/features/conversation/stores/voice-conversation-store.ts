@@ -54,9 +54,6 @@ const NOISE_RISE_DB = 0.1;
 const NOISE_MARGIN_DB = 6;
 const PEAK_FALL_DB = 0.05;
 const MIN_RANGE_DB = 12;
-const TURN_LEVEL_SAMPLES = 20;
-const TURN_LEVEL_RANK = 6;
-const TURN_LEVEL_HEADROOM_DB = 8;
 const RECORDING_TYPE = "audio/webm;codecs=opus";
 const RECORDING_BITS_PER_SECOND = 32_000;
 
@@ -574,8 +571,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     const samples = new Float32Array(analyser.fftSize);
     let noiseDb = Number.POSITIVE_INFINITY;
     let peakDb = Number.NEGATIVE_INFINITY;
-    let turnLevels: number[] = [];
-    let turnDb = Number.NEGATIVE_INFINITY;
+    let turnPeakDb = Number.NEGATIVE_INFINITY;
     let shown = 0;
     let loudFor = 0;
     let quietFor = 0;
@@ -602,8 +598,12 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
             ? 0
             : digitalSilenceFor + LEVEL_INTERVAL_MS;
         if (digitalSilenceFor >= SILENT_MICROPHONE_MS) showSilentMicrophone(current.stream);
-        const range = Math.max(MIN_RANGE_DB, peakDb - noiseDb - NOISE_MARGIN_DB);
-        const loudness = Math.min(1, Math.max(0, (db - noiseDb - NOISE_MARGIN_DB) / range));
+        if (step === "listening" && !current.spoke && loudFor === 0) turnPeakDb = Number.NEGATIVE_INFINITY;
+        turnPeakDb = Math.max(db, turnPeakDb - PEAK_FALL_DB);
+        const loudnessAgainst = (loudestDb: number) =>
+          (db - noiseDb - NOISE_MARGIN_DB) / Math.max(MIN_RANGE_DB, loudestDb - noiseDb - NOISE_MARGIN_DB);
+        const loudness = Math.min(1, Math.max(0, loudnessAgainst(peakDb)));
+        const speaking = loudnessAgainst(turnPeakDb) >= SPEECH_LOUDNESS;
         const level = loudness * loudness;
         shown += (level - shown) * (level > shown ? 0.7 : 0.45);
         const value = shown;
@@ -611,17 +611,6 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
           setState((draft) => {
             draft.levels = [...draft.levels.slice(1), value];
           });
-        if (!current.spoke && loudFor === 0) {
-          turnLevels = [];
-          turnDb = Number.NEGATIVE_INFINITY;
-        }
-        turnLevels = [...turnLevels, db].slice(-TURN_LEVEL_SAMPLES);
-        const lastingDb = turnLevels.toSorted((a, b) => b - a)[TURN_LEVEL_RANK - 1] ?? Number.NEGATIVE_INFINITY;
-        turnDb = Math.max(lastingDb, turnDb - PEAK_FALL_DB);
-        const turnPeakDb = Math.min(peakDb, turnDb + TURN_LEVEL_HEADROOM_DB);
-        const turnRange = Math.max(MIN_RANGE_DB, turnPeakDb - noiseDb - NOISE_MARGIN_DB);
-        const turnLoudness = (db - noiseDb - NOISE_MARGIN_DB) / turnRange;
-        const speaking = (step === "waiting" ? loudness : turnLoudness) >= SPEECH_LOUDNESS;
         silentFor = speaking ? 0 : silentFor + LEVEL_INTERVAL_MS;
         if (
           !current.spoke &&
