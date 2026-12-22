@@ -68,6 +68,7 @@ const report: { passed: boolean; steps: Record<string, Pick<WorkflowStep, "statu
   passed: false,
   steps: {},
 };
+const wakesTwice = new Set(["early", "again", "parts", "after"]);
 const events = () => readJsonl<{ event: string; task: string; ready?: boolean }>(log);
 let service: WorkflowsHandle | undefined;
 
@@ -153,7 +154,7 @@ try {
       });
       const parent = step()?.turnId;
       assert.ok(parent);
-      if (task === "early" || task === "again") {
+      if (wakesTwice.has(task)) {
         await writeFile(join(root, `${task}-changed`), "changed");
         await waitFor("the first wake", async () =>
           (await events()).some((e) => e.task === task && e.event === "wake"),
@@ -192,11 +193,8 @@ try {
       assert.equal(result.output, wait ? "Image ready" : task === "answered" ? "Immediate" : "");
     const calls = (await events()).filter((e) => e.task === task);
     assert.equal(calls.filter((e) => e.event === "start").length, 1);
-    const expectsPrompt = ["delayed", "echo", "silent", "pair", "inside", "blank"].includes(task);
-    assert.equal(
-      calls.filter((e) => e.event === "wake").length,
-      task === "early" || task === "again" ? 2 : expectsPrompt ? 1 : 0,
-    );
+    const expectsPrompt = ["delayed", "echo", "silent", "pair", "inside", "blank", "whole"].includes(task);
+    assert.equal(calls.filter((e) => e.event === "wake").length, wakesTwice.has(task) ? 2 : expectsPrompt ? 1 : 0);
   }
   await check("delayed", true);
   await check("echo", true);
@@ -207,6 +205,9 @@ try {
   await check("silent", true);
   await check("pair", true);
   await check("again", true);
+  await check("parts", true);
+  await check("after", true);
+  await check("whole", true);
   await check("inside", true);
   await check("empty", false);
   await check("quiet", false);

@@ -646,15 +646,29 @@ function trackSdkFailure(turn: AcpTurn, harness: AcpFlavor["sdkHarness"], chunk:
   }
 }
 
-function needsWorkflowText(turn: AcpTurn, response: PromptResponse): boolean {
+function endedWithoutText(turn: AcpTurn, response: PromptResponse): boolean {
   return (
     response.stopReason === "end_turn" &&
     !turn.stopped &&
     !turn.providerError &&
     !turn.quietNoUpdate &&
     !turn.text.trim() &&
-    !turn.interruptedAnswer &&
-    !turn.waitTextItemId
+    !turn.interruptedAnswer
+  );
+}
+
+function needsWorkflowText(turn: AcpTurn, response: PromptResponse): boolean {
+  return endedWithoutText(turn, response) && !turn.waitTextItemId;
+}
+
+function hasPlainText(turn: AcpTurn): boolean {
+  return (
+    turn.text.trim() !== "" &&
+    !turn.stopped &&
+    !turn.providerError &&
+    !turn.quietNoUpdate &&
+    turn.sdkFailureAt === null &&
+    turn.textToolCallAt === null
   );
 }
 
@@ -3477,6 +3491,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       let workflowDeadline: number | undefined;
       let stillRunsReplies = 0;
       let stillRuns = false;
+      let workflowTimedOut = false;
       let staleWake = false;
       for (;;) {
         for (let steer = turn.steerReplies.shift(); steer; steer = turn.steerReplies.shift()) {
@@ -3494,11 +3509,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           stillRuns = true;
           stillRunsReplies += 1;
           this.#endMessage(turn);
-        }
+        } else if (stillRuns && hasPlainText(turn)) this.#completeWaitText(thread, turn);
         const workflowWait =
           !running &&
           waitForWorkflowText &&
-          needsWorkflowText(turn, response) &&
+          (turn.waitedForWorkflowText ? endedWithoutText(turn, response) : needsWorkflowText(turn, response)) &&
           (stillRuns || this.#pendingSelfWakes(turn).subagents > 0);
         if (workflowWait) {
           workflowDeadline ??= Date.now() + ACP_BACKGROUND_WATCH_MS;
@@ -3521,20 +3536,27 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         if (thread.activeTurn !== turn || turn.completing) return;
         if (turn.stopped) break;
         if (wake === "steered") continue;
-        if (wake === "none") break;
+        if (wake === "none") {
+          workflowTimedOut = workflowWait;
+          break;
+        }
         if (wake === "replied") {
           staleWake = this.#backgroundCommands(turn) === running;
           promptedAgain = true;
           if (!workflowWait) continue;
-          if (!needsWorkflowText(turn, response)) {
-            turn.settledSubagents += 1;
-            continue;
+          if (!endedWithoutText(turn, response)) {
+            if (this.#startedSelfWakes(turn).subagents <= 1 || !hasPlainText(turn)) {
+              stillRuns = false;
+              turn.settledSubagents = this.#startedSelfWakes(turn).subagents;
+              continue;
+            }
+            this.#completeWaitText(thread, turn);
           }
         }
         this.#reportPromptUsage(thread, turn, response);
         if (workflowWait) {
           stillRuns = false;
-          turn.settledSubagents += this.#pendingSelfWakes(turn).subagents;
+          turn.settledSubagents = this.#startedSelfWakes(turn).subagents;
           if (!turn.text.trim()) this.#endMessage(turn);
           turn.beforeWakeEcho = [];
         }
@@ -3690,7 +3712,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         turn.failureCause = "empty_answer";
         turn.providerError = textToolCallFailure;
       }
-      if (turn.waitedForWorkflowText && needsWorkflowText(turn, response)) {
+      if (
+        turn.waitedForWorkflowText &&
+        (workflowTimedOut ? endedWithoutText(turn, response) : needsWorkflowText(turn, response))
+      ) {
         turn.providerError = sourceText("error.workflow.backgroundNoText");
       }
       const status =
@@ -6081,6 +6106,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #pendingSelfWakes(turn: AcpTurn): { subagents: number; timers: number } {
+    const { subagents, timers } = this.#startedSelfWakes(turn);
+    return { subagents: Math.max(0, subagents - turn.settledSubagents), timers };
+  }
+
+  #startedSelfWakes(turn: AcpTurn): { subagents: number; timers: number } {
     const tools = this.#flavor.selfWakeTools;
     let subagents = 0;
     let timers = 0;
@@ -6094,7 +6124,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       const list = isRecord(item.arguments) ? item.arguments.Subagents : undefined;
       subagents += Array.isArray(list) && list.length > 0 ? list.length : 1;
     }
-    return { subagents: Math.max(0, subagents - turn.settledSubagents), timers };
+    return { subagents, timers };
   }
 
   readonly #watchSelfWake = Effect.fn("AcpAgentClient.watchSelfWake")(function* (

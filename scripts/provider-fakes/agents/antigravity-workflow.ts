@@ -12,6 +12,15 @@ if (process.argv.includes("-p")) process.exit(0);
 const models = { availableModels: [{ modelId: "gemini-flash", name: "Gemini Flash" }], currentModelId: "gemini-flash" };
 const sessions = new Map<string, string>();
 const woken = new Set<string>();
+const replied = new Set<string>();
+const severalSubagents = new Set(["pair", "parts", "after", "whole"]);
+const ownReplies: Readonly<Record<string, { after: string; text: string }>> = {
+  direct: { after: "direct", text: "Image ready" },
+  blank: { after: "blank", text: "\n" },
+  parts: { after: "parts-changed", text: "First part" },
+  after: { after: "after", text: "First part" },
+  whole: { after: "whole", text: "Image ready" },
+};
 const finish = (task: string) => existsSync(join(process.env.FAKE_FINISH_DIR ?? "", task));
 
 serveFakeAcpAgent({
@@ -28,8 +37,10 @@ serveFakeAcpAgent({
     const listed = Array.from(sessions, ([sessionId, task]) => {
       const ready = finish(task);
       logEntry({ event: "list", task, ready });
-      if ((task === "direct" || (task === "blank" && !woken.has(sessionId))) && ready) {
-        peer.say(sessionId, task === "blank" ? "\n" : "Image ready");
+      const ownReply = ownReplies[task];
+      if (ownReply && !replied.has(sessionId) && finish(ownReply.after)) {
+        replied.add(sessionId);
+        peer.say(sessionId, ownReply.text);
         peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
       }
       return {
@@ -54,7 +65,7 @@ serveFakeAcpAgent({
           title: task === "timer" ? "schedule" : "invoke_subagent",
           kind: "other",
           status: "completed",
-          rawInput: task === "pair" ? { Subagents: [{ Name: "one" }, { Name: "two" }] } : {},
+          rawInput: severalSubagents.has(task) ? { Subagents: [{ Name: "one" }, { Name: "two" }] } : {},
           rawOutput: null,
         });
       }
@@ -78,12 +89,12 @@ serveFakeAcpAgent({
         peer.say(sessionId, "Repeated result");
         peer.update(sessionId, { sessionUpdate: "user_message_chunk", content: { type: "text", text } });
       }
-      const stillRuns = origin === "early" && !finish(origin);
+      const stillRuns = ["early", "parts", "after"].includes(origin ?? "") && !finish(origin ?? "");
       peer.say(
         sessionId,
         stillRuns
           ? WORK_STILL_RUNS_MARKER
-          : again || ["silent", "pair", "inside"].includes(origin ?? "")
+          : again || ["silent", "pair", "inside", "whole"].includes(origin ?? "")
             ? "\n"
             : "Image ready",
       );
