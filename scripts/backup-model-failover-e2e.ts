@@ -2003,17 +2003,21 @@ try {
         const run = service.listRoutineRuns({ agentId: agent.id, routineId })[0]?.status;
         return run && run !== "running" && (limitPolicy === "wait" || run !== "queued") ? run : null;
       });
-      return { status, shown: shownErrors(agent.id, since) };
+      return { status, shown: shownErrors(agent.id, since), codexTurns: readLog<CodexTurn>(codexLog).length - before };
     };
     const skipped = await runEnds("skip");
     assert.deepEqual(
       skipped,
-      { status: "cancelled", shown: [] },
+      { status: "cancelled", shown: [], codexTurns: 1 },
       "The run is skipped, and no text says that it waits.",
     );
     await runCauseEffect(service.updateAgent({ agentId: agent.id, model: CODEX_MODEL, provider: "codex" }));
     const waiting = await runEnds("wait");
-    assert.deepEqual(waiting, { status: "queued", shown: [waitText] }, "A run that waits at a limit stays queued.");
+    assert.deepEqual(
+      waiting,
+      { status: "queued", shown: [waitText], codexTurns: 1 },
+      "A run that waits at a limit stays queued.",
+    );
     return { skipped, waiting };
   });
 
@@ -2140,6 +2144,28 @@ try {
     } finally {
       stopClockControl();
       await rm(creditsAddedFile, { force: true });
+    }
+  });
+
+  await check("after a cancelled wait, a plan limit gives the held backup its try", async () => {
+    await restart();
+    const agent = await createCodex("Credits cancelled", heldClaudeModel);
+    startClockControl();
+    try {
+      await holdClaudeModel("usage-exhausted hold");
+      const trace = observeAttempts();
+      const deliveryId = await submit(agent.id, "usage-partial usage-credits case:credits-cancelled");
+      await waitFor("the text about the wait", () => shownErrors(agent.id, trace.since).length > 0);
+      await waitsInQueue(deliveryId);
+      await runCauseEffect(service.cancelQueuedMessage(agent.id, deliveryId));
+      const waitedUntil = Date.now() + 6 * 60_000;
+      await advanceClockUntil("6 minutes", () => Date.now() >= waitedUntil, 10 * 60_000);
+      const next = await send(agent.id, "usage-empty case:credits-plan-limit");
+      assert.equal(next.status, "completed", `The backup answers: ${next.error}`);
+      assert.deepEqual(trace.models(), [PRIMARY], "The held backup gets its try.");
+      return { attempts: trace.models() };
+    } finally {
+      stopClockControl();
     }
   });
 

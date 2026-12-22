@@ -5657,14 +5657,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #waitsForBackup(agentId: string): boolean {
-    return this.#usageLimits.inBackupWait(agentId) && this.#backupMayRecover(agentId);
+    return (
+      this.#usageLimits.inBackupWait(agentId) &&
+      this.#backupWaitOpen(agentId, this.#usageLimits.failureKey(agentId)) &&
+      this.#backupMayRecover(agentId)
+    );
+  }
+
+  #backupWaitOpen(agentId: string, failedKey: string | null): boolean {
+    return (
+      failedKey !== null &&
+      this.#usageLimits
+        .backupWaitDeliveries(agentId, failedKey)
+        .some((id) => ["queued", "starting", "running"].includes(this.#mailbox.getDelivery(id)?.delivery.status ?? ""))
+    );
   }
 
   #startBackupWait(agentId: string, failedKey: string, deliveryIds: readonly string[]): boolean {
     const told = this.#usageLimits.backupWaitDeliveries(agentId, failedKey);
-    const alreadyTold = told.some((id) =>
-      ["queued", "starting", "running"].includes(this.#mailbox.getDelivery(id)?.delivery.status ?? ""),
-    );
+    const alreadyTold = this.#backupWaitOpen(agentId, failedKey);
     const skipped = this.#routinesSkippedAtLimit(agentId);
     const waiting = [...new Set([...deliveryIds, ...this.#mailbox.queuedDeliveryIds(agentId)])].filter((id) => {
       const sender = this.#mailbox.getDelivery(id)?.delivery.sender;
@@ -5843,7 +5854,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #usageLimitBackup(agentId: string, startedWork = false): AgentBackupModelChoice | undefined {
     const agent = this.#store.get(agentId);
     if (!agent?.backupModels || (!agent.backupModels.automatic && !startedWork)) return undefined;
-    return this.#readyBackup(agent, !this.#usageLimits.isBackupWaiter(agentId));
+    return this.#readyBackup(agent, !this.#backupWaitOpen(agentId, this.#usageLimits.failureKey(agentId)));
   }
 
   #readyBackup(agent: AgentSummary, heldTrial = false): AgentBackupModelChoice | undefined {
