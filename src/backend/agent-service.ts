@@ -518,6 +518,7 @@ import {
 } from "./routine-store";
 import { type RoutineDueSource, RoutineTimer } from "./routine-timer";
 import type { SidebarLayoutStore } from "./sidebar-layout-store";
+import { isCompactCommand } from "./slash-command";
 import { shortenDiagnostic } from "./stderr-diagnostics";
 import { extractJsonObject } from "./structured-output";
 import type { UserBrowsingLog } from "./user-browsing-log";
@@ -627,6 +628,7 @@ export interface AgentServiceOptions {
   sendsVoiceAudio?: (provider: string) => boolean;
   marketplaceAppServer?: (appId: string) => MarketplaceAppServer | null;
   listedMarketplaceApps?: () => readonly string[];
+  loadMarketplaceApps?: () => Effect.Effect<void>;
   passwordManagerConnected?: (manager: PasswordManagerId) => boolean;
   feedbackFacts?: FeedbackFacts | null;
   feedback?: AgentFeedback | null;
@@ -2854,6 +2856,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ),
       ...(options.marketplaceAppServer === undefined ? {} : { marketplaceAppServer: options.marketplaceAppServer }),
       ...(options.listedMarketplaceApps === undefined ? {} : { listedMarketplaceApps: options.listedMarketplaceApps }),
+      ...(options.loadMarketplaceApps === undefined ? {} : { loadMarketplaceApps: options.loadMarketplaceApps }),
       githubConnected: () => Boolean(githubConnector?.mcpServer()),
       threadMissesGitHub: (threadId) => this.#threadMissesGitHub(threadId),
       ...(options.passwordManagerConnected === undefined
@@ -9196,7 +9199,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#noteClosedQuestions(
         delivery.delivery.id,
         targetThreadId,
-        this.#attention.takeClosedQuestions(agent.id, targetThreadId),
+        agent.provider === "claude" && isCompactCommand(delivery.delivery.text)
+          ? []
+          : this.#attention.takeClosedQuestions(agent.id, targetThreadId),
       );
     }
     const releaseQuestions = Effect.sync(() => {
