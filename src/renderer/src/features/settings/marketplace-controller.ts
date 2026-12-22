@@ -39,6 +39,7 @@ import {
   mcpAccountUrl,
   sameSignInAddress,
   withOwnMcpAccount,
+  withoutMcpAccountFragment,
 } from "@openbot/contracts/mcp-accounts";
 import { type McpConnectFlow, mcpFlowFields, savedKeyFlow } from "@openbot/contracts/mcp-connect-flows";
 import { createPluginShareUrl } from "@openbot/contracts/plugin-links";
@@ -906,21 +907,34 @@ export function createMarketplaceController(
     row.name === app.server.name ? app.name : row.name;
   const accountRenamable = (app: MarketplacePluginApp, row: McpServerConfig) =>
     mcpAccountFragment(row.url) !== null || (app.server.transport === "http" && row.url === app.server.url);
+  const signsInWithoutKey = (app: MarketplacePluginApp, row: McpServerConfig) => {
+    const flows = app.server.auth ?? [];
+    return (
+      flows.length > 0 &&
+      flows.every((flow) => flow.kind === "key") &&
+      app.server.transport === "http" &&
+      row.transport === "http" &&
+      row.headers.length === 0 &&
+      withoutMcpAccountFragment(row.url) === app.server.url
+    );
+  };
   function appConnection(app: MarketplacePluginApp): MarketplaceAppConnection {
     const rows = heldApps(app);
+    const listed = rows.find((row) => !signsInWithoutKey(app, row));
     const accounts = rows.map((row) => ({
       id: row.id,
       name: accountName(app, row),
       signInNeeded: signIns()[row.id]?.needsSignIn === true,
       signedIn: signIns()[row.id]?.signedIn ?? true,
       renamable: accountRenamable(app, row),
+      ownSignIn: signsInWithoutKey(app, row),
     }));
     return {
       held: accounts.length > 0,
       signInNeeded: accounts.some((account) => account.signInNeeded),
       accounts,
       multipleAccounts: accounts.length > 0 && accountsOffered(app),
-      keySaved: rows[0] !== undefined && savedKeyFlow(app.server.auth, rows[0]) !== null,
+      keySaved: listed !== undefined && savedKeyFlow(app.server.auth, listed) !== null,
       paused: rows.length > 0 && rows.every((row) => !row.enabled),
     };
   }
@@ -1133,8 +1147,8 @@ export function createMarketplaceController(
     config: McpServerConfig,
     row: McpServerConfig = config,
     steps?: readonly string[],
+    here: readonly McpConnectFlow[] = flowsHere(app),
   ): Promise<McpServerConfig | null> {
-    const here = flowsHere(app);
     const saved = savedKeyFlow(here, row);
     const [first, ...rest] = saved ? [saved, ...here.filter((flow) => flow !== saved)] : here;
     if (!first) return startedApp(app, config);
@@ -1455,6 +1469,12 @@ export function createMarketplaceController(
     return flows.filter((flow) => flow.kind === "key" || (flow.kind === "link" && Boolean(signInRelay())));
   }
 
+  function accountFlows(app: MarketplacePluginApp, row: McpServerConfig): readonly McpConnectFlow[] {
+    const flows = flowsHere(app);
+    if (!signsInWithoutKey(app, row) || (props.pluginHostName && !signInRelay())) return flows;
+    return [{ id: "own-sign-in", kind: "link", label: t("mcp.panel.signIn") }, ...flows];
+  }
+
   function canConnectHere(plugin: MarketplacePluginDetail, apps: readonly MarketplacePluginApp[]): boolean {
     if (pluginNeedsMac(props, { apps })) {
       setError(t("marketplace.app.blocked.mac", { name: plugin.name }));
@@ -1710,7 +1730,13 @@ export function createMarketplaceController(
     mark(key, true);
     const analytics = desktopAnalytics.scope();
     const saved = await run(async () => {
-      const connected = await connectStep(app, currentPluginAppConfig(row, app), row);
+      const connected = await connectStep(
+        app,
+        currentPluginAppConfig(row, app),
+        row,
+        undefined,
+        accountFlows(app, row),
+      );
       if (!connected) return false;
       setServers(await calls().mcp.saveMcpServer({ config: { ...connected, enabled: true } }, serverId));
       return true;

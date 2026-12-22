@@ -18,6 +18,7 @@ const english = translateFor("en");
 const UI_WAIT_MS = 10_000;
 const DIALOG_CHANGE_MS = 1_000;
 const META_URL = "https://mcp.facebook.com/ads";
+const KEY_APP_URL = "https://mcp.posthog.com/mcp";
 const SKIPPED_PAGE_ANIMATION = "Transition was skipped";
 const OWN_CLIENT_ID = "123456789012345";
 const names = {
@@ -26,6 +27,7 @@ const names = {
   keyOnly: "e2e-key-only",
   rejected: "e2e-rejected",
   meta: "e2e-meta",
+  keyApp: "e2e-key-app",
 };
 
 type Mode = "register" | "reject-token" | "refuse-registration" | "key-only";
@@ -80,6 +82,8 @@ interface Report {
   keptAfterRefusedRegistration?: boolean;
   keptAfterRejectedToken?: boolean;
   keyRefusalStillStops?: boolean;
+  keyAppOpensSignIn?: boolean;
+  keyAppKeptWithEdit?: boolean;
   metaKeptAfterCancel?: boolean;
   metaCallbackShown?: boolean;
   metaSignInHost?: string;
@@ -225,6 +229,27 @@ try {
   await page.getByRole("alert").filter({ hasText: /\S/ }).first().waitFor();
   report.keyRefusalStillStops = !(await isStored(names.keyOnly)) && (await formSave().isVisible());
 
+  const beforeKeyApp = opened().length;
+  await openForm(names.keyApp, KEY_APP_URL);
+  await press(formSave());
+  await waitStored(names.keyApp);
+  await page.getByRole("dialog").last().waitFor();
+  await screenshot("key-app-sign-in");
+  const keyAppPages = await waitFor(
+    page,
+    "the sign-in page of the key app opens",
+    async () => opened().slice(beforeKeyApp),
+    (all) => all.length > 0,
+    UI_WAIT_MS * 2,
+  );
+  report.keyAppOpensSignIn = new URL(keyAppPages[0] ?? "").hostname.endsWith("posthog.com");
+  await cancelSignInDialogs();
+  await page.getByRole("heading", { name: "PostHog", exact: true, level: 3 }).first().waitFor();
+  await screenshot("key-app-page");
+  await press(button(english("customProvider.list.editLabel", { name: names.keyApp })));
+  await clientId.waitFor();
+  report.keyAppKeptWithEdit = (await isStored(names.keyApp)) && (await clientId.isEnabled());
+
   await openForm(names.meta, META_URL);
   await press(formSave());
   await waitStored(names.meta);
@@ -265,6 +290,8 @@ try {
     report.keptAfterRefusedRegistration === true &&
     (service !== "app" || report.keptAfterRejectedToken === true) &&
     report.keyRefusalStillStops === true &&
+    report.keyAppOpensSignIn === true &&
+    report.keyAppKeptWithEdit === true &&
     report.metaKeptAfterCancel === true &&
     report.metaCallbackShown === true &&
     report.metaUsesOwnClient === true &&
