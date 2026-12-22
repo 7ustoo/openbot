@@ -163,6 +163,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
   let silenced = false;
   const asking = new Set<string>();
   const heldResponses: unknown[] = [];
+  const updates: string[] = [];
   let heard: GeminiLiveLine[] = [];
   let userLine = "";
   let assistantLine = "";
@@ -173,6 +174,17 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
     step = next;
     setState((draft) => {
       draft.step = next;
+    });
+    sendUpdates();
+  }
+
+  function sendUpdates(): void {
+    if (!ready || step !== "listening" || asking.size > 0 || userLine.trim() || updates.length === 0) return;
+    send({
+      clientContent: {
+        turns: updates.splice(0).map((text) => ({ role: "user", parts: [{ text }] })),
+        turnComplete: true,
+      },
     });
   }
 
@@ -212,6 +224,11 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
     if (event.type === "ended") {
       sessionId = null;
       failEnded(event.error);
+      return;
+    }
+    if (event.type === "update") {
+      updates.push(event.text);
+      sendUpdates();
       return;
     }
     if (!asking.delete(event.callId)) return;
@@ -350,6 +367,7 @@ export function createGeminiLiveConversation(deps: { agentId: string; serverId: 
       startCapture();
       sendHeldResponses();
       if (step === "starting") setStep("listening");
+      else sendUpdates();
     }
     const update = message.sessionResumptionUpdate;
     if (update?.newHandle && update.resumable !== false) resumeHandle = update.newHandle;
