@@ -5648,7 +5648,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     for (const { externalSessionId, threadId } of sessions) {
       const work = this.#conversation.openClientFor(externalSessionId)?.unfinishedBackgroundWork?.(externalSessionId);
       const taskId = this.#tasks.taskForThread(threadId);
-      if (!work?.length || (taskId && !this.#tasks.continuesStoppedWork(taskId))) continue;
+      if (!work?.length || (taskId && this.#tasks.threadId(taskId) === null)) continue;
       const continues = yield* this.#turn.continueStoppedWork(agentId, externalSessionId, work).pipe(
         Effect.catch((failure) =>
           Effect.sync(() => {
