@@ -623,6 +623,10 @@ function challengeRecordingFetch(onChallenge: (challenge: McpChallenge) => void,
   const run = withMicrosoftGraphMcpFetch(fetchAgainWhenNotConnected, resource);
   return async (input, init) => {
     const response = await refuseBotProtection(await run(input, init), input);
+    if (response.redirected && URL.canParse(response.url) && new URL(response.url).origin !== new URL(input).origin) {
+      await response.body?.cancel();
+      throw new Error("The MCP server redirected to another address.");
+    }
     if (response.status === 401 || response.status === 403) {
       const challenge = response.headers.get("www-authenticate") ?? "";
       const bearer = /(?:^|,)\s*bearer\b/iu.test(challenge);
