@@ -493,6 +493,7 @@ export class BrowserCdpEngine {
       enter: (
         values: readonly string[],
         vault: boolean,
+        onTyped: (index: number, text: string) => void,
         onSubmitSent: () => void,
       ) => Effect.Effect<void, BrowserOperationError>;
       clear: (secrets: readonly string[], keepPassword: boolean) => Effect.Effect<boolean, BrowserOperationError>;
@@ -669,7 +670,12 @@ export class BrowserCdpEngine {
         node.sessionId,
         node.contextId,
       );
-    const enter = (values: readonly string[], vault: boolean, onSubmitSent: () => void) =>
+    const enter = (
+      values: readonly string[],
+      vault: boolean,
+      onTyped: (index: number, text: string) => void,
+      onSubmitSent: () => void,
+    ) =>
       Effect.gen({ self: this }, function* () {
         yield* Effect.gen({ self: this }, function* () {
           yield* this.#leaseEffect((send) =>
@@ -714,6 +720,7 @@ export class BrowserCdpEngine {
                 const text = values[0];
                 if (text === undefined || values.length !== 1)
                   return yield* browserFailure(new Error("Authentication target changed."));
+                onTyped(0, text);
                 yield* writeHidden(send, companion, text);
               }
               for (const [index, node] of nodes.inputs.entries()) {
@@ -723,6 +730,7 @@ export class BrowserCdpEngine {
                 if (nodes.hiddenPasswords[index]) {
                   const text = values[index];
                   if (text === undefined) return yield* browserFailure(new Error("Authentication target changed."));
+                  onTyped(index, text);
                   yield* writeHidden(send, node, text);
                   continue;
                 }
@@ -746,6 +754,7 @@ export class BrowserCdpEngine {
                 const text = values[index];
                 if (text === undefined) return yield* browserFailure(new Error("Authentication target changed."));
                 if (!keyed) {
+                  onTyped(index, text);
                   yield* send("Input.insertText", { text }, node.sessionId);
                   continue;
                 }
@@ -756,11 +765,18 @@ export class BrowserCdpEngine {
                   yield* this.#requireFocus(send, chain, "Authentication target changed.");
                 });
                 yield* holdsFocus;
+                const characters = [...text];
+                const typedCharacters = (count: number) => onTyped(index, characters.slice(0, count).join(""));
+                typedCharacters(1);
                 yield* Effect.gen({ self: this }, function* () {
                   yield* dispatchKeyedText(send, text, node.sessionId, {
                     ...this.#typedKeyChecks(send, node.backendNodeId, 1, node.sessionId, node.contextId),
-                    beforeNext: () => holdsFocus,
+                    beforeNext: (typed) => {
+                      typedCharacters(typed);
+                      return holdsFocus;
+                    },
                   });
+                  typedCharacters(characters.length);
                   const kept = yield* this.#callOnNode(
                     send,
                     node.backendNodeId,
@@ -860,6 +876,11 @@ export class BrowserCdpEngine {
         Effect.gen({ self: this }, function* () {
           const kept = keepPassword ? keptPasswordNodes() : [];
           for (const node of [...nodes.inputs, ...(nodes.companion ? [nodes.companion] : [])]) {
+            const objectId = yield* this.#resolveObject(send, node.backendNodeId, node.sessionId, node.contextId).pipe(
+              Effect.catch(() => Effect.succeed(undefined)),
+            );
+            if (!objectId) continue;
+            yield* send("Runtime.releaseObject", { objectId }, node.sessionId).pipe(Effect.ignore);
             const cleared = yield* this.#callOnNode(
               send,
               node.backendNodeId,
