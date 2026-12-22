@@ -2010,7 +2010,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           return run === null ? !this.#routines.workflowStepFeedsWork(deliveryId) : quietRoutineRun(run);
         },
         quietRunDelivery: (deliveryId) => this.#routines.quietRunForDelivery(deliveryId),
-        retriesAfterRestart: (deliveryId) => this.#routines.retriesAfterRestart(deliveryId),
+        retriesAfterRestart: (deliveryId) =>
+          !this.#stoppedDelivery(deliveryId) && this.#routines.retriesAfterRestart(deliveryId),
         isRoutineThread: (threadId) => this.#tasks.isRoutineThreadId(threadId),
         executionThreads: () => [...this.channels.store.executionThreads(), ...this.messaging.store.executionThreads()],
         taskThreads: () => this.#tasks.executionThreads(),
@@ -9303,6 +9304,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const welcome = this.#mailbox.openWelcomeDelivery(agentId);
     if (welcome && this.#scope.state._tag !== "Closed")
       Effect.runFork(this.#skipWelcome(agentId, welcome, turnId).pipe(Effect.forkIn(this.#scope)));
+  }
+
+  #stoppedDelivery(deliveryId: string): boolean {
+    const delivery = this.#mailbox.getDelivery(deliveryId)?.delivery;
+    return (
+      !!delivery?.turnId &&
+      this.#stoppedTurn(delivery.recipientAgentId, this.#mailbox.taskIdForDelivery(deliveryId)) === delivery.turnId
+    );
   }
 
   #stoppedTurn(agentId: string, taskId: string | null): string | null {

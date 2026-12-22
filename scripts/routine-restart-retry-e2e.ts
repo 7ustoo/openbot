@@ -84,6 +84,7 @@ const answer = (message) => {
       return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: turnId, status: "completed" } } });
     }
     case "turn/interrupt": {
+      log({ method: "turn/interrupt", turnId: params.turnId });
       if (held.has(params.turnId)) return;
       write({ id: message.id, result: {} });
       return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted" } } });
@@ -111,6 +112,7 @@ process.stdin.on("data", (chunk) => {
 const ONCE_INSTRUCTION = "Check the open orders and report.";
 const SKIP_INSTRUCTION = "Check the new mail and report.";
 const REMINDER_INSTRUCTION = "Send the renewal reminder.";
+const INVOICE_INSTRUCTION = "Check the open invoices and report.";
 const RESTART_NOTE = "Do the routine again now.";
 
 interface TurnEntry {
@@ -148,6 +150,14 @@ interface ProviderExit {
   skipTurns: number;
 }
 
+interface ThreadRoutineExit {
+  crashRunStatus: string;
+  crashTurns: number;
+  crashRetryHasNote: boolean;
+  stoppedRunStatus: string;
+  stoppedTurns: number;
+}
+
 interface NewerSlotRestart {
   cutRunStatus: string;
   newerRunStatus: string;
@@ -160,6 +170,7 @@ const report: {
   secondRestart?: SecondRestart;
   newerSlotRestart?: NewerSlotRestart;
   providerExit?: ProviderExit;
+  threadRoutineExit?: ThreadRoutineExit;
   checks: { name: string; passed: boolean; detail?: string }[];
   passed: boolean;
   error?: string;
@@ -218,6 +229,34 @@ function codexPidOf(instruction: string): number {
   const pid = Number(started?.turnId.split("-")[0]);
   assert.ok(Number.isInteger(pid) && pid > 0, `No Codex process for ${instruction}`);
   return pid;
+}
+
+function interruptSent(turnId: string): boolean {
+  return completeLines(readFileSync(fakeLog, "utf8"))
+    .filter(Boolean)
+    .map((line): unknown => JSON.parse(line))
+    .some(
+      (entry) =>
+        typeof entry === "object" &&
+        entry !== null &&
+        "method" in entry &&
+        entry.method === "turn/interrupt" &&
+        "turnId" in entry &&
+        entry.turnId === turnId,
+    );
+}
+
+function latestTurnId(instruction: string): string {
+  const started = completeLines(readFileSync(fakeLog, "utf8"))
+    .filter(Boolean)
+    .map((line): unknown => JSON.parse(line))
+    .filter(
+      (entry): entry is TurnEntry & { turnId: string } =>
+        isTurnStart(entry) && entry.text.includes(instruction) && "turnId" in entry && typeof entry.turnId === "string",
+    )
+    .at(-1);
+  assert.ok(started, `No turn for ${instruction}`);
+  return started.turnId;
 }
 
 function codexAvailable(service: Service): boolean {
@@ -619,6 +658,89 @@ try {
     "The skip routine run is not retried",
     report.providerExit.skipTurns === 1,
     String(report.providerExit.skipTurns),
+  );
+
+  const invoices = await createAgent("Invoices");
+  await waitFor("the Invoices chat turn to end", () => idle(service, invoices.id), 60_000);
+  const threadRoutine = service.agents.createRoutine({
+    agentId: invoices.id,
+    name: "Invoices check",
+    instruction: INVOICE_INSTRUCTION,
+    active: true,
+    timezone: "UTC",
+    schedule: { kind: "daily", time: "09:00" },
+    missedPolicy: "run-once",
+    runIn: "thread",
+  });
+  const threadRuns = new Set<string>();
+  const startHeldThreadRun = async (label: string, turnCount: number) => {
+    await writeFile(fakeHold, "");
+    await writeFile(fakeStream, "");
+    makeDue(service, [threadRoutine.id]);
+    const run = await waitFor(
+      label,
+      () =>
+        runs(service, invoices.id, threadRoutine.id).find(
+          (item) => !threadRuns.has(item.id) && item.status === "running",
+        ),
+      90_000,
+    );
+    threadRuns.add(run.id);
+    await waitFor(`${label} to hold`, () => turns(INVOICE_INSTRUCTION).length === turnCount, 30_000);
+    return run;
+  };
+
+  const crashRun = await startHeldThreadRun("a thread routine run to run before a provider crash", 1);
+  await stopCodexDuringTurn(service, INVOICE_INSTRUCTION);
+  const crashEnded = await waitFor(
+    "the thread routine run to finish after the provider starts again",
+    () => runs(service, invoices.id, threadRoutine.id).find((run) => run.id === crashRun.id && runEnded(run)),
+    60_000,
+  );
+  await waitFor("the Invoices queue to be idle after the crash", () => idle(service, invoices.id), 30_000);
+  const crashTurns = turns(INVOICE_INSTRUCTION);
+  pass(
+    "A run-once thread routine that streamed text finishes when its provider starts again",
+    crashEnded.status === "succeeded",
+    crashEnded.status,
+  );
+  pass(
+    "That thread routine runs one more time, with the note",
+    crashTurns.length === 2 && crashTurns[1]?.text.includes(RESTART_NOTE) === true,
+    String(crashTurns.length),
+  );
+
+  const stoppedRun = await startHeldThreadRun("a thread routine run to run before a stop", 3);
+  const stoppedTurnId = latestTurnId(INVOICE_INSTRUCTION);
+  const taskId = service.mailbox.taskIdForDelivery(stoppedRun.deliveryId ?? "");
+  assert.ok(taskId, "The thread routine run has no thread");
+  const stopping = runCauseEffect(service.agents.stopTask({ agentId: invoices.id, taskId })).catch(() => {});
+  await waitFor("the stop to reach Codex", () => interruptSent(stoppedTurnId), 10_000);
+  await stopCodexDuringTurn(service, INVOICE_INSTRUCTION);
+  await stopping;
+  const stoppedEnded = await waitFor(
+    "the stopped thread routine run to end after the provider exits",
+    () => runs(service, invoices.id, threadRoutine.id).find((run) => run.id === stoppedRun.id && runEnded(run)),
+    60_000,
+  );
+  await waitFor("Codex to start again after the stop", () => codexAvailable(service), 30_000);
+  await waitFor("the Invoices queue to be idle after the stop", () => idle(service, invoices.id), 30_000);
+  report.threadRoutineExit = {
+    crashRunStatus: crashEnded.status,
+    crashTurns: crashTurns.length,
+    crashRetryHasNote: crashTurns[1]?.text.includes(RESTART_NOTE) ?? false,
+    stoppedRunStatus: stoppedEnded.status,
+    stoppedTurns: turns(INVOICE_INSTRUCTION).length - 2,
+  };
+  pass(
+    "A run-once thread routine that the user stopped does not finish as succeeded when its provider exits",
+    stoppedEnded.status !== "succeeded",
+    stoppedEnded.status,
+  );
+  pass(
+    "The stopped thread routine run is not retried",
+    report.threadRoutineExit.stoppedTurns === 1,
+    String(report.threadRoutineExit.stoppedTurns),
   );
   report.passed = true;
 } catch (error) {
