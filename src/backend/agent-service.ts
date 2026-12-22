@@ -9675,6 +9675,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return Effect.suspend(() => {
       if (!executionThreadId) this.#stoppedTurns.set(agentId, turnId);
       const taskId = executionThreadId ? this.#tasks.taskForThread(executionThreadId) : null;
+      if (taskId !== null) this.#tasks.markStopped(taskId, turnId, true);
       const endContinuation =
         executionThreadId && taskId === null ? Effect.void : this.#drain.endPlanContinuation(agentId, taskId);
       const stop = this.#interruptTurn(

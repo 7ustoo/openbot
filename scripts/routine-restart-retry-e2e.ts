@@ -171,6 +171,8 @@ interface ThreadRoutineExit {
   crashRetryHasNote: boolean;
   stoppedRunStatus: string;
   stoppedTurns: number;
+  deletedRunStatus?: string;
+  deletedTurns?: number;
 }
 
 interface NewerSlotRestart {
@@ -242,15 +244,7 @@ function turns(instruction: string): TurnEntry[] {
 }
 
 function codexPidOf(instruction: string): number {
-  const started = completeLines(readFileSync(fakeLog, "utf8"))
-    .filter(Boolean)
-    .map((line): unknown => JSON.parse(line))
-    .filter(
-      (entry): entry is TurnEntry & { turnId: string } =>
-        isTurnStart(entry) && entry.text.includes(instruction) && "turnId" in entry && typeof entry.turnId === "string",
-    )
-    .at(-1);
-  const pid = Number(started?.turnId.split("-")[0]);
+  const pid = Number(latestTurnId(instruction).split("-")[0]);
   assert.ok(Number.isInteger(pid) && pid > 0, `No Codex process for ${instruction}`);
   return pid;
 }
@@ -451,19 +445,15 @@ try {
     () => [orders.id, mail.id, reminders.id].every((agentId) => idle(service, agentId)),
     60_000,
   );
-  const once = service.agents.createRoutine(
-    {
-      agentId: orders.id,
-      name: "Orders check",
-      instruction: ONCE_INSTRUCTION,
-      active: true,
-      timezone: "UTC",
-      schedule: { kind: "daily", time: "09:00" },
-      missedPolicy: "run-once",
-      runIn: "chat",
-    },
-    { legacyChat: true },
-  );
+  const once = service.agents.createRoutine({
+    agentId: orders.id,
+    name: "Orders check",
+    instruction: ONCE_INSTRUCTION,
+    active: true,
+    timezone: "UTC",
+    schedule: { kind: "daily", time: "09:00" },
+    missedPolicy: "run-once",
+  });
   const skip = service.agents.createRoutine({
     agentId: mail.id,
     name: "Mail check",
@@ -648,6 +638,7 @@ try {
     String(turns(ONCE_INSTRUCTION).length),
   );
 
+  service.agents.updateRoutine({ agentId: orders.id, routineId: once.id, runIn: "chat" }, { legacyChat: true });
   await writeFile(fakeHold, "");
   makeDue(service, [once.id]);
   const knownRuns = new Set(runs(service, orders.id, once.id).map((run) => run.id));
@@ -702,6 +693,7 @@ try {
   );
   await waitFor("the agent queue to be idle after the crash", () => idle(service, orders.id), 30_000);
   const liveTurns = turns(ONCE_INSTRUCTION);
+  service.agents.updateRoutine({ agentId: orders.id, routineId: once.id, runIn: "thread" });
 
   await writeFile(fakeHold, "");
   makeDue(service, [skip.id]);
@@ -833,6 +825,36 @@ try {
     report.threadRoutineExit.stoppedTurns === 1,
     String(report.threadRoutineExit.stoppedTurns),
   );
+
+  const deletedRun = await startHeldThreadRun("a thread routine run to run before a delete", 4);
+  const deletedTurnId = latestTurnId(INVOICE_INSTRUCTION);
+  const deleting = runCauseEffect(
+    service.agents.deleteRoutine({ agentId: invoices.id, routineId: threadRoutine.id }),
+  ).catch(() => {});
+  await waitFor("the delete to reach Codex", () => interruptSent(deletedTurnId), 10_000);
+  await stopCodexDuringTurn(service, INVOICE_INSTRUCTION);
+  await deleting;
+  await waitFor("Codex to start again after the delete", () => codexAvailable(service), 30_000);
+  await waitFor(
+    "the deleted thread routine run to end",
+    () =>
+      !service.agents.listRoutines(invoices.id).some((routine) => routine.id === threadRoutine.id) ||
+      runs(service, invoices.id, threadRoutine.id).some((run) => run.id === deletedRun.id && runEnded(run)),
+    60_000,
+  );
+  await waitFor("the Invoices queue to be idle after the delete", () => idle(service, invoices.id), 30_000);
+  const deletedTurns = turns(INVOICE_INSTRUCTION).length - 3;
+  const deletedRunStatus = service.agents.listRoutines(invoices.id).some((routine) => routine.id === threadRoutine.id)
+    ? (runs(service, invoices.id, threadRoutine.id).find((run) => run.id === deletedRun.id)?.status ?? "missing")
+    : "deleted";
+  report.threadRoutineExit.deletedTurns = deletedTurns;
+  report.threadRoutineExit.deletedRunStatus = deletedRunStatus;
+  pass(
+    "A run-once thread routine that the user deletes does not finish as succeeded when its provider exits",
+    deletedRunStatus !== "succeeded",
+    deletedRunStatus,
+  );
+  pass("The deleted thread routine run is not retried", deletedTurns === 1, String(deletedTurns));
 
   const cutBeforeNoStart = await closeDuringRun(orders.id, once.id);
   makeDueWhileClosed(service.database.path, once.id);
