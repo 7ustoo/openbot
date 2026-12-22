@@ -492,6 +492,7 @@ export class LiveVoice {
     if (pending && !pending.given)
       yield* settleTranscript(session, pending, expected).pipe(Effect.timeoutOption(USER_LINE_WAIT_MS));
     if (!session.threadId) return;
+    const waiting = session.heldRetry;
     session.heldRetry = null;
     const last = session.lastAsk;
     const words = requestWords(text);
@@ -516,11 +517,16 @@ export class LiveVoice {
     const heardUser = heard.some((line) => line.role === "user");
     if (last && !heardUser && (failed || (!repeated && performance.now() <= last.lateHandoffUntil))) {
       const until = performance.now() + RETRY_TRANSCRIPT_WAIT_MS;
-      session.heldRetry = { ask: last, repeat: repeated ? text : null, userLines, until, spokenInTime: null };
+      const ask = repeated ?? { ...last, words: new Set([...last.words, words]) };
+      session.lastAsk = ask;
+      session.heldRetry = { ask, repeat: repeated ? text : null, userLines, until, spokenInTime: null };
       this.#sendHeldRetry(session);
       return;
     }
-    if (repeated && !failed && !said) return;
+    if (repeated && !failed && !said) {
+      session.heldRetry = waiting;
+      return;
+    }
     const spokenBeforeVoice = repeated && failed && !said;
     const speech = !spokenBeforeVoice
       ? said

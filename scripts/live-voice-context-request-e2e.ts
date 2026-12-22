@@ -855,14 +855,32 @@ try {
     [],
     "A late handoff of speech that was sent already is not sent.",
   );
+  performance.now = () => now() + 60_000;
+  assert.deepEqual(
+    await deliveriesOf(() => {
+      handoff("Get me a cab.");
+      handoff("Get me a cab now.");
+    }),
+    [],
+    "The same handoff is not sent after the request failed later.",
+  );
+  performance.now = now;
+  await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+  await requestsOf(() => {
+    handoff("Check gate nine.");
+    server.userSays("Can you get me a cab?");
+  });
   assert.deepEqual(
     await requestsOf(() => {
+      answer = null;
+      handoff("Book a boat.");
       handoff("Book a boat.");
       server.userSays("Could you book a boat?");
     }),
     ["Could you book a boat?"],
     "A new request with a late transcript is still sent.",
   );
+  answer = { success: false, text: "The gate is closed." };
   performance.now = () => now() + 60_000;
   assert.deepEqual(
     await deliveriesOf(() => handoff("Close the gate.")),
