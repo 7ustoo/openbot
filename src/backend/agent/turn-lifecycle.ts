@@ -5085,7 +5085,7 @@ export class TurnLifecycle {
           activity: toolActivity(item, false) ?? "working",
           startedAt,
           waitsForCommand,
-          staysOpenInBackground: item.type === "commandExecution",
+          staysOpenInBackground: toolUsage(item)?.kind === "command",
         });
       }
       const mcpTool = completed ? undefined : toolUsage(item)?.tool;

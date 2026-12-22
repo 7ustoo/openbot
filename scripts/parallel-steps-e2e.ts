@@ -28,25 +28,31 @@ const MEMORIES = "Searching its memories…";
 const REVIEW = "Reviewing the latest tool result…";
 const root = await mkdtemp(join(tmpdir(), "openbot-parallel-steps-"));
 const home = join(root, "home");
-const executable = join(root, "opencode");
+const PROVIDERS = ["opencode", "antigravity"] as const;
+type Provider = (typeof PROVIDERS)[number];
 
 process.env.HOME = home;
+process.env.GEMINI_HOME = join(home, ".gemini");
 process.env.XDG_CONFIG_HOME = join(home, ".config");
 process.env.XDG_DATA_HOME = join(home, ".local/share");
 process.env.XDG_CACHE_HOME = join(home, ".cache");
 process.env.XDG_STATE_HOME = join(home, ".local/state");
-process.env.OPENBOT_OPENCODE_PATH = executable;
 mkdirSync(home, { recursive: true });
-await writeFile(
-  executable,
-  [
-    "#!/bin/sh",
-    'if [ "$1" = "--version" ]; then echo 2.6.6; exit 0; fi',
-    `exec "${process.execPath}" "${resolve(import.meta.dirname, "provider-fakes/agents/opencode-parallel-steps.ts")}" "$@"`,
-    "",
-  ].join("\n"),
-);
-await chmod(executable, 0o755);
+for (const provider of PROVIDERS) {
+  const executable = join(root, provider);
+  await writeFile(
+    executable,
+    [
+      "#!/bin/sh",
+      `if [ "$1" = "--version" ]; then echo ${provider === "opencode" ? "2.6.6" : "1.6.0"}; exit 0; fi`,
+      `export FAKE_AGENT=${provider}`,
+      `exec "${process.execPath}" "${resolve(import.meta.dirname, "provider-fakes/agents/opencode-parallel-steps.ts")}" "$@"`,
+      "",
+    ].join("\n"),
+  );
+  await chmod(executable, 0o755);
+  process.env[`OPENBOT_${provider.toUpperCase()}_PATH`] = executable;
+}
 
 const { AgentService } = await import("../src/backend/agent-service");
 const { AgentStore } = await import("../src/backend/agent-store");
@@ -127,37 +133,50 @@ function show(events: readonly Progress[]) {
 }
 
 const report: { passed: boolean; [key: string]: unknown } = { passed: false };
-const database = new OpenBotDatabase(join(root, "user-data"));
-const store = new AgentStore(join(root, "user-data"), home, database);
-const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot, store.database);
-const agents = new AgentService({
-  store,
-  mailbox,
-  browser,
-  requestTimeoutMs: 5_000,
-  preferredProvider: "opencode",
-  offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "opencode"),
-});
-const events: AgentEvent[] = [];
-agents.on("event", (event: AgentEvent) => events.push(structuredClone(event)));
+async function runTurn(provider: Provider, message: string) {
+  const userData = join(root, `user-data-${provider}-${message.replaceAll(" ", "-")}`);
+  const database = new OpenBotDatabase(userData);
+  const store = new AgentStore(userData, home, database);
+  const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+  const agents = new AgentService({
+    store,
+    mailbox,
+    browser,
+    requestTimeoutMs: 5_000,
+    preferredProvider: provider,
+    offProviders: AGENT_PROVIDERS.filter((other) => other !== provider),
+  });
+  const events: AgentEvent[] = [];
+  agents.on("event", (event: AgentEvent) => events.push(structuredClone(event)));
+  try {
+    await runCauseEffect(agents.initialize());
+    const agent = await runCauseEffect(
+      agents.createAgent({
+        name: "Parallel steps",
+        description: "Checks steps that run at the same time.",
+        avatarSeed: "parallel-steps",
+        avatarHue: null,
+        initialMessage: message,
+      }),
+    );
+    await waitForProvider(`the ${provider} turn to end`, async () =>
+      events.some((event) => event.type === "turn-completed" && event.agentId === agent.id),
+    );
+    const conversation = await runCauseEffect(agents.readConversation(agent.id));
+    return {
+      progress: events.filter(
+        (event): event is Progress => event.type === "turn-progress" && event.agentId === agent.id,
+      ),
+      trace: conversation.messages.find((entry) => entry.trace)?.trace,
+    };
+  } finally {
+    await runCauseEffect(agents.stop()).catch(() => {});
+    database.close();
+  }
+}
 
 try {
-  await runCauseEffect(agents.initialize());
-  const agent = await runCauseEffect(
-    agents.createAgent({
-      name: "Parallel steps",
-      description: "Checks steps that run at the same time.",
-      avatarSeed: "parallel-steps",
-      avatarHue: null,
-      initialMessage: "run in parallel",
-    }),
-  );
-  await waitForProvider("the parallel turn to end", async () =>
-    events.some((event) => event.type === "turn-completed" && event.agentId === agent.id),
-  );
-  const progress = events.filter(
-    (event): event is Progress => event.type === "turn-progress" && event.agentId === agent.id,
-  );
+  const { progress, trace } = await runTurn("opencode", "run in parallel");
   const joined = show(progress.map(overTheWire));
   const local = show(progress);
   const olderHost = show(progress.map(asOlderHost));
@@ -191,18 +210,26 @@ try {
     "Without a call ID, equal lines join and a repeated event adds no line.",
   );
 
-  const conversation = await runCauseEffect(agents.readConversation(agent.id));
-  const trace = conversation.messages.find((message) => message.trace)?.trace;
   const traced = trace?.steps.filter((step) => step.kind === "tool").map((step) => step.text);
   report.traced = traced;
   assert.deepEqual(traced, [SLEEP, SLEEP, SLEEP, MEMORIES], "The saved trace names the steps as the live list did.");
+
+  for (const provider of PROVIDERS) {
+    const beside = show((await runTurn(provider, "run beside a server")).progress);
+    report[`${provider}BesideBackgroundCommand`] = beside;
+    assert.deepEqual(
+      beside.activity,
+      ["npm run dev", "git", "python3"]
+        .map((command) => `Running the ${command.split(" ")[0]} command…`)
+        .flatMap((text, index) => (index === 0 ? [text] : [text, REVIEW])),
+      `${provider}: a command in the background does not count with a later command.`,
+    );
+  }
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
   process.exitCode = 1;
 } finally {
-  await runCauseEffect(agents.stop()).catch(() => {});
-  database.close();
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
   await rm(root, { recursive: true, force: true });
