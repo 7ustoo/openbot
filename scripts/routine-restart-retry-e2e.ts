@@ -321,15 +321,19 @@ try {
     () => [orders.id, mail.id, reminders.id].every((agentId) => idle(service, agentId)),
     60_000,
   );
-  const once = service.agents.createRoutine({
-    agentId: orders.id,
-    name: "Orders check",
-    instruction: ONCE_INSTRUCTION,
-    active: true,
-    timezone: "UTC",
-    schedule: { kind: "daily", time: "09:00" },
-    missedPolicy: "run-once",
-  });
+  const once = service.agents.createRoutine(
+    {
+      agentId: orders.id,
+      name: "Orders check",
+      instruction: ONCE_INSTRUCTION,
+      active: true,
+      timezone: "UTC",
+      schedule: { kind: "daily", time: "09:00" },
+      missedPolicy: "run-once",
+      runIn: "chat",
+    },
+    { legacyChat: true },
+  );
   const skip = service.agents.createRoutine({
     agentId: mail.id,
     name: "Mail check",
@@ -386,12 +390,12 @@ try {
   );
   const skipped = await waitFor(
     "the skip routine run to end after the restart",
-    () => runs(service, mail.id, skip.id).find((run) => run.id === skipRun.id && run.status !== "running"),
+    () => runs(service, mail.id, skip.id).find((run) => run.id === skipRun.id && runEnded(run)),
     60_000,
   );
   const reminderDone = await waitFor(
     "the one-time routine run to finish after the restart",
-    () => runs(service, reminders.id, reminder.id).find((run) => run.id === reminderRun.id && run.status !== "running"),
+    () => runs(service, reminders.id, reminder.id).find((run) => run.id === reminderRun.id && runEnded(run)),
     60_000,
   );
   const onceTurns = turns(ONCE_INSTRUCTION);
@@ -452,7 +456,7 @@ try {
   await runCauseEffect(service.agents.initialize());
   const ended = await waitFor(
     "the retried run to end after a second restart",
-    () => runs(service, orders.id, once.id).find((run) => run.id === secondRun.id && run.status !== "running"),
+    () => runs(service, orders.id, once.id).find((run) => run.id === secondRun.id && runEnded(run)),
     60_000,
   );
   await waitFor("the agent queue to be idle", () => idle(service, orders.id), 30_000);
@@ -496,7 +500,7 @@ try {
   );
   const cutEnded = await waitFor(
     "the cut-off run to end",
-    () => runs(service, orders.id, once.id).find((run) => run.id === cutRun.id && run.status !== "running"),
+    () => runs(service, orders.id, once.id).find((run) => run.id === cutRun.id && runEnded(run)),
     30_000,
   );
   await waitFor("the agent queue to be idle again", () => idle(service, orders.id), 30_000);
