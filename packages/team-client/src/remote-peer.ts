@@ -54,6 +54,7 @@ import {
   CONDITIONAL_READ_CAPABILITY,
   SYNC_ONLY_RELOAD_CAPABILITY,
 } from "@openbot/contracts/team-protocol/conditional-read-v1";
+import { TEAM_TURN_TRACE_CAPABILITY } from "@openbot/contracts/team-protocol/current";
 import { FRAME_DEFLATE_CAPABILITY } from "@openbot/contracts/team-protocol/frame-deflate-v1";
 import { readInlineFileBody } from "@openbot/contracts/team-protocol/inline-file-bodies-v1";
 import type { LiveVoiceEvent } from "@openbot/contracts/team-protocol/live-voice-v1";
@@ -2486,6 +2487,7 @@ export function createRemoteTeamPeer(
       ...baseCapabilities.filter(
         (capability) =>
           (options.conditionalReads || capability !== CONDITIONAL_READ_CAPABILITY) &&
+          (options.clientKind !== "phone" || capability !== TEAM_TURN_TRACE_CAPABILITY) &&
           (wireSavings || !WIRE_SAVINGS_CAPABILITIES.has(capability)) &&
           (checksConnection ||
             state.hostCapabilities.includes(FILE_REQUEST_ID_CAPABILITY) ||

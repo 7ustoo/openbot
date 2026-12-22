@@ -17,7 +17,6 @@ const TRACE_FIELDS = [
   "id",
   "kind",
   "text",
-  "command",
   "recipientAgentIds",
   "durationMs",
   "failed",

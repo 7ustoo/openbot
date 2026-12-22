@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import {
+  TEAM_TURN_TRACE_CAPABILITY,
   TEAM_WEB_CLIENT_PROTOCOL,
   teamCapabilitiesForProtocol,
   teamCapabilityLists,
@@ -210,6 +211,10 @@ function requestPath(data: string): string | null {
 function requestHasCapabilities(data: string): boolean {
   const frame = jsonRecord(data);
   return frame?.type === "request" && isDynamicRecord(frame.payload) && frame.payload.capabilities !== undefined;
+}
+
+function asksForTraces(frames: readonly { data: string | ArrayBuffer }[]): boolean {
+  return frames.some(({ data }) => isString(data) && data.includes(`"${TEAM_TURN_TRACE_CAPABILITY}"`));
 }
 
 class HostLoopbackBridge extends TeamWebRtcBridge {
@@ -1057,6 +1062,7 @@ async function measureSharedPeerEarlyEvents(host: HostContext) {
     connected,
     earlyFrames: toClient().filter((frame) => frame.channel === "events" && frame.early).length,
     earlySequences,
+    asksForTraces: asksForTraces(toHost()),
     replayed,
     ackedThrough: ackedThrough(toHost()),
     eventsDelivered: toClient().flatMap((frame) => {
@@ -1166,6 +1172,7 @@ async function measureSharedPeerInlineCapabilities(host: HostContext) {
   const rpcRequests = link.toHost.filter((frame) => frame.channel === "rpc" && requestPath(frame.data) !== null);
   const outcome = {
     connectedOk: connected.ok,
+    asksForTraces: asksForTraces(link.toHost),
     readOk: firstRead.ok,
     readStatus: firstRead.status ?? null,
     rpcRequests: rpcRequests.length,
@@ -1522,6 +1529,11 @@ try {
         requestsWithCapabilities,
       })),
     ),
+  );
+  check(
+    "only clients with a Trace view ask for traces",
+    sharedInlineCaps.asksForTraces && !sharedEarly.asksForTraces,
+    JSON.stringify({ web: sharedInlineCaps.asksForTraces, phone: sharedEarly.asksForTraces }),
   );
   check(
     "shared peer with wireSavings omits capability list on first RPC after inline auth-confirmed",

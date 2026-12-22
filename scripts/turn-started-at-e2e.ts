@@ -464,7 +464,11 @@ try {
         { id: "final", kind: "message" as const, startedAt: later(start, 9000), endedAt: later(start, 9000) },
       ],
     };
-    const reply = { ...answer, createdAt: later(start, 9000), trace };
+    const stored = {
+      ...trace,
+      steps: trace.steps.map((step) => (step.id === "read" ? { ...step, command: "DB_PASS=fixture-value run" } : step)),
+    };
+    const reply = { ...answer, createdAt: later(start, 9000), trace: stored };
     database.persistConversation(
       { agentId: agent.id, threadId, activeTurnId: null, revision: 1, messages: [reply] },
       "conversation.seeded",
@@ -477,6 +481,7 @@ try {
       const decoded = http.decodeResponse("GET", path, 200, currentPage.body);
       const received = decodedMessages(decoded).find((row) => row.id === reply.id);
       assert.deepEqual(received?.trace, trace);
+      assert.ok(!JSON.stringify(currentPage.body).includes("fixture-value"));
       for (const input of [{ capabilities: without }, { protocol: 9 }]) {
         const previous = await call("GET", path, { token, ...input });
         assert.equal(previous.status, 200);
@@ -495,6 +500,7 @@ try {
     assert.deepEqual(decodedMessages(result)[0]?.trace, trace);
     const wire = encodeTeamProtocolV8BaseCurrentEvent({ type: "conversation-page", page: traced }, options);
     assert.ok(wire);
+    assert.ok(!wire.includes("fixture-value"));
     const frame = createTeamProtocolV8Event(1, JSON.parse(wire), options);
     const read = decodeTeamProtocolV8CurrentEvent(frame);
     assert.ok(read.status === "known" && read.event.type === "conversation-page");
