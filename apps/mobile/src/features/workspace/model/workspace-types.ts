@@ -122,6 +122,7 @@ import type {
   InstanceTransferSummary,
   LibraryFolderAction,
   LibraryFoldersSnapshot,
+  LibrarySkill,
   MachineMetrics,
   MarkAgentTaskReadInput,
   McpAccessSnapshot,
@@ -796,6 +797,8 @@ export interface MobileWorkspaceContextValue {
   loadHostAnalytics: (input: HostAnalyticsInput, serverId: string) => Promise<HostAnalytics | null>;
   loadAgentSkills: (agentId: string, serverId: string, manage?: boolean) => Promise<InstalledSkill[] | null>;
   canManageAgentSkills: (serverId: string) => boolean;
+  canInstallLibrarySkills: (serverId: string) => boolean;
+  loadSkillLibrary: (serverId: string) => Promise<LibrarySkill[]>;
   installAgentSkill: (input: InstallSkillInput, serverId: string) => Promise<InstalledSkill>;
   setAgentSkillEnabled: (input: SetEnabledSkillInput, serverId: string) => Promise<InstalledSkill>;
   uninstallAgentSkill: (input: UninstallSkillInput, serverId: string) => Promise<void>;
@@ -1229,6 +1232,7 @@ type ServerCheckKey =
   | "canManageRoutineCheckScripts"
   | "canGiveWebhookSecretToAgent"
   | "canManageAgentSkills"
+  | "canInstallLibrarySkills"
   | "canManageSharedTables"
   | "canManageAgentFolders"
   | "canManageChannelFolders"
