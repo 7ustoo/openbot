@@ -2265,7 +2265,10 @@ export class ChannelService {
       const clearDrafts = !snapshot || delivery !== undefined;
       const task = clearDrafts ? { ...latest, attachmentDraftIds: [] } : latest;
       if (snapshot && latest.state === "queued" && latest.revision === taskRevision) {
-        tasks.push({ ...task, error: "Could not queue this assignment. Resume to try again.", state: "failed" });
+        tasks.push(
+          { ...task, error: "Could not queue this assignment. Resume to try again.", state: "failed" },
+          ...releasedParent(snapshot, latest, "failed"),
+        );
       } else if (clearDrafts) tasks.push(task);
     }
     this.store.update(this.store.get(channelId), {
@@ -2309,7 +2312,9 @@ export class ChannelService {
       const tasks = yield* channelSync(() => this.store.tasks(assignment.channelId));
       const task = tasks.find((item) => item.id === assignment.taskId);
       const updated: ChannelTask[] =
-        task?.revision === assignment.taskRevision ? [{ ...task, state: "failed", error: reason }] : [];
+        task?.revision === assignment.taskRevision
+          ? [{ ...task, state: "failed", error: reason }, ...releasedParent(tasks, task, "failed")]
+          : [];
       yield* channelSync(() =>
         this.store.update(this.store.get(assignment.channelId), {
           assignments: [{ ...assignment, state: "failed" }],
@@ -2539,6 +2544,10 @@ export class ChannelService {
         changes.set(id, { ...parent, dependencies, state: "queued", revision: parent.revision + 1 });
       } else {
         changes.set(id, cancelSkippedTask(parent));
+        for (const descendant of descendants(tasks, parent.id)) {
+          if (descendant.id !== parent.id && descendant.state === "waiting" && !assigned.has(descendant.id))
+            changes.set(descendant.id, cancelSkippedTask(descendant));
+        }
         if (parent.parentTaskId) candidates.push(parent.parentTaskId);
       }
     }
