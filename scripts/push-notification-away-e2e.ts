@@ -425,6 +425,29 @@ try {
     return { said };
   });
 
+  await step("a kept shown reply whose work continued does not go out next to the last reply", async () => {
+    phones.reconnected(ANDROID);
+    registerAndroid(false);
+    const from = sent.length;
+    state.unread.set(AGENT_A, 1);
+    state.unread.set(AGENT_B, 1);
+    const continued = { agentId: AGENT_A, threadId: AGENT_A, turnId: "turn-continued" };
+    events.emit("event", { type: "reply-shown", ...continued });
+    events.emit("event", {
+      type: "turn-completed",
+      ...continued,
+      status: "completed",
+      origin: "user",
+      continues: true,
+    });
+    events.emit("event", reply(AGENT_A, "turn-last"));
+    events.emit("event", reply(AGENT_B, "turn-marker"));
+    phones.disconnected(ANDROID);
+    const said = await sendsUntil(ANDROID, from, `reply ${AGENT_B}`);
+    assert.deepEqual(said, [`reply ${AGENT_A}`, `reply ${AGENT_B}`]);
+    return { said };
+  });
+
   await step("a phone that comes back at once does not get the kept events", async () => {
     registerAndroid(false);
     const from = sent.length;

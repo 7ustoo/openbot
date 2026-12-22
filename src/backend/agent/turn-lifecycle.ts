@@ -619,6 +619,7 @@ export class TurnLifecycle {
   readonly #noUpdateSteps = new Map<string, Set<string>>();
   readonly #quietTurns = new Set<string>();
   readonly #followUpTurns = new Set<string>();
+  readonly #replyShownTurns = new Set<string>();
   readonly #quietChannelTurns = new Set<string>();
   readonly #quietEmptyAnswers = new Set<string>();
   readonly #heldNoAnswerNotices = new Map<string, HeldNoAnswerNotice>();
@@ -4135,9 +4136,11 @@ export class TurnLifecycle {
           deliveries.map(({ delivery }) => delivery.id),
         );
         yield* this.#showDoneBeforeFinishCheck(agentId, snapshot, deliveries);
-        const firstTurnOfRequest = deliveries.every(({ planContinuation }) => planContinuation === undefined);
-        if (firstTurnOfRequest && !quiet)
+        const requestShownBefore = requestTurnIds.some((id) => this.#replyShownTurns.has(id));
+        if (!requestShownBefore && !quiet) {
+          keepNewest(this.#replyShownTurns, turnId);
           this.#hooks.emit({ type: "reply-shown", agentId, threadId: publicThreadId, turnId });
+        }
       }
       const gap =
         proposed?.kind === "check" &&

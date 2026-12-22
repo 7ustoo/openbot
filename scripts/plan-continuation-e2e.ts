@@ -2512,6 +2512,37 @@ try {
         "completed",
       );
       assert.equal(continuationLines(agent.id).length, 0, "No finish check line shows.");
+
+      ends = turnEnds().length;
+      checks = loggedChecks().length;
+      const planned = await send(
+        agent.id,
+        `Fix d.ts and e.ts. ${verdicts({ verdict: "done", delayMs: slowMs + 1 })} ${plan(
+          {
+            steps: [
+              ["Fix d.ts", "completed"],
+              ["Fix e.ts", "pending"],
+            ],
+            commands: ["fix d.ts"],
+            answer: "I fixed d.ts.",
+          },
+          {
+            steps: [
+              ["Fix d.ts", "completed"],
+              ["Fix e.ts", "completed"],
+            ],
+            commands: ["fix e.ts"],
+            answer: "I fixed e.ts.",
+          },
+        )}`,
+      );
+      await waitFor("the slow check after an open plan step", () => loggedChecks().length > checks);
+      assert.deepEqual(
+        turnEnds().slice(ends),
+        ["turn-completed continues", "reply-shown"],
+        "The first reply that shows as done notifies, also after an open plan step.",
+      );
+      assert.equal(await settled(planned), "completed");
       return { slowMs };
     },
   );

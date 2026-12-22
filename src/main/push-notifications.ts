@@ -191,6 +191,7 @@ export class PushNotificationService {
   readonly #replyAlerts = createReplyAlerts();
   readonly #listener = (event: AgentEvent) => {
     this.#releaseAnswered(event);
+    this.#releaseContinued(event);
     const alert = this.#replyAlerts(LOCAL_SERVER_ID, event);
     if (alert) Effect.runFork(this.#deliver(alert).pipe(Effect.forkIn(this.#scope, { startImmediately: true })));
   };
@@ -798,6 +799,15 @@ export class PushNotificationService {
         const request = heldRequest(held);
         return !request || request.agentId !== answered.agentId || request.requestId !== answered.requestId;
       });
+    }
+  }
+
+  #releaseContinued(event: AgentEvent): void {
+    if (event.type !== "turn-completed" || !event.continues) return;
+    for (const registration of this.#registrations.values()) {
+      registration.held = registration.held.filter(
+        ({ event: held }) => held.type !== "turn-completed" || held.turnId !== event.turnId,
+      );
     }
   }
 
