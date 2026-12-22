@@ -1728,6 +1728,37 @@ async function phaseObject(start: (stage: Stage, keepCache?: boolean) => Promise
     { signOut: linkedLogout.status, after: afterLinkedLogout },
   );
 
+  const phones = [];
+  for (const name of ["Signed out iPhone", "Removed iPhone"]) {
+    const token = await signInMobile(linking, "truth-d@example.test", name);
+    await accessToken(linking, token);
+    phones.push({ token, id: await sessionIdOf(linking, token) });
+  }
+  const [signedOutPhone, removedPhone] = phones;
+  if (!signedOutPhone || !removedPhone) throw new Error("A phone session is missing.");
+  const phoneEnds = [
+    (await request(linking, "/v1/mobile-auth/session", { method: "DELETE", token: signedOutPhone.token })).status,
+    (
+      await request(linking, `/v1/mobile-auth/devices/${removedPhone.id}?includeDesktop=true`, {
+        method: "DELETE",
+        token: d.token,
+      })
+    ).status,
+  ];
+  const phoneCopies = [];
+  const phoneAfter = [];
+  for (const phone of phones) {
+    phoneCopies.push(await dropCachedAnswer(linking, `session:${phone.id}`));
+    phoneAfter.push((await request(linking, "/v1/me", { token: phone.token })).status);
+  }
+  check(
+    "object: a phone sign-out and a removed phone leave no cached answer of the session",
+    phoneEnds.every((status) => status < 300) &&
+      phoneCopies.every((found) => !found) &&
+      phoneAfter.every((status) => status === 401),
+    { ends: phoneEnds, copies: phoneCopies, after: phoneAfter },
+  );
+
   const rollback = await start("rollback");
   const rolledBack = [
     (await request(rollback, "/v1/me", { token: d.token })).status,

@@ -833,7 +833,7 @@ export class D1AuthRepository implements AuthRepository {
       );
       yield* this.#sessionsChanged(
         {
-          keys: session ? [`token:${tokenHash}`, `session:${session.id}`] : [`token:${tokenHash}`],
+          keys: [`token:${tokenHash}`],
           subjects: session ? [`session:${session.id}`] : [],
         },
         now,
@@ -864,7 +864,7 @@ export class D1AuthRepository implements AuthRepository {
       );
       yield* this.#sessionsChanged(
         {
-          keys: [`token:${tokenHash}`, ...revoked.map((row): SessionCacheKey => `session:${row.id}`)],
+          keys: [`token:${tokenHash}`],
           subjects: revoked.map((row): SessionCacheSubject => `session:${row.id}`),
         },
         now,

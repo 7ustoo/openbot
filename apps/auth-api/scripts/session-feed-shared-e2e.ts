@@ -341,6 +341,22 @@ async function scenario(mode: Mode) {
     await probe.step("six token key at revoke bound in first isolate", "a", { op: "lookup", key: k6, now: at(653) });
     await probe.step("six linked at revoke bound", "a", { ...link6, now: at(653) });
 
+    await seed(probe, "u7", "s7", start);
+    const link7 = { op: "linked", tokenHash: "hash-s7", sessionId: "s7", userId: "u7" } as const;
+    const load7 = await probe.step("load for seven", "a", { op: "lookup", key: sessionKey("s7"), now: at(660) });
+    await probe.step("store seven", "a", {
+      op: "store",
+      key: sessionKey("s7"),
+      session: { ...cachedSession("s7", "u7"), tokenHash: "hash-s7" },
+      mark: load7.answers?.[0]?.mark ?? 0,
+      now: at(660),
+    });
+    await probe.step("seven in memory of second isolate", "b", { op: "lookup", key: sessionKey("s7"), now: at(661) });
+    await probe.sql("UPDATE auth_sessions SET revoked_at = ? WHERE id = ?", [Date.now(), "s7"]);
+    await probe.step("forget seven", "a", { op: "forget", keys: [], subjects: ["session:s7"], now: at(662) });
+    await probe.step("seven linked after the revoke in first isolate", "a", { ...link7, now: at(663) });
+    await probe.step("seven linked after the revoke in second isolate", "b", { ...link7, now: at(663) });
+
     const k4 = tokenKey("four");
     await seed(probe, "u4", "s4", start);
     const load4 = await probe.step("load for four", "a", { op: "lookup", key: k4, now: at(700) });
@@ -519,6 +535,12 @@ for (const mode of ["off", "on"] as const) {
       refused(get(steps, "six token key at revoke bound in second isolate")) &&
       refused(get(steps, "six token key at revoke bound in first isolate")) &&
       refused(get(steps, "six linked at revoke bound")),
+  );
+  check(
+    `mode ${mode}: a revoke deletes the session copy, so it answers for no token at once in both isolates`,
+    cached(get(steps, "seven in memory of second isolate")) &&
+      refused(get(steps, "seven linked after the revoke in first isolate")) &&
+      refused(get(steps, "seven linked after the revoke in second isolate")),
   );
   check(
     `mode ${mode}: a user change is refused in 120 s`,

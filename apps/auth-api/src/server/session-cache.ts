@@ -494,10 +494,13 @@ export class SessionCache {
       token: { readonly tokenHash: string; readonly sessionId: string; readonly userId: string },
       now: number,
     ) {
-      const key: SessionCacheKey = `session:${token.sessionId}`;
-      const { cached } = yield* this.lookup(key, now);
-      const entry = cached ? memo.get(key) : undefined;
-      if (!entry || entry.tokenHash !== token.tokenHash || entry.user.id !== token.userId) return null;
+      const list = yield* this.#changes(now);
+      const cache = yield* openCache();
+      if (!list || !cache) return null;
+      const request = yield* entryRequest(`session:${token.sessionId}`);
+      const entry = yield* readJson<CacheEntry>(yield* Effect.tryPromise(() => cache.match(request)));
+      if (!entry || !entryValid(entry, list, now)) return null;
+      if (entry.tokenHash !== token.tokenHash || entry.user.id !== token.userId) return null;
       yield* keepEntry(`token:${token.tokenHash}`, entry, now).pipe(Effect.ignore);
       return entry;
     },
@@ -511,15 +514,23 @@ export class SessionCache {
       now: number,
     ) {
       noteLocalChanges(changed.subjects, now);
-      const keys = changed.keys ?? [];
+      const sessions = changed.subjects.filter((subject): subject is `session:${string}` =>
+        subject.startsWith("session:"),
+      );
+      const keys = [...new Set<SessionCacheKey>([...(changed.keys ?? []), ...sessions])];
       for (const key of keys) memo.delete(key);
       const cache = yield* openCache();
       if (!cache) return;
       yield* Effect.tryPromise(() => cache.delete(changesRequest())).pipe(Effect.ignore);
-      for (const key of keys) {
-        const request = yield* entryRequest(key);
-        yield* Effect.tryPromise(() => cache.delete(request)).pipe(Effect.ignore);
-      }
+      yield* Effect.forEach(
+        keys,
+        (key) =>
+          entryRequest(key).pipe(
+            Effect.flatMap((request) => Effect.tryPromise(() => cache.delete(request))),
+            Effect.ignore,
+          ),
+        { concurrency: 6, discard: true },
+      );
     },
     (operation) => Effect.ignore(operation),
   ).bind(this);
