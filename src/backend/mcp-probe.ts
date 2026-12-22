@@ -49,6 +49,7 @@ import {
   mcpLaunchEnvironment,
   NO_MCP_TOOL_RUNTIMES,
   type ResolvedMcpServer,
+  toMcpShapeFailed,
   type UsableMcpServer,
   usableMcpServer,
 } from "./mcp-provider-shapes";
@@ -72,10 +73,12 @@ interface McpProbeResult {
 type McpProbeNeed = "sign_in" | "key";
 
 const MCP_PROBE_TOOL_NAMES = 50;
+export const MCP_PROBE_TOOL_NAME_LENGTH = 128;
 
 export interface McpProbeOutcome extends McpProbeResult {
   tools: string[];
   needs: McpProbeNeed | null;
+  scopeRefused?: true;
 }
 
 class McpProbeFailure extends Schema.TaggedError<McpProbeFailure>()("McpProbeFailure", {
@@ -103,6 +106,7 @@ export const inspectMcpServer = Effect.fnUntraced(function* (
   tools: McpToolRuntimes = NO_MCP_TOOL_RUNTIMES,
   oauth?: Pick<McpOAuthAuthority, "accessToken" | "signIn">,
   signInPlace: McpSignInPlace | null = null,
+  recordScopeRefusal?: McpOAuthAuthority["recordScopeRefusal"],
 ) {
   clearMcpCommandCache();
   return yield* Effect.acquireUseRelease(
@@ -119,7 +123,7 @@ export const inspectMcpServer = Effect.fnUntraced(function* (
                   .pipe(Effect.map((authorization) => ({ url: subject.url, authorization, proxied: false })))
             : undefined,
         );
-        return yield* probeMcpServerEffect(server, timeoutMs, signIn, signInPlace);
+        return yield* probeMcpServerEffect(server, timeoutMs, signIn, signInPlace, recordScopeRefusal);
       }),
     (signIn) => Effect.sync(() => signIn?.abandon()),
   );
@@ -445,7 +449,8 @@ const probeMcpServerEffect = Effect.fnUntraced(function* (
   timeoutMs: number,
   signIn: McpSignIn | null,
   signInPlace: McpSignInPlace | null,
-): Effect.fn.Return<McpProbeOutcome> {
+  recordScopeRefusal?: McpOAuthAuthority["recordScopeRefusal"],
+): Effect.fn.Return<McpProbeOutcome, McpShapeFailed> {
   const { config } = server;
   if (server.reason === "command_not_found" && isPaperDesktopServer(config))
     return { toolCount: 0, error: sourceText("error.backend.mcpPaperDesktopMissing"), tools: [], needs: null };
@@ -488,6 +493,20 @@ const probeMcpServerEffect = Effect.fnUntraced(function* (
     return begun.success ? yield* afterSignIn(signIn) : found(first.success);
   }
   const unexplained = seen.challenge;
+  if (
+    !signIn &&
+    recordScopeRefusal &&
+    server.authorization &&
+    unexplained?.scope !== undefined &&
+    !hasCredentialHeader(config)
+  ) {
+    const refusal = yield* recordScopeRefusal(config.url, server.authorization, unexplained.scope).pipe(
+      toMcpShapeFailed,
+    );
+    if (refusal === "unavailable")
+      return { toolCount: 0, error: sourceText("error.backend.mcpOAuthScopeUnavailable"), tools: [], needs: null };
+    return { ...failure(first.failure.cause), scopeRefused: true };
+  }
   if (!signIn && signInPlace !== null && unexplained && !hasCredentialHeader(config)) {
     const lookupMs = timeoutMs - (Date.now() - startedAt);
     if (unexplained.status === 401 && !unexplained.bearer)
@@ -770,10 +789,14 @@ const countToolsEffect = Effect.fnUntraced(function* (client: ProbeClient, check
       client.listTools(cursor === undefined ? undefined : { cursor }, { signal }),
     );
     for (const tool of page.tools) {
-      if (names.length < MCP_PROBE_TOOL_NAMES) names.push(tool.name.slice(0, 128));
+      if (names.length < MCP_PROBE_TOOL_NAMES) names.push(tool.name.slice(0, MCP_PROBE_TOOL_NAME_LENGTH));
       const reason = checkTool?.(tool.name, tool.inputSchema);
       if (reason)
-        return { count, names, unsupported: { reason, detail: tool.name.slice(0, 128) } } satisfies ListedTools;
+        return {
+          count,
+          names,
+          unsupported: { reason, detail: tool.name.slice(0, MCP_PROBE_TOOL_NAME_LENGTH) },
+        } satisfies ListedTools;
     }
     count += page.tools.length;
     if (count >= INPUT_LIMITS.mcpToolCount)

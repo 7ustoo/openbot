@@ -135,6 +135,7 @@ const REQUEST_BUSY_MS = 800;
 const REQUEST_POLL_MS = 25;
 const CHOOSER_WAIT_MS = 5_000;
 const DROP_FRAME_WAIT_MS = 1_500;
+const SCALE_PROBE_SIZE = 100;
 const DROP_FRAME_SCRIPT = "new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))";
 const NEW_PAGE_MS = 1_500;
 const NEW_PAGE_FRAME_SCRIPT = `performance.now() - (performance.getEntriesByType("navigation")[0]?.responseStart ?? 0) < ${NEW_PAGE_MS} && ${DROP_FRAME_SCRIPT}`;
@@ -383,6 +384,27 @@ const PAGE_COPY_SCRIPT = `(() => {
   }
   return new Promise((resolve) => { state.waits.push(resolve); });
 })()`;
+
+function sameShape(size: { width: number; height: number }, cssSize: { width: number; height: number }): boolean {
+  return (
+    Math.abs(size.width * cssSize.height - size.height * cssSize.width) <=
+    Math.max(size.width, size.height, cssSize.width, cssSize.height)
+  );
+}
+
+function fitsInside(
+  size: { width: number; height: number },
+  cssSize: { width: number; height: number },
+  roundingSlack = 0,
+): boolean {
+  return size.width <= cssSize.width + roundingSlack && size.height <= cssSize.height + roundingSlack;
+}
+
+function fitWithin(size: { width: number; height: number }, cssSize: { width: number; height: number }) {
+  if (sameShape(size, cssSize)) return cssSize;
+  const scale = Math.min(cssSize.width / size.width, cssSize.height / size.height);
+  return { width: Math.max(1, Math.round(size.width * scale)), height: Math.max(1, Math.round(size.height * scale)) };
+}
 
 function pageCopies(send: SendCommand, onPageCopy: (text: string) => void): Effect.Effect<never> {
   return Effect.forever(
@@ -2636,13 +2658,37 @@ export class BrowserCdpEngine {
       cssSize = { width: Math.round(clip.width / zoom), height: Math.round(clip.height / zoom) };
     }
     return yield* Effect.gen({ self: this }, function* () {
-      const image = this.#tabRecording
+      let image = this.#tabRecording
         ? yield* this.#recordingCaptureEffect(send, clip)
         : yield* browserCall(() => this.#contents.capturePage(clip));
       if (!cssPixels || !cssSize || cssSize.width < 1 || cssSize.height < 1) return image;
+      const viewport = cssSize;
+      if (environment && !fill && !clip && !this.#tabRecording && !sameShape(image.getSize(), viewport)) {
+        const probe = yield* browserCall(() =>
+          this.#contents.capturePage({ x: 0, y: 0, width: SCALE_PROBE_SIZE, height: SCALE_PROBE_SIZE }),
+        );
+        const pixelsPerCss =
+          (Math.max(SCALE_PROBE_SIZE, probe.getSize().width) / SCALE_PROBE_SIZE) * this.#contents.getZoomFactor();
+        const inCss = (capture: NativeImage) => ({
+          width: Math.round(capture.getSize().width / pixelsPerCss),
+          height: Math.round(capture.getSize().height / pixelsPerCss),
+        });
+        if (!fitsInside(inCss(image), viewport, 1)) {
+          const current = this.#appliedEnvironment(this.#environment);
+          yield* current ? this.#applyEnvironmentEffect(send, current) : this.#clearEnvironmentEffect(send);
+          image = yield* browserCall(() => this.#contents.capturePage());
+        }
+        if (!sameShape(image.getSize(), viewport)) {
+          const cut = inCss(image);
+          if (!fitsInside(cut, viewport, 1)) {
+            return yield* browserFailure(new Error(sourceText("error.backend.browserScreenshotViewportCut")));
+          }
+          return cut.width === image.getSize().width ? image : image.resize({ ...cut, quality: "good" });
+        }
+      }
       const size = image.getSize();
-      if (size.width <= cssSize.width && size.height <= cssSize.height) return image;
-      return image.resize({ ...cssSize, quality: "good" });
+      if (size.width < 1 || size.height < 1 || fitsInside(size, viewport)) return image;
+      return image.resize({ ...fitWithin(size, viewport), quality: "good" });
     }).pipe(
       Effect.ensuring(
         Effect.gen({ self: this }, function* () {
