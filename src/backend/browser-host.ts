@@ -3157,7 +3157,13 @@ export class BrowserHost {
         this.#controls.updateTab(params, tab.id);
         const settledRead = Effect.gen({ self: this }, function* () {
           yield* this.#enqueue(tab.id, (current, keepQueueBlocked) =>
-            settleOpenedPage(current, startedAt, keepQueueBlocked),
+            boundEngineOperation(
+              current,
+              current.engine.settle(AGENT_OPEN_SETTLE_MS, startedAt),
+              AGENT_OPEN_SETTLE_MS,
+              "Browser open timed out.",
+              keepQueueBlocked,
+            ),
           ).pipe(Effect.ignore);
           let read = yield* Effect.result(this.#finalStepsSnapshot(params, tab.id));
           for (
@@ -5955,24 +5961,6 @@ function signInEnded(protection: NonNullable<BrowserHostTab["secret"]>): boolean
 function reloadWithGet(tab: BrowserHostTab): Effect.Effect<void, BrowserOperationError> {
   return navigateAndWait(tab.contents, () => tab.contents.loadURL(currentTabUrl(tab), browserLoadOptions()));
 }
-
-const settleOpenedPage = Effect.fn("BrowserHost.settleOpenedPage")(function* (
-  tab: BrowserHostTab,
-  startedAt: number,
-  keepQueueBlocked: KeepQueueBlocked,
-) {
-  const settling = yield* Effect.forkIn(tab.engine.settle(AGENT_OPEN_SETTLE_MS, startedAt), tab.scope, {
-    startImmediately: true,
-  });
-  yield* Fiber.join(settling).pipe(
-    Effect.onInterrupt(() =>
-      Effect.sync(() => {
-        if (tab.engine.cancelPendingCommands()) settling.interruptUnsafe();
-        keepQueueBlocked(Fiber.await(settling));
-      }),
-    ),
-  );
-});
 
 const readUntilDialog = Effect.fn("BrowserHost.readUntilDialog")(function* <A>(
   tab: BrowserHostTab,

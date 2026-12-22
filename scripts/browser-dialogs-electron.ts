@@ -91,6 +91,14 @@ const server = createServer((request, response) => {
     response.end(
       "<!doctype html><title>busy</title><script>setTimeout(() => { while (true) {} }, 50)</script><img src='/stall'>",
     );
+  else if (request.url === "/held-at-load")
+    response.end(
+      "<!doctype html><title>held</title><script>addEventListener('load', () => { while (true) {} })</script>",
+    );
+  else if (request.url === "/held-by-request")
+    response.end(
+      "<!doctype html><title>held</title><script>setTimeout(() => { const wait = new XMLHttpRequest(); wait.open('GET', '/stall', false); wait.send(); })</script>",
+    );
   else if (request.url === "/redirect-to-ask")
     response.end(
       "<!doctype html><title>start</title><p>First</p><script>setTimeout(() => { location.href = '/ask-then-rest' }, 360)</script>",
@@ -713,18 +721,30 @@ async function main(): Promise<void> {
     {
       phase("open-deadline-busy-page");
       const held = await runCauseEffect(host.open(`${origin}/person-${++sequence}`));
+      const openHeldPage = async (path: string) => {
+        const opened = await call("open", { url: `${origin}${path}` });
+        assert.equal(opened.success, true, text(opened));
+        const result = z
+          .object({ tab: z.object({ id: z.string() }), snapshotError: z.string() })
+          .parse(JSON.parse(text(opened)));
+        assert.match(result.snapshotError, /The page does not answer/);
+        assert.equal((await call("close_tab", { tabId: result.tab.id })).success, true);
+      };
       const [busy, stopped] = await Promise.all([
         call("open", { url: `${origin}/busy` }),
         runCauseEffect(host.loadUrl(held.id, `${origin}/busy`)).then(
           () => "loaded",
           (error: unknown) => String(error),
         ),
+        openHeldPage("/held-at-load"),
+        openHeldPage("/held-by-request"),
       ]);
       assert.equal(busy.success, true, text(busy));
       assert.match(text(busy), /"loading":true/);
       assert.match(stopped, /Navigation timed out/);
       phase("cases");
       recordCases("open-returns-at-deadline-on-busy-page");
+      recordCases("open-returns-error-when-a-script-holds-the-page");
     }
 
     {

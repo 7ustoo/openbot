@@ -952,7 +952,10 @@ stays until the load ends, at most 500 ms after `dom-ready`: a slow image must n
 waits of `open` that a dialog can interrupt use `waitForLoadEnd`, which never stops the page. `open`
 sends `Page.enable` only after `loadURL` starts, because a tab with no page yet answers no CDP command.
 When a load time limit stops the page, `navigateAndWait` waits at most 2 s for its stop event: a page that a
-dialog or a busy script holds sends none, and `open` waited until the tab closed (#17955).
+dialog or a busy script holds sends none, and `open` waited until the tab closed (#17955). The settle step
+of `open` has its own 5 s limit from outside (`boundEngineOperation`): a page whose script holds it
+answers no CDP command, so the deadline inside `settle` never ran. `open` then tries to read the page
+once more and returns the tab with a `snapshotError`.
 
 Electron shows its own box for the same dialog, after the CDP event. After the CDP answer, the engine
 emits Electron's internal `-cancel-dialogs` on the tab, which aborts the box without its callback. The
