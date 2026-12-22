@@ -32,6 +32,13 @@ export function onNiriDesktop(environment: NodeJS.ProcessEnv): boolean {
   return Boolean(environment.NIRI_SOCKET?.trim()) || currentDesktopNames(environment).includes("niri");
 }
 
+export function onI3Desktop(environment: NodeJS.ProcessEnv): boolean {
+  const swayAlsoSetsI3Socket = Boolean(environment.SWAYSOCK?.trim());
+  return (
+    (Boolean(environment.I3SOCK?.trim()) && !swayAlsoSetsI3Socket) || currentDesktopNames(environment).includes("i3")
+  );
+}
+
 export const onTilingLinuxDesktop = isTilingLinuxDesktop(process.platform, process.env);
 
 const NO_MINIMUM_SIZE = { minWidth: 0, minHeight: 0 } as const;
