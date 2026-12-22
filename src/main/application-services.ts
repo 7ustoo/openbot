@@ -3072,6 +3072,7 @@ export async function createApplicationServices({
     extraRoutineSources: () => (workflowTriggers ? [workflowTriggers] : []),
     channelPersonAgentLevel: (personId, agentId) => host.channelPersonAgentLevel(personId, agentId),
     channelRemotePerson: (personId) => host.channelPersonIsRemote(personId),
+    sentFromThisApp: (sender) => host.sentFromThisApp(sender),
     deleteWithRevokedApproval: (agentId, remove) =>
       Effect.suspend(() => {
         const workflowIds = workflowStore.workflowsOfAgent(agentId);

@@ -729,6 +729,7 @@ export interface OpenBotToolRouterOptions {
   clientBrowser?: ClientBrowser | null | undefined;
   clientComputer?: ClientComputer | null | undefined;
   fromChrome?: ((deliveryId: string) => boolean) | undefined;
+  sentHere?: ((deliveryId: string) => boolean) | undefined;
   hooks: OpenBotToolRouterHooks;
 }
 
@@ -798,6 +799,7 @@ export class OpenBotToolRouter {
   readonly #clientBrowser: ClientBrowser | null;
   readonly #clientComputer: ClientComputer | null;
   readonly #fromChrome: (deliveryId: string) => boolean;
+  readonly #sentHere: (deliveryId: string) => boolean;
   readonly #attachments: AttachmentGateway;
   readonly #channels: ChannelService;
   readonly #messaging: MessagingThreads;
@@ -890,6 +892,7 @@ export class OpenBotToolRouter {
     this.#clientBrowser = options.clientBrowser ?? null;
     this.#clientComputer = options.clientComputer ?? null;
     this.#fromChrome = options.fromChrome ?? (() => false);
+    this.#sentHere = options.sentHere ?? (() => false);
     this.#attachments = options.attachments;
     this.#channels = options.channels;
     this.#messaging = options.messaging;
@@ -1361,6 +1364,7 @@ export class OpenBotToolRouter {
                 { id: agentId, name: agent.name },
                 toolRequest.params.arguments,
                 this.#channels.store.channelForThread(threadId) ? "channel" : "chat",
+                this.#allSentHere(agentId, toolRequest.params.turnId),
               ).pipe(Effect.raceFirst(requestAborted(signal)));
               if (!signal?.aborted && client.running)
                 client.respond(toolRequest.id, this.#observeTool(toolRequest.params, result));
@@ -4463,6 +4467,11 @@ export class OpenBotToolRouter {
     if (members.size > 1) return null;
     const [memberId] = [...members];
     return memberId === undefined ? [] : [memberId];
+  }
+
+  #allSentHere(agentId: string, turnId: string): boolean {
+    const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
+    return deliveries.length > 0 && deliveries.every(({ delivery }) => this.#sentHere(delivery.id));
   }
 
   #chromeRequesters(agentId: string, turnId: string): string[] {
