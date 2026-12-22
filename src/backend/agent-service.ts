@@ -10216,10 +10216,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ),
       );
     const snapshot = this.#conversation.executionSnapshot(task.threadId);
-    const message = snapshot?.messages.find((candidate) => candidate.id === delivery.id);
-    if (snapshot && message) {
-      message.status = "completed";
-      this.#mailboxSync.syncDeliveryMessage(snapshot, delivery.id);
+    const kept = snapshot?.messages.findIndex((candidate) => candidate.id === delivery.id) ?? -1;
+    if (snapshot && kept >= 0) {
+      snapshot.messages.splice(kept, 1);
       this.#conversation.emitConversation(snapshot);
     }
     this.#tasks.changed(input.agentId);
