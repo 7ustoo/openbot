@@ -743,6 +743,48 @@ try {
     String(report.providerExit.skipTurns),
   );
 
+  const cutBeforeNoStart = await closeDuringRun(orders.id, once.id);
+  makeDueWhileClosed(service.database.path, once.id);
+  await writeFile(fakeNoStart, "");
+  service = open();
+  await runCauseEffect(service.agents.initialize());
+  const waitingForStart = await waitFor(
+    "the newer slot to wait while no provider starts",
+    () => newerRun(orders.id, once.id, cutBeforeNoStart),
+    10_000,
+  );
+  await close(service);
+  const turnsWithoutProvider = turns(ONCE_INSTRUCTION).length;
+  await rm(fakeNoStart);
+  service = open();
+  await runCauseEffect(service.agents.initialize());
+  await checkNewerSlotRuns(
+    "No provider starts",
+    orders.id,
+    once.id,
+    cutBeforeNoStart,
+    waitingForStart,
+    turnsWithoutProvider,
+  );
+
+  for (const { name, gate } of [
+    { name: "Slow provider start", gate: fakeStartGate },
+    { name: "Slow recovery", gate: fakeHistoryGate },
+  ]) {
+    const cut = await closeDuringRun(orders.id, once.id);
+    makeDueWhileClosed(service.database.path, once.id);
+    await writeFile(gate, "");
+    service = open();
+    const initialized = runCauseEffect(service.agents.initialize());
+    await waitFor(`the gate (${name})`, () => gateReached(gate), 20_000);
+    service.agents.armRoutines();
+    const waiting = await waitFor(`the newer slot to wait (${name})`, () => newerRun(orders.id, once.id, cut), 10_000);
+    const turnsAtGate = turns(ONCE_INSTRUCTION).length;
+    await rm(gate);
+    await initialized;
+    await checkNewerSlotRuns(name, orders.id, once.id, cut, waiting, turnsAtGate);
+  }
+
   const invoices = await createAgent("Invoices");
   await waitFor("the Invoices chat turn to end", () => idle(service, invoices.id), 60_000);
   const threadRoutine = service.agents.createRoutine({
@@ -855,48 +897,6 @@ try {
     deletedRunStatus,
   );
   pass("The deleted thread routine run is not retried", deletedTurns === 1, String(deletedTurns));
-
-  const cutBeforeNoStart = await closeDuringRun(orders.id, once.id);
-  makeDueWhileClosed(service.database.path, once.id);
-  await writeFile(fakeNoStart, "");
-  service = open();
-  await runCauseEffect(service.agents.initialize());
-  const waitingForStart = await waitFor(
-    "the newer slot to wait while no provider starts",
-    () => newerRun(orders.id, once.id, cutBeforeNoStart),
-    10_000,
-  );
-  await close(service);
-  const turnsWithoutProvider = turns(ONCE_INSTRUCTION).length;
-  await rm(fakeNoStart);
-  service = open();
-  await runCauseEffect(service.agents.initialize());
-  await checkNewerSlotRuns(
-    "No provider starts",
-    orders.id,
-    once.id,
-    cutBeforeNoStart,
-    waitingForStart,
-    turnsWithoutProvider,
-  );
-
-  for (const { name, gate } of [
-    { name: "Slow provider start", gate: fakeStartGate },
-    { name: "Slow recovery", gate: fakeHistoryGate },
-  ]) {
-    const cut = await closeDuringRun(orders.id, once.id);
-    makeDueWhileClosed(service.database.path, once.id);
-    await writeFile(gate, "");
-    service = open();
-    const initialized = runCauseEffect(service.agents.initialize());
-    await waitFor(`the gate (${name})`, () => gateReached(gate), 20_000);
-    service.agents.armRoutines();
-    const waiting = await waitFor(`the newer slot to wait (${name})`, () => newerRun(orders.id, once.id, cut), 10_000);
-    const turnsAtGate = turns(ONCE_INSTRUCTION).length;
-    await rm(gate);
-    await initialized;
-    await checkNewerSlotRuns(name, orders.id, once.id, cut, waiting, turnsAtGate);
-  }
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

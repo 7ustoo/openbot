@@ -9687,7 +9687,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         true,
       );
       return endContinuation.pipe(
-        Effect.andThen(executionThreadId ? stop : this.#steerAfterFailedStop(agentId, null, turnId, stop)),
+        Effect.andThen(
+          executionThreadId && taskId === null ? stop : this.#steerAfterFailedStop(agentId, taskId, turnId, stop),
+        ),
       );
     }).pipe(Effect.asVoid);
   }
