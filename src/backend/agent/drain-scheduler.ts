@@ -1202,7 +1202,7 @@ export class DrainScheduler {
       let acceptRoutineContext: (() => void) | undefined;
       const firstUserDelivery = batch.find((item) => item.delivery.sender.kind === "user")?.delivery;
       const localTimeNote =
-        firstUserDelivery && planNote === undefined && execution?.text === undefined
+        firstUserDelivery && !reminder && planNote === undefined && execution?.text === undefined
           ? messageLocalTimeNote(firstUserDelivery, this.#routines.userTimezoneForDelivery(firstUserDelivery.id))
           : null;
       const sentStopNotes = new Map<string, StopNote>();
