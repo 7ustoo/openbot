@@ -2411,8 +2411,10 @@ opens a dialog for the page. The frame has no fullscreen permission, so the fram
 standard Fullscreen API (`requestFullscreen`, `exitFullscreen`, `fullscreenElement`,
 `fullscreenEnabled`, `fullscreenchange` and the `webkit` forms) with `ui/request-display-mode`. A
 request from that API has `fill: true`, and the page then fills the whole window. The script marks
-the element with `data-openbot-fullscreen`, and the base styles make it fill the frame. The promise
-rejects when the app stays inline. Escape leaves this full screen also when the page cancels the key.
+the element with `data-openbot-fullscreen`, and the base styles make it fill the frame. An element
+inside the page also goes in the top layer of the frame as a manual popover, so an ancestor with a
+`transform` or a `backdrop-filter` does not hold it; the script restores its `popover` attribute on
+exit, and exits when the page removes the element. The promise rejects when the app stays inline. Escape leaves this full screen also when the page cancels the key.
 Only the renderer's allowlist of shortcuts (`chat-visual-shortcuts.ts`)
 leaves the page, as a key event on the frame element. Mobile runs the
 page in its own react-native-webview `WebView` (`html-page-view.native.tsx`), in the chat at the agent's

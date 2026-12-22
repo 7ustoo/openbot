@@ -391,6 +391,8 @@ const BASE_STYLE = [
   "box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;",
   "min-height:0!important;max-width:none!important;max-height:none!important;transform:none!important;",
   "object-fit:contain;z-index:2147483647}",
+  "@layer openbot-fullscreen{[data-openbot-fullscreen][popover]{border:0;padding:0;color:inherit;background:transparent}",
+  "[data-openbot-fullscreen]::backdrop{background:#000}}",
 ].join("");
 
 const STORAGE_STAND_IN_QUOTA = 5 * 1_024 * 1_024;
@@ -444,7 +446,15 @@ const pending=new Map();
 const request=(method,params)=>new Promise((resolve,reject)=>{const id=nextId++;pending.set(id,{resolve,reject});send({id,method,params});});
 let fullscreenTarget=null;
 const fullscreenChanged=(target)=>{for(const type of ["fullscreenchange","webkitfullscreenchange"])(target.isConnected?target:document).dispatchEvent(new Event(type,{bubbles:true,composed:true}));};
-const mark=(target,on)=>{try{if(on)target.setAttribute("data-openbot-fullscreen","");else target.removeAttribute("data-openbot-fullscreen");}catch{}};
+let lowerTarget=null;
+const raise=(target)=>{
+if(target===root||target===document.body||target.getRootNode()!==document||typeof target.showPopover!=="function"||target.matches(":popover-open,:modal"))return;
+const before=target.getAttribute("popover");
+const watcher=new MutationObserver(()=>{if(!target.matches(":popover-open"))void request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}).then(leaveFullscreen,leaveFullscreen);});
+lowerTarget=()=>{lowerTarget=null;watcher.disconnect();target.removeAttribute("popover");if(before!==null)target.setAttribute("popover",before);};
+try{target.setAttribute("popover","manual");target.showPopover();watcher.observe(root,{childList:true,subtree:true});}catch{lowerTarget();}
+};
+const mark=(target,on)=>{try{if(on){target.setAttribute("data-openbot-fullscreen","");raise(target);}else{if(lowerTarget)lowerTarget();target.removeAttribute("data-openbot-fullscreen");}}catch{}};
 const leaveFullscreen=()=>{const target=fullscreenTarget;if(!target)return;fullscreenTarget=null;mark(target,false);fullscreenChanged(target);};
 addEventListener("message",(event)=>{
 const data=event.data;
