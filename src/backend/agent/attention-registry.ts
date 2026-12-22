@@ -62,7 +62,13 @@ import { Deferred, Effect, Option, Result, Schema } from "effect";
 import { getDomain } from "tldts";
 import type { AgentApiKeys, SavedApiKey } from "../agent-api-keys";
 import type { AgentClient, AgentProvider } from "../agent-client";
-import { type BrowserOperationError, browserFailure, secureInputFailure } from "../browser-effects";
+import {
+  type BrowserOperationError,
+  browserFailure,
+  SECURE_INPUT_ADDRESS_BLOCKED,
+  SECURE_INPUT_CAUSE_UNKNOWN,
+  secureInputFailure,
+} from "../browser-effects";
 import type { AgentScriptTab, PreparedBrowserSecret } from "../browser-host";
 import type { BrowserCardVault } from "../browser-tool-actions";
 import { repairBrowserToolInput } from "../browser-tool-input";
@@ -165,6 +171,7 @@ import {
 } from "./prompts";
 import { compactRuntimeApproval, compactRuntimeQuestion } from "./runtime-snapshot";
 import { isDynamicToolCall } from "./thread-items";
+import { welcomeAnswerMessageId } from "./welcome-answer";
 
 const logger = createOpenBotLogger("attention-registry");
 
@@ -1660,12 +1667,14 @@ export class AttentionRegistry {
       secret.cancel();
     } else {
       pending.submitting = true;
+      let retryStep: string | undefined;
       const outcome = yield* secret.submit(input.secret, pending.vaultLoginId !== undefined, vaultCode).pipe(
         Effect.catch((error) =>
           Effect.sync(() => {
-            const reason = secureInputFailure(error) ?? "";
-            logger.warn("Unable to complete the secure browser input", { reason: reason || "unknown" });
-            pending.secureInputFailed = reason;
+            const failure = secureInputFailure(error);
+            logger.warn("Unable to complete the secure browser input", { reason: failure?.reason ?? "unknown" });
+            pending.secureInputFailed = failure?.reason ?? "";
+            retryStep = failure?.retryStep;
             return "takeover" as const;
           }),
         ),
@@ -1676,7 +1685,8 @@ export class AttentionRegistry {
         ),
       );
       if (this.#takeovers.get(input.requestId) !== pending) return;
-      if (outcome !== "takeover") {
+      if (outcome === "address-blocked") pending.secureInputFailed = SECURE_INPUT_ADDRESS_BLOCKED;
+      else if (outcome !== "takeover") {
         if (outcome !== "submitted") {
           const method = getString(pending.params.arguments, "method");
           pending.clearedCode = {
@@ -1695,10 +1705,11 @@ export class AttentionRegistry {
         return;
       }
       if (pending.vaultLoginId !== undefined && this.#routines.runsTurn(pending.request.turnId)) {
-        const reason = pending.secureInputFailed ? ` ${pending.secureInputFailed}` : "";
+        const cause = pending.secureInputFailed || SECURE_INPUT_CAUSE_UNKNOWN;
+        const reason = retryStep ? `${cause} ${retryStep}` : cause;
         pending.resolve(
           browserTakeoverError(
-            `OpenBot could not finish filling saved login ${pending.vaultLoginId}.${reason} ${ROUTINE_SAVED_LOGIN_NOT_FILLED}`,
+            `OpenBot could not finish filling saved login ${pending.vaultLoginId}. ${reason} ${ROUTINE_SAVED_LOGIN_NOT_FILLED}`,
           ),
         );
         this.#resolveBrowserTakeover(input.requestId, pending, "cancel");
@@ -4024,7 +4035,7 @@ export class AttentionRegistry {
     const inTurn = snapshot.messages.filter((message) => message.turnId === pending.turnId);
     const welcomeTurn = inTurn.some((message) => message.itemType === AGENT_WELCOME_ITEM_TYPE);
     const firstQuestion = inTurn.find((message) => message.questionPrompt)?.id === pending.messageId;
-    const id = `welcome-answer:${pending.turnId}:${String(pending.id)}`;
+    const id = welcomeAnswerMessageId(pending.turnId, pending.id);
     if (!welcomeTurn || !firstQuestion || inTurn.some((message) => message.id === id)) return;
     snapshot.messages.push({
       id,
@@ -4054,6 +4065,14 @@ function welcomeAnswerText(questions: AgentPromptQuestion[], resolution: AgentPr
   return response?.status === "answered" && response.answers ? response.answers.join(", ").trim() : "";
 }
 
+function adminActionIds({ spec, confirmed }: SurfacedUiBlock): string[] {
+  if (spec.type !== "confirm") return [];
+  const ids = spec.actions.map((action) => action.id);
+  const alternative = confirmed?.alternative?.actionId;
+  if (confirmed?.members) return ids.filter((id) => id === alternative);
+  return ids.filter((id) => id === confirmed?.actionId || id === alternative || uiBlockActionIsPrivileged(spec, id));
+}
+
 function pendingUiBlock(block: SurfacedUiBlock, autoAnswer?: UiBlockAutoAnswer) {
   const { blockId, spec, location, vault, health, apiKey } = block;
   const state: UiBlockState = { status: "pending" };
@@ -4063,6 +4082,8 @@ function pendingUiBlock(block: SurfacedUiBlock, autoAnswer?: UiBlockAutoAnswer) 
   if (location) visible.location = true;
   if (vault) visible.vault = { kind: vault.kind };
   if (apiKey?.vault) visible.apiKey = true;
+  const adminOnly = adminActionIds(block);
+  if (adminOnly.length > 0) visible.adminActionIds = adminOnly;
   return normalizeConversationUiBlock(visible);
 }
 

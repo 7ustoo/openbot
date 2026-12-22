@@ -253,6 +253,8 @@ export const messages = {
   "error.backend.interruptSharedWork":
     "يعمل دور هذا الوكيل على رسالتك وأيضًا على رسالة من المستخدم أو من وكيل آخر. المستخدم وحده يمكنه إيقافه، باستخدام إيقاف الوكيل في محادثة ذلك الوكيل.",
   "error.backend.interruptStarting": "لا يزال هذا الوكيل يبدأ دورًا. حاول مرة أخرى بعد بدء الدور.",
+  "error.backend.interruptStartingCancelled":
+    "أُلغيت طلباتك في قائمة الانتظار. لا يزال الدور قيد البدء. لإيقافه، حاول مرة أخرى بعد أن يبدأ.",
   "error.backend.interruptNoSession": "لا يمكن لـ OpenBot مقاطعة هذا الوكيل لأن جلسة المزوّد غير متاحة.",
   "error.backend.memoryTextRequired": "يلزم نص الذكرى.",
   "error.backend.memoryTextTooLong": "نص الذكرى طويل جدًا.",
@@ -296,6 +298,8 @@ export const messages = {
     "لم يقبل الخادم تسجيل الدخول. سجّل الدخول مرة أخرى. إذا استمرت المشكلة، فتأكد من أن حسابك على نفس الموقع أو المنطقة التي يستخدمها هذا التطبيق.",
   "error.backend.mcpSignInAccountRefused":
     "رفض الخادم الحساب الذي سجّلت الدخول به. تحقّق من أن هذا الحساب يمكنه استخدام الخدمة. لاستخدام حساب آخر، سجّل الخروج ثم سجّل الدخول مرة أخرى.",
+  "error.backend.mcpSignInUnsavedAccountRefused":
+    "رفض الخادم هذا الحساب. تحقق من أن الحساب لديه صلاحية الوصول، أو بدّل الحساب في المتصفح وحاول مرة أخرى.",
   "error.backend.mcpSignInClientRefused":
     "لم يقبل خادم تسجيل الدخول OpenBot عند إكمال تسجيل الدخول. سجّل الدخول مرة أخرى: سيسجّل OpenBot لدى الخادم مرة أخرى.",
   "error.backend.googleSignInNeedsAccount":

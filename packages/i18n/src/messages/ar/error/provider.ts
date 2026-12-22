@@ -6,6 +6,10 @@ export const messages = {
     "تعذّر على OpenBot تسجيل خوادم MCP في إعدادات Codex. تأكد من أن ملف config.toml الخاص بـ Codex صالح وقابل للكتابة، ثم أعد تشغيل OpenBot.",
   "error.provider.computerUseConfig":
     "تعذّر على OpenBot تسجيل التحكم في الحاسوب في إعدادات Codex. تأكد من أن ملف config.toml الخاص بـ Codex صالح وقابل للكتابة، ثم أعد تشغيل OpenBot. يمكنك إيقاف التحكم في الحاسوب في إعدادات الزميل للمتابعة بدونه.",
+  "error.provider.codexSettingsRefused":
+    "لم يقبل Codex إعداداته. صحّح المشكلة أدناه، ثم أرسل الرسالة مرة أخرى.\n{detail}",
+  "error.provider.codexComputerUseSettingsRefused":
+    "لم يقبل Codex إعداداته. صحّح المشكلة أدناه، ثم أرسل الرسالة مرة أخرى.\n{detail}\nيمكنك إيقاف التحكم في الحاسوب في إعدادات الزميل للمتابعة بدونه.",
   "error.provider.codexUnresponsive": "توقف Codex عن الاستجابة، لذا أنهى OpenBot عمليته.",
   "error.provider.acpUnresponsive": "لم يستجب {provider} في الوقت المحدد، لذا أنهى OpenBot عمليته.",
   "error.provider.acpSignInLost": "فقد {provider} تسجيل دخوله، لذا أنهى OpenBot عمليته. أرسل رسالتك مرة أخرى.",
@@ -18,6 +22,8 @@ export const messages = {
     "لم يحمّل {provider} أدوات OpenBot، لذا لا يمكن لهذا الوكيل استخدامها أو الوصول إلى زملائه. قد تحظر سياسة فريق {provider} خوادم MCP المحلية. اطلب من مسؤول فريقك السماح بها، ثم أعد المحاولة.",
   "error.provider.acpToolsNotLoaded":
     "شغّل {provider} هذه الرسالة بدون أدوات OpenBot، لذا لم يتمكن الوكيل من الوصول إلى زملائه أو استخدام المتصفح أو إرفاق الملفات. أعد المحاولة.",
+  "error.provider.acpToolsMissingInChat":
+    "لم يحمّل {provider} أدوات OpenBot في هذه المحادثة، لذا لا يستطيع الوكيل هنا الوصول إلى زملائه أو استخدام المتصفح أو إرفاق الملفات. ابدأ محادثة جديدة لتحميلها مرة أخرى.",
   "error.provider.acpOwnMcpServerFailed":
     "تعذّر على {provider} تشغيل خادم MCP {name}، لذا توقّف الرد. هذا الخادم موجود في إعدادات {provider} الخاصة بك، وليس في OpenBot. أزِل الخادم من هناك أو أصلحه، ثم ابدأ محادثة جديدة.",
   "error.provider.endpointsReadOnly":
@@ -465,6 +471,10 @@ export const messages = {
     "لا يوجد رصيد API في مفتاح Anthropic API. لا تدفع خطة Claude مقابل الطلبات التي تستخدم مفتاح API. أضف رصيدًا في Anthropic Console، أو سجّل الدخول إلى Claude في الإعدادات واختر حساب Claude في قائمة نموذج الوكيل.",
   "error.provider.claudeAccountNoCredit":
     "رصيد حسابك على Claude منخفض جدًا. بعض الطلبات، مثل الوضع السريع، تستخدم أرصدة الاستخدام حتى إذا بقي استخدام في خطة Claude. أضف أرصدة استخدام في حسابك على Claude، أو اختر نموذجًا آخر في قائمة نموذج الوكيل.",
+  "error.provider.claudeEnvTokenRefused":
+    "رفض Claude رمز تسجيل الدخول في CLAUDE_CODE_OAUTH_TOKEN. تسجيل الدخول مرة أخرى لا يحل محله. احذف المتغير أو استبدله في البيئة أو في إعدادات Claude Code على الكمبيوتر الذي يشغّل OpenBot، ثم أعد تشغيل OpenBot.",
+  "error.provider.claudeEnvTokenRefusedSetting":
+    "رفض Claude رمز تسجيل الدخول في CLAUDE_CODE_OAUTH_TOKEN، في قسم البيئة في إعدادات Claude. تسجيل الدخول مرة أخرى لا يحل محله. احذف المتغير أو استبدله هناك، ثم أرسل رسالتك مرة أخرى.",
   "error.provider.claudeExternalApiKeyRefused":
     "يستخدم Claude Code مفتاح Anthropic API غير صالح بدلًا من خطة Claude الخاصة بك. أزل المفتاح من إعدادات Claude Code أو من متغيرات البيئة، ثم أعد تشغيل OpenBot.",
   "error.provider.claudeCustomEndpointBilling":
@@ -479,6 +489,8 @@ export const messages = {
     "لم يقبل النموذج هذه الدردشة، لأن سجلها المحفوظ يحتوي على نتيجتين لاستدعاء أداة واحد. بدأ OpenBot جلسة {provider} جديدة بسجل الدردشة. أعد المحاولة.",
   "error.provider.codexHistoryItemMissing":
     "لم يتمكن Codex من متابعة هذه الدردشة، لأن عنصرًا في سجله المحفوظ مفقود. بدأ OpenBot جلسة Codex جديدة بسجل الدردشة. أعد المحاولة.",
+  "error.provider.codexHistoryStepIncomplete":
+    "لم يتمكن Codex من متابعة هذه الدردشة، لأن خطوة في سجله المحفوظ غير مكتملة. ستذهب رسالتك التالية إلى جلسة Codex جديدة بسجل الدردشة. أعد المحاولة.",
   "error.provider.codexRequestRefused":
     "رفض {provider} طلب هذه الدردشة ولم يذكر السبب. قد يحدث هذا في دردشة طويلة تحتوي على صور كثيرة. بدأ OpenBot جلسة {provider} جديدة مع سجل الدردشة. حاول مرة أخرى.",
   "error.provider.codexSafetyBlocked":
@@ -495,6 +507,14 @@ export const messages = {
     "حظر {provider} هذه الرسالة بسبب قواعد الأمان الخاصة به. لم يعد الوكيل يرى هذه الرسالة، لذلك لن تمنع رسائلك التالية. أرسل طلبك مرة أخرى بكلمات مختلفة.",
   "error.provider.claudeSafetyBlockedKept":
     "حظر {provider} هذه الرسالة بسبب قواعد الأمان الخاصة به. إذا حظر {provider} رسائلك التالية أيضًا، فابدأ دردشة جديدة.",
+  "error.provider.claudeSafetyBlockedDroppedAdvice":
+    "حظر {provider} هذه الرسالة بسبب قواعد الأمان الخاصة به. لم يعد الوكيل يرى هذه الرسالة. أرسل طلبك مرة أخرى بكلمات مختلفة. إذا حظر {provider} رسائلك التالية أيضًا، فابدأ دردشة جديدة.",
+  "error.provider.claudeSafetyBlockedKeptAdvice":
+    "حظر {provider} هذه الرسالة بسبب قواعد الأمان الخاصة به. أرسل طلبك مرة أخرى بكلمات مختلفة. إذا حظر {provider} رسائلك التالية أيضًا، فابدأ دردشة جديدة.",
+  "error.provider.claudeSafetyBlockedThreadAdvice":
+    "حظر {provider} هذه الرسالة بسبب قواعد الأمان الخاصة به. أرسل طلبك مرة أخرى بكلمات مختلفة. إذا حظر {provider} رسائلك التالية أيضًا، فاستخدم سلسلة جانبية جديدة، أو ابدأ محادثة جديدة من إعدادات القناة.",
+  "error.provider.claudeSafetyBlockedLinkedChatAdvice":
+    "حظر {provider} هذه الرسالة بسبب قواعد الأمان الخاصة به. أرسل طلبك مرة أخرى بكلمات مختلفة. إذا حظر {provider} رسائلك التالية أيضًا، فاختر مزوّدًا آخر للوكيل.",
   "error.provider.codexAudioRefused":
     "لا يستطيع هذا النموذج الاستماع إلى الصوت، لذلك لم يقبل الصوت في هذه الدردشة. بدأ OpenBot جلسة Codex جديدة مع سجل الدردشة. للمتابعة، أرسل طلبك مرة أخرى واطلب من الوكيل أن يعمل بدون الصوت. لفحص الصوت، اختر في قائمة نموذج الوكيل نموذجًا يستطيع الاستماع إلى الصوت.",
   "error.provider.codexAudioUnreadable":
@@ -511,6 +531,8 @@ export const messages = {
     "لم يقبل النموذج هذه الدردشة مرة أخرى: فيها صور كثيرة جدًا. تفتح مهمة واحدة صورًا أكثر مما يقبله هذا النموذج، لذلك لا تساعد جلسة جديدة. اختر دردشة جديدة واطلب من الوكيل أن يفتح صورًا أقل في كل خطوة، أو اختر نموذجًا يقبل صورًا أكثر.",
   "error.provider.imageUnreadable":
     "لم يتمكن النموذج من قراءة صورة في هذه الدردشة. بدأ OpenBot جلسة {provider} جديدة مع سجل الدردشة. حاول مرة أخرى. إذا أرسلت صورة، فأرسل صورة أخرى.",
+  "error.provider.mediaUnreadable":
+    "لم يتمكن النموذج من قراءة ملف في هذه الدردشة. بدأ OpenBot جلسة {provider} جديدة مع سجل الدردشة. حاول مرة أخرى. إذا أرسلت صورة أو ملفًا، فأرسل ملفًا آخر. إذا استمر الخطأ، اختر نموذجًا مختلفًا.",
   "error.provider.requestTooLarge":
     "أصبحت هذه الدردشة كبيرة جدًا بحيث لا يمكن إرسالها إلى النموذج. غالبًا ما تسبب الصور في الدردشة ذلك. بدأ OpenBot جلسة {provider} جديدة مع سجل الدردشة. حاول مرة أخرى.",
   "error.provider.opencodeSessionRejected":

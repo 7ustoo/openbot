@@ -260,6 +260,8 @@ export const messages = {
   "error.backend.interruptSharedWork":
     "이 에이전트의 턴은 회원님의 메시지와 함께 사용자 또는 다른 에이전트의 메시지도 처리하고 있어요. 사용자만 해당 에이전트 채팅의 에이전트 중지로 멈출 수 있어요.",
   "error.backend.interruptStarting": "이 에이전트가 아직 턴을 시작하는 중이에요. 턴이 시작된 후 다시 시도해 주세요.",
+  "error.backend.interruptStartingCancelled":
+    "대기 중인 요청을 취소했어요. 아직 턴을 시작하는 중이에요. 턴을 중지하려면 시작한 후에 다시 시도해 주세요.",
   "error.backend.interruptNoSession": "제공자 세션을 사용할 수 없어서 OpenBot이 이 에이전트를 중단할 수 없어요.",
   "error.backend.memoryTextRequired": "메모리 내용이 필요해요.",
   "error.backend.memoryTextTooLong": "메모리 내용이 너무 길어요.",
@@ -306,6 +308,8 @@ export const messages = {
     "서버가 로그인을 받아들이지 않았습니다. 다시 로그인하세요. 문제가 계속되면 계정이 이 앱과 같은 사이트 또는 리전에 있는지 확인하세요.",
   "error.backend.mcpSignInAccountRefused":
     "서버가 로그인한 계정을 거부했어요. 이 계정이 서비스를 사용할 수 있는지 확인하세요. 다른 계정을 사용하려면 로그아웃한 다음 다시 로그인하세요.",
+  "error.backend.mcpSignInUnsavedAccountRefused":
+    "서버가 이 계정을 거부했습니다. 계정에 접근 권한이 있는지 확인하거나 브라우저에서 계정을 전환한 후 다시 시도하세요.",
   "error.backend.mcpSignInClientRefused":
     "로그인을 완료할 때 로그인 서버가 OpenBot을 받아들이지 않았어요. 다시 로그인하세요. OpenBot이 서버에 다시 등록해요.",
   "error.backend.googleSignInNeedsAccount":

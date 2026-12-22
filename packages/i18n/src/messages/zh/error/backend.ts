@@ -231,6 +231,7 @@ export const messages = {
   "error.backend.interruptSharedWork":
     "该助手的这一轮在处理你的消息，同时也在处理来自用户或其他助手的消息。只有用户可以在该助手的聊天中用“停止助手”停止它。",
   "error.backend.interruptStarting": "该助手仍在启动一轮。请在该轮开始后重试。",
+  "error.backend.interruptStartingCancelled": "已取消你在队列中的请求。该轮仍在启动。要停止该轮，请在启动后重试。",
   "error.backend.interruptNoSession": "OpenBot 无法中断该助手，因为它的服务商会话不可用。",
   "error.backend.memoryTextRequired": "需要记忆文本。",
   "error.backend.memoryTextTooLong": "记忆文本太长。",
@@ -273,6 +274,8 @@ export const messages = {
     "服务器未接受此次登录。请重新登录。如果问题仍然存在，请确认你的账号与此应用位于同一站点或区域。",
   "error.backend.mcpSignInAccountRefused":
     "服务器拒绝了你登录所用的账号。请确认该账号可以使用此服务。要使用其他账号，请先退出登录，再重新登录。",
+  "error.backend.mcpSignInUnsavedAccountRefused":
+    "服务器拒绝了此账号。请确认该账号有访问权限，或在浏览器中切换账号后重试。",
   "error.backend.mcpSignInClientRefused":
     "完成登录时，登录服务器未接受 OpenBot。请重新登录，OpenBot 会重新向服务器注册。",
   "error.backend.googleSignInNeedsAccount": "请先登录你的 OpenBot 账户。OpenBot 需要它来完成 Google 登录。",

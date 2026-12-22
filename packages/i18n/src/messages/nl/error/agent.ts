@@ -164,6 +164,8 @@ export const messages = {
   "error.agent.profileNotStarted": "De aanbieder kon het maken van het profiel niet starten.",
   "error.agent.deletionBusy": "De agent wordt al verwijderd.",
   "error.agent.stopBeforeDelete": "Stop de agent en annuleer de berichten in de wachtrij voordat je hem verwijdert.",
+  "error.agent.setupGuideProtected":
+    "Je kunt de OpenBot-agent verbergen of verplaatsen. Je kunt deze niet verwijderen.",
   "error.agent.deleteIncomplete":
     "De gegevens van de agent konden niet volledig worden verwijderd. Probeer de agent opnieuw te verwijderen.",
   "error.agent.deleteFolderInUse":
@@ -173,7 +175,7 @@ export const messages = {
   "error.agent.deleteFolderNoPermission":
     "OpenBot heeft geen toestemming om enkele bestanden in de map van deze agent te verwijderen. Vraag de beheerder van de computer waarop deze agent draait om ze te verwijderen en verwijder de agent daarna opnieuw.",
   "error.agent.deleteWhenFolderFree":
-    "Werk van een andere agent gebruikt de map van deze agent nog. OpenBot verwijdert deze agent als dat werk klaar is.",
+    "Ander werk in OpenBot gebruikt de map van deze agent nog. OpenBot verwijdert deze agent als dat werk klaar is. Als OpenBot eerder sluit of opnieuw start, verwijder deze agent dan opnieuw.",
   "error.agent.duplicationBusy": "Deze agent wordt al gedupliceerd.",
   "error.agent.waitBeforeDuplicate": "Wacht tot de agent klaar is en de wachtrij leeg is voordat je hem dupliceert.",
   "error.agent.saveOtherAgent": "Deze opslag hoort bij een andere agent.",

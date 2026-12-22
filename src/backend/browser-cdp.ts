@@ -44,8 +44,10 @@ import {
   modifierMask,
   namedKey,
   type PointerPoint,
+  pressesMouse,
   printableKeyCode,
   SHIFT_MODIFIER,
+  startsInput,
 } from "./browser-cdp-input";
 import {
   boundSerializedSnapshot,
@@ -87,6 +89,7 @@ import {
 } from "./browser-cdp-values";
 import { type DetectedChallenge, detectChallenge } from "./browser-challenge";
 import {
+  BrowserInputHold,
   type BrowserOperationError,
   browserCall,
   browserFailure,
@@ -837,7 +840,7 @@ export class BrowserCdpEngine {
           );
         }).pipe(
           Effect.catch((error) => {
-            const reason = secureInputFailure(error);
+            const reason = secureInputFailure(error)?.reason;
             return Effect.fail(
               browserFailure(
                 new Error(
@@ -1044,6 +1047,7 @@ export class BrowserCdpEngine {
   #disposed = false;
   readonly #scope = Scope.makeUnsafe();
   #activeLeases = 0;
+  readonly #sentMousePresses = new Set<symbol>();
   readonly #dialogWatches = new Set<DialogWatch>();
   #dialog: (BrowserDialog & { owner: BrowserDialogOwner | undefined }) | undefined;
   #dialogChanged = Deferred.makeUnsafe<void>();
@@ -2383,6 +2387,11 @@ export class BrowserCdpEngine {
     if (this.#activeLeases === 0) this.#personInputAt = Date.now();
   }
 
+  takeSentMousePress(): boolean {
+    const [press] = this.#sentMousePresses;
+    return press !== undefined && this.#sentMousePresses.delete(press);
+  }
+
   notePersonViewInput(): void {
     this.#personInputAt = Date.now();
   }
@@ -3262,6 +3271,7 @@ export class BrowserCdpEngine {
         const deadline = Date.now() + clamp(timeoutMs, 1, WAIT_TIMEOUT_MS);
         const matches = () =>
           Effect.gen({ self: this }, function* () {
+            if (this.#tabClosed()) return yield* browserFailure(new Error("Browser tab was closed."));
             let matched = true;
             if (condition.url) matched &&= this.#contents.getURL().includes(condition.url);
             const text = condition.text;
@@ -3284,7 +3294,10 @@ export class BrowserCdpEngine {
                 ),
               );
             }
-            if (condition.state === "load") matched &&= !this.#contents.isLoading();
+            if (condition.state === "load") {
+              if (this.#tabClosed()) return yield* browserFailure(new Error("Browser tab was closed."));
+              matched &&= !this.#contents.isLoading();
+            }
             if (condition.state === "domcontentloaded") {
               const contextId = yield* automationContextId(send);
               const result = yield* send("Runtime.evaluate", {
@@ -4142,13 +4155,16 @@ export class BrowserCdpEngine {
     ];
   }
 
+  #tabClosed(): boolean {
+    return this.#disposed || this.#closing || this.#contents.isDestroyed();
+  }
+
   readonly #leaseEffect = Effect.fn("BrowserCdp.lease")(function* <T>(
     this: BrowserCdpEngine,
     operation: (send: SendCommand) => Effect.Effect<T, BrowserOperationError>,
     attachFrames = true,
   ): Effect.fn.Return<T, BrowserOperationError> {
-    if (this.#disposed || this.#closing || this.#contents.isDestroyed())
-      return yield* browserFailure(new Error("Browser tab was closed."));
+    if (this.#tabClosed()) return yield* browserFailure(new Error("Browser tab was closed."));
     if (this.#contents.isCrashed())
       return yield* browserFailure(new Error("The page of this browser tab stopped. Load it again with navigate."));
     if (!this.#contents.debugger.isAttached()) {
@@ -4156,12 +4172,22 @@ export class BrowserCdpEngine {
       this.#ownsDebugger = true;
     }
     this.#activeLeases += 1;
+    const inputHold = yield* BrowserInputHold;
     const send: SendCommand = (method, params = {}, sessionId) =>
       Effect.gen({ self: this }, function* () {
+        const held = startsInput(method, params) ? inputHold() : null;
+        if (held) return yield* browserFailure(held);
+        const press = pressesMouse(method, params) ? Symbol("press") : null;
+        if (press) this.#sentMousePresses.add(press);
         const result = yield* browserCall(() => this.#contents.debugger.sendCommand(method, params, sessionId)).pipe(
           Effect.tapError((failure) =>
             Effect.sync(() => {
               if (sessionId !== undefined && isSessionGone(failure)) this.#forgetTargetSession(sessionId);
+            }),
+          ),
+          Effect.ensuring(
+            Effect.sync(() => {
+              if (press) this.#sentMousePresses.delete(press);
             }),
           ),
         );

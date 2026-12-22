@@ -80,6 +80,10 @@ export const messages = {
   "status.agent.sendIdea": "ไอเดียนี้จะกลายเป็น GitHub issue สาธารณะ โดยไม่แสดงชื่อของคุณ",
   "status.agent.feedbackRecentErrors": "ข้อผิดพลาดล่าสุดในแชท:",
   "status.agent.feedbackSameAs": "เพิ่มลงใน issue #{issue}",
+  "status.agent.feedbackKnown": "ส่งถึงทีม OpenBot แล้ว: {title}\nมีการรายงานแล้ว",
+  "status.agent.feedbackKnownIssue": "ส่งถึงทีม OpenBot แล้ว: {title}\nติดตามอยู่แล้วในปัญหา #{issue}",
+  "status.agent.feedbackDone": "ส่งถึงทีม OpenBot แล้ว: {title}\nเสร็จแล้ว",
+  "status.agent.feedbackDoneVersion": "ส่งถึงทีม OpenBot แล้ว: {title}\nเสร็จแล้วใน OpenBot {version}",
   "status.agent.feedbackSent": "ส่งถึงทีม OpenBot แล้ว: {title}",
   "status.agent.feedbackWithdrawn": "นำออกจาก GitHub แล้ว: {title}",
   "status.agent.feedbackWithdrawCommand": "นำรายงาน #{issue} ออกจาก GitHub",
@@ -247,4 +251,6 @@ export const messages = {
   "status.agent.takeoverLateCompleted": "ฉันควบคุมเบราว์เซอร์แทนในแท็บ {tabId} เสร็จแล้ว ถ่ายสแนปช็อตใหม่แล้วทำต่อ",
   "status.agent.takeoverLateCancelled": "ฉันยกเลิกการควบคุมเบราว์เซอร์แทนในแท็บ {tabId} แล้ว อย่าลองอีกจนกว่าฉันจะขอ",
   "status.agent.questionLateSkipped": "ฉันข้ามคำถามนี้",
+  "status.agent.channelAssignedTo": "มอบหมายให้ {name} แล้ว",
+  "status.agent.channelContinuedWith": "{name} ทำงานที่มีอยู่ต่อ",
 } as const satisfies PartialTranslation<typeof source>;

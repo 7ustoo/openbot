@@ -154,6 +154,7 @@ import {
   AGENT_MEET_RECOVERY_CAPABILITY,
   AGENT_MEMORY_LIMIT_CAPABILITY,
   AGENT_PUBLISH_CAPABILITY,
+  AGENT_SETUP_GUIDE_CAPABILITY,
   AGENT_TURN_RETRY_CAPABILITY,
   AGENT_UPDATE_CAPABILITY,
   ANDROID_PUSH_NOTIFICATIONS_CAPABILITY,
@@ -425,6 +426,7 @@ import {
   REMOTE_CHAT_CONTENT_EVENT,
   type RemoteChatContentEvent,
 } from "@openbot/contracts/team-protocol/remote-chat-content-v1";
+import { TEAM_REPLY_STEPS_CAPABILITY, withReplySteps } from "@openbot/contracts/team-protocol/reply-steps-v1";
 import { ROUTINE_CALENDAR_PAGE_ROUTE } from "@openbot/contracts/team-protocol/routine-calendar-pages-v1";
 import { ROUTINE_CALENDAR_ROUTES } from "@openbot/contracts/team-protocol/routine-calendar-v1";
 import {
@@ -484,6 +486,10 @@ import {
   CONVERSATION_PAGE_META_SYNC_COLLECTION,
 } from "@openbot/contracts/team-protocol/sync-logs";
 import { decodeSyncClientMessage, SYNC_CAPABILITY, syncName } from "@openbot/contracts/team-protocol/sync-v1";
+import {
+  TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY,
+  withUiBlockAdminActions,
+} from "@openbot/contracts/team-protocol/ui-block-admin-actions-v1";
 import {
   TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY,
   withUiBlockAutoAnswers,
@@ -601,6 +607,7 @@ import {
   requestCapabilityListsV10,
   requestProtocol,
   stringField,
+  WEBRTC_FRAME_BODY_BUDGET,
 } from "./team-api/request-helpers";
 import { routeAcpRegistry } from "./team-api/route-acp-registry";
 import { routeAgentAccess } from "./team-api/route-agent-access";
@@ -798,7 +805,7 @@ import { routeWhatsAppWorkingMessage } from "./team-api/route-whatsapp-working-m
 import { routeWorkflowBuilder } from "./team-api/route-workflow-builder";
 import { routeWorkflowFolders } from "./team-api/route-workflow-folders";
 import { routeWorkflows } from "./team-api/route-workflows";
-import { routeWorkspaceDirectory } from "./team-api/route-workspace-directory";
+import { routeWorkspaceDirectory, routeWorkspacePathFind } from "./team-api/route-workspace-directory";
 import { type TeamSyncViewer, teamSyncCollections, teamSyncViewer } from "./team-api/sync-collections";
 import { SyncHub, type SyncHubViewer } from "./team-api/sync-hub";
 import {
@@ -2125,6 +2132,7 @@ export class TeamApiServer {
       if ((await routeAgentMemoryPage(context, this.#options.agents, hidden)) === "handled") return;
       if ((await routeAgentMemoryArchive(context, this.#options.agents, hidden)) === "handled") return;
       if ((await routeWorkspaceDirectory(context, this.#options.agents, hidden)) === "handled") return;
+      if ((await routeWorkspacePathFind(context, this.#options.agents, hidden)) === "handled") return;
       if (
         (await routeSpreadsheetCells(context, { agents: this.#options.agents, hiddenAgentIds: hidden })) === "handled"
       )
@@ -2436,6 +2444,7 @@ export class TeamApiServer {
         usageReadFailed: capabilities.has(TEAM_USAGE_READ_FAILED_CAPABILITY),
         usageReadFailedReason: capabilities.has(TEAM_USAGE_READ_FAILED_REASON_CAPABILITY),
         agentPendingRuntime: capabilities.has(AGENT_PENDING_RUNTIME_CAPABILITY),
+        agentSetupGuide: capabilities.has(AGENT_SETUP_GUIDE_CAPABILITY),
         queueHold: capabilities.has(QUEUE_HOLD_CAPABILITY),
         queueHoldSignIn: capabilities.has(QUEUE_HOLD_SIGN_IN_CAPABILITY),
         queueWelcome: capabilities.has(QUEUE_WELCOME_CAPABILITY),
@@ -2450,12 +2459,17 @@ export class TeamApiServer {
         turnStartedAt: capabilities.has(TEAM_TURN_STARTED_AT_CAPABILITY),
       });
       if (encoded === null) return null;
-      return this.#withMessageExtensions(encoded, visible, capabilities);
+      return this.#withMessageExtensions(encoded, visible, capabilities, JSON_LIMIT);
     }
     return encodeTeamProtocolV1CurrentEvent(visible, options);
   }
 
-  #withMessageExtensions(encoded: string, source: unknown, capabilities: ReadonlySet<string>): string {
+  #withMessageExtensions(
+    encoded: string,
+    source: unknown,
+    capabilities: ReadonlySet<string>,
+    replyStepsLimit: number,
+  ): string {
     const answered = capabilities.has(TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY)
       ? withUiBlockAutoAnswers(encoded, source)
       : encoded;
@@ -2468,9 +2482,12 @@ export class TeamApiServer {
     const withHealth = capabilities.has(TEAM_UI_BLOCK_HEALTH_CAPABILITY)
       ? withUiBlockHealthRequests(withLocation, source)
       : withLocation;
-    const withPayments = capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)
-      ? withNearPayments(withHealth, source)
+    const withAdminActions = capabilities.has(TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY)
+      ? withUiBlockAdminActions(withHealth, source)
       : withHealth;
+    const withPayments = capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)
+      ? withNearPayments(withAdminActions, source)
+      : withAdminActions;
     const withSkills = capabilities.has(SKILL_LEARNING_CAPABILITY)
       ? withSkillSuggestionNames(withPayments, source)
       : withPayments;
@@ -2480,9 +2497,12 @@ export class TeamApiServer {
     const withVoice = capabilities.has(VOICE_MESSAGE_AUDIO_CAPABILITY)
       ? withVoiceRecordings(withDetails, source)
       : withDetails;
-    return capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)
+    const withDimensions = capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)
       ? withAttachmentDimensions(withVoice, source, this.#attachmentSizes, this.#thumbhashesFor(capabilities))
       : withVoice;
+    return capabilities.has(TEAM_REPLY_STEPS_CAPABILITY)
+      ? withReplySteps(withDimensions, source, replyStepsLimit)
+      : withDimensions;
   }
 
   #broadcastAgentEvent(event: AgentEvent, memberId?: string): void {
@@ -2826,7 +2846,7 @@ export class TeamApiServer {
                     : noticeTurnsForPeer(optional, connection.capabilities),
         );
         if (event.type === "agent-task-conversation")
-          outgoing = this.#withMessageExtensions(outgoing, event, connection.capabilities);
+          outgoing = this.#withMessageExtensions(outgoing, event, connection.capabilities, JSON_LIMIT);
         else if (connection.capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY))
           outgoing = withAttachmentDimensions(
             outgoing,
@@ -2864,7 +2884,7 @@ export class TeamApiServer {
           !connection.capabilities.has("hosted-site-event-markers") ||
           event.snapshot.messages.some((message) => !markerSupported(message.itemType, connection.capabilities)))
       ) {
-        const key = `${blockedKey}:${protocol}:${connection.capabilities.has("opencode")}:${connection.capabilities.has("routine-event-markers")}:${connection.capabilities.has("routine-run-event-markers")}:${connection.capabilities.has("hosted-site-event-markers")}:${connection.capabilities.has(SETTING_LINK_MARKERS_CAPABILITY)}:${connection.capabilities.has(DASHBOARD_PAGES_CAPABILITY)}:${connection.capabilities.has(CUSTOM_WIDGETS_CAPABILITY)}:${connection.capabilities.has(ROUTINE_QUIET_ANSWERS_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_MULTI_SELECT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_VAULT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_LOCATION_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_HEALTH_CAPABILITY)}:${connection.capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)}:${connection.capabilities.has(SKILL_LEARNING_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_DETAIL_CAPABILITY)}:${connection.capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)}:${connection.capabilities.has(ATTACHMENT_THUMBHASH_CAPABILITY)}:${connection.capabilities.has(STOPPED_NOTICE_TURN_CAPABILITY)}:${encodingOptions.preserveSemanticTags}`;
+        const key = `${blockedKey}:${protocol}:${connection.capabilities.has("opencode")}:${connection.capabilities.has("routine-event-markers")}:${connection.capabilities.has("routine-run-event-markers")}:${connection.capabilities.has("hosted-site-event-markers")}:${connection.capabilities.has(SETTING_LINK_MARKERS_CAPABILITY)}:${connection.capabilities.has(DASHBOARD_PAGES_CAPABILITY)}:${connection.capabilities.has(CUSTOM_WIDGETS_CAPABILITY)}:${connection.capabilities.has(ROUTINE_QUIET_ANSWERS_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_MULTI_SELECT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_AUTO_ANSWER_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_VAULT_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_LOCATION_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_HEALTH_CAPABILITY)}:${connection.capabilities.has(TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY)}:${connection.capabilities.has(TEAM_REPLY_STEPS_CAPABILITY)}:${connection.capabilities.has(TEAM_NEAR_PAYMENT_CAPABILITY)}:${connection.capabilities.has(SKILL_LEARNING_CAPABILITY)}:${connection.capabilities.has(TEAM_PROMPT_DETAIL_CAPABILITY)}:${connection.capabilities.has(TEAM_ATTACHMENT_DIMENSIONS_CAPABILITY)}:${connection.capabilities.has(ATTACHMENT_THUMBHASH_CAPABILITY)}:${connection.capabilities.has(STOPPED_NOTICE_TURN_CAPABILITY)}:${encodingOptions.preserveSemanticTags}`;
         let filtered = filteredConversationPayloads.get(key);
         if (!filtered) {
           filtered = encodeEvent(
@@ -3601,6 +3621,7 @@ export class TeamApiServer {
     },
     status: number,
     value: object | null,
+    replyStepsLimit = WEBRTC_FRAME_BODY_BUDGET,
   ): string {
     const options = {
       preserveSemanticTags: supportsTeamSemanticTags(route.capabilities),
@@ -3635,6 +3656,7 @@ export class TeamApiServer {
       usageReadFailed: route.capabilities.has(TEAM_USAGE_READ_FAILED_CAPABILITY),
       usageReadFailedReason: route.capabilities.has(TEAM_USAGE_READ_FAILED_REASON_CAPABILITY),
       agentPendingRuntime: route.capabilities.has(AGENT_PENDING_RUNTIME_CAPABILITY),
+      agentSetupGuide: route.capabilities.has(AGENT_SETUP_GUIDE_CAPABILITY),
       queueHold: route.capabilities.has(QUEUE_HOLD_CAPABILITY),
       queueHoldSignIn: route.capabilities.has(QUEUE_HOLD_SIGN_IN_CAPABILITY),
       queueWelcome: route.capabilities.has(QUEUE_WELCOME_CAPABILITY),
@@ -3660,7 +3682,7 @@ export class TeamApiServer {
     const encoded = sideRoute
       ? JSON.stringify(sideRoute.response(route.path, status, effortValue, options))
       : teamHttpCodec(route.protocol).encodeResponse(route.method, route.path, status, effortValue, options);
-    return this.#withMessageExtensions(encoded, effortValue, route.capabilities);
+    return this.#withMessageExtensions(encoded, effortValue, route.capabilities, replyStepsLimit);
   }
 
   #unrepresentableAgentIds(
@@ -3904,6 +3926,7 @@ export class TeamApiServer {
         },
         200,
         value,
+        Number.POSITIVE_INFINITY,
       ),
     );
   }
@@ -4668,6 +4691,7 @@ const EVENT_ENCODING_CAPABILITIES = [
   TEAM_USAGE_READ_FAILED_REASON_CAPABILITY,
   TEAM_USAGE_TERTIARY_CAPABILITY,
   AGENT_PENDING_RUNTIME_CAPABILITY,
+  AGENT_SETUP_GUIDE_CAPABILITY,
   TEAM_UI_BLOCKS_CAPABILITY,
   TEAM_SUBAGENTS_CAPABILITY,
   TEAM_PROMPT_MULTI_SELECT_CAPABILITY,
@@ -4678,6 +4702,8 @@ const EVENT_ENCODING_CAPABILITIES = [
   TEAM_UI_BLOCK_VAULT_CAPABILITY,
   TEAM_UI_BLOCK_LOCATION_CAPABILITY,
   TEAM_UI_BLOCK_HEALTH_CAPABILITY,
+  TEAM_UI_BLOCK_ADMIN_ACTIONS_CAPABILITY,
+  TEAM_REPLY_STEPS_CAPABILITY,
   TEAM_NEAR_PAYMENT_CAPABILITY,
   SKILL_LEARNING_CAPABILITY,
   TEAM_PROMPT_DETAIL_CAPABILITY,

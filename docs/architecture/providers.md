@@ -92,6 +92,17 @@ runs real Haiku turns and reports the prompt tokens, tools, and skills of each s
 session through the core tools, a subagent, a skill, a deferred tool, and a commit, and writes
 `.openbot-build/claude-agent-smoke/report-setup-<on|off>.json`.
 
+Some Claude models write a longer progress update as a `thinking` block directly before the tool call that it
+introduces ([progress updates](https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates)).
+`claude-client.ts` holds the text of a `thinking` block until the next block starts. Before a tool call, the text
+becomes a progress message (`<turn>:narration:<n>`), as text between tool calls does. In all other positions it goes
+to the thinking group. The rule applies only when the model name in `message_start` matches
+`CLAUDE_THINKING_UPDATE_MODELS`; add each new model that sends these updates. It does not apply when a settings file
+that the query loads sets `showThinkingSummaries: true`, because private reasoning then also has text and looks the
+same. For this reason OpenBot does not request thinking summaries. The history import leaves out a thinking block that
+the chat already shows as a progress message. `scripts/claude-thinking-boundary-e2e.ts` tests this with a stand-in
+CLI, and `scripts/claude-progress-bubbles-smoke.ts` runs real models.
+
 "Use my Claude Code setup" (`settingSources` in `claude-client.ts`) is off by default, also after an
 upgrade. The user's agents, skills and plugins make each request of each agent larger, and a user
 with many agents pays for that on each turn. Do not turn the default on again.
@@ -117,7 +128,14 @@ section, which gives the paths of Pi's own documentation, from the copy of the m
 request gets (`context_with_system`). It also adds a note to each result of Pi's own `tool_search`
 (`tool_result`): the note sends the agent to OpenBot's `tool_search` for OpenBot and browser tools. On
 an empty result, the note also says that the tools that an earlier search loaded stay loaded and are
-called by name, because Pi's search does not show them again. A prompt returned from
+called by name, because Pi's search does not show them again. OpenBot's own `tool_search`,
+`tool_describe` and `tool_call` do not have the tools of the user's MCP servers. When an agent asks one of
+them for such a tool, the extension loads the tool in Pi (at most 8 for each call) and tells the agent to call
+it directly. `tool_call` does not run the tool itself: a direct call uses the connection that Pi has, so a
+local server keeps its state and the server can still ask the user to confirm. While the
+server connects, the extension waits for it for at most 5 seconds (Pi 1.10 and later). A tool with a parameter
+name that model providers refuse is not loaded, because it would make each later request fail.
+`scripts/pi-mcp-tool-call-e2e.ts` tests this. A prompt returned from
 `before_agent_start` would also drop the `<mcp_servers>` section that names the user's deferred
 servers. The OpenBot bridge hides
 `request_api_key` and `suggest_marketplace_app` from Pi (`PI_SEARCH_ONLY_OPENBOT_TOOLS`). The agent
@@ -384,7 +402,8 @@ thread. The counts continue while it is off, so the first turn after it is on ag
 review.
 
 The review is one profile-client generation without tools, on the agent's own provider. It uses
-the provider's default model (`defaultProviderModel`) when that model is listed and its standard
+the provider's light model (`lightModel`, Haiku 5.5 for Claude), or the provider's default model
+(`defaultProviderModel`) when no light model is listed, when that model is listed and its standard
 input price in `usage-pricing.ts` is lower than the price of the agent's model, with that model's
 default reasoning effort. Otherwise, also when a price is not known, it uses the agent's own model
 and reasoning effort. Benchmark v2 measured the review quality on `claude-haiku-5-5`. The review
@@ -1126,8 +1145,8 @@ reach the next process with no other plumbing, and what carries `OPENCODE_DISABL
 managed install so the CLI cannot update past the pin. `src/main/provider-credential-store.ts` holds
 that optional key, encrypted by `safeStorage` in a `0o600` envelope under `userData`.
 
-OpenCode uses its own key before that config key: the newest active `credential` row (OpenCode 2.4
-also copies an `auth.json` key into that table once, when it makes its database), then
+Without the `openbot-go-key` plugin (see below), OpenCode uses its own key before that config key: the
+newest active `credential` row (OpenCode 2.4 also copies an `auth.json` key into that table once, when it makes its database), then
 `OPENCODE_API_KEY` (checked on OpenCode 2.2.5 and 2.4.1, #15988). An old `OPENCODE_API_KEY` in the
 host's environment, for example in a server's service file, thus shadowed the key saved in Settings.
 With a stored key, `clearedInheritedOpenCodeKeyEnv` sets an inherited `OPENCODE_API_KEY` to an empty
@@ -1293,13 +1312,21 @@ are left, the chat shows `error.provider.opencodeContextFull`, which says to com
 start a new chat. No row, no window, or more room keeps the output-limit text, which for a custom
 endpoint asks for a larger Max output.
 
-A `credential` row for `opencode-go` wins over OpenBot's saved key, and OpenBot cannot override it
-(OpenCode issue anomalyco/opencode#58394). With a saved key, the client's `savedKeyShadowed` option
-reads the newest active row read-only (`readOpenCodeStoredKey` in `opencode-usage.ts`). When that key
-differs from the saved key, a refused turn shows `error.provider.opencodeOwnGoKeyRefused`: OpenCode
-used its own other key, and `opencode auth logout opencode-go` removes it (#15988). The same key, no
-row, or an `auth.json` entry alone keeps `error.provider.opencodeKeyRefused`; OpenCode 2.2.5 uses
-the config key before an `auth.json` entry.
+In OpenCode 2, a `credential` row for `opencode-go` wins over the config key, also an inactive row
+(OpenCode issue anomalyco/opencode#58394). OpenCode finds that row by the provider's `integrationID`.
+So with a saved key or an account key, OpenBot adds the plugin folder `opencode/openbot-go-key` of
+`provider-state` to `plugins` in `OPENCODE_CONFIG_CONTENT` (`opencode-go-key-plugin.ts`, #22487). The
+plugin gives `opencode-go` an `integrationID` that has no row, so OpenCode uses the config key. The
+plugin has no key in it, and OpenBot does not change OpenCode's own row: an OpenCode in a terminal
+keeps its key, and that key works in OpenBot again after the user removes the saved key. OpenCode 1
+has no such row and gets no plugin. A custom provider with the ID `opencode-go` gets none either.
+`scripts/opencode-saved-go-key-e2e.ts` drives a real OpenCode (`OPENBOT_REAL_OPENCODE_PATH`), checked
+with 2.2.5, 2.4.5 and 2.6.7.
+
+When OpenBot cannot write the plugin, the client's `savedKeyShadowed` option reads the newest active
+row read-only (`readOpenCodeStoredKey` in `opencode-usage.ts`). When that key differs from the saved
+key, a refused turn shows `error.provider.opencodeOwnGoKeyRefused` (#15988). In all other cases a
+refused saved key shows `error.provider.opencodeKeyRefused`.
 
 OpenCode has no sign-in that OpenBot can run for each account, so an OpenCode account after the
 first is one OpenCode Go key (`ProviderKeyAccountSupport` in `provider-drivers.ts`,
@@ -1313,8 +1340,8 @@ it in the config (`provider["opencode-go"].options.apiKey`) instead of the saved
 agent moves to another account. Unlike a Cursor key, an OpenCode Go key has a plan: the driver's
 `readPlanUsage` reads the Go usage with the key, without a process, so a key account gets a usage
 reading and is a member of the account pool. When an account reaches a Go limit, the pool moves the
-agent to the next account. A `credential` row for `opencode-go` in OpenCode's own store wins over
-each account key too, and the same `error.provider.opencodeOwnGoKeyRefused` applies. A client
+agent to the next account. The `openbot-go-key` plugin makes each account key win over OpenCode's own
+`credential` row too. A client
 before this change shows these accounts but offers the browser sign-in to add one, which the host
 refuses with `error.provider.accountNeedsKey`.
 
@@ -2395,10 +2422,20 @@ the try only when no other member is ready. A try that works ends the hold throu
 the agent goes on down the backup order. A spent balance, a refused sign-in, a model that the
 provider does not offer, a missing license and a usage reading of a full window get no try.
 
-A turn that wrote text or ran a tool fails with its error, as with no backup. Tasks, channel tasks,
-a refused `turn/start`, and a provider that fails to start do not fail over. A message runs again at
-most once for each model that failed it, so a move that cannot happen shows the error on the next
-failure; the check for a ready backup runs again when the turn ends.
+A turn that wrote text or ran a tool continues on the backup after a usage limit or a
+`CONTINUE_CAUSES` error (`turn-lifecycle.ts`). After another provider error, it fails with its error, as
+with no backup.
+
+The `model-switch-error` event has the optional field `returnsInMinutes` for the switch toast.
+`UsageLimitGate.fixedReturnMinutes` gives it only for a new hold of the fixed 10 minutes, when the
+agent goes back to the model that it left. A refused sign-in (also of another model on the same
+account), a model that is not offered, a missing license, a spent balance, a usage limit, a reset
+time from the provider and a hold that already runs give no time. A client gets no time from a host
+without the field, and shows the toast without it.
+
+Tasks, channel tasks, a refused `turn/start`, and a provider that fails to start do not fail over. A
+message runs again at most once for each model that failed it, so a move that cannot happen shows
+the error on the next failure; the check for a ready backup runs again when the turn ends.
 
 On Windows and Linux a Workspace only agent skips each backup on a `confined-process` provider,
 because the host cannot confine it (see `canConfineProcesses`). The Backup models page on desktop,

@@ -75,7 +75,7 @@ import { ANALYTICS_GENERATIONS, openPanelTransport, ReportQueue } from "@openbot
 import { fileReportStorage } from "@openbot/telemetry/node";
 import { makeWASocket } from "@openbot/whatsapp/baileys";
 import { makeOpenBotSignalRepository } from "@openbot/whatsapp/signal-repository";
-import { Effect, Fiber, ManagedRuntime, Schema, Semaphore } from "effect";
+import { Effect, Fiber, ManagedRuntime, Schema } from "effect";
 import {
   app,
   autoUpdater,
@@ -342,6 +342,7 @@ import { createGitHubRest, type WorkflowGitHubDirectory, workflowGitHubDirectory
 import { githubRouteHeldFile } from "./github-route-held";
 import { githubSkillSource } from "./github-skill-source";
 import { GoogleAppsAllowance, type GoogleAppsUsageControl, googleAppsCreditsClient } from "./google-apps-allowance";
+import { googleHost } from "./google-host";
 import { googleSignIn } from "./google-token-broker";
 import { hermesRoot } from "./hermes-import-reader";
 import { HermesImportService } from "./hermes-import-service";
@@ -1374,7 +1375,7 @@ export async function createApplicationServices({
     ...(process.env.ELECTRON_RENDERER_URL
       ? { defaultPreference: { ...DEFAULT_DYNAMIC_ISLAND_PREFERENCE, enabled: false } }
       : {}),
-    createWindow: createDynamicIslandWindow,
+    createWindow: (bounds) => createDynamicIslandWindow(bounds, language.translate),
     loadWindow: (window, display) => loadDynamicIslandRenderer(window, display, appVariant),
     getDisplays: () => overlayScreen.getAllDisplays(),
     getPrimaryDisplay: () => overlayScreen.getPrimaryDisplay(),
@@ -1419,7 +1420,7 @@ export async function createApplicationServices({
   teardown.push(TEARDOWN_ORDER.dynamicIsland, "the Dynamic Island", () => dynamicIsland.destroy());
   const agentDock = new AgentDockWindowController({
     windowKind,
-    createWindow: createAgentDockWindow,
+    createWindow: (bounds) => createAgentDockWindow(bounds, language.translate),
     loadWindow: loadAgentDockRenderer,
     screen: overlayScreen,
     getMainWindow: windows.getMainWindow,
@@ -1610,7 +1611,7 @@ export async function createApplicationServices({
       serverId === LOCAL_SERVER_ID
         ? cuaDriver.stopAgentComputerUse(agentId)
         : remoteComputerUse.stop(remoteComputerUseId(serverId, agentId)).pipe(Effect.asVoid),
-    createWindow: createScreenAskWindow,
+    createWindow: (bounds) => createScreenAskWindow(bounds, language.translate),
     loadWindow: loadScreenAskRenderer,
     showInDock: (target, displayId) => agentDock.showScreenChat(target, displayId),
     reportFailure(reason) {
@@ -2447,33 +2448,16 @@ export async function createApplicationServices({
   if (mcpOAuthRedirect) {
     teardown.push(TEARDOWN_ORDER.mcpOAuthRedirect, "the MCP sign-in listener", () => mcpOAuthRedirect.close());
   }
-  const googleHostReady = (): boolean => {
-    const hostId = ingressHostId();
-    return hostId !== null && centralAuth.hostSiteCredential(hostId) !== null;
-  };
-  const googleHostLock = Semaphore.makeUnsafe(1);
-  const setUpGoogleHost = Effect.fn("GoogleSignIn.setUpHost")(function* () {
-    if (googleHostReady()) return;
-    if (centralAuth.getState().status !== "signed_in")
-      return yield* Effect.fail(new Error(sourceText("error.backend.googleSignInNeedsAccount")));
-    yield* host
-      .register()
-      .pipe(
-        Effect.catch((failure) =>
-          Effect.sync(() =>
-            logger.warn("This host could not be registered for the Google sign-in.", toLogValue(failure)),
-          ),
-        ),
-      );
-    if (!googleHostReady()) return yield* Effect.fail(new Error(sourceText("error.backend.googleSignInUnavailable")));
-  });
-  const mcpGoogleSignIn = googleSignIn({
-    prepare: () => googleHostLock.withPermit(setUpGoogleHost()),
-    ticket: async (signal) => {
-      const hostId = ingressHostId();
-      return hostId ? Effect.runPromise(centralAuth.issueRemoteHostTicket(hostId), { signal }) : null;
-    },
-  });
+  const mcpGoogleSignIn = googleSignIn(
+    googleHost({
+      hostId: () => ingressHostId(),
+      credential: (hostId) => centralAuth.hostSiteCredential(hostId)?.machineToken ?? null,
+      signedIn: () => centralAuth.getState().status === "signed_in",
+      register: () => host.register(),
+      issueTicket: (hostId) => centralAuth.issueRemoteHostTicket(hostId),
+      warn: (message, cause) => logger.warn(message, toLogValue(cause)),
+    }),
+  );
   mcpGoogleSignIn?.usage.useAppsMeter(googleAppsAllowance);
   const mcpMicrosoftSignIn = microsoftSignIn();
   const mcpOAuth = new McpOAuth({
@@ -2882,6 +2866,7 @@ export async function createApplicationServices({
       browser,
       models: meetModels,
       transcribe: (pcm, modelId) => transcribeMeet(voice, voiceServer, pcm, modelId),
+      hasSpeech: (pcm) => voice.hasSpeech(pcm),
     },
     store,
     mailbox,
@@ -5362,6 +5347,7 @@ export async function createApplicationServices({
       dialog,
       shell,
       captureScreen: () => screenCapturer.capture({ target: "screen" }),
+      locale: () => language.locale,
       translate: () => language.translate,
       attention: () => {
         if (process.platform === "darwin") app.dock?.bounce("informational");
@@ -5676,7 +5662,7 @@ export async function createApplicationServices({
         ? null
         : {
             screen,
-            createWindow: createSelectionSpeechWindow,
+            createWindow: (bounds) => createSelectionSpeechWindow(bounds, language.translate),
             loadWindow: loadSelectionSpeechRenderer,
             watch: (changed) =>
               watchSelectedText(

@@ -6,6 +6,10 @@ export const messages = {
     "OpenBot no pudo registrar los servidores MCP en la configuración de Codex. Comprueba que tu config.toml de Codex sea válido y se pueda escribir, y reinicia OpenBot.",
   "error.provider.computerUseConfig":
     "OpenBot no pudo registrar el uso del equipo en la configuración de Codex. Comprueba que tu config.toml de Codex sea válido y se pueda escribir, y reinicia OpenBot. Puedes desactivar el uso del equipo en los ajustes del compañero para continuar sin él.",
+  "error.provider.codexSettingsRefused":
+    "Codex no aceptó su configuración. Corrige el problema de abajo y vuelve a enviar el mensaje.\n{detail}",
+  "error.provider.codexComputerUseSettingsRefused":
+    "Codex no aceptó su configuración. Corrige el problema de abajo y vuelve a enviar el mensaje.\n{detail}\nPuedes desactivar el uso del equipo en los ajustes del compañero para continuar sin él.",
   "error.provider.codexUnresponsive": "Codex dejó de responder, así que OpenBot terminó su proceso.",
   "error.provider.acpUnresponsive": "{provider} no respondió a tiempo, así que OpenBot terminó su proceso.",
   "error.provider.acpSignInLost":
@@ -21,6 +25,8 @@ export const messages = {
     "{provider} no cargó las herramientas de OpenBot, así que este agente no puede usarlas ni comunicarse con sus compañeros. Una política de equipo de {provider} puede bloquear los servidores MCP locales. Pide al administrador de tu equipo que los permita y vuelve a intentarlo.",
   "error.provider.acpToolsNotLoaded":
     "{provider} ejecutó este mensaje sin las herramientas de OpenBot, así que el agente no pudo comunicarse con sus compañeros, usar el navegador ni adjuntar archivos. Vuelve a intentarlo.",
+  "error.provider.acpToolsMissingInChat":
+    "{provider} no cargó las herramientas de OpenBot en este chat, así que aquí el agente no puede comunicarse con sus compañeros, usar el navegador ni adjuntar archivos. Inicia un chat nuevo para cargarlas otra vez.",
   "error.provider.acpOwnMcpServerFailed":
     "{provider} no pudo iniciar el servidor MCP {name}, así que la respuesta se detuvo. Este servidor está en tu propia configuración de {provider}, no en OpenBot. Quítalo o repáralo allí y luego inicia un chat nuevo.",
   "error.provider.endpointsReadOnly":
@@ -502,6 +508,10 @@ export const messages = {
     "La clave de API de Anthropic no tiene crédito de API. Un plan de Claude no paga las solicitudes con una clave de API. Añade crédito en la Anthropic Console, o inicia sesión en Claude en Ajustes y selecciona la cuenta de Claude en el menú de modelos del agente.",
   "error.provider.claudeAccountNoCredit":
     "El saldo de créditos de tu cuenta de Claude es demasiado bajo. Algunas solicitudes, como el modo rápido, usan créditos de uso aunque tu plan de Claude tenga uso disponible. Añade créditos de uso en tu cuenta de Claude, o selecciona otro modelo en el menú de modelos del agente.",
+  "error.provider.claudeEnvTokenRefused":
+    "Claude rechazó el token de inicio de sesión de CLAUDE_CODE_OAUTH_TOKEN. Iniciar sesión de nuevo no lo reemplaza. Quita o cambia la variable en el entorno o en los ajustes de Claude Code del ordenador que ejecuta OpenBot y reinicia OpenBot.",
+  "error.provider.claudeEnvTokenRefusedSetting":
+    "Claude rechazó el token de inicio de sesión de CLAUDE_CODE_OAUTH_TOKEN, en la sección Entorno de los ajustes de Claude. Iniciar sesión de nuevo no lo reemplaza. Quita o cambia la variable allí y envía tu mensaje de nuevo.",
   "error.provider.claudeExternalApiKeyRefused":
     "Claude Code usa una clave de API de Anthropic que no es válida en lugar de tu plan de Claude. Quita la clave de la configuración de Claude Code o de las variables de entorno y luego reinicia OpenBot.",
   "error.provider.claudeCustomEndpointBilling":
@@ -516,6 +526,8 @@ export const messages = {
     "El modelo no aceptó este chat porque su historial guardado tiene dos resultados para una sola llamada a una herramienta. OpenBot inició una nueva sesión de {provider} con el historial del chat. Inténtalo de nuevo.",
   "error.provider.codexHistoryItemMissing":
     "Codex no pudo continuar este chat porque falta un elemento en su historial guardado. OpenBot inició una nueva sesión de Codex con el historial del chat. Inténtalo de nuevo.",
+  "error.provider.codexHistoryStepIncomplete":
+    "Codex no pudo continuar este chat porque un paso de su historial guardado está incompleto. Tu próximo mensaje irá a una nueva sesión de Codex con el historial del chat. Inténtalo de nuevo.",
   "error.provider.codexRequestRefused":
     "{provider} rechazó la solicitud de este chat y no indicó la causa. Esto puede ocurrir en un chat largo con muchas imágenes. OpenBot inició una nueva sesión de {provider} con el historial del chat. Inténtalo de nuevo.",
   "error.provider.codexSafetyBlocked":
@@ -532,6 +544,14 @@ export const messages = {
     "{provider} bloqueó este mensaje por sus reglas de seguridad. El agente ya no ve este mensaje, así que no detiene tus próximos mensajes. Envía tu solicitud de nuevo con otras palabras.",
   "error.provider.claudeSafetyBlockedKept":
     "{provider} bloqueó este mensaje por sus reglas de seguridad. Si {provider} también bloquea tus próximos mensajes, inicia un nuevo chat.",
+  "error.provider.claudeSafetyBlockedDroppedAdvice":
+    "{provider} bloqueó este mensaje por sus reglas de seguridad. El agente ya no ve este mensaje. Envía tu solicitud de nuevo con otras palabras. Si {provider} también bloquea tus próximos mensajes, inicia un nuevo chat.",
+  "error.provider.claudeSafetyBlockedKeptAdvice":
+    "{provider} bloqueó este mensaje por sus reglas de seguridad. Envía tu solicitud de nuevo con otras palabras. Si {provider} también bloquea tus próximos mensajes, inicia un nuevo chat.",
+  "error.provider.claudeSafetyBlockedThreadAdvice":
+    "{provider} bloqueó este mensaje por sus reglas de seguridad. Envía tu solicitud de nuevo con otras palabras. Si {provider} también bloquea tus próximos mensajes, usa un nuevo hilo secundario o inicia una nueva conversación en los ajustes del canal.",
+  "error.provider.claudeSafetyBlockedLinkedChatAdvice":
+    "{provider} bloqueó este mensaje por sus reglas de seguridad. Envía tu solicitud de nuevo con otras palabras. Si {provider} también bloquea tus próximos mensajes, elige otro proveedor para el agente.",
   "error.provider.codexAudioRefused":
     "Este modelo no puede escuchar audio, por eso no aceptó el sonido de este chat. OpenBot inició una nueva sesión de Codex con el historial del chat. Para continuar, envía tu solicitud de nuevo y pide al agente que trabaje sin el sonido. Para revisar el sonido, selecciona en el menú de modelos del agente un modelo que pueda escuchar audio.",
   "error.provider.codexAudioUnreadable":
@@ -548,6 +568,8 @@ export const messages = {
     "El modelo otra vez no aceptó este chat: tiene demasiadas imágenes. Una tarea abre más imágenes de las que este modelo acepta, así que una nueva sesión no ayuda. Selecciona Nuevo chat y pide al agente que abra menos imágenes en cada paso, o selecciona un modelo que acepte más imágenes.",
   "error.provider.imageUnreadable":
     "El modelo no pudo leer una imagen de este chat. OpenBot inició una nueva sesión de {provider} con el historial del chat. Inténtalo de nuevo. Si enviaste una imagen, envía otra.",
+  "error.provider.mediaUnreadable":
+    "El modelo no pudo leer un archivo de este chat. OpenBot inició una nueva sesión de {provider} con el historial del chat. Inténtalo de nuevo. Si enviaste una imagen o un archivo, envía otro archivo. Si el error continúa, elige otro modelo.",
   "error.provider.requestTooLarge":
     "Este chat se volvió demasiado grande para enviarlo al modelo. Las imágenes del chat suelen causarlo. OpenBot inició una nueva sesión de {provider} con el historial del chat. Inténtalo de nuevo.",
   "error.provider.opencodeSessionRejected":

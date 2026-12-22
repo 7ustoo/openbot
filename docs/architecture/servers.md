@@ -408,6 +408,14 @@ workspace when the agent has no workspace limit, so a phone can open a file that
 message that names the path and the workspace. A client without the capability shows the file preview
 error. The desktop lists a local folder without the containment when the agent has no workspace limit.
 
+`workspace-path-find-v1` adds `POST /v1/workspace-path/find` with `{ agentId, path }`. Any member who can
+see the agent can send it. The host searches the subfolders of the agent workspace for a relative path
+that a chat message names, such as `report.md` or `october/report.md`, and answers `{ path }`: the path
+from the workspace, or null when no file or more than one file matches. A client sends it only after a
+click on a file that was not found, and then opens the answered path. A read, a list and a cell edit
+never search, so an open file cannot change to another file with the same name. An older host does not
+have the capability, and the client keeps the message that the file is missing.
+
 ### Conversation files
 
 `conversation-file-search-v1` adds `POST /v1/conversation-files/search` with `{ query, cursor, limit? }`.
@@ -1127,6 +1135,24 @@ app shows the countdown with it. The desktop transports do not copy it yet.
 the item and the last four digits of a card; it never holds a secret value. The mobile app shows the
 Vault card with it and answers through the released prompt route. A client without it gets the form
 as questions. The desktop transports do not copy it yet.
+
+`ui-block-admin-actions-v1` (`team-protocol/ui-block-admin-actions-v1.ts`, protocol 10 only) adds
+`adminActionIds` to a confirm block in the same way (`withUiBlockAdminActions`,
+`addUiBlockAdminActions`). It lists the actions that the host refuses to a member (`adminActionIds` in
+`attention-registry.ts`), so it leaves out Send of a team mailbox card, which a member may press. The
+desktop, the web client and the mobile app turn these buttons off for a member and say why. Every
+transport copies the list. A client that gets no list, such as from an older host, keeps all buttons
+on; the host refuses the answer, and the card shows the reason.
+
+`reply-steps-v1` (`team-protocol/reply-steps-v1.ts`, protocol 10 only) adds `trace` to a reply of an
+agent in the same way (`withReplySteps`, `addReplySteps`), so a client can show the steps of an old
+turn after a reload. A step has its ID, kind, text, start and end times, failure and error: the same
+strings that a member gets live in `turn-progress`, masked when the host records them. The host does
+not send the tool name, the command, the agents that a message went to, the tokens or the cost.
+Channel messages get no steps. One reply has at most 32 KiB of steps (`REPLY_STEPS_BYTES_LIMIT`),
+and the first steps stay. An event stays below 1 MiB and a response below the WebRTC frame budget:
+when the steps do not fit, the newest replies keep theirs. A row of the synced log has the steps of
+each reply. An older host sends no steps.
 
 `ui-block-preview-edit-v1` (`team-protocol/ui-block-preview-edit-v1.ts`, protocol 9 only) adds
 nothing to the wire of a block. A host with it reads one more key, `_preview`
@@ -2677,7 +2703,7 @@ the server as a joined server with `thisComputer: true`. `kind` stays `"remote"`
   and the child syncs it and closes the sessions that the directory no longer allows. The sync keeps
   the child's owner row (`passwordOwner`), because the desktop app logs in with its username.
 - **Account requests.** Marketplace installs, Slack and Discord connections, and feedback
-  (`send_feedback`, its similar-issue search, its follow-up question, and Withdraw) use the desktop
+  (`send_feedback`, its follow-up question, and Withdraw) use the desktop
   app's session through `LocalServerMarketplace`: the child writes
   `OPENBOT_LOCAL_SERVER_REQUEST marketplace` and one JSON request to stdout. `LocalServers` sends
   only the paths in its allow list, and decodes and encodes each POST body again (`parseFeedback`

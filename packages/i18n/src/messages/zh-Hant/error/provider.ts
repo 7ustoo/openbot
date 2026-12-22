@@ -7,6 +7,9 @@ export const messages = {
     "OpenBot 無法在 Codex 配置中註冊 MCP 伺服器。請檢查你的 Codex config.toml 是否有效且可寫，然後重新啟動 OpenBot。",
   "error.provider.computerUseConfig":
     "OpenBot 無法在 Codex 配置中註冊 Computer Use。請檢查你的 Codex config.toml 是否有效且可寫，然後重新啟動 OpenBot。你也可以在助手設定中關閉 Computer Use，不使用它而繼續。",
+  "error.provider.codexSettingsRefused": "Codex 不接受其設定。請修正下方的問題，然後重新發送訊息。\n{detail}",
+  "error.provider.codexComputerUseSettingsRefused":
+    "Codex 不接受其設定。請修正下方的問題，然後重新發送訊息。\n{detail}\n你也可以在助手設定中關閉 Computer Use，不使用它而繼續。",
   "error.provider.codexUnresponsive": "Codex 停止響應，OpenBot 已結束其程序。",
   "error.provider.acpUnresponsive": "{provider} 未及時響應，OpenBot 已結束其程序。",
   "error.provider.acpSignInLost": "{provider} 的登入已失效，OpenBot 已結束其程序。請重新發送訊息。",
@@ -19,6 +22,8 @@ export const messages = {
     "{provider} 沒有載入 OpenBot 的工具，因此此智慧體無法使用這些工具，也無法聯絡隊友。{provider} 的團隊策略可能會阻止本機 MCP 伺服器。請讓團隊管理員允許它們，然後重試。",
   "error.provider.acpToolsNotLoaded":
     "{provider} 在沒有 OpenBot 工具的情況下處理了這條訊息，因此智慧體無法聯絡隊友、使用瀏覽器或附加檔案。請重試。",
+  "error.provider.acpToolsMissingInChat":
+    "{provider} 未在此聊天中載入 OpenBot 工具，因此智慧體在這裡無法聯絡隊友、使用瀏覽器或附加檔案。開始新的聊天即可重新載入。",
   "error.provider.acpOwnMcpServerFailed":
     "{provider} 無法啟動 MCP 伺服器 {name}，因此回覆已停止。此伺服器位於你自己的 {provider} 設定中，而不在 OpenBot 中。請在那裡移除或修復該伺服器，然後開始新的聊天。",
   "error.provider.endpointsReadOnly":
@@ -437,6 +442,10 @@ export const messages = {
     "該 Anthropic API 金鑰沒有 API 額度。Claude 方案不支付使用 API 金鑰的請求。請在 Anthropic Console 中儲值，或在設定中登入 Claude，並在智慧體的模型選單中選擇 Claude 帳號。",
   "error.provider.claudeAccountNoCredit":
     "你的 Claude 帳戶額度餘額不足。部分請求（例如快速模式）即使在 Claude 方案仍有用量時也會使用用量額度。請在你的 Claude 帳戶中新增用量額度，或在智慧體的模型選單中選擇其他模型。",
+  "error.provider.claudeEnvTokenRefused":
+    "Claude 拒絕了 CLAUDE_CODE_OAUTH_TOKEN 中的登入令牌。重新登入不會替換它。請在執行 OpenBot 的電腦的環境或 Claude Code 設定中刪除或替換該變數，然後重新啟動 OpenBot。",
+  "error.provider.claudeEnvTokenRefusedSetting":
+    "Claude 拒絕了 Claude 設定「環境」部分中 CLAUDE_CODE_OAUTH_TOKEN 的登入令牌。重新登入不會替換它。請在那裡刪除或替換該變數，然後重新發送訊息。",
   "error.provider.claudeExternalApiKeyRefused":
     "Claude Code 正在使用一個無效的 Anthropic API 金鑰，而不是你的 Claude 方案。請從 Claude Code 設定或環境變數中移除該金鑰，然後重新啟動 OpenBot。",
   "error.provider.claudeCustomEndpointBilling":
@@ -451,6 +460,8 @@ export const messages = {
     "已儲存的歷史記錄中，同一次工具呼叫有兩個結果，因此模型未接受此聊天。OpenBot 已帶著聊天記錄開啟新的 {provider} 會話，請重試。",
   "error.provider.codexHistoryItemMissing":
     "Codex 儲存的歷史記錄中缺少一項內容，因此無法繼續此聊天。OpenBot 已帶著聊天記錄開啟新的 Codex 會話，請重試。",
+  "error.provider.codexHistoryStepIncomplete":
+    "Codex 儲存的歷史記錄中有一個步驟不完整，因此無法繼續此聊天。你的下一條訊息將傳送到帶有聊天記錄的新 Codex 會話，請重試。",
   "error.provider.codexRequestRefused":
     "{provider} 拒絕了此聊天的請求，但沒有給出原因。在包含大量圖片的長聊天中可能出現這種情況。OpenBot 已使用聊天記錄開始新的 {provider} 會話。請重試。",
   "error.provider.codexSafetyBlocked":
@@ -467,6 +478,14 @@ export const messages = {
     "{provider} 因其安全規則攔截了此訊息。智慧體現在看不到此訊息，因此它不會阻止你後續的訊息。請換一種說法重新發送你的請求。",
   "error.provider.claudeSafetyBlockedKept":
     "{provider} 因其安全規則攔截了此訊息。如果 {provider} 也攔截你後續的訊息，請開始新對話。",
+  "error.provider.claudeSafetyBlockedDroppedAdvice":
+    "{provider} 因其安全規則攔截了此訊息。智慧體現在看不到此訊息。請換一種說法重新發送你的請求。如果 {provider} 也攔截你後續的訊息，請開始新對話。",
+  "error.provider.claudeSafetyBlockedKeptAdvice":
+    "{provider} 因其安全規則攔截了此訊息。請換一種說法重新發送你的請求。如果 {provider} 也攔截你後續的訊息，請開始新對話。",
+  "error.provider.claudeSafetyBlockedThreadAdvice":
+    "{provider} 因其安全規則攔截了此訊息。請換一種說法重新發送你的請求。如果 {provider} 也攔截你後續的訊息，請使用新的側邊執行緒，或在頻道設定中開始新對話。",
+  "error.provider.claudeSafetyBlockedLinkedChatAdvice":
+    "{provider} 因其安全規則攔截了此訊息。請換一種說法重新發送你的請求。如果 {provider} 也攔截你後續的訊息，請為該智慧體選擇其他供應商。",
   "error.provider.codexAudioRefused":
     "此模型無法收聽音訊，因此未接受此聊天中的聲音。OpenBot 已使用聊天記錄開始新的 Codex 會話。要繼續，請重新發送你的請求，並讓智慧體在不使用聲音的情況下工作。要檢查聲音，請在智慧體的模型選單中選擇一個可以收聽音訊的模型。",
   "error.provider.codexAudioUnreadable":
@@ -483,6 +502,8 @@ export const messages = {
     "此聊天中的圖片太多，模型再次未接受此聊天。一個任務開啟的圖片超過此模型接受的數量，因此新會話也無法解決。請選擇「新對話」，並讓智慧體在每一步開啟更少的圖片，或者選擇一個可以接受更多圖片的模型。",
   "error.provider.imageUnreadable":
     "模型無法讀取此聊天中的一張圖片。OpenBot 已使用聊天記錄開始新的 {provider} 會話。請重試。如果你傳送了圖片，請換一張圖片。",
+  "error.provider.mediaUnreadable":
+    "模型無法讀取該對話中的一個檔案。OpenBot 已帶著對話歷史開始新的 {provider} 會話。請重試。如果你傳送了圖片或檔案，請換一個檔案。如果錯誤仍然出現，請選擇其他模型。",
   "error.provider.requestTooLarge":
     "此聊天太大，無法傳送給模型。這通常是聊天中的圖片導致的。OpenBot 已使用聊天記錄開始新的 {provider} 會話。請重試。",
   "error.provider.opencodeSessionRejected":

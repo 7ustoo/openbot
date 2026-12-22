@@ -75,6 +75,10 @@ export const messages = {
   "status.agent.sendIdea": "Ceci devient une issue GitHub publique. Votre nom n'est pas affiché.",
   "status.agent.feedbackRecentErrors": "Erreurs récentes dans le chat :",
   "status.agent.feedbackSameAs": "S'ajoute à l'issue #{issue}",
+  "status.agent.feedbackKnown": "Envoyé à l'équipe OpenBot : {title}\nDéjà signalé",
+  "status.agent.feedbackKnownIssue": "Envoyé à l'équipe OpenBot : {title}\nDéjà suivi dans l'issue #{issue}",
+  "status.agent.feedbackDone": "Envoyé à l'équipe OpenBot : {title}\nFait",
+  "status.agent.feedbackDoneVersion": "Envoyé à l'équipe OpenBot : {title}\nFait dans OpenBot {version}",
   "status.agent.feedbackSent": "Envoyé à l'équipe OpenBot : {title}",
   "status.agent.feedbackWithdrawn": "Supprimé de GitHub : {title}",
   "status.agent.feedbackWithdrawCommand": "Supprimer le rapport #{issue} de GitHub",
@@ -222,4 +226,6 @@ export const messages = {
   "status.agent.gmailSend.sendAlways": "Envoyer, ne plus demander",
   "status.agent.gmailSend.automaticTitle": "Envoi de cet e-mail",
   "status.agent.questionLateSkipped": "J’ai ignoré cette question.",
+  "status.agent.channelAssignedTo": "Attribué à {name}.",
+  "status.agent.channelContinuedWith": "{name} poursuit le travail en cours.",
 } as const satisfies PartialTranslation<typeof source>;

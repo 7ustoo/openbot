@@ -103,6 +103,10 @@ export const messages = {
     "Tim dukungan OpenBot menanyakan isu #{issue}. Apa yang Anda lakukan tepat sebelum masalah terjadi? Balas di sini untuk menambahkan detail.",
   "status.agent.feedbackSurface":
     "Tim dukungan OpenBot menanyakan isu #{issue}. Apakah ini terjadi di aplikasi desktop, di web, atau di ponsel Anda? Balas di sini untuk menambahkan detail.",
+  "status.agent.feedbackKnown": "Dikirim ke tim OpenBot: {title}\nSudah dilaporkan",
+  "status.agent.feedbackKnownIssue": "Dikirim ke tim OpenBot: {title}\nSudah dilacak di isu #{issue}",
+  "status.agent.feedbackDone": "Dikirim ke tim OpenBot: {title}\nSelesai",
+  "status.agent.feedbackDoneVersion": "Dikirim ke tim OpenBot: {title}\nSelesai di OpenBot {version}",
   "status.agent.feedbackSent": "Dikirim ke tim OpenBot: {title}",
   "status.agent.feedbackWithdrawn": "Dihapus dari GitHub: {title}",
   "status.agent.feedbackWithdrawCommand": "Hapus laporan #{issue} dari GitHub",
@@ -361,4 +365,6 @@ export const messages = {
   "status.agent.takeoverLateCancelled":
     "Saya membatalkan pengambilalihan browser di tab {tabId}. Jangan coba lagi hingga saya memintanya.",
   "status.agent.questionLateSkipped": "Saya melewati pertanyaan ini.",
+  "status.agent.channelAssignedTo": "Ditugaskan ke {name}.",
+  "status.agent.channelContinuedWith": "{name} melanjutkan pekerjaan yang ada.",
 } as const satisfies PartialTranslation<typeof source>;

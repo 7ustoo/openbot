@@ -282,6 +282,8 @@ export const messages = {
   "error.backend.interruptSharedWork":
     "De beurt van deze agent werkt aan je bericht en ook aan een bericht van de gebruiker of een andere agent. Alleen de gebruiker kan hem stoppen, met Agent stoppen in de chat van die agent.",
   "error.backend.interruptStarting": "Deze agent start nog een beurt. Probeer het opnieuw als de beurt is gestart.",
+  "error.backend.interruptStartingCancelled":
+    "Je verzoeken in de wachtrij zijn geannuleerd. De beurt wordt nog gestart. Probeer de beurt opnieuw te stoppen zodra deze is begonnen.",
   "error.backend.interruptNoSession":
     "OpenBot kan deze agent niet onderbreken, omdat de sessie bij de aanbieder niet beschikbaar is.",
   "error.backend.memoryTextRequired": "Tekst voor de herinnering is verplicht.",
@@ -333,6 +335,8 @@ export const messages = {
     "De server heeft de aanmelding niet geaccepteerd. Meld je opnieuw aan. Als het probleem blijft, controleer dan of je account op dezelfde site of in dezelfde regio staat als deze app.",
   "error.backend.mcpSignInAccountRefused":
     "De server heeft het account geweigerd waarmee je bent ingelogd. Controleer of dit account de dienst mag gebruiken. Log uit en log opnieuw in om een ander account te gebruiken.",
+  "error.backend.mcpSignInUnsavedAccountRefused":
+    "De server heeft dit account geweigerd. Controleer of het account toegang heeft of wissel van account in je browser en probeer het opnieuw.",
   "error.backend.mcpSignInClientRefused":
     "De inlogserver heeft OpenBot niet geaccepteerd bij het voltooien van de aanmelding. Meld je opnieuw aan: OpenBot registreert zich dan opnieuw bij de server.",
   "error.backend.googleSignInNeedsAccount":

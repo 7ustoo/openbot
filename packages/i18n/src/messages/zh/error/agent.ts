@@ -132,6 +132,7 @@ export const messages = {
   "error.agent.profileNotStarted": "提供商未能开始生成资料。",
   "error.agent.deletionBusy": "智能体正在删除中。",
   "error.agent.stopBeforeDelete": "请先停止该助手并取消其排队消息，再删除它。",
+  "error.agent.setupGuideProtected": "你可以隐藏或移动 OpenBot 助手，但无法将其删除。",
   "error.agent.deleteIncomplete": "无法完全移除该助手的数据。请重试删除该助手。",
   "error.agent.deleteFolderInUse":
     "另一个助手的工作仍在使用此助手的文件夹。请在该工作结束后，或重启 OpenBot 后，再次删除此助手。",
@@ -139,7 +140,8 @@ export const messages = {
     "另一个程序（例如助手启动的程序）仍在使用此助手的文件夹。请关闭该程序或重启运行此助手的电脑，然后再次删除此助手。",
   "error.agent.deleteFolderNoPermission":
     "OpenBot 没有权限删除此助手文件夹中的部分文件。请让运行此助手的电脑的管理员删除这些文件，然后再次删除此助手。",
-  "error.agent.deleteWhenFolderFree": "另一个助手的工作仍在使用此助手的文件夹。该工作结束后，OpenBot 会删除此助手。",
+  "error.agent.deleteWhenFolderFree":
+    "OpenBot 中的其他工作仍在使用此助手的文件夹。该工作结束后，OpenBot 会删除此助手。如果 OpenBot 在此之前关闭或重启，请再次删除此助手。",
   "error.agent.duplicationBusy": "该智能体正在复制中。",
   "error.agent.waitBeforeDuplicate": "请等助手完成并清空其队列后，再复制它。",
   "error.agent.saveOtherAgent": "此次保存属于另一个助手。",

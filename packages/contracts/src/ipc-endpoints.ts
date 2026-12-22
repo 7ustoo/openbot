@@ -221,6 +221,8 @@ import type {
   SentMessageStats,
   SetAnalyticsPreferenceInput,
   SetCompanySignInEnabledInput,
+  SetupHistoryProvider,
+  SetupHistorySummary,
   TelemetryPreference,
   TestCompanySignInInput,
   TestCompanySignInResult,
@@ -247,6 +249,7 @@ import type {
   DraftAttachment,
   EditSpreadsheetCellInput,
   FilePreview,
+  FoundWorkspacePath,
   ImportAttachmentsInput,
   OpenAttachmentInput,
   OpenSharedFileInput,
@@ -983,6 +986,7 @@ export const IPC_ENDPOINTS = {
   app: {
     getAppInfo: request<undefined, AppInfo>()("app:get-info"),
     getSetupState: request<undefined, AppSetupState>()("app:get-setup-state"),
+    analyzeSetupHistory: request<SetupHistoryProvider, SetupHistorySummary | null>()("app:analyze-setup-history"),
     saveSetup: request<SaveSetupInput, AppSetupState>()("app:save-setup"),
     setupState: event<AppSetupState>()("app:setup-state"),
     getAnalyticsPreference: request<undefined, AnalyticsPreference>()("app:get-analytics-preference"),
@@ -2243,6 +2247,7 @@ export const IPC_ENDPOINTS = {
     listWorkspaceDirectory: scopedRequest<OpenWorkspaceFileInput, WorkspaceDirectory>()(
       "agent:list-workspace-directory",
     ),
+    findWorkspacePath: scopedRequest<OpenWorkspaceFileInput, FoundWorkspacePath>()("agent:find-workspace-path"),
     readSpreadsheetCell: scopedRequest<SpreadsheetCellInput, SpreadsheetCellValue>()("agent:read-spreadsheet-cell"),
     editSpreadsheetCell: scopedRequest<EditSpreadsheetCellInput, void>()("agent:edit-spreadsheet-cell"),
     openSpreadsheetPreview: request<Uint8Array, SpreadsheetPreviewSession>()("agent:open-spreadsheet-preview"),

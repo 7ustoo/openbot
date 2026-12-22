@@ -66,6 +66,10 @@ export const messages = {
   "status.agent.sendIdea": "这会成为一个公开的 GitHub issue。不会显示你的名字。",
   "status.agent.feedbackRecentErrors": "聊天中的最近错误：",
   "status.agent.feedbackSameAs": "添加到 issue #{issue}",
+  "status.agent.feedbackKnown": "已发送给 OpenBot 团队：{title}\n已有人报告",
+  "status.agent.feedbackKnownIssue": "已发送给 OpenBot 团队：{title}\n已在 issue #{issue} 中跟踪",
+  "status.agent.feedbackDone": "已发送给 OpenBot 团队：{title}\n已完成",
+  "status.agent.feedbackDoneVersion": "已发送给 OpenBot 团队：{title}\n已在 OpenBot {version} 中完成",
   "status.agent.feedbackSent": "已发送给 OpenBot 团队：{title}",
   "status.agent.feedbackWithdrawn": "已从 GitHub 删除：{title}",
   "status.agent.feedbackWithdrawCommand": "从 GitHub 删除报告 #{issue}",
@@ -229,4 +233,6 @@ export const messages = {
   "status.agent.gmailSend.sendAlways": "发送，不再询问",
   "status.agent.gmailSend.automaticTitle": "正在发送此邮件",
   "status.agent.questionLateSkipped": "我跳过了这个问题。",
+  "status.agent.channelAssignedTo": "已分配给 {name}。",
+  "status.agent.channelContinuedWith": "{name} 继续进行现有工作。",
 } as const satisfies PartialTranslation<typeof source>;
