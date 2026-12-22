@@ -138,10 +138,12 @@ export class MobileConversationStore {
     if (this.#upToDate.delete(agentId)) this.#emit(agentId);
   }
 
-  markStale() {
-    const stale = [...this.#upToDate];
-    this.#upToDate.clear();
-    for (const agentId of stale) this.#emit(agentId);
+  markStale(otherServerAgentIds?: ReadonlySet<string>) {
+    const stale = [...this.#upToDate].filter((agentId) => !otherServerAgentIds?.has(agentId));
+    for (const agentId of stale) {
+      this.#upToDate.delete(agentId);
+      this.#emit(agentId);
+    }
   }
 
   invalidate(agentId: string) {

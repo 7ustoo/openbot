@@ -528,6 +528,9 @@ async function replyArrivals() {
   await read(async () => page(rows.length, [...rows]));
   await screen.settle();
   const afterQuietRead = await receive("after-quiet-read");
+  store.markStale(new Set([AGENT]));
+  await screen.settle();
+  const otherServer = await receive("other-server");
   screen.unmount();
   check("arrivals: a reply in an up-to-date chat plays", live.shows && live.arrives, live);
   check(
@@ -545,7 +548,12 @@ async function replyArrivals() {
     afterQuietRead.shows && afterQuietRead.arrives,
     afterQuietRead,
   );
-  return { live, missed, afterMissed, reloaded, afterQuietRead };
+  check(
+    "arrivals: a reply plays after a different server connects",
+    otherServer.shows && otherServer.arrives,
+    otherServer,
+  );
+  return { live, missed, afterMissed, reloaded, afterQuietRead, otherServer };
 }
 
 async function run() {
