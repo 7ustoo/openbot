@@ -633,10 +633,7 @@ export class ScreenAskWindowController {
         return;
       }
       if (!this.#workspace?.glide?.screen) {
-        entry.window.once("show", () => {
-          if (this.#selection === entry && entry.window.isVisible() && this.modeAvailable)
-            this.#assistantFor({ kind: "prepare" })?.prepareOverlay();
-        });
+        this.#onceShown(entry, () => this.#assistantFor({ kind: "prepare" })?.prepareOverlay());
         const input = entry.session.workspace.glide?.input;
         if (input === "push" || input === "type") {
           entry.window.show();
@@ -709,7 +706,18 @@ export class ScreenAskWindowController {
   }
 
   assistantCommand(command: ScreenAssistantCommand): void {
+    const entry = this.#selection;
+    if (command.kind === "prepare" && entry?.session?.kind === "quick" && !entry.shown && !entry.snapshot) {
+      this.#onceShown(entry, () => this.#assistantFor(command)?.command(command));
+      return;
+    }
     this.#assistantFor(command)?.command(command);
+  }
+
+  #onceShown(entry: SelectionWindow, run: () => void): void {
+    entry.window.once("show", () => {
+      if (this.#selection === entry && entry.window.isVisible() && this.modeAvailable) run();
+    });
   }
 
   #assistantFor(command: ScreenAssistantCommand): AssistantSession | undefined {

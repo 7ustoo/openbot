@@ -364,11 +364,11 @@ describe("screen selection access", () => {
       await call("ready", sender);
       const bounds = { x: 282, y: 0, width: 336 };
       call("setCompact", sender, "typing");
-      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 100 }, false);
+      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 92 }, false);
       call("setCompact", sender, "typing-expanded");
-      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 232 }, false);
+      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 224 }, false);
       call("setCompact", sender, true);
-      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 52 }, false);
+      expect(picker.setBounds).toHaveBeenLastCalledWith({ ...bounds, height: 48 }, false);
       expect(assistant.prepareOverlay).toHaveBeenCalledOnce();
       expect(assistant.command).not.toHaveBeenCalled();
       expect(createAssistant.mock.calls[0]?.[0].sharing()).toBe(false);
