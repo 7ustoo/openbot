@@ -1,77 +1,63 @@
 const END_SLACK = 24;
-const READER_INPUT_MS = 1000;
-const MIDDLE_BUTTON = 1;
-const SCROLL_UP_KEYS: ReadonlySet<string> = new Set(["ArrowUp", "PageUp", "Home"]);
+const ROUNDING_PX = 1;
+const NUDGE_MS = 1000;
 
 export interface StickToBottom {
   follow: () => void;
   stop: () => void;
 }
 
-function takesText(target: EventTarget | null): boolean {
-  if (target instanceof HTMLInputElement) return target.type !== "radio" && target.type !== "checkbox";
-  return target instanceof HTMLTextAreaElement;
-}
-
-function scrollsUp(event: KeyboardEvent): boolean {
-  if (event.key === "Tab") return true;
-  if (takesText(event.target)) return false;
-  return SCROLL_UP_KEYS.has(event.key) || (event.key === " " && event.shiftKey);
-}
-
-function watchReaderInput(list: HTMLElement) {
-  let inputAt = Number.NEGATIVE_INFINITY;
-  const listening = new AbortController();
-  const options = { passive: true, signal: listening.signal };
-  const note = () => {
-    inputAt = performance.now();
-  };
-  list.addEventListener("wheel", (event) => event.deltaY < 0 && note(), options);
-  list.addEventListener("touchmove", note, options);
-  list.addEventListener("pointerdown", (event) => event.button === MIDDLE_BUTTON && note(), options);
-  window.addEventListener("pointermove", (event) => event.buttons !== 0 && note(), options);
-  window.addEventListener("keydown", (event) => scrollsUp(event) && note(), options);
-  return {
-    recent: () => performance.now() - inputAt < READER_INPUT_MS,
-    forget: () => {
-      inputAt = Number.NEGATIVE_INFINITY;
-    },
-    stop: () => listening.abort(),
-  };
-}
-
 export function stickToBottom(list: HTMLElement): StickToBottom {
-  let atEnd = true;
+  let following = true;
   let lastTop = list.scrollTop;
-  const reader = watchReaderInput(list);
+  let nudge: ReturnType<typeof setTimeout> | undefined;
+  const fromEnd = () => list.scrollHeight - list.scrollTop - list.clientHeight;
+  const setFollowing = (next: boolean) => {
+    clearTimeout(nudge);
+    following = next;
+    list.style.overflowAnchor = next ? "none" : "";
+  };
+  const goToEnd = () => {
+    list.scrollTop = list.scrollHeight;
+    lastTop = list.scrollTop;
+  };
+  const keepUp = () => {
+    if (following) goToEnd();
+  };
+  const leave = () => {
+    setFollowing(false);
+    nudge = setTimeout(() => {
+      if (fromEnd() <= END_SLACK) setFollowing(true);
+    }, NUDGE_MS);
+  };
   const onScroll = () => {
     const top = list.scrollTop;
-    if (list.scrollHeight - top - list.clientHeight <= END_SLACK) {
-      atEnd = true;
-      if (top > lastTop) reader.forget();
-    } else if (top < lastTop && reader.recent()) atEnd = false;
+    const movedUp = lastTop - top;
+    if (movedUp > 0 && movedUp <= ROUNDING_PX) return;
     lastTop = top;
+    if (movedUp > 0 && fromEnd() > ROUNDING_PX) leave();
+    else if (fromEnd() <= END_SLACK) setFollowing(true);
   };
-  const resize = new ResizeObserver(() => {
-    if (atEnd) list.scrollTop = list.scrollHeight;
-  });
+  const resize = new ResizeObserver(keepUp);
   const watchRows = () => {
     for (const row of list.children) resize.observe(row);
   };
-  const rows = new MutationObserver(watchRows);
+  const rows = new MutationObserver(() => {
+    watchRows();
+    keepUp();
+  });
+  setFollowing(true);
   resize.observe(list);
   watchRows();
   rows.observe(list, { childList: true });
   list.addEventListener("scroll", onScroll, { passive: true });
   return {
     follow: () => {
-      reader.forget();
-      atEnd = true;
-      list.scrollTop = list.scrollHeight;
-      lastTop = list.scrollTop;
+      setFollowing(true);
+      goToEnd();
     },
     stop: () => {
-      reader.stop();
+      clearTimeout(nudge);
       list.removeEventListener("scroll", onScroll);
       rows.disconnect();
       resize.disconnect();

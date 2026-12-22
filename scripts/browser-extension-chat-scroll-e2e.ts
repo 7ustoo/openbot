@@ -88,7 +88,7 @@ async function turn(page: Page, view: ChatScrollView, during?: () => Promise<voi
   return pixelsFromEnd(page);
 }
 
-async function pointAtList(page: Page): Promise<{ x: number; y: number }> {
+async function pointAtList(page: Page): Promise<{ x: number; y: number; height: number }> {
   const box = await page.locator(LIST).boundingBox();
   assert.ok(box);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -107,6 +107,35 @@ async function wheel(page: Page, distance: number): Promise<void> {
     },
     { selector: LIST, away: AWAY_PX, up: distance < 0 },
   );
+  await frames(page);
+}
+
+async function swipeDown(page: Page, distance: number): Promise<void> {
+  const box = await pointAtList(page);
+  const session = await page.context().newCDPSession(page);
+  const x = box.x + 100;
+  const start = box.y + box.height / 2;
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: start }] });
+  for (let moved = 10; moved <= distance; moved += 10) {
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: start + moved }] });
+    await frames(page);
+  }
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+async function whileStreaming(page: Page, action: () => Promise<void>): Promise<void> {
+  const messageId = crypto.randomUUID();
+  await page.evaluate(({ id, text }) => window.chatScroll.streamText(id, text), {
+    id: messageId,
+    text: LINE.repeat(12),
+  });
+  await frames(page);
+  const timer = await page.evaluate(
+    (id) => window.setInterval(() => window.chatScroll.streamText(id, "more words "), 16),
+    messageId,
+  );
+  await action();
+  await page.evaluate((id) => window.clearInterval(id), timer);
   await frames(page);
 }
 
@@ -188,6 +217,25 @@ const cases: Case[] = [
     passes: staysAway,
   },
   {
+    name: "stays where a finger on the streamed reply moved it",
+    views: ["chat"],
+    run: async (page) => {
+      await whileStreaming(page, () => swipeDown(page, 200));
+      return [await pixelsFromEnd(page)];
+    },
+    passes: staysAway,
+  },
+  {
+    name: "follows a reply that comes after Shift+Tab in the message box",
+    views: both,
+    run: async (page, view) => {
+      await page.getByRole("textbox").click();
+      await page.keyboard.press("Shift+Tab");
+      return [await turn(page, view), await turn(page, view)];
+    },
+    passes: follows,
+  },
+  {
     name: "follows again after a return to the end",
     views: both,
     run: async (page, view) => {
@@ -226,7 +274,7 @@ const cases: Case[] = [
 ];
 
 async function openPage(browser: Browser, directory: string, view: ChatScrollView): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width: 380, height: 640 } });
+  const page = await browser.newPage({ viewport: { width: 380, height: 640 }, hasTouch: true });
   await page.route(`${PAGE_URL}**`, (route) => {
     const { pathname } = new URL(route.request().url());
     return pathname === "/"
