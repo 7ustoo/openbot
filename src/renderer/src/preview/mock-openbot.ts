@@ -1758,6 +1758,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onPublishWake: () => () => undefined,
       getPresentation: async () => clone(dynamicIslandPresentation),
       getBuiltInDisplayGeometry: async () => ({ width: 192, height: 32 }),
+      getCompositorMissing: async () => false,
+      onCompositorMissing: () => () => undefined,
       openBrowserTakeover: async () => undefined,
       onPreference: () => () => undefined,
       onPresentation: () => () => undefined,
