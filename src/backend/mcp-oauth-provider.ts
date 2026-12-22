@@ -132,8 +132,10 @@ export const mcpOAuthRecordSchema = z.object({
 
 export type McpOAuthRecord = z.infer<typeof mcpOAuthRecordSchema>;
 type McpOAuthApp = NonNullable<McpOAuthRecord["app"]>;
-type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "unusable";
+type McpRefreshOutcome = "refreshed" | "lost" | "kept" | "unusable" | "unreached" | "pending";
 const KEPT: McpRefreshOutcome = "kept";
+const UNREACHED: McpRefreshOutcome = "unreached";
+const PENDING: McpRefreshOutcome = "pending";
 
 export interface McpOAuthAppSummary {
   clientId: string;
@@ -285,12 +287,43 @@ export class McpOAuth implements McpOAuthAuthority {
     if (stored.tokens.access_token !== rejected) return stored.tokens.access_token;
     if (!stored.tokens.refresh_token || !credentialIssuer(stored.tokens, stored))
       return yield* this.#end(key, rejected);
-    if ((yield* this.#refresh(key)) === "unusable") return yield* this.#end(key, rejected);
+    const generation = this.#generations.get(key) ?? 0;
+    const { outcome, exchange } = yield* this.#refresh(key);
+    if (outcome === "unusable") return yield* this.#end(key, rejected);
     const next = yield* mcpSync(() => this.#options.storage.read(key)?.tokens?.access_token ?? null);
     if (next !== rejected) return next;
-    yield* this.#recordRenewalFailure(key, rejected);
+    this.#options.logger?.warn("An MCP token was not renewed.", {
+      origin: URL.parse(mcpOAuthServerUrl(key))?.origin ?? "unknown",
+      outcome,
+    });
+    if (outcome === "unreached") return null;
+    if (outcome === "pending")
+      yield* Effect.forkIn(this.#recordUnlessUnreached(key, rejected, exchange, generation), this.#scope);
+    else yield* this.#recordRenewalFailure(key, rejected);
     return null;
   }).bind(this);
+
+  readonly #recordUnlessUnreached = Effect.fn("McpOAuth.recordUnlessUnreached")(function* (
+    this: McpOAuth,
+    key: string,
+    rejected: string,
+    exchange: Fiber.Fiber<McpRefreshOutcome>,
+    generation: number,
+  ) {
+    const outcome = yield* Fiber.join(exchange);
+    if (outcome === "unreached" || outcome === "refreshed") return;
+    if ((this.#generations.get(key) ?? 0) !== generation) {
+      this.#options.logger?.warn("A failed MCP token renewal was not saved, because the sign-in changed.");
+      return;
+    }
+    yield* this.#recordRenewalFailure(key, rejected).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() =>
+          this.#options.logger?.warn("A failed MCP token renewal was not saved.", { status: errorKind(error) }),
+        ),
+      ),
+    );
+  });
 
   readonly #recordRenewalFailure = Effect.fn("McpOAuth.recordRenewalFailure")(function* (
     this: McpOAuth,
@@ -350,10 +383,10 @@ export class McpOAuth implements McpOAuthAuthority {
     if (running && running.refreshToken === refreshToken) return yield* this.#awaitRefresh(running.exchange);
     const controller = new AbortController();
     const operation = this.#provider(key, null)
-      .refresh(this.#fetch(key, controller.signal))
+      .refresh(failsFastWhenUnreached(this.#fetch(key, controller.signal)))
       .pipe(
         Effect.timeoutOrElse({ duration: MCP_TOKEN_RENEWAL_TIMEOUT_MS, orElse: () => Effect.succeed(KEPT) }),
-        Effect.catch(() => Effect.succeed(KEPT)),
+        Effect.catch((error) => Effect.succeed(signInServerUnreached(error) ? UNREACHED : KEPT)),
         Effect.ensuring(Effect.sync(() => controller.abort())),
       );
     const exchange = yield* Effect.forkIn(operation, this.#scope, { startImmediately: true });
@@ -378,8 +411,9 @@ export class McpOAuth implements McpOAuthAuthority {
     Fiber.join(exchange).pipe(
       Effect.timeoutOrElse({
         duration: this.#options.refreshTimeoutMs ?? MCP_TOKEN_TIMEOUT_MS,
-        orElse: () => Effect.succeed(KEPT),
+        orElse: () => Effect.succeed(PENDING),
       }),
+      Effect.map((outcome) => ({ outcome, exchange })),
     ),
   );
 
@@ -1329,7 +1363,8 @@ class McpOAuthClientProvider implements OAuthClientProvider {
     }
     const cause = result.failure.cause;
     const clientRefused = cause instanceof InvalidClientError || cause instanceof UnauthorizedClientError;
-    if (!clientRefused && !(cause instanceof InvalidGrantError)) return refreshCanPass(cause) ? "kept" : "unusable";
+    if (!clientRefused && !(cause instanceof InvalidGrantError))
+      return signInServerUnreached(cause) ? "unreached" : refreshCanPass(cause) ? "kept" : "unusable";
     const current = this.#record();
     if (current.tokens?.refresh_token !== refreshToken) return "kept";
     const {
@@ -1634,6 +1669,46 @@ function refreshCanPass(cause: unknown): boolean {
     cause instanceof TemporarilyUnavailableError ||
     cause instanceof TooManyRequestsError
   );
+}
+
+const CONNECT_FAILURE_CODES = new Set([
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "ENETUNREACH",
+  "ENETDOWN",
+  "EHOSTUNREACH",
+  "EHOSTDOWN",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "ConnectionRefused",
+  "FailedToOpenSocket",
+]);
+
+const CLOSED_BEFORE_ANSWER_CODES = new Set(["ECONNRESET", "EPIPE", "UND_ERR_SOCKET"]);
+
+function failsFastWhenUnreached(fetch: FetchLike): FetchLike {
+  return async (input, init) => {
+    try {
+      return await fetch(input, init);
+    } catch (error) {
+      if (error instanceof TypeError && hasErrorCode(error, CONNECT_FAILURE_CODES))
+        throw new McpOperationError({ cause: error });
+      throw error;
+    }
+  };
+}
+
+function signInServerUnreached(error: unknown): boolean {
+  return hasErrorCode(error, CONNECT_FAILURE_CODES) || hasErrorCode(error, CLOSED_BEFORE_ANSWER_CODES);
+}
+
+function hasErrorCode(error: unknown, codes: ReadonlySet<string>): boolean {
+  for (let current = error, depth = 0; current instanceof Error && depth < 6; current = current.cause, depth++) {
+    const code = "code" in current ? current.code : undefined;
+    if (typeof code === "string" && codes.has(code)) return true;
+  }
+  return false;
 }
 
 function issuersMatch(left: string, right: string): boolean {
