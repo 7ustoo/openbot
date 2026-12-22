@@ -28,6 +28,7 @@ const names = {
   rejected: "e2e-rejected",
   meta: "e2e-meta",
   keyApp: "e2e-key-app",
+  keyAppWithHeader: "e2e-key-app-header",
   keyed: "e2e-keyed",
 };
 
@@ -85,6 +86,7 @@ interface Report {
   keyRefusalStillStops?: boolean;
   keyAppOpensSignIn?: boolean;
   keyAppKeptWithEdit?: boolean;
+  keyAppWithHeaderSignsIn?: boolean;
   keyAppNeedsSignIn?: boolean;
   changeKeyOpensKeyAccount?: boolean;
   metaKeptAfterCancel?: boolean;
@@ -146,13 +148,17 @@ const formSave = () => button(english("common.save")).last();
 const clientId = page.getByLabel(english("mcp.panel.clientId"), { exact: true });
 const opened = () => readFileSync(openedFile, "utf8").split("\n").filter(Boolean);
 
-async function openForm(name: string, url: string): Promise<void> {
+async function openForm(name: string, url: string, header?: { key: string; value: string }): Promise<void> {
   await press(button(english("app.rail.agents")).first());
   await press(button(english("marketplace.title")).first());
   await press(button(english("marketplace.app.addCustom")));
   await press(page.getByRole("tab", { name: "Streamable HTTP" }));
   await page.getByLabel(english("mcp.panel.name"), { exact: true }).fill(name);
   await page.getByLabel(english("mcp.panel.serverUrl"), { exact: true }).fill(url);
+  if (header) {
+    await page.getByLabel(english("mcp.panel.headerKey", { position: 1 }), { exact: true }).fill(header.key);
+    await page.getByLabel(english("mcp.panel.headerValue", { position: 1 }), { exact: true }).fill(header.value);
+  }
 }
 async function cancelSignInDialogs(): Promise<void> {
   const cancelNames = [english("mcp.panel.cancelSignIn"), english("common.cancel")];
@@ -175,6 +181,24 @@ async function cancelSignInDialogs(): Promise<void> {
     (reads) => reads >= 3,
     20_000,
   );
+}
+
+async function keyAppSignsIn(name: string): Promise<boolean> {
+  const before = opened().length;
+  await press(formSave());
+  await waitStored(name);
+  await page.getByRole("dialog").last().waitFor();
+  const pages = await waitFor(
+    page,
+    `the sign-in page of ${name} opens`,
+    async () => opened().slice(before),
+    (all) => all.length > 0,
+    UI_WAIT_MS * 2,
+  );
+  await cancelSignInDialogs();
+  await page.getByRole("heading", { name: "PostHog", exact: true, level: 3 }).first().waitFor();
+  await button(english("customProvider.list.editLabel", { name })).waitFor();
+  return new URL(pages[0] ?? "").hostname.endsWith("posthog.com");
 }
 
 const waitStored = (name: string) => waitFor(page, `${name} is stored`, () => isStored(name), Boolean, UI_WAIT_MS);
@@ -232,22 +256,18 @@ try {
   await page.getByRole("alert").filter({ hasText: /\S/ }).first().waitFor();
   report.keyRefusalStillStops = !(await isStored(names.keyOnly)) && (await formSave().isVisible());
 
-  const beforeKeyApp = opened().length;
-  await openForm(names.keyApp, KEY_APP_URL);
-  await press(formSave());
-  await waitStored(names.keyApp);
-  await page.getByRole("dialog").last().waitFor();
-  await screenshot("key-app-sign-in");
-  const keyAppPages = await waitFor(
-    page,
-    "the sign-in page of the key app opens",
-    async () => opened().slice(beforeKeyApp),
-    (all) => all.length > 0,
-    UI_WAIT_MS * 2,
+  await openForm(names.keyAppWithHeader, KEY_APP_URL, { key: "x-posthog-project-id", value: "1" });
+  report.keyAppWithHeaderSignsIn = await keyAppSignsIn(names.keyAppWithHeader);
+  await screenshot("key-app-header-page");
+  await page.evaluate(
+    async ({ id, name }) => {
+      const row = (await window.openbot.agent.listMcpServers(id)).find((candidate) => candidate.name === name);
+      if (row) await window.openbot.agent.removeMcpServer({ mcpServerId: row.id }, id);
+    },
+    { id: serverId, name: names.keyAppWithHeader },
   );
-  report.keyAppOpensSignIn = new URL(keyAppPages[0] ?? "").hostname.endsWith("posthog.com");
-  await cancelSignInDialogs();
-  await page.getByRole("heading", { name: "PostHog", exact: true, level: 3 }).first().waitFor();
+  await openForm(names.keyApp, KEY_APP_URL);
+  report.keyAppOpensSignIn = await keyAppSignsIn(names.keyApp);
   await screenshot("key-app-page");
   await press(button(english("customProvider.list.editLabel", { name: names.keyApp })));
   await clientId.waitFor();
@@ -350,6 +370,7 @@ try {
     report.keyRefusalStillStops === true &&
     report.keyAppOpensSignIn === true &&
     report.keyAppKeptWithEdit === true &&
+    report.keyAppWithHeaderSignsIn === true &&
     (service !== "app" || report.keyAppNeedsSignIn === true) &&
     report.changeKeyOpensKeyAccount === true &&
     report.metaKeptAfterCancel === true &&

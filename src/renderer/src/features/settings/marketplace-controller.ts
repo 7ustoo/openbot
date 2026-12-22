@@ -26,6 +26,7 @@ import {
   assignedSkillCount,
   DEFAULT_MCP_SERVER_ACCESS,
   githubSkillDetail,
+  hasMcpCredentialHeader,
   isGithubSkillId,
   isOtherGithubCommit,
   isRemovableSkill,
@@ -228,6 +229,7 @@ const MAC_AUTOMATION_APP_NAME = {
 } as const satisfies Record<MacAutomationTarget, string>;
 
 const SIGN_IN_RELAY_POLL_MS = 1_000;
+const OWN_SIGN_IN_FLOW = "own-sign-in";
 const GITHUB_READ_KEPT_MS = 5 * 60_000;
 
 export interface MarketplaceSignInRelayState {
@@ -915,7 +917,7 @@ export function createMarketplaceController(
       flows.every((flow) => flow.kind === "key") &&
       app.server.transport === "http" &&
       row.transport === "http" &&
-      row.headers.length === 0 &&
+      !hasMcpCredentialHeader(row) &&
       sameSignInAddress(withoutMcpAccountFragment(row.url), app.server.url)
     );
   };
@@ -1150,7 +1152,7 @@ export function createMarketplaceController(
     steps?: readonly string[],
   ): Promise<McpServerConfig | null> {
     const here = row.id === "" ? flowsHere(app) : accountFlows(app, row);
-    const saved = savedKeyFlow(here, row);
+    const saved = here[0]?.id === OWN_SIGN_IN_FLOW ? null : savedKeyFlow(here, row);
     const [first, ...rest] = saved ? [saved, ...here.filter((flow) => flow !== saved)] : here;
     if (!first) return startedApp(app, config);
     return new Promise((resolve) => {
@@ -1473,7 +1475,7 @@ export function createMarketplaceController(
   function accountFlows(app: MarketplacePluginApp, row: McpServerConfig): readonly McpConnectFlow[] {
     const flows = flowsHere(app);
     if (!signsInWithoutKey(app, row) || (props.pluginHostName && !signInRelay())) return flows;
-    return [{ id: "own-sign-in", kind: "link", label: t("mcp.panel.signIn") }, ...flows];
+    return [{ id: OWN_SIGN_IN_FLOW, kind: "link", label: t("mcp.panel.signIn") }, ...flows];
   }
 
   function canConnectHere(plugin: MarketplacePluginDetail, apps: readonly MarketplacePluginApp[]): boolean {
