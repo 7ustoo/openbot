@@ -124,6 +124,7 @@ import {
   openCodeModelName,
   openCodeSignInMessage,
 } from "./opencode-config";
+import type { OpenCodeHost } from "./opencode-host";
 import {
   checkOpenCodeGoKey,
   hasOpenCodeMediaSignIn,
@@ -564,6 +565,7 @@ export interface ProviderClientContext {
   readonly mcpToolRuntimes?: McpToolRuntimeSource;
   readonly mcpEndpoint?: McpEndpointSource;
   readonly mcpReconnect?: McpReconnectSource;
+  readonly openCodeHost?: OpenCodeHost;
   readonly mcpOAuth?: McpOAuthAuthority;
   readonly mcpOAuthProxySettings?: McpOAuthProxySettingsStore;
   readonly appVersion?: string;
@@ -1084,8 +1086,9 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
       readPlanUsage: (key) => readOpenCodeGoUsage(key),
       keyCoversSomeModels: true,
     },
-    createClient: (cli, timeout, context, confinement) =>
-      new AcpAgentClient(cli, timeout, {
+    createClient: (cli, timeout, context, confinement) => {
+      context.openCodeHost?.toolLists.startOnce({ ...process.env, ...context.agentEnvironment?.() });
+      return new AcpAgentClient(cli, timeout, {
         launchProcess: context.launchProcess,
         hostedPlan: context.hostedPlan,
         promptSuggestions: context.promptSuggestions,
@@ -1177,7 +1180,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         steer: steerAcpSession,
         steers: acpSessionSteers,
         history: context.history?.("opencode"),
-      }),
+        mcpAddresses: context.openCodeHost?.addressesOf(
+          confinement ? JSON.stringify(confinement) : context.accountEnvironment ? "account" : "shared",
+        ),
+      });
+    },
     createProfileClient: (cli, timeout, context) =>
       new AcpAgentClient(cli, timeout, {
         launchProcess: context.launchProcess,

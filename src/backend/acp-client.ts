@@ -144,6 +144,7 @@ import {
 import { mcpSecretValues, redactMcpValues } from "./mcp-redaction";
 import { type RelayedMcpToolOutcome, type StdioMcpRelay, startStdioMcpRelay } from "./mcp-stdio-relay";
 import { McpToolCheck } from "./mcp-tool-check";
+import type { McpAddresses, McpAddressLease } from "./opencode-host";
 import { PendingServerRequests } from "./pending-server-requests";
 import type { SpawnTarget } from "./process-confinement";
 import {
@@ -696,6 +697,7 @@ export interface AcpProviderOptions {
   mcpToolRuntimes?: McpToolRuntimeSource | undefined;
   mcpEndpoint?: McpEndpointSource | undefined;
   mcpReconnect?: McpReconnectSource | undefined;
+  mcpAddresses?: McpAddressLease | undefined;
   authenticate?(
     connection: ClientSideConnection,
     initialization: InitializeResponse,
@@ -753,7 +755,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   readonly #cli: AgentCliInfo;
   #probing = false;
   #promptAnswered = false;
-  readonly #bridge = new LocalMcpBridge();
+  #bridge = new LocalMcpBridge();
+  #mcpAddresses: McpAddresses | null = null;
   readonly #sharedRelays = new Map<string, SharedStdioRelay>();
   #unclaimedMcpFailures: Array<AcpMcpServerFailure & { at: number }> = [];
   readonly #closedSessions = new Map<string, number>();
@@ -1086,6 +1089,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   start(): void {
     if (this.running) return;
     this.#scope = Scope.makeUnsafe();
+    this.#takeMcpAddresses();
     if (this.#flavor.mcpToolCheck) {
       this.#mcpToolCheck = new McpToolCheck(this.#flavor.mcpToolCheck, this.#scope, !!this.options.confine);
     }
@@ -1133,7 +1137,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           this.#stopSubagents();
           this.#serverRequests.rejectAll("ACP session stopped.");
           this.#cancelledPermissionCalls.clear();
-          yield* this.#bridge.close().pipe(toProviderClientOperationError);
+          yield* this.#leaveMcpAddresses();
         }),
       )
       .pipe(Effect.ensuring(Scope.close(this.#scope, Exit.void)));
@@ -1143,6 +1147,20 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       { concurrency: "unbounded", discard: true },
     );
   }, Effect.uninterruptible);
+
+  #takeMcpAddresses(): void {
+    if (this.#mcpAddresses || !this.options.mcpAddresses) return;
+    this.#mcpAddresses = this.options.mcpAddresses.take();
+    this.#bridge = this.#mcpAddresses.bridge;
+  }
+
+  #leaveMcpAddresses(): Effect.Effect<void, ProviderClientOperationError> {
+    const addresses = this.#mcpAddresses;
+    if (!addresses || !this.options.mcpAddresses) return this.#bridge.close().pipe(toProviderClientOperationError);
+    this.#mcpAddresses = null;
+    this.#bridge = new LocalMcpBridge();
+    return this.options.mcpAddresses.park(addresses);
+  }
 
   #leftoverSessionFiles(): readonly string[] {
     const ids = new Set(this.#discardedSessions);
@@ -2665,20 +2683,29 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             entry.launch = launch;
           }
           const relay = entry.relay;
+          const claimed =
+            key === null || !this.#mcpAddresses
+              ? Effect.succeed(undefined)
+              : this.#mcpAddresses.relays.claim(key, launch).pipe(Effect.orElseSucceed(() => undefined));
           yield* Effect.exit(
-            startStdioMcpRelay({
-              command: server.command,
-              args: server.args,
-              env: { ...environment(), ...Object.fromEntries(server.env.map(({ name, value }) => [name, value])) },
-              cwd: server.cwd ? resolve(cwd, server.cwd) : cwd,
-              launchProcess: this.options.launchProcess,
-              onStartAbandoned: () =>
-                this.#reportFailedMcpServer(
-                  cwd,
-                  server.name,
-                  sourceText("error.backend.mcpServerStartAbandoned", { provider: this.#label }),
-                ),
-            }),
+            claimed.pipe(
+              Effect.flatMap((address) =>
+                startStdioMcpRelay({
+                  address,
+                  command: server.command,
+                  args: server.args,
+                  env: { ...environment(), ...Object.fromEntries(server.env.map(({ name, value }) => [name, value])) },
+                  cwd: server.cwd ? resolve(cwd, server.cwd) : cwd,
+                  launchProcess: this.options.launchProcess,
+                  onStartAbandoned: () =>
+                    this.#reportFailedMcpServer(
+                      cwd,
+                      server.name,
+                      sourceText("error.backend.mcpServerStartAbandoned", { provider: this.#label }),
+                    ),
+                }),
+              ),
+            ),
           ).pipe(
             Effect.flatMap((started) => {
               if (Exit.isFailure(started) && entry.relay === relay) entry.launch = "";

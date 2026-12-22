@@ -497,6 +497,7 @@ import type { MessagePinRefused } from "./message-pins";
 import { isAnswer, MessagingThreads, toMessagingThreadFailed } from "./messaging/messaging-threads";
 import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
+import { OpenCodeHost } from "./opencode-host";
 import type { PasswordVault } from "./password-vault";
 import { workspaceOnlyUnavailable } from "./process-confinement";
 import {
@@ -792,6 +793,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ),
     ),
   );
+  readonly #openCodeHost = new OpenCodeHost();
   readonly #warmGenerations = new WarmGenerations({
     ownerFor: (provider) => this.#providers.currentClient(provider),
     createClient: (provider) => this.#providers.createProfileClient(provider),
@@ -1663,6 +1665,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         reportMcpDrops: (provider, drops) => this.#mcp.reportDrops(provider, drops),
         mcpEndpoint: (config, agentId) => this.#mcp.endpoint(config, agentId).pipe(toMcpOperationError),
         mcpReconnect: (mcpServerId) => this.#mcp.reconnects(mcpServerId),
+        openCodeHost: this.#openCodeHost,
       },
       mcpHandoff: this.#mcp.handoffLog(),
       redactMcp: (text) => this.#mcp.redact(text),
@@ -7843,6 +7846,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
     this.#tasks.dispose();
     yield* this.#warmGenerations.dispose();
+    yield* this.#openCodeHost.close();
     yield* Fiber.join(channelStop);
     yield* this.#mcp.close();
     yield* settleLifecycleTasks("finish drain", this.#drain.pendingTasks());

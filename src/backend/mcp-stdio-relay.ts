@@ -25,6 +25,7 @@ import {
   type McpToolArguments,
   type McpToolCallResult,
 } from "./mcp-probe";
+import type { McpRelayAddress } from "./mcp-relay-addresses";
 import type { SpawnTarget } from "./process-confinement";
 import { type ProcessLaunch, type StreamedProcess, stopUnspawned } from "./process-launch";
 import { type ProviderClientOperationError, providerCall, providerFailure } from "./provider-client-effects";
@@ -38,6 +39,7 @@ export interface StdioMcpLaunch {
   cwd: string;
   onStartAbandoned?: () => void;
   launchProcess?: ProcessLaunch | undefined;
+  address?: McpRelayAddress | undefined;
 }
 
 export type RelayedMcpToolOutcome = { result: McpToolCallResult } | { error: string };
@@ -88,7 +90,8 @@ const STOP_GRACE_MS = 2_000;
 const OUTPUT_DRAIN_MS = 1_000;
 
 export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (launch: StdioMcpLaunch) {
-  const token = randomBytes(32).toString("base64url");
+  const { address: keptAddress } = launch;
+  const token = keptAddress?.token ?? randomBytes(32).toString("base64url");
   const expected = Buffer.from(`Bearer ${token}`);
   const transports = new Set<StreamableHTTPServerTransport>();
   const sessions = new Map<string, StreamableHTTPServerTransport>();
@@ -96,6 +99,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
   const running: RunningServer[] = [];
   let starting: RunningServer | null = null;
   let closing = false;
+  let addressWorks = keptAddress?.reused === true;
 
   const authorized = (request: IncomingMessage) => {
     const header = Buffer.from(request.headers.authorization ?? "");
@@ -103,6 +107,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
   };
 
   const launchServer = (transport: StreamableHTTPServerTransport) => {
+    addressWorks = false;
     const output: ServerOutput = {
       transport,
       pending: new Set(),
@@ -191,7 +196,10 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
           client: handshakeClient(initialize),
           answer: null,
         };
-      if (isJSONRPCNotification(message) && message.method === "notifications/initialized") live.initialized = true;
+      if (isJSONRPCNotification(message) && message.method === "notifications/initialized") {
+        live.initialized = true;
+        addressWorks = true;
+      }
       live.child.stdin?.write(serializeMessage(message));
     };
     const settleAbandonedStart = (entry: RunningServer) => {
@@ -274,6 +282,27 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       }),
     );
 
+  const stopServers = async () => {
+    await Promise.all([...transports].map((transport) => transport.close().catch(() => undefined)));
+    await Promise.all([...children].map(stopServer));
+  };
+
+  if (keptAddress) {
+    keptAddress.serve(handle);
+    return {
+      url: keptAddress.url,
+      token,
+      close: () =>
+        providerCall(async () => {
+          if (!closing) keptAddress.release(addressWorks);
+          closing = true;
+          for (const entry of running) entry.output.startSettled = true;
+          await stopServers();
+        }),
+      callTool,
+    } satisfies StdioMcpRelay;
+  }
+
   const server = createServer(handle);
   yield* providerCall(
     () =>
@@ -299,8 +328,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
         for (const entry of running) entry.output.startSettled = true;
         const closed = new Promise<void>((resolve) => server.close(() => resolve()));
         server.closeAllConnections();
-        await Promise.all([...transports].map((transport) => transport.close().catch(() => undefined)));
-        await Promise.all([...children].map(stopServer));
+        await stopServers();
         await closed;
       }),
     callTool,
