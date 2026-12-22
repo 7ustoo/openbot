@@ -1625,12 +1625,13 @@ export const StreamingWhileReadingHistory: Story = {
 
 const longReadingHistory = readingHistoryMessages(120);
 
+const NEWEST_PAGE_SIZE = 24;
 const OLDER_PAGE_SIZE = 50;
 const OLDER_PAGE_DELAY_MS = 1_000;
-const pagedHistory = readingHistoryMessages(OLDER_PAGE_SIZE * 5);
+const pagedHistory = readingHistoryMessages(NEWEST_PAGE_SIZE + OLDER_PAGE_SIZE * 3);
 
 function OlderMessagesConversation(props: { args: Parameters<typeof Conversation>[0] }) {
-  const [firstLoaded, setFirstLoaded] = createSignal(pagedHistory.length - OLDER_PAGE_SIZE);
+  const [firstLoaded, setFirstLoaded] = createSignal(pagedHistory.length - NEWEST_PAGE_SIZE);
   const [loadingOlder, setLoadingOlder] = createSignal(false);
   let timer: number | undefined;
   onCleanup(() => window.clearTimeout(timer));
@@ -1657,7 +1658,7 @@ function OlderMessagesConversation(props: { args: Parameters<typeof Conversation
 
 export const OlderMessagesWhileScrollingUp: Story = {
   args: {
-    messages: pagedHistory.slice(-OLDER_PAGE_SIZE),
+    messages: pagedHistory.slice(-NEWEST_PAGE_SIZE),
     unreadCount: 0,
     firstUnreadMessageId: null,
   },

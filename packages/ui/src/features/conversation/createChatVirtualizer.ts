@@ -211,11 +211,19 @@ export function createChatVirtualizer<TScrollElement extends Element, TItemEleme
     return (
       previousCount > 0 &&
       count > previousCount &&
-      !virtualized() &&
       !options.stickToLatest?.() &&
       !`${itemKeys}\n`.startsWith(`${options.getItemKey(0)}\n`) &&
       `\n${itemKeys}`.endsWith(`\n${options.getItemKey(count - 1)}`)
     );
+  };
+
+  const drawOlderRows = (distanceFromEnd: number): void => {
+    if (!untrack(virtualized)) {
+      drawRowsFrom(0, distanceFromEnd);
+      return;
+    }
+    flush(refresh);
+    virtualizer._willUpdate();
   };
 
   const drawLatestRowsFirst = (count: number): void => {
@@ -354,7 +362,7 @@ export function createChatVirtualizer<TScrollElement extends Element, TItemEleme
         syncScrollEndThreshold(virtualizer);
         virtualizer.setOptions({
           ...virtualizer.options,
-          anchorTo: olderRowsDistanceFromEnd === undefined ? "end" : "start",
+          anchorTo: olderRowsDistanceFromEnd === undefined || virtualized() ? "end" : "start",
           followOnAppend: options.followLatest || options.stickToLatest?.() === false ? false : "auto",
           count,
           getScrollElement: options.getScrollElement,
@@ -368,8 +376,8 @@ export function createChatVirtualizer<TScrollElement extends Element, TItemEleme
           },
         });
         virtualizer.options.anchorTo = "end";
-        virtualizer._willUpdate();
-        if (olderRowsDistanceFromEnd !== undefined) queueMicrotask(() => drawRowsFrom(0, olderRowsDistanceFromEnd));
+        if (olderRowsDistanceFromEnd === undefined) virtualizer._willUpdate();
+        else queueMicrotask(() => drawOlderRows(olderRowsDistanceFromEnd));
       });
       scheduleRefresh();
     },
