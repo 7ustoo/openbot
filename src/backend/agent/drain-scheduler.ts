@@ -757,6 +757,7 @@ export class DrainScheduler {
     for (const key of [...this.#reportedHolds.keys()]) if (ofAgent(key)) this.#reportedHolds.delete(key);
     for (const key of [...this.#turnModels.keys()]) if (ofAgent(key)) this.#turnModels.delete(key);
     this.#requeuedAtLimit.delete(agentId);
+    this.#usageLimits.endBackupWait(agentId);
     this.#drainCalls.delete(agentId);
     this.#startRetry.forgetAgent(agentId);
     this.#busyRetries.delete(agentId);

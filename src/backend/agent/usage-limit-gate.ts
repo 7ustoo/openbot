@@ -142,8 +142,17 @@ export class UsageLimitGate {
     this.#backupWaits.set(agentId, {
       key,
       deliveryIds: new Set([...earlier, ...deliveryIds]),
-      timer: setTimeout(() => this.#hooks.scheduleDrain(agentId), HELD_BACKUP_TRIAL_MS),
+      timer: this.#armBackupWait(agentId),
     });
+  }
+
+  #armBackupWait(agentId: string): ReturnType<typeof setTimeout> {
+    return setTimeout(() => {
+      const wait = this.#backupWaits.get(agentId);
+      if (!wait) return;
+      wait.timer = this.#armBackupWait(agentId);
+      this.#hooks.scheduleDrain(agentId);
+    }, HELD_BACKUP_TRIAL_MS);
   }
 
   backupWaitDeliveries(agentId: string, key: string): readonly string[] {
@@ -510,8 +519,8 @@ export class UsageLimitGate {
     if (!agent) return;
     const { provider, accountId } = run ?? runAccountOf(agent);
     const key = limitKey(provider, accountId, model ?? agent.model);
-    if (this.#backupWaits.get(agentId)?.key === key) this.endBackupWait(agentId);
     if (!this.#recovery.startedBefore(key, turnStartedAt)) {
+      if (this.#backupWaits.get(agentId)?.key === key) this.endBackupWait(agentId);
       this.#readReleased.delete(key);
       this.#blindRechecks.delete(key);
       this.#refusals.delete(key);

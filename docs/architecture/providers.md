@@ -2335,9 +2335,11 @@ for a backup that can recover by itself (`AgentService.#backupMayRecover`): one 
 short failure hold, not one with a spent balance, a refused sign-in, no license, or a model that is not
 offered. Only that agent waits (`UsageLimitGate.startBackupWait`), and only in its own chats and tasks, not
 in channel tasks. The model keeps the normal spent-balance hold, so other agents still get the error, and
-the agent saves no return to the empty model. The chat shows `error.agent.creditsWaitForBackup` once. The
-queue is read again when a hold ends, after the 5 minutes that a held backup needs before a try, and when
-the backup list or an account changes. A new message from the user, or a model that the user selects, tries
+the agent saves no return to the empty model. When the usage reading also shows a full window, the plan
+limit hold applies until the reset instead, as when a ready backup takes over: it holds each agent on that
+account and model, and the agent goes back after the reset. The chat shows
+`error.agent.creditsWaitForBackup` once. The queue is read again when a hold ends, each 5 minutes for a
+held backup that can get a try, and when the backup list or an account changes. A new message from the user, or a model that the user selects, tries
 ChatGPT at once. The wait does not stop a restart; it stays in memory, so after a restart the request runs
 again.
 

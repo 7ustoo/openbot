@@ -1951,6 +1951,35 @@ try {
     });
   }
 
+  await check("with no credits and a full usage window, a request still moves to the held backup", async () => {
+    await restart();
+    const agent = await createCodex("No credits full window", heldClaudeModel);
+    startClockControl();
+    try {
+      await holdClaudeModel("usage-exhausted hold");
+      writeFileSync(usageWindowFile, String(Math.floor(Date.now() / 1000) + 24 * 3_600));
+      const trace = observeAttempts();
+      const deliveryId = await submit(agent.id, "usage-partial usage-credits case:credits-window");
+      await waitFor("the text about the wait", () => shownErrors(agent.id, trace.since).length > 0);
+      await waitsInQueue(deliveryId);
+      await advanceClockUntil(
+        "the backup to finish the request",
+        () => mailbox.getDelivery(deliveryId)?.delivery.status === "completed",
+        30 * 60_000,
+      );
+      assert.deepEqual(shownErrors(agent.id, trace.since), [waitText], "The chat shows the wait once.");
+      assert.equal(trace.codex().length, 1, "ChatGPT does not get the request again before the reset.");
+      trace.expectFinished("credits-window");
+      const { model, provider, usageLimitReturn } = agentOf(agent.id);
+      assert.deepEqual([provider, model], ["claude", PRIMARY]);
+      assert.equal(usageLimitReturn?.model, CODEX_MODEL, "The agent goes back after the reset of the window.");
+      return { attempts: trace.models(), usageLimitReturn };
+    } finally {
+      stopClockControl();
+      writeFileSync(usageWindowFile, "");
+    }
+  });
+
   await check("with no credits, a new message during the wait tries ChatGPT at once", async () => {
     await restart();
     const agent = await createCodex("Credits added", heldClaudeModel);
