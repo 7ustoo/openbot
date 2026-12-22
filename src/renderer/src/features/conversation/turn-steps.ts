@@ -195,20 +195,20 @@ function guessedSpans(timed: readonly TimedStep[], lastEnd: number, labels: Trac
   return spans;
 }
 
-function addToolWaits(spans: TraceSpan[], until: number, name: string): void {
+function addToolWaits(spans: TraceSpan[], lastRecordedStart: number, name: string): void {
   const steps = spans.filter((span) => span.parentId === "turn").sort((a, b) => a.start - b.start);
   let covered = Number.NEGATIVE_INFINITY;
   let toolEndUnknown = false;
   for (const [index, span] of steps.entries()) {
-    covered = Math.max(covered, span.end ?? until);
+    covered = Math.max(covered, span.end ?? lastRecordedStart);
     if (span.kind !== "tool" && span.kind !== "handoff") {
       if (span.kind === "model" && span.icon !== "agent") toolEndUnknown = false;
       continue;
     }
     if (span.durationMs === null) toolEndUnknown = true;
     if (toolEndUnknown) continue;
-    const end = steps[index + 1]?.start ?? until;
-    if (end > covered)
+    const end = steps[index + 1]?.start;
+    if (end !== undefined && end > covered && end <= lastRecordedStart)
       spans.push({ id: `wait:${span.id}`, parentId: "turn", name, kind: "waiting", start: covered, end });
   }
 }
@@ -501,7 +501,8 @@ export function createTurnSteps(deps: {
         },
       ];
       const titles = new Map(ran.map(({ subagent }) => [subagent.id, subagent.title]));
-      if (stored) spans.push(...storedSpans(stored, timed, turnEnd, titles, labels));
+      const recorded = stored ? storedSpans(stored, timed, turnEnd, titles, labels) : [];
+      if (stored) spans.push(...recorded);
       else spans.push(...guessedSpans(timed, Number.isFinite(answerAt) ? answerAt : turnEnd, labels));
       for (const { subagent, start, end } of ran) {
         if (!Number.isFinite(start)) continue;
@@ -536,7 +537,8 @@ export function createTurnSteps(deps: {
           });
         }
       }
-      addToolWaits(spans, Number.isFinite(answerAt) ? answerAt : turnEnd, labels.waiting);
+      const lastRecordedStart = recorded.reduce((last, span) => Math.max(last, span.start), Number.NEGATIVE_INFINITY);
+      addToolWaits(spans, lastRecordedStart, labels.waiting);
       return spans;
     },
     stepsOfTurn(turnId: string | undefined): AgentStep[] {

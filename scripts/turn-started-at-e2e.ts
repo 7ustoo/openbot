@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { type ConversationMessage, type ConversationPage, isConversationMessage } from "@openbot/contracts/ipc";
+import {
+  CONVERSATION_TRACE_STEP_LIMIT,
+  type ConversationMessage,
+  type ConversationPage,
+  isConversationMessage,
+} from "@openbot/contracts/ipc";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { TEAM_APP_VERSION_HEADER, TEAM_PROTOCOL_VERSION_HEADER } from "@openbot/contracts/team-protocol";
@@ -15,7 +20,7 @@ import {
   teamCapabilityHeaders,
 } from "@openbot/contracts/team-protocol/current";
 import { teamHttpCodec } from "@openbot/contracts/team-protocol/http-codecs";
-import { TEAM_REPLY_STEPS_CAPABILITY } from "@openbot/contracts/team-protocol/reply-steps-v1";
+import { TEAM_REPLY_STEPS_CAPABILITY, withReplySteps } from "@openbot/contracts/team-protocol/reply-steps-v1";
 import { encodeTeamProtocolV8BaseCurrentEvent } from "@openbot/contracts/team-protocol/v8-base-adapter";
 import {
   createTeamProtocolV8Event,
@@ -559,6 +564,29 @@ try {
       },
     });
     assert.ok(!parallel.some((row) => row.kind === "waiting"));
+    const longTurn = Array.from({ length: 700 }, (_, index) => ({
+      id: `long-${index}`,
+      kind: "tool" as const,
+      text: `Run command ${index}`,
+      startedAt: later(start, index * 5000),
+      endedAt: later(start, index * 5000 + 4900),
+      durationMs: 4900,
+    }));
+    const longReply = {
+      ...received,
+      createdAt: later(start, 700 * 5000),
+      trace: { ...trace, endedAt: later(start, 700 * 5000), steps: longTurn.slice(0, CONVERSATION_TRACE_STEP_LIMIT) },
+    };
+    const { trace: _longTrace, ...longReplyWithoutSteps } = longReply;
+    const joinedLongReply = decodedMessages(
+      JSON.parse(withReplySteps(JSON.stringify({ messages: [longReplyWithoutSteps] }), { messages: [longReply] })),
+    )[0];
+    assert.ok(joinedLongReply?.trace && joinedLongReply.trace.steps.length < CONVERSATION_TRACE_STEP_LIMIT);
+    for (const cut of [longReply, joinedLongReply]) {
+      const cutWaits = spansFor(cut).flatMap((row) => (row.kind === "waiting" && row.end ? [row.end - row.start] : []));
+      assert.equal(cutWaits.length, (cut.trace?.steps.length ?? 0) - 1);
+      assert.ok(cutWaits.every((wait) => wait === 100));
+    }
     const { trace: _trace, ...legacy } = received;
     const fallback = spansFor(legacy);
     assert.equal(fallback[0]?.modelRequests, undefined);
