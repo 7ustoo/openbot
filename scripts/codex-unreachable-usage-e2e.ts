@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS, type AgentStatus } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
-import { keepConnectionErrors, type ProviderConnectionErrors, planLimitRows } from "@openbot/team-client/plan-limits";
+import {
+  keepConnectionErrors,
+  type ProviderConnectionErrors,
+  planLimitRows,
+  withConnectionErrors,
+  withUsageEvent,
+} from "@openbot/team-client/plan-limits";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 
@@ -51,6 +57,7 @@ const results = {
 function answer({ id, method }) {
   if (method === "account/read") {
     const message = fs.existsSync(process.env.FAKE_CODEX_FAILURE) && fs.readFileSync(process.env.FAKE_CODEX_FAILURE, "utf8");
+    if (message === "hang") return;
     if (message) return setTimeout(() => write({ id, error: { code: -32603, message } }), 300);
     return write({ id, result: { account: { type: "chatgpt", email: "codex@example.com" } } });
   }
@@ -181,6 +188,26 @@ try {
     name: "a Retry that fails keeps the row and the error",
     details: { retried, states: [...states] },
   });
+
+  writeFileSync(failurePath, "hang");
+  await runCauseEffect(agents.refreshProvider("codex"));
+  const timedOut = await shown();
+  assert.match(codex()?.message ?? "", /did not answer in time/);
+  assert.equal(timedOut.unavailable, "readFailed");
+  assert.equal(timedOut.connectionError, lost.connectionError);
+  report.cases.push({ name: "a Retry that times out keeps the row and the error", details: timedOut });
+
+  const usage = await runCauseEffect(agents.getUsage());
+  const afterEvent = planLimitRows(withUsageEvent(usage, usage)).find((row) => row.provider === "codex");
+  assert.equal(afterEvent?.unavailable, "readFailed", "A usage event keeps the unavailable row on the phone.");
+  const old = { usedPercent: 40, windowDurationMins: 300, resetsAt: null };
+  const oldRows = planLimitRows({ limits: [{ id: "codex", primary: old, secondary: null }] });
+  const hidden = withConnectionErrors(oldRows, connectionErrors ?? new Map());
+  assert.deepEqual(
+    hidden.map((row) => [row.unavailable, row.windows.length]),
+    [["readFailed", 0]],
+  );
+  report.cases.push({ name: "the phone keeps the row and hides an old reading", details: { afterEvent, hidden } });
 
   await rm(failurePath);
   await runCauseEffect(agents.refreshProvider("codex"));

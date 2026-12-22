@@ -1,8 +1,8 @@
 import { type AgentProviderId, agentProviderName } from "@openbot/contracts/ipc";
 import {
-  keepConnectionErrors,
   type PlanLimitListedWindow,
   usagePaceRemainingPercent,
+  withConnectionErrors,
 } from "@openbot/team-client/plan-limits";
 import { useMutation } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -22,7 +22,7 @@ import {
   planLimitWindowKey,
   usePlanLimits,
 } from "@/features/servers/model/plan-limits";
-import { useProviderAdmin, useServerProviderStatus } from "@/features/servers/model/use-server-providers";
+import { useConnectionErrors, useProviderAdmin } from "@/features/servers/model/use-server-providers";
 import { SettingsContent, SettingsNote, SettingsSection } from "@/features/settings/components/settings-content";
 import { RetryLine } from "@/shared/components/states/state-views";
 import { useText } from "@/shared/lib/text";
@@ -33,9 +33,8 @@ export function PlanLimitsScreen() {
   const { t } = useText();
   const { serverId } = useLocalSearchParams<{ serverId: string }>();
   const { rows, notReported, accounts, loading, refresh } = usePlanLimits(serverId);
-  const providerStatus = useServerProviderStatus(serverId);
-  const connectionErrors = keepConnectionErrors(undefined, providerStatus.data?.providers ?? []);
-  const lowest = lowestPlanLimitsFirst(rows);
+  const connection = useConnectionErrors(serverId);
+  const lowest = lowestPlanLimitsFirst(withConnectionErrors(rows, connection.errors));
   return (
     <SettingsContent>
       {!loading && lowest.length === 0 ? <SettingsNote>{t("mobile.server.planLimits.empty")}</SettingsNote> : null}
@@ -49,12 +48,12 @@ export function PlanLimitsScreen() {
           </View>
           {row.unavailable ? (
             <View className="px-4 py-3">
-              {row.unavailable === "readFailed" && row.accountId === null && connectionErrors.has(row.provider) ? (
+              {row.accountId === null && connection.errors.has(row.provider) ? (
                 <ProviderConnectionError
                   serverId={serverId}
                   provider={row.provider}
-                  error={connectionErrors.get(row.provider) ?? ""}
-                  onRetried={() => Promise.all([providerStatus.refetch(), refresh()])}
+                  error={connection.errors.get(row.provider) ?? ""}
+                  onRetried={() => Promise.all([connection.refresh(), refresh()])}
                 />
               ) : (
                 <Typography.Paragraph className="text-grouped-secondary">

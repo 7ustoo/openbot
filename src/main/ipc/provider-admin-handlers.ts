@@ -207,6 +207,7 @@ interface RelayedSignIn {
 }
 
 const ACCOUNT_KEY_CONNECT_TIMEOUT_MS = 4 * 60_000;
+const PROVIDER_RETRY_TIMEOUT_MS = 4 * 60_000;
 
 export function providerAdminIpcHandlers({
   service,
@@ -604,6 +605,7 @@ export function providerAdminIpcHandlers({
             remoteServers.request(serverId, PROVIDER_RETRY_ROUTES.retry, acceptEmpty, {
               method: "POST",
               body: { provider },
+              timeoutMs: PROVIDER_RETRY_TIMEOUT_MS,
             }),
           );
         },

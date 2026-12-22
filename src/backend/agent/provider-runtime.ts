@@ -4541,7 +4541,7 @@ export class ProviderRuntime implements ProviderPort {
               const thrown = problem.cause;
               if (this.#clients.has(provider)) return null;
               const error = this.#withExitDetail(thrown);
-              this.#serviceUnreachable.delete(provider);
+              if (!isProviderTimeout(error)) this.#serviceUnreachable.delete(provider);
               logger.warn("A provider did not start.", {
                 provider,
                 stage,

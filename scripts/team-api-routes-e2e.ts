@@ -15681,16 +15681,18 @@ try {
     const admin = await call("POST", route, retry);
     const member = await call("POST", route, { ...retry, token: bobToken });
     const noCapability = await call("POST", route, { token: adaToken, protocol: TEAM_PROTOCOL_V10, json });
+    const unknown = await call("POST", route, { ...retry, json: { provider: "unknown" } });
     check(
-      "the host advertises provider-retry-v1 to protocol 10 only, an admin reconnects a provider, and a member or a client without it cannot",
+      "the host advertises provider-retry-v1 to protocol 10 only, an admin reconnects a provider, a member or a client without it cannot, and an unknown provider gets 400",
       list(field(compatibility.body, "capabilities")).includes(PROVIDER_RETRY_CAPABILITY) &&
         !list(field(older.body, "capabilities")).includes(PROVIDER_RETRY_CAPABILITY) &&
         admin.status === 200 &&
         isDeepStrictEqual(PROVIDER_RETRY_CODECS.get(route)?.response(200, admin.body), {}) &&
         member.status === 403 &&
         errorIs(noCapability, 400, sourceText("error.team.providersUnsupported")) &&
+        unknown.status === 400 &&
         isDeepStrictEqual(callsOf("refreshProvider"), [["codex"]]),
-      [summary(admin), summary(member), summary(noCapability)],
+      [summary(admin), summary(member), summary(noCapability), summary(unknown)],
     );
   }
 

@@ -157,15 +157,41 @@ export function providerConnectionError({ id, off, state, message }: ProviderCon
     : null;
 }
 
+function stillUnreachable({ off, state, message }: ProviderConnectionStatus): boolean {
+  if (off) return false;
+  if (state === "checking") return true;
+  return (
+    state === "error" &&
+    message !== null &&
+    (sourceTextValues(message, "error.provider.cliTimedOut") !== null ||
+      sourceTextValues(message, "error.provider.cliTimedOutRefresh") !== null)
+  );
+}
+
 export function keepConnectionErrors(
   kept: ProviderConnectionErrors | undefined,
   providers: readonly ProviderConnectionStatus[],
 ): ProviderConnectionErrors {
   return new Map(
     providers.flatMap((status): [AgentProviderId, string][] => {
-      const error = status.state === "checking" && !status.off ? kept?.get(status.id) : providerConnectionError(status);
+      const error = stillUnreachable(status) ? kept?.get(status.id) : providerConnectionError(status);
       return error ? [[status.id, error]] : [];
     }),
+  );
+}
+
+export function withConnectionErrors(rows: readonly PlanLimitRow[], errors: ProviderConnectionErrors): PlanLimitRow[] {
+  return rows.map((row) =>
+    row.accountId === null && errors.has(row.provider)
+      ? {
+          ...row,
+          windows: [],
+          listedWindows: [],
+          remainingPercent: 100,
+          tone: usageTone(100),
+          unavailable: "readFailed",
+        }
+      : row,
   );
 }
 
@@ -225,7 +251,7 @@ export function withUsageEvent(current: AccountUsage | null | undefined, event: 
       usageLimitKey(limit),
       keepUsageCredits(
         kept,
-        accountUsageHasReading(limit) || limit.readFailedReason || !kept
+        accountUsageHasReading(limit) || limit.readFailedReason || !kept || !accountUsageHasReading(kept)
           ? limit
           : { ...withoutReadFailed(limit), primary: kept.primary, secondary: kept.secondary },
       ),

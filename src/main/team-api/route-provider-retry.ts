@@ -18,6 +18,12 @@ export async function routeProviderRetry(
     throw new HttpError(400, sourceText("error.team.providersUnsupported"));
   requireAdmin(member);
   const body = await readJson(request);
-  await runCauseEffect(service.refreshProvider(parseProviderId(body.provider)));
+  let provider: ReturnType<typeof parseProviderId>;
+  try {
+    provider = parseProviderId(body.provider);
+  } catch {
+    throw new HttpError(400, "provider is invalid.");
+  }
+  await runCauseEffect(service.refreshProvider(provider));
   return json(200, {});
 }
