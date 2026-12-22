@@ -256,13 +256,14 @@ interface SentAsk {
   readonly words: ReadonlySet<string>;
   readonly awaitingTranscript: boolean;
   readonly heardUser: boolean;
+  readonly lateHandoffUntil: number;
   readonly requestWordings: ReadonlySet<string>;
   readonly deliveryId: string;
 }
 
 interface HeldRetry {
   readonly ask: SentAsk;
-  readonly text: string;
+  readonly repeat: string | null;
   readonly userLines: number;
   readonly until: number;
   spokenInTime: boolean | null;
@@ -484,6 +485,7 @@ export class LiveVoice {
     text: string,
     userLines: number,
     pending: OpenUserLine | null,
+    sentBeforeHandoff = false,
   ) {
     const expected = transcriptKey(text);
     const matched = pending && !pending.given && transcriptKey(pending.text) === expected;
@@ -512,9 +514,9 @@ export class LiveVoice {
       .join("\n");
     if (!text && !said) return;
     const heardUser = heard.some((line) => line.role === "user");
-    if (repeated && failed && !heardUser) {
+    if (last && !heardUser && (failed || (!repeated && performance.now() <= last.lateHandoffUntil))) {
       const until = performance.now() + RETRY_TRANSCRIPT_WAIT_MS;
-      session.heldRetry = { ask: repeated, text, userLines, until, spokenInTime: null };
+      session.heldRetry = { ask: last, repeat: repeated ? text : null, userLines, until, spokenInTime: null };
       this.#sendHeldRetry(session);
       return;
     }
@@ -554,6 +556,7 @@ export class LiveVoice {
             words: new Set([words, requestWords(request)]),
             awaitingTranscript: !speech,
             heardUser,
+            lateHandoffUntil: sentBeforeHandoff ? performance.now() + RETRY_TRANSCRIPT_WAIT_MS : 0,
             requestWordings:
               repeated && failed
                 ? repeated.requestWordings
@@ -574,17 +577,19 @@ export class LiveVoice {
     if (!held || session.userLines === held.userLines) return;
     held.spokenInTime ??= performance.now() <= held.until;
     if (session.userLine) return;
-    const sameWords = session.heard.some(
-      ({ userLines, line }) => userLines > held.userLines && saysAgain(held.ask, line),
+    const spoken = session.heard.flatMap(({ userLines, line }) =>
+      userLines > held.userLines && line.role === "user" ? [line] : [],
     );
+    const sameWords = spoken.some((line) => saysAgain(held.ask, line));
     if (!sameWords && !held.spokenInTime) {
       session.heldRetry = null;
       return;
     }
     const { userLines } = session;
+    const text = held.repeat ?? spoken.map((line) => line.text).join("\n");
     const retry = Effect.suspend(() =>
       session.heldRetry === held && session.lastAsk === held.ask && session.userLines === userLines && !session.userLine
-        ? this.#ask(session, held.text, userLines, null)
+        ? this.#ask(session, text, userLines, null, !sameWords)
         : Effect.void,
     );
     const send = session.asking.withPermit(retry);

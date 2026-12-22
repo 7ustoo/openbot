@@ -838,7 +838,47 @@ try {
     "The handoff of a new request replaces the late speech.",
   );
 
+  await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+  const requestsOf = async (action: () => void) => (await nextRequest(action)).map(({ request }) => request);
   const now = performance.now.bind(performance);
+  const cab = await requestsOf(() => {
+    handoff("Check gate nine.");
+    server.userSays("Can you get me a cab?");
+  });
+  assert.deepEqual(cab, ["Can you get me a cab?"]);
+  assert.deepEqual(
+    await deliveriesOf(() => {
+      server.voiceSays("Let me see.");
+      handoff("Get me a cab.");
+      handoff("Get me a cab now.");
+    }),
+    [],
+    "A late handoff of speech that was sent already is not sent.",
+  );
+  assert.deepEqual(
+    await requestsOf(() => {
+      handoff("Book a boat.");
+      server.userSays("Could you book a boat?");
+    }),
+    ["Could you book a boat?"],
+    "A new request with a late transcript is still sent.",
+  );
+  performance.now = () => now() + 60_000;
+  assert.deepEqual(
+    await deliveriesOf(() => handoff("Close the gate.")),
+    ["Close the gate."],
+    "A later handoff with no transcript is sent at once.",
+  );
+  performance.now = now;
+  assert.deepEqual(
+    await deliveriesOf(() => {
+      server.userSays("Please open the gate.");
+      handoff("Open the gate.");
+    }),
+    ["Open the gate."],
+    "A new request with its transcript is sent as before.",
+  );
+
   await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
   handoff("Check gate nine.");
   performance.now = () => now() + 60_000;
