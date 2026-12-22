@@ -77,6 +77,7 @@ export function ConversationThread() {
     setThreadSearchQuery,
     setThreadScrollElement,
     threadSearchReveal,
+    countThreadSearchDraw,
     copyMessage,
     copiedMessageId,
     branchThread,
@@ -303,6 +304,7 @@ export function ConversationThread() {
             scrollRef={setThreadScrollElement}
             readingPlaces={readingPlaces()}
             leaveLatestRequest={threadSearchReveal()}
+            onSearchedRowsDrawn={countThreadSearchDraw}
             failureText={props.server && props.server.kind !== "local" ? remoteAgentError : undefined}
             showFullMessage={(message) =>
               threadSearchOpen() && chatSearchOpensMessage(message.body, threadSearchQuery())

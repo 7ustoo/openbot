@@ -12,6 +12,7 @@ export interface SearchStoreDeps {
   chatSearchQuery: () => string;
   activeChatSearchIndex: () => number;
   scrollElement: () => HTMLElement | undefined;
+  drawnRows?: () => unknown;
   revealMatch: (messageId: string | undefined) => void;
   setChatSearchOpen: (open: boolean) => void;
   setChatSearchQuery: (query: string) => void;
@@ -97,6 +98,7 @@ export function createSearchStore(deps: SearchStoreDeps) {
       return {
         open,
         query,
+        drawnRows: deps.drawnRows?.(),
         messageSignature:
           open && query.trim()
             ? deps.props.messages
@@ -141,14 +143,13 @@ export function createSearchStore(deps: SearchStoreDeps) {
         deps.setChatSearchMatches(matches);
         deps.setActiveChatSearchIndex((current) => {
           if (matches.length === 0) return -1;
-          if (queryChanged || current < 0) {
-            const previousMessageId = matchMessageId(previousMatches[current]);
-            const keptIndex = previousMessageId
-              ? matches.findIndex((match) => matchMessageId(match) === previousMessageId)
-              : -1;
-            return Math.max(keptIndex, 0);
-          }
-          return Math.min(current, matches.length - 1);
+          const previousMessageId = matchMessageId(previousMatches[current]);
+          const inPreviousMessage = (match: ChatSearchMatch) => matchMessageId(match) === previousMessageId;
+          const keptIndex = previousMessageId ? matches.findIndex(inPreviousMessage) : -1;
+          if (queryChanged || current < 0) return Math.max(keptIndex, 0);
+          if (keptIndex < 0) return Math.min(current, matches.length - 1);
+          const lastKeptIndex = matches.findLastIndex(inPreviousMessage);
+          return Math.min(keptIndex + current - previousMatches.findIndex(inPreviousMessage), lastKeptIndex);
         });
       });
     },

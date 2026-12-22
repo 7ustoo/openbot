@@ -117,7 +117,8 @@ import {
 import { ChatRunDock, createChatRunDock } from "../ChatRunDock";
 import { createComposerRowsResize } from "../createComposerRowsResize";
 import { type AgentThreadBranchSource, BranchDivider } from "./BranchDivider";
-import { createThreadPlaceHold, drawnThreadMessage, threadMessageTop } from "./createThreadPlaceHold";
+import { createSearchedRows } from "./createSearchedRows";
+import { createThreadPlaceHold, drawnThreadMessage, threadHidden, threadMessageTop } from "./createThreadPlaceHold";
 import { drawsOtherText, threadRowText } from "./thread-search-text";
 import { canSendToThread, MAIN_THREAD_ID, type ThreadReadingPlace, type ThreadReadingPlaces } from "./thread-types";
 
@@ -307,6 +308,7 @@ export interface AgentThreadViewProps {
   leaveLatestRequest?: ThreadLeaveLatestRequest | undefined;
   showFullMessage?: ((message: AgentMessage) => boolean) | undefined;
   searchedText?: ((text: string) => boolean) | undefined;
+  onSearchedRowsDrawn?: (() => void) | undefined;
   sendShortcut?: SendShortcut | undefined;
   onCopyMessage?: ((message: AgentMessage) => void) | undefined;
   copiedMessageId?: string | null | undefined;
@@ -367,6 +369,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   const savedPlace = (taskId: string | undefined) => (taskId ? props.readingPlaces?.read(taskId) : undefined);
   let placeToRestore: ThreadReadingPlace | undefined = untrack(() => savedPlace(props.task?.id));
   let atEnd = placeToRestore === undefined;
+  let shownPlace = placeToRestore;
   let autoLoadedFirstId: string | undefined | null = null;
   function firstMessageInView(element: HTMLElement): HTMLElement | undefined {
     const messages = element.querySelectorAll<HTMLElement>("[data-chat-search-message]");
@@ -390,15 +393,11 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     return message && messageId ? { messageId, offset: threadMessageTop(element, message) } : undefined;
   }
   function rememberPlace(element: HTMLElement): void {
-    const taskId = shownTaskId;
-    const places = props.readingPlaces;
-    if (!taskId || !places || placeToRestore) return;
-    if (atEnd) {
-      places.write(taskId, undefined);
-      return;
-    }
-    const place = placeInView(element);
-    if (place) places.write(taskId, place);
+    if (placeToRestore) return;
+    const place = atEnd ? undefined : placeInView(element);
+    if (!atEnd && !place) return;
+    shownPlace = place;
+    if (shownTaskId) props.readingPlaces?.write(shownTaskId, place);
   }
   const placeHold = createThreadPlaceHold({
     scrollElement: () => scroller,
@@ -435,7 +434,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   }
   function loadOlderNearTop(element: HTMLElement): void {
     const older = untrack(() => props.olderMessages);
-    if (!older || older.loading || placeHold.waiting()) return;
+    if (!older || older.loading || placeHold.waiting() || threadHidden(element)) return;
     if (element.scrollTop > element.clientHeight * OLDER_PRELOAD_VIEWS) {
       autoLoadedFirstId = null;
       return;
@@ -488,6 +487,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       clearReaderInput?.();
       leaveRequestAt = Number.NEGATIVE_INFINITY;
       placeToRestore = place;
+      shownPlace = place;
       atEnd = place === undefined;
       autoLoadedFirstId = null;
       if (!scroller) return;
@@ -562,7 +562,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const onScroll = () => {
       const { scrollTop } = element;
       const distance = distanceFromEnd(element);
-      if (placeHold.waiting()) return;
+      if (placeHold.waiting() || threadHidden(element)) return;
       if (distance < STICK_DISTANCE) {
         atEnd = true;
         placeHold.stop();
@@ -573,8 +573,16 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       rememberPlace(element);
       loadOlderNearTop(element);
     };
+    let hidden = threadHidden(element);
     const follow = new ResizeObserver(() => {
+      const wasHidden = hidden;
+      hidden = threadHidden(element);
+      if (hidden) return;
       updateVirtualScrollMargin();
+      if (wasHidden) {
+        if (!placeHold.active() && !placeToRestore && shownPlace) placeHold.start(shownPlace, false);
+        placeHold.resume();
+      }
       if (placeToRestore) restorePlace(element);
       if (placeHold.active()) placeHold.settle();
       else if (atEnd) element.scrollTop = element.scrollHeight;
@@ -620,7 +628,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     if (!row || !scroller) return false;
     atEnd = false;
     forgetPlace();
-    if (untrack(messageVirtualizer.isVirtualized)) {
+    if (untrack(messageVirtualizer.isVirtualized) || threadHidden(scroller)) {
       placeHold.center(messageId);
       return true;
     }
@@ -890,14 +898,20 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     return threadRowText(shownTeammateAnswer(message) ?? message, quote, t);
   };
   const searchedTexts = createMemo(() => (props.searchedText ? shownRows().map(searchedText) : []));
-  const searchedRows = createMemo(() => {
-    const matches = props.searchedText;
-    const searched = searchedTexts().flatMap((text, index) =>
-      (typeof text === "string" ? matches?.(text) : text) ? [index] : [],
-    );
+  const searchedIds = createSearchedRows({
+    matching: createMemo(() => {
+      const matches = props.searchedText;
+      const rows = shownRows();
+      return searchedTexts().flatMap((text, index) =>
+        (typeof text === "string" ? matches?.(text) : text) ? (rows[index]?.id ?? []) : [],
+      );
+    }),
+    onDrawn: () => props.onSearchedRowsDrawn?.(),
+  });
+  const keptRows = createMemo(() => {
     const indexes = shownIndexById();
-    const kept = [...drawnKeepIds()].flatMap((id) => indexes.get(id) ?? []);
-    return [...new Set([...searched, ...kept])].sort((left, right) => left - right);
+    const kept = [...searchedIds(), ...drawnKeepIds()].flatMap((id) => indexes.get(id) ?? []);
+    return [...new Set(kept)].sort((left, right) => left - right);
   });
   const messageVirtualizer = createChatVirtualizer<HTMLElement, HTMLDivElement>({
     count: () => shownRows().length,
@@ -905,7 +919,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     estimateSize: () => 128,
     getItemKey: (index) => shownRows()[index]?.id ?? index,
     scrollMargin: virtualScrollMargin,
-    keptIndexes: searchedRows,
+    keptIndexes: keptRows,
     stickToLatest: () => atEnd,
     followLatest: (element) => {
       element.scrollTop = element.scrollHeight;
@@ -922,7 +936,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
         firstId,
         virtualized,
         taskId: untrack(() => props.task?.id),
-        place: scroller && !atEnd ? placeInView(scroller) : undefined,
+        place: scroller && !atEnd && !threadHidden(scroller) ? placeInView(scroller) : undefined,
       };
     },
     ({ firstId, virtualized, taskId, place }, previous) => {

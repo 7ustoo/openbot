@@ -103,7 +103,7 @@ export function createChatVirtualizer<TScrollElement extends Element, TItemEleme
     },
     measureElement: (element, entry, instance) => {
       syncScrollEndThreshold(instance);
-      if (!entry) {
+      if (!entry || (options.onRowsPlaced && instance.scrollElement?.clientHeight === 0)) {
         const index = instance.indexFromElement(element);
         return (
           instance.itemSizeCache.get(instance.options.getItemKey(index)) ??

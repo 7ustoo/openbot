@@ -1206,7 +1206,10 @@ export function createConversationViewScope(props: ConversationProps) {
   const [threadSearchMessageIds, setThreadSearchMessageIds] = createSignal<string[]>([]);
   const [threadScrollElement, setThreadScrollElement] = createSignal<HTMLElement>();
   const [threadSearchReveal, setThreadSearchReveal] = createSignal<ThreadLeaveLatestRequest>();
+  const [threadSearchDraws, setThreadSearchDraws] = createSignal(0);
+  const countThreadSearchDraw = () => setThreadSearchDraws((count) => count + 1);
   const threadSearch = createSearchStore({
+    drawnRows: threadSearchDraws,
     props: {
       get messages() {
         return props.threads?.conversation?.messages.map((message) => ({ id: message.id, body: message.text })) ?? [];
@@ -3235,6 +3238,7 @@ export function createConversationViewScope(props: ConversationProps) {
     setThreadSearchQuery,
     setThreadScrollElement,
     threadSearchReveal,
+    countThreadSearchDraw,
     threadComposer,
     threadQueue,
     threadFocusRequest,

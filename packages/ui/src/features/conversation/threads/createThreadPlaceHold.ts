@@ -30,6 +30,10 @@ export function drawnThreadMessage(element: HTMLElement | undefined, messageId: 
   );
 }
 
+export function threadHidden(element: HTMLElement): boolean {
+  return element.clientHeight === 0;
+}
+
 export function threadMessageTop(element: HTMLElement, message: HTMLElement): number {
   return message.getBoundingClientRect().top - element.getBoundingClientRect().top;
 }
@@ -52,7 +56,7 @@ export function createThreadPlaceHold(options: ThreadPlaceHoldOptions) {
   function settle(): boolean {
     const element = options.scrollElement();
     const place = held;
-    if (!element || !place) return false;
+    if (!element || !place || threadHidden(element)) return false;
     followReader(element, place);
     let moved = false;
     if (!drawnThreadMessage(element, place.messageId)) {
@@ -83,7 +87,7 @@ export function createThreadPlaceHold(options: ThreadPlaceHoldOptions) {
     frame = undefined;
     const moved = settle();
     const element = options.scrollElement();
-    if (!held || !element) return;
+    if (!held || !element || threadHidden(element)) return;
     held.frames += 1;
     held.stableFrames = held.placed && !moved ? held.stableFrames + 1 : 0;
     if (held.stableFrames < STABLE_FRAMES && held.frames < PLACE_WAIT_FRAMES) {
@@ -109,6 +113,12 @@ export function createThreadPlaceHold(options: ThreadPlaceHoldOptions) {
     center: (messageId: string) => hold({ messageId, offset: 0 }, false, true),
     stop,
     settle,
+    resume(): void {
+      if (!held) return;
+      held.scrollTop = options.scrollElement()?.scrollTop ?? 0;
+      if (frame === undefined) frame = requestAnimationFrame(nextFrame);
+      settle();
+    },
     active: () => held !== undefined,
     waiting: () => held?.placed === false,
     noteListScroll(delta: number): void {

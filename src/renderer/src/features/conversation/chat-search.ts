@@ -2,7 +2,7 @@ const RESULTS_HIGHLIGHT = "openbot-chat-search-results";
 const CURRENT_HIGHLIGHT = "openbot-chat-search-current";
 
 export interface ChatSearchMatch {
-  range: Range;
+  range: AbstractRange;
   message: HTMLElement;
 }
 
@@ -198,9 +198,12 @@ export function findChatSearchMatches(root: HTMLElement, query: string): ChatSea
       const startSegment = segments[index];
       const endSegment = segments[endIndex];
       if (!startSegment || !endSegment) break;
-      const range = document.createRange();
-      range.setStart(startSegment.node, matchStart - startSegment.start);
-      range.setEnd(endSegment.node, matchEnd - endSegment.start);
+      const range = new StaticRange({
+        startContainer: startSegment.node,
+        startOffset: matchStart - startSegment.start,
+        endContainer: endSegment.node,
+        endOffset: matchEnd - endSegment.start,
+      });
       matches.push({ range, message });
     }
   }
