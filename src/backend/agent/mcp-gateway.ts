@@ -319,6 +319,22 @@ export class McpGateway {
     return Option.getOrElse(answer, () => false);
   });
 
+  readonly #rememberTestedToolList = Effect.fnUntraced(function* (
+    this: McpGateway,
+    config: McpServerConfig,
+    outcome: McpProbeOutcome,
+  ) {
+    if (config.transport !== "http" || this.#proxied(config)) return false;
+    const refused = Boolean(outcome.repairedTools?.length || outcome.droppedTools?.length);
+    const key = toolListCheckKey(config);
+    const wasRefused = this.#toolListChecks.get(key)?.refused === true;
+    const refuses = Deferred.makeUnsafe<boolean>();
+    yield* Deferred.succeed(refuses, refused);
+    const until = Date.now() + TOOL_LIST_CHECK_KEEP_MS;
+    this.#toolListChecks.set(key, { refuses, answerBy: 0, until, answeredDirect: false, previous: refused, refused });
+    return refused && !wasRefused;
+  });
+
   readonly #githubAuthorization = Effect.fnUntraced(function* (this: McpGateway) {
     const github = this.#githubConnector;
     const token = github ? yield* github.mcpAuthorization().pipe(toMcpGatewayFailed) : null;
@@ -602,12 +618,13 @@ export class McpGateway {
     if (outcome.error !== null) return;
     const saved = this.#servers.listEnabled().find((row) => row.id === config.id);
     const [key] = saved ? mcpFingerprintValues([saved]) : [];
-    if (key === undefined || key !== mcpFingerprintValues([{ ...config, enabled: true }])[0]) return;
+    if (!saved || key === undefined || key !== mcpFingerprintValues([{ ...config, enabled: true }])[0]) return;
+    const newlyRefused = yield* this.#rememberTestedToolList(saved, outcome);
     const tools = [String(outcome.toolCount), ...[...outcome.tools].sort()].join("\u0000");
-    const route = saved !== undefined && this.#proxied(saved) ? mcpOAuthProxyRoute(saved.id, saved.url) : null;
+    const route = this.#proxied(saved) ? mcpOAuthProxyRoute(saved.id, saved.url) : null;
     const failedStart = (route !== null && this.#proxy.failedStart(route)) || this.#providerFailedStarts.has(config.id);
     if (this.#hooks.reloadMcpServers) yield* this.#hooks.reloadMcpServers();
-    if (this.#testedTools.get(key) === tools && !failedStart) return;
+    if (this.#testedTools.get(key) === tools && !failedStart && !newlyRefused) return;
     this.#reconnect(config.id);
     yield* this.#hooks.refreshAllAgentRuntimes("after-background-work");
     if (failedStart) {

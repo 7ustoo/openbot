@@ -51,6 +51,7 @@ const ARRAY_TOOL = { name: "array_input", inputSchema: { type: "array", items: {
 const SLOW_LIST_MS = 6_000;
 const SERVERS: Record<string, { tools: unknown[]; events: boolean; listDelayMs?: number }> = {
   "/good": { tools: [VALID_TOOL], events: false },
+  "/late": { tools: [VALID_TOOL], events: false },
   "/slow-broken": { tools: [VALID_TOOL, UNTYPED_TOOL], events: false, listDelayMs: SLOW_LIST_MS },
   "/broken": { tools: [VALID_TOOL, UNTYPED_TOOL, LOOSE_FIELDS_TOOL, ICON_THEME_TOOL, ARRAY_TOOL], events: false },
   "/broken-events": { tools: [VALID_TOOL, UNTYPED_TOOL, LOOSE_FIELDS_TOOL, ICON_THEME_TOOL, ARRAY_TOOL], events: true },
@@ -58,6 +59,7 @@ const SERVERS: Record<string, { tools: unknown[]; events: boolean; listDelayMs?:
 
 const upstreamAuthorizations = new Set<string>();
 let refusedKeys = 0;
+let lateServer: "down" | "up" = "down";
 
 async function readJson(request: IncomingMessage): Promise<{
   id?: number | string;
@@ -86,6 +88,10 @@ const server = createServer((request, response) => {
     const kind = SERVERS[new URL(request.url ?? "/", "http://127.0.0.1").pathname];
     if (!kind || request.method !== "POST") {
       response.writeHead(405).end();
+      return;
+    }
+    if (lateServer === "down" && request.url === "/late") {
+      response.writeHead(503).end();
       return;
     }
     if (request.headers.authorization) upstreamAuthorizations.add(request.headers.authorization);
@@ -420,6 +426,34 @@ try {
     "the proxy bearer must not reach the server",
   );
   checks.push({ name: "the key header reaches the server, the proxy bearer does not", evidence: { refusedKeys } });
+
+  const lateStart = save("late", "/late");
+  const lateEndpoint = async () => {
+    assert(gateway);
+    const endpoint = await runCauseEffect(gateway.endpoint(lateStart, "agent-claude"));
+    assert("url" in endpoint);
+    return endpoint.proxied;
+  };
+  const whileDown = await lateEndpoint();
+  lateServer = "up";
+  await runCauseEffect(gateway.inspect(lateStart, true));
+  const healthyAfterTest = await lateEndpoint();
+  const refreshesBefore = refreshes.length;
+  SERVERS["/late"] = { tools: [{ ...VALID_TOOL, description: null }], events: false };
+  await runCauseEffect(gateway.inspect(lateStart, true));
+  const brokenAfterTest = await lateEndpoint();
+  const refreshesAfterBroken = refreshes.length - refreshesBefore;
+  await runCauseEffect(gateway.inspect(lateStart, true));
+  const refreshesAfterRepeat = refreshes.length - refreshesBefore;
+  const lateTest = { whileDown, healthyAfterTest, brokenAfterTest, refreshesAfterBroken, refreshesAfterRepeat };
+  assert.deepEqual(lateTest, {
+    whileDown: false,
+    healthyAfterTest: false,
+    brokenAfterTest: true,
+    refreshesAfterBroken: 1,
+    refreshesAfterRepeat: 1,
+  });
+  checks.push({ name: "a connection test replaces an old check result", evidence: lateTest });
 
   const bypass = (env: Record<string, string>) => claudeLoopbackBypass((name) => env[name]);
   assert.deepEqual(bypass({}), { no_proxy: "127.0.0.1", NO_PROXY: "127.0.0.1" });
