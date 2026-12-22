@@ -101,15 +101,14 @@ async function scenario(supportsRoots: boolean) {
     if (supportsRoots) {
       await owned("-32601");
       report.checks.push("Overlapping calls do not disclose the workspace");
-      await reply(stream);
     }
     const answer = await nextEvent(stream);
     assert.deepEqual(answer, {
       jsonrpc: "2.0",
       id: 0,
-      result: { content: [{ type: "text", text: supportsRoots ? JSON.stringify(providerRoots) : "-32601" }] },
+      result: { content: [{ type: "text", text: "-32601" }] },
     });
-    report.checks.push(supportsRoots ? "Provider replies on POST" : "Provider without roots");
+    report.checks.push(supportsRoots ? "Provider without GET receives refusal" : "Provider without roots");
     if (!supportsRoots) return;
     const events = await fetch(relay.url, { headers, signal: AbortSignal.timeout(5000) });
     assert.equal(events.status, 200);
