@@ -487,6 +487,7 @@ function runBrowserTool<Name extends BrowserToolName>(
 }
 
 const RELOAD_STOP_WAIT_MS = 1_000;
+const RELOAD_START_WAIT_MS = 1_000;
 
 const SENT_FORM_RELOAD_REFUSED =
   "OpenBot did not reload this page: it came from a sent form, and a reload would send the form again. Do not reload it again. Continue on this page, or open a page with navigate url.";
@@ -3688,12 +3689,19 @@ export class BrowserHost {
               ),
             );
           } else if (direction === "reload") {
-            yield* stopLoadingAndWait(tab.contents).pipe(Effect.timeoutOption(RELOAD_STOP_WAIT_MS));
+            const stopped = yield* stopLoadingAndWait(tab.contents).pipe(Effect.timeoutOption(RELOAD_STOP_WAIT_MS));
+            const refuseReload = () => {
+              tab.unreloadableDocument = tab.documents;
+              return new Error(SENT_FORM_RELOAD_REFUSED);
+            };
             yield* loadKeepingCommittedPage(() => {
+              if (Option.isNone(stopped))
+                return reloadStarted(tab.contents).then((started) => {
+                  if (!started) throw refuseReload();
+                });
               tab.contents.reloadIgnoringCache();
               if (tab.contents.isLoading()) return true;
-              tab.unreloadableDocument = tab.documents;
-              throw new Error(SENT_FORM_RELOAD_REFUSED);
+              throw refuseReload();
             });
           } else if (direction) {
             yield* loadKeepingCommittedPage(() => navigateHistory(tab.contents, direction));
@@ -5825,6 +5833,22 @@ function paddedCaptureDataUrl(image: NativeImage): string {
 
 function signInEnded(protection: NonNullable<BrowserHostTab["secret"]>): boolean {
   return protection.submitted && !protection.running;
+}
+
+function reloadStarted(contents: WebContents): Promise<boolean> {
+  return new Promise((resolve) => {
+    const finish = (started: boolean) => {
+      clearTimeout(timer);
+      contents.off("did-start-navigation", onNavigationStart);
+      resolve(started);
+    };
+    const onNavigationStart = (details: { isMainFrame: boolean; isSameDocument: boolean }) => {
+      if (details.isMainFrame && !details.isSameDocument) finish(true);
+    };
+    const timer = setTimeout(() => finish(false), RELOAD_START_WAIT_MS);
+    contents.on("did-start-navigation", onNavigationStart);
+    contents.reloadIgnoringCache();
+  });
 }
 
 function reloadWithGet(tab: BrowserHostTab): Effect.Effect<void, BrowserOperationError> {

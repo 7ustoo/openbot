@@ -52,7 +52,9 @@ const server = createServer((request, response) => {
       response.end(
         url.searchParams.has("stalled")
           ? `${SENT_FORM_RESULT_PAGE}<img src="/stalled-image" alt="">`
-          : SENT_FORM_RESULT_PAGE,
+          : url.searchParams.has("hung")
+            ? `${SENT_FORM_RESULT_PAGE}<iframe src="http://localhost:${new URL(`http://${request.headers.host ?? ""}`).port}/always-hung-frame"></iframe>`
+            : SENT_FORM_RESULT_PAGE,
       ),
     );
     return;
@@ -63,6 +65,11 @@ const server = createServer((request, response) => {
     response.end(
       `<!doctype html><meta charset="utf-8"><title>Framed</title><p>Framed page</p><iframe src="http://localhost:${port}/hung-frame"></iframe>`,
     );
+    return;
+  }
+  if (url.pathname === "/always-hung-frame") {
+    hungFrameRequested();
+    response.end("<!doctype html><script>for (;;) {}</script>");
     return;
   }
   if (url.pathname === "/hung-frame") {
@@ -845,6 +852,26 @@ async function main(): Promise<void> {
     );
     recordCases("reload-of-page-with-hung-frame-loads", "tab-works-after-reload-of-page-with-hung-frame");
     await close(framed.tab.id);
+    const hungForm = await open("/sent-form-hung-frame");
+    const hungFrameOfForm = new Promise<void>((resolve) => {
+      hungFrameRequested = resolve;
+    });
+    const sentBefore = sentForms;
+    await hungForm.contents.executeJavaScript("document.forms[0].submit()");
+    await hungFrameOfForm;
+    assert.equal(hungForm.contents.isLoading(), true, "The sent form page with a hung frame stopped loading.");
+    const hungFormReloadStarted = Date.now();
+    const hungFormReload = await call("navigate", { tabId: hungForm.tab.id, direction: "reload", timeoutMs: 10_000 });
+    measurements.hungFrameSentFormReloadMs = Date.now() - hungFormReloadStarted;
+    assert.equal(hungFormReload.success, false, "A reload of a sent form page with a hung frame reported a success.");
+    assert(text(hungFormReload).includes("came from a sent form"), text(hungFormReload));
+    assert(
+      measurements.hungFrameSentFormReloadMs < 5_000,
+      "A reload of a sent form page with a hung frame waited for its deadline.",
+    );
+    assert.equal(sentForms, sentBefore + 1, "A reload of a sent form page with a hung frame sent the form again.");
+    recordCases("reload-of-sent-form-page-with-hung-frame-fails-soon");
+    await close(hungForm.tab.id);
 
     phase("tab-sleep");
     await runCauseEffect(host.destroy());
@@ -982,6 +1009,8 @@ const PAGES: Record<string, string> = {
     <div id="draft" contenteditable="true" role="textbox" aria-label="Post"></div>`,
   "/sent-form": `<!doctype html><meta charset="utf-8"><title>Email</title>
     <form method="post" action="/sent-form-result"><label>Email<input name="email" value="a@example.test"></label></form>`,
+  "/sent-form-hung-frame": `<!doctype html><meta charset="utf-8"><title>Email</title>
+    <form method="post" action="/sent-form-result?hung"><label>Email<input name="email" value="a@example.test"></label></form>`,
   "/sent-form-loading": `<!doctype html><meta charset="utf-8"><title>Email</title>
     <form method="post" action="/sent-form-result?stalled"><label>Email<input name="email" value="a@example.test"></label></form>`,
   "/busy-on-load": `<!doctype html><meta charset="utf-8"><title>Busy</title><script>for (;;) {}</script>`,
