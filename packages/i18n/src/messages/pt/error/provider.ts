@@ -282,6 +282,8 @@ export const messages = {
   "error.provider.opencodeEventTooLarge":
     "O OpenCode parou porque um agente abriu um arquivo grande demais para ele. Isso parou o trabalho de todos os agentes do OpenCode ao mesmo tempo. Envie sua mensagem novamente. Peça aos seus agentes que não abram arquivos maiores que cerca de 7 MB.",
   "error.provider.opencodeStillStarting": "O OpenCode não terminou de carregar a tempo. O OpenBot vai tentar de novo.",
+  "error.provider.opencodeLocalServiceBlocked":
+    "O OpenCode não consegue acessar o próprio serviço local no computador em que ele roda. Um firewall, um app de segurança ou um app de proxy ou VPN pode bloquear o acesso. Libere o OpenCode nesse app e tente de novo.",
   "error.provider.opencodeRateLimited":
     "O provedor do modelo recusou a solicitação por causa do limite de taxa dele. Aguarde alguns minutos ou escolha outro modelo e tente novamente.\n{detail}",
   "error.provider.opencodeBilling":
@@ -396,7 +398,7 @@ export const messages = {
     "O Gemini recusou esta solicitação. Escolha outro modelo e envie sua mensagem novamente. Se falhar de novo, inicie um novo chat.\n{detail}",
   "error.provider.antigravityNetwork": "O Gemini perdeu a conexão com o Google. Envie sua mensagem de novo. ({cause})",
   "error.provider.antigravitySessionRejected":
-    "O Gemini recusou esta solicitação e não informou a causa. Um item do histórico do chat pode causar isso, como uma imagem que o agente abriu. O OpenBot iniciou uma nova sessão do Gemini com o histórico do chat. Tente novamente. Se o erro continuar, escolha outro modelo.",
+    "O Gemini recusou esta solicitação e não informou a causa. O OpenBot iniciou uma nova sessão do Gemini com o histórico do chat. Tente novamente. Se o erro continuar, escolha outro modelo.",
   "error.provider.antigravityHistoryUnreadable":
     "O Gemini não conseguiu ler o histórico salvo deste chat. O OpenBot iniciou uma nova sessão do Gemini com o histórico do chat. Envie sua mensagem novamente.",
   "error.provider.acpTurnStuck":

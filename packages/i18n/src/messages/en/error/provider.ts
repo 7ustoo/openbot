@@ -268,6 +268,8 @@ export const messages = defineMessages("error.provider", {
   "error.provider.opencodeEventTooLarge":
     "OpenCode stopped because an agent opened a file that is too large for it. This stopped the work of all OpenCode agents at the same time. Send your message again. Tell your agents not to open files that are larger than about 7 MB.",
   "error.provider.opencodeStillStarting": "OpenCode did not finish loading in time. OpenBot will try again.",
+  "error.provider.opencodeLocalServiceBlocked":
+    "OpenCode cannot reach its own local service on the computer that runs it. A firewall, a security app, or a proxy or VPN app can block it. Let OpenCode through in that app, then try again.",
   "error.provider.opencodeRateLimited":
     "The model provider refused the request because of its rate limit. Wait a few minutes or choose another model, then try again.\n{detail}",
   "error.provider.opencodeBilling":
@@ -380,7 +382,7 @@ export const messages = defineMessages("error.provider", {
     "Gemini refused this request. Choose another model, then send your message again. If it fails again, start a new chat.\n{detail}",
   "error.provider.antigravityNetwork": "Gemini lost its connection to Google. Send your message again. ({cause})",
   "error.provider.antigravitySessionRejected":
-    "Gemini refused this request and did not give the cause. An item in the chat history can cause this, such as an image that the agent opened. OpenBot started a new Gemini session with the chat history. Try again. If the error continues, choose another model.",
+    "Gemini refused this request and did not give the cause. OpenBot started a new Gemini session with the chat history. Try again. If the error continues, choose another model.",
   "error.provider.antigravityHistoryUnreadable":
     "Gemini could not read the saved history of this chat. OpenBot started a new Gemini session with the chat history. Send your message again.",
   "error.provider.acpTurnStuck":

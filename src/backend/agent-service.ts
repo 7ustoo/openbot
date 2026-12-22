@@ -494,7 +494,7 @@ import { isAnswer, MessagingThreads, toMessagingThreadFailed } from "./messaging
 import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
 import type { PasswordVault } from "./password-vault";
-import { canConfineProcesses } from "./process-confinement";
+import { workspaceOnlyUnavailable } from "./process-confinement";
 import {
   type AppServerNotification,
   decodeRecordResponse,
@@ -4634,11 +4634,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                 ? undefined
                 : this.#poolAccountForModel(input.provider, input.model, undefined, agent.id)
               : undefined;
+          const modelAccount = poolAccount ?? input.providerAccountId;
           const requested = yield* lifecycleStep("select requested model", () =>
             creationModel(
               input,
-              input.provider && poolAccount !== undefined
-                ? [...available, ...this.#providers.accountModels(input.provider, poolAccount)]
+              input.provider && modelAccount !== undefined
+                ? [...available, ...this.#providers.accountModels(input.provider, modelAccount)]
                 : available,
               this.#providers.status().providers,
               (model) =>
@@ -10350,10 +10351,6 @@ function logUnlistedEndpoints(
 
 function backupEffort(agent: AgentSummary, choice: AgentBackupModelChoice): AgentReasoningEffort {
   return choice.reasoningEffort ?? agent.usageLimitReturn?.reasoningEffort ?? agent.reasoningEffort;
-}
-
-function workspaceOnlyUnavailable(provider: AgentProvider): boolean {
-  return agentProviderDescriptor(provider).workspaceEnforcement === "confined-process" && !canConfineProcesses();
 }
 
 function usageLimitOf(choice: AgentModelChoice): UsageLimitKey {

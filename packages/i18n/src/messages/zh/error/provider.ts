@@ -243,6 +243,8 @@ export const messages = {
   "error.provider.opencodeEventTooLarge":
     "由于某个智能体打开了对 OpenCode 来说过大的文件，OpenCode 已停止。这使所有 OpenCode 智能体的工作同时停止。请重新发送消息，并告诉智能体不要打开大于约 7 MB 的文件。",
   "error.provider.opencodeStillStarting": "OpenCode 未能及时完成加载。OpenBot 会再试一次。",
+  "error.provider.opencodeLocalServiceBlocked":
+    "OpenCode 无法连接到运行它的电脑上它自己的本地服务。防火墙、安全软件或代理、VPN 应用可能会拦截它。在该应用中允许 OpenCode，然后重试。",
   "error.provider.opencodeRateLimited":
     "模型服务商因速率限制拒绝了该请求。请等几分钟或选择其他模型，然后重试。\n{detail}",
   "error.provider.opencodeBilling":
@@ -343,7 +345,7 @@ export const messages = {
     "Gemini 拒绝了此请求。请改用其他模型，然后重新发送消息。如果仍然失败，请开始新对话。\n{detail}",
   "error.provider.antigravityNetwork": "Gemini 与 Google 的连接已断开。请重新发送消息。({cause})",
   "error.provider.antigravitySessionRejected":
-    "Gemini 拒绝了此请求，但没有给出原因。聊天记录中的某一项可能导致这种情况，例如智能体打开的图片。OpenBot 已带着聊天记录开启新的 Gemini 会话，请重试。如果仍然报错，请换一个模型。",
+    "Gemini 拒绝了此请求，但没有给出原因。OpenBot 已带着聊天记录开启新的 Gemini 会话，请重试。如果仍然报错，请换一个模型。",
   "error.provider.antigravityHistoryUnreadable":
     "Gemini 无法读取此聊天的已保存记录。OpenBot 已带着聊天记录开启新的 Gemini 会话。请重新发送你的消息。",
   "error.provider.acpTurnStuck":
