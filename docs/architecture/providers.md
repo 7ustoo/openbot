@@ -2330,6 +2330,17 @@ the try only when no other member is ready. A try that works ends the hold throu
 the agent goes on down the backup order. A spent balance, a refused sign-in, a model that the
 provider does not offer, a missing license and a usage reading of a full window get no try.
 
+When Codex says that the ChatGPT workspace has no credits and no backup can take over, the request waits
+for a backup that can recover by itself (`AgentService.#backupMayRecover`): one at a usage limit or on a
+short failure hold, not one with a spent balance, a refused sign-in, no license, or a model that is not
+offered. Only that agent waits (`UsageLimitGate.startBackupWait`), and only in its own chats and tasks, not
+in channel tasks. The model keeps the normal spent-balance hold, so other agents still get the error, and
+the agent saves no return to the empty model. The chat shows `error.agent.creditsWaitForBackup` once. The
+queue is read again when a hold ends, after the 5 minutes that a held backup needs before a try, and when
+the backup list or an account changes. A new message from the user, or a model that the user selects, tries
+ChatGPT at once. The wait does not stop a restart; it stays in memory, so after a restart the request runs
+again.
+
 A turn that wrote text or ran a tool fails with its error, as with no backup. Tasks, channel tasks,
 a refused `turn/start`, and a provider that fails to start do not fail over. A message runs again at
 most once for each model that failed it, so a move that cannot happen shows the error on the next

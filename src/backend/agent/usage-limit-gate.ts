@@ -89,6 +89,12 @@ interface UsageLimit extends UsageLimitKey {
   timer: ReturnType<typeof setTimeout> | null;
 }
 
+interface BackupWait {
+  key: string;
+  deliveryIds: ReadonlySet<string>;
+  timer: ReturnType<typeof setTimeout>;
+}
+
 export class UsageLimitGate {
   readonly #store: AgentStore;
   readonly #hooks: UsageLimitHooks;
@@ -103,6 +109,7 @@ export class UsageLimitGate {
   readonly #trials = new Map<string, string>();
   readonly #readReleased = new Map<string, number>();
   readonly #blindRechecks = new Map<string, number>();
+  readonly #backupWaits = new Map<string, BackupWait>();
   readonly #recovery: ModelRecovery;
 
   constructor(options: UsageLimitGateOptions) {
@@ -126,7 +133,45 @@ export class UsageLimitGate {
     const agent = this.#agent(agentId);
     if (!agent) return;
     const key = limitKey(providerForAgent(agent), accountOf(agent), agent.model);
-    if (this.#limits.has(key)) this.#tries.set(agentId, key);
+    if (this.#limits.has(key) || this.#backupWaits.get(agentId)?.key === key) this.#tries.set(agentId, key);
+  }
+
+  startBackupWait(agentId: string, key: string, deliveryIds: readonly string[]): void {
+    const earlier = this.backupWaitDeliveries(agentId, key);
+    this.endBackupWait(agentId);
+    this.#backupWaits.set(agentId, {
+      key,
+      deliveryIds: new Set([...earlier, ...deliveryIds]),
+      timer: setTimeout(() => this.#hooks.scheduleDrain(agentId), HELD_BACKUP_TRIAL_MS),
+    });
+  }
+
+  backupWaitDeliveries(agentId: string, key: string): readonly string[] {
+    const wait = this.#backupWaits.get(agentId);
+    return wait?.key === key ? [...wait.deliveryIds] : [];
+  }
+
+  endBackupWait(agentId: string): boolean {
+    const wait = this.#backupWaits.get(agentId);
+    if (!wait) return false;
+    clearTimeout(wait.timer);
+    return this.#backupWaits.delete(agentId);
+  }
+
+  isBackupWaiter(agentId: string): boolean {
+    return this.#backupWaits.has(agentId);
+  }
+
+  inBackupWait(agentId: string): boolean {
+    const wait = this.#backupWaits.get(agentId);
+    return wait !== undefined && wait.key === this.failureKey(agentId) && this.passesOver(agentId);
+  }
+
+  mayRecover(limit: UsageLimitKey): boolean {
+    const failure = this.#failures.get(limitKey(limit.provider, limit.accountId, limit.model));
+    if (this.#refusedAccount(limit) !== undefined) return false;
+    if (failure === undefined) return this.isLimited(limit);
+    return !(failure.spent || failure.refused || failure.notOffered || failure.unlicensed);
   }
 
   chosen(agentId: string, limit: UsageLimitKey): void {
@@ -465,6 +510,7 @@ export class UsageLimitGate {
     if (!agent) return;
     const { provider, accountId } = run ?? runAccountOf(agent);
     const key = limitKey(provider, accountId, model ?? agent.model);
+    if (this.#backupWaits.get(agentId)?.key === key) this.endBackupWait(agentId);
     if (!this.#recovery.startedBefore(key, turnStartedAt)) {
       this.#readReleased.delete(key);
       this.#blindRechecks.delete(key);
@@ -521,6 +567,8 @@ export class UsageLimitGate {
     this.#limits.clear();
     for (const failure of this.#failures.values()) clearTimeout(failure.timer);
     this.#failures.clear();
+    for (const wait of this.#backupWaits.values()) clearTimeout(wait.timer);
+    this.#backupWaits.clear();
     this.#refusals.clear();
     this.#notOfferedStreaks.clear();
     this.#tries.clear();
