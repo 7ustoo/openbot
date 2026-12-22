@@ -4475,7 +4475,7 @@ export async function createApplicationServices({
     liveVoice: {
       prepareVoiceAgent: (agentId) => service.prepareVoiceAgent(agentId),
       startLiveVoice: (input, voice, owner) => service.startLiveVoice(input, voice, owner),
-      stopLiveVoice: (sessionId, memberId) => service.stopLiveVoice(sessionId, memberId),
+      stopLiveVoice: (sessionId, memberId, accessLost) => service.stopLiveVoice(sessionId, memberId, accessLost),
       subscribe: (listener) => {
         service.on("liveVoice", listener);
         return () => service.off("liveVoice", listener);

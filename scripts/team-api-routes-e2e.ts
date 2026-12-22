@@ -3695,9 +3695,9 @@ const liveVoice: TeamApiLiveVoice = {
     liveVoiceStarts += 1;
     return Effect.succeed({ sessionId: `voice-${liveVoiceStarts}`, sdp: `answer to ${input.sdp}` });
   },
-  stopLiveVoice: (sessionId, memberId) =>
+  stopLiveVoice: (sessionId, memberId, accessLost) =>
     Effect.sync(() => {
-      record("stopLiveVoice", sessionId, memberId);
+      record("stopLiveVoice", sessionId, memberId, ...(accessLost ? ["access lost"] : []));
       liveVoiceStopped?.();
     }),
   subscribe: (listener) => {
@@ -22430,10 +22430,10 @@ try {
     accessLevels = { revision: 15, everyone: {}, roles: [] };
     for (const listener of accessListeners) listener(store.getIdentity()?.serverId ?? "", accessLevels);
     check(
-      "a member who loses chat access to the agent loses the voice, and the host stops it only once",
+      "a member who loses chat access to the agent loses the voice and its unsent words, and the host stops it only once",
       revoked.status === 200 &&
         field(revoked.body, "sessionId") === "voice-2" &&
-        isDeepStrictEqual(stopsAfterRevoke, [["voice-2", bobId]]) &&
+        isDeepStrictEqual(stopsAfterRevoke, [["voice-2", bobId, "access lost"]]) &&
         callsOf("stopLiveVoice").length === 2,
       [summary(revoked), callsOf("stopLiveVoice")],
     );
@@ -22454,7 +22454,7 @@ try {
     liveVoiceStopped = null;
     adaSocket.socket.close();
     check(
-      "the host stops a member's voice when the last event connection of its logical session closes",
+      "the host stops a member's voice and keeps its unsent words when the last event connection of its logical session closes",
       second.status === 200 &&
         field(second.body, "sessionId") === "voice-3" &&
         stoppedOnClose &&

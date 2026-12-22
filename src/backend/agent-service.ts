@@ -7997,8 +7997,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
   }
 
-  stopLiveVoice(sessionId: string, memberId: string | null = null): Effect.Effect<void> {
-    return this.#liveVoice.stop(sessionId, memberId);
+  stopLiveVoice(sessionId: string, memberId: string | null = null, accessLost = false): Effect.Effect<void> {
+    return this.#liveVoice.stop(sessionId, memberId, accessLost);
   }
 
   geminiLiveAvailable(): boolean {

@@ -3297,7 +3297,8 @@ export class TeamApiServer {
         this.#options.liveActivityPush?.disconnected(sessionId);
         this.#options.pushNotifications?.disconnected(sessionId);
         this.#options.browser.releaseUserControlHeldBy({ kind: "session", sessionId });
-        if (this.#options.store.authenticate(connection.token)) {
+        const signedIn = Boolean(this.#options.store.authenticate(connection.token));
+        if (signedIn) {
           this.#clientReconnects.set(sessionId, connection.token);
           for (const hub of this.#clientHubs()) hub.connectionLost(sessionId);
         } else for (const hub of this.#clientHubs()) hub.sessionEnded(sessionId);
@@ -3305,7 +3306,9 @@ export class TeamApiServer {
         if (liveVoice)
           for (const voice of this.#liveVoiceSessions.ofTeamSession(sessionId)) {
             this.#liveVoiceSessions.remove(voice.sessionId);
-            void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId)).catch(() => undefined);
+            void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId, !signedIn)).catch(
+              () => undefined,
+            );
           }
         const geminiLive = this.#options.geminiLive;
         if (geminiLive)
@@ -3965,7 +3968,7 @@ export class TeamApiServer {
       for (const voice of this.#liveVoiceSessions.all())
         if (agentAccessRank(this.agentLevel(voice.memberId, voice.agentId)) < agentAccessRank("chat")) {
           this.#liveVoiceSessions.remove(voice.sessionId);
-          void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId)).catch(() => undefined);
+          void runCauseEffect(liveVoice.stopLiveVoice(voice.sessionId, voice.memberId, true)).catch(() => undefined);
         }
     const geminiLive = this.#options.geminiLive;
     if (geminiLive)
