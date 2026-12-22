@@ -631,6 +631,11 @@ change, the upserts and deletes of `readKeys`, a large response above the hard m
 stalled client, a drain check after a subscribe adds data to the buffer, the held live pushes of a slow
 client, and a log or collection change that arrives while a client is busy with another read.
 
+`scripts/sync-convergence-case.ts` (the same command) connects `SyncHub` to 1-4 team clients and
+runs 1,000 seeded random sequences of changes, slow reads, drops, slow buffers, older pages and log
+resets. After a barrier, each client must have the rows and the page meta of the host. A failure
+gives the seed. It does not make reads fail.
+
 `bun run test:sync` (`scripts/sync-e2e.ts`) starts a host and checks the subscribe diff, the push
 before each reload event, an update, a visibility change, the barrier, a reconnect with `have` and
 with a log cursor, older log pages, the team-client store with `mutate`, `sync-unavailable`,
