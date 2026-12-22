@@ -141,7 +141,7 @@ import {
   gmailSentOutput,
   sendGmailDraft,
 } from "../gmail-drafts";
-import type { MailboxStore, TeammateRequestSender } from "../mailbox-store";
+import { cleanReplyReference, type MailboxStore, type TeammateRequestSender } from "../mailbox-store";
 import type { McpOperationError } from "../mcp-effects";
 import { agentMcpServers, codexDeferredMcpServers, openCodeMcpServers } from "../mcp-provider-shapes";
 import { type MessagingThreads, PLATFORM_NAMES } from "../messaging/messaging-threads";
@@ -5232,11 +5232,7 @@ export class OpenBotToolRouter {
         params.turnId,
         params.threadId,
       );
-      const replyReference =
-        replyToMessageId
-          ?.trim()
-          .replace(/^"(.*)"$/s, "$1")
-          .trim() || null;
+      const replyReference = cleanReplyReference(replyToMessageId);
       const replyTo = replyReference && this.#mailbox.replyReferenceMessageId(replyReference);
       if (replyReference && !replyTo) {
         const requestIds = turnDeliveries
@@ -5274,7 +5270,7 @@ export class OpenBotToolRouter {
       );
       const [answerTaskId = null] = answerTaskIds.size === 1 ? answerTaskIds : [];
       const taskId = answerTaskId && this.#tasks.threadId(answerTaskId) !== null ? answerTaskId : undefined;
-      const messaging = this.#mailbox.answerReturn(answeredRequestIds, recipientValues);
+      const messaging = this.#mailbox.answerReturn(answeredRequestIds, recipientValues, senderAgentId);
       const text = params.arguments.text;
       const receipt = yield* this.#mailbox
         .enqueue({

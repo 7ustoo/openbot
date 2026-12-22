@@ -393,6 +393,15 @@ export function laneChannelId(lane: string | null): string | null {
   return lane?.startsWith(CHANNEL_LANE_PREFIX) ? lane.slice(CHANNEL_LANE_PREFIX.length) : null;
 }
 
+export function cleanReplyReference(reference: string | null | undefined): string | null {
+  return (
+    reference
+      ?.trim()
+      .replace(/^"(.*)"$/s, "$1")
+      .trim() || null
+  );
+}
+
 export const MESSAGING_LANE = "\u0001messaging";
 
 export class MailboxStore {
@@ -704,17 +713,17 @@ export class MailboxStore {
 
   #answerReturn(input: EnqueueInput, recipients: readonly string[]): MessagingOrigin | undefined {
     if (input.sender.kind !== "agent" || !input.replyToMessageId) return undefined;
-    return this.answerReturn([input.replyToMessageId], recipients);
+    return this.answerReturn([input.replyToMessageId], recipients, input.sender.agentId);
   }
 
-  answerReturn(requestIds: readonly string[], recipients: readonly string[]): MessagingOrigin | undefined {
-    if (recipients.length !== 1) return undefined;
-    const origins = requestIds.map((requestId) => {
-      const request = this.#messageById(requestId);
-      return request?.sender.kind === "agent" && request.sender.agentId === recipients[0]
-        ? request.messagingReturn
-        : undefined;
-    });
+  answerReturn(
+    requestIds: readonly string[],
+    recipients: readonly string[],
+    senderAgentId: string,
+  ): MessagingOrigin | undefined {
+    const [recipientAgentId] = recipients;
+    if (recipients.length !== 1 || recipientAgentId === undefined) return undefined;
+    const origins = requestIds.map((requestId) => this.#returnOrigin(requestId, senderAgentId, recipientAgentId));
     const [origin] = origins;
     if (
       !origin ||
@@ -724,6 +733,17 @@ export class MailboxStore {
     )
       return undefined;
     return structuredClone(origin);
+  }
+
+  #returnOrigin(messageId: string, senderAgentId: string, recipientAgentId: string): MessagingOrigin | undefined {
+    const message = this.#messageById(messageId);
+    if (message?.sender.kind !== "agent") return undefined;
+    if (message.sender.agentId === recipientAgentId) return message.messagingReturn;
+    if (message.sender.agentId !== senderAgentId || !message.messaging) return undefined;
+    const reachedRecipient = this.#deliveriesOfMessage(message.id).some(
+      (delivery) => delivery.recipientAgentId === recipientAgentId,
+    );
+    return reachedRecipient ? message.messaging : undefined;
   }
 
   answerTaskId(senderAgentId: string, replyToMessageId: string, recipientAgentIds: readonly string[]): string | null {
