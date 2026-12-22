@@ -79,6 +79,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "Hapus gambar dan balasan",
   "agent.screenAsk.live.queue": "Masukkan permintaan ke antrean",
   "agent.screenAsk.live.approve": "Konfirmasi",
+  "agent.screenAsk.live.approveByVoice": "Ucapkan “Ya” atau “Tidak”",
   "agent.screenAsk.live.displayConfirm": "Izinkan {agent} di {server} melihat dan mengendalikan “{display}”?",
   "agent.screenAsk.live.displayDetail":
     "Selama akses aktif, OpenBot dapat memeriksa perubahan pada layar ini di komputer Anda, juga di antara tugas. Selama tugas, OpenBot dapat berulang kali mengirim gambar seluruh layar ini ke server dan model. OpenBot dapat mengeklik, mengetik, dan membuka aplikasi. Mikrofon menggunakan layanan dikte Anda saat menyala. Tutup kontrol untuk mengakhiri akses.",
@@ -89,7 +90,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Menggambar di layar",
   "agent.screenAsk.live.checking": "Memeriksa layar",
   "agent.screenAsk.live.heard": "Ya, saya bisa mendengar Anda.",
-  "agent.screenAsk.live.usePointer": "Klik ini menggerakkan penunjuk mouse Anda. Izinkan sekali? {action}",
   "agent.screenAsk.live.stopWord": "Berhenti",
   "agent.screenAsk.arrow": "Panah",
   "agent.screenAsk.box": "Kotak",

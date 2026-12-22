@@ -3,7 +3,24 @@ import { type AnnotationSurface, visiblePoint } from "./screen-assistant-annotat
 import type { AssistantAction } from "./screen-assistant-plan";
 
 type Scroll = Pick<Extract<AssistantAction, { kind: "scroll" }>, "direction" | "amount">;
-export type LocalCommand = AssistantAction[] | Scroll;
+
+export type LocalStep =
+  | { kind: "input"; actions: AssistantAction[] }
+  | { kind: "browser"; action: AssistantAction }
+  | { kind: "edge"; key: "home" | "end" }
+  | { kind: "button"; name: string }
+  | { kind: "history"; name: "back" | "forward"; action: AssistantAction }
+  | { kind: "edit"; name: "undo" | "redo" | "select all"; action: AssistantAction }
+  | ({ kind: "scroll" } & Scroll)
+  | { kind: "app"; name: string; launch: boolean };
+
+export interface LocalMemory {
+  answering: boolean;
+  previous: LocalStep[] | null;
+}
+
+const MAX_LOCAL_INPUTS = 24;
+const PAGE_LINES = 9;
 
 const counts = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
@@ -32,7 +49,7 @@ function navigationKeys(cue: string, answering: boolean): AssistantAction[] | nu
     if (!explicit && !["up", "down", "left", "right"].includes(key)) return null;
     const amount = match[3] ?? (match[2] === "twice" ? "two" : "one");
     const times = Number(amount) || counts.indexOf(amount) + 1;
-    if (!times || actions.length + times > 24) return null;
+    if (!times || actions.length + times > MAX_LOCAL_INPUTS) return null;
     for (let i = 0; i < times; i++)
       actions.push(
         key.startsWith("shift") ? { kind: "key", name: "tab", modifiers: ["shift"] } : { kind: "key", name: key },
@@ -41,42 +58,147 @@ function navigationKeys(cue: string, answering: boolean): AssistantAction[] | nu
   return actions.length ? actions : null;
 }
 
-export function localCommand(text: string, answering: boolean): LocalCommand | null {
+const leadingFiller =
+  /^(?:(?:okay|ok|hey|now|and|then|so|just|well|uh+|um+|hmm+|please|glide|quickly|go ahead and|let's|can you|could you|will you|would you|i want you to)[, ]+)+/u;
+const trailingFiller = /(?:,? (?:please|now|for me|thanks|thank you|real quick|again))+$/u;
+
+function spokenCount(word: string | undefined): number {
+  if (!word) return 1;
+  return Number(word) || counts.indexOf(word) + 1;
+}
+
+function scrollStep(cue: string): LocalStep | null {
+  const some = "a (?:little )?bit|a little|slightly|a lot|a page|more|further";
+  const pattern = new RegExp(
+    `^(?:keep )?scroll(?:ing)?(?: (${some}))?(?: (?:further )?(up|down|left|right))?(?: (?:by )?([1-9]\\d?|${counts.join("|")}|${some})(?: (?:lines?|times))?)?$`,
+    "u",
+  );
+  const match = pattern.exec(cue);
+  if (!match || (match[1] && match[3])) return null;
+  const direction = match[2] ?? "down";
+  if (direction !== "up" && direction !== "down" && direction !== "left" && direction !== "right") return null;
+  const steps = match[1] ?? match[3];
+  if (steps && !match[2] && !steps.startsWith("a ") && steps !== "more" && steps !== "further" && steps !== "slightly")
+    return null;
+  if (!steps || steps === "more" || steps === "further") return { kind: "scroll", direction, amount: 3 };
+  if (steps === "a lot" || steps === "a page") return { kind: "scroll", direction, amount: PAGE_LINES };
+  if (steps.startsWith("a ") || steps === "slightly") return { kind: "scroll", direction, amount: 1 };
+  return { kind: "scroll", direction, amount: spokenCount(steps) };
+}
+
+function shortcutStep(cue: string): LocalStep | null {
+  const mac = process.platform === "darwin";
+  const modifier = mac ? "cmd" : "ctrl";
+  const key = (name: string, ...modifiers: NonNullable<Extract<AssistantAction, { kind: "key" }>["modifiers"]>) => ({
+    kind: "key" as const,
+    name,
+    ...(modifiers.length ? { modifiers } : {}),
+  });
+  const input = (action: AssistantAction): LocalStep => ({ kind: "input", actions: [action] });
+  const tab = /^(?:(?:go|switch|move) to )?(?:the )?(next|previous|prev|last) tab$/u.exec(cue)?.[1];
+  if (tab === "next") return input(key("tab", "ctrl"));
+  if (tab === "previous" || tab === "prev") return input(key("tab", "ctrl", "shift"));
+  if (/^zoom in(?: a (?:little )?bit| a little| more)?$/u.test(cue)) return input(key("=", modifier));
+  if (/^zoom out(?: a (?:little )?bit| a little| more)?$/u.test(cue)) return input(key("-", modifier));
+  if (/^(?:reset (?:the )?zoom|zoom (?:to )?(?:100(?: ?%| percent)?|normal)|actual size)$/u.test(cue))
+    return input(key("0", modifier));
+  if (/^undo(?: (?:that|it|the last (?:edit|change|step)|last (?:edit|change|step)))?$/u.test(cue))
+    return { kind: "edit", name: "undo", action: key("z", modifier) };
+  if (/^redo(?: (?:that|it|the last (?:edit|change|step)|last (?:edit|change|step)))?$/u.test(cue))
+    return {
+      kind: "edit",
+      name: "redo",
+      action:
+        process.platform === "win32" ? key("y", "ctrl") : mac ? key("z", "cmd", "shift") : key("z", "ctrl", "shift"),
+    };
+  if (/^select (?:all|everything)(?: (?:the )?text)?$/u.test(cue))
+    return { kind: "edit", name: "select all", action: key("a", modifier) };
+  if (/^copy(?: (?:the )?(?:selection|selected text))?$/u.test(cue)) return input(key("c", modifier));
+  if (/^(?:press|hit) (?:the )?(?:escape|esc)(?: key)?$/u.test(cue)) return input(key("escape"));
+  if (/^(?:press|hit) (?:the )?space(?: ?bar)?(?: key)?$/u.test(cue)) return input(key("space"));
+  if (/^(?:reload|refresh)(?: (?:the|this) (?:page|tab|site|website))?$/u.test(cue))
+    return { kind: "browser", action: key("r", modifier) };
+  if (/^(?:open )?(?:a )?new tab$/u.test(cue)) return { kind: "browser", action: key("t", modifier) };
+  const edge =
+    /^(?:scroll|go|jump)(?: all the way)? to the (?:very )?(top|bottom|end)(?: of (?:the|this) page)?$/u.exec(cue)?.[1];
+  if (edge) return { kind: "edge", key: edge === "top" ? "home" : "end" };
+  if (/^(?:go )?back(?: (?:a|one) page)?$|^(?:go to )?(?:the )?previous page$/u.test(cue))
+    return { kind: "history", name: "back", action: mac ? key("[", "cmd") : key("left", "alt") };
+  if (/^go forward(?: (?:a|one) page)?$/u.test(cue))
+    return { kind: "history", name: "forward", action: mac ? key("]", "cmd") : key("right", "alt") };
+  return null;
+}
+
+function appStep(cue: string): LocalStep | null {
+  const [, verb, name] =
+    /^(open|launch|start|switch to|focus(?: on)?|go to|bring up)(?: up)? (?:the |my )?([\p{L}\p{N}][\p{L}\p{N} .+&'-]{0,60}?)(?: app(?:lication)?)?$/u.exec(
+      cue,
+    ) ?? [];
+  return name ? { kind: "app", name, launch: /^(?:open|launch|start|bring up)$/u.test(verb ?? "") } : null;
+}
+
+function repeatedSteps(step: LocalStep, times: number): LocalStep[] | null {
+  if (times === 1) return [step];
+  if (!times || times > MAX_LOCAL_INPUTS || step.kind === "app" || step.kind === "edge") return null;
+  return Array.from({ length: times }, () => step);
+}
+
+function localSteps(cue: string, answering: boolean): LocalStep[] | null {
+  const keys = navigationKeys(cue, answering);
+  if (keys) return [{ kind: "input", actions: keys }];
+  const scroll = scrollStep(cue);
+  if (scroll) return [scroll];
+  const [, base, twice, number] =
+    /^(.+?)(?: (once|twice)| ([1-9]\d?|[a-z]+) (?:times|tabs|pages|steps))?$/u.exec(cue) ?? [];
+  if (!base) return null;
+  const step = shortcutStep(base);
+  if (!step) return answering ? null : [appStep(cue)].flatMap((app) => app ?? []);
+  if (answering && step.kind !== "input" && step.kind !== "edit") return null;
+  return repeatedSteps(step, twice === "twice" ? 2 : spokenCount(number));
+}
+
+function repeatable(step: LocalStep): boolean {
+  return step.kind !== "app" && step.kind !== "edge";
+}
+
+export function localCommand(text: string, { answering, previous }: LocalMemory): LocalStep[] | null {
   const cue = text
     .trim()
     .toLowerCase()
+    .replace(/’/gu, "'")
     .replace(/\s+/gu, " ")
-    .replace(/^(?:please |could you |can you |would you )/u, "")
-    .replace(/[.!?]+$/u, "")
-    .replace(/,? please$/u, "");
-  const scroll = /^scroll (up|down|left|right)(?: (?:by )?([1-9]\d?|a bit|a little|a lot)(?: lines?)?)?$/u.exec(cue);
-  if (scroll) {
-    const direction = scroll[1];
-    if (direction !== "up" && direction !== "down" && direction !== "left" && direction !== "right") return null;
-    const steps = scroll[2];
-    const amount = !steps ? 3 : steps === "a lot" ? 9 : steps.startsWith("a ") ? 1 : Number(steps);
-    return amount <= 50 ? { direction, amount } : null;
+    .replace(leadingFiller, "")
+    .replace(/[.!?,;]+$/u, "");
+  if (
+    !answering &&
+    previous?.every(repeatable) &&
+    /^(?:(?:do (?:it|that) )?again|repeat(?: (?:it|that))?|(?:a (?:little )?bit |a little |some )?more|one more(?: time)?|once more|keep going)(?: please)?$/u.test(
+      cue,
+    )
+  )
+    return previous;
+  const whole = localSteps(cue.replace(trailingFiller, ""), answering);
+  if (whole?.length) return whole;
+  const parts = cue
+    .split(/[.!;,]? (?:and then|then|and) |[.!;,] /u)
+    .map((part) => part.replace(leadingFiller, "").replace(trailingFiller, "").trim());
+  if (parts.length < 2) return null;
+  const steps: LocalStep[] = [];
+  for (const part of parts) {
+    const next = localSteps(part, answering);
+    if (!next?.length) return null;
+    if (steps.some((step) => step.kind === "app") && next.some((step) => step.kind !== "app")) return null;
+    steps.push(...next);
   }
-  const tab = /^(?:(?:go|switch) to )?(?:the )?(next|previous|prev) tab$/u.exec(cue);
-  if (tab) return [{ kind: "key", name: "tab", modifiers: tab[1] === "next" ? ["ctrl"] : ["ctrl", "shift"] }];
-  const modifier = process.platform === "darwin" ? "cmd" : "ctrl";
-  switch (cue) {
-    case "zoom in":
-      return [{ kind: "key", name: "=", modifiers: [modifier] }];
-    case "zoom out":
-      return [{ kind: "key", name: "-", modifiers: [modifier] }];
-    case "reset zoom":
-    case "reset the zoom":
-      return [{ kind: "key", name: "0", modifiers: [modifier] }];
-    case "undo":
-    case "undo the last edit":
-      return [{ kind: "key", name: "z", modifiers: [modifier] }];
-    default:
-      return navigationKeys(cue, answering);
-  }
+  const inputs = steps.reduce((count, step) => count + (step.kind === "input" ? step.actions.length : 1), 0);
+  return inputs <= MAX_LOCAL_INPUTS ? steps : null;
 }
 
-export function scrollAction(scroll: Scroll, surface: AnnotationSurface, bounds: Rectangle): AssistantAction | null {
+export function scrollAction(
+  { direction, amount }: Scroll,
+  surface: AnnotationSurface,
+  bounds: Rectangle,
+): AssistantAction | null {
   const { display } = surface;
   const left = Math.max(bounds.x, display.x);
   const top = Math.max(bounds.y, display.y);
@@ -88,5 +210,5 @@ export function scrollAction(scroll: Scroll, surface: AnnotationSurface, bounds:
     return visiblePoint(surface, spot) ? spot : null;
   };
   const spot = point(surface.cursor()) ?? point({ x: (left + right) / 2, y: (top + bottom) / 2 });
-  return spot ? { kind: "scroll", ...scroll, ...spot } : null;
+  return spot ? { kind: "scroll", direction, amount, ...spot } : null;
 }

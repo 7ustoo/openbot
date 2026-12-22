@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import type { AgentModelOption } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { ProfileClients } from "../src/backend/agent/profile-clients";
-import { screenAssistantModel } from "../src/backend/agent/screen-assistant-model";
+import { automaticScreenModel, screenAssistantModel } from "../src/backend/agent/screen-assistant-model";
 import { type ScreenAccountScope, WarmGenerations } from "../src/backend/agent/warm-generations";
 import type { AgentProvider } from "../src/backend/agent-client";
 import { CodexAppServerClient } from "../src/backend/app-server-client";
@@ -179,7 +179,7 @@ async function heldSetup(scope?: ScreenAccountScope) {
   const waiting = Promise.withResolvers<CodexAppServerClient>();
   holdNextSetup = waiting;
   const pending = new AbortController();
-  const setup = Effect.runPromise(warm.prepareScreen(model, scope), { signal: pending.signal });
+  const setup = Effect.runPromise(warm.prepareScreen(model, null, scope), { signal: pending.signal });
   const client = await Promise.race([waiting.promise, setup.then(() => assert.fail("Expected preparation to wait."))]);
   return { client, setup, pending };
 }
@@ -196,7 +196,7 @@ async function checkSpareCapacity(first: ScreenAccountScope, second: ScreenAccou
     report();
   };
   try {
-    const setups = scopes.map((scope) => Effect.runPromise(warm.prepareScreen(model, scope)).then(report));
+    const setups = scopes.map((scope) => Effect.runPromise(warm.prepareScreen(model, null, scope)).then(report));
     await decided.promise;
     assert.equal(paused.size, 2);
     for (const client of paused) client.notify("test/open");
@@ -218,10 +218,33 @@ try {
   });
   const standard = screenAssistantModel({ provider: "codex", model: model.id }, [model], { fastMode: false });
   assert.ok(fast && standard);
-  await Effect.runPromise(
-    Effect.all([warm.prepareScreen(fast), warm.prepareScreen(fast)], { concurrency: "unbounded" }),
+  const sonnet: AgentModelOption = {
+    ...model,
+    provider: "claude",
+    id: "claude-sonnet-5-6",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: ["low", "medium", "high"],
+  };
+  const haiku: AgentModelOption = { ...sonnet, id: "claude-haiku-5-5" };
+  const listed = [model, haiku, sonnet];
+  assert.equal(
+    automaticScreenModel(listed, () => true),
+    sonnet,
   );
-  await Effect.runPromise(warm.prepareScreen(fast));
+  assert.equal(
+    automaticScreenModel(listed, (provider) => provider !== "claude"),
+    undefined,
+  );
+  assert.equal(
+    automaticScreenModel([model, haiku], () => true),
+    undefined,
+  );
+  assert.equal(screenAssistantModel({ provider: "claude", model: sonnet.id }, [sonnet])?.defaultReasoningEffort, "low");
+  checks.push("Automatic uses Sonnet 5.6 with low effort only when Claude is available and lists it.");
+  await Effect.runPromise(
+    Effect.all([warm.prepareScreen(fast, null), warm.prepareScreen(fast, null)], { concurrency: "unbounded" }),
+  );
+  await Effect.runPromise(warm.prepareScreen(fast, null));
   assert.deepEqual(events, ["open 1"]);
   assert.deepEqual(speeds, []);
   assert.deepEqual(await step("first", "screen", fast), ["use 1", "spare 2", "close 1"]);
@@ -267,7 +290,7 @@ try {
     "Shutdown leaves no active test client.",
     clients.every((c) => !c.running),
   );
-  await Effect.runPromise(warm.prepareScreen(fast));
+  await Effect.runPromise(warm.prepareScreen(fast, null));
   assert.deepEqual(await step("standard", "screen", standard), ["close 1", "open 2", "use 2", "spare 3", "close 2"]);
   assert.equal(speeds.at(-1), "standard");
   assert.deepEqual(await step("fast again", "screen", fast), ["close 3", "open 4", "use 4", "spare 5", "close 4"]);
@@ -278,7 +301,7 @@ try {
   assert.equal(speeds.at(-1), "standard");
   checks.push("A model without Fast uses Standard.");
   const count = clients.length;
-  await Effect.runPromise(warm.prepareScreen({ ...model, provider: "claude" }));
+  await Effect.runPromise(warm.prepareScreen({ ...model, provider: "claude" }, null));
   assert.equal(clients.length, count);
   checks.push("Claude does not start a Codex client.");
   await Effect.runPromise(warm.dispose());
@@ -293,11 +316,11 @@ try {
   check("Late events from a closed thread during setup cannot change a preview or answer.", previews.length === 0);
   await step("release failure");
   check("If a thread cannot close, the answer arrives and the client stops.", !joined.client.running);
-  await Effect.runPromise(warm.prepareScreen(fast));
+  await Effect.runPromise(warm.prepareScreen(fast, null));
   const lost = clients.at(-1);
   assert.ok(lost?.running);
   await Effect.runPromise(lost.stop());
-  await Effect.runPromise(warm.prepareScreen(fast));
+  await Effect.runPromise(warm.prepareScreen(fast, null));
   assert.deepEqual(await step("after idle exit"), ["use 1", "spare 2", "close 1"]);
   check("A new preparation replaces a client that exited while idle.", clients.at(-1) !== lost);
   await Effect.runPromise(warm.dispose());
@@ -335,7 +358,7 @@ try {
     "Stop interrupts preparation and closes the temporary client.",
     clients.every((c) => !c.running),
   );
-  await Effect.runPromise(warm.prepareScreen(fast));
+  await Effect.runPromise(warm.prepareScreen(fast, null));
   assert.deepEqual(await step("after setup cancellation"), ["use 1", "spare 2", "close 1"]);
   checks.push("A later request can use a new prepared thread after a cancelled start.");
   await Effect.runPromise(warm.dispose());
@@ -364,11 +387,11 @@ try {
   const second: ScreenAccountScope = { accountId: "second", owner: () => secondOwner };
   await checkSpareCapacity(first, second);
   const beforeAccounts = accounts.length;
-  await Effect.runPromise(warm.prepareScreen(fast, first));
+  await Effect.runPromise(warm.prepareScreen(fast, null, first));
   const firstClient = clients.at(-1);
-  await Effect.runPromise(warm.prepareScreen(fast, second));
+  await Effect.runPromise(warm.prepareScreen(fast, null, second));
   const secondClient = clients.at(-1);
-  await Effect.runPromise(warm.prepareScreen(fast));
+  await Effect.runPromise(warm.prepareScreen(fast, null));
   const defaultClient = clients.at(-1);
   const prepared = clients.length;
   assert.deepEqual(await step("second login", "screen", fast, second), ["use 1", "spare 2", "close 1"]);
@@ -430,7 +453,7 @@ try {
     "Shutdown during setup stops all clients and cancels pending input.",
     speeds.length === beforeSwitch && clients.every((c) => !c.running),
   );
-  await Effect.runPromise(warm.prepareScreen(fast, first));
+  await Effect.runPromise(warm.prepareScreen(fast, null, first));
   assert.deepEqual(await step("reconnected", "screen", fast, first), ["use 1", "spare 2", "close 1"]);
   check("After reconnect the account gets a fresh process.", accounts.at(-1) === "first");
   passed = true;

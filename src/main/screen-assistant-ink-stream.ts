@@ -43,15 +43,25 @@ export function safeReplyPreview(preview: ScreenReplyPreview | null, redact: (te
 
 export interface ScreenInkProgress {
   size: AssistantImageSize;
+  display?: AssistantImageSize;
   show?: (marks: ScreenInkMark[]) => void;
   reply?: (preview: ScreenReplyPreview | null) => void;
+  edits?: (plan: AssistantPlan | null, text: string) => void;
 }
 
-export function observeInk({ size, show, reply }: ScreenInkProgress) {
+export function observeInk({ size, display, show, reply, edits }: ScreenInkProgress) {
   let previous = "";
   let previousReply = "";
+  let previousEdits = "";
   return (prefix: string, redact: (text: string) => string) => {
-    const plan = prefix ? assistantPlan(prefix, size) : null;
+    const plan = prefix ? assistantPlan(prefix, size, 0, undefined, display) : null;
+    if (edits) {
+      const text = plan?.edits ? prefix : "";
+      if (previousEdits !== text) {
+        previousEdits = text;
+        edits(text ? plan : null, text);
+      }
+    }
     if (show) {
       const marks = drawingMarks(plan);
       const safe = marks?.every(

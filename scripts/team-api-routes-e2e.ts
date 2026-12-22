@@ -758,6 +758,7 @@ import {
   GLIDE_CAPABILITY,
   SCREEN_ASSISTANT_CAPABILITY,
   SCREEN_ASSISTANT_IMAGE_LIMIT,
+  SCREEN_ASSISTANT_EDIT_LIMIT,
   SCREEN_ASSISTANT_INK_CAPABILITY,
   SCREEN_ASSISTANT_INK_ROUTE,
   SCREEN_ASSISTANT_PREPARE_CAPABILITY,
@@ -1982,6 +1983,12 @@ const RECAP_END = "2026-08-07";
 const RECAP_DAYS = serverRecapDayCount(RECAP_START, RECAP_END);
 const RECAP_WEEKS = serverRecapWeekCount(RECAP_START, RECAP_END);
 const recapSeries = (length: number, value: number) => Array.from({ length }, () => value);
+const SCREEN_EDITS_START =
+  '{"mode":"done","summary":"Draw two boxes.","memory":"Private memory","edits":{"tools":{"rectangle":"r"},"items":[';
+const SCREEN_EDIT_ITEMS = [
+  '{"kind":"rectangle","x":80,"y":90,"x2":400,"y2":270}',
+  '{"kind":"rectangle","x":480,"y":90,"x2":800,"y2":270}',
+];
 const SERVER_RECAP_FIXTURE: ServerRecap = {
   year: SERVER_RECAP_EDITION.year,
   start: RECAP_START,
@@ -2253,6 +2260,13 @@ const fakeAgents: TeamApiAgents = {
         observe('{"mode":"done","reply":"private label"}', redact);
         observe(text.slice(0, -1), redact);
         observe(text, redact);
+        observe(text, redact);
+        return Effect.succeed({ model: "gpt-5.6-terra", text });
+      }
+      if (input.prompt === "Draw two boxes.") {
+        observe(`${SCREEN_EDITS_START}${SCREEN_EDIT_ITEMS[0]}`, redact);
+        observe(`${SCREEN_EDITS_START}${SCREEN_EDIT_ITEMS[0]},{"kind":"rectangle","x":480,`, redact);
+        const text = `${SCREEN_EDITS_START}${SCREEN_EDIT_ITEMS.join(",")}]}}`;
         observe(text, redact);
         return Effect.succeed({ model: "gpt-5.6-terra", text });
       }
@@ -22301,6 +22315,8 @@ try {
         ...withReplies,
         json: codec.request({ ...read, requestId: "read-2" }),
       });
+      const edit = { ...drawing, requestId: "edit-1", step: { ...json, prompt: "Draw two boxes." } };
+      const edited = await call("POST", SCREEN_ASSISTANT_INK_ROUTE, { ...withInk, json: codec.request(edit) });
       for (const { socket } of clients)
         socket.send(
           JSON.stringify({
@@ -22320,16 +22336,38 @@ try {
         sequence: index + 1,
         text: items.length ? JSON.stringify({ mode: "done", marks: items }) : "",
       }));
-      const drawings = (client: typeof active) =>
-        client.events.filter((event) => event.type === "screen-assistant-ink").map((event) => optionalTeamEvent(event));
-      const events = drawings(active);
+      const drawings = (client: typeof active, requestId?: string) =>
+        client.events
+          .filter((event) => event.type === "screen-assistant-ink" && (!requestId || event.requestId === requestId))
+          .map((event) => optionalTeamEvent(event));
+      const events = drawings(active, drawing.requestId);
+      const legacyEvents = drawings(legacy, drawing.requestId);
+      const editEvents = drawings(active, edit.requestId);
+      const items = SCREEN_EDIT_ITEMS.map((item) => JSON.parse(item));
+      const expectedEdits = [items.slice(0, 1), items].map((list, index) => ({
+        type: "screen-assistant-ink",
+        requestId: edit.requestId,
+        sequence: index + 1,
+        text: JSON.stringify({
+          mode: "done",
+          summary: "Draw two boxes.",
+          edits: { tools: { rectangle: "r" }, items: list },
+        }),
+      }));
+      check(
+        "only the requesting session gets each complete drawing item while the model writes, without its private memory",
+        edited.status === 200 &&
+          field(edited.body, "text") === `${SCREEN_EDITS_START}${SCREEN_EDIT_ITEMS.join(",")}]}}` &&
+          isDeepStrictEqual(editEvents, expectedEdits),
+        [summary(edited), editEvents],
+      );
       check(
         "only the requesting session gets complete scaled marks and the clear event, and the final reply stays the same",
         preview.status === 200 &&
           isDeepStrictEqual(codec.response(preview.status, preview.body), answer.body) &&
-          isDeepStrictEqual(callsOf("screenAssistantStep"), [[json], [json], [question], [question]]) &&
+          isDeepStrictEqual(callsOf("screenAssistantStep"), [[json], [json], [question], [question], [edit.step]]) &&
           isDeepStrictEqual(events, expected) &&
-          isDeepStrictEqual(drawings(legacy), expected) &&
+          isDeepStrictEqual(legacyEvents, expected) &&
           others.every((client) => drawings(client).length === 0),
         [summary(preview), events, others.map((client) => drawings(client).length)],
       );
@@ -22378,6 +22416,19 @@ try {
         { image: "" },
       ])
         assert.throws(() => optionalTeamEvent({ ...expected[0], ...invalid }));
+      const wire = { mode: "done", summary: "Draw two boxes.", edits: { tools: { rectangle: "r" }, items } };
+      for (const invalid of [
+        { memory: "Private memory" },
+        { actions: [] },
+        { mode: "ask" },
+        { summary: " " },
+        { edits: { ...wire.edits, items: [] } },
+        { edits: { ...wire.edits, items: Array.from({ length: SCREEN_ASSISTANT_EDIT_LIMIT + 1 }, () => items[0]) } },
+        { edits: { ...wire.edits, command: "paste" } },
+      ])
+        assert.throws(() =>
+          optionalTeamEvent({ ...expectedEdits[0], text: JSON.stringify({ ...wire, ...invalid }) }),
+        );
     } finally {
       for (const { socket } of clients) socket.close();
       await call("POST", TEAM_API_ROUTES.auth.logout, { token: otherToken, json: {} });

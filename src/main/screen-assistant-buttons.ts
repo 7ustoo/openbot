@@ -13,7 +13,7 @@ export interface ScreenButton {
   enabled: boolean;
 }
 
-export function buttonName(label: string): string {
+function buttonName(label: string): string {
   return label.trim().replace(/\s+/gu, " ").toLowerCase();
 }
 

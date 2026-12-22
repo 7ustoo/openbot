@@ -7,6 +7,7 @@ import { Effect, Fiber, Result } from "effect";
 import type { Rectangle } from "electron";
 import { type RemoteComputerUse, type RemoteComputerUseAgent, remoteComputerUseId } from "./client-computer-use";
 import { type DriverWindow, readWindows } from "./computer-use-target-window";
+import { installedMacApps } from "./mac-installed-apps";
 import { isFrontmostMacApp } from "./mac-panel-activation";
 import { macWheelReversed } from "./mac-scroll-direction";
 import { matchingButton, type ScreenButton, screenButtons, windowWithoutTextField } from "./screen-assistant-buttons";
@@ -29,6 +30,7 @@ export interface AssistantDesktopOptions {
   nativeButtons?: () => boolean;
   frontmostApp?: (pid: number) => boolean;
   wheelReversed?: (pid: number) => Effect.Effect<boolean>;
+  installedApps?: () => Effect.Effect<readonly string[]>;
   windows: () => Effect.Effect<unknown, unknown>;
   toDesktop: (rect: Rectangle) => Rectangle;
   coveringWindows: () => ReadonlySet<number>;
@@ -61,6 +63,8 @@ export function inputFollowsInOrder(action: AssistantAction, next: AssistantActi
   return consecutiveInput(action) && consecutiveInput(next);
 }
 
+const DRAG_MS = 240;
+const DRAG_STEPS = 20;
 const INPUT_SHORTCUTS = new Set(["l", "t", "n", "f"]);
 
 function opensInput(action: AssistantAction): boolean {
@@ -100,9 +104,29 @@ const logger = createOpenBotLogger("screen-assistant");
 const opposite = { up: "down", down: "up", left: "right", right: "left" } as const;
 const sensitiveApp =
   /(?:securityagent|terminal|iterm|powershell|command prompt|cmd\.exe|script editor|automator|keychain access|passwords|1password|bitwarden|authenticator|console|warp|alacritty|kitty|ghostty|hyper|system settings|activity monitor|task manager|regedit)/iu;
+const browserApp =
+  /^(?:safari|safari technology preview|google chrome(?: (?:beta|dev|canary|for testing))?|chrome|chromium|arc|dia|comet|zen|zen browser|firefox|mozilla firefox|brave|brave browser|microsoft edge(?: (?:beta|dev|canary))?|msedge|opera|vivaldi|orion|browser)$/iu;
+const appAliases = new Map([
+  ["chrome", "google chrome"],
+  ["edge", "microsoft edge"],
+  ["brave", "brave browser"],
+  ["vs code", "visual studio code"],
+  ["vscode", "visual studio code"],
+  ["word", "microsoft word"],
+  ["excel", "microsoft excel"],
+  ["powerpoint", "microsoft powerpoint"],
+  ["outlook", "microsoft outlook"],
+  ["teams", "microsoft teams"],
+  ["zoom", "zoom.us"],
+]);
 const systemDialogApp = "UserNotificationCenter";
 const WINDOW_RETURN_MS = 3_000;
 const WINDOW_RETURN_POLL_MS = 100;
+const WINDOW_RAISE_MS = 1_000;
+
+export interface WindowRaise {
+  used: boolean;
+}
 const changed = () => new Error(sourceText("error.computerUse.changed"));
 const unavailable = () => new Error(sourceText("error.computerUse.enable"));
 const refused = () => new Error(sourceText("error.computerUse.assistantFailed"));
@@ -130,11 +154,17 @@ function splitFirstDriverChunk(text: string): readonly [string, string] {
   return [text.slice(0, end), text.slice(end)];
 }
 
+function staleElement({ message }: { message: string }) {
+  return /\bstale\b/iu.test(message);
+}
+
 function interruptedBeforeInput({ message }: { message: string }) {
   return message.includes("input interrupted: desktop changed after target validation");
 }
 
 export class DriverRefusal extends Error {}
+
+export class TextFieldLeft extends Error {}
 
 function driverFailure({ message }: { message: string }) {
   if (message.startsWith("That window is a system security or consent prompt")) return permissionRequest();
@@ -144,10 +174,11 @@ function driverFailure({ message }: { message: string }) {
   return new DriverRefusal(sourceText("error.computerUse.assistantFailed"));
 }
 
-export const untilWindowReturns = Effect.fn("ScreenAssistant.untilWindowReturns")(function* <A>(
+const untilWindowReturns = Effect.fn("ScreenAssistant.untilWindowReturns")(function* <A>(
   check: Effect.Effect<A, Error>,
+  waitMs = WINDOW_RETURN_MS,
 ) {
-  const deadline = performance.now() + WINDOW_RETURN_MS;
+  const deadline = performance.now() + waitMs;
   for (;;) {
     const result = yield* Effect.result(check);
     if (Result.isSuccess(result)) return result.success;
@@ -158,11 +189,14 @@ export const untilWindowReturns = Effect.fn("ScreenAssistant.untilWindowReturns"
 });
 
 export function sameAssistantWindow(a: AssistantTarget, b: AssistantTarget): boolean {
+  return a.title === b.title && retitledWindow(a, b);
+}
+
+export function retitledWindow(a: AssistantTarget, b: AssistantTarget): boolean {
   return (
     a.pid === b.pid &&
     a.windowId === b.windowId &&
     a.appName === b.appName &&
-    a.title === b.title &&
     a.bounds.x === b.bounds.x &&
     a.bounds.y === b.bounds.y &&
     a.bounds.width === b.bounds.width &&
@@ -178,6 +212,10 @@ function included(window: Rectangle, display: Rectangle): boolean {
 
 function matchesApp(target: AssistantTarget, name: string) {
   return target.appName.toLowerCase().replace(/\.app$/u, "") === name.toLowerCase().replace(/\.app$/u, "");
+}
+
+export function isBrowserWindow({ appName }: AssistantTarget): boolean {
+  return browserApp.test(appName.replace(/\.(?:app|exe)$/iu, ""));
 }
 
 function pointInWindow(display: Rectangle, target: Rectangle, width: number, x: number, y: number) {
@@ -387,6 +425,26 @@ export class ScreenAssistantDesktop {
     return yield* Effect.fail(changed());
   });
 
+  readonly appAction = Effect.fn("ScreenAssistant.appAction")(function* (
+    this: ScreenAssistantDesktop,
+    name: string,
+    launch: boolean,
+  ) {
+    const names = [name, appAliases.get(name)].flatMap((item) => item ?? []);
+    if (names.some((item) => sensitiveApp.test(item) || /openbot/iu.test(item))) return null;
+    const window = (yield* this.#windows()).find(
+      (item) =>
+        item.pid !== process.pid &&
+        !sensitiveApp.test(item.appName) &&
+        names.some((wanted) => matchesApp(item, wanted)),
+    );
+    if (window) return { kind: "focus" as const, app: window.appName };
+    if (!launch) return null;
+    const installed = yield* (this.#options.installedApps ?? installedMacApps)();
+    const app = installed.find((item) => names.includes(item.toLowerCase()));
+    return app && !sensitiveApp.test(app) ? { kind: "launch" as const, app } : null;
+  }).bind(this);
+
   readonly #verify = Effect.fn("ScreenAssistant.verify")(function* (
     this: ScreenAssistantDesktop,
     expected: AssistantTarget | null,
@@ -437,6 +495,29 @@ export class ScreenAssistantDesktop {
       Effect.as(shown),
       Effect.catch((error) => (error instanceof DriverRefusal ? Effect.succeed(null) : Effect.fail(error))),
     );
+  }).bind(this);
+
+  readonly drawingWindow = Effect.fn("ScreenAssistant.drawingWindow")(function* (
+    this: ScreenAssistantDesktop,
+    check: Effect.Effect<AssistantTarget | null, Error>,
+    expected: AssistantTarget | null,
+    raise: WindowRaise,
+  ) {
+    const waited = yield* Effect.result(untilWindowReturns(check));
+    if (Result.isSuccess(waited)) return waited.success;
+    if (!expected || raise.used || waited.failure.message !== changed().message)
+      return yield* Effect.fail(waited.failure);
+    const windows = yield* this.#windows();
+    const [front] = windows;
+    const behind = windows.some((window) => sameAssistantWindow(window, expected));
+    if (!front || !behind || front.appName === "SecurityAgent" || sensitiveApp.test(front.appName))
+      return yield* Effect.fail(waited.failure);
+    raise.used = true;
+    yield* this.#call("bring_to_front", { pid: expected.pid, window_id: expected.windowId }).pipe(
+      Effect.catch((error) => Effect.fail(error instanceof DriverRefusal ? waited.failure : error)),
+    );
+    logger.info("Glide brought the window of a drawing back to the front.");
+    return yield* untilWindowReturns(check, WINDOW_RAISE_MS);
   }).bind(this);
 
   #underSystemDialog(x: number, y: number): boolean {
@@ -531,18 +612,18 @@ export class ScreenAssistantDesktop {
     expected: AssistantTarget | null,
     {
       waitForChange,
-      allowSystemPointer,
       shortcut,
       activeKeys,
       prepared,
       button,
       follow,
       windowReturns,
+      textField,
     }: {
-      windowReturns?: boolean;
+      windowReturns?: WindowRaise | null;
+      textField?: boolean;
       follow?: KeyboardFollow | null;
       waitForChange?: boolean;
-      allowSystemPointer?: boolean;
       shortcut?: boolean;
       activeKeys?: boolean;
       prepared?: PreparedClick;
@@ -550,7 +631,6 @@ export class ScreenAssistantDesktop {
     } = {},
   ) {
     if (!this.available()) return yield* Effect.fail(unavailable());
-    if (needsSystemPointer(action) && !allowSystemPointer) return yield* Effect.fail(refused());
     const scrollSize = shortcut && action.kind === "scroll" ? this.#scrollSize : null;
     this.#scrollSize = null;
     if (action.kind === "wait") return yield* Effect.sleep(action.ms);
@@ -562,19 +642,33 @@ export class ScreenAssistantDesktop {
       return yield* openPage(action.url).pipe(Effect.mapError(refused));
     }
     const check = follow ? this.#followed(expected, follow) : this.#verify(expected);
-    const current = yield* windowReturns ? untilWindowReturns(check) : check;
+    const current = yield* textField
+      ? check.pipe(
+          Effect.mapError((error) => (error.message === changed().message ? new TextFieldLeft(error.message) : error)),
+        )
+      : windowReturns
+        ? this.drawingWindow(check, expected, windowReturns)
+        : check;
+    if (!current) return yield* Effect.fail(changed());
     const { pid, windowId, bounds } = current;
     const target = { pid, window_id: windowId };
     if (button && action.kind === "click" && plainClick(action)) {
-      const verified = yield* this.checkButton(current, button);
-      return yield* this.#call("click", {
-        ...target,
-        element_token: verified.token,
-        ui_tree_revision: verified.revision,
-        action: "press",
-        delivery_mode: "background",
-        ...(waitForChange ? {} : { post_action_wait: "none" }),
-      });
+      const press = this.checkButton(current, button).pipe(
+        Effect.flatMap((verified) =>
+          this.#rawCall("click", {
+            ...target,
+            element_token: verified.token,
+            ui_tree_revision: verified.revision,
+            action: "press",
+            delivery_mode: "background",
+            ...(waitForChange ? {} : { post_action_wait: "none" }),
+          }),
+        ),
+      );
+      return yield* press.pipe(
+        Effect.retry({ times: 1, while: staleElement }),
+        Effect.mapError((error) => (error instanceof Error ? error : driverFailure(error))),
+      );
     }
     const activeNavigation =
       process.platform === "darwin" &&
@@ -682,6 +776,7 @@ export class ScreenAssistantDesktop {
     }
     const to = this.#pointIn(bounds, width, action.x2, action.y2);
     if (!to) return yield* Effect.fail(changed());
+    const duration = action.ms ?? DRAG_MS;
     return yield* this.#call("drag", {
       ...input,
       ...modifier,
@@ -689,7 +784,8 @@ export class ScreenAssistantDesktop {
       from_y: point.y,
       to_x: to.x,
       to_y: to.y,
-      duration_ms: action.ms ?? 240,
+      duration_ms: duration,
+      steps: Math.min(DRAG_STEPS, Math.max(4, Math.round((duration * DRAG_STEPS) / DRAG_MS))),
     });
   }).bind(this);
 }

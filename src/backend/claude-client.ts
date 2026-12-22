@@ -2114,6 +2114,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       ...claudeEnvironment(this.#cli),
       ...(launchPath ? { PATH: launchPath } : {}),
       ...this.#environment(this.#onApiKey),
+      ...(config.outputSchema ? { CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING: "1" } : {}),
     };
     const {
       settings: openBotSettings,
@@ -3465,6 +3466,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           const turn = this.#outputTurn(runtime);
           if (turn.modelStep === "idle") turn.modelStep = "working";
           this.#appendThinking(runtime, this.#streamThinkingBlock(runtime, event.index, false), delta.thinking);
+        } else if (delta.type === "input_json_delta" && isString(delta.partial_json)) {
+          this.#emitUnfinishedAnswer(runtime, `${runtime.streamMessage.id}:${event.index}`, delta.partial_json);
         }
       }
       return;
@@ -3963,6 +3966,15 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         itemId: turn.reasoningItemId,
         delta,
       },
+    });
+  }
+
+  #emitUnfinishedAnswer(runtime: ThreadRuntime, itemId: string, delta: string): void {
+    const turn = runtime.activeTurn;
+    if (!turn || !delta || !runtime.config.outputSchema) return;
+    this.emit("notification", {
+      method: "item/agentMessage/delta",
+      params: { threadId: runtime.id, turnId: turn.id, itemId, delta },
     });
   }
 

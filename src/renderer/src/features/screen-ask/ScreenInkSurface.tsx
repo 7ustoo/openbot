@@ -1,8 +1,15 @@
-import type { ScreenAssistantView, ScreenInkMark } from "@openbot/contracts/ipc";
-import { NO_SPACE_SCRIPT } from "@openbot/ui/utils";
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import {
+  GLIDE_ENTRY_HEIGHT,
+  GLIDE_TOOLBAR_HEIGHT,
+  type ScreenAskRect,
+  type ScreenAssistantView,
+  type ScreenInkMark,
+} from "@openbot/contracts/ipc";
+import { GooFilter } from "@openbot/ui/liquid";
+import { createEffect, createMemo, createSignal, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
 import { ComputerUseAgentCursor } from "../computer-use/ComputerUseAgentCursor";
 import { screenInkPort } from "./screen-ink-port";
+import { createReplyMorph } from "./screen-reply-morph";
 import { type ReplyScene, replyPlacement, replySpace, roomBesideTarget } from "./screen-reply-placement";
 import "./screen-ink.css";
 
@@ -263,7 +270,7 @@ function InkDrawing(props: { marks: readonly ScreenInkMark[] }) {
 }
 
 function fitReply(box: HTMLDivElement, width: number, height: number, size: number, dense = false) {
-  const minimum = dense ? 8 : 10;
+  const minimum = Math.min(size, dense ? 10 : 14);
   box.toggleAttribute("data-dense", dense);
   box.style.maxWidth = `${width}px`;
   box.style.maxHeight = `${height}px`;
@@ -286,66 +293,107 @@ function fitReply(box: HTMLDivElement, width: number, height: number, size: numb
   return true;
 }
 
-const MAX_WORD_STEPS = 60;
+const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
+const LONG_LINE = 100;
+const SHORT_SENTENCE = 16;
+const LINE_NAME = /^[^\s.!?:：][^.!?:：]{0,38}(?:：|:(?=\s))/u;
 
-function splitReplyToken(token: string) {
-  if (!NO_SPACE_SCRIPT.test(token)) return [token];
+function splitSentences(line: string) {
+  if (line.length <= LONG_LINE) return [line];
   const parts: string[] = [];
-  let start = 0;
-  let previous = "";
-  for (const { index, segment, isWordLike } of words.segment(token)) {
-    if (!isWordLike) continue;
-    if (previous && (NO_SPACE_SCRIPT.test(previous) || NO_SPACE_SCRIPT.test(segment))) {
-      parts.push(token.slice(start, index));
-      start = index;
-    }
-    previous = segment;
+  for (const { segment } of sentences.segment(line)) {
+    const previous = parts.at(-1);
+    if (previous && previous.length < SHORT_SENTENCE) parts[parts.length - 1] = previous + segment;
+    else parts.push(segment);
   }
-  parts.push(token.slice(start));
   return parts;
 }
 
-function replyWords(text: string) {
-  const parts = (text.match(/\s*\S+\s*/gu) ?? [text]).flatMap(splitReplyToken);
-  const items = [{ text: parts[0] ?? text, start: 0 }];
-  const stride = Math.ceil(parts.length / MAX_WORD_STEPS);
-  let beats = 0;
-  for (let index = 1; index < parts.length; index += stride) {
-    const previous = parts[index - 1] ?? "";
-    beats += /[.!?…。！？][\p{Pe}\p{Pf}"']*\s*$/u.test(previous) ? 2 : /[,;:،，、：；]\s*$/u.test(previous) ? 1.5 : 1;
-    items.push({ text: parts.slice(index, index + stride).join(""), start: beats });
-  }
-  return { items, beats: Math.max(1, beats) };
+function replyLines(text: string) {
+  const lines = text
+    .split("\n")
+    .map((line) => line.replace(/^\s*[-*•]\s+/u, "").replace(/\*\*(.+?)\*\*/gu, "$1"))
+    .filter((line) => line.trim())
+    .flatMap(splitSentences);
+  return lines.map((line, index) => {
+    const name = lines.length > 1 ? (LINE_NAME.exec(line)?.[0] ?? "") : "";
+    const question = index > 0 && index === lines.length - 1 && /[?？؟]\s*$/u.test(line);
+    return { name, text: line.slice(name.length), index, question };
+  });
 }
 
-function InkReply(props: { scene: ReplyScene; bounds: { width: number; height: number } }) {
+const PANEL_SLACK = 2;
+const PILL_GAP = 8;
+const PILL_WIDTH = 332;
+
+function replyWidth(length: number, lines: number, size: number, underPanel: boolean) {
+  if (length > 420) return 36 * size;
+  if (lines > 1 || length > 120) return 30 * size;
+  return underPanel ? Math.max(PILL_WIDTH, 18 * size) : 25 * size;
+}
+
+function replyAnchor(panel: ScreenAskRect) {
+  const { height } = panel;
+  return {
+    edge: panel.y + height - PANEL_SLACK,
+    joined: height === GLIDE_TOOLBAR_HEIGHT || height === GLIDE_TOOLBAR_HEIGHT + GLIDE_ENTRY_HEIGHT,
+  };
+}
+
+function InkReply(props: {
+  scene: ReplyScene;
+  bounds: { width: number; height: number };
+  closing: boolean;
+  onClosed: () => void;
+}) {
+  const filterId = `screen-reply-goo-${createUniqueId()}`;
   const text = createMemo(() => props.scene.reply.text);
-  const reveal = createMemo(() => replyWords(text()));
+  const lines = createMemo(() => replyLines(text()));
   let box!: HTMLDivElement;
   let space: ReturnType<typeof replySpace>;
   let compact = false;
+  let layer!: HTMLDivElement;
+  let liquid!: HTMLDivElement;
+  let neck!: HTMLDivElement;
+  let body!: HTMLDivElement;
+  let shape!: HTMLDivElement;
+  let morph: ReturnType<typeof createReplyMorph> | undefined;
   const place = () => {
-    const { x, y, coversTarget } = replyPlacement(space, { width: box.offsetWidth, height: box.offsetHeight });
+    const single = !space.target && !space.preferred && box.scrollHeight < 3.2 * Number.parseFloat(box.style.fontSize);
+    box.toggleAttribute("data-single", single);
+    const { offsetWidth: width, offsetHeight: height } = box;
+    const { x, y, coversTarget, underPanel } = replyPlacement(space, { width, height });
+    const anchor = underPanel ? replyAnchor(space.panel) : undefined;
+    const top = anchor ? anchor.edge + PILL_GAP : y;
     box.style.left = `${x}px`;
-    box.style.top = `${y}px`;
+    box.style.top = `${top}px`;
+    morph ??= createReplyMorph({ box, layer, liquid, neck, body, shape }, () => props.onClosed());
+    if (!untrack(() => props.closing)) morph.show({ x, y: top, width, height }, anchor);
     return coversTarget;
   };
   onSettled(() => {
     const observer = new ResizeObserver(place);
     observer.observe(box);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      morph?.stop();
+    };
   });
   createEffect(
     () => ({
       space: replySpace(props.scene, props.bounds),
       text: text(),
+      lines: lines().length,
       size: props.scene.reply.size,
     }),
     (current, previous) => {
       space = current.space;
-      const { text, size } = current;
+      const { text, lines, size } = current;
       const fitScreen = () => {
-        const width = Math.min(space.area.width, (text.length > 420 ? 42 : text.length > 120 ? 32 : 25) * size);
+        const width = Math.min(
+          space.area.width,
+          replyWidth(text.length, lines, size, !space.target && !space.preferred),
+        );
         if (!fitReply(box, width, space.maxHeight, size)) fitReply(box, space.area.width, space.maxHeight, size, true);
       };
       if (
@@ -366,15 +414,39 @@ function InkReply(props: { scene: ReplyScene; bounds: { width: number; height: n
       place();
     },
   );
+  createEffect(
+    () => props.closing,
+    (closing) => {
+      if (closing) morph?.close();
+    },
+  );
   return (
     <div
-      ref={box}
-      class="screen-ink-reply"
-      dir="auto"
+      class="screen-ink-pill"
       data-tinted={props.scene.reply.color ? "" : undefined}
-      style={{ "--reply-color": props.scene.reply.color ?? undefined, "--reply-beats": reveal().beats }}
+      style={{ "--reply-color": props.scene.reply.color ?? undefined, "--reply-lines": lines().length }}
     >
-      <For each={reveal().items}>{(word) => <span style={{ "--word-start": word.start }}>{word.text}</span>}</For>
+      <GooFilter id={filterId} class="screen-assistant-goo" />
+      <div class="screen-ink-pill-layer" ref={layer} hidden>
+        <div class="screen-ink-pill-liquid" ref={liquid} style={{ filter: `url(#${filterId})` }}>
+          <div class="screen-ink-pill-edge" />
+          <div ref={neck} />
+          <div ref={body} />
+        </div>
+        <div class="screen-ink-pill-shape" ref={shape} />
+      </div>
+      <div ref={box} class="screen-ink-reply" dir="auto">
+        <For each={lines()}>
+          {(line) => (
+            <p data-question={line.question ? "" : undefined} style={{ "--line": line.index }}>
+              <Show when={line.name}>
+                <strong>{line.name}</strong>
+              </Show>
+              {line.text}
+            </p>
+          )}
+        </For>
+      </div>
     </div>
   );
 }
@@ -389,6 +461,13 @@ export function ScreenInkSurface() {
   });
   const cursor = () => view()?.marks.find((mark) => mark.kind === "pointer");
   const preview = () => cursor()?.id === "target";
+  const [scene, setScene] = createSignal<ReplyScene | null>(null);
+  const [closing, setClosing] = createSignal(false);
+  const show = (value: ScreenAssistantView) => {
+    setView(value);
+    if (value.reply) setScene({ ...value, reply: value.reply });
+    setClosing(!value.reply);
+  };
   onSettled(() => {
     const resize = () => {
       setBounds(viewport());
@@ -398,12 +477,12 @@ export function ScreenInkSurface() {
     let pending = true;
     const unlisten = screenAsk.onAssistantView((value) => {
       pending = false;
-      setView(value);
+      show(value);
     });
     void screenAsk
       .takeInk()
       .then((value) => {
-        if (pending) setView(value);
+        if (pending) show(value);
       })
       .catch(unlisten);
     return () => {
@@ -411,10 +490,6 @@ export function ScreenInkSurface() {
       window.removeEventListener("resize", resize);
       unlisten();
     };
-  });
-  const scene = createMemo(() => {
-    const state = view();
-    return state?.reply ? { ...state, reply: state.reply } : undefined;
   });
   return (
     <div class="screen-ink" inert>
@@ -430,7 +505,11 @@ export function ScreenInkSurface() {
           />
         )}
       </Show>
-      <Show when={scene()}>{(current) => <InkReply scene={current()} bounds={bounds()} />}</Show>
+      <Show when={scene()}>
+        {(current) => (
+          <InkReply scene={current()} bounds={bounds()} closing={closing()} onClosed={() => setScene(null)} />
+        )}
+      </Show>
     </div>
   );
 }

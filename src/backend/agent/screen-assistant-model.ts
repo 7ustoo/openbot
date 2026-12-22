@@ -64,9 +64,12 @@ const editChoices = [
   object({ kind: kind("label"), ...position, text: string }),
 ];
 
-const assistantOutput = object(
+const pointer = object({ kind: kind("pointer"), id: string, ...position });
+
+export const SCREEN_ASSISTANT_OUTPUT = object(
   {
-    mode: kind("done", "ask", "continue", "watch", "follow", "confirm", "ignore"),
+    mode: kind("done", "ask", "continue", "watch", "follow", "confirm", "ignore", "approve", "refuse"),
+    update: kind("ignored", "added", "replaced"),
     title: string,
     replyPosition: {
       anyOf: [
@@ -79,39 +82,23 @@ const assistantOutput = object(
     size: integer,
     color: string,
     clear: { type: "boolean" },
-    marks: { type: "array", items: drawing },
+    marks: { type: "array", items: { anyOf: [drawing, pointer] } },
     remove: strings,
     actions: { type: "array", items: { anyOf: actionChoices } },
-    edits: object({
-      tools: object({ line: string, arrow: string, text: string }, []),
-      items: { type: "array", items: { anyOf: editChoices } },
-    }),
+    clicks: { type: "array", items: integer },
     check: object({ ...position, ...end }),
     summary: string,
+    undoable: { type: "boolean" },
     memory: string,
     nextMs: integer,
     repeat: object({ count: integer, intervalMs: integer }),
-  },
-  ["mode"],
-);
-
-const clickOutput = object(
-  {
-    mode: kind("done", "confirm", "ask", "continue", "ignore"),
-    title: string,
-    actions: { type: "array", items: object({ kind: kind("click"), ...position }) },
-    summary: string,
-    reply: string,
-  },
-  ["mode", "title"],
-);
-
-const buttonOutput = object(
-  {
-    mode: kind("done", "ask", "continue", "ignore"),
-    clicks: { type: "array", items: integer },
-    summary: string,
-    reply: string,
+    edits: object({
+      tools: object(
+        { line: string, arrow: string, text: string, rectangle: string, diamond: string, ellipse: string },
+        [],
+      ),
+      items: { type: "array", items: { anyOf: editChoices } },
+    }),
   },
   ["mode"],
 );
@@ -131,26 +118,11 @@ const shortEditFormat =
 const shortMarkFormat =
   'For drawings without app input, use short rows in marks: [id,kind,x,y,x2,y2,options?]. Use short string ids. Reuse an id to edit. Omit unused options. For labels and shapes with text, options may be just the text string. For checks, paths or styling use an object containing only the needed fields from {text,checked,points,color,fill,size,stroke}. Example: {"mode":"done","marks":[["a","box",80,200,300,280,"Start"],["b","arrow",300,240,470,240]]}. Omit title, memory and descriptions for simple drawings. With app actions use only regular mark objects with named fields.';
 
-const pointOutput = object(
-  {
-    mode: kind("done", "ask"),
-    marks: { type: "array", items: object({ kind: kind("pointer"), id: kind("target"), ...position }) },
-    reply: string,
-  },
-  ["mode"],
-);
-
 export const POINT_RESPONSE_FORMAT =
   'To locate one target, return a JSON object with mode "done" and one entry in marks. Use kind "pointer", id "target" and the center coordinates x and y. The client draws the shape and handles all styling.';
 
 export const CLICK_RESPONSE_FORMAT =
   'For one click, return a JSON object with mode "done" for a safe click or "confirm" for a consequential click, a short title, a specific summary and actions:[{kind:"click",x,y}].';
-
-export function screenAssistantOutput(prompt: string) {
-  if (prompt.startsWith(`${CLICK_RESPONSE_FORMAT}\n`)) return clickOutput;
-  if (prompt.startsWith(`${BUTTON_RESPONSE_FORMAT}\n`)) return buttonOutput;
-  return prompt.startsWith(`${POINT_RESPONSE_FORMAT}\n`) ? pointOutput : assistantOutput;
-}
 
 const shortPointFormat =
   'To locate one target, return only a JSON array with three elements in order. Use the string "point", then the numeric x and y coordinates of its center.';
@@ -178,6 +150,20 @@ export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt
 }
 
 export const SCREEN_ASSISTANT_PROVIDERS = ["codex", "claude"] as const satisfies readonly AgentSummary["provider"][];
+
+const AUTOMATIC_SCREEN_MODEL = { provider: "claude", id: "claude-sonnet-5-6" } as const satisfies Pick<
+  AgentModelOption,
+  "provider" | "id"
+>;
+
+export function automaticScreenModel(
+  models: readonly AgentModelOption[],
+  providerAvailable: (provider: AgentSummary["provider"]) => boolean,
+): AgentModelOption | undefined {
+  const { provider, id } = AUTOMATIC_SCREEN_MODEL;
+  if (!providerAvailable(provider)) return undefined;
+  return models.find((option) => option.provider === provider && option.id === id);
+}
 
 export interface ScreenModelChoice {
   model?: AgentModelId;

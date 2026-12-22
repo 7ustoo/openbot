@@ -70,6 +70,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "مسح الرسوم والرد",
   "agent.screenAsk.live.queue": "إضافة الطلب إلى قائمة الانتظار",
   "agent.screenAsk.live.approve": "تأكيد",
+  "agent.screenAsk.live.approveByVoice": "قل «نعم» أو «لا»",
   "agent.screenAsk.live.displayConfirm": "هل تسمح لـ {agent} على {server} برؤية الشاشة «{display}» والتحكم فيها؟",
   "agent.screenAsk.live.displayDetail":
     "عند السماح بالوصول، يمكن لـ OpenBot التحقق من التغييرات على هذه الشاشة محليًا على جهازك، حتى بين المهام. أثناء المهمة، يمكن لـ OpenBot إرسال صور متكررة لهذه الشاشة بالكامل إلى الخادم والنموذج. ويمكنه النقر والكتابة وفتح التطبيقات. يستخدم الميكروفون خدمة الإملاء التي حددتها عند تشغيله. أغلق لوحة التحكم لإنهاء الوصول.",
@@ -79,7 +80,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "جارٍ الرسم على الشاشة",
   "agent.screenAsk.live.checking": "جارٍ فحص الشاشة",
   "agent.screenAsk.live.heard": "نعم، أسمعك.",
-  "agent.screenAsk.live.usePointer": "ستحرك هذه النقرة مؤشر الماوس. هل تسمح بذلك مرة واحدة؟ {action}",
   "agent.screenAsk.live.stopWord": "توقف",
   "agent.screenAsk.arrow": "سهم",
   "agent.screenAsk.box": "مستطيل",

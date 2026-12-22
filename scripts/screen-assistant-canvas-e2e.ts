@@ -8,7 +8,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { redactSecrets } from "@openbot/logging";
 import { Effect } from "effect";
 import {
-  screenAssistantOutput,
+  SCREEN_ASSISTANT_OUTPUT,
   screenAssistantPrompt,
   withAssistantImage,
 } from "../src/backend/agent/screen-assistant-model";
@@ -26,7 +26,7 @@ interface CanvasTest {
   png: () => string;
   jpeg: () => string;
   obstruct: () => void;
-  skipLine: () => void;
+  skipLine: (count: number) => void;
   frame: () => string;
   events: string[];
 }
@@ -67,6 +67,7 @@ export async function testCanvas(
     idleBeforeLabel?: boolean;
     validation?: string;
     blocked?: boolean;
+    repairedLine?: boolean;
     checkedLines?: boolean;
     clarified?: boolean;
   } = { passed: false, events: [], turns: [], requests: 0, decisions: [] };
@@ -128,7 +129,7 @@ export async function testCanvas(
         ctx.fillStyle = "white";
         ctx.fillRect(0, 0, innerWidth, innerHeight);
         ctx.fillStyle = "#111";
-        ctx.fillRect(innerWidth / 2 - 188, 8, 376, 64);
+        ctx.fillRect(innerWidth / 2 - 168, 8, 336, 56);
         ctx.fillStyle = "#e9edf4";
         ctx.fillRect(0, 84, innerWidth, 50);
         ctx.fillStyle = "#192338";
@@ -137,7 +138,7 @@ export async function testCanvas(
         ctx.strokeStyle = "#202020";
         ctx.lineWidth = 3;
         let tool = "";
-        let skipLine = false;
+        let skipLine = 0;
         let start: { x: number; y: number } | undefined;
         let pressed: { x: number; y: number } | undefined;
         const events: string[] = [];
@@ -186,7 +187,7 @@ export async function testCanvas(
           pressed = undefined;
           if (tool !== "p" || !from || Math.hypot(x - from.x, y - from.y) < 3) return;
           if (skipLine) {
-            skipLine = false;
+            skipLine -= 1;
             ctx.fillRect(canvas.width / 2, canvas.height * 0.8, 24, 24);
             return;
           }
@@ -203,8 +204,8 @@ export async function testCanvas(
             return new Uint8Array(pixels.buffer).toBase64();
           },
           png: () => canvas.toDataURL().split(",")[1] ?? "",
-          skipLine: () => {
-            skipLine = true;
+          skipLine: (count) => {
+            skipLine = count;
           },
           jpeg: () => canvas.toDataURL("image/jpeg", 0.78).split(",")[1] ?? "",
           obstruct: () => {
@@ -294,7 +295,7 @@ export async function testCanvas(
         desktop,
         surface: {
           display,
-          panel: () => ({ x: display.x + display.width / 2 - 188, y: display.y + 8, width: 376, height: 64 }),
+          panel: () => ({ x: display.x + display.width / 2 - 168, y: display.y + 8, width: 336, height: 56 }),
           cursor: () => ({ x: 0, y: 0 }),
         },
         translate: translateFor("en"),
@@ -332,7 +333,7 @@ export async function testCanvas(
                 redactSecrets(screenAssistantPrompt(provider, prompt)),
                 undefined,
                 paths,
-                screenAssistantOutput(prompt),
+                SCREEN_ASSISTANT_OUTPUT,
                 "screen",
               ),
             ).pipe(Effect.mapError(() => new Error("The model request failed.")));
@@ -491,7 +492,7 @@ export async function testCanvas(
           assert.equal((await events()).length, before);
           report.blocked = true;
           obstruct = false;
-          await page.evaluate(() => window.testDrawing?.skipLine());
+          await page.evaluate(() => window.testDrawing?.skipLine(1));
           const line = {
             mode: "done",
             summary: "Add a line.",
@@ -501,13 +502,26 @@ export async function testCanvas(
             },
           };
           const recovery = "Only part of the line is drawn. Should I draw it again?";
-          const failed = await turn("Draw a line below the triangle.", line, { mode: "done", reply: recovery });
+          const repaired = await turn("Draw a line below the triangle.", line, line);
+          assert.equal(repaired.error, null);
+          assert.equal(repaired.reply?.text ?? null, null);
+          const repairPrompt = prompts.at(-1) ?? "";
+          assert.match(repairPrompt, /Draw only the parts that are really missing/u);
+          assert.match(repairPrompt, /\\"kind\\":\\"line\\"|"kind":"line"/u);
+          assert.equal((await events()).slice(before).filter((event) => event.startsWith("line ")).length, 1);
+          report.repairedLine = true;
+          const lower = {
+            ...line,
+            edits: { ...line.edits, items: line.edits.items.map((item) => ({ ...item, y: cy + 130, y2: cy + 130 })) },
+          };
+          await page.evaluate(() => window.testDrawing?.skipLine(2));
+          const failed = await turn("Draw a lower line.", lower, lower, { mode: "done", reply: recovery });
           assert.equal(failed.error, null);
           assert.equal(failed.reply?.text, recovery);
           assert.match(prompts.at(-1) ?? "", /did not change as expected/u);
           assert.equal((await events()).slice(before).filter((event) => event.startsWith("click ")).length, 1);
-          assert.equal((await turn("Try the line now.", line)).error, null);
-          assert.equal((await events()).slice(before).filter((event) => event.startsWith("line ")).length, 1);
+          assert.equal((await turn("Try the line now.", lower)).error, null);
+          assert.equal((await events()).slice(before).filter((event) => event.startsWith("line ")).length, 2);
           report.checkedLines = true;
         }
         report.passed = true;

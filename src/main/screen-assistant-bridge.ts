@@ -65,6 +65,8 @@ interface AssistantBridgeOptions extends AssistantPanel {
   openPage: (url: string) => Effect.Effect<void, unknown>;
 }
 
+const REPLY_CLOSE_MS = 400;
+
 function encodeDisplay(image: ScreenAskImage, history: ScreenFrameHistory) {
   const { bgra, width, height } = history.appendTo(image);
   try {
@@ -137,7 +139,13 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
   let preview: ScreenInkMark | null = null;
   let previousMarks: ScreenAssistantView["marks"] | undefined;
   let loaded = false;
+  let hiding: ReturnType<typeof setTimeout> | undefined;
+  const keepInk = () => {
+    clearTimeout(hiding);
+    hiding = undefined;
+  };
   const closeInk = () => {
+    keepInk();
     if (ink && !ink.isDestroyed()) ink.destroy();
     ink = null;
     latest = null;
@@ -161,13 +169,29 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
       },
     };
   };
+  const hideInk = () => {
+    hiding = undefined;
+    if (ink && !ink.isDestroyed()) ink.hide();
+  };
+  const finishInk = () => {
+    const window = ink;
+    const view = latest;
+    if (!window || window.isDestroyed() || !loaded || !view?.reply || !window.isVisible()) return closeInk();
+    ink = null;
+    closeInk();
+    sendToRenderer(window, IPC_ENDPOINTS.screenAsk.assistantView, { ...view, reply: null, marks: [] });
+    setTimeout(() => {
+      if (!window.isDestroyed()) window.destroy();
+    }, REPLY_CLOSE_MS);
+  };
   const paint = () => {
     if (!loaded || !ink || ink.isDestroyed() || !latest) return;
     if (!preview && !latest.reply && !latest.marks.length) {
       sendToRenderer(ink, IPC_ENDPOINTS.screenAsk.assistantView, latest);
-      ink.hide();
+      if (ink.isVisible()) hiding ??= setTimeout(hideInk, REPLY_CLOSE_MS);
       return;
     }
+    keepInk();
     if (!ink.isVisible()) ink.showInactive();
     sendToRenderer(ink, IPC_ENDPOINTS.screenAsk.assistantView, inkView(latest));
   };
@@ -187,7 +211,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     dispose: () => {
       panel.off("resize", reposition);
       panel.off("move", reposition);
-      closeInk();
+      finishInk();
     },
     capture: options.capture,
     encode: encodeDisplay,
@@ -231,11 +255,13 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
       const replies = drawing?.reply && remote.supportsCapability(serverId, SCREEN_ASSISTANT_REPLY_CAPABILITY);
       if (
         drawing &&
-        (drawing.show || replies) &&
+        (drawing.show || drawing.edits || replies) &&
         remote.supportsCapability(serverId, SCREEN_ASSISTANT_INK_CAPABILITY)
       ) {
         const requestId = randomUUID();
-        const receive = observeInk({ size: { width: 1000, height: 1000 }, show: drawing.show });
+        const { size, display, show, edits } = drawing;
+        const receive = observeInk({ size: { width: 1000, height: 1000 }, show });
+        const receiveEdits = observeInk({ size, display, edits });
         let sequence = 0;
         const onInk = (source: string, event: ScreenAssistantPreviewEvent) => {
           if (source !== serverId || event.requestId !== requestId || event.sequence <= sequence) return;
@@ -245,7 +271,9 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
             drawing.reply?.(safeReplyPreview(event.preview, redactSecrets));
           } else {
             sequence = event.sequence;
-            receive(screenInkSnapshot(event.text, redactSecrets), redactSecrets);
+            const prefix = screenInkSnapshot(event.text, redactSecrets);
+            receive(prefix, redactSecrets);
+            receiveEdits(prefix, redactSecrets);
           }
         };
         return Effect.acquireUseRelease(
@@ -253,7 +281,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
           () =>
             remote.request(serverId, SCREEN_ASSISTANT_INK_ROUTE, decodeScreenAssistantAnswer, {
               method: "POST",
-              body: { step: input, requestId, ...drawing.size },
+              body: { step: input, requestId, ...size },
               timeoutMs: 130_000,
             }),
           () => Effect.sync(() => remote.off("screenInk", onInk)),

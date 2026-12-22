@@ -395,9 +395,10 @@ import { localTimezone } from "./agent/routine-tools";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
 import { redactScreenAnswer, screenInkObserver } from "./agent/screen-assistant-ink";
 import {
+  automaticScreenModel,
+  SCREEN_ASSISTANT_OUTPUT,
   SCREEN_ASSISTANT_PROVIDERS,
   screenAssistantModel,
-  screenAssistantOutput,
   screenAssistantPrompt,
   withAssistantImage,
 } from "./agent/screen-assistant-model";
@@ -761,6 +762,7 @@ function serverRecapPersonKey(person: ServerRecapPerson): string {
 
 const STOP_TURN_END_WAIT_MS = 2_000;
 const CODEX_SESSION_IDLE_RELEASE_MS = 5 * 60_000;
+const GLIDE_PROVIDER_CHECK_MS = 15_000;
 const CODEX_IDLE_SESSION_LIMIT = 1;
 
 export type AgentUpdate = UpdateAgentInput & {
@@ -3973,12 +3975,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #glideModel(choice: ScreenAssistantPreparation) {
     const models = this.#startingModels().filter(isGlideModel);
+    const providerAvailable = (provider: AgentProvider) => this.#providerAvailable(provider);
     const selected = choice.model
       ? models.find((option) => option.id === choice.model)
-      : runnableStartingChoice(models, this.#preference(), this.getStatus().providers ?? [], {
+      : (automaticScreenModel(models, providerAvailable) ??
+        runnableStartingChoice(models, this.#preference(), this.getStatus().providers ?? [], {
           developmentDefaults: this.#developmentDefaults,
-          providerAvailable: (provider) => this.#providerAvailable(provider),
-        })?.model;
+          providerAvailable,
+        })?.model);
     return selected
       ? screenAssistantModel({ provider: selected.provider, model: selected.id }, [selected], choice)
       : null;
@@ -3990,13 +3994,39 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ) {
     const listed = this.#glideModel(choice);
     if (listed) return listed;
-    yield* Effect.forEach(
+    const list = Effect.forEach(
       SCREEN_ASSISTANT_PROVIDERS,
       (provider) => this.#providers.listProviderModels(provider).pipe(Effect.ignore),
       { concurrency: "unbounded", discard: true },
     );
+    yield* list;
+    const found = this.#glideModel(choice);
+    if (found || !this.#checkingGlideProviders()) return found;
+    yield* this.#glideProvidersChecked(choice);
+    yield* list;
     return this.#glideModel(choice);
   });
+
+  #checkingGlideProviders(): boolean {
+    const providers = this.getStatus().providers ?? [];
+    return SCREEN_ASSISTANT_PROVIDERS.some((id) =>
+      providers.some((provider) => provider.id === id && provider.state === "checking"),
+    );
+  }
+
+  #glideProvidersChecked(choice: ScreenAssistantPreparation) {
+    return Effect.callback<void>((resume) => {
+      const check = () => {
+        if (this.#stopping || this.#glideModel(choice) || !this.#checkingGlideProviders()) resume(Effect.void);
+      };
+      const observe = (event: AgentEvent) => {
+        if (event.type === "status") check();
+      };
+      this.on("event", observe);
+      check();
+      return Effect.sync(() => this.off("event", observe));
+    }).pipe(Effect.timeoutOption(GLIDE_PROVIDER_CHECK_MS));
+  }
 
   readonly prepareScreenAssistant = Effect.fn("AgentService.prepareScreenAssistant")(function* (
     this: AgentService,
@@ -4005,13 +4035,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#stopping) return;
     if ("glide" in input) {
       const model = this.#glideModel(input);
-      if (model?.provider === "codex") yield* this.#warmGenerations.prepareScreen(model);
+      if (model) yield* this.#warmGenerations.prepareScreen(model, SCREEN_ASSISTANT_OUTPUT);
       return;
     }
     const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
-    if (agent?.provider !== "codex") return;
+    if (!agent) return;
     const { model, scope, separate } = this.#screenModel(agent, input);
-    if (model && (!separate || scope)) yield* this.#warmGenerations.prepareScreen(model, scope);
+    if (model && (!separate || scope))
+      yield* this.#warmGenerations.prepareScreen(model, SCREEN_ASSISTANT_OUTPUT, scope);
   }).bind(this);
 
   readonly screenAssistantStep = Effect.fn("AgentService.screenAssistantStep")(
@@ -4050,7 +4081,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         if (prefix !== undefined) preview?.(prefix);
       };
       const prompt = snapshot()(screenAssistantPrompt(provider, input.prompt));
-      const output = screenAssistantOutput(input.prompt);
       const answer = yield* withAssistantImage(input.image, (paths) => {
         if (!current()) return Effect.fail(failed(sourceText("error.computerUse.assistantFailed")));
         if (!separate || scope)
@@ -4060,7 +4090,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             prompt,
             observe,
             paths,
-            output,
+            SCREEN_ASSISTANT_OUTPUT,
             "screen",
             scope,
             current,
@@ -4075,7 +4105,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             observe,
             "screen",
             paths,
-            output,
+            SCREEN_ASSISTANT_OUTPUT,
           ),
         );
       }).pipe(

@@ -74,6 +74,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "Çizimleri ve yanıtı temizle",
   "agent.screenAsk.live.queue": "İsteği sıraya ekle",
   "agent.screenAsk.live.approve": "Onayla",
+  "agent.screenAsk.live.approveByVoice": "“Evet” veya “Hayır” deyin",
   "agent.screenAsk.live.displayConfirm": "{server} üzerindeki {agent}, “{display}” ekranını görsün ve denetlesin mi?",
   "agent.screenAsk.live.displayDetail":
     "Erişim açıkken OpenBot, görevler arasında bile bilgisayarınızda bu ekrandaki değişiklikleri kontrol edebilir. OpenBot görev sırasında tüm ekranın görüntülerini sunucuya ve modele birden fazla kez gönderebilir. Tıklayabilir, yazabilir ve uygulamaları açabilir. Mikrofon açıkken seçtiğiniz dikte hizmeti kullanılır. Erişimi sonlandırmak için denetimi kapatın.",
@@ -84,8 +85,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Ekrana çiziliyor",
   "agent.screenAsk.live.checking": "Ekran kontrol ediliyor",
   "agent.screenAsk.live.heard": "Evet, seni duyabiliyorum.",
-  "agent.screenAsk.live.usePointer":
-    "Bu tıklama fare işaretçinizi hareket ettirecek. Bir kez izin verilsin mi? {action}",
   "agent.screenAsk.live.stopWord": "Dur",
   "agent.screenAsk.arrow": "Ok",
   "agent.screenAsk.box": "Dikdörtgen",

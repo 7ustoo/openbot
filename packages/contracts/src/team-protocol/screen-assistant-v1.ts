@@ -15,6 +15,7 @@ export const SCREEN_ASSISTANT_INK_ROUTE = "/v1/screen-assistant/ink";
 export const SCREEN_ASSISTANT_PROMPT_LIMIT = 32_000;
 export const SCREEN_ASSISTANT_IMAGE_LIMIT = 740_000;
 export const SCREEN_ASSISTANT_REPLY_LIMIT = 20_000;
+export const SCREEN_ASSISTANT_EDIT_LIMIT = 12;
 
 export type ScreenAssistantStep = ScreenAssistantPreparation & {
   prompt: string;
@@ -74,12 +75,44 @@ export function parseScreenAssistantInk(value: unknown) {
   return { requestId, width, height, step: { ...parseScreenAssistantStep(value.step) } };
 }
 
+const EDIT_MODES = new Set<unknown>(["done", "continue", "follow"]);
+
+function isEditsRecord(value: DynamicRecord): boolean {
+  const { mode, summary, edits } = value;
+  return (
+    Object.keys(value).length === 3 &&
+    EDIT_MODES.has(mode) &&
+    isBoundedString(summary, 300) &&
+    !!summary.trim() &&
+    isDynamicRecord(edits) &&
+    Object.keys(edits).length === 2 &&
+    isDynamicRecord(edits.tools) &&
+    isValueArray(edits.items) &&
+    edits.items.length > 0 &&
+    edits.items.length <= SCREEN_ASSISTANT_EDIT_LIMIT
+  );
+}
+
+export function screenAssistantEditsText(answer: string): string {
+  let data: unknown;
+  try {
+    data = JSON.parse(answer);
+    if (!isDynamicRecord(data)) return "";
+    const { mode, summary, edits } = data;
+    const text = JSON.stringify({ mode, summary, edits });
+    return text.length <= SCREEN_ASSISTANT_REPLY_LIMIT && isDrawingText(text) ? text : "";
+  } catch {
+    return "";
+  }
+}
+
 function isDrawingText(text: unknown): text is string {
   if (text === "") return true;
   if (!isBoundedString(text, SCREEN_ASSISTANT_REPLY_LIMIT)) return false;
   let data: unknown;
   try {
     data = JSON.parse(text);
+    if (isDynamicRecord(data) && Object.hasOwn(data, "edits")) return isEditsRecord(data);
     if (
       !isDynamicRecord(data) ||
       Object.keys(data).length !== 2 ||

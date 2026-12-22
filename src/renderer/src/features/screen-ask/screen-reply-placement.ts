@@ -179,5 +179,10 @@ export function replyPlacement({ area, panel, target, preferred, side, ink, avoi
   const [best] = options.sort(
     (a, b) => a.panel - b.panel || a.subject - b.subject || a.ink - b.ink || a.distance - b.distance,
   );
-  return { x: Math.round(best?.x ?? area.x), y: Math.round(best?.y ?? area.y), coversTarget: Boolean(best?.subject) };
+  return {
+    x: Math.round(best?.x ?? area.x),
+    y: Math.round(best?.y ?? area.y),
+    coversTarget: Boolean(best?.subject),
+    underPanel: !target && !preferred && Boolean(best && !best.ink && best.distance < 1),
+  };
 }

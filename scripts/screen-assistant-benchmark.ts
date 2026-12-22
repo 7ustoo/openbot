@@ -17,8 +17,8 @@ import { ProfileClients } from "../src/backend/agent/profile-clients";
 import { startToolless, stopToolless } from "../src/backend/agent/profile-generation";
 import { serviceTierFields } from "../src/backend/agent/provider-models";
 import {
+  SCREEN_ASSISTANT_OUTPUT,
   screenAssistantModel,
-  screenAssistantOutput,
   screenAssistantPrompt,
   withAssistantImage,
 } from "../src/backend/agent/screen-assistant-model";
@@ -322,7 +322,7 @@ async function trial(
             result.firstOutputMs ??= elapsed(start);
         },
         paths,
-        screenAssistantOutput(prompt),
+        SCREEN_ASSISTANT_OUTPUT,
         "screen",
       ),
     ),
@@ -480,7 +480,7 @@ export async function testForm({
             redactSecrets(screenAssistantPrompt(provider, prompt)),
             undefined,
             paths,
-            screenAssistantOutput(prompt),
+            SCREEN_ASSISTANT_OUTPUT,
             "screen",
           ),
         );
@@ -810,7 +810,7 @@ export async function benchmarkQueue(
               redactSecrets(screenAssistantPrompt(provider, prompt)),
               undefined,
               paths,
-              screenAssistantOutput(prompt),
+              SCREEN_ASSISTANT_OUTPUT,
               "screen",
             ),
           ).pipe(

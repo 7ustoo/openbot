@@ -103,7 +103,7 @@ export class ScreenFrameHistory {
   }
 }
 
-export function screenTiles({ width, height, bgra }: ScreenAskImage) {
+function hashTiles({ width, height, bgra }: ScreenAskImage) {
   const side = Math.max(1, Math.round(Math.max(width, height) / 160));
   const columns = Math.ceil(width / side);
   const pixels = new Uint32Array(bgra.buffer, bgra.byteOffset, width * height);
@@ -120,7 +120,18 @@ export function screenTiles({ width, height, bgra }: ScreenAskImage) {
   return { width, height, side, columns, hashes };
 }
 
-type ScreenTiles = ReturnType<typeof screenTiles>;
+export type ScreenTiles = ReturnType<typeof hashTiles>;
+
+const frameTiles = new WeakMap<ScreenAskImage, ScreenTiles>();
+
+export function screenTiles(frame: ScreenAskImage): ScreenTiles {
+  const known = frameTiles.get(frame);
+  if (known) return known;
+  const tiles = hashTiles(frame);
+  frameTiles.set(frame, tiles);
+  return tiles;
+}
+
 export interface ScreenRegion {
   x: number;
   y: number;
@@ -143,6 +154,10 @@ function regionChanged(before: ScreenTiles, after: ScreenTiles, { x, y, x2, y2 }
   return false;
 }
 
+export function sameRegion(before: ScreenTiles, after: ScreenTiles, region: ScreenRegion): boolean {
+  return before.width === after.width && before.height === after.height && !regionChanged(before, after, region);
+}
+
 export function visualCheck(
   initial: ScreenTiles,
   samples: readonly { x: number; y: number }[][],
@@ -156,9 +171,9 @@ export function visualCheck(
         const dy = (radius * 1000) / initial.height;
         return points.map(({ x, y }) => ({ x: x - dx, y: y - dy, x2: x + dx, y2: y + dy }));
       });
-  return (frame: ScreenAskImage, expectChange: boolean) => {
+  return (frame: ScreenAskImage | ScreenTiles, expectChange: boolean) => {
     if (frame.width !== initial.width || frame.height !== initial.height) return false;
-    const next = screenTiles(frame);
+    const next = "hashes" in frame ? frame : screenTiles(frame);
     return (
       groups.length > 0 &&
       groups.every((group) => {

@@ -31,6 +31,7 @@ import {
   screenAnnotation,
   visiblePoint,
 } from "./screen-assistant-annotation";
+import { approvalAnswer, approvalDecision, approvalPrompt } from "./screen-assistant-approval";
 import {
   bindButtons,
   buttonLabel,
@@ -39,21 +40,32 @@ import {
   namedButton,
   type ScreenButton,
 } from "./screen-assistant-buttons";
-import { editSamples, missingEdits } from "./screen-assistant-canvas";
+import { editPlaces, editSamples, missingEdits, undrawnEdits } from "./screen-assistant-canvas";
 import {
   type AssistantTarget,
   DriverRefusal,
   inputFollowsInOrder,
+  isBrowserWindow,
   keyboardFollow,
   needsSystemPointer,
   type PreparedClick,
+  retitledWindow,
   type ScreenAssistantDesktop,
   sameAssistantWindow,
-  untilWindowReturns,
+  TextFieldLeft,
+  type WindowRaise,
 } from "./screen-assistant-desktop";
-import { ScreenFrameHistory, type ScreenRegion, screenTiles, visualCheck } from "./screen-assistant-frames";
+import { type DrawingItem, EarlyDrawing } from "./screen-assistant-early-drawing";
+import {
+  ScreenFrameHistory,
+  type ScreenRegion,
+  type ScreenTiles,
+  sameRegion,
+  screenTiles,
+  visualCheck,
+} from "./screen-assistant-frames";
 import type { ScreenInkProgress } from "./screen-assistant-ink-stream";
-import { type LocalCommand, localCommand, navigationKey, scrollAction } from "./screen-assistant-local";
+import { type LocalStep, localCommand, navigationKey, scrollAction } from "./screen-assistant-local";
 import { ScreenObservation } from "./screen-assistant-observation";
 import {
   type AssistantAction,
@@ -63,8 +75,11 @@ import {
   type AssistantRequest,
   assistantPlan,
   assistantPrompt,
+  type CanvasEdit,
   clickInstruction,
   clickTargets,
+  closesTalk,
+  consequentialButton,
   directClickCount,
   groupClicks,
   needsAssistantConfirmation,
@@ -75,6 +90,7 @@ import {
   quickReply,
   refersToPointer,
   requestedLinkBrowser,
+  saidForLater,
   voiceFiller,
 } from "./screen-assistant-plan";
 import {
@@ -110,7 +126,9 @@ export interface ScreenAssistantOptions {
     | "navigationWithoutField"
     | "containsPoints"
     | "focusAt"
+    | "drawingWindow"
     | "besidePopover"
+    | "appAction"
     | "prepareClick"
     | "perform"
     | "finish"
@@ -139,10 +157,18 @@ interface QueuedRequest extends AssistantRequest {
   pointer: Point | null;
 }
 
+interface StepImage {
+  jpeg: string;
+  size: AssistantImageSize;
+  tiles: ScreenTiles | undefined;
+  regions: ReturnType<typeof replyRegions>;
+}
+
 interface PendingInk {
   target: AssistantTarget | null;
   screen: boolean;
   marks: ScreenInkMark[];
+  retitled?: boolean;
   preview?: (ScreenReplyPreview & ReplyLayout) | null;
 }
 
@@ -160,6 +186,33 @@ interface PointQuestion {
   window: AssistantTarget | null;
 }
 
+interface SentInput {
+  target: AssistantTarget;
+  tiles: ScreenTiles;
+}
+
+interface GlideDrawing {
+  target: AssistantTarget;
+  summaries: string[];
+  checks: ReturnType<typeof visualCheck>[];
+  visibleItems: ((frame: ScreenAskImage) => number)[];
+  inputs: number;
+}
+
+interface DrawnPart {
+  target: AssistantTarget;
+  summary: string;
+  edits: readonly CanvasEdit[];
+  inputs: number;
+  tiles: ScreenTiles;
+}
+
+interface LocalInput {
+  actions: AssistantAction[];
+  button?: ScreenButton;
+  visibleEffect?: string;
+}
+
 interface PendingAction {
   requestId: string;
   plan: AssistantPlan;
@@ -167,6 +220,11 @@ interface PendingAction {
   buttons: readonly (ScreenButton | undefined)[];
   expires: number;
   unchanged?: ReturnType<typeof visualCheck>;
+}
+
+interface ApprovalSpeech {
+  words: string;
+  fiber: Fiber.Fiber<void> | null;
 }
 
 const APPROVAL_MS = 60_000;
@@ -177,11 +235,27 @@ const WINDOW_CHANGED =
   "The screen or the front window changed before Glide finished the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request. If the right window is not in front, focus its app yourself.";
 const INPUT_REFUSED =
   "The computer did not accept the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request with another safe method. Do not repeat input that already had its effect.";
+const MIXED_APPROVAL =
+  "Glide sent no input. Your last step mixed an action that needs approval with other input. First send only the preparation with mode continue and without that action. Then use mode confirm with only the final action and its summary.";
 const DRAWING_COVERED =
   "Your drawing starts, ends or writes on a button, so Glide drew nothing. Glide only selected the drawing tool, because an empty board hides its welcome buttons then. Inspect this fresh picture and plan the drawing again. Keep the position if the buttons are gone. Otherwise draw in an area without buttons.";
+const DRAWN_PART_HIDDEN =
+  "Glide drew the first part of your drawing while you were writing it. The rest is not drawn, because it is outside the window, on a button, or the picture changed there. Inspect this fresh picture and draw only the missing parts.";
+const DRAWING_STOPPED =
+  "Glide drew only a part of the drawing. In one short sentence, say what is drawn now and ask the user if you should draw the rest. No more inputs.";
+const DRAWING_REPAIRS = 1;
 const UNREADABLE_ANSWER =
   "Your last answer to this request did not have a valid format or used something that is not permitted here, so nothing was sent or shown. Answer again and follow each format rule below exactly.";
 const WATCH_SAMPLE_MS = 550;
+const EFFECT_WAITS_MS = [0, 150, 250, 300];
+const UNDO_SETTLE_MS = 60;
+const BUTTON_WAITS_MS = [0, 150, 250];
+const MAX_WITHOUT_EFFECT = 3;
+const SPEECH_RESTARTS = 2;
+const NO_EFFECT =
+  "The window looks exactly the same as before that input, so the input probably had no effect. Do not repeat the same input. If it needed a visible effect, use another method, another target or another key.";
+const STILL_NO_EFFECT =
+  "The last inputs did not change the window. In one short sentence, say what you tried and ask the user how to proceed. No more inputs.";
 const FIRST_WATCH_SAMPLE_MS = 90;
 const UNCHANGED_SAMPLES = 20;
 const initialView = (): ScreenAssistantView => ({
@@ -195,6 +269,9 @@ const initialView = (): ScreenAssistantView => ({
 });
 
 const failed = () => new Error(sourceText("error.computerUse.assistantFailed"));
+
+const LABEL_INPUTS_BEFORE_TEXT = 3;
+const MAX_LABEL_RESTARTS = 2;
 
 function withoutTeardownWait<A, E>(work: Effect.Effect<A, E>): Effect.Effect<A, E> {
   return Effect.uninterruptibleMask((restore) =>
@@ -271,6 +348,11 @@ function phrase(text: string): string {
     .trim();
 }
 
+function undoes(text: string): boolean {
+  const steps = localCommand(text, { answering: false, previous: null });
+  return steps?.length === 1 && steps[0]?.kind === "edit" && steps[0].name === "undo";
+}
+
 function opensOnePage(plan: AssistantPlan): boolean {
   return (
     (plan.mode === "continue" || plan.mode === "done" || plan.mode === "confirm") &&
@@ -279,16 +361,53 @@ function opensOnePage(plan: AssistantPlan): boolean {
   );
 }
 
+function changesWindow({ kind }: AssistantAction): boolean {
+  return kind !== "launch" && kind !== "focus" && kind !== "open" && kind !== "wait";
+}
+
+function buttonsUnder(
+  found: readonly ScreenButton[],
+  plan: AssistantPlan,
+  labels: readonly string[],
+  display: AnnotationSurface["display"],
+) {
+  const actions = plan.actions ?? [];
+  const ends: AssistantAction[] = plan.edits
+    ? actions.flatMap((action) =>
+        action.kind === "drag"
+          ? [
+              { kind: "click", x: action.x, y: action.y },
+              { kind: "click", x: action.x2, y: action.y2 },
+            ]
+          : [],
+      )
+    : [];
+  const bound = bindButtons(found, actions, labels, display);
+  const editEndButtons = bindButtons(found, ends, [], display);
+  const free = !!bound && !!editEndButtons && ![...bound, ...editEndButtons].some(Boolean);
+  return { bound, editEndButtons, ends, free };
+}
+
+function drawnPart(summary: string): string {
+  return `Glide already drew the first part of your drawing while you were writing it${summary ? `: ${redactSecrets(summary)}` : ""}. The end of that answer was not usable. This picture shows what is drawn. Do not draw it again. Draw only the parts that are missing, then finish the request.`;
+}
+
 function replyOnly(plan: AssistantPlan): boolean {
   return !plan.actions && !plan.edits && !plan.marks?.length && !plan.clear && !plan.remove?.length;
 }
 
-function actionResult(actions: readonly AssistantAction[], summary: string | undefined, changed: boolean): string {
+function actionResult(
+  actions: readonly AssistantAction[],
+  summary: string | undefined,
+  changed: boolean,
+  app: string | undefined,
+): string {
   const pages = actions.flatMap((action) => (action.kind === "open" ? [action.url] : []));
   if (pages.length === actions.length)
-    return `Sent ${pages.join(" and ")} to the configured browser. Do not open it again. Check the latest picture before reporting success.`;
+    return `Sent ${pages.join(" and ")} to the configured browser. Do not open the same address again. Say it is open only if the latest picture shows its content, and say that you opened it, not that it was already open. If it still loads, use continue. If it shows an error page, it did not open.`;
   const sent = summary?.replace(/[.\s]+$/u, "");
-  return `Input sent${sent ? `: ${sent}` : ""}. ${changed ? "Visible change detected. " : ""}Check the current screen before assuming success.`;
+  const otherApp = actions.some((action) => action.kind === "launch" || action.kind === "focus");
+  return `Input sent${sent ? `: ${sent}` : ""}. ${app && !otherApp ? `App: ${redactSecrets(app).slice(0, 64)}. ` : ""}${changed ? "Visible change detected. " : ""}Check the current screen before assuming success.`;
 }
 
 export class ScreenAssistant {
@@ -305,9 +424,15 @@ export class ScreenAssistant {
   #pointQuestion: PointQuestion | null = null;
   #recent: string[] = [];
   #result = "";
+  #lastCommand: LocalStep[] | null = null;
+  #drawing: GlideDrawing | null = null;
+  #unfinished: DrawnPart | null = null;
   #undrawn = "";
+  #sentInputs = 0;
+  #raise: WindowRaise = { used: false };
   #pending: PendingAction | null = null;
   #expiry: ReturnType<typeof setTimeout> | undefined;
+  #approvalSpeech: ApprovalSpeech | null = null;
   #active: Fiber.Fiber<void> | null = null;
   #preparing: Fiber.Fiber<void> | null = null;
   #stopping: Deferred.Deferred<void> | null = null;
@@ -326,6 +451,9 @@ export class ScreenAssistant {
   #watching = false;
   #pace: { intervalMs: number; changed: Deferred.Deferred<void> } | null = null;
   #updates = "";
+  #steer: "closed" | "update" | "replace" = "closed";
+  #restarts = 0;
+  #sourceBeforeUpdate: "voice" | "typed" | null = null;
   #following = false;
   #revision = 0;
   #closed = false;
@@ -345,9 +473,13 @@ export class ScreenAssistant {
       changedWindow: (window) => {
         this.#speech.changedWindow(window);
         if (this.#tracked && (!window || !sameAssistantWindow(this.#tracked.window, window))) this.#hidePointer();
-        if (this.#ink?.target && (!window || !sameAssistantWindow(this.#ink.target, window))) {
-          this.#ink = null;
-          this.#show({});
+        const ink = this.#ink;
+        if (ink?.target && (!window || !sameAssistantWindow(ink.target, window))) {
+          if (window && !ink.marks.length && retitledWindow(ink.target, window)) ink.retitled = true;
+          else {
+            this.#ink = null;
+            this.#show({});
+          }
         }
         if (this.#preview && this.#target && (!window || !sameAssistantWindow(this.#target, window))) {
           this.#suppressPreview = true;
@@ -420,6 +552,13 @@ export class ScreenAssistant {
     this.#pending = null;
     clearTimeout(this.#expiry);
     this.#expiry = undefined;
+    this.#forgetApprovalSpeech();
+  }
+
+  #forgetApprovalSpeech(): void {
+    const fiber = this.#approvalSpeech?.fiber;
+    this.#approvalSpeech = null;
+    if (fiber) Effect.runFork(Fiber.interrupt(fiber));
   }
 
   #dismissPointQuestion(): void {
@@ -439,6 +578,8 @@ export class ScreenAssistant {
   command(command: ScreenAssistantCommand): void {
     if (this.#closed) return;
     if (command.kind === "speech") {
+      if (command.phase === "cancel")
+        logger.info("Glide dropped a recording without words.", { utteranceId: command.utteranceId });
       if (!this.#stopping) {
         this.#speech.signal(command, !this.#active && !this.#pending);
         if (command.phase === "end" && this.#options.sharing()) this.#observation.refresh();
@@ -479,7 +620,7 @@ export class ScreenAssistant {
     const surface = this.#speech.surface(utteranceId);
     const text = redactSecrets(command.text.trim());
     const words = phrase(text);
-    if (command.voice && voiceFiller(words, Boolean(this.#pendingRequest))) {
+    if (command.voice && voiceFiller(text, Boolean(this.#pendingRequest || this.#pending))) {
       logger.info("Glide ignored a voice filler.", { chars: text.length });
       return;
     }
@@ -508,18 +649,11 @@ export class ScreenAssistant {
         return;
       }
     }
-    const send = /^(?:go ahead and send it|yes,? send it)$/u.test(words);
-    const approve = send || /^(?:confirm action|yes,? confirm|go ahead and do it)$/u.test(words);
-    if (this.#pending) {
-      if (send && !/\bsend(?:ing)?\b/iu.test(this.#pending.plan.summary ?? "")) return;
-      if (approve) {
-        this.#decide(this.#pending.requestId, true);
-        return;
-      }
-      if (/^(?:no|never mind|cancel|don't|do not)$/u.test(words)) {
-        this.#decide(this.#pending.requestId, false);
-        return;
-      }
+    const answer = this.#pending ? approvalAnswer(text, this.#view.confirmation?.text ?? "") : null;
+    if (this.#pending && answer) {
+      logger.info("Glide received an answer to a confirmation.", { answer, voice: Boolean(command.voice) });
+      this.#decide(this.#pending.requestId, answer === "yes");
+      return;
     }
     if (
       /^(?:(?:clear|remove|hide) (?:the |all )?(?:overlay|annotations|drawings|labels|marks|points|dots)|get rid of (?:it|that))$/u.test(
@@ -557,13 +691,19 @@ export class ScreenAssistant {
       this.#show({ marks: this.#view.marks.filter((mark) => mark !== last), error: null });
       return;
     }
-    if (this.#view.busy && approve) return;
+    if (this.#view.busy && approvalAnswer(text, "send") === "yes") return;
     if (this.#pointQuestion && /^(?:no|never mind|nevermind|cancel|scratch that)$/u.test(words)) {
       this.#dismissPointQuestion();
       return;
     }
-    if (this.#view.busy && /^(?:cancel|never mind|nevermind|scratch that|wait|hold on)$/u.test(words)) {
-      Effect.runFork(this.stop());
+    const occupied = this.#view.busy || Boolean(this.#pending);
+    if (closesTalk(text, occupied)) {
+      logger.info("Glide closed the talk without a model decision.", { busy: occupied, voice: Boolean(command.voice) });
+      this.#replyHidden++;
+      this.#pendingRequest = null;
+      this.#pointQuestion = null;
+      this.#show({ reply: null, error: null });
+      if (occupied) Effect.runFork(this.stop());
       return;
     }
     const correction = /^(?:actually|instead|correction|scratch that|no,|wait,|stop,)(?:[,.!]?\s|$)/u.test(words);
@@ -591,46 +731,32 @@ export class ScreenAssistant {
       ...(logsRequestText ? { text: redactSecrets(text) } : {}),
     });
     if ((this.#view.busy || this.#pending) && !correction && !this.#watching) {
-      if (this.#queue.length >= SCREEN_ASSISTANT_QUEUE_LIMIT)
+      if (!this.#pending && this.#queue.length >= SCREEN_ASSISTANT_QUEUE_LIMIT)
         throw new Error(sourceText("error.computerUse.queueFull"));
+      if (command.voice) {
+        const heard = quickReply(text, null, () => this.#options.translate("agent.screenAsk.live.heard"));
+        if (heard?.reply) {
+          this.#localOverlay(heard);
+          return;
+        }
+      }
+      if (this.#pending) {
+        this.#judgeApproval(this.#pending, request);
+        return;
+      }
       this.#queue.push(request);
-      this.#show({});
+      if (!command.voice || !this.#bargeIn(request)) this.#show({});
       return;
     }
-    this.#activity = this.#status(request);
     if (correction || this.#watching) {
       this.#following = false;
       this.#dismissPointQuestion();
     }
     if (this.#view.busy || this.#pending) {
-      this.#queue.length = 0;
-      this.#forgetApproval();
-      this.#source = request.source;
-      if (correction) {
-        const replacement = text.replace(/^(?:actually|instead|correction|scratch that|no|wait|stop)[,.!]?\s+/iu, "");
-        const local =
-          this.#requestedReply(replyRequest) ??
-          localShapes(replacement, surface, this.#view.marks) ??
-          quickReply(replacement, this.#view.reply);
-        if (local) {
-          this.#watching = false;
-          this.#updates = "";
-          this.#pendingRequest = null;
-          this.#start(Effect.void, local);
-          return;
-        }
-      }
-      if (request.annotation) {
-        this.#watching = false;
-        this.#updates = "";
-        this.#start(this.#annotate(text, request.annotation, undefined, utteranceId, replyRequest));
-        return;
-      }
-      if (request.pointer) this.#userPointer = request.pointer;
-      this.#updates = [this.#updates, text].filter(Boolean).join("\n").slice(-SCREEN_ASSISTANT_TEXT);
-      this.#start(this.#recovered(this.#loop(this.#updates, false, utteranceId, replyRequest)));
+      this.#revise(request, correction);
       return;
     }
+    this.#activity = this.#status(request);
     this.#target = null;
     if (this.#stopping) {
       this.#start(Deferred.await(this.#stopping).pipe(Effect.andThen(() => this.#begin(request) ?? Effect.void)));
@@ -638,6 +764,114 @@ export class ScreenAssistant {
     }
     const task = this.#begin(request);
     if (task) this.#start(task);
+  }
+
+  #judgeApproval(pending: PendingAction, request: QueuedRequest): void {
+    const words = [this.#approvalSpeech?.words, request.text].filter(Boolean).join("\n").slice(-SCREEN_ASSISTANT_TEXT);
+    this.#forgetApprovalSpeech();
+    const speech: ApprovalSpeech = { words, fiber: null };
+    this.#approvalSpeech = speech;
+    const judged = this.#step(approvalPrompt(this.#view.confirmation?.text ?? "", words), undefined).pipe(
+      Effect.result,
+      Effect.flatMap((answer) =>
+        Effect.sync(() => {
+          if (this.#pending !== pending || this.#approvalSpeech !== speech) return;
+          this.#approvalSpeech = null;
+          const decision = Result.isSuccess(answer) ? approvalDecision(answer.success.text) : null;
+          logger.info("Glide read speech during a confirmation.", { decision, chars: words.length });
+          if (decision === "approve" || decision === "refuse") this.#decide(pending.requestId, decision === "approve");
+          else if (decision === "continue") this.#revise({ ...request, text: words }, false);
+        }),
+      ),
+    );
+    speech.fiber = Effect.runFork(judged);
+  }
+
+  #revise(request: QueuedRequest, correction: boolean): void {
+    const { text, utteranceId, replyRequest = null } = request;
+    const surface = this.#speech.surface(utteranceId);
+    this.#activity = this.#status(request);
+    this.#queue.length = 0;
+    if (this.#pending)
+      this.#result = `The user did not approve this step. Nothing was sent: ${this.#pending.plan.summary}`;
+    this.#forgetApproval();
+    this.#source = request.source;
+    if (correction) {
+      const replacement = text.replace(/^(?:actually|instead|correction|scratch that|no|wait|stop)[,.!]?\s+/iu, "");
+      const local =
+        this.#requestedReply(replyRequest) ??
+        localShapes(replacement, surface, this.#view.marks) ??
+        quickReply(replacement, this.#view.reply);
+      if (local) {
+        this.#watching = false;
+        this.#updates = "";
+        this.#pendingRequest = null;
+        this.#start(Effect.void, local);
+        return;
+      }
+    }
+    if (request.annotation) {
+      this.#watching = false;
+      this.#updates = "";
+      this.#start(this.#annotate(text, request.annotation, undefined, utteranceId, replyRequest));
+      return;
+    }
+    if (request.pointer) this.#userPointer = request.pointer;
+    this.#updates = [this.#updates, text].filter(Boolean).join("\n").slice(-SCREEN_ASSISTANT_TEXT);
+    this.#start(this.#recovered(this.#loop(this.#updates, false, utteranceId, replyRequest)));
+  }
+
+  #bargeIn(request: QueuedRequest): boolean {
+    if (this.#steer === "closed" || this.#pending || this.#following) return false;
+    const undo = (this.#drawing || this.#unfinished) && undoes(request.text);
+    if (undo || (this.#steer === "replace" && this.#queue.length === 1 && this.#steers(request))) {
+      this.#queue.length = 0;
+      this.#activity = this.#status(request);
+      this.#start(this.#begin(request) ?? Effect.void);
+      logger.info("Glide replaces its work with new speech.", { undo: !!undo });
+      return true;
+    }
+    if (this.#steer !== "update" || this.#restarts >= SPEECH_RESTARTS) return false;
+    const update = this.#takeSpeech();
+    if (!update) return false;
+    this.#restarts++;
+    this.#activity = this.#status(request);
+    logger.info("Glide uses new speech at once.", { restarts: this.#restarts, chars: update.length });
+    this.#start(this.#recovered(this.#loop(update)));
+    return true;
+  }
+
+  #steers({ text, source, annotation, replyRequest }: QueuedRequest): boolean {
+    return (
+      source === "voice" &&
+      !annotation &&
+      !replyRequest &&
+      !pointerClick(text) &&
+      !(clickInstruction(text) && clickInstruction(this.#request)) &&
+      !localCommand(text, { answering: false, previous: this.#lastCommand }) &&
+      !localShapes(text, this.#options.surface, this.#view.marks) &&
+      !quickReply(text, this.#view.reply)
+    );
+  }
+
+  #takeSpeech(): string | null {
+    const taken: QueuedRequest[] = [];
+    let length = this.#updates.length;
+    for (const request of this.#queue) {
+      if (saidForLater(request.text)) continue;
+      length += request.text.length + 1;
+      if (!this.#steers(request) || length > SCREEN_ASSISTANT_TEXT) break;
+      taken.push(request);
+    }
+    if (!taken.length) return null;
+    const waiting = this.#queue.filter((request) => !taken.includes(request));
+    this.#queue.length = 0;
+    this.#queue.push(...waiting);
+    this.#userPointer = taken.findLast((request) => request.pointer)?.pointer ?? this.#userPointer;
+    this.#sourceBeforeUpdate ??= this.#source;
+    this.#source = "voice";
+    this.#updates = [this.#updates, ...taken.map((request) => request.text)].filter(Boolean).join("\n");
+    return this.#updates;
   }
 
   #status({ text, annotation }: QueuedRequest) {
@@ -648,6 +882,11 @@ export class ScreenAssistant {
     if (drawingOnly(text) || (!sharing() && /\b(?:draw|sketch|annotate)\b/iu.test(text)))
       return translate("agent.screenAsk.live.drawing");
     return sharing() ? translate("agent.screenAsk.live.checking") : "";
+  }
+
+  #forgetUpdate(): void {
+    if (this.#sourceBeforeUpdate) this.#source = this.#sourceBeforeUpdate;
+    this.#sourceBeforeUpdate = null;
   }
 
   #localOverlay(overlay: AssistantPlan, view = this.#view) {
@@ -677,6 +916,15 @@ export class ScreenAssistant {
     this.#observation.start();
     this.#watching = false;
     this.#updates = "";
+    this.#steer = "closed";
+    this.#restarts = 0;
+    this.#sourceBeforeUpdate = null;
+    const previous = this.#lastCommand;
+    this.#lastCommand = null;
+    const drawing = this.#drawing;
+    const unfinished = this.#unfinished;
+    this.#drawing = null;
+    this.#unfinished = null;
     if (replyRequest && replyRequest.kind !== "answer") {
       const local = this.#requestedReply(replyRequest);
       if (local) {
@@ -724,7 +972,7 @@ export class ScreenAssistant {
       this.#source = source;
       return this.#annotate(text, annotation, undefined, utteranceId, replyRequest);
     }
-    const command = control ? localCommand(text, !!this.#pendingRequest || !!question) : null;
+    const command = control ? localCommand(text, { answering: !!this.#pendingRequest || !!question, previous }) : null;
     if (question && !command && !clickInstruction(text)) return this.#annotate(text, question.annotation, question);
     if (this.#request) {
       this.#record(`User: ${this.#request}`);
@@ -733,13 +981,15 @@ export class ScreenAssistant {
     this.#source = source;
     this.#request = text;
     this.#result = "";
+    const planned = this.#loop(null, false, utteranceId, replyRequest);
     if (command) {
-      this.#pendingRequest = null;
-      this.#hidePointer();
-      return this.#drive(command);
+      const undo = command.length === 1 && command[0]?.kind === "edit" && command[0].name === "undo";
+      const driven =
+        undo && (drawing || unfinished) ? this.#undoDrawing({ drawing, unfinished }, command) : this.#drive(command);
+      return this.#recovered(driven.pipe(Effect.flatMap((done) => (done ? Effect.void : planned))));
     }
     this.#watching = /^(?:watch|monitor|follow the action)\b/iu.test(text);
-    return this.#recovered(this.#loop(null, false, utteranceId, replyRequest));
+    return this.#recovered(planned);
   }
 
   #decide(requestId: string, approved: boolean): void {
@@ -794,17 +1044,19 @@ export class ScreenAssistant {
         this.#previewAt(null);
         this.#observation.invalidate();
         this.#result = `${refused ? INPUT_REFUSED : WINDOW_CHANGED}${this.#undrawn}`;
-        return this.#recovered(this.#loop(null, verify), verify, left - 1);
+        return this.#recovered(this.#loop(this.#updates || null, verify), verify, left - 1);
       }),
     );
   }
 
   #start(task: Effect.Effect<void, Error>, replacement?: AssistantPlan): void {
     this.#pace = null;
+    this.#steer = "closed";
     this.#previewAt(null);
     this.#suppressPreview = false;
     this.#ink = null;
     this.#undrawn = "";
+    this.#raise = { used: false };
     const revision = ++this.#revision;
     const before = this.#active;
     const active = { ...this.#view, busy: true, error: null, confirmation: null, progress: null, title: "" };
@@ -835,6 +1087,7 @@ export class ScreenAssistant {
             this.#previewAt(null);
             this.#options.desktop.finish();
             this.#pace = null;
+            this.#steer = "closed";
             this.#updates = "";
             this.#watching = false;
             if (!this.#pending) this.#target = null;
@@ -1151,14 +1404,293 @@ export class ScreenAssistant {
     yield* this.#execute(plan, window, { buttons: [button] });
   });
 
-  readonly #drive = Effect.fn("ScreenAssistant.localCommand")(function* (this: ScreenAssistant, command: LocalCommand) {
-    const target = yield* this.#front(true);
-    if (!target) return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
-    if (Array.isArray(command))
-      return yield* this.#execute({ mode: "done", actions: command }, target, { shortcut: true }).pipe(Effect.asVoid);
-    const action = scrollAction(command, this.#options.surface, target.bounds);
-    if (!action) return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
-    yield* this.#execute({ mode: "done", actions: [action] }, target, { shortcut: true });
+  readonly #localInputs = Effect.fn("ScreenAssistant.localInputs")(function* (
+    this: ScreenAssistant,
+    steps: readonly LocalStep[],
+    target: AssistantTarget,
+  ) {
+    const { desktop, surface } = this.#options;
+    const browser = isBrowserWindow(target);
+    const named = steps.some(
+      ({ kind }) => kind === "button" || kind === "history" || kind === "app" || (browser && kind === "edit"),
+    );
+    const buttons = named ? yield* desktop.buttons(target) : [];
+    const inputs: LocalInput[] = [];
+    for (const step of steps) {
+      if (step.kind === "input") inputs.push({ actions: step.actions });
+      else if (step.kind === "scroll") {
+        const action = scrollAction(step, surface, target.bounds);
+        if (!action) return null;
+        inputs.push({ actions: [action] });
+      } else if (step.kind === "browser") {
+        if (!browser) return null;
+        inputs.push({ actions: [step.action] });
+      } else if (step.kind === "edge") {
+        if (!browser) return null;
+        inputs.push({ actions: [{ kind: "key", name: step.key }] });
+      } else if (step.kind === "edit") {
+        const button = browser ? namedButton(buttons, step.name) : null;
+        if (button && visiblePoint(surface, button.center))
+          inputs.push({ actions: [{ kind: "click", ...button.center }], button });
+        else inputs.push({ actions: [step.action], ...(browser ? { visibleEffect: step.name } : {}) });
+      } else if (step.kind === "history" && browser && !buttons.some(({ name }) => name === step.name)) {
+        inputs.push({ actions: [step.action] });
+      } else {
+        const button = namedButton(buttons, step.name);
+        if (step.kind === "button" || step.kind === "history") {
+          if (!button || !visiblePoint(surface, button.center)) return null;
+          inputs.push({ actions: [{ kind: "click", ...button.center }], button });
+        } else {
+          const action = button ? null : yield* desktop.appAction(step.name, step.launch);
+          if (!action) return null;
+          inputs.push({ actions: [action] });
+        }
+      }
+    }
+    return inputs.some(({ actions, button }) =>
+      needsAssistantConfirmation({ mode: "done", actions }, button?.name ?? this.#request),
+    )
+      ? null
+      : inputs;
+  });
+
+  readonly #commandWindow = Effect.fn("ScreenAssistant.commandWindow")(function* (
+    this: ScreenAssistant,
+    previous: AssistantTarget | null,
+  ) {
+    const front = yield* this.#front(false);
+    if (front && (!previous || retitledWindow(previous, front))) return front;
+    const parent = front ? yield* this.#options.desktop.besidePopover([], front) : null;
+    if (!parent || !previous || !retitledWindow(previous, parent))
+      return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
+    this.#target = parent;
+    return parent;
+  });
+
+  readonly #localInput = Effect.fn("ScreenAssistant.localInput")(function* (
+    this: ScreenAssistant,
+    { actions, button, visibleEffect }: LocalInput,
+    previous: AssistantTarget,
+  ) {
+    const target = yield* this.#commandWindow(previous);
+    const tiles = visibleEffect ? yield* this.#observation.read(target, screenTiles) : null;
+    yield* this.#execute({ mode: "done", actions }, target, { shortcut: true, buttons: [button] });
+    return { target, unchanged: tiles ? yield* this.#withoutEffect({ target, tiles }) : false };
+  });
+
+  readonly #drive = Effect.fn("ScreenAssistant.localCommand")(function* (
+    this: ScreenAssistant,
+    steps: readonly LocalStep[],
+  ) {
+    const started = performance.now();
+    let target = yield* this.#commandWindow(this.#target);
+    const inputs = yield* this.#localInputs(steps, target);
+    if (!inputs) return false;
+    this.#pendingRequest = null;
+    this.#hidePointer();
+    for (const [index, input] of inputs.entries()) {
+      const sent = yield* this.#localInput(input, target).pipe(
+        Effect.retry({
+          times: input.actions.length === 1 ? 1 : 0,
+          while: (error) => error.message === sourceText("error.computerUse.changed"),
+        }),
+      );
+      target = sent.target;
+      if (sent.unchanged) {
+        logger.info("Glide gives a command without a visible effect to the model.", { step: index });
+        this.#result = `Parts of this request that are done: ${index} of ${inputs.length}. The keyboard shortcut for ${input.visibleEffect} was sent next. ${NO_EFFECT} In a web app, use its own button. Continue from there.`;
+        return false;
+      }
+    }
+    this.#lastCommand = [...steps];
+    logger.info("Glide ran a command without a model.", {
+      steps: steps.map((step) => step.kind),
+      ms: Math.round(performance.now() - started),
+    });
+    return true;
+  });
+
+  readonly #undoDrawing = Effect.fn("ScreenAssistant.undoDrawing")(function* (
+    this: ScreenAssistant,
+    { drawing, unfinished }: { drawing: GlideDrawing | null; unfinished: DrawnPart | null },
+    command: readonly LocalStep[],
+  ) {
+    const started = performance.now();
+    let target = yield* this.#commandWindow(this.#target);
+    this.#observation.invalidate();
+    const known = yield* this.#withVisiblePart(drawing, unfinished, target);
+    if (!known || !sameAssistantWindow(target, known.target)) return yield* this.#drive(command);
+    const { summaries, checks, visibleItems, inputs: limit } = known;
+    if (!(yield* this.#withFrame((frame) => checks.every((check) => check(frame, true)))))
+      return yield* this.#drive(command);
+    this.#pendingRequest = null;
+    this.#hidePointer();
+    const summary = summaries.join(" ");
+    const input = (yield* this.#localInputs(command, target))?.[0];
+    const removed = (count: number) => {
+      this.#record(`Glide removed its last drawing with Undo: ${summary}`);
+      logger.info("Glide removed its last drawing.", { count, ms: Math.round(performance.now() - started) });
+      return true;
+    };
+    const progress = (frame: ScreenAskImage) => ({
+      gone: checks.every((check) => check(frame, false)),
+      visible: visibleItems.reduce((sum, visibleIn) => sum + visibleIn(frame), 0),
+    });
+    let count = 0;
+    while (input && count < limit) {
+      count++;
+      const sent = yield* this.#localInput({ ...input, visibleEffect: "undo" }, target).pipe(Effect.result);
+      if (Result.isFailure(sent)) {
+        if (sent.failure.message !== sourceText("error.computerUse.changed") || !input.button)
+          return yield* Effect.fail(sent.failure);
+        break;
+      }
+      target = sent.success.target;
+      if (sent.success.unchanged) break;
+      let now = yield* this.#withFrame(progress);
+      if (!now.gone && now.visible < 2) {
+        yield* Effect.sleep(UNDO_SETTLE_MS);
+        this.#observation.invalidate();
+        now = yield* this.#withFrame(progress);
+      }
+      if (now.gone) return removed(count);
+    }
+    if (count > 1 && input?.button) {
+      target = yield* this.#commandWindow(target);
+      const { name } = input.button;
+      const buttons = yield* this.#options.desktop.buttons(target);
+      this.#observation.invalidate();
+      if (
+        buttons.some((button) => button.name === name && !button.enabled) &&
+        !(yield* this.#withFrame((frame) => checks.every((check) => check(frame, true))))
+      )
+        return removed(count - 1);
+    }
+    logger.info("Glide gives the removal of its drawing to the model.", {
+      count,
+      ms: Math.round(performance.now() - started),
+    });
+    this.#result = `Glide used Undo to remove its last drawing: ${summary}. Parts of it can still be there. Look at this fresh picture. Undo only the parts of that drawing that remain, and keep everything else.`;
+    return false;
+  });
+
+  readonly #withoutEffect = Effect.fn("ScreenAssistant.withoutEffect")(function* (
+    this: ScreenAssistant,
+    { target, tiles }: SentInput,
+  ) {
+    const { desktop, sharing, surface } = this.#options;
+    const region = windowPixels(surface, target, { width: 1000, height: 1000 });
+    for (const wait of EFFECT_WAITS_MS) {
+      if (wait) yield* this.#observation.waitForChange(wait);
+      if (!sharing() || desktop.stopped()) return false;
+      const front = yield* desktop.front();
+      if (!front || !sameAssistantWindow(front, target)) return false;
+      const same = yield* this.#observation.read(front, (frame) => sameRegion(tiles, screenTiles(frame), region));
+      if (!same) return false;
+    }
+    return true;
+  });
+
+  readonly #drawEarly = Effect.fn("ScreenAssistant.drawEarly")(function* (
+    this: ScreenAssistant,
+    early: EarlyDrawing,
+    target: AssistantTarget,
+    tiles: ScreenTiles,
+  ) {
+    for (;;) {
+      const item = yield* early.next();
+      if (!item || !(yield* this.#earlyItemFits(early, item, target, tiles)) || early.closed) return;
+      if (!early.started) {
+        this.#hidePointer();
+        yield* this.#keepVisiblePart(target);
+      }
+      this.#steer = "closed";
+      early.begin(item, this.#options.surface.display);
+      this.#unfinished = {
+        target,
+        summary: early.summary || this.#request,
+        edits: early.startedItems,
+        inputs: item.to,
+        tiles,
+      };
+      yield* this.#execute(item.plan, target, { drawing: true, shortcut: true, range: item, quiet: true });
+      early.finish(item);
+    }
+  });
+
+  readonly #earlyItemFits = Effect.fn("ScreenAssistant.earlyItemFits")(function* (
+    this: ScreenAssistant,
+    early: EarlyDrawing,
+    { plan, from, to }: Pick<DrawingItem, "plan" | "from" | "to">,
+    target: AssistantTarget,
+    tiles: ScreenTiles,
+  ) {
+    const { desktop, surface } = this.#options;
+    const actions = plan.actions.slice(from, to);
+    const samples = editSamples(plan.edits.items, surface.display);
+    if (
+      needsAssistantConfirmation({ ...plan, actions: [...actions, { kind: "click", x: 0, y: 0 }] }, this.#request) ||
+      !desktop.containsPoints(actions, target) ||
+      samples.some((group) => group.some((point) => !visiblePoint(surface, point)))
+    )
+      return false;
+    const part = { ...plan, actions };
+    const free = () => buttonsUnder(early.buttons ?? [], part, [], surface.display).free;
+    const known = !!early.buttons;
+    early.buttons ??= yield* desktop.buttons(target);
+    if (!free()) {
+      if (!known || !early.started) return false;
+      for (const wait of BUTTON_WAITS_MS) {
+        yield* Effect.sleep(wait);
+        early.buttons = yield* desktop.buttons(target);
+        if (free()) break;
+      }
+      if (!free()) return false;
+    }
+    if (!early.tiles) {
+      yield* desktop.drawingWindow(this.#front(true), target, this.#raise);
+      this.#observation.invalidate();
+      early.tiles = yield* this.#withFrame((frame) => screenTiles(frame));
+    }
+    return visualCheck(tiles, samples)(early.tiles, false);
+  });
+
+  #withPart(drawing: GlideDrawing | null, { target, summary, edits, inputs, tiles }: DrawnPart): GlideDrawing {
+    const { display } = this.#options.surface;
+    return {
+      target,
+      summaries: [...(drawing?.summaries ?? []), summary],
+      checks: [...(drawing?.checks ?? []), visualCheck(tiles, editSamples(edits, display))],
+      visibleItems: [
+        ...(drawing?.visibleItems ?? []),
+        (frame) => edits.length - undrawnEdits(edits, display, tiles, frame).length,
+      ],
+      inputs: (drawing?.inputs ?? 0) + inputs,
+    };
+  }
+
+  readonly #withVisiblePart = Effect.fn("ScreenAssistant.withVisiblePart")(function* (
+    this: ScreenAssistant,
+    drawing: GlideDrawing | null,
+    part: DrawnPart | null,
+    target: AssistantTarget,
+  ) {
+    if (!part || !sameAssistantWindow(target, part.target)) return drawing;
+    const missing = yield* this.#withFrame((frame) =>
+      undrawnEdits(part.edits, this.#options.surface.display, part.tiles, frame),
+    );
+    const edits = part.edits.filter((edit) => !missing.includes(edit));
+    return edits.length ? this.#withPart(drawing, { ...part, edits }) : drawing;
+  });
+
+  readonly #keepVisiblePart = Effect.fn("ScreenAssistant.keepVisiblePart")(function* (
+    this: ScreenAssistant,
+    target: AssistantTarget,
+  ) {
+    const part = this.#unfinished;
+    if (!part) return;
+    this.#drawing = yield* this.#withVisiblePart(this.#drawing, part, target);
+    this.#unfinished = null;
   });
 
   #withFrame<A>(read: (image: ScreenAskImage) => A) {
@@ -1220,7 +1752,7 @@ export class ScreenAssistant {
       Effect.sync(() => new ScreenFrameHistory()),
       (frames) => Effect.sync(() => frames.clear()),
     );
-    const drawings = drawingOnly(update ?? this.#request) || (this.#following && drawingOnly(this.#request));
+    let drawings = drawingOnly(update ?? this.#request) || (this.#following && drawingOnly(this.#request));
     const cleared = this.#cleared;
     const hidden = this.#pointerHidden;
     let watching = false;
@@ -1231,23 +1763,48 @@ export class ScreenAssistant {
     let refocused = 0;
     let covered = 0;
     let unreadable = false;
+    let partial = 0;
+    let mixed = 0;
+    let repairs = 0;
+    let sent: SentInput | null = null;
+    let withoutEffect = 0;
     for (let step = 0; step < MAX_STEPS; step++) {
       if (desktop.stopped()) return yield* Effect.fail(new Error(sourceText("error.computerUse.stoppedByUser")));
+      if (sent && !verify) {
+        withoutEffect = (yield* this.#withoutEffect(sent)) ? withoutEffect + 1 : 0;
+        if (withoutEffect) {
+          logger.info("Glide input had no visible effect.", { step, withoutEffect });
+          this.#result = `${this.#result} ${withoutEffect < MAX_WITHOUT_EFFECT ? NO_EFFECT : STILL_NO_EFFECT}`;
+          if (withoutEffect >= MAX_WITHOUT_EFFECT) {
+            this.#queue.length = 0;
+            verify = true;
+          }
+        }
+      }
+      sent = null;
+      if (step && !update && !verify && !watching && !reviewPage && !this.#following) {
+        update = this.#takeSpeech();
+        if (update) {
+          drawings = drawingOnly(update);
+          this.#show({});
+        }
+      }
+      this.#steer = watching || reviewPage || this.#following ? "closed" : verify ? "replace" : "update";
       const screen = options.sharing();
       const inspect = screen && desktop.available();
       const control = inspect && !verify && !drawings;
-      const keepTarget = checkWindow || separateClick || dragUnavailable;
+      const keepTarget: boolean = checkWindow || separateClick || dragUnavailable;
       if (keepTarget && !verify && this.#target && !inspect)
         return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
-      let target = inspect ? yield* this.#front(keepTarget && !verify) : null;
+      let target: AssistantTarget | null = inspect ? yield* this.#front(keepTarget && !verify) : null;
       const refers = !verify && step === 0 && pointerClick(update ?? this.#request) && !this.#userPointer;
       const reference = refers ? this.#tracked : null;
       if (refers && (!reference || !control || !target || !sameAssistantWindow(reference.window, target)))
         return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
       const earlier = history.ages();
-      const direct =
+      const direct: boolean =
         control &&
-        target &&
+        !!target &&
         !watching &&
         !update &&
         !this.#following &&
@@ -1255,13 +1812,14 @@ export class ScreenAssistant {
         clickInstruction(this.#request);
       const outline =
         drawings && step === 0 && !update && !verify && !this.#following ? buttonOutline(this.#request) : null;
-      const targets = direct && step === 0 ? clickTargets(this.#request, directClickCount(this.#request)) : [];
+      const targets: string[] =
+        direct && step === 0 ? clickTargets(this.#request, directClickCount(this.#request)) : [];
       const preparedButtons =
         targets.length && target
           ? this.#speech.controls.take(utteranceId, target, targets, (point) => visiblePoint(options.surface, point))
           : [];
       if (!preparedButtons) return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
-      const buttons = preparedButtons.length
+      const buttons: readonly ScreenButton[] = preparedButtons.length
         ? preparedButtons
         : (direct || outline) && target
           ? yield* desktop.buttons(target)
@@ -1296,8 +1854,8 @@ export class ScreenAssistant {
         }
       }
       if (reference) this.#observation.invalidate();
-      const image = screen
-        ? yield* this.#withFrame((frame) => {
+      const image: StepImage | undefined = screen
+        ? yield* this.#withFrame((frame): StepImage => {
             if (reference && target) this.#locatePointer(target, frame);
             const encoded = options.encode(frame, history);
             history.begin(frame);
@@ -1315,7 +1873,7 @@ export class ScreenAssistant {
       if (reference && this.#tracked !== reference)
         return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
       const selectedMark = reference?.mark;
-      const canvas = image?.size ?? overlayCanvas(options.surface.display);
+      const canvas: AssistantImageSize = image?.size ?? overlayCanvas(options.surface.display);
       const browser =
         control && (step === 0 || reviewPage) && !update && !this.#result && !this.#userPointer
           ? requestedLinkBrowser(this.#request, this.#pendingRequest?.browser, options.linkBrowser)
@@ -1375,7 +1933,7 @@ export class ScreenAssistant {
         ? { context: current, clicks: 1, waiting: [] }
         : groupClicks(current, separateClick ? [] : this.#queue);
       const requested = reference ? [] : clickTargets(context.request, clicks).map(buttonLabel);
-      const { names: labels, positions } = image
+      const { names: labels, positions }: Partial<ReturnType<typeof buttonSequence>> & { names: string[] } = image
         ? buttonSequence(buttons, context.request, clicks, requested, image.size, (spot) =>
             visiblePoint(options.surface, spot),
           )
@@ -1395,21 +1953,32 @@ export class ScreenAssistant {
         (streamMarks || streamReply) && !verify && cleared === this.#cleared ? { target, screen, marks: [] } : null;
       this.#ink = ink;
       const asked = performance.now();
+      const early: EarlyDrawing | null =
+        control && image?.tiles && !clicks && !watching && !update && !direct && !reference && !reviewPage && !checkOpen
+          ? new EarlyDrawing()
+          : null;
+      const earlyWork =
+        early && target && image?.tiles
+          ? yield* this.#drawEarly(early, target, image.tiles).pipe(Effect.result, Effect.forkChild)
+          : null;
       const decision = this.#step(
         prompt,
         image?.jpeg,
-        ink
+        ink || early
           ? {
               size: canvas,
-              show: streamMarks
-                ? (marks) => {
-                    if (this.#ink !== ink || this.#closed || desktop.stopped()) return;
-                    ink.marks = marks;
-                    this.#show({});
-                  }
-                : undefined,
+              display: options.surface.display,
+              edits: early ? (offered) => early.offer(offered) : undefined,
+              show:
+                ink && streamMarks
+                  ? (marks) => {
+                      if (this.#ink !== ink || this.#closed || desktop.stopped()) return;
+                      ink.marks = marks;
+                      this.#show({});
+                    }
+                  : undefined,
               reply:
-                streamReply && !checkOpen
+                ink && streamReply && !checkOpen
                   ? (preview) => {
                       if (this.#ink !== ink || this.#closed || desktop.stopped() || replyHidden !== this.#replyHidden)
                         return;
@@ -1423,17 +1992,30 @@ export class ScreenAssistant {
             }
           : undefined,
       );
-      const answer = yield* watching && screen ? Effect.raceFirst(decision, this.#sample(history, false)) : decision;
+      const received: Result.Result<ScreenAssistantAnswer, Error> = yield* (
+        watching && screen ? Effect.raceFirst(decision, this.#sample(history, false)) : decision
+      ).pipe(Effect.result);
+      const answered = Math.round(performance.now() - asked);
+      this.#steer = "closed";
+      if (Result.isSuccess(received)) this.#restarts = 0;
+      early?.close();
+      const drawn = earlyWork ? yield* Fiber.join(earlyWork) : null;
+      const started: EarlyDrawing | null = early?.started ? early : null;
+      if (Result.isFailure(received) && (!started || desktop.stopped())) return yield* Effect.fail(received.failure);
+      const answer: ScreenAssistantAnswer | null = Result.isSuccess(received) ? received.success : null;
       const abandoned = ink && this.#ink !== ink;
       this.#ink = null;
       if (screen !== options.sharing()) {
         this.#queue.length = 0;
         return;
       }
-      if (abandoned && cleared !== this.#cleared) return;
-      if (ink) this.#view = { ...this.#view, model: answer.model };
-      else this.#show({ model: answer.model });
-      let plan = assistantPlan(redactSecrets(answer.text), canvas, clicks, positions, options.surface.display);
+      if (abandoned && cleared !== this.#cleared && !started) return;
+      const model = answer?.model ?? this.#view.model;
+      if (ink) this.#view = { ...this.#view, model };
+      else this.#show({ model });
+      let plan: AssistantPlan | null = answer
+        ? assistantPlan(redactSecrets(answer.text), canvas, clicks, positions, options.surface.display)
+        : null;
       logger.info("Glide planned a step.", {
         step,
         source: this.#source,
@@ -1442,8 +2024,9 @@ export class ScreenAssistant {
         screen,
         control,
         front: target?.appName ?? null,
-        model: answer.model,
-        ms: Math.round(performance.now() - asked),
+        model,
+        ms: answered,
+        ...(started ? { drawnEarly: started.sent } : {}),
         mode: plan?.mode ?? null,
         actions: plan?.actions?.map((action) => action.kind) ?? [],
         ...(logsRequestText
@@ -1451,11 +2034,49 @@ export class ScreenAssistant {
               request: redactSecrets(update ?? context.request),
               clicks,
               state: redactSecrets(prompt.slice(prompt.lastIndexOf("\n") + 1)).slice(0, 4000),
-              answer: redactSecrets(answer.text).slice(0, 800),
+              answer: redactSecrets(answer?.text ?? "").slice(0, 800),
             }
           : {}),
       });
       if (!plan?.actions) this.#previewAt(null);
+      if (started) {
+        const rest = started.continues(plan) ? { plan, from: started.sent, to: plan.actions.length } : null;
+        if (rest)
+          this.#undrawn = missingEdits(
+            rest.plan.actions,
+            rest.plan.edits.tools,
+            drawn && Result.isFailure(drawn) ? this.#sentInputs : started.sent,
+            canvas,
+          );
+        if (drawn && Result.isFailure(drawn)) return yield* Effect.fail(drawn.failure);
+        const fits =
+          rest &&
+          target &&
+          image?.tiles &&
+          (rest.from >= rest.to || (yield* this.#earlyItemFits(started, rest, target, image.tiles)));
+        if (!fits) {
+          logger.info("Glide looks again after an early drawing.", { step, sent: started.sent, valid: !!rest });
+          if (++partial > WINDOW_RECOVERIES) {
+            if (Result.isFailure(received)) return yield* Effect.fail(received.failure);
+            this.#queue.length = 0;
+            verify = true;
+          }
+          this.#result = verify
+            ? DRAWING_STOPPED
+            : rest
+              ? `${DRAWN_PART_HIDDEN}${this.#undrawn}`
+              : drawnPart(started.summary);
+          this.#record(`Glide drew a part of: ${started.summary}`);
+          const front = yield* this.#front(false);
+          if (front && target && sameAssistantWindow(front, target)) yield* this.#keepVisiblePart(target);
+          this.#show({});
+          this.#observation.invalidate();
+          history.clear();
+          checkWindow = true;
+          continue;
+        }
+      }
+      if (update && plan?.update === "ignored" && plan.actions && drawingOnly(this.#request)) plan = { mode: "ignore" };
       if (!plan || (drawings && plan.actions) || (plan.mode === "ignore" && this.#source !== "voice")) {
         if (unreadable) return yield* Effect.fail(failed());
         unreadable = true;
@@ -1466,8 +2087,9 @@ export class ScreenAssistant {
         continue;
       }
       unreadable = false;
-      if (target && plan.edits) yield* untilWindowReturns(this.#front(true));
-      else if (target && abandoned) yield* this.#front(true);
+      if (target && plan.edits && !started) yield* desktop.drawingWindow(this.#front(true), target, this.#raise);
+      else if (target && (replyOnly(plan) ? abandoned && plan.mode !== "ask" : abandoned || ink?.retitled))
+        yield* this.#front(true);
       if (
         checkOpen &&
         plan.mode === "done" &&
@@ -1504,16 +2126,21 @@ export class ScreenAssistant {
       if (plan.mode === "ignore") {
         if (!update && !this.#following && !this.#result) this.#request = "";
         if (this.#following || !update) return;
+        this.#forgetUpdate();
         update = null;
+        drawings = drawingOnly(this.#request);
         continue;
       }
       if (plan.mode === "follow" && !verify) this.#following = true;
       if (update) {
         if (this.#following) this.#record(`Narration: ${update}`);
+        else if (plan.update === "ignored") this.#forgetUpdate();
+        else if (plan.update === "added") this.#request = `${this.#request}\n${update}`.slice(-SCREEN_ASSISTANT_TEXT);
         else {
           this.#record(`Earlier instructions: ${this.#request}`);
           this.#request = update;
         }
+        this.#sourceBeforeUpdate = null;
         update = null;
       }
       if (dragUnavailable && plan.actions?.some((action) => action.kind === "drag" || needsSystemPointer(action)))
@@ -1521,7 +2148,7 @@ export class ScreenAssistant {
       if (plan.actions && (!control || !desktop.available()))
         return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
       const beside =
-        target && plan.actions && !desktop.containsPoints(plan.actions, target)
+        target && plan.actions && !started && !desktop.containsPoints(plan.actions, target)
           ? yield* desktop.besidePopover(plan.actions, target)
           : null;
       if (beside) {
@@ -1529,7 +2156,8 @@ export class ScreenAssistant {
         this.#target = beside;
         this.#observation.invalidate();
       }
-      const outside = target ? plan.actions?.find((action) => !desktop.containsPoints([action], target)) : undefined;
+      const outside =
+        target && !started ? plan.actions?.find((action) => !desktop.containsPoints([action], target)) : undefined;
       if (outside && "x" in outside && refocused < WINDOW_RECOVERIES) {
         refocused++;
         this.#previewAt(null);
@@ -1538,33 +2166,22 @@ export class ScreenAssistant {
         this.#observation.invalidate();
         history.clear();
         checkWindow = false;
-        this.#result = shown
-          ? `Your last step pointed at ${shown.appName}, which was not in front. Glide brought it to the front and sent no other input. Inspect this fresh picture and plan the step again in that window.`
-          : "Your last step pointed outside the front window, so Glide sent no input. Act only inside the front window. To use another app, focus it in a separate step first.";
+        this.#result = `${
+          shown
+            ? `Your last step pointed at ${shown.appName}, which was not in front. Glide brought it to the front and sent no other input. Inspect this fresh picture and plan the step again in that window.`
+            : "Your last step pointed outside the front window, so Glide sent no input. Act only inside the front window. To use another app, focus it in a separate step first."
+        }${this.#undrawn}`;
         logger.info("Glide focused the window under a step.", { app: shown?.appName ?? null });
         continue;
       }
-      const editEnds: AssistantAction[] = plan.edits
-        ? (plan.actions ?? []).flatMap((action) =>
-            action.kind === "drag"
-              ? [
-                  { kind: "click", x: action.x, y: action.y },
-                  { kind: "click", x: action.x2, y: action.y2 },
-                ]
-              : [],
-          )
-        : [];
-      const candidates =
-        (!direct || beside) && target && (editEnds.length || plan.actions?.some((action) => action.kind === "click"))
-          ? yield* desktop.buttons(target)
+      const touches = plan.edits || plan.actions?.some((action) => action.kind === "click");
+      const candidates = started
+        ? []
+        : (!direct || beside) && target && touches
+          ? ((plan.edits && early?.buttons) ?? (yield* desktop.buttons(target)))
           : buttons;
       const planned = plan.actions ?? [];
-      const underPlan = (found: readonly ScreenButton[]) => {
-        const bound = bindButtons(found, planned, labels, options.surface.display);
-        const editEndButtons = bindButtons(found, editEnds, [], options.surface.display);
-        const free = !!bound && !!editEndButtons && ![...bound, ...editEndButtons].some(Boolean);
-        return { bound, editEndButtons, free };
-      };
+      const underPlan = (found: readonly ScreenButton[]) => buttonsUnder(found, plan, labels, options.surface.display);
       let under = underPlan(candidates);
       let tiles = image?.tiles;
       if (plan.edits && target && !under.free && !covered && !needsAssistantConfirmation(plan, this.#request)) {
@@ -1642,16 +2259,27 @@ export class ScreenAssistant {
         )
           return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
       }
-      const pointer = plan.actions?.some(needsSystemPointer);
-      const confirm = pointer || needsAssistantConfirmation(plan, waiting.length ? context.request : this.#request);
-      if (!confirm && bound.some((button) => button && needsAssistantConfirmation(plan, button.name)))
-        return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
-      if (confirm) {
+      const named = bound.find((button) => button && consequentialButton(button.name))?.name;
+      if (named || needsAssistantConfirmation(plan, waiting.length ? context.request : this.#request)) {
+        if (plan.actions?.length !== 1 && mixed < WINDOW_RECOVERIES) {
+          mixed++;
+          logger.info("Glide separates a step that needs approval.", { step });
+          this.#result = MIXED_APPROVAL;
+          this.#previewAt(null);
+          this.#observation.invalidate();
+          history.clear();
+          separateClick = true;
+          checkWindow = true;
+          continue;
+        }
         if (!target || !plan.summary || plan.actions?.length !== 1 || plan.repeat) return yield* Effect.fail(failed());
-        const text = pointer
-          ? options.translate("agent.screenAsk.live.usePointer", { action: plan.summary })
-          : plan.summary;
-        if (text.length > 300) return yield* Effect.fail(failed());
+        const text =
+          named && !plan.summary.toLowerCase().includes(named.toLowerCase())
+            ? `${redactSecrets(named.charAt(0).toUpperCase() + named.slice(1)).slice(0, 80)}: ${plan.summary}`.slice(
+                0,
+                300,
+              )
+            : plan.summary;
         this.#pendingRequest = null;
         this.#following = false;
         this.#hidePointer();
@@ -1680,25 +2308,40 @@ export class ScreenAssistant {
           !check ||
           !target ||
           (plan.check && !visibleRegion(options.surface, target, plan.check)) ||
-          samples.some((group) => group.some((point) => !visiblePoint(options.surface, point)))
+          (!started && samples.some((group) => group.some((point) => !visiblePoint(options.surface, point))))
         )
           return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
-        yield* plan.edits ? untilWindowReturns(this.#front(true)) : this.#front(true);
-        this.#observation.invalidate();
-        if (!(yield* this.#withFrame((frame) => check(frame, false))))
+        if (!started) {
+          yield* plan.edits ? desktop.drawingWindow(this.#front(true), target, this.#raise) : this.#front(true);
+          this.#observation.invalidate();
+        }
+        if (!started && !(yield* this.#withFrame((frame) => check(frame, false)))) {
+          logger.info("Glide dropped a step because the picture changed.", { step });
           return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
+        }
       }
       const firstAction = plan.actions?.[0];
       if (plan.actions) this.#hidePointer();
       if (firstAction?.kind === "click") this.#previewAt(bound[0]?.center ?? firstAction);
       const prepared = plan.actions && preparation ? yield* Fiber.join(preparation) : null;
       if (prepared && Result.isFailure(prepared)) return yield* Effect.fail(prepared.failure);
+      if (plan.edits && target && tiles) {
+        if (!started) yield* this.#keepVisiblePart(target);
+        this.#unfinished = {
+          target,
+          summary: plan.summary ?? this.#request,
+          edits: plan.edits.items,
+          inputs: plan.actions?.length ?? 0,
+          tiles,
+        };
+      }
       const outcome = yield* this.#execute(plan, target, {
         prepared: prepared?.success,
         waiting,
         buttons: bound,
         drawing: !!plan.edits,
         shortcut: !!plan.edits,
+        ...(started ? { range: { from: started.sent, to: planned.length } } : {}),
       }).pipe(Effect.result);
       if (Result.isFailure(outcome)) {
         if (
@@ -1708,10 +2351,10 @@ export class ScreenAssistant {
           !target ||
           !options.sharing() ||
           desktop.stopped() ||
-          (this.#view.progress && this.#view.progress.position > 1)
+          this.#sentInputs > 0
         ) {
-          const position = this.#view.progress?.position;
-          if (plan.edits && plan.actions && position) this.#undrawn = missingEdits(plan.actions, position - 1, canvas);
+          if (plan.edits && plan.actions)
+            this.#undrawn = missingEdits(plan.actions, plan.edits.tools, this.#sentInputs, canvas);
           return yield* Effect.fail(outcome.failure);
         }
         dragUnavailable = true;
@@ -1725,21 +2368,37 @@ export class ScreenAssistant {
         continue;
       }
       if (!outcome.success) return;
-      this.#undrawn = "";
-      if (check && !(yield* this.#checkResult(check))) {
-        this.#queue.length = 0;
-        if (plan.edits) {
+      if (plan.edits) this.#undrawn = "";
+      const { edits } = plan;
+      const unchecked = check ? !(yield* this.#checkResult(check)) : false;
+      const missing: readonly CanvasEdit[] =
+        unchecked && edits && tiles
+          ? yield* this.#withFrame((frame) => undrawnEdits(edits.items, options.surface.display, tiles, frame))
+          : [];
+      if (unchecked && (missing.length || !edits)) {
+        const repair = missing.length > 0 && repairs++ < DRAWING_REPAIRS;
+        logger.info("Glide did not find an expected change.", { step, missing: missing.length, repair });
+        if (edits && target) yield* this.#keepVisiblePart(target);
+        if (!repair) this.#queue.length = 0;
+        if (edits) {
           if (plan.memory !== undefined) this.#memory = plan.memory;
           this.#record(
             `Unverified edits: ${plan.summary}. Glide sent them, but the picture did not change as expected. Check the latest picture before you draw again.`,
           );
         }
-        this.#result = plan.edits
-          ? `Glide sent these edits: ${plan.summary}. The picture near them did not change as expected. Look at this fresh picture. In one short sentence, say what is drawn now, then ask the user if you should draw the missing part again. No more inputs.`
-          : "The expected area did not visibly change after the input. The result is uncertain. Explain what you can see and ask the user how to proceed. No more inputs.";
-        verify = true;
+        this.#result = repair
+          ? `Glide sent these edits: ${plan.summary}. The picture did not change as expected at these parts, in pixels of the earlier picture: ${redactSecrets(editPlaces(missing, canvas))}. A panel of the editor can be over that place while a tool is active. Look at this fresh picture. Draw only the parts that are really missing, clear of panels. Do not draw a visible part again. If a part does not fit there, move it to clear space and keep the drawing correct. If nothing is missing, finish without edits.`
+          : edits
+            ? `Glide sent these edits: ${plan.summary}. The picture near them did not change as expected. Look at this fresh picture. In one short sentence, say what is drawn now, then ask the user if you should draw the missing part again. No more inputs.`
+            : "The expected area did not visibly change after the input. The result is uncertain. Explain what you can see and ask the user how to proceed. No more inputs.";
+        verify = !repair;
+        this.#show({});
         history.clear();
         continue;
+      }
+      if (plan.edits && this.#unfinished) {
+        this.#drawing = this.#withPart(this.#drawing, this.#unfinished);
+        this.#unfinished = null;
       }
       if (waiting.length && plan.actions) this.#request = context.request;
       if (plan.memory !== undefined) this.#memory = plan.memory;
@@ -1761,8 +2420,11 @@ export class ScreenAssistant {
               : plan;
         this.#show(renderPlan(this.#replyStyle, this.#view, visible, hidden === this.#pointerHidden));
       }
-      this.#result = plan.actions ? actionResult(plan.actions, plan.summary, Boolean(check)) : "Observed screen.";
-      if (plan.actions) this.#record(this.#result);
+      const result = plan.actions
+        ? actionResult(plan.actions, plan.summary, Boolean(check), target?.appName)
+        : "Observed screen.";
+      if (plan.actions) this.#record(result);
+      this.#result = `${result}${this.#undrawn}`;
       if (plan.mode !== "continue" && plan.mode !== "follow") this.#following = false;
       if ((clicks && plan.actions) || verify || (plan.mode !== "continue" && plan.mode !== "watch")) return;
       if (!screen) return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
@@ -1771,6 +2433,8 @@ export class ScreenAssistant {
       if (watching && this.#queue.length) return;
       if (!watching || plan.actions) history.clear();
       if (!watching) {
+        if (plan.actions?.some(changesWindow) && target && tiles && !check) sent = { target, tiles };
+        if (!verify && !this.#following) this.#steer = "update";
         yield* Effect.sleep(Math.max(plan.actions ? 60 : 350, plan.nextMs ?? 250));
         continue;
       }
@@ -1798,6 +2462,8 @@ export class ScreenAssistant {
       prepared,
       waiting = [],
       buttons = [],
+      range,
+      quiet = false,
     }: {
       confirmed?: boolean;
       drawing?: boolean;
@@ -1805,14 +2471,21 @@ export class ScreenAssistant {
       prepared?: PreparedClick | undefined;
       waiting?: readonly AssistantRequest[];
       buttons?: readonly (ScreenButton | undefined)[];
+      range?: { from: number; to: number };
+      quiet?: boolean;
     } = {},
   ) {
+    this.#steer = "closed";
     const pace = plan.repeat ? { intervalMs: plan.repeat.intervalMs, changed: Deferred.makeUnsafe<void>() } : null;
     this.#pace = pace;
     let last = performance.now();
     const count = plan.repeat?.count ?? 1;
     const actions = plan.actions ?? [];
     const total = actions.length * count;
+    const from = range?.from ?? 0;
+    const to = range?.to ?? actions.length;
+    const batch = actions.slice(from, to);
+    this.#sentInputs = from;
     const usesPointer = (action: AssistantAction) =>
       action.kind === "click" || action.kind === "scroll" || action.kind === "drag";
     const repeatedPoint = actions.filter(usesPointer).length > 1;
@@ -1831,7 +2504,10 @@ export class ScreenAssistant {
         (action.kind !== "drag" || visiblePoint(surface, { x: action.x2, y: action.y2 }))
       );
     };
-    if (actions.length > 1 && (!desktop.containsPoints(actions, target) || !actions.every(visible)))
+    if (
+      actions.length > 1 &&
+      (!desktop.containsPoints(batch, target) || !batch.every((action, index) => visible(action, from + index)))
+    )
       return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
     for (let i = 0; i < count; i++) {
       if (i && pace) {
@@ -1846,14 +2522,18 @@ export class ScreenAssistant {
         last = performance.now();
       }
       let keyTarget = target;
-      for (const [index, action] of actions.entries()) {
+      let restarts = 0;
+      for (let index = from; index < to; index++) {
+        const action = actions[index];
+        if (!action) break;
         if (!this.#options.sharing() || !desktop.available())
           return yield* Effect.fail(new Error(sourceText("error.computerUse.enable")));
         if (index && waiting.length) {
           if (this.#queue[0] !== waiting[index - 1]) return false;
           this.#queue.shift();
         }
-        if (total > 1) this.#show({ progress: { position: i * actions.length + index + 1, total } });
+        this.#sentInputs = i * actions.length + index;
+        if (total > 1 && !quiet) this.#show({ progress: { position: this.#sentInputs + 1, total } });
         const button = buttons[index];
         if (!visible(action, index)) return yield* Effect.fail(new Error(sourceText("error.computerUse.changed")));
         if (usesPointer(action)) this.#canvasCursor = drawing;
@@ -1864,23 +2544,36 @@ export class ScreenAssistant {
         const waitForChange =
           confirmed || (!drawing && !!next && next.kind !== "wait" && !inputFollowsInOrder(action, next));
         const follow = keyboardFollow(actions[index - 1], action);
-        const used = yield* desktop.perform(action, follow ? keyTarget : target, {
+        const textField = drawing && actions[index - 1]?.kind === "click";
+        const performed = desktop.perform(action, follow ? keyTarget : target, {
           follow,
-          windowReturns: drawing,
+          windowReturns: drawing ? this.#raise : null,
+          textField,
           waitForChange,
-          allowSystemPointer: confirmed && needsSystemPointer(action),
           shortcut,
           activeKeys,
           prepared,
           ...(button ? { button } : {}),
         });
+        const outcome = yield* Effect.result(performed);
+        if (Result.isFailure(outcome)) {
+          if (!(outcome.failure instanceof TextFieldLeft) || ++restarts > MAX_LABEL_RESTARTS)
+            return yield* Effect.fail(outcome.failure);
+          yield* desktop.drawingWindow(this.#front(true), target, this.#raise);
+          logger.info("Glide starts a label again after its window came back.");
+          keyTarget = target;
+          index -= LABEL_INPUTS_BEFORE_TEXT + 1;
+          continue;
+        }
         this.#observation.invalidate();
-        keyTarget = used ?? target;
+        keyTarget = outcome.success ?? target;
         if (next?.kind !== "click") this.#previewAt(null);
       }
     }
     this.#pace = null;
-    if (total > 1) this.#show({ progress: null });
+    this.#sentInputs = (count - 1) * actions.length + to;
+    if (actions.some((action) => action.kind === "launch" || action.kind === "focus")) this.#target = null;
+    if (total > 1 && !quiet) this.#show({ progress: null });
     return true;
   });
 

@@ -164,6 +164,15 @@ async function checkModel(modelId: LocalVoiceModelId, electron: string, temporar
     const afterPrediction = await Effect.runPromise(voice.transcribe(silentWav()));
     const requestsBeforeSecondPrepare = record.requests;
     await Effect.runPromise(voice.prepareModel());
+    const requestsAfterSecondPrepare = record.requests;
+    const now = Date.now;
+    const later = now() + 60_000;
+    Date.now = () => later;
+    await Effect.runPromise(voice.prepareModel()).finally(() => {
+      Date.now = now;
+    });
+    const requestsAfterPause = record.requests;
+    const afterWake = await Effect.runPromise(voice.transcribe(silentWav()));
     const checks = {
       prepareIsReady: prepared.phase === "ready",
       prepareStartsTheHost: spawnsAfterPrepare === 1 && requestsAfterPrepare === 1,
@@ -175,7 +184,9 @@ async function checkModel(modelId: LocalVoiceModelId, electron: string, temporar
       smartTurnUsesLoadedHost: afterLoad !== null && afterLoad < 0.7,
       transcriptionAfterPrediction: afterPrediction.text === "",
       transcriptionReusesTheLoadedHost: record.spawns === 1,
-      secondPrepareSendsNoLoad: record.requests === requestsBeforeSecondPrepare,
+      secondPrepareSendsNoLoad: requestsAfterSecondPrepare === requestsBeforeSecondPrepare,
+      pauseWakesTheLoadedModel: requestsAfterPause === requestsAfterSecondPrepare + 1 && record.spawns === 1,
+      transcriptionAfterWake: afterWake.text === "",
     };
     return {
       modelId,

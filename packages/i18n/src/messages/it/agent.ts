@@ -76,6 +76,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "Cancella i disegni e la risposta",
   "agent.screenAsk.live.queue": "Aggiungi alla coda",
   "agent.screenAsk.live.approve": "Conferma",
+  "agent.screenAsk.live.approveByVoice": "Di’ «Sì» o «No»",
   "agent.screenAsk.live.displayConfirm":
     "Consentire a {agent} su {server} di vedere e controllare lo schermo «{display}»?",
   "agent.screenAsk.live.displayDetail":
@@ -87,7 +88,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Disegno sullo schermo",
   "agent.screenAsk.live.checking": "Controllo dello schermo",
   "agent.screenAsk.live.heard": "Sì, ti sento.",
-  "agent.screenAsk.live.usePointer": "Questo clic sposterà il puntatore del mouse. Consentire una volta? {action}",
   "agent.screenAsk.live.stopWord": "Fermati",
   "agent.screenAsk.arrow": "Freccia",
   "agent.screenAsk.box": "Rettangolo",

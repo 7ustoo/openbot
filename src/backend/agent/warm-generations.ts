@@ -8,6 +8,7 @@ import type { ProfileClients } from "./profile-clients";
 import {
   type GenerationObserver,
   generateTextWithoutTools,
+  keepsSpareScreenThread,
   makeToollessDirectory,
   ProfileGenerationFailed,
   prepareScreenThread,
@@ -50,6 +51,7 @@ interface WarmClient extends WarmThreadState {
   current?: () => boolean;
   busy: boolean;
   timer: ReturnType<typeof setTimeout> | null;
+  readonly releasing: Set<Fiber.Fiber<void>>;
 }
 
 function warmClient(owner: AgentClient, client: AgentClient, cwd: string): WarmClient {
@@ -61,6 +63,8 @@ function warmClient(owner: AgentClient, client: AgentClient, cwd: string): WarmC
     stale: false,
     prepared: null,
     timer: null,
+    releasing: new Set(),
+    release: (id) => releaseThread(warm, id),
     onNotification: ({ method, params }) => {
       if (method === "thread/closed" && warm.prepared?.id === getString(params, "threadId")) warm.prepared = null;
     },
@@ -72,13 +76,19 @@ function warmClient(owner: AgentClient, client: AgentClient, cwd: string): WarmC
 function releaseThread(entry: WarmClient, id: string) {
   const release = entry.client.releaseThread?.(id);
   if (!release) return Effect.void;
-  return release.pipe(
+  const released = release.pipe(
     Effect.catch(() =>
       Effect.sync(() => {
         entry.stale = true;
       }),
     ),
   );
+  if (entry.client.provider !== "claude") return released;
+  return Effect.sync(() => {
+    const fiber = Effect.runFork(released);
+    entry.releasing.add(fiber);
+    fiber.addObserver(() => entry.releasing.delete(fiber));
+  });
 }
 
 export interface WarmGenerationsOptions {
@@ -127,7 +137,7 @@ export class WarmGenerations {
   ) {
     const target = this.#target(provider, scope, current);
     if (current?.() === false || (scope && (!target || mode !== "screen"))) return yield* providerChanged();
-    if (target && mode === "screen" && provider === "codex") {
+    if (target && mode === "screen") {
       const preparing = this.#preparing.get(target.key);
       if (preparing?.owner === target.owner && !preparing.timedOut) {
         const joined = yield* Deferred.await(preparing.ready).pipe(Effect.timeoutOption(SCREEN_SETUP_JOIN_MS));
@@ -138,7 +148,7 @@ export class WarmGenerations {
     }
     const key = target?.key ?? provider;
     let warm = this.#warm.get(key);
-    if (warm && !warm.busy && (warm.owner !== target?.owner || !warm.client.running)) {
+    if (warm && !warm.busy && (warm.stale || warm.owner !== target?.owner || !warm.client.running)) {
       yield* this.#drop(key, warm);
       if (target && !target.current()) return yield* providerChanged();
       warm = this.#warm.get(key);
@@ -172,7 +182,7 @@ export class WarmGenerations {
         undefined,
         entry,
       ).pipe(
-        Effect.tap(({ threadId }) => releaseThread(entry, threadId)),
+        Effect.tap(({ threadId }) => entry.release(threadId)),
         Effect.map((turn) => turn.text),
       ),
     );
@@ -181,16 +191,16 @@ export class WarmGenerations {
   readonly prepareScreen = Effect.fn("WarmGenerations.prepareScreen")(function* (
     this: WarmGenerations,
     model: AgentModelOption,
+    outputSchema: DynamicRecord | null,
     scope?: ScreenAccountScope,
   ) {
-    const { provider } = model;
-    if (provider !== "codex" || !this.#options.profileClients.hasSpare()) return;
-    const target = this.#target(provider, scope);
+    if (!keepsSpareScreenThread(model.provider) || !this.#options.profileClients.hasSpare()) return;
+    const target = this.#target(model.provider, scope);
     if (!target) return;
     const { key, owner } = target;
     let warm = this.#warm.get(key);
     if (warm?.busy) return;
-    if (warm && (warm.owner !== owner || !warm.client.running)) {
+    if (warm && (warm.stale || warm.owner !== owner || !warm.client.running)) {
       yield* this.#drop(key, warm);
       if (!target.current() || this.#warm.has(key) || !this.#options.profileClients.hasSpare()) return;
       warm = undefined;
@@ -201,7 +211,7 @@ export class WarmGenerations {
     yield* this.#useWarm(target, warm, "prepare", (entry, prepare) =>
       Effect.gen(function* () {
         yield* prepare;
-        entry.prepared = yield* prepareScreenThread(entry.client, entry.cwd, model);
+        entry.prepared = yield* prepareScreenThread(entry.client, entry.cwd, model, outputSchema);
       }),
     ).pipe(
       Effect.ensuring(
@@ -264,9 +274,10 @@ export class WarmGenerations {
             }),
           ),
         );
-        if (current.stale || !target.current() || !current.client.running || this.#warm.get(key) !== current)
-          yield* this.#drop(key, current);
-        else this.#arm(key, current);
+        if (current.stale || !target.current() || !current.client.running || this.#warm.get(key) !== current) {
+          if (current.client.provider === "claude") this.#dropInBackground(key, current);
+          else yield* this.#drop(key, current);
+        } else this.#arm(key, current);
         return result;
       }),
     );
@@ -304,11 +315,15 @@ export class WarmGenerations {
     warm.timer = setTimeout(() => {
       warm.timer = null;
       if (this.#warm.get(key) !== warm || warm.busy) return;
-      const fiber = Effect.runFork(this.#drop(key, warm));
-      this.#stopping.add(fiber);
-      fiber.addObserver(() => this.#stopping.delete(fiber));
+      this.#dropInBackground(key, warm);
     }, WARM_IDLE_MS);
     warm.timer.unref?.();
+  }
+
+  #dropInBackground(key: string, warm: WarmClient): void {
+    const fiber = Effect.runFork(this.#drop(key, warm));
+    this.#stopping.add(fiber);
+    fiber.addObserver(() => this.#stopping.delete(fiber));
   }
 
   #drop(key: string, warm: WarmClient): Effect.Effect<void> {
@@ -318,7 +333,8 @@ export class WarmGenerations {
       warm.timer = null;
       if (warm.client.provider === "codex") warm.client.off("notification", warm.onNotification);
       warm.prepared = null;
-      return stopToolless(warm.client).pipe(
+      return Fiber.awaitAll([...warm.releasing]).pipe(
+        Effect.andThen(stopToolless(warm.client)),
         Effect.ignore,
         Effect.andThen(removeToollessDirectory(warm.cwd).pipe(Effect.ignore)),
       );

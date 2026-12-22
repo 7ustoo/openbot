@@ -80,6 +80,35 @@ function drawingPrefix(text: string) {
   return end ? `${text.slice(0, end)}]}` : null;
 }
 
+function editsPrefix(text: string) {
+  if (!text.startsWith("{")) return null;
+  const scopes = ["{"];
+  let field = "";
+  let list = "";
+  let end = 0;
+  for (let i = 1; i < text.length; i++) {
+    const token = text[i];
+    if (token === '"') {
+      const last = stringEnd(text, i);
+      if (last < 0) break;
+      if (/^\s*:/u.test(text.slice(last + 1, last + 20))) {
+        const key = text.slice(i + 1, last);
+        if (scopes.length === 1) field = key;
+        else if (scopes.length === 2) list = key;
+      }
+      i = last;
+    } else if (token === "[" || token === "{") {
+      scopes.push(token);
+    } else if (token === "]" || token === "}") {
+      if (scopes.pop() !== (token === "]" ? "[" : "{")) return null;
+      if (field !== "edits" || list !== "items") continue;
+      if (scopes.length === 3) end = i + 1;
+      else if (scopes.length < 3) break;
+    }
+  }
+  return end ? `${text.slice(0, end)}]}}` : null;
+}
+
 export function redactScreenAnswer(answer: string, redact: Redact): string {
   if (answer.length > SCREEN_ASSISTANT_REPLY_LIMIT) return "";
   let start = 0;
@@ -114,7 +143,8 @@ export function redactScreenAnswer(answer: string, redact: Redact): string {
 
 function inkCandidate(prefix: string) {
   if (prefix.length > SCREEN_ASSISTANT_REPLY_LIMIT) return "";
-  const candidate = drawingPrefix(prefix.trim());
+  const text = prefix.trim();
+  const candidate = drawingPrefix(text) ?? editsPrefix(text);
   return candidate && candidate.length <= SCREEN_ASSISTANT_REPLY_LIMIT ? candidate : "";
 }
 

@@ -73,6 +73,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "그림과 답변 지우기",
   "agent.screenAsk.live.queue": "요청을 대기열에 추가",
   "agent.screenAsk.live.approve": "확인",
+  "agent.screenAsk.live.approveByVoice": "“네” 또는 “아니요”라고 말하세요",
   "agent.screenAsk.live.displayConfirm": "{server}의 {agent}에게 ‘{display}’ 화면을 보고 제어하도록 허용할까요?",
   "agent.screenAsk.live.displayDetail":
     "접근이 허용된 동안 OpenBot은 작업 사이에도 이 컴퓨터에서 화면의 변화를 확인할 수 있습니다. 작업 중에 OpenBot이 이 화면 전체의 이미지를 서버와 모델에 여러 번 보낼 수 있습니다. 클릭하거나 텍스트를 입력하고 앱을 열 수 있습니다. 마이크를 켜면 설정한 받아쓰기 서비스를 사용합니다. 제어창을 닫으면 접근이 종료됩니다.",
@@ -82,7 +83,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "화면에 그리는 중",
   "agent.screenAsk.live.checking": "화면 확인 중",
   "agent.screenAsk.live.heard": "네, 잘 들려요.",
-  "agent.screenAsk.live.usePointer": "이 클릭은 마우스 포인터를 움직입니다. 이번 한 번만 허용할까요? {action}",
   "agent.screenAsk.live.stopWord": "중지",
   "agent.screenAsk.arrow": "화살표",
   "agent.screenAsk.box": "사각형",

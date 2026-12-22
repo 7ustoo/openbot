@@ -74,6 +74,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "Borrar los dibujos y la respuesta",
   "agent.screenAsk.live.queue": "Añadir a la cola",
   "agent.screenAsk.live.approve": "Confirmar",
+  "agent.screenAsk.live.approveByVoice": "Di «Sí» o «No»",
   "agent.screenAsk.live.displayConfirm": "¿Permites que {agent} en {server} vea y controle la pantalla «{display}»?",
   "agent.screenAsk.live.displayDetail":
     "Mientras tenga acceso, OpenBot puede comprobar en tu equipo si hay cambios en esta pantalla, incluso entre tareas. Durante una tarea, OpenBot puede enviar varias imágenes de toda esta pantalla al servidor y al modelo. Puede hacer clic, escribir y abrir aplicaciones. El micrófono usa tu servicio de dictado cuando está activo. Cierra el control para finalizar el acceso.",
@@ -84,7 +85,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Dibujando en la pantalla",
   "agent.screenAsk.live.checking": "Revisando la pantalla",
   "agent.screenAsk.live.heard": "Sí, te oigo.",
-  "agent.screenAsk.live.usePointer": "Este clic moverá el puntero del ratón. ¿Lo permites una vez? {action}",
   "agent.screenAsk.live.stopWord": "Para",
   "agent.screenAsk.arrow": "Flecha",
   "agent.screenAsk.box": "Rectángulo",

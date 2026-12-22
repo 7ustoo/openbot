@@ -66,8 +66,10 @@ const assistant = new ScreenAssistant({
     buttons: unexpected,
     checkButton: unexpected,
     navigationWithoutField: unexpected,
+    appAction: unexpected,
     containsPoints: unexpected,
     focusAt: unexpected,
+    drawingWindow: unexpected,
     besidePopover: unexpected,
     prepareClick: unexpected,
     perform: unexpected,
@@ -400,6 +402,16 @@ try {
   assert.equal(inputs, 0);
   assert.ok(frames.every((frame) => !frame.some(Boolean)));
   checks.push("Red text below the target leaves several clear sides. The answer uses a clear side.");
+  clear();
+  const beforeDigest = requests.length;
+  say("Check my new messages.");
+  await until(() => requests.length > beforeDigest);
+  const digest = "Nora: the new logo is ready\nPeter: moved the call to Monday";
+  requests.at(-1)?.answer.resolve(JSON.stringify({ mode: "done", reply: digest, replyPosition: bounds }));
+  await idle();
+  assert.equal(latest().reply?.text, digest);
+  assert.equal(latest().reply?.position, undefined);
+  checks.push("A reply with several lines stays under the toolbar and does not cover the app.");
   clear();
   pattern = "value";
   cursor = here;

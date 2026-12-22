@@ -72,6 +72,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "ניקוי הציורים והתשובה",
   "agent.screenAsk.live.queue": "הוספת בקשה לתור",
   "agent.screenAsk.live.approve": "אישור",
+  "agent.screenAsk.live.approveByVoice": "אפשר לומר „כן” או „לא”",
   "agent.screenAsk.live.displayConfirm": "לאפשר ל־{agent} בשרת {server} לראות את המסך „{display}” ולשלוט בו?",
   "agent.screenAsk.live.displayDetail":
     "כל עוד הגישה פעילה, OpenBot יכול לבדוק במחשב שלך אם חלו שינויים במסך הזה, גם בין משימות. במהלך משימה, OpenBot יכול לשלוח לשרת ולמודל כמה תמונות של המסך כולו. הוא יכול ללחוץ, להקליד ולפתוח יישומים. כשהמיקרופון פועל, הוא משתמש בשירות ההכתבה שבחרת. סגירת לוח הבקרה מסיימת את הגישה.",
@@ -81,7 +82,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "מצייר על המסך",
   "agent.screenAsk.live.checking": "בודק את המסך",
   "agent.screenAsk.live.heard": "כן, אני שומע אותך.",
-  "agent.screenAsk.live.usePointer": "לחיצה זו תזיז את סמן העכבר שלך. לאפשר פעם אחת? {action}",
   "agent.screenAsk.live.stopWord": "עצור",
   "agent.screenAsk.arrow": "חץ",
   "agent.screenAsk.box": "מלבן",

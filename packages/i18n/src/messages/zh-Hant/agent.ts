@@ -68,6 +68,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "清除繪圖和回覆",
   "agent.screenAsk.live.queue": "將請求加入佇列",
   "agent.screenAsk.live.approve": "確認",
+  "agent.screenAsk.live.approveByVoice": "請說「好」或「不要」",
   "agent.screenAsk.live.displayConfirm": "允許 {server} 上的 {agent} 檢視並控制螢幕「{display}」嗎？",
   "agent.screenAsk.live.displayDetail":
     "允許訪問期間，即使在任務之間，OpenBot 也可以在你的電腦上檢查此螢幕的變化。執行任務時，OpenBot 可以多次將整個螢幕的影像傳送給伺服器和模型，還可以點選、輸入文字和開啟應用。麥克風開啟時會使用你設定的聽寫服務。關閉控制面板即可結束訪問。",
@@ -77,7 +78,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "正在螢幕上繪製",
   "agent.screenAsk.live.checking": "正在檢查螢幕",
   "agent.screenAsk.live.heard": "是的，我能聽到你說話。",
-  "agent.screenAsk.live.usePointer": "這次點選會移動你的滑鼠指標。僅允許一次嗎？{action}",
   "agent.screenAsk.live.stopWord": "停止",
   "agent.screenAsk.arrow": "箭頭",
   "agent.screenAsk.box": "矩形",

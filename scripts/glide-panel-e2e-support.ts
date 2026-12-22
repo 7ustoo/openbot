@@ -60,7 +60,7 @@ export async function glideWaitForInputBubble(scope: GlideScope) {
         toolbar.width === bubble.width &&
         toolbar.left === bubble.left &&
         bubble.top === toolbar.bottom + 8 &&
-        bubble.height === 48 &&
+        bubble.height === 40 &&
         bubble.bottom < innerHeight
       );
     },

@@ -85,6 +85,7 @@ interface VoiceConversationState {
   error: string | null;
   settingsHelpError: string | null;
   levels: number[];
+  speaking: boolean;
   downloadProgress: number | null;
 }
 
@@ -159,6 +160,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     error: null,
     settingsHelpError: null,
     levels: quietLevels(),
+    speaking: false,
     downloadProgress: null,
   });
   let generation = 0;
@@ -684,6 +686,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
         if (acceptingSpeech())
           setState((draft) => {
             draft.levels = [...draft.levels.slice(1), value];
+            draft.speaking = current.spoke;
           });
         silentFor = loudness >= SPEECH_LOUDNESS ? 0 : silentFor + LEVEL_INTERVAL_MS;
         if (
@@ -701,6 +704,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
           if (current.utterance?.ended && loudFor >= speechStartMs) current.utterance.ended = false;
           if (loudFor >= (replying ? REPLY_SPEECH_START_MS : speechStartMs) && !current.spoke) {
             current.spoke = true;
+            if (!cloud && !ownServer) void deps.voice.prepareModel().catch(() => undefined);
             if (notifyUtterance) {
               current.utterance = { id: ++nextUtteranceId, ended: false };
               notifyUtterance("start", current.utterance.id);
@@ -895,6 +899,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     const transcribedMs = elapsedMs(transcribingAt);
     if (!transcriptionFailed && !WORD.test(text)) {
       discardRecording(heardId);
+      cancelUtterance(current);
       analytics.track("voice_turn", {
         ...turnProperties,
         result: "failed",
@@ -1204,6 +1209,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     settingsHelp: () => state.error !== null && state.error === state.settingsHelpError,
     downloadProgress: () => state.downloadProgress,
     levels: () => (phase() === "speaking" ? (reading()?.levels ?? state.levels) : state.levels),
+    speaking: () => state.speaking && !state.muted,
     toggleMute,
     interrupt,
     dispose,

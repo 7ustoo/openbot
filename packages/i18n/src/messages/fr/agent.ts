@@ -76,6 +76,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "Effacer les dessins et la réponse",
   "agent.screenAsk.live.queue": "Ajouter à la file",
   "agent.screenAsk.live.approve": "Confirmer",
+  "agent.screenAsk.live.approveByVoice": "Dites « Oui » ou « Non »",
   "agent.screenAsk.live.displayConfirm": "Autoriser {agent} sur {server} à voir et à contrôler l’écran « {display} » ?",
   "agent.screenAsk.live.displayDetail":
     "Tant que l’accès est actif, OpenBot peut détecter les changements sur cet écran en local sur votre ordinateur, même entre deux tâches. Pendant une tâche, OpenBot peut envoyer plusieurs images de cet écran entier au serveur et au modèle. Il peut cliquer, saisir du texte et ouvrir des applications. Le microphone activé utilise votre service de dictée. Fermez la commande pour mettre fin à l’accès.",
@@ -86,7 +87,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Dessin à l’écran",
   "agent.screenAsk.live.checking": "Vérification de l’écran",
   "agent.screenAsk.live.heard": "Oui, je vous entends.",
-  "agent.screenAsk.live.usePointer": "Ce clic déplacera le pointeur de votre souris. L’autoriser une fois ? {action}",
   "agent.screenAsk.live.stopWord": "Stop",
   "agent.screenAsk.arrow": "Flèche",
   "agent.screenAsk.box": "Rectangle",

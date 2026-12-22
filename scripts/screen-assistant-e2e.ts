@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmdirSync, writeFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { type AgentModelOption, SCREEN_ASSISTANT_QUEUE_LIMIT, type ScreenAssistantView } from "@openbot/contracts/ipc";
-import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
+import { type DynamicRecord, isDynamicRecord, isValueArray } from "@openbot/contracts/runtime-values";
 import { en, translateFor } from "@openbot/i18n";
 import { sourceText } from "@openbot/i18n/source";
 import { redactSecrets } from "@openbot/logging";
@@ -40,6 +40,9 @@ const target = {
 const display = { x: -1600, y: 0, width: 1600, height: 1024 };
 const size = { width: 1000, height: 640 };
 let switched = false;
+let behind = false;
+let passwordInFront = false;
+let raises = false;
 let otherDisplayInFront = true;
 let besideFront = false;
 let popoverInFront = false;
@@ -113,6 +116,7 @@ const daemon = createServer((socket) => {
           const front = {
             ...target,
             app_name: systemDialog ? "SecurityAgent" : target.app_name,
+            ...(passwordInFront ? { pid: 4800, app_name: "1Password" } : {}),
             title,
             window_id: switched ? 66 : 42,
             bounds: { ...target.bounds, x: moved ? -1440 : target.bounds.x },
@@ -144,6 +148,9 @@ const daemon = createServer((socket) => {
                 : []),
               ...(popoverInFront ? [{ ...front, window_id: 77, z_index: 12, title: "", bounds: popover }] : []),
               front,
+              ...(behind && switched
+                ? [{ ...front, pid: target.pid, app_name: target.app_name, window_id: 42, z_index: 4 }]
+                : []),
               ...(besideFront
                 ? [{ ...front, pid: 4600, window_id: 103, z_index: 5, app_name: "Browser", bounds: display }]
                 : []),
@@ -190,6 +197,7 @@ const daemon = createServer((socket) => {
           }
           if (name === "launch_app") state = { pid: target.pid, name: target.app_name };
           received.push({ name, args });
+          if (raises && name === "bring_to_front") switched = false;
           events.emit("action");
         }
       }
@@ -228,6 +236,7 @@ const desktop = new ScreenAssistantDesktop({
   nativeButtons: () => true,
   frontmostApp: (pid) => activePid === pid,
   wheelReversed: () => Effect.succeed(false),
+  installedApps: () => Effect.succeed(["Notes", "Visual Studio Code", "1Password"]),
   driver,
   windows: () => reads.listWindows(),
   target: { agentId: "ada", serverId: "joined" },
@@ -266,6 +275,7 @@ const strips: number[][] = [];
 const rawFrames: Uint8Array[] = [];
 let screenshots = 0;
 let fixedFrame: number | undefined;
+let lowerFrame: number | undefined;
 let interrupted = 0;
 let modelTeardown = Promise.resolve();
 let disposed = false;
@@ -293,6 +303,7 @@ const assistant = new ScreenAssistant({
       screenshots++;
       if (lateFrame) sharing = false;
       const bgra = new Uint8Array(12 * 9 * 4).fill(fixedFrame ?? screenshots);
+      if (lowerFrame !== undefined) bgra.fill(lowerFrame, 12 * 7 * 4);
       rawFrames.push(bgra);
       events.emit("capture");
       return { width: 12, height: 9, bgra };
@@ -318,7 +329,7 @@ const assistant = new ScreenAssistant({
       const plan = plans.shift();
       if (!plan) unplanned.push(prompt.split("\n").at(-1) ?? prompt);
       assert.ok(plan, "No decision for this step");
-      assert.equal(image, sharing ? `fixture-${screenshots}` : undefined);
+      assert.equal(image, sharing && !plan.withoutPicture ? `fixture-${screenshots}` : undefined);
       events.emit("request");
       if (plan.hold)
         return Effect.never.pipe(
@@ -332,9 +343,12 @@ const assistant = new ScreenAssistant({
       const model = screenAssistantModel(agent, models);
       assert.ok(model);
       assert.equal(model.defaultReasoningEffort, "low");
-      const { waitForSpeech, waitForFrames, raw, gate, ...decision } = plan;
+      const { waitForSpeech, waitForFrames, withoutPicture: _, raw, gate, broken, ...decision } = plan;
       const answer = { model: model.id, text: typeof raw === "string" ? raw : JSON.stringify(decision) };
-      if (gate instanceof Promise) return Effect.promise(() => gate).pipe(Effect.as(answer));
+      if (gate instanceof Promise)
+        return Effect.promise(() => gate).pipe(
+          Effect.andThen(broken ? Effect.fail(new Error("The answer stopped.")) : Effect.succeed(answer)),
+        );
       if (waitForSpeech) return Effect.promise(() => holdNarration.promise).pipe(Effect.as(answer));
       if (waitForFrames) {
         const frames = screenshots;
@@ -395,11 +409,188 @@ async function hold(text: string, plan: DynamicRecord) {
   await until("request", () => requests.length === count + 1);
   return gate.resolve;
 }
-const report: { passed: boolean; checks: string[] } = { passed: false, checks: [] };
+const report: { passed: boolean; checks: string[]; everyday: { command: string; ms: number }[] } = {
+  passed: false,
+  checks: [],
+  everyday: [],
+};
 const checked = (check: string) => {
   report.checks.push(check);
 };
 const run = Effect.runPromise;
+
+async function checkEverydayCommands() {
+  const app = target.app_name;
+  const command = process.platform === "darwin" ? "cmd" : "ctrl";
+  const sentBy = async (text: string) => {
+    const at = received.length;
+    const asked = requests.length;
+    const started = performance.now();
+    assert.equal((await turn(text)).error, null, text);
+    report.everyday.push({ command: text, ms: Math.round(performance.now() - started) });
+    assert.equal(requests.length, asked, text);
+    return received.slice(at).map(({ name, args }) => {
+      if (name === "press_key") return [...(isValueArray(args.modifiers) ? args.modifiers : []), args.key].join("+");
+      if (name === "scroll") return `${args.direction} ${args.amount}`;
+      if (name === "click") return `click ${String(args.element_token).split(":")[1]}`;
+      return name === "launch_app" ? `launch ${args.name}` : name;
+    });
+  };
+  const forwarded = async (text: string) => {
+    const at = received.length;
+    await turn(text, { mode: "ask", reply: "What exactly?" });
+    assert.equal(received.length, at, text);
+    const asked = requests.length;
+    say("Uh uh. Never mind.", true);
+    await idle();
+    assert.equal(latest().reply, null);
+    assert.equal(requests.length, asked, text);
+  };
+  const redo = process.platform === "win32" ? "ctrl+y" : process.platform === "darwin" ? "cmd+shift+z" : "ctrl+shift+z";
+  controls = [];
+  target.app_name = "Google Chrome";
+  for (const [text, ...expected] of [
+    ["Okay, could you scroll down a bit please?", "down 1"],
+    ["Scroll.", "down 3"],
+    ["Again.", "down 3"],
+    ["A bit more.", "down 3"],
+    ["Scroll down a lot.", "down 9"],
+    ["Undo that.", `${command}+z`],
+    ["Undo twice.", `${command}+z`, `${command}+z`],
+    ["Redo.", redo],
+    ["Select all and then copy.", `${command}+a`, `${command}+c`],
+    ["Go to the next tab three times.", "ctrl+tab", "ctrl+tab", "ctrl+tab"],
+    ["Zoom in, then scroll down.", `${command}+=`, "down 3"],
+    ["Refresh the page.", `${command}+r`],
+    ["Open a new tab.", `${command}+t`],
+    ["Scroll to the bottom.", "end"],
+    ["Go to the top of the page.", "home"],
+    ["Press Escape.", "escape"],
+  ] as const)
+    assert.deepEqual(await sentBy(text), expected, text);
+  checked("Everyday commands with natural words, counts, two parts and a repeat run without a model decision.");
+
+  controls = [{ name: "Back" }, { name: "Forward", offset: 200 }];
+  assert.deepEqual(await sentBy("Go back."), ["click 1"]);
+  assert.deepEqual(await sentBy("Go forward."), ["click 2"]);
+  controls = [{ name: "Back", disabled: true }];
+  await forwarded("Go back.");
+  controls = [{ name: "Back" }, { name: "Back", offset: 200 }];
+  await forwarded("Go back.");
+  controls = [];
+  const [back, forward] = process.platform === "darwin" ? ["cmd+[", "cmd+]"] : ["alt+left", "alt+right"];
+  assert.deepEqual(await sentBy("Go back."), [back]);
+  assert.deepEqual(await sentBy("Go forward."), [forward]);
+  events.once("action", () => {
+    popoverInFront = true;
+  });
+  assert.deepEqual(await sentBy("Reset zoom, then scroll down."), [`${command}+0`, "down 3"]);
+  assert.equal(received.at(-1)?.args.window_id, target.window_id);
+  assert.deepEqual(await sentBy("Zoom in."), [`${command}+=`]);
+  popoverInFront = false;
+  checked(
+    "Back and Forward use the browser shortcut without a named button, and a zoom bubble does not stop a command.",
+  );
+  controls = [{ name: "Undo" }, { name: "Redo", offset: 200 }];
+  assert.deepEqual(await sentBy("Undo that."), ["click 1"]);
+  assert.deepEqual(await sentBy("Undo, then redo."), ["click 1", "click 2"]);
+  controls = [];
+  fixedFrame = 70;
+  const editAt = received.length;
+  const undone = await turn("Zoom in, then undo that.", { mode: "done", reply: "Nothing to undo." });
+  assert.equal(undone.error, null);
+  assert.equal(received.length, editAt + 2);
+  assert.match(requests.at(-1) ?? "", /done: 1 of 2\. The keyboard shortcut for undo was sent next/u);
+  fixedFrame = undefined;
+  checked(
+    "Undo in a web app uses its button. A shortcut that changes nothing goes to the model with the finished parts.",
+  );
+  target.app_name = app;
+  for (const text of [
+    "Refresh the page.",
+    "Open a new tab.",
+    "Scroll to the bottom.",
+    "Go back.",
+    "Close the tab.",
+    "Paste.",
+    "Zoom in and make it red.",
+    "Again.",
+    "Scroll down until you see the price.",
+    "Undo ninety times.",
+  ])
+    await forwarded(text);
+  checked(
+    "A browser command outside a browser, an unclear Back button, an incomplete sequence and a risky command go to the model.",
+  );
+
+  besideFront = true;
+  assert.deepEqual(await sentBy("Switch to the browser."), ["bring_to_front"]);
+  assert.equal(received.at(-1)?.args.pid, 4600);
+  besideFront = false;
+  assert.deepEqual(await sentBy("Open my Notes app."), ["launch Notes", "bring_to_front"]);
+  assert.deepEqual(await sentBy("Scroll down, then open VS Code."), [
+    "down 3",
+    "launch Visual Studio Code",
+    "bring_to_front",
+  ]);
+  for (const text of ["Switch to Notes.", "Open 1Password.", "Open OpenBot.", "Open Excalidraw.", "Again."])
+    await forwarded(text);
+  controls = [{ name: "Notes" }];
+  await forwarded("Open Notes.");
+  controls = [];
+  checked("An installed or open app opens without a model decision. Password apps, unknown names and buttons do not.");
+
+  const retitledAt = received.length;
+  const release = await hold("Check the page.", { mode: "done", reply: "Ready." });
+  say("Next tab.");
+  say("Next tab.");
+  title = "Draft";
+  const rename = () => {
+    title = "Second tab";
+  };
+  events.once("action", rename);
+  release();
+  await idle();
+  title = "Draft";
+  assert.equal(latest().error, null);
+  assert.equal(received.length, retitledAt + 2);
+  checked("Queued tab commands continue after the first one changes the window title.");
+
+  controls = [{ name: "Search" }];
+  inputRefused = true;
+  const staleAt = received.length;
+  assert.deepEqual(await sentBy("Click the Search button."), ["click 1"]);
+  assert.equal(inputRefused, false);
+  assert.equal(received.length, staleAt + 1);
+  controls = [];
+  inputRefused = true;
+  const refusedAt = received.length;
+  assert.equal((await turn("Undo.", { mode: "done", reply: "Nothing to undo." })).error, null);
+  assert.match(requests.at(-1) ?? "", /computer did not accept the last step/u);
+  assert.equal(received.length, refusedAt);
+  checked("A stale button is read again and pressed one time. A refused command continues with the model.");
+
+  const press = (mode: string) => ({ mode, summary: "Press a.", actions: [{ kind: "key", name: "a" }], nextMs: 20 });
+  fixedFrame = 90;
+  const stillAt = received.length;
+  const stuck = await turn("Turn the page.", press("continue"), press("continue"), press("continue"), {
+    mode: "ask",
+    reply: "The page does not turn. What next?",
+  });
+  assert.equal(stuck.reply?.text, "The page does not turn. What next?");
+  assert.equal(received.length, stillAt + 3);
+  assert.match(requests.at(-2) ?? "", /probably had no effect/u);
+  assert.match(requests.at(-1) ?? "", /did not change the window/u);
+  assert.match(requests.at(-1) ?? "", /"control":false/u);
+  const turnAt = requests.length;
+  events.once("action", () => {
+    fixedFrame = 91;
+  });
+  await turn("Turn the page again now.", press("continue"), { mode: "done", reply: "Page two." });
+  assert.doesNotMatch(requests[turnAt + 1] ?? "", /probably had no effect/u);
+  fixedFrame = undefined;
+  checked("The model learns when an input changed nothing. After three such inputs, Glide asks the user.");
+}
 
 async function checkInkPreview() {
   const sketchRequest = "On the overlay draw two boxes.";
@@ -464,6 +655,209 @@ async function checkInkPreview() {
   );
 }
 
+async function checkEarlyDrawing() {
+  const request = "Draw three sides on the chart.";
+  const sides = [
+    { kind: "line", x: 300, y: 320, x2: 400, y2: 320 },
+    { kind: "line", x: 400, y: 320, x2: 400, y2: 420 },
+    { kind: "line", x: 400, y: 420, x2: 300, y2: 420 },
+  ];
+  const drawing = (items: DynamicRecord[], summary = "Draw the sides.") => ({
+    mode: "done",
+    summary,
+    edits: { tools: { line: "p", text: "t" }, items },
+  });
+  const keep = (text: string) => text;
+  const stream = (items: DynamicRecord[], summary?: string) =>
+    drawings.at(-1)?.(`${JSON.stringify(drawing(items, summary)).slice(0, -3)},{"kind":"line"`, keep);
+  const drags = (from: number) => received.slice(from).filter(({ name }) => name === "drag").length;
+  const drawn = (from: number, count: number) =>
+    until("action", () => drags(from) === count && received.at(-1)?.args.key === "escape");
+  const change = () =>
+    events.once("action", () => {
+      fixedFrame = (fixedFrame ?? 0) + 1;
+    });
+  fixedFrame = 120;
+  controls = [];
+  const wholeStart = received.length;
+  change();
+  assert.equal((await turn(request, drawing(sides))).error, null);
+  const whole = received.slice(wholeStart);
+  assert.equal(drags(wholeStart), 3);
+
+  const start = received.length;
+  const steps = requests.length;
+  change();
+  const finish = await hold(request, drawing(sides));
+  drawings.at(-1)?.(
+    `{"mode":"done","summary":"Draw the sides.","edits":{"tools":{"line":"p"},"items":[{"kind":"li`,
+    keep,
+  );
+  stream(sides.slice(0, 1));
+  await drawn(start, 1);
+  assert.equal(latest().busy, true);
+  stream(sides.slice(0, 2));
+  await drawn(start, 2);
+  finish();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.deepEqual(received.slice(start), whole);
+  assert.equal(requests.length, steps + 1);
+  checked("A drawing starts while the model still writes the plan. The inputs are the same as for the complete plan.");
+
+  const again = { mode: "ask", reply: "One side is there. Should I draw the others?" };
+  const changedStart = received.length;
+  change();
+  const changed = await hold(request, drawing([sides[2] ?? {}, sides[1] ?? {}]));
+  stream(sides.slice(0, 1));
+  await drawn(changedStart, 1);
+  plans.push(again);
+  changed();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(latest().reply?.text, again.reply);
+  assert.equal(drags(changedStart), 1);
+  assert.match(requests.at(-1) ?? "", /Draw the sides\./u);
+  for (const last of [{ broken: true }, { raw: "invalid" }]) {
+    const from = received.length;
+    change();
+    const ended = await hold(request, { ...drawing(sides), ...last });
+    stream(sides.slice(0, 1));
+    await drawn(from, 1);
+    plans.push(again);
+    ended();
+    await idle();
+    assert.equal(latest().error, null, JSON.stringify(last));
+    assert.equal(latest().reply?.text, again.reply);
+    assert.equal(drags(from), 1);
+  }
+  checked("If the answer changes, breaks or is invalid after the first line, Glide looks again and repeats no line.");
+
+  const stopStart = received.length;
+  change();
+  const stopped = await hold(request, drawing(sides));
+  stream(sides.slice(0, 1));
+  await drawn(stopStart, 1);
+  const late = drawings.at(-1);
+  await run(assistant.stop());
+  late?.(JSON.stringify(drawing(sides)), keep);
+  stopped();
+  await idle();
+  const undoAt = received.length;
+  const undoRequests = requests.length;
+  events.once("action", () => {
+    fixedFrame = (fixedFrame ?? 0) + 1;
+    events.once("action", () => {
+      fixedFrame = (fixedFrame ?? 0) - 2;
+    });
+  });
+  assert.equal((await turn("Undo that.")).error, null);
+  assert.equal(received.slice(undoAt).filter(({ args }) => args.key === "z").length, 2);
+  assert.equal(requests.length, undoRequests);
+  checked("Undo after Stop removes the part that Glide drew before Stop, without a model decision.");
+  const cleared = received.length;
+  change();
+  assert.equal((await turn(request, drawing(sides))).error, null);
+  assert.equal(drags(stopStart), 4);
+  assert.equal(drags(cleared), 3);
+  checked("Stop ends an early drawing. Later parts of that answer send no input.");
+
+  const noInput = async (text: string, items: DynamicRecord[], summary: string, ...replies: DynamicRecord[]) => {
+    const from = received.length;
+    const release = await hold(text, drawing(items, summary));
+    stream(items.slice(0, 1), summary);
+    await new Promise((resolve) => setImmediate(resolve));
+    plans.push(...replies);
+    return { from, release };
+  };
+  const consequential = await noInput("Connect the two labels.", sides, "Send the document.");
+  plans.push(...Array.from({ length: 6 }, () => drawing(sides, "Send the document.")));
+  consequential.release();
+  await idle();
+  plans.length = 0;
+  assert.ok(latest().error);
+  assert.equal(received.length, consequential.from);
+  const flowStart = received.length;
+  change();
+  const flow = await turn(
+    "Draw a flow on the chart: checkout, payment, send the order.",
+    drawing(
+      [sides[0] ?? {}, { kind: "label", x: 350, y: 370, text: "Payment" }],
+      "Draw the checkout and payment flow.",
+    ),
+  );
+  assert.equal(flow.error, null);
+  assert.equal(flow.confirmation, null);
+  assert.equal(drags(flowStart), 1);
+  checked("A drawing can have words such as payment. A plan that sends a document still sends no early input.");
+
+  const buttonStart = received.length;
+  controls = [{ name: "Search" }];
+  const onButton = { ...sides[0], x: 570 };
+  const underButton = await hold(request, drawing([onButton]));
+  stream([onButton]);
+  plans.push(drawing([onButton]), drawing([onButton]), { mode: "ask", reply: "Where can I draw it?" });
+  underButton();
+  await idle();
+  assert.equal(drags(buttonStart), 0);
+  assert.equal(latest().reply?.text, "Where can I draw it?");
+  const restStart = received.length;
+  change();
+  const rest = await hold(request, drawing([sides[0] ?? {}, onButton]));
+  stream(sides.slice(0, 1));
+  await drawn(restStart, 1);
+  plans.push(again);
+  rest();
+  await idle();
+  controls = [];
+  assert.equal(latest().error, null);
+  assert.equal(drags(restStart), 1);
+  assert.match(requests.at(-1) ?? "", /Not drawn yet[^\n]*\[\[570,320,400,320\]\]/u);
+  checked("An early drawing does not touch a button. If a later line is on a button, the model gets that line again.");
+
+  const coverStart = received.length;
+  const cover = () => {
+    if (received.at(-1)?.name !== "drag") return;
+    events.off("action", cover);
+    fixedFrame = (fixedFrame ?? 0) + 1;
+    switched = true;
+  };
+  events.on("action", cover);
+  const lost = await hold(request, drawing(sides));
+  stream(sides.slice(0, 2));
+  await until("action", () => switched);
+  plans.push(again);
+  lost();
+  await idle();
+  switched = false;
+  assert.equal(latest().error, null);
+  assert.equal(drags(coverStart), 1);
+  assert.match(requests.at(-1) ?? "", /Not drawn yet[^\n]*\[\[400,320,400,420\],\[400,420,300,420\]\]/u);
+  checked("If another window stays over an early drawing, the model gets the missing lines.");
+
+  const movedStart = received.length;
+  const moving = await hold(request, drawing(sides));
+  fixedFrame = (fixedFrame ?? 0) + 1;
+  stream(sides.slice(0, 1));
+  plans.push(lookAgain);
+  moving();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(received.length, movedStart);
+  const revokedStart = received.length;
+  change();
+  const revoked = await hold(request, drawing(sides));
+  stream(sides.slice(0, 1));
+  await drawn(revokedStart, 1);
+  sharing = false;
+  revoked();
+  await idle();
+  sharing = true;
+  assert.equal(drags(revokedStart), 1);
+  checked("A changed picture stops an early drawing before input. When sharing ends, no more input is sent.");
+  fixedFrame = undefined;
+}
+
 async function observeDisplay() {
   const pixels: Uint8Array[] = [];
   const sent: string[] = [];
@@ -475,6 +869,8 @@ async function observeDisplay() {
   let permitted = false;
   let preparing = 0;
   let stoppedPreparations = 0;
+  let answer: DynamicRecord = { mode: "done", reply: "A picture." };
+  let duringAnswer: (() => Promise<void>) | undefined;
   const observer = new ScreenAssistant({
     desktop,
     observe: () => permitted,
@@ -501,7 +897,13 @@ async function observeDisplay() {
     step: (_, image) => {
       assert.ok(image);
       sent.push(image);
-      return Effect.succeed({ model: "fixture", text: JSON.stringify({ mode: "done", reply: "A picture." }) });
+      const text = JSON.stringify(answer);
+      const change = duringAnswer;
+      duringAnswer = undefined;
+      return Effect.promise(async () => {
+        await change?.();
+        return { model: "fixture", text };
+      });
     },
     preview: () => {},
     publish: (next) => {
@@ -561,6 +963,41 @@ async function observeDisplay() {
     assert.deepEqual(sent, ["7", "8", "10", "12"]);
     switched = false;
     checked("Moving the panel, sending input and switching windows each force a fresh picture.");
+    const observeChange = (change: () => void) => async () => {
+      change();
+      value++;
+      await until("observed", () => pixels.at(-1)?.[0] === value);
+      value++;
+      await until("observed", () => pixels.at(-1)?.[0] === value);
+    };
+    value = 20;
+    duringAnswer = observeChange(() => {
+      title = "Draft (1)";
+    });
+    const retitled = await ask("What app is this?");
+    assert.deepEqual([retitled?.error, retitled?.reply?.text], [null, "A picture."]);
+    assert.equal(sent.length, 5);
+    title = "Draft";
+    answer = { mode: "ask", reply: "Which square?" };
+    duringAnswer = observeChange(() => {
+      switched = true;
+    });
+    const question = await ask("Your turn.");
+    assert.deepEqual([question?.error, question?.reply?.text], [null, "Which square?"]);
+    assert.equal(sent.length, 6);
+    switched = false;
+    answer = { mode: "done", reply: "A picture." };
+    duringAnswer = observeChange(() => {
+      switched = true;
+    });
+    const looked = await ask("What is here?");
+    assert.deepEqual([looked?.error, looked?.reply?.text], [null, "A picture."]);
+    assert.equal(sent.length, 8);
+    switched = false;
+    sent.length = 4;
+    checked(
+      "A new window title keeps the reply. Another window in front keeps a question, but an answer gets a new look.",
+    );
     block = true;
     value = 13;
     await until("observed", () => pixels.at(-1)?.[0] === 13);
@@ -854,7 +1291,8 @@ try {
   assert.equal(received.length, beforeOpen);
   assert.deepEqual(openedPages, ["https://sketch.example/board"]);
   assert.match(requests.at(-1) ?? "", /Sent https:\/\/sketch\.example\/board to the configured browser/u);
-  assert.match(requests.at(-1) ?? "", /Input sent: Open Sketch\. /u);
+  assert.match(requests.at(-1) ?? "", /Say it is open only if the latest picture shows its content/u);
+  assert.match(requests.at(-1) ?? "", /Input sent: Open Sketch\. Check /u);
   const size = { width: 1000, height: 1000 };
   for (const url of [
     "http://sketch.example",
@@ -1145,9 +1583,21 @@ try {
     mode: "confirm",
   });
   assert.ok(removal.confirmation);
-  say("Go ahead and send it.", true);
+  const judged = async (text: string, mode: string) => {
+    const asked = requests.length;
+    plans.push({ mode, withoutPicture: true });
+    say(text, true);
+    await until("request", () => requests.length === asked + 1);
+    const prompt = requests.at(-1) ?? "";
+    assert.match(prompt, /waits for the approval of one step/u);
+    assert.ok(prompt.includes(JSON.stringify(text).slice(1, -1)));
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  await judged("Go ahead and send it.", "ignore");
   assert.deepEqual(latest().confirmation, removal.confirmation);
+  assert.equal(received.length, before);
   say("No.", true);
+  assert.equal(latest().confirmation, null);
   assert.equal(received.length, before);
   checked("Choice, approval, dismissal, unrelated speech, changed tabs and changed targets");
   const replaced = await turn("Send it.", send);
@@ -1160,6 +1610,52 @@ try {
   assert.equal(received.length, before);
   checked("Approval cannot send a click after content at the target changes in the same window.");
   fixedFrame = 21;
+  for (const words of ["Yes.", "Yes, I approve.", "Okay, do it.", "Tak, potwierdzam.", "はい、お願いします。"]) {
+    const asked: number = requests.length;
+    const spoken = await turn("Send it.", send);
+    assert.ok(spoken.confirmation, words);
+    plans.push({ mode: "done", reply: "Sent." });
+    say(words, true);
+    await idle();
+    assert.equal(latest().error, null, words);
+    assert.equal(latest().confirmation, null, words);
+    assert.equal(requests.length, asked + 2, words);
+    assert.equal(received.length, ++before, words);
+  }
+  for (const words of ["No.", "No, thanks.", "Don't send it.", "Nie, dziękuję."]) {
+    const refused = await turn("Send it.", send);
+    assert.ok(refused.confirmation, words);
+    say(words, true);
+    assert.equal(latest().confirmation, null, words);
+    assert.equal(received.length, before, words);
+  }
+  assert.ok((await turn("Send it.", send)).confirmation);
+  plans.push({ mode: "done", reply: "Sent." });
+  const judgedAt = requests.length;
+  plans.unshift({ mode: "approve", withoutPicture: true });
+  say("That is what I wanted, let it happen.", true);
+  await until("view", () => received.length === before + 1 && !latest().busy);
+  assert.equal(requests.length, judgedAt + 2);
+  assert.equal(latest().error, null);
+  before = received.length;
+  assert.ok((await turn("Send it.", send)).confirmation);
+  await judged("Forget about that whole thing.", "refuse");
+  await until("view", () => !latest().confirmation);
+  assert.equal(received.length, before);
+  const unsent = await turn("Send it.", send);
+  assert.ok(unsent.confirmation);
+  await judged("My brother called yesterday.", "ignore");
+  assert.deepEqual(latest().confirmation, unsent.confirmation);
+  plans.push({ mode: "continue", withoutPicture: true }, { mode: "done", reply: "It goes to Anna now." });
+  say("Change the person to Anna first.", true);
+  await until("view", () => latest().reply?.text === "It goes to Anna now.");
+  await idle();
+  assert.equal(latest().confirmation, null);
+  assert.equal(received.length, before);
+  assert.match(requests.at(-1) ?? "", /did not approve this step\. Nothing was sent/u);
+  checked(
+    "Natural words approve or refuse a step one time. A change of the request drops the step and does the change.",
+  );
   const next = await turn("Send it.", send);
   assert.ok(next.confirmation);
   plans.push({ mode: "done", reply: "Sent." });
@@ -1178,6 +1674,58 @@ try {
   assert.equal(received.length, before + 2);
   fixedFrame = undefined;
   checked("A confirmation permits the pending action once and the result check cannot repeat it");
+  before = received.length;
+  const erase = actions("Delete the old drawing", { kind: "key", name: "delete" });
+  for (const mode of ["done", "confirm"]) {
+    const erased = await turn(
+      "Remove the old drawing.",
+      { ...erase, mode, undoable: true },
+      ...(mode === "confirm" ? [{ mode: "done", reply: "Removed." }] : []),
+    );
+    assert.equal(erased.confirmation, null, mode);
+    assert.equal(erased.error, null, mode);
+    assert.equal(received.length, ++before, mode);
+    assert.equal(received.at(-1)?.args.key, "delete", mode);
+  }
+  assert.ok((await turn("Remove the old draft.", erase)).confirmation);
+  say("No.", true);
+  assert.ok(
+    (
+      await turn("Remove the old drawing.", {
+        ...actions("Delete the file", { kind: "key", name: "delete", modifiers: ["cmd"] }),
+        undoable: true,
+      })
+    ).confirmation,
+  );
+  say("No.", true);
+  assert.equal(received.length, before);
+  checked("A deletion that Undo restores needs no approval. Other deletions do.");
+  fixedFrame = 22;
+  const letter = await turn(
+    "Send a letter to Alex.",
+    { ...actions("Open the new letter", { kind: "click", x: 400, y: 220 }), mode: "continue" },
+    { ...actions("Write the letter", { kind: "type", text: "Hello Alex" }), mode: "continue" },
+    send,
+  );
+  assert.ok(letter.confirmation);
+  assert.equal(received.length, before + 2);
+  plans.push({ mode: "done", reply: "Sent." });
+  say("Yes, go ahead.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(received.length, before + 3);
+  fixedFrame = undefined;
+  before = received.length;
+  const separated = await turn(
+    "Send the letter.",
+    actions("Write and send the letter", { kind: "type", text: "Bye" }, { kind: "click", x: 600, y: 340 }),
+    send,
+  );
+  assert.ok(separated.confirmation);
+  assert.equal(received.length, before);
+  assert.match(requests.at(-1) ?? "", /approval/u);
+  say("No.", true);
+  checked("A task that ends with Send asks one time, for the last step only.");
   before = received.length;
   const directRequests = requests.length;
   const direct = await turn("Click a button once.", {
@@ -1769,7 +2317,7 @@ try {
   assert.equal(received[queueStart]?.args.post_action_wait, undefined);
   assert.equal(received[queueStart]?.args.delivery_mode, process.platform === "darwin" ? "background" : "foreground");
   fixedFrame = undefined;
-  const approvedAt = received.length;
+  let approvedAt = received.length;
   const cancelled = await hold("Send another draft.", send);
   say("Down.");
   cancelled();
@@ -1797,11 +2345,13 @@ try {
   assert.equal(latest().queued, 0);
   const change = await hold("Check the open file.", { mode: "done", reply: "Ready." });
   say("Left.");
+  plans.push(lookAgain);
   switched = true;
   change();
   await idle();
   switched = false;
-  assert.equal(latest().error, sourceText("error.computerUse.changed"));
+  assert.equal(latest().error, null);
+  lookedAgain();
   assert.equal(received.length, approvedAt);
   checked("A question, an invalid decision or a different window prevents later input");
 
@@ -1840,6 +2390,136 @@ try {
   assert.equal(received.length, approvedAt);
   checked("An explicit correction cancels the active decision and all waiting input");
 
+  const bargedAt = requests.length;
+  const interruptedAt = interrupted;
+  plans.push({ hold: true }, { mode: "done", update: "replaced", reply: "It is noon." });
+  say("Describe this window.");
+  await until("request", () => requests.length === bargedAt + 1);
+  say("What time is it now?", true);
+  await idle();
+  assert.equal(interrupted, interruptedAt + 1);
+  assert.equal(requests.length, bargedAt + 2);
+  assert.match(requests.at(-1) ?? "", /"request":"Describe this window\."/u);
+  assert.match(requests.at(-1) ?? "", /"update":"What time is it now\?"/u);
+  assert.equal(latest().reply?.text, "It is noon.");
+  assert.equal(latest().queued, 0);
+  checked("New speech during a model decision takes effect at once, without a correction word");
+
+  const politeAt = requests.length;
+  const politeInterrupted = interrupted;
+  for (const closing of ["Uh uh. Never mind.", "Okay, okay, that's enough. Thank you.", "Forget it."]) {
+    const at: number = requests.length;
+    plans.push({ hold: true });
+    say("Describe this window.");
+    await until("request", () => requests.length === at + 1);
+    for (const polite of ["Mm-hmm.", "Okay, thank you so much.", "Uh-huh. Thanks, Glide."]) say(polite, true);
+    assert.equal(latest().busy, true, closing);
+    assert.equal(latest().queued, 0, closing);
+    say(closing, true);
+    await idle();
+    assert.equal(requests.length, at + 1, closing);
+    assert.equal(latest().reply, null, closing);
+    assert.equal(latest().error, null, closing);
+  }
+  assert.equal(requests.length, politeAt + 3);
+  assert.equal(interrupted, politeInterrupted + 3);
+  checked("Polite words do not restart a task, and closing words stop it without a model decision");
+
+  const noiseAt = requests.length;
+  const noiseInput = received.length;
+  plans.push(
+    { hold: true },
+    {
+      ...actions("Select the swatch", { kind: "click", x: 150, y: 160 }),
+      mode: "continue",
+      nextMs: 0,
+      update: "ignored",
+    },
+    { mode: "done", reply: "Selected." },
+  );
+  say("Find the best swatch and select it.");
+  await until("request", () => requests.length === noiseAt + 1);
+  say("The charm to me says.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(latest().reply?.text, "Selected.");
+  assert.equal(requests.length, noiseAt + 3);
+  assert.match(requests.at(-1) ?? "", /"request":"Find the best swatch and select it\."/u);
+  assert.match(requests.at(-1) ?? "", /"source":"typed"/u);
+  assert.doesNotMatch(requests.at(-1) ?? "", /The charm/u);
+  assert.equal(received.length, noiseInput + 1);
+  checked("Background speech does not end or replace the request that Glide works on");
+
+  const addedAt = requests.length;
+  const addedInput = received.length;
+  const firstClick = Promise.withResolvers<void>();
+  plans.push(
+    {
+      ...actions("Select the swatch", { kind: "click", x: 150, y: 160 }),
+      mode: "continue",
+      nextMs: 0,
+      gate: firstClick.promise,
+    },
+    { hold: true },
+    {
+      ...actions("Select the other swatch", { kind: "click", x: 240, y: 160 }),
+      mode: "continue",
+      nextMs: 0,
+      update: "added",
+    },
+    { mode: "done", reply: "Both selected." },
+    { mode: "done", reply: "A palette." },
+  );
+  say("Find the best swatch and select it.", true);
+  await until("request", () => requests.length === addedAt + 1);
+  say("Then describe the palette.", true);
+  assert.equal(latest().queued, 1);
+  firstClick.resolve();
+  await until("request", () => requests.length === addedAt + 2);
+  say("Also take the one beside it.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(latest().reply?.text, "A palette.");
+  assert.equal(received.length, addedInput + 2);
+  assert.equal(requests.length, addedAt + 5);
+  assert.match(requests[addedAt + 2] ?? "", /"update":"Also take the one beside it\."/u);
+  assert.match(
+    requests[addedAt + 3] ?? "",
+    /"request":"Find the best swatch and select it\.\\nAlso take the one beside it\."/u,
+  );
+  assert.match(requests.at(-1) ?? "", /"request":"Then describe the palette\."/u);
+  checked("Added speech joins the request. Speech for later waits until the request ends");
+
+  const stormAt = requests.length;
+  const stormCut = interrupted;
+  const settle = Promise.withResolvers<void>();
+  plans.push(
+    { hold: true },
+    { hold: true },
+    { mode: "continue", nextMs: 0, update: "ignored", gate: settle.promise },
+    { mode: "done", update: "ignored", reply: "A window." },
+  );
+  say("Describe this window.");
+  await until("request", () => requests.length === stormAt + 1);
+  say("Some words from the radio.", true);
+  await until("request", () => requests.length === stormAt + 2);
+  say("More words from the radio.", true);
+  await until("request", () => requests.length === stormAt + 3);
+  say("Still the radio.", true);
+  assert.equal(interrupted, stormCut + 2);
+  assert.equal(latest().queued, 1);
+  say("Can you hear me?", true);
+  assert.equal(latest().queued, 1);
+  assert.equal(latest().busy, true);
+  settle.resolve();
+  await idle();
+  assert.equal(requests.length, stormAt + 4);
+  assert.match(requests.at(-1) ?? "", /"update":"Still the radio\."/u);
+  assert.equal(latest().reply?.text, "A window.");
+  assert.equal(latest().queued, 0);
+  checked("Constant background speech cannot stop the work. It waits for the next step after two restarts");
+
+  approvedAt = received.length;
   const teardown = Promise.withResolvers<void>();
   modelTeardown = teardown.promise;
   const beforeSlow = requests.length;
@@ -1935,7 +2615,15 @@ try {
   assert.equal(wrongWindow.error, sourceText("error.computerUse.changed"));
   assert.equal(wrongWindow.reply, null);
   assert.equal(screenshots, beforeSwitch);
-  for (const dismiss of ["Never mind.", "Hide your pointer.", "Clear drawings.", "Stop."]) {
+  for (const dismiss of [
+    "Never mind.",
+    "Uh uh. Never mind.",
+    "Okay, okay, that's enough. Thank you.",
+    "That's all, thanks.",
+    "Hide your pointer.",
+    "Clear drawings.",
+    "Stop.",
+  ]) {
     await turn("Point to Export.", { mode: "ask", reply: "Which one?" });
     const count: number = requests.length;
     say(dismiss, true);
@@ -2233,10 +2921,12 @@ try {
   await turn("Click Search.", { mode: "ask", reply: "Which button?" });
   assert.equal(received.length, pressed);
   controls = [{ name: "Delete" }];
-  assert.equal((await turn("Click the red button.", atlas, lookAgain)).error, null);
-  lookedAgain();
+  const hidden = await turn("Click the red button.", atlas);
+  assert.match(hidden.confirmation?.text ?? "", /Delete/u);
+  say("No.", true);
+  assert.equal(latest().confirmation, null);
   assert.equal(received.length, pressed);
-  checked("Overlapping native targets and an undisclosed Delete action stop before input.");
+  checked("Overlapping native targets stop before input. A Delete button under a click is named and needs approval.");
   controls = [{ name: "Search" }];
   truncated = true;
   await turn("Click Search.", { mode: "ask", reply: "Which Search button?" });
@@ -2295,25 +2985,12 @@ try {
       y: 220,
     });
     const started = received.length;
-    const pending = (await turn("Select the second shape with Shift.", modified)).confirmation;
-    assert.ok(pending);
-    assert.match(pending.text, /mouse pointer/u);
-    assistant.command({ kind: "dismiss", requestId: pending.requestId });
-    assistant.command({ kind: "accept", requestId: pending.requestId });
-    assert.equal(received.length, started);
-    fixedFrame = 63;
-    const fresh = (await turn("Select the second shape with Shift.", modified)).confirmation;
-    assert.ok(fresh);
-    assert.notEqual(fresh.requestId, pending.requestId);
-    plans.push({ mode: "done", reply: "Selected." });
-    assistant.command({ kind: "accept", requestId: fresh.requestId });
-    await idle();
-    assistant.command({ kind: "accept", requestId: fresh.requestId });
-    assert.equal(latest().error, null);
+    const selected = await turn("Select the second shape with Shift.", modified);
+    assert.equal(selected.confirmation, null);
+    assert.equal(selected.error, null);
     assert.equal(received.length, started + 1);
     assert.equal(received.at(-1)?.args.delivery_mode, "foreground");
     assert.deepEqual(received.at(-1)?.args.modifier, ["shift"]);
-    fixedFrame = undefined;
     const drag = actions("Move the shape.", { kind: "drag", x: 300, y: 220, x2: 540, y2: 330 });
     dragRejected = true;
     const rejectedAt = screenshots;
@@ -2333,7 +3010,7 @@ try {
     assert.equal(blocked.error, sourceText("error.computerUse.backgroundDrag"));
     assert.equal(received.length, started + 2);
     checked(
-      "A refused drag permits a different method on a fresh screen. Repeated drags stop. Modified clicks still need approval.",
+      "A refused drag permits a different method on a fresh screen. Repeated drags stop. A modified click needs no approval.",
     );
   }
   const askStart = received.length;
@@ -2385,7 +3062,7 @@ try {
   );
   assert.equal(written.error, null);
   assert.equal(written.reply?.text, "There are two results.");
-  assert.match(requests.at(-1) ?? "", /Visible change detected/u);
+  assert.match(requests.at(-1) ?? "", /App: Sketch\. Visible change detected/u);
   assert.equal(received.length, inputStart + 1);
   const oldStates = states.length;
   const unchanged = await turn("Enter paper again.", write, {
@@ -2488,6 +3165,145 @@ try {
     const sides = received.slice(roundStart).filter(({ name }) => name === "drag");
     assert.equal(sides.length, segments);
   }
+  const shapeTools = { line: "p", rectangle: "r", diamond: "d", ellipse: "o" };
+  const box = { x: 300, y: 320, x2: 400, y2: 420 };
+  const shapesStart = received.length;
+  events.once("action", () => {
+    fixedFrame = (fixedFrame ?? 0) + 1;
+  });
+  const native = await turn(
+    "Draw a box, a diamond and a ring on the chart.",
+    drawing(
+      ["rectangle", "diamond", "ellipse"].map((kind) => ({ kind, ...box })),
+      shapeTools,
+    ),
+  );
+  assert.equal(native.error, null);
+  const nativeInputs = received.slice(shapesStart);
+  assert.deepEqual(
+    nativeInputs.map(({ name, args }) => args.key ?? name),
+    ["escape", "r", "drag", "escape", "d", "drag", "escape", "o", "drag", "escape"],
+  );
+  const shapeDrags = nativeInputs.filter(({ name }) => name === "drag");
+  assert.equal(new Set(shapeDrags.map(({ args }) => JSON.stringify(args))).size, 1);
+  assert.ok(shapeDrags.every(({ args }) => args.duration_ms === 60 && args.steps === 5));
+  checked("With a shortcut for a shape, Glide draws the shape with one short drag from corner to corner.");
+  const twelveStart = received.length;
+  events.once("action", () => {
+    fixedFrame = (fixedFrame ?? 0) + 1;
+  });
+  const twelve = await turn(
+    "Draw a row of twelve boxes on the chart.",
+    drawing(
+      Array.from({ length: 12 }, (_, i) => ({ ...box, kind: "rectangle", x: 220 + 30 * i, x2: 270 + 30 * i })),
+      shapeTools,
+    ),
+  );
+  assert.equal(twelve.error, null);
+  assert.equal(received.slice(twelveStart).filter(({ name }) => name === "drag").length, 12);
+  checked("One step can draw twelve items.");
+  const drawnFrame = fixedFrame ?? 0;
+  const pressesOf = (from: number) => received.slice(from).filter(({ args }) => args.key === "z").length;
+  const undoFrames = [drawnFrame + 1, drawnFrame + 2, drawnFrame - 1];
+  const undoNext = () => {
+    fixedFrame = undoFrames.shift();
+    if (undoFrames.length) events.once("action", undoNext);
+  };
+  events.once("action", undoNext);
+  const undoStart = received.length;
+  const undoRequests = requests.length;
+  assert.equal((await turn("Undo that.")).error, null);
+  assert.equal(pressesOf(undoStart), 3);
+  assert.equal(requests.length, undoRequests);
+  assert.equal((await turn("Undo.")).error, null);
+  assert.equal(pressesOf(undoStart), 4);
+  fixedFrame = drawnFrame + 3;
+  events.once("action", () => {
+    fixedFrame = drawnFrame + 4;
+  });
+  assert.equal(
+    (await turn("Draw a box on the chart.", drawing([{ ...box, kind: "rectangle" }], shapeTools))).error,
+    null,
+  );
+  const stuckStart = received.length;
+  assert.equal((await turn("Undo that.", { mode: "done", reply: "It is still there." })).error, null);
+  assert.equal(pressesOf(stuckStart), 1);
+  assert.match(requests.at(-1) ?? "", /used Undo to remove its last drawing: Connect the labels\./u);
+  checked(
+    "Undo directly after a drawing presses Undo until the drawing is gone. The next Undo is one step. An Undo without effect goes to the model.",
+  );
+  const cutStart = received.length;
+  const cutRequests = requests.length;
+  const cutFrame = (fixedFrame ?? 0) + 1;
+  fixedFrame = cutFrame;
+  events.once("action", () => {
+    fixedFrame = cutFrame + 1;
+  });
+  plans.push({ ...drawing([{ ...box, kind: "rectangle" }], shapeTools), mode: "continue", nextMs: 0 }, { hold: true });
+  say("Draw a box on the chart.", true);
+  await until("request", () => requests.length === cutRequests + 2);
+  const cutPresses = received.length;
+  events.once("action", () => {
+    fixedFrame = cutFrame;
+  });
+  say("Undo that.", true);
+  await idle();
+  assert.equal(latest().error, null);
+  assert.equal(pressesOf(cutPresses), 1);
+  assert.equal(requests.length, cutRequests + 2);
+  assert.ok(received.slice(cutStart, cutPresses).some(({ name }) => name === "drag"));
+  checked("A spoken Undo during the work stops the work and removes the drawing at once.");
+  const drawingApp = target.app_name;
+  target.app_name = "Google Chrome";
+  controls = [{ name: "Undo" }];
+  fixedFrame = drawnFrame + 5;
+  events.once("action", () => {
+    fixedFrame = drawnFrame + 6;
+  });
+  const lowBox = { ...box, kind: "rectangle", y: 480, y2: 560 };
+  assert.equal(
+    (await turn("Draw two boxes on the chart.", drawing([{ ...box, kind: "rectangle" }, lowBox], shapeTools))).error,
+    null,
+  );
+  const emptyStart = received.length;
+  const emptyRequests = requests.length;
+  events.once("action", () => {
+    fixedFrame = drawnFrame + 7;
+    events.once("action", () => {
+      fixedFrame = drawnFrame + 5;
+      lowerFrame = drawnFrame + 8;
+      controls = [{ name: "Undo", disabled: true }];
+    });
+  });
+  assert.equal((await turn("Undo that.")).error, null);
+  assert.equal(received.slice(emptyStart).filter(({ name }) => name === "click").length, 2);
+  assert.equal(requests.length, emptyRequests);
+  lowerFrame = undefined;
+  controls = [];
+  target.app_name = drawingApp;
+  checked("A disabled Undo button after the removal of a drawing ends the work without a model decision.");
+  const blankStart = received.length;
+  const blankRequests = requests.length;
+  events.once("action", () => {
+    fixedFrame = (fixedFrame ?? 0) + 1;
+  });
+  const blank = await turn(
+    "Write a name on the chart.",
+    drawing(
+      [
+        { kind: "label", x: 350, y: 370, text: "" },
+        { kind: "label", x: 350, y: 370, text: "Start" },
+      ],
+      { text: "t" },
+    ),
+  );
+  assert.equal(blank.error, null);
+  assert.equal(requests.length, blankRequests + 1);
+  assert.deepEqual(
+    received.slice(blankStart).flatMap(({ name, args }) => (name === "type_text" ? [args.text] : [])),
+    ["Start"],
+  );
+  checked("A label without text does not make Glide ask the model again.");
   const plainLines = [
     { kind: "line", x: 300, y: 320, x2: 400, y2: 320 },
     { kind: "line", x: 400, y: 320, x2: 400, y2: 420 },
@@ -2547,6 +3363,110 @@ try {
   checked(
     "A drawing continues after another window covers the app for a moment, also before the first line. If the window stays, the model gets the missing lines.",
   );
+  coverAfterDrag(false);
+  plans.push(
+    drawing([plainLines[0], { kind: "ellipse", ...box }, { kind: "rectangle", ...box }], {
+      line: "p",
+      ellipse: "o",
+    }),
+    { mode: "ask", reply: "Two shapes are missing. Should I draw them?" },
+  );
+  say("Draw a line, a ring and a box on the chart.");
+  await idle();
+  switched = false;
+  assert.match(requests.at(-1) ?? "", /shapes \[kind,x,y,x2,y2\] \[\[\\*"ellipse\\*",300,320,400,420\]\]/u);
+  assert.match(requests.at(-1) ?? "", /lines \[x,y,x2,y2\] \[\[300,320,400,320\],\[400,320,400,420\]/u);
+  coverAfterDrag(false);
+  events.once("request", () => {
+    events.once("request", () => {
+      switched = false;
+    });
+  });
+  plans.push(
+    drawing(plainLines),
+    { mode: "continue", summary: "Close a menu.", actions: [{ kind: "key", name: "escape" }], nextMs: 0 },
+    { mode: "ask", reply: "Two sides are still missing. Should I draw them?" },
+  );
+  say("Draw three sides on the chart and wait.");
+  await idle();
+  switched = false;
+  assert.equal(latest().error, null);
+  assert.match(requests.at(-1) ?? "", /Not drawn yet[^\n]*\[\[400,320,400,420\],\[400,420,300,420\]\]/u);
+  checked(
+    "If a drawing stops, the model gets the missing shapes apart from the missing lines, also after another step.",
+  );
+  const raised = (from: number) => received.slice(from).filter(({ name }) => name === "bring_to_front").length;
+  behind = true;
+  raises = true;
+  const raiseStart = received.length;
+  const raiseRequests = requests.length;
+  coverAfterDrag(false);
+  const back = await turn("Draw three sides on the chart, please.", drawing(plainLines));
+  assert.equal(back.error, null);
+  assert.equal(drags(raiseStart), 3);
+  assert.equal(raised(raiseStart), 1);
+  assert.equal(requests.length, raiseRequests + 1);
+  const labelStart = received.length;
+  const labelRequests = requests.length;
+  const coverLabel = () => {
+    if (received.at(-1)?.name !== "click") return;
+    events.off("action", coverLabel);
+    fixedFrame = (fixedFrame ?? 0) + 1;
+    switched = true;
+  };
+  events.on("action", coverLabel);
+  const labelled = await turn(
+    "Draw one side with a name on the chart.",
+    drawing([plainLines[0], { kind: "label", x: 350, y: 370, text: "Start" }], { line: "l", text: "t" }),
+  );
+  assert.equal(labelled.error, null);
+  assert.equal(drags(labelStart), 1);
+  assert.equal(raised(labelStart), 1);
+  assert.equal(requests.length, labelRequests + 1);
+  assert.deepEqual(
+    received
+      .slice(labelStart)
+      .filter(({ name }) => name !== "drag")
+      .map(({ name, args }) => args.key ?? args.text ?? name),
+    ["escape", "l", "escape", "t", "click", "bring_to_front", "escape", "t", "click", "Start", "escape", "escape"],
+  );
+  checked("If a window covers a drawing before Glide types a label, Glide starts that label again and loses no text.");
+  const twiceStart = received.length;
+  let covers = 0;
+  const coverEachDrag = () => {
+    if (received.at(-1)?.name !== "drag" || ++covers > 2) return;
+    fixedFrame = (fixedFrame ?? 0) + 1;
+    switched = true;
+  };
+  events.on("action", coverEachDrag);
+  plans.push(drawing(plainLines), { mode: "ask", reply: "One side is missing. Should I draw it?" });
+  say("Draw three sides on the chart once more.");
+  await idle();
+  events.off("action", coverEachDrag);
+  switched = false;
+  assert.equal(drags(twiceStart), 2);
+  assert.equal(raised(twiceStart), 1);
+  const passwordStart = received.length;
+  const passwordCover = () => {
+    if (received.at(-1)?.name !== "drag") return;
+    events.off("action", passwordCover);
+    fixedFrame = (fixedFrame ?? 0) + 1;
+    switched = true;
+    passwordInFront = true;
+  };
+  events.on("action", passwordCover);
+  plans.push(drawing(plainLines), { mode: "ask", reply: "Two sides are missing. Should I draw them now?" });
+  say("Draw three sides on the chart one last time.");
+  await idle();
+  switched = false;
+  passwordInFront = false;
+  behind = false;
+  raises = false;
+  assert.equal(drags(passwordStart), 1);
+  assert.equal(raised(passwordStart), 0);
+  checked(
+    "If another window stays in front of a drawing, Glide brings the app back once and continues the same plan. It does not do this two times, or when a password app is in front.",
+  );
   const longStart = received.length;
   events.once("action", () => {
     fixedFrame = (fixedFrame ?? 0) + 1;
@@ -2571,6 +3491,10 @@ try {
     drawing([line], { text: "n" }),
     drawing([line], { line: "p", text: "p" }),
     drawing([line], { rectangle: "d" }),
+    drawing([line], { line: "p", circle: "c" }),
+    drawing(Array.from({ length: 13 }, () => line)),
+    drawing([line], { line: "p", ellipse: "p" }),
+    drawing([{ ...line, kind: "ellipse", y2: 382 }], { ellipse: "o" }),
     drawing([{ ...line, tool: "l" }]),
     drawing([["line", 310, 380, 390, 330, "extra"]]),
     drawing([["label", 350, 415, "Frost", "extra"]], { text: "n" }),
@@ -2627,7 +3551,7 @@ try {
     controls = [{ name: "Search" }];
     const rejected = await rejectedTurn(connect, invalid);
     assert.ok(rejected.error, JSON.stringify(invalid));
-    assert.equal(received.length, actionCount);
+    assert.equal(received.length, actionCount, JSON.stringify(invalid));
   }
   const overButton = drawing([{ ...line, x: 570, y: 320 }]);
   const tool = ["escape", "p"];
@@ -2665,6 +3589,7 @@ try {
     "A drawing on a button selects the drawing tool first. When the button is gone, the same plan continues. If the button stays, Glide looks again, draws nothing and asks.",
   );
   controls = [];
+  await checkEarlyDrawing();
   const lateStart = received.length;
   const releaseEdit = await hold(connect, edit);
   say("On the left.", true);
@@ -2773,11 +3698,13 @@ try {
     assert.equal(received.length, lateStart);
     checked("A hidden answer cannot return when the provider completes the current task.");
   }
+  await checkEverydayCommands();
   const after = requests.length;
+  const revokedAt = received.length;
   lateFrame = true;
   await turn("The display changes during capture.");
   assert.equal(requests.length, after);
-  assert.equal(received.length, lateStart);
+  assert.equal(received.length, revokedAt);
   checked("Revocation during a capture or a decision cancels the request and its queue");
   const controlPrompts = requests.filter((prompt) => prompt.includes('"control":true'));
   assert.ok(controlPrompts.length > 0);

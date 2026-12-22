@@ -4,7 +4,14 @@ import { createEffect, createUniqueId, onSettled } from "solid-js";
 
 const ROOT = 8;
 
-function place(element: HTMLElement, left: number, top: number, width: number, height: number, radius: string) {
+export function placeLiquid(
+  element: HTMLElement,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  radius: string,
+) {
   element.style.left = `${left}px`;
   element.style.top = `${top}px`;
   element.style.width = `${width}px`;
@@ -75,11 +82,11 @@ export function ScreenAssistantDrip<Close extends number | true>(props: {
     const origin = anchorX ?? center;
     const x = mix(origin, center, (width - depth * 0.5) / Math.max(1, length - depth * 0.5));
     const left = x - width / 2;
-    place(body, left, LIQUID_PAD + top, width, height, round);
-    place(shape, left, top, width, height + extra * away ** 3, round);
+    placeLiquid(body, left, LIQUID_PAD + top, width, height, round);
+    placeLiquid(shape, left, top, width, height + extra * away ** 3, round);
     const neckWidth = Math.min(width, height) * 0.6 * (1 - away);
     const reach = Math.max(0, (top + height / 2) * (1 - away));
-    place(
+    placeLiquid(
       neck,
       origin - neckWidth / 2,
       LIQUID_PAD - ROOT,
@@ -121,7 +128,7 @@ export function ScreenAssistantDrip<Close extends number | true>(props: {
       const frame = panel ?? element;
       gap = frame.offsetTop;
       length = element.offsetWidth;
-      center = frame.offsetLeft + length / 2;
+      center = frame.offsetLeft + frame.offsetWidth / 2;
       anchorX = anchor ? frame.offsetLeft + anchor.offsetLeft + anchor.offsetWidth / 2 : undefined;
       liquid.style.setProperty("--glide-origin", `${anchorX ?? center}px`);
       radius = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius);

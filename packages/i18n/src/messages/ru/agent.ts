@@ -73,6 +73,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "Удалить рисунки и ответ",
   "agent.screenAsk.live.queue": "Добавить в очередь",
   "agent.screenAsk.live.approve": "Подтвердить",
+  "agent.screenAsk.live.approveByVoice": "Скажите «Да» или «Нет»",
   "agent.screenAsk.live.displayConfirm":
     "Разрешить агенту {agent} на сервере {server} видеть экран «{display}» и управлять им?",
   "agent.screenAsk.live.displayDetail":
@@ -84,7 +85,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Рисование на экране",
   "agent.screenAsk.live.checking": "Проверка экрана",
   "agent.screenAsk.live.heard": "Да, я вас слышу.",
-  "agent.screenAsk.live.usePointer": "Этот щелчок переместит указатель мыши. Разрешить один раз? {action}",
   "agent.screenAsk.live.stopWord": "Стоп",
   "agent.screenAsk.arrow": "Стрелка",
   "agent.screenAsk.box": "Прямоугольник",

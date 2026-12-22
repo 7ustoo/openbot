@@ -7,6 +7,8 @@ import { MASKED_VALUE } from "@openbot/contracts/masked-text";
 import {
   SCREEN_ASSISTANT_REPLY_LIMIT,
   type ScreenReplyPreview,
+  screenAssistantEditsText,
+  screenAssistantInkEvent,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { redactSecrets } from "@openbot/logging";
 import { Effect } from "effect";
@@ -16,7 +18,7 @@ import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client"
 import { redactMcpValues } from "../src/backend/mcp-redaction";
 import type { AppServerNotification, AppServerRequest, ResponseDecoder } from "../src/backend/protocol";
 import { observeInk, validatedInkMarks } from "../src/main/screen-assistant-ink-stream";
-import { assistantPlan } from "../src/main/screen-assistant-plan";
+import { type AssistantPlan, assistantPlan } from "../src/main/screen-assistant-plan";
 
 const output = ".openbot-build/screen-assistant-ink-stream";
 const size = { width: 1600, height: 900 };
@@ -232,6 +234,94 @@ try {
     assert.equal((await replayTurn([answer])).replies, undefined);
   }
   checks.push("Only a complete, safe answer appears early. It keeps its position. A correction removes it.");
+  const display = { width: 1600, height: 900 };
+  const items = [
+    { kind: "rectangle", x: 320, y: 180, x2: 640, y2: 360 },
+    { kind: "label", x: 480, y: 270, text: 'A "quoted" ]}, [ label' },
+    {
+      kind: "path",
+      points: [
+        [320, 450],
+        [480, 540],
+        [640, 450],
+      ],
+    },
+  ];
+  const edits = { tools: { line: "l", rectangle: "r", text: "t" }, items };
+  const editAnswer = JSON.stringify({ mode: "done", summary: "Draw a card.", memory: "A card.", edits }, null, 1);
+  const editPlan = assistantPlan(editAnswer, size, 0, undefined, display);
+  assert.ok(editPlan?.actions && editPlan.edits);
+  const offered: (AssistantPlan | null)[] = [];
+  const texts: string[] = [];
+  const watchEdits = observeInk({
+    size,
+    display,
+    edits: (plan, text) => {
+      offered.push(plan);
+      texts.push(text);
+    },
+  });
+  for (let end = 1; end <= editAnswer.length; end++)
+    watchEdits(screenInkSnapshot(editAnswer.slice(0, end), redactSecrets), redactSecrets);
+  assert.deepEqual(
+    offered.map((plan) => plan?.edits?.items.length),
+    [1, 2, 3],
+  );
+  for (const plan of offered) assert.deepEqual(plan?.actions, editPlan.actions.slice(0, plan?.actions?.length));
+  assert.equal(offered.at(-1)?.actions?.length, editPlan.actions.length);
+  for (const text of texts) {
+    const wire = screenAssistantEditsText(text);
+    assert.ok(wire);
+    assert.deepEqual(
+      screenAssistantInkEvent({ type: "screen-assistant-ink", requestId: "a", sequence: 1, text: wire }),
+      {
+        type: "screen-assistant-ink",
+        requestId: "a",
+        sequence: 1,
+        text: wire,
+      },
+    );
+    const received = assistantPlan(screenInkSnapshot(wire, redactSecrets), size, 0, undefined, display);
+    assert.deepEqual(received?.actions, editPlan.actions.slice(0, received?.actions?.length));
+    assert.doesNotMatch(wire, /memory/u);
+  }
+  const noEdits = [
+    ["tools after items", { mode: "done", summary: "Draw.", edits: { items, tools: edits.tools } }],
+    ["no summary", { mode: "done", edits }],
+    ["question", { mode: "ask", summary: "Draw.", edits }],
+    ["unknown shortcut", { mode: "done", summary: "Draw.", edits: { ...edits, tools: { rectangle: "cmd" } } }],
+    ["off screen", { mode: "done", summary: "Draw.", edits: { ...edits, items: [{ ...items[0], x2: 4000 }] } }],
+    ["other app input", { mode: "done", summary: "Draw.", actions: [{ kind: "key", name: "escape" }], edits }],
+    ["private text", { mode: "done", summary: "Draw password=hunter2hunter2.", edits }],
+  ] as const;
+  for (const [reason, value] of noEdits) {
+    const text = JSON.stringify(value);
+    let plans = 0;
+    const observe = observeInk({ size, display, edits: (plan) => (plans += plan ? 1 : 0) });
+    for (let end = 1; end < text.length; end++)
+      observe(screenInkSnapshot(text.slice(0, end), redactSecrets), redactSecrets);
+    assert.equal(plans, 0, reason);
+  }
+  const wireEdit = { mode: "done", summary: "Draw.", edits };
+  for (const invalid of [
+    { ...wireEdit, memory: "x" },
+    { ...wireEdit, mode: "confirm" },
+    { ...wireEdit, summary: " " },
+    { ...wireEdit, edits: { ...edits, items: [] } },
+    { ...wireEdit, edits: { ...edits, items: Array.from({ length: 13 }, () => items[0]) } },
+    { ...wireEdit, edits: { ...edits, command: "paste" } },
+  ])
+    assert.throws(() =>
+      screenAssistantInkEvent({
+        type: "screen-assistant-ink",
+        requestId: "a",
+        sequence: 1,
+        text: JSON.stringify(invalid),
+      }),
+    );
+  checks.push(
+    "Each complete edit item gives the first inputs of the final plan, also after the wire format of a joined server. Unsafe or unfinished edits give none.",
+  );
   const blocked = new Map([
     ["partial label", complete.slice(0, -2)],
     ["click", '["done",50,60,"Click it"]'],

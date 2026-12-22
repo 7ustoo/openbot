@@ -68,6 +68,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "ลบภาพวาดและคำตอบ",
   "agent.screenAsk.live.queue": "เพิ่มคำขอลงในคิว",
   "agent.screenAsk.live.approve": "ยืนยัน",
+  "agent.screenAsk.live.approveByVoice": "พูดว่า “ใช่” หรือ “ไม่”",
   "agent.screenAsk.live.displayConfirm": "อนุญาตให้ {agent} บน {server} ดูและควบคุมหน้าจอ “{display}” หรือไม่",
   "agent.screenAsk.live.displayDetail":
     "ขณะที่เปิดสิทธิ์เข้าถึง OpenBot สามารถตรวจสอบการเปลี่ยนแปลงบนหน้าจอนี้ในคอมพิวเตอร์ของคุณได้ แม้ในช่วงระหว่างงาน ระหว่างทำงาน OpenBot สามารถส่งภาพหน้าจอนี้ทั้งจอไปยังเซิร์ฟเวอร์และโมเดลได้หลายครั้ง รวมถึงคลิก พิมพ์ และเปิดแอปได้ เมื่อเปิดไมโครโฟน ระบบจะใช้บริการป้อนข้อความด้วยเสียงที่คุณเลือก ปิดแผงควบคุมเพื่อสิ้นสุดการเข้าถึง",
@@ -77,7 +78,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "กำลังวาดบนหน้าจอ",
   "agent.screenAsk.live.checking": "กำลังตรวจสอบหน้าจอ",
   "agent.screenAsk.live.heard": "ได้ยินคุณชัดเจน",
-  "agent.screenAsk.live.usePointer": "การคลิกนี้จะเลื่อนตัวชี้เมาส์ของคุณ อนุญาตครั้งเดียวไหม {action}",
   "agent.screenAsk.live.stopWord": "หยุด",
   "agent.screenAsk.arrow": "ลูกศร",
   "agent.screenAsk.box": "สี่เหลี่ยม",

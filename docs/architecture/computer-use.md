@@ -187,7 +187,9 @@ and sends them in the `glide` field of `screenAsk.configure`.
   approval. `setIncludeScreen` waits for the panel to appear before it checks.
 - **Replies on the screen** sets the text size and color when the model gives none.
 - **Model** can be automatic or an available Codex or Claude model that accepts pictures.
-  Automatic uses the host's starting model selection with this list. Previous preferences
+  Automatic uses Claude Sonnet 5.6 when Claude is available on the host and lists it. If not, it
+  uses the host's starting model selection with this list. Glide runs each model with low effort
+  when the model has it. Sonnet 5.6 always thinks, so thinking cannot be off. Previous preferences
   for an agent are ignored. The old model value `"agent"` becomes automatic.
   An unavailable explicit choice gives an error. It cannot change the active chat model.
 - **Fast mode** is on by default. A Codex model must offer the Fast tier to use it.
@@ -207,8 +209,15 @@ The toolbar opens from the top edge of the display. On Mac, the window starts at
 The controls stay below the menu bar. The transparent strip above them passes pointer
 events to the menu bar. Only the area below the strip counts as the panel when Glide
 places a reply, checks a target or masks the panel in a screen image.
-With Reduce Motion on, the controls appear and disappear at once. The 48 px toolbar
+With Reduce Motion on, the controls appear and disappear at once. The 40 px toolbar
 shows a waveform or status line and a choice of open microphone or push to talk.
+During work, the toolbar shrinks to a moving shape, the title of the current step and Stop.
+Its width follows each new title. A long title ends with an ellipsis. The shape and the title
+are the microphone button, so the user can mute or hold to talk during work. When the user
+speaks, the waveform replaces the title. After the work, the toolbar opens to its full width
+and listens. It has no completed state and no step count. Work of less than 240 ms does not
+change the width. The toolbar stays wide for a permission request, an error and typing mode.
+With Reduce Motion on, the width changes at once and the shape does not move.
 The waveform stays on during transcription and pulses if this takes longer than a moment.
 The transcription status is text for screen readers only.
 In typing mode, a second bubble below the toolbar holds a text field and the microphone stays
@@ -239,7 +248,20 @@ reply the main process sends the panel bounds and the work area relative to the 
 The renderer measures the complete text and tries the available sides of the target. It gives priority
 to keeping the panel, the target and other marks clear, in that order. It updates the position
 when a mark moves, the size of the text changes or the panel opens a field or a confirmation.
-General replies start below the panel. A reply without a color uses the current theme.
+A general reply is a second pill below the panel. It grows out of the bottom edge of the panel,
+changes its size for the next reply and goes back into the panel when the reply ends
+(`screen-reply-morph.ts`). With Reduce Motion on, or while the panel shows a menu, an error or a
+confirmation, it opens and closes at once. The drawing window stays for 400 ms after its last
+content, so the pill can close. A reply that has a position stays beside its target and does not
+use this pill. A reply without a color uses the current theme.
+
+The model writes a reply as a short text message: the answer first, no status, offers or warnings,
+and one line for each item. It names its subject, says who asks a question that is on the screen, and
+answers small talk without the screen. The renderer puts each line on its own row, makes a name before a colon
+bold, and splits a line of more than 100 characters into sentences. A reply with several lines or
+more than 160 characters always uses the pill below the panel, unless the user asks for a position,
+points at an item or gets a drawing. The renderer keeps the text at 14 px or more. Only when no
+place on the display fits the text, it goes down to 10 px.
 
 The optional `replyPosition` in a model decision can specify a mark ID, a point or area
 to keep clear (`near`), or a requested center (`at`). The client converts canvas pixels
@@ -278,11 +300,8 @@ capture. The rectangles stay on the desktop and do not enter the model prompt.
 The desktop can show a complete text answer from the provider stream before the turn ends.
 It waits for a valid decision with mode `done` and checks the text for secrets.
 It does not display partial JSON, a pending question or a proposed action as an answer.
-The renderer reserves space for the full reply and shows the first word at once.
-The next words fade in with a short pause after punctuation. The interval decreases
-for longer replies. For replies with more than 60 words, the renderer groups words
-to limit the number of animations. With reduced motion on, it shows all the text
-at once. The final decision controls what stays on the screen.
+The renderer reserves space for the full reply and fades it in line by line. The last
+line starts after less than 240 ms. With reduced motion on, it shows all the text at once. The final decision controls what stays on the screen.
 
 For an overlay request, the desktop can show a preview before the final answer.
 The host closes each complete list of marks, checks it for secrets and decodes it
@@ -316,11 +335,27 @@ redacts and queues the text in memory. It runs one request at a time in submissi
 “Clear the queue” removes only waiting requests. Stop or Escape in
 the active panel cancels the current request and clears the queue. An explicit correction
 such as “Actually, choose blue” replaces the task. Instructions during Watch steer it.
+Other speech does not wait for the end of the task. If the model is still deciding, the client
+cancels that decision and asks again with the new words as `update`. During input, the client
+finishes the current step and adds the words to the next decision. The model answers with `update`
+set to `ignored` for background speech, `added` for more detail or `replaced` for a new task.
+With `ignored`, the old request continues in the same answer. Speech can cancel at most two
+decisions in a row. More speech waits for the next step, so a noisy room cannot stop the work.
+A spoken Undo stops the work and removes the drawing in progress. Typed requests, words for later
+such as “Then…”, local commands and requests with a marked spot stay in the queue in order.
 A local replacement drawing can appear while the previous provider request closes.
 Other work waits for cancellation to finish.
 A confirmation holds the queue. After approval, the client checks the target, sends the
 approved action once and asks for the visible result without permitting input. A refusal,
 a timeout, a question, a failure or a change of access clears the queue.
+Speech can answer a confirmation. `screen-assistant-approval.ts` recognizes short answers such as
+“Yes”, “Yes, I approve” and “Don't send it” in 18 languages without a model call. A verb such as
+“send” counts only when it is in the text of the confirmation, so “send it” cannot approve a deletion.
+Other speech goes to the model in a text request with only the confirmation text and the spoken words.
+The request has no picture and no window text. The model answers with `approve`, `refuse`, `ignore`
+or `continue`. `approve` runs the action that the client holds, not a new one. `continue` drops the
+action and plans again with the new words. With `ignore` or a failed request, the confirmation stays.
+Speech from before the confirmation cannot answer it. Push to talk also works during a confirmation.
 When the driver blocks a system permission prompt, the panel asks the user to review it.
 When the input check identifies SecurityAgent as the front window, the client stops
 before it takes a picture for that decision.
@@ -420,7 +455,11 @@ and the repeat transform shortcut. A new picture from the local checks can wake 
 early. The client clears the Watch history at the end of the task.
 The main process checks each action against a fixed schema and verifies the target window
 before it sends input to the local Computer Use driver. The model must request confirmation
-for consequential actions. The main process also checks the action, its summary and the request.
+for the final step that sends, posts, pays, installs, shares or permanently deletes. The steps that
+prepare it need no confirmation. The main process also checks the action, its summary, the request and
+the name of a recognized button. It adds that name to the confirmation text when the summary does not
+contain it. If a plan mixes such a step with other actions, the client asks the model for one action at
+a time. A plain Delete key with `undoable: true`, for content that Undo restores, needs no confirmation.
 These checks cannot identify the effect of every control in a third-party app.
 
 To visit a website, the model returns an `open` action with an `https` address and no user name
@@ -517,7 +556,7 @@ snapshot. A text field or an incomplete snapshot keeps the sequence in the backg
 This avoids a driver delay in windows without a text field. Other local shortcuts,
 such as Undo, keep the background input method.
 A failed drag stops the sequence. Glide does not retry it with the system pointer.
-A click with a modifier key needs a separate confirmation for that single action. For a recognized button, the client checks the name, enabled
+A click with a modifier key moves the system pointer and needs no separate confirmation. For a recognized button, the client checks the name, enabled
 state and bounds again before each input, including after approval. A plain click uses
 the latest element token and tree revision. A stale token never triggers a retry at
 the old coordinates. The driver reports pointer coordinates in window pixels.
@@ -537,22 +576,34 @@ independent inputs. It requests a fresh picture for steps that depend on the res
 A successful driver call means that the driver sent the input. It does not prove that
 the app reached the requested state.
 
-For an editor with single-letter tool shortcuts, the planner can specify up to six
+For an editor with single-letter tool shortcuts, the planner can specify up to 12
 paths, outlines or labels in one step. The planner selects each tool and its positions
 from the task and the screen. The client converts the edits to key, drag, click and text
-inputs. Each line segment is one drag with the line tool. An ellipse uses 16 segments, or
-fewer when a segment would be shorter than 22 display pixels: Excalidraw drops a dragged
-line shorter than 20 pixels. A background
+inputs. When the planner gives the shortcut of the rectangle, diamond or ellipse tool, the
+client draws that shape with one drag from corner to corner. Without it, the client builds
+the outline from lines. Each line segment is one drag with the line tool. An ellipse uses
+16 segments, or fewer when a segment would be shorter than 22 display pixels: Excalidraw
+drops a dragged line shorter than 20 pixels. Each of these drags takes 60 ms. The driver
+adds about 420 ms of its own waits to each drag, so fewer drags matter most. A background
 click sends no pointer move, so a web editor such as Excalidraw puts the next point of
 a line at the last pointer position and each line has no length. It rejects mixed
 action lists, covered targets and known button hits, also at the ends of each drag.
 The same control, confirmation, stop and active window checks apply to these inputs.
 On Mac they use background input. The client hides the drawing cursor for the check.
 It compares local pixel hashes near each segment and label before input and checks
-for changes there after input. If it cannot verify a drawing, it sends no more input,
-takes a fresh picture and asks the planner for a short reply that says what is drawn
-and asks the user what to do. Glide shows step messages in the normal text color. A pixel change
+for changes there after input. If a line or label did not change the picture, the client
+takes a fresh picture, names those places and lets the planner draw the missing parts once
+in each task. If the check fails again, it sends no more input and asks the planner for a short
+reply that says what is drawn and asks the user what to do. Glide shows step messages in the normal text color. A pixel change
 cannot tell the client whether a label is spelled correctly.
+
+A drawing in an editor can start before the model finishes its answer. The host sends each
+complete item of the unfinished answer, and `EarlyDrawing` gives the client one full shape,
+line or label at a time. Each item gets the same control, window, target and confirmation checks
+as a complete plan. An item that fails a check waits for the full answer. The client compares the
+full answer with the inputs that it sent. If they agree, it sends only the remaining inputs. If the
+stream fails or the answer changes, it takes a fresh picture and asks the model to continue from the
+parts that are drawn. The `drawnEarly` field of the step log has the number of early inputs.
 
 When a drawing editor such as Excalidraw is in front and the user asks to draw or
 play there, the planner uses edits in the editor, not overlay marks. For a turn-based
@@ -560,10 +611,23 @@ paper game such as tic-tac-toe, it draws the board, keeps the cell bounds, the c
 contents and its symbol in the session notes, draws the move of the user and its own
 move in one batch, and says the result. Without an editor in front, it plays with
 overlay marks. A new game request draws a new board.
+A game in the session notes does not make each request a move. The planner does another
+request as usual and keeps the game for later.
+
+The planner gets two more rules only when they apply. For a spoken request, it reads the words as
+a transcript that can have wrong words, and uses the most probable meaning, such as "cat" for
+"draw a cut". After an earlier request in the session, it reads short feedback such as "It's too
+big" as a change to its last result, and does not ask the same question again.
+
+After Glide sends an address to the browser, the planner says that the page is open only if the
+latest picture shows its content. An error page counts as not opened. A recording without words
+sends no request. The main process log has one line for it, with the utterance ID and no audio
+or text.
+
 In a browser, background shortcuts with Command or Control, such as Undo or Select All,
-go to the browser menu and not to the page. The planner thus removes its own edits with
-the undo button of the editor, or with a selection box drag and then Delete, which needs
-a confirmation.
+can go to the browser menu and not to the page. The planner thus removes its own edits with
+the undo button of the editor, or with a selection box drag and then Delete with
+`undoable: true`, which needs no confirmation.
 
 An empty Excalidraw board shows welcome buttons where a drawing usually goes. When a
 drawing touches a button, the client first selects the drawing tool, which hides those
@@ -574,16 +638,62 @@ draws the same plan. If a button stays, the client asks the model to plan again.
 Another app can cover the window for a moment. For a drawing, the client waits up to 3 s
 for the same window to come back, before the first input and between the inputs. For other
 steps it checks the window once after the answer. It keeps the answer if the same window
-is in front. If a drawing stops in the middle, the next request to the model lists the
-lines and labels that are not drawn yet. Consent dialogs of the system do not count as the
-front window.
+is in front. If the other window stays in front, the client brings the window of the drawing
+back once for each task. If the window was covered just before the text of a label, the
+client starts that label again, up to 2 times, so it does not type into the wrong tool. If a
+drawing stops in the middle, the next requests to the model list the lines and labels that
+are not drawn yet, until a step draws. The client ignores a label without text. Consent
+dialogs of the system do not count as the front window.
 
-When the front window, a button or a checked area changes before the input of a step,
+A reply sends no input, so it needs a weaker check. A new title of the same window, such as
+an unread count, keeps the reply. A question also stays when another window comes to the
+front. An answer about the screen gets a new look in that case. The session notes name the
+app of each step, so a later request can focus the correct window.
+
+When the front window, its title, a button or a checked area changes before the input of a step,
 the client drops the step and sends no input for it. It then looks again: it clears the
 target, takes a fresh picture and asks the model to continue, with a note that the screen
 changed. It does this up to 2 times for each task, also after an approval. After an
 approval, the new look can only report: it sends no input. The panel shows “The target
 window changed” only when the screen changes again after these 2 new looks.
+
+`screen-assistant-local.ts` reads everyday commands without a model call: scroll, zoom, undo,
+redo, select all, copy, tabs, reload, back, forward, the top or bottom of a page, and opening
+an app. It accepts filler words, counts and several commands in one sentence. Every part must
+be a complete command, or the full request goes to the model. The client finds the window and
+the target of every part before it sends the first input. “Again” repeats the last command.
+Reload, new tab, back, forward and the page ends need a known browser in front. Back and
+Forward use the named button, or the browser shortcut when no button has that name. Opening an app
+focuses its open window or starts an app from the standard Mac folders. Password apps, close
+tab, paste and delete always go to the model. An attached bubble of the same app, such as the
+zoom bubble of a browser, does not stop a command.
+
+Polite words such as “Mm-hmm” or “Okay, thank you” send nothing while Glide works. A sentence that
+has only closing words, such as “Uh uh, never mind” or “Okay, that's enough, thank you”, stops the
+work at once, or closes the reply when Glide is idle (`closesTalk`). It makes no model call and
+keeps the drawings. “Cancel” and “Wait” close only while Glide works, because an idle “Cancel” can
+mean a button on the screen.
+
+In a browser, Undo, Redo and Select all use the page's own button when exactly one has that name.
+Otherwise the client sends the shortcut and compares the window before and after. If nothing
+changed, the model continues, with a note that lists the finished parts.
+
+A single Undo directly after a Glide drawing removes the full drawing. An editor can add
+history entries for the Escape keys that Glide sends, so the number of undos is not known. The
+client repeats Undo until the picture near each drawn part is the same as before the drawing. When
+fewer than 2 parts are visible, it waits for a fresh picture before the next undo, so that it does
+not remove an earlier edit of the user. The client also stops when the Undo button is disabled, after
+as many undos as the drawing had inputs, or when an undo changes nothing. If parts can remain, the
+model continues. If the drawing is no longer visible, Undo is one step.
+
+The client records a drawing before it sends the inputs. After Stop, a refused input or a failed
+check, Undo thus removes the parts that are visible. An edit that the user makes after the drawing
+is newer in the history of the editor, so Undo removes that edit first.
+
+After an input of a model step, the client compares the window region for up to 700 ms. If
+nothing changed, it tells the model not to repeat the input. After 3 such inputs in a row, it
+clears the queue, sends no more input and asks the user how to proceed. When the driver reports
+a stale button, the client reads the button again and presses it one more time.
 
 When a click, scroll or drag of a step points outside the front window, at a window behind
 it, the client brings that window to the front, sends no other input, and asks the model
@@ -610,12 +720,12 @@ Glide requests the Fast tier that the Codex account lists for the model while th
 **Fast mode** setting is on. Glide sends the speed with the thread and the turn.
 It does not change the speed of a chat, a workflow or a Claude request.
 
-On Codex, opening the text field, starting the microphone or
-allowing screen control can prepare an empty thread. This needs a running Codex
+On Codex and Claude, opening the text field, starting the microphone or
+allowing screen control can prepare an empty thread. This needs a running
 provider and a spare client slot. Preparation starts no model turn. It sends no
 user request or picture. If a request arrives during setup, it can wait up to 150 ms
 for the same client. If this wait expires, later requests skip that wait for this
-setup. When Codex accepts a turn, the client can also prepare one empty
+setup. When the provider accepts a turn, the client can also prepare one empty
 thread for the next step while the model answers.
 
 Before it uses a thread once, Glide checks the model, speed and other settings,
@@ -636,8 +746,8 @@ both Glide and an agent ID. An administrator can use Glide on an empty server. O
 need chat access to at least one visible agent. A legacy request with an agent ID still
 requires chat access to that agent. With `screen-assistant-ink-v1`, a drawing can use
 `POST /v1/screen-assistant/ink` instead of the step route. The host sends complete
-marks only to the requesting member and session. The client checks the request ID,
-sequence and marks. With `screen-assistant-reply-v1` on both the request and its
+marks, or complete canvas edits with their mode and summary, only to the requesting member and session. The client checks the request ID,
+sequence, marks and edits. With `screen-assistant-reply-v1` on both the request and its
 event connection, this route can also send an early answer and its position to
 that session. The client ignores a late or duplicate event. A null preview clears
 the early answer. Without this capability, the client waits for the final text.
@@ -653,6 +763,10 @@ a local test receiver. It does not send input to other applications.
 Use `bun scripts/screen-assistant-shapes-e2e.ts` for local drawings and edits,
 `bun scripts/screen-assistant-feedback-e2e.ts` for delayed replies and corrections,
 and `bun scripts/screen-assistant-instant-controls-e2e.ts` for prepared buttons.
+With the development app running, `bun scripts/screen-assistant-reply-pill-e2e.ts --allow-mutations`
+checks how the reply pill opens, changes its size and closes. `--pictures` also saves the frames in
+`.openbot-build/screen-assistant-reply-pill/`. It does not use a model.
+
 With the development app running, `bun scripts/screen-assistant-voice-e2e.ts --allow-mutations`
 uses generated sound and a test transcriber. The test does not use a microphone.
 `bun scripts/screen-assistant-response-e2e.ts --allow-mutations` measures a local
@@ -804,6 +918,10 @@ A probability of at least 0.7 can end the turn after 400 ms of quiet. The config
 The first check after the process starts also loads the model. A check has 30 seconds, as the speech
 check has, so a slow load does not stop the process and unload the dictation model. The renderer does
 not wait for the answer and ignores one that comes after the pause.
+The computer can move the memory of the dictation model to disk after a pause of some seconds. The
+first transcription is then 1 to 2 seconds slower. When speech starts with local dictation, the
+renderer calls `prepareModel` again. If the last transcription ended more than 6 seconds ago, the
+service sends 0.3 seconds of silence to the loaded model, so it is ready when the speech ends.
 The quick control limits this pause to 650 ms. With local dictation in Glide,
 a short command that fits in the buffer uses the original samples. If the buffer does
 not contain the full command, the app uses the regular recording. In both cases the

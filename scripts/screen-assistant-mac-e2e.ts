@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import { load } from "koffi";
 import { generateTextWithoutTools } from "../src/backend/agent/profile-generation";
 import {
-  screenAssistantOutput,
+  SCREEN_ASSISTANT_OUTPUT,
   screenAssistantPrompt,
   withAssistantImage,
 } from "../src/backend/agent/screen-assistant-model";
@@ -218,7 +218,7 @@ async function chooseButton() {
         undefined,
         "screen",
         paths,
-        screenAssistantOutput(prompt),
+        SCREEN_ASSISTANT_OUTPUT,
       );
     }),
   );

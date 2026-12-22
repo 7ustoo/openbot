@@ -1,5 +1,7 @@
 import {
   type ChatWindowTarget,
+  GLIDE_ENTRY_HEIGHT,
+  GLIDE_TOOLBAR_HEIGHT,
   type GlideTarget,
   type GlideWorkspace,
   type GlobalShortcutKey,
@@ -41,9 +43,8 @@ const GLIDE_REOPEN_LIMIT_MS = 3_000;
 const DRAFT_LIFETIME_MS = 60_000;
 const SESSION_PANEL = { width: 432, height: 360 };
 const COMPACT_PANEL = { width: 380, height: 128 };
-const QUICK_PANEL = { width: 376, height: 60 };
-const QUICK_CONTROLS = { width: 376, height: 192 };
-const GLIDE_ENTRY_HEIGHT = 56;
+const QUICK_PANEL = { width: 336, height: GLIDE_TOOLBAR_HEIGHT };
+const QUICK_CONTROLS = { width: 336, height: 184 };
 
 type ScreenAskDisplay = Pick<Display, "id" | "label" | "scaleFactor" | "bounds" | "workArea">;
 

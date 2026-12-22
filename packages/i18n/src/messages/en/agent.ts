@@ -72,6 +72,7 @@ export const messages = defineMessages("agent", {
   "agent.screenAsk.live.clear": "Clear drawings and reply",
   "agent.screenAsk.live.queue": "Queue request",
   "agent.screenAsk.live.approve": "Confirm",
+  "agent.screenAsk.live.approveByVoice": "Say “Yes” or “No”",
   "agent.screenAsk.live.displayConfirm": "Let {agent} on {server} see and control “{display}”?",
   "agent.screenAsk.live.displayDetail":
     "While access is on, OpenBot can check this display for changes on your computer, even between tasks. During a task, OpenBot can send repeated images of this entire display to the server and model. It can click, type and open apps. The microphone uses your dictation service when it is on. Close the control to end access.",
@@ -81,7 +82,6 @@ export const messages = defineMessages("agent", {
   "agent.screenAsk.live.drawing": "Drawing on the screen",
   "agent.screenAsk.live.checking": "Checking the screen",
   "agent.screenAsk.live.heard": "Yes, I can hear you.",
-  "agent.screenAsk.live.usePointer": "This click moves your mouse pointer. Allow it once? {action}",
   "agent.screenAsk.live.stopWord": "Stop",
   "agent.screenAsk.arrow": "Arrow",
   "agent.screenAsk.box": "Box",

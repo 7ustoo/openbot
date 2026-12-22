@@ -240,6 +240,12 @@ export function replyRegions({ width, height, bgra }: ScreenAskImage, display: R
   return regions.sort((a, b) => b.width * b.height - a.width * a.height).slice(0, SCREEN_REPLY_REGION_LIMIT);
 }
 
+const DIGEST_LENGTH = 160;
+
+function isDigest(reply: string) {
+  return reply.length > DIGEST_LENGTH || reply.trim().includes("\n");
+}
+
 export function screenReplyLayout(
   plan: Pick<AssistantPlan, "reply" | "replyPosition" | "marks">,
   avoid: Rectangle[] | undefined,
@@ -248,6 +254,9 @@ export function screenReplyLayout(
   point?: Point,
 ) {
   const position = requested ?? (point ? pointedReplyPosition(point, plan.replyPosition) : plan.replyPosition);
+  const chosenByModel = !requested && !point && !plan.marks?.length;
+  if (chosenByModel && position?.kind === "near" && plan.reply && isDigest(plan.reply))
+    return { replyPosition: undefined };
   if (!avoid || !plan.reply || (!position && !plan.marks?.length)) return { replyPosition: position };
   if (requested || position?.kind !== "near" || position.side) return { replyPosition: position, avoid };
   const left = (position.x * display.width) / 1000;

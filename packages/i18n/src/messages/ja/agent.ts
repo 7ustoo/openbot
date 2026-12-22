@@ -72,6 +72,7 @@ export const messages = {
   "agent.screenAsk.live.clear": "描画と回答を消去",
   "agent.screenAsk.live.queue": "リクエストをキューに追加",
   "agent.screenAsk.live.approve": "確認",
+  "agent.screenAsk.live.approveByVoice": "「はい」か「いいえ」と話してください",
   "agent.screenAsk.live.displayConfirm": "{server} の {agent} に画面「{display}」の表示と操作を許可しますか？",
   "agent.screenAsk.live.displayDetail":
     "アクセスが有効な間は、タスクの合間でも OpenBot がこの画面の変化をお使いのコンピュータ上で確認できます。タスク中、OpenBot はこの画面全体の画像をサーバーとモデルに繰り返し送信できます。クリック、文字入力、アプリの起動もできます。マイクをオンにすると、設定した音声入力サービスを使用します。操作パネルを閉じるとアクセスが終了します。",
@@ -82,7 +83,6 @@ export const messages = {
   "agent.screenAsk.live.drawing": "画面に描画しています",
   "agent.screenAsk.live.checking": "画面を確認しています",
   "agent.screenAsk.live.heard": "はい、聞こえています。",
-  "agent.screenAsk.live.usePointer": "このクリックでマウスポインターが移動します。今回だけ許可しますか？ {action}",
   "agent.screenAsk.live.stopWord": "停止",
   "agent.screenAsk.arrow": "矢印",
   "agent.screenAsk.box": "四角形",

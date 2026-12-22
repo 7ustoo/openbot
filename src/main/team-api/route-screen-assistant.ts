@@ -15,6 +15,7 @@ import {
   type ScreenAssistantPreparation,
   type ScreenAssistantPreviewEvent,
   type ScreenAssistantStep,
+  screenAssistantEditsText,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { isFixedSourceText, sourceText } from "@openbot/i18n/source";
 import { runCauseEffect } from "../../backend/effect-boundary";
@@ -32,6 +33,16 @@ function inkObserver(
 ) {
   let sequence = 0;
   const active = () => !context.response.destroyed && !context.response.writableEnded && permitted();
+  const sendInk = (text: string) => {
+    if (!active()) return;
+    sequence++;
+    send({
+      type: "screen-assistant-ink",
+      requestId,
+      sequence,
+      text: text.length <= SCREEN_ASSISTANT_REPLY_LIMIT ? text : "",
+    });
+  };
   return observeInk({
     size: { width, height },
     reply: context.capabilities.has(SCREEN_ASSISTANT_REPLY_CAPABILITY)
@@ -41,17 +52,8 @@ function inkObserver(
           send({ type: "screen-assistant-reply", requestId, sequence, preview });
         }
       : undefined,
-    show: (marks) => {
-      if (!active()) return;
-      const text = marks.length ? JSON.stringify({ mode: "done", marks }) : "";
-      sequence++;
-      send({
-        type: "screen-assistant-ink",
-        requestId,
-        sequence,
-        text: text.length <= SCREEN_ASSISTANT_REPLY_LIMIT ? text : "",
-      });
-    },
+    show: (marks) => sendInk(marks.length ? JSON.stringify({ mode: "done", marks }) : ""),
+    edits: (_plan, answer) => sendInk(answer && screenAssistantEditsText(answer)),
   });
 }
 
