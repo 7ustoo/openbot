@@ -20,7 +20,11 @@ import {
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Exit, Result } from "effect";
-import { readAgentInstructionsFile, saveAgentInstructionsFile } from "../backend/agent/workspace-instructions";
+import {
+  AgentInstructionsFileRefused,
+  readAgentInstructionsFile,
+  saveAgentInstructionsFile,
+} from "../backend/agent/workspace-instructions";
 import { parseStoredJson, writeJsonFileAtomically } from "../backend/atomic-json-file";
 import { writeTreeEffect } from "./agent-archive";
 import type { AgentImportAgents, AgentImportSkills } from "./agent-import-service";
@@ -317,6 +321,8 @@ export class HermesImportService {
     const name = agent.name.replace(/\s+/gu, " ").trim();
     const rule = `# Identity\n\n- Your name is ${name}. It replaces any name from the global instructions. Always introduce yourself as ${name}.\n`;
     const text = file.text.trim() ? `${file.text.trimEnd()}\n\n${rule}` : rule;
+    if (text.length > INPUT_LIMITS.agentInstructionsFile)
+      return yield* new AgentInstructionsFileRefused({ reason: "too-large" });
     const saved = this.agents.instructionsSaving(agent.id, text);
     yield* saveAgentInstructionsFile(agent.workspacePath, text, file.text).pipe(
       Effect.onExit((exit) => Effect.sync(() => saved(Exit.isSuccess(exit)))),

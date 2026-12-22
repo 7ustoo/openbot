@@ -1,11 +1,14 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { type AgentSummary, DEFAULT_AGENT_DEFAULTS } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { developerInstructions } from "../src/backend/agent/developer-instructions";
 import { type HermesImportAgents, HermesImportService } from "../src/main/hermes-import-service";
+import { makeCodexHome } from "./codex-agent-harness";
 
 const REPO = resolve(import.meta.dirname, "..");
 const OUT = join(REPO, ".openbot-build/hermes-import-name-e2e");
@@ -193,11 +196,22 @@ async function main() {
     const hermesText = await instructions(hermesAgent);
     check("Hermes: a second import adds no second name line", count(hermesText, "Your name is") === 1, hermesText);
 
+    const longRules = `# Style\n\n- ${"x".repeat(INPUT_LIMITS.agentInstructionsFile - 20)}\n`;
+    await writeFile(join(nova.workspacePath, "AGENTS.md"), longRules);
+    const third = await importAll(service, hermes);
+    check(
+      "Nova: an Instructions file at the size limit stays unchanged and the import shows a warning",
+      (await instructions(nova)) === longRules && third.agents.length === 3 && third.warnings.length === 1,
+      third.warnings.join(" | "),
+    );
+
     if (process.argv.includes("--codex")) {
       const codexHome = join(homedir(), ".cache", `openbot-hermes-name-${process.pid}`);
+      const ownCodexHome = process.env.CODEX_HOME ?? join(homedir(), ".codex");
       await mkdir(codexHome, { recursive: true });
       try {
-        const config = await readFile(join(process.env.CODEX_HOME ?? join(homedir(), ".codex"), "config.toml"), "utf8");
+        if (existsSync(join(ownCodexHome, "auth.json"))) await makeCodexHome(codexHome);
+        const config = await readFile(join(ownCodexHome, "config.toml"), "utf8").catch(() => "");
         await writeFile(
           join(codexHome, "config.toml"),
           `developer_instructions = '''\n${openBotPrompt(hermesAgent)}'''\n${config}`,
