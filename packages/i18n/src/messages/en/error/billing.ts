@@ -49,7 +49,7 @@ export const messages = defineMessages("error.billing", {
   "error.billing.mediaResultUnavailable": "The result of this generation is not available now. Try again later.",
   "error.billing.mediaSignInRequired": "Sign in or use a server to generate with credits.",
   "error.billing.mediaServerReconnect":
-    "OpenBot could not verify this server. The server owner must reconnect it to use credits.",
+    "OpenBot could not verify this server. The server owner must reconnect it before using credits.",
   "error.billing.licenseOneUser": "This license is for 1 user. Change it to Team to add users.",
   "error.billing.licensePlanChange": "This license cannot change to that plan. Cancel it and buy the new plan.",
   "error.billing.noLicense": "This account has no license.",

@@ -2884,14 +2884,13 @@ export async function createApplicationServices({
           return Effect.succeed("unavailable" as const);
         return host.register().pipe(
           Effect.as("registered" as const),
-          Effect.catch((failure) =>
-            isHostRemovedRefusal(failure.cause)
-              ? Effect.succeed("removed" as const)
-              : Effect.sync(() => {
-                  logger.warn("The host could not be registered for media.", toLogValue(failure.cause));
-                  return "unavailable" as const;
-                }),
-          ),
+          Effect.catch((failure) => {
+            if (isHostRemovedRefusal(failure.cause)) return Effect.succeed("removed" as const);
+            return Effect.sync(() => {
+              logger.warn("The host could not be registered for media.", toLogValue(failure.cause));
+              return "unavailable" as const;
+            });
+          }),
         );
       },
     }),
