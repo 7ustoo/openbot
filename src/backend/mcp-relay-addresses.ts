@@ -13,7 +13,7 @@ export interface McpRelayAddress {
 
 export class McpRelayAddresses {
   #listening: Promise<{ server: Server; url: string }> | null = null;
-  readonly #idle = new Map<string, { launch: string; token: string }>();
+  readonly #newest = new Map<string, { launch: string; token: string; idle: boolean }>();
   readonly #serving = new Map<string, RequestListener>();
 
   readonly claim = Effect.fn("McpRelayAddresses.claim")(function* (
@@ -30,10 +30,11 @@ export class McpRelayAddresses {
         }),
       ),
     );
-    const idle = this.#idle.get(owner);
-    this.#idle.delete(owner);
-    const reused = idle?.launch === launch;
-    const token = reused ? idle.token : randomBytes(32).toString("base64url");
+    const last = this.#newest.get(owner);
+    const reused = last?.idle === true && last.launch === launch;
+    const claimed = { launch, token: reused ? last.token : randomBytes(32).toString("base64url"), idle: false };
+    const { token } = claimed;
+    this.#newest.set(owner, claimed);
     return {
       url,
       token,
@@ -43,7 +44,7 @@ export class McpRelayAddresses {
       },
       release: (reusable) => {
         this.#serving.delete(token);
-        if (reusable && this.#listening === listening) this.#idle.set(owner, { launch, token });
+        claimed.idle = reusable;
       },
     };
   });
@@ -53,7 +54,7 @@ export class McpRelayAddresses {
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     const listening = this.#listening;
     this.#listening = null;
-    this.#idle.clear();
+    this.#newest.clear();
     this.#serving.clear();
     if (!listening) return;
     yield* providerCall(async () => {

@@ -14,7 +14,8 @@ import { openCodeLab } from "./provider-fakes/opencode-lab";
 const OUT = resolve(import.meta.dirname, "../.openbot-build/opencode-mcp-address-reuse");
 const NOTES_SERVER = `
 const { existsSync } = require("node:fs");
-if (!existsSync(process.argv[2])) process.exit(1);
+const [flag, failure] = process.argv.slice(2);
+if (!existsSync(flag) && failure === "start") process.exit(1);
 require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
   const { id, method, params } = JSON.parse(line);
   if (id === undefined) return;
@@ -23,7 +24,7 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (l
     "tools/list": () => ({ tools: [{ name: "add", description: "Add a note.", inputSchema: { type: "object", properties: {} } }] }),
     "tools/call": () => ({ content: [{ type: "text", text: "note saved" }] }),
   }[method];
-  const answer = result ? { result: result() } : { error: { code: -32601, message: "Method not found" } };
+  const answer = result && (method !== "tools/list" || existsSync(flag)) ? { result: result() } : { error: { code: -32601, message: "Method not found" } };
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, ...answer }) + "\\n");
 });
 `;
@@ -53,14 +54,15 @@ async function checkAddresses() {
   assert.equal(await status(first.url, first.token), 204);
   const parallel = await claim("a");
   assert.notEqual(parallel.token, first.token, "Two open servers must not share a token.");
-  parallel.release(false);
+  parallel.serve((_request, response) => response.writeHead(204).end());
+  parallel.release(true);
   first.release(true);
-  assert.equal(await status(first.url, first.token), 401, "A closed server must refuse its token.");
+  assert.equal(await status(first.url, parallel.token), 401, "A closed server must refuse its token.");
   const again = await claim("a");
-  assert.deepEqual([again.url, again.token], [first.url, first.token], "The same launch must keep its address.");
+  assert.deepEqual([again.url, again.token], [first.url, parallel.token], "The newest server must keep its address.");
   again.release(true);
   const changed = await claim("b");
-  assert.notEqual(changed.token, first.token, "Other launch settings must get a new token.");
+  assert.notEqual(changed.token, again.token, "Other launch settings must get a new token.");
   changed.release(false);
   const afterFailure = await claim("b");
   assert.notEqual(afterFailure.token, changed.token, "A server that did not start must get a new token.");
@@ -83,13 +85,13 @@ try {
   await checkAddresses();
   const program = join(lab.root, "notes.cjs");
   await writeFile(program, NOTES_SERVER);
-  const server = (name: string, flag: string): McpServerConfig => ({
+  const server = (name: string, flag: string, failure = "start"): McpServerConfig => ({
     id: name,
     name,
     transport: "stdio",
     enabled: true,
     command: "node",
-    args: [program, flag],
+    args: [program, flag, failure],
     env: [],
     envPassthrough: [],
     workingDirectory: "",
@@ -152,6 +154,13 @@ try {
   await use(third, "b", "server that does not start", [/Unknown tool/, /thread=/]);
   await writeFile(late, "");
   await use(third, "b", "server that starts later", works);
+  await lab.stop(third);
+
+  const listed = join(lab.root, "listed");
+  const fourth = lab.open(host, [server("notes", listed, "tools/list")]);
+  await use(fourth, "c", "server that cannot list its tools", [/Unknown tool/, /thread=/]);
+  await writeFile(listed, "");
+  await use(fourth, "c", "server that lists its tools later", works);
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

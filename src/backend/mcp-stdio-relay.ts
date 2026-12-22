@@ -65,6 +65,8 @@ interface Handshake {
 interface ServerOutput {
   transport: StreamableHTTPServerTransport | null;
   pending: Set<RequestId>;
+  listing: Set<RequestId>;
+  onListed: () => void;
   own: Map<RequestId, OwnAnswer>;
   handshake: Handshake | null;
   kept: boolean;
@@ -111,6 +113,10 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
     const output: ServerOutput = {
       transport,
       pending: new Set(),
+      listing: new Set(),
+      onListed: () => {
+        addressWorks = true;
+      },
       own: new Map(),
       handshake: null,
       kept: false,
@@ -188,7 +194,10 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       }
       live ??= launchServer(transport);
       const output = live.output;
-      if (isJSONRPCRequest(message)) output.pending.add(message.id);
+      if (isJSONRPCRequest(message)) {
+        output.pending.add(message.id);
+        if (message.method === "tools/list") output.listing.add(message.id);
+      }
       if (initialize && !output.handshake)
         output.handshake = {
           request: initialize.id,
@@ -196,10 +205,7 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
           client: handshakeClient(initialize),
           answer: null,
         };
-      if (isJSONRPCNotification(message) && message.method === "notifications/initialized") {
-        live.initialized = true;
-        addressWorks = true;
-      }
+      if (isJSONRPCNotification(message) && message.method === "notifications/initialized") live.initialized = true;
       live.child.stdin?.write(serializeMessage(message));
     };
     const settleAbandonedStart = (entry: RunningServer) => {
@@ -429,6 +435,7 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
           continue;
         }
         output.pending.delete(message.id);
+        if (output.listing.delete(message.id) && isJSONRPCResultResponse(message)) output.onListed();
         const handshake = output.handshake;
         if (handshake && !handshake.answer && message.id === handshake.request) {
           handshake.answer = message;

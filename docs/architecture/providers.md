@@ -1042,9 +1042,11 @@ holds the write lock, and the other processes lose a write after a wait of 5 s (
 idle OpenCode client: `AcpAgentClient` takes a bridge and the relay addresses (`mcp-relay-addresses.ts`)
 at its start and parks them at its stop. Two running clients never share them. The port stays open and
 refuses the token while no session of the directory is open. A stdio server gets a new token when its
-command, arguments, environment or folder changes, or when it did not start: OpenCode does not connect
-again to a server that failed with the same settings. Nothing is saved on disk, so an OpenBot restart
-adds one list for each directory and server.
+command, arguments, environment or folder changes, or when it did not list its tools: OpenCode does not
+connect again to a server that failed with the same settings. Nothing is saved on disk, so an OpenBot
+restart adds one list for each directory and server. When a stdio server gets new tools between two
+sessions with the same settings, OpenCode shows them after the first call of that server, after a
+Reconnect, or after it unloads the directory.
 
 `opencode-tool-list-cleanup.ts` removes the lists that earlier versions left. This is the only write of
 OpenBot to `opencode.db`. It runs one time for each OpenBot start, in a worker thread, when the first
