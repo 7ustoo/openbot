@@ -36,6 +36,7 @@ import {
   type WorkflowSummary,
   type WorkflowTriggerState,
   type WorkflowVersion,
+  workflowApprovalsBefore,
   workflowCatalogProvider,
   workflowFixedCatalogModel,
   workflowGitHubTriggerRepositories,
@@ -469,7 +470,10 @@ export function mockWorkflows(
     const stepNodes = graph.nodes.filter((node) => isWorkflowStepKind(node.kind)).map((node) => node.id);
     const from = input.fromNodeId;
     if (from !== undefined && !stepNodes.includes(from)) throw new Error(sourceText("error.workflow.nodeMissing"));
-    const scope = from === undefined ? new Set(stepNodes) : reach(graph, from);
+    const scope =
+      from === undefined
+        ? new Set(stepNodes)
+        : new Set([from, ...workflowApprovalsBefore(graph, from)].flatMap((id) => [...reach(graph, id)]));
     const number = [...runs.values()].filter((entry) => entry.run.workflowId === input.workflowId).length + 1;
     const triggerNodeId =
       from !== undefined && graph.nodes.find((node) => node.id === from)?.kind === "trigger" ? from : null;

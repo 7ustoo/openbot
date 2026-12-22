@@ -97,6 +97,24 @@ const SECOND_TRIGGER = doneInputLoop({
 });
 const PROMPT_INPUT = doneInputLoop({ id: "side", kind: "prompt", at: { x: 0, y: 300 }, fields: { text: "Notes" } });
 
+const SIDE_APPROVAL: WorkflowGraph = {
+  nodes: [
+    { id: "start", kind: "trigger", at: { x: 0, y: 0 }, fields: { trigger: "manual" } },
+    { id: "draft", kind: "llm", at: { x: 300, y: 0 }, fields: { prompt: "Write the draft" } },
+    { id: "gate", kind: "approval", at: { x: 600, y: 0 }, fields: { question: "Send?" } },
+    { id: "send", kind: "output", at: { x: 900, y: 0 }, fields: { target: "notify" } },
+    { id: "check", kind: "approval", at: { x: 600, y: 300 }, fields: { question: "Again?" } },
+  ],
+  edges: [
+    { id: "start>draft", from: "start", to: "draft", type: "text" },
+    { id: "draft>gate", from: "draft", to: "gate", type: "text" },
+    { id: "gate>send", from: "gate", to: "send", type: "text" },
+    { id: "draft>check", from: "draft", to: "check", type: "text" },
+    { id: "check>draft", from: "check", to: "draft", type: "text" },
+  ],
+  strokes: [],
+};
+
 const directory = await mkdtemp(join(tmpdir(), "openbot-workflow-loop-"));
 const database = new OpenBotDatabase(directory);
 let service: WorkflowsHandle | null = null;
@@ -113,7 +131,10 @@ async function open() {
       turnAnswer: () => null,
       sendHandoff: () => Effect.fail({ cause: new Error("No agent step runs in this test.") }),
       stopDelivery: () => Effect.void,
-      generateText: () => Effect.fail({ message: "No model step runs in this test." }),
+      generateText: (request) =>
+        request.prompt.includes("Write the draft")
+          ? Effect.succeed("Draft")
+          : Effect.fail({ message: "No other model step runs in this test." }),
       notify: (notice) => {
         if (notice.kind === "output") report.outputs.push(notice.text);
       },
@@ -351,6 +372,29 @@ try {
       promptSteps.some((each) => each.nodeId === "fix" && each.attempt === 2 && each.status === "skipped"),
     { promptApproved, steps: promptSteps.map((each) => `${each.nodeId}:${each.attempt}:${each.status}`) },
   );
+
+  const sideGate = await saveGraph(workflows, "side approval", SIDE_APPROVAL);
+  const sideFull = (await runCauseEffect(workflows.startRun({ workflowId: sideGate, requestId: "side-gate-1" }))).run;
+  for (let index = 0; index < 2; index += 1) {
+    step = await waiting(workflows, sideFull.id);
+    await runCauseEffect(workflows.decide({ stepId: step.id, approved: true }));
+  }
+  await waiting(workflows, sideFull.id);
+  await runCauseEffect(workflows.stopRun(sideFull.id));
+  const sentBefore = report.outputs.length;
+  const fromCheck = (
+    await runCauseEffect(workflows.startRun({ workflowId: sideGate, requestId: "side-gate-2", fromNodeId: "check" }))
+  ).run;
+  step = await waiting(workflows, fromCheck.id);
+  const fromCheckSteps = (await runCauseEffect(workflows.run(fromCheck.id))).steps;
+  check(
+    "a run from a loop step asks only at that step; an approval on a side branch does not ask again or send",
+    step.nodeId === "check" &&
+      !fromCheckSteps.some((each) => each.nodeId === "gate" && each.status === "approval") &&
+      report.outputs.length === sentBefore,
+    { steps: fromCheckSteps.map((each) => `${each.nodeId}:${each.attempt}:${each.status}`), outputs: report.outputs },
+  );
+  await runCauseEffect(workflows.stopRun(fromCheck.id));
 
   report.passed = true;
 } catch (error) {

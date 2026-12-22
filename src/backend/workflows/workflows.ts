@@ -1791,6 +1791,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
           earlier: ReadonlyMap<string, StoredWorkflowStep> = withoutApprovedAnswers(
             detail.graph,
             runs.latestDone(detail.summary.id),
+            from && from.kind !== "trigger" ? from.id : null,
           ),
         ) {
           const start = {

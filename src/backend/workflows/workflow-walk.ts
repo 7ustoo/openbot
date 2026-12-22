@@ -13,6 +13,7 @@ import {
   type WorkflowMediaSpecs,
   type WorkflowNode,
   type WorkflowStepSource,
+  workflowApprovalsBefore,
   workflowLoopEdges,
 } from "@openbot/contracts/ipc";
 import { redactText } from "@openbot/logging";
@@ -88,10 +89,12 @@ export function runScope(
 export function withoutApprovedAnswers(
   graph: WorkflowGraph,
   answered: ReadonlyMap<string, StoredWorkflowStep>,
+  fromNodeId: string | null,
 ): Map<string, StoredWorkflowStep> {
+  if (fromNodeId === null) return new Map(answered);
   const loops = workflowLoopEdges(graph.nodes, graph.edges);
   const next = outgoing(graph.edges.filter((edge) => !loops.has(edge.id)));
-  const approved = new Set(graph.nodes.flatMap((node) => (node.kind === "approval" ? [...reach(node.id, next)] : [])));
+  const approved = new Set(workflowApprovalsBefore(graph, fromNodeId).flatMap((id) => [...reach(id, next)]));
   return new Map([...answered].filter(([id]) => !approved.has(id)));
 }
 
