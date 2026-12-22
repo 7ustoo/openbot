@@ -530,6 +530,8 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
           summary.concurrency?.mode === "parallel"
             ? (summary.concurrency.limit ?? WORKFLOW_CONCURRENCY_DEFAULT_LIMIT)
             : 1;
+        const capsGitHub = (summary: WorkflowSummary): boolean =>
+          concurrencyMode(summary) !== "skip" && store.concurrencyChosen(summary.id);
         const openRunCount = (workflowId: string) =>
           runs.openRuns().filter((candidate) => candidate.workflowId === workflowId).length;
         const runItemText = (run: StoredWorkflowRun): string | undefined => {
@@ -2292,8 +2294,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
         const startWaiting = Effect.fn("Workflows.startWaiting")(function* (workflowId: string) {
           const detail = store.detail(workflowId);
           if (detail?.summary.paused) return;
-          const capped =
-            detail?.summary.concurrency?.mode === "queue" || detail?.summary.concurrency?.mode === "parallel";
+          const capped = detail !== null && capsGitHub(detail.summary);
           for (const delivery of github.waiting(workflowId)) {
             if (github.runOpen(workflowId, delivery.item)) continue;
             if (capped && detail && openRunCount(workflowId) >= runLimit(detail.summary)) break;
@@ -2364,8 +2365,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
                 }
                 const payload = workflowGitHubPayload(node.id, input.deliveryId, event, facts, delivery.receivedAt);
                 const detail = yield* attempt(() => store.detail(workflowId));
-                const capped =
-                  detail?.summary.concurrency?.mode === "queue" || detail?.summary.concurrency?.mode === "parallel";
+                const capped = detail !== null && (yield* attempt(() => capsGitHub(detail.summary)));
                 if (
                   github.itemBusy(workflowId, facts.item) ||
                   (capped && detail && openRunCount(workflowId) >= runLimit(detail.summary))
