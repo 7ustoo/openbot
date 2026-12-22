@@ -78,14 +78,18 @@ export function AnswerAction(props: { id: string; field: AnswerKey; locked: bool
 
 export function CheckOffer(props: { id: string; locked: boolean }) {
   const board = useBoard();
+  const available = () => board.catalogs().answers === true && !props.locked && board.answerNames(props.id).length > 0;
+  return (
+    <Show when={available()}>
+      <CheckOfferButton id={props.id} />
+    </Show>
+  );
+}
+
+function CheckOfferButton(props: { id: string }) {
   const { t } = useText();
   const [open, setOpen] = createSignal(false);
   const [check] = useAnswerText(() => props.id, WORKFLOW_CHECK_FIELD);
-  const offered = () =>
-    board.catalogs().answers === true &&
-    !props.locked &&
-    (open() || check().trim() === "") &&
-    board.answerNames(props.id).length > 0;
   let trigger: HTMLButtonElement | undefined;
   let node: HTMLElement | null = null;
   const keepFocus = () => {
@@ -94,8 +98,13 @@ export function CheckOffer(props: { id: string; locked: boolean }) {
     if (kept && active.closest(".wfn-answer-popover") === null) return;
     (trigger?.isConnected ? trigger : node)?.focus({ preventScroll: true });
   };
+  const change = (next: boolean) => {
+    if (next) node = trigger?.closest<HTMLElement>("[data-node-id]") ?? null;
+    setOpen(next);
+    if (!next) requestAnimationFrame(keepFocus);
+  };
   return (
-    <Show when={offered()}>
+    <Show when={open() || check().trim() === ""}>
       <Button
         class="wfn-check-offer"
         variant="ghost"
@@ -105,10 +114,7 @@ export function CheckOffer(props: { id: string; locked: boolean }) {
         ref={(element: HTMLButtonElement) => {
           trigger = element;
         }}
-        onClick={() => {
-          node = trigger?.closest<HTMLElement>("[data-node-id]") ?? null;
-          setOpen((current) => !current);
-        }}
+        onClick={() => change(!open())}
       >
         <ListChecks aria-hidden="true" />
         {t("workflow.check.offer")}
@@ -116,12 +122,9 @@ export function CheckOffer(props: { id: string; locked: boolean }) {
       <AnswerPopover
         id={props.id}
         field={WORKFLOW_CHECK_FIELD}
-        locked={props.locked}
+        locked={false}
         open={open()}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) requestAnimationFrame(keepFocus);
-        }}
+        onOpenChange={change}
         anchor={() => trigger}
         focusField
       />
