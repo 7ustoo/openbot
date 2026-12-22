@@ -176,15 +176,17 @@ try {
       leadAgentId: "lead",
     }),
   );
-  const routine = routines.create({
-    channelId,
-    name: "Daily",
-    instruction: "Collect results",
-    active: true,
-    timezone: "UTC",
-    schedule: { kind: "daily", time: "09:00" },
-    limitPolicy: "skip",
-  });
+  const createRoutine = () =>
+    routines.create({
+      channelId,
+      name: "Daily",
+      instruction: "Collect results",
+      active: true,
+      timezone: "UTC",
+      schedule: { kind: "daily", time: "09:00" },
+      limitPolicy: "skip",
+    });
+  const routine = createRoutine();
   async function begin() {
     const next = routines.nextDueAt();
     assert(next);
@@ -334,6 +336,7 @@ try {
     for (let turn = 0; turn < 50; turn++) await new Promise((done) => setImmediate(done));
   };
 
+  const oldParents: ChannelTask[] = [];
   for (const order of ["before", "after"] as const) {
     limited = order === "before";
     const late = await begin();
@@ -347,6 +350,9 @@ try {
     }
     await skippedChild(late.parent);
     if (order === "before") await late.lead.finish();
+    const oldParent = channels.store.task(channelId, late.parent.id);
+    assert.equal(oldParent?.state, "waiting");
+    oldParents.push(oldParent);
     leadLimited = true;
     await sibling.finish();
     await until(() => (channels.store.task(channelId, late.parent.id)?.state === "cancelled" ? true : undefined));
@@ -356,6 +362,14 @@ try {
     assert.equal(assignments().length, before, "A skipped run started again after the limit reset.");
   }
   checks.push("A lead that is also at its limit does not run late");
+
+  save(...oldParents);
+  const turnsBefore = assignments().length;
+  await runCauseEffect(channels.recover());
+  await wake();
+  assert.equal(assignments().length, turnsBefore, "Recovery started a turn for an old skipped run.");
+  for (const { id } of oldParents) assert.equal(channels.store.task(channelId, id)?.state, "cancelled");
+  checks.push("Recovery closes old skipped runs with a finished subtask and starts no turn");
 
   const both = await begin();
   await both.assign("limited");
@@ -473,6 +487,33 @@ try {
     assert.equal(visiblePeerChannels(channels, { id: "member", role: "owner" }, new Set())[0]?.openTasks, 0);
   }
   checks.push("Work that ends after its root was cancelled does not wait or start again");
+
+  limited = true;
+  const working = await begin();
+  await working.assign("limited");
+  await skippedChild(working.parent);
+  routines.delete({ channelId, routineId: routine.id });
+  await working.lead.finish();
+  assert.deepEqual(statesOf(working.parent), [
+    ["lead", "cancelled"],
+    ["limited", "cancelled"],
+  ]);
+  save(stale);
+  await runCauseEffect(channels.recover());
+  assert.equal(channels.store.task(channelId, stale.id)?.state, "cancelled");
+
+  const next = createRoutine();
+  const live = await begin();
+  await live.assign("limited");
+  await skippedChild(live.parent);
+  await live.assign("other");
+  const survivor = await start("other");
+  await live.lead.finish();
+  routines.delete({ channelId, routineId: next.id });
+  await survivor.finish();
+  await (await start("lead")).finish();
+  assert.equal(channels.store.task(channelId, live.parent.id)?.state, "completed");
+  checks.push("Deleting the routine does not leave a skipped run waiting");
   assert.deepEqual(errors, []);
   mkdirSync(output, { recursive: true });
   writeFileSync(join(output, "report.json"), JSON.stringify({ checks }, null, 2));

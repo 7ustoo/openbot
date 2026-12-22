@@ -2631,7 +2631,7 @@ export class ChannelService {
       });
       if (!ready || dependencies.length === parent.dependencies.length || !this.hooks.cancelledRoutine?.(parent))
         continue;
-      if (dependencies.some((childId) => !turn.awaitedTaskIds.includes(childId))) {
+      if (!recovering && dependencies.some((childId) => !turn.awaitedTaskIds.includes(childId))) {
         changes.set(id, { ...parent, dependencies, state: "queued", revision: parent.revision + 1 });
       } else {
         changes.set(id, cancelSkippedTask(parent));

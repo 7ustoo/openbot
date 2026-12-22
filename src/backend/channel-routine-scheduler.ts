@@ -5,6 +5,7 @@ import {
   type ChannelRoutineRunStatus,
   type ChannelTask,
   type CreateChannelRoutineInput,
+  channelRoutineRequest,
   channelRunStatusForTasks,
   type DeleteChannelRoutineInput,
   type ListChannelRoutineRunsInput,
@@ -175,7 +176,10 @@ export class ChannelRoutineScheduler implements RoutineDueSource {
   }
 
   cancelledRun(channelId: string, requestMessageId: string): boolean {
-    return this.#cancelledRunFor(channelId, requestMessageId) !== null;
+    if (this.#routines.runForRequest(requestMessageId))
+      return this.#cancelledRunFor(channelId, requestMessageId) !== null;
+    const request = this.#channels.store.message(channelId, requestMessageId);
+    return request !== null && channelRoutineRequest(request, []) !== null;
   }
 
   #cancelledRunFor(channelId: string, requestMessageId: string): ChannelRoutineRun | null {
