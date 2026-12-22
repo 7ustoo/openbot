@@ -72,7 +72,6 @@ export function SettingsKeyboardTab(props: { selectMount?: HTMLElement | undefin
       hiddenCommands={GLIDE_TAB_COMMANDS}
       onChange={(command, key) => {
         if (command === "askScreen") screenShortcut.change(key);
-        else if (command === "screenMode") modeShortcut.change(key);
         else if (command === "readSelection") selectionShortcut.change(key);
         else setShortcut(command, key);
       }}

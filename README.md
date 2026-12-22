@@ -52,69 +52,14 @@
 - [Chat in Obsidian](#obsidian-plugin) with an agent. Attach a note or only the text you select.
 - Shared desktop channel chats with one task owner, explicit delegation, shared history, and Stop, Resume, Reassign, Archive, and Restore controls.
 - A persistent embedded browser that agents can open, inspect, and control.
-- Open **Glide** from any app while OpenBot runs. Press `Control+Space` on Mac or
-  `Ctrl+Space` on Windows or Linux. In the development app, also hold `Option` on Mac
-  or `Alt` on Windows or Linux. You can also select **Glide** in the chat **+** menu.
-  A small toolbar opens from the top of the display that contains the mouse pointer.
-  Glide works without a chat agent. It has its own model setting. Usage lists Glide separately.
-  By default, the microphone and screen control are on. In **Settings > Glide**, select
-  **Input mode** to start with an open microphone, push to talk, typing or a muted microphone.
-  To use Glide without the screen, turn off **Share the screen** there.
-  Select the sound wave for an open microphone. Select the hand for **Push to talk**.
-  With Glide in focus, hold `Control+Option` on Mac or `Ctrl+Meta` on Windows or Linux.
-  Release the keys to send. You can also hold the microphone button. Set your own key
-  in **Settings > Glide**. This key is independent of the key for voice chats.
-  To type, select typing as the input mode. Press `Enter` to send. Select the microphone to
-  speak. When Glide is idle, `Esc` closes it.
-  With an open microphone, Glide listens during transcription and work. Up to 12 requests
-  can wait. For several visible controls, try “Click Red, then Blue, then Green.”
-  Start a correction with “Actually” or “Instead” to replace the current task and clear
-  the waiting requests. A correction cannot undo an action that an app already received.
-  The toolbar shows the current step. Say “Clear the queue” to cancel waiting requests.
-  While Glide works, the **X** button changes to **Stop**. Select it or press `Esc` to stop all work.
-  You can ask for text, drawings and checklists over your apps without screen access.
-  Glide can draw simple shapes, labels and flows on your computer without a model request.
-  Try “On the overlay draw a blue box on the left” or “On the overlay draw a flow: Read → Check → Save”.
-  Say “On the overlay move the last box 40 pixels right” to move it. These commands use English.
-  To explain a step, type `Show text "Review the file" above the box labeled Check`.
-  To move an answer, say “Move the reply here”, “Move the reply to the bottom right”
-  or “Move the reply to 25%, 70%”. Say “Hide the reply” to keep only the drawing.
-  For example, say “Draw a flowchart as I explain this.” OpenBot can add to the drawing
-  each time you speak. It can show each complete shape while the next one is still coming.
-  Say “Stop drawing” to remove the unfinished preview and keep the last complete drawing.
-  Say “Show your cursor” to see the Glide pointer at the center of the display.
-  Say “Hide your cursor” to remove it. Move your mouse and say “Mark here” to put a dot
-  at that position. You can also type “Point to 30%, 60%”. Both commands work without
-  screen access. With screen access, try “Point at the Export button”. Then say “Circle it”
-  or “Draw a red arrow there”. These marks do not click or change the app. Say “Undo the
-  last mark” or “Clear drawings” to remove them. The pointer also shows clicks, scrolls and drags.
-  With **Share the screen** on, OpenBot can see the entire display and use Computer Use.
-  With the microphone and screen control on, point at a value and say “Circle this and compare
-  it with the 500 ms goal”. Glide remembers the pointer position when you pause. It shows
-  the circle while the model reads the value. The comparison cannot click or type in the app.
-  You can also point at a button and ask “What does this button do?” Glide looks for
-  space near the button for a short answer. It tries to keep labels and charts visible.
-  Longer replies appear a few words at a time. General answers appear near the panel.
-  While access is on, OpenBot can check for changes on this computer between tasks.
-  It keeps one current picture in memory. An active task can send pictures to the model.
-  When you ask OpenBot to watch for changes, it can include up to three earlier pictures.
-  Try “Scroll down”, “Next tab”, “Zoom in”, “Reset zoom” or “Undo”. These commands
-  run on this computer. On Mac, OpenBot can also find a button by name, show the
-  pointer while it checks the button and stop if a check fails. Try “Point at Search”.
-  Glide can follow a distinct target as it moves in the same window. Say “Click it” for
-  each click. Glide stops tracking if it loses the target or sees two matches.
-  Say “Stop” to stop the task.
-  On Mac, Glide uses its own pointer for ordinary clicks and drags. A click with a
-  modifier key needs your permission to use your pointer once.
-  Ask Glide to work in the active app. For example, say “Draw a triangle in the
-  document.” Then say “Add a label inside it.” Glide can use a drawing tool that
-  accepts a shortcut and a click at each point. It checks for changes at those points.
-  Say “On the overlay” to keep a drawing out of the document.
-  To end screen access, say “Close Glide” or press the shortcut again.
-  In **Settings > Glide**, select **Automatic** or a Codex or Claude model on the active server.
-  Fast mode can use more of your allowance.
-  On a joined server, update the server and the desktop app.
-  Change or disable this shortcut in **Settings > Glide**.
+- Open **Glide** over any app. Press `Control+Space` on Mac or `Ctrl+Space` on Windows or Linux. In the
+  development app, also hold `Option` on Mac or `Alt` on Windows or Linux. Speak or type a request.
+  Glide answers and draws on the screen, controls apps and opens websites. It needs no chat agent.
+  By default, the microphone and screen control are on. Change these, the model and the shortcuts in
+  **Settings > Glide**. Glide asks before a final step such as send, pay or a permanent deletion.
+  Select **Stop**, press `Esc` in the toolbar or say “Stop” to stop all work. On Mac, plain clicks do
+  not move your mouse pointer. On a joined server, update the server and the desktop app.
+  See [how Glide works](docs/architecture/computer-use.md#glide).
 - Ask about the screen. Press `Option+Space` on Mac or `Alt+Q` on Windows or Linux.
   In the development app, press `Shift+Option+Space` on Mac or `Shift+Alt+Q` on Windows or Linux.
   On Mac, click the OpenBot icon in the menu bar and select **Ask about the screen**.

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import type { ScreenAssistantView } from "@openbot/contracts/ipc";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
 import {
-  glideCanClear,
-  glideClear,
-  glideReady,
+  glideClearDrawings,
+  glideInk,
+  glideOpenPanel,
+  glidePanels,
   glideTextField,
   glideWaitForSend,
   openTestGlide,
@@ -83,31 +84,11 @@ const result: { passed: boolean; suite: string; attempts: number; samples: objec
 };
 const client = await connectChannelE2e(name, service);
 const { page } = client;
-const panels = () =>
-  page
-    .context()
-    .pages()
-    .filter((p) => p.url().includes("surface=screen-ask"));
-const ink = () =>
-  page
-    .context()
-    .pages()
-    .find((p) => p.url().includes("surface=screen-ink"));
 try {
-  assert.ok(!ink());
-  for (const p of panels()) assert.equal(await p.getByRole("region").count(), 0);
+  assert.ok(!glideInk(page));
+  for (const p of glidePanels(page)) assert.equal(await p.getByRole("region").count(), 0);
   const target = await openTestGlide(page, suite === "provider" ? "codex" : undefined);
-  const panel = await waitFor(
-    page,
-    "a fresh panel",
-    async () => {
-      for (const p of panels()) if (await glideReady(p)) return p;
-      return null;
-    },
-    Boolean,
-    15000,
-  );
-  assert.ok(panel);
+  const panel = await glideOpenPanel(page);
   try {
     await panel.evaluate(() => {
       const now = () => Date.now();
@@ -144,7 +125,7 @@ try {
     for (const [key, text, kind, ...expected] of suite === "local" ? local : suite === "shapes" ? shapes : complex) {
       const box = await glideTextField(panel);
       await box.fill(text);
-      const canvas = await waitFor(page, "a prepared overlay", async () => ink(), Boolean, 15000);
+      const canvas = await waitFor(page, "a prepared overlay", async () => glideInk(page), Boolean, 15000);
       assert.ok(canvas);
       if (!installed) {
         await canvas.waitForFunction(() => !!window.openbot?.screenAsk);
@@ -234,13 +215,7 @@ try {
       if (suite === "provider") assert.equal(view.model, target.model);
       if (view.error) throw Error("Glide could not complete a command.");
       await glideWaitForSend(panel);
-      await glideClear(panel);
-      await waitFor(
-        page,
-        "the cleared drawings",
-        () => glideCanClear(panel),
-        (can) => !can,
-      );
+      await glideClearDrawings(page, panel);
     }
     assert.ok(result.samples.every((row) => "valid" in row && row.valid));
     result.passed = true;

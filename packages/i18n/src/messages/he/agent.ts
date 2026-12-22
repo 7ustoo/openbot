@@ -79,7 +79,6 @@ export const messages = {
   "agent.screenAsk.live.displayConfirm": "לאפשר ל־{agent} בשרת {server} לראות את המסך „{display}” ולשלוט בו?",
   "agent.screenAsk.live.displayDetail":
     "כל עוד הגישה פעילה, OpenBot יכול לבדוק במחשב שלך אם חלו שינויים במסך הזה, גם בין משימות. במהלך משימה, OpenBot יכול לשלוח לשרת ולמודל כמה תמונות של המסך כולו. הוא יכול ללחוץ, להקליד ולפתוח יישומים. כשהמיקרופון פועל, הוא משתמש בשירות ההכתבה שבחרת. סגירת לוח הבקרה מסיימת את הגישה.",
-  "agent.screenAsk.live.quickHint": "התחלה עם מיקרופון ושליטה במסך",
   "agent.screenAsk.live.shortcut": "אפשר לומר או להקליד בקשה מכל יישום. לחיצה נוספת על הקיצור תסגור את Glide.",
   "agent.screenAsk.live.finding": "מאתר את היעד",
   "agent.screenAsk.live.drawing": "מצייר על המסך",

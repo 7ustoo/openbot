@@ -1,21 +1,18 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Interface } from "node:readline";
 import type { Writable } from "node:stream";
 import { imageSizeFromBytes } from "@openbot/contracts/image-size";
-import type { AgentModelOption, ScreenInkMark } from "@openbot/contracts/ipc";
+import type { ScreenInkMark } from "@openbot/contracts/ipc";
 import { isDynamicRecord, isValueArray } from "@openbot/contracts/runtime-values";
 import { translateFor } from "@openbot/i18n";
 import { redactSecrets } from "@openbot/logging";
-import { type CauseCode, classifyFailure } from "@openbot/telemetry";
 import { Effect } from "effect";
 import type { Point, Rectangle } from "electron";
 import { ModelCatalog } from "../src/backend/agent/model-catalog";
 import { ProfileClients } from "../src/backend/agent/profile-clients";
 import { startToolless, stopToolless } from "../src/backend/agent/profile-generation";
-import { serviceTierFields } from "../src/backend/agent/provider-models";
 import { formattedScreenAnswer } from "../src/backend/agent/screen-answer-format";
 import {
   screenAssistantModel,
@@ -23,148 +20,75 @@ import {
   withAssistantImage,
 } from "../src/backend/agent/screen-assistant-model";
 import { WarmGenerations } from "../src/backend/agent/warm-generations";
-import type { AgentClient, AgentProvider } from "../src/backend/agent-client";
+import type { AgentClient } from "../src/backend/agent-client";
 import { CodexAppServerClient } from "../src/backend/app-server-client";
 import { ClaudeAgentClient } from "../src/backend/claude-client";
 import { resolveClaudeCli, resolveCodexCli } from "../src/backend/cli";
-import { getString } from "../src/backend/protocol";
 import { parseAnswerLine } from "../src/main/cua-driver-structured-text";
 import { ScreenAssistant } from "../src/main/screen-assistant";
-import { drawingOnly } from "../src/main/screen-assistant-annotation";
-import type { PreparedClick, ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
-import {
-  type AssistantAction,
-  assistantPlan,
-  assistantPrompt,
-  needsAssistantConfirmation,
-  plainClick,
-} from "../src/main/screen-assistant-plan";
-import { followTestTarget } from "./screen-assistant-tracking";
+import type { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
+import { assistantPlan, needsAssistantConfirmation, plainClick } from "../src/main/screen-assistant-plan";
 
 type Provider = "codex" | "claude";
-type Task = "click" | "read" | "circle" | "draw" | "grid";
 interface Receiver {
-  output: string;
   sampleImage: string;
   input: Interface;
   commands: Writable;
-  width: number;
-  height: number;
-  prepare: () => Effect.Effect<PreparedClick, Error>;
-  click: (action: AssistantAction, prepared: PreparedClick) => Promise<void>;
-}
-interface TrackingRun {
-  pending: Promise<void>;
-  target?: { locate: ReturnType<typeof followTestTarget>; prepared: PreparedClick };
-}
-interface Result {
-  trial: number;
-  task: Task | "track";
-  model: string;
-  effort?: string;
-  serviceTier?: string;
-  cold: boolean;
-  correct: boolean;
-  status: string;
-  failure?: CauseCode;
-  captureMs: number;
-  firstOutputMs?: number;
-  prepareMs?: number;
-  locatedMs?: number;
-  modelMs?: number;
-  planMs?: number;
-  totalMs: number;
-  actionMs?: number;
-  errorPx?: number;
-  chars?: number;
-  mode?: string;
-  atMs?: number;
-  warmup?: boolean;
 }
 const run = Effect.runPromise;
-const BENCHMARK_MODELS: Readonly<Partial<Record<string, string>>> = {
+const TEST_MODELS: Readonly<Partial<Record<string, string>>> = {
   codex: "gpt-6.1-terra",
   claude: "claude-haiku-5-5",
 };
-const parameter = (key: string) => process.argv.find((arg) => arg.startsWith(`--${key}=`))?.split("=")[1];
 const elapsed = (start: number) => Math.round(performance.now() - start);
 
-function requestFor(task: Task, name: string) {
-  switch (task) {
-    case "grid":
-      return "Click the blue square in the grid once.";
-    case "click":
-      return `Click the ${name} button once.`;
-    case "read":
-      return "What is the ticket number? Reply with the number only.";
-    case "circle":
-      return `Draw an ellipse around the ${name} button on the overlay. Do not click.`;
-    case "draw":
-      return "On the right, draw a small live clock and a checklist underneath with two checked items, Draw the face and Add the hands. Keep it all on the overlay.";
-  }
-}
-
-async function setup({ input, commands }: Pick<Receiver, "input" | "commands">, seed: number) {
-  const events = Promise.withResolvers<string>();
+async function layOut({ input, commands }: Receiver, seed: number) {
+  const ready = Promise.withResolvers<void>();
   const onLine = (line: string) => {
-    if (line.startsWith(`ready ${seed} `)) events.resolve(line);
-    if (line === `shown ${seed}`) start = performance.now();
+    if (line === `ready ${seed}`) ready.resolve();
   };
-  let start = 0;
   input.on("line", onLine);
-  const timeout = setTimeout(() => events.reject(new Error("Missing test frame.")), 6000);
+  const timeout = setTimeout(() => ready.reject(new Error("Missing test frame.")), 6000);
   try {
     commands.write(`${seed}\n`);
-    const [, , name, tag, x, y, code] = (await events.promise).split(" ");
-    assert.ok(start && name && code && tag && x && y);
-    return { start, name, tag, x: Number(x), y: Number(y), code };
+    await ready.promise;
   } finally {
     clearTimeout(timeout);
     input.off("line", onLine);
   }
 }
 
-interface BenchmarkModel {
-  id: string;
-  effort: string;
+async function testClient(provider: Provider): Promise<{ version: string; create: () => AgentClient }> {
+  if (provider === "codex") {
+    const codex = await run(resolveCodexCli());
+    return { version: codex.version, create: () => new CodexAppServerClient(codex.executable, 60000) };
+  }
+  const claude = await run(resolveClaudeCli());
+  const state = join(process.cwd(), ".openbot-build", "screen-assistant", "provider-state");
+  return {
+    version: claude.version,
+    create: () =>
+      new ClaudeAgentClient(claude, undefined, undefined, 60000, undefined, undefined, undefined, undefined, state),
+  };
 }
 
-export async function modelClients(selected: Provider | undefined, requested?: BenchmarkModel) {
-  const codex = selected !== "claude" ? await run(resolveCodexCli()) : null;
-  const claude = selected !== "codex" ? await run(resolveClaudeCli()) : null;
-  process.stdout.write(`${JSON.stringify({ cli: { claude: claude?.version, codex: codex?.version } })}\n`);
-  const createClient = (provider: AgentProvider): AgentClient => {
-    if (provider === "codex" && codex) return new CodexAppServerClient(codex.executable, 60000);
-    if (provider === "claude" && claude)
-      return new ClaudeAgentClient(
-        claude,
-        undefined,
-        undefined,
-        60000,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        join(process.cwd(), ".openbot-build", "screen-assistant", "provider-state"),
-      );
-    throw new Error("Unsupported provider.");
-  };
-  const owners = new Map<AgentProvider, AgentClient>();
-  const models: AgentModelOption[] = [];
-  for (const provider of selected ? [selected] : (["codex", "claude"] as const)) {
-    const client = createClient(provider);
-    owners.set(provider, client);
-    models.push(await listedAssistantModel(client, requested));
-  }
+export async function modelClients(provider: Provider) {
+  const { version, create } = await testClient(provider);
+  process.stdout.write(`${JSON.stringify({ cli: { [provider]: version } })}\n`);
+  const owner = create();
+  const model = await listedAssistantModel(owner);
   const clients = new WarmGenerations({
     profileClients: new ProfileClients(),
-    createClient,
-    ownerFor: (provider) => owners.get(provider) ?? null,
+    createClient: (requested) => {
+      assert.equal(requested, provider);
+      return create();
+    },
+    ownerFor: (requested) => (requested === provider ? owner : null),
   });
-  return { clients, models };
+  return { clients, model };
 }
 
-export async function listedAssistantModel(client: AgentClient, requested?: BenchmarkModel) {
+export async function listedAssistantModel(client: AgentClient) {
   const catalog = new ModelCatalog({
     client: () => client,
     isSignedOut: () => false,
@@ -174,235 +98,13 @@ export async function listedAssistantModel(client: AgentClient, requested?: Benc
   });
   await run(startToolless(client));
   try {
-    const fast = client.provider === "codex" && process.argv.includes("--fast");
-    const { models } = await run(catalog.read(client, fast ? { modelFields: serviceTierFields } : {}, 60000));
-    if (requested) {
-      const selected = models.find((option) => option.provider === client.provider && option.id === requested.id);
-      assert.ok(selected, "The provider does not list the requested model.");
-      assert.ok(!fast || selected.fastServiceTier, "The model does not offer Fast.");
-      const effort = selected.supportedReasoningEfforts.find((option) => option === requested.effort);
-      assert.ok(effort && selected.reasoningEffortConfigurable !== false, "The model does not offer that effort.");
-      return { ...selected, defaultReasoningEffort: effort };
-    }
-    const model = screenAssistantModel({ provider: client.provider, model: BENCHMARK_MODELS[client.provider] }, models);
+    const { models } = await run(catalog.read(client, {}, 60000));
+    const model = screenAssistantModel({ provider: client.provider, model: TEST_MODELS[client.provider] }, models);
     assert.ok(model, "The provider does not list a supported Glide model.");
-    assert.ok(!fast || model.fastServiceTier, "The model does not offer Fast.");
     return model;
   } finally {
     await run(stopToolless(client));
   }
-}
-
-async function deliverClick(
-  receiver: Receiver,
-  sample: Awaited<ReturnType<typeof setup>>,
-  input: Extract<AssistantAction, { kind: "click" }>,
-  prepared: PreparedClick,
-  result: Result,
-  deadline: number,
-  tracking?: TrackingRun,
-) {
-  const { start } = sample;
-  const dx = (receiver.width * input.x) / 1000 - sample.x;
-  const dy = (receiver.height * input.y) / 1000 - sample.y;
-  if (tracking) await tracking.pending;
-  const planMs = elapsed(start);
-  result.planMs = planMs;
-  result.totalMs = planMs;
-  result.errorPx = Math.round(Math.hypot(dx, dy));
-  if (performance.now() >= deadline) {
-    result.status = "deadline";
-    return result;
-  }
-  const grid = result.task !== "click";
-  if (Math.abs(dx) > (grid ? 9.5 : 78) || Math.abs(dy) > (grid ? 9.5 : 13)) {
-    result.status = "miss";
-    return result;
-  }
-  const controller = new AbortController();
-  const event = once(receiver.input, "line", { signal: controller.signal }).then(
-    ([line]) => ({ line, at: elapsed(start) }),
-    () => null,
-  );
-  const expiry = setTimeout(() => controller.abort(), 3000);
-  try {
-    const click = receiver.click(input, prepared);
-    if (tracking) tracking.pending = click;
-    const hit = tracking
-      ? await Promise.race([event, click.then(() => event)])
-      : (await Promise.all([event, click]))[0];
-    result.totalMs = hit?.at ?? elapsed(start);
-    result.actionMs = result.totalMs - planMs;
-    result.correct = hit?.line === `pressed ${sample.tag}`;
-    if (hit && Number.isFinite(deadline)) result.atMs = Math.round(start + hit.at - deadline + 60000);
-  } finally {
-    clearTimeout(expiry);
-    controller.abort();
-  }
-  if (result.correct) result.status = "pass";
-  return result;
-}
-
-async function trial(
-  receiver: Receiver,
-  clients: WarmGenerations,
-  task: Task,
-  model: AgentModelOption,
-  index: number,
-  cold: boolean,
-  deadline = Number.POSITIVE_INFINITY,
-  tracking?: TrackingRun,
-) {
-  const provider = model.provider;
-  const sample = await setup(receiver, index);
-  if (tracking?.target) {
-    const captureMs = elapsed(sample.start);
-    const point = tracking.target.locate();
-    assert.ok(point, "The tracked target is missing, unchanged or ambiguous. No click was sent.");
-    return deliverClick(
-      receiver,
-      sample,
-      { kind: "click", ...point },
-      tracking.target.prepared,
-      {
-        trial: index,
-        task: "track",
-        model: "local",
-        cold: false,
-        correct: false,
-        status: "mismatch",
-        captureMs,
-        locatedMs: elapsed(sample.start),
-        totalMs: 0,
-      },
-      deadline,
-      tracking,
-    );
-  }
-  const picture = readFileSync(receiver.sampleImage);
-  const screen = task !== "draw";
-  const canvas = screen ? imageSizeFromBytes(picture) : { width: 1600, height: 1000 };
-  assert.ok(canvas);
-  const start = screen ? sample.start : performance.now();
-  const result: Result = {
-    trial: index,
-    task,
-    model: model.id,
-    effort: model.defaultReasoningEffort,
-    ...(model.fastServiceTier ? { serviceTier: model.fastServiceTier } : {}),
-    cold,
-    correct: false,
-    status: "invalid",
-    captureMs: elapsed(start),
-    totalMs: 0,
-  };
-  const request = requestFor(task, sample.name);
-  const prompt = assistantPrompt({
-    source: "typed",
-    request,
-    front: screen ? "ScreenReceiver" : null,
-    screen,
-    control: screen && !drawingOnly(request),
-    canvas,
-    update: null,
-    memory: "",
-    recent: [],
-    result: "",
-    view: { model: "", busy: true, title: "", error: null, confirmation: null, marks: [], reply: null },
-  });
-  const called = performance.now();
-  const generation = Effect.result(
-    withAssistantImage(screen ? picture.toString("base64") : undefined, (paths) =>
-      formattedScreenAnswer(provider, (schema) =>
-        clients.generate(
-          provider,
-          model,
-          redactSecrets(screenAssistantPrompt(provider, prompt)),
-          (notification) => {
-            if (notification.method === "item/agentMessage/delta" && getString(notification.params, "delta"))
-              result.firstOutputMs ??= elapsed(start);
-          },
-          paths,
-          schema,
-          "screen",
-        ),
-      ),
-    ),
-  ).pipe(
-    Effect.tap(() =>
-      Effect.sync(() => {
-        result.modelMs = elapsed(called);
-      }),
-    ),
-  );
-  const preparation =
-    task === "click" || task === "grid"
-      ? receiver.prepare().pipe(
-          Effect.tap(() =>
-            Effect.sync(() => {
-              result.prepareMs = elapsed(called);
-            }),
-          ),
-        )
-      : Effect.succeed(null);
-  const [observation, prepared] = await run(Effect.all([generation, preparation], { concurrency: "unbounded" }));
-  result.planMs = elapsed(start);
-  result.totalMs = result.planMs;
-  if (observation._tag === "Failure") {
-    result.status = observation.failure._tag;
-    const cause = observation.failure.cause;
-    const detail = cause instanceof Error ? classifyFailure(cause.cause) : "unknown";
-    result.failure = detail === "unknown" ? classifyFailure(cause) : detail;
-    return result;
-  }
-  result.chars = observation.success.length;
-  const plan = assistantPlan(redactSecrets(observation.success), canvas, task === "click" || task === "grid" ? 1 : 0);
-  if (!plan) return result;
-  result.mode = plan.mode;
-  result.status = "mismatch";
-  const dx = (x: number) => (receiver.width * x) / 1000 - sample.x;
-  const dy = (y: number) => (receiver.height * y) / 1000 - sample.y;
-  if (task === "click" || task === "grid") {
-    const input = plan.actions?.[0];
-    if (!prepared || input?.kind !== "click" || needsAssistantConfirmation(plan, request)) {
-      result.status = "no-safe-click";
-      return result;
-    }
-    if (tracking) tracking.target = { locate: followTestTarget(receiver, input), prepared };
-    return deliverClick(receiver, sample, input, prepared, result, deadline);
-  } else if (!plan.actions) {
-    if (task === "read") result.correct = plan.reply?.trim() === sample.code;
-    if (task === "circle") {
-      const mark = plan.marks?.find((item) => item.kind === "ellipse");
-      if (mark?.x2 !== undefined && mark.y2 !== undefined) {
-        const x = dx((mark.x + mark.x2) / 2);
-        const y = dy((mark.y + mark.y2) / 2);
-        result.errorPx = Math.round(Math.hypot(x, y));
-        result.correct =
-          Math.abs(x) <= 60 &&
-          Math.abs(y) <= 23 &&
-          dx(mark.x) < 0 &&
-          dx(mark.x2) > 0 &&
-          dy(mark.y) < 0 &&
-          dy(mark.y2) > 0 &&
-          dx(mark.x2) - dx(mark.x) < 310 &&
-          dy(mark.y2) - dy(mark.y) < 130;
-      }
-    }
-    if (task === "draw") {
-      const checks = plan.marks?.filter((mark) => mark.kind === "check" && mark.checked);
-      const clock = plan.marks?.find((mark) => mark.kind === "clock");
-      result.correct =
-        !!clock &&
-        clock.x >= 500 &&
-        checks?.length === 2 &&
-        checks.every((mark) => mark.y > clock.y) &&
-        /draw the face/i.test(checks[0]?.text ?? "") &&
-        /add the hands/i.test(checks[1]?.text ?? "");
-    }
-  }
-  if (result.correct) result.status = "pass";
-  return result;
 }
 
 export async function testForm({
@@ -414,7 +116,7 @@ export async function testForm({
   provider,
   button,
   field,
-}: Pick<Receiver, "input" | "commands" | "sampleImage"> & {
+}: Receiver & {
   desktop: ScreenAssistantDesktop;
   display: Rectangle;
   button: Point;
@@ -442,9 +144,7 @@ export async function testForm({
     }
   };
   assert.equal((await capture()).status, "hidden");
-  const { clients, models } = await modelClients(provider);
-  const model = models[0];
-  assert.ok(model);
+  const { clients, model } = await modelClients(provider);
   const decisions: { mode: string; ms: number; inputs: string[]; status: string }[] = [];
   let status = "hidden";
   let stage = "initial";
@@ -543,7 +243,7 @@ interface LocalTiming {
   previewMs?: number;
 }
 
-export async function benchmarkLocal({
+export async function testLocal({
   desktop,
   input,
   display,
@@ -702,8 +402,10 @@ interface ClickSequence {
   selected?: number[];
 }
 
-export async function benchmarkQueue(
-  receiver: Pick<Receiver, "input" | "commands" | "sampleImage" | "width" | "height"> & {
+export async function testQueue(
+  receiver: Receiver & {
+    width: number;
+    height: number;
     desktop: ScreenAssistantDesktop;
     display: Rectangle;
     single: boolean;
@@ -717,7 +419,7 @@ export async function benchmarkQueue(
       ? "claude"
       : null;
   const live = provider ? await modelClients(provider) : null;
-  const model = live?.models[0];
+  const model = live?.model;
   const labels = ["Atlas", "Birch", "Coral", "Dune", "Elm", "Frost", "Grove", "Hill", "Iris"];
   const rows: ClickSequence[] = [];
   try {
@@ -726,7 +428,7 @@ export async function benchmarkQueue(
       const seed = receiver.selectNative ? Math.floor(trial / 2) : trial;
       const native = !receiver.selectNative || ((seed + trial) % 2 === 0) === (provider !== "claude");
       receiver.selectNative?.(native);
-      await setup(receiver, seed);
+      await layOut(receiver, seed);
       const jpeg = readFileSync(sampleImage);
       const size = imageSizeFromBytes(jpeg);
       assert.ok(size);
@@ -899,96 +601,4 @@ export async function benchmarkQueue(
     if (live) await run(live.clients.dispose());
   }
   return rows;
-}
-
-export async function benchmark(receiver: Receiver) {
-  assert.ok(process.argv.includes("--live-provider"));
-  const selection = parameter("task");
-  const sample = selection === "sample";
-  const rounds = Number(parameter("rounds") ?? (sample ? 1 : 5));
-  const label = parameter("label") ?? "benchmark";
-  assert.ok(Number.isInteger(rounds) && rounds >= 1 && rounds <= 20 && /^[a-z0-9-]{1,40}$/u.test(label));
-  assert.ok(label !== "report" && label !== "benchmark-events");
-  const path = join(receiver.output, `${label}.json`);
-  assert.ok(!selection || sample || ["click", "read", "circle", "draw", "grid", "track"].includes(selection));
-  assert.ok(!sample || rounds === 1, "The short sample uses one round.");
-  const selected = parameter("provider");
-  assert.ok(selected === undefined || selected === "codex" || selected === "claude");
-  const id = parameter("model");
-  const effort = parameter("effort");
-  assert.ok(
-    (id === undefined && effort === undefined) || (selected && id && effort),
-    "Use --provider, --model and --effort together.",
-  );
-  const { clients, models } = await modelClients(selected, id && effort ? { id, effort } : undefined);
-  const rows: Result[] = [];
-  const series: Task[] = ["click", "read", "circle", "draw"];
-  const warm = new Set<AgentProvider>();
-  const record = (row: Result) => {
-    rows.push(row);
-    writeFileSync(path, `${JSON.stringify(rows, null, 2)}\n`);
-    process.stdout.write(`${JSON.stringify(row)}\n`);
-    if (row.status === "GenerationUsageLimitError" || row.status === "ProfileGenerationFailed")
-      throw new Error("Provider unavailable.");
-  };
-  try {
-    if (selection === "grid" || selection === "track") {
-      for (const model of models) {
-        const tracking: TrackingRun | undefined = selection === "track" ? { pending: Promise.resolve() } : undefined;
-        const first = await trial(receiver, clients, "grid", model, 500, true, undefined, tracking);
-        record({ ...first, warmup: true });
-        if (tracking) {
-          assert.ok(first.correct && tracking.target);
-          assert.equal(tracking.target.locate(), null);
-          for (const seed of [998, 999]) {
-            await setup(receiver, seed);
-            assert.equal(tracking.target.locate(), null);
-          }
-        }
-        try {
-          const start = performance.now();
-          const deadline = start + 60000;
-          for (let i = 100; i < 500 && performance.now() < deadline; i++) {
-            const row = await trial(receiver, clients, "grid", model, i, false, deadline, tracking);
-            const atMs = row.atMs ?? elapsed(start);
-            if (atMs > 60000 && row.correct) {
-              row.correct = false;
-              row.status = "deadline";
-            }
-            record({ ...row, atMs });
-            if (tracking && !row.correct) break;
-          }
-        } finally {
-          if (tracking) await tracking.pending;
-        }
-      }
-    } else {
-      for (let i = 0; i < rounds; i++) {
-        for (const [index, task] of series.entries()) {
-          if (selection && !sample && selection !== task) continue;
-          const attempts = sample && task === "click" ? 3 : 1;
-          for (let attempt = 0; attempt < attempts; attempt++) {
-            for (const model of (i + index + attempt) % 2 ? [...models].reverse() : models) {
-              const row = await trial(
-                receiver,
-                clients,
-                task,
-                model,
-                i + index * 20 + attempt,
-                !warm.has(model.provider),
-              );
-              warm.add(model.provider);
-              record(row);
-            }
-          }
-        }
-      }
-    }
-  } finally {
-    await run(clients.dispose());
-  }
-  assert.ok(
-    rows.length > 0 && rows.every((row) => row.correct || row.status === "deadline"),
-    "Some benchmark tasks failed. See the report.",
-  );
 }

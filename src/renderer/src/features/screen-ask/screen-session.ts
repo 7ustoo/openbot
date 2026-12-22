@@ -1,5 +1,9 @@
 import type { ChatWindowTarget, QueueDelivery, ScreenAskReplies } from "@openbot/contracts/ipc";
+import type { TextValue } from "@openbot/ui/text";
+import type { createVoiceConversation } from "../conversation/stores/voice-conversation-store";
 import type { ScreenAskPort } from "./screen-ask-port";
+
+type Voice = ReturnType<typeof createVoiceConversation>;
 
 function screenPhrase(text: string): string {
   return text
@@ -15,7 +19,21 @@ export function screenStopCommand(text: string, localWord: string): boolean {
 
 export function screenEndCommand(text: string, localEnd: string): boolean {
   const phrase = screenPhrase(text);
-  return phrase === "end glide" || phrase === "close glide" || phrase === screenPhrase(localEnd);
+  return (
+    /^(?:(?:end|close) glide|hang up|end (?:the )?call|end screen mode)$/u.test(phrase) ||
+    phrase === screenPhrase(localEnd)
+  );
+}
+
+export function microphoneLabel(voice: Voice, t: TextValue["t"]): string {
+  return voice.muted() ? t("conversation.voice.talkMode.open") : t("conversation.voice.mute");
+}
+
+export function voiceStatus(voice: Voice, { t, format }: Pick<TextValue, "t" | "format">, starting: string): string {
+  if (voice.phase() === "thinking") return t("composer.voice.transcribing");
+  if (voice.phase() !== "starting") return t("conversation.voice.phase.listening");
+  const progress = voice.downloadProgress();
+  return progress === null ? starting : t("conversation.voice.downloading", { progress: format.number(progress) });
 }
 
 export function screenSessionTasks(port: ScreenAskPort, { agentId, serverId }: ChatWindowTarget) {

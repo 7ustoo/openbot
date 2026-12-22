@@ -22,6 +22,7 @@ import {
   POINT_RESPONSE_FORMAT,
 } from "../backend/agent/screen-assistant-model";
 import { canvasActions } from "./screen-assistant-canvas";
+import { consequentialMenu, hasConsequence, namesConsequence } from "./screen-assistant-consequence";
 
 const MAX_ACTIONS = 12;
 const number = (minimum: number, maximum: number) => Schema.Number.check(Schema.isBetween({ minimum, maximum }));
@@ -290,10 +291,8 @@ export function assistantPlan(
     }
     data = { mode, actions, summary };
   }
-  const decoded = Option.getOrNull(decodePlan(normalizedPlan(data, size)));
-  if (!decoded) return null;
-  const plan: AssistantPlan =
-    decoded.mode === "confirm" && undoableRemoval(decoded) ? { ...decoded, mode: "continue" } : decoded;
+  const plan: AssistantPlan | null = Option.getOrNull(decodePlan(normalizedPlan(data, size)));
+  if (!plan) return null;
   if (plan.check) {
     const { x, y, x2, y2 } = plan.check;
     if (
@@ -302,7 +301,7 @@ export function assistantPlan(
       x2 <= x ||
       y2 <= y ||
       plan.repeat ||
-      (plan.mode !== "done" && plan.mode !== "continue")
+      (plan.mode !== "done" && plan.mode !== "continue" && !undoableRemoval(plan))
     )
       return null;
   }
@@ -339,30 +338,27 @@ function repeatable(action: AssistantAction | undefined): boolean {
   return action.modifiers.length === 1 && ["cmd", "ctrl"].includes(action.modifiers[0] ?? "") && action.name === "d";
 }
 
-const consequential =
-  /\b(?:send(?:ing)?|submit(?:ting)?|publish(?:ing)?|post(?:ing)?|transfer(?:ring)?|checkout|purchas(?:e|ing)|pay(?:ment|ing)?|buy(?:ing)?|delet(?:e|ing)|trash|overwrit(?:e|ing)|install(?:ing)?|grant(?:ing)?|invit(?:e|ing)|upload(?:ing)?|share|sign out|log out)\b/iu;
-
-const consequentialNoun =
-  /\b(?:the|a|an|this|that|these|those|my|your|our|their|his|her|its|first|last|next|new|top|latest)\s+post\b(?!\s+(?:button|icon|key|option|command|now)\b)|\bshare\s+(?:menu|dialog|sheet|panel)\b/giu;
-
-function hasConsequence(text: string): boolean {
-  return consequential.test(text.replace(consequentialNoun, " "));
-}
-
-export function consequentialWord(word: string): boolean {
-  return consequential.exec(word)?.[0].length === word.length;
-}
-
-export function consequentialButton(name: string): boolean {
-  const label = name.trim();
-  return consequential.exec(label)?.index === 0 || (label.split(/\s+/u).length <= 4 && hasConsequence(label));
-}
-
 function undoableRemoval(plan: AssistantPlan): boolean {
   return Boolean(
     plan.undoable &&
       plan.actions?.every((action) => action.kind === "key" && action.name === "delete" && !action.modifiers),
   );
+}
+
+const drawingApp =
+  /\b(?:excalidraw|tldraw|figma|figjam|miro|freeform|lucid(?:chart|spark)?|draw\.io|whiteboard|sketch)\b/iu;
+
+const undoableContent =
+  /\b(?:canvas|white ?board|excalidraw|tldraw|figma|figjam|miro|draw(?:ings?|n)|sketch(?:es)?|diagrams?|shapes?|lines?|arrows?|box(?:es)?|circles?|rectangles?|strokes?|sentences?|paragraphs?|cells?|headings?|bullets?)\b|rysun|kształt|strzałk|zeichnung|pfeil|dessin|flèche|dibujo|desenho|flecha|disegno|freccia|tekening|çizim|gambar|рисун|стрелк|الرسم|ציור|絵|図|矢印|画|畫|圖|图|그림|화살표|ภาพวาด/iu;
+
+export function restorableRemoval(plan: AssistantPlan, request: string, title: string): boolean {
+  return undoableRemoval(plan) && (undoableContent.test(request) || drawingApp.test(title));
+}
+
+const numberWords = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+export function spokenNumber(word: string): number {
+  return /^\d+$/u.test(word) ? Number(word) : numberWords.indexOf(word.toLowerCase()) + 1;
 }
 
 const HARMLESS_KEYS = new Set(["escape", "tab", "up", "down", "left", "right", "home", "end", "pageup", "pagedown"]);
@@ -387,16 +383,16 @@ function commits(action: AssistantAction): boolean {
 const drawingRequest =
   /\b(?:draw|sketch|diagram|flow ?chart|chart|wireframe|mock-?up|doodle|paint|box|arrow|shape|line|circle|rectangle|diamond|label|rysuj|narysuj|dorysuj|schemat|zeichne|skizz|diagramm|dessin|trace|dibuj|diagrama|desenh|disegn|teken|rita|tegn|gambar|çiz)|нарис|намал|схем|描|画|畫|圖|图|그려|그림|ارسم|चित्र/iu;
 
-export function needsAssistantConfirmation(plan: AssistantPlan, request: string): boolean {
+export function needsAssistantConfirmation(plan: AssistantPlan, request: string, title = ""): boolean {
   if (!plan.actions) return false;
+  if (undoableRemoval(plan)) return !restorableRemoval(plan, request, title);
   const summary = plan.summary ?? "";
   const drawsSummary = !!plan.edits && drawingRequest.test(summary);
   if (plan.mode === "confirm") return true;
-  if (undoableRemoval(plan)) return false;
   if (hasConsequence(summary) && !drawsSummary && plan.actions.some(commits)) return true;
   if (plan.edits && (drawsSummary || drawingRequest.test(request))) return false;
   return plan.actions.some((action) => {
-    if (action.kind === "menu") return consequential.test(action.path.at(-1) ?? "");
+    if (action.kind === "menu") return consequentialMenu(action.path);
     if (action.kind === "key" && (action.name === "return" || action.name === "delete") && action.modifiers?.length)
       return true;
     const final =
@@ -446,7 +442,7 @@ export function requestedLinkBrowser(request: string, pendingBrowser: string | u
   if (pendingBrowser && VOICE_AGREEMENT.test(cue))
     return getName().trim() === pendingBrowser ? { name: pendingBrowser, answering: true } : undefined;
   const [, destination, browser] = openInBrowser.exec(cue) ?? [];
-  if (!destination || consequential.test(destination) || /\b(?:and|or|if|unless|then|not|don't)\b/u.test(destination))
+  if (!destination || namesConsequence(destination) || /\b(?:and|or|if|unless|then|not|don't)\b/u.test(destination))
     return;
   const name = getName().trim();
   if (name.toLowerCase() === browser) return { name, answering: false };
@@ -595,7 +591,6 @@ export interface AssistantContext {
   view: ScreenAssistantView;
 }
 
-const clickNumbers = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const simpleTarget = /^[\p{L}\d][\p{L}\d _-]{0,100}$/u;
 const conditionalClick =
   /\b(?:if|unless|after|when|before|while|until|again|twice|times|double|hold|right-click|repeat|or|don't|not)\b/iu;
@@ -677,12 +672,12 @@ export function directClickCount(request: string): number {
       targets,
     )?.[1];
   if (count) {
-    const requested = /^\d+$/u.test(count) ? Number(count) : clickNumbers.indexOf(count.toLowerCase()) + 2;
+    const requested = spokenNumber(count);
     if (requested >= 2 && requested <= MAX_ACTIONS) return requested;
     if (requested > MAX_ACTIONS) return 0;
   }
   if (simpleTarget.test(targets) && !/\b(?:then|and|every|each|all|both|buttons|items)\b/iu.test(targets)) return 1;
-  if (consequential.test(targets) || !/,|\bthen\b|\band click\b/iu.test(targets)) return 0;
+  if (namesConsequence(targets) || !/,|\bthen\b|\band click\b/iu.test(targets)) return 0;
   const labels = splitTargets(targets);
   if (labels.length < 2 || labels.length > MAX_ACTIONS || new Set(labels).size !== labels.length) return 0;
   return labels.every(

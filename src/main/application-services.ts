@@ -64,7 +64,7 @@ import { AGENT_THREAD_FILES_ROUTES } from "@openbot/contracts/team-protocol/agen
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CLIENT_COMPUTER_USE_CAPABILITY } from "@openbot/contracts/team-protocol/client-computer-v1";
 import { OPENBOT_MCP_LINK_ROUTE } from "@openbot/contracts/team-protocol/openbot-mcp-v1";
-import { GLIDE_CAPABILITY, SCREEN_ASSISTANT_CAPABILITY } from "@openbot/contracts/team-protocol/screen-assistant-v1";
+import { GLIDE_CAPABILITY } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactSecrets, registerSecretValue, toLogValue } from "@openbot/logging";
 import { REMOTE_ACCOUNT_CHECK_INTERVAL_MS } from "@openbot/team-client";
@@ -1550,14 +1550,12 @@ export async function createApplicationServices({
     screen,
     ...desktopShortcuts,
     assistantSupported: (serverId) =>
-      serverId === LOCAL_SERVER_ID ||
-      (remoteServers.supportsCapability(serverId, SCREEN_ASSISTANT_CAPABILITY) &&
-        remoteServers.supportsCapability(serverId, GLIDE_CAPABILITY)),
+      serverId === LOCAL_SERVER_ID || remoteServers.supportsCapability(serverId, GLIDE_CAPABILITY),
     createAssistant: (panel) =>
       createScreenAssistant({
         ...panel,
         observe: () =>
-          (process.platform !== "linux" || !inWaylandSession()) &&
+          process.platform !== "linux" &&
           (process.platform !== "darwin" || systemPreferences.getMediaAccessStatus("screen") === "granted"),
         service,
         remote: remoteServers,

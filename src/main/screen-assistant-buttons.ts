@@ -3,6 +3,7 @@ import type { Point, Rectangle } from "electron";
 import { elementFrames } from "./cua-driver-element-cursor";
 import type { AssistantTarget } from "./screen-assistant-desktop";
 import type { AssistantAction, AssistantImageSize, ButtonPosition } from "./screen-assistant-plan";
+import { desktopToGrid, gridToDesktop, gridToImage, holdsPoint, rectangleCenter } from "./screen-geometry";
 
 export interface ScreenButton {
   name: string;
@@ -11,6 +12,7 @@ export interface ScreenButton {
   bounds: Rectangle;
   center: Point;
   enabled: boolean;
+  unique: boolean;
 }
 
 function buttonName(label: string): string {
@@ -97,7 +99,7 @@ export function screenButtons(result: unknown, target: AssistantTarget, display:
   const { state, elements, revision } = tree;
   const frames = elementFrames(state);
   if (!frames) return [];
-  const buttons: ScreenButton[] = [];
+  const buttons: Omit<ScreenButton, "unique">[] = [];
   for (const entry of elements) {
     if (!isDynamicRecord(entry) || entry.role !== "AXButton") continue;
     const label = entry.title || entry.label;
@@ -112,10 +114,7 @@ export function screenButtons(result: unknown, target: AssistantTarget, display:
       return [];
     const location = frames.get(index);
     if (!location || !sameFrame(location.window, target.bounds)) return [];
-    const { x, y, width, height } = location.frame;
-    const cx = x + width / 2;
-    const cy = y + height / 2;
-    const center = { x: (1000 * (cx - display.x)) / display.width, y: (1000 * (cy - display.y)) / display.height };
+    const middle = rectangleCenter(location.frame);
     const name = buttonName(label);
     const enabled =
       entry.enabled === true &&
@@ -123,34 +122,30 @@ export function screenButtons(result: unknown, target: AssistantTarget, display:
       isValueArray(entry.actions) &&
       entry.actions.includes("AXPress") &&
       (!entry.label || (typeof entry.label === "string" && buttonName(entry.label) === name)) &&
-      cx >= target.bounds.x &&
-      cx < target.bounds.x + target.bounds.width &&
-      cy >= target.bounds.y &&
-      cy < target.bounds.y + target.bounds.height;
+      holdsPoint(target.bounds, middle);
     buttons.push({
       name,
-      center,
+      center: desktopToGrid(display, middle),
       bounds: location.frame,
       token: entry.element_token,
       revision,
       enabled,
     });
   }
-  return buttons;
+  const names = new Map<string, number>();
+  for (const { name } of buttons) names.set(name, (names.get(name) ?? 0) + 1);
+  return buttons.map((button) => ({ ...button, unique: names.get(button.name) === 1 }));
 }
 
 export function namedButton(buttons: readonly ScreenButton[], name: string) {
   const matches = buttons.filter((button) => button.name === name);
   const candidate = matches.length === 1 ? matches[0] : null;
   if (!candidate?.enabled) return null;
-  const { x, y, width, height } = candidate.bounds;
-  return buttonAtPosition(buttons, x + width / 2, y + height / 2) === candidate ? candidate : null;
+  return buttonAtPosition(buttons, rectangleCenter(candidate.bounds)) === candidate ? candidate : null;
 }
 
-function buttonAtPosition(buttons: readonly ScreenButton[], x: number, y: number) {
-  const found = buttons.filter(
-    ({ bounds }) => x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height,
-  );
+function buttonAtPosition(buttons: readonly ScreenButton[], point: Point) {
+  const found = buttons.filter(({ bounds }) => holdsPoint(bounds, point));
   return found.length > 1 ? null : found[0];
 }
 
@@ -175,8 +170,7 @@ export function buttonSequence(
   for (const name of names) {
     const selected = namedButton(buttons, name);
     if (!selected || !visible(selected.center)) return { names };
-    const { center } = selected;
-    positions.push({ x: Math.round((center.x * size.width) / 1000), y: Math.round((center.y * size.height) / 1000) });
+    positions.push(gridToImage(size, selected.center));
   }
   positions.sort((a, b) => a.y - b.y || a.x - b.x);
   return { names, positions };
@@ -192,21 +186,23 @@ export function bindButtons(
   for (const [index, action] of actions.entries()) {
     if (action.kind !== "click") continue;
     const label = labels[index];
-    const at = buttonAtPosition(
-      buttons,
-      display.x + (action.x * display.width) / 1000,
-      display.y + (action.y * display.height) / 1000,
-    );
+    const at = buttonAtPosition(buttons, gridToDesktop(display, action));
     if (at === null) return null;
     if (label && buttons.some((item) => item.name === label) && at?.name !== label) return null;
     if (!at) continue;
-    if (namedButton(buttons, at.name) !== at || (labels.length && bound.includes(at))) return null;
+    if (!at.enabled || (labels.length && bound.includes(at))) return null;
     bound[index] = at;
   }
   return bound;
 }
 
 export function matchingButton(buttons: readonly ScreenButton[], previous: ScreenButton) {
-  const next = namedButton(buttons, previous.name);
-  return previous.enabled && next && sameFrame(previous.bounds, next.bounds) ? next : null;
+  const next = buttonAtPosition(buttons, rectangleCenter(previous.bounds));
+  return previous.enabled &&
+    next?.enabled &&
+    next.name === previous.name &&
+    (next.unique || !previous.unique) &&
+    sameFrame(previous.bounds, next.bounds)
+    ? next
+    : null;
 }

@@ -25,6 +25,7 @@ import { ScreenAssistant } from "../src/main/screen-assistant";
 import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
 import { assistantPlan } from "../src/main/screen-assistant-plan";
+import { untilEvent } from "./screen-assistant-e2e-support";
 
 const directory = ".openbot-build/screen-assistant";
 mkdirSync(directory, { recursive: true });
@@ -249,7 +250,6 @@ const desktop = new ScreenAssistantDesktop({
   target: { agentId: "ada", serverId: "joined" },
   display,
   agentName: "Ada",
-  agentColor: "#3b93f0",
   serverName: "Fixture",
   permitted: () => sharing,
   openPage: (url: string) => links.open(url),
@@ -381,10 +381,7 @@ function latest() {
   if (!view) throw new Error("Missing assistant state.");
   return view;
 }
-async function until(event: string, ready: () => boolean) {
-  const signal = AbortSignal.timeout(8000);
-  while (!ready()) await once(events, event, { signal });
-}
+const until = (event: string, ready: () => boolean) => untilEvent(events, event, ready, 8000);
 const idle = () => until("view", () => Boolean(view && !view.busy));
 const say = (text: string, voice = false) =>
   assistant.command({ kind: "say", text, ...(voice ? { voice: true as const } : {}) });
@@ -1426,7 +1423,7 @@ try {
   assert.equal(batch[6]?.args.height, display.height);
   const session = tap.sessions().find((item) => item.pointer?.tool === "drag");
   assert.ok(session?.pointer);
-  assert.deepEqual(driver.label(session.agentId), { name: "Ada", color: "#3b93f0" });
+  assert.deepEqual(driver.label(session.agentId), { name: "Ada", color: null });
   assert.equal(session.pointer.x, batch[5]?.args.to_x);
   assert.equal(session.pointer.y, batch[5]?.args.to_y);
   assert.deepEqual(session.pointer.dragFrom, { x: batch[5]?.args.from_x, y: batch[5]?.args.from_y, durationMs: 280 });
@@ -1678,7 +1675,7 @@ try {
   plans.push(actions("A second attempt", { kind: "click", x: 600, y: 340 }));
   assistant.command({ kind: "accept", requestId: again.confirmation.requestId });
   await idle();
-  assert.equal(latest().error, sourceText("error.computerUse.enable"));
+  assert.equal(latest().error, sourceText("error.computerUse.limit"));
   assert.equal(received.length, before + 2);
   fixedFrame = undefined;
   checked("A confirmation permits the pending action once and the result check cannot repeat it");
@@ -1695,8 +1692,10 @@ try {
     assert.equal(received.length, ++before, mode);
     assert.equal(received.at(-1)?.args.key, "delete", mode);
   }
-  assert.ok((await turn("Remove the old draft.", erase)).confirmation);
-  say("No.", true);
+  for (const step of [erase, { ...erase, undoable: true }, { ...erase, mode: "confirm", undoable: true }]) {
+    assert.ok((await turn("Remove the old draft.", step)).confirmation);
+    say("No.", true);
+  }
   assert.ok(
     (
       await turn("Remove the old drawing.", {
@@ -2197,7 +2196,6 @@ try {
   during();
   await idle();
   assert.equal(latest().queued, 0);
-  assert.equal(latest().progress, null);
   assert.deepEqual(
     received.slice(duringAt).map(({ args, name }) => args.key ?? name),
     ["click", "left"],
@@ -2261,7 +2259,6 @@ try {
   await idle();
   assert.equal(latest().error, null);
   assert.equal(latest().queued, 0);
-  assert.equal(latest().progress, null);
   assert.equal(latest().reply?.color, "#ff423d");
   assert.equal(requests.length, queuedAt + 2);
   assert.equal(screenshots, frameAt + 2);
@@ -2280,10 +2277,6 @@ try {
     );
   const batchStates = states.slice(seenAt);
   assert.equal(batchStates.filter((state) => !state.busy).length, 1);
-  assert.deepEqual(
-    batchStates.flatMap(({ progress }) => (progress?.total === 3 ? [progress.position] : [])),
-    [1, 2, 3],
-  );
   checked(
     "Typed and spoken requests run in order, keep the same session and read the display only for model decisions",
   );
@@ -2761,12 +2754,11 @@ try {
     actions("Move twice", { kind: "key", name: "left" }, { kind: "wait", ms: 3000 }, { kind: "key", name: "right" }),
   );
   say("Move left, wait and then right.");
-  await until("view", () => latest().progress?.position === 2);
+  await until("action", () => received.length === stopAt + 1);
   say("Down.");
   assert.equal(latest().queued, 1);
   await run(assistant.stop());
   assert.equal(latest().queued, 0);
-  assert.equal(latest().progress, null);
   assert.equal(received.length, stopAt + 1);
   assert.equal(driver.active(), false);
   assert.equal(tap.sessions().length, 0);
@@ -2892,9 +2884,16 @@ try {
   assert.equal(ambiguous.reply?.text, "Which Search button?");
   assert.equal(received.length, localStart + 3);
   checked("A moved button blocks the outline. Two matching buttons need a choice. Neither sends input.");
+  const atlas = { raw: '["done",600,340,"Choose Atlas"]' };
+  controls = [{ name: "Atlas" }, { name: "Atlas", offset: 200 }];
+  const repeatedName = await turn("Click Atlas.", atlas);
+  assert.equal(repeatedName.error, null);
+  assert.equal(received.length, localStart + 4);
+  assert.match(String(received.at(-1)?.args.element_token), /:1$/u);
+  checked("The model can click one of two buttons with the same name. Glide presses the button at that position.");
+  controls = [{ name: "Atlas" }];
   const pressed = received.length;
   controls = [{ name: "Atlas" }];
-  const atlas = { raw: '["done",600,340,"Choose Atlas"]' };
   const releaseButton = await hold("Click Atlas.", atlas);
   assert.deepEqual(previews.at(-1), { x: 600, y: 531.25 });
   assert.equal(received.length, pressed);
@@ -2918,11 +2917,7 @@ try {
   checked(
     "The pointer appears before the model replies. Stop clears it. A moved button cancels the click and the queue.",
   );
-  for (const rows of [
-    [{ name: "Atlas", disabled: true }],
-    [{ name: "Atlas" }, { name: "Atlas", offset: 200 }],
-    [{ name: "Atlas", offset: 200 }],
-  ]) {
+  for (const rows of [[{ name: "Atlas", disabled: true }], [{ name: "Atlas", offset: 200 }]]) {
     controls = rows;
     assert.equal((await turn("Click Atlas.", atlas, lookAgain)).error, null);
     lookedAgain();
@@ -2958,9 +2953,7 @@ try {
   assert.equal(latest().error, null);
   lookedAgain();
   assert.equal(received.length, pressed);
-  checked(
-    "Duplicate, disabled, mismatched and truncated controls do not trigger a local click. Approval rechecks Send.",
-  );
+  checked("Disabled, mismatched and truncated controls do not trigger a click. Approval rechecks Send.");
   controls = [];
   sharing = false;
   await turn("Undo.", { mode: "ask", reply: "Please share the screen." });
@@ -3091,7 +3084,8 @@ try {
   assert.match(requests.at(-1) ?? "", /"control":false/u);
   assert.match(requests.at(-1) ?? "", /did not visibly change/u);
   const replay = await turn("Fill in the filter.", write, write);
-  assert.equal(replay.error, sourceText("error.computerUse.enable"));
+  assert.equal(replay.error, sourceText("error.computerUse.limit"));
+  assert.notEqual(replay.reply?.text, write.reply);
   assert.equal(received.length, inputStart + 3);
   checked(
     "A result check uses new pixels. An unchanged field gets one read-only inspection without a success message or duplicate input.",

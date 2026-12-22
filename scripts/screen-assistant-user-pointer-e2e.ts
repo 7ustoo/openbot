@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import type { ScreenAssistantView } from "@openbot/contracts/ipc";
-import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { translateFor } from "@openbot/i18n";
 import { Effect } from "effect";
 import type { Point } from "electron";
 import { ScreenAssistant } from "../src/main/screen-assistant";
-import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
+import { writeReport } from "./channel-e2e-support";
+import { buttonTree, type FixtureInput, fixtureDesktop, untilEvent } from "./screen-assistant-e2e-support";
 
-const output = ".openbot-build/screen-assistant-user-pointer";
 const size = { width: 1000, height: 500 };
 const display = { ...size, x: -1000, y: 0 };
 const panel = { x: -600, y: 400, width: 200, height: 60 };
@@ -35,38 +32,13 @@ function session(observing = false) {
     prompts: [],
     answer: { mode: "done", reply: "A photo of a harbor." },
   };
-  const inputs: { tool: string; args: DynamicRecord }[] = [];
+  const inputs: FixtureInput[] = [];
   const pid = process.pid + 1;
-  const desktop = new ScreenAssistantDesktop({
-    driver: {
-      available: () => true,
-      stopped: () => false,
-      stop: () => Effect.succeed(true),
-      finishActions: () => {},
-      releaseSession: () => {},
-      windowWidth: () => Effect.succeed(size.width),
-      windowElements: () =>
-        Effect.succeed({
-          structuredContent: {
-            pid,
-            window_id: 7,
-            window_title: "Photos",
-            window_bounds: display,
-            snapshot_id: "s1",
-            ui_tree_revision: 1,
-            truncated: false,
-            elements: [],
-            returned_element_count: 0,
-            total_element_count: 0,
-          },
-        }),
-      launchApp: () => Effect.die("Unexpected app launch"),
-      call: (_, tool, args) =>
-        Effect.sync(() => {
-          inputs.push({ tool, args });
-          return { text: "OK", image: null };
-        }),
-    },
+  const desktop = fixtureDesktop({
+    inputs,
+    windowWidth: () => Effect.succeed(size.width),
+    windowElements: () =>
+      Effect.succeed(buttonTree({ pid, windowId: 7, title: "Photos", bounds: display, revision: 1, buttons: [] })),
     windows: () =>
       Effect.sync(() => {
         const photos = { pid, title: "Photos", window_id: 7, app_name: "Photos", bounds: display, z_index: 1 };
@@ -77,11 +49,6 @@ function session(observing = false) {
     display,
     nativeButtons: () => false,
     permitted: () => true,
-    coveringWindows: () => new Set(),
-    toDesktop: (rect) => rect,
-    target: { agentId: "test", serverId: "joined" },
-    agentName: "Test",
-    serverName: "Fixture",
   });
   let view: ScreenAssistantView | undefined;
   const assistant = new ScreenAssistant({
@@ -118,8 +85,8 @@ function session(observing = false) {
     dispose: () => {},
   });
   async function settled() {
-    const signal = AbortSignal.timeout(4_000);
-    while (!view || view.busy) await once(events, "view", { signal });
+    await untilEvent(events, "view", () => !!view && !view.busy, 4_000);
+    assert.ok(view);
     return view;
   }
   async function say(text: string, utteranceId?: number) {
@@ -233,7 +200,6 @@ try {
   });
   passed = true;
 } finally {
-  await mkdir(output, { recursive: true });
-  await writeFile(join(output, "report.json"), `${JSON.stringify({ passed, checks, samples }, null, 2)}\n`);
+  writeReport("screen-assistant-user-pointer", { passed, checks, samples });
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length })}\n`);

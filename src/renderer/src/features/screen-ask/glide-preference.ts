@@ -28,7 +28,7 @@ function choicesFrom(saved: unknown): Partial<GlidePreferences> {
     const candidate = { ...DEFAULT_GLIDE_PREFERENCES, [key]: saved[key] };
     if (isGlidePreferences(candidate)) copyChoice(choices, candidate, key);
   }
-  if (!choices.input && (saved.microphone === false || Object.hasOwn(saved, "input"))) choices.input = "muted";
+  if (!choices.input && Object.hasOwn(saved, "input")) choices.input = "muted";
   if (choices.screen === undefined && Object.hasOwn(saved, "screen")) choices.screen = false;
   return choices;
 }

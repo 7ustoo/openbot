@@ -3,6 +3,7 @@ import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-
 import type { Rectangle } from "electron";
 import type { ComputerUseAgentSession, ObservedAction, ObservedPointer } from "./cua-driver-action-tap";
 import { HIGHLIGHT_OWNER_SHORT_ID } from "./cua-driver-daemon-client";
+import { holdsPoint } from "./screen-geometry";
 
 const MINIMUM_TARGET_SIZE = 120;
 const DRIVER_OVERLAY_APP = "cua-driver";
@@ -191,12 +192,8 @@ function desktopPointAction(
   action: ObservedAction | null,
 ): ObservedAction | null {
   if (!pointer || pointer.windowId !== null || (action && action.at > pointer.at)) return null;
-  const under = frontWindow(plain.filter((window) => contains(window.bounds, pointer.x, pointer.y)));
+  const under = frontWindow(plain.filter((window) => holdsPoint(window.bounds, pointer)));
   return { tool: pointer.tool, pid: under?.pid ?? null, windowId: under?.windowId ?? null, at: pointer.at };
-}
-
-function contains(bounds: Rectangle, x: number, y: number): boolean {
-  return x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height;
 }
 
 function actedWindow(

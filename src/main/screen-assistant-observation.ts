@@ -1,8 +1,12 @@
 import type { ScreenAskImage } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
+import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Deferred, Effect, Fiber, Result, Semaphore } from "effect";
 import type { Rectangle } from "electron";
 import { type AssistantTarget, sameAssistantWindow } from "./screen-assistant-desktop";
+import { sameRectangle } from "./screen-geometry";
+
+const logger = createOpenBotLogger("screen-assistant-observation");
 
 interface ObservationOptions {
   allowed: () => boolean;
@@ -26,10 +30,6 @@ const SAMPLE_MS = 140;
 const QUIET_MS = 720;
 const MAX_AGE_MS = 180;
 
-function samePanel(a: Rectangle | null, b: Rectangle | null) {
-  return a?.x === b?.x && a?.y === b?.y && a?.width === b?.width && a?.height === b?.height;
-}
-
 function samePicture(a: ScreenAskImage, b: ScreenAskImage) {
   return (
     a.width === b.width &&
@@ -44,6 +44,7 @@ export class ScreenObservation {
   #latest: Frame | null = null;
   #worker: Fiber.Fiber<void> | null = null;
   #revision = 0;
+  #failing = false;
   #changed = Deferred.makeUnsafe<void>();
   #wake = Deferred.makeUnsafe<void>();
 
@@ -86,7 +87,7 @@ export class ScreenObservation {
   }
 
   #matches(target: AssistantTarget, panel: Rectangle | null) {
-    return this.#latest && sameAssistantWindow(this.#latest.target, target) && samePanel(this.#latest.panel, panel);
+    return this.#latest && sameAssistantWindow(this.#latest.target, target) && sameRectangle(this.#latest.panel, panel);
   }
 
   readonly #poll = Effect.fn("ScreenObservation.poll")(function* (this: ScreenObservation) {
@@ -107,7 +108,7 @@ export class ScreenObservation {
       options.capture(),
       (image) =>
         Effect.sync(() => {
-          if (current !== this.#revision || !options.allowed() || !samePanel(panel, options.panel())) return false;
+          if (current !== this.#revision || !options.allowed() || !sameRectangle(panel, options.panel())) return false;
           if (this.#latest && this.#matches(target, panel) && samePicture(this.#latest.image, image)) {
             this.#latest.checked = checked;
             return false;
@@ -126,7 +127,7 @@ export class ScreenObservation {
         }),
     ).pipe(
       Effect.catch((error) => {
-        if (!options.allowed() || current !== this.#revision || !samePanel(panel, options.panel()))
+        if (!options.allowed() || current !== this.#revision || !sameRectangle(panel, options.panel()))
           return Effect.succeed(false);
         return Effect.fail(error);
       }),
@@ -138,8 +139,11 @@ export class ScreenObservation {
     while (this.#options.allowed()) {
       const tick = yield* this.#poll().pipe(this.#lock.withPermits(1), Effect.result);
       if (Result.isFailure(tick)) {
+        if (!this.#failing) logger.warn("Glide stopped the screen checks after a failure.", toLogValue(tick.failure));
+        this.#failing = true;
         return;
       }
+      this.#failing = false;
       delay = this.#options.tracking()
         ? tick.success
           ? TRACK_MS

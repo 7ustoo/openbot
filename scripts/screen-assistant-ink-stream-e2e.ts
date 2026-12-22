@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { SCREEN_INK_LIMIT } from "@openbot/contracts/ipc";
+import { SCREEN_INK_LIMIT, type ScreenInkMark } from "@openbot/contracts/ipc";
 import { MASKED_VALUE } from "@openbot/contracts/masked-text";
 import {
   SCREEN_ASSISTANT_REPLY_LIMIT,
@@ -17,13 +15,21 @@ import { redactScreenAnswer, screenInkObserver, screenInkSnapshot } from "../src
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import { redactMcpValues } from "../src/backend/mcp-redaction";
 import type { AppServerNotification, AppServerRequest, ResponseDecoder } from "../src/backend/protocol";
-import { observeInk, validatedInkMarks } from "../src/main/screen-assistant-ink-stream";
+import { observeInk } from "../src/main/screen-assistant-ink-stream";
 import { type AssistantPlan, assistantPlan } from "../src/main/screen-assistant-plan";
+import { writeReport } from "./channel-e2e-support";
 
-const output = ".openbot-build/screen-assistant-ink-stream";
 const size = { width: 1600, height: 900 };
 function streamedInkMarks(prefix: string, canvas: typeof size) {
-  return validatedInkMarks(screenInkSnapshot(prefix, redactSecrets), canvas);
+  const shown: ScreenInkMark[][] = [];
+  screenInkObserver(
+    () => redactSecrets,
+    observeInk({
+      size: canvas,
+      show: (marks) => shown.push(marks),
+    }),
+  )(prefix);
+  return shown.at(-1) ?? null;
 }
 const label = 'A "quoted" label with ]}, [ and \\ 路線';
 const points = [
@@ -361,7 +367,6 @@ try {
   checks.push("A full drawing is allowed. A stream with another mark is rejected.");
   passed = true;
 } finally {
-  await mkdir(output, { recursive: true });
-  await writeFile(join(output, "report.json"), `${JSON.stringify({ passed, streams, checks }, null, 2)}\n`);
+  writeReport("screen-assistant-ink-stream", { passed, streams, checks });
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length, streams: streams.length })}\n`);

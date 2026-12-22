@@ -1,18 +1,24 @@
 import { execFile, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { mkdtemp } from "node:fs/promises";
+import { existsSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { Effect } from "effect";
 import { RemoteComputerUse } from "../src/main/client-computer-use";
 import { readWindows } from "../src/main/computer-use-target-window";
 import { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
-import { CuaDriverRuntime } from "../src/main/cua-driver-runtime";
 import { type AssistantDesktopOptions, ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
+import { writeReport } from "./channel-e2e-support";
+import {
+  median,
+  message,
+  PINNED_DRIVER,
+  pause,
+  testDriverOptions,
+  testDriverRuntime,
+} from "./glide-driver-e2e-support";
 
-const OUT = resolve(import.meta.dirname, "../.openbot-build/glide-click-timing");
-const DRIVER = resolve(import.meta.dirname, `../build/cua-driver/${process.platform}/${process.arch}/cua-driver`);
 const APP = "TextEdit";
 const DOCUMENT = "Glide click timing.txt";
 const SEED = "seed";
@@ -33,7 +39,6 @@ interface Sample {
   error?: string;
 }
 
-const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const documentWindow = `(first window whose name starts with "${DOCUMENT.replace(/\.txt$/u, "")}")`;
 
 async function documentText(): Promise<string> {
@@ -68,43 +73,18 @@ async function setWidth(width: number, reads: CuaDriverDaemonClient): Promise<vo
   throw new Error(`The test window did not take the width ${width}.`);
 }
 
-function median(values: number[]): number | null {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2
-    ? (sorted[middle] ?? 0)
-    : Math.round(((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2);
-}
-
-function message(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
-}
-
 async function main(): Promise<void> {
   if (process.platform !== "darwin") throw new Error("This E2E drives TextEdit and runs on macOS only.");
-  if (!existsSync(DRIVER)) throw new Error(`The pinned driver is missing: ${DRIVER}. Run bun run prepare:cua-driver.`);
-  mkdirSync(OUT, { recursive: true });
+  if (!existsSync(PINNED_DRIVER))
+    throw new Error(`The pinned driver is missing: ${PINNED_DRIVER}. Run bun run prepare:cua-driver.`);
   const directory = await mkdtemp(join(tmpdir(), "obgct-"));
   writeFileSync(join(directory, DOCUMENT), SEED);
-  const runtime = new CuaDriverRuntime({
-    executable: DRIVER,
-    endpoint: { kind: "unix-socket", directory: join(directory, "e") },
-    stateDirectory: join(directory, "home"),
-    supported: true,
+  const runtime = testDriverRuntime({
+    executable: PINNED_DRIVER,
+    directory,
     hostBundleId: "run.openbot.glide-click-timing-e2e",
-    platform: process.platform,
-    drawsCursor: false,
   });
-  const driver = new RemoteComputerUse({
-    listAddress: () => runtime.tapAddress(),
-    addressFor: (id) => runtime.mcpServerConfig(id)?.args.at(-1) ?? null,
-    turnStarted: (id, thread) => runtime.agentTurnStarted(id, thread),
-    turnEnded: (id, thread) => runtime.agentTurnEnded(id, thread),
-    stopAgent: (id) => runtime.stopAgentComputerUse(id),
-    releaseAgent: (id) => runtime.releaseComputerUseAgent(id),
-    encodeImage: () => null,
-  });
+  const driver = new RemoteComputerUse(testDriverOptions(runtime));
   const reads = new CuaDriverDaemonClient(() => runtime.socketPath());
   const counts = { widthReads: 0, refusals: 0 };
   const counted: AssistantDesktopOptions["driver"] = {
@@ -150,7 +130,6 @@ async function main(): Promise<void> {
       target: { agentId: "glide-click", serverId: "local" },
       serverName: "Test",
       agentName: "Test",
-      agentColor: null,
       coveringWindows: () => new Set(),
       toDesktop: (rect) => rect,
     });
@@ -259,8 +238,7 @@ async function main(): Promise<void> {
       lostFrameReadsAgain: rowsOf("glideLostFrame").every((row) => row.widthReads === 1 && row.refusals === 1),
     };
     const report = { createdAt: new Date().toISOString(), app: APP, rounds: ROUNDS, checks, summary, samples };
-    const file = join(OUT, "report.json");
-    writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+    const file = writeReport("glide-click-timing", report);
     process.stdout.write(`${JSON.stringify({ checks, summary }, null, 2)}\nWrote ${file}\n`);
     if (!Object.values(checks).every(Boolean)) process.exitCode = 1;
   } finally {
@@ -268,6 +246,7 @@ async function main(): Promise<void> {
     await run("osascript", ["-e", `tell application "${APP}" to close document "${DOCUMENT}" saving no`]).catch(
       () => undefined,
     );
+    await rm(directory, { recursive: true, force: true });
   }
 }
 

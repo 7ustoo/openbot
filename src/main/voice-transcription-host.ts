@@ -630,17 +630,26 @@ function isSpeechCheck(value: unknown): value is VoiceSpeechCheckRequest {
   );
 }
 
-let smartTurn: ReturnType<typeof loadSmartTurn> | undefined;
+let smartTurn: ReturnType<typeof loadSmartTurn> | null | undefined;
 process.once("exit", () => smartTurn?.dispose());
+
+function smartTurnAfterFirstLoad(directory: string) {
+  if (smartTurn !== undefined) return smartTurn;
+  try {
+    smartTurn = loadSmartTurn(directory);
+  } catch {
+    smartTurn = null;
+  }
+  return smartTurn;
+}
 
 function checkSpeech(request: VoiceSpeechCheckRequest): VoiceTranscriptionResponse {
   const { id, addonPath, pcm } = request;
   const samples = toSamples(pcm, 0);
   if (!request.smartTurn) return { id, speech: hasSpeech(addonPath, request.speechDetector, samples) };
   try {
-    smartTurn ??= loadSmartTurn(dirname(addonPath));
-    const probability = smartTurn.predict(samples);
-    if (probability >= 0 && probability <= 1) return { id, probability };
+    const probability = smartTurnAfterFirstLoad(dirname(addonPath))?.predict(samples);
+    if (probability !== undefined && probability >= 0 && probability <= 1) return { id, probability };
     return { id, error: "inference-failed" };
   } catch {
     return { id, error: "inference-failed" };

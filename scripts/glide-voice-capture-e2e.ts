@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { connectChannelE2e, writeReport } from "./channel-e2e-support";
+import { openTestFrame, removeTestFrame, speechFile } from "./glide-panel-e2e-support";
 
 const RATE = 16_000;
 const HEADER_BYTES = 44;
@@ -31,12 +28,8 @@ function random(): number {
   return (seed / 2_147_483_647) * 2 - 1;
 }
 
-const directory = mkdtempSync(join(tmpdir(), "glide-capture-"));
-
 function speech(text: string, voice: string, peak = 0.4): Float32Array {
-  const file = join(directory, "speech.wav");
-  execFileSync("/usr/bin/say", ["-v", voice, "-o", file, `--data-format=LEI16@${RATE}`, text]);
-  const bytes = readFileSync(file);
+  const bytes = speechFile(text, { voice });
   const data = bytes.indexOf("data");
   const start = data < 0 ? HEADER_BYTES : data + 8;
   const samples = new Float32Array((bytes.length - start) >> 1);
@@ -145,30 +138,12 @@ const pcm = Buffer.alloc(track.length * 2);
 track.forEach((sample, index) => {
   pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, sample)) * 32_767), index * 2);
 });
-rmSync(directory, { recursive: true });
 
 const client = await connectChannelE2e(name);
 const { page } = client;
-const url = new URL("/glide-capture-test", page.url()).href;
+const surface = { name: "glide-capture-test", url: new URL("/glide-capture-test", page.url()).href };
 try {
-  await page.route(url, (route) =>
-    route.fulfill({ contentType: "text/html", body: '<!doctype html><html lang="en"><body></body></html>' }),
-  );
-  await page.evaluate(async (url) => {
-    const frame = document.createElement("iframe");
-    frame.name = "glide-capture-test";
-    frame.width = "2";
-    frame.height = "2";
-    frame.style.cssText = "position:fixed;top:0;left:0;border:0";
-    const loaded = new Promise<void>((done) => {
-      frame.onload = () => done();
-    });
-    frame.src = url;
-    document.body.append(frame);
-    await loaded;
-  }, url);
-  const frame = page.frame({ url });
-  assert.ok(frame);
+  const frame = await openTestFrame(page, { ...surface, width: 2, height: 2 });
   const settings = await frame.evaluate(() => window.parent.openbot.voice.getSpeechSettings());
   const heard = await frame.evaluate(
     async ({ encoded, rate, seconds }) => {
@@ -264,7 +239,7 @@ try {
     assert.ok((report.longestWaitMs ?? Number.POSITIVE_INFINITY) < 2_500, "A request waited too long.");
   }
 } finally {
-  await page.evaluate(() => document.querySelector('iframe[name="glide-capture-test"]')?.remove()).catch(() => {});
+  await removeTestFrame(page, surface).catch(() => {});
   await client.close();
 }
 process.exit(0);

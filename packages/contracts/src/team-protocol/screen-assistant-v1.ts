@@ -1,31 +1,29 @@
+import type { AgentProviderId } from "../agent-providers";
 import { type AgentModelId, isAgentModel } from "../ipc-agent-identity";
 import { integerInRange, isBoundedString, isIdentifier } from "../ipc-bounded-values";
 import { type DynamicRecord, isDynamicRecord, isValueArray } from "../runtime-values";
 import { isScreenInkMark, isScreenReplyPosition, SCREEN_INK_LIMIT, type ScreenReplyPosition } from "../screen-ink-v1";
 import { adminRoute, empty, fields, identifier, type OptionalRouteCodec, string } from "./admin-wire";
 
-export const SCREEN_ASSISTANT_CAPABILITY = "screen-assistant-v1";
 export const GLIDE_CAPABILITY = "glide-v1";
 export const SCREEN_ASSISTANT_ROUTE = "/v1/screen-assistant/step";
-export const SCREEN_ASSISTANT_PREPARE_CAPABILITY = "screen-assistant-prepare-v1";
 export const SCREEN_ASSISTANT_PREPARE_ROUTE = "/v1/screen-assistant/prepare";
-export const SCREEN_ASSISTANT_INK_CAPABILITY = "screen-assistant-ink-v1";
-export const SCREEN_ASSISTANT_REPLY_CAPABILITY = "screen-assistant-reply-v1";
 export const SCREEN_ASSISTANT_INK_ROUTE = "/v1/screen-assistant/ink";
+export const SCREEN_ASSISTANT_CANCEL_ROUTE = "/v1/screen-assistant/cancel";
 export const SCREEN_ASSISTANT_PROMPT_LIMIT = 32_000;
 export const SCREEN_ASSISTANT_IMAGE_LIMIT = 740_000;
 export const SCREEN_ASSISTANT_REPLY_LIMIT = 20_000;
 export const SCREEN_ASSISTANT_EDIT_LIMIT = 12;
 
-export type ScreenAssistantStep = ScreenAssistantPreparation & {
+export interface ScreenAssistantStep extends ScreenAssistantPreparation {
   prompt: string;
   image?: string;
-};
+}
 
-export type ScreenAssistantPreparation = ({ agentId: string } | { glide: true }) & {
+export interface ScreenAssistantPreparation {
   model?: AgentModelId;
   fastMode?: boolean;
-};
+}
 
 export interface ScreenAssistantAnswer {
   model: string;
@@ -44,6 +42,12 @@ export interface ScreenReplyPreview {
   replyPosition?: ScreenReplyPosition;
 }
 
+export const SCREEN_ASSISTANT_PROVIDERS = ["codex", "claude"] as const satisfies readonly AgentProviderId[];
+
+export function isScreenAssistantProvider(provider: string): provider is (typeof SCREEN_ASSISTANT_PROVIDERS)[number] {
+  return SCREEN_ASSISTANT_PROVIDERS.some((id) => id === provider);
+}
+
 export type ScreenAssistantPreviewEvent =
   | ScreenAssistantInkEvent
   | {
@@ -56,23 +60,33 @@ export type ScreenAssistantPreviewEvent =
 const answer = fields({ model: identifier, text: string(SCREEN_ASSISTANT_REPLY_LIMIT) });
 
 export const SCREEN_ASSISTANT_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
-  [SCREEN_ASSISTANT_PREPARE_ROUTE, adminRoute(parseScreenAssistantPreparation, empty)],
+  [SCREEN_ASSISTANT_PREPARE_ROUTE, adminRoute((value) => ({ ...parseScreenAssistantPreparation(value) }), empty)],
   [SCREEN_ASSISTANT_INK_ROUTE, adminRoute(parseScreenAssistantInk, answer)],
-  [SCREEN_ASSISTANT_ROUTE, adminRoute(parseScreenAssistantStep, answer)],
+  [SCREEN_ASSISTANT_ROUTE, adminRoute(parseScreenAssistantRequest, answer)],
+  [SCREEN_ASSISTANT_CANCEL_ROUTE, adminRoute(parseScreenAssistantCancel, empty)],
 ]);
 
+function requestIdentifier(value: DynamicRecord, keys: number): string {
+  if (Object.keys(value).length !== keys || !isIdentifier(value.requestId) || !value.requestId.trim())
+    throw new Error("Invalid screen assistant request.");
+  return value.requestId;
+}
+
+export function parseScreenAssistantCancel(value: unknown) {
+  if (!isDynamicRecord(value)) throw new Error("Invalid screen assistant request.");
+  return { requestId: requestIdentifier(value, 1) };
+}
+
+export function parseScreenAssistantRequest(value: unknown) {
+  if (!isDynamicRecord(value)) throw new Error("Invalid screen assistant request.");
+  return { requestId: requestIdentifier(value, 2), step: { ...parseScreenAssistantStep(value.step) } };
+}
+
 export function parseScreenAssistantInk(value: unknown) {
-  if (
-    !isDynamicRecord(value) ||
-    Object.keys(value).length !== 4 ||
-    !isIdentifier(value.requestId) ||
-    !value.requestId.trim() ||
-    !integerInRange(value.width, 1, 16_384) ||
-    !integerInRange(value.height, 1, 16_384)
-  )
+  if (!isDynamicRecord(value) || !integerInRange(value.width, 1, 16_384) || !integerInRange(value.height, 1, 16_384))
     throw new Error("Invalid screen assistant drawing request.");
-  const { requestId, width, height } = value;
-  return { requestId, width, height, step: { ...parseScreenAssistantStep(value.step) } };
+  const { width, height } = value;
+  return { requestId: requestIdentifier(value, 4), width, height, step: { ...parseScreenAssistantStep(value.step) } };
 }
 
 const EDIT_MODES = new Set<unknown>(["done", "continue", "follow"]);
@@ -172,7 +186,7 @@ export function screenAssistantPreviewEvent(value: unknown): ScreenAssistantPrev
   return { type: value.type, requestId, sequence, preview };
 }
 
-const PREPARATION_KEYS = new Set(["agentId", "glide", "model", "fastMode"]);
+const PREPARATION_KEYS = new Set(["model", "fastMode"]);
 const STEP_KEYS = new Set([...PREPARATION_KEYS, "prompt", "image"]);
 
 function isModelChoice(value: DynamicRecord): boolean {
@@ -183,13 +197,10 @@ function isModelChoice(value: DynamicRecord): boolean {
 }
 
 function modelChoice(value: DynamicRecord): ScreenAssistantPreparation {
-  const choice = {
+  return {
     ...(isAgentModel(value.model) ? { model: value.model } : {}),
     ...(typeof value.fastMode === "boolean" ? { fastMode: value.fastMode } : {}),
   };
-  if (value.glide === true && !("agentId" in value)) return { glide: true, ...choice };
-  if (isIdentifier(value.agentId) && !("glide" in value)) return { agentId: value.agentId, ...choice };
-  throw new Error("Invalid screen assistant target.");
 }
 
 export function parseScreenAssistantPreparation(value: unknown): ScreenAssistantPreparation {

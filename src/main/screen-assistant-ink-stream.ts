@@ -13,10 +13,6 @@ function drawingMarks(plan: AssistantPlan | null): ScreenInkMark[] | null {
   return [...plan.marks];
 }
 
-export function validatedInkMarks(candidate: string, size: AssistantImageSize): ScreenInkMark[] | null {
-  return candidate ? drawingMarks(assistantPlan(candidate, size)) : null;
-}
-
 function replyPreview(plan: AssistantPlan | null): ScreenReplyPreview | null {
   if (
     plan?.mode !== "done" ||

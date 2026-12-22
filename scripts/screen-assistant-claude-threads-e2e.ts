@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { AgentModelOption } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { ProfileClients } from "../src/backend/agent/profile-clients";
@@ -13,9 +13,9 @@ import { screenInkObserver } from "../src/backend/agent/screen-assistant-ink";
 import { WarmGenerations } from "../src/backend/agent/warm-generations";
 import { ClaudeAgentClient } from "../src/backend/claude-client";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
+import { writeReport } from "./channel-e2e-support";
 import { completeLines } from "./complete-lines";
 
-const output = resolve(".openbot-build/screen-assistant-claude-threads");
 const root = await mkdtemp(join(tmpdir(), "openbot-glide-claude-"));
 const executable = join(root, "claude");
 const logPath = join(root, "events.log");
@@ -157,12 +157,12 @@ const step = (request: string, selected = model, observe?: GenerationObserver) =
     ),
     { signal: AbortSignal.timeout(10_000) },
   );
-const limited = (request: string) =>
+const limited = (request: string, limits = LIMITS) =>
   formattedScreenAnswer("claude", (schema) =>
     answerWithinLimit({
       attempt: (observe) => warm.generate("claude", model, request, observe, [], schema, "screen"),
       observe: () => undefined,
-      limits: LIMITS,
+      limits,
     }),
   );
 const requested = () => events().filter((event) => event.startsWith("use ")).length;
@@ -244,7 +244,9 @@ try {
   assert.match(await step("REQUEST-after"), /REQUEST-after/u);
   asked = requested();
   const correction = new AbortController();
-  const replaced = Effect.runPromise(limited("REQUEST-silent"), { signal: correction.signal });
+  const replaced = Effect.runPromise(limited("REQUEST-silent", { ...LIMITS, firstOutputMs: [8_000, 8_000] }), {
+    signal: correction.signal,
+  });
   const stopped = assert.rejects(replaced);
   await until(() => requested() === asked + 1);
   await seen(`start ${names.size}`);
@@ -265,8 +267,7 @@ try {
   passed = true;
 } finally {
   await Effect.runPromise(warm.dispose());
-  await mkdir(output, { recursive: true });
-  await writeFile(join(output, "report.json"), `${JSON.stringify({ passed, checks, events: events() }, null, 2)}\n`);
+  writeReport("screen-assistant-claude-threads", { passed, checks, events: events() });
   await rm(root, { recursive: true, force: true });
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length })}\n`);

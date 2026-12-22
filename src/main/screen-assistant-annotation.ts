@@ -2,6 +2,7 @@ import type { ScreenInkMark } from "@openbot/contracts/ipc";
 import type { Point, Rectangle } from "electron";
 import { buttonLabel } from "./screen-assistant-buttons";
 import { overlayColors } from "./screen-assistant-plan";
+import { desktopToGrid, gridToDesktop, holdsPoint } from "./screen-geometry";
 
 export interface AnnotationSurface {
   display: Rectangle;
@@ -20,23 +21,14 @@ export interface ScreenAnnotation {
   question?: string;
 }
 
-function inside({ x, y }: Point, bounds: Rectangle) {
-  return x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height;
-}
-
-export function visiblePoint({ display, panel }: AnnotationSurface, { x, y }: Point) {
-  const spot = { x: display.x + (display.width * x) / 1000, y: display.y + (display.height * y) / 1000 };
+export function visiblePoint({ display, panel }: AnnotationSurface, point: Point) {
+  const spot = gridToDesktop(display, point);
   const mask = panel();
-  return inside(spot, display) && !(mask && inside(spot, mask));
+  return holdsPoint(display, spot) && !(mask && holdsPoint(mask, spot));
 }
 
 export function pointerSpot(surface: AnnotationSurface): Point | null {
-  const { display } = surface;
-  const point = surface.cursor();
-  const spot = {
-    x: (1000 * (point.x - display.x)) / display.width,
-    y: (1000 * (point.y - display.y)) / display.height,
-  };
+  const spot = desktopToGrid(surface.display, surface.cursor());
   return visiblePoint(surface, spot) ? spot : null;
 }
 
@@ -142,7 +134,7 @@ export function outlineSelection(surface: AnnotationSurface, mark: ScreenInkMark
   if (mark.kind !== "ring" || mark.size) return mark;
   const { display } = surface;
   const point = { x: (mark.x * display.width) / 1000, y: (mark.y * display.height) / 1000 };
-  const matches = regions.filter((area) => inside(point, area));
+  const matches = regions.filter((area) => holdsPoint(area, point));
   const rect = matches[0];
   if (!rect || matches.length !== 1 || rect.width > 240 || rect.height > 100 || Math.max(rect.width, rect.height) < 42)
     return mark;

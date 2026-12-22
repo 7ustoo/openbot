@@ -272,14 +272,7 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
     pcm: Uint8Array,
   ) {
     if (!existsSync(this.#addonPath)) return null;
-    const result = yield* this.#queue.withPermitsIfAvailable(1)(
-      this.#ask(
-        { addonPath: this.#addonPath, speechDetector: this.#speechDetector, smartTurn: true, pcm },
-        null,
-        SPEECH_CHECK_TIMEOUT_MS,
-      ).pipe(Effect.orElseSucceed(() => null)),
-    );
-    const answer = Option.getOrNull(result);
+    const answer = yield* this.#checkWhenFree({ smartTurn: true, pcm });
     return answer && "probability" in answer ? answer.probability : null;
   }).bind(this);
 
@@ -288,14 +281,7 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
     pcm: Uint8Array,
   ) {
     if (!existsSync(this.#addonPath) || !existsSync(this.#speechDetector)) return null;
-    const result = yield* this.#queue.withPermitsIfAvailable(1)(
-      this.#ask(
-        { addonPath: this.#addonPath, speechDetector: this.#speechDetector, pcm },
-        null,
-        SPEECH_CHECK_TIMEOUT_MS,
-      ).pipe(Effect.orElseSucceed(() => null)),
-    );
-    const answer = Option.getOrNull(result);
+    const answer = yield* this.#checkWhenFree({ pcm });
     return answer && "speech" in answer ? answer.speech : null;
   }).bind(this);
 
@@ -684,6 +670,18 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
           : Effect.fail(new VoiceOperationError({ cause: new HostFailure("inference-failed") })),
       ),
     );
+  }
+
+  #checkWhenFree(check: Pick<VoiceSpeechCheckRequest, "pcm" | "smartTurn">): Effect.Effect<HostAnswer | null> {
+    return this.#queue
+      .withPermitsIfAvailable(1)(
+        this.#ask(
+          { addonPath: this.#addonPath, speechDetector: this.#speechDetector, ...check },
+          null,
+          SPEECH_CHECK_TIMEOUT_MS,
+        ).pipe(Effect.orElseSucceed(() => null)),
+      )
+      .pipe(Effect.map(Option.getOrNull));
   }
 
   #hasSpeech(pcm: Uint8Array): Effect.Effect<boolean> {

@@ -2,6 +2,7 @@ import type { ScreenAskImage } from "@openbot/contracts/ipc";
 import type { Point } from "electron";
 import { type ScreenTiles, screenTiles, visualCheck } from "./screen-assistant-frames";
 import type { AssistantAction, AssistantImageSize, CanvasEdit, CanvasTools } from "./screen-assistant-plan";
+import { gridToImage } from "./screen-geometry";
 
 const SHORTEST_DRAWN_LINE_PX = 22;
 const DRAWN_LINE_MS = 60;
@@ -113,19 +114,18 @@ export function missingEdits(
   sent: number,
   size: AssistantImageSize,
 ): string {
-  const across = (x: number) => Math.round((x * size.width) / 1000);
-  const down = (y: number) => Math.round((y * size.height) / 1000);
   const lines: number[][] = [];
   const shapes: (string | number)[][] = [];
   const labels: string[] = [];
   for (const [index, action] of actions.entries()) {
     if (index < sent) continue;
     if (action.kind === "drag") {
-      const place = [across(action.x), down(action.y), across(action.x2), down(action.y2)];
+      const start = gridToImage(size, action);
+      const end = gridToImage(size, { x: action.x2, y: action.y2 });
       const pressed = actions[index - 1];
       const shape = SHAPES.find((kind) => pressed?.kind === "key" && tools[kind] === pressed.name);
-      if (shape) shapes.push([shape, ...place.slice(2), ...place.slice(0, 2)]);
-      else lines.push(place);
+      if (shape) shapes.push([shape, end.x, end.y, start.x, start.y]);
+      else lines.push([start.x, start.y, end.x, end.y]);
     } else if (action.kind === "type") labels.push(action.text);
     else if (action.kind === "key" && actions[index - 1]?.kind === "click")
       labels.push(action.modifiers ? action.name.toUpperCase() : action.name);
@@ -144,16 +144,17 @@ export function undrawnEdits(
   return edits.filter((edit) => !visualCheck(initial, editSamples([edit], size))(current, true));
 }
 
-export function editPlaces(edits: readonly CanvasEdit[], { width, height }: AssistantImageSize): string {
-  const across = (x: number) => Math.round((x * width) / 1000);
-  const down = (y: number) => Math.round((y * height) / 1000);
+export function editPlaces(edits: readonly CanvasEdit[], size: AssistantImageSize): string {
   return JSON.stringify(
     edits.map((edit) => {
-      if (edit.kind === "path") return { kind: edit.kind, points: edit.points.map(([x, y]) => [across(x), down(y)]) };
-      const start = { kind: edit.kind, x: across(edit.x), y: down(edit.y) };
-      return edit.kind === "label"
-        ? { ...start, text: edit.text }
-        : { ...start, x2: across(edit.x2), y2: down(edit.y2) };
+      if (edit.kind === "path") {
+        const points = edit.points.map(([x, y]) => gridToImage(size, { x, y })).map(({ x, y }) => [x, y]);
+        return { kind: edit.kind, points };
+      }
+      const start = { kind: edit.kind, ...gridToImage(size, edit) };
+      if (edit.kind === "label") return { ...start, text: edit.text };
+      const { x: x2, y: y2 } = gridToImage(size, { x: edit.x2, y: edit.y2 });
+      return { ...start, x2, y2 };
     }),
   );
 }

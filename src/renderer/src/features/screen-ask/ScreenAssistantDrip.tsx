@@ -19,6 +19,11 @@ export function placeLiquid(
   element.style.borderRadius = radius;
 }
 
+export function placeNeck(neck: HTMLElement, center: number, width: number, reach: number) {
+  const corner = `${width / 2}px`;
+  placeLiquid(neck, center - width / 2, LIQUID_PAD - ROOT, width, ROOT + reach, `0 0 ${corner} ${corner}`);
+}
+
 export function ScreenAssistantDrip<Close extends number | true>(props: {
   shown: boolean;
   face: HTMLElement | undefined;
@@ -86,14 +91,7 @@ export function ScreenAssistantDrip<Close extends number | true>(props: {
     placeLiquid(shape, left, top, width, height + extra * away ** 3, round);
     const neckWidth = Math.min(width, height) * 0.6 * (1 - away);
     const reach = Math.max(0, (top + height / 2) * (1 - away));
-    placeLiquid(
-      neck,
-      origin - neckWidth / 2,
-      LIQUID_PAD - ROOT,
-      neckWidth,
-      ROOT + reach,
-      `0 0 ${neckWidth / 2}px ${neckWidth / 2}px`,
-    );
+    placeNeck(neck, origin, neckWidth, reach);
     const scale = width / length;
     liquid.style.opacity = `${(1 - clamp((away - 0.45) / 0.3, 0, 1)) * (closing ? clamp(progress / 0.2, 0, 1) : 1)}`;
     shape.style.opacity = `${clamp((away - 0.15) / 0.3, 0, 1)}`;

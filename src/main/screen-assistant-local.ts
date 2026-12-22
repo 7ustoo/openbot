@@ -1,6 +1,7 @@
 import type { Point, Rectangle } from "electron";
 import { type AnnotationSurface, visiblePoint } from "./screen-assistant-annotation";
-import type { AssistantAction } from "./screen-assistant-plan";
+import { type AssistantAction, spokenNumber } from "./screen-assistant-plan";
+import { desktopToGrid, holdsPoint, rectangleCenter } from "./screen-geometry";
 
 type Scroll = Pick<Extract<AssistantAction, { kind: "scroll" }>, "direction" | "amount">;
 
@@ -8,21 +9,18 @@ export type LocalStep =
   | { kind: "input"; actions: AssistantAction[] }
   | { kind: "browser"; action: AssistantAction }
   | { kind: "edge"; key: "home" | "end" }
-  | { kind: "button"; name: string }
   | { kind: "history"; name: "back" | "forward"; action: AssistantAction }
   | { kind: "edit"; name: "undo" | "redo" | "select all"; action: AssistantAction }
   | ({ kind: "scroll" } & Scroll)
   | { kind: "app"; name: string; launch: boolean };
 
-export interface LocalMemory {
+interface LocalMemory {
   answering: boolean;
   previous: LocalStep[] | null;
 }
 
 const MAX_LOCAL_INPUTS = 24;
 const PAGE_LINES = 9;
-
-const counts = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
 export function navigationKey(action: AssistantAction): boolean {
   if (action.kind !== "key") return false;
@@ -47,8 +45,7 @@ function navigationKeys(cue: string, answering: boolean): AssistantAction[] | nu
     if (!match?.[1]) return null;
     const key = match[1].replace(/ arrow$/u, "").replace(/^page /u, "page");
     if (!explicit && !["up", "down", "left", "right"].includes(key)) return null;
-    const amount = match[3] ?? (match[2] === "twice" ? "two" : "one");
-    const times = Number(amount) || counts.indexOf(amount) + 1;
+    const times = match[2] === "twice" ? 2 : spokenCount(match[3]);
     if (!times || actions.length + times > MAX_LOCAL_INPUTS) return null;
     for (let i = 0; i < times; i++)
       actions.push(
@@ -63,14 +60,13 @@ const leadingFiller =
 const trailingFiller = /(?:,? (?:please|now|for me|thanks|thank you|real quick|again))+$/u;
 
 function spokenCount(word: string | undefined): number {
-  if (!word) return 1;
-  return Number(word) || counts.indexOf(word) + 1;
+  return word ? spokenNumber(word) : 1;
 }
 
 function scrollStep(cue: string): LocalStep | null {
   const some = "a (?:little )?bit|a little|slightly|a lot|a page|more|further";
   const pattern = new RegExp(
-    `^(?:keep )?scroll(?:ing)?(?: (${some}))?(?: (?:further )?(up|down|left|right))?(?: (?:by )?([1-9]\\d?|${counts.join("|")}|${some})(?: (?:lines?|times))?)?$`,
+    `^(?:keep )?scroll(?:ing)?(?: (${some}))?(?: (?:further )?(up|down|left|right))?(?: (?:by )?(${some}|[1-9]\\d?|[a-z]+)(?: (?:lines?|times))?)?$`,
     "u",
   );
   const match = pattern.exec(cue);
@@ -83,7 +79,8 @@ function scrollStep(cue: string): LocalStep | null {
   if (!steps || steps === "more" || steps === "further") return { kind: "scroll", direction, amount: 3 };
   if (steps === "a lot" || steps === "a page") return { kind: "scroll", direction, amount: PAGE_LINES };
   if (steps.startsWith("a ") || steps === "slightly") return { kind: "scroll", direction, amount: 1 };
-  return { kind: "scroll", direction, amount: spokenCount(steps) };
+  const amount = spokenCount(steps);
+  return amount ? { kind: "scroll", direction, amount } : null;
 }
 
 function shortcutStep(cue: string): LocalStep | null {
@@ -139,7 +136,7 @@ function appStep(cue: string): LocalStep | null {
 
 function repeatedSteps(step: LocalStep, times: number): LocalStep[] | null {
   if (times === 1) return [step];
-  if (!times || times > MAX_LOCAL_INPUTS || step.kind === "app" || step.kind === "edge") return null;
+  if (!times || times > MAX_LOCAL_INPUTS || !repeatable(step)) return null;
   return Array.from({ length: times }, () => step);
 }
 
@@ -204,11 +201,12 @@ export function scrollAction(
   const top = Math.max(bounds.y, display.y);
   const right = Math.min(bounds.x + bounds.width, display.x + display.width);
   const bottom = Math.min(bounds.y + bounds.height, display.y + display.height);
-  const point = ({ x, y }: Point) => {
-    if (x < left || x >= right || y < top || y >= bottom) return null;
-    const spot = { x: (1000 * (x - display.x)) / display.width, y: (1000 * (y - display.y)) / display.height };
+  const visible = { x: left, y: top, width: right - left, height: bottom - top };
+  const point = (at: Point) => {
+    if (!holdsPoint(visible, at)) return null;
+    const spot = desktopToGrid(display, at);
     return visiblePoint(surface, spot) ? spot : null;
   };
-  const spot = point(surface.cursor()) ?? point({ x: (left + right) / 2, y: (top + bottom) / 2 });
+  const spot = point(surface.cursor()) ?? point(rectangleCenter(visible));
   return spot ? { kind: "scroll", direction, amount, ...spot } : null;
 }

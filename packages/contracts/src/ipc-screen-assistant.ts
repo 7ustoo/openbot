@@ -67,7 +67,6 @@ export interface ScreenAssistantView {
   panelBottom?: number;
   replyLayout?: { panel: ScreenAskRect; workArea: ScreenAskRect };
   queued?: number;
-  progress?: { position: number; total: number } | null;
   reply: {
     text: string;
     color: string | null;
@@ -84,9 +83,7 @@ export function isScreenAssistantView(value: unknown): value is ScreenAssistantV
   const hasPanel = Object.hasOwn(value, "panelBottom");
   const hasLayout = Object.hasOwn(value, "replyLayout");
   const hasQueue = Object.hasOwn(value, "queued");
-  const hasProgress = Object.hasOwn(value, "progress");
-  if (Object.keys(value).length !== 7 + Number(hasPanel) + Number(hasQueue) + Number(hasProgress) + Number(hasLayout))
-    return false;
+  if (Object.keys(value).length !== 7 + Number(hasPanel) + Number(hasQueue) + Number(hasLayout)) return false;
   if (hasPanel && !integerInRange(value.panelBottom, 0, 65535)) return false;
   const layout = value.replyLayout;
   if (
@@ -102,18 +99,6 @@ export function isScreenAssistantView(value: unknown): value is ScreenAssistantV
   )
     return false;
   if (hasQueue && !integerInRange(value.queued, 0, SCREEN_ASSISTANT_QUEUE_LIMIT)) return false;
-  const { progress } = value;
-  if (
-    hasProgress &&
-    progress !== null &&
-    !(
-      isDynamicRecord(progress) &&
-      Object.keys(progress).length === 2 &&
-      integerInRange(progress.total, 2, SCREEN_ASSISTANT_REPEAT_LIMIT) &&
-      integerInRange(progress.position, 1, progress.total)
-    )
-  )
-    return false;
   const { reply, confirmation, marks } = value;
   return (
     typeof value.busy === "boolean" &&

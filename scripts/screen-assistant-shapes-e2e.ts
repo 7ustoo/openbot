@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { EventEmitter, once } from "node:events";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { EventEmitter } from "node:events";
 import {
   isScreenAssistantView,
   SCREEN_INK_LIMIT,
@@ -12,8 +10,9 @@ import { translateFor } from "@openbot/i18n";
 import { Effect } from "effect";
 import { ScreenAssistant } from "../src/main/screen-assistant";
 import { overlayColors } from "../src/main/screen-assistant-plan";
+import { writeReport } from "./channel-e2e-support";
+import { desktopWithoutInput, untilEvent } from "./screen-assistant-e2e-support";
 
-const output = ".openbot-build/screen-assistant-shapes";
 const checks: string[] = [];
 const samples: { command: string; marks: number; elapsedMs: number }[] = [];
 const views: ScreenAssistantView[] = [];
@@ -35,20 +34,8 @@ const assistant = new ScreenAssistant({
   },
   desktop: {
     available: () => sharing,
-    stopped: () => false,
-    stop: () => Effect.void,
-    finish: () => undefined,
+    ...desktopWithoutInput(unexpected),
     front: unexpected,
-    buttons: unexpected,
-    checkButton: unexpected,
-    navigationWithoutField: unexpected,
-    appAction: unexpected,
-    containsPoints: unexpected,
-    focusAt: unexpected,
-    drawingWindow: unexpected,
-    besidePopover: unexpected,
-    prepareClick: unexpected,
-    perform: unexpected,
   },
   translate: translateFor("en"),
   sharing: () => sharing,
@@ -102,10 +89,7 @@ function center(mark: ScreenInkMark | undefined) {
   return [(mark.x + mark.x2) / 2, (mark.y + mark.y2) / 2];
 }
 
-async function until(event: string, ready: () => boolean) {
-  const signal = AbortSignal.timeout(5000);
-  while (!ready()) await once(events, event, { signal });
-}
+const until = (event: string, ready: () => boolean) => untilEvent(events, event, ready, 5000);
 
 async function deferred(text: string) {
   const before = latest().marks;
@@ -304,8 +288,7 @@ try {
 } finally {
   gate.resolve();
   assistant.close();
-  await mkdir(output, { recursive: true });
   const report = { passed, checks, desktopCalls, decisions: requests.length, samples };
-  await writeFile(join(output, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeReport("screen-assistant-shapes", report);
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length, samples: samples.length })}\n`);

@@ -2855,7 +2855,7 @@ does not start the microphone. Screen access is a separate setting.
 
 Glide uses the active server and its default provider account. You can choose a model
 for Glide. It does not need a chat agent. The server records usage separately for Glide.
-OpenBot can prepare an empty session on the Codex account. A preparation request to a
+OpenBot can prepare an empty session on the Codex or Claude account. A preparation request to a
 joined server identifies Glide and can include the model and Fast mode setting. It
 contains no chat agent ID, request text, audio or picture.
 You can type a request or turn on only the microphone. OpenBot can show its pointer,
@@ -2895,8 +2895,7 @@ needs the model, OpenBot can send the new picture and the pointer position.
 For drawings, a joined server can send complete marks to the requesting session
 before the final answer. Other members do not receive the preview.
 Glide can edit a document in the active app. The storage and sharing settings
-of that document apply. On a Mac, a click that uses a modifier key needs separate
-permission to move your pointer once.
+of that document apply. On a Mac, a click that uses a modifier key moves your pointer.
 For tasks that need a model, OpenBot sends the request and recent session context to the selected
 server and its model provider. With screen control on, the request can also include the
 position and size of the active window in the picture. The client can compare small
@@ -2927,7 +2926,9 @@ model provider. When you ask it to watch for changes, OpenBot can take pictures 
 answers. It can compare pictures on your computer to send fewer requests when the display
 does not change. It keeps up to three small earlier pictures in memory and adds them below the current
 picture. A new task, Stop or the end of observation clears them. The server uses a temporary
-file for each picture and removes it after the step.
+file for each picture and removes it after the step. If OpenBot or the computer stops suddenly
+during a step, the file can stay in the temporary folder of the server until the operating system
+or you delete it.
 Say “Stop” to interrupt a task. Close Glide to end access.
 When **Share the screen** is on, Glide uses that choice without asking again. An action or request already sent can still finish.
 
@@ -2946,10 +2947,14 @@ It keeps up to 12 more spoken requests in memory for transcription in order.
 Stop clears pending audio. Mute and Close also stop microphone capture.
 An audio request already sent to a dictation service can still finish. You can type while muted.
 
+While Glide has an open microphone, it always keeps up to the last 20 seconds of audio in memory on
+this computer, also when Smart Turn is off. It checks this audio on this computer for speech. This
+check sends no audio to a server or provider. With local dictation, OpenBot can use the same audio to
+transcribe a short request. OpenBot clears it when you mute the microphone or close Glide.
+
 **Smart Turn** is off by default. When you turn it on, the desktop app can use up to the last
 eight seconds of microphone audio to detect the end of a request. The model runs on your computer.
-It keeps this audio in memory only. In Glide with local dictation, OpenBot can use these
-samples to transcribe a short request. Your settings for dictation and chat recordings still apply.
+It keeps this audio in memory only. Your settings for dictation and chat recordings still apply.
 
 Computer Use is provided by `cua-driver`, a local binary that OpenBot ships and starts as its own
 child process. It starts only when you open the Computer Use panel or an agent uses the function, and

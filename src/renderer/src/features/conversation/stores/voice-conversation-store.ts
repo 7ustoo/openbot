@@ -875,6 +875,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
           return;
         }
         current.spoke = false;
+        forgetSound(current);
         current.roomNoise = true;
         void resumeReply();
       })

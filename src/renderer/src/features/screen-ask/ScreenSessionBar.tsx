@@ -5,7 +5,7 @@ import { useText } from "@openbot/ui/text";
 import { createEffect, Show } from "solid-js";
 import { createVoiceConversation } from "../conversation/stores/voice-conversation-store";
 import { screenAskPort } from "./screen-ask-port";
-import { screenEndCommand, screenStopCommand } from "./screen-session";
+import { microphoneLabel, screenEndCommand, screenStopCommand, voiceStatus } from "./screen-session";
 
 export function ScreenSessionBar(props: {
   session: ChatWindowTarget;
@@ -41,18 +41,11 @@ export function ScreenSessionBar(props: {
     if (!voice.muted()) toggleMute();
     await props.onStop();
   }
-  const status = () => {
-    if (voice.muted()) return t("conversation.voice.phase.muted");
-    if (voice.phase() === "starting") {
-      const progress = voice.downloadProgress();
-      return progress === null
-        ? t("conversation.voice.phase.starting")
-        : t("conversation.voice.downloading", { progress: format.number(progress) });
-    }
-    if (voice.phase() === "thinking") return t("composer.voice.transcribing");
-    return t("conversation.voice.phase.listening");
-  };
-  const microphone = () => (voice.muted() ? t("conversation.voice.talkMode.open") : t("conversation.voice.mute"));
+  const status = () =>
+    voice.muted()
+      ? t("conversation.voice.phase.muted")
+      : voiceStatus(voice, { t, format }, t("conversation.voice.phase.starting"));
+  const microphone = () => microphoneLabel(voice, t);
   return (
     <>
       <Show when={voice.error()}>

@@ -16,6 +16,8 @@ const logger = createOpenBotLogger("screen-capture");
 
 const MAX_CAPTURE_PIXELS = 4_194_304;
 const MAX_LISTED_WINDOWS = 100;
+const LIVE_LONG_SIDE = 1_440;
+const SOURCES_LIMIT_MS = 10_000;
 const WINDOW_THUMBNAIL_SIZE = { width: 1920, height: 1920 };
 const PORTAL_SCALE_TOLERANCE = 0.01;
 const SHAPE_TOLERANCE = 0.01;
@@ -147,6 +149,17 @@ function bounded(image: CaptureImage, maxPixels = MAX_CAPTURE_PIXELS): CaptureIm
   });
 }
 
+function liveSized(image: CaptureImage): CaptureImage {
+  const { width, height } = image.getSize();
+  const scale = LIVE_LONG_SIDE / Math.max(width, height);
+  if (scale >= 1) return image;
+  return image.resize({
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+    quality: "good",
+  });
+}
+
 const LOWER_32_BITS = 0xffffffffn;
 
 function matchesLower32BitDisplayId(displayId: number, sourceDisplayId: string): boolean {
@@ -256,7 +269,7 @@ export class ScreenCapturer implements ScreenCaptureHost {
     const { image } = yield* this.#displayImage(display, displays, !live || !this.#options.liveImage);
     return yield* Effect.try({
       try: (): ScreenAskImage => {
-        const result = bounded(image, SCREEN_ASK_MAX_PIXELS);
+        const result = live ? liveSized(image) : bounded(image, SCREEN_ASK_MAX_PIXELS);
         const { width, height } = result.getSize();
         return { bgra: result.toBitmap(), width, height };
       },
@@ -355,7 +368,12 @@ export class ScreenCapturer implements ScreenCaptureHost {
     return Effect.tryPromise({
       try: () => this.#options.getSources({ types, thumbnailSize }),
       catch: captureFailed("sources"),
-    });
+    }).pipe(
+      Effect.timeoutOrElse({
+        duration: SOURCES_LIMIT_MS,
+        orElse: () => Effect.fail(captureFailed("sources")("timeout")),
+      }),
+    );
   }
 
   #screenSource(display: CaptureDisplay, displayCount: number, sources: CaptureSource[]) {

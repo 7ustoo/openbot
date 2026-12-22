@@ -81,7 +81,6 @@ export const messages = {
   "agent.screenAsk.live.displayConfirm": "¿Permites que {agent} en {server} vea y controle la pantalla «{display}»?",
   "agent.screenAsk.live.displayDetail":
     "Mientras tenga acceso, OpenBot puede comprobar en tu equipo si hay cambios en esta pantalla, incluso entre tareas. Durante una tarea, OpenBot puede enviar varias imágenes de toda esta pantalla al servidor y al modelo. Puede hacer clic, escribir y abrir aplicaciones. El micrófono usa tu servicio de dictado cuando está activo. Cierra el control para finalizar el acceso.",
-  "agent.screenAsk.live.quickHint": "Iniciar con el micrófono y el control de la pantalla",
   "agent.screenAsk.live.shortcut":
     "Di o escribe tu solicitud desde cualquier aplicación. Pulsa de nuevo el atajo para cerrar Glide.",
   "agent.screenAsk.live.finding": "Buscando el objetivo",

@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
-import { EventEmitter, once } from "node:events";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { EventEmitter } from "node:events";
 import type { ScreenAssistantView } from "@openbot/contracts/ipc";
-import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { translateFor } from "@openbot/i18n";
 import { Effect } from "effect";
 import type { Point } from "electron";
 import { ScreenAssistant } from "../src/main/screen-assistant";
-import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
+import { writeReport } from "./channel-e2e-support";
+import {
+  buttonTree,
+  type FixtureInput,
+  fixtureDesktop,
+  treeSnapshot,
+  untilEvent,
+} from "./screen-assistant-e2e-support";
 
-const output = ".openbot-build/screen-assistant-tracked-input";
 const size = { width: 1000, height: 500 };
 const display = { ...size, x: -1000, y: 0 };
 const initial = { x: 144, y: 234 };
@@ -43,52 +46,28 @@ function session(native: boolean) {
     prompt: "",
     captures: 0,
   };
-  const inputs: { tool: string; args: DynamicRecord; at: number }[] = [];
+  const inputs: FixtureInput[] = [];
   const pid = process.pid + 1;
   const title = "Generated image";
-  const snapshot = () => `s${state.revision.toString(16).padStart(8, "0")}`;
   const elements = () => {
     state.revision++;
-    const entries = state.buttons.map(({ name, point }, index) => ({
-      role: "AXButton",
-      title: name,
-      enabled: true,
-      actions: ["AXPress"],
-      element_index: index + 1,
-      element_token: `${snapshot()}:${index + 1}`,
-      frame: { x: display.x + point.x - half, y: point.y - half, w: 2 * half, h: 2 * half },
-    }));
-    return {
-      structuredContent: {
-        pid,
-        window_id: state.windowId,
-        window_title: title,
-        window_bounds: display,
-        snapshot_id: snapshot(),
-        ui_tree_revision: state.revision,
-        truncated: false,
-        elements: entries,
-        returned_element_count: entries.length,
-        total_element_count: entries.length,
-      },
-    };
+    return buttonTree({
+      pid,
+      windowId: state.windowId,
+      title,
+      bounds: display,
+      revision: state.revision,
+      buttons: state.buttons.map(({ name, point }) => ({
+        title: name,
+        enabled: true,
+        frame: { x: display.x + point.x - half, y: point.y - half, w: 2 * half, h: 2 * half },
+      })),
+    });
   };
-  const desktop = new ScreenAssistantDesktop({
-    driver: {
-      available: () => true,
-      stopped: () => false,
-      stop: () => Effect.succeed(true),
-      finishActions: () => {},
-      releaseSession: () => {},
-      windowWidth: () => Effect.succeed(size.width),
-      windowElements: () => Effect.sync(elements),
-      launchApp: () => Effect.die("Unexpected app launch"),
-      call: (_, tool, args) =>
-        Effect.sync(() => {
-          inputs.push({ tool, args, at: performance.now() });
-          return { text: "OK", image: null };
-        }),
-    },
+  const desktop = fixtureDesktop({
+    inputs,
+    windowWidth: () => Effect.succeed(size.width),
+    windowElements: () => Effect.sync(elements),
     windows: () =>
       Effect.succeed({
         windows: [{ pid, title, window_id: state.windowId, app_name: "Canvas", bounds: display, z_index: 1 }],
@@ -96,11 +75,6 @@ function session(native: boolean) {
     display,
     nativeButtons: () => true,
     permitted: () => state.sharing,
-    coveringWindows: () => new Set(),
-    toDesktop: (rect) => rect,
-    target: { agentId: "test", serverId: "joined" },
-    agentName: "Test",
-    serverName: "Fixture",
   });
   let view: ScreenAssistantView | undefined;
   let published = 0;
@@ -136,10 +110,7 @@ function session(native: boolean) {
     },
     dispose: () => {},
   });
-  async function until(ready: () => boolean) {
-    const signal = AbortSignal.timeout(4_000);
-    while (!ready()) await once(events, "view", { signal });
-  }
+  const until = (ready: () => boolean) => untilEvent(events, "view", ready, 4_000);
   async function say(text: string) {
     assistant.command({ kind: "say", text });
     await until(() => !!view && !view.busy);
@@ -162,7 +133,18 @@ function session(native: boolean) {
     await Effect.runPromise(assistant.stop());
     assert.equal(pointer(), undefined);
   }
-  return { state, snapshot, inputs, assistant, until, say, pointer, at, move, stop };
+  return {
+    state,
+    snapshot: () => treeSnapshot(state.revision),
+    inputs,
+    assistant,
+    until,
+    say,
+    pointer,
+    at,
+    move,
+    stop,
+  };
 }
 
 type Session = ReturnType<typeof session>;
@@ -312,8 +294,7 @@ try {
   });
   passed = true;
 } finally {
-  await mkdir(output, { recursive: true });
   const report = { passed, checks, frameChangeToPointerMs: motionMs, clickToSimulatedDriverMs: inputMs };
-  await writeFile(join(output, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeReport("screen-assistant-tracked-input", report);
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length, motionMs, inputMs })}\n`);

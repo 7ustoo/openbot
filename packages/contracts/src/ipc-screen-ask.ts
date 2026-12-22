@@ -14,6 +14,7 @@ import { integerInRange, isBoundedString, isIdentifier } from "./ipc-bounded-val
 import { type GlobalShortcutKey, type GlobalShortcutStatus, isGlobalShortcutKey } from "./ipc-global-shortcut";
 import { isBoolean, isDynamicRecord, isOneOf, isValueArray } from "./runtime-values";
 import { screenInkColor } from "./screen-ink-v1";
+import { isScreenAssistantProvider } from "./team-protocol/screen-assistant-v1";
 
 export const SCREEN_ASK_FILE = "screen-selection.png";
 export const SCREEN_ASK_MAX_PIXELS = 4096 * 2160;
@@ -30,7 +31,7 @@ export const GLIDE_ENTRY_HEIGHT = 44;
 export type ScreenAskPanelSize = boolean | "typing" | "typing-expanded";
 export function isGlideModel(option: ClientAgentModelOption): boolean {
   return (
-    (option.provider === "codex" || option.provider === "claude") &&
+    isScreenAssistantProvider(option.provider) &&
     option.listing !== "kept" &&
     option.listing !== "older" &&
     !option.workspaceOnlyUnavailable &&
@@ -66,7 +67,7 @@ export function isGlidePreferences(value: unknown): value is GlidePreferences {
     isBoolean(value.screen) &&
     integerInRange(value.replySize, 10, 128) &&
     (value.replyColor === null || screenInkColor(value.replyColor)) &&
-    (value.model === null || (value.model !== "agent" && isAgentModel(value.model))) &&
+    (value.model === null || isAgentModel(value.model)) &&
     isBoolean(value.fastMode)
   );
 }
@@ -90,7 +91,7 @@ export interface GlideWorkspace {
   serverId: string;
   serverName: string;
   modeShortcut?: GlobalShortcutKey | null;
-  glide?: GlidePreferences;
+  glide: GlidePreferences;
 }
 
 export function isGlideWorkspace(value: unknown): value is GlideWorkspace {
@@ -108,7 +109,7 @@ function hasGlideFields(value: unknown): value is GlideWorkspace {
     isIdentifier(value.serverId) &&
     isBoundedString(value.serverName, AGENT_DOCK_LIMITS.displayLabel) &&
     (value.modeShortcut === undefined || value.modeShortcut === null || isGlobalShortcutKey(value.modeShortcut)) &&
-    (value.glide === undefined || isGlidePreferences(value.glide))
+    isGlidePreferences(value.glide)
   );
 }
 
@@ -126,7 +127,7 @@ export interface ScreenAskWorkspace extends ChatWindowTarget, GlideWorkspace {
 
 export type ScreenAskConfiguration =
   | ScreenAskWorkspace
-  | (GlideWorkspace & { agentId: null; agents: []; shortcut: null; glide: GlidePreferences });
+  | (GlideWorkspace & { agentId: null; agents: []; shortcut: null });
 
 export interface ScreenAskRect {
   x: number;
@@ -207,7 +208,7 @@ export function isScreenAskConfiguration(value: unknown): value is ScreenAskConf
         isAgentDockAgent(agent),
     ) &&
     (value.agentId === null
-      ? value.agents.length === 0 && value.shortcut === null && !!value.glide
+      ? value.agents.length === 0 && value.shortcut === null
       : isIdentifier(value.agentId) && value.agents.some((agent) => agent.id === value.agentId))
   );
 }

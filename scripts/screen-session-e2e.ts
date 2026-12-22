@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  DEFAULT_GLIDE_PREFERENCES,
   GLIDE_USAGE_ID,
+  type GlidePreferences,
   type OpenBotDesktopApi,
   type QueueDelivery,
   type ScreenAskReplies,
@@ -11,8 +12,17 @@ import {
   type ScreenAssistantView,
 } from "@openbot/contracts/ipc";
 import { screenSessionImage } from "../src/main/screen-session-image";
-import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
-import { glideReady, glideTextField, glideWaitForInputBubble, openTestGlide } from "./glide-panel-e2e-support";
+import { argument, connectChannelE2e, writeReport } from "./channel-e2e-support";
+import {
+  glideOpenPanel,
+  glidePanels,
+  glideTextField,
+  glideWaitForInputBubble,
+  openTestFrame,
+  openTestGlide,
+  removeTestFrame,
+  speechFile,
+} from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
 assert.ok(service === "app" || service === "test-client");
@@ -22,19 +32,7 @@ const out = resolve(".openbot-build", name);
 mkdirSync(out, { recursive: true });
 
 function spoken(text: string, rate: number) {
-  const file = resolve(out, "sample.wav");
-  execFileSync("say", [
-    "-v",
-    "Samantha",
-    "-r",
-    String(rate),
-    "-o",
-    file,
-    "--data-format=LEI16@16000",
-    "--channels=1",
-    text,
-  ]);
-  return readFileSync(file).toString("base64");
+  return speechFile(text, { voice: "Samantha", rate }).toString("base64");
 }
 
 interface TestSession {
@@ -91,10 +89,14 @@ const goUp = quick ? spoken("Go up.", 165) : "";
 const parts = [spoken("Check my calendar.", 160), spoken("Look for Monday.", 155)] as const;
 const client = await connectChannelE2e(name, service);
 const { page } = client;
-const url = new URL("/screen-session-test?surface=screen-ask", page.url()).href;
+const surface = {
+  name: "screen-session-test",
+  url: new URL("/screen-session-test?surface=screen-ask", page.url()).href,
+};
 const failed: string[] = [];
 page.on("pageerror", (error) => failed.push(error.message));
 const bounds = { width: 940, height: 680, x: 0, y: 0 };
+const glide: GlidePreferences = { ...DEFAULT_GLIDE_PREFERENCES, input: "muted" };
 const panel = quick ? { x: 282, y: 8, width: 376, height: 196 } : { x: 425, y: 100, width: 432, height: 360 };
 try {
   const target = await page.evaluate(
@@ -123,27 +125,12 @@ try {
   assert.equal(target.kind, service === "app" ? "local" : "remote");
   assert.ok(target.denied);
   if (quick) {
-    const helpers = () =>
-      page
-        .context()
-        .pages()
-        .filter((item) => item.url().includes("surface=screen-ask"));
-    for (const helper of helpers()) {
+    for (const helper of glidePanels(page)) {
       if ((await helper.getByRole("application").count()) || (await helper.getByRole("region").count()))
         throw new Error("Close the current screen panel before this test.");
     }
     await openTestGlide(page);
-    const helper = await waitFor(
-      page,
-      "the quick panel",
-      async () => {
-        for (const item of helpers()) if (await glideReady(item)) return item;
-        return null;
-      },
-      (item) => item !== null,
-      15_000,
-    );
-    assert.ok(helper);
+    const helper = await glideOpenPanel(page);
     try {
       await helper.getByRole("region", { name: "Glide", exact: true }).waitFor();
       const entry = await glideTextField(helper);
@@ -168,30 +155,9 @@ try {
     const cropped = screenSessionImage({ ...bounds, bgra }, session, bounds, panel);
     return Buffer.from(cropped.bgra).toString("base64");
   });
-  await page.route(url, (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><html lang="en"><body><div id="root"></div></body></html>',
-    }),
-  );
-  await page.evaluate(
-    async ({ url, bounds }) => {
-      const frame = document.createElement("iframe");
-      frame.name = "screen-session-test";
-      frame.style.cssText = `position:fixed;left:8px;top:8px;width:${bounds.width}px;height:${bounds.height}px;z-index:2147483647;border:0`;
-      const ready = new Promise<void>((resolve) => {
-        frame.onload = () => resolve();
-      });
-      frame.src = url;
-      document.body.append(frame);
-      await ready;
-    },
-    { url, bounds },
-  );
-  const frame = page.frame({ url });
-  assert.ok(frame);
+  const frame = await openTestFrame(page, { ...surface, width: bounds.width, height: bounds.height });
   await frame.evaluate(
-    async ({ target, panel, quick }) => {
+    async ({ target, panel, quick, glide }) => {
       const api = window.parent.openbot;
       const { serverId, serverName, agentId } = target;
       const agent = {
@@ -204,7 +170,7 @@ try {
         avatarHue: null,
         avatarUrl: null,
       };
-      const workspace = { agents: [agent], agentId, serverId, serverName, shortcut: null };
+      const workspace = { agents: [agent], agentId, serverId, serverName, shortcut: null, glide };
       const width = innerWidth;
       const height = innerHeight;
       const bgra = new Uint8Array(width * height * 4);
@@ -460,7 +426,7 @@ try {
           takeSnapshot: async () => {
             if (quick) {
               resize(panel.width, 64);
-              return { mode: "quick", workspace: { serverId, serverName } };
+              return { mode: "quick", workspace: { serverId, serverName, glide } };
             }
             return {
               workspace,
@@ -500,7 +466,7 @@ try {
               session = undefined;
               return false;
             }
-            if (++results.confirmations === 1) return false;
+            results.confirmations++;
             session = { serverId, agentId, area: { x: 0, y: 0, width, height }, covers: [] };
             return true;
           },
@@ -545,7 +511,7 @@ try {
       const entry = "/src/helper.tsx";
       await import(entry);
     },
-    { target, panel, quick },
+    { target, panel, quick, glide },
   );
   page.setDefaultTimeout(15_000);
   const composer = frame.getByRole("textbox");
@@ -585,12 +551,10 @@ try {
     };
     await frame.getByRole("tab", { name: "Push to talk" }).waitFor();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
-    const start = frame.getByRole("button", { name: "Start with the microphone and screen control" });
-    await start.click();
     await frame.waitForFunction(() => window.testScreenSession.results.confirmations === 1);
-    await start.waitFor();
+    await unmute.waitFor();
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
-    await start.click();
+    await unmute.click();
     await mute.waitFor();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await mute.click();
@@ -673,7 +637,7 @@ try {
     assert.equal(await frame.evaluate(() => window.testScreenSession.tracks()), 0);
     const results = await frame.evaluate(() => window.testScreenSession.results);
     assert.deepEqual(results.steered, ["dismiss", "accept"]);
-    assert.equal(results.confirmations, 2);
+    assert.equal(results.confirmations, 1);
     assert.equal(results.messages.length, 7);
     assert.ok(!results.messages.includes("confirm action"));
     assert.ok(Math.max(...results.dictationSamples) > 128000);
@@ -694,7 +658,7 @@ try {
       passed: true,
       server: target.kind,
       nativeQuickLaunch: true,
-      startDeniedThenApproved: true,
+      screenAllowedWhileMuted: true,
       mainWindowDenied: target.denied,
       ...results,
     });
@@ -791,7 +755,7 @@ try {
     });
   }
 } catch (error) {
-  const frame = page.frame({ url });
+  const frame = page.frame({ name: surface.name });
   const result = await frame?.evaluate(() => window.testScreenSession?.results).catch(() => undefined);
   const controls = await frame
     ?.locator("body")
@@ -800,7 +764,7 @@ try {
   writeReport(name, { passed: false, result, failed, controls });
   throw error;
 } finally {
-  await page.evaluate(() => document.querySelector('iframe[name="screen-session-test"]')?.remove());
+  await removeTestFrame(page, surface);
   await client.close();
 }
 process.exit(0);

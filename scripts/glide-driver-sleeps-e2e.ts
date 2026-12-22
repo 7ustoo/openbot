@@ -1,8 +1,9 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { mkdtemp } from "node:fs/promises";
+import { once } from "node:events";
+import { existsSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
@@ -10,11 +11,17 @@ import { Effect } from "effect";
 import { RemoteComputerUse } from "../src/main/client-computer-use";
 import { type DriverWindow, readWindows } from "../src/main/computer-use-target-window";
 import { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
-import { CuaDriverRuntime } from "../src/main/cua-driver-runtime";
+import { writeReport } from "./channel-e2e-support";
+import {
+  median,
+  message,
+  PINNED_DRIVER,
+  pause,
+  testDriverOptions,
+  testDriverRuntime,
+} from "./glide-driver-e2e-support";
 
-const OUT = resolve(import.meta.dirname, "../.openbot-build/glide-driver-sleeps");
-const PINNED = resolve(import.meta.dirname, `../build/cua-driver/${process.platform}/${process.arch}/cua-driver`);
-const DRIVER = process.argv.find((arg) => arg.startsWith("--driver="))?.slice(9) ?? PINNED;
+const DRIVER = process.argv.find((arg) => arg.startsWith("--driver="))?.slice(9) ?? PINNED_DRIVER;
 const ROUNDS = Number(process.argv.find((arg) => arg.startsWith("--rounds="))?.slice(9) ?? 6);
 const ONLY = process.argv
   .find((arg) => arg.startsWith("--settings="))
@@ -82,21 +89,6 @@ interface Sample {
   error?: string;
 }
 
-const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-
-function median(values: number[]): number | null {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2
-    ? (sorted[middle] ?? 0)
-    : Math.round(((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2);
-}
-
-function message(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
-}
-
 async function textEdit(script: string): Promise<string> {
   const { stdout } = await run("osascript", ["-e", `tell application "TextEdit" to ${script}`]);
   return stdout.replace(/\r/gu, "\n").replace(/\n$/u, "");
@@ -106,7 +98,6 @@ async function main(): Promise<void> {
   if (process.platform !== "darwin") throw new Error("This E2E drives TextEdit and Chrome and runs on macOS only.");
   if (!existsSync(DRIVER)) throw new Error(`The driver is missing: ${DRIVER}.`);
   if (!existsSync(CHROME)) throw new Error("Google Chrome is not installed.");
-  mkdirSync(OUT, { recursive: true });
   const directory = await mkdtemp(join(tmpdir(), "obgds-"));
   writeFileSync(join(directory, DOCUMENT), SEED);
   const page = join(directory, "page.html");
@@ -153,13 +144,20 @@ async function main(): Promise<void> {
       summary,
       samples,
     };
-    const file = join(OUT, "report.json");
-    writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+    const file = writeReport("glide-driver-sleeps", report);
     process.stdout.write(`${JSON.stringify(summary)}\nWrote ${file}\n`);
   } finally {
-    chrome?.kill();
+    if (chrome) await closeChrome(chrome);
     await textEdit(`close document "${DOCUMENT}" saving no`).catch(() => undefined);
+    await rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+async function closeChrome(chrome: ChildProcess): Promise<void> {
+  if (chrome.pid === undefined || chrome.exitCode !== null || chrome.signalCode !== null) return;
+  const exited = once(chrome, "exit");
+  chrome.kill();
+  await exited;
 }
 
 async function measureSetting(
@@ -170,24 +168,12 @@ async function measureSetting(
 ) {
   const previous = Object.fromEntries(Object.keys(setting.env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, setting.env);
-  const runtime = new CuaDriverRuntime({
+  const runtime = testDriverRuntime({
     executable: DRIVER,
-    endpoint: { kind: "unix-socket", directory: join(directory, setting.name, "e") },
-    stateDirectory: join(directory, setting.name, "home"),
-    supported: true,
+    directory: join(directory, setting.name),
     hostBundleId: "run.openbot.glide-driver-sleeps-e2e",
-    platform: process.platform,
-    drawsCursor: false,
   });
-  const driver = new RemoteComputerUse({
-    listAddress: () => runtime.tapAddress(),
-    addressFor: (id) => runtime.mcpServerConfig(id)?.args.at(-1) ?? null,
-    turnStarted: (id, thread) => runtime.agentTurnStarted(id, thread),
-    turnEnded: (id, thread) => runtime.agentTurnEnded(id, thread),
-    stopAgent: (id) => runtime.stopAgentComputerUse(id),
-    releaseAgent: (id) => runtime.releaseComputerUseAgent(id),
-    encodeImage: () => null,
-  });
+  const driver = new RemoteComputerUse(testDriverOptions(runtime));
   const agent = {
     serverId: `sleeps-${setting.name}`,
     agentId: "glide-sleeps",

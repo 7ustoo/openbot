@@ -83,7 +83,6 @@ export const messages = {
   "agent.screenAsk.live.displayConfirm": "Mag {agent} op {server} het scherm ‘{display}’ zien en bedienen?",
   "agent.screenAsk.live.displayDetail":
     "Zolang de toegang actief is, kan OpenBot dit scherm op je computer op wijzigingen controleren, ook tussen taken door. Tijdens een taak kan OpenBot herhaaldelijk beelden van dit hele scherm naar de server en het model sturen. OpenBot kan klikken, typen en apps openen. De microfoon gebruikt je dicteerservice als hij aanstaat. Sluit de bediening om de toegang te beëindigen.",
-  "agent.screenAsk.live.quickHint": "Start met de microfoon en schermbediening",
   "agent.screenAsk.live.shortcut":
     "Spreek of typ een verzoek vanuit elke app. Druk opnieuw op de sneltoets om Glide te sluiten.",
   "agent.screenAsk.live.finding": "Doel zoeken",

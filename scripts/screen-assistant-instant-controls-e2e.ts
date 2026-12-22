@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import type { ScreenAssistantView } from "@openbot/contracts/ipc";
-import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { translateFor } from "@openbot/i18n";
 import { Effect } from "effect";
 import type { Point, Rectangle } from "electron";
 import { ScreenAssistant } from "../src/main/screen-assistant";
-import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
+import { writeReport } from "./channel-e2e-support";
+import {
+  buttonTree,
+  type FixtureInput,
+  fixtureDesktop,
+  treeSnapshot,
+  untilEvent,
+} from "./screen-assistant-e2e-support";
 
-const output = ".openbot-build/screen-assistant-instant-controls";
 const events = new EventEmitter();
 const display = { width: 1000, height: 500, x: -1000, y: 0 };
 const pid = process.pid + 1;
@@ -29,9 +32,8 @@ let modelRequests = 0;
 let sequence = 0;
 let view: ScreenAssistantView | undefined;
 let hold: Promise<void> | null = null;
-const inputs: { args: DynamicRecord; tool: string; at: number }[] = [];
+const inputs: FixtureInput[] = [];
 const previews: { point: Point | null; reads: number; at: number }[] = [];
-const snapshot = (revision: number) => `s${revision.toString(16).padStart(8, "0")}`;
 
 const elements = Effect.fn("InstantControls.elements")(function* () {
   const revision = ++reads;
@@ -46,47 +48,24 @@ const elements = Effect.fn("InstantControls.elements")(function* () {
         }),
       ),
     );
-  const rows = controls.map(({ title, x, enabled }, index) => ({
+  return buttonTree({
+    pid,
+    windowId,
     title,
-    enabled,
-    role: "AXButton",
-    actions: ["AXPress"],
-    element_index: index + 1,
-    element_token: `${snapshot(revision)}:${index + 1}`,
-    frame: { x: display.x + x - 40, y: 192, w: 80, h: 36 },
-  }));
-  return {
-    structuredContent: {
-      pid,
-      window_id: windowId,
-      window_title: title,
-      window_bounds: display,
-      snapshot_id: snapshot(revision),
-      ui_tree_revision: revision,
-      truncated: false,
-      elements: rows,
-      returned_element_count: rows.length,
-      total_element_count: rows.length,
-    },
-  };
+    bounds: display,
+    revision,
+    buttons: controls.map(({ title, x, enabled }) => ({
+      title,
+      enabled,
+      frame: { x: display.x + x - 40, y: 192, w: 80, h: 36 },
+    })),
+  });
 });
 
-const desktop = new ScreenAssistantDesktop({
-  driver: {
-    available: () => true,
-    stopped: () => false,
-    stop: () => Effect.succeed(true),
-    finishActions: () => {},
-    releaseSession: () => {},
-    windowWidth: () => Effect.die("Unexpected coordinate input."),
-    windowElements: () => elements(),
-    launchApp: () => Effect.die("Unexpected app launch."),
-    call: (_, tool, args) =>
-      Effect.sync(() => {
-        inputs.push({ args, tool, at: performance.now() });
-        return { text: "OK", image: null };
-      }),
-  },
+const desktop = fixtureDesktop({
+  inputs,
+  windowWidth: () => Effect.die("Unexpected coordinate input."),
+  windowElements: () => elements(),
   windows: () =>
     Effect.succeed({
       windows: [{ pid, title, window_id: windowId, app_name: "Canvas", bounds: display, z_index: 1 }],
@@ -94,11 +73,6 @@ const desktop = new ScreenAssistantDesktop({
   display,
   nativeButtons: () => true,
   permitted: () => true,
-  coveringWindows: () => new Set(),
-  toDesktop: (rect) => rect,
-  target: { agentId: "test", serverId: "joined" },
-  agentName: "Test",
-  serverName: "Fixture",
 });
 const assistant = new ScreenAssistant({
   desktop,
@@ -146,8 +120,8 @@ async function prepare() {
 async function say(text: string, utteranceId?: number) {
   const previous = view;
   assistant.command({ kind: "say", text, voice: true, ...(utteranceId === undefined ? {} : { utteranceId }) });
-  const signal = AbortSignal.timeout(4000);
-  while (!view || view === previous || view.busy) await once(events, "view", { signal });
+  await untilEvent(events, "view", () => !!view && view !== previous && !view.busy, 4000);
+  assert.ok(view);
   return view;
 }
 
@@ -174,7 +148,7 @@ async function measure(prepared: boolean) {
   assert.equal(input.tool, "click");
   assert.equal(input.args.delivery_mode, "background");
   assert.equal(input.args.action, "press");
-  assert.equal(input.args.element_token, `${snapshot(reads)}:1`);
+  assert.equal(input.args.element_token, `${treeSnapshot(reads)}:1`);
   assert.equal(input.args.ui_tree_revision, reads);
   assert.equal(input.args.window_id, windowId);
   const preview = previews.slice(previewIndex).find((event) => event.point?.x === 200 && event.point.y === 420);
@@ -269,7 +243,7 @@ try {
   const next = await say("Click Preview.", current);
   assert.equal(next.error, null);
   assert.equal(reads, previous + 1);
-  assert.equal(inputs.at(-1)?.args.element_token, `${snapshot(reads)}:2`);
+  assert.equal(inputs.at(-1)?.args.element_token, `${treeSnapshot(reads)}:2`);
   checks.push("A new utterance cancels an older read. Late cancellation cannot discard the new controls.");
 
   const stopGate = Promise.withResolvers<void>();
@@ -290,8 +264,7 @@ try {
 } finally {
   await Effect.runPromise(assistant.stop());
   assistant.close();
-  await mkdir(output, { recursive: true });
   const report = { passed, checks, timings, modelRequests, presses: inputs.length };
-  await writeFile(join(output, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeReport("screen-assistant-instant-controls", report);
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length, modelRequests, timings })}\n`);

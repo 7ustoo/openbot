@@ -3,6 +3,9 @@ import { promisify } from "node:util";
 import { Effect } from "effect";
 
 const run = promisify(execFile);
+const KEEP_MS = 30_000;
+const KEPT_PROCESSES = 16;
+const kept = new Map<number, { reversed: boolean; expires: number }>();
 const check = `
 ObjC.import("AppKit");
 function run(args) {
@@ -28,8 +31,17 @@ function run(args) {
 }
 `;
 
+function keep(pid: number, reversed: boolean): void {
+  kept.delete(pid);
+  const [oldest] = kept.keys();
+  if (oldest !== undefined && kept.size >= KEPT_PROCESSES) kept.delete(oldest);
+  kept.set(pid, { reversed, expires: performance.now() + KEEP_MS });
+}
+
 export const macWheelReversed = Effect.fn("ScreenAssistant.macWheelReversed")(function* (pid: number) {
   if (process.platform !== "darwin") return false;
+  const known = kept.get(pid);
+  if (known && performance.now() < known.expires) return known.reversed;
   return yield* Effect.tryPromise({
     try: (signal) =>
       run("/usr/bin/osascript", ["-l", "JavaScript", "-e", check, String(pid)], {
@@ -40,6 +52,7 @@ export const macWheelReversed = Effect.fn("ScreenAssistant.macWheelReversed")(fu
     catch: () => false,
   }).pipe(
     Effect.map(({ stdout }) => stdout.trim() === "true"),
+    Effect.tap((reversed) => Effect.sync(() => keep(pid, reversed))),
     Effect.catch(() => Effect.succeed(false)),
   );
 });

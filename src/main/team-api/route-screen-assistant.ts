@@ -1,20 +1,16 @@
 import { agentAccessRank, canAdministerServer } from "@openbot/contracts/ipc";
 import {
   GLIDE_CAPABILITY,
+  parseScreenAssistantCancel,
   parseScreenAssistantInk,
   parseScreenAssistantPreparation,
-  parseScreenAssistantStep,
-  SCREEN_ASSISTANT_CAPABILITY,
-  SCREEN_ASSISTANT_INK_CAPABILITY,
+  parseScreenAssistantRequest,
+  SCREEN_ASSISTANT_CANCEL_ROUTE,
+  SCREEN_ASSISTANT_CODECS,
   SCREEN_ASSISTANT_INK_ROUTE,
-  SCREEN_ASSISTANT_PREPARE_CAPABILITY,
   SCREEN_ASSISTANT_PREPARE_ROUTE,
-  SCREEN_ASSISTANT_REPLY_CAPABILITY,
   SCREEN_ASSISTANT_REPLY_LIMIT,
-  SCREEN_ASSISTANT_ROUTE,
-  type ScreenAssistantPreparation,
   type ScreenAssistantPreviewEvent,
-  type ScreenAssistantStep,
   screenAssistantEditsText,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { isFixedSourceText, sourceText } from "@openbot/i18n/source";
@@ -23,7 +19,7 @@ import { observeInk } from "../screen-assistant-ink-stream";
 import type { TeamApiAgents } from "./dependencies";
 import { HttpError } from "./http-error";
 import type { RouteOutcome, TeamApiRequestContext } from "./request-context";
-import { readJson, requireAgentLevel } from "./request-helpers";
+import { readJson } from "./request-helpers";
 
 function inkObserver(
   context: TeamApiRequestContext,
@@ -45,68 +41,108 @@ function inkObserver(
   };
   return observeInk({
     size: { width, height },
-    reply: context.capabilities.has(SCREEN_ASSISTANT_REPLY_CAPABILITY)
-      ? (preview) => {
-          if (!active()) return;
-          sequence++;
-          send({ type: "screen-assistant-reply", requestId, sequence, preview });
-        }
-      : undefined,
+    reply: (preview) => {
+      if (!active()) return;
+      sequence++;
+      send({ type: "screen-assistant-reply", requestId, sequence, preview });
+    },
     show: (marks) => sendInk(marks.length ? JSON.stringify({ mode: "done", marks }) : ""),
     edits: (_plan, answer) => sendInk(answer && screenAssistantEditsText(answer)),
   });
+}
+
+const EARLY_CANCEL_MS = 30_000;
+
+export class ScreenAssistantSteps {
+  readonly #steps = new Map<string, AbortController>();
+
+  start(sessionId: string, requestId: string): AbortController {
+    const key = JSON.stringify([sessionId, requestId]);
+    const earlier = this.#steps.get(key);
+    if (earlier?.signal.aborted) return earlier;
+    earlier?.abort();
+    const step = new AbortController();
+    this.#steps.set(key, step);
+    return step;
+  }
+
+  end(sessionId: string, requestId: string, step: AbortController): void {
+    const key = JSON.stringify([sessionId, requestId]);
+    if (this.#steps.get(key) === step) this.#steps.delete(key);
+  }
+
+  cancel(sessionId: string, requestId: string): void {
+    const running = this.#steps.get(JSON.stringify([sessionId, requestId]));
+    if (running) {
+      running.abort();
+      return;
+    }
+    const early = this.start(sessionId, requestId);
+    early.abort();
+    setTimeout(() => this.end(sessionId, requestId, early), EARLY_CANCEL_MS).unref();
+  }
+}
+
+function parseInput<T>(parse: (value: unknown) => T, body: unknown): T {
+  try {
+    return parse(body);
+  } catch {
+    throw new HttpError(400, sourceText("error.team.requestFailed"));
+  }
 }
 
 export async function routeScreenAssistant(
   context: TeamApiRequestContext,
   agents: Pick<TeamApiAgents, "prepareScreenAssistant" | "screenAssistantStep" | "listAgents">,
   hiddenAgentIds: ReadonlySet<string>,
+  steps: ScreenAssistantSteps,
   sendInk: (event: ScreenAssistantPreviewEvent) => void,
 ): Promise<RouteOutcome> {
-  const { method, url, capabilities, request, json } = context;
-  const prepare = url.pathname === SCREEN_ASSISTANT_PREPARE_ROUTE;
-  const ink = url.pathname === SCREEN_ASSISTANT_INK_ROUTE;
-  if (method !== "POST" || (!prepare && !ink && url.pathname !== SCREEN_ASSISTANT_ROUTE)) return "unmatched";
-  if (
-    !capabilities.has(SCREEN_ASSISTANT_CAPABILITY) ||
-    (prepare && !capabilities.has(SCREEN_ASSISTANT_PREPARE_CAPABILITY)) ||
-    (ink && !capabilities.has(SCREEN_ASSISTANT_INK_CAPABILITY))
-  )
-    throw new HttpError(400, sourceText("error.team.requestFailed"));
+  const { method, url, capabilities, request, response, sessionId, json } = context;
+  if (method !== "POST" || !SCREEN_ASSISTANT_CODECS.has(url.pathname)) return "unmatched";
+  if (!capabilities.has(GLIDE_CAPABILITY)) throw new HttpError(400, sourceText("error.team.requestFailed"));
   const body = await readJson(request);
-  let input: ScreenAssistantStep | (ScreenAssistantPreparation & { prompt?: never });
-  let drawing: ReturnType<typeof parseScreenAssistantInk> | undefined;
-  try {
-    if (ink) {
-      drawing = parseScreenAssistantInk(body);
-      input = drawing.step;
-    } else input = prepare ? parseScreenAssistantPreparation(body) : parseScreenAssistantStep(body);
-  } catch {
-    throw new HttpError(400, sourceText("error.team.requestFailed"));
+  if (url.pathname === SCREEN_ASSISTANT_CANCEL_ROUTE) {
+    steps.cancel(sessionId, parseInput(parseScreenAssistantCancel, body).requestId);
+    return json(200, {});
   }
-  const canChat = (id: string) => agentAccessRank(context.agentLevel(id)) >= agentAccessRank("chat");
   const permitted = () =>
-    "glide" in input
-      ? canAdministerServer(context.member.role) ||
-        agents.listAgents().some(({ id }) => !hiddenAgentIds.has(id) && canChat(id))
-      : canChat(input.agentId);
-  if ("glide" in input) {
-    if (!capabilities.has(GLIDE_CAPABILITY)) throw new HttpError(400, sourceText("error.team.requestFailed"));
+    canAdministerServer(context.member.role) ||
+    agents
+      .listAgents()
+      .some(({ id }) => !hiddenAgentIds.has(id) && agentAccessRank(context.agentLevel(id)) >= agentAccessRank("chat"));
+  const requirePermission = () => {
     if (!permitted()) throw new HttpError(403, sourceText("error.kind.permission"));
-  } else {
-    if (hiddenAgentIds.has(input.agentId) || !agents.listAgents().some((agent) => agent.id === input.agentId))
-      throw new HttpError(404, sourceText("error.team.agentNotFound"));
-    requireAgentLevel(context, input.agentId, "chat");
-  }
+  };
   try {
-    if (input.prompt === undefined) {
-      await runCauseEffect(agents.prepareScreenAssistant(input));
+    if (url.pathname === SCREEN_ASSISTANT_PREPARE_ROUTE) {
+      const preparation = parseInput(parseScreenAssistantPreparation, body);
+      requirePermission();
+      await runCauseEffect(agents.prepareScreenAssistant(preparation));
       return json(200, {});
     }
+    const drawing = url.pathname === SCREEN_ASSISTANT_INK_ROUTE ? parseInput(parseScreenAssistantInk, body) : undefined;
+    const { requestId, step } = drawing ?? parseInput(parseScreenAssistantRequest, body);
+    requirePermission();
     const observe = drawing ? inkObserver(context, drawing, permitted, sendInk) : undefined;
-    return json(200, await runCauseEffect(agents.screenAssistantStep(input, observe)));
+    const running = steps.start(sessionId, requestId);
+    const { signal } = running;
+    const closed = () => running.abort();
+    response.once("close", closed);
+    try {
+      if (signal.aborted) throw new HttpError(409, sourceText("error.team.requestFailed"));
+      const answer = await runCauseEffect(agents.screenAssistantStep(step, observe), { signal });
+      return json(200, answer);
+    } catch (error) {
+      if (signal.aborted) throw new HttpError(409, sourceText("error.team.requestFailed"));
+      throw error;
+    } finally {
+      response.off("close", closed);
+      steps.end(sessionId, requestId, running);
+    }
   } catch (error) {
-    if (error instanceof Error && isFixedSourceText(error.message)) throw new HttpError(409, error.message);
+    if (error instanceof Error && !(error instanceof HttpError) && isFixedSourceText(error.message))
+      throw new HttpError(409, error.message);
     throw error;
   }
 }

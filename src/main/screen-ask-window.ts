@@ -32,6 +32,7 @@ import { forceActivateX11Window } from "./linux-x11-activation";
 import { letPointerThrough } from "./pointer-forwarding-gate";
 import { sendToRenderer } from "./renderer-ipc";
 import type { AssistantPanel, AssistantSession } from "./screen-assistant-bridge";
+import { sameRectangle } from "./screen-geometry";
 import { insideScreen, screenSessionImage, selectionBounds } from "./screen-session-image";
 
 const logger = createOpenBotLogger("screen-ask");
@@ -123,15 +124,14 @@ function selectionWindow(window: BrowserWindow, display: ScreenAskDisplay, claim
   };
 }
 
+function showFocused(window: BrowserWindow): void {
+  window.show();
+  window.focus();
+  if (process.platform === "linux") forceActivateX11Window(window);
+}
+
 function sameDisplay(a: ScreenAskDisplay, b: ScreenAskDisplay): boolean {
-  return (
-    a.id === b.id &&
-    a.scaleFactor === b.scaleFactor &&
-    a.bounds.x === b.bounds.x &&
-    a.bounds.y === b.bounds.y &&
-    a.bounds.width === b.bounds.width &&
-    a.bounds.height === b.bounds.height
-  );
+  return a.id === b.id && a.scaleFactor === b.scaleFactor && sameRectangle(a.bounds, b.bounds);
 }
 
 function relativeWorkArea({ bounds, workArea }: ScreenAskDisplay): Rectangle {
@@ -273,8 +273,8 @@ export class ScreenAskWindowController {
         current && "agentId" in current
           ? !agents.has(current.agentId)
           : !current && this.#workspace?.agents.some((agent) => !agents.has(agent.id));
-      const screenTurnedOff = this.#workspace?.glide?.screen && !workspace?.glide?.screen;
-      const seesScreen = this.#selection.session?.kind === "quick" && this.#selection.session.workspace.glide?.screen;
+      const screenTurnedOff = this.#workspace?.glide.screen && !workspace?.glide.screen;
+      const seesScreen = this.#selection.session?.kind === "quick" && this.#selection.session.workspace.glide.screen;
       if (workspace?.serverId !== this.#workspace?.serverId || removed || (screenTurnedOff && seesScreen)) this.close();
     }
     if (workspace?.serverId !== this.#workspace?.serverId) {
@@ -407,10 +407,10 @@ export class ScreenAskWindowController {
         serverId,
         serverName,
         ...(modeShortcut && this.modeAccelerator && { modeShortcut }),
-        ...(glide && { glide }),
+        glide,
       };
       entry.session = { kind: "quick", serverId, workspace: activeWorkspace, includeScreen: false };
-      entry.window.setBounds(glideBounds(display, glide?.input === "type" ? "typing" : true), false);
+      entry.window.setBounds(glideBounds(display, glide.input === "type" ? "typing" : true), false);
       entry.window.setMovable(false);
       if (topInset || resume) keepMenuBarAccessible(entry, cursor.y - entry.window.getBounds().y);
       const launch = { mode: "quick" as const, workspace: activeWorkspace, ...(topInset && { topInset }) };
@@ -629,25 +629,18 @@ export class ScreenAskWindowController {
     if (entry.session?.kind === "quick") {
       if (entry.window.isVisible()) {
         this.#shown(entry);
-        if (!this.#workspace?.glide?.screen) this.#assistantFor({ kind: "prepare" })?.prepareOverlay();
+        if (!this.#workspace?.glide.screen) this.#assistantFor({ kind: "prepare" })?.prepareOverlay();
         return;
       }
-      if (!this.#workspace?.glide?.screen) {
+      if (!this.#workspace?.glide.screen) {
         this.#onceShown(entry, () => this.#assistantFor({ kind: "prepare" })?.prepareOverlay());
-        const input = entry.session.workspace.glide?.input;
-        if (input === "push" || input === "type") {
-          entry.window.show();
-          entry.window.focus();
-        } else entry.window.showInactive();
+        const input = entry.session.workspace.glide.input;
+        if (input === "push" || input === "type") showFocused(entry.window);
+        else entry.window.showInactive();
         return;
       }
-      entry.window.show();
-      entry.window.focus();
-      return;
     }
-    entry.window.show();
-    entry.window.focus();
-    if (process.platform === "linux") forceActivateX11Window(entry.window);
+    showFocused(entry.window);
   }
 
   readonly startSession = Effect.fn("ScreenAsk.startSession")(function* (
@@ -783,7 +776,7 @@ export class ScreenAskWindowController {
       return false;
     }
     const workspace = this.#workspace;
-    const savedApproval = workspace?.glide?.screen === true;
+    const savedApproval = workspace?.glide.screen === true;
     if (
       !this.modeAvailable ||
       workspace?.serverId !== session.serverId ||
@@ -823,9 +816,10 @@ export class ScreenAskWindowController {
     const panel = panelBounds(entry);
     entry.capturing = true;
     return yield* Effect.acquireUseRelease(
-      this.#options
-        .captureDisplay(String(display.id), session.kind === "quick")
-        .pipe(Effect.mapError((error) => new Error(error.reason))),
+      this.#options.captureDisplay(String(display.id), session.kind === "quick").pipe(
+        Effect.mapError((error) => new Error(error.reason)),
+        Effect.interruptible,
+      ),
       (image) => {
         if (entry !== this.#selection || entry.session !== session || !window.isVisible())
           return Effect.fail(new Error(sourceText("error.backend.windowUnavailable")));
@@ -833,10 +827,7 @@ export class ScreenAskWindowController {
         if (
           !isScreenAskImage(image) ||
           (imageSize && (image.width !== imageSize.width || image.height !== imageSize.height)) ||
-          current.x !== panel.x ||
-          current.y !== panel.y ||
-          current.width !== panel.width ||
-          current.height !== panel.height
+          !sameRectangle(current, panel)
         )
           return Effect.fail(new Error(sourceText("error.agent.screenCaptureFailed")));
         const region =
@@ -907,6 +898,16 @@ export class ScreenAskWindowController {
       this.#draft = draft;
       this.#expiry = setTimeout(() => this.#clearDraft(), DRAFT_LIFETIME_MS);
     }
+  }
+
+  displayChanged(displayId: number, changed: readonly string[]): void {
+    const entry = this.#selection;
+    if (
+      entry?.session?.kind === "quick" &&
+      (entry.display.id !== displayId || changed.every((metric) => metric === "workArea"))
+    )
+      return;
+    this.interrupt();
   }
 
   interrupt(): void {

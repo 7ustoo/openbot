@@ -12,20 +12,17 @@ import {
 import {
   decodeScreenAssistantAnswer,
   GLIDE_CAPABILITY,
-  SCREEN_ASSISTANT_CAPABILITY,
+  SCREEN_ASSISTANT_CANCEL_ROUTE,
   SCREEN_ASSISTANT_IMAGE_LIMIT,
-  SCREEN_ASSISTANT_INK_CAPABILITY,
   SCREEN_ASSISTANT_INK_ROUTE,
-  SCREEN_ASSISTANT_PREPARE_CAPABILITY,
   SCREEN_ASSISTANT_PREPARE_ROUTE,
-  SCREEN_ASSISTANT_REPLY_CAPABILITY,
   SCREEN_ASSISTANT_ROUTE,
   type ScreenAssistantPreparation,
   type ScreenAssistantPreviewEvent,
 } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import type { AppTranslate } from "@openbot/i18n";
-import { isFixedSourceText, sourceText } from "@openbot/i18n/source";
-import { redactSecrets } from "@openbot/logging";
+import { sourceText } from "@openbot/i18n/source";
+import { createOpenBotLogger, redactSecrets, toLogValue } from "@openbot/logging";
 import { Effect } from "effect";
 import { type BrowserWindow, nativeImage, type Point, type Rectangle } from "electron";
 import { screenInkSnapshot } from "../backend/agent/screen-assistant-ink";
@@ -36,6 +33,7 @@ import type { RemoteServerManager } from "./remote-server-manager";
 import { sendToRenderer } from "./renderer-ipc";
 import { ScreenAssistant } from "./screen-assistant";
 import { ScreenAssistantDesktop } from "./screen-assistant-desktop";
+import { publicFailure } from "./screen-assistant-failure";
 import type { ScreenFrameHistory } from "./screen-assistant-frames";
 import { observeInk, safeReplyPreview } from "./screen-assistant-ink-stream";
 
@@ -65,6 +63,7 @@ interface AssistantBridgeOptions extends AssistantPanel {
   openPage: (url: string) => Effect.Effect<void, unknown>;
 }
 
+const logger = createOpenBotLogger("screen-assistant");
 const REPLY_CLOSE_MS = 400;
 
 function encodeDisplay(image: ScreenAskImage, history: ScreenFrameHistory) {
@@ -96,12 +95,6 @@ function encodeDisplay(image: ScreenAskImage, history: ScreenFrameHistory) {
   }
 }
 
-function publicFailure({ cause }: { cause: unknown }): Error {
-  return cause instanceof Error && isFixedSourceText(cause.message)
-    ? cause
-    : new Error(sourceText("error.computerUse.assistantFailed"));
-}
-
 export interface AssistantSession extends Pick<ScreenAssistant, "command" | "close" | "stop" | "prepareOverlay"> {
   readonly inkRendererId: number | undefined;
   readonly cursor?: { agentId: string; onInk: boolean };
@@ -113,9 +106,8 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
   const { serverId, serverName, glide } = workspace;
   const name = options.translate("agent.screenAsk.live.title");
   const modelChoice: ScreenAssistantPreparation = {
-    glide: true,
-    ...(glide?.model && { model: glide.model }),
-    ...(glide && { fastMode: glide.fastMode }),
+    ...(glide.model && { model: glide.model }),
+    fastMode: glide.fastMode,
   };
   const coveringWindows = () => {
     const ids = options.coveringWindows();
@@ -207,7 +199,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     translate: options.translate,
     sharing,
     observe: options.observe,
-    ...(workspace.glide && { replyStyle: { size: workspace.glide.replySize, color: workspace.glide.replyColor } }),
+    replyStyle: { size: glide.replySize, color: glide.replyColor },
     dispose: () => {
       panel.off("resize", reposition);
       panel.off("move", reposition);
@@ -228,11 +220,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     },
     prepare: () => {
       if (serverId === LOCAL_SERVER_ID) return options.service.prepareScreenAssistant(modelChoice);
-      if (
-        !remote.supportsCapability(serverId, GLIDE_CAPABILITY) ||
-        !remote.supportsCapability(serverId, SCREEN_ASSISTANT_PREPARE_CAPABILITY)
-      )
-        return Effect.void;
+      if (!remote.supportsCapability(serverId, GLIDE_CAPABILITY)) return Effect.void;
       return remote
         .request(serverId, SCREEN_ASSISTANT_PREPARE_ROUTE, acceptEmpty, {
           method: "POST",
@@ -247,18 +235,18 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
         return options.service
           .screenAssistantStep(input, drawing ? observeInk(drawing) : undefined)
           .pipe(Effect.mapError(publicFailure));
-      if (
-        !remote.supportsCapability(serverId, SCREEN_ASSISTANT_CAPABILITY) ||
-        !remote.supportsCapability(serverId, GLIDE_CAPABILITY)
-      )
+      if (!remote.supportsCapability(serverId, GLIDE_CAPABILITY))
         return Effect.fail(new Error(sourceText("error.team.hostUpdateRequired")));
-      const replies = drawing?.reply && remote.supportsCapability(serverId, SCREEN_ASSISTANT_REPLY_CAPABILITY);
-      if (
-        drawing &&
-        (drawing.show || drawing.edits || replies) &&
-        remote.supportsCapability(serverId, SCREEN_ASSISTANT_INK_CAPABILITY)
-      ) {
-        const requestId = randomUUID();
+      const requestId = randomUUID();
+      const stopOnHost = () =>
+        remote
+          .request(serverId, SCREEN_ASSISTANT_CANCEL_ROUTE, acceptEmpty, {
+            method: "POST",
+            body: { requestId },
+            timeoutMs: 5_000,
+          })
+          .pipe(Effect.ignore, Effect.forkDetach({ startImmediately: true }));
+      if (drawing && (drawing.show || drawing.edits || drawing.reply)) {
         const { size, display, show, edits } = drawing;
         const receive = observeInk({ size: { width: 1000, height: 1000 }, show });
         const receiveEdits = observeInk({ size, display, edits });
@@ -266,7 +254,6 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
         const onInk = (source: string, event: ScreenAssistantPreviewEvent) => {
           if (source !== serverId || event.requestId !== requestId || event.sequence <= sequence) return;
           if (event.type === "screen-assistant-reply") {
-            if (!replies) return;
             sequence = event.sequence;
             drawing.reply?.(safeReplyPreview(event.preview, redactSecrets));
           } else {
@@ -285,15 +272,15 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
               timeoutMs: 130_000,
             }),
           () => Effect.sync(() => remote.off("screenInk", onInk)),
-        ).pipe(Effect.mapError(publicFailure));
+        ).pipe(Effect.onInterrupt(stopOnHost), Effect.mapError(publicFailure));
       }
       return remote
         .request(serverId, SCREEN_ASSISTANT_ROUTE, decodeScreenAssistantAnswer, {
           method: "POST",
-          body: input,
+          body: { requestId, step: input },
           timeoutMs: 130_000,
         })
-        .pipe(Effect.mapError(publicFailure));
+        .pipe(Effect.onInterrupt(stopOnHost), Effect.mapError(publicFailure));
     },
     publish: (view, prepare = false) => {
       if (panel.isDestroyed() || !panel.isVisible() || (prepare && ink)) return;
@@ -301,10 +288,11 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
       if (ink && view.marks === previousMarks && latest?.reply === view.reply) return;
       previousMarks = view.marks;
       const marks = view.marks.map((mark) => (mark.kind === "pointer" ? { ...mark, text: name } : mark));
-      latest = { ...view, marks, confirmation: null, error: null, queued: 0, progress: null };
+      latest = { ...view, marks, confirmation: null, error: null, queued: 0 };
       if (!ink && (prepare || view.busy || view.reply || view.marks.length)) {
         const window = options.createInk(display);
-        if (process.platform === "darwin" && sharing()) window.setContentProtection(true);
+        if ((process.platform === "darwin" || process.platform === "win32") && sharing())
+          window.setContentProtection(true);
         loaded = false;
         ink = window;
         window.once("closed", () => {
@@ -317,7 +305,8 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
             loaded = true;
             paint();
           })
-          .catch(() => {
+          .catch((error) => {
+            logger.warn("Could not show the Glide drawing window.", { error: toLogValue(error) });
             if (ink === window) closeInk();
           });
       } else paint();

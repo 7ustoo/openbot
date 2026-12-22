@@ -2232,7 +2232,9 @@ if (!hasSingleInstanceLock) {
         );
       const interruptSelection = () => built.screenAsk.interrupt();
       screen.on("display-removed", interruptSelection);
-      screen.on("display-metrics-changed", interruptSelection);
+      screen.on("display-metrics-changed", (_event, display, changed) =>
+        built.screenAsk.displayChanged(display.id, changed),
+      );
       powerMonitor.on("lock-screen", () => built.selectionSpeech.suspend("lock"));
       powerMonitor.on("suspend", () => built.selectionSpeech.suspend("sleep"));
       powerMonitor.on("unlock-screen", () => built.selectionSpeech.resume("lock"));

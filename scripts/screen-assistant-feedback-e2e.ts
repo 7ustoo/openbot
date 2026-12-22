@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { EventEmitter, once } from "node:events";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { EventEmitter } from "node:events";
 import { isScreenAssistantView, type ScreenAssistantView } from "@openbot/contracts/ipc";
 import { translateFor } from "@openbot/i18n";
 import { redactSecrets } from "@openbot/logging";
@@ -10,8 +8,9 @@ import type { Point } from "electron";
 import { screenInkObserver } from "../src/backend/agent/screen-assistant-ink";
 import { ScreenAssistant } from "../src/main/screen-assistant";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
+import { writeReport } from "./channel-e2e-support";
+import { desktopWithoutInput, untilEvent } from "./screen-assistant-e2e-support";
 
-const output = ".openbot-build/screen-assistant-feedback";
 const events = new EventEmitter();
 const checks: string[] = [];
 const firstMarkMs: number[] = [];
@@ -59,20 +58,8 @@ const assistant = new ScreenAssistant({
   },
   desktop: {
     available: () => true,
-    stopped: () => false,
-    stop: () => Effect.void,
-    finish: () => undefined,
+    ...desktopWithoutInput(unexpected),
     front: () => Effect.succeed({ pid: 7, windowId, title: "Test", appName: "Board", bounds: display }),
-    buttons: unexpected,
-    checkButton: unexpected,
-    navigationWithoutField: unexpected,
-    appAction: unexpected,
-    containsPoints: unexpected,
-    focusAt: unexpected,
-    drawingWindow: unexpected,
-    besidePopover: unexpected,
-    prepareClick: unexpected,
-    perform: unexpected,
   },
   translate: translateFor("en"),
   sharing: () => sharing,
@@ -135,10 +122,7 @@ function latest() {
   return view;
 }
 
-async function until(ready: () => boolean) {
-  const signal = AbortSignal.timeout(4_000);
-  while (!ready()) await once(events, "change", { signal });
-}
+const until = (ready: () => boolean) => untilEvent(events, "change", ready, 4_000);
 
 function speech(phase: "start" | "end" | "cancel", utteranceId = id) {
   assistant.command({ kind: "speech", phase, utteranceId });
@@ -525,7 +509,6 @@ try {
   cleanup?.released.resolve();
   assistant.close();
   for (const request of requests) request.answer.resolve(done("Closed"));
-  await mkdir(output, { recursive: true });
   const report = {
     passed,
     checks,
@@ -537,6 +520,6 @@ try {
     beforeRelease,
     requests: requests.length,
   };
-  await writeFile(join(output, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeReport("screen-assistant-feedback", report);
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length, interrupts })}\n`);

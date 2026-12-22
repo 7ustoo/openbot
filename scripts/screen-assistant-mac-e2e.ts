@@ -18,22 +18,16 @@ import { resolveCodexCli } from "../src/backend/cli";
 import { RemoteComputerUse } from "../src/main/client-computer-use";
 import { chooseTargets, pointerOnDesktop, readWindows } from "../src/main/computer-use-target-window";
 import { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
-import { CuaDriverRuntime } from "../src/main/cua-driver-runtime";
-import { type PreparedClick, ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
+import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 import {
   type AssistantAction,
   assistantPlan,
   assistantPrompt,
   needsAssistantConfirmation,
 } from "../src/main/screen-assistant-plan";
-import {
-  benchmark,
-  benchmarkLocal,
-  benchmarkQueue,
-  listedAssistantModel,
-  testForm,
-} from "./screen-assistant-benchmark";
+import { PINNED_DRIVER, testDriverOptions, testDriverRuntime } from "./glide-driver-e2e-support";
 import { testCanvas } from "./screen-assistant-canvas-e2e";
+import { listedAssistantModel, testForm, testLocal, testQueue } from "./screen-assistant-mac-e2e-support";
 import { testPreparedInput, testTrackedInput } from "./screen-assistant-tracked-mac";
 
 assert.equal(process.platform, "darwin");
@@ -61,21 +55,14 @@ const single = process.argv.includes("--single");
 const queue = single || process.argv.includes("--queue");
 const compare = single || process.argv.includes("--compare-buttons");
 assert.ok(!compare || queue, "Use --compare-buttons with --queue.");
-assert.ok(!localCommands || (!queue && !process.argv.includes("--benchmark")));
+assert.ok(!localCommands || !queue);
 const haiku = process.argv.includes("--live-haiku");
 assert.ok(
   !haiku || ((queue || canvasTest || form) && !process.argv.includes("--live-terra")),
   "Use --live-haiku with --queue, --single, --form or --canvas and without --live-terra.",
 );
-assert.ok(
-  !form ||
-    ((haiku || process.argv.includes("--live-terra")) &&
-      !canvasTest &&
-      !localCommands &&
-      !queue &&
-      !process.argv.includes("--benchmark")),
-);
-assert.ok(!canvasTest || (!localCommands && !queue && !process.argv.includes("--benchmark")));
+assert.ok(!form || ((haiku || process.argv.includes("--live-terra")) && !canvasTest && !localCommands && !queue));
+assert.ok(!canvasTest || (!localCommands && !queue));
 const output = resolve(".openbot-build/screen-assistant-mac");
 mkdirSync(output, { recursive: true });
 const binary = join(output, "ScreenReceiver");
@@ -87,13 +74,9 @@ execFileSync("/usr/bin/swiftc", [
   binary,
 ]);
 const directory = mkdtempSync(join(tmpdir(), "ob-scr-"));
-const runtime = new CuaDriverRuntime({
-  executable: resolve("build/cua-driver/darwin/arm64/cua-driver"),
-  endpoint: { kind: "unix-socket", directory: join(directory, "e") },
-  stateDirectory: join(directory, "home"),
-  platform: process.platform,
-  supported: true,
-  drawsCursor: false,
+const runtime = testDriverRuntime({
+  executable: PINNED_DRIVER,
+  directory,
   hostBundleId: "run.openbot.screen-assistant-e2e",
 });
 class TestDriver extends RemoteComputerUse {
@@ -142,21 +125,13 @@ class TestDriver extends RemoteComputerUse {
     return super.call(agent, tool, args);
   }
 }
-const driver = new TestDriver({
-  listAddress: () => runtime.tapAddress(),
-  addressFor: (id) => runtime.mcpServerConfig(id)?.args.at(-1) ?? null,
-  turnStarted: (id, thread) => runtime.agentTurnStarted(id, thread),
-  turnEnded: (id, thread) => runtime.agentTurnEnded(id, thread),
-  stopAgent: (id) => runtime.stopAgentComputerUse(id),
-  releaseAgent: (id) => runtime.releaseComputerUseAgent(id),
-  encodeImage: () => null,
-});
+const driver = new TestDriver(testDriverOptions(runtime));
 const reads = new CuaDriverDaemonClient(() => runtime.socketPath());
 const sampleImage = join(output, searchFixture ? "tracked-window" : "test-window.jpg");
 const report: {
   form?: Awaited<ReturnType<typeof testForm>>;
-  batches?: Awaited<ReturnType<typeof benchmarkQueue>>;
-  local?: Awaited<ReturnType<typeof benchmarkLocal>>;
+  batches?: Awaited<ReturnType<typeof testQueue>>;
+  local?: Awaited<ReturnType<typeof testLocal>>;
   tracked?: Awaited<ReturnType<typeof testTrackedInput>>;
   prepared?: Awaited<ReturnType<typeof testPreparedInput>>;
   presses?: number;
@@ -253,8 +228,7 @@ try {
   if (localCommands) receiverArgs.push("--local");
   if (navigationOnly) receiverArgs.push("--navigation", "--observe");
   if (single) receiverArgs.push("--observe");
-  if (queue || process.argv.includes("--benchmark")) receiverArgs.push("--benchmark");
-  if (process.argv.includes("--task=track")) receiverArgs.push("--track");
+  if (queue) receiverArgs.push("--queue");
   const child = spawn(binary, receiverArgs, {
     stdio: ["pipe", "pipe", "inherit"],
   });
@@ -342,14 +316,13 @@ try {
         target: { agentId: "screen-test", serverId: "local" },
         serverName: "Test",
         agentName: "Test",
-        agentColor: "#3b93f0",
         coveringWindows: () => new Set(),
         toDesktop: (rect) => rect,
       });
       const point = (x: number, y: number) => ({ x: (x * 1000) / width, y: (y * 1000) / height });
-      const action = async (command: AssistantAction, event?: string, prepared?: PreparedClick) => {
+      const action = async (command: AssistantAction, event?: string) => {
         const target = await run(desktop.front());
-        await run(desktop.perform(command, prepared?.target ?? target, { prepared }));
+        await run(desktop.perform(command, target));
         if (command.kind === "click" || command.kind === "scroll" || command.kind === "drag") {
           const session = runtime.computerUseSessions().find((item) => item.pointer?.tool === command.kind);
           assert.ok(session?.pointer);
@@ -432,7 +405,7 @@ try {
           assert.ok(report.form?.correct);
         } else if (localCommands) {
           const runLocal = async () => {
-            report.local = await benchmarkLocal({
+            report.local = await testLocal({
               desktop,
               navigationOnly,
               input,
@@ -448,7 +421,7 @@ try {
           if (navigationOnly) await samplePointer(runLocal);
           else await runLocal();
         } else if (queue) {
-          report.batches = await benchmarkQueue({
+          report.batches = await testQueue({
             single,
             desktop,
             ...(compare
@@ -468,17 +441,6 @@ try {
           report.presses = driver.presses;
           assert.ok(report.batches.every((row) => !row.rejected));
           assert.equal(report.presses, single ? 4 : compare ? 54 : 45);
-        } else if (process.argv.includes("--benchmark")) {
-          await benchmark({
-            output,
-            sampleImage,
-            input,
-            commands: child.stdin,
-            width,
-            height,
-            prepare: () => desktop.prepareClick(sample),
-            click: (command, prepared) => action(command, undefined, prepared),
-          });
         } else {
           const selected = process.argv.includes("--live-terra") ? await chooseButton() : point(buttonX, buttonY);
           assert.ok(
@@ -543,9 +505,7 @@ try {
                 : process.argv.includes("--live-terra")
                   ? "queue-terra.json"
                   : "queue.json"
-              : process.argv.includes("--benchmark")
-                ? "benchmark-events.json"
-                : "report.json";
+              : "report.json";
   const paired = single ? filename.replace("queue", "single") : filename;
   writeFileSync(join(output, compare ? `paired-${paired}` : filename), `${JSON.stringify(report, null, 2)}\n`);
   process.stdout.write(`${JSON.stringify(report)}\n`);

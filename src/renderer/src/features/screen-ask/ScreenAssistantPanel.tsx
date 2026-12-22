@@ -31,7 +31,7 @@ import { useVoiceTalkKey } from "../conversation/voice-talk-key";
 import { ScreenAssistantDrip } from "./ScreenAssistantDrip";
 import { screenAskPort } from "./screen-ask-port";
 import { createPillWidth, createSettledWork, createSlowStart, type PillFit } from "./screen-assistant-pill";
-import { screenEndCommand, screenStopCommand } from "./screen-session";
+import { microphoneLabel, screenEndCommand, screenStopCommand, voiceStatus } from "./screen-session";
 
 export function ScreenAssistantPanel(props: {
   workspace: GlideWorkspace;
@@ -85,10 +85,7 @@ export function ScreenAssistantPanel(props: {
         await stop();
         return false;
       }
-      if (
-        screenEndCommand(text, t("agent.screenAsk.live.end")) ||
-        /^(?:hang up|end (?:the )?call|end screen mode)[.!?]?$/iu.test(text.trim())
-      ) {
+      if (screenEndCommand(text, t("agent.screenAsk.live.end"))) {
         close();
         return false;
       }
@@ -110,17 +107,12 @@ export function ScreenAssistantPanel(props: {
   const expanded = () => Boolean(confirmation() || error());
   const context = () =>
     [t("agent.screenAsk.live.title"), props.workspace.serverName, view()?.model].filter(Boolean).join(" · ");
-  const canStart = () => !state.started && !state.sharing && !push() && !props.workspace.glide;
   const listening = () => !voice.muted() && (voice.phase() === "listening" || voice.talking());
   const working = () => state.dispatching > 0 || busy() || voice.phase() === "thinking";
   const stoppable = () => working() || state.stopping;
   const endLabel = () => (stoppable() ? t("chat.awaiting.stop") : t("agent.screenAsk.live.end"));
-  const microphone = () => (voice.muted() ? t("conversation.voice.talkMode.open") : t("conversation.voice.mute"));
-  const talkLabel = () => {
-    if (push()) return t("conversation.voice.holdToTalk");
-    return canStart() ? t("agent.screenAsk.live.quickHint") : microphone();
-  };
-  const showMuted = () => state.typing || (!push() && !canStart() && voice.muted());
+  const talkLabel = () => (push() ? t("conversation.voice.holdToTalk") : microphoneLabel(voice, t));
+  const showMuted = () => state.typing || (!push() && voice.muted());
   const live = () => !voice.muted();
   const hearing = () => listening() && (!working() || voice.talking());
   const transcribing = () =>
@@ -133,7 +125,7 @@ export function ScreenAssistantPanel(props: {
   const active = createMemo(() => busy() || state.dispatching > 0);
   const settledWork = createSettledWork(active);
   const folded = createMemo(() => settledWork() && !inputVisible() && !expanded() && !state.confirming);
-  const opening = () => !state.started && props.workspace.glide?.input === "open";
+  const opening = () => !state.started && props.workspace.glide.input === "open";
   const starting = createMemo(
     () => !push() && (opening() || (live() && (state.confirming || voice.phase() === "starting"))),
   );
@@ -156,24 +148,16 @@ export function ScreenAssistantPanel(props: {
     return push() ? talkKey() : shortcut();
   };
   const keyShortcut = () => (push() && !state.typing ? talkKeyAria(talkKey().key) : undefined);
-  const talkPressed = () => (canStart() ? undefined : pressed(!voice.muted()));
+  const talkPressed = () => (push() ? pressed(!voice.muted()) : undefined);
   const pressed = (value: boolean): "true" | "false" => (value ? "true" : "false");
   const status = () => {
     if (state.confirming) return t("common.connecting");
     if (confirmation()) return view()?.title || t("chat.marker.status.needsAttention");
     if (busy() || state.dispatching) return view()?.title || t("conversation.tasks.section.working");
     if (state.typing) return t("conversation.voice.phase.muted");
-    if (canStart()) return t("agent.screenAsk.live.title");
-    if (voice.phase() === "thinking") return t("composer.voice.transcribing");
-    if (push() && voice.muted()) return t("conversation.voice.holdToTalk");
-    if (voice.muted()) return t("conversation.voice.phase.muted");
-    if (voice.phase() === "starting") {
-      const progress = voice.downloadProgress();
-      return progress === null
-        ? t("common.connecting")
-        : t("conversation.voice.downloading", { progress: format.number(progress) });
-    }
-    return t("conversation.voice.phase.listening");
+    if (voice.muted() && voice.phase() !== "thinking")
+      return push() ? t("conversation.voice.holdToTalk") : t("conversation.voice.phase.muted");
+    return voiceStatus(voice, { t, format }, t("common.connecting"));
   };
   const label = createMemo(status);
   const [pastLabel, setPastLabel] = createSignal("");
@@ -288,10 +272,6 @@ export function ScreenAssistantPanel(props: {
       next.error = "";
     });
     voice.toggleMute();
-  }
-  async function start() {
-    if (state.confirming) return;
-    if (!canStart() || (await startSharing())) microphoneToggle();
   }
   function changeMode(next: VoiceTalkMode) {
     if (ended || state.typing || state.confirming || next === mode()) return;
@@ -421,7 +401,11 @@ export function ScreenAssistantPanel(props: {
         });
       }
       lastView = next;
+      const focused = document.activeElement;
       setView(next);
+      flush();
+      if (focused && !focused.isConnected && document.activeElement === document.body)
+        talkPad?.focus({ preventScroll: true });
     });
     const key = (event: KeyboardEvent) => {
       if (ended || event.isComposing || event.defaultPrevented) return;
@@ -476,7 +460,7 @@ export function ScreenAssistantPanel(props: {
             disabled={state.confirming}
             onClick={() => {
               if (state.typing) talkInstead();
-              else if (!push()) void start();
+              else if (!push()) microphoneToggle();
             }}
             onPointerDown={hold}
             onPointerUp={(event: PointerEvent) => finishTalking(event.pointerId)}
@@ -501,7 +485,7 @@ export function ScreenAssistantPanel(props: {
                 <Show when={keys()}>
                   {(binding) => <TalkKeyCaps binding={binding()} class="screen-assistant-keys" />}
                 </Show>
-                <span class="screen-assistant-status" role="status">
+                <span class="screen-assistant-status">
                   <Show when={label()} keyed>
                     {(text) => (
                       <span
@@ -533,6 +517,9 @@ export function ScreenAssistantPanel(props: {
               </span>
             </span>
           </Button>
+          <span class="sr-only" role="status">
+            {label()}
+          </span>
           <div class="screen-assistant-fold" inert={slim()}>
             <div class="screen-assistant-tools">
               <div class="screen-assistant-voice-modes" inert={state.typing}>

@@ -80,7 +80,6 @@ export const messages = {
   "agent.screenAsk.live.displayConfirm": "Permitir que {agent} em {server} veja e controle a tela “{display}”?",
   "agent.screenAsk.live.displayDetail":
     "Enquanto o acesso estiver ativo, o OpenBot poderá verificar se há mudanças nesta tela no seu computador, mesmo entre tarefas. Durante uma tarefa, o OpenBot pode enviar várias imagens de toda esta tela ao servidor e ao modelo. Ele pode clicar, digitar e abrir aplicativos. O microfone usa seu serviço de ditado quando está ligado. Feche o controle para encerrar o acesso.",
-  "agent.screenAsk.live.quickHint": "Iniciar com o microfone e o controle da tela",
   "agent.screenAsk.live.shortcut":
     "Fale ou digite um pedido em qualquer aplicativo. Pressione o atalho novamente para fechar o Glide.",
   "agent.screenAsk.live.finding": "Procurando o alvo",

@@ -9,6 +9,7 @@ import {
   type SidebarSection,
 } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+import { isScreenAssistantProvider } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Effect, Fiber, Result, Schema } from "effect";
@@ -327,9 +328,6 @@ const threadSettings = Effect.fnUntraced(function* (
   };
 });
 
-export const keepsSpareScreenThread = (provider: AgentClient["provider"]) =>
-  provider === "codex" || provider === "claude";
-
 const structuredSchema = (client: AgentClient, outputSchema: DynamicRecord | null) =>
   client.structuredOutput === true ? outputSchema : null;
 
@@ -359,7 +357,7 @@ export const toollessTurn = Effect.fnUntraced(function* (
 ) {
   const provider: ProviderErrorText = {
     last: null,
-    activeThread: warm && mode === "screen" && keepsSpareScreenThread(client.provider) ? "" : null,
+    activeThread: warm && isScreenAssistantProvider(client.provider) ? "" : null,
   };
   const structured = structuredSchema(client, outputSchema);
   return yield* Effect.gen(function* () {
@@ -373,7 +371,7 @@ export const toollessTurn = Effect.fnUntraced(function* (
       settings !== null &&
       warm !== undefined &&
       mode === "screen" &&
-      keepsSpareScreenThread(client.provider) &&
+      isScreenAssistantProvider(client.provider) &&
       !!client.releaseThread;
     const prepared = warm?.prepared;
     if (warm) warm.prepared = null;

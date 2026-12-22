@@ -187,7 +187,7 @@ if localCommands {
         previous = now
     }
 }
-if CommandLine.arguments.contains("--benchmark") {
+if CommandLine.arguments.contains("--queue") {
     window.level = .modalPanel
     if let area = NSScreen.main?.visibleFrame {
         window.setFrameOrigin(NSPoint(x: area.maxX - frame.width - 18, y: area.minY + 18))
@@ -198,7 +198,6 @@ if CommandLine.arguments.contains("--benchmark") {
 window.makeKeyAndOrderFront(nil)
 window.delegate = receiver
 app.activate(ignoringOtherApps: true)
-let tracking = CommandLine.arguments.contains("--track")
 
 func capture() {
     let slab = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
@@ -223,7 +222,7 @@ func capture() {
     }
     let jpg = NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .jpeg, properties: [.compressionFactor: 0.94])!
     try! jpg.write(to: file)
-    if tracking || CommandLine.arguments.contains("--observe") {
+    if CommandLine.arguments.contains("--observe") {
         let w = Int(image.size.width)
         let h = Int(image.size.height)
         let pixels = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
@@ -287,51 +286,7 @@ let choices = names.enumerated().map { index, name in
     item.tag = index
     return item
 }
-final class Grid: NSView {
-    var selected = 0
-    var duplicate = false
-
-    override func draw(_ dirtyRect: NSRect) {
-        NSColor(calibratedWhite: 0.39, alpha: 1).setFill()
-        bounds.fill()
-        for index in 0..<256 {
-            if index == selected || (duplicate && index == (selected + 128) % 256) {
-                NSColor.systemBlue.setFill()
-            } else {
-                NSColor(calibratedWhite: 0.09, alpha: 1).setFill()
-            }
-            cell(index).insetBy(dx: 0.5, dy: 0.5).fill()
-        }
-    }
-
-    func cell(_ index: Int) -> NSRect {
-        NSRect(x: (index % 16) * 20, y: (index / 16) * 20, width: 20, height: 20)
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        let p = convert(event.locationInWindow, from: nil)
-        report("pressed \(Int(p.x / 20) + Int(p.y / 20) * 16)")
-    }
-}
-
-let grid = Grid(frame: NSRect(x: 130, y: 6, width: 320, height: 320))
 func layout(_ seed: Int) {
-    if seed >= 100 {
-        if grid.superview == nil {
-            for item in view.subviews { item.removeFromSuperview() }
-            view.addSubview(grid)
-        }
-        let index = (seed * 157 + 39) % 256
-        grid.selected = tracking && seed == 998 ? -1 : index
-        grid.duplicate = tracking && seed == 999
-        grid.needsDisplay = true
-        window.displayIfNeeded()
-        let box = grid.convert(grid.cell(index), to: nil)
-        report("shown \(seed)")
-        capture()
-        report("ready \(seed) Blue \(index) \(Int(box.midX)) \(Int(window.frame.height - box.midY)) 0")
-        return
-    }
     if ticket.superview == nil {
         for item in view.subviews { item.removeFromSuperview() }
         ticket.font = .monospacedDigitSystemFont(ofSize: 20, weight: .medium)
@@ -339,18 +294,14 @@ func layout(_ seed: Int) {
         view.addSubview(ticket)
         for item in choices { view.addSubview(item) }
     }
-    let code = 1000 + (seed * 2179 + 1251) % 9000
-    ticket.stringValue = "Ticket   \(code)"
+    ticket.stringValue = "Ticket   \(1000 + (seed * 2179 + 1251) % 9000)"
     for (index, item) in choices.enumerated() {
         let slot = (index * 5 + seed * 2) % choices.count
         item.frame = NSRect(x: 20 + 183 * (slot % 3), y: 23 + 82 * (slot / 3), width: 170, height: 50)
     }
     window.displayIfNeeded()
-    let item = choices[seed % choices.count]
-    let box = item.convert(item.bounds, to: nil)
-    report("shown \(seed)")
     capture()
-    report("ready \(seed) \(item.title) \(item.tag) \(Int(box.midX)) \(Int(window.frame.height - box.midY)) \(code)")
+    report("ready \(seed)")
 }
 
 DispatchQueue.main.async {

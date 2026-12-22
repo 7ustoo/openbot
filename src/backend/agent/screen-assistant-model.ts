@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { imageSizeFromBytes } from "@openbot/contracts/image-size";
 import { type AgentModelId, type AgentModelOption, type AgentSummary, SCREEN_INK_KINDS } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+import { isScreenAssistantProvider } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import { causeHelpers } from "../effect-boundary";
@@ -138,7 +139,7 @@ const shortClickFormat =
   'For one click, return only a JSON array with four elements in order. Start with "done" for a safe click or "confirm" for a consequential click, then numeric x, numeric y and a short specific summary.';
 
 export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt: string): string {
-  if (provider !== "codex" && provider !== "claude") return prompt;
+  if (!isScreenAssistantProvider(provider)) return prompt;
   if (prompt.startsWith(`${MARK_RESPONSE_FORMAT}\n`))
     return shortMarkFormat + prompt.slice(MARK_RESPONSE_FORMAT.length).replace(EDIT_RESPONSE_FORMAT, shortEditFormat);
   if (provider === "claude") return prompt;
@@ -150,8 +151,6 @@ export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt
     return shortSequenceFormat + prompt.slice(CLICK_SEQUENCE_FORMAT.length);
   return prompt;
 }
-
-export const SCREEN_ASSISTANT_PROVIDERS = ["codex", "claude"] as const satisfies readonly AgentSummary["provider"][];
 
 const AUTOMATIC_SCREEN_MODEL = { provider: "claude", id: "claude-sonnet-5-6" } as const satisfies Pick<
   AgentModelOption,
@@ -173,15 +172,13 @@ export interface ScreenModelChoice {
 }
 
 export function screenAssistantModel(
-  agent: Pick<AgentSummary, "provider" | "fastMode"> & Partial<Pick<AgentSummary, "model">>,
+  { provider, model: fallback }: Pick<AgentSummary, "provider"> & Partial<Pick<AgentSummary, "model">>,
   models: readonly AgentModelOption[],
   choice: ScreenModelChoice = {},
 ): AgentModelOption | null {
-  const { provider } = agent;
-  if (provider !== "codex" && provider !== "claude") return null;
-  const fast = choice.fastMode ?? agent.fastMode !== false;
-  const ids = [choice.model, agent.model].filter((id) => id !== undefined && id !== "agent");
-  for (const id of ids) {
+  if (!isScreenAssistantProvider(provider)) return null;
+  const fast = choice.fastMode !== false;
+  for (const id of [choice.model, fallback]) {
     const model = models.find((option) => option.provider === provider && option.id === id);
     if (!model) continue;
     const { fastServiceTier, ...settings } = model;

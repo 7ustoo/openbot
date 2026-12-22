@@ -17,7 +17,7 @@ import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 import { assistantPlan } from "../src/main/screen-assistant-plan";
 import { connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
 import { findBrowserProcessId } from "./dev-automation/cdp-client";
-import { modelClients } from "./screen-assistant-benchmark";
+import { modelClients } from "./screen-assistant-mac-e2e-support";
 
 interface CanvasTest {
   png: () => string;
@@ -283,7 +283,7 @@ export async function testCanvas(
       });
       let done = Promise.withResolvers<ScreenAssistantView>();
       const live = provider ? await modelClients(provider) : null;
-      const model = live?.models[0];
+      const model = live?.model;
       const decisions: unknown[] = [];
       const prompts: string[] = [];
       let jpeg = "";

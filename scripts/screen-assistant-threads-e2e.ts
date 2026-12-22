@@ -1,17 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
 import type { AgentModelOption } from "@openbot/contracts/ipc";
-import { Effect } from "effect";
+import { Cause, Effect, Exit } from "effect";
 import { ProfileClients } from "../src/backend/agent/profile-clients";
+import { ProfileGenerationFailed } from "../src/backend/agent/profile-generation";
 import { automaticScreenModel, screenAssistantModel } from "../src/backend/agent/screen-assistant-model";
-import { type ScreenAccountScope, WarmGenerations } from "../src/backend/agent/warm-generations";
-import type { AgentProvider } from "../src/backend/agent-client";
+import { isProfileBusy, WarmGenerations } from "../src/backend/agent/warm-generations";
 import { CodexAppServerClient } from "../src/backend/app-server-client";
 import { getString } from "../src/backend/protocol";
+import { writeReport } from "./channel-e2e-support";
 
-const output = resolve(".openbot-build/screen-assistant-threads");
 const receiver = String.raw`
 const assert = require("node:assert/strict");
 const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
@@ -117,14 +115,13 @@ const model: AgentModelOption = {
 };
 const events: string[] = [];
 const speeds: string[] = [];
-const accounts: string[] = [];
 const previews: string[] = [];
 const checks: string[] = [];
 const clients: CodexAppServerClient[] = [];
 let holdNextSetup: ReturnType<typeof Promise.withResolvers<CodexAppServerClient>> | undefined;
 let holdSetupGroup: ((client: CodexAppServerClient) => void) | undefined;
 let cancel: AbortController | undefined;
-function createClient(_provider?: AgentProvider, accountId = "default") {
+function createClient() {
   const held = holdNextSetup?.resolve ?? holdSetupGroup;
   const script = `const holdSetup = ${!!held};\n${receiver}`;
   holdNextSetup = undefined;
@@ -133,10 +130,7 @@ function createClient(_provider?: AgentProvider, accountId = "default") {
   );
   client.on("notification", ({ method, params }) => {
     if (method === "test/event") events.push(getString(params, "event") ?? "");
-    if (method === "test/tier") {
-      speeds.push(getString(params, "tier") ?? "");
-      accounts.push(accountId);
-    }
+    if (method === "test/tier") speeds.push(getString(params, "tier") ?? "");
     if (method === "test/waiting") held?.(client);
     if (method === "test/ready") {
       if (cancel) cancel.abort();
@@ -146,15 +140,10 @@ function createClient(_provider?: AgentProvider, accountId = "default") {
   clients.push(client);
   return client;
 }
-let owner = createClient();
-const warm = new WarmGenerations({ ownerFor: () => owner, createClient, profileClients: new ProfileClients() });
-const step = async (
-  label: string,
-  mode: "screen" | "text" = "screen",
-  selected = model,
-  scope?: ScreenAccountScope,
-  current?: () => boolean,
-) => {
+let owner: CodexAppServerClient | null = createClient();
+const profileClients = new ProfileClients();
+const warm = new WarmGenerations({ ownerFor: () => owner, createClient, profileClients });
+const step = async (label: string, mode: "screen" | "text" = "screen", selected = model) => {
   const before = events.length;
   const generation = warm.generate(
     "codex",
@@ -166,8 +155,6 @@ const step = async (
     [],
     null,
     mode,
-    scope,
-    current,
   );
   const result = await Effect.runPromise(generation, {
     signal: cancel?.signal ?? AbortSignal.timeout(10_000),
@@ -175,33 +162,36 @@ const step = async (
   assert.equal(result, label);
   return events.slice(before);
 };
-async function heldSetup(scope?: ScreenAccountScope) {
+async function heldSetup() {
   const waiting = Promise.withResolvers<CodexAppServerClient>();
   holdNextSetup = waiting;
   const pending = new AbortController();
-  const setup = Effect.runPromise(warm.prepareScreen(model, null, scope), { signal: pending.signal });
+  const setup = Effect.runPromise(warm.prepareScreen(model, null), { signal: pending.signal });
   const client = await Promise.race([waiting.promise, setup.then(() => assert.fail("Expected preparation to wait."))]);
   return { client, setup, pending };
 }
-async function checkSpareCapacity(first: ScreenAccountScope, second: ScreenAccountScope) {
-  const scopes = [first, second, undefined];
+async function checkProcessLimit() {
   const paused = new Set<CodexAppServerClient>();
-  const decided = Promise.withResolvers<void>();
-  let decisions = 0;
-  const report = () => {
-    if (++decisions === scopes.length) decided.resolve();
-  };
+  const full = Promise.withResolvers<void>();
+  const before = clients.length;
   holdSetupGroup = (client) => {
     paused.add(client);
-    report();
+    if (paused.size === 3) full.resolve();
   };
   try {
-    const setups = scopes.map((scope) => Effect.runPromise(warm.prepareScreen(model, null, scope)).then(report));
-    await decided.promise;
-    assert.equal(paused.size, 2);
+    const answers = [1, 2, 3, 4, 5].map((number) =>
+      Effect.runPromiseExit(warm.generate("codex", model, `burst ${number}`, undefined, [], null, "screen")),
+    );
+    await full.promise;
     for (const client of paused) client.notify("test/open");
-    await Promise.all(setups);
-    checks.push("Simultaneous account preparations leave one slot open for user input.");
+    const results = await Promise.all(answers);
+    const refused = results.filter(Exit.isFailure).map(({ cause }) => Cause.squash(cause));
+    check(
+      "Five simultaneous requests start three processes. The other two requests get the busy failure.",
+      clients.length - before === 3 &&
+        refused.length === 2 &&
+        refused.every((failure) => failure instanceof ProfileGenerationFailed && isProfileBusy(failure)),
+    );
   } finally {
     holdSetupGroup = undefined;
     await Effect.runPromise(warm.dispose());
@@ -213,7 +203,7 @@ const check = (name: string, condition: boolean) => {
 };
 let passed = false;
 try {
-  const fast = screenAssistantModel({ provider: "codex", model: model.id, fastMode: false }, [model], {
+  const fast = screenAssistantModel({ provider: "codex", model: model.id }, [model], {
     fastMode: true,
   });
   const standard = screenAssistantModel({ provider: "codex", model: model.id }, [model], { fastMode: false });
@@ -296,6 +286,11 @@ try {
   assert.deepEqual(await step("fast again", "screen", fast), ["close 3", "open 4", "use 4", "spare 5", "close 4"]);
   assert.equal(speeds.at(-1), "priority");
   checks.push("After restart, Standard discards a prepared Fast thread. Fast discards a Standard thread.");
+  await Effect.runPromise(warm.prepareScreen(standard, null));
+  assert.deepEqual(events.slice(-2), ["close 5", "open 6"]);
+  assert.deepEqual(await step("prepared standard", "screen", standard), ["use 6", "spare 7", "close 6"]);
+  assert.equal(speeds.at(-1), "standard");
+  checks.push("Preparation after a change of Fast replaces the prepared thread before the request.");
   const { fastServiceTier: _fast, ...unavailable } = model;
   await step("no fast tier", "screen", unavailable);
   assert.equal(speeds.at(-1), "standard");
@@ -324,16 +319,48 @@ try {
   assert.deepEqual(await step("after idle exit"), ["use 1", "spare 2", "close 1"]);
   check("A new preparation replaces a client that exited while idle.", clients.at(-1) !== lost);
   await Effect.runPromise(warm.dispose());
-  const changedAgent = await heldSetup();
+  const changing = await heldSetup();
   const beforeChange = speeds.length;
-  let selected = true;
-  const discarded = assert.rejects(step("changed agent", "screen", fast, undefined, () => selected));
-  selected = false;
-  changedAgent.client.notify("test/open");
-  await changedAgent.setup;
+  const discarded = assert.rejects(step("changed login", "screen", fast));
+  owner = null;
+  changing.client.notify("test/open");
+  await changing.setup;
   await discarded;
-  check("Changing the default agent during preparation cancels the pending input.", speeds.length === beforeChange);
+  check(
+    "A login that ends during preparation cancels the pending input.",
+    speeds.length === beforeChange && !changing.client.running,
+  );
+  owner = createClient();
+  const delayed = await heldSetup();
+  try {
+    const opening = Promise.withResolvers<CodexAppServerClient>();
+    holdNextSetup = opening;
+    const revoked = assert.rejects(step("during setup", "screen", fast));
+    const temporary = await Promise.race([
+      opening.promise,
+      revoked.then(() => assert.fail("Expected the temporary client to start.")),
+    ]);
+    owner = null;
+    temporary.notify("test/open");
+    await revoked;
+    check(
+      "A temporary client cannot send input if the login ends during startup.",
+      speeds.length === beforeChange && !temporary.running,
+    );
+  } finally {
+    delayed.pending.abort();
+    await assert.rejects(delayed.setup);
+  }
+  owner = createClient();
+  const shutdown = await heldSetup();
+  const cancelled = assert.rejects(step("shutdown", "screen", fast));
   await Effect.runPromise(warm.dispose());
+  await shutdown.setup;
+  await cancelled;
+  check(
+    "Shutdown during setup stops all clients and cancels pending input.",
+    speeds.length === beforeChange && clients.every((c) => !c.running),
+  );
   const slow = await heldSetup();
   await step("during setup");
   const followup = step("during setup");
@@ -381,88 +408,10 @@ try {
   assert.deepEqual(speeds.slice(beforeBurst), ["priority", "priority", "priority"]);
   checks.push("Three simultaneous requests each receive one answer on an isolated thread.");
   await Effect.runPromise(warm.dispose());
-  let firstOwner: CodexAppServerClient | null = createClient();
-  const secondOwner = createClient();
-  const first: ScreenAccountScope = { accountId: "first", owner: () => firstOwner };
-  const second: ScreenAccountScope = { accountId: "second", owner: () => secondOwner };
-  await checkSpareCapacity(first, second);
-  const beforeAccounts = accounts.length;
-  await Effect.runPromise(warm.prepareScreen(fast, null, first));
-  const firstClient = clients.at(-1);
-  await Effect.runPromise(warm.prepareScreen(fast, null, second));
-  const secondClient = clients.at(-1);
-  await Effect.runPromise(warm.prepareScreen(fast, null));
-  const defaultClient = clients.at(-1);
-  const prepared = clients.length;
-  assert.deepEqual(await step("second login", "screen", fast, second), ["use 1", "spare 2", "close 1"]);
-  assert.deepEqual(await step("first login", "screen", fast, first), ["use 1", "spare 2", "close 1"]);
-  assert.deepEqual(await step("default login"), ["use 1", "spare 2", "close 1"]);
-  assert.deepEqual(await step("first again", "screen", fast, first), ["use 2", "spare 3", "close 2"]);
-  assert.deepEqual(accounts.slice(beforeAccounts), ["second", "first", "default", "first"]);
-  check("Each active account reuses only its own client.", clients.length === prepared);
-  await Effect.runPromise(warm.ownerStopped(firstOwner));
-  firstOwner = null;
-  await assert.rejects(step("inactive", "screen", fast, first));
-  check(
-    "Disconnect closes only that account and does not send its work to the default login.",
-    firstClient?.running === false &&
-      secondClient?.running === true &&
-      defaultClient?.running === true &&
-      clients.length === prepared,
-  );
-  firstOwner = createClient();
-  const changing = await heldSetup(first);
-  const beforeSwitch = speeds.length;
-  const switched = assert.rejects(step("revoked", "screen", fast, first));
-  firstOwner = null;
-  changing.client.notify("test/open");
-  await changing.setup;
-  await switched;
-  check(
-    "A removed account cannot send input after preparation.",
-    speeds.length === beforeSwitch && !changing.client.running,
-  );
-  firstOwner = createClient();
-  const delayed = await heldSetup(first);
-  try {
-    const opening = Promise.withResolvers<CodexAppServerClient>();
-    holdNextSetup = opening;
-    const revoked = assert.rejects(step("during setup", "screen", fast, first));
-    const fallback = await Promise.race([
-      opening.promise,
-      revoked.then(() => assert.fail("Expected the temporary client to start.")),
-    ]);
-    firstOwner = null;
-    fallback.notify("test/open");
-    await revoked;
-    check(
-      "A temporary client cannot send input if the account disconnects during startup.",
-      speeds.length === beforeSwitch && !fallback.running,
-    );
-  } finally {
-    delayed.pending.abort();
-    await assert.rejects(delayed.setup);
-  }
-  firstOwner = createClient();
-  const shutdown = await heldSetup(first);
-  const cancelled = assert.rejects(step("shutdown", "screen", fast, first));
-  await Effect.runPromise(warm.dispose());
-  await shutdown.setup;
-  await cancelled;
-  check(
-    "Shutdown during setup stops all clients and cancels pending input.",
-    speeds.length === beforeSwitch && clients.every((c) => !c.running),
-  );
-  await Effect.runPromise(warm.prepareScreen(fast, null, first));
-  assert.deepEqual(await step("reconnected", "screen", fast, first), ["use 1", "spare 2", "close 1"]);
-  check("After reconnect the account gets a fresh process.", accounts.at(-1) === "first");
+  await checkProcessLimit();
   passed = true;
 } finally {
   await Effect.runPromise(warm.dispose());
-  await mkdir(output, { recursive: true });
-  await writeFile(
-    join(output, "report.json"),
-    `${JSON.stringify({ passed, checks, events, speeds, accounts }, null, 2)}\n`,
-  );
+  writeReport("screen-assistant-threads", { passed, checks, events, speeds });
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length })}\n`);

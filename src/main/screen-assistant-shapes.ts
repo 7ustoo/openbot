@@ -4,6 +4,7 @@ import { redactText } from "@openbot/logging";
 import type { Point, Rectangle } from "electron";
 import type { AnnotationSurface } from "./screen-assistant-annotation";
 import { type AssistantPlan, overlayColors } from "./screen-assistant-plan";
+import { gridToDesktop } from "./screen-geometry";
 
 type Shape = Omit<ScreenInkMark, "id">;
 
@@ -224,11 +225,9 @@ function edit(command: string, display: Rectangle, marks: readonly ScreenInkMark
 function visible(mark: ScreenInkMark, display: Rectangle, panel: Rectangle | null) {
   if (!isScreenInkMark(mark) || mark.x2 === undefined || mark.y2 === undefined) return false;
   if (!panel) return true;
-  const left = display.x + (Math.min(mark.x, mark.x2) * display.width) / 1000;
-  const right = display.x + (Math.max(mark.x, mark.x2) * display.width) / 1000;
-  const top = display.y + (Math.min(mark.y, mark.y2) * display.height) / 1000;
-  const bottom = display.y + (Math.max(mark.y, mark.y2) * display.height) / 1000;
-  return right < panel.x || left > panel.x + panel.width || bottom < panel.y || top > panel.y + panel.height;
+  const start = gridToDesktop(display, { x: Math.min(mark.x, mark.x2), y: Math.min(mark.y, mark.y2) });
+  const end = gridToDesktop(display, { x: Math.max(mark.x, mark.x2), y: Math.max(mark.y, mark.y2) });
+  return end.x < panel.x || start.x > panel.x + panel.width || end.y < panel.y || start.y > panel.y + panel.height;
 }
 
 export function localShapes(

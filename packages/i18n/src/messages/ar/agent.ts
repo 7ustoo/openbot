@@ -77,7 +77,6 @@ export const messages = {
   "agent.screenAsk.live.displayConfirm": "هل تسمح لـ {agent} على {server} برؤية الشاشة «{display}» والتحكم فيها؟",
   "agent.screenAsk.live.displayDetail":
     "عند السماح بالوصول، يمكن لـ OpenBot التحقق من التغييرات على هذه الشاشة محليًا على جهازك، حتى بين المهام. أثناء المهمة، يمكن لـ OpenBot إرسال صور متكررة لهذه الشاشة بالكامل إلى الخادم والنموذج. ويمكنه النقر والكتابة وفتح التطبيقات. يستخدم الميكروفون خدمة الإملاء التي حددتها عند تشغيله. أغلق لوحة التحكم لإنهاء الوصول.",
-  "agent.screenAsk.live.quickHint": "البدء مع تشغيل الميكروفون والتحكم في الشاشة",
   "agent.screenAsk.live.shortcut": "قل طلبك أو اكتبه من أي تطبيق. اضغط على الاختصار مرة أخرى لإغلاق Glide.",
   "agent.screenAsk.live.finding": "جارٍ تحديد الهدف",
   "agent.screenAsk.live.drawing": "جارٍ الرسم على الشاشة",

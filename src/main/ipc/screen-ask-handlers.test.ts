@@ -45,7 +45,13 @@ const agent = {
 };
 const target = { serverId: "local", agentId: agent.id };
 const shortcut = { code: "Space", meta: false, alt: true, ctrl: false, shift: false };
-const workspace: ScreenAskWorkspace = { ...target, serverName: "Local", agents: [agent], shortcut };
+const workspace: ScreenAskWorkspace = {
+  ...target,
+  serverName: "Local",
+  agents: [agent],
+  shortcut,
+  glide: { ...DEFAULT_GLIDE_PREFERENCES, screen: false },
+};
 const selection = { x: 10, y: 30, width: 120, height: 60 };
 const chat = { ...target, messageId: "message-1", selection };
 const snapshot: ScreenAskSnapshot = {
@@ -408,7 +414,7 @@ describe("screen selection access", () => {
       call("openMode", frame(MAIN), target);
       expect(await call("takeSnapshot", sender)).toEqual({
         mode: "quick",
-        workspace: { serverId: source.serverId, serverName: source.serverName },
+        workspace: { serverId: source.serverId, serverName: source.serverName, glide: source.glide },
         ...(topInset && { topInset }),
       });
       const beforeShow = call("setIncludeScreen", sender, true);
@@ -630,8 +636,7 @@ describe("screen selection access", () => {
       { ...glide, model: "" },
       { ...glide, agent: { serverId: workspace.serverId } },
       { ...glide, input: "other" },
-      { ...glide, model: "agent" },
-      { microphone: true, screen: false, replySize: 24, replyColor: null, model: "agent", agent: null },
+      undefined,
       { ...glide, fastMode: "yes" },
       { ...glide, replySize: 500 },
       { ...glide, replyColor: "red" },

@@ -11,7 +11,7 @@ import {
   type ScreenAssistantView,
 } from "@openbot/contracts/ipc";
 import { connectChannelE2e, writeReport } from "./channel-e2e-support";
-import { glideWaitForInputBubble } from "./glide-panel-e2e-support";
+import { glideWaitForInputBubble, openTestFrame, removeTestFrame } from "./glide-panel-e2e-support";
 
 type EventKind = "start" | "end" | "cancel" | "recorded" | "transcribe" | "say" | "stop" | "close";
 
@@ -52,34 +52,17 @@ declare global {
 const name = "screen-assistant-voice";
 const client = await connectChannelE2e(name);
 const { page } = client;
-const url = new URL("/glide-voice-test?surface=screen-ask", page.url()).href;
+const surface = {
+  name: "glide-voice-test",
+  url: new URL("/glide-voice-test?surface=screen-ask", page.url()).href,
+};
 const failures: string[] = [];
 const checks: string[] = [];
 let passed = false;
 let events: VoiceEvent[] = [];
 page.on("pageerror", (error) => failures.push(error.name));
 try {
-  await page.route(url, (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><html lang="en"><body><div id="root"></div></body></html>',
-    }),
-  );
-  await page.evaluate(async (url) => {
-    const frame = document.createElement("iframe");
-    frame.name = "glide-voice-test";
-    frame.width = "336";
-    frame.height = "81";
-    frame.style.cssText = "position:fixed;top:8px;left:8px;z-index:2147483647;border:0";
-    const loaded = new Promise<void>((resolve) => {
-      frame.onload = () => resolve();
-    });
-    frame.src = url;
-    document.body.append(frame);
-    await loaded;
-  }, url);
-  const frame = page.frame({ url });
-  assert.ok(frame);
+  const frame = await openTestFrame(page, { ...surface, width: 336, height: 81 });
   await frame.evaluate(
     async ({ voiceSettings, speechSettings, preferences }) => {
       const readStorage = Storage.prototype.getItem;
@@ -87,10 +70,9 @@ try {
         if (key === "openbot:glide-talk-key") return JSON.stringify({ code: "KeyG" });
         if (key === "openbot:glide-preferences")
           return JSON.stringify({
-            microphone: false,
+            input: "invalid",
             screen: false,
-            model: "agent",
-            agent: "old",
+            model: "gpt 6",
             replyColor: "invalid",
           });
         return readStorage.call(this, key);
@@ -218,7 +200,7 @@ try {
         reopen: (input, screen = false) => {
           sharing = false;
           window.frameElement?.setAttribute("height", "81");
-          const start = input ? { ...workspace, glide: { ...preferences, input, screen } } : workspace;
+          const start = { ...workspace, glide: { ...workspace.glide, screen, ...(input && { input }) } };
           modeChange?.({ mode: "quick", workspace: start, topInset: 33 });
         },
         dispose: async () => {
@@ -232,6 +214,7 @@ try {
         serverId: "local",
         serverName: "Fixture",
         modeShortcut: { ctrl: true, alt: true, shift: false, meta: false, code: "Space" } as const,
+        glide: { ...preferences, input: "muted" as const, screen: true },
       };
       const model = { modelId: "parakeet-tdt-0.6b-v3", phase: "ready", progress: null, message: null } as const;
       window.openbot = {
@@ -365,7 +348,7 @@ try {
   };
   const mute = frame.getByRole("button", { name: "Mute the microphone" });
   const open = frame.getByRole("button", { name: "Open microphone" });
-  await frame.getByRole("button", { name: "Start with the microphone and screen control" }).click();
+  await open.click();
   await ready();
   const first = await speak(true);
   const paused = await wait("transcribe", first);
@@ -412,7 +395,7 @@ try {
     return { words: visible(".screen-assistant-talk-row"), wave: visible(".screen-assistant-listening") };
   });
   assert.deepEqual(shown, { words: 0, wave: 1 });
-  assert.equal(await talk.getByRole("status").innerText(), "Transcribing voice prompt");
+  assert.equal(await frame.getByRole("status").innerText(), "Transcribing voice prompt");
   checks.push("The wave stays on during transcription. The status text is for screen readers only.");
   await frame.getByRole("button", { name: "Stop", exact: true }).dblclick();
   const stopped = await wait("stop", blocked);
@@ -432,7 +415,7 @@ try {
   await wait("cancel", muted);
   await release("Discard after mute.");
   await frame.waitForFunction(() => window.glideVoice.tracks() === 0);
-  const status = open.getByRole("status");
+  const status = frame.getByRole("status");
   await status.waitFor();
   const toolbar = frame.getByRole("region", { name: "Glide" });
   const barWidth = () => frame.locator(".screen-assistant-bar").evaluate((bar) => bar.clientWidth);
@@ -467,11 +450,12 @@ try {
       return bounds.top >= 33 && bounds.bottom <= innerHeight && bounds.height === 36;
     }),
   );
-  assert.ok(await status.evaluate((label) => label.clientWidth > 0 && label.scrollWidth === label.clientWidth));
+  const shownStatus = open.locator(".screen-assistant-status");
+  assert.ok(await shownStatus.evaluate((label) => label.clientWidth > 0 && label.scrollWidth === label.clientWidth));
   const caps = open.locator("kbd");
   assert.equal(await caps.count(), 3);
   if (process.platform === "darwin") {
-    const label = await status.boundingBox();
+    const label = await shownStatus.boundingBox();
     const space = await caps.last().boundingBox();
     assert.ok(label && space && space.y >= label.y && space.y + space.height <= label.y + label.height);
   }
@@ -482,7 +466,7 @@ try {
     talk.evaluate((button) => {
       const row = button.querySelector(".screen-assistant-talk-row") ?? button;
       const wave = button.querySelector(".screen-assistant-listening") ?? button;
-      const label = button.querySelector('[role="status"]') ?? button;
+      const label = button.querySelector(".screen-assistant-status") ?? button;
       return {
         words: getComputedStyle(row).opacity,
         wave: getComputedStyle(wave).opacity,
@@ -529,7 +513,7 @@ try {
     longWidth,
   );
   assert.ok((await settledWidth("folded")) < longWidth);
-  assert.equal(await talk.getByRole("status").innerText(), "Drawing");
+  assert.equal(await frame.getByRole("status").innerText(), "Drawing");
   assert.equal((await pill()).whole, true);
   await picture("working-next-step.png");
   await frame.evaluate(() =>
@@ -599,9 +583,8 @@ try {
   assert.deepEqual(ids(events, "say"), said);
   assert.deepEqual(ids(events, "cancel").sort(), starts.filter((id) => !said.includes(id)).sort());
   checks.push("Each remaining ID is cancelled once. No screen data or provider requests are used.");
-  const start = frame.getByRole("button", { name: "Start with the microphone and screen control" });
   await frame.evaluate(() => window.glideVoice.reopen());
-  await start.click();
+  await open.click();
   await ready();
   const interrupted = await frame.evaluate(async () => {
     window.glideVoice.dismiss();
@@ -612,9 +595,9 @@ try {
     return { tracks, reversing };
   });
   assert.equal(interrupted.tracks, 0);
-  await start.waitFor();
+  await open.waitFor();
   assert.equal(await frame.evaluate(() => window.glideVoice.sharing()), false);
-  await start.click();
+  await open.click();
   await ready();
   const ending = await speak();
   await wait("transcribe", ending);
@@ -887,15 +870,12 @@ try {
   assert.deepEqual(failures, []);
   passed = true;
 } finally {
-  const frame = page.frame({ url });
+  const frame = page.frame({ name: surface.name });
   if (frame) {
     events = await frame.evaluate(() => window.glideVoice?.events ?? []);
     await frame.evaluate(() => window.glideVoice?.dispose());
   }
-  await page.locator('iframe[name="glide-voice-test"]').evaluateAll((frames) => {
-    for (const frame of frames) frame.remove();
-  });
-  await page.unroute(url);
+  await removeTestFrame(page, surface);
   await client.close();
   const path = writeReport(name, { passed, checks, events, failures });
   process.stdout.write(`${JSON.stringify({ passed, checks: checks.length, path })}\n`);

@@ -4,12 +4,15 @@ import { resolve } from "node:path";
 import { SCREEN_ASSISTANT_QUEUE_LIMIT, type ScreenAssistantView } from "@openbot/contracts/ipc";
 import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
 import {
-  glideCanClear,
-  glideClear,
-  glideReady,
+  glideClearDrawings,
+  glideInk,
+  glideOpenPanel,
+  glidePanels,
   glideTextField,
   glideWaitForSend,
+  openTestFrame,
   openTestGlide,
+  removeTestFrame,
 } from "./glide-panel-e2e-support";
 
 const service = argument("service") ?? "app";
@@ -26,40 +29,14 @@ const out = resolve(".openbot-build", name);
 mkdirSync(out, { recursive: true });
 const client = await connectChannelE2e(name, service);
 const page = client.page;
-const panels = () =>
-  page
-    .context()
-    .pages()
-    .filter((item) => item.url().includes("surface=screen-ask"));
-const ink = () =>
-  page
-    .context()
-    .pages()
-    .find((item) => item.url().includes("surface=screen-ink"));
 
 async function captureHighlights() {
-  const url = new URL("/glide-highlight-test?surface=computer-use-highlight", page.url()).href;
-  const receiver = page.locator('iframe[name="glide-highlight-test"]');
-  await page.route(url, (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><html lang="en"><body><div id="root"></div></body></html>',
-    }),
-  );
+  const surface = {
+    name: "glide-highlight-test",
+    url: new URL("/glide-highlight-test?surface=computer-use-highlight", page.url()).href,
+  };
   try {
-    await page.evaluate(async (url) => {
-      const frame = document.createElement("iframe");
-      frame.name = "glide-highlight-test";
-      frame.style.cssText = "position:fixed;left:8px;top:8px;width:620px;height:240px;z-index:2147483647;border:0";
-      const loaded = new Promise<void>((resolve) => {
-        frame.onload = () => resolve();
-      });
-      frame.src = url;
-      document.body.append(frame);
-      await loaded;
-    }, url);
-    const frame = page.frame({ url });
-    assert.ok(frame);
+    const frame = await openTestFrame(page, { ...surface, width: 620, height: 240 });
     await frame.evaluate(async () => {
       const api = window.parent.openbot;
       window.openbot = {
@@ -91,12 +68,11 @@ async function captureHighlights() {
     });
     await frame.getByText("Glide", { exact: true }).waitFor({ timeout: 8000 });
     await frame.getByText("Other", { exact: true }).waitFor({ timeout: 8000 });
-    await receiver.screenshot({ path: resolve(out, "highlights.png"), animations: "disabled" });
+    await page
+      .locator(`iframe[name="${surface.name}"]`)
+      .screenshot({ path: resolve(out, "highlights.png"), animations: "disabled" });
   } finally {
-    await receiver.evaluateAll((frames) => {
-      for (const frame of frames) frame.remove();
-    });
-    await page.unroute(url);
+    await removeTestFrame(page, surface);
   }
 }
 
@@ -125,24 +101,14 @@ const result: {
   panelFrameMs?: number[];
 } = { passed: false };
 try {
-  assert.ok(!ink());
-  for (const panel of panels()) assert.equal(await panel.getByRole("region").count(), 0);
+  assert.ok(!glideInk(page));
+  for (const panel of glidePanels(page)) assert.equal(await panel.getByRole("region").count(), 0);
   const target = await openTestGlide(page, argument("provider"));
   const checkModel = (model: string) => {
     if (target.model) assert.equal(model, target.model);
     else assert.ok(target.models.some((option) => option.id === model));
   };
-  const panel = await waitFor(
-    page,
-    "the live panel",
-    async () => {
-      for (const item of panels()) if (await glideReady(item)) return item;
-      return null;
-    },
-    Boolean,
-    15000,
-  );
-  assert.ok(panel);
+  const panel = await glideOpenPanel(page);
   try {
     await panel.evaluate(() => {
       const views: ScreenAssistantView[] = [];
@@ -196,7 +162,7 @@ try {
     };
     if (!provider) {
       const start = await say('Show text "First light"');
-      const overlay = await waitFor(page, "the drawing layer", async () => ink(), Boolean, 15000);
+      const overlay = await waitFor(page, "the drawing layer", async () => glideInk(page), Boolean, 15000);
       assert.ok(overlay);
       const reply = overlay.getByText("First light");
       await reply.waitFor({ timeout: 8000 });
@@ -257,13 +223,7 @@ try {
       const hidden = await readInk();
       assert.equal(hidden.reply, null);
       assert.deepEqual(hidden.marks, [ring]);
-      await glideClear(panel);
-      await waitFor(
-        page,
-        "the cleared drawings",
-        () => glideCanClear(panel),
-        (can) => !can,
-      );
+      await glideClearDrawings(page, panel);
       result.positionedReply = true;
       const drawn = await say("Point to 62%, 44%.");
       await label.waitFor({ timeout: 8000 });
@@ -314,13 +274,7 @@ try {
         (await readMarks()).map((mark) => mark.kind),
         ["ring", "arrow"],
       );
-      await glideClear(panel);
-      await waitFor(
-        page,
-        "the cleared drawings",
-        () => glideCanClear(panel),
-        (can) => !can,
-      );
+      await glideClearDrawings(page, panel);
       assert.deepEqual(await readMarks(), []);
       result.cleared = true;
       result.reply = true;
@@ -336,25 +290,19 @@ try {
       result.vertices = state.marks.reduce((total, mark) => total + (mark.points?.length ?? 0), 0);
       assert.equal(state.error, null);
       checkModel(state.model);
-      const overlay = ink();
+      const overlay = glideInk(page);
       assert.ok(overlay);
       if (process.argv.includes("--pictures"))
         await overlay.screenshot({ path: resolve(out, "sketch.png"), omitBackground: true, animations: "disabled" });
       assert.ok(state.marks.some((mark) => mark.kind === "path" && (mark.points?.length ?? 0) > 2));
-      await glideClear(panel);
-      await waitFor(
-        page,
-        "the cleared drawings",
-        () => glideCanClear(panel),
-        (can) => !can,
-      );
+      await glideClearDrawings(page, panel);
     } else {
       await glideTextField(panel);
       await box.fill(
         "Show the reply Ready to sketch. On the right, draw a small live clock and a checklist underneath with two checked items, Draw the face and Add the hands. Keep it all on the overlay.",
       );
       assert.match(await box.inputValue(), /Ready to sketch/);
-      const canvas = await waitFor(page, "the prepared drawing layer", async () => ink(), Boolean, 15000);
+      const canvas = await waitFor(page, "the prepared drawing layer", async () => glideInk(page), Boolean, 15000);
       assert.ok(canvas);
       await canvas.waitForFunction(() => !!window.openbot?.screenAsk);
       await canvas.evaluate(() => {
@@ -441,7 +389,7 @@ try {
       assert.match(captions, /Draw the face/iu);
       assert.match(captions, /Add the hands/iu);
       assert.match(state.reply?.text ?? "", /ready to sketch/iu);
-      const overlay = await waitFor(page, "the drawing layer", async () => ink(), Boolean, 15000);
+      const overlay = await waitFor(page, "the drawing layer", async () => glideInk(page), Boolean, 15000);
       assert.ok(overlay);
       await overlay.getByText(/ready to sketch/iu).waitFor();
       result.displayedMs = Math.round(performance.now() - start);
@@ -458,13 +406,7 @@ try {
         await overlay.screenshot({ path: resolve(out, "drawing.png"), omitBackground: true, animations: "disabled" });
         await panel.screenshot({ path: resolve(out, "control.png"), omitBackground: true, animations: "disabled" });
       }
-      await glideClear(panel);
-      await waitFor(
-        page,
-        "the cleared drawings",
-        () => glideCanClear(panel),
-        (can) => !can,
-      );
+      await glideClearDrawings(page, panel);
       await overlay.getByText(/ready to sketch/iu).waitFor({ state: "detached" });
       if (queue) {
         await box.fill("Draw a clock and a blue circle on the overlay.");
@@ -529,13 +471,7 @@ try {
         await panel.evaluate(() =>
           window.openbot.screenAsk.assistantCommand({ kind: "say", voice: true, text: "Stop drawing." }),
         );
-        await glideClear(panel);
-        await waitFor(
-          page,
-          "the cleared drawings",
-          () => glideCanClear(panel),
-          (can) => !can,
-        );
+        await glideClearDrawings(page, panel);
       }
     }
     result.passed = true;

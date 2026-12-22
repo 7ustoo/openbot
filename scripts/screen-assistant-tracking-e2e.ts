@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
 import type { ScreenAskImage } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { Point } from "electron";
 import { ScreenObservation } from "../src/main/screen-assistant-observation";
 import { type ScreenTargetTracker, trackScreenTarget } from "../src/main/screen-assistant-tracking";
+import { writeReport } from "./channel-e2e-support";
 
-const output = resolve(".openbot-build/screen-assistant-tracking");
 const background = 0xff242731;
 const accent = 0xff27a8eb;
 const start = { x: 113, y: 170 };
@@ -167,8 +165,7 @@ try {
   passed = true;
 } finally {
   await Effect.runPromise(observation.stop());
-  await mkdir(output, { recursive: true });
   const report = { passed, checks, captures, regular: timing(times), retina: timing(largeTimes) };
-  await writeFile(join(output, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeReport("screen-assistant-tracking", report);
 }
 process.stdout.write(`${JSON.stringify({ passed, checks: checks.length, captures })}\n`);

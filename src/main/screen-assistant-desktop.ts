@@ -4,7 +4,7 @@ import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { containsSecret, createOpenBotLogger, redactSecrets } from "@openbot/logging";
 import { Effect, Fiber, Result } from "effect";
-import type { Rectangle } from "electron";
+import type { Point, Rectangle } from "electron";
 import { type RemoteComputerUse, type RemoteComputerUseAgent, remoteComputerUseId } from "./client-computer-use";
 import { type DriverWindow, readWindows } from "./computer-use-target-window";
 import { installedMacApps } from "./mac-installed-apps";
@@ -13,6 +13,7 @@ import { macWheelReversed } from "./mac-scroll-direction";
 import { matchingButton, type ScreenButton, screenButtons, windowWithoutTextField } from "./screen-assistant-buttons";
 import { navigationKey } from "./screen-assistant-local";
 import { type AssistantAction, plainClick } from "./screen-assistant-plan";
+import { gridToDesktop, holdsPoint, rectangleCenter, rectanglesOverlap, sameRectangle } from "./screen-geometry";
 
 export interface AssistantDesktopOptions {
   driver: Pick<
@@ -37,7 +38,6 @@ export interface AssistantDesktopOptions {
   display: Rectangle;
   target: ChatWindowTarget;
   agentName: string;
-  agentColor?: string | null;
   serverName: string;
   permitted: () => boolean;
   openPage?: (url: string) => Effect.Effect<void, unknown>;
@@ -81,19 +81,9 @@ export function keyboardFollow(previous: AssistantAction | undefined, action: As
   return previous.kind === "type" ? "window" : null;
 }
 
-function holdsPoint(bounds: Rectangle, x: number, y: number): boolean {
-  return x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height;
-}
-
-function startsInside(window: Rectangle, parent: Rectangle): boolean {
-  return holdsPoint(parent, window.x, window.y);
-}
-
 function attachedPopover(window: AssistantTarget | undefined, parent: AssistantTarget | undefined): boolean {
   if (!window || !parent || window.title || !parent.title || window.pid !== parent.pid) return false;
-  const a = window.bounds;
-  const b = parent.bounds;
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  return rectanglesOverlap(window.bounds, parent.bounds);
 }
 
 export function needsSystemPointer(action: AssistantAction): boolean {
@@ -135,31 +125,8 @@ const KEPT_WIDTH_MS = 30_000;
 function missingScreenshot({ message }: { message: string }) {
   return message.includes("get_window_state(") && /screenshot/iu.test(message);
 }
-const DRIVER_CHUNK_UNITS = 16;
-const SINGLE_CHUNK_RETRIES = 2;
-
-const DRIVER_CONTROL_CHARS = /[\n\r\t]/u;
-
-function oneDriverChunk(text: string): boolean {
-  return text.length <= DRIVER_CHUNK_UNITS && (text.length === 1 || !DRIVER_CONTROL_CHARS.test(text));
-}
-
-function splitFirstDriverChunk(text: string): readonly [string, string] {
-  let end = 0;
-  for (const char of text) {
-    if (DRIVER_CONTROL_CHARS.test(char)) return [text.slice(0, end || 1), text.slice(end || 1)];
-    if (end + char.length > DRIVER_CHUNK_UNITS) break;
-    end += char.length;
-  }
-  return [text.slice(0, end), text.slice(end)];
-}
-
 function staleElement({ message }: { message: string }) {
   return /\bstale\b/iu.test(message);
-}
-
-function interruptedBeforeInput({ message }: { message: string }) {
-  return message.includes("input interrupted: desktop changed after target validation");
 }
 
 export class DriverRefusal extends Error {}
@@ -193,21 +160,7 @@ export function sameAssistantWindow(a: AssistantTarget, b: AssistantTarget): boo
 }
 
 export function retitledWindow(a: AssistantTarget, b: AssistantTarget): boolean {
-  return (
-    a.pid === b.pid &&
-    a.windowId === b.windowId &&
-    a.appName === b.appName &&
-    a.bounds.x === b.bounds.x &&
-    a.bounds.y === b.bounds.y &&
-    a.bounds.width === b.bounds.width &&
-    a.bounds.height === b.bounds.height
-  );
-}
-
-function included(window: Rectangle, display: Rectangle): boolean {
-  const x = window.x + window.width / 2;
-  const y = window.y + window.height / 2;
-  return x >= display.x && x < display.x + display.width && y >= display.y && y < display.y + display.height;
+  return a.pid === b.pid && a.windowId === b.windowId && a.appName === b.appName && sameRectangle(a.bounds, b.bounds);
 }
 
 function matchesApp(target: AssistantTarget, name: string) {
@@ -218,15 +171,14 @@ export function isBrowserWindow({ appName }: AssistantTarget): boolean {
   return browserApp.test(appName.replace(/\.(?:app|exe)$/iu, ""));
 }
 
-function pointInWindow(display: Rectangle, target: Rectangle, width: number, x: number, y: number) {
-  if (x >= 1000 || y >= 1000) return null;
-  const left = display.x + (display.width * x) / 1000 - target.x;
-  const top = display.y + (display.height * y) / 1000 - target.y;
-  if (left < 0 || top < 0 || left >= target.width || top >= target.height) return null;
+function pointInWindow(display: Rectangle, target: Rectangle, width: number, at: Point) {
+  if (at.x >= 1000 || at.y >= 1000) return null;
+  const spot = gridToDesktop(display, at);
+  if (!holdsPoint(target, spot)) return null;
   const scale = width / target.width;
   return {
-    x: Math.min(width - 1, Math.round(left * scale)),
-    y: Math.min(Math.ceil(target.height * scale) - 1, Math.round(top * scale)),
+    x: Math.min(width - 1, Math.round((spot.x - target.x) * scale)),
+    y: Math.min(Math.ceil(target.height * scale) - 1, Math.round((spot.y - target.y) * scale)),
   };
 }
 
@@ -236,7 +188,7 @@ export class ScreenAssistantDesktop {
   #scrollSize: (PreparedClick & { expires: number; reversed: boolean }) | null = null;
   #keptWidth: (PreparedClick & { expires: number }) | null = null;
   #passedPopover: number | null = null;
-  #systemDialogs: Rectangle[] = [];
+  #coveredAreas: Rectangle[] = [];
 
   constructor(options: AssistantDesktopOptions) {
     this.#options = options;
@@ -245,7 +197,7 @@ export class ScreenAssistantDesktop {
       agentId: options.target.agentId,
       agentName: options.agentName,
       serverName: options.serverName,
-      agentColor: options.agentColor ?? null,
+      agentColor: null,
     };
   }
 
@@ -290,10 +242,10 @@ export class ScreenAssistantDesktop {
         Effect.map((payload) => {
           const covers = this.#options.coveringWindows();
           const windows = readWindows(payload);
-          this.#systemDialogs = windows
+          const systemDialogs = windows
             .filter((window) => window.appName === systemDialogApp && window.onScreen && window.onCurrentSpace)
             .map((window) => toDesktop(window.bounds));
-          return windows
+          const visible = windows
             .filter((window) => window.appName !== systemDialogApp)
             .filter((window) => window.pid !== process.pid || covers.has(window.windowId))
             .filter(
@@ -312,8 +264,14 @@ export class ScreenAssistantDesktop {
               title,
               bounds: toDesktop(bounds),
               topmost: index === 0,
-            }))
-            .filter((window) => included(window.bounds, display));
+            }));
+          const onDisplay = ({ bounds }: AssistantTarget) => holdsPoint(display, rectangleCenter(bounds));
+          const front = visible.findIndex(onDisplay);
+          const fromOtherDisplay = visible
+            .slice(0, Math.max(front, 0))
+            .flatMap(({ bounds }) => (rectanglesOverlap(bounds, display) ? bounds : []));
+          this.#coveredAreas = [...systemDialogs, ...fromOtherDisplay];
+          return visible.filter(onDisplay);
         }),
       );
     });
@@ -376,7 +334,7 @@ export class ScreenAssistantDesktop {
     this.#keptWidth = null;
     const width = yield* this.#readWidth(target);
     yield* this.#verify(target);
-    const point = this.#pointIn(target.bounds, width, x, y);
+    const point = this.#pointIn(target.bounds, width, { x, y });
     if (!point) return yield* Effect.fail(changed());
     return point;
   });
@@ -390,14 +348,6 @@ export class ScreenAssistantDesktop {
       if (!this.available()) return Effect.fail(unavailable());
       return this.#options.driver.call(this.#agent, tool, args).pipe(Effect.asVoid);
     });
-  }
-
-  #type(args: DynamicRecord & { text: string }) {
-    const retries = oneDriverChunk(args.text) ? SINGLE_CHUNK_RETRIES : 0;
-    return this.#rawCall("type_text", args).pipe(
-      Effect.retry({ times: retries, while: interruptedBeforeInput }),
-      Effect.mapError(driverFailure),
-    );
   }
 
   readonly #activate = Effect.fn("ScreenAssistant.activate")(function* (
@@ -472,7 +422,7 @@ export class ScreenAssistantDesktop {
       (follow === "app" || sameAssistantWindow(current, { ...expected, title: current.title }))
     )
       return current;
-    if (parent && !current.title && startsInside(current.bounds, parent.bounds)) return parent;
+    if (parent && !current.title && holdsPoint(parent.bounds, current.bounds)) return parent;
     if (follow === "app") return current;
     return yield* Effect.fail(changed());
   });
@@ -482,7 +432,9 @@ export class ScreenAssistantDesktop {
     x: number,
     y: number,
   ) {
-    const shown = (yield* this.#windows()).find((window) => this.#pointIn(window.bounds, window.bounds.width, x, y));
+    const shown = (yield* this.#windows()).find((window) =>
+      this.#pointIn(window.bounds, window.bounds.width, { x, y }),
+    );
     if (
       !shown ||
       shown.topmost ||
@@ -520,22 +472,17 @@ export class ScreenAssistantDesktop {
     return yield* untilWindowReturns(check, WINDOW_RAISE_MS);
   }).bind(this);
 
-  #underSystemDialog(x: number, y: number): boolean {
+  #pointIn(window: Rectangle, width: number, at: Point) {
     const { display } = this.#options;
-    const left = display.x + (display.width * x) / 1000;
-    const top = display.y + (display.height * y) / 1000;
-    return this.#systemDialogs.some((dialog) => holdsPoint(dialog, left, top));
-  }
-
-  #pointIn(window: Rectangle, width: number, x: number, y: number) {
-    return this.#underSystemDialog(x, y) ? null : pointInWindow(this.#options.display, window, width, x, y);
+    const spot = gridToDesktop(display, at);
+    return this.#coveredAreas.some((area) => holdsPoint(area, spot)) ? null : pointInWindow(display, window, width, at);
   }
 
   containsPoints(actions: readonly AssistantAction[], target: AssistantTarget | null): boolean {
-    const inside = (x: number, y: number) => target && this.#pointIn(target.bounds, target.bounds.width, x, y);
+    const inside = (at: Point) => target && this.#pointIn(target.bounds, target.bounds.width, at);
     return actions.every((action) => {
-      if (action.kind === "click" || action.kind === "scroll") return !!inside(action.x, action.y);
-      if (action.kind === "drag") return !!inside(action.x, action.y) && !!inside(action.x2, action.y2);
+      if (action.kind === "click" || action.kind === "scroll") return !!inside(action);
+      if (action.kind === "drag") return !!inside(action) && !!inside({ x: action.x2, y: action.y2 });
       return true;
     });
   }
@@ -705,21 +652,20 @@ export class ScreenAssistantDesktop {
         /(?:javascript:|data:text\/html|file:\/\/|shell:|powershell\.exe)/iu.test(action.text)
       )
         return yield* Effect.fail(refused());
-      const [first, rest] = follow === "app" && !direct ? splitFirstDriverChunk(action.text) : [action.text, ""];
-      yield* this.#type({ ...input, text: first, literal: true });
-      if (rest) yield* this.#type({ ...input, text: rest, literal: true });
+      yield* this.#call("type_text", { ...input, text: action.text, literal: true });
       return current;
     }
     if (action.kind === "menu") return yield* this.#call("invoke_menu", { ...target, path: [...action.path] });
     const { display, driver } = this.#options;
     if (action.kind === "frame") {
+      const origin = gridToDesktop(display, action);
       const width = Math.floor((display.width * (action.x2 - action.x)) / 1000);
       const height = Math.floor((display.height * (action.y2 - action.y)) / 1000);
       if (width < 120 || height < 80) return yield* Effect.fail(refused());
       return yield* this.#call("set_window_frame", {
         ...target,
-        x: display.x + Math.round((display.width * action.x) / 1000),
-        y: display.y + Math.round((display.height * action.y) / 1000),
+        x: Math.round(origin.x),
+        y: Math.round(origin.y),
         width,
         height,
       });
@@ -738,7 +684,7 @@ export class ScreenAssistantDesktop {
     const reversed = wheel ? yield* Fiber.join(wheel) : (previous?.reversed ?? false);
     if (button) yield* this.checkButton(current, button);
     else if ((!ready && kept === null) || wheel) yield* this.#verify(current);
-    const point = this.#pointIn(bounds, width, action.x, action.y);
+    const point = this.#pointIn(bounds, width, action);
     if (!point) return yield* Effect.fail(changed());
     if (action.kind === "scroll") {
       yield* this.#call("scroll", {
@@ -774,7 +720,7 @@ export class ScreenAssistantDesktop {
         ),
       );
     }
-    const to = this.#pointIn(bounds, width, action.x2, action.y2);
+    const to = this.#pointIn(bounds, width, { x: action.x2, y: action.y2 });
     if (!to) return yield* Effect.fail(changed());
     const duration = action.ms ?? DRAG_MS;
     return yield* this.#call("drag", {

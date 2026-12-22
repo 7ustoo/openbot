@@ -86,7 +86,6 @@ export const messages = {
   "agent.screenAsk.live.displayConfirm": "Izinkan {agent} di {server} melihat dan mengendalikan “{display}”?",
   "agent.screenAsk.live.displayDetail":
     "Selama akses aktif, OpenBot dapat memeriksa perubahan pada layar ini di komputer Anda, juga di antara tugas. Selama tugas, OpenBot dapat berulang kali mengirim gambar seluruh layar ini ke server dan model. OpenBot dapat mengeklik, mengetik, dan membuka aplikasi. Mikrofon menggunakan layanan dikte Anda saat menyala. Tutup kontrol untuk mengakhiri akses.",
-  "agent.screenAsk.live.quickHint": "Mulai dengan mikrofon dan kendali layar",
   "agent.screenAsk.live.shortcut":
     "Ucapkan atau ketik permintaan dari aplikasi apa pun. Tekan pintasan lagi untuk menutup Glide.",
   "agent.screenAsk.live.finding": "Mencari target",

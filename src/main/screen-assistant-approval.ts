@@ -1,5 +1,5 @@
 import { redactSecrets } from "@openbot/logging";
-import { consequentialWord } from "./screen-assistant-plan";
+import { consequentialWord } from "./screen-assistant-consequence";
 
 const words = (list: string) => new Set(list.split(/\s+/u));
 

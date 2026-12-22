@@ -1,4 +1,4 @@
-import { AGENT_DOCK_LIMITS, type ScreenAskSnapshot } from "@openbot/contracts/ipc";
+import { AGENT_DOCK_LIMITS, DEFAULT_GLIDE_PREFERENCES, type ScreenAskSnapshot } from "@openbot/contracts/ipc";
 import { describe, expect, it } from "vitest";
 import {
   decodeScreenAskImage,
@@ -23,7 +23,14 @@ const agent = {
   avatarUrl: null,
 };
 const snapshot: ScreenAskSnapshot = {
-  workspace: { serverId: "local", serverName: "Local", agentId: agent.id, agents: [agent], shortcut: null },
+  workspace: {
+    serverId: "local",
+    serverName: "Local",
+    agentId: agent.id,
+    agents: [agent],
+    shortcut: null,
+    glide: DEFAULT_GLIDE_PREFERENCES,
+  },
   image: { bgra: new Uint8Array(2 * 3 * 4), width: 2, height: 3 },
   workArea: { x: 0, y: 30, width: 1440, height: 900 },
   cursor: { x: 100, y: 200 },
@@ -71,9 +78,9 @@ describe("screen selection bridge", () => {
       { kind: "mark", id: "guide", side: null },
     ])
       expect(() => decodeScreenAssistantView({ ...view, reply: { ...reply, position } })).toThrow();
-    const batch = { ...themed, queued: 12, progress: { position: 2, total: 9 } };
+    const batch = { ...themed, queued: 12 };
     expect(decodeScreenAssistantView(batch)).toEqual(batch);
-    expect(decodeScreenAssistantView({ ...view, queued: 0, progress: null })).toBeDefined();
+    expect(decodeScreenAssistantView({ ...view, queued: 0 })).toBeDefined();
     const checklist = {
       ...view,
       marks: [
@@ -92,11 +99,7 @@ describe("screen selection bridge", () => {
       { queued: 13 },
       { queued: ["unsafe"] },
       { queued: 1, message: "extra" },
-      { progress: { position: 0, total: 2 } },
-      { progress: { position: 3, total: 2 } },
-      { progress: { position: 1, total: 301 } },
-      { progress: { position: 1, total: 2, text: "extra" } },
-      { progress: undefined },
+      { progress: null },
       { commands: [] },
       { panelBottom: -1 },
       { panelBottom: 40.2 },
@@ -204,8 +207,8 @@ describe("screen selection bridge", () => {
   });
 
   it("keeps the quick panel separate from the display snapshot", () => {
-    const { serverId, serverName } = snapshot.workspace;
-    const launch = { mode: "quick", workspace: { serverId, serverName } };
+    const { serverId, serverName, glide } = snapshot.workspace;
+    const launch = { mode: "quick", workspace: { serverId, serverName, glide } };
     expect(() => decodeScreenAskLaunch({ ...launch, workspace: snapshot.workspace })).toThrow();
     expect(decodeScreenAskLaunch(launch)).toEqual(launch);
     expect(decodeScreenAskModeChange(launch)).toEqual(launch);

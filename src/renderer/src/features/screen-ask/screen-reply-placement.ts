@@ -1,4 +1,5 @@
 import type { ScreenAskRect, ScreenAssistantView, ScreenInkMark, ScreenReplySide } from "@openbot/contracts/ipc";
+import { clamp } from "@openbot/ui/utils";
 
 type Size = Pick<ScreenAskRect, "width" | "height">;
 type Point = Pick<ScreenAskRect, "x" | "y">;
@@ -12,7 +13,6 @@ const gap = 12;
 const right = (area: ScreenAskRect) => area.x + area.width;
 const bottom = (area: ScreenAskRect) => area.y + area.height;
 const center = (area: ScreenAskRect) => ({ x: area.x + area.width / 2, y: area.y + area.height / 2 });
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
 function around({ x, y }: Point, radius: number) {
   return { x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 };

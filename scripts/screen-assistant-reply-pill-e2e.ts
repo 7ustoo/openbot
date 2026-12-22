@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ScreenAssistantView } from "@openbot/contracts/ipc";
 import { connectChannelE2e, writeReport } from "./channel-e2e-support";
+import { openTestFrame, removeTestFrame } from "./glide-panel-e2e-support";
 
 interface ReplyStage {
   show: (view: ScreenAssistantView) => void;
@@ -41,7 +42,10 @@ const failures: string[] = [];
 let passed = false;
 const client = await connectChannelE2e(name);
 const { page } = client;
-const url = new URL("/glide-reply-test?surface=screen-ink", page.url()).href;
+const surface = {
+  name: "glide-reply-test",
+  url: new URL("/glide-reply-test?surface=screen-ink", page.url()).href,
+};
 const out = resolve(`.openbot-build/${name}`);
 mkdirSync(out, { recursive: true });
 page.on("pageerror", (error) => failures.push(error.message));
@@ -73,31 +77,10 @@ function view(text: string | null, change: Partial<ScreenAssistantView> = {}, co
 }
 
 try {
-  await page.route(url, (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><html lang="en"><body><div id="root"></div></body></html>',
-    }),
-  );
   const open = async (options: { theme: "dark" | "light"; reduced: boolean }) => {
     await page.emulateMedia({ reducedMotion: options.reduced ? "reduce" : "no-preference" });
-    await page.evaluate(
-      async ({ url, screen }) => {
-        document.querySelector('iframe[name="glide-reply-test"]')?.remove();
-        const frame = document.createElement("iframe");
-        frame.name = "glide-reply-test";
-        frame.style.cssText = `position:fixed;top:8px;left:8px;width:${screen.width}px;height:${screen.height}px;z-index:2147483647;border:0`;
-        const loaded = new Promise<void>((done) => {
-          frame.onload = () => done();
-        });
-        frame.src = url;
-        document.body.append(frame);
-        await loaded;
-      },
-      { url, screen },
-    );
-    const frame = page.frame({ name: "glide-reply-test" });
-    assert.ok(frame);
+    await removeTestFrame(page, surface);
+    const frame = await openTestFrame(page, { ...surface, ...screen });
     await frame.evaluate(
       async ({ theme, toolbar }) => {
         let now = 1000;
@@ -287,10 +270,7 @@ try {
   assert.deepEqual(failures, []);
   passed = true;
 } finally {
-  await page.locator('iframe[name="glide-reply-test"]').evaluateAll((frames) => {
-    for (const frame of frames) frame.remove();
-  });
-  await page.unroute(url);
+  await removeTestFrame(page, surface);
   await page.emulateMedia({ reducedMotion: null });
   writeReport(name, { passed, checks, failures });
   await client.close();

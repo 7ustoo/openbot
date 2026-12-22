@@ -1,20 +1,111 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { isGlideModel, isGlidePreferences } from "@openbot/contracts/ipc";
 import type { Frame, Page } from "playwright-core";
+import { waitFor } from "./channel-e2e-support";
 
 type GlideScope = Page | Frame;
 
 const CLEAR = "Clear drawings and reply";
 
-export async function glideReady(scope: GlideScope): Promise<boolean> {
+export function glidePanels(page: Page): Page[] {
+  return page
+    .context()
+    .pages()
+    .filter((item) => item.url().includes("surface=screen-ask"));
+}
+
+export function glideInk(page: Page): Page | undefined {
+  return page
+    .context()
+    .pages()
+    .find((item) => item.url().includes("surface=screen-ink"));
+}
+
+export async function glideOpenPanel(page: Page): Promise<Page> {
+  const panel = await waitFor(
+    page,
+    "the Glide panel",
+    async () => {
+      for (const item of glidePanels(page)) if (await glideReady(item)) return item;
+      return null;
+    },
+    (item) => item !== null,
+    15_000,
+  );
+  if (!panel) throw new Error("The Glide panel did not open.");
+  return panel;
+}
+
+async function glideReady(scope: GlideScope): Promise<boolean> {
   return scope.getByRole("button", { name: "Close Glide", exact: true }).isVisible();
 }
 
-export async function glideCanClear(scope: GlideScope): Promise<boolean> {
+async function glideCanClear(scope: GlideScope): Promise<boolean> {
   return scope.getByRole("button", { name: CLEAR, exact: true }).isVisible();
 }
 
-export async function glideClear(scope: GlideScope): Promise<void> {
+async function glideClear(scope: GlideScope): Promise<void> {
   await scope.getByRole("button", { name: CLEAR, exact: true }).click();
+}
+
+export async function glideClearDrawings(page: Page, panel: Page): Promise<void> {
+  await glideClear(panel);
+  await waitFor(
+    page,
+    "the cleared drawings",
+    () => glideCanClear(panel),
+    (can) => !can,
+  );
+}
+
+export async function openTestFrame(
+  page: Page,
+  options: { name: string; url: string; width: number; height: number },
+): Promise<Frame> {
+  await page.route(options.url, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><html lang="en"><body><div id="root"></div></body></html>',
+    }),
+  );
+  await page.evaluate(async ({ name, url, width, height }) => {
+    const frame = document.createElement("iframe");
+    frame.name = name;
+    frame.width = String(width);
+    frame.height = String(height);
+    frame.style.cssText = "position:fixed;top:8px;left:8px;z-index:2147483647;border:0";
+    const loaded = new Promise<void>((resolve) => {
+      frame.onload = () => resolve();
+    });
+    frame.src = url;
+    document.body.append(frame);
+    await loaded;
+  }, options);
+  const frame = page.frame({ name: options.name });
+  if (!frame) throw new Error(`The test frame ${options.name} did not open.`);
+  return frame;
+}
+
+export async function removeTestFrame(page: Page, { name, url }: { name: string; url: string }): Promise<void> {
+  await page.locator(`iframe[name="${name}"]`).evaluateAll((frames) => {
+    for (const frame of frames) frame.remove();
+  });
+  await page.unroute(url);
+}
+
+export function speechFile(text: string, options: { voice: string; rate?: number }): Buffer {
+  const directory = mkdtempSync(join(tmpdir(), "glide-speech-"));
+  try {
+    const file = join(directory, "speech.wav");
+    const rate = options.rate === undefined ? [] : ["-r", String(options.rate)];
+    execFileSync("/usr/bin/say", ["-v", options.voice, ...rate, "-o", file, "--data-format=LEI16@16000", text]);
+    return readFileSync(file);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 export async function openTestGlide(page: Page, provider?: string) {

@@ -9,6 +9,7 @@ import { Deferred, Effect, Exit, Schema } from "effect";
 import type { BrowserWindow, Rectangle } from "electron";
 import type { ComputerUseHighlightTarget } from "./computer-use-target-window";
 import type { CuaDriverFailure } from "./cua-driver-effects";
+import { sameRectangle } from "./screen-geometry";
 
 const logger = createOpenBotLogger("computer-use-highlight");
 
@@ -304,14 +305,4 @@ interface Overlay<W> {
 
 function inDisplay(area: Rectangle, display: Rectangle): ComputerUseCoveredArea {
   return { x: area.x - display.x, y: area.y - display.y, width: area.width, height: area.height };
-}
-
-function sameRectangle(left: Rectangle | null, right: Rectangle): boolean {
-  return (
-    left !== null &&
-    left.x === right.x &&
-    left.y === right.y &&
-    left.width === right.width &&
-    left.height === right.height
-  );
 }
