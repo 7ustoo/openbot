@@ -209,19 +209,22 @@ The toolbar opens from the top edge of the display. On Mac, the window starts at
 The controls stay below the menu bar. The transparent strip above them passes pointer
 events to the menu bar. Only the area below the strip counts as the panel when Glide
 places a reply, checks a target or masks the panel in a screen image.
-With Reduce Motion on, the controls appear and disappear at once. The 40 px toolbar
-shows a waveform or status line and a choice of open microphone or push to talk.
+With Reduce Motion on, the controls appear and disappear at once. The toolbar is 36 px high.
+While Glide listens with an open microphone, it is 136 px wide and shows only the microphone,
+a short waveform and Close. Mute opens the full toolbar with the choice of open microphone or
+push to talk. Push to talk and typing mode always use the full toolbar. During a start, the
+waveform pulses. The toolbar shows "Connecting…" only if the start takes more than 700 ms.
 During work, the toolbar shrinks to a moving shape, the title of the current step and Stop.
 Its width follows each new title. A long title ends with an ellipsis. The shape and the title
 are the microphone button, so the user can mute or hold to talk during work. When the user
-speaks, the waveform replaces the title. After the work, the toolbar opens to its full width
-and listens. It has no completed state and no step count. Work of less than 240 ms does not
-change the width. The toolbar stays wide for a permission request, an error and typing mode.
+speaks, the waveform replaces the title. After the work, the toolbar goes back to its
+listening width. It has no completed state and no step count. Work of less than 240 ms does not
+change the width. The toolbar has its full width for a permission request, an error and typing mode.
 With Reduce Motion on, the width changes at once and the shape does not move.
 The waveform stays on during transcription and pulses if this takes longer than a moment.
 The transcription status is text for screen readers only.
 In typing mode, a second bubble below the toolbar holds a text field and the microphone stays
-off. The window grows by 56 px for the bubble and the gap. It returns to its previous size after
+off. The window grows by 44 px for the bubble and the gap. It returns to its previous size after
 the bubble closes. Permission requests and errors appear between the toolbar and the bubble.
 Sending text keeps the field open. The microphone button closes the field and starts the
 microphone. Typing is available only as a start option. In voice mode, the panel does not show
@@ -547,6 +550,14 @@ Consecutive simple inputs can skip the driver delay. Explicit waits still apply.
 Stop ends the driver session. Stop and a correction do not wait until the model process of
 the old decision ends. Its late output has no effect. A later request gets a new local driver ID. Glide keeps
 its server and model settings.
+If the model gives no output for 12 s, the host stops the request and asks once more with a limit of 15 s
+(`src/backend/agent/screen-answer-limit.ts`). After the first output, the limit is 45 s without new output.
+The host does not ask again when it already received text, because Glide can have drawn a part of it.
+If there is still no answer, Glide shows a short reply. The logs “Glide asks the model.” and “The model
+gave no answer in time.” contain the times and no request text. A Mac capture has a limit of 2 s, then
+Glide uses the other capture method.
+Glide opens the microphone before the check of the speech model is complete. Transcription waits for the
+check. If the check fails, Glide turns off the microphone and shows the error.
 On a Mac, plain clicks and drags go to the verified window in the background.
 For local navigation keys, the client can use the foreground if the window is first
 across displays and AppKit reports that its app is active. It checks both again before

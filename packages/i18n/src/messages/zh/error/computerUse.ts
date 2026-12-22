@@ -7,6 +7,7 @@ export const messages = {
   "error.computerUse.noAppToShow": "此版本的 OpenBot 没有可显示的应用。",
   "error.computerUse.screenModel": "Glide 需要可读取图像且可用的 Codex 或 Claude 模型。",
   "error.computerUse.assistantFailed": "助手无法完成此步骤。请重试。",
+  "error.computerUse.noAnswer": "模型没有回答。请再说一遍。",
   "error.computerUse.findTarget": "请允许访问屏幕以查找该项目。你也可以将指针移到该项目上，然后说“Mark here”。",
   "error.computerUse.markPosition": "请在此屏幕上选择面板以外的一个点。",
   "error.computerUse.permissionRequest": "请查看系统权限请求。OpenBot 已停止任务并清空队列。",

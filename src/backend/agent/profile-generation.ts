@@ -31,6 +31,8 @@ const logger = createOpenBotLogger("profile-generation");
 const GENERATION_TIMEOUT_MS = 120_000;
 const MEDIA_GENERATION_TIMEOUT_MS = 600_000;
 
+export const MODEL_STARTED_METHOD = "openbot/model-started";
+
 const CANCELLED_MESSAGE = sourceText("error.agent.profileEndpointsChanged");
 
 export class GenerationUsageLimitError extends Schema.TaggedError<GenerationUsageLimitError>()(
@@ -415,6 +417,9 @@ export const toollessTurn = Effect.fnUntraced(function* (
           new ProfileGenerationFailed({ cause: providerFailure(sourceText("error.agent.profileTimedOut"), provider) }),
         ),
     }),
+    Effect.onInterrupt(() =>
+      warm && client.provider === "claude" && provider.activeThread ? warm.release(provider.activeThread) : Effect.void,
+    ),
   );
 });
 

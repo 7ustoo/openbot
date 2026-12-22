@@ -8,6 +8,7 @@ export const messages = {
   "error.computerUse.screenModel":
     "Glide heeft een beschikbaar Codex- of Claude-model nodig dat afbeeldingen kan lezen.",
   "error.computerUse.assistantFailed": "De assistent kon deze stap niet voltooien. Probeer het opnieuw.",
+  "error.computerUse.noAnswer": "Het model gaf geen antwoord. Zeg het nog eens.",
   "error.computerUse.findTarget":
     "Geef toegang tot het scherm om dit onderdeel te vinden. Je kunt ook de aanwijzer erop zetten en ‘Mark here’ zeggen.",
   "error.computerUse.markPosition": "Kies een punt op dit scherm buiten het paneel.",

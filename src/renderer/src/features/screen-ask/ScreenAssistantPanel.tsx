@@ -30,7 +30,7 @@ import { createVoiceConversation } from "../conversation/stores/voice-conversati
 import { useVoiceTalkKey } from "../conversation/voice-talk-key";
 import { ScreenAssistantDrip } from "./ScreenAssistantDrip";
 import { screenAskPort } from "./screen-ask-port";
-import { createPillWidth, createSettledWork } from "./screen-assistant-pill";
+import { createPillWidth, createSettledWork, createSlowStart, type PillFit } from "./screen-assistant-pill";
 import { screenEndCommand, screenStopCommand } from "./screen-session";
 
 export function ScreenAssistantPanel(props: {
@@ -129,10 +129,22 @@ export function ScreenAssistantPanel(props: {
     !state.typing && !state.confirming && !voice.error() && (push() || (live() && voice.phase() !== "starting"));
   const attending = () =>
     live() && !push() && working() && !state.typing && !state.confirming && voice.phase() !== "starting";
-  const waving = () => hearing() || transcribing() || (attending() && voice.speaking());
+  const waving = () => hearing() || transcribing() || (attending() && voice.speaking()) || pillFit() === "wave";
   const active = createMemo(() => busy() || state.dispatching > 0);
   const settledWork = createSettledWork(active);
   const folded = createMemo(() => settledWork() && !inputVisible() && !expanded() && !state.confirming);
+  const opening = () => !state.started && props.workspace.glide?.input === "open";
+  const starting = createMemo(
+    () => !push() && (opening() || (live() && (state.confirming || voice.phase() === "starting"))),
+  );
+  const slowStart = createSlowStart(() => props.shown && starting());
+  const pillFit = createMemo((): PillFit => {
+    if (inputVisible() || expanded()) return "full";
+    if (folded()) return "title";
+    if (starting()) return slowStart() ? "title" : "wave";
+    return live() && !push() && !state.confirming ? "wave" : "full";
+  });
+  const slim = () => pillFit() !== "full";
   const thinking = () => working() && !confirmation() && !waving() && !folded();
   const shaping = () => folded() && !waving() && !showMuted();
   const shortcut = (): TalkKeyBinding | undefined => {
@@ -140,7 +152,7 @@ export function ScreenAssistantPanel(props: {
     return key ? { key, platform: currentDevicePlatform() } : undefined;
   };
   const keys = () => {
-    if (state.typing || (working() && !(push() && confirmation()))) return undefined;
+    if (state.typing || slim() || (working() && !(push() && confirmation()))) return undefined;
     return push() ? talkKey() : shortcut();
   };
   const keyShortcut = () => (push() && !state.typing ? talkKeyAria(talkKey().key) : undefined);
@@ -171,7 +183,7 @@ export function ScreenAssistantPanel(props: {
     setPastLabel(untrack(folded) ? (previous ?? "") : "");
   });
   createPillWidth(
-    () => ({ folded: folded(), title: active() ? label() : undefined }),
+    () => ({ fit: pillFit(), title: folded() && !active() ? undefined : label(), shown: props.shown }),
     () => ({ bar, title }),
   );
   const fail = (cause: unknown) => {
@@ -434,7 +446,7 @@ export function ScreenAssistantPanel(props: {
       style={{ "--glide-inset": `${props.topInset}px` }}
       data-opening={props.shown ? undefined : ""}
       data-expanded={expanded() ? "" : undefined}
-      data-folded={folded() ? "" : undefined}
+      data-folded={slim() ? "" : undefined}
       aria-label={t("agent.screenAsk.live.title")}
       data-input={inputVisible() ? "" : undefined}
     >
@@ -458,7 +470,7 @@ export function ScreenAssistantPanel(props: {
             aria-busy={pressed(working())}
             data-live={live() ? "" : undefined}
             data-waving={waving() ? "" : undefined}
-            data-transcribing={transcribing() ? "" : undefined}
+            data-transcribing={transcribing() || starting() ? "" : undefined}
             data-attending={attending() && confirmation() ? "" : undefined}
             data-thinking={thinking() ? "" : undefined}
             disabled={state.confirming}
@@ -521,7 +533,7 @@ export function ScreenAssistantPanel(props: {
               </span>
             </span>
           </Button>
-          <div class="screen-assistant-fold" inert={folded()}>
+          <div class="screen-assistant-fold" inert={slim()}>
             <div class="screen-assistant-tools">
               <div class="screen-assistant-voice-modes" inert={state.typing}>
                 <TalkModePicker talkMode={mode()} onTalkModeChange={changeMode} />

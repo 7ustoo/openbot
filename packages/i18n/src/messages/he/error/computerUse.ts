@@ -7,6 +7,7 @@ export const messages = {
   "error.computerUse.noAppToShow": "בגרסה הזו של OpenBot אין אפליקציה להצגה.",
   "error.computerUse.screenModel": "Glide זקוק למודל זמין של Codex או Claude שיכול לקרוא תמונות.",
   "error.computerUse.assistantFailed": "העוזר לא הצליח להשלים את השלב הזה. יש לנסות שוב.",
+  "error.computerUse.noAnswer": "המודל לא ענה. נא לומר זאת שוב.",
   "error.computerUse.findTarget":
     "יש לאפשר גישה למסך כדי למצוא את הפריט הזה. אפשר גם להזיז את הסמן אליו ולומר ״Mark here״.",
   "error.computerUse.markPosition": "יש לבחור נקודה במסך הזה, מחוץ ללוח.",

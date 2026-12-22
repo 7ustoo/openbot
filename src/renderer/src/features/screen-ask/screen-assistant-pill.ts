@@ -3,8 +3,25 @@ import { createEffect, createSignal, onCleanup } from "solid-js";
 
 const FOLD_DELAY = 240;
 const UNFOLD_DELAY = 120;
-const FOLDED_CONTROLS = 91;
+const TITLE_CONTROLS = 87;
+const WAVE_WIDTH = 136;
+const SLOW_START = 700;
 const FOLD = { stiffness: 420, damping: 40 };
+
+export type PillFit = "full" | "title" | "wave";
+
+export function createSlowStart(starting: () => boolean) {
+  const [slow, setSlow] = createSignal(false);
+  createEffect(starting, (active) => {
+    if (!active) {
+      setSlow(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlow(true), SLOW_START);
+    return () => clearTimeout(timer);
+  });
+  return slow;
+}
 
 export function createSettledWork(work: () => boolean) {
   const [settled, setSettled] = createSignal(false);
@@ -16,29 +33,32 @@ export function createSettledWork(work: () => boolean) {
 }
 
 export function createPillWidth(
-  state: () => { folded: boolean; title: string | undefined },
+  state: () => { fit: PillFit; title: string | undefined; shown: boolean },
   parts: () => { bar: HTMLElement | undefined; title: HTMLElement | undefined },
 ) {
   let bar: HTMLElement | undefined;
-  let folded = false;
+  let fit: PillFit = "full";
   const motion = createMotion(render);
   const width = motion.spring(0, FOLD);
 
   function render() {
     if (!bar) return;
-    bar.style.width = folded || width.value !== width.target ? `${width.value}px` : "";
+    bar.style.width = fit !== "full" || width.value !== width.target ? `${width.value}px` : "";
   }
 
   createEffect(state, (next) => {
     const { bar: element, title } = parts();
-    if (!element || (!next.folded && !folded) || (next.folded && next.title === undefined)) return;
+    if (!element || (next.fit === "full" && fit === "full") || (next.fit === "title" && next.title === undefined))
+      return;
     bar = element;
     if (!bar.style.width) width.jump(bar.offsetWidth);
-    folded = next.folded;
+    fit = next.fit;
     const full = bar.parentElement?.clientWidth ?? bar.offsetWidth;
-    const natural = (title?.scrollWidth ?? 0) + FOLDED_CONTROLS;
-    bar.toggleAttribute("data-cut", folded && natural > full);
-    width.to(folded ? Math.min(natural, full) : full);
+    const natural = (title?.scrollWidth ?? 0) + TITLE_CONTROLS;
+    bar.toggleAttribute("data-cut", fit === "title" && natural > full);
+    const target = Math.min({ full, title: natural, wave: WAVE_WIDTH }[fit], full);
+    if (next.shown) width.to(target);
+    else width.jump(target);
     render();
     motion.kick();
   });

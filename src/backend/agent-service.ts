@@ -393,6 +393,7 @@ import {
 } from "./agent/routine-scheduler";
 import { localTimezone } from "./agent/routine-tools";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
+import { answerWithinLimit, isNoScreenAnswer } from "./agent/screen-answer-limit";
 import { redactScreenAnswer, screenInkObserver } from "./agent/screen-assistant-ink";
 import {
   automaticScreenModel,
@@ -4081,7 +4082,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         if (prefix !== undefined) preview?.(prefix);
       };
       const prompt = snapshot()(screenAssistantPrompt(provider, input.prompt));
-      const answer = yield* withAssistantImage(input.image, (paths) => {
+      const attempt = (paths: readonly string[], observe: GenerationObserver) => {
         if (!current()) return Effect.fail(failed(sourceText("error.computerUse.assistantFailed")));
         if (!separate || scope)
           return this.#warmGenerations.generate(
@@ -4108,14 +4109,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             SCREEN_ASSISTANT_OUTPUT,
           ),
         );
-      }).pipe(
-        Effect.mapError((failure) =>
-          failed(
-            failure instanceof GenerationUsageLimitError
-              ? sourceText("error.provider.usageLimitReached")
-              : sourceText("error.computerUse.assistantFailed"),
-          ),
-        ),
+      };
+      const answer = yield* withAssistantImage(input.image, (paths) =>
+        answerWithinLimit({
+          attempt: (watched) => attempt(paths, watched),
+          observe,
+        }),
+      ).pipe(
+        Effect.mapError((failure) => {
+          if (failure instanceof GenerationUsageLimitError)
+            return failed(sourceText("error.provider.usageLimitReached"));
+          return isNoScreenAnswer(failure) ? failure : failed(sourceText("error.computerUse.assistantFailed"));
+        }),
       );
       const text = redactScreenAnswer(answer, snapshot());
       if (!text.trim()) return yield* failed(sourceText("error.computerUse.assistantFailed"));

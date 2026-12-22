@@ -7,6 +7,7 @@ export const messages = {
   "error.computerUse.noAppToShow": "Ta kompilacja OpenBot nie ma aplikacji do pokazania.",
   "error.computerUse.screenModel": "Glide wymaga dostępnego modelu Codex lub Claude, który odczytuje obrazy.",
   "error.computerUse.assistantFailed": "Asystent nie mógł wykonać tego kroku. Spróbuj ponownie.",
+  "error.computerUse.noAnswer": "Model nie odpowiedział. Powiedz to jeszcze raz.",
   "error.computerUse.findTarget":
     "Zezwól na dostęp do ekranu, aby znaleźć ten element. Możesz też przesunąć na niego wskaźnik i powiedzieć „Mark here”.",
   "error.computerUse.markPosition": "Wybierz punkt na tym ekranie, poza panelem.",

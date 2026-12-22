@@ -66,6 +66,7 @@ import {
   startClaudePlanTurn,
   UNTRACKED_CLAUDE_PLAN,
 } from "./agent/plan-updates";
+import { MODEL_STARTED_METHOD } from "./agent/profile-generation";
 import {
   isBalanceDiagnostic,
   isMcpSignInDiagnostic,
@@ -3424,6 +3425,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         this.#closeBlockedReply(runtime);
         runtime.streamMessage = { id: getString(event.message, "id"), thinkingBlocks: new Map<number, string>() };
         this.#startModelStep(runtime, "working");
+        if (!runtime.config.persistSession)
+          this.emit("notification", { method: MODEL_STARTED_METHOD, params: { threadId: runtime.id } });
       } else if (event.type === "message_delta") {
         const request = runtime.streamMessage.id
           ? runtime.activeTurn?.requestUsage.get(runtime.streamMessage.id)

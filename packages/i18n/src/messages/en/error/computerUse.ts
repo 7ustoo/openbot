@@ -6,6 +6,7 @@ export const messages = defineMessages("error.computerUse", {
   "error.computerUse.noAppToShow": "This build of OpenBot has no application to show.",
   "error.computerUse.screenModel": "Glide needs an available Codex or Claude model that can read images.",
   "error.computerUse.assistantFailed": "The assistant could not complete this step. Try again.",
+  "error.computerUse.noAnswer": "I got no answer from the model. Please say it again.",
   "error.computerUse.findTarget":
     "Allow screen access to find that item. You can also move your pointer to it and say “Mark here”.",
   "error.computerUse.markPosition": "Choose a point on this display, outside the panel.",

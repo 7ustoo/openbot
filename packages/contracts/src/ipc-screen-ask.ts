@@ -25,8 +25,8 @@ export interface ScreenShortcutStatuses {
 
 export const GLIDE_INPUTS = ["open", "push", "type", "muted"] as const;
 export type GlideInput = (typeof GLIDE_INPUTS)[number];
-export const GLIDE_TOOLBAR_HEIGHT = 52;
-export const GLIDE_ENTRY_HEIGHT = 48;
+export const GLIDE_TOOLBAR_HEIGHT = 48;
+export const GLIDE_ENTRY_HEIGHT = 44;
 export type ScreenAskPanelSize = boolean | "typing" | "typing-expanded";
 export function isGlideModel(option: ClientAgentModelOption): boolean {
   return (

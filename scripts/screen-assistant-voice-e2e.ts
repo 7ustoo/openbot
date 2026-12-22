@@ -38,6 +38,8 @@ interface GlideVoice {
   work: (title: string) => void;
   ask: (text: string) => void;
   blocked: () => number;
+  checkSlowly: () => void;
+  endCheck: (phase: "ready" | "error") => void;
   dispose: () => Promise<void>;
 }
 
@@ -67,7 +69,7 @@ try {
     const frame = document.createElement("iframe");
     frame.name = "glide-voice-test";
     frame.width = "336";
-    frame.height = "85";
+    frame.height = "81";
     frame.style.cssText = "position:fixed;top:8px;left:8px;z-index:2147483647;border:0";
     const loaded = new Promise<void>((resolve) => {
       frame.onload = () => resolve();
@@ -152,6 +154,7 @@ try {
       let notify: ((view: ScreenAssistantView) => void) | undefined;
       let modeChange: ((change: ScreenAskModeChange) => void) | undefined;
       let closeId = 0;
+      let slowCheck: ReturnType<typeof Promise.withResolvers<"ready" | "error">> | undefined;
       let sharing = false;
       const dismiss = () => modeChange?.({ mode: "closing", id: ++closeId });
       const publish = (busy: boolean, queued: number, title = "") => {
@@ -193,6 +196,10 @@ try {
           }
         },
         blocked: () => blocked,
+        checkSlowly: () => {
+          slowCheck = Promise.withResolvers<"ready" | "error">();
+        },
+        endCheck: (phase) => slowCheck?.resolve(phase),
         dismiss,
         work: (title) => publish(!!title, 0, title),
         ask: (text) =>
@@ -209,7 +216,7 @@ try {
         sharing: () => sharing,
         reopen: (input, screen = false) => {
           sharing = false;
-          window.frameElement?.setAttribute("height", "85");
+          window.frameElement?.setAttribute("height", "81");
           const start = input ? { ...workspace, glide: { ...preferences, input, screen } } : workspace;
           modeChange?.({ mode: "quick", workspace: start, topInset: 33 });
         },
@@ -234,10 +241,13 @@ try {
           getServer: async () => null,
           getSettings: async () => ({ ...voiceSettings, modelId: model.modelId, saved: true }),
           getSpeechSettings: async () => ({ ...speechSettings, smartTurn: true }),
-          getModelStatuses: async () => [model],
+          getModelStatuses: () => new Promise<never>(() => undefined),
           prepareModel: async () => {
             document.documentElement.dataset.modelWakes = String(events.filter(({ kind }) => kind === "start").length);
-            return model;
+            if (!slowCheck) return model;
+            const phase = await slowCheck.promise;
+            slowCheck = undefined;
+            return phase === "ready" ? model : { ...model, phase, message: "Fixture model failure." };
           },
           onModelStatus: () => () => {},
           onSpeechModelStatus: () => () => {},
@@ -283,7 +293,7 @@ try {
             return enabled;
           },
           setCompact: async (size) => {
-            const height = size === "typing" ? 133 : size === "typing-expanded" ? 265 : size ? 85 : 217;
+            const height = size === "typing" ? 125 : size === "typing-expanded" ? 257 : size ? 81 : 213;
             window.frameElement?.setAttribute("height", String(height));
           },
           captureSession: unexpected,
@@ -423,10 +433,30 @@ try {
   const status = open.getByRole("status");
   await status.waitFor();
   const toolbar = frame.getByRole("region", { name: "Glide" });
+  const barWidth = () => frame.locator(".screen-assistant-bar").evaluate((bar) => bar.clientWidth);
+  const settledWidth = async (fits: "folded" | "full" | "wave") => {
+    await frame.waitForFunction(
+      (fits) => {
+        const bar = document.querySelector<HTMLElement>(".screen-assistant-bar");
+        const full = bar?.parentElement?.clientWidth ?? 0;
+        if (!bar) return false;
+        if (fits === "full") return bar.clientWidth === full && !bar.style.width;
+        if (fits === "wave") return bar.style.width === "136px";
+        if (bar.clientWidth >= full - 40 || bar.style.width === "136px") return false;
+        const last = Number(bar.dataset.last);
+        bar.dataset.last = String(bar.clientWidth);
+        return last === bar.clientWidth;
+      },
+      fits,
+      { timeout: 3000, polling: 100 },
+    );
+    return barWidth();
+  };
+  await settledWidth("full");
   assert.ok(
     await toolbar.evaluate((bar) => {
       const bounds = bar.getBoundingClientRect();
-      return bounds.top >= 33 && bounds.bottom <= innerHeight && bounds.height === 40;
+      return bounds.top >= 33 && bounds.bottom <= innerHeight && bounds.height === 36;
     }),
   );
   assert.ok(await status.evaluate((label) => label.clientWidth > 0 && label.scrollWidth === label.clientWidth));
@@ -461,26 +491,24 @@ try {
       { words, wave },
       { timeout: 3000 },
     );
-  const barWidth = () => frame.locator(".screen-assistant-bar").evaluate((bar) => bar.clientWidth);
-  const settledWidth = async (fits: "folded" | "full") => {
-    await frame.waitForFunction(
-      (fits) => {
-        const bar = document.querySelector<HTMLElement>(".screen-assistant-bar");
-        const full = bar?.parentElement?.clientWidth ?? 0;
-        if (!bar) return false;
-        if (fits === "full") return bar.clientWidth === full && !bar.style.width;
-        if (bar.clientWidth >= full - 40) return false;
-        const last = Number(bar.dataset.last);
-        bar.dataset.last = String(bar.clientWidth);
-        return last === bar.clientWidth;
-      },
-      fits,
-      { timeout: 3000, polling: 100 },
-    );
-    return barWidth();
-  };
   await frame.locator("body").hover({ position: { x: 2, y: 80 } });
+  const waveWidth = await settledWidth("wave");
+  await showsPill("0", "1");
+  await picture("listening.png");
+  const modesOff = () =>
+    frame.getByRole("tab", { name: "Push to talk" }).evaluate((tab) => tab.closest("[inert]") !== null);
+  assert.equal(await modesOff(), true);
+  await mute.click();
   const fullWidth = await settledWidth("full");
+  await picture("muted.png");
+  assert.equal(await modesOff(), false);
+  await open.click();
+  await ready();
+  assert.equal(await settledWidth("wave"), waveWidth);
+  await frame.locator("body").hover({ position: { x: 2, y: 80 } });
+  checks.push(
+    "While Glide listens, the pill shows only the microphone, a short wave and Close. Mute opens the full toolbar.",
+  );
   await frame.evaluate(() => window.glideVoice.work("Checking the screen"));
   const longWidth = await settledWidth("folded");
   await showsPill("1", "0");
@@ -515,15 +543,14 @@ try {
   await wait("cancel", barge);
   await showsPill("1", "0");
   await frame.evaluate(() => window.glideVoice.work(""));
-  assert.equal(await settledWidth("full"), fullWidth);
+  assert.equal(await settledWidth("wave"), waveWidth);
   await showsPill("0", "1");
   await picture("after-work.png");
-  checks.push(
-    "New speech during the work shows the wave in the small pill. After the work, the full pill listens again.",
-  );
+  checks.push("New speech during the work shows the wave in the small pill. After the work, the short wave returns.");
   await frame.evaluate(() => window.glideVoice.ask("Send the draft to Alex."));
   await frame.getByText("Say “Yes” or “No”", { exact: true }).waitFor();
   await ready();
+  assert.equal(await settledWidth("full"), fullWidth);
   await picture("confirmation.png");
   const approval = await speak();
   await wait("transcribe", approval);
@@ -719,7 +746,7 @@ try {
   const bubble = frame.locator(".screen-assistant-input");
   const folded = async () => {
     await bubble.waitFor({ state: "hidden", timeout: 4000 });
-    await frame.waitForFunction(() => window.innerHeight === 85, undefined, { timeout: 2000 });
+    await frame.waitForFunction(() => window.innerHeight === 81, undefined, { timeout: 2000 });
   };
   await frame.evaluate(() => window.glideVoice.reopen("open"));
   await ready();
@@ -829,10 +856,28 @@ try {
   await release("Spoken after typing.");
   await wait("say", spoken);
   await folded();
+  await mute.click();
   await push.click();
   await quiet();
   await close();
-  checks.push("The microphone button changes from typing to voice. Push to talk then stops the open microphone.");
+  checks.push("The microphone button changes from typing to voice. Mute then shows the choice of push to talk.");
+  await frame.evaluate(() => {
+    window.glideVoice.checkSlowly();
+    window.glideVoice.reopen("open");
+  });
+  await ready();
+  const beforeCheck = await speak();
+  await wait("transcribe", beforeCheck);
+  await release("Spoken during the model check.");
+  await wait("say", beforeCheck);
+  checks.push("Glide listens and sends speech while the check of the speech model is not complete.");
+  await frame.evaluate(() => window.glideVoice.endCheck("error"));
+  await quiet();
+  await close();
+  await frame.evaluate(() => window.glideVoice.reopen("open"));
+  await ready();
+  await close();
+  checks.push("A failed check turns off the microphone. The next session listens again.");
   assert.equal(await frame.evaluate(() => window.glideVoice.blocked()), 0);
   assert.deepEqual(failures, []);
   passed = true;

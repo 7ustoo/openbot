@@ -7,6 +7,7 @@ import type { AgentModelOption } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { ProfileClients } from "../src/backend/agent/profile-clients";
 import type { GenerationObserver } from "../src/backend/agent/profile-generation";
+import { answerWithinLimit, isNoScreenAnswer } from "../src/backend/agent/screen-answer-limit";
 import { screenInkObserver } from "../src/backend/agent/screen-assistant-ink";
 import { SCREEN_ASSISTANT_OUTPUT } from "../src/backend/agent/screen-assistant-model";
 import { WarmGenerations } from "../src/backend/agent/warm-generations";
@@ -18,8 +19,10 @@ const output = resolve(".openbot-build/screen-assistant-claude-threads");
 const root = await mkdtemp(join(tmpdir(), "openbot-glide-claude-"));
 const executable = join(root, "claude");
 const logPath = join(root, "events.log");
+const oncePath = join(root, "answered-once");
 const CLOSE_MS = 700;
 const ANSWER_MS = 400;
+const LIMITS = { firstOutputMs: [1_500, 2_500], nextOutputMs: 900, stopMs: 250 };
 const drawing = {
   mode: "done",
   summary: "Draw two boxes.",
@@ -66,6 +69,16 @@ lines.on("line", (line) => {
   log(used ? "reuse" : "use");
   used = true;
   const text = JSON.stringify(message.message).match(/REQUEST-[a-z]+/)[0];
+  if (text === "REQUEST-silent") return;
+  if (text === "REQUEST-once" && !fs.existsSync(${JSON.stringify(oncePath)})) return fs.writeFileSync(${JSON.stringify(oncePath)}, "");
+  const start = () => write({ type: "stream_event", uuid: randomUUID(), session_id, parent_tool_use_id: null, event: { type: "message_start",
+    message: { id: randomUUID(), type: "message", role: "assistant", model: "claude-sonnet-5-6", content: [], stop_reason: null, stop_sequence: null,
+      usage: { input_tokens: 1, output_tokens: 1 } } } });
+  if (text === "REQUEST-stalled") return start();
+  if (text === "REQUEST-thinking") {
+    setTimeout(start, 1_200);
+    setTimeout(start, 1_900);
+  }
   const drawing = text === "REQUEST-drawing" ? ${JSON.stringify(drawing)} : null;
   if (drawing) {
     const stream = (event) => write({ type: "stream_event", event, uuid: randomUUID(), session_id, parent_tool_use_id: null });
@@ -78,7 +91,7 @@ lines.on("line", (line) => {
   setTimeout(() => write({ type: "result", subtype: "success", is_error: false, result: "", structured_output: drawing ?? { mode: "done", reply: text },
     uuid: randomUUID(), session_id, parent_tool_use_id: null, user_message_uuid: message.uuid, user_message_uuids: [message.uuid],
     terminal_reason: "completed", duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0,
-    usage: { input_tokens: 1, output_tokens: 1 }, permission_denials: [] }), text === "REQUEST-instant" ? 0 : ${ANSWER_MS});
+    usage: { input_tokens: 1, output_tokens: 1 }, permission_denials: [] }), text === "REQUEST-instant" ? 0 : text === "REQUEST-thinking" ? 2_500 : ${ANSWER_MS});
 });
 `;
 await writeFile(executable, standIn, { mode: 0o755 });
@@ -99,11 +112,12 @@ const events = () =>
     if (!names.has(pid)) names.set(pid, names.size + 1);
     return `${event} ${names.get(pid)}`;
   });
-async function seen(event: string) {
+const seen = (event: string) => until(() => events().includes(event), event);
+async function until(ready: () => boolean, event = "event") {
   const signal = AbortSignal.timeout(8_000);
   const found = Promise.withResolvers<void>();
   const look = () => {
-    if (events().includes(event)) found.resolve();
+    if (ready()) found.resolve();
   };
   const watcher = watch(logPath, look);
   signal.addEventListener("abort", () => found.reject(new Error(`Missing ${event}: ${events().join(", ")}`)));
@@ -137,6 +151,17 @@ const step = (request: string, selected = model, observe?: GenerationObserver) =
   Effect.runPromise(warm.generate("claude", selected, request, observe, [], SCREEN_ASSISTANT_OUTPUT, "screen"), {
     signal: AbortSignal.timeout(10_000),
   });
+const limited = (request: string) =>
+  answerWithinLimit({
+    attempt: (observe) => warm.generate("claude", model, request, observe, [], SCREEN_ASSISTANT_OUTPUT, "screen"),
+    observe: () => undefined,
+    limits: LIMITS,
+  });
+const requested = () => events().filter((event) => event.startsWith("use ")).length;
+const unanswered = async (request: string) => {
+  const failure = await Effect.runPromise(Effect.flip(limited(request)));
+  assert.ok(isNoScreenAnswer(failure), String(failure));
+};
 const checks: string[] = [];
 const check = (name: string, passed: boolean) => {
   assert.ok(passed, `${name} ${events().join(", ")}`);
@@ -182,6 +207,31 @@ try {
   const exited = events().filter((event) => event.startsWith("exit ")).length;
   check("An answer that arrives before the spare process is ready does not wait for a shutdown.", closing > exited);
   assert.match(await step("REQUEST-recovered"), /REQUEST-recovered/u);
+  let asked = requested();
+  let opened = clients.length;
+  assert.match(await Effect.runPromise(limited("REQUEST-once")), /REQUEST-once/u);
+  check("After a request with no answer, a second attempt answers.", requested() === asked + 2);
+  check("The second attempt uses the spare process of the same client.", clients.length === opened);
+  asked = requested();
+  assert.match(await Effect.runPromise(limited("REQUEST-thinking")), /REQUEST-thinking/u);
+  check("A model that began to think gets more time.", requested() === asked + 1);
+  asked = requested();
+  await unanswered("REQUEST-silent");
+  check("Two attempts with no answer end with the no-answer message.", requested() === asked + 2);
+  await unanswered("REQUEST-stalled");
+  check("A model that stops during its answer ends the same way.", requested() === asked + 4);
+  opened = clients.length;
+  assert.match(await step("REQUEST-after"), /REQUEST-after/u);
+  asked = requested();
+  const correction = new AbortController();
+  const replaced = Effect.runPromise(limited("REQUEST-silent"), { signal: correction.signal });
+  const stopped = assert.rejects(replaced);
+  await until(() => requested() === asked + 1);
+  await seen(`start ${names.size}`);
+  correction.abort();
+  await stopped;
+  assert.match(await step("REQUEST-corrected"), /REQUEST-corrected/u);
+  check("A correction stops the old request and keeps the client.", clients.length === opened);
   const before = clients.length;
   await Effect.runPromise(owner.stop());
   owner = createClient();

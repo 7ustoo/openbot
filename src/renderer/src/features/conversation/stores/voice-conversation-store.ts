@@ -42,6 +42,7 @@ import type { VoiceSend } from "./composer-actions";
 
 const LEVEL_INTERVAL_MS = 80;
 const SPEECH_LOUDNESS = 0.3;
+const MODEL_CHECK_MS = 80;
 const SPEECH_START_MS = 240;
 const SCREEN_COMMAND_START_MS = 160;
 const REPLY_SPEECH_LOUDNESS = 0.5;
@@ -332,6 +333,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
   function showDownload(status: VoiceModelStatus | SpeechModelStatus): void {
     const index = downloads.findIndex((download) => download.modelId === status.modelId);
     if (index < 0 || status.phase !== "downloading" || disposed) return;
+    if (preparation === "ready" && step !== "starting") waitForDownload();
     downloads.forEach((download, position) => {
       if (position < index) download.share = 1;
     });
@@ -354,7 +356,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       downloads.push({ modelId: speechModel.modelId, bytes: SPEECH_MODEL.bytes, share: 0 });
     const dictation = VOICE_MODELS.find((candidate) => candidate.id === dictationModelId);
     const dictationStatus = dictationStatuses?.find((status) => status.modelId === dictationModelId);
-    if (dictation?.kind === "local" && dictationStatus && dictationStatus.phase !== "ready")
+    if (dictation?.kind === "local" && dictationStatus?.phase !== "ready")
       downloads.push({ modelId: dictation.id, bytes: dictation.bytes, share: 0 });
   }
 
@@ -369,25 +371,67 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     });
   }
 
+  function waitForDownload(): void {
+    generation += 1;
+    releaseTurn();
+    setStep("starting");
+  }
+
+  function requireReady(model: VoiceModelStatus): void {
+    if (model.phase !== "ready")
+      throw new Error(currentText().errorMessage(model.message, currentText().t("composer.voice.prepareFailed")));
+  }
+
+  function showStartFailure(error: unknown): void {
+    setStep("listening");
+    setMuted(true);
+    setState((draft) => {
+      draft.error = currentText().errorMessage(error, currentText().t("conversation.voice.error"));
+    });
+  }
+
+  async function resultUnlessChecking(preparing: Promise<VoiceModelStatus>): Promise<VoiceModelStatus | null> {
+    const checking = new Promise<null>((resolve) => setTimeout(resolve, MODEL_CHECK_MS, null));
+    const result = await Promise.race([preparing, checking]);
+    return result ?? (state.downloadProgress === null ? null : preparing);
+  }
+
+  async function finishModelCheck(preparing: Promise<VoiceModelStatus>): Promise<void> {
+    try {
+      requireReady(await preparing);
+      if (!disposed && step === "starting") void listen();
+    } catch (error) {
+      if (disposed) return;
+      generation += 1;
+      releaseTurn();
+      preparation = "idle";
+      showStartFailure(error);
+    } finally {
+      stopDownloadProgress();
+    }
+  }
+
   async function start(): Promise<void> {
     const own = generation;
     const analytics = desktopAnalytics.scope();
     const startingAt = performance.now();
     preparation = "loading";
+    let checking = false;
     try {
       const speech = speechPort().voice;
       downloadListeners.push(speech.onSpeechModelStatus(showDownload), deps.voice.onModelStatus(showDownload));
-      const [server, speechSettings, plannedSettings, dictationStatuses] = await Promise.all([
+      const [server, speechSettings, plannedSettings] = await Promise.all([
         speech.getServer(),
         speech.getSpeechSettings().catch(() => DEFAULT_SPEECH_SETTINGS),
         deps.voice.getSettings(),
-        speech.getModelStatuses().catch(() => null),
       ]);
       turnEndSilenceMs = quick
         ? Math.min(speechSettings.smartTurn ? 650 : 500, speechSettings.turnPauseMs)
         : speechSettings.turnPauseMs;
       smartTurnEnabled = speechSettings.smartTurn && turnEndSilenceMs > SMART_TURN_MINIMUM_PAUSE_MS;
       const speechModel = deps.screenCommand || server?.routes.speech ? null : await speech.getSpeechModelStatus();
+      const dictationStatuses =
+        speechModel && speechModel.phase !== "ready" ? await speech.getModelStatuses().catch(() => null) : null;
       planDownloads(speechModel, server?.routes.dictation ? null : plannedSettings.modelId, dictationStatuses);
       if (speechModel && speechModel.phase !== "ready") {
         const downloadAt = performance.now();
@@ -414,10 +458,13 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       }
       if (own !== generation || disposed) return;
       if (speechModel?.modelId === SPEECH_MODEL.id) void speech.warmSpeech().catch(() => undefined);
-      const [settings, model] = await Promise.all([deps.voice.getSettings(), deps.voice.prepareModel()]);
+      const preparing = deps.voice.prepareModel();
+      const [settings, model] = await Promise.all([
+        deps.voice.getSettings(),
+        deps.screenCommand ? resultUnlessChecking(preparing) : preparing,
+      ]);
       if (own !== generation || disposed) return;
-      if (model.phase !== "ready")
-        throw new Error(currentText().errorMessage(model.message, currentText().t("composer.voice.prepareFailed")));
+      if (model) requireReady(model);
       if (!deps.screenCommand && !deps.inChannel)
         void speech.prepareAgent(deps.agentId, deps.serverId).catch(() => undefined);
       const selected = VOICE_MODELS.find((candidate) => candidate.id === settings.modelId);
@@ -425,6 +472,10 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       cloud = !ownServer && selected?.kind === "cloud";
       streamed = selected?.kind === "cloud" && selected.provider === "elevenlabs" && !ownServer;
       preparation = "ready";
+      if (!model) {
+        checking = true;
+        void finishModelCheck(preparing);
+      }
       analytics.track("voice_conversation_action", {
         action: "start",
         server_kind: serverKind,
@@ -442,14 +493,10 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
         duration_ms: elapsedMs(startingAt),
         failure_code: "load_failed",
       });
-      setStep("listening");
-      setMuted(true);
-      setState((draft) => {
-        draft.error = currentText().errorMessage(error, currentText().t("conversation.voice.error"));
-      });
+      showStartFailure(error);
     } finally {
       if (preparation === "loading") preparation = "idle";
-      stopDownloadProgress();
+      if (!checking) stopDownloadProgress();
     }
   }
 

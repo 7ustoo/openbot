@@ -1077,7 +1077,9 @@ export class ScreenAssistant {
                 : failed().message;
             this.#following = false;
             this.#queue.length = 0;
-            this.#show({ error: message });
+            if (message === sourceText("error.computerUse.noAnswer"))
+              this.#localOverlay({ mode: "done", reply: this.#options.translate("error.computerUse.noAnswer") });
+            else this.#show({ error: message });
           }),
         ),
         Effect.ensuring(
@@ -1770,6 +1772,7 @@ export class ScreenAssistant {
     let withoutEffect = 0;
     for (let step = 0; step < MAX_STEPS; step++) {
       if (desktop.stopped()) return yield* Effect.fail(new Error(sourceText("error.computerUse.stoppedByUser")));
+      const began = performance.now();
       if (sent && !verify) {
         withoutEffect = (yield* this.#withoutEffect(sent)) ? withoutEffect + 1 : 0;
         if (withoutEffect) {
@@ -1854,6 +1857,7 @@ export class ScreenAssistant {
         }
       }
       if (reference) this.#observation.invalidate();
+      const looked = performance.now();
       const image: StepImage | undefined = screen
         ? yield* this.#withFrame((frame): StepImage => {
             if (reference && target) this.#locatePointer(target, frame);
@@ -1866,6 +1870,7 @@ export class ScreenAssistant {
             };
           })
         : undefined;
+      const pictureMs = Math.round(performance.now() - looked);
       if (screen !== options.sharing()) {
         this.#queue.length = 0;
         return;
@@ -1953,6 +1958,8 @@ export class ScreenAssistant {
         (streamMarks || streamReply) && !verify && cleared === this.#cleared ? { target, screen, marks: [] } : null;
       this.#ink = ink;
       const asked = performance.now();
+      const preparationMs = Math.round(asked - began);
+      logger.info("Glide asks the model.", { step, preparationMs, pictureMs });
       const early: EarlyDrawing | null =
         control && image?.tiles && !clicks && !watching && !update && !direct && !reference && !reviewPage && !checkOpen
           ? new EarlyDrawing()
@@ -2026,6 +2033,8 @@ export class ScreenAssistant {
         front: target?.appName ?? null,
         model,
         ms: answered,
+        preparationMs,
+        pictureMs,
         ...(started ? { drawnEarly: started.sent } : {}),
         mode: plan?.mode ?? null,
         actions: plan?.actions?.map((action) => action.kind) ?? [],

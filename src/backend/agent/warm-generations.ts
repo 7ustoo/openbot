@@ -1,7 +1,7 @@
 import type { AgentModelOption } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
-import { Deferred, Effect, Fiber, Option } from "effect";
+import { Cause, Deferred, Effect, Fiber, Option } from "effect";
 import type { AgentClient, AgentProvider } from "../agent-client";
 import { getString } from "../protocol";
 import type { ProfileClients } from "./profile-clients";
@@ -266,7 +266,14 @@ export class WarmGenerations {
             return use(current, start);
           }),
         ).pipe(
-          Effect.onError(() => this.#drop(key, current)),
+          Effect.onError((cause) => {
+            if (current.client.provider !== "claude") return this.#drop(key, current);
+            return Effect.sync(() => {
+              if (Cause.hasInterruptsOnly(cause) && current.prepared && this.#reusable(key, current, target))
+                this.#arm(key, current);
+              else this.#dropInBackground(key, current);
+            });
+          }),
           Effect.ensuring(
             Effect.sync(() => {
               current.busy = false;
@@ -274,7 +281,7 @@ export class WarmGenerations {
             }),
           ),
         );
-        if (current.stale || !target.current() || !current.client.running || this.#warm.get(key) !== current) {
+        if (!this.#reusable(key, current, target)) {
           if (current.client.provider === "claude") this.#dropInBackground(key, current);
           else yield* this.#drop(key, current);
         } else this.#arm(key, current);
@@ -310,6 +317,10 @@ export class WarmGenerations {
     });
     yield* Fiber.awaitAll([...this.#stopping]);
   });
+
+  #reusable(key: string, warm: WarmClient, target: ClientTarget): boolean {
+    return !warm.stale && target.current() && warm.client.running && this.#warm.get(key) === warm;
+  }
 
   #arm(key: string, warm: WarmClient): void {
     warm.timer = setTimeout(() => {

@@ -7,6 +7,7 @@ export const messages = {
   "error.computerUse.noAppToShow": "OpenBot รุ่นนี้ไม่มีแอปพลิเคชันให้แสดง",
   "error.computerUse.screenModel": "Glide ต้องใช้โมเดล Codex หรือ Claude ที่พร้อมใช้งานและอ่านรูปภาพได้",
   "error.computerUse.assistantFailed": "ผู้ช่วยทำขั้นตอนนี้ไม่สำเร็จ โปรดลองอีกครั้ง",
+  "error.computerUse.noAnswer": "โมเดลไม่ตอบ โปรดพูดอีกครั้ง",
   "error.computerUse.findTarget": "อนุญาตให้เข้าถึงหน้าจอเพื่อค้นหารายการนี้ หรือเลื่อนตัวชี้ไปที่รายการแล้วพูดว่า “Mark here”",
   "error.computerUse.markPosition": "เลือกจุดบนหน้าจอนี้ที่อยู่นอกแผงควบคุม",
   "error.computerUse.permissionRequest": "ตรวจสอบคำขอสิทธิ์ของระบบ OpenBot หยุดทำงานและล้างคิวแล้ว",

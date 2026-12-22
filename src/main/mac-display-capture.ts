@@ -13,6 +13,7 @@ const UTF8_ENCODING = 0x08000100;
 const PREMULTIPLIED_FIRST = 2;
 const BYTE_ORDER_32_LITTLE = 2 << 12;
 const BLEND_MODE_COPY = 17;
+const FRAME_LIMIT_MS = 2_000;
 
 export interface DisplayPixels {
   bgra: Buffer;
@@ -111,29 +112,48 @@ function draw(api: CoreGraphics, image: unknown): DisplayPixels | undefined {
   return pixels;
 }
 
+async function frameWithinLimit(capture: Promise<DisplayPixels | undefined>): Promise<DisplayPixels | undefined> {
+  const limit = Promise.withResolvers<null>();
+  const timer = setTimeout(() => limit.resolve(null), FRAME_LIMIT_MS);
+  try {
+    const pixels = await Promise.race([capture, limit.promise]);
+    if (pixels !== null) return pixels;
+  } finally {
+    clearTimeout(timer);
+  }
+  logger.warn("A display capture took too long.", { limitMs: FRAME_LIMIT_MS });
+  void capture.then(
+    (late) => late?.bgra.fill(0),
+    () => undefined,
+  );
+  return undefined;
+}
+
+async function macFrame(api: CoreGraphics, displayId: number): Promise<DisplayPixels | undefined> {
+  const image = await promisify(api.createImage.async)(displayId);
+  if (!image) return undefined;
+  try {
+    const target = bitmap(api, image, 1440);
+    if (!target) return undefined;
+    const { context, rect, pixels } = target;
+    try {
+      api.setBlendMode(context, BLEND_MODE_COPY);
+      await promisify(api.drawImage.async)(context, rect, image);
+      return pixels;
+    } finally {
+      api.releaseContext(context);
+    }
+  } finally {
+    api.releaseImage(image);
+  }
+}
+
 export const captureMacFrame = Effect.fn("ScreenAssistant.captureMacFrame")(function* (displayId: number) {
   if (process.platform !== "darwin" || !Number.isInteger(displayId) || displayId < 0) return undefined;
   const api = coreGraphics();
   if (!api) return undefined;
   return yield* Effect.tryPromise({
-    try: async () => {
-      const image = await promisify(api.createImage.async)(displayId);
-      if (!image) return undefined;
-      try {
-        const target = bitmap(api, image, 1440);
-        if (!target) return undefined;
-        const { context, rect, pixels } = target;
-        try {
-          api.setBlendMode(context, BLEND_MODE_COPY);
-          await promisify(api.drawImage.async)(context, rect, image);
-          return pixels;
-        } finally {
-          api.releaseContext(context);
-        }
-      } finally {
-        api.releaseImage(image);
-      }
-    },
+    try: () => frameWithinLimit(macFrame(api, displayId)),
     catch: () => undefined,
   }).pipe(Effect.orElseSucceed(() => undefined));
 });

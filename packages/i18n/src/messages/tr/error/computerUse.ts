@@ -8,6 +8,7 @@ export const messages = {
   "error.computerUse.screenModel":
     "Glide için görüntüleri okuyabilen, kullanılabilir bir Codex veya Claude modeli gerekir.",
   "error.computerUse.assistantFailed": "Asistan bu adımı tamamlayamadı. Tekrar deneyin.",
+  "error.computerUse.noAnswer": "Model yanıt vermedi. Lütfen tekrar söyleyin.",
   "error.computerUse.findTarget":
     "Bu öğeyi bulmak için ekran erişimine izin verin. Ayrıca işaretçiyi öğenin üzerine getirip “Mark here” diyebilirsiniz.",
   "error.computerUse.markPosition": "Bu ekranda panelin dışında bir nokta seçin.",

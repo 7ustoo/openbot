@@ -112,13 +112,13 @@
   top: 0;
   left: 50%;
   width: calc(3 * var(--openbot-control-sm));
-  height: 38px;
+  height: 34px;
   transform: translateX(-50%);
 }
 
 .screen-assistant {
   --glide-fill: var(--openbot-bg-frame);
-  --glide-row: 40px;
+  --glide-row: 36px;
   --glide-ear: 42px;
   --glide-input-height: calc(var(--glide-row) + var(--openbot-space-2));
   --glide-tint: color-mix(in srgb, var(--openbot-text-primary) 6%, transparent);
@@ -206,7 +206,7 @@
   position: relative;
   height: var(--glide-row);
   gap: var(--openbot-space-1);
-  padding-inline: var(--openbot-space-1-5);
+  padding-inline: var(--openbot-space-1);
 }
 
 .screen-assistant .screen-assistant-talk {
@@ -571,7 +571,7 @@
 .screen-assistant-field {
   height: var(--glide-row);
   gap: var(--openbot-space-1);
-  padding-inline: var(--openbot-space-3) var(--openbot-space-1-5);
+  padding-inline: var(--openbot-space-3) var(--openbot-space-1);
 }
 
 .screen-assistant-field .ui-input,

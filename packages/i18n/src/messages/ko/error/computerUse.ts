@@ -7,6 +7,7 @@ export const messages = {
   "error.computerUse.noAppToShow": "이 OpenBot 빌드에는 표시할 애플리케이션이 없어요.",
   "error.computerUse.screenModel": "Glide에는 이미지를 읽을 수 있는 사용 가능한 Codex 또는 Claude 모델이 필요합니다.",
   "error.computerUse.assistantFailed": "어시스턴트가 이 단계를 완료하지 못했습니다. 다시 시도하세요.",
+  "error.computerUse.noAnswer": "모델이 응답하지 않았습니다. 다시 말씀해 주세요.",
   "error.computerUse.findTarget":
     "이 항목을 찾으려면 화면 접근을 허용하세요. 항목 위로 포인터를 옮기고 “Mark here”라고 말해도 됩니다.",
   "error.computerUse.markPosition": "이 화면에서 패널 밖의 지점을 선택하세요.",

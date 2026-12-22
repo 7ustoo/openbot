@@ -44,7 +44,7 @@ const DRAFT_LIFETIME_MS = 60_000;
 const SESSION_PANEL = { width: 432, height: 360 };
 const COMPACT_PANEL = { width: 380, height: 128 };
 const QUICK_PANEL = { width: 336, height: GLIDE_TOOLBAR_HEIGHT };
-const QUICK_CONTROLS = { width: 336, height: 184 };
+const QUICK_CONTROLS = { width: 336, height: 180 };
 
 type ScreenAskDisplay = Pick<Display, "id" | "label" | "scaleFactor" | "bounds" | "workArea">;
 

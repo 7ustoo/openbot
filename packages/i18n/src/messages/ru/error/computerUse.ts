@@ -8,6 +8,7 @@ export const messages = {
   "error.computerUse.screenModel":
     "Для Glide нужна доступная модель Codex или Claude, которая может распознавать изображения.",
   "error.computerUse.assistantFailed": "Ассистенту не удалось выполнить этот шаг. Повторите попытку.",
+  "error.computerUse.noAnswer": "Модель не ответила. Повторите, пожалуйста.",
   "error.computerUse.findTarget":
     "Разрешите доступ к экрану, чтобы найти этот элемент. Можно также навести на него указатель и сказать «Mark here».",
   "error.computerUse.markPosition": "Выберите точку на этом экране за пределами панели.",

@@ -33,7 +33,7 @@ declare global {
 
 const name = "screen-assistant-reply-pill";
 const screen = { width: 900, height: 420 };
-const toolbar = { x: 282, y: 0, width: 336, height: 52 };
+const toolbar = { x: 282, y: 0, width: 336, height: 48 };
 const workArea = { x: 0, y: 0, ...screen };
 const pictures = process.argv.includes("--pictures");
 const checks: string[] = [];
@@ -125,7 +125,7 @@ try {
         document.documentElement.dataset.openbotColorScheme = theme;
         document.documentElement.style.background = theme === "dark" ? "#46566e" : "#c3cfdf";
         const pill = document.createElement("div");
-        pill.style.cssText = `position:fixed;left:${toolbar.x + 2}px;top:10px;width:${toolbar.width - 4}px;height:40px;border-radius:20px;background:var(--openbot-bg-frame);box-shadow:0 0 0 1px var(--openbot-dialog-ring)`;
+        pill.style.cssText = `position:fixed;left:${toolbar.x + toolbar.width / 2 - 68}px;top:10px;width:136px;height:36px;border-radius:18px;background:var(--openbot-bg-frame);box-shadow:0 0 0 1px var(--openbot-dialog-ring)`;
         document.body.prepend(pill);
         const box = (selector: string) => {
           const element = document.querySelector(selector);
@@ -247,7 +247,7 @@ try {
   await stage.show(view("Second answer.", { replyLayout: { panel: typing, workArea } }));
   await stage.step(120);
   await readable(stage, "Second answer.", typing);
-  const card = { ...toolbar, height: 184 };
+  const card = { ...toolbar, height: 180 };
   await stage.show(view("Second answer.", { replyLayout: { panel: card, workArea } }));
   await stage.step(120);
   await readable(stage, "Second answer.", card);

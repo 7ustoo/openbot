@@ -7,6 +7,7 @@ export const messages = {
   "error.computerUse.noAppToShow": "لا يحتوي هذا الإصدار من OpenBot على تطبيق للعرض.",
   "error.computerUse.screenModel": "يحتاج Glide إلى نموذج Codex أو Claude متاح يمكنه قراءة الصور.",
   "error.computerUse.assistantFailed": "تعذر على المساعد إكمال هذه الخطوة. حاول مرة أخرى.",
+  "error.computerUse.noAnswer": "لم يرد النموذج. من فضلك قل ذلك مرة أخرى.",
   "error.computerUse.findTarget":
     "اسمح بالوصول إلى الشاشة للعثور على هذا العنصر. يمكنك أيضًا تحريك المؤشر إليه وقول «Mark here».",
   "error.computerUse.markPosition": "اختر نقطة على هذه الشاشة خارج اللوحة.",

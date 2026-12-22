@@ -339,6 +339,7 @@ const assistant = new ScreenAssistant({
             }).pipe(Effect.andThen(Effect.promise(() => modelTeardown))),
           ),
         );
+      if (plan.silent) return Effect.fail(new Error(sourceText("error.computerUse.noAnswer")));
       const agent = requests.length % 2 ? codexAgent : claudeAgent;
       const model = screenAssistantModel(agent, models);
       assert.ok(model);
@@ -2518,6 +2519,13 @@ try {
   assert.equal(latest().reply?.text, "A window.");
   assert.equal(latest().queued, 0);
   checked("Constant background speech cannot stop the work. It waits for the next step after two restarts");
+
+  const unanswered = await turn("What color is this window?", { silent: true });
+  assert.equal(unanswered.error, null);
+  assert.equal(unanswered.reply?.text, "I got no answer from the model. Please say it again.");
+  const answeredAgain = await turn("What color is this window?", { mode: "done", reply: "Gray." });
+  assert.equal(answeredAgain.reply?.text, "Gray.");
+  checked("A model that gives no answer gets a short reply without an error. The next request works");
 
   approvedAt = received.length;
   const teardown = Promise.withResolvers<void>();
