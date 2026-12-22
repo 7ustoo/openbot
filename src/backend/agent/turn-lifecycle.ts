@@ -2904,6 +2904,11 @@ export class TurnLifecycle {
           this.#noteSelfStartedOrigins(turnId, [...(this.#selfStartedOrigins.get(turnId) ?? []), origin]);
         return;
       }
+      case "openbot/answer-cut": {
+        const itemId = getString(params, "itemId");
+        if (itemId) this.#noteCutAnswer(itemId);
+        return;
+      }
       case "openbot/unread-steers": {
         const turnId = getString(params, "turnId");
         if (!threadId || !agentId || !turnId) return;
@@ -3413,9 +3418,8 @@ export class TurnLifecycle {
     return this.#cutAnswers.has(messageId) || (this.#retriedAnswers.get(turnId)?.has(messageId) ?? false);
   }
 
-  #noteCutAnswer(message: ConversationMessage): void {
-    if (!isCutAnswer(message)) return;
-    this.#cutAnswers.add(message.id);
+  #noteCutAnswer(messageId: string): void {
+    this.#cutAnswers.add(messageId);
     for (const id of this.#cutAnswers) {
       if (this.#cutAnswers.size <= CUT_ANSWER_LIMIT) break;
       this.#cutAnswers.delete(id);
@@ -4189,7 +4193,7 @@ export class TurnLifecycle {
       for (const message of snapshot.messages) {
         if (message.status !== "streaming") continue;
         if (message.turnId !== turnId && this.#itemTurns.get(message.id) !== turnId) continue;
-        this.#noteCutAnswer(message);
+        if (isCutAnswer(message)) this.#noteCutAnswer(message.id);
         message.status = normalizeCompletionStatus(
           repeatable || resumed || failedOver || runsAgainHere || compactionContinuation || continuesAfterRefusal
             ? "interrupted"
@@ -4942,7 +4946,7 @@ export class TurnLifecycle {
         stopRunningSubagents(message.subagents, now, { background: false });
         if (message.subagents && this.#trackSubagents(agentId, turnId, message.subagents))
           this.#hooks.emitRuntimeSnapshot();
-        this.#noteCutAnswer(message);
+        if (isCutAnswer(message)) this.#noteCutAnswer(message.id);
         message.status = status;
         markIncompleteMediaGeneration(message, status);
         changedIds.add(message.id);

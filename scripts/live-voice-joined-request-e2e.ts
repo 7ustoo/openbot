@@ -10,6 +10,7 @@ import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import { getRecord, getString, isRecord } from "../src/backend/protocol";
 import { completeLines } from "./complete-lines";
+import { installFakeAgent } from "./provider-fakes/host";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/live-voice-joined-request-e2e");
 const TASK = "TASK-HOLD Check my Trello board.";
@@ -29,6 +30,7 @@ interface Reply {
 
 interface Scenario {
   readonly voice: "gpt" | "gemini";
+  readonly provider?: "pi";
   readonly task?: string;
   readonly asks: readonly string[];
   readonly weather?: readonly Reply[];
@@ -152,6 +154,21 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     train: [note(`${LISBON} ${TRAIN_TIME}`)],
     spoken: [`${LISBON} ${TRAIN_TIME} ${TRELLO}`, "[already said]"],
   },
+  "gpt-pi-own-turn-broken": { voice: "gpt", provider: "pi", task: "", asks: [WEATHER], spoken: [LISBON] },
+  "gpt-pi-joined-broken": {
+    voice: "gpt",
+    provider: "pi",
+    asks: [WEATHER],
+    weather: [final(LISBON)],
+    spoken: [LISBON, TRELLO],
+  },
+  "gemini-pi-joined-broken": {
+    voice: "gemini",
+    provider: "pi",
+    asks: [WEATHER],
+    weather: [final(LISBON)],
+    spoken: [`${LISBON} ${TRELLO}`],
+  },
   "gemini-own-turn": {
     voice: "gemini",
     task: "",
@@ -257,6 +274,19 @@ async function runScenario(name: string, scenario: Scenario) {
   process.env.OPENBOT_FAKE_CODEX_LOG = logPath;
   process.env.OPENBOT_FAKE_CODEX_CONTROL = controlPath;
   mkdirSync(home, { recursive: true });
+  if (scenario.provider === "pi") {
+    const fakePi = join(root, "bin", "pi");
+    const piDirectory = join(root, "pi-agent");
+    process.env.OPENBOT_PI_PATH = fakePi;
+    process.env.PI_CODING_AGENT_DIR = piDirectory;
+    mkdirSync(piDirectory, { recursive: true });
+    writeFileSync(join(piDirectory, "auth.json"), JSON.stringify({ openrouter: { type: "api_key", key: "fake" } }));
+    await installFakeAgent(fakePi, "pi-broken-answer", {
+      FAKE_DIR: root,
+      FAKE_LOG: logPath,
+      FAKE_CONTROL: controlPath,
+    });
+  }
 
   const { AgentService } = await import("../src/backend/agent-service");
   const { AgentStore } = await import("../src/backend/agent-store");
@@ -301,7 +331,7 @@ async function runScenario(name: string, scenario: Scenario) {
     mailbox,
     browser,
     preferredProvider: "codex",
-    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
+    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex" && provider !== scenario.provider),
     busyMessageMode: () => "steer",
     geminiLiveKey: () => "test-key",
     geminiLiveFetch: async () => new Response(JSON.stringify({ name: "auth_tokens/test" })),
@@ -319,6 +349,7 @@ async function runScenario(name: string, scenario: Scenario) {
         avatarSeed: "voice",
         avatarHue: null,
         initialMessage: "Hello.",
+        ...(scenario.provider === "pi" ? { provider: "pi", model: "openrouter/fake/broken" } : {}),
       }),
     );
     const read = () => runCauseEffect(agents.readConversation(agent.id));

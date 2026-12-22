@@ -188,7 +188,7 @@ export interface LiveVoiceHooks {
   ): Effect.Effect<string, { readonly cause: unknown }>;
   reply(agentId: string, deliveryId: string): LiveVoiceReply | null;
   turn(deliveryId: string): string | null;
-  leavesAnswerUnread(turnId: string, messageId: string): boolean;
+  readsEarlyAnswer(agentId: string, turnId: string, messageId: string): boolean;
   questions(agentId: string, turnId: string, requestId: string | number): readonly AgentPromptQuestion[] | null;
   queued(deliveryId: string): boolean;
   readonly queueNoticeDelay: Effect.Effect<void>;
@@ -633,7 +633,8 @@ export class LiveVoice {
           )
             continue;
           const answersEarly =
-            isAnswerBeforeMoreText(snapshot.messages, index) && !this.#hooks.leavesAnswerUnread(turnId, message.id);
+            isAnswerBeforeMoreText(snapshot.messages, index) &&
+            this.#hooks.readsEarlyAnswer(session.agentId, turnId, message.id);
           if (!answersEarly && (message.itemType !== "commentary" || !isNarrationItemId(message.id, session.provider)))
             continue;
           session.readUpdates.add(message.id);
