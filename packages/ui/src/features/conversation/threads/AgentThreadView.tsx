@@ -213,6 +213,10 @@ export interface AgentThreadOlderMessages {
   onLoad: () => void;
 }
 
+export interface ThreadLeaveLatestRequest {
+  messageId: string | undefined;
+}
+
 export interface AgentThreadQueue {
   deliveries: QueueDelivery[];
   editingDeliveryId: string | null;
@@ -298,7 +302,7 @@ export interface AgentThreadViewProps {
   stepsOpenByDefault?: boolean | undefined;
   scrollRef?: ((element: HTMLElement) => void) | undefined;
   readingPlaces?: ThreadReadingPlaces | undefined;
-  leaveLatestRequest?: number | undefined;
+  leaveLatestRequest?: ThreadLeaveLatestRequest | undefined;
   showFullMessage?: ((message: AgentMessage) => boolean) | undefined;
   searchOpen?: boolean | undefined;
   sendShortcut?: SendShortcut | undefined;
@@ -374,6 +378,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       else high = middle;
     }
     return messages[low];
+  }
+  function distanceFromEnd(element: HTMLElement): number {
+    return element.scrollHeight - element.scrollTop - element.clientHeight;
   }
   function placeInView(element: HTMLElement): ThreadReadingPlace | undefined {
     const message = firstMessageInView(element);
@@ -469,8 +476,12 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     (request) => {
       if (request === undefined || request === shownLeaveRequest) return;
       leaveRequestAt = performance.now();
-      atEnd = false;
       forgetPlace();
+      if (!scroller) return;
+      atEnd = distanceFromEnd(scroller) < STICK_DISTANCE;
+      const message = request.messageId && drawnThreadMessage(scroller, request.messageId);
+      if (!atEnd && request.messageId && message)
+        placeHold.start({ messageId: request.messageId, offset: threadMessageTop(scroller, message) }, true);
     },
   );
   let shownTaskId: string | undefined = untrack(() => props.task?.id);
@@ -502,7 +513,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const list = messageList;
     if (!element || !list) return fades.stop;
     let lastTop = element.scrollTop;
-    let lastDistance = element.scrollHeight - element.scrollTop - element.clientHeight;
+    let lastDistance = distanceFromEnd(element);
     let readerUpAt = Number.NEGATIVE_INFINITY;
     let userActionAt = Number.NEGATIVE_INFINITY;
     let readerDragging = false;
@@ -515,9 +526,10 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       userActionAt = Number.NEGATIVE_INFINITY;
       readerDragging = false;
     };
+    const readerScrollsUp = () => performance.now() - readerUpAt < READER_INPUT_WINDOW_MS;
     const readerMovesUp = () =>
       readerDragging ||
-      performance.now() - readerUpAt < READER_INPUT_WINDOW_MS ||
+      readerScrollsUp() ||
       performance.now() - userActionAt < READER_INPUT_WINDOW_MS ||
       performance.now() - leaveRequestAt < READER_INPUT_WINDOW_MS ||
       element.querySelector("iframe:hover") !== null;
@@ -562,12 +574,12 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     };
     const onScroll = () => {
       const { scrollTop } = element;
-      const distance = element.scrollHeight - scrollTop - element.clientHeight;
+      const distance = distanceFromEnd(element);
       if (placeHold.waiting()) return;
       if (distance < STICK_DISTANCE) {
         atEnd = true;
         placeHold.stop();
-      } else if ((scrollTop < lastTop || distance > lastDistance) && readerMovesUp()) atEnd = false;
+      } else if (scrollTop < lastTop ? readerMovesUp() : distance > lastDistance && readerScrollsUp()) atEnd = false;
       else if (scrollTop < lastTop && atEnd) element.scrollTop = element.scrollHeight;
       lastTop = scrollTop;
       lastDistance = distance;
@@ -621,6 +633,10 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     if (!row || !scroller) return false;
     atEnd = false;
     forgetPlace();
+    if (untrack(messageVirtualizer.isVirtualized)) {
+      placeHold.center(messageId);
+      return true;
+    }
     const view = scroller.getBoundingClientRect();
     const bounds = row.getBoundingClientRect();
     const distance = Math.abs(bounds.top + bounds.height / 2 - (view.top + view.height / 2));

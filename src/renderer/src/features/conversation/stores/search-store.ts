@@ -12,7 +12,7 @@ export interface SearchStoreDeps {
   chatSearchQuery: () => string;
   activeChatSearchIndex: () => number;
   scrollElement: () => HTMLElement | undefined;
-  revealMatch: () => void;
+  revealMatch: (messageId: string | undefined) => void;
   setChatSearchOpen: (open: boolean) => void;
   setChatSearchQuery: (query: string) => void;
   chatSearchMatches: () => ChatSearchMatch[];
@@ -43,7 +43,7 @@ export function createSearchStore(deps: SearchStoreDeps) {
 
   function revealSearchMessage(message: HTMLElement): void {
     revealedMessageId = message.dataset.chatSearchMessage;
-    deps.revealMatch();
+    deps.revealMatch(revealedMessageId);
     message.scrollIntoView({
       behavior: "instant",
       block: "center",

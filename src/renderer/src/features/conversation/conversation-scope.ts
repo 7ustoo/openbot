@@ -27,7 +27,10 @@ import { sidePanelCoversChat } from "@openbot/ui/components/SettingsPanel";
 import type { AgentMessage } from "@openbot/ui/data";
 import { awaitingReplyEnded } from "@openbot/ui/features/conversation/AwaitingReplies";
 import type { QuoteRequest } from "@openbot/ui/features/conversation/ComposerEditor";
-import type { AgentThreadVoice } from "@openbot/ui/features/conversation/threads/AgentThreadView";
+import type {
+  AgentThreadVoice,
+  ThreadLeaveLatestRequest,
+} from "@openbot/ui/features/conversation/threads/AgentThreadView";
 import { canSendToThread, MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { currentText } from "@openbot/ui/text";
 import { prefersReducedMotion, usesTouchLayout } from "@openbot/ui/utils";
@@ -1202,7 +1205,7 @@ export function createConversationViewScope(props: ConversationProps) {
   const [activeThreadSearchIndex, setActiveThreadSearchIndex] = createSignal(-1);
   const [threadSearchMessageIds, setThreadSearchMessageIds] = createSignal<string[]>([]);
   const [threadScrollElement, setThreadScrollElement] = createSignal<HTMLElement>();
-  const [threadSearchReveal, setThreadSearchReveal] = createSignal(0);
+  const [threadSearchReveal, setThreadSearchReveal] = createSignal<ThreadLeaveLatestRequest>();
   const threadSearch = createSearchStore({
     props: {
       get messages() {
@@ -1213,7 +1216,7 @@ export function createConversationViewScope(props: ConversationProps) {
     chatSearchQuery: threadSearchQuery,
     activeChatSearchIndex: activeThreadSearchIndex,
     scrollElement: threadScrollElement,
-    revealMatch: () => setThreadSearchReveal((count) => count + 1),
+    revealMatch: (messageId) => setThreadSearchReveal({ messageId }),
     setChatSearchOpen: setThreadSearchOpen,
     setChatSearchQuery: setThreadSearchQuery,
     chatSearchMatches: threadSearchMatches,
