@@ -12,7 +12,7 @@ import {
   workflowCatalogMediaModel,
   workflowCatalogSource,
 } from "@openbot/contracts/ipc";
-import { Spinner } from "@openbot/ui";
+import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button, Spinner } from "@openbot/ui";
 import { providerAvailability, providerTurnedOff } from "@openbot/ui/components/provider-model-options";
 import { WorkflowCanvas } from "@openbot/ui/features/workflows/WorkflowCanvas";
 import { WorkflowsEmpty } from "@openbot/ui/features/workflows/WorkflowsEmpty";
@@ -337,8 +337,22 @@ export function WorkflowsCanvas(props: {
           when={workflows.none()}
           fallback={
             <main class="window-page workflows-notice">
-              <Show when={!workflows.failed()}>
-                <Spinner size="lg" label={t("workflow.canvas.opening")} />
+              <Show when={workflows.loadError()} fallback={<Spinner size="lg" label={t("workflow.canvas.opening")} />}>
+                {(reason) => (
+                  <Alert tone="danger" role="alert" class="workflows-load-error">
+                    <AlertContent>
+                      <AlertTitle>{t("workflow.page.loadFailed")}</AlertTitle>
+                      <Show when={reason() !== t("workflow.page.loadFailed")}>
+                        <AlertDescription>{reason()}</AlertDescription>
+                      </Show>
+                    </AlertContent>
+                    <AlertActions>
+                      <Button variant="outline" size="sm" onClick={() => workflows.retryLoad()}>
+                        {t("common.retry")}
+                      </Button>
+                    </AlertActions>
+                  </Alert>
+                )}
               </Show>
             </main>
           }
