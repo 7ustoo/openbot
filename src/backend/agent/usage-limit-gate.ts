@@ -549,6 +549,9 @@ export class UsageLimitGate {
   ) {
     const account = limitKey(provider, accountId, "");
     for (const limit of this.#recovery.forgetAccount(account)) yield* this.#hooks.released(limit);
+    for (const [key, limit] of [...this.#limits])
+      if (limit.spendLimit && limit.provider === provider && limit.accountId === accountId)
+        yield* this.#release(key, true);
     for (const key of [...this.#refusals.keys()]) if (key.startsWith(account)) this.#refusals.delete(key);
     for (const key of [...this.#notOfferedStreaks.keys()])
       if (key.startsWith(account)) this.#notOfferedStreaks.delete(key);
@@ -642,7 +645,7 @@ export class UsageLimitGate {
       yield* this.#release(key, true);
       return;
     }
-    if (limit.readBlind || limit.spendLimit) {
+    if (limit.spendLimit) {
       this.#arm(key, limit);
       return;
     }
