@@ -485,6 +485,8 @@ interface AcpThread {
   backgroundSince: number;
   backgroundUpdatedAt: string | null;
   backgroundSkipUntil: number;
+  backgroundTurnsLive: boolean;
+  stoppedToolCalls: Set<string>;
   promptUnconfirmed: boolean;
   backgroundReplay: Deferred.Deferred<void> | null;
   workHold: { since: number; changedAt: number; commands: Map<string, number> } | null;
@@ -1764,6 +1766,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         if (turn.unprompted) {
           turn.abandoned = true;
           yield* cancel.pipe(Effect.ignore);
+          if (this.#sendsBackgroundTurns("tasks")) yield* this.#endBackgroundRun(thread);
           yield* this.#completeTurn(thread, turn, "interrupted", null);
         } else if (this.#flavor.cancelLocallyThenResume) {
           yield* cancel.pipe(Effect.ensuring(this.#abandonTurn(thread, turn, "interrupted", null)));
@@ -2549,6 +2552,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
               backgroundSince: 0,
               backgroundUpdatedAt: null,
               backgroundSkipUntil: 0,
+              backgroundTurnsLive: false,
+              stoppedToolCalls: new Set(),
               promptUnconfirmed: false,
               backgroundReplay: null,
               workHold: null,
@@ -3891,6 +3896,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     const model = thread.currentModelId;
     const resumedAt = Date.now();
+    thread.backgroundTurnsLive = false;
     const restored = yield* this.#restoreSessionEffect(
       () => this.#sessionConnection(thread),
       { sessionId: thread.id, ...restore },
@@ -4221,8 +4227,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       this.#compacted(thread, compactionId);
       return;
     }
-    const turn = thread.activeTurn ?? this.#catchOwnReply(thread, update);
-    if (!turn || turn.completing) return;
+    const turn = thread.activeTurn ?? this.#catchOwnReply(thread, update) ?? this.#catchBackgroundTurn(thread, update);
+    if (!turn || turn.completing || (turn.unprompted && turn.stopped)) return;
     if (endsHeldCommand) turn.backgroundEnded = true;
     const step = turn.awaitingCommands ? ownReplyStep(update) : null;
     if (step === "open" || (step === "reported" && turn.ownReply === "none")) turn.ownReply = step;
@@ -4649,8 +4655,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         ((update.status === "completed" &&
           startsBackgroundTask(update.rawOutput, this.#flavor.backgroundJobTurns === true)) ||
           this.#flavor.unsentTaskTurns?.startsTask(update.toolCallId, update.rawInput))
-      )
+      ) {
+        const pollsAlready = thread.backgroundUntil > 0 && !thread.backgroundTurnsLive;
+        thread.backgroundTurnsLive =
+          !pollsAlready && this.#sendsBackgroundTurns(startsBackgroundJob(update.rawOutput) ? "jobs" : "tasks");
         this.#watchBackground(thread);
+      }
       return;
     }
     if (update.sessionUpdate === "plan") this.#showPlan(thread, turn, acpPlanSteps(update.entries));
@@ -5329,6 +5339,46 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     });
   }
 
+  #sendsBackgroundTurns(kind: "tasks" | "jobs"): boolean {
+    const since = this.#flavor.backgroundTurnsSentSince?.[kind];
+    const version = this.#initialization?.agentInfo?.version;
+    return (
+      since !== undefined && typeof version === "string" && isVersion(version) && compareReleases(version, since) >= 0
+    );
+  }
+
+  readonly #endBackgroundRun = Effect.fn("AcpAgentClient.endBackgroundRun")(function* (
+    this: AcpAgentClient,
+    thread: AcpThread,
+  ) {
+    const resumed = yield* Effect.result(
+      providerCall(() => this.#sessionConnection(thread).closeSession({ sessionId: thread.id })).pipe(
+        Effect.andThen(this.#resumeWithTurnSettings(thread, thread.restore, {})),
+        this.#backgroundTimeout("session/resume", ACP_STOP_GRACE_MS),
+      ),
+    );
+    if (Result.isSuccess(resumed)) return;
+    thread.needsResume = true;
+    logger.warn("OpenBot could not open a session again after a stop. The next message opens it.", {
+      provider: this.provider,
+      reason: this.#redact(failureText(resumed.failure.cause)),
+    });
+  });
+
+  #catchBackgroundTurn(thread: AcpThread, update: SessionUpdate): AcpTurn | null {
+    if (!thread.backgroundTurnsLive || thread.needsResume || this.#openingTurns.has(thread.id)) return null;
+    if (update.sessionUpdate === "tool_call_update") return null;
+    const id = shownEntryId(update);
+    if (id === null || thread.shownIds.has(id)) return null;
+    if (Date.now() < thread.backgroundSkipUntil) {
+      thread.shownIds.add(id);
+      if (update.sessionUpdate === "tool_call") thread.stoppedToolCalls.add(id);
+      return null;
+    }
+    this.#watchBackground(thread);
+    return this.#beginTurn(thread, randomUUID(), { unprompted: true, answerOptional: true });
+  }
+
   #watchBackground(thread: AcpThread): void {
     if (!this.#loadsSessions) return;
     const watching = thread.backgroundUntil > 0;
@@ -5353,10 +5403,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       yield* Effect.sleep(ACP_BACKGROUND_POLL_MS);
       if (this.#threads.get(thread.id) !== thread) break;
       const active = thread.activeTurn;
-      if ((active && !active.unprompted) || this.#openingTurns.has(thread.id)) continue;
-      const updatedAt = this.#backgroundSubagentRuns(thread)
-        ? null
-        : yield* this.#sessionUpdatedAt(thread).pipe(Effect.orElseSucceed(() => null));
+      if ((active && (!active.unprompted || active.stopped)) || this.#openingTurns.has(thread.id)) continue;
+      const updatedAt =
+        thread.backgroundTurnsLive || this.#backgroundSubagentRuns(thread)
+          ? null
+          : yield* this.#sessionUpdatedAt(thread).pipe(Effect.orElseSucceed(() => null));
       if (updatedAt !== null && updatedAt !== thread.backgroundUpdatedAt) {
         const replayed = yield* this.#replayBackground(thread).pipe(
           Effect.catch((error) =>
@@ -5708,6 +5759,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
     thread.promptUnconfirmed = status !== "completed" && !turn.unprompted && !turn.promptConfirmed;
     if (status !== "completed") thread.backgroundSkipUntil = Date.now() + ACP_STOPPED_OUTPUT_MS;
+    else if (!turn.unprompted && this.#sendsBackgroundTurns("tasks")) {
+      thread.backgroundSkipUntil = 0;
+      if (thread.backgroundUntil > 0 && this.#sendsBackgroundTurns("jobs")) thread.backgroundTurnsLive = true;
+    }
     if (status === "failed" && (turn.sessionLost || isSessionNotFound(error, thread.id, this.#flavor))) {
       this.#forgetMissingSession(thread.id);
     }
@@ -6024,6 +6079,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (this.#historyReplays.has(params.sessionId)) return { outcome: { outcome: "cancelled" } };
     const thread = this.#threads.get(params.sessionId);
     if (thread?.needsResume && !thread.activeTurn) return { outcome: { outcome: "cancelled" } };
+    if (thread?.stoppedToolCalls.has(params.toolCall.toolCallId)) return { outcome: { outcome: "cancelled" } };
     const turn = thread?.activeTurn;
     const turnId = turn?.id ?? randomUUID();
     const { toolCallId } = params.toolCall;
@@ -6768,10 +6824,14 @@ function replayedText(updates: readonly SessionUpdate[], messageId: string): str
     .join("");
 }
 
+function startsBackgroundJob(rawOutput: unknown): boolean {
+  const jobId = getRecord(rawOutput, "metadata")?.jobID;
+  return isString(jobId) && jobId.length > 0;
+}
+
 function startsBackgroundTask(rawOutput: unknown, jobsWakeSession: boolean): boolean {
+  if (jobsWakeSession && startsBackgroundJob(rawOutput)) return true;
   const metadata = getRecord(rawOutput, "metadata");
-  const jobId = metadata?.jobID;
-  if (jobsWakeSession && isString(jobId) && jobId.length > 0) return true;
   return metadata?.status === "running" && (isString(metadata.sessionID) || isString(metadata.shellID));
 }
 
