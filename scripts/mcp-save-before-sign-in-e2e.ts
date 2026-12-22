@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { resolve } from "node:path";
+import { translateFor } from "@openbot/i18n";
+import { createOpenBotLogger } from "@openbot/logging";
+import type { Locator } from "playwright-core";
+import { argument, connectChannelE2e, waitFor, writeReport } from "./channel-e2e-support";
+
+const service = argument("service") === "test-client" ? "test-client" : "app";
+const NAME = `mcp-save-before-sign-in-e2e-${service}`;
+const OUT = resolve(import.meta.dirname, `../.openbot-build/${NAME}`);
+mkdirSync(OUT, { recursive: true });
+const openedUrls = argument("opened-urls");
+assert.ok(openedUrls, "Pass --opened-urls=<file> that a recording xdg-open on the app's PATH writes.");
+const openedFile: string = openedUrls;
+const english = translateFor("en");
+const UI_WAIT_MS = 10_000;
+const META_URL = "https://mcp.facebook.com/ads";
+const SKIPPED_PAGE_ANIMATION = "Transition was skipped";
+const OWN_CLIENT_ID = "123456789012345";
+const names = { cancelled: "e2e-cancelled", refused: "e2e-refused", keyOnly: "e2e-key-only", meta: "e2e-meta" };
+
+type Mode = "register" | "refuse-registration" | "key-only";
+
+async function fakeServer(mode: Mode): Promise<{ url: string; close: () => void }> {
+  let origin = "";
+  const json = (response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) => {
+    response.writeHead(status, { "content-type": "application/json", ...headers });
+    response.end(JSON.stringify(body));
+  };
+  const answer = async (request: IncomingMessage, response: ServerResponse) => {
+    const path = request.url ?? "";
+    if (path === "/mcp") {
+      const metadata = `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`;
+      json(response, 401, {}, mode === "key-only" ? {} : { "www-authenticate": metadata });
+    } else if (mode === "key-only") json(response, 404, {});
+    else if (path.startsWith("/.well-known/oauth-protected-resource"))
+      json(response, 200, { resource: `${origin}/mcp`, authorization_servers: [origin] });
+    else if (path.startsWith("/.well-known/oauth-authorization-server"))
+      json(response, 200, {
+        issuer: origin,
+        authorization_endpoint: `${origin}/authorize`,
+        token_endpoint: `${origin}/token`,
+        registration_endpoint: `${origin}/register`,
+        response_types_supported: ["code"],
+        grant_types_supported: ["authorization_code"],
+        code_challenge_methods_supported: ["S256"],
+        token_endpoint_auth_methods_supported: ["none"],
+      });
+    else if (path === "/register" && mode === "register") {
+      let body = "";
+      for await (const chunk of request) body += String(chunk);
+      json(response, 201, { ...JSON.parse(body), client_id: "e2e-client" });
+    } else if (path === "/register") json(response, 403, { error: "access_denied" });
+    else json(response, 404, {});
+  };
+  const server = createServer((request, response) => void answer(request, response));
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  origin = `http://127.0.0.1:${address.port}`;
+  return { url: `${origin}/mcp`, close: () => server.close() };
+}
+
+interface Report {
+  service: string;
+  passed: boolean;
+  keptAfterCancel?: boolean;
+  signInAppReadyOnCustomServer?: boolean;
+  keptAfterRefusedRegistration?: boolean;
+  keyRefusalStillStops?: boolean;
+  metaKeptAfterCancel?: boolean;
+  metaCallbackShown?: boolean;
+  metaSignInHost?: string;
+  metaUsesOwnClient?: boolean;
+  failure?: string;
+  pageAtFailure?: string;
+  pageErrors?: string[];
+}
+
+const report: Report = { service, passed: false };
+const pageErrors: string[] = [];
+const [register, refuse, keyOnly] = await Promise.all([
+  fakeServer("register"),
+  fakeServer("refuse-registration"),
+  fakeServer("key-only"),
+]);
+const session = await connectChannelE2e(NAME, service);
+const { page } = session;
+page.setDefaultTimeout(UI_WAIT_MS);
+page.on("pageerror", (error) => {
+  if (!error.message.includes(SKIPPED_PAGE_ANIMATION)) pageErrors.push(error.stack || error.message || error.name);
+});
+const serverId = await page.evaluate(async (joined) => {
+  if (!joined) return "local";
+  const remote = (await window.openbot.servers.list()).find((server) => server.id !== "local");
+  if (!remote) throw new Error("The test client has no joined server.");
+  return remote.id;
+}, service === "test-client");
+
+const stored = () => page.evaluate((id) => window.openbot.agent.listMcpServers(id), serverId);
+const isStored = async (name: string) => (await stored()).some((row) => row.name === name);
+const removeRows = async () => {
+  const mine = new Set(Object.values(names));
+  for (const row of await stored())
+    if (mine.has(row.name))
+      await page.evaluate(({ id, mcpServerId }) => window.openbot.agent.removeMcpServer({ mcpServerId }, id), {
+        id: serverId,
+        mcpServerId: row.id,
+      });
+};
+const press = async (target: Locator) => {
+  await target.waitFor();
+  await target.evaluate((element) => {
+    const options = { bubbles: true, button: 0, pointerType: "mouse" };
+    element.dispatchEvent(new PointerEvent("pointerdown", options));
+    element.dispatchEvent(new PointerEvent("pointerup", options));
+    element.dispatchEvent(new MouseEvent("click", options));
+  });
+};
+const button = (name: string) => page.getByRole("button", { name, exact: true });
+const formSave = () => button(english("common.save")).last();
+const clientId = page.getByLabel(english("mcp.panel.clientId"), { exact: true });
+const opened = () => readFileSync(openedFile, "utf8").split("\n").filter(Boolean);
+
+async function openForm(name: string, url: string): Promise<void> {
+  await press(button(english("app.rail.agents")).first());
+  await press(button(english("marketplace.title")).first());
+  await press(button(english("marketplace.app.addCustom")));
+  await press(page.getByRole("tab", { name: "Streamable HTTP" }));
+  await page.getByLabel(english("mcp.panel.name"), { exact: true }).fill(name);
+  await page.getByLabel(english("mcp.panel.serverUrl"), { exact: true }).fill(url);
+}
+async function cancelSignInDialogs(): Promise<void> {
+  const cancelNames = [english("mcp.panel.cancelSignIn"), english("common.cancel")];
+  let closedReads = 0;
+  await waitFor(
+    page,
+    "the sign-in dialogs close",
+    async () => {
+      const open = page.getByRole("dialog");
+      closedReads = (await open.count()) === 0 ? closedReads + 1 : 0;
+      for (const name of cancelNames) {
+        const cancel = open.getByRole("button", { name, exact: true }).first();
+        if (await cancel.isVisible()) {
+          await press(cancel);
+          break;
+        }
+      }
+      return closedReads;
+    },
+    (reads) => reads >= 3,
+    20_000,
+  );
+}
+
+const waitStored = (name: string) => waitFor(page, `${name} is stored`, () => isStored(name), Boolean, UI_WAIT_MS);
+const screenshot = (name: string) => page.screenshot({ path: resolve(OUT, `${name}.png`) });
+
+try {
+  await removeRows();
+  await page.reload({ timeout: 30_000 });
+  await button(english("marketplace.title")).first().waitFor({ timeout: 30_000 });
+
+  await openForm(names.cancelled, register.url);
+  await press(formSave());
+  await waitStored(names.cancelled);
+  await page.getByRole("heading", { name: names.cancelled, level: 3 }).waitFor();
+  const cancel = button(english("mcp.panel.cancelSignIn")).first();
+  if (service === "app") {
+    await press(cancel);
+    await cancel.waitFor({ state: "detached" });
+  }
+  report.keptAfterCancel = await isStored(names.cancelled);
+  await press(button(english("common.edit")).first());
+  await clientId.waitFor();
+  report.signInAppReadyOnCustomServer = await clientId.isEnabled();
+
+  await openForm(names.refused, refuse.url);
+  await press(button(english("mcp.panel.signIn")));
+  const refusedText = english("error.backend.mcpRegistrationRefused");
+  await page.getByText(refusedText, { exact: true }).first().waitFor();
+  await press(formSave());
+  await waitStored(names.refused);
+  report.keptAfterRefusedRegistration = true;
+
+  await openForm(names.keyOnly, keyOnly.url);
+  await press(formSave());
+  await page.getByRole("alert").filter({ hasText: /\S/ }).first().waitFor();
+  report.keyRefusalStillStops = !(await isStored(names.keyOnly)) && (await formSave().isVisible());
+
+  await openForm(names.meta, META_URL);
+  await press(formSave());
+  await waitStored(names.meta);
+  const dialog = page.getByRole("dialog").last();
+  await dialog.waitFor();
+  await screenshot("meta-sign-in");
+  await cancelSignInDialogs();
+  await page.getByRole("heading", { name: "Meta Ads", exact: true, level: 3 }).first().waitFor();
+  report.metaKeptAfterCancel = await isStored(names.meta);
+  await screenshot("meta-page");
+  await press(button(english("customProvider.list.editLabel", { name: names.meta })));
+  await clientId.waitFor();
+  report.metaCallbackShown = await page.getByText("https://openbot.run/oauth/mcp-callback").first().isVisible();
+  await clientId.fill(OWN_CLIENT_ID);
+  await press(button(english("mcp.panel.saveApp")));
+  await page.getByText(english("mcp.panel.appSaved"), { exact: true }).waitFor();
+  await screenshot("meta-edit");
+  await press(button(english("common.cancel")).last());
+  const before = opened().length;
+  await press(button(english("provider.account.signInAgain")).first());
+  const signIn = page.getByRole("dialog").last();
+  await signIn.waitFor();
+  const start = signIn.getByRole("button", { name: /sign in/i }).first();
+  if (opened().length === before && (await start.isVisible())) await press(start);
+  const urls = await waitFor(
+    page,
+    "the Facebook page opens",
+    async () => opened().slice(before),
+    (all) => all.length > 0,
+    UI_WAIT_MS,
+  );
+  const authorize = new URL(urls[0] ?? "");
+  report.metaSignInHost = authorize.host;
+  report.metaUsesOwnClient = authorize.searchParams.get("client_id") === OWN_CLIENT_ID;
+  report.passed =
+    report.keptAfterCancel === true &&
+    report.signInAppReadyOnCustomServer === true &&
+    report.keptAfterRefusedRegistration === true &&
+    report.keyRefusalStillStops === true &&
+    report.metaKeptAfterCancel === true &&
+    report.metaCallbackShown === true &&
+    report.metaUsesOwnClient === true &&
+    pageErrors.length === 0;
+} catch (error) {
+  report.failure = error instanceof Error ? error.message : String(error);
+  report.pageAtFailure = (await page.locator("body").ariaSnapshot()).slice(-4_000);
+  await screenshot("failure");
+} finally {
+  report.pageErrors = pageErrors;
+  await removeRows();
+  const path = writeReport(NAME, report);
+  createOpenBotLogger(NAME).info("Wrote the report.", { report: path, passed: report.passed });
+  for (const server of [register, refuse, keyOnly]) server.close();
+  await session.close();
+}
+
+assert.ok(report.passed, "A new MCP server was not kept, or its sign-in app was not used.");
+process.exit(0);

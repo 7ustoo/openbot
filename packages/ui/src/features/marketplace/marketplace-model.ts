@@ -199,6 +199,7 @@ export interface MarketplaceModel {
 
   apps: () => readonly MarketplaceApp[];
   canConnectApps: () => boolean;
+  canEditSignInApps?: (() => boolean) | undefined;
   appsBlocked?: (() => MarketplaceAppsBlock | undefined) | undefined;
   appBusy: (id: string) => boolean;
   connectApp: (app: Extract<MarketplaceApp, { kind: "plugin" }>) => Promise<boolean>;

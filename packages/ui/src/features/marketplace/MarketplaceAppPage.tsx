@@ -28,6 +28,7 @@ import {
   Pencil,
   Plug,
   Plus,
+  Settings,
   SettingsSection,
   SwitchField,
   Text,
@@ -54,6 +55,7 @@ import {
   type MarketplaceAppConnection,
   type MarketplaceAppStatus,
   type MarketplaceMacAutomation,
+  type MarketplaceModel,
   pluginAppSetup,
   pluginNeedsMac,
 } from "./marketplace-model";
@@ -270,6 +272,16 @@ function PluginAppPage(props: { scope: MarketplaceScope; app: PluginApp }) {
 
 const NOT_HELD: MarketplaceAppConnection = { held: false, signInNeeded: false, accounts: [], multipleAccounts: false };
 
+function canEditAccount(model: MarketplaceModel, entry: MarketplacePluginApp): boolean {
+  return (
+    entry.server.transport === "http" &&
+    pluginAppSetup(entry) === "account" &&
+    model.canConnectApps() &&
+    model.servers !== undefined &&
+    model.canEditSignInApps?.() === true
+  );
+}
+
 function AccountRow(props: {
   scope: MarketplaceScope;
   app: PluginApp;
@@ -284,9 +296,11 @@ function AccountRow(props: {
   const busy = () => model().appBusy(props.app.id);
   const signInAgain = () => void model().reconnectApp(props.app, props.entry.id, props.account.id);
   const signInNeeded = () => props.account.signInNeeded || !props.account.signedIn;
-  const above = () => props.account.renamable || signInNeeded();
+  const editable = () => canEditAccount(model(), props.entry);
+  const edit = () => props.scope.nav.go({ kind: "server", id: props.account.id });
+  const above = () => props.account.renamable || editable() || signInNeeded();
   return (
-    <Item class="settings-modal-row">
+    <Item class="settings-modal-row marketplace-account-row">
       <ItemMedia>
         <PluginIcon iconUrl={props.entry.iconUrl} />
       </ItemMedia>
@@ -313,6 +327,18 @@ function AccountRow(props: {
           <Button type="button" variant="outline" size="sm" disabled={busy()} onClick={signInAgain}>
             {t("provider.account.signInAgain")}
           </Button>
+          <Show when={editable()}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={t("customProvider.list.editLabel", { name: props.account.name })}
+              disabled={busy()}
+              onClick={edit}
+            >
+              {t("common.edit")}
+            </Button>
+          </Show>
         </Show>
         <Show when={model().canConnectApps() && (above() || props.removable)}>
           <DropdownMenu.Root placement="bottom-end" gutter={4} modal={false}>
@@ -329,6 +355,12 @@ function AccountRow(props: {
                   <DropdownMenu.Item onSelect={() => setRenaming(true)}>
                     <Pencil aria-hidden="true" />
                     {t("common.rename")}
+                  </DropdownMenu.Item>
+                </Show>
+                <Show when={editable()}>
+                  <DropdownMenu.Item onSelect={edit}>
+                    <Settings aria-hidden="true" />
+                    {t("common.edit")}
                   </DropdownMenu.Item>
                 </Show>
                 <Show when={signInNeeded()}>
@@ -412,6 +444,7 @@ function ConnectionRow(props: { scope: MarketplaceScope; app: PluginApp; entry: 
         return t("marketplace.app.setup.open");
     }
   };
+  const editId = () => (canEditAccount(model(), props.entry) ? connection().accounts[0]?.id : undefined);
   const action = (): AppTextKey | null => {
     if (!connection().held || !model().canConnectApps()) return null;
     switch (setup()) {
@@ -426,7 +459,7 @@ function ConnectionRow(props: { scope: MarketplaceScope; app: PluginApp; entry: 
     }
   };
   return (
-    <Item class="settings-modal-row">
+    <Item class="settings-modal-row marketplace-account-row">
       <ItemMedia>
         <PluginIcon iconUrl={props.entry.iconUrl} />
       </ItemMedia>
@@ -451,6 +484,20 @@ function ConnectionRow(props: { scope: MarketplaceScope; app: PluginApp; entry: 
                 onClick={() => void model().reconnectApp(props.app, props.entry.id)}
               >
                 {t(label())}
+              </Button>
+            )}
+          </Show>
+          <Show when={editId()}>
+            {(id) => (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={t("customProvider.list.editLabel", { name: props.entry.name })}
+                disabled={model().appBusy(props.app.id)}
+                onClick={() => props.scope.nav.go({ kind: "server", id: id() })}
+              >
+                {t("common.edit")}
               </Button>
             )}
           </Show>
@@ -752,6 +799,17 @@ function CustomServerPage(props: { scope: MarketplaceScope; app: CustomApp }) {
   );
 }
 
+function serverAppId(apps: readonly MarketplaceApp[], serverId: string): string {
+  const holder = apps.find(
+    (app) =>
+      app.kind === "plugin" &&
+      Object.values(app.connections).some((connection) =>
+        connection.accounts.some((account) => account.id === serverId),
+      ),
+  );
+  return holder?.id ?? `custom:${serverId}`;
+}
+
 export function MarketplaceServerPage(props: {
   scope: MarketplaceScope;
   id: string | null;
@@ -760,11 +818,15 @@ export function MarketplaceServerPage(props: {
   const { t } = useText();
   const nav = () => props.scope.nav;
   const close = (saved: McpServerConfig | null) => {
-    if (saved && props.id === null)
-      nav().set((draft) => {
-        draft.stack = [...draft.stack.slice(0, -1), { kind: "app", id: `custom:${saved.id}` }];
-      });
-    else nav().back();
+    if (!saved) {
+      nav().back();
+      return;
+    }
+    const id = serverAppId(props.scope.model.apps(), saved.id);
+    const replaced = props.id === null ? 1 : 2;
+    nav().set((draft) => {
+      draft.stack = [...draft.stack.slice(0, -replaced), { kind: "app", id }];
+    });
   };
   return (
     <div class="marketplace-view marketplace-server-page">
