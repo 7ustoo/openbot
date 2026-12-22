@@ -738,6 +738,22 @@ try {
   });
   assert.deepEqual(newRequest, ["Book a taxi."], "A new request replaces a repeat that waits for speech.");
 
+  const otherSpeech = [
+    { line: "Can you get me a cab?", voiceLine: null, next: "Get me a cab.", sent: ["Get me a cab."] },
+    { line: "Never mind.", voiceLine: "Okay.", next: null, sent: [] },
+  ];
+  for (const { line, voiceLine, next, sent } of otherSpeech) {
+    await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+    const requests = await deliveriesOf(() => {
+      handoff("Check gate nine.");
+      server.userSays(line, false);
+      if (voiceLine) server.voiceSays(voiceLine);
+      server.userSays(line);
+      if (next) handoff(next);
+    });
+    assert.deepEqual(requests, sent, `Other speech does not send a waiting repeat: ${line}`);
+  }
+
   await failedRequest("Check gate eight.", () => server.userSays("Check gate eight."));
   const queuedRequests = await deliveriesOf(() => {
     const gate = Deferred.makeUnsafe<void>();

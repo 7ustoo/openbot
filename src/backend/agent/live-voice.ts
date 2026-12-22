@@ -567,6 +567,11 @@ export class LiveVoice {
     held.speechStarted = true;
     if (session.userLine) return;
     session.heldRetry = null;
+    const spokeAgain = session.heard.some(
+      ({ userLines, line }) =>
+        userLines > held.userLines && line.role === "user" && held.ask.words.has(requestWords(line.text)),
+    );
+    if (!spokeAgain) return;
     const { userLines } = session;
     const retry = Effect.suspend(() =>
       session.lastAsk === held.ask ? this.#ask(session, held.text, userLines, null) : Effect.void,
