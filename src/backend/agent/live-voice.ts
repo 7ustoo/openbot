@@ -263,6 +263,7 @@ interface SentAsk {
 
 interface HeldRetry {
   readonly ask: SentAsk;
+  readonly sentAsk: SentAsk;
   readonly repeat: string | null;
   readonly userLines: number;
   readonly until: number;
@@ -519,7 +520,7 @@ export class LiveVoice {
       const until = performance.now() + RETRY_TRANSCRIPT_WAIT_MS;
       const ask = repeated ?? { ...last, words: new Set([...last.words, words]) };
       session.lastAsk = ask;
-      session.heldRetry = { ask, repeat: repeated ? text : null, userLines, until, spokenInTime: null };
+      session.heldRetry = { ask, sentAsk: last, repeat: repeated ? text : null, userLines, until, spokenInTime: null };
       this.#sendHeldRetry(session);
       return;
     }
@@ -593,11 +594,12 @@ export class LiveVoice {
     }
     const { userLines } = session;
     const text = held.repeat ?? spoken.map((line) => line.text).join("\n");
-    const retry = Effect.suspend(() =>
-      session.heldRetry === held && session.lastAsk === held.ask && session.userLines === userLines && !session.userLine
-        ? this.#ask(session, text, userLines, null, !sameWords)
-        : Effect.void,
-    );
+    const retry = Effect.suspend(() => {
+      if (session.heldRetry !== held || session.lastAsk !== held.ask) return Effect.void;
+      if (session.userLines !== userLines || session.userLine) return Effect.void;
+      session.lastAsk = held.sentAsk;
+      return this.#ask(session, text, userLines, null, !sameWords);
+    });
     const send = session.asking.withPermit(retry);
     this.#run(session, sameWords ? send : send.pipe(Effect.delay(RETRY_HANDOFF_WAIT_MS)));
   }

@@ -880,6 +880,13 @@ try {
     ["Could you book a boat?"],
     "A new request with a late transcript is still sent.",
   );
+  const sameWordsAndVoice = await requestsOf(() => {
+    handoff("Book a plane.");
+    handoff("Book a plane.");
+    server.userSays("Book a plane.");
+    server.voiceSays("Okay.");
+  });
+  assert.deepEqual(sameWordsAndVoice, ["Book a plane."], "The words of a waiting new request do not block it.");
   answer = { success: false, text: "The gate is closed." };
   performance.now = () => now() + 60_000;
   assert.deepEqual(
