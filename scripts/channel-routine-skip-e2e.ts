@@ -158,9 +158,9 @@ async function start(agentId: string) {
   return {
     turnId,
     deliveryId: assignment.deliveryId,
-    async finish() {
-      assert(channels.event({ type: "turn-completed", agentId, threadId, turnId, status: "completed" }));
-      await until(() => assignments().find((item) => item.id === assignment.id && item.state === "completed"));
+    async finish(status: "completed" | "failed" = "completed") {
+      assert(channels.event({ type: "turn-completed", agentId, threadId, turnId, status }));
+      await until(() => assignments().find((item) => item.id === assignment.id && item.state === status));
     },
   };
 }
@@ -284,9 +284,26 @@ try {
   assert.equal(assignments().length, 7);
   checks.push("A skip after the lead finishes clears the wait");
 
-  const channel = channels.store.get(channelId);
-  channels.store.update({ ...channel, retryRule: "backup", parallelLimit: 3 });
-  for (const ending of ["finish", "limit", "retry", "recover"] as const) {
+  const acted = await begin();
+  await acted.assign("other");
+  const actedChild = await start("other");
+  await acted.lead.finish();
+  assert.equal(await runCauseEffect(channels.requeueForLimit(actedChild.deliveryId, true)), false);
+  await actedChild.finish("failed");
+  assert.deepEqual(
+    tasks()
+      .filter((task) => task.rootTaskId === acted.parent.id)
+      .map((task) => task.state),
+    ["cancelled", "cancelled"],
+  );
+  checks.push("A skip after the subtask acted clears the wait");
+
+  channels.store.update({ ...channels.store.get(channelId), parallelLimit: 3 });
+  for (const ending of ["finish", "limit", "continue", "wait", "backup", "recover"] as const) {
+    channels.store.update({
+      ...channels.store.get(channelId),
+      retryRule: ending === "backup" ? "backup" : "wait",
+    });
     const tree = await begin();
     await tree.assign("other");
     const middle = await start("other");
@@ -301,8 +318,13 @@ try {
     assert.equal(owned("lead")?.state, "cancelled");
     assert.equal(owned("worker")?.state, "running", "A live turn must continue after its root is cancelled.");
     if (ending === "limit") await runCauseEffect(channels.requeueForLimit(worker.deliveryId));
-    else if (ending === "retry") await runCauseEffect(channels.keepForRetry(worker.deliveryId, null));
-    else await worker.finish();
+    else if (ending === "continue") {
+      assert.equal(await runCauseEffect(channels.requeueForLimit(worker.deliveryId, true)), false);
+      await worker.finish("failed");
+    } else if (ending === "wait" || ending === "backup") {
+      assert.equal(await runCauseEffect(channels.keepForRetry(worker.deliveryId, null)), "stop");
+      await worker.finish("failed");
+    } else await worker.finish();
     assert.equal(owned("worker")?.state, "cancelled", `${ending} left a task under a cancelled root.`);
     assert.equal(owned("helper")?.state, "running");
     await helper.finish();

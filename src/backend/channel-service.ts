@@ -2346,22 +2346,21 @@ export class ChannelService {
     const assignment = this.store.assignmentForDelivery(deliveryId);
     if (!assignment || !activeAssignment(assignment) || assignment.pendingRevision !== null) return false;
     const task = this.#taskForRetry(assignment);
-    const skipped = task && !backupWait && this.hooks.skipAtLimit?.(task) ? this.#skippedTasks(task, assignment) : null;
+    const skips =
+      task !== null && (this.#underSkippedRoot(task) || (!backupWait && this.hooks.skipAtLimit?.(task) === true));
     if (continueWork) {
-      if (!task || skipped) return false;
+      if (!task) return false;
+      if (skips) {
+        this.#skipEndingTurn(task, assignment);
+        return false;
+      }
       this.#keepAssignment(this.store.get(assignment.channelId), assignment, task);
       return true;
     }
-    const requeued = () =>
-      this.#cancelUnderSkippedRoots(
-        this.store.tasks(assignment.channelId),
-        this.store.assignments(assignment.channelId),
-        task ? [queuedTask(task, task.revision + 1)] : [],
-        assignment,
-      );
+    const requeued = task ? [queuedTask(task, task.revision + 1)] : [];
     this.store.update(this.store.get(assignment.channelId), {
       assignments: [{ ...assignment, state: "interrupted" }],
-      tasks: skipped ?? requeued(),
+      tasks: task && skips ? this.#skippedTasks(task, assignment) : requeued,
     });
     this.resolveAssignmentTerminal(assignment.id);
     this.publish(assignment.channelId);
@@ -2379,6 +2378,10 @@ export class ChannelService {
     const channelId = assignment.channelId;
     const task = this.#taskForRetry(assignment);
     if (!task || this.store.message(channelId, channelResultId(assignment))) return false;
+    if (this.#underSkippedRoot(task)) {
+      this.#skipEndingTurn(task, assignment);
+      return "stop";
+    }
     const channel = this.store.get(channelId);
     const rule = channel.retryRule ?? "wait";
     if (rule === "wait") {
@@ -2403,15 +2406,7 @@ export class ChannelService {
       next.state = "waiting";
       next.retry = { attempt, limit, at: Date.now() + 15000 * 2 ** (attempt - 1) };
     }
-    this.store.update(channel, {
-      tasks: this.#cancelUnderSkippedRoots(
-        this.store.tasks(channelId),
-        this.store.assignments(channelId),
-        [next],
-        assignment,
-      ),
-      assignments: [{ ...assignment, state: "failed" }],
-    });
+    this.store.update(channel, { tasks: [next], assignments: [{ ...assignment, state: "failed" }] });
     this.resolveAssignmentTerminal(assignment.id);
     this.publish(channelId);
     yield* this.#scheduleRetry(next);
@@ -2496,6 +2491,18 @@ export class ChannelService {
     if (!this.hooks.skipAtLimit?.(task)) return;
     this.store.update(this.store.get(channelId), { tasks: this.#skippedTasks(task) });
     this.publish(channelId);
+  }
+
+  #underSkippedRoot(task: ChannelTask): boolean {
+    return (
+      this.store.task(task.channelId, task.rootTaskId)?.state === "cancelled" &&
+      this.hooks.cancelledRoutine?.(task) === true
+    );
+  }
+
+  #skipEndingTurn(task: ChannelTask, assignment: ChannelAssignment): void {
+    this.store.update(this.store.get(task.channelId), { tasks: this.#skippedTasks(task, assignment) });
+    this.publish(task.channelId);
   }
 
   #skippedTasks(task: ChannelTask, ending?: ChannelAssignment): ChannelTask[] {
