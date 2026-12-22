@@ -287,8 +287,19 @@ function onePageSignIn(): string {
   return `<!doctype html><title>One page sign in</title><body><main></main><script>
     const main = document.querySelector('main');
     const step = (kind) => {
+      if (kind === 'digits') {
+        splitStep(['', '', '', '', '', '']);
+        main.insertAdjacentHTML('beforeend', '<button id="continue">Continue</button>');
+        return main;
+      }
       main.innerHTML = '<h1>Second step</h1><label>Value<input id="value" ' + (kind === 'password' ? 'type="password"' : 'type="text" inputmode="numeric" autocomplete="one-time-code"') + '></label><button id="continue">Continue</button><input id="other" aria-label="Other">';
       return document.querySelector('#value');
+    };
+    const boxes = (values) => values.map((_, index) => '<input id="digit-' + index + '" aria-label="Digit ' + (index + 1) + '" inputmode="numeric">').join('');
+    const digits = () => [...document.querySelectorAll('[id^=digit-]')].map((input) => input.value);
+    const splitStep = (values) => {
+      main.innerHTML = '<h1>Second step</h1>' + boxes(values);
+      values.forEach((value, index) => { document.querySelector('#digit-' + index).value = value; });
     };
     const accept = () => { main.innerHTML = '<h1>Signed in</h1><p>Shown once: fixture-shown-once</p>'; };
     main.innerHTML = '<h1>First step</h1>';
@@ -353,6 +364,34 @@ const FAILED_FILL_CASES = [
     reloads: true,
   },
   {
+    name: "digits-sent-at-last-digit",
+    kind: "digits",
+    setup: "field.oninput = () => { if (digits().every(Boolean)) accept(); };",
+    beforeSubmit: "",
+    failure: "Authentication target changed.",
+    shows: "fixture-shown-once",
+    reloads: false,
+  },
+  {
+    name: "digits-redrawn-with-values",
+    kind: "digits",
+    setup: "field.oninput = () => { if (digits().every(Boolean)) splitStep(digits()); };",
+    beforeSubmit: "",
+    failure: "Authentication target changed.",
+    shows: "First step",
+    reloads: true,
+  },
+  {
+    name: "code-redrawn-in-groups",
+    kind: "code",
+    setup:
+      "field.oninput = () => { if (field.value.length === 6) { const value = field.value; main.innerHTML = '<h1>Second step</h1><input>'; main.querySelector('input').value = value.slice(0, 3) + ' ' + value.slice(3); } };",
+    beforeSubmit: "",
+    failure: "Authentication target changed.",
+    shows: "First step",
+    reloads: true,
+  },
+  {
     name: "value-shown-in-page",
     kind: "code",
     setup:
@@ -391,7 +430,10 @@ async function runFailedFillPageScenario(browser: BrowserHost, loads: () => numb
             tabId: tab.id,
             method: item.kind === "password" ? "password" : "otp",
             ...(item.kind === "password" ? {} : { digits: 6 }),
-            targets: [{ kind: "css", selector: "#value" }],
+            targets:
+              item.kind === "digits"
+                ? Array.from({ length: 6 }, (_, index) => ({ kind: "css", selector: `#digit-${index}` }))
+                : [{ kind: "css", selector: "#value" }],
             submission: "click",
             submitTarget: { kind: "css", selector: "#continue" },
           },

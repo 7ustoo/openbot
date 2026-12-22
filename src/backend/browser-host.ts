@@ -2277,12 +2277,10 @@ export class BrowserHost {
             let entryFailure: BrowserOperationError | undefined;
             const typed: string[] = [];
             const passwordFields = args.method !== "password" ? 0 : confirmation ? 2 : 1;
-            const enteredValues = () => [
-              ...new Set([
-                ...secrets,
-                ...[...typed.slice(0, passwordFields), typed.slice(passwordFields).join("")].filter(Boolean),
-              ]),
+            const distinct = (texts: readonly (string | undefined)[]) => [
+              ...new Set(texts.filter((text): text is string => Boolean(text))),
             ];
+            const typedCode = () => typed.slice(passwordFields).join("");
             const contents = tab.contents;
             const blockLeak = (event: ElectronEvent<WebContentsWillFrameNavigateEventParams>) => {
               if (!secrets.some((value) => urlCarriesSecret(event.url, value))) return;
@@ -2311,10 +2309,14 @@ export class BrowserHost {
               contents.once("destroyed", finish);
               return Effect.sync(cleanup);
             });
-            const clearValues = (values: readonly string[], keepQueueBlocked: KeepQueueBlocked) =>
+            const clearValues = (
+              values: readonly string[],
+              keepQueueBlocked: KeepQueueBlocked,
+              splitCodes: readonly string[] = [],
+            ) =>
               boundEngineOperation(
                 tab,
-                entry.clear(values, keepPassword),
+                entry.clear(values, keepPassword, splitCodes),
                 10_000,
                 "Authentication field cleanup timed out.",
                 keepQueueBlocked,
@@ -2331,8 +2333,9 @@ export class BrowserHost {
               if (!leaked) yield* waitForNewPage;
               if (protection.replaced || leaked) return;
               keepPassword &&= typed[0] === secret;
-              const entered = enteredValues();
-              const cleared = yield* clearValues(entered, keepQueueBlocked);
+              const entered = distinct([...secrets, ...typed.slice(0, passwordFields), typedCode()]);
+              const codes = distinct([args.method === "password" ? filledCode : secret, typedCode()]);
+              const cleared = yield* clearValues(entered, keepQueueBlocked, codes);
               if (!cleared || protection.replaced || leaked) return;
               for (const value of entered) entry.hide(value, keepPassword && value === secret);
               kept = true;

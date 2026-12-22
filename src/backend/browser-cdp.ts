@@ -496,7 +496,11 @@ export class BrowserCdpEngine {
         onTyped: (index: number, text: string) => void,
         onSubmitSent: () => void,
       ) => Effect.Effect<void, BrowserOperationError>;
-      clear: (secrets: readonly string[], keepPassword: boolean) => Effect.Effect<boolean, BrowserOperationError>;
+      clear: (
+        secrets: readonly string[],
+        keepPassword: boolean,
+        splitCodes?: readonly string[],
+      ) => Effect.Effect<boolean, BrowserOperationError>;
       hide: (secret: string, shown: boolean) => void;
       kinds: Array<{ password: boolean; oneTimeCode: boolean }>;
       hiddenPasswordFill: boolean;
@@ -871,7 +875,7 @@ export class BrowserCdpEngine {
       ...nodes.inputs.filter((_, index) => nodes.typedPasswords[index] && !nodes.kinds[index]?.oneTimeCode),
       ...(nodes.companion ? [nodes.companion] : []),
     ];
-    const clear = (secrets: readonly string[], keepPassword: boolean) =>
+    const clear = (secrets: readonly string[], keepPassword: boolean, splitCodes: readonly string[] = []) =>
       this.#leaseEffect((send) =>
         Effect.gen({ self: this }, function* () {
           const kept = keepPassword ? keptPasswordNodes() : [];
@@ -896,19 +900,24 @@ export class BrowserCdpEngine {
             { executionContextId: yield* automationContextId(send), sessionId: undefined },
             ...(field ? [{ executionContextId: field.contextId, sessionId: field.sessionId }] : []),
           ];
+          const scans = [
+            ...secrets.map((secret, index) => ({
+              functionDeclaration: SECRET_SCAN_FUNCTION,
+              arguments: [{ value: secret }, { value: index === 0 && kept.length > 0 }],
+            })),
+            ...splitCodes.map((code) => ({
+              functionDeclaration: SPLIT_CODE_SCAN_FUNCTION,
+              arguments: [{ value: code }],
+            })),
+          ];
           for (const { executionContextId, sessionId } of documents)
-            for (const [index, secret] of secrets.entries()) {
-              const scan = yield* send(
+            for (const scan of scans) {
+              const result = yield* send(
                 "Runtime.callFunctionOn",
-                {
-                  executionContextId,
-                  functionDeclaration: SECRET_SCAN_FUNCTION,
-                  arguments: [{ value: secret }, { value: index === 0 && kept.length > 0 }],
-                  returnByValue: true,
-                },
+                { executionContextId, ...scan, returnByValue: true },
                 sessionId,
               );
-              if (recordValue(scan.exceptionDetails) || recordValue(scan.result)?.value !== false) return false;
+              if (recordValue(result.exceptionDetails) || recordValue(result.result)?.value !== false) return false;
             }
           return true;
         }),
@@ -4595,6 +4604,28 @@ const SECRET_SCAN_FUNCTION = `function(secret, maskedPasswordValues) {
     return false;
   };
   return walk(document);
+}`;
+
+const SPLIT_CODE_SCAN_FUNCTION = `function(code) {
+  const seen = { values: '', attributes: '', text: '' };
+  const walk = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let node = walker.currentNode; node; node = walker.nextNode()) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!['script', 'style'].includes(node.parentElement?.localName)) seen.text += node.data;
+        continue;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) continue;
+      if (['input', 'textarea'].includes(node.localName)) {
+        seen.values += node.value;
+        seen.attributes += node.getAttribute('value') ?? '';
+      }
+      if (node.shadowRoot) walk(node.shadowRoot);
+    }
+  };
+  walk(document);
+  const split = new RegExp([...code].join('[^0-9A-Za-z]{0,3}'));
+  return Object.values(seen).some((text) => split.test(text.replace(/\\s+/g, ' ')));
 }`;
 
 function documentIdFunctionDeclaration(): string {
