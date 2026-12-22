@@ -2592,6 +2592,34 @@ try {
     return { answer };
   });
 
+  await check("a confirmation with no earlier answer shows no confirmation line", async () => {
+    const agent = await createAgent("Unanswered");
+    const id = await send(
+      agent.id,
+      `List the files with lint errors as JSON only. ${verdicts({
+        verdict: "continue",
+        missing: "Give the list.",
+      })} ${plan(
+        { steps: [], commands: ["biome check ."], noAnswer: true },
+        { steps: [], commands: ["biome check ."], answer: "[[no-update]]" },
+      )}`,
+    );
+    assert.equal(await settled(id), "completed");
+    const messages = chatMessages(agent.id);
+    assert.ok(
+      !messages.some((message) => message.id.endsWith(":answer-confirmed")),
+      "No confirmation line shows when no answer is above.",
+    );
+    assert.ok(
+      !messages.some((message) => message.author !== "user" && message.text?.includes("[[no-update]]")),
+      "The marker is not in the chat.",
+    );
+    const answer = deliveryAnswer(agent.id, id);
+    assert.equal(answer, null, "The request has no answer.");
+    await runCauseEffect(current.service.deleteAgent(agent.id));
+    return { answer };
+  });
+
   await check("a continuation that changes the result gives its new answer as the request's answer", async () => {
     const agent = await createAgent("Corrector");
     const checks = loggedChecks().length;
