@@ -1869,7 +1869,7 @@ export class TurnLifecycle {
           delivery.sender.kind === "agent" &&
           delivery.sender.agentId === delivery.recipientAgentId &&
           this.#mailbox.heldRequestIdsOf(delivery.messageId).length === 0 &&
-          this.#mailbox.requesterIds(delivery.messageId).length === 0,
+          (this.#mailbox.requesterIds(delivery.messageId).length === 0 || this.#mailbox.isShownTaskReport(delivery.id)),
       )
     );
   }
