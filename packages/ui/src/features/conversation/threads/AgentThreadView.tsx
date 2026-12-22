@@ -888,8 +888,13 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     if (!untrack(drawnKeepIds).has(messageId)) setDrawnKeepIds((ids) => new Set(ids).add(messageId));
   };
   const shownById = createMemo(() => new Map(shownRows().map((message) => [message.id, message])));
+  const matchesSearch = (message: AgentMessage | undefined) => {
+    const shown = shownTeammateAnswer(message);
+    return shown !== undefined && props.showFullMessage?.(shown) === true;
+  };
   const searchedRow = (message: AgentMessage) =>
-    props.showFullMessage?.(message) === true ||
+    matchesSearch(message) ||
+    matchesSearch(referenced(message)) ||
     (message.kind !== undefined && message.kind !== "text" && message.kind !== "thinking") ||
     (message.attachments?.length ?? 0) > 0 ||
     Boolean(agentMessageMarker(message)) ||
