@@ -4326,6 +4326,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
     if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") {
       if (turn.stoppedAtUsageLimit) return;
+      const body = update.content.text.trimStart();
+      const reasoningBlock = this.#flavor.replyReasoningBlock?.exec(body)?.[0];
+      const received = reasoningBlock
+        ? `${turn.text ? update.content.text.slice(0, update.content.text.length - body.length) : ""}${body.slice(reasoningBlock.length)}`
+        : update.content.text;
       if (this.#flavor.noiseChunk?.test(update.content.text)) return;
       if (this.#flavor.signInLostChunk?.test(update.content.text)) {
         turn.receivedOutput = true;
@@ -4346,7 +4351,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         turn.providerError = sourceText("error.provider.acpServerLost", { provider: this.#label });
         return;
       }
-      if (!turn.text.trim() && this.#flavor.emptyReplyChunk?.test(update.content.text)) {
+      if (!turn.text.trim() && this.#flavor.emptyReplyChunk?.test(received)) {
         if (turn.answerOptional) return;
         turn.receivedOutput = true;
         turn.failureCause = "empty_answer";
@@ -4389,7 +4394,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       if (update.content.text) this.#completeThought(thread, turn);
       const messageId = contentMessageId(update);
-      let text = update.content.text;
+      let text = received;
       if (this.#flavor.leadingTaggedThoughts) {
         text = this.#takeLeadingThought(thread, turn, messageId, text);
         if (!text && update.content.text) return;
@@ -4411,7 +4416,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       if (this.#flavor.resendsAnswer && text) {
         turn.messageChunks = turn.text && messageId && messageId === turn.textMessageId ? turn.messageChunks + 1 : 1;
-        turn.lastChunkAt = turn.messageChunks > 2 ? turn.text.length : null;
+        turn.lastChunkAt = turn.messageChunks > 2 || reasoningBlock ? turn.text.length : null;
       }
       if (messageId && (text || !turn.textMessageId)) turn.textMessageId = messageId;
       trackSdkFailure(turn, this.#flavor.sdkHarness, text);
@@ -4792,7 +4797,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (turn.lastChunkAt === null) return;
     const streamed = turn.text.slice(0, turn.lastChunkAt).trim();
     const last = turn.text.slice(turn.lastChunkAt);
-    if (streamed && last.includes(streamed)) turn.text = last;
+    if (streamed && last.includes(streamed)) turn.text = last.replace(/^(?:[ \t]*\n)+/u, "");
     turn.lastChunkAt = null;
   }
 
