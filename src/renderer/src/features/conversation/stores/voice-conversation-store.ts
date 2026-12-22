@@ -48,6 +48,11 @@ const SILENT_RECORDING_MS = 4_000;
 const TURN_MAXIMUM_SECONDS = 120;
 const RESTART_QUIET_MS = 600;
 const SILENT_REPLY_LEVEL = 0.1;
+const AUDIBLE_REPLY_LEVEL = 0.3;
+const QUIET_MICROPHONE_LOUDNESS = 0.05;
+const UNHEARD_REPLY_MS = 800;
+const LEAD_IN_MS = 1_000;
+const VOICE_HEARD_MS = 160;
 const RECORDING_SLICE_MS = 1_200;
 const DIGITAL_SILENCE_DB = -90;
 const SILENT_MICROPHONE_MS = 8_000;
@@ -118,7 +123,9 @@ interface Turn extends Recording {
   spoke: boolean;
   roomNoise: boolean;
   heardOverReplyAt: number | undefined;
-  keptFromReply: boolean;
+  replyUnheard: boolean;
+  voiceHeard: boolean;
+  keepUntil: number;
 }
 
 export function createVoiceConversation(deps: VoiceConversationDeps) {
@@ -437,7 +444,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       return;
     }
     turn.own = ++generation;
-    if (keepRecording) turn.keptFromReply = true;
+    if (keepRecording) turn.keepUntil = performance.now() + SILENT_RECORDING_MS;
     else if (!turn.spoke) restartRecording(turn);
     setStep("listening");
     setState((draft) => {
@@ -528,7 +535,9 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
       spoke: false,
       roomNoise: false,
       heardOverReplyAt: undefined,
-      keptFromReply: false,
+      replyUnheard: false,
+      voiceHeard: false,
+      keepUntil: 0,
       heldCheck: undefined,
     };
     turn = current;
@@ -549,7 +558,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     current.chunks = chunks;
     current.startedAt = performance.now();
     current.heardOverReplyAt = undefined;
-    current.keptFromReply = false;
+    current.keepUntil = current.startedAt + SILENT_RECORDING_MS;
+    current.voiceHeard = false;
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data.size > 0) chunks.push(event.data);
     });
@@ -589,6 +599,8 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
     let quietFor = 0;
     let silentFor = 0;
     let digitalSilenceFor = 0;
+    let replyUnheardFor = 0;
+    let voicedFor = 0;
     current.timers.push(
       setInterval(() => {
         analyser.getFloatTimeDomainData(samples);
@@ -621,13 +633,29 @@ export function createVoiceConversation(deps: VoiceConversationDeps) {
           });
         silentFor = loudness >= SPEECH_LOUDNESS ? 0 : silentFor + LEVEL_INTERVAL_MS;
         const reply = step === "waiting" ? reading() : null;
-        const replySilent = reply !== null && (reply.levels.at(-1) ?? 1) < SILENT_REPLY_LEVEL;
-        if (silentFor === 0 && replySilent) current.heardOverReplyAt = performance.now();
+        const replyLevel = reply && !reply.paused ? (reply.levels.at(-1) ?? 0) : undefined;
+        if (step !== "waiting") {
+          replyUnheardFor = 0;
+          current.replyUnheard = false;
+        } else if (loudness >= QUIET_MICROPHONE_LOUDNESS) replyUnheardFor = 0;
+        else if (replyLevel !== undefined && replyLevel >= AUDIBLE_REPLY_LEVEL) replyUnheardFor += LEVEL_INTERVAL_MS;
+        const foundUnheard = !current.replyUnheard && replyUnheardFor >= UNHEARD_REPLY_MS;
+        if (foundUnheard) current.replyUnheard = true;
+        const leadInOver =
+          current.replyUnheard &&
+          !current.voiceHeard &&
+          loudness < QUIET_MICROPHONE_LOUDNESS &&
+          performance.now() - current.startedAt >= LEAD_IN_MS;
+        if ((foundUnheard || leadInOver) && !current.spoke && !talk.holding()) restartRecording(current);
+        voicedFor = silentFor === 0 ? voicedFor + LEVEL_INTERVAL_MS : 0;
+        if (voicedFor >= VOICE_HEARD_MS) current.voiceHeard = true;
+        const replySilent = replyLevel !== undefined && replyLevel < SILENT_REPLY_LEVEL;
+        if (voicedFor > 0 && current.replyUnheard && replySilent) current.heardOverReplyAt = performance.now();
         if (
           !current.spoke &&
           !talk.holding() &&
           silentFor >= RESTART_QUIET_MS &&
-          (current.keptFromReply || performance.now() - current.startedAt >= SILENT_RECORDING_MS)
+          performance.now() >= current.keepUntil
         )
           restartRecording(current);
         const replying = reply !== null;
