@@ -607,6 +607,7 @@ export const HERMES_ACP_FLAVOR: AcpFlavor = {
   listedModelRefused: hermesModelUnresolved,
   mcpServerLimit: HERMES_MCP_SERVER_LIMIT,
   mcpToolCallLimitMs: HERMES_EDITOR_MCP_CALL_LIMIT_MS,
+  compactsItself: true,
   sessionProcessesBefore: HERMES_SESSION_MCP_SINCE,
   mcpListedBeforeOpenReply: true,
   setsConfigOnlyOnChange: true,
@@ -831,6 +832,7 @@ const customReportedFailure: NonNullable<AcpFlavor["failureFromReply"]> = (answe
 };
 
 const OMP_ACP_FLAVOR: AcpFlavor = {
+  compactsItself: true,
   reopenKeepsPrompts: true,
   sessionNotFound: ompSessionNotFound,
   emptyAnswerFailure: customEmptyAnswerFailure,
@@ -885,6 +887,7 @@ const CUSTOM_AGENT_FLAVORS: Readonly<Partial<Record<string, AcpFlavor>>> = {
     listedModelRefused: hermesModelUnresolved,
     mcpServerLimit: HERMES_MCP_SERVER_LIMIT,
     mcpToolCallLimitMs: HERMES_EDITOR_MCP_CALL_LIMIT_MS,
+    compactsItself: true,
     sessionProcessesBefore: HERMES_SESSION_MCP_SINCE,
     mcpListedBeforeOpenReply: true,
     setsConfigOnlyOnChange: true,
