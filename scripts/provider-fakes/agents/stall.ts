@@ -221,6 +221,23 @@ serveFakeAcpAgent(
         });
         return;
       }
+      if (text === "tool-question") {
+        const toolCallId = "tool-question-1";
+        peer.update(sessionId, {
+          sessionUpdate: "tool_call",
+          toolCallId,
+          title: "Ask a question",
+          kind: "think",
+          status: "pending",
+        });
+        const questions = [{ id: "color", prompt: "Which color?", options: [{ id: "red", label: "Red" }] }];
+        void peer.ask("cursor/ask_question", { toolCallId, title: "Color", questions }).then(() => {
+          peer.update(sessionId, { sessionUpdate: "tool_call_update", toolCallId, status: "completed" });
+          peer.say(sessionId, "answered");
+          peer.reply(request, { stopReason: "end_turn" });
+        });
+        return;
+      }
       if (text === "stream") {
         peer.say(sessionId, "first part");
         setTimeout(() => {

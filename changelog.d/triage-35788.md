@@ -6,3 +6,5 @@
   progress while a command or a subagent runs, so this also ends one that takes longer than 30
   minutes. A card that waits for your answer still keeps the turn open. On a joined server, the server
   must also be on this version.
+- Show a Cursor question in the chat of the agent that asked it. Before, with more than one open Cursor
+  chat, the question could show in a different agent's chat.

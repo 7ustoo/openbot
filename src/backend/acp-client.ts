@@ -5915,12 +5915,22 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       : { outcome: { outcome: "cancelled" } };
   });
 
+  #askingSessionId(params: DynamicRecord): string | undefined {
+    const ids = [...this.#threads.ids()];
+    const toolCallId = getString(params, "toolCallId");
+    return (
+      getString(params, "sessionId") ??
+      (toolCallId ? ids.find((id) => this.#threads.get(id)?.activeTurn?.toolItems.has(toolCallId)) : undefined) ??
+      ids[0]
+    );
+  }
+
   readonly #requestUserInput = Effect.fn("AcpAgentClient.requestUserInput")(function* (
     this: AcpAgentClient,
     method: string,
     params: DynamicRecord,
   ): Effect.fn.Return<DynamicRecord, ProviderClientOperationError> {
-    const sessionId = getString(params, "sessionId") ?? [...this.#threads.ids()][0];
+    const sessionId = this.#askingSessionId(params);
     const own = [this.#flavor.userQuestions, this.#flavor.planApproval].find(
       (request) => request?.method === method.replace(/^_/u, ""),
     );

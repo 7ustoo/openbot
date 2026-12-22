@@ -81,6 +81,10 @@ interface Report {
     askStatus: string | null;
     askReply: string;
     askElapsedMs: number;
+    questionStatus: string | null;
+    questionReply: string;
+    questionElapsedMs: number;
+    questionInOwnChat: boolean;
   };
   stop?: { status: string | null; elapsedMs: number; next: string | null };
   stream?: { deltaBeforeCompletion: boolean; reply: string };
@@ -561,18 +565,26 @@ try {
     { ...CURSOR_ACP_FLAVOR, openToolStallMs: cursorLimitMs, trustFolder: () => {} },
     join(root, "cursor-open-step.jsonl"),
   );
+  let questionThread: string | null = null;
   const answerLate = (request: AppServerRequest) => {
-    if (request.method.endsWith("/requestApproval"))
-      setTimeout(() => cursor.respond(request.id, { decision: "accept" }), cursorLimitMs + STALL_MS * 2);
+    const asksQuestion = request.method === "item/tool/requestUserInput";
+    if (asksQuestion) questionThread = getString(request.params, "threadId");
+    if (asksQuestion || request.method.endsWith("/requestApproval"))
+      setTimeout(
+        () => cursor.respond(request.id, asksQuestion ? { answers: {} } : { decision: "accept" }),
+        cursorLimitMs + STALL_MS * 2,
+      );
   };
   cursor.on("request", answerLate);
   const cursorThread = await startThread(cursor, { cwd: workspace });
   const cursorLongThread = await startThread(cursor, { cwd: workspace });
   const cursorAskThread = await startThread(cursor, { cwd: workspace });
-  const [cursorHang, cursorLong, cursorAsk] = await Promise.all([
+  const cursorQuestionThread = await startThread(cursor, { cwd: workspace });
+  const [cursorHang, cursorLong, cursorAsk, cursorQuestion] = await Promise.all([
     timed(() => runTurn(cursor, cursorThread, { text: "tool-hang", timeoutMs: TOOL_MS * 10 })),
     runTurn(cursor, cursorLongThread, { text: "tool" }),
     timed(() => runTurn(cursor, cursorAskThread, { text: "tool-ask", timeoutMs: TOOL_MS * 10 })),
+    timed(() => runTurn(cursor, cursorQuestionThread, { text: "tool-question", timeoutMs: TOOL_MS * 10 })),
   ]);
   cursor.off("request", answerLate);
   const cursorNext = await runTurn(cursor, cursorThread);
@@ -585,6 +597,10 @@ try {
     askStatus: cursorAsk.value.status,
     askReply: cursorAsk.value.reply,
     askElapsedMs: cursorAsk.elapsedMs,
+    questionStatus: cursorQuestion.value.status,
+    questionReply: cursorQuestion.value.reply,
+    questionElapsedMs: cursorQuestion.elapsedMs,
+    questionInOwnChat: questionThread === cursorQuestionThread,
   };
   assert.equal(cursorLong.status, "completed", "A silent Cursor step shorter than the limit still completes.");
   assert.equal(cursorHang.value.status, "failed", "A Cursor step that never ends fails the turn.");
@@ -598,6 +614,10 @@ try {
   assert.ok(cursorAsk.elapsedMs > cursorLimitMs, "The approval waited longer than the open step limit.");
   assert.equal(cursorAsk.value.status, "completed", "A Cursor step that waits for the user stays open.");
   assert.equal(cursorAsk.value.reply, "asked", "The Cursor turn goes on after the user's answer.");
+  assert.equal(questionThread, cursorQuestionThread, "A Cursor question goes to the chat that asked it.");
+  assert.ok(cursorQuestion.elapsedMs > cursorLimitMs, "The question waited longer than the open step limit.");
+  assert.equal(cursorQuestion.value.status, "completed", "A Cursor question without a session ID keeps its turn open.");
+  assert.equal(cursorQuestion.value.reply, "answered", "The Cursor turn goes on after the answer to its question.");
 
   const stopThread = await startThread(client, { cwd: workspace });
   const stopping = timed(() => runTurn(client, stopThread, { text: "hang", timeoutMs: 30_000 }));
