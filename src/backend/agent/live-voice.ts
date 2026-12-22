@@ -521,7 +521,12 @@ export class LiveVoice {
         },
         onSuccess: (deliveryId) => {
           if (!session.threadId) return;
-          session.lastAsk = { words: new Set([words, requestWords(request)]), awaitingTranscript: !said, deliveryId };
+          const transcribed = heard.some((line) => line.role === "user" && requestWords(line.text) === words);
+          session.lastAsk = {
+            words: new Set([words, requestWords(request)]),
+            awaitingTranscript: !said && !transcribed,
+            deliveryId,
+          };
           session.updates.set(deliveryId, { since, texts: new Set(), said: new Set(), speech: new Map() });
           this.#answerSettled(session);
           if (waits && session.updates.has(deliveryId))

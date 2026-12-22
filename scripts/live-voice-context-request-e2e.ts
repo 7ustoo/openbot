@@ -637,12 +637,20 @@ try {
   assert.equal(delivered.length, failedDeliveries + 1);
   assert.equal(server.answers.length, failuresSpoken + 1);
   assert.equal(delivered.at(-1)?.shown, "Check my seat.");
-  server.userSays("Check my seat.");
-  server.voiceSays("Trying again.");
-  assert.equal(await server.speechAfter(() => server.handoff("cannot-find-announced", "Check my seat.")), failed);
-  server.handoff("cannot-find-announced-again", "Check my seat.");
-  assert.equal(delivered.length, failedDeliveries + 2);
-  assert.equal(delivered.at(-1)?.request, "Check my seat.");
+  for (const [index, announcement] of ["Trying again.", "One more time.", null].entries()) {
+    server.userSays("Check my seat.");
+    if (announcement) server.voiceSays(announcement);
+    const id = `cannot-find-announced-${index}`;
+    assert.equal(await server.speechAfter(() => server.handoff(id, "Check my seat.")), failed);
+    server.handoff(`${id}-again`, "Check my seat.");
+    assert.equal(delivered.length, failedDeliveries + 2 + index);
+    assert.equal(delivered.at(-1)?.request, "Check my seat.");
+  }
+  server.voiceSays("Checking.");
+  await server.speechAfter(() => server.handoff("late-transcript", "Check the gate."));
+  server.userSays("Check the gate.");
+  server.handoff("late-transcript-again", "Check the gate.");
+  assert.equal(delivered.length, failedDeliveries + 5);
 
   const finish = (turnId: string, text: string) => {
     answer = { success: true, text, turnId };
