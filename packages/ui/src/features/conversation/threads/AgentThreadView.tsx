@@ -878,7 +878,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   const codePreviewKind = useCodePreviewKind();
   const quotedName = (quoted: AgentMessage) =>
     quoted.meetSpeaker ?? t(quoted.author === "you" ? "chat.message.you" : "chat.message.agentFallback");
-  const searchedRow = (message: AgentMessage, matches: (text: string) => boolean) => {
+  const searchedText = (message: AgentMessage): string | boolean => {
     if (message.kind === "thinking") return false;
     if (message.kind !== undefined && message.kind !== "text") return true;
     if (message.body.trim() === "" || (message.attachments?.length ?? 0) > 0) return true;
@@ -887,13 +887,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const quoted = shownTeammateAnswer(referenced(message));
     if ([message, quoted].some((shown) => shown && drawsOtherText(shown.body, codePreviewKind))) return true;
     const quote = quoted && { name: quotedName(quoted), body: quoted.body };
-    return matches(threadRowText(shownTeammateAnswer(message) ?? message, quote, t));
+    return threadRowText(shownTeammateAnswer(message) ?? message, quote, t);
   };
+  const searchedTexts = createMemo(() => (props.searchedText ? shownRows().map(searchedText) : []));
   const searchedRows = createMemo(() => {
     const matches = props.searchedText;
-    const searched = matches
-      ? shownRows().flatMap((message, index) => (searchedRow(message, matches) ? [index] : []))
-      : [];
+    const searched = searchedTexts().flatMap((text, index) =>
+      (typeof text === "string" ? matches?.(text) : text) ? [index] : [],
+    );
     const indexes = shownIndexById();
     const kept = [...drawnKeepIds()].flatMap((id) => indexes.get(id) ?? []);
     return [...new Set([...searched, ...kept])].sort((left, right) => left - right);
