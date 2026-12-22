@@ -520,6 +520,7 @@ export class RemoteScreenGateway {
         () =>
           Effect.gen({ self: this }, function* () {
             this.#startingSessions -= 1;
+            this.#endIdleDisplayHold();
             if (this.#sessions.size === 0 && !this.#setupCheck && this.#startingSessions === 0)
               yield* this.#stopRuntime();
           }),
@@ -551,7 +552,8 @@ export class RemoteScreenGateway {
     this.#releaseDisplayHold = release;
   }
 
-  #endDisplayHold(): void {
+  #endIdleDisplayHold(): void {
+    if (this.#sessions.size > 0 || this.#startingSessions > 0) return;
     const release = this.#releaseDisplayHold;
     this.#releaseDisplayHold = null;
     release?.();
@@ -989,6 +991,7 @@ export class RemoteScreenGateway {
       session.clientSocket?.close(4403, reason);
       session.upstreamSocket?.close();
       this.#audit(session, "ended", reason);
+      this.#endIdleDisplayHold();
       if (this.#sessions.size === 0 && !this.#setupCheck && this.#startingSessions === 0) yield* this.#stopRuntime();
     },
     (operation) => this.#provide(operation),
@@ -1105,7 +1108,6 @@ export class RemoteScreenGateway {
   }
 
   readonly #stopRuntime = Effect.fn("RemoteScreenGateway.stopRuntime")(function* (this: RemoteScreenGateway) {
-    if (this.#sessions.size === 0 && this.#startingSessions === 0) this.#endDisplayHold();
     if (this.#runtimeStopping) return yield* Fiber.join(this.#runtimeStopping);
     const runtime = this.#runtime;
     this.#runtime = null;

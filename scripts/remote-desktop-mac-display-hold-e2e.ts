@@ -22,7 +22,11 @@ const DISPLAY = { id: "1", label: "Primary display", width: 1920, height: 1080, 
 
 type HostEvent = "hold" | "wake" | "release" | "hold-ended" | "runtime-start" | "runtime-stop" | "confirm-wait";
 
-async function startMacHost(name: string, screenLocked: (events: readonly HostEvent[]) => boolean) {
+async function startMacHost(
+  name: string,
+  screenLocked: (events: readonly HostEvent[]) => boolean,
+  runtimeStopped: Promise<void>,
+) {
   const events: HostEvent[] = [];
   const holdEndCallbacks: Array<() => void> = [];
   const runtimeExits: Array<() => void> = [];
@@ -77,7 +81,11 @@ async function startMacHost(name: string, screenLocked: (events: readonly HostEv
           };
         }),
       selectDisplay: () => Effect.void,
-      stop: () => Effect.sync(() => void events.push("runtime-stop")),
+      stop: () =>
+        Effect.promise(() => {
+          events.push("runtime-stop");
+          return runtimeStopped;
+        }),
     }),
   });
   let sessionCount = 0;
@@ -93,6 +101,7 @@ async function startMacHost(name: string, screenLocked: (events: readonly HostEv
       }),
     );
   };
+  const checkSetup = () => runCauseEffect(gateway.checkSetup());
   const closeSession = (id: string) => runCauseEffect(gateway.closeSession(id));
   const endHoldEarly = () => holdEndCallbacks.at(-1)?.();
   const close = async () => {
@@ -103,6 +112,7 @@ async function startMacHost(name: string, screenLocked: (events: readonly HostEv
   return {
     events,
     createSession,
+    checkSetup,
     closeSession,
     endHoldEarly,
     exitRuntime,
@@ -117,8 +127,12 @@ async function until(condition: () => boolean): Promise<void> {
 }
 
 const hosts: Array<Awaited<ReturnType<typeof startMacHost>>> = [];
-const host = async (name: string, screenLocked: (events: readonly HostEvent[]) => boolean) => {
-  const started = await startMacHost(name, screenLocked);
+const host = async (
+  name: string,
+  screenLocked: (events: readonly HostEvent[]) => boolean,
+  runtimeStopped = Promise.resolve(),
+) => {
+  const started = await startMacHost(name, screenLocked, runtimeStopped);
   hosts.push(started);
   return started;
 };
@@ -185,6 +199,19 @@ try {
   const afterStartedClose = [...exitWhileStarting.events];
   assert.equal(afterStartedClose.filter((event) => event === "release").length, 1);
 
+  let finishRuntimeStop: () => void = () => undefined;
+  const runtimeStopped = new Promise<void>((resolveStopped) => {
+    finishRuntimeStop = resolveStopped;
+  });
+  const setupStopping = await host("refused-while-setup-stops", () => true, runtimeStopped);
+  const setup = setupStopping.checkSetup();
+  await until(() => setupStopping.events.includes("runtime-stop"));
+  await assert.rejects(setupStopping.createSession());
+  const afterSetupRefusal = [...setupStopping.events];
+  finishRuntimeStop();
+  await setup;
+  assert.deepEqual(afterSetupRefusal, ["runtime-start", "runtime-stop", "hold", "wake", "release"]);
+
   const report = {
     sleepingUnlocked: { whileOpen, afterClose },
     overlapping: { afterFirstClose, afterLastClose },
@@ -192,6 +219,7 @@ try {
     locked: { refusal: lockedResult, events: afterLockedRefusal },
     unlocksAfterWake: { events: afterWake },
     runtimeExitWhileStarting: { afterRuntimeExit, afterStartedClose },
+    refusedWhileSetupStops: { events: afterSetupRefusal },
   };
   await writeFile(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
   logger.info("Remote desktop macOS display hold E2E passed.", { report: join(OUT, "report.json") });

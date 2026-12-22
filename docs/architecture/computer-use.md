@@ -621,8 +621,8 @@ interrupt another member's session to start a test.
 On a macOS host, each remote desktop session request first starts one shared display hold,
 `/usr/bin/caffeinate -d -w <OpenBot pid>` (`caffeinateDisplayHold`, the same hold as Computer Use),
 and runs `/usr/bin/caffeinate -u -t 5` to turn on a display that sleeps. `-d` keeps the display on
-until no session is open or starting: the gateway ends it when it stops the runtime after the last
-session closes, after a refused or failed start, and at shutdown. A runtime exit while another
+until no session is open or starting: the gateway ends it after the last session closes, after a
+refused or failed start, and at shutdown, also while a setup check runs. A runtime exit while another
 request still starts keeps the hold. Before, the host woke the display only when macOS reported the
 session as locked, and only for 5 seconds. A display that idle-sleeps with no screen lock is not
 locked, and Sunshine then stalls in the VideoToolbox encoder probe and does not start (#33327). Upstream
