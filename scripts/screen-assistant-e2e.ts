@@ -10,7 +10,11 @@ import { sourceText } from "@openbot/i18n/source";
 import { redactSecrets } from "@openbot/logging";
 import { Effect } from "effect";
 import { screenInkSnapshot } from "../src/backend/agent/screen-assistant-ink";
-import { screenAssistantModel, screenAssistantPrompt } from "../src/backend/agent/screen-assistant-model";
+import {
+  CLICK_RESPONSE_FORMAT,
+  screenAssistantModel,
+  screenAssistantPrompt,
+} from "../src/backend/agent/screen-assistant-model";
 import { redactMcpValues } from "../src/backend/mcp-redaction";
 import { RemoteComputerUse } from "../src/main/client-computer-use";
 import { CuaDriverActionTap } from "../src/main/cua-driver-action-tap";
@@ -3150,9 +3154,11 @@ try {
     ["Frost"],
   );
   const editPrompt = requests.at(-1) ?? "";
-  assert.match(screenAssistantPrompt("codex", editPrompt), /\[kind,x,y,text\] for a label/u);
-  assert.match(screenAssistantPrompt("claude", editPrompt), /\{kind:"label",x,y,text\}/u);
-  checked("A short edit batch draws a path, line and label in the document. Claude keeps the original edit format.");
+  for (const provider of ["codex", "claude"] as const)
+    assert.match(screenAssistantPrompt(provider, editPrompt), /\[kind,x,y,text\] for a label/u);
+  checked(
+    "A short edit batch draws a path, line and label in the document. Codex and Claude get the short edit format.",
+  );
   for (const [length, segments] of [
     [240, 16],
     [140, 16],
@@ -3719,6 +3725,10 @@ try {
   checked("Revocation during a capture or a decision cancels the request and its queue");
   const controlPrompts = requests.filter((prompt) => prompt.includes('"control":true'));
   assert.ok(controlPrompts.length > 0);
+  const clickPrompts = requests.filter((prompt) => prompt.startsWith(`${CLICK_RESPONSE_FORMAT}\n`));
+  assert.ok(clickPrompts.length > 0);
+  for (const prompt of clickPrompts) assert.equal(screenAssistantPrompt("claude", prompt), prompt);
+  checked("Claude keeps the object format for one click");
   for (const prompt of requests)
     for (const provider of ["codex", "claude"] as const) {
       const sent = redactMcpValues(screenAssistantPrompt(provider, prompt), ["private-value"], redactSecrets);

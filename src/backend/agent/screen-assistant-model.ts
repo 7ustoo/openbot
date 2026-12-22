@@ -65,6 +65,7 @@ const editChoices = [
 ];
 
 const pointer = object({ kind: kind("pointer"), id: string, ...position });
+const shortRow = { type: "array", items: {} };
 
 export const SCREEN_ASSISTANT_OUTPUT = object(
   {
@@ -82,7 +83,7 @@ export const SCREEN_ASSISTANT_OUTPUT = object(
     size: integer,
     color: string,
     clear: { type: "boolean" },
-    marks: { type: "array", items: { anyOf: [drawing, pointer] } },
+    marks: { type: "array", items: { anyOf: [drawing, pointer, shortRow] } },
     remove: strings,
     actions: { type: "array", items: { anyOf: actionChoices } },
     clicks: { type: "array", items: integer },
@@ -97,7 +98,7 @@ export const SCREEN_ASSISTANT_OUTPUT = object(
         { line: string, arrow: string, text: string, rectangle: string, diamond: string, ellipse: string },
         [],
       ),
-      items: { type: "array", items: { anyOf: editChoices } },
+      items: { type: "array", items: { anyOf: [...editChoices, shortRow] } },
     }),
   },
   ["mode"],
@@ -137,9 +138,10 @@ const shortClickFormat =
   'For one click, return only a JSON array with four elements in order. Start with "done" for a safe click or "confirm" for a consequential click, then numeric x, numeric y and a short specific summary.';
 
 export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt: string): string {
-  if (provider !== "codex") return prompt;
+  if (provider !== "codex" && provider !== "claude") return prompt;
   if (prompt.startsWith(`${MARK_RESPONSE_FORMAT}\n`))
     return shortMarkFormat + prompt.slice(MARK_RESPONSE_FORMAT.length).replace(EDIT_RESPONSE_FORMAT, shortEditFormat);
+  if (provider === "claude") return prompt;
   if (prompt.startsWith(`${POINT_RESPONSE_FORMAT}\n`))
     return shortPointFormat + prompt.slice(POINT_RESPONSE_FORMAT.length);
   if (prompt.startsWith(`${CLICK_RESPONSE_FORMAT}\n`))

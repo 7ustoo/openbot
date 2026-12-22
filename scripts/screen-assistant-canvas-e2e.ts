@@ -7,11 +7,8 @@ import { translateFor } from "@openbot/i18n";
 import { sourceText } from "@openbot/i18n/source";
 import { redactSecrets } from "@openbot/logging";
 import { Effect } from "effect";
-import {
-  SCREEN_ASSISTANT_OUTPUT,
-  screenAssistantPrompt,
-  withAssistantImage,
-} from "../src/backend/agent/screen-assistant-model";
+import { formattedScreenAnswer } from "../src/backend/agent/screen-answer-format";
+import { screenAssistantPrompt, withAssistantImage } from "../src/backend/agent/screen-assistant-model";
 import type { RemoteComputerUse } from "../src/main/client-computer-use";
 import { readWindows } from "../src/main/computer-use-target-window";
 import type { CuaDriverDaemonClient } from "../src/main/cua-driver-daemon-client";
@@ -327,14 +324,16 @@ export async function testCanvas(
             assert.ok(image && report.requests <= 8);
             const start = performance.now();
             const answer = yield* withAssistantImage(image, (paths) =>
-              live.clients.generate(
-                provider,
-                model,
-                redactSecrets(screenAssistantPrompt(provider, prompt)),
-                undefined,
-                paths,
-                SCREEN_ASSISTANT_OUTPUT,
-                "screen",
+              formattedScreenAnswer(provider, (schema) =>
+                live.clients.generate(
+                  provider,
+                  model,
+                  redactSecrets(screenAssistantPrompt(provider, prompt)),
+                  undefined,
+                  paths,
+                  schema,
+                  "screen",
+                ),
               ),
             ).pipe(Effect.mapError(() => new Error("The model request failed.")));
             const text = redactSecrets(answer);

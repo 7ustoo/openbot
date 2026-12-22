@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, watch } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -7,9 +7,9 @@ import type { AgentModelOption } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { ProfileClients } from "../src/backend/agent/profile-clients";
 import type { GenerationObserver } from "../src/backend/agent/profile-generation";
+import { formattedScreenAnswer } from "../src/backend/agent/screen-answer-format";
 import { answerWithinLimit, isNoScreenAnswer } from "../src/backend/agent/screen-answer-limit";
 import { screenInkObserver } from "../src/backend/agent/screen-assistant-ink";
-import { SCREEN_ASSISTANT_OUTPUT } from "../src/backend/agent/screen-assistant-model";
 import { WarmGenerations } from "../src/backend/agent/warm-generations";
 import { ClaudeAgentClient } from "../src/backend/claude-client";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
@@ -28,12 +28,11 @@ const drawing = {
   summary: "Draw two boxes.",
   edits: {
     tools: { rectangle: "r" },
-    items: [
-      { kind: "rectangle", x: 100, y: 100, x2: 200, y2: 200 },
-      { kind: "rectangle", x: 300, y: 100, x2: 400, y2: 200 },
-    ],
+    items: [{ kind: "rectangle", x: 100, y: 100, x2: 200, y2: 200 }, ["rectangle", 300, 100, 400, 200]],
   },
 };
+const BROKEN = JSON.stringify(drawing).slice(0, -30);
+const WRONG = JSON.stringify({ summary: "Draw two boxes." });
 const standIn = `#!${process.execPath}
 const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
@@ -58,7 +57,8 @@ const close = () => {
 process.on("SIGTERM", close);
 process.stdin.on("end", close);
 log("start");
-if (process.env.CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING === "1") log("stream");
+const schema = process.env.CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING === "1";
+if (schema) log("schema");
 let used = false;
 const lines = require("node:readline").createInterface({ input: process.stdin });
 lines.on("line", (line) => {
@@ -79,16 +79,19 @@ lines.on("line", (line) => {
     setTimeout(start, 1_200);
     setTimeout(start, 1_900);
   }
-  const drawing = text === "REQUEST-drawing" ? ${JSON.stringify(drawing)} : null;
+  const broken = { "REQUEST-broken": ${JSON.stringify(BROKEN)}, "REQUEST-wrong": ${JSON.stringify(WRONG)} }[text];
+  const drawing = text === "REQUEST-drawing" || broken ? ${JSON.stringify(drawing)} : null;
+  const answer = drawing ?? { mode: "done", reply: text };
+  const written = schema ? "" : broken ?? (text === "REQUEST-fenced" ? "\`\`\`json\\n" + JSON.stringify(answer) + "\\n\`\`\`" : JSON.stringify(answer));
   if (drawing) {
     const stream = (event) => write({ type: "stream_event", event, uuid: randomUUID(), session_id, parent_tool_use_id: null });
     stream({ type: "message_start", message: { id: "msg_drawing", type: "message", role: "assistant", model: "claude-sonnet-5-6", content: [],
       stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } });
-    stream({ type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "toolu_drawing", name: "StructuredOutput", input: {} } });
-    for (const partial_json of JSON.stringify(drawing).match(/.{1,24}/g))
-      stream({ type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json } });
+    stream({ type: "content_block_start", index: 0, content_block: schema ? { type: "tool_use", id: "toolu_drawing", name: "StructuredOutput", input: {} } : { type: "text", text: "" } });
+    for (const part of (written || JSON.stringify(drawing)).match(/.{1,24}/g))
+      stream({ type: "content_block_delta", index: 0, delta: schema ? { type: "input_json_delta", partial_json: part } : { type: "text_delta", text: part } });
   }
-  setTimeout(() => write({ type: "result", subtype: "success", is_error: false, result: "", structured_output: drawing ?? { mode: "done", reply: text },
+  setTimeout(() => write({ type: "result", subtype: "success", is_error: false, result: written, ...(schema ? { structured_output: answer } : {}),
     uuid: randomUUID(), session_id, parent_tool_use_id: null, user_message_uuid: message.uuid, user_message_uuids: [message.uuid],
     terminal_reason: "completed", duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0,
     usage: { input_tokens: 1, output_tokens: 1 }, permission_denials: [] }), text === "REQUEST-instant" ? 0 : text === "REQUEST-thinking" ? 2_500 : ${ANSWER_MS});
@@ -119,13 +122,13 @@ async function until(ready: () => boolean, event = "event") {
   const look = () => {
     if (ready()) found.resolve();
   };
-  const watcher = watch(logPath, look);
+  const timer = setInterval(look, 20);
   signal.addEventListener("abort", () => found.reject(new Error(`Missing ${event}: ${events().join(", ")}`)));
   look();
   try {
     await found.promise;
   } finally {
-    watcher.close();
+    clearInterval(timer);
   }
 }
 
@@ -148,15 +151,20 @@ const createClient = () => {
 let owner = createClient();
 const warm = new WarmGenerations({ ownerFor: () => owner, createClient, profileClients: new ProfileClients() });
 const step = (request: string, selected = model, observe?: GenerationObserver) =>
-  Effect.runPromise(warm.generate("claude", selected, request, observe, [], SCREEN_ASSISTANT_OUTPUT, "screen"), {
-    signal: AbortSignal.timeout(10_000),
-  });
+  Effect.runPromise(
+    formattedScreenAnswer("claude", (schema) =>
+      warm.generate("claude", selected, request, observe, [], schema, "screen"),
+    ),
+    { signal: AbortSignal.timeout(10_000) },
+  );
 const limited = (request: string) =>
-  answerWithinLimit({
-    attempt: (observe) => warm.generate("claude", model, request, observe, [], SCREEN_ASSISTANT_OUTPUT, "screen"),
-    observe: () => undefined,
-    limits: LIMITS,
-  });
+  formattedScreenAnswer("claude", (schema) =>
+    answerWithinLimit({
+      attempt: (observe) => warm.generate("claude", model, request, observe, [], schema, "screen"),
+      observe: () => undefined,
+      limits: LIMITS,
+    }),
+  );
 const requested = () => events().filter((event) => event.startsWith("use ")).length;
 const unanswered = async (request: string) => {
   const failure = await Effect.runPromise(Effect.flip(limited(request)));
@@ -170,7 +178,7 @@ const check = (name: string, passed: boolean) => {
 
 let passed = false;
 try {
-  await Effect.runPromise(warm.prepareScreen(model, SCREEN_ASSISTANT_OUTPUT));
+  await Effect.runPromise(warm.prepareScreen(model, null));
   await seen("start 1");
   check("Preparation starts a Claude process and sends no input.", !events().includes("use 1"));
   assert.deepEqual(JSON.parse(await step("REQUEST-first")), { mode: "done", reply: "REQUEST-first" });
@@ -201,7 +209,19 @@ try {
   answered = true;
   assert.deepEqual(JSON.parse(drawn), drawing);
   assert.deepEqual(early.slice(0, 2), [1, 2]);
-  check("Claude streams each complete drawing item before its answer ends.", events().includes("stream 1"));
+  const schemas = () => events().filter((event) => event.startsWith("schema ")).length;
+  check("Claude streams each complete drawing item before its answer ends.", schemas() === 0);
+  const count = requested();
+  assert.deepEqual(JSON.parse(await step("REQUEST-fenced")), { mode: "done", reply: "REQUEST-fenced" });
+  check("A code fence around a good answer needs no second request.", requested() === count + 1 && schemas() === 0);
+  for (const request of ["REQUEST-broken", "REQUEST-wrong"]) {
+    const before = { requests: requested(), schemas: schemas() };
+    assert.deepEqual(JSON.parse(await step(request)), drawing);
+    check(
+      `Glide asks once more with the schema after ${request}.`,
+      requested() === before.requests + 2 && schemas() > before.schemas,
+    );
+  }
   await step("REQUEST-instant");
   const closing = events().filter((event) => event.startsWith("closing ")).length;
   const exited = events().filter((event) => event.startsWith("exit ")).length;

@@ -16,8 +16,8 @@ import { ModelCatalog } from "../src/backend/agent/model-catalog";
 import { ProfileClients } from "../src/backend/agent/profile-clients";
 import { startToolless, stopToolless } from "../src/backend/agent/profile-generation";
 import { serviceTierFields } from "../src/backend/agent/provider-models";
+import { formattedScreenAnswer } from "../src/backend/agent/screen-answer-format";
 import {
-  SCREEN_ASSISTANT_OUTPUT,
   screenAssistantModel,
   screenAssistantPrompt,
   withAssistantImage,
@@ -313,17 +313,19 @@ async function trial(
   const called = performance.now();
   const generation = Effect.result(
     withAssistantImage(screen ? picture.toString("base64") : undefined, (paths) =>
-      clients.generate(
-        provider,
-        model,
-        redactSecrets(screenAssistantPrompt(provider, prompt)),
-        (notification) => {
-          if (notification.method === "item/agentMessage/delta" && getString(notification.params, "delta"))
-            result.firstOutputMs ??= elapsed(start);
-        },
-        paths,
-        SCREEN_ASSISTANT_OUTPUT,
-        "screen",
+      formattedScreenAnswer(provider, (schema) =>
+        clients.generate(
+          provider,
+          model,
+          redactSecrets(screenAssistantPrompt(provider, prompt)),
+          (notification) => {
+            if (notification.method === "item/agentMessage/delta" && getString(notification.params, "delta"))
+              result.firstOutputMs ??= elapsed(start);
+          },
+          paths,
+          schema,
+          "screen",
+        ),
       ),
     ),
   ).pipe(
@@ -474,14 +476,16 @@ export async function testForm({
         const began = performance.now();
         stage = "model";
         const answer = yield* withAssistantImage(image, (paths) =>
-          clients.generate(
-            provider,
-            model,
-            redactSecrets(screenAssistantPrompt(provider, prompt)),
-            undefined,
-            paths,
-            SCREEN_ASSISTANT_OUTPUT,
-            "screen",
+          formattedScreenAnswer(provider, (schema) =>
+            clients.generate(
+              provider,
+              model,
+              redactSecrets(screenAssistantPrompt(provider, prompt)),
+              undefined,
+              paths,
+              schema,
+              "screen",
+            ),
           ),
         );
         const text = redactSecrets(answer);
@@ -804,14 +808,16 @@ export async function benchmarkQueue(
           }
           const called = performance.now();
           return withAssistantImage(image, (paths) =>
-            live.clients.generate(
-              provider,
-              model,
-              redactSecrets(screenAssistantPrompt(provider, prompt)),
-              undefined,
-              paths,
-              SCREEN_ASSISTANT_OUTPUT,
-              "screen",
+            formattedScreenAnswer(provider, (schema) =>
+              live.clients.generate(
+                provider,
+                model,
+                redactSecrets(screenAssistantPrompt(provider, prompt)),
+                undefined,
+                paths,
+                schema,
+                "screen",
+              ),
             ),
           ).pipe(
             Effect.map((text) => {

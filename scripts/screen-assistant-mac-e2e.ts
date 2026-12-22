@@ -11,11 +11,8 @@ import { redactSecrets } from "@openbot/logging";
 import { Effect } from "effect";
 import { load } from "koffi";
 import { generateTextWithoutTools } from "../src/backend/agent/profile-generation";
-import {
-  SCREEN_ASSISTANT_OUTPUT,
-  screenAssistantPrompt,
-  withAssistantImage,
-} from "../src/backend/agent/screen-assistant-model";
+import { formattedScreenAnswer } from "../src/backend/agent/screen-answer-format";
+import { screenAssistantPrompt, withAssistantImage } from "../src/backend/agent/screen-assistant-model";
 import { CodexAppServerClient } from "../src/backend/app-server-client";
 import { resolveCodexCli } from "../src/backend/cli";
 import { RemoteComputerUse } from "../src/main/client-computer-use";
@@ -210,15 +207,17 @@ async function chooseButton() {
   const answer = await run(
     withAssistantImage(jpeg.toString("base64"), (paths) => {
       temporary = paths[0];
-      return generateTextWithoutTools(
-        client,
-        model,
-        redactSecrets(screenAssistantPrompt(model.provider, prompt)),
-        () => false,
-        undefined,
-        "screen",
-        paths,
-        SCREEN_ASSISTANT_OUTPUT,
+      return formattedScreenAnswer(model.provider, (schema) =>
+        generateTextWithoutTools(
+          client,
+          model,
+          redactSecrets(screenAssistantPrompt(model.provider, prompt)),
+          () => false,
+          undefined,
+          "screen",
+          paths,
+          schema,
+        ),
       );
     }),
   );

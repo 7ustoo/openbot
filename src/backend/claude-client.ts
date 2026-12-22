@@ -413,6 +413,7 @@ interface ThreadConfig {
   shortPromptCache: boolean;
   profileGeneration: boolean;
   outputSchema: DynamicRecord | null;
+  streamAnswer: boolean;
   computerUse: boolean;
   channelTools: boolean;
   workspaceOnly: boolean;
@@ -3693,12 +3694,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           if (turn.modelStep === "idle") turn.modelStep = "reply";
           this.#closeThinkingBoundary(runtime);
           this.#bufferText(runtime, delta.text);
+          if (runtime.config.streamAnswer) this.#emitUnfinishedAnswer(runtime, event.index, delta.text);
         } else if (delta.type === "thinking_delta" && isString(delta.thinking)) {
           const turn = this.#outputTurn(runtime);
           if (turn.modelStep === "idle") turn.modelStep = "working";
           this.#appendThinking(runtime, this.#streamThinkingBlock(runtime, event.index, false), delta.thinking);
         } else if (delta.type === "input_json_delta" && isString(delta.partial_json)) {
-          this.#emitUnfinishedAnswer(runtime, `${runtime.streamMessage.id}:${event.index}`, delta.partial_json);
+          if (runtime.config.outputSchema) this.#emitUnfinishedAnswer(runtime, event.index, delta.partial_json);
         }
       }
       return;
@@ -4208,9 +4210,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     });
   }
 
-  #emitUnfinishedAnswer(runtime: ThreadRuntime, itemId: string, delta: string): void {
+  #emitUnfinishedAnswer(runtime: ThreadRuntime, index: unknown, delta: string): void {
     const turn = runtime.activeTurn;
-    if (!turn || !delta || !runtime.config.outputSchema) return;
+    if (!turn || !delta) return;
+    const itemId = `${runtime.streamMessage.id}:${index}`;
     this.emit("notification", {
       method: "item/agentMessage/delta",
       params: { threadId: runtime.id, turnId: turn.id, itemId, delta },
@@ -5354,6 +5357,7 @@ function readThreadConfig(params: unknown): ThreadConfig {
       isRecord(params) && params.profileGeneration === true && isDynamicRecord(params.outputSchema)
         ? params.outputSchema
         : null,
+    streamAnswer: isRecord(params) && params.profileGeneration === true && params.streamAnswer === true,
     computerUse: computerUseParam(params),
     channelTools: isRecord(params) && params.channelTools === true,
     workspaceOnly: isRecord(params) && params.workspaceOnly === true,

@@ -397,11 +397,11 @@ import {
 } from "./agent/routine-scheduler";
 import { localTimezone } from "./agent/routine-tools";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
+import { formattedScreenAnswer } from "./agent/screen-answer-format";
 import { answerWithinLimit, isNoScreenAnswer } from "./agent/screen-answer-limit";
 import { redactScreenAnswer, screenInkObserver } from "./agent/screen-assistant-ink";
 import {
   automaticScreenModel,
-  SCREEN_ASSISTANT_OUTPUT,
   SCREEN_ASSISTANT_PROVIDERS,
   screenAssistantModel,
   screenAssistantPrompt,
@@ -4106,14 +4106,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#stopping) return;
     if ("glide" in input) {
       const model = this.#glideModel(input);
-      if (model) yield* this.#warmGenerations.prepareScreen(model, SCREEN_ASSISTANT_OUTPUT);
+      if (model) yield* this.#warmGenerations.prepareScreen(model, null);
       return;
     }
     const agent = this.listAgents().find((candidate) => candidate.id === input.agentId);
     if (!agent) return;
     const { model, scope, separate } = this.#screenModel(agent, input);
-    if (model && (!separate || scope))
-      yield* this.#warmGenerations.prepareScreen(model, SCREEN_ASSISTANT_OUTPUT, scope);
+    if (model && (!separate || scope)) yield* this.#warmGenerations.prepareScreen(model, null, scope);
   }).bind(this);
 
   readonly screenAssistantStep = Effect.fn("AgentService.screenAssistantStep")(
@@ -4152,7 +4151,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         if (prefix !== undefined) preview?.(prefix);
       };
       const prompt = snapshot()(screenAssistantPrompt(provider, input.prompt));
-      const attempt = (paths: readonly string[], observe: GenerationObserver) => {
+      const attempt = (paths: readonly string[], observe: GenerationObserver, outputSchema: DynamicRecord | null) => {
         if (!current()) return Effect.fail(failed(sourceText("error.computerUse.assistantFailed")));
         if (!separate || scope)
           return this.#warmGenerations.generate(
@@ -4161,7 +4160,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             prompt,
             observe,
             paths,
-            SCREEN_ASSISTANT_OUTPUT,
+            outputSchema,
             "screen",
             scope,
             current,
@@ -4176,15 +4175,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             observe,
             "screen",
             paths,
-            SCREEN_ASSISTANT_OUTPUT,
+            outputSchema,
           ),
         );
       };
       const answer = yield* withAssistantImage(input.image, (paths) =>
-        answerWithinLimit({
-          attempt: (watched) => attempt(paths, watched),
-          observe,
-        }),
+        formattedScreenAnswer(provider, (outputSchema) =>
+          answerWithinLimit({
+            attempt: (watched) => attempt(paths, watched, outputSchema),
+            observe,
+          }),
+        ),
       ).pipe(
         Effect.mapError((failure) => {
           if (failure instanceof GenerationUsageLimitError)
