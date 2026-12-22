@@ -556,6 +556,11 @@ try {
       "The complete packet has the channel rules and facts",
       first.includes(CHANNEL_RULE) && Boolean(firstFacts.channel),
     );
+    pass(
+      "A channel turn gets the local time of the person's message",
+      first.includes("<openbot_local_time>\nLocal time of this message: "),
+      first.slice(0, 300),
+    );
     const channelThread = packets().find((entry) => entry.text === first)?.threadId;
     const channelStart = turnLogs().find(
       (entry) => entry.method === "thread/start" && entry.threadId === channelThread,
