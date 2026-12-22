@@ -2487,7 +2487,7 @@ export function createRemoteTeamPeer(
       ...baseCapabilities.filter(
         (capability) =>
           (options.conditionalReads || capability !== CONDITIONAL_READ_CAPABILITY) &&
-          (options.clientKind !== "phone" || capability !== TEAM_TURN_TRACE_CAPABILITY) &&
+          (options.clientKind === "web" || capability !== TEAM_TURN_TRACE_CAPABILITY) &&
           (wireSavings || !WIRE_SAVINGS_CAPABILITIES.has(capability)) &&
           (checksConnection ||
             state.hostCapabilities.includes(FILE_REQUEST_ID_CAPABILITY) ||
