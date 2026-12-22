@@ -5628,11 +5628,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #threadsWithShownWork(agent: AgentSummary): string[] {
-    return [...(agent.threadId ? [agent.threadId] : []), ...this.#tasks.threadIdsForAgent(agent.id)];
+    const openTasks = this.#tasks.openTaskIds(agent.id).flatMap((taskId) => this.#tasks.threadId(taskId) ?? []);
+    return [...(agent.threadId ? [agent.threadId] : []), ...openTasks];
   }
 
   #handedOverThreads(agent: AgentSummary): string[] {
-    return [...this.#threadsWithShownWork(agent), ...this.channels.store.contextThreadsForAgent(agent.id)];
+    return [
+      ...(agent.threadId ? [agent.threadId] : []),
+      ...this.#tasks.threadIdsForAgent(agent.id),
+      ...this.channels.store.contextThreadsForAgent(agent.id),
+    ];
   }
 
   readonly #continueStoppedWork = Effect.fn("AgentService.continueStoppedWork")(function* (
@@ -5642,7 +5647,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ) {
     for (const { externalSessionId, threadId } of sessions) {
       const work = this.#conversation.openClientFor(externalSessionId)?.unfinishedBackgroundWork?.(externalSessionId);
-      if (!work || work.length === 0) continue;
+      const taskId = this.#tasks.taskForThread(threadId);
+      if (!work?.length || (taskId && !this.#tasks.continuesStoppedWork(taskId))) continue;
       const continues = yield* this.#turn.continueStoppedWork(agentId, externalSessionId, work).pipe(
         Effect.catch((failure) =>
           Effect.sync(() => {
@@ -5654,8 +5660,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           }),
         ),
       );
-      const taskId = continues ? null : this.#tasks.taskForThread(threadId);
-      if (taskId) this.#tasks.backgroundWorkStopped(taskId);
+      if (taskId && !continues) this.#tasks.backgroundWorkStopped(taskId);
     }
   });
 

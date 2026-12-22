@@ -1078,6 +1078,11 @@ export class AgentTasks implements TaskLanes {
     yield* this.releaseHeldRequests(task);
   });
 
+  continuesStoppedWork(taskId: string): boolean {
+    const task = this.#store.task(taskId);
+    return task !== null && task.closedAt === null && task.workflowId === null;
+  }
+
   backgroundWorkStopped(taskId: string): void {
     const task = this.#store.task(taskId);
     if (!task || task.closedAt !== null || this.#mailbox.taskBusy(task.agentId, taskId)) return;

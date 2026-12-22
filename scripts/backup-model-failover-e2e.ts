@@ -2750,24 +2750,46 @@ try {
     });
   }
 
-  await check("an account change does not wait for background work in a channel", async () => {
-    const { agent, second } = await withSecondAccount("Channelwaiter");
-    const channelId = await assignChannelWork(agent.id, "Endless work", "switch-wait-forever: keep the build running.");
-    await completedChannelTask(channelId);
-    const [threadId] = service.channels.store.contextThreadsForAgent(agent.id);
-    assert.ok(threadId, "The channel has a thread for the agent.");
-    const session = database.listProviderSessions(threadId).find(({ state }) => state === "active");
-    assert.ok(session, "The channel thread has a session.");
-    await waitFor("the channel's background work", () =>
-      clients.some((client) => Effect.runSync(client.holdsBackgroundWork(session.externalSessionId))),
-    );
-    await runCauseEffect(service.updateAgent({ agentId: agent.id, providerAccountId: second.id }));
-    const moved = agentOf(agent.id);
-    assert.equal(moved.providerAccountId, second.id, "The change applies at once.");
-    assert.equal(moved.pendingRuntime, undefined, "No change waits.");
-    await restart();
-    return { providerAccountId: moved.providerAccountId };
-  });
+  for (const place of ["channel", "closed task"] as const) {
+    await check(`an account change does not wait for background work in a ${place}`, async () => {
+      const { agent, second } = await withSecondAccount(place === "channel" ? "Channelwaiter" : "Closedwaiter");
+      const text = "switch-wait-forever: keep the build running.";
+      const startIn = async () => {
+        if (place === "channel") {
+          await completedChannelTask(await assignChannelWork(agent.id, "Endless work", text));
+          return service.channels.store.contextThreadsForAgent(agent.id)[0];
+        }
+        const task = await runCauseEffect(service.startTask({ agentId: agent.id, text }));
+        await waitFor("the task turn to end", () => service.readTask(agent.id, task.id).messages.length > 1);
+        await waitFor("the task to be idle", () =>
+          service.listTasks(agent.id).tasks.some(({ id, state }) => id === task.id && state === "idle"),
+        );
+        await runCauseEffect(service.closeTask({ agentId: agent.id, taskId: task.id }));
+        return task.threadId;
+      };
+      const threadId = await startIn();
+      assert.ok(threadId, "The background work has a thread.");
+      const session = database.listProviderSessions(threadId).find(({ state }) => state === "active");
+      assert.ok(session, "The thread has a session.");
+      await waitFor("the background work", () =>
+        clients.some((client) => Effect.runSync(client.holdsBackgroundWork(session.externalSessionId))),
+      );
+      const before = turns().length;
+      await runCauseEffect(service.updateAgent({ agentId: agent.id, providerAccountId: second.id }));
+      const moved = agentOf(agent.id);
+      assert.equal(moved.providerAccountId, second.id, "The change applies at once.");
+      assert.equal(moved.pendingRuntime, undefined, "No change waits.");
+      assert.equal(mailbox.hasUnfinishedDelivery(agent.id), false, "No finished request goes back in the queue.");
+      const outcome = await send(agent.id, "hello after the change");
+      assert.equal(outcome.status, "completed", "The agent answers on the new account.");
+      const inputs = turns()
+        .slice(before)
+        .map((turn) => turn.input);
+      assert.ok(!inputs.some((input) => input.includes("Continue the unfinished task")), "Nothing runs again.");
+      await restart();
+      return { providerAccountId: moved.providerAccountId };
+    });
+  }
 
   await check("a refused sign-in skips a backup on the same account and shows the error", async () => {
     await restart();
