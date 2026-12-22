@@ -1800,6 +1800,7 @@ function customAgentChild(
     label: config.name,
     allowNoModels: true,
     discoveryCwd: () => folder ?? discoveryFolder(config.id),
+    skipsModelEfforts: folder !== null,
     redactValues: () => values,
     argv: config.args,
     env,
