@@ -153,9 +153,9 @@ try {
       });
       const parent = step()?.turnId;
       assert.ok(parent);
-      if (task === "early") {
-        await writeFile(join(root, "early-changed"), "changed");
-        await waitFor("the agent to say that the work still runs", async () =>
+      if (task === "early" || task === "again") {
+        await writeFile(join(root, `${task}-changed`), "changed");
+        await waitFor("the first wake", async () =>
           (await events()).some((e) => e.task === task && e.event === "wake"),
         );
         await runCauseEffect(workflows.sweep());
@@ -165,6 +165,7 @@ try {
       try {
         if (task === "stop") await runCauseEffect(workflows.stopRun(run.id));
         else if (task === "timeout") Date.now = () => now() + 31 * 60_000;
+        else if (task === "inside") Date.now = () => now() + 3 * 60_000;
         else await writeFile(join(root, task), "ready");
         await waitFor(`${task} to end`, async () => {
           await runCauseEffect(workflows.sweep());
@@ -184,15 +185,18 @@ try {
     const result = step();
     assert.ok(result);
     report.steps[task] = { status: result.status, output: result.output, error: result.error };
-    const failed = task === "silent" || task === "timeout";
+    const failed = ["silent", "pair", "inside", "timeout"].includes(task);
     assert.equal(result.status, task === "stop" ? "stopped" : failed ? "failed" : "done");
     if (failed) assert.equal(result.error, sourceText("error.workflow.backgroundNoText"));
     if (result.status === "done")
       assert.equal(result.output, wait ? "Image ready" : task === "answered" ? "Immediate" : "");
     const calls = (await events()).filter((e) => e.task === task);
     assert.equal(calls.filter((e) => e.event === "start").length, 1);
-    const expectsPrompt = ["delayed", "echo", "silent", "blank"].includes(task);
-    assert.equal(calls.filter((e) => e.event === "wake").length, task === "early" ? 2 : expectsPrompt ? 1 : 0);
+    const expectsPrompt = ["delayed", "echo", "silent", "pair", "inside", "blank"].includes(task);
+    assert.equal(
+      calls.filter((e) => e.event === "wake").length,
+      task === "early" || task === "again" ? 2 : expectsPrompt ? 1 : 0,
+    );
   }
   await check("delayed", true);
   await check("echo", true);
@@ -201,6 +205,9 @@ try {
   await check("blank", true);
   await check("stop", true);
   await check("silent", true);
+  await check("pair", true);
+  await check("again", true);
+  await check("inside", true);
   await check("empty", false);
   await check("quiet", false);
   await check("answered", false);

@@ -284,6 +284,10 @@ const ACP_STILL_RUNS_WAIT_MS = 10_000;
 
 const ACP_STILL_RUNS_MAX_WAIT_MS = 60_000;
 
+const ACP_QUIET_WORK_WAIT_MS = 2 * 60_000;
+
+const ACP_QUIET_WORK_MAX_WAIT_MS = 10 * 60_000;
+
 const ACP_OWN_REPLY_WAIT_MS = 30_000;
 
 const ACP_OWN_REPLY_SETTLE_MS = 3_000;
@@ -421,7 +425,8 @@ interface AcpTurn {
   userAnswered: Deferred.Deferred<void> | null;
   openbotToolCalls: number;
   awaitingCommands: boolean;
-  workflowWakes: number;
+  waitedForWorkflowText: boolean;
+  settledSubagents: number;
   commandReplyPending: boolean;
   answeredTextLength: number;
   lastResponse: { start: number; end: number; background: boolean };
@@ -653,8 +658,21 @@ function needsWorkflowText(turn: AcpTurn, response: PromptResponse): boolean {
   );
 }
 
-function stillRunsWait(replies: number): number {
-  return Math.min(ACP_STILL_RUNS_WAIT_MS * 2 ** (replies - 1), ACP_STILL_RUNS_MAX_WAIT_MS);
+interface WorkflowWait {
+  readonly deadline: number;
+  readonly earliestWake: number;
+  readonly latestWake: number;
+}
+
+function workflowWaitAfter(stillRunsReplies: number, deadline: number): WorkflowWait {
+  const now = Date.now();
+  const pause = ACP_STILL_RUNS_WAIT_MS * 2 ** (stillRunsReplies - 1);
+  const quiet = ACP_QUIET_WORK_WAIT_MS * 2 ** stillRunsReplies;
+  return {
+    deadline,
+    earliestWake: stillRunsReplies === 0 ? now : now + Math.min(pause, ACP_STILL_RUNS_MAX_WAIT_MS),
+    latestWake: now + Math.min(quiet, ACP_QUIET_WORK_MAX_WAIT_MS),
+  };
 }
 
 function markAnswered(turn: AcpTurn): void {
@@ -1755,7 +1773,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           turn.id !== getString(params, "expectedTurnId") ||
           turn.stopped ||
           turn.completing ||
-          turn.workflowWakes > 0 ||
+          turn.waitedForWorkflowText ||
           turn.stallCancel !== null ||
           turn.stoppedAtUsageLimit ||
           turn.userAnswered !== null ||
@@ -3320,7 +3338,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       userAnswered: null,
       openbotToolCalls: 0,
       awaitingCommands: false,
-      workflowWakes: 0,
+      waitedForWorkflowText: false,
+      settledSubagents: 0,
       commandReplyPending: false,
       answeredTextLength: 0,
       lastResponse: { start: 0, end: 0, background: false },
@@ -3471,7 +3490,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           response = providerResult(reply);
         }
         const running: string = response.stopReason === "end_turn" && !staleWake ? this.#backgroundCommands(turn) : "";
-        if (turn.workflowWakes > 0 && turn.text.trim() === WORK_STILL_RUNS_MARKER) {
+        if (turn.waitedForWorkflowText && turn.text.trim() === WORK_STILL_RUNS_MARKER) {
           stillRuns = true;
           stillRunsReplies += 1;
           this.#endMessage(turn);
@@ -3483,7 +3502,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           (stillRuns || this.#pendingSelfWakes(turn).subagents > 0);
         if (workflowWait) {
           workflowDeadline ??= Date.now() + ACP_BACKGROUND_WATCH_MS;
-          if (!stillRuns) turn.workflowWakes += 1;
+          turn.waitedForWorkflowText = true;
           this.#completeMessage(thread, turn, "commentary");
         } else {
           if (!running || thread.wakesAfterCommands) break;
@@ -3494,8 +3513,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         const wake = yield* this.#awaitSessionChange(
           thread,
           turn,
-          workflowWait ? workflowDeadline : undefined,
-          stillRuns ? Date.now() + stillRunsWait(stillRunsReplies) : 0,
+          workflowWait && workflowDeadline !== undefined
+            ? workflowWaitAfter(stillRunsReplies, workflowDeadline)
+            : undefined,
         );
         turn.awaitingCommands = false;
         if (thread.activeTurn !== turn || turn.completing) return;
@@ -3505,11 +3525,16 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         if (wake === "replied") {
           staleWake = this.#backgroundCommands(turn) === running;
           promptedAgain = true;
-          if (!workflowWait || !needsWorkflowText(turn, response)) continue;
+          if (!workflowWait) continue;
+          if (!needsWorkflowText(turn, response)) {
+            turn.settledSubagents += 1;
+            continue;
+          }
         }
         this.#reportPromptUsage(thread, turn, response);
         if (workflowWait) {
           stillRuns = false;
+          turn.settledSubagents += this.#pendingSelfWakes(turn).subagents;
           if (!turn.text.trim()) this.#endMessage(turn);
           turn.beforeWakeEcho = [];
         }
@@ -3665,7 +3690,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         turn.failureCause = "empty_answer";
         turn.providerError = textToolCallFailure;
       }
-      if (turn.workflowWakes > 0 && needsWorkflowText(turn, response)) {
+      if (turn.waitedForWorkflowText && needsWorkflowText(turn, response)) {
         turn.providerError = sourceText("error.workflow.backgroundNoText");
       }
       const status =
@@ -3816,33 +3841,36 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     this: AcpAgentClient,
     thread: AcpThread,
     turn: AcpTurn,
-    workflowDeadline?: number,
-    earliestWake = 0,
+    workflow?: WorkflowWait,
   ) {
-    const until = workflowDeadline ?? Date.now() + ACP_BACKGROUND_WATCH_MS;
+    const until = workflow?.deadline ?? Date.now() + ACP_BACKGROUND_WATCH_MS;
     let before: string | undefined;
     let changedAt: number | null = null;
     let first = true;
     while (Date.now() < until) {
-      if (!first || workflowDeadline === undefined) yield* Effect.sleep(ACP_BACKGROUND_POLL_MS);
+      if (!first || workflow === undefined) yield* Effect.sleep(ACP_BACKGROUND_POLL_MS);
       first = false;
       if (thread.activeTurn !== turn || turn.completing || turn.stopped) return "none";
-      if (workflowDeadline !== undefined && Date.now() >= workflowDeadline) return "none";
+      if (workflow && Date.now() >= workflow.deadline) return "none";
       if (turn.steerReplies.length > 0) return "steered";
       if (turn.ownReply !== "none") {
         if (!ownReplyQuiet(turn)) continue;
         return turn.ownReply === "reported" ? "changed" : "replied";
       }
+      if (workflow && Date.now() >= workflow.latestWake) return "changed";
       if (changedAt !== null) {
         if (Date.now() - changedAt >= ACP_OWN_REPLY_WAIT_MS) return "changed";
         continue;
       }
       const read = yield* Effect.result(this.#sessionUpdatedAt(thread));
       if (Result.isFailure(read)) continue;
-      if (read.success === null) return "none";
+      if (read.success === null) {
+        if (workflow) continue;
+        return "none";
+      }
       if (before !== undefined && read.success !== before) {
-        if (workflowDeadline !== undefined && turn.ownReply === "none") {
-          if (Date.now() < earliestWake) continue;
+        if (workflow && turn.ownReply === "none") {
+          if (Date.now() < workflow.earliestWake) continue;
           return "changed";
         }
         changedAt = Date.now();
@@ -4675,7 +4703,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           this.#replaceRetriedAttempt(thread, turn);
         }
       }
-      if (this.#flavor.streamAnswerBeforePromptReturns && text && !held && turn.workflowWakes === 0) {
+      if (this.#flavor.streamAnswerBeforePromptReturns && text && !held && !turn.waitedForWorkflowText) {
         if (!turn.text || released)
           this.emit("notification", {
             method: "item/started",
@@ -6066,7 +6094,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       const list = isRecord(item.arguments) ? item.arguments.Subagents : undefined;
       subagents += Array.isArray(list) && list.length > 0 ? list.length : 1;
     }
-    return { subagents: Math.max(0, subagents - turn.workflowWakes), timers };
+    return { subagents: Math.max(0, subagents - turn.settledSubagents), timers };
   }
 
   readonly #watchSelfWake = Effect.fn("AcpAgentClient.watchSelfWake")(function* (

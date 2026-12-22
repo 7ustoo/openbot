@@ -54,12 +54,24 @@ serveFakeAcpAgent({
           title: task === "timer" ? "schedule" : "invoke_subagent",
           kind: "other",
           status: "completed",
+          rawInput: task === "pair" ? { Subagents: [{ Name: "one" }, { Name: "two" }] } : {},
           rawOutput: null,
         });
       }
       peer.say(sessionId, task === "quiet" ? "[[no-update]]" : task === "answered" ? "Immediate" : "\n");
     } else if (text.includes("<openbot_background_wake>")) {
       const origin = sessions.get(sessionId);
+      const again = origin === "again" && !woken.has(sessionId);
+      if (again) {
+        peer.update(sessionId, {
+          sessionUpdate: "tool_call",
+          toolCallId: "second-child",
+          title: "invoke_subagent",
+          kind: "other",
+          status: "completed",
+          rawOutput: null,
+        });
+      }
       woken.add(sessionId);
       logEntry({ event: "wake", task: origin });
       if (origin === "echo") {
@@ -67,7 +79,14 @@ serveFakeAcpAgent({
         peer.update(sessionId, { sessionUpdate: "user_message_chunk", content: { type: "text", text } });
       }
       const stillRuns = origin === "early" && !finish(origin);
-      peer.say(sessionId, stillRuns ? WORK_STILL_RUNS_MARKER : origin === "silent" ? "\n" : "Image ready");
+      peer.say(
+        sessionId,
+        stillRuns
+          ? WORK_STILL_RUNS_MARKER
+          : again || ["silent", "pair", "inside"].includes(origin ?? "")
+            ? "\n"
+            : "Image ready",
+      );
     } else peer.say(sessionId, "Ready");
     peer.reply(request, { stopReason: "end_turn" });
   },
