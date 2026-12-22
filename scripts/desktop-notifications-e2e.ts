@@ -371,6 +371,29 @@ try {
     return { body: notification?.body };
   });
 
+  await step("A shown reply notifies at once, and the end of its turn does not notify again (#36041)", async () => {
+    await setLevel("all");
+    const from = shown.length;
+    const turn = (turnId: string) => ({ agentId, threadId: ids.threadId, turnId });
+    const completed = { type: "turn-completed", status: "completed", origin: "user" } as const;
+    desktop({ type: "reply-shown", ...turn("shown-1") });
+    assert.deepEqual(shownSince(from), [english("notification.finished")], "The shown reply did not notify at once.");
+    desktop({ ...completed, ...turn("shown-1") });
+    assert.equal(shown.length, from + 1, "The end of the same turn notified again.");
+    desktop({ type: "reply-shown", ...turn("shown-2") });
+    desktop({ ...completed, ...turn("shown-2"), continues: true });
+    desktop({ ...completed, ...turn("continued-2") });
+    assert.equal(shown.length, from + 3, "Continued work did not notify once more at its end.");
+    desktop({ ...completed, ...turn("plain-3") });
+    assert.equal(shown.length, from + 4, "A turn with no shown reply event did not notify at its end.");
+    focused = true;
+    desktop({ type: "reply-shown", ...turn("read-4") });
+    focused = false;
+    desktop({ ...completed, ...turn("read-4") });
+    assert.equal(shown.length, from + 4, "A reply that showed in the focused app notified later.");
+    return { bodies: shownSince(from) };
+  });
+
   await step("A check-in opens the main chat. Its private fallback opens Proactivity once", async () => {
     await setLevel("all");
     const from = shown.length;

@@ -2429,6 +2429,13 @@ try {
             event.type === "runtime-snapshot" && !event.snapshot.activeTurns.some((turn) => turn.agentId === agent.id),
         );
 
+      const turnEnds = () =>
+        current.events.flatMap((event) =>
+          (event.type === "reply-shown" || event.type === "turn-completed") && event.agentId === agent.id
+            ? [`${event.type}${event.type === "turn-completed" && event.continues ? " continues" : ""}`]
+            : [],
+        );
+      let ends = turnEnds().length;
       let mark = loggedTurns().length;
       let checks = loggedChecks().length;
       const gap = await send(
@@ -2445,6 +2452,7 @@ try {
       const checkStarted = Date.now();
       assert.equal(turnsSince(mark).length, 1, "Only the first turn ran.");
       assert.ok(shownDone(gap), "The request shows as done while the check runs.");
+      assert.deepEqual(turnEnds().slice(ends), ["reply-shown"], "The reply notifies before the check ends.");
       assert.ok(
         current.service.workingAgents().some((working) => working.id === agent.id),
         "The agent stays busy for restarts and settings while the check runs.",
@@ -2476,7 +2484,13 @@ try {
         "One continuation turn runs.",
       );
       assert.ok(turnsSince(mark)[1]?.text.includes("Fix b.ts."), "The note names the gap.");
+      assert.deepEqual(
+        turnEnds().slice(ends),
+        ["reply-shown", "turn-completed continues", "turn-completed"],
+        "The continued work notifies once more, at its end.",
+      );
 
+      ends = turnEnds().length;
       mark = loggedTurns().length;
       checks = loggedChecks().length;
       const done = await send(
@@ -2489,7 +2503,9 @@ try {
       );
       await waitFor("the second slow check", () => loggedChecks().length > checks);
       assert.ok(shownDone(done), "The request shows as done while the check runs.");
+      assert.deepEqual(turnEnds().slice(ends), ["reply-shown"], "The reply notifies before the check ends.");
       assert.equal(await settled(done), "completed");
+      assert.deepEqual(turnEnds().slice(ends), ["reply-shown", "turn-completed"]);
       assert.equal(turnsSince(mark).length, 1, "No continuation turn runs after a done verdict.");
       assert.equal(
         current.service.listQueue(agent.id).deliveries.find((delivery) => delivery.id === done)?.status,

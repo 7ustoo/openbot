@@ -412,6 +412,19 @@ try {
     },
   );
 
+  await step("a shown reply reaches the phone at once, and the end of its turn sends nothing more", async () => {
+    registerAndroid(true);
+    const from = sent.length;
+    const shownReply = { type: "reply-shown", agentId: AGENT_A, threadId: AGENT_A, turnId: "turn-shown" } as const;
+    events.emit("event", shownReply);
+    assert.deepEqual(await sendsUntil(ANDROID, from, `reply ${AGENT_A}`), [`reply ${AGENT_A}`]);
+    events.emit("event", reply(AGENT_A, "turn-shown"));
+    events.emit("event", reply(AGENT_B, "turn-plain"));
+    const said = await sendsUntil(ANDROID, from, `reply ${AGENT_B}`);
+    assert.deepEqual(said, [`reply ${AGENT_A}`, `reply ${AGENT_B}`]);
+    return { said };
+  });
+
   await step("a phone that comes back at once does not get the kept events", async () => {
     registerAndroid(false);
     const from = sent.length;

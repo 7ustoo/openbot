@@ -167,6 +167,20 @@ export function teammateTurnCompleted(event: AgentEvent): boolean {
   );
 }
 
+export function createReplyAlerts(): (serverId: string, event: AgentEvent) => AgentEvent | null {
+  const alertedTurns = new Map<string, string>();
+  return (serverId, event) => {
+    if (event.type !== "reply-shown" && event.type !== "turn-completed") return event;
+    const { agentId, threadId, turnId } = event;
+    const key = `${serverId}\n${agentId}`;
+    const alerted = alertedTurns.get(key) === turnId;
+    if (event.type === "turn-completed") return alerted && event.status === "completed" ? null : event;
+    if (alerted) return null;
+    alertedTurns.set(key, turnId);
+    return { type: "turn-completed", agentId, threadId, turnId, status: "completed", origin: "user" };
+  };
+}
+
 export function agentEventNeedsUser(event: AgentEvent): boolean {
   return event.type === "prompt" || event.type === "approval" || event.type === "browser-takeover-requested";
 }

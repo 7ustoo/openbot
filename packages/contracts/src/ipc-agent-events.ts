@@ -182,6 +182,7 @@ export type AgentEvent =
     }
   | { type: "turn-started"; agentId: string; threadId: string; turnId: string; origin?: AgentTurnOrigin }
   | AgentTurnCompletedEvent
+  | { type: "reply-shown"; agentId: string; threadId: string; turnId: string }
   | { type: "prompt-suggestion"; agentId: string; threadId: string; turnId: string; text: string }
   | { type: "thread-turn-completed"; taskId: string; routine: boolean; turn: AgentTurnCompletedEvent }
   | {
@@ -504,6 +505,8 @@ export function isAgentEvent(value: unknown): value is AgentEvent {
       );
     case "model-switch-error":
       return isModelSwitchErrorEvent(value);
+    case "reply-shown":
+      return isString(value.agentId) && isString(value.threadId) && isString(value.turnId);
     case "prompt-suggestion":
       return (
         isString(value.agentId) &&

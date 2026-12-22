@@ -50,6 +50,7 @@ import { type PromptSuggestionEvent, promptSuggestionEvent } from "./prompt-sugg
 import { type ProviderAccountsEvent, providerAccountsEvent } from "./provider-accounts-events-v1";
 import { type QuietTurnCompletedEvent, quietTurnEvent } from "./quiet-turn-v1";
 import { type RemoteChatContentEvent, remoteChatContentEvent } from "./remote-chat-content-v1";
+import { type ReplyShownEvent, replyShownEvent } from "./reply-shown-v1";
 import { routineCardTaskEvent, withRoutineCardThreadEvent } from "./routine-cards-v1";
 import { type RoutineFlowsEvent, routineFlowsEvent } from "./routine-flows-v1";
 import {
@@ -105,6 +106,7 @@ export type OptionalTeamEvent =
   | ModelSwitchErrorEvent
   | UsageLimitReachedEvent
   | PromptSuggestionEvent
+  | ReplyShownEvent
   | OpenBotCreditsEvent
   | ProviderAccountsEvent
   | SidebarPinsEvent
@@ -168,6 +170,7 @@ export function optionalTeamEvent(value: unknown, options?: OptionalTeamEventOpt
     modelSwitchErrorEvent(value) ??
     usageLimitReachedEvent(value) ??
     promptSuggestionEvent(value) ??
+    replyShownEvent(value) ??
     openBotCreditsEvent(value) ??
     providerAccountsEvent(value) ??
     sidebarPinsEvent(value) ??

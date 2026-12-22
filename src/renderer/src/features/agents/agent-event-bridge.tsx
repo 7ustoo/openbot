@@ -17,7 +17,7 @@ import {
 } from "@openbot/contracts/team-protocol/sync-collections";
 import { parseSyncName } from "@openbot/contracts/team-protocol/sync-v1";
 import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
-import { agentNotificationLevel } from "@openbot/team-client/agent-notifications";
+import { agentNotificationLevel, createReplyAlerts } from "@openbot/team-client/agent-notifications";
 import { reconcileQueuesWithRuntimeWork } from "@openbot/team-client/dynamic-island-coordinator";
 import { approvalIsCut } from "@openbot/team-client/runtime-attention";
 import { classifyFailure, type NotificationMetadata } from "@openbot/telemetry";
@@ -172,6 +172,12 @@ export function AgentEventBridge() {
     if (server.notificationsMuted) return "nothing";
     if (agentId === null) return server.notificationLevel;
     return agentNotificationLevel(server.notificationLevel, ownAgentLevels(), agentId);
+  };
+  const replyAlerts = createReplyAlerts();
+  const playReplySound = (event: AgentEvent) => {
+    const alert = replyAlerts(activeServerId(), event);
+    if (alert?.type !== "turn-completed" || platform.secondaryWindow) return;
+    if (soundLevel(alert.agentId) === "all") playCompletionSoundForAgentEvent(alert, agentList());
   };
   const playAgentEventSound = createAgentEventSounds(
     (agentId) =>
@@ -357,6 +363,9 @@ export function AgentEventBridge() {
         );
         if (soundLevel(event.agentId) === "all" && !platform.secondaryWindow) prepareCompletionSound();
         return;
+      case "reply-shown":
+        playReplySound(event);
+        return;
       case "turn-completed": {
         completedTurnByAgent.set(event.agentId, event.turnId);
         if (promptListRead !== "idle") endedDuringPromptListRead.add(`turn:${event.turnId}`);
@@ -416,8 +425,7 @@ export function AgentEventBridge() {
         );
         if (event.status === "completed") {
           if (!event.quiet) markReplyCompleted(event.agentId);
-          if (soundLevel(event.agentId) === "all" && !platform.secondaryWindow)
-            playCompletionSoundForAgentEvent(event, agentList());
+          playReplySound(event);
           if (!platform.secondaryWindow && !event.quiet && !event.continues) noteSocialFollowReplyCompleted();
         }
         return;

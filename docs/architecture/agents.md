@@ -1677,6 +1677,10 @@ describes the new rule for future requests. It also checks a reply that gives a 
 then says what the agent will do, unless the agent clearly names an immediate step. It can
 return a specific next step if a permitted method or an independent part of the task remains.
 A report of a block alone cannot authorize an action or start a retry.
+The main chat shows the reply as done before the check runs, and the `reply-shown` event starts its
+notification and sound at that moment (`createReplyAlerts`). The `turn-completed` event of the same
+turn comes after the check and does not notify again. When the check continues the work, the last
+turn of the request notifies once more. A client without `reply-shown-v1` notifies at `turn-completed`.
 A wide search has no natural end, because each new source counts as new work. When a turn of the
 request used a web search, a web page fetch or a search tool of an app (`isSearchTool`), the check
 gets a rule for this: the search is done when the agent names its sources and the last ones gave

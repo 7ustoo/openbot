@@ -4135,6 +4135,9 @@ export class TurnLifecycle {
           deliveries.map(({ delivery }) => delivery.id),
         );
         yield* this.#showDoneBeforeFinishCheck(agentId, snapshot, deliveries);
+        const firstTurnOfRequest = deliveries.every(({ planContinuation }) => planContinuation === undefined);
+        if (firstTurnOfRequest && !quiet)
+          this.#hooks.emit({ type: "reply-shown", agentId, threadId: publicThreadId, turnId });
       }
       const gap =
         proposed?.kind === "check" &&

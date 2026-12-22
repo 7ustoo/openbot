@@ -650,6 +650,7 @@ import {
   PROMPT_SUGGESTION_CODECS,
   PROMPT_SUGGESTION_ROUTES,
 } from "@openbot/contracts/team-protocol/prompt-suggestion-v1";
+import { REPLY_SHOWN_CAPABILITY } from "@openbot/contracts/team-protocol/reply-shown-v1";
 import {
   PROVIDER_ACCOUNT_CODE_CAPABILITY,
   PROVIDER_ACCOUNT_CODE_ROUTES,
@@ -24235,6 +24236,52 @@ try {
       {
         with: withCapability.events.filter(isLimitReached),
         without: withoutCapability.events.map((event) => event.type),
+      },
+    );
+  }
+
+  {
+    const turn = { agentId: "agent-ada", threadId: "agent-ada", turnId: "turn-shown" };
+    const replyShown = { type: "reply-shown" as const, ...turn };
+    const turnCompleted = {
+      type: "turn-completed" as const,
+      ...turn,
+      status: "completed",
+      origin: "user" as const,
+    };
+    const isReplyShown = (event: DynamicRecord) => event.type === "reply-shown";
+    const isTurnCompleted = (event: DynamicRecord) =>
+      event.type === "turn-completed" && event.turnId === turnCompleted.turnId;
+    const emitReplyShown = () => {
+      for (const listener of agentEventListeners) listener(replyShown);
+    };
+    const withCapability = await openEventSocket([REPLY_SHOWN_CAPABILITY]);
+    const withoutCapability = await openEventSocket(null);
+    let replyArrived = false;
+    for (let attempt = 0; attempt < 20 && !replyArrived; attempt += 1) {
+      emitReplyShown();
+      replyArrived = await withCapability.arrived(isReplyShown, 250);
+    }
+    emitReplyShown();
+    for (const listener of agentEventListeners) listener(turnCompleted);
+    const completedWith = await withCapability.arrived(isTurnCompleted, 5_000);
+    const completedWithout = await withoutCapability.arrived(isTurnCompleted, 5_000);
+    withCapability.socket.close();
+    withoutCapability.socket.close();
+    const endWith = withCapability.events.find(isTurnCompleted);
+    const endWithout = withoutCapability.events.find(isTurnCompleted);
+    check(
+      "a shown reply reaches only a client with reply-shown-v1, and the end of the turn stays the same for both",
+      replyArrived &&
+        withCapability.events.filter(isReplyShown).every((event) => isDeepStrictEqual(event, replyShown)) &&
+        completedWith &&
+        completedWithout &&
+        isDeepStrictEqual(endWith, endWithout) &&
+        !withoutCapability.events.some(isReplyShown),
+      {
+        with: withCapability.events.map((event) => event.type),
+        without: withoutCapability.events.map((event) => event.type),
+        endWithout,
       },
     );
   }

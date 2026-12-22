@@ -102,6 +102,7 @@ export type WebHostNotice = Extract<
       | "prompt"
       | "approval"
       | "browser-takeover-requested"
+      | "reply-shown"
       | "turn-completed"
       | "error"
       | "agent-input-resolved"
@@ -116,6 +117,7 @@ export type WebHostNotice = Extract<
 function isWebHostNotice(event: AgentEvent | TeamRealtimeEvent): event is WebHostNotice {
   return (
     agentEventCanNotify(event) ||
+    event.type === "reply-shown" ||
     event.type === "agent-input-resolved" ||
     event.type === "browser-takeover-resolved" ||
     event.type === "runtime-snapshot" ||

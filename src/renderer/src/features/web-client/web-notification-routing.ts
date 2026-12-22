@@ -12,6 +12,7 @@ import {
   agentEventAgentId,
   agentEventRequestThread,
   agentNotificationLevel,
+  createReplyAlerts,
   notificationRequestKey,
   settledRequestKeys,
   teammateTurnCompleted,
@@ -135,8 +136,11 @@ export function createWebNotificationRouting(options: {
     void levelsOf(hostId);
     void rulesOf(hostId, true);
   }
-  function notify(hostId: string, event: AgentEvent, agents: ClientAgentSummary[]): void {
-    if (event.type === "agent-access-changed") return;
+  const replyAlerts = createReplyAlerts();
+
+  function notify(hostId: string, received: AgentEvent, agents: ClientAgentSummary[]): void {
+    const event = replyAlerts(hostId, received);
+    if (!event || event.type === "agent-access-changed") return;
     if (event.type === "runtime-snapshot") {
       for (const key of settledRequestKeys(hostId, event.snapshot, waitingRequests)) waitingRequests.delete(key);
       withdrawSettledWebAgentNotifications(hostId, event.snapshot);

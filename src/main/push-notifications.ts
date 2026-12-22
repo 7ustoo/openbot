@@ -4,6 +4,7 @@ import {
   type AgentTaskReadState,
   type AgentTurnCompletedEvent,
   type ConversationMessage,
+  LOCAL_SERVER_ID,
   latestTurnAnswer,
   type NotificationRules,
   type ServerNotificationLevel,
@@ -31,6 +32,7 @@ import {
   agentEventCanNotify,
   agentEventRequestThread,
   agentNotificationLevel,
+  createReplyAlerts,
   notificationForAgentEvent,
   notificationForSignInWait,
   notificationForUsageLimit,
@@ -186,9 +188,11 @@ export class PushNotificationService {
     { agentIds: ReadonlySet<string>; threadIds: ReadonlySet<string>; until: number }
   >();
   readonly #awayAfterMs: number;
+  readonly #replyAlerts = createReplyAlerts();
   readonly #listener = (event: AgentEvent) => {
     this.#releaseAnswered(event);
-    Effect.runFork(this.#deliver(event).pipe(Effect.forkIn(this.#scope, { startImmediately: true })));
+    const alert = this.#replyAlerts(LOCAL_SERVER_ID, event);
+    if (alert) Effect.runFork(this.#deliver(alert).pipe(Effect.forkIn(this.#scope, { startImmediately: true })));
   };
   readonly #taskReportListener = (report: ShownTaskReport) => {
     const notice: TaskReportPushNotice = {
