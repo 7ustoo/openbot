@@ -9,16 +9,18 @@ export interface StickToBottom {
 }
 
 function takesText(target: EventTarget | null): boolean {
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+  if (target instanceof HTMLInputElement) return target.type !== "radio" && target.type !== "checkbox";
+  return target instanceof HTMLTextAreaElement;
 }
 
-function startsAutoscroll(event: PointerEvent): boolean {
-  return event.button === MIDDLE_BUTTON && event.target instanceof Element && !event.target.closest("a, button");
+function scrollsUp(event: KeyboardEvent): boolean {
+  if (event.key === "Tab") return true;
+  if (takesText(event.target)) return false;
+  return SCROLL_UP_KEYS.has(event.key) || (event.key === " " && event.shiftKey);
 }
 
 function watchReaderInput(list: HTMLElement) {
   let inputAt = Number.NEGATIVE_INFINITY;
-  let pointerHeld = false;
   const listening = new AbortController();
   const options = { passive: true, signal: listening.signal };
   const note = () => {
@@ -26,38 +28,11 @@ function watchReaderInput(list: HTMLElement) {
   };
   list.addEventListener("wheel", (event) => event.deltaY < 0 && note(), options);
   list.addEventListener("touchmove", note, options);
-  list.addEventListener("focusin", note, options);
-  window.addEventListener(
-    "keydown",
-    (event) => {
-      if (takesText(event.target)) return;
-      if (SCROLL_UP_KEYS.has(event.key) || (event.key === " " && event.shiftKey)) note();
-    },
-    options,
-  );
-  window.addEventListener(
-    "pointerdown",
-    (event) => {
-      pointerHeld = event.target instanceof Node && list.contains(event.target);
-    },
-    options,
-  );
-  window.addEventListener(
-    "pointerup",
-    (event) => {
-      pointerHeld = pointerHeld && startsAutoscroll(event);
-    },
-    options,
-  );
-  window.addEventListener(
-    "pointercancel",
-    () => {
-      pointerHeld = false;
-    },
-    options,
-  );
+  list.addEventListener("pointerdown", (event) => event.button === MIDDLE_BUTTON && note(), options);
+  window.addEventListener("pointermove", (event) => event.buttons !== 0 && note(), options);
+  window.addEventListener("keydown", (event) => scrollsUp(event) && note(), options);
   return {
-    recent: () => pointerHeld || performance.now() - inputAt < READER_INPUT_MS,
+    recent: () => performance.now() - inputAt < READER_INPUT_MS,
     forget: () => {
       inputAt = Number.NEGATIVE_INFINITY;
     },

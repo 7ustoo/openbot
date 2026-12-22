@@ -1,6 +1,6 @@
 export type ChatScrollView = "chat" | "channel";
 
-export interface ChatScrollScene {
+interface ChatScrollScene {
   addMessage: (own: boolean, text: string) => Promise<void>;
   streamText: (messageId: string, text: string) => void;
   openChat: (agentId: string) => void;
