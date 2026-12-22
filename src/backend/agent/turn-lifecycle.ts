@@ -7,6 +7,7 @@ import {
   type AgentStepActivity,
   type AgentSummary,
   agentProviderDescriptor,
+  agentStepActivity,
   type BrowserControlState,
   type BrowserTab,
   CONVERSATION_PLAN_ITEM_TYPE,
@@ -2725,9 +2726,10 @@ export class TurnLifecycle {
           this.#conversation.publicThreadId(agentId, threadId),
           turnId,
           detail,
-          null,
+          agentStepActivity(getString(params, "activity") ?? undefined),
           null,
           retry,
+          isRecord(params) && params.running === true,
         );
         return;
       }
@@ -5524,8 +5526,9 @@ export class TurnLifecycle {
     activity: AgentStepActivity | null = null,
     error: string | null = null,
     retry: TurnRetryWait | null = null,
+    writesCall = false,
   ): void {
-    const running = (this.#runningTurns.get(turnId)?.openTools.size ?? 0) > 0;
+    const running = writesCall || (this.#runningTurns.get(turnId)?.openTools.size ?? 0) > 0;
     this.#hooks.emit({
       type: "turn-progress",
       agentId,
