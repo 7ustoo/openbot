@@ -198,9 +198,15 @@ function guessedSpans(timed: readonly TimedStep[], lastEnd: number, labels: Trac
 function addToolWaits(spans: TraceSpan[], until: number, name: string): void {
   const steps = spans.filter((span) => span.parentId === "turn").sort((a, b) => a.start - b.start);
   let covered = Number.NEGATIVE_INFINITY;
+  let toolEndUnknown = false;
   for (const [index, span] of steps.entries()) {
     covered = Math.max(covered, span.end ?? until);
-    if (span.kind !== "tool" && span.kind !== "handoff") continue;
+    if (span.kind !== "tool" && span.kind !== "handoff") {
+      if (span.kind === "model" && span.icon !== "agent") toolEndUnknown = false;
+      continue;
+    }
+    if (span.durationMs === null) toolEndUnknown = true;
+    if (toolEndUnknown) continue;
     const end = steps[index + 1]?.start ?? until;
     if (end > covered)
       spans.push({ id: `wait:${span.id}`, parentId: "turn", name, kind: "waiting", start: covered, end });

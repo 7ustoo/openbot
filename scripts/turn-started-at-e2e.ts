@@ -546,12 +546,24 @@ try {
     const text = spans.find((row) => row.id === "text");
     assert.deepEqual([text?.start, text?.end], [Date.parse(start) + 3500, Date.parse(start) + 7000]);
     const waits = spans.flatMap((row) => (row.kind === "waiting" && row.end ? [row.end - row.start] : []));
-    assert.deepEqual(waits, [2800, 1000]);
+    assert.deepEqual(waits, [2800]);
+    const parallel = spansFor({
+      ...received,
+      trace: {
+        ...trace,
+        steps: [
+          { id: "open", kind: "tool", text: "Watch", startedAt: start, endedAt: null },
+          { id: "closed", kind: "tool", text: "List", startedAt: later(start, 100), endedAt: later(start, 300) },
+          { id: "final", kind: "message", startedAt: later(start, 8000), endedAt: later(start, 9000) },
+        ],
+      },
+    });
+    assert.ok(!parallel.some((row) => row.kind === "waiting"));
     const { trace: _trace, ...legacy } = received;
     const fallback = spansFor(legacy);
     assert.equal(fallback[0]?.modelRequests, undefined);
     assert.equal(fallback.find((row) => row.id === "read")?.durationMs, null);
-    assert.equal(fallback.find((row) => row.kind === "waiting")?.end, Date.parse(reply.createdAt));
+    assert.ok(!fallback.some((row) => row.kind === "waiting"));
     return { requests: spans[0]?.modelRequests, toolMs: tool.end - tool.start, waits };
   });
 
