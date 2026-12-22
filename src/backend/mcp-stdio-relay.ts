@@ -299,7 +299,11 @@ export const startStdioMcpRelay = Effect.fn("StdioMcpRelay.start")(function* (la
       const id = `openbot-${randomBytes(12).toString("hex")}`;
       const forget = () => {
         const removed = target.output.own.delete(id);
-        if (!target.output.own.size) target.output.transport?.forwardedRoots.clear();
+        if (!target.output.own.size) {
+          for (const [rootId, forwarded] of target.output.transport?.forwardedRoots ?? []) {
+            if (forwarded.call === null) target.output.transport?.forwardedRoots.delete(rootId);
+          }
+        }
         return removed;
       };
       target.output.own.set(id, (answer) => {
@@ -436,10 +440,17 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
     });
   };
   const answerRoots = (request: JSONRPCRequest) => {
-    const { own, pending } = output;
+    const { transport, own, pending } = output;
     if (own.size > 0 && pending.size === 0 && roots) {
       child.stdin?.write(serializeMessage({ jsonrpc: "2.0", id: request.id, result: { roots } }));
       return;
+    }
+    if (own.size === 0 && transport && output.handshake?.supportsRoots && pending.size === 1) {
+      const [call] = pending;
+      if (call?.[1] === "tools/call") {
+        void transport.send(request, { relatedRequestId: call[0] }).catch(() => refuseRoots(request));
+        return;
+      }
     }
     refuseRoots(request);
   };
@@ -479,12 +490,11 @@ function startServer(launch: StdioMcpLaunch, output: ServerOutput): ServerProces
           answerRoots(request);
           continue;
         }
-        if (output.own.size > 0 && output.pending.size === 0) forwardRoots(request);
-        else {
-          const [call] = output.pending;
-          if (output.handshake?.supportsRoots && call?.[1] === "tools/call") forwardRoots(request, call[0]);
-          else refuseRoots(request);
-        }
+        const [call] = output.pending;
+        const relatedCall =
+          output.handshake?.supportsRoots && output.pending.size === 1 && call?.[1] === "tools/call" ? call[0] : null;
+        if (output.handshake?.supportsRoots) forwardRoots(request, relatedCall);
+        else refuseRoots(request);
         continue;
       }
       if ((isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) && message.id !== undefined) {

@@ -27,11 +27,10 @@ lines.on("line", (line) => {
     const name = params?.name;
     if (name === "hang" || (name === "overlap" && !(typeof id === "string" && id.startsWith("openbot-")))) heldRoots.add(rootId);
     else sendRoots(rootId);
-    if (typeof id === "string" && id.startsWith("openbot-")) {
-      for (const heldId of heldRoots) {
-        heldRoots.delete(heldId);
-        sendRoots(heldId);
-      }
+  } else if (method === "notifications/flush") {
+    for (const heldId of heldRoots) {
+      heldRoots.delete(heldId);
+      sendRoots(heldId);
     }
   } else if (method === "notifications/cancelled") {
     for (const [rootId, callId] of calls) {
@@ -145,14 +144,16 @@ async function scenario(supportsRoots: boolean) {
     if (supportsRoots) {
       await owned("-32601");
       report.checks.push("Overlapping calls do not disclose the workspace");
+      assert.equal((await post({ method: "notifications/flush" })).status, 202);
+      await reply(stream);
     }
     const answer = await nextEvent(stream);
     assert.deepEqual(answer, {
       jsonrpc: "2.0",
       id: 0,
-      result: { content: [{ type: "text", text: "-32601" }] },
+      result: { content: [{ type: "text", text: supportsRoots ? JSON.stringify(providerRoots) : "-32601" }] },
     });
-    report.checks.push(supportsRoots ? "Provider without GET receives refusal" : "Provider without roots");
+    report.checks.push(supportsRoots ? "Provider without GET replies on POST" : "Provider without roots");
     if (!supportsRoots) return;
     const events = await openEvents();
     const { reader } = events;
@@ -176,12 +177,13 @@ async function scenario(supportsRoots: boolean) {
     const disconnectedRoot = await nextEvent(reader);
     assert.ok("method" in disconnectedRoot && disconnectedRoot.method === "roots/list" && "id" in disconnectedRoot);
     events.close();
+    await reply(disconnectedStream);
     assert.deepEqual(await nextEvent(disconnectedStream), {
       jsonrpc: "2.0",
       id: 3,
-      result: { content: [{ type: "text", text: "-32601" }] },
+      result: { content: [{ type: "text", text: JSON.stringify(providerRoots) }] },
     });
-    report.checks.push("Provider call gets refusal after GET closes");
+    report.checks.push("Provider call uses POST after GET closes");
     await owned(local);
     report.checks.push("OpenBot call after GET closes");
     const hanging = await post({ id: 4, method: "tools/call", params: { name: "hang", arguments: {} } });
