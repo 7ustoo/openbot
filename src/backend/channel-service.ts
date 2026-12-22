@@ -1270,7 +1270,7 @@ export class ChannelService {
       this.#channelFull(task.channelId, assignments) ||
       task.dependencies.some((id) => {
         const dependency = tasks.get(id);
-        return !dependency || !settled(dependency);
+        return !dependency || !settledFor(task, dependency);
       })
     );
   }
@@ -2198,13 +2198,13 @@ export class ChannelService {
     const byId = new Map(tasks.map((task) => [task.id, task]));
     let stored: Map<string, ChannelTask> | undefined;
     let heldStarts: Map<string, ChannelTaskWait> | undefined;
-    const dependencySettled = (id: string): boolean => {
+    const dependencySettled = (task: ChannelTask, id: string): boolean => {
       let dependency = byId.get(id);
       if (!dependency) {
         stored ??= new Map(this.store.tasks(channelId).map((task) => [task.id, task]));
         dependency = stored.get(id);
       }
-      return Boolean(dependency && settled(dependency));
+      return Boolean(dependency && settledFor(task, dependency));
     };
     return tasks.flatMap((task): ChannelTaskWait[] => {
       const agentId = task.ownerAgentId;
@@ -2216,7 +2216,7 @@ export class ChannelService {
         const held = heldStarts.get(task.id);
         return held ? [held] : [];
       }
-      if (task.dependencies.some((id) => !dependencySettled(id))) return [];
+      if (task.dependencies.some((id) => !dependencySettled(task, id))) return [];
       if (assignments.some((assignment) => assignment.agentId === agentId)) {
         const here = this.store.get(channelId);
         return [{ taskId: task.id, agentId, reason: "agent-busy", channelId: here.id, channelName: here.name }];
@@ -2529,8 +2529,38 @@ export class ChannelService {
     updates?: ChannelTask[],
     ending?: ChannelAssignment,
   ): ChannelTask[] {
-    const released = this.#releaseSkippedParents(tasks, assignments, updates, ending);
+    const unblocked = this.#cancelBehindSkippedTasks(tasks, assignments, updates ?? [], ending);
+    const released = this.#releaseSkippedParents(tasks, assignments, unblocked, ending, updates === undefined);
     return this.#cancelUnderSkippedRoots(tasks, assignments, released, ending);
+  }
+
+  #cancelBehindSkippedTasks(
+    tasks: ChannelTask[],
+    assignments: ChannelAssignment[],
+    updates: ChannelTask[],
+    ending?: ChannelAssignment,
+  ): ChannelTask[] {
+    const latest = new Map([...tasks, ...updates].map((task) => [task.id, task]));
+    const cancelled = [...latest.values()].filter((task) => task.state === "cancelled").map((task) => task.id);
+    if (!cancelled.length) return updates;
+    const assigned = new Set(
+      assignments.filter((item) => item.id !== ending?.id && activeAssignment(item)).map((item) => item.taskId),
+    );
+    const blocked = [...latest.values()].filter(
+      (task) => task.state === "queued" && task.dependencies.length > 0 && !assigned.has(task.id),
+    );
+    if (!blocked.length) return updates;
+    const changes = new Map(updates.map((task) => [task.id, task]));
+    for (const id of cancelled)
+      for (const task of blocked) {
+        if (latest.get(task.id)?.state !== "queued" || !task.dependencies.includes(id)) continue;
+        if (latest.get(id)?.parentTaskId === task.id || !this.hooks.cancelledRoutine?.(task)) continue;
+        const next = cancelSkippedTask(task);
+        latest.set(task.id, next);
+        changes.set(task.id, next);
+        cancelled.push(task.id);
+      }
+    return [...changes.values()];
   }
 
   #cancelUnderSkippedRoots(
@@ -2559,20 +2589,19 @@ export class ChannelService {
   #releaseSkippedParents(
     tasks: ChannelTask[],
     assignments: ChannelAssignment[],
-    updates?: ChannelTask[],
-    ending?: ChannelAssignment,
+    updates: ChannelTask[],
+    ending: ChannelAssignment | undefined,
+    recovering: boolean,
   ): ChannelTask[] {
-    const recovering = updates === undefined;
-    const candidates: string[] = [];
-    for (const task of updates ?? tasks) {
-      if (task.state === "waiting") candidates.push(task.id);
-      if (!recovering && task.parentTaskId) candidates.push(task.parentTaskId);
-    }
-    if (!candidates.length) return updates ?? [];
+    const candidates = (recovering ? [...tasks, ...updates] : updates)
+      .filter((task) => task.state === "waiting")
+      .map((task) => task.id);
+    for (const task of updates) if (task.parentTaskId) candidates.push(task.parentTaskId);
+    if (!candidates.length) return updates;
     const cancelledChild = (task: ChannelTask) => task.state === "cancelled" && task.parentTaskId !== null;
-    if (!updates?.some(cancelledChild) && !tasks.some(cancelledChild)) return updates ?? [];
+    if (!updates.some(cancelledChild) && !tasks.some(cancelledChild)) return updates;
     const current = new Map(tasks.map((task) => [task.id, task]));
-    const changes = new Map(updates?.map((task) => [task.id, task]));
+    const changes = new Map(updates.map((task) => [task.id, task]));
     const assigned = new Set<string>();
     const latest = new Map<string, ChannelAssignment>();
     for (const assignment of assignments) {
@@ -2593,10 +2622,10 @@ export class ChannelService {
       const dependencies: string[] = [];
       const ready = parent.dependencies.every((childId) => {
         const child = changes.get(childId) ?? current.get(childId);
-        if (!child || assigned.has(childId)) return false;
+        if (!child) return false;
         if (child.state === "cancelled")
           return child.parentTaskId === id && child.requestMessageId === parent.requestMessageId;
-        if (!settled(child)) return false;
+        if (assigned.has(childId) || !settled(child)) return false;
         dependencies.push(childId);
         return true;
       });
@@ -4683,6 +4712,10 @@ function settled(task: ChannelTask, state: string = task.state): boolean {
   return state === "completed" || (state === "failed" && isReplyTask(task));
 }
 
+function settledFor(task: ChannelTask, dependency: ChannelTask): boolean {
+  return settled(dependency) || (dependency.state === "cancelled" && dependency.parentTaskId === task.id);
+}
+
 function queuedTask(task: ChannelTask, revision: number): ChannelTask {
   return { ...task, revision, state: "queued", error: null };
 }
@@ -4720,9 +4753,10 @@ function progressesWithoutLiveWork(
     if (stopped(byId.get(task.rootTaskId))) return false;
     if (task.state !== "queued" && task.state !== "waiting") return false;
     const dependencies = task.dependencies.map((id) => byId.get(id));
-    if (dependencies.some((dependency) => !dependency || !progresses(dependency))) return false;
+    if (dependencies.some((dependency) => !dependency || !(settledFor(task, dependency) || progresses(dependency))))
+      return false;
     if (task.state === "queued") return !startWaitsForLimit(task);
-    return dependencies.some((dependency) => dependency && !settled(dependency));
+    return dependencies.some((dependency) => dependency && !settledFor(task, dependency));
   };
   return progresses;
 }

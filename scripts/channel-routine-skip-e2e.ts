@@ -48,6 +48,7 @@ const channelId = randomUUID();
 const errors: unknown[] = [];
 const checks: string[] = [];
 let limited = true;
+let leadLimited = false;
 const channels = new ChannelService(
   database,
   new MailboxStore(directory, join(directory, "shared"), database),
@@ -58,7 +59,7 @@ const channels = new ChannelService(
     schedule: () => {},
     interrupt: () => Effect.void,
     busy: (id) => id === "limited" && !limited,
-    usageLimited: (id) => id === "limited" && limited,
+    usageLimited: (id) => (id === "limited" && limited) || (id === "lead" && leadLimited),
     skipAtLimit: (task) => routines.skipAtLimit(task.channelId, task.requestMessageId),
     cancelledRoutine: (task) => routines.cancelledRun(task.channelId, task.requestMessageId),
     changed: (id) => routines.reconcile(id),
@@ -191,13 +192,19 @@ try {
     const lead = await start("lead");
     const parent = tasks().find((t) => t.state === "running" && t.ownerAgentId === "lead");
     assert(parent);
-    const assign = async (recipientAgentId: string, agentId = "lead", turnId = lead.turnId) => {
+    const assign = async (
+      recipientAgentId: string,
+      agentId = "lead",
+      turnId = lead.turnId,
+      dependencies: string[] = [],
+    ) => {
       const result = await runCauseEffect(
         channels.tool(channelId, agentId, turnId, randomUUID(), "channel_assign", {
           recipientAgentId,
           task: "Check status",
           expectedResult: "Status",
           sourceMessageIds: [parent.requestMessageId],
+          dependencies,
         }),
       );
       assert(result && typeof result === "object" && "accepted" in result && result.accepted, JSON.stringify(result));
@@ -317,6 +324,106 @@ try {
   await (await start("lead")).finish();
   assert.equal(channels.store.task(channelId, answered.parent.id)?.state, "completed");
   checks.push("A skip keeps a result that the subtask already posted");
+
+  const treeOf = (parent: ChannelTask) => tasks().filter((task) => task.rootTaskId === parent.id);
+  const statesOf = (parent: ChannelTask) => treeOf(parent).map((task) => [task.ownerAgentId, task.state]);
+  const skippedChild = (parent: ChannelTask) =>
+    until(() => treeOf(parent).find((task) => task.ownerAgentId === "limited" && task.state === "cancelled"));
+  const wake = async () => {
+    await runCauseEffect(channels.wake(channelId));
+    for (let turn = 0; turn < 50; turn++) await new Promise((done) => setImmediate(done));
+  };
+
+  for (const order of ["before", "after"] as const) {
+    limited = order === "before";
+    const late = await begin();
+    await late.assign("other");
+    const sibling = await start("other");
+    await late.assign("limited");
+    if (order === "after") {
+      await late.lead.finish();
+      limited = true;
+      await wake();
+    }
+    await skippedChild(late.parent);
+    if (order === "before") await late.lead.finish();
+    leadLimited = true;
+    await sibling.finish();
+    await until(() => (channels.store.task(channelId, late.parent.id)?.state === "cancelled" ? true : undefined));
+    const before = assignments().length;
+    leadLimited = false;
+    await wake();
+    assert.equal(assignments().length, before, "A skipped run started again after the limit reset.");
+  }
+  checks.push("A lead that is also at its limit does not run late");
+
+  const both = await begin();
+  await both.assign("limited");
+  const skipped = await skippedChild(both.parent);
+  await both.assign("limited");
+  await both.assign("other", "lead", both.lead.turnId, [skipped.id]);
+  await both.lead.finish();
+  await wake();
+  limited = false;
+  await wake();
+  await runCauseEffect(channels.recover());
+  assert.deepEqual(statesOf(both.parent), [
+    ["lead", "cancelled"],
+    ["limited", "cancelled"],
+    ["limited", "cancelled"],
+    ["other", "cancelled"],
+  ]);
+  limited = true;
+  checks.push("A second limited subtask and a subtask that depends on the skipped one are also skipped");
+
+  const dependent = await begin();
+  await dependent.assign("limited");
+  const blocker = await skippedChild(dependent.parent);
+  await dependent.assign("other", "lead", dependent.lead.turnId, [blocker.id]);
+  await dependent.lead.finish();
+  assert.deepEqual(statesOf(dependent.parent), [
+    ["lead", "cancelled"],
+    ["limited", "cancelled"],
+    ["other", "cancelled"],
+  ]);
+  checks.push("A subtask that depends only on skipped work does not wait forever");
+
+  const overlap = await begin();
+  await overlap.assign("other");
+  const ending = await start("other");
+  await overlap.assign("worker");
+  await overlap.lead.finish();
+  const quick = await start("worker");
+  assert.equal(await runCauseEffect(channels.requeueForLimit(ending.deliveryId, true)), false);
+  await quick.finish();
+  const summary = await start("lead");
+  await ending.finish("failed");
+  await summary.finish();
+  assert.deepEqual(statesOf(overlap.parent), [
+    ["lead", "completed"],
+    ["other", "cancelled"],
+    ["worker", "completed"],
+  ]);
+  checks.push("A sibling that ends while the skipped turn ends still returns its result");
+
+  const resumed = await begin();
+  await resumed.assign("limited");
+  await skippedChild(resumed.parent);
+  await resumed.lead.finish("failed");
+  assert.equal(channels.store.task(channelId, resumed.parent.id)?.state, "failed");
+  await runCauseEffect(
+    channels.command(
+      { type: "resume", operationId: randomUUID(), channelId, taskId: resumed.parent.id, recipientAgentId: null },
+      { id: "member", name: "Owner" },
+    ),
+  );
+  const again = await start("lead");
+  await runCauseEffect(
+    channels.tool(channelId, "lead", again.turnId, randomUUID(), "channel_result", { text: "The status is good." }),
+  );
+  await again.finish();
+  assert.equal(channels.store.task(channelId, resumed.parent.id)?.state, "completed");
+  checks.push("A person can continue a failed lead whose subtask was skipped");
 
   channels.store.update({ ...channels.store.get(channelId), parallelLimit: 3 });
   for (const ending of ["finish", "limit", "continue", "wait", "backup", "recover"] as const) {
