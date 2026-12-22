@@ -821,6 +821,35 @@ try {
   assert.deepEqual(retryBeforeThanks, ["Check gate nine."], "Small talk does not replace a spoken retry.");
   await forgetHeldRetry();
 
+  for (const announcement of ["Okay.", null]) {
+    await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+    await nextRequest(() => {
+      server.once("delivery", () => {
+        answer = null;
+      });
+      handoff("Check gate nine.");
+      server.userSays("Never mind.");
+    });
+    const askedAnew = await deliveriesOf(() => {
+      server.userSays("Check gate nine.");
+      if (announcement) server.voiceSays(announcement);
+      handoff("Check gate nine.");
+      handoff("Check gate nine.");
+    });
+    assert.deepEqual(askedAnew, ["Check gate nine."], `The old request spoken anew is sent once: ${announcement}`);
+  }
+
+  await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
+  const chain = await deliveriesOf(() => {
+    for (const line of ["Try again.", "Never mind."]) {
+      server.userSays(line);
+      server.voiceSays("Okay.");
+      handoff("Check gate nine.");
+      handoff("Check gate nine.");
+    }
+  });
+  assert.deepEqual(chain, ["Try again.", "Never mind."], "A chain of failures never runs the old request.");
+
   const beforeCab = delivered.length;
   await failedRequest("Check gate nine.", () => server.userSays("Check gate nine."));
   handoff("Check gate nine.");
