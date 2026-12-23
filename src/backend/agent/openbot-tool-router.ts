@@ -4489,14 +4489,12 @@ export class OpenBotToolRouter {
     };
     const channelId = this.#channels.store.channelForThread(executionThreadId);
     if (!channelId) return postNeedsPerson(this.#mailbox.turnTrace(agentId, turnId, links));
-    const routineRun = yield* this.#channels
-      .routineRunPart(channelId, agentId, turnId)
-      .pipe(Effect.catch(() => Effect.succeed(null)));
-    if (routineRun) return false;
     const source = yield* this.#channels
-      .handoffSource(channelId, agentId, turnId)
-      .pipe(Effect.catch(() => Effect.succeed(null)));
-    return !source || postNeedsPerson(this.#mailbox.turnTrace(source.agentId, source.turnId, links, false));
+      .turnSource(channelId, agentId, turnId)
+      .pipe(Effect.catch(() => Effect.succeed({ kind: "unknown" as const })));
+    if (source.kind === "agent")
+      return postNeedsPerson(this.#mailbox.turnTrace(source.agentId, source.turnId, links, false));
+    return source.kind !== "routine";
   });
 
   #requestedByPerson(agentId: string, turnId: string, threadId: string): boolean {

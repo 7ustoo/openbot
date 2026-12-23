@@ -366,6 +366,10 @@ interface ToolArgs {
   title?: string;
   brief?: string;
   channelId?: string;
+  recipientAgentId?: string;
+  task?: string;
+  expectedResult?: string;
+  sourceMessageIds?: string[];
   __answer?: string;
   __wake?: string;
 }
@@ -572,7 +576,7 @@ try {
           name: "updates",
           title: "",
           instructions: "",
-          members: [{ agentId: editor.id }],
+          members: [{ agentId: editor.id }, { agentId: agent.id }],
           leadAgentId: editor.id,
         },
       },
@@ -584,7 +588,11 @@ try {
     callText("start_task", { title: "Digest", brief: postStep(first, { __answer: postStep(second) }) });
   const inWake = (update: string) => callText("messaging_list_places", { ...listPlaces, __wake: postStep(update) });
   const inChannel = (first: string, second: string) =>
-    callText("send_to_channel", { channelId, text: postStep(first, { __answer: postStep(second) }) });
+    callText("send_to_channel", {
+      channelId,
+      recipientAgentIds: [editor.id],
+      text: postStep(first, { __answer: postStep(second) }),
+    });
 
   await postsWithNoCard(
     "A task that a routine started, and the turn that gets its report, post with no card",
@@ -599,6 +607,68 @@ try {
     ["Routine channel update", "Routine result update"],
     () => runRoutine(planner.id, "Channel", inChannel("Routine channel update", "Routine result update")),
   );
+  const channelRoutine = async (textOf: (requestMessageId: string) => string) => {
+    const requestMessageId = randomUUID();
+    await runCauseEffect(
+      agents.channels.command(
+        {
+          type: "request",
+          operationId: randomUUID(),
+          channelId,
+          text: textOf(requestMessageId),
+          recipientAgentId: editor.id,
+          requestMessageId,
+          origin: { kind: "routine", routineId: "routine-e2e", routineName: "Channel digest", runId: randomUUID() },
+        },
+        PERSON,
+      ),
+    );
+    return requestMessageId;
+  };
+  const assignToWriter = (task: string) => (requestMessageId: string) =>
+    callText("channel_assign", {
+      recipientAgentId: agent.id,
+      task,
+      expectedResult: "The update is posted.",
+      sourceMessageIds: [requestMessageId],
+    });
+  await postsWithNoCard("A channel routine run posts with no card", ["Channel routine update"], () =>
+    channelRoutine(() => postStep("Channel routine update")),
+  );
+  await postsWithNoCard("A member that a channel routine run asked posts with no card", ["Member update"], () =>
+    channelRoutine(assignToWriter(postStep("Member update"))),
+  );
+  await waitsForCard(
+    "A person's reply to a member's part of a channel routine run shows the card",
+    "Reply update",
+    async () => {
+      const requestMessageId = await channelRoutine(assignToWriter("Read the notes."));
+      const memberAnswer = await waitFor("the member's answer", () => {
+        const part = agents.channels.store
+          .tasks(channelId)
+          .find((task) => task.parentTaskId !== null && task.sourceMessageIds.includes(requestMessageId));
+        return (
+          part?.state === "completed" &&
+          agents.channels.store.messages(channelId).find((message) => message.taskId === part.id)
+        );
+      });
+      await Promise.all([settled(), idle(editor.id)]);
+      await runCauseEffect(
+        agents.channels.command(
+          {
+            type: "send",
+            operationId: randomUUID(),
+            channelId,
+            text: postStep("Reply update"),
+            recipientAgentId: agent.id,
+            replyToMessageId: memberAnswer.id,
+            attachmentDraftIds: [],
+          },
+          PERSON,
+        ),
+      );
+    },
+  );
   await waitsForCard("A task that a person asked for shows the card", "Asked task update", () =>
     ask(callText("start_task", { title: "Asked digest", brief: postStep("Asked task update") })),
   );
@@ -606,7 +676,13 @@ try {
     ask(inWake("Asked wake update")),
   );
   await waitsForCard("A channel that a person asked through an agent shows the card", "Asked channel update", () =>
-    ask(callText("send_to_channel", { channelId, text: postStep("Asked channel update") })),
+    ask(
+      callText("send_to_channel", {
+        channelId,
+        recipientAgentIds: [editor.id],
+        text: postStep("Asked channel update"),
+      }),
+    ),
   );
   const lines = "First line\n\n- Second line";
   const longReason = await waitsForCard("A post with more than one line shows the card", lines, () =>

@@ -84,6 +84,7 @@ import {
   isChannelRoutineTool,
   PERSON_CANCEL_REQUIRED,
   PERSON_REQUEST_REQUIRED,
+  parentChain,
   requestPerson,
 } from "./channel-management";
 import { ChannelMemoryStore } from "./channel-memory-store";
@@ -204,6 +205,12 @@ function withoutFolders({ folders: _folders, ...channel }: Channel): Channel {
 function channelHandoffAuthorId(agentId: string): string {
   return `${CHANNEL_HANDOFF_AUTHOR_PREFIX}${agentId}`;
 }
+
+export type ChannelTurnSource =
+  | { kind: "person" }
+  | { kind: "routine" }
+  | { kind: "agent"; agentId: string; turnId: string }
+  | { kind: "unknown" };
 
 export function channelHandoffSenderAgentId(request: ChannelMessage): string | null {
   return request.author.kind === "member" && request.author.id.startsWith(CHANNEL_HANDOFF_AUTHOR_PREFIX)
@@ -3591,18 +3598,25 @@ export class ChannelService {
     };
   });
 
-  readonly handoffSource = Effect.fn("ChannelService.handoffSource")(function* (
+  readonly turnSource = Effect.fn("ChannelService.turnSource")(function* (
     this: ChannelService,
     channelId: string,
     agentId: string,
     turnId: string,
-  ) {
+  ): Effect.fn.Return<ChannelTurnSource, ChannelOperationError> {
     const { task, tasks } = yield* this.#runningTask(channelId, agentId, turnId);
-    const root = tasks.find((item) => item.id === task.rootTaskId);
-    const request = root ? yield* channelSync(() => this.store.message(channelId, root.requestMessageId)) : null;
-    const senderAgentId = request && channelHandoffSenderAgentId(request);
-    const senderTurnId = request && this.handoffTurnId(request.id);
-    return senderAgentId && senderTurnId ? { agentId: senderAgentId, turnId: senderTurnId } : null;
+    const root = tasks.find((item) => item.id === task.rootTaskId) ?? task;
+    return yield* channelSync((): ChannelTurnSource => {
+      const requestIds = parentChain(task, tasks).flatMap((item) => [item.requestMessageId, ...item.sourceMessageIds]);
+      if (requestIds.some((id) => requestPerson(this.store.message(channelId, id)))) return { kind: "person" };
+      const request = this.store.message(channelId, root.requestMessageId);
+      if (request?.author.kind === "member" && request.author.id.startsWith("routine:")) return { kind: "routine" };
+      const senderAgentId = request && channelHandoffSenderAgentId(request);
+      const senderTurnId = request && this.handoffTurnId(request.id);
+      return senderAgentId && senderTurnId
+        ? { kind: "agent", agentId: senderAgentId, turnId: senderTurnId }
+        : { kind: "unknown" };
+    });
   });
 
   readonly tool = Effect.fn("ChannelService.tool")(function* (
