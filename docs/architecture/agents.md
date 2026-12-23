@@ -2605,6 +2605,8 @@ The stop runs inside the delete gate, so no new message arrives and no waiting m
    also a turn that the provider started itself. It sends a stop that failed again after one second, and
    waits for the end of the work, at most 30 seconds. A message that a crash left open has no turn, so
    `BootRecovery.endOrphanedDeliveries` ends it, also when the provider is not available.
+   `ContextCompaction.stopAgent` stops a running compaction, and stops waiting for one that the provider
+   runs inside a request (Pi).
 3. The waiting messages are deleted together with the agent. When the work does not end in time, the
    agent and its waiting messages stay, and the user gets the "Stop the agent" error.
 4. After the delete, each agent whose request or handoff did not end gets one note that the agent was deleted

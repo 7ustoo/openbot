@@ -7459,6 +7459,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ).bind(this);
 
   #stopTurnsForDelete(agentId: string, stopped: Set<string>, inChannels: boolean): void {
+    this.#compaction.stopAgent(agentId);
+    this.#turn.endReportChecksOf(agentId);
     for (const [id, { activeTurnId: turnId, threadId }] of this.#conversation.activeSnapshots()) {
       if (id !== agentId || !turnId || stopped.has(turnId)) continue;
       if (!inChannels && this.#conversation.channelForThread(threadId) !== null) continue;

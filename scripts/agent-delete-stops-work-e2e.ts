@@ -104,6 +104,12 @@ const answer = (message) => {
       }, 200);
       return;
     }
+    case "thread/compact/start": {
+      const turnId = "compaction-" + process.pid + "-" + (++turns);
+      held.add(turnId);
+      log({ started: "COMPACTION", threadId: params.threadId, turnId });
+      return write({ id: message.id, result: {} }, { method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
+    }
     case "turn/interrupt": {
       if (fs.existsSync(logPath + ".failed-stop")) {
         fs.rmSync(logPath + ".failed-stop");
@@ -442,6 +448,25 @@ try {
     "A turn that the provider started itself in a channel is stopped",
     !exists(starter) && wasStopped("OWN-CHANNEL") && starterMs < CODEX_GIVES_UP_MS,
     `${starterMs} ms`,
+  );
+
+  const compactor = await createAgent("Compactor");
+  await runCauseEffect(agents.sendMessage({ agentId: compactor, text: "Hello." }));
+  await waitFor("the first answer", () =>
+    mailbox.listQueue(compactor).deliveries.some((delivery) => delivery.status === "completed"),
+  );
+  await runCauseEffect(agents.compactAgentContext(compactor));
+  await waitFor("the compaction to run", () => turnOf("COMPACTION"));
+  const compactorAt = Date.now();
+  const compactorDelete = await refusal(runCauseEffect(agents.deleteAgent(compactor, "delete", true)));
+  const compactorMs = Date.now() - compactorAt;
+  pass(
+    "A running compaction is stopped",
+    compactorDelete === "no refusal" &&
+      !exists(compactor) &&
+      wasStopped("COMPACTION") &&
+      compactorMs < CODEX_GIVES_UP_MS,
+    JSON.stringify({ compactorDelete, compactorMs }),
   );
 
   const locked = await createAgent("Locked");

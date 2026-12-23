@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS, type AgentContextState } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
+import { Effect } from "effect";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import type { AgentCliInfo } from "../src/backend/cli";
 import type { AppServerNotification, AppServerRequest, RequestId, ResponseDecoder } from "../src/backend/protocol";
@@ -51,6 +52,8 @@ interface ClientEvents {
   diagnostic: [message: string, origin?: DiagnosticOrigin];
 }
 
+let holdsCompactions = false;
+
 class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   readonly provider = "pi";
   readonly contextCompaction = "request";
@@ -86,6 +89,7 @@ class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   }
 
   request<T>(method: string, params: unknown, decoder: ResponseDecoder<T>, timeoutMs?: number) {
+    if (method === "thread/compact/start" && holdsCompactions) return Effect.never;
     switch (method) {
       case "account/read":
         return providerSync(() => decoder({ account: { type: "pi", email: null } }));
@@ -125,6 +129,7 @@ const report: {
     shownUsedTokens: number | null;
   };
   fullUsage?: { compactCommands: number; errors: AgentError[] };
+  deleteDuringCompaction?: { queuedBehindIt: number; error: string | null; durationMs: number };
   passed: boolean;
   failures: string[];
   error?: string;
@@ -227,6 +232,26 @@ try {
   };
   if (report.fullUsage.compactCommands !== 1)
     report.failures.push(`A full session got ${report.fullUsage.compactCommands} compact commands, not 1.`);
+
+  setContextTokens(1_000);
+  const doomed = await createAgent("Doomed");
+  setContextTokens(FULL_TOKENS);
+  holdsCompactions = true;
+  await runCauseEffect(agents.sendMessage({ agentId: doomed.id, text: "Fill the context." }));
+  await waitForProvider("the held compaction to run", () => contextState(doomed.id)?.compaction?.status === "running");
+  await runCauseEffect(agents.sendMessage({ agentId: doomed.id, text: "Wait behind it." }));
+  const queuedBehindIt = agents
+    .listQueue(doomed.id)
+    .deliveries.filter((delivery) => delivery.status === "queued").length;
+  const deleteStarted = Date.now();
+  const deleteError = await runCauseEffect(agents.deleteAgent(doomed.id, "delete", true)).then(
+    () => null,
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  );
+  report.deleteDuringCompaction = { queuedBehindIt, error: deleteError, durationMs: Date.now() - deleteStarted };
+  if (deleteError !== null || agents.listAgents().some((agent) => agent.id === doomed.id))
+    report.failures.push(`A delete during a compaction failed: ${deleteError}`);
+  if (queuedBehindIt !== 1) report.failures.push(`${queuedBehindIt} messages waited behind the compaction, not 1.`);
 
   report.passed = report.failures.length === 0;
 } catch (error) {
