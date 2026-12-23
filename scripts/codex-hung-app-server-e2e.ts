@@ -49,18 +49,20 @@ if (process.env.OPENBOT_FAKE_CODEX_HELPERS) {
   const { spawn } = require("node:child_process");
   const stay = "setInterval(() => {}, 1000);";
   const start = (code, env) =>
-    spawn(process.execPath, ["-e", code], { detached: true, stdio: ["pipe", "pipe", "ignore"], env: { PATH: process.env.PATH, ...env } });
+    spawn(process.execPath, ["-e", code], { detached: true, stdio: ["pipe", "pipe", "ignore"], env });
   const ready = (child) => new Promise((done) => child.stdout.once("data", (data) => done(String(data).trim())));
   const say = "console.log(process.pid);";
   const nested = "const child = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }); console.log(child.pid);";
-  const helper = start(nested + stay, {});
-  const stubborn = start("process.on('SIGTERM', () => {});" + say + stay, {});
-  const command = start(say + stay, { CODEX_THREAD_ID: "thread" });
-  const markedCommand = start(nested + stay, { OPENBOT_AGENT_PROCESS: "1" });
-  Promise.all([helper, stubborn, command, markedCommand].map(ready)).then(([helperChild, , , commandChild]) => {
+  const inherited = { HOME: process.env.HOME, PATH: process.env.PATH };
+  const helper = start(nested + stay, inherited);
+  const stubborn = start("process.on('SIGTERM', () => {});" + say + stay, inherited);
+  const command = start(say + stay, { ...inherited, CODEX_THREAD_ID: "thread" });
+  const markedCommand = start(nested + stay, { ...inherited, OPENBOT_AGENT_PROCESS: "1" });
+  const hiddenCommand = start(say + stay, {});
+  Promise.all([helper, stubborn, command, markedCommand, hiddenCommand].map(ready)).then(([helperChild, , , commandChild]) => {
     const pids = {
       helpers: [helper.pid, Number(helperChild), stubborn.pid],
-      commands: [command.pid, markedCommand.pid, Number(commandChild)],
+      commands: [command.pid, markedCommand.pid, Number(commandChild), hiddenCommand.pid],
     };
     fs.writeFileSync(process.env.OPENBOT_FAKE_CODEX_HELPERS + ".new", JSON.stringify(pids));
     fs.renameSync(process.env.OPENBOT_FAKE_CODEX_HELPERS + ".new", process.env.OPENBOT_FAKE_CODEX_HELPERS);

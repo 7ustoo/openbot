@@ -7,6 +7,7 @@ import { causeHelpers } from "./effect-boundary";
 export const AGENT_PROCESS_VARIABLE = "OPENBOT_AGENT_PROCESS";
 
 const AGENT_COMMAND_ENTRY = new RegExp(`(?:^|[\\0 ])(?:${AGENT_PROCESS_VARIABLE}|CODEX_THREAD_ID)=`, "u");
+const INHERITED_ENTRY = /(?:^|[\0 ])HOME=/u;
 const READ_LIMIT_MS = 2_000;
 const READ_MAX_BUFFER = 32 * 1024 * 1024;
 const STOP_GRACE_MS = 2_000;
@@ -98,8 +99,9 @@ const readEnvironments = Effect.fn("ProviderHelpers.environments")(function* (pi
 
 function ownerOf(environment: string | undefined, parent: Owner): Owner {
   if (parent === "agent-command") return parent;
-  if (!environment?.trim()) return parent;
-  return AGENT_COMMAND_ENTRY.test(environment) ? "agent-command" : "helper";
+  if (environment === undefined) return parent;
+  if (AGENT_COMMAND_ENTRY.test(environment)) return "agent-command";
+  return INHERITED_ENTRY.test(environment) ? "helper" : parent;
 }
 
 const findProviderHelpers = Effect.fn("ProviderHelpers.find")(function* (group: number) {
