@@ -276,6 +276,14 @@ function userMustFixStart(reason: string | null | undefined): reason is string {
     reason === sourceText("error.provider.grokDefaultModelNotAllowed")
   );
 }
+
+function keepsStartReason(reason: string | null | undefined): reason is string {
+  return (
+    reason === sourceText("error.provider.opencodeLocalServiceBlocked") ||
+    reason === sourceText("error.provider.geminiModelsVerifyAccount") ||
+    reason === sourceText("error.provider.geminiModelsAccountRefused")
+  );
+}
 function codexServiceUnreachableFailure(failure: ProviderOperationFailed): ProviderOperationFailed {
   logger.warn("A provider could not read its account.", {
     provider: "codex",
@@ -2149,9 +2157,11 @@ export class ProviderRuntime implements ProviderPort {
           .pipe(toProviderOperationFailed);
         return this.status();
       case "acp-authenticate": {
+        const row = this.#status.providers?.find((status) => status.id === provider);
+        const accountRefused = row?.message === sourceText("error.provider.geminiModelsAccountRefused");
         const fresh =
           provider === "antigravity" &&
-          this.#status.providers?.find((row) => row.id === provider)?.state === "available" &&
+          (row?.state === "available" || accountRefused) &&
           !this.#credentials.apiKey("antigravity");
         if (fresh && this.#hooks.isProviderBusy(provider)) {
           return yield* new ProviderOperationFailed({
@@ -5082,7 +5092,7 @@ export class ProviderRuntime implements ProviderPort {
 
   #startStoppedMessage(provider: AgentProvider, reason?: string | null): string {
     if (this.#startWaitsForUser.has(provider) && userMustFixStart(reason)) return reason;
-    if (reason === sourceText("error.provider.opencodeLocalServiceBlocked")) return reason;
+    if (keepsStartReason(reason)) return reason;
     return sourceText("error.provider.startPaused", { provider: providerLabel(provider) });
   }
 
