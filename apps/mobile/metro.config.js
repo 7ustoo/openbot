@@ -1,4 +1,5 @@
 const { getDefaultConfig } = require("expo/metro-config");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { withUniwindConfig } = require("uniwind/metro");
@@ -26,6 +27,30 @@ const bloubAssetFolder = path.join(path.dirname(require.resolve("@norbert_bodzio
 
 const TOPIC_SUBSCRIPTION_SHIM = path.resolve(__dirname, "src/shims/expo-notifications-topic-subscription.ts");
 const EXPO_NOTIFICATIONS_BUILD = path.join("node_modules", "expo-notifications", "build");
+
+const KEYBOARD_CONTROLLER = path.dirname(require.resolve("react-native-keyboard-controller/package.json"));
+const KEYBOARD_CHAT_SCROLL_VIEW = path.join(
+  "react-native-keyboard-controller",
+  "src",
+  "components",
+  "KeyboardChatScrollView",
+);
+const CHAT_KEYBOARD_SHIM = path.resolve(__dirname, "src/shims/keyboard-controller-use-chat-keyboard.ts");
+const KEYBOARD_CONTROLLER_SOURCE = "openbot-keyboard-controller-source/";
+const CHAT_KEYBOARD_VERSION = "1.22.7";
+const CHAT_KEYBOARD_SHA256 = "014f6473d28cf0a70cf52f40e1923eec7101628b6776d8e4513bf1a5faafc2b5";
+
+function assertChatKeyboardShimMatches() {
+  const { version } = require("react-native-keyboard-controller/package.json");
+  const source = path.join(KEYBOARD_CONTROLLER, "src/components/KeyboardChatScrollView/useChatKeyboard/index.ts");
+  const hash = fs.existsSync(source) ? createHash("sha256").update(fs.readFileSync(source)).digest("hex") : "missing";
+  if (version === CHAT_KEYBOARD_VERSION && hash === CHAT_KEYBOARD_SHA256) return;
+  throw new Error(
+    `${path.relative(__dirname, CHAT_KEYBOARD_SHIM)} replaces a file of react-native-keyboard-controller ${CHAT_KEYBOARD_VERSION}, but ${version} is installed or that file changed. Remove the replacement if the library has the fix of its pull request 1875, or port it.`,
+  );
+}
+
+assertChatKeyboardShimMatches();
 
 const EXPO_CRYPTO_BUILD = path.join("node_modules", "expo-crypto", "build");
 const expoCryptoNativeShims = [
@@ -57,6 +82,17 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     path.dirname(context.originModulePath).endsWith(EXPO_NOTIFICATIONS_BUILD)
   ) {
     return { filePath: TOPIC_SUBSCRIPTION_SHIM, type: "sourceFile" };
+  }
+  if (
+    platform === "android" &&
+    moduleName === "./useChatKeyboard" &&
+    path.dirname(context.originModulePath).endsWith(KEYBOARD_CHAT_SCROLL_VIEW)
+  ) {
+    return { filePath: CHAT_KEYBOARD_SHIM, type: "sourceFile" };
+  }
+  if (moduleName.startsWith(KEYBOARD_CONTROLLER_SOURCE)) {
+    const source = moduleName.slice(KEYBOARD_CONTROLLER_SOURCE.length);
+    return context.resolveRequest(context, `react-native-keyboard-controller/src/${source}`, platform);
   }
   const cryptoShim = platform === "web" ? null : expoCryptoNativeShim(context.originModulePath, moduleName);
   if (cryptoShim) return { filePath: cryptoShim, type: "sourceFile" };

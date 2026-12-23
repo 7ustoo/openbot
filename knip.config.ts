@@ -126,7 +126,13 @@ const config: KnipConfig = {
         "src/features/share/extension/share-sender.ts",
       ],
       project: ["src/**/*.{ts,tsx}", "plugins/**/*.{js,ts}", "scripts/*.ts"],
-      ignoreDependencies: ["openbot-original-react-native", "@expo/config-plugins", "expo-device-hub", "@expo/plist"],
+      ignoreDependencies: [
+        "openbot-original-react-native",
+        "openbot-keyboard-controller-source",
+        "@expo/config-plugins",
+        "expo-device-hub",
+        "@expo/plist",
+      ],
     },
     "remote/api": {
       entry: ["src/capacity-report.ts"],
