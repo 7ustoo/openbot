@@ -31,6 +31,7 @@ const HELD_RESULT = "The stopped work ended.";
 const CHECKS = "start-checks";
 const CHECKS_RESULT = "The checks passed.";
 const HOLD_ONLY = "hold-only";
+const CHAINED_RESULT = "Work of the late answer ended.";
 
 process.env.HOME = home;
 process.env.OPENBOT_CLAUDE_PATH = claudeExecutable;
@@ -88,7 +89,8 @@ let held = null;
 let afterStop = null;
 const signalled = new Set();
 const onSignal = {
-  late: () => { say(${JSON.stringify(LATE_ANSWER)}); result(${JSON.stringify(LATE_ANSWER)}); },
+  late: () => { say(${JSON.stringify(LATE_ANSWER)}); startTask("chained"); result(${JSON.stringify(LATE_ANSWER)}); },
+  chained: () => endTask("chained", ${JSON.stringify(CHAINED_RESULT)}),
   build: () => endTask("build", ${JSON.stringify(BUILD_RESULT)}),
   held: () => endTask("held", ${JSON.stringify(HELD_RESULT)}),
   checks: () => endTask("checks", ${JSON.stringify(CHECKS_RESULT)}),
@@ -278,7 +280,7 @@ const agents = new AgentService({
 });
 const activities: MessagingActivity[] = [];
 agents.messaging.onActivity((activity) => activities.push(activity));
-const signal = (name: "late" | "build" | "held" | "checks") => writeFileSync(join(signals, name), "1");
+const signal = (name: "late" | "build" | "held" | "checks" | "chained") => writeFileSync(join(signals, name), "1");
 const messageOf = (activity: MessagingActivity) => activity.origin?.platformMessageId ?? null;
 
 async function answer(text: string): Promise<{ started: string | null; finished: string | null }> {
@@ -347,6 +349,15 @@ try {
   const late = await answer(LATE_ANSWER);
   assert.deepEqual(late, { started: null, finished: null }, "A late answer went to the stopped request.");
   passed("a late answer to the stopped request posts nothing", late);
+
+  signal("chained");
+  const chained = await answer(CHAINED_RESULT);
+  assert.deepEqual(
+    chained,
+    { started: null, finished: null },
+    "Work that the late answer of the stopped request started went to an older request.",
+  );
+  passed("work that the late answer started posts nothing", chained);
 
   signal("build");
   const buildResult = await answer(BUILD_RESULT);

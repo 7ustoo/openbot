@@ -648,7 +648,6 @@ interface RunningTurn {
   reports: Map<string, string>;
   continues: readonly string[];
   taskReports: Map<string, string[]>;
-  backgroundSources: readonly string[] | null;
   toolViewNoted: boolean;
 }
 
@@ -695,6 +694,7 @@ export class TurnLifecycle {
   readonly #runningTurns = new Map<string, RunningTurn>();
   readonly #unreadReports = new Map<string, Map<string, string>>();
   readonly #selfStartedOrigins = new Map<string, readonly string[]>();
+  readonly #backgroundSources = new Map<string, readonly string[]>();
   readonly #lastResults = new Map<
     string,
     { turnIds: readonly string[]; requests: readonly DeliveryContext[]; interim?: true }
@@ -1070,6 +1070,7 @@ export class TurnLifecycle {
     this.#creditsRefusedTurns.clear();
     this.#unreadReports.clear();
     this.#selfStartedOrigins.clear();
+    this.#backgroundSources.clear();
     this.#lastResults.clear();
     this.#quietTurns.clear();
     this.#followUpTurns.clear();
@@ -2536,20 +2537,32 @@ export class TurnLifecycle {
   }
 
   messagingSources(agentId: string, turnId: string): MessagingOrigin[] | null {
-    const sources = this.#runningTurns.get(turnId)?.backgroundSources;
-    if (!sources) return null;
-    const origins = sources.flatMap(
-      (source) =>
-        this.#behindTurn(source, (candidate) => this.#mailbox.messagingOriginsOfTurn(agentId, candidate)).requests,
+    let unnamed = false;
+    const { requests } = this.#behindTurn(
+      turnId,
+      (candidate) => this.#mailbox.messagingOriginsOfTurn(agentId, candidate),
+      (candidate) => {
+        const sources = this.#backgroundSources.get(candidate);
+        if (!sources) unnamed = true;
+        return sources ?? [];
+      },
     );
-    return sources.length > 0 && origins.length === 0 ? null : origins;
+    return unnamed && requests.length === 0 ? null : requests;
   }
 
   #requestsBehindTurn(agentId: string, turnId: string): { requests: DeliveryContext[]; turns: string[] } {
-    return this.#behindTurn(turnId, (candidate) => this.#mailbox.completedDeliveriesOfTurn(agentId, candidate));
+    return this.#behindTurn(
+      turnId,
+      (candidate) => this.#mailbox.completedDeliveriesOfTurn(agentId, candidate),
+      (candidate) => this.#selfStartedOrigins.get(candidate) ?? [],
+    );
   }
 
-  #behindTurn<T>(turnId: string, requestsOf: (turnId: string) => T[]): { requests: T[]; turns: string[] } {
+  #behindTurn<T>(
+    turnId: string,
+    requestsOf: (turnId: string) => T[],
+    sourcesOf: (turnId: string) => readonly string[],
+  ): { requests: T[]; turns: string[] } {
     const requests: T[] = [];
     const turns = new Set<string>();
     let pending = [turnId];
@@ -2560,11 +2573,18 @@ export class TurnLifecycle {
         turns.add(candidate);
         const found = requestsOf(candidate);
         if (found.length > 0) requests.push(...found);
-        else origins.push(...(this.#selfStartedOrigins.get(candidate) ?? []));
+        else origins.push(...sourcesOf(candidate));
       }
       pending = origins;
     }
     return { requests, turns: [...turns] };
+  }
+
+  #noteBackgroundSources(turnId: string, sources: readonly string[]): void {
+    this.#backgroundSources.set(turnId, sources);
+    const [oldest] = this.#backgroundSources.keys();
+    if (oldest !== undefined && this.#backgroundSources.size > SELF_STARTED_ORIGIN_LIMIT)
+      this.#backgroundSources.delete(oldest);
   }
 
   #noteSelfStartedOrigins(turnId: string, origins: readonly string[]): void {
@@ -2872,10 +2892,6 @@ export class TurnLifecycle {
           continues:
             unprompted && isRecord(params) && Array.isArray(params.continues) ? params.continues.filter(isString) : [],
           taskReports: unprompted ? startedTaskReports(params) : new Map(),
-          backgroundSources:
-            unprompted && isRecord(params) && Array.isArray(params.backgroundSources)
-              ? params.backgroundSources.filter(isString)
-              : null,
           toolViewNoted: false,
         });
         this.#traces.begin(turnId, new Date().toISOString(), source.provider);
@@ -2886,6 +2902,8 @@ export class TurnLifecycle {
         const started = this.#runningTurns.get(turnId);
         if (started && reports && unprompted) started.reports = reports;
         if (started?.unprompted) this.#noteSelfStartedOrigins(turnId, started.continues);
+        if (unprompted && isRecord(params) && Array.isArray(params.backgroundSources))
+          this.#noteBackgroundSources(turnId, params.backgroundSources.filter(isString));
         const snapshot = this.#conversation.ensureSnapshot(agentId, publicThreadId);
         snapshot.activeTurnId = turnId;
         if (laneId === null || laneId === MESSAGING_LANE) this.#failedTurns.delete(agentId);
