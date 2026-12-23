@@ -81,6 +81,7 @@ const result = (text) =>
     permission_denials: [] });
 const turn = (text) => {
   answer(text);
+  if (fs.existsSync(${JSON.stringify(root)} + "/hold-turns")) return;
   write({ type: "system", subtype: "task_started", task_id: "bg-" + process.pid, task_type: "local_bash",
     description: "Watch for new events", session_id: sessionId, uuid: randomUUID() });
   write({ type: "system", subtype: "background_tasks_changed",
@@ -528,6 +529,22 @@ try {
   step("work that the user stops while the update waits is not reported as lost", () => {
     assert.ok(!promptsOf("9.0.5").some((entry) => entry.lost || entry.update), "Stop must not wake the agent.");
     assert.equal(handOvers.at(-1), 0, "The update must not hand over work that the user stopped.");
+  });
+
+  const crashing = starts().at(-1);
+  assert.ok(crashing, "No Claude process runs.");
+  const holdTurns = join(root, "hold-turns");
+  await updateTo("9.0.6", nothing, async () => {
+    writeFileSync(holdTurns, "");
+    process.kill(crashing.pid, "SIGKILL");
+    await waitFor("the recovery turn after the crash", () =>
+      promptsOf("9.0.5").some((entry) => entry.lost && entry.pid !== crashing.pid),
+    );
+    await rm(holdTurns);
+  });
+  await waitFor("the interrupted recovery to continue", () => promptsOf("9.0.6").some((entry) => entry.lost));
+  step("a recovery turn that an update interrupts is handed over again", () => {
+    assert.equal(promptsOf("9.0.6").filter((entry) => entry.update).length, 1, "The agent gets the note once.");
   });
   report.passed = report.steps.every((entry) => entry.passed);
 } catch (error) {

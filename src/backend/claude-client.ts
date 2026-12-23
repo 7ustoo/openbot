@@ -1448,6 +1448,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (handedOver && this.#lostWork.get(threadId)?.work !== lost) return;
     this.#lostWork.delete(threadId);
     runtime.endedTaskTurns = [...runtime.endedTaskTurns, ...lost.origins];
+    runtime.unreportedTasks = [...runtime.unreportedTasks, ...lost.tasks];
     const turnId = randomUUID();
     const turn = this.#beginTurn(runtime, turnId, true);
     takePrompt(runtime, turnId);
