@@ -329,6 +329,7 @@ const REPLACED_CLIENT_STOP_WARN_MS = 30_000;
 export const PROVIDER_BACKGROUND_WORK_WAIT_MS = 4 * 60 * 60_000;
 const STUCK_START_HOLD_MS = 5 * 60_000;
 const STUCK_WORK_POLL_MS = 2_000;
+const STUCK_WORK_POLL_GAP_MS = 60_000;
 
 export interface StuckStart {
   readonly provider: AgentProvider;
@@ -515,7 +516,7 @@ export class ProviderRuntime implements ProviderPort {
   readonly #stuckRestartAt = new Map<AgentProvider, number>();
   readonly #stuckRestarts = new Set<AgentProvider>();
   readonly #stuckHolds = new Map<string, { provider: AgentProvider; own: AgentClient | null; until: number }>();
-  readonly #workUnknownSince = new WeakMap<AgentClient, number>();
+  readonly #workUnknown = new WeakMap<AgentClient, { since: number; last: number }>();
   readonly #stuckProcesses = new WeakMap<AgentClient, { since: number; works: boolean }>();
   readonly #updatesWhenIdle = new Set<AgentProvider>();
   #customAgentsReloadPending = false;
@@ -3660,22 +3661,24 @@ export class ProviderRuntime implements ProviderPort {
     this: ProviderRuntime,
     client: AgentClient,
   ) {
-    if (client.runsBackgroundWork?.() === true) {
-      this.#workUnknownSince.delete(client);
-      return true;
-    }
-    const checks = yield* Effect.forEach(
-      this.#conversation.clientThreads(client),
-      (threadId) => Effect.result(client.holdsBackgroundWork?.(threadId) ?? Effect.succeed(false)),
-      { concurrency: "unbounded" },
-    );
+    const checks = client.runsBackgroundWork?.()
+      ? [Result.succeed(true)]
+      : yield* Effect.forEach(
+          this.#conversation.clientThreads(client),
+          (threadId) => Effect.result(client.holdsBackgroundWork?.(threadId) ?? Effect.succeed(false)),
+          { concurrency: "unbounded" },
+        );
+    const working = checks.some((check) => Result.isSuccess(check) && check.success);
     const unknown = checks.some((check) => Result.isFailure(check) && !answersNoWork(check.failure.cause));
-    if (!unknown) this.#workUnknownSince.delete(client);
-    if (checks.some((check) => Result.isSuccess(check) && check.success)) return true;
-    if (!unknown) return false;
-    const since = this.#workUnknownSince.get(client) ?? Date.now();
-    this.#workUnknownSince.set(client, since);
-    return Date.now() - since < STUCK_START_HOLD_MS;
+    if (working || !unknown) {
+      this.#workUnknown.delete(client);
+      return working;
+    }
+    const now = Date.now();
+    const earlier = this.#workUnknown.get(client);
+    const since = earlier && now - earlier.last < STUCK_WORK_POLL_GAP_MS ? earlier.since : now;
+    this.#workUnknown.set(client, { since, last: now });
+    return now - since < STUCK_START_HOLD_MS;
   });
 
   awaitsStuckRestart(agent: AgentSummary, lane: string): boolean {
