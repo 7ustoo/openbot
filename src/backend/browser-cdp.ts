@@ -2012,7 +2012,8 @@ export class BrowserCdpEngine {
           const typeaheadCycleIndices = desiredInitial === '' ? [] : enabledIndices.filter(index =>
             (this.options[index].label || this.options[index].text).toLocaleLowerCase().startsWith(desiredInitial));
           const box = this.getBoundingClientRect();
-          const inPagePicker = getComputedStyle(this).appearance === 'base-select';
+          const inPagePicker = [null, '::picker(select)'].every(part =>
+            getComputedStyle(this, part).appearance === 'base-select');
           return {
             inPagePicker,
             pickerOpen: inPagePicker && this.matches(':open'),

@@ -3409,6 +3409,20 @@ async function runWatchedSelectNavigation(browser: BrowserHost, origin: string):
       await Effect.runPromise(stopView());
     }
     await waitForPage(contents, `${country} === 'auto'`, "the select to lose the in-page list style");
+    await contents.executeJavaScript("document.getElementById('country').style.appearance = 'base-select'", true);
+    const nativeList = await callBrowserTool(browser, "select_option", {
+      tabId: tab.id,
+      target: { kind: "css", selector: "#country" },
+      values: ["de"],
+    });
+    if (!nativeList.success) {
+      throw new Error(`select_option failed on a styled select with a native list: ${toolError(nativeList)}`);
+    }
+    await waitForPage(
+      contents,
+      "document.getElementById('posted')?.textContent === 'Posted de|'",
+      "a styled select with a native list to post the requested option",
+    );
   } finally {
     await runCauseEffect(browser.close(tab.id));
   }
