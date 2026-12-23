@@ -15,6 +15,7 @@ import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Effect, Fiber, Result, Schema } from "effect";
 import type { AgentClient } from "../agent-client";
 import { causeHelpers } from "../effect-boundary";
+import { codexTurnedOffServers } from "../mcp-provider-shapes";
 import {
   type AppServerNotification,
   type AppServerRequest,
@@ -38,7 +39,7 @@ const CANCELLED_MESSAGE = sourceText("error.agent.profileEndpointsChanged");
 
 export class GenerationUsageLimitError extends Schema.TaggedError<GenerationUsageLimitError>()(
   "GenerationUsageLimitError",
-  { resetsAt: Schema.NullOr(Schema.Number), cause: Schema.Defect() },
+  { resetsAt: Schema.NullOr(Schema.Number), creditsRefused: Schema.Boolean, cause: Schema.Defect() },
 ) {}
 
 export class ProfileGenerationFailed extends Schema.TaggedError<ProfileGenerationFailed>()("ProfileGenerationFailed", {
@@ -188,13 +189,18 @@ const TOOLLESS_FEATURES = { ...NO_TOOL_FEATURES, web_search: false, standalone_w
 
 const NO_AGENTS = { enabled: false };
 
-const MINIMAL_PROMPT_CONFIG = {
+const QUIET_PROMPT_CONFIG = {
   "skills.include_instructions": false,
-  include_environment_context: false,
   include_collaboration_mode_instructions: false,
   "tools.update_plan.enabled": false,
   "tools.experimental_request_user_input.enabled": false,
 };
+
+const TEXT_PROMPT_CONFIG = { ...QUIET_PROMPT_CONFIG, include_permissions_instructions: false };
+
+const SCREEN_PROMPT_CONFIG = { ...QUIET_PROMPT_CONFIG, include_environment_context: false };
+
+const SEARCH_PROMPT_CONFIG = { ...SCREEN_PROMPT_CONFIG, include_permissions_instructions: false };
 
 const TURN_INSTRUCTIONS = {
   text: {
@@ -254,8 +260,7 @@ export const toollessConfig = Effect.fnUntraced(function* (client: AgentClient, 
           .request("config/read", { includeLayers: false }, decodeRecordResponse)
           .pipe(toProfileGenerationFailed)
       : {};
-  const configuredServers = getRecord(getRecord(providerConfig, "config"), "mcp_servers");
-  const mcpServers = Object.fromEntries(Object.keys(configuredServers ?? {}).map((name) => [name, { enabled: false }]));
+  const mcpServers = codexTurnedOffServers(getRecord(getRecord(providerConfig, "config"), "mcp_servers"));
   if (mode === "media")
     return {
       web_search: "disabled",
@@ -269,17 +274,16 @@ export const toollessConfig = Effect.fnUntraced(function* (client: AgentClient, 
         mcp_servers: mcpServers,
         features: NO_TOOL_FEATURES,
         agents: NO_AGENTS,
-        ...MINIMAL_PROMPT_CONFIG,
-        include_permissions_instructions: false,
+        ...SEARCH_PROMPT_CONFIG,
       }
     : {
         web_search: "disabled",
         mcp_servers: mcpServers,
         features: TOOLLESS_FEATURES,
         agents: NO_AGENTS,
-        ...(mode === "meet" ? { ...MINIMAL_PROMPT_CONFIG, include_permissions_instructions: false } : {}),
+        ...(mode === "meet" ? SEARCH_PROMPT_CONFIG : {}),
         ...(mode === "screen" && client.provider === "codex"
-          ? { ...MINIMAL_PROMPT_CONFIG, model_verbosity: "low" }
+          ? { ...SCREEN_PROMPT_CONFIG, model_verbosity: "low" }
           : {}),
       };
 });
@@ -314,6 +318,7 @@ const threadSettings = Effect.fnUntraced(function* (
     ephemeral: true,
     persistSession: false,
     profileGeneration: true,
+    promptCache: mode !== "text" || outputSchema !== null,
     sandbox: "read-only",
     approvalPolicy: "never",
     dynamicTools: [],
@@ -321,7 +326,7 @@ const threadSettings = Effect.fnUntraced(function* (
     environments: [],
     baseInstructions: instructions.base,
     developerInstructions: instructions.developer,
-    config,
+    config: mode === "text" ? { ...config, ...TEXT_PROMPT_CONFIG } : config,
     ...(outputSchema ? { outputSchema } : {}),
     ...(mode === "screen" && client.provider === "claude" && !outputSchema ? { streamAnswer: true } : {}),
     ...(mode === "screen" && client.provider === "codex" ? { serviceTier: model.fastServiceTier ?? null } : {}),
@@ -453,7 +458,7 @@ const profileCompletion = Effect.fnUntraced(function* (
     const answers = new Map<string, string>();
     const commentary = new Set<string>();
     const answer = () => [...answers.values()].join("");
-    let limit: { resetsAt: number | null } | null = null;
+    let limit: { resetsAt: number | null; creditsRefused: boolean } | null = null;
     const finish = (effect: Effect.Effect<string, ProfileGenerationFailed | GenerationUsageLimitError>) => {
       cleanup();
       resume(effect);
@@ -480,7 +485,10 @@ const profileCompletion = Effect.fnUntraced(function* (
         }
       }
       if (notification.method === USAGE_LIMIT_METHOD) {
-        limit = { resetsAt: isRecord(params) && typeof params.resetsAt === "number" ? params.resetsAt : null };
+        limit = {
+          resetsAt: isRecord(params) && typeof params.resetsAt === "number" ? params.resetsAt : null,
+          creditsRefused: isRecord(params) && params.creditsRefused === true,
+        };
       }
       if (notification.method === "error") {
         const message = getString(params, "message") ?? getString(getRecord(params, "error"), "message");
@@ -493,7 +501,7 @@ const profileCompletion = Effect.fnUntraced(function* (
           isPlanLimitDiagnostic(message) ||
           (error?.codexErrorInfo === "usageLimitExceeded" && !isBalanceDiagnostic(message))
         )
-          limit ??= { resetsAt: null };
+          limit ??= { resetsAt: null, creditsRefused: false };
       }
       if (notification.method === "item/started") {
         const item = getRecord(params, "item");
@@ -524,6 +532,7 @@ const profileCompletion = Effect.fnUntraced(function* (
             Effect.fail(
               new GenerationUsageLimitError({
                 resetsAt: limit.resetsAt,
+                creditsRefused: limit.creditsRefused,
                 cause: providerFailure(sourceText("error.agent.profileFailed"), provider),
               }),
             ),

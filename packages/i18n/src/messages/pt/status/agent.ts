@@ -31,6 +31,7 @@ export const messages = {
   "status.agent.routineSkippedRunWaitsProvider": "Pulada: a última execução espera o provedor iniciar",
   "status.agent.routineSkippedUsageLimit": "Pulada: o limite de uso foi atingido",
   "status.agent.modelSwitchedForError": "Erro do provedor. O modelo mudou para {model}.",
+  "status.agent.modelSwitchedForNoAnswer": "{previous} encerrou o turno sem resposta. O modelo mudou para {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} ficou sem créditos. Trocado para {model}. Para usá-lo de novo, adicione créditos e depois selecione-o.",
   "status.agent.modelSwitchedForNoLicense":
@@ -105,6 +106,8 @@ export const messages = {
   "status.agent.workflowDelete":
     "Excluir o fluxo de trabalho {title} com suas execuções e versões. Suas etapas abertas param.",
   "status.agent.deleteAgents": "Excluir {agents} com seus chats e arquivos. Não é possível desfazer.",
+  "status.agent.deleteAgentsWithProviderHistory":
+    "Excluir {agents} com seus chats, arquivos e histórico do provedor. O Codex só arquiva os chats dele, e parte do histórico do provedor pode ficar. Não é possível desfazer.",
   "status.agent.nearSignatureReceived": "O OpenBot recebeu a assinatura. Você pode fechar esta aba.",
   "status.agent.nearSignatureUnknown": "O OpenBot não está aguardando esta assinatura. Comece de novo no OpenBot.",
   "status.agent.nearPayment": "Pagar {amount} {symbol} para {recipient} pela carteira cripto, para {domain}: {reason}",
@@ -186,6 +189,7 @@ export const messages = {
     "Memórias: {saved} salvas, {updated} atualizadas, {forgotten} esquecidas, {notChanged} não alteradas porque outro tópico as alterou antes.",
   "status.agent.mcpToolCall": "Executar a ferramenta {tool} do servidor MCP {name}.",
   "status.agent.uiBlockClosedByMessage": "Fechado por uma nova mensagem",
+  "status.agent.emailClosedByMessage": "O e-mail não foi enviado. Fechado por uma nova mensagem.",
   "status.agent.apiKeyScope.label": "Salvar para",
   "status.agent.apiKeyScope.vault": "Todos os agentes (Vault)",
   "status.agent.apiKeyScope.agent": "Apenas este agente",

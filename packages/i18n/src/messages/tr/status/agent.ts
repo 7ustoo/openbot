@@ -31,6 +31,7 @@ export const messages = {
   "status.agent.routineSkippedRunWaitsProvider": "Atlandı: son çalıştırma, sağlayıcının başlamasını bekliyor",
   "status.agent.routineSkippedUsageLimit": "Atlandı: kullanım sınırına ulaşıldı",
   "status.agent.modelSwitchedForError": "Sağlayıcı hatası. {model} modeline geçildi.",
+  "status.agent.modelSwitchedForNoAnswer": "{previous} turu yanıt vermeden bitirdi. {model} modeline geçildi.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} için kredi kalmadı. {model} modeline geçildi. Yeniden kullanmak için kredi ekleyin ve sonra seçin.",
   "status.agent.modelSwitchedForNoLicense":
@@ -105,6 +106,8 @@ export const messages = {
   "status.agent.workflowDelete":
     "{title} iş akışını çalıştırmaları ve sürümleriyle birlikte silin. Açık adımları durur.",
   "status.agent.deleteAgents": "{agents} ajanlarını sohbetleri ve dosyalarıyla birlikte silin. Bu işlem geri alınamaz.",
+  "status.agent.deleteAgentsWithProviderHistory":
+    "{agents} ajanlarını sohbetleri, dosyaları ve sağlayıcı geçmişiyle birlikte silin. Codex sohbetlerini yalnızca arşivler ve sağlayıcı geçmişinin bir kısmı kalabilir. Bu işlem geri alınamaz.",
   "status.agent.nearSignatureReceived": "OpenBot imzayı aldı. Bu sekmeyi kapatabilirsiniz.",
   "status.agent.nearSignatureUnknown": "OpenBot bu imzayı beklemiyor. OpenBot'ta yeniden başlatın.",
   "status.agent.nearPayment": "{domain} için kripto cüzdandan {recipient} alıcısına {amount} {symbol} öde: {reason}",
@@ -185,6 +188,7 @@ export const messages = {
     "Bellek: {saved} kaydedildi, {updated} güncellendi, {forgotten} unutuldu, {notChanged} değiştirilmedi çünkü önce başka bir mesaj dizisi değiştirdi.",
   "status.agent.mcpToolCall": "{name} MCP sunucusunun {tool} aracını çalıştır.",
   "status.agent.uiBlockClosedByMessage": "Yeni bir mesajla kapatıldı",
+  "status.agent.emailClosedByMessage": "E-posta gönderilmedi. Yeni bir mesajla kapatıldı.",
   "status.agent.apiKeyScope.label": "Şunun için kaydet",
   "status.agent.apiKeyScope.vault": "Tüm ajanlar (Vault)",
   "status.agent.apiKeyScope.agent": "Yalnızca bu ajan",

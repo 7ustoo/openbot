@@ -32,6 +32,7 @@ export const messages = {
   "status.agent.routineSkippedRunWaitsProvider": "Pominięto: poprzednie uruchomienie czeka na uruchomienie dostawcy",
   "status.agent.routineSkippedUsageLimit": "Pominięto: osiągnięto limit użycia",
   "status.agent.modelSwitchedForError": "Błąd dostawcy. Przełączono na {model}.",
+  "status.agent.modelSwitchedForNoAnswer": "{previous} zakończył turę bez odpowiedzi. Przełączono na {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} nie ma już kredytów. Przełączono na {model}. Aby znowu go używać, dodaj kredyty, a potem go wybierz.",
   "status.agent.modelSwitchedForNoLicense":
@@ -120,6 +121,8 @@ export const messages = {
   "status.agent.workflowDelete":
     "Usuń przepływ pracy {title} razem z jego uruchomieniami i wersjami. Jego otwarte kroki zostaną zatrzymane.",
   "status.agent.deleteAgents": "Usuń {agents} razem z ich czatami i plikami. Tej operacji nie można cofnąć.",
+  "status.agent.deleteAgentsWithProviderHistory":
+    "Usuń {agents} razem z ich czatami, plikami i historią dostawcy. Codex tylko archiwizuje swoje czaty, a część historii dostawcy może zostać. Tej operacji nie można cofnąć.",
   "status.agent.nearSignatureReceived": "OpenBot otrzymał podpis. Możesz zamknąć tę kartę.",
   "status.agent.nearSignatureUnknown": "OpenBot nie czeka na ten podpis. Rozpocznij go ponownie w OpenBot.",
   "status.agent.nearPayment":
@@ -203,6 +206,7 @@ export const messages = {
     "Wspomnienia: zapisane {saved}, zaktualizowane {updated}, zapomniane {forgotten}, niezmienione {notChanged}, bo inny wątek zmienił je wcześniej.",
   "status.agent.mcpToolCall": "Uruchomić narzędzie {tool} serwera MCP {name}.",
   "status.agent.uiBlockClosedByMessage": "Zamknięto po nowej wiadomości",
+  "status.agent.emailClosedByMessage": "E-mail nie został wysłany. Zamknięto po nowej wiadomości.",
   "status.agent.apiKeyScope.label": "Zapisz dla",
   "status.agent.apiKeyScope.vault": "Wszyscy agenci (Sejf)",
   "status.agent.apiKeyScope.agent": "Tylko ten agent",

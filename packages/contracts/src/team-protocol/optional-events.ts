@@ -9,6 +9,7 @@ import { type AgentTasksEvent, agentTasksEvent } from "./agent-tasks-v1";
 import { type AgentThreadReadsEvent, agentThreadReadsEvent } from "./agent-thread-reads-events-v1";
 import { type AgentThreadRequestsEvent, agentThreadRequestsEvent } from "./agent-thread-requests-events-v1";
 import { type AgentVoicesEvent, agentVoicesEvent } from "./agent-voices-v1";
+import { type AgentWaitsInvalidatedEvent, agentWaitsInvalidatedEvent } from "./agent-waits-events-v1";
 import { type BrowserElementNotesEvent, browserElementNotesEvent } from "./browser-element-notes-v1";
 import { type BrowserHttpSignInEvent, browserHttpSignInEvent } from "./browser-http-sign-in-v1";
 import { type BrowserPageStateEvent, browserPageStateEvent } from "./browser-page-state-v1";
@@ -90,6 +91,7 @@ export type OptionalTeamEvent =
   | BrowserProfilesEvent
   | BrowserUserControlEvent
   | AgentTasksEvent
+  | AgentWaitsInvalidatedEvent
   | ChannelEvent
   | DashboardEvent
   | DashboardPagesEvent
@@ -154,6 +156,7 @@ export function optionalTeamEvent(value: unknown, options?: OptionalTeamEventOpt
     browserProfilesEvent(value) ??
     browserUserControlEvent(value) ??
     (options?.routineCards ? routineCardTaskEvent(value) : agentTasksEvent(value)) ??
+    agentWaitsInvalidatedEvent(value) ??
     channelEvent(value) ??
     dashboardEvent(value) ??
     dashboardPagesEvent(value) ??

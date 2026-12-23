@@ -178,7 +178,11 @@ import { centralAuthApiUrl, createCentralAuthManager, safeStorageCipher } from "
 import { type AcpRegistry, createAcpRegistry } from "./acp-registry";
 import { AGENT_ACCESS_FILE, AgentAccessStore, otherMembersAgentIds } from "./agent-access-store";
 import { type AgentAdminSettingsService, createAgentAdminSettings } from "./agent-admin-settings";
-import { checkDatabaseIntegrityOffMainThread, spawnAgentDatabaseHost } from "./agent-database-host-process";
+import {
+  checkDatabaseIntegrityOffMainThread,
+  findDamagedIndexesInHost,
+  spawnAgentDatabaseHost,
+} from "./agent-database-host-process";
 import {
   type AgentDefaultsPreferenceStore,
   createAgentDefaultsPreferenceStore,
@@ -430,6 +434,7 @@ import { macHotkeyHeldByAnotherApp } from "./mac-hotkey-probe";
 import { restartFromInstalledCopy } from "./mac-installed-copy";
 import { hidePanelFromWindowSwitchers } from "./mac-panel-activation";
 import { MAC_PERMISSION_URLS } from "./mac-permission-urls";
+import type { MacScreen } from "./mac-screen-wake";
 import { stageSquirrelUpdate } from "./mac-squirrel-stage";
 import { MACHINE_ALERTS_PREFERENCE_FILE, MachineAlertMonitor, MachineAlertPreferenceStore } from "./machine-alerts";
 import { desktopMemoryLow, MachineMetricsSampler } from "./machine-metrics";
@@ -645,6 +650,7 @@ import { openScribeSocket } from "./voice-cloud-stream";
 import {
   BARK_PLUS_MODEL_DIRECTORY,
   COHERE_TRANSCRIBE_MODEL_DIRECTORY,
+  hasVoiceModelFiles,
   LOMASUB_OPEN_MODEL_DIRECTORY,
   PARAKEET_MODEL_DIRECTORY,
   PARAKEET_ULTRA_MODEL_DIRECTORY,
@@ -988,7 +994,6 @@ export interface ApplicationServices extends RemoteSessionServices {
   eventsRuntime: HostEventsRuntime;
   webhookPrincipal: () => string | null;
   serverMode: ServerMode | null;
-  customProviders: CustomProviderStore;
   customProviderChanges: CustomProviderChanges;
   customAgentChanges: CustomAgentChanges;
   acpRegistry: AcpRegistry;
@@ -1068,6 +1073,12 @@ interface MessagingServicesContext {
   readHostId: () => string | null;
   issueGitHubRoute: (hostId: string) => Effect.Effect<GitHubRouteIssue, RemoteWorkflowError>;
   openLink: (url: string) => Promise<void>;
+}
+
+function voiceModelDirectory(name: string, developmentName = name): string {
+  return app.isPackaged
+    ? join(app.getPath("userData"), "runtimes", name)
+    : resolve(".openbot-build/voice", developmentName);
 }
 
 function resolveSessionProxy(url: string): Effect.Effect<string> {
@@ -1774,18 +1785,21 @@ export async function createApplicationServices({
   const store = new AgentStore(
     workspaceData,
     homedir(),
-    new OpenBotDatabase(workspaceData, (databasePath) =>
-      showsStartWindows
-        ? whileDatabaseCheckWindowShows(
-            {
-              locale: language.locale,
-              translate: language.translate,
-              iconPath: appIconPath,
-              showWithoutFocus: windowsOpenInBackground(),
-            },
-            checkDatabaseIntegrityOffMainThread(databasePath, usesDatabaseHostCheck),
-          )
-        : checkDatabaseIntegrityOffMainThread(databasePath, usesDatabaseHostCheck),
+    new OpenBotDatabase(
+      workspaceData,
+      (databasePath) =>
+        showsStartWindows
+          ? whileDatabaseCheckWindowShows(
+              {
+                locale: language.locale,
+                translate: language.translate,
+                iconPath: appIconPath,
+                showWithoutFocus: windowsOpenInBackground(),
+              },
+              checkDatabaseIntegrityOffMainThread(databasePath, usesDatabaseHostCheck),
+            )
+          : checkDatabaseIntegrityOffMainThread(databasePath, usesDatabaseHostCheck),
+      usesDatabaseHostCheck ? findDamagedIndexesInHost : undefined,
     ),
     () => agentDefaults.get(),
     defaultServerDeleted ? join(workspaceData, "workspace") : localServerChild?.agentRoot,
@@ -1819,6 +1833,11 @@ export async function createApplicationServices({
       return hostId ? centralAuth.hostSiteCredential(hostId) : null;
     },
     (siteId) => dashboardPages.clearPublicationForSite(siteId),
+    {
+      hostId: () => teamStore.getIdentity()?.serverId ?? null,
+      register: () => host.register(),
+      warn: (message, cause) => logger.warn(message, toLogValue(cause)),
+    },
   );
   const billing = new BillingDesktopService(centralAuth, openLink);
   const referral = new ReferralDesktopService(centralAuth, openLink);
@@ -2620,6 +2639,7 @@ export async function createApplicationServices({
     !cuaDriverDrivesWayland(process.platform) &&
     !hasSeparateAgentDisplay(process.platform);
   const agentsShareDisplay = !hasSeparateAgentDisplay(process.platform);
+  const screenLocked = () => powerMonitor.getSystemIdleState(1) === "locked";
   const drawsComputerUseHighlight = agentsShareDisplay && (process.platform !== "linux" || x11OverlaysShow());
   const cuaDriverDrawsCursor =
     agentsShareDisplay &&
@@ -2629,7 +2649,14 @@ export async function createApplicationServices({
     (await Effect.runPromise(waylandLayerShellAvailable(process.env)));
   const computerUseCursorShows = drawsComputerUseHighlight || cuaDriverDrawsCursor;
   const cuaDriver = new CuaDriverRuntime({
-    actionTap: new CuaDriverActionTap(Date.now, undefined, compactScreenshot, computerUseForegroundInput),
+    actionTap: new CuaDriverActionTap(
+      Date.now,
+      undefined,
+      compactScreenshot,
+      computerUseForegroundInput,
+      process.platform,
+      process.platform === "win32" ? screenLocked : undefined,
+    ),
     executable: await Effect.runPromise(resolveCuaDriverExecutable()),
     resolveExecutable: resolveCuaDriverExecutable,
     commandAlias: cuaDriverCommandAlias({
@@ -2672,13 +2699,20 @@ export async function createApplicationServices({
     const remote = remoteComputerUse.label(agentId);
     return remote && isAvatarColor(remote.color) ? { agent: { name: remote.name, color: remote.color } } : {};
   };
+  const macScreen: MacScreen = {
+    locked: screenLocked,
+    wake: () => {
+      execFile("/usr/bin/caffeinate", ["-u", "-t", "5"], () => undefined).unref();
+    },
+  };
   const computerUseDisplayAwake = new ComputerUseDisplayAwake({
     turnRunning: () => service.earliestRunningTurnStartedAt() !== null || remoteComputerUse.active(),
     hold: caffeinateDisplayHold((error) =>
       logger.warn("The Computer Use display hold did not start.", toLogValue(error)),
     ),
+    screen: macScreen,
   });
-  if (process.platform === "darwin") cuaDriver.onToolCall(() => computerUseDisplayAwake.noteToolCall());
+  if (process.platform === "darwin") cuaDriver.waitBeforeToolCall(() => computerUseDisplayAwake.noteToolCall());
   teardown.push(TEARDOWN_ORDER.cuaDriver, "the Computer Use display hold", () => computerUseDisplayAwake.release());
   const computerUseReads = new CuaDriverDaemonClient(() =>
     cuaDriver.mcpServerForProviders() ? cuaDriver.socketPath() : null,
@@ -3249,6 +3283,7 @@ export async function createApplicationServices({
     controlPlaneUrl: centralAuth.resolveApiUrl("/"),
     downloadHostLogo: linkUnavailable,
     transferDirectory: join(app.getPath("userData"), "link-transfers"),
+    finishRequestsBeforeExpiry: true,
   });
   const pinnedLinkHosts = new Set<string>();
   linkTransport.on("error", (hostId, code, message) => {
@@ -3294,17 +3329,17 @@ export async function createApplicationServices({
             authApiErrorCode(cause) === "host_not_found" ? ("ineligible" as const) : ("unverified" as const),
         }),
       ),
-    linkRequest: (hostId, body) =>
-      pinLinkHostKey(hostId).pipe(
-        Effect.andThen(
-          linkTransport.request(hostId, OPENBOT_MCP_LINK_ROUTE, {
-            method: "POST",
-            body: { body },
-            timeoutMs: 60_000,
-          }),
-        ),
-        Effect.flatMap((result) => Effect.try(() => decodeMcpLinkResult(result))),
-      ),
+    linkConnect: (hostId, joinExpiringSession) =>
+      pinLinkHostKey(hostId).pipe(Effect.andThen(linkTransport.connect(hostId, false, joinExpiringSession))),
+    linkRequest: (hostId, body, joinExpiringSession) =>
+      linkTransport
+        .request(hostId, OPENBOT_MCP_LINK_ROUTE, {
+          method: "POST",
+          body: { body },
+          timeoutMs: 60_000,
+          joinExpiringSession,
+        })
+        .pipe(Effect.flatMap((result) => Effect.try(() => decodeMcpLinkResult(result)))),
     resources: () => [
       ...libraryFoldersService.snapshot().folders.map(({ id, name }) => ({ id, name, action: "library" })),
       ...workflowStore.list().map(({ id, title }) => ({ id, name: title, action: "workflows" })),
@@ -3515,6 +3550,7 @@ export async function createApplicationServices({
       rearm: () => service.armRoutines(),
       timezone: () => serverTimezone.effective(),
       runEnded: (end) => service.notifyWorkflowRunEnded(end),
+      reportToStarter: (end) => service.reportWorkflowRun(end),
     }),
   );
   const workflowFoldersService = new WorkflowFoldersService({ store: workflowFolders, workflows: workflowRuntime });
@@ -4072,7 +4108,10 @@ export async function createApplicationServices({
       for (const wait of MODEL_REASONING_RETRY_WAITS_MS) {
         yield* Effect.sleep(wait);
         const { changed, unreachable } = yield* modelReasoning.refresh();
-        if (changed) yield* service.reloadCustomProviderConfig("opencode").pipe(Effect.ignore);
+        if (changed)
+          yield* service
+            .waitForProviderStart("opencode")
+            .pipe(Effect.andThen(service.reloadCustomProviderConfig("opencode")), Effect.ignore);
         if (!unreachable) return;
       }
     }),
@@ -4910,10 +4949,8 @@ export async function createApplicationServices({
       }),
     remoteDesktopStateDirectory: join(app.getPath("userData"), "remote-desktop-runtime"),
     getRemoteDesktopRuntimeCredentials: () => Effect.succeed(remoteDesktopRuntimeCredentials),
-    remoteDesktopScreenLocked: () => powerMonitor.getSystemIdleState(1) === "locked",
-    wakeRemoteDesktopScreen: () => {
-      execFile("/usr/bin/caffeinate", ["-u", "-t", "5"], () => undefined).unref();
-    },
+    remoteDesktopScreenLocked: macScreen.locked,
+    wakeRemoteDesktopScreen: macScreen.wake,
     getRemoteDesktopDisplays: () => {
       const primaryId = screen.getPrimaryDisplay().id;
       return screen.getAllDisplays().map((display, index) => ({
@@ -5264,6 +5301,7 @@ export async function createApplicationServices({
       defaultServerDeleted,
       getLocalHostId: () => teamStore.getIdentity()?.serverId ?? null,
       removedLocalHostId: defaultServer?.removedHostId ?? null,
+      isOwnerSignedOutHere: (serverId) => teamStore.isInactiveHost(serverId),
       hostedServers: {
         unavailable: (serverId, wake) => hostedServers.unavailableHost(serverId, wake),
         wake: (serverId) => hostedServers.wake(serverId),
@@ -5572,9 +5610,17 @@ export async function createApplicationServices({
     },
   });
   teardown.push(TEARDOWN_ORDER.remoteDesktop, "remote desktop", () => Effect.runPromise(remoteDesktop.stop()));
+  const whisperTurboDirectory = voiceModelDirectory(WHISPER_TURBO_MODEL_DIRECTORY);
+  const qwen3AsrDirectory = voiceModelDirectory(QWEN3_ASR_MODEL_DIRECTORY);
+  const onlyWhisperTurboDownloaded =
+    hasVoiceModelFiles("whisper-turbo", whisperTurboDirectory) &&
+    !hasVoiceModelFiles("qwen3-asr-0.6b", qwen3AsrDirectory);
   const voicePreferences = new VoicePreferenceStore(join(app.getPath("userData"), "voice-preference.json"), () => {
     const chosen = language.preference.language;
-    return defaultVoiceSettings(chosen === DEFAULT_APP_LANGUAGE ? app.getLocale() : chosen);
+    const defaults = defaultVoiceSettings(chosen === DEFAULT_APP_LANGUAGE ? app.getLocale() : chosen);
+    return defaults.modelId === "qwen3-asr-0.6b" && onlyWhisperTurboDownloaded
+      ? { ...defaults, modelId: "whisper-turbo" }
+      : defaults;
   });
   await runCauseEffect(voicePreferences.load());
   const voiceApiKeys = new VoiceApiKeyStore({
@@ -5592,36 +5638,16 @@ export async function createApplicationServices({
   const voice = new VoiceTranscriptionService({
     resourcesRoot: app.isPackaged ? join(process.resourcesPath, "voice") : resolve(".openbot-build/voice"),
     modelDirectories: {
-      "parakeet-tdt-0.6b-v3": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", PARAKEET_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice/model"),
-      "parakeet-unified-en-0.6b": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", PARAKEET_UNIFIED_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", PARAKEET_UNIFIED_MODEL_DIRECTORY),
-      "bark-3.0-plus": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", BARK_PLUS_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", BARK_PLUS_MODEL_DIRECTORY),
-      "whisper-turbo": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", WHISPER_TURBO_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", WHISPER_TURBO_MODEL_DIRECTORY),
-      "cohere-transcribe-03-2026": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", COHERE_TRANSCRIBE_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", COHERE_TRANSCRIBE_MODEL_DIRECTORY),
-      "parakeet-ultra": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", PARAKEET_ULTRA_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", PARAKEET_ULTRA_MODEL_DIRECTORY),
-      "qwen3-asr-0.6b": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", QWEN3_ASR_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", QWEN3_ASR_MODEL_DIRECTORY),
-      "sense-voice-small": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", SENSE_VOICE_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", SENSE_VOICE_MODEL_DIRECTORY),
-      "zipformer-thai": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", ZIPFORMER_THAI_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", ZIPFORMER_THAI_MODEL_DIRECTORY),
-      "lomasub-open": app.isPackaged
-        ? join(app.getPath("userData"), "runtimes", LOMASUB_OPEN_MODEL_DIRECTORY)
-        : resolve(".openbot-build/voice", LOMASUB_OPEN_MODEL_DIRECTORY),
+      "parakeet-tdt-0.6b-v3": voiceModelDirectory(PARAKEET_MODEL_DIRECTORY, "model"),
+      "parakeet-unified-en-0.6b": voiceModelDirectory(PARAKEET_UNIFIED_MODEL_DIRECTORY),
+      "bark-3.0-plus": voiceModelDirectory(BARK_PLUS_MODEL_DIRECTORY),
+      "whisper-turbo": whisperTurboDirectory,
+      "cohere-transcribe-03-2026": voiceModelDirectory(COHERE_TRANSCRIBE_MODEL_DIRECTORY),
+      "parakeet-ultra": voiceModelDirectory(PARAKEET_ULTRA_MODEL_DIRECTORY),
+      "qwen3-asr-0.6b": qwen3AsrDirectory,
+      "sense-voice-small": voiceModelDirectory(SENSE_VOICE_MODEL_DIRECTORY),
+      "zipformer-thai": voiceModelDirectory(ZIPFORMER_THAI_MODEL_DIRECTORY),
+      "lomasub-open": voiceModelDirectory(LOMASUB_OPEN_MODEL_DIRECTORY),
     },
     preferences: voicePreferences,
     apiKeys: { elevenlabs: voiceApiKeys, groq: groqVoiceKeys },
@@ -5650,9 +5676,7 @@ export async function createApplicationServices({
   await runCauseEffect(xaiSpeechKeys.load());
   const speech = new VoiceSpeechService({
     resourcesRoot: app.isPackaged ? join(process.resourcesPath, "voice") : resolve(".openbot-build/voice"),
-    modelDirectory: app.isPackaged
-      ? join(app.getPath("userData"), "runtimes", SUPERTONIC_MODEL_DIRECTORY)
-      : resolve(".openbot-build/voice", SUPERTONIC_MODEL_DIRECTORY),
+    modelDirectory: voiceModelDirectory(SUPERTONIC_MODEL_DIRECTORY),
     preferences: speechPreferences,
     spawnHost: spawnVoiceSpeechHost,
     apiKeys: { elevenlabs: voiceApiKeys, xai: xaiSpeechKeys },
@@ -6182,7 +6206,6 @@ export async function createApplicationServices({
     eventsRuntime,
     webhookPrincipal,
     serverMode,
-    customProviders,
     customProviderChanges,
     customAgentChanges,
     acpRegistry,

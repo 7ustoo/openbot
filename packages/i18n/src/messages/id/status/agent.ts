@@ -45,6 +45,7 @@ export const messages = {
   "status.agent.routineSkippedRunWaitsProvider": "Dilewati karena pelaksanaan terakhir menunggu penyedia dimulai",
   "status.agent.routineSkippedUsageLimit": "Dilewati karena batas penggunaan tercapai",
   "status.agent.modelSwitchedForError": "Kesalahan penyedia. Beralih ke {model}.",
+  "status.agent.modelSwitchedForNoAnswer": "{previous} mengakhiri giliran tanpa jawaban. Beralih ke {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "Kredit {previous} habis. Beralih ke {model}. Untuk menggunakannya lagi, tambahkan kredit lalu pilih kembali.",
   "status.agent.modelSwitchedForNoLicense":
@@ -136,6 +137,8 @@ export const messages = {
   "status.agent.workflowDelete":
     "Hapus alur kerja {title} beserta riwayat pelaksanaan dan versinya. Langkah yang masih berjalan akan berhenti.",
   "status.agent.deleteAgents": "Hapus {agents} beserta obrolan dan filenya. Tindakan ini tidak dapat dibatalkan.",
+  "status.agent.deleteAgentsWithProviderHistory":
+    "Hapus {agents} beserta obrolan, file, dan riwayat penyedianya. Codex hanya mengarsipkan obrolannya, dan sebagian riwayat penyedia bisa tetap ada. Tindakan ini tidak dapat dibatalkan.",
   "status.agent.vaultCardFillFrames": "Kolom kartu berada dalam bingkai dari {origins}.",
   "status.agent.linkCardFill":
     "Isi data kartu Link sekali pakai {card} di {site}. Anda menyetujui pembayaran ini di Link untuk {merchant}.",
@@ -303,6 +306,7 @@ export const messages = {
   "status.agent.mcpSignInRequested":
     "Server MCP {name} meminta Anda masuk. Masuk dari Marketplace > Aplikasi > {name}.",
   "status.agent.uiBlockClosedByMessage": "Ditutup oleh pesan baru",
+  "status.agent.emailClosedByMessage": "Email tidak dikirim. Ditutup oleh pesan baru.",
   "status.agent.vaultAdded": "Disimpan ke Brankas: {name}",
   "status.agent.vaultUpdated": "Diubah di Brankas: {name}",
   "status.agent.vaultDeleted": "Dihapus dari Brankas: {name}",

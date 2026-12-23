@@ -32,6 +32,7 @@ export const messages = {
   "status.agent.routineSkippedRunWaitsProvider": "Пропущено: предыдущий запуск ждёт запуска провайдера",
   "status.agent.routineSkippedUsageLimit": "Пропущено: достигнут лимит использования",
   "status.agent.modelSwitchedForError": "Ошибка провайдера. Переключено на {model}.",
+  "status.agent.modelSwitchedForNoAnswer": "{previous} завершил ход без ответа. Переключено на {model}.",
   "status.agent.modelSwitchedForSpentBalance":
     "У {previous} закончились кредиты. Выполнено переключение на {model}. Чтобы снова использовать эту модель, пополните кредиты и выберите её.",
   "status.agent.modelSwitchedForNoLicense":
@@ -105,6 +106,8 @@ export const messages = {
   "status.agent.workflowDelete":
     "Удалить рабочий процесс {title} вместе с его запусками и версиями. Его открытые шаги остановятся.",
   "status.agent.deleteAgents": "Удалить {agents} вместе с их чатами и файлами. Это нельзя отменить.",
+  "status.agent.deleteAgentsWithProviderHistory":
+    "Удалить {agents} вместе с их чатами, файлами и историей провайдера. Codex только архивирует свои чаты, и часть истории провайдера может остаться. Это нельзя отменить.",
   "status.agent.nearSignatureReceived": "OpenBot получил подпись. Эту вкладку можно закрыть.",
   "status.agent.nearSignatureUnknown": "OpenBot не ждёт эту подпись. Начните её заново в OpenBot.",
   "status.agent.nearPayment":
@@ -188,6 +191,7 @@ export const messages = {
     "Память: сохранено {saved}, обновлено {updated}, забыто {forgotten}, не изменено {notChanged}, потому что другая ветка изменила их раньше.",
   "status.agent.mcpToolCall": "Запустить инструмент {tool} MCP-сервера {name}.",
   "status.agent.uiBlockClosedByMessage": "Закрыто новым сообщением",
+  "status.agent.emailClosedByMessage": "Письмо не отправлено. Закрыто новым сообщением.",
   "status.agent.apiKeyScope.label": "Сохранить для",
   "status.agent.apiKeyScope.vault": "Все агенты (Vault)",
   "status.agent.apiKeyScope.agent": "Только этот агент",

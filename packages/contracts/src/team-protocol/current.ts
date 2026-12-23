@@ -20,6 +20,7 @@ import { AGENT_BUILTIN_MEMORY_CAPABILITY } from "./agent-builtin-memory-v1";
 import { AGENT_COLORS_CAPABILITY } from "./agent-colors-v1";
 import { AGENT_CREATE_OPERATION_CAPABILITY } from "./agent-create-operation-v1";
 import { AGENT_DEFAULTS_CAPABILITY } from "./agent-defaults-v1";
+import { AGENT_DELETE_PROVIDER_HISTORY_CAPABILITY } from "./agent-delete-provider-history-v1";
 import { AGENT_EMAIL_SEND_CAPABILITY } from "./agent-email-send-v1";
 import { AGENT_ERROR_LINK_CAPABILITY } from "./agent-error-link-v1";
 import { AGENT_FAST_MODE_CAPABILITY } from "./agent-fast-mode-v1";
@@ -66,6 +67,7 @@ import { AGENT_TURN_RETRY_CAPABILITY } from "./agent-turn-retry-v1";
 import { AGENT_UPDATE_CAPABILITY } from "./agent-update-v1";
 import { AGENT_USAGE_LIMIT_CAPABILITY } from "./agent-usage-limit-v1";
 import { AGENT_VOICES_CAPABILITY } from "./agent-voices-v1";
+import { AGENT_WAITS_EVENTS_CAPABILITY } from "./agent-waits-events-v1";
 import { AGENT_WAITS_CAPABILITY } from "./agent-waits-v1";
 import { AGENT_WELCOME_CAPABILITY } from "./agent-welcome-v1";
 import { ANTIGRAVITY_ACCOUNT_CODE_SIGN_IN_CAPABILITY } from "./antigravity-account-code-sign-in-v1";
@@ -146,6 +148,7 @@ import { CUSTOM_PROVIDER_EDIT_CAPABILITY } from "./custom-provider-edit-v1";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_CAPABILITY } from "./custom-provider-harness-choice-v1";
 import { CUSTOM_PROVIDER_HARNESS_CAPABILITY } from "./custom-provider-harness-v1";
 import { CUSTOM_PROVIDER_MODEL_SETTINGS_CAPABILITY } from "./custom-provider-model-settings-v1";
+import { CUSTOM_PROVIDER_UNREADABLE_CAPABILITY } from "./custom-provider-unreadable-v1";
 import { CUSTOM_WIDGETS_CAPABILITY } from "./custom-widgets-v1";
 import { DASHBOARD_PAGES_CAPABILITY } from "./dashboard-pages-v1";
 import {
@@ -208,7 +211,7 @@ import { LIBRARY_FOLDERS_CAPABILITY } from "./library-folders-v1";
 import { ANDROID_LIVE_ACTIVITY_PUSH_CAPABILITY } from "./live-activity-push-android-v1";
 import { LIVE_ACTIVITY_PUSH_CAPABILITY } from "./live-activity-push-v1";
 import { LIVE_VOICE_ACCOUNT_CAPABILITY } from "./live-voice-account-v1";
-import { LIVE_VOICE_CAPABILITY } from "./live-voice-v1";
+import { LIVE_VOICE_CAPABILITY, LIVE_VOICE_MODEL_CAPABILITY } from "./live-voice-v1";
 import { LOCAL_SERVERS_CAPABILITY } from "./local-servers-v1";
 import { MAC_APPS_LIMIT_CAPABILITY } from "./mac-apps-limit-v1";
 import { MACHINE_RESOURCES_CAPABILITY } from "./machine-resources-v1";
@@ -245,6 +248,7 @@ import { PHONE_FEEDBACK_CAPABILITY } from "./phone-feedback-v1";
 import { PLUGIN_CATALOG_CAPABILITY } from "./plugin-catalog-v1";
 import { ASSISTANCE_CAPABILITY } from "./proactive-assistance-v1";
 import { PROMPT_CACHE_TTL_CAPABILITY, PROMPT_CACHE_TTL_PI_CAPABILITY } from "./prompt-cache-ttl-v1";
+import { TEAM_PROMPT_CLOSE_REASON_CAPABILITY } from "./prompt-close-reason-v1";
 import { TEAM_PROMPT_DETAIL_CAPABILITY } from "./prompt-detail-v1";
 import { TEAM_PROMPT_MULTI_SELECT_CAPABILITY } from "./prompt-multi-select-v1";
 import { PROMPT_SUGGESTION_CAPABILITY } from "./prompt-suggestion-v1";
@@ -300,6 +304,7 @@ import { ROUTINE_FLOW_STOP_CAPABILITY } from "./routine-flow-stop-v1";
 import { ROUTINE_FLOWS_CAPABILITY } from "./routine-flows-v1";
 import { ROUTINE_PAUSE_REASONS_CAPABILITY } from "./routine-pause-reasons-v1";
 import { ROUTINE_QUIET_ANSWERS_CAPABILITY } from "./routine-quiet-answers-v1";
+import { ROUTINE_QUIET_RUNS_CAPABILITY } from "./routine-quiet-runs-v1";
 import { ROUTINE_RECOVERY_CAPABILITY } from "./routine-recovery-v1";
 import { ROUTINE_RESULTS_CAPABILITY } from "./routine-results-v1";
 import { ROUTINE_RESULTS_WHATSAPP_CAPABILITY } from "./routine-results-whatsapp-v1";
@@ -460,6 +465,7 @@ export {
   AGENT_COLORS_CAPABILITY,
   AGENT_CREATE_OPERATION_CAPABILITY,
   AGENT_DEFAULTS_CAPABILITY,
+  AGENT_DELETE_PROVIDER_HISTORY_CAPABILITY,
   AGENT_EMAIL_SEND_CAPABILITY,
   AGENT_ERROR_LINK_CAPABILITY,
   AGENT_FAST_MODE_CAPABILITY,
@@ -501,6 +507,7 @@ export {
   AGENT_UPDATE_CAPABILITY,
   AGENT_VOICES_CAPABILITY,
   AGENT_WAITS_CAPABILITY,
+  AGENT_WAITS_EVENTS_CAPABILITY,
   AGENT_WELCOME_CAPABILITY,
   ANDROID_PUSH_NOTIFICATIONS_CAPABILITY,
   ATTACHMENT_PREVIEW_CAPABILITY,
@@ -687,6 +694,7 @@ export {
   TEAM_MESSAGE_CLIENT_ID_CAPABILITY,
   TEAM_NEAR_PAYMENT_CAPABILITY,
   TEAM_PERSISTENT_REASONING_CAPABILITY,
+  TEAM_PROMPT_CLOSE_REASON_CAPABILITY,
   TEAM_PROMPT_DETAIL_CAPABILITY,
   TEAM_PROMPT_MULTI_SELECT_CAPABILITY,
   TEAM_REASONING_EFFORTS_CAPABILITY,
@@ -1217,6 +1225,12 @@ const TEAM_CAPABILITY_REGISTRY = [
   [TEAM_REPLY_STEPS_CAPABILITY, V10],
   [WORKSPACE_PATH_FIND_CAPABILITY, V10],
   [VAULT_V5_CAPABILITY, V10],
+  [AGENT_DELETE_PROVIDER_HISTORY_CAPABILITY, V10],
+  [CUSTOM_PROVIDER_UNREADABLE_CAPABILITY, V10],
+  [AGENT_WAITS_EVENTS_CAPABILITY, V10],
+  [TEAM_PROMPT_CLOSE_REASON_CAPABILITY, V10],
+  [ROUTINE_QUIET_RUNS_CAPABILITY, V10],
+  [LIVE_VOICE_MODEL_CAPABILITY, V10],
 ] as const satisfies readonly (readonly [string, TeamCapabilityPlacement])[];
 
 export const TEAM_CURRENT_CAPABILITIES = TEAM_CAPABILITY_REGISTRY.map(([capability]) => capability);

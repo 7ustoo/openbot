@@ -28,6 +28,7 @@ export const messages = {
   "status.agent.routineSkippedRunWaitsProvider": "已跳过：上一次运行在等待服务商启动",
   "status.agent.routineSkippedUsageLimit": "已跳过：已达到使用额度上限",
   "status.agent.modelSwitchedForError": "服务商出错。已切换到 {model}。",
+  "status.agent.modelSwitchedForNoAnswer": "{previous} 结束本轮对话时没有给出回答。已切换到 {model}。",
   "status.agent.modelSwitchedForSpentBalance":
     "{previous} 的额度已用完。已切换到 {model}。要再次使用它，请添加额度，然后选择它。",
   "status.agent.modelSwitchedForNoLicense":
@@ -96,6 +97,8 @@ export const messages = {
   "status.agent.feedbackSending": "正在将你的反馈发送给 OpenBot 团队…",
   "status.agent.workflowDelete": "删除工作流 {title} 及其运行记录和版本。其未完成的步骤会停止。",
   "status.agent.deleteAgents": "删除 {agents} 及其聊天和文件。此操作无法撤销。",
+  "status.agent.deleteAgentsWithProviderHistory":
+    "删除 {agents} 及其聊天、文件和服务商的历史记录。Codex 只会归档其聊天，服务商的部分历史记录可能仍会保留。此操作无法撤销。",
   "status.agent.vaultCardFillFrames": "卡片字段位于来自 {origins} 的框架中。",
   "status.agent.nearSignatureReceived": "OpenBot 已收到签名。你可以关闭此标签页。",
   "status.agent.nearSignatureUnknown": "OpenBot 没有在等待此签名。请在 OpenBot 中重新开始。",
@@ -179,6 +182,7 @@ export const messages = {
   "status.agent.mcpToolCall": "运行 MCP 服务器 {name} 的工具 {tool}。",
   "status.agent.mcpSignInRequested": "MCP 服务器 {name} 需要登录。请在 市场、应用、{name} 中登录。",
   "status.agent.uiBlockClosedByMessage": "因新消息而关闭",
+  "status.agent.emailClosedByMessage": "邮件未发送。因新消息而关闭。",
   "status.agent.vaultAdded": "已存入保险库：{name}",
   "status.agent.vaultUpdated": "保险库中已更改：{name}",
   "status.agent.vaultDeleted": "已从保险库中移除：{name}",

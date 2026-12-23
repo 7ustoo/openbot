@@ -3,6 +3,7 @@ import {
   type GeminiLiveKeyInput,
   type GeminiLiveStart,
   type GeminiLiveStop,
+  isCodexLiveModel,
   isCodexLiveVoice,
   isDictationKeyProvider,
   isElevenLabsSpeechVoice,
@@ -171,6 +172,7 @@ export function parseSpeechSettings(input: unknown): SpeechSettings {
     !isSpeechSpeed(input.speed) ||
     typeof input.codexLive !== "boolean" ||
     !(input.codexLiveVoice === null || isCodexLiveVoice(input.codexLiveVoice)) ||
+    !(input.codexLiveModel === null || isCodexLiveModel(input.codexLiveModel)) ||
     typeof input.geminiLive !== "boolean" ||
     typeof input.smartTurn !== "boolean" ||
     !isVoiceTurnPause(input.turnPauseMs)
@@ -186,6 +188,7 @@ export function parseSpeechSettings(input: unknown): SpeechSettings {
     speed: input.speed,
     codexLive: input.codexLive,
     codexLiveVoice: input.codexLiveVoice,
+    codexLiveModel: input.codexLiveModel,
     geminiLive: input.geminiLive,
     smartTurn: input.smartTurn,
     turnPauseMs: input.turnPauseMs,

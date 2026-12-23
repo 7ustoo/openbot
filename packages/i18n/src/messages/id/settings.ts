@@ -932,7 +932,7 @@ export const messages = {
     "OpenBot memeriksa di komputer ini kapan Anda selesai berbicara. OpenBot dapat mengirim ucapan Anda sebelum jeda di bawah berakhir.",
   "settings.voice.pause.title": "Jeda sebelum mengirim",
   "settings.voice.pause.description":
-    "Dalam percakapan suara, OpenBot mengirim ucapan Anda setelah Anda berhenti berbicara selama jeda ini. Pilih jeda lebih lama jika Anda berbicara perlahan atau berhenti untuk berpikir. Suara langsung Codex mendeteksi akhir ucapan secara otomatis.",
+    "Dalam percakapan suara, OpenBot mengirim ucapan Anda setelah Anda berhenti berbicara selama jeda ini. Pilih jeda lebih lama jika Anda berbicara perlahan atau berhenti untuk berpikir. Suara langsung Codex dan Gemini mendeteksi akhir ucapan secara otomatis.",
   "settings.voice.pause.seconds": "{seconds} dtk",
   "settings.voice.pause.custom": "Khusus",
   "settings.voice.pause.range": "Masukkan {min} hingga {max} detik.",
@@ -1051,6 +1051,10 @@ export const messages = {
   "settings.voice.live.accountAutomatic": "Otomatis",
   "settings.voice.live.accountDescription":
     "Akun ChatGPT untuk suara langsung. Pilih akun dengan paket yang mencakup fitur suara.",
+  "settings.voice.live.model": "Model",
+  "settings.voice.live.modelAutomatic": "Otomatis",
+  "settings.voice.live.modelDescription":
+    "Berlaku untuk percakapan suara Anda berikutnya. Otomatis mempertahankan model standar. Server dengan versi OpenBot yang lebih lama juga menggunakan model standar.",
   "settings.voice.server.section": "Server suara",
   "settings.voice.server.title": "Server yang kompatibel dengan OpenAI",
   "settings.voice.server.notSetUp": "Belum disiapkan",
@@ -1071,6 +1075,7 @@ export const messages = {
   "settings.voice.server.route.speechModel": "Model balasan lisan",
   "settings.voice.server.route.voice": "Suara",
   "settings.voice.server.route.missing": "Tidak di server ini",
+  "settings.voice.server.route.other": "Model lain di server ini",
   "settings.voice.server.connect": "Hubungkan",
   "settings.voice.server.connecting": "Menghubungkan…",
   "settings.voice.server.probeFailed": "Gagal terhubung ke server suara.",
@@ -1250,6 +1255,12 @@ export const messages = {
     "Di {server} sudah ada agen dengan nama berikut: {names}. Penyalinan menambahkan agen kedua untuk setiap nama. Setiap salinan adalah agen terpisah dengan obrolan, file, dan memorinya sendiri.",
   "settings.transfer.copy.duplicatesConfirm": "Salin duplikat",
   "settings.transfer.copy.copying": "Menyalin…",
+  "settings.transfer.copy.preparing": "Menyiapkan agen di {server}…",
+  "settings.transfer.copy.downloading": "Menerima agen dari {server}…",
+  "settings.transfer.copy.uploading": "Mengirim agen ke {server}…",
+  "settings.transfer.copy.installing": "Menambahkan agen ke {server}…",
+  "settings.transfer.copy.stalled":
+    "Tidak ada data selama 30 detik. OpenBot mencoba lagi. Jika server tidak menjawab, penyalinan berhenti dan menampilkan kesalahan.",
   "settings.transfer.copy.done": { other: "{count} agen disalin ke {server}." },
   "settings.transfer.copy.open": "Buka {server}",
   "settings.transfer.copy.loadFailed": "Gagal membaca data agen",
