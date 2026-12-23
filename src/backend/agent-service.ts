@@ -9937,7 +9937,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return Effect.suspend(() => {
       if (!executionThreadId) {
         this.#stoppedTurns.set(agentId, turnId);
-        this.#turn.dropStoppedCodexChildReports(turnId);
+        this.#turn.dropStoppedCodexChildReports(agentId, turnId);
       }
       const taskId = executionThreadId ? this.#tasks.taskForThread(executionThreadId) : null;
       const endContinuation =

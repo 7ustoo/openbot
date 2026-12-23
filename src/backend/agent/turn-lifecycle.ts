@@ -5831,10 +5831,12 @@ export class TurnLifecycle {
     }
   }
 
-  dropStoppedCodexChildReports(turnId: string): void {
-    const stopped =
-      this.#runningTurns.get(turnId) ?? [...this.#codexChildren.values()].find((parent) => parent.turnId === turnId);
-    if (stopped) this.#codexChildReports.delete(codexChildReportKey(stopped));
+  dropStoppedCodexChildReports(agentId: string, turnId: string): void {
+    const running = this.#runningTurns.get(turnId);
+    const stopped = running
+      ? [running]
+      : this.workingCodexChildren(agentId, turnId).map((child) => this.#codexChildren.get(child.threadId));
+    for (const parent of stopped) if (parent) this.#codexChildReports.delete(codexChildReportKey(parent));
   }
 
   #holdCodexChildReport(

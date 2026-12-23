@@ -72,6 +72,13 @@ const finish = (threadId, turnId, text) => {
 async function runTurn(threadId, turnId, input) {
   const seen = (marker) => input.includes(marker);
   const facts = { a: seen("RESULT_A"), b: seen("RESULT_B"), c: seen("RESULT_C"), d: seen("RESULT_D"), e: seen("RESULT_E"), framed: seen("Subagent report from OpenBot") };
+  if (seen("ROUTINE_CHILD")) {
+    startChild(threadId, turnId, "child-q");
+    await step(20);
+    finish(threadId, turnId, "One subagent runs.");
+    writeFileSync(process.env.FAKE_CODEX_TURN_LOG + ".ROUTINE_CHILD", turnId);
+    return;
+  }
   const hold = ["ROUTINE_HOLD", "LATER_HOLD"].find((name) => seen(name));
   if (hold) {
     writeFileSync(process.env.FAKE_CODEX_TURN_LOG + "." + hold, turnId);
@@ -120,7 +127,7 @@ async function runTurn(threadId, turnId, input) {
     write({ method: "turn/completed", params: { threadId: "child-h", turn: { id: "child-h-turn", status: "interrupted" } } });
     return;
   }
-  const held = [["USER_STOP", "i", "j"], ["ROUTINE_STOP", "k", "l"], ["LATER_STOP", "m", "n"]].find(([name]) => seen(name));
+  const held = [["USER_STOP", "i", "j"], ["ROUTINE_STOP", "k", "l"], ["LATER_STOP", "m", "n"], ["ENDED_STOP", "o", "p"]].find(([name]) => seen(name));
   if (held) {
     const [name, finished, working] = held;
     startChild(threadId, turnId, "child-" + finished);
@@ -227,6 +234,7 @@ interface Report {
   reportsAfterUserStop?: number;
   reportsAfterRoutineStop?: number;
   reportsAfterLaterStop?: number;
+  reportsAfterEndedStop?: number;
   reportMarkers?: number;
   plainReportMessages?: number;
   error?: string;
@@ -384,17 +392,21 @@ try {
 
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "ROUTINE_STOP" }));
   await turnAt("ROUTINE_STOP");
-  const routine = agents.createRoutine({
-    agentId: agent.id,
-    name: "Held run",
-    instruction: "ROUTINE_HOLD",
-    active: false,
-    timezone: "UTC",
-    schedule: { kind: "daily", time: "03:00" },
-  });
-  const run = await runCauseEffect(agents.testRoutine({ agentId: agent.id, routineId: routine.id }));
+  const startRoutine = async (instruction: string) => {
+    const routine = agents.createRoutine({
+      agentId: agent.id,
+      name: instruction,
+      instruction,
+      active: false,
+      timezone: "UTC",
+      schedule: { kind: "daily", time: "03:00" },
+    });
+    const run = await runCauseEffect(agents.testRoutine({ agentId: agent.id, routineId: routine.id }));
+    return { agentId: agent.id, routineId: routine.id, runId: run.id };
+  };
+  const heldRun = await startRoutine("ROUTINE_HOLD");
   await turnAt("ROUTINE_HOLD");
-  await runCauseEffect(agents.stopRoutineRun({ agentId: agent.id, routineId: routine.id, runId: run.id }));
+  await runCauseEffect(agents.stopRoutineRun(heldRun));
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "END_WORKING" }));
   await waitFor("the report after a routine stop", () => reportsWith("RESULT_L") > 0 && idle());
   report.reportsAfterRoutineStop = reportsWith("RESULT_K");
@@ -406,6 +418,15 @@ try {
   await waitFor("the end of the stopped turn", idle);
   await nextTurnEnds("AFTER_LATER");
   report.reportsAfterLaterStop = reportsWith("RESULT_M");
+
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "ENDED_STOP" }));
+  await turnAt("ENDED_STOP");
+  await startRoutine("ROUTINE_CHILD");
+  const endedRoutineTurnId = await turnAt("ROUTINE_CHILD");
+  await waitFor("the end of the routine turn", idle);
+  await runCauseEffect(agents.interrupt(agent.id, endedRoutineTurnId));
+  await nextTurnEnds("AFTER_ENDED");
+  report.reportsAfterEndedStop = reportsWith("RESULT_O");
   const snapshot = await runCauseEffect(agents.readConversation(agent.id));
   const withReport = snapshot.messages.filter((message) => message.text.includes("Subagent completed:"));
   const isMarker = (message: (typeof withReport)[number]) =>
@@ -429,11 +450,12 @@ try {
     report.reportsAfterUserStop === 0 &&
     report.reportsAfterRoutineStop === 1 &&
     report.reportsAfterLaterStop === 0 &&
+    report.reportsAfterEndedStop === 0 &&
     report.reportMarkers === 5 &&
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn, and one report after a routine stop in another thread.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, and one report after a routine stop in another thread.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {
