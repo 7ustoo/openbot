@@ -389,7 +389,10 @@ export interface ModelVisibilityOptions {
 export class ModelVisibility {
   readonly #options: ModelVisibilityOptions;
   #hidden = new Map<string, ReadonlySet<string>>();
-  #ownHidden = new Map<string, { source: ReadonlySet<string>; endpoints: string; hidden: ReadonlySet<string> }>();
+  #ownHidden = new Map<
+    string,
+    { source: ReadonlySet<string>; endpoints: readonly CustomProviderSummary[]; hidden: ReadonlySet<string> }
+  >();
   #writes = Semaphore.makeUnsafe(1);
 
   constructor(options: ModelVisibilityOptions) {
@@ -417,10 +420,10 @@ export class ModelVisibility {
   hiddenIn(provider: string): ReadonlySet<string> | undefined {
     const source = this.#hidden.get(provider);
     if (!source) return undefined;
-    const saved = savedEndpointModels(this.#options.customEndpoints());
-    const endpoints = [...saved].join("\n");
+    const endpoints = this.#options.customEndpoints();
     const cached = this.#ownHidden.get(provider);
     if (cached?.source === source && cached.endpoints === endpoints) return cached.hidden;
+    const saved = savedEndpointModels(endpoints);
     const hidden = new Set([...source].filter((id) => !saved.has(modelKey(provider, id))));
     this.#ownHidden.set(provider, { source, endpoints, hidden });
     return hidden;
