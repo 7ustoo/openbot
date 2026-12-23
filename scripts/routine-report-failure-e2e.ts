@@ -105,6 +105,7 @@ let spent = false;
 const limitResetsAt = Math.floor(Date.now() / 1000) + 3600;
 const waiting = new Map();
 const looping = new Map();
+const steerWaits = new Map();
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -235,7 +236,19 @@ const answer = (message) => {
       }
       const answerOverride = answered ? null : /<<ANSWER([\\s\\S]*?)ANSWER>>/.exec(task);
       const reply = answerOverride ? answerOverride[1] : next ? "Relay report <<CALLS" + next[1] + "CALLS>>" : filler ? filler : textOnly ? "The result went to the teammate." : turnCalls.length ? ${JSON.stringify(FAILED_ANSWER)} : "All good.";
-      return callNext({ threadId: params.threadId, turnId, calls: turnCalls, reply, holdReply: start < 0 && task.includes("SHOWN-ASK"), limit, providerFail: task.includes("PROVIDER-FAIL"), silentFail: task.includes("SILENT-FAIL"), emptyAnswer: task.includes("EMPTY-ANSWER"), quietHang: task.includes("QUIET-HANG"), quietEmptyRetry: task.includes("QUIET-EMPTY-RETRY"), quietLoop: task.includes("QUIET-LOOP"), noFinal: task.includes("NO-FINAL"), loops: 0 });
+      const turn = { threadId: params.threadId, turnId, calls: turnCalls, reply, holdReply: start < 0 && task.includes("SHOWN-ASK"), limit, providerFail: task.includes("PROVIDER-FAIL"), silentFail: task.includes("SILENT-FAIL"), emptyAnswer: task.includes("EMPTY-ANSWER"), quietHang: task.includes("QUIET-HANG"), quietEmptyRetry: task.includes("QUIET-EMPTY-RETRY"), quietLoop: task.includes("QUIET-LOOP"), noFinal: task.includes("NO-FINAL"), loops: 0 };
+      if (request && task.includes("STEER-WAIT")) return steerWaits.set(turnId, turn);
+      return callNext(turn);
+    }
+    case "turn/steer": {
+      const turn = steerWaits.get(params.expectedTurnId);
+      if (!turn) return write({ id: message.id, error: { code: -32601, message: "Method not found: " + message.method } });
+      steerWaits.delete(params.expectedTurnId);
+      write({ id: message.id, result: { turnId: params.expectedTurnId } });
+      const item = { type: "userMessage", id: "steer-" + params.clientUserMessageId, clientId: params.clientUserMessageId, content: params.input };
+      write({ method: "item/started", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
+      write({ method: "item/completed", params: { threadId: params.threadId, turnId: params.expectedTurnId, item } });
+      return callNext(turn);
     }
     case "turn/interrupt": {
       log({ method: "turn/interrupt", threadId: params.threadId, turnId: params.turnId });
@@ -908,6 +921,42 @@ try {
       !workedNotes[0]?.text.includes("routine_no_update") &&
       !workedNotes[0]?.text.includes("ended its turn without a reply"),
     { workedDecline, workedNotes },
+  );
+  const steeredText = "Check the steered build.";
+  const busyRequest = requestTurnOf("Check the busy build. TEAMMATE-REQUEST STEER-WAIT");
+  const busyTurn = await waitFor("the busy request's turn", () =>
+    fakeEntries().find(
+      (entry) =>
+        entry.method === "turn/start" &&
+        entry.text?.includes("Check the busy build.") === true &&
+        !entry.text.includes("<<CALLS"),
+    ),
+  );
+  const steeredAsk: FakeCall = {
+    tool: "send_message",
+    arguments: { recipientAgentIds: [checker.id], text: steeredText },
+  };
+  await runCauseEffect(agents.sendMessage({ agentId: relay.id, text: `Ask more. ${calls(steeredAsk)}` }));
+  const steeredRequest = await waitFor("the second request to wait in the queue", () =>
+    agents
+      .listQueue(checker.id)
+      .deliveries.find((delivery) => delivery.text === steeredText && delivery.status === "queued"),
+  );
+  await runCauseEffect(
+    agents.steerQueuedMessage({
+      agentId: checker.id,
+      deliveryId: steeredRequest.id,
+      expectedTurnId: busyTurn.turnId ?? "",
+    }),
+  );
+  await busyRequest;
+  const steeredTool = toolResults(busyTurn.turnId, "routine_no_update")[0]?.result;
+  pass(
+    "routine_no_update still asks for the result of a request that a person steered into another request's turn",
+    toolResults(busyTurn.turnId, "send_message")[0]?.result?.success === true &&
+      steeredTool?.success === false &&
+      steeredTool.contentItems.some((item) => item.text.includes("send_message first")),
+    { steeredRequest, steeredTool },
   );
   pass(
     "The teammate request prompt names routine_no_update for a request that the instructions say to skip",
