@@ -206,6 +206,39 @@ async function openChannel() {
       routingAnswer = JSON.stringify({ taskId: rootId });
       return send(text);
     },
+    replyTo: (messageId: string, text: string) => send(text, { replyToMessageId: messageId }),
+    routedTo: (taskId: string, text: string) => {
+      routingAnswer = JSON.stringify({ taskId });
+      return send(text);
+    },
+    waitsForRetry: (taskId: string) => {
+      const retried = task(taskId);
+      service.store.update(service.store.get(channelId), {
+        tasks: [
+          {
+            ...retried,
+            state: "waiting",
+            revision: retried.revision + 1,
+            retry: { attempt: 1, limit: 3, at: Date.now() + 600_000 },
+          },
+        ],
+        assignments: service.store
+          .assignments(channelId)
+          .filter((item) => item.taskId === taskId)
+          .map((item) => ({ ...item, state: "failed" as const })),
+      });
+    },
+    pauseRetry: (taskId: string) =>
+      runCauseEffect(
+        service.command(
+          { type: "pause-retry", operationId: randomUUID(), channelId, taskId, revision: task(taskId).revision },
+          PERSON,
+        ),
+      ),
+    setRetryToWait: () =>
+      runCauseEffect(
+        service.command({ type: "set-retry", operationId: randomUUID(), channelId, rule: "wait" }, PERSON),
+      ),
     waits: () => service.taskWaits(channelId, service.store.tasks(channelId)).map(({ reason }) => reason),
     holdLead: () => {
       leadBusy = true;
@@ -438,6 +471,55 @@ const cases: Record<string, (channel: Channel) => Promise<void>> = {
     await (await channel.start(ben)).end("The numbers are correct.");
     await finish(channel, ["The numbers are correct."]);
     assert.equal(channel.starts(lead), false);
+  },
+  pauseTheRetryOfTheLastOldPart: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Both work.");
+    await anaTurn.end("The text is written.");
+    channel.waitsForRetry(benTaskId);
+    await channel.pauseRetry(benTaskId);
+    await finish(channel, ["The text is written."]);
+  },
+  turnOffTheRetryOfTheLastOldPart: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Both work.");
+    await anaTurn.end("The text is written.");
+    channel.waitsForRetry(benTaskId);
+    await channel.setRetryToWait();
+    await finish(channel, ["The text is written."]);
+  },
+  stoppedPartWithItsOwnNewerRequestHolds: async (channel) => {
+    const { benTaskId, anaTurn, benTurn } = await twoParts(channel);
+    await benTurn.call("channel_result", { text: "Half of the numbers." });
+    await channel.replyTo(channel.messageId("Half of the numbers."), "Also check the dates.");
+    await benTurn.end();
+    const again = await channel.start(ben);
+    assert.equal(again.taskId, benTaskId);
+    await channel.control("stop", benTaskId);
+    await again.end();
+    await anaTurn.end("The text is written.");
+    assert.equal(channel.task(channel.rootId).state, "waiting", "The lead did not wait for Continue.");
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Ben is stopped.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+  },
+  routedMessageContinuesAStoppedPart: async (channel) => {
+    const { benTaskId, anaTurn, benTurn } = await twoParts(channel);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Both work.");
+    await channel.control("stop", benTaskId);
+    await benTurn.end();
+    await anaTurn.end("The text is written.");
+    const answer = await channel.start(lead);
+    await channel.routedTo(benTaskId, "Ben, check the numbers after all.");
+    const again = await channel.start(ben);
+    assert.equal(again.taskId, benTaskId);
+    await answer.end("The report has no numbers.");
+    assert.equal(channel.task(channel.rootId).state, "waiting", "The lead does not wait for the continued part.");
+    await again.end("The numbers are correct.");
+    await finish(channel, ["The numbers are correct."]);
   },
   stoppedPartOfTheSameRequestHolds: async (channel) => {
     const { benTaskId, anaTurn, benTurn } = await twoParts(channel);
