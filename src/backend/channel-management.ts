@@ -76,18 +76,16 @@ export function requestPerson(request: ChannelMessage | null): { id: string; nam
   return { id: request.author.id, name: request.author.name };
 }
 
-export function parentChain(task: ChannelTask, tasks: readonly ChannelTask[]): ChannelTask[] {
-  const chain: ChannelTask[] = [];
-  for (let item: ChannelTask | undefined = task; item && !chain.includes(item); ) {
-    chain.push(item);
+export function channelWorkOwners(task: ChannelTask, tasks: readonly ChannelTask[]): Set<string> {
+  const owners = new Set<string>();
+  const seen = new Set<string>();
+  for (let item: ChannelTask | undefined = task; item && !seen.has(item.id); ) {
+    seen.add(item.id);
+    if (item.ownerAgentId) owners.add(item.ownerAgentId);
     const parentId: string | null = item.parentTaskId;
     item = parentId ? tasks.find((candidate) => candidate.id === parentId) : undefined;
   }
-  return chain;
-}
-
-export function channelWorkOwners(task: ChannelTask, tasks: readonly ChannelTask[]): Set<string> {
-  return new Set(parentChain(task, tasks).flatMap((item) => item.ownerAgentId ?? []));
+  return owners;
 }
 
 export function channelDraftChange(

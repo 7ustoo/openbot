@@ -102,7 +102,10 @@ export interface TurnTrace {
 
 export interface TurnLinks {
   continuedTurns(turnId: string): readonly string[];
-  handoffTurn(requestMessageId: string): string | null;
+  channelWork(requestMessageId: string): {
+    personAsked: boolean;
+    handoffs: readonly { agentId: string; turnId: string }[];
+  } | null;
 }
 
 export interface MessagingMergeInput {
@@ -2852,10 +2855,12 @@ export class MailboxStore {
         else if (message.sender.kind === "routine") trace.routineDeliveryIds.push(delivery.id);
         else if (message.sender.kind === "user") trace.personAsked ||= message.channelId === undefined;
         else {
-          const handoffTurn = message.replyToMessageId ? links?.handoffTurn(message.replyToMessageId) : null;
+          const channelWork = message.replyToMessageId ? links?.channelWork(message.replyToMessageId) : null;
           const sourceTurn = sourceTurnIds.get(message.id) ?? (links ? this.#taskMessageTurn(message.id) : undefined);
-          if (handoffTurn) collect(agent, handoffTurn, false);
-          else if (sourceTurn === undefined) trace.untraced = true;
+          if (channelWork) {
+            trace.personAsked ||= channelWork.personAsked;
+            for (const handoff of channelWork.handoffs) collect(handoff.agentId, handoff.turnId, false);
+          } else if (sourceTurn === undefined) trace.untraced = true;
           else collect(message.sender.agentId, sourceTurn, false);
         }
       }

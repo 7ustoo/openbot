@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -37,7 +37,8 @@ const WORKSPACE = "T-post-approval";
 const PLACE = "C-general";
 
 const FAKE_CODEX = `#!/usr/bin/env node
-const { appendFileSync } = require("node:fs");
+const { appendFileSync, existsSync, writeFileSync } = require("node:fs");
+const { createHash } = require("node:crypto");
 if (process.argv.includes("--version")) {
   process.stdout.write("codex-cli 0.160.1\\n");
   process.exit(0);
@@ -48,7 +49,7 @@ let buffer = "";
 let threads = 0;
 let turns = 0;
 const waiting = new Map();
-const doneSteps = new Set();
+const claimOf = (step) => LOG + "." + createHash("sha256").update(step).digest("hex");
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -67,30 +68,37 @@ const finish = (threadId, turnId) => {
   setTimeout(() => runCall(threadId, wakeId, wake), 300);
 };
 const runCall = (threadId, turnId, text) => {
-  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)?/g)].map(
+  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)*/g)].map(
     ([mark, plain, packed]) =>
       plain ? plain.replace(/\\\\"/g, '"') : packed ? Buffer.from(packed, "base64url").toString("utf8") : mark,
   );
-  const step = steps.filter((candidate) => !doneSteps.has(candidate)).at(-1);
+  const step = steps.filter((candidate) => !existsSync(claimOf(candidate))).at(-1);
   if (step === undefined) return setTimeout(() => finish(threadId, turnId), 20);
-  doneSteps.add(step);
+  writeFileSync(claimOf(step), "");
   if (step.startsWith(${JSON.stringify(HOLD_MARK)})) return;
   const id = "tool-" + turnId;
   waiting.set(id, { threadId, turnId });
-  const { __tool, __answer, __wake, ...args } = JSON.parse(step);
+  const { __tool, __answer, __wake, __after, ...args } = JSON.parse(step);
   endings.set(turnId, { text: __answer, wake: __wake });
-  write({
-    id,
-    method: "item/tool/call",
-    params: {
-      threadId,
-      turnId,
-      callId: "call-" + turnId,
-      namespace: "openbot",
-      tool: "tool_call",
-      arguments: { name: "openbot." + __tool, arguments: args },
-    },
-  });
+  const call = () => {
+    if (__after && !existsSync(__after)) {
+      writeFileSync(__after + ".waits", "");
+      return setTimeout(call, 25);
+    }
+    write({
+      id,
+      method: "item/tool/call",
+      params: {
+        threadId,
+        turnId,
+        callId: "call-" + turnId,
+        namespace: "openbot",
+        tool: "tool_call",
+        arguments: { name: "openbot." + __tool, arguments: args },
+      },
+    });
+  };
+  call();
 };
 const answer = (message) => {
   const params = message.params || {};
@@ -372,6 +380,7 @@ interface ToolArgs {
   sourceMessageIds?: string[];
   __answer?: string;
   __wake?: string;
+  __after?: string;
 }
 
 const callText = (tool: string, args: ToolArgs) =>
@@ -545,7 +554,7 @@ try {
   await imageCall.result;
   await imageCall.done();
 
-  const postStep = (text: string, ending: Pick<ToolArgs, "__answer" | "__wake"> = {}) =>
+  const postStep = (text: string, ending: Pick<ToolArgs, "__answer" | "__after"> = {}) =>
     packedCallText("messaging_post", { ...post(text), ...ending });
   const postsWithNoCard = async (name: string, updates: string[], start: () => Promise<unknown>) => {
     const cards = approvals.length;
@@ -560,7 +569,9 @@ try {
     const card = await waitFor(name, () => approvals[cards] ?? (slackPosts.includes(update) && { reason: null }));
     pass(name, card.reason?.includes(update) === true && !slackPosts.includes(update), JSON.stringify(slackPosts));
     if ("requestId" in card)
-      await runCauseEffect(agents.respondToApproval({ requestId: card.requestId, decision: "decline" }));
+      await runCauseEffect(agents.respondToApproval({ requestId: card.requestId, decision: "decline" })).catch(
+        (error) => assert.match(String(error), /no longer active/),
+      );
     await Promise.all([settled(), idle(editor.id)]);
     return card.reason ?? "";
   };
@@ -638,35 +649,81 @@ try {
   await postsWithNoCard("A member that a channel routine run asked posts with no card", ["Member update"], () =>
     channelRoutine(assignToWriter(postStep("Member update"))),
   );
+  const memberAnswerOf = async (requestMessageId: string) => {
+    const answer = await waitFor("the member's answer", () => {
+      const part = agents.channels.store
+        .tasks(channelId)
+        .find((task) => task.parentTaskId !== null && task.sourceMessageIds.includes(requestMessageId));
+      return (
+        part?.state === "completed" &&
+        agents.channels.store.messages(channelId).find((message) => message.taskId === part.id)
+      );
+    });
+    await idle(agent.id);
+    return answer.id;
+  };
+  const replyInChannel = (text: string, replyToMessageId: string, recipientAgentId: string) =>
+    runCauseEffect(
+      agents.channels.command(
+        {
+          type: "send",
+          operationId: randomUUID(),
+          channelId,
+          text,
+          recipientAgentId,
+          replyToMessageId,
+          attachmentDraftIds: [],
+        },
+        PERSON,
+      ),
+    );
+  const answerWith = (text: string) => callText("messaging_list_places", { ...listPlaces, __answer: postStep(text) });
   await waitsForCard(
     "A person's reply to a member's part of a channel routine run shows the card",
     "Reply update",
     async () => {
-      const requestMessageId = await channelRoutine(assignToWriter("Read the notes."));
-      const memberAnswer = await waitFor("the member's answer", () => {
-        const part = agents.channels.store
-          .tasks(channelId)
-          .find((task) => task.parentTaskId !== null && task.sourceMessageIds.includes(requestMessageId));
-        return (
-          part?.state === "completed" &&
-          agents.channels.store.messages(channelId).find((message) => message.taskId === part.id)
-        );
-      });
-      await Promise.all([settled(), idle(editor.id)]);
-      await runCauseEffect(
-        agents.channels.command(
-          {
-            type: "send",
-            operationId: randomUUID(),
-            channelId,
-            text: postStep("Reply update"),
-            recipientAgentId: agent.id,
-            replyToMessageId: memberAnswer.id,
-            attachmentDraftIds: [],
-          },
-          PERSON,
-        ),
+      const answerId = await memberAnswerOf(await channelRoutine(assignToWriter("Read the notes.")));
+      await replyInChannel(postStep("Reply update"), answerId, agent.id);
+    },
+  );
+  const leadMayPost = join(root, "lead-may-post");
+  const leadHolds = packedCallText("messaging_list_places", {
+    ...listPlaces,
+    __answer: postStep("Lead update", { __after: leadMayPost }),
+  });
+  await waitsForCard(
+    "The lead of a channel routine run shows the card after a person's reply to a member's part",
+    "Lead update",
+    async () => {
+      const answerId = await memberAnswerOf(await channelRoutine(assignToWriter(leadHolds)));
+      await waitFor("the lead's step", () => existsSync(`${leadMayPost}.waits`));
+      await replyInChannel(
+        callText("messaging_list_places", { ...listPlaces, __answer: "The date is added." }),
+        answerId,
+        agent.id,
       );
+      await waitFor("the member's second turn", () =>
+        agents.channels.store.messages(channelId).some((message) => message.message.text === "The date is added."),
+      );
+      await writeFile(leadMayPost, "");
+    },
+  );
+  await waitsForCard(
+    "The result of channel work of a routine that a person joined shows the card",
+    "Returned update",
+    async () => {
+      await runRoutine(
+        planner.id,
+        "Joined channel",
+        callText("send_to_channel", { channelId, recipientAgentIds: [editor.id], text: "Read the launch notes." }),
+      );
+      const request = await waitFor("the answered channel request", () =>
+        agents.channels.store
+          .tasks(channelId)
+          .find((task) => task.instruction === "Read the launch notes." && task.state === "completed"),
+      );
+      await Promise.all([settled(), idle(editor.id)]);
+      await replyInChannel(answerWith("Returned update"), request.requestMessageId, editor.id);
     },
   );
   await waitsForCard("A task that a person asked for shows the card", "Asked task update", () =>

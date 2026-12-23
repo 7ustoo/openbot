@@ -4485,16 +4485,17 @@ export class OpenBotToolRouter {
     if (this.#messaging.store.linkForThread(executionThreadId)) return false;
     const links: TurnLinks = {
       continuedTurns: (id) => this.#hooks.selfStartedOrigins(id),
-      handoffTurn: (requestMessageId) => this.#channels.handoffTurnId(requestMessageId),
+      channelWork: (requestMessageId) => this.#channels.handoffOrigins(requestMessageId),
     };
     const channelId = this.#channels.store.channelForThread(executionThreadId);
     if (!channelId) return postNeedsPerson(this.#mailbox.turnTrace(agentId, turnId, links));
-    const source = yield* this.#channels
-      .turnSource(channelId, agentId, turnId)
-      .pipe(Effect.catch(() => Effect.succeed({ kind: "unknown" as const })));
-    if (source.kind === "agent")
-      return postNeedsPerson(this.#mailbox.turnTrace(source.agentId, source.turnId, links, false));
-    return source.kind !== "routine";
+    const work = yield* this.#channels
+      .turnOrigins(channelId, agentId, turnId)
+      .pipe(Effect.catch(() => Effect.succeed(null)));
+    if (!work || work.personAsked || !(work.routine || work.handoffs.length > 0)) return true;
+    return work.handoffs.some((handoff) =>
+      postNeedsPerson(this.#mailbox.turnTrace(handoff.agentId, handoff.turnId, links, false)),
+    );
   });
 
   #requestedByPerson(agentId: string, turnId: string, threadId: string): boolean {

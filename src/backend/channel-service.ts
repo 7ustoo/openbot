@@ -84,7 +84,6 @@ import {
   isChannelRoutineTool,
   PERSON_CANCEL_REQUIRED,
   PERSON_REQUEST_REQUIRED,
-  parentChain,
   requestPerson,
 } from "./channel-management";
 import { ChannelMemoryStore } from "./channel-memory-store";
@@ -206,11 +205,11 @@ function channelHandoffAuthorId(agentId: string): string {
   return `${CHANNEL_HANDOFF_AUTHOR_PREFIX}${agentId}`;
 }
 
-export type ChannelTurnSource =
-  | { kind: "person" }
-  | { kind: "routine" }
-  | { kind: "agent"; agentId: string; turnId: string }
-  | { kind: "unknown" };
+export interface ChannelWorkOrigins {
+  personAsked: boolean;
+  routine: boolean;
+  handoffs: { agentId: string; turnId: string }[];
+}
 
 export function channelHandoffSenderAgentId(request: ChannelMessage): string | null {
   return request.author.kind === "member" && request.author.id.startsWith(CHANNEL_HANDOFF_AUTHOR_PREFIX)
@@ -237,7 +236,7 @@ export class ChannelService {
   readonly #summaries = new Map<string, Fiber.Fiber<void>>();
   #stopped = false;
   readonly #wakeAgain = new Set<string>();
-  readonly #handoffTurns = new Map<string, string>();
+  readonly #handoffTurns = new Map<string, { channelId: string; turnId: string }>();
   readonly #resourceQueue = new Set<string>();
   readonly #heldBehind = new Map<string, Set<string>>();
   readonly #waitingForAgents = new Set<string>();
@@ -351,11 +350,11 @@ export class ChannelService {
   });
 
   handoffTurnId(requestMessageId: string): string | null {
-    return this.#handoffTurns.get(requestMessageId) ?? null;
+    return this.#handoffTurns.get(requestMessageId)?.turnId ?? null;
   }
 
-  #rememberHandoffTurn(requestMessageId: string, turnId: string): void {
-    this.#handoffTurns.set(requestMessageId, turnId);
+  #rememberHandoffTurn(requestMessageId: string, channelId: string, turnId: string): void {
+    this.#handoffTurns.set(requestMessageId, { channelId, turnId });
     for (const oldest of this.#handoffTurns.keys()) {
       if (this.#handoffTurns.size <= HANDOFF_TURN_LIMIT) break;
       this.#handoffTurns.delete(oldest);
@@ -1217,7 +1216,7 @@ export class ChannelService {
         this.store.update(current, { messages: [request], tasks: [task, ...others] }, operationId),
       );
     }).pipe(Effect.onExit((exit) => this.#finishTransfers(committed, Exit.isSuccess(exit))));
-    if (command.senderTurnId) this.#rememberHandoffTurn(id, command.senderTurnId);
+    if (command.senderTurnId) this.#rememberHandoffTurn(id, channel.id, command.senderTurnId);
     this.publish(channel.id);
     yield* this.wake(channel.id);
     return result;
@@ -3598,26 +3597,41 @@ export class ChannelService {
     };
   });
 
-  readonly turnSource = Effect.fn("ChannelService.turnSource")(function* (
+  readonly turnOrigins = Effect.fn("ChannelService.turnOrigins")(function* (
     this: ChannelService,
     channelId: string,
     agentId: string,
     turnId: string,
-  ): Effect.fn.Return<ChannelTurnSource, ChannelOperationError> {
+  ) {
     const { task, tasks } = yield* this.#runningTask(channelId, agentId, turnId);
-    const root = tasks.find((item) => item.id === task.rootTaskId) ?? task;
-    return yield* channelSync((): ChannelTurnSource => {
-      const requestIds = parentChain(task, tasks).flatMap((item) => [item.requestMessageId, ...item.sourceMessageIds]);
-      if (requestIds.some((id) => requestPerson(this.store.message(channelId, id)))) return { kind: "person" };
-      const request = this.store.message(channelId, root.requestMessageId);
-      if (request?.author.kind === "member" && request.author.id.startsWith("routine:")) return { kind: "routine" };
-      const senderAgentId = request && channelHandoffSenderAgentId(request);
-      const senderTurnId = request && this.handoffTurnId(request.id);
-      return senderAgentId && senderTurnId
-        ? { kind: "agent", agentId: senderAgentId, turnId: senderTurnId }
-        : { kind: "unknown" };
-    });
+    return yield* channelSync(() => this.#workOrigins(channelId, tasks, task.rootTaskId));
   });
+
+  handoffOrigins(requestMessageId: string): ChannelWorkOrigins | null {
+    const handoff = this.#handoffTurns.get(requestMessageId);
+    if (!handoff) return null;
+    const tasks = this.store.tasks(handoff.channelId);
+    const task = tasks.find(
+      (item) => item.requestMessageId === requestMessageId || item.sourceMessageIds.includes(requestMessageId),
+    );
+    return task ? this.#workOrigins(handoff.channelId, tasks, task.rootTaskId) : null;
+  }
+
+  #workOrigins(channelId: string, tasks: readonly ChannelTask[], rootTaskId: string): ChannelWorkOrigins {
+    const origins: ChannelWorkOrigins = { personAsked: false, routine: false, handoffs: [] };
+    const work = tasks.filter((item) => item.rootTaskId === rootTaskId);
+    for (const id of new Set(work.flatMap((item) => [item.requestMessageId, ...item.sourceMessageIds]))) {
+      const request = this.store.message(channelId, id);
+      if (!request) origins.personAsked = true;
+      if (request?.author.kind !== "member") continue;
+      const agentId = channelHandoffSenderAgentId(request);
+      const turnId = this.handoffTurnId(id);
+      if (agentId && turnId) origins.handoffs.push({ agentId, turnId });
+      else if (request.author.id.startsWith("routine:")) origins.routine = true;
+      else origins.personAsked = true;
+    }
+    return origins;
+  }
 
   readonly tool = Effect.fn("ChannelService.tool")(function* (
     this: ChannelService,
