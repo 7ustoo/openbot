@@ -82,6 +82,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "جارٍ الرسم على الشاشة",
   "agent.screenAsk.live.checking": "جارٍ فحص الشاشة",
   "agent.screenAsk.live.heard": "نعم، أسمعك.",
+  "agent.screenAsk.sayYesOrNo": "قل نعم أو لا.",
   "agent.screenAsk.live.stopWord": "توقف",
   "agent.screenAsk.arrow": "سهم",
   "agent.screenAsk.box": "مستطيل",

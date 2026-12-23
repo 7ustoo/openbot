@@ -24,6 +24,9 @@ const YES = words(`
   ใช่ ใช่ครับ ใช่ค่ะ ได้ ได้เลย ได้ครับ ได้ค่ะ ตกลง ยืนยัน โอเค อนุมัติ
 `);
 
+const FAINT_YES = words("fine perfect exactly correct genau exactement prima");
+const DOUBTFUL_WORDS = words("so well oh right hmm um but maybe");
+
 const YES_PHRASES = [
   "do it",
   "do that",
@@ -91,7 +94,12 @@ function spokenWords(text: string): string[] {
     .filter(Boolean);
 }
 
-export function approvalAnswer(text: string, step: string): "yes" | "no" | null {
+function isFaint(spoken: readonly string[]): boolean {
+  if (spoken.some((word) => DOUBTFUL_WORDS.has(word))) return true;
+  return spoken.filter((word) => YES.has(word)).every((word) => FAINT_YES.has(word));
+}
+
+export function approvalAnswer(text: string, step: string, voice: boolean): "yes" | "no" | null {
   if (/[?？؟]/u.test(text)) return null;
   const spoken = spokenWords(text);
   const stepWords = new Set(spokenWords(step));
@@ -104,6 +112,8 @@ export function approvalAnswer(text: string, step: string): "yes" | "no" | null 
   const joined = YES_PHRASES.reduce((said, phrase) => said.replaceAll(` ${phrase} `, " yes "), ` ${spoken.join(" ")} `);
   const left = spokenWords(joined);
   const namesStep = (word: string) => consequentialWord(word) && [...stepWords].some((known) => known.startsWith(word));
+  const clear = joined.includes(" yes ") || left.some(namesStep);
+  if (voice && !clear && isFaint(left)) return null;
   return left.some((word) => YES.has(word) || namesStep(word)) &&
     left.every(
       (word) =>

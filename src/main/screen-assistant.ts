@@ -59,6 +59,7 @@ import {
 import { type DrawingItem, EarlyDrawing } from "./screen-assistant-early-drawing";
 import { publicFailure } from "./screen-assistant-failure";
 import {
+  changedShare,
   ScreenFrameHistory,
   type ScreenRegion,
   type ScreenTiles,
@@ -89,6 +90,7 @@ import {
   clickTargets,
   closesTalk,
   directClickCount,
+  finalStep,
   groupClicks,
   needsAssistantConfirmation,
   overlayCue,
@@ -174,6 +176,7 @@ interface StepImage {
   size: AssistantImageSize;
   tiles: ScreenTiles | undefined;
   regions: ReturnType<typeof replyRegions>;
+  panel: ReturnType<AnnotationSurface["panel"]>;
 }
 
 interface PendingInk {
@@ -232,6 +235,7 @@ interface PendingAction {
   buttons: readonly (ScreenButton | undefined)[];
   expires: number;
   unchanged?: ReturnType<typeof visualCheck>;
+  seen?: Pick<StepImage, "panel"> & { tiles: ScreenTiles };
 }
 
 interface ApprovalSpeech {
@@ -254,6 +258,11 @@ const INPUT_REFUSED =
   "The computer did not accept the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request with another safe method. Do not repeat input that already had its effect.";
 const MIXED_APPROVAL =
   "Glide sent no input. Your last step mixed an action that needs approval with other input. First send only the preparation with mode continue and without that action. Then use mode confirm with only the final action and its summary.";
+const UNMARKED_STEP =
+  "Glide sent no input. The request has a final action that needs approval, and your last step did not say if it does that action. If the step only prepares it, answer again with mode continue and preparation:true. If the step does it, use mode confirm with only that action and its summary.";
+const APPROVED_WINDOW_CHANGED =
+  "The user approved the last step, but the content of the window changed before that, so Glide sent nothing. Inspect this fresh picture. If the same step is still right, use mode confirm again.";
+const APPROVED_CHANGE_LIMIT = 0.03;
 const DRAWING_COVERED =
   "Your drawing starts, ends or writes on a button, so Glide drew nothing. Glide only selected the drawing tool, because an empty board hides its welcome buttons then. Inspect this fresh picture and plan the drawing again. Keep the position if the buttons are gone. Otherwise draw in an area without buttons.";
 const DRAWN_PART_HIDDEN =
@@ -319,9 +328,11 @@ function approvalText(summary: string, subject: string | undefined): string {
   return `${name}: ${summary}`.slice(0, 300);
 }
 
+const GRID = { width: 1000, height: 1000 };
+
 function windowPixels(
-  { display }: AnnotationSurface,
-  { bounds }: AssistantTarget,
+  { display }: Pick<AnnotationSurface, "display">,
+  { bounds }: Pick<AssistantTarget, "bounds">,
   { width, height }: AssistantImageSize,
 ) {
   const horizontal = (x: number) => Math.round(Math.max(0, Math.min(width, ((x - display.x) * width) / display.width)));
@@ -478,6 +489,7 @@ export class ScreenAssistant {
   #ink: PendingInk | null = null;
   #tracked: TrackedPointer | null = null;
   #approvedAt = 0;
+  #approvedWindowChanged = false;
   #userPointer: Point | null = null;
   #cleared = 0;
   #pointerHidden = 0;
@@ -679,7 +691,7 @@ export class ScreenAssistant {
 
   #repeatsApproval(text: string): boolean {
     const step = Date.now() - this.#approvedAt < REPEATED_APPROVAL_MS ? "send" : "";
-    return approvalAnswer(text, step) === "yes";
+    return approvalAnswer(text, step, true) === "yes";
   }
 
   #say(spoken: string, voice: boolean, utteranceId?: number, unfinished = false): void {
@@ -707,7 +719,7 @@ export class ScreenAssistant {
         return;
       }
     }
-    const answer = this.#pending ? approvalAnswer(text, this.#view.confirmation?.text ?? "") : null;
+    const answer = this.#pending ? approvalAnswer(text, this.#view.confirmation?.text ?? "", voice) : null;
     if (this.#pending && answer) {
       logger.info("Glide received an answer to a confirmation.", { answer, voice });
       this.#decide(this.#pending.requestId, answer === "yes");
@@ -842,6 +854,7 @@ export class ScreenAssistant {
           logger.info("Glide read speech during a confirmation.", { decision, chars: words.length });
           if (decision === "approve" || decision === "refuse") this.#decide(pending.requestId, decision === "approve");
           else if (decision === "continue") this.#revise({ ...request, text: words }, false);
+          else if (!decision) this.#show({ title: this.#options.translate("agent.screenAsk.sayYesOrNo") });
         }),
       ),
     );
@@ -974,6 +987,7 @@ export class ScreenAssistant {
   }
 
   #begin({ text, source, annotation, utteranceId, replyRequest, pointer }: QueuedRequest) {
+    this.#approvedWindowChanged = false;
     this.#observation.start();
     this.#watching = false;
     this.#updates = "";
@@ -1071,7 +1085,8 @@ export class ScreenAssistant {
     this.#start(
       this.#recovered(
         this.#approve(pending).pipe(
-          Effect.andThen(() => {
+          Effect.andThen((executed) => {
+            if (!executed) return this.#loop(null, false);
             this.#result = `The user approved this exact step. Input sent: ${pending.plan.summary}`;
             this.#record(this.#result);
             return this.#loop(null, true);
@@ -1083,15 +1098,38 @@ export class ScreenAssistant {
   }
 
   readonly #approve = Effect.fn("ScreenAssistant.approve")(function* (this: ScreenAssistant, pending: PendingAction) {
-    if (pending.unchanged) {
+    const { unchanged, seen, target } = pending;
+    if (unchanged || seen) {
       yield* this.#front(true);
       this.#observation.invalidate();
-      if (!(yield* this.#withFrame((frame) => pending.unchanged?.(frame, false)))) {
-        return yield* Effect.fail(windowChanged());
+      const { exact, share } = yield* this.#withFrame((frame) => ({
+        exact: !unchanged || unchanged(frame, false),
+        share: seen ? this.#changedShare(seen, target, frame) : 0,
+      }));
+      if (share > APPROVED_CHANGE_LIMIT && !this.#approvedWindowChanged) {
+        logger.info("Glide asks again because the window changed before the approval.", { share });
+        this.#approvedWindowChanged = true;
+        this.#result = APPROVED_WINDOW_CHANGED;
+        return false;
       }
+      if (!exact) return yield* Effect.fail(windowChanged());
     }
-    return yield* this.#execute(pending.plan, pending.target, { confirmed: true, buttons: pending.buttons });
+    this.#approvedWindowChanged = false;
+    yield* this.#execute(pending.plan, target, { confirmed: true, buttons: pending.buttons });
+    return true;
   });
+
+  #changedShare(
+    { tiles, panel }: NonNullable<PendingAction["seen"]>,
+    target: AssistantTarget,
+    frame: ScreenAskImage,
+  ): number {
+    const { surface } = this.#options;
+    const hidden = [panel, surface.panel()].flatMap((bounds) =>
+      bounds ? [windowPixels(surface, { bounds }, GRID)] : [],
+    );
+    return changedShare(tiles, screenTiles(frame), windowPixels(surface, target, GRID), hidden);
+  }
 
   #recovered(task: Effect.Effect<void, Error>, verify = false, left = WINDOW_RECOVERIES): Effect.Effect<void, Error> {
     return task.pipe(
@@ -1458,8 +1496,8 @@ export class ScreenAssistant {
     const plan: AssistantPlan = { mode: "done", actions };
     if (
       bindButtons(buttons, actions, [button.name], surface.display)?.[0] !== button ||
-      needsAssistantConfirmation(plan, text) ||
-      needsAssistantConfirmation(plan, button.name)
+      consequentialButton(button.name) ||
+      needsAssistantConfirmation(plan, text)
     )
       return yield* Effect.fail(lost());
     this.#pendingRequest = null;
@@ -1514,7 +1552,9 @@ export class ScreenAssistant {
       }
     }
     return inputs.some(({ actions, button }) =>
-      needsAssistantConfirmation({ mode: "done", actions }, button?.name ?? this.#request),
+      button
+        ? consequentialButton(button.name)
+        : needsAssistantConfirmation({ mode: "done", actions }, this.#request, target),
     )
       ? null
       : inputs;
@@ -1654,7 +1694,7 @@ export class ScreenAssistant {
     { target, tiles }: SentInput,
   ) {
     const { desktop, sharing, surface } = this.#options;
-    const region = windowPixels(surface, target, { width: 1000, height: 1000 });
+    const region = windowPixels(surface, target, GRID);
     for (const wait of EFFECT_WAITS_MS) {
       if (wait) yield* this.#observation.waitForChange(wait);
       if (!sharing() || desktop.stopped()) return false;
@@ -1838,6 +1878,7 @@ export class ScreenAssistant {
     let unreadable = false;
     let partial = 0;
     let mixed = 0;
+    let unmarked = false;
     let repairs = 0;
     let sent: SentInput | null = null;
     let withoutEffect = 0;
@@ -1919,7 +1960,10 @@ export class ScreenAssistant {
             mode: "done",
             actions: selected.map((button) => ({ kind: "click", ...button.center })),
           };
-          if (!needsAssistantConfirmation(local, this.#request)) {
+          if (
+            !selected.some(({ name }) => consequentialButton(name)) &&
+            !needsAssistantConfirmation(local, this.#request)
+          ) {
             this.#pendingRequest = null;
             this.#hidePointer();
             yield* this.#execute(local, target, { buttons: selected });
@@ -1938,6 +1982,7 @@ export class ScreenAssistant {
               ...encoded,
               tiles: control ? screenTiles(frame) : undefined,
               regions: direct || verify || watching ? undefined : replyRegions(frame, options.surface.display),
+              panel: options.surface.panel(),
             };
           })
         : undefined;
@@ -2186,7 +2231,7 @@ export class ScreenAssistant {
         if (plan.nextMs) yield* Effect.sleep(plan.nextMs);
         continue;
       }
-      if (plan.mode === "confirm" && restorableRemoval(plan, this.#request, target?.title ?? ""))
+      if (plan.mode === "confirm" && target && restorableRemoval(plan, this.#request, target))
         plan = { ...plan, mode: "continue" };
       if (plan.mode === "ask" || (verify && plan.mode !== "done") || (clicks && !plan.actions && plan.mode === "done"))
         this.#queue.length = 0;
@@ -2255,13 +2300,7 @@ export class ScreenAssistant {
           : buttons;
       let under = underPlan(candidates);
       let tiles = image?.tiles;
-      if (
-        plan.edits &&
-        target &&
-        !under.free &&
-        !covered &&
-        !needsAssistantConfirmation(plan, this.#request, target.title)
-      ) {
+      if (plan.edits && target && !under.free && !covered && !needsAssistantConfirmation(plan, this.#request, target)) {
         const selectTool = planned.slice(0, 2);
         if (selectTool.every((action) => action.kind === "key")) {
           yield* this.#front(true);
@@ -2278,7 +2317,7 @@ export class ScreenAssistant {
         }
       }
       const { bound, editEndButtons } = under;
-      if (plan.edits && target && !under.free && !needsAssistantConfirmation(plan, this.#request, target.title)) {
+      if (plan.edits && target && !under.free && !needsAssistantConfirmation(plan, this.#request, target)) {
         covered++;
         const names = [...(bound ?? []), ...(editEndButtons ?? [])].flatMap((button) => (button ? [button.name] : []));
         logger.info("Glide found a button under a drawing.", { covered, buttons: names.length });
@@ -2335,7 +2374,22 @@ export class ScreenAssistant {
           return yield* Effect.fail(windowChanged());
       }
       const named = bound.find((button) => button && consequentialButton(button.name))?.name;
-      if (named || needsAssistantConfirmation(plan, waiting.length ? context.request : this.#request, target?.title)) {
+      const wanted = waiting.length ? context.request : this.#request;
+      const sure = named || needsAssistantConfirmation(plan, wanted, target ?? undefined);
+      const certainty = sure ? "final" : finalStep(plan, wanted, bound.map(Boolean));
+      if (certainty === "unclear" && !unmarked) {
+        unmarked = true;
+        logger.info("Glide asks if a step only prepares the final action.", { step });
+        this.#result = UNMARKED_STEP;
+        this.#previewAt(null);
+        this.#observation.invalidate();
+        history.clear();
+        separateClick = true;
+        checkWindow = true;
+        continue;
+      }
+      unmarked = false;
+      if (certainty !== "clear") {
         if (plan.actions?.length !== 1 && mixed < WINDOW_RECOVERIES) {
           mixed++;
           logger.info("Glide separates a step that needs approval.", { step });
@@ -2355,6 +2409,7 @@ export class ScreenAssistant {
         const requestId = randomUUID();
         const unchanged =
           click?.kind === "click" && !bound[0] && image?.tiles ? visualCheck(image.tiles, [[click]]) : null;
+        this.#sentence.drop();
         this.#pending = {
           requestId,
           plan,
@@ -2362,6 +2417,7 @@ export class ScreenAssistant {
           buttons: bound,
           expires: Date.now() + APPROVAL_MS,
           ...(unchanged ? { unchanged } : {}),
+          ...(image?.tiles ? { seen: { tiles: image.tiles, panel: image.panel } } : {}),
         };
         this.#expiry = setTimeout(() => this.#decide(requestId, false), APPROVAL_MS);
         this.#show({

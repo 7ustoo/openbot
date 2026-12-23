@@ -405,7 +405,11 @@ async function rejectedTurn(text: string, plan: DynamicRecord) {
 }
 const actions = (summary: string, ...list: DynamicRecord[]) => ({ mode: "done", summary, actions: list });
 const lookAgain = { mode: "ask", reply: "The screen changed. What should I do next?" };
-const lookedAgain = () => assert.match(requests.at(-1) ?? "", /front window changed before Glide finished/u);
+const lookedAgain = () =>
+  assert.match(
+    requests.at(-1) ?? "",
+    /front window changed before Glide finished|content of the window changed before that/u,
+  );
 const send = actions("Send the draft to Alex.", { kind: "click", x: 600, y: 340 });
 async function hold(text: string, plan: DynamicRecord) {
   const count = requests.length;
@@ -1693,10 +1697,13 @@ try {
     assert.equal(received.length, ++before, mode);
     assert.equal(received.at(-1)?.args.key, "delete", mode);
   }
+  const sketchApp = target.app_name;
+  target.app_name = "Notes";
   for (const step of [erase, { ...erase, undoable: true }, { ...erase, mode: "confirm", undoable: true }]) {
     assert.ok((await turn("Remove the old draft.", step)).confirmation);
     say("No.", true);
   }
+  target.app_name = sketchApp;
   assert.ok(
     (
       await turn("Remove the old drawing.", {
@@ -1711,7 +1718,7 @@ try {
   fixedFrame = 22;
   const letter = await turn(
     "Send a letter to Alex.",
-    { ...actions("Open the new letter", { kind: "click", x: 400, y: 220 }), mode: "continue" },
+    { ...actions("Open the new letter", { kind: "click", x: 400, y: 220 }), mode: "continue", preparation: true },
     { ...actions("Write the letter", { kind: "type", text: "Hello Alex" }), mode: "continue" },
     send,
   );
@@ -1734,6 +1741,70 @@ try {
   assert.match(requests.at(-1) ?? "", /approval/u);
   say("No.", true);
   checked("A task that ends with Send asks one time, for the last step only.");
+  before = received.length;
+  fixedFrame = 23;
+  const openLetter = { ...actions("Open the new letter", { kind: "click", x: 400, y: 220 }), mode: "continue" };
+  const marked = await turn("Send a letter to Alex.", openLetter, { ...openLetter, preparation: true }, send);
+  assert.ok(marked.confirmation);
+  assert.equal(received.length, before + 1);
+  assert.ok(requests.some((prompt) => /did not say if it does that action/u.test(prompt)));
+  say("No.", true);
+  before = received.length;
+  const finishLetter = "Finish the letter";
+  for (const [request, ...steps] of [
+    ["Send a letter to Alex.", openLetter, openLetter],
+    ["Send a letter to Alex.", actions(finishLetter, { kind: "key", name: "return" })],
+    ["Send a letter to Alex.", actions(finishLetter, { kind: "type", text: "Bye\n" })],
+    ["Wyślij list do Alex.", actions(finishLetter, { kind: "type", text: "Pa\n" })],
+    ["Clean up the screen.", actions("Clean up", { kind: "key", name: "q", modifiers: ["cmd"] })],
+    ["Find a song.", actions("Find a song", { kind: "open", url: `https://example.com/?q=${"a".repeat(301)}` })],
+  ] as const) {
+    const asked = await turn(request, ...steps);
+    assert.ok(asked.confirmation, `${request} ${JSON.stringify(steps[0])}`);
+    assert.equal(received.length, before, request);
+    say("No.", true);
+  }
+  checked(
+    "A final request asks before an unmarked click, Return or a line break, even with a neutral summary. Quit and an address with much data also ask.",
+  );
+  const weak = await turn("Send it.", send);
+  assert.ok(weak.confirmation);
+  for (const words of ["So, right.", "Perfect.", "Oh well, okay maybe."]) await judged(words, "ignore");
+  assert.deepEqual(latest().confirmation, weak.confirmation);
+  assert.equal(received.length, before);
+  plans.push({ silent: true, withoutPicture: true });
+  say("Perhaps the second one is better.", true);
+  await until("view", () => latest().title === "Say yes or no.");
+  assert.deepEqual(latest().confirmation, weak.confirmation);
+  assert.equal(received.length, before);
+  fixedFrame = 90;
+  plans.push({ ...send, mode: "confirm" });
+  say("Yes.", true);
+  await until("view", () => Boolean(latest().confirmation) && !latest().busy && plans.length === 0);
+  const askedAgain = latest().confirmation;
+  assert.ok(askedAgain && askedAgain.requestId !== weak.confirmation.requestId);
+  lookedAgain();
+  assert.equal(received.length, before);
+  plans.push({ mode: "done", reply: "Sent." });
+  say("Yes.", true);
+  await idle();
+  assert.equal(received.length, before + 1);
+  checked(
+    "Weak spoken words do not approve. A failed check asks for yes or no. A changed window asks again before it sends.",
+  );
+  before = received.length;
+  const releaseSend = await hold("Send it.", send);
+  say("Also open the", true);
+  releaseSend();
+  await idle();
+  assert.ok(latest().confirmation);
+  plans.push({ mode: "done", reply: "Sent." });
+  say("Yes.", true);
+  await idle();
+  assert.equal(received.length, before + 1);
+  assert.equal(plans.length, 0);
+  fixedFrame = undefined;
+  checked("Half a sentence from before a confirmation does not change the answer.");
   before = received.length;
   const directRequests = requests.length;
   const direct = await turn("Click a button once.", {

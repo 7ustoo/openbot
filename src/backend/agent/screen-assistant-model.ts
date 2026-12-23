@@ -91,6 +91,7 @@ export const SCREEN_ASSISTANT_OUTPUT = object(
     check: object({ ...position, ...end }),
     summary: string,
     undoable: { type: "boolean" },
+    preparation: { type: "boolean" },
     memory: string,
     nextMs: integer,
     repeat: object({ count: integer, intervalMs: integer }),

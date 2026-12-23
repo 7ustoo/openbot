@@ -202,6 +202,9 @@ const spokenQuestion =
 const modelCommand =
   /^(?:close|cut|paste|delete|remove|quit|clear|reset|revert|erase|empty|discard|force|restart|shut down|log out|sign out)\b/u;
 
+const directCommand =
+  /^(?:view|show|hide|zoom|actual|enter|exit|new|open|find|undo|redo|select|copy|minimi[sz]e|fill|cent(?:er|re)|tile|arrange|sort|group|ungroup|next|previous|back|forward|reload|refresh|go|toggle|increase|decrease|make|bigger|smaller|page|print|bookmark|add bookmark|duplicate|rotate|play|pause|mute|unmute|customi[sz]e|about|settings|preferences|help|developer|inspect|bold|italic|underline|align|merge all windows|as|by|full|outline|ruler|sidebar|toolbar|status bar|grid|list|icons|columns|gallery|day|week|month|year|today|light|dark|spelling|speech|start speaking|stop speaking|bring|keep on top)\b/u;
+
 export function menuName(text: string): string {
   return (
     text
@@ -223,6 +226,7 @@ export function menuCommand(text: string): ((path: readonly string[]) => boolean
   return ([menu = "", item = ""]) => {
     const name = menuName(item);
     if (!name || modelCommand.test(name)) return false;
+    if (!directCommand.test(name) && !/(?:…|\.\.\.)$/u.test(item.trim())) return false;
     return names.has(name) || names.has(`${menuName(menu)} ${name}`);
   };
 }

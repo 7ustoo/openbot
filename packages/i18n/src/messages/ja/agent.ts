@@ -85,6 +85,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "画面に描画しています",
   "agent.screenAsk.live.checking": "画面を確認しています",
   "agent.screenAsk.live.heard": "はい、聞こえています。",
+  "agent.screenAsk.sayYesOrNo": "「はい」か「いいえ」と言ってください。",
   "agent.screenAsk.live.stopWord": "停止",
   "agent.screenAsk.arrow": "矢印",
   "agent.screenAsk.box": "四角形",

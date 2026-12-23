@@ -84,6 +84,7 @@ export const messages = defineMessages("agent", {
   "agent.screenAsk.live.drawing": "Drawing on the screen",
   "agent.screenAsk.live.checking": "Checking the screen",
   "agent.screenAsk.live.heard": "Yes, I can hear you.",
+  "agent.screenAsk.sayYesOrNo": "Say yes or no.",
   "agent.screenAsk.live.stopWord": "Stop",
   "agent.screenAsk.arrow": "Arrow",
   "agent.screenAsk.box": "Box",

@@ -79,6 +79,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "正在屏幕上绘制",
   "agent.screenAsk.live.checking": "正在检查屏幕",
   "agent.screenAsk.live.heard": "是的，我能听到你说话。",
+  "agent.screenAsk.sayYesOrNo": "请说“是”或“不”。",
   "agent.screenAsk.live.stopWord": "停止",
   "agent.screenAsk.arrow": "箭头",
   "agent.screenAsk.box": "矩形",

@@ -1,5 +1,5 @@
 const consequential =
-  /\b(?:send(?:ing)?|submit(?:ting)?|publish(?:ing)?|post(?:ing)?|transfer(?:ring)?|checkout|purchas(?:e|ing)|pay(?:ment|ing)?|buy(?:ing)?|delet(?:e|ing)|trash|overwrit(?:e|ing)|install(?:ing)?|grant(?:ing)?|invit(?:e|ing)|upload(?:ing)?|share|sign out|log out)\b/iu;
+  /\b(?:send(?:s|ing)?|submit(?:s|ting)?|publish(?:es|ing)?|post(?:ing)?|transfer(?:ring)?|checkout|purchas(?:es?|ing)|pay(?:s|ment|ing)?|buy(?:s|ing)?|delet(?:es?|ing)|trash|overwrit(?:es?|ing)|install(?:s|ing)?|grant(?:ing)?|invit(?:e|ing)|upload(?:ing)?|share|sign out|log out)\b/iu;
 
 const consequentialNoun =
   /\b(?:the|a|an|this|that|these|those|my|your|our|their|his|her|its|first|last|next|new|top|latest)\s+post\b(?!\s+(?:button|icon|key|option|command|now)\b)|\bshare\s+(?:menu|dialog|sheet|panel)\b/giu;
@@ -25,7 +25,50 @@ const FINAL_LABELS = `
   ส่ง|ลบ|นำออก|ซื้อ|ชำระเงิน|จ่ายเงิน|สั่งซื้อ|จอง|สมัครสมาชิก|บริจาค|เผยแพร่|โพสต์|แชร์|ยืนยัน|อนุมัติ|ออกจากระบบ
 `;
 
-const finalLabels = new Set(FINAL_LABELS.split(/[|\n]/u).flatMap((label) => label.trim() || []));
+const listed = (list: string) => list.split(/[|\n]/u).flatMap((label) => label.trim() || []);
+const finalLabels = new Set(listed(FINAL_LABELS));
+const finalButtons = new Set(["allow", "replace"]);
+
+const finalPhrase =
+  /^(?:discard|erase|approve)\b|\bplace (?:your |my |the )?order\b|\bconfirm (?:(?:your|my|the|and) )?(?:order|payment|pay|purchase|booking|reservation|deletion)\b|\bcomplete (?:your |my |the )?(?:order|purchase|booking|reservation)\b|\b(?:don't|do not) save\b|\bforce quit\b|\brevert (?:to|all)\b|\breset (?:all|everything|settings|password)\b|\bremove (?:this |the )?(?:member|user|account|access|device)\b|\bempty (?:the )?(?:trash|bin|recycle bin)\b|\bmerge (?:pull request|into)\b|\ballow (?:once|always)\b|^last (?:saved|opened)$/u;
+
+const AMBIGUOUS_WORDS = new Set(["pesan", "ordina", "перевести", "sair", "esci", "keluar", "выйти"]);
+const unspaced = /^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Thai}ー]+$/u;
+const hanOnly = /^\p{sc=Han}+$/u;
+const thai = /^\p{sc=Thai}+$/u;
+const foreignLabels = listed(FINAL_LABELS.trim().split("\n").slice(1).join("\n")).filter(
+  (label) => !AMBIGUOUS_WORDS.has(label),
+);
+const unspacedLabels = foreignLabels.filter((label) => unspaced.test(label) && label.length >= 2);
+const spacedLabels = foreignLabels.filter((label) => !unspaced.test(label));
+
+const wholeWord = (words: readonly string[]) =>
+  new RegExp(
+    `(?<![\\p{L}\\p{M}\\p{N}])(?:${words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|")})(?![\\p{L}\\p{M}\\p{N}])`,
+    "iu",
+  );
+const foreignLabel = wholeWord(spacedLabels);
+
+const REQUEST_WORDS = `
+  schick|schicke|sende|lösche|kauf|kaufe|bezahle|bestelle|buche|überweise|entferne|antworte
+  envía|envia|manda|borra|elimina|compra|paga|reserva|publica|comparte|responde
+  envoie|envoyez|supprime|achète|paie|paye|réserve|publie|partage|réponds|efface
+  cancella|prenota|rispondi|acquista|condividi
+  envie|mande|apague|exclua|compre|pague|responda
+  stuur|verstuur|verwijder|koop|betaal|bestel|beantwoord
+  wyślij|usuń|skasuj|kup|zapłać|zamów|odpisz|odpowiedz|opublikuj|zarezerwuj|napisz do
+  gönder|sil|yanıtla|kirim|hapus|beli|bayar|balas
+  отправь|удали|купи|оплати|закажи|ответь|опубликуй|забронируй|сотри|перешли
+  أرسل|احذف|اشتر|ادفع|שלח|מחק|קנה|שלם|ענה|הזמן
+`;
+const foreignRequest = wholeWord([...listed(REQUEST_WORDS), ...spacedLabels]);
+const unspacedRequest =
+  /送って|送信|消して|削除|買って|購入|払って|注文|予約して|投稿して|返信|보내|전송|삭제|사줘|구매|결제|주문|답장|지워|发给|发送|发消息|回复|删|买|付款|支付|下单|傳給|傳送|回覆|刪|買|ส่ง|ลบ|ซื้อ|จ่าย|ตอบ/u;
+const requestVerb =
+  /(?:^|\b(?:and|then|to|please|now|you|just)\s+|[,.;:!?]\s*)(?:tell|message|e-?mail|dm|reply|respond|notify|ping|forward|subscribe|donate|withdraw|merge|approve|authori[sz]e|confirm|remove|erase|discard|text\s+(?!box|field|mode|tool|size|color|style)\p{L}+|order\s+(?:a|an|me|us|some|the|it|this|that|one|two)|book\s+(?:a|an|me|the|it|us))\b(?!\s+me\b)/iu;
+const frenchWish = /\benvie d(?:e\b|['’])/giu;
+const removalWords =
+  /\b(?:delet(?:es?|ing)|remove|erase|discard|merge|trash)\b|(?<![\p{L}\p{M}])(?:löschen?|entfernen?|eliminar?|borrar?|supprimer?|supprime|effacer?|cancella|apagu?e|apagar|exclua|excluir|remover|verwijder(?:en)?|wissen|usuń|skasuj|sil|kaldır|hapus|buang|удали(?:ть)?|сотри|стереть|احذف|حذف|מחק|הסר)(?![\p{L}\p{M}])|消して|削除|삭제|지워|제거|删除?|刪除?|移除|ลบ/giu;
 
 export function hasConsequence(text: string): boolean {
   return consequential.test(text.replace(consequentialNoun, " "));
@@ -39,14 +82,32 @@ export function consequentialWord(word: string): boolean {
   return consequential.exec(word)?.[0].length === word.length;
 }
 
+export function consequentialRequest(text: string, undoableContent: boolean): boolean {
+  const wanted = text.replace(frenchWish, " ");
+  const request = undoableContent ? wanted.replace(removalWords, " ") : wanted;
+  return (
+    hasConsequence(request) ||
+    requestVerb.test(request) ||
+    foreignRequest.test(request) ||
+    unspacedRequest.test(request)
+  );
+}
+
+function plainLabel(name: string): string {
+  return name
+    .normalize("NFC")
+    .toLowerCase()
+    .replaceAll("’", "'")
+    .replace(/[\p{P}\p{S}\s]+$|^[\p{P}\p{S}\s]+/gu, "")
+    .replace(/\s+/gu, " ");
+}
+
 function finalLabel(name: string): boolean {
-  return finalLabels.has(
-    name
-      .normalize("NFC")
-      .toLowerCase()
-      .replaceAll("’", "'")
-      .replace(/[\p{P}\p{S}\s]+$|^[\p{P}\p{S}\s]+/gu, "")
-      .replace(/\s+/gu, " "),
+  const label = plainLabel(name);
+  if (finalLabels.has(label) || finalPhrase.test(label)) return true;
+  if (!unspaced.test(label)) return label.split(" ").length <= 4 && foreignLabel.test(label);
+  return unspacedLabels.some((final) =>
+    hanOnly.test(label) || thai.test(label) ? label.startsWith(final) : label.endsWith(final),
   );
 }
 
@@ -54,6 +115,7 @@ export function consequentialButton(name: string): boolean {
   const label = name.trim();
   return (
     finalLabel(label) ||
+    finalButtons.has(plainLabel(label)) ||
     consequential.exec(label)?.index === 0 ||
     (label.split(/\s+/u).length <= 4 && hasConsequence(label))
   );

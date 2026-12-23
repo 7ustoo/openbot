@@ -92,6 +92,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Menggambar di layar",
   "agent.screenAsk.live.checking": "Memeriksa layar",
   "agent.screenAsk.live.heard": "Ya, saya bisa mendengar Anda.",
+  "agent.screenAsk.sayYesOrNo": "Katakan ya atau tidak.",
   "agent.screenAsk.live.stopWord": "Berhenti",
   "agent.screenAsk.arrow": "Panah",
   "agent.screenAsk.box": "Kotak",

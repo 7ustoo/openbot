@@ -80,6 +80,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "กำลังวาดบนหน้าจอ",
   "agent.screenAsk.live.checking": "กำลังตรวจสอบหน้าจอ",
   "agent.screenAsk.live.heard": "ได้ยินคุณชัดเจน",
+  "agent.screenAsk.sayYesOrNo": "พูดว่าใช่หรือไม่",
   "agent.screenAsk.live.stopWord": "หยุด",
   "agent.screenAsk.arrow": "ลูกศร",
   "agent.screenAsk.box": "สี่เหลี่ยม",

@@ -85,6 +85,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "화면에 그리는 중",
   "agent.screenAsk.live.checking": "화면 확인 중",
   "agent.screenAsk.live.heard": "네, 잘 들려요.",
+  "agent.screenAsk.sayYesOrNo": "예 또는 아니요로 말해 주세요.",
   "agent.screenAsk.live.stopWord": "중지",
   "agent.screenAsk.arrow": "화살표",
   "agent.screenAsk.box": "사각형",

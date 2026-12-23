@@ -87,6 +87,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Ekrana çiziliyor",
   "agent.screenAsk.live.checking": "Ekran kontrol ediliyor",
   "agent.screenAsk.live.heard": "Evet, seni duyabiliyorum.",
+  "agent.screenAsk.sayYesOrNo": "Evet veya hayır deyin.",
   "agent.screenAsk.live.stopWord": "Dur",
   "agent.screenAsk.arrow": "Ok",
   "agent.screenAsk.box": "Dikdörtgen",

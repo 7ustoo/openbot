@@ -20,6 +20,8 @@ const commands = [
   ["File", "Export as PDF…"],
   ["File", "Print…"],
   ["File", "Share"],
+  ["File", "Archive Messages"],
+  ["File", "Sync Now"],
   ["File", "Move to Trash"],
   ["File", "Close Window"],
   ["Edit", "Paste"],
@@ -153,8 +155,9 @@ async function checkRules() {
   await asksModel("Print?", 0);
   checks.push("A name of two commands, a part of a name, a longer request and a question go to the model.");
 
-  for (const name of ["Share", "Move to trash", "Close window", "Paste"]) await asksModel(name);
-  checks.push("Commands that send, delete, close or paste go to the model, which asks first.");
+  for (const name of ["Share", "Move to trash", "Close window", "Paste", "Archive messages", "Sync now"])
+    await asksModel(name);
+  checks.push("Only known safe commands and commands that open a dialog run directly. Others go to the model.");
 
   buttonNames = ["Print"];
   await asksModel("Print");

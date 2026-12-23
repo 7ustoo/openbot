@@ -95,7 +95,7 @@ export function needsSystemPointer(action: AssistantAction): boolean {
 const logger = createOpenBotLogger("screen-assistant");
 const opposite = { up: "down", down: "up", left: "right", right: "left" } as const;
 const sensitiveApp =
-  /(?:securityagent|terminal|iterm|powershell|command prompt|cmd\.exe|script editor|automator|keychain access|passwords|1password|bitwarden|authenticator|console|warp|alacritty|kitty|ghostty|hyper|system settings|activity monitor|task manager|regedit)/iu;
+  /(?:securityagent|terminal|iterm|powershell|command prompt|cmd\.exe|script editor|automator|keychain access|passwords|1password|bitwarden|authenticator|lastpass|dashlane|keepass|proton pass|nordpass|enpass|console|konsole|warp|wezterm|tabby|alacritty|kitty|ghostty|hyper|system settings|system preferences|^settings$|activity monitor|disk utility|task manager|regedit|registry editor|systemeinstellungen|ustawienia systemowe|réglages système|ajustes del sistema|ajustes do sistema|definições do sistema|impostazioni di sistema|systeeminstellingen|sistem ayarları|pengaturan sistem|системные настройки|إعدادات النظام|הגדרות המערכת|システム設定|시스템 설정|系统设置|系統設定|การตั้งค่าระบบ)/iu;
 const browserApp =
   /^(?:safari|safari technology preview|google chrome(?: (?:beta|dev|canary|for testing))?|chrome|chromium|arc|dia|comet|zen|zen browser|firefox|mozilla firefox|brave|brave browser|microsoft edge(?: (?:beta|dev|canary))?|msedge|opera|vivaldi|orion|browser)$/iu;
 const appAliases = new Map([
@@ -651,7 +651,8 @@ export class ScreenAssistantDesktop {
       if (
         modifiers?.includes("win") ||
         (key === "space" && modifiers?.includes("cmd")) ||
-        (key === "r" && modifiers?.includes("ctrl") && modifiers.includes("shift"))
+        (key === "r" && modifiers?.includes("ctrl") && modifiers.includes("shift")) ||
+        (key === "q" && modifiers?.includes("cmd") && (modifiers.includes("shift") || modifiers.includes("ctrl")))
       )
         return yield* Effect.fail(refused());
       yield* this.#call("press_key", { ...input, key, ...(modifiers ? { modifiers: [...modifiers] } : {}) });

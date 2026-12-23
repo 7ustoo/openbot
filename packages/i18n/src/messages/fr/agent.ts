@@ -89,6 +89,7 @@ export const messages = {
   "agent.screenAsk.live.drawing": "Dessin à l’écran",
   "agent.screenAsk.live.checking": "Vérification de l’écran",
   "agent.screenAsk.live.heard": "Oui, je vous entends.",
+  "agent.screenAsk.sayYesOrNo": "Dites oui ou non.",
   "agent.screenAsk.live.stopWord": "Stop",
   "agent.screenAsk.arrow": "Flèche",
   "agent.screenAsk.box": "Rectangle",

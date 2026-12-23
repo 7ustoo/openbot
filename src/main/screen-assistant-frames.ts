@@ -139,12 +139,40 @@ export interface ScreenRegion {
   y2: number;
 }
 
-function regionChanged(before: ScreenTiles, after: ScreenTiles, { x, y, x2, y2 }: ScreenRegion) {
-  const { width, height, columns, side, hashes } = before;
-  const left = Math.max(0, Math.floor((x * width) / 1000 / side));
-  const top = Math.max(0, Math.floor((y * height) / 1000 / side));
-  const right = Math.min(columns, Math.ceil((x2 * width) / 1000 / side));
-  const bottom = Math.min(Math.ceil(height / side), Math.ceil((y2 * height) / 1000 / side));
+function tileBounds({ width, height, columns, side }: ScreenTiles, { x, y, x2, y2 }: ScreenRegion) {
+  return {
+    left: Math.max(0, Math.floor((x * width) / 1000 / side)),
+    top: Math.max(0, Math.floor((y * height) / 1000 / side)),
+    right: Math.min(columns, Math.ceil((x2 * width) / 1000 / side)),
+    bottom: Math.min(Math.ceil(height / side), Math.ceil((y2 * height) / 1000 / side)),
+  };
+}
+
+export function changedShare(
+  before: ScreenTiles,
+  after: ScreenTiles,
+  region: ScreenRegion,
+  hidden: readonly ScreenRegion[],
+): number {
+  if (before.width !== after.width || before.height !== after.height) return 1;
+  const { left, top, right, bottom } = tileBounds(before, region);
+  const covers = hidden.map((area) => tileBounds(before, area));
+  let seen = 0;
+  let changed = 0;
+  for (let row = top; row < bottom; row++) {
+    for (let col = left; col < right; col++) {
+      if (covers.some((area) => row >= area.top && row < area.bottom && col >= area.left && col < area.right)) continue;
+      const index = row * before.columns + col;
+      seen++;
+      if (before.hashes[index] !== after.hashes[index]) changed++;
+    }
+  }
+  return seen ? changed / seen : 0;
+}
+
+function regionChanged(before: ScreenTiles, after: ScreenTiles, region: ScreenRegion) {
+  const { columns, hashes } = before;
+  const { left, top, right, bottom } = tileBounds(before, region);
   for (let row = top; row < bottom; row++) {
     for (let col = left; col < right; col++) {
       const index = row * columns + col;
