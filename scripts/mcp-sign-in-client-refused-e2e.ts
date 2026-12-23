@@ -446,12 +446,16 @@ async function newRelicCase(
     storedClientRedirects = null,
     attempts = 1,
     offeredRedirect,
+    openedHere = false,
+    scopesSupported,
   }: {
     issuer?: string;
     mcpUrl?: string;
     storedClientRedirects?: string[] | null;
     attempts?: number;
     offeredRedirect?: string;
+    openedHere?: boolean;
+    scopesSupported?: string[];
   },
 ): Promise<Case> {
   const redirects: string[] = [];
@@ -476,6 +480,7 @@ async function newRelicCase(
           authorization_endpoint: `${issuer}/oauth2/auth`,
           token_endpoint: `${issuer}/oauth2/token`,
           registration_endpoint: NEW_RELIC_REGISTRATION,
+          ...(scopesSupported ? { scopes_supported: scopesSupported } : {}),
           response_types_supported: ["code"],
           code_challenge_methods_supported: ["S256"],
           grant_types_supported: ["authorization_code", "refresh_token"],
@@ -523,10 +528,12 @@ async function newRelicCase(
         write: (resource, record) => Effect.sync(() => void records.set(resource, record)),
         clear: (resource) => Effect.sync(() => void records.delete(resource)),
       },
-      openExternal: async () => {
-        throw new Error("A relayed sign-in opened a page on the host.");
+      openExternal: async (page) => {
+        if (!openedHere) throw new Error("A relayed sign-in opened a page on the host.");
+        await relayed(page);
       },
       redirectUrl: "http://127.0.0.1:28417/mcp-auth",
+      ...(openedHere ? { deepLinkRedirectUrl: () => offeredRedirect } : {}),
       signInTimeoutMs: 10_000,
       lookup: () => Effect.succeed(["162.247.241.14"]),
     });
@@ -544,7 +551,7 @@ async function newRelicCase(
     const results: Case["attempts"] = [];
     try {
       for (attempt = 0; attempt < attempts; attempt++) {
-        const signIn = oauth.signIn(mcpUrl, relayed, offeredRedirect);
+        const signIn = openedHere ? oauth.signIn(mcpUrl) : oauth.signIn(mcpUrl, relayed, offeredRedirect);
         assert.ok(signIn, "the New Relic sign-in starts");
         const error = await runCauseEffect(
           Effect.gen(function* () {
@@ -1185,6 +1192,86 @@ async function main(): Promise<void> {
     for (const { entry, expected } of newRelicCases) {
       check(entry, entry.attempts.at(-1)?.error === null, `the sign-in failed: ${entry.attempts.at(-1)?.error}`);
       check(entry, entry.redirects.join() === expected.join(), `the addresses were ${entry.redirects.join()}`);
+      check(entry, entry.signedIn, "no token is stored after the sign-in");
+      report.cases.push(entry);
+    }
+
+    const octoparse = {
+      mcpUrl: "https://mcp.octoparse.com",
+      issuer: "https://identity.octoparse.com",
+      scopesSupported: ["openid", "profile", "offline_access"],
+    };
+    const link = "openbot://mcp-auth";
+    const tries = (...addresses: string[]) =>
+      addresses.flatMap((address) => [`register ${address}`, `page ${address}`]).concat(`token ${addresses.at(-1)}`);
+    const octoparseCases = [
+      {
+        entry: await newRelicCase("octoparse-second-try-uses-the-link", {
+          ...octoparse,
+          attempts: 2,
+          offeredRedirect: link,
+          openedHere: true,
+        }),
+        expected: tries(newRelicCallback, link),
+        scope: "openid profile offline_access",
+      },
+      {
+        entry: await newRelicCase("octoparse-opened-elsewhere-second-try-uses-the-link", {
+          ...octoparse,
+          attempts: 2,
+          offeredRedirect: link,
+        }),
+        expected: tries(ownListener, link),
+        scope: "openid profile offline_access",
+      },
+      {
+        entry: await newRelicCase("octoparse-unanswered-link-goes-back-to-loopback", {
+          ...octoparse,
+          attempts: 3,
+          offeredRedirect: link,
+          openedHere: true,
+        }),
+        expected: tries(newRelicCallback, link, newRelicCallback),
+        scope: "openid profile offline_access",
+      },
+      {
+        entry: await newRelicCase("octoparse-without-the-link-uses-localhost", {
+          ...octoparse,
+          attempts: 2,
+          openedHere: true,
+        }),
+        expected: tries(newRelicCallback, newRelicLocalhost),
+        scope: "openid profile offline_access",
+      },
+      {
+        entry: await newRelicCase("octoparse-web-client-keeps-hosted-return", {
+          ...octoparse,
+          offeredRedirect: MCP_SIGN_IN_RETURN_URLS.web,
+        }),
+        expected: tries(MCP_SIGN_IN_RETURN_URLS.web),
+        scope: "openid profile offline_access",
+      },
+      {
+        entry: await newRelicCase("canva-second-try-stays-on-localhost", {
+          mcpUrl: "https://mcp.canva.com/mcp",
+          issuer: "https://mcp.canva.com",
+          scopesSupported: ["read"],
+          attempts: 2,
+          offeredRedirect: link,
+          openedHere: true,
+        }),
+        expected: tries(newRelicCallback, newRelicLocalhost),
+        scope: null,
+      },
+    ];
+    for (const { entry, expected, scope } of octoparseCases) {
+      check(entry, entry.attempts.at(-1)?.error === null, `the sign-in failed: ${entry.attempts.at(-1)?.error}`);
+      check(entry, entry.redirects.join() === expected.join(), `the addresses were ${entry.redirects.join()}`);
+      check(
+        entry,
+        entry.pageScopes.every((asked) => asked === scope),
+        `the pages asked for ${entry.pageScopes.join()}`,
+      );
       check(entry, entry.signedIn, "no token is stored after the sign-in");
       report.cases.push(entry);
     }
