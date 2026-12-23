@@ -1747,10 +1747,9 @@ export class MailboxStore {
   heldByTask(
     agentId: string,
     requestId: string,
-    exceptTaskIds: ReadonlySet<string> = new Set(),
     holders: ReadonlyMap<string, ReadonlySet<string>> = this.#requestHolders(),
   ): boolean {
-    return !this.hasReplyFrom(agentId, requestId) && this.workingTaskHolds(agentId, requestId, exceptTaskIds, holders);
+    return !this.hasReplyFrom(agentId, requestId) && this.workingTaskHolds(agentId, requestId, undefined, holders);
   }
 
   workingTaskHolds(
@@ -3264,9 +3263,7 @@ export class MailboxStore {
   }
 
   isAutomaticResult(messageId: string): boolean {
-    return Object.entries(this.#state.idempotency).some(
-      ([key, id]) => id === messageId && key.startsWith(AUTO_RESULT_KEY_PREFIX),
-    );
+    return this.#queuedWithKeyPrefix(messageId, AUTO_RESULT_KEY_PREFIX);
   }
 
   isFirstRequestSinceAsked(agentId: string, teammateId: string, messageId: string): boolean {
@@ -3659,9 +3656,7 @@ export class MailboxStore {
   ): QueueDeliveryStatus {
     if (!expectsReply) return delivery.status;
     if (delivery.status === "completed")
-      return this.heldByTask(delivery.recipientAgentId, delivery.messageId, undefined, holders)
-        ? "running"
-        : "completed";
+      return this.heldByTask(delivery.recipientAgentId, delivery.messageId, holders) ? "running" : "completed";
     const working = delivery.status === "starting" || delivery.status === "running";
     return working && this.#answeredRequest(delivery.id) ? "completed" : delivery.status;
   }
