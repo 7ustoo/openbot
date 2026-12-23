@@ -97,6 +97,7 @@ import {
   toPublicTab,
 } from "./browser-host-tab";
 import { BrowserHintRequests, sessionBrowserUserAgent } from "./browser-identity";
+import { browserLoadFailure } from "./browser-load-failure";
 import {
   alwaysLocationKey,
   BrowserLocationRequests,
@@ -4939,6 +4940,8 @@ export class BrowserHost {
       if (!isMainFrame || code === -3) return;
       if (tab.contents === contents) this.#releaseLeftDocument(tab);
       if (tab.secret || tab.keptSecrets) return;
+      const errorPageShown = description !== "";
+      if (errorPageShown && tab.contents === contents) tab.loadFailure = browserLoadFailure(code, url);
       tab.diagnostics.add({
         kind: "load",
         level: "error",
@@ -5000,6 +5003,7 @@ export class BrowserHost {
       if (this.#locations.navigated(tab.id, locationOrigin(url)) && this.#sharedLocations.delete(tab.id))
         void runCauseEffect(tab.engine.setLocation(null)).catch(() => {});
       tab.documents += 1;
+      tab.loadFailure = undefined;
       this.#releaseScriptedDocument(tab);
       if (tab.secretDocument) {
         tab.secretDocument = false;

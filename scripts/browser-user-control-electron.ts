@@ -439,6 +439,34 @@ async function main(): Promise<void> {
     }
 
     {
+      const { tab } = await open();
+      const site = createServer((request, response) => {
+        response.setHeader("Content-Type", "text/html");
+        if (request.url !== "/cut") return response.end("<!doctype html><title>Site</title>");
+        response.setHeader("Content-Length", "100000");
+        response.write("<!doctype html><p>part of the page</p>".padEnd(4000), () => response.destroy());
+      });
+      const sitePort = await listenOnLoopback(site);
+      const siteHost = `127.0.0.1:${sitePort}`;
+      const stopSite = async () => {
+        site.closeAllConnections();
+        await new Promise<void>((resolve) => site.close(() => resolve()));
+      };
+      const refused = { host: siteHost, reason: "refused" };
+      await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/`));
+      await stopSite();
+      await assert.rejects(runCauseEffect(host.reload(tab.id)), "The reload of a stopped site did not fail.");
+      assert.deepEqual(listed(tab.id)?.loadFailure, refused);
+      await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
+      await runCauseEffect(host.reload(tab.id));
+      assert.equal(listed(tab.id)?.loadFailure, undefined, "The load failure stayed after the page opened.");
+      await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/cut`)).catch(() => undefined);
+      assert.equal(listed(tab.id)?.loadFailure, undefined, "A page that shows a part of its content has a failure.");
+      await stopSite();
+      recordCases("stopped-site-sets-load-failure", "reload-clears-load-failure", "cut-page-has-no-load-failure");
+    }
+
+    {
       const emitted: AgentEvent[] = [];
       const refresh = new RemoteEventRefresh({
         request: () => Effect.die(new Error("This fixture makes no request.")),
@@ -492,6 +520,19 @@ async function main(): Promise<void> {
         pageKept?.type === "browser-changed" && pageKept.tabs[0]?.canGoBack === true,
         "A tab change lost the remote page state.",
       );
+      const loadFailure = { host: "remote.test", reason: "refused" as const };
+      await Effect.runPromise(
+        refresh.forward("server-1", {
+          type: "browser-load-failures-changed",
+          tabs: [{ tabId: tab.id, ...loadFailure }],
+        }),
+      );
+      await Effect.runPromise(
+        refresh.forward("server-1", { type: "browser-changed", tabs: [tab], activeTabId: tab.id }),
+      );
+      const failed = emitted.at(-1);
+      assert(failed?.type === "browser-changed", "The remote tab list was not sent.");
+      assert.deepEqual(failed.tabs[0]?.loadFailure, loadFailure, "A tab change lost the remote load failure.");
       refresh.forget("server-1");
       await Effect.runPromise(refresh.forward("server-1", { type: "browser-user-control-changed", tabIds: [tab.id] }));
       assert.equal(emitted.at(-1)?.type, "browser-user-control-changed", "A forgotten server kept its tab list.");
@@ -501,6 +542,7 @@ async function main(): Promise<void> {
         "remote-release-clears-hold",
         "remote-event-merges-page-state",
         "remote-tab-change-keeps-page-state",
+        "remote-tab-change-keeps-load-failure",
         "remote-forget-clears-state",
       );
     }

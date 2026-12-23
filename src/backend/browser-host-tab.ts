@@ -3,6 +3,7 @@ import type {
   BrowserElementNotes,
   BrowserElementPickerLabels,
   BrowserEnvironment,
+  BrowserLoadFailure,
   BrowserPermissionRequest,
   BrowserPreview,
   BrowserTab,
@@ -101,6 +102,7 @@ export interface BrowserHostTab {
   visitedHost?: string | undefined;
   secret?: { origin: string; submitted: boolean; replaced: boolean; running: boolean } | undefined;
   httpSignIn?: BrowserHttpSignInPrompt | undefined;
+  loadFailure?: BrowserLoadFailure | undefined;
   mainFrameRequestUrl?: string | undefined;
   httpSignInAnswer?: (BrowserHttpSignInRealm & { username: string; password: string }) | undefined;
   elementNotes?: BrowserHostElementNotes | undefined;
@@ -165,6 +167,7 @@ export function toPublicTab(tab: BrowserHostTab): BrowserTab {
       ? { httpSignIn: { origin: tab.httpSignIn.origin, ...(tab.httpSignIn.refused ? { refused: true as const } : {}) } }
       : {}),
     ...elementNotesField(tab),
+    ...(tab.loadFailure && !tab.secret && !tab.keptSecrets ? { loadFailure: tab.loadFailure } : {}),
   };
 }
 
