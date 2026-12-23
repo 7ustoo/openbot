@@ -220,7 +220,9 @@ export function customModelOutputLimit(model: CustomProviderModel, contextWindow
   return model.maxOutput ?? Math.min(DEFAULT_OUTPUT_LIMIT, Math.floor(contextWindow / 2));
 }
 
-function effortVariants(efforts: readonly CustomProviderReasoningEffort[]): OpenCodeModelEntry["variants"] {
+function effortVariants(
+  efforts: readonly CustomProviderReasoningEffort[],
+): NonNullable<OpenCodeModelEntry["variants"]> {
   return Object.fromEntries(efforts.map((effort) => [effort, { reasoningEffort: effort }]));
 }
 
