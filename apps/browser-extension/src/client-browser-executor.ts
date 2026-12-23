@@ -1866,29 +1866,48 @@ function pageLocate(input: {
   } else if ("text" in target && target.exact) {
     const clean = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
     const wanted = clean(target.text);
-    const shown = (node: Element) => (node instanceof HTMLElement ? node.innerText : "");
+    const shown = (node: Element) => (node instanceof HTMLElement ? node.innerText : (node.textContent ?? ""));
+    const inputButton = "input:is([type=submit], [type=button], [type=reset])";
+    const inputWithoutText =
+      "input:is([type=checkbox], [type=radio], [type=file], [type=image], [type=range], [type=color])";
+    const exactName = (control: Element) =>
+      (control instanceof HTMLInputElement && !control.matches(inputButton)) || control instanceof HTMLTextAreaElement
+        ? control.getAttribute("aria-label") || control.placeholder || control.title
+        : searchName(control);
     const controls = [...document.querySelectorAll(input.interactive)].filter(visible);
     const plain: Element[] = [];
     const walker = document.createTreeWalker(document.body ?? document, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement;
       const part = clean(node.textContent ?? "");
-      if (!parent || !part || !wanted.includes(part) || !visible(parent) || clean(shown(parent)) !== wanted) continue;
-      const control = parent.closest(input.interactive);
+      if (!part || !wanted.includes(part)) continue;
+      let holder = node.parentElement;
+      while (holder && visible(holder) && clean(shown(holder)) !== wanted)
+        holder = wanted.includes(clean(shown(holder))) ? holder.parentElement : null;
+      if (!holder || !visible(holder)) continue;
+      const control = holder.closest(input.interactive);
       const lines = control ? shown(control).split("\n") : [];
-      if (!control || lines.some((line) => clean(line) === wanted)) plain.push(parent);
+      if (!control || lines.some((line) => clean(line) === wanted)) plain.push(holder);
     }
     const clickable = (node: Element) => getComputedStyle(node).cursor === "pointer";
     const exact = [
-      ...controls.filter((control) => clean(searchName(control)) === wanted),
+      ...controls.filter((control) => clean(exactName(control)) === wanted),
       ...controls.filter((control) => !(control instanceof HTMLSelectElement) && clean(shown(control)) === wanted),
       ...plain.filter(clickable),
       ...plain,
     ];
-    const suits = (node: Element) =>
-      input.purpose === "click" ||
-      (input.purpose === "type" ? takesText(node) : fieldOf(node) instanceof HTMLSelectElement);
-    element = exact.find(suits) ?? exact.find((node) => node instanceof HTMLSelectElement) ?? exact[0] ?? null;
+    const suits = (node: Element) => {
+      if (input.purpose === "select") return fieldOf(node) instanceof HTMLSelectElement;
+      if (input.purpose === "type")
+        return takesText(node) && !fieldOf(node).matches(`${inputButton}, ${inputWithoutText}`);
+      return !(node instanceof HTMLElement && node.isContentEditable);
+    };
+    const dropdown = exact.find((node) => node instanceof HTMLSelectElement);
+    element = exact.find(suits) ?? dropdown ?? (input.purpose === "type" ? null : exact[0]) ?? null;
+    if (!element && exact.length)
+      return {
+        found: false,
+        reason: `No text field has exactly the name "${target.text}". Take a new snapshot and use the ref of the field.`,
+      };
   } else if ("text" in target) {
     const wanted = target.text.replace(/\s+/g, " ").trim().toLowerCase();
     let loose: Element | null = null;

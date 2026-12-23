@@ -102,7 +102,7 @@ const framed = Bun.serve({
     ),
 });
 const framedOrigin = `http://localhost:${framed.port}`;
-const EXACT_LABELS = `<h1>Email</h1><h2>Country</h2><label for="work">Email at work</label><input id="work"><label for="mail">Email</label><input id="mail"><input aria-label="Search all"><input aria-label="Search">
+const EXACT_LABELS = `<h1>Email</h1><h3>Contact</h3><h2>Country</h2><label for="work">Email at work</label><input id="work"><label for="mail">Email</label><input id="mail"><input aria-label="Search all"><input aria-label="Search"><input type="submit" value="Find"><label for="find">Find</label><input id="find">
 <label>Country code <select><option>+1</option><option>+55</option></select></label><label for="land">Country</label><select id="land"><option>Canada</option><option>Brazil</option></select>`;
 const LONG_BUTTON = `<button onclick="hit('long')">帮我分析监控数据</button>`;
 const exact = { text: "监控", exact: true } as const;
@@ -150,6 +150,26 @@ const exactCases: Record<string, ExactCase> = {
     body: `<button aria-label="Save this draft now" onclick="hit('save')">Save</button>`,
     target: { text: "Save", exact: true },
     hits: ["save"],
+  },
+  suggestionOfTypedText: {
+    body: `<input value="Berlin" placeholder="City" onclick="hit('field')"><ul><li onclick="hit('suggestion')">Berlin</li></ul>`,
+    target: { text: "Berlin", exact: true },
+    hits: ["suggestion"],
+  },
+  suggestionOfEditorText: {
+    body: `<div contenteditable="true" onclick="hit('editor')">Ana</div><div role="option" onclick="hit('suggestion')">Ana</div>`,
+    target: { text: "Ana", exact: true },
+    hits: ["suggestion"],
+  },
+  chartLabel: {
+    body: `<button onclick="hit('long')">Revenue report</button><svg width="200" height="40"><text x="10" y="25" onclick="hit('chart')">Revenue</text></svg>`,
+    target: { text: "Revenue", exact: true },
+    hits: ["chart"],
+  },
+  splitText: {
+    body: `<button onclick="hit('long')">Sign in with a key</button><div onclick="hit('split')"><span>Sign</span> <span>in</span></div>`,
+    target: { text: "Sign in", exact: true },
+    hits: ["split"],
   },
   partialWithoutExact: { body: LONG_BUTTON, target: { text: "监控" }, hits: ["long"] },
 };
@@ -538,6 +558,24 @@ try {
     }),
     /^Error: No element has exactly the text "Count"/u,
   );
+  await page.locator("#work").focus();
+  assert.match(
+    await command("exact text: type at a heading", {
+      kind: "type",
+      tabId,
+      target: exactly("Contact"),
+      text: "wrong field",
+      submit: false,
+    }),
+    /^Error: No text field has exactly the name "Contact"/u,
+  );
+  await command("exact text: type next to a button", {
+    kind: "type",
+    tabId,
+    target: exactly("Find"),
+    text: "milk",
+    submit: false,
+  });
   assert.deepEqual(
     await page
       .locator("input, select")
@@ -546,7 +584,7 @@ try {
           field instanceof HTMLInputElement || field instanceof HTMLSelectElement ? field.value : null,
         ),
       ),
-    ["", "ana@example.com", "", "eggs", "+1", "Brazil"],
+    ["", "ana@example.com", "", "eggs", "Find", "milk", "+1", "Brazil"],
     "An exact text finds only the field with that whole label or name.",
   );
   report.passed = true;
