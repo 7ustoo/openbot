@@ -415,6 +415,7 @@ export const messages = {
   "mobile.server.routines.status.paused": "Dijeda",
   "mobile.server.routines.status.failed": "Gagal",
   "mobile.server.routines.status.completed": "Selesai",
+  "mobile.server.routines.zoneTime": "Waktu {city}",
   "mobile.server.threads.unsupported": "Host ini tidak mendukung utas. Perbarui OpenBot di host.",
   "mobile.server.threads.agentLabel": "Mulai utas dengan {name}",
   "mobile.server.threads.section.needsYou": "Perlu perhatian Anda",
@@ -1424,6 +1425,8 @@ export const messages = {
     "Penautan lain sedang berlangsung. Tunggu hingga selesai, lalu coba lagi.",
   "mobile.server.connectors.whatsapp.failedUnavailable":
     "OpenBot tidak dapat menghubungi WhatsApp. Periksa koneksi internet.",
+  "mobile.server.connectors.whatsapp.failedDeclined":
+    "WhatsApp tidak menerima koneksi dari OpenBot. Tunggu beberapa menit, lalu coba lagi.",
   "mobile.server.connectors.whatsapp.tryAgain": "Coba lagi",
   "mobile.server.connectors.whatsapp.agentStepDescription":
     "Agen baru ini menjawab pesan untuk OpenBot di {number} dan di tiap nomor yang Anda tautkan nanti.",
@@ -2495,6 +2498,10 @@ export const messages = {
   "mobile.server.dashboard.askUpdatePrompt": "Perbarui kartu Dasbor “{title}” (ID {id}) dengan data terkini.",
   "mobile.server.dashboard.changeFailed": "Perubahan Dasbor tidak tersimpan.",
   "mobile.server.dashboard.tryAgain": "Coba lagi.",
+  "mobile.server.dashboard.dataTable": "Tabel data",
+  "mobile.server.dashboard.pageStatic":
+    "Ditampilkan tanpa skrip dan konten jarak jauh karena konten jarak jauh dinonaktifkan di server ini.",
+  "mobile.server.dashboard.quote": "Kutip",
   "mobile.server.providers.updateAllFailedTitle": "Beberapa pembaruan gagal dimulai",
   "mobile.server.route.googleApps": "Aplikasi Google",
   "mobile.server.googleApps.unsupported":
@@ -2522,6 +2529,7 @@ export const messages = {
   "mobile.server.googleApps.balance": "Saldo",
   "mobile.server.googleApps.addCredits": "Tambahkan kredit",
   "mobile.server.googleApps.addCreditsHint": "Pindahkan kredit dari akun Anda ke server ini.",
+  "mobile.server.googleApps.noBuyInApp": "Anda tidak dapat membeli kredit di aplikasi.",
   "mobile.server.googleApps.limitSection": "Batas kredit bulanan",
   "mobile.server.googleApps.limit": "Batas kredit bulanan",
   "mobile.server.googleApps.limitAmount": "Batas",
