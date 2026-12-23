@@ -42,7 +42,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { type CauseCode, classifyFailure, isCauseCode } from "@openbot/telemetry";
 import { classifyUserError, userErrorMessage } from "@openbot/user-errors";
-import { Cause, Deferred, Effect, Exit, Result, Schedule, Schema, Scope } from "effect";
+import { Cause, Deferred, Effect, Exit, Option, Result, Schedule, Schema, Scope } from "effect";
 import type { AgentClient, AgentProvider } from "../agent-client";
 import type { AgentStore } from "../agent-store";
 import type { BrowserOperationError } from "../browser-effects";
@@ -154,6 +154,14 @@ import {
   teammateUpdate,
   writesNoAnswer,
 } from "./routine-quiet-runs";
+import {
+  addReportToAnswer,
+  chosenReportNotes,
+  notesLongerThanAnswer,
+  ROUTINE_REPORT_CHECK_DEADLINE_MS,
+  type RoutineReportCheckInput,
+  type RoutineReportCheckResult,
+} from "./routine-report-check";
 import { type SkillLoad, skillLoads, skillLoadTokens } from "./skill-loads";
 import {
   endCodexChild,
@@ -409,6 +417,10 @@ export interface TurnHooks {
   redactMcpKeepingUnscanned(text: string): string;
   modelTextMask(): ModelTextMask;
   checkFinish?(agentId: string, input: FinishCheckInput): Effect.Effect<FinishCheckResult | null>;
+  checkRoutineReport?(
+    agentId: string,
+    input: RoutineReportCheckInput,
+  ): Effect.Effect<RoutineReportCheckResult | null, unknown>;
   skipsFinishCheck?(agentId: string): boolean;
   requestTimezone?(deliveryId: string): { timezone: string; userTimezone: boolean };
   awaitsChannelResult(agentId: string, taskId: string | null, turnIds: ReadonlySet<string> | null): boolean;
@@ -434,6 +446,7 @@ export interface TurnHooks {
     costUsd: number | null,
   ): Effect.Effect<"requeue" | "scheduled" | "stop" | false>;
   quietRoutineDelivery(deliveryId: string): boolean;
+  routineRunCancelled(deliveryId: string): boolean;
   taskForThread(threadId: string): string | null;
   inMessagingLane(agentId: string, threadId: string): boolean;
   promptSuggestions?(): boolean;
@@ -650,6 +663,7 @@ export class TurnLifecycle {
   readonly #loopRestartChats = new Map<string, Map<string, number>>();
   readonly #loopRestartTurns = new Set<string>();
   readonly #noUpdateTurns = new Set<string>();
+  readonly #reportChecks = new Map<string, { taskId: string | null; stopped: boolean }>();
   readonly #turnPlanMarks = new Map<string, TurnPlanMark>();
   readonly #heldQuietAnswers = new Map<string, Map<string, HeldQuietAnswer>>();
   readonly #taskStartTurns = new Set<string>();
@@ -1007,6 +1021,7 @@ export class TurnLifecycle {
     this.#emptyAnswerRetries.clear();
     this.#runningTurns.clear();
     this.#noUpdateTurns.clear();
+    this.#reportChecks.clear();
     this.#turnPlanMarks.clear();
     this.#heldQuietAnswers.clear();
     this.#taskStartTurns.clear();
@@ -1536,6 +1551,81 @@ export class TurnLifecycle {
         }),
       ),
     );
+  }
+
+  readonly #addHiddenRoutineReport = Effect.fn("TurnLifecycle.addHiddenRoutineReport")(function* (
+    this: TurnLifecycle,
+    agentId: string,
+    taskId: string | null,
+    turnId: string,
+    snapshot: ConversationSnapshot,
+    deliveries: readonly DeliveryContext[],
+    provider: AgentProviderId,
+  ) {
+    const check = this.#hooks.checkRoutineReport;
+    const answer = latestTurnAnswer(snapshot.messages, turnId);
+    if (!check || !answer || isNoUpdateAnswer(answer.text)) return;
+    const notes = notesLongerThanAnswer(snapshot.messages, answer, provider);
+    if (notes.length === 0) return;
+    const redact = (text: string) => redactText(this.#hooks.redactMcp(text));
+    const input: RoutineReportCheckInput = {
+      task: deliveries.map(({ delivery }) => redact(delivery.text)).join("\n\n"),
+      answer: this.#hooks.redactMcpKeepingUnscanned(answer.text),
+      notes: notes.map((note) => this.#hooks.redactMcpKeepingUnscanned(note.text)),
+    };
+    const stopped = () =>
+      this.#reportChecks.get(turnId)?.stopped !== false ||
+      this.#hooks.turnStopped(agentId, taskId, turnId) ||
+      deliveries.some(({ delivery }) => {
+        const status = this.#mailbox.getDelivery(delivery.id)?.delivery.status;
+        return (status !== "starting" && status !== "running") || this.#hooks.routineRunCancelled(delivery.id);
+      });
+    this.#reportChecks.set(turnId, { taskId, stopped: false });
+    const result = yield* Effect.raceFirst(
+      Effect.suspend(() => check(agentId, input)).pipe(
+        Effect.timeoutOption(ROUTINE_REPORT_CHECK_DEADLINE_MS),
+        Effect.map(Option.getOrNull),
+      ),
+      Effect.sync(stopped).pipe(
+        Effect.repeat({ until: (stop) => stop, schedule: Schedule.spaced(FINISH_CHECK_ABORT_POLL) }),
+        Effect.as(null),
+      ),
+    ).pipe(
+      Effect.catchCause((cause) =>
+        Effect.sync(() => {
+          logger.warn("The report check of a routine run failed.", { error: Cause.squash(cause) });
+          return null;
+        }),
+      ),
+    );
+    const ended = stopped();
+    this.#reportChecks.delete(turnId);
+    this.#takeMessagesOfReplacedSnapshot(agentId, turnId, snapshot);
+    if (result === null || ended) return;
+    const chosen = chosenReportNotes(result, notes.length).flatMap((index) => notes[index]?.id ?? []);
+    if (!addReportToAnswer(snapshot.messages, answer.id, new Set(chosen))) return;
+    this.#conversation.emitConversation(snapshot, "routine.report-added", { turnId });
+    logger.info("A routine run's hidden report became part of its answer.", { agentId, turnId, provider });
+  }).bind(this);
+
+  checksReport(taskId: string): boolean {
+    return [...this.#reportChecks.values()].some((check) => check.taskId === taskId);
+  }
+
+  endReportChecks(taskId: string): void {
+    for (const check of this.#reportChecks.values()) if (check.taskId === taskId) check.stopped = true;
+  }
+
+  #takeMessagesOfReplacedSnapshot(agentId: string, turnId: string, snapshot: ConversationSnapshot): void {
+    const live = this.#conversation.ensureSnapshot(agentId, snapshot.threadId);
+    if (live === snapshot || live.threadId !== snapshot.threadId) return;
+    snapshot.messages = [
+      ...live.messages.filter((message) => message.turnId !== turnId),
+      ...snapshot.messages.filter((message) => message.turnId === turnId),
+    ];
+    sortConversationMessages(snapshot.messages);
+    snapshot.activeTurnId = live.activeTurnId === turnId ? null : live.activeTurnId;
+    this.#conversation.emitConversation(snapshot);
   }
 
   #continuationAfterCheck(agentId: string, taskId: string | null, checked: FinishCheckOutcome) {
@@ -4389,6 +4479,8 @@ export class TurnLifecycle {
       if (settles && running?.unprompted && deliveries.length === 0 && running.continues.length > 0)
         keepNewest(this.#followUpTurns, turnId);
       if (!quiet) this.#quietChannelTurns.delete(turnId);
+      if (routineRun && settles && !quiet && running)
+        yield* this.#addHiddenRoutineReport(agentId, laneTaskId, turnId, snapshot, deliveries, running.client.provider);
       const latestAssistant = latestTurnAnswer(snapshot.messages, turnId);
       const hiddenAnswer =
         !quiet &&
