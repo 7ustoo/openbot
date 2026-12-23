@@ -54,7 +54,7 @@ import { PARTIAL_LIST_RECHECK_MS } from "./../acp-flavor";
 import { isOpenCodeInternalFailure, isOpenCodeStarting, OPENCODE_INTERNAL_FAILURE } from "./../acp-flavor-opencode";
 import { devinSignInPageRelayed, googleSignInByOpenBot, startAcpAuthentication } from "./../acp-sign-in";
 import { type AgentClient, AgentProcessExitError, type AgentProvider, knownProcessExitText } from "./../agent-client";
-import { CodexAppServerClient } from "./../app-server-client";
+import { AppServerError, CodexAppServerClient } from "./../app-server-client";
 import {
   type AgentCliInfo,
   type BundledProviderExecutables,
@@ -467,6 +467,10 @@ const INITIAL_STATUS: AgentStatus = {
   message: null,
   fullAccess: true,
 };
+
+function answersNoWork(error: unknown): boolean {
+  return error instanceof AppServerError && (error.code === -32600 || error.code === -32601);
+}
 
 export class ProviderRuntime implements ProviderPort {
   readonly #conversation: ConversationRuntime;
@@ -3648,20 +3652,25 @@ export class ProviderRuntime implements ProviderPort {
   ) {
     const stuck = this.#stuckProcesses.get(client);
     if (!stuck) return;
-    stuck.works = Date.now() - stuck.since < PROVIDER_BACKGROUND_WORK_WAIT_MS && (yield* this.#clientHoldsWork(client));
+    stuck.works =
+      Date.now() - stuck.since < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
+      (yield* this.#clientHoldsWork(client, stuck.since));
   });
 
   readonly #clientHoldsWork = Effect.fn("ProviderRuntime.clientHoldsWork")(function* (
     this: ProviderRuntime,
     client: AgentClient,
+    waitingSince: number,
   ) {
     if (client.runsBackgroundWork?.() === true) return true;
-    if (!client.holdsBackgroundWork) return false;
-    for (const threadId of this.#conversation.clientThreads(client)) {
-      const background = yield* Effect.result(client.holdsBackgroundWork(threadId));
-      if (Result.isSuccess(background) && background.success) return true;
-    }
-    return false;
+    const checks = yield* Effect.forEach(
+      this.#conversation.clientThreads(client),
+      (threadId) => Effect.result(client.holdsBackgroundWork?.(threadId) ?? Effect.succeed(false)),
+      { concurrency: "unbounded" },
+    );
+    if (checks.some((check) => Result.isSuccess(check) && check.success)) return true;
+    const unknown = checks.some((check) => Result.isFailure(check) && !answersNoWork(check.failure.cause));
+    return unknown && Date.now() - waitingSince < STUCK_START_HOLD_MS;
   });
 
   awaitsStuckRestart(agent: AgentSummary, lane: string): boolean {
@@ -3777,12 +3786,14 @@ export class ProviderRuntime implements ProviderPort {
   ): Effect.fn.Return<void> {
     if (!this.#restartsWhenIdle.has(provider)) return;
     const client = this.#clients.get(provider);
+    const waitingSince = this.#restartWaitsSince.get(provider) ?? 0;
     const keepsStuckWork =
       client !== undefined &&
       this.#stuckRestarts.has(provider) &&
       !this.#hooks.isProviderBusy(provider) &&
-      Date.now() - (this.#restartWaitsSince.get(provider) ?? 0) < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
-      (yield* this.#clientHoldsWork(client));
+      Date.now() - waitingSince < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
+      (yield* this.#clientHoldsWork(client, waitingSince)) &&
+      this.#stuckRestarts.has(provider);
     if (!this.#restartsWhenIdle.has(provider)) return;
     if (keepsStuckWork && !this.#restartsKeepingTurns.has(provider)) {
       this.#restartsKeepingTurns.add(provider);
