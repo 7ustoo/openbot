@@ -595,6 +595,29 @@ try {
     assert.equal(rows.length, 1, "The chat shows one report row.");
     return { answers: answersOf(agent.id) };
   });
+
+  await check("a report and a run saved without the run count still load and work", async () => {
+    const agent = await createAgent("Older");
+    const { workflowId, title, job } = await createWorkflow();
+    await send(agent.id, `RUN ${workflowId}`);
+    finish(job, "Older result");
+    await waitFor("the result", () => answersOf(agent.id).includes("Result: Older result"));
+    await idle(agent.id);
+    const removed = current.database.connection
+      .prepare(
+        `UPDATE projection_mailbox_messages
+         SET message_json = json_remove(message_json, '$.workflowRunReport.runsInRequest')
+         WHERE json_extract(message_json, '$.workflowRunReport.title') = ?`,
+      )
+      .run(title);
+    assert.equal(removed.changes, 1);
+    await restart();
+    const row = messagesOf(agent.id).find((message) => message.exchange && message.text === title);
+    const context = current.mailbox.getDelivery(row?.delivery?.id ?? "");
+    assert.equal(context?.workflowRunReport?.title, title);
+    assert.equal(context?.workflowRunReport?.runsInRequest, undefined);
+    return { report: context?.workflowRunReport };
+  });
   report.passed = failures.length === 0;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

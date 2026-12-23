@@ -1545,7 +1545,7 @@ class Workflows extends Context.Service<Workflows, WorkflowsShape>()("openbot/ba
               number: run.number,
               title,
               status,
-              runsInRequest: starter.runsInRequest,
+              runsInRequest: starter.runsInRequest ?? 1,
             },
           });
         });

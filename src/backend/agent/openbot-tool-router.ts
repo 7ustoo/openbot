@@ -4479,7 +4479,10 @@ export class OpenBotToolRouter {
 
   #workflowRunsBefore(agentId: string, turnId: string): number {
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
-    return Math.max(0, ...deliveries.map(({ workflowRunReport }) => workflowRunReport?.runsInRequest ?? 0));
+    return Math.max(
+      0,
+      ...deliveries.map(({ workflowRunReport }) => (workflowRunReport ? (workflowRunReport.runsInRequest ?? 1) : 0)),
+    );
   }
 
   #requestedInPersonChat(agentId: string, turnId: string, threadId: string, afterWorkflowRun = false): boolean {
@@ -4493,7 +4496,7 @@ export class OpenBotToolRouter {
           (afterWorkflowRun &&
             workflowRunReport !== undefined &&
             workflowRunReport.status !== "stopped" &&
-            workflowRunReport.runsInRequest < MAX_RUNS_IN_REQUEST),
+            (workflowRunReport.runsInRequest ?? 1) < MAX_RUNS_IN_REQUEST),
       ) &&
       (!this.#conversation.isExecutionThread(executionThreadId) ||
         (this.#tasks.isPersonThread(agentId, executionThreadId) &&

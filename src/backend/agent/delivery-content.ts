@@ -648,7 +648,7 @@ function workflowRunReportPrompt(run: WorkflowRunReport, skippable: boolean): st
   return [
     `Workflow report from OpenBot, not a message from the user: run ${run.number} of workflow ${JSON.stringify(run.title)} (workflowId ${run.workflowId}, runId ${run.runId}), which you started with openbot.run_workflow, ended. Status: ${run.status}.`,
     WORKFLOW_RUN_NEXT[run.status],
-    ...(run.status !== "stopped" && run.runsInRequest < MAX_RUNS_IN_REQUEST
+    ...(run.status !== "stopped" && (run.runsInRequest ?? 1) < MAX_RUNS_IN_REQUEST
       ? ["In this turn you can run or change a workflow only for a step that the user's request already asks for."]
       : []),
     ...(skippable

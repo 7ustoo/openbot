@@ -125,7 +125,7 @@ const WorkflowRunReport = Schema.Struct({
   number: Schema.Number,
   title: Schema.String,
   status: Schema.Literals(["done", "failed", "stopped"]),
-  runsInRequest: Schema.Number,
+  runsInRequest: Schema.optionalKey(Schema.Number),
 });
 export type WorkflowRunReport = typeof WorkflowRunReport.Type;
 const isWorkflowRunReport = Schema.is(WorkflowRunReport);
