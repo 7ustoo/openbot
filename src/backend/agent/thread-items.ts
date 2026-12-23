@@ -654,32 +654,32 @@ function titledOpenBotTool(item: ThreadItem): string | null {
   return called.replace(/^openbot[._]/u, "");
 }
 
-const CODE_TEXT = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\/\/[^\n]*|\/\*.*?\*\//gsu;
+const CODE_TEXT =
+  /"(?:[^"\\\n]|\\(?:.|$))*(?:"|$|(?=\n))|'(?:[^'\\\n]|\\(?:.|$))*(?:'|$|(?=\n))|`(?:[^`\\]|\\(?:.|$))*(?:`|$)|\/\/[^\n]*|\/\*.*?(?:\*\/|$)|(?<=(?:^|[=(,:[!&|?{};]|\breturn)\s?)\/(?:[^\\/\n[]|\\.|\[(?:[^\]\\\n]|\\.){0,200}\]){1,200}\//gsu;
 const CODE_TOOL_ACCESS =
-  /\btools\s*(?:\?\.)?\s*(?:\.?\s*([\w$]+)|\[\s*["'`]([\w$.-]+)["'`]\s*\])\s*(?:\?\.)?\s*(?:\.?\s*([\w$]+)|\[\s*["'`]([\w$.-]+)["'`]\s*\])/gu;
+  /\btools ?(?:\?\.)? ?(?:\.? ?([\w$]+)|\[ ?["'`]([\w$.-]+)["'`] ?\]) ?(?:\?\.)? ?(?:\.? ?([\w$]+)|\[ ?["'`]([\w$.-]+)["'`] ?\])/gu;
 const CODE_TOOL_NAME = /\bname["'`]?\s*:\s*["'`]([\w.]+)["'`]/u;
 
 interface CodeCall {
   name: string | null;
-  replies: boolean;
+  text: string;
 }
 
 function keptCodeText(text: string): string {
-  if (text.startsWith("//") || text.startsWith("/*")) return " ";
+  if (text.startsWith("/")) return " ";
   return /^.[\w$.-]+.$/u.test(text) || text.includes("${") ? text : '""';
 }
 
 function codeToolCalls(code: string): CodeCall[] {
-  const text = code.replace(CODE_TEXT, keptCodeText);
+  const text = code.replace(CODE_TEXT, keptCodeText).replace(/\s+/gu, " ");
   const accesses = [...text.matchAll(CODE_TOOL_ACCESS)];
-  if (accesses.length !== [...text.matchAll(/(?<!["'`\w$.-])tools\b/gu)].length)
-    return [{ name: null, replies: false }];
+  if (accesses.length !== [...text.matchAll(/(?<!["'`\w$.-])tools\b/gu)].length) return [{ name: null, text }];
   return accesses.map((access, index) => {
-    const call = text.slice(access.index, accesses[index + 1]?.index);
+    const callText = text.slice(access.index, accesses[index + 1]?.index);
     const direct = `${access[1] ?? access[2]}.${access[3] ?? access[4]}`;
-    const called = direct === "openbot.tool_call" ? CODE_TOOL_NAME.exec(call)?.[1] : direct;
+    const called = direct === "openbot.tool_call" ? CODE_TOOL_NAME.exec(callText)?.[1] : direct;
     const name = called === undefined || called.includes(".") ? (called ?? null) : `openbot.${called}`;
-    return { name, replies: name === "openbot.send_message" && call.includes("replyToMessageId") };
+    return { name, text: callText };
   });
 }
 
@@ -687,11 +687,12 @@ function runsOnlyBookkeepingCode(item: ThreadItem, requestIds: readonly string[]
   if (item.type !== "toolCall" || getString(item, "name") !== "execute") return false;
   const code = getString(getRecord(item, "arguments"), "code") ?? "";
   const calls = codeToolCalls(code);
-  const answersRequest = requestIds.some((id) => code.includes(id));
-  const afterReply = answersRequest ? calls.slice(calls.findLastIndex(({ replies }) => replies) + 1) : calls;
+  const reply = calls.findLastIndex(
+    ({ name, text }) => name === "openbot.send_message" && requestIds.some((id) => text.includes(id)),
+  );
   return (
     calls.length > 0 &&
-    afterReply.every(({ name }) => {
+    calls.slice(reply + 1).every(({ name }) => {
       const tool = name?.startsWith("openbot.") ? name.slice("openbot.".length) : "";
       return BOOKKEEPING_OPENBOT_TOOLS.has(tool) || TOOL_LOADING_NAMES.has(tool);
     })
