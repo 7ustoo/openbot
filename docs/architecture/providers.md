@@ -2428,6 +2428,15 @@ limit or a spent balance. Only positive proof lets it go back:
   window;
 - a user action: a usage reset, a new key or a new sign-in.
 
+Google can refuse a Gemini (Antigravity) request while its usage still shows a small part of the
+quota, for example 0.3 % (#35663). So after a limit, `refusedWindowReset` keeps the hold on an
+Antigravity window that is 99 % used or more. The gate uses it for the 15 minute recheck and
+`ModelRecovery` for the return read, also after a restart. A full window or the reset time that the
+provider stated sets the end of the hold. When neither is known, the earliest reset of the nearly
+full windows sets it. When that time passes, only a full window holds the model, so a nearly used
+week does not hold it after a 5-hour limit ends.
+The other providers use 100 %.
+
 No reading, a failed reading and a timeout are not proof. The return read runs beside the backup's
 work and never holds the queue; it waits up to 35 s. A provider with a usage reader is read again
 after 5 and 10 minutes. When no reading comes, the agent goes back for one try after the hold, and
