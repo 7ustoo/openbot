@@ -1073,7 +1073,7 @@ function liveVoiceInstruction(relayed: LiveVoiceRelayed) {
     : paused
       ? LIVE_VOICE_EARLIER_TASKS
       : LIVE_VOICE_REQUEST_ONLY;
-  if (repeats === "sentence-part") return `${instruction} ${LIVE_VOICE_REPEATED_REQUEST}`;
+  if (repeats === "sent-part") return `${instruction} ${LIVE_VOICE_REPEATED_REQUEST}`;
   return repeats === "late-words" && paused ? `${instruction} ${LIVE_VOICE_REPEATED_WORDS}` : instruction;
 }
 

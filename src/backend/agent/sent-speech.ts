@@ -1,9 +1,10 @@
 interface SpokenCallLine {
   readonly role: "user" | "assistant";
   readonly text: string;
+  readonly fromAgent?: boolean;
 }
 
-export type LiveVoiceRepeat = "sentence-part" | "late-words" | null;
+export type LiveVoiceRepeat = "sent-part" | "late-words" | null;
 
 export const requestWords = (text: string) =>
   text
@@ -19,28 +20,32 @@ export function saysMoreThan(text: string, other: string): boolean {
 }
 
 export class SentSpeech {
-  readonly #requests: string[] = [];
-  #openSentence: string | null = null;
+  #userLines: string[] = [];
+  #requests: string[] = [];
   #awaitsWordsOf: string | null = null;
 
-  send(request: string, heard: readonly SpokenCallLine[]): LiveVoiceRepeat {
-    const userLines = heard.filter((line) => line.role === "user").map((line) => line.text);
-    const part = this.#isSentencePart(request, userLines);
-    const repeat = part ? "sentence-part" : this.#startsWithLateWords(heard) ? "late-words" : null;
-    const sentence = userLines.at(-1);
-    if (!part) this.#openSentence = sentence && saysMoreThan(sentence, request) ? sentence : null;
-    const awaitsWords = !part && heard.at(-1)?.role !== "user" && saysMoreThan(request, sentence ?? "");
+  send(request: string, heard: readonly SpokenCallLine[], agentFinished: boolean): LiveVoiceRepeat {
+    if (agentFinished && heard.some((line) => line.fromAgent)) {
+      this.#userLines = [];
+      this.#requests = [];
+    }
+    const newLines = heard.filter((line) => line.role === "user").map((line) => line.text);
+    const part = this.#isSentPart(request, newLines);
+    const repeat = part ? "sent-part" : this.#startsWithLateWords(heard) ? "late-words" : null;
+    const awaitsWords = !part && heard.at(-1)?.role !== "user" && saysMoreThan(request, newLines.at(-1) ?? "");
     this.#awaitsWordsOf = awaitsWords ? request : null;
+    this.#userLines.push(...newLines);
     this.#requests.push(request);
     return repeat;
   }
 
-  #startsWithLateWords([first]: readonly SpokenCallLine[]): boolean {
+  #startsWithLateWords(heard: readonly SpokenCallLine[]): boolean {
+    const first = heard.find((line) => line.role === "user" || line.fromAgent);
     return this.#awaitsWordsOf !== null && first?.role === "user" && !saysMoreThan(this.#awaitsWordsOf, first.text);
   }
 
-  #isSentencePart(request: string, newLines: readonly string[]): boolean {
-    if (!this.#openSentence || saysMoreThan(request, this.#openSentence)) return false;
+  #isSentPart(request: string, newLines: readonly string[]): boolean {
+    if (this.#userLines.every((line) => saysMoreThan(request, line))) return false;
     return [...this.#requests, ...newLines].every((line) => saysMoreThan(request, line));
   }
 }

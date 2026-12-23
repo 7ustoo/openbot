@@ -795,6 +795,23 @@ try {
   await server.speechAfter(() => server.handoff("split-after-thanks", "Pay the Oslo invoice."));
   const splitAfterThanks = agentPrompt(delivered.at(-1));
   assert.match(splitAfterThanks, REPEATED_REQUEST, "The rest of a sent sentence is not a new request.");
+  server.userSays("Water the plants.");
+  server.voiceSays("Mm-hm.");
+  server.userSays("Feed the cat.");
+  server.voiceSays("Got it.");
+  server.userSays("And call the vet.");
+  const petAnswer = await server.speechAfter(() => server.handoff("each-task-first", "Water the plants."));
+  assert.match(agentPrompt(delivered.at(-1)), EARLIER_TASKS);
+  for (const [id, request] of [
+    ["each-task-second", "Feed the cat."],
+    ["each-task-third", "And call the vet."],
+  ] as const) {
+    await server.speechAfter(() => server.handoff(id, request));
+    assert.match(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "The first request had all the tasks.");
+  }
+  server.voiceSays(petAnswer);
+  await server.speechAfter(() => server.handoff("task-after-answer", "Call the vet."));
+  assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "A request after the answer is new.");
   server.userSays("Pay the Oslo invoice again.");
   await server.speechAfter(() => server.handoff("asked-again", "Pay the Oslo invoice again."));
   assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_REQUEST);
@@ -813,17 +830,17 @@ try {
   assert.doesNotMatch(askedAgain, REPEATED_REQUEST, "The user asks for the same work again.");
 
   server.userSays("Can you check my inbox for new mail please?");
-  await server.speechAfter(() => server.handoff("mail", "Check my inbox for new mail."));
+  const mailAnswer = await server.speechAfter(() => server.handoff("mail", "Check my inbox for new mail."));
   for (const [id, request] of [
     ["mail-again", "Check for new mail."],
     ["mail-question", "Is there any new mail?"],
   ] as const) {
-    server.voiceSays("No new mail.");
+    server.voiceSays(mailAnswer);
     await server.speechAfter(() => server.handoff(id, request));
     assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "A check is done again.");
   }
 
-  server.voiceSays("No new mail.");
+  server.voiceSays(mailAnswer);
   server.userSays("Please check if there is any new mail.");
   server.voiceSays("Okay.");
   server.userSays("And email Jo.");
@@ -833,6 +850,7 @@ try {
   assert.doesNotMatch(mailInPause, REPEATED_WORDS, "The user asks after the answer, so these words are new.");
 
   await server.speechAfter(() => server.handoff("late-request", "Lock the door."));
+  server.voiceSays("Got it.");
   server.userSays("Please lock the door.");
   server.voiceSays("Okay.");
   server.userSays("And dim the lights.");

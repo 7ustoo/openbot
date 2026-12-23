@@ -552,14 +552,14 @@ to the request. It also says this when the transcript of the user's last words i
 then ends with a line of the voice, and the request has words that the last user line does not have.
 It leaves out work that the voice already answered or that the user changed or withdrew. In all
 other calls, the agent uses the user's words only for the details of the request, because the voice
-can split one sentence into two requests. The host also remembers the last user line that said more
-than its request (`SentSpeech` in `src/backend/agent/sent-speech.ts`). When the next request is a
-different part of that line, the prompt tells the agent not to do work again that it already did for
-an earlier message. When the next call text starts with the late words of a request, the prompt says
-that the call can repeat them. All other requests have no such rule, because the user can ask for
-the same work again. The host keeps the newest 80 lines of a GPT live voice call. A Gemini live
-voice request has at most 40 lines (`GEMINI_LIVE_VOICE_LIMITS`). The prompt holds the newest 16,000
-characters of them.
+can split one sentence into two requests. Until the agent finishes and the voice says its answer,
+the host also remembers the user lines that it sent (`SentSpeech` in
+`src/backend/agent/sent-speech.ts`). When a later request is a different part of these lines, the
+prompt tells the agent not to do work again that it already did for an earlier message. When the
+next call text starts with the late words of a request, the prompt says that the call can repeat
+them. All other requests have no such rule, because the user can ask for the same work again. The
+host keeps the newest 80 lines of a GPT live voice call. A Gemini live voice request has at most 40
+lines (`GEMINI_LIVE_VOICE_LIMITS`). The prompt holds the newest 16,000 characters of them.
 
 The host sends each new `handoff_request` directly to the selected agent through the usual chat
 queue. Codex also starts a short relay turn on the temporary voice thread for each handoff. The

@@ -512,11 +512,12 @@ export class LiveVoice {
     const updated = matched && transcriptKey(said) !== expected;
     const extended = words && requestWords(said).startsWith(`${words} `);
     const request = !text || (said && (repeated || updated || extended)) ? said : text;
+    const agentFinished = last !== null && this.#hooks.reply(session.agentId, last.deliveryId) !== null;
     const relayed: LiveVoiceRelayed = {
       shown: this.#hooks.redactForAgent(said || text),
       request: this.#hooks.redactForAgent(request),
       heard: heard.map(({ role, text }) => ({ role, text: this.#hooks.redactForAgent(text) })),
-      repeats: session.sentSpeech.send(request, heard),
+      repeats: session.sentSpeech.send(request, heard, agentFinished),
     };
     yield* this.#hooks.send(session.agentId, relayed, session.owner?.sender, session.owner?.privileged ?? true).pipe(
       Effect.match({
