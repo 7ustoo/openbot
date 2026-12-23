@@ -1756,7 +1756,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       bundledExecutables,
       credentials: {
         ...credentials,
-        hostedPlan: hostMemory?.hostedPlan === true,
+        hostedPlan: hostMemory?.host === "hosted",
         ...(options.fitImage ? { fitImage: options.fitImage } : {}),
         ...(credentials.serverEnvironment
           ? {
@@ -2104,7 +2104,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         link: options.linkWallet?.connected() ?? false,
         near: options.nearWallet?.ready() ?? false,
       }),
-      serverHost: hostMemory !== null,
+      serverHost: hostMemory !== null && hostMemory.host !== "computer",
       ...(options.hostedStorageGb ? { hostedStorageGb: options.hostedStorageGb } : {}),
       ...(options.agentCursorDrawn ? { agentCursorDrawn: true } : {}),
       ...(options.computerUseOnWayland ? { computerUseOnWayland: true } : {}),
@@ -2589,7 +2589,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           Effect.sync(() => this.#codexIdleSessions.releaseIdle()).pipe(
             Effect.andThen(this.#providers.releaseIdleThreads()),
           ),
-        releaseQuietBackgroundThreads: () => this.#providers.releaseQuietBackgroundThreads(),
+        releaseQuietBackgroundThreads: () =>
+          this.#providers.releaseQuietBackgroundThreads({ tellAgent: hostMemory?.host === "computer" }),
         releaseIdleBrowserTabs: () =>
           Effect.suspend(
             () =>
