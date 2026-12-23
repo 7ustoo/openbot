@@ -4943,7 +4943,7 @@ export class BrowserHost {
     contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return;
       if (tab.contents === contents) this.#releaseLeftDocument(tab);
-      if (tab.secret || tab.keptSecrets || tab.openingSavedCopy) return;
+      if (tab.secret || tab.keptSecrets || (tab.openingSavedCopy && tab.loadFailure)) return;
       const errorPageShown = description !== "";
       if (errorPageShown && tab.contents === contents) {
         tab.loadFailure = browserLoadFailure(code, url);

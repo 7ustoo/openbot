@@ -52,9 +52,11 @@ const writingPage = `<!doctype html><meta charset="utf-8"><title>Writing</title>
 <input id="subject" aria-label="Subject" style="top:10px"><textarea id="message" aria-label="Message" style="top:60px"></textarea>
 <script>window.presses = 0; addEventListener("mousedown", () => { window.presses += 1; }, true);</script>`;
 
-const OFFLINE_WORKER = `addEventListener("install", (event) => event.waitUntil(caches.open("app").then((cache) => cache.add("/offline")).then(() => skipWaiting())));
+const OFFLINE_WORKER = `addEventListener("install", (event) => event.waitUntil(caches.open("app").then((cache) => cache.addAll(["/offline", "/offline-moves"])).then(() => skipWaiting())));
 addEventListener("activate", (event) => event.waitUntil(clients.claim()));
 addEventListener("fetch", (event) => event.respondWith(caches.match(event.request).then((saved) => saved ?? fetch(event.request))));`;
+const OFFLINE_PAGE_THAT_MOVES = `<!doctype html><title>Offline app</title>
+<script>if (localStorage.moves) location.replace("/not-saved");</script>`;
 const OFFLINE_PAGE = `<!doctype html><meta charset="utf-8"><title>Offline app</title><p>saved copy</p>
 <script>window.controlled = new Promise((resolve) => { if (navigator.serviceWorker.controller) resolve(true); navigator.serviceWorker.addEventListener("controllerchange", () => resolve(true)); }); navigator.serviceWorker.register("/sw.js");</script>`;
 
@@ -453,6 +455,7 @@ async function main(): Promise<void> {
           return response.end(OFFLINE_WORKER);
         }
         if (request.url === "/offline") return response.end(OFFLINE_PAGE);
+        if (request.url === "/offline-moves") return response.end(OFFLINE_PAGE_THAT_MOVES);
         if (request.url !== "/cut") {
           response.setHeader("Cache-Control", "max-age=3600");
           return response.end("<!doctype html><title>Site</title>");
@@ -528,6 +531,16 @@ async function main(): Promise<void> {
       await assert.rejects(runCauseEffect(host.reload(tab.id)), /ERR_CONNECTION_REFUSED/u);
       assert.deepEqual(listed(tab.id)?.loadFailure, refused, "The second try replaced the reason.");
       await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
+      await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/offline-moves`));
+      await offlinePage.executeJavaScript("localStorage.moves = 1");
+      await stopSite();
+      await runCauseEffect(host.reload(tab.id)).catch(() => undefined);
+      assert.deepEqual(
+        listed(tab.id)?.loadFailure,
+        { host: siteHost, reason: "other" },
+        "A saved copy that moves to a page that cannot open left a blank tab.",
+      );
+      await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
       await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/cut`)).catch(() => undefined);
       assert.equal(listed(tab.id)?.loadFailure, undefined, "A page that shows a part of its content has a failure.");
       await stopSite();
@@ -571,6 +584,7 @@ async function main(): Promise<void> {
         "reload-opens-an-offline-app",
         "agent-reload-opens-an-offline-app",
         "failed-second-try-keeps-the-first-reason",
+        "saved-copy-that-moves-to-a-failed-page-shows-why",
         "stopped-site-sets-load-failure",
         "failed-page-is-hidden-until-it-opens",
         "watched-failed-tab-stays-awake",
