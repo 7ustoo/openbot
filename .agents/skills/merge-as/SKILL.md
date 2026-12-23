@@ -1,14 +1,15 @@
 ---
 name: merge-as
-description: Switch the current branch to a second GitHub account. Use the saved gh sign-in of the account or open a new one, make the account the author of the developer's commits, use it for the later work on the branch in this thread, and approve the open pull request. Never merges. Use only when the user types /merge-as.
+description: Switch the current branch to a second GitHub account. Use the saved gh sign-in of the account or open a new one, make the account the author of the developer's commits, use it for the later work on the branch in this thread, and approve the pull request immediately before a merge that the user asks for. Never merges by itself. Use only when the user types /merge-as.
 disable-model-invocation: true
 ---
 
 # Merge as
 
 `/merge-as` gives the current branch to a second GitHub account. The skill
-changes the commit author and approves the open pull request. The later work on
-this branch in this thread then uses that account.
+changes the commit author. The later work on this branch in this thread then uses
+that account. When the user asks for the merge, the account approves the pull
+request and immediately merges it.
 
 The account signs in one time on each computer. All branches, worktrees and
 threads then use the saved sign-in.
@@ -20,17 +21,17 @@ threads then use the saved sign-in.
 | `/merge-as new` | Sign in to one more account, and use it. |
 | `/merge-as logout [<account>]` | Do only "Sign out" below. |
 
-This skill never merges and never opens a pull request. The user asks for that
-after it.
+This skill never merges and never opens a pull request by itself. The user asks
+for that after it.
 
 `/as` is a short name for this skill (`.agents/skills/as/`). No other skill
 knows about this one, and all its rules are in this file. To remove it, a person
 deletes these two folders.
 
 When the user invokes this skill, they approve one author rewrite of this
-branch, one `--force-with-lease` push of it, and an approval of its pull
-request when Step 4 permits it. Do not start this skill when the user did not
-type its command: a saved sign-in does not stop you.
+branch and one `--force-with-lease` push of it. When they later ask for the
+merge, they also permit the approval immediately before it. Do not start this
+skill when the user did not type its command: a saved sign-in does not stop you.
 
 The owner of the account gives their consent for all later uses on this computer
 when they approve the sign-in. Never ask for their password or token.
@@ -160,33 +161,8 @@ stays available after the context is summarized:
 Account for <branch>: <account> <email>, folder <folder>. Obey "Use the account" in .agents/skills/merge-as/SKILL.md.
 ```
 
-## Step 4: Approve the pull request
-
-Find the pull request:
-`GH_CONFIG_DIR=<folder> gh pr view --json number,state,isDraft,author,headRefOid,files`.
-Skip this step, and give the reason in the report, when:
-
-- there is no open pull request. `<account>` opens it later, and GitHub refuses
-  an approval from the account that opened the pull request;
-- `<account>` opened the pull request;
-- the pull request is a draft.
-
-The approval is a mark that the account accepts the pull request. It is not a
-code review: do not call it one in the report. Do not wait for CI or the NorbiAI
-review: "Use the account", item 5, checks them before the merge.
-
-Read the changed files first. Do not approve a change to a database migration,
-`AGENTS.md`, secret redaction, or the renderer-to-main trust boundary. A person
-must review it.
-
-Approve with no text:
-
-```
-GH_CONFIG_DIR=<folder> gh api -X POST repos/openbot-hub/openbot/pulls/<pr>/reviews \
-  -f commit_id=<head-sha> -f event=APPROVE --jq '{state, user: .user.login}'
-```
-
-When the user started `/merge-as`, stop here and give the report. Do not merge.
+Stop here and give the report. Do not approve the pull request and do not merge
+it.
 
 ## Use the account
 
@@ -201,22 +177,55 @@ account to its commands.
    the default account.
 3. Put `GH_CONFIG_DIR=<folder>` before each `gh` command. Do not export it.
    Push with the command form of Step 2, item 8, without the lease option. A
-   push to `origin` can use the default account. Add `--head <branch>` to
-   `gh pr create`, because this push sets no upstream branch.
+   push to `origin` can use the default account. For the same reason, do not
+   create, approve or merge the pull request with a different tool than `gh`.
+   Add `--head <branch>` to `gh pr create`, because this push sets no upstream
+   branch.
 4. Put `GIT_AUTHOR_NAME=<account> GIT_AUTHOR_EMAIL=<email>` before each
    `git commit` and `git merge`.
-5. Before a merge that the user asked for, do these checks on the head SHA:
-   - `Check` and `NorbiAI review` are success, and no `blocker` finding or review
-     conversation is open. If not, do not merge. GitHub does not require the
-     NorbiAI review, so it does not stop the merge.
-   - The changes touch no protected area of Step 4, or a person approved this
-     head SHA. If not, do not merge.
-   - The pull request has an approval from `<account>`. If not, do Step 4. A
-     later push does not remove an approval. When Step 4 skips the approval,
-     continue with the merge.
-6. After the merge, read the author on `main`:
+5. When the user asks for the merge, obey "Approve and merge". This includes a
+   skill that merges, such as `/ship`: do this section at its merge step.
+
+## Approve and merge
+
+Do this only when the user asked for the merge. Do not approve before that, and
+do not approve when you cannot merge immediately after it.
+
+1. Get the pull request:
+   `GH_CONFIG_DIR=<folder> gh pr view --json number,state,isDraft,author,headRefOid,mergeable,mergeStateStatus,reviews,files`.
+   Stop when it is not open, is a draft, or has a merge conflict.
+2. `Check` and `NorbiAI review` must be success on the head SHA, and no `blocker`
+   finding or review conversation can be open. If not, do not approve and do not
+   merge. GitHub does not require the NorbiAI review, so it does not stop the
+   merge.
+3. Read the changed files. A change to a database migration, `AGENTS.md`, secret
+   redaction, or the renderer-to-main trust boundary is a protected area: a
+   person must approve this head SHA. If no person did, do not merge. If a person
+   did, go to item 5: `<account>` does not approve a protected area.
+4. Approve with no text:
+
+```
+GH_CONFIG_DIR=<folder> gh api -X POST repos/openbot-hub/openbot/pulls/<pr>/reviews \
+  -f commit_id=<head-sha> -f event=APPROVE --jq '{state, user: .user.login}'
+```
+
+   Skip this item when `<account>` already approved this head SHA, or when
+   `<account>` opened the pull request: GitHub refuses an approval from that
+   account. An approval of an older commit is not sufficient.
+   The approval is a mark that the account accepts the pull request. It is not a
+   code review: do not call it one in the report.
+5. Merge immediately, with the same account:
+
+```
+GH_CONFIG_DIR=<folder> gh pr merge <pr> --squash --match-head-commit <head-sha>
+```
+
+   When the head changed, start again at item 1.
+6. Read the author on `main`:
    `gh api repos/openbot-hub/openbot/commits/<merge-sha> --jq .author.login`.
-   Then stop the use of the account as the next section says.
+   Report the approval (done, or skipped with the reason), the account that
+   merged, and the author. Then stop the use of the account as the next section
+   says.
 
 ## Stop the use of the account
 
@@ -249,7 +258,6 @@ Do this only for `/merge-as logout`, or when the user asks to sign out:
 | --- | --- | --- |
 | Sign-in | new / saved | active account, default account |
 | Author | changed / already correct | old SHA, new SHA |
-| Approval | done / skipped / refused, with the reason | head SHA |
 
 Then state:
 
@@ -257,5 +265,8 @@ Then state:
 - the author on `main` after a squash merge. It is the account that opens the
   pull request. When a different account already opened it, `<account>` is only
   a co-author;
+- that the account approves the pull request immediately before the merge, when
+  the user asks for the merge in this thread. A merge by hand on GitHub gets no
+  approval. When `<account>` opens the pull request, there is no approval;
 - that the account stays in use for this branch in this thread. In a new thread,
   the user runs `/merge-as` again. It needs no new sign-in.
