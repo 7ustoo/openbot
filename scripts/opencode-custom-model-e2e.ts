@@ -11,6 +11,7 @@ import { TRANSLATED_LOCALES } from "@openbot/i18n";
 import { sourceText } from "@openbot/i18n/source";
 import { userErrorMessage } from "@openbot/user-errors";
 import { Effect } from "effect";
+import { refusedSessionFailure } from "../src/backend/agent/thread-items";
 import type { AgentClient } from "../src/backend/agent-client";
 import { resolveOpencodeCli } from "../src/backend/cli";
 import { runCauseEffect } from "../src/backend/effect-boundary";
@@ -107,15 +108,25 @@ const TEXT_MODEL = "text-model";
 const USER_ENDPOINT = "user-listed";
 const USER_TEXT_MODEL = "text-in-user-config";
 const USER_PDF_MODEL = "pdf-in-user-config";
+const USER_ESCAPED_MODEL = "@vendor/pdf-in-user-config";
+const HOME_ENDPOINT = "home-listed";
+const HOME_MODEL = "pdf-in-home-folder";
+const AGENT_FOLDER_ENDPOINT = "folder-listed";
+const AGENT_FOLDER_MODEL = "pdf-in-agent-folder";
+const IMAGE_REFUSING_MODEL = "image-refusing-model";
 const CATALOG_ENDPOINT = "anthropic";
 const CATALOG_PDF_MODEL = "claude-sonnet-4-6";
 const DEFAULT_INPUT_CASES = [
   { provider: ENDPOINT, model: AGENT_MODEL, pdf: false },
   { provider: USER_ENDPOINT, model: USER_TEXT_MODEL, pdf: false },
   { provider: USER_ENDPOINT, model: USER_PDF_MODEL, pdf: true },
+  { provider: USER_ENDPOINT, model: USER_ESCAPED_MODEL, pdf: "first-major" },
+  { provider: HOME_ENDPOINT, model: HOME_MODEL, pdf: true },
+  { provider: AGENT_FOLDER_ENDPOINT, model: AGENT_FOLDER_MODEL, pdf: true },
   { provider: CATALOG_ENDPOINT, model: CATALOG_PDF_MODEL, pdf: true },
 ] as const;
 const VENDOR_MODELS = ["@cf/openai/gpt-oss-120b", "OpenAI GPT OSS 120B"] as const;
+const PDF_MODEL_ENTRY = { modalities: { input: ["text", "image", "pdf"], output: ["text"] } };
 const READ_PDF = "Read report.pdf.";
 const PDF = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
@@ -287,6 +298,11 @@ const server = createServer((request: IncomingMessage, response: ServerResponse)
         return;
       }
     }
+    if (model === IMAGE_REFUSING_MODEL && read.images > 0) {
+      response.writeHead(400, { "content-type": "application/json" });
+      response.end(JSON.stringify({ error: { message: "image_url is only supported by certain models" } }));
+      return;
+    }
     if (stream && read.userText?.includes(READ_PDF)) {
       response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
       response.write(readCall(model ?? "", pdfPath));
@@ -359,7 +375,8 @@ try {
             options: { baseURL: baseUrl },
             models: {
               [USER_TEXT_MODEL]: { modalities: { input: ["text"], output: ["text"] } },
-              [USER_PDF_MODEL]: { modalities: { input: ["text", "image", "pdf"], output: ["text"] } },
+              [USER_PDF_MODEL]: PDF_MODEL_ENTRY,
+              [USER_ESCAPED_MODEL]: PDF_MODEL_ENTRY,
             },
           },
         },
@@ -576,6 +593,19 @@ try {
     "OpenCode must refuse the PDF for that model.",
   );
 
+  for (const [folder, provider, model] of [
+    [join(root, "home", ".opencode"), HOME_ENDPOINT, HOME_MODEL],
+    [workspace, AGENT_FOLDER_ENDPOINT, AGENT_FOLDER_MODEL],
+  ] as const) {
+    await mkdir(folder, { recursive: true });
+    const listed = {
+      npm: "@ai-sdk/openai-compatible",
+      options: { baseURL: baseUrl },
+      models: { [model]: PDF_MODEL_ENTRY },
+    };
+    await writeFile(join(folder, "opencode.json"), `${JSON.stringify({ provider: { [provider]: listed } })}\n`);
+  }
+
   const checkDefaultInputs = async (inputsCli: typeof cli) => {
     const inputsClient = requireProviderDriver("opencode").createClient(inputsCli, 60_000, {
       apiKey: () => null,
@@ -586,10 +616,10 @@ try {
           baseUrl,
           apiKey: "e2e",
           headers: [],
-          models: DEFAULT_INPUT_CASES.filter((entry) => entry.provider === provider).map(({ model }) => ({
-            id: model,
-            name: model,
-          })),
+          models: [
+            ...DEFAULT_INPUT_CASES.filter((entry) => entry.provider === provider).map(({ model }) => model),
+            ...(provider === ENDPOINT ? [IMAGE_REFUSING_MODEL] : []),
+          ].map((id) => ({ id, name: id })),
         })),
       mcpServers: () => [],
       providerStateDirectory: join(root, "provider-state"),
@@ -598,7 +628,7 @@ try {
     inputsClient.start();
     const requestsOf = async (provider: string, model: string, input: { text: string; images?: string[] }) => {
       const start = report.requests.length;
-      const thread = await startThread(inputsClient, { cwd: workspace, model: `${provider}/${model}` });
+      const thread = await startThread(inputsClient, { cwd: workspace, model: composedCustomModelId(provider, model) });
       const turn = await runTurn(inputsClient, thread, { ...input, timeoutMs: 120_000 });
       report.turns.push(turn);
       assert.equal(turn.error, null, `The turn on ${provider}/${model} failed: ${turn.error}`);
@@ -620,9 +650,24 @@ try {
         version: inputsCli.version,
         model: `${provider}/${model}`,
         image: true,
-        pdf,
+        pdf: pdf === "first-major" ? Number.parseInt(inputsCli.version, 10) < 2 : pdf,
       })),
       "Check the inputs of the models with no saved input kinds.",
+    );
+    const refusingThread = await startThread(inputsClient, {
+      cwd: workspace,
+      model: `${ENDPOINT}/${IMAGE_REFUSING_MODEL}`,
+    });
+    const refusedTurn = await runTurn(inputsClient, refusingThread, {
+      text: "What is in the image?",
+      images: [image],
+      timeoutMs: 120_000,
+    });
+    report.turns.push(refusedTurn);
+    assert.equal(
+      refusedSessionFailure("opencode", refusedTurn.error ?? ""),
+      sourceText("error.provider.opencodeUnreadableContent"),
+      `A refused image must start a new session on ${inputsCli.version}: ${refusedTurn.error}`,
     );
   };
   await checkDefaultInputs(cli);
@@ -647,6 +692,7 @@ try {
     TEXT_MODEL,
     ...VENDOR_MODELS,
     ...DEFAULT_INPUT_CASES.map(({ model }) => model),
+    IMAGE_REFUSING_MODEL,
     ...modelLimits.map(({ config }) => config.id),
   ]);
   const others = report.requests.filter(

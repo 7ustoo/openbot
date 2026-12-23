@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { RequestError } from "@agentclientprotocol/sdk";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { Effect, Option, Schema } from "effect";
 import type { AcpProviderRefusal } from "./acp-flavor";
@@ -291,6 +292,52 @@ export const readOpenCodeRefusal = Effect.fn("OpenCode.readRefusal")(function* (
     reason: message ?? null,
     body: getString(response, "body"),
   } satisfies AcpProviderRefusal;
+});
+
+const RefusedRequest = Schema.Struct({
+  error: Schema.Struct({
+    name: Schema.Literal("APIError"),
+    data: Schema.Struct({ message: Schema.String, statusCode: Schema.Finite }),
+  }),
+});
+
+const ACCOUNT_OR_RETRY_STATUSES: ReadonlySet<number> = new Set([401, 402, 403, 407, 408, 429]);
+
+function refusesContent(status: number): boolean {
+  return status >= 400 && status < 500 && !ACCOUNT_OR_RETRY_STATUSES.has(status);
+}
+
+const NEWEST_IMAGE_UNANSWERED_QUERY = `SELECT 1 FROM message AS holder
+  JOIN part ON part.message_id = holder.id AND part.data LIKE '%"mime":"image/%'
+  WHERE holder.session_id = ? AND NOT EXISTS (
+    SELECT 1 FROM message AS answer
+    WHERE answer.session_id = holder.session_id AND answer.time_created > holder.time_created
+      AND json_extract(answer.data, '$.role') = 'assistant' AND json_extract(answer.data, '$.error') IS NULL
+  ) LIMIT 1`;
+
+export const readOpenCodeRefusedImage = Effect.fn("OpenCode.readRefusedImage")(function* (
+  sessionId: string,
+  env: NodeJS.ProcessEnv,
+) {
+  const databasePath = openCodeDatabasePath(env);
+  if (!databasePath) return null;
+  return yield* Effect.try({
+    try: () =>
+      readOpenCodeDatabase(databasePath, (database) => {
+        const newest = database
+          .prepare("SELECT data FROM message WHERE session_id = ? ORDER BY time_created DESC, id DESC LIMIT 1")
+          .get(sessionId);
+        const refused = Schema.decodeUnknownOption(Schema.fromJsonString(RefusedRequest))(newest?.data);
+        if (Option.isNone(refused)) return null;
+        const { message, statusCode } = refused.value.error.data;
+        if (!refusesContent(statusCode) || !database.prepare(NEWEST_IMAGE_UNANSWERED_QUERY).get(sessionId)) return null;
+        return new RequestError(-32603, `Internal error: the model does not support image input: ${message}`, {
+          errorName: "provider.invalid-request",
+          status: statusCode,
+        });
+      }),
+    catch: (cause) => new OpenCodeUsageFailed({ cause }),
+  }).pipe(Effect.orElseSucceed(() => null));
 });
 
 const TruncatedReply = Schema.Struct({
