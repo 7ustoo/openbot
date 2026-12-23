@@ -479,15 +479,16 @@ let height=rootHeight();
 const opened=Math.ceil(openedHeight());
 if(opened)height=Math.max(height,opened);
 else if(heightBeforeOpen){
-const stretched=height>=lastHeight&&height>heightBeforeOpen;
-if(stretched){height=heightBeforeOpen;addEventListener("resize",report,{once:true});}
-heightBeforeOpen=0;
+const stretched=height>=lastHeight&&height>heightBeforeOpen&&innerHeight>Math.max(heightBeforeOpen,${CHAT_VISUAL_MIN_HEIGHT});
+if(stretched)height=heightBeforeOpen;
+else heightBeforeOpen=0;
 }
 if(height===lastHeight)return;
 lastHeight=height;
 send({method:"${CHAT_VISUAL_SIZE_CHANGED}",params:{height}});
 };
 new ResizeObserver(report).observe(root);
+addEventListener("resize",()=>{if(heightBeforeOpen)report();});
 addEventListener("DOMContentLoaded",report);
 addEventListener("load",report);
 const neededHeight=(box)=>{
@@ -507,7 +508,7 @@ const box=event.target;
 if(!(box instanceof HTMLElement)||(box.popover!=="auto"&&box.localName!=="dialog"))return;
 if(event.newState!=="open")openedBoxes.delete(box);
 else if(event.timeStamp-usedAt<${OPENED_BY_USER_MS}){
-if(!openedBoxes.size)heightBeforeOpen=rootHeight();
+if(!heightBeforeOpen)heightBeforeOpen=rootHeight();
 openedBoxes.set(box,neededHeight(box));
 }
 report();

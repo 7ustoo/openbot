@@ -24,6 +24,7 @@ const OPTIONS = Array.from({ length: OPTION_COUNT }, (_, index) => `<p class="op
   "",
 );
 const OPEN_POPOVER = '<button id="open" popovertarget="box">Open</button>';
+const FRAME_HIGH_PAGE = "body{margin:0;min-height:100vh}body>p{margin:0}";
 const CLOSE_POPOVER = 'document.getElementById("box").hidePopover()';
 
 function reportPage(body: string, style = ""): string {
@@ -39,6 +40,7 @@ interface Case {
   hover?: boolean;
   close: string;
   addedPx?: number;
+  key?: string;
   expected: "grows" | "scrolls" | "same height";
 }
 
@@ -87,11 +89,24 @@ const CASES: Case[] = [
   },
   {
     name: "popover in a page as high as its frame",
-    html: reportPage(
-      `${OPEN_POPOVER}<div id="box" popover>${OPTIONS}</div>`,
-      "body{margin:0;min-height:100vh}body>p{margin:0}",
-    ),
+    html: reportPage(`${OPEN_POPOVER}<div id="box" popover>${OPTIONS}</div>`, FRAME_HIGH_PAGE),
     close: CLOSE_POPOVER,
+    expected: "grows",
+  },
+  {
+    name: "option that changes text and closes the popover in a page as high as its frame",
+    html: reportPage(`${OPEN_POPOVER}<div id="box" popover>${OPTIONS}</div>`, FRAME_HIGH_PAGE),
+    close: `${CLOSE_POPOVER}; document.getElementById("open").textContent = "Done"`,
+    expected: "grows",
+  },
+  {
+    name: "second popover that replaces the first in a page as high as its frame",
+    html: reportPage(
+      `${OPEN_POPOVER}<div id="box" popover>${OPTIONS}</div><div id="next" popover>${OPTIONS}</div>`,
+      FRAME_HIGH_PAGE,
+    ),
+    close: `document.addEventListener("keydown", () => { document.getElementById("next").showPopover(); setTimeout(() => document.getElementById("next").hidePopover(), 400); }, { once: true })`,
+    key: "a",
     expected: "grows",
   },
   {
@@ -236,6 +251,11 @@ async function runCase(context: BrowserContext, browser: string, entry: Case): P
     }
     const heights = await page.evaluate(() => (window.pageFrameHeights ?? []).map(Math.round));
     if (entry.close) await frame.evaluate(entry.close);
+    if (entry.key) {
+      await page.keyboard.press(entry.key);
+      await frameLocator.locator("#next").waitFor();
+      await frameLocator.locator("#next").waitFor({ state: "hidden" });
+    }
     if (entry.addedPx) await frameLocator.locator("#box").waitFor({ state: "hidden" });
     const closedAgain = await stableHeight(page);
     const rest = closed + (entry.addedPx ?? 0);
