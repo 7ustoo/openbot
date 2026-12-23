@@ -274,6 +274,10 @@ const ENDPOINT_RETRY_STATUS = {
 
 const ACP_STOP_GRACE_MS = 10_000;
 
+const ACP_STOPPED_BUSY_RESTART_REFUSALS = 3;
+
+const ACP_STOPPED_BUSY_RESTART_MS = 40_000;
+
 const ACP_REPEATED_TOOL_FAILURES = 5;
 
 const ACP_REPEATED_STEPS = 8;
@@ -736,6 +740,7 @@ export interface AcpProviderOptions {
   hostedPlan?: boolean | undefined;
   signInMessage: string;
   servesModel?: ((modelId: string) => boolean) | undefined;
+  siblingsWork?: () => boolean;
   mcpServers?: McpServerSource | undefined;
   fitImage?: ImageFitter | null | undefined;
   turnStallMs?: number;
@@ -871,6 +876,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   readonly #reopeningSessions = new Set<string>();
   readonly #backgroundReplays = new Map<string, SessionUpdate[]>();
   readonly #openingTurns = new Map<string, number>();
+  readonly #stoppedBusySessions = new Map<string, { refusals: number; stoppedAt: number }>();
   #privateSession: { connection: ClientSideConnection; sessionId: string } | null = null;
   readonly #discardedSessions = new Set<string>();
   #privateAnswer: string[] | null = null;
@@ -1331,6 +1337,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       const thread = this.#threads.get(id);
       return thread && (thread.workHold || this.#heldByBackgroundSubagent(thread) || this.#watchesBackground(thread));
     });
+  }
+
+  worksOnTurn(): boolean {
+    return (
+      this.#startingThreads.size > 0 ||
+      this.#openingTurns.size > 0 ||
+      [...this.#threads.ids()].some((id) => this.#threads.get(id)?.activeTurn)
+    );
   }
 
   runsTurn(externalThreadId: string, turnId: string): boolean {
@@ -2518,6 +2532,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     );
     held.needsResume = false;
     held.abandonedTurn = false;
+    this.#stoppedBusySessions.delete(held.id);
     logger.warn("An ACP agent still holds a session after a stopped turn. OpenBot keeps using it.", {
       provider: this.provider,
     });
@@ -2733,6 +2748,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
                   sourceText("error.provider.acpModelsNotLoaded", { provider: this.#label }),
                 ),
               );
+            this.#stoppedBusySessions.delete(id);
             const openedAt = Date.now();
             const connectLimit = this.#flavor.mcpConnectLimitMs;
             let mcpSentAt = sentAt;
@@ -3020,7 +3036,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       if (method === "load" && isSessionNotFound(error, request.sessionId, this.#flavor)) {
         return yield* providerFailure(new MissingAcpSessionError(`ACP session not found: ${request.sessionId}`, error));
       }
-      if (this.#flavor.sessionBusy?.(error)) return yield* providerFailure(new ProviderSessionBusyError(this.#label));
+      if (this.#flavor.sessionBusy?.(error)) return yield* this.#refuseBusySession(request.sessionId);
       recovery = this.#flavor.restoreFailure?.(error, method) ?? null;
       if (!recovery && isUnloadableSession(error, method, this.#flavor)) {
         logger.warn("An ACP agent could not open a saved session. OpenBot starts a new one.", {
@@ -3058,7 +3074,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           return yield* providerFailure(
             new MissingAcpSessionError(`ACP session not found: ${request.sessionId}`, error),
           );
-        if (this.#flavor.sessionBusy?.(error)) return yield* providerFailure(new ProviderSessionBusyError(this.#label));
+        if (this.#flavor.sessionBusy?.(error)) return yield* this.#refuseBusySession(request.sessionId);
         if (!this.#restoreRefusalReplaces(error)) return yield* providerFailure(error);
         logger.warn("A custom agent refused to restore a session twice.", {
           provider: this.provider,
@@ -3984,20 +4000,55 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
   });
 
-  #othersBusy(threadId: string, answeredFirst: boolean): boolean {
+  #othersBusy(threadId: string, answeredFirst: boolean, whileOpening = false): boolean {
     return (
       (answeredFirst && !this.#promptAnswered) ||
-      this.#startingThreads.size > 0 ||
+      [...this.#startingThreads.keys()].some((id) => !whileOpening || id !== threadId) ||
       [...this.#openingTurns.keys()].some((id) => id !== threadId) ||
       [...this.#threads.ids()].some((id) => id !== threadId && this.#threads.get(id)?.activeTurn)
     );
   }
 
-  #endFailingProcess(threadId: string, message: string, answeredFirst: boolean): Effect.Effect<void> {
+  #endFailingProcess(
+    threadId: string,
+    message: string,
+    answeredFirst: boolean,
+    whileOpening = false,
+  ): Effect.Effect<void> {
     return Effect.suspend(() => {
-      if (this.#othersBusy(threadId, answeredFirst)) return Effect.void;
+      if (this.#othersBusy(threadId, answeredFirst, whileOpening)) return Effect.void;
       this.#promptAnswered = false;
       return this.#endAgentProcess(message);
+    });
+  }
+
+  #refuseBusySession(threadId: string): Effect.Effect<never, ProviderClientOperationError> {
+    return this.#endProcessIfStopStaysBusy(threadId).pipe(
+      Effect.andThen(providerFailure(new ProviderSessionBusyError(this.#label))),
+    );
+  }
+
+  #endProcessIfStopStaysBusy(threadId: string): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      const stopped = this.#stoppedBusySessions.get(threadId);
+      if (!stopped || this.#threads.get(threadId)?.transport) return Effect.void;
+      stopped.refusals += 1;
+      if (
+        stopped.refusals < ACP_STOPPED_BUSY_RESTART_REFUSALS ||
+        Date.now() - stopped.stoppedAt < ACP_STOPPED_BUSY_RESTART_MS
+      )
+        return Effect.void;
+      logger.warn("An ACP agent stayed busy after a stopped turn. OpenBot ends its process when no other work runs.", {
+        provider: this.provider,
+        refusals: stopped.refusals,
+      });
+      if (this.options.siblingsWork?.()) return Effect.void;
+      return this.#endFailingProcess(
+        threadId,
+        sourceText("error.provider.acpStopUnfinished", { provider: this.#label }),
+        false,
+        true,
+      );
     });
   }
 
@@ -5539,6 +5590,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (this.#supportsSessionResume || this.#loadsSessions) {
       thread.needsResume = true;
       thread.abandonedTurn = true;
+      if (turn.stopped && this.#flavor.restartsWhenStopStaysBusy)
+        this.#stoppedBusySessions.set(thread.id, { refusals: 0, stoppedAt: Date.now() });
     }
     turn.abandoned = true;
     if (turn.task) yield* Fiber.interrupt(turn.task);
