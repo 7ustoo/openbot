@@ -617,8 +617,8 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   session with a turn, a subagent or background work stays open. An added network card does not close a
   session. The check asks the system for its route with a UDP `connect`, which sends no packet. Windows compares
   only the list of IPv4 addresses, so it does not see a VPN that starts. OpenBot also does not see a change of
-  only the IPv6 address, a new network that gives the same local address, or a change during a turn. `bun scripts/network-change-session-e2e.ts` checks both CLIs on Linux in
-  private network namespaces.
+  only the IPv6 address, a new network that gives the same local address, or a change during a turn.
+  `bun scripts/network-change-session-e2e.ts` checks both CLIs on Linux in private network namespaces.
 - Codex keeps the commands of a turn after `turn/interrupt`. So the Stop of a chat turn (`AgentService.interrupt`:
   the Stop button, and a stop from a routine, channel or chat app) and "Stop all agents" also end the commands
   that the stopped turn started, and those of the subagent turns that this Stop interrupted
