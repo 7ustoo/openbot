@@ -135,6 +135,7 @@ import {
 import { readCodexRoutesToOpenai } from "./codex-model-source";
 import type { ConversationRuntime } from "./conversation-runtime";
 import type { FailureContext } from "./failure-signal";
+import { McpCallWatch } from "./mcp-call-watch";
 import { ModelCatalog } from "./model-catalog";
 import { startMuseDeviceLogin } from "./muse-login";
 import { PROVIDER_MISSING_KEYS } from "./new-agent-refusal";
@@ -172,8 +173,8 @@ import {
   watchSavedSignIn,
 } from "./provider-status";
 import { hasZeroRealtimeLimit } from "./realtime-limit";
-import { SUBAGENT_MCP_FAILED_METHOD } from "./subagent-updates";
-import { busyMcpServer, providerForAgent, providerLabel } from "./thread-items";
+import { SUBAGENT_MCP_CALL_METHOD } from "./subagent-updates";
+import { providerForAgent, providerLabel } from "./thread-items";
 import { UsageReadGate } from "./usage-read-gate";
 import { checkAgentFolders, workspaceExcludedFolders, workspaceWritableRoots } from "./workspace-sandbox";
 
@@ -486,6 +487,7 @@ export class ProviderRuntime implements ProviderPort {
     { source: AgentCliInfo["source"]; version: string; incomplete?: boolean }
   >();
   readonly #accounts = new Map<AgentProvider, AccountReadResult["account"]>();
+  readonly #mcpCalls = new McpCallWatch((reported) => this.#setUpMcpServer(reported));
   readonly #providerStarts = new Map<AgentProvider, Deferred.Deferred<void, ProviderOperationFailed>>();
   #firstLaunchStart: { provider: AgentProvider; ended: Deferred.Deferred<void> } | null = null;
   #launchStartsPending = false;
@@ -4982,12 +4984,13 @@ export class ProviderRuntime implements ProviderPort {
         this.#reportMcpStartupStatus(client, notification.params);
         const name = getString(notification.params, "name");
         if (name && getString(notification.params, "status") === "failed")
-          this.#releaseMcpHolds(name, getString(notification.params, "threadId"));
+          this.#releaseFailedMcpServer(name, getString(notification.params, "threadId"));
       }
-      if (notification.method === "item/completed" || notification.method === SUBAGENT_MCP_FAILED_METHOD) {
-        const busy = busyMcpServer(notification.params);
-        if (busy) this.#releaseMcpHolds(busy.reported, getString(notification.params, "threadId"));
+      if (notification.method === "item/completed" || notification.method === SUBAGENT_MCP_CALL_METHOD) {
+        const blocked = this.#mcpCalls.blockedServer(notification.params);
+        if (blocked) this.#releaseMcpHolds(blocked.server, blocked.threadId);
       }
+      if (notification.method === "turn/completed") this.#mcpCalls.endTurn(getString(notification.params, "threadId"));
       if (notification.method === "error") {
         this.#reportTurnSignedOut(client, notification.params);
         this.#reportRefusedCredential(client, notification.params);
@@ -4997,9 +5000,16 @@ export class ProviderRuntime implements ProviderPort {
     client.once("exit", (error) => this.#handleExit(client, error));
   }
 
-  #releaseMcpHolds(reported: string | null, askingThreadId: string | null): void {
-    const server = reported === null ? null : reportedMcpServer(this.#credentials.mcpServers(), reported);
-    if (reported !== null && server === null) return;
+  #releaseFailedMcpServer(reported: string, askingThreadId: string | null): void {
+    const server = this.#setUpMcpServer(reported);
+    if (server !== null) this.#releaseMcpHolds(server, askingThreadId);
+  }
+
+  #setUpMcpServer(reported: string): string | null {
+    return reportedMcpServer(this.#credentials.mcpServers(), reported);
+  }
+
+  #releaseMcpHolds(server: string | null, askingThreadId: string | null): void {
     const clients = [...this.#clients.values(), ...Array.from(this.#confined.values(), (entry) => entry.client)];
     Effect.runFork(
       Effect.forEach(

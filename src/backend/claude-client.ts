@@ -83,7 +83,7 @@ import {
   foldClaudeSubagentResult,
   foldClaudeTaskMessage,
   newSubagentState,
-  SUBAGENT_MCP_FAILED_METHOD,
+  SUBAGENT_MCP_CALL_METHOD,
   SUBAGENTS_UPDATED_METHOD,
   type SubagentChange,
   type SubagentState,
@@ -4116,7 +4116,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     }
 
     if (message.type === "user") {
-      if (message.parent_tool_use_id) this.#reportSubagentMcpFailures(runtime, message.message);
+      if (message.parent_tool_use_id) this.#reportSubagentMcpCalls(runtime, message.message);
       const turn = runtime.activeTurn;
       if (!turn) return;
       if (!message.parent_tool_use_id && messageText(message.message).startsWith(CLAUDE_STOP_HOOK_FEEDBACK)) {
@@ -4460,16 +4460,19 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     });
   }
 
-  #reportSubagentMcpFailures(runtime: ThreadRuntime, message: unknown): void {
+  #reportSubagentMcpCalls(runtime: ThreadRuntime, message: unknown): void {
     for (const { id, text, isError } of messageToolResults(message)) {
       const name = runtime.subagentMcpCalls.get(id);
       runtime.subagentMcpCalls.delete(id);
-      if (!name || !isError) continue;
+      if (!name) continue;
       this.emit("notification", {
-        method: SUBAGENT_MCP_FAILED_METHOD,
+        method: SUBAGENT_MCP_CALL_METHOD,
         params: {
           threadId: runtime.id,
-          item: { id, type: "toolCall", name, status: "failed", error: textEnds(text) },
+          turnId: runtime.activeTurn?.id,
+          item: isError
+            ? { id, type: "toolCall", name, status: "failed", error: textEnds(text) }
+            : { id, type: "toolCall", name, status: "completed" },
         },
       });
     }

@@ -83,18 +83,20 @@ const lockOwner = () => {
     return null;
   }
 };
-const openPage = (shared, parent, server = "playwright") => {
-  const owner = shared ? lockOwner() : null;
-  const refused = server !== "playwright" || (owner !== null && owner !== process.pid);
-  if (shared && !refused) fs.writeFileSync(${JSON.stringify(profileLock)}, String(process.pid));
+const callTool = (parent, server, tool, error) => {
   const id = "toolu_" + randomUUID();
   const frame = { parent_tool_use_id: parent, session_id: sessionId };
   write({ type: "assistant", message: { id: "msg_" + id, type: "message", role: "assistant", model: ${JSON.stringify(CLAUDE_MODEL)},
-    content: [{ type: "tool_use", id, name: "mcp__" + server + "__browser_navigate", input: {} }], stop_reason: null,
+    content: [{ type: "tool_use", id, name: "mcp__" + server + "__" + tool, input: {} }], stop_reason: null,
     usage: { input_tokens: 1, output_tokens: 1 } }, ...frame, uuid: randomUUID() });
-  write({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, is_error: refused,
-    content: [{ type: "text", text: refused ? "### Error\\nError: Browser is already in use for /profile, use --isolated" : "Opened." }] }] },
-    ...frame, uuid: randomUUID() });
+  write({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, is_error: error !== null,
+    content: [{ type: "text", text: error ?? "Done." }] }] }, ...frame, uuid: randomUUID() });
+};
+const openPage = (parent = null, server = "playwright", refusal = "### Error\\nError: Browser is already in use for /profile, use --isolated") => {
+  const owner = lockOwner();
+  const refused = server !== "playwright" || (owner !== null && owner !== process.pid);
+  if (!refused) fs.writeFileSync(${JSON.stringify(profileLock)}, String(process.pid));
+  callTool(parent, server, "browser_navigate", refused ? refusal : null);
   log({ event: refused ? "page-refused" : "page-opened" });
 };
 process.on("SIGTERM", () => exit("SIGTERM"));
@@ -150,10 +152,18 @@ process.stdin.on("data", (chunk) => {
     if (message.type === "control_request")
       write({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: {} } });
     else if (message.type === "user") {
-      if (line.includes("Open the shared page")) openPage(true, null);
-      if (line.includes("Open the subagent page")) openPage(true, "toolu_agent");
-      if (line.includes("Open the work page")) openPage(false, null, "playwright-work");
-      if (line.includes("Open an own page")) openPage(false, null);
+      if (line.includes("Open the shared page")) openPage();
+      if (line.includes("Open the subagent page")) openPage("toolu_agent");
+      if (line.includes("Open the work page")) openPage(null, "playwright-work");
+      if (line.includes("Open the strange page")) openPage(null, "playwright", "The operation did not complete.");
+      if (line.includes("List and then call the tool")) callTool(null, "playwright", "browser_tabs", null);
+      if (line.includes("Then open it")) openPage(null, "playwright", "The operation did not complete.");
+      if (line.includes("Open an own page")) {
+        callTool(null, "playwright", "browser_navigate", null);
+        log({ event: "page-opened" });
+      }
+      if (line.includes("and click too early"))
+        callTool(null, "playwright", "browser_click", "TimeoutError: locator.click: Timeout 30000ms exceeded.");
       turn(!line.includes("without background work"));
     }
   }
@@ -558,9 +568,31 @@ try {
     assert.equal(subagentPage.event, "page-opened");
   });
 
-  const third = await (await pageAgent("Third page")).open("Open an own page");
+  const strange = await pageAgent("Strange page");
+  const refusedStrange = await strange.open("Open the strange page");
+  await waitFor("the subagent's page to close", () => !live().includes(subagentPage.pid));
+  const strangePage = await strange.open("Open the strange page");
+  step("an unknown error on the first call to the server also frees it", () => {
+    assert.equal(refusedStrange.event, "page-refused");
+    assert.equal(strangePage.event, "page-opened");
+  });
+
+  const listing = await pageAgent("Listing page");
+  const refusedOpen = await listing.open("List and then call the tool. Then open it");
+  await listing.open("List and then call the tool. Then open it");
+  await waitFor("the strange page to close", () => !live().includes(strangePage.pid));
+  const listedPage = await listing.open("List and then call the tool. Then open it");
+  step("a tool that fails twice frees the server, also when its other tools work", () => {
+    assert.equal(refusedOpen.event, "page-refused");
+    assert.equal(listedPage.event, "page-opened");
+  });
+
+  const third = await (await pageAgent("Third page")).open("Open an own page and click too early");
+  step("a click that times out after a call that worked closes no page", () => {
+    assert.ok(live().includes(listedPage.pid), "An ordinary page error closed the page of another chat.");
+  });
   const fourth = await (await pageAgent("Fourth page")).open("Open an own page");
-  await waitFor("the oldest held page to close", () => !live().includes(subagentPage.pid));
+  await waitFor("the oldest held page to close", () => !live().includes(listedPage.pid));
   step("at most two idle chats keep their pages", () => {
     assert.ok(live().includes(third.pid) && live().includes(fourth.pid), "The two newest pages must stay.");
   });

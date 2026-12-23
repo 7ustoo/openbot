@@ -540,17 +540,23 @@ export function toolUsage(item: ThreadItem): ToolUsage | null {
 
 const MUSE_MCP_SERVER_LABEL = "muse";
 
-const MCP_RESOURCE_IN_USE =
-  /\b(?:browser|profile|address|port|database|file)\b[^\n\\]{0,80}?\b(?:already (?:in use|running|open)|is locked)\b|\bEADDRINUSE\b/iu;
-
-export function busyMcpServer(params: unknown): { reported: string | null } | null {
+export function mcpCall(
+  params: unknown,
+): { reported: string | null; tool: string; failed: boolean; answer: () => string } | null {
   const item = getRecord(params, "item");
   const type = getString(item, "type");
   if (!item || !type || !["toolCall", "mcpToolCall", "dynamicToolCall"].includes(type)) return null;
+  const status = getString(item, "status");
+  if (status !== "failed" && status !== "completed") return null;
   const usage = toolUsage({ ...item, type });
-  if (!usage?.failed || (usage.kind !== "mcp" && usage.kind !== "other")) return null;
-  if (!MCP_RESOURCE_IN_USE.test(JSON.stringify([item.error, item.result, item.contentItems]))) return null;
-  return { reported: reportedMcpServerName({ ...item, type }, usage.server) };
+  if (!usage || (usage.kind !== "mcp" && usage.kind !== "other")) return null;
+  const reported = reportedMcpServerName({ ...item, type }, usage.server);
+  return {
+    reported,
+    tool: `${reported} ${getString(item, "tool") ?? ""}`,
+    failed: status === "failed" || getRecord(item, "result")?.isError === true,
+    answer: () => JSON.stringify([item.error, item.result, item.contentItems]),
+  };
 }
 
 function reportedMcpServerName(item: ThreadItem, known: string | undefined): string | null {
