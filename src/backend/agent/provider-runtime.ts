@@ -298,6 +298,8 @@ function userMustFixStart(reason: string | null | undefined): reason is string {
 function keepsStartReason(reason: string | null | undefined): reason is string {
   return (
     reason === sourceText("error.provider.opencodeLocalServiceBlocked") ||
+    reason === sourceText("error.provider.hermesBackgroundTaskOff") ||
+    reason === sourceText("error.provider.hermesBackgroundServiceUnavailable") ||
     reason === sourceText("error.provider.geminiModelsVerifyAccount") ||
     reason === sourceText("error.provider.geminiModelsAccountRefused")
   );
