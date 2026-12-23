@@ -1436,7 +1436,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           const taskThreadId = this.#conversation.isTaskThread(threadId) ? threadId : undefined;
           return this.interrupt(agentId, turnId, taskThreadId).pipe(toRoutineOperationFailed);
         },
-        awaitDrain: (agentId) => this.#drain.taskFor(agentId)?.pipe(toRoutineOperationFailed),
+        awaitDrain: (agentId) => this.#drain.endStarts(agentId)?.pipe(toRoutineOperationFailed),
         syncMailboxMessages: (snapshot) => this.#mailboxSync.syncMailboxMessages(snapshot),
         listAgents: () => this.listAgents(),
         excludedAgents: () => new Set([...this.#duplication.pendingAgents(), ...this.#removal.deleting()]),
@@ -1889,8 +1889,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       },
       messagingThread: (threadId) => this.messaging.store.linkForThread(threadId) !== null,
       messagingRequestTurn: (agentId, turnId) => this.#mailbox.answersMessagingRequest(agentId, turnId),
-      approvalChatThread: (agentId, threadId) =>
-        this.messaging.store.linkForThread(threadId) ? (this.#store.get(agentId)?.threadId ?? threadId) : threadId,
+      approvalChatThread: (agentId, threadId, beforeStart) =>
+        this.messaging.store.linkForThread(threadId) || (beforeStart && this.#tasks.isRoutineThreadId(threadId))
+          ? (this.#store.get(agentId)?.threadId ?? threadId)
+          : threadId,
       emit: (event) => {
         this.#emit(event);
         this.#retrySlotWaitersSoon();
@@ -2350,7 +2352,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       steeredByOther: (deliveryId, personId) => this.#noteChannelPeople(deliveryId, [personId]),
       settleUnconfirmedStart: (deliveryId) => this.#drain.settleUnconfirmedStart(deliveryId),
       spareGeneration: () => this.#profileClients.hasSpare(),
-      awaitDrain: (agentId) => this.#drain.taskFor(agentId)?.pipe(toChannelOperationError),
+      awaitDrain: (agentId) => this.#drain.endStarts(agentId)?.pipe(toChannelOperationError),
       contextCharacters: (agentId, threadId) => {
         const agent = this.#store.get(agentId);
         const session = agent ? this.#store.database.activeProviderSession(threadId, agent.provider) : null;
@@ -2668,6 +2670,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             : this.#unsavedTurnEndRecovery(agentId),
         waitsForPersonInTurn: (agentId, turnId) => this.#attention.waitsForPersonInTurn(agentId, turnId),
         startQuestionChats: (agentId) => this.#attention.startQuestionChats(agentId),
+        startQuestionOpen: (agentId) => this.#attention.startQuestionOpen(agentId),
         withdrawStartQuestions: (agentId, startEnds) => this.#attention.withdrawStartQuestions(agentId, startEnds),
         forgetRequeuedProviderExit: (deliveryId) => this.#boot.forgetRequeuedProviderExit(deliveryId),
         startEnded: (agentId, deliveryIds) => {

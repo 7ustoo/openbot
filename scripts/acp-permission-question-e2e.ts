@@ -422,13 +422,22 @@ async function runHermesModelChanges(): Promise<void> {
       const started = await runCauseEffect(ask.agents.testRoutine({ agentId: agent.id, routineId: routine.id }));
       const card = await ask.cardOf(agent.id);
       await within(
+        runCauseEffect(ask.agents.readAgentSessionSettings(agent.id)),
+        "the settings while the card is open",
+      );
+      assert.equal(ask.closed.has(card.requestId), false, "A read of the settings must not close the model card.");
+      await within(
         runCauseEffect(ask.agents.stopRoutineRun({ agentId: agent.id, routineId: routine.id, runId: started.id })),
         "Stop to end while the model card is open",
       );
       assert.ok(ask.closed.has(card.requestId), "Stop must close the model card.");
       const run = await ask.result(agent.id, "training");
       report.modelChanges["asks first, routine run stopped while the card is open"] = run;
-      assert.equal(run.approvals.length, 1, "A stopped run must not ask again.");
+      assert.deepEqual(
+        run.approvals,
+        [{ reason: sourceText("status.agent.hermesModelTraining", { model: "training" }), inOwnChat: true }],
+        "A routine run must ask one time, in the main chat of its agent.",
+      );
     };
     const oneSlot = async () => {
       const waits = await small.create("Waits", "training");

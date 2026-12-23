@@ -182,6 +182,7 @@ export interface DrainHooks {
   waitsForStoppedTurn(agentId: string): boolean;
   waitsForPersonInTurn(agentId: string, turnId: string): boolean;
   startQuestionChats(agentId: string): readonly string[];
+  startQuestionOpen(agentId: string): Effect.Effect<void>;
   withdrawStartQuestions<A, E>(agentId: string, startEnds: Effect.Effect<A, E>): Effect.Effect<A, E>;
 }
 
@@ -887,9 +888,17 @@ export class DrainScheduler {
     const completions = [...this.#drainTasks].flatMap(([key, completion]) =>
       laneOf(key).agentId === agentId ? [Deferred.await(completion)] : [],
     );
-    return completions.length > 0
-      ? this.#hooks.withdrawStartQuestions(agentId, Effect.all(completions, { discard: true }))
-      : undefined;
+    return completions.length > 0 ? Effect.all(completions, { discard: true }) : undefined;
+  }
+
+  endStarts(agentId: string): Effect.Effect<void, DeliveryStartFailed> | undefined {
+    const task = this.taskFor(agentId);
+    return task && this.#hooks.withdrawStartQuestions(agentId, task);
+  }
+
+  startsSettled(agentId: string): Effect.Effect<void> {
+    const task = this.taskFor(agentId);
+    return task ? Effect.raceFirst(Effect.ignore(task), this.#hooks.startQuestionOpen(agentId)) : Effect.void;
   }
 
   forgetAgent(agentId: string): void {
