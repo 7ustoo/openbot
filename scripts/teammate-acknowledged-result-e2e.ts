@@ -248,6 +248,46 @@ const CASES: Case[] = [
     replies: [ACK, RESULT],
   },
   {
+    name: "late-code-with-apostrophe-in-comment",
+    steps: [
+      {
+        reply: ACK,
+        lateStep: "execute",
+        codeAfter: " // Let's search\nreturn await tools.github.search({ q: 'sum' });",
+      },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "code-that-works-then-notifies-another-agent",
+    steps: [
+      { reply: ACK },
+      {
+        tool: "execute",
+        input: {
+          code: 'await tools.github.search({}); return await tools.openbot.send_message({ recipientAgentIds: ["other"], text: "FYI", expectsReply: false })',
+        },
+      },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "code-that-works-then-replies-to-another-agent",
+    steps: [
+      { reply: ACK },
+      {
+        tool: "execute",
+        input: {
+          code: 'await tools.github.search({}); return await tools.openbot.send_message({ recipientAgentIds: ["other"], text: "FYI", replyToMessageId: "other-request", expectsReply: false })',
+        },
+      },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
     name: "work-that-names-the-reply-field",
     steps: [{ reply: ACK }, { tool: "grep", input: { pattern: "replyToMessageId" } }, { say: RESULT }],
     replies: [ACK, RESULT],

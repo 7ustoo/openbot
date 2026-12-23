@@ -123,7 +123,7 @@ last reply to the request, and the agent then wrote an answer, `#sendsResult` se
 (`isBookkeepingTool`), so a result and then a short
 line such as "Sent." stays one message. OpenCode runs OpenBot tools in its own `execute` step and reports
 the step after OpenBot stores the reply. For such a step OpenBot reads the calls in the code: only a call
-after the last `send_message` can be work, and code that it cannot read counts as work. Empty
+after the reply to the request can be work, and code that it cannot read counts as work. Empty
 text, filler and text that an earlier reply already holds are not sent. The same check applies to a turn
 that the provider starts when background work ends (`#relayLaterResult`). When a message from someone
 else joined the turn, the answer can be for that person, so OpenBot does not send it after a reply

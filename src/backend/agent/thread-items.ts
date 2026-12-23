@@ -654,43 +654,52 @@ function titledOpenBotTool(item: ThreadItem): string | null {
   return called.replace(/^openbot[._]/u, "");
 }
 
-const CODE_STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/gsu;
-const CODE_COMMENT = /\/\/[^\n]*|\/\*.*?\*\//gsu;
+const CODE_TEXT = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\/\/[^\n]*|\/\*.*?\*\//gsu;
 const CODE_TOOL_ACCESS =
   /\btools\s*(?:\?\.)?\s*(?:\.?\s*([\w$]+)|\[\s*["'`]([\w$.-]+)["'`]\s*\])\s*(?:\?\.)?\s*(?:\.?\s*([\w$]+)|\[\s*["'`]([\w$.-]+)["'`]\s*\])/gu;
 const CODE_TOOL_NAME = /\bname["'`]?\s*:\s*["'`]([\w.]+)["'`]/u;
-const UNKNOWN_CALL = "";
 
-function codeToolCalls(code: string): string[] {
-  const text = code
-    .replace(CODE_STRING, (literal) => (/^.[\w$.-]+.$/u.test(literal) || literal.includes("${") ? literal : '""'))
-    .replace(CODE_COMMENT, "");
+interface CodeCall {
+  name: string | null;
+  replies: boolean;
+}
+
+function keptCodeText(text: string): string {
+  if (text.startsWith("//") || text.startsWith("/*")) return " ";
+  return /^.[\w$.-]+.$/u.test(text) || text.includes("${") ? text : '""';
+}
+
+function codeToolCalls(code: string): CodeCall[] {
+  const text = code.replace(CODE_TEXT, keptCodeText);
   const accesses = [...text.matchAll(CODE_TOOL_ACCESS)];
-  if (accesses.length !== [...text.matchAll(/(?<!["'`\w$.-])tools\b/gu)].length) return [UNKNOWN_CALL];
+  if (accesses.length !== [...text.matchAll(/(?<!["'`\w$.-])tools\b/gu)].length)
+    return [{ name: null, replies: false }];
   return accesses.map((access, index) => {
-    const name = `${access[1] ?? access[2]}.${access[3] ?? access[4]}`;
-    if (name !== "openbot.tool_call") return name;
-    const called = CODE_TOOL_NAME.exec(text.slice(access.index, accesses[index + 1]?.index))?.[1];
-    if (!called) return UNKNOWN_CALL;
-    return called.includes(".") ? called : `openbot.${called}`;
+    const call = text.slice(access.index, accesses[index + 1]?.index);
+    const direct = `${access[1] ?? access[2]}.${access[3] ?? access[4]}`;
+    const called = direct === "openbot.tool_call" ? CODE_TOOL_NAME.exec(call)?.[1] : direct;
+    const name = called === undefined || called.includes(".") ? (called ?? null) : `openbot.${called}`;
+    return { name, replies: name === "openbot.send_message" && call.includes("replyToMessageId") };
   });
 }
 
-function runsOnlyBookkeepingCode(item: ThreadItem): boolean {
+function runsOnlyBookkeepingCode(item: ThreadItem, requestIds: readonly string[]): boolean {
   if (item.type !== "toolCall" || getString(item, "name") !== "execute") return false;
-  const calls = codeToolCalls(getString(getRecord(item, "arguments"), "code") ?? "");
-  const afterReply = calls.slice(calls.lastIndexOf("openbot.send_message") + 1);
+  const code = getString(getRecord(item, "arguments"), "code") ?? "";
+  const calls = codeToolCalls(code);
+  const answersRequest = requestIds.some((id) => code.includes(id));
+  const afterReply = answersRequest ? calls.slice(calls.findLastIndex(({ replies }) => replies) + 1) : calls;
   return (
     calls.length > 0 &&
-    afterReply.every((name) => {
-      const tool = name.startsWith("openbot.") ? name.slice("openbot.".length) : "";
+    afterReply.every(({ name }) => {
+      const tool = name?.startsWith("openbot.") ? name.slice("openbot.".length) : "";
       return BOOKKEEPING_OPENBOT_TOOLS.has(tool) || TOOL_LOADING_NAMES.has(tool);
     })
   );
 }
 
-export function isBookkeepingTool(item: ThreadItem): boolean {
-  if (runsOnlyBookkeepingCode(item)) return true;
+export function isBookkeepingTool(item: ThreadItem, requestIds: readonly string[]): boolean {
+  if (runsOnlyBookkeepingCode(item, requestIds)) return true;
   const openBot = openBotTool(item) ?? titledOpenBotTool(item);
   if (isToolLoading(item, openBot)) return true;
   if (openBot !== null && BOOKKEEPING_OPENBOT_TOOLS.has(openBot)) return true;

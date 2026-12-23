@@ -5591,7 +5591,7 @@ export class TurnLifecycle {
     const usage = completed ? toolUsage(item) : null;
     if (usage) this.#hooks.emitToolUsage({ ...usage, agentId, turnId });
     const running = this.#runningTurns.get(turnId);
-    if (running) this.#noteWork(agentId, threadId, running, item);
+    if (running) this.#noteWork(agentId, threadId, turnId, running, item);
     if (yield* this.#images.handleItem(agentId, threadId, turnId, item, completed)) return;
     const toolProgress = toolProgressText(item, completed);
     const openTools = running?.openTools;
@@ -5656,9 +5656,13 @@ export class TurnLifecycle {
     this.#conversation.emitConversation(snapshot);
   });
 
-  #noteWork(agentId: string, threadId: string, running: RunningTurn, item: ThreadItem): void {
+  #noteWork(agentId: string, threadId: string, turnId: string, running: RunningTurn, item: ThreadItem): void {
     if (!isString(item.id) || running.workItemIds.has(item.id)) return;
-    if (!generatedMediaKind(item) && (!isToolItem(item) || isBookkeepingTool(item))) return;
+    if (!generatedMediaKind(item)) {
+      if (!isToolItem(item)) return;
+      const requestIds = this.#mailbox.findDeliveriesByTurn(agentId, turnId).map(({ delivery }) => delivery.messageId);
+      if (isBookkeepingTool(item, requestIds)) return;
+    }
     running.workItemIds.add(item.id);
     keepBounded(
       this.#lastWorkAt,
