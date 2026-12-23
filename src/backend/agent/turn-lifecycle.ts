@@ -4979,6 +4979,8 @@ export class TurnLifecycle {
     );
     this.#showFinishedReplies(this.#replyMask.finishTurn(turnId));
     this.#noUpdateSteps.delete(turnId);
+    for (const [childId, parent] of this.#codexChildren)
+      if (parent.turnId === turnId && !this.#codexChildTurns.has(childId)) this.#codexChildren.delete(childId);
     if (runningThreadId) this.#settleCodexChildReports(agentId, runningThreadId, turnId, terminal);
     const deliveries = yield* turnStep(() => this.#mailbox.findDeliveriesByTurn(agentId, turnId)).pipe(
       Effect.catchCause((cause) => report(cause).pipe(Effect.as([]))),
@@ -5980,7 +5982,8 @@ export class TurnLifecycle {
       (held) => held.childThreadId === childThreadId,
     );
     if (report) report.tokensAtEnd = this.#codexTokenTotals.get(codexChildReportKey({ agentId, threadId })) ?? 0;
-    else if (this.#codexChildTurns.has(childThreadId)) this.#codexChildNote(childThreadId).endSeenInTurn = true;
+    if (this.#codexChildTurns.has(childThreadId)) this.#codexChildNote(childThreadId).endSeenInTurn = true;
+    else this.#codexChildren.delete(childThreadId);
   }
 
   #dropDeliveredCodexChildReports(agentId: string, threadId: string): void {
