@@ -669,7 +669,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Find my ticket for that city.",
     request: "Find my ticket for that city.",
-    repeats: null,
+    repeats: "late-words",
     heard: [
       { role: "user", text: "What is the capital of Italy?" },
       { role: "assistant", text: "Rome." },
@@ -825,6 +825,8 @@ try {
   await server.speechAfter(() => server.handoff("combined-first", "Move the desk."));
   await server.speechAfter(() => server.handoff("combined-rest", "Fix the lamp and open the shop."));
   assert.match(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "One request can join two sent lines.");
+  await server.speechAfter(() => server.handoff("other-words", "Unlock the store."));
+  assert.match(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "The voice can use other words for a sent task.");
   server.voiceSays(petAnswer);
   await server.speechAfter(() => server.handoff("task-after-answer", "Call the vet."));
   assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "A request after the answer is new.");
@@ -867,7 +869,7 @@ try {
 
   await server.speechAfter(() => server.handoff("late-request", "Lock the door."));
   server.voiceSays("Got it.");
-  server.userSays("Please lock the door.");
+  server.userSays("Please close the front door with the key.");
   server.voiceSays("Okay.");
   server.userSays("And dim the lights.");
   await server.speechAfter(() => server.handoff("after-late-words", "And dim the lights."));

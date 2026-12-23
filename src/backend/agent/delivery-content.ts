@@ -44,7 +44,7 @@ import {
 import { closedQuestionsNote } from "./prompts";
 import { quietRoutineRun, ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./routine-quiet-runs";
 import { COMPLETE_ROUTINE_TOOL } from "./routine-tools";
-import { saysMoreThan } from "./sent-speech";
+import { voiceSpokeInPause } from "./sent-speech";
 import { pendingSkillSuggestionNote } from "./skill-suggestion";
 
 export function responseAttachmentMessageId(threadId: string, turnId: string, callId: string): string {
@@ -1047,14 +1047,6 @@ function liveVoiceCall(heard: LiveVoiceRelayed["heard"]): string[] {
   return call;
 }
 
-function voiceSpokeInPause({ request, heard }: LiveVoiceRelayed): boolean {
-  const firstUserLine = heard.findIndex((line) => line.role === "user");
-  const lastUserLine = heard.findLastIndex((line) => line.role === "user");
-  if (heard.slice(firstUserLine, lastUserLine).some((line) => line.role === "assistant")) return true;
-  const lastLine = heard[lastUserLine];
-  return heard.at(-1)?.role === "assistant" && lastLine !== undefined && saysMoreThan(request, lastLine.text);
-}
-
 const LIVE_VOICE_REQUEST_ONLY =
   "Do what the request below asks. The voice assistant can shorten what the user said or split it into more than one request, so use the user's words in the call for the details of this request only.";
 const LIVE_VOICE_EARLIER_TASKS =
@@ -1067,7 +1059,7 @@ const LIVE_VOICE_REPEATED_REQUEST =
 
 function liveVoiceInstruction(relayed: LiveVoiceRelayed) {
   const { heard, repeats } = relayed;
-  const paused = voiceSpokeInPause(relayed);
+  const paused = voiceSpokeInPause(relayed.request, heard);
   const instruction = !heard.some((line) => line.role === "user")
     ? LIVE_VOICE_NO_WORDS
     : paused

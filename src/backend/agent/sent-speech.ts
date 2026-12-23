@@ -12,7 +12,7 @@ export const requestWords = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-export function saysMoreThan(text: string, other: string): boolean {
+function saysMoreThan(text: string, other: string): boolean {
   const said = requestWords(other);
   return requestWords(text)
     .split(" ")
@@ -25,36 +25,43 @@ export function isMostlyFrom(text: string, source: string): boolean {
   return words.filter((word) => known.has(word)).length * 2 > words.length;
 }
 
+export function voiceSpokeInPause(request: string, heard: readonly SpokenCallLine[]): boolean {
+  const firstUserLine = heard.findIndex((line) => line.role === "user");
+  const lastUserLine = heard.findLastIndex((line) => line.role === "user");
+  if (heard.slice(firstUserLine, lastUserLine).some((line) => line.role === "assistant")) return true;
+  const lastLine = heard[lastUserLine];
+  return heard.at(-1)?.role === "assistant" && lastLine !== undefined && saysMoreThan(request, lastLine.text);
+}
+
 export class SentSpeech {
   #userLines: string[] = [];
-  #requests: string[] = [];
-  #awaitingWords: string[] = [];
+  #openRequests: string[] = [];
+  readonly #requests: string[] = [];
+  #requestsWithoutWords: string[] = [];
+  #askedForAll = false;
 
   send(request: string, heard: readonly SpokenCallLine[]): LiveVoiceRepeat {
-    const late = this.#startsWithLateWords(heard);
+    const late = this.#requestsWithoutWords.length > 0 && startsWithUser(heard);
     if (heard.some((line) => line.fromAnswer)) {
       this.#userLines = [];
-      this.#requests = [];
-      this.#awaitingWords = [];
+      this.#openRequests = [];
+      this.#requestsWithoutWords = [];
+      this.#askedForAll = false;
     }
     const newLines = heard.filter((line) => line.role === "user").map((line) => line.text);
-    const part = this.#isSentPart(request, newLines);
-    this.#awaitingWords = (part ? this.#awaitingWords : [...this.#awaitingWords, request]).filter((waiting) =>
-      newLines.every((line) => saysMoreThan(waiting, line)),
-    );
+    const isNewTo = (lines: readonly string[]) => lines.every((line) => saysMoreThan(request, line));
+    const saidBefore = !isNewTo([this.#userLines.join(" ")]) && isNewTo([...this.#openRequests, ...newLines]);
+    const part = saidBefore || (this.#askedForAll && !newLines.length && isNewTo(this.#requests));
+    if (!saidBefore && isNewTo(newLines)) this.#requestsWithoutWords.push(request);
+    this.#askedForAll ||= voiceSpokeInPause(request, heard);
     this.#userLines.push(...newLines);
+    this.#openRequests.push(request);
     this.#requests.push(request);
     if (part) return "sent-part";
     return late ? "late-words" : null;
   }
+}
 
-  #startsWithLateWords(heard: readonly SpokenCallLine[]): boolean {
-    const first = heard.find((line) => line.role === "user" || line.fromAnswer);
-    return first?.role === "user" && this.#awaitingWords.some((waiting) => !saysMoreThan(waiting, first.text));
-  }
-
-  #isSentPart(request: string, newLines: readonly string[]): boolean {
-    if (saysMoreThan(request, this.#userLines.join(" "))) return false;
-    return [...this.#requests, ...newLines].every((line) => saysMoreThan(request, line));
-  }
+function startsWithUser(heard: readonly SpokenCallLine[]): boolean {
+  return heard.find((line) => line.role === "user" || line.fromAnswer)?.role === "user";
 }
