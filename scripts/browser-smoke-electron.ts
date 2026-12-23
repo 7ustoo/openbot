@@ -3373,7 +3373,45 @@ async function runSelectPostbackScenario(browser: BrowserHost, origin: string): 
   }
   await runSelectNavigationKinds(browser, origin);
   await runSelectOptionChanges(browser, origin);
+  await runWatchedSelectNavigation(browser, origin);
   process.stdout.write("BrowserHost: postback selects followed the reload.\n");
+}
+
+async function runWatchedSelectNavigation(browser: BrowserHost, origin: string): Promise<void> {
+  const page = `${origin}/select-postback`;
+  const firstPage = page.replace("127.0.0.1", "first-watched-select.localhost");
+  const { tab, contents } = await openTabWithContents(browser, firstPage, "smoke-thread", "smoke-bot");
+  const country = "getComputedStyle(document.getElementById('country')).appearance";
+  try {
+    await waitForPresentedFrame(contents);
+    const stopView = await runCauseEffect(browser.startView(tab.id, () => undefined));
+    try {
+      await waitForPage(contents, `${country} === 'base-select'`, "the watched select to get the in-page list style");
+      for (const url of [page.replace("127.0.0.1", "watched-select.localhost"), page]) {
+        const moved = await callBrowserTool(browser, "navigate", { tabId: tab.id, url });
+        if (!moved.success) throw new Error(`A watched tab did not open the other site: ${toolError(moved)}`);
+        await waitForPage(contents, `${country} === 'base-select'`, `the in-page list style on ${url}`);
+        const kept = await contents.executeJavaScript(country, true);
+        if (kept !== "base-select") throw new Error(`A watched tab lost the in-page list style on ${url}.`);
+      }
+      const picked = await callBrowserTool(browser, "select_option", {
+        tabId: tab.id,
+        target: { kind: "css", selector: "#country" },
+        values: ["cl"],
+      });
+      if (!picked.success) throw new Error(`select_option failed on a watched postback page: ${toolError(picked)}`);
+      await waitForPage(
+        contents,
+        "document.getElementById('posted')?.textContent === 'Posted cl|'",
+        "a watched postback select to post the requested option",
+      );
+    } finally {
+      await Effect.runPromise(stopView());
+    }
+    await waitForPage(contents, `${country} === 'auto'`, "the select to lose the in-page list style");
+  } finally {
+    await runCauseEffect(browser.close(tab.id));
+  }
 }
 
 async function runSelectOptionChanges(browser: BrowserHost, origin: string): Promise<void> {

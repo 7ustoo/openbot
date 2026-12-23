@@ -3102,10 +3102,6 @@ export class BrowserHost {
         .catch(() => undefined);
       return;
     }
-    this.#removeViewSelectStyle(tab);
-  }
-
-  #removeViewSelectStyle(tab: BrowserHostTab): void {
     const contents = tab.contents;
     const inserted = tab.viewSelectStyle;
     tab.viewSelectStyle = undefined;
@@ -5038,13 +5034,13 @@ export class BrowserHost {
     });
     this.#bindUserBrowsing(tab);
     contents.on("did-start-loading", () => this.#emitPageChange());
+    contents.on("did-navigate", () => {
+      if (tab.contents === contents) tab.viewSelectStyle = undefined;
+    });
     contents.on("dom-ready", () => {
       watchUserEdits(contents);
       void contents.insertCSS(":where(html) { scrollbar-gutter: stable; }").catch(() => undefined);
-      if (tab.contents === contents) {
-        this.#removeViewSelectStyle(tab);
-        this.#syncViewSelectStyle(tab);
-      }
+      if (tab.contents === contents) this.#syncViewSelectStyle(tab);
       if (this.#agentRunsTab(tab)) refuseCookieBanners(contents);
       if (this.#tabs.get(tab.id) === tab) this.#elementNotes.pageLoaded(tab);
     });
