@@ -42,6 +42,8 @@ const readInputs = () => {
   }
 };
 const inputs = readInputs();
+let threads = 0;
+let endWorking = () => {};
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -70,6 +72,11 @@ const finish = (threadId, turnId, text) => {
 async function runTurn(threadId, turnId, input) {
   const seen = (marker) => input.includes(marker);
   const facts = { a: seen("RESULT_A"), b: seen("RESULT_B"), c: seen("RESULT_C"), d: seen("RESULT_D"), e: seen("RESULT_E"), framed: seen("Subagent report from OpenBot") };
+  const hold = ["ROUTINE_HOLD", "LATER_HOLD"].find((name) => seen(name));
+  if (hold) {
+    writeFileSync(process.env.FAKE_CODEX_TURN_LOG + "." + hold, turnId);
+    return;
+  }
   if (seen("Run two subagents.")) {
     startChild(threadId, turnId, "child-a");
     startChild(threadId, turnId, "child-b");
@@ -113,15 +120,24 @@ async function runTurn(threadId, turnId, input) {
     write({ method: "turn/completed", params: { threadId: "child-h", turn: { id: "child-h-turn", status: "interrupted" } } });
     return;
   }
-  if (seen("USER_STOP")) {
-    startChild(threadId, turnId, "child-i");
-    startChild(threadId, turnId, "child-j");
+  const held = [["USER_STOP", "i", "j"], ["ROUTINE_STOP", "k", "l"], ["LATER_STOP", "m", "n"]].find(([name]) => seen(name));
+  if (held) {
+    const [name, finished, working] = held;
+    startChild(threadId, turnId, "child-" + finished);
+    startChild(threadId, turnId, "child-" + working);
     await step(20);
     finish(threadId, turnId, "Two subagents run.");
     await step(150);
-    endChild(threadId, turnId, "child-i", "RESULT_I from the subagent that finished.", "completed");
+    endChild(threadId, turnId, "child-" + finished, "RESULT_" + finished.toUpperCase() + " from the subagent that finished.", "completed");
     await step(150);
-    writeFileSync(process.env.FAKE_CODEX_TURN_LOG + ".held", turnId);
+    endWorking = () => endChild(threadId, turnId, "child-" + working, "RESULT_" + working.toUpperCase(), "completed");
+    writeFileSync(process.env.FAKE_CODEX_TURN_LOG + "." + name, turnId);
+    return;
+  }
+  if (seen("END_WORKING")) {
+    finish(threadId, turnId, "The other subagent ends.");
+    await step(150);
+    endWorking();
     return;
   }
   if (seen("QUIET_CASE")) {
@@ -148,7 +164,7 @@ const answer = (message) => {
     case "plugin/list": return write({ id: message.id, result: { marketplaces: [] } });
     case "config/read": return write({ id: message.id, result: config });
     case "config/batchWrite": return write({ id: message.id, result: {} });
-    case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + process.pid, turns: [] } } });
+    case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + process.pid + "-" + ++threads, turns: [] } } });
     case "thread/resume": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
     case "thread/unsubscribe": return write({ id: message.id, result: { status: "Unsubscribed" } });
     case "thread/archive": return write({ id: message.id, result: {} });
@@ -209,6 +225,8 @@ interface Report {
   quietReportTurn?: { status: string; errors: number };
   reportsAfterAgentInterrupt?: number;
   reportsAfterUserStop?: number;
+  reportsAfterRoutineStop?: number;
+  reportsAfterLaterStop?: number;
   reportMarkers?: number;
   plainReportMessages?: number;
   error?: string;
@@ -348,17 +366,46 @@ try {
   await waitFor("the report after a sibling was interrupted", () => reportsWith("RESULT_G") > 0 && idle());
   report.reportsAfterAgentInterrupt = reportsWith("RESULT_G");
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "USER_STOP" }));
-  const stoppedTurnId = await waitFor("the held answer", () => {
-    try {
-      return readFileSync(`${turnLog}.held`, "utf8");
-    } catch {
-      return null;
-    }
-  });
-  await runCauseEffect(agents.interrupt(agent.id, stoppedTurnId));
-  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "LAST_MESSAGE" }));
-  await waitFor("the turn after the user stop", () => reportsWith("LAST_MESSAGE") > 0 && idle());
+  const turnAt = (name: string) =>
+    waitFor(`the turn of ${name}`, () => {
+      try {
+        return readFileSync(`${turnLog}.${name}`, "utf8");
+      } catch {
+        return null;
+      }
+    });
+  const nextTurnEnds = async (text: string) => {
+    await runCauseEffect(agents.sendMessage({ agentId: agent.id, text }));
+    await waitFor(`the turn of ${text}`, () => reportsWith(text) > 0 && idle());
+  };
+  await runCauseEffect(agents.interrupt(agent.id, await turnAt("USER_STOP")));
+  await nextTurnEnds("AFTER_USER");
   report.reportsAfterUserStop = reportsWith("RESULT_I");
+
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "ROUTINE_STOP" }));
+  await turnAt("ROUTINE_STOP");
+  const routine = agents.createRoutine({
+    agentId: agent.id,
+    name: "Held run",
+    instruction: "ROUTINE_HOLD",
+    active: false,
+    timezone: "UTC",
+    schedule: { kind: "daily", time: "03:00" },
+  });
+  const run = await runCauseEffect(agents.testRoutine({ agentId: agent.id, routineId: routine.id }));
+  await turnAt("ROUTINE_HOLD");
+  await runCauseEffect(agents.stopRoutineRun({ agentId: agent.id, routineId: routine.id, runId: run.id }));
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "END_WORKING" }));
+  await waitFor("the report after a routine stop", () => reportsWith("RESULT_L") > 0 && idle());
+  report.reportsAfterRoutineStop = reportsWith("RESULT_K");
+
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "LATER_STOP" }));
+  await turnAt("LATER_STOP");
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "LATER_HOLD" }));
+  await runCauseEffect(agents.interrupt(agent.id, await turnAt("LATER_HOLD")));
+  await waitFor("the end of the stopped turn", idle);
+  await nextTurnEnds("AFTER_LATER");
+  report.reportsAfterLaterStop = reportsWith("RESULT_M");
   const snapshot = await runCauseEffect(agents.readConversation(agent.id));
   const withReport = snapshot.messages.filter((message) => message.text.includes("Subagent completed:"));
   const isMarker = (message: (typeof withReport)[number]) =>
@@ -380,11 +427,13 @@ try {
     report.quietReportTurn.errors === 0 &&
     report.reportsAfterAgentInterrupt === 1 &&
     report.reportsAfterUserStop === 0 &&
-    report.reportMarkers === 4 &&
+    report.reportsAfterRoutineStop === 1 &&
+    report.reportsAfterLaterStop === 0 &&
+    report.reportMarkers === 5 &&
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, and no report after a user stop.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn, and one report after a routine stop in another thread.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {

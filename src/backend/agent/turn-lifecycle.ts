@@ -208,7 +208,8 @@ function modelAtCapacity(error: DynamicRecord | null, details: string | null): b
 const ENDED_TURN_LIMIT = 256;
 const LOOP_RESTART_WINDOW_MS = 60 * 60_000;
 const SUBAGENT_REPORT_ANSWER_LIMIT = 6000;
-const codexChildReportKey = (parent: CodexSubagentParent) => `${parent.agentId}\u0000${parent.threadId}`;
+const codexChildReportKey = (parent: Pick<CodexSubagentParent, "agentId" | "threadId">) =>
+  `${parent.agentId}\u0000${parent.threadId}`;
 const SELF_STARTED_ORIGIN_LIMIT = 4096;
 const REQUEST_SEARCH_TURN_LIMIT = 64;
 
@@ -781,7 +782,8 @@ export class TurnLifecycle {
         this.#codexChildren.delete(childId);
         this.#codexChildAnswers.delete(childId);
       }
-    this.dropCodexChildReports(agentId);
+    for (const key of this.#codexChildReports.keys())
+      if (key.startsWith(`${agentId}\u0000`)) this.#codexChildReports.delete(key);
     for (const [childId, parent] of this.#codexChildUsage)
       if (parent.agentId === agentId) this.#codexChildUsage.delete(childId);
     for (const [threadId, stop] of this.#stopNotes) if (stop.agentId === agentId) this.#stopNotes.delete(threadId);
@@ -5829,9 +5831,10 @@ export class TurnLifecycle {
     }
   }
 
-  dropCodexChildReports(agentId: string): void {
-    for (const key of this.#codexChildReports.keys())
-      if (key.startsWith(`${agentId}\u0000`)) this.#codexChildReports.delete(key);
+  dropStoppedCodexChildReports(turnId: string): void {
+    const stopped =
+      this.#runningTurns.get(turnId) ?? [...this.#codexChildren.values()].find((parent) => parent.turnId === turnId);
+    if (stopped) this.#codexChildReports.delete(codexChildReportKey(stopped));
   }
 
   #holdCodexChildReport(
