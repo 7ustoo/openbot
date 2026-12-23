@@ -1,11 +1,11 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 
 interface Request {
   id?: number | string;
   method?: string;
-  params?: { threadId?: string; model?: string };
+  params?: { threadId?: string; model?: string; input?: { text?: string }[] };
 }
 
 if (process.argv.includes("--version")) {
@@ -16,6 +16,7 @@ if (process.argv.includes("--version")) {
 const catalogFile = process.env.FAKE_CATALOG ?? "";
 const logFile = process.env.FAKE_LOG ?? "";
 const accountsRoot = process.env.FAKE_ACCOUNTS ?? "";
+const releaseFile = process.env.FAKE_RELEASE ?? "";
 const email = process.env.CODEX_HOME?.startsWith(accountsRoot) ? "second@example.com" : "first@example.com";
 const FREE_WINDOW = { usedPercent: 5, windowDurationMins: 300, resetsAt: Math.floor(Date.now() / 1000) + 3600 };
 let serial = 0;
@@ -26,11 +27,22 @@ const nextId = (kind: string) => {
   return `${kind}-${process.pid}-${serial}`;
 };
 
-function runTurn(id: Request["id"], threadId: string | undefined, model: string | undefined): boolean {
+function runTurn(id: Request["id"], { threadId, model, input = [] }: NonNullable<Request["params"]>): boolean {
   const turnId = nextId("turn");
-  appendFileSync(logFile, `${JSON.stringify({ threadId, model })}\n`);
+  const held = input.some(({ text }) => text?.includes("HOLD"));
+  appendFileSync(logFile, `${JSON.stringify({ threadId, model, held })}\n`);
   write({ id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
   write({ method: "turn/started", params: { threadId, turn: { id: turnId } } });
+  if (!held) return finishTurn(threadId, turnId);
+  const wait = setInterval(() => {
+    if (!existsSync(releaseFile)) return;
+    clearInterval(wait);
+    finishTurn(threadId, turnId);
+  }, 20);
+  return true;
+}
+
+function finishTurn(threadId: string | undefined, turnId: string): boolean {
   const item = { type: "agentMessage", id: nextId("message"), text: "Done.", phase: "final_answer" };
   write({ method: "item/completed", params: { threadId, turnId, item } });
   return write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
@@ -75,7 +87,7 @@ function answer({ id, method, params = {} }: Request): boolean {
     case "thread/items/list":
       return reply({ data: [], nextCursor: null });
     case "turn/start":
-      return runTurn(id, params.threadId, params.model);
+      return runTurn(id, params);
     default:
       return write({ id, error: { code: -32601, message: `Method not found: ${method}` } });
   }

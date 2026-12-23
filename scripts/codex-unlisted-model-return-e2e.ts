@@ -18,6 +18,7 @@ const userData = join(root, "user-data");
 const accountsRoot = join(root, "provider-accounts");
 const catalogFile = join(root, "catalog.json");
 const turnLog = join(root, "turns.jsonl");
+const releaseFile = join(root, "release-held-turn");
 const fakeCodex = join(root, "codex");
 await mkdir(home, { recursive: true });
 Object.assign(process.env, { HOME: home, CODEX_HOME: join(home, ".codex"), OPENBOT_CODEX_PATH: fakeCodex });
@@ -25,6 +26,7 @@ await installFakeAgent(fakeCodex, "codex-model-list", {
   FAKE_CATALOG: catalogFile,
   FAKE_LOG: turnLog,
   FAKE_ACCOUNTS: accountsRoot,
+  FAKE_RELEASE: releaseFile,
 });
 
 const { AgentService } = await import("../src/backend/agent-service");
@@ -159,6 +161,8 @@ try {
   for (const [name, providerAccountId] of [
     ["first account", undefined],
     ["second account", second.id],
+    ["idle on the removed account", second.id],
+    ["busy on the removed account", second.id],
     ["picked by hand", undefined],
   ] as const) {
     const agent = await runCauseEffect(
@@ -176,7 +180,7 @@ try {
     );
     ids[name] = agent.id;
     await runCauseEffect(app.service.updateAgent({ agentId: agent.id, fastMode: true }));
-    if (providerAccountId) {
+    if (name === "second account") {
       const onFirstAccount = { automatic: true, order: [{ provider: "codex" as const, model: PICKED_BY_HAND }] };
       await runCauseEffect(app.service.updateAgent({ agentId: agent.id, backupModels: onFirstAccount }));
     }
@@ -243,7 +247,8 @@ try {
   record("listed again while Codex runs");
   assert.deepEqual(see("first account"), chosen);
 
-  const returning = ["first account", "second account", withBackups];
+  const onRemovedAccount = ["idle on the removed account", "busy on the removed account"];
+  const returning = ["first account", "second account", withBackups, ...onRemovedAccount];
   await restartWith(WITHOUT_CHOSEN);
   await onModel("the agents to move again", REPLACEMENT, returning);
   await restartWith(WITHOUT_BOTH);
@@ -262,8 +267,20 @@ try {
   await restartWith(WITHOUT_BOTH);
   await onModel("the replacement to leave the list too", PICKED_BY_HAND, returning);
   await runCauseEffect(app.service.updateAgent({ agentId: ids["first account"] ?? "", reasoningEffort: "low" }));
+  await runCauseEffect(
+    app.service.sendMessage({ agentId: ids["busy on the removed account"] ?? "", text: "HOLD this turn." }),
+  );
+  await waitForProvider("the held turn to start", async () =>
+    (await readJsonl<{ held?: boolean }>(turnLog)).some(({ held }) => held),
+  );
   await runCauseEffect(app.service.removeProviderAccount("codex", second.id));
   secondRemoved = true;
+  assert.equal(accountOf("busy on the removed account"), second.id, "A running turn keeps its account.");
+  await writeFile(releaseFile, "");
+  await waitForProvider("the busy agent to leave the removed account", () =>
+    onRemovedAccount.every((name) => accountOf(name) === undefined),
+  );
+  for (const name of onRemovedAccount) assert.equal(see(name).returnsTo, CHOSEN, `"${name}" keeps the way back.`);
   await restartWith(WITHOUT_CHOSEN);
   await onModel("the agents to go back to the replacement", REPLACEMENT, returning);
   record("only the replacement is listed again");
@@ -278,6 +295,7 @@ try {
   record("the first model is listed again after the replacement");
   assert.deepEqual(see("first account"), { ...chosen, reasoningEffort: "low" });
   assert.deepEqual(see("second account"), chosen);
+  for (const name of onRemovedAccount) assert.deepEqual(see(name), chosen);
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

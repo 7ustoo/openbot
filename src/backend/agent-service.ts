@@ -5509,6 +5509,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       !this.#modelChoiceReady(previous.usageLimitReturn)
         ? undefined
         : previous?.usageLimitReturn;
+    const movedOffAccount =
+      moved &&
+      previousChoice.provider === nextChoice.provider &&
+      !sameAccount(previousChoice, nextChoice) &&
+      (move === "next-turn"
+        ? previousChoice.providerAccountId !== undefined &&
+          this.#providers.accountRemoving(previousChoice.provider, previousChoice.providerAccountId)
+        : move === null && !modelChosen);
     const returnTo =
       leaving && previous && previousChoice
         ? (keptReturn ??
@@ -5525,7 +5533,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ? previous?.usageLimitReturn
           : returnWhenListed
             ? withReplacement(previous?.usageLimitReturn, returnWhenListed)
-            : undefined;
+            : movedOffAccount
+              ? returnOnAccount(previous?.usageLimitReturn, previousChoice, nextChoice)
+              : undefined;
     const usageLimitReturn =
       returning && nextChoice
         ? returnAfterMove(previous?.usageLimitReturn, nextChoice, sameModel)
@@ -10745,6 +10755,26 @@ function sameModel(
   right: { provider: AgentProvider; model: string },
 ): boolean {
   return left.provider === right.provider && left.model === right.model;
+}
+
+function sameAccount(left: AgentModelChoice, right: AgentModelChoice): boolean {
+  return (
+    (left.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === (right.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID)
+  );
+}
+
+function returnOnAccount(
+  saved: AgentUsageLimitReturn | undefined,
+  from: AgentModelChoice,
+  to: AgentModelChoice,
+): AgentUsageLimitReturn | undefined {
+  if (saved?.cause !== MODEL_REMOVED_RETURN_CAUSE) return undefined;
+  const onNewAccount = (one: AgentUsageLimitReturn): AgentUsageLimitReturn =>
+    one.provider === from.provider && sameAccount(one, from)
+      ? { ...one, providerAccountId: to.providerAccountId }
+      : one;
+  const first = onNewAccount(saved);
+  return saved.replacements ? { ...first, replacements: saved.replacements.map(onNewAccount) } : first;
 }
 
 function withReplacement(
