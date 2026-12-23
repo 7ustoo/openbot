@@ -1,4 +1,4 @@
-import { getString } from "../protocol";
+import { getRecord, getString } from "../protocol";
 import { mcpCall } from "./thread-items";
 
 const IN_USE =
@@ -10,12 +10,8 @@ const ENDED_BY_PERSON =
 interface ThreadCalls {
   turnId: string | null;
   answered: Set<string>;
+  blocked: Map<string, string>;
   failedTools: Set<string>;
-}
-
-interface BlockedMcpServer {
-  server: string | null;
-  threadId: string | null;
 }
 
 export class McpCallWatch {
@@ -26,39 +22,48 @@ export class McpCallWatch {
     this.#serverOf = serverOf;
   }
 
-  blockedServer(params: unknown): BlockedMcpServer | null {
+  serverInUse(params: unknown): { server: string | null } | null {
     const call = mcpCall(params);
     if (!call) return null;
-    const threadId = getString(params, "threadId");
     const answer = call.failed ? call.answer() : "";
     const inUse = IN_USE.test(answer);
-    if (!inUse && ENDED_BY_PERSON.test(answer)) return null;
-    if (call.reported === null) return inUse ? { server: null, threadId } : null;
+    if (call.reported === null) return inUse ? { server: null } : null;
     const server = this.#serverOf(call.reported);
-    if (server === null || threadId === null) return null;
-    const calls = this.#callsOf(threadId, getString(params, "turnId"));
-    if (!call.failed) {
-      calls.answered.add(server);
-      calls.failedTools.delete(call.tool);
-      return null;
-    }
-    const failedBefore = calls.failedTools.has(call.tool);
-    calls.failedTools.add(call.tool);
-    return inUse || failedBefore || !calls.answered.has(server) ? { server, threadId } : null;
+    if (server === null) return null;
+    if (inUse || !ENDED_BY_PERSON.test(answer)) this.#record(params, server, call.tool, call.failed);
+    return inUse ? { server } : null;
   }
 
-  endTurn(threadId: string | null): void {
+  blockedServersAtTurnEnd(params: unknown): string[] {
+    const threadId = getString(params, "threadId");
     const calls = threadId === null ? undefined : this.#threads.get(threadId);
-    if (!threadId || !calls) return;
-    calls.answered.clear();
-    if (calls.failedTools.size === 0) this.#threads.delete(threadId);
+    if (threadId === null || !calls) return [];
+    this.#threads.delete(threadId);
+    if (getString(getRecord(params, "turn"), "status") === "interrupted") return [];
+    if (calls.failedTools.size > 0) this.#threads.set(threadId, newTurn(null, calls.failedTools));
+    return [...new Set(calls.blocked.values())];
   }
 
-  #callsOf(threadId: string, turnId: string | null): ThreadCalls {
-    const known = this.#threads.get(threadId);
-    if (known && (turnId === null || known.turnId === turnId)) return known;
-    const calls = { turnId, answered: new Set<string>(), failedTools: known?.failedTools ?? new Set<string>() };
+  #record(params: unknown, server: string, tool: string, failed: boolean): void {
+    const threadId = getString(params, "threadId");
+    if (threadId === null) return;
+    const turnId = getString(params, "turnId");
+    let calls = this.#threads.get(threadId);
+    if (!calls || (turnId !== null && calls.turnId !== null && calls.turnId !== turnId))
+      calls = newTurn(turnId, calls?.failedTools ?? new Set());
+    calls.turnId ??= turnId;
     this.#threads.set(threadId, calls);
-    return calls;
+    if (!failed) {
+      calls.answered.add(server);
+      calls.blocked.delete(tool);
+      calls.failedTools.delete(tool);
+      return;
+    }
+    if (!calls.answered.has(server) || calls.failedTools.has(tool)) calls.blocked.set(tool, server);
+    calls.failedTools.add(tool);
   }
+}
+
+function newTurn(turnId: string | null, failedTools: Set<string>): ThreadCalls {
+  return { turnId, answered: new Set(), blocked: new Map(), failedTools };
 }

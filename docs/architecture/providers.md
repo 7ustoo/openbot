@@ -623,9 +623,10 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   server do not hold the process.
 - A held chat can keep something that only one process can use, such as a browser profile, a DuckDB
   file or a port. `McpCallWatch` (`src/backend/agent/mcp-call-watch.ts`) sees the MCP calls of the chats
-  of all providers. A failed call frees its server when no call to that server worked yet in the turn,
-  when the same tool also failed the last time, or when the text says that something is in use or locked.
-  A server that does not start frees itself too. `ProviderRuntime` then closes each idle Claude chat
+  of all providers. A failed call frees its server at once when the text says that something is in use
+  or locked. For any other text, it frees the server at the end of the turn, when no call to that
+  server had worked in the turn or when the same tool also failed the last time. A later call of the
+  tool that works, or a stopped turn, cancels this. A server that does not start frees itself too. `ProviderRuntime` then closes each idle Claude chat
   that used that server (`releaseMcpHolds`), also in the clients of Workspace only agents and extra
   accounts, and the other chat can use it on its next try. One failed click after a call that worked
   closes nothing. Each provider names a server in its own way, so `reportedMcpServer` finds the set-up

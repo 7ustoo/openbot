@@ -4987,10 +4987,12 @@ export class ProviderRuntime implements ProviderPort {
           this.#releaseFailedMcpServer(name, getString(notification.params, "threadId"));
       }
       if (notification.method === "item/completed" || notification.method === SUBAGENT_MCP_CALL_METHOD) {
-        const blocked = this.#mcpCalls.blockedServer(notification.params);
-        if (blocked) this.#releaseMcpHolds(blocked.server, blocked.threadId);
+        const inUse = this.#mcpCalls.serverInUse(notification.params);
+        if (inUse) this.#releaseMcpHolds(inUse.server, getString(notification.params, "threadId"));
       }
-      if (notification.method === "turn/completed") this.#mcpCalls.endTurn(getString(notification.params, "threadId"));
+      if (notification.method === "turn/completed")
+        for (const server of this.#mcpCalls.blockedServersAtTurnEnd(notification.params))
+          this.#releaseMcpHolds(server, getString(notification.params, "threadId"));
       if (notification.method === "error") {
         this.#reportTurnSignedOut(client, notification.params);
         this.#reportRefusedCredential(client, notification.params);

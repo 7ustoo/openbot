@@ -160,6 +160,13 @@ process.stdin.on("data", (chunk) => {
       if (line.includes("Then open it")) openPage(null, "playwright", "The operation did not complete.");
       if (line.includes("first stop a call"))
         callTool(null, "playwright", "browser_navigate", "The user doesn't want to proceed with this tool use.");
+      if (line.includes("Stop this turn")) {
+        callTool(null, "playwright", "browser_navigate", "Tool execution aborted");
+        write({ type: "result", subtype: "error_during_execution", is_error: true, errors: ["Request was aborted."], session_id: sessionId,
+          uuid: randomUUID(), duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0,
+          usage: { input_tokens: 1, output_tokens: 1 }, permission_denials: [], modelUsage: {} });
+        continue;
+      }
       if (line.includes("Open an own page")) {
         callTool(null, "playwright", "browser_navigate", null);
         log({ event: "page-opened" });
@@ -591,10 +598,10 @@ try {
     assert.equal(listedPage.event, "page-opened");
   });
 
-  const third = await (await pageAgent("Third page")).open(
-    "Open an own page and click too early and miss a file and first stop a call",
-  );
-  step("a stopped call, a click timeout and a missing file close no page", () => {
+  const thirdAgent = await pageAgent("Third page");
+  await ended(thirdAgent.id, "Stop this turn without background work.");
+  const third = await thirdAgent.open("Open an own page and click too early and miss a file and first stop a call");
+  step("a stopped turn, a denied call, a click timeout and a missing file close no page", () => {
     assert.ok(live().includes(listedPage.pid), "An ordinary page error closed the page of another chat.");
   });
   const fourth = await (await pageAgent("Fourth page")).open("Open an own page");
