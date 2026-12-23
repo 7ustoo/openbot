@@ -476,7 +476,7 @@ let heightBeforeOpen=0;
 const rootHeight=()=>Math.ceil(root.getBoundingClientRect().height);
 const report=()=>{
 let height=rootHeight();
-const opened=Math.ceil(openedHeight());
+const opened=Math.min(${CHAT_VISUAL_MAX_HEIGHT},Math.ceil(openedHeight()));
 if(opened)height=Math.max(height,opened);
 else if(heightBeforeOpen){
 const stretched=height>=lastHeight&&height>heightBeforeOpen&&innerHeight>Math.max(heightBeforeOpen,${CHAT_VISUAL_MIN_HEIGHT});
