@@ -31,7 +31,7 @@ OpenBot uses no physical camera or microphone.
 During a call, the agent answers direct spoken requests and Meet chat messages that start with its name or “OpenBot”, with or without `@`. If you say just the name, start the question within six seconds.
 A common greeting before the name also works in each language of the app, such as “Hej OpenBot” or “Cześć Chief”.
 The same greetings work in a typed message, such as “Hey OpenBot” or “Hey @Chief”.
-Other words before the name do not work, and a name in the middle or at the end of a typed message gets no answer. Western, full-width, Chinese, Japanese and Arabic punctuation after the name counts.
+Other words before the name do not work, and a name in the middle or at the end of a typed message gets no answer. A link, an email address or a hyphenated word that starts with the name, such as `openbot.run` or “Nora-Marie”, is not a request. Western, full-width, Chinese, Japanese and Arabic punctuation after the name counts.
 The transcript can still mix languages. Each call finds the language itself, and Parakeet accepts no language setting.
 In speech, a different spelling with the same sound also counts, such as “John” for an agent named “Jon”.
 Without a greeting such as “Hey”, that spelling must have a punctuation mark after it. It does not count when a person with that name was visible in the call, also after that person left.
