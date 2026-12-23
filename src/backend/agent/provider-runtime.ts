@@ -515,6 +515,7 @@ export class ProviderRuntime implements ProviderPort {
   readonly #stuckRestartAt = new Map<AgentProvider, number>();
   readonly #stuckRestarts = new Set<AgentProvider>();
   readonly #stuckHolds = new Map<string, { provider: AgentProvider; own: AgentClient | null; until: number }>();
+  readonly #workUnknownSince = new WeakMap<AgentClient, number>();
   readonly #stuckProcesses = new WeakMap<AgentClient, { since: number; works: boolean }>();
   readonly #updatesWhenIdle = new Set<AgentProvider>();
   #customAgentsReloadPending = false;
@@ -3652,25 +3653,29 @@ export class ProviderRuntime implements ProviderPort {
   ) {
     const stuck = this.#stuckProcesses.get(client);
     if (!stuck) return;
-    stuck.works =
-      Date.now() - stuck.since < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
-      (yield* this.#clientHoldsWork(client, stuck.since));
+    stuck.works = Date.now() - stuck.since < PROVIDER_BACKGROUND_WORK_WAIT_MS && (yield* this.#clientHoldsWork(client));
   });
 
   readonly #clientHoldsWork = Effect.fn("ProviderRuntime.clientHoldsWork")(function* (
     this: ProviderRuntime,
     client: AgentClient,
-    waitingSince: number,
   ) {
-    if (client.runsBackgroundWork?.() === true) return true;
+    if (client.runsBackgroundWork?.() === true) {
+      this.#workUnknownSince.delete(client);
+      return true;
+    }
     const checks = yield* Effect.forEach(
       this.#conversation.clientThreads(client),
       (threadId) => Effect.result(client.holdsBackgroundWork?.(threadId) ?? Effect.succeed(false)),
       { concurrency: "unbounded" },
     );
-    if (checks.some((check) => Result.isSuccess(check) && check.success)) return true;
     const unknown = checks.some((check) => Result.isFailure(check) && !answersNoWork(check.failure.cause));
-    return unknown && Date.now() - waitingSince < STUCK_START_HOLD_MS;
+    if (!unknown) this.#workUnknownSince.delete(client);
+    if (checks.some((check) => Result.isSuccess(check) && check.success)) return true;
+    if (!unknown) return false;
+    const since = this.#workUnknownSince.get(client) ?? Date.now();
+    this.#workUnknownSince.set(client, since);
+    return Date.now() - since < STUCK_START_HOLD_MS;
   });
 
   awaitsStuckRestart(agent: AgentSummary, lane: string): boolean {
@@ -3792,7 +3797,7 @@ export class ProviderRuntime implements ProviderPort {
       this.#stuckRestarts.has(provider) &&
       !this.#hooks.isProviderBusy(provider) &&
       Date.now() - waitingSince < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
-      (yield* this.#clientHoldsWork(client, waitingSince)) &&
+      (yield* this.#clientHoldsWork(client)) &&
       this.#stuckRestarts.has(provider);
     if (!this.#restartsWhenIdle.has(provider)) return;
     if (keepsStuckWork && !this.#restartsKeepingTurns.has(provider)) {
