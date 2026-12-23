@@ -13,6 +13,7 @@ import type { AgentClient } from "../src/backend/agent-client";
 import { AgentService } from "../src/backend/agent-service";
 import { AgentStore } from "../src/backend/agent-store";
 import { runCauseEffect } from "../src/backend/effect-boundary";
+import type { HostMemory } from "../src/backend/host-memory";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 import {
@@ -232,8 +233,21 @@ async function runCase(client: AgentClient, thread: string, flags: string, log: 
 
 const SETTINGS_DEADLINE_MS = 4_000;
 
-async function hermesModelChanges(approves: "ask" | "automatic") {
-  const folder = join(root, `hermes-${approves}`);
+function fullModel(model: string): string {
+  return model.includes(":") ? model : `openai-codex:${model}`;
+}
+
+const oneTurnAtATime: HostMemory = {
+  level: () => "ok",
+  recentShortage: () => false,
+  turnLimit: () => 1,
+  reserveTurn: () => () => {},
+  subscribe: () => () => {},
+  hostedPlan: false,
+};
+
+async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: HostMemory | null = null) {
+  const folder = join(root, `hermes-${approves}-${hostMemory ? "small" : "large"}`);
   const log = join(folder, "agent.jsonl");
   const executable = join(folder, "bin", "hermes");
   await installFakeAgent(executable, "hermes-model-confirm", { FAKE_LOG: log });
@@ -252,6 +266,7 @@ async function hermesModelChanges(approves: "ask" | "automatic") {
     preferredProvider: "acp",
     offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "acp"),
     requestTimeoutMs: SETTINGS_DEADLINE_MS,
+    hostMemory,
     credentials: {
       apiKey: () => null,
       customProviders: () => [],
@@ -281,7 +296,7 @@ async function hermesModelChanges(approves: "ask" | "automatic") {
         avatarHue: null,
         initialMessage: "Hello",
         provider: "acp",
-        model: `hermes/openai-codex:${model}`,
+        model: `hermes/${fullModel(model)}`,
       }),
     );
   const settled = async (agentId: string, messages: number) => {
@@ -296,7 +311,7 @@ async function hermesModelChanges(approves: "ask" | "automatic") {
   const cardOf = (agentId: string) =>
     waitForProvider("the model card", () => approvals.find((approval) => approval.agentId === agentId));
   const changeModel = async (agentId: string, model: string) => {
-    await runCauseEffect(agents.updateAgent({ agentId, model: `hermes/openai-codex:${model}` }));
+    await runCauseEffect(agents.updateAgent({ agentId, model: `hermes/${fullModel(model)}` }));
     await runCauseEffect(agents.sendMessage({ agentId, text: "Continue" }));
   };
   const result = async (agentId: string, model: string): Promise<ModelChangeCase> => {
@@ -310,9 +325,9 @@ async function hermesModelChanges(approves: "ask" | "automatic") {
       status: last?.status,
       error: last?.error,
       confirmed: entries.flatMap((entry) =>
-        entry.event === "confirm" && entry.text === `openai-codex:${model}` ? [entry.outcome ?? ""] : [],
+        entry.event === "confirm" && entry.text === fullModel(model) ? [entry.outcome ?? ""] : [],
       ),
-      promptedOn: entries.findLast((entry) => entry.event === "prompt" && entry.text === `openai-codex:${model}`)?.text,
+      promptedOn: entries.findLast((entry) => entry.event === "prompt" && entry.text === fullModel(model))?.text,
     };
   };
   const answer = (approval: AgentApproval, decision: "accept" | "decline") =>
@@ -324,7 +339,11 @@ const NOT_CONFIRMED = (model: string) =>
   sourceText("error.provider.acpModelNotConfirmed", { provider: "Hermes", model });
 
 async function runHermesModelChanges(): Promise<void> {
-  const [ask, automatic] = await Promise.all([hermesModelChanges("ask"), hermesModelChanges("automatic")]);
+  const [ask, automatic, small] = await Promise.all([
+    hermesModelChanges("ask"),
+    hermesModelChanges("automatic"),
+    hermesModelChanges("ask", oneTurnAtATime),
+  ]);
   try {
     const allowedInNewChat = async () => {
       const agent = await ask.create("Allows", "training");
@@ -373,8 +392,57 @@ async function runHermesModelChanges(): Promise<void> {
       await ask.settled(agent.id, 2);
       const run = await ask.result(agent.id, "other-target");
       report.modelChanges["asks first, a model that OpenBot did not ask for"] = run;
-      assert.equal(run.approvals[0]?.reason, "Model Selection Warning: something-else");
+      assert.deepEqual(run.approvals, [
+        { reason: sourceText("status.agent.hermesModelConfirm", { model: "something-else" }), inOwnChat: true },
+      ]);
       assert.equal(run.error, NOT_CONFIRMED("other-target"));
+    };
+    const otherProviderName = async () => {
+      const agent = await ask.create("Zen", "plain");
+      await ask.settled(agent.id, 1);
+      await ask.changeModel(agent.id, "opencode-zen:zen-long");
+      await ask.settled(agent.id, 2);
+      const run = await ask.result(agent.id, "opencode-zen:zen-long");
+      report.modelChanges["asks first, long chat, Hermes names the provider in another way"] = run;
+      assert.deepEqual(run.approvals, []);
+      assert.equal(run.status, "completed");
+    };
+    const stoppedRoutine = async () => {
+      const agent = await ask.create("Routine", "plain");
+      await ask.settled(agent.id, 1);
+      await runCauseEffect(ask.agents.updateAgent({ agentId: agent.id, model: `hermes/${fullModel("training")}` }));
+      const routine = ask.agents.createRoutine({
+        agentId: agent.id,
+        name: "Daily check",
+        instruction: "Check the build.",
+        active: false,
+        timezone: "UTC",
+        schedule: { kind: "daily", time: "09:00" },
+      });
+      const started = await runCauseEffect(ask.agents.testRoutine({ agentId: agent.id, routineId: routine.id }));
+      const card = await ask.cardOf(agent.id);
+      await within(
+        runCauseEffect(ask.agents.stopRoutineRun({ agentId: agent.id, routineId: routine.id, runId: started.id })),
+        "Stop to end while the model card is open",
+      );
+      assert.ok(ask.closed.has(card.requestId), "Stop must close the model card.");
+      const run = await ask.result(agent.id, "training");
+      report.modelChanges["asks first, routine run stopped while the card is open"] = run;
+      assert.equal(run.approvals.length, 1, "A stopped run must not ask again.");
+    };
+    const oneSlot = async () => {
+      const waits = await small.create("Waits", "training");
+      const card = await small.cardOf(waits.id);
+      const works = await small.create("Works", "plain");
+      await small.settled(works.id, 1);
+      assert.equal(small.closed.has(card.requestId), false);
+      report.modelChanges["one turn at a time, another agent works while the card is open"] = await small.result(
+        works.id,
+        "plain",
+      );
+      await small.answer(card, "accept");
+      await small.settled(waits.id, 1);
+      assert.equal((await small.result(waits.id, "training")).status, "completed");
     };
     const automaticInNewChat = async (model: string) => {
       const agent = await automatic.create(`Automatic ${model}`, model);
@@ -390,6 +458,9 @@ async function runHermesModelChanges(): Promise<void> {
       deniedInNewChat(),
       longChat(),
       otherTarget(),
+      otherProviderName(),
+      stoppedRoutine(),
+      oneSlot(),
       automaticInNewChat("training"),
       automaticInNewChat("expensive"),
     ]);
@@ -410,8 +481,10 @@ async function runHermesModelChanges(): Promise<void> {
     report.modelChanges["asks first, Hermes stops while the card is open"] = restarted;
     assert.equal(restarted.status, "completed", "The message must stay in the queue when Hermes stops.");
   } finally {
-    await Promise.all([ask, automatic].map(({ agents }) => runCauseEffect(agents.stop()).catch(() => undefined)));
-    for (const { store } of [ask, automatic]) store.database.close();
+    await Promise.all(
+      [ask, automatic, small].map(({ agents }) => runCauseEffect(agents.stop()).catch(() => undefined)),
+    );
+    for (const { store } of [ask, automatic, small]) store.database.close();
   }
 }
 

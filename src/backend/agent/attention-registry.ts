@@ -944,6 +944,7 @@ export class AttentionRegistry {
   readonly #takeoverRecoveryLimitMs: number;
   readonly #prompts = new Map<RequestId, PendingPrompt>();
   readonly #closedQuestions = new Map<string, string[]>();
+  readonly #withdrawnStarts = new Map<string, number>();
   readonly #approvals = new Map<RequestId, PendingApproval>();
   readonly #requestAllowances = new Set<string>();
   readonly #fileChangeTargets = new WeakMap<AgentClient, FileChangeTargets>();
@@ -1163,6 +1164,30 @@ export class AttentionRegistry {
       kinds.push("answer");
     if ([...this.#takeovers.values()].some((pending) => pending.request.agentId === agentId)) kinds.push("browser");
     return kinds;
+  }
+
+  startQuestionChats(agentId: string): string[] {
+    return [...this.#approvals.values()].flatMap((pending) =>
+      pending.approval.agentId === agentId && asksBeforeStart(pending.params) ? [pending.executionThreadId] : [],
+    );
+  }
+
+  withdrawStartQuestions<A, E>(agentId: string, startEnds: Effect.Effect<A, E>): Effect.Effect<A, E> {
+    return Effect.acquireUseRelease(
+      Effect.sync(() => {
+        this.#withdrawnStarts.set(agentId, (this.#withdrawnStarts.get(agentId) ?? 0) + 1);
+        for (const [requestId, pending] of this.#approvals)
+          if (pending.approval.agentId === agentId && asksBeforeStart(pending.params))
+            this.#dismissApproval(requestId, pending);
+      }),
+      () => startEnds,
+      () =>
+        Effect.sync(() => {
+          const waits = (this.#withdrawnStarts.get(agentId) ?? 1) - 1;
+          if (waits > 0) this.#withdrawnStarts.set(agentId, waits);
+          else this.#withdrawnStarts.delete(agentId);
+        }),
+    );
   }
 
   waitsForPersonInTurn(agentId: string, turnId: string): boolean {
@@ -1993,6 +2018,10 @@ export class AttentionRegistry {
     };
     const appTool = getString(request.params, "appTool") ?? undefined;
     if (this.#answerWithoutAsking(client, request, approval, appTool)) return;
+    if (asksBeforeStart(request.params) && this.#withdrawnStarts.has(agentId)) {
+      withdrawStartQuestion(client, request.id);
+      return;
+    }
     this.#holdApproval({
       client,
       id: request.id,
@@ -3863,8 +3892,8 @@ export class AttentionRegistry {
     if (!client.running) return;
     if (!hostedSiteMutation) {
       try {
-        if (getRecord(pending.params, "startingChat")) {
-          client.respondError(id, { code: -32800, message: "This approval request is no longer pending." });
+        if (asksBeforeStart(pending.params)) {
+          withdrawStartQuestion(client, id);
           return;
         }
         const response = approvalReply(
@@ -4413,6 +4442,14 @@ type ApprovalReply =
   | { permissions: DynamicRecord; scope: "turn" }
   | { decision: "approved" | { denied: { rejection: string } } }
   | { decision: "accept" | "decline" };
+
+function asksBeforeStart(params: unknown): boolean {
+  return getRecord(params, "startingChat") !== null;
+}
+
+function withdrawStartQuestion(client: AgentClient, id: RequestId): void {
+  client.respondError(id, { code: -32800, message: "This approval request is no longer pending." });
+}
 
 function approvalReply(
   method: string,

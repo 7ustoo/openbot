@@ -6,7 +6,9 @@ const GUARDS: Readonly<Record<string, readonly string[]>> = {
   "openai-codex:expensive": ["cost", "context_cache"],
   "openai-codex:training": ["data_policy"],
   "openai-codex:other-target": ["context_cache"],
+  "opencode-zen:zen-long": ["context_cache"],
 };
+const QUESTION_PROVIDERS: Readonly<Record<string, string>> = { "opencode-zen": "opencode" };
 const NAMED_MODELS: Readonly<Record<string, string>> = {
   "openai-codex:long.chat": "openai/long-chat",
   "openai-codex:other-target": "something-else",
@@ -41,7 +43,8 @@ function outcomeOf(reply: unknown): string {
 
 function confirmation(sessionId: string, value: string, guards: readonly string[]) {
   questions += 1;
-  const model = NAMED_MODELS[value] ?? value.replace("openai-codex:", "");
+  const [picker = "", name = ""] = value.split(":");
+  const model = NAMED_MODELS[value] ?? name;
   return {
     sessionId,
     toolCall: {
@@ -50,7 +53,7 @@ function confirmation(sessionId: string, value: string, guards: readonly string[
       kind: "other",
       status: "pending",
       content: [{ type: "content", content: { type: "text", text: "Confirm only if you intend to switch now." } }],
-      rawInput: { model, provider: "openai-codex", guards },
+      rawInput: { model, provider: QUESTION_PROVIDERS[picker] ?? picker, guards },
     },
     options: [
       { optionId: "allow_once", kind: "allow_once", name: "Switch anyway" },

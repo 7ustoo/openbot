@@ -15,10 +15,18 @@ function comparableModel(name: string): string {
   return name.trim().toLowerCase().replaceAll(".", "-");
 }
 
+const PICKER_PROVIDERS: Readonly<Record<string, string>> = {
+  opencode: "opencode-zen",
+  vercel: "ai-gateway",
+  kilo: "kilocode",
+};
+
 function providerPrefixes(provider: string): string[] {
   const name = provider.trim().toLowerCase();
   if (!name) return [];
-  return name.startsWith("custom:") ? [name, name.slice("custom:".length)] : [name, `custom:${name}`];
+  if (name.startsWith("custom:")) return [name, name.slice("custom:".length)];
+  const picker = PICKER_PROVIDERS[name];
+  return [name, `custom:${name}`, ...(picker ? [picker] : [])];
 }
 
 function namesRequestedModel(requested: string, provider: string, model: string): boolean {
@@ -31,9 +39,10 @@ function namesRequestedModel(requested: string, provider: string, model: string)
   return asked === wanted || asked.endsWith(`/${wanted}`) || wanted.endsWith(`/${asked}`);
 }
 
-function confirmationReason(guards: ReadonlySet<string>, model: string): string | null {
-  const unknown = guards.size === 0 || guards.has("unknown");
-  if (unknown) return sourceText("status.agent.hermesModelConfirm", { model });
+function confirmationReason(guards: ReadonlySet<string>, model: string, requested: boolean): string | null {
+  const warned = guards.has("cost") || guards.has("data_policy");
+  if (guards.size === 0 || guards.has("unknown") || (!requested && !warned))
+    return sourceText("status.agent.hermesModelConfirm", { model });
   if (guards.has("cost") && guards.has("data_policy"))
     return sourceText("status.agent.hermesModelCostAndTraining", { model });
   if (guards.has("cost")) return sourceText("status.agent.hermesModelCost", { model });
@@ -49,10 +58,15 @@ export function hermesModelConfirmation(
   const { toolCallId, rawInput } = request.toolCall;
   const allow = request.options.find((option) => option.kind === "allow_once");
   if (!allow || !toolCallId.startsWith("model-confirm-")) return null;
-  if (!namesRequestedModel(requested, getString(rawInput, "provider") ?? "", getString(rawInput, "model") ?? ""))
-    return null;
+  const provider = getString(rawInput, "provider") ?? "";
+  const model = getString(rawInput, "model") ?? "";
+  const isRequested = namesRequestedModel(requested, provider, model);
   const guards = new Set(
     getArray(rawInput, "guards").map((guard) => (isString(guard) && KNOWN_GUARDS.has(guard) ? guard : "unknown")),
   );
-  return { optionId: allow.optionId, guards: [...guards], reason: confirmationReason(guards, modelName) };
+  return {
+    optionId: allow.optionId,
+    guards: [...guards],
+    reason: confirmationReason(guards, isRequested ? modelName : model || modelName, isRequested),
+  };
 }

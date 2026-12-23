@@ -181,6 +181,8 @@ export interface DrainHooks {
   stoppedTurnBlocks(agentId: string): boolean;
   waitsForStoppedTurn(agentId: string): boolean;
   waitsForPersonInTurn(agentId: string, turnId: string): boolean;
+  startQuestionChats(agentId: string): readonly string[];
+  withdrawStartQuestions<A, E>(agentId: string, startEnds: Effect.Effect<A, E>): Effect.Effect<A, E>;
 }
 
 export interface TaskLanes {
@@ -391,7 +393,8 @@ export class DrainScheduler {
   }
 
   #waitsOnlyForPerson(lane: Lane): boolean {
-    if (this.#drainingLanes.has(laneKey(lane))) return false;
+    if (this.#drainingLanes.has(laneKey(lane)))
+      return this.#hooks.startQuestionChats(lane.agentId).some((threadId) => this.#laneOwnsThread(lane, threadId));
     const turnId = this.#activeTurnId(lane);
     return turnId !== null && this.#hooks.waitsForPersonInTurn(lane.agentId, turnId);
   }
@@ -462,17 +465,20 @@ export class DrainScheduler {
   }
 
   #compactionHolds(lane: Lane): boolean {
+    return this.#compaction
+      .heldThreads(lane.agentId)
+      .some((externalThreadId) =>
+        this.#laneOwnsThread(lane, this.#conversation.publicThreadId(lane.agentId, externalThreadId)),
+      );
+  }
+
+  #laneOwnsThread(lane: Lane, publicThreadId: string): boolean {
     const taskId = laneTaskId(lane);
-    const channelId = laneChannelId(lane.taskId);
-    const taskThreadId = taskId === null ? null : this.#tasks.threadId(taskId);
-    return this.#compaction.heldThreads(lane.agentId).some((externalThreadId) => {
-      const publicThreadId = this.#conversation.publicThreadId(lane.agentId, externalThreadId);
-      const threadChannelId = this.#conversation.channelForThread(publicThreadId);
-      if (threadChannelId !== null) return threadChannelId === channelId;
-      if (this.#messaging?.inMessagingLane(lane.agentId, publicThreadId)) return lane.taskId === MESSAGING_LANE;
-      if (!this.#conversation.isTaskThread(publicThreadId)) return lane.taskId === null;
-      return taskThreadId !== null && publicThreadId === taskThreadId;
-    });
+    const threadChannelId = this.#conversation.channelForThread(publicThreadId);
+    if (threadChannelId !== null) return threadChannelId === laneChannelId(lane.taskId);
+    if (this.#messaging?.inMessagingLane(lane.agentId, publicThreadId)) return lane.taskId === MESSAGING_LANE;
+    if (!this.#conversation.isTaskThread(publicThreadId)) return lane.taskId === null;
+    return taskId !== null && publicThreadId === this.#tasks.threadId(taskId);
   }
 
   #heldBy(lane: Lane): string | null {
@@ -881,7 +887,9 @@ export class DrainScheduler {
     const completions = [...this.#drainTasks].flatMap(([key, completion]) =>
       laneOf(key).agentId === agentId ? [Deferred.await(completion)] : [],
     );
-    return completions.length > 0 ? Effect.all(completions, { discard: true }) : undefined;
+    return completions.length > 0
+      ? this.#hooks.withdrawStartQuestions(agentId, Effect.all(completions, { discard: true }))
+      : undefined;
   }
 
   forgetAgent(agentId: string): void {

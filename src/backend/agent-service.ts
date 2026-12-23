@@ -2667,6 +2667,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             ? this.#recoverOrphanedDeliveries(agentId)
             : this.#unsavedTurnEndRecovery(agentId),
         waitsForPersonInTurn: (agentId, turnId) => this.#attention.waitsForPersonInTurn(agentId, turnId),
+        startQuestionChats: (agentId) => this.#attention.startQuestionChats(agentId),
+        withdrawStartQuestions: (agentId, startEnds) => this.#attention.withdrawStartQuestions(agentId, startEnds),
         forgetRequeuedProviderExit: (deliveryId) => this.#boot.forgetRequeuedProviderExit(deliveryId),
         startEnded: (agentId, deliveryIds) => {
           if (this.#boot.startEnded(deliveryIds, (turnId) => this.#turn.turnStartedAt(turnId) !== null))
