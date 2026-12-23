@@ -100,6 +100,8 @@ describe("app values in local file paths (#26939)", () => {
       "[note](file:///D:/Projects/Contoso2026/plan.md)",
       "\\\\server\\share\\Contoso2026\\plan.md",
       "| D:\\Contoso2026 |\n**/home/dev/Contoso2026**",
+      "`D:\\My - files\\Contoso2026\\a.md` and `/home/dev/My docs v1.2 final/Contoso2026/a.md:12`",
+      "保存到：/home/dev/Contoso2026/a.md，已完成。D:\\Contoso2026\\a.md",
     ])
       expect(reply(text, plain("Contoso2026"))).toBe(text);
   });
@@ -109,6 +111,11 @@ describe("app values in local file paths (#26939)", () => {
     expect(reply("[a](/Users/anna/vault/n.md)", plain("/Users/anna/vault", "anna"))).toBe(
       "[a](/Users/anna/vault/n.md)",
     );
+  });
+
+  it("keeps a file name before a line number", () => {
+    for (const text of ["[a](/home/dev/plan.md:12)", "[a](/home/dev/plan.md#L12-L20)", "`/home/dev/plan.md:12:4`"])
+      expect(reply(text, plain("plan.md"))).toBe(text);
   });
 
   it("masks the same value alone, in a web address, in a relative path and in a command", () => {
@@ -124,6 +131,11 @@ describe("app values in local file paths (#26939)", () => {
       ["`/usr/bin/unlock 1234567`", "`/usr/bin/unlock •••`"],
       ["`/home/dev/run.sh x/1234567/y`", "`/home/dev/run.sh x/•••/y`"],
       ["`/home/dev/run --pin x/1234567/y`", "`/home/dev/run --pin x/•••/y`"],
+      ["`/home/dev/run x/1234567/y`", "`/home/dev/run x/•••/y`"],
+      ["`/home/dev/run curl /1234567/a.md`", "`/home/dev/run curl /•••/a.md`"],
+      ["`/home/dev/run https://e.com/1234567/a.md`", "`/home/dev/run https://e.com/•••/a.md`"],
+      ["[a](/home/dev/run https://e.com/1234567)", "[a](/home/dev/run https://e.com/•••)"],
+      ["[a](<D:\\x https://e.com/1234567>)", "[a](<D:\\x https://e.com/•••>)"],
       ["[a](D:\\Notes 1234567", "[a](D:\\Notes •••"],
       ["`D:\\Notes x\\1234567\\y", "`D:\\Notes x\\•••\\y"],
       ["D:\\code 1234567\\a.md", "D:\\code •••\\a.md"],
