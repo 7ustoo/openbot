@@ -1323,10 +1323,15 @@ window.
   the newest 20), and becomes the chat to open only when the user clicks that notification.
 - **Approvals.** Before a command, the worker checks the site (origin) of the tab or address. A site
   that is not in `openbot.client-browser.sites.v1` gets a card in the side panel (Allow once / Always
-  for this site / Deny). When no side panel is open in the focused Chrome window, the worker also sends
+  for this site / Deny). When no side panel is in view in the focused Chrome window, the worker also sends
   a notification that stays until the card is answered or ends; a click on it opens the side panel.
   Chrome does not give the window of a side panel, so each side panel sends its window ID over its
   `openbot-panel` port; a panel without one, or a panel page in a tab, counts as not in view.
+  When a different side panel covers OpenBot, Chrome keeps the OpenBot page open but hidden, so each side
+  panel also sends its `document.visibilityState`, and a hidden panel counts as not in view. A hidden
+  panel still answers `status` and `send`. The click opens the panel for the active tab, not for the
+  window: Chrome does not show a window's panel over a panel that belongs to the tab.
+  `scripts/browser-extension-retry-e2e.ts` checks the notification with a second side panel.
   While a card waits, the OpenBot toolbar icon shows the badge "!". The card waits 100 s, then the
   command fails with `timeout`. A command also has a deadline 10 s before the host gives up on it
   (120 s from its arrival): after the deadline it does not act, so the agent is never told "timeout"
