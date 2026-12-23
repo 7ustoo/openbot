@@ -367,9 +367,11 @@ export function ScreenAssistantPanel(props: {
         setMode("push");
         voice.setTalkMode("push");
       }
-      if (glide.input === "open") voice.toggleMute();
-      if (glide.screen) void startSharing();
-      else if (glide.input !== "muted") prepare();
+      untrack(() => {
+        if (glide.input === "open") voice.toggleMute();
+        if (glide.screen) void startSharing();
+        else if (glide.input !== "muted") prepare();
+      });
     },
   );
   function panelSize(): ScreenAskPanelSize {

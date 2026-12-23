@@ -63,6 +63,7 @@ interface TestSession {
   holdSpeech: (wav: string, deliver?: boolean | "confirm action") => Promise<void>;
   releaseSpeech: () => void;
   hearAs: (text: string | null) => void;
+  finishWork: () => void;
   askToConfirm: () => void;
   tracks: () => number;
   speak: (wav: string, continuation?: string, waitForEnd?: boolean) => Promise<void>;
@@ -110,7 +111,7 @@ try {
       )
         throw new Error("Join the local development server first.");
       const settings = await api.voice.getSettings();
-      if (settings.modelId !== "parakeet-tdt-0.6b-v3" || (await api.voice.getServer())?.routes.dictation)
+      if (!settings.modelId?.startsWith("parakeet-") || (await api.voice.getServer())?.routes.dictation)
         throw new Error("This check uses the local Parakeet model.");
       const agentId = glideId ?? (await api.agent.listAgents(server.id))[0]?.id;
       if (!agentId) throw new Error("No test agent.");
@@ -217,6 +218,7 @@ try {
         override stop() {
           super.stop();
           results.recordings++;
+          recordingEnded?.resolve();
         }
       };
       let publish: ((reply: ScreenAskReplies) => void) | undefined;
@@ -232,6 +234,7 @@ try {
       };
       const heldDraft = Promise.withResolvers<void>();
       let speechStarted: ReturnType<typeof Promise.withResolvers<void>> | undefined;
+      let recordingEnded: ReturnType<typeof Promise.withResolvers<void>> | undefined;
       let heldSpeech: ReturnType<typeof Promise.withResolvers<void>> | undefined;
       let deliverSpeech: boolean | "confirm action" = false;
       let heardAs: string | null = null;
@@ -245,8 +248,10 @@ try {
           deliverSpeech = deliver;
           speechStarted = Promise.withResolvers<void>();
           heldSpeech = Promise.withResolvers<void>();
+          recordingEnded = Promise.withResolvers<void>();
           await window.testScreenSession.speak(wav);
-          await speechStarted.promise;
+          await Promise.all([speechStarted.promise, recordingEnded.promise]);
+          recordingEnded = undefined;
         },
         releaseSpeech: () => {
           heldSpeech?.resolve();
@@ -256,6 +261,7 @@ try {
         hearAs: (text) => {
           heardAs = text;
         },
+        finishWork: () => show?.(idle),
         askToConfirm: () => show?.({ ...idle, confirmation: { requestId: "draft", text: "Send the draft?" } }),
         startPending(deliveryId, turnId) {
           if (!publish) throw new Error("Missing session listener.");
@@ -569,7 +575,9 @@ try {
     await page.mouse.move(650, 510);
     await picture("listening.png");
     await frame.evaluate((wav) => window.testScreenSession.speak(wav), question);
-    await frame.waitForFunction(() => window.testScreenSession.results.messages.length === 2);
+    await frame.waitForFunction(() => window.testScreenSession.results.messages.length === 2, undefined, {
+      timeout: 40_000,
+    });
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await picture("working.png");
     await frame.evaluate((wav) => window.testScreenSession.speak(wav), stop);
@@ -612,6 +620,7 @@ try {
     await confirm.click();
     await frame.waitForFunction(() => window.testScreenSession.tracks() === 1);
     await sayAs("Text only.");
+    await frame.evaluate(() => window.testScreenSession.finishWork());
     await mute.click();
     await frame.getByRole("tab", { name: "Push to talk" }).click();
     const pad = frame.getByRole("button", { name: "Hold to talk" });

@@ -87,7 +87,7 @@ const { page } = client;
 try {
   assert.ok(!glideInk(page));
   for (const p of glidePanels(page)) assert.equal(await p.getByRole("region").count(), 0);
-  const target = await openTestGlide(page, suite === "provider" ? "codex" : undefined);
+  const target = await openTestGlide(page, suite === "provider" ? (argument("provider") ?? "codex") : undefined);
   const panel = await glideOpenPanel(page);
   try {
     await panel.evaluate(() => {
