@@ -121,10 +121,9 @@ async function runTurn(threadId, turnId, input) {
   if (["RESULT_V", "RESULT_W", "RESULT_X", "RESULT_Y", "RESULT_1"].some((name) => seen(name))) return finish(threadId, turnId, "Reported.");
   if (seen("IN_FLIGHT_CASE")) {
     await startLinkedChild(threadId, turnId, "child-v");
+    usage();
     write({ method: "item/completed", params: { threadId: "child-v", turnId: "child-v-turn", item: { type: "agentMessage", id: "v-answer", text: "RESULT_V after the request started." } } });
     write({ method: "turn/completed", params: { threadId: "child-v", turn: { id: "child-v-turn", status: "completed" } } });
-    await step(100);
-    usage();
     write({ method: "item/started", params: { threadId, turnId, item: answerItem("answer-", "") } });
     activity(threadId, turnId, "child-v", "completed");
     await step(50);
@@ -173,6 +172,20 @@ async function runTurn(threadId, turnId, input) {
     write({ method: "turn/completed", params: { threadId: "child-2", turn: { id: "child-2-turn", status: "failed" } } });
     await step(100);
     write({ method: "item/completed", params: { threadId, turnId, item: { ...spawn, id: "wait-z", tool: "wait", status: "failed", receiverThreadIds: ["child-z", "child-2"], agentsStates: { "child-z": { status: "completed", message: "RESULT_Z that the wait returned." }, "child-2": { status: "errored", message: "It failed." } } } } });
+    usage();
+    write({ method: "item/started", params: { threadId, turnId, item: answerItem("answer-", "") } });
+    finish(threadId, turnId, "The subagent is done.");
+    return;
+  }
+  if (seen("OLD_TOOLS_CASE")) {
+    const spawn = { type: "collabAgentToolCall", id: "spawn-3", tool: "spawnAgent", status: "completed", senderThreadId: threadId, prompt: "Count.", model: "gpt-5.5", receiverThreadIds: ["child-3"] };
+    write({ method: "turn/started", params: { threadId: "child-3", turn: { id: "child-3-turn", status: "inProgress" } } });
+    write({ method: "item/completed", params: { threadId, turnId, item: { ...spawn, agentsStates: { "child-3": { status: "running", message: null } } } } });
+    while (!(await callTool("child-3", "child-3-turn", "read_agent")).success) await step(20);
+    usage();
+    write({ method: "item/completed", params: { threadId: "child-3", turnId: "child-3-turn", item: { type: "agentMessage", id: "3-answer", text: "RESULT_3 during a command." } } });
+    write({ method: "turn/completed", params: { threadId: "child-3", turn: { id: "child-3-turn", status: "completed" } } });
+    await step(50);
     usage();
     write({ method: "item/started", params: { threadId, turnId, item: answerItem("answer-", "") } });
     finish(threadId, turnId, "The subagent is done.");
@@ -380,6 +393,7 @@ interface Report {
   reportsOfEarlyEnd?: number;
   reportsAfterRepeatedCount?: number;
   reportsOfWaitedAnswer?: number;
+  reportsWithOldTools?: number;
   resumedReports?: { withResult: number; withOldNote: number };
   finalTextReport?: {
     reports: number;
@@ -614,6 +628,10 @@ try {
   await nextTurnEnds("AFTER_WAITED");
   report.reportsOfWaitedAnswer = reportsWith("RESULT_Z");
 
+  await nextTurnEnds("OLD_TOOLS_CASE");
+  await nextTurnEnds("AFTER_OLD_TOOLS");
+  report.reportsWithOldTools = reportsWith("RESULT_3");
+
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "EARLY_END_CASE" }));
   await waitFor("the report of an early end", () => reportsWith("RESULT_X") > 0 && idle());
   report.reportsOfEarlyEnd = reportsWith("RESULT_X");
@@ -672,6 +690,7 @@ try {
     report.reportsOfEarlyEnd === 1 &&
     report.reportsAfterRepeatedCount === 1 &&
     report.reportsOfWaitedAnswer === 0 &&
+    report.reportsWithOldTools === 0 &&
     JSON.stringify(report.resumedReports) === JSON.stringify({ withResult: 1, withOldNote: 0 }) &&
     JSON.stringify(report.finalTextReport) ===
       JSON.stringify({
@@ -685,7 +704,7 @@ try {
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn or that a wait returned, one report after a failed turn, of an answer that came after the last request, also with a repeated token count, of a subagent that worked again after an interrupt, of a subagent that ended before OpenBot knew its chat, and after a turn that the Codex process cut, and one masked report with the member limits for a subagent that ended during the final text.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, also with the older subagent tools, or that a wait returned, one report after a failed turn, of an answer that came after the last request, also with a repeated token count, of a subagent that worked again after an interrupt, of a subagent that ended before OpenBot knew its chat, and after a turn that the Codex process cut, and one masked report with the member limits for a subagent that ended during the final text.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {

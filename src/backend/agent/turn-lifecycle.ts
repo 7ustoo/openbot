@@ -160,6 +160,7 @@ import {
   foldCodexChildItem,
   foldCodexSubagentActivity,
   foldCodexSubagentItem,
+  SUBAGENT_ENDED_METHOD,
   SUBAGENTS_UPDATED_METHOD,
   stopRunningSubagents,
   subagentsFromNotification,
@@ -2800,6 +2801,12 @@ export class TurnLifecycle {
           this.#turnPlanMarks.set(turnId, "cleared");
           this.#clearPlan(agentId, threadId, turnId);
         } else if (isRecord(params) && params.untracked === true) this.#turnPlanMarks.set(turnId, "untracked");
+        return;
+      }
+      case SUBAGENT_ENDED_METHOD: {
+        const childThreadId = getString(params, "childThreadId");
+        if (threadId && agentId && childThreadId && this.#threadRuns(agentId, threadId))
+          this.#noteCodexChildEnd(agentId, threadId, childThreadId);
         return;
       }
       case SUBAGENTS_UPDATED_METHOD: {
@@ -5780,7 +5787,6 @@ export class TurnLifecycle {
     if (clamped) this.#applySubagents(parent.agentId, parent.threadId, parent.turnId, clamped);
     if (kind === "started") this.#endUnlinkedCodexChild(childThreadId);
     if (starts) return;
-    if (kind === "completed" && this.#threadRuns(agentId, threadId)) this.#noteCodexChildEnd(parent, childThreadId);
     if (kind === "completed" && this.#codexChildTurns.has(childThreadId)) return;
     this.#codexChildren.delete(childThreadId);
     this.#sendCodexChildReports(parent);
@@ -5969,11 +5975,11 @@ export class TurnLifecycle {
     else this.#codexChildReports.delete(key);
   }
 
-  #noteCodexChildEnd(parent: CodexSubagentParent, childThreadId: string): void {
-    const report = this.#heldCodexChildReports(parent.agentId, parent.threadId).findLast(
+  #noteCodexChildEnd(agentId: string, threadId: string, childThreadId: string): void {
+    const report = this.#heldCodexChildReports(agentId, threadId).findLast(
       (held) => held.childThreadId === childThreadId,
     );
-    if (report) report.tokensAtEnd = this.#codexTokenTotals.get(codexChildReportKey(parent)) ?? 0;
+    if (report) report.tokensAtEnd = this.#codexTokenTotals.get(codexChildReportKey({ agentId, threadId })) ?? 0;
     else if (this.#codexChildTurns.has(childThreadId)) this.#codexChildNote(childThreadId).endSeenInTurn = true;
   }
 
