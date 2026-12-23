@@ -3604,23 +3604,28 @@ export class ChannelService {
     turnId: string,
   ) {
     const { task, tasks } = yield* this.#runningTask(channelId, agentId, turnId);
-    return yield* channelSync(() => this.#workOrigins(channelId, tasks, task.rootTaskId));
+    return yield* channelSync(() => this.#workOrigins(channelId, tasks, new Set([task.rootTaskId])));
   });
 
   handoffOrigins(requestMessageId: string): ChannelWorkOrigins | null {
     const handoff = this.#handoffTurns.get(requestMessageId);
     if (!handoff) return null;
     const tasks = this.store.tasks(handoff.channelId);
-    const task = tasks.find(
-      (item) => item.requestMessageId === requestMessageId || item.sourceMessageIds.includes(requestMessageId),
-    );
-    return task ? this.#workOrigins(handoff.channelId, tasks, task.rootTaskId) : null;
+    const rootTaskIds = tasks
+      .filter((item) => item.requestMessageId === requestMessageId || item.sourceMessageIds.includes(requestMessageId))
+      .map((item) => item.rootTaskId);
+    return rootTaskIds.length > 0 ? this.#workOrigins(handoff.channelId, tasks, new Set(rootTaskIds)) : null;
   }
 
-  #workOrigins(channelId: string, tasks: readonly ChannelTask[], rootTaskId: string): ChannelWorkOrigins {
+  #workOrigins(channelId: string, tasks: readonly ChannelTask[], rootTaskIds: ReadonlySet<string>): ChannelWorkOrigins {
     const origins: ChannelWorkOrigins = { personAsked: false, routine: false, handoffs: [] };
-    const work = tasks.filter((item) => item.rootTaskId === rootTaskId);
-    for (const id of new Set(work.flatMap((item) => [item.requestMessageId, ...item.sourceMessageIds]))) {
+    const work = tasks.filter((item) => rootTaskIds.has(item.rootTaskId));
+    const taskIds = new Set(work.map((item) => item.id));
+    const requestIds = this.store
+      .messagesMentioning(channelId, 0, [...taskIds])
+      .flatMap((message) => (message.taskId !== null && taskIds.has(message.taskId) ? [message.id] : []));
+    for (const item of work) requestIds.push(item.requestMessageId, ...item.sourceMessageIds);
+    for (const id of new Set(requestIds)) {
       const request = this.store.message(channelId, id);
       if (!request) origins.personAsked = true;
       if (request?.author.kind !== "member") continue;

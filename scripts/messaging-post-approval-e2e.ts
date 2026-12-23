@@ -32,12 +32,14 @@ const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 const { SidebarLayoutStore } = await import("../src/backend/sidebar-layout-store");
 
 const HOLD_MARK = "HOLD-THIS-TURN";
+const MERGE_MARK = "MERGE-THIS-REQUEST";
+const mergeTask = join(root, "merge-task");
 const PERSON = { id: "local", name: "Alex" };
 const WORKSPACE = "T-post-approval";
 const PLACE = "C-general";
 
 const FAKE_CODEX = `#!/usr/bin/env node
-const { appendFileSync, existsSync, writeFileSync } = require("node:fs");
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 if (process.argv.includes("--version")) {
   process.stdout.write("codex-cli 0.160.1\\n");
@@ -68,7 +70,7 @@ const finish = (threadId, turnId) => {
   setTimeout(() => runCall(threadId, wakeId, wake), 300);
 };
 const runCall = (threadId, turnId, text) => {
-  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)*/g)].map(
+  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)*|${MERGE_MARK}/g)].map(
     ([mark, plain, packed]) =>
       plain ? plain.replace(/\\\\"/g, '"') : packed ? Buffer.from(packed, "base64url").toString("utf8") : mark,
   );
@@ -76,6 +78,10 @@ const runCall = (threadId, turnId, text) => {
   if (step === undefined) return setTimeout(() => finish(threadId, turnId), 20);
   writeFileSync(claimOf(step), "");
   if (step.startsWith(${JSON.stringify(HOLD_MARK)})) return;
+  if (step === ${JSON.stringify(MERGE_MARK)}) {
+    endings.set(turnId, { text: JSON.stringify({ taskId: readFileSync(${JSON.stringify(mergeTask)}, "utf8") }) });
+    return finish(threadId, turnId);
+  }
   const id = "tool-" + turnId;
   waiting.set(id, { threadId, turnId });
   const { __tool, __answer, __wake, __after, ...args } = JSON.parse(step);
@@ -618,7 +624,10 @@ try {
     ["Routine channel update", "Routine result update"],
     () => runRoutine(planner.id, "Channel", inChannel("Routine channel update", "Routine result update")),
   );
-  const channelRoutine = async (textOf: (requestMessageId: string) => string) => {
+  const channelRoutine = async (
+    textOf: (requestMessageId: string) => string,
+    recipientAgentId: string | null = editor.id,
+  ) => {
     const requestMessageId = randomUUID();
     await runCauseEffect(
       agents.channels.command(
@@ -627,7 +636,7 @@ try {
           operationId: randomUUID(),
           channelId,
           text: textOf(requestMessageId),
-          recipientAgentId: editor.id,
+          recipientAgentId,
           requestMessageId,
           origin: { kind: "routine", routineId: "routine-e2e", routineName: "Channel digest", runId: randomUUID() },
         },
@@ -724,6 +733,73 @@ try {
       );
       await Promise.all([settled(), idle(editor.id)]);
       await replyInChannel(answerWith("Returned update"), request.requestMessageId, editor.id);
+    },
+  );
+  await waitsForCard(
+    "The result of the second member that a person joined shows the card",
+    "Second return update",
+    async () => {
+      await runRoutine(
+        planner.id,
+        "Two members",
+        callText("send_to_channel", {
+          channelId,
+          recipientAgentIds: [editor.id, agent.id],
+          text: "Read the two plans.",
+        }),
+      );
+      const answer = await waitFor("both answers", () => {
+        const parts = agents.channels.store
+          .tasks(channelId)
+          .filter((task) => task.instruction === "Read the two plans.");
+        const second = parts.find((task) => task.ownerAgentId === agent.id);
+        return (
+          parts.length === 2 &&
+          parts.every((task) => task.state === "completed") &&
+          agents.channels.store
+            .messages(channelId)
+            .find((message) => message.taskId === second?.id && message.author.kind === "agent")
+        );
+      });
+      await Promise.all([settled(), idle(editor.id)]);
+      await replyInChannel(answerWith("Second return update"), answer.id, agent.id);
+    },
+  );
+  await waitsForCard(
+    "A transferred task that holds a person's request and a routine's request shows the card",
+    "Merged update",
+    async () => {
+      const asked = await runCauseEffect(
+        agents.channels.command(
+          {
+            type: "send",
+            operationId: randomUUID(),
+            channelId,
+            text: `${HOLD_MARK} again again`,
+            recipientAgentId: editor.id,
+            replyToMessageId: null,
+            attachmentDraftIds: [],
+          },
+          PERSON,
+        ),
+      );
+      assert.ok(asked, "The channel did not take the person's request.");
+      const open = await waitFor("the held turn of the person's request", () =>
+        agents.channels.store
+          .assignments(channelId)
+          .find((assignment) => assignment.state === "running" && assignment.turnId !== null),
+      );
+      await writeFile(mergeTask, open.taskId);
+      await channelRoutine(
+        (requestMessageId) =>
+          `${callText("channel_transfer", {
+            recipientAgentId: agent.id,
+            task: postStep("Merged update"),
+            expectedResult: "The update is posted.",
+            sourceMessageIds: [requestMessageId],
+          })} ${MERGE_MARK}`,
+        null,
+      );
     },
   );
   await waitsForCard("A task that a person asked for shows the card", "Asked task update", () =>
