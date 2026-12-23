@@ -13,7 +13,7 @@ const REPO = resolve(import.meta.dirname, "..");
 const OUT = join(REPO, ".openbot-build/hermes-import-name-e2e");
 const GLOBAL_NAME = "Sol";
 const NAME_RULE =
-  "# Identity\n\n- Your name comes from your agent profile: the name in its description, else the profile name. It replaces any name from the global instructions. Only a later rule can change it. Always introduce yourself with it.\n";
+  "# Identity\n\n- Your name comes from your agent profile: the name that its description gives to you, not to your user or another person, else the profile name. It replaces any name from the global instructions. A name in a later rule wins. Always introduce yourself with it.\n";
 const CODEX_PATH = process.env.OPENBOT_CODEX_PATH?.trim() || "codex";
 
 interface Check {
@@ -158,6 +158,10 @@ async function main() {
     const hermes = join(root, ".hermes");
     await write(join(hermes, "SOUL.md"), "You are Athena, a careful research assistant. Your name is Athena.");
     await write(join(hermes, "profiles", "vera", "SOUL.md"), "You write release notes.");
+    await write(
+      join(hermes, "profiles", "iris", "SOUL.md"),
+      "You help Sarah with her calendar. Sarah is a nurse and works night shifts.",
+    );
     await write(join(hermes, "profiles", "nova", "SOUL.md"), "You review pull requests.");
     await write(join(hermes, "profiles", "max", "SOUL.md"), "You plan trips.");
     const agents: AgentSummary[] = [];
@@ -174,7 +178,7 @@ async function main() {
     );
 
     const first = await importAll(service, hermes);
-    check("the first import makes four agents", first.agents.length === 4, first.agents.map((a) => a.name).join(", "));
+    check("the first import makes five agents", first.agents.length === 5, first.agents.map((a) => a.name).join(", "));
     check("the first import has no warnings", first.warnings.length === 0, first.warnings.join(" | "));
     for (const agent of agents) {
       const text = await instructions(agent);
@@ -192,7 +196,7 @@ async function main() {
     const second = await importAll(service, hermes);
     check(
       "a second import updates the same agents",
-      agents.length === 4 && second.agents.length === 4,
+      agents.length === 5 && second.agents.length === 5,
       `${agents.length}`,
     );
     check(
@@ -207,7 +211,8 @@ async function main() {
     );
     const hermesAgent = agents.find((agent) => agent.name === "Hermes");
     const vera = agents.find((agent) => agent.name === "Vera");
-    if (!hermesAgent || !vera) throw new Error("missing imported agents");
+    const iris = agents.find((agent) => agent.name === "Iris");
+    if (!hermesAgent || !vera || !iris) throw new Error("missing imported agents");
     check(
       "Hermes: a second import adds no second name rule",
       (await instructions(hermesAgent)) === NAME_RULE,
@@ -221,7 +226,7 @@ async function main() {
     const third = await importAll(service, hermes);
     check(
       "Nova: a file that OpenBot cannot save stays unchanged and the import shows a warning",
-      (await readFile(outside, "utf8")) === "" && third.agents.length === 4 && third.warnings.length === 1,
+      (await readFile(outside, "utf8")) === "" && third.agents.length === 5 && third.warnings.length === 1,
       third.warnings.join(" | "),
     );
 
@@ -231,12 +236,14 @@ async function main() {
         ["an imported agent uses its own name, not the global name", vera, true, "Vera"],
         ["a name in SOUL.md wins over the global name", hermesAgent, true, "Athena"],
         ["a renamed agent uses its new name, not the global name", renamed, true, "Bob"],
+        ["an agent whose SOUL.md names the user keeps its own name", iris, true, "Iris"],
         ["with no global name, a name in SOUL.md stays", hermesAgent, false, "Athena"],
         ["with no global name, a renamed agent uses its new name", renamed, false, "Bob"],
+        ["with no global name, an agent whose SOUL.md names the user keeps its own name", iris, false, "Iris"],
       ] as const) {
         const answer = await askCodex(agent, globalName);
         answers.push({ agent: agent.name, answer });
-        check(`Codex: ${label}`, answer.includes(expected) && !answer.includes(GLOBAL_NAME), answer);
+        check(`Codex: ${label}`, new RegExp(`\\b(?:I['’]m|I am|name is) ${expected}\\b`, "u").test(answer), answer);
       }
     }
   } catch (error) {

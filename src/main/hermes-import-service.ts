@@ -39,7 +39,7 @@ const SOUL_COPY = ["imported", "hermes", "SOUL.md"] as const;
 const SOUL_POINTER = "\n\nThe full persona is in imported/hermes/SOUL.md. Read it before your first task.";
 const LINKS_VERSION = 1;
 const NAME_RULE =
-  "# Identity\n\n- Your name comes from your agent profile: the name in its description, else the profile name. It replaces any name from the global instructions. Only a later rule can change it. Always introduce yourself with it.\n";
+  "# Identity\n\n- Your name comes from your agent profile: the name that its description gives to you, not to your user or another person, else the profile name. It replaces any name from the global instructions. A name in a later rule wins. Always introduce yourself with it.\n";
 
 export interface HermesImportAgents
   extends Pick<
