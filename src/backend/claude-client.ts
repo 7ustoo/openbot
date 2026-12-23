@@ -5854,8 +5854,11 @@ function stdioMcpServerOf(runtime: ThreadRuntime, toolName: string): string | nu
   return owners.sort((left, right) => right.length - left.length)[0] ?? null;
 }
 
-function namesMcpServer(reported: string, used: string): boolean {
-  return reported === used || reported === `openbot_${used}` || reported.startsWith(`mcp__${used}__`);
+function namesMcpServer(server: string, used: string): boolean {
+  const reported = server.replace(/[^A-Za-z0-9_.-]/gu, "_");
+  return [used, `openbot_${used}`].some(
+    (name) => reported === name || reported.startsWith(`${name}.`) || reported.startsWith(`mcp__${name}__`),
+  );
 }
 
 function markStdioMcpUse(runtime: ThreadRuntime, toolCalls: readonly { name: string }[]): void {

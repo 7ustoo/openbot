@@ -543,7 +543,8 @@ try {
 
   await runCauseEffect(standIn.releaseMcpHolds("playwright-work", null));
   await runCauseEffect(standIn.releaseMcpHolds("mcp__playwright-work__browser_navigate", null));
-  step("a busy server with a longer name keeps the page of this one", () => {
+  await runCauseEffect(standIn.releaseMcpHolds("sqlite.query", null));
+  step("another busy server, also with a longer name, keeps the page of this one", () => {
     assert.equal(standIn.canReleaseProcess(), false, "Another server's refusal closed this page.");
     assert.ok(live().includes(reopened.pid));
   });

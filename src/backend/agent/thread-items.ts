@@ -550,10 +550,16 @@ export function busyMcpServer(params: unknown): { server: string | null } | null
   const usage = toolUsage({ ...item, type });
   if (!usage?.failed || (usage.kind !== "mcp" && usage.kind !== "other")) return null;
   if (!MCP_RESOURCE_IN_USE.test(JSON.stringify([item.error, item.result, item.contentItems]))) return null;
+  return { server: calledMcpServer({ ...item, type }, usage.server) };
+}
+
+function calledMcpServer(item: ThreadItem, known: string | undefined): string | null {
   const name = getString(item, "name");
-  if (name?.startsWith("mcp__")) return { server: name };
-  const server = type === "mcpToolCall" ? getString(item, "server") : null;
-  return { server: server === MUSE_MCP_SERVER_LABEL ? null : server };
+  const target = bridgedToolName(item) ?? acpToolCallTarget(item);
+  if (!target && getString(item, "toolKind") === null && name?.startsWith("mcp__")) return name;
+  const called = target ?? acpMcpToolName(item);
+  if (called?.includes(".")) return called;
+  return known && known !== MUSE_MCP_SERVER_LABEL ? known : null;
 }
 
 const WEB_SEARCH_NAME = /^(?:[a-z]+_)*web[ _-]?search|^search(?:ing|ed)?(?: the)?[ _-]?web\b/iu;
@@ -605,6 +611,15 @@ function acpBridgedTool(item: ThreadItem) {
   return server && tool
     ? BUILTIN_TOOL_CATALOG.find((entry) => entry.namespace === server && entry.tool === tool)
     : BUILTIN_TOOL_CATALOG.find((entry) => `${entry.namespace}_${entry.tool}` === named);
+}
+
+function acpToolCallTarget(item: ThreadItem): string | null {
+  if (item.type !== "toolCall" || getString(item, "toolKind") === null) return null;
+  const args = getRecord(item, "arguments");
+  const direct = ACP_MCP_TITLE.exec(getString(item, "name") ?? "")?.[1] === "openbot_tool_call";
+  const relayed = getString(args, "ServerName") === "openbot" && getString(args, "ToolName") === "tool_call";
+  const input = relayed ? getRecord(args, "Arguments") : direct ? args : null;
+  return getString(input, "name") ?? getString(input, "tool");
 }
 
 function acpMcpToolName(item: ThreadItem): string | null {
