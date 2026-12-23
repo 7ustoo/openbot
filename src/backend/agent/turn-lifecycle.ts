@@ -220,7 +220,8 @@ interface CodexChildReport {
   readonly text: string;
   readonly key: string;
   readonly requesterIds: readonly string[];
-  handover: "none" | "end-seen" | "request-ended";
+  tokensAtEnd: number | null;
+  requestEnded: boolean;
 }
 
 const codexChildReportKey = (parent: Pick<CodexSubagentParent, "agentId" | "threadId">) =>
@@ -697,6 +698,7 @@ export class TurnLifecycle {
   readonly #codexChildNotes = new Map<string, CodexChildNote>();
   readonly #unlinkedCodexChildEnds = new Map<string, { turnStatus: string | null; note: CodexChildNote }>();
   readonly #codexChildReports = new Map<string, CodexChildReport[]>();
+  readonly #codexTokenTotals = new Map<string, number>();
   readonly #userStoppedTurns = new Set<string>();
   readonly #codexChildTurns = new Map<string, { turnId: string; client: AgentClient }>();
   readonly #subagentTurns = new Map<string, Set<string>>();
@@ -802,6 +804,8 @@ export class TurnLifecycle {
       }
     for (const key of this.#codexChildReports.keys())
       if (key.startsWith(`${agentId}\u0000`)) this.#codexChildReports.delete(key);
+    for (const key of this.#codexTokenTotals.keys())
+      if (key.startsWith(`${agentId}\u0000`)) this.#codexTokenTotals.delete(key);
     for (const [childId, parent] of this.#codexChildUsage)
       if (parent.agentId === agentId) this.#codexChildUsage.delete(childId);
     for (const [threadId, stop] of this.#stopNotes) if (stop.agentId === agentId) this.#stopNotes.delete(threadId);
@@ -1066,6 +1070,7 @@ export class TurnLifecycle {
     this.#codexChildNotes.clear();
     this.#unlinkedCodexChildEnds.clear();
     this.#codexChildReports.clear();
+    this.#codexTokenTotals.clear();
     this.#userStoppedTurns.clear();
     this.#codexChildTurns.clear();
     this.#waitingThreads.clear();
@@ -2558,6 +2563,7 @@ export class TurnLifecycle {
         if (threadId && !agentId && source.provider === "codex") {
           const childTurnId = getString(getRecord(params, "turn"), "id");
           if (childTurnId) this.#codexChildTurns.set(threadId, { turnId: childTurnId, client: source });
+          this.#unlinkedCodexChildEnds.delete(threadId);
           return;
         }
         if (!threadId || !agentId) return;
@@ -2568,7 +2574,7 @@ export class TurnLifecycle {
         const endedBeforeStart = this.hasEnded(turnId);
         if (this.#compaction.claimTurn(agentId, threadId, turnId)) return;
         this.#compaction.beginTurn(threadId);
-        for (const report of this.#heldCodexChildReports(agentId, threadId)) report.handover = "none";
+        for (const report of this.#heldCodexChildReports(agentId, threadId)) report.tokensAtEnd = null;
         const unprompted = isRecord(params) && params.unprompted === true;
         const laneId = this.#laneForThread(agentId, threadId);
         const starting = unprompted
@@ -2917,9 +2923,9 @@ export class TurnLifecycle {
         if (!threadId || !agentId) return;
         if (this.#conversation.openClientFor(threadId) !== source) return;
         this.#compaction.updateBudget(threadId, params, agentId, source);
-        for (const report of this.#heldCodexChildReports(agentId, threadId))
-          if (report.handover === "end-seen") report.handover = "request-ended";
         const usage = getRecord(params, "tokenUsage");
+        if (source.provider === "codex")
+          this.#observeCodexTokens(agentId, threadId, getRecord(usage, "total")?.totalTokens);
         const last = getRecord(usage, "last");
         if (typeof last?.totalTokens === "number" && typeof usage?.modelContextWindow === "number")
           this.#compaction.observeUsage(
@@ -5726,6 +5732,7 @@ export class TurnLifecycle {
   }
 
   #applyCodexSubagents(agentId: string, threadId: string, turnId: string, item: DynamicRecord): void {
+    this.#dropWaitedCodexChildReports(agentId, threadId, item);
     for (const receiver of getArray(item, "receiverThreadIds").filter(isString))
       this.#linkCodexChildUsage(
         receiver,
@@ -5748,7 +5755,7 @@ export class TurnLifecycle {
         if (!this.#runningTurns.has(turnId)) this.#codexChildUsage.delete(subagent.id);
       }
     this.#applySubagents(agentId, threadId, turnId, clamped);
-    for (const subagent of clamped) this.#endUnlinkedCodexChild(subagent.id);
+    if (item.tool === "spawnAgent") for (const subagent of clamped) this.#endUnlinkedCodexChild(subagent.id);
   }
 
   #applyCodexSubagentActivity(agentId: string, threadId: string, turnId: string, item: DynamicRecord): void {
@@ -5771,10 +5778,8 @@ export class TurnLifecycle {
     const subagents = foldCodexSubagentActivity(current, item, new Date().toISOString());
     const clamped = subagents && clampConversationSubagents(subagents);
     if (clamped) this.#applySubagents(parent.agentId, parent.threadId, parent.turnId, clamped);
-    if (starts) {
-      this.#endUnlinkedCodexChild(childThreadId);
-      return;
-    }
+    if (kind === "started") this.#endUnlinkedCodexChild(childThreadId);
+    if (starts) return;
     if (kind === "completed" && this.#threadRuns(agentId, threadId)) this.#noteCodexChildEnd(parent, childThreadId);
     if (kind === "completed" && this.#codexChildTurns.has(childThreadId)) return;
     this.#codexChildren.delete(childThreadId);
@@ -5932,7 +5937,11 @@ export class TurnLifecycle {
       text: `Subagent ${turnStatus}:\n${text}`,
       key: `codex-subagents:${parent.turnId}:${childThreadId}`,
       requesterIds: [...note.requesterIds],
-      handover: note.endSeenInTurn && this.#threadRuns(parent.agentId, parent.threadId) ? "end-seen" : "none",
+      tokensAtEnd:
+        note.endSeenInTurn && this.#threadRuns(parent.agentId, parent.threadId)
+          ? (this.#codexTokenTotals.get(key) ?? 0)
+          : null,
+      requestEnded: false,
     };
     this.#codexChildReports.set(key, [...(this.#codexChildReports.get(key) ?? []), report]);
   }
@@ -5941,18 +5950,36 @@ export class TurnLifecycle {
     return this.#codexChildReports.get(codexChildReportKey({ agentId, threadId })) ?? [];
   }
 
+  #observeCodexTokens(agentId: string, threadId: string, total: unknown): void {
+    if (typeof total !== "number") return;
+    this.#codexTokenTotals.set(codexChildReportKey({ agentId, threadId }), total);
+    for (const report of this.#heldCodexChildReports(agentId, threadId))
+      report.requestEnded = report.tokensAtEnd !== null && total > report.tokensAtEnd;
+  }
+
+  #dropWaitedCodexChildReports(agentId: string, threadId: string, item: DynamicRecord): void {
+    const states = getRecord(item, "agentsStates");
+    if (item.tool !== "wait" || item.status !== "completed" || !states) return;
+    const key = codexChildReportKey({ agentId, threadId });
+    const waiting = this.#heldCodexChildReports(agentId, threadId).filter(
+      ({ childThreadId }) => getString(getRecord(states, childThreadId), "status") !== "completed",
+    );
+    if (waiting.length > 0) this.#codexChildReports.set(key, waiting);
+    else this.#codexChildReports.delete(key);
+  }
+
   #noteCodexChildEnd(parent: CodexSubagentParent, childThreadId: string): void {
     const report = this.#heldCodexChildReports(parent.agentId, parent.threadId).findLast(
       (held) => held.childThreadId === childThreadId,
     );
-    if (report) report.handover = "end-seen";
+    if (report) report.tokensAtEnd = this.#codexTokenTotals.get(codexChildReportKey(parent)) ?? 0;
     else if (this.#codexChildTurns.has(childThreadId)) this.#codexChildNote(childThreadId).endSeenInTurn = true;
   }
 
   #dropDeliveredCodexChildReports(agentId: string, threadId: string): void {
     const key = codexChildReportKey({ agentId, threadId });
     const waiting = this.#heldCodexChildReports(agentId, threadId).filter(
-      (report) => report.handover !== "request-ended",
+      (report) => report.tokensAtEnd === null || !report.requestEnded,
     );
     if (waiting.length > 0) this.#codexChildReports.set(key, waiting);
     else this.#codexChildReports.delete(key);
