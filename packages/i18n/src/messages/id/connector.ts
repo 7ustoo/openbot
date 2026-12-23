@@ -92,9 +92,9 @@ export const messages = {
   "connector.slack.disconnectWorkspace": "Putuskan koneksi",
   "connector.slack.disconnectAllTitle": "Putuskan koneksi Slack",
   "connector.slack.disconnectAllSummary":
-    "Koneksi ke semua ruang kerja diputus. Pengguna tidak dapat lagi menghubungi agen Anda melalui @OpenBot.",
+    "Koneksi ke semua ruang kerja diputus. Pengguna tidak dapat lagi menghubungi agen Anda melalui @OpenBot. Aplikasi OpenBot tetap ada di Slack dan masih menerima pesan. Jika tidak ada server OpenBot lain yang memakainya, hapus aplikasi itu di Slack.",
   "connector.slack.disconnectAllSummaryOrchestrator":
-    "Koneksi ke semua ruang kerja diputus. Slack Orchestrator dan percakapannya dihapus dari OpenBot.",
+    "Koneksi ke semua ruang kerja diputus. Slack Orchestrator dan percakapannya dihapus dari OpenBot. Aplikasi OpenBot tetap ada di Slack dan masih menerima pesan. Jika tidak ada server OpenBot lain yang memakainya, hapus aplikasi itu di Slack.",
   "connector.slack.missingScopes":
     "OpenBot tidak memiliki izin berikut di Slack: {scopes}. Putuskan koneksi ruang kerja, lalu hubungkan kembali.",
   "connector.slack.retryAt": "Slack meminta OpenBot menunggu. OpenBot mencoba lagi pukul {time}.",
@@ -133,9 +133,9 @@ export const messages = {
   "connector.slack.done": "Selesai",
   "connector.slack.disconnectTitle": "Putuskan koneksi {workspace}?",
   "connector.slack.disconnectDescription":
-    "OpenBot berhenti membalas di {workspace} dan menghapus token Slack dari komputer ini.",
+    "OpenBot berhenti membalas di {workspace} dan menghapus token Slack dari komputer ini. Aplikasi OpenBot tetap ada di Slack dan masih menerima pesan. Jika tidak ada server OpenBot lain yang memakainya, hapus aplikasi itu di Slack.",
   "connector.slack.disconnectDescriptionHost":
-    "OpenBot berhenti membalas di {workspace} dan menghapus token Slack dari {host}.",
+    "OpenBot berhenti membalas di {workspace} dan menghapus token Slack dari {host}. Aplikasi OpenBot tetap ada di Slack dan masih menerima pesan. Jika tidak ada server OpenBot lain yang memakainya, hapus aplikasi itu di Slack.",
   "connector.slack.disconnectEffect":
     "Pengguna di {workspace} tidak dapat lagi menghubungi agen Anda melalui @OpenBot.",
   "connector.slack.removeEffectKept": "Percakapan dan Slack Orchestrator tetap ada di OpenBot.",

@@ -31,7 +31,9 @@ created later. Slack shows "joined #channel" in each one. A private channel need
 A workspace answers to one OpenBot server. Another account cannot connect a workspace that your
 server answers until you disconnect it. **Disconnect** removes the token from this computer and
 unlinks the workspace. It does not remove the OpenBot app from Slack, so another of your servers in
-the same workspace keeps working. A Slack admin can remove the app in Slack. When it is the last workspace, it also deletes the Slack
+the same workspace keeps working. OpenBot also stays in its channels, and Slack continues to send
+their messages to Signal, which drops them when no server answers the workspace. To stop this, a
+Slack admin removes the app in Slack. When it is the last workspace, it also deletes the Slack
 Orchestrator with its conversations, and the **Integrations** section when no agent is left in it. While the orchestrator works on a turn,
 Disconnect stops with an error and changes nothing: stop the agent first.
 
