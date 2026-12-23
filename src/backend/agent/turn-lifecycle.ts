@@ -75,6 +75,7 @@ import {
   type ThreadItem,
 } from "../protocol";
 import { isCompactCommand } from "../slash-command";
+import { shortenDiagnostic } from "../stderr-diagnostics";
 import type { AgentMemories } from "./agent-memories";
 import { answerFilePaths } from "./answer-file-paths";
 import type { AttentionBrowserHost, AttentionRegistry, CodexSubagentParent } from "./attention-registry";
@@ -213,6 +214,46 @@ const MODEL_AT_CAPACITY = /\bmodel is at capacity\b/iu;
 function modelAtCapacity(error: DynamicRecord | null, details: string | null): boolean {
   return error?.codexErrorInfo === "serverOverloaded" || (details !== null && MODEL_AT_CAPACITY.test(details));
 }
+
+const REQUEST_TIMEOUT = /\b(?:request|idle)[ _]time-?out\b/iu;
+const SERVER_FAILED = /\b(?:an error occurred while processing your request|response\.failed event received)\b/iu;
+const STREAM_ERROR_PREFIX = /^stream disconnected before completion: /iu;
+const CONNECTION_LOST =
+  /\b(?:connection|websocket|network error|transport error|io error|os error|tls|dns|eof|broken pipe|error decoding response body|stream closed before)\b/iu;
+
+function retryNotice(cause: CauseCode) {
+  switch (cause) {
+    case "network":
+      return "error.backend.providerRetryingNetwork";
+    case "timeout":
+      return "error.backend.providerRetryingTimeout";
+    case "rate_limit":
+      return "error.backend.providerRetryingRateLimited";
+    case "provider_unavailable":
+      return "error.backend.providerRetryingServerError";
+    case "authentication":
+      return "error.backend.providerRetryingSignIn";
+    default:
+      return "error.backend.providerRetrying";
+  }
+}
+
+function retryTextCause(text: string): CauseCode {
+  if (REQUEST_TIMEOUT.test(text)) return "timeout";
+  if (SERVER_FAILED.test(text)) return "provider_unavailable";
+  return classifyFailure(text);
+}
+
+function retryCause(error: DynamicRecord | null, text: string): CauseCode {
+  const streamError = text.replace(STREAM_ERROR_PREFIX, "");
+  const textCause = retryTextCause(streamError);
+  if (textCause !== "unknown" && textCause !== "network") return textCause;
+  const structured = classifyFailure({ codexErrorInfo: error?.codexErrorInfo });
+  if (structured !== "unknown" && structured !== "network") return structured;
+  if (streamError !== text) return textCause === "network" || CONNECTION_LOST.test(streamError) ? "network" : "unknown";
+  return structured === "unknown" ? textCause : structured;
+}
+
 const ENDED_TURN_LIMIT = 256;
 const LOOP_RESTART_WINDOW_MS = 60 * 60_000;
 const SELF_STARTED_ORIGIN_LIMIT = 4096;
@@ -3141,7 +3182,9 @@ export class TurnLifecycle {
             threadId,
             getString(params, "turnId"),
             source.provider,
-            modelAtCapacity(error, details) ? (details ?? message) : null,
+            details ?? message,
+            modelAtCapacity(error, details) ? CAPACITY_CAUSE : retryCause(error, details ?? message),
+            modelAtCapacity(error, details),
           );
           return;
         }
@@ -3547,23 +3590,26 @@ export class TurnLifecycle {
     threadId: string | null | undefined,
     turnId: string | null,
     provider: AgentClient["provider"],
-    capacityMessage: string | null,
+    message: string,
+    causeCode: CauseCode,
+    atCapacity: boolean,
   ): void {
     if (!agentId || !threadId || !turnId || !this.#runningTurns.has(turnId)) return;
     if (this.#failoverTurns.get(turnId)?.movesToBackup) return;
-    const atCapacity = capacityMessage !== null;
     const attempts = (this.#turnRetries.get(turnId) ?? 0) + 1;
     this.#turnRetries.set(turnId, attempts);
     logger.info("A provider retries a request.", {
       provider,
       attempts,
       atCapacity,
+      causeCode,
+      message: shortenDiagnostic(this.#hooks.redactMcp(message)),
       usedPercent: this.#compaction.usedPercent(threadId),
     });
     if (atCapacity) {
       if (this.#capacityNotices.has(turnId)) return;
       this.#capacityNotices.add(turnId);
-      if (this.#movesToBackupAtCapacity(agentId, threadId, turnId, provider, capacityMessage)) return;
+      if (this.#movesToBackupAtCapacity(agentId, threadId, turnId, provider, message)) return;
     } else {
       if (attempts < RETRY_NOTICE_ATTEMPTS || this.#retryNotices.has(turnId)) return;
       this.#retryNotices.add(turnId);
@@ -3580,14 +3626,14 @@ export class TurnLifecycle {
               attempts: String(attempts),
               percent: String(percent),
             })
-          : sourceText("error.backend.providerRetrying", { attempts: String(attempts) }),
+          : sourceText(retryNotice(causeCode), { attempts: String(attempts) }),
       agentId,
       {
         provider,
         model: this.#hooks.turnModel(agentId, turnId),
         turnId,
         severity: "warning",
-        ...(atCapacity ? { causeCode: CAPACITY_CAUSE } : {}),
+        causeCode,
       },
     );
   }
