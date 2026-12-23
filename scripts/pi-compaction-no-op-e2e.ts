@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS, type AgentContextState } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
-import { Effect } from "effect";
+import { Deferred, Effect } from "effect";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
 import type { AgentCliInfo } from "../src/backend/cli";
 import type { AppServerNotification, AppServerRequest, RequestId, ResponseDecoder } from "../src/backend/protocol";
@@ -53,10 +53,13 @@ interface ClientEvents {
 }
 
 let holdsCompactions = false;
+let sessionSwitch: { started: boolean; ended: boolean; release: Deferred.Deferred<void> } | null = null;
 
 class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
   readonly provider = "pi";
-  readonly contextCompaction = "request";
+  get contextCompaction(): "request" | "handoff" {
+    return sessionSwitch ? "handoff" : "request";
+  }
   readonly #real: AgentClient;
 
   constructor(cli: AgentCliInfo) {
@@ -90,6 +93,14 @@ class PiStandIn extends EventEmitter<ClientEvents> implements AgentClient {
 
   request<T>(method: string, params: unknown, decoder: ResponseDecoder<T>, timeoutMs?: number) {
     if (method === "thread/compact/start" && holdsCompactions) return Effect.never;
+    const switching = sessionSwitch;
+    if (method === "thread/start" && switching && !switching.started) {
+      switching.started = true;
+      return Deferred.await(switching.release).pipe(
+        Effect.andThen(this.#real.request(method, params, decoder, timeoutMs)),
+        Effect.tap(() => Effect.sync(() => (switching.ended = true))),
+      );
+    }
     switch (method) {
       case "account/read":
         return providerSync(() => decoder({ account: { type: "pi", email: null } }));
@@ -129,6 +140,7 @@ const report: {
     shownUsedTokens: number | null;
   };
   fullUsage?: { compactCommands: number; errors: AgentError[] };
+  deleteDuringSessionSwitch?: { endedBeforeDelete: boolean; error: string | null; errors: AgentError[] };
   deleteDuringCompaction?: { queuedBehindIt: number; error: string | null; durationMs: number };
   passed: boolean;
   failures: string[];
@@ -252,6 +264,34 @@ try {
   if (deleteError !== null || agents.listAgents().some((agent) => agent.id === doomed.id))
     report.failures.push(`A delete during a compaction failed: ${deleteError}`);
   if (queuedBehindIt !== 1) report.failures.push(`${queuedBehindIt} messages waited behind the compaction, not 1.`);
+
+  holdsCompactions = false;
+  setContextTokens(1_000);
+  const switcher = await createAgent("Switcher");
+  const switching = { started: false, ended: false, release: Deferred.makeUnsafe<void>() };
+  sessionSwitch = switching;
+  const compacting = runCauseEffect(agents.compactAgentContext(switcher.id)).catch(() => {});
+  await waitForProvider("the new session to start", () => switching.started);
+  let endedBeforeDelete = false;
+  const switchDelete = runCauseEffect(agents.deleteAgent(switcher.id, "delete", true)).then(
+    () => {
+      endedBeforeDelete = switching.ended;
+      return null;
+    },
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  );
+  await Promise.race([switchDelete, new Promise((done) => setTimeout(done, 1_000))]);
+  Deferred.doneUnsafe(switching.release, Effect.void);
+  const switchError = await switchDelete;
+  await compacting;
+  sessionSwitch = null;
+  report.deleteDuringSessionSwitch = {
+    endedBeforeDelete,
+    error: switchError,
+    errors: errors.filter((error) => error.agentId === switcher.id),
+  };
+  if (switchError !== null || !endedBeforeDelete || report.deleteDuringSessionSwitch.errors.length > 0)
+    report.failures.push("A delete did not wait for a session switch.");
 
   report.passed = report.failures.length === 0;
 } catch (error) {

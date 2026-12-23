@@ -153,6 +153,7 @@ interface CompactionHold {
   client: AgentClient | null;
   turnId: string | null;
   stopped?: Deferred.Deferred<void>;
+  changesSession?: boolean;
 }
 
 interface RefusalHold {
@@ -683,12 +684,13 @@ export class ContextCompaction {
       return;
     }
     if (client.contextCompaction === "handoff") {
+      if (reservation) reservation.changesSession = true;
       yield* this.#rotate(agentId, threadId, client);
       return;
     }
     const adopt = this.#adoptPreparedSession;
     if (adopt && this.#background.ready(threadId)) {
-      this.#compacting.set(threadId, { agentId, client, turnId: null });
+      this.#compacting.set(threadId, { agentId, client, turnId: null, changesSession: true });
       const adopted = yield* adopt(agentId, client, threadId, true).pipe(
         Effect.catch((failure) =>
           Effect.sync(() => {
@@ -707,7 +709,7 @@ export class ContextCompaction {
     }
 
     const stopped = Deferred.makeUnsafe<void>();
-    const hold: CompactionHold = { agentId, client, turnId: null, stopped };
+    const hold: CompactionHold = { agentId, client, turnId: null, stopped, changesSession: true };
     this.#compacting.set(threadId, hold);
     const runsInRequest = client.contextCompaction === "request";
 
@@ -723,6 +725,7 @@ export class ContextCompaction {
             this.#scheduleDrain(agentId);
             return Effect.succeed(false);
           }
+          hold.changesSession = false;
           this.#armDeadline(agentId, threadId, client, runsInRequest ? this.#runTimeoutMs : this.#timeoutMs);
           return client
             .request(
@@ -955,9 +958,9 @@ export class ContextCompaction {
   }
 
   stopAgent(agentId: string): void {
-    for (const [threadId, { agentId: owner, client, stopped }] of [...this.#compacting]) {
+    for (const [threadId, { agentId: owner, client, stopped, changesSession }] of [...this.#compacting]) {
       const budget = this.#budgets.get(threadId);
-      if (owner !== agentId || budget?.phase === "stopping") continue;
+      if (owner !== agentId || changesSession || budget?.phase === "stopping") continue;
       this.#clearTimer(threadId);
       const turnId = budget?.compactionTurnId;
       if (budget?.phase === "running" && turnId && client) this.#stop(agentId, threadId, client, turnId);
