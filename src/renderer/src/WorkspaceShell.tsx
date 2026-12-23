@@ -496,9 +496,7 @@ export function WorkspaceShell(props: {
       },
       showShortcuts: () => settings.openAppSettings(undefined, "keyboard"),
     });
-    createGlobalShortcutToasts((command) =>
-      settings.openAppSettings(undefined, command === "screenMode" ? "glide" : "keyboard"),
-    );
+    createGlobalShortcutToasts((tab) => settings.openAppSettings(undefined, tab));
     createHostRestartToasts(() => remoteHosts().filter((host) => !followsServerUpdate(host.id)));
     createRoutineTimezonePrompt(() => desktopRoutineZoneTargets(servers()));
   }

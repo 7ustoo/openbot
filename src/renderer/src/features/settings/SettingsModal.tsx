@@ -73,6 +73,7 @@ import { SettingsGeneralTab, type TelemetrySwitchValue } from "./SettingsGeneral
 import { SettingsGlideTab } from "./SettingsGlideTab";
 import { SettingsKeyboardTab } from "./SettingsKeyboardTab";
 import { SettingsNotificationsTab } from "./SettingsNotificationsTab";
+import { SettingsReadAloudTab } from "./SettingsReadAloudTab";
 import { SettingsVoiceTab } from "./SettingsVoiceTab";
 import { dynamicIslandSettingsShown, navItem, navItems, type SettingsTab, settingsTabShown } from "./settings-tabs";
 import { createSettingsVoiceStore } from "./settings-voice-store";
@@ -195,7 +196,7 @@ export function SettingsModal(props: SettingsModalProps) {
     },
   );
   const hostedServers = createSettingsHostedServersStore(props, () => activeTab() === "billing");
-  const voice = createSettingsVoiceStore(() => props.open && activeTab() === "voice");
+  const voice = createSettingsVoiceStore(() => props.open && (activeTab() === "voice" || activeTab() === "read-aloud"));
   const notificationLevels = createNotificationLevelsStore({
     visible: () => props.open && activeTab() === "notifications",
     servers: () => (props.servers ?? []).filter((server) => !serverKeepsNotificationRules(server)),
@@ -423,7 +424,7 @@ export function SettingsModal(props: SettingsModalProps) {
         </Tabs.Content>
 
         <Tabs.Content value="keyboard" class="settings-modal-tab-panel" data-tab="keyboard">
-          <SettingsKeyboardTab selectMount={modalElement} />
+          <SettingsKeyboardTab />
         </Tabs.Content>
 
         <Show when={dynamicIslandShown()}>
@@ -448,6 +449,10 @@ export function SettingsModal(props: SettingsModalProps) {
             </Tabs.Content>
           )}
         </Show>
+
+        <Tabs.Content value="read-aloud" class="settings-modal-tab-panel" data-tab="read-aloud">
+          <SettingsReadAloudTab store={voice} selectMount={modalElement} />
+        </Tabs.Content>
 
         <Tabs.Content value="computer-use" class="settings-modal-tab-panel" data-tab="computer-use">
           <ComputerUseSetup

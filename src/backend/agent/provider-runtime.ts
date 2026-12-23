@@ -722,10 +722,10 @@ export class ProviderRuntime implements ProviderPort {
               yield* client.stop().pipe(Effect.ignore);
               yield* this.#hooks.onClientStopped(client).pipe(Effect.ignore);
             }),
-          agentClient: (provider, accountId) =>
-            [...this.#confined.values()].find(
-              (confined) => confined.client.provider === provider && confined.accountId === accountId,
-            )?.client ?? null,
+          agentClients: (provider, accountId) =>
+            [...this.#confined.values()]
+              .filter((confined) => confined.client.provider === provider && confined.accountId === accountId)
+              .map((confined) => confined.client),
           isAccountBusy: (provider, accountId) =>
             [...this.#confined].some(
               ([agentId, confined]) =>
@@ -2639,6 +2639,10 @@ export class ProviderRuntime implements ProviderPort {
     return this.#providerAccounts?.listedModels(provider, accountId) ?? [];
   }
 
+  agentListedAccountModels(accountId: string): boolean {
+    return this.#providerAccounts?.agentListedModels(accountId) ?? false;
+  }
+
   accountReady(provider: AgentProvider, accountId: string): boolean {
     if (this.#off.has(provider)) return false;
     const row = this.#status.providers?.find((status) => status.id === provider);
@@ -3415,7 +3419,12 @@ export class ProviderRuntime implements ProviderPort {
       const own = this.#ownProcessFor(agent);
       const current = this.#confined.get(agent.id);
       const key = own ? this.#confinedKey(provider, own) : null;
-      if (current && current.key === key && !(yield* this.#mustReplace(current.client))) {
+      if (
+        current &&
+        current.key === key &&
+        !(yield* this.#mustReplace(current.client)) &&
+        !this.#confinedHoldsRetiredMcpServers(agent.id, current.client)
+      ) {
         current.lastUsed = Date.now();
         return current.client;
       }
@@ -3440,6 +3449,7 @@ export class ProviderRuntime implements ProviderPort {
 
   #countActivation(provider: AgentProvider): void {
     this.#activations.set(provider, (this.#activations.get(provider) ?? 0) + 1);
+    this.#providerAccounts?.providerRestarted(provider);
   }
 
   #ownProcessFor(agent: AgentSummary): OwnProcess | null {
@@ -3491,6 +3501,7 @@ export class ProviderRuntime implements ProviderPort {
       });
     const disposals = this.#disposals;
     const accountEnvironment = own.account ? this.#providerAccounts?.environment(own.account) : undefined;
+    const generation = own.account ? (this.#providerAccounts?.agentGeneration(own.account.id) ?? 0) : 0;
     const { client } = yield* this.#authenticateClient(provider, cli, {
       startTimeoutMs: this.#longStartWaitMs(provider),
       ...(own.confinement ? { confinement: own.confinement } : {}),
@@ -3522,6 +3533,8 @@ export class ProviderRuntime implements ProviderPort {
       confined: own.confinement !== undefined,
       account: own.account !== undefined,
     });
+    if (own.account && this.#providerAccounts)
+      yield* this.#providerAccounts.agentStarted(own.account, client, generation);
     return client;
   }, Effect.uninterruptible);
 
@@ -3564,6 +3577,21 @@ export class ProviderRuntime implements ProviderPort {
   ) {
     return yield* this.#restartWhenIdle(provider, true);
   }).bind(this);
+
+  readonly restartForRetiredMcpServers = Effect.fn("ProviderRuntime.restartForRetiredMcpServers")(function* (
+    this: ProviderRuntime,
+  ) {
+    for (const [provider, client] of [...this.#clients])
+      if (client.holdsRetiredMcpServers?.() === true) yield* this.restartProviderWhenIdle(provider);
+  }).bind(this);
+
+  agentProcessHoldsRetiredMcpServers(agentId: string): boolean {
+    return this.#confined.get(agentId)?.client.holdsRetiredMcpServers?.() === true;
+  }
+
+  #confinedHoldsRetiredMcpServers(agentId: string, client: AgentClient): boolean {
+    return client.holdsRetiredMcpServers?.() === true && !this.#hooks.isAgentBusy(agentId);
+  }
 
   readonly #restartWhenIdle = Effect.fn("ProviderRuntime.restartWhenIdle")(function* (
     this: ProviderRuntime,
@@ -5492,6 +5520,7 @@ export class ProviderRuntime implements ProviderPort {
     const now = Date.now();
     if (now - this.#modelsReadAt < MODEL_LIST_REREAD_MS) return;
     this.#modelsReadAt = now;
+    yield* this.#rereadAccountModels().pipe(Effect.forkIn(this.#scope));
     const providers = [...this.#clients.keys()].filter(
       (provider) =>
         BUILT_IN_PROVIDER_DRIVERS.find((driver) => driver.id === provider)?.catalog?.relistWhileRunning &&
@@ -5529,6 +5558,19 @@ export class ProviderRuntime implements ProviderPort {
     );
     if (changed) this.#setStatus({});
   });
+
+  #rereadAccountModels(): Effect.Effect<void> {
+    const accounts = new Map<string, AgentProvider>();
+    for (const { client, accountId } of this.#confined.values()) {
+      if (accountId === null || this.#off.has(client.provider)) continue;
+      if (requireProviderDriver(client.provider).catalog?.relistWhileRunning) accounts.set(accountId, client.provider);
+    }
+    return Effect.forEach(
+      accounts,
+      ([id, provider]) => this.#providerAccounts?.readAgentModels(provider, id) ?? Effect.void,
+      { concurrency: "unbounded", discard: true },
+    );
+  }
 
   #relistLateModels(client: AgentClient): void {
     const provider = client.provider;

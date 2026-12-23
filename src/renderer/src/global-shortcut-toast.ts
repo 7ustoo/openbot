@@ -1,9 +1,5 @@
 import { toast } from "@openbot/ui";
-import {
-  type GlobalShortcutCommand,
-  type ShortcutChord,
-  shortcutText,
-} from "@openbot/ui/features/settings/keyboard-shortcuts";
+import { type ShortcutChord, shortcutText } from "@openbot/ui/features/settings/keyboard-shortcuts";
 import { useText } from "@openbot/ui/text";
 import { createEffect, onCleanup } from "solid-js";
 import { modeShortcut, screenShortcut, selectionShortcut } from "./global-shortcut-preference";
@@ -34,18 +30,21 @@ function writeShown(key: string, id: string | null): void {
   } catch {}
 }
 
-export function createGlobalShortcutToasts(openSettings: (command: GlobalShortcutCommand) => void): void {
-  createShortcutToast(screenShortcut, openSettings);
-  createShortcutToast(modeShortcut, openSettings);
-  createShortcutToast(selectionShortcut, openSettings);
+export function createGlobalShortcutToasts(openSettings: (tab: "keyboard" | "read-aloud" | "glide") => void): void {
+  createShortcutToast(screenShortcut, () => openSettings("keyboard"));
+  createShortcutToast(modeShortcut, () => openSettings("glide"));
+  createShortcutToast(selectionShortcut, () => openSettings("read-aloud"));
 }
 
-function createShortcutToast(
-  preference: typeof screenShortcut,
-  openSettings: (command: GlobalShortcutCommand) => void,
-): void {
+function createShortcutToast(preference: typeof screenShortcut, openSettings: () => void): void {
   const { t } = useText();
   const { id: toastId, shownKey } = TOASTS[preference.command];
+  let open = false;
+  const close = () => {
+    if (!open) return;
+    open = false;
+    toast.dismiss(toastId);
+  };
   createEffect(
     () => {
       const key = preference.blocked();
@@ -60,11 +59,12 @@ function createShortcutToast(
     (notice) => {
       if (!notice || notice === "resolved") {
         if (notice === "resolved") writeShown(shownKey, null);
-        toast.dismiss(toastId);
+        close();
         return;
       }
       if (readShown(shownKey) === notice.id) return;
       writeShown(shownKey, notice.id);
+      open = true;
       toast(notice.title, {
         id: toastId,
         description: notice.description,
@@ -72,14 +72,14 @@ function createShortcutToast(
         action: {
           label: notice.label,
           onClick: () => {
-            toast.dismiss(toastId);
-            openSettings(preference.command);
+            close();
+            openSettings();
           },
         },
       });
     },
   );
-  onCleanup(() => toast.dismiss(toastId));
+  onCleanup(close);
 }
 
 function noticeText(

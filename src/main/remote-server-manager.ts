@@ -1580,6 +1580,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
         remoteDesktopAvailable: false,
         logoVersion: verifiedIdentity.logoVersion,
         role: result.member.role,
+        memberId: result.member.id,
       };
       this.#connections.setCompatibility(stored.id, verifiedIdentity.compatibility);
       this.#connections.clearIssue(stored.id);
@@ -1685,6 +1686,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
         remoteDesktopAvailable: false,
         logoVersion: verifiedIdentity.logoVersion,
         role: result.member.role,
+        memberId: result.member.id,
       };
       this.#connections.setCompatibility(stored.id, verifiedIdentity.compatibility);
       this.#connections.clearIssue(stored.id);
@@ -1807,6 +1809,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
         const signedIn = yield* this.#store.update(server.id, {
           username: this.#centralAccount.getEmail().trim().toLowerCase(),
           role: result.member.role,
+          memberId: result.member.id,
           encryptedToken: yield* remoteDecode(() => this.#store.sealToken(result.sessionToken)),
           name: identity.serverName,
           logoVersion: identity.logoVersion,

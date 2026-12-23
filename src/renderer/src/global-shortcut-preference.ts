@@ -106,6 +106,6 @@ export function resetKeyboardShortcuts(): void {
     });
     for (const item of active) item.setSuspended(false);
   }
-  resetShortcuts([...active.map((item) => item.command), modeShortcut.command]);
+  resetShortcuts([selectionShortcut.command, modeShortcut.command, ...active.map((item) => item.command)]);
   for (const item of active) item.change(null);
 }

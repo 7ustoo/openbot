@@ -168,6 +168,7 @@ import { hideMacDockWithoutWindow, setDockIcon } from "./mac-dock";
 import { MacHapticFeedback } from "./mac-haptic-feedback";
 import {
   BlockedWindowError,
+  bringBackMainWindow,
   configureApplicationMenu,
   createMainWindowController,
   createMainWindowHolder,
@@ -1691,7 +1692,8 @@ if (!hasSingleInstanceLock) {
       hasMainWindow,
       started: services !== null,
     });
-    if (response === "present" && window) showMainWindow(window);
+    if (response === "present" && window && deepLink) showMainWindow(window);
+    else if (response === "present" && window) void bringBackMainWindow(window);
     else if (response === "reopen") reopenMainWindow();
     else if (response === "relaunch" && !relaunchRequested) {
       relaunchRequested = true;
@@ -2465,7 +2467,7 @@ function reopenMainWindow(page?: "settings" | "updates"): void {
   void windows
     .ensureMainWindow()
     .then((window) => {
-      showMainWindow(window);
+      void bringBackMainWindow(window);
       if (page === "settings") sendToRenderer(window, IPC_ENDPOINTS.app.openSettings);
       if (page === "updates") sendToRenderer(window, IPC_ENDPOINTS.app.openUpdateSettings);
     })

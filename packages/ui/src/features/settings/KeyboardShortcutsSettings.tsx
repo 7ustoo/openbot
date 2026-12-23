@@ -53,8 +53,14 @@ export interface KeyboardShortcutsSettingsProps {
   screenAsk?: GlobalShortcutSettings | undefined;
   screenMode?: GlobalShortcutSettings | undefined;
   readSelection?: GlobalShortcutSettings | undefined;
-  readSelectionControls?: JSX.Element;
   hiddenCommands?: readonly GlobalShortcutCommand[];
+}
+
+export interface ReadSelectionSettingsProps
+  extends Omit<KeyboardShortcutsSettingsProps, "onChange" | "onResetAll" | "hiddenCommands"> {
+  readSelection: GlobalShortcutSettings;
+  onChange: (key: ShortcutChord | null) => void;
+  children?: JSX.Element;
 }
 
 interface GlobalShortcutSettings {
@@ -65,8 +71,9 @@ interface GlobalShortcutSettings {
 }
 
 export interface ShortcutRowProps
-  extends Omit<KeyboardShortcutsSettingsProps, "onChange" | "onResetAll" | "readSelectionControls" | "hiddenCommands"> {
+  extends Omit<KeyboardShortcutsSettingsProps, "onChange" | "onResetAll" | "hiddenCommands"> {
   command: ShortcutCommand;
+  shortcutOnly?: boolean;
   onChange: (key: ShortcutChord | null) => void;
 }
 
@@ -287,7 +294,7 @@ export function ScreenShortcutRecorder(props: RecorderProps): JSX.Element {
 export function ShortcutRow(props: ShortcutRowProps): JSX.Element {
   const { t } = useText();
   const { title, problem, control } = createShortcutRecorder(props, props.command);
-  const globalControl = () => shortcutControl(props.command, props);
+  const globalControl = () => (props.shortcutOnly ? undefined : shortcutControl(props.command, props));
   const description = () => {
     const command = props.command;
     return globalShortcutCommand(command) ? t(GLOBAL_SHORTCUT_DESCRIPTIONS[command]) : undefined;
@@ -350,11 +357,32 @@ function FixedShortcutCaps(props: { fixed: FixedShortcut; environment: ShortcutE
   );
 }
 
+export function ReadSelectionSettings(props: ReadSelectionSettingsProps): JSX.Element {
+  return (
+    <>
+      <ItemGroup class="settings-modal-card read-selection-settings">
+        <ShortcutRow
+          command="readSelection"
+          environment={props.environment}
+          overrides={props.overrides}
+          screenAsk={props.screenAsk}
+          screenMode={props.screenMode}
+          readSelection={props.readSelection}
+          onChange={(key) => props.onChange(key)}
+        />
+      </ItemGroup>
+      <Show when={props.readSelection.enabled}>{props.children}</Show>
+    </>
+  );
+}
+
 export function KeyboardShortcutsSettings(props: KeyboardShortcutsSettingsProps): JSX.Element {
   const { t } = useText();
   const visible = (command: ShortcutCommand) => {
     if (!globalShortcutCommand(command)) return true;
-    return !props.hiddenCommands?.includes(command) && !!shortcutControl(command, props);
+    if (props.hiddenCommands?.includes(command)) return false;
+    if (command === "readSelection") return !!props.readSelection?.enabled;
+    return !!shortcutControl(command, props);
   };
   const changed = () =>
     ALL_SHORTCUT_COMMANDS.some((command) => visible(command) && props.overrides[command] !== undefined);
@@ -362,6 +390,7 @@ export function KeyboardShortcutsSettings(props: KeyboardShortcutsSettingsProps)
   const row = (command: ShortcutCommand) => (
     <ShortcutRow
       command={command}
+      shortcutOnly={command === "readSelection"}
       environment={props.environment}
       overrides={props.overrides}
       screenAsk={props.screenAsk}
@@ -383,16 +412,8 @@ export function KeyboardShortcutsSettings(props: KeyboardShortcutsSettingsProps)
           </Show>
         }
       >
-        <Show when={props.readSelection}>
-          <ItemGroup class="settings-modal-card keyboard-selection-settings">
-            {row("readSelection")}
-            <Show when={props.readSelection?.enabled}>{props.readSelectionControls}</Show>
-          </ItemGroup>
-        </Show>
         <ItemGroup class="settings-modal-card">
-          <For each={ALL_SHORTCUT_COMMANDS}>
-            {(command) => <Show when={command !== "readSelection" && visible(command)}>{row(command)}</Show>}
-          </For>
+          <For each={ALL_SHORTCUT_COMMANDS}>{(command) => <Show when={visible(command)}>{row(command)}</Show>}</For>
         </ItemGroup>
       </SettingsSection>
 

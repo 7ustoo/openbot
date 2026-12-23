@@ -247,7 +247,10 @@ export function ComputerUseSetup(props: ComputerUseSetupProps) {
           </AlertIcon>
           <AlertContent>
             <AlertTitle>{t("computerUse.restartRequired.title")}</AlertTitle>
-            <AlertDescription>{restartError() ?? t("computerUse.restartRequired.description")}</AlertDescription>
+            <AlertDescription>
+              {restartError() ??
+                `${t("computerUse.restartRequired.description")} ${t("computerUse.permission.accessibility.newName")}`}
+            </AlertDescription>
           </AlertContent>
           <AlertActions>
             <Button type="button" variant="outline" size="sm" loading={restarting()} onClick={() => void restart()}>
@@ -400,12 +403,15 @@ export function MacPermissionRow(props: {
   const { t } = useText();
   const details = () => PERMISSION_DETAILS[props.permission.id];
   const stillMissing = () => (props.stillMissing ? t(details().stillMissing) : undefined);
+  const newName = () =>
+    props.permission.id === "accessibility" ? t("computerUse.permission.accessibility.newName") : undefined;
   return (
     <PermissionRow
       icon={details().icon}
       title={t(details().title)}
       description={t(details().description)}
       stillMissing={stillMissing()}
+      stillMissingDetail={newName()}
       granted={props.permission.granted}
       busy={props.busy}
       disabled={props.disabled}
@@ -419,6 +425,7 @@ export function PermissionRow(props: {
   title: string;
   description: string;
   stillMissing?: string | undefined;
+  stillMissingDetail?: string | undefined;
   granted: boolean;
   busy: boolean;
   disabled: boolean;
@@ -439,7 +446,12 @@ export function PermissionRow(props: {
         <ItemTitle>{props.title}</ItemTitle>
         <ItemDescription>{props.description}</ItemDescription>
         <Show when={!props.granted && props.stillMissing}>
-          {(message) => <ItemDescription class="computer-use-still-missing">{message()}</ItemDescription>}
+          {(message) => (
+            <>
+              <ItemDescription class="computer-use-still-missing">{message()}</ItemDescription>
+              <Show when={props.stillMissingDetail}>{(detail) => <ItemDescription>{detail()}</ItemDescription>}</Show>
+            </>
+          )}
         </Show>
       </ItemContent>
       <ItemActions>

@@ -1022,25 +1022,33 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               search: (query) => this.#searchWeb(agent.id, query),
               prepare: () =>
                 Effect.gen({ self: this }, function* () {
-                  yield* this.#providers.ensureProvider(agent.provider);
-                  const model = this.#agentModels(agent).find(
-                    (candidate) => candidate.provider === agent.provider && candidate.id === agent.model,
+                  const current = options.store.get(agent.id);
+                  if (!current)
+                    return yield* new ProfileGenerationFailed({ cause: new Error(sourceText("error.agent.gone")) });
+                  const { provider, model: modelId, providerAccountId } = current;
+                  yield* this.#providers.ensureProvider(provider);
+                  const model = this.#agentModels(current).find(
+                    (candidate) => candidate.provider === provider && candidate.id === modelId,
                   );
                   if (!model || this.#stopping)
                     return yield* new ProfileGenerationFailed({
                       cause: new Error(sourceText("error.provider.noModel")),
                     });
                   const client = yield* Effect.try(() =>
-                    this.#providers.createProfileClient(agent.provider, agent.providerAccountId),
+                    this.#providers.createProfileClient(provider, providerAccountId),
                   );
                   return {
                     client,
+                    selected: () => {
+                      const latest = options.store.get(agent.id);
+                      return latest !== undefined && sameAgentModelChoice(latest, current);
+                    },
                     model: withBackgroundEffort(model),
                     observe: sideSessionUsageObserver(
                       "meet-reply",
                       options.store.database.usage,
                       agent.id,
-                      agent.provider,
+                      provider,
                       model.id,
                     ),
                   };
@@ -1109,7 +1117,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       logger,
       hooks: {
         emitError: (code, error) => this.#emitError(code, error),
-        refreshAllAgentRuntimes: (timing) => this.#threads.refreshAllAgentRuntimes(timing),
+        refreshAllAgentRuntimes: (timing) =>
+          this.#threads.refreshAllAgentRuntimes(timing).pipe(Effect.ensuring(this.#restartForRetiredMcpServers())),
         reloadMcpServers: () => this.#providers.reloadMcpServers(),
         refreshChatsWithOtherTools: (config, tested) => this.#threads.refreshChatsWithOtherTools(config, tested),
         googleAppsStopped: (agentId, stop) => this.#tools.postGoogleAppsStop(agentId, stop),
@@ -2857,7 +2866,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         briefedTaskWorks: (agentId, taskId, turnIds) => this.#tasks.briefedTaskWorks(agentId, taskId, turnIds),
         workflowRunWorks: (agentId, taskId, turnIds) =>
           this.#workflowTools?.().agentRunWorks(agentId, taskId, turnIds) === true,
-        waitOpenInChat: (agentId, taskId) => this.#waits.openInChat(agentId, taskId),
+        waitOpenInChat: (agentId, taskId) =>
+          this.#waits.openInChat(
+            agentId,
+            (chat) =>
+              chat === taskId || (taskId === null && chat !== null && this.#tasks.reportsToMainChat(agentId, chat)),
+          ),
         waitServesRequests: (agentId, deliveryIds) => this.#waits.servesDeliveries(agentId, deliveryIds),
         emitToolUsage: (usage) => this.emit("toolUsage", usage),
         turnModel: (agentId, turnId) => this.#drain.modelForTurn(agentId, turnId),
@@ -2934,6 +2948,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
         taskReporting: (taskId) => this.#tasks.reporting(taskId),
         reportBriefs: (agentId) => this.#tasks.reportBriefs(agentId),
+        keepTurnsRead: (agentId, turnIds, waitingSince) => this.#reader.keepTurnsRead(agentId, turnIds, waitingSince),
         taskFailed: (taskId, message) => this.#tasks.failed(taskId, this.#mcp.redact(message)),
       },
     });
@@ -3175,6 +3190,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         redactMcpForAgent: (text) => this.#mcp.redactForAgent(text),
         redactModelText: (text) => this.#mcp.redactModelText(text),
         runsTurn: (agentId) => this.#runsTurn(agentId),
+        isDeleting: (agentId) => this.isDeletingAgent(agentId),
         interrupt: (agentId, turnId, mayStop) => {
           this.#turn.markAgentStop(turnId);
           return this.#interruptTurn(agentId, turnId, undefined, mayStop, true, true).pipe(
@@ -3994,7 +4010,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   refreshAllAgentRuntimes(timing: RuntimeRefreshTiming): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#threads.refreshAllAgentRuntimes(timing);
+    return this.#threads.refreshAllAgentRuntimes(timing).pipe(Effect.ensuring(this.#restartForRetiredMcpServers()));
+  }
+
+  #restartForRetiredMcpServers(): Effect.Effect<void> {
+    return this.#providers
+      .restartForRetiredMcpServers()
+      .pipe(
+        Effect.catch((failure) =>
+          Effect.sync(() =>
+            logger.warn("A provider that keeps removed MCP servers did not restart.", toLogValue(failure.cause)),
+          ),
+        ),
+      );
   }
 
   testMcpServer(
@@ -7478,6 +7506,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return agent;
   }
 
+  isDeletingAgent(agentId: string): boolean {
+    return this.#removal.deleting().has(agentId);
+  }
+
   ensureAgentDeletable(agentId: string): Effect.Effect<void, AgentLifecycleFailed> {
     return this.#removal
       .ensureDeletable(agentId)
@@ -9068,6 +9100,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const provider = agent ? providerForAgent(agent) : null;
     return provider &&
       (this.#providers.isReplacingCli(provider) ||
+        this.#drain.retiredAgentProcessInUse(agentId) ||
         this.#drain.awaitsEndpointReload(agentId) ||
         this.#stoppedTurnBlocks(agentId))
       ? { reason: "provider-restart", provider }

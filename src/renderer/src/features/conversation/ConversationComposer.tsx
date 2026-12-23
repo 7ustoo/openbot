@@ -126,6 +126,7 @@ export function ConversationComposer() {
     currentChatErrorLink,
     currentChatErrorDetails,
     currentChatErrorNotice,
+    currentChatErrorCompactionRefusal,
     currentChatErrorRetry,
     currentVoiceRetry,
     currentRetryModels,
@@ -323,6 +324,17 @@ export function ConversationComposer() {
     const value = context()?.compaction;
     return value && value.id !== dismissedCompactions()[currentChatConversationKey() ?? ""] ? value : null;
   };
+  createEffect(
+    () => {
+      const failed = compaction();
+      return failed?.status === "failed" && currentChatErrorCompactionRefusal()
+        ? { chat: currentChatConversationKey() ?? "", id: failed.id }
+        : null;
+    },
+    (explained) => {
+      if (explained) setDismissedCompactions((current) => ({ ...current, [explained.chat]: explained.id }));
+    },
+  );
 
   const signInRequired = createMemo(() => {
     const provider = props.agent?.provider;
@@ -1119,7 +1131,6 @@ export function ConversationComposer() {
               disabled={
                 attachmentBusy() || submitting() || voicePhase() === "transcribing" || !agentReady() || savePending()
               }
-              attachDisabled={attachmentBusy()}
               onAttach={openAttachmentPicker}
               onScreenMode={screenMode()}
               onAskScreen={askScreen()}
@@ -1136,7 +1147,12 @@ export function ConversationComposer() {
               </Show>
               <Show when={attachmentBusy() && props.runtime?.cancelImportFiles} keyed>
                 {(cancelImportFiles) => (
-                  <Button variant="ghost" type="button" onClick={() => void cancelImportFiles()}>
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    class="composer-upload-cancel"
+                    onClick={() => void cancelImportFiles()}
+                  >
                     {t("composer.upload.cancel")}
                   </Button>
                 )}
