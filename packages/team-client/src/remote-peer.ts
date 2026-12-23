@@ -3383,7 +3383,7 @@ export function createRemoteTeamPeer(
     );
   }
 
-  function signalSocketState(state: PeerState): string {
+  function signalSocketState(state: PeerState) {
     if (!state.socket) return "closed";
     if (state.signalReady) return "ready";
     return state.socket.readyState === WebSocket.CONNECTING ? "opening" : "open, no ready";
