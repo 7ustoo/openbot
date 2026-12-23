@@ -42,6 +42,7 @@ import {
   USER_LANGUAGE_LINE,
 } from "./openbot-personality";
 import { closedQuestionsNote } from "./prompts";
+import { requestWords } from "./request-words";
 import { quietRoutineRun, ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./routine-quiet-runs";
 import { COMPLETE_ROUTINE_TOOL } from "./routine-tools";
 import { pendingSkillSuggestionNote } from "./skill-suggestion";
@@ -1046,10 +1047,19 @@ function liveVoiceCall(heard: LiveVoiceRelayed["heard"]): string[] {
   return call;
 }
 
-function voiceSpokeInPause(heard: LiveVoiceRelayed["heard"]): boolean {
+function saysMoreThan(request: string, line: string): boolean {
+  const said = requestWords(line);
+  return requestWords(request)
+    .split(" ")
+    .some((word) => !said.includes(word));
+}
+
+function voiceSpokeInPause({ request, heard }: LiveVoiceRelayed): boolean {
   const firstUserLine = heard.findIndex((line) => line.role === "user");
   const lastUserLine = heard.findLastIndex((line) => line.role === "user");
-  return heard.slice(firstUserLine, lastUserLine).some((line) => line.role === "assistant");
+  if (heard.slice(firstUserLine, lastUserLine).some((line) => line.role === "assistant")) return true;
+  const lastLine = heard[lastUserLine];
+  return heard.at(-1)?.role === "assistant" && lastLine !== undefined && saysMoreThan(request, lastLine.text);
 }
 
 const LIVE_VOICE_REQUEST_ONLY =
@@ -1062,10 +1072,11 @@ const LIVE_VOICE_NO_WORDS = "The user's exact words are not available.";
 const LIVE_VOICE_REPEATED_REQUEST =
   "The voice assistant can send a part of an earlier message of this call again as its own request. If you already did the request below for an earlier message of this call, do not do it again and only say that it is done. If you did not do it yet, do it now.";
 
-function liveVoiceInstruction({ heard, followsRequest }: LiveVoiceRelayed) {
+function liveVoiceInstruction(relayed: LiveVoiceRelayed) {
+  const { heard, followsRequest } = relayed;
   if (!heard.some((line) => line.role === "user"))
     return followsRequest ? `${LIVE_VOICE_NO_WORDS} ${LIVE_VOICE_REPEATED_REQUEST}` : LIVE_VOICE_NO_WORDS;
-  if (!voiceSpokeInPause(heard)) return LIVE_VOICE_REQUEST_ONLY;
+  if (!voiceSpokeInPause(relayed)) return LIVE_VOICE_REQUEST_ONLY;
   return followsRequest ? `${LIVE_VOICE_EARLIER_TASKS} ${LIVE_VOICE_REPEATED_WORDS}` : LIVE_VOICE_EARLIER_TASKS;
 }
 

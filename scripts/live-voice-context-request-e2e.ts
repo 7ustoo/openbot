@@ -780,6 +780,15 @@ try {
   server.voiceSays("Let me ask.");
   await server.speechAfter(() => server.handoff("split-after-voice", "Call Marta."));
   assert.doesNotMatch(agentPrompt(delivered.at(-1)), EARLIER_TASKS, "The voice did not speak in a pause.");
+  server.userSays("Make a table for Leeds.");
+  server.voiceSays("Mm-hm.");
+  await server.speechAfter(() => server.handoff("late-last-words", "Send the draft to Anna."));
+  const lateWords = delivered.at(-1);
+  assert.deepEqual(lateWords?.heard, [
+    { role: "user", text: "Make a table for Leeds." },
+    { role: "assistant", text: "Mm-hm." },
+  ]);
+  assert.match(agentPrompt(lateWords), EARLIER_TASKS, "The last words of the user can come after the request.");
   await server.speechAfter(() => server.handoff("split-second", "Pay the Bristol invoice."));
   const splitSecond = agentPrompt(delivered.at(-1));
   assert.equal(delivered.at(-1)?.heard.length, 0);

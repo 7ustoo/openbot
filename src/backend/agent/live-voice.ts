@@ -35,6 +35,7 @@ import {
   stopToolless,
   toollessConfig,
 } from "./profile-generation";
+import { requestWords } from "./request-words";
 
 const ANSWER_TIMEOUT_MS = 20_000;
 const CHATGPT_RELAY_MODEL = {
@@ -122,11 +123,6 @@ const transcriptKey = (text: string) =>
     .replace(/[.!?…。！？]+$/u, "")
     .replace(/\s+/gu, " ")
     .toLowerCase();
-const requestWords = (text: string) =>
-  text
-    .toLocaleLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 
 const logger = createOpenBotLogger("live-voice");
 
