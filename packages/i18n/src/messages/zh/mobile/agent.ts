@@ -60,6 +60,8 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "服务器无法完成此操作。请重试。",
   "mobile.agent.menu.deleteTitle": "要删除 {name} 吗？",
   "mobile.agent.menu.deleteBody": "这会把该智能体从此服务器中移除。",
+  "mobile.agent.menu.deleteBodyStopsWork":
+    "这会把该智能体从此服务器中移除。其正在进行的工作会停止，等待中的消息会被删除。",
   "mobile.agent.menu.markRead": "标记为已读",
   "mobile.agent.menu.markUnread": "标记为未读",
   "mobile.agent.menu.mute": "静音",

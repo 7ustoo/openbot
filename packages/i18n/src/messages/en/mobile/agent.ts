@@ -59,6 +59,8 @@ export const messages = defineMessages("mobile.agent", {
   "mobile.agent.menu.actionFailed": "The server could not complete this action. Please try again.",
   "mobile.agent.menu.deleteTitle": "Delete {name}?",
   "mobile.agent.menu.deleteBody": "This removes the agent from this server.",
+  "mobile.agent.menu.deleteBodyStopsWork":
+    "This removes the agent from this server. Its work in progress stops, and its waiting messages are deleted.",
   "mobile.agent.menu.markRead": "Mark read",
   "mobile.agent.menu.markUnread": "Mark unread",
   "mobile.agent.menu.mute": "Mute",

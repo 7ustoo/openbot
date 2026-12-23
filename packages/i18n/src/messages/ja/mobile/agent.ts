@@ -61,6 +61,8 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "サーバーがこの操作を完了できませんでした。もう一度お試しください。",
   "mobile.agent.menu.deleteTitle": "{name} を削除しますか？",
   "mobile.agent.menu.deleteBody": "このサーバーからエージェントを削除します。",
+  "mobile.agent.menu.deleteBodyStopsWork":
+    "このサーバーからエージェントを削除します。進行中の作業は停止し、待機中のメッセージは削除されます。",
   "mobile.agent.menu.markRead": "既読にする",
   "mobile.agent.menu.markUnread": "未読にする",
   "mobile.agent.menu.mute": "ミュート",

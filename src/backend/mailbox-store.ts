@@ -3410,6 +3410,63 @@ export class MailboxStore {
     );
   }
 
+  openTeammateRequests(agentId: string): string[] {
+    const messages = this.#messagesById();
+    const ids = new Set<string>();
+    for (const { messageId } of this.#openDeliveriesOf(agentId)) {
+      ids.add(messageId);
+      for (const heldId of messages.get(messageId)?.heldRequestIds ?? []) ids.add(heldId);
+    }
+    return [...ids];
+  }
+
+  #requesterAwaiting(
+    teammateId: string,
+    request: StoredMessage | undefined,
+    agentExists: (agentId: string) => boolean,
+  ): string | null {
+    if (request?.sender.kind !== "agent" || request.channelId) return null;
+    const requesterId = request.sender.agentId;
+    const originAgentId = this.chainOriginAgentId(request.id);
+    return requesterId === teammateId ||
+      !agentExists(requesterId) ||
+      !originAgentId ||
+      originAgentId === teammateId ||
+      request.expectsReply === false ||
+      this.hasReplyFrom(teammateId, request.id)
+      ? null
+      : requesterId;
+  }
+
+  answerDeletedTeammateRequest = Effect.fn("MailboxStore.answerDeletedTeammateRequest")(function* (
+    this: MailboxStore,
+    teammate: { id: string; name: string },
+    requestId: string,
+    taskOpen: (taskId: string) => boolean,
+    agentExists: (agentId: string) => boolean,
+  ): Effect.fn.Return<string | null, StoredStateFailure> {
+    const request = this.#messageById(requestId);
+    const requesterId = this.#requesterAwaiting(teammate.id, request, agentExists);
+    if (!request || !requesterId) return null;
+    const answerTaskId = this.answerTaskId(teammate.id, request.id, [requesterId]);
+    yield* this.enqueue({
+      sender: { kind: "agent", agentId: teammate.id },
+      ...(request.requesterIds ? { requesterIds: request.requesterIds } : {}),
+      recipientAgentIds: [requesterId],
+      text: [
+        "Status: blocked",
+        `Result: OpenBot note, not written by this teammate: a person deleted the agent ${teammate.name} before it answered. Part of the work can be done.`,
+        "Evidence: none",
+        "Unblock: Do not wait for this agent and do not send the request to it again. If you still need the result, do the work, ask another agent, or tell the user.",
+      ].join("\n"),
+      replyToMessageId: request.id,
+      ...(answerTaskId && taskOpen(answerTaskId) ? { taskId: answerTaskId } : {}),
+      expectsReply: false,
+      idempotencyKey: `${FAILED_REQUEST_KEY_PREFIX}deleted:${teammate.id}:${request.id}`,
+    });
+    return requesterId;
+  }, Effect.uninterruptible).bind(this);
+
   hasSentResultFor(deliveryId: string): boolean {
     const delivery = this.#deliveryById(deliveryId);
     if (!delivery?.turnId) return false;
@@ -3434,19 +3491,10 @@ export class MailboxStore {
       delivery?.status === "failed" || (delivery?.status === "interrupted" && (steered || recovered))
         ? delivery.status
         : null;
-    if (!delivery || !outcome || request?.sender.kind !== "agent" || request.channelId) return null;
+    if (!delivery || !outcome || !request) return null;
     const teammateId = delivery.recipientAgentId;
-    const requesterId = request.sender.agentId;
-    const originAgentId = this.chainOriginAgentId(request.id);
-    if (
-      requesterId === teammateId ||
-      !agentExists(requesterId) ||
-      !originAgentId ||
-      originAgentId === teammateId ||
-      request.expectsReply === false ||
-      this.hasReplyFrom(teammateId, request.id)
-    )
-      return null;
+    const requesterId = this.#requesterAwaiting(teammateId, request, agentExists);
+    if (!requesterId) return null;
     const answerTaskId = this.answerTaskId(teammateId, request.id, [requesterId]);
     const taskId = answerTaskId && taskOpen(answerTaskId) ? answerTaskId : undefined;
     const reason = (delivery.error ?? "The provider gave no reason.").slice(0, FAILED_REQUEST_REASON_LIMIT);

@@ -60,6 +60,8 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "서버가 이 작업을 완료하지 못했어요. 다시 시도해 주세요.",
   "mobile.agent.menu.deleteTitle": "{name}을(를) 삭제할까요?",
   "mobile.agent.menu.deleteBody": "이 서버에서 에이전트가 제거돼요.",
+  "mobile.agent.menu.deleteBodyStopsWork":
+    "이 서버에서 에이전트가 제거돼요. 진행 중인 작업은 중지되고, 대기 중인 메시지는 삭제돼요.",
   "mobile.agent.menu.markRead": "읽음으로 표시",
   "mobile.agent.menu.markUnread": "읽지 않음으로 표시",
   "mobile.agent.menu.mute": "음소거",

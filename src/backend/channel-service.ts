@@ -2700,6 +2700,56 @@ export class ChannelService {
     yield* this.wake();
   }).bind(this);
 
+  #openTasksOf(channelId: string, agentId: string): ChannelTask[] {
+    const assigned = new Set(
+      this.store
+        .assignments(channelId)
+        .filter((assignment) => assignment.agentId === agentId && activeAssignment(assignment))
+        .map((assignment) => assignment.taskId),
+    );
+    return this.store
+      .tasks(channelId)
+      .filter(
+        (task) =>
+          !terminal(task) &&
+          (assigned.has(task.id) || (task.ownerAgentId === agentId && !STOPPED_TASK_STATES.includes(task.state))),
+      );
+  }
+
+  readonly stopAgentTasks = Effect.fn("ChannelService.stopAgentTasks")(function* (
+    this: ChannelService,
+    agentId: string,
+  ): Effect.fn.Return<void, ChannelOperationError> {
+    if (this.#stopped) return;
+    for (const channelId of yield* channelSync(() => this.store.ids())) {
+      if ((yield* channelSync(() => this.#openTasksOf(channelId, agentId))).length === 0) continue;
+      yield* this.#serialize(
+        channelId,
+        Effect.gen({ self: this }, function* () {
+          if (this.#deletedChannels.has(channelId)) return;
+          const tasks = yield* channelSync(() => this.#openTasksOf(channelId, agentId));
+          if (tasks.length === 0) return;
+          yield* channelSync(() =>
+            this.store.update(this.store.get(channelId), {
+              tasks: tasks.map(
+                (task): ChannelTask => ({
+                  ...task,
+                  retry: undefined,
+                  state: "paused",
+                  error: sourceText("error.backend.channelTaskStopped"),
+                  revision: task.revision + 1,
+                }),
+              ),
+            }),
+          );
+          this.publish(channelId);
+          yield* this.interruptTasks(channelId, tasks);
+          yield* this.wake(channelId);
+        }),
+      );
+    }
+  });
+
   readonly settleAgentDeliveries = Effect.fn("ChannelService.settleAgentDeliveries")(function* (
     this: ChannelService,
     agentId: string,

@@ -61,6 +61,8 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "Le serveur n’a pas pu terminer cette action. Veuillez réessayer.",
   "mobile.agent.menu.deleteTitle": "Supprimer {name} ?",
   "mobile.agent.menu.deleteBody": "Cette action supprime l’agent de ce serveur.",
+  "mobile.agent.menu.deleteBodyStopsWork":
+    "Cette action supprime l’agent de ce serveur. Son travail en cours s’arrête et ses messages en attente sont supprimés.",
   "mobile.agent.menu.markRead": "Marquer comme lu",
   "mobile.agent.menu.markUnread": "Marquer comme non lu",
   "mobile.agent.menu.mute": "Mettre en sourdine",

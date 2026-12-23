@@ -3007,6 +3007,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
         usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId),
         settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
+        stopTurns: (agentId, stopped) => this.#stopTurnsForDelete(agentId, stopped),
+        answerRequests: (agent, requestIds) =>
+          Effect.forEach(requestIds, (requestId) => this.#answerDeletedTeammateRequest(agent, requestId), {
+            discard: true,
+          }),
       },
     });
     this.#tools = new OpenBotToolRouter({
@@ -3163,8 +3168,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         updateAgent: (input, initiatingAgentId) =>
           this.updateAgent(input, initiatingAgentId).pipe(toToolOperationFailed),
         setAvatar: (agentId, image) => this.setAvatar(agentId, image).pipe(toToolOperationFailed),
-        ensureAgentDeletable: (agentId) => this.ensureAgentDeletable(agentId).pipe(toToolOperationFailed),
-        deleteAgent: (agentId) => this.#deleteAgentAndPlaces(agentId).pipe(toToolOperationFailed),
+        ensureAgentDeletable: (agentId) => this.ensureAgentDeletable(agentId, true).pipe(toToolOperationFailed),
+        deleteAgent: (agentId) => this.#deleteAgentAndPlaces(agentId, "delete", true).pipe(toToolOperationFailed),
         enabledMcpServers: (agentId) => this.enabledMcpServers(agentId),
         computerUseMissingPermissions: () => options.computerUseMissingPermissions?.() ?? [],
         emitError: (code, error, agentId) => this.#emitError(code, error, agentId),
@@ -7340,21 +7345,67 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#removal.deleting().has(agentId);
   }
 
-  ensureAgentDeletable(agentId: string): Effect.Effect<void, AgentLifecycleFailed> {
+  ensureAgentDeletable(agentId: string, stopWork = false): Effect.Effect<void, AgentLifecycleFailed> {
     return this.#removal
-      .ensureDeletable(agentId)
+      .ensureDeletable(agentId, stopWork)
       .pipe(Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "deleteAgent", cause: failure.cause })));
   }
 
   deleteAgent(
     agentId: string,
     providerHistory: ProviderHistoryChoice = "delete",
+    stopWork = false,
   ): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#removal.delete(agentId, providerHistory).pipe(
+    return this.#removal.delete(agentId, providerHistory, stopWork).pipe(
       Effect.tap(() => Effect.sync(() => this.followUps.reconcile())),
       Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "deleteAgent", cause: failure.cause })),
       Effect.andThen(this.#removeAgentMemoryApps(agentId)),
     );
+  }
+
+  #stopTurnsForDelete(agentId: string, stopped: Set<string>): void {
+    for (const [id, { activeTurnId: turnId, threadId }] of this.#conversation.activeSnapshots()) {
+      if (id !== agentId || !turnId || stopped.has(turnId)) continue;
+      if (this.#conversation.channelForThread(threadId) !== null) continue;
+      stopped.add(turnId);
+      const executionThreadId = threadId && this.#conversation.isExecutionThread(threadId) ? threadId : undefined;
+      const taskId = executionThreadId ? this.#tasks.taskForThread(executionThreadId) : null;
+      if (taskId) this.#tasks.markStopped(taskId, turnId, false);
+      Effect.runFork(
+        this.interrupt(agentId, turnId, executionThreadId, { dropsQueued: true }).pipe(
+          Effect.catch((failure) =>
+            Effect.sync(() =>
+              logger.warn("Could not stop a turn of an agent before its delete.", { agentId, error: failure.cause }),
+            ),
+          ),
+          Effect.forkIn(this.#scope, { startImmediately: true }),
+        ),
+      );
+    }
+  }
+
+  #answerDeletedTeammateRequest(agent: Pick<AgentSummary, "id" | "name">, requestId: string): Effect.Effect<void> {
+    return this.#mailbox
+      .answerDeletedTeammateRequest(
+        agent,
+        requestId,
+        (taskId) => this.#tasks.threadId(taskId) !== null,
+        (id) => this.#store.has(id) && !this.#removal.deleting().has(id),
+      )
+      .pipe(
+        Effect.match({
+          onFailure: (failure) =>
+            logger.warn("Could not tell an agent that its teammate is deleted.", {
+              agentId: agent.id,
+              error: failure.cause,
+            }),
+          onSuccess: (requesterId) => {
+            if (!requesterId) return;
+            this.#mailboxSync.emitQueue(requesterId);
+            this.#drain.scheduleDrain(requesterId);
+          },
+        }),
+      );
   }
 
   #removeAgentMemoryApps(agentId: string): Effect.Effect<void> {
@@ -7380,9 +7431,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #deleteAgentAndPlaces(
     agentId: string,
-    providerHistory: ProviderHistoryChoice = "delete",
+    providerHistory: ProviderHistoryChoice,
+    stopWork: boolean,
   ): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.deleteAgent(agentId, providerHistory).pipe(
+    return this.deleteAgent(agentId, providerHistory, stopWork).pipe(
       Effect.andThen(() =>
         Effect.all([
           this.#sidebarLayout?.removeAgent(agentId) ?? Effect.void,
@@ -7408,8 +7460,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ? Effect.void
         : Effect.forEach(
             this.#removal.heldFoldersReleased(),
-            ({ agentId, providerHistory }) =>
-              this.#deleteAgentAndPlaces(agentId, providerHistory).pipe(
+            ({ agentId, providerHistory, stopWork }) =>
+              this.#deleteAgentAndPlaces(agentId, providerHistory, stopWork).pipe(
                 Effect.catch((failure) =>
                   Effect.sync(() => this.#emitError("agent_delete_failed", failure.cause, agentId)),
                 ),

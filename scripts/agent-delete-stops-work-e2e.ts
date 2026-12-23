@@ -1,0 +1,386 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
+import { getString, isRecord } from "../src/backend/protocol";
+import { completeLines } from "./complete-lines";
+import { idleAgentBrowser as browser } from "./provider-fakes/host";
+
+const OUT = resolve(import.meta.dirname, "../.openbot-build/agent-delete-stops-work-e2e");
+const PERSON = { id: "owner-e2e", name: "Owner" };
+const root = await mkdtemp(join(tmpdir(), "openbot-delete-stops-work-"));
+const userData = join(root, "user-data");
+const home = join(root, "home");
+const logPath = join(root, "protocol.jsonl");
+const silentStartPath = `${logPath}.silent-start`;
+const fakeCodex = join(root, "codex");
+
+process.env.HOME = home;
+process.env.CODEX_HOME = join(home, ".codex");
+process.env.OPENBOT_CODEX_PATH = fakeCodex;
+process.env.OPENBOT_FAKE_CODEX_LOG = logPath;
+mkdirSync(home, { recursive: true });
+writeFileSync(logPath, "");
+
+const { AgentService } = await import("../src/backend/agent-service");
+const { AgentStore } = await import("../src/backend/agent-store");
+const { runCauseEffect } = await import("../src/backend/effect-boundary");
+const { MailboxStore } = await import("../src/backend/mailbox-store");
+const { OpenBotDatabase } = await import("../src/backend/openbot-database");
+
+const FAKE_CODEX = `#!/usr/bin/env node
+const fs = require("node:fs");
+if (process.argv.includes("--version")) {
+  process.stdout.write("codex-cli 0.178.0\\n");
+  process.exit(0);
+}
+const logPath = process.env.OPENBOT_FAKE_CODEX_LOG;
+const log = (entry) => fs.appendFileSync(logPath, JSON.stringify(entry) + "\\n");
+const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
+const held = new Set();
+const waitingStarts = new Set();
+let buffer = "";
+let threads = 0;
+let turns = 0;
+process.stdout.on("error", (error) => { if (error.code === "EPIPE") process.exit(0); throw error; });
+const write = (...messages) => process.stdout.write(messages.map((message) => JSON.stringify(message) + "\\n").join(""));
+const endTurn = (threadId, turnId, status) => ({ method: "turn/completed", params: { threadId, turn: { id: turnId, status } } });
+const answer = (message) => {
+  const params = message.params || {};
+  const reply = (result) => write({ id: message.id, result });
+  switch (message.method) {
+    case "account/read": return reply({ account: { type: "chatgpt", email: "codex@example.com" } });
+    case "account/rateLimits/read": return reply({ rateLimits: { limitId: "codex", primary: null, secondary: null }, rateLimitsByLimitId: null });
+    case "model/list": return reply({ data: [{ model: "gpt-5.5", displayName: "GPT-5.5" }] });
+    case "plugin/list": return reply({ marketplaces: [] });
+    case "config/read": return reply(config);
+    case "thread/start":
+    case "thread/resume": return reply({ thread: { id: message.method === "thread/start" ? "thread-" + process.pid + "-" + (++threads) : params.threadId, turns: [] } });
+    case "thread/backgroundTerminals/list":
+    case "thread/turns/list":
+    case "thread/items/list": return reply({ data: [], nextCursor: null });
+    case "thread/read": return reply({ thread: { id: params.threadId, turns: [] } });
+    case "thread/unsubscribe": return reply({ status: "Unsubscribed" });
+    case "initialize":
+    case "config/batchWrite":
+    case "thread/name/set":
+    case "thread/archive": return reply({});
+    case "turn/start": {
+      if (fs.existsSync(logPath + ".silent-start")) {
+        if (!waitingStarts.has(message.id)) log({ waits: "start" });
+        waitingStarts.add(message.id);
+        return void setTimeout(() => answer(message), 25);
+      }
+      const turnId = "turn-" + process.pid + "-" + (++turns);
+      const threadId = params.threadId;
+      const text = (params.input || []).filter((part) => part.type === "text").map((part) => part.text).join("\\n");
+      const work = (text.match(/HOLD-[A-Z0-9]+/g) || []).at(-1);
+      const user = { type: "userMessage", id: "user-" + turnId, content: params.input };
+      log({ started: work || "answered", threadId, turnId });
+      write(
+        { id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } },
+        { method: "turn/started", params: { threadId, turn: { id: turnId } } },
+        { method: "item/started", params: { threadId, turnId, item: user } },
+        { method: "item/completed", params: { threadId, turnId, item: user } },
+      );
+      if (work) return void held.add(turnId);
+      const item = { type: "agentMessage", id: "message-" + turnId, text: "Noted.", phase: "final_answer" };
+      return write({ method: "item/completed", params: { threadId, turnId, item } }, endTurn(threadId, turnId, "completed"));
+    }
+    case "turn/interrupt": {
+      reply({});
+      log({ stopped: params.turnId });
+      if (held.delete(params.turnId)) write(endTurn(params.threadId, params.turnId, "interrupted"));
+      return;
+    }
+    default:
+      return write({ id: message.id, error: { code: -32601, message: "Method not found: " + message.method } });
+  }
+};
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => {
+  buffer += chunk;
+  for (let newline = buffer.indexOf("\\n"); newline >= 0; newline = buffer.indexOf("\\n")) {
+    const text = buffer.slice(0, newline);
+    buffer = buffer.slice(newline + 1);
+    if (!text) continue;
+    const message = JSON.parse(text);
+    if (message.method && message.id !== undefined) answer(message);
+  }
+});
+`;
+
+const report: { checks: { name: string; passed: boolean; detail?: string }[]; passed: boolean; error?: string } = {
+  checks: [],
+  passed: false,
+};
+
+function pass(name: string, condition: boolean, detail?: string) {
+  report.checks.push({ name, passed: condition, ...(condition || detail === undefined ? {} : { detail }) });
+  assert.ok(condition, `${name}${detail ? `: ${detail}` : ""}`);
+}
+
+async function waitFor<T>(label: string, read: () => T | null | undefined | false, timeoutMs = 20_000): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = read();
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}.`);
+    await new Promise((done) => setTimeout(done, 25));
+  }
+}
+
+function protocol(field: "started" | "stopped" | "waits"): { value: string; turnId: string | null }[] {
+  return completeLines(readFileSync(logPath, "utf8"))
+    .filter(Boolean)
+    .map((line): unknown => JSON.parse(line))
+    .filter(isRecord)
+    .flatMap((entry) => {
+      const value = getString(entry, field);
+      return value ? [{ value, turnId: getString(entry, "turnId") }] : [];
+    });
+}
+
+const turnOf = (work: string) => protocol("started").find((entry) => entry.value === work)?.turnId;
+const wasStopped = (work: string) => protocol("stopped").some((entry) => entry.value === turnOf(work));
+
+await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
+const database = new OpenBotDatabase(userData);
+const store = new AgentStore(userData, home, database);
+const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+const agents = new AgentService({
+  store,
+  mailbox,
+  browser,
+  preferredProvider: "codex",
+  offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
+  busyMessageMode: () => "queue",
+});
+
+const exists = (agentId: string) => agents.listAgents().some((agent) => agent.id === agentId);
+
+async function createAgent(name: string): Promise<string> {
+  const agent = await runCauseEffect(
+    agents.createAgentProfile({ name, description: name, avatarSeed: name.toLowerCase(), avatarHue: null }),
+  );
+  return agent.id;
+}
+
+async function startHeld(agentId: string, work: string): Promise<void> {
+  await runCauseEffect(agents.sendMessage({ agentId, text: work }));
+  await waitFor(`${work} to run`, () => turnOf(work));
+}
+
+async function sendWithoutStart(agentId: string, text: string): Promise<void> {
+  const waiting = protocol("waits").length;
+  await writeFile(silentStartPath, "");
+  await runCauseEffect(agents.sendMessage({ agentId, text }));
+  await waitFor(`${text} to wait for its start`, () => protocol("waits").length > waiting);
+}
+
+async function refusal(work: Promise<unknown>): Promise<string> {
+  return work.then(
+    () => "no refusal",
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  );
+}
+
+async function createChannel(name: string, members: string[]): Promise<string> {
+  const channelId = randomUUID();
+  await runCauseEffect(
+    agents.channels.command(
+      {
+        type: "save",
+        operationId: randomUUID(),
+        channelId,
+        draft: {
+          name,
+          title: "",
+          instructions: "",
+          members: members.map((agentId) => ({ agentId })),
+          leadAgentId: members[0] ?? null,
+        },
+      },
+      PERSON,
+    ),
+  );
+  return channelId;
+}
+
+async function sendToChannel(channelId: string, text: string, recipientAgentId: string): Promise<void> {
+  await runCauseEffect(
+    agents.channels.command(
+      {
+        type: "send",
+        operationId: randomUUID(),
+        channelId,
+        text,
+        recipientAgentId,
+        replyToMessageId: null,
+        attachmentDraftIds: [],
+      },
+      PERSON,
+    ),
+  );
+}
+
+async function ask(senderId: string, recipientId: string, text: string): Promise<string> {
+  const receipt = await runCauseEffect(
+    mailbox.enqueue({
+      sender: { kind: "agent", agentId: senderId },
+      recipientAgentIds: [recipientId],
+      text,
+      replyToMessageId: null,
+      expectsReply: true,
+    }),
+  );
+  const [delivery] = receipt.deliveries;
+  const messageId = delivery && mailbox.getDelivery(delivery.id)?.delivery.messageId;
+  assert.ok(messageId, "The request has no message id.");
+  return messageId;
+}
+
+const answersTo = (recipientId: string, requestId: string) =>
+  mailbox.listQueue(recipientId).deliveries.filter((delivery) => delivery.replyToMessageId === requestId);
+
+const STOP_FIRST = sourceText("error.agent.stopBeforeDelete");
+
+try {
+  await runCauseEffect(agents.initialize());
+  const chief = await createAgent("Chief");
+
+  const builder = await createAgent("Builder");
+  await startHeld(builder, "HOLD-MAIN");
+  await runCauseEffect(agents.startTask({ agentId: builder, text: "HOLD-THREAD" }));
+  await waitFor("HOLD-THREAD to run", () => turnOf("HOLD-THREAD"));
+  const channelId = await createChannel("Launch", [builder, chief]);
+  await sendToChannel(channelId, "HOLD-CHANNEL", builder);
+  await waitFor("HOLD-CHANNEL to run", () => turnOf("HOLD-CHANNEL"));
+  await sendToChannel(channelId, "HOLD-CHIEF", chief);
+  await waitFor("HOLD-CHIEF to run", () => turnOf("HOLD-CHIEF"));
+  const connection = agents.messaging.store.ensureConnection("slack", "workspace-e2e", "Workspace");
+  const received = await runCauseEffect(
+    agents.messaging.receive({
+      connectionId: connection.connectionId,
+      agentId: builder,
+      platformChannelId: "channel-e2e",
+      threadKey: "thread-e2e",
+      isDirect: true,
+      title: "Slack",
+      text: "HOLD-SLACK",
+      sourcePaths: [],
+      idempotencyKey: "slack-e2e-1",
+      origin: {
+        platformMessageId: "slack-message-1",
+        authorId: "slack-author",
+        authorName: "Ada",
+      },
+    }),
+  );
+  assert.equal(received.status, "queued", JSON.stringify(received));
+  await waitFor("HOLD-SLACK to run", () => turnOf("HOLD-SLACK"));
+  await runCauseEffect(agents.sendMessage({ agentId: builder, text: "HOLD-LATER" }));
+  const requestId = await ask(chief, builder, "Build the page.");
+  const works = ["HOLD-MAIN", "HOLD-THREAD", "HOLD-CHANNEL", "HOLD-SLACK"];
+
+  const olderClient = await refusal(runCauseEffect(agents.deleteAgent(builder)));
+  pass(
+    "A delete without the new choice refuses a busy agent and stops nothing",
+    olderClient === STOP_FIRST && exists(builder) && works.every((work) => !wasStopped(work)),
+    olderClient,
+  );
+  await runCauseEffect(agents.ensureAgentDeletable(builder, true));
+  pass(
+    "The check before the approval card stops nothing",
+    works.every((work) => !wasStopped(work)),
+  );
+
+  const startedAt = Date.now();
+  await runCauseEffect(agents.deleteAgent(builder, "delete", true));
+  const tookMs = Date.now() - startedAt;
+  pass("The delete removes an agent that works in every place", !exists(builder) && tookMs < 20_000, `${tookMs} ms`);
+  for (const work of works) pass(`The delete stopped ${work}`, wasStopped(work));
+  pass("The waiting message of the deleted agent never ran", turnOf("HOLD-LATER") === undefined);
+  pass("The work of another agent in the same channel continues", !wasStopped("HOLD-CHIEF"));
+
+  const [task] = agents.channels.store.tasks(channelId).filter((candidate) => candidate.ownerAgentId === builder);
+  pass(
+    "The channel task of the deleted agent waits as stopped",
+    task?.state === "paused" && task.error === sourceText("error.backend.channelTaskStopped"),
+    JSON.stringify(task),
+  );
+  assert.ok(task);
+  await runCauseEffect(
+    agents.channels.command(
+      { type: "reassign", operationId: randomUUID(), channelId, taskId: task.id, recipientAgentId: chief },
+      PERSON,
+    ),
+  );
+  const reassigned = agents.channels.store.tasks(channelId).find((candidate) => candidate.id === task.id);
+  pass(
+    "A person can give the stopped channel task to another agent",
+    reassigned?.ownerAgentId === chief && reassigned.state !== "paused",
+    JSON.stringify(reassigned),
+  );
+
+  const [note] = await waitFor("the note to the asking agent", () => {
+    const answers = answersTo(chief, requestId);
+    return answers.length > 0 && answers;
+  });
+  pass(
+    "The agent that waits for an answer gets one note that names the deleted agent",
+    answersTo(chief, requestId).length === 1 && Boolean(note?.text.includes("a person deleted the agent Builder")),
+    JSON.stringify(note),
+  );
+  await waitFor("the asking agent to read the note", () => answersTo(chief, requestId)[0]?.status === "completed");
+
+  const late = await createAgent("Late");
+  await sendWithoutStart(late, "HOLD-LATE");
+  const lateDelete = runCauseEffect(agents.deleteAgent(late, "delete", true));
+  assert.ok(agents.isDeletingAgent(late));
+  rmSync(silentStartPath);
+  await lateDelete;
+  pass("A turn that starts during the delete is stopped too", !exists(late) && wasStopped("HOLD-LATE"));
+
+  const stubborn = await createAgent("Stubborn");
+  await sendWithoutStart(stubborn, "HOLD-STUBBORN");
+  await runCauseEffect(agents.sendMessage({ agentId: stubborn, text: "HOLD-AFTER" }));
+  const stubbornRequest = await ask(chief, stubborn, "Listen.");
+  const failedStop = await refusal(runCauseEffect(agents.deleteAgent(stubborn, "delete", true)));
+  const kept = mailbox.listQueue(stubborn).deliveries.filter((delivery) => delivery.status === "queued");
+  pass(
+    "Work that does not end in time keeps the agent, its waiting messages and today's error",
+    failedStop === STOP_FIRST &&
+      exists(stubborn) &&
+      kept.length === 2 &&
+      answersTo(chief, stubbornRequest).length === 0,
+    JSON.stringify({ failedStop, kept: kept.map((delivery) => delivery.text) }),
+  );
+  rmSync(silentStartPath);
+  await waitFor("the kept work to run", () => turnOf("HOLD-STUBBORN"));
+  await runCauseEffect(agents.deleteAgent(stubborn, "delete", true));
+  pass("A second delete removes the agent", !exists(stubborn) && wasStopped("HOLD-STUBBORN"));
+
+  const idle = await createAgent("Idle");
+  await runCauseEffect(agents.deleteAgent(idle, "delete", true));
+  pass("An idle agent is deleted", !exists(idle));
+
+  report.passed = true;
+} catch (error) {
+  report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  process.exitCode = 1;
+} finally {
+  await runCauseEffect(agents.stop()).catch(() => {});
+  database.close();
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  await rm(root, { recursive: true, force: true });
+  process.stdout.write(`${report.passed ? "PASS" : "FAIL"} ${join(OUT, "report.json")}\n`);
+  for (const check of report.checks) process.stdout.write(`${check.passed ? "ok  " : "FAIL"} ${check.name}\n`);
+  if (report.error) process.stdout.write(`${report.error}\n`);
+}
+process.exit();

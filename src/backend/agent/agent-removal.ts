@@ -30,6 +30,12 @@ import type { AgentBrowserHost, TurnLifecycle } from "./turn-lifecycle";
 
 export type ProviderHistoryChoice = "delete" | "keep";
 
+interface HeldDelete {
+  agentId: string;
+  providerHistory: ProviderHistoryChoice;
+  stopWork: boolean;
+}
+
 export interface AgentRemovalHooks {
   emit(event: AgentEvent): void;
   listAgents(): AgentSummary[];
@@ -45,6 +51,8 @@ export interface AgentRemovalHooks {
   sessionHistoryClient(provider: AgentProvider): Effect.Effect<AgentClient | null>;
   usageLimitHolds(agentId: string): boolean;
   settleModelMoves(agentId: string): Effect.Effect<void>;
+  stopTurns(agentId: string, stopped: Set<string>): void;
+  answerRequests(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): Effect.Effect<void>;
 }
 
 export interface AgentRemovalOptions {
@@ -71,11 +79,12 @@ export interface AgentRemovalOptions {
 }
 
 const WORK_SETTLE_WAIT_MS = 30_000;
+const WORK_STOP_POLL_MS = 100;
 const PROVIDER_STEP_WAIT_MS = 15_000;
 
 export class AgentRemoval {
   readonly #deleting = new Set<string>();
-  readonly #heldFolders = new Map<string, ProviderHistoryChoice>();
+  readonly #heldFolders = new Map<string, Omit<HeldDelete, "agentId">>();
   readonly #store: AgentStore;
   readonly #mailbox: MailboxStore;
   readonly #conversation: ConversationRuntime;
@@ -118,25 +127,31 @@ export class AgentRemoval {
     return this.#deleting;
   }
 
-  heldFoldersReleased(): Array<{ agentId: string; providerHistory: ProviderHistoryChoice }> {
+  heldFoldersReleased(): HeldDelete[] {
     if (this.#heldFolders.size === 0) return [];
     const listed = new Set(this.#store.list().map((agent) => agent.id));
     for (const agentId of this.#heldFolders.keys()) if (!listed.has(agentId)) this.#heldFolders.delete(agentId);
     return [...this.#heldFolders]
       .filter(([agentId]) => !this.#deleting.has(agentId) && !this.#hooks.folderHeld(agentId))
-      .map(([agentId, providerHistory]) => ({ agentId, providerHistory }));
+      .map(([agentId, choices]) => ({ agentId, ...choices }));
   }
 
-  readonly ensureDeletable = Effect.fn("AgentRemoval.ensureDeletable")(function* (this: AgentRemoval, agentId: string) {
-    yield* removalStep(() => this.#deletable(agentId));
+  readonly ensureDeletable = Effect.fn("AgentRemoval.ensureDeletable")(function* (
+    this: AgentRemoval,
+    agentId: string,
+    stopWork: boolean,
+  ) {
+    yield* removalStep(() => this.#deletable(agentId, stopWork));
   });
 
   readonly #deleteAgent = Effect.fn("AgentRemoval.delete")(function* (
     this: AgentRemoval,
     agentId: string,
     providerHistory: ProviderHistoryChoice,
+    stopWork: boolean,
   ) {
-    const agent = yield* removalStep(() => this.#deletable(agentId));
+    const agent = yield* removalStep(() => this.#deletable(agentId, stopWork));
+    const requestIds = stopWork ? this.#mailbox.openTeammateRequests(agentId) : [];
     yield* Effect.acquireUseRelease(
       removalStep(() => {
         this.#hooks.cancelPlan(agentId);
@@ -147,11 +162,12 @@ export class AgentRemoval {
       }),
       ({ wasPending }) =>
         Effect.gen({ self: this }, function* () {
-          yield* this.#settleWork(agentId);
+          yield* this.#settleWork(agentId, stopWork);
           const current = yield* removalStep(() => {
-            this.#assertIdle(agentId);
+            this.#assertIdle(agentId, stopWork);
             return this.#store.list().find((entry) => entry.id === agentId) ?? agent;
           });
+          if (current) yield* this.#hooks.answerRequests(current, requestIds);
           yield* removalStep(() => this.#routines.arm());
           yield* this.deleteData(current ?? { id: agentId, threadId: null }, "delete", providerHistory);
           yield* removalStep(() => {
@@ -171,8 +187,12 @@ export class AgentRemoval {
     );
   }, Effect.uninterruptible);
 
-  delete(agentId: string, providerHistory: ProviderHistoryChoice = "delete"): Effect.Effect<void, AgentRemovalFailed> {
-    return this.#deleteAgent(agentId, providerHistory).pipe(
+  delete(
+    agentId: string,
+    providerHistory: ProviderHistoryChoice = "delete",
+    stopWork = false,
+  ): Effect.Effect<void, AgentRemovalFailed> {
+    return this.#deleteAgent(agentId, providerHistory, stopWork).pipe(
       Effect.mapError((failure) =>
         isFolderInUse(failure)
           ? new AgentRemovalFailed({ cause: new AgentDeleteScheduled(sourceText("error.agent.deleteWhenFolderFree")) })
@@ -181,20 +201,36 @@ export class AgentRemoval {
       Effect.onExit((exit) =>
         Effect.sync(() => {
           if (Exit.isFailure(exit) && Option.exists(Cause.findErrorOption(exit.cause), isFolderInUse))
-            this.#heldFolders.set(agentId, providerHistory);
+            this.#heldFolders.set(agentId, { providerHistory, stopWork });
           else this.#heldFolders.delete(agentId);
         }),
       ),
     );
   }
 
-  #settleWork(agentId: string): Effect.Effect<void, AgentRemovalFailed> {
-    return Effect.interruptible(
-      Effect.andThen(
-        this.#drain.taskFor(agentId)?.pipe(Effect.ignore) ?? Effect.void,
-        this.#hooks.settleModelMoves(agentId),
-      ),
-    ).pipe(
+  readonly #stopWork = Effect.fn("AgentRemoval.stopWork")(function* (this: AgentRemoval, agentId: string) {
+    const channelTasks = yield* Effect.forkDetach(this.#channels.stopAgentTasks(agentId), { startImmediately: true });
+    const stopped = new Set<string>();
+    while (this.#working(agentId) || this.#drain.taskFor(agentId)) {
+      this.#hooks.stopTurns(agentId, stopped);
+      yield* Effect.sleep(WORK_STOP_POLL_MS);
+    }
+    yield* Fiber.join(channelTasks).pipe(
+      Effect.mapError((failure) => {
+        this.#logger.warn("Could not stop the channel tasks of an agent before its delete.", {
+          agentId,
+          error: failure.cause,
+        });
+        return new AgentRemovalFailed({ cause: new Error(sourceText("error.agent.stopBeforeDelete")) });
+      }),
+    );
+  });
+
+  #settleWork(agentId: string, stopWork: boolean): Effect.Effect<void, AgentRemovalFailed> {
+    const settled = stopWork
+      ? this.#stopWork(agentId)
+      : (this.#drain.taskFor(agentId)?.pipe(Effect.ignore) ?? Effect.void);
+    return Effect.interruptible(Effect.andThen(settled, this.#hooks.settleModelMoves(agentId))).pipe(
       Effect.timeoutOrElse({
         duration: WORK_SETTLE_WAIT_MS,
         orElse: () =>
@@ -271,24 +307,28 @@ export class AgentRemoval {
     logKeptSessionHistory(this.#logger, outcomes);
   });
 
-  #deletable(agentId: string): AgentSummary | undefined {
+  #deletable(agentId: string, stopWork: boolean): AgentSummary | undefined {
     if (this.#deleting.has(agentId)) throw new Error(sourceText("error.agent.deletionBusy"));
     const agent = this.#store.agentForDeletion(agentId);
-    this.#assertIdle(agentId);
+    if (!stopWork) this.#assertIdle(agentId, false);
     return agent;
   }
 
-  #assertIdle(agentId: string): void {
-    const pendingWork = this.#hooks.usageLimitHolds(agentId)
-      ? this.#mailbox.hasStartedDelivery(agentId) || this.#channels.queueHold(agentId) !== null
-      : this.#mailbox.hasUnfinishedDelivery(agentId);
-    if (
-      pendingWork ||
-      this.#conversation.anyWorkingSnapshot(agentId)?.activeTurnId ||
+  #working(agentId: string): boolean {
+    return (
+      this.#mailbox.hasStartedDelivery(agentId) ||
+      Boolean(this.#conversation.anyWorkingSnapshot(agentId)?.activeTurnId) ||
       this.#compaction.heldThreads(agentId).length > 0
-    ) {
-      throw new Error(sourceText("error.agent.stopBeforeDelete"));
-    }
+    );
+  }
+
+  #assertIdle(agentId: string, deletesQueue: boolean): void {
+    const queued =
+      !deletesQueue &&
+      (this.#hooks.usageLimitHolds(agentId)
+        ? this.#channels.queueHold(agentId) !== null
+        : this.#mailbox.hasUnfinishedDelivery(agentId));
+    if (queued || this.#working(agentId)) throw new Error(sourceText("error.agent.stopBeforeDelete"));
   }
 
   readonly deleteData = Effect.fn("AgentRemoval.deleteData")(function* (

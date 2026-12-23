@@ -60,6 +60,8 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "تعذّر على الخادم إكمال هذا الإجراء. حاول مرة أخرى.",
   "mobile.agent.menu.deleteTitle": "هل تريد حذف {name}؟",
   "mobile.agent.menu.deleteBody": "يؤدي هذا إلى إزالة الوكيل من هذا الخادم.",
+  "mobile.agent.menu.deleteBodyStopsWork":
+    "يؤدي هذا إلى إزالة الوكيل من هذا الخادم. يتوقف عمله الجاري وتُحذف رسائله المنتظرة.",
   "mobile.agent.menu.markRead": "تعليم كمقروء",
   "mobile.agent.menu.markUnread": "تعليم كغير مقروء",
   "mobile.agent.menu.mute": "كتم",

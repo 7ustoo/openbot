@@ -4,6 +4,7 @@ import { type Href, Link, router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useUniwind } from "uniwind";
+import { agentDeleteBodyKey } from "@/features/agents/components/agent-delete-body";
 import { useChatFolderPin } from "@/features/agents/components/use-chat-folder-pin";
 import { useChatPinToggle } from "@/features/agents/components/use-chat-pin-toggle";
 import { useChatSectionMenu } from "@/features/agents/components/use-chat-section-menu";
@@ -83,7 +84,7 @@ function useAgentMenuActions(agent: AgentMenuTarget, sectionMenuMounted = true) 
   const handleCopyId = useCallback(() => copyWithHaptic(agentId), [agentId]);
 
   const handleDelete = useCallback(() => {
-    showConfirmSheet(t("mobile.agent.menu.deleteTitle", { name }), t("mobile.agent.menu.deleteBody"), [
+    showConfirmSheet(t("mobile.agent.menu.deleteTitle", { name }), t(agentDeleteBodyKey(workspace(), serverId)), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("common.delete"),
@@ -93,7 +94,7 @@ function useAgentMenuActions(agent: AgentMenuTarget, sectionMenuMounted = true) 
         },
       },
     ]);
-  }, [t, name, runAgentAction]);
+  }, [t, name, runAgentAction, workspace, serverId]);
 
   const handleRead = useCallback(() => {
     if (isUnread) workspace().markAgentRead(agentId);

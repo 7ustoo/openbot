@@ -60,6 +60,8 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "השרת לא הצליח להשלים את הפעולה הזאת. יש לנסות שוב.",
   "mobile.agent.menu.deleteTitle": "למחוק את {name}?",
   "mobile.agent.menu.deleteBody": "הפעולה מסירה את הסוכן מהשרת הזה.",
+  "mobile.agent.menu.deleteBodyStopsWork":
+    "הפעולה מסירה את הסוכן מהשרת הזה. העבודה שהוא מבצע כעת נעצרת, וההודעות הממתינות שלו נמחקות.",
   "mobile.agent.menu.markRead": "סימון כנקרא",
   "mobile.agent.menu.markUnread": "סימון כלא נקרא",
   "mobile.agent.menu.mute": "השתקה",
