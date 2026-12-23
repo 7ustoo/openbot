@@ -864,6 +864,7 @@ export interface AttentionRegistryOptions {
   messagingThread?(threadId: string): boolean;
   messagingRequestTurn?(agentId: string, turnId: string): boolean;
   approvalChatThread?(agentId: string, threadId: string, beforeStart: boolean): string;
+  startsMessage?(agentId: string): boolean;
   emit(event: AgentEvent): void;
   emitError(code: string, error: unknown, agentId?: string): void;
   emitRuntimeSnapshot(): void;
@@ -921,6 +922,7 @@ export class AttentionRegistry {
   readonly #messagingThread: (threadId: string) => boolean;
   readonly #messagingRequestTurn: (agentId: string, turnId: string) => boolean;
   readonly #approvalChatThread: (agentId: string, threadId: string, beforeStart: boolean) => string;
+  readonly #startsMessage: (agentId: string) => boolean;
   readonly #emit: (event: AgentEvent) => void;
   readonly #emitError: (code: string, error: unknown, agentId?: string) => void;
   readonly #emitRuntimeSnapshot: () => void;
@@ -944,7 +946,7 @@ export class AttentionRegistry {
   readonly #takeoverRecoveryLimitMs: number;
   readonly #prompts = new Map<RequestId, PendingPrompt>();
   readonly #closedQuestions = new Map<string, string[]>();
-  readonly #withdrawnStarts = new Map<string, number>();
+  readonly #withdrawnStarts = new Set<{ agentId: string; owns: (threadId: string) => boolean }>();
   readonly #startQuestionWaits = new Map<string, Set<() => void>>();
   readonly #approvals = new Map<RequestId, PendingApproval>();
   readonly #requestAllowances = new Set<string>();
@@ -974,6 +976,7 @@ export class AttentionRegistry {
     this.#messagingThread = options.messagingThread ?? (() => false);
     this.#messagingRequestTurn = options.messagingRequestTurn ?? (() => false);
     this.#approvalChatThread = options.approvalChatThread ?? ((_agentId, threadId) => threadId);
+    this.#startsMessage = options.startsMessage ?? (() => true);
     this.#emit = options.emit;
     this.#emitError = options.emitError;
     this.#emitRuntimeSnapshot = options.emitRuntimeSnapshot;
@@ -1189,20 +1192,27 @@ export class AttentionRegistry {
     });
   }
 
-  withdrawStartQuestions<A, E>(agentId: string, startEnds: Effect.Effect<A, E>): Effect.Effect<A, E> {
+  withdrawStartQuestions<A, E>(
+    agentId: string,
+    startEnds: Effect.Effect<A, E>,
+    owns: (threadId: string) => boolean = () => true,
+  ): Effect.Effect<A, E> {
+    const withdrawn = { agentId, owns };
     return Effect.acquireUseRelease(
       Effect.sync(() => {
-        this.#withdrawnStarts.set(agentId, (this.#withdrawnStarts.get(agentId) ?? 0) + 1);
+        this.#withdrawnStarts.add(withdrawn);
         for (const [requestId, pending] of this.#approvals)
-          if (pending.approval.agentId === agentId && asksBeforeStart(pending.params))
+          if (
+            pending.approval.agentId === agentId &&
+            asksBeforeStart(pending.params) &&
+            owns(pending.executionThreadId)
+          )
             this.#dismissApproval(requestId, pending);
       }),
       () => startEnds,
       () =>
         Effect.sync(() => {
-          const waits = (this.#withdrawnStarts.get(agentId) ?? 1) - 1;
-          if (waits > 0) this.#withdrawnStarts.set(agentId, waits);
-          else this.#withdrawnStarts.delete(agentId);
+          this.#withdrawnStarts.delete(withdrawn);
         }),
     );
   }
@@ -2037,9 +2047,16 @@ export class AttentionRegistry {
     };
     const appTool = getString(request.params, "appTool") ?? undefined;
     if (this.#answerWithoutAsking(client, request, approval, appTool)) return;
-    if (asksBeforeStart(request.params) && this.#withdrawnStarts.has(agentId)) {
-      withdrawStartQuestion(client, request.id);
-      return;
+    if (asksBeforeStart(request.params)) {
+      if (!this.#startsMessage(agentId)) {
+        client.respond(request.id, approvalReply(request.method, request.params, "decline", ""));
+        return;
+      }
+      const { threadId: chat } = approval;
+      if ([...this.#withdrawnStarts].some((withdrawn) => withdrawn.agentId === agentId && withdrawn.owns(chat))) {
+        withdrawStartQuestion(client, request.id);
+        return;
+      }
     }
     this.#holdApproval({
       client,

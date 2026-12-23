@@ -183,7 +183,11 @@ export interface DrainHooks {
   waitsForPersonInTurn(agentId: string, turnId: string): boolean;
   startQuestionChats(agentId: string): readonly string[];
   startQuestionOpen(agentId: string): Effect.Effect<void>;
-  withdrawStartQuestions<A, E>(agentId: string, startEnds: Effect.Effect<A, E>): Effect.Effect<A, E>;
+  withdrawStartQuestions<A, E>(
+    agentId: string,
+    startEnds: Effect.Effect<A, E>,
+    owns?: (threadId: string) => boolean,
+  ): Effect.Effect<A, E>;
 }
 
 export interface TaskLanes {
@@ -894,6 +898,14 @@ export class DrainScheduler {
   endStarts(agentId: string): Effect.Effect<void, DeliveryStartFailed> | undefined {
     const task = this.taskFor(agentId);
     return task && this.#hooks.withdrawStartQuestions(agentId, task);
+  }
+
+  endQuestionedStart(agentId: string, taskId: string): Effect.Effect<void> {
+    const lane = { agentId, taskId };
+    const owns = (threadId: string) => this.#laneOwnsThread(lane, threadId);
+    const completion = this.#drainTasks.get(laneKey(lane));
+    if (!completion || !this.#hooks.startQuestionChats(agentId).some(owns)) return Effect.void;
+    return this.#hooks.withdrawStartQuestions(agentId, Effect.ignore(Deferred.await(completion)), owns);
   }
 
   startsSettled(agentId: string): Effect.Effect<void> {

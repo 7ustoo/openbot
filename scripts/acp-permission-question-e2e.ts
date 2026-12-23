@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS } from "@openbot/contracts/agent-providers";
-import type { AgentApproval, ConversationSnapshot } from "@openbot/contracts/ipc";
+import type { AgentApproval, ChannelCommand, ConversationSnapshot } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
@@ -465,6 +466,90 @@ async function runHermesModelChanges(): Promise<void> {
         "A routine run must ask one time, in the main chat of its agent.",
       );
     };
+    const settingsAfterDeny = async () => {
+      const agent = await ask.create("Settings", "training");
+      const other = await ask.create("Neighbor", "plain");
+      await ask.answer(await ask.cardOf(agent.id), "decline");
+      await Promise.all([ask.settled(agent.id, 1), ask.settled(other.id, 1)]);
+      const reading = runCauseEffect(ask.agents.readAgentSessionSettings(agent.id)).catch((error: unknown) => error);
+      const changes = Promise.all([
+        runCauseEffect(ask.agents.updateAgent({ agentId: other.id, model: "hermes/openai-codex:long.chat" })),
+        ask.create("Newcomer", "plain"),
+      ]);
+      await within(changes, "model changes of other agents while the settings are read");
+      await within(reading, "the settings read after a denied model");
+      const run = await ask.result(agent.id, "training");
+      report.modelChanges["asks first, settings read after a denied model"] = run;
+      assert.equal(run.approvals.length, 1, "A settings read must not ask the user.");
+      await within(ask.changeModel(agent.id, "plain"), "the change to a different model");
+      await ask.settled(agent.id, 2);
+      assert.equal((await ask.result(agent.id, "plain")).status, "completed");
+    };
+    const stoppedThread = async (action: "stop" | "close") => {
+      const agent = await ask.create(`Thread ${action}`, "plain");
+      await ask.settled(agent.id, 1);
+      await runCauseEffect(ask.agents.updateAgent({ agentId: agent.id, model: `hermes/${fullModel("training")}` }));
+      const task = await runCauseEffect(ask.agents.startTask({ agentId: agent.id, text: "Check the build." }));
+      const card = await ask.cardOf(agent.id);
+      const input = { agentId: agent.id, taskId: task.id };
+      await within(
+        runCauseEffect(action === "stop" ? ask.agents.stopTask(input) : ask.agents.closeTask(input)),
+        `${action} of a thread with an open model card`,
+      );
+      assert.ok(ask.closed.has(card.requestId), `A thread ${action} must close its model card.`);
+      const state = ask.agents.listTasks(agent.id).tasks.find(({ id }) => id === task.id)?.state;
+      assert.equal(state, action === "stop" ? "idle" : "closed");
+      const run = await ask.result(agent.id, "training");
+      report.modelChanges[`asks first, thread ${action} while the card is open`] = run;
+      assert.equal(run.approvals.length, 1, "A stopped thread must not ask again.");
+    };
+    const stoppedChannelTask = async () => {
+      const agent = await ask.create("Channel", "plain");
+      await ask.settled(agent.id, 1);
+      await runCauseEffect(ask.agents.updateAgent({ agentId: agent.id, model: `hermes/${fullModel("training")}` }));
+      const channelId = randomUUID();
+      const command = (input: ChannelCommand) =>
+        runCauseEffect(ask.agents.channels.command(input, { id: "owner", name: "Owner" }));
+      await command({
+        type: "save",
+        operationId: randomUUID(),
+        channelId,
+        draft: {
+          name: "builds",
+          title: "",
+          instructions: "",
+          members: [{ agentId: agent.id }],
+          leadAgentId: agent.id,
+        },
+      });
+      await command({
+        type: "send",
+        operationId: randomUUID(),
+        channelId,
+        text: "Check the build.",
+        recipientAgentId: agent.id,
+        replyToMessageId: null,
+        attachmentDraftIds: [],
+      });
+      const card = await ask.cardOf(agent.id);
+      const [channelTask] = ask.agents.channels.store.tasks(channelId);
+      assert.ok(channelTask, "The channel must have a task.");
+      await within(
+        command({
+          type: "stop",
+          operationId: randomUUID(),
+          channelId,
+          taskId: channelTask.id,
+          recipientAgentId: null,
+        }),
+        "a channel stop with an open model card",
+      );
+      await waitForProvider("the model card of the channel to close", () => ask.closed.has(card.requestId));
+      const run = await ask.result(agent.id, "training");
+      report.modelChanges["asks first, channel task stopped while the card is open"] = run;
+      assert.equal(ask.agents.channels.store.assignments(channelId).at(-1)?.state, "interrupted");
+      assert.equal(run.approvals.length, 1);
+    };
     const oneSlot = async () => {
       const waits = await small.create("Waits", "training");
       const card = await small.cardOf(waits.id);
@@ -541,6 +626,10 @@ async function runHermesModelChanges(): Promise<void> {
       stoppedRoutine(),
       oneSlot(),
       idleProcess(),
+      settingsAfterDeny(),
+      stoppedThread("stop"),
+      stoppedThread("close"),
+      stoppedChannelTask(),
       automaticInNewChat("training"),
       automaticInNewChat("expensive"),
     ]);
