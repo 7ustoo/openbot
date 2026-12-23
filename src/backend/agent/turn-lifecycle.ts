@@ -176,6 +176,7 @@ import {
 } from "./subagent-updates";
 import { fileChangePaths, shellReadPaths, shellWorkFolders, ThreadFileHistory } from "./thread-file-history";
 import {
+  cancelledImageRequestFailure,
   isCodexContextOverflow,
   isCodexLiveSearchFallback,
   isNonActionableCodexWarning,
@@ -3423,7 +3424,13 @@ export class TurnLifecycle {
             this.#contextFullTurns.add(errorTurnId);
             return;
           }
-          if (refusedSessionFailure(source.provider, message) !== null) return;
+          if (
+            refusedSessionFailure(source.provider, message) !== null ||
+            (agentId !== undefined &&
+              threadId !== null &&
+              this.#endsOnStoppedImage(agentId, threadId, errorTurnId, message, causeCode))
+          )
+            return;
           if (
             isCodexSafetyBlock(source.provider, error) ||
             (source.provider === "claude" && isRecord(params) && params.contentBlocked === true)
@@ -4212,7 +4219,7 @@ export class TurnLifecycle {
       const imageLimitRepeated =
         imageLimitChat !== null && this.#imageLimitedChats.get(imageLimitChat.key) === imageLimitChat.model;
       const contextFull = this.#contextFullTurns.delete(turnId) && running !== undefined && status === "failed";
-      const refusedFailure = contextFull
+      const knownRefusal = contextFull
         ? sourceText("error.provider.codexContextFull", { provider: agentProviderName("codex") })
         : running !== undefined &&
             status === "failed" &&
@@ -4228,6 +4235,22 @@ export class TurnLifecycle {
               imageLimitRepeated,
             )
           : null;
+      const cancelledImageFailure =
+        knownRefusal === null &&
+        running !== undefined &&
+        status === "failed" &&
+        reportedError !== undefined &&
+        reportedError !== running.promptBlock
+          ? this.#cancelledImageRequest(agentId, turnId, running.client.provider, reportedError)
+          : null;
+      const earlierImageFailure =
+        knownRefusal === null &&
+        status === "failed" &&
+        reportedError !== undefined &&
+        this.#stopsOnEarlierImage(agentId, threadId, turnId, running, reportedError)
+          ? sourceText("error.provider.opencodeInputRefused")
+          : null;
+      const refusedFailure = knownRefusal ?? cancelledImageFailure ?? earlierImageFailure;
       const refused = running !== undefined && refusedFailure !== null;
       const block = this.#safetyBlockedTurns.get(turnId);
       this.#safetyBlockedTurns.delete(turnId);
@@ -4309,6 +4332,7 @@ export class TurnLifecycle {
         transientRoutine || (taskTurn && routineRunTurn(deliveries) && this.#hooks.isRoutineThread(publicThreadId));
       const runsAgainAfterRefusal =
         refused &&
+        cancelledImageFailure === null &&
         deliveries.length > 0 &&
         (taskTurn || !this.#conversation.isExecutionThread(snapshot.threadId)) &&
         deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id));
@@ -4559,6 +4583,7 @@ export class TurnLifecycle {
         );
         if (marksFailure) yield* this.#markFailed(agentId, model, run, failover, windowReset, running);
         if (failingSession) yield* this.#dropFailingSession(agentId, threadId, running.client.provider);
+        if (earlierImageFailure !== null) yield* this.#hooks.dropRefusedSession(agentId, threadId);
         if (failingSession && freshAfterLoop) this.#markLoopRestart(agentId, publicThreadId);
         this.#hooks.scheduleDrain(agentId);
         return;
@@ -4580,7 +4605,7 @@ export class TurnLifecycle {
           running,
         );
       if (movedUp && status === "failed" && !limited) this.#usageLimits.moveUpFailed(agentId, model, run);
-      if (failover && channelRetry !== "scheduled")
+      if (failover && channelRetry !== "scheduled" && cancelledImageFailure === null && earlierImageFailure === null)
         this.#showFailoverError(agentId, threadId, failover, status === "failed" && !limited);
       if (compactionFailure && compactionContinuation)
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...compactionFailure.context });
@@ -5306,6 +5331,55 @@ export class TurnLifecycle {
       if (oldest !== undefined) this.#sessionFailures.delete(oldest);
     }
     return false;
+  }
+
+  #cancelledImageRequest(
+    agentId: string,
+    turnId: string,
+    provider: AgentClient["provider"],
+    message: string,
+  ): string | null {
+    const failure = cancelledImageRequestFailure(provider, message);
+    if (failure === null) return null;
+    return failedTurnImages(this.#mailbox.findDeliveriesByTurn(agentId, turnId)).length > 0 ? failure : null;
+  }
+
+  #endsOnStoppedImage(
+    agentId: string,
+    threadId: string,
+    turnId: string,
+    message: string,
+    causeCode: CauseCode,
+  ): boolean {
+    const running = this.#runningTurns.get(turnId);
+    if (!running) return false;
+    const backupTakes = FAILOVER_CAUSES.has(causeCode) && this.#hooks.mayFailOver(agentId);
+    if (this.#cancelledImageRequest(agentId, turnId, running.client.provider, message) !== null) return !backupTakes;
+    if (!this.#stopsOnEarlierImage(agentId, threadId, turnId, running, message)) return false;
+    const inChannel =
+      this.#conversation.channelForThread(this.#conversation.publicThreadId(agentId, threadId)) !== null;
+    return !inChannel || !backupTakes;
+  }
+
+  #stopsOnEarlierImage(
+    agentId: string,
+    threadId: string,
+    turnId: string,
+    running: RunningTurn | undefined,
+    message: string,
+  ): boolean {
+    if (!running || running.produced || running.acted) return false;
+    if (cancelledImageRequestFailure(running.client.provider, message) === null) return false;
+    const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
+    const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
+    return (
+      deliveries.length > 0 &&
+      failedTurnImages(deliveries).length === 0 &&
+      deliveries.every(({ delivery }) => !this.#refusedRetries.has(delivery.id)) &&
+      this.#conversation
+        .ensureSnapshot(agentId, publicThreadId)
+        .messages.some((item) => item.attachments?.some((attachment) => attachment.kind === "image"))
+    );
   }
 
   forgetImageLimit(agentId: string, threadId: string): void {
