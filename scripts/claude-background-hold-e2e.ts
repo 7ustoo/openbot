@@ -158,12 +158,16 @@ process.stdin.on("data", (chunk) => {
       if (line.includes("Open the strange page")) openPage(null, "playwright", "The operation did not complete.");
       if (line.includes("List and then call the tool")) callTool(null, "playwright", "browser_tabs", null);
       if (line.includes("Then open it")) openPage(null, "playwright", "The operation did not complete.");
+      if (line.includes("first stop a call"))
+        callTool(null, "playwright", "browser_navigate", "The user doesn't want to proceed with this tool use.");
       if (line.includes("Open an own page")) {
         callTool(null, "playwright", "browser_navigate", null);
         log({ event: "page-opened" });
       }
       if (line.includes("and click too early"))
         callTool(null, "playwright", "browser_click", "TimeoutError: locator.click: Timeout 30000ms exceeded.");
+      if (line.includes("and miss a file"))
+        callTool(null, "playwright", "browser_upload", "ENOENT: no such file or directory, open '/missing'");
       turn(!line.includes("without background work"));
     }
   }
@@ -587,8 +591,10 @@ try {
     assert.equal(listedPage.event, "page-opened");
   });
 
-  const third = await (await pageAgent("Third page")).open("Open an own page and click too early");
-  step("a click that times out after a call that worked closes no page", () => {
+  const third = await (await pageAgent("Third page")).open(
+    "Open an own page and click too early and miss a file and first stop a call",
+  );
+  step("a stopped call, a click timeout and a missing file close no page", () => {
     assert.ok(live().includes(listedPage.pid), "An ordinary page error closed the page of another chat.");
   });
   const fourth = await (await pageAgent("Fourth page")).open("Open an own page");
