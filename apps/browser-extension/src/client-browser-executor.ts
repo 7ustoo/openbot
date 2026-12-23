@@ -1943,7 +1943,8 @@ function pageLocate(input: {
       const control = controlOf(found);
       if (control && onlyWithNumbers(shown(control).text)) clickable.add(found);
       else if (partOfLongerLine(found) && (!control || found === holder)) continue;
-      else if (control && (found !== holder || sharesRow(found, control))) partOfControl.add(control);
+      else if (control && found !== holder) partOfControl.add(namedControl(found) ?? found);
+      else if (control && sharesRow(found, control)) partOfControl.add(control);
       else if (!control) inert.add(found);
       else {
         const key = namedControl(found) ?? found;
@@ -1956,7 +1957,9 @@ function pageLocate(input: {
       ...clickable,
     ];
     if (input.purpose === "click") {
-      const field = whole.find(formField);
+      const textField = (node: Element) =>
+        formField(node) && !node.matches(inputWithoutText) && !(node instanceof HTMLSelectElement);
+      const field = whole.find(textField);
       const isLabel = (node: Element) => whole.some((named) => node.closest("label")?.control === named);
       const single = [
         ...(field ? [field] : []),
@@ -1964,9 +1967,14 @@ function pageLocate(input: {
         ...inLongerControl.values(),
         ...[...inert].filter((node) => !isLabel(node)),
       ];
-      const unsure = new Set([...single, ...partOfControl]);
-      const sure = whole.find((node) => !editor(node) && !formField(node));
-      element = sure ?? (unsure.size === 1 ? single[0] : null) ?? null;
+      const counted = new Set(single.map(controlOf));
+      const unsure = new Set([...single, ...[...partOfControl].filter((control) => !counted.has(control))]);
+      const sure = whole.filter((node) => !editor(node) && !textField(node));
+      element =
+        sure.find((node) => !(node instanceof HTMLSelectElement)) ??
+        sure[0] ??
+        (unsure.size === 1 ? single[0] : null) ??
+        null;
       if (!element && unsure.size) {
         const names = [...unsure].slice(0, 5).map((node) => {
           const control = namedControl(node) ?? node;

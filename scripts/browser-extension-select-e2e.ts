@@ -266,6 +266,16 @@ const exactCases: Record<string, ExactCase> = {
     hits: [],
     refusal: /The page shows it in: h1 "Inbox", a "Inbox \(3\)"/u,
   },
+  cardWithItsCount: {
+    body: `<a href="#orders" onclick="hit('card')"><h3>Orders</h3><p>12 orders</p></a>`,
+    target: { text: "Orders", exact: true },
+    hits: ["card"],
+  },
+  checkboxAndCaption: {
+    body: `<span onclick="hit('caption')">Dark mode</span><input type="checkbox" aria-label="Dark mode" onclick="hit('checkbox')">`,
+    target: { text: "Dark mode", exact: true },
+    hits: ["checkbox"],
+  },
   inlineTabs: {
     body: `<div><span style="cursor:pointer" onclick="hit('first')">概览</span> <span style="cursor:pointer" onclick="hit('tab')">监控</span></div>`,
     target: exact,
