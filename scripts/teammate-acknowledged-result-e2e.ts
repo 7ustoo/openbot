@@ -205,13 +205,13 @@ const CASES: Case[] = [
     name: "late-code-works-then-sends-result",
     steps: [
       {
-        reply: `${FULL_RESULT} I used the tools. No other tools[0] ran.`,
+        reply: `${FULL_RESULT} I didn't need other tools. They're off.`,
         lateStep: "execute",
         codeBefore: 'const found = await tools.github.search({ q: "sum" }); ',
       },
       { say: "Sent." },
     ],
-    replies: [`${FULL_RESULT} I used the tools. No other tools[0] ran.`],
+    replies: [`${FULL_RESULT} I didn't need other tools. They're off.`],
   },
   {
     name: "late-code-acknowledges-then-works",
@@ -308,6 +308,18 @@ const CASES: Case[] = [
         lateStep: "execute",
         codeAfter:
           " const clean = (text) => text.replace(/['/]/g, ''); return await tools.github.search({ q: 'sum' });",
+      },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "late-code-with-quote-in-arrow-pattern",
+    steps: [
+      {
+        reply: ACK,
+        lateStep: "execute",
+        codeAfter: ` const f = (l) => /["']/.test(l); return await tools.github.search({ q: 'sum' });`,
       },
       { say: RESULT },
     ],

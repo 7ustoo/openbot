@@ -655,9 +655,10 @@ function titledOpenBotTool(item: ThreadItem): string | null {
 }
 
 const CODE_TEXT =
-  /"(?:[^"\\\n]|\\(?:.|$))*(?:"|$|(?=\n))|'(?:[^'\\\n]|\\(?:.|$))*(?:'|$|(?=\n))|`(?:[^`\\]|\\(?:.|$))*(?:`|$)|\/\/[^\n]*|\/\*.*?(?:\*\/|$)|(?<=(?:^|[=(,:[!&|?{};]|\breturn)\s?)\/(?:[^\\/\n[]|\\.|\[(?:[^\]\\\n]|\\.){0,200}\]){1,200}\//gsu;
+  /"(?:[^"\\\n]|\\(?:.|$))*(?:"|$|(?=\n))|'(?:[^'\\\n]|\\(?:.|$))*(?:'|$|(?=\n))|`(?:[^`\\]|\\(?:.|$))*(?:`|$)|\/\/[^\n]*|\/\*.*?(?:\*\/|$)/gsu;
 const CODE_TOOL_ACCESS =
   /\btools ?(?:\?\.)? ?(?:\.? ?([\w$]+)|\[ ?["'`]([\w$.-]+)["'`] ?\]) ?(?:\?\.)? ?(?:\.? ?([\w$]+)|\[ ?["'`]([\w$.-]+)["'`] ?\])/gu;
+const RAW_TOOL_ACCESS = /\btools\s*(?:\?\.|\.(?=[\w$])|\[)|=\s*tools\b(?!\s*[.[?])/gu;
 const CODE_TOOL_NAME = /\bname["'`]?\s*:\s*["'`]([\w.]+)["'`]/u;
 
 interface CodeCall {
@@ -673,7 +674,10 @@ function keptCodeText(text: string): string {
 function codeToolCalls(code: string): CodeCall[] {
   const text = code.replace(CODE_TEXT, keptCodeText).replace(/\s+/gu, " ");
   const accesses = [...text.matchAll(CODE_TOOL_ACCESS)];
-  if (accesses.length !== [...text.matchAll(/(?<!["'`\w$.-])tools\b/gu)].length) return [{ name: null, text }];
+  const readsEachCall =
+    accesses.length === [...text.matchAll(/(?<!["'`\w$.-])tools\b/gu)].length &&
+    accesses.length >= [...code.matchAll(RAW_TOOL_ACCESS)].length;
+  if (!readsEachCall) return [{ name: null, text }];
   return accesses.map((access, index) => {
     const callText = text.slice(access.index, accesses[index + 1]?.index);
     const direct = `${access[1] ?? access[2]}.${access[3] ?? access[4]}`;
