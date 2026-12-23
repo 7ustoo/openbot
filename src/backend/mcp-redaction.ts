@@ -11,6 +11,7 @@ import {
   toSecretSafeValue,
   wholeTokenMask,
 } from "@openbot/logging";
+import { isFullNameInLocalPath } from "./local-path-ranges";
 import { mcpEnvironment } from "./mcp-provider-shapes";
 
 const MASK = MASKED_VALUE;
@@ -38,8 +39,12 @@ export function redactMcpRecord(record: unknown, values: Iterable<string>): LogV
   return mask(toSecretSafeValue(record));
 }
 
-export function redactMcpModelText(text: string, values: Iterable<string>): string {
-  return wholeValueMask(values)(redactPostText(text));
+export function redactMcpModelText(
+  text: string,
+  values: Iterable<string>,
+  shownInPaths: ReadonlySet<string> = new Set(),
+): string {
+  return wholeValueMask(values, shownInPaths)(redactPostText(text));
 }
 
 export interface ModelTextMask {
@@ -47,8 +52,8 @@ export interface ModelTextMask {
   readonly holdBack: number;
 }
 
-export function modelTextMask(values: readonly string[]): ModelTextMask {
-  const maskWholeValues = wholeValueMask(values);
+export function modelTextMask(values: readonly string[], shownInPaths: ReadonlySet<string> = new Set()): ModelTextMask {
+  const maskWholeValues = wholeValueMask(values, shownInPaths);
   const longestValue = longestSpacedValue(values);
   return {
     mask: (text) => maskWholeValues(redactPostText(text)),
@@ -64,8 +69,11 @@ function isMaskedValue(value: string): boolean {
   return value.length >= 4 && !CONFIG_LITERALS.has(value.toLowerCase());
 }
 
-function wholeValueMask(values: Iterable<string>): (text: string) => string {
-  return wholeTokenMask([...values].filter(isMaskedValue), MASK);
+function wholeValueMask(values: Iterable<string>, shownInPaths: ReadonlySet<string>): (text: string) => string {
+  return wholeTokenMask([...values].filter(isMaskedValue), MASK, (text) => {
+    const isFullName = isFullNameInLocalPath(text);
+    return (start, end) => shownInPaths.has(text.slice(start, end)) && isFullName(start, end);
+  });
 }
 
 function maskValues(text: string, values: Iterable<string>): string {
@@ -103,22 +111,36 @@ export function mcpModelTextValues(configs: readonly McpServerConfig[]): string[
   return mcpSecretValues(configs).filter((value) => !shown.has(value));
 }
 
-export function mcpShownServerOrigins(configs: readonly McpServerConfig[]): Set<string> {
-  const origins = new Set<string>();
-  const masked = new Set<string>();
+export interface McpValueNames {
+  plain: ReadonlySet<string>;
+  secret: ReadonlySet<string>;
+}
+
+export function mcpValueNames(configs: readonly McpServerConfig[]): McpValueNames {
+  const plain = new Set<string>();
+  const secret = new Set<string>();
   for (const config of configs) {
     const named: [string, string][] = [
       ...Object.entries(mcpEnvironment(config)),
       ...config.headers.map((pair): [string, string] => [pair.key, pair.value]),
     ];
     for (const [name, value] of named) {
-      if (!isSecretName(name) && isServerOrigin(value)) origins.add(value);
-      else masked.add(value);
+      if (isSecretName(name)) secret.add(value);
+      else plain.add(value);
     }
-    for (const value of urlQueryValues(config.url)) masked.add(value);
+    for (const value of urlQueryValues(config.url)) secret.add(value);
   }
-  for (const value of masked) origins.delete(value);
-  return origins;
+  return { plain, secret };
+}
+
+export function mcpShownInPaths(...names: readonly McpValueNames[]): Set<string> {
+  const shown = new Set(names.flatMap(({ plain }) => [...plain]));
+  for (const { secret } of names) for (const value of secret) shown.delete(value);
+  return shown;
+}
+
+export function mcpShownServerOrigins(configs: readonly McpServerConfig[]): Set<string> {
+  return new Set([...mcpShownInPaths(mcpValueNames(configs))].filter(isServerOrigin));
 }
 
 function isServerOrigin(value: string): boolean {

@@ -471,6 +471,7 @@ export interface TurnHooks {
   redactMcp(text: string): string;
   redactMcpKeepingUnscanned(text: string): string;
   modelTextMask(): ModelTextMask;
+  redactModelText(text: string): string;
   checkFinish?(agentId: string, input: FinishCheckInput): Effect.Effect<FinishCheckResult | null>;
   checkRoutineReport?(
     agentId: string,
@@ -685,7 +686,7 @@ export class TurnLifecycle {
   readonly #promptSuggestions = new PromptSuggestions({
     enabled: () => this.#hooks.promptSuggestions?.() ?? false,
     emit: (event) => this.#hooks.emit(event),
-    mask: (text) => this.#hooks.modelTextMask().mask(text),
+    mask: (text) => this.#hooks.redactModelText(text),
   });
   #scope = Scope.makeUnsafe();
   readonly #turnAssociations = new Map<string, Deferred.Deferred<void, TurnOperationFailed>>();
