@@ -393,7 +393,6 @@ import {
   type AgentClientFactory,
   type ProviderIdleRelease,
   ProviderRuntime,
-  STUCK_START_HOLD_MS,
   toProviderOperationFailed,
 } from "./agent/provider-runtime";
 import { ProviderSignInWaits } from "./agent/provider-sign-in-waits";
@@ -822,6 +821,7 @@ function serverRecapPersonKey(person: ServerRecapPerson): string {
 
 const STOP_TURN_END_WAIT_MS = 2_000;
 const CODEX_SESSION_IDLE_RELEASE_MS = 5 * 60_000;
+const STUCK_HOLD_POLL_MS = 1_000;
 const CODEX_IDLE_SESSION_LIMIT = 1;
 
 export type AgentUpdate = UpdateAgentInput & {
@@ -2662,13 +2662,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         sessionDidNotOpen: (agentId, provider) => {
           Effect.runFork(
             this.#providers.restartStuckProvider(agentId, provider).pipe(
-              Effect.flatMap((holds) =>
-                holds
-                  ? Effect.sleep(STUCK_START_HOLD_MS).pipe(
-                      Effect.andThen(Effect.sync(() => this.#drain.scheduleDrain(agentId))),
-                    )
-                  : Effect.void,
+              Effect.andThen(
+                Effect.sleep(STUCK_HOLD_POLL_MS).pipe(
+                  Effect.repeat({ while: () => this.#providers.awaitsStuckRestart(agentId, provider) }),
+                ),
               ),
+              Effect.andThen(Effect.sync(() => this.#drain.scheduleDrain(agentId))),
               Effect.catch((failure) =>
                 Effect.sync(() =>
                   logger.warn("Could not restart a stuck provider.", { provider, error: failure.cause }),

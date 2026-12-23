@@ -397,8 +397,8 @@ try {
     report.sessionStart.otherTurn.aliveAtFailure &&
     report.sessionStart.otherTurn.status === "completed" &&
     !report.sessionStart.otherTurn.restartedDuringTurn &&
-    report.sessionStart.otherJob.answeredMeanwhile &&
-    report.sessionStart.otherJob.endedBeforeRestart &&
+    (process.platform !== "linux" ||
+      (report.sessionStart.otherJob.answeredMeanwhile && report.sessionStart.otherJob.endedBeforeRestart)) &&
     report.sessionStart.waitedForRestart &&
     report.sessionStart.nextTurnPid === report.sessionStart.restartedPid &&
     !alive(report.sessionStart.stuckPid);

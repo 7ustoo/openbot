@@ -327,7 +327,7 @@ function signInForMissingCodexWorkspace(failure: ProviderOperationFailed): Provi
 const PROVIDER_RESTART_POLL_MS = 1_000;
 const REPLACED_CLIENT_STOP_WARN_MS = 30_000;
 export const PROVIDER_BACKGROUND_WORK_WAIT_MS = 4 * 60 * 60_000;
-export const STUCK_START_HOLD_MS = 5 * 60_000;
+const STUCK_START_HOLD_MS = 5 * 60_000;
 const FAILED_MODEL_LIST_RETRY_DELAYS_MS = [2_000, 15_000];
 const MODEL_LIST_REREAD_MS = PROVIDER_IDLE_RELEASE_MS;
 const KILLED = /\bsignal SIGKILL\b/u;
@@ -502,6 +502,7 @@ export class ProviderRuntime implements ProviderPort {
   readonly #restartsKeepingTurns = new Set<AgentProvider>();
   readonly #restartWaitsSince = new Map<AgentProvider, number>();
   readonly #stuckRestartAt = new Map<AgentProvider, number>();
+  readonly #stuckRestarts = new Set<AgentProvider>();
   readonly #stuckHolds = new Map<string, { provider: AgentProvider; until: number }>();
   readonly #stuckProcesses = new WeakMap<AgentClient, number>();
   readonly #updatesWhenIdle = new Set<AgentProvider>();
@@ -3584,6 +3585,7 @@ export class ProviderRuntime implements ProviderPort {
     this: ProviderRuntime,
     provider: AgentProvider,
   ) {
+    this.#stuckRestarts.delete(provider);
     return yield* this.#restartWhenIdle(provider, true);
   }).bind(this);
 
@@ -3595,22 +3597,38 @@ export class ProviderRuntime implements ProviderPort {
     const own = this.#confined.get(agentId);
     if (own) {
       if (!this.#stuckProcesses.has(own.client)) this.#stuckProcesses.set(own.client, Date.now());
-      return false;
+      this.#hooks.onProviderHeld?.(provider);
+      return;
     }
-    if (!this.#restartsWhenIdle.has(provider)) {
-      if (Date.now() - (this.#stuckRestartAt.get(provider) ?? 0) < STABLE_RUN_MS) return false;
+    const pending = this.#restartsWhenIdle.has(provider);
+    if (!pending) {
+      if (Date.now() - (this.#stuckRestartAt.get(provider) ?? 0) < STABLE_RUN_MS) return;
       this.#stuckRestartAt.set(provider, Date.now());
       logger.warn("A session did not open in time. OpenBot restarts the provider when it is idle.", { provider });
     }
+    if (!pending || this.#restartsKeepingTurns.has(provider)) this.#stuckRestarts.add(provider);
+    const timedOutAgain = pending && this.#stuckHolds.get(agentId)?.provider === provider;
+    const holdsTurns =
+      timedOutAgain && !this.#holdsBackgroundWork(provider, this.#restartWaitsSince.get(provider) ?? 0);
     this.#stuckHolds.set(agentId, { provider, until: Date.now() + STUCK_START_HOLD_MS });
-    yield* this.#restartWhenIdle(provider, false);
+    yield* this.#restartWhenIdle(provider, holdsTurns);
     this.#hooks.onProviderHeld?.(provider);
-    return true;
   }).bind(this);
 
   awaitsStuckRestart(agentId: string, provider: AgentProvider): boolean {
+    const own = this.#confined.get(agentId);
+    if (own) return this.#keepsStuckProcess(own.client);
     const hold = this.#stuckHolds.get(agentId);
     return hold?.provider === provider && this.#restartsWhenIdle.has(provider) && Date.now() < hold.until;
+  }
+
+  #keepsStuckProcess(client: AgentClient): boolean {
+    const stuckSince = this.#stuckProcesses.get(client);
+    return (
+      stuckSince !== undefined &&
+      Date.now() - stuckSince < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
+      client.runsBackgroundWork?.() === true
+    );
   }
 
   readonly restartForRetiredMcpServers = Effect.fn("ProviderRuntime.restartForRetiredMcpServers")(function* (
@@ -3630,12 +3648,7 @@ export class ProviderRuntime implements ProviderPort {
   }
 
   #mayReplaceRetired(agentId: string, client: AgentClient): boolean {
-    const stuckSince = this.#stuckProcesses.get(client);
-    const keepsBackgroundWork =
-      stuckSince !== undefined &&
-      Date.now() - stuckSince < PROVIDER_BACKGROUND_WORK_WAIT_MS &&
-      client.runsBackgroundWork?.() === true;
-    return this.#processRetired(client) && !keepsBackgroundWork && !this.#hooks.isAgentBusy(agentId);
+    return this.#processRetired(client) && !this.#keepsStuckProcess(client) && !this.#hooks.isAgentBusy(agentId);
   }
 
   readonly #restartWhenIdle = Effect.fn("ProviderRuntime.restartWhenIdle")(function* (
@@ -3714,6 +3727,15 @@ export class ProviderRuntime implements ProviderPort {
     provider: AgentProvider,
   ): Effect.fn.Return<void> {
     if (!this.#restartsWhenIdle.has(provider)) return;
+    if (
+      this.#stuckRestarts.has(provider) &&
+      !this.#restartsKeepingTurns.has(provider) &&
+      !this.#hooks.isProviderBusy(provider) &&
+      this.#holdsBackgroundWork(provider, this.#restartWaitsSince.get(provider) ?? 0)
+    ) {
+      this.#restartsKeepingTurns.add(provider);
+      this.#hooks.onProviderResumed(provider);
+    }
     const waiting =
       this.#status.phase !== "ready" ||
       this.#hooks.isProviderBusy(provider) ||
@@ -3763,6 +3785,7 @@ export class ProviderRuntime implements ProviderPort {
     this.#restartsWhenIdle.delete(provider);
     this.#restartWaitsSince.delete(provider);
     this.#restartsKeepingTurns.delete(provider);
+    this.#stuckRestarts.delete(provider);
     for (const [agentId, hold] of this.#stuckHolds) if (hold.provider === provider) this.#stuckHolds.delete(agentId);
     this.#setStatus({});
     this.#hooks.onProviderResumed(provider);
