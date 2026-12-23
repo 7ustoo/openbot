@@ -120,8 +120,10 @@ A reply that the agent sent does not always hold its result: it can be an acknow
 "On it." (#35627). OpenBot does not read the reply to decide this. When a tool step started after the
 last reply to the request, and the agent then wrote an answer, `#sendsResult` sends that answer too
 (`#followsReply`). Plan updates, `send_message` and other bookkeeping tools are not such a step
-(`isBookkeepingTool`), and neither is the step
-that carries the reply, which OpenCode reports after OpenBot stores the reply, so a result and then a short line such as "Sent." stays one message. Empty
+(`isBookkeepingTool`), so a result and then a short
+line such as "Sent." stays one message. OpenCode runs OpenBot tools in its own `execute` step and reports
+the step after OpenBot stores the reply. For such a step OpenBot reads the calls in the code: only a call
+after the last `send_message` can be work, and code that it cannot read counts as work. Empty
 text, filler and text that an earlier reply already holds are not sent. The same check applies to a turn
 that the provider starts when background work ends (`#relayLaterResult`). When a message from someone
 else joined the turn, the answer can be for that person, so OpenBot does not send it after a reply

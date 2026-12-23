@@ -54,8 +54,8 @@ const NO_TASK_RESULT = [
 ].join(NL);
 
 type Step =
-  | { reply: string; lateStep?: string }
-  | { tool: string; input?: { name: string } | { code: string } }
+  | { reply: string; lateStep?: string; codeBefore?: string; codeAfter?: string }
+  | { tool: string; input?: { name: string } | { code: string } | { pattern: string } }
   | { task: string }
   | { say: string };
 
@@ -202,6 +202,57 @@ const CASES: Case[] = [
     replies: [ACK, RESULT],
   },
   {
+    name: "late-code-works-then-sends-result",
+    steps: [
+      {
+        reply: `${FULL_RESULT} I used the tools. No other tools[0] ran.`,
+        lateStep: "execute",
+        codeBefore: 'const found = await tools.github.search({ q: "sum" }); ',
+      },
+      { say: "Sent." },
+    ],
+    replies: [`${FULL_RESULT} I used the tools. No other tools[0] ran.`],
+  },
+  {
+    name: "late-code-acknowledges-then-works",
+    steps: [
+      { reply: ACK, lateStep: "execute", codeAfter: ' return await tools["github"]["search-code"]({ q: "sum" });' },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "code-that-saves-and-works-in-brackets",
+    steps: [
+      { reply: ACK },
+      {
+        tool: "execute",
+        input: {
+          code: 'await tools.openbot.remember({ text: "Sums" }); return await tools["github"]["search-code"]({})',
+        },
+      },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "code-with-renamed-tools",
+    steps: [
+      { reply: ACK },
+      {
+        tool: "execute",
+        input: { code: "await tools.openbot.remember({}); const all = tools; return await all.github.search({})" },
+      },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "work-that-names-the-reply-field",
+    steps: [{ reply: ACK }, { tool: "grep", input: { pattern: "replyToMessageId" } }, { say: RESULT }],
+    replies: [ACK, RESULT],
+  },
+  {
     name: "code-that-saves-and-works",
     steps: [
       { reply: ACK },
@@ -341,7 +392,7 @@ async function runSteps(message, sessionId, steps, latest) {
       const toolCallId = "late-" + process.pid + "-" + ++tools;
       const args = { recipientAgentIds: [after(latest, 'recipientAgentIds ["')], text: step.reply, replyToMessageId: after(latest, 'replyToMessageId "'), expectsReply: false };
       const rawInput = step.lateStep === "execute"
-        ? { code: "return await tools.openbot.tool_call({ name: \\"openbot.send_message\\", arguments: " + JSON.stringify(args) + " })" }
+        ? { code: (step.codeBefore ?? "") + "await tools.openbot.tool_call({ name: \\"openbot.send_message\\", arguments: " + JSON.stringify(args) + " });" + (step.codeAfter ?? "") }
         : { arguments: args };
       update(sessionId, { sessionUpdate: "tool_call", toolCallId, title: step.lateStep, kind: "other", status: "in_progress", rawInput });
       update(sessionId, { sessionUpdate: "tool_call_update", toolCallId, status: "completed" });
