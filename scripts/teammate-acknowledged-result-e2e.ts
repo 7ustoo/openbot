@@ -205,13 +205,13 @@ const CASES: Case[] = [
     name: "late-code-works-then-sends-result",
     steps: [
       {
-        reply: `${FULL_RESULT} I didn't need other tools. They're off.`,
+        reply: `${FULL_RESULT} I didn't change src/tools.ts. No other tools[0] ran.`,
         lateStep: "execute",
         codeBefore: 'const found = await tools.github.search({ q: "sum" }); ',
       },
       { say: "Sent." },
     ],
-    replies: [`${FULL_RESULT} I didn't need other tools. They're off.`],
+    replies: [`${FULL_RESULT} I didn't change src/tools.ts. No other tools[0] ran.`],
   },
   {
     name: "late-code-acknowledges-then-works",

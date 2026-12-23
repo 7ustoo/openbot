@@ -35,6 +35,7 @@ import {
   reasoningText,
   type ThreadItem,
 } from "../protocol";
+import { executeCodeCalls } from "./execute-code-calls";
 import {
   GEMINI_INVALID_ARGUMENT,
   GEMINI_UNREADABLE_HISTORY,
@@ -654,43 +655,9 @@ function titledOpenBotTool(item: ThreadItem): string | null {
   return called.replace(/^openbot[._]/u, "");
 }
 
-const CODE_TEXT =
-  /"(?:[^"\\\n]|\\(?:.|$))*(?:"|$|(?=\n))|'(?:[^'\\\n]|\\(?:.|$))*(?:'|$|(?=\n))|`(?:[^`\\]|\\(?:.|$))*(?:`|$)|\/\/[^\n]*|\/\*.*?(?:\*\/|$)/gsu;
-const CODE_TOOL_ACCESS =
-  /\btools ?(?:\?\.)? ?(?:\.? ?([\w$]+)|\[ ?["'`]([\w$.-]+)["'`] ?\]) ?(?:\?\.)? ?(?:\.? ?([\w$]+)|\[ ?["'`]([\w$.-]+)["'`] ?\])/gu;
-const RAW_TOOL_ACCESS = /\btools\s*(?:\?\.|\.(?=[\w$])|\[)|=\s*tools\b(?!\s*[.[?])/gu;
-const CODE_TOOL_NAME = /\bname["'`]?\s*:\s*["'`]([\w.]+)["'`]/u;
-
-interface CodeCall {
-  name: string | null;
-  text: string;
-}
-
-function keptCodeText(text: string): string {
-  if (text.startsWith("/")) return " ";
-  return /^.[\w$.-]+.$/u.test(text) || text.includes("${") ? text : '""';
-}
-
-function codeToolCalls(code: string): CodeCall[] {
-  const text = code.replace(CODE_TEXT, keptCodeText).replace(/\s+/gu, " ");
-  const accesses = [...text.matchAll(CODE_TOOL_ACCESS)];
-  const readsEachCall =
-    accesses.length === [...text.matchAll(/(?<!["'`\w$.-])tools\b/gu)].length &&
-    accesses.length >= [...code.matchAll(RAW_TOOL_ACCESS)].length;
-  if (!readsEachCall) return [{ name: null, text }];
-  return accesses.map((access, index) => {
-    const callText = text.slice(access.index, accesses[index + 1]?.index);
-    const direct = `${access[1] ?? access[2]}.${access[3] ?? access[4]}`;
-    const called = direct === "openbot.tool_call" ? CODE_TOOL_NAME.exec(callText)?.[1] : direct;
-    const name = called === undefined || called.includes(".") ? (called ?? null) : `openbot.${called}`;
-    return { name, text: callText };
-  });
-}
-
 function runsOnlyBookkeepingCode(item: ThreadItem, requestIds: readonly string[]): boolean {
   if (item.type !== "toolCall" || getString(item, "name") !== "execute") return false;
-  const code = getString(getRecord(item, "arguments"), "code") ?? "";
-  const calls = codeToolCalls(code);
+  const calls = executeCodeCalls(getString(getRecord(item, "arguments"), "code") ?? "");
   const reply = calls.findLastIndex(
     ({ name, text }) => name === "openbot.send_message" && requestIds.some((id) => text.includes(id)),
   );
