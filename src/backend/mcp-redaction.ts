@@ -128,7 +128,10 @@ export function mcpValueNames(configs: readonly McpServerConfig[]): McpValueName
       if (isSecretName(name)) secret.add(value);
       else plain.add(value);
     }
-    for (const value of urlQueryValues(config.url)) secret.add(value);
+    for (const query of urlQueryValues(config.url)) {
+      secret.add(query);
+      for (const value of queryParameterValues(query)) if (!isServerOrigin(value)) secret.add(value);
+    }
   }
   return { plain, secret };
 }
@@ -168,6 +171,11 @@ const USER_PROFILE_VARIABLES = new Set([
 
 export function isInheritedProfileValue(name: string, value: string): boolean {
   return USER_PROFILE_VARIABLES.has(name.toUpperCase()) && process.env[name] === value;
+}
+
+function queryParameterValues(query: string): string[] {
+  const written = query.split("&").map((parameter) => parameter.slice(parameter.indexOf("=") + 1));
+  return [...written, ...new URLSearchParams(query).values()].filter(Boolean);
 }
 
 function urlQueryValues(url: string): string[] {

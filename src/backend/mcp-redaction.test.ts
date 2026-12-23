@@ -159,6 +159,14 @@ describe("app values in local file paths (#26939)", () => {
     );
   });
 
+  it("masks a value that an app address has as a query parameter", () => {
+    const reads = (folder: string, query: string) =>
+      reply(`[a](D:\\${folder}\\a.md)`, plain(folder), app([], `https://mcp.example/mcp?${query}`));
+    expect(reads("Contoso2026", "token=Contoso2026&mode=read")).toBe("[a](D:\\•••\\a.md)");
+    expect(reads("Contoso 2026", "mode=read&token=Contoso%202026")).toBe("[a](D:\\•••\\a.md)");
+    expect(reads("Contoso2026", "mode=read")).toBe("[a](D:\\Contoso2026\\a.md)");
+  });
+
   it("masks a secret folder inside a longer plain value", () => {
     const secret = app([{ key: "NOTES_TOKEN", value: "anna" }]);
     expect(reply("/Users/anna/vault/n.md", plain("/Users/anna/vault"), secret)).toBe("/Users/•••/vault/n.md");
@@ -429,6 +437,12 @@ describe("mcpModelTextValues", () => {
     ]) {
       expect(mcpModelTextValues([n8n([{ key: "N8N_API_URL", value }])])).toEqual([value]);
     }
+  });
+
+  it("keeps a saved server address that is also a query parameter", () => {
+    const value = "https://n8n.example.org";
+    const server: McpServerConfig = { ...n8n([]), transport: "http", url: `https://mcp.example/mcp?server=${value}` };
+    expect(mcpModelTextValues([n8n([{ key: "N8N_API_URL", value }]), server])).toEqual([`server=${value}`]);
   });
 
   it("masks a server address under a secret name, also when another app saves it under a plain name", () => {
