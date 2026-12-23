@@ -18,6 +18,9 @@ process.env.HOME = home;
 process.env.CODEX_HOME = join(home, ".codex");
 process.env.OPENBOT_CODEX_PATH = fakeCodex;
 process.env.FAKE_CODEX_TURN_LOG = turnLog;
+const secret = ["ghp", "A1b2C3d4E5f6".repeat(3)].join("_");
+process.env.FAKE_SECRET = secret;
+const MEMBER = { id: "member-remote", name: "Sam" };
 mkdirSync(home, { recursive: true });
 
 const { AgentService } = await import("../src/backend/agent-service");
@@ -27,23 +30,23 @@ const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
 const FAKE_CODEX = `#!/usr/bin/env node
-const { readFileSync, writeFileSync } = require("node:fs");
+const { appendFileSync, writeFileSync } = require("node:fs");
 if (process.argv.includes("--version")) {
   process.stdout.write("codex-cli 0.172.0\\n");
   process.exit(0);
 }
 const config = { config: { mcp_servers: {} }, layers: [] };
 let buffer = "";
-const readInputs = () => {
-  try {
-    return JSON.parse(readFileSync(process.env.FAKE_CODEX_TURN_LOG, "utf8"));
-  } catch {
-    return [];
-  }
-};
-const inputs = readInputs();
+let turns = 0;
 let threads = 0;
 let endWorking = () => {};
+const toolAnswers = new Map();
+const callTool = (threadId, turnId, tool) =>
+  new Promise((done) => {
+    const id = "tool-" + (toolAnswers.size + 1);
+    toolAnswers.set(id, done);
+    write({ id, method: "item/tool/call", params: { threadId, turnId, callId: id, namespace: "openbot", tool, arguments: {} } });
+  });
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -65,6 +68,10 @@ const endChild = (threadId, turnId, child, answer, status) => {
   write({ method: "turn/completed", params: { threadId: child, turn: { id: child + "-turn", status } } });
   write({ method: "item/completed", params: { threadId, turnId, item: { type: "subAgentActivity", id: "activity-" + child + "-completed", kind: "completed", agentThreadId: child, agentPath: "/root/" + child } } });
 };
+const startLinkedChild = async (threadId, turnId, child) => {
+  startChild(threadId, turnId, child);
+  while (!(await callTool(child, child + "-turn", "read_agent")).success) await step(20);
+};
 const finish = (threadId, turnId, text) => {
   write({ method: "item/completed", params: { threadId, turnId, item: { type: "agentMessage", id: "answer-" + turnId, text, phase: "final_answer" } } });
   write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
@@ -72,11 +79,60 @@ const finish = (threadId, turnId, text) => {
 async function runTurn(threadId, turnId, input) {
   const seen = (marker) => input.includes(marker);
   const facts = { a: seen("RESULT_A"), b: seen("RESULT_B"), c: seen("RESULT_C"), d: seen("RESULT_D"), e: seen("RESULT_E"), framed: seen("Subagent report from OpenBot") };
+  if (seen("AFTER_ENDED")) {
+    finish(threadId, turnId, "Facts: " + JSON.stringify(facts));
+    return;
+  }
   if (seen("ROUTINE_CHILD")) {
     startChild(threadId, turnId, "child-q");
     await step(20);
     finish(threadId, turnId, "One subagent runs.");
     writeFileSync(process.env.FAKE_CODEX_TURN_LOG + ".ROUTINE_CHILD", turnId);
+    return;
+  }
+  const usage = () => write({ method: "thread/tokenUsage/updated", params: { threadId, turnId, tokenUsage: { total: {}, last: {}, modelContextWindow: null } } });
+  const answerItem = (id, text) => ({ type: "agentMessage", id: id + turnId, text, phase: "final_answer" });
+  if (seen("RESULT_R")) {
+    const listed = await callTool(threadId, turnId, "list_agents");
+    writeFileSync(process.env.FAKE_CODEX_TURN_LOG + ".LISTED", JSON.stringify(listed));
+    finish(threadId, turnId, "Reported.");
+    return;
+  }
+  if (seen("FINAL_CASE")) {
+    await startLinkedChild(threadId, turnId, "child-r");
+    await startLinkedChild(threadId, turnId, "child-t");
+    usage();
+    write({ method: "item/started", params: { threadId, turnId, item: answerItem("answer-", "") } });
+    await step(50);
+    endChild(threadId, turnId, "child-r", "RESULT_R with key " + process.env.FAKE_SECRET + " end.", "completed");
+    await step(50);
+    write({ method: "item/completed", params: { threadId, turnId, item: answerItem("answer-", "Two subagents run.") } });
+    usage();
+    write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
+    await step(150);
+    endChild(threadId, turnId, "child-t", "RESULT_T after the turn.", "completed");
+    return;
+  }
+  if (seen("RESULT_U")) return finish(threadId, turnId, "Reported.");
+  if (seen("FAILED_CASE")) {
+    await startLinkedChild(threadId, turnId, "child-u");
+    endChild(threadId, turnId, "child-u", "RESULT_U before the turn failed.", "completed");
+    await step(50);
+    write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "failed", error: { message: "The model stopped." } } } });
+    return;
+  }
+  if (seen("DELIVERED_CASE")) {
+    await startLinkedChild(threadId, turnId, "child-s");
+    usage();
+    const command = { type: "commandExecution", id: "command-" + turnId, command: "sleep 1", status: "inProgress" };
+    write({ method: "item/started", params: { threadId, turnId, item: command } });
+    await step(50);
+    endChild(threadId, turnId, "child-s", "RESULT_S that Codex gives to the model.", "completed");
+    await step(50);
+    write({ method: "item/completed", params: { threadId, turnId, item: { ...command, status: "completed" } } });
+    usage();
+    write({ method: "item/started", params: { threadId, turnId, item: answerItem("answer-", "") } });
+    finish(threadId, turnId, "The subagent is done.");
     return;
   }
   const hold = ["ROUTINE_HOLD", "LATER_HOLD"].find((name) => seen(name));
@@ -184,9 +240,8 @@ const answer = (message) => {
     }
     case "turn/start": {
       const input = JSON.stringify(params.input || []);
-      inputs.push(input);
-      writeFileSync(process.env.FAKE_CODEX_TURN_LOG, JSON.stringify(inputs));
-      const turnId = "turn-" + process.pid + "-" + inputs.length;
+      appendFileSync(process.env.FAKE_CODEX_TURN_LOG, JSON.stringify(input) + "\\n");
+      const turnId = "turn-" + process.pid + "-" + ++turns;
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
       void runTurn(params.threadId, turnId, input);
@@ -206,6 +261,7 @@ process.stdin.on("data", (chunk) => {
     if (line) {
       const message = JSON.parse(line);
       if (message.method && message.id !== undefined) answer(message);
+      else if (toolAnswers.has(message.id)) toolAnswers.get(message.id)(message.result);
     }
     newline = buffer.indexOf("\\n");
   }
@@ -235,6 +291,15 @@ interface Report {
   reportsAfterRoutineStop?: number;
   reportsAfterLaterStop?: number;
   reportsAfterEndedStop?: number;
+  reportsOfDeliveredAnswer?: number;
+  reportsAfterFailedTurn?: number;
+  finalTextReport?: {
+    reports: number;
+    hasBoth: boolean;
+    showsSecret: boolean;
+    requesterIds: string[];
+    listsHidden: boolean;
+  };
   reportMarkers?: number;
   plainReportMessages?: number;
   error?: string;
@@ -276,7 +341,10 @@ async function waitFor<T>(label: string, read: () => T | null | undefined | fals
 
 const turnInputs = (): string[] => {
   try {
-    return JSON.parse(readFileSync(turnLog, "utf8"));
+    return readFileSync(turnLog, "utf8")
+      .split("\n")
+      .slice(0, -1)
+      .map((line) => JSON.parse(line));
   } catch {
     return [];
   }
@@ -286,6 +354,7 @@ await writeFile(fakeCodex, FAKE_CODEX, { mode: 0o755 });
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
+let hiddenAgentId = "";
 const agents = new AgentService({
   store,
   mailbox,
@@ -293,6 +362,9 @@ const agents = new AgentService({
   requestTimeoutMs: 5_000,
   preferredProvider: "codex",
   offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
+  channelRemotePerson: (personId) => personId === MEMBER.id,
+  channelPersonAgentLevel: (personId, agentId) =>
+    personId === MEMBER.id && agentId === hiddenAgentId ? "none" : "manage",
 });
 
 try {
@@ -423,10 +495,40 @@ try {
   await turnAt("ENDED_STOP");
   await startRoutine("ROUTINE_CHILD");
   const endedRoutineTurnId = await turnAt("ROUTINE_CHILD");
-  await waitFor("the end of the routine turn", idle);
+  await waitFor("the end of the routine turn", () =>
+    agents.listTasks(agent.id).tasks.some((task) => task.title === "ROUTINE_CHILD" && task.outcome === "completed"),
+  );
   await runCauseEffect(agents.interrupt(agent.id, endedRoutineTurnId));
   await nextTurnEnds("AFTER_ENDED");
   report.reportsAfterEndedStop = reportsWith("RESULT_O");
+
+  await nextTurnEnds("DELIVERED_CASE");
+  await nextTurnEnds("AFTER_DELIVERED");
+  report.reportsOfDeliveredAnswer = reportsWith("RESULT_S");
+
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "FAILED_CASE" }));
+  await waitFor("the report after a failed turn", () => reportsWith("RESULT_U") > 0 && idle());
+  report.reportsAfterFailedTurn = reportsWith("RESULT_U");
+
+  hiddenAgentId = (
+    await runCauseEffect(
+      store.createAgent({ name: "Hidden", description: "Not for members.", avatarSeed: "hidden", avatarHue: null }),
+    )
+  ).id;
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "FINAL_CASE" }, MEMBER));
+  const listed = await turnAt("LISTED");
+  await waitFor("the end of the report turn", idle);
+  const finalReport = turnInputs().filter((input) => input.includes("RESULT_R"));
+  const finalMarker = (await runCauseEffect(agents.readConversation(agent.id))).messages.find((message) =>
+    message.text.includes("RESULT_R"),
+  );
+  report.finalTextReport = {
+    reports: finalReport.length,
+    hasBoth: finalReport[0]?.includes("RESULT_T") === true,
+    showsSecret: `${finalReport.join("")}${finalMarker?.text ?? secret}`.includes(secret),
+    requesterIds: [...mailbox.requesterIds(finalMarker?.exchange?.messageId ?? "")],
+    listsHidden: !listed.includes(agent.id) || listed.includes(hiddenAgentId),
+  };
   const snapshot = await runCauseEffect(agents.readConversation(agent.id));
   const withReport = snapshot.messages.filter((message) => message.text.includes("Subagent completed:"));
   const isMarker = (message: (typeof withReport)[number]) =>
@@ -451,11 +553,21 @@ try {
     report.reportsAfterRoutineStop === 1 &&
     report.reportsAfterLaterStop === 0 &&
     report.reportsAfterEndedStop === 0 &&
-    report.reportMarkers === 5 &&
+    report.reportsOfDeliveredAnswer === 0 &&
+    report.reportsAfterFailedTurn === 1 &&
+    JSON.stringify(report.finalTextReport) ===
+      JSON.stringify({
+        reports: 1,
+        hasBoth: true,
+        showsSecret: false,
+        requesterIds: [MEMBER.id],
+        listsHidden: false,
+      }) &&
+    report.reportMarkers === 7 &&
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, and one report after a routine stop in another thread.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, one report after a failed turn, and one masked report with the member limits for a subagent that ended during the final text.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {
