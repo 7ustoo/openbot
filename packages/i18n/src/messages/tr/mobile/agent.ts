@@ -60,8 +60,10 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "Sunucu bu işlemi tamamlayamadı. Lütfen tekrar deneyin.",
   "mobile.agent.menu.deleteTitle": "{name} silmek istiyor musunuz?",
   "mobile.agent.menu.deleteBody": "Ajan bu sunucudan çıkarılır.",
+  "mobile.agent.menu.deleteBodyWithProviderHistory":
+    "Bu işlem ajanı ve OpenBot konuşmasını uygulamadan kaldırır. Kuyruğu, belleği, rutinleri ve çalışma alanı silinir. Bağlı CLI sağlayıcısının sakladığı sohbet geçmişi de silinir. Codex sohbetlerini yalnızca arşivler ve sağlayıcı geçmişinin bir kısmı kalabilir.",
   "mobile.agent.menu.deleteBodyStopsWork":
-    "Ajan bu sunucudan çıkarılır. Süren işi durur ve bekleyen mesajları silinir.",
+    "Bu işlem ajanı ve OpenBot konuşmasını uygulamadan kaldırır. Süren işi durur. Kuyruğu, belleği, rutinleri ve çalışma alanı silinir. Bağlı CLI sağlayıcısının sakladığı sohbet geçmişi de silinir. Codex sohbetlerini yalnızca arşivler ve sağlayıcı geçmişinin bir kısmı kalabilir.",
   "mobile.agent.menu.markRead": "Okundu işaretle",
   "mobile.agent.menu.markUnread": "Okunmadı işaretle",
   "mobile.agent.menu.mute": "Sessize al",

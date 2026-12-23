@@ -60,8 +60,10 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "تعذّر على الخادم إكمال هذا الإجراء. حاول مرة أخرى.",
   "mobile.agent.menu.deleteTitle": "هل تريد حذف {name}؟",
   "mobile.agent.menu.deleteBody": "يؤدي هذا إلى إزالة الوكيل من هذا الخادم.",
+  "mobile.agent.menu.deleteBodyWithProviderHistory":
+    "يزيل هذا الوكيل ومحادثته في OpenBot من التطبيق. تُحذف قائمة انتظاره وذكرياته ومهامه الدورية ومساحة العمل الخاصة به. يُحذف أيضًا سجل محادثاته الذي يحفظه مزوّد CLI المتصل. يؤرشف Codex محادثاته فقط، وقد يبقى بعض سجل المزوّد.",
   "mobile.agent.menu.deleteBodyStopsWork":
-    "يؤدي هذا إلى إزالة الوكيل من هذا الخادم. يتوقف عمله الجاري وتُحذف رسائله المنتظرة.",
+    "يزيل هذا الوكيل ومحادثته في OpenBot من التطبيق. يتوقف عمله الجاري. تُحذف قائمة انتظاره وذكرياته ومهامه الدورية ومساحة العمل الخاصة به. يُحذف أيضًا سجل محادثاته الذي يحفظه مزوّد CLI المتصل. يؤرشف Codex محادثاته فقط، وقد يبقى بعض سجل المزوّد.",
   "mobile.agent.menu.markRead": "تعليم كمقروء",
   "mobile.agent.menu.markUnread": "تعليم كغير مقروء",
   "mobile.agent.menu.mute": "كتم",

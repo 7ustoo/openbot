@@ -484,6 +484,7 @@ export interface MobileWorkspaceContextValue {
   canEditServerIdentity: (serverId: string) => boolean;
   canEditServerAppearance: (serverId: string) => boolean;
   canSendNotifications: (serverId: string) => boolean;
+  agentDeleteRemovesProviderHistory: (serverId: string) => boolean;
   canSetAgentNotificationLevel: (serverId: string) => boolean;
   loadAgentNotificationLevels: (serverId: string) => Promise<AgentNotificationLevelsSnapshot>;
   setAgentNotificationLevel: (
@@ -1168,6 +1169,7 @@ export type MobileWorkspaceCapabilityCheck =
   | "canUseCustomWidgets"
   | "canLoadRoutineCalendar"
   | "canControlComputer"
+  | "agentDeleteRemovesProviderHistory"
   | "canSetAgentNotificationLevel"
   | "canSetNotificationRules"
   | "canSetOnlyMyAgents";

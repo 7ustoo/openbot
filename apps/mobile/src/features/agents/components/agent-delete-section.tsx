@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Typography } from "heroui-native";
 import { useRef, useState } from "react";
-import { agentDeleteBodyKey } from "@/features/agents/components/agent-delete-body";
+import { agentDeleteBodyKey } from "@/features/agents/model/agent-delete-text";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { RowIcon } from "@/features/settings/components/settings-row-icon";

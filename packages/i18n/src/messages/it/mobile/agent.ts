@@ -61,8 +61,10 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "Il server non è riuscito a eseguire questa azione. Prova di nuovo.",
   "mobile.agent.menu.deleteTitle": "Vuoi eliminare {name}?",
   "mobile.agent.menu.deleteBody": "Questo rimuove l'agente da questo server.",
+  "mobile.agent.menu.deleteBodyWithProviderHistory":
+    "Questo rimuove dall’app l’agente e la sua conversazione OpenBot. Coda, memorie, routine e workspace dell’agente vengono eliminati. Viene eliminata anche la cronologia delle sue chat salvata dal provider CLI collegato. Codex archivia soltanto le sue chat e parte della cronologia del provider può restare.",
   "mobile.agent.menu.deleteBodyStopsWork":
-    "Questo rimuove l'agente da questo server. Il suo lavoro in corso si interrompe e i suoi messaggi in attesa vengono eliminati.",
+    "Questo rimuove dall’app l’agente e la sua conversazione OpenBot. Il suo lavoro in corso si interrompe. Coda, memorie, routine e workspace dell’agente vengono eliminati. Viene eliminata anche la cronologia delle sue chat salvata dal provider CLI collegato. Codex archivia soltanto le sue chat e parte della cronologia del provider può restare.",
   "mobile.agent.menu.markRead": "Segna come letta",
   "mobile.agent.menu.markUnread": "Segna come da leggere",
   "mobile.agent.menu.mute": "Silenzia",

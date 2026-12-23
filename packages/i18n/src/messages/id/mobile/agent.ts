@@ -60,8 +60,10 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "Server gagal menyelesaikan tindakan ini. Coba lagi.",
   "mobile.agent.menu.deleteTitle": "Hapus {name}?",
   "mobile.agent.menu.deleteBody": "Agen akan dihapus dari server ini.",
+  "mobile.agent.menu.deleteBodyWithProviderHistory":
+    "Tindakan ini menghapus agen dan percakapan OpenBot-nya dari aplikasi. Antrean, memori, rutinitas, dan ruang kerjanya dihapus. Riwayat obrolannya yang disimpan oleh penyedia CLI yang terhubung juga dihapus. Codex hanya mengarsipkan obrolannya, dan sebagian riwayat penyedia bisa tetap ada.",
   "mobile.agent.menu.deleteBodyStopsWork":
-    "Agen akan dihapus dari server ini. Pekerjaannya yang sedang berjalan dihentikan, dan pesannya yang menunggu dihapus.",
+    "Tindakan ini menghapus agen dan percakapan OpenBot-nya dari aplikasi. Pekerjaannya yang sedang berjalan dihentikan. Antrean, memori, rutinitas, dan ruang kerjanya dihapus. Riwayat obrolannya yang disimpan oleh penyedia CLI yang terhubung juga dihapus. Codex hanya mengarsipkan obrolannya, dan sebagian riwayat penyedia bisa tetap ada.",
   "mobile.agent.menu.markRead": "Tandai sudah dibaca",
   "mobile.agent.menu.markUnread": "Tandai belum dibaca",
   "mobile.agent.menu.mute": "Bisukan",
