@@ -7,6 +7,7 @@ import { Effect, Fiber, Result } from "effect";
 import type { Point, Rectangle } from "electron";
 import { type RemoteComputerUse, type RemoteComputerUseAgent, remoteComputerUseId } from "./client-computer-use";
 import { type DriverWindow, readWindows } from "./computer-use-target-window";
+import { type AppMenus, macAppMenus } from "./mac-app-menu";
 import { installedMacApps } from "./mac-installed-apps";
 import { isFrontmostMacApp } from "./mac-panel-activation";
 import { macWheelReversed } from "./mac-scroll-direction";
@@ -32,6 +33,7 @@ export interface AssistantDesktopOptions {
   frontmostApp?: (pid: number) => boolean;
   wheelReversed?: (pid: number) => Effect.Effect<boolean>;
   installedApps?: () => Effect.Effect<readonly string[]>;
+  menus?: AppMenus;
   windows: () => Effect.Effect<unknown, unknown>;
   toDesktop: (rect: Rectangle) => Rectangle;
   coveringWindows: () => ReadonlySet<number>;
@@ -395,6 +397,15 @@ export class ScreenAssistantDesktop {
     return app && !sensitiveApp.test(app) ? { kind: "launch" as const, app } : null;
   }).bind(this);
 
+  readonly menuCommand = Effect.fn("ScreenAssistant.menuCommand")(function* (
+    this: ScreenAssistantDesktop,
+    target: AssistantTarget,
+    matches: (path: readonly string[]) => boolean,
+  ) {
+    if (target.pid === process.pid || sensitiveApp.test(target.appName) || !this.available()) return null;
+    return yield* (this.#options.menus ?? macAppMenus).find(target.pid, matches);
+  }).bind(this);
+
   readonly #verify = Effect.fn("ScreenAssistant.verify")(function* (
     this: ScreenAssistantDesktop,
     expected: AssistantTarget | null,
@@ -655,7 +666,10 @@ export class ScreenAssistantDesktop {
       yield* this.#call("type_text", { ...input, text: action.text, literal: true });
       return current;
     }
-    if (action.kind === "menu") return yield* this.#call("invoke_menu", { ...target, path: [...action.path] });
+    if (action.kind === "menu") {
+      if (shortcut && (yield* (this.#options.menus ?? macAppMenus).press(pid, action.path))) return current;
+      return yield* this.#call("invoke_menu", { ...target, path: [...action.path] });
+    }
     const { display, driver } = this.#options;
     if (action.kind === "frame") {
       const origin = gridToDesktop(display, action);

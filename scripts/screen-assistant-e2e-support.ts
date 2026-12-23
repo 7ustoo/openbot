@@ -2,6 +2,7 @@ import { type EventEmitter, once } from "node:events";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { Effect } from "effect";
 import type { Rectangle } from "electron";
+import type { AppMenus } from "../src/main/mac-app-menu";
 import { type AssistantDesktopOptions, ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 
 export interface FixtureInput {
@@ -24,6 +25,7 @@ export function desktopWithoutInput(unexpected: () => never) {
     checkButton: unexpected,
     navigationWithoutField: unexpected,
     appAction: unexpected,
+    menuCommand: () => Effect.succeed(null),
     containsPoints: unexpected,
     focusAt: unexpected,
     drawingWindow: unexpected,
@@ -33,14 +35,17 @@ export function desktopWithoutInput(unexpected: () => never) {
   };
 }
 
+export const noMenus: AppMenus = { find: () => Effect.succeed(null), press: () => Effect.succeed(false) };
+
 export function fixtureDesktop({
   inputs,
   windowWidth,
   windowElements,
   ...options
-}: Pick<AssistantDesktopOptions, "display" | "nativeButtons" | "permitted" | "windows"> &
+}: Pick<AssistantDesktopOptions, "display" | "menus" | "nativeButtons" | "permitted" | "windows"> &
   Pick<AssistantDesktopOptions["driver"], "windowWidth" | "windowElements"> & { inputs: FixtureInput[] }) {
   return new ScreenAssistantDesktop({
+    menus: noMenus,
     ...options,
     driver: {
       available: () => true,

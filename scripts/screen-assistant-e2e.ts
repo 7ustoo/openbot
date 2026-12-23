@@ -25,7 +25,7 @@ import { ScreenAssistant } from "../src/main/screen-assistant";
 import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
 import { assistantPlan } from "../src/main/screen-assistant-plan";
-import { untilEvent } from "./screen-assistant-e2e-support";
+import { noMenus, untilEvent } from "./screen-assistant-e2e-support";
 
 const directory = ".openbot-build/screen-assistant";
 mkdirSync(directory, { recursive: true });
@@ -241,6 +241,7 @@ const links = new ExternalLinkOpener({
   onFallback: () => assert.fail("Unexpected browser fallback"),
 });
 const desktop = new ScreenAssistantDesktop({
+  menus: noMenus,
   nativeButtons: () => true,
   frontmostApp: (pid) => activePid === pid,
   wheelReversed: () => Effect.succeed(false),

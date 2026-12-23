@@ -67,7 +67,14 @@ import {
   visualCheck,
 } from "./screen-assistant-frames";
 import type { ScreenInkProgress } from "./screen-assistant-ink-stream";
-import { type LocalStep, localCommand, navigationKey, scrollAction } from "./screen-assistant-local";
+import {
+  type LocalStep,
+  localCommand,
+  menuCommand,
+  menuName,
+  navigationKey,
+  scrollAction,
+} from "./screen-assistant-local";
 import { ScreenObservation } from "./screen-assistant-observation";
 import {
   type AssistantAction,
@@ -133,6 +140,7 @@ export interface ScreenAssistantOptions {
     | "drawingWindow"
     | "besidePopover"
     | "appAction"
+    | "menuCommand"
     | "prepareClick"
     | "perform"
     | "finish"
@@ -1025,7 +1033,8 @@ export class ScreenAssistant {
       this.#source = source;
       return this.#annotate(text, annotation, undefined, utteranceId, replyRequest);
     }
-    const command = control ? localCommand(text, { answering: !!this.#pendingRequest || !!question, previous }) : null;
+    const answering = !!this.#pendingRequest || !!question;
+    const command = control ? localCommand(text, { answering, previous }) : null;
     if (question && !command && !clickInstruction(text)) return this.#annotate(text, question.annotation, question);
     if (this.#request) {
       this.#record(`User: ${this.#request}`);
@@ -1039,10 +1048,13 @@ export class ScreenAssistant {
       const undo = command.length === 1 && command[0]?.kind === "edit" && command[0].name === "undo";
       const driven =
         undo && (drawing || unfinished) ? this.#undoDrawing({ drawing, unfinished }, command) : this.#drive(command);
-      return this.#recovered(driven.pipe(Effect.flatMap((done) => (done ? Effect.void : planned))));
+      const opens = !answering && command.every(({ kind }) => kind === "app") ? menuCommand(text) : null;
+      const fallback = opens ? this.#driveMenu(opens, planned) : planned;
+      return this.#recovered(driven.pipe(Effect.flatMap((done) => (done ? Effect.void : fallback))));
     }
     this.#watching = /^(?:watch|monitor|follow the action)\b/iu.test(text);
-    return this.#recovered(planned);
+    const named = control && !answering ? menuCommand(text) : null;
+    return this.#recovered(named ? this.#driveMenu(named, planned) : planned);
   }
 
   #decide(requestId: string, approved: boolean): void {
@@ -1461,7 +1473,9 @@ export class ScreenAssistant {
   ) {
     const { desktop, surface } = this.#options;
     const browser = isBrowserWindow(target);
-    const named = steps.some(({ kind }) => kind === "history" || kind === "app" || (browser && kind === "edit"));
+    const named = steps.some(
+      ({ kind }) => kind === "history" || kind === "app" || kind === "menu" || (browser && kind === "edit"),
+    );
     const buttons = named ? yield* desktop.buttons(target) : [];
     const inputs: LocalInput[] = [];
     for (const step of steps) {
@@ -1470,6 +1484,10 @@ export class ScreenAssistant {
         const action = scrollAction(step, surface, target.bounds);
         if (!action) return null;
         inputs.push({ actions: [action] });
+      } else if (step.kind === "menu") {
+        const name = menuName(step.path.at(-1) ?? "");
+        if (buttons.some((button) => menuName(button.name) === name)) return null;
+        inputs.push({ actions: [{ kind: "menu", path: [...step.path] }] });
       } else if (step.kind === "browser") {
         if (!browser) return null;
         inputs.push({ actions: [step.action] });
@@ -1555,6 +1573,16 @@ export class ScreenAssistant {
       ms: Math.round(performance.now() - started),
     });
     return true;
+  });
+
+  readonly #driveMenu = Effect.fn("ScreenAssistant.menuCommand")(function* <A, E>(
+    this: ScreenAssistant,
+    matches: (path: readonly string[]) => boolean,
+    otherwise: Effect.Effect<A, E>,
+  ) {
+    const target = yield* this.#front(false).pipe(Effect.catch(() => Effect.succeed(null)));
+    const path = target ? yield* this.#options.desktop.menuCommand(target, matches) : null;
+    if (!path || !(yield* this.#drive([{ kind: "menu", path }]))) yield* otherwise;
   });
 
   readonly #undoDrawing = Effect.fn("ScreenAssistant.undoDrawing")(function* (

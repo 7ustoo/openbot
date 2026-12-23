@@ -318,6 +318,25 @@ Otherwise the client sends the shortcut and compares the window. If nothing chan
 continues. On Mac, Mos 3 can reverse the wheel input of the driver. A local check reads this setting
 for the target app. The client then sends the opposite direction through the foreground wheel path.
 
+On Mac, a request that is the exact name of a menu command of the front app runs that command without
+a model, such as “Export as PDF”, “View actual size” or “Choose print”. `mac-app-menu.ts` reads the
+menus through Accessibility and presses the item. No menu opens and the pointer does not move.
+
+- The name must match one enabled command. Case, punctuation and “the” do not count. Part of a name,
+  two commands with one name, a question and a longer request go to the model.
+- A visible button with the same name also sends the request to the model.
+- Close, cut, paste, delete, quit and similar commands always go to the model. A command that needs a
+  confirmation, such as Send or Move to Trash, goes to the model too, which asks first.
+- Glide reads only the items directly in each menu. It does not read submenus, because that can
+  freeze some apps. It skips the Apple menu and menus with more than 80 items.
+- The read stops after 300 ms, or when one answer takes 150 ms. Then the request goes to the model.
+- A press with no answer in 150 ms counts as sent, so a command cannot run twice.
+- When the app refuses the press, the driver selects the same item with `invoke_menu`. The driver is not the
+  first choice: for the app in front it opens each menu, and it cannot list a closed menu.
+
+Glide does not read the menus of password apps. Menu names stay on the client. Windows and Linux have
+no menu lookup, so these requests go to the model.
+
 #### Pointer and buttons
 
 The renderer cannot supply coordinates. It sends only a local ID for each phrase, and the main process
