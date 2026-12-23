@@ -15,6 +15,7 @@ export interface SpeechPort {
     | "warmSpeech"
     | "prepareAgent"
     | "keepRecording"
+    | "hasClearSpeech"
     | "getServer"
     | "onServerSettings"
   >;

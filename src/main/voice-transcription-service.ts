@@ -331,9 +331,14 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
       ),
   );
 
+  hasClearSpeech(audio: Uint8Array): Effect.Effect<boolean> {
+    return this.hasSpeech(audio.slice(WAV_HEADER_BYTES), true);
+  }
+
   readonly hasSpeech = Effect.fn("VoiceTranscription.hasSpeech")(function* (
     this: VoiceTranscriptionService,
     pcm: Uint8Array,
+    clear = false,
   ) {
     const fiber = yield* this.#queue
       .withPermit(
@@ -341,7 +346,7 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
           Effect.sync(() => {
             this.#busy = true;
           }),
-          () => this.#hasSpeech(pcm),
+          () => this.#hasSpeech(pcm, clear),
           () =>
             Effect.sync(() => {
               this.#busy = false;
@@ -637,10 +642,10 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
     );
   }
 
-  #hasSpeech(pcm: Uint8Array): Effect.Effect<boolean> {
+  #hasSpeech(pcm: Uint8Array, clear = false): Effect.Effect<boolean> {
     if (!existsSync(this.#addonPath) || !existsSync(this.#speechDetector)) return Effect.succeed(true);
     return this.#ask(
-      { addonPath: this.#addonPath, speechDetector: this.#speechDetector, pcm },
+      { addonPath: this.#addonPath, speechDetector: this.#speechDetector, clear, pcm },
       null,
       Math.max(SPEECH_CHECK_TIMEOUT_MS, (pcm.byteLength / BYTES_PER_SECOND) * SPEECH_CHECK_TIMEOUT_PER_AUDIO_SECOND_MS),
     ).pipe(
@@ -661,7 +666,8 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
   ): Effect.Effect<HostAnswer, VoiceOperationError> {
     return Effect.callback<HostAnswer, VoiceOperationError>((resume) => {
       this.#cancelIdleStop();
-      if (modelId !== null && this.#hostModelId !== modelId) this.#stopHost();
+      const otherModelLoaded = this.#hostModelId !== null && this.#hostModelId !== modelId;
+      if (modelId !== null && otherModelLoaded) this.#stopHost();
       const host = this.#ensureHost();
       if (modelId !== null) this.#hostModelId = modelId;
       const id = this.#nextRequestId++;

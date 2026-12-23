@@ -588,6 +588,7 @@
     "test:speech-voice-select": "bun scripts/speech-voice-select-e2e.ts --allow-mutations",
     "test:voice-speech": "bun scripts/voice-speech-smoke.ts",
     "test:voice-transcription": "bun scripts/voice-transcription-smoke.ts",
+    "test:voice-clear-speech": "bun scripts/voice-clear-speech-e2e.ts",
     "test:remote-desktop-runtime": "bun scripts/remote-desktop-runtime-smoke.ts",
     "test:signal": "bun scripts/signal-security-e2e.ts",
     "test:openbot-mcp-public-address": "bun scripts/openbot-mcp-public-address-e2e.ts",
