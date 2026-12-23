@@ -23544,6 +23544,7 @@ try {
                 { role: "user", text: "What is on my list?" },
                 { role: "assistant", text: "Let me ask." },
               ],
+              followsRequest: false,
             },
             senderId: bobId,
             privileged: false,

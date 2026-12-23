@@ -1047,8 +1047,9 @@ function liveVoiceCall(heard: LiveVoiceRelayed["heard"]): string[] {
 }
 
 function voiceSpokeInPause(heard: LiveVoiceRelayed["heard"]): boolean {
-  const lastVoiceLine = heard.findLastIndex((line) => line.role === "assistant");
-  return heard.some((line, index) => line.role === "user" && index < lastVoiceLine);
+  const firstUserLine = heard.findIndex((line) => line.role === "user");
+  const lastUserLine = heard.findLastIndex((line) => line.role === "user");
+  return heard.slice(firstUserLine, lastUserLine).some((line) => line.role === "assistant");
 }
 
 const LIVE_VOICE_REQUEST_ONLY =

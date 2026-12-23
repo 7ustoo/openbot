@@ -776,6 +776,10 @@ try {
     EARLIER_TASKS,
     "One sentence in two requests does not give the agent both tasks twice.",
   );
+  server.userSays("Can you call Marta and book a taxi?");
+  server.voiceSays("Let me ask.");
+  await server.speechAfter(() => server.handoff("split-after-voice", "Call Marta."));
+  assert.doesNotMatch(agentPrompt(delivered.at(-1)), EARLIER_TASKS, "The voice did not speak in a pause.");
   await server.speechAfter(() => server.handoff("split-second", "Pay the Bristol invoice."));
   const splitSecond = agentPrompt(delivered.at(-1));
   assert.equal(delivered.at(-1)?.heard.length, 0);

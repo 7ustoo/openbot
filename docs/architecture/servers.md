@@ -546,7 +546,7 @@ since the previous request. It masks secrets in the request and the lines before
 agent. Only the user's words after the last words of the voice appear as the member's message.
 
 The voice can speak in a pause of the user. The handoff then holds only the user's words after that
-(#36862). Thus, when the call has words of the user before words of the voice, the agent's prompt
+(#36862). Thus, when the voice spoke between two lines of the user, the agent's prompt
 (`liveVoicePrompt` in `src/backend/agent/delivery-content.ts`) says that these earlier tasks belong to
 the request, except work that the voice already answered or that the user changed or withdrew. In all
 other calls, the agent uses the user's words only for the details of the request, because the voice can
