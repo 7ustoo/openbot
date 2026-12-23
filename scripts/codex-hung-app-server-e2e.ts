@@ -49,6 +49,7 @@ const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", f
 let buffer = "";
 let turns = 0;
 let threads = 0;
+const terminals = new Set();
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -67,6 +68,7 @@ const answer = (message) => {
     case "thread/start": return write({ id: message.id, result: { thread: { id: "thread-" + process.pid + "-" + (++threads), turns: [] } } });
     case "thread/resume": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
     case "thread/unsubscribe": return write({ id: message.id, result: { status: "Unsubscribed" } });
+    case "thread/backgroundTerminals/list": return write({ id: message.id, result: { data: terminals.has(params.threadId) ? [{ itemId: "terminal", processId: "2", command: "serve", cwd: "/" }] : [], nextCursor: null } });
     case "thread/archive": return write({ id: message.id, result: {} });
     case "thread/turns/list":
     case "thread/items/list": return write({ id: message.id, result: { data: [], nextCursor: null } });
@@ -77,6 +79,13 @@ const answer = (message) => {
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
       const long = JSON.stringify(params.input).includes("Long task");
       const job = { type: "commandExecution", id: "job-" + turnId, command: "build", cwd: "/", processId: "1", status: "inProgress" };
+      if (JSON.stringify(params.input).includes("Terminal job")) {
+        terminals.add(params.threadId);
+        setTimeout(() => {
+          terminals.delete(params.threadId);
+          log({ terminalEnded: true });
+        }, 9000);
+      }
       if (long) {
         write({ method: "item/started", params: { threadId: params.threadId, turnId, item: job } });
         setTimeout(() => {
@@ -122,6 +131,7 @@ interface ProtocolLine {
   pid: number;
   start?: boolean;
   jobEnded?: boolean;
+  terminalEnded?: boolean;
   method?: string | null;
   mode?: string | null;
 }
@@ -143,6 +153,9 @@ interface Report {
     failedDeliveryError: string | null;
     otherTurn: { aliveAtFailure: boolean; status: string | null; restartedDuringTurn: boolean };
     otherJob: { answeredMeanwhile: boolean; endedBeforeRestart: boolean };
+    fullAccessJobEndedBeforeRestart: boolean;
+    queuedMessage: { failed: boolean; status: string | null };
+    workingChatStatus: string | null;
     waitedForRestart: boolean;
     nextTurnPid: number;
   };
@@ -311,7 +324,8 @@ try {
 
   const stuckPid = restarted.pid;
   const earlierPids = new Set(protocol().flatMap((line) => (line.start ? [line.pid] : [])));
-  const startedAgain = () => protocol().find((line) => line.start && !earlierPids.has(line.pid));
+  const listsModels = (line: ProtocolLine) => line.method === "model/list" && !earlierPids.has(line.pid);
+  const startedAgain = () => protocol().find(listsModels);
   const deliveryStatus = (agentId: string, id: string | undefined) =>
     agents.listQueue(agentId).deliveries.find((delivery) => delivery.id === id)?.status ?? null;
   const newAgent = await runCauseEffect(
@@ -335,7 +349,35 @@ try {
     "the limited agent to answer",
     () => deliveryStatus(agent.id, limited.deliveries[0]?.id) === "completed",
   );
+  const [builder, sideWorker] = [
+    await runCauseEffect(
+      agents.createAgent({
+        name: "Codex builder",
+        description: "Runs a job in a terminal after its turn.",
+        avatarSeed: "codex-builder",
+        avatarHue: null,
+        initialMessage: "Hello.",
+      }),
+    ),
+    await runCauseEffect(
+      agents.createAgent({
+        name: "Codex side worker",
+        description: "Has a working chat and a side task that does not open.",
+        avatarSeed: "codex-side-worker",
+        avatarHue: null,
+        initialMessage: "Hello.",
+      }),
+    ),
+  ];
+  const terminalJob = await runCauseEffect(agents.sendMessage({ agentId: builder.id, text: "Terminal job." }));
+  await waitFor(
+    "the other chats to be ready",
+    () =>
+      deliveryStatus(builder.id, terminalJob.deliveries[0]?.id) === "completed" &&
+      agents.listQueue(sideWorker.id).deliveries.every((delivery) => delivery.status === "completed"),
+  );
   setMode(stuckPid, "start-hung");
+  await runCauseEffect(agents.startTask({ agentId: sideWorker.id, text: "Side work." }));
   const turnsBefore = protocol().filter((line) => line.method === "turn/start").length;
   const long = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Long task." }));
   await waitFor(
@@ -343,12 +385,14 @@ try {
     () => protocol().filter((line) => line.method === "turn/start").length > turnsBefore,
   );
   await runCauseEffect(agents.sendMessage({ agentId: newAgent.id, text: "Open another chat." }));
+  const second = await runCauseEffect(agents.sendMessage({ agentId: newAgent.id, text: "One more thing." }));
   const startFailed = await waitFor("the new chat message to fail", () =>
     agents
       .listQueue(newAgent.id)
       .deliveries.find((delivery) => delivery.status === "failed" && delivery.error !== null),
   );
   const aliveAtFailure = alive(stuckPid);
+  const working = await runCauseEffect(agents.sendMessage({ agentId: sideWorker.id, text: "Are you there?" }));
   const next = await runCauseEffect(agents.sendMessage({ agentId: newAgent.id, text: "Try the new chat again." }));
   const waitedForRestart = deliveryStatus(newAgent.id, next.deliveries[0]?.id) === "queued";
   let restartedDuringTurn = false;
@@ -359,15 +403,21 @@ try {
   });
   const quick = await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "Quick question." }));
   await waitFor("the quick answer", () => deliveryStatus(agent.id, quick.deliveries[0]?.id) === "completed");
+  const workingChatStatus = startedAgain() ? null : deliveryStatus(sideWorker.id, working.deliveries[0]?.id);
   const answeredMeanwhile = !startedAgain() && !protocol().some((line) => line.jobEnded);
   const startRestarted = await waitFor("Codex to start again after the stuck chat start", startedAgain);
   const afterRestart = protocol();
   const jobEndedAt = afterRestart.findIndex((line) => line.jobEnded && line.pid === stuckPid);
-  const endedBeforeRestart =
-    jobEndedAt >= 0 && jobEndedAt < afterRestart.findIndex((line) => line.start && line.pid === startRestarted.pid);
+  const endedBeforeRestart = jobEndedAt >= 0 && jobEndedAt < afterRestart.findIndex(listsModels);
   const startTurn = await waitFor("a turn of the new chat", () =>
     protocol().find((line) => line.pid === startRestarted.pid && line.method === "turn/start"),
   );
+  await waitFor("the queued message to end", () =>
+    ["completed", "failed"].includes(deliveryStatus(newAgent.id, second.deliveries[0]?.id) ?? ""),
+  );
+  const terminalEndedAt = afterRestart.findIndex((line) => line.terminalEnded && line.pid === stuckPid);
+  const fullAccessJobEndedBeforeRestart = terminalEndedAt >= 0 && terminalEndedAt < afterRestart.findIndex(listsModels);
+  const queuedStatus = deliveryStatus(newAgent.id, second.deliveries[0]?.id);
   await waitFor("the stuck process to exit", () => !alive(stuckPid));
   report.sessionStart = {
     stuckPid,
@@ -379,6 +429,9 @@ try {
       restartedDuringTurn,
     },
     otherJob: { answeredMeanwhile, endedBeforeRestart },
+    fullAccessJobEndedBeforeRestart,
+    queuedMessage: { failed: queuedStatus === "failed", status: queuedStatus },
+    workingChatStatus,
     waitedForRestart,
     nextTurnPid: startTurn.pid,
   };
@@ -399,6 +452,9 @@ try {
     !report.sessionStart.otherTurn.restartedDuringTurn &&
     (process.platform !== "linux" ||
       (report.sessionStart.otherJob.answeredMeanwhile && report.sessionStart.otherJob.endedBeforeRestart)) &&
+    report.sessionStart.fullAccessJobEndedBeforeRestart &&
+    report.sessionStart.queuedMessage.status === "completed" &&
+    report.sessionStart.workingChatStatus === "completed" &&
     report.sessionStart.waitedForRestart &&
     report.sessionStart.nextTurnPid === report.sessionStart.restartedPid &&
     !alive(report.sessionStart.stuckPid);

@@ -2659,25 +2659,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             : this.#unsavedTurnEndRecovery(agentId),
         waitsForPersonInTurn: (agentId, turnId) => this.#attention.waitsForPersonInTurn(agentId, turnId),
         forgetRequeuedProviderExit: (deliveryId) => this.#boot.forgetRequeuedProviderExit(deliveryId),
-        sessionDidNotOpen: (agentId, provider) => {
+        sessionDidNotOpen: (agentId, provider, lane) => {
+          const start = this.#providers.holdStuckLane(lane, agentId, provider);
+          if (!start) return;
           Effect.runFork(
-            this.#providers.restartStuckProvider(agentId, provider).pipe(
-              Effect.andThen(
-                Effect.sleep(STUCK_HOLD_POLL_MS).pipe(
-                  Effect.repeat({
-                    while: () => {
-                      const agent = this.#store.get(agentId);
-                      return agent ? this.#providers.awaitsStuckRestart(agent) : false;
-                    },
-                  }),
-                ),
-              ),
-              Effect.andThen(Effect.sync(() => this.#drain.scheduleDrain(agentId))),
+            this.#providers.restartStuckProvider(start).pipe(
               Effect.catch((failure) =>
                 Effect.sync(() =>
                   logger.warn("Could not restart a stuck provider.", { provider, error: failure.cause }),
                 ),
               ),
+              Effect.andThen(this.#drainAfterStuckHold(agentId, lane)),
               Effect.forkIn(this.#scope),
             ),
           );
@@ -9017,12 +9009,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#mailboxSync.emitQueue(agent.id);
   }
 
+  readonly #drainAfterStuckHold = Effect.fn("AgentService.drainAfterStuckHold")(function* (
+    this: AgentService,
+    agentId: string,
+    lane: string,
+  ) {
+    for (;;) {
+      yield* Effect.sleep(STUCK_HOLD_POLL_MS);
+      yield* this.#providers.refreshStuckAgentProcess(agentId);
+      const agent = this.#store.get(agentId);
+      if (!agent || !this.#providers.awaitsStuckRestart(agent, lane)) break;
+    }
+    this.#drain.scheduleDrain(agentId);
+  });
+
   #providerRestartHold(agentId: string): QueueHold | null {
     const agent = this.#store.get(agentId);
     const provider = agent ? providerForAgent(agent) : null;
     return provider &&
       (this.#providers.isReplacingCli(provider) ||
-        (agent && this.#providers.awaitsStuckRestart(agent)) ||
+        (agent && this.#providers.awaitsStuckRestart(agent, agentId)) ||
         this.#drain.retiredAgentProcessInUse(agentId) ||
         this.#drain.awaitsEndpointReload(agentId) ||
         this.#stoppedTurnBlocks(agentId))
