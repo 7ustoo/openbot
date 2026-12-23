@@ -8647,6 +8647,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         return {
           success: true,
           text: answer ?? "The agent finished and gave no answer.",
+          ...(answer === null ? { note: true } : {}),
           ...(turnId ? { turnId } : {}),
         };
       }
