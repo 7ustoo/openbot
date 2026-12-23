@@ -3478,6 +3478,7 @@ export async function createApplicationServices({
       rearm: () => service.armRoutines(),
       timezone: () => serverTimezone.effective(),
       runEnded: (end) => service.notifyWorkflowRunEnded(end),
+      reportToStarter: (end) => service.reportWorkflowRun(end),
     }),
   );
   const workflowFoldersService = new WorkflowFoldersService({ store: workflowFolders, workflows: workflowRuntime });
@@ -5227,6 +5228,7 @@ export async function createApplicationServices({
       defaultServerDeleted,
       getLocalHostId: () => teamStore.getIdentity()?.serverId ?? null,
       removedLocalHostId: defaultServer?.removedHostId ?? null,
+      isOwnerSignedOutHere: (serverId) => teamStore.isInactiveHost(serverId),
       hostedServers: {
         unavailable: (serverId, wake) => hostedServers.unavailableHost(serverId, wake),
         wake: (serverId) => hostedServers.wake(serverId),
