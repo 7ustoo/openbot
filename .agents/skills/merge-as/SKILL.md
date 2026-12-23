@@ -192,21 +192,23 @@ Do this only when the user asked for the merge. Do not approve before that, and
 do not approve when you cannot merge immediately after it.
 
 1. Get the pull request:
-   `GH_CONFIG_DIR=<folder> gh pr view --json number,state,isDraft,author,headRefOid,mergeable,mergeStateStatus,reviews,files`.
-   Stop when it is not open, is a draft, or has a merge conflict.
+   `GH_CONFIG_DIR=<folder> gh pr view --json number,state,isDraft,author,headRefOid,mergeStateStatus,reviewDecision,reviews,files`.
+   Stop when it is not open or is a draft. `mergeStateStatus` must be `CLEAN`.
+   `UNKNOWN` means that GitHub calculates it: read it again. `BLOCKED` is
+   permitted only when `reviewDecision` is `REVIEW_REQUIRED` and an approval is
+   the only missing item. Stop for each other value.
 2. `Check` and `NorbiAI review` must be success on the head SHA, and no `blocker`
    finding or review conversation can be open. If not, do not approve and do not
-   merge. GitHub does not require the NorbiAI review, so it does not stop the
    merge.
 3. Read the changed files. A change to a database migration, `AGENTS.md`, secret
    redaction, or the renderer-to-main trust boundary is a protected area: a
    person must approve this head SHA. If no person did, do not merge. If a person
    did, go to item 5: `<account>` does not approve a protected area.
-4. Approve with no text:
+4. Approve with no text, and write down the review `id`:
 
 ```
 GH_CONFIG_DIR=<folder> gh api -X POST repos/openbot-hub/openbot/pulls/<pr>/reviews \
-  -f commit_id=<head-sha> -f event=APPROVE --jq '{state, user: .user.login}'
+  -f commit_id=<head-sha> -f event=APPROVE --jq '{id, state, user: .user.login}'
 ```
 
    Skip this item when `<account>` already approved this head SHA, or when
@@ -220,7 +222,18 @@ GH_CONFIG_DIR=<folder> gh api -X POST repos/openbot-hub/openbot/pulls/<pr>/revie
 GH_CONFIG_DIR=<folder> gh pr merge <pr> --squash --match-head-commit <head-sha>
 ```
 
-   When the head changed, start again at item 1.
+   When the merge fails, do not try it again and do not use `--admin`. Remove the
+   approval of item 4, so that no approval stays on a pull request that did not
+   merge:
+
+```
+GH_CONFIG_DIR=<folder> gh api -X PUT repos/openbot-hub/openbot/pulls/<pr>/reviews/<id>/dismissals \
+  -f event=DISMISS -f message='The merge did not complete.' --jq .state
+```
+
+   When the head changed, start again at item 1. For each other reason, stop and
+   report it. Only some accounts can merge to `main`: when `<account>` cannot, a
+   maintainer must merge.
 6. Read the author on `main`:
    `gh api repos/openbot-hub/openbot/commits/<merge-sha> --jq .author.login`.
    Report the approval (done, or skipped with the reason), the account that
