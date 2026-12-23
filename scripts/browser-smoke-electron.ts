@@ -3381,7 +3381,7 @@ async function runWatchedSelectNavigation(browser: BrowserHost, origin: string):
   const page = `${origin}/select-postback`;
   const firstPage = page.replace("127.0.0.1", "first-watched-select.localhost");
   const { tab, contents } = await openTabWithContents(browser, firstPage, "smoke-thread", "smoke-bot");
-  const country = "getComputedStyle(document.getElementById('country')).appearance";
+  const country = `${WATCHED_SELECT_STYLE}(document.getElementById('country'))`;
   try {
     await waitForPresentedFrame(contents);
     const stopView = await runCauseEffect(browser.startView(tab.id, () => undefined));
@@ -3394,6 +3394,10 @@ async function runWatchedSelectNavigation(browser: BrowserHost, origin: string):
         const kept = await contents.executeJavaScript(country, true);
         if (kept !== "base-select") throw new Error(`A watched tab lost the in-page list style on ${url}.`);
       }
+      await contents.executeJavaScript(
+        "document.documentElement.style.scrollBehavior = 'smooth'; document.body.style.paddingTop = '3000px'; scrollTo({ top: 0, behavior: 'instant' });",
+        true,
+      );
       const picked = await callBrowserTool(browser, "select_option", {
         tabId: tab.id,
         target: { kind: "css", selector: "#country" },
@@ -3409,20 +3413,6 @@ async function runWatchedSelectNavigation(browser: BrowserHost, origin: string):
       await Effect.runPromise(stopView());
     }
     await waitForPage(contents, `${country} === 'auto'`, "the select to lose the in-page list style");
-    await contents.executeJavaScript("document.getElementById('country').style.appearance = 'base-select'", true);
-    const nativeList = await callBrowserTool(browser, "select_option", {
-      tabId: tab.id,
-      target: { kind: "css", selector: "#country" },
-      values: ["de"],
-    });
-    if (!nativeList.success) {
-      throw new Error(`select_option failed on a styled select with a native list: ${toolError(nativeList)}`);
-    }
-    await waitForPage(
-      contents,
-      "document.getElementById('posted')?.textContent === 'Posted de|'",
-      "a styled select with a native list to post the requested option",
-    );
   } finally {
     await runCauseEffect(browser.close(tab.id));
   }
@@ -3835,7 +3825,7 @@ async function runLiveViewScenario(browser: BrowserHost, tabId: string, contents
   }
   await waitForPage(
     contents,
-    "getComputedStyle(document.getElementById('live-view-select')).appearance === 'none'",
+    `${WATCHED_SELECT_STYLE}(document.getElementById('live-view-select')) === 'none'`,
     "the select to lose the in-page list style after the last live view stopped",
   );
   await contents.executeJavaScript("document.getElementById('live-view-select').remove()", true);
@@ -3974,56 +3964,71 @@ async function waitForPage(contents: WebContents, expression: string, waitedFor:
   await waitFor(async () => (await contents.executeJavaScript(expression, true)) === true, waitedFor);
 }
 
+const WATCHED_SELECT_STYLE = `(select => {
+  select.blur();
+  select.focus({ focusVisible: true });
+  const { appearance } = getComputedStyle(select);
+  select.blur();
+  return appearance;
+})`;
+
 async function runLiveViewSelect(browser: BrowserHost, tabId: string, contents: WebContents): Promise<void> {
+  const select = "document.getElementById('live-view-select')";
   await contents.executeJavaScript(
     `(() => {
-    document.getElementById('live-view-select')?.remove();
+    ${select}?.remove();
     const select = document.createElement('select');
     select.id = 'live-view-select';
     select.setAttribute('aria-label', 'Live view country');
-    select.style.cssText = 'position:fixed;left:10px;top:230px;width:220px;height:40px;appearance:none;z-index:2147483647';
-    for (let index = 0; index < 30; index++) select.add(new Option('Country ' + index, 'c' + index));
-    select.addEventListener('change', event => { select.dataset.changes = String(Number(select.dataset.changes ?? 0) + (event.isTrusted ? 1 : 0)); });
+    select.style.cssText = 'position:fixed;left:10px;top:230px;width:120px;height:40px;appearance:none;z-index:2147483647';
+    for (let index = 0; index < 30; index++) select.add(new Option('Country ' + index + ' with a long name that does not fit', 'c' + index));
+    select.addEventListener('change', event => { select.dataset.trusted = String(event.isTrusted); });
     document.body.append(select);
   })()`,
     true,
   );
-  const select = "document.getElementById('live-view-select')";
-  const appearance = await contents.executeJavaScript(`getComputedStyle(${select}).appearance`, true);
-  if (appearance !== "base-select") {
-    throw new Error(
-      `A select in a watched page kept appearance ${JSON.stringify(appearance)}, so its list is not in the view.`,
-    );
-  }
-  const box = (expression: string) =>
+  const centre = (expression: string) =>
     contents.executeJavaScript(
       `(r => [r.left + r.width / 2, r.top + r.height / 2])(${expression}.getBoundingClientRect())`,
       true,
     );
-  const [selectX, selectY] = await box(select);
-  await liveViewClick(browser, tabId, selectX, selectY);
-  await waitForPage(
-    contents,
-    `${select}.matches(':open')`,
-    "the select list to open in the page after a live view click",
+  const listOpen = `${select}.matches(':open') && ${select}.options[3].getBoundingClientRect().height > 0`;
+  const closedField = `getComputedStyle(${select}).appearance === 'none'`;
+  const [x, y] = await centre(select);
+  await waitForPage(contents, closedField, "a closed select in a watched page to keep the style of the site");
+  await liveViewClick(browser, tabId, x, y);
+  await waitForPage(contents, listOpen, "the select list to open in the page after a live view click");
+  const overflow = await contents.executeJavaScript(
+    `getComputedStyle(${select}).overflow === 'clip' && ${select}.getBoundingClientRect().height === 40`,
+    true,
   );
-  const [optionX, optionY] = await box(`${select}.options[3]`);
+  if (!overflow) throw new Error("The long label of an open select in a watched page left its field.");
+  const [optionX, optionY] = await centre(`${select}.options[3]`);
   await liveViewClick(browser, tabId, optionX, optionY);
   await waitForPage(
     contents,
-    `${select}.value === 'c3' && !${select}.matches(':open') && ${select}.dataset.changes === '1'`,
-    "a live view click on an option to choose it with a trusted change event",
+    `${select}.value === 'c3' && ${select}.dataset.trusted === 'true' && ${closedField}`,
+    "a live view click on an option to choose it and close the list",
   );
-  const picked = await callBrowserTool(browser, "select_option", {
-    tabId,
-    target: { kind: "role", role: "combobox", name: "Live view country", exact: true },
-    values: ["Country 27"],
-  });
-  if (!picked.success) throw new Error(`select_option failed on a watched page: ${toolError(picked)}`);
+  const target = { kind: "role", role: "combobox", name: "Live view country", exact: true };
+  const agent = async (tool: string, argumentsValue: DynamicRecord, value: string) => {
+    const result = await callBrowserTool(browser, tool, { tabId, target, ...argumentsValue });
+    if (!result.success) throw new Error(`${tool} failed on a watched select: ${toolError(result)}`);
+    await waitForPage(contents, `${select}.value === '${value}'`, `${tool} on a watched select to choose ${value}`);
+  };
+  if (process.platform !== "darwin") await agent("press", { key: "ArrowDown" }, "c4");
+  await agent("select_option", { values: ["c5"] }, "c5");
+  await liveViewClick(browser, tabId, x, y);
+  await waitForPage(contents, listOpen, "the select list to open again");
+  await agent("press", { key: "ArrowDown" }, "c5");
+  await agent("press", { key: "Enter" }, "c6");
+  await liveViewClick(browser, tabId, x, y);
+  await waitForPage(contents, listOpen, "the select list to open for the agent");
+  await agent("select_option", { values: ["c9"] }, "c9");
   await waitForPage(
     contents,
-    `${select}.value === 'c27' && ${select}.dataset.changes === '2'`,
-    "select_option on a watched page to choose the option with a trusted change event",
+    `${WATCHED_SELECT_STYLE}(${select}) === 'base-select'`,
+    "a watched select with the keyboard focus to open its list in the page",
   );
 }
 

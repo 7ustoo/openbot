@@ -1895,7 +1895,15 @@ export class BrowserCdpEngine {
           if (resolved.backendNodeId) {
             yield* browserSync(() => assertBeforeDeadline(deadline));
             onDispatch?.();
-            yield* send("DOM.focus", { backendNodeId: resolved.backendNodeId }, sessionId);
+            const focusInOpenList = yield* this.#callOnNode(
+              send,
+              resolved.backendNodeId,
+              "function() { const { activeElement } = this.getRootNode(); return this.localName === 'select' && activeElement !== this && this.contains(activeElement); }",
+              [],
+              sessionId,
+            );
+            if (focusInOpenList !== true)
+              yield* send("DOM.focus", { backendNodeId: resolved.backendNodeId }, sessionId);
           }
         }
         yield* waitForFrame(send, sessionId, deadline, NEW_PAGE_FRAME_SCRIPT);
@@ -2012,11 +2020,7 @@ export class BrowserCdpEngine {
           const typeaheadCycleIndices = desiredInitial === '' ? [] : enabledIndices.filter(index =>
             (this.options[index].label || this.options[index].text).toLocaleLowerCase().startsWith(desiredInitial));
           const box = this.getBoundingClientRect();
-          const inPagePicker = [null, '::picker(select)'].every(part =>
-            getComputedStyle(this, part).appearance === 'base-select');
           return {
-            inPagePicker,
-            pickerOpen: inPagePicker && this.matches(':open'),
             multiple: this.multiple,
             desiredIndices: this.multiple ? uniqueDesiredIndices : uniqueDesiredIndices.slice(0, 1),
             desiredLabel,
@@ -2064,10 +2068,7 @@ export class BrowserCdpEngine {
             ? this.#documentGeneration !== documentGeneration
             : this.#frameDocumentGeneration !== frameDocumentGeneration;
         const committed = Effect.suspend(() => (navigated() ? selectGone : Effect.succeed(false)));
-        const path =
-          plan.multiple || plan.inPagePicker === true
-            ? desiredIndices
-            : selectKeyPath(plan, enabledIndices, firstDesiredIndex);
+        const path = plan.multiple ? desiredIndices : selectKeyPath(plan, enabledIndices, firstDesiredIndex);
         const reloadedSelect = {
           id: isString(plan.id) ? plan.id : "",
           name: isString(plan.name) ? plan.name : "",
@@ -2093,27 +2094,6 @@ export class BrowserCdpEngine {
               deadline,
             ),
         };
-        const clickOption = (requested: RequestedOption, modifiers: number) =>
-          Effect.gen({ self: this }, function* () {
-            const optionNodeId = yield* this.#optionBackendNodeIdEffect(
-              send,
-              resolved.backendNodeId,
-              requested,
-              resolved.sessionId,
-            );
-            const point = yield* this.#elementPointEffect(send, optionNodeId, false, resolved.sessionId);
-            const { sessionId, ...coordinates } = point;
-            yield* send(
-              "Input.dispatchMouseEvent",
-              { type: "mousePressed", ...coordinates, button: "left", clickCount: 1, modifiers },
-              sessionId,
-            );
-            yield* send(
-              "Input.dispatchMouseEvent",
-              { type: "mouseReleased", ...coordinates, button: "left", clickCount: 1, modifiers },
-              sessionId,
-            );
-          });
         yield* send("DOM.focus", { backendNodeId: resolved.backendNodeId }, resolved.sessionId);
         if (!plan.multiple) {
           const cycleIndices = Array.isArray(plan.typeaheadCycleIndices)
@@ -2124,10 +2104,7 @@ export class BrowserCdpEngine {
           }
           const selectedIndex = plan.selectedIndex;
           const targetRank = enabledIndices.indexOf(firstDesiredIndex);
-          if (firstDesiredIndex !== selectedIndex && plan.inPagePicker === true) {
-            if (plan.pickerOpen !== true) yield* dispatchShortcut(send, "ArrowDown", resolved.sessionId);
-            for (const requested of requestedOptions) yield* clickOption(requested, 0);
-          } else if (firstDesiredIndex !== selectedIndex && cycleIndices.length > 0) {
+          if (firstDesiredIndex !== selectedIndex && cycleIndices.length > 0) {
             const targetCycleRank = cycleIndices.indexOf(firstDesiredIndex);
             if (targetCycleRank < 0) {
               return yield* browserFailure(new Error("Select target returned an invalid typeahead navigation plan."));
@@ -2183,7 +2160,25 @@ export class BrowserCdpEngine {
         } else {
           const additiveModifiers = process.platform === "darwin" ? ["Meta"] : ["Control"];
           for (const [index, requested] of requestedOptions.entries()) {
-            yield* clickOption(requested, index === 0 ? 0 : modifierMask(additiveModifiers));
+            const optionNodeId = yield* this.#optionBackendNodeIdEffect(
+              send,
+              resolved.backendNodeId,
+              requested,
+              resolved.sessionId,
+            );
+            const point = yield* this.#elementPointEffect(send, optionNodeId, false, resolved.sessionId);
+            const { sessionId, ...coordinates } = point;
+            const modifiers = index === 0 ? 0 : modifierMask(additiveModifiers);
+            yield* send(
+              "Input.dispatchMouseEvent",
+              { type: "mousePressed", ...coordinates, button: "left", clickCount: 1, modifiers },
+              sessionId,
+            );
+            yield* send(
+              "Input.dispatchMouseEvent",
+              { type: "mouseReleased", ...coordinates, button: "left", clickCount: 1, modifiers },
+              sessionId,
+            );
           }
         }
         const selection = recordValue(
