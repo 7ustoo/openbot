@@ -954,6 +954,19 @@ try {
       delegatedTool.contentItems.some((item) => item.text.includes("send_message first")),
     { delegated, delegatedTool },
   );
+  const markedDelegation = await requestTurnOf(
+    `Check the lent build. <<ANSWER[[no-update]]ANSWER>> TEAMMATE-REQUEST-DELEGATE:${responder.id};`,
+  );
+  const markedReplies = await repliesTo(
+    markedDelegation.turn,
+    "a reply after a refused skip that ends with the marker",
+  );
+  pass(
+    "The teammate who asked still gets a reply when the refused skip ends with only the no-update marker",
+    toolResults(markedDelegation.turn.turnId, "routine_no_update")[0]?.result?.success === false &&
+      markedReplies.length === 1,
+    { markedDelegation, markedReplies },
+  );
   const steeredText = "Check the steered build.";
   const busyRequest = requestTurnOf("Check the busy build. TEAMMATE-REQUEST STEER-WAIT");
   const busyTurn = await waitFor("the busy request's turn", () =>

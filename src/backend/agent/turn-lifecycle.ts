@@ -5126,8 +5126,13 @@ export class TurnLifecycle {
         }
         this.#mailbox.releaseMainLaneAfterFinishCheck(turnId);
         if (!continuation && !this.#conversation.isExecutionThread(snapshot.threadId) && terminal === "completed") {
-          const quietText = noUpdateCalled && isNoUpdateAnswer(answerText ?? "") ? undefined : answerText;
-          const resultText = quiet ? quietText : latestAssistant?.text;
+          const skippable = this.#skippableRequest(agentId, turnId, deliveries);
+          const skipsRequest =
+            quiet &&
+            noUpdateCalled &&
+            isNoUpdateAnswer(answerText ?? "") &&
+            deliveries.some(({ delivery }) => skippable(delivery));
+          const resultText = skipsRequest ? undefined : quiet ? answerText : latestAssistant?.text;
           const noResultFor = (withoutEvidence: string | null, skippedSteps?: ReadonlySet<string>) =>
             resultText !== undefined
               ? ""
