@@ -111,6 +111,8 @@ export interface ChannelHooks {
   awaitDrain?(agentId: string): Effect.Effect<void, ChannelOperationError> | undefined;
   interrupt(agentId: string, turnId: string, threadId: string): Effect.Effect<void, ChannelOperationError>;
   settleUnconfirmedStart?(deliveryId: string): Effect.Effect<void>;
+  fromChrome?(deliveryId: string, personIds: ReadonlySet<string>): void;
+  steeredByOther?(deliveryId: string, personId: string): void;
   busy(agentId: string, channelId: string): boolean;
   channelTurnLimit?(agentId: string): number;
   usageLimited?(agentId: string): boolean;
@@ -159,6 +161,7 @@ class ChannelRoutingError extends Schema.TaggedError<ChannelRoutingError>()("Cha
 }
 
 const TASK_EXPECTED_RESULT = "Complete the requested work and report the result.";
+const CHROME_MESSAGE_LIMIT = 200;
 const ROUTING_RECENT_MESSAGES = 5;
 const ROUTING_TEXT_CHARACTERS = 600;
 const ROUTING_REQUEST_BYTES = 20_000;
@@ -220,6 +223,8 @@ export function channelHandoffSenderTaskId(request: ChannelMessage): string | nu
     : null;
 }
 
+type AcceptedChannelText = DeliveredChannelText & { sessionId: string };
+
 export class ChannelService {
   readonly store: ChannelStore;
   readonly memories: ChannelMemoryStore;
@@ -246,12 +251,13 @@ export class ChannelService {
   readonly #assignmentTerminalWaiters = new Map<string, Set<() => void>>();
   readonly #activeAssignments = new Map<string, string>();
   readonly #deltas = new Map<string, { sessionId: string; text: string }>();
-  readonly #acceptedContexts = new Map<string, DeliveredChannelText>();
+  readonly #acceptedContexts = new Map<string, Map<string, AcceptedChannelText>>();
   readonly #preparedChanges = new Map<string, number>();
   readonly #preparedFacts = new Map<string, DeliveredChannelText>();
   readonly #resumedDeliveries = new Set<string>();
   readonly #heldStartTasks = new Map<string, Set<string>>();
   readonly #startNoticeTimers = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>();
+  readonly #chromeMessages = new Map<string, { memberId: string; owners: Map<string, string> }>();
 
   constructor(
     database: OpenBotDatabase,
@@ -278,10 +284,13 @@ export class ChannelService {
       command: ChannelCommand,
       actor: ChannelActor,
       beforeApply?: (command: ChannelCommand) => ChannelCommand | null,
+      fromChrome = false,
     ) => {
       const operation = channelSync(() => (beforeApply ? beforeApply(command) : command)).pipe(
         Effect.flatMap((pending) =>
-          pending === null ? channelSync(() => this.store.get(command.channelId)) : this.apply(pending, actor),
+          pending === null
+            ? channelSync(() => this.store.get(command.channelId))
+            : this.apply(pending, actor, [], fromChrome),
         ),
       );
       return command.type === "stop" || command.type === "archive"
@@ -676,6 +685,7 @@ export class ChannelService {
           yield* this.hooks.removeFromSidebar?.(channelId) ?? Effect.void;
           yield* this.images.removeAll(channelId);
           this.#pumps.delete(channelId);
+          this.#acceptedContexts.delete(channelId);
           this.#wakeAgain.delete(channelId);
           this.#waitingForAgents.delete(channelId);
           yield* this.#releaseHeldAgents(agentIds);
@@ -718,11 +728,51 @@ export class ChannelService {
       ),
   );
 
+  expiredMessages(channelId: string, before: string, after: number): { ids: string[]; next: number | null } {
+    const open = this.store.tasks(channelId).filter((task) => !terminal(task));
+    const openTasks = new Set(open.map((task) => task.id));
+    const openMessages = new Set(open.flatMap((task) => [task.requestMessageId, ...task.sourceMessageIds]));
+    const { messages, next } = this.store.messagesBefore(channelId, before, after);
+    return {
+      ids: messages
+        .filter(({ id, taskId }) => !openMessages.has(id) && !(taskId !== null && openTasks.has(taskId)))
+        .map(({ id }) => id),
+      next,
+    };
+  }
+
+  readonly expireMessages = Effect.fn("ChannelService.expireMessages")(function* (
+    this: ChannelService,
+    channelId: string,
+    before: string,
+    after: number,
+    allowed: () => boolean,
+  ): Effect.fn.Return<{ count: number; next: number | null }, ChannelOperationError> {
+    let expired: { count: number; next: number | null } = { count: 0, next: null };
+    yield* this.#serialize(
+      channelId,
+      Effect.gen({ self: this }, function* () {
+        if (this.#deletedChannels.has(channelId) || !(yield* channelSync(() => this.store.exists(channelId)))) return;
+        if (!allowed()) return;
+        const { ids, next } = yield* channelSync(() => this.expiredMessages(channelId, before, after));
+        const removed = yield* channelSync(() => this.store.expireMessages(channelId, ids));
+        expired = { count: removed.length, next };
+        const contexts = new Map(this.store.contexts(channelId).map(({ agentId, threadId }) => [agentId, threadId]));
+        yield* this.mailbox
+          .deleteChannelMessageCopies(channelId, removed, `mailbox:channel-messages-expired:${channelId}`, contexts)
+          .pipe(Effect.mapError(channelFailure));
+      }).pipe(Effect.uninterruptible),
+    );
+    if (expired.count > 0) this.publish(channelId);
+    return expired;
+  });
+
   private readonly apply = Effect.fn("ChannelService.apply")(function* (
     this: ChannelService,
     command: ChannelServiceCommand,
     actor: ChannelActor,
     notes: ChannelMessage[] = [],
+    fromChrome = false,
   ): Effect.fn.Return<Channel, ChannelOperationError> {
     const operationId = `${actor.id}:${command.operationId}`;
     const receipt = yield* channelSync(() => this.store.database.commandResult(`channels:${operationId}`));
@@ -861,6 +911,7 @@ export class ChannelService {
       const recipientAgentId = command.recipientAgentId;
       if (recipientAgentId) yield* channelSync(() => this.requireMember(channel, recipientAgentId));
       const id = randomUUID();
+      if (fromChrome) this.#noteChromeMessage(id, actor.id);
       const committed = command.attachmentDraftIds.length
         ? yield* this.mailbox
             .commitChannelAttachments({
@@ -2020,6 +2071,7 @@ export class ChannelService {
         const delivery = receipt.deliveries[0];
         if (!delivery) throw new Error(sourceText("error.backend.channelDeliveryNotCreated"));
         assignment.deliveryId = delivery.id;
+        this.#markFromChrome(delivery.id, assignment.agentId, task, request);
         const queuedDeliveryIds = this.mailbox.queuedDeliveryIds(assignment.agentId);
         if (queuedDeliveryIds[0] !== delivery.id)
           channelResult(
@@ -2779,21 +2831,21 @@ export class ChannelService {
     context: ChannelContext,
     agent: AgentSummary,
   ): (DeliveredChannelContext & { sessionId: string }) | null {
+    const delivered = this.#acceptedContexts.get(channelId)?.get(agent.id);
     if (
       !context.sessionId ||
       context.throughSequence <= 0 ||
-      !this.#acceptedContexts.has(JSON.stringify([channelId, agent.id, context.sessionId])) ||
+      delivered?.sessionId !== context.sessionId ||
       !this.hooks.reportsCompactions?.(agent.id)
     )
       return null;
     const session = this.store.database.activeProviderSession(context.threadId, agent.provider);
-    const delivered = this.#acceptedContexts.get(JSON.stringify([channelId, agent.id, context.sessionId]));
     return session?.externalSessionId === context.sessionId
       ? {
           sessionId: context.sessionId,
           throughSequence: context.throughSequence,
-          channelFacts: delivered?.channelFacts ?? null,
-          channelMemories: delivered?.channelMemories ?? null,
+          channelFacts: delivered.channelFacts,
+          channelMemories: delivered.channelMemories,
         }
       : null;
   }
@@ -2807,7 +2859,9 @@ export class ChannelService {
     delivered: DeliveredChannelText,
   ): void {
     this.store.acceptContext(channelId, agentId, sessionId, throughSequence, summaryVersion);
-    this.#acceptedContexts.set(JSON.stringify([channelId, agentId, sessionId]), delivered);
+    const accepted = this.#acceptedContexts.get(channelId) ?? new Map<string, AcceptedChannelText>();
+    accepted.set(agentId, { ...delivered, sessionId });
+    this.#acceptedContexts.set(channelId, accepted);
   }
 
   delta(deliveryId: string): { sessionId: string; text: string } | undefined {
@@ -4096,6 +4150,36 @@ export class ChannelService {
     };
   }).bind(this);
 
+  #noteChromeMessage(messageId: string, memberId: string): void {
+    this.#chromeMessages.set(messageId, { memberId, owners: new Map() });
+    for (const oldest of this.#chromeMessages.keys()) {
+      if (this.#chromeMessages.size <= CHROME_MESSAGE_LIMIT) break;
+      this.#chromeMessages.delete(oldest);
+    }
+  }
+
+  #markFromChrome(deliveryId: string, agentId: string, task: ChannelTask, request: ChannelMessage | null): void {
+    const mark = request ? this.#chromeMessages.get(request.id) : undefined;
+    const answersPerson = task.parentTaskId === null || request?.taskId === task.id;
+    if (!mark || !answersPerson || requestPerson(request)?.id !== mark.memberId) return;
+    const owner = mark.owners.get(task.id) ?? agentId;
+    if (owner !== agentId) return;
+    mark.owners.set(task.id, agentId);
+    this.hooks.fromChrome?.(deliveryId, this.#taskPeople(task).add(mark.memberId));
+  }
+
+  #taskPeople(task: ChannelTask): Set<string> {
+    const earlierRequests = this.store
+      .assignments(task.channelId)
+      .flatMap((item) => (item.taskId === task.id && item.requestMessageId ? [item.requestMessageId] : []));
+    const people = new Set<string>();
+    for (const messageId of new Set([...task.sourceMessageIds, ...earlierRequests])) {
+      const author = this.store.message(task.channelId, messageId)?.author;
+      if (!author || author.kind === "member") people.add(author?.id ?? messageId);
+    }
+    return people;
+  }
+
   readonly #steerEffect = Effect.fn("ChannelService.steer")(function* (
     this: ChannelService,
     channelId: string,
@@ -4150,6 +4234,10 @@ export class ChannelService {
     yield* channelSync(() =>
       this.store.update(this.store.get(channelId), { assignments: [{ ...current, pendingRevision: task.revision }] }),
     );
+    const startedId = current.requestMessageId;
+    const started = startedId ? yield* channelSync(() => this.store.message(channelId, startedId)) : null;
+    const samePerson = requestPerson(started)?.id === requestPerson(request)?.id;
+    if (current.deliveryId && !samePerson) this.hooks.steeredByOther?.(current.deliveryId, request.author.id);
     this.#steeringAssignments.add(current.id);
     const outcome = yield* steer(
       agent.id,
@@ -4161,6 +4249,9 @@ export class ChannelService {
       Effect.mapError(channelFailure),
       Effect.onError(() => Effect.sync(() => this.#steeringAssignments.delete(current.id))),
     );
+    const { deliveryId } = current;
+    if (outcome === "accepted" && samePerson && deliveryId)
+      yield* channelSync(() => this.#markFromChrome(deliveryId, current.agentId, task, request));
     if (
       (yield* channelSync(() => this.store.tasks(channelId))).find((item) => item.id === task.id)?.revision !==
       task.revision

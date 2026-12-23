@@ -516,6 +516,7 @@ import {
   HOST_AGENT_LIMIT_CAPABILITY,
   HOST_AGENT_LIMIT_ROUTES,
 } from "@openbot/contracts/team-protocol/host-agent-limit-v1";
+import { HOST_ADMIN_CAPABILITY, HOST_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/host-admin-v1";
 import {
   HOST_APPEARANCE_CAPABILITY,
   HOST_APPEARANCE_EVENT,
@@ -577,6 +578,7 @@ import {
 } from "@openbot/contracts/team-protocol/live-voice-account-v1";
 import {
   LIVE_VOICE_CAPABILITY,
+  LIVE_VOICE_MODEL_CAPABILITY,
   LIVE_VOICE_ROUTES,
   type LiveVoiceEvent,
   liveVoiceEvent,
@@ -758,6 +760,12 @@ import {
   ROUTINE_END_TIMES_CAPABILITY,
   ROUTINE_END_TIMES_ROUTES,
 } from "@openbot/contracts/team-protocol/routine-end-times-v1";
+import { decodeEventRoutineRuns } from "@openbot/contracts/ipc-events";
+import { ROUTINE_QUIET_RUNS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-quiet-runs-v1";
+import {
+  ROUTINE_RECOVERY_CAPABILITY,
+  ROUTINE_RECOVERY_ROUTES,
+} from "@openbot/contracts/team-protocol/routine-recovery-v1";
 import {
   ROUTINE_PAUSE_REASONS_CAPABILITY,
   ROUTINE_PAUSE_REASONS_ROUTES,
@@ -830,6 +838,7 @@ import { encodeTeamProtocolV9WebRtcHttpRequest } from "@openbot/contracts/team-p
 import { TEAM_PROTOCOL_V10 } from "@openbot/contracts/team-protocol/v10";
 import {
   CONNECTORS_CAPABILITY,
+  CONNECTORS_ROUTES,
   GITHUB_ACCOUNTS_CAPABILITY,
   GITHUB_ACCOUNTS_ROUTES,
 } from "@openbot/contracts/team-protocol/connectors-v1";
@@ -1967,7 +1976,24 @@ const fakeEvents: HostEventsApi = {
     }),
   sendTestEvent: notInThisCheck,
   listActivity: notInThisCheck,
-  listRoutineRuns: notInThisCheck,
+  listRoutineRuns: ({ routineId }) =>
+    Effect.succeed([
+      {
+        id: "run-quiet",
+        routineId,
+        triggerId: "trigger-ada",
+        kind: "scheduled",
+        scheduledFor: "2026-12-22T08:00:00.000Z",
+        routineName: "Pickup scan",
+        instruction: "Send nothing when nothing is new.",
+        status: "succeeded",
+        error: null,
+        quiet: true,
+        createdAt: "2026-12-22T08:00:00.000Z",
+        updatedAt: "2026-12-22T08:01:00.000Z",
+        deliveryId: "delivery-quiet",
+      },
+    ]),
   getWebhookDomain: () => Effect.sync(() => ({ domain: fakeWebhookDomain })),
   setWebhookDomain: (input) =>
     Effect.sync(() => {
@@ -3392,6 +3418,7 @@ const protonPassDriver: PasswordManagerDriver = {
 };
 const passwordManagers = new PasswordManagersService([protonPassDriver]);
 const WHATSAPP_NUMBER = "48600100200";
+const TELEGRAM_LINK = "https://t.me/meetOpenBot?start=e2eLinkCode";
 const whatsappAccount: WhatsAppAccount = {
   failureNotices: DEFAULT_WHATSAPP_FAILURE_NOTICES,
   workspaceId: WHATSAPP_NUMBER,
@@ -3410,7 +3437,11 @@ const whatsappMessaging: TeamApiConnectors["messaging"] = {
   telegramOverview: unused("telegramOverview"),
   connectSlackWorkspace: unused("connectSlackWorkspace"),
   connectDiscordGuild: unused("connectDiscordGuild"),
-  connectTelegramChat: unused("connectTelegramChat"),
+  connectTelegramChat: (place, opensPage) =>
+    Effect.sync(() => {
+      record("telegram.connect", place, opensPage);
+      return { url: TELEGRAM_LINK, nonce: null };
+    }),
   completeSlackWorkspace: unused("completeSlackWorkspace"),
   completeDiscordGuild: unused("completeDiscordGuild"),
   disconnectSlackWorkspace: unused("disconnectSlackWorkspace"),
@@ -17036,6 +17067,7 @@ try {
         interrupt: () => Effect.void,
         busy: () => false,
         changed: () => {},
+        fromChrome: (deliveryId, personIds) => record("channelDeliveryFromChrome", deliveryId, [...personIds]),
         error: (error) => {
           throw error;
         },
@@ -18084,6 +18116,87 @@ try {
         overflow.cursor,
       ],
     );
+
+    const chromeHost = new TeamApiServer({
+      appVersion: APP_VERSION,
+      store,
+      agents: fakeAgents,
+      agentAccess,
+      mailbox,
+      browser,
+      channels: pictures,
+      clientBrowser: new ClientBrowserHub({ commandMs: 1_500, presenceMs: 60_000, reconnectMs: 3_000 }),
+      now: () => clock,
+      logger: createOpenBotLogger("team-api-e2e-channel-chrome", (line) => logged.push(line)),
+    });
+    const chromeUse = { ...use, base: `http://127.0.0.1:${await Effect.runPromise(chromeHost.start())}` };
+    try {
+      const chromeChannelId = "channel-chrome";
+      pictures.store.update(
+        pictures.store.create(chromeChannelId, {
+          name: "chrome",
+          title: "",
+          instructions: "",
+          members: [{ agentId: "agent-pi" }],
+          leadAgentId: null,
+        }),
+      );
+      const sendInChannel = (operationId: string) =>
+        call("POST", CHANNEL_ROUTES.command, {
+          ...chromeUse,
+          json: {
+            type: "send",
+            operationId,
+            channelId: chromeChannelId,
+            text: "Read the page that I have open.",
+            recipientAgentId: "agent-pi",
+            replyToMessageId: null,
+            attachmentDraftIds: [],
+          },
+        });
+      const deliveredAssignment = async (known: number) => {
+        const deadline = Date.now() + 5_000;
+        for (;;) {
+          const delivered = pictures.store.assignments(chromeChannelId).filter((item) => item.deliveryId !== null);
+          if (delivered.length > known) return delivered.at(-1);
+          if (Date.now() > deadline) return undefined;
+          await new Promise((done) => setImmediate(done));
+        }
+      };
+      const finishChannelWork = () =>
+        pictures.store.update(pictures.store.get(chromeChannelId), {
+          tasks: pictures.store.tasks(chromeChannelId).map((task) => ({ ...task, state: "completed" as const })),
+          assignments: pictures.store
+            .assignments(chromeChannelId)
+            .map((item) => ({ ...item, state: "completed" as const })),
+        });
+      const plainSend = await sendInChannel("channel-plain-send");
+      const plainDelivery = await deliveredAssignment(0);
+      const plainMarks = callsOf("channelDeliveryFromChrome").length;
+      finishChannelWork();
+      const shared = await call("POST", CLIENT_BROWSER_ROUTES.presence, {
+        ...chromeUse,
+        protocol: TEAM_PROTOCOL_V10,
+        capabilities: [CLIENT_BROWSER_CAPABILITY],
+        json: { sharing: true, tabs: [{ id: "7", url: "https://example.com/", title: "Example", active: true }] },
+      });
+      const chromeSend = await sendInChannel("channel-chrome-send");
+      const chromeDelivery = await deliveredAssignment(1);
+      check(
+        "a channel message from a session that shares Chrome tabs marks the channel delivery with the sender's member id, and a message from a session that shares none marks nothing",
+        plainSend.status === 200 &&
+          plainDelivery !== undefined &&
+          plainMarks === 0 &&
+          shared.status === 200 &&
+          chromeSend.status === 200 &&
+          chromeDelivery !== undefined &&
+          isDeepStrictEqual(callsOf("channelDeliveryFromChrome"), [[chromeDelivery.deliveryId, [adaId]]]),
+        [summary(plainSend), plainMarks, summary(shared), summary(chromeSend), callsOf("channelDeliveryFromChrome")],
+      );
+      finishChannelWork();
+    } finally {
+      await Effect.runPromise(chromeHost.stop());
+    }
   }
 
   {
@@ -19527,6 +19640,19 @@ try {
         isDeepStrictEqual(callsOf("whatsapp.reconnect"), [["whatsapp", WHATSAPP_NUMBER, false]]) &&
         isDeepStrictEqual(callsOf("whatsapp.disconnect"), [[WHATSAPP_NUMBER]]),
       [summary(pause), summary(reconnect), summary(disconnect)],
+    );
+    const telegramLink = await call("POST", CONNECTORS_ROUTES.messagingConnect, {
+      token: adaToken,
+      json: { platform: "telegram", place: "direct" },
+      capabilities: [CONNECTORS_CAPABILITY],
+      protocol: TEAM_PROTOCOL_V9,
+    });
+    check(
+      "an admin gets the one-use Telegram link of the host, so the client can show it",
+      telegramLink.status === 200 &&
+        isDeepStrictEqual(telegramLink.body, { url: TELEGRAM_LINK, nonce: null }) &&
+        isDeepStrictEqual(callsOf("telegram.connect"), [["direct", false]]),
+      [summary(telegramLink)],
     );
   }
 
@@ -21928,6 +22054,33 @@ try {
   }
 
   {
+    const listRuns = (capabilities: string[]) =>
+      call("POST", ROUTINE_RECOVERY_ROUTES.listRuns, {
+        token: adaToken,
+        json: { owner: { kind: "agent", id: "agent-ada" }, routineId: "routine-ada", limit: 10 },
+        capabilities,
+      });
+    const current = await listRuns([ROUTINE_RECOVERY_CAPABILITY, ROUTINE_QUIET_RUNS_CAPABILITY]);
+    const older = await listRuns([ROUTINE_RECOVERY_CAPABILITY]);
+    const compatibility = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V10 });
+    const olderPeer = await call("GET", TEAM_API_ROUTES.compatibility, { protocol: TEAM_PROTOCOL_V9 });
+    const [currentRun] = decodeEventRoutineRuns(current.body);
+    const [olderRun] = decodeEventRoutineRuns(older.body);
+    check(
+      "the run history says that a run had nothing new only to a client with routine-quiet-runs-v1",
+      current.status === 200 &&
+        older.status === 200 &&
+        currentRun?.quiet === true &&
+        olderRun !== undefined &&
+        !("quiet" in olderRun) &&
+        isDeepStrictEqual({ ...olderRun, quiet: true }, currentRun) &&
+        list(field(compatibility.body, "capabilities")).includes(ROUTINE_QUIET_RUNS_CAPABILITY) &&
+        !list(field(olderPeer.body, "capabilities")).includes(ROUTINE_QUIET_RUNS_CAPABILITY),
+      [summary(current), summary(older)],
+    );
+  }
+
+  {
     const capabilities = [AGENT_HIDDEN_CAPABILITY, ROUTINE_PAUSE_REASONS_CAPABILITY];
     const saves = () => [...callsOf("updateRoutine"), ...callsOf("saveRoutineRecord")];
     const savesBefore = saves().length;
@@ -23152,6 +23305,37 @@ try {
           false,
         ]),
       [summary(noSignIn), callsOf("startLiveVoice").at(-1)],
+    );
+    const v10 = {
+      capabilities: [LIVE_VOICE_CAPABILITY, LIVE_VOICE_MODEL_CAPABILITY],
+      protocol: TEAM_PROTOCOL_V10,
+    };
+    const startsBeforeModel = starts();
+    const wrongModel = await call("POST", LIVE_VOICE_ROUTES.start, {
+      token: bobToken,
+      ...v10,
+      json: { agentId: "agent-ada", sdp: "offer-without-sign-in", model: "gpt-6.3-astra" },
+    });
+    const startsAfterWrongModel = starts();
+    await call("POST", LIVE_VOICE_ROUTES.start, {
+      token: bobToken,
+      ...v10,
+      json: { agentId: "agent-ada", sdp: "offer-without-sign-in", model: "gpt-live-1.2" },
+    });
+    check(
+      "a member starts live voice with a GPT-Live model, a protocol 9 peer does not see the choice, and another model starts no voice (#37766)",
+      list(field(current.body, "capabilities")).includes(LIVE_VOICE_MODEL_CAPABILITY) &&
+        !list(field(compatibility.body, "capabilities")).includes(LIVE_VOICE_MODEL_CAPABILITY) &&
+        wrongModel.status === 400 &&
+        startsAfterWrongModel === startsBeforeModel &&
+        isDeepStrictEqual(callsOf("startLiveVoice").at(-1), [
+          { agentId: "agent-ada", sdp: "offer-without-sign-in", model: "gpt-live-1.2" },
+          null,
+          bobId,
+          bobId,
+          false,
+        ]),
+      [summary(wrongModel), callsOf("startLiveVoice").at(-1)],
     );
     const codexFailed = await call("POST", LIVE_VOICE_ROUTES.start, {
       token: bobToken,
@@ -26842,6 +27026,64 @@ try {
       [scriptResult, scriptCommands],
     );
 
+    const selectFrom = bobSocket.events.length;
+    const country = { tabId: chromeTabId, target: { kind: "css", selector: "#country" }, values: ["Brazil"] };
+    const shareWith = (commands?: Json) =>
+      call("POST", CLIENT_BROWSER_ROUTES.presence, {
+        token: bobToken,
+        ...v10,
+        json: { sharing: true, tabs: [tab], ...(commands === undefined ? {} : { commands }) },
+      });
+    const oldExtension = await runTool([bobId], "select_option", country);
+    const oldExtensionScript = await runTool([bobId], "run_script", {
+      tabId: chromeTabId,
+      script: 'try { await selectOption("#country", "Brazil"); } catch (error) { return String(error); }',
+      finalSnapshot: false,
+    });
+    const badCommands = await shareWith("select");
+    const unknownCommands = await shareWith(["fly"]);
+    const unknownOnly = await runTool([bobId], "select_option", country);
+    check(
+      "select_option on a Chrome whose extension does not announce select sends no command and asks the person to choose, also in a script",
+      [oldExtension, unknownOnly].every(
+        (result) => !result.success && text(result).includes("Ask the person to choose the option"),
+      ) &&
+        text(oldExtensionScript).includes("Ask the person to choose the option") &&
+        badCommands.status === 400 &&
+        unknownCommands.status === 200 &&
+        bobSocket.events.length === selectFrom,
+      [oldExtension, oldExtensionScript, summary(badCommands), summary(unknownCommands), unknownOnly],
+    );
+    const announced = await shareWith(["fly", "select"]);
+    const selecting = runTool([bobId], "select_option", { ...country, snapshot: true });
+    const selectCommands = [
+      await answerCommand(selectFrom, page('Selected "Brazil".')),
+      await answerCommand(selectFrom + 1, page('[e1] select "Country" value="Brazil"')),
+    ];
+    const selected = await selecting;
+    const selectingInScript = runTool([bobId], "run_script", {
+      tabId: chromeTabId,
+      script: 'await selectOption("#country", ["Brazil", "Chile"]); return "chosen";',
+      finalSnapshot: false,
+    });
+    selectCommands.push(await answerCommand(selectFrom + 2, page('Selected "Brazil", "Chile".')));
+    const selectedInScript = await selectingInScript;
+    check(
+      "select_option and selectOption in a script send the select command to a Chrome whose extension announces it",
+      announced.status === 200 &&
+        selected.success &&
+        text(selected).includes('Selected "Brazil".') &&
+        text(selected).includes('[e1] select "Country"') &&
+        selectedInScript.success &&
+        isDeepStrictEqual(selectCommands, [
+          { kind: "select", tabId: "41", target: { css: "#country" }, values: ["Brazil"] },
+          { kind: "snapshot", tabId: "41" },
+          { kind: "select", tabId: "41", target: { css: "#country" }, values: ["Brazil", "Chile"] },
+        ]) &&
+        bobSocket.events.length === selectFrom + 3,
+      [summary(announced), selected, selectedInScript, selectCommands],
+    );
+
     const chromeRef = { kind: "ref", ref: "e2", revision: 1 };
     const refFrom = bobSocket.events.length;
     const answersRef = async (index: number, running: ReturnType<typeof runTool>) => {
@@ -27635,6 +27877,39 @@ try {
       [summary(reset), storedAppearance(), looks, callsOf("updateIdentity")],
     );
     socket.close();
+  }
+
+  {
+    const serverName = () => store.getIdentity()?.serverName ?? "";
+    const previousName = serverName();
+    const rename = (name: string) =>
+      call("POST", HOST_ADMIN_ROUTES.identity, {
+        token: adaToken,
+        json: { serverName: name },
+        capabilities: [HOST_ADMIN_CAPABILITY],
+      });
+    const names = ["우리 팀 서버", "Команда сервер", "デザインスタジオ", "استوديو التصميم"];
+    const renamed: { status: number; stored: string }[] = [];
+    for (const name of names) {
+      const reply = await rename(name);
+      renamed.push({ status: reply.status, stored: serverName() });
+    }
+    check(
+      "an admin renames the server to a name with no Latin letters, and the host keeps it",
+      isDeepStrictEqual(
+        renamed,
+        names.map((stored) => ({ status: 200, stored })),
+      ),
+      renamed,
+    );
+    const lineBreak = await rename("Studio\nMac mini");
+    check(
+      "a server name with a line break is refused with its reason, and the name stays",
+      errorIs(lineBreak, 409, sourceText("error.team.serverNameControlCharacters")) && serverName() === names.at(-1),
+      [summary(lineBreak), serverName()],
+    );
+    await rename(previousName);
+    check("the server has its first name again", serverName() === previousName, serverName());
   }
 
   {

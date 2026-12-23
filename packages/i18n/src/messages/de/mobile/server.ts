@@ -310,6 +310,7 @@ export const messages = {
   "mobile.server.routines.status.paused": "Pausiert",
   "mobile.server.routines.status.failed": "Fehlgeschlagen",
   "mobile.server.routines.status.completed": "Abgeschlossen",
+  "mobile.server.routines.zoneTime": "Ortszeit {city}",
   "mobile.server.threads.unsupported": "Dieser Host unterstützt keine Threads. Aktualisiere OpenBot auf dem Host.",
   "mobile.server.threads.agentLabel": "Thread mit {name} starten",
   "mobile.server.threads.section.needsYou": "Braucht dich",
@@ -1228,6 +1229,8 @@ export const messages = {
     "Eine andere Verknüpfung läuft. Warte, bis sie endet, und versuche es dann erneut.",
   "mobile.server.connectors.whatsapp.failedUnavailable":
     "OpenBot kann WhatsApp nicht erreichen. Prüfe die Internetverbindung.",
+  "mobile.server.connectors.whatsapp.failedDeclined":
+    "WhatsApp hat die Verbindung von OpenBot nicht angenommen. Warte ein paar Minuten und versuche es dann erneut.",
   "mobile.server.connectors.whatsapp.tryAgain": "Wiederholen",
   "mobile.server.connectors.whatsapp.agentStepDescription":
     "Dieser neue Agent beantwortet die Nachrichten für OpenBot unter {number} und unter jeder Nummer, die du später verknüpfst.",
@@ -1393,6 +1396,7 @@ export const messages = {
   "mobile.server.providers.addAccountWithCode": "Konto mit Code hinzufügen",
   "mobile.server.providers.addAccountWithKey": "Konto mit API-Schlüssel hinzufügen",
   "mobile.server.providers.accountFailedTitle": "Das Konto konnte nicht geändert werden",
+  "mobile.server.providers.accountSignInAgain": "Erneut anmelden",
   "mobile.server.providers.accountSignInWithCode": "Mit Code anmelden",
   "mobile.server.providers.accountsKeyHint":
     "Jeder Agent nutzt ein Konto. Wähle es in den Einstellungen des Agenten. Ein neues Konto braucht einen API-Schlüssel dieses Kontos.",
@@ -2141,6 +2145,10 @@ export const messages = {
     "Aktualisiere die Dashboard-Karte „{title}“ (ID {id}) mit aktuellen Daten.",
   "mobile.server.dashboard.changeFailed": "Die Änderung am Dashboard wurde nicht gespeichert.",
   "mobile.server.dashboard.tryAgain": "Versuche es erneut.",
+  "mobile.server.dashboard.dataTable": "Datentabelle",
+  "mobile.server.dashboard.pageStatic":
+    "Ohne Skripte und externe Inhalte angezeigt, weil externe Inhalte auf diesem Server aus sind.",
+  "mobile.server.dashboard.quote": "Zitieren",
   "mobile.server.providers.updateAllFailedTitle": "Einige Updates wurden nicht gestartet",
   "mobile.server.route.googleApps": "Google-Apps",
   "mobile.server.googleApps.unsupported":
@@ -2169,6 +2177,7 @@ export const messages = {
   "mobile.server.googleApps.balance": "Guthaben",
   "mobile.server.googleApps.addCredits": "Credits hinzufügen",
   "mobile.server.googleApps.addCreditsHint": "Verschiebe Credits von deinem Konto auf diesen Server.",
+  "mobile.server.googleApps.noBuyInApp": "In der App kannst du keine Credits kaufen.",
   "mobile.server.googleApps.limitSection": "Monatliches Credit-Limit",
   "mobile.server.googleApps.limit": "Monatliches Credit-Limit",
   "mobile.server.googleApps.limitAmount": "Limit",

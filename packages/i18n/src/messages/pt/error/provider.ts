@@ -20,6 +20,8 @@ export const messages = {
   "error.provider.acpServerLostEnded": "O {provider} perdeu a conexão, então o OpenBot encerrou o processo dele.",
   "error.provider.acpModelLimited":
     "O {provider} não pode executar este modelo agora. Tente de novo em instantes ou escolha outro modelo.",
+  "error.provider.acpStopUnfinished":
+    "O {provider} não terminou uma rodada interrompida, então o OpenBot encerrou o processo dele.",
   "error.provider.acpSettingsTimedOut": "O {provider} não respondeu a tempo. Tente novamente em instantes.",
   "error.provider.acpPlanUsedUp":
     "O {provider} informa que seu plano se esgotou. Escolha outro modelo ou faça upgrade do seu plano do {provider}.",
@@ -240,6 +242,10 @@ export const messages = {
   "error.provider.codexModelProvider":
     "O Codex neste computador usa outro provedor de modelos, e esse provedor não usa login do ChatGPT nem chave de API da OpenAI. Os agentes do ChatGPT já podem usar esse provedor. Para usar sua conta do ChatGPT, volte o provedor de modelos do Codex para OpenAI.",
   "error.provider.signInExpired": "Seu login em {provider} expirou. Entre novamente para continuar.",
+  "error.provider.claudeFolderUnavailable":
+    "O Claude não consegue renovar o login porque a pasta dele {path} não está disponível. Conecte o disco que contém essa pasta ou renomeie o link para que o Claude possa criar uma pasta nova. Depois, tente de novo.",
+  "error.provider.claudeFolderReadOnly":
+    "O Claude não consegue renovar o login porque não consegue gravar na pasta dele {path}. Dê à sua conta de usuário permissão de gravação nessa pasta e envie sua mensagem de novo.",
   "error.provider.cliActivateFailed": "O OpenBot não pôde ativar a CLI gerenciada.",
   "error.provider.noMainlandChinaSignIn": "{provider} não tem login para a China continental.",
   "error.provider.cliNewVersionNotStarted": "A nova versão não foi iniciada.",
@@ -368,6 +374,8 @@ export const messages = {
     "{provider} executou alguns passos e terminou o turno sem resposta. Pergunte ao agente o que ele fez antes de enviar o mesmo pedido de novo.",
   "error.provider.stepsWithoutAnswer":
     "{provider} executou alguns passos, mas não respondeu. Pergunte ao agente o que ele fez antes de tentar de novo.",
+  "error.provider.routineNoReport":
+    "{provider} executou alguns passos, mas não enviou nenhum relatório. Abra a execução para ver o que o agente fez antes de executar a rotina de novo.",
   "error.provider.acpRefusedNoReason": "{provider} parou sem resposta. Envie a mensagem novamente.",
   "error.provider.channelNoAnswer":
     "{provider} encerrou o turno sem resposta. No canal, clique em Continuar para executar a tarefa novamente, ou em Reatribuir para passá-la a outro membro.",
@@ -512,6 +520,10 @@ export const messages = {
     "Este chat ficou longo demais para o {provider}. O OpenBot iniciou uma nova sessão do {provider} com o histórico recente do chat. Envie sua mensagem de novo. Se esta mensagem aparecer de novo, abra as configurações do agente e inicie um novo chat.",
   "error.provider.codexContextRestarted":
     "Este chat ficou longo demais para o {provider}. O OpenBot iniciou uma nova sessão do {provider} com o histórico recente do chat e enviou sua mensagem de novo.",
+  "error.provider.codexCompactionRefused":
+    "O {provider} recusou compactar este chat. O OpenBot iniciou uma nova sessão do {provider} com o histórico recente do chat. O agente pode esquecer detalhes mais antigos. Envie sua mensagem de novo. Se esta mensagem aparecer de novo, inicie um novo chat.",
+  "error.provider.codexCompactionRestarted":
+    "O {provider} recusou compactar este chat. O OpenBot iniciou uma nova sessão do {provider} com o histórico recente do chat e enviou sua mensagem de novo. O agente pode esquecer detalhes mais antigos.",
   "error.provider.claudeApiKeyNoCredit":
     "A chave de API da Anthropic não tem crédito de API. Um plano do Claude não paga as solicitações feitas com uma chave de API. Adicione crédito no Anthropic Console, ou entre no Claude em Configurações e selecione a conta do Claude no menu de modelos do agente.",
   "error.provider.claudeAccountNoCredit":
@@ -528,6 +540,8 @@ export const messages = {
     "O serviço do Claude bloqueou esta solicitação. Normalmente é um problema rápido do lado do Claude, não da sua conta. Envie a mensagem de novo em alguns minutos.",
   "error.provider.foreignReasoning":
     "{provider} não aceitou o raciocínio anterior neste chat, porque uma conta ou chave de API diferente o recebeu. O OpenBot iniciou uma nova sessão de {provider} com o histórico do chat. Tente novamente.",
+  "error.provider.pinnedReasoning":
+    "{provider} não conseguiu enviar este chat para um provedor de modelos permitido pelas suas configurações do {provider}, porque só o provedor que criou o raciocínio anterior deste chat pode lê-lo. Envie sua mensagem de novo para iniciar uma nova sessão de {provider} com o histórico do chat.",
   "error.provider.blankHistoryText":
     "O modelo não aceitou este chat porque o histórico salvo tem uma mensagem vazia. O OpenBot iniciou uma nova sessão de {provider} com o histórico do chat. Tente novamente.",
   "error.provider.duplicateToolResult":
@@ -584,6 +598,8 @@ export const messages = {
     "O OpenCode recusou a solicitação e não informou a causa. Isso pode acontecer em um chat longo ou depois de trocar de modelo. O OpenBot iniciou uma nova sessão do OpenCode com o histórico do chat. Tente novamente. Se o erro continuar, escolha outro modelo ou um esforço menor.",
   "error.provider.opencodeInputRefused":
     "O modelo recusou o conteúdo deste chat e não informou a causa. Um arquivo no chat, como um PDF ou uma imagem, pode causar isso. O OpenBot iniciou uma nova sessão do OpenCode com o histórico do chat. Envie sua mensagem de novo sem o arquivo ou escolha outro modelo.",
+  "error.provider.opencodeImageRequestCancelled":
+    "O provedor do modelo interrompeu a solicitação com sua imagem e não informou a causa. O OpenBot continua este chat sem a imagem. Envie sua mensagem de novo sem a imagem ou escolha um modelo que consiga ler imagens.",
   "error.provider.opencodeCompactionFailed":
     "O modelo não conseguiu resumir este chat longo para liberar espaço na janela de contexto. O OpenBot iniciou uma nova sessão do OpenCode com o histórico do chat. Tente novamente. Se o erro continuar, escolha um modelo mais potente.",
   "error.provider.museMcpStartupFault":
@@ -707,6 +723,10 @@ export const messages = {
   "error.provider.accountAlreadyAdded": "Esta conta de {provider} já está conectada.",
   "error.provider.accountAlreadyAddedFromBrowser":
     "O Google entrou com uma conta de {provider} que já está conectada. O Google usa a conta conectada no seu navegador. Para adicionar outra conta, escolha Adicionar conta com código e depois a conta na página do Google.",
+  "error.provider.accountNeedsSignIn":
+    "Esta conta de {provider} já está na lista ({account}), mas precisa de um novo login. Escolha Entrar novamente nessa conta em Configurações do servidor → Provedores.",
+  "error.provider.accountNeedsSignInFromBrowser":
+    "O Google entrou com uma conta de {provider} que já está na lista ({account}), mas que precisa de um novo login. Escolha Entrar novamente nessa conta. Para adicionar outra conta, escolha Adicionar conta com código e depois a conta na página do Google.",
   "error.provider.accountDefault": "A primeira conta de {provider} não pode ser removida.",
   "error.provider.accountUsesKey":
     "Esta conta de {provider} usa a chave de API salva e não tem login. Altere a chave em Configurações do servidor → Provedores.",

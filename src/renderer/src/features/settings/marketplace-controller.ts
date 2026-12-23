@@ -959,6 +959,9 @@ export function createMarketplaceController(
       : null;
   });
 
+  const isCatalogServer = (server: McpServerConfig) =>
+    translatedPlugins().some((plugin) => plugin.apps.some((app) => isPluginAppConfig(server, app)));
+
   const apps = createMemo((): MarketplaceApp[] => {
     const plugins = translatedPlugins();
     return [
@@ -1002,7 +1005,7 @@ export function createMarketplaceController(
         }),
       ),
       ...servers()
-        .filter((server) => !plugins.some((plugin) => plugin.apps.some((app) => isPluginAppConfig(server, app))))
+        .filter((server) => !isCatalogServer(server))
         .map(
           (server): MarketplaceApp => ({
             kind: "custom",
@@ -1335,6 +1338,7 @@ export function createMarketplaceController(
 
   const mcpTools: McpServerTools = {
     servers,
+    isCatalogServer,
     signIns,
     save: async (config) => {
       const next = await changeMcpServers("mcp_server_saved", "mcp_server_save_failed", (serverId) =>
