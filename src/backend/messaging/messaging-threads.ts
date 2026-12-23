@@ -976,13 +976,13 @@ export class MessagingThreads {
           active.length > 0 && active.every(({ delivery }) => isTeammateMessage(delivery, this.#mailbox));
         this.#turnOrigins.set(event.turnId, { deliveryIds, origin, followUp, teammateRequest, posts: [] });
         this.#publish({ type: "started", link, turnId: event.turnId, origin, followUp, teammateRequest });
-        let stopped = false;
-        for (const deliveryId of deliveryIds) if (this.#stopsBeforeStart.delete(deliveryId)) stopped = true;
-        if (stopped)
+        const stoppedIds = deliveryIds.filter((deliveryId) => this.#stopsBeforeStart.delete(deliveryId));
+        if (stoppedIds.length > 0)
           Effect.runFork(
-            this.#hooks
-              .interrupt(link.agentId, event.turnId, link.threadId)
-              .pipe(Effect.uninterruptible, Effect.forkIn(scope, { startImmediately: true })),
+            this.#stopping(
+              stoppedIds.map((deliveryId) => this.#mailbox.messagingOrigin(deliveryId)),
+              this.#hooks.interrupt(link.agentId, event.turnId, link.threadId),
+            ).pipe(Effect.uninterruptible, Effect.forkIn(scope, { startImmediately: true })),
           );
         return !this.#hooks.ownChat(event.threadId);
       }
@@ -1151,51 +1151,62 @@ export class MessagingThreads {
   ): Effect.fn.Return<boolean, MessagingThreadFailed> {
     const link = this.store.link(linkId);
     if (!link) return false;
-    this.#markStopped(linkId, authorId);
     let stopped = false;
     for (const context of this.#mailbox.unresolvedMessagingDeliveries(linkId)) {
       const origin = this.#mailbox.messagingOrigin(context.delivery.id);
       if (!origin || origin.authorId !== authorId) continue;
       if (context.delivery.status === "queued") {
-        yield* this.#mailbox.cancel(link.agentId, context.delivery.id).pipe(toMessagingThreadFailed);
+        yield* this.#stopping([origin], this.#mailbox.cancel(link.agentId, context.delivery.id)).pipe(
+          toMessagingThreadFailed,
+        );
         this.#hooks.queueChanged(link.agentId);
         this.#publish({ type: "cancelled", link, origin });
         stopped = true;
       } else if (context.delivery.status === "running" && context.delivery.turnId) {
         const turnId = context.delivery.turnId;
-        yield* this.#hooks.interrupt(link.agentId, turnId, link.threadId).pipe(toMessagingThreadFailed);
+        yield* this.#stopping([origin], this.#hooks.interrupt(link.agentId, turnId, link.threadId)).pipe(
+          toMessagingThreadFailed,
+        );
         stopped = true;
       } else if (context.delivery.status === "starting") {
         const deliveryId = context.delivery.id;
         const started = [...this.#turnOrigins].find(([, turn]) => turn.deliveryIds.includes(deliveryId))?.[0];
-        if (started) yield* this.#hooks.interrupt(link.agentId, started, link.threadId).pipe(toMessagingThreadFailed);
-        else this.#stopsBeforeStart.add(deliveryId);
+        yield* this.#stopping(
+          [origin],
+          started
+            ? this.#hooks.interrupt(link.agentId, started, link.threadId)
+            : Effect.sync(() => void this.#stopsBeforeStart.add(deliveryId)),
+        ).pipe(toMessagingThreadFailed);
         stopped = true;
       }
     }
     for (const [turnId, turn] of this.#turnOrigins)
       if (turn.deliveryIds.length === 0 && turn.origin?.linkId === linkId && turn.origin.authorId === authorId) {
-        yield* this.#hooks.interrupt(link.agentId, turnId, link.threadId).pipe(toMessagingThreadFailed);
+        yield* this.#stopping([turn.origin], this.#hooks.interrupt(link.agentId, turnId, link.threadId)).pipe(
+          toMessagingThreadFailed,
+        );
         stopped = true;
       }
     if (stopped) this.#hooks.schedule(link.agentId);
     return stopped;
   });
 
-  #markStopped(linkId: string, authorId: string): void {
-    const origins = [
-      ...this.#mailbox
-        .unresolvedMessagingDeliveries(linkId)
-        .filter(({ delivery }) => delivery.status !== "running" || delivery.turnId)
-        .map((context) => this.#mailbox.messagingOrigin(context.delivery.id)),
-      ...[...this.#turnOrigins.values()].filter((turn) => turn.deliveryIds.length === 0).map((turn) => turn.origin),
-    ];
-    for (const origin of origins)
-      if (origin?.linkId === linkId && origin.authorId === authorId) {
+  #stopping<E>(origins: readonly (MessagingOrigin | null)[], stop: Effect.Effect<void, E>): Effect.Effect<void, E> {
+    const requests = origins.filter((origin) => origin !== null);
+    return Effect.suspend(() => {
+      for (const { linkId, platformMessageId } of requests) {
         const stopped = this.#stoppedOrigins.get(linkId) ?? new Set<string>();
-        stopped.add(origin.platformMessageId);
-        this.#stoppedOrigins.set(linkId, stopped);
+        this.#stoppedOrigins.set(linkId, stopped.add(platformMessageId));
       }
+      return stop;
+    }).pipe(
+      Effect.onError(() =>
+        Effect.sync(() => {
+          for (const { linkId, platformMessageId } of requests)
+            this.#stoppedOrigins.get(linkId)?.delete(platformMessageId);
+        }),
+      ),
+    );
   }
 
   #wasStopped(origin: MessagingOrigin): boolean {

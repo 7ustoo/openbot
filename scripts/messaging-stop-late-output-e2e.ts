@@ -8,7 +8,7 @@ import { AgentStore } from "../src/backend/agent-store";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import type { MessagingActivity } from "../src/backend/messaging/messaging-threads";
-import { MessagingThreads } from "../src/backend/messaging/messaging-threads";
+import { MessagingThreadFailed, MessagingThreads } from "../src/backend/messaging/messaging-threads";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/messaging-stop-late-output-e2e");
@@ -38,6 +38,7 @@ const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
 const interrupts: string[] = [];
+let refusesInterrupt = false;
 const activities: MessagingActivity[] = [];
 const waiters: { match: (activity: MessagingActivity) => boolean; done: (activity: MessagingActivity) => void }[] = [];
 
@@ -62,7 +63,10 @@ try {
     queueChanged: () => {},
     busy: () => false,
     laneBusy: () => false,
-    interrupt: (_agentId, turnId) => Effect.sync(() => void interrupts.push(turnId)),
+    interrupt: (_agentId, turnId) =>
+      refusesInterrupt
+        ? Effect.fail(new MessagingThreadFailed({ cause: new Error("The provider refused the interrupt.") }))
+        : Effect.sync(() => void interrupts.push(turnId)),
     forgetThread: () => Effect.void,
     ownChat: () => false,
     appendSystemMessage: () => {},
@@ -150,6 +154,43 @@ try {
     name: "a new request clears the stop, and its background result still reaches the thread",
     passed: true,
     detail: originOf(background),
+  });
+
+  await endTurn(threadId, "turn-background-result", "completed");
+
+  refusesInterrupt = true;
+  const third = await request("1700000000.000400");
+  await runCauseEffect(mailbox.markStarting(third.deliveryId));
+  await runCauseEffect(mailbox.markRunning(third.deliveryId, "turn-refused-stop"));
+  await runTurn(threadId, "turn-refused-stop", "user");
+  await assert.rejects(runCauseEffect(connection.stop(third.link.linkId, AUTHOR)), "The refused stop did not fail.");
+  await runCauseEffect(mailbox.markTerminal(third.deliveryId, "completed"));
+  await endTurn(threadId, "turn-refused-stop", "completed");
+  const afterRefusal = await runTurn(threadId, "turn-after-refused-stop", "unknown");
+  assert.equal(
+    originOf(afterRefusal),
+    "1700000000.000400",
+    "A request that the stop could not stop lost its background result.",
+  );
+  await endTurn(threadId, "turn-after-refused-stop", "completed");
+
+  const fourth = await request("1700000000.000500");
+  await runCauseEffect(mailbox.markStarting(fourth.deliveryId));
+  assert.ok(await runCauseEffect(connection.stop(fourth.link.linkId, AUTHOR)), "The stop did not find the start.");
+  await runTurn(threadId, "turn-refused-early-stop", "user");
+  await runCauseEffect(mailbox.markRunning(fourth.deliveryId, "turn-refused-early-stop"));
+  await runCauseEffect(mailbox.markTerminal(fourth.deliveryId, "completed"));
+  await endTurn(threadId, "turn-refused-early-stop", "completed");
+  const afterEarlyRefusal = await runTurn(threadId, "turn-after-refused-early-stop", "unknown");
+  assert.equal(
+    originOf(afterEarlyRefusal),
+    "1700000000.000500",
+    "A request whose early stop was refused lost its background result.",
+  );
+  report.steps.push({
+    name: "a refused stop keeps the background results of the request in the thread",
+    passed: true,
+    detail: { running: originOf(afterRefusal), beforeStart: originOf(afterEarlyRefusal) },
   });
   report.passed = true;
 } finally {
