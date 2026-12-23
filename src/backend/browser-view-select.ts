@@ -71,13 +71,17 @@ const START_SCRIPT = `(() => {
     const opens = listKeys.includes(event.key) || (event.altKey && /^Arrow(?:Down|Up)$/.test(event.key));
     if (event.isTrusted && opens && !event.ctrlKey && !event.metaKey) prepare(event.target);
   }, capture);
-  for (const [type, key] of mac ? [] : [["keydown", "F4"], ["keypress", "Enter"]]) {
-    addEventListener(type, (event) => {
-      if (event.key !== key || event.target !== field) return;
-      event.preventDefault();
-      field.showPicker();
-    }, capture);
-  }
+  let pressed = null;
+  addEventListener("keydown", (event) => { pressed = event; }, capture);
+  addEventListener("keypress", (event) => {
+    if (mac || event.key !== "Enter" || event.target !== field) return;
+    event.preventDefault();
+    field.showPicker();
+  }, capture);
+  addEventListener("keyup", (event) => {
+    if (mac || event.key !== "F4" || event.target !== field || pressed?.target !== field) return;
+    if (!pressed.defaultPrevented && !field.matches(":open")) field.showPicker();
+  }, capture);
   for (const type of ["blur", "focus", "focusin", "focusout"]) {
     addEventListener(type, (event) => {
       const select = fieldOf(event.target);
