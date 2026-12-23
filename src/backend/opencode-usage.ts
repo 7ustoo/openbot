@@ -4,8 +4,10 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { RequestError } from "@agentclientprotocol/sdk";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
+import { createOpenBotLogger } from "@openbot/logging";
 import { Effect, Option, Schema } from "effect";
 import type { AcpProviderRefusal } from "./acp-flavor";
+import { unreadableContentDiagnostic } from "./agent/provider-diagnostics";
 import { OPENCODE_GO_PROVIDER } from "./opencode-config";
 import { openCodeDataDirectory } from "./process-confinement";
 import {
@@ -22,6 +24,8 @@ const OPENCODE_GO_USAGE_TIMEOUT_MS = 10_000;
 const ROLLING_WINDOW_MINS = 300;
 const WEEKLY_WINDOW_MINS = 10_080;
 const MONTHLY_WINDOW_MINS = 43_200;
+
+const logger = createOpenBotLogger("opencode-usage");
 
 const NO_USAGE: AccountRateLimitsReadResult = { rateLimits: null, rateLimitsByLimitId: null };
 
@@ -297,7 +301,11 @@ export const readOpenCodeRefusal = Effect.fn("OpenCode.readRefusal")(function* (
 const RefusedRequest = Schema.Struct({
   error: Schema.Struct({
     name: Schema.Literal("APIError"),
-    data: Schema.Struct({ message: Schema.String, statusCode: Schema.Finite }),
+    data: Schema.Struct({
+      message: Schema.String,
+      statusCode: Schema.Finite,
+      responseBody: Schema.optionalKey(Schema.String),
+    }),
   }),
 });
 
@@ -315,6 +323,13 @@ const NEWEST_IMAGE_UNANSWERED_QUERY = `SELECT 1 FROM message AS holder
       AND json_extract(answer.data, '$.role') = 'assistant' AND json_extract(answer.data, '$.error') IS NULL
   ) LIMIT 1`;
 
+const EARLIER_REQUEST_QUERY = `SELECT 1 FROM message WHERE session_id = ? AND (
+    (json_extract(data, '$.role') = 'assistant' AND json_extract(data, '$.error') IS NULL)
+    OR json_extract(data, '$.role') = 'user'
+  ) LIMIT 1 OFFSET 1`;
+
+const OPENCODE_REFUSED_INPUT = "Invalid input";
+
 export const readOpenCodeRefusedImage = Effect.fn("OpenCode.readRefusedImage")(function* (
   sessionId: string,
   env: NodeJS.ProcessEnv,
@@ -329,9 +344,16 @@ export const readOpenCodeRefusedImage = Effect.fn("OpenCode.readRefusedImage")(f
           .get(sessionId);
         const refused = Schema.decodeUnknownOption(Schema.fromJsonString(RefusedRequest))(newest?.data);
         if (Option.isNone(refused)) return null;
-        const { message, statusCode } = refused.value.error.data;
+        const { message, statusCode, responseBody } = refused.value.error.data;
         if (!refusesContent(statusCode) || !database.prepare(NEWEST_IMAGE_UNANSWERED_QUERY).get(sessionId)) return null;
-        return new RequestError(-32603, `Internal error: the model does not support image input: ${message}`, {
+        const namesImage = unreadableContentDiagnostic(message) !== null;
+        const imageReason = namesImage ? message : unreadableContentDiagnostic(responseBody ?? "");
+        const imageIsLikelyCause =
+          statusCode !== 404 && database.prepare(EARLIER_REQUEST_QUERY).get(sessionId) !== undefined;
+        if (!imageReason && imageIsLikelyCause)
+          logger.warn("A model refused a chat that holds an image.", { provider: "opencode", status: statusCode });
+        const reason = imageReason ?? (imageIsLikelyCause ? OPENCODE_REFUSED_INPUT : message);
+        return new RequestError(-32603, `Internal error: ${reason}`, {
           errorName: "provider.invalid-request",
           status: statusCode,
         });
