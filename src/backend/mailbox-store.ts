@@ -1655,14 +1655,20 @@ export class MailboxStore {
       ),
     );
     const turnIds = this.#sourceTurnIds();
-    let open = false;
+    const openTaskIds = new Set<string>();
     for (const message of this.#state.messages) {
+      if (message.sender.kind === "user" && !message.reminder && message.taskId && openTaskIds.has(message.taskId))
+        return true;
       if (message.sender.kind !== "agent" || message.sender.agentId !== agentId) continue;
-      if (message.openAfterReplyRequestIds?.includes(requestId)) open = true;
-      else if (open && message.replyToMessageId === requestId && !requestTurnIds.has(turnIds.get(message.id) ?? ""))
+      if (message.taskId && message.openAfterReplyRequestIds?.includes(requestId)) openTaskIds.add(message.taskId);
+      else if (
+        openTaskIds.size > 0 &&
+        message.replyToMessageId === requestId &&
+        !requestTurnIds.has(turnIds.get(message.id) ?? "")
+      )
         return true;
     }
-    return !open;
+    return openTaskIds.size === 0;
   }
 
   endTaskHold = Effect.fn("MailboxStore.endTaskHold")(function* (

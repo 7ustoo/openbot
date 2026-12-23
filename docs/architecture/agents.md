@@ -130,7 +130,9 @@ A task that the agent starts for the request holds it also after an acknowledgem
 turn that ran the request is not the answer of the task (`MailboxStore.hasTaskAnswer`). The brief of the
 task stores these requests in `openAfterReplyRequestIds`. A brief from an older version has no such list,
 so its answered requests stay answered. The report turn of the task ends the hold (`endTaskHold`), with or
-without a new result, so later work in the same task does not go to the asker. `hasReplyFrom` still
+without a new result, so later work in the same task does not go to the asker. When a message from someone
+else joined the report turn, OpenBot sends the text of the task report and not the answer of the turn. When
+a person writes in the task before its result is sent, the request counts as answered. `hasReplyFrom` still
 counts each reply for the backup model, the restart and the failed request, so finished work does not
 run again.
 

@@ -641,8 +641,19 @@ const PLAN_TOOLS: ReadonlySet<string> = new Set([
   "updatetodos",
 ]);
 
+const OPENBOT_TOOL_TITLE = /^(?:Run )?(?:mcp_{1,2})?openbot(?:__|[._-])([a-z_]+)\??$/u;
+
+function titledOpenBotTool(item: ThreadItem): string | null {
+  if (item.type !== "toolCall") return null;
+  const [title = ""] = (getString(item, "name") ?? "").trim().split(": ", 1);
+  const tool = OPENBOT_TOOL_TITLE.exec(title)?.[1] ?? title;
+  if (tool !== "tool_call") return tool;
+  const input = getRecord(item, "arguments");
+  return (getString(input, "name") ?? getString(input, "tool") ?? "").replace(/^openbot[._]/u, "");
+}
+
 export function isBookkeepingTool(item: ThreadItem): boolean {
-  const openBot = openBotTool(item);
+  const openBot = openBotTool(item) ?? titledOpenBotTool(item);
   if (isToolLoading(item, openBot)) return true;
   if (openBot !== null && BOOKKEEPING_OPENBOT_TOOLS.has(openBot)) return true;
   const name = getString(item, "name") ?? getString(item, "tool") ?? "";

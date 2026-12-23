@@ -28,17 +28,33 @@ const PARTIAL = ["Status: partial", "Result: I started.", "Evidence: none"].join
 const ACK = "On it.";
 const BACKGROUND_TOOL = "Run the tests in the background";
 const JOIN_TOOL = "Read the message that joined";
+const WRITE_TOOL = "Wait for the person to write";
+const MEDIA_TOOL = "todo_write";
+const OPENBOT_TOOL_TITLES = [
+  "openbot__remember",
+  "openbot__send_message",
+  "openbot-send_message: send_message",
+  "openbot-remember: remember",
+  "mcp_openbot.remember",
+  "mcp__openbot__send_message",
+  "Run mcp_openbot_send_message",
+  "openbot_remember",
+  'send_message: {"text": "Done"}',
+];
 const PRIVATE_REQUEST = "FOR-ME-ONLY";
 const PRIVATE_ANSWER = "This is the private answer.";
 const SLOW_TASK = "SLOW-TASK";
 
-type Step = { reply: string } | { tool: string } | { task: string } | { say: string };
+type Step = { reply: string } | { tool: string; input?: { name: string } } | { task: string } | { say: string };
 
 interface Case {
   name: string;
   steps: Step[];
   later?: { tool: boolean; say: string };
   inTask?: "write" | "close";
+  taskSteps?: Step[];
+  reportSteps?: Step[];
+  drawsPicture?: true;
   replies: string[];
 }
 
@@ -136,6 +152,45 @@ const CASES: Case[] = [
     later: { tool: true, say: "The tests passed." },
     replies: [ACK, RESULT],
   },
+  {
+    name: "result-then-bookkeeping",
+    steps: [
+      { reply: FULL_RESULT },
+      ...OPENBOT_TOOL_TITLES.map((tool) => ({ tool })),
+      { tool: "openbot-tool_call: tool_call", input: { name: "openbot.remember" } },
+      { say: "Sent." },
+    ],
+    replies: [FULL_RESULT],
+  },
+  {
+    name: "acknowledgement-then-work-tool-title",
+    steps: [{ reply: ACK }, { tool: "openbot__list_agents" }, { say: RESULT }],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "acknowledgement-then-picture",
+    steps: [{ reply: ACK }, { tool: MEDIA_TOOL }, { say: RESULT }],
+    drawsPicture: true,
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "message-joins-report-turn",
+    steps: [{ reply: ACK }, { task: "TASK-WORK" }, { say: "Started." }],
+    reportSteps: [{ tool: JOIN_TOOL }, { say: PRIVATE_ANSWER }],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "message-joins-task-turn",
+    steps: [{ reply: ACK }, { task: "TASK-WORK" }, { say: "Started." }],
+    taskSteps: [{ tool: JOIN_TOOL }, { say: PRIVATE_ANSWER }],
+    replies: [ACK],
+  },
+  {
+    name: "person-writes-while-task-works",
+    steps: [{ reply: ACK }, { task: "TASK-WORK" }, { say: "Started." }],
+    taskSteps: [{ tool: WRITE_TOOL }, { say: RESULT }],
+    replies: [ACK],
+  },
 ];
 
 process.env.HOME = home;
@@ -200,8 +255,8 @@ async function runSteps(message, sessionId, steps, latest) {
     if (step.task) await callTool(sessionId, "openbot.start_task", { title: step.task, brief: step.task });
     if (step.tool) {
       const toolCallId = "tool-" + process.pid + "-" + ++tools;
-      update(sessionId, { sessionUpdate: "tool_call", toolCallId, title: step.tool, kind: "read", status: "in_progress", rawInput: {} });
-      if (step.tool === ${JSON.stringify(JOIN_TOOL)}) while (!fs.existsSync(process.env.FAKE_AGY_LOG + "." + sessionId)) await settle();
+      update(sessionId, { sessionUpdate: "tool_call", toolCallId, title: step.tool, kind: "read", status: "in_progress", rawInput: step.input ?? {} });
+      if (${JSON.stringify([JOIN_TOOL, WRITE_TOOL])}.includes(step.tool)) while (!fs.existsSync(process.env.FAKE_AGY_LOG + "." + sessionId)) await settle();
       await settle();
       update(sessionId, { sessionUpdate: "tool_call_update", toolCallId, status: "completed" });
     }
@@ -225,6 +280,10 @@ function prompt(message, params, text) {
     return sendMessage(sessionId, { recipientAgentIds: [recipient], text: "PING-NOW", expectsReply: true }).then(() => done("Asked."));
   }
   const teammateCase = CASES.find(({ name }) => name === model);
+  if (teammateCase?.reportSteps && latest.includes("Task report from OpenBot"))
+    return runSteps(message, sessionId, teammateCase.reportSteps, latest);
+  if (teammateCase?.taskSteps && latest.includes("TASK-WORK") && !latest.includes("Task report from OpenBot"))
+    return runSteps(message, sessionId, teammateCase.taskSteps, latest);
   if (teammateCase && (latest.includes(${JSON.stringify(PRIVATE_REQUEST)}) || latest.includes(${JSON.stringify(PRIVATE_ANSWER)})))
     return done(${JSON.stringify(PRIVATE_ANSWER)});
   if (teammateCase && latest.includes(${JSON.stringify(SLOW_TASK)}) && !latest.includes("Task report from OpenBot")) return;
@@ -309,7 +368,7 @@ const browser: AgentBrowserHost = {
   agentTab: () => null,
 };
 
-async function waitFor<T>(label: string, read: () => T | null | undefined | false, timeoutMs = 20_000): Promise<T> {
+async function waitFor<T>(label: string, read: () => T | null | undefined | false, timeoutMs = 40_000): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const value = read();
@@ -349,16 +408,37 @@ const laterTurns = new Map<string, Promise<void>>();
 
 const joins: Promise<void>[] = [];
 
-async function joinTurn(turnId: string): Promise<void> {
+async function joinTurn(turnId: string, steers: boolean): Promise<void> {
   const teammate = store.list().find(({ id }) => mailbox.findDeliveriesByTurn(id, turnId).length > 0);
   assert.ok(teammate, "The turn that the message joins has a teammate.");
+  const taskId = agents
+    .listTasks(teammate.id)
+    .tasks.find((task) => agents.readTask(teammate.id, task.id).activeTurnId === turnId)?.id;
+  if (!steers) {
+    assert.ok(taskId, "The person writes in a task that works.");
+    await runCauseEffect(agents.sendMessage({ agentId: teammate.id, taskId, text: PRIVATE_REQUEST }));
+    return;
+  }
   const receipt = await runCauseEffect(
-    mailbox.enqueue({ sender: { kind: "user" }, recipientAgentIds: [teammate.id], text: PRIVATE_REQUEST }),
+    mailbox.enqueue({
+      sender: { kind: "user" },
+      recipientAgentIds: [teammate.id],
+      text: PRIVATE_REQUEST,
+      ...(taskId ? { taskId } : {}),
+    }),
   );
   for (const { id } of receipt.deliveries) {
     await runCauseEffect(mailbox.markSteering(id, turnId));
     await runCauseEffect(mailbox.markRunning(id, turnId));
   }
+}
+
+function drawPicture(turnId: string, emit: (name: string, detail: LaterEvent) => void): void {
+  const teammate = store.list().find(({ id }) => mailbox.findDeliveriesByTurn(id, turnId).length > 0);
+  if (!CASES.find(({ name }) => name === teammate?.name)?.drawsPicture) return;
+  const item = { id: `${turnId}-picture`, type: "imageGeneration" };
+  emit("item/started", { turnId, item });
+  emit("item/completed", { turnId, item: { ...item, status: "failed" } });
 }
 
 function playLaterTurn(client: AgentClient): void {
@@ -372,9 +452,13 @@ function playLaterTurn(client: AgentClient): void {
       background.set(threadId, getString(params, "turnId") ?? "");
       emit("openbot/background-work", { running: true });
     }
-    if (method === "item/started" && getString(getRecord(params, "item"), "name") === JOIN_TOOL)
+    const startedTool = getString(getRecord(params, "item"), "name") ?? "";
+    if (method === "item/started" && startedTool === MEDIA_TOOL) drawPicture(getString(params, "turnId") ?? "", emit);
+    if (method === "item/started" && [JOIN_TOOL, WRITE_TOOL].includes(startedTool))
       joins.push(
-        joinTurn(getString(params, "turnId") ?? "").then(() => writeFileSync(`${logPath}.${threadId}`, "joined")),
+        joinTurn(getString(params, "turnId") ?? "", startedTool === JOIN_TOOL).then(() =>
+          writeFileSync(`${logPath}.${threadId}`, "joined"),
+        ),
       );
     const startedBy = background.get(threadId);
     if (method !== "turn/completed" || !startedBy) return;
@@ -488,9 +572,11 @@ try {
     report.cases.push({ name, replies, expected, passed: isDeepStrictEqual(replies, expected) });
   };
 
-  await Promise.all(CASES.map(runCase));
+  const half = Math.ceil(CASES.length / 2);
+  await Promise.all(CASES.slice(0, half).map(runCase));
+  await Promise.all(CASES.slice(half).map(runCase));
   await Promise.all(joins);
-  assert.equal(joins.length, 2, "Two messages join a running turn.");
+  assert.equal(joins.length, 5, "Five messages join or follow a running turn.");
   report.cases.sort((left, right) => left.name.localeCompare(right.name));
   assert.deepEqual(
     report.cases.filter(({ passed }) => !passed),

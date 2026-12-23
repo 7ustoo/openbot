@@ -105,7 +105,7 @@ import {
 } from "./finish-check";
 import { readCapturedSteps } from "./handoff-tool-steps";
 import type { ImageGenRuntime } from "./image-gen-runtime";
-import { markIncompleteMediaGeneration } from "./image-generation";
+import { generatedMediaKind, markIncompleteMediaGeneration } from "./image-generation";
 import { type InstructionsChanges, instructionsChangeMessage, writesInstructionFile } from "./instructions-changes";
 import type { MailboxSync } from "./mailbox-sync";
 import { memoryChangesMessage } from "./memory-changes-message";
@@ -577,6 +577,7 @@ interface RunningTurn {
   compacted: boolean;
   handoffCompactions: number;
   toolsSinceCompaction: Set<string>;
+  workItemIds: Set<string>;
   startedBackgroundWork: boolean;
   narration: string | null;
   lastNote: string | null;
@@ -2565,6 +2566,7 @@ export class TurnLifecycle {
           compacted: false,
           handoffCompactions: 0,
           toolsSinceCompaction: new Set(),
+          workItemIds: new Set(),
           startedBackgroundWork: false,
           narration: null,
           lastNote: null,
@@ -5460,14 +5462,22 @@ export class TurnLifecycle {
     for (const requestId of requestIds) {
       if (this.#mailbox.workingTaskHolds(agentId, requestId, finishedTaskIds)) continue;
       const requesterId = this.#mailbox.requestSenderAgentId(requestId);
+      const replies = this.#mailbox.repliesFrom(agentId, requestId);
+      const reports = deliveries.filter(
+        ({ senderTaskId }) =>
+          senderTaskId !== undefined && this.#mailbox.requestsHeldByTask(agentId, senderTaskId).includes(requestId),
+      );
+      const joined = deliveries.filter((delivery) => !reports.includes(delivery));
+      const result =
+        replies.length > 0 && !comesOnlyFrom(joined, requesterId) ? (reports.at(-1)?.delivery.text ?? "") : text;
       if (
         requesterId &&
         this.#store.has(requesterId) &&
         !this.#mailbox.hasTaskAnswer(agentId, requestId) &&
-        !this.#mailbox.repliesFrom(agentId, requestId).some((reply) => reply.text.includes(text.trim())) &&
+        !replies.some((reply) => reply.text.includes(result.trim())) &&
         !this.#mailbox.hasAgentMessageFromTurnTo(agentId, turnId, requesterId, turnRequestIds)
       )
-        yield* this.#sendResult(agentId, turnId, requestId, requesterId, text);
+        yield* this.#sendResult(agentId, turnId, requestId, requesterId, result);
       yield* this.#mailbox.endTaskHold(agentId, requestId).pipe(toTurnOperationFailed);
     }
   });
@@ -5575,18 +5585,13 @@ export class TurnLifecycle {
     if (item.type === "userMessage") this.#retriedAnswers.delete(turnId);
     const usage = completed ? toolUsage(item) : null;
     if (usage) this.#hooks.emitToolUsage({ ...usage, agentId, turnId });
+    const running = this.#runningTurns.get(turnId);
+    if (running) this.#noteWork(agentId, threadId, running, item);
     if (yield* this.#images.handleItem(agentId, threadId, turnId, item, completed)) return;
     const toolProgress = toolProgressText(item, completed);
-    const running = this.#runningTurns.get(turnId);
     const openTools = running?.openTools;
     let lastToolClosed = false;
     if (openTools && isToolItem(item) && isString(item.id)) {
-      if (!running.toolsSinceCompaction.has(item.id) && !openTools.has(item.id) && !isBookkeepingTool(item))
-        keepBounded(
-          this.#lastWorkAt,
-          `${agentId}\u0000${this.#conversation.publicThreadId(agentId, threadId)}`,
-          new Date().toISOString(),
-        );
       running.toolsSinceCompaction.add(item.id);
       if (completed) lastToolClosed = openTools.delete(item.id) && openTools.size === 0;
       else openTools.add(item.id);
@@ -5645,6 +5650,17 @@ export class TurnLifecycle {
     if (held) return;
     this.#conversation.emitConversation(snapshot);
   });
+
+  #noteWork(agentId: string, threadId: string, running: RunningTurn, item: ThreadItem): void {
+    if (!isString(item.id) || running.workItemIds.has(item.id)) return;
+    if (!generatedMediaKind(item) && (!isToolItem(item) || isBookkeepingTool(item))) return;
+    running.workItemIds.add(item.id);
+    keepBounded(
+      this.#lastWorkAt,
+      `${agentId}\u0000${this.#conversation.publicThreadId(agentId, threadId)}`,
+      new Date().toISOString(),
+    );
+  }
 
   #applyPlan(agentId: string, threadId: string, turnId: string, plan: ConversationPlan): void {
     const snapshot = this.#conversation.ensureSnapshot(agentId, threadId);
