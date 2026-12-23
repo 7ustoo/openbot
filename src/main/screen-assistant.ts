@@ -262,7 +262,7 @@ const DRAWING_STOPPED =
   "Glide drew only a part of the drawing. In one short sentence, say what is drawn now and ask the user if you should draw the rest. No more inputs.";
 const DRAWING_REPAIRS = 1;
 const UNREADABLE_ANSWER =
-  "Your last answer to this request did not have a valid format or used something that is not permitted here, so nothing was sent or shown. Answer again and follow each format rule below exactly.";
+  "Your last answer to this request did not have a valid format or used something that is not permitted here, so nothing was sent or shown. Answer again and follow each format rule above exactly.";
 const WATCH_SAMPLE_MS = 550;
 const EFFECT_WAITS_MS = [0, 150, 250, 300];
 const RESULT_WAITS_MS = [0, 40, 80, 160, 240, 480];
@@ -2000,7 +2000,7 @@ export class ScreenAssistant {
           )
         : { names: requested };
       const request = assistantPrompt(context, clicks, positions);
-      const prompt = unreadable ? `${UNREADABLE_ANSWER}\n${request}` : request;
+      const prompt = unreadable ? `${request}\n${UNREADABLE_ANSWER}` : request;
       if (prompt.length > SCREEN_ASSISTANT_PROMPT_LIMIT) return yield* Effect.fail(failed());
       const first = labels[0] && namedButton(buttons, labels[0]);
       if (first) this.#previewAt(first.center);
@@ -2098,7 +2098,7 @@ export class ScreenAssistant {
           ? {
               request: redactSecrets(update ?? context.request),
               clicks,
-              state: redactSecrets(prompt.slice(prompt.lastIndexOf("\n") + 1)).slice(0, 4000),
+              state: redactSecrets(request.slice(request.lastIndexOf("\n") + 1)).slice(0, 4000),
               answer: redactSecrets(answer?.text ?? "").slice(0, 800),
             }
           : {}),

@@ -229,8 +229,8 @@ export function screenAnnotation(
   const color = overlayColors.get(mark?.[1] ?? shade ?? "");
   if (shade && overlayColors.has(shade)) target = target.slice(0, -shade.length - 4);
   target = target.replace(/ on (?:my |the )?(?:screen|overlay)$/u, "");
-  if (/\b(?:all|both|every|each|and)\b/u.test(target) && drawingOnly(text)) return null;
   const location = targetFor(target, surface);
+  if (/\b(?:all|both|every|each|and)\b/u.test(target) && (location === "locate" || drawingOnly(text))) return null;
   if (control && mark && !drawingOnly(text) && (!mark[3] || (location === "locate" && /^(?:on|in) /u.test(target))))
     return null;
   return {

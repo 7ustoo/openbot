@@ -234,11 +234,12 @@ try {
     { mode: "confirm" },
     { mode: "ignore" },
     { marks: named },
-    { replyPosition: { kind: "near", x: 8000, y: 0 } },
   ]) {
     const answer = JSON.stringify({ mode: "done", reply: "Do not show.", ...extra });
     assert.equal((await replayTurn([answer])).replies, undefined);
   }
+  const misplaced = { mode: "done", reply: "Show this.", replyPosition: { kind: "near", x: 8000, y: 0 } };
+  assert.deepEqual((await replayTurn([JSON.stringify(misplaced)])).replies, [{ reply: "Show this." }]);
   checks.push("Only a complete, safe answer appears early. It keeps its position. A correction removes it.");
   const display = { width: 1600, height: 900 };
   const items = [
@@ -340,7 +341,6 @@ try {
     ["invalid mode", `{"mode":"ask","reply":"Proceed?","marks":[${row}`],
     ["missing mode", `{"marks":[${row}`],
     ["duplicate field", `${list},"mode":"done"}`],
-    ["invalid reply position", `${list},"replyPosition":{"kind":"at","x":90,"y":4000}}`],
     ["command in position", `${list},"replyPosition":{"kind":"mark","id":"a","actions":[]}}`],
     ["duplicate position key", `${list},"replyPosition":{"kind":"mark","id":"a","id":"b"}}`],
     ["duplicate list", `${list},"marks":[${row}]}`],
@@ -355,6 +355,11 @@ try {
     ["nested array", `${complete},${"[".repeat(1_000)}`],
     ["oversize reply", complete + " ".repeat(SCREEN_ASSISTANT_REPLY_LIMIT)],
   ]);
+  assert.deepEqual(
+    streamedInkMarks(`${list},"replyPosition":{"kind":"at","x":90,"y":4000}}`, size),
+    streamedInkMarks(list, size),
+  );
+  checks.push("A reply position outside the picture does not hide the drawing.");
   for (const [reason, prefix] of blocked) {
     assert.equal(streamedInkMarks(prefix, size), null, reason);
     checks.push(`No preview for ${reason}.`);

@@ -1891,7 +1891,7 @@ try {
     { raw: '["done",400,220,"Select the circle"]' },
   );
   assert.equal(unreadableOnce.error, null);
-  assert.match(requests.at(-1) ?? "", /^Your last answer to this request did not have a valid format/u);
+  assert.match(requests.at(-1) ?? "", /\nYour last answer to this request did not have a valid format[^\n]*$/u);
   assert.equal(received.length, before + 1);
   before = received.length;
   checked("One unreadable answer does not show an error. Glide asks the model again.");
@@ -3663,13 +3663,37 @@ try {
     { kind: "at", x: 1580, y: 140 },
     { ...subject, actions: [] },
   ]) {
-    const unsafe = await rejectedTurn("Check the chart again.", { mode: "done", reply: "Bad", replyPosition: bad });
-    assert.ok(unsafe.error);
-    assert.equal(unsafe.reply?.text, "Noon.");
+    const kept = await turn("Check the chart again.", {
+      mode: "done",
+      reply: "Still noon.",
+      title: "x".repeat(65),
+      size: 900,
+      color: "no color",
+      replyPosition: bad,
+    });
+    assert.equal(kept.error, null);
+    assert.equal(kept.reply?.text, "Still noon.");
+    assert.equal(kept.reply?.position, undefined);
   }
+  const ringed = await turn("Which title is the longest?", {
+    mode: "done",
+    reply: "This one.",
+    marks: [["wide", "ring", 800, 400, 800, 400, { size: 240 }]],
+  });
+  assert.equal(ringed.error, null);
+  const enlarged = ringed.marks.find(({ id }) => id === "wide");
+  assert.deepEqual(enlarged && [enlarged.kind, enlarged.x, enlarged.y, enlarged.x2, enlarged.y2, enlarged.size], [
+    "ellipse",
+    680,
+    437.5,
+    920,
+    812.5,
+    undefined,
+  ]);
+  await turn("What is the time?", { mode: "done", reply: "Noon.", remove: ["wide"] });
   assert.equal(received.length, lateStart);
   checked(
-    "The client scales answer bounds, honors the requested position and follows a drawing by ID. Bad hints never trigger input.",
+    "The client scales answer bounds, honors the requested position and follows a drawing by ID. A bad position, title, size or color does not lose the answer and never triggers input. A ring that is too large becomes an ellipse.",
   );
   {
     const replyOnly = { mode: "done", reply: "Late", replyPosition: subject };

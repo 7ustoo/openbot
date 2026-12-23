@@ -115,7 +115,7 @@ export const EDIT_RESPONSE_FORMAT =
   'Use {kind:"path",points:[[x,y],[x,y],...]}, {kind:"line"|"arrow"|"rectangle"|"diamond"|"ellipse",x,y,x2,y2} or {kind:"label",x,y,text}.';
 
 const shortEditFormat =
-  'Use short arrays. Use [kind,points] for a path, [kind,x,y,text] for a label or [kind,x,y,x2,y2] for line, arrow, rectangle, diamond or ellipse. Examples: ["path",[[80,200],[230,200]]], ["label",80,240,"A"]. Keep edits.tools. Omit title. Keep summary short and specific.';
+  'Use short arrays. Use [kind,points] for a path, [kind,x,y,text] for a label or [kind,x,y,x2,y2] for line, arrow, rectangle, diamond or ellipse. Examples: ["path",[[80,200],[230,200]]], ["label",80,240,"A"]. Keep edits.tools. Omit title. Keep summary short and specific, at the top level beside edits.';
 
 const shortMarkFormat =
   'For drawings without app input, use short rows in marks: [id,kind,x,y,x2,y2,options?]. Use short string ids. Reuse an id to edit. Omit unused options. For labels and shapes with text, options may be just the text string. For checks, paths or styling use an object containing only the needed fields from {text,checked,points,color,fill,size,stroke}. Example: {"mode":"done","marks":[["a","box",80,200,300,280,"Start"],["b","arrow",300,240,470,240]]}. Omit title, memory and descriptions for simple drawings. With app actions use only regular mark objects with named fields.';
@@ -152,18 +152,22 @@ export function screenAssistantPrompt(provider: AgentSummary["provider"], prompt
   return prompt;
 }
 
-const AUTOMATIC_SCREEN_MODEL = { provider: "claude", id: "claude-sonnet-5-6" } as const satisfies Pick<
-  AgentModelOption,
-  "provider" | "id"
->;
+const AUTOMATIC_SCREEN_MODELS: readonly Pick<AgentModelOption, "provider" | "id">[] = [
+  { provider: "claude", id: "claude-sonnet-5-6" },
+  { provider: "codex", id: "gpt-6.1-terra" },
+];
 
 export function automaticScreenModel(
   models: readonly AgentModelOption[],
   providerAvailable: (provider: AgentSummary["provider"]) => boolean,
 ): AgentModelOption | undefined {
-  const { provider, id } = AUTOMATIC_SCREEN_MODEL;
-  if (!providerAvailable(provider)) return undefined;
-  return models.find((option) => option.provider === provider && option.id === id);
+  for (const { provider, id } of AUTOMATIC_SCREEN_MODELS) {
+    const listed = providerAvailable(provider)
+      ? models.find((option) => option.provider === provider && option.id === id)
+      : undefined;
+    if (listed) return listed;
+  }
+  return undefined;
 }
 
 export interface ScreenModelChoice {

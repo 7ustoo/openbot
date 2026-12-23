@@ -188,8 +188,9 @@ Accessibility and Microphone permissions. The renderer keeps the other settings 
 - **Share the screen**: on by default. If the saved value is not valid, it is off.
 - **Replies on the screen**: the text size and color when the model gives none.
 - **Model**: automatic, or a Codex or Claude model that accepts pictures. Automatic uses Claude
-  Sonnet 5.6 when Claude is available on the host and lists it. If not, it uses the starting model of
-  the host. An unavailable explicit choice gives an error. It cannot change the model of a chat.
+  Sonnet 5.6 when Claude is available on the host and lists it. If not, it uses GPT-6.1 Terra of Codex
+  by the same rule, and then the starting model of the host. A usage limit does not change the
+  provider. An unavailable explicit choice gives an error. It cannot change the model of a chat.
 - **Fast mode**: on by default. It applies only to a Codex model that offers the Fast tier.
 
 #### Window and toolbar

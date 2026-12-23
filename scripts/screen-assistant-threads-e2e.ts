@@ -216,21 +216,32 @@ try {
     supportedReasoningEfforts: ["low", "medium", "high"],
   };
   const haiku: AgentModelOption = { ...sonnet, id: "claude-haiku-5-5" };
-  const listed = [model, haiku, sonnet];
+  const older: AgentModelOption = { ...model, id: "gpt-5.6-terra" };
+  const listed = [older, haiku, model, sonnet];
   assert.equal(
     automaticScreenModel(listed, () => true),
     sonnet,
   );
   assert.equal(
     automaticScreenModel(listed, (provider) => provider !== "claude"),
+    model,
+  );
+  assert.equal(
+    automaticScreenModel([older, haiku, model], () => true),
+    model,
+  );
+  assert.equal(
+    automaticScreenModel(listed, () => false),
     undefined,
   );
   assert.equal(
-    automaticScreenModel([model, haiku], () => true),
+    automaticScreenModel([older, haiku], () => true),
     undefined,
   );
   assert.equal(screenAssistantModel({ provider: "claude", model: sonnet.id }, [sonnet])?.defaultReasoningEffort, "low");
-  checks.push("Automatic uses Sonnet 5.6 with low effort only when Claude is available and lists it.");
+  checks.push(
+    "Automatic uses Sonnet 5.6 with low effort when Claude is available and lists it. If not, it uses GPT-6.1 Terra from Codex by the same rule.",
+  );
   await Effect.runPromise(
     Effect.all([warm.prepareScreen(fast, null), warm.prepareScreen(fast, null)], { concurrency: "unbounded" }),
   );
