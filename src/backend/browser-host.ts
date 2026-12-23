@@ -2319,58 +2319,65 @@ export class BrowserHost {
             let stayed = false;
             let codeCleared = false;
             let stopWaiting = () => {};
-            let submitSent = false;
+            let valuesTyped = false;
+            let movedInPage = false;
             const contents = tab.contents;
+            const addressBefore = contents.getURL();
             const blockLeak = (event: ElectronEvent<WebContentsWillFrameNavigateEventParams>) => {
               if (!secrets.some((value) => urlCarriesSecret(event.url, value))) return;
               leaked = true;
               event.preventDefault();
               stopWaiting();
             };
+            const waitForNewDocument = Effect.callback<void>((resume) => {
+              const cleanup = () => {
+                clearTimeout(timer);
+                stopWaiting = () => {};
+                contents.off("did-navigate", finish);
+                contents.off("destroyed", finish);
+              };
+              const finish = () => {
+                cleanup();
+                resume(Effect.void);
+              };
+              const timer = setTimeout(() => {
+                stayed = true;
+                finish();
+              }, 5_000);
+              stopWaiting = finish;
+              contents.once("did-navigate", finish);
+              contents.once("destroyed", finish);
+              return Effect.sync(cleanup);
+            });
             if (vault) contents.on("will-frame-navigate", blockLeak);
             yield* Effect.gen({ self: this }, function* () {
               yield* this.#enqueue(
                 args.tabId,
                 (_tab, keepQueueBlocked) =>
                   Effect.gen({ self: this }, function* () {
+                    const requirePageMovedOn = Effect.fnUntraced(function* (error: BrowserOperationError) {
+                      if (!protection.replaced && !leaked && !contents.isDestroyed()) yield* waitForNewDocument;
+                      if (protection.replaced && !leaked) return;
+                      if (leaked || contents.isDestroyed() || contents.getURL() === addressBefore) return yield* error;
+                      movedInPage = yield* boundEngineOperation(
+                        tab,
+                        entry.fieldsGone(),
+                        10_000,
+                        "Authentication field check timed out.",
+                        keepQueueBlocked,
+                      ).pipe(Effect.catch(() => Effect.succeed(false)));
+                      if (!movedInPage && !protection.replaced) return yield* error;
+                    });
                     yield* boundEngineOperation(
                       tab,
                       entry.enter(values, vault, () => {
-                        submitSent = true;
+                        valuesTyped = true;
                       }),
                       10_000,
                       "Authentication submission timed out.",
                       keepQueueBlocked,
-                    ).pipe(
-                      Effect.catch((error) =>
-                        submitSent && protection.replaced && isTimeoutError(error.cause)
-                          ? Effect.void
-                          : Effect.fail(error),
-                      ),
-                    );
-                    if (!protection.replaced && !leaked) {
-                      yield* Effect.callback<void>((resume) => {
-                        const contents = tab.contents;
-                        const cleanup = () => {
-                          clearTimeout(timer);
-                          stopWaiting = () => {};
-                          contents.off("did-navigate", finish);
-                          contents.off("destroyed", finish);
-                        };
-                        const finish = () => {
-                          cleanup();
-                          resume(Effect.void);
-                        };
-                        const timer = setTimeout(() => {
-                          stayed = true;
-                          finish();
-                        }, 5_000);
-                        stopWaiting = finish;
-                        contents.once("did-navigate", finish);
-                        contents.once("destroyed", finish);
-                        return Effect.sync(cleanup);
-                      });
-                    }
+                    ).pipe(Effect.catch((error) => (valuesTyped ? requirePageMovedOn(error) : Effect.fail(error))));
+                    if (!protection.replaced && !leaked && !movedInPage) yield* waitForNewDocument;
                     if (!protection.replaced) {
                       const cleared = yield* boundEngineOperation(
                         tab,
@@ -2422,7 +2429,7 @@ export class BrowserHost {
             );
             if (leaked) return "address-blocked";
             if (!(protection.replaced || kept)) return "takeover";
-            if (!stayed || protection.replaced || !codeCleared) return "submitted";
+            if (!stayed || protection.replaced || movedInPage || !codeCleared) return "submitted";
             return keepPassword ? "page-stayed-password-kept" : "page-stayed";
           }),
       };

@@ -593,10 +593,11 @@ export class BrowserCdpEngine {
       enter: (
         values: readonly string[],
         vault: boolean,
-        onSubmitSent: () => void,
+        onValuesTyped: () => void,
       ) => Effect.Effect<void, BrowserOperationError>;
       clear: (secrets: readonly string[], keepPassword: boolean) => Effect.Effect<boolean, BrowserOperationError>;
       hide: (secret: string, shown: boolean) => void;
+      fieldsGone: () => Effect.Effect<boolean, BrowserOperationError>;
       kinds: Array<{ password: boolean; oneTimeCode: boolean }>;
       hiddenPasswordFill: boolean;
       keepsPassword: boolean;
@@ -777,7 +778,7 @@ export class BrowserCdpEngine {
         node.sessionId,
         node.contextId,
       );
-    const enter = (values: readonly string[], vault: boolean, onSubmitSent: () => void) =>
+    const enter = (values: readonly string[], vault: boolean, onValuesTyped: () => void) =>
       Effect.gen({ self: this }, function* () {
         yield* Effect.gen({ self: this }, function* () {
           yield* this.#leaseEffect((send) =>
@@ -869,6 +870,7 @@ export class BrowserCdpEngine {
                     ...this.#typedKeyChecks(send, node.backendNodeId, 1, node.sessionId, node.contextId),
                     beforeNext: () => holdsFocus,
                   });
+                  if (index === nodes.inputs.length - 1) onValuesTyped();
                   const kept = yield* this.#callOnNode(
                     send,
                     node.backendNodeId,
@@ -892,6 +894,7 @@ export class BrowserCdpEngine {
                   ),
                 );
               }
+              onValuesTyped();
               if (submission === "on_input" || generation !== this.#documentGeneration) return;
               const { button } = nodes;
               if (submission === "click" && button) {
@@ -924,7 +927,6 @@ export class BrowserCdpEngine {
                 );
                 if (generation !== this.#documentGeneration)
                   return yield* browserFailure(new Error("Authentication page changed."));
-                onSubmitSent();
                 yield* dispatchMouseClick(send, point, "left", 1, 0, sessionId);
               } else if (submission === "enter") {
                 const last = nodes.inputs.at(-1);
@@ -941,7 +943,6 @@ export class BrowserCdpEngine {
                 )
                   return yield* browserFailure(new Error("Authentication target changed."));
                 yield* send("DOM.focus", { backendNodeId: last.backendNodeId }, last.sessionId);
-                onSubmitSent();
                 yield* dispatchShortcut(send, "Enter", last.sessionId);
               }
             }),
@@ -1001,10 +1002,28 @@ export class BrowserCdpEngine {
         }),
       ).pipe(Effect.catch(() => Effect.succeed(false)));
     const hide = (secret: string, shown: boolean) => this.#cardScrub.addDocumentSecret(secret, shown);
+    const fieldsGone = () =>
+      this.#leaseEffect((send) =>
+        Effect.gen({ self: this }, function* () {
+          for (const [index, node] of nodes.inputs.entries()) {
+            const present = yield* this.#callOnNode(
+              send,
+              node.backendNodeId,
+              `function(startedHidden) { return this.isConnected && (startedHidden || this.checkVisibility({ visibilityProperty: true })); }`,
+              [nodes.hiddenPasswords[index] === true],
+              node.sessionId,
+              node.contextId,
+            ).pipe(Effect.catch(() => Effect.succeed(false)));
+            if (present !== false) return false;
+          }
+          return true;
+        }),
+      );
     return {
       enter,
       clear,
       hide,
+      fieldsGone,
       kinds: nodes.kinds,
       hiddenPasswordFill: nodes.companion !== undefined,
       keepsPassword: keptPasswordNodes().length > 0,
