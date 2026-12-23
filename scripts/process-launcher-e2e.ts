@@ -72,6 +72,8 @@ const stopsAtExit = (stop: OrphanPipeStop) =>
 interface TreeStops {
   killExit: { code: number | null; signal: string | null } | null;
   killEndsGrandchild: boolean;
+  selfExit: { code: number | null; signal: string | null } | null;
+  selfExitEndsGrandchild: boolean;
   disposeEndsGrandchild: boolean;
 }
 
@@ -107,6 +109,7 @@ interface Report {
     pi: { holderAlive: boolean; exits: number; diagnostic: boolean; closed: boolean };
   };
   treeStops: Record<"launcher" | "fallback", TreeStops | null>;
+  remoteDesktopStop: boolean | null;
   quit: { pending: { signal: string | null; started: boolean }; late: { stopped: boolean } };
   timing: { launcher: Timing; direct: Timing };
 }
@@ -166,12 +169,17 @@ const checks: Array<[string, boolean]> = [
   ["dispose also stops a program that starts during the stop", report.quit.late.stopped],
 ];
 if (report.platform === "win32") {
+  checks.push(["a Remote Desktop stop on Windows ends the program tree", report.remoteDesktopStop === true]);
   for (const path of ["launcher", "fallback"] as const) {
     const stops = report.treeStops[path];
     checks.push(
       [
         `a kill on Windows (${path}) ends the program tree and reports the signal`,
         stops?.killEndsGrandchild === true && stops.killExit?.signal === "SIGTERM",
+      ],
+      [
+        `a Node parent that exits by itself on Windows (${path}) leaves no child`,
+        stops?.selfExitEndsGrandchild === true && stops.selfExit?.code === 0,
       ],
       [`dispose on Windows (${path}) ends the program trees`, stops?.disposeEndsGrandchild === true],
     );

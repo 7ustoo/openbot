@@ -8,6 +8,7 @@ import type { LaunchedProcess, ProcessLaunch, ProcessLaunchOptions } from "../sr
 import { launchedProcessOutput } from "../src/backend/process-launch-output";
 import { stopWindowsProcessTree } from "../src/backend/windows-process-tree";
 import { forkProcessLauncherHost, ProcessLauncher, type ProcessLauncherHost } from "../src/main/process-launcher";
+import { stopRemoteProcessTree } from "../src/main/remote-diagnostics";
 import { runOutputCases } from "./process-launcher-e2e-output";
 
 const reportPath = process.env.PROCESS_LAUNCHER_E2E_REPORT ?? "";
@@ -38,9 +39,11 @@ const { spawn } = require("node:child_process");
 spawn(process.execPath, ["-e", ${JSON.stringify(ORPHAN_PARENT)}], { stdio: "inherit", env: process.env }).once("exit", () => process.stdout.write("started"));
 process.stdin.resume();
 `;
-const TREE_PROGRAM = `
+const STAY_PROGRAM = "process.stdout.write(String(process.pid));setInterval(()=>{},1000)";
+const SELF_EXIT_PROGRAM = `
 const grandchild = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
 process.stdout.write(String(grandchild.pid));
+process.stdin.on("end", () => process.exit(0));
 process.stdin.resume();
 `;
 const GRANDCHILD_EXIT_DEADLINE_MS = 10_000;
@@ -50,6 +53,15 @@ function nodeProgram(source: string): ProcessLaunchOptions {
     command: process.execPath,
     args: ["-e", source],
     env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+  };
+}
+
+function nativeParentProgram(): ProcessLaunchOptions {
+  return {
+    command: `${process.env.SystemRoot ?? "C:\\Windows"}\\System32\\cmd.exe`,
+    args: ["/d", "/s", "/c", `""${process.execPath}" -e "${STAY_PROGRAM}""`],
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    windowsVerbatimArguments: true,
   };
 }
 
@@ -94,8 +106,11 @@ async function grandchildStopped(pid: number): Promise<boolean> {
   return !processAlive(pid);
 }
 
-async function startTree(launcher: ProcessLauncher): Promise<{ child: LaunchedProcess; grandchild: number }> {
-  const child = launcher.launch(nodeProgram(TREE_PROGRAM));
+async function startTree(
+  start: ProcessLaunch,
+  program: ProcessLaunchOptions,
+): Promise<{ child: LaunchedProcess; grandchild: number }> {
+  const child = start(program);
   const grandchild = await new Promise<number>((resolve) =>
     child.stdout.once("data", (chunk: Buffer) => resolve(Number(chunk.toString()))),
   );
@@ -106,20 +121,37 @@ async function measureTreeStops(launcher: ProcessLauncher) {
   if (process.platform !== "win32") return null;
   const grandchildren: number[] = [];
   try {
-    const killed = await startTree(launcher);
+    const killed = await startTree(launcher.launch, nativeParentProgram());
     grandchildren.push(killed.grandchild);
     const killedDone = settle(killed.child);
     killed.child.kill("SIGTERM");
     const killExit = (await killedDone).exit;
     const killEndsGrandchild = await grandchildStopped(killed.grandchild);
-    const disposed = await startTree(launcher);
+    const selfExited = await startTree(launcher.launch, nodeProgram(SELF_EXIT_PROGRAM));
+    grandchildren.push(selfExited.grandchild);
+    const selfExitedDone = settle(selfExited.child);
+    selfExited.child.stdin.end();
+    const selfExit = (await selfExitedDone).exit;
+    const selfExitEndsGrandchild = await grandchildStopped(selfExited.grandchild);
+    const disposed = await startTree(launcher.launch, nativeParentProgram());
     grandchildren.push(disposed.grandchild);
     await Effect.runPromise(launcher.dispose());
     const disposeEndsGrandchild = await grandchildStopped(disposed.grandchild);
-    return { killExit, killEndsGrandchild, disposeEndsGrandchild };
+    return { killExit, killEndsGrandchild, selfExit, selfExitEndsGrandchild, disposeEndsGrandchild };
   } finally {
     for (const pid of grandchildren.filter(processAlive)) process.kill(pid);
   }
+}
+
+async function remoteDesktopStopEndsGrandchild(): Promise<boolean | null> {
+  if (process.platform !== "win32") return null;
+  const { command, args, env } = nativeParentProgram();
+  const child = spawn(command, args, { env, windowsHide: true, windowsVerbatimArguments: true });
+  const { grandchild } = await startTree(() => child, nativeParentProgram());
+  await Effect.runPromise(stopRemoteProcessTree(child));
+  const stopped = await grandchildStopped(grandchild);
+  if (!stopped) process.kill(grandchild);
+  return stopped;
 }
 
 async function disposeBeforeReady() {
@@ -396,6 +428,7 @@ async function run() {
       }),
     ),
   };
+  const remoteDesktopStop = await remoteDesktopStopEndsGrandchild();
   const quit = { pending: await disposeBeforeReady(), late: await launchDuringDispose() };
 
   writeFileSync(
@@ -417,6 +450,7 @@ async function run() {
         output,
         orphanPipe,
         treeStops,
+        remoteDesktopStop,
         quit,
         timing: { launcher: launcherTiming, direct: directTiming },
       },
