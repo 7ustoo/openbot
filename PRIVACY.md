@@ -2861,7 +2861,9 @@ Typing mode stops microphone capture and discards pending recordings. A typed re
 does not start the microphone. Screen access is a separate setting.
 
 Glide uses the active server and its default provider account. You can choose a model
-for Glide. It does not need a chat agent. The server records usage separately for Glide.
+for Glide. With the automatic choice, Glide uses Claude or Codex on that server. If one
+of them fails, OpenBot can send the same request and picture to the other one. If you
+choose a model, OpenBot uses only the provider of that model. It does not need a chat agent. The server records usage separately for Glide.
 OpenBot can prepare an empty session on the Codex or Claude account. A preparation request to a
 joined server identifies Glide and can include the model and Fast mode setting. It
 contains no chat agent ID, request text, audio or picture.
@@ -2891,7 +2893,8 @@ positions from Accessibility. It can prepare a list of common controls while you
 and keep that list in memory for up to 3 seconds. It checks each target again before
 it clicks. It can point to a matching button and click some common
 controls, such as Search, without a model request. It does not send the Accessibility
-list to the model. For several recognized buttons, it can send numbered positions with
+list to the model. On Mac, OpenBot also reads the menu command names of the app in front
+when your request can be the name of a command. The names stay on your computer. For several recognized buttons, it can send numbered positions with
 the picture. The model can select the numbers in order. When OpenBot cannot find a
 control locally, it can ask the model to find it in a picture. A request to point at a control does not click it.
 With screen access on, Glide can follow a target as it moves. It keeps a small

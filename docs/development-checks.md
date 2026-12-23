@@ -387,6 +387,7 @@ These scripts need no dev app, take no focus and use no model:
 | `screen-assistant-threads-e2e` | Prepared Codex threads: isolation, Fast tier, interruption and shutdown |
 | `screen-assistant-claude-threads-e2e` | The same for Claude with a stand-in process, answer limits and the format retry |
 | `screen-assistant-instant-controls-e2e` | Buttons that Glide prepares while the user speaks |
+| `screen-assistant-providers-e2e` | The change between Claude and GPT after a refusal, the rest times and the error texts, with stand-in providers |
 | `screen-assistant-menus-e2e` | Menu commands by name: the rules with stand-in menus, and on Mac the native read and press in a small test app |
 | `screen-assistant-tracked-input-e2e` | “Click it” on a target that moves |
 | `screen-assistant-tracking-e2e` | Target tracking in pictures |

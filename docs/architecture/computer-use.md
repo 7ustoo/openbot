@@ -141,6 +141,8 @@ On macOS, Electron can register the same shortcut in several processes. Each Ope
 therefore holds a nonblocking exclusive lock for its shortcut in the user’s temporary directory.
 The empty file name contains a hash of the accelerator. The system releases the lock when the
 file closes or the process exits. Other apps can still use the same shortcut on macOS.
+Before OpenBot takes a shortcut, `mac-hotkey-probe.ts` reads the shortcuts that macOS itself uses, such
+as the change of the input source, and refuses one that is in use.
 
 To test a change, open an agent chat in a development profile and run
 `bun scripts/screen-ask-shortcut-e2e.ts --allow-mutations`. The test restores the preferences.
@@ -189,8 +191,9 @@ Accessibility and Microphone permissions. The renderer keeps the other settings 
 - **Replies on the screen**: the text size and color when the model gives none.
 - **Model**: automatic, or a Codex or Claude model that accepts pictures. Automatic uses Claude
   Sonnet 5.6 when Claude is available on the host and lists it. If not, it uses GPT-6.1 Terra of Codex
-  by the same rule, and then the starting model of the host. A usage limit does not change the
-  provider. An unavailable explicit choice gives an error. It cannot change the model of a chat.
+  by the same rule, and then the starting model of the host. After a refusal, such as a usage limit, it
+  uses the other provider for some time (see [Model and prepared threads](#model-and-prepared-threads)).
+  An unavailable explicit choice gives an error. It cannot change the model of a chat.
 - **Fast mode**: on by default. It applies only to a Codex model that offers the Fast tier.
 
 #### Window and toolbar
@@ -208,7 +211,8 @@ to the menu bar, and only the area below the strip counts as the panel. The tool
 - For a permission request, an error, push to talk or typing, it has its full width.
 
 One button is Stop during transcription and work, and Close when Glide is idle. Close ends the
-session, the screen access and the microphone at once, before the animation. If the user opens Glide
+session, the screen access and the microphone at once, before the animation. While Glide listens, the
+voice input of the chat is muted, so one sentence does not start two requests. If the user opens Glide
 again during the animation, the animation reverses and a new session starts. Reduce Motion turns the
 animations off. In typing mode, the microphone stays off and a text field opens below the toolbar.
 A failed request keeps its draft.
@@ -327,7 +331,8 @@ menus through Accessibility and presses the item. No menu opens and the pointer 
   two commands with one name, a question and a longer request go to the model.
 - A visible button with the same name also sends the request to the model.
 - Close, cut, paste, delete, quit and similar commands always go to the model. A command that needs a
-  confirmation, such as Send or Move to Trash, goes to the model too, which asks first.
+  confirmation, such as Send or Move to Trash, goes to the model too, which asks first. So does a
+  command whose effect Glide does not know.
 - Glide reads only the items directly in each menu. It does not read submenus, because that can
   freeze some apps. It skips the Apple menu and menus with more than 80 items.
 - The read stops after 300 ms, or when one answer takes 150 ms. Then the request goes to the model.
@@ -386,8 +391,13 @@ summary does not contain it. A consequential step must be alone in its plan. A D
 `undoable: true`, for content that Undo restores, needs no confirmation. These checks cannot identify
 the effect of every control in a third-party app.
 
+When the request has a final action, each step must say if it only prepares that action
+(`preparation`). For a step that does not say it, `finalStep` returns `unclear`: the client sends no
+input and asks the model once more. If the step can still be the final one, the client asks the user.
+
 A confirmation expires after one minute and holds the queue. Only the focused window can approve with
-the button. After the approval, the client checks the target again and sends the held action once. It
+the button. After the approval, the client checks the target and the picture of the window again. If
+the window changed, it asks once more. Otherwise it sends the held action once. It
 then does one check that can only read. If the model proposes input in that check, the client drops it
 and shows “I paused this task. Ask me to continue.”
 
@@ -519,13 +529,28 @@ list of disabled tool servers. A difference discards the thread. Accounts never 
 Claude writes the JSON as plain text without an output schema, because a schema makes the start of an
 answer slower. The host checks the answer (`screen-answer-format.ts`) and asks once more with the schema
 if it is not valid. If the model gives no output in time, the host asks once more
-(`screen-answer-limit.ts`). It does not ask again after it received text, because Glide can have drawn a
-part of it. The logs contain times and no request text.
+(`screen-answer-limit.ts`). It also asks once more when the provider process ends before any text. It
+does not ask again after it received text, because Glide can have drawn a part of it. The logs contain
+times and no request text.
+
+With the automatic model, the host uses Claude Sonnet 5.6, or GPT-6.1 Terra when Claude is not
+available. When a provider refuses a request, the host tries the other one once, but not after it
+received text. `ScreenProviderHealth` then skips the failed provider for some time:
+
+| Failure | Time |
+| --- | --- |
+| Usage limit | Until the reset, at most 30 minutes, or 5 minutes when the reset is not known |
+| Signed out, billing or no such model | 5 minutes |
+| Overloaded, a lost process or no answer | 1 minute |
+| Network or a busy account | None, and no second provider |
+
+A model that the user chose never changes its provider. Glide shows the reason, such as signed out,
+overloaded or offline.
 
 #### Joined servers
 
-Glide needs the capability `glide-v1`. A host without it gives the "host update required" message. All
-routes use `POST`:
+Glide needs the capability `glide-v1`. Without it, the client hides the Glide actions. All routes use
+`POST`:
 
 | Route | Purpose |
 | --- | --- |
@@ -541,8 +566,10 @@ The host sends early events only to the session that asked. The client checks th
 marks and edits, and removes secrets again. It ignores late and duplicate events. A `null` preview
 removes the early reply.
 
-Stop on the desktop calls `cancel`. A closed HTTP connection also stops the turn. A cancel that arrives
-before its step makes that step end with status 409. The host keeps the picture in a temporary
+Stop on the desktop calls `cancel`, and so does a client that stops waiting for an answer. A closed HTTP
+connection and the end of the session also stop the turn. A cancel that arrives before its step makes
+that step end with status 409. One member can run two steps at a time: a third one stops the oldest,
+also with status 409. The host keeps the picture in a temporary
 directory during the step. Only the desktop captures the display and sends input, so Glide needs no
 remote input grant.
 
