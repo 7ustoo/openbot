@@ -78,7 +78,7 @@ import { causeHelpers } from "../effect-boundary";
 import { isPythonKimiCli, type SignInRegion } from "../kimi-region";
 import { readKimiUsage } from "../kimi-usage";
 import { McpHandoffLog } from "./../mcp-handoff-log";
-import { grokMcpServerName, providerMcpServerName } from "./../mcp-provider-shapes";
+import { grokMcpServerName, providerMcpServerName, reportedMcpServer } from "./../mcp-provider-shapes";
 import { customProvidersOn, openCodeSignInMessage } from "./../opencode-config";
 import { readOpenCodeGoUsage } from "./../opencode-usage";
 import type { ProcessConfinement } from "../process-confinement";
@@ -4982,11 +4982,11 @@ export class ProviderRuntime implements ProviderPort {
         this.#reportMcpStartupStatus(client, notification.params);
         const name = getString(notification.params, "name");
         if (name && getString(notification.params, "status") === "failed")
-          this.#releaseMcpHolds(providerMcpServerName(name), getString(notification.params, "threadId"));
+          this.#releaseMcpHolds(name, getString(notification.params, "threadId"));
       }
       if (notification.method === "item/completed" || notification.method === SUBAGENT_MCP_FAILED_METHOD) {
         const busy = busyMcpServer(notification.params);
-        if (busy) this.#releaseMcpHolds(busy.server, getString(notification.params, "threadId"));
+        if (busy) this.#releaseMcpHolds(busy.reported, getString(notification.params, "threadId"));
       }
       if (notification.method === "error") {
         this.#reportTurnSignedOut(client, notification.params);
@@ -4997,7 +4997,9 @@ export class ProviderRuntime implements ProviderPort {
     client.once("exit", (error) => this.#handleExit(client, error));
   }
 
-  #releaseMcpHolds(server: string | null, askingThreadId: string | null): void {
+  #releaseMcpHolds(reported: string | null, askingThreadId: string | null): void {
+    const server = reported === null ? null : reportedMcpServer(this.#credentials.mcpServers(), reported);
+    if (reported !== null && server === null) return;
     const clients = [...this.#clients.values(), ...Array.from(this.#confined.values(), (entry) => entry.client)];
     Effect.runFork(
       Effect.forEach(

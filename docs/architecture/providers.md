@@ -625,7 +625,9 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   tool of another chat fails because a browser, profile, port, address, file or database is in use
   (`busyMcpServer`), or its MCP server does not start, `ProviderRuntime` closes each idle Claude chat
   that used that server (`releaseMcpHolds`), also in the clients of Workspace only agents and extra
-  accounts. The other chat can then use it on its next try.
+  accounts. The other chat can then use it on its next try. Each provider names a server in its own way,
+  so `reportedMcpServer` finds the set-up server for the reported name. When a provider reports no
+  server name, each idle Claude chat with a used stdio MCP server closes.
 - One Codex app server holds every thread of its account, and stops the MCP servers of a thread only
   when it unloads that thread. `CodexIdleSessions` (`src/backend/agent/codex-idle-sessions.ts`)
   releases an agent session 5 minutes after its last turn ends. When a turn ends, it releases at once

@@ -543,23 +543,25 @@ const MUSE_MCP_SERVER_LABEL = "muse";
 const MCP_RESOURCE_IN_USE =
   /\b(?:browser|profile|address|port|database|file)\b[^\n\\]{0,80}?\b(?:already (?:in use|running|open)|is locked)\b|\bEADDRINUSE\b/iu;
 
-export function busyMcpServer(params: unknown): { server: string | null } | null {
+export function busyMcpServer(params: unknown): { reported: string | null } | null {
   const item = getRecord(params, "item");
   const type = getString(item, "type");
   if (!item || !type || !["toolCall", "mcpToolCall", "dynamicToolCall"].includes(type)) return null;
   const usage = toolUsage({ ...item, type });
   if (!usage?.failed || (usage.kind !== "mcp" && usage.kind !== "other")) return null;
   if (!MCP_RESOURCE_IN_USE.test(JSON.stringify([item.error, item.result, item.contentItems]))) return null;
-  return { server: calledMcpServer({ ...item, type }, usage.server) };
+  return { reported: reportedMcpServerName({ ...item, type }, usage.server) };
 }
 
-function calledMcpServer(item: ThreadItem, known: string | undefined): string | null {
-  const name = getString(item, "name");
+function reportedMcpServerName(item: ThreadItem, known: string | undefined): string | null {
   const target = bridgedToolName(item) ?? acpToolCallTarget(item);
-  if (!target && getString(item, "toolKind") === null && name?.startsWith("mcp__")) return name;
-  const called = target ?? acpMcpToolName(item);
-  if (called?.includes(".")) return called;
-  return known && known !== MUSE_MCP_SERVER_LABEL ? known : null;
+  if (target) return target;
+  const name = getString(item, "name") ?? getString(item, "tool");
+  if (name?.startsWith("mcp__")) return name;
+  const run = ACP_MCP_TITLE.exec(name ?? "")?.[1];
+  if (run) return `mcp_${run}`;
+  const called = acpMcpToolName(item) ?? known;
+  return called && called !== MUSE_MCP_SERVER_LABEL ? called : null;
 }
 
 const WEB_SEARCH_NAME = /^(?:[a-z]+_)*web[ _-]?search|^search(?:ing|ed)?(?: the)?[ _-]?web\b/iu;
@@ -619,7 +621,8 @@ function acpToolCallTarget(item: ThreadItem): string | null {
   const direct = ACP_MCP_TITLE.exec(getString(item, "name") ?? "")?.[1] === "openbot_tool_call";
   const relayed = getString(args, "ServerName") === "openbot" && getString(args, "ToolName") === "tool_call";
   const input = relayed ? getRecord(args, "Arguments") : direct ? args : null;
-  return getString(input, "name") ?? getString(input, "tool");
+  const target = getString(input, "name") ?? getString(input, "tool");
+  return target && qualifiedToolName(target);
 }
 
 function acpMcpToolName(item: ThreadItem): string | null {

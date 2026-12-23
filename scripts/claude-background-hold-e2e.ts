@@ -38,6 +38,7 @@ const BROWSER_SERVER: McpServerConfig = {
   url: "",
   headers: [],
 };
+const PAGE_SERVERS = [BROWSER_SERVER, { ...BROWSER_SERVER, id: "work-browser", name: "playwright-work" }];
 
 process.env.HOME = home;
 process.env.OPENBOT_CLAUDE_PATH = claudeExecutable;
@@ -82,14 +83,14 @@ const lockOwner = () => {
     return null;
   }
 };
-const openPage = (shared, parent) => {
+const openPage = (shared, parent, server = "playwright") => {
   const owner = shared ? lockOwner() : null;
-  const refused = owner !== null && owner !== process.pid;
+  const refused = server !== "playwright" || (owner !== null && owner !== process.pid);
   if (shared && !refused) fs.writeFileSync(${JSON.stringify(profileLock)}, String(process.pid));
   const id = "toolu_" + randomUUID();
   const frame = { parent_tool_use_id: parent, session_id: sessionId };
   write({ type: "assistant", message: { id: "msg_" + id, type: "message", role: "assistant", model: ${JSON.stringify(CLAUDE_MODEL)},
-    content: [{ type: "tool_use", id, name: "mcp__playwright__browser_navigate", input: {} }], stop_reason: null,
+    content: [{ type: "tool_use", id, name: "mcp__" + server + "__browser_navigate", input: {} }], stop_reason: null,
     usage: { input_tokens: 1, output_tokens: 1 } }, ...frame, uuid: randomUUID() });
   write({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, is_error: refused,
     content: [{ type: "text", text: refused ? "### Error\\nError: Browser is already in use for /profile, use --isolated" : "Opened." }] }] },
@@ -151,6 +152,7 @@ process.stdin.on("data", (chunk) => {
     else if (message.type === "user") {
       if (line.includes("Open the shared page")) openPage(true, null);
       if (line.includes("Open the subagent page")) openPage(true, "toolu_agent");
+      if (line.includes("Open the work page")) openPage(false, null, "playwright-work");
       if (line.includes("Open an own page")) openPage(false, null);
       turn(!line.includes("without background work"));
     }
@@ -177,7 +179,7 @@ class ClaudeStandIn extends EventEmitter<ClientEvents> implements AgentClient {
 
   constructor(cli: ClaudeCliInfo) {
     super();
-    this.#real = new ClaudeAgentClient(cli, undefined, undefined, undefined, () => [BROWSER_SERVER]);
+    this.#real = new ClaudeAgentClient(cli, undefined, undefined, undefined, () => PAGE_SERVERS);
     this.readHistory = this.#real.readHistory;
     this.#real.on("notification", (notification) => this.emit("notification", notification));
     this.#real.on("request", (request) => this.emit("request", request));
@@ -364,6 +366,7 @@ const agents = new AgentService({
   browser,
   hostMemory: memory,
   preferredProvider: "claude",
+  credentials: { apiKey: () => null, customProviders: () => [], mcpServers: () => PAGE_SERVERS },
   offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "claude"),
   clientFactory: (_provider, cli) => {
     const client = new ClaudeStandIn(cli);
@@ -541,12 +544,10 @@ try {
     assert.deepEqual(reopened, { pid: refused.pid, event: "page-opened" });
   });
 
-  await runCauseEffect(standIn.releaseMcpHolds("playwright-work", null));
-  await runCauseEffect(standIn.releaseMcpHolds("mcp__playwright-work__browser_navigate", null));
-  await runCauseEffect(standIn.releaseMcpHolds("sqlite.query", null));
-  step("another busy server, also with a longer name, keeps the page of this one", () => {
-    assert.equal(standIn.canReleaseProcess(), false, "Another server's refusal closed this page.");
-    assert.ok(live().includes(reopened.pid));
+  const work = await (await pageAgent("Work page")).open("Open the work page");
+  step("another busy server with a longer name keeps the page of this one", () => {
+    assert.equal(work.event, "page-refused");
+    assert.ok(live().includes(reopened.pid), "Another server's refusal closed this page.");
   });
 
   const refusedSubagent = await waiting.open("Open the subagent page");
