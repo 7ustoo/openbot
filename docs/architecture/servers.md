@@ -552,10 +552,12 @@ to the request. It also says this when the transcript of the user's last words i
 then ends with a line of the voice, and the request has words that the last user line does not have.
 It leaves out work that the voice already answered or that the user changed or withdrew. In all
 other calls, the agent uses the user's words only for the details of the request, because the voice
-can split one sentence into two requests. After the first request of a call (`followsRequest`), the
-prompt also tells the agent not to do work again that it did for an earlier message of the call,
-when the call can repeat words or has no new words of the user. The user can ask for the same work
-again in a later call. The host keeps the newest 80 lines of a GPT live voice call. A Gemini live
+can split one sentence into two requests. The host also remembers the last user line that said more
+than its request (`SentSpeech` in `src/backend/agent/sent-speech.ts`). When the next request is a
+different part of that line, the prompt tells the agent not to do work again that it already did for
+an earlier message. When the next call text starts with the late words of a request, the prompt says
+that the call can repeat them. All other requests have no such rule, because the user can ask for
+the same work again. The host keeps the newest 80 lines of a GPT live voice call. A Gemini live
 voice request has at most 40 lines (`GEMINI_LIVE_VOICE_LIMITS`). The prompt holds the newest 16,000
 characters of them.
 

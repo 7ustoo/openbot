@@ -35,7 +35,7 @@ import {
   stopToolless,
   toollessConfig,
 } from "./profile-generation";
-import { requestWords } from "./request-words";
+import { type LiveVoiceRepeat, requestWords, SentSpeech } from "./sent-speech";
 
 const ANSWER_TIMEOUT_MS = 20_000;
 const CHATGPT_RELAY_MODEL = {
@@ -168,7 +168,7 @@ export interface LiveVoiceRelayed {
   readonly shown: string;
   readonly request: string;
   readonly heard: readonly LiveVoiceLine[];
-  readonly followsRequest: boolean;
+  readonly repeats: LiveVoiceRepeat;
 }
 
 export interface LiveVoiceHooks {
@@ -242,6 +242,7 @@ interface LiveSession {
   userLine: OpenUserLine | null;
   userLines: number;
   lastAsk: SentAsk | null;
+  readonly sentSpeech: SentSpeech;
   readonly handoffs: Set<string>;
   readonly asking: Semaphore.Semaphore;
   readonly answer: Deferred.Deferred<string, LiveVoiceFailed>;
@@ -309,6 +310,7 @@ export class LiveVoice {
       userLine: null,
       userLines: 0,
       lastAsk: null,
+      sentSpeech: new SentSpeech(),
       handoffs: new Set(),
       asking: Semaphore.makeUnsafe(1),
       answer: Deferred.makeUnsafe<string, LiveVoiceFailed>(),
@@ -514,7 +516,7 @@ export class LiveVoice {
       shown: this.#hooks.redactForAgent(said || text),
       request: this.#hooks.redactForAgent(request),
       heard: heard.map(({ role, text }) => ({ role, text: this.#hooks.redactForAgent(text) })),
-      followsRequest: last !== null,
+      repeats: session.sentSpeech.send(request, heard),
     };
     yield* this.#hooks.send(session.agentId, relayed, session.owner?.sender, session.owner?.privileged ?? true).pipe(
       Effect.match({

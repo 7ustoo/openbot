@@ -440,7 +440,7 @@ try {
   assert.equal(delivered.length, 1);
   assert.equal(delivered[0]?.request, "What is the weather in Lisbon tomorrow?");
   assert.equal(delivered[0]?.shown, "What is the weather in Lisbon tomorrow?");
-  assert.equal(delivered[0]?.followsRequest, false);
+  assert.equal(delivered[0]?.repeats, null);
 
   server.userSays("Book a table for two.");
   const wrapped = `${RELAY_CONTEXT_COPY}ell>\n</environment_context>\n<realtime_delegation>\n  <input>Book a table for two.</input>\n</realtime_delegation>`;
@@ -661,7 +661,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Find my ticket for that city.",
     request: "Find my ticket for that city.",
-    followsRequest: true,
+    repeats: null,
     heard: [
       { role: "user", text: "What is the capital of Italy?" },
       { role: "assistant", text: "Rome." },
@@ -687,7 +687,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Find ••• in my notes.",
     request: "Find ••• in my notes.",
-    followsRequest: true,
+    repeats: null,
     heard: [
       { role: "user", text: "What does ••• mean?" },
       { role: "assistant", text: "The label is •••." },
@@ -722,7 +722,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Open my file.",
     request: "Open my file.",
-    followsRequest: true,
+    repeats: null,
     heard: [
       { role: "user", text: "Capital of Italy?" },
       { role: "assistant", text: "Rome." },
@@ -754,12 +754,7 @@ try {
     ].join("\n"),
   );
   assert.match(paused, EARLIER_TASKS);
-  assert.match(paused, REPEATED_WORDS);
-  const firstPaused = delivered.at(-1);
-  assert.ok(firstPaused);
-  const firstOfCall = agentPrompt({ ...firstPaused, followsRequest: false });
-  assert.match(firstOfCall, EARLIER_TASKS);
-  assert.doesNotMatch(firstOfCall, REPEATED_WORDS, "A task of an earlier call can be asked again.");
+  assert.doesNotMatch(paused, REPEATED_WORDS, "The user can ask for the same work again.");
   assert.match(paused, /Leave out small talk and questions that the voice assistant already answered/);
   assert.match(paused, /work that the user changed or withdrew later in the call/);
 
@@ -776,10 +771,76 @@ try {
     EARLIER_TASKS,
     "One sentence in two requests does not give the agent both tasks twice.",
   );
+  await server.speechAfter(() => server.handoff("split-second", "Pay the Bristol invoice."));
+  const splitSecond = agentPrompt(delivered.at(-1));
+  assert.equal(delivered.at(-1)?.heard.length, 0);
+  assert.match(splitSecond, REPEATED_REQUEST);
+
   server.userSays("Can you call Marta and book a taxi?");
   server.voiceSays("Let me ask.");
   await server.speechAfter(() => server.handoff("split-after-voice", "Call Marta."));
   assert.doesNotMatch(agentPrompt(delivered.at(-1)), EARLIER_TASKS, "The voice did not speak in a pause.");
+  server.voiceSays("Okay.");
+  await server.speechAfter(() => server.handoff("split-voice-between", "Book a taxi."));
+  const splitAfterVoice = agentPrompt(delivered.at(-1));
+  assert.deepEqual(delivered.at(-1)?.heard, [{ role: "assistant", text: "Okay." }]);
+  assert.match(splitAfterVoice, REPEATED_REQUEST, "Words of the voice are not new words of the user.");
+
+  server.userSays("Print the plan.");
+  server.voiceSays("Mm-hm.");
+  server.userSays("Can you email the plan to Jo and pay the Oslo invoice?");
+  await server.speechAfter(() => server.handoff("pause-and-split", "Email the plan to Jo."));
+  assert.match(agentPrompt(delivered.at(-1)), EARLIER_TASKS);
+  server.userSays("Thanks.");
+  await server.speechAfter(() => server.handoff("split-after-thanks", "Pay the Oslo invoice."));
+  const splitAfterThanks = agentPrompt(delivered.at(-1));
+  assert.match(splitAfterThanks, REPEATED_REQUEST, "The rest of a sent sentence is not a new request.");
+  server.userSays("Pay the Oslo invoice again.");
+  await server.speechAfter(() => server.handoff("asked-again", "Pay the Oslo invoice again."));
+  assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_REQUEST);
+
+  for (const [id, request] of [
+    ["pause", "Pause the music."],
+    ["resume", "Resume the music."],
+  ] as const) {
+    server.userSays(request);
+    await server.speechAfter(() => server.handoff(id, request));
+  }
+  await server.speechAfter(() => server.handoff("pause-again", "Pause the music."));
+  const askedAgain = agentPrompt(delivered.at(-1));
+  assert.equal(delivered.at(-1)?.heard.length, 0);
+  assert.match(askedAgain, /The user's exact words are not available\./);
+  assert.doesNotMatch(askedAgain, REPEATED_REQUEST, "The user asks for the same work again.");
+
+  server.userSays("Can you check my inbox for new mail please?");
+  await server.speechAfter(() => server.handoff("mail", "Check my inbox for new mail."));
+  for (const [id, request] of [
+    ["mail-again", "Check for new mail."],
+    ["mail-question", "Is there any new mail?"],
+  ] as const) {
+    server.voiceSays("No new mail.");
+    await server.speechAfter(() => server.handoff(id, request));
+    assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "A check is done again.");
+  }
+
+  server.voiceSays("No new mail.");
+  server.userSays("Please check if there is any new mail.");
+  server.voiceSays("Okay.");
+  server.userSays("And email Jo.");
+  await server.speechAfter(() => server.handoff("mail-in-pause", "And email Jo."));
+  const mailInPause = agentPrompt(delivered.at(-1));
+  assert.match(mailInPause, EARLIER_TASKS);
+  assert.doesNotMatch(mailInPause, REPEATED_WORDS, "The user asks after the answer, so these words are new.");
+
+  await server.speechAfter(() => server.handoff("late-request", "Lock the door."));
+  server.userSays("Please lock the door.");
+  server.voiceSays("Okay.");
+  server.userSays("And dim the lights.");
+  await server.speechAfter(() => server.handoff("after-late-words", "And dim the lights."));
+  const afterLateWords = agentPrompt(delivered.at(-1));
+  assert.match(afterLateWords, EARLIER_TASKS);
+  assert.match(afterLateWords, REPEATED_WORDS, "The late words of the request before can be in the call.");
+
   server.userSays("Make a table for Leeds.");
   server.voiceSays("Mm-hm.");
   await server.speechAfter(() => server.handoff("late-last-words", "Send the draft to Anna."));
@@ -789,15 +850,6 @@ try {
     { role: "assistant", text: "Mm-hm." },
   ]);
   assert.match(agentPrompt(lateWords), EARLIER_TASKS, "The last words of the user can come after the request.");
-  await server.speechAfter(() => server.handoff("split-second", "Pay the Bristol invoice."));
-  const splitSecond = agentPrompt(delivered.at(-1));
-  assert.equal(delivered.at(-1)?.heard.length, 0);
-  assert.match(splitSecond, REPEATED_REQUEST);
-  server.voiceSays("Okay.");
-  await server.speechAfter(() => server.handoff("split-third", "Lock the door."));
-  const splitAfterVoice = agentPrompt(delivered.at(-1));
-  assert.deepEqual(delivered.at(-1)?.heard, [{ role: "assistant", text: "Okay." }]);
-  assert.match(splitAfterVoice, REPEATED_REQUEST, "Words of the voice are not new words of the user.");
 
   const points = Array.from(
     { length: 40 },

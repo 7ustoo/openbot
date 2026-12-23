@@ -15,7 +15,7 @@ import { Effect, Option, Result, Schema } from "effect";
 import { readLimitedBody } from "../limited-body";
 import type { LiveVoiceOwner, LiveVoiceRelayed, LiveVoiceReply } from "./live-voice";
 import { openBotVoicePersonality } from "./openbot-personality";
-import { requestWords } from "./request-words";
+import { requestWords, SentSpeech } from "./sent-speech";
 
 const GEMINI_LIVE_MODEL = "gemini-4-live";
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com";
@@ -97,6 +97,7 @@ interface GeminiSession {
   readonly agentId: string;
   readonly owner: LiveVoiceOwner | null;
   readonly calls: Set<string>;
+  readonly sentSpeech: SentSpeech;
 }
 
 interface PendingAsk {
@@ -184,7 +185,13 @@ export class GeminiLiveVoice {
       }),
     );
     if (start !== this.#starts.get(memberId)) return yield* failure(sourceText("error.voice.live.disconnected"));
-    const session: GeminiSession = { id: randomUUID(), agentId: agent.id, owner, calls: new Set() };
+    const session: GeminiSession = {
+      id: randomUUID(),
+      agentId: agent.id,
+      owner,
+      calls: new Set(),
+      sentSpeech: new SentSpeech(),
+    };
     this.#sessions.set(session.id, session);
     return { sessionId: session.id, token, setup: JSON.stringify({ setup }) } satisfies GeminiLiveSession;
   });
@@ -217,7 +224,7 @@ export class GeminiLiveVoice {
     const sent = yield* this.#hooks
       .send(
         session.agentId,
-        { shown: said || request, request, heard, followsRequest: session.calls.size > 1 },
+        { shown: said || request, request, heard, repeats: session.sentSpeech.send(request, heard) },
         session.owner?.sender,
         session.owner?.privileged ?? true,
       )
