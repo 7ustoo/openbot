@@ -153,7 +153,12 @@ export class AgentRemoval {
     stopWork: boolean,
   ) {
     const agent = yield* removalStep(() => this.#deletable(agentId, stopWork));
-    const requestIds = stopWork ? this.#mailbox.openTeammateRequests(agentId) : [];
+    if (stopWork && agent)
+      yield* removalStep(() => {
+        const unsent = this.#unsentNotes.get(agentId) ?? [];
+        const requestIds = this.#mailbox.openTeammateRequests(agentId);
+        this.#unsentNotes.set(agentId, [...unsent, ...this.#hooks.requestNotes(agent, requestIds)]);
+      });
     yield* Effect.acquireUseRelease(
       removalStep(() => {
         this.#hooks.cancelPlan(agentId);
@@ -169,11 +174,6 @@ export class AgentRemoval {
             this.#assertIdle(agentId, stopWork);
             return this.#store.list().find((entry) => entry.id === agentId) ?? agent;
           });
-          if (current)
-            yield* removalStep(() => {
-              const unsent = this.#unsentNotes.get(agentId) ?? [];
-              this.#unsentNotes.set(agentId, [...unsent, ...this.#hooks.requestNotes(current, requestIds)]);
-            });
           yield* removalStep(() => this.#routines.arm());
           yield* this.deleteData(current ?? { id: agentId, threadId: null }, "delete", providerHistory);
           yield* this.#hooks.sendNotes(agentId, this.#unsentNotes.get(agentId) ?? []);

@@ -419,11 +419,20 @@ try {
     JSON.stringify(answersTo(chief, lockedRequest)),
   );
 
+  const split = await createAgent("Split");
+  const splitRequest = await ask(chief, split, "HOLD-SPLIT");
+  await runCauseEffect(agents.sendMessage({ agentId: split, text: "HOLD-SPLITNEXT" }));
+  await waitFor("HOLD-SPLIT to run", () => turnOf("HOLD-SPLIT"));
   const stubborn = await createAgent("Stubborn");
   await sendWithoutStart(stubborn, "HOLD-STUBBORN");
   await runCauseEffect(agents.sendMessage({ agentId: stubborn, text: "HOLD-AFTER" }));
   const stubbornRequest = await ask(chief, stubborn, "Listen.");
-  const failedStop = await refusal(runCauseEffect(agents.deleteAgent(stubborn, "delete", true)));
+  const waitingStarts = protocol("waits").length;
+  await runCauseEffect(agents.startTask({ agentId: split, text: "HOLD-SPLITTHREAD" }));
+  await waitFor("the thread to wait for its start", () => protocol("waits").length > waitingStarts);
+  const [failedStop, failedSplit] = await Promise.all(
+    [stubborn, split].map((agentId) => refusal(runCauseEffect(agents.deleteAgent(agentId, "delete", true)))),
+  );
   const kept = mailbox.listQueue(stubborn).deliveries.filter((delivery) => delivery.status === "queued");
   pass(
     "Work that does not end in time keeps the agent, its waiting messages and today's error",
@@ -437,6 +446,18 @@ try {
   await waitFor("the kept work to run", () => turnOf("HOLD-STUBBORN"));
   await runCauseEffect(agents.deleteAgent(stubborn, "delete", true));
   pass("A second delete removes the agent", !exists(stubborn) && wasStopped("HOLD-STUBBORN"));
+
+  pass(
+    "A stopped request gets no note while its agent stays",
+    failedSplit === STOP_FIRST && wasStopped("HOLD-SPLIT") && answersTo(chief, splitRequest).length === 0,
+    JSON.stringify({ failedSplit, answers: answersTo(chief, splitRequest) }),
+  );
+  await runCauseEffect(agents.deleteAgent(split, "delete", true));
+  pass(
+    "The second delete tells the agent whose request the first delete stopped",
+    !exists(split) && answersTo(chief, splitRequest).length === 1,
+    JSON.stringify(answersTo(chief, splitRequest)),
+  );
 
   const idle = await createAgent("Idle");
   await runCauseEffect(agents.deleteAgent(idle, "delete", true));

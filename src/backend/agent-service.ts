@@ -7438,7 +7438,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #sendDeletedTeammateNotes(agentId: string, notes: readonly DeletedTeammateNote[]): Effect.Effect<void> {
     return Effect.forEach(
-      notes.filter((note) => !this.#mailbox.hasReplyFrom(agentId, note.replyToMessageId)),
+      notes.filter(
+        ({ recipientAgentIds: [requesterId], replyToMessageId }) =>
+          this.#store.has(requesterId) && !this.#mailbox.hasReplyFrom(agentId, replyToMessageId),
+      ),
       (note) =>
         this.#mailbox.enqueue(note).pipe(
           Effect.match({
