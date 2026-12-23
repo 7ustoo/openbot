@@ -630,12 +630,14 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .screen-assistant-face[data-shaping] > .screen-assistant-glyph > svg {
-    animation: assistant-turn 6400ms linear infinite;
+  .screen-assistant-glyph > svg {
+    transition:
+      rotate var(--glide-beat, var(--openbot-duration-slow)) ease-in-out,
+      scale var(--glide-beat, var(--openbot-duration-slow)) ease-in-out;
   }
 
-  .screen-assistant-face[data-shaping] > .screen-assistant-glyph path {
-    animation: assistant-shape 3200ms ease-in-out infinite;
+  .screen-assistant-glyph path {
+    transition: d var(--glide-beat, var(--openbot-duration-slow)) ease-in-out;
   }
 
   .screen-assistant-title[data-next] {
@@ -644,32 +646,6 @@
 
   .screen-assistant[data-folded] .screen-assistant-title-past {
     animation: assistant-title-out var(--openbot-duration-slow) var(--openbot-ease-out);
-  }
-}
-
-@keyframes assistant-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes assistant-shape {
-  25% {
-    d: path(
-      "M12 1.5C13.83 1.5 15.31 3.44 16.05 4.99C16.79 6.53 17.47 7.21 19.01 7.95C20.56 8.69 22.5 10.17 22.5 12C22.5 13.83 20.56 15.31 19.01 16.05C17.47 16.79 16.79 17.47 16.05 19.01C15.31 20.56 13.83 22.5 12 22.5C10.17 22.5 8.69 20.56 7.95 19.01C7.21 17.47 6.53 16.79 4.99 16.05C3.44 15.31 1.5 13.83 1.5 12C1.5 10.17 3.44 8.69 4.99 7.95C6.53 7.21 7.21 6.53 7.95 4.99C8.69 3.44 10.17 1.5 12 1.5Z"
-    );
-  }
-
-  50% {
-    d: path(
-      "M12 3.4C13.5 3.4 15 3.8 16.3 4.55C17.6 5.3 18.7 6.4 19.45 7.7C20.2 9 20.6 10.5 20.6 12C20.6 13.5 20.2 15 19.45 16.3C18.7 17.6 17.6 18.7 16.3 19.45C15 20.2 13.5 20.6 12 20.6C10.5 20.6 9 20.2 7.7 19.45C6.4 18.7 5.3 17.6 4.55 16.3C3.8 15 3.4 13.5 3.4 12C3.4 10.5 3.8 9 4.55 7.7C5.3 6.4 6.4 5.3 7.7 4.55C9 3.8 10.5 3.4 12 3.4Z"
-    );
-  }
-
-  75% {
-    d: path(
-      "M12 1.6C13.82 1.6 15.5 2.84 16.45 4.29C17.4 5.75 17.76 7.18 18.41 8.3C19.05 9.42 20.11 10.45 20.9 12C21.69 13.55 21.91 15.63 21.01 17.2C20.1 18.77 18.19 19.61 16.45 19.71C14.71 19.8 13.29 19.4 12 19.4C10.71 19.4 9.29 19.8 7.55 19.71C5.81 19.61 3.9 18.77 2.99 17.2C2.09 15.63 2.31 13.55 3.1 12C3.89 10.45 4.95 9.42 5.59 8.3C6.24 7.18 6.6 5.75 7.55 4.29C8.5 2.84 10.18 1.6 12 1.6Z"
-    );
   }
 }
 

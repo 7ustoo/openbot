@@ -71,6 +71,8 @@ export function decodeScreenAskModeChange(value: unknown): ScreenAskModeChange {
     value.id > 0
   )
     return { mode: "closing", id: value.id };
+  if (isDynamicRecord(value) && value.mode === "talk" && typeof value.held === "boolean")
+    return { mode: "talk", held: value.held };
   return decodeQuickLaunch(value);
 }
 

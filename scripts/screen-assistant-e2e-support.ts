@@ -18,6 +18,7 @@ export async function untilEvent(events: EventEmitter, event: string, ready: () 
 
 export function desktopWithoutInput(unexpected: () => never) {
   return {
+    pageOnOtherDisplay: false,
     stopped: () => false,
     stop: () => Effect.void,
     finish: () => undefined,
@@ -29,7 +30,8 @@ export function desktopWithoutInput(unexpected: () => never) {
     containsPoints: unexpected,
     promptCovers: unexpected,
     focusAt: unexpected,
-    drawingWindow: unexpected,
+    returnToWindow: unexpected,
+    inputWindow: unexpected,
     besidePopover: unexpected,
     prepareClick: unexpected,
     perform: unexpected,
@@ -43,7 +45,10 @@ export function fixtureDesktop({
   windowWidth,
   windowElements,
   ...options
-}: Pick<AssistantDesktopOptions, "display" | "menus" | "nativeButtons" | "permitted" | "windows"> &
+}: Pick<
+  AssistantDesktopOptions,
+  "display" | "menus" | "nativeButtons" | "permitted" | "windows" | "openPage" | "linkBrowser"
+> &
   Pick<AssistantDesktopOptions["driver"], "windowWidth" | "windowElements"> & { inputs: FixtureInput[] }) {
   return new ScreenAssistantDesktop({
     menus: noMenus,

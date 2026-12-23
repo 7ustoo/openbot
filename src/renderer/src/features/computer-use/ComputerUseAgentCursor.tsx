@@ -19,6 +19,7 @@ export interface ComputerUseAgentCursorProps {
   color?: string | undefined;
   pressedAt?: number | undefined;
   rapid?: boolean | undefined;
+  large?: boolean | undefined;
   dragFrom?: ComputerUseCursorPoint["dragFrom"];
   covered?: readonly CursorArea[];
 }
@@ -33,6 +34,7 @@ export interface CursorArea {
 const ORIGIN: CursorPoint = { x: 0, y: 0 };
 
 const NAME_OFFSET = 18;
+const LARGE_NAME_OFFSET = 30;
 const EDGE_GAP = 6;
 
 const translate = (point: CursorPoint) => `${point.x}px ${point.y}px`;
@@ -80,6 +82,7 @@ export function ComputerUseAgentCursor(props: ComputerUseAgentCursorProps) {
   let playing: { move: CursorMove; animation: Animation; pressed: boolean } | null = null;
   let lastPress: number | undefined;
   let hidden = false;
+  const nameOffset = () => (props.large ? LARGE_NAME_OFFSET : NAME_OFFSET);
   const image = createMemo(() => (props.color ? agentPointerImage(props.color) : undefined));
   const frame = () => props.anchor ?? ORIGIN;
   const local = () => ({ x: props.x - frame().x, y: props.y - frame().y });
@@ -175,12 +178,14 @@ export function ComputerUseAgentCursor(props: ComputerUseAgentCursorProps) {
       class="computer-use-agent-cursor"
       aria-hidden="true"
       data-hidden={props.hidden ? "" : undefined}
-      data-flip-x={props.x + NAME_OFFSET + nameSize().width + EDGE_GAP > view().width ? "" : undefined}
-      data-flip-y={props.y + NAME_OFFSET + nameSize().height + EDGE_GAP > view().height ? "" : undefined}
+      data-large={props.large ? "" : undefined}
+      data-colored={props.color ? "" : undefined}
+      data-flip-x={props.x + nameOffset() + nameSize().width + EDGE_GAP > view().width ? "" : undefined}
+      data-flip-y={props.y + nameOffset() + nameSize().height + EDGE_GAP > view().height ? "" : undefined}
       style={{
         translate: translate(frame()),
         "--computer-use-cursor-image": image(),
-        "--computer-use-name-offset": `${NAME_OFFSET}px`,
+        "--computer-use-name-offset": `${nameOffset()}px`,
         "--computer-use-cursor-color": props.color,
         "clip-path": clipOutside(props.covered, frame(), view()),
       }}

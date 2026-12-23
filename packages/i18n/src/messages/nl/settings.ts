@@ -498,7 +498,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "Houd in de modus ‘Druk om te praten’ de toets ingedrukt als Glide de focus heeft. Laat de toets los om je verzoek te versturen.",
   "settings.glide.start.input.title": "Invoermodus",
-  "settings.glide.start.input.description": "In de typemodus blijft de microfoon uit.",
+  "settings.glide.start.input.description":
+    "In de typemodus blijft de microfoon uit. Houd in de modus ‘Druk om te praten’ op Mac en Windows de Glide-sneltoets in een willekeurige app ingedrukt om te praten.",
   "settings.glide.start.screen.title": "Scherm delen",
   "settings.glide.start.screen.description":
     "Glide ziet en gebruikt het scherm zodra het opent. Het vraagt niet elke keer.",

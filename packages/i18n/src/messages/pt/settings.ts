@@ -513,7 +513,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "No modo pressionar para falar, mantenha a tecla pressionada quando a janela do Glide estiver ativa. Solte a tecla para enviar a solicitação.",
   "settings.glide.start.input.title": "Modo de entrada",
-  "settings.glide.start.input.description": "No modo de digitação, o microfone fica desligado.",
+  "settings.glide.start.input.description":
+    "No modo de digitação, o microfone fica desligado. No modo pressionar para falar no Mac e no Windows, mantenha o atalho do Glide pressionado em qualquer app para falar.",
   "settings.glide.start.screen.title": "Compartilhar a tela",
   "settings.glide.start.screen.description": "O Glide vê e usa a tela assim que abre. Ele não pergunta toda vez.",
   "settings.glide.reply.title": "Respostas na tela",

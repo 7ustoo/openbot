@@ -29,9 +29,17 @@ import { currentDevicePlatform } from "../../send-shortcut-preference";
 import { announceGlideListening } from "../conversation/stores/glide-listening";
 import { createVoiceConversation } from "../conversation/stores/voice-conversation-store";
 import { useVoiceTalkKey } from "../conversation/voice-talk-key";
+import { changeGlidePreferences, glidePreferences } from "./glide-preference";
 import { ScreenAssistantDrip } from "./ScreenAssistantDrip";
 import { screenAskPort } from "./screen-ask-port";
-import { createPillWidth, createSettledWork, createSlowStart, type PillFit } from "./screen-assistant-pill";
+import {
+  createPillFocus,
+  createPillWidth,
+  createSettledWork,
+  createSlowStart,
+  type PillFit,
+} from "./screen-assistant-pill";
+import { createRandomShape, RESTING_SHAPE } from "./screen-assistant-shape";
 import { microphoneLabel, screenEndCommand, screenStopCommand, voiceStatus } from "./screen-session";
 
 export function ScreenAssistantPanel(props: {
@@ -39,6 +47,7 @@ export function ScreenAssistantPanel(props: {
   topInset: number;
   shown: boolean;
   closing: boolean;
+  talkHeld: boolean;
   onFace: (element: HTMLElement) => void;
   onClose: () => void;
 }) {
@@ -67,7 +76,7 @@ export function ScreenAssistantPanel(props: {
   const push = () => mode() === "push";
   const talkKey = useVoiceTalkKey(undefined, "glide");
   let talkPad: HTMLButtonElement | undefined;
-  type TalkSource = "shortcut" | "Enter" | " " | number;
+  type TalkSource = "global" | "shortcut" | "Enter" | " " | number;
   let heldBy: TalkSource | undefined;
   let ended = false;
   let lastView: ScreenAssistantView | undefined;
@@ -125,7 +134,7 @@ export function ScreenAssistantPanel(props: {
     !state.typing && !state.confirming && !voice.error() && (push() || (live() && voice.phase() !== "starting"));
   const attending = () =>
     live() && !push() && working() && !state.typing && !state.confirming && voice.phase() !== "starting";
-  const waving = () => hearing() || transcribing() || (attending() && voice.speaking()) || pillFit() === "wave";
+  const waving = () => hearing() || transcribing() || (attending() && voice.speaking()) || waveFit();
   const active = createMemo(() => busy() || state.dispatching > 0);
   const settledWork = createSettledWork(active);
   const folded = createMemo(() => settledWork() && !inputVisible() && !expanded() && !state.confirming);
@@ -134,22 +143,27 @@ export function ScreenAssistantPanel(props: {
     () => !push() && (opening() || (live() && (state.confirming || voice.phase() === "starting"))),
   );
   const slowStart = createSlowStart(() => props.shown && starting());
+  const pillFocus = createPillFocus();
   const pillFit = createMemo((): PillFit => {
     if (inputVisible() || expanded()) return "full";
     if (folded()) return "title";
     if (starting()) return slowStart() ? "title" : "wave";
-    return live() && !push() && !state.confirming ? "wave" : "full";
+    if (!live() || push() || state.confirming) return "full";
+    return pillFocus.near() ? "controls" : "wave";
   });
-  const slim = () => pillFit() !== "full";
+  const slim = () => pillFit() === "title" || pillFit() === "wave";
+  const waveFit = () => pillFit() === "wave" || pillFit() === "controls";
   const thinking = () => working() && !confirmation() && !waving() && !folded();
   const shaping = () => folded() && !waving() && !showMuted();
   const shortcut = (): TalkKeyBinding | undefined => {
     const key = props.workspace.modeShortcut;
     return key ? { key, platform: currentDevicePlatform() } : undefined;
   };
+  const unheard = () => voice.muted() && voice.phase() !== "thinking" && voice.unheard();
   const keys = () => {
-    if (state.typing || slim() || (working() && !(push() && confirmation()))) return undefined;
-    return push() ? talkKey() : shortcut();
+    if (state.typing || slim() || unheard() || (working() && !(push() && confirmation()))) return undefined;
+    const everywhere = shortcut();
+    return push() && (!everywhere || everywhere.platform === "linux") ? talkKey() : everywhere;
   };
   const keyShortcut = () => (push() && !state.typing ? talkKeyAria(talkKey().key) : undefined);
   const talkPressed = () => (push() ? pressed(!voice.muted()) : undefined);
@@ -159,6 +173,7 @@ export function ScreenAssistantPanel(props: {
     if (confirmation()) return view()?.title || t("chat.marker.status.needsAttention");
     if (busy() || state.dispatching) return view()?.title || t("conversation.tasks.section.working");
     if (state.typing) return t("conversation.voice.phase.muted");
+    if (unheard()) return t("composer.voice.noSpeechRecorded");
     if (voice.muted() && voice.phase() !== "thinking")
       return push() ? t("conversation.voice.holdToTalk") : t("conversation.voice.phase.muted");
     return voiceStatus(voice, { t, format }, t("common.connecting"));
@@ -167,12 +182,15 @@ export function ScreenAssistantPanel(props: {
   const [pastLabel, setPastLabel] = createSignal("");
   let bar: HTMLElement | undefined;
   let title: HTMLElement | undefined;
+  let glyph: SVGSVGElement | undefined;
+  createRandomShape(shaping, () => glyph);
+  let tools: HTMLElement | undefined;
   createEffect(label, (_, previous) => {
     setPastLabel(untrack(folded) ? (previous ?? "") : "");
   });
   createPillWidth(
     () => ({ fit: pillFit(), title: folded() && !active() ? undefined : label(), shown: props.shown }),
-    () => ({ bar, title }),
+    () => ({ bar, title, tools }),
   );
   const fail = (cause: unknown) => {
     setState((next) => {
@@ -273,6 +291,7 @@ export function ScreenAssistantPanel(props: {
   }
   function microphoneToggle() {
     if (ended) return;
+    pillFocus.leave();
     if (voice.muted()) prepare();
     setState((next) => {
       next.started = true;
@@ -280,8 +299,11 @@ export function ScreenAssistantPanel(props: {
     });
     voice.toggleMute();
   }
+  function chooseMode(next: VoiceTalkMode) {
+    if (changeMode(next)) changeGlidePreferences({ input: next });
+  }
   function changeMode(next: VoiceTalkMode) {
-    if (ended || state.typing || state.confirming || next === mode()) return;
+    if (ended || state.typing || state.confirming || next === mode()) return false;
     cancelTalking();
     setMode(next);
     voice.setTalkMode(next);
@@ -290,6 +312,7 @@ export function ScreenAssistantPanel(props: {
       draft.error = "";
     });
     prepare();
+    return true;
   }
   function canTalk() {
     return !ended && props.shown && !props.closing && push() && !state.typing && !state.confirming && !state.stopping;
@@ -303,6 +326,9 @@ export function ScreenAssistantPanel(props: {
   function cancelTalking() {
     heldBy = undefined;
     voice.cancelTalking();
+  }
+  function blurTalking() {
+    if (heldBy !== "global") cancelTalking();
   }
   function finishTalking(source: TalkSource) {
     if (heldBy !== source) return;
@@ -336,6 +362,22 @@ export function ScreenAssistantPanel(props: {
     });
     microphoneToggle();
   }
+  createEffect(
+    () => props.talkHeld && canTalk(),
+    (ready) => {
+      untrack(() => {
+        if (ready) startTalking("global");
+        else if (!props.talkHeld) finishTalking("global");
+        else if (heldBy === "global") cancelTalking();
+      });
+    },
+  );
+  createEffect(
+    () => glidePreferences().input,
+    (next, previous) => {
+      if (previous !== undefined && (next === "open" || next === "push")) untrack(() => changeMode(next));
+    },
+  );
   createEffect(
     () => props.shown && state.typing && !confirmation(),
     (typing) => {
@@ -393,7 +435,7 @@ export function ScreenAssistantPanel(props: {
         onTalkStart: () => startTalking("shortcut"),
         onTalkEnd: () => finishTalking("shortcut"),
         onTalkCancel: cancelTalking,
-        onTalkBlur: cancelTalking,
+        onTalkBlur: blurTalking,
       },
       () => canTalk() && !voice.talking(),
       () => talkPad,
@@ -449,6 +491,9 @@ export function ScreenAssistantPanel(props: {
           bar = element;
           props.onFace(element);
         }}
+        onPointerLeave={pillFocus.leave}
+        onFocusIn={pillFocus.focusIn}
+        onFocusOut={pillFocus.focusOut}
       >
         <div class="screen-assistant-head" title={context()}>
           <Button
@@ -477,15 +522,16 @@ export function ScreenAssistantPanel(props: {
             onLostPointerCapture={cancelPointer}
             onKeyDown={press}
             onKeyUp={release}
-            onBlur={cancelTalking}
+            onBlur={blurTalking}
+            onPointerEnter={pillFocus.enter}
           >
             <span class="screen-assistant-face" data-shaping={shaping() ? "" : undefined}>
               <Show when={showMuted()} fallback={<Mic aria-hidden="true" />}>
                 <MicOff aria-hidden="true" />
               </Show>
               <span class="screen-assistant-glyph" aria-hidden="true">
-                <svg aria-hidden="true" viewBox="1.5 1.5 21 21">
-                  <path d="M12 3.4C13.5 3.4 15 3.8 16.3 4.55C17.6 5.3 18.7 6.4 19.45 7.7C20.2 9 20.6 10.5 20.6 12C20.6 13.5 20.2 15 19.45 16.3C18.7 17.6 17.6 18.7 16.3 19.45C15 20.2 13.5 20.6 12 20.6C10.5 20.6 9 20.2 7.7 19.45C6.4 18.7 5.3 17.6 4.55 16.3C3.8 15 3.4 13.5 3.4 12C3.4 10.5 3.8 9 4.55 7.7C5.3 6.4 6.4 5.3 7.7 4.55C9 3.8 10.5 3.4 12 3.4Z" />
+                <svg aria-hidden="true" viewBox="1.5 1.5 21 21" ref={glyph}>
+                  <path d={RESTING_SHAPE} />
                 </svg>
               </span>
             </span>
@@ -530,9 +576,14 @@ export function ScreenAssistantPanel(props: {
             {label()}
           </span>
           <div class="screen-assistant-fold" inert={slim()}>
-            <div class="screen-assistant-tools">
+            <div
+              class="screen-assistant-tools"
+              ref={(element) => {
+                tools = element;
+              }}
+            >
               <div class="screen-assistant-voice-modes" inert={state.typing}>
-                <TalkModePicker talkMode={mode()} onTalkModeChange={changeMode} />
+                <TalkModePicker talkMode={mode()} onTalkModeChange={chooseMode} />
               </div>
               <Show when={view()?.reply || view()?.marks.length}>
                 <Button

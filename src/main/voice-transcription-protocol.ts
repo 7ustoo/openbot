@@ -13,6 +13,7 @@ export interface VoiceTranscriptionRequest {
   engine: VoiceTranscriptionEngine;
   language: string;
   leadingSilenceSamples: number;
+  trailingSilenceSamples: number;
   numThreads: number;
   sessionConfig: string;
   speechDetector: string;

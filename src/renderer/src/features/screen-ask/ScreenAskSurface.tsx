@@ -64,6 +64,7 @@ export function ScreenAskSurface() {
   const [session, setSession] = createSignal<ScreenAskSession>();
   const [quick, setQuick] = createSignal<ScreenAskQuickLaunch>();
   const [quickShown, setQuickShown] = createSignal(false);
+  const [talkHeld, setTalkHeld] = createSignal(false);
   const [closing, setClosing] = createSignal<number>();
   const [face, setFace] = createSignal<HTMLElement>();
   const [compact, setCompact] = createSignal(false);
@@ -163,6 +164,7 @@ export function ScreenAskSurface() {
   async function showQuick(launch: ScreenAskQuickLaunch) {
     setClosing(undefined);
     setQuickShown(false);
+    setTalkHeld(false);
     setQuick(launch);
     flush();
     try {
@@ -212,6 +214,7 @@ export function ScreenAskSurface() {
   onSettled(() => {
     const unlisten = port.screenAsk.onModeChange((change) => {
       if (change.mode === "quick") void showQuick(change);
+      else if (change.mode === "talk") setTalkHeld(change.held);
       else if (quick()) setClosing(change.id);
     });
     const unsubscribe = port.screenAsk.onReplies((update) => {
@@ -496,6 +499,7 @@ export function ScreenAskSurface() {
             topInset={launch.topInset ?? 0}
             shown={quickShown()}
             closing={Boolean(closing())}
+            talkHeld={talkHeld()}
             onFace={setFace}
             onClose={dismissQuick}
           />

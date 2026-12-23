@@ -171,7 +171,11 @@ area selector needs an agent for the chat.
 
 **Settings > Glide** contains the global shortcut and a separate push-to-talk key. **Reset all** in
 the Keyboard tab does not change the global shortcut. The toolbar listens for the push-to-talk key
-only while it has focus in push-to-talk mode. On Mac, the page also shows the Screen Recording,
+only while it has focus in push-to-talk mode. In that mode on Mac and Windows, the user can also hold
+the global shortcut in any app to talk (`shortcut-key-state.ts`): the main process reads the state of
+the shortcut keys until the user releases them. Glide opens without focus for such a hold. A press
+shorter than 300 ms opens or closes Glide as in the other modes. Linux cannot read the keys, so there
+the shortcut only opens and closes Glide. On Mac, the page also shows the Screen Recording,
 Accessibility and Microphone permissions. The renderer keeps the other settings in
 `openbot:glide-preferences` and sends them in the `glide` field of `screenAsk.configure`:
 
@@ -199,6 +203,10 @@ to the menu bar, and only the area below the strip counts as the panel. The tool
 - During work, it shows the title of the current step and Stop. There is no step count and no
   "completed" state.
 - For a permission request, an error, push to talk or typing, it has its full width.
+
+When the pointer stays on the small toolbar or the keyboard focus enters it, the toolbar shows the
+choice between open microphone and push to talk. A choice there also changes the input mode in
+**Settings > Glide**.
 
 One button is Stop during transcription and work, and Close when Glide is idle. Close ends the
 session, the screen access and the microphone at once, before the animation. While Glide listens, the
@@ -271,8 +279,12 @@ drawing. Clear, a correction or a change of window removes the preview.
 #### Speech and the queue
 
 With an open microphone, Glide keeps the stream open during transcription and work. In push-to-talk
-mode, a short press, a loss of focus or a cancelled press discards the recording. The session
-transcribes one recording at a time.
+mode, a short press, a loss of focus or a cancelled press discards the recording. A loss of focus does
+not stop a hold of the global shortcut. If a recording has no words, the toolbar says that no speech
+was recorded. The session transcribes one recording at a time.
+
+`parakeet-unified-en-0.6b` returns no text for many one-word answers when the audio stops immediately
+after the word. The voice host adds 500 ms of silence to the end of each recording for this model.
 
 Glide runs one request at a time and keeps up to 12 more in memory, in order. Speech during work
 changes the current task in these ways:
@@ -459,10 +471,20 @@ These cases are not a failure:
 - **An attached bubble** of the same app, such as the zoom bubble of a browser.
 - **A reply.** It sends no input, so a new title keeps it. A question also stays when another window
   comes to the front. An answer about the screen gets a new look.
-- **A short cover during a drawing.** The client waits up to 3 seconds for the window. It then brings
-  the window back once for each task. A system consent dialog does not count as the front window.
-- **A point outside the front window.** The client brings the window at that point to the front, sends
-  no other input and plans again. The model never asks the user to bring an app to the front.
+- **A window of another app that covers the target.** The client waits for the target: up to 3
+  seconds during a drawing and 0.7 seconds before other input. It then brings the target back once for
+  each task. A system consent dialog does not count as the front window.
+- **A page that opens behind another app.** After `open`, the client waits up to 3 seconds until the
+  browser is in front with the new page. If the browser stays behind for 0.8 seconds, the client
+  brings it to the front once. It does not do this over a password manager or a system consent dialog.
+- **A browser with windows on more than one display.** A browser opens a page in the window that was used
+  last. Before `open`, the client brings the browser window on the display of Glide to the front. If the
+  page still opens on another display, the client tells the model, and Glide says where the page is.
+- **A point outside the front window.** The client brings the window at that point to the front. If the
+  picture showed all of that window and its input areas still look the same, the client uses the plan
+  that it has. This is the usual case for two windows side by side. If a part of the window was hidden,
+  if an area changed, or if the first input is a key outside a drawing, the client sends no other input
+  and plans again. The model never asks the user to bring an app to the front.
 
 #### Drawing in an editor
 
@@ -817,6 +839,8 @@ no agent session is known (a provider that uses the shared configuration), the o
 The active Glide session uses `cursorOnly: true`. It has no rim and does not change
 the colors of other agents' rims. When the drawing layer shows the Glide pointer,
 the highlight controller omits that session to prevent a second pointer.
+The Glide pointer is larger than an agent cursor (`large`), has a halo, and shows a ring at each new
+target. While Glide works, it stays for 1.2 seconds after an action, so the user can see where Glide clicked.
 
 Each placement of an agent session also has `agent`: the agent name and its avatar head color
 (`avatarHeadColor`, `#rrggbb`). The preload refuses a placement whose color is not `#rrggbb`, so the

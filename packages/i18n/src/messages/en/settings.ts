@@ -486,7 +486,8 @@ export const messages = defineMessages("settings", {
   "settings.glide.talkKey.description":
     "In push-to-talk mode, hold the key while Glide has focus. Release it to send your request.",
   "settings.glide.start.input.title": "Input mode",
-  "settings.glide.start.input.description": "In typing mode, the microphone stays off.",
+  "settings.glide.start.input.description":
+    "In typing mode, the microphone stays off. In push-to-talk mode on Mac and Windows, hold the Glide shortcut in any app to talk.",
   "settings.glide.start.screen.title": "Share the screen",
   "settings.glide.start.screen.description":
     "Glide sees and uses the screen as soon as it opens. It does not ask each time.",

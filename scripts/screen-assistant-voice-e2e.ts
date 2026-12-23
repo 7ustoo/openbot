@@ -38,6 +38,8 @@ interface GlideVoice {
   work: (title: string) => void;
   ask: (text: string) => void;
   blocked: () => number;
+  hold: (held: boolean) => void;
+  saved: () => string | undefined;
   checkSlowly: () => void;
   endCheck: (phase: "ready" | "error") => void;
   dispose: () => Promise<void>;
@@ -76,6 +78,12 @@ try {
             replyColor: "invalid",
           });
         return readStorage.call(this, key);
+      };
+      let saved: string | undefined;
+      const writeStorage = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "openbot:glide-preferences") saved = value;
+        else writeStorage.call(this, key, value);
       };
       const api = window.parent.openbot;
       const audio = new AudioContext();
@@ -179,6 +187,8 @@ try {
           }
         },
         blocked: () => blocked,
+        hold: (held) => modeChange?.({ mode: "talk", held }),
+        saved: () => saved,
         checkSlowly: () => {
           slowCheck = Promise.withResolvers<"ready" | "error">();
         },
@@ -419,7 +429,7 @@ try {
   await status.waitFor();
   const toolbar = frame.getByRole("region", { name: "Glide" });
   const barWidth = () => frame.locator(".screen-assistant-bar").evaluate((bar) => bar.clientWidth);
-  const settledWidth = async (fits: "folded" | "full" | "wave") => {
+  const settledWidth = async (fits: "folded" | "full" | "wave" | "controls") => {
     await frame.locator(".screen-assistant-bar").evaluate(async (bar) => {
       bar.removeAttribute("data-last");
       await new Promise(requestAnimationFrame);
@@ -431,8 +441,14 @@ try {
         const full = bar?.parentElement?.clientWidth ?? 0;
         if (!bar) return false;
         if (fits === "full") return bar.clientWidth === full && !bar.style.width;
-        if (fits === "wave") return bar.style.width === "136px";
-        if (bar.clientWidth >= full - 40 || bar.style.width === "136px") return false;
+        if (fits === "wave") return bar.style.width === "176px";
+        if (fits === "controls") {
+          const tools = bar.querySelector(".screen-assistant-fold > *");
+          return (
+            Boolean(tools) && bar.style.width === `${176 + (tools?.scrollWidth ?? 0)}px` && bar.clientWidth < full - 60
+          );
+        }
+        if (bar.clientWidth >= full - 40 || bar.style.width === "176px") return false;
         if (bar.getAnimations().some((animation) => animation.playState === "running")) return false;
         const last = Number(bar.dataset.last);
         bar.dataset.last = String(bar.clientWidth);
@@ -732,6 +748,47 @@ try {
     false,
   );
   checks.push("Loss of focus stops the microphone and discards the held request.");
+  const shortcut = (down: boolean) => frame.evaluate((held) => window.glideVoice.hold(held), down);
+  const tap = (await read()).length;
+  await shortcut(true);
+  await shortcut(false);
+  await quiet();
+  assert.ok(!(await read()).slice(tap).some((event) => event.kind === "transcribe"));
+  await picture("push-idle.png");
+  await shortcut(true);
+  const unheard = await speakWhileHeld();
+  await frame.evaluate(() => window.dispatchEvent(new Event("blur")));
+  assert.equal(await frame.evaluate(() => window.glideVoice.tracks()), 1);
+  await shortcut(false);
+  await quiet();
+  await wait("transcribe", unheard);
+  await release("");
+  await toolbar.locator(".screen-assistant-title", { hasText: "No speech was recorded." }).waitFor({ timeout: 3000 });
+  assert.equal(await toolbar.getByRole("alert").count(), 0);
+  await showsPill("1", "0");
+  const note = toolbar.locator(".screen-assistant-status");
+  const inRow = (label: Element) => {
+    const row = label.parentElement?.getBoundingClientRect();
+    const { top, bottom } = label.getBoundingClientRect();
+    return !!row && top >= row.top && bottom <= row.bottom && label.scrollWidth === label.clientWidth;
+  };
+  assert.ok(await note.evaluate(inRow));
+  await picture("unheard.png");
+  await close();
+  await frame.evaluate(() => {
+    window.glideVoice.reopen("push", true);
+    window.glideVoice.hold(true);
+  });
+  await untilSharing();
+  const opened = await speakWhileHeld();
+  await shortcut(false);
+  await quiet();
+  await wait("transcribe", opened);
+  await release("Request from another app.");
+  assert.equal((await wait("say", opened)).at(-1)?.text, "Request from another app.");
+  checks.push(
+    "The held Glide shortcut opens Glide and records until its release, also without focus. A recording without words shows a short note.",
+  );
   await close();
 
   const bubble = frame.locator(".screen-assistant-input");
@@ -741,6 +798,20 @@ try {
   };
   await frame.evaluate(() => window.glideVoice.reopen("open"));
   await ready();
+  await settledWidth("wave");
+  await mute.hover();
+  await settledWidth("controls");
+  await picture("open-microphone-hover.png");
+  await push.click();
+  await quiet();
+  assert.equal(await push.getAttribute("aria-selected"), "true");
+  assert.match((await frame.evaluate(() => window.glideVoice.saved())) ?? "", /"input":"push"/);
+  await frame.getByRole("tab", { name: "Open microphone" }).click();
+  await ready();
+  assert.match((await frame.evaluate(() => window.glideVoice.saved())) ?? "", /"input":"open"/);
+  await frame.locator("body").hover({ position: { x: 2, y: 80 } });
+  await settledWidth("wave");
+  checks.push("The pointer on the wave shows the two microphone modes. Glide saves the selected mode.");
   assert.equal(await frame.getByRole("button", { name: "Type a request" }).count(), 0);
   assert.equal(await frame.getByRole("button", { name: /screen control$/ }).count(), 0);
   assert.equal(await bubble.isVisible(), false);

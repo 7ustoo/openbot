@@ -65,6 +65,7 @@ interface AssistantBridgeOptions extends AssistantPanel {
 
 const logger = createOpenBotLogger("screen-assistant");
 const REPLY_CLOSE_MS = 400;
+const CURSOR_REST_MS = 2_000;
 
 function encodeDisplay(image: ScreenAskImage, history: ScreenFrameHistory) {
   const { bgra, width, height } = history.appendTo(image);
@@ -125,6 +126,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     agentName: name,
     permitted: sharing,
     openPage: options.openPage,
+    linkBrowser: options.linkBrowser,
   });
   let ink: BrowserWindow | null = null;
   let latest: ScreenAssistantView | null = null;
@@ -180,7 +182,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
     if (!loaded || !ink || ink.isDestroyed() || !latest) return;
     if (!preview && !latest.reply && !latest.marks.length) {
       sendToRenderer(ink, IPC_ENDPOINTS.screenAsk.assistantView, latest);
-      if (ink.isVisible()) hiding ??= setTimeout(hideInk, REPLY_CLOSE_MS);
+      if (ink.isVisible()) hiding ??= setTimeout(hideInk, latest.busy ? CURSOR_REST_MS : REPLY_CLOSE_MS);
       return;
     }
     keepInk();

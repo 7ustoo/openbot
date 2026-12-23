@@ -3,7 +3,7 @@ import type { ChatWindowTarget } from "@openbot/contracts/ipc";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { containsSecret, createOpenBotLogger, redactSecrets } from "@openbot/logging";
-import { Effect, Fiber, Result } from "effect";
+import { Effect, Fiber, Option, Result } from "effect";
 import type { Point, Rectangle } from "electron";
 import { type RemoteComputerUse, type RemoteComputerUseAgent, remoteComputerUseId } from "./client-computer-use";
 import { type DriverWindow, readWindows } from "./computer-use-target-window";
@@ -43,6 +43,7 @@ export interface AssistantDesktopOptions {
   serverName: string;
   permitted: () => boolean;
   openPage?: (url: string) => Effect.Effect<void, unknown>;
+  linkBrowser?: () => string;
 }
 
 export type AssistantTarget = Pick<DriverWindow, "pid" | "windowId" | "appName" | "bounds" | "title"> & {
@@ -115,6 +116,12 @@ const systemDialogApp = "UserNotificationCenter";
 const WINDOW_RETURN_MS = 3_000;
 const WINDOW_RETURN_POLL_MS = 100;
 const WINDOW_RAISE_MS = 1_000;
+const WINDOW_INPUT_RETURN_MS = 700;
+const WINDOW_EDGE = 8;
+const PAGE_OPEN_MS = 3_000;
+const PAGE_BEHIND_MS = 800;
+const PAGE_SAME_TITLE_MS = 1_500;
+const PAGE_WINDOW_MS = 600;
 
 export interface WindowRaise {
   used: boolean;
@@ -130,6 +137,10 @@ function missingScreenshot({ message }: { message: string }) {
 }
 function staleElement({ message }: { message: string }) {
   return /\bstale\b/iu.test(message);
+}
+
+function isPrivateWindow({ appName }: AssistantTarget): boolean {
+  return appName === "SecurityAgent" || sensitiveApp.test(appName);
 }
 
 export class DriverRefusal extends Error {}
@@ -185,7 +196,7 @@ function pointInWindow(display: Rectangle, target: Rectangle, width: number, at:
   };
 }
 
-function pointsOf(action: AssistantAction): Point[] {
+export function pointsOf(action: AssistantAction): Point[] {
   if (action.kind === "drag") return [action, { x: action.x2, y: action.y2 }];
   return action.kind === "click" || action.kind === "scroll" ? [action] : [];
 }
@@ -198,6 +209,7 @@ export class ScreenAssistantDesktop {
   #passedPopover: number | null = null;
   #coveredAreas: Rectangle[] = [];
   #systemPrompts: Rectangle[] = [];
+  #pageOnOtherDisplay = false;
 
   constructor(options: AssistantDesktopOptions) {
     this.#options = options;
@@ -212,6 +224,10 @@ export class ScreenAssistantDesktop {
 
   get cursorAgentId() {
     return remoteComputerUseId(this.#agent.serverId, this.#agent.agentId);
+  }
+
+  get pageOnOtherDisplay(): boolean {
+    return this.#pageOnOtherDisplay;
   }
 
   available(): boolean {
@@ -242,7 +258,17 @@ export class ScreenAssistantDesktop {
     );
   }
 
+  #onDisplay({ bounds }: AssistantTarget): boolean {
+    return holdsPoint(this.#options.display, rectangleCenter(bounds));
+  }
+
   #windows(): Effect.Effect<AssistantTarget[], Error> {
+    return this.#windowsOnAllDisplays().pipe(
+      Effect.map((windows) => windows.filter((window) => this.#onDisplay(window))),
+    );
+  }
+
+  #windowsOnAllDisplays(): Effect.Effect<AssistantTarget[], Error> {
     const { display, toDesktop } = this.#options;
     return Effect.suspend(() => {
       if (!this.available()) return Effect.fail(unavailable());
@@ -274,13 +300,12 @@ export class ScreenAssistantDesktop {
               bounds: toDesktop(bounds),
               topmost: index === 0,
             }));
-          const onDisplay = ({ bounds }: AssistantTarget) => holdsPoint(display, rectangleCenter(bounds));
-          const front = visible.findIndex(onDisplay);
+          const front = visible.findIndex((window) => this.#onDisplay(window));
           const fromOtherDisplay = visible
             .slice(0, Math.max(front, 0))
             .flatMap(({ bounds }) => (rectanglesOverlap(bounds, display) ? bounds : []));
           this.#coveredAreas = [...this.#systemPrompts, ...fromOtherDisplay];
-          return visible.filter(onDisplay);
+          return visible;
         }),
       );
     });
@@ -384,6 +409,84 @@ export class ScreenAssistantDesktop {
     return yield* Effect.fail(changed());
   });
 
+  readonly #raisePage = Effect.fn("ScreenAssistant.raisePage")(function* (
+    this: ScreenAssistantDesktop,
+    { pid, windowId }: AssistantTarget,
+  ) {
+    return yield* this.#call("bring_to_front", { pid, window_id: windowId }).pipe(
+      Effect.as(true),
+      Effect.catch((error) => (error instanceof DriverRefusal ? Effect.succeed(false) : Effect.fail(error))),
+    );
+  });
+
+  readonly #choosePageWindow = Effect.fn("ScreenAssistant.choosePageWindow")(function* (
+    this: ScreenAssistantDesktop,
+    windows: readonly AssistantTarget[],
+  ) {
+    const browser = this.#options.linkBrowser?.();
+    if (!browser) return;
+    const latest = windows.find((window) => matchesApp(window, browser));
+    const here = windows.filter((window) => this.#onDisplay(window));
+    const wanted = here.find((window) => matchesApp(window, browser));
+    if (!latest || !wanted || !here[0] || latest.windowId === wanted.windowId || isPrivateWindow(here[0])) return;
+    if (!(yield* this.#raisePage(wanted))) return;
+    const deadline = performance.now() + PAGE_WINDOW_MS;
+    while (performance.now() < deadline) {
+      const first = (yield* this.#windowsOnAllDisplays()).find((window) => matchesApp(window, browser));
+      if (first?.windowId === wanted.windowId) {
+        logger.info("Glide chose the browser window on its display for a page.", { app: wanted.appName });
+        return;
+      }
+      yield* Effect.sleep(WINDOW_RETURN_POLL_MS);
+    }
+    logger.warn("The browser window on the display of Glide did not come to the front.", { app: wanted.appName });
+  });
+
+  readonly #showPage = Effect.fn("ScreenAssistant.showPage")(function* (
+    this: ScreenAssistantDesktop,
+    before: readonly AssistantTarget[],
+  ) {
+    const browser = this.#options.linkBrowser?.();
+    if (!browser) return;
+    const opened = (window: AssistantTarget) =>
+      (matchesApp(window, browser) || isBrowserWindow(window)) &&
+      !before.some((earlier) => earlier.windowId === window.windowId && earlier.title === window.title);
+    const began = performance.now();
+    let raised = false;
+    while (performance.now() - began < PAGE_OPEN_MS) {
+      const all = yield* this.#windowsOnAllDisplays();
+      const windows = all.filter((window) => this.#onDisplay(window));
+      const [front] = windows;
+      const elapsed = performance.now() - began;
+      const latest = all.find((window) => matchesApp(window, browser));
+      if (latest && !this.#onDisplay(latest) && opened(latest)) {
+        this.#pageOnOtherDisplay = true;
+        logger.info("Glide opened a page on another display.", { app: latest.appName });
+        return;
+      }
+      if (front && (opened(front) || (elapsed >= PAGE_SAME_TITLE_MS && matchesApp(front, browser)))) return;
+      const behind =
+        windows.find((window) => matchesApp(window, browser) && opened(window)) ??
+        windows.find((window) => matchesApp(window, browser));
+      if (
+        !raised &&
+        front &&
+        behind &&
+        latest?.windowId === behind.windowId &&
+        front.pid !== behind.pid &&
+        !isPrivateWindow(front) &&
+        elapsed >= PAGE_BEHIND_MS
+      ) {
+        raised = true;
+        if (yield* this.#raisePage(behind))
+          logger.info("Glide asked for the browser in front after it opened a page.", { app: behind.appName });
+        continue;
+      }
+      yield* Effect.sleep(WINDOW_RETURN_POLL_MS);
+    }
+    logger.warn("The page that Glide opened did not come to the front.", { app: browser });
+  });
+
   readonly appAction = Effect.fn("ScreenAssistant.appAction")(function* (
     this: ScreenAssistantDesktop,
     name: string,
@@ -450,43 +553,75 @@ export class ScreenAssistantDesktop {
     x: number,
     y: number,
   ) {
-    const shown = (yield* this.#windows()).find((window) =>
-      this.#pointIn(window.bounds, window.bounds.width, { x, y }),
-    );
-    if (
-      !shown ||
-      shown.topmost ||
-      shown.pid === process.pid ||
-      shown.appName === "SecurityAgent" ||
-      sensitiveApp.test(shown.appName)
-    )
-      return null;
+    const windows = yield* this.#windows();
+    const shown = windows.find((window) => this.#pointIn(window.bounds, window.bounds.width, { x, y }));
+    if (!shown || shown.topmost || shown.pid === process.pid || isPrivateWindow(shown)) return null;
     return yield* this.#call("bring_to_front", { pid: shown.pid, window_id: shown.windowId }).pipe(
-      Effect.as(shown),
+      Effect.as({ window: shown, uncovered: this.#uncovered(shown, windows) }),
       Effect.catch((error) => (error instanceof DriverRefusal ? Effect.succeed(null) : Effect.fail(error))),
     );
   }).bind(this);
 
-  readonly drawingWindow = Effect.fn("ScreenAssistant.drawingWindow")(function* (
+  #uncovered(window: AssistantTarget, windows: readonly AssistantTarget[]): boolean {
+    const { x, y, width, height } = window.bounds;
+    const inside = {
+      x: x + WINDOW_EDGE,
+      y: y + WINDOW_EDGE,
+      width: width - 2 * WINDOW_EDGE,
+      height: height - 2 * WINDOW_EDGE,
+    };
+    const above = windows.slice(0, windows.indexOf(window)).map(({ bounds }) => bounds);
+    return ![...above, ...this.#coveredAreas].some((area) => rectanglesOverlap(area, inside));
+  }
+
+  readonly #coveredByOtherApp = Effect.fn("ScreenAssistant.coveredByOtherApp")(function* (
+    this: ScreenAssistantDesktop,
+    expected: AssistantTarget | null,
+  ) {
+    if (!expected) return false;
+    const windows = yield* this.#windows();
+    const [front] = windows;
+    return (
+      !!front &&
+      front.pid !== expected.pid &&
+      !isPrivateWindow(front) &&
+      windows.some((window) => sameAssistantWindow(window, expected))
+    );
+  });
+
+  readonly inputWindow = Effect.fn("ScreenAssistant.inputWindow")(function* (
     this: ScreenAssistantDesktop,
     check: Effect.Effect<AssistantTarget | null, Error>,
     expected: AssistantTarget | null,
     raise: WindowRaise,
   ) {
-    const waited = yield* Effect.result(untilWindowReturns(check));
+    const now = yield* Effect.result(check);
+    if (Result.isSuccess(now)) return now.success;
+    if (now.failure.message !== changed().message || !(yield* this.#coveredByOtherApp(expected)))
+      return yield* Effect.fail(now.failure);
+    return yield* this.returnToWindow(check, expected, raise, WINDOW_INPUT_RETURN_MS);
+  }).bind(this);
+
+  readonly returnToWindow = Effect.fn("ScreenAssistant.returnToWindow")(function* (
+    this: ScreenAssistantDesktop,
+    check: Effect.Effect<AssistantTarget | null, Error>,
+    expected: AssistantTarget | null,
+    raise: WindowRaise,
+    waitMs = WINDOW_RETURN_MS,
+  ) {
+    const waited = yield* Effect.result(untilWindowReturns(check, waitMs));
     if (Result.isSuccess(waited)) return waited.success;
     if (!expected || raise.used || waited.failure.message !== changed().message)
       return yield* Effect.fail(waited.failure);
     const windows = yield* this.#windows();
     const [front] = windows;
     const behind = windows.some((window) => sameAssistantWindow(window, expected));
-    if (!front || !behind || front.appName === "SecurityAgent" || sensitiveApp.test(front.appName))
-      return yield* Effect.fail(waited.failure);
+    if (!front || !behind || isPrivateWindow(front)) return yield* Effect.fail(waited.failure);
     raise.used = true;
     yield* this.#call("bring_to_front", { pid: expected.pid, window_id: expected.windowId }).pipe(
       Effect.catch((error) => Effect.fail(error instanceof DriverRefusal ? waited.failure : error)),
     );
-    logger.info("Glide brought the window of a drawing back to the front.");
+    logger.info("Glide brought the window of a task back to the front.", { app: front.appName });
     return yield* untilWindowReturns(check, WINDOW_RAISE_MS);
   }).bind(this);
 
@@ -591,9 +726,11 @@ export class ScreenAssistantDesktop {
       button,
       follow,
       windowReturns,
+      inputReturns,
       textField,
     }: {
       windowReturns?: WindowRaise | null;
+      inputReturns?: WindowRaise | null;
       textField?: boolean;
       follow?: KeyboardFollow | null;
       waitForChange?: boolean;
@@ -612,7 +749,13 @@ export class ScreenAssistantDesktop {
     if (action.kind === "open") {
       const { openPage } = this.#options;
       if (!openPage) return yield* Effect.fail(refused());
-      return yield* openPage(action.url).pipe(Effect.mapError(refused));
+      this.#pageOnOtherDisplay = false;
+      const before = yield* Effect.option(this.#windowsOnAllDisplays());
+      if (Option.isSome(before)) yield* Effect.ignore(this.#choosePageWindow(before.value));
+      if (!this.available()) return yield* Effect.fail(unavailable());
+      yield* openPage(action.url).pipe(Effect.mapError(refused));
+      if (Option.isSome(before)) yield* Effect.ignore(this.#showPage(before.value));
+      return;
     }
     const check = follow ? this.#followed(expected, follow) : this.#verify(expected);
     const current = yield* textField
@@ -620,8 +763,10 @@ export class ScreenAssistantDesktop {
           Effect.mapError((error) => (error.message === changed().message ? new TextFieldLeft(error.message) : error)),
         )
       : windowReturns
-        ? this.drawingWindow(check, expected, windowReturns)
-        : check;
+        ? this.returnToWindow(check, expected, windowReturns)
+        : inputReturns
+          ? this.inputWindow(check, expected, inputReturns)
+          : check;
     if (!current) return yield* Effect.fail(changed());
     const { pid, windowId, bounds } = current;
     const target = { pid, window_id: windowId };

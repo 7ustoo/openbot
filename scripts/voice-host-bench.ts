@@ -200,6 +200,7 @@ async function benchTranscription(
       engine: MODEL_ENGINES[modelId],
       language: "",
       leadingSilenceSamples: 0,
+      trailingSilenceSamples: 0,
       numThreads,
       sessionConfig,
       speechDetector: join(RUNTIME, VOICE_SPEECH_DETECTOR),

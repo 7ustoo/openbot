@@ -50,6 +50,7 @@ import {
   keyboardFollow,
   needsSystemPointer,
   type PreparedClick,
+  pointsOf,
   promptInTheWay,
   retitledWindow,
   type ScreenAssistantDesktop,
@@ -142,11 +143,13 @@ export interface ScreenAssistantOptions {
     | "containsPoints"
     | "promptCovers"
     | "focusAt"
-    | "drawingWindow"
+    | "returnToWindow"
+    | "inputWindow"
     | "besidePopover"
     | "appAction"
     | "menuCommand"
     | "prepareClick"
+    | "pageOnOtherDisplay"
     | "perform"
     | "finish"
   >;
@@ -259,6 +262,8 @@ const WINDOW_CHANGED =
   "The screen or the front window changed before Glide finished the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request. If the right window is not in front, focus its app yourself.";
 const INPUT_REFUSED =
   "The computer did not accept the last step. Some input of that step may have been sent. Inspect this fresh picture and continue the request with another safe method. Do not repeat input that already had its effect.";
+const STEP_TITLE = 56;
+const WINDOW_FOCUS_MS = 700;
 const MIXED_APPROVAL =
   "Glide sent no input. Your last step mixed an action that needs approval with other input. First send only the preparation with mode continue and without that action. Then use mode confirm with only the final action and its summary.";
 const UNMARKED_STEP =
@@ -382,6 +387,20 @@ function renderPlan(
   };
 }
 
+function stepTitle({ title, summary = "" }: Pick<AssistantPlan, "title" | "summary">): string {
+  const words = [
+    ...redactSecrets(title ?? summary)
+      .trim()
+      .replace(/[.\s]+$/u, ""),
+  ];
+  return words.length > STEP_TITLE
+    ? `${words
+        .slice(0, STEP_TITLE - 1)
+        .join("")
+        .trimEnd()}…`
+    : words.join("");
+}
+
 function phrase(text: string): string {
   return text
     .toLowerCase()
@@ -442,8 +461,11 @@ function actionResult(
   summary: string | undefined,
   changed: boolean,
   app: string | undefined,
+  pageOnOtherDisplay: boolean,
 ): string {
   const pages = actions.flatMap((action) => (action.kind === "open" ? [action.url] : []));
+  if (pages.length === actions.length && pageOnOtherDisplay)
+    return `Sent ${pages.join(" and ")} to the configured browser. The page opened in a browser window on another display, so it is not in the picture. Do not open the same address again. Say in one short sentence that it is open on their other screen, and that they can move that window to this screen for you to work in it.`;
   if (pages.length === actions.length)
     return `Sent ${pages.join(" and ")} to the configured browser. Do not open the same address again. Say it is open only if the latest picture shows its content, and say that you opened it, not that it was already open. If it still loads, use continue. If it shows an error page, it did not open.`;
   const sent = summary?.replace(/[.\s]+$/u, "");
@@ -956,7 +978,7 @@ export class ScreenAssistant {
       return translate("agent.screenAsk.live.finding");
     if (drawingOnly(text) || (!sharing() && /\b(?:draw|sketch|annotate)\b/iu.test(text)))
       return translate("agent.screenAsk.live.drawing");
-    return sharing() ? translate("agent.screenAsk.live.checking") : "";
+    return translate("conversation.voice.phase.thinking");
   }
 
   #forgetUpdate(): void {
@@ -1764,7 +1786,7 @@ export class ScreenAssistant {
       if (!free()) return false;
     }
     if (!early.tiles) {
-      yield* desktop.drawingWindow(this.#front(true), target, this.#raise);
+      yield* desktop.returnToWindow(this.#front(true), target, this.#raise);
       this.#observation.invalidate();
       early.tiles = yield* this.#withFrame((frame) => screenTiles(frame));
     }
@@ -1825,6 +1847,32 @@ export class ScreenAssistant {
       if (yield* this.#withFrame((image) => visible(image, true))) return true;
     }
     return false;
+  });
+
+  readonly #planFitsWindow = Effect.fn("ScreenAssistant.planFitsWindow")(function* (
+    this: ScreenAssistant,
+    { actions = [], edits }: AssistantPlan,
+    window: AssistantTarget,
+    seen: ScreenTiles,
+  ) {
+    const { desktop, surface } = this.#options;
+    const first = actions.find((action) => action.kind !== "wait");
+    if (
+      !first ||
+      (!edits && !pointsOf(first).length) ||
+      actions.some((action) => action.kind === "launch" || action.kind === "focus" || action.kind === "open") ||
+      !desktop.containsPoints(actions, window)
+    )
+      return false;
+    this.#target = window;
+    const front = yield* Effect.result(
+      desktop.returnToWindow(this.#front(true), window, { used: true }, WINDOW_FOCUS_MS),
+    );
+    if (Result.isFailure(front)) return false;
+    const samples = edits ? editSamples(edits.items, surface.display) : actions.flatMap(pointsOf).map((at) => [at]);
+    const unchanged = visualCheck(seen, samples);
+    this.#observation.invalidate();
+    return yield* this.#withFrame((frame) => unchanged(frame, false));
   });
 
   readonly #sampleFrame = Effect.fn("ScreenAssistant.sampleFrame")(function* (
@@ -2198,7 +2246,7 @@ export class ScreenAssistant {
         continue;
       }
       unreadable = false;
-      if (target && plan.edits && !started) yield* desktop.drawingWindow(this.#front(true), target, this.#raise);
+      if (target && plan.edits && !started) yield* desktop.returnToWindow(this.#front(true), target, this.#raise);
       else if (target && (replyOnly(plan) ? abandoned && plan.mode !== "ask" : abandoned || ink?.retitled))
         yield* this.#front(true);
       if (
@@ -2276,29 +2324,38 @@ export class ScreenAssistant {
       const outside =
         target && !started ? plan.actions?.find((action) => !desktop.containsPoints([action], target)) : undefined;
       if (outside && desktop.promptCovers([outside])) return yield* Effect.fail(promptInTheWay());
+      let raised = false;
       if (outside && "x" in outside && refocused < WINDOW_RECOVERIES) {
         refocused++;
         this.#previewAt(null);
         const shown = yield* desktop.focusAt(outside.x, outside.y);
-        if (shown) yield* this.#front(false);
-        this.#observation.invalidate();
-        history.clear();
-        checkWindow = false;
-        this.#result = `${
-          shown
-            ? `Your last step pointed at ${shown.appName}, which was not in front. Glide brought it to the front and sent no other input. Inspect this fresh picture and plan the step again in that window.`
-            : "Your last step pointed outside the front window, so Glide sent no input. Act only inside the front window. To use another app, focus it in a separate step first."
-        }${this.#undrawn}`;
-        logger.info("Glide focused the window under a step.", { app: shown?.appName ?? null });
-        continue;
+        raised =
+          !!shown?.uncovered &&
+          !reference &&
+          !!image?.tiles &&
+          (yield* this.#planFitsWindow(plan, shown.window, image.tiles));
+        logger.info("Glide focused the window under a step.", { app: shown?.window.appName ?? null, planned: raised });
+        if (raised && shown) target = shown.window;
+        else {
+          if (shown) yield* this.#front(false);
+          this.#observation.invalidate();
+          history.clear();
+          checkWindow = false;
+          this.#result = `${
+            shown
+              ? `Your last step pointed at ${shown.window.appName}, which was not in front. Glide brought it to the front and sent no other input. Inspect this fresh picture and plan the step again in that window.`
+              : "Your last step pointed outside the front window, so Glide sent no input. Act only inside the front window. To use another app, focus it in a separate step first."
+          }${this.#undrawn}`;
+          continue;
+        }
       }
       const touches = plan.edits || plan.actions?.some((action) => action.kind === "click");
       const planned = plan.actions ?? [];
       const underPlan = (found: readonly ScreenButton[]) => buttonsUnder(found, plan, labels, options.surface.display);
       const candidates = started
         ? []
-        : (!direct || beside) && target && touches
-          ? ((plan.edits && early?.buttons) ?? (yield* desktop.buttons(target)))
+        : (!direct || beside || raised) && target && touches
+          ? (plan.edits && !raised && early?.buttons) || (yield* desktop.buttons(target))
           : buttons;
       let under = underPlan(candidates);
       let tiles = image?.tiles;
@@ -2439,7 +2496,9 @@ export class ScreenAssistant {
         )
           return yield* Effect.fail(windowChanged());
         if (!started) {
-          yield* plan.edits ? desktop.drawingWindow(this.#front(true), target, this.#raise) : this.#front(true);
+          yield* plan.edits
+            ? desktop.returnToWindow(this.#front(true), target, this.#raise)
+            : desktop.inputWindow(this.#front(true), target, this.#raise);
           this.#observation.invalidate();
         }
         if (!started && !(yield* this.#withFrame((frame) => check(frame, false)))) {
@@ -2450,7 +2509,11 @@ export class ScreenAssistant {
       const firstAction = plan.actions?.[0];
       if (plan.actions) this.#hidePointer();
       if (firstAction?.kind === "click") this.#previewAt(bound[0]?.center ?? firstAction);
-      const prepared = plan.actions && preparation ? yield* Fiber.join(preparation) : null;
+      let prepared = plan.actions && preparation && !raised ? yield* Fiber.join(preparation) : null;
+      if (prepared && Result.isFailure(prepared) && target) {
+        yield* desktop.inputWindow(this.#front(true), target, this.#raise);
+        prepared = yield* Effect.result(desktop.prepareClick(target));
+      }
       if (prepared && Result.isFailure(prepared)) return yield* Effect.fail(prepared.failure);
       if (plan.edits && target && tiles) {
         if (!started) yield* this.#keepVisiblePart(target);
@@ -2544,10 +2607,15 @@ export class ScreenAssistant {
             : plan.reply
               ? { ...plan, ...screenReplyLayout(plan, image?.regions, options.surface.display, requestedPosition) }
               : plan;
-        this.#show(renderPlan(this.#replyStyle, this.#view, visible, hidden === this.#pointerHidden));
+        const rendered = renderPlan(this.#replyStyle, this.#view, visible, hidden === this.#pointerHidden);
+        this.#show(
+          this.#watching && !plan.title
+            ? { ...rendered, title: options.translate("agent.screenAsk.live.checking") }
+            : rendered,
+        );
       }
       const result = plan.actions
-        ? actionResult(plan.actions, plan.summary, Boolean(check), target?.appName)
+        ? actionResult(plan.actions, plan.summary, Boolean(check), target?.appName, desktop.pageOnOtherDisplay)
         : "Observed screen.";
       if (plan.actions) this.#record(result);
       this.#result = `${result}${this.#undrawn}`;
@@ -2600,6 +2668,8 @@ export class ScreenAssistant {
     } = {},
   ) {
     this.#steer = "closed";
+    const title = stepTitle(plan) || (drawing ? this.#options.translate("agent.screenAsk.live.drawing") : "");
+    if (title && title !== this.#view.title) this.#show({ title });
     const pace = plan.repeat ? { intervalMs: plan.repeat.intervalMs, changed: Deferred.makeUnsafe<void>() } : null;
     this.#pace = pace;
     let last = performance.now();
@@ -2660,8 +2730,10 @@ export class ScreenAssistant {
         if (!visible(action, index)) return yield* Effect.fail(windowChanged());
         if (usesPointer(action)) this.#canvasCursor = drawing;
         this.#previewAt(button?.center ?? (action.kind === "click" || action.kind === "scroll" ? action : null));
-        if (!button && !prepared && target && repeatedPoint && usesPointer(action))
+        if (!button && !prepared && target && repeatedPoint && usesPointer(action)) {
+          if (index === from && i === 0) yield* desktop.inputWindow(this.#front(true), target, this.#raise);
           prepared = yield* desktop.prepareClick(target);
+        }
         const next = actions[index + 1];
         const waitForChange =
           confirmed || (!drawing && !!next && next.kind !== "wait" && !inputFollowsInOrder(action, next));
@@ -2670,6 +2742,7 @@ export class ScreenAssistant {
         const performed = desktop.perform(action, follow ? keyTarget : target, {
           follow,
           windowReturns: drawing ? this.#raise : null,
+          inputReturns: index === from && i === 0 ? this.#raise : null,
           textField,
           waitForChange,
           shortcut,
@@ -2681,7 +2754,7 @@ export class ScreenAssistant {
         if (Result.isFailure(outcome)) {
           if (!(outcome.failure instanceof TextFieldLeft) || ++restarts > MAX_LABEL_RESTARTS)
             return yield* Effect.fail(outcome.failure);
-          yield* desktop.drawingWindow(this.#front(true), target, this.#raise);
+          yield* desktop.returnToWindow(this.#front(true), target, this.#raise);
           logger.info("Glide starts a label again after its window came back.");
           keyTarget = target;
           index -= LABEL_INPUTS_BEFORE_TEXT + 1;

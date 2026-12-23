@@ -588,6 +588,7 @@ import {
 } from "./session-configuration";
 import { sessionFetch } from "./session-fetch";
 import { readSetupState, startupDatabaseState, writeSetupState } from "./setup-store";
+import { holdShortcut } from "./shortcut-key-state";
 import { OWNER_PIN_KEY, SidebarPinStore } from "./sidebar-pin-store";
 import { SignInRelayClient } from "./sign-in-relay-client";
 import { agentPrintedLink, SignInRelayHost } from "./sign-in-relay-host";
@@ -1564,6 +1565,7 @@ export async function createApplicationServices({
     onShortcutRecording: (recording) => selectionSpeech.setShortcutSuspended(recording),
     screen,
     ...desktopShortcuts,
+    holdShortcut,
     assistantSupported: (serverId) =>
       serverId === LOCAL_SERVER_ID || remoteServers.supportsCapability(serverId, GLIDE_CAPABILITY),
     createAssistant: (panel) =>

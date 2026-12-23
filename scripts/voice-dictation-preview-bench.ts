@@ -99,6 +99,7 @@ function startHost(numThreads: number) {
         engine: MODEL_ENGINES[MODEL_ID],
         language: "",
         leadingSilenceSamples: 0,
+        trailingSilenceSamples: 0,
         numThreads,
         sessionConfig: TRANSCRIPTION_SESSION_CONFIGS[MODEL_ID],
         speechDetector: join(RUNTIME, VOICE_SPEECH_DETECTOR),

@@ -486,7 +486,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "Bas konuş modunda Glide penceresi etkinken tuşu basılı tutun. İsteği göndermek için tuşu bırakın.",
   "settings.glide.start.input.title": "Giriş modu",
-  "settings.glide.start.input.description": "Yazma modunda mikrofon kapalı kalır.",
+  "settings.glide.start.input.description":
+    "Yazma modunda mikrofon kapalı kalır. Mac ve Windows’ta bas konuş modunda konuşmak için herhangi bir uygulamada Glide kısayolunu basılı tutun.",
   "settings.glide.start.screen.title": "Ekranı paylaş",
   "settings.glide.start.screen.description": "Glide açılır açılmaz ekranı görür ve kullanır. Her seferinde sormaz.",
   "settings.glide.reply.title": "Ekrandaki yanıtlar",

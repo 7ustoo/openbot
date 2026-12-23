@@ -501,7 +501,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "Halte im Modus „Push-to-Talk“ die Taste gedrückt, wenn Glide den Fokus hat. Lass sie los, um die Anfrage zu senden.",
   "settings.glide.start.input.title": "Eingabemodus",
-  "settings.glide.start.input.description": "Beim Tippen bleibt das Mikrofon aus.",
+  "settings.glide.start.input.description":
+    "Beim Tippen bleibt das Mikrofon aus. Im Modus „Push-to-Talk“ hältst du auf Mac und Windows in jeder App das Glide-Tastenkürzel gedrückt, um zu sprechen.",
   "settings.glide.start.screen.title": "Bildschirm teilen",
   "settings.glide.start.screen.description":
     "Glide sieht und bedient den Bildschirm, sobald es geöffnet wird. Es fragt nicht jedes Mal.",

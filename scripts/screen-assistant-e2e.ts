@@ -25,7 +25,7 @@ import { ScreenAssistant } from "../src/main/screen-assistant";
 import { ScreenAssistantDesktop } from "../src/main/screen-assistant-desktop";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
 import { assistantPlan } from "../src/main/screen-assistant-plan";
-import { noMenus, untilEvent } from "./screen-assistant-e2e-support";
+import { type FixtureInput, fixtureDesktop, noMenus, untilEvent } from "./screen-assistant-e2e-support";
 
 const directory = ".openbot-build/screen-assistant";
 mkdirSync(directory, { recursive: true });
@@ -47,9 +47,12 @@ const size = { width: 1000, height: 640 };
 let switched = false;
 let behind = false;
 let passwordInFront = false;
+let otherAppInFront = false;
 let raises = false;
 let otherDisplayInFront = true;
 let besideFront = false;
+let tiled: "beside" | "front" | null = null;
+const tile = { x: -1600, y: 0, width: 92, height: 1024 };
 let popoverInFront = false;
 let consentInFront = false;
 let inputRefused = false;
@@ -124,6 +127,7 @@ const daemon = createServer((socket) => {
           const front = {
             ...target,
             app_name: systemDialog ? "SecurityAgent" : target.app_name,
+            ...(otherAppInFront && switched ? { pid: 4900, app_name: "Other app" } : {}),
             ...(passwordInFront ? { pid: 4800, app_name: "1Password" } : {}),
             title,
             window_id: switched ? 66 : 42,
@@ -161,6 +165,18 @@ const daemon = createServer((socket) => {
                 : []),
               ...(besideFront
                 ? [{ ...front, pid: 4600, window_id: 103, z_index: 5, app_name: "Browser", bounds: display }]
+                : []),
+              ...(tiled
+                ? [
+                    {
+                      ...front,
+                      pid: 4600,
+                      window_id: 104,
+                      z_index: tiled === "front" ? 11 : 5,
+                      app_name: "Browser",
+                      bounds: tile,
+                    },
+                  ]
                 : []),
             ],
           };
@@ -206,6 +222,7 @@ const daemon = createServer((socket) => {
           if (name === "launch_app") state = { pid: target.pid, name: target.app_name };
           received.push({ name, args });
           if (raises && name === "bring_to_front") switched = false;
+          if (tiled && name === "bring_to_front") tiled = args.window_id === 104 ? "front" : "beside";
           events.emit("action");
         }
       }
@@ -284,6 +301,7 @@ const rawFrames: Uint8Array[] = [];
 let screenshots = 0;
 let fixedFrame: number | undefined;
 let lowerFrame: number | undefined;
+const frameByte = () => ((fixedFrame ?? screenshots) % 255) + 1;
 let interrupted = 0;
 let modelTeardown = Promise.resolve();
 let disposed = false;
@@ -310,7 +328,7 @@ const assistant = new ScreenAssistant({
     Effect.sync(() => {
       screenshots++;
       if (lateFrame) sharing = false;
-      const bgra = new Uint8Array(12 * 9 * 4).fill(fixedFrame ?? screenshots);
+      const bgra = new Uint8Array(12 * 9 * 4).fill(frameByte());
       if (lowerFrame !== undefined) bgra.fill(lowerFrame, 12 * 7 * 4);
       rawFrames.push(bgra);
       events.emit("capture");
@@ -318,10 +336,10 @@ const assistant = new ScreenAssistant({
     }),
   encode: (image, history) => {
     const frame = history.appendTo(image);
-    assert.equal(frame.bgra[0], (fixedFrame ?? screenshots) % 256);
+    assert.equal(frame.bgra[0], frameByte());
     if (frame.height > image.height) {
       const first = frame.bgra[image.width * image.height * 4];
-      assert.ok(first && first < screenshots);
+      assert.ok(first && first <= screenshots);
       strips.push(history.ages());
       frame.bgra.fill(0);
     }
@@ -663,6 +681,76 @@ async function checkInkPreview() {
   checked(
     "Only complete validated marks appear early. Failure or Stop restores the old drawing. Clear blocks later marks.",
   );
+}
+
+async function checkTiledWindow() {
+  const inTile = () => received.at(-1)?.args.window_id === 104;
+  const frameBefore = fixedFrame;
+  fixedFrame = 90;
+  tiled = "beside";
+  let start = received.length;
+  let asked = requests.length;
+  const clicked = await turn("Click the board.", actions("Click the board", { kind: "click", x: 20, y: 600 }));
+  assert.equal(clicked.error, null);
+  assert.deepEqual(
+    received.slice(start).map((call) => [call.name, call.args.window_id]),
+    [
+      ["bring_to_front", 104],
+      ["click", 104],
+    ],
+  );
+  assert.equal(requests.length, asked + 1);
+
+  tiled = "beside";
+  start = received.length;
+  asked = requests.length;
+  const change = () => {
+    if (received.at(-1)?.name === "drag" && fixedFrame === 90) fixedFrame = 91;
+  };
+  events.on("action", change);
+  const drawn = await turn("Draw a line on the board.", {
+    mode: "done",
+    summary: "Draw a line.",
+    edits: { tools: { line: "p" }, items: [{ kind: "line", x: 12, y: 300, x2: 42, y2: 340 }] },
+  });
+  events.off("action", change);
+  assert.equal(drawn.error, null);
+  assert.equal(received[start]?.name, "bring_to_front");
+  assert.equal(received.slice(start).filter(({ name }) => name === "drag").length, 1);
+  assert.ok(received.slice(start).every((call) => call.args.window_id === 104));
+  assert.equal(requests.length, asked + 1);
+  checked("A step in a fully visible window beside the front window uses the first plan. Glide does not ask again.");
+
+  for (const [first, reason] of [
+    [{ kind: "click", x: 20, y: 600 }, "changed"],
+    [{ kind: "key", name: "a" }, "key"],
+  ] as const) {
+    tiled = "beside";
+    start = received.length;
+    asked = requests.length;
+    if (reason === "changed")
+      events.once("action", () => {
+        fixedFrame = (fixedFrame ?? 0) + 1;
+      });
+    const list = reason === "key" ? [first, { kind: "click", x: 20, y: 600 }] : [first];
+    const again = await turn("Select the pen on the board.", actions("Select the pen", ...list), {
+      mode: "done",
+      reply: "The board is in front.",
+    });
+    assert.equal(again.error, null);
+    assert.deepEqual(
+      received.slice(start).map(({ name }) => name),
+      ["bring_to_front"],
+    );
+    assert.ok(inTile());
+    assert.equal(requests.length, asked + 2);
+    assert.match(requests.at(-1) ?? "", /Browser, which was not in front/u);
+  }
+  checked(
+    "If that window looks different in front, or the first input is a key, Glide sends no input and plans again.",
+  );
+  tiled = null;
+  fixedFrame = frameBefore;
 }
 
 async function checkEarlyDrawing() {
@@ -1904,6 +1992,8 @@ try {
   besideFront = false;
   before = received.length;
   checked("A step that points at a window behind the front window brings that window forward and plans again.");
+  await checkTiledWindow();
+  before = received.length;
   popoverInFront = true;
   const bothButtons = actions(
     "Press two buttons",
@@ -2032,6 +2122,20 @@ try {
   assert.equal(latest().reply?.text, "Ready");
   assert.equal(received.length, before + 1);
   checked("Interruption and return to the original task after incidental speech");
+  plans.push(
+    { ...actions("Open the score panel.", { kind: "click", x: 400, y: 220 }), mode: "continue" },
+    { hold: true },
+  );
+  say("Show me the score panel.");
+  assert.equal(latest().title, "Thinking");
+  await until("view", () => latest().title === "Open the score panel");
+  await until("request", () => plans.length === 0);
+  assert.equal(latest().title, "Open the score panel");
+  await run(assistant.stop());
+  assert.equal(latest().title, "");
+  interrupted--;
+  before = received.length - 1;
+  checked("The status says what Glide thinks about or does now, not that it checks the screen.");
   const watch = { mode: "watch", title: "Watch the score", memory: "The score is 1 to 0.", nextMs: 0 };
   const watched = await turn(
     "Watch the video and update the score.",
@@ -3535,6 +3639,134 @@ try {
   switched = false;
   assert.equal(drags(twiceStart), 2);
   assert.equal(raised(twiceStart), 1);
+  otherAppInFront = true;
+  const clickStart = received.length;
+  const clickRequests = requests.length;
+  const openGate = await hold("Click the chart.", actions("Click the chart.", { kind: "click", x: 400, y: 220 }));
+  switched = true;
+  openGate();
+  await idle();
+  assert.equal(latest().error, null);
+  assert.deepEqual(
+    received.slice(clickStart).map(({ name, args }) => [name, args.pid, args.window_id]),
+    [
+      ["bring_to_front", target.pid, target.window_id],
+      ["click", target.pid, target.window_id],
+    ],
+  );
+  assert.equal(requests.length, clickRequests + 1);
+  const openedStart = received.length;
+  events.once("action", () => {
+    switched = true;
+  });
+  await turn(
+    "Click the chart and its legend.",
+    {
+      ...actions("Click the legend.", { kind: "click", x: 400, y: 220 }, { kind: "click", x: 500, y: 260 }),
+      mode: "continue",
+      nextMs: 0,
+    },
+    lookAgain,
+  );
+  switched = false;
+  otherAppInFront = false;
+  assert.deepEqual(
+    received.slice(openedStart).map(({ name }) => name),
+    ["click"],
+  );
+  checked(
+    "If another app covers the window before a click, Glide brings the window back once and does the same click. It does not hide an app that its own click opened.",
+  );
+  const openedPage = async (front: string, comesForward: boolean) => {
+    const inputs: FixtureInput[] = [];
+    const browser = { pid: 5100, app_name: "Firefox", window_id: 51, bounds: display };
+    const other = { pid: 5200, app_name: front, window_id: 52, bounds: display, title: "Other window" };
+    let opened = false;
+    const desktop = fixtureDesktop({
+      inputs,
+      windowWidth: () => Effect.die("Unexpected coordinate input."),
+      windowElements: () => Effect.die("Unexpected element read."),
+      windows: () =>
+        Effect.sync(() => {
+          const browserInFront = (opened && comesForward) || inputs.length > 0;
+          return {
+            windows: [
+              { ...browser, title: opened ? "New page" : "Old page", z_index: browserInFront ? 3 : 1 },
+              { ...other, z_index: 2 },
+            ],
+          };
+        }),
+      display,
+      nativeButtons: () => false,
+      permitted: () => true,
+      openPage: () =>
+        Effect.sync(() => {
+          opened = true;
+        }),
+      linkBrowser: () => "Firefox",
+    });
+    await run(desktop.perform({ kind: "open", url: "https://example.com" }, null));
+    assert.ok(opened);
+    return inputs.map(({ tool, args }) => [tool, args.pid, args.window_id]);
+  };
+  const [stayedBehind, cameForward, behindPassword] = await Promise.all([
+    openedPage("Other app", false),
+    openedPage("Other app", true),
+    openedPage("1Password", false),
+  ]);
+  assert.deepEqual(stayedBehind, [["bring_to_front", 5100, 51]]);
+  assert.deepEqual(cameForward, []);
+  assert.deepEqual(behindPassword, []);
+  checked(
+    "After Glide opens a page, it waits for the browser. It brings a browser that stays behind another app to the front once, but not over a password manager.",
+  );
+  const twoDisplays = async (raiseWorks: boolean, windowHere: boolean) => {
+    const inputs: FixtureInput[] = [];
+    const elsewhere = { ...display, x: display.x + display.width };
+    const pages: string[] = [];
+    let raisedHere = false;
+    const desktop = fixtureDesktop({
+      inputs,
+      windowWidth: () => Effect.die("Unexpected coordinate input."),
+      windowElements: () => Effect.die("Unexpected element read."),
+      windows: () =>
+        Effect.sync(() => {
+          raisedHere = raiseWorks && inputs.length > 0;
+          const title = (at: string) => (pages.includes(at) ? "New page" : `Old page ${at}`);
+          const browser = { pid: 5100, app_name: "Firefox" };
+          return {
+            windows: [
+              { ...browser, window_id: 53, bounds: elsewhere, title: title("elsewhere"), z_index: 3 },
+              { pid: 5200, app_name: "Other app", window_id: 52, bounds: display, title: "Other", z_index: 2 },
+              ...(windowHere
+                ? [{ ...browser, window_id: 51, bounds: display, title: title("here"), z_index: raisedHere ? 4 : 1 }]
+                : []),
+            ],
+          };
+        }),
+      display,
+      nativeButtons: () => false,
+      permitted: () => true,
+      openPage: () =>
+        Effect.sync(() => {
+          pages.push(raisedHere ? "here" : "elsewhere");
+        }),
+      linkBrowser: () => "Firefox",
+    });
+    await run(desktop.perform({ kind: "open", url: "https://example.com" }, null));
+    return { pages, raises: inputs.map(({ args }) => args.window_id), otherDisplay: desktop.pageOnOtherDisplay };
+  };
+  const [chosen, stuck, onlyElsewhere] = await Promise.all([
+    twoDisplays(true, true),
+    twoDisplays(false, true),
+    twoDisplays(true, false),
+  ]);
+  assert.deepEqual(chosen, { pages: ["here"], raises: [51], otherDisplay: false });
+  assert.deepEqual(stuck, { pages: ["elsewhere"], raises: [51], otherDisplay: true });
+  assert.deepEqual(onlyElsewhere, { pages: ["elsewhere"], raises: [], otherDisplay: true });
+  checked(
+    "With browser windows on two displays, Glide opens a page in the window on its own display. If the page still opens on the other display, Glide knows it.",
+  );
   const passwordStart = received.length;
   const passwordCover = () => {
     if (received.at(-1)?.name !== "drag") return;

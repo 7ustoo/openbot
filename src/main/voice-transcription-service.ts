@@ -96,6 +96,7 @@ const LEADING_SILENCE_SAMPLES: Record<LocalVoiceModelId, number> = {
   "zipformer-thai": 0,
   "lomasub-open": 0,
 };
+const TRAILING_SILENCE_SAMPLES: Partial<Record<LocalVoiceModelId, number>> = { "parakeet-unified-en-0.6b": 8_000 };
 
 const MODEL_LANGUAGES: Partial<Record<LocalVoiceModelId, string>> = { "lomasub-open": "th" };
 
@@ -648,6 +649,7 @@ export class VoiceTranscriptionService extends EventEmitter<VoiceTranscriptionEv
         engine: MODEL_ENGINES[modelId],
         language: hostLanguage(modelId, language),
         leadingSilenceSamples: LEADING_SILENCE_SAMPLES[modelId],
+        trailingSilenceSamples: TRAILING_SILENCE_SAMPLES[modelId] ?? 0,
         numThreads: HOST_THREADS,
         sessionConfig: TRANSCRIPTION_SESSION_CONFIGS[modelId],
         speechDetector: this.#speechDetector,

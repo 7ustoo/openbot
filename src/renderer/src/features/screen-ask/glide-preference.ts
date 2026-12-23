@@ -46,6 +46,16 @@ const [preferences, setPreferences] = createSignal<GlidePreferences>({ ...DEFAUL
 
 export const glidePreferences = preferences;
 
+if (typeof window !== "undefined") {
+  const refresh = (event: StorageEvent) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    choices = readChoices();
+    setPreferences({ ...DEFAULT_GLIDE_PREFERENCES, ...choices });
+  };
+  window.addEventListener("storage", refresh);
+  import.meta.hot?.dispose(() => window.removeEventListener("storage", refresh));
+}
+
 export function changeGlidePreferences(patch: Partial<GlidePreferences>): void {
   choices = { ...choices, ...patch };
   setPreferences({ ...DEFAULT_GLIDE_PREFERENCES, ...choices });

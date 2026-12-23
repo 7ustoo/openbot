@@ -34,6 +34,7 @@ import { sendToRenderer } from "./renderer-ipc";
 import type { AssistantPanel, AssistantSession } from "./screen-assistant-bridge";
 import { sameRectangle } from "./screen-geometry";
 import { insideScreen, screenSessionImage, selectionBounds } from "./screen-session-image";
+import type { ShortcutHold } from "./shortcut-key-state";
 
 const logger = createOpenBotLogger("screen-ask");
 const STARTUP_LIMIT_MS = 15_000;
@@ -42,6 +43,9 @@ const GLIDE_STANDBY_DELAY_MS = 260;
 const GLIDE_CLOSE_LIMIT_MS = 750;
 const GLIDE_REOPEN_LIMIT_MS = 3_000;
 const DRAFT_LIFETIME_MS = 60_000;
+const HOLD_CHECK_MS = 30;
+const SHORT_PRESS_MS = 300;
+const HOLD_LIMIT_MS = 120_000;
 const SESSION_PANEL = { width: 432, height: 360 };
 const COMPACT_PANEL = { width: 380, height: 128 };
 const QUICK_PANEL = { width: 336, height: GLIDE_TOOLBAR_HEIGHT };
@@ -52,6 +56,7 @@ type ScreenAskDisplay = Pick<Display, "id" | "label" | "scaleFactor" | "bounds" 
 interface ScreenAskOptions extends DesktopShortcutOptions {
   available: boolean;
   onShortcutRecording: (recording: boolean) => void;
+  holdShortcut: (shortcut: GlobalShortcutKey) => ShortcutHold | null;
   assistantSupported: (serverId: string) => boolean;
   createAssistant: (panel: AssistantPanel) => AssistantSession;
   screen: {
@@ -98,6 +103,13 @@ interface SelectionWindow {
   ignoringPointer?: boolean;
   shown: boolean;
   deadline: ReturnType<typeof setTimeout> | undefined;
+}
+
+interface TalkHold {
+  held: ShortcutHold;
+  startedAt: number;
+  opened: boolean;
+  timer: ReturnType<typeof setInterval>;
 }
 
 interface ClosingPanel {
@@ -202,6 +214,7 @@ export class ScreenAskWindowController {
   #standby: ReturnType<typeof setTimeout> | undefined;
   #used = false;
   #modeShown = true;
+  #talkHold: TalkHold | null = null;
   #standbyFailed = false;
   #destroyed = false;
   readonly #followed = new WeakSet<BrowserWindow>();
@@ -341,13 +354,60 @@ export class ScreenAskWindowController {
 
   #activate(command: keyof ScreenShortcutStatuses): void {
     const current = this.#selection;
-    if (current?.sending || current?.confirming) return;
+    if (this.#talkHold || current?.sending || current?.confirming) return;
     const quick = current?.session?.kind === "quick";
     if (command === "screenMode") {
+      if (this.#startTalkHold(quick)) return;
       if (quick) this.dismissMode();
       else this.openMode();
     } else if (current && !quick && (current.session || !current.target)) this.close();
     else this.open();
+  }
+
+  #startTalkHold(quick: boolean): boolean {
+    const shortcut = this.#workspace?.modeShortcut;
+    const held = this.#workspace?.glide.input === "push" && shortcut ? this.#options.holdShortcut(shortcut) : null;
+    if (!held) return false;
+    if (!quick) this.openMode();
+    if (this.#selection?.session?.kind !== "quick") return true;
+    this.#talkHold = {
+      held,
+      startedAt: Date.now(),
+      opened: !quick,
+      timer: setInterval(() => this.#checkTalkHold(), HOLD_CHECK_MS),
+    };
+    if (quick && this.#selection.shown) this.#sendTalk(true);
+    return true;
+  }
+
+  #checkTalkHold(): void {
+    const hold = this.#talkHold;
+    if (!hold) return;
+    const heldMs = Date.now() - hold.startedAt;
+    if (hold.held() && heldMs < HOLD_LIMIT_MS) return;
+    this.#endTalkHold();
+    if (heldMs >= SHORT_PRESS_MS) {
+      this.#sendTalk(false);
+      return;
+    }
+    if (!hold.opened) {
+      this.dismissMode();
+      return;
+    }
+    this.#sendTalk(false);
+    const entry = this.#selection;
+    if (entry?.shown && entry.window.isVisible()) showFocused(entry.window);
+  }
+
+  #endTalkHold(): void {
+    clearInterval(this.#talkHold?.timer);
+    this.#talkHold = null;
+  }
+
+  #sendTalk(held: boolean): void {
+    const entry = this.#selection;
+    if (entry?.shown && entry.session?.kind === "quick")
+      sendToRenderer(entry.window, IPC_ENDPOINTS.screenAsk.modeChange, { mode: "talk", held });
   }
 
   #shortcutChanged(): void {
@@ -488,7 +548,9 @@ export class ScreenAskWindowController {
   #shown(entry: SelectionWindow): void {
     clearTimeout(entry.deadline);
     entry.shown = true;
-    if (entry.session?.kind === "quick") this.#scheduleStandby(GLIDE_STANDBY_DELAY_MS);
+    if (entry.session?.kind !== "quick") return;
+    if (this.#talkHold) this.#sendTalk(true);
+    this.#scheduleStandby(GLIDE_STANDBY_DELAY_MS);
   }
 
   dismissMode(): void {
@@ -642,8 +704,12 @@ export class ScreenAskWindowController {
       if (!this.#workspace?.glide.screen) {
         this.#onceShown(entry, () => this.#assistantFor({ kind: "prepare" })?.prepareOverlay());
         const input = entry.session.workspace.glide.input;
-        if (input === "push" || input === "type") showFocused(entry.window);
+        if (!this.#talkHold && (input === "push" || input === "type")) showFocused(entry.window);
         else entry.window.showInactive();
+        return;
+      }
+      if (this.#talkHold) {
+        entry.window.showInactive();
         return;
       }
     }
@@ -1053,6 +1119,7 @@ export class ScreenAskWindowController {
   #forget(): void {
     const entry = this.#selection;
     this.#clearDraft();
+    this.#endTalkHold();
     this.#selection = null;
     clearTimeout(entry?.deadline);
     entry?.abort.abort();

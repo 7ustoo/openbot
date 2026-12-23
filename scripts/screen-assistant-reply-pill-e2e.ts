@@ -17,6 +17,7 @@ interface ReplyStage {
     rows: number[];
     size: number;
   };
+  cursor: () => number;
 }
 
 interface Box {
@@ -108,7 +109,7 @@ try {
         document.documentElement.dataset.openbotColorScheme = theme;
         document.documentElement.style.background = theme === "dark" ? "#46566e" : "#c3cfdf";
         const pill = document.createElement("div");
-        pill.style.cssText = `position:fixed;left:${toolbar.x + toolbar.width / 2 - 68}px;top:10px;width:136px;height:36px;border-radius:18px;background:var(--openbot-bg-frame);box-shadow:0 0 0 1px var(--openbot-dialog-ring)`;
+        pill.style.cssText = `position:fixed;left:${toolbar.x + toolbar.width / 2 - 88}px;top:10px;width:176px;height:36px;border-radius:18px;background:var(--openbot-bg-frame);box-shadow:0 0 0 1px var(--openbot-dialog-ring)`;
         document.body.prepend(pill);
         const box = (selector: string) => {
           const element = document.querySelector(selector);
@@ -125,6 +126,10 @@ try {
               queue = [];
               for (const callback of due) callback(now);
             }
+          },
+          cursor: () => {
+            const cursor = document.querySelector(".computer-use-agent-cursor");
+            return cursor ? Number(getComputedStyle(cursor).opacity) : 0;
           },
           boxes: () => {
             const reply = document.querySelector(".screen-ink-reply");
@@ -153,6 +158,12 @@ try {
     return {
       boxes: () => frame.evaluate(() => window.replyStage.boxes()),
       picture,
+      cursor: (shown: boolean) =>
+        frame.waitForFunction((shown) => window.replyStage.cursor() === (shown ? 1 : 0), shown, {
+          timeout: 5_000,
+          polling: 50,
+        }),
+      cursorNow: () => frame.evaluate(() => window.replyStage.cursor()),
       show: async (next: ScreenAssistantView) => {
         await frame.evaluate((next) => window.replyStage.show(next), next);
         await settle();
@@ -259,6 +270,23 @@ try {
   await stage.show(view("Tinted.", {}, "#ffd400"));
   await stage.step(120);
   await stage.picture("tinted.png");
+
+  const target = (x: number, y: number) =>
+    view(null, { busy: true, marks: [{ id: "target", kind: "pointer", x, y, text: "Glide" }] });
+  await stage.show(target(300, 500));
+  await stage.picture("cursor-click.png");
+  await stage.cursor(true);
+  await stage.show(target(600, 700));
+  await stage.cursor(true);
+  await stage.picture("cursor.png");
+  await stage.show(view(null, { busy: true }));
+  assert.equal(await stage.cursorNow(), 1);
+  await stage.cursor(false);
+  await stage.show(target(300, 500));
+  await stage.cursor(true);
+  await stage.show(view(null));
+  await stage.cursor(false);
+  checks.push("The Glide cursor stays for a moment after a click, and goes away when the work ends.");
 
   const calm = await open({ theme: "light", reduced: true });
   await calm.show(view("With Reduce Motion, the reply shows at once."));

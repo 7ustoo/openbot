@@ -516,7 +516,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "In modalità premi per parlare, tieni premuto il tasto quando la finestra di Glide è attiva. Rilascialo per inviare la richiesta.",
   "settings.glide.start.input.title": "Modalità di input",
-  "settings.glide.start.input.description": "In modalità di scrittura il microfono resta spento.",
+  "settings.glide.start.input.description":
+    "In modalità di scrittura il microfono resta spento. In modalità premi per parlare su Mac e Windows, tieni premuta la scorciatoia di Glide in qualsiasi app per parlare.",
   "settings.glide.start.screen.title": "Condividi lo schermo",
   "settings.glide.start.screen.description": "Glide vede e usa lo schermo appena si apre. Non chiede ogni volta.",
   "settings.glide.reply.title": "Risposte sullo schermo",

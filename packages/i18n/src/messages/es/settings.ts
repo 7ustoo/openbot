@@ -516,7 +516,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "En el modo de pulsar para hablar, mantén la tecla pulsada con la ventana de Glide activa. Suéltala para enviar la solicitud.",
   "settings.glide.start.input.title": "Modo de entrada",
-  "settings.glide.start.input.description": "En el modo de escritura, el micrófono permanece apagado.",
+  "settings.glide.start.input.description":
+    "En el modo de escritura, el micrófono permanece apagado. En el modo de pulsar para hablar en Mac y Windows, mantén pulsado el atajo de Glide en cualquier aplicación para hablar.",
   "settings.glide.start.screen.title": "Compartir la pantalla",
   "settings.glide.start.screen.description": "Glide ve y usa la pantalla en cuanto se abre. No pregunta cada vez.",
   "settings.glide.reply.title": "Respuestas en la pantalla",

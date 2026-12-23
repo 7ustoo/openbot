@@ -175,7 +175,10 @@ export interface ScreenAskQuickLaunch {
 }
 
 export type ScreenAskLaunch = ScreenAskSnapshot | ScreenAskQuickLaunch;
-export type ScreenAskModeChange = ScreenAskQuickLaunch | { mode: "closing"; id: number };
+export type ScreenAskModeChange =
+  | ScreenAskQuickLaunch
+  | { mode: "closing"; id: number }
+  | { mode: "talk"; held: boolean };
 
 export interface ScreenAskTarget extends ChatWindowTarget {
   messageId: string;

@@ -492,7 +492,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "Dalam mode tekan untuk bicara, tahan tombol saat Glide aktif. Lepaskan untuk mengirim permintaan Anda.",
   "settings.glide.start.input.title": "Mode input",
-  "settings.glide.start.input.description": "Dalam mode ketik, mikrofon tetap mati.",
+  "settings.glide.start.input.description":
+    "Dalam mode ketik, mikrofon tetap mati. Dalam mode tekan untuk bicara di Mac dan Windows, tahan pintasan Glide di aplikasi apa pun untuk berbicara.",
   "settings.glide.start.screen.title": "Bagikan layar",
   "settings.glide.start.screen.description":
     "Glide melihat dan menggunakan layar begitu dibuka. Glide tidak meminta izin setiap kali.",

@@ -217,6 +217,10 @@ describe("screen selection bridge", () => {
     expect(() => decodeScreenAskModeChange({ ...snapshot, mode: "quick" })).toThrow();
     for (const id of [-1, 0, 0.5, Infinity, "2", null])
       expect(() => decodeScreenAskModeChange({ mode: "closing", id })).toThrow();
+    for (const held of [true, false])
+      expect(decodeScreenAskModeChange({ mode: "talk", held, extra: 1 })).toEqual({ mode: "talk", held });
+    for (const held of [undefined, null, 1, "true"])
+      expect(() => decodeScreenAskModeChange({ mode: "talk", held })).toThrow();
     expect(decodeScreenAskLaunch({ ...launch, topInset: 33 })).toEqual({ ...launch, topInset: 33 });
     for (const topInset of [-1, 0.5, NaN, Infinity, "33", null])
       expect(() => decodeScreenAskLaunch({ ...launch, topInset })).toThrow();

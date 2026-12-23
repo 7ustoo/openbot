@@ -15,6 +15,8 @@ import "./screen-ink.css";
 
 type Drawing = CanvasRenderingContext2D;
 
+const CURSOR_REST_MS = 1_200;
+
 function palette(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(`--openbot-${name}`).trim();
 }
@@ -451,6 +453,39 @@ function InkReply(props: {
   );
 }
 
+interface RestingCursor extends ScreenInkMark {
+  arrival: number;
+  hidden: boolean;
+}
+
+function createRestingCursor(view: () => ScreenAssistantView | null) {
+  const [cursor, setCursor] = createSignal<RestingCursor | null>(null);
+  let shown: RestingCursor | null = null;
+  const place = (next: RestingCursor) => {
+    shown = next;
+    setCursor(next);
+  };
+  const hide = () => {
+    if (shown && !shown.hidden) place({ ...shown, hidden: true });
+  };
+  createEffect(view, (current) => {
+    const mark = current?.marks.find((candidate) => candidate.kind === "pointer");
+    if (mark) {
+      const arrival = shown?.arrival ?? 0;
+      const stays = shown && !shown.hidden && shown.id === mark.id && shown.x === mark.x && shown.y === mark.y;
+      place({ ...mark, hidden: false, arrival: stays ? arrival : arrival + 1 });
+      return;
+    }
+    if (shown?.id !== "target" || !current?.busy) {
+      hide();
+      return;
+    }
+    const timer = setTimeout(hide, CURSOR_REST_MS);
+    return () => clearTimeout(timer);
+  });
+  return cursor;
+}
+
 export function ScreenInkSurface() {
   const [view, setView] = createSignal<ScreenAssistantView | null>(null);
   const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
@@ -459,7 +494,7 @@ export function ScreenInkSurface() {
     const marks = view()?.marks.filter((mark) => mark.kind !== "pointer");
     return marks?.length ? marks : undefined;
   });
-  const cursor = () => view()?.marks.find((mark) => mark.kind === "pointer");
+  const cursor = createRestingCursor(view);
   const preview = () => cursor()?.id === "target";
   const [scene, setScene] = createSignal<ReplyScene | null>(null);
   const [closing, setClosing] = createSignal(false);
@@ -500,6 +535,9 @@ export function ScreenInkSurface() {
             x={(point().x * bounds().width) / 1000}
             y={(point().y * bounds().height) / 1000}
             rapid={preview()}
+            large
+            hidden={point().hidden}
+            pressedAt={preview() ? point().arrival : undefined}
             name={point().text}
             color={point().color}
           />

@@ -85,6 +85,7 @@ interface VoiceConversationState {
   heard: string;
   error: string | null;
   settingsHelpError: string | null;
+  unheard: boolean;
   levels: number[];
   speaking: boolean;
   downloadProgress: number | null;
@@ -164,6 +165,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     heard: "",
     error: null,
     settingsHelpError: null,
+    unheard: false,
     levels: quietLevels(),
     speaking: false,
     downloadProgress: null,
@@ -200,13 +202,20 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
   const elapsedMs = (since: number) => Math.max(0, Math.round(performance.now() - since));
   const acceptingSpeech = () => step === "listening" || (quick && step === "transcribing");
 
+  const setUnheard = (unheard: boolean) =>
+    setState((draft) => {
+      draft.unheard = unheard;
+    });
+
   const talk = createTalkControl({
     modeChanged(push) {
       releaseWhenListening = false;
+      setUnheard(false);
       if (muted !== push) applyMute(push);
     },
     pressed() {
       releaseWhenListening = false;
+      setUnheard(false);
       if (step === "waiting" && sending === 0) holdReply();
       if (muted) applyMute(false);
     },
@@ -1031,6 +1040,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
       const silent = await isDigitallySilent(recording);
       if (own !== generation || disposed) return;
       if (silent) showSilentMicrophone(current.recorder.stream);
+      else if (quick && talk.push() && !talk.holding()) setUnheard(true);
       if (held) await resumeReply();
       else if (!quick) resumeListening();
       return;
@@ -1332,6 +1342,7 @@ export function createVoiceConversation(deps: VoiceConversationDeps | ScreenVoic
     ...talk.actions,
     error: () => state.error,
     settingsHelp: () => state.error !== null && state.error === state.settingsHelpError,
+    unheard: () => state.unheard,
     downloadProgress: () => state.downloadProgress,
     levels: () => (phase() === "speaking" ? (reading()?.levels ?? state.levels) : state.levels),
     speaking: () => state.speaking && !state.muted,

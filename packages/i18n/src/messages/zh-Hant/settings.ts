@@ -457,7 +457,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "在按住說話模式下，當 Glide 視窗處於活動狀態時，按住按鍵說話。鬆開按鍵即可傳送請求。",
   "settings.glide.start.input.title": "輸入模式",
-  "settings.glide.start.input.description": "在打字模式下，麥克風會保持關閉。",
+  "settings.glide.start.input.description":
+    "在打字模式下，麥克風會保持關閉。在 Mac 和 Windows 的按住說話模式下，在任意應用中按住 Glide 快速鍵即可說話。",
   "settings.glide.start.screen.title": "共享螢幕",
   "settings.glide.start.screen.description": "Glide 一開啟就檢視和使用螢幕，不會每次詢問。",
   "settings.glide.reply.title": "螢幕上的回覆",

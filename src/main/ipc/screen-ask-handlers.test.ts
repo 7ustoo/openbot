@@ -178,6 +178,7 @@ function consentWindow(topInset = 0) {
     screen: { getDisplayNearestPoint: () => display, getCursorScreenPoint: () => ({ x: 2, y: 2 }) },
     shortcuts: { register: vi.fn(), unregister: vi.fn(), isRegistered: vi.fn(() => false) },
     shortcutInUse: () => false,
+    holdShortcut: () => null,
     getMainWindow: () => null,
     presentMainWindow: vi.fn(),
     createWindow: () => picker,

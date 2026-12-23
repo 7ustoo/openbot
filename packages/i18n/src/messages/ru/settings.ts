@@ -519,7 +519,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "В режиме «Нажмите, чтобы говорить» удерживайте клавишу, когда окно Glide активно. Отпустите её, чтобы отправить запрос.",
   "settings.glide.start.input.title": "Режим ввода",
-  "settings.glide.start.input.description": "В режиме ввода текста микрофон остаётся выключенным.",
+  "settings.glide.start.input.description":
+    "В режиме ввода текста микрофон остаётся выключенным. В режиме «Нажмите, чтобы говорить» на Mac и Windows удерживайте сочетание клавиш Glide в любом приложении, чтобы говорить.",
   "settings.glide.start.screen.title": "Показать экран",
   "settings.glide.start.screen.description":
     "Glide сразу после открытия видит экран и управляет им. Он не спрашивает каждый раз.",

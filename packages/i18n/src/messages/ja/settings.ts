@@ -483,7 +483,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "プッシュトゥトークでは、Glide のウィンドウがアクティブな間にキーを押したまま話します。キーを離すとリクエストが送信されます。",
   "settings.glide.start.input.title": "入力モード",
-  "settings.glide.start.input.description": "文字入力モードではマイクはオフのままです。",
+  "settings.glide.start.input.description":
+    "文字入力モードではマイクはオフのままです。Mac と Windows のプッシュトゥトークでは、どのアプリでも Glide のショートカットを押したまま話せます。",
   "settings.glide.start.screen.title": "画面を共有する",
   "settings.glide.start.screen.description": "Glide は開いてすぐに画面を表示して操作します。毎回は確認しません。",
   "settings.glide.reply.title": "画面上の返答",

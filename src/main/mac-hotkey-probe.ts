@@ -16,7 +16,7 @@ const PROBE_SIGNATURE = 0x4f425354;
 
 const CARBON_MODIFIERS = { meta: 1 << 8, shift: 1 << 9, alt: 1 << 11, ctrl: 1 << 12 } as const;
 
-const LAYOUT_INDEPENDENT_KEY_CODES: ReadonlyMap<string, number> = new Map([
+export const LAYOUT_INDEPENDENT_KEY_CODES: ReadonlyMap<string, number> = new Map([
   ["Space", 49],
   ["Escape", 53],
   ["Tab", 48],

@@ -519,7 +519,8 @@ export const messages = {
   "settings.glide.talkKey.description":
     "En mode appuyer pour parler, maintenez la touche enfoncée quand la fenêtre Glide est active. Relâchez-la pour envoyer la demande.",
   "settings.glide.start.input.title": "Mode de saisie",
-  "settings.glide.start.input.description": "En mode texte, le micro reste désactivé.",
+  "settings.glide.start.input.description":
+    "En mode texte, le micro reste désactivé. En mode appuyer pour parler sur Mac et Windows, maintenez le raccourci de Glide dans n’importe quelle app pour parler.",
   "settings.glide.start.screen.title": "Partager l'écran",
   "settings.glide.start.screen.description":
     "Glide voit et utilise l'écran dès son ouverture. Il ne demande pas à chaque fois.",
