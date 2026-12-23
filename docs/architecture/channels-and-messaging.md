@@ -393,8 +393,12 @@ them. A lead change does not move a task that already has an owner. The member p
 Channel tools retrieve history, assign a child task, transfer ownership, and report results. The
 runtime supplies channel and caller identity. A child keeps its parent owner; a transfer changes it.
 Only assignments and awaited results start turns. Completed child results are combined before the
-owner returns. `channel_assign` and `channel_transfer` refuse a member that answers the same request in a root
-task of its own: another task made it post the same answer again (#11082). The limit is eight automatic assignments per root request and, by default, two active assignments
+owner returns. `channel_assign` and `channel_transfer` refuse a member whose own root task for the same
+request is queued, running or waiting: another task made it post the same answer again (#11082). When
+that root task is completed, a call is refused too, and the refusal gives the member's answer and the id of
+that task, because the caller's packet leaves the answer out. A call with that id in `dependencies` starts
+a later step, such as a deploy after a merge (#36362). After the member has completed such a step, more
+steps need no id. The packet of the step tells the member not to write its earlier answer again. The limit is eight automatic assignments per root request and, by default, two active assignments
 per channel (`CHANNEL_PARALLEL_LIMIT`). A person who can chat with every member sets 1 to 8 for one
 channel in Channel settings > Agents at once (command `set-parallel-limit`, stored as
 `parallelLimit`). A higher limit starts queued work at once; a lower limit lets running work finish.
