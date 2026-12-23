@@ -371,17 +371,20 @@ const SELECTION_APPLIED_FUNCTION = `function() {
 const REDRAW_WAIT_MS = 500;
 const KEPT_OLD_TEXT_FUNCTION = `async function(old, typed) {
   const added = (${FLAT_TEXT})(typed);
-  const kept = () => {
-    const now = (${OWN_TEXT})(this);
-    if (added === '' || now === added) return false;
+  if (added === '') return false;
+  const joined = (now) => {
+    if (now === added) return false;
     if (now.length === old.length + added.length)
       for (let at = now.indexOf(added); at !== -1; at = now.indexOf(added, at + 1))
         if (now.slice(0, at) + now.slice(at + added.length) === old) return true;
     return now.length > old.length && now.includes(old) && !added.includes(old) && now.length - added.length > old.length / 2;
   };
-  for (const end = performance.now() + ${REDRAW_WAIT_MS}; kept(); await new Promise((resolve) => setTimeout(resolve, 25)))
-    if (performance.now() > end) return true;
-  return false;
+  for (const end = performance.now() + ${REDRAW_WAIT_MS}; ; await new Promise((resolve) => setTimeout(resolve, 25))) {
+    const now = (${OWN_TEXT})(this);
+    const notRedrawn = now === old && now !== added;
+    if (!notRedrawn && !joined(now)) return false;
+    if (performance.now() > end) return joined(now);
+  }
 }`;
 const PASTE_APPLY_WAIT_MS = 1000;
 const PASTE_HANDLER_WAIT_MS = 50;

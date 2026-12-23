@@ -3127,7 +3127,7 @@ const MODEL_EDITOR_SCRIPT = `(() => {
   const insert = (value) => {
     text = text.slice(0, caret[0]) + value + text.slice(caret[1]);
     caret = [caret[0] + value.length, caret[0] + value.length];
-    if (select === 'redraw') setTimeout(render, 100);
+    if (select.startsWith('redraw')) setTimeout(render, 100);
     else render();
   };
   render();
@@ -3183,6 +3183,14 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
     { ...model, ...replaced, name: "editor that takes its own select-all", select: "model" },
     { ...model, ...replaced, name: "editor that applies a selection late", select: "late" },
     { ...model, ...replaced, name: "editor that shows the new text late", select: "redraw" },
+    {
+      ...model,
+      ...kept,
+      name: "editor that ignores select-all and shows one insert late",
+      select: "redraw-ignored",
+      text: "新しい項目",
+      expectText: "old item新しい項目",
+    },
     { ...model, ...kept, name: "editor that ignores select-all", select: "none", expectText: "old itemnew item" },
     {
       ...model,
