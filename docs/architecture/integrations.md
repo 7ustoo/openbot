@@ -1228,11 +1228,12 @@ The extension is a remote client, so no new data channel is necessary:
   an exact text do not act. The host sends `snapshot` and `screenshot` instead and returns the page and
   the picture with the refusal, because a plain element has no ref and the agent needs its place for a
   point target. When Chrome refuses the read, the answer has the reason. A script step gets the refusal
-  only. The refusal tells the agent not to use the same text without `exact`. The extension first looks for a control with the exact name or text, then for a plain element with the
-  exact text, and prefers one with the pointer cursor. `type` and `select_option` prefer an exact match
-  that has a field of their kind. It never uses an element that only contains the text. Text inside a
-  control counts only on a line of its own, such as the title of a linked card. A text target without
-  `exact` works as before. `scripts/browser-extension-exact-text-e2e.ts` checks this in Chromium.
+  only. The refusal tells the agent not to use the same text without `exact`. The extension first looks
+  for a control with the exact name or text, then for a plain element with the exact text, and prefers
+  one with the pointer cursor. `type` and `select_option` prefer an exact match that has a field of their
+  kind. It never uses an element that only contains the text. Text inside a control counts only on a line
+  of its own, such as the title of a linked card. A text target without `exact` works as before.
+  `scripts/browser-extension-select-e2e.ts` checks this in Chromium.
 - **Fewer turns.** Each model turn costs more time than the command in Chrome, so the host saves
   turns with the released commands only. `open`, `navigate`
   and `wait_for` send a `snapshot` command after the action and return the page in the same call, as

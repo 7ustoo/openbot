@@ -7,6 +7,7 @@ import {
   CLIENT_BROWSER_CAPABILITY,
   CLIENT_BROWSER_ROUTES,
   type ClientBrowserCommand,
+  type ClientBrowserTarget,
   decodeClientBrowserPresence,
 } from "@openbot/contracts/team-protocol/client-browser-v1";
 import { chromium, type Worker } from "playwright-core";
@@ -101,13 +102,70 @@ const framed = Bun.serve({
     ),
 });
 const framedOrigin = `http://localhost:${framed.port}`;
+const EXACT_LABELS = `<h1>Email</h1><h2>Country</h2><label for="work">Email at work</label><input id="work"><label for="mail">Email</label><input id="mail"><input aria-label="Search all"><input aria-label="Search">
+<label>Country code <select><option>+1</option><option>+55</option></select></label><label for="land">Country</label><select id="land"><option>Canada</option><option>Brazil</option></select>`;
+const LONG_BUTTON = `<button onclick="hit('long')">帮我分析监控数据</button>`;
+const exact = { text: "监控", exact: true } as const;
+interface ExactCase {
+  body: string;
+  target: ClientBrowserTarget;
+  hits: string[];
+}
+const exactCases: Record<string, ExactCase> = {
+  roleTab: { body: `${LONG_BUTTON}<div role="tab" onclick="hit('tab')">监控</div>`, target: exact, hits: ["tab"] },
+  plainTab: { body: `${LONG_BUTTON}<div onclick="hit('tab')">监控</div>`, target: exact, hits: ["tab"] },
+  plainTabAfterTitle: {
+    body: `<h1 onclick="hit('title')">监控</h1>${LONG_BUTTON}<div style="cursor:pointer" onclick="hit('tab')">监控</div>`,
+    target: exact,
+    hits: ["tab"],
+  },
+  inlineBadge: {
+    body: `${LONG_BUTTON}<div role="tab" onclick="hit('tab')">监控 <b>3</b></div>`,
+    target: exact,
+    hits: [],
+  },
+  separateBadge: {
+    body: `${LONG_BUTTON}<div role="tab" style="display:flex" onclick="hit('tab')"><span>监控</span><b>3</b></div>`,
+    target: exact,
+    hits: ["tab"],
+  },
+  highlightedWord: {
+    body: `<button onclick="hit('long')">帮我分析<b>监控</b>数据</button>`,
+    target: exact,
+    hits: [],
+  },
+  noExact: { body: LONG_BUTTON, target: exact, hits: [] },
+  hiddenExact: { body: `${LONG_BUTTON}<div role="tab" style="display:none">监控</div>`, target: exact, hits: [] },
+  cardTitle: {
+    body: `<a href="#card" onclick="hit('card')"><h3>Weekly Report</h3><p>All numbers of the week</p></a>`,
+    target: { text: "weekly  report", exact: true },
+    hits: ["card"],
+  },
+  labelledIcon: {
+    body: `<button onclick="hit('all')">Close all</button><button aria-label="Close" onclick="hit('close')">×</button>`,
+    target: { text: "Close", exact: true },
+    hits: ["close"],
+  },
+  shownTextOfLabelled: {
+    body: `<button aria-label="Save this draft now" onclick="hit('save')">Save</button>`,
+    target: { text: "Save", exact: true },
+    hits: ["save"],
+  },
+  partialWithoutExact: { body: LONG_BUTTON, target: { text: "监控" }, hits: ["long"] },
+};
+const exactPage = (name: string) =>
+  html(
+    `<script>window.hits = []; window.hit = (name) => hits.push(name);</script>${exactCases[name]?.body ?? EXACT_LABELS}`,
+  );
 const top = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
   fetch: (request) =>
-    new URL(request.url).pathname === "/next"
-      ? html(`<title>Next ${run}</title><p>Next page</p>`)
-      : html(`<title>Form ${run}</title>
+    new URL(request.url).pathname.startsWith("/exact/")
+      ? exactPage(new URL(request.url).pathname.slice("/exact/".length))
+      : new URL(request.url).pathname === "/next"
+        ? html(`<title>Next ${run}</title><p>Next page</p>`)
+        : html(`<title>Form ${run}</title>
 <script>
   window.seen = [];
   addEventListener("input", (event) => seen.push("input:" + event.target.id + ":" + event.target.value));
@@ -199,8 +257,10 @@ try {
   report.posted = posted;
   assert.ok(isDynamicRecord(posted) && posted.route === CLIENT_BROWSER_ROUTES.presence && isDynamicRecord(posted.body));
   assert.ok(
-    decodeClientBrowserPresence(posted.body).commands?.includes("select"),
-    "The extension announces the select command to the server.",
+    ["select", "exact_text"].every((name) =>
+      decodeClientBrowserPresence(posted.body).commands?.some((command) => command === name),
+    ),
+    "The extension announces the select command and exact text to the server.",
   );
   await linkPage.close();
 
@@ -439,6 +499,56 @@ try {
 
   assert.match(await select("navigates", "#go", "Next page"), /Selected "Next page"\..*The tab is now at .*\/next\./);
   assert.equal(await page.title(), `Next ${run}`);
+
+  for (const [name, { target, hits }] of Object.entries(exactCases)) {
+    await page.goto(`${topUrl}exact/${name}`);
+    const answer = await command(`exact text: ${name}`, { kind: "click", tabId, target });
+    assert.deepEqual(await page.evaluate<unknown>("window.hits"), hits, `${name}: ${answer}`);
+    if (hits.length) assert.match(answer, /^Clicked /u, name);
+    else assert.match(answer, /^Error: No element has exactly the text/u, name);
+  }
+  await page.goto(`${topUrl}exact/labels`);
+  const exactly = (text: string): ClientBrowserTarget => ({ text, exact: true });
+  await command("exact text: type by label", {
+    kind: "type",
+    tabId,
+    target: exactly("Email"),
+    text: "ana@example.com",
+    submit: false,
+  });
+  await command("exact text: type by name", {
+    kind: "type",
+    tabId,
+    target: exactly("Search"),
+    text: "eggs",
+    submit: false,
+  });
+  await command("exact text: choose by label", {
+    kind: "select",
+    tabId,
+    target: exactly("Country"),
+    values: ["Brazil"],
+  });
+  assert.match(
+    await command("exact text: part of a label", {
+      kind: "select",
+      tabId,
+      target: exactly("Count"),
+      values: ["Brazil"],
+    }),
+    /^Error: No element has exactly the text "Count"/u,
+  );
+  assert.deepEqual(
+    await page
+      .locator("input, select")
+      .evaluateAll((fields) =>
+        fields.map((field) =>
+          field instanceof HTMLInputElement || field instanceof HTMLSelectElement ? field.value : null,
+        ),
+      ),
+    ["", "ana@example.com", "", "eggs", "+1", "Brazil"],
+    "An exact text finds only the field with that whole label or name.",
+  );
   report.passed = true;
 } finally {
   writeFileSync(resolve(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
