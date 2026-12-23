@@ -2,7 +2,7 @@ import { RequestError, type SessionUpdate } from "@agentclientprotocol/sdk";
 import { isFreeOpencodeModel } from "@openbot/contracts/ipc";
 import { type SourceMessages, sourceText, sourceTextValues } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
-import { type CauseCode, classifyFailure } from "@openbot/telemetry";
+import type { CauseCode } from "@openbot/telemetry";
 import { userErrorMessage } from "@openbot/user-errors";
 import {
   type AcpConnectionFailure,
@@ -344,6 +344,22 @@ function isOpenCodeNotFoundRequest(error: RequestError, textCause: CauseCode): b
   return textCause === "not_found" && isOpenCodeInvalidRequest(error);
 }
 
+const MISSING_ADDRESS =
+  /^(?:404:? )?(?:(?:the )?(?:requested )?(?:page|resource|route|path|url|endpoint) (?:was )?)?not found\b[.!]?(?:$|: \/)|^invalid url\b|^unknown request url\b|^cannot post \/|^no (?:matching )?route\b|^the api deployment for this resource does not exist\b/iu;
+
+const MISSING_MODEL =
+  /^(?:the )?(?:requested )?models?[:/ ]\s*\S+ (?:(?:is|was) not found|not found|does(?: not|n't) exist)\b|^model: \S+$|^(?:unknown|no such) model\b|^no endpoints found for \S/iu;
+
+function namesMissingModelOrAddress(error: RequestError, reason: string): boolean {
+  if (!isOpenCodeInvalidRequest(error) || !isRecord(error.data) || error.data.status !== 404) return false;
+  if (reason.startsWith("Provider request failed with HTTP 404 (")) return true;
+  const providerReason = reason.replace(OPENCODE_STATUS_PREFIX, "").trim();
+  return (
+    (MISSING_ADDRESS.test(providerReason) || MISSING_MODEL.test(providerReason)) &&
+    refusedSessionFailure("opencode", reason) === null
+  );
+}
+
 const NOT_FOUND_REASON_LIMIT = 100;
 
 function requestNotFound(detail: string, endpoint: AcpCustomEndpoint | null): string {
@@ -435,13 +451,7 @@ function openCodeRequestFailure(
       host: endpoint.host,
       detail: shownFailureDetail(redact(reason)),
     });
-  const textCause = classifyFailure(detail);
-  if (
-    !matched &&
-    isOpenCodeInvalidRequest(error) &&
-    (textCause === "not_found" || textCause === "model_not_found") &&
-    refusedSessionFailure("opencode", reason) === null
-  )
+  if (!matched && namesMissingModelOrAddress(error, reason))
     return requestNotFound(shownFailureDetail(redact(reason), NOT_FOUND_REASON_LIMIT), endpoint);
   const key =
     matched ??

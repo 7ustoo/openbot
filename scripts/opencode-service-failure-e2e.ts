@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { sourceText } from "@openbot/i18n/source";
+import { isCauseCode } from "@openbot/telemetry";
 import { Effect } from "effect";
 import { shownFailureDetail } from "../src/backend/acp-flavor";
 import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
@@ -43,7 +44,9 @@ interface ModelReport {
 }
 
 interface InvalidRequestReport {
+  status: number;
   reason: string;
+  newSession: boolean;
   error: string | null;
   causes: unknown[];
 }
@@ -109,11 +112,13 @@ async function turnWithModelRefusals(name: string, refusals: number, refusalMs: 
   };
 }
 
-async function runInvalidRequestTurn(name: string, reason: string): Promise<InvalidRequestReport> {
-  const executable = join(root, name, "bin", "opencode");
+async function runInvalidRequestTurn(status: number, reason: string): Promise<InvalidRequestReport> {
+  const folder = await mkdtemp(join(root, "opencode-invalid-request-"));
+  const executable = join(folder, "bin", "opencode");
   await installFakeAgent(executable, "opencode-service-failure", {
     FAKE_OPENCODE_ERROR_NAME: "provider.invalid-request",
     FAKE_OPENCODE_ERROR_MESSAGE: `Internal error: ${reason}`,
+    FAKE_OPENCODE_ERROR_STATUS: String(status),
   });
   const client = requireProviderDriver("opencode").createClient(
     { executable, version: "2.1.3", source: "managed" },
@@ -122,22 +127,18 @@ async function runInvalidRequestTurn(name: string, reason: string): Promise<Inva
   );
   clients.push(client);
   const causes: unknown[] = [];
+  let refusedRequest = false;
   client.on("notification", (notification: AppServerNotification) => {
-    if (notification.method === "error" && isRecord(notification.params)) causes.push(notification.params.causeCode);
+    if (notification.method !== "error" || !isRecord(notification.params)) return;
+    causes.push(notification.params.causeCode);
+    refusedRequest = notification.params.refusedRequest === true;
   });
   client.start();
-  const workspace = join(root, name, "workspace");
-  await mkdir(workspace, { recursive: true });
+  const workspace = join(folder, "workspace");
+  await mkdir(workspace);
   const { error } = await runTurn(client, await startThread(client, { cwd: workspace }));
-  return { reason, error, causes };
-}
-
-function assertNotFoundText({ reason, error }: InvalidRequestReport): void {
-  assert.equal(
-    error,
-    sourceText("error.provider.opencodeRequestNotFound", { detail: shownFailureDetail(reason, 100) }),
-    `A model request that the provider answers with "${reason}" shows plain text.`,
-  );
+  const newSession = refusedRequest || refusedSessionFailure("opencode", error ?? "") !== null;
+  return { status, reason, error, causes, newSession };
 }
 
 async function startWithActivationFailures(
@@ -328,29 +329,39 @@ try {
   );
   report.providerLock = { error: providerLockError };
 
-  const pageNotFound = await runInvalidRequestTurn(
-    "opencode-page-not-found",
-    "Provider request failed with HTTP 404: 404 page not found",
+  const missing = await Promise.all(
+    [
+      "Provider request failed with HTTP 404: 404 page not found",
+      "Provider request failed with HTTP 404 (POST https://models.example/v1/chat/completions)",
+      "Not Found",
+      "Resource not found",
+      "Invalid URL (POST /v1/chat/completions)",
+      'model "llama9" not found, try pulling it first',
+      "The model 'gpt-9.1' does not exist or you do not have access to it.",
+    ].map((reason) => runInvalidRequestTurn(404, reason)),
   );
-  assert.deepEqual(pageNotFound.causes, ["invalid_request"], "OpenCode's invalid-request cause stays for an HTTP 404.");
-  assert.ok(FAILOVER_CAUSES.has("invalid_request"), "An HTTP 404 from the model request starts a backup model.");
-  const modelNotFound = await runInvalidRequestTurn(
-    "opencode-model-not-found",
-    'Provider request failed with HTTP 404: model "llama9" not found',
-  );
-  assert.deepEqual(modelNotFound.causes, ["model_not_found"], "An HTTP 404 that names the model keeps its cause.");
-  assertNotFoundText(pageNotFound);
-  assertNotFoundText(modelNotFound);
-  const pinnedReasoning = await runInvalidRequestTurn(
-    "opencode-pinned-reasoning",
-    "Provider request failed with HTTP 404: No allowed providers are available for the selected model. Encrypted payloads can only be replayed to the endpoint that created them.",
-  );
-  assert.equal(
-    refusedSessionFailure("opencode", pinnedReasoning.error ?? ""),
-    sourceText("error.provider.pinnedReasoning", { provider: "OpenCode" }),
-    "An HTTP 404 for reasoning that OpenRouter pins to one endpoint still starts a new session.",
-  );
-  report.requestNotFound = [pageNotFound, modelNotFound, pinnedReasoning];
+  for (const { reason, error, causes, newSession } of missing) {
+    assert.equal(
+      error,
+      sourceText("error.provider.opencodeRequestNotFound", { detail: shownFailureDetail(reason, 100) }),
+      `An HTTP 404 with "${reason}" shows plain text.`,
+    );
+    assert.equal(newSession, false, `An HTTP 404 with "${reason}" is not sent again to the same address.`);
+    assert.ok(
+      causes.length === 1 && causes.every((cause) => isCauseCode(cause) && FAILOVER_CAUSES.has(cause)),
+      `An HTTP 404 with "${reason}" starts a backup model.`,
+    );
+  }
+  const refused = await Promise.all([
+    runInvalidRequestTurn(404, "Item with id 'rs_1' not found. Items are not persisted when store is set to false."),
+    runInvalidRequestTurn(404, "No endpoints found that support input audio"),
+    runInvalidRequestTurn(404, "Encrypted payloads can only be replayed to the endpoint that created them."),
+    runInvalidRequestTurn(400, "Encrypted reasoning for this model is not supported"),
+    runInvalidRequestTurn(400, "The model gpt-9 does not exist"),
+  ]);
+  for (const { status, reason, newSession } of refused)
+    assert.equal(newSession, true, `An HTTP ${status} with "${reason}" still starts a new session.`);
+  report.requestNotFound = [...missing, ...refused];
 
   report.slowPlugins = await startWithActivationFailures(
     "slow-plugins",
