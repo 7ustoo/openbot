@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import type { MessagingOrigin } from "../src/backend/mailbox-store";
@@ -509,11 +508,8 @@ try {
       .deliveries.some((delivery) => delivery.messageId === splitHandoff && delivery.status === "completed"),
   );
   pass(
-    "A completed request keeps its note until it has an answer, and a completed handoff does not",
-    isDeepStrictEqual(
-      mailbox.unfinishedTeammateNotes(split, splitNotes).map((entry) => entry.replyToMessageId),
-      [splitCount],
-    ),
+    "An answered request and a completed handoff need no note",
+    mailbox.unfinishedTeammateNotes(split, splitNotes).length === 0,
   );
   await runCauseEffect(agents.deleteAgent(split, "delete", true));
   pass(
@@ -538,6 +534,31 @@ try {
     await runCauseEffect(crashed.agents.initialize());
     await runCauseEffect(crashed.agents.readConversation(builder));
     const unfinished = crashed.mailbox.hasStartedDelivery(builder);
+    const silent = await runCauseEffect(
+      crashed.mailbox.enqueue({
+        sender: { kind: "agent", agentId: chief },
+        recipientAgentIds: [builder],
+        text: "Ask the others.",
+        replyToMessageId: null,
+        expectsReply: true,
+      }),
+    );
+    const silentId = silent.deliveries[0]?.id;
+    assert.ok(silentId);
+    const silentRequest = crashed.mailbox.getDelivery(silentId)?.delivery.messageId;
+    assert.ok(silentRequest);
+    const silentNotes = crashed.mailbox.deletedTeammateNotes(
+      { id: builder, name: "Builder" },
+      [silentRequest],
+      () => true,
+    );
+    await runCauseEffect(crashed.mailbox.markStarting(silentId));
+    await runCauseEffect(crashed.mailbox.markRunning(silentId, "turn-silent"));
+    await runCauseEffect(crashed.mailbox.markTerminal(silentId, "completed"));
+    pass(
+      "A request that completed with no answer keeps its note",
+      silentNotes.length === 1 && crashed.mailbox.unfinishedTeammateNotes(builder, silentNotes).length === 1,
+    );
     const crashedAt = Date.now();
     const crashedDelete = await refusal(runCauseEffect(crashed.agents.deleteAgent(builder, "delete", true)));
     const crashedMs = Date.now() - crashedAt;

@@ -2669,6 +2669,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               ),
             );
         },
+        continuationsSettled: (agentId, deliveryIds) =>
+          Effect.forEach(
+            deliveryIds,
+            (deliveryId) =>
+              this.#turn
+                .relayUncontinuedAcknowledgement(agentId, deliveryId)
+                .pipe(
+                  Effect.catch((failure) =>
+                    Effect.sync(() => this.#emitError("failed_request_answer_failed", failure, agentId)),
+                  ),
+                ),
+            { discard: true },
+          ),
         turnRestarting: (turnId) => this.#turn.forgetEnded(turnId),
         stopNote: (threadId) => this.#turn.stopNote(threadId),
         runsAgainAfterEmptyAnswer: (deliveryId) => this.#turn.runsAgainAfterEmptyAnswer(deliveryId),
@@ -7449,10 +7462,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #sendDeletedTeammateNotes(agentId: string, notes: readonly DeletedTeammateNote[]): Effect.Effect<void> {
     return Effect.forEach(
-      notes.filter(
-        ({ recipientAgentIds: [requesterId], replyToMessageId }) =>
-          this.#store.has(requesterId) && !this.#mailbox.hasReplyFrom(agentId, replyToMessageId),
-      ),
+      notes.filter(({ recipientAgentIds: [requesterId] }) => this.#store.has(requesterId)),
       ({ taskId, ...note }) =>
         this.#mailbox.enqueue(taskId && this.#tasks.threadId(taskId) !== null ? { ...note, taskId } : note).pipe(
           Effect.match({
@@ -7935,10 +7945,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #removalMayWait(provider: AgentProvider, accountId: string): boolean {
     return (
       accountId !== DEFAULT_PROVIDER_ACCOUNT_ID &&
-      accountId !== CLAUDE_API_KEY_ACCOUNT_ID &&
+      !this.#hasSavedKeyFor(provider, accountId) &&
       this.#providers.hasProviderAccount(provider, accountId) &&
       this.#providerAccountBusy(provider, accountId)
     );
+  }
+
+  #hasSavedKeyFor(provider: AgentProvider, accountId: string): boolean {
+    return provider === "claude" && accountId === CLAUDE_API_KEY_ACCOUNT_ID && this.#providers.hasProviderKey(provider);
   }
 
   #agentsOnProviderAccount(provider: AgentProvider, accountId: string): AgentSummary[] {
@@ -8075,13 +8089,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const removeIfIdle = this.#endpoints.runExclusive(() =>
       Effect.gen({ self: this }, function* () {
         if (!this.#providers.hasProviderAccount(provider, accountId)) return true;
+        if (this.#hasSavedKeyFor(provider, accountId)) return true;
         if (this.#providerAccountBusy(provider, accountId)) return false;
         yield* this.#removeIdleProviderAccount(provider, accountId);
         return true;
       }),
     );
     const removeWhenIdle = Effect.suspend(() =>
-      this.#providers.hasProviderAccount(provider, accountId) && this.#providerAccountBusy(provider, accountId)
+      this.#providers.hasProviderAccount(provider, accountId) &&
+      !this.#hasSavedKeyFor(provider, accountId) &&
+      this.#providerAccountBusy(provider, accountId)
         ? Effect.succeed(false)
         : removeIfIdle,
     );
@@ -8253,13 +8270,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return Effect.suspend(() => {
       if (provider !== "claude" || !this.#providers.hasProviderAccount(provider, CLAUDE_API_KEY_ACCOUNT_ID))
         return Effect.void;
-      if (this.#isProviderBusy(provider))
+      if (this.#isProviderBusy(provider)) {
+        if (this.#providers.keyChangesDuringTurns(provider)) return Effect.void;
         return Effect.fail(
           new AgentLifecycleFailed({
             operation: "changeProviderCredential",
             cause: new Error(sourceText("error.provider.cliBusyRetry", { provider: providerLabel(provider) })),
           }),
         );
+      }
       return this.removeProviderAccount(provider, CLAUDE_API_KEY_ACCOUNT_ID);
     }).pipe(Effect.andThen(this.changeProviderCredential(provider, clear)));
   }

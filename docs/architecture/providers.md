@@ -749,6 +749,12 @@ it, and the thread then compacts as before.
   copy as the active provider session. The source transcript stays unchanged. The history reader maps
   `forkedFrom` entries back to their source ids, so items are not repeated.
 
+Claude Code keeps the skills that an agent opened in the memory of its process, and adds their text
+again after a compaction. A new process, after an idle release or for the background copy, does not
+know the skills that an earlier process opened. A `SessionStart` hook (`src/backend/claude-lost-skills.ts`)
+reads their names from the transcript after a compaction and tells the agent to open them again. It
+leaves out the skills that Claude Code restores itself.
+
 The design uses Hermes's on-demand discovery, stable instruction ordering, and bounded local
 history recall as references. OpenBot retains each native provider's session and compaction rules.
 
@@ -1230,6 +1236,8 @@ user saves or removes a key. The store writes a change to disk before it changes
 failed write changes neither. `ProviderRuntime.changeProviderCredential` applies a key change inside
 the provider's serialized connection command. It refuses a provider that is running a turn, holds
 deliveries while it writes, and reports success only after a new process runs with the new key.
+Claude is the exception: its key also changes during turns, with no hold
+([`claude-api-key-v1`](servers.md)).
 
 OpenCode reports OpenCode Zen and OpenCode Go as a single catalog, on the separate endpoints
 `opencode.ai/zen/v1` and `opencode.ai/zen/go/v1`, and OpenBot supports only Go. The saved key goes
@@ -1325,6 +1333,12 @@ there; OpenCode 2 copies it into the `credential` table once. A 401 or 403 tries
 answers 403 for a key with no Go subscription. The
 database is opened read-only with a 100 ms busy timeout, because Effect cannot interrupt a blocked
 SQLite call. `scripts/opencode-go-usage-e2e.ts` covers it.
+The OpenCode Go, Cursor and Kimi usage requests run in the OpenBot process, not in the CLI, and Node's
+`fetch` ignores the proxy variables that the CLI obeys. So behind a proxy chat worked and the usage row
+showed that it could not read usage (#26974). `withUsageFetch` (`src/backend/usage-fetch.ts`) sends them
+through the proxy of the app environment, with the dispatcher and the rules of the API key checks
+(`proxyDispatcher` in `src/backend/provider-api-key-checks.ts`). With no proxy for the request, it is the
+plain `fetch` as before.
 
 `PREFERRED_MODEL_ORDER` (in the same file) reorders that catalog, because a provider with no
 `defaultProviderModel` runs the first model of its list and OpenCode reports the third-party

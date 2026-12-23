@@ -580,11 +580,7 @@ import { ServerSetupPage } from "./server-setup-page";
 import { ServerSharedInstructionsPreferenceStore } from "./server-shared-instructions-preference-store";
 import { SERVER_TIMEZONE_PREFERENCE_FILE, ServerTimezonePreferenceStore } from "./server-timezone-preference-store";
 import { SERVER_USAGE_PATH, ServerUsageReporter } from "./server-usage-reporter";
-import {
-  configureApplicationProtocol,
-  configureAttachmentProtocol,
-  configureServerLogoProtocols,
-} from "./session-configuration";
+import { configureAttachmentProtocol, configureServerLogoProtocols } from "./session-configuration";
 import { sessionFetch } from "./session-fetch";
 import { readSetupState, startupDatabaseState, writeSetupState } from "./setup-store";
 import { OWNER_PIN_KEY, SidebarPinStore, sidebarPinKeyForPerson } from "./sidebar-pin-store";
@@ -1688,6 +1684,13 @@ export async function createApplicationServices({
     mainWindow.removeListener("blur", stopProfileTimer);
     centralAuth.stopProfileRefresh();
   });
+  const bundledPluginServers = Effect.runPromise(
+    loadCatalogPluginServers(
+      app.isPackaged
+        ? join(process.resourcesPath, "plugin-catalog")
+        : resolve(__dirname, "../../resources/plugin-catalog"),
+    ),
+  );
   const agentDefaults = createAgentDefaultsPreferenceStore(
     join(app.getPath("userData"), AGENT_DEFAULTS_PREFERENCE_FILE),
   );
@@ -1862,7 +1865,6 @@ export async function createApplicationServices({
   await runCauseEffect(workflowFolders.initialize());
   const mailbox = new MailboxStore(workspaceData, store.sharedRoot, store.database);
   await runCauseEffect(mailbox.initialize());
-  configureApplicationProtocol();
   const developmentUrl = process.env.ELECTRON_RENDERER_URL;
   const teamWebRtcBridge = new TeamWebRtcBridge({
     developmentUrl: developmentUrl ?? null,
@@ -2746,16 +2748,7 @@ export async function createApplicationServices({
   await Effect.runPromise(agentApiKeys.syncVault().pipe(Effect.ignore));
   let workflowTriggers: WorkflowTriggers | null = null;
   const pluginCatalog = new PluginCatalogService({
-    bundled: [
-      ...(await Effect.runPromise(
-        loadCatalogPluginServers(
-          app.isPackaged
-            ? join(process.resourcesPath, "plugin-catalog")
-            : resolve(__dirname, "../../resources/plugin-catalog"),
-        ),
-      )),
-      ...catalogPluginServersOf(OUTLOOK_MCP_PLUGINS),
-    ],
+    bundled: [...(await bundledPluginServers), ...catalogPluginServersOf(OUTLOOK_MCP_PLUGINS)],
     resolveApiUrl: (path) => centralAuth.resolveApiUrl(path),
   });
   const pluginCatalogRefresh = Effect.runFork(pluginCatalog.refreshLoop());

@@ -14,6 +14,7 @@ import {
   getRecord,
   getString,
 } from "./protocol";
+import { type UsageFetch, withUsageFetch } from "./usage-fetch";
 
 const OPENCODE_GO_USAGE_URL = "https://opencode.ai/zen/go/v1/usage";
 
@@ -464,14 +465,20 @@ function goUsageHeaders(credential: GoUsageCredential): Record<string, string> {
   return credential.workspace ? { ...authorization, "x-opencode-org-id": credential.workspace } : authorization;
 }
 
-const readGoUsage = Effect.fn("OpenCode.readGoUsageWithKey")(function* (credential: GoUsageCredential) {
+const readGoUsage = (credential: GoUsageCredential) =>
+  withUsageFetch(OPENCODE_GO_USAGE_URL, (fetch) => requestGoUsage(credential, fetch));
+
+const requestGoUsage = Effect.fn("OpenCode.readGoUsageWithKey")(function* (
+  credential: GoUsageCredential,
+  fetch: UsageFetch,
+) {
   return yield* Effect.acquireUseRelease(
     Effect.sync(() => new AbortController()),
     (controller) =>
       Effect.gen(function* () {
         const response = yield* Effect.tryPromise({
           try: () =>
-            fetch(OPENCODE_GO_USAGE_URL, {
+            fetch({
               headers: goUsageHeaders(credential),
               signal: AbortSignal.any([controller.signal, AbortSignal.timeout(OPENCODE_GO_USAGE_TIMEOUT_MS)]),
             }),

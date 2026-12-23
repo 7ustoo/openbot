@@ -128,6 +128,7 @@ export interface AcpFlavor {
   planLimit?(error: unknown): boolean;
   continuesAfterWork?(error: unknown): boolean;
   refusedRequest?(error: unknown, message: string, detail: string): boolean;
+  keepsFailureCause?(error: RequestError, textCause: CauseCode): boolean;
   failureReport?: RegExp;
   failureFromReply?(
     answer: string,
@@ -277,6 +278,7 @@ export interface AcpFlavor {
   planUsedUpChunk?: RegExp;
   connectionLostChunk?: RegExp;
   emptyReplyChunk?: RegExp;
+  stallCancelNotice?: RegExp;
   replyReasoningBlock?: RegExp;
   modelLimitChunk?: RegExp;
   approvedEditSweep?: RegExp;
@@ -635,6 +637,8 @@ function hermesSessionNotFound(error: RequestError): boolean | null {
 
 const HERMES_EMPTY_REPLY_NOTICE = /^\s*⚠[^\n]*`continue`[^\n]*\/model[^\n]*\s*$/u;
 
+const HERMES_INTERRUPTED_NOTICE = /^\s*⚠[^\n]*\/stop[^\n]*\s*$/u;
+
 const HERMES_REPLY_REASONING_BLOCK =
   /^(?:💭 \*\*[^\n]*\*\*\n```\n[\s\S]*?\n```|> 💭 \*\*[^\n]*\*\*(?:\n>(?: [^\n]*)?)*|-# 💭 [^\n]*(?:\n-#(?: [^\n]*)?)*)\n\n(?=[ \t]*\S)/u;
 
@@ -671,6 +675,7 @@ export const HERMES_ACP_FLAVOR: AcpFlavor = {
   failureReport: HERMES_FAILURE_SUMMARY,
   failureFromReply: hermesReportedFailure,
   emptyReplyChunk: HERMES_EMPTY_REPLY_NOTICE,
+  stallCancelNotice: HERMES_INTERRUPTED_NOTICE,
   replyReasoningBlock: HERMES_REPLY_REASONING_BLOCK,
   catalogAsMcpTools: true,
   quietAnswerMarker: true,
@@ -977,6 +982,7 @@ const CUSTOM_HERMES_FLAVOR: AcpFlavor = {
   failureFromReply: (answer, response, redact) =>
     customReportedFailure(answer, response, redact) ?? hermesReportedFailure(answer, response, redact),
   emptyReplyChunk: HERMES_EMPTY_REPLY_NOTICE,
+  stallCancelNotice: HERMES_INTERRUPTED_NOTICE,
   replyReasoningBlock: HERMES_REPLY_REASONING_BLOCK,
   catalogAsMcpTools: true,
   quietAnswerMarker: true,

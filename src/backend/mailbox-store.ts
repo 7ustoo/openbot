@@ -39,6 +39,7 @@ import { QueueEditRejectedError } from "@openbot/contracts/team-protocol/queue-e
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { Effect, Result, Schema } from "effect";
+import { onlyAcknowledgesRequest } from "./agent/plan-continuation";
 import { isRoutineRunOutcome, type RoutineRunOutcome } from "./agent/routine-run-outcome";
 import {
   AttachmentFiles,
@@ -1259,9 +1260,14 @@ export class MailboxStore {
     const kept = this.#taskRequestDeliveries();
     const answered = this.#answeredKeys();
     kept.requests = kept.requests.filter(
-      ({ delivery, message }) => !answered.has(`${message.id}:${delivery.recipientAgentId}`),
+      ({ delivery, message }) =>
+        !answered.has(`${message.id}:${delivery.recipientAgentId}`) ||
+        (isActiveDelivery(delivery)
+          ? this.onlyAcknowledged(delivery.recipientAgentId, message.id)
+          : !this.hasResultFrom(delivery.recipientAgentId, message.id)),
     );
     return kept.requests.flatMap(({ delivery, message }): AwaitedThreadCandidate[] => {
+      if (this.hasResultFrom(delivery.recipientAgentId, message.id)) return [];
       const completed = delivery.status === "completed";
       const status = completed
         ? "running"
@@ -1644,7 +1650,7 @@ export class MailboxStore {
       (delivery) =>
         delivery.status !== "queued" &&
         this.#awaitsTeammateDelivery(agentId, taskId, delivery, messages) &&
-        !this.hasReplyFrom(delivery.recipientAgentId, delivery.messageId),
+        !this.hasResultFrom(delivery.recipientAgentId, delivery.messageId),
     );
   }
 
@@ -1767,7 +1773,7 @@ export class MailboxStore {
       channelId === undefined &&
       isRequest(delivery) &&
       this.expectsReply(delivery.messageId) &&
-      !this.hasReplyFrom(agentId, delivery.messageId)
+      !this.hasResultFrom(agentId, delivery.messageId)
         ? [delivery.messageId]
         : [],
     );
@@ -1782,7 +1788,7 @@ export class MailboxStore {
   }
 
   openRequestsHeldByTask(agentId: string, taskId: string): string[] {
-    return this.requestsHeldByTask(agentId, taskId).filter((requestId) => !this.hasReplyFrom(agentId, requestId));
+    return this.requestsHeldByTask(agentId, taskId).filter((requestId) => !this.hasResultFrom(agentId, requestId));
   }
 
   requestsLeftByTask(agentId: string, taskId: string): string[] {
@@ -1839,7 +1845,7 @@ export class MailboxStore {
     const taskIds = [...(holders.get(`${agentId}:${requestId}`) ?? [])].filter((taskId) => !exceptTaskIds.has(taskId));
     return (
       taskIds.length > 0 &&
-      !this.hasReplyFrom(agentId, requestId) &&
+      !this.hasResultFrom(agentId, requestId) &&
       taskIds.some((taskId) => this.taskStillWorks(agentId, taskId))
     );
   }
@@ -2728,10 +2734,14 @@ export class MailboxStore {
     if (!next || !waitsForPlanContinuation(next)) return [];
     const messages = this.#messagesById();
     const lane = this.#laneOf(next, messages);
+    const lastTurnId = next.planContinuation?.turnIds.at(-1);
     return this.#contexts(
       this.#queuedFor(next.recipientAgentId).filter(
         (candidate) =>
-          candidate.id !== next.id && waitsForPlanContinuation(candidate) && this.#laneOf(candidate, messages) === lane,
+          candidate.id !== next.id &&
+          waitsForPlanContinuation(candidate) &&
+          candidate.planContinuation?.turnIds.at(-1) === lastTurnId &&
+          this.#laneOf(candidate, messages) === lane,
       ),
     );
   }
@@ -3472,6 +3482,31 @@ export class MailboxStore {
     return this.#keptAgentReplyKeys.index.has(`${messageId}:${agentId}`);
   }
 
+  hasResultFrom(agentId: string, messageId: string): boolean {
+    return this.hasReplyFrom(agentId, messageId) && !this.#continuesAfterAcknowledgement(agentId, messageId);
+  }
+
+  #continuesAfterAcknowledgement(agentId: string, messageId: string): boolean {
+    return (
+      this.#state.deliveries.some(
+        (delivery) =>
+          delivery.messageId === messageId &&
+          delivery.recipientAgentId === agentId &&
+          delivery.planContinuation !== undefined,
+      ) && this.onlyAcknowledged(agentId, messageId)
+    );
+  }
+
+  onlyAcknowledged(agentId: string, messageId: string): boolean {
+    return this.#state.messages.every(
+      (message) =>
+        message.replyToMessageId !== messageId ||
+        message.sender.kind !== "agent" ||
+        message.sender.agentId !== agentId ||
+        isAcknowledgement(message),
+    );
+  }
+
   isFirstRequestSinceAsked(agentId: string, teammateId: string, messageId: string): boolean {
     const directRequest = (message: StoredMessage, senderId: string, recipientId: string) =>
       message.sender.kind === "agent" &&
@@ -3529,7 +3564,8 @@ export class MailboxStore {
         answer !== undefined &&
         isAnswer(answer) &&
         !failedRequestNotes.has(answer.id) &&
-        answersSameRequest(answer, reply)
+        answersSameRequest(answer, reply) &&
+        !isAcknowledgement(answer)
       );
     });
   }
@@ -3566,7 +3602,7 @@ export class MailboxStore {
       !originAgentId ||
       originAgentId === teammateId ||
       (request.expectsReply === false && !tellsHandoff) ||
-      this.hasReplyFrom(teammateId, request.id)
+      this.hasResultFrom(teammateId, request.id)
       ? null
       : requesterId;
   }
@@ -3605,13 +3641,14 @@ export class MailboxStore {
   }
 
   unfinishedTeammateNotes(agentId: string, notes: readonly DeletedTeammateNote[]): DeletedTeammateNote[] {
-    return notes.filter(
-      ({ replyToMessageId: requestId }) =>
-        this.#messageById(requestId)?.expectsReply !== false ||
-        !this.#deliveriesOfMessage(requestId).some(
+    return notes.filter(({ replyToMessageId: requestId }) => {
+      const completedHandoff =
+        this.#messageById(requestId)?.expectsReply === false &&
+        this.#deliveriesOfMessage(requestId).some(
           ({ recipientAgentId, status }) => recipientAgentId === agentId && status === "completed",
-        ),
-    );
+        );
+      return !completedHandoff && !this.hasResultFrom(agentId, requestId);
+    });
   }
 
   hasSentResultFor(deliveryId: string): boolean {
@@ -3950,6 +3987,7 @@ export class MailboxStore {
     const request = this.#messagesById().get(delivery.messageId);
     if (request?.sender.kind !== "agent" || request.channelId) return false;
     if (!this.#answeredKeys().has(`${request.id}:${delivery.recipientAgentId}`)) return false;
+    if (this.#continuesAfterAcknowledgement(delivery.recipientAgentId, request.id)) return false;
     return !isPlainHandoff(request) || this.#answeredBesideFailedNote(request.id, delivery.recipientAgentId);
   }
 
@@ -6063,6 +6101,10 @@ function isChatMessageFromPerson(message: StoredMessage): boolean {
     message.messaging === undefined &&
     message.messagingReturn === undefined
   );
+}
+
+function isAcknowledgement(message: StoredMessage): boolean {
+  return message.expectsReply === false && message.attachments.length === 0 && onlyAcknowledgesRequest(message.text);
 }
 
 function isPlainHandoff(message: StoredMessage): boolean {
