@@ -157,7 +157,9 @@ function inlineTokens(nodes: readonly HtmlNode[], line: { open: boolean }, inLin
         return raw.trim() ? [{ type: "del", raw, text: raw, tokens }] : tokens;
       case "a":
         if (node.href === undefined) return tokens;
-        return [linkToken(node.href, raw.trim() ? tokens : [literal(node.href)])];
+        if (raw.trim()) return [linkToken(node.href, tokens)];
+        line.open = true;
+        return [linkToken(node.href, [literal(node.href)])];
       default:
         return tokens;
     }
@@ -236,5 +238,5 @@ export function formattedHtmlBlocks(tokens: Token[]): Token[] {
     if (!root) return tokens;
     formatted.push(...blockTokens(root.children));
   }
-  return formatted.some((token) => token.type !== "space" && token.type !== "def") ? formatted : tokens;
+  return formatted;
 }
