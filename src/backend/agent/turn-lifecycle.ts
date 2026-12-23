@@ -235,6 +235,7 @@ function modelAtCapacity(error: DynamicRecord | null, details: string | null): b
   return error?.codexErrorInfo === "serverOverloaded" || (details !== null && MODEL_AT_CAPACITY.test(details));
 }
 
+const RETRY_COUNTS = /\b(\d+)\/(\d+)\s*$/u;
 const REQUEST_TIMEOUT = /\b(?:request|idle)[ _]time-?out\b/iu;
 const SERVER_FAILED = /\b(?:an error occurred while processing your request|response\.failed event received)\b/iu;
 const STREAM_ERROR_PREFIX = /^stream disconnected before completion: /iu;
@@ -255,6 +256,24 @@ function retryNotice(cause: CauseCode) {
       return "error.backend.providerRetryingSignIn";
     default:
       return "error.backend.providerRetrying";
+  }
+}
+
+function retryStatus(cause: CauseCode, provider: string, retry: TurnRetryWait | null): string {
+  const counts = retry && { provider, attempt: retry.attempt, maxAttempts: retry.maxAttempts };
+  switch (cause) {
+    case "network":
+      return counts
+        ? sourceText("status.provider.retryUnreachable", counts)
+        : sourceText("status.provider.retryUnreachableAgain", { provider });
+    case "timeout":
+    case "rate_limit":
+    case "provider_unavailable":
+      return counts
+        ? sourceText("status.provider.retryServerError", counts)
+        : sourceText("status.provider.retryServerErrorAgain", { provider });
+    default:
+      return sourceText("status.provider.retryNow", { provider });
   }
 }
 
@@ -579,6 +598,11 @@ export interface TurnTiming {
 
 const TURN_TIMING_LIMIT = 64;
 
+const MODEL_ANSWERED_METHODS: ReadonlySet<string> = new Set([
+  "item/commandExecution/terminalInteraction",
+  "thread/tokenUsage/updated",
+]);
+
 const STREAMING_DELTA_METHODS: ReadonlySet<string> = new Set([
   "item/reasoning/summaryTextDelta",
   "item/reasoning/textDelta",
@@ -672,6 +696,7 @@ interface RunningTurn {
   ownFailureAt: number | null;
   credentialReplaced?: true;
   unprompted: boolean;
+  openRetry?: { startedAt: number; detail: string; wait: TurnRetryWait | null };
   reports: Map<string, string>;
   continues: readonly string[];
   taskReports: Map<string, string[]>;
@@ -2799,6 +2824,7 @@ export class TurnLifecycle {
     this.#retryNotices.delete(turnId);
     this.#itemTurns.set(itemId, turnId);
     const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
+    this.#clearRetryWait(agentId, threadId, turnId);
     const snapshot = this.#conversation.ensureSnapshot(agentId, publicThreadId);
     const held = this.#heldQuietAnswers.get(turnId)?.get(itemId)?.message;
     let message = held ?? snapshot.messages.find((candidate) => candidate.id === itemId);
@@ -2946,6 +2972,8 @@ export class TurnLifecycle {
     }
     if (threadId && !agentId && notification.method === "thread/tokenUsage/updated")
       this.#collectCodexChildUsage(threadId, params, source);
+    if (threadId && agentId && MODEL_ANSWERED_METHODS.has(notification.method))
+      this.#clearRetryWait(agentId, threadId, getString(params, "turnId") ?? "");
 
     switch (notification.method) {
       case "account/login/completed": {
@@ -3508,6 +3536,7 @@ export class TurnLifecycle {
             details ?? message,
             modelAtCapacity(error, details) ? CAPACITY_CAUSE : retryCause(error, details ?? message),
             modelAtCapacity(error, details),
+            message,
           );
           return;
         }
@@ -3956,6 +3985,7 @@ export class TurnLifecycle {
     message: string,
     causeCode: CauseCode,
     atCapacity: boolean,
+    retryText: string,
   ): void {
     if (!agentId || !threadId || !turnId || !this.#runningTurns.has(turnId)) return;
     if (this.#failoverTurns.get(turnId)?.movesToBackup) return;
@@ -3974,6 +4004,7 @@ export class TurnLifecycle {
       this.#capacityNotices.add(turnId);
       if (this.#movesToBackupAtCapacity(agentId, threadId, turnId, provider, message)) return;
     } else {
+      this.#showRetryWait(agentId, threadId, turnId, provider, retryText, causeCode);
       if (attempts < RETRY_NOTICE_ATTEMPTS || this.#retryNotices.has(turnId)) return;
       this.#retryNotices.add(turnId);
     }
@@ -3998,6 +4029,48 @@ export class TurnLifecycle {
         severity: "warning",
         causeCode,
       },
+    );
+  }
+
+  #showRetryWait(
+    agentId: string,
+    threadId: string,
+    turnId: string,
+    provider: AgentClient["provider"],
+    retryText: string,
+    causeCode: CauseCode,
+  ): void {
+    const running = this.#runningTurns.get(turnId);
+    if (!running) return;
+    const now = Date.now();
+    const startedAt = running.openRetry?.startedAt ?? now;
+    const counts = RETRY_COUNTS.exec(retryText);
+    const wait = counts
+      ? { attempt: Number(counts[1]), maxAttempts: Number(counts[2]), nextAttemptAt: now, startedAt }
+      : null;
+    const retry = wait && isTurnRetryWait(wait) ? wait : null;
+    const detail = retryStatus(causeCode, agentProviderName(provider), retry);
+    this.#emitTurnProgress(
+      agentId,
+      this.#conversation.publicThreadId(agentId, threadId),
+      turnId,
+      detail,
+      null,
+      null,
+      retry,
+    );
+    running.openRetry = { startedAt, detail, wait: retry };
+  }
+
+  #clearRetryWait(agentId: string, threadId: string, turnId: string): void {
+    const running = this.#runningTurns.get(turnId);
+    if (!running?.openRetry) return;
+    delete running.openRetry;
+    this.#emitTurnProgress(
+      agentId,
+      this.#conversation.publicThreadId(agentId, threadId),
+      turnId,
+      sourceText("status.provider.retryRecovered", { provider: agentProviderName(running.client.provider) }),
     );
   }
 
@@ -6187,6 +6260,7 @@ export class TurnLifecycle {
     if (item.type === "userMessage") this.#retriedAnswers.delete(turnId);
     const usage = completed ? toolUsage(item) : null;
     if (usage) this.#hooks.emitToolUsage({ ...usage, agentId, turnId });
+    if (!completed && item.type !== "userMessage") this.#clearRetryWait(agentId, threadId, turnId);
     if (yield* this.#images.handleItem(agentId, threadId, turnId, item, completed)) return;
     const toolProgress = toolProgressText(item, completed);
     const running = this.#runningTurns.get(turnId);
@@ -6202,26 +6276,14 @@ export class TurnLifecycle {
     }
     const failure = completed ? toolFailureText(item, (text) => this.#hooks.redactMcp(text)) : null;
     this.#observeTraceStep(turnId, item, { completed, toolProgress, failure });
-    if (toolProgress) {
-      const activity = toolActivity(item, completed);
-      this.#emitTurnProgress(
-        agentId,
-        this.#conversation.publicThreadId(agentId, threadId),
-        turnId,
-        toolProgress,
-        activity,
-        failure,
-      );
-      return;
-    }
-    if (lastToolClosed) {
-      this.#emitTurnProgress(
-        agentId,
-        this.#conversation.publicThreadId(agentId, threadId),
-        turnId,
-        sourceText("status.agent.toolResultReviewing"),
-        "reviewing",
-      );
+    const progress = toolProgress ?? (lastToolClosed ? sourceText("status.agent.toolResultReviewing") : null);
+    if (progress) {
+      const activity = toolProgress ? toolActivity(item, completed) : "reviewing";
+      const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
+      const openRetry = running?.openRetry;
+      const error = toolProgress ? failure : null;
+      this.#emitTurnProgress(agentId, publicThreadId, turnId, progress, activity, error, openRetry?.wait);
+      if (openRetry && !openRetry.wait) this.#emitTurnProgress(agentId, publicThreadId, turnId, openRetry.detail);
       return;
     }
     if (completed && item.type !== "agentMessage" && isString(item.id)) {
