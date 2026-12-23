@@ -609,6 +609,16 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   default) with no activity. That unload ends the thread's unified exec processes and its MCP servers.
   An agent delete sends `thread/archive` after the unsubscribe: Codex ends the thread before it answers,
   so Windows can remove the workspace (#6266).
+- An idle Claude or Codex session keeps its connection to the model. After a VPN or Wi-Fi change that
+  connection is dead, and the CLI finds this only after about 5 minutes. `SessionConnection`
+  (`src/backend/session-connection.ts`) keeps the local network of the last completed turn. Before the next
+  turn, `ThreadLifecycle.ensureThread` compares it with the network now. When the old outgoing address is gone,
+  or when a tunnel starts or ends, it closes the idle session, and the turn resumes it on a new connection. A
+  session with a turn, a subagent or background work stays open. An added network card does not close a
+  session. The check asks the system for its route with a UDP `connect`, which sends no packet. Windows compares
+  only the list of IPv4 addresses, so it does not see a VPN that starts. A change of only the IPv6 address, or a
+  change during a turn, is not seen. `bun scripts/network-change-session-e2e.ts` checks both CLIs on Linux in
+  private network namespaces.
 - Codex keeps the commands of a turn after `turn/interrupt`. So the Stop of a chat turn (`AgentService.interrupt`:
   the Stop button, and a stop from a routine, channel or chat app) and "Stop all agents" also end the commands
   that the stopped turn started, and those of the subagent turns that this Stop interrupted
