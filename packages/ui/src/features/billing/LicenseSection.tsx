@@ -880,6 +880,7 @@ function ChangePlanDialog(props: {
   const [interval, setInterval] = createSignal<BillingInterval>(
     untrack(() => (toTeam() ? licensePlanOf(props.license).interval : "year")),
   );
+  const samePeriod = () => toTeam() && interval() === licensePlanOf(props.license).interval;
   const [users, setUsers] = createSignal(untrack(() => Math.max(props.license.users, props.minimum)));
   const plan = (): LicensePlan => ({ tier: "team", interval: interval(), bundle: licensePlanOf(props.license).bundle });
   return (
@@ -930,7 +931,7 @@ function ChangePlanDialog(props: {
           withCredits={props.license.status === "active"}
         />
         <Text variant="caption" tone="muted">
-          {toTeam() ? t("billing.license.plan.chargeUnpaid") : t("billing.license.plan.charge")}
+          {samePeriod() ? t("billing.license.plan.chargeUnpaid") : t("billing.license.plan.charge")}
         </Text>
       </div>
     </ConfirmDialog>

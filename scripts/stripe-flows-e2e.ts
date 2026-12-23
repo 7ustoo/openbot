@@ -3807,8 +3807,7 @@ const scenarios: Record<Scenario, (account: Account) => Promise<void>> = {
       isPlan(year, TEAM_YEAR, 2, beforeYear + 1) &&
         year.invoices[0]?.status === "paid" &&
         year.invoices[0].amount > 0 &&
-        year.invoices[0].amount <
-          licensePeriodAmount(TEAM_YEAR, 2, "eur") - licensePeriodAmount(STARTER_MONTH, 1, "eur"),
+        year.invoices[0].amount < licensePeriodAmount(TEAM_YEAR, 2, "eur") - licensePeriodAmount(TEAM_MONTH, 5, "eur"),
       year,
     );
   },
