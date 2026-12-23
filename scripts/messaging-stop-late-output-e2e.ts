@@ -72,7 +72,7 @@ try {
     appendSystemMessage: () => {},
     contextSession: () => null,
     progressUpdates: () => null,
-    sourceOrigins: () => [],
+    sourceOrigins: () => null,
   });
   connection.onActivity((activity) => {
     activities.push(activity);
@@ -192,6 +192,27 @@ try {
     name: "a refused stop keeps the background results of the request in the thread",
     passed: true,
     detail: { running: originOf(afterRefusal), beforeStart: originOf(afterEarlyRefusal) },
+  });
+  await endTurn(threadId, "turn-after-refused-early-stop", "completed");
+
+  refusesInterrupt = false;
+  const fifth = await request("1700000000.000600");
+  await runCauseEffect(mailbox.markStarting(fifth.deliveryId));
+  await runCauseEffect(mailbox.markRunning(fifth.deliveryId, "turn-newer"));
+  await runTurn(threadId, "turn-newer", "user");
+  assert.ok(await runCauseEffect(connection.stop(fifth.link.linkId, AUTHOR)), "The stop found no request.");
+  await runCauseEffect(mailbox.markTerminal(fifth.deliveryId, "interrupted"));
+  await endTurn(threadId, "turn-newer", "interrupted");
+  const unnamed = await runTurn(threadId, "turn-unnamed-source", "unknown");
+  assert.equal(
+    originOf(unnamed),
+    "1700000000.000500",
+    "Output with no named source did not go to the last request that nobody stopped.",
+  );
+  report.steps.push({
+    name: "output with no named source goes to the last request that nobody stopped",
+    passed: true,
+    detail: originOf(unnamed),
   });
   report.passed = true;
 } finally {

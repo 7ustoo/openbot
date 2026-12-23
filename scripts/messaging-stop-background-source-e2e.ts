@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -28,6 +28,9 @@ const HELD = "start-held";
 const LATE_ANSWER = "Late answer to the stopped request.";
 const BUILD_RESULT = "The build passed.";
 const HELD_RESULT = "The stopped work ended.";
+const CHECKS = "start-checks";
+const CHECKS_RESULT = "The checks passed.";
+const HOLD_ONLY = "hold-only";
 
 process.env.HOME = home;
 process.env.OPENBOT_CLAUDE_PATH = claudeExecutable;
@@ -82,16 +85,23 @@ const startTask = (name) => {
   showTasks();
 };
 let held = null;
+let afterStop = null;
 const signalled = new Set();
 const onSignal = {
   late: () => { say(${JSON.stringify(LATE_ANSWER)}); result(${JSON.stringify(LATE_ANSWER)}); },
   build: () => endTask("build", ${JSON.stringify(BUILD_RESULT)}),
   held: () => endTask("held", ${JSON.stringify(HELD_RESULT)}),
+  checks: () => endTask("checks", ${JSON.stringify(CHECKS_RESULT)}),
 };
 const endTask = (name, text) => {
   running.delete(name);
   write(frame({ type: "system", subtype: "task_notification", task_id: name, status: "completed", summary: name, output_file: "" }));
   showTasks();
+  if (held) {
+    afterStop = text;
+    fs.writeFileSync(join(${JSON.stringify(signals)}, name + ".ended-in-turn"), "");
+    return;
+  }
   say(text);
   result(text);
 };
@@ -109,12 +119,13 @@ const turn = (message) => {
   write(frame({ type: "stream_event", ...ownerOf(message),
     event: { type: "message_start", message: { id: "msg_" + message.uuid, type: "message", role: "assistant", content: [] } } }));
   const request = text.slice(text.lastIndexOf("REQUEST:"));
-  if (request.includes(${JSON.stringify(HELD)})) {
-    startTask("held");
+  if (request.includes(${JSON.stringify(HELD)}) || request.includes(${JSON.stringify(HOLD_ONLY)})) {
+    if (request.includes(${JSON.stringify(HELD)})) startTask("held");
     held = message;
     return;
   }
   if (request.includes(${JSON.stringify(BUILD)})) startTask("build");
+  if (request.includes(${JSON.stringify(CHECKS)})) startTask("checks");
   say("Done.", ownerOf(message));
   result("Done.", ownerOf(message));
 };
@@ -133,6 +144,11 @@ process.stdin.on("data", (chunk) => {
     result("", { ...ownerOf(held), subtype: "error_during_execution", is_error: true, terminal_reason: "aborted_streaming",
       errors: ["Request interrupted by user"] });
     held = null;
+    if (afterStop) {
+      say(afterStop);
+      result(afterStop);
+      afterStop = null;
+    }
   }
 });
 process.stdin.on("end", () => process.exit(0));
@@ -262,7 +278,7 @@ const agents = new AgentService({
 });
 const activities: MessagingActivity[] = [];
 agents.messaging.onActivity((activity) => activities.push(activity));
-const signal = (name: "late" | "build" | "held") => writeFileSync(join(signals, name), "1");
+const signal = (name: "late" | "build" | "held" | "checks") => writeFileSync(join(signals, name), "1");
 const messageOf = (activity: MessagingActivity) => activity.origin?.platformMessageId ?? null;
 
 async function answer(text: string): Promise<{ started: string | null; finished: string | null }> {
@@ -351,6 +367,23 @@ try {
     "The background result of the stopped request went to a newer request.",
   );
   passed("the background result of the stopped request posts nothing, also after a newer request", heldResult);
+
+  const checks = await request("checks-message", "U-owner", CHECKS);
+  await waitFor("the checks request to end", () => statusOf(checks.deliveryId) === "completed");
+  const hold = await request("hold-message", "U-other", HOLD_ONLY);
+  await waitFor("the second held turn to start", () =>
+    activities.some((activity) => activity.type === "started" && messageOf(activity) === "hold-message"),
+  );
+  signal("checks");
+  await waitFor("the checks to end during the held turn", () => existsSync(join(signals, "checks.ended-in-turn")));
+  assert.ok(await runCauseEffect(agents.messaging.stop(hold.link.linkId, "U-other")), "The stop found no request.");
+  const checksResult = await answer(CHECKS_RESULT);
+  assert.deepEqual(
+    checksResult,
+    { started: "checks-message", finished: "checks-message" },
+    "The background result that came during the stopped request did not reach its thread.",
+  );
+  passed("a result of an older request that came during the stopped request reaches its thread", checksResult);
   report.passed = true;
 } finally {
   mkdirSync(OUT, { recursive: true });

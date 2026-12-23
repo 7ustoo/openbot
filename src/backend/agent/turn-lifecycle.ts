@@ -648,6 +648,7 @@ interface RunningTurn {
   reports: Map<string, string>;
   continues: readonly string[];
   taskReports: Map<string, string[]>;
+  backgroundSources: readonly string[] | null;
   toolViewNoted: boolean;
 }
 
@@ -2534,8 +2535,14 @@ export class TurnLifecycle {
     return deliveries.length > 0 ? { deliveries, continuations } : null;
   }
 
-  messagingSources(agentId: string, turnId: string): MessagingOrigin[] {
-    return this.#behindTurn(turnId, (candidate) => this.#mailbox.messagingOriginsOfTurn(agentId, candidate)).requests;
+  messagingSources(agentId: string, turnId: string): MessagingOrigin[] | null {
+    const sources = this.#runningTurns.get(turnId)?.backgroundSources;
+    if (!sources) return null;
+    const origins = sources.flatMap(
+      (source) =>
+        this.#behindTurn(source, (candidate) => this.#mailbox.messagingOriginsOfTurn(agentId, candidate)).requests,
+    );
+    return sources.length > 0 && origins.length === 0 ? null : origins;
   }
 
   #requestsBehindTurn(agentId: string, turnId: string): { requests: DeliveryContext[]; turns: string[] } {
@@ -2865,6 +2872,10 @@ export class TurnLifecycle {
           continues:
             unprompted && isRecord(params) && Array.isArray(params.continues) ? params.continues.filter(isString) : [],
           taskReports: unprompted ? startedTaskReports(params) : new Map(),
+          backgroundSources:
+            unprompted && isRecord(params) && Array.isArray(params.backgroundSources)
+              ? params.backgroundSources.filter(isString)
+              : null,
           toolViewNoted: false,
         });
         this.#traces.begin(turnId, new Date().toISOString(), source.provider);

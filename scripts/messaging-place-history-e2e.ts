@@ -244,7 +244,7 @@ async function boot<T>(use: (threads: MessagingThreads, mailbox: MailboxStore) =
     appendSystemMessage: () => {},
     contextSession: () => null,
     progressUpdates: () => null,
-    sourceOrigins: () => [],
+    sourceOrigins: () => null,
   });
   const messaging = new MessagingService({
     threads,

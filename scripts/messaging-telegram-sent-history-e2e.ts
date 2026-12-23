@@ -156,7 +156,7 @@ async function boot<T>(use: (threads: MessagingThreads, messaging: MessagingServ
     appendSystemMessage: () => {},
     contextSession: () => null,
     progressUpdates: () => null,
-    sourceOrigins: () => [],
+    sourceOrigins: () => null,
   });
   const messaging = new MessagingService({
     threads,
