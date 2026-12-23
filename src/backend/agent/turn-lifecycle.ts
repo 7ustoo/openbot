@@ -410,6 +410,7 @@ interface HeldProviderError {
   quiet?: boolean;
   link?: string;
   movesToBackup?: true;
+  continuesAfterWork?: true;
 }
 
 interface ImageLimitChat {
@@ -482,6 +483,7 @@ export interface TurnHooks {
   turnAccount(agentId: string, turnId: string): RunAccount | undefined;
   mayFailOver(agentId: string): boolean;
   runsOnBackup(agentId: string, model: string | null): boolean;
+  automaticBackupReady(agentId: string): boolean;
   backupReadyAt(agentId: string): number | null;
   blockedBackups(agentId: string): BlockedBackups | null;
   poolHasOtherAccount(agentId: string): boolean;
@@ -701,6 +703,7 @@ export class TurnLifecycle {
   readonly #turnTimings = new Map<string, TurnTiming>();
   readonly #limitedTurns = new Map<string, number | null>();
   readonly #backupWaitTurns = new Set<string>();
+  readonly #heldTurnTexts = new Map<string, string>();
   readonly #creditsRefusedTurns = new Set<string>();
   readonly #failoverTurns = new Map<string, HeldProviderError>();
   readonly #compactionFailures = new Map<string, HeldProviderError & { stalled?: true; loop?: true; exited?: true }>();
@@ -1065,6 +1068,7 @@ export class TurnLifecycle {
     this.#retryNotices.clear();
     this.#limitedTurns.clear();
     this.#backupWaitTurns.clear();
+    this.#heldTurnTexts.clear();
     this.#creditsRefusedTurns.clear();
     this.#unreadReports.clear();
     this.#selfStartedOrigins.clear();
@@ -3546,6 +3550,16 @@ export class TurnLifecycle {
             );
           }
           const held = planLimit || (errorTurnId !== null && this.#limitedTurns.has(errorTurnId));
+          if (held && notification.method === "error" && errorTurnId && this.#runningTurns.has(errorTurnId)) {
+            this.#heldTurnTexts.set(errorTurnId, shownMessage);
+            logger.warn("A provider limit holds the agent's model.", {
+              agentId,
+              provider: source.provider,
+              causeCode,
+              backupWait: this.#backupWaitTurns.has(errorTurnId),
+              reason: redactText(this.#hooks.redactMcp(shownMessage)),
+            });
+          }
           const taskId =
             !held && notification.method === "error" && agentId && threadId
               ? this.#taskForThread(agentId, threadId)
@@ -3648,7 +3662,12 @@ export class TurnLifecycle {
             isRefusedGeminiToken(source.provider, message) ||
             this.#mayHoldError(agentId, errorTurnId, context.causeCode))
         ) {
-          this.#failoverTurns.set(errorTurnId, { message: shownMessage, context, ...(link ? { link } : {}) });
+          this.#failoverTurns.set(errorTurnId, {
+            message: shownMessage,
+            context,
+            ...(link ? { link } : {}),
+            ...(isRecord(params) && params.continuesAfterWork === true ? { continuesAfterWork: true as const } : {}),
+          });
           return;
         }
         if (
@@ -4281,6 +4300,8 @@ export class TurnLifecycle {
       const resetsAt = this.#limitedTurns.get(turnId) ?? null;
       this.#limitedTurns.delete(turnId);
       const backupWait = this.#backupWaitTurns.delete(turnId);
+      const heldText = this.#heldTurnTexts.get(turnId) ?? null;
+      this.#heldTurnTexts.delete(turnId);
       const creditsRefused = this.#creditsRefusedTurns.delete(turnId);
       const failover = this.#failoverTurns.get(turnId);
       this.#failoverTurns.delete(turnId);
@@ -4305,7 +4326,10 @@ export class TurnLifecycle {
       const stoppedAfterWork =
         failedOnProvider && (sentMessages.length > 0 || this.#carriesWork(agentId, turnId, running));
       const spentAfterWork = stoppedAfterWork && failover.context.causeCode === "usage_limit";
-      const failedAfterWork = stoppedAfterWork && CONTINUE_CAUSES.has(failover.context.causeCode);
+      const failedAfterWork =
+        stoppedAfterWork &&
+        (CONTINUE_CAUSES.has(failover.context.causeCode) ||
+          (failover.continuesAfterWork === true && this.#hooks.automaticBackupReady(agentId)));
       const mayContinue = spentAfterWork || failedAfterWork;
       const freshAfterLoop = this.#loopRestartTurns.delete(turnId) && compactionFailure?.loop === true;
       const failingSession =
@@ -4552,7 +4576,7 @@ export class TurnLifecycle {
           resumed.continuations,
         );
         releaseTaskQueue();
-        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused, heldText);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -4574,7 +4598,7 @@ export class TurnLifecycle {
         const waiting = deliveries.filter((delivery) => !answered.has(delivery));
         const resume = continuing ? yield* continuedWork : undefined;
         yield* this.#requeueTurn(agentId, threadId, turnId, snapshot, waiting, resume, running?.failureReports);
-        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused, heldText);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -4634,7 +4658,8 @@ export class TurnLifecycle {
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...compactionFailure.context });
       else if (compactionFailure && status === "failed" && !failover)
         this.#showFailoverError(agentId, threadId, compactionFailure);
-      if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused);
+      if (limited)
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused, heldText);
       else if (status === "completed")
         yield* this.#usageLimits.completed(
           agentId,
@@ -5456,6 +5481,7 @@ export class TurnLifecycle {
     this.#freshSessionTurns.delete(turnId);
     this.#limitedTurns.delete(turnId);
     this.#backupWaitTurns.delete(turnId);
+    this.#heldTurnTexts.delete(turnId);
     this.#creditsRefusedTurns.delete(turnId);
     this.#failoverTurns.delete(turnId);
     this.#compactionFailures.delete(turnId);
