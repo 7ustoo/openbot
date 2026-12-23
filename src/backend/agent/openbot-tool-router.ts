@@ -5288,12 +5288,14 @@ export class OpenBotToolRouter {
       const quote = typeof args.quote === "string" ? args.quote.trim() : "";
       const pinned = args.pinned !== false;
       const threadId = this.#conversation.publicThreadId(senderAgentId, params.threadId);
+      if (!this.#messagePins.keepsPins(senderAgentId, threadId))
+        return openBotToolFailure(PIN_REFUSALS["not-pinnable-chat"]);
       const turnMessages = this.#mailbox
         .findDeliveriesByTurn(senderAgentId, params.turnId)
         .filter((candidate) => candidate.delivery.sender.kind === "user")
         .map((candidate) => candidate.delivery.id);
       const target = quote
-        ? this.#messagePins.findByQuote(senderAgentId, threadId, quote, {
+        ? this.#messagePins.findByQuote(threadId, quote, {
             exclude: new Set(turnMessages),
             pinned,
           })?.id
