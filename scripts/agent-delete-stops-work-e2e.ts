@@ -239,16 +239,16 @@ async function ask(
   senderId: string,
   recipientId: string,
   text: string,
-  messagingReturn?: MessagingOrigin,
+  options: { messagingReturn?: MessagingOrigin; expectsReply?: boolean } = {},
 ): Promise<string> {
   const receipt = await runCauseEffect(
     mailbox.enqueue({
       sender: { kind: "agent", agentId: senderId },
       recipientAgentIds: [recipientId],
       text,
-      ...(messagingReturn ? { messagingReturn } : {}),
       replyToMessageId: null,
       expectsReply: true,
+      ...options,
     }),
   );
   const [delivery] = receipt.deliveries;
@@ -312,7 +312,8 @@ try {
     authorId: "slack-author",
     authorName: "Ada",
   };
-  const chatRequest = await ask(chief, builder, "Build the shop.", chatOrigin);
+  const chatRequest = await ask(chief, builder, "Build the shop.", { messagingReturn: chatOrigin });
+  const handoff = await ask(chief, builder, "Clean the old pages.", { expectsReply: false });
   const works = ["HOLD-MAIN", "HOLD-THREAD", "HOLD-CHANNEL", "HOLD-SLACK"];
 
   const olderClient = await refusal(runCauseEffect(agents.deleteAgent(builder)));
@@ -365,6 +366,11 @@ try {
     JSON.stringify(note),
   );
   const chatNote = mailbox.deliveryForKey(`failed-request:deleted:${builder}:${chatRequest}`)?.delivery;
+  pass(
+    "The agent that handed work over with no answer expected gets a note too",
+    answersTo(chief, handoff).length === 1,
+    JSON.stringify(answersTo(chief, handoff)),
+  );
   pass(
     "The note for a request from a chat app goes back to that chat",
     chatNote !== undefined && mailbox.messagingOrigin(chatNote.id)?.platformMessageId === chatOrigin.platformMessageId,
