@@ -7,10 +7,6 @@ export const messages = {
   "composer.feedbackFix.body":
     "보고서 #{number}을(를) 수정하는 중입니다. 요청을 보내거나, 취소해서 보고서를 그대로 두세요.",
   "composer.feedbackFix.cancel": "취소",
-  "composer.browserTab.opened": "{name}이(가) 브라우저에서 {title} 페이지를 열었어요.",
-  "composer.browserTab.openedMany": { other: "{name}이(가) 브라우저에서 페이지 {count}개를 열었어요." },
-  "composer.browserTab.open": "페이지 열기",
-  "composer.browserTab.hide": "숨기기",
   "composer.providerWait.offlineTitle": "인터넷에 연결되어 있지 않아요",
   "composer.providerWait.offline": "이 컴퓨터가 다시 온라인이 될 때까지 {provider}이(가) 답할 수 없어요.",
   "composer.providerWait.silent": "{provider}에서 {duration} 동안 업데이트가 없어요.",
@@ -41,6 +37,9 @@ export const messages = {
   "composer.usageLimit.creditsResets":
     "{provider} 플랜 한도를 모두 사용했어요. {reset}에 초기화될 때까지 에이전트가 크레딧을 사용해요.",
   "composer.usageLimit.creditsTitle": "크레딧 사용 중",
+  "composer.usageLimit.groupResets": "{provider}의 {group} 한도를 모두 사용했어요. {reset}에 초기화돼요.",
+  "composer.usageLimit.groupSelectModel":
+    "{provider}의 {group} 한도를 모두 사용했어요. 계속하려면 다른 모델을 선택하세요.",
   "composer.usageLimit.resets": "{provider} 한도를 모두 사용했어요. {reset}에 초기화돼요.",
   "composer.usageLimit.selectModel": "{provider} 한도를 모두 사용했어요. 계속하려면 다른 모델을 선택하세요.",
   "composer.usageLimit.title": "사용 한도에 도달했어요",
@@ -73,6 +72,7 @@ export const messages = {
   "composer.token.unavailableMcp": "사용할 수 없는 MCP 서버 {name}",
   "composer.voice.stop": "음성 녹음 중지",
   "composer.voice.cancel": "음성 녹음 취소",
+  "composer.voice.cancelStart": "음성 입력 취소",
   "composer.voice.preparing": "음성 모델 다운로드 중",
   "composer.voice.starting": "음성 녹음 시작 중",
   "composer.voice.requesting": "마이크 접근 권한 요청 중",
@@ -90,6 +90,8 @@ export const messages = {
   "composer.reply.cancel": "답장 취소",
   "composer.attachment.remove": "{name} 제거",
   "composer.attachment.adding": "{name} 추가 중",
+  "composer.attachment.missing": "더 이상 사용할 수 없습니다. 다시 첨부하세요.",
+  "composer.attachment.attachAgain": "{name} 다시 첨부",
   "composer.placeholder.hostSetup": "시작하려면 호스트에서 제공자 설정을 완료하세요",
   "composer.placeholder.connectHost": "시작하려면 호스트에 연결하세요",
   "composer.placeholder.hostSleeping": "서버가 잠들어 있어요. 아무 키나 누르거나 클릭하면 깨워요",
@@ -135,6 +137,7 @@ export const messages = {
   "composer.error.editEnded": "대기열 수정이 끝났어요.",
   "composer.error.keepAttachments": "수정 내용과 함께 이 첨부 파일을 유지할 수 없었어요.",
   "composer.error.attachmentLimit": "파일은 최대 {limit}개까지 첨부할 수 있어요.",
+  "composer.error.folderNotAttached": "폴더는 첨부할 수 없어요: {name}. 폴더 안의 파일을 첨부하세요.",
   "composer.error.queuedUnavailable": "이 대기열 메시지는 더 이상 사용할 수 없어요.",
   "composer.error.holdQueued": "수정을 위해 대기열 메시지를 보류할 수 없었어요.",
   "composer.error.cancelEdit": "대기열 수정을 취소할 수 없었어요. 다시 시도해 주세요.",
@@ -148,6 +151,7 @@ export const messages = {
   "composer.voice.prepareFailed": "음성 모델을 준비할 수 없었어요. 다시 시도해 주세요.",
   "composer.voice.noSpeechRecorded": "녹음된 음성이 없어요.",
   "composer.voice.noSpeechDetected": "감지된 음성이 없어요.",
+  "composer.voice.transcriptTooShort": "이 녹음의 일부만 받아썼어요.",
   "composer.voice.silentMicrophone": "마이크 “{microphone}”에서 소리가 들어오지 않았어요.",
   "composer.voice.silentMicrophoneUnnamed": "마이크에서 소리가 들어오지 않았어요.",
   "composer.voice.silentMicrophoneHelp.mac":

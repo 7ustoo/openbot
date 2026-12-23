@@ -1,10 +1,9 @@
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { promisify } from "node:util";
 import { Effect, Schema } from "effect";
 import { getPlatformProxy } from "wrangler";
+import { applyLocalD1Migrations } from "../../../scripts/local-worker-storage.ts";
 import { NO_ACCOUNT_ANALYTICS } from "../src/server/account-analytics";
 import { tickD1Split } from "../src/server/d1-split-copy";
 import { setD1SplitDefer } from "../src/server/d1-split-mode";
@@ -23,11 +22,9 @@ import { truthAddBackCuts } from "../src/server/truth-add-back-cuts";
 import { requireWorkerBindings } from "../src/server/types";
 import { checkHostD1 } from "./host-d1-check";
 
-const run = promisify(execFile);
 const ROOT = resolve(import.meta.dirname, "../../..");
 const SOURCE = join(ROOT, "apps", "auth-api");
 const OUT_DIR = join(ROOT, ".openbot-build", "host-d1-capture");
-const WRANGLER = join(ROOT, "node_modules", ".bin", process.platform === "win32" ? "wrangler.cmd" : "wrangler");
 const MAIN_NAME = "openbot-auth-host-capture";
 const HOST_NAME = "openbot-hosts-host-capture";
 const USER_ID = "host-capture-user";
@@ -138,11 +135,7 @@ await writeFile(
   }),
 );
 for (const name of [MAIN_NAME, HOST_NAME]) {
-  await run(WRANGLER, ["d1", "migrations", "apply", name, "--local", "--persist-to", state, "-c", config], {
-    cwd: work,
-    env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" },
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  await applyLocalD1Migrations({ config, persistTo: state, database: name });
 }
 const proxy = await getPlatformProxy<{ DB: D1Database; HOST_DB: D1Database }>({
   configPath: config,
@@ -487,8 +480,8 @@ try {
   const cutSetWithoutHost = [...truthAddBackCuts({ TRUTH_ADD_BACK_CUTS: productionCutsWithoutHost })].sort();
   const compareCutSet = [...truthAddBackCuts({ TRUTH_ADD_BACK_CUTS: compareCuts })].sort();
   check(
-    "the host-d1-read member of the production TRUTH_ADD_BACK_CUTS and the host-d1-compare member add no add-back cut",
-    productionCuts.split(",").includes("host-d1-read") &&
+    "the host-d1-write member of the production TRUTH_ADD_BACK_CUTS and the host-d1-compare member add no add-back cut",
+    productionCuts.split(",").includes("host-d1-write") &&
       !productionCuts.split(",").includes("host-d1-compare") &&
       productionCutSet.length === 17 &&
       sameList(productionCutSet, cutSetWithoutHost) &&
@@ -509,7 +502,7 @@ try {
       hostD1Mode({ HOST_DB: hosts, HOST_D1_MODE: "write" }) === "write" &&
       hostD1Mode({ HOST_DB: hosts, HOST_D1_MODE: "write", TRUTH_ADD_BACK_CUTS: productionCuts }) === "write" &&
       hostD1Mode({ HOST_DB: hosts, HOST_D1_MODE: "read", TRUTH_ADD_BACK_CUTS: "host-d1-write" }) === "read" &&
-      hostD1Mode({ HOST_DB: hosts, TRUTH_ADD_BACK_CUTS: productionCuts }) === "read" &&
+      hostD1Mode({ HOST_DB: hosts, TRUTH_ADD_BACK_CUTS: productionCuts }) === "write" &&
       hostD1Mode({ TRUTH_ADD_BACK_CUTS: "host-d1-write" }) === "off" &&
       hostD1Mode({ TRUTH_ADD_BACK_CUTS: productionCuts }) === "off" &&
       hostD1Mode({ TRUTH_ADD_BACK_CUTS: compareCuts }) === "off" &&
@@ -825,7 +818,7 @@ try {
     { afterRetry, failedCounts },
   );
 
-  const readCuts = productionCuts;
+  const readCuts = `${productionCutsWithoutHost},host-d1-read`;
   const readBindings = (database: D1Database) => ({
     DB: main,
     HOST_DB: database,
@@ -845,7 +838,7 @@ try {
   const read = readBindings(countingD1(hosts, readCalls));
   const readSampled = hostD1Main(read);
   check(
-    "the production cuts with host-d1-read select read, and the request path gets one sampled main D1 handle for each isolate",
+    "the production cuts with host-d1-read in place of host-d1-write select read, and the request path gets one sampled main D1 handle for each isolate",
     hostD1Mode(read) === "read" && readSampled !== main && hostD1Main(read) === readSampled,
   );
   const stale = await settledHandle(read);

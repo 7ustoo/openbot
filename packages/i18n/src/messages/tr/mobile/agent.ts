@@ -60,6 +60,8 @@ export const messages = {
   "mobile.agent.menu.actionFailed": "Sunucu bu işlemi tamamlayamadı. Lütfen tekrar deneyin.",
   "mobile.agent.menu.deleteTitle": "{name} silmek istiyor musunuz?",
   "mobile.agent.menu.deleteBody": "Ajan bu sunucudan çıkarılır.",
+  "mobile.agent.menu.deleteBodyWithProviderHistory":
+    "Bu işlem ajanı ve OpenBot konuşmasını uygulamadan kaldırır. Kuyruğu, belleği, rutinleri ve çalışma alanı silinir. Bağlı CLI sağlayıcısının sakladığı sohbet geçmişi de silinir. Codex sohbetlerini yalnızca arşivler ve sağlayıcı geçmişinin bir kısmı kalabilir.",
   "mobile.agent.menu.markRead": "Okundu işaretle",
   "mobile.agent.menu.markUnread": "Okunmadı işaretle",
   "mobile.agent.menu.mute": "Sessize al",
@@ -157,8 +159,8 @@ export const messages = {
   "mobile.agent.info.skillsUnsupported": "Bu ana makine becerileri desteklemiyor. Ana makinede OpenBot'u güncelleyin.",
   "mobile.agent.info.noSkills": "Şimdilik beceri yok.",
   "mobile.agent.info.skillsManaged": "Bu ajanın becerilerini ana makine yönetir.",
-  "mobile.agent.info.skillsAddOnComputer":
-    "Bu ajanla bir beceri oluşturmak için + düğmesini kullanın. Pazar yeri becerilerini bir bilgisayardaki OpenBot'tan veya web uygulamasından ekleyin.",
+  "mobile.agent.info.skillsAddInMarketplace":
+    "Bu ajanla bir beceri oluşturmak için + düğmesini kullanın. Diğer becerileri Pazaryeri'nden ekleyin.",
   "mobile.agent.info.filesUnsupported":
     "Bu ana makinede dosya yönetimi desteklenmiyor. Ana makinede OpenBot'u güncelleyin.",
   "mobile.agent.info.memoryGone": "Bu bellek artık mevcut değil.",
@@ -215,6 +217,8 @@ export const messages = {
   "mobile.agent.trigger.monthlyDescription": "Her ay seçilen günde",
   "mobile.agent.trigger.yearlyDescription": "Her yıl seçilen tarihte",
   "mobile.agent.trigger.customDescription": "Bir cron zamanlamasına göre",
+  "mobile.agent.trigger.interval": "Aralık",
+  "mobile.agent.trigger.intervalDescription": "Sabit aralıklarla",
   "mobile.agent.trigger.webhookDescription": "Bu webhook bir istek aldığında",
   "mobile.agent.record.eventType": "Olay türü",
   "mobile.agent.record.eventTypePlaceholder": "build.completed",
@@ -297,6 +301,11 @@ export const messages = {
   "mobile.agent.record.lateMonthDay": "{day}. günü olmayan aylar atlanır.",
   "mobile.agent.record.cronHint":
     "Beş alan: dakika, saat, ayın günü, ay ve haftanın günü. Örneğin 0 9 * * 1-5 hafta içi 9:00'da çalışır.",
+  "mobile.agent.record.intervalMinutes": "{amount} dakikada bir",
+  "mobile.agent.record.intervalHours": "{amount} saatte bir",
+  "mobile.agent.record.intervalDays": "{amount} günde bir",
+  "mobile.agent.record.intervalFirstRun": "İlk çalıştırma: {start}",
+  "mobile.agent.record.intervalStarted": "Başlangıç: {start}",
   "mobile.agent.record.problem.invalidDate": "Bu ayda bu gün yok.",
   "mobile.agent.record.problem.cronRequired": "Bir cron ifadesi girin.",
   "mobile.agent.record.problem.cronTooLong": "Cron ifadesi çok uzun.",
@@ -314,6 +323,17 @@ export const messages = {
     "OpenBot, planlanan her çalıştırmadan önce bu betiği ajanın betik klasöründen çalıştırır. Betik yeni bir şey bulmazsa çalıştırma model olmadan biter.",
   "mobile.agent.record.checkScript.remove": "Betiği kaldır",
   "mobile.agent.record.checkScript.removeFailed": "Kontrol betiği kaldırılmadı. Tekrar deneyin.",
+  "mobile.agent.record.endTime": "Bitiş zamanı",
+  "mobile.agent.record.endTime.help":
+    "Bu zamanda OpenBot rutini durdurur ve sohbete bir güncelleme gönderir. Görev bittiğinde ajan rutini daha erken bitirebilir.",
+  "mobile.agent.record.endTime.set": "Bitiş zamanı ayarla",
+  "mobile.agent.record.endTime.remove": "Bitiş zamanını kaldır",
+  "mobile.agent.record.endTime.passed": "Bitiş zamanı gelecekte olmalıdır.",
+  "mobile.agent.record.endTime.resumeHint":
+    "Bu rutini sürdürmek için daha sonraki bir bitiş zamanı ayarlayın veya kaldırın.",
+  "mobile.agent.record.endsAt": "Bitiş: {time}",
+  "mobile.agent.record.endedDone": "Bitti · {time}",
+  "mobile.agent.record.endedCutoff": "Bitiş zamanında durdu · {time}",
   "mobile.agent.record.resultDestination": "Yanıtları şuraya gönder",
   "mobile.agent.record.resultDestination.none": "Yalnızca bu sohbet",
   "mobile.agent.record.resultDestination.unavailable": "{place} (kapalı)",
@@ -370,6 +390,9 @@ export const messages = {
   "mobile.agent.runtime.usageLimit": "Kullanım sınırına ulaşıldı",
   "mobile.agent.runtime.usageLimitWindow": "{window} sınırı",
   "mobile.agent.runtime.usageLimitResets": "{limit} · {time} tarihinde sıfırlanır",
+  "mobile.agent.runtime.pendingWait":
+    "Bu model, ajanın yan konular dahil mevcut işi bitince başlar. O zamana kadar yeni mesajlar bekler.",
+  "mobile.agent.runtime.keepCurrent": "Mevcut model kalsın",
   "mobile.agent.access.title": "Erişim izni",
   "mobile.agent.access.label": "Ajanın erişimi",
   "mobile.agent.access.workspace": "Sadece çalışma alanı",
@@ -404,7 +427,7 @@ export const messages = {
   "mobile.agent.backupModels.intro":
     "{model}, {name} yazmaya başlamadan önce kullanım sınırına ulaşırsa {name} hangi modelin kullanılacağını size sorar.",
   "mobile.agent.backupModels.introAutomatic":
-    "{model} kullanım veya harcama sınırına ulaşırsa {name} sıradaki ilk uygun modele geçer. {name} yazmaya başlamadan önce {model} bir sağlayıcı hatasıyla başarısız olursa da {name} geçiş yapar.",
+    "{model} kullanım veya harcama sınırına ulaşırsa {name} sıradaki ilk uygun modele geçer. {model} bir sağlayıcı hatasıyla başarısız olursa da {name} geçiş yapabilir.",
   "mobile.agent.backupModels.ask": "Değiştirmeden önce sor",
   "mobile.agent.backupModels.order": "Sıra",
   "mobile.agent.backupModels.empty": "Sıra ayarlanmadı. {name} uygun her modeli sunar.",
@@ -520,7 +543,7 @@ export const messages = {
   "mobile.agent.newChat.unsupported": "Bu ana makine uzak bir cihazdan yeni sohbet başlatamaz.",
   "mobile.agent.agentNewChat.title": "Ajan yeni sohbetler başlatır",
   "mobile.agent.agentNewChat.footer":
-    "Sohbeti uzadığında ajanın yeni bir sohbet başlatmasına izin verir. Önce notlarını kaydeder.",
+    "Sohbeti uzadığında ajanın yeni bir sohbet başlatmasına izin verir. Önce notlarını kaydeder. Diğer ajanlar da onun için yeni bir sohbet başlatabilir.",
   "mobile.agent.tables.title": "Tablolar",
   "mobile.agent.tables.loading": "Tablolar yükleniyor…",
   "mobile.agent.tables.failed": "Tablolar yüklenemedi.",
@@ -769,6 +792,7 @@ export const messages = {
   "mobile.agent.folders.inFolder": "{folder} klasörü, zaten eklenmiş olan {parent} klasörünün içinde",
   "mobile.agent.folders.protected":
     "{folder} klasörü eklenemez: OpenBot verilerini veya diğer ajanların dosyalarını içeriyor",
+  "mobile.agent.folders.wholeDrive": "{folder} bir sürücünün tamamı. İçindeki bir klasörü ekle",
   "mobile.agent.folders.missing": "{folder} ana bilgisayarda bir klasör değil",
   "mobile.agent.folders.limit": {
     one: "En fazla {count} klasör ekleyebilirsiniz",

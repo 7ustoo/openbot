@@ -168,19 +168,22 @@
   --openbot-chart-storage-runtimes: #c98500;
   --openbot-chart-storage-app: var(--openbot-text-dim);
 
-  --openbot-chart-1: #3987e5;
-  --openbot-chart-2: #d95926;
-  --openbot-chart-3: #199e70;
-  --openbot-chart-4: #9085e9;
-  --openbot-chart-5: #c98500;
-  --openbot-chart-6: #d55181;
-  --openbot-chart-7: #2aa3bd;
-  --openbot-chart-8: #e0524f;
+  --openbot-chart-1: #6d6aff;
+  --openbot-chart-2: #f8c735;
+  --openbot-chart-3: #b67aee;
+  --openbot-chart-4: #86a2a9;
+  --openbot-chart-5: #eeeeef;
+  --openbot-chart-6: #23bcb5;
+  --openbot-chart-7: #ee78ab;
+  --openbot-chart-8: #ed8e51;
+  --openbot-chart-positive: #22ca94;
+  --openbot-chart-negative: #f77179;
+  --openbot-chart-surface: color-mix(in srgb, var(--openbot-bg-canvas) 75%, var(--openbot-bg-surface));
   --openbot-chart-other: var(--openbot-text-dim);
-  --openbot-chart-grid: rgba(255, 255, 255, 0.07);
-  --openbot-chart-baseline: rgba(255, 255, 255, 0.16);
-  --openbot-chart-crosshair: rgba(255, 255, 255, 0.32);
-  --openbot-chart-band-hover: rgba(255, 255, 255, 0.04);
+  --openbot-chart-grid: rgba(165, 179, 197, 0.15);
+  --openbot-chart-baseline: rgba(165, 179, 197, 0.26);
+  --openbot-chart-crosshair: rgba(211, 210, 230, 0.58);
+  --openbot-chart-band-hover: rgba(255, 255, 255, 0.055);
   --openbot-chart-area-blend: screen;
   --openbot-chart-area-opacity: 0.28;
   --openbot-chart-focus-fill-opacity: 0.24;
@@ -193,6 +196,13 @@
   --openbot-felt-amber-bottom: rgb(203 104 12);
   --openbot-felt-cream: #f6efe2;
   --openbot-felt-cream-stroke: #efe4d2;
+  --openbot-splash-lilac: #d6adf2;
+  --openbot-splash-shine: #ffffff;
+  --openbot-splash-asked: #5b63f0;
+  --openbot-splash-asked-top: #8a90ff;
+  --openbot-splash-indigo-top: #97a0ff;
+  --openbot-splash-mint-top: #7ff0c4;
+  --openbot-splash-violet-top: #c39bff;
   --openbot-logo-production: #d6adf2;
   --openbot-logo-eye: #040007;
 
@@ -327,7 +337,7 @@
   --openbot-radius-lg: 12px;
   --openbot-radius-card: 14px;
   --openbot-radius-xl: 20px;
-  --openbot-radius-bubble: 22px;
+  --openbot-radius-bubble: 20px;
   --openbot-radius-bubble-inset: calc(var(--openbot-radius-bubble) - var(--openbot-space-3) - 1px);
   --openbot-radius-modal: 30px;
   --openbot-radius-media-preview: calc(var(--openbot-radius-lg) - 1px);

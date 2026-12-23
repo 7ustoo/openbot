@@ -164,20 +164,43 @@ const APP_THEMES: Record<ChatVisualAppearance, ChatVisualTheme> = {
   },
 };
 
+export const CHART_THEME_COLORS = {
+  dark: {
+    "--chart-1": "#6d6aff",
+    "--chart-2": "#f8c735",
+    "--chart-3": "#b67aee",
+    "--chart-4": "#86a2a9",
+    "--chart-5": "#eeeeef",
+    "--chart-6": "#23bcb5",
+    "--chart-7": "#ee78ab",
+    "--chart-8": "#ed8e51",
+    "--chart-positive": "#22ca94",
+    "--chart-negative": "#f77179",
+    "--chart-other": "#6a6a6a",
+  },
+  light: {
+    "--chart-1": "#5752e8",
+    "--chart-2": "#ad7300",
+    "--chart-3": "#803ca5",
+    "--chart-4": "#54717b",
+    "--chart-5": "#25262a",
+    "--chart-6": "#087c76",
+    "--chart-7": "#b33870",
+    "--chart-8": "#c55019",
+    "--chart-positive": "#007a5c",
+    "--chart-negative": "#c73648",
+    "--chart-other": "#8e8e93",
+  },
+} as const;
+
 const SHARED_APP_THEME: ChatVisualTheme = {
-  "--chart-1": "#3987e5",
-  "--chart-2": "#d95926",
-  "--chart-3": "#199e70",
-  "--chart-4": "#9085e9",
-  "--chart-5": "#d6adf2",
-  "--chart-6": "#6bc7d9",
   "--radius": "12px",
   "--font-sans": '"Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   "--font-mono": 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace',
 };
 
 export function chatVisualAppTheme(appearance: ChatVisualAppearance): ChatVisualTheme {
-  return { ...APP_THEMES[appearance], ...SHARED_APP_THEME };
+  return { ...APP_THEMES[appearance], ...CHART_THEME_COLORS[appearance], ...SHARED_APP_THEME };
 }
 
 export interface ChatVisualKey {
@@ -467,6 +490,13 @@ const src=image.currentSrc||image.src;
 if(!event.defaultPrevented&&src)send({method:"${CHAT_VISUAL_OPEN_IMAGE}",params:{src,name:image.alt||image.title||""}});
 });
 });
+const framed=parentWindow!==window,nativeOpen=window.open;
+const resolved=(address)=>{try{return new URL(address,document.baseURI);}catch{return null;}};
+const isWeb=(url)=>url!==null&&(url.protocol==="http:"||url.protocol==="https:");
+const sendAddress=(url,path)=>{
+if(isWeb(url))send({id:nextId++,method:"${CHAT_VISUAL_OPEN_LINK}",params:{url:url.href}});
+else if(!${NOT_FILE_LINK}.test(path))send({id:nextId++,method:"${CHAT_VISUAL_OPEN_FILE}",params:{path}});
+};
 const jump=(fragment)=>{
 const target=document.getElementById(decodeURIComponent(fragment.slice(1)));
 if(target)target.scrollIntoView();
@@ -483,21 +513,51 @@ jump(href);
 return;
 }
 if(!event.isTrusted)return;
-let url=null;
-try{url=new URL(href,document.baseURI);}catch{}
+const url=resolved(href);
 if(url&&url.hash&&url.href.split("#")[0]===location.href.split("#")[0]){
 event.preventDefault();
 jump(url.hash);
 return;
 }
-if(!url||(url.protocol!=="http:"&&url.protocol!=="https:")){
-if(${NOT_FILE_LINK}.test(href))return;
+if(!isWeb(url)&&${NOT_FILE_LINK}.test(href))return;
+let sent=false,popup="",restoreTarget=null;
+const sendLink=()=>{
+if(sent)return;
+sent=true;
+sendAddress(url,href);
+};
+const open=()=>{
+if(event.defaultPrevented)return;
 event.preventDefault();
-send({id:nextId++,method:"${CHAT_VISUAL_OPEN_FILE}",params:{path:href}});
-return;
+sendLink();
+};
+const late=(next)=>{if(next===event)open();};
+const takePopup=(address)=>{popup=String(address||"");return null;};
+const blockNavigation=()=>{
+if(restoreTarget||event.defaultPrevented)return;
+const target=link.getAttribute("target");
+restoreTarget=()=>{if(target===null)link.removeAttribute("target");else link.setAttribute("target",target);};
+link.setAttribute("target","_blank");
+};
+addEventListener("click",late);
+if(framed){
+for(const name of ["stopPropagation","stopImmediatePropagation"])event[name]=()=>{Event.prototype[name].call(event);queueMicrotask(blockNavigation);};
+Object.defineProperty(event,"cancelBubble",{configurable:true,get:()=>Reflect.get(Event.prototype,"cancelBubble",event),set:(stop)=>{if(stop)event.stopPropagation();}});
+if(window.open===nativeOpen)window.open=takePopup;
+addEventListener("beforeunload",sendLink);
 }
-event.preventDefault();
-send({id:nextId++,method:"${CHAT_VISUAL_OPEN_LINK}",params:{url:url.href}});
+setTimeout(()=>{
+removeEventListener("click",late);
+removeEventListener("beforeunload",sendLink);
+if(window.open===takePopup)window.open=nativeOpen;
+if(restoreTarget)restoreTarget();
+if(!framed)return;
+open();
+if(sent||!popup)return;
+const popupUrl=resolved(popup);
+if(url&&popupUrl&&popupUrl.href===url.href)sendLink();
+else sendAddress(popupUrl,popup);
+});
 },true);
 let selected="",reported="",selectionFrame=0;
 const reportSelection=()=>{

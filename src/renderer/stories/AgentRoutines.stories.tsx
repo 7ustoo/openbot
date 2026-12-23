@@ -1,4 +1,5 @@
 import type { Routine, RoutineResultDelivery, RoutineResultDestination, RoutineRun } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
 import { onCleanup } from "solid-js";
 import { fn } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
@@ -221,7 +222,8 @@ export const RunHistoryStatuses: Story = {
         instruction: morningBrief.instruction,
         deliveryId: `delivery-${status}`,
         status,
-        error: status === "failed" ? "Example failure" : null,
+        error: status === "failed" ? sourceText("error.provider.routineNoReport", { provider: "ChatGPT" }) : null,
+        ...(status === "succeeded" ? { quiet: true } : {}),
         createdAt: new Date(Date.now() - index * 3_600_000).toISOString(),
         updatedAt: new Date().toISOString(),
       }))}
@@ -324,6 +326,25 @@ export const CheckScript: Story = {
       localHost
       routines={[{ ...morningBrief, checkScript: "check-new-mail.sh" }, weeklyPlanning]}
       runs={[storyRun("run-today", "succeeded", "scheduled", 0)]}
+    />
+  ),
+};
+
+export const EndTimes: Story = {
+  render: () => (
+    <RoutinesStory
+      localHost
+      routines={[
+        { ...morningBrief, endsAt: "2026-08-29T15:00:00.000Z" },
+        { ...weeklyPlanning, ended: { at: "2026-08-27T09:30:00.000Z", reason: "done" } },
+        {
+          ...weeklyPlanning,
+          id: "routine-release-watch",
+          name: "Release watch",
+          endsAt: "2026-08-26T18:00:00.000Z",
+          ended: { at: "2026-08-26T18:00:00.000Z", reason: "cutoff" },
+        },
+      ]}
     />
   ),
 };

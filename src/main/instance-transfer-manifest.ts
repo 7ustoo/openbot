@@ -8,6 +8,7 @@ import {
   isMcpServerConfig,
   isReasoningEffort,
   isRoutineCheckScriptName,
+  isRoutineEndTime,
   isRoutineSchedule,
   ROUTINE_LIMIT_POLICIES,
   ROUTINE_MISSED_POLICIES,
@@ -27,7 +28,6 @@ export const SERVER_FOLDER = "server";
 export const LIBRARY_FOLDER = "library";
 const TRANSFER_MEMBERS = 1000;
 export const TRANSFER_SHARED_SKILLS = 1000;
-export const SHARED_SKILL_BYTES = 10 * 1024 * 1024;
 export const TRANSFER_CHANNELS = 1000;
 export const TRANSFER_ARCHIVED_MEMORIES = 50_000;
 const INSTANCE_TRANSFER_CHANNEL_FILES = 50_000;
@@ -49,6 +49,7 @@ const Routine = Schema.Struct({
   missedPolicy: Schema.optionalKey(Schema.Literals(ROUTINE_MISSED_POLICIES)),
   runIn: Schema.optionalKey(Schema.Literals(ROUTINE_RUN_PLACES)),
   checkScript: Schema.optionalKey(guarded(isRoutineCheckScriptName)),
+  endsAt: Schema.optionalKey(guarded(isRoutineEndTime)),
   runs: Schema.optionalKey(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(INPUT_LIMITS.routineRunsPage))),
 });
 
@@ -88,6 +89,8 @@ const Agent = Schema.Struct({
   webhookRoutines: Schema.optionalKey(
     Schema.Array(Schema.Unknown).check(Schema.isMaxLength(INPUT_LIMITS.agentRoutines)),
   ),
+  marketplaceSource: Schema.optionalKey(Schema.Unknown),
+  catalogSkills: Schema.optionalKey(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(INPUT_LIMITS.agentSkills))),
 });
 
 const Settings = Schema.Struct({
@@ -155,6 +158,7 @@ const Channel = Schema.Struct({
   isolated: Schema.optionalKey(Schema.Boolean),
   browser: Schema.optionalKey(Schema.Unknown),
   parallelLimit: Schema.optionalKey(Schema.Unknown),
+  assignmentLimit: Schema.optionalKey(Schema.Unknown),
   icon: Schema.optionalKey(Schema.Unknown),
   image: Schema.NullOr(text(512)),
   archived: Schema.Boolean,

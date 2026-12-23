@@ -154,6 +154,22 @@ export function isRoutinePausedByRun(value: unknown): value is RoutinePausedByRu
   return isDynamicRecord(value) && isString(value.scheduledFor) && !Number.isNaN(Date.parse(value.scheduledFor));
 }
 
+export const ROUTINE_END_REASONS = ["done", "cutoff"] as const;
+export type RoutineEndReason = (typeof ROUTINE_END_REASONS)[number];
+
+export interface RoutineEnded {
+  at: string;
+  reason: RoutineEndReason;
+}
+
+export function isRoutineEndTime(value: unknown): value is string {
+  return isString(value) && value.length <= 64 && !Number.isNaN(Date.parse(value));
+}
+
+export function isRoutineEnded(value: unknown): value is RoutineEnded {
+  return isDynamicRecord(value) && isRoutineEndTime(value.at) && isOneOf(ROUTINE_END_REASONS, value.reason);
+}
+
 export interface RoutineFields {
   id: string;
   name: string;
@@ -166,6 +182,8 @@ export interface RoutineFields {
   runIn?: RoutineRunPlace;
   checkScript?: string;
   pausedByRun?: RoutinePausedByRun;
+  endsAt?: string;
+  ended?: RoutineEnded;
   createdAt: string;
   updatedAt: string;
 }
@@ -188,6 +206,8 @@ export function isRoutineFields(value: unknown): value is RoutineFields {
     (value.runIn === undefined || isOneOf(ROUTINE_RUN_PLACES, value.runIn)) &&
     (value.checkScript === undefined || isRoutineCheckScriptName(value.checkScript)) &&
     (value.pausedByRun === undefined || isRoutinePausedByRun(value.pausedByRun)) &&
+    (value.endsAt === undefined || isRoutineEndTime(value.endsAt)) &&
+    (value.ended === undefined || isRoutineEnded(value.ended)) &&
     isString(value.createdAt) &&
     isString(value.updatedAt)
   );
@@ -228,6 +248,7 @@ export interface RoutineRunFields {
   status: RoutineRunStatus;
   error: string | null;
   missed?: RoutineMissedRuns;
+  quiet?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -254,6 +275,7 @@ export function isRoutineRunFields(value: unknown): value is RoutineRunFields {
     ) &&
     (value.error === null || isString(value.error)) &&
     (value.missed === undefined || isRoutineMissedRuns(value.missed)) &&
+    (value.quiet === undefined || typeof value.quiet === "boolean") &&
     isString(value.createdAt) &&
     isString(value.updatedAt)
   );
@@ -288,6 +310,7 @@ export interface CreateRoutineInput {
   missedPolicy?: RoutineMissedPolicy;
   runIn?: RoutineRunPlace;
   checkScript?: string;
+  endsAt?: string;
 }
 
 export interface UpdateRoutineInput {
@@ -301,6 +324,7 @@ export interface UpdateRoutineInput {
   missedPolicy?: RoutineMissedPolicy;
   runIn?: RoutineRunPlace;
   checkScript?: string | null;
+  endsAt?: string | null;
 }
 
 export interface DeleteRoutineInput {
