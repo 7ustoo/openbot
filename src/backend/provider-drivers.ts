@@ -627,8 +627,8 @@ function claudeAgentEnvironment(
   context: ProviderClientContext,
 ): (inherited?: NodeJS.ProcessEnv) => Readonly<Record<string, string>> {
   const environment = withAccountEnvironment(context);
-  const accountKey = context.accountEnvironment?.ANTHROPIC_API_KEY;
   return (inherited) => {
+    const accountKey = context.accountEnvironment?.ANTHROPIC_API_KEY;
     const ownKey = accountKey && accountKey !== context.apiKey("claude") ? accountKey : null;
     const compactWindow = context.claudeCompactWindow?.() ?? null;
     return {
@@ -1006,7 +1006,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         context.promptSuggestions,
         context.claudeTurnContext,
         context.claudeCompactWindow,
-        context.accountEnvironment?.ANTHROPIC_API_KEY,
+        () => context.accountEnvironment?.ANTHROPIC_API_KEY,
       ),
     authState: (account) => ({ kind: "claude", email: account?.email ?? null }),
     validateAccount: () => undefined,
