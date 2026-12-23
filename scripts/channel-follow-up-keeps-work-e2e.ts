@@ -136,12 +136,13 @@ async function openChannel() {
       assert.ok(isDynamicRecord(answer));
       return answer;
     };
-    const assign = async (to: AgentSummary, text: string) => {
+    const assign = async (to: AgentSummary, text: string, dependencies: string[] = []) => {
       const answer = await call("channel_assign", {
         recipientAgentId: to.id,
         task: text,
         expectedResult: "A short text.",
         sourceMessageIds: [task(taskId).requestMessageId],
+        dependencies,
       });
       assert.equal(answer.accepted, true, `The part "${text}" was refused.`);
       return String(answer.taskId);
@@ -218,6 +219,10 @@ async function openChannel() {
       service = connect();
       await runCauseEffect(service.wake());
     },
+    seen: () =>
+      service.store
+        .withSeenDependencies(channelId, service.store.tasks(channelId))
+        .flatMap(({ seenDependencies = [] }) => seenDependencies),
     messageId: (text: string) => {
       const found = service.store.messages(channelId, undefined, 100).find((item) => item.message.text === text);
       assert.ok(found, `The message "${text}" is not in the channel.`);
@@ -318,7 +323,131 @@ const cases: Record<string, (channel: Channel) => Promise<void>> = {
     assert.deepEqual(channel.interrupted, [ben.id]);
     await anaTurn.end("The text is written.");
     assert.equal(channel.task(benTaskId).state, "paused");
+    await finish(channel, ["The text is written."]);
+  },
+  leadStopsThePartsForThePerson: async (channel) => {
+    const { anaTaskId, benTaskId } = await twoParts(channel);
+    await channel.reply("Stop. Do not send the emails.");
+    const answer = await channel.start(lead);
+    assert.ok(answer.text.includes("channel_cancel"), "The packet does not tell the lead how to stop a part.");
+    const whole = await answer.call("channel_cancel", { taskId: channel.rootId });
+    assert.equal(whole.accepted, false, "The lead cancelled its own current task.");
+    for (const taskId of [anaTaskId, benTaskId]) {
+      const cancelled = await answer.call("channel_cancel", { taskId });
+      assert.equal(cancelled.accepted, true, String(cancelled.reason));
+      assert.equal(channel.task(taskId).state, "cancelled");
+    }
+    assert.deepEqual([...channel.interrupted].sort(), [ana.id, ben.id]);
+    const again = await answer.call("channel_cancel", { taskId: anaTaskId });
+    assert.equal(again.accepted, false, "A part that ended was cancelled again.");
+    await answer.end("I stopped both parts.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+  },
+  leadStopsOnlyTheOutdatedPart: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.reply("Instead of the numbers of Ben, use 5.");
+    const answer = await channel.start(lead);
+    assert.equal((await answer.call("channel_cancel", { taskId: benTaskId })).accepted, true);
+    assert.deepEqual(channel.interrupted, [ben.id]);
+    await answer.end("I use 5. Ana still works.");
     assert.equal(channel.task(channel.rootId).state, "waiting");
+    assert.deepEqual(channel.seen(), [benTaskId], "The waiting list still shows the cancelled part.");
+    await anaTurn.end("The text is written.");
+    await finish(channel, ["The text is written."]);
+  },
+  aPartThatAnotherPartWaitsFor: async (channel) => {
+    const anaTaskId = await channel.first.assign(ana, "Write the text.");
+    const benTaskId = await channel.first.assign(ben, "Check the text.", [anaTaskId]);
+    await channel.first.end();
+    await channel.start(ana);
+    await channel.reply("Stop the text.");
+    const answer = await channel.start(lead);
+    const refused = await answer.call("channel_cancel", { taskId: anaTaskId });
+    assert.equal(refused.accepted, false, "The part that waits would wait with no end.");
+    assert.ok(String(refused.reason).includes(benTaskId));
+    for (const taskId of [benTaskId, anaTaskId])
+      assert.equal((await answer.call("channel_cancel", { taskId })).accepted, true);
+    await answer.end("Stopped.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+  },
+  stopTheOldPartAfterACorrection: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.reply("Instead of the numbers of Ben, use the ones of Cleo.");
+    const answer = await channel.start(lead);
+    const cleoTaskId = await answer.assign(cleo, "Check the numbers.");
+    await answer.end();
+    await channel.control("stop", benTaskId);
+    await anaTurn.end("The text is written.");
+    const cleoTurn = await channel.start(cleo);
+    assert.equal(cleoTurn.taskId, cleoTaskId);
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+    await cleoTurn.end("The numbers of Cleo.");
+    await finish(channel, ["The numbers of Cleo."]);
+    assert.equal(channel.task(benTaskId).state, "paused");
+  },
+  stopTheLastOldPart: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.reply("Go without the numbers.");
+    await (await channel.start(lead)).end("Ana still works.");
+    await anaTurn.end("The text is written.");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+    await channel.control("stop", benTaskId);
+    await finish(channel, ["The text is written."]);
+  },
+  stopAnOldPartDuringTheAnswer: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await anaTurn.end("The text is written.");
+    await channel.reply(STATUS);
+    const answer = await channel.start(lead);
+    await channel.control("stop", benTaskId);
+    await answer.end("Ben still works.");
+    const last = await channel.start(lead);
+    await last.end("The report has no numbers.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+    assert.equal(channel.starts(lead), false);
+  },
+  continueAStoppedPartBeforeTheEnd: async (channel) => {
+    const { benTaskId, anaTurn, benTurn } = await twoParts(channel);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Both work.");
+    await channel.control("stop", benTaskId);
+    await benTurn.end();
+    await channel.control("resume", benTaskId);
+    const again = await channel.start(ben);
+    await anaTurn.end("The text is written.");
+    assert.equal(channel.task(channel.rootId).state, "waiting", "The lead does not wait for the continued part.");
+    await again.end("The numbers are correct.");
+    await finish(channel, ["The numbers are correct."]);
+  },
+  continueAStoppedPartAfterTheEnd: async (channel) => {
+    const { benTaskId, anaTurn, benTurn } = await twoParts(channel);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Both work.");
+    await channel.control("stop", benTaskId);
+    await benTurn.end();
+    await anaTurn.end("The text is written.");
+    await (await channel.start(lead)).end("The report has no numbers.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+    await channel.control("resume", benTaskId);
+    const again = await channel.start(ben);
+    await again.assign(cleo, "Add the numbers.");
+    await again.end();
+    const cleoTurn = await channel.start(cleo);
+    assert.equal(channel.task(channel.rootId).state, "completed", "The lead started before the part ended.");
+    await cleoTurn.end("The sum is 5.");
+    await (await channel.start(ben)).end("The numbers are correct.");
+    await finish(channel, ["The numbers are correct."]);
+    assert.equal(channel.starts(lead), false);
+  },
+  stoppedPartOfTheSameRequestHolds: async (channel) => {
+    const { benTaskId, anaTurn, benTurn } = await twoParts(channel);
+    await channel.control("stop", benTaskId);
+    await benTurn.end();
+    await anaTurn.end("The text is written.");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+    await channel.control("resume", benTaskId);
+    await (await channel.start(ben)).end("The numbers are correct.");
+    await finish(channel, ["The numbers are correct."]);
   },
   stoppedPartDoesNotHoldTheTask: async (channel) => {
     const { benTaskId, anaTurn } = await twoParts(channel);

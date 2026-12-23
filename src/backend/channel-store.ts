@@ -881,9 +881,11 @@ export class ChannelStore {
       for (const id of assignment.awaitedTaskIds) read.set(id, order);
       readAt.set(assignment.taskId, read);
     });
+    const cancelled = new Set(tasks.filter(({ state }) => state === "cancelled").map(({ id }) => id));
     return tasks.map((task) => {
       if (task.state !== "waiting") return task;
       const seenDependencies = task.dependencies.filter((id) => {
+        if (cancelled.has(id)) return true;
         const at = readAt.get(task.id)?.get(id);
         return at !== undefined && (started.get(id) ?? -1) < at;
       });
