@@ -15,6 +15,7 @@ import {
   PLAN_CONTINUATION_ITEM_TYPE,
   routineReportMessageId,
 } from "@openbot/contracts/ipc";
+import type { UiBlockSpec } from "@openbot/contracts/ui-blocks";
 import { sourceText } from "@openbot/i18n";
 import { createVisibleMessageSearch } from "@openbot/team-client/conversation-visibility";
 import { userErrorMessage } from "@openbot/user-errors";
@@ -61,6 +62,14 @@ const { VaultStore } = await import("../src/main/vault-store");
 
 type StepStatus = "pending" | "inProgress" | "completed";
 
+interface AskedQuestion {
+  id: string;
+  header: string;
+  question: string;
+  isSecret?: boolean;
+  options?: { label: string }[];
+}
+
 interface FakeTurn {
   steps: [string, StepStatus][];
   planUpdate?: "cleared" | "untracked";
@@ -79,7 +88,11 @@ interface FakeTurn {
   acpTools?: string[];
   screenshots?: string[];
   snapshots?: string[];
-  calls?: { namespace?: string; tool: string; arguments: Record<string, string | string[] | boolean> }[];
+  calls?: {
+    namespace?: string;
+    tool: string;
+    arguments: Record<string, string | string[] | boolean | AskedQuestion[] | UiBlockSpec>;
+  }[];
 }
 
 const plan = (...turns: FakeTurn[]) =>
@@ -4607,6 +4620,99 @@ try {
       assert.ok(entry.text.includes("A form in <completed-forms> is done."), `Check ${index + 1} has the rule.`);
       assert.ok(!entry.text.includes(secret), `Check ${index + 1} does not hold the key.`);
     }
+    return { checks: ran.length, form };
+  });
+
+  await check("the option that the user chose shows to each later check, without typed or secret answers", async () => {
+    const agent = await createAgent("ChosenOption");
+    const checks = loggedChecks().length;
+    const header = "Start date that the supplier contract must show on its first page and in each later clause";
+    const option = "I will provide the start date later, after the supplier confirms it to me in writing";
+    const typed = "Ask Marta at the north office";
+    const secret = "493817";
+    const questions: AskedQuestion[] = [
+      { id: "start", header, question: "Which start date?", options: [{ label: "Today" }, { label: option }] },
+      { id: "contact", header: "Contact", question: "Who signs?", options: [{ label: "Me" }, { label: "My manager" }] },
+      { id: "code", header: "Code", question: "Which one-time code?", isSecret: true },
+    ];
+    const id = await send(
+      agent.id,
+      `Prepare the contract. ${verdicts({ verdict: "continue", missing: "Number the clauses." }, { verdict: "user" })} ${plan(
+        {
+          steps: [],
+          calls: [{ tool: "ask_user", arguments: { questions } }],
+          commands: ["fill contract"],
+          answer: "The contract is filled in. The start date is missing.",
+        },
+        { steps: [], commands: ["number clauses"], answer: "The clauses are numbered. The start date is missing." },
+      )}`,
+    );
+    const prompt = await waitFor("the questions", () =>
+      current.service.pendingPrompts().find((pending) => pending.agentId === agent.id),
+    );
+    await runCauseEffect(
+      current.service.respondToPrompt({
+        requestId: prompt.requestId,
+        answers: { start: [option], contact: [typed], code: [secret] },
+      }),
+    );
+    assert.equal(await settled(id), "completed");
+    const ran = loggedChecks().slice(checks);
+    assert.equal(ran.length, 2, "The user verdict ends the request.");
+    const form = `answered: question (${header}: "${option}", Contact, Code)`;
+    for (const [index, entry] of ran.entries()) {
+      assert.ok(
+        entry.text.includes(`<completed-forms>\n- ${form}\n</completed-forms>`),
+        `Check ${index + 1} sees the chosen option.`,
+      );
+      assert.ok(
+        entry.text.includes("An answer is not always the information itself."),
+        `Check ${index + 1} has the rule.`,
+      );
+      assert.ok(!entry.text.includes(secret), `Check ${index + 1} does not hold the code.`);
+    }
+    assert.ok(!ran[1]?.text.includes(typed), "The later check does not hold the typed answer.");
+    await runCauseEffect(current.service.deleteAgent(agent.id));
+    return { checks: ran.length, form };
+  });
+
+  await check("the option that the user picked in a long card menu shows to each later check", async () => {
+    const agent = await createAgent("CardMenu");
+    const checks = loggedChecks().length;
+    const block: UiBlockSpec = {
+      type: "confirm",
+      title: "Start the contract?",
+      fields: [{ select: "month", label: "Month", options: ["January", "March", "April", "May", "June", "July"] }],
+      actions: [{ id: "start", label: "Start" }],
+    };
+    const id = await send(
+      agent.id,
+      `Prepare the menu contract. ${verdicts({ verdict: "continue", missing: "Number the menu clauses." })} ${plan(
+        {
+          steps: [],
+          calls: [{ tool: "ask_ui", arguments: { block } }],
+          commands: ["fill contract"],
+          answer: "The contract is filled in.",
+        },
+        { steps: [], commands: ["number clauses"], answer: "The clauses are numbered." },
+      )}`,
+    );
+    const prompt = await waitFor("the card", () =>
+      current.service.pendingPrompts().find((pending) => pending.agentId === agent.id),
+    );
+    await runCauseEffect(
+      current.service.respondToPrompt({
+        requestId: prompt.requestId,
+        answers: { action: ["Start"], month: ["June"] },
+      }),
+    );
+    assert.equal(await settled(id), "completed");
+    const ran = loggedChecks().slice(checks);
+    assert.equal(ran.length, 2);
+    const form = 'answered: form "Start the contract?" (Start the contract?: "Start", Month: "June")';
+    for (const entry of ran)
+      assert.ok(entry.text.includes(`<completed-forms>\n- ${form}\n</completed-forms>`), entry.text);
+    await runCauseEffect(current.service.deleteAgent(agent.id));
     return { checks: ran.length, form };
   });
 
