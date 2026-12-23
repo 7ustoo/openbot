@@ -223,9 +223,19 @@ function effortProvider(
   id: string,
   baseUrl: string,
   reasoningEfforts?: CustomProviderReasoningEffort[],
+  listedByEndpoint?: CustomProviderReasoningEffort[],
 ): CustomProviderConfig {
   const model = { id: EFFORT_MODEL, name: "Sol", ...(reasoningEfforts ? { reasoningEfforts } : {}) };
-  return { id, name: id, baseUrl, apiKey: "effort-test-key", headers: [], models: [model] };
+  const endpointEfforts = listedByEndpoint && new Map([[EFFORT_MODEL, listedByEndpoint]]);
+  return {
+    id,
+    name: id,
+    baseUrl,
+    apiKey: "effort-test-key",
+    headers: [],
+    models: [model],
+    ...(endpointEfforts ? { endpointEfforts } : {}),
+  };
 }
 
 async function checkEfforts(): Promise<EffortReport> {
@@ -246,7 +256,8 @@ async function checkEfforts(): Promise<EffortReport> {
       effortProvider(CATALOG_ID, "https://api.openai.com/v1"),
       ...EFFORT_ENDPOINTS.flatMap(({ id, baseUrl }) => [
         effortProvider(id, baseUrl),
-        effortProvider(`${id}-chosen`, baseUrl, ["minimal", "xhigh"]),
+        effortProvider(`${id}-chosen`, baseUrl, ["minimal", "xhigh"], ["low", "max"]),
+        effortProvider(`${id}-listed`, baseUrl, undefined, ["low", "max"]),
         effortProvider(`${id}-none`, baseUrl, []),
       ]),
     ],
@@ -282,24 +293,28 @@ async function checkEfforts(): Promise<EffortReport> {
     efforts[CATALOG_ID] = catalogEfforts;
     assert.deepEqual(catalogEfforts.slice(0, 3), ["low", "medium", "high"], `${CATALOG_ID}: efforts on Default`);
     for (const { id } of EFFORT_ENDPOINTS) {
-      for (const name of [id, `${id}-chosen`]) efforts[name] = listedEfforts(name);
+      for (const name of [id, `${id}-chosen`, `${id}-listed`]) efforts[name] = listedEfforts(name);
       assert.deepEqual(efforts[id], ["low", "medium", "high"], `${id}: efforts on Default`);
       assert.deepEqual(efforts[`${id}-chosen`], ["minimal", "xhigh"], `${id}: selected efforts`);
+      assert.deepEqual(efforts[`${id}-listed`], ["low", "max"], `${id}: efforts that the endpoint lists`);
       const none = model(`${id}-none`);
       assert.equal(isRecord(none) && none.reasoningEffortConfigurable, false, `${id}: No reasoning`);
-      for (const [effort, sent, summary] of [
-        ["high", "high", "auto"],
-        ["minimal", null, null],
-        ["xhigh", null, null],
+      for (const [name, effort, sent, summary] of [
+        [id, "high", "high", "auto"],
+        [id, "minimal", null, "auto"],
+        [id, "xhigh", null, "auto"],
+        [`${id}-chosen`, "xhigh", "xhigh", "auto"],
+        [`${id}-listed`, "max", "max", "auto"],
+        [`${id}-none`, "high", null, null],
       ] as const) {
         const before = requests.length;
-        const thread = await startThread(client, { cwd: workspace, model: `${id}/${EFFORT_MODEL}` });
+        const thread = await startThread(client, { cwd: workspace, model: `${name}/${EFFORT_MODEL}` });
         const turn = await runTurn(client, thread, { effort, text: "Say ok.", timeoutMs: 30_000 });
-        assert.equal(turn.error, null, `${id}: a turn of an agent saved on ${effort} failed: ${turn.error}`);
+        assert.equal(turn.error, null, `${name}: a turn of an agent saved on ${effort} failed: ${turn.error}`);
         const request = requests.slice(before).find((item) => item.path.endsWith("/responses") && item.status === 200);
-        assert.ok(request, `${id}: no answered request for ${effort}`);
-        turns[`${id} ${effort}`] = { effort: request.effort, summary: request.summary };
-        assert.deepEqual(turns[`${id} ${effort}`], { effort: sent, summary }, `${id}: request for ${effort}`);
+        assert.ok(request, `${name}: no answered request for ${effort}`);
+        turns[`${name} ${effort}`] = { effort: request.effort, summary: request.summary };
+        assert.deepEqual(turns[`${name} ${effort}`], { effort: sent, summary }, `${name}: request for ${effort}`);
       }
     }
     for (const { id, message, namesEfforts } of REFUSALS) {

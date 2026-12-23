@@ -2,6 +2,7 @@ import {
   type CustomProviderHarness,
   type CustomProviderHeader,
   type CustomProviderModel,
+  type CustomProviderReasoningEffort,
   customModelKey,
 } from "@openbot/contracts/ipc";
 import type { Schema } from "effect";
@@ -14,7 +15,7 @@ export interface CustomProviderConfig {
   readonly models: readonly CustomProviderModel[];
   readonly headers: readonly CustomProviderHeader[];
   readonly harness?: CustomProviderHarness;
-  readonly withoutReasoning?: readonly string[];
+  readonly endpointEfforts?: ReadonlyMap<string, readonly CustomProviderReasoningEffort[]>;
 }
 
 export type CustomProviderSource = () => readonly CustomProviderConfig[];
@@ -82,16 +83,12 @@ interface OpenCodeProviderOptions {
   readonly headers?: Readonly<Record<string, string>>;
 }
 
-interface OpenCodeEffortSettings {
-  readonly reasoningEffort: string;
-  readonly reasoningSummary?: "auto";
-}
-
 interface OpenCodeModelEntry {
   readonly id?: string;
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
-  readonly variants?: Readonly<Record<string, OpenCodeEffortSettings>>;
+  readonly options?: { readonly reasoningSummary: "auto" };
+  readonly variants?: Readonly<Record<string, { readonly reasoningEffort: string }>>;
   readonly modalities?: { readonly input: readonly string[]; readonly output: readonly string[] };
   readonly provider?: { readonly npm: string };
 }
@@ -108,7 +105,7 @@ interface OpenCodeNativeModelEntry {
   readonly name: string;
   readonly limit?: { readonly context: number; readonly output: number };
   readonly capabilities?: { readonly input: readonly string[]; readonly output: readonly string[] };
-  readonly variants?: readonly { readonly id: string; readonly settings: OpenCodeEffortSettings }[];
+  readonly variants?: readonly { readonly id: string; readonly settings: { readonly reasoningEffort: string } }[];
 }
 
 interface OpenCodeNativeProviderEntry {
@@ -208,7 +205,7 @@ function providerEntry(provider: CustomProviderConfig): OpenCodeProviderEntry {
       provider.models.map((model) => {
         const key = customModelKey(provider.id, model.id);
         const entry = {
-          ...modelEntry(model, effortVariants(model, provider, npm)),
+          ...modelEntry(model, effortEntry(model, provider, npm)),
           provider: { npm },
         };
         return [key, key === model.id ? entry : { id: model.id, ...entry }];
@@ -223,28 +220,35 @@ export function customModelOutputLimit(model: CustomProviderModel, contextWindow
   return model.maxOutput ?? Math.min(DEFAULT_OUTPUT_LIMIT, Math.floor(contextWindow / 2));
 }
 
-const RESPONSES_DEFAULT_VARIANTS = Object.fromEntries(
-  ["low", "medium", "high"].map((effort) => [effort, { reasoningEffort: effort, reasoningSummary: "auto" as const }]),
-);
+const RESPONSES_DEFAULT_EFFORTS: readonly CustomProviderReasoningEffort[] = ["low", "medium", "high"];
 
-function effortVariants(
+function effortEntry(
   model: CustomProviderModel,
   provider: CustomProviderConfig,
   npm: string,
-): OpenCodeModelEntry["variants"] {
-  if (model.reasoningEfforts !== undefined)
-    return Object.fromEntries(model.reasoningEfforts.map((effort) => [effort, { reasoningEffort: effort }]));
-  if (provider.withoutReasoning?.includes(model.id)) return {};
-  return npm === OPENCODE_OPENAI_NPM ? RESPONSES_DEFAULT_VARIANTS : undefined;
+): Pick<OpenCodeModelEntry, "options" | "variants"> {
+  const usesOpenAi = npm === OPENCODE_OPENAI_NPM;
+  const efforts =
+    model.reasoningEfforts ??
+    provider.endpointEfforts?.get(model.id) ??
+    (usesOpenAi ? RESPONSES_DEFAULT_EFFORTS : undefined);
+  if (efforts === undefined) return {};
+  return {
+    ...(usesOpenAi && efforts.length > 0 ? { options: { reasoningSummary: "auto" } } : {}),
+    variants: Object.fromEntries(efforts.map((effort) => [effort, { reasoningEffort: effort }])),
+  };
 }
 
-function modelEntry(model: CustomProviderModel, variants: OpenCodeModelEntry["variants"]): OpenCodeModelEntry {
+function modelEntry(
+  model: CustomProviderModel,
+  effort: Pick<OpenCodeModelEntry, "options" | "variants">,
+): OpenCodeModelEntry {
   return {
     name: model.name,
     ...(model.contextWindow === undefined
       ? {}
       : { limit: { context: model.contextWindow, output: customModelOutputLimit(model, model.contextWindow) } }),
-    ...(variants === undefined ? {} : { variants }),
+    ...effort,
     ...(model.inputs === undefined ? {} : { modalities: { input: ["text", ...model.inputs], output: ["text"] } }),
   };
 }
