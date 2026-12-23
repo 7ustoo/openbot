@@ -336,10 +336,30 @@ const SAVE_TYPED_TEXT_FUNCTION = `function() {
 }`;
 const SELECT_ALL_SHORTCUT = process.platform === "darwin" ? "Meta+a" : "Control+a";
 const FLAT_TEXT = "(text) => String(text).replace(/[\\s\\u200b-\\u200d\\u2060\\ufeff]/g, '')";
-const EDITING_HOST_TEXT_FUNCTION = `function() {
-  if ('value' in this || !this.isContentEditable) return null;
-  for (let around = this.parentElement; around; around = around.parentElement) if (around.isContentEditable) return null;
-  return this.textContent;
+const OWN_TEXTS = `(host) => {
+  const walker = host.ownerDocument.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) {
+    const parent = walker.currentNode.parentElement;
+    if (parent.isContentEditable && parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) texts.push(walker.currentNode);
+  }
+  return texts;
+}`;
+const OWN_TEXT = `(host) => (${FLAT_TEXT})((${OWN_TEXTS})(host).map((text) => text.data).join(''))`;
+const CARET_IN_OWN_TEXT_FUNCTION = `function() {
+  const [first] = (${OWN_TEXTS})(this);
+  if (first) this.ownerDocument.getSelection().collapse(first, 0);
+}`;
+const SELECT_OWN_TEXT_FUNCTION = `function() {
+  const flat = ${FLAT_TEXT};
+  const texts = (${OWN_TEXTS})(this).filter((text) => flat(text.data) !== '');
+  const last = texts.at(-1);
+  if (last) this.ownerDocument.getSelection().setBaseAndExtent(texts[0], 0, last, last.length);
+}`;
+const EDITOR_OLD_TEXT_FUNCTION = `function() {
+  if ('value' in this || !this.isContentEditable) return '';
+  for (let around = this.parentElement; around; around = around.parentElement) if (around.isContentEditable) return '';
+  return (${OWN_TEXT})(this);
 }`;
 const SELECT_ALL_SCOPE_FUNCTION = `function() {
   const flat = ${FLAT_TEXT};
@@ -347,13 +367,29 @@ const SELECT_ALL_SCOPE_FUNCTION = `function() {
   const selection = typeof root.getSelection === 'function' ? root.getSelection() : this.ownerDocument.getSelection();
   if (!selection || selection.rangeCount === 0) return 'partial';
   const range = selection.getRangeAt(0);
-  if (!this.contains(range.commonAncestorContainer)) return range.collapsed ? 'partial' : 'outside';
-  return flat(selection.toString()) === flat(this.textContent) ? 'covered' : 'partial';
+  const before = range.cloneRange(); before.setEndBefore(this);
+  const after = range.cloneRange(); after.setStartAfter(this);
+  if (flat(before.toString() + after.toString()) !== '') return 'outside';
+  const inFixedPart = (edge) => {
+    if (edge.nodeType !== Node.TEXT_NODE || flat(edge.data) !== '') return false;
+    for (let around = edge.parentElement; around && around !== this; around = around.parentElement)
+      if (around.querySelector('[contenteditable="false"]')) return true;
+    return false;
+  };
+  if (inFixedPart(range.startContainer) || inFixedPart(range.endContainer)) return 'partial';
+  return this.contains(range.commonAncestorContainer) && flat(selection.toString()) === flat(this.textContent) ? 'covered' : 'partial';
 }`;
-const KEPT_OLD_TEXT_FUNCTION = `function(before, typed) {
-  const flat = ${FLAT_TEXT};
-  const old = flat(before); const added = flat(typed); const now = flat(this.textContent);
-  return old !== '' && added !== '' && (now === old + added || now === added + old);
+const SELECTION_APPLY_WAIT_MS = 150;
+const SELECTION_APPLIED_FUNCTION = `function() {
+  return new Promise((resolve) => setTimeout(resolve, ${SELECTION_APPLY_WAIT_MS}));
+}`;
+const KEPT_OLD_TEXT_FUNCTION = `function(old, typed) {
+  const added = (${FLAT_TEXT})(typed); const now = (${OWN_TEXT})(this);
+  if (added === '' || now === added) return false;
+  if (now.length === old.length + added.length)
+    for (let at = now.indexOf(added); at !== -1; at = now.indexOf(added, at + 1))
+      if (now.slice(0, at) + now.slice(at + added.length) === old) return true;
+  return now.includes(old) && !added.includes(old) && now.length - added.length > old.length / 2;
 }`;
 const PASTE_APPLY_WAIT_MS = 1000;
 const PASTE_HANDLER_WAIT_MS = 50;
@@ -1580,6 +1616,17 @@ export class BrowserCdpEngine {
     );
   });
 
+  readonly #visibleOldText = Effect.fn("BrowserCdp.visibleOldText")(function* (
+    this: BrowserCdpEngine,
+    send: SendCommand,
+    backendNodeId: number,
+    sessionId: string | undefined,
+  ): Effect.fn.Return<string, BrowserOperationError> {
+    const read = (declaration: string) => this.#callOnNode(send, backendNodeId, declaration, [], sessionId);
+    const oldText = stringValue(yield* read(EDITOR_OLD_TEXT_FUNCTION)) ?? "";
+    return oldText !== "" && (yield* read(IN_VIEW_OF_USER_FUNCTION)) === true ? oldText : "";
+  });
+
   readonly type = Effect.fn("BrowserCdp.type")(function* (
     this: BrowserCdpEngine,
     target: BrowserTarget | undefined,
@@ -1604,15 +1651,12 @@ export class BrowserCdpEngine {
         yield* browserSync(() => assertBeforeDeadline(deadline));
         onDispatch?.();
         yield* send("DOM.focus", { backendNodeId: resolved.backendNodeId }, resolved.sessionId);
-        const hostText =
-          mode === "replace"
-            ? yield* this.#callOnNode(send, resolved.backendNodeId, EDITING_HOST_TEXT_FUNCTION, [], resolved.sessionId)
-            : null;
-        const editingHost = typeof hostText === "string";
-        let selected = false;
-        if (editingHost) {
+        const oldText =
+          mode === "replace" ? yield* this.#visibleOldText(send, resolved.backendNodeId, resolved.sessionId) : "";
+        if (oldText !== "") {
           yield* checkFocus("error.backend.browserTypingFocusMoved");
           yield* browserSync(() => assertBeforeDeadline(deadline));
+          yield* this.#callOnNode(send, resolved.backendNodeId, CARET_IN_OWN_TEXT_FUNCTION, [], resolved.sessionId);
           yield* dispatchShortcut(send, SELECT_ALL_SHORTCUT, resolved.sessionId, ["selectAll"]);
           const scope = yield* this.#callOnNode(
             send,
@@ -1623,7 +1667,8 @@ export class BrowserCdpEngine {
           );
           if (scope === "outside")
             return yield* browserFailure(new Error(sourceText("error.backend.browserTypingSelectAllOutside")));
-          selected = scope === "covered";
+          if (scope !== "covered")
+            yield* this.#callOnNode(send, resolved.backendNodeId, SELECT_OWN_TEXT_FUNCTION, [], resolved.sessionId);
         }
         const useEndKey = yield* this.#callOnNode(
           send,
@@ -1631,7 +1676,7 @@ export class BrowserCdpEngine {
           `function(mode, selected) {
           if (!('value' in this) && !this.isContentEditable) throw new Error('Target does not accept text.');
           ${COUNT_TYPED_KEYS}
-          if (mode === 'replace' && selected) return false;
+          if (selected) return false;
           if (mode === 'replace') {
             if ('select' in this && typeof this.select === 'function') this.select();
             else {
@@ -1650,13 +1695,15 @@ export class BrowserCdpEngine {
           }
           return false;
         }`,
-          [mode, selected],
+          [mode, oldText !== ""],
           resolved.sessionId,
         );
         if (useEndKey === true) {
           yield* checkFocus("error.backend.browserTypingFocusMoved");
           yield* dispatchShortcut(send, "End", resolved.sessionId);
         }
+        if (oldText !== "")
+          yield* this.#callOnNode(send, resolved.backendNodeId, SELECTION_APPLIED_FUNCTION, [], resolved.sessionId);
         yield* checkFocus("error.backend.browserTypingFocusMoved");
         yield* browserSync(() => assertBeforeDeadline(deadline));
         const keyChecks = this.#typedKeyChecks(
@@ -1683,12 +1730,12 @@ export class BrowserCdpEngine {
               ),
           });
         const keptOldText =
-          editingHost &&
+          oldText !== "" &&
           (yield* this.#callOnNode(
             send,
             resolved.backendNodeId,
             KEPT_OLD_TEXT_FUNCTION,
-            [hostText, text],
+            [oldText, text],
             resolved.sessionId,
           ).pipe(Effect.catch(() => Effect.succeed(false)))) === true;
         if (keptOldText) return yield* browserFailure(new Error(sourceText("error.backend.browserTypingKeptOldText")));
