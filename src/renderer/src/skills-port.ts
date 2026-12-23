@@ -25,6 +25,7 @@ export interface SkillsPort {
     | "listMcpServers"
     | "listMcpSignIns"
     | "mcpSignInApp"
+    | "mcpSignInLinkReady"
     | "mcpSignInPage"
     | "mcpSignInRelay"
     | "openMcpSignInRelay"
