@@ -546,9 +546,12 @@ since the previous request. It masks secrets in the request and the lines before
 agent. Only the user's words after the last words of the voice appear as the member's message.
 
 The voice can speak in a pause of the user. The handoff then holds only the user's words after that
-(#36862). Thus the agent's prompt (`liveVoicePrompt` in `src/backend/agent/delivery-content.ts`) says
-that earlier tasks in the call belong to the request, except work that the voice already answered or
-that the user changed or withdrew. The host keeps the newest 80 lines of a GPT live voice call. A
+(#36862). Thus, when the call has words of the user before words of the voice, the agent's prompt
+(`liveVoicePrompt` in `src/backend/agent/delivery-content.ts`) says that these earlier tasks belong to
+the request, except work that the voice already answered or that the user changed or withdrew. In all
+other calls, the agent uses the user's words only for the details of the request, because the voice can
+split one sentence into two requests. When a request comes with no new words of the user, the prompt
+tells the agent not to do work again that it did for an earlier message of the call. The host keeps the newest 80 lines of a GPT live voice call. A
 Gemini live voice request has at most 40 lines (`GEMINI_LIVE_VOICE_LIMITS`). The prompt holds the
 newest 16,000 characters of them.
 

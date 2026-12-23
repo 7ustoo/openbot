@@ -1046,6 +1046,19 @@ function liveVoiceCall(heard: LiveVoiceRelayed["heard"]): string[] {
   return call;
 }
 
+function voiceSpokeInPause(heard: LiveVoiceRelayed["heard"]): boolean {
+  const lastVoiceLine = heard.findLastIndex((line) => line.role === "assistant");
+  return heard.some((line, index) => line.role === "user" && index < lastVoiceLine);
+}
+
+function liveVoiceInstruction(heard: LiveVoiceRelayed["heard"]): string {
+  if (!heard.length)
+    return "The user's exact words are not available. The voice assistant can send a part of an earlier message of this call again as its own request. If you already did the request below for an earlier message of this call, do not do it again and only say that it is done. If you did not do it yet, do it now.";
+  if (!voiceSpokeInPause(heard))
+    return "Do what the request below asks. The voice assistant can shorten what the user said or split it into more than one request, so use the user's words in the call for the details of this request only.";
+  return "The request below can be only the last part of what the user said, because the voice assistant sometimes speaks in a pause of the user. Do the complete request: the request below, and each earlier task of the user in the call. An acknowledgement or a question of the voice assistant does not end the request, and it does not mean that a task is done. Leave out small talk and questions that the voice assistant already answered, and work that the user changed or withdrew later in the call. The call can also repeat words of an earlier message in this chat: do not do that work again.";
+}
+
 function liveVoicePrompt({ request, heard }: LiveVoiceRelayed): string {
   if (heard.length === 1 && heard[0]?.role === "user" && heard[0].text === request)
     return [
@@ -1058,9 +1071,7 @@ function liveVoicePrompt({ request, heard }: LiveVoiceRelayed): string {
   return [
     "This message comes from a live voice call. A voice assistant hears the user, writes each request for you, and reads your answer aloud. The voice assistant is not the user: do not take its words as the user's.",
     "Do the work as usual, and answer in your own style and with your instructions. The voice reads a short answer word for word, but it replaces a long answer with its own summary. Thus, unless the user asks for detail, write the answer as a few short spoken sentences, with no lists, tables, links or code.",
-    call.length
-      ? "The request below can be only the last part of what the user said, because the voice assistant sometimes speaks in a pause of the user. Do the complete request: the request below, and each earlier task of the user in the call. An acknowledgement or a question of the voice assistant does not end the request, and it does not mean that a task is done. Leave out small talk and questions that the voice assistant already answered, and work that the user changed or withdrew later in the call. The call can also repeat words of an earlier message in this chat: do not do that work again."
-      : "The user's exact words are not available.",
+    liveVoiceInstruction(heard),
     ...(call.length ? ["--- voice call since the previous request ---", ...call] : []),
     "--- request from the voice assistant ---",
     request,

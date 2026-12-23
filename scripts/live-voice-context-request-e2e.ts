@@ -332,6 +332,7 @@ const completed = (turnId = "agent-turn") =>
 
 const CALL_HEADING = "--- voice call since the previous request ---";
 const REQUEST_HEADING = "--- request from the voice assistant ---";
+const EARLIER_TASKS = /Do the complete request: the request below, and each earlier task of the user in the call\./;
 
 function agentPrompt(relayed: LiveVoiceRelayed | undefined): string {
   assert.ok(relayed);
@@ -404,7 +405,14 @@ function queueChanged() {
   voice.observe({ type: "queue-changed", snapshot: { agentId: agent.id, deliveries: [] } });
 }
 
-let callPrompts: { paused: string; long: number; manyPauses: number; tooLong: number } | null = null;
+let callPrompts: {
+  paused: string;
+  splitFirst: string;
+  splitSecond: string;
+  long: number;
+  manyPauses: number;
+  tooLong: number;
+} | null = null;
 
 try {
   const session = await Effect.runPromise(voice.start({ agentId: agent.id, sdp: "offer" }, null, owner));
@@ -737,13 +745,31 @@ try {
       "User: And send the draft to Anna.",
     ].join("\n"),
   );
-  assert.match(paused, /Do the complete request: the request below, and each earlier task of the user in the call\./);
+  assert.match(paused, EARLIER_TASKS);
   assert.match(paused, /Leave out small talk and questions that the voice assistant already answered/);
   assert.match(paused, /work that the user changed or withdrew later in the call/);
 
   server.userSays("Close the window.");
   await server.speechAfter(() => server.handoff("next-request", "Close the window."));
   assert.doesNotMatch(agentPrompt(delivered.at(-1)), /Leeds|Bristol/);
+
+  server.userSays("Can you send the report to Anna and pay the Bristol invoice?");
+  await server.speechAfter(() => server.handoff("split-first", "Send the report to Anna."));
+  const splitFirst = agentPrompt(delivered.at(-1));
+  assert.match(splitFirst, /use the user's words in the call for the details of this request only\./);
+  assert.doesNotMatch(
+    splitFirst,
+    EARLIER_TASKS,
+    "One sentence in two requests does not give the agent both tasks twice.",
+  );
+  await server.speechAfter(() => server.handoff("split-second", "Pay the Bristol invoice."));
+  const splitSecond = agentPrompt(delivered.at(-1));
+  assert.equal(delivered.at(-1)?.heard.length, 0);
+  assert.match(
+    splitSecond,
+    /If you already did the request below for an earlier message of this call, do not do it again/,
+  );
+  assert.match(splitSecond, /If you did not do it yet, do it now\./);
 
   const points = Array.from(
     { length: 40 },
@@ -763,7 +789,14 @@ try {
   assert.ok(tooLong.startsWith("User: …"));
   assert.ok(tooLong.endsWith("User: The newest words."));
 
-  callPrompts = { paused, long: long.length, manyPauses: manyPauses.split("\n").length, tooLong: tooLong.length };
+  callPrompts = {
+    paused,
+    splitFirst,
+    splitSecond,
+    long: long.length,
+    manyPauses: manyPauses.split("\n").length,
+    tooLong: tooLong.length,
+  };
 
   const beforeErrors = summaries.length;
   const failed = sourceText("error.team.requestFailed");
