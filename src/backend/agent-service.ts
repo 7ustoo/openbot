@@ -5996,7 +5996,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #poolSignInText(agent: AgentSummary): string | null {
     const { provider, model } = agentModelChoice(agent);
     const pool = this.#pooled(agentModelChoice(agent)) ? this.#providers.accountPool(provider) : null;
-    if (!pool || this.#readyPoolMembers(provider, model).length > 0) return null;
+    if (!pool || this.#readyPoolMembers(provider, model, agent.id).length > 0) return null;
     const accounts = this.getStatus().providers?.find((row) => row.id === provider)?.accounts ?? [];
     const others = accounts.filter(
       ({ id, usesApiKey }) => id !== DEFAULT_PROVIDER_ACCOUNT_ID && id !== CLAUDE_API_KEY_ACCOUNT_ID && !usesApiKey,
@@ -6005,7 +6005,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const blocks = others.map(({ id }): PoolAccountBlock => {
       if (pool.leftOut.includes(id)) return "left-out";
       if (!this.#providers.accountReady(provider, id)) return "other";
-      const reached = this.#usageLimits.reachedLimit(usageLimitOf({ provider, model, providerAccountId: id }));
+      const reached = this.#usageLimits.reachedLimit(
+        usageLimitOf({ provider, model, providerAccountId: id }),
+        agent.id,
+      );
       if (!reached) return "other";
       if (reached.endsAt !== null && reached.endsAt > Date.now()) limitEnds.push(reached.endsAt);
       return "usage-limit";
