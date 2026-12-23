@@ -119,9 +119,12 @@ export class RemoteEventRefresh {
     if (event.type === "agents-changed") this.#rosterLoads.delete(serverId);
     if (event.type === "conversation-invalidated") {
       if (!this.#hasSyncedConversation(serverId, event.agentId))
-        yield* this.#refreshConversationPage(serverId, event.agentId, event.revision);
+        yield* this.refreshConversationPage(serverId, event.agentId, event.revision);
     } else if (event.type === "queue-invalidated") {
       yield* this.#refreshQueue(serverId, event.agentId);
+    } else if (event.type === "waits-invalidated") {
+      if (this.#hasAgentWaits(serverId))
+        yield* this.#refreshWaits(serverId, event.agentId, bufferedLive ? 0 : WAITS_READ_INTERVAL_MS);
     } else if (event.type === "agent-colors-changed") {
       this.rememberAgentColors(serverId, event);
     } else if (event.type === "chat-colors-changed") {
@@ -446,6 +449,7 @@ export class RemoteEventRefresh {
     this.#browserPageStates.delete(serverId);
     this.#browserPermissions.delete(serverId);
     this.#browserHttpSignIns.delete(serverId);
+    this.#browserElementNotes.delete(serverId);
     this.#browserStates.delete(serverId);
     this.#runtimeSnapshots.delete(serverId);
     this.#usageLimits.delete(serverId);
@@ -476,10 +480,13 @@ export class RemoteEventRefresh {
     this.#browserPageStates.clear();
     this.#browserPermissions.clear();
     this.#browserHttpSignIns.clear();
+    this.#browserElementNotes.clear();
     this.#browserStates.clear();
     this.#runtimeSnapshots.clear();
     this.#usageLimits.clear();
     this.#usageLimitReads.clear();
+    this.#statuses.clear();
+    this.#modelSources.clear();
     this.#modelSourceReads.clear();
     this.#generations.clear();
     this.#conversations.clear();
@@ -487,7 +494,7 @@ export class RemoteEventRefresh {
     this.#waitReads.clear();
   }
 
-  readonly #refreshConversationPage = Effect.fn("RemoteEvents.refreshConversationPage")(function* (
+  readonly refreshConversationPage = Effect.fn("RemoteEvents.refreshConversationPage")(function* (
     this: RemoteEventRefresh,
     serverId: string,
     agentId: string,

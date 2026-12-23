@@ -18,6 +18,7 @@ import {
   dynamicIslandCompactHeight,
   MCP_ELICITATION_DECISION_QUESTION_ID,
 } from "@openbot/contracts/ipc";
+import { markdownPlainText } from "@openbot/contracts/markdown-preview-text";
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import {
   ArrowUp,
@@ -60,6 +61,8 @@ import {
 import { AmbientMotion, useAmbientMotion } from "../../ambient-motion";
 import { ScrollEdges } from "../../components/ScrollEdges";
 import { AgentAvatar } from "../agents/AgentAvatar";
+import { agentTint } from "../agents/agent-tint";
+import { agentAccentStyle } from "../conversation/CardAgent";
 import { StopIcon } from "../conversation/ConversationIcons";
 import { playIdleGreetingMotion } from "./idle-greeting-motion";
 import {
@@ -1032,7 +1035,7 @@ function ExpandedContent(props: {
               <DynamicIslandIdentity
                 name={message().agent.name}
                 status={t("island.status.replied")}
-                description={message().text}
+                description={replyPreviewText(message().text)}
                 trailing={<time datetime={message().createdAt}>{t("chat.day.now")}</time>}
               />
             </IslandContentSwap>
@@ -1293,6 +1296,8 @@ export function ApprovalContent(props: {
   );
 }
 
+const ROWS_THAT_FILL_THE_QUESTION_CARD = 2;
+
 function QuestionContent(props: {
   item: DynamicIslandPromptItem;
   serverId: string;
@@ -1349,6 +1354,11 @@ function QuestionContent(props: {
       : undefined;
   };
   const questionText = () => currentQuestion()?.question ?? props.item.detail ?? props.item.title;
+  const hasRoomForLongQuestion = () => {
+    const question = currentQuestion();
+    const optionRows = directAnswerAvailable() ? (question?.options?.length ?? 0) : 0;
+    return optionRows + (question?.detail ? 1 : 0) < ROWS_THAT_FILL_THE_QUESTION_CARD;
+  };
   const choosingSeveral = () => directAnswerAvailable() && currentQuestion()?.multiSelect === true;
   const pickedLabels = (question: DynamicIslandQuestionItem): string[] => {
     const picked = picks()[question.id] ?? [];
@@ -1456,12 +1466,28 @@ function QuestionContent(props: {
     questionAnimations = [];
   }
 
+  const accentStyle = () => agentAccentStyle(agentTint(props.item.agent));
   return (
-    <div class="dynamic-island-surface-panel dynamic-island-surface-question-panel">
+    <div
+      class={[
+        "dynamic-island-surface-panel dynamic-island-surface-question-panel",
+        { "agent-accent": accentStyle() !== undefined },
+      ]}
+      data-long-question={hasRoomForLongQuestion() ? "" : undefined}
+      style={accentStyle()}
+    >
       <DynamicIslandIdentity
         name={props.item.agent.name}
         status={t("island.status.asks")}
-        description={questionText()}
+        description={
+          <Show keyed when={answerFieldKey()} fallback={questionText()}>
+            {(_questionId) => (
+              <ScrollEdges axis="y" class="dynamic-island-surface-question-text">
+                <p>{questionText()}</p>
+              </ScrollEdges>
+            )}
+          </Show>
+        }
         descriptionRef={(element) => {
           questionPrompt = element;
         }}
@@ -1611,6 +1637,10 @@ function IslandReplyField(props: {
       </IconButton>
     </form>
   );
+}
+
+function replyPreviewText(reply: string): string {
+  return markdownPlainText(reply).replace(/\n\s*\n/gu, "\n") || reply;
 }
 
 function IslandActionError(props: { message: UserErrorDetails | undefined }): JSX.Element {

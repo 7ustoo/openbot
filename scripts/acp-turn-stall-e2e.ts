@@ -45,6 +45,7 @@ interface Report {
   answerAfterCancel?: { status: string | null; reply: string; error: string | null };
   confirmedCancel?: { status: string | null; error: string | null; elapsedMs: number };
   toolAfterCancel?: { status: string | null; error: string | null };
+  hermesStallNotice?: { notice: string; status: string | null; reply: string; error: string | null }[];
   retry?: { status: string | null; reply: string; elapsedMs: number };
   retryForever?: { status: string | null; error: string | null; elapsedMs: number };
   rateLimitRetry?: { status: string | null; reply: string; elapsedMs: number; progress: string[] };
@@ -71,6 +72,12 @@ interface Report {
   };
   tool?: { status: string | null; elapsedMs: number };
   openTool?: { longToolStatus: string | null; hangStatus: string | null; error: string | null; elapsedMs: number };
+  openCommand?: {
+    completed: Record<string, { status: string | null; elapsedMs: number }>;
+    ended: Record<string, { status: string | null; elapsedMs: number }>;
+    stopStatus: string | null;
+    stoppedAfterMs: number;
+  };
   stop?: { status: string | null; elapsedMs: number; next: string | null };
   stream?: { deltaBeforeCompletion: boolean; reply: string };
   antigravity?: { stalled: boolean; stopStatus: string | null };
@@ -266,6 +273,21 @@ try {
     sourceText("error.agent.turnStalled", { provider: "OpenCode" }),
     "A stalled turn with only a tool update after the cancel names the stall.",
   );
+
+  const hermes = await open("hermes", HERMES_ACP_FLAVOR, join(root, "hermes.jsonl"));
+  report.hermesStallNotice = [];
+  for (const notice of ["notice-after-cancel", "translated-notice-after-cancel"]) {
+    const hermesThread = await startThread(hermes, { cwd: workspace });
+    const noticed = await runTurn(hermes, hermesThread, { text: notice, timeoutMs: STALL_MS * 10 });
+    report.hermesStallNotice.push({ notice, status: noticed.status, reply: noticed.reply, error: noticed.error });
+    assert.equal(noticed.status, "failed", "A Hermes stop notice after a stall cancel does not complete the turn.");
+    assert.equal(noticed.reply, "", "A Hermes stop notice after a stall cancel is not shown as the answer.");
+    assert.equal(
+      noticed.error,
+      sourceText("error.agent.turnStalled", { provider: "Hermes" }),
+      "A Hermes stop notice after a stall cancel leaves only the stall message.",
+    );
+  }
 
   const retrying = await open(
     "opencode",
@@ -542,6 +564,43 @@ try {
   );
   assert.ok(openTool.elapsedMs >= TOOL_MS * 2, "The open tool call was ended at the open tool limit, not before.");
   assert.ok(openTool.elapsedMs < TOOL_MS * 6, "The open tool call did not hold the turn much past its limit.");
+
+  const commandLog = join(root, "opencode-open-command.jsonl");
+  const commandClient = await open("opencode", { ...OPENCODE_ACP_FLAVOR, openToolStallMs: STALL_MS }, commandLog);
+  const openCommandTurn = async (text: string) => {
+    const turn = await timed(async () =>
+      runTurn(commandClient, await startThread(commandClient, { cwd: workspace }), { text, timeoutMs: TOOL_MS * 10 }),
+    );
+    return [text, { status: turn.value.status, elapsedMs: turn.elapsedMs }] as const;
+  };
+  const stopOpenCommand = async () => {
+    const commandThread = await startThread(commandClient, { cwd: workspace });
+    const running = timed(() =>
+      runTurn(commandClient, commandThread, { text: "open-steps:command", timeoutMs: TOOL_MS * 10 }),
+    );
+    await new Promise((settle) => setTimeout(settle, TOOL_MS));
+    await runCauseEffect(commandClient.request("turn/interrupt", { threadId: commandThread }, (value) => value));
+    return running;
+  };
+  const [completedCommands, endedSteps, stoppedCommand] = await Promise.all([
+    Promise.all(["tool", "code-command"].map(openCommandTurn)),
+    Promise.all(["open-steps:unstarted-command", "open-steps:code-app", "open-steps:command+app"].map(openCommandTurn)),
+    stopOpenCommand(),
+  ]);
+  report.openCommand = {
+    completed: Object.fromEntries(completedCommands),
+    ended: Object.fromEntries(endedSteps),
+    stopStatus: stoppedCommand.value.status,
+    stoppedAfterMs: stoppedCommand.elapsedMs,
+  };
+  for (const [name, turn] of completedCommands) {
+    assert.equal(turn.status, "completed", `A command that runs past the open tool limit completes (${name}).`);
+    assert.ok(turn.elapsedMs >= TOOL_MS, `The command ran for its whole time (${name}).`);
+  }
+  for (const [name, turn] of endedSteps)
+    assert.equal(turn.status, "failed", `A step that is not a running command keeps the open tool limit (${name}).`);
+  assert.equal(stoppedCommand.value.status, "interrupted", "Stop ends a command that hangs.");
+  assert.ok(stoppedCommand.elapsedMs >= TOOL_MS, "Only Stop ended the command that hangs.");
 
   const stopThread = await startThread(client, { cwd: workspace });
   const stopping = timed(() => runTurn(client, stopThread, { text: "hang", timeoutMs: 30_000 }));

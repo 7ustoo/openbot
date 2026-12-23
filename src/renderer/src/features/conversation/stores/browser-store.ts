@@ -21,6 +21,7 @@ import { serverSupportsCapability } from "../../servers/server-capabilities";
 import { conversationPort } from "../conversation-port";
 import { conversationRuntime } from "../conversation-runtime";
 import type { ConversationProps, ConversationTarget, RightPanelMode } from "../conversation-types";
+import { createBrowserPressHold } from "./browser-press-hold";
 
 export interface BrowserTakeoverPreviewState {
   status: "idle" | "loading" | "ready" | "failed";
@@ -28,6 +29,8 @@ export interface BrowserTakeoverPreviewState {
 }
 
 export interface BrowserTakeoverResolutionState {
+  agentId: string;
+  turnId: string;
   decision: "complete" | "cancel";
   tab: BrowserTab | undefined;
   preview: BrowserPreview | null;
@@ -286,6 +289,8 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
     const request = deps.props.browserTakeover;
     if (!request) return false;
     const resolution = {
+      agentId: request.agentId,
+      turnId: request.turnId,
       decision,
       tab: browserTakeoverTab(),
       preview: browserTakeoverPreview().preview,
@@ -671,7 +676,11 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
         allow,
         ...(allow && always ? { always: true } : {}),
       });
-      if (result === "unavailable") deps.setComposerError(currentText().t("browser.location.unavailable"), target);
+      if (result === "denied") {
+        const key = deps.props.platform === "darwin" ? "browser.location.deniedMac" : "browser.location.denied";
+        deps.setComposerError(currentText().t(key), target);
+      }
+      if (result === "unavailable") deps.setComposerError(currentText().t("browser.location.retry"), target);
     } catch (error) {
       deps.setComposerError(currentText().t("browser.location.answerFailed"), target, error);
     } finally {
@@ -694,6 +703,10 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
     } catch (error) {
       deps.setComposerError(currentText().t("browser.error.stopLoading"), target, error);
     }
+  }
+
+  async function clearBrowserSiteData(tabId: string, origin: string) {
+    await conversationRuntime(deps.props).browser.clearSiteData({ tabId, origin });
   }
 
   async function answerBrowserHttpSignIn(tabId: string, answer: { username: string; password: string } | null) {
@@ -726,7 +739,9 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
   const takenBrowserTabIds = new Set<string>();
 
   async function takeBrowserControl(tabId: string) {
-    if (await setBrowserControl(tabId, "take")) takenBrowserTabIds.add(tabId);
+    if (!(await setBrowserControl(tabId, "take"))) return;
+    takenBrowserTabIds.add(tabId);
+    if (!browserExpandedOpen()) await releaseBrowserControl(tabId);
   }
 
   async function releaseBrowserControl(tabId: string) {
@@ -764,6 +779,19 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
       deps.setComposerError(text.errorMessage(error, text.t("browser.elementNotes.error")), target, error);
     }
   }
+
+  const browserPressHold = createBrowserPressHold({
+    offered: () =>
+      browserExpandedOpen() &&
+      deps.props.agent !== undefined &&
+      deps.props.server?.kind === "remote" &&
+      serverSupportsCapability(deps.props.server, BROWSER_USER_CONTROL_CAPABILITY),
+    tab: activeBrowserTab,
+    toolTurn: (tab) => browserControlForTab(tab)?.turnId,
+    activeTurnId: () => deps.props.activeTurnId,
+    asksForPage: (tab) => deps.props.browserTakeover?.tabId === tab.id,
+    runtime: () => conversationRuntime(deps.props).browser,
+  });
 
   let fullViewWasOpen = false;
   createEffect(browserExpandedOpen, (open) => {
@@ -871,9 +899,16 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
     const agentId = deps.props.agent?.id;
     const target = agentId ? { agentId, serverId: deps.props.server?.id ?? "local" } : undefined;
     const threadId = current.agentId === agentId ? current.threadId : undefined;
+    const browser = conversationRuntime(deps.props).browser;
     setTeach({ phase: "ready", pending: true, threadId, agentId });
     try {
-      await conversationRuntime(deps.props).browser.startTeach(tab.id);
+      await browser.startTeach(tab.id);
+      if (!browserExpandedOpen()) {
+        setTeach(null);
+        await browser.stopTeach({ tabId: tab.id, save: false }).catch(() => undefined);
+        return;
+      }
+      browserPressHold.keep(tab.id);
       takenBrowserTabIds.add(tab.id);
       setTeach({
         phase: "recording",
@@ -964,12 +999,14 @@ export function createBrowserStore(deps: BrowserStoreDeps) {
     browserTabOwner,
     reloadBrowserTab,
     stopBrowserTab,
+    clearBrowserSiteData,
     answerBrowserPermission,
     permissionAnswerPending,
     answerBrowserHttpSignIn,
     navigateBrowserTab,
     takeBrowserControl,
     releaseBrowserControl,
+    browserPressHold,
     changeBrowserElementNotes,
     takeBrowserElementNotes,
     startedBrowserElementPickers,
