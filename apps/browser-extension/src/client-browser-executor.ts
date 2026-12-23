@@ -1866,7 +1866,34 @@ function pageLocate(input: {
   } else if ("text" in target && target.exact) {
     const clean = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
     const wanted = clean(target.text);
-    const shown = (node: Element) => (node instanceof HTMLElement ? node.innerText : (node.textContent ?? ""));
+    const hasWords = (text: string) => /\p{L}/u.test(text);
+    const onlyWithNumbers = (text: string) => text.includes(wanted) && !hasWords(text.replace(wanted, ""));
+    const seen = new Map<Element, { text: string; hasLine: boolean }>();
+    const shown = (node: Element) => {
+      const known = seen.get(node);
+      if (known) return known;
+      const raw = node instanceof HTMLElement ? node.innerText : (node.textContent ?? "");
+      const now = { text: clean(raw), hasLine: raw.split("\n").some((line) => onlyWithNumbers(clean(line))) };
+      seen.set(node, now);
+      return now;
+    };
+    const pointer = (node: Element | null) => node !== null && getComputedStyle(node).cursor === "pointer";
+    const pointerRoot = (node: Element) => {
+      let root = node;
+      while (pointer(root.parentElement)) root = root.parentElement ?? root;
+      return root;
+    };
+    const partOfLongerLine = (node: Element) => {
+      let block = node;
+      while (
+        block.parentElement &&
+        getComputedStyle(block).display === "inline" &&
+        !block.matches("a, label") &&
+        (!pointer(block) || pointer(block.parentElement))
+      )
+        block = block.parentElement;
+      return !shown(block).hasLine;
+    };
     const inputButton = "input:is([type=submit], [type=button], [type=reset])";
     const inputWithoutText =
       "input:is([type=checkbox], [type=radio], [type=file], [type=image], [type=range], [type=color])";
@@ -1875,46 +1902,77 @@ function pageLocate(input: {
         ? control.getAttribute("aria-label") || control.placeholder || control.title
         : searchName(control);
     const controls = [...document.querySelectorAll(input.interactive)].filter(visible);
-    const standalone: Element[] = [];
-    const insideControl: Element[] = [];
+    const controlOf = (node: Element) =>
+      node.closest(`${input.interactive}, a, [role=treeitem], [role^=menuitem]`) ??
+      (pointer(node) ? pointerRoot(node) : null);
+    const sharesRow = (node: Element, control: Element) => {
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      const beside = (other: Node) => {
+        range.selectNode(other);
+        const { top, bottom } = range.getBoundingClientRect();
+        return hasWords(other.textContent ?? "") && top < box.bottom - 1 && bottom > box.top + 1;
+      };
+      for (let at = node; at !== control && at.parentElement; at = at.parentElement)
+        for (const other of at.parentElement.childNodes) if (other !== at && beside(other)) return true;
+      return false;
+    };
+    const clickable = new Set<Element>();
+    const inLongerControl = new Map<Element, Element>();
+    const partOfControl = new Set<Element>();
+    const inert = new Set<Element>();
     const walker = document.createTreeWalker(document.body ?? document, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const part = clean(node.textContent ?? "");
-      if (!part || !wanted.includes(part)) continue;
-      let holder = node.parentElement;
-      while (holder && visible(holder) && clean(shown(holder)) !== wanted)
-        holder = wanted.includes(clean(shown(holder))) ? holder.parentElement : null;
-      if (!holder || !visible(holder)) continue;
-      const control = holder.closest(input.interactive);
-      if (!control) standalone.push(holder);
-      else if (
-        shown(control)
-          .split("\n")
-          .some((line) => clean(line) === wanted)
-      )
-        insideControl.push(holder);
+      const parent = node.parentElement;
+      if (!parent || !part || !wanted.includes(part) || !visible(parent)) continue;
+      let holder: Element | null = parent;
+      while (holder && visible(holder) && shown(holder).text !== wanted)
+        holder = wanted.includes(shown(holder).text) ? holder.parentElement : null;
+      const ownText = [...parent.childNodes].filter((child) => child instanceof Text).map((child) => child.data);
+      const found = holder && visible(holder) ? holder : clean(ownText.join("")) === wanted ? parent : null;
+      if (!found) continue;
+      const control = controlOf(found);
+      if (control && onlyWithNumbers(shown(control).text)) clickable.add(found);
+      else if (partOfLongerLine(found) && (!control || found === holder)) continue;
+      else if (control && (found !== holder || sharesRow(found, control))) partOfControl.add(control);
+      else if (!control) inert.add(found);
+      else if (!inLongerControl.has(control)) inLongerControl.set(control, found);
     }
-    const clickable = (node: Element) => getComputedStyle(node).cursor === "pointer";
-    const exact = [
+    const whole = [
       ...controls.filter((control) => clean(exactName(control)) === wanted),
-      ...controls.filter((control) => !(control instanceof HTMLSelectElement) && clean(shown(control)) === wanted),
-      ...standalone.filter(clickable),
-      ...standalone,
-      ...insideControl,
+      ...controls.filter((control) => !(control instanceof HTMLSelectElement) && shown(control).text === wanted),
+      ...clickable,
     ];
-    const suits = (node: Element) => {
-      if (input.purpose === "select") return fieldOf(node) instanceof HTMLSelectElement;
-      if (input.purpose === "type")
-        return takesText(node) && !fieldOf(node).matches(`${inputButton}, ${inputWithoutText}`);
-      return !(node instanceof HTMLElement && node.isContentEditable);
-    };
-    const dropdown = exact.find((node) => node instanceof HTMLSelectElement);
-    element = exact.find(suits) ?? dropdown ?? (input.purpose === "type" ? null : exact[0]) ?? null;
-    if (!element && exact.length)
-      return {
-        found: false,
-        reason: `No text field has exactly the name "${target.text}". Take a new snapshot and use the ref of the field.`,
-      };
+    if (input.purpose === "click") {
+      const editor = (node: Element) => node instanceof HTMLElement && node.isContentEditable;
+      const single = [...whole.filter(editor), ...inLongerControl.values(), ...inert];
+      const unsure = new Set([...single, ...partOfControl]);
+      element = whole.find((node) => !editor(node)) ?? (unsure.size === 1 ? single[0] : null) ?? null;
+      if (!element && unsure.size) {
+        const names = [...unsure].slice(0, 5).map((node) => {
+          const control = controlOf(node) ?? node;
+          return `${control.getAttribute("role") ?? control.tagName.toLowerCase()} "${(nameOf(control) || shown(control).text).slice(0, 60)}"`;
+        });
+        return {
+          found: false,
+          reason: `No element is surely the exact text "${target.text}". The page shows it in: ${names.join(", ")}. Nothing was clicked. Take a new snapshot and use the ref of the right one, or use a css or point target.`,
+        };
+      }
+    } else {
+      const exact = [...whole, ...inLongerControl.values(), ...inert];
+      const suits = (node: Element) =>
+        input.purpose === "select"
+          ? fieldOf(node) instanceof HTMLSelectElement
+          : takesText(node) && !fieldOf(node).matches(`${inputButton}, ${inputWithoutText}`);
+      const dropdown = exact.find((node) => node instanceof HTMLSelectElement);
+      element = exact.find(suits) ?? dropdown ?? (input.purpose === "type" ? null : exact[0]) ?? null;
+      if (!element && exact.length)
+        return {
+          found: false,
+          reason: `No text field has exactly the name "${target.text}". Take a new snapshot and use the ref of the field.`,
+        };
+    }
   } else if ("text" in target) {
     const wanted = target.text.replace(/\s+/g, " ").trim().toLowerCase();
     let loose: Element | null = null;

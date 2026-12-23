@@ -110,6 +110,7 @@ interface ExactCase {
   body: string;
   target: ClientBrowserTarget;
   hits: string[];
+  refusal?: RegExp;
 }
 const exactCases: Record<string, ExactCase> = {
   roleTab: { body: `${LONG_BUTTON}<div role="tab" onclick="hit('tab')">监控</div>`, target: exact, hits: ["tab"] },
@@ -122,7 +123,7 @@ const exactCases: Record<string, ExactCase> = {
   inlineBadge: {
     body: `${LONG_BUTTON}<div role="tab" onclick="hit('tab')">监控 <b>3</b></div>`,
     target: exact,
-    hits: [],
+    hits: ["tab"],
   },
   separateBadge: {
     body: `${LONG_BUTTON}<div role="tab" style="display:flex" onclick="hit('tab')"><span>监控</span><b>3</b></div>`,
@@ -152,7 +153,71 @@ const exactCases: Record<string, ExactCase> = {
     hits: ["save"],
   },
   wordInFlexButton: {
+    body: `<button style="display:flex;cursor:pointer" onclick="hit('long')"><span>帮我分析</span><span>监控</span></button><div style="cursor:pointer" onclick="hit('tab')">监控</div>`,
+    target: exact,
+    hits: ["tab"],
+  },
+  wordInFlexButtonOrPlainText: {
     body: `<button style="display:flex;cursor:pointer" onclick="hit('long')"><span>帮我分析</span><span>监控</span></button><div onclick="hit('tab')">监控</div>`,
+    target: exact,
+    hits: [],
+    refusal: /The page shows it in: div "监控", button "帮我分析 监控"/u,
+  },
+  wordInClickableRow: {
+    body: `<ul><li style="cursor:pointer" onclick="hit('airport')"><b>Berlin</b> Airport</li><li style="cursor:pointer" onclick="hit('city')"><b>Berlin</b></li></ul>`,
+    target: { text: "Berlin", exact: true },
+    hits: ["city"],
+  },
+  wordInTreeItem: {
+    body: `<div role="treeitem" onclick="hit('long')">帮我分析<b>监控</b></div><div role="treeitem" onclick="hit('tab')">监控</div>`,
+    target: exact,
+    hits: ["tab"],
+  },
+  wordInClickableDiv: {
+    body: `<div style="cursor:pointer" onclick="hit('long')">帮我分析<b>监控</b>数据</div>`,
+    target: exact,
+    hits: [],
+  },
+  headingAndBadgeLink: {
+    body: `<h2 onclick="hit('heading')">Orders</h2><a href="#orders" style="display:flex;cursor:pointer" onclick="hit('link')"><span>Orders</span><span>12</span></a>`,
+    target: { text: "Orders", exact: true },
+    hits: ["link"],
+  },
+  flexButtonAndBadgeTab: {
+    body: `<button style="display:flex;cursor:pointer" onclick="hit('long')"><span>Analyze</span><span>Monitoring</span></button><div role="tab" style="display:flex;cursor:pointer" onclick="hit('tab')"><span>Monitoring</span><span>3</span></div>`,
+    target: { text: "Monitoring", exact: true },
+    hits: ["tab"],
+  },
+  textAndShortcutItem: {
+    body: `<p onclick="hit('text')">Copy</p><div role="menuitem" style="display:flex;cursor:pointer" onclick="hit('item')"><span>Copy</span><span>Ctrl C</span></div>`,
+    target: { text: "Copy", exact: true },
+    hits: [],
+    refusal: /The page shows it in: p "Copy", menuitem "Copy Ctrl C"/u,
+  },
+  headingAndInlineBadgeTab: {
+    body: `<h1 onclick="hit('heading')">Reviews</h1><div role="tab" onclick="hit('tab')">Reviews <b>48</b></div>`,
+    target: { text: "Reviews", exact: true },
+    hits: ["tab"],
+  },
+  wordInFlexButtonOnly: {
+    body: `<button style="display:flex" onclick="hit('long')"><span>Analyze</span><span>Monitoring</span></button>`,
+    target: { text: "Monitoring", exact: true },
+    hits: [],
+    refusal: /The page shows it in: button "Analyze Monitoring"/u,
+  },
+  firstWordOfButton: {
+    body: `<h1 onclick="hit('heading')">Delete</h1><button onclick="hit('all')">Delete <b>all</b></button>`,
+    target: { text: "Delete", exact: true },
+    hits: [],
+    refusal: /The page shows it in: h1 "Delete", button "Delete all"/u,
+  },
+  numberedStep: {
+    body: `<button onclick="hit('step')">Step 2</button>`,
+    target: { text: "Step", exact: true },
+    hits: [],
+  },
+  inlineTabs: {
+    body: `<div><span style="cursor:pointer" onclick="hit('first')">概览</span> <span style="cursor:pointer" onclick="hit('tab')">监控</span></div>`,
     target: exact,
     hits: ["tab"],
   },
@@ -525,13 +590,26 @@ try {
   assert.match(await select("navigates", "#go", "Next page"), /Selected "Next page"\..*The tab is now at .*\/next\./);
   assert.equal(await page.title(), `Next ${run}`);
 
-  for (const [name, { target, hits }] of Object.entries(exactCases)) {
+  for (const [name, { target, hits, refusal }] of Object.entries(exactCases)) {
     await page.goto(`${topUrl}exact/${name}`);
     const answer = await command(`exact text: ${name}`, { kind: "click", tabId, target });
     assert.deepEqual(await page.evaluate<unknown>("window.hits"), hits, `${name}: ${answer}`);
     if (hits.length) assert.match(answer, /^Clicked /u, name);
-    else assert.match(answer, /^Error: No element has exactly the text/u, name);
+    else assert.match(answer, refusal ?? /^Error: No element has exactly the text/u, name);
   }
+  await page.evaluate(() => {
+    document.body.innerHTML = "<span>m</span>".repeat(10_000);
+  });
+  const searchStart = performance.now();
+  assert.match(
+    await command("exact text: many text pieces", {
+      kind: "click",
+      tabId,
+      target: { text: "Monitoring", exact: true },
+    }),
+    /^Error: No element has exactly the text/u,
+  );
+  assert.ok(performance.now() - searchStart < 10_000, "The search stays fast on a page with many text pieces.");
   await page.goto(`${topUrl}exact/labels`);
   const exactly = (text: string): ClientBrowserTarget => ({ text, exact: true });
   await command("exact text: type by label", {
