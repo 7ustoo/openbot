@@ -343,6 +343,21 @@ function isOpenCodeNotFoundRequest(error: RequestError, textCause: CauseCode): b
   return textCause === "not_found" && isOpenCodeInvalidRequest(error);
 }
 
+const NOT_FOUND_REASON_LIMIT = 100;
+
+function requestNotFound(detail: string, endpoint: AcpCustomEndpoint | null): string {
+  const withoutEndpoint = sourceText("error.provider.opencodeRequestNotFound", { detail });
+  if (!endpoint?.host) return withoutEndpoint;
+  return userErrorMessage(
+    sourceText("error.provider.customEndpointRequestNotFound", {
+      provider: endpoint.name,
+      host: endpoint.host,
+      detail,
+    }),
+    withoutEndpoint,
+  );
+}
+
 function openCodeRequestFailure(
   error: unknown,
   detail: string,
@@ -421,13 +436,7 @@ function openCodeRequestFailure(
     });
   const textCause = classifyFailure(detail);
   if (!matched && isOpenCodeInvalidRequest(error) && (textCause === "not_found" || textCause === "model_not_found"))
-    return endpoint?.host
-      ? sourceText("error.provider.customEndpointRequestNotFound", {
-          provider: endpoint.name,
-          host: endpoint.host,
-          detail: shownFailureDetail(redact(reason)),
-        })
-      : sourceText("error.provider.opencodeRequestNotFound", { detail: shownFailureDetail(redact(reason)) });
+    return requestNotFound(shownFailureDetail(redact(reason), NOT_FOUND_REASON_LIMIT), endpoint);
   const key =
     matched ??
     (errorName === "provider.internal" || errorName === "provider.unknown"

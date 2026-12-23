@@ -127,7 +127,7 @@ async function runInvalidRequestTurn(
   const { error } = await runTurn(client, await startThread(client, { cwd: workspace }));
   assert.equal(
     error,
-    sourceText("error.provider.opencodeRequestNotFound", { detail: shownFailureDetail(reason) }),
+    sourceText("error.provider.opencodeRequestNotFound", { detail: shownFailureDetail(reason, 100) }),
     `A model request that the provider answers with "${reason}" shows plain text.`,
   );
   return { reason, error, causes };
