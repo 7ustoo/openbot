@@ -151,6 +151,7 @@ import {
   routineResultNoticeEvent,
 } from "../backend/routine-results/routine-results";
 import { SidebarLayoutStore } from "../backend/sidebar-layout-store";
+import { firstSkillsOfEachFolder } from "../backend/skill-list-limit";
 import { StorageUsageScanner, StorageUsageService } from "../backend/storage-usage";
 import { TeamChatStore } from "../backend/team-chat-store";
 import { UserBrowsingLog } from "../backend/user-browsing-log";
@@ -682,6 +683,7 @@ import { WorkflowFoldersService } from "./workflow-folders-service";
 import { sizeWorkflowPicture } from "./workflow-picture-size";
 
 const logger = createOpenBotLogger("application-services");
+const REVIEWED_SKILLS_PER_FOLDER = 200;
 const SETUP_FILE = "openbot-setup-v2.json";
 const SHARED_COMPUTER_USE_HIGHLIGHT_ID = "shared";
 const ANALYTICS_PREFERENCE_FILE = "openbot-analytics-preference-v1.json";
@@ -3062,7 +3064,7 @@ export async function createApplicationServices({
         .listInstalledForChatTags(agentId)
         .pipe(
           Effect.flatMap((installed) =>
-            Effect.forEach(installed, (skill) =>
+            Effect.forEach(firstSkillsOfEachFolder(installed, REVIEWED_SKILLS_PER_FOLDER), (skill) =>
               skills.inLocalLibrary(skill.skillId).pipe(Effect.map((updatable) => ({ ...skill, updatable }))),
             ),
           ),
