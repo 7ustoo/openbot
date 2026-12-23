@@ -58,6 +58,7 @@ const MEMBER: PromptResponder = { sender: { id: "member-1", name: "Mia" }, privi
 const ADMIN: PromptResponder = { sender: { id: "admin-1", name: "Ada" }, privileged: true };
 
 registerSecretValue(SECRET);
+const LINED_SECRET = "first part of it\nsecond part of it";
 
 const server = (host: string) => ({ host, port: 993, security: "tls" as const });
 const account = (id: string, address: string, name: string, aliases: string[]): EmailAccount => ({
@@ -999,8 +1000,19 @@ try {
       long.message = { ...long.message, text: `> Start of it.\n${"A long line. ".repeat(3_000)}` };
       const bottomPosted = await plan({ replyTo: longId, text: "Hi." });
       assert.ok(bottomPosted.kind === "confirm" && bottomPosted.letter.text.includes(">> Start of it."));
-      const server = await plan({ replyTo: await idOf("Cut mail"), text: "Hi." });
+      const cutId = await idOf("Cut mail");
+      const server = await plan({ replyTo: cutId, text: "Hi." });
       assert.ok(server.kind === "confirm" && server.letter.text.endsWith("> Part one.\n> […]"));
+      const keyLine = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC";
+      registerSecretValue(LINED_SECRET);
+      cut.message = {
+        ...cut.message,
+        text: `Use ${LINED_SECRET} now.\n-----BEGIN PRIVATE KEY-----\n${keyLine}\n${keyLine}`,
+      };
+      const masked = await plan({ replyTo: cutId, text: "Hi." });
+      assert.ok(masked.kind === "confirm" && masked.letter.text.includes("> Use [redacted] now."));
+      assert.ok(!masked.letter.text.includes(keyLine), "the original shows a private key with no end line");
+      assert.equal(masked.card.text, masked.letter.text);
       const signature = library.signatures.find((entry) => entry.id === "sig-1");
       assert.ok(signature);
       const before = signature.text;
