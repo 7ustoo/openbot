@@ -431,7 +431,9 @@ import {
 } from "./agent/turn-lifecycle";
 import { sideSessionUsageObserver, workflowUsageObserver } from "./agent/usage-collection";
 import {
+  BACKUP_WAIT_RETURN_CAUSE,
   type HigherBackupCheck,
+  returnsAfterProviderError,
   runAccountOf,
   toUsageReadFailed,
   UsageLimitGate,
@@ -5614,6 +5616,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       failingOver && previousChoice !== undefined && this.#usageLimits.isSpent(usageLimitOf(previousChoice));
     const unlicensed =
       failingOver && previousChoice !== undefined && this.#usageLimits.isUnlicensed(usageLimitOf(previousChoice));
+    const leavesBackupWait = !failingOver && this.#usageLimits.waitsForBackup(input.agentId);
     const noAnswer =
       failingOver &&
       previousChoice !== undefined &&
@@ -5640,6 +5643,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                 ...previousChoice,
                 reasoningEffort: previous.reasoningEffort,
                 ...(providerErrorSwitch ? { cause: "provider-error" as const } : {}),
+                ...(leavesBackupWait ? { cause: BACKUP_WAIT_RETURN_CAUSE } : {}),
                 ...(previous.fastMode ? { fastMode: true } : {}),
                 ...(previous.fastMode && previous.ultrafast ? { ultrafast: true } : {}),
               }))
@@ -5675,12 +5679,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#appendModelSwitchMarker(
         agent,
         leaving
-          ? providerErrorSwitch
+          ? providerErrorSwitch || leavesBackupWait
             ? "provider-error"
             : "usage-limit"
           : isHigherBackupMove(move)
             ? HIGHER_BACKUP_NOTES[move]
-            : previous?.usageLimitReturn?.cause === "provider-error"
+            : returnsAfterProviderError(previous?.usageLimitReturn?.cause)
               ? "provider-error-ended"
               : previous?.usageLimitReturn?.cause === MODEL_REMOVED_RETURN_CAUSE
                 ? "model-listed-again"
@@ -5689,7 +5693,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                   : "usage-limit-ended",
         previousChoice,
         !leaving ? null : spentBalance ? "spent" : unlicensed ? "unlicensed" : noAnswer ? "no-answer" : null,
-        leaving && failingOver,
+        leaving && (failingOver || leavesBackupWait),
         leaving && continuesStartedWork,
       );
     const profileChanged = standingProfileChanged(previous, agent, this.#store.agentDefaults());
@@ -6475,7 +6479,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     reason: ModelSwitchNote,
     left: AgentModelChoice | undefined,
     held: "spent" | "unlicensed" | "no-answer" | null,
-    failedOver: boolean,
+    showsError: boolean,
     continuedStartedWork = false,
   ): void {
     const joined = agentModelChoice(agent);
@@ -6494,7 +6498,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const accountName = account?.label || (email ? account?.email : null);
       return accountName ? `${accountName} · ${model}` : model;
     };
-    const failure = failedOver && left ? this.#usageLimits.failureReason(usageLimitOf(left), agent.id) : null;
+    const failure = showsError && left ? this.#usageLimits.failureReason(usageLimitOf(left), agent.id) : null;
     const failureReason = failure ? redactText(this.#mcp.redact(failure)).trim() : "";
     const note = (email: boolean) => {
       const model = name(joined, email);
