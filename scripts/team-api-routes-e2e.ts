@@ -27103,6 +27103,59 @@ try {
       [refClick, refType, refScript, partialRef],
     );
 
+    const exactText = { kind: "text", text: "More", exact: true };
+    const exactCalls: [string, Record<string, unknown>][] = [
+      ["click", { target: exactText }],
+      ["type", { target: exactText, text: "eggs" }],
+      ["select_option", { target: exactText, values: ["Eggs"] }],
+      ["run_script", { script: "await click(text('More', { exact: true }));", finalSnapshot: false }],
+    ];
+    const exactFrom = bobSocket.events.length;
+    const olderExtension = [];
+    for (const [tool, args] of exactCalls)
+      olderExtension.push(await runTool([bobId], tool, { tabId: chromeTabId, ...args }));
+    check(
+      "a Chrome whose extension did not announce exact text gets no command for an exact text target, and the agent is told to use a ref",
+      olderExtension.every(
+        (result) => !result.success && text(result).includes("cannot match exact text") && text(result).includes("ref"),
+      ) && bobSocket.events.length === exactFrom,
+      olderExtension,
+    );
+
+    const badExactCommands = await shareWith("exact_text");
+    const exactAnnounced = await shareWith(["select", "exact_text", "from_a_newer_extension"]);
+    const exactChromeCommands = clientBrowser.tabs(bobId)?.map((shared) => shared.commands);
+    const exactCommands = [];
+    for (const [index, [tool, args]] of exactCalls.entries())
+      exactCommands.push(await answersRef(exactFrom + index, runTool([bobId], tool, { tabId: chromeTabId, ...args })));
+    const notExact = await answersRef(
+      exactFrom + exactCalls.length,
+      runTool([bobId], "click", { tabId: chromeTabId, target: { ...exactText, exact: false } }),
+    );
+    const olderAgain = await shareWith();
+    const refusedAgain = await runTool([bobId], "click", { tabId: chromeTabId, target: exactText });
+    check(
+      "a Chrome that announced exact text gets exact for click, type, select_option and run_script, a target without exact keeps its released form, and an older presence ends it",
+      badExactCommands.status === 400 &&
+        exactAnnounced.status === 200 &&
+        isDeepStrictEqual(exactChromeCommands, [["select", "exact_text"]]) &&
+        exactCommands.every((sent) => sent?.result.success === true) &&
+        isDeepStrictEqual(
+          exactCommands.map((sent) => sent?.command),
+          [
+            { kind: "click", tabId: "41", target: { text: "More", exact: true } },
+            { kind: "type", tabId: "41", target: { text: "More", exact: true }, text: "eggs", submit: false },
+            { kind: "select", tabId: "41", target: { text: "More", exact: true }, values: ["Eggs"] },
+            { kind: "click", tabId: "41", target: { text: "More", exact: true } },
+          ],
+        ) &&
+        isDeepStrictEqual(notExact?.command, { kind: "click", tabId: "41", target: { text: "More" } }) &&
+        olderAgain.status === 200 &&
+        !refusedAgain.success &&
+        bobSocket.events.length === exactFrom + exactCalls.length + 1,
+      [summary(badExactCommands), summary(exactAnnounced), exactChromeCommands, exactCommands, notExact, refusedAgain],
+    );
+
     const sleepFrom = bobSocket.events.length;
     const sleptScript = runTool([bobId], "run_script", {
       tabId: chromeTabId,

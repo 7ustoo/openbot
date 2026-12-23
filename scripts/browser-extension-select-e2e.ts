@@ -7,6 +7,7 @@ import {
   CLIENT_BROWSER_CAPABILITY,
   CLIENT_BROWSER_ROUTES,
   type ClientBrowserCommand,
+  decodeClientBrowserPresence,
 } from "@openbot/contracts/team-protocol/client-browser-v1";
 import { chromium, type Worker } from "playwright-core";
 import { decodeAsks } from "../apps/browser-extension/src/client-browser-messages";
@@ -197,7 +198,10 @@ try {
   const posted = await linkPage.evaluate<unknown>('JSON.parse(document.querySelector("pre").textContent)');
   report.posted = posted;
   assert.ok(isDynamicRecord(posted) && posted.route === CLIENT_BROWSER_ROUTES.presence && isDynamicRecord(posted.body));
-  assert.deepEqual(posted.body.commands, ["select"], "The extension announces the select command to the server.");
+  assert.ok(
+    decodeClientBrowserPresence(posted.body).commands?.includes("select"),
+    "The extension announces the select command to the server.",
+  );
   await linkPage.close();
 
   const snapshot = await command("snapshot", { kind: "snapshot", tabId });

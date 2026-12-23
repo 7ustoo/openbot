@@ -1088,7 +1088,10 @@ async function locate(
 ): Promise<Located> {
   const interactive = purpose === "select" ? "select" : INTERACTIVE;
   const frame = frameOf(id, target);
-  const gone = `No element matches ${targetWords(target)}. Take a new snapshot.`;
+  const gone =
+    "text" in target && target.exact
+      ? `No element has exactly the text ${targetWords(target)}. Take a new snapshot and use a ref, or use a css or point target.`
+      : `No element matches ${targetWords(target)}. Take a new snapshot.`;
   const value: DynamicRecord = await inPage(id, pageLocate, { target, focus, interactive, purpose }, frame).catch(
     (error: unknown) => {
       if (!frame || endsCommand(error)) throw error;
@@ -1860,6 +1863,32 @@ function pageLocate(input: {
     } catch {
       return { found: false, reason: "The CSS selector is not valid." };
     }
+  } else if ("text" in target && target.exact) {
+    const clean = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
+    const wanted = clean(target.text);
+    const shown = (node: Element) => (node instanceof HTMLElement ? node.innerText : "");
+    const controls = [...document.querySelectorAll(input.interactive)].filter(visible);
+    const plain: Element[] = [];
+    const walker = document.createTreeWalker(document.body ?? document, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      const part = clean(node.textContent ?? "");
+      if (!parent || !part || !wanted.includes(part) || !visible(parent) || clean(shown(parent)) !== wanted) continue;
+      const control = parent.closest(input.interactive);
+      const lines = control ? shown(control).split("\n") : [];
+      if (!control || lines.some((line) => clean(line) === wanted)) plain.push(parent);
+    }
+    const clickable = (node: Element) => getComputedStyle(node).cursor === "pointer";
+    const exact = [
+      ...controls.filter((control) => clean(searchName(control)) === wanted),
+      ...controls.filter((control) => !(control instanceof HTMLSelectElement) && clean(shown(control)) === wanted),
+      ...plain.filter(clickable),
+      ...plain,
+    ];
+    const suits = (node: Element) =>
+      input.purpose === "click" ||
+      (input.purpose === "type" ? takesText(node) : fieldOf(node) instanceof HTMLSelectElement);
+    element = exact.find(suits) ?? exact.find((node) => node instanceof HTMLSelectElement) ?? exact[0] ?? null;
   } else if ("text" in target) {
     const wanted = target.text.replace(/\s+/g, " ").trim().toLowerCase();
     let loose: Element | null = null;

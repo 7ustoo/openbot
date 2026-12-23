@@ -1222,6 +1222,15 @@ The extension is a remote client, so no new data channel is necessary:
   to a Chrome that announced it. For another Chrome, `select_option` tells the agent to ask the person
   to choose the option in that tab. It does not use `type`: the older extension reports that it typed
   the text, but the dropdown does not change.
+- **Exact text.** The first release of `client-browser-v1` had no `exact` for a text target, and its
+  extension refuses a target with a key that it does not know. So the host sends `exact` only to a Chrome
+  that announced `exact_text` in `commands`. For another Chrome, `click`, `type`, `select_option` and a
+  script step with an exact text send nothing, and the answer tells the agent to use a ref. The
+  extension first looks for a control with the exact name or text, then for a plain element with the
+  exact text, and prefers one with the pointer cursor. `type` and `select_option` prefer an exact match
+  that has a field of their kind. It never uses an element that only contains the text. Text inside a
+  control counts only on a line of its own, such as the title of a linked card. A text target without
+  `exact` works as before. `scripts/browser-extension-exact-text-e2e.ts` checks this in Chromium.
 - **Fewer turns.** Each model turn costs more time than the command in Chrome, so the host saves
   turns with the released commands only. `open`, `navigate`
   and `wait_for` send a `snapshot` command after the action and return the page in the same call, as
