@@ -5,6 +5,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { AGENT_PROVIDERS, defaultProviderModel } from "@openbot/contracts/ipc";
+import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { AgentClient, DiagnosticOrigin } from "../src/backend/agent-client";
@@ -23,6 +24,7 @@ const processLog = join(root, "claude-processes.jsonl");
 const CLAUDE_MODEL = defaultProviderModel("claude");
 const INSTALLED = "9.0.0";
 const NEWER = "9.0.1";
+const NEWEST = "9.0.2";
 const BACKGROUND_WORK_WAIT_MS = 4_000;
 
 process.env.HOME = home;
@@ -78,6 +80,8 @@ const result = (text) =>
     permission_denials: [] });
 const turn = (text) => {
   answer(text);
+  write({ type: "system", subtype: "task_started", task_id: "bg-" + process.pid, task_type: "local_bash",
+    description: "Watch for new events", session_id: sessionId, uuid: randomUUID() });
   write({ type: "system", subtype: "background_tasks_changed",
     tasks: [{ task_id: "bg-" + process.pid, task_type: "local_bash", description: "Watch for new events" }],
     session_id: sessionId, uuid: randomUUID() });
@@ -91,6 +95,7 @@ setInterval(() => {
       summary: "New event.", output_file: "", session_id: sessionId, uuid: randomUUID() });
     write({ type: "system", subtype: "background_tasks_changed", tasks: [], session_id: sessionId, uuid: randomUUID() });
     log({ event: "task-ended" });
+    if (fs.existsSync(${JSON.stringify(root)} + "/wake-" + process.pid)) answer("Reading the new event.");
   }
 }, 25).unref();
 let buffer = "";
@@ -286,6 +291,7 @@ const report: {
   steps: Step[];
   installsWhileOwnTurnPending?: number;
   wakeProcess?: ProcessEntry;
+  wakeTurns?: { client: number; continues: unknown }[];
   passed: boolean;
   error?: string;
 } = { steps: [], passed: false };
@@ -299,10 +305,12 @@ function step(name: string, check: () => void): void {
 
 const installed = await installStandIn(INSTALLED);
 const newer = await installStandIn(NEWER);
+const newest = await installStandIn(NEWEST);
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
 const claudeClients: ClaudeStandIn[] = [];
+const wakeTurns: { client: number; continues: unknown }[] = [];
 const agents = new AgentService({
   store,
   mailbox,
@@ -314,7 +322,11 @@ const agents = new AgentService({
   providerBackgroundWorkWaitMs: BACKGROUND_WORK_WAIT_MS,
   clientFactory: (_provider, cli) => {
     const client = new ClaudeStandIn(cli);
-    claudeClients.push(client);
+    const index = claudeClients.push(client) - 1;
+    client.on("notification", ({ method, params }) => {
+      if (method === "turn/started" && isDynamicRecord(params) && params.unprompted === true)
+        wakeTurns.push({ client: index, continues: params.continues ?? [] });
+    });
     return client;
   },
 });
@@ -403,6 +415,39 @@ try {
       1,
       "Only the first message came from the user.",
     );
+  });
+
+  await waitFor("the agent's own turn to end", () => idle(agent.id));
+  writeFileSync(join(root, `wake-${wake.pid}`), "");
+  let installing = false;
+  const secondUpdate = runCauseEffect(
+    agents.updateProviderCli(
+      "claude",
+      () =>
+        Effect.promise(async () => {
+          installing = true;
+          writeFileSync(join(root, `finish-${wake.pid}`), "");
+          await waitFor("the agent's own turn to start during the install", () => wakeTurns.length === 2);
+          return newest;
+        }),
+      controller.signal,
+      () => {},
+    ),
+  );
+  await waitFor("the second install", () => installing);
+  await secondUpdate;
+  const recovered = await waitFor("the interrupted turn to continue on the newest Claude", () =>
+    entries().find((entry) => entry.event === "user" && entry.lost === true && entry.version === NEWEST),
+  );
+  await waitFor("the recovery turn", () => wakeTurns.length === 3);
+  report.wakeTurns = wakeTurns;
+  step("an own turn that an update interrupts continues for the same request", () => {
+    assert.equal(recovered.update, true, "The note must say that an update stopped the work.");
+    const [, interrupted, recovery] = wakeTurns;
+    assert.ok(Array.isArray(interrupted?.continues) && interrupted.continues.length > 0, "The own turn has an origin.");
+    assert.ok(Array.isArray(recovery?.continues), "The recovery turn has origins.");
+    for (const origin of interrupted.continues)
+      assert.ok(recovery.continues.includes(origin), "The recovery turn must keep the origin of the interrupted turn.");
   });
   report.passed = report.steps.every((entry) => entry.passed);
 } catch (error) {

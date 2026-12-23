@@ -482,6 +482,7 @@ interface ActiveTurn {
   sandboxBlockedWarned: boolean;
   unprompted: boolean;
   wakeTasks: ClaudeBackgroundTask[];
+  wakeOrigins: (string | null)[];
   prompt: { requestedId: string | null; message: SDKUserMessage; retries: number } | null;
   messageIds: Set<string>;
   untakenSteerIds: Set<string>;
@@ -748,31 +749,36 @@ function claudeReleasePolicy(runtime: ThreadRuntime): "keep" | "idle" | "quiet-b
 }
 
 function lostBackgroundWork(runtime: ThreadRuntime, cause: LostWorkCause): LostBackgroundWork | null {
-  const { config } = runtime;
-  if (runtime.activeTurn || !config.persistSession || config.profileGeneration) return null;
+  if (runtime.activeTurn) return null;
+  return unfinishedBackgroundWork(runtime, runtime.unreportedTasks, runtime.endedTaskTurns, cause);
+}
+
+function interruptedWakeWork(runtime: ThreadRuntime): LostBackgroundWork | null {
+  const turn = runtime.activeTurn;
+  if (!turn?.unprompted || turn.stopRequested) return null;
+  return unfinishedBackgroundWork(runtime, turn.wakeTasks, turn.wakeOrigins, "updated");
+}
+
+function unfinishedBackgroundWork(
+  { config, backgroundRoster, taskTurns }: ThreadRuntime,
+  endedTasks: readonly ClaudeBackgroundTask[],
+  endedOrigins: readonly (string | null)[],
+  cause: LostWorkCause,
+): LostBackgroundWork | null {
+  if (!config.persistSession || config.profileGeneration) return null;
   const tasks = [
-    ...runtime.backgroundRoster,
-    ...runtime.unreportedTasks.filter((task) => !runtime.backgroundRoster.some(({ id }) => id === task.id)),
+    ...backgroundRoster,
+    ...endedTasks.filter((task) => !backgroundRoster.some(({ id }) => id === task.id)),
   ];
   if (tasks.length === 0) return null;
   const origins = [
-    ...runtime.endedTaskTurns,
+    ...endedOrigins,
     ...tasks.flatMap((task) => {
-      const origin = runtime.taskTurns.get(task.id);
+      const origin = taskTurns.get(task.id);
       return isString(origin) ? [origin] : [];
     }),
   ];
   return { tasks, origins, cause };
-}
-
-function interruptedWakeWork(runtime: ThreadRuntime): LostBackgroundWork | null {
-  const { activeTurn: turn, config, backgroundRoster } = runtime;
-  if (!turn?.unprompted || turn.stopRequested || !config.persistSession || config.profileGeneration) return null;
-  const tasks = [
-    ...backgroundRoster,
-    ...turn.wakeTasks.filter((task) => !backgroundRoster.some(({ id }) => id === task.id)),
-  ];
-  return tasks.length === 0 ? null : { tasks, origins: [], cause: "updated" };
 }
 
 function lostBackgroundTaskLine(task: ClaudeBackgroundTask): string {
@@ -3366,6 +3372,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       sandboxBlockedWarned: false,
       unprompted,
       wakeTasks: unprompted ? runtime.unreportedTasks : [],
+      wakeOrigins: unprompted ? runtime.endedTaskTurns : [],
       prompt: null,
       messageIds: new Set<string>(),
       untakenSteerIds: new Set<string>(),
@@ -3417,11 +3424,13 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           taskId,
           message.run_id,
         );
-    } else if (turn.unprompted && origin !== turn.id)
+    } else if (turn.unprompted && origin !== turn.id) {
+      turn.wakeOrigins.push(origin);
       this.emit("notification", {
         method: "openbot/turn-continues",
         params: { threadId: runtime.id, turnId: turn.id, continues: origin, ...(report ? { report } : {}) },
       });
+    }
   }
 
   #holdSubagentLimit(runtime: ThreadRuntime, message: ClaudeStreamMessage): void {
