@@ -3608,17 +3608,17 @@ export class ProviderRuntime implements ProviderPort {
     }
     if (!pending || this.#restartsKeepingTurns.has(provider)) this.#stuckRestarts.add(provider);
     const timedOutAgain = pending && this.#stuckHolds.get(agentId)?.provider === provider;
-    const holdsTurns =
-      timedOutAgain && !this.#holdsBackgroundWork(provider, this.#restartWaitsSince.get(provider) ?? 0);
     this.#stuckHolds.set(agentId, { provider, until: Date.now() + STUCK_START_HOLD_MS });
-    yield* this.#restartWhenIdle(provider, holdsTurns);
+    yield* this.#restartWhenIdle(provider, timedOutAgain);
     this.#hooks.onProviderHeld?.(provider);
   }).bind(this);
 
-  awaitsStuckRestart(agentId: string, provider: AgentProvider): boolean {
-    const own = this.#confined.get(agentId);
-    if (own) return this.#keepsStuckProcess(own.client);
-    const hold = this.#stuckHolds.get(agentId);
+  awaitsStuckRestart(agent: AgentSummary): boolean {
+    const provider = providerForAgent(agent);
+    const own = this.#confined.get(agent.id);
+    if (own)
+      return own.client.provider === provider && this.#keepsStuckProcess(own.client) && this.agentClientCurrent(agent);
+    const hold = this.#stuckHolds.get(agent.id);
     return hold?.provider === provider && this.#restartsWhenIdle.has(provider) && Date.now() < hold.until;
   }
 

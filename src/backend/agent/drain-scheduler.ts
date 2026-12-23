@@ -620,12 +620,10 @@ export class DrainScheduler {
 
   #providerHold(agentId: string): "providers-not-ready" | "provider-cli-replaced" | "endpoint-reload" | null {
     if (!this.#providers.isReady()) return "providers-not-ready";
-    if (
-      this.#deliveryProviders(agentId).some(
-        (provider) => this.#providers.isReplacingCli(provider) || this.#providers.awaitsStuckRestart(agentId, provider),
-      )
-    )
+    if (this.#deliveryProviders(agentId).some((provider) => this.#providers.isReplacingCli(provider)))
       return "provider-cli-replaced";
+    const agent = this.#store.get(agentId);
+    if (agent && this.#providers.awaitsStuckRestart(agent)) return "provider-cli-replaced";
     if (this.retiredAgentProcessInUse(agentId)) return "provider-cli-replaced";
     if (this.awaitsEndpointReload(agentId)) return "endpoint-reload";
     return null;

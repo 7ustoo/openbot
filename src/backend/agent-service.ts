@@ -2664,7 +2664,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             this.#providers.restartStuckProvider(agentId, provider).pipe(
               Effect.andThen(
                 Effect.sleep(STUCK_HOLD_POLL_MS).pipe(
-                  Effect.repeat({ while: () => this.#providers.awaitsStuckRestart(agentId, provider) }),
+                  Effect.repeat({
+                    while: () => {
+                      const agent = this.#store.get(agentId);
+                      return agent ? this.#providers.awaitsStuckRestart(agent) : false;
+                    },
+                  }),
                 ),
               ),
               Effect.andThen(Effect.sync(() => this.#drain.scheduleDrain(agentId))),
@@ -9017,7 +9022,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const provider = agent ? providerForAgent(agent) : null;
     return provider &&
       (this.#providers.isReplacingCli(provider) ||
-        this.#providers.awaitsStuckRestart(agentId, provider) ||
+        (agent && this.#providers.awaitsStuckRestart(agent)) ||
         this.#drain.retiredAgentProcessInUse(agentId) ||
         this.#drain.awaitsEndpointReload(agentId) ||
         this.#stoppedTurnBlocks(agentId))
