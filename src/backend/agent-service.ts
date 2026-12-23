@@ -2173,7 +2173,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                       ? null
                       : undefined;
                 if (resetsAt !== undefined)
-                  return this.#usageLimits.reached(selected.id, resetsAt, selected.model, runAccountOf(selected));
+                  return this.#usageLimits.reached(
+                    selected.id,
+                    resetsAt,
+                    selected.model,
+                    runAccountOf(selected),
+                    false,
+                    failure instanceof GenerationUsageLimitError && failure.creditsRefused,
+                  );
                 const failed: { causeCode: CauseCode; message: string } | null = providerError;
                 if (
                   !background &&
@@ -2198,7 +2205,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                   ).pipe(
                     Effect.flatMap((windowReset) =>
                       windowReset !== null
-                        ? this.#usageLimits.reached(lead.id, windowReset, lead.model, run)
+                        ? this.#usageLimits.reached(lead.id, windowReset, lead.model, run, false, true)
                         : Effect.sync(() => {
                             this.#usageLimits.failed(
                               lead.id,

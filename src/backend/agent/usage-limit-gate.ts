@@ -107,6 +107,7 @@ interface UsageLimit extends UsageLimitKey {
   readBlind: boolean;
   unannounced: boolean;
   backupWait: boolean;
+  creditsRefused: boolean;
   timer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -503,6 +504,7 @@ export class UsageLimitGate {
     model: string | null = null,
     run?: RunAccount,
     backupWait = false,
+    creditsRefused = false,
   ) {
     const agent = this.#agent(agentId);
     if (!agent) return;
@@ -522,8 +524,10 @@ export class UsageLimitGate {
       readBlind: false,
       unannounced: false,
       backupWait,
+      creditsRefused: false,
       timer: null,
     };
+    if (creditsRefused) limit.creditsRefused = true;
     limit.backupWait = backupWait && (held?.backupWait ?? true);
     const future = (value: number | null) => (value !== null && value * 1_000 > Date.now() ? value : null);
     const named = trialFailed ? null : future(resetsAt);
@@ -549,6 +553,7 @@ export class UsageLimitGate {
     this.#hooks.emitRuntimeSnapshot();
     if (limit.resetsAt !== null) {
       this.#announce(agentId, limit);
+      if (limit.creditsRefused) yield* this.#readRefusedCredits(limit).pipe(Effect.forkIn(this.#scope));
       return;
     }
     yield* this.#readReset(key, limit).pipe(
@@ -738,6 +743,16 @@ export class UsageLimitGate {
     } else this.#arm(key, limit);
   });
 
+  readonly #readRefusedCredits = Effect.fn("UsageLimitGate.readRefusedCredits")(function* (
+    this: UsageLimitGate,
+    limit: UsageLimit,
+  ) {
+    const usage = yield* this.#hooks
+      .readUsage(limit.provider, limit.model, limit.accountId)
+      .pipe(Effect.catch(() => Effect.succeed(null)));
+    if (usage && showsNoCredit(usage)) limit.creditsRefused = false;
+  });
+
   readonly #readReset = Effect.fn("UsageLimitGate.readReset")(function* (
     this: UsageLimitGate,
     key: string,
@@ -750,7 +765,8 @@ export class UsageLimitGate {
     if (this.#limits.get(key) !== limit) return null;
     if (limit.resetsAt !== null && !limit.resetFromUsage && limit.resetsAt !== named) return limit.resetsAt;
     if (!usage?.limits.some((reading) => reading.primary || reading.secondary)) return undefined;
-    const resetsAt = refusedWindowReset(limit.provider, usage, limit.resetsAt);
+    const resetsAt = refusedWindowReset(limit.provider, usage, limit.resetsAt, limit.creditsRefused);
+    if (showsNoCredit(usage)) limit.creditsRefused = false;
     if (resetsAt === null) return usage.modelWindowUnknown ? undefined : null;
     if (named !== null) {
       this.#arm(key, limit);
@@ -824,6 +840,10 @@ export class UsageLimitGate {
 
 function limitKey(provider: AgentProvider, accountId: string | null, model: string): string {
   return `${provider}\u0000${accountId ?? ""}\u0000${model}`;
+}
+
+function showsNoCredit(usage: ModelAccountUsage): boolean {
+  return usage.limits.some((limit) => limit.creditsAvailable === false);
 }
 
 function agentHoldKey(key: string, agentId: string): string {

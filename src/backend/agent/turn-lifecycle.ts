@@ -694,6 +694,7 @@ export class TurnLifecycle {
   readonly #turnTimings = new Map<string, TurnTiming>();
   readonly #limitedTurns = new Map<string, number | null>();
   readonly #backupWaitTurns = new Set<string>();
+  readonly #creditsRefusedTurns = new Set<string>();
   readonly #failoverTurns = new Map<string, HeldProviderError>();
   readonly #compactionFailures = new Map<string, HeldProviderError & { stalled?: true; loop?: true; exited?: true }>();
   readonly #compactionDeadlines = new Map<string, NodeJS.Timeout>();
@@ -1056,6 +1057,7 @@ export class TurnLifecycle {
     this.#retryNotices.clear();
     this.#limitedTurns.clear();
     this.#backupWaitTurns.clear();
+    this.#creditsRefusedTurns.clear();
     this.#unreadReports.clear();
     this.#selfStartedOrigins.clear();
     this.#lastResults.clear();
@@ -2499,7 +2501,7 @@ export class TurnLifecycle {
     windowReset: number | null,
     turn: RunningTurn | undefined,
   ) {
-    if (windowReset !== null) yield* this.#usageLimits.reached(agentId, windowReset, model, run);
+    if (windowReset !== null) yield* this.#usageLimits.reached(agentId, windowReset, model, run, false, true);
     else {
       const { resetDelayMs, spent, refused, notOffered, unlicensed, usageLimit } = this.#failureFlags(failover);
       this.#usageLimits.failed(
@@ -3207,6 +3209,7 @@ export class TurnLifecycle {
         if (turnId && this.#runningTurns.has(turnId)) {
           this.#limitedTurns.set(turnId, resetsAt);
           this.#backupWaitTurns.delete(turnId);
+          if (isRecord(params) && params.creditsRefused === true) this.#creditsRefusedTurns.add(turnId);
         }
         return;
       }
@@ -4157,6 +4160,7 @@ export class TurnLifecycle {
       const resetsAt = this.#limitedTurns.get(turnId) ?? null;
       this.#limitedTurns.delete(turnId);
       const backupWait = this.#backupWaitTurns.delete(turnId);
+      const creditsRefused = this.#creditsRefusedTurns.delete(turnId);
       const failover = this.#failoverTurns.get(turnId);
       this.#failoverTurns.delete(turnId);
       const compactionFailure = this.#compactionFailures.get(turnId);
@@ -4416,7 +4420,7 @@ export class TurnLifecycle {
           undefined,
           resumed.continuations,
         );
-        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -4438,7 +4442,7 @@ export class TurnLifecycle {
         const waiting = deliveries.filter((delivery) => !answered.has(delivery));
         const resume = continuing ? yield* continuedWork : undefined;
         yield* this.#requeueTurn(agentId, threadId, turnId, snapshot, waiting, resume, running?.failureReports);
-        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait);
+        yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused);
         this.#hooks.scheduleDrain(agentId);
         return;
       }
@@ -4497,7 +4501,7 @@ export class TurnLifecycle {
         this.#hooks.emitFailure?.({ code: "agent_error", agentId, ...compactionFailure.context });
       else if (compactionFailure && status === "failed" && !failover)
         this.#showFailoverError(agentId, threadId, compactionFailure);
-      if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait);
+      if (limited) yield* this.#usageLimits.reached(agentId, resetsAt, model, run, backupWait, creditsRefused);
       else if (status === "completed")
         yield* this.#usageLimits.completed(
           agentId,
@@ -5264,6 +5268,7 @@ export class TurnLifecycle {
     this.#freshSessionTurns.delete(turnId);
     this.#limitedTurns.delete(turnId);
     this.#backupWaitTurns.delete(turnId);
+    this.#creditsRefusedTurns.delete(turnId);
     this.#failoverTurns.delete(turnId);
     this.#compactionFailures.delete(turnId);
     this.#contextFullTurns.delete(turnId);
