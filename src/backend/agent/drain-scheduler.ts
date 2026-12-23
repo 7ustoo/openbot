@@ -1749,8 +1749,10 @@ export class DrainScheduler {
             const provider = providerForAgent(recipient);
             if (this.#startRetry.schedule(delivery.id, delivery.recipientAgentId, provider)) {
               keepsStartRetry = true;
-              for (const item of batch)
+              for (const item of batch) {
                 yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
+                this.#hooks.forgetRequeuedProviderExit(item.delivery.id);
+              }
               this.#mailboxSync.emitQueue(delivery.recipientAgentId);
               logger.warn(
                 sessionOpenTimedOut || sessionSetupFailed || signInUnreachable
@@ -1830,7 +1832,10 @@ export class DrainScheduler {
               model: requestedModel,
               reason: this.#hooks.redactMcp(timeout),
             });
-            for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
+            for (const item of batch) {
+              yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
+              this.#hooks.forgetRequeuedProviderExit(item.delivery.id);
+            }
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
             this.#followBackup({ agentId: delivery.recipientAgentId, taskId: laneId }, requestedModel, requestedRun);
             return;
