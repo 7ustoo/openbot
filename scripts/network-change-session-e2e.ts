@@ -29,9 +29,11 @@ const CHANGES = [
   "tunnel-off",
   "undocked",
   "other-interface",
+  "loopback-source",
   "background",
   "stopped-turn",
 ] as const;
+const SAME_CONNECTION: readonly Change[] = ["other-interface", "loopback-source"];
 type Provider = (typeof PROVIDERS)[number];
 type Change = (typeof CHANGES)[number];
 
@@ -67,6 +69,10 @@ tunnel_on() {
   ip route replace default dev wg0
 }
 [ "$CHANGE" != tunnel-off ] || tunnel_on
+if [ "$CHANGE" = loopback-source ]; then
+  ip addr add 10.7.7.7/32 dev lo; server ip route add 10.7.7.7/32 via 10.0.1.2
+  ip route replace default via 10.0.1.1 src 10.7.7.7
+fi
 nsenter -t $SERVER -n bun "$SCRIPT" model & MODEL=$!
 trap 'kill $MODEL $SERVER 2>/dev/null || true' EXIT
 new_address() {
@@ -79,6 +85,7 @@ new_address() {
   case "$CHANGE" in
     tunnel-on) tunnel_on ;;
     tunnel-off) ip link del wg0; ip route add default via 10.0.1.1 ;;
+    loopback-source) ;;
     other-interface) ip link add docker0 type dummy; ip addr add 172.17.0.1/16 dev docker0; ip link set docker0 up ;;
     late-address) ip addr del 10.0.1.2/24 dev c0; touch "$WORK/changed"; sleep 3; new_address ;;
     late-tunnel) ip route del default; touch "$WORK/changed"; sleep 3; tunnel_on ;;
@@ -379,8 +386,9 @@ supports_websockets=true
       const [last] = requestsFor(3);
       report.newConnection = last !== undefined && last.from !== requestsFor(1).at(-1)?.from;
       report.keptHistory = last?.marks.includes("MARK-1") ?? false;
-      const sentWhole = report.keptHistory || (provider === "codex" && change === "other-interface");
-      report.passed = report.newConnection === (change !== "other-interface") && sentWhole;
+      const sameConnection = SAME_CONNECTION.includes(change);
+      const sentWhole = report.keptHistory || (provider === "codex" && sameConnection);
+      report.passed = report.newConnection !== sameConnection && sentWhole;
     }
   } catch (error) {
     report.error = error instanceof Error ? error.message : String(error);

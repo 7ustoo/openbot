@@ -51,8 +51,9 @@ function usedAddresses({ outgoing, addresses, tunnels }: LocalNetwork): [string,
 }
 
 function endedConnection(address: string, { routed, tunnel }: UsedAddress, now: LocalNetwork): boolean {
+  if (address === now.outgoing) return false;
   if (!now.addresses.has(address)) return true;
-  if (!routed || address === now.outgoing) return false;
+  if (!routed) return false;
   return now.outgoing === null || tunnel || now.tunnels.has(now.outgoing);
 }
 
