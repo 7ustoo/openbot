@@ -10,15 +10,17 @@ interface WrittenLinkTarget {
 
 const MARKDOWN_ESCAPABLE = /^[\p{P}\p{S}]/u;
 const WINDOWS_PATH = /^(?:(?:file:\/\/(?:localhost)?\/|sandbox:)?[/\\]?[A-Za-z]:[/\\]|\\\\|~\\)/iu;
-const BACKSLASH_SEPARATED_PATH =
-  /^(?:[A-Za-z]:[/\\]|(?:file:\/\/(?:localhost)?\/|sandbox:)?[/\\]?[A-Za-z]:\\|\\\\|~\\)/iu;
+const BACKSLASH_SEPARATED_PATH = /^(?:(?:file:\/\/(?:localhost)?\/|sandbox:)?[/\\]?[A-Za-z]:\\|\\\\|~\\)/iu;
+const SLASH_SEPARATED_DRIVE_PATH = /^[A-Za-z]:\//u;
 
 export function writtenLinkTarget(link: MarkdownLinkSource): WrittenLinkTarget {
   const { href } = link;
   const written = textBeforeEscapes(link);
   if (written === href) return { target: href, alternative: null };
-  if (BACKSLASH_SEPARATED_PATH.test(written) && !written.slice(2).includes("\\\\"))
-    return { target: written, alternative: null };
+  if (!written.slice(2).includes("\\\\")) {
+    if (BACKSLASH_SEPARATED_PATH.test(written)) return { target: written, alternative: null };
+    if (SLASH_SEPARATED_DRIVE_PATH.test(written)) return { target: written, alternative: href };
+  }
   const restored = written.replaceAll("\\\\", "\\");
   const mayBeWindowsPath = WINDOWS_PATH.test(written) || (!written.includes("/") && written.includes("\\."));
   return { target: href, alternative: mayBeWindowsPath && restored !== href ? restored : null };

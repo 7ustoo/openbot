@@ -408,6 +408,8 @@ const WINDOWS_LINKS: Record<string, LinkedPaths> = {
   "C:\\\\me\\\\client\\\\.env.local": { opens: "C:\\me\\client\\.env.local" },
   "C:\\\\me\\\\client\\.env.local": { opens: "C:\\me\\client.env.local", otherwise: "C:\\me\\client\\.env.local" },
   "/C:/me/client\\.env.local": { opens: "/C:/me/client.env.local", otherwise: "/C:/me/client\\.env.local" },
+  "C:/me/client\\.env.local": { opens: "C:/me/client\\.env.local", otherwise: "C:/me/client.env.local" },
+  "C:/me/my\\_notes.md": { opens: "C:/me/my\\_notes.md", otherwise: "C:/me/my_notes.md" },
   "client\\.env.local": { opens: "client.env.local", otherwise: "client\\.env.local" },
   "my\\_notes.md": { opens: "my_notes.md" },
   "/home/me/\\.agents/my\\_notes.md": { opens: "/home/me/.agents/my_notes.md" },
