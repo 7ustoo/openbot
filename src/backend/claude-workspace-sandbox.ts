@@ -39,10 +39,11 @@ export const claudeWorkspaceSandbox = Effect.fn("ClaudeWorkspace.sandbox")(funct
   };
 });
 
+const CLAUDE_SIGN_IN_FILES = [".credentials.json", ".credentials.json.sealed", ".device-keys.json"];
+
 function claudeSignInFiles(configDirectory: string): string[] {
-  return [...new Set([resolve(configDirectory), join(homedir(), ".claude")])].map((directory) =>
-    join(directory, ".credentials.json"),
-  );
+  const directories = new Set([resolve(configDirectory), join(homedir(), ".claude")]);
+  return [...directories].flatMap((directory) => CLAUDE_SIGN_IN_FILES.map((name) => join(directory, name)));
 }
 
 export const CLAUDE_WORKSPACE_MANAGED_SETTINGS: NonNullable<Options["managedSettings"]> = {

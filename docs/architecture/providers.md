@@ -95,8 +95,8 @@ session through the core tools, a subagent, a skill, a deferred tool, and a comm
 Workspace only limits what an agent writes, not what it reads. Claude Code 2.1.341 and later hides saved SSH
 keys and cloud logins from sandboxed commands by default, which stopped `git push` over SSH (#29357).
 `claudeWorkspaceSandbox` in `claude-workspace-sandbox.ts` sets `credentials.preset: "none"`, so Claude commands read
-these files as the commands of other providers do. It keeps `.credentials.json` hidden, in the Claude configuration
-folder of the agent's account and in `~/.claude`. On macOS, Claude can keep its sign-in in the Keychain, which this
+these files as the commands of other providers do. It keeps the sign-in files of Claude hidden (`CLAUDE_SIGN_IN_FILES`),
+in the Claude configuration folder of the agent's account and in `~/.claude`. On macOS, Claude can keep its sign-in in the Keychain, which this
 rule does not cover. The local `ClaudeWorkspaceSandbox` type adds `preset`, because the types of the installed SDK do
 not have it. `bun run test:claude-saved-logins` tests a real CLI on both launch paths, the settings file and the
 `sandbox` option; `OPENBOT_E2E_CLAUDE_CLI` selects the CLI. On Linux it needs `bwrap` and `socat`.

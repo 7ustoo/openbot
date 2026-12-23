@@ -89,7 +89,9 @@ const signedInCase = (name: string, settingsFile: boolean): LoginCase => ({
   name,
   configDirectory: configFor(name),
   settingsFile,
-  signInFiles: [join(configFor(name), ".credentials.json"), join(HOME, ".claude", ".credentials.json")],
+  signInFiles: [configFor(name), join(HOME, ".claude")].flatMap((directory) =>
+    [".credentials.json", ".credentials.json.sealed", ".device-keys.json"].map((file) => join(directory, file)),
+  ),
 });
 const signedOutCase: LoginCase = {
   name: "no-sign-in-file",
