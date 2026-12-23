@@ -101,6 +101,29 @@ async function runTurn(threadId, turnId, input) {
     writeFileSync(process.env.FAKE_CODEX_TURN_LOG + ".lost", "1");
     process.exit(1);
   }
+  if (seen("INTERRUPT_CASE")) {
+    startChild(threadId, turnId, "child-g");
+    startChild(threadId, turnId, "child-h");
+    await step(20);
+    finish(threadId, turnId, "Two subagents run.");
+    await step(150);
+    endChild(threadId, turnId, "child-g", "RESULT_G from the subagent that finished.", "completed");
+    await step(150);
+    activity(threadId, turnId, "child-h", "interrupted");
+    write({ method: "turn/completed", params: { threadId: "child-h", turn: { id: "child-h-turn", status: "interrupted" } } });
+    return;
+  }
+  if (seen("USER_STOP")) {
+    startChild(threadId, turnId, "child-i");
+    startChild(threadId, turnId, "child-j");
+    await step(20);
+    finish(threadId, turnId, "Two subagents run.");
+    await step(150);
+    endChild(threadId, turnId, "child-i", "RESULT_I from the subagent that finished.", "completed");
+    await step(150);
+    writeFileSync(process.env.FAKE_CODEX_TURN_LOG + ".held", turnId);
+    return;
+  }
   if (seen("QUIET_CASE")) {
     startChild(threadId, turnId, "child-f");
     await step(20);
@@ -132,6 +155,10 @@ const answer = (message) => {
     case "thread/turns/list":
     case "thread/items/list": return write({ id: message.id, result: { data: [], nextCursor: null } });
     case "thread/read": return write({ id: message.id, result: { thread: { id: params.threadId, turns: [] } } });
+    case "turn/interrupt": {
+      write({ id: message.id, result: {} });
+      return write({ method: "turn/completed", params: { threadId: params.threadId, turn: { id: params.turnId, status: "interrupted" } } });
+    }
     case "turn/start": {
       const input = JSON.stringify(params.input || []);
       inputs.push(input);
@@ -180,6 +207,8 @@ interface Report {
   afterProcessLossTurn?: Facts | null;
   turnsAfterProcessLoss?: number;
   quietReportTurn?: { status: string; errors: number };
+  reportsAfterAgentInterrupt?: number;
+  reportsAfterUserStop?: number;
   reportMarkers?: number;
   plainReportMessages?: number;
   error?: string;
@@ -314,6 +343,22 @@ try {
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "QUIET_CASE" }));
   const quietStatus = await waitFor("the report turn with no answer to end", () => idle() && endedTurns[1]);
   report.quietReportTurn = { status: quietStatus, errors: quietErrors };
+  const reportsWith = (marker: string) => turnInputs().filter((input) => input.includes(marker)).length;
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "INTERRUPT_CASE" }));
+  await waitFor("the report after a sibling was interrupted", () => reportsWith("RESULT_G") > 0 && idle());
+  report.reportsAfterAgentInterrupt = reportsWith("RESULT_G");
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "USER_STOP" }));
+  const stoppedTurnId = await waitFor("the held answer", () => {
+    try {
+      return readFileSync(`${turnLog}.held`, "utf8");
+    } catch {
+      return null;
+    }
+  });
+  await runCauseEffect(agents.interrupt(agent.id, stoppedTurnId));
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "LAST_MESSAGE" }));
+  await waitFor("the turn after the user stop", () => reportsWith("LAST_MESSAGE") > 0 && idle());
+  report.reportsAfterUserStop = reportsWith("RESULT_I");
   const snapshot = await runCauseEffect(agents.readConversation(agent.id));
   const withReport = snapshot.messages.filter((message) => message.text.includes("Subagent completed:"));
   const isMarker = (message: (typeof withReport)[number]) =>
@@ -333,11 +378,13 @@ try {
     afterLoss.length === 3 &&
     report.quietReportTurn.status === "completed" &&
     report.quietReportTurn.errors === 0 &&
-    report.reportMarkers === 3 &&
+    report.reportsAfterAgentInterrupt === 1 &&
+    report.reportsAfterUserStop === 0 &&
+    report.reportMarkers === 4 &&
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, and a report turn with no answer that ends with no error.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, and no report after a user stop.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {

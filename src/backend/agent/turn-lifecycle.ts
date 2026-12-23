@@ -208,6 +208,7 @@ function modelAtCapacity(error: DynamicRecord | null, details: string | null): b
 const ENDED_TURN_LIMIT = 256;
 const LOOP_RESTART_WINDOW_MS = 60 * 60_000;
 const SUBAGENT_REPORT_ANSWER_LIMIT = 6000;
+const codexChildReportKey = (parent: CodexSubagentParent) => `${parent.agentId}\u0000${parent.threadId}`;
 const SELF_STARTED_ORIGIN_LIMIT = 4096;
 const REQUEST_SEARCH_TURN_LIMIT = 64;
 
@@ -780,8 +781,7 @@ export class TurnLifecycle {
         this.#codexChildren.delete(childId);
         this.#codexChildAnswers.delete(childId);
       }
-    for (const key of this.#codexChildReports.keys())
-      if (key.startsWith(`${agentId}\u0000`)) this.#codexChildReports.delete(key);
+    this.dropCodexChildReports(agentId);
     for (const [childId, parent] of this.#codexChildUsage)
       if (parent.agentId === agentId) this.#codexChildUsage.delete(childId);
     for (const [threadId, stop] of this.#stopNotes) if (stop.agentId === agentId) this.#stopNotes.delete(threadId);
@@ -1124,7 +1124,7 @@ export class TurnLifecycle {
         ),
       );
     }
-    for (const threadId of endedChildren) this.#endCodexChild(threadId, "interrupted", true);
+    for (const threadId of endedChildren) this.#endCodexChild(threadId, "interrupted");
   }).bind(this);
 
   hasEnded(turnId: string): boolean {
@@ -5731,8 +5731,9 @@ export class TurnLifecycle {
     const subagents = foldCodexSubagentActivity(current, item, new Date().toISOString());
     const clamped = subagents && clampConversationSubagents(subagents);
     if (clamped) this.#applySubagents(parent.agentId, parent.threadId, parent.turnId, clamped);
-    if (!starts && (kind !== "completed" || !this.#codexChildTurns.has(childThreadId)))
-      this.#codexChildren.delete(childThreadId);
+    if (starts || (kind === "completed" && this.#codexChildTurns.has(childThreadId))) return;
+    this.#codexChildren.delete(childThreadId);
+    this.#sendCodexChildReports(parent, childThreadId);
   }
 
   workingCodexChildren(
@@ -5758,14 +5759,15 @@ export class TurnLifecycle {
       });
   }
 
-  #endCodexChild(childThreadId: string, turnStatus: string | null, processEnded = false): void {
+  #endCodexChild(childThreadId: string, turnStatus: string | null): void {
     const parent = this.#codexChildren.get(childThreadId);
     const answer = this.#codexChildAnswers.get(childThreadId);
     this.#codexChildAnswers.delete(childThreadId);
     if (!parent || this.#runningTurns.has(parent.turnId)) return;
     this.#codexChildren.delete(childThreadId);
     this.#codexChildUsage.delete(childThreadId);
-    this.#reportCodexChild(parent, childThreadId, turnStatus, answer, processEnded);
+    if (turnStatus === "completed" || turnStatus === "failed") this.#holdCodexChildReport(parent, turnStatus, answer);
+    this.#sendCodexChildReports(parent, childThreadId);
     const snapshot = this.#conversation.ensureSnapshot(parent.agentId, parent.threadId);
     const id = `${parent.turnId}:subagents`;
     const current =
@@ -5827,32 +5829,33 @@ export class TurnLifecycle {
     }
   }
 
-  #reportCodexChild(
+  dropCodexChildReports(agentId: string): void {
+    for (const key of this.#codexChildReports.keys())
+      if (key.startsWith(`${agentId}\u0000`)) this.#codexChildReports.delete(key);
+  }
+
+  #holdCodexChildReport(
     parent: CodexSubagentParent,
-    childThreadId: string,
-    turnStatus: string | null,
+    turnStatus: "completed" | "failed",
     answer: string | undefined,
-    processEnded: boolean,
   ): void {
-    const key = `${parent.agentId}\u0000${parent.threadId}`;
-    const reports = this.#codexChildReports.get(key) ?? [];
-    this.#codexChildReports.delete(key);
-    if (turnStatus === "completed" || turnStatus === "failed") {
-      const text = answer?.trim() || "It gave no answer.";
-      reports.push(
-        `Subagent ${turnStatus}:\n${text.length > SUBAGENT_REPORT_ANSWER_LIMIT ? `${text.slice(0, SUBAGENT_REPORT_ANSWER_LIMIT)}\n${TASK_REPORT_CUT_MARK}` : text}`,
-      );
-    } else if (!processEnded) return;
+    const key = codexChildReportKey(parent);
+    const text = answer?.trim() || "It gave no answer.";
+    const report = `Subagent ${turnStatus}:\n${text.length > SUBAGENT_REPORT_ANSWER_LIMIT ? `${text.slice(0, SUBAGENT_REPORT_ANSWER_LIMIT)}\n${TASK_REPORT_CUT_MARK}` : text}`;
+    this.#codexChildReports.set(key, [...(this.#codexChildReports.get(key) ?? []), report]);
+  }
+
+  #sendCodexChildReports(parent: CodexSubagentParent, childThreadId: string): void {
+    const key = codexChildReportKey(parent);
+    const reports = this.#codexChildReports.get(key);
+    if (!reports) return;
     const siblingsWork = [...this.#codexChildren.values()].some(
       (other) =>
         other.agentId === parent.agentId && other.threadId === parent.threadId && !this.#runningTurns.has(other.turnId),
     );
-    if (siblingsWork) {
-      if (reports.length > 0) this.#codexChildReports.set(key, reports);
-      return;
-    }
+    if (siblingsWork) return;
+    this.#codexChildReports.delete(key);
     if (
-      reports.length === 0 ||
       this.#conversation.publicThreadId(parent.agentId, parent.threadId) !== this.#store.get(parent.agentId)?.threadId
     )
       return;
