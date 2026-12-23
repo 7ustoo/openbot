@@ -1875,7 +1875,8 @@ function pageLocate(input: {
         ? control.getAttribute("aria-label") || control.placeholder || control.title
         : searchName(control);
     const controls = [...document.querySelectorAll(input.interactive)].filter(visible);
-    const plain: Element[] = [];
+    const standalone: Element[] = [];
+    const insideControl: Element[] = [];
     const walker = document.createTreeWalker(document.body ?? document, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const part = clean(node.textContent ?? "");
@@ -1885,15 +1886,21 @@ function pageLocate(input: {
         holder = wanted.includes(clean(shown(holder))) ? holder.parentElement : null;
       if (!holder || !visible(holder)) continue;
       const control = holder.closest(input.interactive);
-      const lines = control ? shown(control).split("\n") : [];
-      if (!control || lines.some((line) => clean(line) === wanted)) plain.push(holder);
+      if (!control) standalone.push(holder);
+      else if (
+        shown(control)
+          .split("\n")
+          .some((line) => clean(line) === wanted)
+      )
+        insideControl.push(holder);
     }
     const clickable = (node: Element) => getComputedStyle(node).cursor === "pointer";
     const exact = [
       ...controls.filter((control) => clean(exactName(control)) === wanted),
       ...controls.filter((control) => !(control instanceof HTMLSelectElement) && clean(shown(control)) === wanted),
-      ...plain.filter(clickable),
-      ...plain,
+      ...standalone.filter(clickable),
+      ...standalone,
+      ...insideControl,
     ];
     const suits = (node: Element) => {
       if (input.purpose === "select") return fieldOf(node) instanceof HTMLSelectElement;

@@ -151,6 +151,11 @@ const exactCases: Record<string, ExactCase> = {
     target: { text: "Save", exact: true },
     hits: ["save"],
   },
+  wordInFlexButton: {
+    body: `<button style="display:flex;cursor:pointer" onclick="hit('long')"><span>帮我分析</span><span>监控</span></button><div onclick="hit('tab')">监控</div>`,
+    target: exact,
+    hits: ["tab"],
+  },
   suggestionOfTypedText: {
     body: `<input value="Berlin" placeholder="City" onclick="hit('field')"><ul><li onclick="hit('suggestion')">Berlin</li></ul>`,
     target: { text: "Berlin", exact: true },
