@@ -3401,12 +3401,12 @@ async function runWatchedSelectNavigation(browser: BrowserHost, origin: string):
       const picked = await callBrowserTool(browser, "select_option", {
         tabId: tab.id,
         target: { kind: "css", selector: "#country" },
-        values: ["cl"],
+        values: ["Germany"],
       });
       if (!picked.success) throw new Error(`select_option failed on a watched postback page: ${toolError(picked)}`);
       await waitForPage(
         contents,
-        "document.getElementById('posted')?.textContent === 'Posted cl|'",
+        "document.getElementById('posted')?.textContent === 'Posted de|'",
         "a watched postback select to post the requested option",
       );
     } finally {
