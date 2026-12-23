@@ -669,7 +669,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Find my ticket for that city.",
     request: "Find my ticket for that city.",
-    repeats: "late-words",
+    repeats: null,
     heard: [
       { role: "user", text: "What is the capital of Italy?" },
       { role: "assistant", text: "Rome." },
@@ -866,6 +866,17 @@ try {
   const mailInPause = agentPrompt(delivered.at(-1));
   assert.match(mailInPause, EARLIER_TASKS);
   assert.doesNotMatch(mailInPause, REPEATED_WORDS, "The user asks after the answer, so these words are new.");
+
+  server.userSays("Put on some tunes.");
+  await server.speechAfter(() => server.handoff("tunes", "Play music."));
+  server.userSays("Stop the music.");
+  await server.speechAfter(() => server.handoff("tunes-stop", "Stop the music."));
+  server.userSays("Put on some tunes again.");
+  server.voiceSays("Okay.");
+  server.userSays("And open the blinds.");
+  await server.speechAfter(() => server.handoff("tunes-again", "And open the blinds."));
+  assert.match(agentPrompt(delivered.at(-1)), EARLIER_TASKS);
+  assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_WORDS, "Only the next words can be the late words.");
 
   await server.speechAfter(() => server.handoff("late-request", "Lock the door."));
   server.voiceSays("Got it.");

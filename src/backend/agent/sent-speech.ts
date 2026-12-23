@@ -37,22 +37,22 @@ export class SentSpeech {
   #userLines: string[] = [];
   #openRequests: string[] = [];
   readonly #requests: string[] = [];
-  #requestsWithoutWords: string[] = [];
+  #awaitsWordsOf: string | null = null;
   #askedForAll = false;
 
   send(request: string, heard: readonly SpokenCallLine[]): LiveVoiceRepeat {
-    const late = this.#requestsWithoutWords.length > 0 && startsWithUser(heard);
+    const late = this.#awaitsWordsOf !== null && startsWithUser(heard);
     if (heard.some((line) => line.fromAnswer)) {
       this.#userLines = [];
       this.#openRequests = [];
-      this.#requestsWithoutWords = [];
       this.#askedForAll = false;
     }
     const newLines = heard.filter((line) => line.role === "user").map((line) => line.text);
     const isNewTo = (lines: readonly string[]) => lines.every((line) => saysMoreThan(request, line));
     const saidBefore = !isNewTo([this.#userLines.join(" ")]) && isNewTo([...this.#openRequests, ...newLines]);
     const part = saidBefore || (this.#askedForAll && !newLines.length && isNewTo(this.#requests));
-    if (!saidBefore && isNewTo(newLines)) this.#requestsWithoutWords.push(request);
+    if (newLines.length || heard.some((line) => line.fromAnswer)) this.#awaitsWordsOf = null;
+    if (!saidBefore && isNewTo(newLines)) this.#awaitsWordsOf = request;
     this.#askedForAll ||= voiceSpokeInPause(request, heard);
     this.#userLines.push(...newLines);
     this.#openRequests.push(request);
