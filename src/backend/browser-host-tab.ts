@@ -103,6 +103,7 @@ export interface BrowserHostTab {
   secret?: { origin: string; submitted: boolean; replaced: boolean; running: boolean } | undefined;
   httpSignIn?: BrowserHttpSignInPrompt | undefined;
   loadFailure?: BrowserLoadFailure | undefined;
+  openingSavedCopy?: boolean | undefined;
   mainFrameRequestUrl?: string | undefined;
   httpSignInAnswer?: (BrowserHttpSignInRealm & { username: string; password: string }) | undefined;
   elementNotes?: BrowserHostElementNotes | undefined;

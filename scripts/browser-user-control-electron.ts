@@ -523,6 +523,11 @@ async function main(): Promise<void> {
       assert.equal(agentReload.success, true, "The agent could not reload an offline app.");
       assert.equal(await offlinePage.executeJavaScript("document.body.innerText.trim()"), "saved copy");
       await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
+      await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/not-saved`));
+      await stopSite();
+      await assert.rejects(runCauseEffect(host.reload(tab.id)), /ERR_CONNECTION_REFUSED/u);
+      assert.deepEqual(listed(tab.id)?.loadFailure, refused, "The second try replaced the reason.");
+      await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
       await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/cut`)).catch(() => undefined);
       assert.equal(listed(tab.id)?.loadFailure, undefined, "A page that shows a part of its content has a failure.");
       await stopSite();
@@ -565,6 +570,7 @@ async function main(): Promise<void> {
         "person-load-after-a-failed-page-gets-the-keyboard",
         "reload-opens-an-offline-app",
         "agent-reload-opens-an-offline-app",
+        "failed-second-try-keeps-the-first-reason",
         "stopped-site-sets-load-failure",
         "failed-page-is-hidden-until-it-opens",
         "watched-failed-tab-stays-awake",

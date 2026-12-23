@@ -4943,7 +4943,7 @@ export class BrowserHost {
     contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return;
       if (tab.contents === contents) this.#releaseLeftDocument(tab);
-      if (tab.secret || tab.keptSecrets) return;
+      if (tab.secret || tab.keptSecrets || tab.openingSavedCopy) return;
       const errorPageShown = description !== "";
       if (errorPageShown && tab.contents === contents) {
         tab.loadFailure = browserLoadFailure(code, url);
@@ -6107,9 +6107,17 @@ function reloadOrOpenSavedCopy(
       Effect.catchIf(isSiteNotReached, (failure) =>
         load(() => {
           tab.focusOnCommit = pageFocused;
+          tab.openingSavedCopy = true;
           tab.contents.reload();
           return true;
-        }).pipe(Effect.mapError(() => failure)),
+        }).pipe(
+          Effect.mapError(() => failure),
+          Effect.ensuring(
+            Effect.sync(() => {
+              tab.openingSavedCopy = false;
+            }),
+          ),
+        ),
       ),
     );
   });
