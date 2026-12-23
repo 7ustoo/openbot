@@ -191,6 +191,7 @@ import {
   type MediaApprovalOffer,
   MODEL_SWITCH_ITEM_TYPES,
   type ModelSwitchReason,
+  type ProviderAccountStatus,
   type QueueSteerFallback,
   type RespondToCreditsHoldInput,
   type RespondToMediaApprovalInput,
@@ -4463,16 +4464,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       wanted === null
         ? undefined
         : models.find((candidate) => candidate.provider === provider && candidate.id === wanted);
-    const accounts = wanted === null || named ? [] : this.#workflowAccounts(provider);
+    const accounts = wanted === null || named || input.light === true ? [] : this.#otherAccounts(provider);
     const accountId =
       wanted === null
         ? undefined
-        : accounts.find((id) => this.#usageLimitReady({ provider, model: wanted, providerAccountId: id }, null));
+        : this.#workflowAccounts(provider, accounts).find((id) =>
+            this.#usageLimitReady({ provider, model: wanted, providerAccountId: id }, null),
+          );
     const routed =
       wanted === null || accountId === undefined
         ? undefined
         : this.#providers.accountModels(provider, accountId).find((option) => option.id === wanted);
-    if (wanted !== null && !named && !routed && input.light !== true && this.#accountModelsKnown(provider, accounts))
+    if (!routed && this.#accountModelsKnown(provider, accounts))
       return yield* new ProfileGenerationFailed({ cause: new Error(sourceText("error.workflow.modelUnavailable")) });
     const model =
       named ??
@@ -4483,12 +4486,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return { provider, model, ...(routed && accountId !== undefined ? { accountId } : {}) };
   }).bind(this);
 
-  #workflowAccounts(provider: AgentProvider): string[] {
+  #otherAccounts(provider: AgentProvider): readonly ProviderAccountStatus[] {
+    const accounts = this.getStatus().providers?.find((row) => row.id === provider)?.accounts ?? [];
+    return accounts.filter(({ id }) => id !== DEFAULT_PROVIDER_ACCOUNT_ID);
+  }
+
+  #workflowAccounts(provider: AgentProvider, accounts: readonly ProviderAccountStatus[]): string[] {
     const leftOut = this.#providers.accountPool(provider)?.leftOut ?? [];
-    return (this.getStatus().providers?.find((row) => row.id === provider)?.accounts ?? [])
+    return accounts
       .filter(
         ({ id, usesApiKey }) =>
-          id !== DEFAULT_PROVIDER_ACCOUNT_ID &&
           id !== CLAUDE_API_KEY_ACCOUNT_ID &&
           !usesApiKey &&
           !leftOut.includes(id) &&
@@ -4497,11 +4504,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .map(({ id }) => id);
   }
 
-  #accountModelsKnown(provider: AgentProvider, accounts: readonly string[]): boolean {
+  #accountModelsKnown(provider: AgentProvider, accounts: readonly ProviderAccountStatus[]): boolean {
     return (
       accounts.length > 0 &&
       !this.#listPendingAtStart(provider) &&
-      accounts.every((id) => this.#providers.listedAccountModels(provider, id) !== null)
+      accounts.every(({ id }) => this.#providers.listedAccountModels(provider, id) !== null)
     );
   }
 
