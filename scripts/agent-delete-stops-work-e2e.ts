@@ -527,6 +527,27 @@ try {
   await runCauseEffect(agents.deleteAgent(idle, "delete", true));
   pass("An idle agent is deleted", !exists(idle));
 
+  const orphan = await createAgent("Orphan");
+  const orphanChannel = await createChannel("Orphan room", [orphan, chief]);
+  await startHeld(orphan, "HOLD-LOSTMAIN");
+  await runCauseEffect(agents.startTask({ agentId: orphan, text: "HOLD-LOSTTHREAD" }));
+  await sendToChannel(orphanChannel, "HOLD-LOSTCHANNEL", orphan);
+  const lostTurns = await waitFor("the work of the agent whose provider exits", () => {
+    const turns = ["HOLD-LOSTMAIN", "HOLD-LOSTTHREAD", "HOLD-LOSTCHANNEL"].flatMap((work) => turnOf(work) ?? []);
+    return turns.length === 3 && turns;
+  });
+  await rm(fakeCodex);
+  for (const pid of new Set(lostTurns.map((turnId) => Number(turnId.split("-")[1])))) process.kill(pid, "SIGKILL");
+  await waitFor("the provider to be gone", () => agents.getStatus().phase !== "ready");
+  const orphanAt = Date.now();
+  const orphanDelete = await refusal(runCauseEffect(agents.deleteAgent(orphan, "delete", true)));
+  const orphanMs = Date.now() - orphanAt;
+  pass(
+    "Work whose provider process ended and does not come back is ended",
+    orphanDelete === "no refusal" && !exists(orphan) && orphanMs < 20_000,
+    JSON.stringify({ orphanDelete, orphanMs }),
+  );
+
   await runCauseEffect(agents.stop());
   process.env.OPENBOT_CODEX_PATH = join(root, "missing-codex");
   const crashed = openService(crashedData);

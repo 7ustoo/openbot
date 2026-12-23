@@ -245,14 +245,14 @@ export class BootRecovery {
     return false;
   }
 
-  #orphanedDeliveriesOf(agentId: string): string[] {
-    return [...this.#orphanedDeliveryIds].filter((id) => {
+  orphanedDeliveries(agentId: string): { id: string; turnId: string | null }[] {
+    return [...this.#orphanedDeliveryIds].flatMap((id) => {
       const delivery = this.#mailbox.getDelivery(id)?.delivery;
-      return (
-        delivery?.recipientAgentId === agentId &&
+      return delivery?.recipientAgentId === agentId &&
         (delivery.status === "starting" || delivery.status === "running") &&
         !this.#hooks.startInProgress(id)
-      );
+        ? [{ id, turnId: delivery.turnId }]
+        : [];
     });
   }
 
@@ -260,13 +260,11 @@ export class BootRecovery {
     this: BootRecovery,
     agentId: string,
   ) {
-    const ended = this.#orphanedDeliveriesOf(agentId);
-    for (const id of ended) {
+    for (const { id } of this.orphanedDeliveries(agentId)) {
       yield* this.#mailbox.recoverAsInterrupted(id, LOST_DELIVERY_REASON).pipe(toBootRecoveryFailed);
       this.#orphanedDeliveryIds.delete(id);
       this.#lostToProviderExit.delete(id);
     }
-    return ended.length > 0;
   });
 
   #inOwnChatOf(delivery: UnresolvedDelivery, agentId: string): boolean {

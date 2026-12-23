@@ -3032,18 +3032,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
         usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId),
         settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
-        endLostWork: (agentId) =>
-          this.#boot.endOrphanedDeliveries(agentId).pipe(
-            Effect.flatMap((ended) => (ended ? this.channels.settleAgentDeliveries(agentId) : Effect.void)),
-            Effect.catch((failure) =>
-              Effect.sync(() =>
-                logger.warn("Could not end the lost work of an agent before its delete.", {
-                  agentId,
-                  error: failure.cause,
-                }),
-              ),
-            ),
-          ),
+        endLostWork: (agentId) => this.#endLostWork(agentId),
         stopTurns: (agentId, stopped, inChannels) => this.#stopTurnsForDelete(agentId, stopped, inChannels),
         requestNotes: (agent, requestIds) =>
           mailbox.deletedTeammateNotes(
@@ -7435,6 +7424,33 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       Effect.andThen(this.#removeAgentMemoryApps(agentId)),
     );
   }
+
+  readonly #endLostWork = Effect.fn("AgentService.endLostWork")(
+    function* (this: AgentService, agentId: string) {
+      const lost = this.#boot.orphanedDeliveries(agentId);
+      if (lost.length === 0) return;
+      for (const { id, turnId } of lost) {
+        if (turnId === null) continue;
+        const threadId = this.#deliveryThreadId(id);
+        const taskId = threadId ? this.#tasks.taskForThread(threadId) : null;
+        if (taskId) this.#tasks.markStopped(taskId, turnId, false);
+        yield* this.#turn.settleOrphanedTurn(agentId, threadId, turnId, "interrupted");
+      }
+      yield* this.#boot.endOrphanedDeliveries(agentId);
+      yield* this.channels.settleAgentDeliveries(agentId);
+    },
+    (work, agentId) =>
+      work.pipe(
+        Effect.catch((failure) =>
+          Effect.sync(() =>
+            logger.warn("Could not end the lost work of an agent before its delete.", {
+              agentId,
+              error: failure.cause,
+            }),
+          ),
+        ),
+      ),
+  ).bind(this);
 
   #stopTurnsForDelete(agentId: string, stopped: Set<string>, inChannels: boolean): void {
     for (const [id, { activeTurnId: turnId, threadId }] of this.#conversation.activeSnapshots()) {
