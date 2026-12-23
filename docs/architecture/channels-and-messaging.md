@@ -419,7 +419,8 @@ cancelled part stays in `dependencies`, does not hold the task (`holdsTask`), an
 the waiting list hides it. A person can also stop a part in that list. A stopped part of the current request
 holds the task until **Continue**, as before. A stopped part of an earlier request does not hold it, because
 the newer request can replace that part. **Continue** makes the task wait for it again, or starts the owner
-again with its result when the task had ended. A paused or failed child, and a child that waits for one,
+again with its result when the task had ended. This is only for a part that the task had given up: a question to a
+finished part, also with **Stop** and **Continue**, does not start a finished task (`#awaitAgain`). A paused or failed child, and a child that waits for one,
 is paused with "The parent request changed." as before, so the task does not wait for it. **Continue** on a
 stopped task still starts its children first.
 

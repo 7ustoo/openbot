@@ -521,6 +521,44 @@ const cases: Record<string, (channel: Channel) => Promise<void>> = {
     await again.end("The numbers are correct.");
     await finish(channel, ["The numbers are correct."]);
   },
+  questionToAFinishedPart: async (channel) => {
+    const { anaTurn, benTurn } = await twoParts(channel);
+    await anaTurn.end("The text is written.");
+    await benTurn.end("The numbers are correct.");
+    await finish(channel, ["The text is written."]);
+    await channel.replyTo(channel.messageId("The text is written."), "Thanks. Which font did you use?");
+    await (await channel.start(ana)).end("I used Inter.");
+    assert.equal(channel.task(channel.rootId).state, "completed", "The lead started again on the finished request.");
+    assert.equal(channel.starts(lead), false);
+  },
+  stopAndContinueAQuestionToAFinishedPart: async (channel) => {
+    const { anaTaskId, anaTurn, benTurn } = await twoParts(channel);
+    await anaTurn.end("The text is written.");
+    await benTurn.end("The numbers are correct.");
+    await finish(channel, ["The text is written."]);
+    await channel.replyTo(channel.messageId("The text is written."), "Which font did you use?");
+    const stopped = await channel.start(ana);
+    await channel.control("stop", anaTaskId);
+    await stopped.end();
+    await channel.control("resume", anaTaskId);
+    await (await channel.start(ana)).end("I used Inter.");
+    assert.equal(channel.task(channel.rootId).state, "completed", "The lead started again on the finished request.");
+    assert.equal(channel.starts(lead), false);
+  },
+  messageToAPartDuringTheFirstTurn: async (channel) => {
+    const anaTaskId = await channel.first.assign(ana, "Write the text.");
+    const anaTurn = await channel.start(ana);
+    await anaTurn.call("channel_result", { text: "Half of the text." });
+    await channel.replyTo(channel.messageId("Half of the text."), "Also add a title.");
+    const early = await channel.first.call("channel_result", { text: "Done." });
+    assert.equal(early.accepted, false, "The lead gave its result before the part ended.");
+    await channel.first.end();
+    await anaTurn.end();
+    const again = await channel.start(ana);
+    assert.equal(again.taskId, anaTaskId);
+    await again.end("The text has a title.");
+    await finish(channel, ["The text has a title."]);
+  },
   stoppedPartOfTheSameRequestHolds: async (channel) => {
     const { benTaskId, anaTurn, benTurn } = await twoParts(channel);
     await channel.control("stop", benTaskId);

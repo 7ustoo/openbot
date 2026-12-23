@@ -1021,7 +1021,7 @@ export class ChannelService {
             }
           }
           messages.push(message);
-          const assignments = this.#awaitAgain(current.id, resumed);
+          const assignments = this.#awaitAgain(current.id, allTasks, continued);
           return this.store.update(current, { messages, tasks: changes.concat(tasks), assignments }, operationId);
         });
         return { current, continued, affected, resumed, message, result, tasks };
@@ -1159,7 +1159,7 @@ export class ChannelService {
         channel,
         {
           tasks: [...updated, ...released],
-          assignments: command.type === "stop" ? [] : this.#awaitAgain(channel.id, updated),
+          assignments: command.type === "stop" ? [] : this.#awaitAgain(channel.id, tasks, affected),
         },
         operationId,
       ),
@@ -1228,9 +1228,12 @@ export class ChannelService {
     return [...changed, ...this.#releasedParents(tasks, changed)];
   }
 
-  #awaitAgain(channelId: string, continued: readonly ChannelTask[]): ChannelAssignment[] {
+  #awaitAgain(channelId: string, tasks: readonly ChannelTask[], before: readonly ChannelTask[]): ChannelAssignment[] {
     const awaitedBy = new Map(
-      continued.flatMap((task) => (task.parentTaskId ? [[task.id, task.parentTaskId] as const] : [])),
+      before.flatMap((part) => {
+        const parent = tasks.find(({ id }) => id === part.parentTaskId);
+        return parent && this.#stoppedBeforeNewerRequest(parent, part) ? [[part.id, parent.id] as const] : [];
+      }),
     );
     if (!awaitedBy.size) return [];
     return this.store
@@ -1371,11 +1374,17 @@ export class ChannelService {
     );
   }
 
+  #hasFollowUp({ id, channelId, requestMessageId }: ChannelTask): boolean {
+    return this.store
+      .assignments(channelId)
+      .some((assignment) => assignment.taskId === id && assignment.requestMessageId !== requestMessageId);
+  }
+
   #answersFollowUp(task: ChannelTask): boolean {
     const { requestMessageId } = task;
     const earlier = this.store.assignments(task.channelId).filter((assignment) => assignment.taskId === task.id);
     return (
-      earlier.some((assignment) => assignment.requestMessageId !== requestMessageId) &&
+      this.#hasFollowUp(task) &&
       !earlier.some((assignment) => assignment.state === "completed" && tookRequest(assignment, requestMessageId))
     );
   }
@@ -1877,7 +1886,7 @@ export class ChannelService {
                           freshBudget && existing.id === existing.rootTaskId ? 0 : existing.assignmentCount,
                       },
                     ],
-                    assignments: this.#awaitAgain(channelId, [existing]),
+                    assignments: this.#awaitAgain(channelId, channelTasks, [existing]),
                     messages: [
                       ...(source ? [{ ...source, taskId: existing.id }] : []),
                       this.dispatch(channelId, existing.id, lead, "continued", ownerAgentId),
@@ -3880,6 +3889,7 @@ export class ChannelService {
       if (!isString(args.text) || !args.text.trim() || args.text.length > 100_000)
         return yield* channelFailure(new Error("Provide a task result."));
       const givenForThisRequest = (item: ChannelTask) =>
+        !this.#hasFollowUp(task) ||
         item.requestMessageId === task.requestMessageId ||
         this.store.message(channelId, item.requestMessageId)?.message.turnId === turnId;
       const unanswered = yield* channelSync(() =>
