@@ -321,11 +321,16 @@ function stoppedConnectionText(platform: MessagingPlatform, reason: MessagingSto
 function embedTexts(embed: DiscordEmbed): (string | undefined)[] {
   return [
     embed.author?.name,
+    embed.author?.url,
+    embed.author?.icon_url,
     embed.title,
-    embed.description,
     embed.url,
+    embed.description,
     ...(embed.fields ?? []).flatMap((field) => [field.name, field.value]),
+    embed.image?.url,
+    embed.thumbnail?.url,
     embed.footer?.text,
+    embed.footer?.icon_url,
   ];
 }
 

@@ -29,7 +29,7 @@ const { MessagingService } = await import("../src/backend/messaging/messaging-se
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 const { SidebarLayoutStore } = await import("../src/backend/sidebar-layout-store");
 
-const CALL_MARK = "POST-CALL";
+const HOLD_MARK = "HOLD-THIS-TURN";
 const PERSON = { id: "local", name: "Alex" };
 const WORKSPACE = "T-post-approval";
 const PLACE = "C-general";
@@ -46,6 +46,7 @@ let buffer = "";
 let threads = 0;
 let turns = 0;
 const waiting = new Map();
+const doneSteps = new Set();
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
   throw error;
@@ -56,6 +57,31 @@ const finish = (threadId, turnId) => {
   const item = { type: "agentMessage", id: "message-" + turnId, text: "Done.", phase: "final_answer" };
   write({ method: "item/completed", params: { threadId, turnId, item } });
   write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
+};
+const runCall = (threadId, turnId, text) => {
+  const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}/g)].map(
+    ([mark, plain, packed]) =>
+      plain ? plain.replace(/\\\\"/g, '"') : packed ? Buffer.from(packed, "base64url").toString("utf8") : mark,
+  );
+  const step = steps.filter((candidate) => !doneSteps.has(candidate)).at(-1);
+  if (step === undefined) return setTimeout(() => finish(threadId, turnId), 20);
+  doneSteps.add(step);
+  if (step === ${JSON.stringify(HOLD_MARK)}) return;
+  const id = "tool-" + turnId;
+  waiting.set(id, { threadId, turnId });
+  const { __tool, ...args } = JSON.parse(step);
+  write({
+    id,
+    method: "item/tool/call",
+    params: {
+      threadId,
+      turnId,
+      callId: "call-" + turnId,
+      namespace: "openbot",
+      tool: "tool_call",
+      arguments: { name: "openbot." + __tool, arguments: args },
+    },
+  });
 };
 const answer = (message) => {
   const params = message.params || {};
@@ -78,24 +104,12 @@ const answer = (message) => {
       const text = (params.input || []).map((item) => item.text || "").join("\\n");
       write({ id: message.id, result: { turn: { id: turnId, status: "inProgress", items: [] } } });
       write({ method: "turn/started", params: { threadId: params.threadId, turn: { id: turnId } } });
-      const calls = text.includes(${JSON.stringify(CALL_MARK)}) ? [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>/g)] : [];
-      const match = calls.at(-1);
-      if (!match) return setTimeout(() => finish(params.threadId, turnId), 20);
-      const id = "tool-" + turnId;
-      waiting.set(id, { threadId: params.threadId, turnId });
-      const { __tool, ...args } = JSON.parse(match[1].replace(/\\\\"/g, '"'));
-      return write({
-        id,
-        method: "item/tool/call",
-        params: {
-          threadId: params.threadId,
-          turnId,
-          callId: "call-" + turnId,
-          namespace: "openbot",
-          tool: "tool_call",
-          arguments: { name: "openbot." + __tool, arguments: args },
-        },
-      });
+      return runCall(params.threadId, turnId, text);
+    }
+    case "turn/steer": {
+      const text = (params.input || []).map((item) => item.text || "").join("\\n");
+      write({ id: message.id, result: { turnId: params.expectedTurnId } });
+      return runCall(params.threadId, params.expectedTurnId, text);
     }
     case "turn/interrupt": {
       write({ id: message.id, result: {} });
@@ -332,13 +346,30 @@ async function logged(name: string, before: number) {
 }
 
 interface ToolArgs {
-  connection: string;
+  connection?: string;
   place?: string;
   text?: string;
+  embeds?: { image: { url: string } }[];
+  recipientAgentIds?: string[];
 }
 
 const callText = (tool: string, args: ToolArgs) =>
-  `${CALL_MARK} <<ARGS${JSON.stringify({ __tool: tool, ...args })}ARGS>>`;
+  `Do this step: <<ARGS${JSON.stringify({ __tool: tool, ...args })}ARGS>>`;
+
+const packedCallText = (tool: string, args: ToolArgs) =>
+  `Do this step: <<PACKED${Buffer.from(JSON.stringify({ __tool: tool, ...args })).toString("base64url")}PACKED>>`;
+
+async function runRoutine(agentId: string, name: string, instruction: string) {
+  const routine = agents.createRoutine({
+    agentId,
+    name,
+    instruction,
+    active: false,
+    timezone: "UTC",
+    schedule: { kind: "daily", time: "09:00" },
+  });
+  await runCauseEffect(agents.testRoutine({ agentId, routineId: routine.id }));
+}
 
 async function fromChat(name: string, agentId: string, tool: string, args: ToolArgs) {
   const before = toolLogs().length;
@@ -405,15 +436,7 @@ try {
 
   autoApprove = false;
   const before = toolLogs().length;
-  const routine = agents.createRoutine({
-    agentId: agent.id,
-    name: "Daily post",
-    instruction: callText("messaging_post", post("Routine update")),
-    active: false,
-    timezone: "UTC",
-    schedule: { kind: "daily", time: "09:00" },
-  });
-  await runCauseEffect(agents.testRoutine({ agentId: agent.id, routineId: routine.id }));
+  await runRoutine(agent.id, "Daily post", callText("messaging_post", post("Routine update")));
   const routineResult = await logged("post from a routine run", before);
   await idle(agent.id);
   pass(
@@ -421,6 +444,60 @@ try {
     approvals.length === 3 && slackPosts.at(-1) === "Routine update" && routineResult.includes('"posted":true'),
     JSON.stringify({ approvals: approvals.length, slackPosts, routineResult }),
   );
+
+  const planner = await runCauseEffect(
+    agents.createAgentProfile({ name: "Planner", description: "Planner", avatarSeed: "planner", avatarHue: null }),
+  );
+  const askWriter = (text: string) => callText("send_message", { recipientAgentIds: [agent.id], text });
+  const settled = () => Promise.all([idle(planner.id), idle(agent.id)]);
+
+  const beforeTeammate = toolLogs().length;
+  await runRoutine(planner.id, "Post through Writer", askWriter(packedCallText("messaging_post", post("Team update"))));
+  await logged("routine asks a teammate", beforeTeammate);
+  const teammateResult = await logged("post of the teammate that a routine asked", beforeTeammate + 1);
+  await settled();
+  pass(
+    "A teammate that a routine asked posts with no card",
+    approvals.length === 3 && slackPosts.at(-1) === "Team update" && teammateResult.includes('"posted":true'),
+    JSON.stringify({ approvals: approvals.length, slackPosts, teammateResult }),
+  );
+
+  const beforeSteer = toolLogs().length;
+  await runRoutine(planner.id, "Work through Writer", askWriter(HOLD_MARK));
+  await logged("routine gives a teammate long work", beforeSteer);
+  const longTurn = await waitFor("the long turn of the teammate", () => {
+    const running = agents.listQueue(agent.id).deliveries.find((delivery) => delivery.status === "running");
+    return running?.turnId;
+  });
+  const steered = await runCauseEffect(
+    agents.sendMessage({ agentId: agent.id, text: callText("messaging_post", post("Steered update")) }, PERSON),
+  );
+  const steeredDelivery = steered.deliveries[0];
+  assert.ok(steeredDelivery, "The person's message has no delivery.");
+  await runCauseEffect(
+    agents.steerQueuedMessage({ agentId: agent.id, deliveryId: steeredDelivery.id, expectedTurnId: longTurn }),
+  );
+  const steeredCard = await waitFor("the card of the steered post", () => approvals[3]);
+  pass(
+    "A person's message in a turn that serves a routine still shows the card",
+    steeredCard.reason?.includes("Steered update") === true && !slackPosts.includes("Steered update"),
+    JSON.stringify({ reason: steeredCard.reason, slackPosts }),
+  );
+  await runCauseEffect(agents.respondToApproval({ requestId: steeredCard.requestId, decision: "decline" }));
+  await logged("steered post declined", beforeSteer + 1);
+  await settled();
+
+  const imageUrl = "https://example.com/launch.png";
+  const imageCall = await fromChat("image embed", agent.id, "messaging_post", {
+    connection: record.connectionId,
+    place: PLACE,
+    embeds: [{ image: { url: imageUrl } }],
+  });
+  const imageCard = await waitFor("the card of the image embed", () => approvals[4]);
+  pass("The card shows the link of an embed image", imageCard.reason?.includes(imageUrl) === true);
+  await runCauseEffect(agents.respondToApproval({ requestId: imageCard.requestId, decision: "decline" }));
+  await imageCall.result;
+  await imageCall.done();
 
   report.passed = true;
 } catch (error) {
