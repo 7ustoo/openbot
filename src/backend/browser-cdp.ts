@@ -337,9 +337,11 @@ const SAVE_TYPED_TEXT_FUNCTION = `function() {
 const SELECT_ALL_SHORTCUT = process.platform === "darwin" ? "Meta+a" : "Control+a";
 const FLAT_TEXT = "(text) => String(text).replace(/[\\s\\u200b-\\u200d\\u2060\\ufeff]/g, '')";
 const OWN_TEXTS = `(host) => {
-  const walker = host.ownerDocument.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  const ownPart = (node) => node.contentEditable === 'false' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  const walker = host.ownerDocument.createTreeWalker(host, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, ownPart);
   const texts = [];
   while (walker.nextNode()) {
+    if (walker.currentNode.nodeType !== Node.TEXT_NODE) continue;
     const parent = walker.currentNode.parentElement;
     if (parent.isContentEditable && parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) texts.push(walker.currentNode);
   }

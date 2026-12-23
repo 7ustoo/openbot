@@ -3106,7 +3106,7 @@ const MODEL_EDITOR_SCRIPT = `(() => {
   const params = new URL(location.href).searchParams;
   const select = params.get('select');
   const outer = document.createElement('div');
-  outer.innerHTML = '<p>Page text outside the editor</p><div id="model" contenteditable="true" role="textbox" aria-label="Model editor"></div><div contenteditable="true"><div id="inner" role="textbox" aria-label="Inner part" tabindex="0">inner old</div></div><div contenteditable="true"><p id="around">Text around the picture</p><div contenteditable="false"><div id="caption" contenteditable="true" role="textbox" aria-label="Caption">old caption</div></div><p>Text after the picture</p></div><div contenteditable="true" role="textbox" aria-label="Hinted"><span contenteditable="false" style="position:absolute;opacity:.5">Hint</span>old note</div><div contenteditable="true" role="textbox" aria-label="Quotes">“new”</div><p id="report">Existing report</p><div contenteditable="true" role="textbox" aria-label="Key catcher" style="position:absolute;width:1px;height:1px;overflow:hidden"></div>';
+  outer.innerHTML = '<p>Page text outside the editor</p><div id="model" contenteditable="true" role="textbox" aria-label="Model editor"></div><div contenteditable="true"><div id="inner" role="textbox" aria-label="Inner part" tabindex="0">inner old</div></div><div contenteditable="true"><p id="around">Text around the picture</p><div contenteditable="false"><div id="caption" contenteditable="true" role="textbox" aria-label="Caption">old caption</div></div><p>Text after the picture</p></div><div contenteditable="true" role="textbox" aria-label="Hinted"><span contenteditable="false" style="position:absolute;opacity:.5">Hint</span>old note</div><div contenteditable="true" role="textbox" aria-label="Pictured"><figure contenteditable="false"><figcaption contenteditable="true">Caption</figcaption></figure><p>old story</p></div><div contenteditable="true" role="textbox" aria-label="Quotes">“new”</div><p id="report">Existing report</p><div contenteditable="true" role="textbox" aria-label="Key catcher" style="position:absolute;width:1px;height:1px;overflow:hidden"></div>';
   document.body.append(outer);
   const host = document.querySelector('#model');
   let text = select === 'label' ? '' : 'old item';
@@ -3209,6 +3209,7 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
     },
     { ...field, ...replaced, name: "caption in a fixed part of an editor", target: "Caption", selectAll: false },
     { ...field, ...replaced, name: "editor that starts with a fixed hint", target: "Hinted", selectAll: true },
+    { ...field, ...replaced, name: "editor that starts with a captioned picture", target: "Pictured", selectAll: true },
     {
       ...field,
       ...replaced,
@@ -3246,7 +3247,7 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
       const field = target === "Key catcher" ? "#report" : `[aria-label="${target}"]`;
       const observed = await contents.executeJavaScript(
         `({
-          text: ${target === "Model editor" ? "globalThis.modelText()" : `document.querySelector('${field}').textContent.replace(/^Hint/, "")`},
+          text: ${target === "Model editor" ? "globalThis.modelText()" : `document.querySelector('${field}').textContent.replace(/^(Hint|Caption)/, "")`},
           around: document.querySelector('#around').textContent,
           keys: globalThis.pageKeys,
           submitted: globalThis.modelSubmitted,
