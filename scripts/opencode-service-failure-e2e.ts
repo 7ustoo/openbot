@@ -7,6 +7,7 @@ import { Effect } from "effect";
 import { shownFailureDetail } from "../src/backend/acp-flavor";
 import { ConversationRuntime } from "../src/backend/agent/conversation-runtime";
 import { ProviderRuntime } from "../src/backend/agent/provider-runtime";
+import { refusedSessionFailure } from "../src/backend/agent/thread-items";
 import { FAILOVER_CAUSES } from "../src/backend/agent/turn-lifecycle";
 import { USAGE_LIMIT_METHOD } from "../src/backend/agent/usage-limit-gate";
 import { type AgentClient, ProviderModelNotOfferedError } from "../src/backend/agent-client";
@@ -41,6 +42,12 @@ interface ModelReport {
   durationMs: number;
 }
 
+interface InvalidRequestReport {
+  reason: string;
+  error: string | null;
+  causes: unknown[];
+}
+
 interface Report {
   passed: boolean;
   turn?: { error: string };
@@ -48,7 +55,7 @@ interface Report {
   usageLimits?: Record<string, string[]>;
   storageFailure?: { error: string; diagnostics: string[] };
   providerLock?: { error: string | null };
-  requestNotFound?: { reason: string; error: string; causes: unknown[] }[];
+  requestNotFound?: InvalidRequestReport[];
   slowPlugins?: StartReport;
   stuckPlugins?: StartReport;
   blockedLocalService?: StartReport;
@@ -102,10 +109,7 @@ async function turnWithModelRefusals(name: string, refusals: number, refusalMs: 
   };
 }
 
-async function runInvalidRequestTurn(
-  name: string,
-  reason: string,
-): Promise<{ reason: string; error: string; causes: unknown[] }> {
+async function runInvalidRequestTurn(name: string, reason: string): Promise<InvalidRequestReport> {
   const executable = join(root, name, "bin", "opencode");
   await installFakeAgent(executable, "opencode-service-failure", {
     FAKE_OPENCODE_ERROR_NAME: "provider.invalid-request",
@@ -125,12 +129,15 @@ async function runInvalidRequestTurn(
   const workspace = join(root, name, "workspace");
   await mkdir(workspace, { recursive: true });
   const { error } = await runTurn(client, await startThread(client, { cwd: workspace }));
+  return { reason, error, causes };
+}
+
+function assertNotFoundText({ reason, error }: InvalidRequestReport): void {
   assert.equal(
     error,
     sourceText("error.provider.opencodeRequestNotFound", { detail: shownFailureDetail(reason, 100) }),
     `A model request that the provider answers with "${reason}" shows plain text.`,
   );
-  return { reason, error, causes };
 }
 
 async function startWithActivationFailures(
@@ -332,7 +339,18 @@ try {
     'Provider request failed with HTTP 404: model "llama9" not found',
   );
   assert.deepEqual(modelNotFound.causes, ["model_not_found"], "An HTTP 404 that names the model keeps its cause.");
-  report.requestNotFound = [pageNotFound, modelNotFound];
+  assertNotFoundText(pageNotFound);
+  assertNotFoundText(modelNotFound);
+  const pinnedReasoning = await runInvalidRequestTurn(
+    "opencode-pinned-reasoning",
+    "Provider request failed with HTTP 404: No allowed providers are available for the selected model. Encrypted payloads can only be replayed to the endpoint that created them.",
+  );
+  assert.equal(
+    refusedSessionFailure("opencode", pinnedReasoning.error ?? ""),
+    sourceText("error.provider.pinnedReasoning", { provider: "OpenCode" }),
+    "An HTTP 404 for reasoning that OpenRouter pins to one endpoint still starts a new session.",
+  );
+  report.requestNotFound = [pageNotFound, modelNotFound, pinnedReasoning];
 
   report.slowPlugins = await startWithActivationFailures(
     "slow-plugins",

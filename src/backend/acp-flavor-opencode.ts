@@ -25,6 +25,7 @@ import {
   requestOverTokensPerMinute,
   unreadableContentDiagnostic,
 } from "./agent/provider-diagnostics";
+import { refusedSessionFailure } from "./agent/thread-items";
 import { isRecord, type ThreadItem } from "./protocol";
 
 const logger = createOpenBotLogger("acp-client");
@@ -435,7 +436,12 @@ function openCodeRequestFailure(
       detail: shownFailureDetail(redact(reason)),
     });
   const textCause = classifyFailure(detail);
-  if (!matched && isOpenCodeInvalidRequest(error) && (textCause === "not_found" || textCause === "model_not_found"))
+  if (
+    !matched &&
+    isOpenCodeInvalidRequest(error) &&
+    (textCause === "not_found" || textCause === "model_not_found") &&
+    refusedSessionFailure("opencode", reason) === null
+  )
     return requestNotFound(shownFailureDetail(redact(reason), NOT_FOUND_REASON_LIMIT), endpoint);
   const key =
     matched ??
