@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
 import { sourceText } from "@openbot/i18n/source";
 import type { MessagingOrigin } from "../src/backend/mailbox-store";
@@ -422,7 +423,10 @@ try {
   const split = await createAgent("Split");
   const splitRequest = await ask(chief, split, "HOLD-SPLIT");
   await runCauseEffect(agents.sendMessage({ agentId: split, text: "Then continue." }));
+  const splitCount = await ask(chief, split, "Count the photos.");
   const splitHandoff = await ask(chief, split, "Sort the photos.", { expectsReply: false });
+  const splitNotes = mailbox.deletedTeammateNotes({ id: split, name: "Split" }, [splitCount, splitHandoff], () => true);
+  assert.equal(splitNotes.length, 2);
   await waitFor("HOLD-SPLIT to run", () => turnOf("HOLD-SPLIT"));
   const stubborn = await createAgent("Stubborn");
   await sendWithoutStart(stubborn, "HOLD-STUBBORN");
@@ -457,6 +461,13 @@ try {
     mailbox
       .listQueue(split)
       .deliveries.some((delivery) => delivery.messageId === splitHandoff && delivery.status === "completed"),
+  );
+  pass(
+    "A completed request keeps its note until it has an answer, and a completed handoff does not",
+    isDeepStrictEqual(
+      mailbox.unfinishedTeammateNotes(split, splitNotes).map((entry) => entry.replyToMessageId),
+      [splitCount],
+    ),
   );
   await runCauseEffect(agents.deleteAgent(split, "delete", true));
   pass(

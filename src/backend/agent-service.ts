@@ -3024,7 +3024,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           mailbox.deletedTeammateNotes(
             agent,
             requestIds,
-            (taskId) => this.#tasks.threadId(taskId) !== null,
             (id) => this.#store.has(id) && !this.#removal.deleting().has(id),
           ),
         sendNotes: (agentId, notes) => this.#sendDeletedTeammateNotes(agentId, notes),
@@ -7442,8 +7441,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ({ recipientAgentIds: [requesterId], replyToMessageId }) =>
           this.#store.has(requesterId) && !this.#mailbox.hasReplyFrom(agentId, replyToMessageId),
       ),
-      (note) =>
-        this.#mailbox.enqueue(note).pipe(
+      ({ taskId, ...note }) =>
+        this.#mailbox.enqueue(taskId && this.#tasks.threadId(taskId) !== null ? { ...note, taskId } : note).pipe(
           Effect.match({
             onFailure: (failure) =>
               logger.warn("Could not tell an agent that its teammate is deleted.", { agentId, error: failure.cause }),

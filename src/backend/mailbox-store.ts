@@ -3574,7 +3574,6 @@ export class MailboxStore {
   deletedTeammateNotes(
     teammate: { id: string; name: string },
     requestIds: readonly string[],
-    taskOpen: (taskId: string) => boolean,
     agentExists: (agentId: string) => boolean,
   ): DeletedTeammateNote[] {
     return requestIds.flatMap((requestId) => {
@@ -3589,7 +3588,7 @@ export class MailboxStore {
           sender: { kind: "agent", agentId: teammate.id },
           ...(request.requesterIds ? { requesterIds: request.requesterIds } : {}),
           ...(messaging ? { messaging } : {}),
-          ...(taskId && taskOpen(taskId) ? { taskId } : {}),
+          ...(taskId ? { taskId } : {}),
           recipientAgentIds: [requesterId],
           text: [
             "Status: blocked",
@@ -3606,14 +3605,13 @@ export class MailboxStore {
   }
 
   unfinishedTeammateNotes(agentId: string, notes: readonly DeletedTeammateNote[]): DeletedTeammateNote[] {
-    const messages = this.#messagesById();
-    const deliveries = this.#deliveriesFor(agentId);
-    return notes.filter(({ replyToMessageId: requestId }) => {
-      const work = deliveries.filter(
-        ({ messageId }) => messageId === requestId || messages.get(messageId)?.heldRequestIds?.includes(requestId),
-      );
-      return work.length === 0 || work.some(({ status }) => status !== "completed");
-    });
+    return notes.filter(
+      ({ replyToMessageId: requestId }) =>
+        this.#messageById(requestId)?.expectsReply !== false ||
+        !this.#deliveriesOfMessage(requestId).some(
+          ({ recipientAgentId, status }) => recipientAgentId === agentId && status === "completed",
+        ),
+    );
   }
 
   hasSentResultFor(deliveryId: string): boolean {
