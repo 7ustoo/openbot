@@ -79,11 +79,18 @@ interface SubagentTurn {
   detached?: true;
 }
 
+interface SubagentAnswer {
+  text: boolean;
+  result: boolean;
+  resultCalls: Set<string>;
+}
+
 export interface SubagentState {
   turns: Map<string, SubagentTurn>;
   turnOf: Map<string, string>;
   aliases: Map<string, string>;
   streams: Map<string, Map<string, string>>;
+  answers: Map<string, SubagentAnswer>;
   launches: Map<string, string>;
   runs: Map<string, string>;
   resumed: Set<string>;
@@ -95,6 +102,7 @@ export function newSubagentState(): SubagentState {
     turnOf: new Map(),
     aliases: new Map(),
     streams: new Map(),
+    answers: new Map(),
     launches: new Map(),
     runs: new Map(),
     resumed: new Set(),
@@ -121,6 +129,7 @@ export function subagentChange(state: SubagentState, turnId: string | undefined)
       state.turnOf.delete(subagent.id);
       state.streams.delete(subagent.id);
       state.resumed.delete(subagent.id);
+      state.answers.delete(subagent.id);
     }
     for (const [alias, id] of state.aliases) if (!state.turnOf.has(id)) state.aliases.delete(alias);
   }
@@ -152,6 +161,7 @@ export function dropSubagent(state: SubagentState, id: string): SubagentChange |
   turn.subagents = turn.subagents.filter((subagent) => subagent.id !== id);
   state.turnOf.delete(id);
   state.streams.delete(id);
+  state.answers.delete(id);
   return subagentChange(state, turnId);
 }
 
