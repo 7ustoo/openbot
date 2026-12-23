@@ -421,7 +421,8 @@ try {
 
   const split = await createAgent("Split");
   const splitRequest = await ask(chief, split, "HOLD-SPLIT");
-  await runCauseEffect(agents.sendMessage({ agentId: split, text: "HOLD-SPLITNEXT" }));
+  await runCauseEffect(agents.sendMessage({ agentId: split, text: "Then continue." }));
+  const splitHandoff = await ask(chief, split, "Sort the photos.", { expectsReply: false });
   await waitFor("HOLD-SPLIT to run", () => turnOf("HOLD-SPLIT"));
   const stubborn = await createAgent("Stubborn");
   await sendWithoutStart(stubborn, "HOLD-STUBBORN");
@@ -452,11 +453,21 @@ try {
     failedSplit === STOP_FIRST && wasStopped("HOLD-SPLIT") && answersTo(chief, splitRequest).length === 0,
     JSON.stringify({ failedSplit, answers: answersTo(chief, splitRequest) }),
   );
+  await waitFor("the kept handoff to complete", () =>
+    mailbox
+      .listQueue(split)
+      .deliveries.some((delivery) => delivery.messageId === splitHandoff && delivery.status === "completed"),
+  );
   await runCauseEffect(agents.deleteAgent(split, "delete", true));
   pass(
     "The second delete tells the agent whose request the first delete stopped",
     !exists(split) && answersTo(chief, splitRequest).length === 1,
     JSON.stringify(answersTo(chief, splitRequest)),
+  );
+  pass(
+    "A handoff that completed after the failed delete gets no note",
+    answersTo(chief, splitHandoff).length === 0,
+    JSON.stringify(answersTo(chief, splitHandoff)),
   );
 
   const idle = await createAgent("Idle");

@@ -2590,7 +2590,8 @@ The stop runs inside the delete gate, so no new message arrives and no waiting m
 3. The waiting messages are deleted together with the agent. When the work does not end in time, the
    agent and its waiting messages stay, and the user gets the "Stop the agent" error.
 4. After the delete, each agent whose request or handoff did not end gets one note that the agent was deleted
-   (`MailboxStore.deletedTeammateNotes`). When the delete fails, the next try sends the note.
+   (`MailboxStore.deletedTeammateNotes`). When the delete fails, the next try sends the note, unless the
+   agent completed that work in the meantime.
 
 A delete that waits for a folder keeps this choice. `scripts/agent-delete-stops-work-e2e.ts` checks
 these rules, and `scripts/team-api-routes-e2e.ts` checks the route with and without the capability.

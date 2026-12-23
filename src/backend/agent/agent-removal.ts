@@ -172,6 +172,8 @@ export class AgentRemoval {
           yield* this.#settleWork(agentId, stopWork);
           const current = yield* removalStep(() => {
             this.#assertIdle(agentId, stopWork);
+            const unsent = this.#unsentNotes.get(agentId) ?? [];
+            this.#unsentNotes.set(agentId, this.#mailbox.unfinishedTeammateNotes(agentId, unsent));
             return this.#store.list().find((entry) => entry.id === agentId) ?? agent;
           });
           yield* removalStep(() => this.#routines.arm());

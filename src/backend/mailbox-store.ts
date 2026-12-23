@@ -3605,6 +3605,17 @@ export class MailboxStore {
     });
   }
 
+  unfinishedTeammateNotes(agentId: string, notes: readonly DeletedTeammateNote[]): DeletedTeammateNote[] {
+    const messages = this.#messagesById();
+    const deliveries = this.#deliveriesFor(agentId);
+    return notes.filter(({ replyToMessageId: requestId }) => {
+      const work = deliveries.filter(
+        ({ messageId }) => messageId === requestId || messages.get(messageId)?.heldRequestIds?.includes(requestId),
+      );
+      return work.length === 0 || work.some(({ status }) => status !== "completed");
+    });
+  }
+
   hasSentResultFor(deliveryId: string): boolean {
     const delivery = this.#deliveryById(deliveryId);
     if (!delivery?.turnId) return false;
