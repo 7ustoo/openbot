@@ -24,7 +24,6 @@ const SESSION_TOKEN_MS = 30 * 60_000;
 const NEW_SESSION_TOKEN_MS = 60_000;
 const REASON_LIMIT = 160;
 const VOICE_NAME_LIMIT = 80;
-const HEARD_LINE_LIMIT = 40;
 const ANSWER_LIMIT = 100_000;
 const ASK_TOOL = "ask_agent";
 const RELAY_VERBATIM_BYTES = 600;
@@ -372,10 +371,7 @@ export class GeminiLiveVoice {
 }
 
 function heardLines(lines: readonly GeminiLiveLine[]): GeminiLiveLine[] {
-  return lines
-    .map((line) => ({ role: line.role, text: line.text.trim() }))
-    .filter((line) => line.text)
-    .slice(-HEARD_LINE_LIMIT);
+  return lines.map((line) => ({ role: line.role, text: line.text.trim() })).filter((line) => line.text);
 }
 
 function toolText(reply: LiveVoiceReply): string {

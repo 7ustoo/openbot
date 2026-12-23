@@ -548,8 +548,9 @@ agent. Only the user's words after the last words of the voice appear as the mem
 The voice can speak in a pause of the user. The handoff then holds only the user's words after that
 (#36862). Thus the agent's prompt (`liveVoicePrompt` in `src/backend/agent/delivery-content.ts`) says
 that earlier tasks in the call belong to the request, except work that the voice already answered or
-that the user changed or withdrew. The host keeps the newest 80 lines of a GPT live voice call and 40
-of a Gemini live voice call, and the prompt holds the newest 16,000 characters of them.
+that the user changed or withdrew. The host keeps the newest 80 lines of a GPT live voice call. A
+Gemini live voice request has at most 40 lines (`GEMINI_LIVE_VOICE_LIMITS`). The prompt holds the
+newest 16,000 characters of them.
 
 The host sends each new `handoff_request` directly to the selected agent through the usual chat
 queue. Codex also starts a short relay turn on the temporary voice thread for each handoff. The
