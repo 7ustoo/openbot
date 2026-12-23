@@ -20,10 +20,13 @@ const CONTEXT_TEXT = "The counter shows 3.";
 const NOTE_TEXT = "Plan B costs 12 euros per month and ships on Friday.";
 const SHORTCUT_TEXT = "ships on Friday";
 const INLINE_QUOTE_TEXT = "12 euros per month";
+const OPTION_COUNT = 12;
 const PAGE = `<!doctype html><html><body>
 <button id="count" type="button">Count: 0</button>
 <button id="pick" type="button">Pick B</button>
 <button id="context" type="button">Share count</button>
+<button id="open" type="button" popovertarget="options">Show options</button>
+<div id="options" popover></div>
 <img id="chart" alt="Chart" width="240" height="120">
 <p id="note">${NOTE_TEXT}</p>
 <script>
@@ -35,6 +38,7 @@ draw.fillStyle = "gray"; draw.fillRect(20, 40, 60, 80); draw.fillRect(110, 10, 6
 document.getElementById("chart").src = canvas.toDataURL("image/png");
 document.getElementById("count").onclick = (event) => { count += 1; event.currentTarget.textContent = "Count: " + count; };
 document.getElementById("pick").onclick = () => openbotPage.sendMessage(${JSON.stringify(PICK_TEXT)});
+for (let option = 1; option <= ${OPTION_COUNT}; option += 1) document.getElementById("options").append(Object.assign(document.createElement("p"), { textContent: "Option " + option }));
 document.getElementById("context").onclick = () => openbotPage.setContext("The counter shows " + count + ".");
 </script></body></html>`;
 const VISUAL_PROMPT = `Call the html_render tool once with the title "${TITLE}" and exactly this HTML, with no change: ${PAGE} Then reply with DONE only.`;
@@ -45,6 +49,7 @@ interface Report {
   agent?: { id: string; provider: string; model: string };
   channelId?: string;
   inline?: { framesInChat: number; count: string; quoteId: string; openedInPanel: boolean };
+  popover?: { closed: number; opened: number; visibleOptions: number; closedAgain: number };
   fullScreen?: { countBefore: string; countAfter: string; closedWithEscape: boolean };
   imageViewer?: boolean;
   pick?: { composerText: string; replyingToPage: boolean; messagesBefore: number; messagesAfter: number };
@@ -114,6 +119,17 @@ async function selectInNote(page: FrameLocator, text: string): Promise<void> {
 
 const chipQuoteId = (chip: Locator) => chip.evaluate((element) => element.getAttribute("data-quote-message-id") ?? "");
 
+const frameHeight = (frame: Locator) => frame.evaluate((element) => Math.round(element.getBoundingClientRect().height));
+
+const visibleOptions = (page: FrameLocator) =>
+  page.locator("#options p").evaluateAll(
+    (options) =>
+      options.filter((option) => {
+        const box = option.getBoundingClientRect();
+        return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === option;
+      }).length,
+  );
+
 const inFullScreen = (frame: Locator) =>
   frame.evaluate((element) => element.closest("[popover]")?.matches(":popover-open") === true);
 
@@ -168,6 +184,28 @@ try {
   const inlineCount = await inlineCounter.innerText();
   assert.equal(inlineCount, "Count: 1", "The page in the chat does not run its script.");
   await shot("inline", conversation(desktop));
+
+  const closed = await frameHeight(inlineFrame);
+  await clickInPage(inlineFrame, inlinePage.getByRole("button", { name: "Show options" }));
+  const visible = await waitFor(
+    desktop,
+    "the page shows all options of its popover",
+    () => visibleOptions(inlinePage),
+    (count) => count === OPTION_COUNT,
+    UI_WAIT_MS,
+  );
+  const opened = await frameHeight(inlineFrame);
+  await shot("popover", conversation(desktop));
+  await desktop.keyboard.press("Escape");
+  const closedAgain = await waitFor(
+    desktop,
+    "the page gets its height back after the popover closes",
+    () => frameHeight(inlineFrame),
+    (height) => height === closed,
+    UI_WAIT_MS,
+  );
+  report.popover = { closed, opened, visibleOptions: visible, closedAgain };
+  assert.ok(opened > closed, "The page did not grow for its popover.");
 
   await inlineFrame.hover();
   await conversation(desktop)

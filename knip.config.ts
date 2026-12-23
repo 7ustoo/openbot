@@ -64,7 +64,6 @@ const config: KnipConfig = {
         "scripts/**/*.ts",
         "tools/**/*.ts",
         "src/renderer/stories/agent-template-card-e2e-page.ts",
-        "src/renderer/stories/chat-visual-popover-e2e-page.tsx",
         "src/renderer/stories/prototype-support.tsx",
       ],
       project: ["apps/web/*.{ts,tsx}", "src/**/*.{ts,tsx,css}", "scripts/**/*.ts", "tools/**/*.ts"],
