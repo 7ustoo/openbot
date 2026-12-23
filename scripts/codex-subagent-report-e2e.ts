@@ -101,6 +101,18 @@ async function runTurn(threadId, turnId, input) {
     writeFileSync(process.env.FAKE_CODEX_TURN_LOG + ".lost", "1");
     process.exit(1);
   }
+  if (seen("QUIET_CASE")) {
+    startChild(threadId, turnId, "child-f");
+    await step(20);
+    finish(threadId, turnId, "One subagent runs.");
+    await step(150);
+    endChild(threadId, turnId, "child-f", "RESULT_F from the subagent.", "completed");
+    return;
+  }
+  if (seen("RESULT_F")) {
+    write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
+    return;
+  }
   finish(threadId, turnId, "Facts: " + JSON.stringify(facts));
 }
 const answer = (message) => {
@@ -167,6 +179,7 @@ interface Report {
   afterStopTurn?: Facts | null;
   afterProcessLossTurn?: Facts | null;
   turnsAfterProcessLoss?: number;
+  quietReportTurn?: { status: string; errors: number };
   reportMarkers?: number;
   plainReportMessages?: number;
   error?: string;
@@ -292,6 +305,15 @@ try {
   const afterLoss = await answers();
   report.afterProcessLossTurn = afterLoss.at(-1) ?? null;
   report.turnsAfterProcessLoss = turnInputs().length;
+  const endedTurns: string[] = [];
+  let quietErrors = 0;
+  agents.on("event", (event) => {
+    if (event.type === "error") quietErrors += 1;
+    if (event.type === "turn-completed") endedTurns.push(event.status);
+  });
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "QUIET_CASE" }));
+  const quietStatus = await waitFor("the report turn with no answer to end", () => idle() && endedTurns[1]);
+  report.quietReportTurn = { status: quietStatus, errors: quietErrors };
   const snapshot = await runCauseEffect(agents.readConversation(agent.id));
   const withReport = snapshot.messages.filter((message) => message.text.includes("Subagent completed:"));
   const isMarker = (message: (typeof withReport)[number]) =>
@@ -309,11 +331,13 @@ try {
     JSON.stringify(report.afterProcessLossTurn) ===
       JSON.stringify({ a: false, b: false, c: false, d: true, e: false, framed: true }) &&
     afterLoss.length === 3 &&
-    report.reportMarkers === 2 &&
+    report.quietReportTurn.status === "completed" &&
+    report.quietReportTurn.errors === 0 &&
+    report.reportMarkers === 3 &&
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, and a report with the finished answer after the Codex process is lost.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, and a report turn with no answer that ends with no error.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {

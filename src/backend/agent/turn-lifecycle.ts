@@ -1941,8 +1941,8 @@ export class TurnLifecycle {
     return (
       deliveries.length > 0 &&
       deliveries.every(
-        ({ delivery, senderTaskId, channelId }) =>
-          senderTaskId !== undefined &&
+        ({ delivery, senderTaskId, subagentReport, channelId }) =>
+          (senderTaskId !== undefined || subagentReport === true) &&
           channelId === undefined &&
           delivery.sender.kind === "agent" &&
           delivery.sender.agentId === delivery.recipientAgentId &&
