@@ -220,23 +220,19 @@ export function customModelOutputLimit(model: CustomProviderModel, contextWindow
   return model.maxOutput ?? Math.min(DEFAULT_OUTPUT_LIMIT, Math.floor(contextWindow / 2));
 }
 
-const RESPONSES_DEFAULT_EFFORTS: readonly CustomProviderReasoningEffort[] = ["low", "medium", "high"];
+function effortVariants(efforts: readonly CustomProviderReasoningEffort[]): OpenCodeModelEntry["variants"] {
+  return Object.fromEntries(efforts.map((effort) => [effort, { reasoningEffort: effort }]));
+}
 
 function effortEntry(
   model: CustomProviderModel,
   provider: CustomProviderConfig,
   npm: string,
 ): Pick<OpenCodeModelEntry, "options" | "variants"> {
-  const usesOpenAi = npm === OPENCODE_OPENAI_NPM;
-  const efforts =
-    model.reasoningEfforts ??
-    provider.endpointEfforts?.get(model.id) ??
-    (usesOpenAi ? RESPONSES_DEFAULT_EFFORTS : undefined);
-  if (efforts === undefined) return {};
-  return {
-    ...(usesOpenAi && efforts.length > 0 ? { options: { reasoningSummary: "auto" } } : {}),
-    variants: Object.fromEntries(efforts.map((effort) => [effort, { reasoningEffort: effort }])),
-  };
+  const efforts = model.reasoningEfforts ?? provider.endpointEfforts?.get(model.id);
+  if (efforts !== undefined) return { variants: effortVariants(efforts) };
+  if (npm !== OPENCODE_OPENAI_NPM) return {};
+  return { options: { reasoningSummary: "auto" }, variants: effortVariants(["low", "medium", "high"]) };
 }
 
 function modelEntry(

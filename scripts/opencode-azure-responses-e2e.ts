@@ -38,6 +38,9 @@ interface CapturedRequest {
 const requests: CapturedRequest[] = [];
 
 const EFFORT_MODEL = "gpt-6.2-sol";
+const MODELS_WITHOUT_SUMMARY = ["o3", "o3-mini", "team-deployment"];
+const SUMMARY_REFUSED =
+  "Your organization must be verified to generate reasoning summaries. If you just verified, it can take up to 15 minutes for access to propagate.";
 const REFUSALS = [
   {
     id: "effort-refused",
@@ -98,7 +101,11 @@ function answer(request: IncomingMessage, response: ServerResponse, body: string
   const summary = getString(reasoning, "summary");
   const authorization = request.headers.authorization ?? null;
   const record = (status: number) => requests.push({ path, status, authorization, store, effort, summary });
-  const refusal = REFUSALS.find((item) => path.startsWith(`/${item.id}/`));
+  const refusal =
+    REFUSALS.find((item) => path.startsWith(`/${item.id}/`)) ??
+    (summary !== null && MODELS_WITHOUT_SUMMARY.includes(getString(parsed, "model") ?? "")
+      ? { message: SUMMARY_REFUSED }
+      : undefined);
   if (refusal) {
     record(400);
     response.writeHead(400, { "content-type": "application/json" });
@@ -259,6 +266,14 @@ async function checkEfforts(): Promise<EffortReport> {
         effortProvider(`${id}-chosen`, baseUrl, ["minimal", "xhigh"], ["low", "max"]),
         effortProvider(`${id}-listed`, baseUrl, undefined, ["low", "max"]),
         effortProvider(`${id}-none`, baseUrl, []),
+        {
+          ...effortProvider(`${id}-unverified`, baseUrl),
+          models: MODELS_WITHOUT_SUMMARY.map((model) => ({
+            id: model,
+            name: model,
+            reasoningEfforts: ["low", "high"] satisfies CustomProviderReasoningEffort[],
+          })),
+        },
       ]),
     ],
     null,
@@ -299,22 +314,24 @@ async function checkEfforts(): Promise<EffortReport> {
       assert.deepEqual(efforts[`${id}-listed`], ["low", "max"], `${id}: efforts that the endpoint lists`);
       const none = model(`${id}-none`);
       assert.equal(isRecord(none) && none.reasoningEffortConfigurable, false, `${id}: No reasoning`);
-      for (const [name, effort, sent, summary] of [
+      for (const [name, effort, sent, summary, turnModel = EFFORT_MODEL] of [
         [id, "high", "high", "auto"],
         [id, "minimal", null, "auto"],
         [id, "xhigh", null, "auto"],
-        [`${id}-chosen`, "xhigh", "xhigh", "auto"],
-        [`${id}-listed`, "max", "max", "auto"],
+        [`${id}-chosen`, "xhigh", "xhigh", null],
+        [`${id}-listed`, "max", "max", null],
         [`${id}-none`, "high", null, null],
+        ...MODELS_WITHOUT_SUMMARY.map((name) => [`${id}-unverified`, "high", "high", null, name] as const),
       ] as const) {
+        const label = `${name}/${turnModel} ${effort}`;
         const before = requests.length;
-        const thread = await startThread(client, { cwd: workspace, model: `${name}/${EFFORT_MODEL}` });
+        const thread = await startThread(client, { cwd: workspace, model: `${name}/${turnModel}` });
         const turn = await runTurn(client, thread, { effort, text: "Say ok.", timeoutMs: 30_000 });
-        assert.equal(turn.error, null, `${name}: a turn of an agent saved on ${effort} failed: ${turn.error}`);
+        assert.equal(turn.error, null, `${label}: the turn failed: ${turn.error}`);
         const request = requests.slice(before).find((item) => item.path.endsWith("/responses") && item.status === 200);
-        assert.ok(request, `${name}: no answered request for ${effort}`);
-        turns[`${name} ${effort}`] = { effort: request.effort, summary: request.summary };
-        assert.deepEqual(turns[`${name} ${effort}`], { effort: sent, summary }, `${name}: request for ${effort}`);
+        assert.ok(request, `${label}: no answered request`);
+        turns[label] = { effort: request.effort, summary: request.summary };
+        assert.deepEqual(turns[label], { effort: sent, summary }, `${label}: request`);
       }
     }
     for (const { id, message, namesEfforts } of REFUSALS) {

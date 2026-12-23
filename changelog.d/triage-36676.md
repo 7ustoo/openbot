@@ -5,7 +5,5 @@
   each request of the agent failed. To use Extra high, Max or None, select them under **Efforts** in
   Server settings → Providers. An agent that is saved on an effort that is not in the list now uses the
   default effort of the model. On a joined server, the server must also be on this version.
-- Show the thinking text of GPT-6 models on the OpenAI API and Azure OpenAI also when you selected the
-  efforts yourself under **Efforts**.
 - Show how to correct the **Efforts** setting when the OpenAI API refuses an effort. The chat showed only
   the raw error.
