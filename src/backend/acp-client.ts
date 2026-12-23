@@ -118,6 +118,7 @@ import {
   ProviderTurnActiveError,
   processStoppedTurnText,
   RetryableSessionSetupError,
+  type UnsentPrompt,
 } from "./agent-client";
 import { type AgentCliInfo, cliPathEnvironment, compareReleases, isVersion, olderVersion } from "./cli";
 import { runCauseEffect } from "./effect-boundary";
@@ -313,6 +314,8 @@ const ACP_WORK_HOLD_MAX_MS = 4 * 60 * 60_000;
 
 const idleStoppedSessions = new Set<string>();
 
+const stoppedUnsentPrompts = new Map<string, { blocks: ContentBlock[]; handoff: string | undefined }>();
+
 type StoppedSessionPrompts = Pick<AcpThread, "instructionsSent" | "contextUsed" | "promptsSinceInstructions">;
 
 const STOPPED_SESSION_PROMPTS_LIMIT = 200;
@@ -422,6 +425,7 @@ interface AcpTurn {
   quietNoUpdate: boolean;
   stopped: boolean;
   readonly stop: AbortController;
+  promptSent: Deferred.Deferred<void> | null;
   completing: boolean;
   task: Fiber.Fiber<void, ProviderClientOperationError> | null;
   readonly steerReplies: Deferred.Deferred<Result.Result<PromptResponse, ProviderClientOperationError>>[];
@@ -488,6 +492,7 @@ interface AcpThread {
   mcpSentAt: number;
   mcpDropped: boolean;
   toolsMissingWarning: boolean;
+  mcpStartup: Deferred.Deferred<void> | null;
   relays: Effect.Effect<void>;
   relayed: RelayedMcpServers;
   activeTurn: AcpTurn | null;
@@ -536,6 +541,15 @@ type ReleasedAcpThread = Pick<
   | "throwaway"
   | "unsavedHistory"
 >;
+
+function turnStopped(turn: AcpTurn): Effect.Effect<void> {
+  return Effect.callback<void>((resume) => {
+    const stop = () => resume(Effect.void);
+    if (turn.stop.signal.aborted) stop();
+    else turn.stop.signal.addEventListener("abort", stop, { once: true });
+    return Effect.sync(() => turn.stop.signal.removeEventListener("abort", stop));
+  });
+}
 
 export interface AcpHistoryPersistence {
   readonly read?: ReadProviderHistory;
@@ -782,6 +796,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   readonly #bridge = new LocalMcpBridge();
   readonly #sharedRelays = new Map<string, SharedStdioRelay>();
   #unclaimedMcpFailures: Array<AcpMcpServerFailure & { at: number }> = [];
+  readonly #startedMcpSessions = new Map<string, number>();
   readonly #closedSessions = new Map<string, number>();
   readonly #closingSessions = new Map<string, Deferred.Deferred<void>>();
   readonly #answeredModels = new Map<string, string>();
@@ -1333,7 +1348,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     this.#threads.forget(sessionId);
     this.#turnContext.forget(sessionId);
     stoppedSessionPrompts.delete(this.#stoppedPromptsKey(sessionId));
-    if (!resumes) this.#answeredModels.delete(sessionId);
+    if (!resumes) {
+      this.#answeredModels.delete(sessionId);
+      stoppedUnsentPrompts.delete(sessionId);
+    }
     const thread = this.#threads.get(sessionId);
     if (thread) {
       this.#showCommandWait(thread, false);
@@ -1371,12 +1389,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   #forgetMissingSession(sessionId: string): void {
     this.#threads.forget(sessionId);
     this.#turnContext.forget(sessionId);
+    stoppedUnsentPrompts.delete(sessionId);
     stoppedSessionPrompts.delete(this.#stoppedPromptsKey(sessionId));
     this.#answeredModels.delete(sessionId);
     idleStoppedSessions.delete(sessionId);
     const thread = this.#threads.get(sessionId);
     if (!thread) return;
     this.#threads.detach(thread);
+    this.#mcpStarted(thread);
     this.#stopThreadSubagents(thread.id);
     thread.mcp.close();
     Effect.runFork(
@@ -1391,6 +1411,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     thread: AcpThread,
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     this.#markSessionClosed(thread.id);
+    this.#mcpStarted(thread);
     this.#noteIdleStop(thread);
     this.#stopThreadSubagents(thread.id);
     thread.mcp.close();
@@ -1474,6 +1495,48 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const at = this.#closedSessions.get(sessionId);
     return at !== undefined && Date.now() - at < UNCLAIMED_MCP_FAILURE_MS;
   }
+
+  unsentPrompt(sessionId: string): UnsentPrompt | null {
+    const stopped = stoppedUnsentPrompts.get(sessionId);
+    const sent = this.#threads.get(sessionId)?.activeTurn?.promptSent;
+    if (!stopped && !sent) return null;
+    return { handoff: stopped?.handoff, sent: sent ? Deferred.await(sent) : null };
+  }
+
+  #noteMcpStarted(sessionId: string): void {
+    const thread = this.#threads.get(sessionId);
+    if (thread) this.#mcpStarted(thread);
+    const now = Date.now();
+    for (const [id, at] of this.#startedMcpSessions)
+      if (now - at >= UNCLAIMED_MCP_FAILURE_MS) this.#startedMcpSessions.delete(id);
+    this.#startedMcpSessions.set(sessionId, now);
+  }
+
+  #claimMcpStartup(thread: AcpThread): void {
+    const startedAt = this.#startedMcpSessions.get(thread.id);
+    this.#startedMcpSessions.delete(thread.id);
+    if (startedAt !== undefined && startedAt >= thread.mcpSentAt) this.#mcpStarted(thread);
+  }
+
+  #mcpStarted(thread: AcpThread): void {
+    if (thread.mcpStartup) Deferred.doneUnsafe(thread.mcpStartup, Exit.void);
+    thread.mcpStartup = null;
+  }
+
+  readonly #awaitMcpStartup = Effect.fn("AcpAgentClient.awaitMcpStartup")(function* (
+    this: AcpAgentClient,
+    thread: AcpThread,
+    turn: AcpTurn,
+  ): Effect.fn.Return<boolean> {
+    const started = thread.mcpStartup;
+    const limit = this.#flavor.mcpStartupWait?.ms;
+    if (!started || limit === undefined) return false;
+    const left = thread.mcpSentAt + limit - Date.now();
+    if (left > 0)
+      yield* Effect.raceFirst(Deferred.await(started), Effect.raceFirst(Effect.sleep(left), turnStopped(turn)));
+    if (!turn.stopped) thread.mcpStartup = null;
+    return true;
+  });
 
   readonly readUsageText = Effect.fn("AcpAgentClient.readUsageText")(function* (
     this: AcpAgentClient,
@@ -1766,6 +1829,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           turn.stallCancel !== null ||
           turn.stoppedAtUsageLimit ||
           turn.userAnswered !== null ||
+          (thread.mcpStartup !== null && !turn.unprompted) ||
           (!steer && (turn.unprompted || turn.waitingOnUser > 0));
         if (turnChanged()) return yield* providerFailure(new Error(sourceText("error.backend.steerTurnChanged")));
         if (!steer && !turn.answered)
@@ -2627,6 +2691,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
               mcpSentAt,
               mcpDropped,
               toolsMissingWarning,
+              mcpStartup: this.#flavor.mcpStartupWait && mcpServers.length > 0 ? Deferred.makeUnsafe<void>() : null,
               relays: closeRelays ?? Effect.void,
               relayed: relayedServers,
               activeTurn: null,
@@ -2677,6 +2742,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             const early = this.#unclaimedMcpFailures.filter((failure) => failure.sessionId === id);
             this.#unclaimedMcpFailures = this.#unclaimedMcpFailures.filter((failure) => failure.sessionId !== id);
             for (const failure of early) this.#reportMcpServerFailure(thread, failure);
+            this.#claimMcpStartup(thread);
             return { thread: { id } };
           } catch (error) {
             if (this.#flavor.authRequiredSignsOut && error instanceof RequestError && error.code === -32000) {
@@ -3259,11 +3325,13 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       thread.instructionsSent = thread.developerInstructions;
       thread.promptsSinceInstructions = 1;
     }
+    if (!command) blocks.unshift(...(stoppedUnsentPrompts.get(thread.id)?.blocks ?? []));
     thread.wakesAfterCommands = isRecord(params) && params.wakeAfterCommands === true;
     const turn = this.#beginTurn(thread, turnId, {
       unprompted: false,
       answerOptional: isRecord(params) && params.answerOptional === true,
     });
+    if (!command) turn.promptSent = Deferred.makeUnsafe<void>();
     turn.task = yield* Effect.forkIn(this.#consumePrompt(thread, turn, blocks, params), this.#scope, {
       startImmediately: true,
     });
@@ -3375,6 +3443,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       quietNoUpdate: false,
       stopped: false,
       stop: new AbortController(),
+      promptSent: null,
       completing: false,
       task: null,
       steerReplies: [],
@@ -3466,6 +3535,20 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     let sentAt = 0;
     try {
+      const waited = yield* this.#awaitMcpStartup(thread, turn);
+      if (waited && (thread.activeTurn !== turn || turn.completing)) return;
+      if (waited && turn.stopped) {
+        if (turn.promptSent) {
+          const handoff = getString(params, "handoff") ?? stoppedUnsentPrompts.get(thread.id)?.handoff;
+          stoppedUnsentPrompts.set(thread.id, { blocks: prompt, handoff });
+        }
+        return yield* this.#completeTurn(thread, turn, "interrupted", null);
+      }
+      if (turn.promptSent) {
+        stoppedUnsentPrompts.delete(thread.id);
+        Deferred.doneUnsafe(turn.promptSent, Exit.void);
+        turn.promptSent = null;
+      }
       let promptedAgain = false;
       const send = () =>
         Effect.suspend(() => {
@@ -5817,6 +5900,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       turn.retrying = "agent";
       this.#emitTurnProgress(thread, turn, this.#agentRetryStatus(thread, retry));
+      return;
+    }
+    const started = this.#flavor.mcpStartupWait?.ready(method.replace(/^_/, ""), params);
+    if (started) {
+      this.#noteMcpStarted(started);
       return;
     }
     const failure = this.#flavor.mcpServerFailure?.(method.replace(/^_/, ""), params);
