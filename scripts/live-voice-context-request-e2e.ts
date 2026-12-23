@@ -817,6 +817,14 @@ try {
     await server.speechAfter(() => server.handoff(id, request));
     assert.match(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "The first request had all the tasks.");
   }
+  server.userSays("Move the desk.");
+  server.voiceSays("Mm-hm.");
+  server.userSays("Fix the lamp.");
+  server.voiceSays("Mm-hm.");
+  server.userSays("And open the shop.");
+  await server.speechAfter(() => server.handoff("combined-first", "Move the desk."));
+  await server.speechAfter(() => server.handoff("combined-rest", "Fix the lamp and open the shop."));
+  assert.match(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "One request can join two sent lines.");
   server.voiceSays(petAnswer);
   await server.speechAfter(() => server.handoff("task-after-answer", "Call the vet."));
   assert.doesNotMatch(agentPrompt(delivered.at(-1)), REPEATED_REQUEST, "A request after the answer is new.");

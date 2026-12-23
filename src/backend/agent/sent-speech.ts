@@ -20,38 +20,41 @@ export function saysMoreThan(text: string, other: string): boolean {
 }
 
 export function isMostlyFrom(text: string, source: string): boolean {
-  const known = requestWords(source);
+  const known = new Set(requestWords(source).split(" "));
   const words = requestWords(text).split(" ");
-  return words.filter((word) => known.includes(word)).length * 2 > words.length;
+  return words.filter((word) => known.has(word)).length * 2 > words.length;
 }
 
 export class SentSpeech {
   #userLines: string[] = [];
   #requests: string[] = [];
-  #awaitsWordsOf: string | null = null;
+  #awaitingWords: string[] = [];
 
   send(request: string, heard: readonly SpokenCallLine[]): LiveVoiceRepeat {
+    const late = this.#startsWithLateWords(heard);
     if (heard.some((line) => line.fromAnswer)) {
       this.#userLines = [];
       this.#requests = [];
+      this.#awaitingWords = [];
     }
     const newLines = heard.filter((line) => line.role === "user").map((line) => line.text);
     const part = this.#isSentPart(request, newLines);
-    const repeat = part ? "sent-part" : this.#startsWithLateWords(heard) ? "late-words" : null;
-    const awaitsWords = !part && newLines.every((line) => saysMoreThan(request, line));
-    this.#awaitsWordsOf = awaitsWords ? request : null;
+    this.#awaitingWords = (part ? this.#awaitingWords : [...this.#awaitingWords, request]).filter((waiting) =>
+      newLines.every((line) => saysMoreThan(waiting, line)),
+    );
     this.#userLines.push(...newLines);
     this.#requests.push(request);
-    return repeat;
+    if (part) return "sent-part";
+    return late ? "late-words" : null;
   }
 
   #startsWithLateWords(heard: readonly SpokenCallLine[]): boolean {
     const first = heard.find((line) => line.role === "user" || line.fromAnswer);
-    return this.#awaitsWordsOf !== null && first?.role === "user" && !saysMoreThan(this.#awaitsWordsOf, first.text);
+    return first?.role === "user" && this.#awaitingWords.some((waiting) => !saysMoreThan(waiting, first.text));
   }
 
   #isSentPart(request: string, newLines: readonly string[]): boolean {
-    if (this.#userLines.every((line) => saysMoreThan(request, line))) return false;
+    if (saysMoreThan(request, this.#userLines.join(" "))) return false;
     return [...this.#requests, ...newLines].every((line) => saysMoreThan(request, line));
   }
 }

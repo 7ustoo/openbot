@@ -219,18 +219,17 @@ export class GeminiLiveVoice {
       same.callIds.push(input.callId);
       return;
     }
-    const { answer } = session;
     const pending: PendingAsk = { session, callIds: [input.callId], deliveryId: null, words };
     this.#asks.add(pending);
     const heard = heardLines(input.heard);
     const said = heard.flatMap((line) => (line.role === "user" ? [line.text] : [])).join("\n");
-    const repeats = session.sentSpeech.send(
-      request,
-      heard.map((line) => ({
-        ...line,
-        fromAnswer: line.role === "assistant" && answer !== null && isMostlyFrom(line.text, answer),
-      })),
-    );
+    const { answer } = session;
+    const spoken = heard.map((line) => ({
+      ...line,
+      fromAnswer: line.role === "assistant" && answer !== null && isMostlyFrom(line.text, answer),
+    }));
+    if (spoken.some((line) => line.fromAnswer)) session.answer = null;
+    const repeats = session.sentSpeech.send(request, spoken);
     const sent = yield* this.#hooks
       .send(
         session.agentId,
