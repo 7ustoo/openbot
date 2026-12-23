@@ -5,7 +5,6 @@
 ### Fixed
 
 - Agents now address a button or field in an app in the form that the Computer Use driver accepts. Before, the instructions named an old form, so the first click could fail.
-- When a macOS message covers the place that Glide must click, Glide now says so. Before, it said that the target window changed.
 
 ### Changed
 
