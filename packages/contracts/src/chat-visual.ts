@@ -472,7 +472,21 @@ else openedBoxes.delete(box);
 }
 return height;
 };
-const report=()=>{const height=Math.ceil(Math.max(root.getBoundingClientRect().height,openedHeight()));if(height===lastHeight)return;lastHeight=height;send({method:"${CHAT_VISUAL_SIZE_CHANGED}",params:{height}});};
+let heightBeforeOpen=0;
+const rootHeight=()=>Math.ceil(root.getBoundingClientRect().height);
+const report=()=>{
+let height=rootHeight();
+const opened=Math.ceil(openedHeight());
+if(opened)height=Math.max(height,opened);
+else if(heightBeforeOpen){
+const stretched=height>=lastHeight&&height>heightBeforeOpen;
+if(stretched){height=heightBeforeOpen;addEventListener("resize",report,{once:true});}
+heightBeforeOpen=0;
+}
+if(height===lastHeight)return;
+lastHeight=height;
+send({method:"${CHAT_VISUAL_SIZE_CHANGED}",params:{height}});
+};
 new ResizeObserver(report).observe(root);
 addEventListener("DOMContentLoaded",report);
 addEventListener("load",report);
@@ -492,7 +506,10 @@ document.addEventListener("toggle",(event)=>{
 const box=event.target;
 if(!(box instanceof HTMLElement)||(box.popover!=="auto"&&box.localName!=="dialog"))return;
 if(event.newState!=="open")openedBoxes.delete(box);
-else if(event.timeStamp-usedAt<${OPENED_BY_USER_MS})openedBoxes.set(box,neededHeight(box));
+else if(event.timeStamp-usedAt<${OPENED_BY_USER_MS}){
+if(!openedBoxes.size)heightBeforeOpen=rootHeight();
+openedBoxes.set(box,neededHeight(box));
+}
 report();
 if(openedBoxes.size)removals.observe(root,{childList:true,subtree:true});
 else removals.disconnect();

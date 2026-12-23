@@ -38,6 +38,7 @@ interface Case {
   staticPage?: boolean;
   hover?: boolean;
   close: string;
+  addedPx?: number;
   expected: "grows" | "scrolls" | "same height";
 }
 
@@ -82,6 +83,22 @@ const CASES: Case[] = [
     name: "modal dialog",
     html: reportPage(`<button id="open" onclick="box.showModal()">Open</button><dialog id="box">${OPTIONS}</dialog>`),
     close: 'document.getElementById("box").close()',
+    expected: "grows",
+  },
+  {
+    name: "popover in a page as high as its frame",
+    html: reportPage(
+      `${OPEN_POPOVER}<div id="box" popover>${OPTIONS}</div>`,
+      "body{margin:0;min-height:100vh}body>p{margin:0}",
+    ),
+    close: CLOSE_POPOVER,
+    expected: "grows",
+  },
+  {
+    name: "page that gets text while the popover is open",
+    html: reportPage(`${OPEN_POPOVER}<div id="box" popover>${OPTIONS}</div><div style="height:60px"></div>`),
+    close: `document.body.append(Object.assign(document.createElement("div"), { style: "height:100px" })); setTimeout(() => ${CLOSE_POPOVER}, 200)`,
+    addedPx: 100,
     expected: "grows",
   },
   {
@@ -219,9 +236,11 @@ async function runCase(context: BrowserContext, browser: string, entry: Case): P
     }
     const heights = await page.evaluate(() => (window.pageFrameHeights ?? []).map(Math.round));
     if (entry.close) await frame.evaluate(entry.close);
+    if (entry.addedPx) await frameLocator.locator("#box").waitFor({ state: "hidden" });
     const closedAgain = await stableHeight(page);
+    const rest = closed + (entry.addedPx ?? 0);
     const passed = {
-      grows: opened > closed && visible.length === OPTION_COUNT && new Set(heights).size <= 2 && closedAgain === closed,
+      grows: opened > closed && visible.length === OPTION_COUNT && new Set(heights).size <= 2 && closedAgain === rest,
       scrolls: reached.size === OPTION_COUNT && opened <= LIMIT_PX,
       "same height": opened === closed && closedAgain === closed && new Set(heights).size === 1,
     }[entry.expected];
