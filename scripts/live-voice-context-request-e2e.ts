@@ -219,7 +219,7 @@ const voice = new LiveVoice({
   reply: () => answer,
   turn: (id) => (queuedIds.has(id) ? null : deliveryTurn),
   questions: (agentId, turnId, requestId) =>
-    agentId === agent.id && turnId === "agent-turn" ? (pendingCards.get(requestId) ?? null) : null,
+    agentId === agent.id && ["agent-turn", "taxes"].includes(turnId) ? (pendingCards.get(requestId) ?? null) : null,
   queued: (id) => queuedIds.has(id),
   queueNoticeDelay: Effect.suspend(() => {
     const delay = Deferred.makeUnsafe<void>();
@@ -1079,7 +1079,7 @@ try {
 
   deliveryTurn = "taxes";
   answer = null;
-  server.userSays("Can you file the taxes and renew the passport and sell the boat?");
+  server.userSays("Can you file the taxes, renew the passport, sell the boat, wash the dog and mow the lawn?");
   await deliver("taxes", "File the taxes.");
   server.voiceSays(await server.speechAfter(() => update("taxes", "I will file the taxes.")));
   assert.match(
@@ -1087,6 +1087,22 @@ try {
     REPEATED_REQUEST,
     "A progress update of the agent is not its answer.",
   );
+  const taxQuestion = [cardQuestion("year", "Which tax year?")];
+  pendingCards.set("tax-card", taxQuestion);
+  const askedYear = await server.speechAfter(() =>
+    voice.observe({
+      type: "prompt",
+      requestId: "tax-card",
+      agentId: agent.id,
+      threadId: agent.threadId,
+      turnId: "taxes",
+      questions: taxQuestion,
+    }),
+  );
+  server.voiceSays(askedYear);
+  assert.match(await deliver("dog", "Wash the dog."), REPEATED_REQUEST, "A question of the agent is not its answer.");
+  server.voiceSays(await server.speechAfter(() => voice.sayReport(agent.id, "other-work", "The backup is done.")));
+  assert.match(await deliver("lawn", "Mow the lawn."), REPEATED_REQUEST, "A report on other work is not the answer.");
   const longAnswer = { success: true, text: "The taxes are at the tax office. ".repeat(40), turnId: "taxes" };
   await server.speechAfter(() => {
     answer = longAnswer;

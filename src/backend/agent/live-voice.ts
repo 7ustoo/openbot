@@ -206,6 +206,7 @@ interface OpenUserLine {
 interface SpokenLine {
   readonly text: string;
   readonly label?: "Final answer" | "Long answer" | "OpenBot note";
+  readonly isAnswer?: boolean;
 }
 
 function speechInput({ label, text }: SpokenLine): string {
@@ -599,6 +600,7 @@ export class LiveVoice {
 
   #sayAnswer(session: LiveSession, reply: LiveVoiceReply): void {
     const { turnId } = reply;
+    const isAnswer = [...session.updates.keys()].every((id) => this.#hooks.reply(session.agentId, id) !== null);
     if (turnId && session.answeredTurns.has(turnId)) return;
     if (turnId) session.answeredTurns.add(turnId);
     const speech = this.#speech(session.agentId, reply);
@@ -607,8 +609,9 @@ export class LiveVoice {
     this.#say(
       session,
       Effect.suspend(() => {
-        if (!updates.some(({ said }) => said.has(key))) return speech;
-        markAnswer(session, key);
+        if (!updates.some(({ said }) => said.has(key)))
+          return speech.pipe(Effect.map((line): SpokenLine => ({ ...line, isAnswer })));
+        if (isAnswer) markAnswer(session, key);
         return Effect.succeed({ text: "" });
       }),
     );
@@ -722,10 +725,10 @@ export class LiveVoice {
             Effect.match({
               onSuccess: () => {
                 if (line.label === "Long answer") {
-                  session.longAnswer = text;
+                  if (line.isAnswer) session.longAnswer = text;
                   return;
                 }
-                session.agentSpeech.push({ words: requestWords(text), isAnswer: line.label !== undefined });
+                session.agentSpeech.push({ words: requestWords(text), isAnswer: line.isAnswer === true });
                 if (session.agentSpeech.length > AGENT_SPEECH_LIMIT) session.agentSpeech.shift();
               },
               onFailure: (failure) => {
@@ -898,7 +901,12 @@ function trackTranscript(session: LiveSession, role: LiveVoiceLine["role"], fina
     );
     session.heard.splice(at + 1, 0, {
       userLines,
-      line: { role, text: words, fromAgent: index >= 0, fromAnswer: speech?.isAnswer ?? summarizes },
+      line: {
+        role,
+        text: words,
+        fromAgent: index >= 0,
+        fromAnswer: session.updates.size === 0 && (speech?.isAnswer ?? summarizes),
+      },
     });
     if (session.heard.length > HEARD_LINE_LIMIT) session.heard.shift();
   }
