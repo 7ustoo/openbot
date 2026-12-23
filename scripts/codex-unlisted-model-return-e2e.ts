@@ -54,6 +54,7 @@ const COMPLETE = [
   listed(PICKED_BY_HAND, ["low", "medium"]),
 ];
 const WITHOUT_CHOSEN = COMPLETE.slice(1);
+const WITHOUT_BOTH = COMPLETE.slice(2);
 
 type Seen = Pick<AgentSummary, "model" | "reasoningEffort"> & { fast: boolean; returnsTo: string | null };
 type Observation = Record<string, Seen>;
@@ -174,6 +175,25 @@ try {
     await settled(name);
     assert.deepEqual(see(name), chosen);
   }
+  const withBackups = "with backups";
+  const { id: backedUpId } = await runCauseEffect(
+    app.service.createAgent({
+      name: withBackups,
+      description: "Check that a replacement of the same family stays.",
+      provider: "codex",
+      model: CHOSEN,
+      reasoningEffort: "high",
+      avatarSeed: "with-backups",
+      avatarHue: null,
+      initialMessage: "Hello.",
+    }),
+  );
+  const order = [PICKED_BY_HAND, REPLACEMENT].map((model) => ({ provider: "codex" as const, model }));
+  const backupModels = { automatic: true, order };
+  const backedUp = await runCauseEffect(app.service.updateAgent({ agentId: backedUpId, backupModels }));
+  assert.equal(backedUp.backupModels?.order.length, 2, "The agent has two backup models.");
+  ids[withBackups] = backedUpId;
+  await settled(withBackups);
   const names = Object.keys(ids);
 
   await restartWith(WITHOUT_CHOSEN);
@@ -187,6 +207,8 @@ try {
   await restartWith(WITHOUT_CHOSEN);
   assert.equal(await modelOfNextTurn("first account"), REPLACEMENT, "A turn runs while the model is gone.");
   assert.equal(await modelOfNextTurn("second account"), REPLACEMENT, "A turn runs while the model is gone.");
+  const backedUpTurns = [await modelOfNextTurn(withBackups), await modelOfNextTurn(withBackups)];
+  assert.deepEqual(backedUpTurns, [REPLACEMENT, REPLACEMENT], "The replacement stays before the backup models.");
   record("the model stays removed");
   assert.equal((await notesOf("first account")).length, 1, "A removed model gives one note.");
 
@@ -212,6 +234,14 @@ try {
   });
   record("listed again while Codex runs");
   assert.deepEqual(see("first account"), chosen);
+
+  await restartWith(WITHOUT_CHOSEN);
+  await onModel("the agent to move again", REPLACEMENT, ["first account"]);
+  await restartWith(WITHOUT_BOTH);
+  await onModel("the replacement to leave the list too", PICKED_BY_HAND, ["first account"]);
+  await restartWith(WITHOUT_CHOSEN);
+  await onModel("the agent to go back to the replacement", REPLACEMENT, ["first account"]);
+  record("the first model is gone and the replacement is listed again");
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

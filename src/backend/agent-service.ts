@@ -367,6 +367,7 @@ import {
   providerResetDelayMs,
   usageLimitCause,
 } from "./agent/provider-diagnostics";
+import { sameModelFamily } from "./agent/provider-models";
 import {
   type AgentClientFactory,
   type ProviderIdleRelease,
@@ -5528,7 +5529,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         : move === "pool" || steppingUp
           ? previous?.usageLimitReturn
           : returnWhenListed
-            ? (previous?.usageLimitReturn ?? returnWhenListed)
+            ? (keptReturn ?? returnWhenListed)
             : undefined;
     const usageLimitReturn =
       returning || (returnTo && nextChoice && sameAgentModelChoice(returnTo, nextChoice))
@@ -5693,7 +5694,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #higherBackupMove(agent: AgentSummary): { input: UpdateAgentInput; move: ModelMove } | null {
-    if (!agent.usageLimitReturn || !agent.backupModels?.automatic) return null;
+    const returnTo = agent.usageLimitReturn;
+    if (!returnTo || !agent.backupModels?.automatic) return null;
+    const replacedInFamily =
+      returnTo.cause === MODEL_REMOVED_RETURN_CAUSE &&
+      returnTo.provider === agent.provider &&
+      sameModelFamily(returnTo.model, agent.model);
+    if (replacedInFamily) return null;
     const { order } = agent.backupModels;
     const current = agentModelChoice(agent);
     const position = order.findIndex(

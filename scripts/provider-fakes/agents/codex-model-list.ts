@@ -17,6 +17,7 @@ const catalogFile = process.env.FAKE_CATALOG ?? "";
 const logFile = process.env.FAKE_LOG ?? "";
 const accountsRoot = process.env.FAKE_ACCOUNTS ?? "";
 const email = process.env.CODEX_HOME?.startsWith(accountsRoot) ? "second@example.com" : "first@example.com";
+const FREE_WINDOW = { usedPercent: 5, windowDurationMins: 300, resetsAt: Math.floor(Date.now() / 1000) + 3600 };
 let serial = 0;
 
 const write = (message: DynamicRecord) => process.stdout.write(`${JSON.stringify(message)}\n`);
@@ -45,7 +46,7 @@ function answer({ id, method, params = {} }: Request): boolean {
       return reply({ account: { type: "chatgpt", email } });
     case "account/rateLimits/read":
       return reply({
-        rateLimits: { limitId: "codex", primary: null, secondary: null },
+        rateLimits: { limitId: "codex", primary: FREE_WINDOW, secondary: null },
         rateLimitsByLimitId: null,
       });
     case "model/list":

@@ -5382,10 +5382,8 @@ export class ProviderRuntime implements ProviderPort {
             changed = true;
           };
           if (!(yield* this.#modelCatalog.relist(provider, { quiet: true, onQuietFailure: showHeldTimeout }))) return;
-          if (listOf(provider) !== before) {
-            changed = true;
-            this.#hooks.onModelsReread?.(provider);
-          }
+          if (listOf(provider) !== before) changed = true;
+          this.#hooks.onModelsReread?.(provider);
           const lastError = this.#lastErrors.get(provider);
           if (lastError && lastError.serial <= errorSerialAtStart) {
             this.#lastErrors.delete(provider);
