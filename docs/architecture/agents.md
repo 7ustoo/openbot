@@ -122,10 +122,17 @@ last reply to the request, and the agent then wrote an answer, `#sendsResult` se
 (`#followsReply`). Plan updates, `send_message` and other bookkeeping tools are not such a step
 (`isBookkeepingTool`), so a result and then a short line such as "Sent." stays one message. Empty
 text, filler and text that an earlier reply already holds are not sent. The same check applies to a turn
-that the provider starts when background work ends (`#relayLaterResult`). A task that the agent starts
-for the request holds it also after an acknowledgement: a reply from the turn that ran the request is
-not the answer of the task (`MailboxStore.hasTaskAnswer`). `hasReplyFrom` still counts each reply for
-the backup model, the restart and the failed request, so finished work does not run again.
+that the provider starts when background work ends (`#relayLaterResult`). When a message from someone
+else joined the turn, the answer can be for that person, so OpenBot does not send it after a reply
+(`comesOnlyFrom`).
+
+A task that the agent starts for the request holds it also after an acknowledgement: a reply from the
+turn that ran the request is not the answer of the task (`MailboxStore.hasTaskAnswer`). The brief of the
+task stores these requests in `openAfterReplyRequestIds`. A brief from an older version has no such list,
+so its answered requests stay answered. The report turn of the task ends the hold (`endTaskHold`), with or
+without a new result, so later work in the same task does not go to the asker. `hasReplyFrom` still
+counts each reply for the backup model, the restart and the failed request, so finished work does not
+run again.
 
 A quiet turn can start background work, such as a background command or subagent. When it ends while
 no turn runs, Claude starts a turn of its own to answer it, and no delivery started that turn. The

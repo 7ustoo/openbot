@@ -27,13 +27,18 @@ const FULL_RESULT = ["Status: done", `Result: ${RESULT}`, "Evidence: none"].join
 const PARTIAL = ["Status: partial", "Result: I started.", "Evidence: none"].join(NL);
 const ACK = "On it.";
 const BACKGROUND_TOOL = "Run the tests in the background";
+const JOIN_TOOL = "Read the message that joined";
+const PRIVATE_REQUEST = "FOR-ME-ONLY";
+const PRIVATE_ANSWER = "This is the private answer.";
+const SLOW_TASK = "SLOW-TASK";
 
-type Step = { reply: string } | { tool: string } | { task: true } | { say: string };
+type Step = { reply: string } | { tool: string } | { task: string } | { say: string };
 
 interface Case {
   name: string;
   steps: Step[];
   later?: { tool: boolean; say: string };
+  inTask?: "write" | "close";
   replies: string[];
 }
 
@@ -51,12 +56,12 @@ const CASES: Case[] = [
   },
   {
     name: "acknowledgement-then-task",
-    steps: [{ reply: ACK }, { task: true }, { say: "Started." }],
+    steps: [{ reply: ACK }, { task: "TASK-WORK" }, { say: "Started." }],
     replies: [ACK, RESULT],
   },
   {
     name: "task-then-acknowledgement",
-    steps: [{ task: true }, { reply: ACK }, { say: "Started." }],
+    steps: [{ task: "TASK-WORK" }, { reply: ACK }, { say: "Started." }],
     replies: [ACK, RESULT],
   },
   {
@@ -96,6 +101,40 @@ const CASES: Case[] = [
     steps: [{ tool: BACKGROUND_TOOL }, { reply: FULL_RESULT }, { say: "Sent." }],
     later: { tool: false, say: "The test server stopped." },
     replies: [FULL_RESULT],
+  },
+  {
+    name: "result-then-joined-message",
+    steps: [{ reply: FULL_RESULT }, { tool: JOIN_TOOL }, { say: PRIVATE_ANSWER }],
+    replies: [FULL_RESULT],
+  },
+  {
+    name: "result-then-task-for-joined-message",
+    steps: [{ reply: FULL_RESULT }, { tool: JOIN_TOOL }, { task: PRIVATE_REQUEST }, { say: "Started." }],
+    replies: [FULL_RESULT],
+  },
+  {
+    name: "task-with-result-in-reply-then-person-writes",
+    steps: [{ task: "TASK-WORK" }, { reply: `${ACK} ${RESULT}` }, { say: "Started." }],
+    inTask: "write",
+    replies: [`${ACK} ${RESULT}`],
+  },
+  {
+    name: "task-result-then-person-writes",
+    steps: [{ reply: ACK }, { task: "TASK-WORK" }, { say: "Started." }],
+    inTask: "write",
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "acknowledged-task-closed",
+    steps: [{ reply: ACK }, { task: SLOW_TASK }, { say: "Started." }],
+    inTask: "close",
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "background-turn-before-task-result",
+    steps: [{ reply: ACK }, { tool: BACKGROUND_TOOL }, { task: "TASK-WORK" }, { say: "Started." }],
+    later: { tool: true, say: "The tests passed." },
+    replies: [ACK, RESULT],
   },
 ];
 
@@ -158,10 +197,11 @@ async function runSteps(message, sessionId, steps, latest) {
     await settle();
     if (step.reply)
       await callTool(sessionId, "openbot.send_message", { recipientAgentIds: [after(latest, 'recipientAgentIds ["')], text: step.reply, replyToMessageId: after(latest, 'replyToMessageId "'), expectsReply: false });
-    if (step.task) await callTool(sessionId, "openbot.start_task", { title: "TASK-WORK", brief: "TASK-WORK" });
+    if (step.task) await callTool(sessionId, "openbot.start_task", { title: step.task, brief: step.task });
     if (step.tool) {
       const toolCallId = "tool-" + process.pid + "-" + ++tools;
       update(sessionId, { sessionUpdate: "tool_call", toolCallId, title: step.tool, kind: "read", status: "in_progress", rawInput: {} });
+      if (step.tool === ${JSON.stringify(JOIN_TOOL)}) while (!fs.existsSync(process.env.FAKE_AGY_LOG + "." + sessionId)) await settle();
       await settle();
       update(sessionId, { sessionUpdate: "tool_call_update", toolCallId, status: "completed" });
     }
@@ -185,6 +225,9 @@ function prompt(message, params, text) {
     return sendMessage(sessionId, { recipientAgentIds: [recipient], text: "PING-NOW", expectsReply: true }).then(() => done("Asked."));
   }
   const teammateCase = CASES.find(({ name }) => name === model);
+  if (teammateCase && (latest.includes(${JSON.stringify(PRIVATE_REQUEST)}) || latest.includes(${JSON.stringify(PRIVATE_ANSWER)})))
+    return done(${JSON.stringify(PRIVATE_ANSWER)});
+  if (teammateCase && latest.includes(${JSON.stringify(SLOW_TASK)}) && !latest.includes("Task report from OpenBot")) return;
   if (teammateCase && (latest.includes("Task report from OpenBot") || latest.includes("TASK-WORK")))
     return done(${JSON.stringify(RESULT)});
   if (teammateCase && latest.includes("PING-NOW")) return runSteps(message, sessionId, teammateCase.steps, latest);
@@ -239,7 +282,10 @@ interface CaseReport {
   passed: boolean;
 }
 
-const report: { cases: CaseReport[]; passed: boolean; error?: string } = { cases: [], passed: false };
+const report: { cases: CaseReport[]; storedHolds?: string[][]; passed: boolean; error?: string } = {
+  cases: [],
+  passed: false,
+};
 
 const unused = () => Effect.die(new Error("Not used by this check."));
 const browser: AgentBrowserHost = {
@@ -301,6 +347,20 @@ interface LaterEvent {
 
 const laterTurns = new Map<string, Promise<void>>();
 
+const joins: Promise<void>[] = [];
+
+async function joinTurn(turnId: string): Promise<void> {
+  const teammate = store.list().find(({ id }) => mailbox.findDeliveriesByTurn(id, turnId).length > 0);
+  assert.ok(teammate, "The turn that the message joins has a teammate.");
+  const receipt = await runCauseEffect(
+    mailbox.enqueue({ sender: { kind: "user" }, recipientAgentIds: [teammate.id], text: PRIVATE_REQUEST }),
+  );
+  for (const { id } of receipt.deliveries) {
+    await runCauseEffect(mailbox.markSteering(id, turnId));
+    await runCauseEffect(mailbox.markRunning(id, turnId));
+  }
+}
+
 function playLaterTurn(client: AgentClient): void {
   const background = new Map<string, string>();
   client.on("notification", ({ method, params }: AppServerNotification) => {
@@ -312,6 +372,10 @@ function playLaterTurn(client: AgentClient): void {
       background.set(threadId, getString(params, "turnId") ?? "");
       emit("openbot/background-work", { running: true });
     }
+    if (method === "item/started" && getString(getRecord(params, "item"), "name") === JOIN_TOOL)
+      joins.push(
+        joinTurn(getString(params, "turnId") ?? "").then(() => writeFileSync(`${logPath}.${threadId}`, "joined")),
+      );
     const startedBy = background.get(threadId);
     if (method !== "turn/completed" || !startedBy) return;
     background.delete(threadId);
@@ -379,7 +443,7 @@ try {
     await waitFor(`${name}: the first turn`, () => idle(agent.id));
     return agent;
   };
-  const runCase = async ({ name, later, replies: expected }: Case) => {
+  const runCase = async ({ name, later, inTask, replies: expected }: Case) => {
     const asker = await createAgent(`Asker ${name}`, "asker");
     const teammate = await createAgent(name, name);
     const sentBy = (recipientId: string, senderId: string) =>
@@ -392,28 +456,90 @@ try {
     );
     if (later) await waitFor(`${name}: the later turn`, () => laterTurns.get(teammate.id));
     await laterTurns.get(teammate.id);
-    const state = () => JSON.stringify([agents.listQueue(asker.id), agents.listQueue(teammate.id), prompts().length]);
-    let seen = "";
-    let quietSince = Date.now();
-    while (Date.now() - quietSince < QUIET_MS) {
-      const now = state();
-      if (now !== seen || !idle(asker.id) || !idle(teammate.id)) {
-        seen = now;
-        quietSince = Date.now();
+    const settled = async () => {
+      const state = () => JSON.stringify([agents.listQueue(asker.id), agents.listQueue(teammate.id), prompts().length]);
+      let seen = "";
+      let quietSince = Date.now();
+      while (Date.now() - quietSince < QUIET_MS) {
+        const now = state();
+        if (now !== seen || !idle(asker.id) || !idle(teammate.id)) {
+          seen = now;
+          quietSince = Date.now();
+        }
+        await new Promise((done) => setTimeout(done, 50));
       }
-      await new Promise((done) => setTimeout(done, 50));
+    };
+    if (inTask === "close") {
+      const task = await waitFor(`${name}: the task works`, () =>
+        agents.listTasks(teammate.id).tasks.find(({ state }) => state === "running"),
+      );
+      const turnId = await waitFor(`${name}: the task turn`, () => agents.readTask(teammate.id, task.id).activeTurnId);
+      await runCauseEffect(agents.interrupt(teammate.id, turnId));
+      await runCauseEffect(agents.closeTask({ agentId: teammate.id, taskId: task.id }));
+    }
+    await settled();
+    if (inTask === "write") {
+      const [task] = agents.listTasks(teammate.id).tasks;
+      assert.ok(task, `${name}: the task is open.`);
+      await runCauseEffect(agents.sendMessage({ agentId: teammate.id, taskId: task.id, text: PRIVATE_REQUEST }));
+      await settled();
     }
     const replies = sentBy(asker.id, teammate.id).map(({ text }) => text);
     report.cases.push({ name, replies, expected, passed: isDeepStrictEqual(replies, expected) });
   };
 
   await Promise.all(CASES.map(runCase));
+  await Promise.all(joins);
+  assert.equal(joins.length, 2, "Two messages join a running turn.");
   report.cases.sort((left, right) => left.name.localeCompare(right.name));
   assert.deepEqual(
     report.cases.filter(({ passed }) => !passed),
     [],
     "Each teammate result reaches the asker exactly once.",
   );
+  const send = (input: Parameters<typeof mailbox.enqueue>[0]) => runCauseEffect(mailbox.enqueue(input));
+  const holdAfterReply = async (openAfterReply: boolean) => {
+    const taskId = `stored-task-${openAfterReply}`;
+    const request = await send({
+      sender: { kind: "agent", agentId: "asker" },
+      recipientAgentIds: ["mate"],
+      text: "Go",
+    });
+    await runCauseEffect(mailbox.markStarting(request.deliveries[0]?.id ?? ""));
+    await runCauseEffect(mailbox.markRunning(request.deliveries[0]?.id ?? "", taskId));
+    await send({
+      sender: { kind: "agent", agentId: "mate" },
+      recipientAgentIds: ["mate"],
+      taskId,
+      text: "Brief",
+      heldRequestIds: [request.messageId],
+      ...(openAfterReply ? { openAfterReplyRequestIds: [request.messageId] } : {}),
+    });
+    await send({
+      sender: { kind: "agent", agentId: "mate" },
+      recipientAgentIds: ["asker"],
+      text: ACK,
+      replyToMessageId: request.messageId,
+      expectsReply: false,
+      idempotencyKey: `mate:${taskId}:reply`,
+    });
+    await runCauseEffect(mailbox.markTerminal(request.deliveries[0]?.id ?? "", "completed"));
+    const held = async () => {
+      const reloaded = new MailboxStore(userData, store.sharedRoot, store.database);
+      await runCauseEffect(reloaded.initialize());
+      return reloaded.openRequestsHeldByTask("mate", taskId).map((id) => (id === request.messageId ? "request" : id));
+    };
+    const afterRestart = await held();
+    await runCauseEffect(mailbox.endTaskHold("mate", request.messageId));
+    return [afterRestart, await held()];
+  };
+  report.storedHolds = [...(await holdAfterReply(false)), ...(await holdAfterReply(true))];
+  assert.deepEqual(
+    report.storedHolds,
+    [[], [], ["request"], []],
+    "A task of an older version stays answered, and a hold survives a restart until it ends.",
+  );
+
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

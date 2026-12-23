@@ -52,6 +52,7 @@ import { causeHelpers, reportOriginalFailure } from "../effect-boundary";
 import {
   AUTO_RESULT_KEY_PREFIX,
   channelLane,
+  comesOnlyFrom,
   type DeliveryContext,
   type FailedTurnEvidence,
   type MailboxStore,
@@ -4629,7 +4630,8 @@ export class TurnLifecycle {
         const requests =
           running?.startedBackgroundWork && !continuation && terminal === "completed"
             ? deliveries.filter(
-                (delivery) => resulted.includes(delivery) || this.#acknowledgedRequest(agentId, delivery.delivery),
+                (delivery) =>
+                  resulted.includes(delivery) || this.#acknowledgedRequest(agentId, deliveries, delivery.delivery),
               )
             : resulted;
         if (requests.length > 0)
@@ -4675,7 +4677,7 @@ export class TurnLifecycle {
           for (const request of last.requests)
             if (
               (yield* this.#relayLaterResult(agentId, turnId, request, writtenResult, answerText)) ||
-              (running.startedBackgroundWork && this.#acknowledgedRequest(agentId, request.delivery))
+              (running.startedBackgroundWork && this.#acknowledgedRequest(agentId, deliveries, request.delivery))
             )
               kept.push(request);
           if (kept.length > 0)
@@ -5351,7 +5353,8 @@ export class TurnLifecycle {
       this.#mailbox.hasAgentReplyOrRequestFromTurnTo(agentId, turnId, recipientAgentId, requestIds) ||
       (result.text === undefined && this.#mailbox.hasRequestFromTurn(agentId, turnId)) ||
       this.#mailbox.steeredIntoOtherWork(delivery.id) ||
-      (this.#mailbox.hasReplyFrom(agentId, messageId) && !this.#followsReply(agentId, turnId, messageId, result))
+      (this.#mailbox.hasReplyFrom(agentId, messageId) &&
+        !(comesOnlyFrom(turnDeliveries, recipientAgentId) && this.#followsReply(agentId, turnId, messageId, result)))
     );
   }
 
@@ -5364,9 +5367,12 @@ export class TurnLifecycle {
     };
   }
 
-  #acknowledgedRequest(agentId: string, delivery: QueueDelivery): boolean {
+  #acknowledgedRequest(agentId: string, turnDeliveries: readonly DeliveryContext[], delivery: QueueDelivery): boolean {
     return (
+      delivery.sender.kind === "agent" &&
       teammateRequest(delivery) &&
+      comesOnlyFrom(turnDeliveries, delivery.sender.agentId) &&
+      !this.#mailbox.workingTaskHolds(agentId, delivery.messageId) &&
       !this.#mailbox.steeredIntoOtherWork(delivery.id) &&
       this.#mailbox.repliesFrom(agentId, delivery.messageId).at(-1)?.final === true
     );
@@ -5452,17 +5458,17 @@ export class TurnLifecycle {
     );
     const turnRequestIds = new Set(deliveries.map(({ delivery }) => delivery.messageId));
     for (const requestId of requestIds) {
+      if (this.#mailbox.workingTaskHolds(agentId, requestId, finishedTaskIds)) continue;
       const requesterId = this.#mailbox.requestSenderAgentId(requestId);
       if (
-        !requesterId ||
-        !this.#store.has(requesterId) ||
-        this.#mailbox.hasTaskAnswer(agentId, requestId) ||
-        this.#mailbox.repliesFrom(agentId, requestId).some((reply) => reply.text.includes(text.trim())) ||
-        this.#mailbox.hasAgentMessageFromTurnTo(agentId, turnId, requesterId, turnRequestIds) ||
-        this.#mailbox.workingTaskHolds(agentId, requestId, finishedTaskIds)
+        requesterId &&
+        this.#store.has(requesterId) &&
+        !this.#mailbox.hasTaskAnswer(agentId, requestId) &&
+        !this.#mailbox.repliesFrom(agentId, requestId).some((reply) => reply.text.includes(text.trim())) &&
+        !this.#mailbox.hasAgentMessageFromTurnTo(agentId, turnId, requesterId, turnRequestIds)
       )
-        continue;
-      yield* this.#sendResult(agentId, turnId, requestId, requesterId, text);
+        yield* this.#sendResult(agentId, turnId, requestId, requesterId, text);
+      yield* this.#mailbox.endTaskHold(agentId, requestId).pipe(toTurnOperationFailed);
     }
   });
 
