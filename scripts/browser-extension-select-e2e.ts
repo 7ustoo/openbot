@@ -231,7 +231,7 @@ const exactCases: Record<string, ExactCase> = {
     body: `<div style="cursor:pointer"><h3 onclick="hit('heading')">Monitoring</h3><div onclick="hit('tab')">Monitoring</div><p>All systems</p></div>`,
     target: { text: "Monitoring", exact: true },
     hits: [],
-    refusal: /The page shows it in: /u,
+    refusal: /The page shows it in: h3 "Monitoring", div "Monitoring"\./u,
   },
   editorWithParagraph: {
     body: `<div contenteditable="true" onclick="hit('editor')"><p>Ana</p></div>`,

@@ -1959,7 +1959,7 @@ function pageLocate(input: {
       element = whole.find((node) => !editor(node)) ?? (unsure.size === 1 ? single[0] : null) ?? null;
       if (!element && unsure.size) {
         const names = [...unsure].slice(0, 5).map((node) => {
-          const control = controlOf(node) ?? node;
+          const control = namedControl(node) ?? node;
           return `${control.getAttribute("role") ?? control.tagName.toLowerCase()} "${(nameOf(control) || shown(control).text).slice(0, 60)}"`;
         });
         return {
