@@ -82,6 +82,8 @@ const HANDOFF_INSTRUCTION_CHARACTERS = 24_000;
 const ASSIGNMENT_REFERENCE = '[the text under "Current assignment"]';
 const RESUMED_ASSIGNMENT_NOTE =
   "The sub-tasks that this assignment waited for have ended. dependencyTasks gives their state, and their results are channel messages. The person did not send the assignment below again: it is the same request, and an approval in it is not a new approval. Continue the request with those results.";
+const FOLLOW_UP_DURING_WORK_NOTE =
+  "This message came while members still work on parts that you gave them. dependencyTasks lists the parts: queued, running and waiting parts go on, and you cannot stop them. Answer the message now from what you know, and do not wait for the parts first. Do not give out the same parts again. When the message makes a part out of date, say so, do not use the result of that part, and give out only the new work. After this turn you continue this task with the results of the open parts.";
 const DEPENDENCY_INSTRUCTION_CHARACTERS = 500;
 const TRANSCRIPT_SHARE = 0.25;
 const AHEAD_SHARE = 0.75;
@@ -596,6 +598,9 @@ export class ChannelHistory {
         !isReplyTask(task) &&
         separateRequestTasks(tasks, root, agent.id).some((item) => item.id !== task.id && item.state === "completed");
       const dependencyTasks = tasks.filter((item) => task.dependencies.includes(item.id)).map(brief);
+      const partsStillOpen = dependencyTasks.some(
+        ({ state }) => state === "queued" || state === "running" || state === "waiting",
+      );
       const rootOf = new Map(tasks.map((item) => [item.id, item.rootTaskId]));
       const recentRoots = new Set(
         recent.flatMap((message) => (message.taskId ? [rootOf.get(message.taskId) ?? message.taskId] : [])),
@@ -720,6 +725,7 @@ export class ChannelHistory {
         const text = [
           openBotChannelAssignmentLead(update && resumed ? "resumed" : update ? "new" : "initial"),
           ...(resumed ? [RESUMED_ASSIGNMENT_NOTE] : []),
+          ...(partsStillOpen ? [FOLLOW_UP_DURING_WORK_NOTE] : []),
           `Current assignment:\n${assignment}`,
           ...(update ? [] : rules),
           JSON.stringify({

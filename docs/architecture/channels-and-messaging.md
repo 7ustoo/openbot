@@ -407,6 +407,17 @@ A follow-up from a person that continues a task sets the count of its root
 task to 0, as **Continue** does, so the agents get eight new assignments for the changed request (#27349).
 A handoff or a routine request does not change the count.
 
+A follow-up to a task keeps the child tasks that still work (`workKeptByFollowUp`, #28880). Before, it paused
+them all, the owner answered, and its task completed with no result from them. The owner answers in a new
+turn while they work. That turn starts with open `dependencies` and can go over the "Agents at once" limit by
+one turn, because the members can hold every place until they end (`#answersFollowUp`). The packet says which
+parts go on. `awaitedTaskIds` holds only the parts that had ended when the turn started, so the task then
+goes back to `waiting`, and the owner continues when the open parts end. `channel_result` accepts the answer
+in that turn, but not while a part that the same request gave out is open. After a correction, the owner gives
+out the new work; only a person can stop an old part. A paused or failed child, and a child that waits for one,
+is paused with "The parent request changed." as before, so the task does not wait for it. **Continue** on a
+stopped task still starts its children first.
+
 An agent can also give work to a channel from another conversation, such as its direct chat with
 the user. `list_channels` lists the open channels with their lead and members.
 `send_to_channel` posts one request (`ChannelService.handoff`): a complete brief, optional

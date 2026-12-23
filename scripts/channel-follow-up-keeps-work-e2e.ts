@@ -1,0 +1,398 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import type { AgentSummary, ChannelTask } from "@openbot/contracts/ipc";
+import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
+import { Effect } from "effect";
+import { ChannelImages } from "../src/backend/channel-images";
+import { ChannelService } from "../src/backend/channel-service";
+import { runCauseEffect } from "../src/backend/effect-boundary";
+import { MailboxStore } from "../src/backend/mailbox-store";
+import { OpenBotDatabase } from "../src/backend/openbot-database";
+
+const OUT = resolve(import.meta.dirname, "../.openbot-build/channel-follow-up-keeps-work-e2e");
+const PERSON = { id: "member-e2e", name: "Owner" };
+const WAIT_MS = 10_000;
+const STATUS = "What is the status?";
+const OPEN_PARTS_NOTE = "This message came while members still work on parts that you gave them.";
+const RESUMED_NOTE = "The sub-tasks that this assignment waited for have ended.";
+const PARENT_CHANGED = "The parent request changed.";
+
+const agent = (id: string, name: string): AgentSummary => ({
+  id,
+  name,
+  title: "",
+  description: "",
+  notifications: false,
+  provider: "codex",
+  model: "gpt-5.5",
+  reasoningEffort: "medium",
+  threadId: null,
+  workspacePath: "/workspace",
+  preview: "",
+  updatedAt: null,
+  avatarSeed: id,
+  avatarHue: null,
+  avatarUrl: null,
+});
+const lead = agent("agent-lead", "Lead");
+const ana = agent("agent-ana", "Ana");
+const ben = agent("agent-ben", "Ben");
+const agents = [lead, ana, ben];
+
+async function until<T>(read: () => T | undefined, what: string): Promise<T> {
+  const deadline = Date.now() + WAIT_MS;
+  for (;;) {
+    const value = read();
+    if (value !== undefined) return value;
+    if (Date.now() > deadline) throw new Error(`Timed out: ${what}`);
+    await new Promise((done) => setImmediate(done));
+  }
+}
+
+async function openChannel() {
+  const directory = await mkdtemp(join(tmpdir(), "openbot-channel-follow-up-work-"));
+  const database = new OpenBotDatabase(directory);
+  await Effect.runPromise(database.initialize());
+  const mailbox = new MailboxStore(directory, join(directory, "shared"), database);
+  const channelId = randomUUID();
+  const interrupted: string[] = [];
+  const steered: string[] = [];
+  let routingAnswer = "";
+  let leadBusy = false;
+  let steers = false;
+  const connect = () =>
+    new ChannelService(database, mailbox, new ChannelImages(join(directory, "channel-images")), {
+      agents: () => agents,
+      generate: () => Effect.sync(() => routingAnswer),
+      schedule: () => {},
+      interrupt: (agentId) => Effect.sync(() => void interrupted.push(agentId)),
+      busy: (agentId) => leadBusy && agentId === lead.id,
+      steer: (_agentId, _threadId, _turnId, _messageId, text) =>
+        Effect.sync(() => {
+          if (!steers) return "rejected";
+          steered.push(text);
+          return "accepted";
+        }),
+      changed: () => {},
+      error: (error) => {
+        throw error;
+      },
+    });
+  let service = connect();
+
+  const send = (text: string, options: { recipientAgentId?: string; replyToMessageId?: string } = {}) =>
+    runCauseEffect(
+      service.command(
+        {
+          type: "send",
+          operationId: randomUUID(),
+          channelId,
+          text,
+          recipientAgentId: options.recipientAgentId ?? null,
+          replyToMessageId: options.replyToMessageId ?? null,
+          attachmentDraftIds: [],
+        },
+        PERSON,
+      ),
+    );
+  const control = (type: "stop" | "resume", taskId: string) =>
+    runCauseEffect(
+      service.command({ type, operationId: randomUUID(), channelId, taskId, recipientAgentId: null }, PERSON),
+    );
+  const task = (taskId: string): ChannelTask => {
+    const found = service.store.tasks(channelId).find((item) => item.id === taskId);
+    assert.ok(found, "The task is gone.");
+    return found;
+  };
+  const waitingStart = (member: AgentSummary) =>
+    service.store
+      .assignments(channelId)
+      .find(
+        (item) =>
+          item.agentId === member.id &&
+          item.deliveryId !== null &&
+          item.turnId === null &&
+          (item.state === "starting" || item.state === "queued"),
+      );
+  const start = async (member: AgentSummary) => {
+    const assignment = await until(() => waitingStart(member), `a turn of ${member.name}`);
+    const { deliveryId, taskId } = assignment;
+    assert.ok(deliveryId);
+    const delivery = mailbox.getDelivery(deliveryId);
+    assert.ok(delivery);
+    const packet = await runCauseEffect(service.prepare(delivery));
+    assert.ok(packet);
+    const turnId = randomUUID();
+    await Effect.runPromise(mailbox.markStarting(deliveryId));
+    await Effect.runPromise(mailbox.markRunning(deliveryId, turnId));
+    await runCauseEffect(service.accepted(deliveryId, packet.threadId, turnId));
+    const call = async (name: string, args: DynamicRecord) => {
+      const answer = await runCauseEffect(service.tool(channelId, member.id, turnId, randomUUID(), name, args));
+      assert.ok(isDynamicRecord(answer));
+      return answer;
+    };
+    const assign = async (to: AgentSummary, text: string) => {
+      const answer = await call("channel_assign", {
+        recipientAgentId: to.id,
+        task: text,
+        expectedResult: "A short text.",
+        sourceMessageIds: [task(taskId).requestMessageId],
+      });
+      assert.equal(answer.accepted, true, `The part "${text}" was refused.`);
+      return String(answer.taskId);
+    };
+    const end = async (result?: string) => {
+      if (result !== undefined)
+        assert.equal((await call("channel_result", { text: result })).accepted, true, `"${result}" was refused.`);
+      await Effect.runPromise(mailbox.markTerminal(deliveryId, "completed"));
+      service.event({
+        type: "turn-completed",
+        agentId: member.id,
+        threadId: packet.threadId,
+        turnId,
+        status: "completed",
+      });
+      await until(
+        () =>
+          service.store
+            .assignments(channelId)
+            .find((item) => item.id === assignment.id && item.state !== "running" && item.state !== "starting"),
+        `the end of a turn of ${member.name}`,
+      );
+    };
+    return { text: packet.text, taskId, call, assign, end };
+  };
+
+  await runCauseEffect(
+    service.command(
+      {
+        type: "save",
+        operationId: randomUUID(),
+        channelId,
+        draft: {
+          name: "Team",
+          title: "Prepare the report",
+          instructions: "",
+          members: agents.map((item) => ({ agentId: item.id })),
+          leadAgentId: lead.id,
+        },
+      },
+      PERSON,
+    ),
+  );
+  await send("Prepare the report with Ana and Ben.", { recipientAgentId: lead.id });
+  const first = await start(lead);
+  const rootId = first.taskId;
+  const requestId = task(rootId).requestMessageId;
+
+  return {
+    rootId,
+    first,
+    interrupted,
+    steered,
+    task,
+    start,
+    control,
+    starts: (member: AgentSummary) => waitingStart(member) !== undefined,
+    reply: (text: string) => send(text, { replyToMessageId: requestId }),
+    routed: (text: string) => {
+      routingAnswer = JSON.stringify({ taskId: rootId });
+      return send(text);
+    },
+    waits: () => service.taskWaits(channelId, service.store.tasks(channelId)).map(({ reason }) => reason),
+    holdLead: () => {
+      leadBusy = true;
+    },
+    steerTurns: () => {
+      steers = true;
+    },
+    restart: async () => {
+      await Effect.runPromise(service.stop());
+      leadBusy = false;
+      service = connect();
+      await runCauseEffect(service.wake());
+    },
+    shows: (text: string) =>
+      service.store.messages(channelId, undefined, 100).some((item) => item.message.text === text),
+    close: async () => {
+      await Effect.runPromise(service.stop());
+      database.close();
+      await rm(directory, { recursive: true, force: true });
+    },
+  };
+}
+
+type Channel = Awaited<ReturnType<typeof openChannel>>;
+
+async function twoParts(channel: Channel) {
+  const anaTaskId = await channel.first.assign(ana, "Write the text.");
+  const benTaskId = await channel.first.assign(ben, "Check the numbers.");
+  await channel.first.end();
+  return { anaTaskId, benTaskId, anaTurn: await channel.start(ana), benTurn: await channel.start(ben) };
+}
+
+async function finish(channel: Channel, results: readonly string[]) {
+  const last = await channel.start(lead);
+  assert.equal(last.taskId, channel.rootId);
+  assert.ok(last.text.includes(RESUMED_NOTE), "The lead does not know that the parts ended.");
+  assert.equal(last.text.includes(OPEN_PARTS_NOTE), false, "The last turn says that parts are open.");
+  for (const result of results) assert.ok(last.text.includes(result), `The lead did not get "${result}".`);
+  await last.end("The report is ready.");
+  assert.equal(channel.task(channel.rootId).state, "completed");
+}
+
+const answersWhileTwoMembersWork = (ask: "reply" | "routed") => async (channel: Channel) => {
+  const { anaTaskId, benTaskId, anaTurn, benTurn } = await twoParts(channel);
+  await channel[ask](STATUS);
+  const answer = await channel.start(lead);
+  assert.equal(answer.taskId, channel.rootId);
+  assert.ok(answer.text.includes(OPEN_PARTS_NOTE), "The lead does not know that the parts go on.");
+  assert.deepEqual(channel.interrupted, [], "The follow-up stopped a member.");
+  assert.equal(channel.task(anaTaskId).state, "running");
+  assert.equal(channel.task(benTaskId).state, "running");
+  await answer.end("Ana and Ben still work.");
+  assert.ok(channel.shows("Ana and Ben still work."), "The answer does not show.");
+  assert.equal(channel.task(channel.rootId).state, "waiting");
+  await anaTurn.end("The text is written.");
+  assert.equal(channel.task(channel.rootId).state, "waiting");
+  assert.equal(channel.starts(lead), false, "The lead started before the last part ended.");
+  await benTurn.end("The numbers are correct.");
+  await finish(channel, ["The numbers are correct."]);
+};
+
+const cases: Record<string, (channel: Channel) => Promise<void>> = {
+  directStatusQuestion: answersWhileTwoMembersWork("reply"),
+  routedStatusQuestion: answersWhileTwoMembersWork("routed"),
+  partEndsDuringTheAnswer: async (channel) => {
+    const { anaTurn, benTurn } = await twoParts(channel);
+    await anaTurn.end("The text is written.");
+    await channel.reply(STATUS);
+    const answer = await channel.start(lead);
+    await benTurn.end("The numbers are correct.");
+    await answer.end("Ben still works.");
+    await finish(channel, ["The numbers are correct."]);
+  },
+  correctionGivesNewWork: async (channel) => {
+    const { anaTurn, benTurn } = await twoParts(channel);
+    await channel.reply("Instead, write it in French.");
+    const answer = await channel.start(lead);
+    const newTaskId = await answer.assign(ana, "Write the text in French.");
+    const early = await answer.call("channel_result", { text: "Done." });
+    assert.equal(early.accepted, false, "A result came before the new part ended.");
+    await answer.end();
+    await anaTurn.end("The English text.");
+    await benTurn.end("The numbers are correct.");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+    const again = await channel.start(ana);
+    assert.equal(again.taskId, newTaskId);
+    await again.end("Le texte.");
+    await finish(channel, ["Le texte."]);
+  },
+  secondFollowUp: async (channel) => {
+    const { anaTurn, benTurn } = await twoParts(channel);
+    for (const text of ["Ana and Ben work.", "Ana and Ben work on."]) {
+      await channel.reply(STATUS);
+      await (await channel.start(lead)).end(text);
+      assert.equal(channel.task(channel.rootId).state, "waiting");
+    }
+    await anaTurn.end("The text is written.");
+    await benTurn.end("The numbers are correct.");
+    await finish(channel, ["The text is written."]);
+  },
+  stopOnePartAfterTheAnswer: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Both work.");
+    await channel.control("stop", benTaskId);
+    assert.deepEqual(channel.interrupted, [ben.id]);
+    await anaTurn.end("The text is written.");
+    assert.equal(channel.task(benTaskId).state, "paused");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+  },
+  stoppedPartDoesNotHoldTheTask: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.control("stop", benTaskId);
+    await anaTurn.end("The text is written.");
+    await channel.reply("Go without the numbers.");
+    const answer = await channel.start(lead);
+    assert.equal(answer.text.includes(OPEN_PARTS_NOTE), false, "The packet says that a stopped part goes on.");
+    assert.equal(channel.task(benTaskId).error, PARENT_CHANGED);
+    await answer.end("The report has no numbers.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+  },
+  stoppedPartBesideRunningPart: async (channel) => {
+    const { benTaskId, anaTurn } = await twoParts(channel);
+    await channel.control("stop", benTaskId);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Ana still works.");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+    await anaTurn.end("The text is written.");
+    await finish(channel, ["The text is written."]);
+  },
+  continueStillWaitsForTheParts: async (channel) => {
+    const { anaTaskId, benTaskId } = await twoParts(channel);
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Both work.");
+    await channel.control("stop", channel.rootId);
+    assert.equal(channel.task(anaTaskId).state, "paused");
+    await channel.control("resume", channel.rootId);
+    assert.equal(channel.task(benTaskId).state, "queued");
+    assert.equal(channel.task(channel.rootId).state, "queued");
+    assert.equal(channel.starts(lead), false, "Continue started the lead before its parts ended.");
+  },
+  steeredFollowUp: async (channel) => {
+    const anaTaskId = await channel.first.assign(ana, "Write the text.");
+    const anaTurn = await channel.start(ana);
+    channel.steerTurns();
+    await channel.reply(STATUS);
+    const [text] = channel.steered;
+    assert.ok(text?.includes(OPEN_PARTS_NOTE), "The running lead does not know that the part goes on.");
+    assert.deepEqual(channel.interrupted, []);
+    await channel.first.end("Ana still works.");
+    assert.equal(channel.task(anaTaskId).state, "running");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+    await anaTurn.end("The text is written.");
+    const last = await channel.start(lead);
+    assert.ok(last.text.includes("The text is written."));
+    await last.end("The report is ready.");
+    assert.equal(channel.task(channel.rootId).state, "completed");
+  },
+  restartBeforeTheAnswer: async (channel) => {
+    const { anaTaskId } = await twoParts(channel);
+    channel.holdLead();
+    await channel.reply(STATUS);
+    assert.equal(channel.task(channel.rootId).state, "queued");
+    assert.deepEqual(channel.waits(), ["agent-working"]);
+    await channel.restart();
+    const answer = await channel.start(lead);
+    assert.ok(answer.text.includes(OPEN_PARTS_NOTE));
+    await answer.end("Both work.");
+    assert.equal(channel.task(anaTaskId).state, "running");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+  },
+};
+
+const only = process.argv.slice(2);
+const selected = Object.entries(cases).filter(([name]) => only.length === 0 || only.includes(name));
+const results = await Promise.all(
+  selected.map(async ([name, run]) => {
+    const channel = await openChannel();
+    try {
+      await run(channel);
+      return { name, passed: true };
+    } catch (error) {
+      return { name, passed: false, failure: error instanceof Error ? (error.stack ?? error.message) : String(error) };
+    } finally {
+      await channel.close();
+    }
+  }),
+);
+const report = { passed: results.length > 0 && results.every(({ passed }) => passed), results };
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+process.exitCode = report.passed ? 0 : 1;

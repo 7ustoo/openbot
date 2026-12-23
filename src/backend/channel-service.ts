@@ -963,11 +963,13 @@ export class ChannelService {
         const repliedMember = author?.kind === "agent" && eligible.includes(author.id) ? author.id : null;
         const heldReply = (item: ChannelTask) =>
           !referenced && isReplyTask(item) && heldSubtasks.some((task) => task.id === item.id);
+        const workAfterFollowUp = new Map(continued.map((item) => [item.id, workKeptByFollowUp(allTasks, item)]));
+        const keptIds = new Set([...workAfterFollowUp.values()].flatMap((work) => [...work.taskIds]));
         const resumed = continued.map(
           (item, index): ChannelTask => ({
             ...item,
             retry: undefined,
-            dependencies: [],
+            dependencies: workAfterFollowUp.get(item.id)?.dependencies ?? [],
             requestMessageId: heldReply(item) ? item.requestMessageId : id,
             expectedResult: isReplyTask(item) && !heldReply(item) ? TASK_EXPECTED_RESULT : item.expectedResult,
             sourceMessageIds: [...item.sourceMessageIds.slice(-30), id],
@@ -986,7 +988,9 @@ export class ChannelService {
         const message = this.message(current.id, task.id, { kind: "member", id: actor.id, name: actor.name }, text, id);
         message.message.replyToMessageId = replyToMessageId;
         if (committed !== null) message.message.attachments = committed.attachments;
-        const affected = continued.flatMap((item) => descendants(allTasks, item.id));
+        const affected = continued
+          .flatMap((item) => descendants(allTasks, item.id))
+          .filter((item) => !keptIds.has(item.id));
         const activeIds = new Set(continued.map(({ id }) => id));
         const tasks = [task, ...others];
         const changes: ChannelTask[] = [];
@@ -1284,6 +1288,11 @@ export class ChannelService {
   ): boolean {
     const root = tasks.get(task.rootTaskId);
     if (stopped(root)) return true;
+    const waitsForParts = task.dependencies.some((id) => {
+      const dependency = tasks.get(id);
+      return !dependency || !settled(dependency);
+    });
+    const answersFollowUp = waitsForParts && this.#answersFollowUp(task);
     return (
       assignments.some(
         (assignment) =>
@@ -1291,12 +1300,22 @@ export class ChannelService {
           (assignment.agentId === task.ownerAgentId && assignment.channelId === task.channelId),
       ) ||
       (task.ownerAgentId !== null && this.#agentAtChannelLimit(task.ownerAgentId, assignments)) ||
-      this.#channelFull(task.channelId, assignments) ||
-      task.dependencies.some((id) => {
-        const dependency = tasks.get(id);
-        return !dependency || !settled(dependency);
-      })
+      (!answersFollowUp && (waitsForParts || this.#channelFull(task.channelId, assignments)))
     );
+  }
+
+  #answersFollowUp(task: ChannelTask): boolean {
+    const { channelId, requestMessageId, sourceMessageIds } = task;
+    if (sourceMessageIds.length < 2 || sourceMessageIds.at(-1) !== requestMessageId) return false;
+    if (this.store.message(channelId, requestMessageId)?.taskId !== task.id) return false;
+    return !this.store
+      .assignments(channelId)
+      .some(
+        (assignment) =>
+          assignment.taskId === task.id &&
+          assignment.requestMessageId === requestMessageId &&
+          assignment.state === "completed",
+      );
   }
 
   #channelFull(channelId: string, assignments: readonly ChannelAssignment[]): boolean {
@@ -1763,7 +1782,8 @@ export class ChannelService {
                 )
               : null;
             const channelTasks = channelResult(yield* Effect.result(channelSync(() => this.store.tasks(channelId))));
-            const affected = descendants(channelTasks, existing.id);
+            const kept = workKeptByFollowUp(channelTasks, existing);
+            const affected = descendants(channelTasks, existing.id).filter((item) => !kept.taskIds.has(item.id));
             const freshBudget = requestPerson(source) !== null;
             channelResult(
               yield* Effect.result(
@@ -1787,7 +1807,7 @@ export class ChannelService {
                         requestMessageId: task.requestMessageId,
                         attachmentDraftIds: task.attachmentDraftIds,
                         sourceMessageIds: [...existing.sourceMessageIds.slice(-30), task.requestMessageId],
-                        dependencies: [],
+                        dependencies: kept.dependencies,
                         state: "queued",
                         revision: existing.revision + 1,
                         error: null,
@@ -1982,7 +2002,10 @@ export class ChannelService {
         state: "starting",
         throughSequence: 0,
         summaryVersion: 0,
-        awaitedTaskIds: [...task.dependencies],
+        awaitedTaskIds: task.dependencies.filter((id) => {
+          const dependency = allTasks.get(id);
+          return dependency !== undefined && settled(dependency);
+        }),
         pendingRevision: null,
         pendingOutcome: null,
       };
@@ -2251,7 +2274,8 @@ export class ChannelService {
         const held = heldStarts.get(task.id);
         return held ? [held] : [];
       }
-      if (task.dependencies.some((id) => !dependencySettled(id))) return [];
+      const waitsForParts = task.dependencies.some((id) => !dependencySettled(id));
+      if (waitsForParts && !this.#answersFollowUp(task)) return [];
       if (assignments.some((assignment) => assignment.agentId === agentId)) {
         const here = this.store.get(channelId);
         return [{ taskId: task.id, agentId, reason: "agent-busy", channelId: here.id, channelName: here.name }];
@@ -2270,7 +2294,7 @@ export class ChannelService {
             channelName: busyIn.channel.name,
           },
         ];
-      if (assignments.length >= parallelLimit)
+      if (!waitsForParts && assignments.length >= parallelLimit)
         return [
           {
             taskId: task.id,
@@ -3754,11 +3778,17 @@ export class ChannelService {
       if (yield* channelSync(() => this.store.message(channelId, resultId))) return { accepted: true };
       if (!isString(args.text) || !args.text.trim() || args.text.length > 100_000)
         return yield* channelFailure(new Error("Provide a task result."));
-      const unanswered = tasks.find(
-        (item) =>
-          task.dependencies.includes(item.id) &&
-          item.state !== "cancelled" &&
-          (!settled(item) || !assignment.awaitedTaskIds.includes(item.id)),
+      const givenForThisRequest = (item: ChannelTask) =>
+        item.requestMessageId === task.requestMessageId ||
+        this.store.message(channelId, item.requestMessageId)?.message.turnId === turnId;
+      const unanswered = yield* channelSync(() =>
+        tasks.find(
+          (item) =>
+            task.dependencies.includes(item.id) &&
+            item.state !== "cancelled" &&
+            (!settled(item) || !assignment.awaitedTaskIds.includes(item.id)) &&
+            givenForThisRequest(item),
+        ),
       );
       if (unanswered) {
         const name = this.memberName(unanswered.ownerAgentId ?? "");
@@ -4687,6 +4717,29 @@ function releasedParent(tasks: readonly ChannelTask[], task: ChannelTask, state:
   )
     return [];
   return [{ ...parent, state: "queued", revision: parent.revision + 1 }];
+}
+
+function stillWorks(tasks: readonly ChannelTask[], task: ChannelTask): boolean {
+  if (settled(task) || task.state === "running") return true;
+  if (task.state !== "queued" && task.state !== "waiting") return false;
+  return task.dependencies.every((id) => {
+    const dependency = tasks.find((item) => item.id === id);
+    return dependency !== undefined && stillWorks(tasks, dependency);
+  });
+}
+
+function workKeptByFollowUp(
+  tasks: readonly ChannelTask[],
+  task: ChannelTask,
+): { taskIds: ReadonlySet<string>; dependencies: string[] } {
+  const parts = tasks.filter(
+    (item) => item.parentTaskId === task.id && task.dependencies.includes(item.id) && stillWorks(tasks, item),
+  );
+  const open = parts.filter((item) => !settled(item));
+  return {
+    taskIds: new Set(open.flatMap((item) => descendants(tasks, item.id).map(({ id }) => id))),
+    dependencies: open.length ? parts.map(({ id }) => id) : [],
+  };
 }
 
 function lateResultId(assignment: ChannelAssignment, turnId: string): string {
