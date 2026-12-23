@@ -113,6 +113,38 @@ async function runTurn(threadId, turnId, input) {
     endChild(threadId, turnId, "child-t", "RESULT_T after the turn.", "completed");
     return;
   }
+  if (["RESULT_V", "RESULT_W", "RESULT_X"].some((name) => seen(name))) return finish(threadId, turnId, "Reported.");
+  if (seen("IN_FLIGHT_CASE")) {
+    await startLinkedChild(threadId, turnId, "child-v");
+    write({ method: "item/completed", params: { threadId: "child-v", turnId: "child-v-turn", item: { type: "agentMessage", id: "v-answer", text: "RESULT_V after the request started." } } });
+    write({ method: "turn/completed", params: { threadId: "child-v", turn: { id: "child-v-turn", status: "completed" } } });
+    await step(100);
+    usage();
+    write({ method: "item/started", params: { threadId, turnId, item: answerItem("answer-", "") } });
+    activity(threadId, turnId, "child-v", "completed");
+    await step(50);
+    write({ method: "item/completed", params: { threadId, turnId, item: answerItem("answer-", "The final text.") } });
+    usage();
+    write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
+    return;
+  }
+  if (seen("EARLY_END_CASE")) {
+    const child = { threadId: "child-x", turnId: "child-x-turn" };
+    write({ method: "turn/started", params: { threadId: "child-x", turn: { id: "child-x-turn", status: "inProgress" } } });
+    write({ method: "item/completed", params: { ...child, item: { type: "agentMessage", id: "x-answer", text: "RESULT_X before the link." } } });
+    write({ method: "turn/completed", params: { threadId: "child-x", turn: { id: "child-x-turn", status: "completed" } } });
+    await step(100);
+    activity(threadId, turnId, "child-x", "started");
+    activity(threadId, turnId, "child-x", "completed");
+    finish(threadId, turnId, "One subagent runs.");
+    return;
+  }
+  if (seen("CUT_CASE")) {
+    await startLinkedChild(threadId, turnId, "child-w");
+    endChild(threadId, turnId, "child-w", "RESULT_W before the process ended.", "completed");
+    await step(200);
+    process.exit(1);
+  }
   if (seen("RESULT_U")) return finish(threadId, turnId, "Reported.");
   if (seen("FAILED_CASE")) {
     await startLinkedChild(threadId, turnId, "child-u");
@@ -293,6 +325,9 @@ interface Report {
   reportsAfterEndedStop?: number;
   reportsOfDeliveredAnswer?: number;
   reportsAfterFailedTurn?: number;
+  reportsOfInFlightAnswer?: number;
+  reportsAfterCutTurn?: number;
+  reportsOfEarlyEnd?: number;
   finalTextReport?: {
     reports: number;
     hasBoth: boolean;
@@ -510,6 +545,18 @@ try {
   await waitFor("the report after a failed turn", () => reportsWith("RESULT_U") > 0 && idle());
   report.reportsAfterFailedTurn = reportsWith("RESULT_U");
 
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "IN_FLIGHT_CASE" }));
+  await waitFor("the report of an in-flight answer", () => reportsWith("RESULT_V") > 0 && idle());
+  report.reportsOfInFlightAnswer = reportsWith("RESULT_V");
+
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "EARLY_END_CASE" }));
+  await waitFor("the report of an early end", () => reportsWith("RESULT_X") > 0 && idle());
+  report.reportsOfEarlyEnd = reportsWith("RESULT_X");
+
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "CUT_CASE" }));
+  await waitFor("the report after a cut turn", () => reportsWith("RESULT_W") > 0 && idle());
+  report.reportsAfterCutTurn = reportsWith("RESULT_W");
+
   hiddenAgentId = (
     await runCauseEffect(
       store.createAgent({ name: "Hidden", description: "Not for members.", avatarSeed: "hidden", avatarHue: null }),
@@ -555,6 +602,9 @@ try {
     report.reportsAfterEndedStop === 0 &&
     report.reportsOfDeliveredAnswer === 0 &&
     report.reportsAfterFailedTurn === 1 &&
+    report.reportsOfInFlightAnswer === 1 &&
+    report.reportsAfterCutTurn === 1 &&
+    report.reportsOfEarlyEnd === 1 &&
     JSON.stringify(report.finalTextReport) ===
       JSON.stringify({
         reports: 1,
@@ -563,11 +613,11 @@ try {
         requesterIds: [MEMBER.id],
         listsHidden: false,
       }) &&
-    report.reportMarkers === 7 &&
+    report.reportMarkers === 10 &&
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, one report after a failed turn, and one masked report with the member limits for a subagent that ended during the final text.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, one report after a failed turn, of an answer that came after the last request, of a subagent that ended before OpenBot knew its chat, and after a turn that the Codex process cut, and one masked report with the member limits for a subagent that ended during the final text.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {
