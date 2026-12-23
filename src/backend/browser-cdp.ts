@@ -337,7 +337,8 @@ const SAVE_TYPED_TEXT_FUNCTION = `function() {
 const SELECT_ALL_SHORTCUT = process.platform === "darwin" ? "Meta+a" : "Control+a";
 const FLAT_TEXT = "(text) => String(text).replace(/[\\s\\u200b-\\u200d\\u2060\\ufeff]/g, '')";
 const EDITING_HOST_TEXT_FUNCTION = `function() {
-  if ('value' in this || !this.isContentEditable || this.parentElement?.isContentEditable) return null;
+  if ('value' in this || !this.isContentEditable) return null;
+  for (let around = this.parentElement; around; around = around.parentElement) if (around.isContentEditable) return null;
   return this.textContent;
 }`;
 const SELECT_ALL_SCOPE_FUNCTION = `function() {

@@ -3106,7 +3106,7 @@ const MODEL_EDITOR_SCRIPT = `(() => {
   const params = new URL(location.href).searchParams;
   const select = params.get('select');
   const outer = document.createElement('div');
-  outer.innerHTML = '<p>Page text outside the editor</p><div id="model" contenteditable="true" role="textbox" aria-label="Model editor"></div><div contenteditable="true"><div id="inner" role="textbox" aria-label="Inner part" tabindex="0">inner old</div></div>';
+  outer.innerHTML = '<p>Page text outside the editor</p><div id="model" contenteditable="true" role="textbox" aria-label="Model editor"></div><div contenteditable="true"><div id="inner" role="textbox" aria-label="Inner part" tabindex="0">inner old</div></div><div contenteditable="true"><p id="around">Text around the picture</p><div contenteditable="false"><div id="caption" contenteditable="true" role="textbox" aria-label="Caption">old caption</div></div><p>Text after the picture</p></div>';
   document.body.append(outer);
   const host = document.querySelector('#model');
   let text = 'old item';
@@ -3194,6 +3194,15 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
       expectError: "Nothing was typed",
       expectText: "inner old",
     },
+    {
+      name: "caption field in a fixed part of a larger editor: only the caption is replaced",
+      select: "model",
+      target: "Caption",
+      submit: false,
+      expectSuccess: true,
+      expectError: "",
+      expectText: "new item",
+    },
   ]) {
     const { tab, contents } = await openTabWithContents(
       browser,
@@ -3213,7 +3222,8 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
       });
       const observed = await contents.executeJavaScript(
         `({
-          text: ${target === "Inner part" ? "document.querySelector('#inner').textContent" : "globalThis.modelText()"},
+          text: ${target === "Model editor" ? "globalThis.modelText()" : `document.querySelector('[aria-label="${target}"]').textContent`},
+          around: document.querySelector('#around').textContent,
           keys: globalThis.pageKeys,
           submitted: globalThis.modelSubmitted,
           page: document.querySelector('p').textContent,
@@ -3227,6 +3237,7 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
         observed.text === expectText &&
         observed.submitted === (expectSuccess && submit) &&
         observed.page === "Page text outside the editor" &&
+        observed.around === "Text around the picture" &&
         observed.keys.includes(SELECT_ALL_MODIFIER) === (target === "Model editor");
       cases.push({ name, passed, detail: { success: result.success, error, observed } });
     } finally {
