@@ -48,8 +48,12 @@ export interface ActivityStoreDeps {
   turnRuntimes: Map<string, TurnRuntime>;
 }
 
+function channelActivityPrefix(agentId: string): string {
+  return `${agentId}:hold:`;
+}
+
 function channelActivityId(agentId: string, channelId: string): string {
-  return `${agentId}:hold:${channelId}`;
+  return `${channelActivityPrefix(agentId)}${channelId}`;
 }
 
 export function createActivityStore(deps: ActivityStoreDeps) {
@@ -70,7 +74,10 @@ export function createActivityStore(deps: ActivityStoreDeps) {
   });
   const ownChannelWork = createMemo(() => {
     if (deps.props.activeTurnId) return null;
-    return heldByOwnChannelWork() ?? deps.props.channelWork ?? null;
+    const hold = heldByOwnChannelWork();
+    if (hold) return hold;
+    const mainChatWaitsForBackgroundWork = deps.props.backgroundWorkSince?.(null) !== undefined;
+    return mainChatWaitsForBackgroundWork ? null : (deps.props.channelWork ?? null);
   });
   const mainChatActivityId = createMemo(() => {
     const agentId = deps.props.agent?.id;
@@ -153,6 +160,10 @@ export function createActivityStore(deps: ActivityStoreDeps) {
   const activeStepActivity = createMemo((): AgentStepActivity | null => {
     if (deps.props.prompt || deps.props.approval || deps.props.browserTakeover || ownChannelWork()) return null;
     return agentStepActivity(deps.props.activityKind);
+  });
+  const mainChatActivityShown = createMemo(() => {
+    const shown = renderedAgentActivity();
+    return shown !== null && !shown.activityId.startsWith(channelActivityPrefix(shown.agent?.id ?? ""));
   });
   const agentActivity = createMemo<"Working" | null>(() => (mainChatActivityId() ? "Working" : null));
   const runningTurnRuntime = createMemo<TurnRuntime | null>(() => {
@@ -367,6 +378,7 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     activeStepActivity,
     thinkingAfterStep,
     agentActivity,
+    mainChatActivityShown,
     activityLabel,
     runningTurnRuntime,
     providerSilentMinutes,
