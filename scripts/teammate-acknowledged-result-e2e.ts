@@ -53,7 +53,11 @@ const NO_TASK_RESULT = [
   "Unblock: Check what is done, then finish the rest yourself or send the teammate a narrower request.",
 ].join(NL);
 
-type Step = { reply: string } | { tool: string; input?: { name: string } } | { task: string } | { say: string };
+type Step =
+  | { reply: string; lateStep?: string }
+  | { tool: string; input?: { name: string } | { code: string } }
+  | { task: string }
+  | { say: string };
 
 interface Case {
   name: string;
@@ -160,6 +164,55 @@ const CASES: Case[] = [
     name: "background-turn-before-task-result",
     steps: [{ reply: ACK }, { tool: BACKGROUND_TOOL }, { task: "TASK-WORK" }, { say: "Started." }],
     later: { tool: true, say: "The tests passed." },
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "late-code-step-carries-result",
+    steps: [{ reply: FULL_RESULT, lateStep: "execute" }, { say: "Sent." }],
+    replies: [FULL_RESULT],
+  },
+  {
+    name: "late-wrapped-step-carries-result",
+    steps: [{ reply: FULL_RESULT, lateStep: "openbot-tool_call: tool_call" }, { say: "Sent." }],
+    replies: [FULL_RESULT],
+  },
+  {
+    name: "result-then-bookkeeping-code",
+    steps: [
+      { reply: FULL_RESULT },
+      {
+        tool: "execute",
+        input: { code: 'return await tools.openbot.tool_call({ name: "openbot.remember", arguments: {} })' },
+      },
+      { tool: "execute", input: { code: 'return await tools.openbot.tool_search({ query: "memory" })' } },
+      { say: "Sent." },
+    ],
+    replies: [FULL_RESULT],
+  },
+  {
+    name: "late-code-acknowledgement-then-work",
+    steps: [
+      { reply: ACK, lateStep: "execute" },
+      {
+        tool: "execute",
+        input: { code: 'return await tools.openbot.tool_call({ name: "openbot_browser.open", arguments: {} })' },
+      },
+      { say: RESULT },
+    ],
+    replies: [ACK, RESULT],
+  },
+  {
+    name: "code-that-saves-and-works",
+    steps: [
+      { reply: ACK },
+      {
+        tool: "execute",
+        input: {
+          code: 'await tools.openbot.remember({ text: "Sums" }); return await tools.github.search({ q: "sum" })',
+        },
+      },
+      { say: RESULT },
+    ],
     replies: [ACK, RESULT],
   },
   {
@@ -283,6 +336,16 @@ async function runSteps(message, sessionId, steps, latest) {
     await settle();
     if (step.reply)
       await callTool(sessionId, "openbot.send_message", { recipientAgentIds: [after(latest, 'recipientAgentIds ["')], text: step.reply, replyToMessageId: after(latest, 'replyToMessageId "'), expectsReply: false });
+    if (step.lateStep) {
+      await settle();
+      const toolCallId = "late-" + process.pid + "-" + ++tools;
+      const args = { recipientAgentIds: [after(latest, 'recipientAgentIds ["')], text: step.reply, replyToMessageId: after(latest, 'replyToMessageId "'), expectsReply: false };
+      const rawInput = step.lateStep === "execute"
+        ? { code: "return await tools.openbot.tool_call({ name: \\"openbot.send_message\\", arguments: " + JSON.stringify(args) + " })" }
+        : { arguments: args };
+      update(sessionId, { sessionUpdate: "tool_call", toolCallId, title: step.lateStep, kind: "other", status: "in_progress", rawInput });
+      update(sessionId, { sessionUpdate: "tool_call_update", toolCallId, status: "completed" });
+    }
     if (step.task) await callTool(sessionId, "openbot.start_task", { title: step.task, brief: step.task });
     if (step.tool) {
       const toolCallId = "tool-" + process.pid + "-" + ++tools;

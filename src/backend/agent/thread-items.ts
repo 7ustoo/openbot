@@ -652,7 +652,32 @@ function titledOpenBotTool(item: ThreadItem): string | null {
   return (getString(input, "name") ?? getString(input, "tool") ?? "").replace(/^openbot[._]/u, "");
 }
 
+function openBotCallsInCode(code: string): string[] {
+  const direct = [...code.matchAll(/\btools\.([\w$]+)\.([\w$]+)/gu)].map((match) => `${match[1]}.${match[2]}`);
+  const named = [...code.matchAll(/["'`]((?:openbot|openbot_browser)\.[a-z_]+)["'`]/gu)].map((match) => match[1] ?? "");
+  const bridged = direct.filter((name) => name === "openbot.tool_call").length;
+  if (bridged > named.length) return [];
+  return [...direct.filter((name) => name !== "openbot.tool_call"), ...named];
+}
+
+function runsOnlyBookkeepingCode(item: ThreadItem): boolean {
+  if (item.type !== "toolCall" || getString(item, "name") !== "execute") return false;
+  const calls = openBotCallsInCode(getString(getRecord(item, "arguments"), "code") ?? "");
+  return (
+    calls.length > 0 &&
+    calls.every((name) => {
+      const tool = name.startsWith("openbot.") ? name.slice("openbot.".length) : "";
+      return BOOKKEEPING_OPENBOT_TOOLS.has(tool) || TOOL_LOADING_NAMES.has(tool);
+    })
+  );
+}
+
+function carriesReply(item: ThreadItem): boolean {
+  return JSON.stringify(item.arguments ?? null).includes("replyToMessageId");
+}
+
 export function isBookkeepingTool(item: ThreadItem): boolean {
+  if (carriesReply(item) || runsOnlyBookkeepingCode(item)) return true;
   const openBot = openBotTool(item) ?? titledOpenBotTool(item);
   if (isToolLoading(item, openBot)) return true;
   if (openBot !== null && BOOKKEEPING_OPENBOT_TOOLS.has(openBot)) return true;
