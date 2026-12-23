@@ -72,6 +72,12 @@ export const AUTO_RESULT_KEY_PREFIX = "auto-result:";
 export const CHANNEL_RETURN_KEY_PREFIX = "channel-request-result:";
 export const SKIPPABLE_TASK_REPORT_KEY_PREFIX = "skippable-task-report:";
 export const SHOWN_TASK_REPORT_KEY_PREFIX = "shown-task-report:";
+export const TASK_REPORT_KEY_PREFIX = "task-report:";
+const TASK_REPORT_KEY_PREFIXES = [
+  TASK_REPORT_KEY_PREFIX,
+  SHOWN_TASK_REPORT_KEY_PREFIX,
+  SKIPPABLE_TASK_REPORT_KEY_PREFIX,
+];
 const RESTARTED_RESULT_KEY_PREFIX = "restarted-result:";
 const RESTARTED_TURN_KEY_PREFIX = "restarted-turn:";
 const WELCOME_PENDING_STATUSES: ReadonlySet<QueueDeliveryStatus> = new Set(["queued", "starting", "running"]);
@@ -92,6 +98,11 @@ export interface TurnTrace {
   routineDeliveryIds: string[];
   personAsked: boolean;
   untraced: boolean;
+}
+
+export interface TurnLinks {
+  continuedTurns(turnId: string): readonly string[];
+  handoffTurn(requestMessageId: string): string | null;
 }
 
 export interface MessagingMergeInput {
@@ -2810,7 +2821,7 @@ export class MailboxStore {
     return this.turnTrace(agentId, turnId).origins.length > 0;
   }
 
-  turnTrace(agentId: string, turnId: string): TurnTrace {
+  turnTrace(agentId: string, turnId: string, links?: TurnLinks, runs = true): TurnTrace {
     const sourceTurnIds = this.#sourceTurnIds();
     const messages = this.#messagesById();
     const seen = new Set<string>();
@@ -2841,15 +2852,29 @@ export class MailboxStore {
         else if (message.sender.kind === "routine") trace.routineDeliveryIds.push(delivery.id);
         else if (message.sender.kind === "user") trace.personAsked ||= message.channelId === undefined;
         else {
-          const sourceTurn = sourceTurnIds.get(message.id);
-          if (sourceTurn === undefined) trace.untraced = true;
+          const handoffTurn = message.replyToMessageId ? links?.handoffTurn(message.replyToMessageId) : null;
+          const sourceTurn = sourceTurnIds.get(message.id) ?? (links ? this.#taskMessageTurn(message.id) : undefined);
+          if (handoffTurn) collect(agent, handoffTurn, false);
+          else if (sourceTurn === undefined) trace.untraced = true;
           else collect(message.sender.agentId, sourceTurn, false);
         }
       }
-      if (!found) trace.untraced = true;
+      const continuedTurns = links?.continuedTurns(turn) ?? [];
+      for (const continued of continuedTurns) collect(agent, continued, false);
+      if (!found && continuedTurns.length === 0) trace.untraced = true;
     };
-    collect(agentId, turnId, true);
+    collect(agentId, turnId, runs);
     return trace;
+  }
+
+  #taskMessageTurn(messageId: string): string | undefined {
+    for (const [key, keyMessageId] of Object.entries(this.#state.idempotency)) {
+      if (keyMessageId !== messageId) continue;
+      const reportPrefix = TASK_REPORT_KEY_PREFIXES.find((prefix) => key.startsWith(prefix));
+      const turnId = reportPrefix ? key.slice(reportPrefix.length) : taskMessageKeyTurn(key);
+      if (turnId) return turnId;
+    }
+    return undefined;
   }
 
   findDeliveriesByTurn(agentId: string, turnId: string): DeliveryContext[] {
@@ -5448,6 +5473,22 @@ function sameIdempotencyMark(left: IdempotencyMark, right: IdempotencyMark): boo
 function sourceTurnIdOfKey(key: string): string | undefined {
   const parts = key.split(":");
   return parts.length >= 3 ? parts.at(-2) : undefined;
+}
+
+export function taskMessageKey(
+  kind: "start-task" | "message-task",
+  agentId: string,
+  call: { turnId: string; callId: string },
+): string {
+  const hash = createHash("sha256")
+    .update(JSON.stringify([agentId, call.turnId, call.callId]))
+    .digest("hex");
+  return `${kind}:${hash}@${encodeURIComponent(call.turnId)}`;
+}
+
+function taskMessageKeyTurn(key: string): string | undefined {
+  const turnId = /^(?:start-task|message-task):[0-9a-f]+@(.+)$/.exec(key)?.[1];
+  return turnId === undefined ? undefined : decodeURIComponent(turnId);
 }
 
 function isTaskRequest(message: StoredMessage): message is TaskRequestMessage {

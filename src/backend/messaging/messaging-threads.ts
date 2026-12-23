@@ -574,7 +574,7 @@ export class MessagingThreads {
         sourceText("status.agent.messagingPost", {
           place: yield* this.#placeName(outbound, record.connectionId, call.place),
           workspace: `${record.workspaceName} (${PLATFORM_NAMES[record.platform]})`,
-          text: redactPostText(
+          post: redactPostText(
             [call.text, ...files.map((file) => file.name), ...call.embeds.flatMap(embedTexts)]
               .filter((part): part is string => Boolean(part))
               .join("\n"),

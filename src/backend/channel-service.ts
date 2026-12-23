@@ -3591,6 +3591,20 @@ export class ChannelService {
     };
   });
 
+  readonly handoffSource = Effect.fn("ChannelService.handoffSource")(function* (
+    this: ChannelService,
+    channelId: string,
+    agentId: string,
+    turnId: string,
+  ) {
+    const { task, tasks } = yield* this.#runningTask(channelId, agentId, turnId);
+    const root = tasks.find((item) => item.id === task.rootTaskId);
+    const request = root ? yield* channelSync(() => this.store.message(channelId, root.requestMessageId)) : null;
+    const senderAgentId = request && channelHandoffSenderAgentId(request);
+    const senderTurnId = request && this.handoffTurnId(request.id);
+    return senderAgentId && senderTurnId ? { agentId: senderAgentId, turnId: senderTurnId } : null;
+  });
+
   readonly tool = Effect.fn("ChannelService.tool")(function* (
     this: ChannelService,
     channelId: string,

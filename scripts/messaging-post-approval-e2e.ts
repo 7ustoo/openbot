@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
+import { localizeSourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import type { MessagingCredentials } from "../src/backend/messaging/messaging-service";
@@ -53,10 +55,16 @@ process.stdout.on("error", (error) => {
 });
 const log = (entry) => appendFileSync(LOG, JSON.stringify(entry) + "\\n");
 const write = (message) => process.stdout.write(JSON.stringify(message) + "\\n");
+const endings = new Map();
 const finish = (threadId, turnId) => {
-  const item = { type: "agentMessage", id: "message-" + turnId, text: "Done.", phase: "final_answer" };
+  const { text = "Done.", wake } = endings.get(turnId) ?? {};
+  const item = { type: "agentMessage", id: "message-" + turnId, text, phase: "final_answer" };
   write({ method: "item/completed", params: { threadId, turnId, item } });
   write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
+  if (!wake) return;
+  const wakeId = "turn-" + (++turns);
+  write({ method: "turn/started", params: { threadId, turn: { id: wakeId }, unprompted: true, continues: [turnId] } });
+  setTimeout(() => runCall(threadId, wakeId, wake), 300);
 };
 const runCall = (threadId, turnId, text) => {
   const steps = [...text.matchAll(/<<ARGS([\\s\\S]*?)ARGS>>|<<PACKED([A-Za-z0-9_-]+)PACKED>>|${HOLD_MARK}(?: again)?/g)].map(
@@ -69,7 +77,8 @@ const runCall = (threadId, turnId, text) => {
   if (step.startsWith(${JSON.stringify(HOLD_MARK)})) return;
   const id = "tool-" + turnId;
   waiting.set(id, { threadId, turnId });
-  const { __tool, ...args } = JSON.parse(step);
+  const { __tool, __answer, __wake, ...args } = JSON.parse(step);
+  endings.set(turnId, { text: __answer, wake: __wake });
   write({
     id,
     method: "item/tool/call",
@@ -354,6 +363,11 @@ interface ToolArgs {
   text?: string;
   embeds?: { image: { url: string } }[];
   recipientAgentIds?: string[];
+  title?: string;
+  brief?: string;
+  channelId?: string;
+  __answer?: string;
+  __wake?: string;
 }
 
 const callText = (tool: string, args: ToolArgs) =>
@@ -526,6 +540,83 @@ try {
   await runCauseEffect(agents.respondToApproval({ requestId: imageCard.requestId, decision: "decline" }));
   await imageCall.result;
   await imageCall.done();
+
+  const postStep = (text: string, ending: Pick<ToolArgs, "__answer" | "__wake"> = {}) =>
+    packedCallText("messaging_post", { ...post(text), ...ending });
+  const postsWithNoCard = async (name: string, updates: string[], start: () => Promise<unknown>) => {
+    const cards = approvals.length;
+    await start();
+    await waitFor(name, () => approvals.length > cards || updates.every((update) => slackPosts.includes(update)));
+    pass(name, approvals.length === cards, JSON.stringify({ cards: approvals.slice(cards), slackPosts }));
+    await Promise.all([settled(), idle(editor.id)]);
+  };
+  const waitsForCard = async (name: string, update: string, start: () => Promise<unknown>) => {
+    const cards = approvals.length;
+    await start();
+    const card = await waitFor(name, () => approvals[cards] ?? (slackPosts.includes(update) && { reason: null }));
+    pass(name, card.reason?.includes(update) === true && !slackPosts.includes(update), JSON.stringify(slackPosts));
+    if ("requestId" in card)
+      await runCauseEffect(agents.respondToApproval({ requestId: card.requestId, decision: "decline" }));
+    await Promise.all([settled(), idle(editor.id)]);
+    return card.reason ?? "";
+  };
+  const ask = (text: string) => runCauseEffect(agents.sendMessage({ agentId: planner.id, text }, PERSON));
+  const channelId = randomUUID();
+  await runCauseEffect(
+    agents.channels.command(
+      {
+        type: "save",
+        operationId: randomUUID(),
+        channelId,
+        draft: {
+          name: "updates",
+          title: "",
+          instructions: "",
+          members: [{ agentId: editor.id }],
+          leadAgentId: editor.id,
+        },
+      },
+      PERSON,
+    ),
+  );
+  const listPlaces = { connection: record.connectionId };
+  const inTask = (first: string, second: string) =>
+    callText("start_task", { title: "Digest", brief: postStep(first, { __answer: postStep(second) }) });
+  const inWake = (update: string) => callText("messaging_list_places", { ...listPlaces, __wake: postStep(update) });
+  const inChannel = (first: string, second: string) =>
+    callText("send_to_channel", { channelId, text: postStep(first, { __answer: postStep(second) }) });
+
+  await postsWithNoCard(
+    "A task that a routine started, and the turn that gets its report, post with no card",
+    ["Routine task update", "Routine report update"],
+    () => runRoutine(planner.id, "Digest", inTask("Routine task update", "Routine report update")),
+  );
+  await postsWithNoCard("A turn that wakes up after a routine run posts with no card", ["Routine wake update"], () =>
+    runRoutine(planner.id, "Wake", inWake("Routine wake update")),
+  );
+  await postsWithNoCard(
+    "A channel that a routine asked, and the turn that gets its result, post with no card",
+    ["Routine channel update", "Routine result update"],
+    () => runRoutine(planner.id, "Channel", inChannel("Routine channel update", "Routine result update")),
+  );
+  await waitsForCard("A task that a person asked for shows the card", "Asked task update", () =>
+    ask(callText("start_task", { title: "Asked digest", brief: postStep("Asked task update") })),
+  );
+  await waitsForCard("A turn that wakes up after a person's request shows the card", "Asked wake update", () =>
+    ask(inWake("Asked wake update")),
+  );
+  await waitsForCard("A channel that a person asked through an agent shows the card", "Asked channel update", () =>
+    ask(callText("send_to_channel", { channelId, text: postStep("Asked channel update") })),
+  );
+  const lines = "First line\n\n- Second line";
+  const longReason = await waitsForCard("A post with more than one line shows the card", lines, () =>
+    ask(postStep(lines)),
+  );
+  pass(
+    "The card of a post with more than one line is translated",
+    localizeSourceText(longReason, "de") === `In #general in Acme (Slack) posten:\n${lines}`,
+    localizeSourceText(longReason, "de"),
+  );
 
   report.passed = true;
 } catch (error) {

@@ -2269,6 +2269,10 @@ export class TurnLifecycle {
     return { requests, turns: [...turns] };
   }
 
+  selfStartedOrigins(turnId: string): readonly string[] {
+    return this.#selfStartedOrigins.get(turnId) ?? [];
+  }
+
   #noteSelfStartedOrigins(turnId: string, origins: readonly string[]): void {
     this.#selfStartedOrigins.delete(turnId);
     if (origins.length === 0) return;

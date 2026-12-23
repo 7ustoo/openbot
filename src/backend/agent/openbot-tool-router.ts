@@ -139,7 +139,13 @@ import {
   gmailSentOutput,
   sendGmailDraft,
 } from "../gmail-drafts";
-import { cleanReplyReference, type MailboxStore, type TeammateRequestSender } from "../mailbox-store";
+import {
+  cleanReplyReference,
+  type MailboxStore,
+  type TeammateRequestSender,
+  type TurnLinks,
+  type TurnTrace,
+} from "../mailbox-store";
 import type { McpOperationError } from "../mcp-effects";
 import { agentMcpServers, codexDeferredMcpServers, openCodeMcpServers } from "../mcp-provider-shapes";
 import { type MessagingThreads, PLATFORM_NAMES } from "../messaging/messaging-threads";
@@ -414,6 +420,10 @@ const VAULT_ITEM_TOOLS: ReadonlySet<string> = new Set([
   "delete_vault_item",
 ]);
 
+function postNeedsPerson({ personAsked, origins, routineDeliveryIds }: TurnTrace): boolean {
+  return personAsked || (origins.length === 0 && routineDeliveryIds.length === 0);
+}
+
 function lowerCaseColor(color: string): AvatarColor {
   return `#${color.slice(1).toLowerCase()}`;
 }
@@ -651,6 +661,7 @@ export interface OpenBotToolRouterHooks {
   storedActivity(): ReadonlyMap<string, number>;
   turnUnfinished(turnId: string): boolean;
   startedTask(turnId: string): void;
+  selfStartedOrigins(turnId: string): readonly string[];
   requestNoUpdate(
     agentId: string,
     threadId: string,
@@ -4472,15 +4483,20 @@ export class OpenBotToolRouter {
     executionThreadId: string,
   ) {
     if (this.#messaging.store.linkForThread(executionThreadId)) return false;
-    const { personAsked, origins, routineDeliveryIds } = this.#mailbox.turnTrace(agentId, turnId);
-    if (personAsked) return true;
-    if (origins.length > 0 || routineDeliveryIds.length > 0) return false;
+    const links: TurnLinks = {
+      continuedTurns: (id) => this.#hooks.selfStartedOrigins(id),
+      handoffTurn: (requestMessageId) => this.#channels.handoffTurnId(requestMessageId),
+    };
     const channelId = this.#channels.store.channelForThread(executionThreadId);
-    if (!channelId) return true;
+    if (!channelId) return postNeedsPerson(this.#mailbox.turnTrace(agentId, turnId, links));
     const routineRun = yield* this.#channels
       .routineRunPart(channelId, agentId, turnId)
       .pipe(Effect.catch(() => Effect.succeed(null)));
-    return routineRun === null;
+    if (routineRun) return false;
+    const source = yield* this.#channels
+      .handoffSource(channelId, agentId, turnId)
+      .pipe(Effect.catch(() => Effect.succeed(null)));
+    return !source || postNeedsPerson(this.#mailbox.turnTrace(source.agentId, source.turnId, links, false));
   });
 
   #requestedByPerson(agentId: string, turnId: string, threadId: string): boolean {
