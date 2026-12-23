@@ -15,7 +15,7 @@ import { Effect, Option, Result, Schema } from "effect";
 import { readLimitedBody } from "../limited-body";
 import type { LiveVoiceOwner, LiveVoiceRelayed, LiveVoiceReply } from "./live-voice";
 import { openBotVoicePersonality } from "./openbot-personality";
-import { requestWords, SentSpeech } from "./sent-speech";
+import { isMostlyFrom, requestWords, SentSpeech } from "./sent-speech";
 
 const GEMINI_LIVE_MODEL = "gemini-4-live";
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com";
@@ -98,6 +98,7 @@ interface GeminiSession {
   readonly owner: LiveVoiceOwner | null;
   readonly calls: Set<string>;
   readonly sentSpeech: SentSpeech;
+  answer: string | null;
 }
 
 interface PendingAsk {
@@ -191,6 +192,7 @@ export class GeminiLiveVoice {
       owner,
       calls: new Set(),
       sentSpeech: new SentSpeech(),
+      answer: null,
     };
     this.#sessions.set(session.id, session);
     return { sessionId: session.id, token, setup: JSON.stringify({ setup }) } satisfies GeminiLiveSession;
@@ -217,14 +219,17 @@ export class GeminiLiveVoice {
       same.callIds.push(input.callId);
       return;
     }
-    const agentFinished = ![...this.#asks].some((ask) => ask.session === session);
+    const { answer } = session;
     const pending: PendingAsk = { session, callIds: [input.callId], deliveryId: null, words };
     this.#asks.add(pending);
     const heard = heardLines(input.heard);
     const said = heard.flatMap((line) => (line.role === "user" ? [line.text] : [])).join("\n");
     const repeats = session.sentSpeech.send(
       request,
-      heard.map((line) => ({ ...line, fromAnswer: agentFinished && line.role === "assistant" })),
+      heard.map((line) => ({
+        ...line,
+        fromAnswer: line.role === "assistant" && answer !== null && isMostlyFrom(line.text, answer),
+      })),
     );
     const sent = yield* this.#hooks
       .send(
@@ -276,6 +281,7 @@ export class GeminiLiveVoice {
 
   #answer(session: GeminiSession, callIds: readonly string[], reply: LiveVoiceReply): void {
     if (!this.#sessions.has(session.id)) return;
+    session.answer = reply.text;
     const text = toolText({ ...reply, text: this.#hooks.redact(reply.text) }).slice(0, ANSWER_LIMIT);
     for (const callId of callIds)
       this.#hooks.emit(

@@ -35,7 +35,7 @@ import {
   stopToolless,
   toollessConfig,
 } from "./profile-generation";
-import { type LiveVoiceRepeat, requestWords, SentSpeech } from "./sent-speech";
+import { isMostlyFrom, type LiveVoiceRepeat, requestWords, SentSpeech } from "./sent-speech";
 
 const ANSWER_TIMEOUT_MS = 20_000;
 const CHATGPT_RELAY_MODEL = {
@@ -243,7 +243,7 @@ interface LiveSession {
   threadId: string | null;
   readonly heard: { readonly userLines: number; readonly line: HeardLine }[];
   readonly agentSpeech: { readonly words: string; isAnswer: boolean }[];
-  summarizesAnswer: boolean;
+  longAnswer: string | null;
   assistantLine: number | null;
   userLine: OpenUserLine | null;
   userLines: number;
@@ -312,7 +312,7 @@ export class LiveVoice {
       threadId: null,
       heard: [],
       agentSpeech: [],
-      summarizesAnswer: false,
+      longAnswer: null,
       assistantLine: null,
       userLine: null,
       userLines: 0,
@@ -722,7 +722,7 @@ export class LiveVoice {
             Effect.match({
               onSuccess: () => {
                 if (line.label === "Long answer") {
-                  session.summarizesAnswer = true;
+                  session.longAnswer = text;
                   return;
                 }
                 session.agentSpeech.push({ words: requestWords(text), isAnswer: line.label !== undefined });
@@ -889,8 +889,9 @@ function trackTranscript(session: LiveSession, role: LiveVoiceLine["role"], fina
     const spoken = requestWords(words);
     const index = role === "assistant" ? session.agentSpeech.findIndex((speech) => speech.words === spoken) : -1;
     const speech = session.agentSpeech[index];
-    const summarizes = role === "assistant" && !speech && session.summarizesAnswer;
-    if (summarizes) session.summarizesAnswer = false;
+    const summarizes =
+      role === "assistant" && !speech && session.longAnswer !== null && isMostlyFrom(words, session.longAnswer);
+    if (summarizes) session.longAnswer = null;
     if (index >= 0) session.agentSpeech.splice(0, index + 1);
     const at = session.heard.findLastIndex((entry) =>
       role === "assistant" ? entry.userLines <= userLines : entry.userLines < userLines,

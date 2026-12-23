@@ -867,6 +867,14 @@ try {
   assert.match(afterLateWords, EARLIER_TASKS);
   assert.match(afterLateWords, REPEATED_WORDS, "The late words of the request before can be in the call.");
 
+  server.userSays("Sweep the yard.");
+  await server.speechAfter(() => server.handoff("late-second-task", "Wash the car."));
+  server.userSays("Wash the car now.");
+  server.voiceSays("Mm-hm.");
+  server.userSays("And lock the gate.");
+  await server.speechAfter(() => server.handoff("after-late-second-task", "And lock the gate."));
+  assert.match(agentPrompt(delivered.at(-1)), REPEATED_WORDS, "Words of a different task do not hide late words.");
+
   server.userSays("Make a table for Leeds.");
   server.voiceSays("Mm-hm.");
   await server.speechAfter(() => server.handoff("late-last-words", "Send the draft to Anna."));
@@ -1076,15 +1084,19 @@ try {
     answer = longAnswer;
     completed("taxes");
   });
-  server.voiceSays("The taxes are done.");
+  server.voiceSays("Okay, one moment.");
+  assert.match(await deliver("boat-early", "Sell the boat."), REPEATED_REQUEST, "The voice did not say the answer.");
+  server.userSays("Can you call the bank and close the garage?");
+  await deliver("bank", "Call the bank.");
+  server.voiceSays("The taxes are at the tax office.");
   answer = null;
   assert.doesNotMatch(
-    await deliver("boat", "Sell the boat."),
+    await deliver("garage", "Close the garage."),
     REPEATED_REQUEST,
     "The summary of a long answer is an answer.",
   );
-  answer = { success: true, text: "The boat is sold.", turnId: "boat" };
-  assert.equal(await server.speechAfter(queueChanged), "The boat is sold.");
+  answer = { success: true, text: "The garage is closed.", turnId: "garage" };
+  assert.equal(await server.speechAfter(queueChanged), "The garage is closed.");
   deliveryTurn = "agent-turn";
 
   busy = true;

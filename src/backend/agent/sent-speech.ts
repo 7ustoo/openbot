@@ -19,6 +19,12 @@ export function saysMoreThan(text: string, other: string): boolean {
     .some((word) => !said.includes(word));
 }
 
+export function isMostlyFrom(text: string, source: string): boolean {
+  const known = requestWords(source);
+  const words = requestWords(text).split(" ");
+  return words.filter((word) => known.includes(word)).length * 2 > words.length;
+}
+
 export class SentSpeech {
   #userLines: string[] = [];
   #requests: string[] = [];
@@ -32,7 +38,7 @@ export class SentSpeech {
     const newLines = heard.filter((line) => line.role === "user").map((line) => line.text);
     const part = this.#isSentPart(request, newLines);
     const repeat = part ? "sent-part" : this.#startsWithLateWords(heard) ? "late-words" : null;
-    const awaitsWords = !part && heard.at(-1)?.role !== "user" && saysMoreThan(request, newLines.at(-1) ?? "");
+    const awaitsWords = !part && newLines.every((line) => saysMoreThan(request, line));
     this.#awaitsWordsOf = awaitsWords ? request : null;
     this.#userLines.push(...newLines);
     this.#requests.push(request);
