@@ -616,9 +616,9 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   the computer has no route now, or when a tunnel starts or ends, it closes the idle session, and the turn resumes
   it on a new connection. A message sent before the new network is up is then answered when it is up. A
   session with a turn, a subagent or background work stays open. An added network card does not close a
-  session. The check asks the system for its route with a UDP `connect`, which sends no packet. Windows compares
-  only the list of IPv4 addresses, so it does not see a VPN that starts. OpenBot also does not see a change of
-  only the IPv6 address, a new network that gives the same local address, or a change during a turn.
+  session. The check asks the system for its route with a UDP `connect`, which sends no packet
+  and causes no Windows firewall question. OpenBot does not see a change of only the IPv6 address, a new network
+  that gives the same local address, or a change during a turn.
   `bun scripts/network-change-session-e2e.ts` checks both CLIs on Linux in private network namespaces.
 - Codex keeps the commands of a turn after `turn/interrupt`. So the Stop of a chat turn (`AgentService.interrupt`:
   the Stop button, and a stop from a routine, channel or chat app) and "Stop all agents" also end the commands

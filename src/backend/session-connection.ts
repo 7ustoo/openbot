@@ -34,7 +34,7 @@ const readLocalNetwork = Effect.gen(function* () {
       .filter((entry) => entry.family === "IPv4" && !entry.internal),
   );
   return {
-    outgoing: process.platform === "win32" ? null : yield* outgoingAddress,
+    outgoing: yield* outgoingAddress,
     addresses: new Set(listed.map((entry) => entry.address)),
     tunnels: new Set(listed.filter((entry) => entry.mac === NO_HARDWARE_ADDRESS).map((entry) => entry.address)),
   } satisfies LocalNetwork;
