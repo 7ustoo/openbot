@@ -74,7 +74,7 @@ interface ScreenAskOptions extends DesktopShortcutOptions {
   reportFailure: (reason: ScreenAskFailure) => void;
 }
 
-export type ScreenAskFailure = "permission" | "denied" | "capture" | "monitor" | "send";
+export type ScreenAskFailure = "permission" | "denied" | "capture" | "monitor" | "send" | "window";
 
 interface SelectionWindow {
   window: BrowserWindow;
@@ -94,6 +94,7 @@ interface SelectionWindow {
   confirming: boolean;
   capturing: boolean;
   pendingCompact?: ScreenAskPanelSize | undefined;
+  panelSize?: ScreenAskPanelSize;
   ignoringPointer?: boolean;
   shown: boolean;
   deadline: ReturnType<typeof setTimeout> | undefined;
@@ -204,6 +205,7 @@ export class ScreenAskWindowController {
   #standbyFailed = false;
   #destroyed = false;
   readonly #followed = new WeakSet<BrowserWindow>();
+  #permissionShown = false;
 
   constructor(options: ScreenAskOptions) {
     this.#options = options;
@@ -215,6 +217,10 @@ export class ScreenAskWindowController {
 
   get rendererId(): number | undefined {
     return rendererId(this.#selection);
+  }
+
+  get glideRendererId(): number | undefined {
+    return this.#selection?.session?.kind === "quick" ? rendererId(this.#selection) : undefined;
   }
 
   get waitingRendererId(): number | undefined {
@@ -379,7 +385,7 @@ export class ScreenAskWindowController {
       this.#start(!quick && target && workspace.agentId ? { ...workspace, agentId: target.agentId } : workspace, quick);
     } catch {
       this.close();
-      this.#options.reportFailure("capture");
+      this.#options.reportFailure("window");
     }
   }
 
@@ -399,7 +405,7 @@ export class ScreenAskWindowController {
     if (!resume) this.#waiting = null;
     this.#selection = entry;
     entry.display = display;
-    entry.deadline = setTimeout(() => this.#fail(entry, "capture"), STARTUP_LIMIT_MS);
+    entry.deadline = setTimeout(() => this.#fail(entry, "window"), STARTUP_LIMIT_MS);
     if (quick) {
       const topInset = menuBarHeight(display);
       const { serverId, serverName, modeShortcut, glide } = workspace;
@@ -410,7 +416,8 @@ export class ScreenAskWindowController {
         glide,
       };
       entry.session = { kind: "quick", serverId, workspace: activeWorkspace, includeScreen: false };
-      entry.window.setBounds(glideBounds(display, glide.input === "type" ? "typing" : true), false);
+      entry.panelSize = glide.input === "type" ? "typing" : true;
+      entry.window.setBounds(glideBounds(display, entry.panelSize), false);
       entry.window.setMovable(false);
       if (topInset || resume) keepMenuBarAccessible(entry, cursor.y - entry.window.getBounds().y);
       const launch = { mode: "quick" as const, workspace: activeWorkspace, ...(topInset && { topInset }) };
@@ -433,7 +440,7 @@ export class ScreenAskWindowController {
     const window = createWindow(display.bounds);
     const entry = selectionWindow(window, display);
     this.#watchWindow(window);
-    void loadWindow(window).catch(() => this.#fail(entry, "capture"));
+    void loadWindow(window).catch(() => this.#fail(entry, "window"));
     return entry;
   }
 
@@ -456,12 +463,12 @@ export class ScreenAskWindowController {
       const current = active();
       if (!current) return;
       this.#forget();
-      if (!current.shown) this.#options.reportFailure("capture");
+      if (!current.shown) this.#options.reportFailure("window");
     });
     window.webContents.once("render-process-gone", () => {
       if (this.#closing?.window === window) return this.#discardClosing();
       const current = active() ?? (this.#waiting?.window === window ? this.#waiting : null);
-      if (current) this.#fail(current, "capture");
+      if (current) this.#fail(current, "window");
     });
     window.on("hide", () => {
       if (active()?.session) this.close();
@@ -817,12 +824,13 @@ export class ScreenAskWindowController {
     entry.capturing = true;
     return yield* Effect.acquireUseRelease(
       this.#options.captureDisplay(String(display.id), session.kind === "quick").pipe(
-        Effect.mapError((error) => new Error(error.reason)),
+        Effect.mapError((error) => new Error(this.#captureText(session.kind, error.reason))),
         Effect.interruptible,
       ),
       (image) => {
         if (entry !== this.#selection || entry.session !== session || !window.isVisible())
           return Effect.fail(new Error(sourceText("error.backend.windowUnavailable")));
+        this.#permissionShown = false;
         const current = panelBounds(entry);
         if (
           !isScreenAskImage(image) ||
@@ -853,6 +861,15 @@ export class ScreenAskWindowController {
     );
   }).bind(this);
 
+  #captureText(kind: "area" | "quick", reason: string): string {
+    if (kind !== "quick" || failureReason(reason) !== "permission") return reason;
+    if (!this.#permissionShown) {
+      this.#permissionShown = true;
+      this.#options.reportFailure("permission");
+    }
+    return sourceText("error.agent.screenPermissionForUser");
+  }
+
   setCompact(compact: ScreenAskPanelSize): void {
     const entry = this.#selection;
     if (!entry?.session || !entry.window.isVisible()) throw new Error(sourceText("error.backend.windowUnavailable"));
@@ -863,6 +880,7 @@ export class ScreenAskWindowController {
       return;
     }
     if (entry.session.kind === "quick") {
+      entry.panelSize = compact;
       entry.window.setBounds(glideBounds(entry.display, compact), false);
       return;
     }
@@ -902,12 +920,28 @@ export class ScreenAskWindowController {
 
   displayChanged(displayId: number, changed: readonly string[]): void {
     const entry = this.#selection;
-    if (
-      entry?.session?.kind === "quick" &&
-      (entry.display.id !== displayId || changed.every((metric) => metric === "workArea"))
-    )
-      return;
+    if (entry?.session?.kind === "quick") {
+      if (entry.display.id !== displayId) return;
+      if (changed.every((metric) => metric === "workArea")) {
+        this.#followWorkArea(entry);
+        return;
+      }
+    }
     this.interrupt();
+  }
+
+  #followWorkArea(entry: SelectionWindow): void {
+    const { bounds } = entry.display;
+    const display = this.#options.screen.getDisplayNearestPoint({
+      x: bounds.x + Math.round(bounds.width / 2),
+      y: bounds.y + Math.round(bounds.height / 2),
+    });
+    if (!sameDisplay(display, entry.display)) return;
+    entry.display = display;
+    const size = entry.pendingCompact ?? entry.panelSize;
+    if (size === undefined || entry.window.isDestroyed()) return;
+    if (entry.capturing) entry.pendingCompact = size;
+    else entry.window.setBounds(glideBounds(display, size), false);
   }
 
   interrupt(): void {

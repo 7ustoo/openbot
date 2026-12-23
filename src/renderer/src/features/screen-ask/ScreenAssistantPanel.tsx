@@ -26,6 +26,7 @@ import {
   untrack,
 } from "solid-js";
 import { currentDevicePlatform } from "../../send-shortcut-preference";
+import { announceGlideListening } from "../conversation/stores/glide-listening";
 import { createVoiceConversation } from "../conversation/stores/voice-conversation-store";
 import { useVoiceTalkKey } from "../conversation/voice-talk-key";
 import { ScreenAssistantDrip } from "./ScreenAssistantDrip";
@@ -92,6 +93,9 @@ export function ScreenAssistantPanel(props: {
       return command({ kind: "say", text, voice: true, ...(state.sharing && utteranceId ? { utteranceId } : {}) });
     },
   });
+  const stopListening = untrack(() => props.workspace.glide.input) === "type" ? undefined : announceGlideListening();
+  const microphoneBlocked = () =>
+    currentDevicePlatform() === "darwin" && !state.error && voice.error() === t("composer.voice.blocked");
   const confirmation = () => view()?.confirmation;
   const busy = () => Boolean(view()?.busy || confirmation());
   const placeholder = () => (busy() ? t("agent.screenAsk.live.queue") : t("agent.screenAsk.live.type"));
@@ -198,8 +202,10 @@ export function ScreenAssistantPanel(props: {
     }
   }
   function end() {
+    if (ended) return;
     ended = true;
     voice.dispose();
+    stopListening?.();
   }
   onCleanup(end);
   createEffect(
@@ -233,7 +239,8 @@ export function ScreenAssistantPanel(props: {
   }
   function stopOrClose(event: MouseEvent) {
     const repeatedClick = event.detail > 1;
-    if (stoppable()) void stop();
+    if (state.stopping && !repeatedClick) close();
+    else if (stoppable()) void stop();
     else if (!repeatedClick) close();
   }
   async function startSharing() {
@@ -411,8 +418,8 @@ export function ScreenAssistantPanel(props: {
       if (ended || event.isComposing || event.defaultPrevented) return;
       if (event.key === "Escape") {
         event.preventDefault();
-        if (working()) void stop();
-        else close();
+        if (working() && !state.stopping) void stop();
+        else if (!event.repeat) close();
       }
     };
     window.addEventListener("keydown", key);
@@ -585,9 +592,14 @@ export function ScreenAssistantPanel(props: {
         </Show>
         <Show when={!confirmation() && error()}>
           {(message) => (
-            <p role="alert" class="screen-assistant-error">
+            <div role="alert" class="screen-assistant-error">
               {message()}
-            </p>
+              <Show when={microphoneBlocked()}>
+                <Button variant="outline" size="sm" onClick={() => void port.screenAsk.requestMicrophone().catch(fail)}>
+                  {t("settings.testNotification.openSettings")}
+                </Button>
+              </Show>
+            </div>
           )}
         </Show>
       </div>

@@ -298,6 +298,9 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
         window.once("closed", () => {
           if (ink === window) ink = null;
         });
+        window.webContents.once("render-process-gone", () => {
+          if (ink === window) closeInk();
+        });
         void options
           .loadInk(window)
           .then(() => {

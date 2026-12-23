@@ -430,7 +430,7 @@ import { createLoginItem } from "./login-item";
 import { LogoColorService } from "./logo-color-service";
 import { captureMacDisplay, captureMacFrame } from "./mac-display-capture";
 import type { MacHapticFeedback } from "./mac-haptic-feedback";
-import { macHotkeyHeldByAnotherApp } from "./mac-hotkey-probe";
+import { macHotkeyInUse } from "./mac-hotkey-probe";
 import { restartFromInstalledCopy } from "./mac-installed-copy";
 import { hidePanelFromWindowSwitchers } from "./mac-panel-activation";
 import { MAC_PERMISSION_URLS } from "./mac-permission-urls";
@@ -1555,7 +1555,7 @@ export async function createApplicationServices({
           ),
       }),
   });
-  const desktopShortcuts = { shortcuts: globalShortcut, heldByAnotherApp: macHotkeyHeldByAnotherApp };
+  const desktopShortcuts = { shortcuts: globalShortcut, shortcutInUse: macHotkeyInUse };
   const screenAsk = new ScreenAskWindowController({
     available: windowKind !== null && !hasSeparateAgentDisplay(process.platform),
     onShortcutRecording: (recording) => selectionSpeech.setShortcutSuspended(recording),
@@ -1661,7 +1661,9 @@ export async function createApplicationServices({
                 ? "error.agent.screenCaptureDenied"
                 : reason === "monitor"
                   ? "error.agent.screenCaptureMonitorUnknown"
-                  : "error.agent.screenCaptureFailed",
+                  : reason === "window"
+                    ? "error.backend.windowUnavailable"
+                    : "error.agent.screenCaptureFailed",
         ),
         ...(permission && {
           buttons: [t("settings.testNotification.openSettings"), t("common.cancel")],

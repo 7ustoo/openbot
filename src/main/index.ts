@@ -2226,7 +2226,7 @@ if (!hasSingleInstanceLock) {
           logger.error("Unable to place the agent dock:", toLogValue(error)),
         );
       const interruptSelection = () => built.screenAsk.interrupt();
-      screen.on("display-removed", interruptSelection);
+      screen.on("display-removed", (_event, display) => built.screenAsk.displayChanged(display.id, ["bounds"]));
       screen.on("display-metrics-changed", (_event, display, changed) =>
         built.screenAsk.displayChanged(display.id, changed),
       );

@@ -19,6 +19,7 @@ export interface ScreenAskIpcDependencies {
   screenAsk: Pick<
     ScreenAskWindowController,
     | "rendererId"
+    | "glideRendererId"
     | "waitingRendererId"
     | "closingRendererId"
     | "configure"
@@ -68,6 +69,10 @@ export function screenAskIpcHandlers({
   const fromSelection = (event: IpcMainInvokeEvent) => {
     if (!mainFrame(event) || event.sender.id !== screenAsk.rendererId)
       throw new Error("Expected the screen selection window.");
+  };
+  const fromMainOrGlide = (event: IpcMainInvokeEvent) => {
+    if (!mainFrame(event) || !(mainRendererIds().has(event.sender.id) || event.sender.id === screenAsk.glideRendererId))
+      throw new Error("Expected the main window or Glide.");
   };
   return {
     screenAsk: {
@@ -209,7 +214,7 @@ export function screenAskIpcHandlers({
         return microphone.status();
       }),
       requestMicrophone: eventHandler((event) => {
-        fromMain(event);
+        fromMainOrGlide(event);
         return microphone.request();
       }),
     },

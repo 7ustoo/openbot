@@ -69,6 +69,7 @@ function frame(id: number, embedded = false, url = "openbot-app://app/helper.htm
 function register() {
   const controller = {
     rendererId: PICKER,
+    glideRendererId: undefined,
     waitingRendererId: WAITING,
     closingRendererId: CLOSING,
     configure: vi.fn(() => ({ askScreen: "on", screenMode: "on" }) as const),
@@ -176,7 +177,7 @@ function consentWindow(topInset = 0) {
     createAssistant,
     screen: { getDisplayNearestPoint: () => display, getCursorScreenPoint: () => ({ x: 2, y: 2 }) },
     shortcuts: { register: vi.fn(), unregister: vi.fn(), isRegistered: vi.fn(() => false) },
-    heldByAnotherApp: () => false,
+    shortcutInUse: () => false,
     getMainWindow: () => null,
     presentMainWindow: vi.fn(),
     createWindow: () => picker,
@@ -656,6 +657,11 @@ describe("screen selection access", () => {
     }
     expect(call("microphoneAccess", frame(MAIN))).toBe("granted");
     await expect(call("requestMicrophone", frame(MAIN))).resolves.toBe("granted");
+    const glideCall = bind(Object.assign(controller, { glideRendererId: PICKER }));
+    await expect(glideCall("requestMicrophone", frame(PICKER))).resolves.toBe("granted");
+    for (const sender of [frame(PICKER, true), frame(DOCK), frame(OTHER)])
+      expect(() => glideCall("requestMicrophone", sender)).toThrow();
+    expect(() => glideCall("microphoneAccess", frame(PICKER))).toThrow();
   });
 
   it("only accepts supported global keys and rejects bare typing or accelerator strings", () => {

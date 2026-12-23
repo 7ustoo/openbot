@@ -624,6 +624,11 @@
   user-select: text;
 }
 
+.screen-assistant-error > .ui-button {
+  display: flex;
+  margin-block-start: var(--openbot-space-2);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .screen-assistant-face[data-shaping] > .screen-assistant-glyph > svg {
     animation: assistant-turn 6400ms linear infinite;
