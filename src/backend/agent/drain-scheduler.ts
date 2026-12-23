@@ -24,6 +24,7 @@ import {
   ProviderSessionBusyError,
   ProviderSessionOpenTimedOutError,
   ProviderSettingsConflictError,
+  ProviderSignInUnreachableError,
   ProviderStoppedError,
   ProviderTurnActiveError,
   RetryableSessionSetupError,
@@ -507,7 +508,8 @@ export class DrainScheduler {
     if (
       agent &&
       this.#providers.signInRequired(providerForAgent(agent)) &&
-      this.#waitsForSignIn(this.#mailbox.nextQueued(agentId, taskId)?.delivery)
+      this.#waitsForSignIn(this.#mailbox.nextQueued(agentId, taskId)?.delivery) &&
+      !this.#leavesMoveUp(agentId, agent.model, undefined)
     )
       return "sign-in";
     if (taskId === null && this.#tasks.oneTurnAtATime(agentId) && !(this.#channels?.mayDrain(agentId) ?? true))
@@ -1042,7 +1044,7 @@ export class DrainScheduler {
     let turnMayRun = false;
     let startSaved = false;
     let providerStartFailed = false;
-    let retryScheduled = false;
+    let keepsStartRetry = false;
     let requestedModel: string | null = null;
     let requestedRun: RunAccount | undefined;
     const pickedAt = Date.now();
@@ -1562,12 +1564,17 @@ export class DrainScheduler {
           }
           const recipient = this.#store.get(delivery.recipientAgentId);
           const providerStopped = error instanceof ProviderStoppedError;
+          const signInUnreachable = error instanceof ProviderSignInUnreachableError;
+          const leavesMoveUp = this.#leavesMoveUp(delivery.recipientAgentId, requestedModel, requestedRun);
+          const signInRequired = recipient !== undefined && this.#providers.signInRequired(providerForAgent(recipient));
+          const leavesSignedOutMoveUp = leavesMoveUp && signInRequired;
           const settingsConflict = error instanceof ProviderSettingsConflictError;
           const providerGone = error instanceof ProviderExitedBeforeStartError && !(yield* this.#providerReturns());
           const exitRetries = providerGone ? 0 : 1;
           const retryLimit =
             error instanceof ProviderExitedBeforeStartError ? exitRetries : SESSION_RESUME_TIMEOUT_RETRIES;
           const resumeTimedOut =
+            !leavesSignedOutMoveUp &&
             (providerStopped || settingsConflict || isRequestTimeout(error, "thread/resume")) &&
             this.#mayRetryResume(
               delivery.recipientAgentId,
@@ -1577,7 +1584,7 @@ export class DrainScheduler {
           if (
             error instanceof ProviderTurnActiveError ||
             resumeTimedOut ||
-            (recipient && this.#providers.signInRequired(providerForAgent(recipient)) && this.#waitsForSignIn(delivery))
+            (signInRequired && !leavesSignedOutMoveUp && this.#waitsForSignIn(delivery))
           ) {
             if (
               (error instanceof ProviderTurnActiveError || resumeTimedOut) &&
@@ -1590,6 +1597,7 @@ export class DrainScheduler {
                 this.#hooks.forgetRequeuedProviderExit(item.delivery.id);
             }
             this.#mailboxSync.emitQueue(delivery.recipientAgentId);
+            keepsStartRetry = signInUnreachable;
             if (resumeTimedOut)
               logger.warn(
                 providerStopped
@@ -1605,7 +1613,6 @@ export class DrainScheduler {
           }
           const modelLimited = error instanceof ProviderModelLimitedError;
           const modelNotOffered = error instanceof ProviderModelNotOfferedError;
-          const leavesMoveUp = this.#leavesMoveUp(delivery.recipientAgentId, requestedModel, requestedRun);
           const mayFailOver =
             leavesMoveUp ||
             (!channelDelivery && !messagingDelivery && this.#hooks.mayFailOver(delivery.recipientAgentId));
@@ -1656,19 +1663,23 @@ export class DrainScheduler {
             error instanceof RetryableSessionSetupError &&
             !isPlanLimitDiagnostic(error.message);
           if (
-            (providerStartFailed || sessionOpenTimedOut || sessionSetupFailed) &&
+            (providerStartFailed ||
+              sessionOpenTimedOut ||
+              sessionSetupFailed ||
+              (signInUnreachable && !leavesMoveUp)) &&
+            !leavesSignedOutMoveUp &&
             recipient &&
             batch.length === 1 &&
             this.#mayRetryStart(context, error, laneId)
           ) {
             const provider = providerForAgent(recipient);
             if (this.#startRetry.schedule(delivery.id, delivery.recipientAgentId, provider)) {
-              retryScheduled = true;
+              keepsStartRetry = true;
               for (const item of batch)
                 yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
               this.#mailboxSync.emitQueue(delivery.recipientAgentId);
               logger.warn(
-                sessionOpenTimedOut || sessionSetupFailed
+                sessionOpenTimedOut || sessionSetupFailed || signInUnreachable
                   ? "A routine run waits for its provider to open a session."
                   : "A routine run waits for its provider to start.",
                 {
@@ -1741,13 +1752,14 @@ export class DrainScheduler {
           }
           const detail = this.#hooks.redactMcp(error instanceof Error ? error.message : String(error));
           const threadInUse = isCodexThreadInUse(error);
-          const stoppedKey = providerStopped
-            ? "error.provider.stoppedBeforeStart"
-            : sessionStartTimedOut
-              ? "error.provider.sessionStartTimedOut"
-              : isRequestTimeout(error, "thread/resume")
-                ? "error.provider.sessionResumeTimedOut"
-                : null;
+          const stoppedKey =
+            providerStopped && !signInUnreachable
+              ? "error.provider.stoppedBeforeStart"
+              : sessionStartTimedOut
+                ? "error.provider.sessionStartTimedOut"
+                : isRequestTimeout(error, "thread/resume")
+                  ? "error.provider.sessionResumeTimedOut"
+                  : null;
           const stoppedReason = sessionSetupFailed
             ? error.recoveryMessage
             : stoppedKey && recipient
@@ -1807,7 +1819,7 @@ export class DrainScheduler {
       ),
       Effect.ensuring(
         Effect.gen({ self: this }, function* () {
-          if (!retryScheduled) this.#startRetry.forget(delivery.id);
+          if (!keepsStartRetry) this.#startRetry.forget(delivery.id);
           if (transientRoutineId && !confirmedTurnId && !turnMayRun)
             yield* this.#threads.closeRoutineThread(transientRoutineId);
           releaseRuntimeRefresh();
@@ -2201,6 +2213,7 @@ export class DrainScheduler {
   #startReason(recipient: AgentSummary | undefined, error: unknown): string | null {
     if (isCodexThreadInUse(error)) return sourceText("error.provider.codexThreadInUse");
     if (!recipient || !(error instanceof Error)) return null;
+    if (error instanceof ProviderSignInUnreachableError) return error.message;
     const provider = providerForAgent(recipient);
     const statusText =
       this.#providers.status().providers?.find((status) => status.id === provider)?.message === error.message;
