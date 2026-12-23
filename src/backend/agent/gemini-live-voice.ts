@@ -222,7 +222,7 @@ export class GeminiLiveVoice {
     const sent = yield* this.#hooks
       .send(
         session.agentId,
-        { shown: said || request, request, heard },
+        { shown: said || request, request, heard, followsRequest: session.calls.size > 1 },
         session.owner?.sender,
         session.owner?.privileged ?? true,
       )

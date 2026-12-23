@@ -172,6 +172,7 @@ export interface LiveVoiceRelayed {
   readonly shown: string;
   readonly request: string;
   readonly heard: readonly LiveVoiceLine[];
+  readonly followsRequest: boolean;
 }
 
 export interface LiveVoiceHooks {
@@ -517,6 +518,7 @@ export class LiveVoice {
       shown: this.#hooks.redactForAgent(said || text),
       request: this.#hooks.redactForAgent(request),
       heard: heard.map(({ role, text }) => ({ role, text: this.#hooks.redactForAgent(text) })),
+      followsRequest: last !== null,
     };
     yield* this.#hooks.send(session.agentId, relayed, session.owner?.sender, session.owner?.privileged ?? true).pipe(
       Effect.match({

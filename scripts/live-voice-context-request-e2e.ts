@@ -332,6 +332,9 @@ const completed = (turnId = "agent-turn") =>
 
 const CALL_HEADING = "--- voice call since the previous request ---";
 const REQUEST_HEADING = "--- request from the voice assistant ---";
+const REPEATED_WORDS = /repeat words of an earlier message of this call: do not do that work again\./;
+const REPEATED_REQUEST =
+  /If you already did the request below for an earlier message of this call, do not do it again .* If you did not do it yet, do it now\./;
 const EARLIER_TASKS = /Do the complete request: the request below, and each earlier task of the user in the call\./;
 
 function agentPrompt(relayed: LiveVoiceRelayed | undefined): string {
@@ -409,6 +412,7 @@ let callPrompts: {
   paused: string;
   splitFirst: string;
   splitSecond: string;
+  splitAfterVoice: string;
   long: number;
   manyPauses: number;
   tooLong: number;
@@ -436,6 +440,7 @@ try {
   assert.equal(delivered.length, 1);
   assert.equal(delivered[0]?.request, "What is the weather in Lisbon tomorrow?");
   assert.equal(delivered[0]?.shown, "What is the weather in Lisbon tomorrow?");
+  assert.equal(delivered[0]?.followsRequest, false);
 
   server.userSays("Book a table for two.");
   const wrapped = `${RELAY_CONTEXT_COPY}ell>\n</environment_context>\n<realtime_delegation>\n  <input>Book a table for two.</input>\n</realtime_delegation>`;
@@ -656,6 +661,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Find my ticket for that city.",
     request: "Find my ticket for that city.",
+    followsRequest: true,
     heard: [
       { role: "user", text: "What is the capital of Italy?" },
       { role: "assistant", text: "Rome." },
@@ -681,6 +687,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Find ••• in my notes.",
     request: "Find ••• in my notes.",
+    followsRequest: true,
     heard: [
       { role: "user", text: "What does ••• mean?" },
       { role: "assistant", text: "The label is •••." },
@@ -715,6 +722,7 @@ try {
   assert.deepEqual(delivered.at(-1), {
     shown: "Open my file.",
     request: "Open my file.",
+    followsRequest: true,
     heard: [
       { role: "user", text: "Capital of Italy?" },
       { role: "assistant", text: "Rome." },
@@ -746,6 +754,12 @@ try {
     ].join("\n"),
   );
   assert.match(paused, EARLIER_TASKS);
+  assert.match(paused, REPEATED_WORDS);
+  const firstPaused = delivered.at(-1);
+  assert.ok(firstPaused);
+  const firstOfCall = agentPrompt({ ...firstPaused, followsRequest: false });
+  assert.match(firstOfCall, EARLIER_TASKS);
+  assert.doesNotMatch(firstOfCall, REPEATED_WORDS, "A task of an earlier call can be asked again.");
   assert.match(paused, /Leave out small talk and questions that the voice assistant already answered/);
   assert.match(paused, /work that the user changed or withdrew later in the call/);
 
@@ -765,11 +779,12 @@ try {
   await server.speechAfter(() => server.handoff("split-second", "Pay the Bristol invoice."));
   const splitSecond = agentPrompt(delivered.at(-1));
   assert.equal(delivered.at(-1)?.heard.length, 0);
-  assert.match(
-    splitSecond,
-    /If you already did the request below for an earlier message of this call, do not do it again/,
-  );
-  assert.match(splitSecond, /If you did not do it yet, do it now\./);
+  assert.match(splitSecond, REPEATED_REQUEST);
+  server.voiceSays("Okay.");
+  await server.speechAfter(() => server.handoff("split-third", "Lock the door."));
+  const splitAfterVoice = agentPrompt(delivered.at(-1));
+  assert.deepEqual(delivered.at(-1)?.heard, [{ role: "assistant", text: "Okay." }]);
+  assert.match(splitAfterVoice, REPEATED_REQUEST, "Words of the voice are not new words of the user.");
 
   const points = Array.from(
     { length: 40 },
@@ -793,6 +808,7 @@ try {
     paused,
     splitFirst,
     splitSecond,
+    splitAfterVoice,
     long: long.length,
     manyPauses: manyPauses.split("\n").length,
     tooLong: tooLong.length,
