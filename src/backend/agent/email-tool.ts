@@ -79,7 +79,7 @@ export interface AgentEmail {
   apply(change: EmailChange): Effect.Effect<EmailApplyResult, AgentEmailFailure>;
   conversationRefs(
     input: Pick<EmailThreadInput, "accountId" | "refs">,
-  ): Effect.Effect<EmailMessageRef[], AgentEmailFailure>;
+  ): Effect.Effect<{ joined: EmailMessageRef[]; separate: EmailMessageRef[] }, AgentEmailFailure>;
   send(input: EmailSendInput): Effect.Effect<EmailSendResult, AgentEmailFailure>;
   saveDraft(input: EmailDraftInput): Effect.Effect<EmailDraftResult, AgentEmailFailure>;
   templates(): Effect.Effect<EmailTemplateLibrary, AgentEmailFailure>;
@@ -98,6 +98,8 @@ export interface AgentEmail {
 
 const UNVERIFIED_NOTE =
   "OpenBot could not look up the whole conversation for the unverified ids. Only the listed messages changed.";
+const SEPARATE_NOTE =
+  "Gmail shows the leftInFolder emails in the same conversation, but they are separate here and did not move. Gmail keeps the conversation in the folder until they move too. Find them with email_find.";
 const FIND_DEFAULT = 15;
 const FIND_MAX = 50;
 const READ_IDS = 5;
@@ -114,6 +116,7 @@ const SEND_TEXT = 6_000;
 const SAVED_FILES = 10;
 const SAVED_BYTES = 50 * 1024 * 1024;
 const HANDLES = 4_000;
+const OTHER_IDS = 10;
 const CURSOR_CHARS = 2_000;
 const LIST_CONCURRENCY = 3;
 const LIST_ROUNDS = 8;
@@ -338,6 +341,14 @@ interface Handle {
   accountId: string;
   subject: string;
   refs: EmailMessageRef[];
+}
+
+interface ArchivedConversation {
+  id: string;
+  accountId: string;
+  joined: number;
+  otherIds: string[];
+  separate: EmailMessageRef[];
 }
 
 interface Position {
@@ -729,6 +740,8 @@ export class AgentEmailTools {
       if (input.action === "move" && !input.folder) return openBotToolFailure("Give folder for move.");
       const failed: { id: string; error: string }[] = [];
       const unverified: string[] = [];
+      const archived: ArchivedConversation[] = [];
+      const movedRefs = new Set<string>();
       let done = 0;
       for (const id of new Set(input.ids)) {
         const handle = handles.get(id);
@@ -741,16 +754,15 @@ export class AgentEmailTools {
           });
           continue;
         }
-        const conversation = movesMail(input.action)
-          ? yield* Effect.result(email.conversationRefs({ accountId: handle.accountId, refs: handle.refs }))
-          : null;
-        const listed = new Set(handle.refs.map(refKey));
-        const unlisted =
-          conversation && Result.isSuccess(conversation)
-            ? conversation.success.filter((ref) => !listed.has(refKey(ref)))
-            : [];
+        const lookup =
+          input.action === "archive"
+            ? yield* Effect.result(email.conversationRefs({ accountId: handle.accountId, refs: handle.refs }))
+            : null;
+        const { joined, separate } = lookup && Result.isSuccess(lookup) ? lookup.success : { joined: [], separate: [] };
+        const otherIds = idsHolding(handles, id, handle.accountId, joined);
+        const arrivedIn = new Set<string>();
         let error: string | null = null;
-        for (const refs of [...refBatches(unlisted), ...refBatches(handle.refs)]) {
+        for (const refs of [...refBatches(joined), ...refBatches(handle.refs)]) {
           const change = changeFor(input.action, handle.accountId, refs, target?.path ?? "", tagId ?? "");
           const result = yield* Effect.result(email.apply(change));
           if (Result.isFailure(result)) {
@@ -761,19 +773,48 @@ export class AgentEmailTools {
             error = sendErrorText(result.success.error);
             break;
           }
-          if (movesMail(input.action)) relocateHandles(handles, handle.accountId, refs, result.success.refs);
+          if (!movesMail(input.action)) continue;
+          for (const ref of refs) movedRefs.add(accountRefKey(handle.accountId, ref));
+          for (const ref of result.success.refs) arrivedIn.add(ref.folderPath);
+          relocateHandles(handles, handle.accountId, refs, result.success.refs);
         }
         if (error !== null) {
           failed.push({ id, error });
           continue;
         }
-        if (conversation && Result.isFailure(conversation)) unverified.push(id);
+        if (lookup && Result.isFailure(lookup)) unverified.push(id);
+        const leftTheFolder = (ref: EmailMessageRef) => !arrivedIn.has(ref.folderPath);
+        archived.push({
+          id,
+          accountId: handle.accountId,
+          joined: joined.filter(leftTheFolder).length,
+          otherIds,
+          separate: separate.filter(leftTheFolder),
+        });
         done += 1;
       }
+      const conversations = archived.flatMap((entry) => {
+        const leftInFolder = entry.separate.filter((ref) => !movedRefs.has(accountRefKey(entry.accountId, ref))).length;
+        if (entry.joined === 0 && leftInFolder === 0) return [];
+        return [
+          {
+            id: entry.id,
+            ...(entry.joined > 0 ? { alsoArchived: entry.joined } : {}),
+            ...(entry.joined > 0 && entry.otherIds.length > 0 ? { otherIds: entry.otherIds } : {}),
+            ...(leftInFolder > 0 ? { leftInFolder } : {}),
+          },
+        ];
+      });
+      const notes = [
+        ...(conversations.some((entry) => entry.leftInFolder !== undefined) ? [SEPARATE_NOTE] : []),
+        ...(unverified.length > 0 ? [UNVERIFIED_NOTE] : []),
+      ];
       return openBotToolResult({
         done,
         ...(failed.length > 0 ? { failed } : {}),
-        ...(unverified.length > 0 ? { unverified, note: UNVERIFIED_NOTE } : {}),
+        ...(conversations.length > 0 ? { conversations } : {}),
+        ...(unverified.length > 0 ? { unverified } : {}),
+        ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
       });
     });
   }
@@ -1262,6 +1303,25 @@ function movesMail(action: (typeof UPDATE_ACTIONS)[number]): boolean {
 
 function refKey(ref: EmailMessageRef): string {
   return `${ref.uid}\u0000${ref.folderPath}`;
+}
+
+function accountRefKey(accountId: string, ref: EmailMessageRef): string {
+  return `${accountId}\u0000${refKey(ref)}`;
+}
+
+function idsHolding(
+  handles: ReadonlyMap<string, Handle>,
+  except: string,
+  accountId: string,
+  refs: readonly EmailMessageRef[],
+): string[] {
+  if (refs.length === 0) return [];
+  const wanted = new Set(refs.map(refKey));
+  return [...handles]
+    .filter(([id, handle]) => id !== except && handle.accountId === accountId)
+    .filter(([, handle]) => handle.refs.some((ref) => wanted.has(refKey(ref))))
+    .map(([id]) => id)
+    .slice(-OTHER_IDS);
 }
 
 function refBatches(refs: readonly EmailMessageRef[]): EmailMessageRef[][] {

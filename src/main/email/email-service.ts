@@ -90,7 +90,7 @@ import { type FolderList, folderWithRole, listFolders, versionTracksChanges, ver
 import { closeImap, connectImap, ImapPool, type ImapSession, type MailAccess } from "./email-imap";
 import {
   type CachedListing,
-  gmailConversationUids,
+  gmailConversation,
   type ListedPage,
   listMessages,
   locateThreadMessages,
@@ -99,6 +99,7 @@ import {
 } from "./email-list";
 import type {
   EmailArrivalListener,
+  EmailConversationRefs,
   EmailError,
   EmailService,
   EmailServiceOptions,
@@ -1523,15 +1524,16 @@ export function createEmailService(options: EmailServiceOptions): EmailService {
     input: Pick<EmailThreadInput, "accountId" | "refs">,
   ) {
     yield* load;
-    return yield* withSession(input.accountId, (session) =>
+    return yield* withSession(input.accountId, (session, access) =>
       Effect.gen(function* () {
-        if (!isGmailSession(session)) return [...input.refs];
-        const refs: EmailMessageRef[] = [];
+        const found: EmailConversationRefs = { joined: [], separate: [] };
+        if (!isGmailSession(session)) return found;
         for (const [folderPath, uids] of refsByFolder(input.refs)) {
-          const found = yield* gmailConversationUids(session, folderPath, uids);
-          refs.push(...found.map((uid) => ({ folderPath, uid })));
+          const conversation = yield* gmailConversation(session, folderPath, uids, access.account);
+          found.joined.push(...conversation.joined.map((uid) => ({ folderPath, uid })));
+          found.separate.push(...conversation.separate.map((uid) => ({ folderPath, uid })));
         }
-        return refs;
+        return found;
       }),
     );
   });

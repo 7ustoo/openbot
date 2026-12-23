@@ -378,17 +378,17 @@ const mail: AgentEmail = {
   conversationRefs: (input) => {
     if (live.conversationFails) return Effect.fail(missing());
     return Effect.sync(() => {
-      const given = input.refs.flatMap((ref) => findStored(input.accountId, ref) ?? []);
-      const conversations = new Set(given.map((entry) => entry.serverThread ?? entry.threadId));
+      const given = new Set(input.refs.flatMap((ref) => findStored(input.accountId, ref) ?? []));
+      const conversations = new Set([...given].map((entry) => entry.serverThread ?? entry.threadId));
       const folders = new Set(input.refs.map((ref) => ref.folderPath));
-      return store
-        .filter(
-          (entry) =>
-            entry.accountId === input.accountId &&
-            folders.has(entry.ref.folderPath) &&
-            conversations.has(entry.serverThread ?? entry.threadId),
-        )
-        .map((entry) => entry.ref);
+      const joined = store.filter(
+        (entry) =>
+          !given.has(entry) &&
+          entry.accountId === input.accountId &&
+          folders.has(entry.ref.folderPath) &&
+          conversations.has(entry.serverThread ?? entry.threadId),
+      );
+      return { joined: joined.map((entry) => entry.ref), separate: [] };
     });
   },
   apply: (change) =>
@@ -1443,7 +1443,10 @@ try {
       const second = listed.threads.find((thread) => thread.subject === "Quarterly split report follow-up");
       assert.ok(first && second, JSON.stringify(listed));
       const archived = await call("email_update", { ids: [first.id], action: "archive" });
-      assert.deepEqual(archived.json, { done: 1 });
+      assert.deepEqual(archived.json, {
+        done: 1,
+        conversations: [{ id: first.id, alsoArchived: 1, otherIds: [second.id] }],
+      });
       assert.deepEqual(
         split.map((entry) => entry.ref.folderPath),
         ["Archive", "Archive"],

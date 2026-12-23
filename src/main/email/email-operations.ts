@@ -139,12 +139,19 @@ export interface EmailWorkflowSend {
   draft: boolean;
 }
 
+export interface EmailConversationRefs {
+  joined: EmailMessageRef[];
+  separate: EmailMessageRef[];
+}
+
 export interface EmailService extends EmailOperations {
   followUpMailboxes(): FollowUpMailbox[] | null;
   checkFollowUp(ref: FollowUpMail, verifySender?: boolean): Effect.Effect<MailCheck, EmailError>;
   setArrivalListener(listener: EmailArrivalListener | null): void;
   readArrival(arrival: EmailArrival): Effect.Effect<EmailArrivalMail | null, EmailError>;
-  conversationRefs(input: Pick<EmailThreadInput, "accountId" | "refs">): Effect.Effect<EmailMessageRef[], EmailError>;
+  conversationRefs(
+    input: Pick<EmailThreadInput, "accountId" | "refs">,
+  ): Effect.Effect<EmailConversationRefs, EmailError>;
   sendFromWorkflow(input: EmailWorkflowSend): Effect.Effect<EmailSendResult, EmailError>;
   sendsWithoutAsking(agentId: string): Effect.Effect<boolean, EmailError>;
   setSendsWithoutAsking(agentId: string, allowed: boolean): Effect.Effect<void, EmailError>;

@@ -1,4 +1,4 @@
-import type { EmailListFlag, EmailPerson } from "@openbot/contracts/ipc";
+import type { EmailListFlag, EmailOwner, EmailPerson } from "@openbot/contracts/ipc";
 import { EMAIL_LIMITS } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { FetchMessageObject, FetchQueryObject, MailboxObject, MessageAddressObject, SearchObject } from "imapflow";
@@ -7,7 +7,7 @@ import { emailError } from "./email-errors";
 import type { ImapSession } from "./email-imap";
 import { hasAttachments, partText, type TextPart, textPart } from "./email-structure";
 import { messageIds, parseHeaderBlock, previewText } from "./email-text";
-import type { ListedMessage } from "./email-threads";
+import { type ListedMessage, uidsGroupedWith } from "./email-threads";
 
 const LIST_PAGE_SIZE = 50;
 const PREVIEW_BYTES = 4_096;
@@ -316,27 +316,45 @@ export const locateThreadMessages = Effect.fn("EmailList.locate")(function* (
 });
 
 const CONVERSATION_UIDS = 1_000;
+const GROUPING_FIELDS = {
+  uid: true,
+  envelope: true,
+  internalDate: true,
+  headers: ["references", "in-reply-to"],
+} satisfies FetchQueryObject;
 
-export const gmailConversationUids = Effect.fn("EmailList.gmailConversation")(function* (
+export const gmailConversation = Effect.fn("EmailList.gmailConversation")(function* (
   session: ImapSession,
   folderPath: string,
   uids: readonly number[],
+  owner: EmailOwner,
 ) {
   return yield* session.withMailbox(folderPath, () =>
     Effect.gen(function* () {
+      const given = new Set(uids);
       const rows = yield* session.call((client) =>
         client.fetchAll([...uids], { uid: true, threadId: true }, { uid: true }),
       );
-      const threadIds = [...new Set(rows.flatMap((row) => (row.threadId ? [row.threadId] : [])))];
-      const given = new Set(uids);
-      const extra = new Set<number>();
+      const threadIds = new Set(rows.flatMap((row) => (row.threadId ? [row.threadId] : [])));
+      const others = new Set<number>();
       for (const threadId of threadIds) {
         const matched = yield* session.call((client) => client.search({ threadId }, { uid: true }));
         if (matched === false) return yield* Effect.fail(emailError("server"));
-        for (const uid of matched ?? []) if (!given.has(uid)) extra.add(uid);
+        for (const uid of matched ?? []) if (!given.has(uid)) others.add(uid);
       }
-      const newestExtra = [...extra].sort((left, right) => left - right).slice(-CONVERSATION_UIDS);
-      return [...given, ...newestExtra].sort((left, right) => left - right);
+      if (others.size === 0) return { joined: [], separate: [] };
+      const newest = [...others].sort((left, right) => right - left).slice(0, CONVERSATION_UIDS);
+      const fetched = yield* session.call((client) =>
+        client.fetchAll([...uids, ...newest], GROUPING_FIELDS, { uid: true }),
+      );
+      const messages = requestedListingRows([...uids, ...newest], fetched)
+        .map((message) => withFlags(listing(folderPath, message, ""), undefined))
+        .sort((left, right) => right.uid - left.uid);
+      const grouped = uidsGroupedWith(messages, owner, given);
+      return {
+        joined: newest.filter((uid) => grouped.has(uid)),
+        separate: [...others].filter((uid) => !grouped.has(uid)),
+      };
     }),
   );
 });
