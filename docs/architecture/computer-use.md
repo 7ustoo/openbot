@@ -772,6 +772,9 @@ switch. The agent uses `get_browser_state` and follows the driver's setup reques
 On a shared computer, this call can use up to 60 seconds of unused approval time in addition
 to the usual 90 seconds. The host deadline stays the same.
 The driver can enable remote debugging in Chrome. It checks which process owns the connection.
+The agent then acts on the page with `browser_cdp`, which takes one Chrome DevTools command for one
+tab. It can run JavaScript in the page (`Runtime.evaluate`). The driver blocks commands that read
+cookies or attach to other targets.
 The agent must stop on refusal. Turning the switch off closes the connection and prevents a new
 attachment. It does not sign the user out.
 
@@ -903,22 +906,32 @@ A stop stays on the host. A joined server's agent uses the server's display, whi
 does not see. The chat Stop of the client already stops that turn through the Team API. A client
 tray item would need a new Team API capability for a display that the client does not show.
 
-The pinned driver is 0.78.0. On Windows, drivers before 0.76.1 wait with no limit for the app to answer
+The pinned driver is 0.85.0. On Windows, drivers before 0.76.1 wait with no limit for the app to answer
 a click on an element. An app that does not answer holds the driver's one input lane, so each later
 click or key also times out after 150 s (#35846). Since trycua/cua#9434 the click waits at most 4 s.
-`invoke_menu` still has no limit (#19136). Do not pin 0.79.3 to 0.84.0 as they are: with them,
-`scripts/computer-use-stop-e2e.ts` finds no "Stop" item for a working agent in the tray, and from
-0.81.1 `scripts/cua-driver-foreground-input-e2e.ts` cannot type into an Electron window on Linux X11
-(`foreground_unavailable`). Run both scripts before you pin a newer driver.
+`invoke_menu` still has no limit (#19136).
+
+Since trycua/cua#9829 the driver's MCP process opens with a versioned `session_begin` and then sends
+its calls as JSON-RPC on one long connection. The tap does not read that form, so Stop, the tray item,
+the highlight and the foreground rewrite would not see the calls. The tap answers the versioned
+`session_begin` itself, without a version (`lineProtocolAnswer` in `cua-driver-action-tap.ts`). The
+driver then uses its line protocol, with one connection for each call, as it does with an older
+daemon. When a newer driver drops the line protocol, the tap must read the stream.
+
+Run `scripts/computer-use-stop-e2e.ts` and, on Linux, `scripts/cua-driver-foreground-input-e2e.ts`
+before you pin a newer driver. The second script needs Openbox, the window manager of OpenBot servers:
+from 0.81.1 the driver types only into a window that a real window manager keeps in focus, and
+answers `foreground_unavailable` in other cases.
 
 On Windows, Chromium stops drawing a page while other windows cover its window. A tab that is selected
 in that state was never drawn, so `get_window_state` returns a picture with the toolbar and a blank page,
-and no error (#36294): drivers 0.52.9 to 0.84.1 try another capture only when almost the whole picture is
-black. `launch_app` turns this Chromium behavior off, but not in a browser that the user started. The page
-picture of `get_browser_state` is correct also while the window is covered. After `bring_to_front`, the
+and no error (#36294): drivers 0.52.9 to 0.84.1 (0.85.0 was not tested) try another capture only when almost the whole picture is
+black. `launch_app` turns this Chromium behavior off, but not in a browser that the user started. In
+0.85.0 `get_browser_state` gives no page picture, and `Page.captureScreenshot` of `browser_cdp` returns
+base64 text that the model cannot see. After `bring_to_front`, the
 window picture stays blank until Chromium draws again, which took up to 1 s on Windows Server 2025. So the
 Windows agent instructions, and the turn note for a shared Windows computer, tell the agent to look at the
-picture first, to use these two ways, to try the last one twice, and never to send a blank picture. From
+picture first, to use a shared Chrome tab or `bring_to_front`, to try the last one twice, and never to send a blank picture. From
 0.84.0 the driver marks the accessibility tree of such a window as possibly stale, but not the picture.
 When a pinned driver also reports it for the picture, the rule can go.
 
@@ -928,8 +941,8 @@ Pro. Every pixel action on that window is then refused as `window_never_read`, a
 foreground, and a new full read does the same again (#14480, upstream trycua/cua#6755). A
 screenshot-only read (`include_accessibility_tree: false`, `include_screenshot: true`) has no
 accessibility result to fail, so the driver keeps its frame. The macOS agent instructions, and the turn
-note for a shared Mac, name that read (`MACOS_UNRESOLVED_WINDOW_RULE`). When a driver release with
-trycua/cua#8117 is pinned, the rule can go.
+note for a shared Mac, name that read (`MACOS_UNRESOLVED_WINDOW_RULE`). trycua/cua#8117 is not merged
+in 0.85.0. When a driver release with it is pinned, the rule can go.
 
 Drivers 0.52.9 to 0.78.0 read an empty `screenshot_out_file` as a file path: `get_window_state` then takes a
 screenshot also with `include_screenshot: false`, fails to write the PNG to `""`, and fails the
@@ -949,9 +962,9 @@ calls to those tools and on each `run_steps` step that names a mode, and leaves 
 it cannot parse, or that is too long, unchanged. It also removes `parallel_mouse_drag` from the
 tool list, because that tool has no foreground route on X11. The agent instructions on that desktop
 say that the app comes to the front for each action. `scripts/cua-driver-foreground-input-e2e.ts`
-runs the real driver behind the tap on Xvfb and checks that typed text reaches an Electron window
-and that no extra master device appears. When a driver release fixes trycua/cua#7930, the rewrite
-can go.
+runs the real driver behind the tap on Xvfb with Openbox and checks that typed text reaches an Electron window
+and that no extra master device appears. trycua/cua#7930 is still open with 0.85.0.
+When a driver release fixes it, the rewrite can go.
 
 On a Linux desktop where the driver uses its Wayland routes (`cuaDriverDrivesWayland`), drivers
 0.41.3 to 0.82.1 start one libei worker for each process and hold its Remote Desktop portal session

@@ -14,7 +14,6 @@ const LIST_TIMEOUT_MS = 10_000;
 const MAX_ANSWER_BYTES = 48 * 1024 * 1024;
 const SCREENSHOT_SIDE = 1568;
 const SCREENSHOT_TOOLS = new Set(["get_window_state"]);
-const SCREENSHOT_SIZE_ARGUMENTS = ["max_image_dimension", "max_dimension"];
 const DESCRIPTION_LIMIT = 160;
 
 const REMOTE_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
@@ -22,10 +21,8 @@ const REMOTE_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "set_config",
   "get_config",
   "check_for_update",
-  "install_ffmpeg",
   "start_recording",
   "stop_recording",
-  "replay_trajectory",
   "start_session",
   "end_session",
   "agent_display",
@@ -89,7 +86,7 @@ function cappedText(value: string): string {
 }
 
 function withScreenshotSize(tool: string, args: DynamicRecord): DynamicRecord {
-  if (!SCREENSHOT_TOOLS.has(tool) || SCREENSHOT_SIZE_ARGUMENTS.some((name) => name in args)) return args;
+  if (!SCREENSHOT_TOOLS.has(tool) || "max_image_dimension" in args) return args;
   return { ...args, max_image_dimension: SCREENSHOT_SIDE };
 }
 

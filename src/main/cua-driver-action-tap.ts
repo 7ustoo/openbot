@@ -85,7 +85,7 @@ interface ObservedRequest {
   pointer: ObservedPointer | "unplaced" | null;
   sessionId: string | null;
   session: DriverSession | null;
-  connection: "begins" | "ends" | null;
+  connection: "begins" | "begins-stream" | "ends" | null;
   typesText: boolean;
   input: boolean;
   element: ElementTarget | null;
@@ -210,7 +210,8 @@ function readRequest(line: string, at: number, screenshotWidth: (windowId: numbe
   if (!isDynamicRecord(parsed)) return NOTHING;
   const sessionId = typeof parsed.session_id === "string" ? parsed.session_id : null;
   if (parsed.method === "list") return { ...TOOL_LIST, sessionId };
-  if (parsed.method === "session_begin") return { ...NOTHING, sessionId, connection: "begins" };
+  if (parsed.method === "session_begin")
+    return { ...NOTHING, sessionId, connection: asksForStream(parsed) ? "begins-stream" : "begins" };
   if (parsed.method === "session_end") return { ...NOTHING, sessionId, connection: "ends" };
   if (parsed.method !== "call") return { ...NOTHING, sessionId };
   const tool = parsed.name;
@@ -241,6 +242,10 @@ function readRequest(line: string, at: number, screenshotWidth: (windowId: numbe
     element: elementOf(tool, args, sessionId, at),
     readScope,
   };
+}
+
+function asksForStream(request: DynamicRecord): boolean {
+  return isDynamicRecord(request.args) && request.args.version !== undefined;
 }
 
 const START_SESSION_TOOL = "start_session";
@@ -727,6 +732,10 @@ function sessionCallLine(tool: string, { connectionId, label }: DriverSession): 
   return `${JSON.stringify({ method: "call", name: tool, args, session_id: connectionId, observation_origin: "mcp_proxy" })}\n`;
 }
 
+function lineProtocolAnswer(): Buffer {
+  return Buffer.from(`${JSON.stringify({ ok: true, result: { session_begin: true } })}\n`);
+}
+
 function stoppedAnswer(): Buffer {
   return Buffer.from(
     `${JSON.stringify({ ok: false, error: sourceText("error.computerUse.stoppedByUser") })}\n`,
@@ -1169,6 +1178,10 @@ export class CuaDriverActionTap {
       settle: (() => void) | undefined,
       launchLine: string | null,
     ) => {
+      if (request.connection === "begins-stream") {
+        answers.reply(lineProtocolAnswer());
+        return;
+      }
       if (isStopped(agent) && request.tool !== null) {
         answers.reply(stoppedAnswer());
         settle?.();
