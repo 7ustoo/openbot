@@ -3352,6 +3352,59 @@ try {
     }
   });
 
+  await check("a Grok refusal that comes again on a new session passes the message to the backup", async () => {
+    await restart();
+    const agent = await runCauseEffect(
+      service.createAgent({
+        name: "Grok refusal",
+        avatarSeed: randomUUID(),
+        avatarHue: null,
+        description: "Checks a Grok model that refuses each request.",
+        model: GROK_MODEL,
+        provider: "grok",
+        initialMessage: "Hello.",
+      }),
+    );
+    await waitFor("the Grok agent to finish its greeting", () =>
+      service.listQueue(agent.id).deliveries.every(({ status }) => status === "completed"),
+    );
+    await runCauseEffect(
+      service.updateAgent({
+        agentId: agent.id,
+        backupModels: { automatic: true, order: [{ provider: "claude", model: PRIMARY }] },
+      }),
+    );
+    const prompts = () =>
+      readLog<{ event: string; sessionId?: string; refused?: boolean }>(grokLog).filter(
+        (entry) => entry.event === "prompt",
+      );
+    const promptsBefore = prompts().length;
+    const turnsBefore = turns().length;
+    const since = events.length;
+    writeFileSync(grokControl, "refuse");
+    try {
+      const { status, error } = await send(agent.id, "work that Grok refuses");
+      assert.equal(status, "completed", `The backup answers the message: ${error}`);
+      const refused = prompts().slice(promptsBefore);
+      assert.deepEqual(
+        refused.map((entry) => entry.refused),
+        [true, true],
+        "Grok got the message two times.",
+      );
+      assert.notEqual(refused[0]?.sessionId, refused[1]?.sessionId, "The second time was on a new session.");
+      assert.deepEqual(
+        turns()
+          .slice(turnsBefore)
+          .map((turn) => turn.model),
+        [PRIMARY],
+      );
+      assert.deepEqual(errorsFor(agent.id, since), [], "No error shows.");
+      return { status, provider: agentOf(agent.id).provider };
+    } finally {
+      writeFileSync(grokControl, "");
+    }
+  });
+
   await check("a last backup with a spent balance is not chosen again at the next provider error", async () => {
     await restart();
     const spender = await withBackup("Spender");
