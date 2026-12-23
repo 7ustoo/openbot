@@ -28,7 +28,7 @@ import { attachmentCall } from "../attachment-effects";
 import type { FollowUps } from "../follow-ups/service";
 import { homeSkillRoot, homeSkillTagSlug } from "../home-skills";
 import type { DeliveryContext, WorkflowRunReport } from "../mailbox-store";
-import { QUIET_ANSWER } from "../messaging/messaging-prompt";
+import { type ExternalChatReader, QUIET_ANSWER } from "../messaging/messaging-prompt";
 import { isCompactCommand, isSlashCommand } from "../slash-command";
 import { userComputerTurnNote } from "./client-computer-tools";
 import { deliveryObservations } from "./feedback-observations";
@@ -158,7 +158,7 @@ export interface DeliveryPromptSources {
   followsUpOwnAnswer?: boolean;
   repeatsHandledResult?: boolean;
   channelReturn?: boolean;
-  externalChat?: boolean;
+  externalChat?: ExternalChatReader | null;
   meetingContext?: string | undefined;
   taskReport?: TaskReportState | null;
   taskReportWaiting?: readonly string[];
@@ -396,6 +396,13 @@ const RESULT_FORMAT =
 const NO_ANSWER_REASON = ": the request to them ended before they answered. Do not wait for them.";
 const STILL_WORKING_FROM = "No answer yet from ";
 const EXTERNAL_CHAT_ANSWER = `This turn runs in an external chat, such as WhatsApp, Slack or Telegram. OpenBot posts your written answer there, and the people in it read it. Put the result only in openbot.send_message. When only a person in that chat can give what you need, ask them for it in your written answer, in plain words. Otherwise answer only ${QUIET_ANSWER}: nothing is posted.`;
+const EXTERNAL_CHAT_APPROVAL_LINE: Record<ExternalChatReader, string> = {
+  owner:
+    "Only the OpenBot user reads this chat. When the result is blocked and its Unblock says what to send to the teammate in OpenBot, give that step with the teammate's name and the exact message.",
+  others:
+    "Other people than the OpenBot user can read this chat. So when the result waits for the OpenBot user's approval, its Unblock action is not for this chat: say only what needs approval and that the OpenBot user can approve it in the OpenBot app. Never name the teammate or quote the message to send.",
+  "contact-as-owner": `A contact of the OpenBot user reads this chat and sees your answer as a message from the OpenBot user. The contact cannot act in OpenBot: never give them an Unblock action, a teammate's name or a message to send, and never say that something waits for approval. When the result waits for the OpenBot user's approval, answer only ${QUIET_ANSWER}, unless your instructions say what to answer.`,
+};
 const STILL_WORKING_REASON = ": they still work on the request. Their answer comes in a later turn.";
 export const HANDOFF_START = "Continue this OpenBot conversation.";
 export const HANDOFF_END = "--- end previous transcript ---";
@@ -780,7 +787,8 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
               : `This replies to a message you sent. ${externalChatResult ?? "Give the result to the user naturally, starting with the teammate's name."}`,
           ...(sources.channelReturn && !externalChatResult ? [CHANNEL_RETURN_QUIET_LINE] : []),
           ...(repeatsResult && !externalChatResult ? [] : [TEAMMATE_RESULT_FORMAT_LINE]),
-          "For partial or blocked work, you still own the request: finish the rest yourself, with a follow-up, or with a better teammate; do not repeat a failed call unchanged. Give the user the blocker and its Unblock action only when the user must act. When OpenBot has a plugin for the service and it is not in your tools, call openbot.suggest_marketplace_app and end your answer with the next field of its result.",
+          `For partial or blocked work, you still own the request: finish the rest yourself, with a follow-up, or with a better teammate; do not repeat a failed call unchanged. Give the user the blocker and its Unblock action only when the user must act${sources.externalChat && sources.externalChat !== "owner" ? " and the action is not an approval" : ""}. When OpenBot has a plugin for the service and it is not in your tools, call openbot.suggest_marketplace_app and end your answer with the next field of its result.`,
+          ...(sources.externalChat ? [EXTERNAL_CHAT_APPROVAL_LINE[sources.externalChat]] : []),
           `Reply to the teammate only for another requested action or new information that unblocks its work, with replyToMessageId "${delivery.messageId}", never with the same request or an acknowledgement.`,
           USER_LANGUAGE_LINE,
         ]
