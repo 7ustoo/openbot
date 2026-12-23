@@ -130,6 +130,8 @@ export const messages = {
     "{provider} repetiu muitas vezes uma etapa que falhou, então o OpenBot parou este turno. Envie a mensagem de novo ou escolha outro modelo.",
   "error.agent.repeatedStepStopped":
     "{provider} repetiu muitas vezes a mesma etapa, então o OpenBot parou este turno. Envie a mensagem de novo ou escolha outro modelo.",
+  "error.agent.repetitionStopped":
+    "{provider} escreveu o mesmo texto várias vezes seguidas, então o OpenBot parou este turno. Envie a mensagem de novo ou escolha outro modelo.",
   "error.agent.answerCutOff":
     "O agente parou antes de terminar a resposta, então a resposta não está completa. Envie a mensagem de novo.",
   "error.agent.compactionConnectionLost":
@@ -158,6 +160,10 @@ export const messages = {
   "error.agent.setupGuideProtected": "Você pode ocultar ou mover o agente do OpenBot. Não é possível excluí-lo.",
   "error.agent.deleteIncomplete":
     "Não foi possível remover completamente os dados do agente. Tente excluir o agente de novo.",
+  "error.agent.deleteDataDamaged":
+    "Os dados do OpenBot no computador em que este agente roda estão danificados, por isso não foi possível excluir o agente. Tentar de novo não vai adiantar. Alguns arquivos deste agente talvez já tenham sido removidos. Guarde uma cópia da pasta de dados do OpenBot desse computador.",
+  "error.agent.deleteRepairLater":
+    "Os dados do OpenBot no computador em que este agente roda estão danificados, e o OpenBot não conseguiu repará-los agora. O agente não foi excluído, mas alguns dos seus arquivos talvez já tenham sido removidos. Verifique se o computador tem espaço livre em disco e não está sobrecarregado, e exclua o agente novamente mais tarde.",
   "error.agent.deleteFolderInUse":
     "O trabalho de outro agente ainda usa a pasta deste agente. Exclua este agente de novo quando esse trabalho terminar ou depois de reiniciar o OpenBot.",
   "error.agent.deleteFolderLocked":

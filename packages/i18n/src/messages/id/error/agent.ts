@@ -132,6 +132,8 @@ export const messages = {
     "{provider} berkali-kali mengulangi langkah yang gagal sehingga OpenBot menghentikan giliran ini. Kirim ulang pesan atau pilih model lain.",
   "error.agent.repeatedStepStopped":
     "{provider} mengulangi langkah yang sama berkali-kali sehingga OpenBot menghentikan giliran ini. Kirim ulang pesan atau pilih model lain.",
+  "error.agent.repetitionStopped":
+    "{provider} terus-menerus menulis teks yang sama sehingga OpenBot menghentikan giliran ini. Kirim ulang pesan atau pilih model lain.",
   "error.agent.answerCutOff":
     "Agen berhenti sebelum menyelesaikan jawabannya sehingga jawaban tidak lengkap. Kirim ulang pesan.",
   "error.agent.compactionConnectionLost":
@@ -160,6 +162,10 @@ export const messages = {
   "error.agent.setupGuideProtected":
     "Anda dapat menyembunyikan atau memindahkan agen OpenBot. Anda tidak dapat menghapusnya.",
   "error.agent.deleteIncomplete": "Sebagian data agen gagal dihapus. Coba hapus agen lagi.",
+  "error.agent.deleteDataDamaged":
+    "Data OpenBot di komputer yang menjalankan agen ini rusak, sehingga agen tidak dapat dihapus. Mencoba lagi tidak akan membantu. Beberapa file agen ini mungkin sudah terhapus. Simpan salinan folder data OpenBot di komputer tersebut.",
+  "error.agent.deleteRepairLater":
+    "Data OpenBot di komputer yang menjalankan agen ini rusak dan OpenBot tidak dapat memperbaikinya sekarang. Agen tidak dihapus, tetapi beberapa filenya mungkin sudah terhapus. Pastikan komputer tersebut memiliki ruang disk kosong dan tidak sedang sibuk, lalu hapus agen lagi nanti.",
   "error.agent.deleteFolderInUse":
     "Agen lain masih menggunakan folder agen ini untuk tugasnya. Hapus lagi agen ini setelah tugas itu selesai atau setelah Anda memulai ulang OpenBot.",
   "error.agent.deleteFolderLocked":

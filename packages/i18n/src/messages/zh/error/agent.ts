@@ -109,6 +109,8 @@ export const messages = {
     "{provider} 多次重复了一个失败的步骤，因此 OpenBot 停止了该轮次。请重新发送消息，或选择其他模型。",
   "error.agent.repeatedStepStopped":
     "{provider} 多次重复了同一个步骤，因此 OpenBot 停止了该轮次。请重新发送消息，或选择其他模型。",
+  "error.agent.repetitionStopped":
+    "{provider} 反复写出相同的文本，因此 OpenBot 停止了该轮次。请重新发送消息，或选择其他模型。",
   "error.agent.answerCutOff": "智能体在完成回答之前停止了，因此回答不完整。请重新发送消息。",
   "error.agent.compactionConnectionLost":
     "助手压缩上下文时连接中断，因此任务已停止。请检查网络连接，然后发送消息以继续。",
@@ -134,6 +136,10 @@ export const messages = {
   "error.agent.stopBeforeDelete": "请先停止该助手并取消其排队消息，再删除它。",
   "error.agent.setupGuideProtected": "你可以隐藏或移动 OpenBot 助手，但无法将其删除。",
   "error.agent.deleteIncomplete": "无法完全移除该助手的数据。请重试删除该助手。",
+  "error.agent.deleteDataDamaged":
+    "运行此助手的电脑上的 OpenBot 数据已损坏，因此无法删除此助手。重试也没有用。此助手的部分文件可能已被删除。请保留那台电脑上 OpenBot 数据文件夹的副本。",
+  "error.agent.deleteRepairLater":
+    "运行此助手的电脑上的 OpenBot 数据已损坏，OpenBot 现在无法修复。此助手未被删除，但它的部分文件可能已被删除。请确保那台电脑有可用的磁盘空间且不繁忙，稍后再次删除此助手。",
   "error.agent.deleteFolderInUse":
     "另一个助手的工作仍在使用此助手的文件夹。请在该工作结束后，或重启 OpenBot 后，再次删除此助手。",
   "error.agent.deleteFolderLocked":

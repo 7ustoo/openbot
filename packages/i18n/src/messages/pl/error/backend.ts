@@ -87,12 +87,26 @@ export const messages = {
     "Dostawca nie mógł skompaktować tego czatu i próbuje ponownie. Nowe wiadomości w tym czacie czekają, aż kompaktowanie się skończy. Jeśli nie skończy się wkrótce, OpenBot je zatrzyma i wyśle Twoje wiadomości.",
   "error.backend.contextCompactionFailed":
     "Kompaktowanie tego czatu nie powiodło się. Czat się nie zmienił. Oczekujące wiadomości trafiają teraz do agenta.",
+  "error.backend.contextCompactionRefused":
+    "{provider} odmówił skompaktowania tego czatu. Czat się nie zmienił. Oczekujące wiadomości trafiają teraz do agenta. Wybierz „Kompaktuj”, aby spróbować ponownie, albo zacznij nowy czat.",
+  "error.backend.contextCompactionRefusedStopped":
+    "{provider} odmówił skompaktowania tego czatu. Dwa kompaktowania tego czatu z rzędu się nie udały, więc OpenBot przestaje go kompaktować automatycznie. Wybierz „Kompaktuj”, aby spróbować ponownie, albo zacznij nowy czat.",
   "error.backend.contextCompactionTimedOut":
     "Kompaktowanie tego czatu trwało zbyt długo, więc OpenBot je zatrzymał. Czat się nie zmienił. Oczekujące wiadomości trafiają teraz do agenta.",
   "error.backend.providerModelAtCapacity":
     "Model jest przeciążony. Dostawca spróbuje ponownie za kilka minut. Aby kontynuować od razu, zatrzymaj turę i wybierz inny model.",
   "error.backend.providerRetrying":
     "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Jeśli agent nie będzie kontynuować, zatrzymaj turę.",
+  "error.backend.providerRetryingNetwork":
+    "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Ostatnim razem połączenie z dostawcą się nie udało. Jeśli agent nie będzie kontynuować, zatrzymaj turę.",
+  "error.backend.providerRetryingTimeout":
+    "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Ostatnim razem dostawca nie odpowiedział na czas. Jeśli agent nie będzie kontynuować, zatrzymaj turę.",
+  "error.backend.providerRetryingRateLimited":
+    "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Dostawca ogranicza teraz liczbę żądań, więc może to potrwać kilka minut. Aby kontynuować od razu, zatrzymaj turę i wybierz inny model.",
+  "error.backend.providerRetryingServerError":
+    "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Ostatnim razem serwer dostawcy był zajęty lub zwrócił błąd. Jeśli agent nie będzie kontynuować, zatrzymaj turę.",
+  "error.backend.providerRetryingSignIn":
+    "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Ostatnim razem dostawca nie przyjął logowania. Jeśli agent nie będzie kontynuować, zatrzymaj turę.",
   "error.backend.providerRetryingLargeContext":
     "Dostawca nie wykonał tego żądania {attempts} razy i próbuje ponownie. Ten czat zajmuje {percent}% okna kontekstu modelu. Jeśli agent nie będzie kontynuować, zatrzymaj turę: OpenBot skompaktuje czat przed następną wiadomością.",
   "error.backend.sharedDataUnavailable": "Dane współdzielone są niedostępne.",
@@ -337,7 +351,9 @@ export const messages = {
   "error.backend.googleAppsLimitReached":
     "{service} zatrzymano: ten serwer wykorzystał miesięczny limit kredytów na aplikacje Google. Właściciel lub administrator może zmienić limit w Ustawieniach serwera > Aplikacje Google.",
   "error.backend.googleAppsNoCredits":
-    "{service} zatrzymano: ten serwer wykorzystał bezpłatne wywołania aplikacji Google na ten miesiąc i nie ma wystarczającej liczby kredytów na kolejne. Nowe bezpłatne wywołania będą dostępne w następnym miesiącu. Właściciel lub administrator może kupić kredyty w Ustawieniach serwera > Aplikacje Google.",
+    "{service} zatrzymano: ten serwer nie ma wystarczającej liczby kredytów na kolejne wywołania aplikacji Google. Właściciel lub administrator może kupić kredyty w Ustawieniach serwera > Aplikacje Google.",
+  "error.backend.googleAppsBuyOnComputer":
+    "{service} zatrzymano: ten serwer wykorzystał bezpłatne wywołania aplikacji Google na ten miesiąc i nie ma wystarczającej liczby kredytów na kolejne. Nowe bezpłatne wywołania będą dostępne w następnym miesiącu. Na komputerze właściciel lub administrator może kupić kredyty w Ustawieniach serwera > Aplikacje Google.",
   "error.backend.googleAppsCreditsUnavailable":
     "OpenBot nie może teraz uzyskać kredytów na wywołania {service}. Spróbuj ponownie później.",
   "error.backend.googleAppsMonthlyLimit":
@@ -384,6 +400,10 @@ export const messages = {
   "error.backend.mcpServerExited":
     "Serwer zatrzymał się przed odpowiedzią. Uruchom polecenie w terminalu, aby zobaczyć błąd.",
   "error.backend.mcpServerExitedWithOutput": "Serwer zatrzymał się przed odpowiedzią. Napisał: {detail}",
+  "error.backend.mcpServerExitedWithCode":
+    "Serwer zatrzymał się z kodem wyjścia {code} przed odpowiedzią. Napisał: {detail}",
+  "error.backend.mcpServerExitedSilentlyWithCode":
+    "Serwer zatrzymał się z kodem wyjścia {code} przed odpowiedzią i nie napisał żadnego tekstu błędu. OpenBot uruchamia go z mniejszą liczbą zmiennych środowiskowych niż terminal i nie w folderze terminala. Jeśli potrzebuje zmiennej, na przykład klucza API, dodaj jej nazwę w sekcji Przekazywanie zmiennych środowiskowych: serwer dostanie wtedy wartość z komputera, na którym działa OpenBot. Jeśli czyta pliki z folderu, ustaw Katalog roboczy na ten folder: wtedy ten serwer dostaną tylko agenci Claude i Codex.",
   "error.backend.mcpServerDownloadFailed":
     "Serwer się nie uruchomił, bo jego pobieranie się nie powiodło. Sprawdź połączenie z internetem, a potem spróbuj ponownie.",
   "error.backend.mcpServerFailedToStart": "Serwer się nie uruchomił: {reason}",
@@ -400,6 +420,8 @@ export const messages = {
   "error.backend.mcpServerStoppedDuringCall": "Serwer MCP zatrzymał się, zanim odpowiedział na to wywołanie.",
   "error.backend.mcpToolSchemaRefused":
     "Jego narzędzie {tool} ma format danych wejściowych, którego ten dostawca nie umie odczytać. Agenci u innych dostawców nadal dostają serwer.",
+  "error.backend.mcpServerToolFormatRefusedByModel":
+    "Model agenta OpenCode nie może odczytać formatu danych wejściowych narzędzia {tool} z {name}, więc agent działa w tym czacie bez {name}. Aby użyć {name}, wybierz inny model i rozpocznij nowy czat.",
   "error.backend.mcpServerSignInForProvider":
     "{provider} nie może użyć serwera MCP {name}, ponieważ serwer wymaga zalogowania. Otwórz {name} w Marketplace, Aplikacje i wybierz Zaloguj się.",
   "error.backend.mcpServerKeyForProvider":

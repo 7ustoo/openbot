@@ -126,6 +126,8 @@ export const messages = {
     "{provider}이(가) 실패한 단계를 여러 번 반복해서 OpenBot이 이 턴을 중지했습니다. 메시지를 다시 보내거나 다른 모델을 선택하세요.",
   "error.agent.repeatedStepStopped":
     "{provider}이(가) 같은 단계를 여러 번 반복해서 OpenBot이 이 턴을 중지했습니다. 메시지를 다시 보내거나 다른 모델을 선택하세요.",
+  "error.agent.repetitionStopped":
+    "{provider}이(가) 같은 텍스트를 계속 반복해서 써서 OpenBot이 이 턴을 중지했습니다. 메시지를 다시 보내거나 다른 모델을 선택하세요.",
   "error.agent.answerCutOff": "에이전트가 답변을 마치기 전에 멈춰서 답변이 완전하지 않습니다. 메시지를 다시 보내세요.",
   "error.agent.compactionConnectionLost":
     "에이전트가 컨텍스트를 압축하는 동안 연결이 끊겨 작업이 멈췄어요. 인터넷 연결을 확인한 다음 메시지를 보내 계속해 주세요.",
@@ -151,6 +153,10 @@ export const messages = {
   "error.agent.stopBeforeDelete": "삭제하기 전에 에이전트를 중지하고 대기 중인 메시지를 취소해 주세요.",
   "error.agent.setupGuideProtected": "OpenBot 에이전트를 숨기거나 이동할 수 있어요. 삭제할 수는 없어요.",
   "error.agent.deleteIncomplete": "에이전트 데이터를 완전히 제거하지 못했어요. 에이전트 삭제를 다시 시도해 주세요.",
+  "error.agent.deleteDataDamaged":
+    "이 에이전트가 실행되는 컴퓨터의 OpenBot 데이터가 손상되어 에이전트를 삭제하지 못했어요. 다시 시도해도 해결되지 않아요. 이 에이전트의 일부 파일은 이미 삭제되었을 수 있어요. 그 컴퓨터의 OpenBot 데이터 폴더를 복사해 보관해 주세요.",
+  "error.agent.deleteRepairLater":
+    "이 에이전트가 실행되는 컴퓨터의 OpenBot 데이터가 손상되었고, OpenBot이 지금은 복구하지 못했어요. 에이전트는 삭제되지 않았지만 일부 파일은 이미 삭제되었을 수 있어요. 그 컴퓨터에 디스크 여유 공간이 있고 사용량이 많지 않은지 확인한 뒤 나중에 에이전트를 다시 삭제해 주세요.",
   "error.agent.deleteFolderInUse":
     "다른 에이전트의 작업이 아직 이 에이전트의 폴더를 사용하고 있어요. 그 작업이 끝나거나 OpenBot을 다시 시작한 뒤에 다시 삭제해 주세요.",
   "error.agent.deleteFolderLocked":

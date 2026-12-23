@@ -128,6 +128,8 @@ export const messages = {
     "{provider} wiele razy powtórzył nieudany krok, więc OpenBot zatrzymał tę turę. Wyślij wiadomość ponownie lub wybierz inny model.",
   "error.agent.repeatedStepStopped":
     "{provider} wiele razy powtórzył ten sam krok, więc OpenBot zatrzymał tę turę. Wyślij wiadomość ponownie lub wybierz inny model.",
+  "error.agent.repetitionStopped":
+    "{provider} wciąż pisał ten sam tekst, więc OpenBot zatrzymał tę turę. Wyślij wiadomość ponownie lub wybierz inny model.",
   "error.agent.answerCutOff":
     "Agent zatrzymał się przed ukończeniem odpowiedzi, więc odpowiedź jest niepełna. Wyślij wiadomość ponownie.",
   "error.agent.compactionConnectionLost":
@@ -155,6 +157,10 @@ export const messages = {
   "error.agent.stopBeforeDelete": "Zatrzymaj agenta i anuluj wiadomości w kolejce, zanim go usuniesz.",
   "error.agent.setupGuideProtected": "Możesz ukryć lub przenieść agenta OpenBot. Nie możesz go usunąć.",
   "error.agent.deleteIncomplete": "Nie udało się całkowicie usunąć danych agenta. Spróbuj ponownie usunąć agenta.",
+  "error.agent.deleteDataDamaged":
+    "Dane OpenBot na komputerze, na którym działa ten agent, są uszkodzone, dlatego nie udało się usunąć agenta. Ponowna próba nie pomoże. Niektóre pliki tego agenta mogły już zostać usunięte. Zachowaj kopię folderu danych OpenBot z tego komputera.",
+  "error.agent.deleteRepairLater":
+    "Dane OpenBot na komputerze, na którym działa ten agent, są uszkodzone i OpenBot nie mógł ich teraz naprawić. Agent nie został usunięty, ale niektóre jego pliki mogły już zostać usunięte. Upewnij się, że komputer ma wolne miejsce na dysku i nie jest obciążony, i usuń agenta ponownie później.",
   "error.agent.deleteFolderInUse":
     "Praca innego agenta nadal używa folderu tego agenta. Usuń agenta ponownie, gdy ta praca się zakończy, lub po ponownym uruchomieniu OpenBot.",
   "error.agent.deleteFolderLocked":

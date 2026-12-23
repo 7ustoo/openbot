@@ -138,6 +138,8 @@ export const messages = {
     "{provider} herhaalde een mislukte stap vele keren, dus OpenBot heeft deze beurt gestopt. Stuur het bericht opnieuw of kies een ander model.",
   "error.agent.repeatedStepStopped":
     "{provider} herhaalde dezelfde stap vele keren, dus OpenBot heeft deze beurt gestopt. Stuur het bericht opnieuw of kies een ander model.",
+  "error.agent.repetitionStopped":
+    "{provider} schreef steeds opnieuw dezelfde tekst, dus OpenBot heeft deze beurt gestopt. Stuur het bericht opnieuw of kies een ander model.",
   "error.agent.answerCutOff":
     "De agent stopte voordat het antwoord klaar was, dus het antwoord is niet volledig. Stuur het bericht opnieuw.",
   "error.agent.compactionConnectionLost":
@@ -168,6 +170,10 @@ export const messages = {
     "Je kunt de OpenBot-agent verbergen of verplaatsen. Je kunt deze niet verwijderen.",
   "error.agent.deleteIncomplete":
     "De gegevens van de agent konden niet volledig worden verwijderd. Probeer de agent opnieuw te verwijderen.",
+  "error.agent.deleteDataDamaged":
+    "De OpenBot-gegevens op de computer waarop deze agent draait zijn beschadigd, dus de agent kon niet worden verwijderd. Opnieuw proberen helpt niet. Sommige bestanden van deze agent zijn misschien al verwijderd. Bewaar een kopie van de OpenBot-gegevensmap op die computer.",
+  "error.agent.deleteRepairLater":
+    "De OpenBot-gegevens op de computer waarop deze agent draait zijn beschadigd en OpenBot kon ze nu niet repareren. De agent is niet verwijderd, maar sommige bestanden ervan zijn misschien al weg. Zorg dat de computer vrije schijfruimte heeft en niet druk bezig is, en verwijder de agent later opnieuw.",
   "error.agent.deleteFolderInUse":
     "Werk van een andere agent gebruikt de map van deze agent nog. Verwijder deze agent opnieuw als dat werk klaar is, of nadat je OpenBot opnieuw start.",
   "error.agent.deleteFolderLocked":
