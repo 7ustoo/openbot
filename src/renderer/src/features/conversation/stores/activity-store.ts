@@ -48,6 +48,10 @@ export interface ActivityStoreDeps {
   turnRuntimes: Map<string, TurnRuntime>;
 }
 
+function channelActivityId(agentId: string, channelId: string): string {
+  return `${agentId}:hold:${channelId}`;
+}
+
 export function createActivityStore(deps: ActivityStoreDeps) {
   const [renderedAgentActivity, setRenderedAgentActivity] = createSignal<RenderedAgentActivity | null>(null);
   const [agentActivitySpaceReserved, setAgentActivitySpaceReserved] = createSignal(false);
@@ -59,13 +63,16 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     }
     return null;
   });
+  const heldByOwnChannelWork = createMemo(() => {
+    const hold = deps.props.queue?.hold;
+    if (hold?.reason !== "channel-task" || hold.agentId !== deps.props.agent?.id) return null;
+    return deps.props.activeTurnId ? null : hold;
+  });
   const ownChannelWork = createMemo(() => {
     if (deps.props.activeTurnId) return null;
-    const hold = deps.props.queue?.hold;
-    if (hold?.reason === "channel-task" && hold.agentId === deps.props.agent?.id) return hold;
-    return deps.props.channelWork ?? null;
+    return heldByOwnChannelWork() ?? deps.props.channelWork ?? null;
   });
-  const activeActivityId = createMemo(() => {
+  const mainChatActivityId = createMemo(() => {
     const agentId = deps.props.agent?.id;
     if (!agentId) return null;
     const delivery = deps.activeDeliveries()[0];
@@ -73,13 +80,20 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     if (deps.props.activeTurnId) return `${agentId}:turn:${deps.props.activeTurnId}`;
     const queue = deps.props.queue;
     if (queue?.welcome && queue.agentId === agentId) return `${agentId}:welcome`;
-    const hold = ownChannelWork();
-    if (hold) return `${agentId}:hold:${hold.channelId}`;
+    const hold = heldByOwnChannelWork();
+    if (hold) return channelActivityId(agentId, hold.channelId);
     const streamingMessage = streamingAgentMessage();
     if (!streamingMessage) return null;
     const current = untrack(renderedAgentActivity);
     if (current?.agent?.id === agentId) return current.activityId;
     return `${agentId}:message:${streamingMessage.id}`;
+  });
+  const activeActivityId = createMemo(() => {
+    const mainChatId = mainChatActivityId();
+    if (mainChatId) return mainChatId;
+    const agentId = deps.props.agent?.id;
+    const work = ownChannelWork();
+    return agentId && work ? channelActivityId(agentId, work.channelId) : null;
   });
   const latestActiveCommentary = createMemo(() => {
     const activeTurnId = deps.props.activeTurnId;
@@ -140,7 +154,7 @@ export function createActivityStore(deps: ActivityStoreDeps) {
     if (deps.props.prompt || deps.props.approval || deps.props.browserTakeover || ownChannelWork()) return null;
     return agentStepActivity(deps.props.activityKind);
   });
-  const agentActivity = createMemo<"Working" | null>(() => (activeActivityId() ? "Working" : null));
+  const agentActivity = createMemo<"Working" | null>(() => (mainChatActivityId() ? "Working" : null));
   const runningTurnRuntime = createMemo<TurnRuntime | null>(() => {
     const agent = deps.props.agent;
     if (!agent) return null;

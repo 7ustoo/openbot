@@ -499,7 +499,9 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const mainQueue = createMemo(() => {
     const agent = activeAgent();
     const queue = activeQueue();
-    return agent && queue ? withoutSideThreadTurns(queue, agentTasks.snapshot(agent.id)?.tasks ?? []) : queue;
+    return agent && queue
+      ? withoutSideThreadTurns(queue, agentTasks.snapshot(agent.id)?.tasks ?? [], channelTurns()[agent.id] ?? [])
+      : queue;
   });
   const threads = createMemo((): ConversationThreads | undefined => {
     const agent = activeAgent();
