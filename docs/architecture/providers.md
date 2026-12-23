@@ -622,6 +622,14 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   default) with no activity. That unload ends the thread's unified exec processes and its MCP servers.
   An agent delete sends `thread/archive` after the unsubscribe: Codex ends the thread before it answers,
   so Windows can remove the workspace (#6266).
+- When an agent thread is archived (Archive, `close_task` or an automatic archive), OpenBot also archives its
+  Codex session (`ThreadLifecycle.archiveCodexSession`), so the session leaves the Codex list and its writer lock
+  ends (#37080). Work in the agent's other threads does not delay it. A Codex archive ends the subagents and
+  the background terminals of the thread. So a session with one of them stays open (`archiveEndsWork`), and the
+  idle release archives it after they end. `provider-archive-retries.json` keeps each archive with its time
+  until Codex does it: when Codex is not running or stops first, or another Codex app holds the session, the
+  next Codex session start or resume tries again. It drops the archive if the session has a turn that started
+  later. A restore also drops it, and the next turn sends `thread/unarchive`.
 - Codex keeps the commands of a turn after `turn/interrupt`. So the Stop of a chat turn (`AgentService.interrupt`:
   the Stop button, and a stop from a routine, channel or chat app) and "Stop all agents" also end the commands
   that the stopped turn started, and those of the subagent turns that this Stop interrupted
