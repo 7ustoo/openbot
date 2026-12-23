@@ -17,11 +17,21 @@ const OUT = resolve(import.meta.dirname, "../.openbot-build/network-change-sessi
 const MODEL_HOST = "10.9.9.9";
 const MODEL_PORT = 8080;
 const START_LIMIT_MS = 20_000;
-const ANSWER_LIMIT_MS = 10_000;
+const ANSWER_LIMIT_MS = 15_000;
 const BACKGROUND_WATCH_MS = 4_000;
 const STOP_LIMIT_MS = 5_000;
 const PROVIDERS = ["claude", "codex"] as const;
-const CHANGES = ["address", "tunnel-on", "tunnel-off", "other-interface", "background", "stopped-turn"] as const;
+const CHANGES = [
+  "address",
+  "late-address",
+  "tunnel-on",
+  "late-tunnel",
+  "tunnel-off",
+  "undocked",
+  "other-interface",
+  "background",
+  "stopped-turn",
+] as const;
 type Provider = (typeof PROVIDERS)[number];
 type Change = (typeof CHANGES)[number];
 
@@ -59,16 +69,26 @@ tunnel_on() {
 [ "$CHANGE" != tunnel-off ] || tunnel_on
 nsenter -t $SERVER -n bun "$SCRIPT" model & MODEL=$!
 trap 'kill $MODEL $SERVER 2>/dev/null || true' EXIT
+new_address() {
+  ip addr add 10.0.2.2/24 dev c0
+  server ip addr del 10.0.1.1/24 dev s0; server ip addr add 10.0.2.1/24 dev s0
+  ip route replace default via 10.0.2.1
+}
 (
   while [ ! -e "$WORK/change" ]; do sleep 0.05; done
   case "$CHANGE" in
     tunnel-on) tunnel_on ;;
     tunnel-off) ip link del wg0; ip route add default via 10.0.1.1 ;;
     other-interface) ip link add docker0 type dummy; ip addr add 172.17.0.1/16 dev docker0; ip link set docker0 up ;;
-    *)
-      ip addr del 10.0.1.2/24 dev c0; ip addr add 10.0.2.2/24 dev c0
-      server ip addr del 10.0.1.1/24 dev s0; server ip addr add 10.0.2.1/24 dev s0
-      ip route replace default via 10.0.2.1 ;;
+    late-address) ip addr del 10.0.1.2/24 dev c0; touch "$WORK/changed"; sleep 3; new_address ;;
+    late-tunnel) ip route del default; touch "$WORK/changed"; sleep 3; tunnel_on ;;
+    undocked)
+      ip link add e0 type veth peer name f0 netns $SERVER; ip addr add 10.0.5.2/24 dev e0; ip link set e0 up
+      server ip addr add 10.0.5.1/24 dev f0; server ip link set f0 up
+      ip route replace default via 10.0.5.1; touch "$WORK/docked"
+      while [ ! -e "$WORK/undock" ]; do sleep 0.05; done
+      ip addr del 10.0.1.2/24 dev c0 ;;
+    *) ip addr del 10.0.1.2/24 dev c0; new_address ;;
   esac
   touch "$WORK/changed"
 ) &
@@ -157,7 +177,9 @@ async function runModel(work: string, change: string) {
       raw += chunk;
     });
     request.on("end", () => {
-      if (!request.url?.includes("/messages")) return response.writeHead(404).end();
+      const codex = request.url?.endsWith("/responses") ?? false;
+      if (request.method !== "POST" || (!codex && !request.url?.includes("/messages")))
+        return response.writeHead(404).end();
       const body = JSON.parse(raw || "{}");
       const model = getString(body, "model") ?? "";
       if (!isRecord(body) || body.stream !== true) {
@@ -182,8 +204,8 @@ async function runModel(work: string, change: string) {
       );
       if (silent) return;
       response.writeHead(200, { "content-type": "text/event-stream" });
-      for (const event of claudeEvents(id, model, answer, command))
-        response.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+      const events = codex ? codexEvents(id, codexItem(id, answer, command)) : claudeEvents(id, model, answer, command);
+      for (const event of events) response.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
       response.end();
     });
   });
@@ -332,6 +354,13 @@ supports_websockets=true
     }
     await new Promise((done) => setTimeout(done, 300));
     writeFileSync(join(work, "change"), "");
+    if (change === "undocked") {
+      await waitFor("the second network", () => existsSync(join(work, "docked")), START_LIMIT_MS);
+      await send(2);
+      await waitFor("the answer on the second network", () => answered(2), START_LIMIT_MS);
+      await new Promise((done) => setTimeout(done, 300));
+      writeFileSync(join(work, "undock"), "");
+    }
     await waitFor("the network change", () => existsSync(join(work, "changed")), START_LIMIT_MS);
     if (change === "stopped-turn") {
       const { activeTurnId } = await runCauseEffect(agents.readConversation(agent.id));

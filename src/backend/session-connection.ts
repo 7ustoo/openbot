@@ -40,32 +40,42 @@ const readLocalNetwork = Effect.gen(function* () {
   } satisfies LocalNetwork;
 }).pipe(Effect.catchCause(() => Effect.succeed(null)));
 
-function endsConnections(before: LocalNetwork, now: LocalNetwork): boolean {
-  if (now.addresses.size === 0) return false;
-  if (before.outgoing === null)
-    return now.outgoing === null && [...before.addresses].some((address) => !now.addresses.has(address));
-  if (now.outgoing === null || now.outgoing === before.outgoing) return false;
-  return !now.addresses.has(before.outgoing) || before.tunnels.has(before.outgoing) || now.tunnels.has(now.outgoing);
+interface UsedAddress {
+  readonly routed: boolean;
+  readonly tunnel: boolean;
+}
+
+function usedAddresses({ outgoing, addresses, tunnels }: LocalNetwork): [string, UsedAddress][] {
+  const used = outgoing === null ? [...addresses] : [outgoing];
+  return used.map((address) => [address, { routed: outgoing !== null, tunnel: tunnels.has(address) }]);
+}
+
+function endedConnection(address: string, { routed, tunnel }: UsedAddress, now: LocalNetwork): boolean {
+  if (!now.addresses.has(address)) return true;
+  if (!routed || address === now.outgoing) return false;
+  return now.outgoing === null || tunnel || now.tunnels.has(now.outgoing);
 }
 
 export class SessionConnection {
-  #network: LocalNetwork | null = null;
+  #used: ReadonlyMap<string, UsedAddress> = new Map();
 
   opened(): void {
-    if (this.#network === null) this.answered();
+    if (this.#used.size === 0) this.answered();
   }
 
   answered(): void {
     Effect.runFork(
-      Effect.map(readLocalNetwork, (network) => {
-        if (network) this.#network = network;
+      Effect.map(readLocalNetwork, (now) => {
+        if (!now) return;
+        const open = [...this.#used].filter(([address, used]) => !endedConnection(address, used, now));
+        this.#used = new Map([...open, ...usedAddresses(now)]);
       }),
     );
   }
 
   readonly lost = Effect.fn("SessionConnection.lost")(function* (this: SessionConnection) {
-    if (this.#network === null) return false;
+    if (this.#used.size === 0) return false;
     const now = yield* readLocalNetwork;
-    return this.#network !== null && now !== null && endsConnections(this.#network, now);
+    return now !== null && [...this.#used].some(([address, used]) => endedConnection(address, used, now));
   }).bind(this);
 }

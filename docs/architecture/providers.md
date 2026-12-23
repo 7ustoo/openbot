@@ -611,9 +611,10 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   so Windows can remove the workspace (#6266).
 - An idle Claude or Codex session keeps its connection to the model. After a VPN or Wi-Fi change that
   connection is dead, and the CLI finds this only after about 5 minutes. `SessionConnection`
-  (`src/backend/session-connection.ts`) keeps the local network of the last completed turn. Before the next
-  turn, `ThreadLifecycle.ensureThread` compares it with the network now. When the old outgoing address is gone,
-  or when a tunnel starts or ends, it closes the idle session, and the turn resumes it on a new connection. A
+  (`src/backend/session-connection.ts`) keeps the outgoing addresses that the session's turns used. Before the
+  next turn, `ThreadLifecycle.ensureThread` compares them with the network now. When one of them is gone, when
+  the computer has no route now, or when a tunnel starts or ends, it closes the idle session, and the turn resumes
+  it on a new connection. A message sent before the new network is up is then answered when it is up. A
   session with a turn, a subagent or background work stays open. An added network card does not close a
   session. The check asks the system for its route with a UDP `connect`, which sends no packet. Windows compares
   only the list of IPv4 addresses, so it does not see a VPN that starts. OpenBot also does not see a change of
