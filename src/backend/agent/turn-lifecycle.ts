@@ -154,6 +154,7 @@ import {
   quietRunStepsMessage,
   quietTeammateDelivery,
   quietTeammateTurnDelivery,
+  ROUTINE_NO_UPDATE_TOOL,
   settleQuietChannelTurn,
   settleQuietRoutineTurn,
   teammateRequest,
@@ -2010,7 +2011,14 @@ export class TurnLifecycle {
       (running.compacted && deliveries.every(({ delivery }) => isCompactCommand(delivery.text))) ||
       deliveries.some(({ planContinuation }) => planContinuation !== undefined) ||
       deliveries.every(({ delivery }) => this.#quietTeammateTurnDelivery(delivery)) ||
-      (this.#noUpdateTurns.has(turnId) && this.#quietRoutineTurn(agentId, threadId, deliveries, true))
+      (this.#noUpdateTurns.has(turnId) &&
+        this.#quietRoutineTurn(
+          agentId,
+          threadId,
+          deliveries,
+          true,
+          this.#skippableRequest(agentId, turnId, deliveries),
+        ))
     )
       return false;
     const snapshot = this.#conversation.ensureSnapshot(agentId, this.#conversation.publicThreadId(agentId, threadId));
@@ -2816,9 +2824,16 @@ export class TurnLifecycle {
     const marker = mayBecomeNoUpdateAnswer(text);
     if (!marker && !mayBecomeRoutineNoUpdateLookalike(text)) return false;
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
+    const noUpdateCalled = this.#noUpdateTurns.has(turnId);
     return (
       (marker || routineRunTurn(deliveries)) &&
-      this.#quietRoutineTurn(agentId, threadId, deliveries, this.#noUpdateTurns.has(turnId))
+      this.#quietRoutineTurn(
+        agentId,
+        threadId,
+        deliveries,
+        noUpdateCalled,
+        noUpdateCalled ? this.#skippableRequest(agentId, turnId, deliveries) : undefined,
+      )
     );
   }
 
@@ -4015,7 +4030,8 @@ export class TurnLifecycle {
       return null;
     this.#noUpdateTurns.add(turnId);
     if (this.#reportedFailures.has(turnId)) return "shown";
-    if (this.#quietRoutineTurn(agentId, threadId, deliveries, true)) {
+    const skippable = this.#skippableRequest(agentId, turnId, deliveries);
+    if (this.#quietRoutineTurn(agentId, threadId, deliveries, true, skippable)) {
       this.#armQuietEnd(agentId, turnId);
       return "quiet";
     }
@@ -4030,7 +4046,13 @@ export class TurnLifecycle {
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
     return (
       this.#continuesQuietTurns(running.continues, deliveries) ||
-      this.#quietRoutineTurn(agentId, threadId, deliveries, true) ||
+      this.#quietRoutineTurn(
+        agentId,
+        threadId,
+        deliveries,
+        true,
+        this.#skippableRequest(agentId, turnId, deliveries),
+      ) ||
       this.#quietResultTurn(this.#threadSnapshot(agentId, threadId), turnId, deliveries)
     );
   }
@@ -4185,11 +4207,13 @@ export class TurnLifecycle {
     return true;
   }
 
-  #onlyDeclinableRequests(deliveries: readonly DeliveryContext[]): boolean {
-    return deliveries.every(
-      ({ delivery, channelId }) =>
-        teammateRequest(delivery) && channelId === undefined && !this.#mailbox.steeredIntoOtherWork(delivery.id),
-    );
+  #skippableRequest(
+    agentId: string,
+    turnId: string,
+    deliveries: readonly DeliveryContext[],
+  ): (delivery: QueueDelivery) => boolean {
+    if (!onlyDirectTeammateRequests(deliveries)) return () => false;
+    return (delivery) => this.#sendsResult(agentId, turnId, delivery, deliveries, undefined);
   }
 
   #quietRoutineTurn(
@@ -4200,14 +4224,13 @@ export class TurnLifecycle {
     answered: (delivery: QueueDelivery) => boolean = () => false,
   ): boolean {
     const publicThreadId = threadId === null ? null : this.#conversation.publicThreadId(agentId, threadId);
-    const declinesRequests = noUpdateCalled && this.#onlyDeclinableRequests(deliveries);
     return (
       deliveries.length > 0 &&
       (!this.#conversation.isExecutionThread(publicThreadId) ||
         (publicThreadId !== null && this.#hooks.isRoutineThread(publicThreadId))) &&
       deliveries.every(
         ({ delivery }) =>
-          (teammateRequest(delivery) && (answered(delivery) || declinesRequests)) ||
+          (teammateRequest(delivery) && answered(delivery)) ||
           this.#quietTeammateTurnDelivery(delivery) ||
           (delivery.sender.kind === "routine" && this.#hooks.quietRoutineDelivery(delivery.id)) ||
           (noUpdateCalled && this.#continuesQuietRun(delivery)),
@@ -5103,7 +5126,8 @@ export class TurnLifecycle {
         }
         this.#mailbox.releaseMainLaneAfterFinishCheck(turnId);
         if (!continuation && !this.#conversation.isExecutionThread(snapshot.threadId) && terminal === "completed") {
-          const resultText = quiet ? answerText : latestAssistant?.text;
+          const quietText = noUpdateCalled && isNoUpdateAnswer(answerText ?? "") ? undefined : answerText;
+          const resultText = quiet ? quietText : latestAssistant?.text;
           const noResultFor = (withoutEvidence: string | null, skippedSteps?: ReadonlySet<string>) =>
             resultText !== undefined
               ? ""
@@ -5125,7 +5149,7 @@ export class TurnLifecycle {
                 deliveries,
                 resultText,
                 resultText === undefined &&
-                  ((quiet && noUpdateCalled && this.#onlyDeclinableRequests(deliveries)) ||
+                  ((quiet && noUpdateCalled && onlyDirectTeammateRequests(deliveries)) ||
                     this.#unaskedTeammateMessage(agentId, delivery))
                   ? noResultFor(NO_REPLY_NOTE, noUpdateSteps)
                   : noResult,
@@ -6422,7 +6446,8 @@ export class TurnLifecycle {
     if (!isString(item.id)) return;
     if (isToolItem(item)) {
       if (item.type === "dynamicToolCall" && openBotTool(item) === "wait_for_command") return;
-      if (isNoUpdateToolCall(item))
+      const traceDetail = toolTraceDetail(item, (text) => this.#hooks.redactMcp(text));
+      if (isNoUpdateToolCall(item) || traceDetail.toolName === `openbot.${ROUTINE_NO_UPDATE_TOOL}`)
         this.#noUpdateSteps.set(turnId, (this.#noUpdateSteps.get(turnId) ?? new Set()).add(item.id));
       if (this.#hooks.checkFinish !== undefined && isSearchTool(item)) keepBounded(this.#searchTurns, turnId, true);
       const failed = completed && toolFailed(item);
@@ -6433,7 +6458,7 @@ export class TurnLifecycle {
         shell: toolUsage(item)?.kind === "command",
         text: toolProgress,
         error: failure,
-        ...toolTraceDetail(item, (text) => this.#hooks.redactMcp(text)),
+        ...traceDetail,
         ...(this.#hooks.checkFinish === undefined
           ? {}
           : {
@@ -6617,6 +6642,10 @@ function isNoReplyNote(delivery: QueueDelivery): boolean {
     delivery.replyToMessageId !== null &&
     delivery.text === NO_REPLY_NOTE
   );
+}
+
+function onlyDirectTeammateRequests(deliveries: readonly DeliveryContext[]): boolean {
+  return deliveries.every(({ delivery, channelId }) => teammateRequest(delivery) && channelId === undefined);
 }
 
 function traceWithoutSteps(

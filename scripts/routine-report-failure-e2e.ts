@@ -196,9 +196,10 @@ const answer = (message) => {
       const next = /<<NEXT([\\s\\S]*?)NEXT>>/.exec(task);
       const request = !named && task.includes("TEAMMATE-REQUEST") ? /Message from OpenBot teammate .*? \\(([^()\\s]+)\\)\\.\\nMessage ID: (\\S+)/.exec(task) : null;
       const requestReply = request && { tool: "send_message", arguments: { recipientAgentIds: [request[1]], replyToMessageId: request[2], text: task.includes("PLACEHOLDER-RESULT") ? "Status: done\\nResult: The cache is warm. PLACEHOLDER-REPLY <<ANSWERNo response requested.ANSWER>>" : "Status: done\\nResult: The build passed.\\nEvidence: none", expectsReply: false } };
+      const delegate = request && /TEAMMATE-REQUEST-DELEGATE:([^;]+);/.exec(task);
       const textOnly = task.includes("TEAMMATE-REQUEST-TEXT") || task.includes("TEAMMATE-REQUEST-FILLER");
       const filler = task.includes("FILLER") ? "(empty)" : null;
-      const turnCalls = named ? JSON.parse(named[1]) : task.includes("TEAMMATE-REQUEST-NOREPLY") ? [] : task.includes("TEAMMATE-REQUEST-DECLINE") ? [{ tool: "routine_no_update", arguments: {} }] : textOnly ? [requestReply] : requestReply ? [requestReply, { tool: "routine_no_update", arguments: {} }] : task.includes("TEAMMATE-QUIET") ? [{ tool: "routine_no_update", arguments: {} }] : [];
+      const turnCalls = named ? JSON.parse(named[1]) : task.includes("TEAMMATE-REQUEST-NOREPLY") ? [] : task.includes("TEAMMATE-REQUEST-DECLINE") ? [{ tool: "routine_no_update", arguments: {} }] : delegate ? [{ tool: "send_message", arguments: { recipientAgentIds: [delegate[1]], text: "Please check the shared build." } }, { tool: "routine_no_update", arguments: {} }] : textOnly ? [requestReply] : requestReply ? [requestReply, { tool: "routine_no_update", arguments: {} }] : task.includes("TEAMMATE-QUIET") ? [{ tool: "routine_no_update", arguments: {} }] : [];
       if (task.includes("NOTICE")) {
         const hex = (0xa000 + turns).toString(16);
         for (const [id, noteText] of [["msg_" + hex, ${JSON.stringify(NOTICE_TEXT)}], ["rs_" + hex, "Thinking about the check."]])
@@ -208,6 +209,11 @@ const answer = (message) => {
         const command = { type: "commandExecution", id: "command-" + turnId, command: "ls", cwd: "/tmp", status: "inProgress" };
         write({ method: "item/started", params: { threadId: params.threadId, turnId, item: command } });
         write({ method: "item/completed", params: { threadId: params.threadId, turnId, item: { ...command, status: "completed", aggregatedOutput: "", exitCode: 0 } } });
+      }
+      if (request && task.includes("NO-UPDATE-TITLE")) {
+        const call = { type: "toolCall", toolKind: "other", id: "no-update-title-" + turnId, name: "openbot-routine_no_update: routine_no_update", arguments: {}, status: "inProgress" };
+        write({ method: "item/started", params: { threadId: params.threadId, turnId, item: call } });
+        write({ method: "item/completed", params: { threadId: params.threadId, turnId, item: { ...call, status: "completed" } } });
       }
       if (task.includes("NO-UPDATE-ITEM")) {
         const call = { type: "dynamicToolCall", id: "no-update-" + turnId, namespace: "openbot", tool: "routine_no_update", arguments: {}, status: "inProgress" };
@@ -881,19 +887,22 @@ try {
     { unanswered, sentResults, unansweredDelivery },
   );
 
+  const repliesTo = (turn: { text?: string }, what: string) => {
+    const messageId = /Message ID: (\S+)/.exec(turn.text ?? "")?.[1];
+    return waitFor(what, () => {
+      const notes = agents
+        .listQueue(relay.id)
+        .deliveries.filter(
+          (delivery) =>
+            delivery.sender.kind === "agent" &&
+            delivery.sender.agentId === checker.id &&
+            delivery.replyToMessageId === messageId,
+        );
+      return notes.length > 0 && notes;
+    });
+  };
   const declined = await requestTurnOf("Check the skipped build. TEAMMATE-REQUEST-DECLINE NO-FINAL");
-  const declinedMessageId = /Message ID: (\S+)/.exec(declined.turn.text ?? "")?.[1];
-  const declineNotes = await waitFor("the note for the declined request", () => {
-    const notes = agents
-      .listQueue(relay.id)
-      .deliveries.filter(
-        (delivery) =>
-          delivery.sender.kind === "agent" &&
-          delivery.sender.agentId === checker.id &&
-          delivery.replyToMessageId === declinedMessageId,
-      );
-    return notes.length > 0 && notes;
-  });
+  const declineNotes = await repliesTo(declined.turn, "the note for the declined request");
   const declineTool = toolResults(declined.turn.turnId, "routine_no_update")[0]?.result;
   pass(
     "A teammate request that the agent skips with routine_no_update ends quiet and sends the no-reply note, not a failure",
@@ -909,18 +918,7 @@ try {
     { declined, declineTool, declineNotes },
   );
   const workedDecline = await requestTurnOf("Check the cache build. TEAMMATE-REQUEST-DECLINE NO-FINAL RUN-STEP");
-  const workedMessageId = /Message ID: (\S+)/.exec(workedDecline.turn.text ?? "")?.[1];
-  const workedNotes = await waitFor("the note for the declined request after a step", () => {
-    const notes = agents
-      .listQueue(relay.id)
-      .deliveries.filter(
-        (delivery) =>
-          delivery.sender.kind === "agent" &&
-          delivery.sender.agentId === checker.id &&
-          delivery.replyToMessageId === workedMessageId,
-      );
-    return notes.length > 0 && notes;
-  });
+  const workedNotes = await repliesTo(workedDecline.turn, "the note for the declined request after a step");
   pass(
     "A declined teammate request that ran a step sends the step as evidence, not the bare no-reply note",
     workedDecline.event.type === "turn-completed" &&
@@ -931,6 +929,30 @@ try {
       !workedNotes[0]?.text.includes("routine_no_update") &&
       !workedNotes[0]?.text.includes("ended its turn without a reply"),
     { workedDecline, workedNotes },
+  );
+  for (const [name, text] of [
+    ["a provider that titles the tool call openbot-<tool>: <tool>", "Check the titled build. NO-UPDATE-TITLE NO-FINAL"],
+    ["a provider that ends with the no-update marker", "Check the marked build. <<ANSWER[[no-update]]ANSWER>>"],
+  ] as const) {
+    const skipped = await requestTurnOf(`${text} TEAMMATE-REQUEST-DECLINE`);
+    const notes = await repliesTo(skipped.turn, `the note for ${name}`);
+    pass(
+      `A skipped teammate request sends the bare no-reply note for ${name}`,
+      skipped.event.type === "turn-completed" &&
+        skipped.event.quiet === true &&
+        notes.length === 1 &&
+        notes[0]?.text.startsWith("Status: no reply\n") === true,
+      { skipped, notes },
+    );
+  }
+  const delegated = await requestTurnOf(`Check the shared build. TEAMMATE-REQUEST-DELEGATE:${responder.id};`);
+  const delegatedTool = toolResults(delegated.turn.turnId, "routine_no_update")[0]?.result;
+  pass(
+    "routine_no_update still asks for the result after the agent sent a request of its own in the turn",
+    toolResults(delegated.turn.turnId, "send_message")[0]?.result?.success === true &&
+      delegatedTool?.success === false &&
+      delegatedTool.contentItems.some((item) => item.text.includes("send_message first")),
+    { delegated, delegatedTool },
   );
   const steeredText = "Check the steered build.";
   const busyRequest = requestTurnOf("Check the busy build. TEAMMATE-REQUEST STEER-WAIT");

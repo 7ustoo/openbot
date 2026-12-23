@@ -156,12 +156,13 @@ one short line (#36018). It also tells the agent to ask the user with `ask_user`
 the user does not miss (#11012).
 
 An agent can also skip such a request, when its instructions say so, with `routine_no_update` and no
-reply (`#onlyDeclinableRequests`, #26562). The turn ends quiet, and the requester gets the "no reply"
+reply (`#skippableRequest`, #26562). The turn ends quiet, and the requester gets the "no reply"
 note, which says not to send the message again. When the turn ran other steps, the requester gets the
 "blocked" note with those steps instead. The skip needs a turn whose deliveries are all requests
-outside a channel, and none that a person steered into the turn. In each other turn the tool answers that the agent
-must send the result first, when the missing reply is all that keeps the turn from a quiet end. The
-prompt names the tool only for a request that starts a turn alone, outside a channel and an external
+outside a channel, and a relay that will send the note (`#sendsResult`): not for a request that a
+person steered into the turn, and not after the agent sent a request of its own in the turn. In each
+other turn the tool answers that the agent must send the result first, when the missing reply is all
+that keeps the turn from a quiet end. The prompt names the tool only for a request that starts a turn alone, outside a channel and an external
 chat. A turn that ends silent without the tool is still a failure that the requester can try again.
 
 When the agent sends no reply and does not skip the request, OpenBot
