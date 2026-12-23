@@ -22,6 +22,7 @@ const userData = join(root, "user-data");
 const home = join(root, "home");
 const fakeCodex = join(root, "codex");
 const fakeLog = join(root, "codex.jsonl");
+const releaseFile = join(root, "release-report");
 const CHECK_MARKER = "OpenBot finish check";
 const REPORT_MARKER = "Workflow report from OpenBot";
 
@@ -48,12 +49,14 @@ if (process.argv.includes("--version")) {
   process.exit(0);
 }
 const LOG = ${JSON.stringify(fakeLog)};
+const RELEASE = ${JSON.stringify(releaseFile)};
 const config = { config: { mcp_servers: {} }, layers: [{ name: { type: "user", file: "/fake/.codex/config.toml", profile: null }, version: "1", config: { mcp_servers: {} } }] };
 let buffer = "";
 let threads = 0;
 let turns = 0;
 const waiting = new Map();
 const quiet = new Set();
+const held = new Set();
 const lastRun = new Map();
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") process.exit(0);
@@ -85,12 +88,14 @@ const work = async (turn, text) => {
       await call(turn, "routine_no_update", {});
       return end(turn, null);
     }
+    if (held.has(threadId) && !fs.existsSync(RELEASE)) return;
     const [, workflowId, runId] = /workflowId ([^,]+), runId ([^)]+)\\)/.exec(current);
     return end(turn, "Result: " + outputOf(await call(turn, "read_workflow_runs", { workflowId, runId })));
   }
   const start = /RUN (\\S+)/.exec(current);
   if (start) {
     if (current.includes("QUIET")) quiet.add(threadId);
+    if (current.includes("HOLD")) held.add(threadId);
     const started = await call(turn, "run_workflow", { workflowId: start[1] });
     lastRun.set(threadId, { workflowId: start[1], runId: started.runId });
     return end(turn, started.status === "done" ? "The workflow is done." : "I started the workflow. It still runs.");
@@ -344,6 +349,13 @@ const idle = (agentId: string) =>
     return deliveries.every((delivery) => ended(delivery.status)) && started <= completed;
   });
 
+async function restart() {
+  await runCauseEffect(current.workflows.close());
+  await runCauseEffect(current.service.stop());
+  current.database.close();
+  current = await open();
+}
+
 async function send(agentId: string, text: string, sender?: ConversationMessageSender) {
   const receipt = await runCauseEffect(current.service.sendMessage({ agentId, text, attachmentDraftIds: [] }, sender));
   const deliveryId = receipt.deliveries[0]?.id;
@@ -479,10 +491,7 @@ try {
     const agent = await createAgent("Restart");
     const { workflowId, title } = await createWorkflow();
     await send(agent.id, `RUN ${workflowId}`);
-    await runCauseEffect(current.workflows.close());
-    await runCauseEffect(current.service.stop());
-    current.database.close();
-    current = await open();
+    await restart();
     await runCauseEffect(current.workflows.sweep());
     await waitFor("the report after the restart", () => reportTurns(title).length === 1);
     await idle(agent.id);
@@ -497,6 +506,22 @@ try {
     assert.equal(new Set(current.reportKeys).size, 1);
     assert.equal(reportTurns(title).length, 1, "The agent got one report.");
     return { reportKeys: current.reportKeys, answers: answersOf(agent.id) };
+  });
+
+  await check("a report whose turn a restart cuts off runs again and gives the result", async () => {
+    const agent = await createAgent("Cut");
+    const { workflowId, title, job } = await createWorkflow();
+    await send(agent.id, `RUN ${workflowId} HOLD`);
+    finish(job, "Late result");
+    await waitFor("the held report turn", () => reportTurns(title).length === 1);
+    writeFileSync(releaseFile, "");
+    await restart();
+    await waitFor("the result after the restart", () => answersOf(agent.id).includes("Result: Late result"));
+    await idle(agent.id);
+    assert.equal(reportTurns(title).length, 2);
+    const rows = messagesOf(agent.id).filter((message) => message.exchange && message.text === title);
+    assert.equal(rows.length, 1, "The chat shows one report row.");
+    return { answers: answersOf(agent.id) };
   });
   report.passed = failures.length === 0;
 } catch (error) {
