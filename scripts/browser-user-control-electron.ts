@@ -501,7 +501,42 @@ async function main(): Promise<void> {
       assert.equal(listed(tab.id)?.loadFailure, undefined, "A page that shows a part of its content has a failure.");
       await stopSite();
       await runCauseEffect(host.close(tab.id));
+
+      const separate = hiddenFixtureWindow();
+      host.setPictureInPictureWindow(separate);
+      await runCauseEffect(
+        host.setVisible({
+          visible: true,
+          target: "picture-in-picture",
+          bounds: { x: 0, y: 0, width: 800, height: 600 },
+        }),
+      );
+      const { tab: typedTab, contents: typedPage } = await open();
+      await runCauseEffect(host.activate(typedTab.id));
+      let focusRequests = 0;
+      typedPage.focus = () => {
+        focusRequests += 1;
+      };
+      const typeFailedAddress = () => assert.rejects(runCauseEffect(host.loadUrl(typedTab.id, `http://${siteHost}/`)));
+      const agentLoads = async () =>
+        success(await routed(params("navigate", { tabId: typedTab.id, url: `${origin}/page-${++sequence}` }), never));
+      await typeFailedAddress();
+      await agentLoads();
+      assert.equal(listed(typedTab.id)?.loadFailure, undefined);
+      assert.equal(focusRequests, 0, "An agent load after a failed address took the keyboard.");
+      await typeFailedAddress();
+      await runCauseEffect(host.activate(typedTab.id));
+      await agentLoads();
+      assert.equal(focusRequests, 0, "An agent load after a click on a failed tab took the keyboard.");
+      await typeFailedAddress();
+      await runCauseEffect(host.loadUrl(typedTab.id, `${origin}/page-${++sequence}`));
+      assert(focusRequests > 0, "A page that the person asked for did not get the keyboard.");
+      host.setPictureInPictureWindow(null);
+      separate.destroy();
+      await runCauseEffect(host.close(typedTab.id));
       recordCases(
+        "agent-load-after-a-failed-page-keeps-the-keyboard",
+        "person-load-after-a-failed-page-gets-the-keyboard",
         "stopped-site-sets-load-failure",
         "failed-page-is-hidden-until-it-opens",
         "watched-failed-tab-stays-awake",

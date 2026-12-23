@@ -5001,6 +5001,7 @@ export class BrowserHost {
       focusPageAtCommit = tab.focusOnCommit === true;
       focusedBeforeCommit = focusPageAtCommit ? null : this.#focusedContentsOutsideTabs();
       tab.focusOnCommit = false;
+      if (shownLoadFailure(tab)) tab.focusOnVisible = false;
     });
     contents.on("did-navigate", () => {
       if (!focusPersonRequestedPage()) restoreFocusAfterCommit();
