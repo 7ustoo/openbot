@@ -372,6 +372,7 @@ const PROXY_ERROR_LIST: readonly (readonly [name: string, code: number, failure:
   ["net::ERR_MANDATORY_PROXY_CONFIGURATION_FAILED", -131, "unreachable"],
 ];
 const EMPTY_RESPONSE_ERROR_CODE = -324;
+const SITE_NOT_REACHED_ERROR_CODES: ReadonlySet<number> = new Set([-102, -105, -106, -137]);
 const PROXY_ROUTE = /^(?:PROXY|HTTPS|SOCKS[45]?|QUIC)\s/u;
 const PROXY_ERRORS = new Map(PROXY_ERROR_LIST.map(([name, , failure]) => [name, failure]));
 const PROXY_ERROR_CODES = new Map(PROXY_ERROR_LIST.map(([, code, failure]) => [code, failure]));
@@ -390,6 +391,11 @@ function proxyErrorInText(text: string): BrowserProxyFailure | undefined {
 
 function navigationLoadFailure(failure: BrowserOperationError): BrowserOperationError {
   return isTabClosedDuringNavigation(failure) || isSlowShownPage(failure) ? failure : pageLoadFailure(failure);
+}
+
+function isSiteNotReached(failure: BrowserOperationError): boolean {
+  const code = chromiumErrorCode(String(failure.cause));
+  return code !== undefined && SITE_NOT_REACHED_ERROR_CODES.has(code);
 }
 
 function certificateLoadFailure(failure: BrowserOperationError): BrowserOperationError {
@@ -1656,10 +1662,7 @@ export class BrowserHost {
         Effect.gen({ self: this }, function* () {
           return yield* untilStopped(
             tab,
-            navigateAndWait(tab.contents, () => {
-              tab.contents.reloadIgnoringCache();
-              return true;
-            }),
+            reloadOrOpenSavedCopy(tab, (initiate) => navigateAndWait(tab.contents, initiate)),
           ).pipe(Effect.mapError(navigationLoadFailure));
         }),
       true,
@@ -2833,10 +2836,7 @@ export class BrowserHost {
                   yield* navigateAndWait(tab.contents, () => navigateHistory(tab.contents, action.type));
                   return;
                 case "reload":
-                  yield* navigateAndWait(tab.contents, () => {
-                    tab.contents.reloadIgnoringCache();
-                    return true;
-                  });
+                  yield* reloadOrOpenSavedCopy(tab, (initiate) => navigateAndWait(tab.contents, initiate));
               }
             });
           const dispatchTimeout = Math.max(1, deadline - Date.now());
@@ -3911,10 +3911,7 @@ export class BrowserHost {
               ),
             );
           } else if (direction === "reload") {
-            yield* loadKeepingCommittedPage(() => {
-              tab.contents.reloadIgnoringCache();
-              return true;
-            });
+            yield* reloadOrOpenSavedCopy(tab, loadKeepingCommittedPage);
           } else if (direction) {
             yield* loadKeepingCommittedPage(() => navigateHistory(tab.contents, direction));
           }
@@ -6095,6 +6092,27 @@ function signInEnded(protection: NonNullable<BrowserHostTab["secret"]>): boolean
 
 function reloadWithGet(tab: BrowserHostTab): Effect.Effect<void, BrowserOperationError> {
   return navigateAndWait(tab.contents, () => tab.contents.loadURL(currentTabUrl(tab), browserLoadOptions()));
+}
+
+function reloadOrOpenSavedCopy(
+  tab: BrowserHostTab,
+  load: (initiate: () => boolean) => Effect.Effect<void, BrowserOperationError>,
+): Effect.Effect<void, BrowserOperationError> {
+  return Effect.suspend(() => {
+    const pageFocused = tab.contents.isFocused();
+    return load(() => {
+      tab.contents.reloadIgnoringCache();
+      return true;
+    }).pipe(
+      Effect.catchIf(isSiteNotReached, (failure) =>
+        load(() => {
+          tab.focusOnCommit = pageFocused;
+          tab.contents.reload();
+          return true;
+        }).pipe(Effect.mapError(() => failure)),
+      ),
+    );
+  });
 }
 
 function untilStopped(

@@ -52,6 +52,12 @@ const writingPage = `<!doctype html><meta charset="utf-8"><title>Writing</title>
 <input id="subject" aria-label="Subject" style="top:10px"><textarea id="message" aria-label="Message" style="top:60px"></textarea>
 <script>window.presses = 0; addEventListener("mousedown", () => { window.presses += 1; }, true);</script>`;
 
+const OFFLINE_WORKER = `addEventListener("install", (event) => event.waitUntil(caches.open("app").then((cache) => cache.add("/offline")).then(() => skipWaiting())));
+addEventListener("activate", (event) => event.waitUntil(clients.claim()));
+addEventListener("fetch", (event) => event.respondWith(caches.match(event.request).then((saved) => saved ?? fetch(event.request))));`;
+const OFFLINE_PAGE = `<!doctype html><meta charset="utf-8"><title>Offline app</title><p>saved copy</p>
+<script>window.controlled = new Promise((resolve) => { if (navigator.serviceWorker.controller) resolve(true); navigator.serviceWorker.addEventListener("controllerchange", () => resolve(true)); }); navigator.serviceWorker.register("/sw.js");</script>`;
+
 const framesPage = (frameOrigin: string) => `<!doctype html><meta charset="utf-8"><title>Frames</title>
 <style>body{margin:0}</style>
 <div id="host" style="position:absolute;top:10px;left:10px;width:200px;height:30px"></div>
@@ -442,7 +448,15 @@ async function main(): Promise<void> {
       const { tab } = await open();
       const site = createServer((request, response) => {
         response.setHeader("Content-Type", "text/html");
-        if (request.url !== "/cut") return response.end("<!doctype html><title>Site</title>");
+        if (request.url === "/sw.js") {
+          response.setHeader("Content-Type", "text/javascript");
+          return response.end(OFFLINE_WORKER);
+        }
+        if (request.url === "/offline") return response.end(OFFLINE_PAGE);
+        if (request.url !== "/cut") {
+          response.setHeader("Cache-Control", "max-age=3600");
+          return response.end("<!doctype html><title>Site</title>");
+        }
         response.setHeader("Content-Length", "100000");
         response.write("<!doctype html><p>part of the page</p>".padEnd(4000), () => response.destroy());
       });
@@ -497,6 +511,18 @@ async function main(): Promise<void> {
       assert.equal(shownPage, tab.id, "The browser view did not load the sleeping tab again.");
       await look(false);
       host.setMainPageListener(null);
+      await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/offline`));
+      const offlinePage = webContents.getAllWebContents().find((item) => item.getURL().endsWith("/offline"));
+      assert(offlinePage, "Missing the offline app.");
+      await offlinePage.executeJavaScript("window.controlled");
+      await stopSite();
+      await runCauseEffect(host.reload(tab.id));
+      assert.equal(await offlinePage.executeJavaScript("document.body.innerText.trim()"), "saved copy");
+      assert.equal(listed(tab.id)?.loadFailure, undefined, "An offline app that opened has a load failure.");
+      const agentReload = success(await routed(params("navigate", { tabId: tab.id, direction: "reload" }), never));
+      assert.equal(agentReload.success, true, "The agent could not reload an offline app.");
+      assert.equal(await offlinePage.executeJavaScript("document.body.innerText.trim()"), "saved copy");
+      await new Promise<void>((resolve) => site.listen(sitePort, "127.0.0.1", resolve));
       await runCauseEffect(host.loadUrl(tab.id, `http://${siteHost}/cut`)).catch(() => undefined);
       assert.equal(listed(tab.id)?.loadFailure, undefined, "A page that shows a part of its content has a failure.");
       await stopSite();
@@ -537,6 +563,8 @@ async function main(): Promise<void> {
       recordCases(
         "agent-load-after-a-failed-page-keeps-the-keyboard",
         "person-load-after-a-failed-page-gets-the-keyboard",
+        "reload-opens-an-offline-app",
+        "agent-reload-opens-an-offline-app",
         "stopped-site-sets-load-failure",
         "failed-page-is-hidden-until-it-opens",
         "watched-failed-tab-stays-awake",
