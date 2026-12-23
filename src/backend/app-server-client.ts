@@ -525,7 +525,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
     threadId: string,
   ) {
     const connection = this.#connections.get(threadId);
-    if (!connection || this.#threadRuns(threadId)) return false;
+    if (!connection || this.#threadRuns(threadId) || this.#abandonedThreads().has(threadId)) return false;
     return (yield* connection.lost()) && !this.#threadRuns(threadId);
   });
 
