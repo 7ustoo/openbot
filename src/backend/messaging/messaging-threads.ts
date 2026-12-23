@@ -267,6 +267,7 @@ export interface MessagingThreadsHooks {
   appendSystemMessage(agentId: string, sideThreadId: string | null, message: ConversationMessage): void;
   contextSession(agentId: string, threadId: string): string | null;
   progressUpdates(agentId: string): AgentProviderRef | null;
+  sourceOrigins(agentId: string, turnId: string): readonly MessagingOrigin[];
 }
 
 const logger = createOpenBotLogger("messaging-threads");
@@ -300,6 +301,7 @@ function historyResult(history: MessagingHistory, scope: "channel" | "conversati
   });
 }
 const FINISHED_TURN_LIMIT = 256;
+const STOPPED_ORIGIN_LIMIT = 256;
 export const MESSAGING_NOT_RUNNING = "This connection does not run now.";
 export const TELEGRAM_LINKED_CHATS =
   "Each Telegram connection is one chat that the user linked in OpenBot. A group where somebody added the bot in Telegram is not linked, and a mention or /start there does not link it. For a Telegram chat that is not here, tell the user to open Marketplace > Apps > Telegram, select Link a chat, then Add to a group or Open a direct chat, and select the chat in Telegram. It then shows as a new connection.";
@@ -336,7 +338,7 @@ export class MessagingThreads {
   readonly #admissions = new Map<string, Deferred.Deferred<void>>();
   readonly #turnOrigins = new Map<string, MessagingTurn>();
   readonly #lastOrigins = new Map<string, MessagingOrigin>();
-  readonly #stoppedOrigins = new Map<string, Set<string>>();
+  readonly #stoppedOrigins = new Set<string>();
   readonly #stopsBeforeStart = new Set<string>();
   readonly #finishedTurns = new Set<string>();
   readonly #progress = new Map<string, { id: string; texts: Set<string> }>();
@@ -963,12 +965,9 @@ export class MessagingThreads {
         const running = active[0];
         let origin = running ? this.#mailbox.messagingOrigin(running.delivery.id) : null;
         let followUp = running?.delivery.sender.kind === "agent";
-        if (origin) {
-          this.#lastOrigins.set(link.linkId, origin);
-          if (!this.#wasStopped(origin)) this.#stoppedOrigins.delete(link.linkId);
-        } else if (!running && event.origin === "unknown" && !this.#hooks.ownChat(event.threadId)) {
-          const last = this.#lastOrigins.get(link.linkId);
-          origin = last && !this.#wasStopped(last) ? last : null;
+        if (origin) this.#lastOrigins.set(link.linkId, origin);
+        else if (!running && event.origin === "unknown" && !this.#hooks.ownChat(event.threadId)) {
+          origin = this.#selfStartedOrigin(link, event.turnId);
           followUp = origin !== null;
         }
         const deliveryIds = active.map((context) => context.delivery.id);
@@ -1194,23 +1193,29 @@ export class MessagingThreads {
   #stopping<E>(origins: readonly (MessagingOrigin | null)[], stop: Effect.Effect<void, E>): Effect.Effect<void, E> {
     const requests = origins.filter((origin) => origin !== null);
     return Effect.suspend(() => {
-      for (const { linkId, platformMessageId } of requests) {
-        const stopped = this.#stoppedOrigins.get(linkId) ?? new Set<string>();
-        this.#stoppedOrigins.set(linkId, stopped.add(platformMessageId));
+      for (const request of requests) {
+        this.#stoppedOrigins.add(originKey(request));
+        const [oldest] = this.#stoppedOrigins;
+        if (oldest !== undefined && this.#stoppedOrigins.size > STOPPED_ORIGIN_LIMIT)
+          this.#stoppedOrigins.delete(oldest);
       }
       return stop;
     }).pipe(
       Effect.onError(() =>
         Effect.sync(() => {
-          for (const { linkId, platformMessageId } of requests)
-            this.#stoppedOrigins.get(linkId)?.delete(platformMessageId);
+          for (const request of requests) this.#stoppedOrigins.delete(originKey(request));
         }),
       ),
     );
   }
 
-  #wasStopped(origin: MessagingOrigin): boolean {
-    return this.#stoppedOrigins.get(origin.linkId)?.has(origin.platformMessageId) === true;
+  #selfStartedOrigin(link: MessagingLink, turnId: string): MessagingOrigin | null {
+    const wasStopped = (origin: MessagingOrigin) => this.#stoppedOrigins.has(originKey(origin));
+    const last = this.#lastOrigins.get(link.linkId);
+    const sources = this.#hooks.sourceOrigins(link.agentId, turnId).filter(({ linkId }) => linkId === link.linkId);
+    const source = sources.findLast((origin) => !wasStopped(origin)) ?? null;
+    if (!last || (sources.length > 0 && !source)) return null;
+    return wasStopped(last) ? source : last;
   }
 
   handedToTeammate(linkId: string, platformMessageId: string): boolean {
@@ -1232,10 +1237,7 @@ export class MessagingThreads {
   ): Effect.fn.Return<string[], MessagingThreadFailed> {
     for (const threadId of this.store.threadIdsForAgent(agentId))
       yield* this.#hooks.forgetThread(threadId).pipe(toMessagingThreadFailed);
-    for (const link of this.store.links(agentId)) {
-      this.#lastOrigins.delete(link.linkId);
-      this.#stoppedOrigins.delete(link.linkId);
-    }
+    for (const link of this.store.links(agentId)) this.#lastOrigins.delete(link.linkId);
     return yield* threadsStep(() => this.store.deleteForAgent(agentId));
   });
 
@@ -1281,6 +1283,10 @@ export class MessagingThreads {
   #publish(activity: MessagingActivity): void {
     for (const listener of this.#listeners) listener(activity);
   }
+}
+
+function originKey({ linkId, platformMessageId }: MessagingOrigin): string {
+  return `${linkId}:${platformMessageId}`;
 }
 
 function isTeammateMessage(delivery: DeliveryContext["delivery"], mailbox: MailboxStore): boolean {

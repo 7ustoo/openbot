@@ -56,6 +56,7 @@ import {
   type FailedTurnEvidence,
   type MailboxStore,
   MESSAGING_LANE,
+  type MessagingOrigin,
   type ReminderReference,
   type ReportBriefs,
   type UsageLimitContinuation,
@@ -2533,8 +2534,16 @@ export class TurnLifecycle {
     return deliveries.length > 0 ? { deliveries, continuations } : null;
   }
 
+  messagingSources(agentId: string, turnId: string): MessagingOrigin[] {
+    return this.#behindTurn(turnId, (candidate) => this.#mailbox.messagingOriginsOfTurn(agentId, candidate)).requests;
+  }
+
   #requestsBehindTurn(agentId: string, turnId: string): { requests: DeliveryContext[]; turns: string[] } {
-    const requests: DeliveryContext[] = [];
+    return this.#behindTurn(turnId, (candidate) => this.#mailbox.completedDeliveriesOfTurn(agentId, candidate));
+  }
+
+  #behindTurn<T>(turnId: string, requestsOf: (turnId: string) => T[]): { requests: T[]; turns: string[] } {
+    const requests: T[] = [];
     const turns = new Set<string>();
     let pending = [turnId];
     while (pending.length > 0 && turns.size < REQUEST_SEARCH_TURN_LIMIT) {
@@ -2542,7 +2551,7 @@ export class TurnLifecycle {
       for (const candidate of pending) {
         if (turns.has(candidate)) continue;
         turns.add(candidate);
-        const found = this.#mailbox.completedDeliveriesOfTurn(agentId, candidate);
+        const found = requestsOf(candidate);
         if (found.length > 0) requests.push(...found);
         else origins.push(...(this.#selfStartedOrigins.get(candidate) ?? []));
       }

@@ -72,6 +72,7 @@ try {
     appendSystemMessage: () => {},
     contextSession: () => null,
     progressUpdates: () => null,
+    sourceOrigins: () => [],
   });
   connection.onActivity((activity) => {
     activities.push(activity);

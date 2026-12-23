@@ -2461,6 +2461,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         (options.responseStyle?.() ?? DEFAULT_RESPONSE_STYLE) === "natural"
           ? (this.#store.get(agentId)?.provider ?? null)
           : null,
+      sourceOrigins: (agentId, turnId) => this.#turn.messagingSources(agentId, turnId),
     });
     this.#memoryHold = new MemoryHold({
       memory: hostMemory,
