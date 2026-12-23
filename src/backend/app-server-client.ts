@@ -1850,7 +1850,9 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
   #announceSubagentEnd(params: unknown): void {
     const childThreadId = getString(params, "threadId");
     const threadId = childThreadId && this.#subagentParents.get(childThreadId);
-    if (threadId) this.emit("notification", { method: SUBAGENT_ENDED_METHOD, params: { threadId, childThreadId } });
+    if (!threadId) return;
+    const childTurnId = getString(getRecord(params, "turn"), "id");
+    this.emit("notification", { method: SUBAGENT_ENDED_METHOD, params: { threadId, childThreadId, childTurnId } });
   }
 
   #isSubagentOf(threadId: string, ancestor: string): boolean {

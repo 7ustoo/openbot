@@ -191,6 +191,21 @@ async function runTurn(threadId, turnId, input) {
     write({ method: "turn/completed", params: { threadId, turn: { id: turnId, status: "completed" } } });
     return;
   }
+  if (["RESULT_5", "RESULT_6"].some((name) => seen(name))) return finish(threadId, turnId, "Reported.");
+  if (seen("FOLLOW_UP_CASE")) {
+    const five = { threadId: "child-5" };
+    await startLinkedChild(threadId, turnId, "child-5");
+    activity(threadId, turnId, "child-5", "interacted");
+    finish(threadId, turnId, "The subagent has two parts.");
+    await step(150);
+    endChild(threadId, turnId, "child-5", "RESULT_5 of the first part.", "completed");
+    write({ method: "turn/started", params: { ...five, turn: { id: "child-5-next", status: "inProgress" } } });
+    await step(300);
+    write({ method: "item/completed", params: { ...five, turnId: "child-5-next", item: { type: "agentMessage", id: "5-next", text: "RESULT_6 of the second part." } } });
+    write({ method: "turn/completed", params: { ...five, turn: { id: "child-5-next", status: "completed" } } });
+    activity(threadId, turnId, "child-5", "completed");
+    return;
+  }
   if (seen("OLD_TOOLS_CASE")) {
     const spawn = { type: "collabAgentToolCall", id: "spawn-3", tool: "spawnAgent", status: "completed", senderThreadId: threadId, prompt: "Count.", model: "gpt-5.5", receiverThreadIds: ["child-3"] };
     write({ method: "turn/started", params: { threadId: "child-3", turn: { id: "child-3-turn", status: "inProgress" } } });
@@ -408,6 +423,7 @@ interface Report {
   reportsAfterRepeatedCount?: number;
   reportsOfWaitedAnswer?: number;
   reportsWithOldTools?: number;
+  followUpReports?: number[];
   resumedReports?: { withResult: number; withOldNote: number };
   finalTextReport?: {
     reports: number;
@@ -642,6 +658,13 @@ try {
   await nextTurnEnds("AFTER_WAITED");
   report.reportsOfWaitedAnswer = reportsWith("RESULT_Z");
 
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "FOLLOW_UP_CASE" }));
+  await waitFor(
+    "the reports of both parts",
+    () => reportsWith("RESULT_5") > 0 && reportsWith("RESULT_6") > 0 && idle(),
+  );
+  report.followUpReports = [reportsWith("RESULT_5"), reportsWith("RESULT_6")];
+
   await nextTurnEnds("OLD_TOOLS_CASE");
   await nextTurnEnds("AFTER_OLD_TOOLS");
   report.reportsWithOldTools = reportsWith("RESULT_3");
@@ -717,6 +740,7 @@ try {
     report.reportsAfterRepeatedCount === 1 &&
     report.reportsOfWaitedAnswer === 0 &&
     report.reportsWithOldTools === 0 &&
+    JSON.stringify(report.followUpReports) === "[1,1]" &&
     JSON.stringify(report.resumedReports) === JSON.stringify({ withResult: 1, withOldNote: 0 }) &&
     JSON.stringify(report.finalTextReport) ===
       JSON.stringify({
@@ -726,11 +750,11 @@ try {
         requesterIds: [MEMBER.id],
         listsHidden: false,
       }) &&
-    report.reportMarkers === 13 &&
+    report.reportMarkers === 15 &&
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, also with the older subagent tools, or that a wait returned, one report after a failed turn, of an answer that came after the last request, also with a repeated token count, of a subagent that worked again after an interrupt, of a subagent that ended before OpenBot knew its chat, and after a turn that the Codex process cut, and, after a turn whose end OpenBot could not save, one masked report with the member limits for a subagent that ended during the final text.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, also with the older subagent tools, or that a wait returned, one report for each part of a subagent with follow-up work, one report after a failed turn, of an answer that came after the last request, also with a repeated token count, of a subagent that worked again after an interrupt, of a subagent that ended before OpenBot knew its chat, and after a turn that the Codex process cut, and, after a turn whose end OpenBot could not save, one masked report with the member limits for a subagent that ended during the final text.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {
