@@ -77,6 +77,7 @@ import {
 } from "../protocol";
 import { isCompactCommand } from "../slash-command";
 import { shortenDiagnostic } from "../stderr-diagnostics";
+import { realRoots } from "../workspace-paths";
 import type { AgentMemories } from "./agent-memories";
 import { answerFilePaths } from "./answer-file-paths";
 import type { AttentionBrowserHost, AttentionRegistry, CodexSubagentParent } from "./attention-registry";
@@ -89,6 +90,7 @@ import { type OpenBotStop, openBotStopNote, type StopNote } from "./developer-in
 import type { FailureContext, FailureSignal } from "./failure-signal";
 import {
   completedFormLine,
+  describesSharedFile,
   FINISH_CHECK_ABORT_POLL,
   FINISH_CHECK_CONTEXT_MESSAGES,
   FINISH_CHECK_DEADLINE_MS,
@@ -102,6 +104,7 @@ import {
   routineResultSummary,
   shownFileNames,
   skippedFormLine,
+  stepFolder,
   waitsForApproval,
 } from "./finish-check";
 import { readCapturedSteps } from "./handoff-tool-steps";
@@ -1437,6 +1440,12 @@ export class TurnLifecycle {
     this.#hooks.emitRuntimeSnapshot();
   }).bind(this);
 
+  #workspaceRoots(agentId: string): Effect.Effect<readonly string[]> {
+    const path = this.#store.get(agentId)?.workspacePath;
+    if (path === undefined) return Effect.succeed([]);
+    return realRoots([path]).pipe(Effect.map((roots) => [path, ...roots]));
+  }
+
   #checkFinish(
     agentId: string,
     taskId: string | null,
@@ -1445,6 +1454,7 @@ export class TurnLifecycle {
     deliveries: readonly DeliveryContext[],
     steps: readonly ConversationTraceStep[],
     outcomes: ReadonlyMap<string, ToolOutcome>,
+    workspaceRoots: readonly string[],
     plan: ConversationPlan | null,
     answer: string,
     continuations: number,
@@ -1547,10 +1557,12 @@ export class TurnLifecycle {
       context,
       steps: steps.map((step) => {
         const outcome = outcomes.get(step.id);
+        const folder = outcome?.folder ? stepFolder(outcome.folder, workspaceRoots) : null;
         return {
           ...redactStep(step),
           ...(outcome?.tool ? { tool: outcome.tool } : {}),
           ...(outcome?.result ? { result: redact(outcome.result) } : {}),
+          ...(folder ? { folder: redact(folder) } : {}),
         };
       }),
       plan: plan && { ...plan, steps: plan.steps.map((step) => ({ ...step, text: redact(step.text) })) },
@@ -1595,6 +1607,13 @@ export class TurnLifecycle {
         }
         if (result.verdict === "continue" && result.onlyMoreSources === true) {
           logger.info("A finish check asked only for more sources after a wide search, so the request ends.", {
+            agentId,
+            turnId,
+          });
+          return CHECK_ENDS;
+        }
+        if (result.verdict === "continue" && describesSharedFile(result)) {
+          logger.info("A finish check asked for work on a file that the user only shared, so the request ends.", {
             agentId,
             turnId,
           });
@@ -4901,6 +4920,7 @@ export class TurnLifecycle {
               deliveries,
               toolSteps,
               toolOutcomes,
+              yield* this.#workspaceRoots(agentId),
               turnPlan,
               checkedAnswer ?? "",
               proposed.continuations,
@@ -6287,6 +6307,7 @@ export class TurnLifecycle {
                   )
                 : null,
               evidence: completed ? toolEvidence(item) : null,
+              folder: item.type === "commandExecution" && isString(item.cwd) ? item.cwd : null,
             }),
       });
     } else if (item.type === "agentMessage")
