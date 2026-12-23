@@ -4,3 +4,4 @@
   before this delivery reached a confirmed terminal state." in English only. Now it says "OpenBot
   restarted before this work finished. Run it again." in your language. When recovery finds that the
   agent's provider stopped and OpenBot did not restart, the text names the provider instead.
+- The other error messages of OpenBot on a failed workflow step now also show in your language.
