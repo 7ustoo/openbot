@@ -154,7 +154,7 @@ export async function testForm({
     desktop,
     sharing: () => true,
     translate: translateFor("en"),
-    surface: { display, panel: () => null, cursor: () => assert.fail("Unexpected cursor read.") },
+    surface: { display, panel: () => null, cursor: () => ({ x: display.x + 2, y: display.y + 2 }) },
     capture: () =>
       Effect.promise(async () => {
         status = (await capture()).status;

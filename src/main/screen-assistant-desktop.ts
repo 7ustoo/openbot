@@ -123,6 +123,7 @@ const changed = () => new Error(sourceText("error.computerUse.changed"));
 const unavailable = () => new Error(sourceText("error.computerUse.enable"));
 const refused = () => new Error(sourceText("error.computerUse.assistantFailed"));
 const permissionRequest = () => new Error(sourceText("error.computerUse.permissionRequest"));
+export const promptInTheWay = () => new Error(sourceText("error.computerUse.promptInTheWay"));
 const KEPT_WIDTH_MS = 30_000;
 function missingScreenshot({ message }: { message: string }) {
   return message.includes("get_window_state(") && /screenshot/iu.test(message);
@@ -184,6 +185,11 @@ function pointInWindow(display: Rectangle, target: Rectangle, width: number, at:
   };
 }
 
+function pointsOf(action: AssistantAction): Point[] {
+  if (action.kind === "drag") return [action, { x: action.x2, y: action.y2 }];
+  return action.kind === "click" || action.kind === "scroll" ? [action] : [];
+}
+
 export class ScreenAssistantDesktop {
   readonly #options: AssistantDesktopOptions;
   #agent: RemoteComputerUseAgent;
@@ -191,6 +197,7 @@ export class ScreenAssistantDesktop {
   #keptWidth: (PreparedClick & { expires: number }) | null = null;
   #passedPopover: number | null = null;
   #coveredAreas: Rectangle[] = [];
+  #systemPrompts: Rectangle[] = [];
 
   constructor(options: AssistantDesktopOptions) {
     this.#options = options;
@@ -244,7 +251,7 @@ export class ScreenAssistantDesktop {
         Effect.map((payload) => {
           const covers = this.#options.coveringWindows();
           const windows = readWindows(payload);
-          const systemDialogs = windows
+          this.#systemPrompts = windows
             .filter((window) => window.appName === systemDialogApp && window.onScreen && window.onCurrentSpace)
             .map((window) => toDesktop(window.bounds));
           const visible = windows
@@ -272,7 +279,7 @@ export class ScreenAssistantDesktop {
           const fromOtherDisplay = visible
             .slice(0, Math.max(front, 0))
             .flatMap(({ bounds }) => (rectanglesOverlap(bounds, display) ? bounds : []));
-          this.#coveredAreas = [...systemDialogs, ...fromOtherDisplay];
+          this.#coveredAreas = [...this.#systemPrompts, ...fromOtherDisplay];
           return visible.filter(onDisplay);
         }),
       );
@@ -337,7 +344,7 @@ export class ScreenAssistantDesktop {
     const width = yield* this.#readWidth(target);
     yield* this.#verify(target);
     const point = this.#pointIn(target.bounds, width, { x, y });
-    if (!point) return yield* Effect.fail(changed());
+    if (!point) return yield* Effect.fail(this.#unreachable({ x, y }));
     return point;
   });
 
@@ -490,12 +497,20 @@ export class ScreenAssistantDesktop {
   }
 
   containsPoints(actions: readonly AssistantAction[], target: AssistantTarget | null): boolean {
-    const inside = (at: Point) => target && this.#pointIn(target.bounds, target.bounds.width, at);
-    return actions.every((action) => {
-      if (action.kind === "click" || action.kind === "scroll") return !!inside(action);
-      if (action.kind === "drag") return !!inside(action) && !!inside({ x: action.x2, y: action.y2 });
-      return true;
-    });
+    return actions.flatMap(pointsOf).every((at) => !!target && !!this.#pointIn(target.bounds, target.bounds.width, at));
+  }
+
+  promptCovers(actions: readonly AssistantAction[]): boolean {
+    return actions.flatMap(pointsOf).some((at) => this.#underPrompt(at));
+  }
+
+  #underPrompt(at: Point) {
+    const spot = gridToDesktop(this.#options.display, at);
+    return this.#systemPrompts.some((area) => holdsPoint(area, spot));
+  }
+
+  #unreachable(at: Point) {
+    return this.#underPrompt(at) ? promptInTheWay() : changed();
   }
 
   readonly #elements = Effect.fn("ScreenAssistant.elements")(function* (
@@ -700,7 +715,7 @@ export class ScreenAssistantDesktop {
     if (button) yield* this.checkButton(current, button);
     else if ((!ready && kept === null) || wheel) yield* this.#verify(current);
     const point = this.#pointIn(bounds, width, action);
-    if (!point) return yield* Effect.fail(changed());
+    if (!point) return yield* Effect.fail(this.#unreachable(action));
     if (action.kind === "scroll") {
       yield* this.#call("scroll", {
         ...input,
@@ -735,8 +750,9 @@ export class ScreenAssistantDesktop {
         ),
       );
     }
-    const to = this.#pointIn(bounds, width, { x: action.x2, y: action.y2 });
-    if (!to) return yield* Effect.fail(changed());
+    const end = { x: action.x2, y: action.y2 };
+    const to = this.#pointIn(bounds, width, end);
+    if (!to) return yield* Effect.fail(this.#unreachable(end));
     const duration = action.ms ?? DRAG_MS;
     return yield* this.#call("drag", {
       ...input,

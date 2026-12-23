@@ -20,6 +20,7 @@ export const messages = {
   "error.computerUse.enable":
     "Aktifkan Kendali Komputer di OpenBot dan izinkan akses layar untuk mengendalikan aplikasi.",
   "error.computerUse.changed": "Jendela target berubah. Beri tahu saya langkah berikutnya.",
+  "error.computerUse.promptInTheWay": "Pesan macOS menutupi tempat itu. Jawab pesan itu, lalu minta saya lagi.",
   "error.computerUse.backgroundDrag":
     "Saya tidak dapat menyeret di jendela ini tanpa menggerakkan penunjuk Anda. Saya berhenti.",
   "error.computerUse.limit": "Saya menjeda tugas ini. Minta saya untuk melanjutkan.",

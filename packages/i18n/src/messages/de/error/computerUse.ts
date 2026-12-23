@@ -21,6 +21,8 @@ export const messages = {
   "error.computerUse.enable":
     "Aktiviere die Computersteuerung in OpenBot und erlaube den Bildschirmzugriff, um Apps zu steuern.",
   "error.computerUse.changed": "Das Zielfenster hat sich geändert. Sag mir, was ich als Nächstes tun soll.",
+  "error.computerUse.promptInTheWay":
+    "Eine macOS-Meldung verdeckt diese Stelle. Beantworte sie und frag mich dann noch einmal.",
   "error.computerUse.backgroundDrag":
     "Ich kann in diesem Fenster nur mit deinem Mauszeiger ziehen. Ich habe angehalten.",
   "error.computerUse.limit": "Ich habe die Aufgabe angehalten. Bitte mich, fortzufahren.",

@@ -50,6 +50,7 @@ import {
   keyboardFollow,
   needsSystemPointer,
   type PreparedClick,
+  promptInTheWay,
   retitledWindow,
   type ScreenAssistantDesktop,
   sameAssistantWindow,
@@ -139,6 +140,7 @@ export interface ScreenAssistantOptions {
     | "checkButton"
     | "navigationWithoutField"
     | "containsPoints"
+    | "promptCovers"
     | "focusAt"
     | "drawingWindow"
     | "besidePopover"
@@ -2273,6 +2275,7 @@ export class ScreenAssistant {
       }
       const outside =
         target && !started ? plan.actions?.find((action) => !desktop.containsPoints([action], target)) : undefined;
+      if (outside && desktop.promptCovers([outside])) return yield* Effect.fail(promptInTheWay());
       if (outside && "x" in outside && refocused < WINDOW_RECOVERIES) {
         refocused++;
         this.#previewAt(null);
@@ -2628,7 +2631,7 @@ export class ScreenAssistant {
       actions.length > 1 &&
       (!desktop.containsPoints(batch, target) || !batch.every((action, index) => visible(action, from + index)))
     )
-      return yield* Effect.fail(windowChanged());
+      return yield* Effect.fail(desktop.promptCovers(batch) ? promptInTheWay() : windowChanged());
     for (let i = 0; i < count; i++) {
       if (i && pace) {
         for (;;) {

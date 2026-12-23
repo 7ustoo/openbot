@@ -1942,10 +1942,16 @@ try {
   );
   before = received.length;
   const onConsent = await rejectedTurn("Click a button.", actions("Press a button", { kind: "click", x: 300, y: 180 }));
-  assert.ok(onConsent.error);
+  assert.equal(onConsent.error, sourceText("error.computerUse.promptInTheWay"));
+  assert.equal(received.length, before);
+  const intoConsent = await rejectedTurn(
+    "Drag the shape.",
+    actions("Move the shape", { kind: "drag", x: 400, y: 220, x2: 300, y2: 180 }),
+  );
+  assert.equal(intoConsent.error, sourceText("error.computerUse.promptInTheWay"));
   assert.equal(received.length, before);
   consentInFront = false;
-  checked("A macOS consent dialog does not become the front window, and Glide never sends a click to it.");
+  checked("Glide never sends input to a macOS consent dialog, and says that the dialog covers the target.");
   inputRefused = true;
   const refusedOnce = await turn("Click a button", actions("Choose a button", { kind: "click", x: 400, y: 220 }), {
     mode: "done",

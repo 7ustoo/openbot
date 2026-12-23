@@ -189,11 +189,9 @@ if localCommands {
 }
 if CommandLine.arguments.contains("--queue") {
     window.level = .modalPanel
-    if let area = NSScreen.main?.visibleFrame {
-        window.setFrameOrigin(NSPoint(x: area.maxX - frame.width - 18, y: area.minY + 18))
-    }
-} else {
-    window.center()
+}
+if let area = NSScreen.main?.visibleFrame {
+    window.setFrameOrigin(NSPoint(x: area.maxX - frame.width - 18, y: area.minY + 18))
 }
 window.makeKeyAndOrderFront(nil)
 window.delegate = receiver

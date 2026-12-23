@@ -19,6 +19,7 @@ export const messages = {
   "error.computerUse.queueFull": "התור מלא. יש להמתין לסיום הטיפול בבקשה.",
   "error.computerUse.enable": "כדי לשלוט ביישומים, יש להפעיל את השליטה במחשב ב־OpenBot ולאפשר גישה למסך.",
   "error.computerUse.changed": "חלון היעד השתנה. מה לעשות עכשיו?",
+  "error.computerUse.promptInTheWay": "הודעה של macOS מסתירה את המקום הזה. יש להגיב לה ואז לבקש ממני שוב.",
   "error.computerUse.backgroundDrag": "אי אפשר לגרור בחלון הזה בלי להזיז את הסמן שלך. עצרתי.",
   "error.computerUse.limit": "השהיתי את המשימה. אפשר לבקש ממני להמשיך.",
   "error.computerUse.noDriver": "במחשב הזה אין מנהל התקן לשליטה במחשב.",

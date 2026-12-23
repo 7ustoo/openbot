@@ -21,6 +21,8 @@ export const messages = {
   "error.computerUse.enable":
     "アプリを操作するには、OpenBot でコンピューター操作を有効にし、画面へのアクセスを許可してください。",
   "error.computerUse.changed": "対象のウィンドウが変わりました。次の操作を指示してください。",
+  "error.computerUse.promptInTheWay":
+    "macOS のメッセージがその場所を隠しています。応答してから、もう一度指示してください。",
   "error.computerUse.backgroundDrag":
     "このウィンドウでドラッグするにはポインターを動かす必要があるため、操作を停止しました。",
   "error.computerUse.limit": "タスクを一時停止しました。続行するには指示してください。",

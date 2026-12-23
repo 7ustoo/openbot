@@ -22,6 +22,7 @@ export const messages = {
   "error.computerUse.enable":
     "Activez le contrôle de l’ordinateur dans OpenBot et autorisez l’accès à l’écran pour contrôler les applications.",
   "error.computerUse.changed": "La fenêtre cible a changé. Indiquez-moi la suite.",
+  "error.computerUse.promptInTheWay": "Un message de macOS couvre cet endroit. Répondez-y, puis redemandez-moi.",
   "error.computerUse.backgroundDrag":
     "Je ne peux pas faire glisser un élément dans cette fenêtre sans déplacer votre pointeur. J’ai interrompu l’action.",
   "error.computerUse.limit": "J’ai mis cette tâche en pause. Demandez-moi de continuer.",

@@ -22,6 +22,8 @@ export const messages = {
   "error.computerUse.enable":
     "Schakel computerbediening in OpenBot in en geef toegang tot het scherm om apps te bedienen.",
   "error.computerUse.changed": "Het doelvenster is veranderd. Zeg wat ik nu moet doen.",
+  "error.computerUse.promptInTheWay":
+    "Een melding van macOS bedekt die plek. Beantwoord de melding en vraag het me opnieuw.",
   "error.computerUse.backgroundDrag":
     "Ik kan in dit venster alleen slepen als ik je aanwijzer verplaats. Ik ben gestopt.",
   "error.computerUse.limit": "Ik heb de taak gepauzeerd. Vraag me om door te gaan.",

@@ -20,6 +20,8 @@ export const messages = {
   "error.computerUse.queueFull": "대기열이 가득 찼습니다. 요청이 하나 완료될 때까지 기다리세요.",
   "error.computerUse.enable": "앱을 제어하려면 OpenBot에서 컴퓨터 사용을 켜고 화면 접근을 허용하세요.",
   "error.computerUse.changed": "대상 창이 바뀌었습니다. 다음에 할 작업을 알려 주세요.",
+  "error.computerUse.promptInTheWay":
+    "macOS 메시지가 그 위치를 가리고 있습니다. 메시지에 응답한 뒤 다시 요청해 주세요.",
   "error.computerUse.backgroundDrag": "이 창에서 드래그하려면 포인터를 움직여야 해서 작업을 멈췄습니다.",
   "error.computerUse.limit": "작업을 일시 중지했습니다. 계속하려면 요청해 주세요.",
   "error.computerUse.noDriver": "이 컴퓨터에는 컴퓨터 제어 드라이버가 없어요.",

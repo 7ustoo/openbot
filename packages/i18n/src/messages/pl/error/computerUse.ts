@@ -21,6 +21,7 @@ export const messages = {
   "error.computerUse.enable":
     "Włącz Sterowanie komputerem w OpenBot i zezwól na dostęp do ekranu, aby sterować aplikacjami.",
   "error.computerUse.changed": "Okno docelowe się zmieniło. Powiedz mi, co zrobić dalej.",
+  "error.computerUse.promptInTheWay": "Komunikat macOS zasłania to miejsce. Odpowiedz na niego i poproś mnie ponownie.",
   "error.computerUse.backgroundDrag": "Przeciąganie w tym oknie wymaga przesunięcia kursora. Zatrzymuję działanie.",
   "error.computerUse.limit": "Zadanie zostało wstrzymane. Poproś mnie o kontynuację.",
   "error.computerUse.noDriver": "Ten komputer nie ma sterownika Sterowania komputerem.",

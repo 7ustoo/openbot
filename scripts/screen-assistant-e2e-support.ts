@@ -27,6 +27,7 @@ export function desktopWithoutInput(unexpected: () => never) {
     appAction: unexpected,
     menuCommand: () => Effect.succeed(null),
     containsPoints: unexpected,
+    promptCovers: unexpected,
     focusAt: unexpected,
     drawingWindow: unexpected,
     besidePopover: unexpected,

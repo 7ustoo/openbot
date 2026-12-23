@@ -21,6 +21,7 @@ export const messages = {
   "error.computerUse.enable":
     "Ative o controle do computador no OpenBot e permita o acesso à tela para controlar os aplicativos.",
   "error.computerUse.changed": "A janela de destino mudou. Diga o que fazer agora.",
+  "error.computerUse.promptInTheWay": "Uma mensagem do macOS cobre esse ponto. Responda a ela e peça de novo.",
   "error.computerUse.backgroundDrag": "Não posso arrastar nesta janela sem mover seu ponteiro. Interrompi a ação.",
   "error.computerUse.limit": "Pausei esta tarefa. Peça para eu continuar.",
   "error.computerUse.noDriver": "Este computador não tem um driver do Uso do computador.",

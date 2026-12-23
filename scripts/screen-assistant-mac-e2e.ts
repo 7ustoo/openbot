@@ -350,7 +350,7 @@ try {
           assert.deepEqual(chooseTargets({ ...selection, sessions: [{ ...session, pointer: null }, other] }), [normal]);
           report.cursorOnly ??= [];
           report.cursorOnly.push(command.kind);
-          assert.deepEqual(driver.label(session.agentId), { name: "Test", color: "#3b93f0" });
+          assert.deepEqual(driver.label(session.agentId), { name: "Test", color: null });
           const near = (value: { x: number; y: number }, goal: { x: number; y: number }) => {
             assert.ok(Math.abs(value.x - sample.bounds.x - (width * goal.x) / 1000) < 2);
             assert.ok(Math.abs(value.y - sample.bounds.y - (height * goal.y) / 1000) < 2);

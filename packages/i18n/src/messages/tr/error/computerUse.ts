@@ -21,6 +21,8 @@ export const messages = {
   "error.computerUse.enable":
     "Uygulamaları denetlemek için OpenBot’ta bilgisayar kullanımını etkinleştirin ve ekran erişimine izin verin.",
   "error.computerUse.changed": "Hedef pencere değişti. Şimdi ne yapmam gerektiğini söyleyin.",
+  "error.computerUse.promptInTheWay":
+    "Bir macOS iletisi o noktayı kapatıyor. İletiyi yanıtlayın, sonra benden yeniden isteyin.",
   "error.computerUse.backgroundDrag":
     "Bu pencerede sürükleme yapmak için işaretçinizi hareket ettirmem gerekiyor. İşlemi durdurdum.",
   "error.computerUse.limit": "Bu görevi duraklattım. Devam etmemi isteyin.",

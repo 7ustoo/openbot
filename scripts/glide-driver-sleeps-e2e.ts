@@ -291,7 +291,13 @@ async function measureSetting(
             }
             await pause(300);
             const front = [...(await windows())]
-              .filter((row) => row.onScreen && row.bounds.width > 40 && row.bounds.height > 32)
+              .filter(
+                (row) =>
+                  row.onScreen &&
+                  row.appName !== "UserNotificationCenter" &&
+                  row.bounds.width > 40 &&
+                  row.bounds.height > 32,
+              )
               .sort((a, b) => b.zIndex - a.zIndex)[0];
             const final = await pageState();
             detail = JSON.stringify({ before, after: final, front: front?.appName });

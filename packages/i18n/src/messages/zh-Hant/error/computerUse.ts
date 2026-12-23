@@ -19,6 +19,7 @@ export const messages = {
   "error.computerUse.queueFull": "佇列已滿。請等待一個請求完成。",
   "error.computerUse.enable": "要控制應用，請在 OpenBot 中啟用電腦操作並允許訪問螢幕。",
   "error.computerUse.changed": "目標視窗已更改。請告訴我下一步做什麼。",
+  "error.computerUse.promptInTheWay": "macOS 提示擋住了該位置。請先處理提示，然後再告訴我。",
   "error.computerUse.backgroundDrag": "在此視窗中拖動需要移動你的滑鼠指標。我已停止操作。",
   "error.computerUse.limit": "任務已暫停。請告訴我是否繼續。",
   "error.computerUse.noDriver": "這台電腦沒有 Computer Use 驅動程式。",
