@@ -323,15 +323,6 @@ const REFUSED_IMAGE_QUERY = `WITH newest AS (
   )
   SELECT request > image AS sentAgain FROM newest WHERE image IS NOT NULL AND coalesce(answer, 0) <= image`;
 
-const OPENCODE_REFUSED_INPUT = "Invalid input";
-
-function refusedImageReason(message: string, body: string, status: number, sentAgain: boolean): string {
-  if (unreadableContentDiagnostic(message)) return message;
-  const reason = unreadableContentDiagnostic(body);
-  if (reason) return reason;
-  return sentAgain && status !== 404 ? OPENCODE_REFUSED_INPUT : message;
-}
-
 export const readOpenCodeRefusedImage = Effect.fn("OpenCode.readRefusedImage")(function* (
   sessionId: string,
   env: NodeJS.ProcessEnv,
@@ -350,10 +341,13 @@ export const readOpenCodeRefusedImage = Effect.fn("OpenCode.readRefusedImage")(f
         if (!refusesContent(statusCode)) return null;
         const image = database.prepare(REFUSED_IMAGE_QUERY).get({ session: sessionId });
         if (!image) return null;
-        const reason = refusedImageReason(message, responseBody ?? "", statusCode, image.sentAgain === 1);
-        return new RequestError(-32603, `Internal error: ${reason}`, {
+        const bodyReason = unreadableContentDiagnostic(message)
+          ? null
+          : unreadableContentDiagnostic(responseBody ?? "");
+        return new RequestError(-32603, `Internal error: ${bodyReason ?? message}`, {
           errorName: "provider.invalid-request",
           status: statusCode,
+          imageSentAgain: image.sentAgain === 1,
         });
       }),
     catch: (cause) => new OpenCodeUsageFailed({ cause }),
