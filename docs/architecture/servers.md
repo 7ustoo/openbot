@@ -1445,8 +1445,8 @@ a person watches or controls the tab, and once for each scheme until the page ch
 secure input gets no note. An app link can hold a sign-in token, so neither the link nor its scheme
 leaves the host: `POST /v1/browser/app-links` (empty body) answers with `{ tabs: [{ tabId, id }] }`, and
 each change sends `browser-app-links-changed` with the same list, filtered like the page state. The
-desktop and the web client show a message above the page, and mobile shows a notice. A peer without
-the capability shows nothing, as before.
+desktop and the web client show a message above the page, and mobile shows a sheet with Close. A peer
+without the capability shows nothing, as before.
 
 `browser-vault-skip-v1` (protocol 9 only) adds `vaultSkip` beside the frozen takeover projection, in
 the `browser-takeover-requested` event and in `pendingBrowserTakeovers`. The host sets it on a password

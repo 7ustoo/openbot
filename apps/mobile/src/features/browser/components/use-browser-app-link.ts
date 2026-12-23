@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
+import { showWarningAlert } from "@/features/analytics/failure-reports";
 import { useText } from "@/shared/lib/text";
 
-export function useBrowserAppLink(noticeId: string | undefined, notify: (message: string) => void): void {
+export function useBrowserAppLink(noticeId: string | undefined): void {
   const { t } = useText();
-  const seen = useRef<string | undefined>(undefined);
+  const shown = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!noticeId || seen.current === noticeId) return;
-    seen.current = noticeId;
-    notify(t("mobile.browser.notice.appLink"));
-  }, [noticeId, notify, t]);
+    if (!noticeId || shown.current.has(noticeId)) return;
+    shown.current.add(noticeId);
+    showWarningAlert("browser", t("mobile.browser.appLink.title"), t("mobile.browser.appLink.description"));
+  }, [noticeId, t]);
 }

@@ -50,7 +50,8 @@ export const messages = defineMessages("mobile.browser", {
   "mobile.browser.notice.copyFailed": "Could not copy from the page.",
   "mobile.browser.notice.copyTooLarge": "The selection is too long to copy.",
   "mobile.browser.notice.clipboardEmpty": "Your clipboard is empty.",
-  "mobile.browser.notice.appLink":
+  "mobile.browser.appLink.title": "App not opened",
+  "mobile.browser.appLink.description":
     "This page tried to open an app, but the OpenBot browser cannot open apps. If the page has an option to continue in the browser, use it. Otherwise, start again on a device that has the app.",
   "mobile.browser.notice.pasteFailed": "Could not read your clipboard.",
   "mobile.browser.notice.handBackFailed": "Could not hand the browser back. Try again.",

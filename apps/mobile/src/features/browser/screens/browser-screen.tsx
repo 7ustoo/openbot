@@ -305,7 +305,7 @@ function BrowserView({
     setNotice(text);
   };
   useBrowserPopupFailure(tab, fail);
-  useBrowserAppLink(appLinkId, fail);
+  useBrowserAppLink(appLinkId);
 
   const copyText = async (text: string) => {
     try {
