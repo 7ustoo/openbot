@@ -4943,6 +4943,15 @@ export class ProviderRuntime implements ProviderPort {
     if (account) this.#providerAccounts?.foundSignedOut(account);
   }
 
+  reportSideRefusal(provider: AgentProvider, params: unknown): void {
+    const client = this.#clients.get(provider);
+    if (client) this.#reportRefusedCredential(client, params);
+  }
+
+  acceptSideAnswer(provider: AgentProvider): void {
+    if (this.#refusedCredentials.delete(provider)) this.#setStatus({});
+  }
+
   #reportRefusedCredential(client: AgentClient, params: unknown): void {
     const refusal = getRecord(params, "credentialRefusal");
     const reason = getString(refusal, "reason");

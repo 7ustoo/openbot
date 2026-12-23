@@ -272,7 +272,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
               timeoutMs: 130_000,
             }),
           () => Effect.sync(() => remote.off("screenInk", onInk)),
-        ).pipe(Effect.onInterrupt(stopOnHost), Effect.mapError(publicFailure));
+        ).pipe(Effect.onError(stopOnHost), Effect.mapError(publicFailure));
       }
       return remote
         .request(serverId, SCREEN_ASSISTANT_ROUTE, decodeScreenAssistantAnswer, {
@@ -280,7 +280,7 @@ export function createScreenAssistant(options: AssistantBridgeOptions): Assistan
           body: { requestId, step: input },
           timeoutMs: 130_000,
         })
-        .pipe(Effect.onInterrupt(stopOnHost), Effect.mapError(publicFailure));
+        .pipe(Effect.onError(stopOnHost), Effect.mapError(publicFailure));
     },
     publish: (view, prepare = false) => {
       if (panel.isDestroyed() || !panel.isVisible() || (prepare && ink)) return;

@@ -23162,6 +23162,8 @@ try {
     const otherLogin = await call("POST", TEAM_API_ROUTES.auth.account, { json: { accountTicket: "ticket-bob" } });
     const otherToken = field(otherLogin.body, "sessionToken");
     assert.ok(typeof otherToken === "string", "The second session did not start.");
+    const soon = <T>(event: Promise<T>, failure: string) =>
+      Promise.race([event, sleep(5_000, undefined, { ref: false }).then(() => assert.fail(failure))]);
     const heldStep = async (path: string, json: unknown, cancel: (closing: AbortController) => Promise<unknown>) => {
       const held = holdScreenStep();
       heldScreenStep = held;
@@ -23170,10 +23172,7 @@ try {
       try {
         await Promise.race([held.started.promise, reply.then(() => assert.fail("The step ended before it started."))]);
         await cancel(closing);
-        await Promise.race([
-          held.stopped.promise,
-          sleep(5_000, undefined, { ref: false }).then(() => assert.fail("The step did not stop on the host.")),
-        ]);
+        await soon(held.stopped.promise, "The step did not stop on the host.");
         return await reply;
       } finally {
         heldScreenStep = null;
@@ -23203,6 +23202,52 @@ try {
     check("another session or another request ID cannot stop a step", !foreignStopped);
     const closed = await heldStep(SCREEN_ASSISTANT_ROUTE, request, async (closing) => closing.abort());
     check("a closed connection interrupts the model turn on the host", closed === null);
+    const crowded = await heldStep(SCREEN_ASSISTANT_ROUTE, request, async () => {
+      const first = heldScreenStep;
+      assert.ok(first);
+      const later: (Reply | null)[] = [];
+      const laterSteps = ["crowded-2", "crowded-3"].map((requestId) => ({ requestId, held: holdScreenStep() }));
+      const replies = [];
+      for (const { requestId, held } of laterSteps) {
+        assert.ok(!(await Promise.race([first.stopped.promise.then(() => true), nextTurn(false)])));
+        heldScreenStep = held;
+        replies.push(call("POST", SCREEN_ASSISTANT_ROUTE, { ...enabled, json: { ...request, requestId } }));
+        await soon(held.started.promise, "The later step did not start.");
+      }
+      await soon(first.stopped.promise, "The oldest step did not stop.");
+      const [second] = laterSteps;
+      assert.ok(second);
+      const secondStopped = await Promise.race([second.held.stopped.promise.then(() => true), nextTurn(false)]);
+      for (const { requestId } of laterSteps) await cancelStep(requestId);
+      later.push(...(await Promise.all(replies)));
+      check(
+        "a third step of one member stops only the oldest step of that member",
+        !secondStopped && later.every((reply) => reply?.status === 409),
+        later.map((reply) => reply && summary(reply)),
+      );
+    });
+    check(
+      "the step that a newer step replaced gets 409",
+      crowded !== null && errorIs(crowded, 409, sourceText("error.team.requestFailed")),
+      crowded && summary(crowded),
+    );
+    const leavingLogin = await call("POST", TEAM_API_ROUTES.auth.account, { json: { accountTicket: "ticket-bob" } });
+    const leavingToken = field(leavingLogin.body, "sessionToken");
+    assert.ok(typeof leavingToken === "string", "The third session did not start.");
+    const leaving = await openEventSocket([GLIDE_CAPABILITY], leavingToken);
+    const heldForSignOut = holdScreenStep();
+    heldScreenStep = heldForSignOut;
+    const leavingReply = call("POST", SCREEN_ASSISTANT_ROUTE, { ...enabled, token: leavingToken, json: request });
+    await soon(heldForSignOut.started.promise, "The step of the third session did not start.");
+    heldScreenStep = null;
+    await call("POST", TEAM_API_ROUTES.auth.logout, { token: leavingToken, json: {} });
+    const signedOut = await Promise.race([leavingReply, sleep(5_000, null, { ref: false })]);
+    leaving.socket.close();
+    check(
+      "the end of a session stops its model turn on the host",
+      signedOut !== null && errorIs(signedOut, 409, sourceText("error.team.requestFailed")),
+      signedOut && summary(signedOut),
+    );
     const stepsBefore = callsOf("screenAssistantStep").length;
     await cancelStep("step-early");
     const early = await call("POST", SCREEN_ASSISTANT_ROUTE, {

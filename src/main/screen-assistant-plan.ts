@@ -31,6 +31,8 @@ import {
 import { holdsPoint } from "./screen-geometry";
 
 const MAX_ACTIONS = 12;
+export const UNREADABLE_ANSWER =
+  "Your last answer to this request did not have a valid format or used something that is not permitted here, so nothing was sent or shown. Answer again and follow each format rule above exactly.";
 const number = (minimum: number, maximum: number) => Schema.Number.check(Schema.isBetween({ minimum, maximum }));
 const integer = (minimum: number, maximum: number) => number(minimum, maximum).check(Schema.isInt());
 const text = (length: number) => Schema.String.check(Schema.isBetweenLength(1, length));
@@ -932,16 +934,24 @@ export function assistantPrompt(
   const spokenRule = context.source === "voice" ? `${VOICE_RULE}\n${stutterRule(context.request)}` : "";
   const followUpRule = context.recent.length ? `${FOLLOW_UP_RULE}\n` : "";
   const prefix = `${instructions}\n${history}${access}\n${pointerRule}${spokenRule}${followUpRule}Current session. Use update if present to steer or replace the request. The user can say update while you still work. For background speech, a broken phrase or words not meant for you, set update:"ignored" and decide the request as if update is absent. If it adds to or changes the request, set update:"added" and do both parts. If it is a new request or a correction, set update:"replaced" and do only that. For simple questions, reply in at most 12 words. Lead with the answer.\n`;
-  const prompt = (items: readonly unknown[]) =>
-    prefix +
-    JSON.stringify({
-      ...state,
-      marks: items.map((item) => convertPoint(item, canvas.width / 1000, canvas.height / 1000)),
-    });
+  const prompt = (items: readonly unknown[], turns = context.recent) =>
+    redactSecrets(
+      prefix +
+        JSON.stringify({
+          ...state,
+          recent: turns,
+          marks: items.map((item) => convertPoint(item, canvas.width / 1000, canvas.height / 1000)),
+        }),
+    );
+  const room = SCREEN_ASSISTANT_PROMPT_LIMIT - UNREADABLE_ANSWER.length - 1;
   const full = prompt(marks);
-  return redactSecrets(
-    full.length <= SCREEN_ASSISTANT_PROMPT_LIMIT
-      ? full
-      : prompt(marks.map(({ id, kind, x, y, checked }) => ({ id, kind, x, y, checked }))),
-  );
+  if (full.length <= room) return full;
+  const shortMarks = marks.map(({ id, kind, x, y, checked }) => ({ id, kind, x, y, checked }));
+  let turns = context.recent;
+  let short = prompt(shortMarks, turns);
+  while (short.length > room && turns.length) {
+    turns = turns.slice(1);
+    short = prompt(shortMarks, turns);
+  }
+  return short;
 }

@@ -8,6 +8,10 @@ export const messages = {
   "error.computerUse.screenModel": "يحتاج Glide إلى نموذج Codex أو Claude متاح يمكنه قراءة الصور.",
   "error.computerUse.assistantFailed": "تعذر على المساعد إكمال هذه الخطوة. حاول مرة أخرى.",
   "error.computerUse.noAnswer": "لم يرد النموذج. من فضلك قل ذلك مرة أخرى.",
+  "error.computerUse.signedOut": "تم تسجيل الخروج من حساب الذكاء الاصطناعي. سجّل الدخول مرة أخرى في OpenBot.",
+  "error.computerUse.busy": "ينفّذ OpenBot طلبات أخرى الآن. أعد المحاولة بعد قليل.",
+  "error.computerUse.overloaded": "النموذج مشغول الآن. أعد المحاولة بعد قليل.",
+  "error.computerUse.offline": "تعذّر الوصول إلى النموذج. تحقّق من الاتصال بالإنترنت.",
   "error.computerUse.findTarget":
     "اسمح بالوصول إلى الشاشة للعثور على هذا العنصر. يمكنك أيضًا تحريك المؤشر إليه وقول «Mark here».",
   "error.computerUse.markPosition": "اختر نقطة على هذه الشاشة خارج اللوحة.",

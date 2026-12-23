@@ -8,6 +8,10 @@ export const messages = {
   "error.computerUse.screenModel": "Glide memerlukan model Codex atau Claude yang tersedia dan dapat membaca gambar.",
   "error.computerUse.assistantFailed": "Asisten tidak dapat menyelesaikan langkah ini. Coba lagi.",
   "error.computerUse.noAnswer": "Model tidak menjawab. Silakan ucapkan lagi.",
+  "error.computerUse.signedOut": "Akun AI sudah keluar. Masuk lagi di OpenBot.",
+  "error.computerUse.busy": "OpenBot sedang memproses permintaan lain. Coba lagi sebentar lagi.",
+  "error.computerUse.overloaded": "Model sedang sibuk. Coba lagi sebentar lagi.",
+  "error.computerUse.offline": "Model tidak dapat dihubungi. Periksa koneksi internet.",
   "error.computerUse.findTarget":
     "Izinkan akses layar untuk menemukan item itu. Anda juga dapat mengarahkan penunjuk ke item itu dan mengucapkan “Mark here”.",
   "error.computerUse.markPosition": "Pilih titik di layar ini, di luar panel.",

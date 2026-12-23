@@ -32,7 +32,7 @@ function providerChanged() {
   return new ProfileGenerationFailed({ cause: new Error(sourceText("error.agent.profileEndpointsChanged")) });
 }
 
-function profileBusy() {
+export function profileBusy() {
   return new ProfileGenerationFailed({ cause: new Error(sourceText("error.agent.sideQuestionBusy")) });
 }
 

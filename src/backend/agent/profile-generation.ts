@@ -440,13 +440,27 @@ export const toollessTurn = Effect.fnUntraced(function* (
   );
 });
 
+export class ProviderReportedError extends Error {
+  readonly reported: unknown;
+
+  constructor(message: string, reported: unknown) {
+    super(message);
+    this.name = "ProviderReportedError";
+    this.reported = reported;
+  }
+}
+
 interface ProviderErrorText {
   last: string | null;
+  reported?: unknown;
   activeThread: string | null;
 }
 
 function providerFailure(message: string, provider: ProviderErrorText): Error {
-  return new Error(message, provider.last ? { cause: new Error(provider.last) } : undefined);
+  return new Error(
+    message,
+    provider.last ? { cause: new ProviderReportedError(provider.last, provider.reported) } : undefined,
+  );
 }
 
 const profileCompletion = Effect.fnUntraced(function* (
@@ -491,8 +505,12 @@ const profileCompletion = Effect.fnUntraced(function* (
         };
       }
       if (notification.method === "error") {
-        const message = getString(params, "message") ?? getString(getRecord(params, "error"), "message");
-        if (message) provider.last = message;
+        const error = getRecord(params, "error");
+        const message = getString(params, "message") ?? getString(error, "message");
+        if (message) {
+          provider.last = message;
+          provider.reported = getString(params, "causeCode") ?? error?.codexErrorInfo;
+        }
       }
       if (notification.method === "error" && !(isRecord(params) && params.willRetry === true)) {
         const error = getRecord(params, "error");
@@ -525,7 +543,9 @@ const profileCompletion = Effect.fnUntraced(function* (
       observe?.(notification, prefix);
       if (notification.method === "turn/completed") {
         const turn = getRecord(notification.params, "turn");
-        provider.last = getString(getRecord(turn, "error"), "message") ?? provider.last;
+        const error = getRecord(turn, "error");
+        provider.last = getString(error, "message") ?? provider.last;
+        provider.reported ??= error?.codexErrorInfo;
         if (getString(turn, "status") === "completed") finish(Effect.succeed(answer()));
         else if (limit)
           finish(

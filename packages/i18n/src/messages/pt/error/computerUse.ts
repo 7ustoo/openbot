@@ -8,6 +8,10 @@ export const messages = {
   "error.computerUse.screenModel": "O Glide precisa de um modelo disponível do Codex ou Claude que possa ler imagens.",
   "error.computerUse.assistantFailed": "O assistente não conseguiu concluir esta etapa. Tente novamente.",
   "error.computerUse.noAnswer": "O modelo não respondeu. Diga de novo, por favor.",
+  "error.computerUse.signedOut": "A conta de IA está desconectada. Entre novamente no OpenBot.",
+  "error.computerUse.busy": "O OpenBot está ocupado com outros pedidos. Tente novamente em instantes.",
+  "error.computerUse.overloaded": "O modelo está ocupado agora. Tente novamente em instantes.",
+  "error.computerUse.offline": "Não consigo acessar o modelo. Verifique a conexão com a internet.",
   "error.computerUse.findTarget":
     "Permita o acesso à tela para encontrar esse item. Você também pode mover o ponteiro até ele e dizer “Mark here”.",
   "error.computerUse.markPosition": "Escolha um ponto nesta tela, fora do painel.",

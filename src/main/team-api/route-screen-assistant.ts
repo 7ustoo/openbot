@@ -52,34 +52,56 @@ function inkObserver(
 }
 
 const EARLY_CANCEL_MS = 30_000;
+const MEMBER_STEP_LIMIT = 2;
+
+interface RunningStep {
+  readonly sessionId: string;
+  readonly memberId: string | null;
+  readonly controller: AbortController;
+}
+
+const stepKey = (sessionId: string, requestId: string) => JSON.stringify([sessionId, requestId]);
 
 export class ScreenAssistantSteps {
-  readonly #steps = new Map<string, AbortController>();
+  readonly #steps = new Map<string, RunningStep>();
 
-  start(sessionId: string, requestId: string): AbortController {
-    const key = JSON.stringify([sessionId, requestId]);
-    const earlier = this.#steps.get(key);
+  start(sessionId: string, requestId: string, memberId: string): AbortController {
+    const key = stepKey(sessionId, requestId);
+    const earlier = this.#steps.get(key)?.controller;
     if (earlier?.signal.aborted) return earlier;
     earlier?.abort();
-    const step = new AbortController();
-    this.#steps.set(key, step);
-    return step;
+    const running = [...this.#steps.values()].filter(
+      (step) => step.memberId === memberId && !step.controller.signal.aborted,
+    );
+    if (running.length >= MEMBER_STEP_LIMIT) running[0]?.controller.abort();
+    return this.#add(key, { sessionId, memberId, controller: new AbortController() });
   }
 
-  end(sessionId: string, requestId: string, step: AbortController): void {
-    const key = JSON.stringify([sessionId, requestId]);
-    if (this.#steps.get(key) === step) this.#steps.delete(key);
+  end(sessionId: string, requestId: string, controller: AbortController): void {
+    const key = stepKey(sessionId, requestId);
+    if (this.#steps.get(key)?.controller === controller) this.#steps.delete(key);
   }
 
   cancel(sessionId: string, requestId: string): void {
-    const running = this.#steps.get(JSON.stringify([sessionId, requestId]));
+    const key = stepKey(sessionId, requestId);
+    const running = this.#steps.get(key);
     if (running) {
-      running.abort();
+      running.controller.abort();
       return;
     }
-    const early = this.start(sessionId, requestId);
+    const early = this.#add(key, { sessionId, memberId: null, controller: new AbortController() });
     early.abort();
     setTimeout(() => this.end(sessionId, requestId, early), EARLY_CANCEL_MS).unref();
+  }
+
+  endSession(sessionId: string): void {
+    for (const step of this.#steps.values()) if (step.sessionId === sessionId) step.controller.abort();
+  }
+
+  #add(key: string, step: RunningStep): AbortController {
+    this.#steps.delete(key);
+    this.#steps.set(key, step);
+    return step.controller;
   }
 }
 
@@ -125,7 +147,7 @@ export async function routeScreenAssistant(
     const { requestId, step } = drawing ?? parseInput(parseScreenAssistantRequest, body);
     requirePermission();
     const observe = drawing ? inkObserver(context, drawing, permitted, sendInk) : undefined;
-    const running = steps.start(sessionId, requestId);
+    const running = steps.start(sessionId, requestId, context.member.id);
     const { signal } = running;
     const closed = () => running.abort();
     response.once("close", closed);

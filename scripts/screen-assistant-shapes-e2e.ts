@@ -6,10 +6,11 @@ import {
   type ScreenAssistantView,
   type ScreenInkMark,
 } from "@openbot/contracts/ipc";
+import { SCREEN_ASSISTANT_PROMPT_LIMIT } from "@openbot/contracts/team-protocol/screen-assistant-v1";
 import { translateFor } from "@openbot/i18n";
 import { Effect } from "effect";
 import { ScreenAssistant } from "../src/main/screen-assistant";
-import { overlayColors } from "../src/main/screen-assistant-plan";
+import { assistantPrompt, overlayColors, UNREADABLE_ANSWER } from "../src/main/screen-assistant-plan";
 import { writeReport } from "./channel-e2e-support";
 import { desktopWithoutInput, untilEvent } from "./screen-assistant-e2e-support";
 
@@ -284,6 +285,27 @@ try {
   assert.equal(local('Show text "Ready" at 25%, 75% on the overlay.').at(-1)?.kind, "label");
   assert.equal(latest().reply?.text, "Check here");
   checks.push("Replies can follow circles and colored shapes. A separate overlay label leaves the reply in place.");
+  const crowdedPrompt = (letters: number) =>
+    assistantPrompt({
+      source: "typed",
+      request: "Explain the drawing.",
+      front: null,
+      screen: false,
+      control: false,
+      update: null,
+      memory: "",
+      recent: Array.from({ length: 8 }, (_, turn) => `turn-${turn} ${"x".repeat(letters)}`),
+      result: "",
+      view: {
+        ...latest(),
+        marks: Array.from({ length: SCREEN_INK_LIMIT }, (_, id) => ({ ...blue, id: `mark-${id}` })),
+      },
+    });
+  const crowded = crowdedPrompt(4_000);
+  assert.ok(crowded.length + UNREADABLE_ANSWER.length < SCREEN_ASSISTANT_PROMPT_LIMIT, String(crowded.length));
+  assert.ok(crowded.includes("turn-7") && !crowded.includes("turn-0"));
+  assert.ok(crowdedPrompt(10).includes("turn-0"));
+  checks.push("A long session drops its oldest turns, so the request and one retry fit the limit.");
   passed = true;
 } finally {
   gate.resolve();

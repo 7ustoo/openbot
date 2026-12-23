@@ -3378,6 +3378,7 @@ export class TeamApiServer {
         const signedIn = this.#options.store.authenticate(connection.token) !== null;
         const dropped = !signedIn && this.#options.store.remoteSessionAlive(sessionId);
         if (signedIn || dropped) this.#clientReconnects.set(sessionId, connection.token);
+        if (!signedIn) this.#screenAssistantSteps.endSession(sessionId);
         for (const hub of this.#clientHubs()) {
           if (signedIn || (dropped && hub === this.#options.clientBrowser)) hub.connectionLost(sessionId);
           else hub.sessionEnded(sessionId);

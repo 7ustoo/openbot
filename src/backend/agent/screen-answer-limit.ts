@@ -21,6 +21,7 @@ const SCREEN_ANSWER_LIMITS: ScreenAnswerLimits = {
 interface ScreenAnswerRequest<A, E> {
   readonly attempt: (observe: GenerationObserver) => Effect.Effect<A, E>;
   readonly observe: GenerationObserver;
+  readonly isLost?: (failure: E) => boolean;
   readonly limits?: ScreenAnswerLimits;
 }
 
@@ -34,7 +35,7 @@ function isModelOutput({ method, params }: AppServerNotification): boolean {
 }
 
 const watchedAttempt = Effect.fn("ScreenAnswer.attempt")(function* <A, E>(
-  { attempt, observe }: ScreenAnswerRequest<A, E>,
+  { attempt, observe, isLost = () => false }: ScreenAnswerRequest<A, E>,
   firstOutputMs: number,
   { nextOutputMs, stopMs }: ScreenAnswerLimits,
 ) {
@@ -67,13 +68,19 @@ const watchedAttempt = Effect.fn("ScreenAnswer.attempt")(function* <A, E>(
         active = false;
         fiber.interruptUnsafe();
       });
-      const answer = yield* restore(
-        Effect.raceFirst(Fiber.join(fiber).pipe(Effect.map((value) => ({ value }))), silence.pipe(Effect.as(null))),
-      ).pipe(Effect.onInterrupt(() => stop));
+      const joined = Fiber.join(fiber).pipe(
+        Effect.map((value) => ({ value, lost: false })),
+        Effect.catch((failure) =>
+          isLost(failure) ? Effect.succeed({ value: null, lost: true }) : Effect.fail(failure),
+        ),
+      );
+      const answer = yield* restore(Effect.raceFirst(joined, silence.pipe(Effect.as(null)))).pipe(
+        Effect.onInterrupt(() => stop),
+      );
       if (answer) return { ...answer, started, written, lastMethod };
       yield* stop;
       yield* restore(Effect.raceFirst(Fiber.await(fiber).pipe(Effect.asVoid), Effect.sleep(stopMs)));
-      return { value: null, started, written, lastMethod };
+      return { value: null, lost: false, started, written, lastMethod };
     }),
   );
 });
@@ -84,9 +91,9 @@ export const answerWithinLimit = Effect.fn("ScreenAnswer.withinLimit")(function*
   const limits = request.limits ?? SCREEN_ANSWER_LIMITS;
   for (const [index, firstOutputMs] of limits.firstOutputMs.entries()) {
     const asked = performance.now();
-    const { value, started, written, lastMethod } = yield* watchedAttempt(request, firstOutputMs, limits);
+    const { value, lost, started, written, lastMethod } = yield* watchedAttempt(request, firstOutputMs, limits);
     if (value !== null) return value;
-    logger.warn("The model gave no answer in time.", {
+    logger.warn(lost ? "The model process stopped before an answer." : "The model gave no answer in time.", {
       attempt: index + 1,
       of: limits.firstOutputMs.length,
       ms: Math.round(performance.now() - asked),

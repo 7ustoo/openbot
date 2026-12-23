@@ -384,6 +384,7 @@ import {
 import {
   type AgentClientFactory,
   type ProviderIdleRelease,
+  ProviderOperationFailed,
   ProviderRuntime,
   toProviderOperationFailed,
 } from "./agent/provider-runtime";
@@ -412,7 +413,7 @@ import {
 import { localTimezone } from "./agent/routine-tools";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
 import { formattedScreenAnswer } from "./agent/screen-answer-format";
-import { answerWithinLimit, isNoScreenAnswer } from "./agent/screen-answer-limit";
+import { answerWithinLimit } from "./agent/screen-answer-limit";
 import { redactScreenAnswer, screenInkObserver } from "./agent/screen-assistant-ink";
 import {
   automaticScreenModel,
@@ -421,6 +422,12 @@ import {
   withAssistantImage,
 } from "./agent/screen-assistant-model";
 import type { ScreenCaptureHost } from "./agent/screen-capture";
+import {
+  isLostProvider,
+  ScreenProviderHealth,
+  screenFailure,
+  screenStartFailure,
+} from "./agent/screen-provider-health";
 import { SessionSettings } from "./agent/session-settings";
 import { SIDE_QUESTION_CHAT_MESSAGES, sideQuestionPrompt } from "./agent/side-question";
 import type { AgentSidebar } from "./agent/sidebar-tools";
@@ -457,7 +464,7 @@ import {
   type UsageLimitKey,
 } from "./agent/usage-limit-gate";
 import type { VideoReaderHost } from "./agent/video-reader";
-import { isProfileBusy, WarmGenerations } from "./agent/warm-generations";
+import { isProfileBusy, profileBusy, WarmGenerations } from "./agent/warm-generations";
 import { WebSearchFailed, type WebSearchFailureReason } from "./agent/web-search-failed";
 import { removeWebhookSecretKey, type WebhookRoutineWriter } from "./agent/webhook-routine-tool";
 import {
@@ -805,6 +812,7 @@ function serverRecapPersonKey(person: ServerRecapPerson): string {
 const STOP_TURN_END_WAIT_MS = 2_000;
 const CODEX_SESSION_IDLE_RELEASE_MS = 5 * 60_000;
 const GLIDE_PROVIDER_CHECK_MS = 15_000;
+const GLIDE_PROVIDER_START_MS = 20_000;
 const CODEX_IDLE_SESSION_LIMIT = 1;
 
 export type AgentUpdate = UpdateAgentInput & {
@@ -844,6 +852,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ),
     ),
   );
+  readonly #screenHealth = new ScreenProviderHealth();
   readonly #warmGenerations = new WarmGenerations({
     ownerFor: (provider) => this.#providers.currentClient(provider),
     createClient: (provider) => this.#providers.createProfileClient(provider),
@@ -1645,7 +1654,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         endDroppedTurns: (provider) => this.#endDroppedTurns(provider),
         isProviderBusyApartFrom: (provider, agentId) => this.#isProviderBusyApartFrom(provider, agentId),
         isAgentBusy: (agentId) => this.#runsTurn(agentId),
-        isProviderAssigned: (provider) => this.#store.list().some((agent) => providerForAgent(agent) === provider),
+        isProviderAssigned: (provider) =>
+          this.#screenHealth.recentlyUsed(provider) ||
+          this.#store.list().some((agent) => providerForAgent(agent) === provider),
         isProviderAssignedToListedAgent: (provider) =>
           withoutWorkflowBuilder(this.#store.list()).some((agent) => providerForAgent(agent) === provider),
         afterIdleCheck: () => this.#deleteReleasedFolders(),
@@ -1658,6 +1669,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         },
         onProviderActivated: (provider, configRevision) =>
           Effect.gen({ self: this }, function* () {
+            this.#screenHealth.answered(provider);
             if (isCustomProviderHarness(provider)) {
               this.#endpoints.clearReleased(provider, configRevision);
               logUnlistedEndpoints(
@@ -4191,12 +4203,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "generate profile", cause: failure.cause })),
   ).bind(this);
 
-  #glideModel(choice: ScreenAssistantPreparation) {
-    const models = this.#startingModels().filter(isGlideModel);
+  #glideModel(choice: ScreenAssistantPreparation, usable: (provider: AgentProvider) => boolean = () => true) {
+    const models = this.#startingModels().filter((option) => isGlideModel(option) && usable(option.provider));
     const providerAvailable = (provider: AgentProvider) => this.#providerAvailable(provider);
+    const rested = (provider: AgentProvider) => providerAvailable(provider) && !this.#screenHealth.resting(provider);
     const selected = choice.model
       ? models.find((option) => option.id === choice.model)
-      : (automaticScreenModel(models, providerAvailable) ??
+      : (automaticScreenModel(models, rested) ??
+        automaticScreenModel(models, providerAvailable) ??
         runnableStartingChoice(models, this.#preference(), this.getStatus().providers ?? [], {
           developmentDefaults: this.#developmentDefaults,
           providerAvailable,
@@ -4252,8 +4266,82 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ) {
     if (this.#stopping) return;
     const model = this.#glideModel(input);
-    if (model) yield* this.#warmGenerations.prepareScreen(model, null);
+    if (!model) return;
+    this.#screenHealth.used(model.provider);
+    yield* this.#glideProviderStarted(model.provider).pipe(Effect.ignore);
+    if (!this.#stopping) yield* this.#warmGenerations.prepareScreen(model, null);
   }).bind(this);
+
+  readonly #glideProviderStarted = Effect.fn("AgentService.glideProviderStarted")(function* (
+    this: AgentService,
+    provider: AgentProvider,
+  ) {
+    const start = yield* Effect.forkDetach(this.#providers.ensureProvider(provider), { startImmediately: true });
+    yield* Fiber.join(start).pipe(
+      Effect.timeoutOrElse({
+        duration: GLIDE_PROVIDER_START_MS,
+        orElse: () =>
+          Effect.fail(new ProviderOperationFailed({ cause: new Error(sourceText("error.computerUse.noAnswer")) })),
+      }),
+    );
+  });
+
+  readonly #glideAnswer = Effect.fn("AgentService.glideAnswer")(function* (
+    this: AgentService,
+    model: AgentModelOption,
+    input: ScreenAssistantStep,
+    onDrawing?: (prefix: string, redact: (text: string) => string) => void,
+  ) {
+    const { provider } = model;
+    this.#screenHealth.used(provider);
+    yield* this.#glideProviderStarted(provider).pipe(Effect.mapError(screenStartFailure));
+    if (this.#stopping || this.#profileClients.busy()) return yield* Effect.fail(screenFailure(profileBusy()));
+    const usage = sideSessionUsageObserver(
+      "screen-assistant",
+      this.#store.database.usage,
+      GLIDE_USAGE_ID,
+      provider,
+      model.id,
+    );
+    const snapshot = () => this.#mcp.redactionSnapshot();
+    const preview = onDrawing && screenInkObserver(snapshot, onDrawing);
+    const observe: GenerationObserver = (notification, prefix) => {
+      usage(notification);
+      if (notification.method === "error") this.#providers.reportSideRefusal(provider, notification.params);
+      if (prefix !== undefined) preview?.(prefix);
+    };
+    const prompt = snapshot()(screenAssistantPrompt(provider, input.prompt));
+    const answer = yield* withAssistantImage(input.image, (paths) =>
+      formattedScreenAnswer(provider, (outputSchema) =>
+        answerWithinLimit({
+          attempt: (watched) =>
+            this.#stopping
+              ? Effect.fail(profileBusy())
+              : this.#warmGenerations.generate(provider, model, prompt, watched, paths, outputSchema, "screen"),
+          observe,
+          isLost: isLostProvider,
+        }),
+      ),
+    ).pipe(
+      Effect.tapError((failure) =>
+        Effect.sync(() => logger.warn("Could not answer a Glide step.", { provider, error: failure.cause })),
+      ),
+      Effect.mapError(screenFailure),
+    );
+    this.#screenHealth.used(provider);
+    this.#screenHealth.answered(provider);
+    this.#providers.acceptSideAnswer(provider);
+    return { model: model.id, text: redactScreenAnswer(answer, snapshot()) };
+  });
+
+  #otherGlideModel(failed: AgentModelOption, input: ScreenAssistantStep): AgentModelOption | null {
+    if (input.model) return null;
+    const other = this.#glideModel(
+      input,
+      (provider) => provider !== failed.provider && !this.#screenHealth.resting(provider),
+    );
+    return other && other.provider !== failed.provider ? other : null;
+  }
 
   readonly screenAssistantStep = Effect.fn("AgentService.screenAssistantStep")(
     function* (
@@ -4262,53 +4350,37 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       onDrawing?: (prefix: string, redact: (text: string) => string) => void,
     ) {
       const failed = (message: string) => new ProfileGenerationFailed({ cause: new Error(message) });
-      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
-      const model = yield* this.#listedGlideModel(input);
+      const running = Effect.suspend(() =>
+        this.#stopping ? Effect.fail(failed(sourceText("error.backend.shuttingDown"))) : Effect.void,
+      );
+      yield* running;
+      const model = yield* this.#listedGlideModel(input).pipe(
+        Effect.timeoutOption(GLIDE_PROVIDER_START_MS),
+        Effect.map(Option.getOrNull),
+      );
       if (!model) return yield* failed(sourceText("error.computerUse.screenModel"));
-      const { provider } = model;
-      yield* this.#providers.ensureProvider(provider);
-      if (this.#stopping) return yield* failed(sourceText("error.backend.shuttingDown"));
-      if (this.#profileClients.busy()) return yield* failed(sourceText("error.agent.sideQuestionBusy"));
-      const usage = sideSessionUsageObserver(
-        "screen-assistant",
-        this.#store.database.usage,
-        GLIDE_USAGE_ID,
-        provider,
-        model.id,
-      );
-      const snapshot = () => this.#mcp.redactionSnapshot();
-      const preview = onDrawing && screenInkObserver(snapshot, onDrawing);
-      const observe: GenerationObserver = (notification, prefix) => {
-        usage(notification);
-        if (prefix !== undefined) preview?.(prefix);
-      };
-      const prompt = snapshot()(screenAssistantPrompt(provider, input.prompt));
-      const attempt = (paths: readonly string[], observe: GenerationObserver, outputSchema: DynamicRecord | null) =>
-        this.#stopping
-          ? Effect.fail(failed(sourceText("error.backend.shuttingDown")))
-          : this.#warmGenerations.generate(provider, model, prompt, observe, paths, outputSchema, "screen");
-      const answer = yield* withAssistantImage(input.image, (paths) =>
-        formattedScreenAnswer(provider, (outputSchema) =>
-          answerWithinLimit({
-            attempt: (watched) => attempt(paths, watched, outputSchema),
-            observe,
-          }),
-        ),
-      ).pipe(
-        Effect.tapError((failure) =>
-          Effect.sync(() => logger.warn("Could not answer a Glide step.", { provider, error: failure.cause })),
-        ),
-        Effect.mapError((failure) => {
-          if (failure instanceof GenerationUsageLimitError)
-            return failed(sourceText("error.provider.usageLimitReached"));
-          return isNoScreenAnswer(failure) || isProfileBusy(failure)
-            ? failure
-            : failed(sourceText("error.computerUse.assistantFailed"));
+      let drawn = false;
+      const draw =
+        onDrawing &&
+        ((prefix: string, redact: (text: string) => string) => {
+          drawn = true;
+          onDrawing(prefix, redact);
+        });
+      const answerFrom = (option: AgentModelOption) =>
+        this.#glideAnswer(option, input, draw).pipe(
+          Effect.tapError((failure) => Effect.sync(() => this.#screenHealth.failed(option.provider, failure))),
+        );
+      const answer = yield* answerFrom(model).pipe(
+        Effect.catch((failure) => {
+          const other = failure.otherProvider && !drawn && !this.#stopping ? this.#otherGlideModel(model, input) : null;
+          if (!other) return Effect.fail(failure);
+          logger.warn("Glide asks another provider.", { failed: model.provider, next: other.provider });
+          return answerFrom(other).pipe(Effect.mapError(() => failure));
         }),
+        Effect.catch((failure) => running.pipe(Effect.andThen(Effect.fail(failed(failure.text))))),
       );
-      const text = redactScreenAnswer(answer, snapshot());
-      if (!text.trim()) return yield* failed(sourceText("error.computerUse.assistantFailed"));
-      return { model: model.id, text };
+      if (!answer.text.trim()) return yield* failed(sourceText("error.computerUse.assistantFailed"));
+      return answer;
     },
     Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "screen assistant", cause: failure.cause })),
   ).bind(this);

@@ -8,6 +8,10 @@ export const messages = {
   "error.computerUse.screenModel": "Glide braucht ein verfügbares Codex- oder Claude-Modell, das Bilder lesen kann.",
   "error.computerUse.assistantFailed": "Der Assistent konnte diesen Schritt nicht abschließen. Versuche es erneut.",
   "error.computerUse.noAnswer": "Das Modell hat nicht geantwortet. Sag es bitte noch einmal.",
+  "error.computerUse.signedOut": "Das KI-Konto ist abgemeldet. Melde dich in OpenBot erneut an.",
+  "error.computerUse.busy": "OpenBot bearbeitet gerade andere Anfragen. Versuche es gleich noch einmal.",
+  "error.computerUse.overloaded": "Das Modell ist gerade ausgelastet. Versuche es gleich noch einmal.",
+  "error.computerUse.offline": "Das Modell ist nicht erreichbar. Prüfe die Internetverbindung.",
   "error.computerUse.findTarget":
     "Erlaube den Bildschirmzugriff, um dieses Element zu finden. Du kannst auch den Mauszeiger dorthin bewegen und „Mark here“ sagen.",
   "error.computerUse.markPosition": "Wähle auf diesem Bildschirm einen Punkt außerhalb des Bedienfelds.",

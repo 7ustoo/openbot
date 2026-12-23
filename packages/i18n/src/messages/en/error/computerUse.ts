@@ -7,6 +7,10 @@ export const messages = defineMessages("error.computerUse", {
   "error.computerUse.screenModel": "Glide needs an available Codex or Claude model that can read images.",
   "error.computerUse.assistantFailed": "The assistant could not complete this step. Try again.",
   "error.computerUse.noAnswer": "I got no answer from the model. Please say it again.",
+  "error.computerUse.signedOut": "The AI account is signed out. Sign in again in OpenBot.",
+  "error.computerUse.busy": "OpenBot is busy with other requests. Try again in a moment.",
+  "error.computerUse.overloaded": "The model is busy right now. Try again in a moment.",
+  "error.computerUse.offline": "I can't reach the model. Check the internet connection.",
   "error.computerUse.findTarget":
     "Allow screen access to find that item. You can also move your pointer to it and say “Mark here”.",
   "error.computerUse.markPosition": "Choose a point on this display, outside the panel.",

@@ -10,6 +10,7 @@ import type { GenerationObserver } from "../src/backend/agent/profile-generation
 import { formattedScreenAnswer } from "../src/backend/agent/screen-answer-format";
 import { answerWithinLimit, isNoScreenAnswer } from "../src/backend/agent/screen-answer-limit";
 import { screenInkObserver } from "../src/backend/agent/screen-assistant-ink";
+import { isLostProvider } from "../src/backend/agent/screen-provider-health";
 import { WarmGenerations } from "../src/backend/agent/warm-generations";
 import { ClaudeAgentClient } from "../src/backend/claude-client";
 import { observeInk } from "../src/main/screen-assistant-ink-stream";
@@ -20,6 +21,7 @@ const root = await mkdtemp(join(tmpdir(), "openbot-glide-claude-"));
 const executable = join(root, "claude");
 const logPath = join(root, "events.log");
 const oncePath = join(root, "answered-once");
+const crashPath = join(root, "crashed-once");
 const CLOSE_MS = 700;
 const ANSWER_MS = 400;
 const LIMITS = { firstOutputMs: [1_500, 2_500], nextOutputMs: 900, stopMs: 250 };
@@ -71,6 +73,15 @@ lines.on("line", (line) => {
   const text = JSON.stringify(message.message).match(/REQUEST-[a-z]+/)[0];
   if (text === "REQUEST-silent") return;
   if (text === "REQUEST-once" && !fs.existsSync(${JSON.stringify(oncePath)})) return fs.writeFileSync(${JSON.stringify(oncePath)}, "");
+  const crash = () => {
+    log("exit");
+    process.exit(1);
+  };
+  if (text === "REQUEST-gone") crash();
+  if (text === "REQUEST-crash" && !fs.existsSync(${JSON.stringify(crashPath)})) {
+    fs.writeFileSync(${JSON.stringify(crashPath)}, "");
+    crash();
+  }
   const start = () => write({ type: "stream_event", uuid: randomUUID(), session_id, parent_tool_use_id: null, event: { type: "message_start",
     message: { id: randomUUID(), type: "message", role: "assistant", model: "claude-sonnet-5-6", content: [], stop_reason: null, stop_sequence: null,
       usage: { input_tokens: 1, output_tokens: 1 } } } });
@@ -162,6 +173,7 @@ const limited = (request: string, limits = LIMITS) =>
     answerWithinLimit({
       attempt: (observe) => warm.generate("claude", model, request, observe, [], schema, "screen"),
       observe: () => undefined,
+      isLost: isLostProvider,
       limits,
     }),
   );
@@ -254,6 +266,13 @@ try {
   await stopped;
   assert.match(await step("REQUEST-corrected"), /REQUEST-corrected/u);
   check("A correction stops the old request and keeps the client.", clients.length === opened);
+  asked = requested();
+  assert.match(await Effect.runPromise(limited("REQUEST-crash")), /REQUEST-crash/u);
+  check("After Claude stops during a request, a new process answers.", requested() === asked + 2);
+  asked = requested();
+  await unanswered("REQUEST-gone");
+  check("When Claude stops two times, the request ends with the no-answer message.", requested() === asked + 2);
+  assert.match(await step("REQUEST-again"), /REQUEST-again/u);
   const before = clients.length;
   await Effect.runPromise(owner.stop());
   owner = createClient();

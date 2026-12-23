@@ -102,6 +102,7 @@ import {
   requestedLinkBrowser,
   restorableRemoval,
   saidForLater,
+  UNREADABLE_ANSWER,
   voiceFiller,
 } from "./screen-assistant-plan";
 import {
@@ -270,8 +271,6 @@ const DRAWN_PART_HIDDEN =
 const DRAWING_STOPPED =
   "Glide drew only a part of the drawing. In one short sentence, say what is drawn now and ask the user if you should draw the rest. No more inputs.";
 const DRAWING_REPAIRS = 1;
-const UNREADABLE_ANSWER =
-  "Your last answer to this request did not have a valid format or used something that is not permitted here, so nothing was sent or shown. Answer again and follow each format rule above exactly.";
 const WATCH_SAMPLE_MS = 550;
 const EFFECT_WAITS_MS = [0, 150, 250, 300];
 const RESULT_WAITS_MS = [0, 40, 80, 160, 240, 480];
