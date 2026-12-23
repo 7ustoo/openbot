@@ -146,16 +146,16 @@ async function openChannel() {
       assert.equal(answer.accepted, true, `The part "${text}" was refused.`);
       return String(answer.taskId);
     };
-    const end = async (result?: string) => {
+    const end = async (result?: string, status: "completed" | "failed" = "completed") => {
       if (result !== undefined)
         assert.equal((await call("channel_result", { text: result })).accepted, true, `"${result}" was refused.`);
-      await Effect.runPromise(mailbox.markTerminal(deliveryId, "completed"));
+      await Effect.runPromise(mailbox.markTerminal(deliveryId, status));
       service.event({
         type: "turn-completed",
         agentId: member.id,
         threadId: packet.threadId,
         turnId,
-        status: "completed",
+        status,
       });
       await until(
         () =>
@@ -217,6 +217,11 @@ async function openChannel() {
       leadBusy = false;
       service = connect();
       await runCauseEffect(service.wake());
+    },
+    messageId: (text: string) => {
+      const found = service.store.messages(channelId, undefined, 100).find((item) => item.message.text === text);
+      assert.ok(found, `The message "${text}" is not in the channel.`);
+      return found.id;
     },
     shows: (text: string) =>
       service.store.messages(channelId, undefined, 100).some((item) => item.message.text === text),
@@ -334,6 +339,29 @@ const cases: Record<string, (channel: Channel) => Promise<void>> = {
     assert.equal(channel.task(channel.rootId).state, "waiting");
     await anaTurn.end("The text is written.");
     await finish(channel, ["The text is written."]);
+  },
+  failedReplyBesideRunningPart: async (channel) => {
+    await channel.first.assign(ana, "Write the title.");
+    await channel.first.end();
+    await (await channel.start(ana)).end("The title is ready.");
+    const second = await channel.start(lead);
+    const asked = await second.call("channel_reply", {
+      messageId: channel.messageId("The title is ready."),
+      text: "Is the title final?",
+    });
+    assert.equal(asked.accepted, true, String(asked.reason));
+    await second.assign(ben, "Check the numbers.");
+    await second.end();
+    const benTurn = await channel.start(ben);
+    const replyTurn = await channel.start(ana);
+    await replyTurn.end(undefined, "failed");
+    assert.equal(channel.task(replyTurn.taskId).state, "failed");
+    await channel.reply(STATUS);
+    await (await channel.start(lead)).end("Ben still works.");
+    assert.equal(channel.task(channel.rootId).state, "waiting");
+    assert.equal(channel.task(replyTurn.taskId).state, "failed", "The follow-up changed the failed reply.");
+    await benTurn.end("The numbers are correct.");
+    await finish(channel, ["The numbers are correct."]);
   },
   continueStillWaitsForTheParts: async (channel) => {
     const { anaTaskId, benTaskId, anaTurn, benTurn } = await twoParts(channel);

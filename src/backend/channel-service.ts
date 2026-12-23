@@ -4738,10 +4738,10 @@ function workKeptByFollowUp(
   const parts = tasks.filter(
     (item) => item.parentTaskId === task.id && task.dependencies.includes(item.id) && stillWorks(tasks, item),
   );
-  const open = parts.filter((item) => !settled(item));
+  const kept = parts.some((item) => !settled(item)) ? parts : [];
   return {
-    taskIds: new Set(open.flatMap((item) => descendants(tasks, item.id).map(({ id }) => id))),
-    dependencies: open.length ? parts.map(({ id }) => id) : [],
+    taskIds: new Set(kept.flatMap((item) => descendants(tasks, item.id).map(({ id }) => id))),
+    dependencies: kept.map(({ id }) => id),
   };
 }
 
