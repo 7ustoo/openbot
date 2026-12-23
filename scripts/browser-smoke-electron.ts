@@ -3106,10 +3106,10 @@ const MODEL_EDITOR_SCRIPT = `(() => {
   const params = new URL(location.href).searchParams;
   const select = params.get('select');
   const outer = document.createElement('div');
-  outer.innerHTML = '<p>Page text outside the editor</p><div id="model" contenteditable="true" role="textbox" aria-label="Model editor"></div><div contenteditable="true"><div id="inner" role="textbox" aria-label="Inner part" tabindex="0">inner old</div></div><div contenteditable="true"><p id="around">Text around the picture</p><div contenteditable="false"><div id="caption" contenteditable="true" role="textbox" aria-label="Caption">old caption</div></div><p>Text after the picture</p></div><div contenteditable="true" role="textbox" aria-label="Hinted"><span contenteditable="false" style="position:absolute;opacity:.5">Hint</span>old note</div><div contenteditable="true" role="textbox" aria-label="Pictured"><figure contenteditable="false"><figcaption contenteditable="true">Caption</figcaption></figure><p>old story</p></div><div contenteditable="true" role="textbox" aria-label="Quotes">“new”</div><p id="report">Existing report</p><div contenteditable="true" role="textbox" aria-label="Key catcher" style="position:absolute;width:1px;height:1px;overflow:hidden"></div>';
+  outer.innerHTML = '<p>Page text outside the editor</p><div id="model" contenteditable="true" role="textbox" aria-label="Model editor"></div><div contenteditable="true"><div id="inner" role="textbox" aria-label="Inner part" tabindex="0">inner old</div></div><div contenteditable="true"><p id="around">Text around the picture</p><div contenteditable="false"><div id="caption" contenteditable="true" role="textbox" aria-label="Caption">old caption</div></div><p>Text after the picture</p></div><div contenteditable="true" role="textbox" aria-label="Hinted"><span contenteditable="false" style="position:absolute;opacity:.5">Hint</span>old note</div><div contenteditable="true" role="textbox" aria-label="Pictured"><figure contenteditable="false"><figcaption contenteditable="true">Caption</figcaption></figure><p>old story</p></div><div class="ProseMirror" contenteditable="true" role="textbox" aria-label="Prose">old prose</div><div contenteditable="true" role="textbox" aria-label="Quotes">“new”</div><p id="report">Existing report</p><div contenteditable="true" role="textbox" aria-label="Key catcher" style="position:absolute;width:1px;height:1px;overflow:hidden"></div>';
   document.body.append(outer);
   const host = document.querySelector('#model');
-  let text = select === 'label' ? '' : 'old item';
+  let text = { label: '', redraw: 'old item that is much longer than the new one' }[select] ?? 'old item';
   let caret = select === 'middle' ? [4, 4] : [text.length, text.length];
   globalThis.pageKeys = [];
   document.addEventListener('keydown', (event) => globalThis.pageKeys.push(event.key), true);
@@ -3127,13 +3127,14 @@ const MODEL_EDITOR_SCRIPT = `(() => {
   const insert = (value) => {
     text = text.slice(0, caret[0]) + value + text.slice(caret[1]);
     caret = [caret[0] + value.length, caret[0] + value.length];
-    render();
+    if (select === 'redraw') setTimeout(render, 100);
+    else render();
   };
   render();
   host.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
       event.preventDefault();
-      if (select === 'model') caret = [0, text.length];
+      if (select === 'model' || select === 'redraw') caret = [0, text.length];
       if (select === 'page') {
         const range = document.createRange();
         range.selectNodeContents(document.body);
@@ -3181,6 +3182,7 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
   for (const { name, select, target, text, submit, selectAll, expectSuccess, expectError, expectText } of [
     { ...model, ...replaced, name: "editor that takes its own select-all", select: "model" },
     { ...model, ...replaced, name: "editor that applies a selection late", select: "late" },
+    { ...model, ...replaced, name: "editor that shows the new text late", select: "redraw" },
     { ...model, ...kept, name: "editor that ignores select-all", select: "none", expectText: "old itemnew item" },
     {
       ...model,
@@ -3208,8 +3210,23 @@ async function runRichTextReplaceScenario(browser: BrowserHost, origin: string):
       expectText: "inner old",
     },
     { ...field, ...replaced, name: "caption in a fixed part of an editor", target: "Caption", selectAll: false },
-    { ...field, ...replaced, name: "editor that starts with a fixed hint", target: "Hinted", selectAll: true },
-    { ...field, ...replaced, name: "editor that starts with a captioned picture", target: "Pictured", selectAll: true },
+    { ...field, ...replaced, name: "ProseMirror follows the script selection", target: "Prose", selectAll: false },
+    {
+      ...field,
+      ...kept,
+      name: "editor that starts with a fixed hint",
+      target: "Hinted",
+      selectAll: false,
+      expectText: "old notenew item",
+    },
+    {
+      ...field,
+      ...kept,
+      name: "editor that starts with a captioned picture",
+      target: "Pictured",
+      selectAll: false,
+      expectText: "old storynew item",
+    },
     {
       ...field,
       ...replaced,
