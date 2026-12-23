@@ -77,7 +77,12 @@ import { PROVIDER_MISSING_KEYS } from "./new-agent-refusal";
 import { isLanguageSample, userLanguageSample } from "./openbot-personality";
 import type { PlanContinuation } from "./plan-continuation";
 import type { ProfileSave } from "./profile-save";
-import { isPlanLimitDiagnostic, providerResetDelayMs, usageLimitCause } from "./provider-diagnostics";
+import {
+  isBalanceDiagnostic,
+  isPlanLimitDiagnostic,
+  providerResetDelayMs,
+  usageLimitCause,
+} from "./provider-diagnostics";
 import type { ProviderRuntime } from "./provider-runtime";
 import type { RoutineScheduler } from "./routine-scheduler";
 import { RoutineStartRetry } from "./routine-start-retry";
@@ -622,6 +627,12 @@ export class DrainScheduler {
     this.#slots.round(() => {
       for (const agentId of agentIds) this.scheduleDrain(agentId);
     });
+  }
+
+  #leavesMoveUp(agentId: string, model: string | null, run: RunAccount | undefined): boolean {
+    if (model === null || !this.#usageLimits.movedUpTo(agentId, model, run)) return false;
+    const left = this.#usageLimits.failureKey(agentId) !== this.#usageLimits.failureKey(agentId, model, run);
+    return left || this.#hooks.mayFailOver(agentId);
   }
 
   #followBackup(lane: Lane, requestedModel: string | null, requestedRun: RunAccount | undefined): void {
@@ -1594,11 +1605,11 @@ export class DrainScheduler {
           }
           const modelLimited = error instanceof ProviderModelLimitedError;
           const modelNotOffered = error instanceof ProviderModelNotOfferedError;
-          const failsOver =
-            (modelNotOffered || modelLimited) &&
-            !channelDelivery &&
-            !messagingDelivery &&
-            this.#hooks.mayFailOver(delivery.recipientAgentId);
+          const leavesMoveUp = this.#leavesMoveUp(delivery.recipientAgentId, requestedModel, requestedRun);
+          const mayFailOver =
+            leavesMoveUp ||
+            (!channelDelivery && !messagingDelivery && this.#hooks.mayFailOver(delivery.recipientAgentId));
+          const failsOver = (modelNotOffered || modelLimited) && mayFailOver;
           if (modelNotOffered)
             this.#usageLimits.notOffered(delivery.recipientAgentId, requestedModel, error.message, requestedRun);
           if (failsOver) {
@@ -1618,6 +1629,13 @@ export class DrainScheduler {
                 error.message,
                 false,
                 usageLimitCause(classifyFailure(error.message), error.message) === "usage_limit",
+                requestedRun,
+              );
+              this.#usageLimits.refused(
+                delivery.recipientAgentId,
+                classifyFailure(error.message),
+                isBalanceDiagnostic(error.message) && providerResetDelayMs(error.message) === null,
+                requestedModel,
                 requestedRun,
               );
             } else {
@@ -1696,13 +1714,9 @@ export class DrainScheduler {
             );
             return;
           }
-          if (
-            (error instanceof TimeoutError || sessionOpenTimedOut) &&
-            !channelDelivery &&
-            !messagingDelivery &&
-            this.#hooks.mayFailOver(delivery.recipientAgentId)
-          ) {
-            const timeout = error instanceof Error ? error.message : String(error);
+          const timeout = error instanceof Error ? error.message : String(error);
+          const startFailedAfterMoveUp = leavesMoveUp && (messagingDelivery || !isPlanLimitDiagnostic(timeout));
+          if ((error instanceof TimeoutError || sessionOpenTimedOut || startFailedAfterMoveUp) && mayFailOver) {
             this.#usageLimits.failed(
               delivery.recipientAgentId,
               requestedModel,
@@ -1715,7 +1729,7 @@ export class DrainScheduler {
               false,
               requestedRun,
             );
-            logger.warn("The provider did not answer before the turn. The agent moves to its backup model.", {
+            logger.warn("The turn did not start on the agent's model. The agent moves to its backup model.", {
               agentId: delivery.recipientAgentId,
               model: requestedModel,
               reason: this.#hooks.redactMcp(timeout),
