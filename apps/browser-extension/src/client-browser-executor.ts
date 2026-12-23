@@ -1906,6 +1906,7 @@ function pageLocate(input: {
     };
     const controls = [...document.querySelectorAll(input.interactive)].filter(visible);
     const namedControl = (node: Element) => node.closest(`${input.interactive}, a, [role=treeitem], [role^=menuitem]`);
+    const namedOr = (node: Element) => namedControl(node) ?? node;
     const controlOf = (node: Element) => namedControl(node) ?? (pointer(node) ? pointerRoot(node) : null);
     const sharesRow = (node: Element, control: Element) => {
       const box = node.getBoundingClientRect();
@@ -1929,10 +1930,7 @@ function pageLocate(input: {
       const part = clean(node.textContent ?? "");
       const parent = node.parentElement;
       if (!parent || !part || !visible(parent) || !shown(parent).text) continue;
-      if (part !== wanted && onlyWithNumbers(part)) {
-        const near = controlOf(parent);
-        if (near) partOfControl.add(near);
-      }
+      if (part !== wanted && onlyWithNumbers(part) && controlOf(parent)) partOfControl.add(namedOr(parent));
       if (!wanted.includes(part)) continue;
       let holder: Element | null = parent;
       while (holder && visible(holder) && shown(holder).text !== wanted)
@@ -1943,13 +1941,9 @@ function pageLocate(input: {
       const control = controlOf(found);
       if (control && onlyWithNumbers(shown(control).text)) clickable.add(found);
       else if (partOfLongerLine(found) && (!control || found === holder)) continue;
-      else if (control && found !== holder) partOfControl.add(namedControl(found) ?? found);
-      else if (control && sharesRow(found, control)) partOfControl.add(control);
+      else if (control && (found !== holder || sharesRow(found, control))) partOfControl.add(namedOr(found));
       else if (!control) inert.add(found);
-      else {
-        const key = namedControl(found) ?? found;
-        if (!inLongerControl.has(key)) inLongerControl.set(key, found);
-      }
+      else if (!inLongerControl.has(namedOr(found))) inLongerControl.set(namedOr(found), found);
     }
     const whole = [
       ...controls.filter((control) => clean(exactName(control)) === wanted),
@@ -1963,11 +1957,11 @@ function pageLocate(input: {
       const isLabel = (node: Element) => whole.some((named) => node.closest("label")?.control === named);
       const single = [
         ...(field ? [field] : []),
-        ...whole.filter(editor).map((node) => namedControl(node) ?? node),
+        ...whole.filter(editor).map(namedOr),
         ...inLongerControl.values(),
         ...[...inert].filter((node) => !isLabel(node)),
       ];
-      const counted = new Set(single.map(controlOf));
+      const counted = new Set(single.map(namedOr));
       const unsure = new Set([...single, ...[...partOfControl].filter((control) => !counted.has(control))]);
       const sure = whole.filter((node) => !editor(node) && !textField(node));
       element =
@@ -1977,7 +1971,7 @@ function pageLocate(input: {
         null;
       if (!element && unsure.size) {
         const names = [...unsure].slice(0, 5).map((node) => {
-          const control = namedControl(node) ?? node;
+          const control = namedOr(node);
           return `${control.getAttribute("role") ?? control.tagName.toLowerCase()} "${(nameOf(control) || shown(control).text).slice(0, 60)}"`;
         });
         return {

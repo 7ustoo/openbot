@@ -271,6 +271,12 @@ const exactCases: Record<string, ExactCase> = {
     target: { text: "Orders", exact: true },
     hits: ["card"],
   },
+  rowInClickableCard: {
+    body: `<div style="cursor:pointer"><h3 onclick="hit('heading')">Monitoring</h3><div style="display:flex" onclick="hit('row')"><span>Monitoring</span><span>All systems</span></div></div>`,
+    target: { text: "Monitoring", exact: true },
+    hits: [],
+    refusal: /The page shows it in: h3 "Monitoring", span "Monitoring"/u,
+  },
   checkboxAndCaption: {
     body: `<span onclick="hit('caption')">Dark mode</span><input type="checkbox" aria-label="Dark mode" onclick="hit('checkbox')">`,
     target: { text: "Dark mode", exact: true },
