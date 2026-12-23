@@ -385,6 +385,8 @@ interface EnqueueInput {
   idempotencyKey?: string;
 }
 
+export type DeletedTeammateNote = EnqueueInput & { recipientAgentIds: [string]; replyToMessageId: string };
+
 interface FileIndex {
   byId: Map<string, IndexedFile[]>;
   count: number;
@@ -3574,7 +3576,7 @@ export class MailboxStore {
     requestIds: readonly string[],
     taskOpen: (taskId: string) => boolean,
     agentExists: (agentId: string) => boolean,
-  ): Array<EnqueueInput & { recipientAgentIds: [string] }> {
+  ): DeletedTeammateNote[] {
     return requestIds.flatMap((requestId) => {
       const request = this.#messageById(requestId);
       if (!request) return [];

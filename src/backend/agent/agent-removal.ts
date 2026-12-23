@@ -9,7 +9,7 @@ import type { ChannelService } from "../channel-service";
 import { isDamagedDatabaseCode } from "../database/database-check-worker";
 import type { IndexRepairResult } from "../database/index-repair";
 import { causeHelpers } from "../effect-boundary";
-import type { MailboxStore } from "../mailbox-store";
+import type { DeletedTeammateNote, MailboxStore } from "../mailbox-store";
 import type { MessagingThreads } from "../messaging/messaging-threads";
 import { isRecord } from "../protocol";
 import type { ContextCompaction } from "./context-compaction";
@@ -52,7 +52,8 @@ export interface AgentRemovalHooks {
   usageLimitHolds(agentId: string): boolean;
   settleModelMoves(agentId: string): Effect.Effect<void>;
   stopTurns(agentId: string, stopped: Set<string>): void;
-  requestNotes(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): Effect.Effect<void>;
+  requestNotes(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): DeletedTeammateNote[];
+  sendNotes(agentId: string, notes: readonly DeletedTeammateNote[]): Effect.Effect<void>;
 }
 
 export interface AgentRemovalOptions {
@@ -85,6 +86,7 @@ const PROVIDER_STEP_WAIT_MS = 15_000;
 export class AgentRemoval {
   readonly #deleting = new Set<string>();
   readonly #heldFolders = new Map<string, Omit<HeldDelete, "agentId">>();
+  readonly #unsentNotes = new Map<string, DeletedTeammateNote[]>();
   readonly #store: AgentStore;
   readonly #mailbox: MailboxStore;
   readonly #conversation: ConversationRuntime;
@@ -167,12 +169,15 @@ export class AgentRemoval {
             this.#assertIdle(agentId, stopWork);
             return this.#store.list().find((entry) => entry.id === agentId) ?? agent;
           });
-          const sendNotes = current
-            ? yield* removalStep(() => this.#hooks.requestNotes(current, requestIds))
-            : Effect.void;
+          if (current)
+            yield* removalStep(() => {
+              const unsent = this.#unsentNotes.get(agentId) ?? [];
+              this.#unsentNotes.set(agentId, [...unsent, ...this.#hooks.requestNotes(current, requestIds)]);
+            });
           yield* removalStep(() => this.#routines.arm());
           yield* this.deleteData(current ?? { id: agentId, threadId: null }, "delete", providerHistory);
-          yield* sendNotes;
+          yield* this.#hooks.sendNotes(agentId, this.#unsentNotes.get(agentId) ?? []);
+          this.#unsentNotes.delete(agentId);
           yield* removalStep(() => {
             this.#channels.removeDeletedMembers(new Set(this.#store.list().map((candidate) => candidate.id)));
             this.#duplication.forget(agentId);

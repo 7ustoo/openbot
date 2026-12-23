@@ -413,6 +413,11 @@ try {
   store.database.connection.exec("DROP TRIGGER e2e_keep_agent");
   await runCauseEffect(agents.deleteAgent(locked, "delete", true));
   pass("The delete works when the cause is gone", !exists(locked));
+  pass(
+    "The agent that waits for an answer gets its note when the second delete succeeds",
+    answersTo(chief, lockedRequest).length === 1,
+    JSON.stringify(answersTo(chief, lockedRequest)),
+  );
 
   const stubborn = await createAgent("Stubborn");
   await sendWithoutStart(stubborn, "HOLD-STUBBORN");

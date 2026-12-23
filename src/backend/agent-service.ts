@@ -527,6 +527,7 @@ import type { SignInRegion } from "./kimi-region";
 import type { LinkWallet } from "./link-wallet";
 import {
   channelLane,
+  type DeletedTeammateNote,
   KEPT_DRAFT_SWEEP_INTERVAL_MS,
   type MailboxStore,
   MESSAGING_LANE,
@@ -3019,7 +3020,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         usageLimitHolds: (agentId) => !this.#usageLimits.mayDrain(agentId),
         settleModelMoves: () => this.#endpoints.runExclusive(() => Effect.void),
         stopTurns: (agentId, stopped) => this.#stopTurnsForDelete(agentId, stopped),
-        requestNotes: (agent, requestIds) => this.#deletedTeammateNotes(agent, requestIds),
+        requestNotes: (agent, requestIds) =>
+          mailbox.deletedTeammateNotes(
+            agent,
+            requestIds,
+            (taskId) => this.#tasks.threadId(taskId) !== null,
+            (id) => this.#store.has(id) && !this.#removal.deleting().has(id),
+          ),
+        sendNotes: (agentId, notes) => this.#sendDeletedTeammateNotes(agentId, notes),
       },
     });
     this.#teammateQuestions = new TeammateQuestionRelay({
@@ -7428,23 +7436,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
   }
 
-  #deletedTeammateNotes(agent: Pick<AgentSummary, "id" | "name">, requestIds: readonly string[]): Effect.Effect<void> {
-    const notes = this.#mailbox.deletedTeammateNotes(
-      agent,
-      requestIds,
-      (taskId) => this.#tasks.threadId(taskId) !== null,
-      (id) => this.#store.has(id) && !this.#removal.deleting().has(id),
-    );
+  #sendDeletedTeammateNotes(agentId: string, notes: readonly DeletedTeammateNote[]): Effect.Effect<void> {
     return Effect.forEach(
-      notes,
+      notes.filter((note) => !this.#mailbox.hasReplyFrom(agentId, note.replyToMessageId)),
       (note) =>
         this.#mailbox.enqueue(note).pipe(
           Effect.match({
             onFailure: (failure) =>
-              logger.warn("Could not tell an agent that its teammate is deleted.", {
-                agentId: agent.id,
-                error: failure.cause,
-              }),
+              logger.warn("Could not tell an agent that its teammate is deleted.", { agentId, error: failure.cause }),
             onSuccess: () => {
               const [requesterId] = note.recipientAgentIds;
               this.#mailboxSync.emitQueue(requesterId);
