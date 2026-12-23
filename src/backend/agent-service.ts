@@ -4508,7 +4508,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return (
       accounts.length > 0 &&
       !this.#listPendingAtStart(provider) &&
-      accounts.every(({ id }) => this.#providers.listedAccountModels(provider, id) !== null)
+      accounts.every(
+        ({ id, state }) =>
+          state === "signed-out" || state === "error" || this.#providers.listedAccountModels(provider, id) !== null,
+      )
     );
   }
 
