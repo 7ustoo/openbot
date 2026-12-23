@@ -132,12 +132,11 @@ const longerWord = /^(?:[.-][\p{L}\p{N}]|:\/\/)/u;
 
 function typedRequest(message: string, name: string) {
   const text = message.replace(/^[¡¿]+/u, "");
-  const mentioned = text.startsWith("@");
   for (const start of [withoutGreeting(text), text]) {
     const address = start?.replace(/^@/u, "") ?? "";
     for (const alias of [name.trim(), "OpenBot", "open bot"]) {
       const request = afterName(address, alias);
-      if (request && (mentioned || !longerWord.test(address.slice(alias.length)))) return request;
+      if (request && !longerWord.test(address.slice(alias.length))) return request;
     }
   }
 }

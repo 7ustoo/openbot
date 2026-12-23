@@ -145,6 +145,8 @@ const typed: readonly [agent: string, message: string, answered: boolean][] = [
   ["Nora", "nora.smith@example.com", false],
   ["Nora", "Nora-Marie joins later", false],
   ["Nora", "Hey @Nora-Marie, are you there?", false],
+  ["Nora", "@Nora-Marie, are you there?", false],
+  ["Nora", "@openbot.run is the site", false],
   ["小明", "小明.example.com", false],
   ["Nora", "That was for @Nora", false],
   ["Nora", "We use OpenBot at work", false],
