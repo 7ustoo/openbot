@@ -188,6 +188,7 @@ import {
 } from "../protocol";
 import { rememberNewest } from "../remember-newest";
 import { handleRoutineFlowTool, type RoutineFlowTools } from "../routine-flows/routine-flow-tools";
+import { firstSkills } from "../skill-list-limit";
 import type { StoredStateFailure } from "../stored-state-effects";
 import { type VaultItems, vaultClosedText } from "../vault-items";
 import type { WorkflowMemberAccess } from "../workflows/workflow-access";
@@ -222,8 +223,9 @@ import { saveBrowserScreenshot } from "./browser-screenshot-file";
 import type { BrowserUploads } from "./browser-uploads";
 import {
   CHANNEL_AGENT_TOOL_NAMES,
-  CHANNEL_AGENT_TOOL_NEEDS_LOCAL_PERSON,
   channelAgentToolErrorMessage,
+  channelChatRefusal,
+  channelTaskRefusal,
   handleChannelAgentTool,
   listChannelsToolSchema,
 } from "./channel-agent-tools";
@@ -456,6 +458,8 @@ const AGENT_MEMORY_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 const LISTED_DESCRIPTION_LENGTH = 300;
+const READ_AGENT_SKILLS = 500;
+const READ_AGENT_SKILL_DESCRIPTIONS = 200;
 
 const READ_FILE_TIMEOUT_SECONDS = 60;
 
@@ -2729,6 +2733,7 @@ export class OpenBotToolRouter {
         ? (this.#hooks.computerUseMissingPermissions?.() ?? []).map((id) => MAC_PERMISSION_NAMES[id])
         : [];
     let skills: unknown[] | undefined;
+    let skillsNotShown = 0;
     let skillsError: string | undefined;
     const loaded = yield* Effect.result(
       Effect.gen({ self: this }, function* () {
@@ -2736,10 +2741,13 @@ export class OpenBotToolRouter {
           if (!this.#localSkillTools) throw new Error("Skill tools are unavailable.");
           return this.#localSkillTools();
         });
-        return (yield* tools.listInstalled(agent.id).pipe(toToolOperationFailed)).map((skill) => ({
+        const installed = yield* tools.listInstalled(agent.id).pipe(toToolOperationFailed);
+        const shown = firstSkills(installed, READ_AGENT_SKILLS);
+        skillsNotShown = installed.length - shown.length;
+        return shown.map((skill, index) => ({
           skillId: skill.skillId,
           name: skill.name,
-          ...(skill.description ? { description: skill.description } : {}),
+          ...(skill.description && index < READ_AGENT_SKILL_DESCRIPTIONS ? { description: skill.description } : {}),
           origin: skill.origin ?? "marketplace",
           enabled: skill.enabled !== false,
           state: skill.state,
@@ -2777,7 +2785,7 @@ export class OpenBotToolRouter {
       ...(computerUseMissing.length > 0 ? { computerUseMissingPermissions: computerUseMissing } : {}),
       notifications: agent.notifications,
       ...this.#agentBrowserProfile(agent),
-      ...(skills ? { skills } : { skillsError }),
+      ...(skills ? { skills, ...(skillsNotShown > 0 ? { skillsNotShown } : {}) } : { skillsError }),
       routines: this.#routines.list(agent.id).map((routine) => ({
         id: routine.id,
         name: routine.name,
@@ -2931,12 +2939,15 @@ export class OpenBotToolRouter {
     }
     if (CHANNEL_AGENT_TOOL_NAMES.has(params.tool)) {
       if (channelId) {
-        if (!(yield* this.#channels.requestedByLocalPerson(channelId, senderAgentId, params.turnId)))
-          return openBotToolFailure(CHANNEL_AGENT_TOOL_NEEDS_LOCAL_PERSON);
-      } else if (!this.#requestedByPerson(senderAgentId, params.turnId, executionThreadId))
-        return openBotToolFailure(
-          "Only a person's message, in your OpenBot chat or a thread they opened, can create or change a channel. Ask the user to request it there.",
-        );
+        if (!(yield* this.#channels.requestedByPerson(channelId, senderAgentId, params.turnId)))
+          return openBotToolFailure(channelTaskRefusal("not_person"));
+        const members = yield* this.#channels.remoteRequesterIds(channelId, senderAgentId, params.turnId);
+        if (!members.every((personId) => this.#personCanAdminister(personId)))
+          return openBotToolFailure(channelTaskRefusal("member"));
+      } else {
+        const requester = this.#chatRequester(senderAgentId, params.turnId, executionThreadId);
+        if (requester !== "person") return openBotToolFailure(channelChatRefusal(requester));
+      }
       return yield* handleChannelAgentTool(params, senderAgentId, {
         channels: this.#channels,
         listAgents: () => withoutWorkflowBuilder(this.#hooks.listAgents()),
@@ -3399,7 +3410,7 @@ export class OpenBotToolRouter {
       params,
       senderAgentId,
       () => this.#requestedByPerson(senderAgentId, params.turnId, executionThreadId),
-      () => this.#webhookRoutineRequester(senderAgentId, params.turnId, executionThreadId),
+      () => this.#chatRequester(senderAgentId, params.turnId, executionThreadId),
     );
     const pausedRoutine =
       runPause !== null && routineResult?.success
@@ -4580,7 +4591,7 @@ export class OpenBotToolRouter {
     );
   }
 
-  #webhookRoutineRequester(agentId: string, turnId: string, threadId: string): WebhookRoutineRequester {
+  #chatRequester(agentId: string, turnId: string, threadId: string): WebhookRoutineRequester {
     const deliveries = this.#mailbox.findDeliveriesByTurn(agentId, turnId);
     if (deliveries.length === 0 || !deliveries.every(({ delivery }) => delivery.sender.kind === "user"))
       return "not_person";
