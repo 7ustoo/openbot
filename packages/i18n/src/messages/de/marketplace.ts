@@ -779,9 +779,9 @@ export const messages = {
     "Wie hoch ist die wöchentliche Retention der Nutzer, die sich diesen Monat angemeldet haben?",
   "marketplace.plugin.bulkpublish.tagline": "Social-Media-Planung",
   "marketplace.plugin.bulkpublish.description":
-    "Mit BulkPublish können Agenten deine verbundenen Social-Media-Kanäle auflisten, Bilder und Videos hochladen und Beiträge auf 15 Netzwerken wie Instagram, TikTok, YouTube, LinkedIn, X und Pinterest entwerfen, planen oder veröffentlichen. Agenten können außerdem Beitragsanalysen lesen sowie Kommentare, Direktnachrichten und Bewertungen im Inbox lesen und beantworten. Melde dich im Browser bei deinem BulkPublish-Konto an. Agenten können einen Beitrag sofort veröffentlichen, prüfe daher jeden Beitrag, bevor du ihn freigibst.",
+    "Mit BulkPublish können Agenten deine verbundenen Social-Media-Kanäle auflisten, Bilder und Videos hochladen und Beiträge auf 15 Netzwerken wie Instagram, TikTok, YouTube, LinkedIn, X und Pinterest entwerfen, planen oder veröffentlichen. Agenten können außerdem Beitragsanalysen lesen sowie Kommentare, Direktnachrichten und Bewertungen in der Inbox lesen und beantworten. Melde dich im Browser bei deinem BulkPublish-Konto an. Agenten können einen Beitrag sofort veröffentlichen, prüfe daher jeden Beitrag, bevor du ihn freigibst.",
   "marketplace.plugin.bulkpublish.app":
-    "Kanäle, Beiträge, Medien, Analysen und der Inbox, über den MCP-Server von BulkPublish mit Anmeldung im Browser.",
+    "Kanäle, Beiträge, Medien, Analysen und die Inbox, über den MCP-Server von BulkPublish mit Anmeldung im Browser.",
   "marketplace.plugin.bulkpublish.prompt.channels": "Welche Social-Media-Kanäle sind mit BulkPublish verbunden?",
   "marketplace.plugin.bulkpublish.prompt.week": "Welche Beiträge sind für nächste Woche geplant?",
   "marketplace.plugin.bulkpublish.prompt.draft":
@@ -2027,7 +2027,8 @@ export const messages = {
     "Zugriff auf Dokumente und Vorlagen und Dokumente erstellen, über den MCP-Server von PandaDoc mit Anmeldung im Browser.",
   "marketplace.plugin.pandadoc.prompt.status": "Welche meiner Dokumente warten auf eine Unterschrift?",
   "marketplace.plugin.pandadoc.prompt.templates": "Liste meine Angebotsvorlagen auf.",
-  "marketplace.plugin.pandadoc.prompt.draft": "Erstelle aus meiner Standardvorlage ein Angebotsentwurf für Acme Corp.",
+  "marketplace.plugin.pandadoc.prompt.draft":
+    "Erstelle aus meiner Standardvorlage einen Angebotsentwurf für Acme Corp.",
   "marketplace.plugin.parallel.tagline": "Websuche und Extraktion",
   "marketplace.plugin.parallel.description":
     "Mit Parallel können Agenten das Web durchsuchen, Inhalte aus Seiten extrahieren und Fragen anhand aktueller Webquellen beantworten. Suche und Seitenextraktion brauchen weder ein Konto noch einen Schlüssel.",

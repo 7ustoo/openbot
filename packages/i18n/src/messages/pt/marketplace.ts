@@ -1584,7 +1584,7 @@ export const messages = {
   "marketplace.plugin.ibkr.prompt.positions":
     "Resuma minhas posições atuais e o lucro e a perda não realizados de cada uma.",
   "marketplace.plugin.ibkr.prompt.balances": "Qual é o meu saldo em dinheiro e o meu poder de compra?",
-  "marketplace.plugin.ibkr.prompt.quote": "Mostre a última cotação e a variação do dia da AAPL.",
+  "marketplace.plugin.ibkr.prompt.quote": "Mostre a última cotação e a mínima e a máxima do dia da AAPL.",
   "marketplace.plugin.ifttt.tagline": "Conecte apps e dispositivos",
   "marketplace.plugin.ifttt.description":
     "O IFTTT permite que agentes executem ações nos serviços e dispositivos conectados à conta IFTTT conectada, como uma mensagem no Slack ou luzes inteligentes, e criem applets. Cada usuário entra com a própria conta IFTTT pelo navegador.",

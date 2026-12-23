@@ -1908,7 +1908,8 @@ export const messages = {
     "Soldes, transactions, cartes et demandes de paiement, via le serveur MCP de Mercury, avec connexion par navigateur.",
   "marketplace.plugin.mercury.prompt.balances": "Quels sont les soldes actuels de mes comptes Mercury ?",
   "marketplace.plugin.mercury.prompt.spend": "Résumez les dépenses par carte du mois dernier par catégorie.",
-  "marketplace.plugin.mercury.prompt.receipts": "Quelles transactions de ce mois-ci n’ont ni justificatif ni note ?",
+  "marketplace.plugin.mercury.prompt.receipts":
+    "À quelles transactions de ce mois-ci manque-t-il un justificatif ou une note ?",
   "marketplace.plugin.metaAds.tagline": "Campagnes publicitaires Facebook et Instagram",
   "marketplace.plugin.metaAds.description":
     "Si Facebook affiche « App inactive », votre compte ne peut pas se connecter par cette app de connexion. Demandez à l’administrateur de votre serveur si votre organisation dispose d’une app Meta approuvée. Avec l’accès, les agents peuvent lire les résultats des campagnes, des ensembles de publicités et des publicités, et rédiger des modifications de campagnes dans les comptes publicitaires que vous gérez.",

@@ -730,7 +730,7 @@ export const messages = {
   "marketplace.plugin.openpanel.description":
     "OpenPanel, ajanların OpenPanel'de olayları, oturumları, profilleri, hunileri, elde tutmayı, en çok ziyaret edilen sayfaları ve yönlendirenleri sorgulamasına, panoları ve raporları okumasına olanak tanır. Bir okuma istemcisi tek bir projeyi görebilir. Bir kök istemci kuruluşun tüm projelerini görebilir ve panoları ile raporları da değiştirebilir. Settings → API Clients bölümündeki MCP belirteci tek bir Authorization başlığına girilir.",
   "marketplace.plugin.openpanel.app":
-    "Olaylar, oturumlar, profiller, hunileri, elde tutma ve panolar, bir MCP belirteciyle OpenPanel'in MCP sunucusu üzerinden.",
+    "Olaylar, oturumlar, profiller, huniler, elde tutma ve panolar, bir MCP belirteciyle OpenPanel'in MCP sunucusu üzerinden.",
   "marketplace.plugin.openpanel.prompt.overview":
     "Son 7 günde kaç ziyaretçimiz ve oturumumuz oldu? Önceki haftayla karşılaştır.",
   "marketplace.plugin.openpanel.prompt.funnel": "Son 30 günün kayıt hunisini ve en büyük düşüşün olduğu adımı göster.",
@@ -818,7 +818,7 @@ export const messages = {
   "marketplace.plugin.ahrefs.prompt.backlinks": "Son 30 günde sitemize gelen yeni geri bağlantıları listele.",
   "marketplace.plugin.airwallex.tagline": "İşletme hesapları ve kartlar",
   "marketplace.plugin.airwallex.description":
-    "Airwallex, ajanların bakiyeleri ve işlemleri okumasına, nakit akışı raporları oluşturmasına, alıcılar eklemesine ve oturum açan kullanıcının canlı hesabında kart düzenlemesine olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Airwallex hesabında oturum açar.",
+    "Airwallex, ajanların bakiyeleri ve işlemleri okumasına, nakit akışı raporları oluşturmasına, alıcılar eklemesine ve oturum açan kullanıcının canlı hesabında yeni kart çıkarmasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Airwallex hesabında oturum açar.",
   "marketplace.plugin.airwallex.app":
     "Bakiyeler, işlemler, raporlar, alıcılar ve kartlar, tarayıcıyla oturum açarak Airwallex'in MCP sunucusu üzerinden.",
   "marketplace.plugin.airwallex.prompt.balances": "Bugün her para birimindeki bakiyelerim nedir?",
@@ -2336,7 +2336,7 @@ export const messages = {
     "Bu dizüstü bilgisayar modelinin üç perakende sitesindeki liste fiyatlarını karşılaştır.",
   "marketplace.plugin.tinyfish.prompt.extractList":
     "Bu konferans sitesindeki yaklaşan etkinliklerin adlarını ve tarihlerini topla.",
-  "marketplace.plugin.tinyfish.prompt.search": "Ayaklı masalarla ilgili son yorumları ara ve özetle.",
+  "marketplace.plugin.tinyfish.prompt.search": "Ayakta çalışma masalarıyla ilgili son yorumları ara ve özetle.",
   "marketplace.plugin.tradingview.tagline": "Piyasa verileri ve analitik",
   "marketplace.plugin.tradingview.description":
     "TradingView, ajanların oturum açan TradingView hesabıyla semboller için fiyatlar ve teknik göstergeler gibi piyasa verilerini ve analitiği okumasına olanak tanır. İşlem yapmaz.",
