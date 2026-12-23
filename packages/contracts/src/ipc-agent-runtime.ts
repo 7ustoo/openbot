@@ -239,7 +239,7 @@ export interface AgentRuntimeSnapshot {
   pendingBrowserTakeovers: BrowserTakeoverRequest[];
   failedTurns: Array<{ agentId: string; turnId: string }>;
   usageLimits?: Array<{ agentId: string; resetsAt: number | null }>;
-  usageLimitedModels?: AgentModelChoice[];
+  usageLimitedModels?: AgentLimitedModel[];
   failedModels?: AgentModelChoice[];
   agentFailedModels?: AgentFailedModel[];
   subagentTurns?: Array<{ agentId: string; turnId: string }>;
@@ -249,8 +249,20 @@ export interface AgentRuntimeSnapshot {
 
 export type AgentFailedModel = AgentModelChoice & { agentId: string };
 
+export type AgentLimitedModel = AgentModelChoice & { resetsAt?: number | null | undefined };
+
 export function isAgentFailedModel(value: unknown): value is AgentFailedModel {
   return isDynamicRecord(value) && isIdentifier(value.agentId) && isAgentModelChoice(value);
+}
+
+export function isAgentLimitedModel(value: unknown): value is AgentLimitedModel {
+  return (
+    isDynamicRecord(value) &&
+    (value.resetsAt === undefined ||
+      value.resetsAt === null ||
+      (isNumber(value.resetsAt) && Number.isFinite(value.resetsAt))) &&
+    isAgentModelChoice(value)
+  );
 }
 
 export interface AgentRuntimePlanStep {
@@ -337,7 +349,7 @@ export function isAgentRuntimeSnapshot(value: unknown): value is AgentRuntimeSna
     (value.usageLimitedModels === undefined ||
       (Array.isArray(value.usageLimitedModels) &&
         value.usageLimitedModels.length <= INPUT_LIMITS.agents &&
-        value.usageLimitedModels.every(isAgentModelChoice))) &&
+        value.usageLimitedModels.every(isAgentLimitedModel))) &&
     (value.failedModels === undefined ||
       (Array.isArray(value.failedModels) &&
         value.failedModels.length <= INPUT_LIMITS.agents &&
