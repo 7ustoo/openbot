@@ -83,6 +83,7 @@ import {
   type HermesImportPreview,
   type HiddenAgentsSnapshot,
   type HostedSiteSummary,
+  type InstalledSkill,
   INSTANCE_TRANSFER_LIMITS,
   isAccountUsage,
   isConnectWhatsAppAgentResult,
@@ -664,6 +665,10 @@ import {
   PROMPT_CACHE_TTL_PI_CAPABILITY,
 } from "@openbot/contracts/team-protocol/prompt-cache-ttl-v1";
 import {
+  addPromptAnsweringAgents,
+  TEAM_PROMPT_ANSWERED_BY_CAPABILITY,
+} from "@openbot/contracts/team-protocol/prompt-answered-by-v1";
+import {
   addPromptCloseReasons,
   TEAM_PROMPT_CLOSE_REASON_CAPABILITY,
 } from "@openbot/contracts/team-protocol/prompt-close-reason-v1";
@@ -807,8 +812,16 @@ import {
 } from "@openbot/contracts/team-protocol/sidebar-pins-v1";
 import { SKILL_LEARNING_CAPABILITY, SKILL_LEARNING_ROUTES } from "@openbot/contracts/team-protocol/skill-learning-v1";
 import { SKILL_LIBRARY_CAPABILITY, SKILL_LIBRARY_ROUTES } from "@openbot/contracts/team-protocol/skill-library-v1";
+import {
+  SKILL_LONG_LISTS_CAPABILITY,
+  SKILLS_PER_FOLDER_WITHOUT_LONG_LISTS,
+} from "@openbot/contracts/team-protocol/skill-long-lists-v1";
 import { SKILL_PROBLEMS_CAPABILITY } from "@openbot/contracts/team-protocol/skill-problems-v1";
-import { SKILLS_ADMIN_CAPABILITY, SKILLS_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/skills-admin-v1";
+import {
+  SKILLS_ADMIN_CAPABILITY,
+  SKILLS_ADMIN_LIST_ROWS,
+  SKILLS_ADMIN_ROUTES,
+} from "@openbot/contracts/team-protocol/skills-admin-v1";
 import { STORAGE_DISK_CAPABILITY, STORAGE_DISK_ROUTES } from "@openbot/contracts/team-protocol/storage-disk-v1";
 import {
   decodeT3CodeFindResponse,
@@ -1098,9 +1111,16 @@ import { emptyInstanceTransferService } from "./instance-transfer-e2e-fixture";
 const OUT = resolve(import.meta.dirname, "../.openbot-build/team-api-routes-e2e");
 const APP_VERSION = "0.43.0";
 const CLOSED_BY_MESSAGE_E2E = { status: "cancelled" as const, closedBy: "message" as const };
+const ANSWERED_BY_PERSON_E2E = {
+  status: "answered" as const,
+  responses: { send: { status: "answered" as const, answers: ["Yes"] } },
+};
+const ANSWERED_BY_TEAMMATE_E2E = { ...ANSWERED_BY_PERSON_E2E, answeredBy: "Lead" };
 const CLOSED_QUESTIONS_E2E: Record<string, AgentPromptResolution> = {
   "closed-by-message": CLOSED_BY_MESSAGE_E2E,
   "closed-by-person": { status: "cancelled" },
+  "answered-by-teammate": ANSWERED_BY_TEAMMATE_E2E,
+  "answered-by-person": ANSWERED_BY_PERSON_E2E,
 };
 const PROMPT_DETAIL_E2E_TEXT = "Run:\n```sh\necho hello\n```";
 const MIB = 1024 * 1024;
@@ -3968,6 +3988,7 @@ const githubReader = githubSkillSource(async (url) => {
   return json(404, { message: "Not Found" });
 });
 const LIBRARY_SKILL_ID = "local-skill-6445a000-0000-4000-8000-000000000001";
+let longInstalledList: InstalledSkill[] = [];
 const githubSkillsAdmin: Pick<
   SkillMarketplaceService,
   | "listInstalled"
@@ -3992,7 +4013,7 @@ const githubSkillsAdmin: Pick<
   deleteLibrarySkills: (skillIds) => Effect.sync(() => record("deleteLibrarySkills", [...skillIds])),
   readGithub: (link) =>
     githubReader.read(link).pipe(Effect.mapError((error) => new SkillMarketplaceFailure({ cause: error.cause }))),
-  listInstalled: () => Effect.succeed([]),
+  listInstalled: () => Effect.succeed(longInstalledList),
   install: (input) =>
     Effect.sync(() => {
       record("installSkill", input);
@@ -12072,6 +12093,41 @@ try {
         isDeepStrictEqual(olderHostPage.restored, { status: "cancelled" }),
       { restoredPage, unknownPage, olderHostPage },
     );
+    const byTeammate = await readClosed("answered-by-teammate", [TEAM_PROMPT_ANSWERED_BY_CAPABILITY]);
+    const byUser = await readClosed("answered-by-person", [TEAM_PROMPT_ANSWERED_BY_CAPABILITY]);
+    const olderReader = await readClosed("answered-by-teammate", [TEAM_PROMPT_CLOSE_REASON_CAPABILITY]);
+    check(
+      "a conversation page names the agent that answered a question only with prompt-answered-by-v1, and not for a person",
+      !teamCapabilitiesForProtocol(TEAM_PROTOCOL_V9).includes(TEAM_PROMPT_ANSWERED_BY_CAPABILITY) &&
+        teamCapabilitiesForProtocol(TEAM_PROTOCOL_V10).includes(TEAM_PROMPT_ANSWERED_BY_CAPABILITY) &&
+        isDeepStrictEqual(closedResolution(byTeammate.body), ANSWERED_BY_TEAMMATE_E2E) &&
+        isDeepStrictEqual(closedResolution(byUser.body), ANSWERED_BY_PERSON_E2E) &&
+        isDeepStrictEqual(closedResolution(olderReader.body), ANSWERED_BY_PERSON_E2E),
+      [summary(byTeammate), summary(byUser), summary(olderReader)],
+    );
+    const readAnswer = (wire: Json | undefined) => {
+      const path = closedPagePath("answered-by-teammate");
+      const decoded = teamHttpCodec(TEAM_PROTOCOL_V10).decodeResponse("GET", path, 200, wire);
+      const frozen = closedResolution(parseJson(JSON.stringify(decoded)));
+      addPromptAnsweringAgents(decoded, wire);
+      return { frozen, restored: closedResolution(parseJson(JSON.stringify(decoded))) };
+    };
+    const longName = parseJson(
+      JSON.stringify(byTeammate.body).replace('"answeredBy":"Lead"', `"answeredBy":"${"L".repeat(129)}"`),
+    );
+    const readAnswers = [byTeammate.body, longName, olderReader.body].map(readAnswer);
+    check(
+      "a client copies the answering agent back after the frozen codec, and leaves out a name over the limit",
+      JSON.stringify(longName).includes("L".repeat(129)) &&
+        isDeepStrictEqual(
+          readAnswers,
+          [ANSWERED_BY_TEAMMATE_E2E, ANSWERED_BY_PERSON_E2E, ANSWERED_BY_PERSON_E2E].map((restored) => ({
+            frozen: ANSWERED_BY_PERSON_E2E,
+            restored,
+          })),
+        ),
+      readAnswers,
+    );
   }
 
   {
@@ -13000,6 +13056,128 @@ try {
           { slug: "settlement-economy", problem: sourceText("error.skill.frontmatterMissing") },
         ]),
       summary(withProblems),
+    );
+
+    const names = Array.from({ length: 2_100 }, (_, index) => `many-${String(index).padStart(4, "0")}`);
+    for (const name of names) {
+      mkdirSync(join(adaSkills, name));
+      writeFileSync(
+        join(adaSkills, name, "SKILL.md"),
+        `---\nname: ${name}\ndescription: ${"Does one job. ".repeat(65)}\n---\n`,
+      );
+    }
+    const homeNames = Array.from({ length: 450 }, (_, index) => `home-${String(index).padStart(3, "0")}`);
+    longInstalledList = [
+      {
+        skillId: "workspace:broken",
+        slug: "broken",
+        name: "broken",
+        installedVersion: 1,
+        availableVersion: 1,
+        state: "installed" as const,
+        origin: "workspace" as const,
+        problem: sourceText("error.skill.frontmatterMissing"),
+      },
+      ...names.map((name) => ({
+        skillId: `workspace:${name}`,
+        slug: name,
+        name,
+        installedVersion: 1,
+        availableVersion: 1,
+        state: "installed" as const,
+        origin: "workspace" as const,
+        description: "é".repeat(1_000),
+        location: `.claude/skills/${name}`,
+      })),
+      ...homeNames.map((name) => ({
+        skillId: `home:${name}`,
+        slug: name,
+        name,
+        installedVersion: 1,
+        availableVersion: 1,
+        state: "installed" as const,
+        origin: "workspace" as const,
+        location: `~/.agents/skills/${name}`,
+      })),
+      {
+        skillId: "local-skill-zulu",
+        slug: "zulu",
+        name: "zulu",
+        installedVersion: 1,
+        availableVersion: 1,
+        state: "installed" as const,
+        origin: "local" as const,
+      },
+    ];
+    const withLongLists = teamCapabilityHeaders(TEAM_PROTOCOL_V10, TEAM_CURRENT_CAPABILITIES);
+    const withoutLongLists = teamCapabilityHeaders(
+      TEAM_PROTOCOL_V10,
+      TEAM_CURRENT_CAPABILITIES.filter((capability) => capability !== SKILL_LONG_LISTS_CAPABILITY),
+    );
+    const listed = async (method: string, route: string, headers: Record<string, string>) => {
+      const reply = await call(method, route, {
+        token: adaToken,
+        protocol: TEAM_PROTOCOL_V10,
+        headers,
+        ...(method === "POST" ? { json: { agentId: "agent-ada" } } : {}),
+      });
+      return {
+        status: reply.status,
+        skills: reply.status === 200 ? decodeInstalledSkills(reply.body) : [],
+        bytes: Buffer.byteLength(JSON.stringify(reply.body)),
+      };
+    };
+    const menu = await listed("GET", path, withLongLists);
+    const olderMenu = await listed("GET", path, withoutLongLists);
+    const admin = await listed("POST", SKILLS_ADMIN_ROUTES.list, withLongLists);
+    const olderAdmin = await listed("POST", SKILLS_ADMIN_ROUTES.list, withoutLongLists);
+    for (const name of names) rmSync(join(adaSkills, name), { recursive: true, force: true });
+    longInstalledList = [];
+    const counts = [menu, olderMenu, admin, olderAdmin].map(({ status, skills, bytes }) => [
+      status,
+      skills.length,
+      bytes,
+    ]);
+    const menuSlugs = new Set(menu.skills.map((skill) => skill.slug));
+    check(
+      "a client with skill-long-lists-v1 gets all 2,100 skills for the $ menu in one frame, and the last ones lose their description",
+      menu.status === 200 &&
+        names.every((name) => menuSlugs.has(name)) &&
+        menu.bytes <= WEBRTC_FRAME_BODY_BUDGET &&
+        menu.skills.find((skill) => skill.slug === names[0])?.description !== undefined &&
+        menu.skills.find((skill) => skill.slug === names.at(-1))?.description === undefined,
+      counts,
+    );
+    const perFolder = SKILLS_PER_FOLDER_WITHOUT_LONG_LISTS;
+    const slugsWith = (list: typeof menu, prefix: string) =>
+      list.skills.filter((skill) => skill.skillId.startsWith(prefix)).map((skill) => skill.slug);
+    check(
+      "an older client gets the first 200 skills of each folder, as before, so many home skills do not push out the skills of the agent",
+      olderMenu.status === 200 &&
+        isDeepStrictEqual(slugsWith(olderMenu, "workspace:").toSorted(), [
+          "bom-skill",
+          "good-skill",
+          ...names.slice(0, perFolder - 2),
+        ]) &&
+        olderAdmin.status === 200 &&
+        isDeepStrictEqual(slugsWith(olderAdmin, "home:"), homeNames.slice(0, perFolder)) &&
+        names.slice(0, perFolder).every((name) => slugsWith(olderAdmin, "workspace:").includes(name)),
+      counts,
+    );
+    check(
+      "a cut Skills list keeps the skills of the agent before the skills of the home folder",
+      slugsWith(admin, "workspace:").length === SKILLS_ADMIN_LIST_ROWS - 1 && slugsWith(admin, "home:").length === 0,
+      counts,
+    );
+    check(
+      "the Skills list of a joined server stays inside its released row limit and one frame, and keeps an installed skill before one with a problem",
+      admin.status === 200 &&
+        admin.skills.length === SKILLS_ADMIN_LIST_ROWS &&
+        admin.bytes <= WEBRTC_FRAME_BODY_BUDGET &&
+        admin.skills.at(-1)?.slug === "zulu" &&
+        !admin.skills.some((skill) => skill.slug === "broken") &&
+        olderAdmin.skills.at(-1)?.slug === "zulu",
+      counts,
     );
   }
 

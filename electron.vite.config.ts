@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import solidPlugin from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
-import type { Plugin } from "vite";
+import { normalizePath, type Plugin } from "vite";
 import { languageCatalogsOnDisk } from "./packages/i18n/src/disk-catalogs-plugin";
 import { lazyLanguageCatalogs } from "./packages/i18n/src/vite-plugin";
 import { markDevActivityOnEdit } from "./scripts/dev-activity-vite-plugin";
@@ -13,6 +13,20 @@ import { devWorktree } from "./scripts/dev-worktree-vite-plugin";
 const rendererPort = readRendererPort(process.env.OPENBOT_DEV_RENDERER_PORT);
 
 delete process.env.MIMALLOC_PURGE_DELAY;
+
+const UNBUNDLED_MAIN_PACKAGES = new Set([
+  "@1password/sdk",
+  "@anthropic-ai/claude-agent-sdk",
+  "@betteroffice/xlsx",
+  "@indutny/simple-windows-notifications",
+  "@jitl/quickjs-wasmfile-release-sync",
+  "@lydell/node-pty",
+  "@norbert_bodziony/bloub",
+  "@solidjs/web",
+  "electron-updater",
+  "koffi",
+  "solid-js",
+]);
 
 const devWatch = { exclude: ["**/node_modules/**"] };
 
@@ -34,23 +48,13 @@ export default defineConfig({
       benchBuildMarker(),
       pdfCMapFiles(),
       languageCatalogsOnDisk(),
-      externalizeDepsPlugin({
-        exclude: [
-          "@openbot/brand",
-          "@openbot/contracts",
-          "@openbot/i18n",
-          "@openbot/logging",
-          "@openbot/team-client",
-          "@openbot/telemetry",
-          "@openbot/user-errors",
-          "@openbot/whatsapp",
-        ],
-      }),
+      databaseHostImportsEffect(),
+      externalizeDepsPlugin({ exclude: bundledMainPackages() }),
     ],
     build: {
       watch: devWatch,
       rollupOptions: {
-        external: ["jimp", "sharp", "audio-decode", "link-preview-js"],
+        external: ["jimp", "sharp", "audio-decode", "link-preview-js", "x11"],
         input: {
           start: resolve("src/main/start.ts"),
           index: resolve("src/main/index.ts"),
@@ -139,6 +143,25 @@ function benchBuildMarker(): Plugin {
         `${JSON.stringify({ perfProbes: true, solidObserve: true, builtAt: new Date().toISOString() })}\n`,
       );
     },
+  };
+}
+
+function bundledMainPackages(): string[] {
+  const { dependencies }: { dependencies: Record<string, string> } = JSON.parse(
+    readFileSync(resolve("package.json"), "utf8"),
+  );
+  return Object.keys(dependencies).filter((name) => !UNBUNDLED_MAIN_PACKAGES.has(name));
+}
+
+function databaseHostImportsEffect(): Plugin {
+  const host = normalizePath(resolve("src/backend/agent-data/agent-database-host.ts"));
+  return {
+    name: "openbot:database-host-imports-effect",
+    enforce: "pre",
+    resolveId: (source, importer) =>
+      source === "effect" && importer !== undefined && normalizePath(importer) === host
+        ? { id: source, external: true }
+        : null,
   };
 }
 
