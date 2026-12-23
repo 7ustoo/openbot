@@ -130,6 +130,7 @@ interface StoredMessage {
   senderChannelId?: string;
   heldRequestIds?: string[];
   openAfterReplyRequestIds?: string[];
+  reportsNoAnswer?: true;
   id: string;
   sender:
     | { kind: "user" }
@@ -326,6 +327,7 @@ interface EnqueueInput {
   senderChannelId?: string;
   heldRequestIds?: readonly string[];
   openAfterReplyRequestIds?: readonly string[];
+  reportsNoAnswer?: boolean;
   sender: StoredMessage["sender"];
   senderMember?: ConversationMessageSender;
   requesterIds?: readonly string[];
@@ -939,6 +941,7 @@ export class MailboxStore {
         ...(input.openAfterReplyRequestIds?.length
           ? { openAfterReplyRequestIds: [...input.openAfterReplyRequestIds] }
           : {}),
+        ...(input.reportsNoAnswer ? { reportsNoAnswer: true as const } : {}),
         id: messageId,
         sender: storedSender(input.sender),
         ...(input.sender.kind === "user" && input.senderMember ? { senderMember: input.senderMember } : {}),
@@ -1677,11 +1680,12 @@ export class MailboxStore {
     return openTaskIds.size === 0;
   }
 
-  taskReportsFor(agentId: string, requestId: string): { taskId: string; text: string }[] {
+  taskAnswersFor(agentId: string, requestId: string): { taskId: string; text: string }[] {
     return this.#state.messages.flatMap((message) =>
       message.sender.kind === "agent" &&
       message.sender.agentId === agentId &&
       message.senderTaskId &&
+      !message.reportsNoAnswer &&
       message.heldRequestIds?.includes(requestId)
         ? [{ taskId: message.senderTaskId, text: message.text }]
         : [],
@@ -5597,6 +5601,7 @@ function isStoredMessage(value: unknown): value is StoredMessage {
     (isString(value.replyToMessageId) || value.replyToMessageId === null) &&
     (value.expectsReply === undefined || value.expectsReply === false) &&
     (value.welcome === undefined || value.welcome === true) &&
+    (value.reportsNoAnswer === undefined || value.reportsNoAnswer === true) &&
     (value.openAfterReplyRequestIds === undefined ||
       (Array.isArray(value.openAfterReplyRequestIds) && value.openAfterReplyRequestIds.every(isString))) &&
     (value.agentSetup === undefined || value.agentSetup === true) &&

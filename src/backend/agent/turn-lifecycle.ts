@@ -442,7 +442,6 @@ export interface TurnHooks {
   isRoutineThread(threadId: string): boolean;
   startedThread(agentId: string, taskId: string): boolean;
   taskOpen(taskId: string): boolean;
-  taskTitle(taskId: string): string | null;
   taskBackgroundLost(taskId: string): void;
   taskReporting(taskId: string): boolean;
   taskFailed(taskId: string, message: string): void;
@@ -5484,12 +5483,7 @@ export class TurnLifecycle {
   });
 
   #taskAnswers(agentId: string, requestId: string): string {
-    const answers = new Map(
-      this.#mailbox
-        .taskReportsFor(agentId, requestId)
-        .filter(({ taskId, text }) => text !== this.#hooks.taskTitle(taskId))
-        .map(({ taskId, text }) => [taskId, text]),
-    );
+    const answers = new Map(this.#mailbox.taskAnswersFor(agentId, requestId).map(({ taskId, text }) => [taskId, text]));
     return answers.size > 0 ? [...answers.values()].join("\n\n") : TASK_WITHOUT_RESULT_NOTE;
   }
 

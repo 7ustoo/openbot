@@ -132,7 +132,8 @@ task stores these requests in `openAfterReplyRequestIds`. A brief from an older 
 so its answered requests stay answered. The report turn of the task ends the hold (`endTaskHold`), with or
 without a new result, so later work in the same task does not go to the asker. When a message from someone
 else joined the report turn, OpenBot sends the last answer of each task that holds the request, and not
-the answer of the turn; with no such answer, it sends a note that the task ended without a result. When a
+the answer of the turn; with no such answer
+(`reportsNoAnswer` on the report), it sends a note that the task ended without a result. When a
 person writes in the task before its result is sent, the request counts as answered. A cancelled message
 does not count. `hasReplyFrom` still
 counts each reply for the backup model, the restart and the failed request, so finished work does not

@@ -446,10 +446,6 @@ export class AgentTasks implements TaskLanes {
     return this.#store.task(thread.taskId) ?? thread;
   }
 
-  title(taskId: string): string | null {
-    return this.#store.task(taskId)?.title ?? null;
-  }
-
   taskReport(taskId: string, messageId: string): TaskReportState | null {
     const task = this.#store.task(taskId);
     if (!task || !isStartedTask(task)) return null;
@@ -1049,6 +1045,7 @@ export class AgentTasks implements TaskLanes {
         heldRequestIds: requestIds,
         recipientAgentIds: [task.agentId],
         text: task.title,
+        reportsNoAnswer: true,
         replyToMessageId: null,
         expectsReply: false,
         idempotencyKey: `task-release:${createHash("sha256")
@@ -1289,6 +1286,7 @@ export class AgentTasks implements TaskLanes {
         heldRequestIds: this.#mailbox.openRequestsHeldByTask(task.agentId, task.taskId),
         recipientAgentIds: [task.agentId],
         text,
+        reportsNoAnswer: !answer,
         replyToMessageId: null,
         expectsReply: false,
         idempotencyKey: this.#reportKey(task, event, answerShown, resultsShown),
