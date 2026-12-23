@@ -564,7 +564,7 @@ export class CustomEndpoints {
             .filter((agent) => providerForAgent(agent) === provider && agent.providerAccountId === accountId)
             .map((agent) => agent.id),
         );
-        return agentIds.size ? this.moveAgentsOffUnlistedModels(provider, agentIds) : Effect.void;
+        return agentIds.size ? this.moveAgentsOffUnlistedModels(provider, agentIds, true) : Effect.void;
       }),
     );
   }

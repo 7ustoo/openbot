@@ -1230,6 +1230,14 @@ right after the computer wakes, also the second list lacks new models (#16212). 
 OpenBot restart never moves an agent. A model that is really gone moves at the next provider start,
 for example after the idle release.
 
+For every other provider, such as Codex and Claude, an agent leaves its model after one list without
+it, because a model that is really gone would fail each turn until a second start. A list can also
+lack a model for a short time (#29614), so each of these moves saves the old model, its effort and its
+fast mode as the return model, with the cause `model-removed`. The agent goes back when a provider
+start, the list of its own account or a read while the provider runs lists the model again, or before
+its next turn. A model that the user selects clears the return model.
+`scripts/codex-unlisted-model-return-e2e.ts` checks this with a fake Codex.
+
 The same partial list is the session's model list right after a start. Before a turn, `applyConfig`
 fails a model that the session does not list (#11964), so a queued message failed with "does not
 offer" although OpenCode offered the model a moment later (#15963). OpenCode reloads its catalog when

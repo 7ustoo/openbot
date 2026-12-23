@@ -1629,15 +1629,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                 if (!listConfirmed) return;
                 yield* catalog?.partialListAtStart
                   ? this.#endpoints.moveAgentsOffModelsUnlistedTwice(provider)
-                  : this.#endpoints.moveAgentsOffUnlistedModels(provider);
+                  : this.#endpoints.moveAgentsOffUnlistedModels(provider, undefined, true);
               }),
             );
             this.#returnToListedModels(provider);
           }),
+        onModelsReread: (provider) => this.#returnToListedModels(provider),
         onAccountModelsListed: (provider, accountId) =>
-          requireProviderDriver(provider).catalog?.partialListAtStart
+          (requireProviderDriver(provider).catalog?.partialListAtStart
             ? Effect.void
-            : this.#endpoints.moveAccountAgentsOffUnlistedModels(provider, accountId),
+            : this.#endpoints.moveAccountAgentsOffUnlistedModels(provider, accountId)
+          ).pipe(Effect.andThen(Effect.sync(() => this.#returnToListedModels(provider)))),
         onProviderResumed: (provider) => {
           this.#drain.providerResumed(provider);
           this.#drain.scheduleDrains(
