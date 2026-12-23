@@ -4013,6 +4013,7 @@ async function runLiveViewSelect(browser: BrowserHost, tabId: string, contents: 
     });
     document.addEventListener('click', event => { if (!popover.contains(event.target)) popover.dataset.closed = 'true'; });
     document.addEventListener('keydown', event => { if (event.key === 'Escape') popover.dataset.closed = 'true'; });
+    popover.addEventListener('keydown', event => { if (event.key !== 'Escape') event.stopPropagation(); });
     popover.append(style, select);
     document.body.append(popover);
     select.dataset.size = select.offsetWidth + 'x' + select.offsetHeight;

@@ -39,17 +39,21 @@ const START_SCRIPT = `(() => {
   const stop = new AbortController();
   const capture = { capture: true, signal: stop.signal };
   const mac = navigator.platform.startsWith("Mac");
-  const nativeOnlyKeys = mac ? [] : ["Enter", "F4"];
-  const listKeys = [" ", ...nativeOnlyKeys, ...(mac ? ["ArrowDown", "ArrowUp"] : [])];
+  const listKeys = [" ", ...(mac ? ["ArrowDown", "ArrowUp"] : ["Enter", "F4"])];
   let field = null;
+  let closing;
   const release = () => {
     field?.removeAttribute("${WIDTH}");
     field?.removeAttribute("${HEIGHT}");
     field = null;
   };
-  const releaseClosed = () => setTimeout(() => { if (field && !field.matches(":open")) release(); });
+  const releaseClosed = () => {
+    clearTimeout(closing);
+    closing = setTimeout(() => { if (field && !field.matches(":open")) release(); });
+  };
   const prepare = (select) => {
     if (select?.localName !== "select" || select.multiple || select.size > 1 || select.matches(":open, :disabled")) return;
+    clearTimeout(closing);
     release();
     const { offsetWidth, offsetHeight } = select;
     select.setAttribute("${WIDTH}", offsetWidth);
@@ -67,11 +71,13 @@ const START_SCRIPT = `(() => {
     const opens = listKeys.includes(event.key) || (event.altKey && /^Arrow(?:Down|Up)$/.test(event.key));
     if (event.isTrusted && opens && !event.ctrlKey && !event.metaKey) prepare(event.target);
   }, capture);
-  addEventListener("keydown", (event) => {
-    if (event.target !== field || event.defaultPrevented || !nativeOnlyKeys.includes(event.key)) return;
-    event.preventDefault();
-    if (!field.matches(":open")) field.showPicker();
-  }, { signal: stop.signal });
+  for (const [type, key] of mac ? [] : [["keydown", "F4"], ["keypress", "Enter"]]) {
+    addEventListener(type, (event) => {
+      if (event.key !== key || event.target !== field) return;
+      event.preventDefault();
+      field.showPicker();
+    }, capture);
+  }
   for (const type of ["blur", "focus", "focusin", "focusout"]) {
     addEventListener(type, (event) => {
       const select = fieldOf(event.target);
