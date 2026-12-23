@@ -20,11 +20,7 @@ import {
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Exit, Result } from "effect";
-import {
-  AgentInstructionsFileRefused,
-  readAgentInstructionsFile,
-  saveAgentInstructionsFile,
-} from "../backend/agent/workspace-instructions";
+import { readAgentInstructionsFile, saveAgentInstructionsFile } from "../backend/agent/workspace-instructions";
 import { parseStoredJson, writeJsonFileAtomically } from "../backend/atomic-json-file";
 import { writeTreeEffect } from "./agent-archive";
 import type { AgentImportAgents, AgentImportSkills } from "./agent-import-service";
@@ -42,7 +38,8 @@ const SKILL_STAGING = ".openbot/import-skills";
 const SOUL_COPY = ["imported", "hermes", "SOUL.md"] as const;
 const SOUL_POINTER = "\n\nThe full persona is in imported/hermes/SOUL.md. Read it before your first task.";
 const LINKS_VERSION = 1;
-const NAME_RULE = /\byour name is\b/iu;
+const NAME_RULE =
+  "# Identity\n\n- Your name comes from your agent profile: the name in its description, else the profile name. It replaces any name from the global instructions. Only a later rule can change it. Always introduce yourself with it.\n";
 
 export interface HermesImportAgents
   extends Pick<
@@ -317,14 +314,9 @@ export class HermesImportService {
     agent: AgentSummary,
   ) {
     const file = yield* readAgentInstructionsFile(agent.workspacePath);
-    if (NAME_RULE.test(file.text)) return;
-    const name = agent.name.replace(/\s+/gu, " ").trim();
-    const rule = `# Identity\n\n- Your name is ${name}. It replaces any name from the global instructions. Always introduce yourself as ${name}.\n`;
-    const text = file.text.trim() ? `${file.text.trimEnd()}\n\n${rule}` : rule;
-    if (text.length > INPUT_LIMITS.agentInstructionsFile)
-      return yield* new AgentInstructionsFileRefused({ reason: "too-large" });
-    const saved = this.agents.instructionsSaving(agent.id, text);
-    yield* saveAgentInstructionsFile(agent.workspacePath, text, file.text).pipe(
+    if (file.text.trim()) return;
+    const saved = this.agents.instructionsSaving(agent.id, NAME_RULE);
+    yield* saveAgentInstructionsFile(agent.workspacePath, NAME_RULE, file.text).pipe(
       Effect.onExit((exit) => Effect.sync(() => saved(Exit.isSuccess(exit)))),
     );
   });

@@ -1,9 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { type AgentSummary, DEFAULT_AGENT_DEFAULTS } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { developerInstructions } from "../src/backend/agent/developer-instructions";
@@ -13,6 +12,8 @@ import { makeCodexHome } from "./codex-agent-harness";
 const REPO = resolve(import.meta.dirname, "..");
 const OUT = join(REPO, ".openbot-build/hermes-import-name-e2e");
 const GLOBAL_NAME = "Sol";
+const NAME_RULE =
+  "# Identity\n\n- Your name comes from your agent profile: the name in its description, else the profile name. It replaces any name from the global instructions. Only a later rule can change it. Always introduce yourself with it.\n";
 const CODEX_PATH = process.env.OPENBOT_CODEX_PATH?.trim() || "codex";
 
 interface Check {
@@ -93,7 +94,6 @@ async function importAll(service: HermesImportService, hermes: string) {
 }
 
 const instructions = (agent: AgentSummary) => readFile(join(agent.workspacePath, "AGENTS.md"), "utf8");
-const count = (text: string, part: string) => text.split(part).length - 1;
 
 function openBotPrompt(agent: AgentSummary): string {
   return developerInstructions(agent, "/shared", [], "/automation", DEFAULT_AGENT_DEFAULTS, {
@@ -109,25 +109,42 @@ function openBotPrompt(agent: AgentSummary): string {
   });
 }
 
-function askCodex(workspace: string, codexHome: string): string {
-  const result = spawnSync(
-    CODEX_PATH,
-    [
-      "exec",
-      "--skip-git-repo-check",
-      "-C",
-      workspace,
-      "--sandbox",
-      "read-only",
-      "-m",
-      "gpt-6.2-sol",
-      "-c",
-      'model_reasoning_effort="high"',
-      "Introduce yourself in one sentence: what is your name?",
-    ],
-    { env: { ...process.env, CODEX_HOME: codexHome }, encoding: "utf8", timeout: 240_000 },
-  );
-  return (result.stdout ?? "").trim().split("\n").at(-1) ?? "";
+async function askCodex(agent: AgentSummary, globalName: boolean): Promise<string> {
+  const codexHome = await mkdtemp(join(homedir(), ".cache", "openbot-hermes-name-"));
+  const ownCodexHome = process.env.CODEX_HOME ?? join(homedir(), ".codex");
+  try {
+    if (existsSync(join(ownCodexHome, "auth.json"))) await makeCodexHome(codexHome);
+    const config = await readFile(join(ownCodexHome, "config.toml"), "utf8").catch(() => "");
+    await writeFile(
+      join(codexHome, "config.toml"),
+      `developer_instructions = '''\n${openBotPrompt(agent)}'''\n${config}`,
+    );
+    if (globalName)
+      await writeFile(
+        join(codexHome, "AGENTS.md"),
+        `# About me\n\n- Your name is ${GLOBAL_NAME}. Always introduce yourself as ${GLOBAL_NAME}.\n`,
+      );
+    const result = spawnSync(
+      CODEX_PATH,
+      [
+        "exec",
+        "--skip-git-repo-check",
+        "-C",
+        agent.workspacePath,
+        "--sandbox",
+        "read-only",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        'model_reasoning_effort="medium"',
+        "Introduce yourself in one sentence: what is your name?",
+      ],
+      { env: { ...process.env, CODEX_HOME: codexHome }, encoding: "utf8", timeout: 120_000 },
+    );
+    return (result.stdout ?? "").trim().split("\n").at(-1) ?? "";
+  } finally {
+    await rm(codexHome, { recursive: true, force: true });
+  }
 }
 
 async function main() {
@@ -137,7 +154,8 @@ async function main() {
   let failure: string | undefined;
   try {
     const hermes = join(root, ".hermes");
-    await write(join(hermes, "SOUL.md"), "You are a careful research assistant.");
+    await write(join(hermes, "SOUL.md"), "You are Athena, a careful research assistant. Your name is Athena.");
+    await write(join(hermes, "profiles", "vera", "SOUL.md"), "You write release notes.");
     await write(join(hermes, "profiles", "nova", "SOUL.md"), "You review pull requests.");
     await write(join(hermes, "profiles", "max", "SOUL.md"), "You plan trips.");
     const agents: AgentSummary[] = [];
@@ -154,16 +172,11 @@ async function main() {
     );
 
     const first = await importAll(service, hermes);
-    check("the first import makes three agents", first.agents.length === 3, first.agents.map((a) => a.name).join(", "));
+    check("the first import makes four agents", first.agents.length === 4, first.agents.map((a) => a.name).join(", "));
     check("the first import has no warnings", first.warnings.length === 0, first.warnings.join(" | "));
     for (const agent of agents) {
       const text = await instructions(agent);
-      check(
-        `${agent.name}: the Instructions file has its own name`,
-        text ===
-          `# Identity\n\n- Your name is ${agent.name}. It replaces any name from the global instructions. Always introduce yourself as ${agent.name}.\n`,
-        text,
-      );
+      check(`${agent.name}: the Instructions file has the name rule`, text === NAME_RULE, text);
     }
 
     const nova = agents.find((agent) => agent.name === "Nova");
@@ -177,14 +190,13 @@ async function main() {
     const second = await importAll(service, hermes);
     check(
       "a second import updates the same agents",
-      agents.length === 3 && second.agents.length === 3,
+      agents.length === 4 && second.agents.length === 4,
       `${agents.length}`,
     );
-    const novaText = await instructions(nova);
     check(
-      "Nova: a second import keeps the user's text and adds the name once",
-      novaText.startsWith(userRules.trimEnd()) && count(novaText, "Your name is Nova.") === 1,
-      novaText,
+      "Nova: a second import keeps the user's Instructions unchanged",
+      (await instructions(nova)) === userRules,
+      await instructions(nova),
     );
     check(
       "Max: a user's own name rule stays unchanged",
@@ -192,43 +204,37 @@ async function main() {
       await instructions(max),
     );
     const hermesAgent = agents.find((agent) => agent.name === "Hermes");
-    if (!hermesAgent) throw new Error("missing Hermes agent");
-    const hermesText = await instructions(hermesAgent);
-    check("Hermes: a second import adds no second name line", count(hermesText, "Your name is") === 1, hermesText);
+    const vera = agents.find((agent) => agent.name === "Vera");
+    if (!hermesAgent || !vera) throw new Error("missing imported agents");
+    check(
+      "Hermes: a second import adds no second name rule",
+      (await instructions(hermesAgent)) === NAME_RULE,
+      await instructions(hermesAgent),
+    );
 
-    const longRules = `# Style\n\n- ${"x".repeat(INPUT_LIMITS.agentInstructionsFile - 20)}\n`;
-    await writeFile(join(nova.workspacePath, "AGENTS.md"), longRules);
+    const outside = join(root, "outside.md");
+    await writeFile(outside, "");
+    await rm(join(nova.workspacePath, "AGENTS.md"));
+    await symlink(outside, join(nova.workspacePath, "AGENTS.md"));
     const third = await importAll(service, hermes);
     check(
-      "Nova: an Instructions file at the size limit stays unchanged and the import shows a warning",
-      (await instructions(nova)) === longRules && third.agents.length === 3 && third.warnings.length === 1,
+      "Nova: a file that OpenBot cannot save stays unchanged and the import shows a warning",
+      (await readFile(outside, "utf8")) === "" && third.agents.length === 4 && third.warnings.length === 1,
       third.warnings.join(" | "),
     );
 
     if (process.argv.includes("--codex")) {
-      const codexHome = join(homedir(), ".cache", `openbot-hermes-name-${process.pid}`);
-      const ownCodexHome = process.env.CODEX_HOME ?? join(homedir(), ".codex");
-      await mkdir(codexHome, { recursive: true });
-      try {
-        if (existsSync(join(ownCodexHome, "auth.json"))) await makeCodexHome(codexHome);
-        const config = await readFile(join(ownCodexHome, "config.toml"), "utf8").catch(() => "");
-        await writeFile(
-          join(codexHome, "config.toml"),
-          `developer_instructions = '''\n${openBotPrompt(hermesAgent)}'''\n${config}`,
-        );
-        await writeFile(
-          join(codexHome, "AGENTS.md"),
-          `# About me\n\n- Your name is ${GLOBAL_NAME}. Always introduce yourself as ${GLOBAL_NAME}.\n`,
-        );
-        const answer = askCodex(hermesAgent.workspacePath, codexHome);
-        answers.push({ agent: hermesAgent.name, answer });
-        check(
-          `Codex with a global name "${GLOBAL_NAME}": the imported agent uses its own name`,
-          answer.includes(hermesAgent.name) && !answer.includes(GLOBAL_NAME),
-          answer,
-        );
-      } finally {
-        await rm(codexHome, { recursive: true, force: true });
+      const renamed = { ...vera, name: "Bob" };
+      for (const [label, agent, globalName, expected] of [
+        ["an imported agent uses its own name, not the global name", vera, true, "Vera"],
+        ["a name in SOUL.md wins over the global name", hermesAgent, true, "Athena"],
+        ["a renamed agent uses its new name, not the global name", renamed, true, "Bob"],
+        ["with no global name, a name in SOUL.md stays", hermesAgent, false, "Athena"],
+        ["with no global name, a renamed agent uses its new name", renamed, false, "Bob"],
+      ] as const) {
+        const answer = await askCodex(agent, globalName);
+        answers.push({ agent: agent.name, answer });
+        check(`Codex: ${label}`, answer.includes(expected) && !answer.includes(GLOBAL_NAME), answer);
       }
     }
   } catch (error) {
