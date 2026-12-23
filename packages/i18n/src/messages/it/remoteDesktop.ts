@@ -55,7 +55,7 @@ export const messages = {
   "remoteDesktop.setup.showInFinder": "Rivela Sunshine nel Finder",
   "remoteDesktop.setup.liveTest": "Prova della connessione dal vivo",
   "remoteDesktop.setup.liveTestLocal":
-    "Verifica l’immagine su questo Mac. Per provare mouse e tastiera, usa un altro computer.",
+    "Verifica l’immagine su questo Mac. Per provare mouse e tastiera, apri le impostazioni Desktop remoto di questo Mac su un altro computer, poi fai clic su Verifica il desktop remoto.",
   "remoteDesktop.setup.liveTestRemote":
     "La prova apre un pannello temporaneo sul server. Le altre sessioni remote devono prima terminare. L’input resta dentro il pannello.",
   "remoteDesktop.setup.testSummary": "Video: {video} · Immagine: {picture} · Mouse: {mouse} · Tastiera: {keyboard}",
@@ -70,8 +70,7 @@ export const messages = {
   "remoteDesktop.setup.videoFailed": "La connessione video di verifica non è riuscita.",
   "remoteDesktop.setup.inputInstructions":
     "Clicca il bersaglio nel pannello di prova, poi digita {code}. Mouse: {mouse}. Tastiera: {keyboard}.",
-  "remoteDesktop.setup.localVideoOnly":
-    "Questo test controlla solo l’immagine. Per provare mouse e tastiera, apri le impostazioni Desktop remoto di questo Mac su un altro computer, poi fai clic su Verifica il desktop remoto.",
+  "remoteDesktop.setup.localVideoOnly": "Solo test dell’immagine. Prova mouse e tastiera da un altro computer.",
   "remoteDesktop.setup.pictureConfirmed": "L’immagine è confermata",
   "remoteDesktop.setup.seeDesktop": "Riesco a vedere il desktop",
   "remoteDesktop.setup.seeTestPanel": "Riesco a vedere il pannello di verifica",

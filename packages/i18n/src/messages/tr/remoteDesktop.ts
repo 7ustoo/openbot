@@ -52,7 +52,7 @@ export const messages = {
   "remoteDesktop.setup.showInFinder": "Sunshine'ı Finder'da göster",
   "remoteDesktop.setup.liveTest": "Canlı bağlantı denemesi",
   "remoteDesktop.setup.liveTestLocal":
-    "Bu Mac'te görüntüyü test edin. Fareyi ve klavyeyi test etmek için başka bir bilgisayar kullanın.",
+    "Bu Mac'te görüntüyü test edin. Fareyi ve klavyeyi test etmek için başka bir bilgisayarda bu Mac'in Uzaktan masaüstü ayarlarını açın, ardından Uzak masaüstünü dene'ye tıklayın.",
   "remoteDesktop.setup.liveTestRemote":
     "Test, sunucuda geçici bir panel açar. Önce diğer uzak oturumlar sona ermelidir. Girdi panelin içinde kalır.",
   "remoteDesktop.setup.testSummary": "Video: {video} · Görüntü: {picture} · Fare: {mouse} · Klavye: {keyboard}",
@@ -67,8 +67,7 @@ export const messages = {
   "remoteDesktop.setup.videoFailed": "Test videosu bağlantısı başarısız oldu.",
   "remoteDesktop.setup.inputInstructions":
     "Test panelinde hedefe tıklayın, sonra {code} yazın. Fare: {mouse}. Klavye: {keyboard}.",
-  "remoteDesktop.setup.localVideoOnly":
-    "Bu test yalnızca görüntüyü denetler. Fareyi ve klavyeyi test etmek için başka bir bilgisayarda bu Mac'in Uzaktan masaüstü ayarlarını açın, ardından Uzak masaüstünü dene'ye tıklayın.",
+  "remoteDesktop.setup.localVideoOnly": "Yalnızca görüntü testi. Fare ve klavyeyi başka bilgisayardan deneyin.",
   "remoteDesktop.setup.pictureConfirmed": "Görüntü doğrulandı",
   "remoteDesktop.setup.seeDesktop": "Masaüstüm görünüyor",
   "remoteDesktop.setup.seeTestPanel": "Deneme paneli görünüyor",
