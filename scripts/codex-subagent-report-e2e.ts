@@ -424,6 +424,7 @@ interface Report {
   reportsOfWaitedAnswer?: number;
   reportsWithOldTools?: number;
   followUpReports?: number[];
+  followUpRequesters?: string[];
   resumedReports?: { withResult: number; withOldNote: number };
   finalTextReport?: {
     reports: number;
@@ -658,12 +659,18 @@ try {
   await nextTurnEnds("AFTER_WAITED");
   report.reportsOfWaitedAnswer = reportsWith("RESULT_Z");
 
-  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "FOLLOW_UP_CASE" }));
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "FOLLOW_UP_CASE" }, MEMBER));
   await waitFor(
     "the reports of both parts",
     () => reportsWith("RESULT_5") > 0 && reportsWith("RESULT_6") > 0 && idle(),
   );
   report.followUpReports = [reportsWith("RESULT_5"), reportsWith("RESULT_6")];
+  const followUps = (await runCauseEffect(agents.readConversation(agent.id))).messages.filter((message) =>
+    /RESULT_[56]/u.test(message.text),
+  );
+  report.followUpRequesters = followUps.map((message) =>
+    mailbox.requesterIds(message.exchange?.messageId ?? "").join(),
+  );
 
   await nextTurnEnds("OLD_TOOLS_CASE");
   await nextTurnEnds("AFTER_OLD_TOOLS");
@@ -741,6 +748,7 @@ try {
     report.reportsOfWaitedAnswer === 0 &&
     report.reportsWithOldTools === 0 &&
     JSON.stringify(report.followUpReports) === "[1,1]" &&
+    JSON.stringify(report.followUpRequesters) === JSON.stringify([MEMBER.id, MEMBER.id]) &&
     JSON.stringify(report.resumedReports) === JSON.stringify({ withResult: 1, withOldNote: 0 }) &&
     JSON.stringify(report.finalTextReport) ===
       JSON.stringify({
@@ -754,7 +762,7 @@ try {
     report.plainReportMessages === 0;
   if (!report.passed)
     report.error =
-      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, also with the older subagent tools, or that a wait returned, one report for each part of a subagent with follow-up work, one report after a failed turn, of an answer that came after the last request, also with a repeated token count, of a subagent that worked again after an interrupt, of a subagent that ended before OpenBot knew its chat, and after a turn that the Codex process cut, and, after a turn whose end OpenBot could not save, one masked report with the member limits for a subagent that ended during the final text.";
+      "Expected one report turn with both answers after the first turn, no report for the stopped subagent, four turns in all, each report only as an incoming message marker in the chat, a report with the finished answer after the Codex process is lost, a report turn with no answer that ends with no error, one report with the finished answer after a sibling was interrupted, no report after a user stop, also of a later turn or of an ended routine turn, one report after a routine stop in another thread, no report of an answer that Codex gave to the running turn, also with the older subagent tools, or that a wait returned, one report with the member limits for each part of a subagent with follow-up work, one report after a failed turn, of an answer that came after the last request, also with a repeated token count, of a subagent that worked again after an interrupt, of a subagent that ended before OpenBot knew its chat, and after a turn that the Codex process cut, and, after a turn whose end OpenBot could not save, one masked report with the member limits for a subagent that ended during the final text.";
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
 } finally {

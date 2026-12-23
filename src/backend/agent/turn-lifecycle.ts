@@ -213,7 +213,6 @@ const SUBAGENT_REPORT_ANSWER_LIMIT = 6000;
 interface CodexChildNote {
   answer: string;
   endSeenInTurn: boolean;
-  readonly requesterIds: Set<string>;
 }
 
 interface CodexChildReport {
@@ -696,6 +695,7 @@ export class TurnLifecycle {
   readonly #codexChildUsage = new Map<string, CodexSubagentParent & { model: string | null; spawned: boolean }>();
   readonly #unlinkedCodexChildUsage = new Map<string, { params: unknown; source: AgentClient }>();
   readonly #codexChildNotes = new Map<string, CodexChildNote>();
+  readonly #codexChildRequesters = new Map<string, { agentId: string; ids: Set<string> }>();
   readonly #codexFollowUps = new Map<string, CodexSubagentParent>();
   readonly #unlinkedCodexChildEnds = new Map<string, { turnStatus: string | null; note: CodexChildNote }>();
   readonly #codexChildReports = new Map<string, CodexChildReport[]>();
@@ -805,6 +805,8 @@ export class TurnLifecycle {
       }
     for (const [childId, parent] of this.#codexFollowUps)
       if (parent.agentId === agentId) this.#codexFollowUps.delete(childId);
+    for (const [childId, requesters] of this.#codexChildRequesters)
+      if (requesters.agentId === agentId) this.#codexChildRequesters.delete(childId);
     for (const key of this.#codexChildReports.keys())
       if (key.startsWith(`${agentId}\u0000`)) this.#codexChildReports.delete(key);
     for (const key of this.#codexTokenTotals.keys())
@@ -1073,6 +1075,7 @@ export class TurnLifecycle {
     this.#codexChildNotes.clear();
     this.#unlinkedCodexChildEnds.clear();
     this.#codexFollowUps.clear();
+    this.#codexChildRequesters.clear();
     this.#codexChildReports.clear();
     this.#codexTokenTotals.clear();
     this.#userStoppedTurns.clear();
@@ -5832,16 +5835,16 @@ export class TurnLifecycle {
   #endCodexChild(childThreadId: string, turnStatus: string | null): void {
     const parent = this.#codexChildren.get(childThreadId);
     if (parent) this.#noteCodexChildRequesters(childThreadId, parent.agentId, parent.turnId);
-    const note = this.#codexChildNotes.get(childThreadId);
+    const note = this.#codexChildNote(childThreadId);
     this.#codexChildNotes.delete(childThreadId);
     if (!parent) {
-      if (note?.answer) this.#unlinkedCodexChildEnds.set(childThreadId, { turnStatus, note });
+      if (note.answer) this.#unlinkedCodexChildEnds.set(childThreadId, { turnStatus, note });
       const oldest = this.#unlinkedCodexChildEnds.keys().next().value;
       if (this.#unlinkedCodexChildEnds.size > UNLINKED_CODEX_CHILD_USAGE_LIMIT && oldest !== undefined)
         this.#unlinkedCodexChildEnds.delete(oldest);
       return;
     }
-    if (note && (turnStatus === "completed" || turnStatus === "failed"))
+    if (turnStatus === "completed" || turnStatus === "failed")
       this.#holdCodexChildReport(parent, childThreadId, turnStatus, note);
     if (this.#runningTurns.has(parent.turnId)) return;
     this.#codexChildren.delete(childThreadId);
@@ -5936,15 +5939,17 @@ export class TurnLifecycle {
     const note = this.#codexChildNotes.get(childThreadId) ?? {
       answer: "",
       endSeenInTurn: false,
-      requesterIds: new Set<string>(),
     };
     this.#codexChildNotes.set(childThreadId, note);
     return note;
   }
 
   #noteCodexChildRequesters(childThreadId: string, agentId: string, turnId: string): void {
-    const { requesterIds } = this.#codexChildNote(childThreadId);
-    for (const id of this.#hooks.memberRequesters(agentId, turnId)) requesterIds.add(id);
+    const memberIds = this.#hooks.memberRequesters(agentId, turnId);
+    if (memberIds.length === 0) return;
+    const requesters = this.#codexChildRequesters.get(childThreadId) ?? { agentId, ids: new Set<string>() };
+    for (const id of memberIds) requesters.ids.add(id);
+    this.#codexChildRequesters.set(childThreadId, requesters);
   }
 
   #holdCodexChildReport(
@@ -5962,7 +5967,7 @@ export class TurnLifecycle {
     const report: CodexChildReport = {
       childThreadId,
       text: `Subagent ${turnStatus}:\n${text}`,
-      requesterIds: [...note.requesterIds],
+      requesterIds: [...(this.#codexChildRequesters.get(childThreadId)?.ids ?? [])],
       tokensAtEnd:
         note.endSeenInTurn && this.#threadRuns(parent.agentId, parent.threadId)
           ? (this.#codexTokenTotals.get(key) ?? 0)
