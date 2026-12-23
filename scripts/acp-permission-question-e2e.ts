@@ -262,6 +262,9 @@ async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: Hos
   const folder = join(root, `hermes-${approves}-${hostMemory ? "small" : "large"}`);
   const log = join(folder, "agent.jsonl");
   const executable = join(folder, "bin", "hermes");
+  const provider = hostMemory ? "hermes" : "acp";
+  const modelId = (model: string) => (provider === "acp" ? `hermes/${fullModel(model)}` : fullModel(model));
+  if (provider === "hermes") process.env.OPENBOT_HERMES_PATH = executable;
   await installFakeAgent(executable, "hermes-model-confirm", { FAKE_LOG: log });
   const customAgents = new CustomAgentStore({ path: join(folder, "custom-agents.json"), cipher: xorCipher });
   await runCauseEffect(customAgents.load());
@@ -275,8 +278,8 @@ async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: Hos
     store,
     mailbox: new MailboxStore(userData, store.sharedRoot, store.database),
     browser: idleAgentBrowser,
-    preferredProvider: "acp",
-    offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "acp"),
+    preferredProvider: provider,
+    offProviders: AGENT_PROVIDERS.filter((other) => other !== provider),
     requestTimeoutMs: SETTINGS_DEADLINE_MS,
     hostMemory,
     credentials: {
@@ -307,8 +310,8 @@ async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: Hos
         avatarSeed: "relay",
         avatarHue: null,
         initialMessage: "Hello",
-        provider: "acp",
-        model: `hermes/${fullModel(model)}`,
+        provider,
+        model: modelId(model),
       }),
     );
   const settled = async (agentId: string, messages: number) => {
@@ -323,7 +326,7 @@ async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: Hos
   const cardOf = (agentId: string) =>
     waitForProvider("the model card", () => approvals.find((approval) => approval.agentId === agentId));
   const changeModel = async (agentId: string, model: string) => {
-    await runCauseEffect(agents.updateAgent({ agentId, model: `hermes/${fullModel(model)}` }));
+    await runCauseEffect(agents.updateAgent({ agentId, model: modelId(model) }));
     await runCauseEffect(agents.sendMessage({ agentId, text: "Continue" }));
   };
   const result = async (agentId: string, model: string): Promise<ModelChangeCase> => {
@@ -466,10 +469,16 @@ async function runHermesModelChanges(): Promise<void> {
       await small.settled(waits.id, 1);
       assert.equal((await small.result(waits.id, "training")).status, "completed");
 
-      const closes = async () =>
-        (await readJsonl<LogEntry>(small.log)).filter(({ event }) => event === "closed").length;
+      const used = (await readJsonl<LogEntry & { sessionId?: string }>(small.log))
+        .filter(({ event }) => event === "prompt")
+        .map(({ sessionId }) => sessionId);
       smallHost.changeTo("critical");
-      await waitForProvider("the idle sessions to close", async () => (await closes()) >= 2);
+      await waitForProvider("the idle sessions to close", async () => {
+        const closed = (await readJsonl<LogEntry & { sessionId?: string }>(small.log)).filter(
+          ({ event }) => event === "closed",
+        );
+        return used.every((id) => closed.some(({ sessionId }) => sessionId === id));
+      });
       smallHost.changeTo("ok");
       await small.changeModel(works.id, "training");
       const reopened = await small.cardOf(works.id);
