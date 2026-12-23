@@ -387,6 +387,7 @@ const BASE_STYLE = [
   "::-webkit-scrollbar{display:none}",
   "body{margin:0;color:var(--foreground);font:14px/1.5 var(--font-sans)}",
   "img:not(a img,button img,label img){cursor:zoom-in}",
+  ":where([popover]){max-height:100%}",
 ].join("");
 
 const STORAGE_STAND_IN_QUOTA = 5 * 1_024 * 1_024;
@@ -423,6 +424,7 @@ getOwnPropertyDescriptor:(target,key)=>own(key)&&items.has(key)?{value:items.get
 try{Object.defineProperty(window,name,{configurable:true,enumerable:true,get:()=>storage});}catch{}
 }
 })();`;
+const OPENED_BY_USER_MS = 1_000;
 const BOOTSTRAP = `(()=>{
 ${CHAT_VISUAL_STORAGE_STAND_IN}
 const parentWindow=window.parent,root=document.documentElement,marker="#${CHAT_VISUAL_THEME_FRAGMENT}";
@@ -461,10 +463,40 @@ exitFullscreen:()=>request("${CHAT_VISUAL_REQUEST_DISPLAY_MODE}",{mode:"inline"}
 get displayMode(){return displayMode;}
 });
 let lastHeight=-1;
-const report=()=>{const height=Math.ceil(root.getBoundingClientRect().height);if(height===lastHeight)return;lastHeight=height;send({method:"${CHAT_VISUAL_SIZE_CHANGED}",params:{height}});};
+const openedBoxes=new Map();
+const openedHeight=()=>{
+let height=0;
+for(const [box,needed] of openedBoxes){
+if(box.isConnected&&box.matches(":popover-open,dialog[open]"))height=Math.max(height,needed);
+else openedBoxes.delete(box);
+}
+return height;
+};
+const report=()=>{const height=Math.ceil(Math.max(root.getBoundingClientRect().height,openedHeight()));if(height===lastHeight)return;lastHeight=height;send({method:"${CHAT_VISUAL_SIZE_CHANGED}",params:{height}});};
 new ResizeObserver(report).observe(root);
 addEventListener("DOMContentLoaded",report);
 addEventListener("load",report);
+const neededHeight=(box)=>{
+const top=Math.max(0,box.getBoundingClientRect().top),shown=box.offsetHeight;
+if(!getComputedStyle(box).maxHeight.includes("%"))return top+shown;
+const ownLimit=box.style.maxHeight;
+box.style.maxHeight="none";
+const full=box.offsetHeight;
+box.style.maxHeight=ownLimit;
+return full>shown?full+Math.max(top,innerHeight-shown):top+shown;
+};
+let usedAt=-Infinity;
+for(const type of ["click","keydown","pointerdown"])addEventListener(type,(event)=>{if(event.isTrusted)usedAt=event.timeStamp;},true);
+const removals=new MutationObserver(report);
+document.addEventListener("toggle",(event)=>{
+const box=event.target;
+if(!(box instanceof HTMLElement)||(box.popover!=="auto"&&box.localName!=="dialog"))return;
+if(event.newState!=="open")openedBoxes.delete(box);
+else if(event.timeStamp-usedAt<${OPENED_BY_USER_MS})openedBoxes.set(box,neededHeight(box));
+report();
+if(openedBoxes.size)removals.observe(root,{childList:true,subtree:true});
+else removals.disconnect();
+},true);
 addEventListener("focus",(event)=>{if(event.isTrusted)send({method:"${CHAT_VISUAL_FOCUSED}",params:{}});});
 const fields=new Set(["INPUT","TEXTAREA","SELECT"]);
 addEventListener("keydown",(event)=>{
