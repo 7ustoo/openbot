@@ -618,8 +618,32 @@ export class DrainScheduler {
     if (!this.#providers.isReady()) return "providers-not-ready";
     if (this.#deliveryProviders(agentId).some((provider) => this.#providers.isReplacingCli(provider)))
       return "provider-cli-replaced";
+    if (this.retiredAgentProcessInUse(agentId)) return "provider-cli-replaced";
     if (this.awaitsEndpointReload(agentId)) return "endpoint-reload";
     return null;
+  }
+
+  #otherWorkUsesRetiredAgentProcess(
+    agentId: string,
+    batch: readonly { readonly delivery: { readonly id: string } }[],
+  ): boolean {
+    if (!this.#providers.agentProcessHoldsRetiredMcpServers(agentId)) return false;
+    const own = new Set(batch.map((item) => item.delivery.id));
+    return (
+      this.#runsTurnOrCompaction(agentId) ||
+      this.#mailbox.startingDeliveriesForAgent(agentId).some((item) => !own.has(item.delivery.id))
+    );
+  }
+
+  #runsTurnOrCompaction(agentId: string): boolean {
+    return this.#conversation.anyWorkingSnapshot(agentId) !== undefined || !this.#compaction.mayDrain(agentId);
+  }
+
+  retiredAgentProcessInUse(agentId: string): boolean {
+    return (
+      this.#providers.agentProcessHoldsRetiredMcpServers(agentId) &&
+      (this.#runsTurnOrCompaction(agentId) || [...this.#drainingLanes].some((key) => laneOf(key).agentId === agentId))
+    );
   }
 
   awaitsEndpointReload(agentId: string): boolean {
@@ -1109,6 +1133,11 @@ export class DrainScheduler {
       yield* drainStep(requireServedModel(null));
       yield* this.#threads.applyPendingRuntimeRefresh(agent, new Set(batch.map((item) => item.delivery.id)));
       releaseRuntimeRefresh = this.#threads.holdRuntimeRefresh(agent.id, laneId !== null && laneId !== MESSAGING_LANE);
+      if (this.#otherWorkUsesRetiredAgentProcess(agent.id, batch)) {
+        for (const item of batch) yield* this.#mailbox.restoreQueued(item.delivery.id).pipe(toDeliveryStartFailed);
+        this.#mailboxSync.emitQueue(agent.id);
+        return;
+      }
       const providerRunning = this.#providers.agentClientRunning(agent);
       const providerStartedAt = Date.now();
       const client = yield* this.#providers.ensureAgentClient(agent).pipe(
