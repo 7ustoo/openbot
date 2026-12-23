@@ -1682,6 +1682,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         endDroppedTurns: (provider) => this.#endDroppedTurns(provider),
         isProviderBusyApartFrom: (provider, agentId) => this.#isProviderBusyApartFrom(provider, agentId),
         isAgentBusy: (agentId) => this.#runsTurn(agentId),
+        isAgentStarting: (agentId) => this.#mailbox.startingDeliveriesForAgent(agentId).length > 0,
         isProviderAssigned: (provider) => this.#store.list().some((agent) => providerForAgent(agent) === provider),
         isProviderAssignedToListedAgent: (provider) =>
           withoutWorkflowBuilder(this.#store.list()).some((agent) => providerForAgent(agent) === provider),
@@ -2752,7 +2753,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       providers: this.#providers,
       threads: this.#threads,
       drain: this.#drain,
-      busy: (agentId) => this.#runsTurn(agentId),
+      busy: (agentId) => this.#runsTurn(agentId) || this.#attention.startQuestionChats(agentId).length > 0,
       exclusive: (run) => this.#endpoints.runExclusive(run),
       changed: (agentId) => this.#emit({ type: "agent-session-settings-changed", agentId }),
     });

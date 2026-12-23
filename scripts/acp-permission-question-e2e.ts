@@ -9,6 +9,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import { AttentionRegistry } from "../src/backend/agent/attention-registry";
 import { promptQuestions } from "../src/backend/agent/prompts";
+import type { ProviderIdleRelease } from "../src/backend/agent/provider-runtime";
 import type { AgentClient } from "../src/backend/agent-client";
 import { AgentService } from "../src/backend/agent-service";
 import { AgentStore } from "../src/backend/agent-store";
@@ -16,6 +17,7 @@ import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { HostMemory, HostMemoryLevel } from "../src/backend/host-memory";
 import { MailboxStore } from "../src/backend/mailbox-store";
 import { OpenBotDatabase } from "../src/backend/openbot-database";
+import { canConfineProcesses } from "../src/backend/process-confinement";
 import {
   type AppServerNotification,
   type AppServerRequest,
@@ -258,8 +260,14 @@ function oneTurnHost() {
   return { memory, changeTo };
 }
 
-async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: HostMemory | null = null) {
-  const folder = join(root, `hermes-${approves}-${hostMemory ? "small" : "large"}`);
+const IDLE_AFTER_MS = 2_000;
+
+async function hermesModelChanges(
+  approves: "ask" | "automatic",
+  hostMemory: HostMemory | null = null,
+  idleRelease: ProviderIdleRelease | null = null,
+) {
+  const folder = join(root, `hermes-${approves}-${hostMemory ? "small" : "large"}-${idleRelease ? "idle" : "kept"}`);
   const log = join(folder, "agent.jsonl");
   const executable = join(folder, "bin", "hermes");
   const provider = hostMemory ? "hermes" : "acp";
@@ -282,6 +290,7 @@ async function hermesModelChanges(approves: "ask" | "automatic", hostMemory: Hos
     offProviders: AGENT_PROVIDERS.filter((other) => other !== provider),
     requestTimeoutMs: SETTINGS_DEADLINE_MS,
     hostMemory,
+    ...(idleRelease ? { providerIdleRelease: idleRelease } : {}),
     credentials: {
       apiKey: () => null,
       customProviders: () => [],
@@ -355,10 +364,11 @@ const NOT_CONFIRMED = (model: string) =>
 
 async function runHermesModelChanges(): Promise<void> {
   const smallHost = oneTurnHost();
-  const [ask, automatic, small] = await Promise.all([
+  const [ask, automatic, small, idle] = await Promise.all([
     hermesModelChanges("ask"),
     hermesModelChanges("automatic"),
     hermesModelChanges("ask", smallHost.memory),
+    hermesModelChanges("ask", null, { afterMs: IDLE_AFTER_MS, checkMs: 400 }),
   ]);
   try {
     const allowedInNewChat = async () => {
@@ -491,6 +501,28 @@ async function runHermesModelChanges(): Promise<void> {
       report.modelChanges["one turn at a time, a session that OpenBot opens again"] = run;
       assert.equal(run.status, "completed");
     };
+    const idleProcess = async () => {
+      const agent = await idle.create("Idle", "plain");
+      await idle.settled(agent.id, 1);
+      if (canConfineProcesses())
+        await runCauseEffect(idle.agents.updateAgent({ agentId: agent.id, access: "workspace" }));
+      await idle.changeModel(agent.id, "training");
+      const card = await idle.cardOf(agent.id);
+      await new Promise((settle) => setTimeout(settle, IDLE_AFTER_MS * 3));
+      assert.equal(
+        idle.closed.has(card.requestId),
+        false,
+        "The idle stop of Hermes must not close an open model card.",
+      );
+      await within(runCauseEffect(idle.agents.readAgentSessionSettings(agent.id)), "the settings of the idle process");
+      assert.equal(idle.closed.has(card.requestId), false);
+      await idle.answer(card, "accept");
+      await idle.settled(agent.id, 2);
+      const run = await idle.result(agent.id, "training");
+      report.modelChanges[`asks first, idle limit, ${canConfineProcesses() ? "own" : "shared"} process`] = run;
+      assert.equal(run.status, "completed");
+      assert.equal(run.approvals.length, 1);
+    };
     const automaticInNewChat = async (model: string) => {
       const agent = await automatic.create(`Automatic ${model}`, model);
       await automatic.settled(agent.id, 1);
@@ -508,6 +540,7 @@ async function runHermesModelChanges(): Promise<void> {
       otherProviderName(),
       stoppedRoutine(),
       oneSlot(),
+      idleProcess(),
       automaticInNewChat("training"),
       automaticInNewChat("expensive"),
     ]);
@@ -529,9 +562,9 @@ async function runHermesModelChanges(): Promise<void> {
     assert.equal(restarted.status, "completed", "The message must stay in the queue when Hermes stops.");
   } finally {
     await Promise.all(
-      [ask, automatic, small].map(({ agents }) => runCauseEffect(agents.stop()).catch(() => undefined)),
+      [ask, automatic, small, idle].map(({ agents }) => runCauseEffect(agents.stop()).catch(() => undefined)),
     );
-    for (const { store } of [ask, automatic, small]) store.database.close();
+    for (const { store } of [ask, automatic, small, idle]) store.database.close();
   }
 }
 
@@ -648,4 +681,4 @@ try {
   await rm(root, { recursive: true, force: true });
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }
-if (!report.passed) process.exitCode = 1;
+process.exit(report.passed ? 0 : 1);
