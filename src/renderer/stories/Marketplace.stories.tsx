@@ -58,9 +58,9 @@ export const PluginSignInNeeded = at(plugin("notion"), { held: { notion: "signIn
 export const PluginAccounts = at(plugin("notion"), {
   accounts: {
     notion: [
-      { id: "notion-work", name: "Notion Work", signInNeeded: false, renamable: true },
-      { id: "notion-personal", name: "Notion Personal", signInNeeded: false, renamable: true },
-      { id: "notion-client", name: "Notion Acme", signInNeeded: true, renamable: true },
+      { id: "notion-work", name: "Notion Work", signInNeeded: false, signedIn: true, renamable: true },
+      { id: "notion-personal", name: "Notion Personal", signInNeeded: false, signedIn: true, renamable: true },
+      { id: "notion-client", name: "Notion Acme", signInNeeded: true, signedIn: true, renamable: true },
     ],
   },
 });

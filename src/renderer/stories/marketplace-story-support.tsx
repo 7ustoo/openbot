@@ -362,7 +362,7 @@ function storyConnection(
   return {
     held: Boolean(held),
     signInNeeded,
-    accounts: held ? [{ id: `${name}-row`, name, signInNeeded, renamable: false }] : [],
+    accounts: held ? [{ id: `${name}-row`, name, signInNeeded, signedIn: true, renamable: false }] : [],
     multipleAccounts: false,
   };
 }
@@ -754,6 +754,7 @@ export function MarketplaceStory(props: StoryProps) {
               id: `${appId}-${Date.now()}`,
               name: `${entry.name} ${count}`,
               signInNeeded: false,
+              signedIn: true,
               renamable: true,
             },
           ];

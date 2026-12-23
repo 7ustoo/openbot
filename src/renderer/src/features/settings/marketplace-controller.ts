@@ -914,6 +914,8 @@ export function createMarketplaceController(
       id: row.id,
       name: accountName(app, row),
       signInNeeded: accountSignInNeeded(app, row),
+      signedIn: signIns()[row.id]?.signedIn ?? true,
+      keySaved: savedKeyFlow(app.server.auth, row) !== null,
       renamable: accountRenamable(app, row),
     }));
     return {
